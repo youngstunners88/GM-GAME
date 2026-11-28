@@ -188,6 +188,8 @@ func _add_clip(folk: Ep2TownFolk, slot: String, path: String) -> bool:
 	return true
 
 
+var _shouted: Dictionary = {}
+var last_shout: String = ""
 ## A shot or a fight in town: everyone within reach stops work (and talk) and looks toward it, then goes back to it.
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for m in miners:
@@ -199,6 +201,7 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for lot in _lot:
 		_lot[lot]["line"] = -1
 		_lot[lot]["t"] = DANGER_HOLD + 4.0
+	last_shout = Ep2TownPeople.shout_from(miners.map(func(m: Miner) -> Node3D: return m.folk), where, "shot", _shouted)   # P3-E
 
 
 func miner(id: String) -> Miner:
@@ -267,8 +270,7 @@ func _step_talk(lot: String, delta: float) -> void:
 	who.folk.hold_clip("Rest" if who.clip == "Rest" else "Talk")    # the seated man talks from his crate
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take != null:
-		who.voice.stream = take
-		who.voice.play()
+		Ep2Speech.play_3d(who.voice, take, who.folk.position.distance_to(player_pos))   # heard over the music within 12 m (founder 2026-11-22)
 	talks_done.append([lot, id])
 	s["line"] = line
 	s["t"] = Ep2Speech.pace(id, str(Ep2TownVoiceBank.LINES.get(id, {}).get("text", "")))

@@ -141,7 +141,15 @@ const OPP_HOLSTER_ROT := Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
 ## shop door, clear of the Gatling yard to the west (Ep2GoldTown.GATLING_POST) and of the lane walk.
 const QUAD_RETURN: Array = [Vector3(70.0, 0.0, 1500.0), Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0),
 	Vector3(-12.0, 0.0, 1452.0)]
-const QUAD_PARK_LOCAL := Vector3(-5.2, 0.0, 4.2)           # in the Armory's frame (x along the front, +z out of the door)
+## Founder 2026-11-22: "He also parks straight onto the box of Rich and Utah." (-5.2, 4.2) put the quad 1.2 m from the River_Crate on the
+## porch's east end (world (-14.9, 1465), prop r 0.7). Now the quad's whole model (a 2.3 x 3.75 m box) stays 0.5 m clear of every crate's
+## box, 6 m off the lane walk, the Gatling yard far west.
+const QUAD_PARK_LOCAL := Vector3(-7.8, 0.0, 6.2)           # in the Armory's frame (x along the front, +z out of the door) = world (-12.2, 1461.8)
+## One path (founder 2026-11-22: "he speaks to Lil Blunt then walks elsewhere and then walks towards the saloon"): if walking over to Lil
+## Blunt would turn him back the way he came to reach the body and the bar (more than MEET_DETOUR x the straight way), he stays by his quad
+## and calls across the yard; the talk starts when Lil Blunt is outdoors within CALL_RANGE, then he walks quad -> body -> saloon once.
+const MEET_DETOUR := 1.3
+const CALL_RANGE := 20.0                                   # the Gatling stand is ~19 m from where he swings off: he calls across the yard
 const MINISTER_RUN := 3.1                                  # m/s: his panic run (the CMU run's own stride, 2.44 m/s, plays a little quick)
 const MINISTER_RUN_STRIDE := 2.44
 const MINISTER_WALK := 1.15
@@ -245,6 +253,7 @@ var _minister: Ep2TownFolk = null
 var _sheriff_delay: float = 0.0
 var _sheriff_goes: Array = []                            # where the Sheriff walks once his delay has run out
 var _sheriff_smoke: CPUParticles3D = null
+var _rich_joint: Ep2RichJoint = null
 var _bartender: Ep2TownFolk = null
 var _opp: Ep2TownFolk = null
 var _revolver: Node3D = null
@@ -391,7 +400,7 @@ func _town_speaker(who: String) -> String:
 func _town_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
 	if _hud != null:
-		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(id, text), Ep2Speech.voiced(id))
+		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(id, text), Ep2Speech.hide_caption(id))
 	if id != "": _speak(id)
 
 
@@ -576,6 +585,67 @@ func _build_shopkeepers() -> void:
 		k.rotation.y = k.facing
 		k.hold_clip("Idle")
 		_shopkeepers.append([piece, k])
+		if piece == JAM_SHOP:
+			_build_jam_shop(k)
+
+
+## The storefront woman's one good (founder 2026-11-25): jars of jam on the General Store's counter, and her voice - a line when Lil
+## Blunt walks in (once per visit to town), a second when he steps up to the counter. Recorded takes (assets/town-audio.json speaker
+## "storekeeper", main pack) played from her mouth; Ep2Speech.play_3d ducks the music. No take: the line is silent (town rule 2026-11-22).
+const JAM_SHOP := "Bldg_A"
+const JAM_COUNTER := preload("res://src/episode2/chamber/ep2_jam_counter.gd")
+const JAM_LINES := ["town_store_jam_0", "town_store_jam_1"]
+const JAM_COUNTER_R := 1.7                            # how near the counter's customer spot he must be for her second line
+var _jam_display = null
+var _jam_voice: AudioStreamPlayer3D = null
+var _jam_keeper: Ep2TownFolk = null
+var _jam_said: Array = []                             # line ids she has said (evidence for tests)
+var _jam_wait: float = 0.0
+
+
+func _build_jam_shop(keeper: Ep2TownFolk) -> void:
+	_jam_keeper = keeper
+	_jam_said.clear()
+	_jam_wait = 0.0
+	if _jam_display != null and is_instance_valid(_jam_display):
+		_jam_display.queue_free()
+	_jam_display = JAM_COUNTER.build(_visuals)
+	_jam_voice = AudioStreamPlayer3D.new()
+	_jam_voice.name = "Voice"
+	_jam_voice.bus = "SFX"
+	_jam_voice.unit_size = 6.0
+	_jam_voice.max_distance = 30.0
+	_jam_voice.position = Vector3(0.0, 1.5, 0.0)
+	keeper.add_child(_jam_voice)
+
+
+func _tick_jam_shop(delta: float) -> void:
+	if _jam_keeper == null or not is_instance_valid(_jam_keeper):
+		return
+	_jam_wait = maxf(0.0, _jam_wait - delta)
+	if _jam_wait > 0.0 or not _in_room(JAM_SHOP, -0.4) or _show_active:
+		return
+	var id: String = ""
+	if not _jam_said.has(JAM_LINES[0]):
+		id = JAM_LINES[0]                              # walk-in
+	elif not _jam_said.has(JAM_LINES[1]):
+		var at: Vector3 = Ep2GoldTown.shop_spots(JAM_SHOP).get("counter", Vector3.INF)
+		if Vector2(_player_pos.x - at.x, _player_pos.z - at.z).length() < JAM_COUNTER_R:
+			id = JAM_LINES[1]                          # at her counter, looking at the jars
+	if id == "":
+		return
+	_jam_said.append(id)
+	var take: AudioStream = Ep2TownVoiceBank.stream(id)
+	_jam_wait = Ep2Speech.pace(id, str(Ep2TownVoiceBank.LINES.get(id, {}).get("text", "")))
+	if take != null:
+		Ep2Speech.play_3d(_jam_voice, take, _jam_keeper.position.distance_to(_player_pos))
+	if _hud != null:
+		var text: String = str(Ep2TownVoiceBank.LINES.get(id, {}).get("text", ""))
+		_hud.speech("Storekeeper: %s" % text, _jam_wait, Ep2Speech.hide_caption(id))
+
+
+func get_jam_shop() -> Dictionary:
+	return {"display": _jam_display, "keeper": _jam_keeper, "said": _jam_said, "voice": _jam_voice}
 
 
 ## Behind the counter: she turns to Lil Blunt while he is in her shop, else back to the counter (a customer's place).
@@ -585,6 +655,7 @@ func _tick_shopkeepers(delta: float) -> void:
 		var k: Ep2TownFolk = row[1]
 		k.face_point(_player_pos if _in_room(piece, -0.4) else Ep2GoldTown.shop_spots(piece).get("counter", k.position))
 		k.step(delta)
+	_tick_jam_shop(delta)
 
 
 func get_shopkeepers() -> Array:
@@ -634,6 +705,7 @@ func _build_armory_folk_v2() -> void:
 	Ep2GroundedWalk.install(_rich)
 	Ep2GroundedWalk.install(_utah)
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install_rifle(_rich)
+	_rich_joint = Ep2RichJoint.light(_rich)                 # founder 2026-11-22: his joint lit, smoke twirling
 	_rich_brain = Ep2ArmoryBrain.new()
 	_rich_brain.walk_speed = RICH2_WALK
 	_rich_brain.setup("rich", _rich, xf, _brain_spots(), "counter_rich", 7101)
@@ -943,6 +1015,8 @@ func start_rig(_payment: String = "") -> bool:
 		return true
 	if _ladder_try():
 		return true
+	if _stats_try():
+		return true
 	if _mounted:
 		_dismount()
 		return true
@@ -1059,7 +1133,7 @@ func _close_shop() -> void:
 		return
 	_shop_open = false
 	if _shop != null:
-		_shop.hide()
+		_shop.close_shop()                       # hidden AND stopped: a hidden counter kept laying itself out every frame (24 ms)
 	Input.mouse_mode = _mouse_before
 	if not StateMachine.is_paused():
 		get_tree().paused = false
@@ -1142,7 +1216,8 @@ func _note(item_id: String, ok: bool) -> void:
 	if _shop_open and _town_audio != null:
 		if ok:
 			_shop_bought = true
-			_town_audio.queue_line("town_trade_07" if item_id == "river_gear" else ("town_trade_04" if item_id == "sniper" or Ep2ArmoryState.SHOP_GUNS.has(item_id) else "town_trade_06"))
+			if item_id != Ep2ArmoryState.GATE_ITEM:
+				_town_audio.queue_line("town_trade_04" if item_id == "sniper" or Ep2ArmoryState.SHOP_GUNS.has(item_id) else "town_trade_06")
 		else:
 			_town_audio.queue_line("town_trade_09")
 
@@ -1606,7 +1681,7 @@ func _on_beat_entered(b: int) -> void:
 				_hud.toast("TO LOGAN'S LAKE", 3.4)
 			# Wait here for the player to mount at the actual stables.
 		Beat.DONE:
-			_resolve({"next_chamber": "lake_trail", "horse": _horse_bought, "horse_coat": (_stable_yard.chosen_coat() if _stable_yard != null else "brown"), "got_map": _got_map, "peacemaker": _got_peacemaker,
+			_resolve({"next_chamber": "lake_trail", "horse": _horse_bought, "horse_coat": (_stable_yard.chosen_coat() if _stable_yard != null else "brown"), "horse_index": (_stable_yard.chosen_index() if _stable_yard != null else Ep2StableYard.RAIL), "got_map": _got_map, "peacemaker": _got_peacemaker,
 				"license_talk": _license_talk, "draw_losses": _losses,
 				"draw_fouls": _fouls, "armory_visited": _armory_visited, "sniper": armory.sniper_owned,
 				"sniper_rounds": armory.sniper_rounds, "river_gear": armory.river_gear,
@@ -1639,7 +1714,7 @@ func _jail_show_steps() -> Array:
 func _jail_line(who: String, text: String) -> void:
 	if _hud != null:
 		var jail_id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
-		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(jail_id, text), Ep2Speech.voiced(jail_id))
+		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(jail_id, text), Ep2Speech.hide_caption(jail_id))
 	if who == "ACCOMPLICE" and _accomplice != null:
 		_accomplice.face_point(_player_pos)
 		_accomplice.hold_clip("Greet")
@@ -1693,7 +1768,7 @@ func _caption_seconds(who: String, text: String) -> float:
 func _caption_line(who: String, text: String) -> void:
 	var id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
 	if _hud != null:
-		_hud.speech("%s: %s" % [who, text], _caption_seconds(who, text), Ep2Speech.voiced(id))
+		_hud.speech("%s: %s" % [who, text], _caption_seconds(who, text), Ep2Speech.hide_caption(id))
 	if id != "":
 		_speak(id)
 	captioned.emit(who, text)
@@ -1892,9 +1967,8 @@ func _tick_bull_back(delta: float) -> void:
 				_bull.position = _quad.dismount_spot()
 				_bull.play(BULL_IDLE, 1.0, 0.25)
 				var meet: Vector3
-				if _in_room("Bldg_Armory", -0.5):
-					meet = Ep2GoldTown.door_world("Bldg_Armory", 1.2)
-				elif _lb_at_body():
+				_bull_calls = false
+				if _lb_at_body():
 					meet = _bull_body_spot()
 				else:
 					meet = _stand_off(_bull.position, _player_pos, 2.3)
@@ -1904,18 +1978,35 @@ func _tick_bull_back(delta: float) -> void:
 						# BACK up the street to the body, then down again to the bar (founder: "walks to player, then backwards,
 						# then rewalks to bar"). The talk happens once, where it belongs, and the bar is straight on from it.
 						meet = _body_stand()
+					elif _in_room("Bldg_Armory", -0.5) or _meet_turns_back(_bull.position, meet):
+						# Lil Blunt is in the shop or back up the yard: walking over and then back past the quad is the walk the founder
+						# saw (2026-11-22). He waits by his quad facing him and calls across; the talk starts once Lil Blunt is out of doors
+						# within CALL_RANGE, then he walks quad -> body -> saloon once.
+						_bull_calls = true
+						_bull.face_point(_player_pos)
+						return
 				_bull_route(_bull_way_to(meet), 1.5)
 		"to_lb":
 			if not _bull.is_walking() and _bull_path.is_empty() and not _show_active:
 				var by_body: bool = _opp != null and _bull.position.distance_to(_opp.position) < 4.5
 				# stopped by the fallen stranger, he waits for Lil Blunt to come to the body; anywhere else, to come to him
 				var met: bool = _lb_at_body() if by_body else _player_pos.distance_to(_bull.position) <= 6.5
+				var indoors: bool = _in_room("Bldg_Armory", -0.5) or _in_room("Bldg_Saloon", -0.5)
+				if _bull_calls and not by_body:
+					met = not indoors and _player_pos.distance_to(_bull.position) <= CALL_RANGE
+				if not met and _bull_calls and indoors and _player_pos.distance_to(_bull.position) <= CALL_RANGE:
+					# he is outside Rich's and Lil Blunt is inside: no walk to the door and back, he waits by the quad
+					_meet_wait_t = 0.0
+					_bull.face_point(_player_pos)
+					if _hud != null: _hud.objective = "Inferno's back - he's outside Rich's."
+					return
 				if not met:
 					# FOUNDER 2026-11-10: "if the player takes a long time ... Inferno just stares". He waits, but not for ever: after
 					# MEET_PATIENCE he walks the rest of the way to Lil Blunt wherever he is, so the beat can always start.
 					_meet_wait_t += delta
 					if _meet_wait_t >= MEET_PATIENCE:
 						_meet_wait_t = 0.0
+						_bull_calls = false
 						_bull_route(_bull_way_to(_stand_off(_bull.position, _player_pos, 2.3)), 1.6)
 						return
 					_bull.face_point(_player_pos)
@@ -1943,6 +2034,19 @@ func _tick_bull_back(delta: float) -> void:
 		"greeted":
 			if not _show_active:
 				_advance_to(Beat.BODY)
+
+
+var _bull_calls: bool = false                        # Inferno waits by his quad and calls Lil Blunt over instead of walking there and back
+
+
+## Would walking from `from` to `meet` and then on to where he goes next (the body, else the saloon) turn him back on himself?
+func _meet_turns_back(from: Vector3, meet: Vector3) -> bool:
+	var next: Vector3 = _body_stand() if _opp != null else Ep2GoldTown.door_world("Bldg_Saloon", 3.0)
+	var straight: float = Vector2(next.x - from.x, next.z - from.z).length()
+	if straight < 1.0:
+		return false
+	var via: float = Vector2(meet.x - from.x, meet.z - from.z).length() + Vector2(next.x - meet.x, next.z - meet.z).length()
+	return via > straight * MEET_DETOUR
 
 
 ## Lil Blunt is standing with the fallen stranger (and Mike Dean praying by him): where Inferno's "what happened" belongs.
@@ -2786,7 +2890,7 @@ func _stable_interaction_allowed() -> bool:
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
 	if _hud != null:
-		_hud.speech("%s: %s" % [who, text], seconds, Ep2Speech.voiced(id))
+		_hud.speech("%s: %s" % [who, text], seconds, Ep2Speech.hide_caption(id))
 	if id != "":
 		line_spoken.emit(id)
 		if Ep2TownVoiceBank.LINES.has(id):
@@ -2811,7 +2915,8 @@ func _on_stable_horse_bought(_paid: int, _credit: int) -> void:
 ## The FIRST ride out only. On a later visit the trail owns Dude's ranch and the horse (Ep2WorldRoutes hands him to it on the lake road);
 ## mounting here again resolved a room nobody was listening to and froze him at the rail (audit 2026-11-17).
 func can_mount_departure() -> bool:
-	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _mounted_transport and not _depart_mounted and not _show_active and _player_pos.distance_to(DEPART_HORSE) < 3.0
+	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _mounted_transport and not _depart_mounted and not _show_active and _player_pos.distance_to(DEPART_HORSE) < 3.0 \
+		and (_stable_yard == null or _stable_yard.mount_ready())       # the horse he picked has been led to the rail (founder 2026-11-22)
 
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active
@@ -3139,6 +3244,9 @@ func _opp_fires() -> void:
 	_sfx("ep2_revolver_blast_1")
 	_sfx("damage")
 	_flash.position = _opp_muzzle()
+	if _law != null:                     # P3-B: the stranger's round breaks any glass between him and Lil Blunt
+		var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
+		_law.stray_round(_opp_muzzle(), eye - _opp_muzzle(), _opp_muzzle().distance_to(eye))
 	_flash_t = 0.08
 	if _hud:
 		_hud.objective = ""
@@ -3370,9 +3478,24 @@ func _ladder_prompt_text() -> String:
 	if _ladder == null or not _ladder_allowed() or _ladder.busy():
 		return ""
 	var text: String = _ladder.prompt(_player_pos)
+	if text == "" and _ladder.stats_board != null:
+		text = _ladder.stats_board.prompt(_player_pos)   # the stats board beside the ladder's foot
 	if text != "" and TouchUi.keys_shown():
 		text += " [E]"
 	return text
+
+
+## [E] / INTERACT at the Gold Mine stats board beside the ladder: opens the live site (called from the key handler: the web build
+## only opens a tab from a key or click). Same gating as the ladder (not during a beat that owns [E]).
+func _stats_try() -> bool:
+	if not _ladder_allowed() or _ladder.stats_board == null or _ladder.busy() or _ladder.on_top():
+		return false
+	return _ladder.stats_board.view(_player_pos)
+
+
+## The stats board (evidence for tests and captures); null without the saloon.
+func get_stats_board():
+	return null if _ladder == null else _ladder.stats_board
 
 
 ## Evidence for tests and captures.

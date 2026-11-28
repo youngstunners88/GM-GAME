@@ -16,6 +16,9 @@ func walk(c: LogansLakeChamber, target: Vector3) -> bool:
 		c.step(1.0 / 60.0)
 	return false
 func _ready() -> void:
+	# Chamber handoffs save the armory. Keep this fixture's completed shipment out of later CI tests.
+	var prior_session: Dictionary = GameManager.session_data().duplicate(true)
+	GameManager.personal_armory = {}
 	var session: Ep2SessionRoot = load("res://src/episode2/session/ep2_session_root.tscn").instantiate()
 	add_child(session)
 	session.configure([{"chamber": "gold_town"}, {"chamber": "miner_shaft"}], false)
@@ -40,7 +43,6 @@ func _ready() -> void:
 	c.chamber_cleared.connect(func(result: Dictionary) -> void: results.append(result))
 	check("live asset probe verifies supplied 65-bone skin and four clips", LogansLakeChamber.probe_assets())
 	c.set_physics_process(false)
-	var initial: Dictionary = c.armory.snapshot().duplicate(true)
 	check("registered on the Episode 2 surface chain", Ep2SessionRoot.CHAMBER_SCENES.has("logans_lake"))
 	check("first person, firearm and 3-heart contract", c.is_fps() and c.get_viewmodel() != null and c.get_health() == 3)
 	check("founder's supplied Logan has a real skin and clips", c._logan.has_clips() and c._logan.model.find_children("*", "Skeleton3D", true, false).size() == 1)
@@ -58,14 +60,53 @@ func _ready() -> void:
 	c.toggle_armory()
 	c.set_physics_process(false)
 	check("closing armory resumes the scene", not get_tree().paused)
-	advance(c, 20)
-	check("short dialogue leads to one staging action", c.get_beat() == LogansLakeChamber.Beat.STAGE)
+	# The three lines are Logan's own takes since 2026-11-22 (P1-0): the talk lasts as long as the takes, never cut short, then one staging action.
+	var talk_budget: float = 0.0
+	for line in LogansLakeChamber.LINES:
+		var take: AudioStream = Ep2TownVoiceBank.stream(Ep2TownVoiceBank.id_for("logan", str(line).split(": ", true, 1)[1]))
+		talk_budget += (take.get_length() + Ep2Speech.GAP) if take != null else 6.5
+	var talked: float = 0.0
+	while talked < talk_budget + 1.0 and c.get_beat() != LogansLakeChamber.Beat.STAGE:
+		advance(c, 0.25)
+		talked += 0.25
+	print("  logan talk %.1f s of a %.1f s take budget" % [talked, talk_budget])
+	check("short dialogue leads to one staging action", c.get_beat() == LogansLakeChamber.Beat.STAGE and talked <= talk_budget + 1.0)
 	check("staging cannot be activated beside Logan", not c.start_rig())
 	check("walk to the staging crate", walk(c, Vector3(-6, 0, 17)))
+	check("without the Armory purchase, cargo interaction can’t launch a crate", not c.start_rig() and c._cargo == null)
+	GameManager.purse_add("btc", 2)
+	check("purchase records the shipment in the same Armory used at the lake", town.buy("river_gear", 2, "btc") and c.armory.river_gear)
+	var initial: Dictionary = c.armory.snapshot()
+	var balance: int = GameManager.purse_balance("btc")
 	c._hud.search_requested.emit()
-	check("touch interaction confirms cargo once", c.staging_complete() and c.staging_count() == 1)
-	check("repeat input never rewards or stages twice", not c.start_rig() and c.staging_count() == 1)
-	check("all weapons, finite ammunition and currency unaffected", c.armory.snapshot() == initial)
+	check("touch interaction frames the owned crate, then locks out repeat interactions", c._cargo != null and not c.start_rig() and c.staging_count() == 1)
+	var shipment: Node3D = c._cargo
+	var start: Vector3 = shipment.position
+	advance(c, 0.25)
+	var camera: Camera3D = c.get_camera()
+	var eye: Vector3 = camera.position
+	var moored_x: float = camera.unproject_position(shipment.position).x
+	var rope: MeshInstance3D = c._cargo_tether
+	var tethered_length: float = rope.basis.y.length()
+	check("the shot opens with the crate tied at rest", is_equal_approx(shipment.position.z, start.z) and tethered_length > 1.0)
+	advance(c, 2.75)
+	var crossing_x: float = camera.unproject_position(shipment.position).x
+	check("the crate crosses the fixed frame, leaving the mooring line and drawing a wake",
+		shipment.position.z > start.z + 2.0 and c._cargo_wake != null and rope.basis.y.length() < 1.0
+		and eye.is_equal_approx(camera.position) and absf(crossing_x - moored_x) > get_viewport().get_visible_rect().size.x * 0.15)
+	advance(c, 0.45)
+	check("water splashes at the current before staging is recorded", c._cargo_splash != null and not c.armory.day88_outflow_started)
+	advance(c, 2.0)
+	check("the camera then follows downstream and the splash clears", camera.position.z > eye.z + 4.0 and c._cargo_splash == null)
+	advance(c, LogansLakeChamber.CARGO_SHOT_SECONDS - 5.45 + 0.1)
+	check("the crate reaches the outflow and player control returns", c.staging_complete() and c.has_player_control()
+		and is_equal_approx(shipment.position.z, LogansLakeChamber.CARGO_END_Z))
+	initial["day88_outflow_started"] = true
+	check("staging is saved once without spending or modifying any inventory", c.armory.snapshot() == initial
+		and GameManager.purse_balance("btc") == balance and session.section_checkpoint.state.personal_armory == initial)
+	var saved_state := Ep2ArmoryState.new()
+	saved_state.restore(session.section_checkpoint.state.personal_armory)
+	check("the outflow checkpoint retains the owned and staged shipment", saved_state.river_gear and saved_state.day88_outflow_started)
 	check("walk up the shore to the river overlook", walk(c, LogansLakeChamber.OVERLOOK))
 	advance(c, 0.2)
 	check("lake hands off to visible day-88 outflow", c.river_ready() and c._visuals.get_node_or_null("Day88Outflow") != null)
@@ -87,7 +128,12 @@ func _ready() -> void:
 	check("finish touch action resolves the lake exactly once (the session carries on to the ridge)", completions.is_empty() and results.size() == 1)
 	# founder lock 2026-11-04: the lake hands on to the day-88 ridge (never a vault, never the runner)
 	check("lake result hands on to the day-88 ridge, no vault", results.size() == 1 and not results[0].get("end_session", false) and results[0].get("lake_complete", false) and str(results[0].get("next_chamber", "")) == "river_cover")
-	check("session enters the river cover room, not the runner or a vault", session.get_active() is RiverCoverChamber)
+	var ridge := session.get_active() as RiverCoverChamber
+	check("the ridge adopts the same shipment node launched at the lake", ridge != null and ridge.get_crate() == shipment
+		and ridge.armory.river_gear and ridge.armory.day88_outflow_started and ridge.blocked_reason() == "")
 	check("finish input cannot duplicate the hand-off", not c.start_rig() and results.size() == 1)
+	session.free()
+	GameManager.restore_session_data(prior_session)
+	check("fixture restores the prior save for later gameplay tests", GameManager.save_session())
 	print("LOGANS_LAKE: %s" % ("ALL PASS" if failures == 0 else "%d FAIL" % failures))
 	get_tree().quit(1 if failures else 0)

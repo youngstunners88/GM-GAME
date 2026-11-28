@@ -19,6 +19,11 @@ const CLOSED := Color("5d4a38")
 ## Every token in Lil Blunt's purse pays (founder 2026-10-24: ETH, BTC, WBTC, Solana and TitanX, "at Rich or anywhere").
 const TENDER_NAMES := {"btc": "BTC", "eth": "ETH", "wbtc": "WBTC", "sol": "SOL", "titanx": "TITANX"}
 const TENDERS := ["btc", "eth", "wbtc", "sol", "titanx"]
+## Founder 2026-11-22 "Rich takes WBTC, visibly, either/or": BTC and WBTC are two pay buttons that are always on the counter, each
+## showing what he holds; the other tokens sit behind MORE. The counter opens on the first of these he can pay with.
+const PAY_BUTTONS := ["btc", "wbtc"]
+const MORE_TENDERS := ["eth", "sol", "titanx"]
+const OPEN_ORDER := ["btc", "wbtc", "eth", "sol", "titanx"]
 
 var state: Ep2ArmoryState = null
 var purse: int = 0
@@ -30,7 +35,8 @@ var grace: float = 0.25
 var flash: String = ""
 var _flash_t: float = 0.0
 var _rows: Array[Button] = []
-var _tender_btn: Button = null
+var _tender_btn: Button = null                # the MORE pay button (ETH / SOL / TITANX); keeps the old "Tender" node name
+var _pay_btns: Dictionary = {}                 # "btc" / "wbtc" -> Button
 ## The panel's words (the Chill Bud patch reuses this cabinet with its own).
 var heading_small: String = "RICH & UTAH"
 var heading: String = "ARMS"
@@ -58,7 +64,7 @@ var _case_min_z: float = 0.72                # the nearest the camera may come a
 ## a row with their gun-only tab. `yaw` lays the model along the barrel axis the case expects.
 const TAB_DIR := Ep2Extras.SHOWCASE_DIR
 const WEAPON_TABS: Array = [
-	{"key": Ep2ArmoryState.BUFF, "label": "SHARPS", "row": Ep2ArmoryState.SHARPS_ITEM, "model": TAB_DIR + "sharps.glb", "yaw": PI * 0.25},
+	{"key": Ep2ArmoryState.BUFF, "label": "SHARPS", "row": Ep2ArmoryState.SHARPS_ITEM, "model": Ep2Extras.SHARPS_SCOPED, "yaw": 0.0},
 	{"key": Ep2ArmoryState.WIN, "label": "WINCHESTER", "row": Ep2ArmoryState.WIN, "model": TAB_DIR + "winchester_1886.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.REM, "label": "REMINGTON", "row": Ep2ArmoryState.REM, "model": TAB_DIR + "gold_remington.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.BORCH, "label": "BORCHARDT", "row": Ep2ArmoryState.BORCH, "model": TAB_DIR + "borchardt.glb", "yaw": PI * 0.5},
@@ -97,9 +103,22 @@ func _catalogue() -> Array:
 func _tabs() -> Array:
 	var out: Array = []
 	for tab in WEAPON_TABS:
-		if tab_owned(state, tab) and Ep2Extras.has(str(tab["model"])):
+		if tab_owned(state, tab) and _model_ready(str(tab["model"])):
 			out.append(tab)
 	return out
+
+
+## Founder 2026-11-22 "everything slows after trading with Rich" (measured, tools/ep2_perf/shop_trade_probe.tscn): the layout asks for
+## the tabs ~6 times per row per frame and each asked ResourceLoader.exists() for every tab model - 24 ms a frame. A model that exists
+## stays existing (the streamed pack only ever adds files), so a "yes" is remembered; a "no" is asked again until the pack arrives.
+static var _models_seen: Dictionary = {}
+static func _model_ready(path: String) -> bool:
+	if _models_seen.has(path):
+		return true
+	if Ep2Extras.has(path):
+		_models_seen[path] = true
+		return true
+	return false
 
 
 ## Does Lil Blunt have this tab's weapon in hand now? The pickaxe always (his own tool: never bought, never kept by the Sheriff, who hands
@@ -269,15 +288,13 @@ func _ready() -> void:
 	# The purse strip is the tender control on a phone: ui_left/ui_right have no touch button, so
 	# a player holding ETH/SOL/WBTC read NOT ENOUGH CRYPTO on every row and could not fix it
 	# (audit 2026-10-29 P1-1). A tap cycles the same `tender` variable the keys cycle.
-	_tender_btn = Button.new()
-	_tender_btn.name = "Tender"
-	_tender_btn.flat = true
-	_tender_btn.focus_mode = Control.FOCUS_NONE
-	for style in ["normal", "hover", "pressed", "focus", "disabled"]:
-		_tender_btn.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	_tender_btn.pressed.connect(func() -> void: _cycle_tender(1))
-	add_child(_tender_btn)
-	move_child(_tender_btn, 0)                     # its finger-sized strip reaches under the first rows: a row or a tab wins where they overlap
+	# 2026-11-22: the strip is now three finger-sized pay buttons - BTC, WBTC (always there, with balances) and MORE.
+	for t in PAY_BUTTONS:
+		var pay := _pay_button("Pay" + str(t).to_upper())
+		pay.pressed.connect(func() -> void: pick_tender(str(t)))
+		_pay_btns[t] = pay
+	_tender_btn = _pay_button("Tender")
+	_tender_btn.pressed.connect(func() -> void: _more_tender())
 	_ensure_tab_buttons()
 	_up_btn = _arrow_button("ScrollUp", -1)
 	_down_btn = _arrow_button("ScrollDown", 1)
@@ -286,7 +303,27 @@ func _ready() -> void:
 	# The shared close keeps raw-finger handling and the panel's own pause owner.
 	preload("res://src/ui/panel_close.gd").install(self, func() -> void: closed.emit())
 	_build_showcase()
-	set_process(true)
+	set_process(visible)                         # the counter only lays itself out while it is up (see close_shop)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and is_node_ready():
+		set_process(visible)
+
+
+## Put the counter away for real (founder 2026-11-22, measured): hide it, stop its per-frame layout, stop the lit case's own 3D world
+## from rendering and drop the gun in it. The next open_shop() rebuilds the case piece from the cached model.
+func close_shop() -> void:
+	hide()
+	set_process(false)
+	if _case_vp != null:
+		_case_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	if _case_box != null:
+		_case_box.visible = false
+	if _case_piece != null:
+		_case_piece.queue_free()
+		_case_piece = null
+	showcase_key = ""
 
 
 ## One button per tab he can see now. The list grows when a purchase reveals a tab (a button is never made for a tab that is not shown,
@@ -476,7 +513,7 @@ func open_shop(armory_state: Ep2ArmoryState, coin_purse: int) -> void:
 		# Open on a token he actually carries, including Episode 1 WBTC. Keep
 		# his selected tender whenever it still has a balance; never convert coins.
 		if purse == 0:
-			for token in TENDERS:
+			for token in OPEN_ORDER:
 				var balance: int = int(purse_of.call(token))
 				if balance > purse:
 					tender = token
@@ -486,6 +523,7 @@ func open_shop(armory_state: Ep2ArmoryState, coin_purse: int) -> void:
 	flash = ""
 	_ensure_tab_buttons()                       # his tabs are touchable the frame the counter opens
 	show()
+	set_process(true)
 	if _case_vp != null:
 		_case_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_sync_showcase()
@@ -523,14 +561,14 @@ func _buy() -> void:
 func purchase_result(item_id: String, ok: bool) -> void:
 	var item: Dictionary = _item(item_id)
 	if ok:
-		flash = "SOLD"
+		flash = "UTAH: Our day-88 run. Cover it from the ridge." if item_id == Ep2ArmoryState.GATE_ITEM else "SOLD"
 	elif not item.is_empty() and _lock_note(item_id) != "":
 		flash = "BUY " + _lock_note(item_id).replace(" FIRST", "") + " FIRST"
 	elif not item.is_empty() and purse < int(item["price"]):
 		flash = "NOT ENOUGH CRYPTO"
 	else:
 		flash = "NOT FOR SALE"
-	_flash_t = 1.4
+	_flash_t = 5.0 if ok and item_id == Ep2ArmoryState.GATE_ITEM else 1.4
 	queue_redraw()
 
 
@@ -577,11 +615,13 @@ func _process(delta: float) -> void:
 	scale = Vector2.ONE * ui
 	size = view / ui
 	if _tender_btn != null:
-		var compact: bool = size.x < 650.0 or _short()
-		var tw: float = maxf(80.0, minf(560.0 if compact else 700.0, size.x - 80.0))
-		var line_y: float = size.y * 0.075 + (44.0 if compact else 58.0)
-		_tender_btn.size = Vector2(tw, 88.0)
-		_tender_btn.position = Vector2((size.x - tw) * 0.5, line_y - 8.0)
+		var pr: Array = pay_rects()
+		for k in PAY_BUTTONS.size():
+			var pb: Button = _pay_btns[PAY_BUTTONS[k]]
+			pb.position = (pr[k] as Rect2).position
+			pb.size = (pr[k] as Rect2).size
+		_tender_btn.position = (pr[2] as Rect2).position
+		_tender_btn.size = (pr[2] as Rect2).size
 	_keep_visible()
 	_ensure_tab_buttons()
 	var shown_tabs: int = _tabs().size()
@@ -752,9 +792,16 @@ func _draw() -> void:
 	draw_line(Vector2(mid - minf(220, size.x * 0.34), line_y), Vector2(mid - 14, line_y), BRASS, 1)
 	draw_line(Vector2(mid + 14, line_y), Vector2(mid + minf(220, size.x * 0.34), line_y), BRASS, 1)
 	draw_colored_polygon(PackedVector2Array([Vector2(mid, line_y - 5), Vector2(mid + 5, line_y), Vector2(mid, line_y + 5), Vector2(mid - 5, line_y)]), BRASS)
-	_text("PAY WITH  ◂ %s ▸  ·  YOU HOLD %d" % [TENDER_NAMES.get(tender, tender.to_upper()), purse],
-		Vector2(mid, line_y + (14 if compact else 20)), 11 if compact else 14, BRASS, true)
-	_text("BTC · ETH · WBTC · SOL · TITANX", Vector2(mid, line_y + (26 if compact else 32)), 9, PAPER, true)
+	var pr: Array = pay_rects()
+	var pill_h: float = 26.0 if compact else 30.0
+	for k in 3:
+		var t: String = str(PAY_BUTTONS[k]) if k < 2 else (tender if MORE_TENDERS.has(tender) else "")
+		var on: bool = t != "" and t == tender
+		var pill := Rect2((pr[k] as Rect2).position, Vector2((pr[k] as Rect2).size.x, pill_h))
+		_leather(pill, LEATHER if on else LEATHER_DIM, on)
+		var words: String = ("%s  %d" % [TENDER_NAMES[t], _balance(t)]) if t != "" else "MORE"
+		if k == 2: words += "  ▸"
+		_text(words, pill.position + Vector2(pill.size.x * 0.5, pill_h * 0.5 + (4.0 if compact else 5.0)), 12 if compact else 15, BRASS if on else PAPER, true)
 	var picked_tab: int = active_tab()
 	var tabs: Array = _tabs()
 	for t in tabs.size():
@@ -813,20 +860,59 @@ func _draw() -> void:
 	if _short():
 		# a short screen keeps only what matters under the list: the sale's answer (the hint line stays at the bottom)
 		if flash != "":
-			_text(flash, Vector2(mid, footer), 14, BRASS, true)
+			_text(flash, Vector2(mid, footer), 11 if compact else 14, BRASS, true)
 	else:
 		# a short list ends beside the case: its lines sit under the list, not behind the case
 		var foot_x: float = row_rect(0).get_center().x if size.x >= SIDE_CASE_MIN_W and footer + 40.0 < showcase_rect().end.y else mid
 		_text(footer_a, Vector2(foot_x, footer), 11, BRASS, true)
 		_text(footer_b, Vector2(foot_x, footer + 19), 11, PAPER, true)
 		if flash != "":
-			_text(flash, Vector2(foot_x, footer + 44), 14, BRASS, true)
+			_text(flash, Vector2(foot_x, footer + 44), 11 if compact else 14, BRASS, true)
 	_text("Up / Down choose  ·  E or Enter buy  ·  Esc leave" if TouchUi.keys_shown() else "Tap an item to buy",
 		Vector2(mid, size.y - 24), 10 if compact else 12, BRASS, true)
 
 
 ## One step through the tender ring. The keyboard's ui_left/ui_right and the tappable purse
 ## strip both land here, so there is exactly one place that decides what a step means.
+func pick_tender(t: String) -> void:
+	tender = t
+	_refresh_purse()
+
+
+## MORE: the next of the other tokens (ETH -> SOL -> TITANX -> ETH); from BTC or WBTC it starts at ETH.
+func _more_tender() -> void:
+	var i: int = MORE_TENDERS.find(tender)
+	pick_tender(str(MORE_TENDERS[(i + 1) % MORE_TENDERS.size()]))
+
+
+func _pay_button(node_name: String) -> Button:
+	var b := Button.new()
+	b.name = node_name
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	for style in ["normal", "hover", "pressed", "focus", "disabled"]:
+		b.add_theme_stylebox_override(style, StyleBoxEmpty.new())
+	add_child(b)
+	move_child(b, 0)                               # finger-sized, reaching under the first rows: a row or a tab wins where they overlap
+	return b
+
+
+## The three pay buttons' rects (BTC, WBTC, MORE), centred under the heading.
+func pay_rects() -> Array:
+	var compact: bool = size.x < 650.0 or _short()
+	var line_y: float = size.y * 0.075 + (44.0 if compact else 58.0)
+	var w_pay: float = 118.0 if compact else 170.0
+	var w_more: float = 92.0 if compact else 130.0
+	var gap: float = 8.0 if compact else 12.0
+	var x: float = (size.x - (w_pay * 2.0 + w_more + gap * 2.0)) * 0.5
+	var y: float = line_y + 4.0
+	return [Rect2(x, y, w_pay, 64.0), Rect2(x + w_pay + gap, y, w_pay, 64.0), Rect2(x + (w_pay + gap) * 2.0, y, w_more, 64.0)]
+
+
+func _balance(t: String) -> int:
+	return int(purse_of.call(t)) if purse_of.is_valid() else (purse if t == tender else 0)
+
+
 func _cycle_tender(k: int) -> void:
 	tender = TENDERS[(TENDERS.find(tender) + k + TENDERS.size()) % TENDERS.size()]
 	_refresh_purse()

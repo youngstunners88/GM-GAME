@@ -115,6 +115,10 @@ const LEAF_CART_LEN := 1.85
 ## the camera looks far down the track, so the vanishing point and the rails ahead stay clear.
 const CAM_HEIGHT := 2.7            # closer + lower (founder target: Lil Blunt big in frame)
 const CAM_BACK := 3.4
+# A narrower screen needs more room around the outer rails near the cart.
+const PORTRAIT_CAM_BACK := 2.6
+const PORTRAIT_CAM_HEIGHT := 0.45
+const PORTRAIT_CAM_FOV := 28.0
 const CAM_FOLLOW_X := 0.35
 const CAM_LOOK_X := 0.2
 const CAM_LOOK_Y := 1.1
@@ -238,6 +242,7 @@ var _lights: Array[OmniLight3D] = []
 var _lantern_pos: PackedVector3Array = PackedVector3Array()
 var _archer_nodes: Dictionary = {}
 var _archer_fall: Dictionary = {}
+var _bear_reward_btc: float = 0.0
 var _arrow_nodes: Array = []
 var _boulder_nodes: Array = []
 var _boarders: Array = []
@@ -283,6 +288,7 @@ var _cue_touch: bool = false
 
 # HUD (persists across rebuilds; child of this node, not the world).
 var _hud: CanvasLayer = null
+var _btc_flight: Ep2BtcFlight
 var _reticle: Control = null
 var _reticle_hot: bool = false
 var _pips: Array[ColorRect] = []
@@ -312,6 +318,7 @@ var _hero_body: Node3D = null
 var hero_yaw_base: float = HERO_YAW_BASE   # vars (not consts) so the eyes rig can A/B them live
 var cam_height: float = CAM_HEIGHT
 var cam_back: float = CAM_BACK
+var _portrait_framing: float = 0.0
 var _rider_floor: float = RIDER_FLOOR
 var _cart_rim_y: float = 1.2         # world y of the leaf cart rim (measured at build)
 var _wreck_pieces: Array = []        # [{"node", "vel", "spin", "t"}]
@@ -360,6 +367,7 @@ func rebuild(sim: Node) -> void:
 	_cart_wheels.clear()
 	_archer_nodes.clear()
 	_archer_fall.clear()
+	_bear_reward_btc = 0.0
 	_arrow_nodes.clear()
 	_boulder_nodes.clear()
 	_boarders.clear()
@@ -2634,6 +2642,10 @@ func _ensure_hud() -> void:
 	_reload_label = _hud_label("RELOADING", C_PIP)
 	_hint_label = _hud_label("R — reload", Color(1.0, 0.95, 0.85))
 	_gold_label = _hud_label("BTC 0", C_GOLD_HUD)
+	_btc_flight = Ep2BtcFlight.new()
+	_btc_flight.destination = _gold_label
+	_btc_flight.destination_anchor = Vector2(0.18, 0.5)
+	_hud.add_child(_btc_flight)
 	_gold_label.add_theme_font_size_override("font_size", 26)
 	_cart_strip = Control.new()
 	_cart_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2713,7 +2725,7 @@ func _update_hud() -> void:
 		_gold_label.visible = true
 		var spd: float = float(_sim.get_speed()) if _sim.has_method("get_speed") else Sim.RUN_SPEED
 		var g: int = int(_sim.get_gold()) if _sim.has_method("get_gold") else 0
-		_gold_label.text = "BTC  %d      %d m/s" % [g, int(round(spd))]
+		_gold_label.text = "BTC  %s      %d m/s" % [str(g + _bear_reward_btc), int(round(spd))]
 		# Episode entry owns progress/health at y=44..98. Keep these stats in
 		# their own row, above the temporary K controls hint at y=150.
 		_gold_label.position = Vector2(24.0, 110.0)
@@ -3216,10 +3228,15 @@ func _update_lights(dist: float) -> void:
 
 func _update_camera(dist: float, delta: float) -> void:
 	var rx: float = float(_sim.get_cart_x())
-	var target := Vector3(rx * CAM_FOLLOW_X, cam_height, dist - cam_back)
-	if _sim.is_ziplining():
-		target.y = cam_height + 1.7
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = viewport_size.x / maxf(viewport_size.y, 1.0)
+	var portrait_target: float = clampf((1.0 - aspect) / 0.55, 0.0, 1.0)
 	var k: float = clampf(delta * 6.0, 0.0, 1.0)
+	_portrait_framing = lerpf(_portrait_framing, portrait_target, k)
+	var target := Vector3(rx * CAM_FOLLOW_X, cam_height + PORTRAIT_CAM_HEIGHT * _portrait_framing,
+		dist - cam_back - PORTRAIT_CAM_BACK * _portrait_framing)
+	if _sim.is_ziplining():
+		target.y += 1.7
 	var p: Vector3 = _camera.position
 	p.x = lerpf(p.x, target.x, k)
 	p.y = lerpf(p.y, target.y, k)
@@ -3238,7 +3255,7 @@ func _update_camera(dist: float, delta: float) -> void:
 		return
 	var spd: float = float(_sim.get_speed()) if _sim.has_method("get_speed") else Sim.RUN_SPEED
 	var fov_t: float = FOV_BASE + maxf(0.0, spd - 20.0) * FOV_PER_MS + (5.0 if _sim.is_ziplining() else 0.0)
-	fov_t += panic * 9.0
+	fov_t += panic * 9.0 + PORTRAIT_CAM_FOV * _portrait_framing
 	_camera.fov = lerpf(_camera.fov, fov_t, clampf(delta * 3.0, 0.0, 1.0))
 	if _streaks:
 		_streaks.emitting = _sim.is_running() and not debug_off.has("streaks")
@@ -3403,6 +3420,7 @@ func _on_shot_resolved(_hit_id: String, point: Vector3) -> void:
 
 func _on_archer_down(id: String) -> void:
 	_archer_fall[id] = 0.0
+	_show_bear_reward(_archer_nodes.get(id) as Node3D)
 	_play("bear_hit")
 	_t_cheer = 0.0
 
@@ -3411,8 +3429,16 @@ func _on_shovel_bear_down(oi: int) -> void:
 	for b in _shovel_bears:
 		if int(b["obs"]) == oi:
 			b["dead_t"] = 0.0
+			_show_bear_reward(b["node"] as Node3D)
+			break
 	_play("bear_hit")
 	_t_cheer = 0.0
+
+func _show_bear_reward(bear: Node3D) -> void:
+	_bear_reward_btc += 0.5
+	if is_instance_valid(bear) and _btc_flight != null:
+		_btc_flight.launch(_camera, bear.global_position + Vector3.UP, 0.5)
+
 
 func _on_dry_fire() -> void:
 	_play("empty")

@@ -120,7 +120,23 @@ const RICH_LIFT_S := 0.9
 ## its near face a hand's width in front of his body (the offset is measured from the crate's own depth when he lifts it).
 const RICH_CARRY_UP := 0.55
 const RICH_CARRY_CLEAR := 0.12
-const RICH_COLLECT_MAX := 18.0               # the dock beat never waits longer than this for him
+const RICH_COLLECT_MAX := 34.0               # the dock beat never waits longer than this for the two of them
+## RICH AND UTAH FETCH THE SHIPMENT TOGETHER (founder 2026-11-22: "We need both Rich and Utah to fetch the shipment"). Utah works the crane:
+## the hook runs out to the boom's end and down until it TOUCHES the crate's ring (nothing moves before), lifts it out of the water, trolleys
+## in along the boom and sets it on the landing pad; the crate rides the hook's grip frame the whole way. Then both men walk to its two ends,
+## close a hand on each end's handle (arm IK) and only when both hands are measured on it do they lift it and carry it between them,
+## walking, through the warehouse door. Deck-local offsets (from DOCK_DECK).
+const HOOK_TIP := Vector3(8.4, 5.78, 0.0)     # the boom's end (the sheave): where the hook comes down over the water
+const HOOK_REST_Y := 1.88                    # the hook's height over the deck at rest
+const HOOK_PAD := Vector3(4.8, 0.05, 0.0)    # the landing pad under the boom
+const HOOK_SPEED := 1.4                      # m/s down, up and along the boom
+const HOOK_LIFT := 1.6                       # how high over the deck the crate is lifted before it comes in
+const HOOK_CONTACT := 0.04                   # the hook is ON the ring within this
+const CARRY_SPEED := 1.05                    # m/s, two men with a crate between them
+const CARRY_SIDE := 0.34                     # from a man's centre to the handle he holds
+const HAND_CONTACT := 0.07                   # a hand is ON its handle within this
+const LEAN_REACH := 0.3                      # a man bends at the waist this much further to a handle (the IK's spine lean)
+const UTAH_CRANE := Vector3(0.5, 0.0, 1.8)   # where he stands to work the crane
 
 var _river_pts := PackedVector3Array()
 var _river_arc := PackedFloat32Array()
@@ -154,6 +170,28 @@ var _rich: Ep2TownFolk
 var _rich_state: String = ""        # "" -> arrive -> watch -> to_crate -> lift -> carry -> gone
 var _rich_t: float = 0.0
 var _crate_carried: bool = false
+var _crane_rope: Node3D = null
+var _crane_hook: Node3D = null
+var _hoist: String = ""                       # "" -> lower -> lift -> traverse -> set -> done
+var _hook_at: Vector3 = Vector3.ZERO           # the hook's ring, world
+var _ring_off: Vector3 = Vector3.ZERO          # the crate's lifting ring from its origin (its top)
+var _crate_half: Vector3 = Vector3(0.5, 0.4, 0.4)
+var _set_at: float = -1.0                      # dock time the crate was set on the pad
+var _utah_state: String = ""                   # "" -> arrive -> crane -> to_crate -> grip -> carry -> gone
+var _carry_c: Vector3 = Vector3.ZERO           # the two-man carry: the crate's centre on the deck (world)
+var _carry_dir: Vector3 = Vector3.FORWARD
+var _carry_side: Vector3 = Vector3.RIGHT
+var _carry_lift: float = 0.0
+var _ik_carry: Dictionary = {}                 # "rich"/"utah" -> Ep2ArmIK (Rich's right hand, Utah's left)
+## Evidence (tests): the hook's distance from the ring when it took hold, any crate move before a contact, the worst hand shortfall carried
+var hook_contact_d: float = INF
+var crate_moved_early: bool = false
+var carry_worst_hand: float = 0.0
+var hands_on_at_lift: float = INF
+var carry_frames: int = 0
+var carry_walk_frames: int = 0               # frames both men were in their walk clip while the crate moved
+var both_on_dock: bool = false               # Rich and Utah were both on the deck when the crate was set
+var _carry_yaw_hoist: float = 0.0
 var _carry_reach: float = 0.5               # metres from his centre to the crate's centre while he holds it
 var _carry_yaw: float = 0.0                  # the crate's turn against his facing: its narrow side against his chest
 var _dock_t: float = -1.0
@@ -188,7 +226,7 @@ func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_marker, _build_dock,
-	_build_crate, _build_utah, _build_rich]
+	_build_utah, _build_rich]
 
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
@@ -644,6 +682,7 @@ func _build_overlooks() -> void:
 		var back: Vector3 = near[2]                         # away from the river
 		var fwd := Vector3(back.z, 0, -back.x)              # downstream along the path
 		var yaw: float = atan2(fwd.x, fwd.z)
+		_build_barrack(i, c, fwd, -back, root)               # always: cover must not wait for the PBR textures or the stream
 		if not Ep2Pbr.available():
 			_box(Vector3(2.6, 0.22, 2.6), o + Vector3(-0.2, 0.07, 0), _mat(Color(0.27, 0.26, 0.24)), root)          # the flat rock he stands on
 			_box(Vector3(0.12, 1.3, 0.12), o + Vector3(-1.0, 0.65, -1.5), _mat(Color(0.42, 0.28, 0.16)), root)    # behind him, out of the view
@@ -655,13 +694,137 @@ func _build_overlooks() -> void:
 			var bearer := _box(Vector3(0.2, 0.2, 2.9), o + back * 0.2 + fwd * side * 1.15 + Vector3(0, -0.06, 0), _pbr("wood_dark", Color(0.30, 0.22, 0.15), 0.9), root)
 			bearer.rotation.y = yaw + PI * 0.5
 		_box(Vector3(0.12, 1.3, 0.12), o + back * 1.4 - fwd * 1.5 + Vector3(0, 0.65, 0), _pbr("wood_dark", Color(0.42, 0.28, 0.16), 0.9), root)
-		if Ep2Extras.has(Ep2Extras.RIVER_SANDBAGS):
-			var bags: Node3D = (load(Ep2Extras.RIVER_SANDBAGS) as PackedScene).instantiate()
-			bags.name = "SandbagCover%d" % i
-			bags.position = o - fwd * 2.6 + back * 0.6 + Vector3(0, -0.05, 0)     # inside the lip, its berm sunk into the path: never on air
-			bags.rotation.y = yaw + PI
-			root.add_child(bags)
 		_rock(root, c + back * (RIDGE_HALF + 2.2) - fwd * 0.6 + Vector3(0, -0.55, 0), Vector3(2.4, 1.7, 2.1), yaw + 0.7 * float(i), "OverlookRock%d" % i)
+
+
+## THE RIDGE BARRACKS (founder 2026-11-22: "totally trash and do not work. It needs to be clear how to use them and they need to be large
+## enough to make sense"). Each overlook gets a real breastwork built here (no stream needed): a man-height wall of sandbag rows on a timber
+## sill along the cliff lip, two short wings, four posts and a plank roof, the back open to the path. The wings stop him and the bears
+## (_collide), the wall stops arrows and bullets whose line to his eye passes through it (_wall_blocks), a yellow chalk frame on the boards
+## marks where to stand, and the HUD says TAKE COVER [C] while he is inside. Local frame per barrack: x along the path, z from the path's
+## centre toward the river (the lip is at RIDGE_HALF), y up from the path.
+const BARRACK_X := 1.9                       # half the wall's length along the path
+const BARRACK_FRONT := Vector2(3.05, 3.35)   # the front wall's z span (just past the path's edge: he stands right against it)
+const BARRACK_WING := Vector2(1.55, 3.45)    # the wings' z span (the path keeps 4.5 m clear behind them)
+const BARRACK_WING_T := 0.32                 # wing thickness (x)
+const BARRACK_H := 0.95                      # front wall top: chest high, so standing he fires over it and still sees the river below; ducked
+											 # (eye 0.82) the bags are over his head. A taller front would hide the water from him too.
+const BARRACK_WING_H := 1.4                  # the wings shoulder high: they do not face the river
+const BARRACK_ROOF := 2.45
+var _barracks: Array = []                    # [centre, fwd, river] per overlook
+var blocked_shots: int = 0                   # evidence: hits the wall took for him
+
+
+func _build_barrack(i: int, c: Vector3, fwd: Vector3, river: Vector3, root: Node3D) -> void:
+	_barracks.append([c, fwd, river])
+	var bag := _mat(Color(0.60, 0.51, 0.36), 0.98)                    # burlap: plain, matte (no plank or rope grain on a sack)
+	var bag_dark := _mat(Color(0.49, 0.41, 0.29), 0.98)
+	var timber := _pbr("wood_dark", Color(0.36, 0.25, 0.15), 0.9)
+	var plank := _pbr("planks_weathered", Color(0.42, 0.31, 0.20), 1.2)
+	var yaw: float = atan2(fwd.x, fwd.z)
+	var holder := Node3D.new()
+	holder.name = "Barrack%d" % i
+	root.add_child(holder)
+	var L := func(x: float, y: float, z: float) -> Vector3: return c + fwd * x + river * z + Vector3(0, y, 0)
+	var put := func(size: Vector3, at: Vector3, mat: Material, name: String) -> MeshInstance3D:
+		var m := _box(size, at, mat, holder)
+		m.rotation.y = yaw
+		m.name = name
+		return m
+	var zf: float = (BARRACK_FRONT.x + BARRACK_FRONT.y) * 0.5
+	var tf: float = BARRACK_FRONT.y - BARRACK_FRONT.x
+	put.call(Vector3(BARRACK_X * 2.0 + 0.3, 0.26, tf), L.call(0.0, 0.13, zf), timber, "Sill")
+	# three courses of filled sacks (rounded, lying along the wall), each offset half a sack (bond), squashed under the next, alternating shade
+	var bag_len := 0.62
+	var sack := CapsuleMesh.new()
+	sack.radius = 0.15
+	sack.height = bag_len
+	sack.radial_segments = 12
+	sack.rings = 3
+	for row in 3:
+		var y: float = 0.26 + 0.125 + float(row) * 0.23
+		var n: int = int((BARRACK_X * 2.0) / bag_len) + 1
+		for k in n:
+			var x: float = -BARRACK_X + bag_len * (float(k) + (0.5 if row % 2 == 0 else 0.0))
+			if x > BARRACK_X:
+				continue
+			var b := MeshInstance3D.new()
+			b.name = "Bag%d_%d" % [row, k]
+			b.mesh = sack
+			b.material_override = bag if (k + row) % 2 == 0 else bag_dark
+			holder.add_child(b)
+			b.position = L.call(x, y, zf)
+			# capsule axis (its y) laid along the path, flattened to a filled sack's 0.22 m
+			b.basis = Basis(Vector3.UP, yaw) * Basis(Vector3(1, 0, 0), PI * 0.5) * Basis().scaled(Vector3(1.0, 1.0, 0.74))   # its z ends up vertical
+			b.rotate_object_local(Vector3.UP, 0.05 * float((k * 7 + row * 3) % 3 - 1))
+	for side in [-1.0, 1.0]:
+		var zw: float = (BARRACK_WING.x + BARRACK_WING.y) * 0.5
+		var lw: float = BARRACK_WING.y - BARRACK_WING.x
+		put.call(Vector3(BARRACK_WING_T, BARRACK_WING_H, lw), L.call(side * (BARRACK_X + BARRACK_WING_T * 0.5), BARRACK_WING_H * 0.5, zw), bag_dark, "Wing%d" % int(side))
+		for zp in [BARRACK_WING.x + 0.1, BARRACK_FRONT.y - 0.1]:
+			put.call(Vector3(0.16, BARRACK_ROOF + 0.1, 0.16), L.call(side * (BARRACK_X + 0.1), (BARRACK_ROOF + 0.1) * 0.5, zp), timber, "Post")
+	var roof: MeshInstance3D = put.call(Vector3(BARRACK_X * 2.0 + 0.7, 0.08, BARRACK_WING.y - BARRACK_WING.x + 0.6), L.call(0.0, BARRACK_ROOF + 0.12, (BARRACK_WING.x + BARRACK_WING.y) * 0.5), plank, "Roof")
+	roof.rotation = Vector3(0.0, yaw, 0.0)
+	# where to stand: a yellow chalk frame on the boards inside
+	var chalk := StandardMaterial3D.new()
+	chalk.albedo_color = Color(1.0, 0.84, 0.2)
+	chalk.emission_enabled = true
+	chalk.emission = Color(1.0, 0.78, 0.15)
+	chalk.emission_energy_multiplier = 0.35
+	var zi: Vector2 = Vector2(BARRACK_WING.x + 0.25, BARRACK_FRONT.x - 0.12)
+	for e in [[0.0, zi.x, BARRACK_X * 1.6, 0.06], [0.0, zi.y, BARRACK_X * 1.6, 0.06]]:
+		put.call(Vector3(e[2], 0.02, e[3]), L.call(e[0], 0.13, e[1]), chalk, "CoverMark")
+	for side in [-1.0, 1.0]:
+		put.call(Vector3(0.06, 0.02, zi.y - zi.x), L.call(side * BARRACK_X * 0.8, 0.13, (zi.x + zi.y) * 0.5), chalk, "CoverMark")
+
+
+## A point in barrack `b`'s local frame (x along the path, y up, z toward the river from the path's centre).
+func _barrack_local(b: Array, p: Vector3) -> Vector3:
+	var d: Vector3 = p - (b[0] as Vector3)
+	return Vector3(d.dot(b[1]), d.y, d.dot(b[2]))
+
+
+## Inside the stand area of a barrack (behind its wall, between its wings): the only place cover works.
+func in_barrack() -> bool:
+	for b in _barracks:
+		var l: Vector3 = _barrack_local(b, _player_pos)
+		if absf(l.x) < BARRACK_X and l.z > BARRACK_WING.x and absf(l.y) < 1.6:
+			return true
+	return false
+
+
+## True when the straight line from `from` to `to` passes through a barrack's front wall or a wing (below its top).
+func _wall_blocks(from: Vector3, to: Vector3) -> bool:
+	for b in _barracks:
+		var a: Vector3 = _barrack_local(b, from)
+		var e: Vector3 = _barrack_local(b, to)
+		var boxes: Array = [AABB(Vector3(-BARRACK_X - BARRACK_WING_T, -0.2, BARRACK_FRONT.x), Vector3(BARRACK_X * 2.0 + BARRACK_WING_T * 2.0, BARRACK_H + 0.2, BARRACK_FRONT.y - BARRACK_FRONT.x)),
+			AABB(Vector3(-BARRACK_X - BARRACK_WING_T, -0.2, BARRACK_WING.x), Vector3(BARRACK_WING_T, BARRACK_WING_H + 0.2, BARRACK_WING.y - BARRACK_WING.x)),
+			AABB(Vector3(BARRACK_X, -0.2, BARRACK_WING.x), Vector3(BARRACK_WING_T, BARRACK_WING_H + 0.2, BARRACK_WING.y - BARRACK_WING.x))]
+		for box in boxes:
+			if (box as AABB).intersects_segment(a, e):
+				return true
+	return false
+
+
+## His wings are solid: a body inside one is pushed out the short way (along the path, or back toward its centre).
+func _barrack_push(p: Vector3) -> Vector3:
+	for b in _barracks:
+		var l: Vector3 = _barrack_local(b, p)
+		if absf(l.y) > 2.0 or l.z < BARRACK_WING.x - 0.25:
+			continue
+		for side in [-1.0, 1.0]:
+			var x0: float = side * (BARRACK_X + BARRACK_WING_T * 0.5)
+			var half: float = BARRACK_WING_T * 0.5 + 0.25          # his body's radius
+			if absf(l.x - x0) < half:
+				var out_x: float = x0 + signf(l.x - x0 if absf(l.x - x0) > 0.001 else -side) * half
+				var out_z: float = BARRACK_WING.x - 0.25
+				if absf(out_x - l.x) <= absf(l.z - out_z):
+					l.x = out_x
+				else:
+					l.z = out_z
+				return (b[0] as Vector3) + (b[1] as Vector3) * l.x + (b[2] as Vector3) * l.z + Vector3(0, l.y, 0)
+	return p
 
 
 ## The ridge reads as a built way, not scaffolding: a post-and-rope rail along the drop, trail stakes on the back of the path, a plank
@@ -699,16 +862,9 @@ func _dress_ridge() -> void:
 	for i in OVERLOOKS.size():
 		var box := _box(Vector3(0.9, 0.55, 0.6), OVERLOOKS[i] + Vector3(-3.0, 0.28, 1.6), plank, root)
 		box.name = "AmmoBox%d" % i
-	var sign := Label3D.new()
-	sign.text = "RIDGE TRAIL  >"
-	sign.font_size = 56
-	sign.pixel_size = 0.006
-	sign.modulate = Color(0.97, 0.86, 0.60)
-	sign.outline_size = 5
-	sign.position = (RIDGE_POINTS[1] as Vector3) + Vector3(-3.2, 2.0, 0)
-	sign.rotation.y = PI
-	root.add_child(sign)
-	_box(Vector3(0.16, 2.3, 0.16), (RIDGE_POINTS[1] as Vector3) + Vector3(-3.2, 1.1, 0.08), post, root)
+	# founder 2026-11-22 ("the signposts on the ridge ... the words are floating in mid air"): this one was a label in the air beside a post.
+	Ep2Signpost.standard(root, "RIDGE TRAIL  >", (RIDGE_POINTS[1] as Vector3) + Vector3(-3.2, 0.0, 0.0), PI, 1.9, post, 1.8, 0.5, 2.1,
+		Color(0.97, 0.86, 0.60))
 	# sandstone shoulders breaking the lower cliff, set into the face (half buried) and never under an overlook's view down
 	var cliff: Array = []
 	for i in range(3, _ridge_sections.size() - 2, 7):
@@ -777,18 +933,12 @@ func _build_marker() -> void:
 		band.free()
 	var wood := _pbr("wood_dark", Color(0.45, 0.30, 0.17), 0.8)
 	_box(Vector3(0.16, 2.6, 0.16), Vector3(-1.1, 1.3, 0), wood, root)
-	_box(Vector3(0.12, 0.8, 1.9), Vector3(-1.1, 2.2, 0), wood, root)
-	for face in [-1.0, 1.0]:
-		var label := Label3D.new()
-		label.text = "DAY 88\nRIVER RUN"
-		label.font_size = 64
-		label.pixel_size = 0.0055
-		label.modulate = Color(0.97, 0.86, 0.60)
-		label.outline_size = 6
-		label.outline_modulate = Color(0.20, 0.10, 0.05)
-		label.position = Vector3(-1.1 + face * 0.07, 2.2, 0)
-		label.rotation.y = PI * 0.5 * face
-		root.add_child(label)
+	var plank := Node3D.new()                               # the plank across the post, its words painted on both faces (Ep2Signpost)
+	plank.name = "Day88Plank"
+	plank.position = Vector3(-1.1, 0.0, 0.0)
+	plank.rotation.y = PI * 0.5
+	root.add_child(plank)
+	Ep2Signpost.board(plank, Vector3(1.9, 0.8, 0.2), Vector3(0.0, 2.2, 0.0), wood, "DAY 88\nRIVER RUN", Color(0.97, 0.86, 0.60))
 
 
 ## THE RECEIVING END (founder 2026-11-06: "the facility the shipment goes to ... must look like a dock", "not grey boxes"): the lower
@@ -878,6 +1028,7 @@ func _build_dock() -> void:
 	_box(Vector3(0.06, 0.4, 0.24), DOCK_DECK + Vector3(8.4, 5.95, 0), iron, root)
 	var rope := _box(Vector3(0.05, 4.0, 0.05), DOCK_DECK + Vector3(8.4, 4.0, 0), rope_mat, root)
 	rope.name = "CraneRope"
+	_crane_rope = rope
 	var hook := MeshInstance3D.new()
 	var hm := TorusMesh.new()
 	hm.inner_radius = 0.07
@@ -886,9 +1037,12 @@ func _build_dock() -> void:
 	hook.material_override = iron
 	hook.rotation.x = PI * 0.5
 	hook.position = DOCK_DECK + Vector3(8.4, 1.88, 0)
+	hook.name = "CraneHook"
 	root.add_child(hook)
+	_crane_hook = hook
 	# the receiving warehouse on its stone footing, its doors to the deck; the dock's sign on its gable over the doors
 	var sign_at: Vector3 = DOCK_DECK + Vector3(-6.4, 2.6, 0)
+	var sign_board: Material = timber
 	if Ep2Extras.has(Ep2Extras.RIVER_WAREHOUSE):
 		var house: Node3D = (load(Ep2Extras.RIVER_WAREHOUSE) as PackedScene).instantiate()
 		house.name = "ReceivingWarehouse"
@@ -896,19 +1050,21 @@ func _build_dock() -> void:
 		root.add_child(house)
 		_box(Vector3(7.3, 1.6, 5.8), DOCK_DECK + WAREHOUSE_AT + Vector3(-0.08, -0.82, 0.28), _pbr("stone_rustic", Color(0.46, 0.40, 0.33), 1.5), root)
 		sign_at = DOCK_DECK + WAREHOUSE_AT + Vector3(3.62, 3.75, 0.3)
-		_box(Vector3(0.08, 0.62, 2.5), sign_at + Vector3(-0.06, 0, 0), _pbr("planks_raw", Color(0.40, 0.30, 0.21), 0.8), root)
+		sign_board = _pbr("planks_raw", Color(0.40, 0.30, 0.21), 0.8)
 	else:
 		_box(Vector3(5, 3.2, 4), DOCK_DECK + Vector3(-9, 1.6, 0), dry[0], root)
 		_box(Vector3(5.4, 0.25, 4.4), DOCK_DECK + Vector3(-9, 3.3, 0), timber, root)
-	var sign := Label3D.new()
-	sign.text = "DAY-88 DOCK"
-	sign.font_size = 56
-	sign.pixel_size = 0.006
-	sign.modulate = Color(0.97, 0.86, 0.60)
-	sign.outline_size = 5
-	sign.position = sign_at
-	sign.rotation.y = PI * 0.5
-	root.add_child(sign)
+	_wall_sign(root, "DAY-88 DOCK", sign_at + Vector3(-0.06, 0, 0), Vector2(2.5, 0.62), sign_board)
+
+
+## A board on a wall facing +X with its words painted on it (Ep2Signpost; founder 2026-11-22: no words in mid air).
+func _wall_sign(root: Node3D, words: String, at: Vector3, size: Vector2, wood: Material) -> void:
+	var holder := Node3D.new()
+	holder.name = "WallSign_" + words.replace(" ", "_")
+	holder.position = at
+	holder.rotation.y = PI * 0.5                            # the board's +Z face looks down +X, out over the dock
+	root.add_child(holder)
+	Ep2Signpost.board(holder, Vector3(size.x, size.y, 0.08), Vector3.ZERO, wood, words, Color(0.97, 0.86, 0.60), false)
 
 
 ## The plain dock (the streamed pack not mounted): deck, piles, a shed, and the A-frame crane that lifts the crate out.
@@ -931,24 +1087,31 @@ func _build_dock_plain() -> void:
 	_box(Vector3(5.5, 0.28, 0.28), DOCK_DECK + Vector3(6.0, 6.0, 0), dark, root)
 	var rope := _box(Vector3(0.05, 4.0, 0.05), DOCK_DECK + Vector3(8.4, 4.0, 0), _mat(Color(0.72, 0.62, 0.42)), root)
 	rope.name = "CraneRope"
-	var sign := Label3D.new()
-	sign.text = "DAY-88 DOCK"
-	sign.font_size = 56
-	sign.pixel_size = 0.006
-	sign.modulate = Color(0.97, 0.86, 0.60)
-	sign.outline_size = 5
-	sign.position = DOCK_DECK + Vector3(-6.4, 2.6, 0)
-	sign.rotation.y = PI * 0.5
-	root.add_child(sign)
+	_crane_rope = rope
+	var plain_hook := MeshInstance3D.new()
+	var phm := TorusMesh.new()
+	phm.inner_radius = 0.07
+	phm.outer_radius = 0.15
+	plain_hook.mesh = phm
+	plain_hook.material_override = dark
+	plain_hook.rotation.x = PI * 0.5
+	plain_hook.position = DOCK_DECK + Vector3(8.4, HOOK_REST_Y, 0)
+	plain_hook.name = "CraneHook"
+	root.add_child(plain_hook)
+	_crane_hook = plain_hook
+	_wall_sign(root, "DAY-88 DOCK", DOCK_DECK + Vector3(-6.46, 2.6, 0), Vector2(2.6, 0.6), wood)
 
 
-## THE SHIPMENT: only when he owns it (no free crate). It waits in the launch pool until the run is live.
-func _build_crate() -> void:
-	if not armory.river_gear:
+## The lake's crate is reused on a continuous handoff. A section restore uses the same mesh.
+func _build_crate(staged: Node3D = null) -> void:
+	if _crate != null or not armory.river_gear or not armory.day88_outflow_started:
 		return
-	_crate = Ep2ShipmentCrate.model(1.5)
+	_crate = staged if staged != null else Ep2ShipmentCrate.model(1.5)
 	_crate.name = "Shipment"
-	_visuals.add_child(_crate)
+	if staged != null:
+		_crate.reparent(_visuals, false)
+	else:
+		_visuals.add_child(_crate)
 	# a pennant on a pole lashed to it: his package reads from the ridge at a glance, not only through the scope
 	var pole := _box(Vector3(0.06, 2.4, 0.06), Vector3(0, 1.9, 0), _mat(Color(0.35, 0.24, 0.14)), _crate)
 	pole.name = "PennantPole"
@@ -966,7 +1129,8 @@ func _build_utah() -> void:
 	_visuals.add_child(_utah)
 	var path: String = Ep2Extras.UTAH if Ep2Extras.has(Ep2Extras.UTAH) else GoldTownChamber.UTAH_MODEL
 	_utah.setup(path, UTAH_HEIGHT, Color(0.28, 0.33, 0.34))
-	_utah.position = DOCK_DECK + Vector3(-9, 0, 3.2)
+	_utah.use_height = true                           # on the deck's boards, like Rich (never settled 1.2 m under them)
+	_utah.place(DOCK_DECK + Vector3(-9, 0, 3.2))
 	_utah.visible = false
 
 
@@ -995,13 +1159,7 @@ func _rich_to_dock() -> void:
 
 
 func _rich_move(target: Vector3, delta: float) -> bool:
-	var flat: Vector3 = Vector3(target.x - _rich.position.x, 0.0, target.z - _rich.position.z)
-	if flat.length() < 0.08:
-		return true
-	_rich.face_point(target)
-	_rich.position += flat.normalized() * minf(RICH_SPEED * delta, flat.length())
-	_rich.play_clip("Walk")
-	return false
+	return _folk_walk(_rich, target, delta)
 
 
 func _tick_rich(delta: float) -> void:
@@ -1016,36 +1174,23 @@ func _tick_rich(delta: float) -> void:
 				_rich.play_clip("Idle")
 		"watch":
 			_rich.face_point(OVERLOOKS[2])                       # his eyes on the ridge: he sees the shoot out
-			# the crane has set the crate on the deck (the crate's own landing, _place_crate): now it is his
-			if _beat == Beat.DOCK and _dock_t >= 2.4:
+			# the crane has set the crate on the pad (_tick_hoist): now it is theirs
+			if _beat == Beat.DOCK and _hoist == "done":
 				_rich_state = "to_crate"
 		"to_crate":
-			if _rich_move(DOCK_DECK + RICH_CRATE_SIDE, delta):
+			if _rich_move(_carry_spot(-1.0), delta):
 				_rich_state = "lift"
 				_rich_t = 0.0
 				_carry_reach = _crate_carry_reach()
-				_rich.face_point(_crate.position if _crate != null else DOCK_DECK)
-				_rich.play_clip("Talk")
+				_rich.face_point(_rich.position + _carry_dir)
+				_rich.play_clip("Idle")
 				_rich_says()
-		"lift":
-			var k: float = smoothstep(0.0, 1.0, clampf(_rich_t / RICH_LIFT_S, 0.0, 1.0))
-			if _crate != null:
-				_crate_carried = true
-				var carry_at: Vector3 = _rich.position + fwd * _carry_reach + Vector3(0.0, RICH_CARRY_UP, 0.0)
-				_crate.position = _crate.position.lerp(carry_at, k)
-				_crate.rotation.y = lerp_angle(_crate.rotation.y, _rich.rotation.y + _carry_yaw, k)
-			if _rich_t >= RICH_LIFT_S:
-				_rich_state = "carry"
-		"carry":
-			var arrived: bool = _rich_move(DOCK_DECK + RICH_DOOR, delta)
-			if _crate != null:
-				_crate.position = _rich.position + Vector3(sin(_rich.rotation.y), 0.0, cos(_rich.rotation.y)) * _carry_reach + Vector3(0.0, RICH_CARRY_UP, 0.0)
-				_crate.rotation = Vector3(0.0, _rich.rotation.y + _carry_yaw, 0.0)
-			if arrived:
-				_rich_state = "gone"
-				_rich.visible = false
-				if _crate != null:
-					_crate.visible = false                           # in through the warehouse door with him
+		"lift", "carry":
+			# both ends held before it moves (Utah too: he waits at his end until Rich is at his)
+			if _utah == null or _utah_state in ["grip", "carry"]:
+				_tick_carry(delta)
+	if _rich_state == "gone":
+		return
 	_rich.step(delta)
 
 
@@ -1112,7 +1257,7 @@ func return_lake() -> void:
 	_lent_horse = null
 
 
-func adopt_lake(lake: Node3D) -> void:
+func adopt_lake(lake: LogansLakeChamber) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root != null:
 		return
@@ -1120,6 +1265,8 @@ func adopt_lake(lake: Node3D) -> void:
 	_lake_root.name = "LakeBehind"
 	_lake_root.position = LAKE_OFFSET
 	_visuals.add_child(_lake_root)
+	if _crate == null and armory.river_gear and armory.day88_outflow_started:
+		_build_crate(lake.take_staged_shipment())
 	visuals.reparent(_lake_root, false)
 	visuals.position = Vector3.ZERO
 	_lake_visuals = visuals
@@ -1268,7 +1415,7 @@ func _collide(p: Vector3) -> Vector3:
 	var off: float = clampf((p - c).dot(right), -RIDGE_HALF, RIDGE_HALF)
 	var out: Vector3 = c + right * off
 	out.y = p.y
-	return out
+	return _barrack_push(out) if not _barracks.is_empty() else out
 
 
 # --- setup ---------------------------------------------------------------------------------------------------------------------
@@ -1293,9 +1440,14 @@ func _on_setup() -> void:
 	_blocked_reason = ""
 	if not armory.river_gear:
 		_blocked_reason = "shipment"
+	elif not armory.day88_outflow_started:
+		_blocked_reason = "staging"
 	elif not armory.sniper_owned:
 		_blocked_reason = "sniper"
+	elif not handoff.has("ridge_from") and Ep2Extras.state() != "loading":
+		_build_crate()
 	_build_cover_touch()
+	_spawn_watchers()
 	_advance_to(Beat.APPROACH)
 	if Ep2Extras.has("res://src/episode2/extras/audio/lake/water.ogg"):
 		_water_loop = _loop_player("res://src/episode2/extras/audio/lake/water.ogg", -14.0)
@@ -1312,7 +1464,9 @@ func _on_beat_entered(b: int) -> void:
 			_hud.objective = "Hold the overlook and look down at the launch pool."
 		Beat.BLOCKED:
 			if _blocked_reason == "shipment":
-				_hud.objective = "No shipment to cover: THE SHIPMENT is bought at Rich & Utah's counter."
+				_hud.objective = "Buy the Day-88 Shipment at Rich & Utah's counter."
+			elif _blocked_reason == "staging":
+				_hud.objective = "Stage the Day-88 Shipment at Logan's Lake first."
 			else:
 				_hud.objective = "The day-88 run needs the Sharps buffalo gun from Rich & Utah's counter."
 		Beat.DOCK:
@@ -1337,6 +1491,9 @@ func _heal_full() -> bool:
 # --- the run -------------------------------------------------------------------------------------------------------------------
 
 func _tick(delta: float) -> void:
+	# A restored ridge may open while the hero crate is still streaming.
+	if _blocked_reason.is_empty() and _crate == null and Ep2Extras.state() != "loading":
+		_build_crate()
 	_invuln = maxf(0.0, _invuln - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
 	var near: Array = ridge_nearest(_player_pos)
@@ -1364,11 +1521,14 @@ func _tick(delta: float) -> void:
 	_tick_cover(delta)
 	_step_bears(delta)
 	_step_rafts(delta)
+	_step_watchers(delta)
 	_step_arrows(delta)
 
 
 ## Option A: on the first overlook, looking squarely at the launch pool for half a second, the current takes the crate.
 func _tick_activation(delta: float) -> void:
+	if _crate == null:
+		return
 	var o: Vector3 = OVERLOOKS[0]
 	var pool: Vector3 = river_point(river_s_of(LAUNCH_POINT))
 	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
@@ -1387,6 +1547,8 @@ func _look_dir() -> Vector3:
 
 
 func _launch() -> void:
+	if _launched or _crate == null or not armory.river_gear or not armory.day88_outflow_started:
+		return
 	_launched = true
 	_set_tabs_live(true)                                # the Tabs shipment tile pulses while the run is on
 	if _hud != null:
@@ -1559,6 +1721,161 @@ func _next_hammer_look(solo: bool) -> Dictionary:
 	return HAMMER_LOOKS[0]
 
 
+# --- HAMMER'S RIDGE WATCHERS (New Shit 1122 P3-C, 2026-11-24) ---------------------------------------------------------------------
+## Three of Hammer's riflemen stand at lookouts on the ridge path's river side, watching the Shipment go down (low ready, facing the
+## water, no wandering). When Lil Blunt comes within WATCH_RANGE they turn, raise the 1886 to the shoulder (Draw + a glint on the
+## muzzle: the same tell as the raft men) and fire; killed, his own rifle drops on the path (Ep2WeaponDrop: an owned Winchester is ammo).
+## Their guns: Ep2HammerLoadout.RIDGE. They are not part of a gate's count: the river's waves decide the run, as before.
+const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0)]
+const WATCH_RANGE := 34.0
+const WATCH_TELL := 1.0
+const WATCH_RELOAD := 3.8
+const WATCH_HIT_CHANCE := 0.3
+var _watchers: Array = []
+var _drops_root: Node3D = null
+
+
+func _spawn_watchers() -> void:
+	if not Ep2HammerLoadout.rifle_available() or _visuals == null:
+		return
+	var root := Node3D.new()
+	root.name = "RidgeWatchers"
+	_visuals.add_child(root)
+	_drops_root = Node3D.new()
+	_drops_root.name = "RidgeDrops"
+	_visuals.add_child(_drops_root)
+	for i in WATCH_POSTS.size():
+		var id: String = "ridge:%d" % i
+		if armory.corpses.has(id):
+			continue                                      # killed on an earlier visit
+		var near: Array = ridge_nearest(WATCH_POSTS[i])
+		var river: Vector3 = -(near[2] as Vector3)
+		var look: Dictionary = HAMMER_LOOKS[[0, 2, 4][i % 3]]
+		var height: float = float(look["height"])
+		var folk := Ep2TownFolk.new()
+		folk.name = "Watcher%d" % i
+		root.add_child(folk)
+		folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
+		folk.use_height = true
+		folk.place((near[0] as Vector3) + river * 1.9)
+		folk.set_pose("idle")
+		_dress_hammer_man(folk, look)
+		folk.face_yaw(atan2(river.x, river.z))
+		folk.rotation.y = folk.facing
+		var glint := MeshInstance3D.new()
+		var ball := SphereMesh.new()
+		ball.radius = 0.06
+		ball.height = 0.12
+		glint.mesh = ball
+		var glow := _mat(Color(1.0, 0.91, 0.60))
+		glow.emission_enabled = true
+		glow.emission = Color(1.0, 0.91, 0.60)
+		glow.emission_energy_multiplier = 5.0
+		glint.material_override = glow
+		glint.position = Ep2HammerLoadout.muzzle_local(height)
+		glint.visible = false
+		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		folk.add_child(glint)
+		_watchers.append({"folk": folk, "id": id, "gun": Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i), "state": "watch",
+			"tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint, "aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO})
+
+
+func _step_watchers(delta: float) -> void:
+	for w in _watchers:
+		var folk: Ep2TownFolk = w["folk"]
+		if not is_instance_valid(folk):
+			continue
+		folk.step(delta)
+		if str(w["state"]) == "dead":
+			continue
+		var at: Vector3 = folk.global_position if folk.is_inside_tree() else folk.position
+		var near: bool = at.distance_to(_player_pos) <= WATCH_RANGE and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
+		if not near:
+			if str(w["state"]) == "tell":
+				folk.set_pose("idle")
+				(w["glint"] as Node3D).visible = false
+			w["state"] = "watch"
+			var river: Vector3 = w["river"]
+			var look_at: Vector3 = (_crate.global_position if _crate != null and _crate.is_inside_tree() else at + river) - at
+			folk.face_yaw(atan2(look_at.x, look_at.z))           # watching the Shipment on the water
+			continue
+		folk.face_yaw(atan2(_player_pos.x - at.x, _player_pos.z - at.z))
+		match str(w["state"]):
+			"watch", "cool":
+				w["cool"] = float(w["cool"]) - delta
+				if float(w["cool"]) <= 0.0:
+					w["state"] = "tell"
+					w["tell"] = 0.0
+					w["aim"] = _player_pos
+					folk.set_pose("draw")
+					(w["glint"] as Node3D).visible = true
+			"tell":
+				w["tell"] = float(w["tell"]) + delta
+				if float(w["tell"]) >= WATCH_TELL:
+					w["muzzle"] = (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
+					w["state"] = "cool"
+					w["cool"] = WATCH_RELOAD
+					folk.set_pose("idle")
+					folk.kick()
+					(w["glint"] as Node3D).visible = false
+					w["shots"] = int(w.get("shots", 0)) + 1
+					_sfx("ep2_winchester_shot_1")
+					if _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < WATCH_HIT_CHANCE:
+						_hurt_player(w["muzzle"])
+	_tick_ridge_drops()
+
+
+func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
+	var best: Dictionary = {}
+	var best_t: float = 260.0
+	for w in _watchers:
+		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
+			continue
+		var at: Vector3 = (w["folk"] as Node3D).global_position
+		var t: float = WoodsQuadChamber._ray_capsule(eye, dir, at + Vector3(0, 0.3, 0), at + Vector3(0, float(w["height"]) - 0.15, 0), 0.42)
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = w
+	_ray_t = best_t if not best.is_empty() else INF
+	return best
+
+
+## One round drops a watcher: he falls back from the lip, his rifle leaves his hands and lies on the path with his rounds.
+func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
+	if str(w["state"]) == "dead":
+		return
+	w["state"] = "dead"
+	var folk: Ep2TownFolk = w["folk"]
+	if player_caused:
+		_pay_combat_kill(false, folk.global_position + Vector3.UP)
+	(w["glint"] as Node3D).visible = false
+	folk.set_pose("idle")
+	folk.fall_dead()
+	var rifle: Node3D = Ep2HammerLoadout.split_rifle(folk)
+	var river: Vector3 = w["river"]
+	var at: Vector3 = (folk.global_position if folk.is_inside_tree() else folk.position) - river * 1.0
+	at.y = (ridge_nearest(at)[0] as Vector3).y
+	if _drops_root != null:
+		var local: Vector3 = _drops_root.to_local(at) if _drops_root.is_inside_tree() else at
+		Ep2WeaponDrop.place(_drops_root, armory, str(w["id"]), str(w["gun"]), Ep2HammerLoadout.rounds_for(str(w["gun"])), local, folk.facing, rifle)
+
+
+func get_watchers() -> Array: return _watchers
+
+
+## Walking over a dead watcher's rifle takes it (the trail's rule): HUD "+6 Winchester 1886 rounds" or the gun itself.
+func _tick_ridge_drops() -> void:
+	if _drops_root == null or not has_player_control():
+		return
+	var drop: Ep2WeaponDrop = Ep2WeaponDrop.nearest(_drops_root, _player_pos - _drops_root.global_position if _drops_root.is_inside_tree() else _player_pos,
+		Ep2WeaponDrop.WALK_OVER)
+	if drop == null:
+		return
+	var got: Dictionary = drop.take(armory)
+	if not got.is_empty() and _hud != null:
+		_hud.toast(Ep2WeaponDrop.taken_text(got), 1.8)
+
+
 ## Build and cloth tint on his own copies of the materials (the shared GLB is never recoloured for the town).
 func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
 	if folk.model == null:
@@ -1635,14 +1952,11 @@ func _bears_aboard() -> int:
 
 ## The crate on the water: bobbing, turning with the current, heeling over as bears haul on it.
 func _place_crate(_delta: float) -> void:
-	if _crate_carried:
-		return                                           # Rich has it: _tick_rich places it
+	if _crate_carried or _hoist != "":
+		return                                           # the crane has it, then Rich and Utah (_tick_hoist / _tick_carry)
 	var p: Vector3 = river_point(_crate_s)
 	var d: Vector3 = river_dir(_crate_s)
 	_crate.position = p + Vector3(0, 0.18 + 0.06 * sin(_anim_t * 2.1), 0)
-	if _beat == Beat.DOCK and _dock_t >= 0.0:
-		var k: float = clampf(_dock_t / 2.4, 0.0, 1.0)
-		_crate.position = _crate.position.lerp(DOCK_DECK + Vector3(1.0, 0.05, 0), smoothstep(0.0, 1.0, k))
 	var heel: float = deg_to_rad(28.0) * clampf(_crate_board / BOARD_TIME, 0.0, 1.0)
 	_crate.rotation = Vector3(0.03 * sin(_anim_t * 1.7), atan2(d.x, d.z), 0.04 * sin(_anim_t * 1.3) + heel)
 
@@ -1792,7 +2106,7 @@ func _step_arrows(delta: float) -> void:
 		node.position = at
 		if k >= 1.0:
 			if bool(ar["true"]) and _flat(_player_pos).distance_to(_flat(ar["to"])) <= ARROW_HIT_RADIUS:
-				_hurt_player()
+				_hurt_player(ar["from"])
 			node.queue_free()
 			_arrows.remove_at(i)
 
@@ -1863,7 +2177,7 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				(m["glint"] as Node3D).visible = false
 				_sfx("ep2_revolver_blast_1")
 				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < MAN_HIT_CHANCE:
-					_hurt_player()
+					_hurt_player(folk.global_position + Vector3(0, 1.4, 0))
 
 
 func _flat3(v: Vector3) -> Vector3:
@@ -1978,15 +2292,21 @@ func _on_player_shot() -> void:
 	var raft_t: float = _ray_t
 	var hit: Dictionary = _bear_on_ray(eye, dir)
 	var bear_t: float = _ray_t
+	var watcher: Dictionary = _watcher_on_ray(eye, dir)
+	if not watcher.is_empty() and _ray_t <= minf(man_t, minf(raft_t, bear_t)):
+		damage_watcher(watcher, true)
+		if _hud != null:
+			_hud.hit_marker(true)
+		return
 	# the Sharps drops a bear in one; the lighter guns take two (and a raft's logs count the Sharps double the same way)
 	var dmg: int = 2 if armory.equipped == Ep2ArmoryState.BUFF else 1
 	if not man.is_empty() and man_t <= raft_t and man_t <= bear_t:
-		damage_raider(man)
+		damage_raider(man, true)
 		if _hud != null:
 			_hud.hit_marker(true)
 		return
 	if not raft.is_empty() and raft_t <= bear_t:
-		var broke: bool = damage_raft(raft, dmg, eye + dir * raft_t)
+		var broke: bool = damage_raft(raft, dmg, eye + dir * raft_t, true)
 		if _hud != null:
 			_hud.hit_marker(broke)
 		return
@@ -1996,9 +2316,10 @@ func _on_player_shot() -> void:
 	var bear_kind: String = "archer" if str(hit["state"]) == "archer" else ("ridge" if bool(hit["ridge"]) else "river")
 	var killed: bool = damage_bear(hit, dmg)
 	if was_alive:
-		_bear_money_hit(killed)                      # the coin clink + a wound on the Tabs (founder 2026-11-08)
+		_bear_hit_tally(killed)
 		if killed:
-			GameManager.tally_bear(bear_kind)        # his own shot only: this is the player's shot path, never Utah's or a test's
+			GameManager.tally_bear(bear_kind)
+			_pay_combat_kill(true, eye + dir * bear_t)
 	if _hud != null:
 		_hud.hit_marker(killed)
 
@@ -2019,12 +2340,16 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 
 ## One of Hammer's men goes down (any gun): he goes over the side into the river and the raft carries on without him - no more shots,
 ## no more hold on the crate. Public so the headless gate can drive the rafts without aiming.
-func damage_raider(m: Dictionary) -> void:
+func damage_raider(m: Dictionary, player_caused: bool = false, kick: float = 1.0) -> void:
 	if str(m["state"]) == "dead":
 		return
 	m["state"] = "dead"
 	(m["glint"] as Node3D).visible = false
-	_overboard(m, 1.0)
+	_overboard(m, kick)
+	if player_caused:
+		var folk: Ep2TownFolk = m["folk"]
+		var at: Vector3 = folk.global_position + Vector3.UP if is_instance_valid(folk) else _player_pos
+		_pay_combat_kill(false, at)
 
 
 ## A man off his raft: out of the raft's frame and into the world where he stood, then over the nearer side edge (pitched by `kick`:
@@ -2087,7 +2412,7 @@ func raider_overboard(m: Dictionary) -> bool:
 
 ## A bullet into a raft's logs: splinters and a pale scar where it struck, the raft jolts; at half it lists and rides low with an end
 ## log working loose; at none it breaks up (_break_raft). True when that hit broke it. Public so the gate can drive it without aiming.
-func damage_raft(r: Dictionary, dmg: int, at: Vector3) -> bool:
+func damage_raft(r: Dictionary, dmg: int, at: Vector3, player_caused: bool = false) -> bool:
 	var health: Ep2CreatureHealth = r["health"]
 	if bool(r["broken"]) or health == null or not health.is_alive():
 		return false
@@ -2113,13 +2438,13 @@ func damage_raft(r: Dictionary, dmg: int, at: Vector3) -> bool:
 		loose.position += Vector3(0.14, -0.06, 0.25)
 		loose.rotation.y = 0.09
 	if broke:
-		_break_raft(r)
+		_break_raft(r, player_caused)
 	return broke
 
 
 ## The lashings give: the hook comes off the crate, whoever is still aboard goes into the river, and the logs drift apart with the
 ## current and settle low in the water.
-func _break_raft(r: Dictionary) -> void:
+func _break_raft(r: Dictionary, player_caused: bool = false) -> void:
 	r["broken"] = true
 	r["hooked"] = false
 	r["break_t"] = 0.0
@@ -2128,13 +2453,10 @@ func _break_raft(r: Dictionary) -> void:
 	_splinters(at + Vector3(0, 0.3, 0), 2.2)
 	_splash(at, 1.6)
 	_river_sound("raft_break", at)
-	for m in r["men"]:
-		if str(m["state"]) != "dead":
-			m["state"] = "dead"
-			(m["glint"] as Node3D).visible = false
-			_overboard(m, 0.6)
 	if _hud != null:
 		_hud.toast("HAMMER'S RAFT BREAKS UP", 2.0)
+	for m in r["men"]:
+		damage_raider(m, player_caused, 0.6)
 
 
 func _drift_wreck(r: Dictionary, delta: float) -> void:
@@ -2236,8 +2558,11 @@ func _river_sound(name: String, at: Vector3) -> void:
 		a.queue_free()
 
 
-func _hurt_player() -> void:
+func _hurt_player(from: Vector3 = Vector3.INF) -> void:
 	if _invuln > 0.0 or _resolved or _in_cover:
+		return
+	if from.is_finite() and _wall_blocks(from, _player_pos + Vector3(0, eye_height, 0)):
+		blocked_shots += 1                      # the bags took it: he is behind the wall
 		return
 	_health = maxi(0, _health - 1)
 	_invuln = 1.0
@@ -2348,27 +2673,22 @@ func _utah_arrives() -> void:
 
 
 func _tick_dock(delta: float) -> void:
-	if _utah_t >= 0.0 and _utah != null:
-		_utah_t += delta
-		var from: Vector3 = DOCK_DECK + Vector3(-9, 0, 3.2)
-		var to: Vector3 = DOCK_DECK + Vector3(0.5, 0, 1.8)
-		var k: float = clampf(_utah_t / 3.0, 0.0, 1.0)
-		_utah.position = from.lerp(to, k)
-		if k >= 1.0 and _utah_t < 3.1:
-			_utah.play_clip("Idle")
-			_utah.face_point(_crate.position if _crate != null else to)
-	# the crate rides the last stretch to the crane, then swings up onto the deck
+	_tick_utah(delta)
+	# the crate rides the last stretch to the crane, under the boom's end, and waits there for the hook
 	if _crate_s < river_s_of(DOCK_POINT) - 0.05:
 		_crate_s = minf(_crate_s + 2.0 * delta, river_s_of(DOCK_POINT))
 		return
 	if _dock_t < 0.0:
 		_dock_t = 0.0
-	var before: float = _dock_t
+	if _crate != null and _hoist == "":
+		_begin_hoist()
 	_dock_t += delta
-	if before < 2.4 and _dock_t >= 2.4:
+	_tick_hoist(delta)
+	if _set_at >= 0.0 and _dock_t - delta < _set_at + 0.2 and _dock_t >= _set_at + 0.2:
 		_hand_off_line()
-	var rich_done: bool = _rich == null or _rich_state in ["", "gone"] or _dock_t > 2.4 + _line_len() + 0.6 + RICH_COLLECT_MAX
-	if _dock_t >= 2.4 + _line_len() + 0.6 and rich_done:
+	var since: float = (_dock_t - _set_at) if _set_at >= 0.0 else -1.0
+	var rich_done: bool = _rich == null or _rich_state in ["", "gone"] or since > _line_len() + 0.8 + RICH_COLLECT_MAX
+	if since >= _line_len() + 0.8 and rich_done:
 		_set_tabs_live(false)
 		_advance_to(Beat.DONE)
 		# founder brief 2026-11-08: Utah has it - back to Logan's Lake, where his horse is already drinking, then the road to the auction.
@@ -2377,6 +2697,255 @@ func _tick_dock(delta: float) -> void:
 		prebuild_requested.emit("logans_lake")          # built off screen during the walk: the lake's first frame never waits on a build
 		if _hud != null:
 			_hud.objective = "Utah has the Shipment. Walk back up the ridge to Logan's Lake: your horse is at the water."
+
+
+# --- the crane: the hook takes hold before anything moves ------------------------------------------------------------------------
+
+func _begin_hoist() -> void:
+	_place_crate(0.0)                                  # where the river has it now (under the boom), before the crane owns it
+	# the crate's own size (the shipment model, not its pennant pole) and its lifting ring on its top
+	var piece: Node3D = _crate.get_child(0) as Node3D if _crate.get_child_count() > 0 and _crate.get_child(0) is Node3D else null
+	if piece != null:
+		var box: AABB = piece.transform * Ep2ArmoryShop._bounds(piece)
+		var sc: Vector3 = _crate.scale
+		_crate_half = Vector3(box.size.x * sc.x, box.size.y * sc.y, box.size.z * sc.z) * 0.5
+		var c: Vector3 = box.get_center() * sc
+		_ring_off = Vector3(c.x, box.end.y * sc.y, c.z + 0.22)
+	else:
+		_ring_off = Vector3(0, _crate_half.y * 2.0, 0.22)
+	_crate.rotation = Vector3(0.0, _crate.rotation.y, 0.0)
+	# the heading it will be carried on (its long side across the way, a handle at each end for the two men)
+	var pad: Vector3 = DOCK_DECK + HOOK_PAD
+	var to_door := Vector3(DOCK_DECK.x + RICH_DOOR.x - pad.x, 0.0, DOCK_DECK.z + RICH_DOOR.z - pad.z).normalized()
+	_carry_yaw_hoist = atan2(to_door.x, to_door.z) + (0.0 if _crate_half.x >= _crate_half.z else PI * 0.5)
+	_hoist = "lower"
+	_hook_at = DOCK_DECK + Vector3(HOOK_TIP.x, HOOK_REST_Y, HOOK_TIP.z)
+
+
+func _tick_hoist(delta: float) -> void:
+	if _hoist == "" or _hoist == "done" or _crate == null:
+		return
+	var ring: Vector3 = _crate.position + _crate.basis * _ring_off          # the room's own frame, like the hook
+	match _hoist:
+		"lower":
+			# the crate waits under the boom (it does not move); the hook comes down onto its ring
+			var before: Vector3 = _crate.position
+			# along the boom to over the ring first, then straight down onto it
+			var over := Vector3(ring.x, _hook_at.y, ring.z)
+			_hook_at = _hook_at.move_toward(over if Vector2(_hook_at.x - ring.x, _hook_at.z - ring.z).length() > 0.005 else ring, HOOK_SPEED * delta)
+			if _hook_at.distance_to(ring) <= HOOK_CONTACT:
+				hook_contact_d = _hook_at.distance_to(ring)
+				_hoist = "lift"
+			if _crate.position != before:
+				crate_moved_early = true
+		"lift":
+			_hook_at.y = minf(_hook_at.y + HOOK_SPEED * delta, DOCK_DECK.y + HOOK_LIFT + _ring_off.y)
+			if _hook_at.y >= DOCK_DECK.y + HOOK_LIFT + _ring_off.y - 0.001:
+				_hoist = "traverse"
+		"traverse":
+			var pad_over := Vector3(DOCK_DECK.x + HOOK_PAD.x, _hook_at.y, DOCK_DECK.z + HOOK_PAD.z)
+			_hook_at = _hook_at.move_toward(pad_over, HOOK_SPEED * delta)
+			if _hook_at.distance_to(pad_over) < 0.001:
+				_hoist = "set"
+		"set":
+			var down_y: float = DOCK_DECK.y + HOOK_PAD.y + _ring_off.y
+			_hook_at.y = maxf(_hook_at.y - HOOK_SPEED * 0.6 * delta, down_y)
+			if _hook_at.y <= down_y + 0.001:
+				_hoist = "done"
+				_set_at = _dock_t
+				both_on_dock = _rich != null and _rich.visible and _utah != null and _utah.visible
+				_carry_c = DOCK_DECK + HOOK_PAD
+	if _hoist in ["traverse", "set"]:
+		# the rope turns it as it comes in, to the heading the men will carry it on
+		_crate.rotation.y = lerp_angle(_crate.rotation.y, _carry_yaw_hoist, minf(1.0, delta * 1.5))
+	if _hoist == "done":
+		_crate.rotation.y = _carry_yaw_hoist
+	if _hoist in ["lift", "traverse", "set", "done"]:
+		# held: the crate hangs in the hook's grip frame (its ring on the hook), level
+		_crate.position = _hook_at - _crate.basis * _ring_off
+	if _hoist == "done":
+		_hook_at.y += 0.3                               # the hook lets go and lifts clear
+	_sync_crane()
+
+
+## The rope from the boom straight down to the hook, the hook at its point.
+func _sync_crane() -> void:
+	if _crane_hook != null:
+		_crane_hook.position = _hook_at + Vector3(0, 0.08, 0)
+	if _crane_rope != null:
+		var top_y: float = DOCK_DECK.y + HOOK_TIP.y
+		var len: float = maxf(0.05, top_y - _hook_at.y)
+		_crane_rope.position = Vector3(_hook_at.x, _hook_at.y + len * 0.5, _hook_at.z)
+		_crane_rope.scale = Vector3(1.0, len / 4.0, 1.0)
+
+
+func hoist_state() -> String: return _hoist
+
+
+# --- Utah: out of the warehouse, to the crane, then to his end of the crate ------------------------------------------------------
+
+func _tick_utah(delta: float) -> void:
+	if _utah == null or not _utah.visible or _utah_state in ["gone", "door"]:
+		if _utah != null and _utah_state == "door":
+			_utah.step(delta)
+		return
+	if _utah_state == "":
+		_utah_state = "arrive"
+	match _utah_state:
+		"arrive":
+			if _folk_walk(_utah, DOCK_DECK + UTAH_CRANE, delta):
+				_utah_state = "crane"
+				_utah.play_clip("Idle")
+		"crane":
+			_utah.face_point(_hook_at if _hoist != "" else DOCK_DECK + HOOK_TIP)
+			if _hoist == "done":
+				_utah_state = "to_crate"
+		"to_crate":
+			if _folk_walk(_utah, _carry_spot(1.0), delta):
+				_utah_state = "grip"
+				_utah.face_point(_utah.position + _carry_dir)
+				_utah.play_clip("Idle")
+		"grip", "carry":
+			pass                                        # _tick_carry moves him with Rich
+	_utah.step(delta)
+
+
+## Walk `folk` toward `target` on the deck (his own walk clip, at walking pace): true when he is there.
+func _folk_walk(folk: Ep2TownFolk, target: Vector3, _delta: float) -> bool:
+	var flat := Vector3(target.x - folk.position.x, 0.0, target.z - folk.position.z)
+	if flat.length() < 0.12:
+		if folk.is_walking():
+			folk.stop()
+		return true
+	# his own locomotion (Ep2TownFolk.step: the feet go where the body faces, the walk clip at the matching speed), never a slide
+	folk.walk_to(Vector3(target.x, DOCK_DECK.y, target.z), RICH_SPEED)
+	return false
+
+
+## Where each man stands to carry: either end of the crate across the way to the door (-1 Rich, +1 Utah).
+func _carry_spot(side: float) -> Vector3:
+	_carry_dir = Vector3(DOCK_DECK.x + RICH_DOOR.x - _carry_c.x, 0.0, DOCK_DECK.z + RICH_DOOR.z - _carry_c.z).normalized()
+	_carry_side = _carry_dir.cross(Vector3.UP).normalized()       # his right as he faces the door
+	var reach: float = maxf(_crate_half.x, _crate_half.z) + CARRY_SIDE
+	var at: Vector3 = _carry_c + _carry_side * side * reach
+	at.y = DOCK_DECK.y
+	return at
+
+
+## The handle at one end of the crate (-1 Rich's end, +1 Utah's), world.
+func _handle(side: float) -> Vector3:
+	# the end handles ride near the crate's top edge (a rope grip), where a man bending over it takes hold
+	var local: Vector3 = _crate.position + _carry_side * side * (maxf(_crate_half.x, _crate_half.z) + 0.03) + Vector3(0, _crate_half.y * 1.7, 0)
+	return _visuals.global_transform * local if _visuals != null and _visuals.is_inside_tree() else local
+
+
+func _carry_ik(folk: Ep2TownFolk, key: String, hand_side: String) -> Ep2ArmIK:
+	if _ik_carry.has(key):
+		return _ik_carry[key]
+	if folk == null or folk.model == null:
+		return null
+	var found: Array = folk.model.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return null
+	var sk: Skeleton3D = found[0]
+	var SOLVE = preload("res://src/episode2/actors/ep2_ranch_pose.gd")
+	var ik := Ep2ArmIK.new()
+	ik.name = "CrateReach" + hand_side
+	ik.side = hand_side
+	var names := PackedStringArray()
+	for part in [hand_side + "Arm", hand_side + "ForeArm", hand_side + "Hand", "Hips"]:
+		var b: int = SOLVE._find(sk, part)
+		if b < 0:
+			ik.free()
+			return null
+		names.append(sk.get_bone_name(b))
+	ik.bone_names = names
+	ik.influence = 0.0
+	sk.add_child(ik)
+	_ik_carry[key] = ik
+	return ik
+
+
+## How far `folk`'s `side` hand falls short of `target` (world): the distance from his shoulder less his arm's length (upper arm + forearm,
+## from the rig's rest), 0 when the handle is in his hand's reach. Measured on the body the clip has put there - the IK closes the rest.
+func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3) -> float:
+	if folk == null or folk.model == null:
+		return 0.0
+	var found: Array = folk.model.find_children("*", "Skeleton3D", true, false)
+	if found.is_empty():
+		return 0.0
+	var sk: Skeleton3D = found[0]
+	var SOLVE = preload("res://src/episode2/actors/ep2_ranch_pose.gd")
+	var a: int = SOLVE._find(sk, side + "Arm")
+	var f: int = SOLVE._find(sk, side + "ForeArm")
+	var h: int = SOLVE._find(sk, side + "Hand")
+	if a < 0 or f < 0 or h < 0:
+		return 0.0
+	var g: Transform3D = sk.global_transform
+	var arm_len: float = (g * sk.get_bone_global_rest(f).origin).distance_to(g * sk.get_bone_global_rest(a).origin) \
+		+ (g * sk.get_bone_global_rest(h).origin).distance_to(g * sk.get_bone_global_rest(f).origin)
+	var shoulder: Vector3 = g * sk.get_bone_global_pose(a).origin
+	return maxf(0.0, shoulder.distance_to(target) - arm_len - LEAN_REACH)
+
+
+## Both men at their ends: hands to the handles; the crate rises only once BOTH hands are measured on them; then they carry it, walking
+## side by side with it between them, to the warehouse door.
+func _tick_carry(delta: float) -> void:
+	if _crate == null or _rich == null or _utah == null:
+		return
+	var rik: Ep2ArmIK = _carry_ik(_rich, "rich", "Right")
+	var uik: Ep2ArmIK = _carry_ik(_utah, "utah", "Left")
+	for pair in [[rik, -1.0], [uik, 1.0]]:
+		var ik: Ep2ArmIK = pair[0]
+		if ik == null:
+			continue
+		ik.reaching = true
+		ik.influence = move_toward(ik.influence, 1.0, delta * 2.2)
+		ik.target_world = _handle(float(pair[1]))
+		ik.lean_toward = ik.target_world
+		ik.spine_lean = 0.35 * ik.influence * (1.0 - _carry_lift * 0.7)       # bent over it to take hold, straighter once it is up
+	var r_short: float = _reach_short(_rich, "Right", _handle(-1.0))
+	var u_short: float = _reach_short(_utah, "Left", _handle(1.0))
+	var on: bool = (rik == null or (rik.influence >= 0.99 and r_short <= HAND_CONTACT)) and (uik == null or (uik.influence >= 0.99 and u_short <= HAND_CONTACT))
+	if _rich_state == "lift":
+		if on and _carry_lift == 0.0:
+			hands_on_at_lift = maxf(r_short, u_short)
+		if on or _carry_lift > 0.0:
+			_carry_lift = minf(1.0, _carry_lift + delta / RICH_LIFT_S)
+			_crate_carried = true
+		_crate.position = _carry_c + Vector3(0, RICH_CARRY_UP * smoothstep(0.0, 1.0, _carry_lift), 0)
+		if _carry_lift >= 1.0:
+			_rich_state = "carry"
+			_utah_state = "carry"
+	elif _rich_state == "carry":
+		carry_worst_hand = maxf(carry_worst_hand, maxf(r_short, u_short))
+		carry_frames += 1
+		if _rich.is_walking() and _utah.is_walking():
+			carry_walk_frames += 1
+		var door: Vector3 = DOCK_DECK + RICH_DOOR
+		var flat := Vector3(door.x - _carry_c.x, 0.0, door.z - _carry_c.z)
+		var stepv: Vector3 = flat.normalized() * minf(CARRY_SPEED * delta, flat.length())
+		_carry_c += stepv
+		_crate.position = _carry_c + Vector3(0, RICH_CARRY_UP, 0)
+		_crate.rotation = Vector3(0.0, _carry_yaw_hoist, 0.0)
+		for pair in [[_rich, -1.0], [_utah, 1.0]]:
+			var man: Ep2TownFolk = pair[0]
+			# each walks his own end along: his goal is a step ahead of where his end of the crate is going
+			man.walk_to(_carry_spot(float(pair[1])) + _carry_dir * 0.35, CARRY_SPEED)
+		if flat.length() < 0.1:
+			_rich_state = "gone"
+			_utah_state = "door"
+			_rich.stop()
+			_utah.stop()
+			_rich.visible = false                        # Rich stays in with it (he keeps the book)
+			_crate.visible = false                       # in through the warehouse door with them
+			# Utah steps back out onto the deck and looks up at the ridge: the dock's man, the shipment safe behind him
+			_utah.position = DOCK_DECK + RICH_DOOR + Vector3(1.4, 0.0, -0.4)
+			_utah.face_point(OVERLOOKS[2])
+			_utah.play_clip("Idle")
+			for ik in _ik_carry.values():
+				(ik as Ep2ArmIK).influence = 0.0
+				(ik as Ep2ArmIK).reaching = false
 
 
 func _hand_off_line() -> void:
@@ -2402,7 +2971,7 @@ func _set_tabs_live(on: bool) -> void:
 
 ## E at the marker when the run cannot start: the slice ends here and says what to bring (no free crate is ever spawned).
 func start_rig(_payment: String = "") -> bool:
-	if _beat == Beat.BLOCKED and _flat(_player_pos).distance_to(_flat(MARKER)) < 8.0:
+	if _beat == Beat.BLOCKED and _blocked_reason != "staging" and _flat(_player_pos).distance_to(_flat(MARKER)) < 8.0:
 		_resolve({"end_session": true, "river_blocked": _blocked_reason, "companion": ""})
 		return true
 	return false
@@ -2477,6 +3046,8 @@ func in_cover() -> bool:
 
 ## True when he stands on one of the overlooks (the only places with a barrack to get behind).
 func at_barrack() -> bool:
+	if not _barracks.is_empty():
+		return in_barrack()
 	for o in OVERLOOKS:
 		if _flat(_player_pos).distance_to(_flat(o)) <= OVERLOOK_R and absf(_player_pos.y - o.y) < 1.5:
 			return true
@@ -2504,8 +3075,17 @@ func _set_cover(on: bool) -> void:
 	if on == _in_cover:
 		return
 	_in_cover = on
+	AudioManager.sfx_at(&"cover_enter" if on else &"cover_exit", _player_pos + Vector3(0, 0.6, 0), self)   # P3-D
 	if _hud != null:
 		_hud.toast(("IN COVER · R TO RELOAD · C TO AIM OVER THE BAGS" if TouchUi.keys_shown() else "IN COVER") if on else "UP OVER THE BAGS", 1.4)
+
+
+## R in cover: the reload is heard close, under the sandbags (P3-D).
+func reload() -> bool:
+	var ok: bool = super.reload()
+	if ok and _in_cover:
+		AudioManager.sfx_at(&"rifle_reload_close", _player_pos + Vector3(0, 0.5, 0), self)
+	return ok
 
 
 ## A click while ducked stands him up instead of firing into the sandbags.
@@ -2518,6 +3098,7 @@ func shoot() -> bool:
 
 func _tick_cover(delta: float) -> void:
 	_sync_cover_touch()
+	_sync_cover_prompt()
 	if _in_cover and not at_barrack():
 		_set_cover(false)
 	if _in_cover:
@@ -2526,6 +3107,21 @@ func _tick_cover(delta: float) -> void:
 	elif _cover_rising:                          # pop up briskly; any other eye change keeps the room's own slow return
 		eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, COVER_EYE_RATE * delta)
 		_cover_rising = eye_height < FPS_EYE_HEIGHT
+
+
+var _cover_prompt_on: bool = false
+
+
+## TAKE COVER [C] while he stands inside a barrack (the phone lights its COVER button instead); UP [C] while ducked.
+func _sync_cover_prompt() -> void:
+	if _hud == null:
+		return
+	var text: String = ""
+	if has_player_control() and at_barrack() and TouchUi.keys_shown():
+		text = "UP OVER THE BAGS [C]" if _in_cover else "TAKE COVER [C]"
+	if text != "" or _cover_prompt_on:
+		_hud.set_search_prompt(text)
+	_cover_prompt_on = text != ""
 
 
 ## After Utah's dock the lake comes back (founder brief 2026-11-08): it reads this flag and puts the horse at the water.

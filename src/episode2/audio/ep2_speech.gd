@@ -10,13 +10,46 @@ extends RefCounted
 ##   held for a reading time, so a failed download never turns a conversation into silence.
 ##
 ## Rooms ask `pace()` for the hold and pass `voiced()` to `Ep2FpsHud.speech()`, which records the line but draws nothing when voiced.
+##
+## 2026-11-22 (founder: "remove the subtitles", again): in town a line with no take is now SILENT, not captioned. The town rooms pass
+## `hide_caption(id)` instead of `voiced(id)`; the old caption fallback only comes back with the dev switch below.
 
 const GAP := 0.12                    # the breath between one speaker's last word and the next line
+
+## Dev-only switch: draw a caption for a town line whose take is missing. OFF in every build (founder 2026-11-22 "remove the subtitles").
+static var captions_for_missing_takes: bool = false
+
+
+## True when the HUD must NOT draw this line's words: it is heard, or it has no take and the dev caption switch is off.
+static func hide_caption(id: String) -> bool:
+	return voiced(id) or not captions_for_missing_takes
 
 
 ## True when this line will actually be heard (its recorded take is loadable right now).
 static func voiced(id: String) -> bool:
 	return id != "" and Ep2TownVoiceBank.stream(id) != null
+
+
+## A townsman's recorded line from his own mouth (a 3D player on him). Founder 2026-11-22 (two townsmen behind the shops, image5): "the
+## music must duck" - only the announcer slot and the greetings ducked it, so the miners' talk was buried. Within HEARD_M of Lil Blunt the
+## music dips TOWN_TALK_DUCK_DB for the take (the AudioManager duck, which waits for the last line before it lifts); chatter further off
+## plays under the music untouched. Returns true when it ducked.
+const HEARD_M := 12.0
+const TOWN_TALK_DUCK_DB := -12.0
+
+
+static func play_3d(player: AudioStreamPlayer3D, take: AudioStream, listener_distance: float) -> bool:
+	if player == null or take == null:
+		return false
+	player.stream = take
+	player.play()
+	if listener_distance > HEARD_M or not player.is_inside_tree():
+		return false
+	var am: Node = player.get_node_or_null("/root/AudioManager")
+	if am == null or not am.has_method("duck_for_speech"):
+		return false
+	am.duck_for_speech(take.get_length(), TOWN_TALK_DUCK_DB)
+	return true
 
 
 ## Seconds a spoken line holds the conversation: the take + GAP when it is voiced, a reading time when it is only captioned.

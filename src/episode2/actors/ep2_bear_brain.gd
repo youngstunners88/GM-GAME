@@ -285,13 +285,13 @@ func alarm(pos: Vector3) -> void:
 ## A bullet hit him. Returns true if it killed him.
 ## One landed pickaxe swing. Founder 2026-11-22: four from full health to kill a bear; each earlier one wounds (hit pose, blood, alert).
 ## A bear a round has already wounded needs proportionally fewer (never less than one). True when this swing killed it.
-func take_pick_hit(from: Vector3) -> bool:
+func take_pick_hit(from: Vector3, source: String = "") -> bool:
 	if aware == Aware.DEAD:
 		return false
 	pick_hits += 1
 	if pick_hits >= pick_hits_needed():
 		hp = 1
-		return take_hit(from)
+		return take_hit(from, source)
 	_hit_t = 0.5
 	Ep2BearKit.pose(actor, "hit")
 	if aware != Aware.ALERT:
@@ -304,7 +304,7 @@ func pick_hits_needed() -> int:
 	return maxi(1, ceili(float(Ep2ArmoryState.PICK_HITS_BEAR) * float(hp) / float(hp_max)))
 
 
-func take_hit(from: Vector3) -> bool:
+func take_hit(from: Vector3, source: String = "") -> bool:
 	if aware == Aware.DEAD:
 		return false
 	hp -= 1
@@ -313,6 +313,7 @@ func take_hit(from: Vector3) -> bool:
 		actor.stop()
 		Ep2BearKit.pose(actor, "dead")
 		Ep2BearKit.set_mark(actor, "", Color.WHITE)
+		set_meta("killed_by", source)
 		died.emit(self)
 		return true
 	_hit_t = 0.5

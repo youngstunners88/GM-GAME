@@ -14,10 +14,12 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 		failures += 1
 
 
-func _armory(shipment: bool, sniper: bool) -> Ep2ArmoryState:
+func _armory(shipment: bool, sniper: bool, staged: bool = true) -> Ep2ArmoryState:
 	var st := Ep2ArmoryState.post_hideout()
 	if shipment:
 		st.purchase_river_gear("btc")
+		if staged:
+			st.mark_day88_outflow_started()
 	if sniper:
 		st.purchase_sniper("btc")
 		st.purchase_sniper_ammo(10, "btc")
@@ -90,6 +92,7 @@ func _ready() -> void:
 	_test_tipped_and_downed()
 	_test_ridge_reload()
 	_test_ridge_cover()
+	_test_barracks()
 	_test_lake_is_logans_alone()
 	_test_continues_the_walk()
 	_test_ranged_threat()
@@ -104,14 +107,19 @@ func _test_prerequisites() -> void:
 	check("without the Shipment no crate is spawned on the ridge or the river", c.get_crate() == null and c._visuals.find_child("Shipment", true, false) == null)
 	_arm_and_launch(c)
 	check("...the marker blocks the run and names the Armory", c.get_beat_name() == "BLOCKED" and not c.is_launched()
-		and "SHIPMENT" in str(c.get_hud().objective) and "Rich & Utah" in str(c.get_hud().objective), str(c.get_hud().objective))
+		and "Day-88 Shipment" in str(c.get_hud().objective) and "Rich & Utah" in str(c.get_hud().objective), str(c.get_hud().objective))
 	var res: Array = []
 	c.chamber_cleared.connect(func(r: Dictionary) -> void: res.append(r))
 	_stand(c, RiverCoverChamber.MARKER)
 	check("...E at the marker ends the slice with the reason, no free crate", c.start_rig() and res.size() == 1
 		and str(res[0].get("river_blocked", "")) == "shipment" and not bool(res[0].get("river_complete", false)), str(res))
 	c.free()
-	# the Shipment but no Sharps: the crate he bought stays in the pool, unlaunched
+	c = _room(_armory(true, true, false))
+	_arm_and_launch(c)
+	check("owning the Shipment without staging at Logan’s Lake cannot activate the ridge", c.blocked_reason() == "staging"
+		and c.get_crate() == null and not c.is_launched() and "Logan" in c.get_hud().objective)
+	c.free()
+	# the staged Shipment still needs the Sharps
 	c = _room(_armory(true, false))
 	_arm_and_launch(c)
 	check("without the Sharps the shipment does not launch (the run needs the Armory's long rifle)", c.get_beat_name() == "BLOCKED"
@@ -205,6 +213,15 @@ func _test_full_run() -> void:
 	check("the lake goes on from where he stands on its path (same point, same heading)", hand.has("lake_player")
 		and ((hand["lake_player"] as Vector3) + RiverCoverChamber.LAKE_OFFSET).distance_to(c._player_pos) < 0.01 and is_equal_approx(float(hand.get("lake_yaw", 99.0)), c._look_yaw), str(hand))
 	check("Rich collected the shipment: he lifted the crate and carried it off the dock (a visible beat, not a line)", c.crate_collected() and c.get_crate() != null and not c.get_crate().visible)
+	# founder 2026-11-22 "We need both Rich and Utah to fetch the shipment": the hook takes hold before anything moves, then both carry it
+	check("the crane's hook was ON the crate's ring before the crate moved (%.3f m), and nothing moved it earlier" % c.hook_contact_d,
+		c.hook_contact_d <= RiverCoverChamber.HOOK_CONTACT and not c.crate_moved_early and c.hoist_state() == "done")
+	check("Rich and Utah were both on the dock when it was set down", c.both_on_dock)
+	check("it rose off the pad only with both men's hands on its handles (worst %.3f m)" % c.hands_on_at_lift, c.hands_on_at_lift <= RiverCoverChamber.HAND_CONTACT)
+	check("they carried it together, walking (no glide: %d of %d frames in their walk), hands on it all the way (worst %.3f m)" % [c.carry_walk_frames, c.carry_frames, c.carry_worst_hand],
+		c.carry_frames > 60 and c.carry_walk_frames >= c.carry_frames - 2 and c.carry_worst_hand <= RiverCoverChamber.HAND_CONTACT)
+	check("the crate went in through the warehouse door, and Utah is back out on the deck", c.get_crate().position.distance_to(RiverCoverChamber.DOCK_DECK + RiverCoverChamber.RICH_DOOR) < 1.2
+		and c.utah_visible())
 	check("Logan stays at his lake", c.find_child("Logan", true, false) == null)
 	check("the Shipment is still his (logistics gear, never confiscated or spent)", st.river_gear)
 	c.free()
@@ -314,6 +331,60 @@ func _test_ridge_cover() -> void:
 	_advance(c, 0.1)
 	check("walking off the overlook stands him up", not c.in_cover())
 	check("away from a barrack C does nothing", not c.toggle_cover() and not c.in_cover())
+	c.free()
+
+
+## Founder 2026-11-22: "The barracks at the river are totally trash and do not work. It needs to be clear how to use them and they need to be
+## large enough to make sense." Real breastworks, solid wings, a marked place to stand, a prompt, and a wall that stops what it is between.
+func _test_barracks() -> void:
+	print("-- THE RIDGE BARRACKS")
+	var st := _armory(true, true)
+	var c := _room(st)
+	var built: int = 0
+	var tall: bool = true
+	for i in RiverCoverChamber.OVERLOOKS.size():
+		var b: Node3D = c.find_child("Barrack%d" % i, true, false) as Node3D
+		if b == null:
+			continue
+		built += 1
+		var top: float = -INF
+		for mi in b.find_children("Bag*", "MeshInstance3D", true, false):
+			top = maxf(top, ((mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()).end.y)
+		var path_y: float = (c.ridge_nearest(RiverCoverChamber.OVERLOOKS[i])[0] as Vector3).y
+		tall = tall and top - path_y >= 0.92 and b.find_child("Roof", true, false) != null and b.find_children("Wing*", "", true, false).size() == 2 \
+			and b.find_children("CoverMark*", "", true, false).size() >= 4
+	check("every overlook has a built barrack: a chest-high sandbag wall (>= 0.92 m) on a sill, two wings, posts and a roof, a marked place to stand", built == 3 and tall, "%d built" % built)
+	_arm_and_launch(c)
+	check("standing on the gate overlook he is inside the barrack", c.in_barrack() and c.at_barrack())
+	c.step(1.0 / 30.0)
+	if c._hud != null and TouchUi.keys_shown():
+		check("the HUD says TAKE COVER [C] in it", c._hud._search.visible and c._hud._search.text == "TAKE COVER [C]", c._hud._search.text)
+	var b0: Array = c._barracks[0]
+	var at_wing: Vector3 = (b0[0] as Vector3) + (b0[1] as Vector3) * (RiverCoverChamber.BARRACK_X + 0.15) + (b0[2] as Vector3) * 2.6
+	var pushed: Vector3 = c._collide(at_wing)
+	var lp: Vector3 = c._barrack_local(b0, pushed)
+	check("the wings are solid: walking into one leaves him outside it", absf(lp.x) < RiverCoverChamber.BARRACK_X - 0.2 or absf(lp.x) > RiverCoverChamber.BARRACK_X + RiverCoverChamber.BARRACK_WING_T + 0.2 \
+		or lp.z < RiverCoverChamber.BARRACK_WING.x - 0.2, str(lp))
+	var on_path: Vector3 = (b0[0] as Vector3) + (b0[1] as Vector3) * (RiverCoverChamber.BARRACK_X + 0.15)
+	check("the ridge path behind it stays open", c._collide(on_path).distance_to(on_path) < 0.01)
+	# a rifleman on the far bank, below: through the wall when he is down, over it at his head when he stands
+	var me: Vector3 = c._player_pos
+	var shooter: Vector3 = (b0[0] as Vector3) + (b0[2] as Vector3) * 30.0 + Vector3(0, -14.0, 0)
+	check("down behind the bags the wall is between him and the far bank", c._wall_blocks(shooter, me + Vector3(0, RiverCoverChamber.COVER_EYE, 0)))
+	check("standing his head is over the wall: he sees the far bank and the water (and can be hit)", not c._wall_blocks(shooter, me + Vector3(0, RiverCoverChamber.FPS_EYE_HEIGHT, 0)))
+	var pool: Vector3 = c.river_point(c.river_s_of(RiverCoverChamber.LAUNCH_POINT))      # the launch pool, at the water
+	check("standing, the wall never hides the launch pool below (the view down stays open)", not c._wall_blocks(me + Vector3(0, RiverCoverChamber.FPS_EYE_HEIGHT, 0), pool), str(pool))
+	c._in_cover = false
+	c.eye_height = RiverCoverChamber.COVER_EYE
+	c._invuln = 0.0
+	var before: int = c.get_health()
+	var stopped: int = c.blocked_shots
+	c._hurt_player(shooter)
+	check("a shot that meets the wall does no harm (the bags took it)", c.get_health() == before and c.blocked_shots == stopped + 1)
+	c.eye_height = RiverCoverChamber.FPS_EYE_HEIGHT
+	c._invuln = 0.0
+	c._hurt_player(shooter)
+	check("...the same shot at his head when he stands does", c.get_health() == before - 1)
 	c.free()
 
 

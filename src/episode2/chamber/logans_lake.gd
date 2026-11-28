@@ -2,6 +2,8 @@ class_name LogansLakeChamber
 extends Ep2Interlude
 ## Founder lock 2026-10-18: investigate / stage depth, player investigates; Logan may fish as background lake life.
 ## The surface route continues here after Rich & Utah's gear. No currency writes or rewards.
+signal shipment_staged
+
 enum Beat { ARRIVE, INVESTIGATE, STAGE, HANDOFF, OVERLOOK, ROAD }
 const LOGAN := "res://src/episode2/extras/lake/logan.glb"
 const DOCK := "res://src/episode2/assets/lake/staging_dock.glb"
@@ -9,6 +11,17 @@ const SPAWN := Vector3(-8, 0, -13)
 const LOGAN_MARK := Vector3(-3.4, 0, 8)
 const ARRIVAL_SIGN := Vector3(-12, 0, -4) # opposite the water; leave the rider-to-Logan sightline open
 const STAGING_MARK := Vector3(-4.5, 0, 17)
+const CARGO_START_Z := 53.0
+const CARGO_CURRENT_Z := 58.5
+const CARGO_END_Z := 76.0
+const CARGO_RELEASE_TIME := 0.75
+const CARGO_TETHER_FALL_TIME := 0.30
+const CARGO_MOORING := Vector3(22.1, 0.28, 51.4)
+const CARGO_TIE := Vector3(23.55, 0.19, 52.47)
+const CARGO_OPEN_EYE := Vector3(33.8, 4.4, 49.5)
+const CARGO_OPEN_TARGET := Vector3(24.0, 0.32, 56.3)
+const CARGO_SHOT_SECONDS := 7.5
+const CARGO_HANDOFF_LINE := "LOGAN: The depth holds. Follow the outflow to the high ground."
 const OVERLOOK := Vector3(-8, 6, 61)
 ## Logan's lesson, three plain sentences for someone who has never heard of liquidity (founder 2026-11-15: "more to say about Liquidity Providing to
 ## help newbies understand in 3 sentences"): what a liquidity provider is, what still deep water buys you, and what the providers get and must not do.
@@ -20,8 +33,11 @@ const LINES := [
 ## Logan starts talking when he sees Lil Blunt come down to the shore - [E] is no longer how you meet him (founder 2026-11-15).
 const GREET_R := 6.5
 var _logan: Ep2TownFolk
-var _marker: Node3D
 var _cargo: Node3D
+var _cargo_tether: MeshInstance3D
+var _cargo_wake: MeshInstance3D
+var _cargo_splash: CPUParticles3D
+var _cargo_shot_t: float = -1.0
 var _line: int = 0
 var _talk_t: float = 0.0
 var _gesture_t: float = 0.0
@@ -29,10 +45,18 @@ var _staged: bool = false
 var _sharps_told: bool = false                     # the overlook has told him the ridge needs the Sharps (once per climb)
 var _dialogue: Label
 var _dialogue_panel: PanelContainer
-var _marker_label: Label3D
+var _marker_label: TextMesh
 var _stage_calls: int = 0
 var _landscape := Ep2LakeLandscape.new()
 var _skiff: Ep2LoganSkiff
+## THE HUGE FISH (founder 2026-11-28): once per visit, when Lil Blunt has Logan fishing in clear view, an absurd fish jumps his skiff.
+## Flavour only - the player never fishes, catches or carries a fish.
+const FISH_GAG_RANGE := 42.0                       # metres from the eye to the boat: close enough to read the gag
+const FISH_GAG_CONE := 0.86                        # cos of the half-angle (about 30 deg) the boat must sit inside the view
+const FISH_GAG_LOOK := 0.6                         # seconds of steady view before it jumps (the camera has settled, not a wiggle)
+var _fish_gag: Ep2LakeFishGag
+var _fish_gag_seen: float = 0.0
+var fish_gag_fired: bool = false                   # one-shot per visit; _on_setup re-arms it
 var _cabin := Ep2LoganCabin.new()
 ## DUDE'S HORSE AT THE LAKE (founder 2026-11-01: "the horse needs to go to the lake and drink this whole time while Lil Blunt speaks
 ## with Logan ... Lil Blunt would be able to actually mount back on the horse ... as the horse just disappears at this point").
@@ -133,20 +157,12 @@ func _land() -> void:
 func _water() -> void:
 	_landscape.build_water(_sun)
 
-func _sign(words: String, p: Vector3, width: float = 2.6) -> Label3D:
+## A signpost on the ground at (p.x, p.z): the words painted on both faces of its board (Ep2Signpost, founder 2026-11-22 "the words are
+## floating in mid air"). The readable side faces the arrival (-Z), as the old label did.
+func _sign(words: String, p: Vector3, width: float = 2.6) -> TextMesh:
 	var wood: Material = _tex(TIMBER_TEX, Color(0.50, 0.33, 0.18), 0.5)
-	_box(Vector3(0.15, 2.3, 0.15), p + Vector3(0, 0.6, 0), wood)
-	_box(Vector3(width, 0.7, 0.13), p + Vector3(0, 1.5, 0), wood)
-	var label := Label3D.new()
-	label.text = words
-	label.position = p + Vector3(0, 1.5, -0.075)
-	label.rotation.y = PI
-	label.font_size = 40
-	label.pixel_size = 0.009
-	label.modulate = Color(0.96, 0.82, 0.55)
-	label.outline_size = 3
-	_visuals.add_child(label)
-	return label
+	var foot := Vector3(p.x, Ep2LakeLandform.drawn_height(p.x, p.z), p.z)
+	return Ep2Signpost.standard(_visuals, words, foot, PI, width, wood, 1.5, 0.7, 1.85)
 
 func _shore() -> void:
 	var dock: Node3D = (load(DOCK) as PackedScene).instantiate()
@@ -156,26 +172,15 @@ func _shore() -> void:
 	_landscape.register_dock(dock)
 	_sign("LOGAN'S LAKE", ARRIVAL_SIGN, 3.2)
 	_sign("RIVER OVERLOOK  >", Vector3(-4, path_height(34), 34), 3.3)
-	_marker = Node3D.new()
-	_marker.name = "StagingMarker"
-	_marker.position = STAGING_MARK
-	_visuals.add_child(_marker)
-	var wood: Material = _tex(TIMBER_TEX, Color(0.65, 0.46, 0.27), 0.7)
-	_box(Vector3(1.4, 0.95, 1.0), Vector3(0, 0.48, 0), wood, _marker)
-	for x in [-0.53, 0.53]:
-		_box(Vector3(0.09, 1.0, 1.06), Vector3(x, 0.49, 0), _plain(Color(0.19, 0.17, 0.12)), _marker)
 	_marker_label = _sign("STAGED CARGO", STAGING_MARK + Vector3(1.1, 0, 0.5), 3.4)
-	# Cargo waiting at the narrow water, below the player's later overlook.
-	_cargo = Node3D.new()
-	_cargo.name = "StagedShipment"
-	_cargo.position = Vector3(24, -0.08, 49)
-	_visuals.add_child(_cargo)
-	_box(Vector3(3.0, 0.25, 5.5), Vector3.ZERO, wood, _cargo)
-	for x in [-1.35, 1.35]:
-		_box(Vector3(0.18, 0.65, 5.3), Vector3(x, 0.26, 0), wood, _cargo)
-	for z in [-1.4, 0, 1.4]:
-		_box(Vector3(1.6, 0.9, 1.1), Vector3(0, 0.55, z), wood, _cargo)
 	_sign("DAY-88 RIVER", Vector3(-4.5, path_height(56), 56), 2.9)
+	var timber: Material = _tex(TIMBER_TEX, Color(0.61, 0.44, 0.28), 0.6)
+	var foot: float = Ep2LakeLandform.drawn_height(CARGO_MOORING.x, CARGO_MOORING.z)
+	var top: float = 0.67
+	var post := _box(Vector3(0.34, top - foot, 0.34),
+		Vector3(CARGO_MOORING.x, (top + foot) * 0.5, CARGO_MOORING.z), timber)
+	post.name = "ShipmentMooring"
+	_box(Vector3(0.62, 0.13, 0.23), Vector3(0, top - post.position.y - 0.14, 0), timber, post)
 	_build_logan_camp()
 
 
@@ -248,7 +253,16 @@ func _build_skiff() -> void:
 	if _skiff == null and _logan != null and Ep2Extras.has(Ep2LoganSkiff.MODEL):
 		_skiff = Ep2LoganSkiff.new()
 		_skiff.build(_visuals, _logan, _landscape.water_material)
-		_skiff.reset_routine()
+		_reset_skiff()
+	if _fish_gag == null and _skiff != null and _skiff.ready_art:
+		_fish_gag = Ep2LakeFishGag.new()
+		_skiff.boat.add_child(_fish_gag)
+
+## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
+func _reset_skiff() -> void:
+	if _skiff == null: return
+	if after_day88: _skiff.start_fishing_now()
+	else: _skiff.reset_routine()
 
 func _build_cabin() -> void:
 	_cabin.build(_visuals)
@@ -272,11 +286,23 @@ func _on_setup() -> void:
 	_talk_t = 0
 	_staged = false
 	_stage_calls = 0
+	_cargo_shot_t = -1.0
+	release_camera()
+	if _cargo != null:
+		_cargo.queue_free()
+		_cargo = null
+	if _cargo_tether != null:
+		_cargo_tether.queue_free()
+		_cargo_tether = null
+	if _cargo_wake != null:
+		_cargo_wake.queue_free()
+		_cargo_wake = null
+	if _cargo_splash != null:
+		_cargo_splash.queue_free()
+		_cargo_splash = null
 	_gesture_t = 0
-	_marker_label.text = "STAGED CARGO"
-	_cargo.position = Vector3(24, -0.08, 49)
+	Ep2Signpost.retext(_marker_label, "STAGED CARGO")
 	if _logan != null: _logan.hold_clip("Idle")
-	if _skiff != null: _skiff.reset_routine()
 	Ep2Extras.start(self)
 	_vm.set_world_shadows(false)
 	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
@@ -294,6 +320,9 @@ func _on_setup() -> void:
 	var horse_yaw: float = float(handoff.get("lake_horse_yaw", _look_yaw))   # it keeps the heading it walked in on
 	_logan_draw_t = -1.0
 	after_day88 = bool(handoff.get("after_day88", false))
+	_reset_skiff()
+	fish_gag_fired = false
+	_fish_gag_seen = 0.0
 	_salve_t = -1.0
 	if _auction_sign != null:
 		_auction_sign.visible = after_day88
@@ -308,8 +337,7 @@ func _on_setup() -> void:
 			_horse_state = "hurt"
 			_set_horse_clip("horse_stand", 0.6)
 		_staged = true
-		_marker_label.text = "CARGO CHECKED"
-		_cargo.position = Vector3(24, -0.08, 72)
+		Ep2Signpost.retext(_marker_label, "CARGO CHECKED")
 	elif armory.horse_is_down():
 		_horse_state = "gone"                       # shot out from under him on the trail: there is no horse at the lake to water or ride
 		_horse.visible = false
@@ -331,6 +359,10 @@ func _on_setup() -> void:
 	_clear_water()
 	if after_day88:
 		_advance_to(Beat.ROAD)
+	elif armory.river_gear and armory.day88_outflow_started:
+		_staged = true
+		Ep2Signpost.retext(_marker_label, "SHIPMENT AWAY")
+		_advance_to(Beat.HANDOFF)
 	else:
 		_advance_to(Beat.ARRIVE)
 
@@ -391,19 +423,20 @@ func _on_beat_entered(b: int) -> void:
 			_say(LINES[0], 6.5)
 			_gesture("Greet", 2.5)
 		Beat.STAGE:
-			_hud.objective = "Check the staged cargo beside Logan [E]." if TouchUi.keys_shown() else "Check the staged cargo beside Logan."
+			if armory.river_gear:
+				_build_staged_shipment()
+				_hud.objective = "Check the Day-88 Shipment at Logan's staging marker."
+			else:
+				_hud.objective = "Buy the Day-88 Shipment at Rich & Utah's counter, then return here."
 			if not armory.horse_is_sound() and not _horse_line_said:
 				_horse_line_said = true                    # Logan can see what came up that trail: he says so, and nobody offers it water
 				_say(HORSE_GONE_LINE if armory.horse_is_down() else HORSE_SHOT_LINE, 5.0)
 		Beat.HANDOFF:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen while he walks the shore trail
 			_hud.objective = "Follow the shore trail to the river overlook."
-			_say("LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here.", 8.5)
-			_gesture("Point", 3.0)
 		Beat.OVERLOOK:
-			_hud.objective = ("Day-88 river · at the overlook, [E] climb to the ridge." if TouchUi.keys_shown()
-				else "Day-88 river · at the overlook, climb to the ridge.")
-			_say("The still-water narrows into the river. Rich and Utah's gear is ready for the run downstream.", 8.0)
+			_hud.objective = "Day-88 river · climb to the ridge."
+			_say("The shipment is downstream. Climb to the ridge to cover it.", 4.0)
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road (and the auction grounds) build behind the lake: one-frame hand-over at the sign
@@ -428,17 +461,139 @@ func start_rig(_payment: String = "") -> bool:
 	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		_advance_to(Beat.INVESTIGATE)
 		return true
-	if _beat == Beat.STAGE and _player_pos.distance_to(STAGING_MARK) < 2.8 and not _staged:
-		_staged = true
+	if _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8:
+		_build_staged_shipment()
 		_stage_calls += 1
-		_marker_label.text = "CARGO CHECKED"
-		_hud.toast("STAGING CONFIRMED · DEPTH PROTECTED", 3)
-		_advance_to(Beat.HANDOFF)
+		_show_blocks_control = true
+		_hud.set_search_prompt("")
+		_gesture("Point", 3.0)
+		_cargo_shot_t = 0.0
 		return true
 	if can_mount_horse():
 		_mount()
 		return true
 	return false
+
+func _build_staged_shipment() -> void:
+	if _cargo != null:
+		return
+	_cargo = Ep2ShipmentCrate.model(1.5)
+	_cargo.position = _cargo_at(CARGO_START_Z)
+	_visuals.add_child(_cargo)
+	if not _staged:
+		var cord := CylinderMesh.new()
+		cord.height = 1.0
+		cord.top_radius = 0.034
+		cord.bottom_radius = 0.034
+		cord.radial_segments = 8
+		_cargo_tether = MeshInstance3D.new()
+		_cargo_tether.name = "ShipmentMooringLine"
+		_cargo_tether.mesh = cord
+		_cargo_tether.material_override = _plain(Color(0.58, 0.43, 0.26))
+		_visuals.add_child(_cargo_tether)
+		_set_cargo_tether_tip(CARGO_TIE)
+
+
+func _set_cargo_tether_tip(tip: Vector3) -> void:
+	var line: Vector3 = tip - CARGO_MOORING
+	var basis := Basis(Quaternion(Vector3.UP, line.normalized()))
+	basis.y *= line.length()
+	_cargo_tether.transform = Transform3D(basis, CARGO_MOORING + line * 0.5)
+
+
+func _cargo_at(z: float) -> Vector3:
+	return Vector3(Ep2LakeLandform.flow_center(z), -0.23, z)
+
+
+func _frame_cargo(snap: bool) -> void:
+	var at: Vector3 = _cargo.position
+	# Hold on the mooring through release. The crate crosses the shot before the camera follows downstream.
+	var follow: float = smoothstep(CARGO_CURRENT_Z, 68.0, at.z)
+	var eye: Vector3 = CARGO_OPEN_EYE.lerp(at + Vector3(6.7, 4.6, -8.3), follow)
+	var target: Vector3 = CARGO_OPEN_TARGET.lerp(at + Vector3(0, 0.3, 2.5), follow)
+	# Keep the post and crossing in frame when the director shot uses a tall viewport.
+	var view_size: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = view_size.x / maxf(1.0, view_size.y)
+	var fov: float = maxf(50.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
+	set_camera_shot(eye, target, fov, snap)
+
+
+func _splash_at_current() -> void:
+	var wash := _particles(26, 0.55, Color(0.90, 0.98, 1.0, 0.94), 0.17)
+	wash.name = "ShipmentCurrentSplash"
+	wash.emitting = false
+	wash.one_shot = true
+	wash.explosiveness = 0.96
+	wash.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	wash.emission_box_extents = Vector3(0.20, 0.02, 0.36)
+	wash.direction = Vector3(0.65, 1, -0.2)
+	wash.spread = 40.0
+	wash.initial_velocity_min = 1.4
+	wash.initial_velocity_max = 3.4
+	wash.position = Vector3(_cargo.position.x + 0.62, -0.12, _cargo.position.z + 0.38)
+	_cargo_splash = wash
+	_visuals.add_child(wash)
+	wash.emitting = true
+
+
+func _advance_cargo_shot(delta: float) -> void:
+	var previous: float = _cargo_shot_t
+	_cargo_shot_t += delta
+	var old_z: float = _cargo.position.z
+	var pull: float = clampf((_cargo_shot_t - CARGO_RELEASE_TIME) / (CARGO_SHOT_SECONDS - CARGO_RELEASE_TIME), 0.0, 1.0)
+	_cargo.position = _cargo_at(lerpf(CARGO_START_Z, CARGO_END_Z, pow(pull, 1.45)))
+	var rock: float = 0.055 + 0.10 * (1.0 - smoothstep(0.0, 1.8, absf(_cargo.position.z - CARGO_CURRENT_Z)))
+	_cargo.position.y += 0.055 * sin(_cargo_shot_t * 5.0)
+	_cargo.rotation.z = sin(_cargo_shot_t * 5.0) * rock
+	if previous < CARGO_RELEASE_TIME + CARGO_TETHER_FALL_TIME:
+		if _cargo_shot_t <= CARGO_RELEASE_TIME:
+			_set_cargo_tether_tip(CARGO_TIE + Vector3(0, _cargo.position.y + 0.23, 0))
+		else:
+			var loose: float = smoothstep(CARGO_RELEASE_TIME, CARGO_RELEASE_TIME + CARGO_TETHER_FALL_TIME, _cargo_shot_t)
+			_set_cargo_tether_tip(CARGO_TIE.lerp(CARGO_MOORING + Vector3(0.16, -0.75, 0.16), loose))
+	if old_z < CARGO_CURRENT_Z and _cargo.position.z >= CARGO_CURRENT_Z:
+		_splash_at_current()
+	if _cargo_splash != null and _cargo.position.z > CARGO_CURRENT_Z + 2.0:
+		_cargo_splash.queue_free()
+		_cargo_splash = null
+	_frame_cargo(is_zero_approx(previous))
+	if pull > 0.06:
+		if _cargo_wake == null:
+			var plane := PlaneMesh.new()
+			plane.size = Vector2(2.2, 4.6)
+			var foam := ShaderMaterial.new()
+			foam.shader = preload("res://src/episode2/art/lake_wake.gdshader")
+			foam.set_shader_parameter("foam_strength", 0.44)
+			_cargo_wake = MeshInstance3D.new()
+			_cargo_wake.mesh = plane
+			_cargo_wake.material_override = foam
+			_cargo_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_visuals.add_child(_cargo_wake)
+		_cargo_wake.position = Vector3(_cargo.position.x, -0.13, _cargo.position.z - 2.2)
+	if previous < 4.0 and _cargo_shot_t >= 4.0:
+		_say(CARGO_HANDOFF_LINE, 3.2)
+	if _cargo_shot_t < CARGO_SHOT_SECONDS:
+		return
+	_cargo_wake.queue_free()
+	_cargo_wake = null
+	_cargo_tether.queue_free()
+	_cargo_tether = null
+	_cargo_shot_t = -1.0
+	_show_blocks_control = false
+	release_camera()
+	armory.mark_day88_outflow_started()
+	_staged = true
+	Ep2Signpost.retext(_marker_label, "SHIPMENT AWAY")
+	_advance_to(Beat.HANDOFF)
+	shipment_staged.emit()
+
+
+## The ridge takes the launched crate when it adopts this shoreline.
+func take_staged_shipment() -> Node3D:
+	var shipment: Node3D = _cargo
+	_cargo = null
+	return shipment
+
 
 func _tick(delta: float) -> void:
 	if _logan_draw_t >= 0.0:
@@ -459,8 +614,12 @@ func _tick(delta: float) -> void:
 		if _beat == Beat.ROAD:
 			_road_objective()
 		else:
-			_hud.objective = "Logan's Lake · Meet Logan at the shore."
+			_on_beat_entered(_beat)
 	_build_skiff()
+	# A Continue can arrive before the extras pack. Recreate the staged model once Logan's assets are ready.
+	if _staged and not after_day88 and _cargo == null:
+		_build_staged_shipment()
+		_cargo.position = _cargo_at(CARGO_END_Z)
 	_logan.step(delta)
 	if _player_pos.distance_to(LOGAN_MARK) < 7:
 		_logan.face_point(_player_pos)
@@ -480,11 +639,14 @@ func _tick(delta: float) -> void:
 					_dialogue_panel.hide()
 					_advance_to(Beat.STAGE)
 			else: _dialogue_panel.hide()
+	if _cargo_shot_t >= 0.0:
+		_advance_cargo_shot(delta)
+		return
 	var prompt := ""
 	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		prompt = ""
-	elif _beat == Beat.STAGE and _player_pos.distance_to(STAGING_MARK) < 2.8:
-		prompt = "Check staged cargo [E]"
+	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8:
+		prompt = "Check Day-88 Shipment [E]"
 	elif _beat == Beat.ROAD and _near_auction_sign() and not _can_leave_for_auction():
 		prompt = "Patch the horse first: Logan's salve or Dude" if _horse_state == "hurt" else "Mount your horse first"
 	elif _can_offer_salve():
@@ -498,17 +660,14 @@ func _tick(delta: float) -> void:
 	if prompt != "" and not TouchUi.keys_shown():
 		prompt = prompt.replace(" [E]", "")
 	_hud.set_search_prompt(prompt)
-	if _staged:
-		_cargo.position.z = minf(72, _cargo.position.z + delta * 0.35)
-		_cargo.position.x = Ep2LakeLandform.flow_center(_cargo.position.z)
-		_cargo.rotation.z = sin(_elapsed * 0.8) * 0.012
 	if _skiff != null:
 		_skiff.advance(delta, _staged and _talk_t <= 0.0)
+		_tick_fish_gag(delta)
 	if _beat == Beat.HANDOFF and _player_pos.z > 59:
 		_advance_to(Beat.OVERLOOK)
 	# walking on up the path is enough: the ridge continues from here, [E] only says so sooner. Never waits on a line (founder
 	# 2026-11-07 "no pause climbing the hill from the cargo check"): the ridge carries the caption on (RiverCoverChamber.adopt_lake)
-	if _beat == Beat.OVERLOOK and _staged and _player_pos.z >= WALK_ON_Z and not _resolved and has_player_control() and _handoff_ok():
+	if _beat == Beat.OVERLOOK and _staged and armory.river_gear and armory.day88_outflow_started and _player_pos.z >= WALK_ON_Z and not _resolved and has_player_control() and _handoff_ok():
 		if armory.sniper_owned:
 			_resolve({"next_chamber": "river_cover", "lake_complete": true, "river_ready": true, "companion": ""})
 		elif not _sharps_told:
@@ -520,12 +679,47 @@ func _tick(delta: float) -> void:
 	elif _sharps_told and _player_pos.z < WALK_ON_Z - 4.0:
 		_sharps_told = false                           # said again each time he climbs back up without it
 	# the road to the auction is the same: riding (or walking, when the horse is gone) past the signpost IS leaving - no key
-	if _beat == Beat.ROAD and _near_auction_sign() and _can_leave_for_auction() and not _resolved and has_player_control() and _handoff_ok():
+	if _beat == Beat.ROAD and _on_road_start() and _can_leave_for_auction() and not _resolved and has_player_control() and _handoff_ok():
 		_leave_for_auction()
+
+## The gag waits for Logan settled on his line and the boat held in view for a moment, then plays once: out of the water on one side,
+## over his hat, belly-flop on the other. He flinches and stays fishing.
+func _tick_fish_gag(delta: float) -> void:
+	if _fish_gag == null: return
+	_fish_gag.advance(delta)
+	if fish_gag_fired or not _skiff.is_fishing_settled() or not has_player_control():
+		return
+	if fish_gag_in_view():
+		_fish_gag_seen += delta
+		if _fish_gag_seen >= FISH_GAG_LOOK:
+			_fire_fish_gag()
+	else:
+		_fish_gag_seen = 0.0
+
+## Is Logan's skiff in clear view of Lil Blunt's eye (in range, inside the view cone)?
+func fish_gag_in_view() -> bool:
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+	var to_boat: Vector3 = _skiff.boat.global_position + Vector3(0, 1.0, 0) - eye
+	if to_boat.length() > FISH_GAG_RANGE or to_boat.length() < 1.0: return false
+	var cp: float = cos(_look_pitch)
+	var look := Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
+	return look.dot(to_boat.normalized()) >= FISH_GAG_CONE
+
+func _fire_fish_gag() -> void:
+	fish_gag_fired = true
+	var head: Vector3 = _skiff.head_local()
+	var water: float = Ep2LoganSkiff.WATER_Y - _skiff.boat.position.y
+	# across the boat (its X), centred on his head: it clears his hat by a hand or two - "almost takes his head off"
+	var from: Vector3 = Vector3(head.x - 2.7, water - 1.0, head.z + .55)
+	var to: Vector3 = Vector3(head.x + 2.7, water - 1.0, head.z - .55)
+	_fish_gag.play(from, to, head.y + 0.95, water)
+	_skiff.flinch()
 
 func _collide(p: Vector3) -> Vector3:
 	if Ep2LoganCabin.YARD.has_point(Vector2(p.x, p.z)) or (_player_pos.x < -11.5 and p.x < -11.5):
 		return Ep2LoganCabin.collide(p)
+	if _on_road_band(p):
+		return p                                       # off the path at the signpost onto the auction road (its cut, one world)
 	var q := p
 	q.z = clampf(q.z, -16, 64)
 	# up the overlook path the bank narrows to the ridge trail's own width (RiverCoverChamber.RIDGE_HALF about its first point), so the
@@ -547,7 +741,8 @@ func _on_player_shot() -> void:
 		_wound_lake_horse()
 		return
 	if _player_pos.distance_to(LOGAN_MARK) < 35:
-		_hud.toast("LOGAN: Easy. Keep the staging bank secure.", 2.5)
+		if _talk_t <= 0.0:   # heard, not toasted (founder 2026-11-22 "no subtitles"); never cut a lesson line short
+			_say("LOGAN: Easy. Keep the staging bank secure.", 2.5)
 
 
 func _bullet_hits_horse() -> bool:
@@ -617,7 +812,7 @@ func _logan_draws() -> void:
 	if not _logan.attach_prop(gun, "RightHand", Vector3(0.0, 0.08, 0.03), Vector3(0.0, 90.0, 0.0)):
 		_logan.add_child(gun)
 		gun.position = Vector3(-0.22, 1.42, 0.5)
-	_hud.speech("LOGAN: Wrong water to start a fight.", 1.6, false)
+	_say("LOGAN: Wrong water to start a fight.", 1.6)   # recorded take (logan_wrong_water); the box only shows if the take is missing
 
 
 func _tick_logan_draw(delta: float) -> void:
@@ -648,7 +843,7 @@ func get_handoff() -> Dictionary:
 	return result
 
 ## At the top of the shore path with the ridge not yet built: the root spends more of each frame on it (never seen when built early).
-func _wants_handoff() -> bool: return (_beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.sniper_owned) or (_beat == Beat.ROAD and _near_auction_sign() and _can_leave_for_auction())
+func _wants_handoff() -> bool: return (_beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.river_gear and armory.day88_outflow_started and armory.sniper_owned) or (_beat == Beat.ROAD and _near_auction_sign() and _can_leave_for_auction())
 
 func staging_complete() -> bool: return _staged
 func staging_count() -> int: return _stage_calls
@@ -922,17 +1117,9 @@ func _build_stock() -> void:
 	_auction_sign = Node3D.new()
 	_auction_sign.name = "AuctionSign"
 	_visuals.add_child(_auction_sign)
-	_auction_sign.position = Vector3(AUCTION_SIGN.x, path_height(AUCTION_SIGN.z), AUCTION_SIGN.z)
+	_auction_sign.position = Vector3(AUCTION_SIGN.x, Ep2LakeLandform.drawn_height(AUCTION_SIGN.x, AUCTION_SIGN.z), AUCTION_SIGN.z)
 	var wood: StandardMaterial3D = _plain(Color(0.36, 0.24, 0.13), 0.9)
-	_box(Vector3(0.14, 2.2, 0.14), Vector3(0, 1.1, 0), wood, _auction_sign)
-	_box(Vector3(1.9, 0.42, 0.07), Vector3(0.35, 1.85, 0), wood, _auction_sign)
-	var words := Label3D.new()
-	words.text = "AUCTION GROUNDS  >"
-	words.font_size = 44
-	words.pixel_size = 0.006
-	words.modulate = Color(0.95, 0.88, 0.7)
-	words.position = Vector3(0.35, 1.85, 0.05)
-	_auction_sign.add_child(words)
+	Ep2Signpost.standard(_auction_sign, "AUCTION GROUNDS  >", Vector3.ZERO, 0.0, 2.3, wood, 1.85, 0.46, 2.1, Color(0.95, 0.88, 0.7))
 	_auction_sign.visible = after_day88
 
 
@@ -945,6 +1132,46 @@ func _road_objective() -> void:
 		_hud.objective = "Ride to the auction grounds · the signpost by the arrival path."
 	else:
 		_hud.objective = "Your horse is shot · Logan's salve (0.5 BTC) here, or Dude's swap (1 BTC) back up the trail."
+
+
+## The auction road leaves the path at its signpost (Ep2LakeLandform.ROAD_FROM, south-east through the lake's own cut). Once the signpost
+## is up he may ride off the path onto the road's width; crossing its start line hands him to the road room, exactly where he is.
+func _on_road_band(p: Vector3) -> bool:
+	if _auction_sign == null or not _auction_sign.visible:
+		return false
+	var f: Vector2 = Ep2LakeLandform.road_frame(p.x, p.z)
+	return f.x >= -3.0 and f.x <= 12.0 and absf(f.y) <= AuctionRoadChamber.NEAR_LAKE_HALF
+
+
+func _on_road_start() -> bool:
+	var f: Vector2 = Ep2LakeLandform.road_frame(_player_pos.x, _player_pos.z)
+	# the line is half a metre before the signpost (road s START_S - 0.5); the road hands him back only a metre further behind it
+	return f.x >= -0.5 and f.x <= 12.0 and absf(f.y) <= AuctionRoadChamber.NEAR_LAKE_HALF + 0.5
+
+
+## THE ROAD AHEAD: once the road room is built behind the lake, its visuals are copied here in their place (the road strip, the open
+## ground past the lake's terrain, the claim wagon, the auction grounds far off), one root child per frame, as the trail shows the lake.
+var _road_ahead: Node3D = null
+var _road_copied: Dictionary = {}
+func preview_road(room: Node) -> void:
+	var visuals: Node3D = room.get("_visuals")
+	if visuals == null:
+		return
+	if _road_ahead == null:
+		_road_ahead = Node3D.new()
+		_road_ahead.name = "RoadAhead"
+		_road_ahead.transform = AuctionRoadChamber.lake_xform().affine_inverse()
+		_visuals.add_child(_road_ahead)
+	for child in visuals.get_children():
+		if child.name in ["Desert", "LakeBehind", "Player"] or _road_copied.has(child.get_instance_id()):
+			continue
+		var copy: Node = child.duplicate(0)            # visual hierarchy only; never run duplicated constructors
+		copy.process_mode = Node.PROCESS_MODE_DISABLED
+		if child.name == "DesertBeyond":
+			(copy as Node3D).visible = true
+		_road_ahead.add_child(copy)
+		_road_copied[child.get_instance_id()] = copy
+		break
 
 
 func _near_auction_sign() -> bool:

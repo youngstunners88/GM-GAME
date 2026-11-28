@@ -27,6 +27,11 @@ const STAGE_Z0 := 24.0
 const STAGE_Z1 := 31.6
 const STAGE_X := 6.5
 const STAGE_H := 1.1
+const STAGE_RISER := STAGE_H / 4.0
+const XAUT_PROTOCOL_URL := "https://mine4gold.app"
+const XAUT_CRATE_POS := Vector3(3.2, STAGE_H, 27.2)
+const XAUT_INTERACT_RANGE := 1.75
+const XAUT_OPEN_COOLDOWN_MS := 1500
 const RAIL_Z := 12.0
 const RAIL_GAP := 1.6
 const BLEACH := Rect2(8.2, 6.0, 2.6, 12.0)          # x from 8.2 to the wall, z 6..18 (mirrored on the left)
@@ -43,9 +48,13 @@ const VISITORS := [
 	["visitor_common_single", Vector3(-10.5, 0, -8.0), 0.1],
 	["visitor_common_single", Vector3(-10.4, 0, -35.5), -0.14],
 ]
-## Footprint half-extents (x, z) of each rig as built (tools: .farm/chariots prep, 2026-11-20), less a little so the push is not early.
-const VISITOR_HALF := {"visitor_royal_palace": Vector2(2.6, 4.6), "visitor_royal_coach": Vector2(1.0, 3.1),
-	"visitor_common_pair": Vector2(0.9, 2.7), "visitor_common_single": Vector2(1.05, 2.25)}
+## Footprint half-extents (x, z) of each carriage body as built (tools/ep2_blender/build_visitor_carriages.py, 2026-11-23); each horse is its own solid.
+const VISITOR_HALF := {"visitor_royal_palace": Vector2(1.9, 3.2), "visitor_royal_coach": Vector2(1.15, 2.4),
+	"visitor_common_pair": Vector2(1.05, 2.0), "visitor_common_single": Vector2(0.95, 2.0)}
+## Each rig's team (founder brief 2026-11-23 option 5): coats in hitch order, and whether it wears the royal harness (black + gilt, plumes).
+const VISITOR_TEAM := {"visitor_royal_palace": [["white", "white", "white", "white"], true],
+	"visitor_royal_coach": [["black", "black", "black", "black"], true],
+	"visitor_common_pair": [["brown", "palomino"], false], "visitor_common_single": [["brown", "palomino"], false]}
 const HALL_POOL := 2.6                             # chandelier pool energy; the stage keeps 2.4 over a 9 m pool plus the 6.0 key, so the block stays brightest
 const HALL_WARM := Color(1.0, 0.76, 0.5)            # lamplight, a little less orange than the porch so faces read
 const MURMUR_OFF := -40.0                           # before he is in the hall
@@ -107,6 +116,9 @@ var say: Callable = Callable()                      # (text, seconds): the room'
 var _step: int = 0
 var _kit: Node3D
 var _rects: Array = []                              # Rect2 solids in (x, z), un-expanded
+var _stage_surfaces: Dictionary = {}                # solid footprint -> top height
+var _xaut_crate: Node3D
+var _xaut_next_open_ms: int = 0
 var _folk: Array = []                               # every shootable person but Jack
 var _crowd: Array = []                              # bidders + watchers (react to the calls)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
@@ -248,6 +260,10 @@ func _shell() -> void:
 	_kit = (load(KIT) as PackedScene).instantiate() as Node3D
 	_kit_piece("Auc_Building", Vector3.ZERO)
 	_kit_piece("Auc_Stage", Vector3.ZERO)
+	_xaut_crate = _kit_piece("Auc_Strongbox", XAUT_CRATE_POS, 0.3)
+	if _xaut_crate != null:
+		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
+	_label("XAUT", XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI + 0.3, 28)
 	_label("AUCTION HOUSE", Vector3(0, 10.55, Z0 - 0.2), PI, 150)
 	var banner: MeshInstance3D = MeshInstance3D.new()
 	var quad := BoxMesh.new()
@@ -299,7 +315,14 @@ func _shell() -> void:
 	_solid(-hw + 0.1, (Z0 + lo) * 0.5, 0.1, (lo - Z0) * 0.5)
 	_solid(-hw + 0.1, (hi + Z1) * 0.5, 0.1, (Z1 - hi) * 0.5)
 	_solid(0, Z1 - 0.1, hw, 0.1)
-	_solid(0, (STAGE_Z0 + STAGE_Z1) * 0.5, STAGE_X + 1.6, (STAGE_Z1 - STAGE_Z0) * 0.5)
+	var deck := Rect2(-STAGE_X, STAGE_Z0, STAGE_X * 2.0, STAGE_Z1 - STAGE_Z0)
+	_stage_surfaces[deck] = STAGE_H
+	# The CAD treads overlap so there is no gap between the three risers and the deck.
+	for side in [-1.0, 1.0]:
+		for k in 3:
+			var cx: float = side * (STAGE_X + 0.45 + (2 - k) * 0.35)
+			_stage_surfaces[Rect2(cx - 0.45, STAGE_Z0 + 0.4, 0.9, 1.6)] = STAGE_RISER * (k + 1)
+	_rects.append_array(_stage_surfaces.keys())
 	for i in 6:
 		var x: float = -hw + 0.4 + i * (W - 0.8) / 5.0
 		_solid(x, 0.25, 0.16, 0.16)
@@ -310,11 +333,9 @@ func _shell() -> void:
 	_murmur = _sound("town_people_loop.ogg", Vector3(0, 1.4, 16.0), true, 5.0, MURMUR_OFF)
 
 
-## Block, strongbox, claim board and Jack's poster, the rail and side seating, the floor's benches, chandeliers, bunting, the grounds.
+## Block, claim board and Jack's poster, the rail and side seating, the floor's benches, chandeliers, bunting, the grounds.
 func _furnish() -> void:
 	_kit_piece("Auc_Lectern", Vector3(-0.85, STAGE_H, 25.5))
-	_kit_piece("Auc_Strongbox", Vector3(3.2, STAGE_H, 27.2), 0.3)
-	_label("XAUT", Vector3(3.2, STAGE_H + 0.32, 26.86), PI + 0.3, 28)
 	_kit_piece("Auc_ClaimBoard", Vector3(-W * 0.5 + 0.22, 0.9, 19.4), -PI * 0.5)
 	_label("THIS WEEK'S CLAIM\nSEVEN DAYS · ONE POOL\nGOLD IN · XAUT OUT, PRO-RATA\nNUMBERS TAKEN AT THE DOOR", Vector3(-W * 0.5 + 0.36, 3.05, 19.4), PI * 0.5, 30)
 	if ResourceLoader.exists(POSTER):
@@ -388,12 +409,13 @@ func _furnish() -> void:
 	_visitors()
 
 
-## The claim-night visitors' rigs parked on the grounds (founder brief 2026-11-20, four reference images): the gold palace carriage
-## in the rich spot beside the hall, the black-and-gold coach, and the working carriages near the gate. Each GLB is one fused
-## team + carriage, horses toward local +Z, scaled so the horses stand at the stable horses' height, hooves and wheels on y = 0.
-## All of them sit clear of the lamp-lit road (|x| < 4.6) and the hitching rail; each is a solid so nobody walks through a wheel.
+## The claim-night visitors' rigs parked on the grounds (founder brief 2026-11-20; rebuilt by hand 2026-11-23, "option 5": same slots and the
+## same exuberant size, but real carriages - spoked wheels, springs, mouldings, gilt METAL, glass, velvet - and real horses). Each GLB is the
+## carriage alone with Hitch_<i> empties; the rigged town horse is hitched on each in harness (Ep2CarriageLook) with its own idle.
+## All of them sit clear of the lamp-lit road (|x| < 4.6) and the hitching rail; every body and every horse is a solid.
 func _visitors() -> void:
 	var lit := false
+	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	for v in VISITORS:
 		var path: String = VISITOR_DIR + str(v[0]) + ".glb"
 		if not ResourceLoader.exists(path):
@@ -405,6 +427,14 @@ func _visitors() -> void:
 		rig.transform = Transform3D(Basis(Vector3.UP, float(v[2])), pos)
 		add_child(rig)
 		visitors.append(rig)
+		Ep2CarriageLook.dress(rig)
+		var team: Array = VISITOR_TEAM[str(v[0])]
+		var coats: Array = (team[0] as Array).duplicate()
+		if visitors.size() % 2 == 0:
+			coats.reverse()
+		for h in Ep2CarriageLook.hitch_team(rig, horse_scene, coats, bool(team[1])):
+			var at: Vector3 = rig.transform * (h as Node3D).position
+			_solid(at.x, at.z, 0.45, 1.15)
 		var half: Vector2 = VISITOR_HALF[str(v[0])]
 		_solid(pos.x, pos.z, half.x, half.y)
 		if str(v[0]) == "visitor_royal_palace" and not lit:
@@ -577,11 +607,39 @@ func inside(p: Vector3) -> bool:
 	return p.z > Z0 + 0.3 and p.z < Z1 and absf(p.x) < W * 0.5
 
 
-## Push a point (local) out of every solid (walls, stage, rail, seating, benches, posts, horses). Twice: corners settle.
-func collide(p: Vector3) -> Vector3:
+## Episode 2 uses a floor height under the player's feet, as at the town and lake porches.
+func stage_floor(p: Vector3) -> float:
+	var height := 0.0
+	var feet := Vector2(p.x, p.z)
+	for footprint: Rect2 in _stage_surfaces:
+		if footprint.has_point(feet):
+			height = maxf(height, _stage_surfaces[footprint])
+	return height
+
+
+func can_reach_xaut(p: Vector3) -> bool:
+	return _xaut_crate != null and stage_floor(p) == STAGE_H \
+		and absf(p.y - STAGE_H) <= 0.35 and p.distance_to(XAUT_CRATE_POS) <= XAUT_INTERACT_RANGE
+
+
+func open_xaut() -> bool:
+	if Time.get_ticks_msec() < _xaut_next_open_ms:
+		return false
+	var result: Error = OS.shell_open(XAUT_PROTOCOL_URL)
+	_xaut_next_open_ms = Time.get_ticks_msec() + XAUT_OPEN_COOLDOWN_MS
+	return result == OK
+
+
+## Grounded feet can clear one riser. Airborne feet must already be above a surface to move over it.
+func collide(p: Vector3, can_step: bool = false) -> Vector3:
+	var clearance: float = p.y + (STAGE_RISER if can_step else 0.0) + 0.001
 	for _pass in 2:
-		for r in _rects:
-			var rr: Rect2 = (r as Rect2).grow(RADIUS)
+		for r: Rect2 in _rects:
+			var height: float = _stage_surfaces.get(r, 0.0)
+			if height > 0.0 and clearance >= height:
+				continue
+			# Keep stair collision close to each tread so it cannot block the adjacent tread.
+			var rr: Rect2 = r.grow(0.001 if height > 0.0 and height < STAGE_H else RADIUS)
 			if not rr.has_point(Vector2(p.x, p.z)):
 				continue
 			var dl: float = p.x - rr.position.x

@@ -33,7 +33,7 @@ func _ready() -> void:
 	check("both guns are streamed extras (Sharps, Gatling post)", Ep2Extras.has(Ep2Extras.SHARPS) and Ep2Extras.has(Ep2Extras.GATLING))
 	var sharps: Node3D = (load(Ep2Extras.SHARPS) as PackedScene).instantiate() as Node3D
 	var bb: AABB = Ep2TownFolk._aabb(sharps)
-	check("the Sharps is a real rifle: 1.1 - 1.3 m long, under 0.3 m tall (a 1874 sporting rifle is ~1.2 m)", bb.size.x > 1.1 and bb.size.x < 1.3 and bb.size.y < 0.3,
+	check("the Sharps is a real rifle: 1.1 - 1.3 m long, under 0.36 m tall with its scope (a 1874 sporting rifle is ~1.2 m; founder's Sharps Improved 2026-11-23)", bb.size.x > 1.1 and bb.size.x < 1.3 and bb.size.y < 0.36,
 		str(bb.size))
 	check("the Sharps muzzle points +x with the butt behind the origin (it sits in a hand and a case the same way)", bb.position.x < -0.25 and bb.position.x + bb.size.x > 0.7)
 	sharps.free()
@@ -135,7 +135,8 @@ func _ready() -> void:
 		said += str(ln[0]) + ": " + str(ln[1]) + "\n"
 	check("they introduce it by name: Sharps, Model 1874, the Buffalo Gun, falling block, octagon barrel, set triggers, tang sight",
 		"Sharps" in said and "1874" in said and "Buffalo Gun" in said and "Falling block" in said and "octagon" in said and "set trigger" in said.to_lower() and "tang sight" in said, said)
-	check("Rich prices the iron in the shop's own coins and never offers it free", "Three coin" in said and not ("free" in said.to_lower().replace("not for", "")), said)
+	# founder 2026-11-22 (P1-3): "Rich accept WBTC so this has to show so that Lil Blunt can pay with either or" - the line names both coins
+	check("Rich prices the iron in the shop's own coins and never offers it free", "Three BTC or WBTC" in said and not ("free" in said.to_lower().replace("not for", "")), said)
 	check("Lil Blunt cannot leave with the rifle: he does not own it until he pays", not c.has_sniper())
 	_until(c, 20.0, func(): return intro.stage == Ep2ArmoryIntro.Stage.GATLING_WALK)
 	check("the rifle is locked back in the case and Rich returns to his work", c.get_rich().held_prop("Sharps") == null and c._sharps_case.visible)

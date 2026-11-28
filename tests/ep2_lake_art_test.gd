@@ -36,10 +36,12 @@ func _ready() -> void:
     if p.x > -14 and p.x < -2.5: trunks_clear=false
  var sign_found:bool=false
  var actor_sightline_clear:bool=true
- for node in c._visuals.get_children():
-  if node is MeshInstance3D and node.mesh is BoxMesh and node.position.distance_to(c.ARRIVAL_SIGN+Vector3(0,1.5,0))<.01:
+ # the arrival sign is an Ep2Signpost since 2026-11-22 (P1-11): its board stands 1.5 m over the drawn ground at ARRIVAL_SIGN
+ var board_at: Vector3=c.ARRIVAL_SIGN+Vector3(0,Ep2LakeLandform.drawn_height(c.ARRIVAL_SIGN.x,c.ARRIVAL_SIGN.z)+1.5,0)
+ for node in c._visuals.find_children("Board","MeshInstance3D",true,false):
+  if node.mesh is BoxMesh and node.global_position.distance_to(board_at)<.01:
    sign_found=true
-   var bounds:AABB=node.transform*node.get_aabb()
+   var bounds:AABB=node.global_transform*node.get_aabb()
    if bounds.intersects_segment(c.SPAWN+Vector3(0,2.18,-45),c.LOGAN_MARK+Vector3(0,1.2,0)):actor_sightline_clear=false
  check("arrival trees and sign leave the corridor and Logan sightline clear",trunks_clear and sign_found and actor_sightline_clear)
  check("Logan and cargo meet the actual drawn ground at their unchanged marks", absf(drawn_ground(c,c.LOGAN_MARK)-c.LOGAN_MARK.y)<.025 and absf(drawn_ground(c,c.STAGING_MARK)-c.STAGING_MARK.y)<.025 and absf(c.terrain_height(c.LOGAN_MARK.x,c.LOGAN_MARK.z))<.001)
@@ -54,9 +56,12 @@ func _ready() -> void:
  check("boat floats across waterline with an open hull above it", b.boat.position.y-.30<b.WATER_Y and b.boat.position.y+.30>b.WATER_Y)
  advance(c,2)
  check("arrival keeps Logan on shore and boat visibly moored", b.state==b.State.MOORED and c._logan.position.distance_to(c.LOGAN_MARK)<.001 and b._rope.visible and not b._wake.visible)
- c._staged=true;c._advance_to(c.Beat.HANDOFF)
+ c.armory.purchase_river_gear("btc")
+ c._player_pos=c.STAGING_MARK+Vector3(-1,0,0)
+ c._advance_to(c.Beat.STAGE)
+ c.start_rig()
  advance(c,7)
- check("Logan waits through his handoff dialogue before departing", b.state==b.State.MOORED)
+ check("Logan waits through the shipment launch before departing", b.state==b.State.MOORED)
  advance(c,2)
  check("handoff starts a physical dock approach before rowing", b.state==b.State.WALK_TO_BOAT and b.circuit_distance==0)
  advance(c,19)
@@ -106,7 +111,9 @@ func _ready() -> void:
  check("fishing palms actually hold the rod without drifting",fish_contact<.04)
  check("fishing boat holds station on the lake",Vector2(b.boat.position.x-fish_start.x,b.boat.position.z-fish_start.z).length()<.01)
  advance(c,29)
- check("Logan resumes rowing after fishing",b.state==b.State.ROW and not b._rod.visible)
+ # since 2026-11-28 he reels in, lowers the rod and puts the oars out (UNSETTLE, ~6 s) before rowing: the rod stays in the boat, stowed
+ advance(c,7)
+ check("Logan resumes rowing after fishing",b.state==b.State.ROW and b._rod_raise==0.0 and not b._line_mesh.visible and b.oars[0].visible)
  c.set_physics_process(true);c.toggle_armory()
  var frozen_distance: float=b.circuit_distance
  var frozen_time: float=b._time
@@ -114,7 +121,7 @@ func _ready() -> void:
  check("armory pause freezes boat travel, stroke clock and actor routine", get_tree().paused and b.circuit_distance==frozen_distance and b._time==frozen_time)
  c.toggle_armory();c.set_physics_process(false)
  c._on_setup()
- check("retry restores Logan, mooring and the original first-visit state", b.state==b.State.MOORED and b.circuit_distance==0 and not c.staging_complete() and c._logan.position.distance_to(c.LOGAN_MARK)<.001 and b._rope.visible and not b._wake.visible)
+ check("reload restores Logan and mooring while keeping the completed shipment", b.state==b.State.MOORED and b.circuit_distance==0 and c.staging_complete() and c._logan.position.distance_to(c.LOGAN_MARK)<.001 and b._rope.visible and not b._wake.visible)
  print("LAKE_ART: ",checks," checks, ",failures," failed")
  c.queue_free();await get_tree().process_frame
  get_tree().quit(0 if failures==0 else 1)

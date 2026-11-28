@@ -233,9 +233,10 @@ func _step_departure_yard() -> void:
 	_departure_yard = parent.find_child("StableYard", true, false) as Ep2StableYard
 	# The purchased horse is beneath the camera, never duplicated in the paddock.
 	if _departure_yard != null and _departure_yard.horses.size() > 1:
-		_departure_yard.horses[1].hide()
+		_departure_yard.bring_to_rail_now(int(handoff.get("horse_index", Ep2StableYard.RAIL)))   # the picked horse, not a second one in the paddock
+		_departure_yard.rail_horse().hide()
 		for entry in _departure_yard._solids.duplicate():
-			if entry[0] == _departure_yard.horses[1]:
+			if entry[0] == _departure_yard.rail_horse():
 				_town_props.erase(entry[1])
 				_departure_yard._solids.erase(entry)
 	_departure_survey = survey
@@ -254,11 +255,21 @@ func _step_departure_crowd() -> void:
 	if _return_crowd != null and _departure_parent != null:
 		_return_crowd.build(_departure_parent)
 
+## The trail's own floor. Founder 2026-11-22 (images 1 and 3, "sand on the green trail", asked again): the town rides along with him
+## (adopt_departure reparents its _visuals), and its 1400 x 1300 m DesertFloor sat at the SAME height as this floor and reached to trail
+## z -430, beside the lake. Where this floor greens toward the lake the two z-fought, and inside the lake rect (where this floor and the
+## ecotone discard for the lake's own ground) the town's sand showed whole. The town's floor is now hidden while it rides here, so this
+## floor covers the town's whole extent too: x -710..890, z -810..890 (the town's floor: x -687..713, z -430..870 in this frame).
+const FLOOR_SIZE := Vector2(1600.0, 1700.0)
+const FLOOR_CENTER := Vector3(90.0, -0.012, 40.0)
+const TOWN_FLOOR := "DesertFloor"
+var _hidden_town_floor: Node3D
+
 func _step_ground() -> void:
 	var ground := MeshInstance3D.new()
 	ground.name = "TrailDesertFloor"
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(1400.0, 1300.0)
+	plane.size = FLOOR_SIZE
 	ground.mesh = plane
 	_sand_material=ShaderMaterial.new()
 	_sand_material.shader=load("res://src/episode2/art/trail_sand.gdshader")
@@ -273,7 +284,7 @@ func _step_ground() -> void:
 		var start: Vector3 = lake_transform().affine_inverse() * _route_pts[0]
 		_sand_material.set_shader_parameter("approach_dir",(Vector2(start.x, start.z) - Vector2(Ep2LakeLandform.CENTER_X, 20.0)).normalized())
 	ground.material_override = _sand_material
-	ground.position = Vector3(170.0, -0.012, -140.0)
+	ground.position = FLOOR_CENTER
 	_visuals.add_child(ground)
 
 
@@ -304,18 +315,11 @@ func _build_lake_signpost() -> void:
 	root.position = (sample[0] as Vector3) - right * 3.4
 	root.rotation.y = yaw + PI            # the board faces the oncoming rider
 	var wood: Material = _plain(Color(0.42, 0.27, 0.14), 0.9)
-	_box(Vector3(0.16, 2.6, 0.16), Vector3(0, 1.3, 0), wood, root)
-	_box(Vector3(2.5, 0.62, 0.1), Vector3(0, 2.05, 0), wood, root)
-	_box(Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, root)
-	for row in [["LOGAN'S LAKE", 2.05, 44], ["LOGAN'S CAMP AHEAD", 1.42, 30]]:
-		var label := Label3D.new()
-		label.text = str(row[0])
-		label.position = Vector3(0, float(row[1]), 0.06)      # the rider's side of the board (root +Z points back at him)
-		label.font_size = int(row[2])
-		label.pixel_size = 0.0095
-		label.modulate = Color(0.97, 0.84, 0.56)
-		label.outline_size = 4
-		root.add_child(label)
+	# founder 2026-11-22 ("the words are floating in mid air"): the post stands in the ground behind the boards and the words are painted
+	# on the boards (Ep2Signpost), fitted inside them; they used to run past the planks' ends.
+	_box(Vector3(0.16, 2.9, 0.16), Vector3(0, 1.15, -0.13), wood, root)
+	Ep2Signpost.board(root, Vector3(2.5, 0.62, 0.1), Vector3(0, 2.05, 0), wood, "LOGAN'S LAKE", Color(0.97, 0.84, 0.56))   # root +Z faces the rider
+	Ep2Signpost.board(root, Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, "LOGAN'S CAMP AHEAD", Color(0.97, 0.84, 0.56))
 
 
 func _step_desert() -> void:
@@ -487,18 +491,24 @@ func _spawn_bandits() -> void:
 		var role: String = "rush" if RUSHER_SLOTS.has(i % 5) else "hold"
 		root.position = home + Vector3(0.0, -HOLDOUT_HIDE, 0.0)
 		var height: float = 1.74 + float(i % 3) * 0.055
-		var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()])
+		# P3-C: the zone's loadout table says which men carry the 1886 (two-handed Hammer riflemen) and which the Borchardt
+		var gun_id: String = Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i)
+		if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
+			gun_id = BANDIT_GUN
+		var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
 		var folk: Ep2TownFolk = parts["folk"]
 		folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
 		_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
 			"state": "cover", "cool": 0.25 + float(i % 3) * 0.42, "tell": 0.0, "tell_need": 1.0,
 			"last_tell": 0.0, "shots": 0, "rider": false, "released": true, "chase_s": 0.0,
 			"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
-			"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0})
+			"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
 	_spawn_rider()
 
 
-func _make_bandit(root: Node3D, height: float, tint: Color) -> Dictionary:
+func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
+	if gun_id == Ep2ArmoryState.WIN:
+		return _make_rifleman(root, height, tint)
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
 	folk.setup(COWBOY_MODEL, height, Color(0.22, 0.16, 0.11), false)
@@ -518,6 +528,34 @@ func _make_bandit(root: Node3D, height: float, tint: Color) -> Dictionary:
 	glint.visible = false
 	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents}
+
+
+## A Hammer rifleman (P3-C): the founder's two-handed rifleman, Idle = low ready behind his rock, Draw = aimed; his own red hatband is
+## the Hammer mark. "gun" is an empty marker (the rifle is in his hands); the glint sits on his rifle's muzzle.
+func _make_rifleman(root: Node3D, height: float, tint: Color) -> Dictionary:
+	var folk := Ep2TownFolk.new()
+	root.add_child(folk)
+	folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
+	folk.set_pose("idle")
+	if folk.model != null:
+		var shade: Color = Color(1, 1, 1).lerp(tint, 0.18)
+		for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			for k in (mesh.get_surface_count() if mesh != null else 0):
+				var m := mesh.surface_get_material(k) as StandardMaterial3D
+				if m != null:
+					var own := m.duplicate() as StandardMaterial3D
+					own.albedo_color = own.albedo_color * shade
+					(mi as MeshInstance3D).set_surface_override_material(k, own)
+	var gun := Node3D.new()
+	gun.name = "BanditRifle"
+	folk.add_child(gun)
+	gun.visible = false
+	var glint := _sphere(0.055, Ep2HammerLoadout.muzzle_local(height), _glow(Color(1.0, 0.91, 0.60), 5.0), folk)
+	glint.name = "TelegraphGlint"
+	glint.visible = false
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return {"folk": folk, "gun": gun, "glint": glint, "accents": []}
 
 
 ## Hammer's men carry the town-draw stranger's gun, the Borchardt C93 since 2026-11-02 (Colt kit stand-in without the extras); it drops when he dies.
@@ -820,8 +858,15 @@ func _fire_bandit(index: int) -> void:
 	_bandit_rest(b)
 	folk.kick()
 	var muzzle: Vector3 = _bandit_world_position(b) + Vector3(0.0, 1.25 + (SADDLE_HEIGHT if bool(b["rider"]) else 0.0), 0.0)
+	var rifle: bool = str(b.get("gun_id", BANDIT_GUN)) == Ep2ArmoryState.WIN
+	if rifle:
+		# the flash leaves the rifle's muzzle in his aimed pose, not his chest (he is still in Draw at the moment of the shot)
+		folk.set_pose("draw")
+		muzzle = (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(b["height"]))
+		b["muzzle"] = muzzle
+		_bandit_rest(b)
 	_flash(muzzle)
-	_sfx("ep2_revolver_blast_1")
+	_sfx("ep2_winchester_shot_1" if rifle else "ep2_revolver_blast_1")
 	if not bool(b["rider"]) and not bool(b["exposed"]):
 		# a holdout ducks straight back behind his rock after the shot
 		var root: Node3D = b["root"]
@@ -1307,7 +1352,7 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 					_hud.hit_marker(false)
 				_blood(eye + direction * best_t, direction, hit_folk.model if hit_folk.model != null else hit_folk)
 				return
-		_drop_bandit(best)
+		_drop_bandit(best, true)
 		if _hud != null:
 			_hud.hit_marker(true)
 		_blood(eye + direction * best_t, direction, hit_folk.model if hit_folk.model != null else hit_folk)
@@ -1384,7 +1429,7 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			killed = Ep2CreatureHealth.of(bandit_horse).take_hit(2 if buffalo_gun else 1, at)
 			_blood(at, dir, bandit_horse)
 			if killed:
-				_bandit_horse_down(bandit_horse)
+				_bandit_horse_down(bandit_horse, true)
 		"town_horse":
 			var horse: Node3D = hit["node"]
 			var point: Vector3 = eye + dir * float(hit["t"])
@@ -1395,7 +1440,7 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 
 
 ## The chasing rider's horse is shot down: it goes over on its side where it fell and stays there, and he is thrown with it.
-func _bandit_horse_down(horse: Node3D) -> void:
+func _bandit_horse_down(horse: Node3D, player_caused: bool = false) -> void:
 	for i in _bandits.size():
 		var b: Dictionary = _bandits[i]
 		if b.get("horse", null) != horse:
@@ -1404,7 +1449,7 @@ func _bandit_horse_down(horse: Node3D) -> void:
 		if anim != null:
 			anim.stop()
 		Ep2CreatureHealth.topple(horse, horse.rotation.x, LogansLakeChamber.DEAD_ROLL, horse.position.y + LogansLakeChamber.DEAD_LYING_Y)
-		_drop_bandit(i)
+		_drop_bandit(i, player_caused)
 		b["horse_down"] = true
 		return
 
@@ -1447,7 +1492,7 @@ func _bandit_ray_hit(b: Dictionary, eye: Vector3, direction: Vector3) -> float:
 	return along_ray if miss <= 0.46 * spread and along_ray <= 180.0 else -1.0
 
 
-func _drop_bandit(index: int) -> void:
+func _drop_bandit(index: int, player_caused: bool = false) -> void:
 	var b: Dictionary = _bandits[index]
 	if str(b["state"]) == "dead":
 		return
@@ -1466,6 +1511,8 @@ func _drop_bandit(index: int) -> void:
 	for accent in b["accents"]:
 		(accent as Node3D).visible = false
 	_bandits_down += 1
+	if player_caused:
+		_pay_combat_kill(false, body_at + Vector3.UP)
 	var anim: AnimationPlayer = b["horse_anim"] as AnimationPlayer
 	var mount: Node3D = b.get("horse", null)
 	var mount_alive: bool = mount == null or Ep2CreatureHealth.of(mount) == null or Ep2CreatureHealth.of(mount).is_alive()
@@ -1490,7 +1537,12 @@ func _drop_gun(index: int, b: Dictionary, body_at: Vector3) -> void:
 	if _drops_root.is_inside_tree():
 		at = _drops_root.to_local(at)
 	at.y = ground
-	var drop := Ep2WeaponDrop.place(_drops_root, armory, "trail:%d" % index, BANDIT_GUN, BANDIT_ROUNDS, at, folk.facing, b["gun"])
+	var gun_id: String = str(b.get("gun_id", BANDIT_GUN))
+	var held: Node3D = b["gun"]
+	if gun_id == Ep2ArmoryState.WIN:
+		held = Ep2HammerLoadout.split_rifle(folk)        # his own rifle leaves his hands (the body keeps the empty grip)
+	var drop := Ep2WeaponDrop.place(_drops_root, armory, "trail:%d" % index, gun_id, Ep2HammerLoadout.rounds_for(gun_id) if gun_id != BANDIT_GUN else BANDIT_ROUNDS,
+		at, folk.facing, held)
 	if drop != null:
 		var where: Vector2 = _route_s_lat(at)
 		drop.set_meta("s", where.x)
@@ -1982,6 +2034,10 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	if is_instance_valid(town._town_audio) and town._town_audio.get_parent()==town: town._town_audio.reparent(town._visuals)
 	if town._visuals.get_parent()!=_visuals: town._visuals.reparent(_visuals)
 	town._visuals.position=-GoldTownChamber.DEPART_HORSE
+	# One floor under the ride (founder 2026-11-22, images 1 and 3): the town's desert floor would z-fight this one and show as sand
+	# patches on the green stretch and at the lake. This floor already covers the town's ground, in the same sand.
+	_hidden_town_floor=town._visuals.get_node_or_null(TOWN_FLOOR) as Node3D
+	if _hidden_town_floor != null: _hidden_town_floor.hide()
 	# The retained town already has this exact road. Draw it once at the mapped origin.
 	if _road_survey != null: _road_survey.hide()
 	_town_walls=town._town_col.get("walls",[])
@@ -1989,9 +2045,9 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	_departure_yard=town._stable_yard
 	_return_crowd=town._people
 	if _departure_yard != null:
-		_departure_yard.horses[1].hide()
+		_departure_yard.rail_horse().hide()          # the horse at the rail is the one he picked (founder 2026-11-22)
 		for entry in _departure_yard._solids.duplicate():
-			if entry[0]==_departure_yard.horses[1]:
+			if entry[0]==_departure_yard.rail_horse():
 				_town_props.erase(entry[1]);_departure_yard._solids.erase(entry)
 	if woods != null and _visuals.get_node_or_null("ExistingWoodsHorizon")==null:
 		var backdrop := Node3D.new()
@@ -2003,6 +2059,8 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 				backdrop.add_child(child.duplicate())
 
 func restore_departure() -> void:
+	if is_instance_valid(_hidden_town_floor): _hidden_town_floor.show()
+	_hidden_town_floor=null
 	if is_instance_valid(_adopted_town):
 		_adopted_town._visuals.reparent(_adopted_town)
 		_adopted_town._visuals.position=Vector3.ZERO
