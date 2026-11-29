@@ -39,7 +39,7 @@ const HANDLES := {
 const CREW := [
 	["townsman_rancher", Vector3(-2.3, FLOOR_Y, 21.3), "gold_sack", 1.8],
 	["townsman_youth", Vector3(-1.15, FLOOR_Y, 22.35), "btc_chest", 1.76],
-	["townsman_rancher", Vector3(-4.05, FLOOR_Y, 22.85), "guard", 1.84],
+	["townsman_bald_worker", Vector3(-4.05, FLOOR_Y, 22.85), "guard", 1.84],   # not the sack man's rancher body: no twins 2 m apart
 ]
 const DRIVER_MODEL := "townsman_bald_worker"
 const CREW_SHADE := Color(0.62, 0.56, 0.52)          # trail dust: darker than the Sunday-best floor around them
@@ -54,8 +54,10 @@ const RIG_YAW := 0.0
 const BOARD := Vector3(-15.85, 0.0, 25.4)
 ## Seats in the rig's frame (x right, y up, z toward the team), hips height on the cushions (build_visitor_carriages.py build_mud_wagon:
 ## zb 0.95, cushion tops zb + 0.85, the driver's box at f 1.12, benches at f 0.05 and -0.75).
-const SEAT_BOX := Vector3(0.0, 1.9, 1.12)
-const SEATS := [Vector3(0.28, 1.86, 0.05), Vector3(-0.28, 1.86, 0.05), Vector3(0.28, 1.86, -0.75), Vector3(-0.28, 1.86, -0.75)]
+## 2026-11-29 upgrade: the hips bone sits 0.14 m over the cushion top (the hip joints ~6 cm above it, as a seated man's are), not 0.06 m - at
+## 1.86 the thighs went 12 cm into the leather.
+const SEAT_BOX := Vector3(0.0, 1.97, 1.12)
+const SEATS := [Vector3(0.28, 1.94, 0.05), Vector3(-0.28, 1.94, 0.05), Vector3(0.28, 1.94, -0.75), Vector3(-0.28, 1.94, -0.75)]
 ## Wheels of visitor_common_pair (x, hub height = radius, z): front pair R 0.55 at f 1.0, rear pair R 0.72 at f -1.15.
 const WHEELS := [[0.8, 0.55, 1.0], [-0.8, 0.55, 1.0], [0.8, 0.72, -1.15], [-0.8, 0.72, -1.15]]
 ## The road out (house-local): north along the wall, then north-west across open ground toward the rail line, out of the lamp-light.
@@ -64,7 +66,36 @@ const ROAD_OUT := [Vector3(-17.0, 0, 25.4), Vector3(-17.4, 0, 33.0), Vector3(-21
 const TOP_SPEED := 5.6
 const HORSE_CLIP_SPEED := 1.9                       # ground m/s that horse_walk shows at speed_scale 1 (lake_trail / auction_road)
 const REACH_SECONDS := 0.45
-const CLIMB_SECONDS := 0.7
+const CLIMB_SECONDS := 0.7                          # a rig with no board clip: the old short arc
+## The surrey as built (build_visitor_carriages.py build_mud_wagon, hw 0.66, zb 0.95): the floor boards' top at zb + 0.6 + 0.03, the driver's
+## footboard about zb + 0.35, the body sides at x +-0.66.
+const FLOOR_BOARDS := 1.58
+const DRIVER_FOOT := 1.30                           # the footboard's middle (it is pitched 30 deg: its low front edge is DRIVER_FOOT_LOW)
+const DRIVER_FOOT_LOW := 1.21
+const RIG_HALF_W := 0.66
+## Feet ahead of the hips on each bench (the rear bench's feet stop short of the front bench's base, the front's short of the driver's box).
+const FRONT_FEET := 0.62
+const REAR_FEET := 0.42
+const REAR_BENCH := "RanchRearBench"
+## How each load is held: [handle half-width, carried lift above the hips, carried reach ahead of them, seated lap lift, seated hand
+## half-width]. The carry clip puts the wrists exactly on the handles, so the load rides BETWEEN the hands, level, long axis across the body
+## (U1, 2026-11-29 upgrade). Seated, the load sits on his thighs and his hands rest on top of it (LAP_GRIPS): a 0.78 m box held by its end
+## handles would put his hands out over the surrey's side.
+const LOAD := {"box": [0.42, 0.17, 0.34, 0.48, 0.25], "btc": [0.32, 0.16, 0.32, 0.49, 0.22], "sack": [0.07, 0.0, 0.0, 0.46, 0.07]}
+const LAP_GRIPS := {
+	"box": [Vector3(0.25, 0.40, 0.1), Vector3(-0.25, 0.40, 0.1)],
+	"btc": [Vector3(0.22, 0.41, 0.0), Vector3(-0.22, 0.41, 0.0)],
+	"sack": [Vector3(0.0, 0.48, 0.0)],
+}
+const LIFT_SECONDS := 0.35                          # off the block into the carry
+const SETTLE_SECONDS := 0.25                        # after which the gate holds the hands to the handles
+const FALL_SECONDS := 0.55                          # a rider shot off the moving surrey: seat to road
+## A dropped piece of the pot can be carried back to the block (U8): Renegade's finder's fee is paid in an existing purse token.
+const PIECE_NAMES := {"gold_box": "the GOLD strongbox", "btc_chest": "the Bitcoin chest", "gold_sack": "the sack of gold coin"}
+const PICK_RANGE := 1.7
+const RETURN_RANGE := 3.4
+const FINDERS_FEE := 1                              # ETH rings per piece (GameManager.purse_add; no new yield asset)
+const RETURN_LINE := "RENEGADE: Back on the block where it belongs! The house thanks you, friend - a finder's fee for your trouble."
 const STEAL_LINE := "JACK HAMMER: Change of plan, auctioneer. The pot rides with me."
 const OUTCRY_LINE := "RENEGADE: That's the WEEK'S POT! Hands off the gold - hands off the Bitcoin! Stop them!"
 const BOARD_LINE := "JACK HAMMER: Drive!"
@@ -74,14 +105,18 @@ class Hand:
 	var sk: Skeleton3D
 	var ik: Dictionary = {}                         # "Right"/"Left" -> Ep2ArmIK
 	var hand: int = -1
+	var lhand: int = -1
 	var hips: int = -1
 	var hand_xf: Transform3D = Transform3D.IDENTITY   # world, last solved frame
+	var lhand_xf: Transform3D = Transform3D.IDENTITY
 	var hips_xf: Transform3D = Transform3D.IDENTITY
 	var posed_at: int = -100                         # Engine process frame of the last solved pose
+	var posed_from: Vector3 = Vector3.INF            # where his body stood for that pose
 
-	## A solved hand this frame or the one before (a headless gate steps the room without frames: then the geometry stands in).
+	## A solved hand this frame or the one before, for the body where it stands now (a gate or a capture steps the room many ticks
+	## between frames: then the last pose is stale and the geometry stands in).
 	func live() -> bool:
-		return posed_at >= Engine.get_process_frames() - 2
+		return posed_at >= Engine.get_process_frames() - 2 and folk.global_position.distance_to(posed_from) < 0.03
 
 var house: Node3D
 var props: Dictionary = {}                          # id -> Node3D (children of this node)
@@ -105,7 +140,20 @@ var _home: Dictionary = {}                          # prop id -> Transform3D on 
 var _seat_of: Dictionary = {}                       # folk -> Vector3 seat (rig frame)
 var _climb: Dictionary = {}                         # folk -> [from (house-local), seconds]
 var _seated: Dictionary = {}                        # folk -> true
-var _ride_pose: Dictionary = {}                     # folk -> hips height in the folk's own frame (ride pose), or -1 when it has none
+var _seat_hips: Dictionary = {}                     # folk -> hips height in the folk's own frame (bench pose), or -1 when it has none
+var _clips: Dictionary = {}                         # folk -> {"carry", "bench", "rear", "drive", "board"} -> installed
+## Gate-readable: prop id (carried walking) or "<id>@lap" (on a seated man's lap) -> [worst hand-to-handle gap in metres on posed frames
+## once the hold settled, posed frames measured].
+var carry_gap: Dictionary = {}
+var dropped: Dictionary = {}                        # prop id -> true while it lies where its carrier fell
+var held_by_player: String = ""                     # the piece Lil Blunt is carrying back to the block
+var returned: Array = []                            # pieces he brought back
+var falls: Array = []                               # riders shot off the moving surrey (names)
+var _lift: Dictionary = {}                          # prop id -> seconds since it left the block / the boards
+var _from: Dictionary = {}                          # prop id -> Transform3D (world) it is lifted from
+var _stowed: Dictionary = {}                        # prop id -> Transform3D (rig frame) on the floor boards while its man climbs
+var _falling: Dictionary = {}                       # folk -> [from, to (house-local), seconds]
+var _team_players: Array = []                       # the hitched team's AnimationPlayers (cached once: no find_children per frame)
 var _t: float = 0.0
 var _speed: float = 0.0
 var _seg: int = 0
@@ -161,7 +209,7 @@ func setup(owner_house: Node3D) -> void:
 	_dress_crew(driver, 3)
 	_rig_hands(driver)
 	for f in crew + [driver, house.get("jack")]:
-		_ride_pose[f] = _install_ride(f)
+		_seat_hips[f] = _install_clips(f)
 	reset()
 
 
@@ -182,6 +230,19 @@ func reset() -> void:
 	contacts.clear()
 	boarded.clear()
 	away.clear()
+	carry_gap.clear()
+	dropped.clear()
+	held_by_player = ""
+	returned.clear()
+	falls.clear()
+	_lift.clear()
+	_from.clear()
+	_stowed.clear()
+	_falling.clear()
+	var jack0: Ep2TownFolk = house.get("jack")
+	if jack0 != null:
+		jack0.walk_clip = "Walk"
+		jack0.hold_clip("Idle")
 	_carry.clear()
 	_held_off.clear()
 	_reach.clear()
@@ -273,12 +334,17 @@ func tick(delta: float) -> void:
 			_tick_out(delta)
 		"ride":
 			_tick_ride(delta)
+	for id in _lift:
+		_lift[id] = float(_lift[id]) + delta
 	_tick_hands(delta)
 	_tick_seated(delta)
+	_tick_falls(delta)
+	var down: Array = []
 	for id in _carry:
-		var f: Ep2TownFolk = _carry[id]
-		if f.dead:
-			_drop(id, f)
+		if (_carry[id] as Ep2TownFolk).dead:
+			down.append(id)
+	for id in down:
+		_drop(id, _carry[id])
 
 
 func _tick_steal(delta: float) -> void:
@@ -341,6 +407,12 @@ func _grab(id: String, f: Ep2TownFolk) -> void:
 	contacts[id] = {"t": _t, "moved_before": p.transform.origin.distance_to((_home[id] as Transform3D).origin), "hand_gap": gap}
 	_carry[id] = f
 	_held_off.erase(id)
+	_from[id] = p.global_transform
+	_lift[id] = 0.0
+	if _two_handed(f):
+		# the load comes up to his belly and his legs keep their own gait under it (Carry* clips: Ep2RanchPose.install_carry_load)
+		f.walk_clip = "CarryRun" if f.walk_clip == "Run" else "CarryWalk"
+		f.hold_clip("CarryIdle")
 	if id == "gold_box":
 		_shout_outcry()
 	_play_at(COIN_SOUND, p.position, 2.0)
@@ -367,8 +439,19 @@ func _shout_outcry() -> void:
 ## A carrier shot down drops what he holds where he falls.
 func _drop(id: String, f: Ep2TownFolk) -> void:
 	_carry.erase(id)
+	_stowed.erase(id)
+	_lift.erase(id)
+	away.erase(id)
 	var p: Node3D = props[id]
-	p.transform = Transform3D(Basis(Vector3.UP, randf() * TAU), Vector3(f.position.x + 0.5, f.position.y, f.position.z))
+	# on the ground where he lands: the hall's boards, or the road beside a surrey he was shot off
+	var at: Vector3 = (_falling[f][1] as Vector3) if _falling.has(f) else f.position
+	var side: Vector3 = Vector3(0.5, 0, 0) if not _falling.has(f) else ((_falling[f][1] as Vector3) - (_falling[f][0] as Vector3)) * Vector3(1, 0, 1)
+	side = side.normalized() * 0.5 if side.length() > 0.01 else Vector3(0.5, 0, 0)
+	var ground: Vector3 = at + side
+	ground.y = FLOOR_Y if house.call("inside", ground) else 0.0
+	p.transform = Transform3D(Basis(Vector3.UP, randf() * TAU), ground)
+	p.visible = true
+	dropped[id] = true
 
 
 # --- out of the door and onto the surrey -----------------------------------------------------------------------------------------
@@ -394,7 +477,7 @@ func flee() -> void:
 		var folk: Ep2TownFolk = f
 		if folk.dead:
 			continue
-		folk.walk_clip = "Run"
+		folk.walk_clip = "CarryRun" if _two_handed(folk) else "Run"
 		var lag := Vector3(0.0, 0.0, -0.55 * n)     # single file through the door, a pace apart
 		var path: Array = []
 		for w in OUT_WAY:
@@ -411,23 +494,51 @@ func _tick_out(delta: float) -> void:
 		if folk.dead or _seated.has(folk) or _climb.has(folk) or folk.is_walking():
 			continue
 		if Vector2(folk.position.x, folk.position.z).distance_to(Vector2(BOARD.x, BOARD.z)) < 0.9:
-			_climb[folk] = [folk.position, 0.0]
-			if float(_ride_pose.get(folk, -1.0)) > 0.0:
-				folk.hold_clip(Ep2RanchPose.RIDE)        # he folds into the seat as he climbs: never a standing man poking up through the rig
+			_climb[folk] = [folk.position, 0.0, atan2(rig.position.x - folk.position.x, rig.position.z - folk.position.z)]
+			# his load goes up onto the floor boards first (a man cannot climb with a strongbox in both hands), then he climbs after it
+			for id in _carry:
+				if _carry[id] == folk:
+					_stowed[id] = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.34, FLOOR_BOARDS, (_seat_of[folk] as Vector3).z + 0.3))
+					_from[id] = (props[id] as Node3D).global_transform
+					_lift[id] = 0.0
+			if bool((_clips.get(folk, {}) as Dictionary).get("board", false)):
+				folk.clip_blend = 0.15
+				folk.play_clip(Ep2RanchPose.BOARD)
+				folk.hold_clip(Ep2RanchPose.BOARD)
+			elif float(_seat_hips.get(folk, -1.0)) > 0.0:
+				folk.hold_clip(Ep2RanchPose.BENCH)
 	for f in _climb.keys():
 		var c: Array = _climb[f]
+		var folk: Ep2TownFolk = f
 		c[1] = float(c[1]) + delta
-		var k: float = clampf(float(c[1]) / CLIMB_SECONDS, 0.0, 1.0)
+		var boards: bool = bool((_clips.get(folk, {}) as Dictionary).get("board", false))
+		var k: float = clampf(float(c[1]) / (Ep2RanchPose.BOARD_LENGTH if boards else CLIMB_SECONDS), 0.0, 1.0)
 		var seat_v: Vector3 = _seat_of[f]
-		var drop: float = float(_ride_pose.get(f, -1.0))
-		var to: Vector3 = rig.transform * Vector3(seat_v.x, seat_v.y - (drop if drop > 0.0 else (f as Ep2TownFolk).height_m * 0.53), seat_v.z)
-		var e: float = k * k * (3.0 - 2.0 * k)
-		var at: Vector3 = (c[0] as Vector3).lerp(to, e) + Vector3(0, sin(k * PI) * 0.35, 0)
-		(f as Ep2TownFolk).position = at
+		var hips_h: float = float(_seat_hips.get(f, -1.0))
+		var to: Vector3 = rig.transform * Vector3(seat_v.x, seat_v.y - (hips_h if hips_h > 0.0 else folk.height_m * 0.53), seat_v.z)
+		var from: Vector3 = c[0]
+		if boards:
+			# a hand on the rail and a foot on the step (the clip's first 45 %), the weight comes up, he swings in and turns to sit
+			var across: float = smoothstep(0.25, 0.85, k)
+			var rise: float = smoothstep(0.3, 0.8, k)
+			folk.position = Vector3(lerpf(from.x, to.x, across), lerpf(from.y, to.y, rise), lerpf(from.z, to.z, across))
+			folk.facing = lerp_angle(float(c[2]), rig.rotation.y, smoothstep(0.5, 0.95, k))
+			folk.rotation.y = folk.facing
+		else:
+			var e: float = k * k * (3.0 - 2.0 * k)
+			folk.position = from.lerp(to, e) + Vector3(0, sin(k * PI) * 0.35, 0)
+		folk.set("_floor_y", folk.position.y)
 		if k >= 1.0:
 			_climb.erase(f)
+			folk.clip_blend = 0.25
 			_seat(f, _seat_of[f])
 			boarded.append(str((f as Node).name))
+	for id in _stowed:
+		# the heave up onto the boards: 0.35 s from his arms to the floor by the walk-in side
+		var k2: float = clampf(float(_lift.get(id, 1.0)) / LIFT_SECONDS, 0.0, 1.0)
+		var on_boards: Transform3D = rig.global_transform * (_stowed[id] as Transform3D)
+		(props[id] as Node3D).global_transform = (_from[id] as Transform3D).interpolate_with(on_boards, k2 * k2 * (3.0 - 2.0 * k2)) \
+			if _from.has(id) and k2 < 1.0 else on_boards
 	var waiting: bool = false
 	for f in _seat_of:
 		if not (f as Ep2TownFolk).dead and not _seated.has(f):
@@ -491,13 +602,12 @@ func _tick_ride(delta: float) -> void:
 
 ## The team's legs keep the carriage's pace (horse_walk scaled, as every ridden horse in Episode 2).
 func _set_team(speed: float) -> void:
-	for h in _horses:
-		for ap in (h as Node).find_children("*", "AnimationPlayer", true, false):
-			var player: AnimationPlayer = ap
-			var clip: String = "horse_walk" if speed > 0.05 else "horse_stand"
-			if player.has_animation(clip) and player.current_animation != clip:
-				player.play(clip, 0.3)
-			player.speed_scale = clampf(speed / HORSE_CLIP_SPEED, 0.4, 3.4) if speed > 0.05 else 0.85
+	for ap in _team_players:
+		var player: AnimationPlayer = ap
+		var clip: String = "horse_walk" if speed > 0.05 else "horse_stand"
+		if player.has_animation(clip) and player.current_animation != clip:
+			player.play(clip, 0.3)
+		player.speed_scale = clampf(speed / HORSE_CLIP_SPEED, 0.4, 3.4) if speed > 0.05 else 0.85
 
 
 # --- people -------------------------------------------------------------------------------------------------------------------
@@ -581,6 +691,7 @@ func _rig_hands(f: Ep2TownFolk) -> void:
 	h.folk = f
 	h.sk = sk
 	h.hand = _find(sk, "RightHand")
+	h.lhand = _find(sk, "LeftHand")
 	h.hips = _find(sk, "Hips")
 	if h.hand < 0 or h.hips < 0:
 		return
@@ -605,35 +716,91 @@ func _rig_hands(f: Ep2TownFolk) -> void:
 ## The skeleton has posed (clip + IK): the carried prop rides the right hand's frame from here.
 func _on_posed(h: Hand) -> void:
 	h.hand_xf = h.sk.global_transform * h.sk.get_bone_global_pose(h.hand)
+	if h.lhand >= 0:
+		h.lhand_xf = h.sk.global_transform * h.sk.get_bone_global_pose(h.lhand)
 	h.hips_xf = h.sk.global_transform * h.sk.get_bone_global_pose(h.hips)
 	h.posed_at = Engine.get_process_frames()
+	h.posed_from = h.folk.global_position
 	for id in _carry:
-		if _carry[id] != h.folk:
+		if _carry[id] != h.folk or _stowed.has(id):
 			continue
 		var p: Node3D = props[id]
-		if not _held_off.has(id):
-			# the grip: keep the prop's turn, move it so its right handle sits in the palm, and hold that relation from here on
-			var handle: Vector3 = p.global_transform * (HANDLES[POT[id][0]][0] as Vector3)
-			var gripped := Transform3D(p.global_transform.basis, p.global_transform.origin + (h.hand_xf.origin - handle))
-			_held_off[id] = h.hand_xf.affine_inverse() * gripped
-		p.global_transform = h.hand_xf * (_held_off[id] as Transform3D)
+		var want: Transform3D = _held_xf(id, h)
+		var k: float = clampf(float(_lift.get(id, 9.0)) / LIFT_SECONDS, 0.0, 1.0)
+		p.global_transform = (_from[id] as Transform3D).interpolate_with(want, k * k * (3.0 - 2.0 * k)) if k < 1.0 and _from.has(id) else want
+		if float(_lift.get(id, 9.0)) > LIFT_SECONDS + SETTLE_SECONDS and not _climb.has(h.folk):
+			var key: String = id + ("@lap" if _seated.has(h.folk) else "")
+			var g: Array = carry_gap.get(key, [0.0, 0])
+			carry_gap[key] = [maxf(float(g[0]), _hand_gap(id, h)), int(g[1]) + 1]
+
+
+## Where a carried piece sits in his hands this frame: a box or chest BETWEEN the two wrists, level, long axis across him and its face
+## (the Bitcoin seal) forward; the sack hanging upright from the right hand by its neck.
+func _held_xf(id: String, h: Hand) -> Transform3D:
+	var hs: Array = _grips(h.folk, id)
+	var yaw := Basis(Vector3.UP, h.folk.global_rotation.y)
+	if hs.size() > 1 and h.lhand >= 0:
+		var r: Vector3 = h.hand_xf.origin
+		var l: Vector3 = h.lhand_xf.origin
+		# across the body from wrist to wrist; it rolls with his hands a little (as a held box does) but never pitches or yaws off them
+		var across: Vector3 = l - r
+		var x: Vector3 = across.normalized() if across.length() > 0.05 else yaw.x
+		var y: Vector3 = (Vector3.UP - x * Vector3.UP.dot(x)).normalized()
+		var b := Basis(x, y, x.cross(y))
+		return Transform3D(b, (r + l) * 0.5 - b * (((hs[0] as Vector3) + (hs[1] as Vector3)) * 0.5))
+	return Transform3D(yaw, h.hand_xf.origin - yaw * (hs[0] as Vector3))
+
+
+## The handle on his `side` (a two-handled piece is gripped right hand to the handle on his right, whichever way it was set down).
+func _handle_for(h: Hand, id: String, side: String) -> Vector3:
+	var p: Node3D = props[id]
+	var hs: Array = _grips(h.folk, id)
+	if hs.size() == 1:
+		return p.global_transform * (hs[0] as Vector3)
+	var a: Vector3 = p.global_transform * (hs[0] as Vector3)
+	var b: Vector3 = p.global_transform * (hs[1] as Vector3)
+	var right: Vector3 = -h.folk.global_transform.basis.x
+	var a_right: bool = (a - b).dot(right) > 0.0
+	if side == "Right":
+		return a if a_right else b
+	return b if a_right else a
+
+
+## Metres between each gripping wrist and its handle on this posed frame (the worse hand).
+func _hand_gap(id: String, h: Hand) -> float:
+	var g: float = h.hand_xf.origin.distance_to(_handle_for(h, id, "Right"))
+	if (HANDLES[POT[id][0]] as Array).size() > 1 and h.lhand >= 0:
+		g = maxf(g, h.lhand_xf.origin.distance_to(_handle_for(h, id, "Left")))
+	return g
+
+
+## Where his hands go on a piece: its handles while he carries it, its top while it sits on his lap.
+func _grips(f: Node, id: String) -> Array:
+	return LAP_GRIPS[POT[id][0]] if _seated.has(f) else HANDLES[POT[id][0]]
+
+
+func _two_handed(f: Ep2TownFolk) -> bool:
+	if not bool((_clips.get(f, {}) as Dictionary).get("carry", false)):
+		return false
+	for id in _carry:
+		if _carry[id] == f and (HANDLES[POT[id][0]] as Array).size() > 1:
+			return true
+	return false
 
 
 ## Hands on the handles while reaching (k 0..1 eases the arm in); hands keep it in front of the body once it is carried.
 func _aim_hands(h: Hand, id: String, k: float) -> void:
 	if h == null:
 		return
-	var p: Node3D = props[id]
 	var hs: Array = HANDLES[POT[id][0]]
 	for side in h.ik:
 		var ik: Ep2ArmIK = h.ik[side]
-		var i: int = 0 if side == "Right" else 1
-		if i >= hs.size():
+		if side == "Left" and hs.size() < 2:
 			ik.reaching = false
 			continue
 		ik.reaching = true
 		ik.influence = k
-		ik.target_world = p.global_transform * (hs[i] as Vector3)
+		ik.target_world = _handle_for(h, id, side)
 
 
 func _tick_hands(delta: float) -> void:
@@ -645,38 +812,98 @@ func _tick_hands(delta: float) -> void:
 		for id in _carry:
 			if _carry[id] == f:
 				carried = id
-		if carried == "" or (f as Ep2TownFolk).dead:
-			for ik in h.ik.values():
-				(ik as Ep2ArmIK).influence = move_toward((ik as Ep2ArmIK).influence, 0.0, delta * 3.0)
-				if (ik as Ep2ArmIK).influence <= 0.0:
-					(ik as Ep2ArmIK).reaching = false
-			continue
-		# carrying: the prop held in front of the belly (box, chest) or swung low at his side (sack); the hands stay on its handles
-		var body: Transform3D = (f as Node3D).global_transform
-		var fwd: Vector3 = body.basis.z.normalized()
-		var right: Vector3 = -body.basis.x.normalized()
-		var hips: Vector3 = h.hips_xf.origin if h.live() else body.origin + Vector3.UP * (f as Ep2TownFolk).height_m * 0.53
-		var hs: Array = HANDLES[POT[carried][0]]
-		var hold: Vector3 = hips + fwd * 0.34 + Vector3.UP * 0.2 if hs.size() > 1 else hips + right * 0.3 - Vector3.UP * 0.05
-		if not h.live():
-			# no solved frame to ride (headless stepping): carry it at the hold point so the beat still reads in a gate
-			var p: Node3D = props[carried]
-			p.global_transform = Transform3D(Basis(Vector3.UP, (f as Node3D).rotation.y + get_parent_node_3d().global_rotation.y), hold - Vector3(0, 0.17, 0))
+		var lifting: bool = carried != "" and not _stowed.has(carried) and float(_lift.get(carried, 9.0)) < LIFT_SECONDS + 0.1 \
+			and not _seated.has(f)
+		# the IK only holds the hands on the handles while the piece comes off the block; from then on the carry clip (or the bench's
+		# lap pose) holds the wrists where the handles are and the piece rides between them
+		var hs: Array = HANDLES[POT[carried][0]] if carried != "" else []
 		for side in h.ik:
 			var ik: Ep2ArmIK = h.ik[side]
-			var i: int = 0 if side == "Right" else 1
-			ik.reaching = i < hs.size()
-			ik.influence = move_toward(ik.influence, 1.0, delta * 4.0)
-			if i < hs.size():
-				ik.target_world = (props[carried] as Node3D).global_transform * (hs[i] as Vector3) if _held_off.has(carried) and side == "Left" \
-					else hold + (right if side == "Right" else -right) * (0.3 if hs.size() > 1 else 0.0)
+			var use: bool = lifting and not (f as Ep2TownFolk).dead and (side == "Right" or hs.size() > 1)
+			ik.influence = move_toward(ik.influence, 1.0 if use else 0.0, delta * (6.0 if use else 4.0))
+			ik.reaching = use or ik.influence > 0.0
+			if use:
+				ik.target_world = _handle_for(h, carried, side)
+		if carried == "" or (f as Ep2TownFolk).dead or h.live() or _stowed.has(carried):
+			continue
+		# no solved frame to ride (a headless gate steps without frames): the piece sits where the clip would put it
+		var p: Node3D = props[carried]
+		var body: Transform3D = (f as Node3D).global_transform
+		var yaw := Basis(Vector3.UP, (f as Node3D).global_rotation.y)
+		var load: Array = LOAD[POT[carried][0]]
+		var hips_h: float = float(_seat_hips.get(f, -1.0))
+		var hips: Vector3 = body.origin + Vector3.UP * (hips_h if hips_h > 0.0 else (f as Ep2TownFolk).height_m * 0.53)
+		var grips: Array = _grips(f, carried)
+		var handle_mid: Vector3 = ((grips[0] as Vector3) + (grips[mini(1, grips.size() - 1)] as Vector3)) * 0.5
+		var lift: float = float(load[3]) if _seated.has(f) else float(load[1])
+		var hold: Vector3 = hips + Vector3.UP * lift + yaw.z * (float(load[2]) if hs.size() > 1 else 0.0)
+		if hs.size() == 1 and not _seated.has(f):
+			hold = hips - yaw.x * 0.3 - Vector3.UP * 0.05
+		p.global_transform = Transform3D(yaw, hold - yaw * handle_mid)
+
+
+# --- the pot back on the block (U8) ------------------------------------------------------------------------------------------
+
+## The dropped piece within reach of Lil Blunt's feet at `p` (house-local), or "".
+func loot_near(p: Vector3) -> String:
+	if held_by_player != "":
+		return ""
+	for id in dropped:
+		var at: Vector3 = (props[id] as Node3D).position
+		if Vector2(at.x - p.x, at.z - p.z).length() <= PICK_RANGE and absf(at.y - p.y) < 0.8:
+			return id
+	return ""
+
+
+## He picks the piece up: it is in his arms (off the floor) until he hands it back.
+func pick_loot(id: String) -> bool:
+	if not dropped.has(id) or held_by_player != "":
+		return false
+	dropped.erase(id)
+	held_by_player = id
+	(props[id] as Node3D).visible = false
+	_play_at(COIN_SOUND, (props[id] as Node3D).position, 3.0)
+	return true
+
+
+## True when he holds a piece and stands at the block's lip in front of a living Renegade.
+func can_return(p: Vector3) -> bool:
+	var ren: Ep2TownFolk = house.get("renegade")
+	if held_by_player == "" or ren == null or ren.dead or not ren.visible:
+		return false
+	return Vector2(ren.position.x - p.x, ren.position.z - p.z).length() <= RETURN_RANGE
+
+
+## The piece goes back on the block where it stood, Renegade thanks him and pays a finder's fee.
+func return_loot() -> bool:
+	if held_by_player == "":
+		return false
+	var id: String = held_by_player
+	held_by_player = ""
+	var p: Node3D = props[id]
+	p.transform = _home[id]
+	p.visible = true
+	returned.append(id)
+	house.call("_say", RETURN_LINE, 4.0)
+	var ren: Ep2TownFolk = house.get("renegade")
+	if ren != null:
+		ren.play_clip("Cheer")
+	var gm: Node = Engine.get_main_loop().root.get_node_or_null("GameManager") if Engine.get_main_loop() is SceneTree else null
+	if gm != null and gm.has_method("purse_add"):
+		gm.call("purse_add", "eth", FINDERS_FEE)
+	_play_at(COIN_SOUND, p.position, 3.0)
+	return true
+
+
+func piece_name(id: String) -> String:
+	return str(PIECE_NAMES.get(id, "the pot"))
 
 
 # --- seats ----------------------------------------------------------------------------------------------------------------------
 
 ## The ranch's solved RanchRide pose (Ep2RanchPose: legs over a seat, hands forward to the reins). Returns the hips' height in the folk's
 ## frame for that pose, or -1 when this rig has no pose (then he sits as a standing figure lowered onto the bench).
-func _install_ride(f: Ep2TownFolk) -> float:
+func _install_clips(f: Ep2TownFolk) -> float:
 	var sk: Skeleton3D = _skeleton(f)
 	var ap: AnimationPlayer = f.anim_player()
 	if sk == null or ap == null:
@@ -689,16 +916,34 @@ func _install_ride(f: Ep2TownFolk) -> float:
 		c = c.get_parent()
 	var inverse: Basis = rel.basis.inverse()
 	var unit: float = maxf(0.0001, f.model.scale.y * rel.basis.get_scale().y)
-	if not Ep2RanchPose.install_ride(ap, sk, (inverse * Vector3.BACK).normalized(), (inverse * Vector3.UP).normalized(), unit):
+	var fwd: Vector3 = (inverse * Vector3.BACK).normalized()
+	var up: Vector3 = (inverse * Vector3.UP).normalized()
+	var kind: String = ""
+	for id in POT:
+		if _carrier(id) == f:
+			kind = str(POT[id][0])
+	var load: Array = LOAD.get(kind, [0.14, 0.0, 0.0, 0.1, 0.14])
+	var have: Dictionary = {}
+	if kind == "box" or kind == "btc":
+		have["carry"] = Ep2RanchPose.install_carry_load(ap, sk, fwd, up, unit, ["Walk", "Run", "Idle"], float(load[0]), float(load[1]),
+			float(load[2])).size() >= 2
+	have["bench"] = Ep2RanchPose.install_bench(ap, sk, fwd, up, unit, (SEATS[0] as Vector3).y - FLOOR_BOARDS, FRONT_FEET, false, float(load[4]),
+		float(load[3]))
+	have["rear"] = Ep2RanchPose.install_bench(ap, sk, fwd, up, unit, (SEATS[2] as Vector3).y - FLOOR_BOARDS, REAR_FEET, false, float(load[4]),
+		float(load[3]), REAR_BENCH)
+	have["drive"] = Ep2RanchPose.install_bench(ap, sk, fwd, up, unit, SEAT_BOX.y - DRIVER_FOOT - 0.06, 0.34, true)
+	have["board"] = bool(have["bench"]) and Ep2RanchPose.install_board(ap, sk, fwd, up, unit, Ep2RanchPose.BENCH)
+	_clips[f] = have
+	if not bool(have["bench"]):
 		return -1.0
-	var anim: Animation = ap.get_animation(Ep2RanchPose.RIDE)
+	var anim: Animation = ap.get_animation(Ep2RanchPose.BENCH)
 	var hips: int = _find(sk, "Hips")
 	if anim == null or hips < 0:
 		return -1.0
-	# the solved hips position is the clip's first position key on the hips (the pose is authored, so read it, do not wait a frame)
+	# the seated hips position is the clip's first position key on the hips (the pose is authored, so read it, do not wait a frame)
 	var hip_local := Vector3(0, 0.95, 0)
 	for t in anim.get_track_count():
-		if anim.track_get_type(t) == Animation.TYPE_POSITION_3D and str(anim.track_get_path(t)).ends_with(":" + sk.get_bone_name(hips)):
+		if anim.track_get_type(t) == Animation.TYPE_POSITION_3D and NodePath(anim.track_get_path(t)).get_concatenated_subnames() == sk.get_bone_name(hips):
 			var bone_pos: Vector3 = anim.position_track_interpolate(t, 0.0)
 			var parent_xf: Transform3D = sk.get_bone_global_rest(sk.get_bone_parent(hips)) if sk.get_bone_parent(hips) >= 0 else Transform3D.IDENTITY
 			hip_local = (f.model.transform * rel) * (parent_xf * bone_pos)
@@ -709,12 +954,25 @@ func _install_ride(f: Ep2TownFolk) -> float:
 func _seat(f: Ep2TownFolk, seat: Vector3) -> void:
 	_seated[f] = seat
 	f.stop()
-	var hip_y: float = float(_ride_pose.get(f, -1.0))
-	if hip_y > 0.0:
-		f.hold_clip(Ep2RanchPose.RIDE)
-	else:
-		f.hold_clip("Idle")
+	var have: Dictionary = _clips.get(f, {})
+	var clip: String = "Idle"
+	if seat == SEAT_BOX and bool(have.get("drive", false)):
+		clip = Ep2RanchPose.DRIVE
+	elif seat.z < -0.3 and bool(have.get("rear", false)):
+		clip = REAR_BENCH
+	elif bool(have.get("bench", false)):
+		clip = Ep2RanchPose.BENCH
+	f.walk_clip = "Walk"
+	f.hold_clip(clip)
+	var hip_y: float = float(_seat_hips.get(f, -1.0))
 	f.set_meta("seat_drop", (hip_y if hip_y > 0.0 else f.height_m * 0.53))
+	# a passenger pulls his piece of the pot up off the boards onto his lap; the man on the box leaves it at his feet (his hands are on the reins)
+	if clip != Ep2RanchPose.DRIVE:
+		for id in _carry:
+			if _carry[id] == f and _stowed.has(id):
+				_stowed.erase(id)
+				_from[id] = (props[id] as Node3D).global_transform
+				_lift[id] = 0.0
 	_tick_seated(0.0)
 
 
@@ -722,9 +980,11 @@ func _seat(f: Ep2TownFolk, seat: Vector3) -> void:
 func _tick_seated(_delta: float) -> void:
 	if rig == null:
 		return
+	var shot_off: Array = []
 	for f in _seated:
 		var folk: Ep2TownFolk = f
 		if folk.dead:
+			shot_off.append(folk)
 			continue
 		var seat: Vector3 = _seated[f]
 		var at: Vector3 = rig.transform * Vector3(seat.x, seat.y - float(folk.get_meta("seat_drop", 0.95)), seat.z)
@@ -732,6 +992,34 @@ func _tick_seated(_delta: float) -> void:
 		folk.set("_floor_y", at.y)
 		folk.facing = rig.rotation.y
 		folk.rotation.y = rig.rotation.y
+	for folk in shot_off:
+		# shot on the box or a bench: he goes over the side he sits on and lands in the road; the surrey goes on without him
+		var seat: Vector3 = _seated[folk]
+		_seated.erase(folk)
+		var out: Vector3 = rig.transform.basis * Vector3(signf(seat.x) if absf(seat.x) > 0.01 else 1.0, 0, 0) * (RIG_HALF_W + 0.55)
+		var land: Vector3 = rig.transform * Vector3(seat.x, 0, seat.z) + out
+		land.y = 0.0
+		_falling[folk] = [(folk as Node3D).position, land, 0.0]
+		falls.append(str((folk as Node).name))
+	for id in _stowed:
+		if _carry.has(id) and _seated.has(_carry[id]):
+			(props[id] as Node3D).global_transform = rig.global_transform * (_stowed[id] as Transform3D)
+
+
+## A rider shot off the surrey: from the seat to the road under gravity, then he lies where he landed.
+func _tick_falls(delta: float) -> void:
+	for f in _falling:
+		var r: Array = _falling[f]
+		if float(r[2]) >= 1.0:
+			continue
+		r[2] = minf(1.0, float(r[2]) + delta / FALL_SECONDS)
+		var k: float = float(r[2])
+		var from: Vector3 = r[0]
+		var to: Vector3 = r[1]
+		var at: Vector3 = from.lerp(to, k)
+		at.y = lerpf(from.y, to.y, k * k)
+		(f as Ep2TownFolk).position = at
+		(f as Ep2TownFolk).set("_floor_y", at.y)
 
 
 # --- the surrey -----------------------------------------------------------------------------------------------------------------
@@ -747,6 +1035,8 @@ func _build_rig() -> void:
 	Ep2CarriageLook.dress(rig)
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	_horses = Ep2CarriageLook.hitch_team(rig, horse_scene, ["black", "brown"], false)
+	for h in _horses:
+		_team_players.append_array((h as Node).find_children("*", "AnimationPlayer", true, false))
 	_split_wheels()
 	_hooves = AudioStreamPlayer3D.new()
 	_hooves.bus = "SFX"

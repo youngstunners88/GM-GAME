@@ -10,6 +10,15 @@ const RIDE: String = "RanchRide"
 const BRUSH: String = "RanchBrush"
 const CARRY: String = "RanchCarry"
 const MOUNT: String = "RanchMount"
+## A passenger on a bench (knees together, feet on the boards, hands in the lap on what he holds) and the man on a driver's box (hands on
+## the reins); and the one-shot step up onto a vehicle that ends in that bench pose (hand on the rail, foot on the step, turn, sit).
+const BENCH: String = "RanchBench"
+const DRIVE: String = "RanchDrive"
+const BOARD: String = "RanchBoard"
+const BOARD_LENGTH: float = 1.3
+## Prefix of the load-carrying copies of a rig's own gait clips (install_carry_load): "Run" -> "CarryRun" (a prefix, so play_clip("Run") never picks it).
+const CARRY_PREFIX: String = "Carry"
+const _LOAD_BONES: Array = ["Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]
 
 const RIDE_LOOP: float = 2.4
 const BRUSH_LOOP: float = 1.9
@@ -249,7 +258,8 @@ static func _solve_brush(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Ve
 	return _result(idx, local_rot, hips_pos, _BODY_TRACKS)
 
 
-static func _solve_carry(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3, right: Vector3, unit: float, phase: float) -> Dictionary:
+static func _solve_carry(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3, right: Vector3, unit: float, phase: float,
+		half_width: float = 0.175, lift: float = 0.15, reach: float = 0.36) -> Dictionary:
 	var local_rot: Dictionary = _rest_rotations(skel)
 	var hips: int = idx["Hips"]
 	var spine: int = idx["Spine"]
@@ -263,8 +273,8 @@ static func _solve_carry(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Ve
 		var shoulder: Vector3 = (G.call(idx[side + "Arm"]) as Transform3D).origin
 		# Wrists are exactly 0.35 m apart, at the carried bale's waist-height
 		# centre. Their forward reach leaves the elbows gently bent.
-		var target: Vector3 = hips_pos + up * (0.15 / unit) + fwd * (0.36 / unit)
-		target += right * (side_sign * 0.175 / unit)
+		var target: Vector3 = hips_pos + up * (lift / unit) + fwd * (reach / unit)
+		target += right * (side_sign * half_width / unit)
 		var pole: Vector3 = shoulder + right * (side_sign * 0.26 / unit) - up * (0.24 / unit) - fwd * (0.12 / unit)
 		var hand_dir: Vector3 = (fwd * 0.30 - up * 0.80 - right * (side_sign * 0.15)).normalized()
 		_reach_arm(skel, idx, local_rot, G, side, target, pole, hand_dir)
@@ -363,3 +373,255 @@ static func _two_bone(s: Vector3, t: Vector3, a: float, b: float, pole: Vector3)
 	var perpendicular: Vector3 = (pole - s) - direction * (pole - s).dot(direction)
 	perpendicular = perpendicular.normalized() if perpendicular.length() > 1e-5 else Vector3.UP
 	return s + direction * a * cos_a + perpendicular * a * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
+
+
+## Carrying a two-handled load WITH THE LEGS STILL WALKING (the heist's strongbox and chest): each clip in `gaits` the rig has (its Walk,
+## Run, Idle) is copied to "Carry<clip>" with its spine and arm rotation tracks replaced by the carry solve for a load whose handles are
+## `half_width` m either side of the body's centre, `lift` m above the hips and `reach` m in front of them. Its legs, hips bob and head keep
+## the gait's own motion, so the man walks or runs with the load at his belly instead of arms floating over a swinging torso. Returns the
+## names installed.
+static func install_carry_load(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, gaits: Array,
+		half_width: float, lift: float = 0.15, reach: float = 0.36) -> PackedStringArray:
+	var made := PackedStringArray()
+	var idx: Dictionary = _indices(skel)
+	if player == null or idx.is_empty():
+		return made
+	var axes: Array = _axes(fwd, up)
+	if axes.is_empty():
+		return made
+	var metres: float = maxf(0.0001, unit)
+	var held: Dictionary = _solve_carry(skel, idx, axes[0], axes[1], axes[2], metres, 0.0, half_width, lift, reach)
+	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
+	for gait_value in gaits:
+		var gait: String = str(gait_value)
+		if not player.has_animation(gait):
+			continue
+		var anim: Animation = player.get_animation(gait).duplicate(true)
+		var prefix: String = ""
+		for t in range(anim.get_track_count() - 1, -1, -1):
+			var path := NodePath(anim.track_get_path(t))
+			var bone: int = skel.find_bone(path.get_concatenated_subnames())
+			if bone < 0:
+				continue
+			prefix = str(path.get_concatenated_names())
+			for name_value in _LOAD_BONES:
+				if int(idx[str(name_value)]) == bone and anim.track_get_type(t) == Animation.TYPE_ROTATION_3D:
+					anim.remove_track(t)
+		if prefix == "":
+			continue
+		for name_value in _LOAD_BONES:
+			var bone: int = idx[str(name_value)]
+			var track: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+			anim.track_set_path(track, NodePath("%s:%s" % [prefix, skel.get_bone_name(bone)]))
+			anim.rotation_track_insert_key(track, 0.0, held.rot[bone])
+			anim.rotation_track_insert_key(track, anim.length, held.rot[bone])
+		var clip: String = CARRY_PREFIX + gait
+		if lib.has_animation(clip):
+			lib.remove_animation(clip)
+		lib.add_animation(clip, anim)
+		made.append(clip)
+	return made
+
+
+## The seated passenger (`reins` false) or driver (`reins` true) on a bench whose boards are `drop` m under his hips: the thighs go forward,
+## knees together, the shins come down so the feet stand on the boards `foot_reach` m ahead of the hips (less on a cramped rear bench), and
+## the hands rest in the lap `half_width` m apart, `lift` m above the hips (on the loot he holds) - or forward on the reins. A slow 2.4 s
+## sway, the road under the wheels. Hips stay at their rest height in the skeleton, so the caller seats the root `rest hips` under the
+## cushion (read it back with hips_height).
+static func install_bench(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, drop: float, foot_reach: float,
+		reins: bool, half_width: float = 0.14, lift: float = 0.1, clip_name: String = "") -> bool:
+	var idx: Dictionary = _indices(skel)
+	var axes: Array = _axes(fwd, up)
+	if player == null or idx.is_empty() or axes.is_empty():
+		return false
+	var poses: Array = []
+	for beat_value in _RIDE_BEATS:
+		var phase: float = float(beat_value) / RIDE_LOOP * TAU
+		poses.append(_solve_bench(skel, idx, axes[0], axes[1], axes[2], maxf(0.0001, unit), phase, drop, foot_reach, reins, half_width, lift))
+	return _key(player, skel, poses, _RIDE_BEATS, RIDE_LOOP, clip_name if clip_name != "" else (DRIVE if reins else BENCH), true)
+
+
+## The one-shot step up onto a vehicle from the walk-in side: right hand up onto the rail and left foot onto the step (0 - 0.45), the
+## weight comes up (the caller lifts the root), the right leg follows over the side and he turns and sits into the bench pose (0.45 - 1).
+## Needs install_bench (or the driver's box) installed first; `seat_clip` names it.
+static func install_board(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, seat_clip: String) -> bool:
+	var idx: Dictionary = _indices(skel)
+	var axes: Array = _axes(fwd, up)
+	if player == null or idx.is_empty() or axes.is_empty() or not player.has_animation(seat_clip):
+		return false
+	var f: Vector3 = axes[0]
+	var u: Vector3 = axes[1]
+	var r: Vector3 = axes[2]
+	var m: float = maxf(0.0001, unit)
+	var seat: Animation = player.get_animation(seat_clip)
+	var rest: Dictionary = _rest_rotations(skel)
+	var hips: int = idx["Hips"]
+	var hips_rest: Vector3 = skel.get_bone_rest(hips).origin
+	# the step: left thigh up and forward onto a step 0.35 m high, the right hand up on the rail at shoulder height, a lean into it
+	var local_rot: Dictionary = rest.duplicate()
+	var G: Callable = func(i: int) -> Transform3D: return _global(skel, i, local_rot, hips_rest, hips)
+	_tilt(skel, idx["Spine"], local_rot, G, r, 0.16)
+	var hip_l: Vector3 = (G.call(idx["LeftUpLeg"]) as Transform3D).origin
+	var thigh: float = skel.get_bone_rest(idx["LeftLeg"]).origin.length()
+	var shin: float = skel.get_bone_rest(idx["LeftFoot"]).origin.length()
+	var step: Vector3 = hip_l - u * ((hip_l.dot(u) - 0.35 / m)) + f * (0.28 / m)
+	var knee: Vector3 = _two_bone(hip_l, step, thigh, shin, hip_l + f * (1.0 / m) + u * (0.4 / m))
+	_aim(skel, idx["LeftUpLeg"], local_rot, G, (knee - hip_l).normalized())
+	_aim(skel, idx["LeftLeg"], local_rot, G, (step - knee).normalized())
+	_aim(skel, idx["LeftFoot"], local_rot, G, (f * 0.95 - u * 0.3).normalized())
+	var sh_r: Vector3 = (G.call(idx["RightArm"]) as Transform3D).origin
+	_reach_arm(skel, idx, local_rot, G, "Right", sh_r + u * (0.12 / m) + f * (0.42 / m) - r * (0.08 / m),
+		sh_r + r * (0.3 / m) - u * (0.2 / m), (f * 0.8 + u * 0.2).normalized())
+	var sh_l: Vector3 = (G.call(idx["LeftArm"]) as Transform3D).origin
+	_reach_arm(skel, idx, local_rot, G, "Left", sh_l - u * (0.25 / m) + f * (0.30 / m) + r * (0.05 / m),
+		sh_l - r * (0.3 / m) - u * (0.3 / m), (f * 0.6 - u * 0.4).normalized())
+	var step_pose: Dictionary = _result_chain(skel, idx, local_rot, hips_rest)
+	var anim := Animation.new()
+	anim.length = BOARD_LENGTH
+	var root: Node = player.get_node_or_null(player.root_node)
+	if root == null:
+		return false
+	var path: String = str(root.get_path_to(skel))
+	var frames: int = 40
+	for bone_value in (step_pose.rot as Dictionary).keys():
+		var b: int = int(bone_value)
+		var seated: Quaternion = rest[b]
+		for t in seat.get_track_count():
+			if seat.track_get_type(t) == Animation.TYPE_ROTATION_3D and NodePath(seat.track_get_path(t)).get_concatenated_subnames() == skel.get_bone_name(b):
+				seated = seat.rotation_track_interpolate(t, 0.0)
+		var stepped: Quaternion = step_pose.rot[b]
+		var track: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(track, NodePath("%s:%s" % [path, skel.get_bone_name(b)]))
+		for frame in frames + 1:
+			var k: float = float(frame) / float(frames)
+			var q: Quaternion = (rest[b] as Quaternion).slerp(stepped, smoothstep(0.0, 0.42, k))
+			q = q.slerp(seated, smoothstep(0.45, 0.95, k))
+			anim.rotation_track_insert_key(track, k * anim.length, q)
+	var pos_track: int = anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(pos_track, NodePath("%s:%s" % [path, skel.get_bone_name(hips)]))
+	anim.position_track_insert_key(pos_track, 0.0, hips_rest)
+	anim.position_track_insert_key(pos_track, anim.length, hips_rest)
+	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
+	if lib.has_animation(BOARD):
+		lib.remove_animation(BOARD)
+	lib.add_animation(BOARD, anim)
+	return true
+
+
+static func _solve_bench(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3, right: Vector3, unit: float, phase: float,
+		drop: float, foot_reach: float, reins: bool, half_width: float, lift: float) -> Dictionary:
+	var local_rot: Dictionary = _rest_rotations(skel)
+	var hips: int = idx["Hips"]
+	var sway: float = sin(phase)
+	var hips_pos: Vector3 = skel.get_bone_rest(hips).origin + up * (0.006 * sway / unit)
+	var G: Callable = func(i: int) -> Transform3D: return _global(skel, i, local_rot, hips_pos, hips)
+	_tilt(skel, idx["Spine"], local_rot, G, right, (0.12 if reins else 0.05) + 0.012 * sway)
+	_rotate_global(skel, idx["Spine"], local_rot, G, fwd, 0.012 * sway)
+	for side_value in ["Left", "Right"]:
+		var side: String = str(side_value)
+		var side_sign: float = -1.0 if side == "Left" else 1.0
+		var hip: Vector3 = (G.call(idx[side + "UpLeg"]) as Transform3D).origin
+		var thigh: float = skel.get_bone_rest(idx[side + "Leg"]).origin.length()
+		var shin: float = skel.get_bone_rest(idx[side + "Foot"]).origin.length()
+		# the ankle on the boards (the foot's own height ~6 cm above them), knees together: the feet a hand apart under the knees
+		var ankle_drop: float = maxf(0.05, drop - 0.06) / unit
+		var ahead: float = foot_reach / unit
+		var reach_max: float = (thigh + shin) * 0.97
+		# `drop` is measured from the hips bone, not this hip joint (which sits a little under it)
+		var want: Vector3 = hip - up * (ankle_drop + (hip - hips_pos).dot(up)) + fwd * ahead
+		want += right * ((side_sign * 0.11 / unit) - (hip - hips_pos).dot(right))
+		if want.distance_to(hip) > reach_max:
+			want = hip + (want - hip).normalized() * reach_max
+		var knee: Vector3 = _two_bone(hip, want, thigh, shin, hip + fwd * (1.0 / unit) + up * (0.6 / unit) - right * (side_sign * 0.12 / unit))
+		_aim(skel, idx[side + "UpLeg"], local_rot, G, (knee - hip).normalized())
+		_aim(skel, idx[side + "Leg"], local_rot, G, (want - knee).normalized())
+		_aim(skel, idx[side + "Foot"], local_rot, G, (fwd * 0.93 - up * 0.36).normalized())
+		var shoulder: Vector3 = (G.call(idx[side + "Arm"]) as Transform3D).origin
+		var target: Vector3
+		var hand_dir: Vector3
+		if reins:
+			target = hips_pos + up * (0.30 / unit) + fwd * ((0.44 + 0.01 * sway) / unit) + right * (side_sign * 0.12 / unit)
+			hand_dir = (fwd * 0.8 - up * 0.2).normalized()
+		else:
+			target = hips_pos + up * (lift / unit) + fwd * (0.30 / unit) + right * (side_sign * half_width / unit)
+			hand_dir = (fwd * 0.55 - up * 0.6 - right * (side_sign * 0.2)).normalized()
+		var pole: Vector3 = shoulder + right * (side_sign * 0.30 / unit) - up * (0.30 / unit) - fwd * (0.12 / unit)
+		_reach_arm(skel, idx, local_rot, G, side, target, pole, hand_dir)
+	return _result_chain(skel, idx, local_rot, hips_pos)
+
+
+## Every bone from the hips out to both hands, both feet and the head, keyed: a seated clip that left the upper spine, the shoulders or the
+## neck unkeyed would let them keep the last clip's pose, and the solved hands would land wherever that chest pointed (measured on the
+## heist's surrey: hands 9-17 cm off to one side before this).
+static func _result_chain(skel: Skeleton3D, idx: Dictionary, local_rot: Dictionary, hips_pos: Vector3) -> Dictionary:
+	var rot: Dictionary = {}
+	for end_name in ["LeftHand", "RightHand", "LeftFoot", "RightFoot", "Head"]:
+		var b: int = idx[end_name]
+		while b >= 0:
+			rot[b] = local_rot[b]
+			if b == int(idx["Hips"]):
+				break
+			b = skel.get_bone_parent(b)
+	return {"rot": rot, "hips_pos": hips_pos}
+
+
+## The rig's rest hips height above its feet in metres along `up` (where a seated root goes: the seat height minus this).
+static func hips_height(skel: Skeleton3D, up: Vector3, unit: float) -> float:
+	var idx: Dictionary = _indices(skel)
+	if idx.is_empty():
+		return -1.0
+	var hips: Vector3 = skel.get_bone_global_rest(idx["Hips"]).origin
+	var foot: Vector3 = skel.get_bone_global_rest(idx["LeftFoot"]).origin
+	return (hips - foot).dot(up.normalized()) * unit + 0.07
+
+
+static func _indices(skel: Skeleton3D) -> Dictionary:
+	if skel == null:
+		return {}
+	var idx: Dictionary = {}
+	for name_value in _BODY_TRACKS + ["Head"]:
+		var bone: int = _find(skel, str(name_value))
+		if bone < 0:
+			return {}
+		idx[str(name_value)] = bone
+	return idx
+
+
+## [forward, up, right] made orthonormal from a rig's character axes, or [] when they are degenerate.
+static func _axes(fwd: Vector3, up: Vector3) -> Array:
+	if fwd.length_squared() < 1e-10 or up.length_squared() < 1e-10:
+		return []
+	var forward: Vector3 = fwd.normalized()
+	var vertical: Vector3 = up - forward * up.dot(forward)
+	if vertical.length_squared() < 1e-10:
+		return []
+	vertical = vertical.normalized()
+	return [forward, vertical, forward.cross(vertical).normalized()]
+
+
+## Key solved poses (rotations + the hips' position) at `beats` into `clip` in the player's own library.
+static func _key(player: AnimationPlayer, skel: Skeleton3D, poses: Array, beats: Array, length: float, clip: String, loop: bool) -> bool:
+	var root: Node = player.get_node_or_null(player.root_node)
+	if root == null or poses.is_empty():
+		return false
+	var anim := Animation.new()
+	anim.length = length
+	anim.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	var path: String = str(root.get_path_to(skel))
+	var first: Dictionary = (poses[0] as Dictionary)["rot"]
+	for bone_value in first.keys():
+		var bone: int = int(bone_value)
+		var track: int = anim.add_track(Animation.TYPE_ROTATION_3D)
+		anim.track_set_path(track, NodePath("%s:%s" % [path, skel.get_bone_name(bone)]))
+		for k in beats.size():
+			anim.rotation_track_insert_key(track, float(beats[k]), ((poses[k] as Dictionary)["rot"] as Dictionary)[bone])
+	var hips: int = _find(skel, "Hips")
+	var pos_track: int = anim.add_track(Animation.TYPE_POSITION_3D)
+	anim.track_set_path(pos_track, NodePath("%s:%s" % [path, skel.get_bone_name(hips)]))
+	for k in beats.size():
+		anim.position_track_insert_key(pos_track, float(beats[k]), (poses[k] as Dictionary)["hips_pos"])
+	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
+	if lib.has_animation(clip):
+		lib.remove_animation(clip)
+	lib.add_animation(clip, anim)
+	return true
