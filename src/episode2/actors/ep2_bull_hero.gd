@@ -106,6 +106,7 @@ func _setup(with_rifle: bool) -> void:
 	motion.bull_carry = true
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
+	hip.hold = 0.0
 	bull.pose_stepped.connect(_step)
 	sk.skeleton_updated.connect(_sync_rifle)
 	_add_lamp(sk)
@@ -181,6 +182,9 @@ func _step(dt: float) -> void:
 		hip.recoil = motion.recoil
 		hip.has_target = aiming
 		hip.aim_target = aim_target
+		hip.rifle_scale = _scale
+		# both hands on the rifle whenever it is drawn (B1, 2026-11-29); seated (quad, crate) the rifle is away and the hands are free
+		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and rifle.visible) else 0.0, dt * 5.0)
 
 
 func aim_at(target_world: Vector3) -> void:
@@ -252,7 +256,14 @@ static func hand_point_world(b: Ep2Actor, local_m: Vector3) -> Vector3:
 
 ## World point of the sculpted rifle's muzzle (shots and the flash start here).
 static func muzzle_world(b: Ep2Actor) -> Vector3:
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(b)
+	if hold != null and hold.rifle_valid:
+		return hold.rifle_xf * RIFLE_MUZZLE_LOCAL
 	return hand_point_world(b, RIFLE_MUZZLE_M)
+
+
+## The muzzle in the rifle GLB's own frame (winchester_1886.glb: 1.2 m, muzzle +Z, bore at y ~0.065).
+const RIFLE_MUZZLE_LOCAL := Vector3(0.0, 0.065, 0.6)
 
 
 ## World point of the grip in the fist.
@@ -264,6 +275,11 @@ static func grip_world(b: Ep2Actor) -> Vector3:
 ## the barrel, scaled by `scale`. On the painted Bull the prop is the invisible aim/grip reference; it can never part
 ## from the fist because both come from the same hand pose.
 static func place_on_rifle(prop: Node3D, b: Ep2Actor, scale: float) -> void:
+	# The two-handed hold (Ep2BullHipFire, B1 2026-11-29) owns the rifle's frame whenever it is holding it: the hands are on it.
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(b)
+	if hold != null and hold.rifle_valid:
+		prop.global_transform = hold.rifle_xf
+		return
 	var sk: Skeleton3D = b.skeleton
 	var hand: int = sk.find_bone("LeftHand")
 	if hand < 0:

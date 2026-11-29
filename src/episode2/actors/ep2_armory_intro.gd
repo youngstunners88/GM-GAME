@@ -19,6 +19,7 @@ signal finished
 enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_BACK, GATLING_WALK, GATLING_WAIT, GATLING_DEMO, GATLING_OFFER, GATLING_FREE, DONE }
 
 const LINE_S := 4.2                              # a line stays up this long
+const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
 ## THE HAND-OVER AT THE CASE (founder 2026-11-07: "improve the way Rich takes it out the glass so that it's not tacky"). Stage seconds; Ep2SharpsCase
 ## animates the lid, the rifle and his arms from the same clock. Out: his hand lifts the lid, takes the grip, raises the rifle clear of the glass and
 ## brings it to his chest, where the support hand takes the fore-end. Back: the reverse, and he shuts the lid by hand.
@@ -302,7 +303,12 @@ func _say_next(lines: Array, clip: String) -> void:
 	_say(str(ln[0]), str(ln[1]).replace("{price}", _price_words()))
 	var who: Ep2ArmoryBrain = rich if str(ln[0]) == "RICH" else utah
 	if clip != "" and who != null and who.directed:
+		# a held-rifle gesture changes over a longer crossfade: at his normal 0.25 s the cut into InspectRifle flicked his rifle hand
+		# 21 degrees out and back in two frames (B6 2026-11-29, measured with the spatial-fit probe)
+		var keep: float = who.folk.clip_blend
+		who.folk.clip_blend = maxf(keep, GESTURE_FADE)
 		who.folk.hold_clip(clip)
+		who.folk.clip_blend = keep
 
 
 func _say(who: String, text: String) -> void:

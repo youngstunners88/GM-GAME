@@ -66,6 +66,27 @@ func _process_modification() -> void:
 	aim_bone(sk, f, h, cur_f.slerp(want_f, influence))
 
 
+## Two-bone solve for any caller (skeleton space): put the hand of arm `a` -> forearm `f` -> hand `h` on `t`, the elbow bent toward
+## `pole` (skeleton-space direction). Returns how far the hand fell short (skeleton units, 0 = reached).
+static func solve_two_bone(sk: Skeleton3D, a: int, f: int, h: int, t: Vector3, pole: Vector3) -> float:
+	var s: Vector3 = sk.get_bone_global_pose(a).origin
+	var e0: Vector3 = sk.get_bone_global_pose(f).origin
+	var h0: Vector3 = sk.get_bone_global_pose(h).origin
+	var l1: float = s.distance_to(e0)
+	var l2: float = e0.distance_to(h0)
+	var d_full: float = s.distance_to(t)
+	var d: float = clampf(d_full, absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	var dir_st: Vector3 = (t - s).normalized()
+	var x: float = (d * d + l1 * l1 - l2 * l2) / (2.0 * d)
+	var hgt: float = sqrt(maxf(l1 * l1 - x * x, 0.0))
+	var p: Vector3 = pole - dir_st * pole.dot(dir_st)
+	p = p.normalized() if p.length_squared() > 1e-8 else Vector3.DOWN
+	aim_bone(sk, a, f, (s + dir_st * x + p * hgt - s).normalized())
+	var e1: Vector3 = sk.get_bone_global_pose(f).origin
+	aim_bone(sk, f, h, (s + dir_st * d - e1).normalized())
+	return maxf(0.0, d_full - (l1 + l2))
+
+
 ## Rotate `bone` so that bone -> child points along `dir` (skeleton space).
 static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> void:
 	var g: Transform3D = sk.get_bone_global_pose(bone)

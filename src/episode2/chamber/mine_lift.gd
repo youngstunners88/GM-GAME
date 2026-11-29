@@ -39,7 +39,9 @@ const CAVE_Z0 := -14.0             # the cavern's back wall (the hideout tunnel 
 const CAGE_TOP := 3.75             # the cage roof (its gears stand ~1.8 m above it)
 const RISE_SECONDS := 22.0
 const START_POS := Vector3(0.0, 0.0, -11.0)
-const CAGE_STAND_BULL := Vector3(-0.95, 0.0, 0.95)    # inside the cage, in the back-left corner beside the lever (not between Lil Blunt and it)
+## Inside the cage, toward the back-left corner beside the lever (not between Lil Blunt and it). B4 2026-11-29: at (-0.95, 0, 0.95) his
+## 1.3 m stance put a boot 21 cm through the left wall (Ep2SpatialFit containment); his whole body now stays inside the bars.
+const CAGE_STAND_BULL := Vector3(-0.50, 0.0, 0.72)
 const CAGE_DOOR_HALF := 1.05        # the doorways' half width (cut out of the Tripo cage by tools/ep2_blender/cage_open_doorways.py)
 const BODY_R := 0.3                  # Lil Blunt's body radius against the cage bars
 const EXIT_Z := 8.0
@@ -55,7 +57,10 @@ var _surface_daylight := false
 ## THE LEVER IS INSIDE THE CAGE (founder 2026-10-13: "why is the lever not inside the elevator"): an iron handle on the cage's
 ## left wall, rusted the same as the cage's own struts so it reads as part of the frame - hidden in plain sight. Cage-local
 ## (it rides up with the cage). Inferno pulls it from where he stands; nobody walks out through the bars any more.
-const LEVER_POS := Vector3(-1.62, 1.15, 0.35)
+## B4 2026-11-29: the lever stands off the left wall on an iron arm (LEVER_STANDOFF), so Inferno can work it from where his boots stay inside
+## the bars (it was flat on the wall at x -1.62, which only a man standing with a boot through the wall could reach).
+const LEVER_POS := Vector3(-1.42, 1.15, 0.35)
+const LEVER_WALL_X := -1.80          # the inner face of the cage's left bars
 
 ## THE OPEN DOOR (founder 2026-10-24: "i dont want a transition at that point. he needs to literally just walk through into the section
 ## that [has] the elevator ... we should be able to see the elevator from within the smelting facility"). While the hideout is played,
@@ -782,6 +787,12 @@ func _build_lever() -> void:
 	grip.name = "Grip"
 	var bracket := _box(Vector3(0.06, 0.18, 0.18), Vector3(-0.04, 0.0, 0.0), iron, _lever)
 	bracket.name = "Bracket"
+	# the stand-off arm back to the bars, and a wall plate where it is riveted on
+	var reach: float = LEVER_POS.x - LEVER_WALL_X
+	var standoff := _box(Vector3(reach, 0.07, 0.07), Vector3(-reach * 0.5, 0.0, 0.0), iron, _lever)
+	standoff.name = "LeverStandoff"
+	var plate := _box(Vector3(0.03, 0.26, 0.22), Vector3(-reach + 0.015, 0.0, 0.0), iron, _lever)
+	plate.name = "LeverWallPlate"
 
 
 func get_lever_position() -> Vector3:
@@ -887,8 +898,10 @@ func _on_beat_entered(b: int) -> void:
 			_sfx("ep2_lift_start")
 			_start_show([
 				{"do": "call", "fn": func() -> void: look_toward(get_lever_position() + Vector3(0.0, 0.1, 0.0), 2.6)},
-				{"do": "walk", "to": LEVER_REACH_SPOT, "speed": 2.0},
-				{"do": "face", "at": LEVER_POS + Vector3(0.25, 0.0, -0.35)},
+				# straight along the wall from his corner (never across Lil Blunt in the middle), then he turns in place to the lever, far
+				# enough off the wall that his boots never cross it (B4 2026-11-29: a diagonal arrival swung a boot 45 cm through the bars)
+				{"do": "walk", "to": LEVER_REACH_SPOT, "speed": 1.6},
+				{"do": "face", "at": Vector3(LEVER_POS.x, 0.0, LEVER_REACH_SPOT.z)},
 				# motion fix T6 (2026-11-21): his LEFT fist (the rifle hand) takes the grip - the right fist is sculpted into his flask
 				# pouch and tears it when lifted. The lever moves only while the fist is on its grip, and the fist rides it through the arc.
 				{"do": "reach", "side": "Left", "at": _lever_wrist_target(), "ramp": 0.35, "hold": 0.15, "lean": 0.25},
@@ -952,7 +965,10 @@ func lever_grip_position() -> Vector3:
 
 ## Where he stands to work the lever with his LEFT fist: one step from his corner, the lever at his front-left (cage-local, the cage stands at
 ## the shaft origin while it waits).
-const LEVER_REACH_SPOT := Vector3(-1.36, 0.0, 0.58)   # 0.55 m from his corner (CAGE_STAND_BULL), straight toward the lever
+## Founder 2026-11-29 (B4, image02: "Why is Inferno standing outside elevator slightly"): measured with Ep2SpatialFit, at the old spot
+## (-1.36, 0, 0.58) turned side-on to the wall his idle stance (feet 1.34 m apart) put his left boot 64 cm through the cage's left wall.
+## He now squares up to the lever, far enough off that wall for his boots, so the stance runs along the wall and the lever is in front of him.
+const LEVER_REACH_SPOT := Vector3(-0.58, 0.0, 0.35)   # his boots sweep 1.2 m from his hips as he turns (measured skin): 1.2 m off the wall
 
 
 ## Where his LEFT wrist goes for his fist (the painted fist round the rifle sits a hand's length past the wrist, Ep2BullHero.LEFT_PALM_M) to

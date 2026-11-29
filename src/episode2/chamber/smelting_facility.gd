@@ -1983,11 +1983,14 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull_motion.bull_carry = true
 	_bull.skeleton.add_child(_bull_motion)
 	_bull_hip = Ep2BullHero.add_hip_fire(_bull)
+	_bull_hip.hold = 0.0
 	_bull.pose_stepped.connect(func(dt: float) -> void:
 		_bull_motion.aim_weight = move_toward(_bull_motion.aim_weight, 1.0 if _bull_rifle_ready else 0.0, dt * 4.0)
 		_bull_motion.recoil = exp(-maxf(0.0, _bull.motion_time - _bull_shot_time) * 14.0) if _bull.motion_time - _bull_shot_time < 0.5 else 0.0
 		if _bull_hip:
-			# The demo hip fire (motion fix T1): left fist only, barrel level at the plate he breaks.
+			# Both hands on his Winchester (B1 2026-11-29): carried at low ready, shouldered at the plate he breaks.
+			_bull_hip.rifle_scale = BULL_RIFLE_SCALE
+			_bull_hip.hold = move_toward(_bull_hip.hold, 1.0 if (_bull_guard_rifle != null and _bull_guard_rifle.visible) else 0.0, dt * 5.0)
 			_bull_hip.weight = _bull_motion.aim_weight
 			_bull_hip.recoil = _bull_motion.recoil
 			_bull_hip.has_target = _bull_rifle_ready
