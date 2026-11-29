@@ -78,27 +78,26 @@ func _ready() -> void:
 	check("purchase records the shipment in the same Armory used at the lake", town.buy("river_gear", 2, "btc") and c.armory.river_gear)
 	var initial: Dictionary = c.armory.snapshot()
 	var balance: int = GameManager.purse_balance("btc")
-	c._hud.search_requested.emit()
-	check("touch interaction frames the owned crate, then locks out repeat interactions", c._cargo != null and not c.start_rig() and c.staging_count() == 1)
+	advance(c, 0.05)
 	var shipment: Node3D = c._cargo
-	var start: Vector3 = shipment.position
+	var start: Vector3 = c.CARGO_LOAD
+	check("owned shipment is at the accessible loading end before interacting", shipment != null
+		and shipment.position.is_equal_approx(start) and c._visuals.has_node("ShipmentSlipway"))
+	c._hud.search_requested.emit()
+	check("touch interaction frames the owned crate, then locks out repeat interactions", c._cargo == shipment and not c.start_rig() and c.staging_count() == 1)
 	advance(c, 0.25)
-	var camera: Camera3D = c.get_camera()
-	var eye: Vector3 = camera.position
-	var moored_x: float = camera.unproject_position(shipment.position).x
-	var rope: MeshInstance3D = c._cargo_tether
-	var tethered_length: float = rope.basis.y.length()
-	check("the shot opens with the crate tied at rest", is_equal_approx(shipment.position.z, start.z) and tethered_length > 1.0)
-	advance(c, 2.75)
-	var crossing_x: float = camera.unproject_position(shipment.position).x
-	check("the crate crosses the fixed frame, leaving the mooring line and drawing a wake",
-		shipment.position.z > start.z + 2.0 and c._cargo_wake != null and rope.basis.y.length() < 1.0
-		and eye.is_equal_approx(camera.position) and absf(crossing_x - moored_x) > get_viewport().get_visible_rect().size.x * 0.15)
-	advance(c, 0.45)
-	check("water splashes at the current before staging is recorded", c._cargo_splash != null and not c.armory.day88_outflow_started)
+	var eye: Vector3 = c.get_camera().position
+	check("the shot opens with the crate on the loading cradle and Lil Blunt reaching for it",
+		shipment.position.is_equal_approx(start) and c._cargo_hands != null)
+	advance(c, 0.85)
+	check("the hands push the crate toward the ramp before letting go", shipment.position.x > start.x + 0.4 and c._cargo_hands != null)
+	advance(c, 1.9)
+	check("the crate slides down into the water and splashes before staging is recorded", c._cargo_hands == null
+		and shipment.position.x >= c.CARGO_SPLASH_X and shipment.position.y < 0.0 and c._cargo_splash != null and not c.armory.day88_outflow_started)
 	advance(c, 2.0)
-	check("the camera then follows downstream and the splash clears", camera.position.z > eye.z + 4.0 and c._cargo_splash == null)
-	advance(c, LogansLakeChamber.CARGO_SHOT_SECONDS - 5.45 + 0.1)
+	check("the same crate then heads downstream with a wake", c.get_camera().position.z > eye.z + 4.0
+		and c._cargo_splash == null and c._cargo == shipment and c._cargo_wake != null)
+	advance(c, LogansLakeChamber.CARGO_SHOT_SECONDS - 5.0 + 0.1)
 	check("the crate reaches the outflow and player control returns", c.staging_complete() and c.has_player_control()
 		and is_equal_approx(shipment.position.z, LogansLakeChamber.CARGO_END_Z))
 	initial["day88_outflow_started"] = true

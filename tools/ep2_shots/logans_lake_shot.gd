@@ -38,11 +38,12 @@ func cargo_shots() -> void:
 	c.armory.purchase_river_gear("btc")
 	c._player_pos = c.STAGING_MARK + Vector3(-1.0, 0.0, 0.0)
 	c._advance_to(c.Beat.STAGE)
+	await shot("00-owned-at-slipway", c._player_pos, c.CARGO_LOAD + Vector3(0.4, 0.32, 0), 3)
 	if not c.start_rig():
 		push_error("Cargo capture could not start the staging interaction.")
 		get_tree().quit(1)
 		return
-	var frames := {15: "01-moored", 65: "02-released", 182: "03-crossing", 208: "04-current", 317: "05-follow", 437: "06-outflow"}
+	var frames := {15: "01-reach", 65: "02-push", 125: "03-slipway", 178: "04-water-entry", 268: "05-current", 437: "06-outflow"}
 	for frame in 450:
 		c.step(1.0 / 60.0)
 		if frames.has(frame):

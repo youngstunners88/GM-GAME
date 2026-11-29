@@ -94,7 +94,7 @@ func _ready() -> void:
 		and river_src.contains("\"lift\"") and river_src.contains("\"carry\"") and not river_src.contains("Rich never comes"))
 	check("the beat waits for him to finish collecting before it hands on", river_src.contains("rich_done"))
 	check("the crate keeps the dock prop's size in his arms (no shrink on the lift)", not river_src.contains("RICH_CARRY_SCALE") and not river_src.contains("_crate.scale =")
-		and river_src.contains("_carry_reach = _crate_carry_reach()"))
+		and river_src.contains("var box: AABB = piece.transform * Ep2ArmoryShop._bounds(piece)"))
 	check("Rich walks on the dock's deck, not 1.2 m under it (the crate he carries is above the boards)", river_src.contains("_rich.use_height = true")
 		and river_src.contains("_rich.place(DOCK_DECK + RICH_START)"))
 	check("Rich's dock line is recorded", Ep2TownVoiceBank.LINES.has("river_rich_dock") and Ep2TownVoiceBank.LINES["river_rich_dock"]["ready"])

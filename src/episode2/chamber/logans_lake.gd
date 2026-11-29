@@ -11,15 +11,15 @@ const SPAWN := Vector3(-8, 0, -13)
 const LOGAN_MARK := Vector3(-3.4, 0, 8)
 const ARRIVAL_SIGN := Vector3(-12, 0, -4) # opposite the water; leave the rider-to-Logan sightline open
 const STAGING_MARK := Vector3(-4.5, 0, 17)
-const CARGO_START_Z := 53.0
-const CARGO_CURRENT_Z := 58.5
+const CARGO_LOAD := Vector3(-2.18, 0.58, 17.15)
+const CARGO_RAMP_TOP := Vector3(-1.35, 0.58, 17.15)
+const CARGO_RAMP_END := Vector3(3.65, -0.42, 17.15)
+const CARGO_WATER := Vector3(5.4, -0.23, 17.15)
+const CARGO_START_Z := 57.0
 const CARGO_END_Z := 76.0
-const CARGO_RELEASE_TIME := 0.75
-const CARGO_TETHER_FALL_TIME := 0.30
-const CARGO_MOORING := Vector3(22.1, 0.28, 51.4)
-const CARGO_TIE := Vector3(23.55, 0.19, 52.47)
-const CARGO_OPEN_EYE := Vector3(33.8, 4.4, 49.5)
-const CARGO_OPEN_TARGET := Vector3(24.0, 0.32, 56.3)
+const CARGO_PUSH_END := 1.40
+const CARGO_SPLASH_X := 2.70
+const CARGO_OUTFLOW_CUT := 3.45
 const CARGO_SHOT_SECONDS := 7.5
 const CARGO_HANDOFF_LINE := "LOGAN: The depth holds. Follow the outflow to the high ground."
 const OVERLOOK := Vector3(-8, 6, 61)
@@ -34,7 +34,8 @@ const LINES := [
 const GREET_R := 6.5
 var _logan: Ep2TownFolk
 var _cargo: Node3D
-var _cargo_tether: MeshInstance3D
+var _cargo_hands: Node3D
+var _cargo_push_back: float = 0.75
 var _cargo_wake: MeshInstance3D
 var _cargo_splash: CPUParticles3D
 var _cargo_shot_t: float = -1.0
@@ -172,16 +173,34 @@ func _shore() -> void:
 	_landscape.register_dock(dock)
 	_sign("LOGAN'S LAKE", ARRIVAL_SIGN, 3.2)
 	_sign("RIVER OVERLOOK  >", Vector3(-4, path_height(34), 34), 3.3)
-	_marker_label = _sign("STAGED CARGO", STAGING_MARK + Vector3(1.1, 0, 0.5), 3.4)
+	_marker_label = _sign("RICH & UTAH FREIGHT", STAGING_MARK + Vector3(0.35, 0, 1.72), 2.7)
 	_sign("DAY-88 RIVER", Vector3(-4.5, path_height(56), 56), 2.9)
-	var timber: Material = _tex(TIMBER_TEX, Color(0.61, 0.44, 0.28), 0.6)
-	var foot: float = Ep2LakeLandform.drawn_height(CARGO_MOORING.x, CARGO_MOORING.z)
-	var top: float = 0.67
-	var post := _box(Vector3(0.34, top - foot, 0.34),
-		Vector3(CARGO_MOORING.x, (top + foot) * 0.5, CARGO_MOORING.z), timber)
-	post.name = "ShipmentMooring"
-	_box(Vector3(0.62, 0.13, 0.23), Vector3(0, top - post.position.y - 0.14, 0), timber, post)
+	_build_cargo_ramp()
 	_build_logan_camp()
+
+
+## The freight cradle meets the bank path and the timber slipway dips below the waterline.
+func _build_cargo_ramp() -> void:
+	var timber: Material = _tex(TIMBER_TEX, Color(0.53, 0.34, 0.19), 0.65)
+	var rail: Material = _tex(TIMBER_TEX, Color(0.36, 0.22, 0.12), 0.65)
+	var ramp := Node3D.new()
+	ramp.name = "ShipmentSlipway"
+	ramp.position = CARGO_RAMP_TOP
+	ramp.rotation.z = atan2(CARGO_RAMP_END.y - CARGO_RAMP_TOP.y, CARGO_RAMP_END.x - CARGO_RAMP_TOP.x)
+	_visuals.add_child(ramp)
+	var length: float = CARGO_RAMP_TOP.distance_to(CARGO_RAMP_END)
+	for i in 16:
+		_box(Vector3(length / 16.0 - 0.013, 0.12, 1.70), Vector3((i + 0.5) * length / 16.0, -0.06, 0), timber, ramp)
+	for side in [-0.88, 0.88]:
+		_box(Vector3(length, 0.14, 0.13), Vector3(length / 2.0, 0.02, side), rail, ramp)
+		_box(Vector3(1.8, 0.14, 0.13), CARGO_RAMP_TOP + Vector3(-0.90, 0.02, side), rail)
+		for x in [-3.02, -1.48, 0.85, 2.65]:
+			var z: float = CARGO_RAMP_TOP.z + side
+			var top: float = CARGO_RAMP_TOP.y - 0.20 * maxf(0.0, x - CARGO_RAMP_TOP.x)
+			var foot: float = minf(top - 0.12, Ep2LakeLandform.drawn_height(x, z))
+			_box(Vector3(0.20, top - foot, 0.20), Vector3(x, (top + foot) / 2.0, z), rail)
+	for i in 6:
+		_box(Vector3(0.29, 0.13, 1.70), CARGO_RAMP_TOP + Vector3(-1.65 + i * 0.30, -0.065, 0), timber)
 
 
 ## LOGAN'S CAMP, READABLE FROM THE TRAIL (founder 2026-11-01: "we cant anticipate that Logan is in the distance"). A small fire on the
@@ -291,9 +310,9 @@ func _on_setup() -> void:
 	if _cargo != null:
 		_cargo.queue_free()
 		_cargo = null
-	if _cargo_tether != null:
-		_cargo_tether.queue_free()
-		_cargo_tether = null
+	if _cargo_hands != null:
+		_cargo_hands.queue_free()
+		_cargo_hands = null
 	if _cargo_wake != null:
 		_cargo_wake.queue_free()
 		_cargo_wake = null
@@ -301,7 +320,7 @@ func _on_setup() -> void:
 		_cargo_splash.queue_free()
 		_cargo_splash = null
 	_gesture_t = 0
-	Ep2Signpost.retext(_marker_label, "STAGED CARGO")
+	Ep2Signpost.retext(_marker_label, "RICH & UTAH FREIGHT")
 	if _logan != null: _logan.hold_clip("Idle")
 	Ep2Extras.start(self)
 	_vm.set_world_shadows(false)
@@ -425,7 +444,7 @@ func _on_beat_entered(b: int) -> void:
 		Beat.STAGE:
 			if armory.river_gear:
 				_build_staged_shipment()
-				_hud.objective = "Check the Day-88 Shipment at Logan's staging marker."
+				_hud.objective = "Rich & Utah's Day-88 Shipment"
 			else:
 				_hud.objective = "Buy the Day-88 Shipment at Rich & Utah's counter, then return here."
 			if not armory.horse_is_sound() and not _horse_line_said:
@@ -466,7 +485,8 @@ func start_rig(_payment: String = "") -> bool:
 		_stage_calls += 1
 		_show_blocks_control = true
 		_hud.set_search_prompt("")
-		_gesture("Point", 3.0)
+		_hud.objective = "Send the shipment to Rich & Utah's receiving dock."
+		_build_cargo_hands()
 		_cargo_shot_t = 0.0
 		return true
 	if can_mount_horse():
@@ -478,49 +498,76 @@ func _build_staged_shipment() -> void:
 	if _cargo != null:
 		return
 	_cargo = Ep2ShipmentCrate.model(1.5)
-	_cargo.position = _cargo_at(CARGO_START_Z)
+	_cargo.position = CARGO_LOAD
+	_cargo.rotation.y = PI * 0.5
 	_visuals.add_child(_cargo)
-	if not _staged:
-		var cord := CylinderMesh.new()
-		cord.height = 1.0
-		cord.top_radius = 0.034
-		cord.bottom_radius = 0.034
-		cord.radial_segments = 8
-		_cargo_tether = MeshInstance3D.new()
-		_cargo_tether.name = "ShipmentMooringLine"
-		_cargo_tether.mesh = cord
-		_cargo_tether.material_override = _plain(Color(0.58, 0.43, 0.26))
-		_visuals.add_child(_cargo_tether)
-		_set_cargo_tether_tip(CARGO_TIE)
+	var piece := _cargo.get_child(0) as Node3D
+	var bounds: AABB = piece.transform * Ep2ArmoryShop._bounds(piece)
+	_cargo_push_back = bounds.end.z
 
 
-func _set_cargo_tether_tip(tip: Vector3) -> void:
-	var line: Vector3 = tip - CARGO_MOORING
-	var basis := Basis(Quaternion(Vector3.UP, line.normalized()))
-	basis.y *= line.length()
-	_cargo_tether.transform = Transform3D(basis, CARGO_MOORING + line * 0.5)
+func _build_cargo_hands() -> void:
+	_cargo_hands = Node3D.new()
+	_cargo_hands.name = "LilBluntLoadingHands"
+	_visuals.add_child(_cargo_hands)
+	if Ep2Extras.has(Ep2Extras.GUN_HAND):
+		var packed := load(Ep2Extras.GUN_HAND) as PackedScene
+		for side in [-1.0, 1.0]:
+			var left: bool = side < 0.0
+			var hand: Node3D = Ep2ArmoryGunView.left_hand(packed) if left else packed.instantiate() as Node3D
+			Ep2ArmoryGunView._regrip(hand, Vector3(-0.065, 0, side * 0.23), Vector3(-1, -0.93, side * 0.30), Vector3.UP, left)
+			Ep2ArmoryGunView._add_sleeve(hand, left, 2.05)
+			_cargo_hands.add_child(hand)
+		return
+	var skin := Ep2ViewHands._mat(Color(0.24, 0.42, 0.13), 0.95, 0.03)
+	var dark := Ep2ViewHands._mat(Ep2ViewHands.GREEN_DARK, 0.95, 0.02)
+	var leather := Ep2ViewHands._mat(Ep2ViewHands.LEATHER, 0.8, 0.0)
+	var brass := Ep2ViewHands._mat(Ep2ViewHands.BRASS, 0.35, 0.0)
+	Ep2ViewHands._arm(_cargo_hands, "Left", Vector3(0, 0, -0.23), Vector3(-1, -0.78, -0.35), skin, dark, leather, brass, true, 1.75)
+	Ep2ViewHands._arm(_cargo_hands, "Right", Vector3(0, 0, 0.23), Vector3(-1, -0.78, 0.35), skin, dark, leather, brass, false, 1.75)
 
 
 func _cargo_at(z: float) -> Vector3:
 	return Vector3(Ep2LakeLandform.flow_center(z), -0.23, z)
 
 
-func _frame_cargo(snap: bool) -> void:
-	var at: Vector3 = _cargo.position
-	# Hold on the mooring through release. The crate crosses the shot before the camera follows downstream.
-	var follow: float = smoothstep(CARGO_CURRENT_Z, 68.0, at.z)
-	var eye: Vector3 = CARGO_OPEN_EYE.lerp(at + Vector3(6.7, 4.6, -8.3), follow)
-	var target: Vector3 = CARGO_OPEN_TARGET.lerp(at + Vector3(0, 0.3, 2.5), follow)
-	# Keep the post and crossing in frame when the director shot uses a tall viewport.
+func _frame_cargo(eye: Vector3, target: Vector3, snap: bool) -> void:
 	var view_size: Vector2 = get_viewport().get_visible_rect().size
 	var aspect: float = view_size.x / maxf(1.0, view_size.y)
-	var fov: float = maxf(50.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
+	var fov: float = maxf(58.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
 	set_camera_shot(eye, target, fov, snap)
 
 
-func _splash_at_current() -> void:
+func _slide_cargo(t: float, previous: float) -> void:
+	if t <= CARGO_PUSH_END:
+		var push: float = smoothstep(0.42, CARGO_PUSH_END, t)
+		_cargo.position = CARGO_LOAD.lerp(CARGO_RAMP_TOP, push)
+		var reach: float = smoothstep(0.0, 0.42, t)
+		_cargo_hands.position = _cargo.position + Vector3(-_cargo_push_back - (1.0 - reach) * 0.47, 0.51 - (1.0 - reach) * 0.31, 0)
+	else:
+		if _cargo_hands != null:
+			var retract: float = smoothstep(CARGO_PUSH_END, CARGO_PUSH_END + 0.24, t)
+			_cargo_hands.position = CARGO_RAMP_TOP + Vector3(-_cargo_push_back - 0.38 * retract, 0.51 - 0.69 * retract, 0)
+			if retract >= 1.0:
+				_cargo_hands.queue_free()
+				_cargo_hands = null
+		var slide: float = pow(inverse_lerp(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t), 1.34)
+		var old_x: float = _cargo.position.x
+		_cargo.position = CARGO_RAMP_TOP.lerp(CARGO_WATER, slide)
+		var ramp_y: float = CARGO_RAMP_TOP.y - 0.20 * (_cargo.position.x - CARGO_RAMP_TOP.x)
+		_cargo.position.y = maxf(CARGO_WATER.y, ramp_y)
+		_cargo.rotation.z = -0.19 * smoothstep(0, 0.15, slide) * (1.0 - smoothstep(0.55, 0.80, slide))
+		if old_x < CARGO_SPLASH_X and _cargo.position.x >= CARGO_SPLASH_X:
+			_splash_at_entry(Vector3(CARGO_SPLASH_X, -0.13, CARGO_LOAD.z))
+	var follow: float = smoothstep(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t)
+	var focus: Vector3 = _cargo.position + Vector3(0.42, 0.26, 0)
+	_frame_cargo(Vector3(-4.3, 1.75, 17.50) + Vector3(1.2, 0.2, -1.75) * follow,
+		focus.lerp(CARGO_WATER + Vector3(0.0, 0.18, 0), follow), is_zero_approx(previous))
+
+
+func _splash_at_entry(at: Vector3) -> void:
 	var wash := _particles(26, 0.55, Color(0.90, 0.98, 1.0, 0.94), 0.17)
-	wash.name = "ShipmentCurrentSplash"
+	wash.name = "ShipmentEntrySplash"
 	wash.emitting = false
 	wash.one_shot = true
 	wash.explosiveness = 0.96
@@ -530,7 +577,7 @@ func _splash_at_current() -> void:
 	wash.spread = 40.0
 	wash.initial_velocity_min = 1.4
 	wash.initial_velocity_max = 3.4
-	wash.position = Vector3(_cargo.position.x + 0.62, -0.12, _cargo.position.z + 0.38)
+	wash.position = at
 	_cargo_splash = wash
 	_visuals.add_child(wash)
 	wash.emitting = true
@@ -539,25 +586,22 @@ func _splash_at_current() -> void:
 func _advance_cargo_shot(delta: float) -> void:
 	var previous: float = _cargo_shot_t
 	_cargo_shot_t += delta
-	var old_z: float = _cargo.position.z
-	var pull: float = clampf((_cargo_shot_t - CARGO_RELEASE_TIME) / (CARGO_SHOT_SECONDS - CARGO_RELEASE_TIME), 0.0, 1.0)
-	_cargo.position = _cargo_at(lerpf(CARGO_START_Z, CARGO_END_Z, pow(pull, 1.45)))
-	var rock: float = 0.055 + 0.10 * (1.0 - smoothstep(0.0, 1.8, absf(_cargo.position.z - CARGO_CURRENT_Z)))
-	_cargo.position.y += 0.055 * sin(_cargo_shot_t * 5.0)
-	_cargo.rotation.z = sin(_cargo_shot_t * 5.0) * rock
-	if previous < CARGO_RELEASE_TIME + CARGO_TETHER_FALL_TIME:
-		if _cargo_shot_t <= CARGO_RELEASE_TIME:
-			_set_cargo_tether_tip(CARGO_TIE + Vector3(0, _cargo.position.y + 0.23, 0))
-		else:
-			var loose: float = smoothstep(CARGO_RELEASE_TIME, CARGO_RELEASE_TIME + CARGO_TETHER_FALL_TIME, _cargo_shot_t)
-			_set_cargo_tether_tip(CARGO_TIE.lerp(CARGO_MOORING + Vector3(0.16, -0.75, 0.16), loose))
-	if old_z < CARGO_CURRENT_Z and _cargo.position.z >= CARGO_CURRENT_Z:
-		_splash_at_current()
-	if _cargo_splash != null and _cargo.position.z > CARGO_CURRENT_Z + 2.0:
+	if _cargo_shot_t < CARGO_OUTFLOW_CUT:
+		_slide_cargo(_cargo_shot_t, previous)
+		return
+	if _cargo_hands != null:
+		_cargo_hands.queue_free()
+		_cargo_hands = null
+	var pull: float = clampf(inverse_lerp(CARGO_OUTFLOW_CUT, CARGO_SHOT_SECONDS, _cargo_shot_t), 0.0, 1.0)
+	_cargo.position = _cargo_at(lerpf(CARGO_START_Z, CARGO_END_Z, pull))
+	_cargo.position.y += 0.045 * sin(_cargo_shot_t * 4.6)
+	_cargo.rotation = Vector3(0, 0.12, sin(_cargo_shot_t * 4.6) * 0.075)
+	var at: Vector3 = _cargo.position
+	_frame_cargo(at + Vector3(6.7, 4.6, -8.3), at + Vector3(0, 0.25, 1.8), previous < CARGO_OUTFLOW_CUT)
+	if _cargo_splash != null:
 		_cargo_splash.queue_free()
 		_cargo_splash = null
-	_frame_cargo(is_zero_approx(previous))
-	if pull > 0.06:
+	if pull > 0.0:
 		if _cargo_wake == null:
 			var plane := PlaneMesh.new()
 			plane.size = Vector2(2.2, 4.6)
@@ -576,8 +620,6 @@ func _advance_cargo_shot(delta: float) -> void:
 		return
 	_cargo_wake.queue_free()
 	_cargo_wake = null
-	_cargo_tether.queue_free()
-	_cargo_tether = null
 	_cargo_shot_t = -1.0
 	_show_blocks_control = false
 	release_camera()
@@ -616,10 +658,13 @@ func _tick(delta: float) -> void:
 		else:
 			_on_beat_entered(_beat)
 	_build_skiff()
+	if not _staged and armory.river_gear and _cargo == null:
+		_build_staged_shipment()
 	# A Continue can arrive before the extras pack. Recreate the staged model once Logan's assets are ready.
 	if _staged and not after_day88 and _cargo == null:
 		_build_staged_shipment()
 		_cargo.position = _cargo_at(CARGO_END_Z)
+		_cargo.rotation = Vector3.ZERO
 	_logan.step(delta)
 	if _player_pos.distance_to(LOGAN_MARK) < 7:
 		_logan.face_point(_player_pos)
@@ -646,7 +691,7 @@ func _tick(delta: float) -> void:
 	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		prompt = ""
 	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8:
-		prompt = "Check Day-88 Shipment [E]"
+		prompt = "Push shipment down ramp [E]"
 	elif _beat == Beat.ROAD and _near_auction_sign() and not _can_leave_for_auction():
 		prompt = "Patch the horse first: Logan's salve or Dude" if _horse_state == "hurt" else "Mount your horse first"
 	elif _can_offer_salve():

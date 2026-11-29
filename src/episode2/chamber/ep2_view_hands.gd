@@ -115,7 +115,7 @@ static func _mat(c: Color, rough: float, emit: float) -> StandardMaterial3D:
 ## One hand + forearm. `wrist` is the hand centre (rifle-local), `back` the direction the forearm runs (toward the
 ## elbow, i.e. toward the camera). `support` = the fore-end hand (palm up, fingers wrapped over the wood).
 static func _arm(root: Node3D, side: String, wrist: Vector3, back: Vector3, skin: Material, skin_dark: Material,
-		leather: Material, brass: Material, support: bool) -> void:
+		leather: Material, brass: Material, support: bool, sleeve_length: float = 0.7) -> void:
 	var arm := Node3D.new()
 	arm.name = side + "Arm"
 	arm.position = wrist
@@ -172,11 +172,11 @@ static func _arm(root: Node3D, side: String, wrist: Vector3, back: Vector3, skin
 	var sm := CylinderMesh.new()
 	sm.top_radius = 0.052
 	sm.bottom_radius = 0.058
-	sm.height = 0.7
+	sm.height = sleeve_length
 	sleeve.mesh = sm
 	sleeve.material_override = leather
 	arm.add_child(sleeve)
-	_orient_along(sleeve, dir, 0.04 + 0.35)
+	_orient_along(sleeve, dir, 0.04 + sleeve_length * 0.5)
 	# the bracer: a wider leather band near the wrist with a brass ring and a stud
 	var bracer := MeshInstance3D.new()
 	var bm := CylinderMesh.new()

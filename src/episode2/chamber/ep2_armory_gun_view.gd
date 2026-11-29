@@ -236,10 +236,10 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 
 
 ## The arm model ends in a cut a hand's length behind the bracer; a sleeve in his own leafy green (the bow arms' sleeve) carries it out of the frame.
-static func _add_sleeve(hand: Node3D, left: bool = false) -> void:
+static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN) -> void:
 	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
 	var hem: Array = [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]]
-	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [HAND_SLEEVE_LEN, 0.97, 0.03]]
+	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [length, 0.97, 0.03]]
 	var sleeve := MeshInstance3D.new()
 	sleeve.name = "ArmSleeve"
 	sleeve.mesh = Ep2BowView.sleeve_mesh(_side(HAND_CUT, left) - axis * 0.05, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH)
