@@ -195,8 +195,15 @@ func _test_full_run() -> void:
 	check("Rich has come down to the dock to watch the last gate (founder 2026-11-15)", c.get_rich() != null and c.get_rich().visible and c.rich_state() != "")
 	_wave_out(c, 22)
 	_kill_river_bears(c)
-	_advance(c, 60.0)
-	check("the dock approach clear, Utah walks out onto the lower dock", c.utah_visible() and c.get_beat_name() in ["DOCK", "DONE"])
+	var dock_wait: int = 0
+	while c.hoist_state().is_empty() and dock_wait < 1800:
+		c.step(1.0 / 30.0)
+		dock_wait += 1
+	check("the dock approach clear, Utah walks out onto the lower dock", c.utah_visible() and c.get_beat_name() == "DOCK")
+	check("the crane view clears the overlook cover without moving or locking the player", c._dock_view
+		and c.has_player_control() and c._player_pos.distance_to(RiverCoverChamber.OVERLOOKS[2]) < 0.3)
+	c.look(Vector2(8.0, 0.0))
+	check("looking away restores the ordinary camera immediately", not c._dock_view and not c._cam_goal_active)
 	_advance(c, 40.0)
 	# one world (founder 2026-11-17): Utah has it, and he is NOT cut to the lake - he walks home along the same ridge
 	check("Utah has the crate and he stays on the ridge: no cut to the lake from the dock", c.get_beat_name() == "DONE" and res.is_empty()

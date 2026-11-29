@@ -193,6 +193,7 @@ var _carry_yaw_hoist: float = 0.0
 var _carry_distance: float = 0.0
 var _handles: Array[Vector3] = []
 var _dock_t: float = -1.0
+var _dock_view: bool = false
 var _blocked_reason: String = ""
 var _water_loop: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
@@ -1498,6 +1499,8 @@ func _tick(delta: float) -> void:
 				_resolve({"next_chamber": "logans_lake", "after_day88": true, "river_complete": true, "gates": _gates_passed, "losses": _losses,
 					"downs": _downs, "companion": ""})
 	_tick_rich(delta)
+	if _dock_view:
+		_tick_dock_view()
 	if _crate != null:
 		_place_crate(delta)
 	_tick_cover(delta)
@@ -2546,6 +2549,7 @@ func _hurt_player(from: Vector3 = Vector3.INF) -> void:
 	if from.is_finite() and _wall_blocks(from, _player_pos + Vector3(0, eye_height, 0)):
 		blocked_shots += 1                      # the bags took it: he is behind the wall
 		return
+	_stop_dock_view()
 	_health = maxi(0, _health - 1)
 	_invuln = 1.0
 	if _hud != null:
@@ -2731,7 +2735,42 @@ func _begin_hoist() -> void:
 		_handles.reverse()
 	_hook_at = DOCK_DECK + Vector3(HOOK_TIP.x, HOOK_REST_Y, HOOK_TIP.z)
 	_hoist = "lower"
+	# The cover posts obscure the dock from the last lookout. Keep the player on the ridge and offer a clear view of the handoff.
+	if _player_pos.distance_to(OVERLOOKS[2]) < 15.0 and _move_input.is_zero_approx() and _vm.gun.ads < 0.1:
+		_dock_view = true
 	_hud.objective = "Rich & Utah's dock · Utah is hooking the Day-88 Shipment."
+
+
+func _tick_dock_view() -> void:
+	if not _move_input.is_zero_approx() or _beat != Beat.DOCK or not _crate.visible:
+		_stop_dock_view()
+		return
+	var at: Vector3 = _crate.position
+	var eye: Vector3 = DOCK_DECK + Vector3(11.5, 3.05, 7.6)
+	if _hoist == "done":
+		eye = at + Vector3(4.4, 2.55, 6.3)
+	var view: Vector2 = get_viewport().get_visible_rect().size
+	var aspect: float = view.x / maxf(1.0, view.y)
+	var fov: float = maxf(50.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
+	set_camera_shot(eye, at + Vector3(0, 0.7, 0), fov, not _cam_goal_active)
+
+
+func _stop_dock_view() -> void:
+	if _dock_view:
+		_dock_view = false
+		release_camera()
+
+
+func look(relative: Vector2) -> void:
+	if relative.length_squared() > 4.0:
+		_stop_dock_view()
+	super.look(relative)
+
+
+func set_aim(on: bool) -> void:
+	if on:
+		_stop_dock_view()
+	super.set_aim(on)
 
 
 func _tick_hoist(delta: float) -> void:
@@ -3103,6 +3142,7 @@ func reload() -> bool:
 
 ## A click while ducked stands him up instead of firing into the sandbags.
 func shoot() -> bool:
+	_stop_dock_view()
 	if _in_cover:
 		_set_cover(false)
 		return false

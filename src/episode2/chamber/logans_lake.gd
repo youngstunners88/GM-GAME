@@ -515,7 +515,7 @@ func _build_cargo_hands() -> void:
 		for side in [-1.0, 1.0]:
 			var left: bool = side < 0.0
 			var hand: Node3D = Ep2ArmoryGunView.left_hand(packed) if left else packed.instantiate() as Node3D
-			Ep2ArmoryGunView._regrip(hand, Vector3(-0.065, 0, side * 0.23), Vector3(-1, -0.93, side * 0.30), Vector3.UP, left)
+			Ep2ArmoryGunView._regrip(hand, Vector3(-0.065, 0, side * 0.23), Vector3(-1, -0.40, side * 0.30), Vector3.UP, left)
 			Ep2ArmoryGunView._add_sleeve(hand, left, 2.05)
 			_cargo_hands.add_child(hand)
 		return
@@ -523,8 +523,8 @@ func _build_cargo_hands() -> void:
 	var dark := Ep2ViewHands._mat(Ep2ViewHands.GREEN_DARK, 0.95, 0.02)
 	var leather := Ep2ViewHands._mat(Ep2ViewHands.LEATHER, 0.8, 0.0)
 	var brass := Ep2ViewHands._mat(Ep2ViewHands.BRASS, 0.35, 0.0)
-	Ep2ViewHands._arm(_cargo_hands, "Left", Vector3(0, 0, -0.23), Vector3(-1, -0.78, -0.35), skin, dark, leather, brass, true, 1.75)
-	Ep2ViewHands._arm(_cargo_hands, "Right", Vector3(0, 0, 0.23), Vector3(-1, -0.78, 0.35), skin, dark, leather, brass, false, 1.75)
+	Ep2ViewHands._arm(_cargo_hands, "Left", Vector3(0, 0, -0.23), Vector3(-1, -0.40, -0.35), skin, dark, leather, brass, true, 1.75)
+	Ep2ViewHands._arm(_cargo_hands, "Right", Vector3(0, 0, 0.23), Vector3(-1, -0.40, 0.35), skin, dark, leather, brass, false, 1.75)
 
 
 func _cargo_at(z: float) -> Vector3:
@@ -561,7 +561,7 @@ func _slide_cargo(t: float, previous: float) -> void:
 			_splash_at_entry(Vector3(CARGO_SPLASH_X, -0.13, CARGO_LOAD.z))
 	var follow: float = smoothstep(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t)
 	var focus: Vector3 = _cargo.position + Vector3(0.42, 0.26, 0)
-	_frame_cargo(Vector3(-4.3, 1.75, 17.50) + Vector3(1.2, 0.2, -1.75) * follow,
+	_frame_cargo(Vector3(-4.3, 1.75, 17.50) + Vector3(1.2, 0.2, -1.75) * follow + Vector3.RIGHT * 0.24 * smoothstep(0.42, CARGO_PUSH_END, t),
 		focus.lerp(CARGO_WATER + Vector3(0.0, 0.18, 0), follow), is_zero_approx(previous))
 
 

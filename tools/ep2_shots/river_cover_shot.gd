@@ -30,6 +30,7 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("dock"):     # 2026-11-23 P2-6: the crane's hook takes hold, then Rich and Utah carry it in together
 		c._crate_s = c.river_s_of(RiverCoverChamber.DOCK_POINT)
 		c._gate = 2
+		c._player_pos = RiverCoverChamber.OVERLOOKS[2]
 		c._rich_to_dock()
 		c._advance_to(RiverCoverChamber.Beat.DOCK)
 		c._utah_arrives()
@@ -46,17 +47,11 @@ func _ready() -> void:
 			var reached: Array[bool] = [c.hoist_state() == "latch", c.hoist_state() == "traverse", c.hoist_state() == "done",
 				c._carry_lift > 0.45, c._carry_distance > 5.0, c._carry_distance > 12.7, c.get_beat_name() == "DONE"]
 			if reached[mark]:
-				var at: Vector3 = c.get_crate().position
-				var eye := at + Vector3(4.4, 2.55, 6.3)
-				var target := at + Vector3(0, 0.55, 0)
 				if mark == 6:
 					await shot(marks[mark], RiverCoverChamber.OVERLOOKS[2], RiverCoverChamber.DOCK_DECK + Vector3(-3, 0.8, 0))
 				else:
-					c.set_camera_shot(eye, target, 50.0, true)
-					c._update_camera(0)
 					for draw in 3: await RenderingServer.frame_post_draw
 					vp.get_texture().get_image().save_jpg(out.path_join(marks[mark] + ".jpg"), 0.90)
-					c.release_camera()
 				print("RIVER_COVER_SHOT %s at %.1fs" % [marks[mark], frame / 30.0])
 				mark += 1
 				if mark == marks.size():
