@@ -3,6 +3,25 @@ extends Node
 ## the dusk approach, the porch, the hall from the floor, Jack by the claim board, Jack running for the side door.
 ##   godot --path . --rendering-method gl_compatibility res://tools/ep2_shots/auction_house_shot.tscn -- out=<dir>
 var _out := ".farm/auction_house"
+## U9 (2026-11-29): the shots step game time in 1/30 s ticks without rendering, so a particle burst started by a call kept burning in a shot
+## taken many seconds later. Each emitter's age is counted in STEPPED time; a one-shot burst (or a stopped emitter) older than its lifetime
+## is cleared before the frame is rendered.
+var _p_age: Dictionary = {}                         # particles node -> stepped seconds since it began emitting (or since it stopped)
+var _game_t: float = 0.0
+
+
+func _tick_particles(root: Node, dt: float) -> void:
+	for n in root.find_children("*", "CPUParticles3D", true, false) + root.find_children("*", "GPUParticles3D", true, false):
+		var on: bool = n.emitting
+		var key: String = "%d:%s" % [n.get_instance_id(), "on" if on else "off"]
+		var other: String = "%d:%s" % [n.get_instance_id(), "off" if on else "on"]
+		_p_age.erase(other)
+		_p_age[key] = float(_p_age.get(key, 0.0)) + dt
+		var life: float = float(n.lifetime) * (2.0 if n.one_shot else 1.0)
+		if (on and n.one_shot and float(_p_age[key]) > life) or (not on and float(_p_age[key]) > life and float(_p_age[key]) - dt <= life):
+			n.restart()
+			n.emitting = false
+			_p_age.erase(key)
 
 
 func _ready() -> void:
@@ -156,6 +175,10 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("topdown"):   # floor plan from the rafters: where people stand, the aisle, the exit lane (crowd layout)
 		shots = [["80_floor_plan_front", road.from_house(Vector3(0.0, 13.0, 9.0)), road.ROAD_YAW, -1.25, 0.6],
 			["81_floor_plan_back", road.from_house(Vector3(0.0, 13.0, 20.0)), road.ROAD_YAW, -1.3, 0.2]]
+	if OS.get_cmdline_user_args().has("strips"):
+		await _strips(road)
+		get_tree().quit()
+		return
 	for s in shots:
 		if s.size() > 5 and s[5] == "swell" and road.house() != null:
 			road.house()._swell = 1.0
@@ -173,9 +196,13 @@ func _ready() -> void:
 				await get_tree().process_frame
 		road._player_pos = s[1]
 		var t: float = s[4]
+		var k: int = 0
 		while t > 0.0:
 			road.step(1.0 / 30.0)
 			t -= 1.0 / 30.0
+			k += 1
+			if k % 6 == 0:                          # five times a game second is enough to age the bursts
+				_tick_particles(road, 6.0 / 30.0)
 		road._look_yaw = s[2]
 		road._look_pitch = s[3]
 		for i in 6:
@@ -184,3 +211,43 @@ func _ready() -> void:
 		vp.get_texture().get_image().save_png("%s/%s.png" % [_out, s[0]])
 		print("SHOT ", s[0], " beat=", road.get_beat_name(), " phase=", road.house().phase if road.house() != null else "-")
 	get_tree().quit()
+
+
+## U9 contact strips: the grab, the boarding and the departure as ten real frames each, rendered as they play (run with --fixed-fps 30:
+## one game tick per rendered frame, so clips, IK, particles and the beat all keep the same clock). Sheets: tools/ep2_shots/heist_strips.sh.
+func _strips(road: Node) -> void:
+	var house: Node = road.house()
+	var hz: Node = house.heist
+	var vp: SubViewport = get_child(0) as SubViewport
+	road._player_pos = road.from_house(Vector3(0.4, 0, 9.0))
+	for i in 15:
+		road.step(1.0 / 30.0)
+	if OS.get_cmdline_user_args().has("driver"):     # U8: the driver shot on his box before they get there - Jack drives himself
+		house.shot(hz.driver.position + Vector3(0, 6.0, 0), Vector3(0, -1, 0))
+	house._steal(false)
+	var look := func(eye_l: Vector3, at_l: Vector3) -> void:
+		var e: Vector3 = road.from_house(eye_l)
+		var t: Vector3 = road.from_house(at_l)
+		road._player_pos = e
+		road._look_yaw = atan2(t.x - e.x, t.z - e.z)
+		road._look_pitch = atan2(at_l.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
+	# [name, start condition, eye, target (or "rig"), frames between saves]
+	var rows: Array = [
+		["grab", func() -> bool: return hz._reach.has(house.jack) or hz.contacts.has("gold_box"), Vector3(-0.6, 1.1, 26.4), Vector3(-3.0, 1.0, 23.6), 5],
+		["board", func() -> bool: return not hz._climb.is_empty(), Vector3(-13.3, 0, 23.0), Vector3(-16.4, 1.7, 25.4), 6],
+		["depart", func() -> bool: return hz.phase == "ride", Vector3(-12.6, 0, 26.6), "rig", 12],
+	]
+	for row in rows:
+		var guard: int = 0
+		while not (row[1] as Callable).call() and guard < 30 * 40:
+			road.step(1.0 / 30.0)
+			guard += 1
+			await get_tree().process_frame
+		for f in 10:
+			for k in int(row[4]):
+				var at: Vector3 = (hz.rig.position + Vector3(0, 1.6, 0)) if str(row[3]) == "rig" else row[3]
+				look.call(row[2], at)
+				road.step(1.0 / 30.0)
+				await get_tree().process_frame
+			vp.get_texture().get_image().save_png("%s/strip_%s_%02d.png" % [_out, row[0], f])
+		print("STRIP ", row[0], " phase=", hz.phase)
