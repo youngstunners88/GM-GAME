@@ -36,7 +36,7 @@ func census(node: Node) -> void:
 			if node.get_parent().name == "WantedPosters":
 				var xf: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Armory"))
 				var local: Vector3 = xf.affine_inverse() * node.global_position
-				if absf(local.z - 0.04) < 0.001 and absf(local.x) < 5.0:
+				if absf(local.z - 0.05) < 0.001 and absf(local.x) < 5.0:
 					armory_bills.append(node)
 	for child in node.get_children(): census(child)
 
@@ -67,8 +67,28 @@ func _ready() -> void:
 	check("largest saloon bill belongs to Jack Hammer", Ep2TownPosters.WALL[2][3] == "jack_hammer" and float(Ep2TownPosters.WALL[2][2]) >= 0.62)
 	check("notice board gives Jack Hammer the large slot and RH the small slot", Ep2TownPosters.BOARD_BILLS[2][2] == "jack_hammer" and Ep2TownPosters.BOARD_BILLS[1][2] == "rh")
 	check("Armory has three actual rendered bills", armory_bills.size() == 3)
+	# Founder 2026-11-29 image05: bills flickered on and off because two sat exactly on the notice board's face (z-fighting).
+	# Every bill must stand BILL_CLEAR in front of the surface behind it, measured on the built nodes, not the constants.
+	var board: Node3D = town.find_child("NoticeBoard", true, false)
+	check("notice board built", board != null)
+	if board != null:
+		var face_z: float = -INF
+		for c in board.get_children():
+			if c is MeshInstance3D and c.mesh is BoxMesh and absf((c.mesh as BoxMesh).size.x - 1.86) < 0.001:
+				face_z = c.position.z + (c.mesh as BoxMesh).size.z * 0.5
+		var bills: int = 0
+		var min_gap: float = INF
+		for c in board.get_children():
+			if c is MeshInstance3D and c.mesh is QuadMesh:
+				bills += 1
+				min_gap = minf(min_gap, c.position.z - face_z)
+		print("NOTICE BOARD face z=%.3f bills=%d nearest gap=%.4f m" % [face_z, bills, min_gap])
+		check("notice board bills stand >= BILL_CLEAR off the plank face (no z-fighting)", bills >= 4 and min_gap >= Ep2TownPosters.BILL_CLEAR - 0.0005)
+	for bill in armory_bills:
+		var z: float = (xf_armory().affine_inverse() * bill.global_position).z
+		check("Armory bill stands clear of its backing face (0.030)", z - 0.030 >= Ep2TownPosters.BILL_CLEAR - 0.0005)
 	var xf: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Armory"))
-	for centre in [Vector3(-1.75, 1.6, 0.04), Vector3(1.8, 1.45, 0.04), Vector3(-4.6, 1.5, 0.04)]:
+	for centre in [Vector3(-1.75, 1.6, 0.05), Vector3(1.8, 1.45, 0.05), Vector3(-4.6, 1.5, 0.05)]:
 		var covered: bool = false
 		for bill in armory_bills:
 			if (xf.affine_inverse() * bill.global_position).distance_to(centre) < 0.001 and absf(bill.mesh.size.x - 0.42) < 0.001: covered = true
@@ -113,3 +133,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2_WANTED_REBALANCE: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(failures)
+
+
+func xf_armory() -> Transform3D:
+	return Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Armory"))

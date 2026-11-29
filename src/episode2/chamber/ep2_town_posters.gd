@@ -37,25 +37,30 @@ const WALL: Array = [
 	["Bldg_D", Vector3(1.70, 1.92, 0.03), 0.54, "crypto_queen", -0.03],
 	["Bldg_E", Vector3(-1.25, 1.92, 0.03), 0.44, "horse_thieves", 0.04],
 	["Bldg_F", Vector3(1.48, 1.94, 0.03), 0.44, "masked_riders", 0.02],
-	# Square official bills on timber backing over the three baked rectangular placeholders.
-	["Bldg_Armory", Vector3(-1.75, 1.60, 0.04), 0.42, "jack_hammer", 0.07],
-	["Bldg_Armory", Vector3(1.80, 1.45, 0.04), 0.42, "jack_hammer", -0.072],
-	["Bldg_Armory", Vector3(-4.60, 1.50, 0.04), 0.42, "jack_hammer", 0.184],
-	# the jailhouse front: exactly over the three blank papers build_jailhouse.py nails up (0.40 x 0.55 at z = 0.006)
-	["Bldg_Jail", Vector3(-1.45, 1.55, 0.02), 0.40, "jack_hammer", 0.05],
-	["Bldg_Jail", Vector3(1.55, 1.45, 0.02), 0.40, "accomplice", -0.04],
-	["Bldg_Jail", Vector3(-3.3, 1.40, 0.02), 0.40, "masked_riders", 0.03],
+	# Square official bills on timber backing over the three baked rectangular placeholders (backing face z = 0.030, bills BILL_CLEAR out).
+	["Bldg_Armory", Vector3(-1.75, 1.60, 0.05), 0.42, "jack_hammer", 0.07],
+	["Bldg_Armory", Vector3(1.80, 1.45, 0.05), 0.42, "jack_hammer", -0.072],
+	["Bldg_Armory", Vector3(-4.60, 1.50, 0.05), 0.42, "jack_hammer", 0.184],
+	# the jailhouse front: exactly over the three blank papers build_jailhouse.py nails up (0.40 x 0.55 at z = 0.006), BILL_CLEAR out
+	["Bldg_Jail", Vector3(-1.45, 1.55, 0.026), 0.40, "jack_hammer", 0.05],
+	["Bldg_Jail", Vector3(1.55, 1.45, 0.026), 0.40, "accomplice", -0.04],
+	["Bldg_Jail", Vector3(-3.3, 1.40, 0.026), 0.40, "masked_riders", 0.03],
 ]
 ## The jail's wanted board inside (right wall, x = HX - T - 0.075 = 3.445, papers 0.26 wide): each faces into the office (-x).
 const JAIL_BOARD: Array = [
 	[Vector3(3.425, 2.10, -1.80), "jack_hammer", 0.0], [Vector3(3.425, 1.65, -1.80), "accomplice", 0.05],
 	[Vector3(3.425, 2.15, -2.35), "masked_riders", 0.10], [Vector3(3.425, 1.70, -2.35), "horse_thieves", 0.15],
 ]
-## The street notice board's four bills (board-local: x across its face, y up, +z out of the face).
+## Every bill stands at least this far in front of the surface it is nailed to. A bill AT the surface z-fights with it and
+## flickers on and off as the camera moves (founder 2026-11-29 image05: the two big bills sat exactly on the board face, z = 0.07).
+const BILL_CLEAR := 0.02
+## The notice board's plank face (board-local +z): the plank box is centred at z = 0.04 and 0.06 deep (town_posters_builder.gd).
+const BOARD_FACE_Z := 0.07
+## The street notice board's four bills (board-local: x across its face, y up, +z out of the face). None overlap each other.
 const BOARD_BILLS: Array = [
-	[Vector3(-0.56, 1.95, 0.07), 0.56, "crypto_queen", -0.02], [Vector3(0.02, 1.86, 0.075), 0.40, "rh", 0.03],
-	[Vector3(0.58, 1.95, 0.07), 0.56, "jack_hammer", -0.03],
-	[Vector3(-0.30, 1.38, 0.08), 0.26, "masked_riders", 0.06], [Vector3(0.32, 1.37, 0.08), 0.26, "horse_thieves", -0.05],
+	[Vector3(-0.56, 1.95, BOARD_FACE_Z + BILL_CLEAR), 0.56, "crypto_queen", -0.02], [Vector3(0.02, 1.86, BOARD_FACE_Z + BILL_CLEAR), 0.40, "rh", 0.03],
+	[Vector3(0.58, 1.95, BOARD_FACE_Z + BILL_CLEAR), 0.56, "jack_hammer", -0.03],
+	[Vector3(-0.30, 1.38, BOARD_FACE_Z + BILL_CLEAR), 0.26, "masked_riders", 0.06], [Vector3(0.32, 1.37, BOARD_FACE_Z + BILL_CLEAR), 0.26, "horse_thieves", -0.05],
 ]
 
 
