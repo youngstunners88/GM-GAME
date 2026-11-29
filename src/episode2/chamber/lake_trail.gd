@@ -1361,6 +1361,9 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 	if not creature.is_empty() and float(creature["t"]) < best_t and float(creature["t"]) <= shot_reach(INF):
 		_hit_creature(creature, eye, direction)
 		return
+	if best < 0:
+		_impact_ground(eye, direction, shot_reach(181.0), "dirt")     # nobody on the line: the trail takes the round
+		return
 	if best >= 0:
 		var hit_folk: Ep2TownFolk = (_bandits[best] as Dictionary)["folk"]
 		if _melee:

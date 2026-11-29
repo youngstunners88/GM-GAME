@@ -1,4 +1,5 @@
 extends Node
+const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
 ## Founder "New Fixes" 2026-11-29, session A (docs/founder-feedback/2026-11-29_new_fixes.md). Each section names its item.
 ## Run: godot --headless res://tests/ep2_new_fixes_1129_test.tscn
 var failures: int = 0
@@ -19,6 +20,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	test_rich_trade_lines_once_per_visit_and_session(town)
 	test_verb_prompt_clears_on_beat_change(town)
+	test_pickaxe_breaks_glass_gouges_timber_and_scars_street(town)
 	town.queue_free()
 	await get_tree().process_frame
 	await test_quad_death_rolls_back_music_purse_and_blood()
@@ -127,6 +129,14 @@ func test_quad_death_rolls_back_music_purse_and_blood() -> void:
 	woods._invuln = 0.0
 	woods._hurt("claw")
 	check("A2 with no bud left the same hit is a death", woods._failing)
+	# A5: a round with no bear on the line marks the forest floor; the retry clears the mark with the attempt
+	var eye: Vector3 = Vector3(0.0, 1.6, 0.0)
+	woods._mark_floor(eye, Vector3(0.0, -0.5, 1.0).normalized(), 170.0)
+	var marks: int = IMPACTS.marks(woods.attempt_fx_root())
+	check("A5 a round into the forest floor leaves a mark (got %d)" % marks, marks == 1)
+	woods._retry_from_surface()
+	await get_tree().process_frame
+	check("A5 the retry clears the attempt's marks", woods._attempt_fx == null)
 	woods.queue_free()
 	await get_tree().process_frame
 
@@ -165,3 +175,46 @@ func test_ep1_checkpoint_respawn_takes_back_earnings_and_returns_pickups() -> vo
 	GameManager.clear_checkpoint(1)
 	level.queue_free()
 	await get_tree().process_frame
+
+
+## A5 + A6 (town): the pickaxe damages what it strikes, as a round would - a real kit window breaks, timber takes a gouge, the
+## street takes a scar - and every mark stands clear of its surface (no z-fighting).
+func test_pickaxe_breaks_glass_gouges_timber_and_scars_street(town: GoldTownChamber) -> void:
+	var law: Ep2TownLaw = town._law
+	check("A6 town law built", law != null and not law._buildings.is_empty())
+	if law == null:
+		return
+	var building: Dictionary = {}
+	for b in law._buildings:
+		if not (b["windows"] as Array).is_empty():
+			building = b
+			break
+	check("A6 a building with windows exists", not building.is_empty())
+	if building.is_empty():
+		return
+	var xf: Transform3D = building["xf"]
+	var pane: Dictionary = building["windows"][0]
+	var centre: Vector3 = pane["centre"]
+	# Arrange/act: swing at the glass from arm's length
+	var glass_before: int = law.broken_windows
+	var at_glass: Vector3 = xf * centre
+	var eye: Vector3 = xf * (centre + Vector3(0, 0, 1.2))
+	var hit: Dictionary = law.melee_swing(eye, (at_glass - eye).normalized(), Ep2ArmoryState.PICK_REACH)
+	check("A6 a pickaxe swing breaks the window it strikes (%s)" % str(hit.get("kind", "")), law.broken_windows == glass_before + 1)
+	# timber below the window
+	var gouges: int = law.facade_gouges
+	var board: Vector3 = Vector3(centre.x, 0.35, 0.0)
+	var eye2: Vector3 = xf * (board + Vector3(0, 0, 1.2))
+	law.melee_swing(eye2, (xf * board - eye2).normalized(), Ep2ArmoryState.PICK_REACH)
+	check("A6 a pickaxe swing gouges the timber it strikes", law.facade_gouges == gouges + 1)
+	# the street at his feet
+	var scars: int = law.street_marks
+	var street_eye: Vector3 = xf * Vector3(centre.x, 1.6, 4.0)
+	law.melee_swing(street_eye, Vector3(0.3, -1.0, 0.2).normalized(), Ep2ArmoryState.PICK_REACH)
+	check("A6 a swing at the street scars it", law.street_marks == scars + 1)
+	var lifted: bool = true
+	var root: Node3D = town.attempt_fx_root()
+	for c in root.get_children():
+		if c is MeshInstance3D and c.name.begins_with("Impact") and c.global_position.y < IMPACTS.MARK_LIFT * 0.5:
+			lifted = false
+	check("A5 every street mark stands MARK_LIFT off the ground (no z-fighting)", lifted and IMPACTS.marks(root) >= 2)

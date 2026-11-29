@@ -1,5 +1,6 @@
 class_name Ep2TownLaw
 extends Node3D
+const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
 ## Consequences for shots fired in GoldMine Town. The chamber supplies the real
 ## camera ray (and the Gatling's traced round); this module owns capsule hits,
 ## facade/window damage, restrained blood, the BTC ledger, and the walking arrest.
@@ -213,7 +214,48 @@ func player_shot(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dic
 	var hit: Dictionary = trace(eye, direction.normalized(), in_draw)
 	last_shot = hit
 	_resolve_hit(hit, direction.normalized())
+	if str(hit.get("kind", "")) == "miss" and not hit.has("protected"):
+		_mark_street(eye, direction.normalized(), float(hit.get("t", 160.0)), 1.0)
 	return hit
+
+
+## A landed pickaxe swing (founder 2026-11-29: "the axe should also be able to cause specific damage to items like windows and
+## everything it strikes"): the same trace as a round, limited to the pick's reach. Glass breaks, timber takes a gouge, the street
+## takes a scar, and a person, horse or the donkey takes it as they take a round (the same law, the same consequences).
+func melee_swing(eye: Vector3, direction: Vector3, reach: float) -> Dictionary:
+	if direction.length_squared() < 1e-8:
+		return {"kind": "miss"}
+	var d: Vector3 = direction.normalized()
+	var hit: Dictionary = trace(eye, d, false)
+	if str(hit.get("kind", "miss")) == "miss" or float(hit.get("t", INF)) > reach:
+		_mark_street(eye, d, reach, 1.7)
+		return {"kind": "miss"}
+	last_shot = hit
+	if str(hit["kind"]) == "facade":
+		facade_gouges += 1
+		IMPACTS.hit(_fx_root(), hit["point"], hit["normal"], "wood", 2.2)
+		_spawn_chips(hit["point"], hit["normal"], false)
+		_play_sound("wood_splinter.ogg", hit["point"], -2.0)
+		_note_offence()
+	else:
+		_resolve_hit(hit, d)
+	return hit
+
+
+var facade_gouges: int = 0                   # pickaxe gouges in town timber (evidence)
+var street_marks: int = 0                    # rounds and swings the street took (evidence)
+
+
+func _mark_street(eye: Vector3, d: Vector3, reach: float, scale: float) -> void:
+	var p: Variant = IMPACTS.ground_point(eye, d, 0.0, reach)
+	if p != null and IMPACTS.hit(_fx_root(), p, Vector3.UP, "sand", scale) != null:
+		street_marks += 1
+
+
+func _fx_root() -> Node3D:
+	if _host != null and _host.has_method("attempt_fx_root"):
+		return _host.attempt_fx_root()
+	return _visuals
 
 
 ## Resolve a Gatling round only if its bore leaves the yard toward the street.

@@ -2535,7 +2535,16 @@ func _on_player_shot() -> void:
 		if _hud:
 			_hud.hit_marker(killed)
 		_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), 60.0)
+	else:
+		_mark_floor(eye, dir, 170.0)                 # no bear on the line: the forest floor takes the round
 	_noise(_player_pos, SHOT_HEARING, "shot")
+
+
+## The forest floor (y = 0) where the line meets it, unless a trunk takes the round first.
+func _mark_floor(eye: Vector3, dir: Vector3, reach: float) -> void:
+	var p: Variant = IMPACTS.ground_point(eye, dir, 0.0, reach)
+	if p != null and not _ray_tree_blocked(eye, dir, eye.distance_to(p), 0.0, 0.0):
+		_impact_ground(eye, dir, reach, "dirt")
 
 
 ## A landed pickaxe swing: the bear in front of him within the pick's reach takes it like a round (the same wound, blood, tally and brain reaction),
@@ -2554,6 +2563,7 @@ func _on_pickaxe_hit() -> void:
 			break
 	var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 	if hit == null:
+		_mark_floor(eye, dir, shot_reach(170.0))     # a swing at the ground gouges it
 		return
 	var was_alive: bool = not hit.is_dead()
 	_bear_blood(hit, hit_info["point"], dir, hit_info["normal"])

@@ -1,5 +1,6 @@
 class_name Ep2Interlude
 extends Node3D
+const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
 ## Shared base of the Episode 2 INTERLUDE chambers (founder 2026-10-09): the story that follows the hideout is no longer the
 ## cart runner. Lil Blunt and Inferno Bull ride a mine lift up to the surface (MineLiftChamber), sneak through the woods to
 ## Inferno's camouflaged flame quad, and ride it out of the woods to the GoldMine town (WoodsQuadChamber -> GoldTownChamber).
@@ -487,6 +488,15 @@ func _checkpoint_restore() -> void:
 	if _cp_music != "":
 		Ep2SectionMusic.enter(self, _cp_music, RETRY_MUSIC_FADE)
 	clear_attempt_fx()
+
+
+## A round (or a swing) that met nothing before the floor marks the floor (founder 2026-11-29: "the ground needs to reflect damage
+## when shot period no matter the weapon"). `floor_y` is the room's floor height there. True when a mark was made.
+func _impact_ground(eye: Vector3, dir: Vector3, reach: float, surface: String, floor_y: float = 0.0) -> bool:
+	var p: Variant = IMPACTS.ground_point(eye, dir, floor_y, reach)
+	if p == null:
+		return false
+	return IMPACTS.hit(attempt_fx_root(), p, Vector3.UP, surface, 1.7 if _melee else 1.0) != null
 
 
 ## Where an attempt's leftovers go (blood pools, spurts, impact marks): freed whole on the retry.

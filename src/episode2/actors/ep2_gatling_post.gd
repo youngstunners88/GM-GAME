@@ -1,5 +1,6 @@
 class_name Ep2GatlingPost
 extends Node3D
+const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
 ## THE COLT GATLING ON ITS POST (founder 2026-10-20: "Utah demonstrates it on its carriage, then Lil Blunt can take the crank and fire it from the
 ## mount. But this Gun is outside the armory store"; skill ep2-armory-guns).
 ##
@@ -376,6 +377,7 @@ func _shoot_one() -> void:
 		_hit_target(int(hit["index"]), hit["point"])
 	elif hit.has("ground"):
 		_puff(end)
+		IMPACTS.hit(get_parent() as Node3D, end, Vector3.UP, "sand", 1.25)   # the yard keeps every scar (founder 2026-11-29)
 	_tracer(o, end)
 	_flash_t = FLASH_T
 	_play_shot()

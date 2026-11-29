@@ -27,6 +27,9 @@ together with `RiverCoverChamber._overboard`. Gate: `tests/ep2_common_sense_test
 Still open in the same families: scripted actors (`Ep2Actor.walk_to`) do not avoid one another. A trail rider who is shot drops through
 his saddle in one frame before sliding off (`lake_trail.gd`). The office and shop doorways have no leaves at all.
 
+**Hits and strikes** (a round, an arrow, a pickaxe swing, the Gatling): read `.claude/skills/ep2-hit-reaction-logic/SKILL.md`,
+the material x weapon table. Nothing struck may pass through or stay unchanged.
+
 ## The five questions: ask them before calling anything done
 1. **Would a real person do this, in this order?** Remove pointless trips. Say the thing where you stand. Finish one errand before starting the next. Nobody turns around for no reason.
 2. **What is physically in the way?** People, furniture, doors, animals and vehicles are solid. Nothing passes through anything, and nobody stands inside or floats above anything.

@@ -3164,6 +3164,15 @@ func _on_player_shot() -> void:
 		_law.player_shot(eye, dir, in_draw)
 
 
+## A landed pickaxe swing in town: whatever the pick reaches takes it (Ep2TownLaw.melee_swing - glass, timber, the street, people).
+func _on_pickaxe_hit() -> void:
+	if _law == null:
+		return
+	var eye: Vector3 = _camera.global_position if _camera != null else _player_pos + Vector3(0.0, eye_height, 0.0)
+	var dir: Vector3 = -_camera.global_transform.basis.z if _camera != null else Vector3(sin(_look_yaw), 0.0, cos(_look_yaw))
+	_law.melee_swing(eye, dir, shot_reach(160.0))
+
+
 ## The draw's stranger is the town's one hostile in the sights (townsfolk never turn the sight red: shooting them is a crime).
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
 	return _beat == Beat.DRAW and _draw_state == "go" and _opp != null and aim_hits_opponent(eye, dir)
