@@ -526,6 +526,7 @@ func _ready() -> void:
 	_check("Hattie spots him in her sector, draws and looses an ARROW (a real projectile in the air)", w2.get_arrows_loosed() > arrows0
 		and w2._arrows.size() >= 1, "%d arrows, %s" % [w2.get_arrows_loosed(), hat.awareness_name()])
 	# out of hearts -> the checkpoint at the mine exit; everything comes back together
+	GameManager.chill_buds = 0          # no Chill Bud in Tabs: with one, the last heart is used automatically (checkpoint-rollback)
 	w2._invuln = 0.0
 	w2._health = 1
 	w2._hurt("claw")

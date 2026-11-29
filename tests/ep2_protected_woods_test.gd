@@ -22,6 +22,7 @@ func _ready() -> void:
  c._hold = 0
  var entry: Vector3 = c._player_pos
  GameManager.purse_add("btc", 7)
+ c._checkpoint_take()  # the purse he came out of the mine with: a retry restores the checkpoint's purse (checkpoint-rollback)
  var purse: int = GameManager.purse_balance("btc")
  for row in [["dude", "Dude"], ["stable_assistant", "StableAssistant"], ["sheriff", "OfficeSheriff"], ["minister", "OfficeMikeDean"]]:
   var f: Ep2TownFolk = c._visuals.find_child(row[1], true, false)
