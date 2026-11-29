@@ -467,6 +467,10 @@ func _on_show_done() -> void:
 
 func _advance_to(beat: int) -> void:
 	_beat = beat
+	# A verb prompt ("Take the crank [E]") belongs to the beat that showed it: a new beat starts with none, and re-asserts its
+	# own (every beat refreshes its prompt each frame or on entry). Founder 2026-11-29 image13: the crank prompt outlived the Armory.
+	if _hud != null and _hud.has_method("set_search_prompt"):
+		_hud.set_search_prompt("")
 	_on_beat_entered(beat)
 	beat_changed.emit(_beat)
 

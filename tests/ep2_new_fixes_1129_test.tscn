@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/ep2_new_fixes_1129_test.gd" id="1"]
+
+[node name="NewFixes1129Test" type="Node"]
+script = ExtResource("1")

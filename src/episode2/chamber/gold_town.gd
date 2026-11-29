@@ -284,6 +284,7 @@ var _shop_layer: CanvasLayer = null
 var _patch_shop: Ep2BudPatchShop = null
 var _shop_open: bool = false
 var _shop_bought: bool = false
+var _visit_reaction: String = ""                # Rich's one reaction to this visit's trade, spoken when the counter closes
 var _town_audio: Ep2TownSoundscape = null
 var _bumps: TOWN_BUMPS = null
 var _law: Ep2TownLaw = null
@@ -1079,6 +1080,7 @@ func _open_shop() -> void:
 	_shop.open_shop(armory, _purse())
 	_shop_open = true
 	_shop_bought = false
+	_visit_reaction = ""
 	_move_input = Vector2.ZERO
 	_run_input = false
 	set_aim(false)
@@ -1154,7 +1156,17 @@ func _close_shop() -> void:
 	Input.mouse_mode = _mouse_before
 	if not StateMachine.is_paused():
 		get_tree().paused = false
-	if not _shop_bought and _town_audio != null: _town_audio.queue_line("town_trade_10")
+	if _town_audio == null:
+		return
+	# One line per visit, said as the counter closes: the visit's biggest buy, or the purse was short, or nothing was bought.
+	# The gun and lead lines are said once per town session - Rich does not repeat himself (founder 2026-11-29).
+	if _shop_bought:
+		if _visit_reaction in ["town_trade_04", "town_trade_06"]:
+			_town_audio.queue_line(_visit_reaction, true)
+	elif _visit_reaction == "town_trade_09":
+		_town_audio.queue_line("town_trade_09")
+	else:
+		_town_audio.queue_line("town_trade_10")
 
 
 func _on_buy_requested(item_id: String, price: int, tender: String) -> void:
@@ -1230,13 +1242,15 @@ func _deliver(item_id: String, rounds: int, tender: String) -> bool:
 func _note(item_id: String, ok: bool) -> void:
 	if _shop != null:
 		_shop.purchase_result(item_id, ok)
-	if _shop_open and _town_audio != null:
+	if _shop_open:
 		if ok:
 			_shop_bought = true
 			if item_id != Ep2ArmoryState.GATE_ITEM:
-				_town_audio.queue_line("town_trade_04" if item_id == "sniper" or Ep2ArmoryState.SHOP_GUNS.has(item_id) else "town_trade_06")
-		else:
-			_town_audio.queue_line("town_trade_09")
+				var line: String = "town_trade_04" if item_id == "sniper" or Ep2ArmoryState.SHOP_GUNS.has(item_id) else "town_trade_06"
+				if _visit_reaction != "town_trade_04":          # a gun outranks a box of lead
+					_visit_reaction = line
+		elif not _shop_bought:
+			_visit_reaction = "town_trade_09"
 
 
 ## The long rifle and the river gear both in hand: the river shipment is on (the day-88 set-piece).
