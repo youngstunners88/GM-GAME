@@ -60,6 +60,15 @@ const SLOT_ACTIONS := ["ep2_weapon_1", "ep2_weapon_2", "ep2_weapon_3", "ep2_weap
 ## It sells firearms and ammunition for Episode 1 crypto; it never awards anything
 ## for free and respects the same finite reserve cap as earned ammunition.
 const ARMORY_TENDER := ["btc", "eth", "wbtc", "sol", "titanx"]      # the whole purse pays (founder 2026-10-24)
+## Every price in `SHOP` (and the bud patch, and Dude's horse and buds) is written in BTC. Another token pays its own worth:
+## this many of it to one BTC. Fixed game rates, not a live price feed (founder 2026-11-29: "Since ETH is not equal in value to BTC
+## the weapons need to be priced adequately in ETH"). WBTC is wrapped BTC. TITANX stays 1 until the founder gives its rate.
+const TOKENS_PER_BTC := {"btc": 1, "wbtc": 1, "eth": 30, "sol": 500, "titanx": 1}
+
+
+## What a `btc_price` costs when paid in `tender` (whole faces, rounded up so a sale never undercharges).
+static func price_in(btc_price: int, tender: String) -> int:
+	return int(ceil(float(btc_price) * float(TOKENS_PER_BTC.get(tender, 1))))
 const RESERVE_CAP := 2000
 ## The Armory's stock (single source of truth for the trade panel AND the chamber that debits it).
 ## Prices are feel-values in Episode 1 crypto coins (F - free to tune; never a protocol fact).

@@ -1136,7 +1136,8 @@ func _close_patch() -> void:
 func buy_buds_at_patch(item_id: String, tender: String = "btc") -> bool:
 	var row: Dictionary = Ep2BudPatch.item(item_id)
 	var ok: bool = false
-	if not row.is_empty() and Ep2ArmoryState.ARMORY_TENDER.has(tender) and GameManager.purse_spend(tender, int(row["price"])):
+	if not row.is_empty() and Ep2ArmoryState.ARMORY_TENDER.has(tender) \
+			and GameManager.purse_spend(tender, Ep2ArmoryState.price_in(int(row["price"]), tender)):
 		GameManager.add_chill_buds(int(row["buds"]))
 		ok = true
 	if _patch_shop != null:
@@ -1184,8 +1185,9 @@ func buy(item_id: String, _price: int, tender: String = "btc") -> bool:
 	if not Ep2ArmoryState.unlocks_stock(armory, item_id):
 		_note(item_id, false)                              # the Shipment, then the Sharps, open the counter (founder 2026-11-03)
 		return false
-	var cost: int = int(item["price"])
-	if cost <= 0 or not Ep2ArmoryState.ARMORY_TENDER.has(tender):
+	var btc_price: int = int(item["price"])
+	var cost: int = Ep2ArmoryState.price_in(btc_price, tender)     # paid in the tender's own worth: 2 BTC is 60 ETH (founder 2026-11-29)
+	if btc_price <= 0 or not Ep2ArmoryState.ARMORY_TENDER.has(tender):
 		_note(item_id, false)
 		return false
 	if not _spend(cost, tender):
@@ -1195,7 +1197,7 @@ func buy(item_id: String, _price: int, tender: String = "btc") -> bool:
 		_refund(cost, tender)
 		_note(item_id, false)
 		return false
-	_spent += cost
+	_spent += btc_price                                  # the counter's takings in BTC worth, whatever the tender
 	_note(item_id, true)
 	if _hud != null:
 		_hud.toast(str(item["name"]), 1.4)

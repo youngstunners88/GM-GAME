@@ -424,7 +424,7 @@ func _ready() -> void:
 		not c.is_shop_open() and c.get_shop() != null and c.get_shop().purse >= 0)
 	GameManager.token_purse = {"eth": 0, "btc": 0, "sol": 0}
 	_check("no crypto, no iron: the counter refuses the long rifle", not c.buy("sniper", 3, "btc") and not c.has_sniper())
-	GameManager.token_purse = {"eth": 4, "btc": 9, "sol": 5}
+	GameManager.token_purse = {"eth": 62, "btc": 9, "sol": 1003}   # ETH and SOL pay at their own worth (TOKENS_PER_BTC)
 	var before: int = GameManager.purse_balance("btc")
 	_check("with crypto in the purse [E] opens Rich & Utah's trade", c.start_rig("eth") and c.is_shop_open())
 	# The tender ring must be reachable with a finger: ui_left/ui_right have no touch button
@@ -446,14 +446,17 @@ func _ready() -> void:
 	_check("the water & river gear is the counter's first row", str(Ep2ArmoryState.SHOP[0]["id"]) == "river_gear")
 	_check("before the water gear nothing else is sold, and no coin moves", not c.buy("sniper", 3, "btc") and not c.has_sniper()
 		and GameManager.purse_balance("btc") == before and c.coins_spent() == 0)
+	_check("the river gear (2 BTC) costs 60 ETH: ETH is not worth a BTC (founder 2026-11-29)",
+		Ep2ArmoryState.price_in(2, "eth") == 60 and Ep2ArmoryState.price_in(2, "wbtc") == 2 and Ep2ArmoryState.price_in(2, "btc") == 2)
 	_check("the river gear (skiff and sealed crates) is his for the day-88 shipment, paid in ETH", c.buy("river_gear", 2, "eth") and c.has_river_gear() and GameManager.purse_balance("eth") == 2)
 	_check("the long rifle is sold for BTC - 3 faces of BTC debited, not minted, nothing else touched",
 		c.buy("sniper", 3, "btc") and c.has_sniper() and GameManager.purse_balance("btc") == before - 3 and c.coins_spent() == 5
-			and GameManager.purse_balance("eth") == 2 and GameManager.purse_balance("sol") == 5,
+			and GameManager.purse_balance("eth") == 2 and GameManager.purse_balance("sol") == 1003,
 		"purse %s spent %d" % [str(GameManager.token_purse), c.coins_spent()])
 	_check("a second look at the same rifle is not a second sale", not c.buy("sniper", 3, "btc") and GameManager.purse_balance("btc") == before - 3)
 	_check("the long-rifle cartridges come by the box and only after the rifle, paid in SOL",
 		c.buy("sniper_ammo", 2, "sol") and c.armory.sniper_rounds == GoldTownChamber.SNIPER_BOX and GameManager.purse_balance("sol") == 3)
+	_check("short of a token's worth is refused and nothing moves (2 ETH cannot buy a 1 BTC box)", not c.buy("rifle_ammo", 1, "eth") and GameManager.purse_balance("eth") == 2)
 	_check("a token he does not hold enough of is refused (no TitanX on him)", GameManager.purse_balance("titanx") > 0 or not c.buy("rifle_ammo", 1, "titanx"))
 	_check("the room refuses a tender that is not in his purse", not c.buy("rifle_ammo", 1, "gold") and not c.buy("river_gear", 2, "gold"))
 	# A finger must be able to shut the trade: the tree is paused, so the touch controls are

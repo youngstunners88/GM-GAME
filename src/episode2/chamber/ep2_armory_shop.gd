@@ -554,7 +554,7 @@ func _buy() -> void:
 	if not _available(item):
 		purchase_result(str(item["id"]), false)
 		return
-	buy_requested.emit(str(item["id"]), int(item["price"]), tender)
+	buy_requested.emit(str(item["id"]), _price(item), tender)
 
 
 ## The host reports the purchase outcome back so the panel can answer with leather and brass.
@@ -564,8 +564,8 @@ func purchase_result(item_id: String, ok: bool) -> void:
 		flash = "UTAH: Our day-88 run. Cover it from the ridge." if item_id == Ep2ArmoryState.GATE_ITEM else "SOLD"
 	elif not item.is_empty() and _lock_note(item_id) != "":
 		flash = "BUY " + _lock_note(item_id).replace(" FIRST", "") + " FIRST"
-	elif not item.is_empty() and purse < int(item["price"]):
-		flash = "NOT ENOUGH CRYPTO"
+	elif not item.is_empty() and purse < _price(item):
+		flash = "NOT ENOUGH %s - IT TAKES %d" % [TENDER_NAMES.get(tender, tender.to_upper()), _price(item)]
 	else:
 		flash = "NOT FOR SALE"
 	_flash_t = 5.0 if ok and item_id == Ep2ArmoryState.GATE_ITEM else 1.4
@@ -601,7 +601,7 @@ func _available(item: Dictionary) -> bool:
 		return false
 	if Ep2ArmoryState.SHOP_AMMO.has(id) and not state.owns(str(Ep2ArmoryState.SHOP_AMMO[id])):
 		return false
-	return purse >= int(item["price"])
+	return purse >= _price(item)
 
 
 func _process(delta: float) -> void:
@@ -849,7 +849,7 @@ func _draw() -> void:
 		_text(str(item["note"]), Vector2(left, cy + (16.0 if tall else 12.0)), (10 if compact else 12) if tall else 9, BRASS)
 		var right: float = rect.end.x - 16
 		var label: String = "OWNED" if owned else _lock_note(str(item["id"])) if _lock_note(str(item["id"])) != "" \
-			else "NOT ENOUGH CRYPTO" if purse < int(item["price"]) else "%d %s" % [int(item["price"]), TENDER_NAMES.get(tender, tender.to_upper())]
+			else "%d %s" % [_price(item), TENDER_NAMES.get(tender, tender.to_upper())]     # short or not, the price shows in this tender
 		var ls: int = FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 		var name_fs: int = (15 if compact else 18) if tall else (13 if compact else 15)
 		while name_fs > 8 and FONT.get_string_size(str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > right - ls - left - 8.0:
@@ -946,3 +946,8 @@ func _input(event: InputEvent) -> void:
 		if wheel == MOUSE_BUTTON_WHEEL_DOWN or wheel == MOUSE_BUTTON_WHEEL_UP:
 			index = clampi(index + (1 if wheel == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, _catalogue().size() - 1)
 			get_viewport().set_input_as_handled()
+
+
+## The item's price in the selected tender (its BTC price at Ep2ArmoryState.TOKENS_PER_BTC).
+func _price(item: Dictionary) -> int:
+	return Ep2ArmoryState.price_in(int(item.get("price", 0)), tender)

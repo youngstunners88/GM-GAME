@@ -699,16 +699,18 @@ func _perform_conversation_action(action: String) -> void:
 			horse_bought.emit(_deal_paid, _deal_credit)
 
 
+## The first tender that covers `amount` BTC at its own worth (Ep2ArmoryState.TOKENS_PER_BTC: two BTC is sixty ETH).
 func _tender_for(amount: int) -> String:
 	for token_variant in Ep2ArmoryState.ARMORY_TENDER:
 		var token: String = str(token_variant)
-		if GameManager.purse_balance(token) >= amount: return token
+		if GameManager.purse_balance(token) >= Ep2ArmoryState.price_in(amount, token): return token
 	return ""
 
 
+## Charge `amount` BTC worth; returns the BTC worth paid (0 when nothing could pay).
 func _charge(amount: int) -> int:
 	var token: String = _tender_for(amount)
-	if token == "" or not GameManager.purse_spend(token, amount): return 0
+	if token == "" or not GameManager.purse_spend(token, Ep2ArmoryState.price_in(amount, token)): return 0
 	return amount
 
 
