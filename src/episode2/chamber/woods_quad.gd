@@ -190,6 +190,8 @@ const OBSTACLE_ROAD_CLEAR := 0.6
 ## Rocks and fallen snags, solid for Lil Blunt (built with the forest chunks).
 var _obstacles := Ep2GroundObstacles.new()
 var _sneak_pts := PackedVector3Array()
+var _road_corridor: Dictionary = {}                  # Ep2GroundObstacles.corridor() of the quad road / the sneak trail
+var _trail_corridor: Dictionary = {}
 const FOREST_HALF_W := 70.0                          # the wood runs this far either side of the trail / road
 const TREE_CELL := 8.0                               # spatial grid for trunk collision, sight lines and bullets
 
@@ -766,9 +768,9 @@ func _place_obstacle(xf: Transform3D, is_log: bool) -> bool:
 		var axis: Vector3 = xf.basis.x * 3.0                   # basis.x carries the scale: the half length
 		a = o - Vector2(axis.x, axis.z)
 		b = o + Vector2(axis.x, axis.z)
-	if Ep2GroundObstacles.crosses(a, b, r, _ride_pts, ROAD_HALF + OBSTACLE_ROAD_CLEAR):
+	if Ep2GroundObstacles.crosses(a, b, r, _road_corridor, ROAD_HALF + OBSTACLE_ROAD_CLEAR):
 		return false
-	if Ep2GroundObstacles.crosses(a, b, r, _sneak_pts, TRAIL_HALF + OBSTACLE_ROAD_CLEAR):
+	if Ep2GroundObstacles.crosses(a, b, r, _trail_corridor, TRAIL_HALF + OBSTACLE_ROAD_CLEAR):
 		return false
 	if is_log:
 		_obstacles.add_log(a, b, r, top)
@@ -1185,6 +1187,8 @@ func is_quad_hidden() -> bool:
 func _build_ride_path() -> void:
 	_ride_pts = _smooth(RIDE_TRAIL, 1.5)
 	_sneak_pts = _smooth(SNEAK_TRAIL, 1.5)
+	_road_corridor = Ep2GroundObstacles.corridor(_ride_pts)
+	_trail_corridor = Ep2GroundObstacles.corridor(_sneak_pts)
 	_ride_len = PackedFloat32Array()
 	var acc: float = 0.0
 	_ride_len.append(0.0)

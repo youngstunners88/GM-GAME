@@ -86,16 +86,28 @@ func ground_at(p: Vector3) -> float:
 	return best
 
 
-## Does a capsule (a->b, radius r) come within `clear` of the polyline `pts` (Vector3 x,z)? Build time only.
-static func crosses(a: Vector2, b: Vector2, r: float, pts: PackedVector3Array, clear: float) -> bool:
-	var lo: float = minf(a.y, b.y) - r - clear - 2.0
-	var hi: float = maxf(a.y, b.y) + r + clear + 2.0
+## A polyline (Vector3 x,z points) bucketed by CELL so a footprint test touches only the few segments near it. Build once per road.
+static func corridor(pts: PackedVector3Array) -> Dictionary:
+	var out: Dictionary = {}
 	for i in range(1, pts.size()):
 		var p0 := Vector2(pts[i - 1].x, pts[i - 1].z)
 		var p1 := Vector2(pts[i].x, pts[i].z)
-		if maxf(p0.y, p1.y) < lo or minf(p0.y, p1.y) > hi:
-			continue
-		var cp: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, p0, p1)
-		if cp.size() == 2 and cp[0].distance_to(cp[1]) < r + clear:
-			return true
+		for cx in range(floori(minf(p0.x, p1.x) / CELL), floori(maxf(p0.x, p1.x) / CELL) + 1):
+			for cz in range(floori(minf(p0.y, p1.y) / CELL), floori(maxf(p0.y, p1.y) / CELL) + 1):
+				var k := Vector2i(cx, cz)
+				if not out.has(k):
+					out[k] = []
+				(out[k] as Array).append([p0, p1])
+	return out
+
+
+## Does a capsule (a->b, radius r) come within `clear` of a corridor (see corridor())? Build time only.
+static func crosses(a: Vector2, b: Vector2, r: float, road: Dictionary, clear: float) -> bool:
+	var pad: float = r + clear
+	for cx in range(floori((minf(a.x, b.x) - pad) / CELL), floori((maxf(a.x, b.x) + pad) / CELL) + 1):
+		for cz in range(floori((minf(a.y, b.y) - pad) / CELL), floori((maxf(a.y, b.y) + pad) / CELL) + 1):
+			for sg in road.get(Vector2i(cx, cz), []):
+				var cp: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, sg[0], sg[1])
+				if cp.size() == 2 and cp[0].distance_to(cp[1]) < pad:
+					return true
 	return false

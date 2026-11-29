@@ -151,13 +151,14 @@ func _item3_obstacles(wood: WoodsQuadChamber) -> void:
 	var on_road: int = 0
 	var a_log: Array = []
 	var a_rock: Array = []
+	var road_c: Dictionary = Ep2GroundObstacles.corridor(wood._ride_pts)
 	for cell in obs._cells.values():
 		for o in cell:
 			if (o[0] as Vector2) != (o[1] as Vector2):
 				if a_log.is_empty() and float(o[3]) > 0.7: a_log = o
 			elif a_rock.is_empty() and float(o[3]) > 0.9 and float(o[2]) > 0.6:
 				a_rock = o
-			if Ep2GroundObstacles.crosses(o[0], o[1], o[2], wood._ride_pts, WoodsQuadChamber.ROAD_HALF):
+			if Ep2GroundObstacles.crosses(o[0], o[1], o[2], road_c, WoodsQuadChamber.ROAD_HALF):
 				on_road += 1
 	for mmi in wood._visuals.find_children("*", "MultiMeshInstance3D", true, false):
 		if (mmi as MultiMeshInstance3D).multimesh.mesh == wood._kit_meshes.get("Snag"):
