@@ -16,6 +16,10 @@ var trunk_diameter: float = 0.0
 var canopy_radius: float = 0.0
 var height: float = 0.0
 var triangles: int = 0
+## U5 (2026-11-29): the far tree (past LOD_FAR the near wood and crown hand over to a trunk and a few big cards) and its cost.
+const LOD_FAR := 60.0
+var triangles_far: int = 0
+var _far := SurfaceTool.new()
 var _rng := RandomNumberGenerator.new()
 var _wood := SurfaceTool.new()
 var _leaf := SurfaceTool.new()
@@ -28,6 +32,7 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	_size = size
 	_wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_far.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base_r: float = 0.76 * size
 	trunk_diameter = base_r * 2.0
 	# the trunk: short and heavy, a little lean, forking at about 3.6 m
@@ -61,25 +66,67 @@ func build(seed_value: int, size: float = 1.0) -> void:
 		for k in int(c[1]):
 			var p: Vector3 = c[0] + _in_ball(1.35 * size)
 			_card(p, centre, _rng.randf_range(2.4, 3.3) * size, top)
-	for k in 70:
+	# the shell closes the gaps round the SIDES of the dome only: its old upper cards stood proud of the clusters as a bump on the crown's top
+	for k in 56:
 		var dir: Vector3 = _in_ball(1.0).normalized()
-		dir.y = absf(dir.y) * 0.75 + 0.1
+		dir.y = clampf(absf(dir.y) * 0.5 + 0.05, 0.05, 0.45)
 		var p: Vector3 = centre + Vector3(dir.x * canopy_radius * 0.8, (dir.y - 0.2) * (top - centre.y + 1.5), dir.z * canopy_radius * 0.8)
+		p.y = minf(p.y, top - 0.6 * size)
 		_card(p, centre, _rng.randf_range(2.8, 3.6) * size, top)
+	# inner fill: a second, smaller card size deep in the crown, so looking up through it reads as leaves, not sky between big cards
+	for k in 30:
+		var p: Vector3 = centre + _in_ball(canopy_radius * 0.5) * Vector3(1.0, 0.45, 1.0)
+		_card(p, centre, _rng.randf_range(1.3, 1.9) * size, top)
+	# the far tree: the trunk as a plain tapered post and the crown as a few big cards over the same dome (LOD_FAR and beyond)
+	for k in 26:
+		var dir: Vector3 = _in_ball(1.0).normalized()
+		dir.y = absf(dir.y) * 0.6 + 0.1
+		var p: Vector3 = centre + Vector3(dir.x * canopy_radius * 0.62, (dir.y - 0.15) * (top - centre.y + 1.0), dir.z * canopy_radius * 0.62)
+		_card(p, centre, _rng.randf_range(5.0, 6.4) * size, top, _far)
 	height = top + 2.0 * size
 	var wood_mesh: ArrayMesh = _wood.commit()
 	var leaf_mesh: ArrayMesh = _leaf.commit()
+	var far_mesh: ArrayMesh = _far.commit()
 	triangles = (_count(wood_mesh) + _count(leaf_mesh)) / 3
+	var post := CylinderMesh.new()
+	post.top_radius = base_r * 0.6
+	post.bottom_radius = base_r
+	post.height = 3.9 * size
+	post.radial_segments = 7
+	post.rings = 1
+	post.cap_top = false
+	post.cap_bottom = false
+	triangles_far = _count(far_mesh) / 3 + 7 * 2 * 2
+	var bark: StandardMaterial3D = _bark()
+	var leaves: Material = _foliage()
 	var wood := MeshInstance3D.new()
 	wood.name = "OakWood"
 	wood.mesh = wood_mesh
-	wood.material_override = _bark()
+	wood.material_override = bark
 	add_child(wood)
 	var crown := MeshInstance3D.new()
 	crown.name = "OakCrown"
 	crown.mesh = leaf_mesh
-	crown.material_override = _foliage()
+	crown.material_override = leaves
 	add_child(crown)
+	var far_wood := MeshInstance3D.new()
+	far_wood.name = "OakWoodFar"
+	far_wood.mesh = post
+	far_wood.material_override = bark
+	far_wood.position = Vector3(0, 1.95 * size, 0)
+	add_child(far_wood)
+	var far_crown := MeshInstance3D.new()
+	far_crown.name = "OakCrownFar"
+	far_crown.mesh = far_mesh
+	far_crown.material_override = leaves
+	add_child(far_crown)
+	for near in [wood, crown]:
+		(near as GeometryInstance3D).visibility_range_end = LOD_FAR
+		(near as GeometryInstance3D).visibility_range_end_margin = 4.0
+	for far in [far_wood, far_crown]:
+		(far as GeometryInstance3D).visibility_range_begin = LOD_FAR
+		(far as GeometryInstance3D).visibility_range_begin_margin = 4.0
+		(far as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _count(m: ArrayMesh) -> int:
@@ -109,7 +156,7 @@ func _limb(from: Vector3, dir: Vector3, length: float, r0: float, depth: int) ->
 		p += d * length / float(segs)
 		pts.append(p)
 		radii.append(lerpf(r0, maxf(0.035, r0 * 0.22), t))
-	_tube(pts, radii, 9 if depth >= 2 else 6, false)
+	_tube(pts, radii, 9 if depth >= 2 else (6 if depth == 1 else 4), false)     # the last twigs as 4-sided: hidden in the crown (U5 budget)
 	if depth > 0:
 		var kids: int = 4 if depth >= 2 else 2
 		for k in kids:
@@ -170,7 +217,9 @@ func _tube(pts: Array, radii: Array, sides: int, roots: bool) -> void:
 
 ## One leaf-cluster card, facing out of the crown; its shading normal leans outward from the crown's centre so the canopy reads as a mass
 ## lit from above, and its tone darkens toward the crown's core and underside.
-func _card(p: Vector3, centre: Vector3, s: float, top: float) -> void:
+func _card(p: Vector3, centre: Vector3, s: float, top: float, st: SurfaceTool = null) -> void:
+	if st == null:
+		st = _leaf
 	var out: Vector3 = (p - centre + Vector3(0, 0.6, 0)).normalized()
 	var face: Vector3 = (out + _in_ball(0.55)).normalized()
 	var roll: float = _rng.randf_range(-0.7, 0.7)
@@ -181,16 +230,19 @@ func _card(p: Vector3, centre: Vector3, s: float, top: float) -> void:
 	var shade_n: Vector3 = (out * 0.75 + face * 0.25).normalized()
 	var depth: float = clampf((p - centre).length() / maxf(1.0, canopy_radius), 0.0, 1.0)
 	var lift: float = clampf((p.y - (centre.y - 3.0)) / maxf(1.0, top - centre.y + 3.0), 0.0, 1.0)
-	var tone: float = 0.55 + 0.3 * depth + 0.2 * lift
+	# baked occlusion: a card close to the trunk and limbs (the crown's core, over the fork) gets less sky than one at the rim
+	var trunk_d: float = clampf(Vector2(p.x, p.z).length() / maxf(1.0, canopy_radius * 0.7), 0.0, 1.0)
+	var ao: float = lerpf(0.62, 1.0, trunk_d * trunk_d * (3.0 - 2.0 * trunk_d))
+	var tone: float = (0.55 + 0.3 * depth + 0.2 * lift) * ao
 	var col := Color(tone, tone, tone * 0.96)
 	var h: float = s * 0.5
 	var corners := [[-h, -h, Vector2(0, 1)], [h, -h, Vector2(1, 1)], [h, h, Vector2(1, 0)], [-h, h, Vector2(0, 0)]]
 	for idx in [0, 1, 2, 0, 2, 3]:
 		var c: Array = corners[idx]
-		_leaf.set_color(col)
-		_leaf.set_normal(shade_n)
-		_leaf.set_uv(c[2])
-		_leaf.add_vertex(p + right * float(c[0]) + upv * float(c[1]))
+		st.set_color(col)
+		st.set_normal(shade_n)
+		st.set_uv(c[2])
+		st.add_vertex(p + right * float(c[0]) + upv * float(c[1]))
 
 
 func _bark() -> StandardMaterial3D:
