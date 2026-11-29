@@ -71,6 +71,83 @@ func _arm_report(folk: Ep2TownFolk) -> Array:
 	return out
 
 
+## THE HEIST (brief 2026-11-29): Jack and his crew take the week's pot (GOLD + Bitcoin), leave together and drive off on the surrey.
+## Steps the room 30 times a second, the way _advance does, and measures the beat as it plays.
+func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
+	var hz: Node = house.heist
+	check("the recognition turns into a robbery: Jack and his crew move on the week's pot (beat FLEE, phase steal)",
+		house.phase == "steal" and road.get_beat_name() == "FLEE" and house.jack.is_walking(), house.phase)
+	check("the floor erupts, it does not hush, while the pot is taken", is_equal_approx(house.murmur_target(), house.MURMUR_BED + house.MURMUR_SWELL),
+		str(house.murmur_target()))
+	var movers: Array = [house.jack] + hz.crew
+	var others: Array = []
+	for f in house._folk:
+		if not movers.has(f) and f != hz.driver:
+			others.append(f)
+	var moved_early: float = 0.0
+	var closest: float = INF
+	var closest_who: String = ""
+	var t: float = 0.0
+	var showers0: int = house.grand.showers if house.grand != null else 0
+	while house.phase == "steal" and t < 12.0:
+		road.step(1.0 / 30.0)
+		t += 1.0 / 30.0
+		for id in hz.props:
+			if not hz.contacts.has(id):
+				moved_early = maxf(moved_early, (hz.props[id] as Node3D).transform.origin.distance_to(hz.POT[id][1]))
+		for m in movers:
+			if (m as Ep2TownFolk).dead or not (m as Ep2TownFolk).is_walking():
+				continue
+			for o in others:
+				var d: float = Vector2((m as Node3D).position.x - (o as Node3D).position.x, (m as Node3D).position.z - (o as Node3D).position.z).length()
+				if d < closest and not (o as Ep2TownFolk).dead:
+					closest = d
+					closest_who = "%s/%s" % [(m as Node).name, (o as Node).name]
+	var gated: bool = moved_early < 0.001
+	for id in hz.contacts:
+		gated = gated and float(hz.contacts[id]["moved_before"]) < 0.001
+	check("all three pieces of the pot are lifted: the gold strongbox by Jack, the Bitcoin chest and the gold sack by his crew (%d)" % hz.contacts.size(),
+		hz.contacts.size() == 3 and hz._carry.get("gold_box") == house.jack, str(hz.contacts.keys()))
+	check("no piece moved before a hand was on it (contact-gated)", gated, "%.3f m" % moved_early)
+	check("the lift reads: gold showers over the block", house.grand == null or house.grand.showers > showers0)
+	check("on the floor the crew walk round people, not through them (closest %.2f m, %s)" % [closest, closest_who], closest >= 0.45)
+	check("the theft is why they run (FLEE follows the lift)", house.phase == "flee" and road.get_beat_name() == "FLEE", house.phase)
+	check("the room hushes while they run", is_equal_approx(house.murmur_target(), house.MURMUR_HUSH), str(house.murmur_target()))
+	var spread: float = -1.0
+	t = 0.0
+	while hz.phase == "out" and t < 22.0:
+		road.step(1.0 / 30.0)
+		t += 1.0 / 30.0
+		if spread < 0.0 and house.jack.position.x < -11.2:
+			spread = 0.0
+			for f in hz.crew:
+				if not (f as Ep2TownFolk).dead:
+					spread = maxf(spread, (f as Node3D).position.distance_to(house.jack.position))
+	check("they leave as one group: every crewman within 6 m of Jack as he clears the side door (%.1f m)" % spread, spread >= 0.0 and spread < 6.0)
+	check("all four board the surrey beside his driver (%s)" % str(hz.boarded), hz.boarded.size() == 4 and hz.boarded.has("JackHammer"))
+	check("the pot goes with them (all three pieces aboard)", hz.away.size() == 3, str(hz.away.keys()))
+	var start: Vector3 = hz.rig.position
+	var far: float = 0.0
+	var team_pace: float = 0.0
+	t = 0.0
+	while not hz.gone and t < 40.0:
+		road.step(1.0 / 30.0)
+		t += 1.0 / 30.0
+		far = maxf(far, hz.rig.position.distance_to(start))
+		for h in hz._horses:
+			for ap in (h as Node).find_children("*", "AnimationPlayer", true, false):
+				if (ap as AnimationPlayer).current_animation == "horse_walk":
+					team_pace = maxf(team_pace, (ap as AnimationPlayer).speed_scale)
+	check("the surrey drives off in view long enough to read (%.1f s, %.0f m) and is gone" % [hz.ride_seconds, far], hz.gone and hz.ride_seconds >= 6.0 and far > 40.0)
+	check("the team walks at the carriage's pace (horse_walk x%.1f)" % team_pace, team_pace > 2.0)
+	var clear: bool = true
+	for p in hz.ROAD_OUT:
+		var v: Vector3 = p
+		clear = clear and (v.x < -12.5 or v.z > 33.0) and absf(v.x) > 10.0
+	check("the road out keeps off the hall, the lit road in and the visitor carriages", clear)
+	_advance(road, 1.4)                              # the room lets go (AFTER) before he walks out of the front doors
+
+
 func _ready() -> void:
 	print("EP2_LAKE_AUCTION_ROAD")
 	# 1. the river hands on to the lake, flagged, instead of ending the slice
@@ -287,6 +364,51 @@ func _ready() -> void:
 	for piece in ["Auc_Sconce", "Auc_CheckDesk", "Auc_Fiddle", "Auc_FiddleBow", "Auc_Banjo", "Auc_Bass", "Auc_Harmonica"]:
 		kit_ok = kit_ok and house._kit.find_child(piece, true, false) != null
 	check("the CAD kit carries the interior pass and the band's period instruments", kit_ok)
+	# a full house (brief 2026-11-29): twice the answering crowd, nobody standing in anybody, the centre aisle and the stage lip open
+	if ResourceLoader.exists(Ep2AuctionHouse.CROWD_MORE):
+		var crowded: float = INF
+		var pair: String = ""
+		var standing: Array = house._folk.filter(func(f: Node) -> bool: return not (f as Ep2TownFolk).dead and not (f as Ep2TownFolk).is_walking())
+		for i in standing.size():
+			for j in range(i + 1, standing.size()):
+				var a: Node3D = standing[i]
+				var b: Node3D = standing[j]
+				if absf(a.position.y - b.position.y) > 0.6:
+					continue
+				var d: float = Vector2(a.position.x - b.position.x, a.position.z - b.position.z).length()
+				if d < crowded:
+					crowded = d
+					pair = "%s%s/%s%s" % [a.name, a.position, b.name, b.position]
+		var centre_open: bool = true
+		for f in house._crowd:
+			var p: Vector3 = (f as Node3D).position
+			centre_open = centre_open and not (absf(p.x) < 1.3 and p.z > 2.0 and p.z < 23.5)
+		check("a full house: the answering crowd is at least doubled (%d)" % house._crowd.size(), house._crowd.size() >= 2 * (house.BIDDERS.size() + house.WATCHERS.size()) + 9)
+		check("nobody stands inside anybody (closest pair %.2f m, %s)" % [crowded, pair], crowded >= 0.6)
+		check("the centre aisle up to the block stays open", centre_open)
+		# the servers' walks pass people, never through them (COMMON-SENSE RULE)
+		var route_gap: float = INF
+		var route_who: String = ""
+		var walkers: Array = []
+		for sv in house._servers:
+			walkers.append(sv[0])
+		for sv in house.SERVERS:
+			var route: Array = sv[1]
+			for k in route.size():
+				var r0: Vector3 = route[k]
+				var r1: Vector3 = route[(k + 1) % route.size()]
+				for o in standing:
+					if walkers.has(o) or absf((o as Node3D).position.y - r0.y) > 0.6:
+						continue
+					var q := Vector2((o as Node3D).position.x, (o as Node3D).position.z)
+					var a2 := Vector2(r0.x, r0.z)
+					var ab := Vector2(r1.x, r1.z) - a2
+					var u: float = clampf((q - a2).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+					var dd: float = (a2 + ab * u).distance_to(q)
+					if dd < route_gap:
+						route_gap = dd
+						route_who = "%s seg %d by %s%s" % [str(sv[0]), k, (o as Node).name, (o as Node3D).position]
+		check("the servers' walks keep clear of everyone standing (closest %.2f m, %s)" % [route_gap, route_who], route_gap >= 0.55)
 	road._player_pos = road.from_house(Vector3(0.0, 0, 8.0))
 	_advance(road, 0.2)
 	check("inside the hall Renegade starts calling (HALL)", road.get_beat_name() == "HALL" and house.phase == "calls", road.get_beat_name())
@@ -296,6 +418,24 @@ func _ready() -> void:
 	var grand_ok: bool = not ResourceLoader.exists(Ep2AuctionHouse.SPECTACLE) or (house.grand != null
 		and house.grand.find_children("GMLogo*", "MeshInstance3D", true, false).size() == 3 and house.grand.jets_fired >= 1
 		and house.grand.find_children("*", "CPUParticles3D", true, false).size() >= 2 + 4 + Ep2AuctionHouse.SCONCES.size())
+	if ResourceLoader.exists(Ep2AuctionHouse.GRAND_DRESS):
+		var dressed: bool = house.dress != null
+		for piece in ["StageDrapeL", "StageDrapeR", "Valance", "StageSkirt", "AisleRunner", "Pennants8", "Pennants14", "Pennants20"]:
+			dressed = dressed and house.dress.pieces.has(piece)
+		check("a grand claim night, not a flat box: velvet drapes and valance framing the block, a pleated stage skirt, the aisle runner, pennants overhead",
+			dressed, str(house.dress.pieces.keys()) if house.dress != null else "no dress")
+	if ResourceLoader.exists(Ep2AuctionHouse.OAK):
+		var oak_ok: bool = house.oaks.size() == 2
+		var oak_detail: String = ""
+		for oak in house.oaks:
+			var o: Node3D = oak
+			oak_detail += "[%.2f m trunk, %.1f m canopy, %.1f m tall, %d tris] " % [o.trunk_diameter, o.canopy_radius * 2.0, o.height, o.triangles]
+			oak_ok = oak_ok and o.trunk_diameter >= 1.2 and o.canopy_radius * 2.0 >= 14.0 and o.height >= 10.0 and o.triangles <= 8000
+			# landmarks, not obstacles: off the lit road in (|x| > 3 + canopy is overhead), clear of the visitor rigs, the tents and the road out
+			oak_ok = oak_ok and absf(o.position.x) > 12.0
+			for v in house.VISITORS:
+				oak_ok = oak_ok and Vector2(o.position.x, o.position.z).distance_to(Vector2((v[1] as Vector3).x, (v[1] as Vector3).z)) > 6.0
+		check("two landmark oaks at the gate: thick trunks, wide canopies, off the road and clear of the carriages %s" % oak_detail, oak_ok)
 	check("a grand event: three GM logo discs, two braziers, four flame jets that fired on the first call, a flame in every lantern", grand_ok,
 		str(house.grand.jets_fired) if house.grand != null else "no grand layer")
 	# the instrumentalists really play (founder 2026-11-17): both hands reach the instrument the body holds, every frame
@@ -380,9 +520,12 @@ func _ready() -> void:
 		and house.CALL_GAP < house.CHEER_COOLDOWN, "%d then %d" % [first_cheers, house.cheers_played])
 	check("Jack Hammer is recognised (JACK)", road.get_beat_name() == "JACK", road.get_beat_name())
 	_advance(road, 3.9 * house.JACK_LINES.size() + 0.3)
-	check("he flees (FLEE): running, the side door swings", road.get_beat_name() == "FLEE" and house.jack.is_walking(), road.get_beat_name())
-	check("the room hushes while Jack runs", is_equal_approx(house.murmur_target(), house.MURMUR_HUSH), str(house.murmur_target()))
-	_advance(road, 14.0)
+	if house.heist != null:
+		_heist_checks(road, house)
+	else:
+		check("he flees (FLEE): running, the side door swings", road.get_beat_name() == "FLEE" and house.jack.is_walking(), road.get_beat_name())
+		check("the room hushes while Jack runs", is_equal_approx(house.murmur_target(), house.MURMUR_HUSH), str(house.murmur_target()))
+		_advance(road, 14.0)
 	check("he is gone and the auction carries on (AFTER), alive", road.get_beat_name() == "AFTER" and not house.jack.visible and not house.jack.dead, road.get_beat_name())
 	check("no teleport, no hand-off while he was in the hall", res.is_empty())
 	road._player_pos = road.from_house(Vector3(0.0, 0, -1.5))
@@ -392,8 +535,19 @@ func _ready() -> void:
 	# a shot inside is pressure: Jack runs at once and is never killed here
 	road.setup(0, [], 0)
 	check("a retry puts Jack back at the claim board", house.phase == "" and house.jack.visible and house.jack.position.distance_to(house.JACK_MARK) < 0.2)
+	if house.heist != null:
+		var hz: Node = house.heist
+		var home_ok: bool = true
+		for id in hz.props:
+			home_ok = home_ok and (hz.props[id] as Node3D).visible and (hz.props[id] as Node3D).transform.origin.distance_to((hz.POT[id][1] as Vector3)) < 0.01
+		for f in hz.crew:
+			home_ok = home_ok and not (f as Ep2TownFolk).dead and (f as Ep2TownFolk).visible
+		check("a retry puts the pot back on the block, the crew at their marks and the surrey at the wall with its driver",
+			home_ok and hz.rig != null and hz.rig.visible and hz.rig.position.distance_to(hz.RIG_AT) < 0.01 and hz.phase == "" and not hz.gone)
 	var eye: Vector3 = house.jack.position + Vector3(0, 1.0, -4.0)
-	check("a round at Jack sends him running, not down", house.shot(eye, Vector3(0, 0, 1)) and house.phase == "flee" and not house.jack.dead)
+	check("a round at Jack sends him running, not down (straight for the pot when his crew is in the room)",
+		house.shot(eye, Vector3(0, 0, 1)) and house.phase == ("steal" if house.heist != null else "flee") and not house.jack.dead
+		and (house.heist == null or house.jack.walk_clip == "Run"), house.phase)
 	road.queue_free()
 	print("EP2_LAKE_AUCTION_ROAD: %d checks, %d FAIL" % [checks, failures])
 	if failures == 0:

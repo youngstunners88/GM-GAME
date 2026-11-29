@@ -125,6 +125,37 @@ func _ready() -> void:
 			var e2: Vector3 = road.from_house(eye_l2)
 			var t2: Vector3 = road.from_house(at_c)
 			shots.append([row[0], e2, atan2(t2.x - e2.x, t2.z - e2.z), -0.12, 0.4, "swell"])
+	if OS.get_cmdline_user_args().has("heist"):     # 2026-11-29 grand heist: the oaks at the gate, the pot, the grab, out the side door, the surrey away
+		var aim := func(eye_l: Vector3, at_l: Vector3) -> Array:
+			var e: Vector3 = road.from_house(eye_l)
+			var t: Vector3 = road.from_house(at_l)
+			var flat: float = Vector2(t.x - e.x, t.z - e.z).length()
+			return [e, atan2(t.x - e.x, t.z - e.z), atan2(at_l.y - 1.6, flat)]
+		shots = []
+		for row in [["60_oaks_approach", Vector3(0.0, 0, -86.0), Vector3(0.0, 5.0, -40.0), 0.4],
+				["61_oak_left", Vector3(-4.0, 0, -62.0), Vector3(-18.5, 6.5, -49.0), 0.4],
+				["62_oak_right_gate", Vector3(4.0, 0, -50.0), Vector3(19.5, 6.0, -39.5), 0.4],
+				["63_pot_on_block", Vector3(-1.2, 0, 19.6), Vector3(-2.9, 1.3, 24.3), 0.6],
+				["73_hall_from_door", Vector3(0.0, 0, 3.2), Vector3(0.0, 3.2, 28.0), 0.3],
+				["74_hall_floor", Vector3(3.0, 0, 10.5), Vector3(-1.5, 2.2, 27.0), 0.3],
+				["75_bleachers_right", Vector3(-1.0, 0, 12.0), Vector3(9.6, 1.8, 12.0), 0.3],
+				["76_standing_room", Vector3(0.0, 0, 9.5), Vector3(-4.8, 1.4, 5.2), 0.3],
+				["77_porch", Vector3(0.0, 0, -9.0), Vector3(0.0, 2.6, 2.0), 0.3],
+				["64_jack_moves", Vector3(1.2, 0, 16.5), Vector3(-4.0, 1.2, 22.0), 29.1],
+				["65_the_grab", Vector3(-0.6, 1.1, 26.4), Vector3(-3.0, 1.0, 23.6), 3.2],
+				["66_lifted", Vector3(-0.6, 1.1, 26.4), Vector3(-3.2, 1.1, 23.4), 1.0],
+				["67_out_the_door", Vector3(-6.0, 0, 16.8), Vector3(-11.0, 1.4, 26.0), 2.4],
+				["68_boarding", Vector3(-13.4, 0, 19.0), Vector3(-17.0, 1.7, 25.4), 2.0],
+				["69_aboard", Vector3(-13.4, 0, 19.0), Vector3(-17.0, 1.9, 25.6), 1.6],
+				["69b_surrey_close", Vector3(-14.2, 0, 27.9), Vector3(-17.0, 1.9, 25.4), 0.2],
+				["70_drive_off", Vector3(-13.4, 0, 19.0), Vector3(-18.5, 1.6, 33.0), 2.0],
+				["71_away", Vector3(-13.4, 0, 19.0), Vector3(-30.0, 2.0, 54.0), 5.0],
+				["72_after", Vector3(0.0, 0, 9.0), Vector3(0.0, 2.0, 24.0), 14.0]]:
+			var v: Array = aim.call(row[1], row[2])
+			shots.append([row[0], v[0], v[1], v[2], row[3]])
+	if OS.get_cmdline_user_args().has("topdown"):   # floor plan from the rafters: where people stand, the aisle, the exit lane (crowd layout)
+		shots = [["80_floor_plan_front", road.from_house(Vector3(0.0, 13.0, 9.0)), road.ROAD_YAW, -1.25, 0.6],
+			["81_floor_plan_back", road.from_house(Vector3(0.0, 13.0, 20.0)), road.ROAD_YAW, -1.3, 0.2]]
 	for s in shots:
 		if s.size() > 5 and s[5] == "swell" and road.house() != null:
 			road.house()._swell = 1.0

@@ -542,7 +542,8 @@ func _on_beat_entered(b: int) -> void:
 		Beat.HALL: _hud.objective = "The Gold Rush Auction · find a place on the floor and watch the block."
 		Beat.JACK: _hud.objective = "That's Jack Hammer, by the claim board."
 		Beat.FLEE: _hud.objective = "Jack Hammer is running for the side door!"
-		Beat.AFTER: _hud.objective = "Jack Hammer rode for the rail line. Leave by the front doors when you're ready."
+		Beat.AFTER: _hud.objective = ("Jack Hammer's crew drove off for the rail line with the pot." if _house != null and _house.heist != null
+			else "Jack Hammer rode for the rail line.") + " Leave by the front doors when you're ready."
 
 
 func start_rig(_payment: String = "") -> bool:
@@ -773,7 +774,14 @@ func _on_house_phase(phase: String) -> void:
 	match phase:
 		"calls": _advance_to(Beat.HALL)
 		"jack": _advance_to(Beat.JACK)
-		"flee": _advance_to(Beat.FLEE)
+		"steal":
+			_advance_to(Beat.FLEE)
+			_hud.objective = "Jack Hammer and his crew are robbing the pot - the GOLD and the Bitcoin!"
+		"flee":
+			if _beat != Beat.FLEE:
+				_advance_to(Beat.FLEE)
+			if _house != null and _house.heist != null:
+				_hud.objective = "They're out the side door with the pot - a surrey is waiting!"
 		"after": _advance_to(Beat.AFTER)
 		"left":
 			_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "road_mounted": _mounted,

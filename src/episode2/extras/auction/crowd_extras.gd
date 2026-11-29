@@ -65,7 +65,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	var swell: float = float(_house.get("_swell")) if _house != null and "_swell" in _house else 0.0
 	var phase: String = str(_house.get("phase")) if _house != null and "phase" in _house else ""
-	var jack_here: bool = phase == "jack"
+	var jack_here: bool = phase in ["jack", "steal"]
 	for e in extras:
 		if not is_instance_valid(e.folk):
 			continue

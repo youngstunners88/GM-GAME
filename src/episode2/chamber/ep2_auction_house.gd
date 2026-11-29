@@ -6,7 +6,7 @@ extends Node3D
 ## Built INSIDE AuctionRoadChamber, so lake -> road -> grounds -> hall is one space: no door trigger, no swap, no teleport.
 ## Local frame: origin = the porch's front edge (road s = AuctionRoadChamber.PORCH_S), +z = the road's forward (into the hall), +x = right.
 ## The collision numbers mirror the CAD script's (W, D, DOOR_W, SIDE_DOOR_*, STAGE_*): change both together.
-## Phases: "" outside -> "calls" (inside: Renegade works the room) -> "jack" (recognition) -> "flee" -> "after" -> "left" (out the front).
+## Phases: "" outside -> "calls" (inside: Renegade works the room) -> "jack" (recognition) -> "steal" (the pot, heist.gd) -> "flee" -> "after" -> "left" (out the front).
 
 signal phase_changed(phase: String)
 
@@ -76,7 +76,7 @@ const JACK_LINES := [
 const FLEE_LINE := "JACK HAMMER: Another day, auctioneer."
 const PRESSURE_LINE := "RENEGADE: Lead in my hall?! There he goes - the one-eyed gent's running!"
 const AFTER_LINES := [
-	"LIL BLUNT: He's riding for the rail line. 'What's shipping'... he's after the claim shipment.",
+	"LIL BLUNT: The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
 	"RENEGADE: Ladies and gentlemen - THAT is the kind of excitement GOLD buys! Back to the week's lot!",
 ]
 const DOOR_LINE := "DOORMAN: Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot."
@@ -85,10 +85,13 @@ const BIDDERS := [["townsman_clerk", -3.0, 16.0], ["townsman_oldtimer", 3.4, 16.
 const WATCHERS := [["townsman_oldtimer", -5.0, 11.2, 0.0], ["townsman_clerk", 4.6, 11.3, 0.0], ["townswoman_grandma", 9.4, 9.5, 0.9],
 	["townsman_grandfather", -10.2, 14.0, 1.35], ["townsman_bald_worker", 10.2, 15.5, 1.35]]
 const SERVERS := [
-	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-4.2, 0, 17.2), Vector3(0, 0, 13), Vector3(2, 0, 6)], "Talk"],
-	["townsgirl_braided", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(4.6, 0, 20.4), Vector3(7.4, 0, 22.6), Vector3(1, 0, 13)], "Talk"],
-	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-5.2, 0, 21.2)], "Observe"],
-	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.9), Vector3(4.2, 0.12, 0.9)], "Greet"],
+	# 2026-11-29: up the aisle and round the clerk bidder at (-3, 16) - her old legs ran straight through him
+	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk"],
+	# 2026-11-29: out and back between the right-hand bidders - her old legs crossed the bald bidder and cut back through the oldtimer
+	["townsgirl_braided", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
+		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk"],
+	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],         # 2026-11-29: was through the bass player (0.44 m)
+	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],   # 2026-11-29: 0.75 m clear of the doorman, not 0.4
 ]
 
 ## The band (founder 2026-11-16): five, stage-left on the open floor in front of the stage, the woman who sings a step forward.
@@ -103,6 +106,14 @@ const BAND := [
 const BAND_PLAY := "res://src/episode2/extras/auction/band_play.gd"
 const SPECTACLE := "res://src/episode2/extras/auction/spectacle.gd"
 const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # five more people in the hall (MPFB2, streamed)
+## The heist (founder brief 2026-11-29): Jack and his crew take the week's pot - GOLD and Bitcoin - and leave on a surrey. Streamed, by path.
+const HEIST := "res://src/episode2/extras/auction/heist.gd"
+const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"   # drapes, skirt, runner, pennants (brief 2026-11-29)
+const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"   # twenty more townsfolk: a full house (brief 2026-11-29)
+## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
+## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
+const OAK := "res://src/episode2/extras/auction/oak/auction_oak.gd"
+const OAKS := [[Vector3(-18.5, 0, -49.0), 1129, 1.0], [Vector3(19.5, 0, -39.5), 2611, 0.9]]
 const BAND_KIND := {"Auc_Fiddle": "fiddle", "Auc_Banjo": "banjo", "Auc_Bass": "bass", "Auc_Harmonica": "harmonica"}
 const BAND_FACE := Vector3(2.0, 0, 12.0)            # they play to the room, not to the block
 const SCONCES := [[-1, 4.0], [-1, 12.0], [1, 4.0], [1, 12.0], [1, 20.0], [1, 28.0], [-1, 28.6]]      # [wall side, z]
@@ -127,6 +138,9 @@ var _band: Array = []                               # the five players (empty un
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
 var grand: Node3D
+var heist: Node3D                                   # extras/auction/heist.gd once the pack is in (null: the old flee on foot)
+var dress: Node3D                                   # grand_dress.gd once the pack is in
+var oaks: Array = []                                # the gate's landmark oaks (auction_oak.gd)
 var _swell: float = 0.0                             # 1 just after a call or on arrival, decays to 0
 var _tied: Array = []                               # the horses at the hitching rail
 var visitors: Array = []                            # the parked visitor carriages (_visitors)
@@ -180,6 +194,8 @@ func reset() -> void:
 		renegade.place(RENEGADE_MARK)
 		renegade.face_point(Vector3(0, 0, 10))
 		renegade.hold_clip("Idle")
+	if heist != null:
+		heist.call("reset")
 
 
 func _kit_piece(piece: String, pos: Vector3, yaw: float = 0.0, parent: Node3D = self) -> Node3D:
@@ -374,6 +390,10 @@ func _furnish() -> void:
 		grand = load(SPECTACLE).new()
 		add_child(grand)
 		grand.build(SCONCES, W * 0.5)
+	if ResourceLoader.exists(GRAND_DRESS):
+		dress = load(GRAND_DRESS).new()
+		add_child(dress)
+		dress.call("build")
 	if ResourceLoader.exists(CROWD_EXTRAS): add_child(load(CROWD_EXTRAS).new())
 	if _kit_piece("Auc_CheckDesk", DESK) != null:
 		_solid(DESK.x, DESK.z, 0.5, 0.33)
@@ -407,12 +427,29 @@ func _furnish() -> void:
 				(ap as AnimationPlayer).play("horse_stand")
 		_solid(h.position.x, h.position.z, 1.0, 0.45)
 	_visitors()
+	_oaks()
 
 
 ## The claim-night visitors' rigs parked on the grounds (founder brief 2026-11-20; rebuilt by hand 2026-11-23, "option 5": same slots and the
 ## same exuberant size, but real carriages - spoked wheels, springs, mouldings, gilt METAL, glass, velvet - and real horses). Each GLB is the
 ## carriage alone with Hitch_<i> empties; the rigged town horse is hitched on each in harness (Ep2CarriageLook) with its own idle.
 ## All of them sit clear of the lamp-lit road (|x| < 4.6) and the hitching rail; every body and every horse is a solid.
+## The landmark oaks: big canopies at the gate so the grounds read as a place of weight from the road in (brief 2026-11-29). Trunks are solid.
+func _oaks() -> void:
+	if not Ep2Extras.has(OAK):
+		return
+	for row in OAKS:
+		var oak: Node3D = load(OAK).new()
+		oak.name = "LandmarkOak%d" % oaks.size()
+		add_child(oak)
+		oak.position = row[0]
+		oak.rotation.y = float(row[1] % 628) / 100.0
+		oak.call("build", int(row[1]), float(row[2]))
+		var r: float = float(oak.get("trunk_diameter")) * 0.5
+		_solid((row[0] as Vector3).x, (row[0] as Vector3).z, r, r)
+		oaks.append(oak)
+
+
 func _visitors() -> void:
 	var lit := false
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
@@ -509,6 +546,8 @@ func _people() -> void:
 		var f: Ep2TownFolk = _person(row[0], Vector3(row[1], row[3] if row[3] > 0.0 else 0.12, row[2]))      # the floor, or a seating tier
 		f.face_point(RENEGADE_MARK)
 		_crowd.append(f)
+	if Ep2Extras.has(CROWD_MORE):
+		_crowd.append_array(load(CROWD_MORE).populate(self))
 	for row in SERVERS:
 		var route: Array = row[1]
 		var f: Ep2TownFolk = _person(row[0], route[0] + Vector3(0, 0.12, 0), 1.68)
@@ -524,6 +563,11 @@ func _people() -> void:
 		_folk.append(s[0])
 	_build_band()
 	_folk.append_array(_band)                           # stepped and shootable like everyone else, but not part of the answering crowd
+	if Ep2Extras.has(HEIST):
+		heist = load(HEIST).new()
+		add_child(heist)
+		heist.call("setup", self)
+		_folk.append_array(heist.call("people"))      # his crew and his driver: people, stepped and shootable
 	_side_door = Node3D.new()
 	_side_door.position = Vector3(-W * 0.5 + 0.1, 0.12, SIDE_DOOR_Z - SIDE_DOOR_W * 0.5)
 	add_child(_side_door)
@@ -658,7 +702,10 @@ func collide(p: Vector3, can_step: bool = false) -> Vector3:
 func pressure() -> void:
 	if built and phase in ["", "calls", "jack"]:
 		_say(PRESSURE_LINE if renegade != null and not renegade.dead else FLEE_LINE, 3.5)
-		_flee()
+		if heist != null:
+			_steal(true)                                # he does not wait for the floor: he snatches the pot at a run
+		else:
+			_flee()
 
 
 ## A round along (eye, dir) in local space: a person falls (COMMON-SENSE RULE); Jack is never killed here - the shot sends him running.
@@ -703,6 +750,8 @@ func murmur_target() -> float:
 		return MURMUR_OFF
 	if phase == "flee":
 		return MURMUR_HUSH
+	if phase == "steal":
+		return MURMUR_BED + MURMUR_SWELL                # the floor erupts: the pot is going
 	return MURMUR_BED + MURMUR_SWELL * _swell
 
 
@@ -722,11 +771,37 @@ func _set_phase(p: String) -> void:
 	phase_changed.emit(p)
 
 
+## Jack and his crew move on the pot (heist.gd): the floor turns to them, scrambles back from the block, and the room hears it.
+func _steal(fast: bool = false) -> void:
+	if phase in ["steal", "flee", "after", "left"] or heist == null:
+		return
+	_set_phase("steal")
+	heist.call("begin", fast)
+	_sound("town_panic_00.ogg", Vector3(-2.5, 1.5, 21.0), false, 7.0).play()
+	for f in _crowd:
+		var folk: Ep2TownFolk = f
+		if folk.dead:
+			continue
+		folk.face_point(jack.position)
+		folk.play_clip("Alert")
+		var away: Vector3 = folk.position - Vector3(-3.0, folk.position.y, 24.0)
+		if away.length() < 9.0 and folk.position.y < 0.5:          # the floor, not the seating tiers: a step back from the block
+			folk.walk_to(folk.position + Vector3(away.x, 0, away.z).normalized() * 0.8, 1.6)
+
+
 func _flee() -> void:
 	if phase in ["flee", "after", "left"] or jack == null:
 		return
 	_set_phase("flee")
 	_door_swing = 0.0
+	if heist != null:
+		_say(FLEE_LINE, 2.5)
+		heist.call("flee")
+		for f in _crowd:
+			if not (f as Ep2TownFolk).dead:
+				(f as Ep2TownFolk).face_point(jack.position)
+				(f as Ep2TownFolk).play_clip("Alert")
+		return
 	jack.walk_clip = "Run"
 	jack.walk_path([Vector3(-9.8, 0.12, SIDE_DOOR_Z - 0.6), Vector3(-W * 0.5 - 1.5, 0.12, SIDE_DOOR_Z), Vector3(-W * 0.5 - 9.0, 0, SIDE_DOOR_Z + 9.0),
 		Vector3(-W * 0.5 - 30.0, 0, SIDE_DOOR_Z + 30.0)], 5.2)
@@ -744,6 +819,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 	for f in _folk + [jack]:
 		if f != null:
 			(f as Ep2TownFolk).step(delta)
+	if heist != null:
+		heist.call("tick", delta)                    # after the steps: seated riders and carried props win over the walk
 	_tick_servers(delta)
 	_tick_reactions(delta)
 	_tick_murmur(delta)
@@ -785,12 +862,19 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 					renegade.play_clip("Point")
 					renegade.face_point(jack.position)
 			if _t > 3.9 * JACK_LINES.size():
-				_say(FLEE_LINE, 2.5)
-				_flee()
+				if heist != null:
+					_steal()
+				else:
+					_say(FLEE_LINE, 2.5)
+					_flee()
 		"flee":
 			_door_swing = minf(1.0, _door_swing + delta * 3.0) if jack.position.z > SIDE_DOOR_Z - 2.0 or jack.position.x < -9.0 else _door_swing
 			_side_door.rotation.y = -1.9 * _door_swing
-			if not jack.is_walking():
+			if heist != null:
+				if bool(heist.get("gone")):
+					jack.visible = false
+					_set_phase("after")
+			elif not jack.is_walking():
 				jack.visible = false
 				if _gallop.stream != null: _gallop.play()
 				_set_phase("after")
