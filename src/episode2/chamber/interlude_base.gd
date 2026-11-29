@@ -582,7 +582,12 @@ func _apply_music() -> void:
 	if music_path == "":
 		return
 	var am: Node = get_node_or_null("/root/AudioManager")
-	if am and am.has_method("play_room_music"):
+	# A song still playing (the hideout's, walking straight through into the lift) is crossfaded out under the new one, never cut
+	# (Ep2SectionMusic, founder 2026-11-29). From silence (after a film or a card) the room's song simply fades up as before.
+	var playing: AudioStreamPlayer = am.get("current_music_player") if am != null else null
+	if playing != null and is_instance_valid(playing) and playing.playing:
+		Ep2SectionMusic.enter(self, music_path)
+	elif am and am.has_method("play_room_music"):
 		am.play_room_music(music_path, 2.5)
 
 

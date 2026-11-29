@@ -643,21 +643,58 @@ func _surface_outside() -> void:
 	_mine_environment = _env_node.environment
 
 
+## Founder 2026-11-29: the light change entering the wood was "strange / sliding". It was one frame: the whole Environment, the sun's
+## angle and the gun's exposure swapped at TOP_Y - 0.5. Now the shaft's lantern grade turns into the wood's golden hour over the last
+## SURFACE_BLEND_M of the climb: every number of the environment eased, the two suns cross-faded at their own fixed angles (nothing swings,
+## so no shadow slides), the held gun's exposure eased the same way. At the top it is exactly the wood's light, so the hand-over is invisible.
+const SURFACE_BLEND_M := 7.0
+const _ENV_BLEND_COLORS := ["ambient_light_color", "fog_light_color"]
+const _ENV_BLEND_FLOATS := ["ambient_light_energy", "fog_light_energy", "fog_density", "fog_sun_scatter", "fog_sky_affect", "tonemap_exposure",
+	"tonemap_white", "glow_intensity", "glow_bloom", "glow_hdr_threshold", "adjustment_saturation", "adjustment_contrast", "adjustment_brightness"]
+var _blend_env: Environment = null
+var _surface_k: float = -1.0
+var _mine_sun_energy: float = 1.0
+var _surface_sun_energy: float = 1.0
+
+## 0 in the shaft's own light, 1 in the wood's daylight (the gate reads this; tests read it too).
+func surface_light_k() -> float:
+	return maxf(_surface_k, 0.0)
+
 func _surface_light() -> void:
 	if _surface_environment == null:
 		return
-	# Enter the same daylight before the doorway cut, while keeping the shaft warm below.
-	var daylight: bool = _cage_y >= TOP_Y - 0.5
-	if daylight == _surface_daylight:
+	var k: float = smoothstep(TOP_Y - SURFACE_BLEND_M, TOP_Y - 0.25, _cage_y)
+	# skip negligible steps, but always land exactly on either end (the shaft's own light, the wood's own daylight)
+	if _surface_k >= 0.0 and absf(k - _surface_k) < 0.002 and not ((k == 1.0 or k == 0.0) and k != _surface_k):
 		return
-	_surface_daylight = daylight
-	if daylight and _vm != null:
-		_vm.set_exposure(0.82)
-		_vm.set_world_shadows(false)
-		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _surface_sun)
-	_env_node.environment = _surface_environment if daylight else _mine_environment
-	_sun.visible = not daylight
-	_surface_sun.visible = daylight
+	if _blend_env == null:
+		_blend_env = _surface_environment.duplicate()
+		_mine_sun_energy = _sun.light_energy
+		_surface_sun_energy = _surface_sun.light_energy
+	_surface_k = k
+	if k <= 0.0:
+		_env_node.environment = _mine_environment
+	else:
+		for prop in _ENV_BLEND_COLORS:
+			_blend_env.set(prop, (_mine_environment.get(prop) as Color).lerp(_surface_environment.get(prop), k))
+		for prop in _ENV_BLEND_FLOATS:
+			_blend_env.set(prop, lerpf(float(_mine_environment.get(prop)), float(_surface_environment.get(prop)), k))
+		# the blend already uses the wood's sky as its background: it comes up from black with the rest, never pops in
+		_blend_env.background_energy_multiplier = _surface_environment.background_energy_multiplier * k
+		_env_node.environment = _surface_environment if k >= 1.0 else _blend_env
+	_sun.visible = k < 1.0
+	_sun.light_energy = _mine_sun_energy * (1.0 - k)
+	_sun.shadow_opacity = 1.0 - k
+	_surface_sun.visible = k > 0.0
+	_surface_sun.light_energy = _surface_sun_energy * k
+	_surface_sun.shadow_opacity = k
+	if _vm != null:
+		_vm.set_exposure(lerpf(viewmodel_exposure, 0.82, k))
+		var daylight: bool = k >= 0.5
+		if daylight != _surface_daylight:
+			_surface_daylight = daylight
+			_vm.set_world_shadows(not daylight)
+			if daylight: _vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _surface_sun)
 
 
 func _build_cage(timber: StandardMaterial3D, iron: StandardMaterial3D) -> void:

@@ -44,6 +44,7 @@ var hp_max: int = 2
 var pick_hits: int = 0
 var arrows: int = 6
 var suspicion: float = 0.0           # 0..1 sight meter: 1 = he has seen Lil Blunt
+var scent: float = 0.0               # 0..1 smell meter: 1 = he has caught Lil Blunt's scent on the wind (a place to check, never a lock)
 var target: Vector3 = Vector3.ZERO   # the place he goes to look at / the last position he SAW Lil Blunt
 var home: Vector3 = Vector3.ZERO
 var route: Array = []                # patrol points (Vector3)
@@ -220,6 +221,32 @@ func gaze_yaw() -> float:
 	return actor.facing
 
 
+## SIGHT (founder 2026-11-29: "peripheral / distant visual contact -> confused / investigate, not instant lock; see and lock only
+## when relatively close and more directly in front"). What he sees sets how SURE he is. Only a clear look - inside LOCK range
+## (half his sight, never under LOCK_MIN_M) and inside LOCK_CONE_DEG of where his eyes point, or right beside him - can fill the
+## meter to "!". From the side of his view or far off it stops at PERIPHERAL_CAP: "?", he turns toward it and walks over to look
+## (INVESTIGATE), and only the closer, straighter look on the way confirms it. Off-axis looks also fill the meter more slowly.
+const LOCK_CONE_DEG := 32.0
+const LOCK_MIN_M := 7.0
+const LOCK_BESIDE_M := 3.0
+const PERIPHERAL_CAP := 0.72
+
+## How far a clear look can lock on right now (his routine's attention included).
+func lock_range() -> float:
+	return maxf(LOCK_MIN_M, float(p.get("sight", 24.0)) * _attention() * 0.5)
+
+
+## Would seeing Lil Blunt at `pos` right now be a clear, lockable look (close and in front, or right beside him)?
+func clear_look(pos: Vector3) -> bool:
+	var to: Vector3 = pos - actor.position
+	to.y = 0.0
+	var d: float = to.length()
+	if d <= LOCK_BESIDE_M:
+		return true
+	var fwd := Vector3(sin(gaze_yaw()), 0.0, cos(gaze_yaw()))
+	return d <= lock_range() and fwd.angle_to(to / maxf(d, 0.001)) <= deg_to_rad(LOCK_CONE_DEG)
+
+
 ## Called a few times a second by the chamber: can he see Lil Blunt at `eye` (feet `pos`)? `exposure` 0..1 (still / walking /
 ## running), `blocked` = a trunk is in the way.
 func look(pos: Vector3, exposure: float, blocked: bool, delta: float) -> void:
@@ -231,7 +258,8 @@ func look(pos: Vector3, exposure: float, blocked: bool, delta: float) -> void:
 	var sight: float = float(p.get("sight", 24.0)) * _attention()
 	var fov: float = deg_to_rad(float(p.get("fov", 110.0))) * 0.5
 	var fwd := Vector3(sin(gaze_yaw()), 0.0, cos(gaze_yaw()))
-	var in_view: bool = d < sight and d > 0.1 and fwd.angle_to(to / maxf(d, 0.001)) < fov and not blocked
+	var ang: float = fwd.angle_to(to / maxf(d, 0.001))
+	var in_view: bool = d < sight and d > 0.1 and ang < fov and not blocked
 	if aware == Aware.ALERT:
 		if in_view or d < 4.0:
 			target = pos
@@ -239,12 +267,18 @@ func look(pos: Vector3, exposure: float, blocked: bool, delta: float) -> void:
 		return
 	if in_view:
 		var near_k: float = 1.0 - d / maxf(sight, 0.1)
-		suspicion = minf(1.0, suspicion + delta * (0.35 + 2.2 * near_k) * exposure * float(p.get("eyes", 1.0)))
+		var frontal: float = 1.0 - smoothstep(deg_to_rad(LOCK_CONE_DEG), maxf(fov, deg_to_rad(LOCK_CONE_DEG) + 0.01), ang)
+		var rate: float = delta * (0.35 + 2.2 * near_k) * exposure * float(p.get("eyes", 1.0)) * lerpf(0.35, 1.0, frontal)
+		var clear: bool = clear_look(pos)
+		var cap: float = 1.0 if clear else PERIPHERAL_CAP
+		suspicion = maxf(suspicion, minf(cap, suspicion + rate))
 		if aware == Aware.UNAWARE and suspicion > 0.25:
 			aware = Aware.SUSPICIOUS
 			target = pos
 			_react = float(p.get("react", 1.2))
 			actor.face_point(pos)
+		elif not clear and suspicion >= PERIPHERAL_CAP - 0.01 and (aware == Aware.SUSPICIOUS or aware == Aware.INVESTIGATE):
+			target = pos                                         # "what was that?": he heads for where he half-saw it
 		if suspicion >= 1.0:
 			_go_alert(pos)
 	else:
@@ -252,6 +286,29 @@ func look(pos: Vector3, exposure: float, blocked: bool, delta: float) -> void:
 	if aware == Aware.SUSPICIOUS or aware == Aware.INVESTIGATE:
 		var q: float = suspicion
 		Ep2BearKit.set_mark(actor, "?" if q < 0.6 else "?!", Color(1.0, 0.8 - 0.4 * q, 0.2))
+
+
+## SMELL (founder 2026-11-29: "good hearing and good smell"). The breeze carries Lil Blunt's scent downwind. A bear downwind of him
+## and inside his nose's reach (SMELL_M x "nose", far shorter upwind, a little less asleep) fills a slow scent meter; when it is full
+## he knows something is near - the same blurred PLACE to check a sound gives, never his exact position and never a lock ("!").
+## `wind` = the direction the air moves (unit, y 0). Called with the sight ticks.
+const SMELL_M := 7.0
+const SMELL_FILL_S := 3.0
+
+func smell(at: Vector3, wind: Vector3, delta: float) -> void:
+	if routine() == "tree_jump" or aware == Aware.DEAD or aware == Aware.ALERT:
+		return
+	var off := Vector3(actor.position.x - at.x, 0.0, actor.position.z - at.z)
+	var d: float = off.length()
+	var downwind: float = 1.0 if d < 0.01 else clampf(0.55 + 0.45 * wind.dot(off / d), 0.1, 1.0)
+	var reach: float = SMELL_M * float(p.get("nose", 1.0)) * downwind * (0.6 if routine() == "sleep" and aware == Aware.UNAWARE else 1.0)
+	if d > reach:
+		scent = maxf(0.0, scent - delta * 0.08)
+		return
+	scent = minf(1.0, scent + delta * (0.35 + 0.65 * (1.0 - d / reach)) / SMELL_FILL_S)
+	if scent >= 1.0 and (aware == Aware.UNAWARE or aware == Aware.SEARCH):
+		scent = 0.5
+		hear(at, (d + 0.5) / maxf(_ear(), 0.05), "smell")
 
 
 ## Another bear roared at `at` (he saw Lil Blunt there): anyone who hears it comes to look - they do not know where the player is.

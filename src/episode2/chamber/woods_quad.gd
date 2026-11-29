@@ -33,6 +33,7 @@ enum Beat { SNEAK, REVEAL, MOUNT, RIDE, DROPOFF, DONE }
 const BLOOD_FX = preload("res://src/episode2/fx/ep2_blood_fx.gd")
 const MUSIC := "res://src/assets/music/ep2_deep_mining3_quad.ogg"
 const TOWN_MUSIC := "res://src/episode2/extras/music/ep2_theme_town.mp3"   # the founder's Episode 2 theme: fades in as the quad leaves the pines; STREAMED in ep2_extras.pck (keeps index.pck under its gate), absent = forest song just carries on
+const QUAD_MUSIC_FADE := 5.0                       # the lift song -> Deep Mining 3 on mounting (equal power, Ep2SectionMusic)
 const TOWN_MUSIC_FADE := 12.0                     # a long equal-power blend (AudioManager.crossfade_music), done before the stables
 const TOWN_MUSIC_AFTER_TREES := 30.0              # metres past the last pines (FOREST_END_Z) before the town theme starts to come in
 const QUAD_LOOP := "res://src/assets/sounds/ep2_quad_loop.mp3"
@@ -125,14 +126,14 @@ const SCOUTS: Array = [
 	{"name": "Old Moss", "role": "brawler", "routine": "sleep", "pos": Vector2(15.0, 131.0), "face": 1.2,
 		"sight": 20.0, "fov": 110.0, "ears": 1.0, "react": 1.4, "walk": 0.9, "run": 3.2, "hp": 3, "height": 2.5, "pitch": 0.75,
 		"intro": "vo_bull_scout_moss", "intro_at": 7},
-	{"name": "Mumbles", "role": "brawler", "routine": "roam", "pos": Vector2(-31.0, 160.0), "roam_r": 7.0, "stomp": 0.4,
+	{"name": "Mumbles", "role": "brawler", "routine": "roam", "pos": Vector2(-31.0, 160.0), "roam_r": 7.0, "stomp": 0.4, "nose": 1.3,
 		"sight": 20.0, "fov": 110.0, "ears": 1.0, "react": 1.0, "walk": 0.85, "run": 3.8, "hp": 2, "height": 2.2, "pitch": 0.85,
 		"intro": "vo_bull_scout_mumbles", "intro_at": 9},
 	{"name": "Hattie", "role": "archer", "routine": "watch", "pos": Vector2(26.0, 197.0), "face": 0.6, "sweep": 0.6,
 		"sight": 34.0, "fov": 100.0, "eyes": 1.4, "ears": 1.1, "react": 0.8, "hp": 1, "arrows": 8, "range": 40.0, "reload": 2.0,
 		"height": 2.05, "pitch": 1.1, "intro": "vo_bull_scout_hattie", "intro_at": 11},
 	{"name": "Sniffer", "role": "brawler", "routine": "patrol", "pos": Vector2(-31.0, 204.0),
-		"route": [Vector2(-31.0, 204.0), Vector2(-35.0, 234.0)], "sight": 20.0, "fov": 110.0, "ears": 1.3, "react": 0.9,
+		"route": [Vector2(-31.0, 204.0), Vector2(-35.0, 234.0)], "sight": 20.0, "fov": 110.0, "ears": 1.3, "nose": 1.8, "react": 0.9,
 		"walk": 1.0, "run": 4.0, "pause": 3.0, "hp": 2, "height": 2.15, "pitch": 1.0},
 ]
 ## THE ROAD PICKETS: `at` = fraction of the ride, `lat` = metres right (+) / left (-) of the road. They wake to the engine.
@@ -179,6 +180,16 @@ const GIANT_SPACING := 10.5                          # metres between the old-gr
 ## 1 km world costs the web build what the old 300 m one did: only the slices near the camera are drawn.
 const CHUNK_Z := 60.0
 const FOREST_Z0 := -16.0
+## The rock hill the adit is cut into (see _build_mine_hut): nothing is planted inside it.
+const HILL_HALF_X := 9.2
+const HILL_FACE_Z := 2.6
+## The quad road ribbon is 4.6 m wide, the sneak trail 2.2 m; a rock or snag keeps this much more off either.
+const ROAD_HALF := 2.3
+const TRAIL_HALF := 1.1
+const OBSTACLE_ROAD_CLEAR := 0.6
+## Rocks and fallen snags, solid for Lil Blunt (built with the forest chunks).
+var _obstacles := Ep2GroundObstacles.new()
+var _sneak_pts := PackedVector3Array()
 const FOREST_HALF_W := 70.0                          # the wood runs this far either side of the trail / road
 const TREE_CELL := 8.0                               # spatial grid for trunk collision, sight lines and bullets
 
@@ -253,6 +264,19 @@ var _spawned: int = 0
 var _sense_acc: float = 0.0
 var _engine_acc: float = 0.0
 var _step_acc: float = 0.0
+## UNDERGROWTH (founder 2026-11-29): walking through a fern rustles it - louder and further-carrying the faster he goes - and the
+## bears hear it like a footstep (a place to check). The fern shakes where he brushed it.
+const RUSTLE_WALK_M := 6.0                          # a walk through the ferns is heard this far (x the bear's ears)...
+const RUSTLE_RUN_M := 17.0                          # ...a run through them this far
+const RUSTLE_FERN_R := 0.5                          # the dense core of a fern card at scale 1 (forest_kit Fern: 1.4 x 1.2 m)
+## The breeze in the wood (the way the air moves): his scent drifts this way to any bear downwind (Ep2BearBrain.smell).
+const WIND_DIR := Vector3(-0.6, 0.0, 0.8)
+var _fern_cells: Dictionary = {}                    # Vector2i (4 m cells) -> Array of [x, z, radius, multimesh, index]
+var _rustle_cd: float = 0.0
+var _in_fern: bool = false
+var _rustles: int = 0
+var _last_rustle_m: float = 0.0                     # how far the last rustle carried (tests read it)
+var _fern_shakes: Array = []                        # [multimesh, index, base transform, t, strength]
 var _intro_done: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _health: int = HEALTH_MAX
@@ -591,6 +615,11 @@ func _forest_blocked(p: Vector2, margin: float, trees: bool = true, segs: Array 
 		return true
 	if p.distance_to(Vector2(QUAD_POS.x, QUAD_POS.z)) < 6.0 or p.y > FOREST_END_Z:
 		return true
+	# Inside the rock hill around the adit (_build_mine_hut: |x| < 9.1, z -12..2.6) nothing grows. In this room it was buried in rock;
+	# in the lift's surface vista, which has no hill and no floor behind the mouth, it hung over the open shaft - the fern the founder
+	# saw floating while the cage rose (2026-11-29). The same rule on both sides keeps the vista and the wood placement-identical.
+	if absf(p.x) < HILL_HALF_X and p.y < HILL_FACE_Z and p.y > -14.0:
+		return true
 	if trees:
 		if absf(p.x) < 7.0 and p.y < 8.0 and p.y > -14.0:
 			return true
@@ -697,9 +726,13 @@ func _build_forest_chunk(ci: int) -> void:
 					var s: float = 0.7 + 0.9 * f2
 					xf_fern.append(Transform3D(Basis(Vector3.UP, f1 * TAU) * Basis.from_scale(Vector3(s, s * (0.8 + 0.4 * f1), s)), Vector3(p3.x, -0.05, p3.y)))
 				if f2 > 0.985 and near_trail > 4.0 and not _forest_blocked(p3, 4.0, true, segs):
-					xf_snag.append(Transform3D(Basis(Vector3.UP, f1 * TAU) * Basis.from_scale(Vector3(0.8 + f1, 0.9 + 0.4 * f2, 0.9 + 0.4 * f2)), Vector3(p3.x, -0.12, p3.y)))
+					var snag := Transform3D(Basis(Vector3.UP, f1 * TAU) * Basis.from_scale(Vector3(0.8 + f1, 0.9 + 0.4 * f2, 0.9 + 0.4 * f2)), Vector3(p3.x, -0.12, p3.y))
+					if _place_obstacle(snag, true):
+						xf_snag.append(snag)
 				elif f2 < 0.03 and near_trail > 2.4 and not _forest_blocked(p3, 2.4, true, segs):
-					rocks.append(Transform3D(Basis(Vector3.UP, f1 * TAU) * Basis.from_scale(Vector3.ONE * (0.5 + 1.2 * f1)), Vector3(p3.x, -0.1, p3.y)))
+					var rock := Transform3D(Basis(Vector3.UP, f1 * TAU) * Basis.from_scale(Vector3.ONE * (0.5 + 1.2 * f1)), Vector3(p3.x, -0.1, p3.y))
+					if _place_obstacle(rock, false):
+						rocks.append(rock)
 			fz += 2.6
 		fx += 2.6
 	var mm_t := _multi(_kit_meshes["Trunk"], xf_trunk, _bark_mat, 240.0)
@@ -709,6 +742,7 @@ func _build_forest_chunk(ci: int) -> void:
 		if mm_f != null:
 			mm_f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mm_f.name = "ForestFerns_%d" % ci
+			_register_ferns(mm_f, xf_fern)
 	if _kit_meshes.has("Snag"):
 		_multi(_kit_meshes["Snag"], xf_snag, _bark_mat, 130.0)
 	_scatter_rocks(rocks)
@@ -716,6 +750,31 @@ func _build_forest_chunk(ci: int) -> void:
 		mm_t.name = "ForestTrunks_%d" % ci
 	if mm_c != null:
 		mm_c.name = "ForestCrowns_%d" % ci
+
+
+## A fallen snag or a rock, measured from its mesh (forest_kit Snag: 6 m along local X, 1.1 m thick, 1 m high; woods_rock: 1.8 m
+## across, 1.2 m high), refused when its real footprint would cut into the quad road or the sneak trail - the old rule tested only
+## the centre against the trail's control points, so a 10 m snag could lie across the road and the quad drove through it (founder
+## 2026-11-29). Accepted ones are solid for Lil Blunt (Ep2GroundObstacles): he cannot walk through, he can jump onto or over.
+func _place_obstacle(xf: Transform3D, is_log: bool) -> bool:
+	var o := Vector2(xf.origin.x, xf.origin.z)
+	var top: float = xf.origin.y + (1.0 if is_log else 1.2) * xf.basis.get_scale().y
+	var r: float = (0.55 * xf.basis.get_scale().z) if is_log else (0.9 * xf.basis.get_scale().x)
+	var a := o
+	var b := o
+	if is_log:
+		var axis: Vector3 = xf.basis.x * 3.0                   # basis.x carries the scale: the half length
+		a = o - Vector2(axis.x, axis.z)
+		b = o + Vector2(axis.x, axis.z)
+	if Ep2GroundObstacles.crosses(a, b, r, _ride_pts, ROAD_HALF + OBSTACLE_ROAD_CLEAR):
+		return false
+	if Ep2GroundObstacles.crosses(a, b, r, _sneak_pts, TRAIL_HALF + OBSTACLE_ROAD_CLEAR):
+		return false
+	if is_log:
+		_obstacles.add_log(a, b, r, top)
+	else:
+		_obstacles.add_rock(o, r, top)
+	return true
 
 
 ## One trunk for collision, sight lines and bullets (and its grid cell).
@@ -1125,6 +1184,7 @@ func is_quad_hidden() -> bool:
 ## and the road pickets stand along it).
 func _build_ride_path() -> void:
 	_ride_pts = _smooth(RIDE_TRAIL, 1.5)
+	_sneak_pts = _smooth(SNEAK_TRAIL, 1.5)
 	_ride_len = PackedFloat32Array()
 	var acc: float = 0.0
 	_ride_len.append(0.0)
@@ -1467,9 +1527,7 @@ func _approach_quad() -> void:
 
 
 func _mount() -> void:
-	var am: Node = get_node_or_null("/root/AudioManager")
-	if am and am.has_method("play_room_music"):
-		am.play_room_music(MUSIC, 2.0)
+	Ep2SectionMusic.enter(self, MUSIC, QUAD_MUSIC_FADE)       # the lift's song blends into Deep Mining 3 as the engine starts: no cut
 	_sfx("ep2_quad_start")
 	if _quad_light:
 		_quad_light.light_energy = 6.0
@@ -1681,6 +1739,7 @@ func _tick(delta: float) -> void:
 	_tick_arrows(delta)
 	_tick_player_arrows(delta)
 	_tick_footsteps(delta)
+	_tick_rustle(delta)
 	_tick_riders(delta)
 	_tick_town_people(delta)
 	if _wildlife != null:
@@ -1850,6 +1909,8 @@ func _tick_bears(delta: float) -> void:
 			var blocked: bool = d > 3.0 and _los_blocked(Vector2(a.position.x, a.position.z), Vector2(pl.x, pl.z))
 			br.has_los = not blocked
 			br.look(pl, exposure, blocked, 0.2)
+			if not _riding:
+				br.smell(pl, WIND_DIR.normalized(), 0.2)
 		br.step(delta, pl)
 		if not br.is_dead() and a.is_walking():
 			_push_out_of_trees(a)
@@ -1919,8 +1980,10 @@ func _push_out_of_trees(a: Ep2Actor) -> void:
 		var dv: Vector2 = q - tp
 		if dv.length() < r:
 			q = tp + (dv.normalized() if dv.length_squared() > 1e-6 else Vector2(1.0, 0.0)) * r
-	a.position.x = q.x
-	a.position.z = q.y
+	# a bear (or Inferno) walks round a rock or a fallen snag rather than through it; knee-high stones he steps over
+	var held: Vector3 = _obstacles.resolve(Vector3(a.position.x, 0.0, a.position.z) + Vector3(0.0, 0.2, 0.0), Vector3(q.x, 0.2, q.y))
+	a.position.x = held.x
+	a.position.z = held.z
 
 
 ## Footsteps are world noise: a walker is heard only right beside a bear, a runner across a clearing.
@@ -1933,6 +1996,94 @@ func _tick_footsteps(delta: float) -> void:
 	if _step_acc >= every:
 		_step_acc = 0.0
 		_noise(_player_pos, HEARING if _run_input else WALK_NOISE, "run" if _run_input else "step")
+
+
+func _register_ferns(mmi: MultiMeshInstance3D, xforms: Array) -> void:
+	for i in xforms.size():
+		var xf: Transform3D = xforms[i]
+		var k := Vector2i(floori(xf.origin.x / 4.0), floori(xf.origin.z / 4.0))
+		if not _fern_cells.has(k):
+			_fern_cells[k] = []
+		(_fern_cells[k] as Array).append([xf.origin.x, xf.origin.z, RUSTLE_FERN_R * xf.basis.get_scale().x, mmi.multimesh, i, xf])
+
+
+## The fern he is pushing through right now, or [] (his body is ~0.25 m wide).
+func fern_at(p: Vector3) -> Array:
+	var c := Vector2i(floori(p.x / 4.0), floori(p.z / 4.0))
+	for dx in range(-1, 2):
+		for dz in range(-1, 2):
+			for f in _fern_cells.get(Vector2i(c.x + dx, c.y + dz), []):
+				if Vector2(p.x - float(f[0]), p.z - float(f[1])).length() < float(f[2]) + 0.2:
+					return f
+	return []
+
+
+## How hard he is going through the undergrowth, 0..1: creeping (aiming) ~0, the sneak's walk ~0.3, a run 1.
+func rustle_intensity() -> float:
+	if not _moving:
+		return 0.0
+	return clampf(inverse_lerp(walk_speed * 0.5, RUN_SPEED, _current_speed()), 0.0, 1.0)
+
+
+func _tick_rustle(delta: float) -> void:
+	_rustle_cd = maxf(0.0, _rustle_cd - delta)
+	_tick_fern_shakes(delta)
+	if _riding or not _moving or not has_player_control() or not _glide.is_empty() or _player_pos.y > 0.5:
+		_in_fern = false
+		return
+	var fern: Array = fern_at(_player_pos)
+	if fern.is_empty():
+		_in_fern = false
+		return
+	if _in_fern and _rustle_cd > 0.0:
+		return
+	_in_fern = true
+	var k: float = rustle_intensity()
+	_rustle_cd = lerpf(0.65, 0.3, k)
+	_rustles += 1
+	_sfx3d("ep2_fern_rustle_0%d" % (1 + _rustles % 2), _player_pos + Vector3(0.0, 0.4, 0.0), lerpf(-20.0, -3.0, k),
+		0.92 + 0.16 * _rng_unit(), lerpf(14.0, 30.0, k))
+	_shake_fern(fern, 0.35 + 0.65 * k)
+	# loudness carries with the square of the pace: a careful walk stays near RUSTLE_WALK_M, a run reaches RUSTLE_RUN_M
+	_last_rustle_m = lerpf(RUSTLE_WALK_M, RUSTLE_RUN_M, k * k)
+	_noise(_player_pos, _last_rustle_m, "rustle")
+
+
+func rustle_count() -> int:
+	return _rustles
+
+
+func _rng_unit() -> float:
+	return fposmod(sin(float(_rustles) * 12.9898) * 43758.5453, 1.0)
+
+
+func _shake_fern(fern: Array, strength: float) -> void:
+	var mm: MultiMesh = fern[3]
+	var i: int = fern[4]
+	for sh in _fern_shakes:
+		if sh[0] == mm and int(sh[1]) == i:
+			sh[3] = 0.0
+			sh[4] = maxf(float(sh[4]), strength)
+			return
+	if _fern_shakes.size() >= 8:
+		var old: Array = _fern_shakes.pop_front()
+		(old[0] as MultiMesh).set_instance_transform(int(old[1]), old[2])
+	_fern_shakes.append([mm, i, fern[5], 0.0, strength])          # its placed transform (never read back from the GPU)
+
+
+func _tick_fern_shakes(delta: float) -> void:
+	for n in range(_fern_shakes.size() - 1, -1, -1):
+		var sh: Array = _fern_shakes[n]
+		sh[3] = float(sh[3]) + delta
+		var t: float = sh[3]
+		var base: Transform3D = sh[2]
+		if t >= 0.9:
+			(sh[0] as MultiMesh).set_instance_transform(int(sh[1]), base)
+			_fern_shakes.remove_at(n)
+			continue
+		var a: float = 0.22 * float(sh[4]) * exp(-4.0 * t) * sin(t * 26.0)
+		var b2 := Basis(Vector3(1.0, 0.0, 0.3).normalized(), a) * base.basis
+		(sh[0] as MultiMesh).set_instance_transform(int(sh[1]), Transform3D(b2, base.origin))
 
 
 ## A sound at `at` carrying `radius` metres. Returns how many bears it newly put on guard. In the stealth beats that is a NOISE HIT
@@ -2300,6 +2451,8 @@ func _move_player(delta: float) -> void:
 func _update_vertical(delta: float) -> void:
 	if _riding or not _glide.is_empty():
 		return
+	if _player_pos.z < FOREST_END_Z + 30.0:
+		_ground_y = _obstacles.ground_at(_player_pos)     # on a rock or a log he jumped onto; the forest floor (0) everywhere else
 	super._update_vertical(delta)
 
 
@@ -2882,6 +3035,7 @@ func _collide(p: Vector3) -> Vector3:
 			var out: Vector2 = (d.normalized() if d.length_squared() > 1e-6 else Vector2(1.0, 0.0)) * r
 			q.x = tp.x + out.x
 			q.z = tp.y + out.y
+	q = _obstacles.resolve(_player_pos, q)          # rocks and fallen snags: solid below their top, walkable on it
 	return _bridge_rails(_player_pos, q)
 
 

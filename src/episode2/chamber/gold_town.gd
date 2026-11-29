@@ -349,6 +349,23 @@ var _horse_bought: bool = false
 var _depart_mounted: bool = false
 var _depart_from := Vector3.ZERO
 const DEPART_HORSE := Ep2LakeRoad.ORIGIN
+## The town -> wood hand-over line (Ep2WorldRoutes: below it the woods room takes him) and how far the town lets him walk toward it.
+const WOODS_LINE_Z := 1150.0
+const WOODS_RETURN_MIN_Z := 1146.0
+var _woods_return_open: bool = false
+
+
+## The wood he rode out of is kept (parked by Ep2WorldRoutes): draw its road and forest north of the ranch and let him walk or ride
+## back into it. The town and the wood share world coordinates (Ep2GoldTown.build draws the same street in both).
+func open_woods_return(woods: Node3D) -> void:
+	if woods == null or not is_instance_valid(woods):
+		return
+	Ep2WoodsHorizon.adopt(_visuals, woods, Vector3.ZERO, ["ForestFloor"])
+	_woods_return_open = true
+
+
+func woods_return_open() -> bool:
+	return _woods_return_open
 const PLAYTEST_AT_DUDE := Vector3(2.0, 0.0, 1.5)     # beside his 3 m walk, within talk range of both ends
 
 
@@ -1023,7 +1040,7 @@ func start_rig(_payment: String = "") -> bool:
 	if _can_mount():
 		_mount()
 		return true
-	if _stable_yard != null and _stable_interaction_allowed() and _stable_yard.try_choose(_player_pos):
+	if _stable_yard != null and (_stable_interaction_allowed() or _choose_before_mount()) and _stable_yard.try_choose(_player_pos):
 		if _hud != null:
 			_hud.toast("YOUR HORSE: %s" % _stable_yard.chosen_coat().to_upper(), 2.2)
 		return true
@@ -2866,7 +2883,7 @@ func _tick(delta: float) -> void:
 				if _end_t == 0.0 and _handoff_ok(): _advance_to(Beat.DONE)
 
 	if _stable_yard != null and _hud != null:
-		var choose_prompt: bool = _stable_interaction_allowed() and _stable_yard.can_choose(_player_pos) and not _stable_yard.conversation_active()
+		var choose_prompt: bool = (_stable_interaction_allowed() or _choose_before_mount()) and _stable_yard.can_choose(_player_pos) and not _stable_yard.conversation_active()
 		var show_prompt: bool = _stable_interaction_allowed() and _stable_yard.can_talk(_player_pos)
 		if choose_prompt and not show_prompt:
 			_hud.set_search_prompt(("Choose this horse [E]" if TouchUi.keys_shown() else "Choose this horse"))
@@ -2881,6 +2898,12 @@ func _tick(delta: float) -> void:
 		elif _stable_prompt_shown and _beat != Beat.ARMORY:
 			_hud.set_search_prompt("")
 		_stable_prompt_shown = show_prompt
+
+
+## Bought, not yet in the saddle: he may still pick another horse in the yard (founder 2026-11-29: "Lil Blunt must be able to mount
+## whichever horse he chooses"). The yard leads the new one to the rail; mount_ready() waits for it.
+func _choose_before_mount() -> bool:
+	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _depart_mounted and not _show_active and _hold <= 0.0 and not _shop_open
 
 
 func _stable_interaction_allowed() -> bool:
@@ -3405,8 +3428,10 @@ func _collide(p: Vector3) -> Vector3:
 			if dv.length() < 0.64:
 				c = Vector2(person.folk.position.x, person.folk.position.z) + (dv.normalized() if dv.length() > 0.001 else Vector2.RIGHT) * 0.64
 				c = Ep2GoldTown.collide(c, 0.3, _town_col.get("walls", []), _town_col.get("props", []))
-	# Restore access to the original approach yard without opening the woods or any story gate.
-	return Vector3(clampf(c.x, -40.0, 40.0), p.y, clampf(c.y, Ep2StableYard.PADDOCK.position.y - 2.0, Ep2GoldTown.TOWN_Z + 95.0))
+	# The approach yard is always open. North of it, the road back into the wood opens once the wood he came out of is kept
+	# (open_woods_return): Ep2WorldRoutes hands him to the real woods room at WOODS_LINE_Z, on foot or riding (founder 2026-11-29).
+	var north: float = WOODS_RETURN_MIN_Z if _woods_return_open else Ep2StableYard.PADDOCK.position.y - 2.0
+	return Vector3(clampf(c.x, -40.0, 40.0), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
 
 
 # --- the saloon's side ladder (founder 2026-11-21; skill ep2-saloon-roof-access) --------------------------------------------------

@@ -346,6 +346,9 @@ func _enter_chamber_chained(segment: int) -> void:
 		if old.get_parent() == self:
 			world_routes.park(self,old)
 	_restore_town(c)
+	# Out of the wood on the quad into the town: the wood stays on the town's horizon and the road back into it stays open.
+	if c is GoldTownChamber and world_routes.rooms.has("woods_quad"):
+		c.open_woods_return(world_routes.rooms.woods_quad.node)
 	c.chamber_cleared.connect(_on_chamber_cleared, CONNECT_ONE_SHOT)
 	c.chamber_failed.connect(_on_chamber_failed, CONNECT_ONE_SHOT)
 	_chamber_segment = segment

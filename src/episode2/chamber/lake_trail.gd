@@ -919,6 +919,11 @@ func _on_setup() -> void:
 	eye_height = MOUNTED_EYE
 	_ground_y = 0.0
 	_place_at_distance(0.0)
+	# Founder 2026-11-29 ("the horse snaps ~180 degrees on mount"): he swings up onto the horse as it stands at Dude's rail, so the
+	# ride starts from THAT horse's heading (it faces the yard; the road leaves the other way). It turns only when he rides it.
+	var rail_yaw: float = mount_yaw()
+	_travel_yaw = rail_yaw
+	_previous_travel_yaw = rail_yaw
 	_speed = 0.0
 	# the gaze he mounted with, whole (founder 2026-11-01: the old +-0.65 rad clamp swung his view round to the road the moment the
 	# trail took over - "forces the player to turn around"). Free look is the trail's normal state while riding.
@@ -991,9 +996,13 @@ func _move_departure_area(delta: float) -> void:
 	_moving = wish.length() > 0.05 and _speed > 0.05
 	if _moving:
 		var direction: Vector3 = wish.normalized()
-		_travel_yaw = atan2(direction.x,direction.z)
+		# A horse turns at a horse's pace and walks the way it faces (no snap to the stick, no sideways slide): pressing back turns
+		# her round first. Founder 2026-11-29 (the mount snap).
+		_travel_yaw = wrapf(_travel_yaw + clampf(angle_difference(_travel_yaw, atan2(direction.x,direction.z)), -HORSE_TURN_RATE * delta, HORSE_TURN_RATE * delta), -PI, PI)
 		_previous_travel_yaw = _travel_yaw
-		var candidate: Vector3 = _player_pos + direction * _speed * delta
+		var heading := Vector3(sin(_travel_yaw),0,cos(_travel_yaw))
+		var along: float = clampf(heading.dot(direction),0.0,1.0)
+		var candidate: Vector3 = _player_pos + heading * _speed * (0.15 + 0.85 * along * along) * delta
 		var town_pos: Vector3 = candidate + GoldTownChamber.DEPART_HORSE
 		var corrected: Vector2 = Ep2GoldTown.collide(Vector2(town_pos.x,town_pos.z),0.65,_town_walls,_town_props)
 		var free := Vector3(corrected.x-GoldTownChamber.DEPART_HORSE.x,0,corrected.y-GoldTownChamber.DEPART_HORSE.z)
@@ -1015,6 +1024,17 @@ func _move_departure_area(delta: float) -> void:
 		_previous_travel_yaw = _travel_yaw
 		# keep the true offset (eased onto the lane in _move_player), so the hand-off is never a sideways jump
 		_lane = clampf((_player_pos-(sample[0] as Vector3)).dot(Vector3(-cos(_travel_yaw),0,sin(_travel_yaw))),-DEPART_EDGE_CAPTURE_R,DEPART_EDGE_CAPTURE_R)
+
+## The heading (trail yaw: forward = (sin, 0, cos)) of the horse at Dude's rail when he mounts - its nose, not the road's direction.
+const HORSE_TURN_RATE := 2.6
+func mount_yaw() -> float:
+	var rail_local: float = float(Ep2StableYard.HORSES[Ep2StableYard.RAIL][1])
+	if _departure_yard != null and is_instance_valid(_departure_yard.rail_horse()):
+		rail_local = _departure_yard.rail_horse().rotation.y
+	# the supplied horse's nose is its +X (Ep2StableYard.HORSE_FORWARD_YAW); the yard sits in the town unrotated, the trail is the
+	# town shifted by DEPART_HORSE (a translation), so the yard's yaw is the trail's
+	return wrapf(rail_local + Ep2StableYard.HORSE_FORWARD_YAW, -PI, PI)
+
 
 func _sync_route_pose(delta: float) -> void:
 	var sample: Array = _route_sample(_route_s)
@@ -2049,14 +2069,12 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 		for entry in _departure_yard._solids.duplicate():
 			if entry[0]==_departure_yard.rail_horse():
 				_town_props.erase(entry[1]);_departure_yard._solids.erase(entry)
-	if woods != null and _visuals.get_node_or_null("ExistingWoodsHorizon")==null:
-		var backdrop := Node3D.new()
-		backdrop.name="ExistingWoodsHorizon"
-		_visuals.add_child(backdrop)
-		backdrop.position=-GoldTownChamber.DEPART_HORSE
-		for child in woods._visuals.get_children():
-			if str(child.name).begins_with("Forest") or child.name in ["LoggingRoad","SneakTrail","LiftPad"]:
-				backdrop.add_child(child.duplicate())
+	# The town drew the wood on its own horizon (GoldTownChamber.open_woods_return); its streets now ride under the trail, so that copy
+	# goes and the trail's own (with the forest floor, as before) stands in the same place. The town draws it again on a revisit.
+	var town_copy: Node = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)
+	if town_copy != null: town_copy.free()
+	if woods != null:
+		Ep2WoodsHorizon.adopt(_visuals, woods, -GoldTownChamber.DEPART_HORSE)
 
 func restore_departure() -> void:
 	if is_instance_valid(_hidden_town_floor): _hidden_town_floor.show()

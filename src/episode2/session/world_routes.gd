@@ -60,7 +60,9 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  entry.viewport.queue_free()
  room.process_mode = Node.PROCESS_MODE_INHERIT
  # An unfinished lake too: Logan's rule sends him back to Dude's mid-visit, and his story at the shore has to go on when he rides in again.
- var continuing_story: bool = (room is GoldTownChamber and room._beat not in [room.Beat.GEARED, room.Beat.DONE]) or room is LogansLakeChamber
+ # A town left after buying the horse but before the first ride out (GEARED, no trail yet) is unfinished too: its departure must
+ # still be there when he comes back from the wood (founder 2026-11-29 opened the walk back into the forest).
+ var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber
  room._world_revisit = not continuing_story
  if room is Ep2Interlude: room._mounted_transport=mounted and id in ["woods_quad","gold_town"]
  room._resolved=false;room._running=true
@@ -127,7 +129,9 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  if room.has_method("_sync_visuals"): room._sync_visuals()
  for sound in entry.sounds:
   if is_instance_valid(sound[0]): sound[0].play(sound[1])
- if room is GoldTownChamber: Ep2DrawMusic.begin_town(room)
+ if room is GoldTownChamber:
+  Ep2DrawMusic.begin_town(room)
+  if rooms.has("woods_quad"): room.open_woods_return(rooms.woods_quad.node)
  if room is RiverCoverChamber and previous is LogansLakeChamber:
   room.lend_lake(previous)
   room.set_meta("left_home",false)
@@ -144,7 +148,12 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  elif room is LakeTrailChamber:
   if room.get_route_distance()>=room.get_route_length()-room.LAKE_REVEAL_DISTANCE:Ep2DrawMusic.begin_lake(room)
   else:Ep2DrawMusic.begin_trail(room)
- else: Ep2DrawMusic.finish(room)
+ else:
+  Ep2DrawMusic.finish(room)
+  # Back into the wood or down the lift (on foot or riding): that place's own bed comes back in under whatever was playing, slowly
+  # (founder 2026-11-29: no hard cuts). The hideout keeps its old rule.
+  # The wood on foot has the lift's song (it carried the whole first sneak; Deep Mining 3 was only ever the quad chase).
+  if room is WoodsQuadChamber or room is MineLiftChamber: Ep2SectionMusic.enter(room,MineLiftChamber.MUSIC)
  cooldown=1.0
  session.mode_changed.emit(session._mode)
  return true
@@ -215,7 +224,7 @@ func tick(session: Node, delta: float) -> void:
  # street hands him to it again - without this the revisited town had no way back to the lake at all (audit 2026-11-17).
  elif id=="gold_town" and c._world_revisit and rooms.has("lake_trail") and p.z<GoldTownChamber.DEPART_HORSE.z+TOWN_LINE_Z-TOWN_LINE_BACK:
   travel(session,"lake_trail",p-GoldTownChamber.DEPART_HORSE)
- elif id=="gold_town" and p.z<1150.0:
+ elif id=="gold_town" and p.z<GoldTownChamber.WOODS_LINE_Z:
   travel(session,"woods_quad",p)
  elif id=="woods_quad" and c._world_revisit:
   if p.z>1152.0:
