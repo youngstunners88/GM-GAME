@@ -549,6 +549,8 @@ func _on_beat_entered(b: int) -> void:
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control():
 		return false
+	if _house != null and _house.built and _house.use_loot(to_house(_player_pos)):
+		return true                                     # a dropped piece of the pot: picked up, or handed back to Renegade
 	if _can_reach_xaut():
 		return _house.open_xaut()
 	if _beat == Beat.CLAIM and _claim_line < 0 and _can_talk():
@@ -650,11 +652,15 @@ func _tick(delta: float) -> void:
 			_house.build_next()
 		var fwd: Vector3 = -_camera.global_transform.basis.z if _camera != null else _forward
 		_house.tick(delta, to_house(_player_pos), Vector3(fwd.dot(_right), fwd.y, fwd.dot(_forward)))
-		_tick_hall_score(_house.inside(to_house(_player_pos)))
+		# the score stops with the band while the hall is robbed (U4) and comes back with the room after
+		_tick_hall_score(_house.inside(to_house(_player_pos)) and not (_house.heist != null and _house.phase in ["steal", "flee"]))
 		if _house.phase == "left":
 			return
 	var prompt := ""
-	if has_player_control() and _can_reach_xaut():
+	var loot: String = _house.loot_prompt(to_house(_player_pos)) if _house != null and _house.built and has_player_control() else ""
+	if loot != "":
+		prompt = loot + " [E]"
+	elif has_player_control() and _can_reach_xaut():
 		prompt = "XAUT — Gold Mine protocol [E]"
 	elif _beat == Beat.CLAIM and _claim_line < 0 and _can_talk():
 		prompt = "Show your papers [E]"

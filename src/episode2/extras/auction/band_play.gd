@@ -37,6 +37,8 @@ var _sk: Skeleton3D
 var _ik: Dictionary = {}          # "Left"/"Right" -> Ep2ArmIK
 var _bones: Dictionary = {}
 var _t: float = 0.0
+## False while the hall is being robbed: the beat holds (Ep2AuctionHouse._band_playing).
+var playing: bool = true
 var _seed: float = 0.0
 var _base_rot: Vector3
 var _aim: HandAim
@@ -176,7 +178,8 @@ func _unit() -> float:
 func _process(delta: float) -> void:
 	if folk == null or _sk == null or not folk.is_inside_tree():
 		return
-	_t += delta
+	if playing:
+		_t += delta
 	var beat: float = _t * BPM / 60.0 * TAU            # one beat = TAU
 	var model: Node3D = folk.get("model") as Node3D
 	# Keep time: a sway on the bar, a dip on the beat. The lead singer moves most.

@@ -12,7 +12,7 @@ const PEOPLE := [
 	# front floor, right and left knots
 	["townsman_oldtimer", Vector3(2.4, FLOOR_Y, 14.2), 1.74, "block"],
 	["townswoman_lady", Vector3(3.3, FLOOR_Y, 13.6), 1.64, "block"],
-	["townsman_clerk", Vector3(-3.6, FLOOR_Y, 13.8), 1.76, "block"],
+	["townsman_grandfather", Vector3(-3.6, FLOOR_Y, 13.8), 1.72, "block"],     # not a clerk: the clerk bidder stands 2.2 m off (no twins within 3 m)
 	["townsgirl_braided", Vector3(-4.6, FLOOR_Y, 13.2), 1.6, "block"],
 	["townsman_grandfather", Vector3(7.0, FLOOR_Y, 19.6), 1.72, "block"],
 	["townswoman_dressmaker", Vector3(7.7, FLOOR_Y, 20.7), 1.62, "block"],
@@ -23,7 +23,7 @@ const PEOPLE := [
 	["townsgirl_bob", Vector3(-4.4, FLOOR_Y, 5.0), 1.62, Vector3(-5.3, 0, 5.6)],
 	["townsman_bald_worker", Vector3(-5.3, FLOOR_Y, 5.6), 1.78, Vector3(-4.4, 0, 5.0)],
 	# the bleachers (tiers at x 9.4 / 0.9 m and 10.2 / 1.35 m)
-	["townswoman_grandma", Vector3(9.4, 0.9, 7.0), 1.58, "block"],
+	["townswoman_grandmother", Vector3(9.4, 0.9, 7.0), 1.6, "block"],    # the grandma watcher is 2.5 m along the same tier
 	["townsman_oldtimer", Vector3(9.4, 0.9, 12.6), 1.74, "block"],
 	["townsman_youth", Vector3(10.2, 1.35, 17.6), 1.78, "block"],
 	["townswoman_lady", Vector3(-9.4, 0.9, 8.0), 1.64, "block"],
@@ -43,7 +43,8 @@ static func populate(house: Node3D) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1129
 	for row in PEOPLE:
-		var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[2]))
+		# +-4 % in height: the same Tripo body never stands at one size twice
+		var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[2]) * rng.randf_range(0.96, 1.04))
 		f.name = "Crowd%d" % made.size()
 		if str(row[3]) == "block":
 			f.face_point(BLOCK)

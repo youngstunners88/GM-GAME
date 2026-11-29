@@ -153,6 +153,25 @@ var _door_swing: float = 0.0
 var _cheer: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
 var _gallop: AudioStreamPlayer3D
+## 2026-11-29 heist upgrade. U3: Lil Blunt's cue and a marker in the side doorway pull the player to where he can watch the getaway (no camera
+## cut: an FPS never takes the view away). U4: a robbery, not a call - the near floor backs off and ducks, a few run for the front doors,
+## the band stops, the servers drop their trays. U7: people out of the player's view or beyond ANIM_LOD_FAR hold their pose instead of
+## animating (web/phone cost with ~50 skinned people in the hall).
+const BLUNT_CUE := "LIL BLUNT: The side door - they've got a wagon waiting out there!"
+const BLUNT_CUE_AT := 2.4                           # seconds into the flee: after Hammer's own line
+const EXIT_CUE_AT := Vector3(-10.45, 2.75, SIDE_DOOR_Z)
+const ANIM_LOD_FAR := 25.0
+const ANIM_LOD_CONE := 0.2                          # cos of ~78 deg off the view: wider than the camera's half-fov, so nobody freezes in view
+const CROWD_DRAW_FAR := 60.0                        # the hall's people are not drawn past this (they are seen only through the doors)
+const PANIC_BACK := [2.2, 1.6, 1.0, 0.5]
+const PANIC_RUNNERS := 3
+var anim_lod: bool = true
+var anim_lod_held: int = 0                          # gate-readable: people holding their pose on the last LOD pass
+var panic: Dictionary = {}                          # gate-readable: "backed", "runners", "trays", "band_stopped"
+var _exit_cue: Node3D
+var _cue_said: bool = false
+var _lod_t: float = 0.0
+var _trays: Array = []                              # [tray, its hand attachment, local transform] dropped in the panic
 
 
 func _notification(what: int) -> void:
@@ -196,6 +215,18 @@ func reset() -> void:
 		renegade.hold_clip("Idle")
 	if heist != null:
 		heist.call("reset")
+	_cue_said = false
+	panic.clear()
+	if _exit_cue != null:
+		_exit_cue.visible = false
+	for t in _trays:
+		var tray: Node3D = t[0]
+		if is_instance_valid(tray) and is_instance_valid(t[1]):
+			tray.get_parent().remove_child(tray)
+			(t[1] as Node).add_child(tray)
+			tray.transform = t[2]
+	_trays.clear()
+	_band_playing(true)
 
 
 func _kit_piece(piece: String, pos: Vector3, yaw: float = 0.0, parent: Node3D = self) -> Node3D:
@@ -581,6 +612,41 @@ func _people() -> void:
 	leaf.material_override = wood
 	_side_door.add_child(leaf)
 	_gallop = _sound("horse_whinny.ogg", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
+	_build_exit_cue()
+	for f in _folk:
+		for mi in (f as Node).find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).visibility_range_end = CROWD_DRAW_FAR
+			(mi as MeshInstance3D).visibility_range_end_margin = 4.0
+			(mi as MeshInstance3D).visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+
+## The objective marker for the getaway (U3): a gold chevron over the side doorway, pointing down at it, drawn over the walls like any FPS
+## waypoint. Emissive and unshaded - no light added (the Compatibility renderer's per-object light limit).
+func _build_exit_cue() -> void:
+	_exit_cue = Node3D.new()
+	_exit_cue.name = "ExitCue"
+	add_child(_exit_cue)
+	_exit_cue.position = EXIT_CUE_AT
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.82, 0.32)
+	m.no_depth_test = true
+	m.render_priority = 10
+	for side in [-1.0, 1.0]:
+		var bar := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(0.05, 0.34, 0.07)
+		bar.mesh = b
+		bar.material_override = m
+		bar.position = Vector3(0, 0, 0.1 * side)
+		bar.rotation.x = 0.7 * side
+		bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_exit_cue.add_child(bar)
+	_exit_cue.visible = false
+
+
+func exit_cue_shown() -> bool:
+	return _exit_cue != null and _exit_cue.visible
 
 
 ## The hall's doorman: the founder's second checker once his GLB is in the pack, the rancher until then.
@@ -778,15 +844,175 @@ func _steal(fast: bool = false) -> void:
 	_set_phase("steal")
 	heist.call("begin", fast)
 	_sound("town_panic_00.ogg", Vector3(-2.5, 1.5, 21.0), false, 7.0).play()
-	for f in _crowd:
+	_panic()
+
+
+## A robbery in a full hall (U4): everyone turns to Jack; the bleachers watch on their feet; the floor nearest the block backs well off and
+## ducks (the startle flinch), the rest step back; a few at the back run out of the front doors; the band stops; the servers drop their trays.
+## Every new walk is checked against where everyone else stands and is going, so nobody walks through anybody (the gate samples it).
+func _panic() -> void:
+	var block := Vector3(-3.0, 0.0, 24.0)
+	var taken: Array = []                            # points people stand on or are walking to
+	for f in _folk + [jack]:
+		if f != null and not (f as Ep2TownFolk).dead:
+			taken.append((f as Node3D).position)
+	var runners: Array = _pick_runners(taken)
+	var backed: int = 0
+	var order: Array = _crowd.duplicate()
+	order.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.position.distance_to(block) < b.position.distance_to(block))
+	for f in order:
 		var folk: Ep2TownFolk = f
 		if folk.dead:
 			continue
 		folk.face_point(jack.position)
 		folk.play_clip("Alert")
-		var away: Vector3 = folk.position - Vector3(-3.0, folk.position.y, 24.0)
-		if away.length() < 9.0 and folk.position.y < 0.5:          # the floor, not the seating tiers: a step back from the block
-			folk.walk_to(folk.position + Vector3(away.x, 0, away.z).normalized() * 0.8, 1.6)
+		if runners.has(folk) or folk.position.y > 0.5 or not inside(folk.position):
+			continue                                     # running / on the bleachers / outside: they only turn
+		var away: Vector3 = (folk.position - Vector3(block.x, folk.position.y, block.z)) * Vector3(1, 0, 1)
+		var d: float = away.length()
+		if d > 9.0 or d < 0.01:
+			continue
+		for back in (PANIC_BACK if d < 6.5 else [0.8, 0.5]):
+			var to: Vector3 = collide(folk.position + away.normalized() * float(back))
+			if _walk_clear(folk.position, to, taken, 0.62):
+				taken.append(to)
+				folk.walk_to(to, 1.9)
+				folk.startle(jack.position, randf() * 0.3)   # the flinch first: a duck at the knees, then the step back
+				backed += 1
+				break
+	for s in _servers:
+		var server: Ep2TownFolk = s[0]
+		if server.dead:
+			continue
+		server.stop()
+		server.startle(jack.position, randf() * 0.2)
+		var tray: Node3D = server.held_prop("Auc_Tray")
+		if tray != null:
+			var att: Node = tray.get_parent()
+			var local: Transform3D = tray.transform
+			var at: Vector3 = to_local(tray.global_position)
+			att.remove_child(tray)
+			add_child(tray)
+			tray.transform = Transform3D(Basis(Vector3.UP, server.rotation.y + 0.6) * Basis.from_scale(tray.transform.basis.get_scale()),
+				Vector3(at.x, (0.13 if inside(at) else 0.01), at.z) + Vector3(0.25, 0, 0.15))
+			_trays.append([tray, att, local])
+	_band_playing(false)
+	panic = {"backed": backed, "runners": runners.size(), "trays": _trays.size(), "band_stopped": not _band.is_empty()}
+
+
+## Up to PANIC_RUNNERS of the floor at the back of the hall whose way to the centre aisle and out of the front doors is clear of everyone.
+func _pick_runners(taken: Array) -> Array:
+	var picked: Array = []
+	var pool: Array = []
+	for f in _crowd:
+		var folk: Ep2TownFolk = f
+		if not folk.dead and folk.position.y < 0.5 and inside(folk.position) and folk.position.z > 4.0 and folk.position.z < 16.5 \
+				and absf(folk.position.x) < 6.5:
+			pool.append(folk)
+	pool.sort_custom(func(a: Node3D, b: Node3D) -> bool: return absf(a.position.x) < absf(b.position.x))
+	var lanes: Array = [-0.55, 0.55, 0.0]
+	for folk in pool:
+		if picked.size() >= PANIC_RUNNERS:
+			break
+		for lane in lanes:
+			var y: float = (folk as Node3D).position.y
+			var path: Array = [Vector3(float(lane), y, (folk as Node3D).position.z - 0.6), Vector3(float(lane), y, Z0 + 0.6),
+				Vector3(float(lane) * 3.0, 0.0, Z0 - 5.0)]
+			var ok: bool = true
+			var from: Vector3 = (folk as Node3D).position
+			for w in path:
+				ok = ok and _walk_clear(from, w, taken, 0.55, folk)
+				from = w
+			if ok:
+				lanes.erase(lane)
+				(folk as Ep2TownFolk).walk_clip = "Run" if (folk as Ep2TownFolk).anim_player() != null and (folk as Ep2TownFolk).anim_player().has_animation("Run") else "Walk"
+				(folk as Ep2TownFolk).walk_path(path, 3.0)
+				taken.append_array(path)
+				picked.append(folk)
+				break
+	return picked
+
+
+## True when the straight walk from `a` to `b` passes no one in `taken` closer than `clear` metres (bar the walker's own spot at `a`).
+func _walk_clear(a: Vector3, b: Vector3, taken: Array, clear: float, _who: Node = null) -> bool:
+	var ab := Vector2(b.x - a.x, b.z - a.z)
+	for q in taken:
+		var aq := Vector2((q as Vector3).x - a.x, (q as Vector3).z - a.z)
+		if aq.length() < 0.05:
+			continue
+		var t: float = clampf(aq.dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+		if (aq - ab * t).length() < clear:
+			return false
+	return true
+
+
+func _band_playing(on: bool) -> void:
+	for f in _band:
+		var play: Node = (f as Node).get_node_or_null("Plays")
+		if play != null and "playing" in play:
+			play.set("playing", on)
+		var ap: AnimationPlayer = (f as Ep2TownFolk).anim_player()
+		if ap != null:
+			if on and not ap.is_playing() and ap.current_animation != "":
+				ap.play()
+			elif not on and ap.is_playing():
+				ap.pause()
+
+
+func band_playing() -> bool:
+	for f in _band:
+		var ap: AnimationPlayer = (f as Ep2TownFolk).anim_player()
+		if ap != null and ap.is_playing():
+			return true
+	return false
+
+
+## Lil Blunt's interact over a dropped piece of the pot (U8): pick it up, or hand it back to Renegade at the block. "" = nothing here.
+func loot_prompt(p: Vector3) -> String:
+	if heist == null:
+		return ""
+	if bool(heist.call("can_return", p)):
+		return "Return %s to Renegade" % str(heist.call("piece_name", heist.get("held_by_player")))
+	var id: String = heist.call("loot_near", p)
+	return ("Pick up %s" % str(heist.call("piece_name", id))) if id != "" else ""
+
+
+func use_loot(p: Vector3) -> bool:
+	if heist == null:
+		return false
+	if bool(heist.call("can_return", p)):
+		return bool(heist.call("return_loot"))
+	var id: String = heist.call("loot_near", p)
+	return id != "" and bool(heist.call("pick_loot", id))
+
+
+## Animation LOD (U7): a person out of the player's view, or past ANIM_LOD_FAR, holds his pose (the AnimationPlayer and the band's hand
+## solver stop); in view he plays. The story's actors (Jack, Renegade, the crew, the driver) always play. Re-checked four times a second.
+func _tick_anim_lod(delta: float, p: Vector3, fwd: Vector3) -> void:
+	_lod_t -= delta
+	if _lod_t > 0.0:
+		return
+	_lod_t = 0.25
+	var look := Vector2(fwd.x, fwd.z).normalized()
+	var keep: Array = [jack, renegade] + (heist.call("people") if heist != null else [])
+	anim_lod_held = 0
+	for f in _folk:
+		var folk: Ep2TownFolk = f
+		if folk == null or keep.has(folk):
+			continue
+		var ap: AnimationPlayer = folk.anim_player()
+		if ap == null:
+			continue
+		var to := Vector2(folk.position.x - p.x, folk.position.z - p.z)
+		var d: float = to.length()
+		var seen: bool = not anim_lod or d < 3.0 or (d < ANIM_LOD_FAR and to.normalized().dot(look) > ANIM_LOD_CONE)
+		if ap.active != seen:
+			ap.active = seen
+			var play: Node = folk.get_node_or_null("Plays")
+			if play != null:
+				play.process_mode = Node.PROCESS_MODE_INHERIT if seen else Node.PROCESS_MODE_DISABLED
+		if not seen:
+			anim_lod_held += 1
 
 
 func _flee() -> void:
@@ -796,6 +1022,7 @@ func _flee() -> void:
 	_door_swing = 0.0
 	if heist != null:
 		_say(FLEE_LINE, 2.5)
+		_cue_said = false
 		heist.call("flee")
 		for f in _crowd:
 			if not (f as Ep2TownFolk).dead:
@@ -821,6 +1048,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 			(f as Ep2TownFolk).step(delta)
 	if heist != null:
 		heist.call("tick", delta)                    # after the steps: seated riders and carried props win over the walk
+	_tick_anim_lod(delta, p, fwd)
+	_tick_exit_cue(delta, p)
 	_tick_servers(delta)
 	_tick_reactions(delta)
 	_tick_murmur(delta)
@@ -874,6 +1103,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				if bool(heist.get("gone")):
 					jack.visible = false
 					_set_phase("after")
+					_band_playing(true)
 			elif not jack.is_walking():
 				jack.visible = false
 				if _gallop.stream != null: _gallop.play()
@@ -892,6 +1122,20 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 						if grand != null: grand.shower()
 			if p.z < Z0 - 0.6 and _t > 1.0:
 				_set_phase("left")
+
+
+## U3: once the crew are out of the side door, Lil Blunt says where they went and the doorway is marked until he is in it (or they are gone).
+func _tick_exit_cue(_delta: float, p: Vector3) -> void:
+	if _exit_cue == null:
+		return
+	var running: bool = heist != null and phase == "flee" and str(heist.get("phase")) in ["out", "ride"]
+	if running and not _cue_said and _t > BLUNT_CUE_AT:
+		_cue_said = true
+		_say(BLUNT_CUE, 3.2)
+	var at_door: bool = Vector2(p.x - EXIT_CUE_AT.x, p.z - EXIT_CUE_AT.z).length() < 1.8 or p.x < -W * 0.5
+	_exit_cue.visible = running and _t > BLUNT_CUE_AT and not at_door
+	if _exit_cue.visible:
+		_exit_cue.position = EXIT_CUE_AT + Vector3(0, 0.12 * sin(_t * 4.0), 0)
 
 
 ## The floor answers the block: paddles up, applause. People, not a chorus line (founder 2026-11-14: "they cheer like robots"): each one
@@ -917,9 +1161,11 @@ func _react() -> void:
 		_cheer.play()
 	_react_queue.clear()
 	react_log.clear()
-	for f in _crowd:
-		if (f as Ep2TownFolk).dead:
-			continue
+	# each person gets his own slot in the spread (shuffled, jittered inside it): two never answer on the same frame by chance
+	var answering: Array = _crowd.filter(func(f: Ep2TownFolk) -> bool: return not f.dead)
+	answering.shuffle()
+	for i in answering.size():
+		var f: Ep2TownFolk = answering[i]
 		var roll: float = randf()
 		var clip: String = ""
 		for w in REACT_WEIGHTS:
@@ -927,7 +1173,7 @@ func _react() -> void:
 			if roll <= 0.0:
 				clip = str(w[0])
 				break
-		var wait: float = randf() * REACT_SPREAD
+		var wait: float = (float(i) + 0.1 + randf() * 0.8) / float(answering.size()) * REACT_SPREAD
 		react_log.append([wait, clip])
 		if clip != "":
 			_react_queue.append([f, wait, clip])
@@ -948,6 +1194,8 @@ func _tick_reactions(delta: float) -> void:
 
 
 func _tick_servers(delta: float) -> void:
+	if phase in ["steal", "flee"]:
+		return                                          # they stand where the robbery caught them
 	for s in _servers:
 		var f: Ep2TownFolk = s[0]
 		if f.dead:
