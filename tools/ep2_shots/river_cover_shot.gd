@@ -30,21 +30,34 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("dock"):     # 2026-11-23 P2-6: the crane's hook takes hold, then Rich and Utah carry it in together
 		c._crate_s = c.river_s_of(RiverCoverChamber.DOCK_POINT)
 		c._gate = 2
+		c._player_pos = RiverCoverChamber.OVERLOOKS[2]
 		c._rich_to_dock()
 		c._advance_to(RiverCoverChamber.Beat.DOCK)
 		c._utah_arrives()
-		var eye: Vector3 = RiverCoverChamber.DOCK_DECK + Vector3(10.0, 2.6, 9.0)
-		var look: Vector3 = RiverCoverChamber.DOCK_DECK + Vector3(1.5, 1.0, 0.0)
-		var marks: Array = [[1.2, "12_hook_lowering"], [2.6, "13_hook_on_the_ring"], [4.2, "14_lifted_out"], [6.4, "15_set_on_the_pad"],
-			[12.5, "16_both_at_their_ends"], [15.5, "17_carrying_together"], [21.0, "18_into_the_warehouse"]]
-		var t: float = 0.0
-		for m in marks:
-			while t < float(m[0]):
-				c.step(1.0 / 30.0)
-				t += 1.0 / 30.0
-			await shot(m[1], eye - Vector3(0, c.eye_height, 0), look)
-			print("RIVER_COVER_SHOT dock %s hoist=%s rich=%s utah=%s" % [m[1], c.hoist_state(), c.rich_state(), c._utah_state])
-		get_tree().quit(0)
+		var marks := ["12-hook-on-eye", "13-suspended", "14-set-on-pad", "15-gripped", "16-carry", "17-doorway", "18-receipt"]
+		var mark := 0
+		for folk in [c._rich, c._utah]:
+			if folk._anim != null:
+				folk._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for frame in 1350:
+			c.step(1.0 / 30.0)
+			for folk in [c._rich, c._utah]:
+				if folk._anim != null:
+					folk._anim.advance(1.0 / 30.0)
+			var reached: Array[bool] = [c.hoist_state() == "latch", c.hoist_state() == "traverse", c.hoist_state() == "done",
+				c._carry_lift > 0.45, c._carry_distance > 5.0, c._carry_distance > 12.7, c.get_beat_name() == "DONE"]
+			if reached[mark]:
+				if mark == 6:
+					await shot(marks[mark], RiverCoverChamber.OVERLOOKS[2], RiverCoverChamber.DOCK_DECK + Vector3(-3, 0.8, 0))
+				else:
+					for draw in 3: await RenderingServer.frame_post_draw
+					vp.get_texture().get_image().save_jpg(out.path_join(marks[mark] + ".jpg"), 0.90)
+				print("RIVER_COVER_SHOT %s at %.1fs" % [marks[mark], frame / 30.0])
+				mark += 1
+				if mark == marks.size():
+					break
+		print("RIVER_COVER_SHOT dock: hoist=%s rich=%s utah=%s hand=%.3f worst=%.3f frames=%d/%d" % [c.hoist_state(), c.rich_state(), c._utah_state, c.hands_on_at_lift, c.carry_worst_hand, c.carry_walk_frames, c.carry_frames])
+		get_tree().quit(0 if mark == marks.size() else 1)
 		return
 	if OS.get_cmdline_user_args().has("barracks"):     # 2026-11-23 P2-5: the ridge barracks from the player's eye
 		var o: Vector3 = RiverCoverChamber.OVERLOOKS[0]

@@ -4,7 +4,7 @@ extends Node
 ## river's ridge sign, the day-88 plank and the dock sign. Every painted word sits on its board (back within 1 cm of the face) and inside
 ## it (never past the plank's ends); every post stands on the ground (foot within 3 cm of it, set into it); no floating label is left.
 ## Run: godot --headless res://tests/ep2_signposts_test.tscn
-const WORDS := ["LOGAN'S LAKE", "RIVER OVERLOOK", "STAGED CARGO", "DAY-88 RIVER", "AUCTION GROUNDS", "LOGAN'S CAMP AHEAD", "RIDGE TRAIL",
+const WORDS := ["LOGAN'S LAKE", "RIVER OVERLOOK", "RICH & UTAH FREIGHT", "DAY-88 RIVER", "AUCTION GROUNDS", "LOGAN'S CAMP AHEAD", "RIDGE TRAIL",
 	"RIVER RUN", "DAY-88 DOCK"]
 var failures := 0
 
