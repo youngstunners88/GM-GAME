@@ -95,7 +95,9 @@ func _ready() -> void:
 	position = Vector2.ZERO
 	_fit()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_font = ThemeDB.fallback_font
+	# Founder 2026-11-29 (image11): "the text needs to actually be readable and fit the screen and ... have a Western feel theme font".
+	# Bookman, the armory's Western face (licence: design/ep2/armory/blender/FONT-LICENSE.txt), for every line the HUD writes.
+	_font = Ep2WeaponSelector.FONT if Ep2WeaponSelector.FONT != null else ThemeDB.fallback_font
 	# the ADS vignette: transparent centre -> dark edge, shown at `ads` strength
 	var g := Gradient.new()
 	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.78)])
@@ -157,6 +159,7 @@ func _button(text: String, callback: Callable) -> Button:
 	button.text = text
 	button.custom_minimum_size = Vector2(0, 44)
 	button.add_theme_font_size_override("font_size", 15)
+	button.add_theme_font_override("font", Ep2WeaponSelector.FONT)
 	button.pressed.connect(_activate_button.bind(callback))
 	button.gui_input.connect(_touch_button.bind(button, callback))
 	return button
@@ -244,8 +247,8 @@ func _update_armory() -> void:
 	_quick.size = Vector2(136, 60)
 	_panel.state = armory
 	_panel.health = health
-	_search.position = Vector2(size.x * 0.5 - 140, size.y * 0.65)
-	_search.size.x = 280
+	_search.size.x = clampf(_search.get_combined_minimum_size().x, 280.0, size.x - 2.0 * SAFE_MARGIN)
+	_search.position = Vector2(size.x * 0.5 - _search.size.x * 0.5, size.y * 0.65)
 	if armory_open and (not is_visible_in_tree() or not armory_enabled or not show_ammo):
 		close_armory(false)
 
@@ -535,9 +538,11 @@ func _draw() -> void:
 			drawn_texts.append(hdr)
 			draw_string(_font, pos, hdr, HORIZONTAL_ALIGNMENT_LEFT, -1, int(h * 0.026), Color(1.0, 0.7, 0.3))
 			pos.y += h * 0.05
-		draw_string_outline(_font, pos, objective, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 8, Color(0, 0, 0, 0.85))
+		# wrapped inside the screen: two lines at most (three on a portrait phone), the size steps down before one more is needed
+		var ow: float = maxf(120.0, size.x - pos.x - SAFE_MARGIN)
+		fs = _fit_font_size(objective, ow, fs, _objective_lines())
 		drawn_texts.append(objective)
-		draw_string(_font, pos, objective, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, WHITE)
+		_wrapped_text(objective, pos, ow, fs, HORIZONTAL_ALIGNMENT_LEFT, WHITE, Color(0, 0, 0, 0.85))
 	# --- toast (centre, lower) ----------------------------------------------------------------------------
 	if scope >= 0.5 and not _toast_always_visible:
 		pass
@@ -547,13 +552,14 @@ func _draw() -> void:
 			var ta: float = clampf(_toast_t / 0.4, 0.0, 1.0)
 			_draw_token(toast_token, Vector2(c.x, size.y * 0.72), h * 0.05, Color(1.0, 0.88, 0.55, ta))
 	elif _toast_t > 0.0 and toast_text != "" and _font:
-		var fs2: int = int(h * 0.04)
-		var w: float = _font.get_string_size(toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
-		var p := Vector2(c.x - w * 0.5, size.y * 0.74)
+		# centred, wrapped inside the screen (image11: a placard read ran off both edges), three lines at most
+		var tw: float = minf(size.x * 0.86, size.x - 2.0 * SAFE_MARGIN)
+		var fs2: int = _fit_font_size(toast_text, tw, int(h * 0.04), 3)
+		var lines: int = _line_count(toast_text, tw, fs2)
+		var p := Vector2(c.x - tw * 0.5, size.y * 0.74 - float(lines - 1) * _font.get_height(fs2))
 		var a2: float = clampf(_toast_t / 0.4, 0.0, 1.0)
-		draw_string_outline(_font, p, toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 8, Color(0, 0, 0, 0.85 * a2))
 		drawn_texts.append(toast_text)
-		draw_string(_font, p, toast_text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1.0, 0.85, 0.5, a2))
+		_wrapped_text(toast_text, p, tw, fs2, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.85, 0.5, a2), Color(0, 0, 0, 0.85 * a2))
 	if fade > 0.001:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, fade))
 
@@ -561,6 +567,53 @@ func _draw() -> void:
 ## The range lesson on a phone: six icons in teaching order (walk, watch, load, aim, fire, clear the plates). Taught steps fade,
 ## the current one is bright with a pulsing ring, the rest wait dim. Only a plain NUMBER is ever written (rounds loaded, plates
 ## left): numbers are the stat labels the rule allows.
+## Nothing the HUD writes comes closer to a screen edge than this (pixels).
+const SAFE_MARGIN := 16.0
+## The smallest size a wrapped line steps down to before it accepts another line.
+const MIN_TEXT_PX := 14
+
+
+## A portrait phone has the height and not the width: the objective may take a third line there rather than shrink past reading.
+func _objective_lines() -> int:
+	return 3 if size.x < size.y else 2
+
+
+## How many lines `text` takes at `fs` within `width`.
+func _line_count(text: String, width: float, fs: int) -> int:
+	if _font == null:
+		return 1
+	var block: Vector2 = _font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, width, fs)
+	return maxi(1, int(round(block.y / maxf(_font.get_height(fs), 1.0))))
+
+
+## `fs`, stepped down until `text` fits `width` in at most `max_lines` (never below MIN_TEXT_PX).
+func _fit_font_size(text: String, width: float, fs: int, max_lines: int) -> int:
+	var s: int = fs
+	while s > MIN_TEXT_PX and _line_count(text, width, s) > max_lines:
+		s -= 1
+	return s
+
+
+## Outlined text wrapped to `width` from `pos` (the first line's baseline).
+func _wrapped_text(text: String, pos: Vector2, width: float, fs: int, align: HorizontalAlignment, col: Color, outline: Color) -> void:
+	draw_multiline_string_outline(_font, pos, text, align, width, fs, -1, 8, outline)
+	draw_multiline_string(_font, pos, text, align, width, fs, -1, col)
+
+
+## The widest line the HUD would draw for `text` at the current size (tests: nothing may cross the safe margin).
+func text_extent(text: String, toast: bool) -> Rect2:
+	var h: float = size.y
+	if toast:
+		var tw: float = minf(size.x * 0.86, size.x - 2.0 * SAFE_MARGIN)
+		var fs2: int = _fit_font_size(text, tw, int(h * 0.04), 3)
+		var block: Vector2 = _font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_CENTER, tw, fs2)
+		return Rect2(Vector2(size.x * 0.5 - block.x * 0.5, 0.0), block)
+	var x0: float = 158.0 if GameManager.has_region_map else 34.0
+	var ow: float = maxf(120.0, size.x - x0 - SAFE_MARGIN)
+	var fs: int = _fit_font_size(text, ow, int(h * 0.036), _objective_lines())
+	return Rect2(Vector2(x0, 0.0), _font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, ow, fs))
+
+
 func _draw_lesson_path(beat: float) -> void:
 	var h: float = size.y
 	var u: float = h * 0.034

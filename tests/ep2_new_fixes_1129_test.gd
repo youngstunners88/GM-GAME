@@ -21,6 +21,7 @@ func _ready() -> void:
 	test_rich_trade_lines_once_per_visit_and_session(town)
 	test_verb_prompt_clears_on_beat_change(town)
 	test_pickaxe_breaks_glass_gouges_timber_and_scars_street(town)
+	test_hud_text_is_western_and_fits_every_screen(town)
 	town.queue_free()
 	await get_tree().process_frame
 	await test_quad_death_rolls_back_music_purse_and_blood()
@@ -218,3 +219,26 @@ func test_pickaxe_breaks_glass_gouges_timber_and_scars_street(town: GoldTownCham
 		if c is MeshInstance3D and c.name.begins_with("Impact") and c.global_position.y < IMPACTS.MARK_LIFT * 0.5:
 			lifted = false
 	check("A5 every street mark stands MARK_LIFT off the ground (no z-fighting)", lifted and IMPACTS.marks(root) >= 2)
+
+
+## A9: on-screen text is the Western face and never leaves the screen (image11: the Reserve placard ran off both edges), at a laptop,
+## a big monitor and a portrait phone.
+func test_hud_text_is_western_and_fits_every_screen(town: GoldTownChamber) -> void:
+	var hud: Ep2FpsHud = town._hud
+	check("A9 HUD built", hud != null and hud._font != null)
+	if hud == null:
+		return
+	check("A9 the HUD writes in the Western face (Bookman)", hud._font.resource_path.ends_with("western_bookman.otf"))
+	var placard: String = "RESERVE. Stone and iron, sealed shut - what the town puts by is kept back here until it is needed, and no sooner."
+	var objective: String = "Rich keeps an armory down the side lane off the left row. Find it, then follow the Sheriff to the jailhouse, out the south road west of the street."
+	var saved: Vector2 = hud.size
+	for screen in [Vector2(1280, 720), Vector2(1920, 1080), Vector2(540, 900)]:
+		hud.size = screen
+		var t: Rect2 = hud.text_extent(placard, true)
+		var o: Rect2 = hud.text_extent(objective, false)
+		var m: float = Ep2FpsHud.SAFE_MARGIN - 0.5
+		check("A9 %dx%d: the placard stays inside the screen (x %.0f..%.0f)" % [screen.x, screen.y, t.position.x, t.end.x],
+			t.position.x >= m and t.end.x <= screen.x - m)
+		check("A9 %dx%d: the objective stays inside the screen (x %.0f..%.0f)" % [screen.x, screen.y, o.position.x, o.end.x],
+			o.position.x >= m and o.end.x <= screen.x - m)
+	hud.size = saved
