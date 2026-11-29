@@ -285,7 +285,17 @@ func _stats_board(c: GoldTownChamber, lad, L: Callable) -> void:
 	var holder: Node3D = lad.get_node("Ladder")
 	var d: float = Vector2(at.x - holder.global_position.x, at.z - holder.global_position.z).length()
 	var lp: Vector3 = L.call(at)
-	check("within 4 m of the ladder, on its street side, outside the saloon (%.2f m)" % d, d < 4.0 and lp.z > 0.6 and lp.x < -6.6 and absf(at.y) < 0.01, str(lp))
+	# founder 2026-11-29: flat on the saloon's side wall (not free-standing), clear of the ladder, in the wanted board's materials
+	var back: MeshInstance3D = sb.get_node_or_null("Backing")
+	var back_x: float = -INF
+	if back != null:
+		back_x = (L.call(back.global_transform * Vector3(0, 0, -(back.mesh as BoxMesh).size.z * 0.5)) as Vector3).x
+	check("hung on the saloon's side wall: backing %.3f m off the siding (0.01-0.05), within 4 m of the ladder, clear of the climb (%.2f m)" % [sb.WALL_X - back_x, d],
+		back != null and sb.WALL_X - back_x >= 0.01 and sb.WALL_X - back_x <= 0.05 and d < 4.0 and d > 1.2 and absf(at.y) < 0.01, str(lp))
+	check("no posts: nothing stands free", sb.find_children("Post", "", true, false).is_empty())
+	var looks: Dictionary = Ep2TownPosters.board_materials()
+	check("same timber and plank as the wanted board",
+		((back.material_override as StandardMaterial3D).albedo_color == (looks["plank"] as StandardMaterial3D).albedo_color) if back != null else false)
 	var painted: String = ""
 	for tm in sb.find_children("SignText", "MeshInstance3D", true, false):
 		painted += ((tm as MeshInstance3D).mesh as TextMesh).text + "\n"

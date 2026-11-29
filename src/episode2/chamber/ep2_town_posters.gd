@@ -64,6 +64,16 @@ const BOARD_BILLS: Array = [
 ]
 
 
+## The notice board's look, shared by every town board (the wanted board and the Gold Mine stats board, founder 2026-11-29: "The stats
+## board should have the same material design as the wanted board"): timber frame, plank face, shingle cap. One source, no drift.
+static func board_materials() -> Dictionary:
+	return {
+		"wood": Ep2GoldTown._tex_mat("", Color(0.62, 0.48, 0.34), 0.9, Ep2GoldTown.TIMBER_TEX),
+		"plank": Ep2GoldTown._tex_mat("", Color(0.78, 0.66, 0.52), 0.7, Ep2GoldTown.PLANK_TEX),
+		"roof": Ep2GoldTown._tex_mat("tex_roof.jpg", Color(0.70, 0.62, 0.56), 0.35, ""),
+	}
+
+
 ## Optional poster art and its construction stream together. Missing extras leave the town playable.
 static func build(root: Node3D, props: Array) -> int:
 	var path: String = DIR + "town_posters_builder.gd"

@@ -47,9 +47,10 @@ static func _notice_board(parent: Node3D, mats: Dictionary, props: Array) -> int
 	board.name = "NoticeBoard"
 	board.transform = Transform3D(Basis(Vector3.UP, Ep2TownPosters.BOARD_YAW), Ep2TownPosters.BOARD_POS)
 	parent.add_child(board)
-	var wood: StandardMaterial3D = Ep2GoldTown._tex_mat("", Color(0.62, 0.48, 0.34), 0.9, Ep2GoldTown.TIMBER_TEX)
-	var plank: StandardMaterial3D = Ep2GoldTown._tex_mat("", Color(0.78, 0.66, 0.52), 0.7, Ep2GoldTown.PLANK_TEX)
-	var roof: StandardMaterial3D = Ep2GoldTown._tex_mat("tex_roof.jpg", Color(0.70, 0.62, 0.56), 0.35, "")
+	var looks: Dictionary = Ep2TownPosters.board_materials()       # the same timber / plank / shingle as the stats board
+	var wood: StandardMaterial3D = looks["wood"]
+	var plank: StandardMaterial3D = looks["plank"]
+	var roof: StandardMaterial3D = looks["roof"]
 	for sx in [-1.0, 1.0]:
 		_box(board, Vector3(0.13, 2.75, 0.13), Vector3(sx * 0.98, 1.375, 0.0), wood)
 		props.append([Vector2((board.transform * Vector3(sx * 0.98, 0, 0)).x, (board.transform * Vector3(sx * 0.98, 0, 0)).z), 0.25])
