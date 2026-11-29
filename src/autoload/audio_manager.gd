@@ -593,6 +593,15 @@ func release_music_override_faded(token: int, seconds: float = 0.35) -> void:
 ## playlist: it is live, not paused and no override owns the music. Used by
 ## LevelBase._start_stage_audio() after a Blaze return to skip a redundant
 ## play_playlist() — the resumed stage song must be left alone.
+## The bed playing now: its playlist's first track, or "" while an override, a pause or nothing is playing.
+## A checkpoint records it so a retry brings that bed back (checkpoint-rollback skill).
+func current_bed_path() -> String:
+    if _override_active or not (current_music_player and is_instance_valid(current_music_player)):
+        return ""
+    if current_music_player.stream_paused or _playlist.is_empty():
+        return ""
+    return str(_playlist[0])
+
 func is_playing_playlist(paths: Array) -> bool:
     var found: Array = []
     for p in paths:

@@ -20,3 +20,11 @@ static func enter(owner: Node, path: String, seconds: float = SECTION_FADE) -> b
 		return false
 	am.crossfade_music(path, seconds)
 	return true
+
+
+## The bed playing now ("" when none can be named), for a checkpoint to bring back on a retry.
+static func current_bed(owner: Node) -> String:
+	var am: Node = owner.get_node_or_null("/root/AudioManager") if owner != null else null
+	if am == null or not am.has_method("current_bed_path"):
+		return ""
+	return str(am.current_bed_path())

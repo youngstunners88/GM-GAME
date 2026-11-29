@@ -49,6 +49,8 @@ func collect() -> void:
 	if _collected:
 		return
 	_collected = true
+	if protocol_credit == "":
+		GameManager.note_pickup(self)    # a respawn at the checkpoint puts it back; protocol tokens are holdings (checkpoint-rollback)
 	GameManager.add_coin()
 	ComboSystem.add_score(score_value)
 	_credit_protocol()

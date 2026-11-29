@@ -83,6 +83,8 @@ func _on_body_entered(body: Node2D) -> void:
 ## face represents. Stages with no token art (L4+) fall back to the original
 ## generic-coin behaviour unchanged.
 func collect() -> void:
+    if _credit_target == "":
+        GameManager.note_pickup(self)    # a plain coin comes back on a checkpoint respawn; branded tokens are holdings
     match _credit_target:
         "titanx":
             GameManager.add_titanx()

@@ -192,6 +192,7 @@ func _test_unhorse_to_shore() -> void:
 func _test_retry() -> void:
 	print("-- OUT OF HEARTS: FRESH TRAIL ATTEMPT")
 	var c: LakeTrailChamber = _make_trail()
+	GameManager.chill_buds = 0          # no Chill Bud in Tabs: the last heart is a death (with one, it is used automatically)
 	c._place_at_distance(30.0)
 	c._invuln = 0.0
 	c._hurt_horse()

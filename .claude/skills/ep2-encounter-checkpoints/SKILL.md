@@ -5,6 +5,9 @@ description: Make woods and quad combat fail/retry at the surface elevator exit 
 
 # Surface exit checkpoint
 
+**Implemented 2026-11-29:** the purse, tallies, Chill Buds, music and blood roll back through `checkpoint-rollback`
+(`.claude/skills/checkpoint-rollback/SKILL.md`). Read it before touching any retry.
+
 Read design/ep2/LIVING_WOODS_CONTRACT.md. Inspect Ep2SessionRoot, current run/session state, Ep2Interlude, save migration and chamber_failed handling. Reuse existing ownership and access gates; proposed checkpoint interfaces are not implemented yet.
 
 ## Capture and failure contract

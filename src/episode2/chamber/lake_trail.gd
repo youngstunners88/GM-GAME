@@ -907,6 +907,7 @@ func _on_setup() -> void:
 	_lake_music = false
 	Ep2DrawMusic.begin_trail(self)
 	_armory_snapshot = armory.snapshot()
+	_checkpoint_take(Ep2DrawMusic.TRACK)     # the purse and tallies at the trail start, and the trail's own song
 	_beat = Beat.RIDE
 	_health = HEALTH_MAX
 	_horse_hp = HORSE_HP_MAX - armory.horse_wounds   # a horse shot earlier is still shot (a saved run, a later ride)
@@ -1634,7 +1635,12 @@ func _hurt_player() -> void:
 	if _hud != null:
 		_hud.hurt()
 	_sfx("damage")
-	if _health <= 0:
+	if _health <= 0 and _auto_bud_revive():
+		_health = HEALTH_MAX
+		_invuln = 2.0
+		if _hud != null:
+			_hud.health = _health
+	elif _health <= 0:
 		_fail()
 
 
@@ -1714,6 +1720,7 @@ func _tick_fail(delta: float) -> void:
 
 
 func _retry_trail() -> void:
+	_checkpoint_restore()                    # bandit bounties earned on the failed run are taken back (founder 2026-11-29)
 	if not _armory_snapshot.is_empty():
 		armory.restore(_armory_snapshot)
 	armory.treat_horse()                             # back at Dude's: he patches the horse up or swaps it, "fresh horse, fresh attempt"

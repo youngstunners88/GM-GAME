@@ -1574,6 +1574,7 @@ func _begin_gate(g: int) -> void:
 	_spawn_far_bank_and_rafts(g)
 	_resupply(g)
 	_gate_ammo = armory.snapshot()
+	_checkpoint_take()                       # each gate is a checkpoint: purse, tallies and the bed as the gate opens
 	_launch_delay = 1.0
 	if _hud != null:
 		_hud.objective = "DAY-88 RUN · GATE %d/3 · %s · cover the shipment from the ridge." % [g + 1, GATE_NAMES[g]]
@@ -2569,7 +2570,10 @@ func _hurt_player(from: Vector3 = Vector3.INF) -> void:
 	if _hud != null:
 		_hud.hurt()
 	_sfx("damage")
-	if _health <= 0:
+	if _health <= 0 and _auto_bud_revive():
+		_health = 3
+		_invuln = 2.0
+	elif _health <= 0:
 		_downed()
 
 
@@ -2625,6 +2629,7 @@ func _ready_guns() -> void:
 ## The one retry rule: the current gate again - the crate back where the gate began, its wave again, him on its overlook with full
 ## hearts and the ammunition he had then. The Shipment stays his; nothing is bought again.
 func _retry_gate() -> void:
+	_checkpoint_restore()                    # bounties from the failed gate are taken back (founder 2026-11-29)
 	for b in _bears:
 		var a: Ep2Actor = b["actor"]
 		if is_instance_valid(a):

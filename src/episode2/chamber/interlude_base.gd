@@ -465,6 +465,46 @@ func _on_show_done() -> void:
 	_show_finished()
 
 
+# --- the checkpoint (founder 2026-11-29; skill checkpoint-rollback) -------------------------------------------------------
+## A death sends Lil Blunt back to the room's checkpoint with EVERYTHING as it was there: the purse and every tally
+## (GameManager.checkpoint_ledger), the music that was playing (dying on Inferno's quad brings the forest's song back, not the
+## chase's), and no blood or bodies from the failed attempt (all of it lives under attempt_fx_root()).
+const RETRY_MUSIC_FADE := 2.5
+var _cp_ledger: Dictionary = {}
+var _cp_music: String = ""
+var _attempt_fx: Node3D = null
+
+
+## Record the checkpoint. `music` names the bed that belongs to it; empty reads whatever is playing now.
+func _checkpoint_take(music: String = "") -> void:
+	_cp_ledger = GameManager.checkpoint_ledger()
+	_cp_music = music if music != "" else Ep2SectionMusic.current_bed(self)
+
+
+## Put everything back as the checkpoint recorded it (call from the room's retry, before it rebuilds its encounter).
+func _checkpoint_restore() -> void:
+	GameManager.restore_checkpoint_ledger(_cp_ledger)
+	if _cp_music != "":
+		Ep2SectionMusic.enter(self, _cp_music, RETRY_MUSIC_FADE)
+	clear_attempt_fx()
+
+
+## Where an attempt's leftovers go (blood pools, spurts, impact marks): freed whole on the retry.
+func attempt_fx_root() -> Node3D:
+	if _attempt_fx == null or not is_instance_valid(_attempt_fx):
+		_attempt_fx = Node3D.new()
+		_attempt_fx.name = "AttemptFx"
+		(_visuals if _visuals != null else self).add_child(_attempt_fx)
+	return _attempt_fx
+
+
+func clear_attempt_fx() -> void:
+	if _attempt_fx != null and is_instance_valid(_attempt_fx):
+		_attempt_fx.get_parent().remove_child(_attempt_fx)
+		_attempt_fx.queue_free()
+	_attempt_fx = null
+
+
 func _advance_to(beat: int) -> void:
 	_beat = beat
 	# A verb prompt ("Take the crank [E]") belongs to the beat that showed it: a new beat starts with none, and re-asserts its
@@ -712,6 +752,23 @@ func use_chill_bud() -> bool:
 		_hud.toast("DUDE'S CHILL BUDS - THREE HEARTS RESTORED", 1.6)
 	GameManager.save_session()
 	return true
+
+## THE AUTOMATIC BUD (founder 2026-11-29: "when the lake bears and the men destroy all of Lil Blunt's health [he] should
+## automatically use the Dude buds to replenish"). A health room calls this the moment its hearts reach 0: with a Chill Bud in
+## Tabs, one is used and the room refills its hearts instead of failing. Returns true when a bud was used. No save here: if he
+## still dies, the checkpoint gives the bud back (GameManager.checkpoint_ledger holds the buds).
+func _auto_bud_revive() -> bool:
+	if GameManager.chill_buds <= 0 or not GameManager.take_chill_bud():
+		return false
+	auto_buds_used += 1
+	if _hud != null:
+		_hud.toast("DUDE'S CHILL BUD - BACK ON HIS FEET", 1.8)
+	_sfx("heal")
+	return true
+
+
+var auto_buds_used: int = 0                  # evidence for tests and captures
+
 
 ## Room-specific healing hook. Base rooms have no damageable health, so they
 ## never consume a bud. A health room returns true only when it restored health.

@@ -540,6 +540,47 @@ func tally_bear_wound() -> void:
     bears_wounded += 1
     bear_wounded.emit(bears_wounded)
 
+## ---- the checkpoint ledger (founder 2026-11-29, skill checkpoint-rollback) --------------------------------------
+## "Whatever points and BTC the player may have incurred needs to be revoked or reset to whatever it was when they were
+## at the check point initially. This is the case for any part of the game whether episode 2 or 1."
+## A death that sends Lil Blunt back to a checkpoint restores EVERYTHING he earned or spent since: score, coins, rings,
+## SMOKE, the BTC/ETH/SOL purse (BTC with its fractional kill rewards), bear tallies and wounds, and Chill Buds. The rooms
+## put their own bodies and blood back (attempt_fx_root, their encounter rebuild). Take it when the checkpoint is reached;
+## restore it on the retry. One shape for both episodes, so no room keeps its own partial copy.
+## NOT in it: the protocol holdings (WBTC, TITANX, GOLD, DIAMONDS, XAUT). They are holdings, not run currency (the same
+## rule as boss_contact_restart), and their lifetime counters may never decrease (goldmine-economy-invariants I4). Nor the
+## once-per-save world facts: a passed stampede never returns, a town horse shot dead stays dead (founder 2026-11-01/11-05).
+func checkpoint_ledger() -> Dictionary:
+    return {
+        "score": total_score, "coins": coins_collected, "rings": ethereum_rings_collected, "smoke": smoke_collected,
+        "purse": token_purse.duplicate(true),
+        "bear_tally": bear_tally.duplicate(true), "bears_wounded": bears_wounded,
+        "chill_buds": chill_buds,
+    }
+
+## Put the ledger back exactly as `ledger` (from checkpoint_ledger()) recorded it, and tell every listener (HUD, Tabs).
+## An empty ledger changes nothing.
+func restore_checkpoint_ledger(ledger: Dictionary) -> void:
+    if ledger.is_empty():
+        return
+    total_score = int(ledger.get("score", total_score))
+    score_changed.emit(total_score)
+    coins_collected = int(ledger.get("coins", coins_collected))
+    coins_changed.emit(coins_collected)
+    ethereum_rings_collected = int(ledger.get("rings", ethereum_rings_collected))
+    rings_changed.emit(ethereum_rings_collected)
+    smoke_collected = int(ledger.get("smoke", smoke_collected))
+    smoke_changed.emit(smoke_collected)
+    token_purse = (ledger.get("purse", token_purse) as Dictionary).duplicate(true)
+    for t in PURSE_TOKENS:
+        purse_changed.emit(t, purse_balance(t))
+    bear_tally = (ledger.get("bear_tally", bear_tally) as Dictionary).duplicate(true)
+    bear_tallied.emit("", bear_total())
+    bears_wounded = int(ledger.get("bears_wounded", bears_wounded))
+    bear_wounded.emit(bears_wounded)
+    chill_buds = int(ledger.get("chill_buds", chill_buds))
+    chill_buds_changed.emit(chill_buds)
+
 ## Store `n` of Dude's Chill Buds. Non-positive grants are ignored.
 func add_chill_buds(n: int) -> void:
     if n <= 0:
@@ -940,6 +981,8 @@ func reset_session() -> void:
     _resume_requested = false
     pending_episode2_resume = {}
     _stage_checkpoint = {}
+    _ep1_cp_ledger = {}
+    _forget_since_checkpoint()
     personal_armory = {}
     player_health = max_health
     lives = max_lives
@@ -992,6 +1035,48 @@ func _clear_blaze_music_override() -> void:
 func save_checkpoint(level: int, checkpoint_id: int, pos: Vector2) -> void:
     level_checkpoints[level] = {"id": checkpoint_id, "pos": pos}
     capture_stage_checkpoint()
+    _ep1_cp_ledger = checkpoint_ledger()
+    _ep1_cp_ledger["level"] = level
+    _forget_since_checkpoint()
+
+## ---- Episode 1 checkpoint rollback (founder 2026-11-29; skill checkpoint-rollback) --------------------------------
+## Respawning AT a checkpoint puts the ledger back as it was there (score, coins, rings, SMOKE, BTC/ETH/SOL) and puts back
+## every coin and ring collected since, so nothing is lost for good: the level is not reloaded on a respawn, the pickups
+## were freed, so each one leaves a copy here when it is collected after a checkpoint. A respawn near the death spot (no
+## checkpoint yet) rewinds nothing. Protocol pickups (GOLD, DIAMONDS, WBTC) never come back and are never taken back.
+var _ep1_cp_ledger: Dictionary = {}
+var _ep1_since_cp: Array = []   # [WeakRef parent, Node copy] per pickup collected since the checkpoint
+
+## A pickup calls this as it is collected (before its exit tween changes it).
+func note_pickup(pickup: Node) -> void:
+    if pickup == null or pickup.get_parent() == null or not level_checkpoints.has(current_level):
+        return
+    var copy: Node = pickup.duplicate()
+    _ep1_since_cp.append([weakref(pickup.get_parent()), copy])
+
+## Back to the checkpoint: restore the ledger and put the pickups back. Returns how many pickups came back.
+func rollback_to_checkpoint() -> int:
+    if _ep1_cp_ledger.is_empty() or int(_ep1_cp_ledger.get("level", -1)) != current_level:
+        _forget_since_checkpoint()
+        return 0
+    restore_checkpoint_ledger(_ep1_cp_ledger)
+    var back: int = 0
+    for entry in _ep1_since_cp:
+        var parent: Node = (entry[0] as WeakRef).get_ref()
+        var copy: Node = entry[1]
+        if parent != null and is_instance_valid(parent) and is_instance_valid(copy):
+            parent.add_child(copy)
+            back += 1
+        elif is_instance_valid(copy):
+            copy.free()
+    _ep1_since_cp.clear()
+    return back
+
+func _forget_since_checkpoint() -> void:
+    for entry in _ep1_since_cp:
+        if is_instance_valid(entry[1]):
+            (entry[1] as Node).free()
+    _ep1_since_cp.clear()
 
 func get_checkpoint(level: int) -> Vector2:
     if level in level_checkpoints:
@@ -1014,6 +1099,8 @@ func get_checkpoint(level: int) -> Vector2:
 ## error, not a compile error — the script battery loads this file happily.
 func clear_checkpoint(level: int) -> void:
     level_checkpoints.erase(level)
+    _ep1_cp_ledger = {}
+    _forget_since_checkpoint()
 
 var personal_armory: Dictionary = {}
 ## Ambient town memory only; never grants progress or access to Episode 2.

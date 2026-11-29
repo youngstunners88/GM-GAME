@@ -13,6 +13,7 @@ func _on_body_entered(body: Node2D) -> void:
         collect()
 
 func collect() -> void:
+    GameManager.note_pickup(self)    # a respawn at the checkpoint puts it back (checkpoint-rollback)
     GameManager.add_ethereum_ring()
     ComboSystem.add_score(50)
     AudioManager.play_sfx("ring")

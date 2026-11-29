@@ -915,6 +915,9 @@ func _respawn_or_game_over() -> void:
 	var checkpoint := GameManager.get_checkpoint(GameManager.current_level)
 	if checkpoint != Vector2.ZERO:
 		global_position = checkpoint + Vector2(0, -50)
+		# Back at the checkpoint, everything earned since is taken back and its coins and rings are put back (founder
+		# 2026-11-29, skill checkpoint-rollback). A respawn near the death spot (below) rewinds nothing.
+		GameManager.rollback_to_checkpoint()
 	elif _prev_safe_position != Vector2.ZERO:
 		global_position = _prev_safe_position + Vector2(0, -10)
 	elif _last_safe_position != Vector2.ZERO:

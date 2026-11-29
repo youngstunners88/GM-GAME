@@ -1359,6 +1359,7 @@ func get_scouts() -> Array:
 
 func _on_setup() -> void:
 	_armory_snapshot = armory.snapshot()  # before the first player event can spend a round or claim loot
+	_checkpoint_take(MineLiftChamber.MUSIC)  # the purse, tallies and the wood's song (the lift's) as they are at the mine exit
 	_ammo_snapshot = [armory.active_gun().rounds, armory.active_gun().reserve]
 	_beat = Beat.SNEAK
 	_player_pos = handoff.get("surface_player", SPAWN)
@@ -2240,7 +2241,7 @@ func _bear_blood(br: Ep2BearBrain, at: Vector3, shot_dir: Vector3, normal: Vecto
 	var d: Vector3 = shot_dir.normalized() if shot_dir.length_squared() > 0.000001 else Vector3.FORWARD
 	var n: Vector3 = normal if normal.length_squared() > 0.000001 else -d
 	var size: float = clampf(br.actor.height_m / 1.8, 0.9, 1.6)
-	BLOOD_FX.spurt(_visuals, at, d, size)
+	BLOOD_FX.spurt(attempt_fx_root(), at, d, size)
 	var stains: int = int(br.get_meta("blood_stains", 0))
 	if stains >= 4:
 		return
@@ -2734,7 +2735,7 @@ func _on_bear_died(br: Ep2BearBrain) -> void:
 	var fwd := Vector3(sin(br.actor.facing), 0.0, cos(br.actor.facing))
 	var pool_at: Vector3 = br.actor.position - fwd * (0.45 * body_scale)
 	pool_at.y = 0.0
-	BLOOD_FX.pool(_visuals, pool_at, 0.9 * body_scale)
+	BLOOD_FX.pool(attempt_fx_root(), pool_at, 0.9 * body_scale)   # a retry clears it with the attempt
 	# The Tabs ledger credits only bears Lil Blunt personally shot. Its kind is
 	# the spawn record's explicit kind when present, otherwise its combat role.
 	var player_kill: bool = str(br.get_meta("killed_by", "")) == "player"
@@ -2870,7 +2871,12 @@ func _hurt(cause: String) -> void:
 	_sfx("damage")
 	if _hold <= 0.0:
 		_speak("vo_hurt")
-	if _health <= 0:
+	if _health <= 0 and _auto_bud_revive():
+		_health = HEALTH_MAX
+		_invuln = 2.0
+		if _hud:
+			_hud.health = _health
+	elif _health <= 0:
 		_fail(cause)
 	elif _riding and float(_road_lines.get("hurt", -100.0)) < _elapsed - 20.0:
 		_road_lines["hurt"] = _elapsed
@@ -2921,6 +2927,9 @@ func _tick_fail(delta: float) -> void:
 ## (alive, in their routines), arrows, the quad under its leaves, Inferno at the bridge, hearts, ammunition - and play resumes at
 ## the mine exit with one line from Inferno. Nothing before the checkpoint (the lesson, the lava, the lift) is replayed.
 func _retry_from_surface() -> void:
+	# Founder 2026-11-29: dying on the quad brings the wood's song back (not Deep Mining 3), takes back the BTC and tallies
+	# earned since the mine exit, and leaves no blood from the failed attempt.
+	_checkpoint_restore()
 	if not _armory_snapshot.is_empty():
 		armory.restore(_armory_snapshot)
 	_attempt += 1

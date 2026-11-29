@@ -239,7 +239,8 @@ func _test_tipped_and_downed() -> void:
 		and c._player_pos.distance_to(RiverCoverChamber.OVERLOOKS[0]) < 0.5 or c.get_losses() >= 2)
 	check("...and nothing is bought again: the Shipment and the Sharps are still his", st.river_gear and st.sniper_owned and st.sniper_rounds == rounds_before)
 	c.free()
-	# downed by a ridge bear: the same rule
+	# downed by a ridge bear: the same rule (no Chill Bud in Tabs - with one, the last heart uses it instead of a down)
+	GameManager.chill_buds = 0
 	c = _room(_armory(true, true))
 	_arm_and_launch(c)
 	_wave_out(c, 5)
