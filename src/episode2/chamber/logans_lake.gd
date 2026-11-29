@@ -1104,7 +1104,7 @@ func _mount() -> void:
 	_mount_horse_from = _horse.position
 	_mount_to = _collide(Vector3(_horse.position.x, _player_pos.y, _horse.position.z))
 	# from the shallows he walks back to the bank, not a 0.6 s slide
-	_mount_dur = clampf(Vector2(_mount_to.x - _horse.position.x, _mount_to.z - _horse.position.z).length() / HORSE_BACK_SPEED, 0.6, 2.2)
+	_mount_dur = clampf(Vector2(_mount_to.x - _horse.position.x, _mount_to.z - _horse.position.z).length() / HORSE_BACK_SPEED, 0.6, 1.6)
 	_mount_t = 0.0
 	walk_speed = MOUNTED_SPEED
 

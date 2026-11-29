@@ -329,7 +329,12 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 	_built(s)
 	check("the drinking horse is reachable from the bank", _walk_to(lake, Vector3(-4.1, 0, 5), 20.0, 0.15))
 	check("the returned horse can be mounted", lake.start_rig() and lake.is_riding_horse())
+	# he swings up while the horse steps back out of the shallows (B8: up to 1.6 s); ride on once he is up
 	_advance(lake, 1.0)
+	for i in 30 * 3:
+		if lake._mount_t < 0.0: break
+		lake.step(1.0 / 30.0)
+	check("...and he is up before riding on", lake._mount_t < 0.0, "%.2f" % lake._mount_t)
 	lake._player_pos = LogansLakeChamber.AUCTION_SIGN
 	lake.step(1.0 / 30.0)
 	check("the auction sign opens the road", s.get_active() is AuctionRoadChamber)
