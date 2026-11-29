@@ -63,7 +63,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60   # 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew
     env:
       GODOT_VERSION: "4.3-stable"
 
