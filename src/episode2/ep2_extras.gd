@@ -27,6 +27,7 @@ const SHIPMENT := "res://src/episode2/extras/armory/showcase/shipment.glb"
 const RACK_GUNS := "res://src/episode2/extras/armory/rack_guns.glb"
 const GUN_HAND := "res://src/episode2/extras/armory/lil_blunt_gun_hand.glb"   # the Golden Remington's glove, bracer and arm with the gun taken away (tools/ep2_forge/founder_gun_hand.py)
 const SHARPS_SCOPED := "res://src/episode2/extras/armory/sharps_scoped.glb"   # the founder's Sharps with the telescopic sight, first person (tools/ep2_forge/build_scoped_sharps.py)
+const SHARPS_HANDS := "res://src/episode2/extras/armory/sharps_hands.glb"   # Lil Blunt's gloves, cuff and leaf sleeve from the founder's Meshy Sharps, cut to fit the scoped one (tools/ep2_forge/graft_sharps_hands.py)
 const SHARPS := "res://src/episode2/extras/armory/sharps_1874.glb"        # Rich's Sharps Model 1874 Buffalo Gun (case, hand, the long rifle he sells)
 const GATLING := "res://src/episode2/extras/armory/gatling_post.glb"      # the Colt Gatling on its post (NOT FOR SALE) + the firing yard's plates and bale
 ## The smelter's CAD prop kit (founder 2026-10-25 "not grey primitives"): Colt SAA, kegs, anvil, tongs, ladle, ingot mould, tools, chain, crates (Ep2KitProps).

@@ -64,7 +64,11 @@ const HELD := {
 	# right"): the rifle is his Sharps Improved (tools/ep2_forge/bake_sharps_master.py), its brass tube cut to 0.24 m with the eyepiece at z -0.14, the aimed
 	# eye 10 cm behind it on the tube's axis. The support hand is the SAME glove built as a real left hand (left_hand(): mirrored vertices, normals and
 	# tangents, reversed winding, the same material resources), never the right hand under a negative scale.
+	# 2026-11-30 (founder image15, "The hands are aweful!!!"): the Remington pistol glove at 0.6 plus a flat sleeve read as a green blob. The hands are now
+	# his own, as on the MP18 and the Thompson: the gloves, studded cuff and leaf sleeve of his Meshy Sharps, cut off its gun and laid on this one in the
+	# same frame (`hands_glb`, tools/ep2_forge/graft_sharps_hands.py). The pistol-glove `hands` stay only as the fallback if that file is missing.
 	Ep2ArmoryState.BUFF: {"gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
+		"hands_glb": Ep2Extras.SHARPS_HANDS,
 		"hands": [{"at": Vector3(0.0, -0.277, -0.128), "size": 0.6, "mirror": false, "sleeve": true},
 			{"at": Vector3(0.0, -0.29, 0.229), "size": 0.6, "mirror": true, "sleeve": true,
 				"grip": Vector3(0.0, -0.062, 0.23), "forearm": Vector3(0.38, -0.55, -0.74), "around": Vector3(0.0, 0.0, 1.0)}],
@@ -183,8 +187,14 @@ static func _make_held(id: String) -> Node3D:
 	var hands := Node3D.new()
 	hands.name = "Hands"
 	root.add_child(hands)
+	if a.has("hands_glb") and Ep2Extras.has(str(a["hands_glb"])):
+		var own := (load(str(a["hands_glb"])) as PackedScene).instantiate() as Node3D
+		own.name = "OwnHands"
+		own.scale = Vector3.ONE * float(a["gun_scale"])
+		own.position = a["gun_at"]
+		hands.add_child(own, true)
 	var packed: PackedScene = load(Ep2Extras.GUN_HAND) as PackedScene
-	for spec in a["hands"]:
+	for spec in ([] if hands.get_child_count() > 0 else a["hands"]):
 		var left: bool = spec["mirror"]
 		# turned a quarter, the model's z is the view's x: the left hand is the glove mirrored in z, built as real geometry (no negative scale)
 		var hand: Node3D = left_hand(packed) if left else packed.instantiate() as Node3D

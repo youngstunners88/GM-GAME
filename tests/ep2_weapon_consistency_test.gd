@@ -84,24 +84,30 @@ func _test_sharps_model() -> void:
 		check("the tube clears the rifle (its underside over the receiver)", tb.position.y > 0.035, str(tb))
 	check("no pitched-up aim: the view looks level down the tube", not view.has_meta("ads_rotation") or is_equal_approx(Vector3(view.get_meta("ads_rotation")).x, 0.0))
 	check("the view says it is scoped", view.get_meta("scoped", false))
-	# the left hand: the same glove as real left-hand geometry, not the right one under a negative scale
-	var right: Node3D = view.get_node_or_null("Hands/GunHand")
-	var left: Node3D = view.get_node_or_null("Hands/GunHandLeft")
-	check("both hands are there, the support one a real left hand", right != null and left != null)
-	if right != null and left != null:
-		check("no negative scale on either hand", right.transform.basis.determinant() > 0.0 and left.transform.basis.determinant() > 0.0, "%.3f %.3f" % [right.transform.basis.determinant(), left.transform.basis.determinant()])
-		var rm: MeshInstance3D = right.find_children("*", "MeshInstance3D", true, false)[0]
-		var lm: MeshInstance3D = left.find_children("*", "MeshInstance3D", true, false)[0]
-		check("both gloves share the same material resources (no per-hand tint)", rm.mesh.get_surface_count() == lm.mesh.get_surface_count() and rm.mesh.surface_get_material(0) == lm.mesh.surface_get_material(0) and rm.material_override == lm.material_override)
-		check("the same size", right.scale.is_equal_approx(left.scale), "%s %s" % [right.scale, left.scale])
-		var ra: AABB = rm.mesh.get_aabb()
-		var la: AABB = lm.mesh.get_aabb()
-		check("the left mesh is the right one mirrored in z", la.size.is_equal_approx(ra.size) and absf(la.position.z + ra.end.z) < 0.001, "%s %s" % [ra, la])
-		var palm: Vector3 = left.transform * Vector3(Ep2ArmoryGunView.HAND_FIST.x, Ep2ArmoryGunView.HAND_FIST.y, -Ep2ArmoryGunView.HAND_FIST.z)
-		var fore: Vector3 = Ep2ArmoryGunView.ANCHORS[Ep2ArmoryState.BUFF]["fore"]
-		check("the left palm closes on the fore-end (< 3 cm)", palm.distance_to(fore) < 0.03, "palm %s fore %s %.3f" % [palm, fore, palm.distance_to(fore)])
-		var fore_dir: Vector3 = (left.transform.basis * Vector3(Ep2ArmoryGunView.HAND_FOREARM.x, Ep2ArmoryGunView.HAND_FOREARM.y, -Ep2ArmoryGunView.HAND_FOREARM.z)).normalized()
-		check("the support forearm leaves down and to his left, not back along the gun", fore_dir.y < -0.2 and fore_dir.z < 0.0 and fore_dir.x > 0.2, str(fore_dir))
+	# 2026-11-30 (founder image15, "The hands are aweful!!!"): his own gloves, cuff and leaf sleeve from his Meshy Sharps (graft_sharps_hands.py),
+	# as on the MP18 and the Thompson; the Remington pistol glove at 0.6 with a flat sleeve is gone from this view.
+	var own: Node3D = view.get_node_or_null("Hands/OwnHands")
+	check("his own gloves hold the Sharps (the founder's Meshy hands)", own != null)
+	check("no Remington pistol glove on the Sharps any more", view.get_node_or_null("Hands/GunHand") == null and view.get_node_or_null("Hands/GunHandLeft") == null)
+	if own != null:
+		check("no negative scale on the gloves", own.transform.basis.determinant() > 0.0, "%.3f" % own.transform.basis.determinant())
+		var pts := PackedVector3Array()
+		for mi in own.find_children("*", "MeshInstance3D", true, false):
+			var xf: Transform3D = own.transform * (own.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform)
+			for f in (mi as MeshInstance3D).mesh.get_faces():
+				pts.append(xf * f)
+		var a: Dictionary = Ep2ArmoryGunView.ANCHORS[Ep2ArmoryState.BUFF]
+		var near_fore := 9.0
+		var near_grip := 9.0
+		var ahead := 0
+		for p in pts:
+			near_fore = minf(near_fore, p.distance_to(a["fore"]))
+			near_grip = minf(near_grip, p.distance_to(a["grip"]))
+			if p.z > 0.47:
+				ahead += 1
+		check("the support glove closes on the fore-end (< 3 cm)", near_fore < 0.03, "%.3f" % near_fore)
+		check("the trigger glove is on the wrist (< 5 cm)", near_grip < 0.05, "%.3f" % near_grip)
+		check("none of the meshy gun is left ahead of the support glove (no second barrel)", ahead == 0, str(ahead))
 	view.free()
 	# one file: the case and Rich's hand load the held rifle itself
 	check("the lit case and Rich's hand load the same Sharps file as Lil Blunt's hands", preload("res://src/episode2/actors/ep2_armory_pose.gd").SHARPS == Ep2Extras.SHARPS_SCOPED and str(Ep2ArmoryShop.WEAPON_TABS[0]["model"]) == Ep2Extras.SHARPS_SCOPED)

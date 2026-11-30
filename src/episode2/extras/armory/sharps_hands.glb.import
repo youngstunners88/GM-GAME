@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://d35m4ar7kfmdw"
-path="res://.godot/imported/sharps_buffalo.glb-7a80b33fdcfce3a3dacc3f7f3fb6f852.scn"
+uid="uid://ldgtnq5caldw"
+path="res://.godot/imported/sharps_hands.glb-0da459bacb13b37e650b3cab5702dbd6.scn"
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/meshy/sharps_buffalo.glb"
-dest_files=["res://.godot/imported/sharps_buffalo.glb-7a80b33fdcfce3a3dacc3f7f3fb6f852.scn"]
+source_file="res://src/episode2/extras/armory/sharps_hands.glb"
+dest_files=["res://.godot/imported/sharps_hands.glb-0da459bacb13b37e650b3cab5702dbd6.scn"]
 
 [params]
 
