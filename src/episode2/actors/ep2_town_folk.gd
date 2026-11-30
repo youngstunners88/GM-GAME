@@ -46,7 +46,7 @@ const GROUND_FOLLOW := 3.0                           # m/s: boards and steps are
 ## FEET ON THE FLOOR (founder 2026-11-29 B5, image13: "Why are they floating and not making contact with the ground"). The model is stood on
 ## its REST-pose box at setup, but every clip carries the body at its own height: measured with Ep2SpatialFit the town's people stood 4-11 cm
 ## above or below the street. Each frame the lowest sole (foot/toe bones minus the sole's measured depth under them) is eased onto the floor.
-const SOLE_SNAP_RATE := 0.9                          # m/s: settles a pose change in a few frames, never visibly pops
+const SOLE_SNAP_RATE := 1.5                          # m/s (<= 2.5 cm a frame at 60 fps): keeps up with a walk starting, never visibly pops
 var _sole_fix: float = 0.0
 var _feet: PackedInt32Array = PackedInt32Array()
 var _sole_off: float = -1.0
