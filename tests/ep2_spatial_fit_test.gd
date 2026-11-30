@@ -20,8 +20,9 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# B8 ships first (2026-11-30). The B3/B4 doorway+lift, B5 town-ground and B6 Rich sections join this gate with their fixes
+	# B8 shipped first (2026-11-30), then B5. The B3/B4 doorway+lift and B6 Rich sections join this gate with their fixes
 	# (branch new-fixes-b-characters): on master's actors they measure the faults those items repair.
+	await _town_ground()
 	await _horse_drinks()
 	_mutation_self_test()
 	print("EP2_SPATIAL_FIT: %d checks, %d failed" % [checks, failures])
@@ -41,6 +42,97 @@ func _mutation_self_test() -> void:
 	a.free()
 	b.free()
 
+
+## B5: every townsperson's lowest sole is on the floor under him (street, porch boards, steps) at every sample, walking or
+## standing, and every body lying in the street has its torso on the ground. Floor = Ep2GoldTown.ground_y (the town's
+## walkable function; folk on an authored height route use their own floor_y()).
+const TOWN_SIM_S := 60.0
+const TOWN_STEP := 1.0 / 30.0
+func _town_ground() -> void:
+	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
+	add_child(town)
+	town.set_physics_process(false)
+	town.setup(0, [], 0)
+	await get_tree().process_frame
+	var worst: Dictionary = {}        # id -> [cm, detail]
+	var samples: int = 0
+	var t: float = 0.0
+	var next: float = 1.0
+	var tapped: Dictionary = {}
+	while t < TOWN_SIM_S:
+		town._tick_people(TOWN_STEP)
+		t += TOWN_STEP
+		await get_tree().process_frame
+		if t < next:
+			continue
+		next += 0.5
+		for p in town._people.people:
+			var f: Ep2TownFolk = p.folk
+			if not is_instance_valid(f) or not f.is_visible_in_tree() or f.dead:
+				continue
+			if not tapped.has(f):
+				Ep2SpatialFit.attach_tap(f)
+				tapped[f] = true
+				continue
+			var clip: String = f.current_clip().to_lower()
+			if "sit" in clip or "play" in clip or "ride" in clip:
+				continue
+			var fy: float = f.floor_y() if f.use_height else Ep2GoldTown.ground_y(f.position)
+			var gap: float = Ep2SpatialFit.ground_gap_cm(f, func(_q): return fy)
+			if is_nan(gap):
+				continue
+			samples += 1
+			var key: String = str(p.id)
+			if not worst.has(key) or absf(gap) > absf(float(worst[key][0])):
+				worst[key] = [gap, "%s %s at %s floor %.2f" % [clip, "walking" if f.is_walking() else "standing", str(f.position), fy]]
+	var bad: Array = []
+	for k in worst:
+		if not Ep2SpatialFit.report("town", k, "ground_contact", worst[k][0], Ep2SpatialFit.ok_ground(worst[k][0])):
+			bad.append("%s %.1fcm %s" % [k, worst[k][0], worst[k][1]])
+	check("B5 town: every townsperson's lowest sole within 3 cm of the floor (%d samples, %d people)" % [samples, worst.size()],
+		samples > 0 and bad.is_empty(), "%d off: %s" % [bad.size(), str(bad.slice(0, 6))])
+	# a body in the street: flat on his back, the back of the torso on the ground (not hanging over it)
+	var victim: Ep2TownFolk = null
+	for p in town._people.people:
+		if is_instance_valid(p.folk) and p.folk.is_visible_in_tree() and not p.folk.use_height:
+			victim = p.folk
+			break
+	if victim != null:
+		victim.fall_dead()
+		for i in 60:
+			victim.step(TOWN_STEP)
+			await get_tree().process_frame
+		var low: float = _lowest_mesh_y(victim)
+		var fy2: float = Ep2GoldTown.ground_y(victim.position)
+		var gap2: float = (low - fy2) * 100.0
+		check("B5 a body lies ON the street: its lowest point within 3 cm of the ground",
+			Ep2SpatialFit.report("town_body", str(victim.name), "torso_contact", gap2, absf(gap2) <= 3.0), "%.1f cm" % gap2)
+		var hip_gap: float = Ep2SpatialFit.torso_gap_cm(victim, 0.0, func(_q): return fy2)
+		check("B5 ...lying flat: hips no higher than a body's depth over the ground (< 40 cm)", hip_gap < 40.0, "%.1f cm" % hip_gap)
+	town.queue_free()
+	await get_tree().process_frame
+
+
+## Lowest point of an actor's meshes in world space, from its skinned bones (bone cloud) and unskinned mesh boxes.
+func _lowest_mesh_y(actor: Node3D) -> float:
+	var low: float = INF
+	for mi in actor.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or not m.is_visible_in_tree():
+			continue
+		if m.skin == null:
+			low = minf(low, (m.global_transform * m.mesh.get_aabb()).position.y)
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(actor)
+	if sk != null:
+		# skinned: the mesh box at bind pose rotated with the model (headless does not deform skins)
+		for mi in sk.find_children("*", "MeshInstance3D", true, false):
+			var m2: MeshInstance3D = mi
+			if m2.mesh != null:
+				low = minf(low, (m2.global_transform * m2.mesh.get_aabb()).position.y)
+	return low
+
+
+## The skinned vertex with the smallest x, with its dominant bone (diagnosis for a containment failure).
 
 ## B8: the horse walks INTO the lake to drink - its forefeet stand on the lake bed under the water (not on the bank), its hind feet on the
 ## ground behind, its muzzle on the surface, ripples running - and it can still be mounted (E) from the bank.

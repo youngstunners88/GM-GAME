@@ -43,6 +43,16 @@ var _floor_y: float = 0.0
 ## What the boots stand on where this person is (Ep2GoldTown.ground_y in the town). Off when `use_height` flies an authored route.
 var ground_fn: Callable = Callable()
 const GROUND_FOLLOW := 3.0                           # m/s: boards and steps are taken as a step up, never a snap
+## FEET ON THE FLOOR (founder 2026-11-29 B5, image13: "Why are they floating and not making contact with the ground"). The model is stood on
+## its REST-pose box at setup, but every clip carries the body at its own height: measured with Ep2SpatialFit the town's people stood 4-11 cm
+## above or below the street. Each frame the lowest sole (foot/toe bones minus the sole's measured depth under them) is eased onto the floor.
+const SOLE_SNAP_RATE := 0.9                          # m/s: settles a pose change in a few frames, never visibly pops
+var _sole_fix: float = 0.0
+var _feet: PackedInt32Array = PackedInt32Array()
+var _sole_off: float = -1.0
+var _skel: Skeleton3D = null
+var _rest_box: AABB = AABB()
+var _rest_scale: float = 1.0
 ## How fast the body swings into the travel heading while walking (per second, a lerp rate). Standing keeps the old 7.
 const WALK_TURN_RATE := 14.0
 
@@ -65,6 +75,8 @@ func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0
 			if c is Node3D: (c as Node3D).transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO) * (c as Node3D).transform
 	var bb: AABB = _aabb(model)
 	var s: float = height / maxf(bb.size.y, 0.01)
+	_rest_box = bb
+	_rest_scale = s
 	model.scale = Vector3.ONE * s
 	# a model baked with two arm poses is already centred (the union box would shift it when the gun arm is out): only stand it on its feet
 	model.position = Vector3(-(bb.position.x + bb.size.x * 0.5) * s if center_xz else 0.0, -bb.position.y * s, -(bb.position.z + bb.size.z * 0.5) * s if center_xz else 0.0)
@@ -299,6 +311,16 @@ func place(p: Vector3) -> void:
 	_path = []
 
 
+## The sole-on-floor offset he carries (B5): a hand-off to a twin room keeps it, so he does not step up or down by it at the swap.
+func sole_fix() -> float:
+	return _sole_fix
+
+
+func carry_sole_fix(v: float) -> void:
+	_sole_fix = v
+	position.y = _floor_y + v
+
+
 ## The floor height he stands on (0 in the street; the gallery's 3.8 in the Armory).
 func floor_y() -> float:
 	return _floor_y
@@ -321,6 +343,25 @@ func fall_dead() -> void:
 	dead = true
 	_walking = false
 	_path = []
+
+
+## Height of the lowest sole above this node's origin (metres, last drawn pose), NAN when the rig has no feet.
+func _sole_height() -> float:
+	if _skel == null:
+		var sks: Array = model.find_children("*", "Skeleton3D", true, false) if model else []
+		if sks.is_empty():
+			return NAN
+		_skel = sks[0]
+		_feet = Ep2SpatialFit.foot_bones(_skel)
+	if _feet.is_empty() or not _skel.is_inside_tree():
+		return NAN
+	if _sole_off < 0.0:
+		_sole_off = Ep2SpatialFit.sole_offset(_skel)
+	var g: Transform3D = _skel.global_transform
+	var low: float = INF
+	for b in _feet:
+		low = minf(low, (g * _skel.get_bone_global_pose(b)).origin.y)
+	return low - _sole_off - global_position.y
 
 
 ## A little kick back when he fires.
@@ -386,10 +427,13 @@ func step(delta: float) -> void:
 			_startle = 0.0
 	var flinch: float = startle_amount() if _startle > 0.0 else 0.0
 	if dead:
+		# Down flat on his back (a full quarter turn about his feet), his back - the model's rear face - lying on the floor: the old 0.16 m lift
+		# and 83 degree tip left the head and shoulders hanging over the street (B5, 2026-11-29).
 		_fall = minf(1.0, _fall + delta * 2.6)
 		var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
-		model.rotation = Vector3(-1.45 * k, 0.0, 0.0)
-		model.position.y = 0.0 + 0.16 * k
+		model.rotation = Vector3(-PI * 0.5 * k, 0.0, 0.0)
+		var lying_y: float = -_rest_box.position.z * _rest_scale if _rest_box.size.y > 0.0 else 0.16
+		model.position.y = lerpf(-_rest_box.position.y * _rest_scale if _rest_box.size.y > 0.0 else 0.0, lying_y, k)
 		position.y = _floor_y
 		return
 	if _rigged:
@@ -401,7 +445,12 @@ func step(delta: float) -> void:
 			_anim.speed_scale = clampf(_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0
 		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, 0.04 * flinch)
 		# mocap clips carry their own bob; the procedural stride lift is only for the old authored figures
-		position.y = _floor_y + ((absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0) - 0.05 * flinch
+		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
+		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
+		var rel: float = _sole_height()
+		var want_fix: float = 0.0 if (seated or is_nan(rel)) else -rel     # rel is measured from this node's origin: the fix is its negative
+		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
+		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return
 	model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, (0.035 * sin(_phase) if moving else 0.0) + 0.04 * flinch)
 	position.y = _floor_y + ((absf(sin(_phase)) * 0.035) if moving else 0.0) - 0.05 * flinch
