@@ -1,7 +1,7 @@
 extends Node
 ## EP2 SPATIAL FIT (founder "New Fixes" 2026-11-29, session B; skill .claude/skills/ep2-spatial-fit-proof/SKILL.md).
 ## Every story beat that places an actor is MEASURED with Ep2SpatialFit (src/debug/ep2_spatial_fit.gd), never eyeballed:
-## containment in an enclosure, feet/hooves/torso on the floor, no two bodies inside each other, hands on their grips.
+## containment in an enclosure, feet/hooves/torso on the floor, no two bodies inside each other, hands on their grips, scattered foliage on the floor.
 ## A failure prints `SPATIAL_FAIL <beat> <actor> <check> <cm>`.
 ## Run: godot --headless res://tests/ep2_spatial_fit_test.tscn  (CI pins the check count in export-game.yml)
 const DT := 1.0 / 60.0
