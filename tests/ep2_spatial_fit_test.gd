@@ -22,8 +22,9 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# B8 shipped first (2026-11-30), then B5. B3/B4 doorway+lift followed. The B1 grip samples and the B6 Rich section join this gate with their fixes
-	# (branch new-fixes-b-characters): on master's actors they measure the faults those items repair.
+	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4). Still on branch new-fixes-b-characters: the B1 two-hand grip
+	# samples inside the hideout walk (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP) and the B6 Rich motion section; on master's actors they
+	# would only measure the faults those items repair.
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
