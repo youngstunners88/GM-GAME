@@ -2,6 +2,7 @@ extends Node
 ## Founder 2026-11-04 (screenshot 2): "the way the sheriff stands on the actual platform ... The same goes for everyone else in the town. I've
 ## seen some women sitting in mid air. Make the characters in the world fit coherently." The verification pass over the whole town: runs the real
 ## crowd for minutes of game time and checks every person, every half second, against what is really under their boots or their seat.
+## Since B5 (2026-11-30) "under their boots" means the SOLE: the lowest foot bone less its measured depth, not the node's origin.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SIM_SECONDS := 240.0
 const STEP := 1.0 / 20.0
