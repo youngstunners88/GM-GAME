@@ -78,6 +78,13 @@ func rest_point() -> Vector3:
 
 
 func _install_ik(rich: Ep2TownFolk) -> void:
+	# B6 2026-11-29 (founder: "Rich is still spastic"): his Flow-take clips (SharpsOut, from MediaPipe) carry no hand tracks, the held clips
+	# do. A non-deterministic mixer (Godot 4.3's default) applies a track found in only one clip at FULL weight the moment that clip starts,
+	# so every cut into a held clip snapped his hands 30-47 degrees in a frame through the crossfade. Deterministic blending eases a missing
+	# track from rest with the clip's own weight: measured, no bone of his turns more than 30 degrees in a frame over the whole intro.
+	var ap: AnimationPlayer = rich.anim_player()
+	if ap != null:
+		ap.deterministic = true
 	var found: Array = rich.model.find_children("*", "Skeleton3D", true, false) if rich.model != null else []
 	if found.is_empty():
 		return
@@ -217,16 +224,40 @@ func _out(t: float) -> void:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
 		_place(_raised().interpolate_with(_chest(), k), k)
-	elif t < Ep2ArmoryIntro.IN_HAND_AT:
-		# at his chest: the arms take the rifle's own clip (blending in under the solved arms) before it goes on his hand bone
+	else:
+		# At his chest the rifle goes over to his own held clip (SharpsCounter). B6 2026-11-29: holding the solved arms at full strength on
+		# a FIXED chest point while the clip changed under them whipped his elbows and hands 30-46 degrees a frame; fading the arms out
+		# instead left the rifle at the chest point and his hand 25 cm off its grip (measured). So the rifle travels: from the chest
+		# point to exactly where it will sit in his hand (the clip's own hand, the held-prop offset), with his right hand solved onto its
+		# grip the whole way - the solve converges on the clip's pose instead of fighting it. From the hand-over the rifle is on his hand
+		# bone and the solve, already where the hand is, lets go over 0.4 s.
 		_set_lid(LID_OPEN)
 		_play("SharpsCounter")
-		_place(_chest(), 1.0)
-	else:
-		_set_lid(LID_OPEN)
-		var k: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / 0.4)
 		var chest: Transform3D = _chest()
-		_arms(k, chest * POSE.wrist_on_rifle("Right"), k, chest * POSE.wrist_on_rifle("Left"))
+		var in_hand: Transform3D = _in_hand(chest)
+		if t < Ep2ArmoryIntro.IN_HAND_AT:
+			var u: float = _ease((t - OUT["to_chest"]) / (Ep2ArmoryIntro.IN_HAND_AT - OUT["to_chest"]))
+			var at: Transform3D = chest.interpolate_with(in_hand, u)
+			rifle.visible = true
+			rifle.global_transform = at
+			_arms(1.0, at * POSE.wrist_on_rifle("Right"), 1.0 - u, at * POSE.wrist_on_rifle("Left"))
+		else:
+			var held: Node3D = _rich.held_prop("Sharps") if _rich != null else null
+			var at: Transform3D = held.global_transform if held != null else in_hand
+			var k: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / 0.4)
+			_arms(k, at * POSE.wrist_on_rifle("Right"), 0.0, Vector3.ZERO)
+
+
+## Where the rifle will sit once it is on his hand bone (Ep2ArmoryPose.attach_rifle's offset on the clip's right hand, read before the
+## solve); `fallback` when the rig or the offset is missing.
+func _in_hand(fallback: Transform3D) -> Transform3D:
+	if _rich == null or not _rich.has_meta("sharps_hand_transform") or not _ik.has("Right"):
+		return fallback
+	var ik: Ep2ArmIK = _ik["Right"]
+	if not ik.has_clip_hand:
+		return fallback
+	# the clip's own hand (before the solve), so the rifle goes to where the held clip grips it and not after the solved hand
+	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
 
 func _back(t: float) -> void:
@@ -350,8 +381,10 @@ func _play_body(clip: String, seconds: float) -> bool:
 	if len <= 0.0:
 		return false
 	_played = clip
-	_rich.hold_clip(clip)                       # his base clip too, or the folk's idle return takes it straight back to Counter
-	_rich.play_clip(clip, len / maxf(seconds, 0.1))
+	# his base clip too, or the folk's idle return takes it straight back to Counter (hold_clip plays it: inside the crossfade)
+	_crossfade(func() -> void:
+		_rich.hold_clip(clip)
+		_rich.play_clip(clip, len / maxf(seconds, 0.1)))
 	return true
 
 
@@ -359,8 +392,21 @@ func _play(clip: String) -> void:
 	if _rich == null or _played == clip:
 		return
 	_played = clip
-	_rich.hold_clip(clip)
-	_rich.play_clip(clip)
+	_crossfade(func() -> void:
+		_rich.hold_clip(clip)
+		_rich.play_clip(clip))
+
+
+## Rich's clip changes inside the hand-over CROSSFADE (founder 2026-11-29 B6, image12: "Rich is still spastic... his movements are shit").
+## Measured with Ep2SpatialFit over the lit-case intro: the cut from the lift take to SharpsCounter turned his hands and forearms 30-46
+## degrees in single frames - the arm IK holds where the wrists go, but the hands' turn and the elbows' pole come from the clip, so an
+## instant clip swap snapped them. Every swap here blends over CLIP_FADE.
+const CLIP_FADE := 0.8
+func _crossfade(play: Callable) -> void:
+	var keep: float = _rich.clip_blend
+	_rich.clip_blend = CLIP_FADE
+	play.call()
+	_rich.clip_blend = keep
 
 
 static func _ease(x: float) -> float:

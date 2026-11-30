@@ -26,15 +26,25 @@ var shortfall: float = 0.0
 var bone_names: PackedStringArray = PackedStringArray()
 
 
+## The hand as the clip drew it this frame, before this solve touched it (world). A prop that will go onto the hand reads this, never the
+## solved hand: placing it from the solved hand would chase the solve's own target (B6 2026-11-30, the Sharps at Rich's chest).
+var clip_hand_world: Transform3D = Transform3D.IDENTITY
+var has_clip_hand: bool = false
+
+
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
-	if sk == null or not reaching or influence <= 0.001:
+	if sk == null:
 		return
 	var named: bool = bone_names.size() == 4
 	var a: int = sk.find_bone(bone_names[0] if named else side + "Arm")
 	var f: int = sk.find_bone(bone_names[1] if named else side + "ForeArm")
 	var h: int = sk.find_bone(bone_names[2] if named else side + "Hand")
 	if a < 0 or f < 0 or h < 0:
+		return
+	clip_hand_world = sk.global_transform * sk.get_bone_global_pose(h)
+	has_clip_hand = true
+	if not reaching or influence <= 0.001:
 		return
 	var inv_xf: Transform3D = sk.global_transform.affine_inverse()
 	if absf(spine_lean) > 0.001:
