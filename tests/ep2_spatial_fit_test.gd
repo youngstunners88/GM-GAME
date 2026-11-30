@@ -5,6 +5,8 @@ extends Node
 ## A failure prints `SPATIAL_FAIL <beat> <actor> <check> <cm>`.
 ## Run: godot --headless res://tests/ep2_spatial_fit_test.tscn  (CI pins the check count in export-game.yml)
 const DT := 1.0 / 60.0
+const PLAYER_R := MineLiftChamber.BODY_R     # Lil Blunt's body radius (the cage bars use it too)
+const PLAYER_H := 1.3
 
 var failures := 0
 var checks := 0
@@ -20,8 +22,11 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# B8 shipped first (2026-11-30), then B5. The B3/B4 doorway+lift and B6 Rich sections join this gate with their fixes
+	# B8 shipped first (2026-11-30), then B5. B3/B4 doorway+lift followed. The B1 grip samples and the B6 Rich section join this gate with their fixes
 	# (branch new-fixes-b-characters): on master's actors they measure the faults those items repair.
+	await _doorway_and_lift("player-leads")
+	await _doorway_and_lift("inferno-leads")
+	await _doorway_and_lift("player-waits-in-door")
 	await _town_ground()
 	await _horse_drinks()
 	_mutation_self_test()
@@ -41,6 +46,162 @@ func _mutation_self_test() -> void:
 		Ep2SpatialFit.overflow_cm(AABB(Vector3(1, 0, 0), Vector3.ONE), AABB(Vector3.ZERO, Vector3.ONE)).x > 99.0)
 	a.free()
 	b.free()
+
+
+## B3 + B4: hideout exit door -> lift bridge -> cage -> ride -> surface. `player_leads`: Lil Blunt rushes the open door at once
+## (overtaking Inferno); otherwise he lets Inferno go first and follows on his heels.
+func _doorway_and_lift(tag: String) -> void:
+	var player_leads: bool = tag == "player-leads"
+	var root: Ep2SessionRoot = load("res://src/episode2/session/ep2_session_root.tscn").instantiate()
+	add_child(root)
+	root.set_process(false)
+	root.configure([{"chamber": "smelting_facility", "chamber_z": 5.0}], false)
+	root.armory = Ep2ArmoryState.post_hideout()
+	var hf: SmeltingFacilityChamber = load("res://src/episode2/chamber/smelting_facility.tscn").instantiate()
+	hf.intro_film = false
+	root.add_child(hf)
+	root._active = hf
+	root._wire_chamber(hf)
+	hf.setup(0, [], 0)
+	hf.set_physics_process(false)
+	hf.chamber_cleared.connect(root._on_chamber_cleared, CONNECT_ONE_SHOT)
+	root._chamber_segment = 0
+	root._mode = Ep2SessionRoot.Mode.CHAMBER
+	await get_tree().process_frame
+	hf._on_video_film_finished()
+	hf.prebuild_requested.emit("mine_lift")
+	root._drive_prebuild(1.0e9)
+	var pl: MineLiftChamber = root._pb_node as MineLiftChamber
+	check("%s: lift built behind the hideout" % tag, pl != null)
+	if pl == null:
+		root.queue_free()
+		return
+	pl.set_physics_process(false)
+	hf._enter_fps()
+	hf._player_pos = Vector3(0.0, 0.0, SmeltingFacilityChamber.CHANNEL_Z - 2.5)
+	hf._look_yaw = 0.0
+	hf._beat = SmeltingFacilityChamber.Beat.EXIT
+	hf._on_beat_entered(SmeltingFacilityChamber.Beat.EXIT)
+	for i in 60 * 40:
+		if hf._bull.position.z > SmeltingFacilityChamber.CHANNEL_Z + SmeltingFacilityChamber.LAVA_HALF and not hf._bull.is_hopping():
+			break
+		hf.step(DT)
+		root._drive_portal()
+	for i in 60 * 12:
+		if hf._hold <= 0.0 and not hf._show_active:
+			break
+		hf.step(DT)
+		root._drive_portal()
+	hf._player_pos = Vector3(0.0, 0.0, SmeltingFacilityChamber.CHANNEL_Z + SmeltingFacilityChamber.LAVA_HALF + 0.6)
+	for i in 60 * 3:
+		hf.step(DT)
+		root._drive_portal()
+		if hf._exit_open() and hf._hold <= 0.0 and not hf._show_active:
+			break
+	check("%s: the hideout door is open" % tag, hf._exit_open())
+	Ep2SpatialFit.attach_tap(hf._bull)
+	var worst_door: float = 0.0
+	var worst_at: String = ""
+	# He stands IN the doorway (stops on the threshold) while Inferno comes up behind him on his way through.
+	if tag == "player-waits-in-door":
+		hf._player_pos = Vector3(0.3, 0.0, SmeltingFacilityChamber.PORTAL_Z - 0.25)
+		for i in 60 * 8:
+			hf.step(DT)
+			root._drive_portal()
+			await get_tree().process_frame
+			var pw: float = Ep2SpatialFit.point_penetration_cm(hf._bull, hf._player_pos, PLAYER_R, PLAYER_H)
+			if pw > worst_door:
+				worst_door = pw
+				worst_at = "waiting: player z %.2f inferno %s" % [hf._player_pos.z, str(hf._bull.position)]
+	# Inferno leads: wait for him to reach the doorway first.
+	if tag == "inferno-leads":
+		for i in 60 * 6:
+			hf.step(DT)
+			root._drive_portal()
+			await get_tree().process_frame
+			if hf._bull.position.z > SmeltingFacilityChamber.PORTAL_Z - 0.4:
+				break
+	Input.action_press("move_up")
+	for i in 60 * 10:
+		if root.get_active() != hf:
+			break
+		root._poll_free_roam()
+		hf.step(DT)
+		root._drive_portal()
+		await get_tree().process_frame
+		var pen: float = Ep2SpatialFit.point_penetration_cm(hf._bull, hf._player_pos, PLAYER_R, PLAYER_H)
+		if pen > worst_door:
+			worst_door = pen
+			worst_at = "player z %.2f inferno z %.2f" % [hf._player_pos.z, hf._bull.position.z]
+	check("%s: the walk reaches the lift" % tag, root.get_active() == pl)
+	# On into the lift: Lil Blunt walks to the cage centre while Inferno takes his corner.
+	Ep2SpatialFit.attach_tap(pl._bull)
+	var cage_ctr := Vector3(0.0, 0.0, 0.0)
+	var worst_bridge: float = 0.0
+	var bridge_at: String = ""
+	var worst_cage: float = 0.0
+	var cage_at: String = ""
+	var rode := false
+	var lever_best: float = INF
+	for i in 60 * 70:
+		if root.get_active() != pl:
+			break
+		var to: Vector3 = cage_ctr - Vector3(pl._player_pos.x, 0.0, pl._player_pos.z)
+		if to.length() > 0.15 and pl.get_beat_name() in ["ARRIVE", "BOARD"]:
+			pl._look_yaw = atan2(to.x, to.z)
+			Input.action_press("move_up")
+		else:
+			Input.action_release("move_up")
+		root._poll_free_roam()
+		pl.step(DT)
+		await get_tree().process_frame
+		if pl._bull == null:
+			continue
+		var pen2: float = Ep2SpatialFit.point_penetration_cm(pl._bull, pl._player_pos, PLAYER_R, PLAYER_H)
+		if pen2 > worst_bridge:
+			worst_bridge = pen2
+			bridge_at = "%s player %s inferno %s" % [pl.get_beat_name(), str(pl._player_pos), str(pl._bull.position)]
+		if pl.get_beat_name() == "LEVER":
+			lever_best = minf(lever_best, pl.lever_contact_error())
+		if pl.get_beat_name() in ["RISE", "LEVER", "SURFACE"] or pl._bull_on_cage:
+			rode = true
+			var cy: float = pl.get_cage_y()
+			# the walls and roof of the cage (its bars' inner faces); the floor is the ground check's business, not containment's
+			var inner := AABB(Vector3(-MineLiftChamber.CAGE_HALF + 0.12, cy - 1.0, -MineLiftChamber.CAGE_HALF + 0.12),
+				Vector3(MineLiftChamber.CAGE_HALF * 2.0 - 0.24, MineLiftChamber.CAGE_TOP + 1.0, MineLiftChamber.CAGE_HALF * 2.0 - 0.24))
+			# every 4th frame against the real skinned surface (CPU-skinned: headless never deforms the mesh)
+			if i % 4 != 0:
+				continue
+			var over: float = Ep2SpatialFit.skinned_containment_cm(pl._bull, inner, 5)
+			if pl.get_beat_name() != "SURFACE" and over > worst_cage:
+				worst_cage = over
+				cage_at = "%s inferno %s cage_y %.2f skin box %s outside bones: %s" % [pl.get_beat_name(), str(pl._bull.position), cy, str(Ep2SpatialFit.skinned_aabb(pl._bull, 5)), _bones_outside(pl._bull, inner) + " minx-vertex " + _extreme_vertex(pl._bull)]
+				var bsk: Skeleton3D = pl._bull.skeleton
+				var bp: Array = []
+				for bn in ["Hips", "LeftUpLeg", "LeftFoot", "LeftToeBase", "RightFoot", "LeftHand"]:
+					var bi: int = bsk.find_bone(bn)
+					if bi >= 0:
+						bp.append("%s %s" % [bn, str(Ep2SpatialFit.bone_world(bsk, bi).origin.snapped(Vector3.ONE * 0.01))])
+				cage_at += " | facing %.2f clip %s reachL %.2f | %s" % [pl._bull.facing, pl._bull.current_clip(), pl._bull.reach_weight("Left"), ", ".join(bp)]
+		if pl.get_beat_name() == "SURFACE":
+			break
+	Input.action_release("move_up")
+	root._poll_free_roam()
+	check("%s B3: Lil Blunt and Inferno never inside each other through the hideout doorway (0 cm)" % tag,
+		Ep2SpatialFit.report("door_" + tag, "inferno", "interpenetration", worst_door, worst_door <= 0.0),
+		"worst %.1f cm at %s" % [worst_door, worst_at])
+	check("%s B3: ...nor on the bridge and boarding the cage (0 cm)" % tag,
+		Ep2SpatialFit.report("bridge_" + tag, "inferno", "interpenetration", worst_bridge, worst_bridge <= 0.0),
+		"worst %.1f cm at %s" % [worst_bridge, bridge_at])
+	check("%s B4: the ride happened" % tag, rode)
+	check("%s B4: ...and from his new spot his fist still closes on the lever's grip (<= %.0f cm)" % [tag, MineLiftChamber.LEVER_CONTACT_M * 100.0],
+		Ep2SpatialFit.report("lift_lever_" + tag, "inferno", "hand_contact_lever", lever_best * 100.0, lever_best <= MineLiftChamber.LEVER_CONTACT_M),
+		"best %.1f cm" % (lever_best * 100.0))
+	check("%s B4: Inferno stays wholly inside the cage for the whole ride (0 cm out)" % tag,
+		Ep2SpatialFit.report("lift_ride_" + tag, "inferno", "containment", worst_cage, worst_cage <= 0.0),
+		"worst %.1f cm at %s" % [worst_cage, cage_at])
+	root.queue_free()
+	await get_tree().process_frame
 
 
 ## B5: every townsperson's lowest sole is on the floor under him (street, porch boards, steps) at every sample, walking or
@@ -113,6 +274,23 @@ func _town_ground() -> void:
 	await get_tree().process_frame
 
 
+## Which bones lie outside `box` (world), worst first - names the arm or prop that pokes through a wall.
+func _bones_outside(actor: Node, box: AABB) -> String:
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(actor)
+	var out: Array = []
+	for b in sk.get_bone_count():
+		var p: Vector3 = Ep2SpatialFit.bone_world(sk, b).origin
+		var o: Vector3 = Ep2SpatialFit.overflow_cm(AABB(p, Vector3.ZERO), box)
+		var m: float = maxf(o.x, maxf(o.y, o.z))
+		if m > 0.0:
+			out.append([m, sk.get_bone_name(b)])
+	out.sort()
+	out.reverse()
+	return str(out.slice(0, 5))
+
+
+## Lowest point of an actor's meshes in world space, from its skinned bones (bone cloud) and unskinned mesh boxes.
+
 ## Lowest point of an actor's meshes in world space, from its skinned bones (bone cloud) and unskinned mesh boxes.
 func _lowest_mesh_y(actor: Node3D) -> float:
 	var low: float = INF
@@ -133,6 +311,45 @@ func _lowest_mesh_y(actor: Node3D) -> float:
 
 
 ## The skinned vertex with the smallest x, with its dominant bone (diagnosis for a containment failure).
+
+## The skinned vertex with the smallest x, with its dominant bone (diagnosis for a containment failure).
+func _extreme_vertex(actor: Node) -> String:
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(actor)
+	var best := Vector3(INF, 0, 0)
+	var best_bone: String = ""
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var per: int = bones.size() / maxi(v.size(), 1)
+			for i in range(0, v.size(), 3):
+				var p := Vector3.ZERO
+				var ws: float = 0.0
+				var top: float = 0.0
+				var top_b: int = -1
+				for k in per:
+					var wk: float = w[i * per + k]
+					if wk <= 0.0:
+						continue
+					var bi: int = bones[i * per + k]
+					var bb: int = m.skin.get_bind_bone(bi)
+					if bb < 0:
+						bb = sk.find_bone(m.skin.get_bind_name(bi))
+					p += (Ep2SpatialFit.bone_world(sk, bb) * m.skin.get_bind_pose(bi) * v[i]) * wk
+					ws += wk
+					if wk > top:
+						top = wk
+						top_b = bb
+				if ws > 0.0 and p.x / ws < best.x:
+					best = p / ws
+					best_bone = sk.get_bone_name(top_b) + " w%.2f" % top
+	return "%s %s" % [str(best.snapped(Vector3.ONE * 0.01)), best_bone]
+
 
 ## B8: the horse walks INTO the lake to drink - its forefeet stand on the lake bed under the water (not on the bank), its hind feet on the
 ## ground behind, its muzzle on the surface, ripples running - and it can still be mounted (E) from the bank.
