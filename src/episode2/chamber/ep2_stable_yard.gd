@@ -1237,7 +1237,7 @@ func snapshot() -> Dictionary:
 	var people: Array = []
 	for i in actors.size():
 		var f: Ep2TownFolk = actors[i]
-		people.append({"pos": f.position, "facing": f.facing, "walking": f.is_walking(), "goal": f._goal,
+		people.append({"pos": f.position, "sole_fix": f.sole_fix(), "facing": f.facing, "walking": f.is_walking(), "goal": f._goal,
 			"clip": f.current_clip(), "phase": f.anim_player().current_animation_position,
 			"index": _brains[i]["index"], "wait": _brains[i]["wait"]})
 	var horse_state: Array = []
@@ -1291,6 +1291,7 @@ func restore(data: Dictionary) -> void:
 		var row: Dictionary = people[i]
 		var f: Ep2TownFolk = actors[i]
 		f.place(row.get("pos", DUDE_PATH[0] if i == 0 else ASSISTANT_PATH[0]))
+		f.carry_sole_fix(float(row.get("sole_fix", 0.0)))
 		f.face_yaw(float(row.get("facing", PI * 0.5)))
 		f.rotation.y = f.facing
 		_brains[i]["index"] = int(row.get("index", 0))

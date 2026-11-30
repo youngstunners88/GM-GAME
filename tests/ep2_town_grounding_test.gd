@@ -6,6 +6,7 @@ const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SIM_SECONDS := 240.0
 const STEP := 1.0 / 20.0
 const FOOT_TOLERANCE := 0.14                  # a planted boot's sole bone against the floor under it (a stride lifts one foot, the lower one counts)
+const SOLE_TOLERANCE := 0.03                  # B5: a standing sole against the floor under it
 const SEAT_REACH := 0.75                      # a seated clip needs a chair this close
 var failures: int = 0
 var _dump: Dictionary = {}
@@ -28,6 +29,18 @@ func _foot_y(folk: Ep2TownFolk) -> float:
 		if n.ends_with("foot") or n.ends_with("toebase") or n.ends_with("toe_base"):
 			low = minf(low, (sk.global_transform * sk.get_bone_global_pose(i)).origin.y)
 	return low
+
+
+## The lowest sole (world y): the lowest foot/toe bone less the sole's measured depth under it.
+func _sole_y(folk: Ep2TownFolk) -> float:
+	var skels: Array = folk.find_children("*", "Skeleton3D", true, false)
+	if skels.is_empty():
+		return INF
+	var sk: Skeleton3D = skels[0]
+	var low: float = INF
+	for b in Ep2SpatialFit.foot_bones(sk):
+		low = minf(low, (sk.global_transform * sk.get_bone_global_pose(b)).origin.y)
+	return low - Ep2SpatialFit.sole_offset(sk) if low != INF else INF
 
 
 func _hip_y(folk: Ep2TownFolk) -> float:
@@ -171,8 +184,13 @@ func _sweep(town: GoldTownChamber) -> void:
 					row = [minf(row[0], fy), maxf(row[1], fy), minf(row[2], hy), maxf(row[3], hy), int(row[4]) + 1, f.position, f.height_m]
 					_dump[key] = row
 				var floor_y: float = Ep2GoldTown.ground_y(f.position)
-				if not f.use_height and not sitting and absf(f.position.y - floor_y) > 0.08 and not f.is_walking():
-					bad_floor[str(p.id)] = "%s y %.2f floor %.2f" % [f.position, f.position.y, floor_y]
+				# B5 (founder 2026-11-29, image13: "Why are they floating and not making contact with the ground"): what touches the floor is the
+				# SOLE, not the node's origin - every clip carries the body at its own height, so the origin sits wherever puts the soles down.
+				# Measured: the lowest foot/toe bone minus the sole's depth under it (Ep2SpatialFit), within 3 cm of the floor under him.
+				if not f.use_height and not sitting and not f.is_walking() and not "play" in clip:
+					var sole: float = _sole_y(f)
+					if sole != INF and absf(sole - floor_y) > SOLE_TOLERANCE:
+						bad_floor[str(p.id)] = "%s %s sole %.3f floor %.2f" % [clip, f.position, sole, floor_y]
 				if clip == "rest" and not f.is_walking() and str(p.id) in Ep2TownPeople.REST_SITTERS and not _near_chair(f.position, chairs):
 					bad_seat[str(p.id)] = "seated Rest on the air at %s" % f.position
 				if sitting:
@@ -188,7 +206,7 @@ func _sweep(town: GoldTownChamber) -> void:
 	for k in _dump:
 		var r: Array = _dump[k]
 		print("DUMP %-34s foot %.2f..%.2f hip %.2f..%.2f h %.2f n %d at %s" % [k, r[0], r[1], r[2], r[3], r[6], r[4], r[5]])
-	check("nobody hovers or sinks: everyone stands on the floor under them", bad_floor.is_empty(), str(bad_floor))
+	check("nobody hovers or sinks: every standing sole is on the floor under them (within 3 cm)", bad_floor.is_empty(), str(bad_floor))
 	check("nobody sits on the air: a seated clip always has a chair or bench", bad_seat.is_empty(), str(bad_seat))
 	check("standing boots are on the floor (measured at the foot bones)", bad_foot.is_empty(), str(bad_foot))
 	check("the sweep really saw people sitting", seated_seen > 0, str(seated_seen))

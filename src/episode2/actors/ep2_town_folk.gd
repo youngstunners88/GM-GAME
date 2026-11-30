@@ -311,6 +311,16 @@ func place(p: Vector3) -> void:
 	_path = []
 
 
+## The sole-on-floor offset he carries (B5): a hand-off to a twin room keeps it, so he does not step up or down by it at the swap.
+func sole_fix() -> float:
+	return _sole_fix
+
+
+func carry_sole_fix(v: float) -> void:
+	_sole_fix = v
+	position.y = _floor_y + v
+
+
 ## The floor height he stands on (0 in the street; the gallery's 3.8 in the Armory).
 func floor_y() -> float:
 	return _floor_y
