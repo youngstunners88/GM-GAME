@@ -65,7 +65,14 @@ var _cabin := Ep2LoganCabin.new()
 ## where he dismounted to the water's edge, drinks through the whole of Logan's talk and after, and stays a mountable actor (E).
 ## It is a child of the room, not of `_visuals`, so the trail's horizon preview never shows a second horse while he is still riding.
 const HORSE_MODEL := "res://src/episode2/assets/town/horse.glb"
-const HORSE_DRINK := Vector3(-0.7, 0, 5.0)        # forefeet on the bank, muzzle over the shallows beside Logan's landing
+## Founder 2026-11-29 (B8, image14): "The horse needs to go in the fucking water to drink!!!" The drink spot is now IN the lake: both forefeet
+## stand in the shallows (the drawn bed is flat at y 0 to x ~2.5 and the water is at -0.18, so the forefeet at x 3.9 stand ~15 cm deep),
+## the hind feet at the water's edge (x 2.75), the body pitched to the
+## bed under them, and the muzzle lowered onto the surface (Ep2HorseDrinkNeck) with rings where hooves and muzzle meet the water.
+const HORSE_DRINK := Vector3(3.75, 0, 5.0)
+## Hoof stations along the horse's own +Z (horse.glb, rotated to face +Z): forefeet 0.15 m ahead of its origin, hind feet 1.0 m behind.
+const HORSE_FORE_Z := 0.15
+const HORSE_HIND_Z := -1.0
 const HORSE_DRINK_YAW := PI * 0.5                 # facing +X: the water
 const LOGAN_DRAW_TIME := 0.55                      # gun up to the shot: too fast to answer, long enough to see the gold
 const LOGAN_DOWN_TIME := 1.15
@@ -92,7 +99,8 @@ var _horse_line_said: bool = false
 const WALK_ON_Z := 63.4                            # the top of the overlook path (the bank clamps him at 64)
 const HORSE_WALK := 2.2                           # m/s, a brisk walk to the water (about 9 s from the shore end of the trail)
 const HORSE_CLIP_SPEED := 1.9                     # ground m/s of horse_walk at speed_scale 1 (same clip as the trail)
-const HORSE_REACH := 3.6                          # how close E mounts him (he drinks just past the bank path's edge, x = -4.1)
+const HORSE_REACH := 8.4                          # how close E mounts him: he drinks in the shallows (x 3.75), the bank path ends at x = -4.1
+const HORSE_BACK_SPEED := 4.0                     # m/s he steps back out of the water to the bank when E mounts him
 const MOUNTED_EYE := 2.18
 const MOUNTED_SPEED := 6.0
 const SADDLE_HEIGHT := 1.28
@@ -103,11 +111,15 @@ const DEAD_LYING_Y := 0.27
 var _horse_state: String = "drink"                # lead -> drink; ridden; graze (left where he dismounted); hurt; gone (came down on the trail); dead (shot here)
 var _horse_clip: String = ""
 var _horse_sip_t: float = 2.0
+var _horse_neck: Ep2HorseDrinkNeck = null
+var _ripples: Ep2WaterRipples = null
+var _hoof_ripple_t: float = 0.0
 var _riding: bool = false
 var _mount_t: float = -1.0
 var _mount_from: Vector3 = Vector3.ZERO
 var _mount_horse_from: Vector3 = Vector3.ZERO
 var _mount_to: Vector3 = Vector3.ZERO
+var _mount_dur: float = 0.6
 var _foot_speed: float = 3.4
 
 func _init() -> void:
@@ -936,6 +948,16 @@ func _build_horse() -> void:
 		for node in model.find_children("*", "AnimationPlayer", true, false):
 			_horse_anim = node as AnimationPlayer
 			break
+		var hsk: Array = model.find_children("*", "Skeleton3D", true, false)
+		if not hsk.is_empty():
+			_horse_neck = Ep2HorseDrinkNeck.new()
+			_horse_neck.name = "DrinkNeck"
+			_horse_neck.target_y = Ep2LoganSkiff.WATER_Y
+			(hsk[0] as Skeleton3D).add_child(_horse_neck)
+		_ripples = Ep2WaterRipples.new()
+		_ripples.name = "HorseRipples"
+		_ripples.water_y = Ep2LoganSkiff.WATER_Y
+		add_child(_ripples)
 		if _horse_anim != null:
 			for clip in _horse_anim.get_animation_list():
 				_horse_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -952,11 +974,31 @@ func _ground_at(p: Vector3) -> float:
 	return Ep2LoganCabin.walk_height(p) if p.x < -11.5 else path_height(p.z)
 
 
+## What a hoof stands on: the bank path, or past its edge the drawn lake bed (under the water where the horse wades in).
+func _hoof_ground(p: Vector3) -> float:
+	if p.x > -2.0:
+		return minf(Ep2LakeLandform.drawn_height(p.x, p.z), path_height(p.z))
+	return _ground_at(p)
+
+
 func _place_horse(at: Vector3, yaw: float) -> void:
 	if _horse == null:
 		return
-	_horse.position = Vector3(at.x, _ground_at(at), at.z)
-	_horse.rotation = Vector3(0, yaw, 0)
+	# fore and hind hooves each on their own ground: wading in, the body pitches down toward the water
+	var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+	var gf: float = _hoof_ground(at + fwd * HORSE_FORE_Z)
+	var gh: float = _hoof_ground(at + fwd * HORSE_HIND_Z)
+	var base: float = HORSE_FORE_Z - HORSE_HIND_Z
+	_horse.position = Vector3(at.x, gh + (gf - gh) * (-HORSE_HIND_Z / base), at.z)
+	_horse.rotation = Vector3(atan2(gh - gf, base), yaw, 0)
+
+
+## The forefeet's world points (ripples, the spatial-fit probe).
+func horse_forefeet() -> Vector3:
+	return _horse.global_position + _horse.global_transform.basis.z.normalized() * HORSE_FORE_Z if _horse else Vector3.ZERO
+
+
+func get_horse_neck() -> Ep2HorseDrinkNeck: return _horse_neck
 
 
 func _set_horse_clip(clip: String, speed_scale: float) -> void:
@@ -971,6 +1013,10 @@ func _set_horse_clip(clip: String, speed_scale: float) -> void:
 func _tick_horse(delta: float) -> void:
 	if _horse == null:
 		return
+	if _horse_neck:
+		# the muzzle goes down onto the surface only while he drinks with his forefeet in the water
+		var wading: bool = _hoof_ground(horse_forefeet()) < Ep2LoganSkiff.WATER_Y - 0.03
+		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * 1.5)
 	match _horse_state:
 		"lead":
 			var to: Vector3 = HORSE_DRINK - Vector3(_horse.position.x, 0, _horse.position.z)
@@ -984,17 +1030,25 @@ func _tick_horse(delta: float) -> void:
 		"hurt", "gone", "dead":
 			pass
 		"drink":
-			_horse.rotation.y = lerp_angle(_horse.rotation.y, HORSE_DRINK_YAW, clampf(delta * 2.5, 0.0, 1.0))
+			_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), lerp_angle(_horse.rotation.y, HORSE_DRINK_YAW, clampf(delta * 2.5, 0.0, 1.0)))
 			_set_horse_clip("horse_graze", 0.55)
 			_horse_sip_t -= delta
 			if _horse_sip_t <= 0.0:
 				_horse_sip_t = 6.5
 				_sip()
+				if _ripples and _horse_neck and _horse_neck.weight > 0.5:
+					_ripples.touch(_horse_neck.muzzle_world, 0.6)
+			_hoof_ripple_t -= delta
+			if _hoof_ripple_t <= 0.0 and _ripples:
+				_hoof_ripple_t = 2.3
+				var side: Vector3 = _horse.global_transform.basis.x.normalized() * 0.13
+				_ripples.touch(horse_forefeet() + side, 0.45)
+				_ripples.touch(horse_forefeet() - side, 0.35)
 		"ridden":
 			if _mount_t >= 0.0:
 				# he swings up as the horse steps back from the water onto the bank path: both meet at `_mount_to`
 				_mount_t += delta
-				var k: float = clampf(_mount_t / 0.6, 0.0, 1.0)
+				var k: float = clampf(_mount_t / _mount_dur, 0.0, 1.0)
 				var e: float = k * k * (3.0 - 2.0 * k)
 				_player_pos = Vector3(_mount_from.x, _player_pos.y, _mount_from.z).lerp(Vector3(_mount_to.x, _player_pos.y, _mount_to.z), e)
 				_place_horse(_mount_horse_from.lerp(_mount_to, e), _horse.rotation.y)
@@ -1049,6 +1103,8 @@ func _mount() -> void:
 	_mount_from = _player_pos
 	_mount_horse_from = _horse.position
 	_mount_to = _collide(Vector3(_horse.position.x, _player_pos.y, _horse.position.z))
+	# from the shallows he walks back to the bank, not a 0.6 s slide
+	_mount_dur = clampf(Vector2(_mount_to.x - _horse.position.x, _mount_to.z - _horse.position.z).length() / HORSE_BACK_SPEED, 0.6, 1.6)
 	_mount_t = 0.0
 	walk_speed = MOUNTED_SPEED
 
