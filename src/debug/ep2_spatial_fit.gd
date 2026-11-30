@@ -54,6 +54,17 @@ static func attach_tap(actor: Node) -> Ep2SpatialTap:
 	return t
 
 
+## `node`'s transform in `actor`'s own frame (the chain of local transforms up to it: no scene tree needed).
+static func to_actor(node: Node3D, actor: Node) -> Transform3D:
+	var t: Transform3D = node.transform
+	var p: Node = node.get_parent()
+	while p != null and p != actor:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
 ## World transform of `bone` on the final drawn pose (tap cache) or, without a tap, the current pose.
 static func bone_world(sk: Skeleton3D, bone: int) -> Transform3D:
 	var t: Ep2SpatialTap = sk.get_node_or_null("SpatialTap") as Ep2SpatialTap
@@ -388,6 +399,231 @@ static func hand_contact_cm(actor: Node, side: String, grip_world: Vector3, palm
 	var xf: Transform3D = bone_world(sk, h)
 	var palm: Vector3 = xf.origin + xf.basis.orthonormalized() * palm_local_m
 	return palm.distance_to(grip_world) * 100.0
+
+
+## The skinned vertices a bone mostly carries (its weight >= `min_w`), in world space, CPU-deformed like skinned_points():
+## the real fist or palm round a hand bone, not the bone's joint. Empty when the actor has no skin or no such bone.
+static func skinned_bone_points(actor: Node, bone_name: String, min_w: float = 0.5, stride: int = 2) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var sk: Skeleton3D = skeleton_of(actor)
+	if sk == null:
+		return out
+	var want: int = sk.find_bone(bone_name)
+	if want < 0:
+		return out
+	var poses: Array[Transform3D] = []
+	for b in sk.get_bone_count():
+		poses.append(bone_world(sk, b))
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null or not m.is_visible_in_tree():
+			continue
+		var bind_bone := PackedInt32Array()
+		var binds: Array[Transform3D] = []
+		for bi in m.skin.get_bind_count():
+			var bb: int = m.skin.get_bind_bone(bi)
+			if bb < 0:
+				bb = sk.find_bone(m.skin.get_bind_name(bi))
+			bind_bone.append(bb)
+			binds.append(m.skin.get_bind_pose(bi))
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			if arr[Mesh.ARRAY_BONES] == null or arr[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var per: int = bones.size() / maxi(v.size(), 1)
+			var i: int = 0
+			while i < v.size():
+				var mine: float = 0.0
+				for k in per:
+					var bi2: int = bones[i * per + k]
+					if bi2 < bind_bone.size() and bind_bone[bi2] == want:
+						mine += w[i * per + k]
+				if mine >= min_w:
+					var p := Vector3.ZERO
+					var ws: float = 0.0
+					for k in per:
+						var wk: float = w[i * per + k]
+						var bi3: int = bones[i * per + k]
+						if wk <= 0.0 or bi3 >= bind_bone.size() or bind_bone[bi3] < 0:
+							continue
+						p += (poses[bind_bone[bi3]] * binds[bi3] * v[i]) * wk
+						ws += wk
+					if ws > 0.0:
+						out.append(p / ws)
+				i += stride
+	return out
+
+
+## The vertices a bone mostly carries, in that BONE's own frame (skeleton units, bind pose): the hand's real shape round its bone,
+## independent of any pose. Used to calibrate where a palm's skin is before a hand is placed on anything.
+static func bone_local_points(actor: Node, bone_name: String, min_w: float = 0.5) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var sk: Skeleton3D = skeleton_of(actor)
+	if sk == null:
+		return out
+	var want: int = sk.find_bone(bone_name)
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null:
+			continue
+		var bind_of: int = -1
+		for bi in m.skin.get_bind_count():
+			var bb: int = m.skin.get_bind_bone(bi)
+			if bb < 0:
+				bb = sk.find_bone(m.skin.get_bind_name(bi))
+			if bb == want:
+				bind_of = bi
+		if bind_of < 0:
+			continue
+		var bind: Transform3D = m.skin.get_bind_pose(bind_of)
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			if arr[Mesh.ARRAY_BONES] == null or arr[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var per: int = bones.size() / maxi(v.size(), 1)
+			for i in v.size():
+				var mine: float = 0.0
+				for k in per:
+					if bones[i * per + k] == bind_of:
+						mine += w[i * per + k]
+				if mine >= min_w:
+					out.append(bind * v[i])
+	return out
+
+
+## Skinning records of the vertices a bone mostly carries: one Array per vertex of [skeleton bone, weight, the vertex in that bone's
+## bind frame] triples, so a caller can deform them under ANY trial pose (sum of weight * bone_pose * point) - the same linear blend
+## skinned_points() and the GPU use, before the pose is ever applied to the skeleton.
+static func skin_records(actor: Node, bone_name: String, min_w: float = 0.5) -> Array:
+	var out: Array = []
+	var sk: Skeleton3D = skeleton_of(actor)
+	if sk == null:
+		return out
+	var want: int = sk.find_bone(bone_name)
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null:
+			continue
+		var bind_bone := PackedInt32Array()
+		var binds: Array[Transform3D] = []
+		for bi in m.skin.get_bind_count():
+			var bb: int = m.skin.get_bind_bone(bi)
+			if bb < 0:
+				bb = sk.find_bone(m.skin.get_bind_name(bi))
+			bind_bone.append(bb)
+			binds.append(m.skin.get_bind_pose(bi))
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			if arr[Mesh.ARRAY_BONES] == null or arr[Mesh.ARRAY_WEIGHTS] == null:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var per: int = bones.size() / maxi(v.size(), 1)
+			for i in v.size():
+				var mine: float = 0.0
+				var rec: Array = []
+				for k in per:
+					var bi2: int = bones[i * per + k]
+					var wk: float = w[i * per + k]
+					if wk <= 0.0 or bi2 >= bind_bone.size() or bind_bone[bi2] < 0:
+						continue
+					if bind_bone[bi2] == want:
+						mine += wk
+					rec.append([bind_bone[bi2], wk, binds[bi2] * v[i]])
+				if mine >= min_w:
+					out.append(rec)
+	return out
+
+
+## How far the skin is torn on the pose drawn now: the most any triangle edge has GROWN (cm) over its length on the REST pose (both
+## deformed on the CPU like skinned_points). A hand fused to a thigh pulled up to a bar reads 60-80 cm (a web); a hand left half on
+## the hips tears by tens of cm; a clean bend stretches its crease a few cm.
+static func skin_stretch_cm(actor: Node) -> float:
+	var sk: Skeleton3D = skeleton_of(actor)
+	if sk == null:
+		return NAN
+	var pose: Array[Transform3D] = []
+	var rest: Array[Transform3D] = []
+	for b in sk.get_bone_count():
+		pose.append(bone_world(sk, b))
+		rest.append(sk.global_transform * sk.get_bone_global_rest(b))
+	var worst: float = 0.0
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null or not m.is_visible_in_tree():
+			continue
+		var bind_bone := PackedInt32Array()
+		var binds: Array[Transform3D] = []
+		for bi in m.skin.get_bind_count():
+			var bb: int = m.skin.get_bind_bone(bi)
+			if bb < 0:
+				bb = sk.find_bone(m.skin.get_bind_name(bi))
+			bind_bone.append(bb)
+			binds.append(m.skin.get_bind_pose(bi))
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			if arr[Mesh.ARRAY_BONES] == null or arr[Mesh.ARRAY_WEIGHTS] == null or arr[Mesh.ARRAY_INDEX] == null:
+				continue
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+			var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var per: int = bones.size() / maxi(v.size(), 1)
+			var p_now := PackedVector3Array()
+			var p_rest := PackedVector3Array()
+			p_now.resize(v.size())
+			p_rest.resize(v.size())
+			for i in v.size():
+				var a := Vector3.ZERO
+				var r := Vector3.ZERO
+				var ws: float = 0.0
+				for k in per:
+					var wk: float = w[i * per + k]
+					var bi2: int = bones[i * per + k]
+					if wk <= 0.0 or bi2 >= bind_bone.size() or bind_bone[bi2] < 0:
+						continue
+					var lp: Vector3 = binds[bi2] * v[i]
+					a += (pose[bind_bone[bi2]] * lp) * wk
+					r += (rest[bind_bone[bi2]] * lp) * wk
+					ws += wk
+				if ws > 0.0:
+					p_now[i] = a / ws
+					p_rest[i] = r / ws
+			var t: int = 0
+			while t + 2 < idx.size():
+				for e in 3:
+					var i0: int = idx[t + e]
+					var i1: int = idx[t + (e + 1) % 3]
+					worst = maxf(worst, (p_now[i0].distance_to(p_now[i1]) - p_rest[i0].distance_to(p_rest[i1])) * 100.0)
+				t += 3
+	return worst
+
+
+## Mean of a point cloud (NAN vector when empty).
+static func centroid(pts: PackedVector3Array) -> Vector3:
+	if pts.is_empty():
+		return Vector3(NAN, NAN, NAN)
+	var c := Vector3.ZERO
+	for p in pts:
+		c += p
+	return c / float(pts.size())
+
+
+## Distance (cm) from `p` to the nearest point of a cloud (NAN when empty): how far a hand's real skin is from a prop.
+static func nearest_cm(pts: PackedVector3Array, p: Vector3) -> float:
+	if pts.is_empty():
+		return NAN
+	var best: float = INF
+	for q in pts:
+		best = minf(best, q.distance_squared_to(p))
+	return sqrt(best) * 100.0
 
 
 ## ---------------------------------------------------------------- reporting

@@ -250,8 +250,15 @@ func _ready() -> void:
 	for i in 12:
 		c.step(1.0 / 60.0)
 	var fist: Vector3 = GoldTownChamber.COWBOY_HAND_DRAW * GoldTownChamber.COWBOY_HEIGHT
-	_check("the pistol has come off the hip and its grip is in his fist, not back at his shoulder", c.get_revolver().position.distance_to(GoldTownChamber.opp_gun_in_hand()) < 0.02
-		and absf(fist.z - 0.58) < 0.03 and absf(fist.y - 1.35) < 0.03, str(c.get_revolver().position))
+	# B7 (2026-11-30): the rigged stranger's hand carries the gun from the grip on; aimed (his Draw clip's end) it sits where the founder's
+	# baked Draw mesh held it. Contact on his skinned hand is measured in tests/ep2_spatial_fit_test.gd (_duel_arms).
+	var opp_sk: Skeleton3D = Ep2SpatialFit.skeleton_of(c.get_opponent())
+	var opp_ap: AnimationPlayer = c.get_opponent().anim_player()
+	opp_ap.seek(opp_ap.current_animation_length, true)
+	var aimed: Vector3 = (Ep2SpatialFit.to_actor(opp_sk, c.get_opponent()) * opp_sk.get_bone_global_pose(opp_sk.find_bone("RightHand")) * c.opp_gun_hold()).origin
+	_check("the pistol has come off the hip into his hand, and aimed its grip is in his fist, not back at his shoulder",
+		c.get_revolver().get_parent() == c.get_opp_hand() and c.get_opponent().current_clip() == "draw" and aimed.distance_to(GoldTownChamber.opp_gun_in_hand()) < 0.02
+		and absf(fist.z - 0.58) < 0.03 and absf(fist.y - 1.35) < 0.03, "%s in %s, clip %s" % [str(aimed), str(c.get_revolver().get_parent().name), c.get_opponent().current_clip()])
 	_check("the rifle stays out of view until Enter draws it", c.get_viewmodel().lowered and not c._player_drawn)
 	_until(c, 5.0, func(): return c.get_draw_state() != "go")
 	_check("too slow: the stranger fires first (a loss, never a death)", c.get_losses() == 1 and c.get_draw_state() == "lost")
