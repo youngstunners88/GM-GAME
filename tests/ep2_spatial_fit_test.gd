@@ -1,7 +1,7 @@
 extends Node
 ## EP2 SPATIAL FIT (founder "New Fixes" 2026-11-29, session B; skill .claude/skills/ep2-spatial-fit-proof/SKILL.md).
 ## Every story beat that places an actor is MEASURED with Ep2SpatialFit (src/debug/ep2_spatial_fit.gd), never eyeballed:
-## containment in an enclosure, feet/hooves/torso on the floor, no two bodies inside each other, hands on their grips.
+## containment in an enclosure, feet/hooves/torso on the floor, no two bodies inside each other, hands on their grips, scattered foliage on the floor.
 ## A failure prints `SPATIAL_FAIL <beat> <actor> <check> <cm>`.
 ## Run: godot --headless res://tests/ep2_spatial_fit_test.tscn  (CI pins the check count in export-game.yml)
 const DT := 1.0 / 60.0
@@ -23,13 +23,14 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B6). Still on branch new-fixes-b-characters: the B1 two-hand grip
+	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10, then B6). Still on branch new-fixes-b-characters: the B1 two-hand grip
 	# samples inside the hideout walk (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP); on master's Bull they would only measure the fault B1 repairs.
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
 	await _town_ground()
 	await _rich_motion()
+	await _woods_foliage()
 	await _horse_drinks()
 	_mutation_self_test()
 	print("EP2_SPATIAL_FIT: %d checks, %d failed" % [checks, failures])
@@ -474,6 +475,41 @@ func _rich_motion() -> void:
 	check("B6 Rich: no twitch (bone reversing at > %d deg/s) over 25 s of the lit-case intro" % int(RICH_SPIKE_DPS),
 		Ep2SpatialFit.report("rich_intro", "rich", "reversal_spikes", float(total), total == 0), "%d spikes %s" % [total, str(spikes)])
 	c.queue_free()
+	await get_tree().process_frame
+
+
+## B10 (2026-11-29 brief: "check the woods floor and the road for any leaves or foliage that still hover"): every scattered fern in the
+## wood (the builder's own placement records: MultiMesh transforms read back as identity headless) has its lowest point on or in the
+## forest floor under it - never above. Measured 2026-11-30: 12149 ferns, all 5 cm into the ground; nothing hovered.
+func _woods_foliage() -> void:
+	var wood: WoodsQuadChamber = load("res://src/episode2/chamber/woods_quad.tscn").instantiate()
+	add_child(wood)
+	wood.setup()
+	await get_tree().process_frame
+	var fern: Mesh = wood._kit_meshes.get("Fern")
+	check("B10 the forest kit's fern is loaded", fern != null)
+	if fern == null:
+		wood.queue_free()
+		return
+	var bb: AABB = fern.get_aabb()
+	var n: int = 0
+	var worst: float = -INF
+	var worst_at: String = ""
+	for cell in wood._fern_cells.values():
+		for f in cell:
+			var xf: Transform3D = f[5]
+			var low: float = INF
+			for i in 8:
+				low = minf(low, (xf * bb.get_endpoint(i)).y)
+			var gap: float = (low - wood._obstacles.ground_at(Vector3(xf.origin.x, 0.0, xf.origin.z))) * 100.0
+			n += 1
+			if gap > worst:
+				worst = gap
+				worst_at = str(xf.origin.snapped(Vector3.ONE * 0.01))
+	check("B10 the wood has its ferns (%d placed)" % n, n > 1000)
+	check("B10 no fern hovers: every one's lowest point is on or in the floor (worst %.1f cm at %s)" % [worst, worst_at],
+		Ep2SpatialFit.report("woods", "fern", "ground_contact", worst, worst <= 0.5))
+	wood.queue_free()
 	await get_tree().process_frame
 
 

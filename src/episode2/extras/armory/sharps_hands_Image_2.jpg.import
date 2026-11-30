@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dervr6ytahf3a"
-path="res://.godot/imported/sharps_buffalo_Image_2.jpg-4571750b3101e52707052128d89d33db.ctex"
+uid="uid://cdnxtg1nafw6q"
+path="res://.godot/imported/sharps_hands_Image_2.jpg-84327b47d3ed5af71f5e9f1025928136.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "561557ee96d150419feb5bcab32fa79f"
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/meshy/sharps_buffalo_Image_2.jpg"
-dest_files=["res://.godot/imported/sharps_buffalo_Image_2.jpg-4571750b3101e52707052128d89d33db.ctex"]
+source_file="res://src/episode2/extras/armory/sharps_hands_Image_2.jpg"
+dest_files=["res://.godot/imported/sharps_hands_Image_2.jpg-84327b47d3ed5af71f5e9f1025928136.ctex"]
 
 [params]
 
@@ -21,7 +24,7 @@ compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
