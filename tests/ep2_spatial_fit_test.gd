@@ -454,6 +454,9 @@ func _horse_drinks() -> void:
 ## when it tips; the stranger's hand hovers over the holstered Borchardt, closes on its grip before the gun moves, carries it to where
 ## the founder's baked Draw mesh aimed it, kicks up on the shot and flies up as he falls. Clip time is driven by hand (manual
 ## AnimationPlayer) so every sample is exactly where the clip says.
+## Measured 2026-11-30 (branch claude/new-fixes-b7-arms): palms on the bar within 0.4 cm, 0 skin points in the bar, rim on his skin within 0.6 cm,
+## bottle mouth 3.8 cm off the glass's axis; stranger hovers 3.0-4.7 cm over the grip, skin 0.8 cm from it at the grip and aimed, gun 0.0 cm
+## from the baked aim. On master's gold_town.gd all 15 of these checks FAIL (no clips, no rig).
 const BAR_SAMPLES := 48
 const BAR_STRETCH_CM := 25.0     # his fused hands webbed 60-87 cm before _cut_webs; a raised arm stretches the armpit ~22
 const DUEL_STRETCH_CM := 20.0    # least-squares weights tore the elbow 25-27 cm; arms flung overhead stretch the armpit ~17
