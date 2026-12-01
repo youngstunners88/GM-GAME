@@ -12,6 +12,13 @@ var failures := 0
 var checks := 0
 
 
+## B2: arm-skin stretch on the ride. The seated clip ALONE (hold off, hands in his lap) reads 15.9 cm woods / 17.6 cm town on these
+## edges (measured 2026-12-01); a torn or webbed arm reads 60-80 cm (Ep2SpatialFit.skin_stretch_cm). Over 20 cm = the hold tore something.
+const BARS_STRETCH_CM := 20.0
+## The bones the bars hold moves (the seated clip's own stretch elsewhere, 46 cm on the woods ride with no hold at all, is not B2's).
+const ARM_BONES := ["LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand", "RightShoulder", "RightArm", "RightForeArm", "RightHand"]
+
+
 func check(label: String, ok: bool, detail: String = "") -> void:
 	checks += 1
 	print("  [%s] %s%s" % ["PASS" if ok else "FAIL", label, ("  (" + detail + ")") if detail != "" else ""])
@@ -31,6 +38,7 @@ func _ready() -> void:
 	await _woods_foliage()
 	await _horse_drinks()
 	await _duel_and_bar_arms()
+	await _quad_bars()
 	_mutation_self_test()
 	print("EP2_SPATIAL_FIT: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -284,6 +292,66 @@ func _town_ground() -> void:
 		check("B5 ...lying flat: hips no higher than a body's depth over the ground (< 40 cm)", hip_gap < 40.0, "%.1f cm" % hip_gap)
 	town.queue_free()
 	await get_tree().process_frame
+
+
+## B2 2026-12-01 (founder image03): Inferno's palms on the quad's handlebar grips (Ep2TownQuad.GRIP_LOCAL, measured on flame_quad_ai.glb) on
+## every drawn frame he rides - the woods ride (with its steering and sway) and the town quad's return - and no skin torn doing it.
+func _quad_bars() -> void:
+	var w: WoodsQuadChamber = load("res://src/episode2/chamber/woods_quad.tscn").instantiate()
+	add_child(w)
+	w.setup(0, [], 0)
+	w.set_physics_process(false)
+	w.debug_invulnerable = true
+	await get_tree().process_frame
+	w._beat = w.Beat.RIDE
+	w._begin_ride()
+	Ep2SpatialFit.attach_tap(w._bull)
+	var acc: Dictionary = {"n": 0, "r": 0.0, "l": 0.0, "stretch": 0.0, "yaw_lo": INF, "yaw_hi": -INF}
+	for i in 60 * 10:
+		w.step(DT)
+		await get_tree().process_frame
+		_sample_bars(w._bull, w._quad, acc, i % 30 == 0)
+		acc.yaw_lo = minf(float(acc.yaw_lo), w._quad_yaw)
+		acc.yaw_hi = maxf(float(acc.yaw_hi), w._quad_yaw)
+	check("B2 woods ride: Inferno's palms on the handlebar grips every frame (%d frames, quad turned %.0f deg)" % [int(acc.n), rad_to_deg(float(acc.yaw_hi) - float(acc.yaw_lo))],
+		Ep2SpatialFit.report("woods_ride", "inferno", "hand_contact_bars", maxf(float(acc.r), float(acc.l)), int(acc.n) > 300 and Ep2SpatialFit.ok_le(maxf(float(acc.r), float(acc.l)), Ep2SpatialFit.HAND_TOL_CM)),
+		"right %.1f cm left %.1f cm" % [float(acc.r), float(acc.l)])
+	check("B2 woods ride: the reach to the bars tears no arm skin (worst arm edge stretch %.1f cm)" % float(acc.stretch), float(acc.stretch) < BARS_STRETCH_CM)
+	w.queue_free()
+	await get_tree().process_frame
+	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
+	add_child(town)
+	town.set_physics_process(false)
+	town.setup(0, [], 0)
+	await get_tree().process_frame
+	town._quad_comes_back()
+	Ep2SpatialFit.attach_tap(town._bull)
+	var tacc: Dictionary = {"n": 0, "r": 0.0, "l": 0.0, "stretch": 0.0}
+	for i in 60 * 12:
+		if town._bull_task != "riding":
+			break
+		town._tick_bull_back(DT)
+		await get_tree().process_frame
+		if town._bull_task == "riding":
+			_sample_bars(town._bull, town._quad, tacc, i % 30 == 0)
+	check("B2 town quad: the reach to the bars tears no arm skin (worst arm edge stretch %.1f cm)" % float(tacc.stretch), float(tacc.stretch) < BARS_STRETCH_CM)
+	check("B2 town quad: Inferno's palms on the handlebar grips while he rides in (%d frames)" % int(tacc.n),
+		Ep2SpatialFit.report("town_quad", "inferno", "hand_contact_bars", maxf(float(tacc.r), float(tacc.l)), int(tacc.n) > 60 and Ep2SpatialFit.ok_le(maxf(float(tacc.r), float(tacc.l)), Ep2SpatialFit.HAND_TOL_CM)),
+		"right %.1f cm left %.1f cm stretch %.1f cm" % [float(tacc.r), float(tacc.l), float(tacc.stretch)])
+	town.queue_free()
+	await get_tree().process_frame
+
+
+func _sample_bars(bull: Ep2Actor, quad: Node3D, acc: Dictionary, stretch: bool) -> void:
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
+	if bull == null or quad == null or hold == null or not bull.is_visible_in_tree():
+		return
+	var h: float = bull.height_m / 2.4
+	acc.r = maxf(float(acc.r), Ep2SpatialFit.hand_contact_cm(bull, "right", Ep2TownQuad.grip_world(quad, "Right"), Ep2BullHero.RIGHT_PALM_M * h))
+	acc.l = maxf(float(acc.l), Ep2SpatialFit.hand_contact_cm(bull, "left", Ep2TownQuad.grip_world(quad, "Left"), Ep2BullHero.LEFT_PALM_M * h))
+	acc.n = int(acc.n) + 1
+	if stretch:
+		acc.stretch = maxf(float(acc.stretch), Ep2SpatialFit.skin_stretch_cm(bull, PackedStringArray(ARM_BONES)))
 
 
 ## Both palms against the rifle prop's measured grip markers (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP), on the final drawn pose, on every frame

@@ -1610,6 +1610,9 @@ func _seat_riders() -> void:
 		if BULL_GRIPS_IK:      # off: arm IK + spine lean tore his sculpted elbow and torso (founder 2026-10-11: "elbow partially invisible"); the seated clip keeps his arms
 			_bull.reach("Left", base + f * GRIP_F - r * GRIP_X + Vector3(0.0, GRIP_U, 0.0), 0.5, BULL_LEAN)
 			_bull.reach("Right", base + f * GRIP_F + r * GRIP_X + Vector3(0.0, GRIP_U, 0.0), 0.5, BULL_LEAN)
+		# B2 2026-12-01: both palms on the handlebar grips the whole ride (the quad's transform carries steering and sway). The old
+		# BULL_GRIPS_IK reach tore the sculpted Bull's elbow; the founder's new Inferno (2026-11-23) bends cleanly.
+		Ep2TownQuad.hands_on_bars(_bull, _quad)
 		eye_height = BACK_EYE
 	_player_pos = _seat_position()
 	_player_yaw = _quad_yaw
@@ -1633,6 +1636,7 @@ func _bull_dismount() -> void:
 		return
 	_bull.release("Left", 0.2)
 	_bull.release("Right", 0.2)
+	Ep2TownQuad.hands_on_bars(_bull, null, 0.0)
 	if _bull.anim != null:
 		_bull.anim.speed_scale = 1.0
 	_bull.play(BULL_IDLE, 1.0, 0.25)

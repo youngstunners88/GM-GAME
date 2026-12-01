@@ -26,6 +26,30 @@ var _modelled: bool = false
 var _engine: AudioStreamPlayer3D = null
 
 
+## The handlebar grips of flame_quad_ai.glb in the quad's own frame (+X = his left, +Z = forward): the outer bar sections (x 0.55-0.72),
+## measured in Blender 2026-12-01 (B2). Shared by the woods ride (WoodsQuadChamber) and the town quad.
+const GRIP_LOCAL := Vector3(0.63, 1.70, 0.43)
+
+
+## World point of the `side` ("Left" / "Right") handlebar grip of a quad node (its transform carries yaw, steering lean and sway).
+static func grip_world(quad: Node3D, side: String) -> Vector3:
+	var g: Vector3 = GRIP_LOCAL
+	if side == "Right":
+		g.x = -g.x
+	return quad.global_transform * g
+
+
+## Put Inferno's palms on `quad`'s handlebar grips this frame (weight `w`; 0 lets go). B2.
+static func hands_on_bars(bull: Ep2Actor, quad: Node3D, w: float = 1.0) -> void:
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
+	if hold == null:
+		return
+	hold.bars = w if quad != null else 0.0
+	if quad != null:
+		hold.bar_left = grip_world(quad, "Left")
+		hold.bar_right = grip_world(quad, "Right")
+
+
 ## Load the quad (the woods ride's model; a plain stand-in body only guards a stripped build) and its engine.
 func build() -> void:
 	if ResourceLoader.exists(WoodsQuadChamber.QUAD_MODEL):

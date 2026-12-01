@@ -44,6 +44,11 @@ var rifle_scale: float = 1.36
 var right_busy: bool = false
 ## Kept for the lift lever (old API): the rifle stays upright while the left hand works. Now a busy left hand hands the rifle to the right.
 var rifle_up: float = 0.0
+## B2 2026-12-01 (founder image03: his hands are not on the quad's handlebars): while he rides, both PALMS on the handlebar grips. The
+## chamber refreshes `bar_left` / `bar_right` (world, Ep2TownQuad.grip_world) every frame, so steering lean and the quad's sway carry them.
+var bars: float = 0.0
+var bar_left: Vector3 = Vector3.INF
+var bar_right: Vector3 = Vector3.INF
 ## The rifle's world transform this frame (scaled basis; origin = the GLB origin) - Ep2BullHero.place_on_rifle and muzzle_world read it.
 var rifle_xf: Transform3D = Transform3D()
 var rifle_valid: bool = false
@@ -57,7 +62,12 @@ func _process_modification() -> void:
 	rifle_valid = false
 	right_error = NAN
 	left_error = NAN
-	if sk == null or actor == null or hold <= 0.001:
+	if sk == null or actor == null:
+		return
+	if bars > 0.001 and bar_left.is_finite() and bar_right.is_finite():
+		_hold_bars(sk)
+		return
+	if hold <= 0.001:
 		return
 	var ids: Dictionary = {}
 	for side in ["Left", "Right"]:
@@ -170,6 +180,64 @@ func _hand_to(sk: Skeleton3D, b: Array, target_w: Vector3, palm_m: Vector3, inv:
 	var hp2: Transform3D = sk.get_bone_global_pose(hnd)
 	var palm2: Vector3 = hp2.origin + hp2.basis.orthonormalized() * (palm_m / sc)
 	return (sk.global_transform * palm2).distance_to(target_w)
+
+
+## Both palms on the handlebar grips (B2): the same palm solve as the rifle hold, elbows out and down.
+func _hold_bars(sk: Skeleton3D) -> void:
+	var inv: Transform3D = sk.global_transform.affine_inverse()
+	var h: float = actor.height_m / 2.4
+	var left: Vector3 = Basis(Vector3.UP, actor.facing) * Vector3.RIGHT
+	var r: Array = [sk.find_bone("RightArm"), sk.find_bone("RightForeArm"), sk.find_bone("RightHand")]
+	var l: Array = [sk.find_bone("LeftArm"), sk.find_bone("LeftForeArm"), sk.find_bone("LeftHand")]
+	if r.has(-1) or l.has(-1):
+		return
+	var k: float = clampf(bars, 0.0, 1.0)
+	# His left arm is 16 cm shorter than his right (rig: 0.80 vs 0.96 m shoulder to wrist) and the seated clip sets his left shoulder
+	# 0.83-0.90 m from its grip (measured 2026-12-01): like any rider he turns his chest toward the far grip - the upper spine swings
+	# (at most BARS_LEAN_MAX) until each shoulder is inside its arm's reach.
+	_lean_to_bars(sk, l, bar_left, k)
+	_lean_to_bars(sk, r, bar_right, k)
+	right_error = _hand_to(sk, r, bar_right, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, k)
+	left_error = _hand_to(sk, l, bar_left, Ep2BullHero.LEFT_PALM_M * h, inv, left, k)
+
+
+## Most the upper spine swings toward a handlebar grip that is out of a shoulder's reach (radians).
+const BARS_LEAN_MAX := 0.35
+
+
+## Swing the upper spine (bone "Spine", pivot at its head) so arm `b`'s shoulder comes within 95 % of its reach of `grip_w` (world).
+func _lean_to_bars(sk: Skeleton3D, b: Array, grip_w: Vector3, k: float) -> void:
+	var sp: int = sk.find_bone("Spine")
+	if sp < 0:
+		return
+	var xf: Transform3D = sk.global_transform
+	var reach: float = _reach_m(sk, b, xf) * 0.95
+	var pivot: Vector3 = xf * sk.get_bone_global_pose(sp).origin
+	var sh: Vector3 = xf * sk.get_bone_global_pose(b[0]).origin
+	if sh.distance_to(grip_w) <= reach:
+		return
+	var a: Vector3 = sh - pivot
+	var to: Vector3 = grip_w - pivot
+	if a.length_squared() < 1e-6 or to.length_squared() < 1e-6:
+		return
+	var axis: Vector3 = a.cross(to)
+	if axis.length_squared() < 1e-10:
+		return
+	axis = axis.normalized()
+	var full: float = minf(a.angle_to(to), BARS_LEAN_MAX)
+	var ang: float = full
+	for i in 12:                                  # the smallest swing that brings the shoulder in reach
+		var f: float = float(i + 1) / 12.0 * full
+		if (pivot + a.rotated(axis, f)).distance_to(grip_w) <= reach:
+			ang = f
+			break
+	ang *= k
+	var axis_s: Vector3 = (xf.basis.inverse() * axis).normalized()
+	var g: Basis = sk.get_bone_global_pose(sp).basis.orthonormalized()
+	var nb: Basis = Basis(axis_s, ang) * g
+	var parent: int = sk.get_bone_parent(sp)
+	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(sp, (pb.inverse() * nb).get_rotation_quaternion())
 
 
 ## Shoulder-to-wrist length of an arm (world metres, rest lengths of its two bones).

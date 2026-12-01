@@ -1999,6 +1999,7 @@ func _seat_bull() -> void:
 	_bull.position = _quad.seat_position()
 	_bull.facing = _quad.yaw
 	_bull.rotation.y = _quad.yaw
+	Ep2TownQuad.hands_on_bars(_bull, _quad)       # B2: both palms on the handlebar grips while he rides
 
 
 func _tick_bull_back(delta: float) -> void:
@@ -2020,6 +2021,7 @@ func _tick_bull_back(delta: float) -> void:
 				# talk happens there); else to wherever he stands. Out of the side lane he walks the lane, never through the row's walls.
 				_bull_task = "to_lb"
 				_bull.position = _quad.dismount_spot()
+				Ep2TownQuad.hands_on_bars(_bull, null, 0.0)
 				_bull.play(BULL_IDLE, 1.0, 0.25)
 				var meet: Vector3
 				_bull_calls = false
@@ -2388,6 +2390,7 @@ func _tick_ride_off(delta: float) -> void:
 		_quad.visible = false
 		_bull.visible = false
 		_bull_task = ""
+		Ep2TownQuad.hands_on_bars(_bull, null, 0.0)
 
 
 ## Section 4.5: a 2.9 m man through the saloon's 2.5 m batwing door - he stoops (Ep2DuckModifier) as he nears the door plane and straightens

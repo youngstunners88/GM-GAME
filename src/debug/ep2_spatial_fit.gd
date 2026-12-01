@@ -544,8 +544,9 @@ static func skin_records(actor: Node, bone_name: String, min_w: float = 0.5) -> 
 
 ## How far the skin is torn on the pose drawn now: the most any triangle edge has GROWN (cm) over its length on the REST pose (both
 ## deformed on the CPU like skinned_points). A hand fused to a thigh pulled up to a bar reads 60-80 cm (a web); a hand left half on
-## the hips tears by tens of cm; a clean bend stretches its crease a few cm.
-static func skin_stretch_cm(actor: Node) -> float:
+## the hips tears by tens of cm; a clean bend stretches its crease a few cm. `only_bones` (optional): count only edges touching a vertex
+## weighted > 0.3 to one of these bones (the arms an IK hold moves), so a stretch the clip puts elsewhere neither hides nor fakes them.
+static func skin_stretch_cm(actor: Node, only_bones: PackedStringArray = PackedStringArray()) -> float:
 	var sk: Skeleton3D = skeleton_of(actor)
 	if sk == null:
 		return NAN
@@ -561,12 +562,14 @@ static func skin_stretch_cm(actor: Node) -> float:
 			continue
 		var bind_bone := PackedInt32Array()
 		var binds: Array[Transform3D] = []
+		var bind_sel := PackedByteArray()
 		for bi in m.skin.get_bind_count():
 			var bb: int = m.skin.get_bind_bone(bi)
 			if bb < 0:
 				bb = sk.find_bone(m.skin.get_bind_name(bi))
 			bind_bone.append(bb)
 			binds.append(m.skin.get_bind_pose(bi))
+			bind_sel.append(1 if only_bones.is_empty() or (bb >= 0 and only_bones.has(sk.get_bone_name(bb))) else 0)
 		for si in m.mesh.get_surface_count():
 			var arr: Array = m.mesh.surface_get_arrays(si)
 			if arr[Mesh.ARRAY_BONES] == null or arr[Mesh.ARRAY_WEIGHTS] == null or arr[Mesh.ARRAY_INDEX] == null:
@@ -580,6 +583,8 @@ static func skin_stretch_cm(actor: Node) -> float:
 			var p_rest := PackedVector3Array()
 			p_now.resize(v.size())
 			p_rest.resize(v.size())
+			var sel := PackedByteArray()
+			sel.resize(v.size())
 			for i in v.size():
 				var a := Vector3.ZERO
 				var r := Vector3.ZERO
@@ -589,6 +594,8 @@ static func skin_stretch_cm(actor: Node) -> float:
 					var bi2: int = bones[i * per + k]
 					if wk <= 0.0 or bi2 >= bind_bone.size() or bind_bone[bi2] < 0:
 						continue
+					if wk > 0.3 and bind_sel[bi2] == 1:
+						sel[i] = 1
 					var lp: Vector3 = binds[bi2] * v[i]
 					a += (pose[bind_bone[bi2]] * lp) * wk
 					r += (rest[bind_bone[bi2]] * lp) * wk
@@ -601,6 +608,8 @@ static func skin_stretch_cm(actor: Node) -> float:
 				for e in 3:
 					var i0: int = idx[t + e]
 					var i1: int = idx[t + (e + 1) % 3]
+					if sel[i0] == 0 and sel[i1] == 0:
+						continue
 					worst = maxf(worst, (p_now[i0].distance_to(p_now[i1]) - p_rest[i0].distance_to(p_rest[i1])) * 100.0)
 				t += 3
 	return worst
