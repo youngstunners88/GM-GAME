@@ -61,6 +61,9 @@ var ride_right: float = 0.0
 var ride_draw: float = 0.0
 var ride_left: float = 0.0
 var ride_two: bool = false
+## The drawn end of the draw is his standing port-arms carry (both hands, muzzle up past the left shoulder), not an aim: he puts the rifle
+## in the boot as he sits down and takes it out before he swings off (founder 2026-12-01).
+var ride_carry: bool = false
 ## Ride-shot aim arcs, radians from the quad's heading (+ = his left): one-handed the right arm swings from back past his right side to
 ## just across his chest; two-handed he twists on the saddle either way.
 const RIDE_ONE_YAW_MIN := -1.9
@@ -180,13 +183,13 @@ func _process_modification() -> void:
 ## Solve one arm so its palm (palm_m in the hand bone's frame, metres) lands on `target_w` (world). Eight passes: the palm offset depends
 ## on the hand's orientation, which the solve changes (3 passes left the left palm 3-4.4 cm off the fore-end; 8 converge to < 0.2 cm,
 ## measured in ep2_character_motion 2026-12-01). Returns the palm-to-target error in metres.
-func _hand_to(sk: Skeleton3D, b: Array, target_w: Vector3, palm_m: Vector3, inv: Transform3D, out_w: Vector3, k: float) -> float:
+func _hand_to(sk: Skeleton3D, b: Array, target_w: Vector3, palm_m: Vector3, inv: Transform3D, out_w: Vector3, k: float, pole_w: Vector3 = Vector3.ZERO) -> float:
 	var a: int = b[0]
 	var f: int = b[1]
 	var hnd: int = b[2]
 	var q0: Array[Quaternion] = [sk.get_bone_pose_rotation(a), sk.get_bone_pose_rotation(f), sk.get_bone_pose_rotation(hnd)]
 	var sc: float = maxf(sk.global_transform.basis.get_scale().x, 0.0001)
-	var pole: Vector3 = (inv.basis * (out_w * 0.55 + Vector3.DOWN * 0.85)).normalized()
+	var pole: Vector3 = (inv.basis * (out_w * 0.55 + Vector3.DOWN * 0.85 if pole_w == Vector3.ZERO else pole_w)).normalized()
 	var t: Vector3 = inv * target_w
 	for i in 8:
 		var hp: Transform3D = sk.get_bone_global_pose(hnd)
@@ -251,7 +254,17 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 			pitch = clampf(atan2(to.y, flat.length()), -RIDE_MAX_PITCH, RIDE_MAX_PITCH)
 		var aim_dir: Vector3 = ((Basis(Vector3.UP, yaw) * front) * cos(pitch) + up * sin(pitch)).normalized()
 		var grip: Vector3
-		if ride_two:
+		var carry_axis := Vector3.ZERO
+		if ride_carry:
+			# the standing carry's port arms (_process_modification), held higher: seated, the standing 0.66 h drop put the grip down in
+			# the seat (quad-local y 1.13 against the seat top's 1.38, measured 2026-12-01)
+			carry_axis = (front * 0.18 + left * 0.46 + up * 0.87).normalized()
+			grip = rsh - up * 0.42 * h + front * 0.42 * h + left * 0.12 * h
+			var fore_c: Vector3 = grip + carry_axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
+			var lreach_c: float = _reach_m(sk, l, xf) * 0.96
+			if fore_c.distance_to(lsh) > lreach_c:
+				grip += (lsh - fore_c).normalized() * (fore_c.distance_to(lsh) - lreach_c)
+		elif ride_two:
 			# shouldered, turned with his chest; the butt sits a touch behind the standing pocket (RIDE_BUTT_FWD): seated, the standing
 			# 0.10 stretched his right arm skin 21.4 cm, 0.20 22.4 cm, -0.06 19.0 cm (measured 2026-12-01, gate 20)
 			var fwd: Vector3 = Basis(Vector3.UP, actor.facing + yaw) * Vector3.BACK
@@ -268,8 +281,8 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 		var rreach: float = _reach_m(sk, r, xf) * 0.96
 		if grip.distance_to(rsh) > rreach:
 			grip += (rsh - grip).normalized() * (grip.distance_to(rsh) - rreach)
-		var axis: Vector3 = aim_dir
-		if recoil > 0.001:
+		var axis: Vector3 = carry_axis if ride_carry else aim_dir
+		if recoil > 0.001 and not ride_carry:
 			grip -= axis * 0.06 * h * recoil
 			axis = (axis + up * (0.22 if ride_two else 0.40) * recoil).normalized()     # one-handed, the muzzle climbs further
 		var lift: Vector3 = up - axis * up.dot(axis)
@@ -290,7 +303,10 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 	rifle_valid = true
 	var kr: float = clampf(ride_right, 0.0, 1.0)
 	if kr > 0.001:
-		right_error = _hand_to(sk, r, rifle * WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, kr)
+		# stowing from the carry the grip passes straight down-and-out of the shoulder - along the usual out-and-down elbow pole, where
+		# the two-bone solve has no plane (palm 22 cm off for two frames, 2026-12-01): the elbow points out and BACK instead
+		var pole_r: Vector3 = (-left * 0.6 - front * 0.6 + Vector3.DOWN * 0.3) if ride_carry else Vector3.ZERO
+		right_error = _hand_to(sk, r, rifle * WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, kr, pole_r)
 	var kl: float = clampf(ride_left, 0.0, 1.0)
 	if kl > 0.001:
 		left_error = _hand_to(sk, l, rifle * FORE_GRIP, Ep2BullHero.LEFT_PALM_M * h, inv, left, kl)

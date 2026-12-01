@@ -2013,9 +2013,16 @@ func _tick_bull_back(delta: float) -> void:
 				_make_way_t = 0.25
 				_people.make_way(_quad.position, Vector2(sin(_quad.yaw), cos(_quad.yaw)), 14.0, 2.0)
 			if _quad.is_parked:
-				# the parked quad is solid: nobody walks through it
-				if _town_col.has("props"):
+				# the parked quad is solid: nobody walks through it (from the moment it stops, while he still sits on it)
+				if _town_col.has("props") and not _quad.has_meta("solid"):
+					_quad.set_meta("solid", true)
 					(_town_col["props"] as Array).append([Vector2(_quad.position.x, _quad.position.z), 1.25])
+				# founder 2026-12-01: before he swings off he takes the Winchester out of its fender boot into both hands (Ep2BullHero)
+				var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+				if hero != null and not hero.ride_in_hands() and (hero.ride_busy() or hero.ride_unstow()):
+					return
+				if hero != null:
+					hero.ride_hand_over()
 				# he swings off beside the saddle and comes over: to the shop door if Lil Blunt is inside; to the lane side of the fallen
 				# stranger if he has already walked down to Mike Dean (ep2-world-common-sense: he goes where Lil Blunt is, once, and the
 				# talk happens there); else to wherever he stands. Out of the side lane he walks the lane, never through the row's walls.
@@ -2360,6 +2367,8 @@ func _ensure_quad_parked() -> void:
 ## a solid thing in the lane, and he is gone once it is out of sight up the road.
 func _ride_off() -> void:
 	_bull_task = "riding_off"
+	if _quad != null:
+		_quad.remove_meta("solid")
 	if _town_col.has("props"):
 		var props: Array = _town_col["props"]
 		for i in range(props.size() - 1, -1, -1):
@@ -2374,6 +2383,9 @@ func _ride_off() -> void:
 		_bull.anim.seek(WoodsQuadChamber.BULL_SIT_AT, true)
 	_bull.clear_face_goal()
 	_seat_bull()
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+	if hero != null:
+		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
 
 
 ## The ride out: nobody is run down - he waits while Lil Blunt stands in front of the quad, and the street makes way as it did coming in.

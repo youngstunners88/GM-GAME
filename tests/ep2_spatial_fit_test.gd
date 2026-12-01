@@ -31,7 +31,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
 	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10; 2026-12-01: B6 Rich, 5 checks, 54 -> 59; then B1, the two-hand
-	# grip sampled inside the hideout walk, 2 checks, 59 -> 61; then B2, his palms on the quad handlebars, 4 checks, 61 -> 65; then ride fire, 6 checks, 65 -> 71).
+	# grip sampled inside the hideout walk, 2 checks, 59 -> 61; then B2, his palms on the quad handlebars, 4 checks, 61 -> 65; then ride fire, 6 checks, 65 -> 71; then the rifle into / out of its boot at mount and dismount, 3 checks, 71 -> 74).
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
@@ -42,6 +42,7 @@ func _ready() -> void:
 	await _duel_and_bar_arms()
 	await _quad_bars()
 	await _ride_fire()
+	await _ride_boot()
 	_mutation_self_test()
 	print("EP2_SPATIAL_FIT: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -452,6 +453,114 @@ func _ride_fire() -> void:
 		w.get_bull_shots() > shots0 and bad.is_empty(), str(bad))
 	w.queue_free()
 	await get_tree().process_frame
+
+
+## Founder 2026-12-01 ("yes"): the Winchester never pops into its fender boot or out of it - he sits down with it in his hands and puts it in
+## the boot (woods mount, town ride-off), and takes it out into both hands before he swings off (town). Every frame the rifle is visible and
+## either in a palm or in the boot, and its grip never jumps.
+func _ride_boot() -> void:
+	var w: WoodsQuadChamber = load("res://src/episode2/chamber/woods_quad.tscn").instantiate()
+	add_child(w)
+	w.setup(0, [], 0)
+	w.set_physics_process(false)
+	w.debug_invulnerable = true
+	await get_tree().process_frame
+	Ep2SpatialFit.attach_tap(w._bull)
+	w._bull.position = w.QUAD_POS + Vector3(1.4, 0.0, 0.0)
+	for i in 30:
+		w.step(DT)
+		await get_tree().process_frame
+	var acc: Dictionary = _boot_acc()
+	w._bull_swing_on()
+	for i in 60 * 3:
+		w.step(DT)
+		await get_tree().process_frame
+		_sample_boot(w._bull, w._quad, acc)
+	check("rifle boot, woods mount: from his hands into the fender boot as he sits - always in a palm or the boot, never hidden (%s)" % _boot_note(acc), _boot_ok(acc), str(acc.get("bad", [])))
+	w.queue_free()
+	await get_tree().process_frame
+	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
+	add_child(town)
+	town.set_physics_process(false)
+	town.setup(0, [], 0)
+	await get_tree().process_frame
+	town._quad_comes_back()
+	Ep2SpatialFit.attach_tap(town._bull)
+	var tacc: Dictionary = _boot_acc()
+	var ridden: int = 0
+	for i in 60 * 12:
+		if i == 180:
+			town._quad.park_here()             # stops where it is (as it does when Lil Blunt stands in the lane): the headless street is not stepped
+		town._tick_bull_back(DT)
+		town._bull.step(DT)
+		await get_tree().process_frame
+		if town._quad.is_parked or ridden > 0:
+			ridden += 1
+			_sample_boot(town._bull, town._quad, tacc)
+		if town._bull_task != "riding" and ridden > 0:
+			ridden += 100
+		if ridden > 160:
+			break
+	check("rifle boot, town dismount: out of the boot into both hands before he swings off - always in a palm or the boot, never hidden (%s)" % _boot_note(tacc),
+		_boot_ok(tacc) and town._bull_task != "riding", str(tacc.get("bad", [])))
+	var oacc: Dictionary = _boot_acc()
+	town._ride_off()
+	for i in 60 * 2:
+		town._tick_ride_off(DT)
+		town._bull.step(DT)
+		await get_tree().process_frame
+		_sample_boot(town._bull, town._quad, oacc)
+	check("rifle boot, town ride-off: back in the saddle, from his hands into the boot (%s)" % _boot_note(oacc), _boot_ok(oacc))
+	town.queue_free()
+	await get_tree().process_frame
+
+
+func _boot_acc() -> Dictionary:
+	return {"n": 0, "held": 0, "boot": 0, "palm": 0.0, "drift": 0.0, "jump": 0.0, "hidden": 0, "bad": [], "last": Vector3.INF, "clip": "", "cls": ""}
+
+
+func _boot_note(a: Dictionary) -> String:
+	return "%d frames: %d held, worst palm %.1f cm; %d in the boot, drift %.1f cm; %d hidden; fastest grip move %.1f cm a frame" % [int(a.n), int(a.held), float(a.palm), int(a.boot), float(a.drift), int(a.hidden), float(a.jump)]
+
+
+func _boot_ok(a: Dictionary) -> bool:
+	return int(a.n) > 30 and int(a.held) > 10 and int(a.boot) > 10 and int(a.hidden) == 0 and (a.bad as Array).is_empty() and float(a.palm) <= Ep2SpatialFit.HAND_TOL_CM \
+		and float(a.drift) < 0.5 and float(a.jump) < 10.0
+
+
+## One drawn frame: the rifle is in his right palm (the standing hold, or a ride hand on it) or sitting in the quad's boot.
+func _sample_boot(bull: Ep2Actor, quad: Node3D, a: Dictionary) -> void:
+	var hero: Ep2BullHero = bull.get_node_or_null("BullHero") as Ep2BullHero
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
+	if hero == null or hold == null or hero.rifle == null or not bull.is_visible_in_tree():
+		return
+	var rifle: Node3D = hero.rifle
+	a.n = int(a.n) + 1
+	if not rifle.is_visible_in_tree():
+		a.hidden = int(a.hidden) + 1
+		return
+	var g: Vector3 = rifle.global_transform * Ep2BullHipFire.WRIST_GRIP
+	var gl: Vector3 = quad.global_transform.affine_inverse() * g        # on the quad's frame: the quad's own roll is not the rifle's move
+	var riding: bool = hold.bars >= 0.999
+	var cls: String = "boot" if riding and hold.ride_draw <= 0.0 and hold.ride_right < 1.0 else "hand"
+	# the one frame his clip switches stand <-> sit is an instant body change older than the boot (woods_quad._bull_mount, the town's seat
+	# and dismount spot): a rifle still in his hands goes with them on that frame, so that frame is left out of the glide measure (the palm
+	# is still measured on it) - but a rifle that changes between his hands and the boot is measured on EVERY frame (no snap into the boot)
+	if (a.last as Vector3).is_finite() and (bull.current_clip() == str(a.clip) or cls != str(a.cls)):
+		a.jump = maxf(float(a.jump), gl.distance_to(a.last) * 100.0)
+	a.last = gl
+	a.clip = bull.current_clip()
+	a.cls = cls
+	if cls == "boot":
+		a.boot = int(a.boot) + 1
+		var bl: Transform3D = Ep2TownQuad.boot_local(hold.rifle_scale)
+		a.drift = maxf(float(a.drift), gl.distance_to(bl * Ep2BullHipFire.WRIST_GRIP) * 100.0)
+	elif (riding and hold.ride_right >= 1.0) or (not riding and hold.hold >= 0.999):
+		a.held = int(a.held) + 1
+		var h: float = bull.height_m / 2.4
+		a.palm = maxf(float(a.palm), Ep2SpatialFit.hand_contact_cm(bull, "right", g, Ep2BullHero.RIGHT_PALM_M * h))
+	elif (a.bad as Array).size() < 5:
+		(a.bad as Array).append("neither: bars %.2f hold %.2f right %.2f draw %.2f" % [hold.bars, hold.hold, hold.ride_right, hold.ride_draw])
 
 
 func _sample_bars(bull: Ep2Actor, quad: Node3D, acc: Dictionary, stretch: bool) -> void:

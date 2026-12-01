@@ -1,7 +1,7 @@
 extends Node
 ## Ride-fire proof (founder 2026-12-01: Inferno fires from the quad, one hand or - where reasonable - both, the quad easing off): the rifle in
 ## its fender boot, his right hand on it, mid-draw, the one-handed shot, the two-handed shot, from beside the moving quad (right side, where
-## the boot is) and over his right shoulder.
+## the boot is) and over his right shoulder; first the mount, where he sits down with it in his hands and puts it in the boot.
 ##   godot --rendering-method gl_compatibility res://tools/ep2_shots/ride_fire_shot.tscn -- out=<dir>
 const WOODS := preload("res://src/episode2/chamber/woods_quad.tscn")
 const DT := 1.0 / 60.0
@@ -20,14 +20,33 @@ func _ready() -> void:
 	w.set_physics_process(false)
 	w.debug_invulnerable = true
 	await get_tree().process_frame
-	w._beat = w.Beat.RIDE
-	w._begin_ride()
-	w._bull_ride_cd = 1e9
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	add_child(cam)
 	var hero: Ep2BullHero = w._bull.get_node_or_null("BullHero") as Ep2BullHero
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(w._bull)
+	# the mount: he sits down with the rifle in both hands and puts it in the boot (founder 2026-12-01)
+	w._bull.position = w.QUAD_POS + Vector3(1.4, 0.0, 0.0)
+	for i in 30:
+		w.step(DT)
+		await get_tree().process_frame
+	w._bull_swing_on()
+	var mtook: Dictionary = {}
+	for i in 150:
+		w.step(DT)
+		await get_tree().process_frame
+		if hold.bars >= 0.999 and hold.ride_left >= 0.85 and not mtook.has("a"):
+			mtook.a = true
+			await _snap(w, cam, out, "m_a_sat_carry")
+		if hold.bars >= 0.999 and hold.ride_draw > 0.4 and hold.ride_draw < 0.55 and not mtook.has("b"):
+			mtook.b = true
+			await _snap(w, cam, out, "m_b_stowing")
+		if hold.bars >= 0.999 and hero.ride_state == hero.RideShot.IDLE and mtook.has("b") and not mtook.has("c"):
+			mtook.c = true
+			await _snap(w, cam, out, "m_c_stowed")
+	w._beat = w.Beat.RIDE
+	w._begin_ride()
+	w._bull_ride_cd = 1e9
 	for i in 240:
 		w.step(DT)
 		await get_tree().process_frame

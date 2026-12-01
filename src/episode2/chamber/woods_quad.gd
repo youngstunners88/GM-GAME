@@ -1628,12 +1628,20 @@ func _bull_mount() -> void:
 	if _bull.anim != null and _bull.anim.has_animation(BULL_SIT_CLIP):
 		_bull.play(BULL_SIT_CLIP, 0.0, 0.0)
 		_bull.anim.seek(BULL_SIT_AT, true)
+	# founder 2026-12-01: he sits down with the Winchester in both hands, takes the bars and puts it in its fender boot (Ep2BullHero)
+	Ep2TownQuad.hands_on_bars(_bull, _quad)
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+	if hero != null:
+		hero.ride_stow_from_hands()
 
 
 ## ...and gets off (standing idle, hands free) at the ridge.
 func _bull_dismount() -> void:
 	if _bull == null:
 		return
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+	if hero != null:
+		hero.ride_hand_over()
 	_bull.release("Left", 0.2)
 	_bull.release("Right", 0.2)
 	Ep2TownQuad.hands_on_bars(_bull, null, 0.0)
