@@ -181,6 +181,9 @@ func _step(dt: float) -> void:
 		# never a visible rifle with the hands still on their way (measured 0.55 m off the stock for 12 frames before).
 		var want: bool = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
 		rifle.visible = want and (hip == null or hip.hold >= 0.999)
+		# riding with both hands on the bars: the rifle shows in its boot on the quad, and in his hand while he draws and fires
+		if seated and hip != null and hip.boot_valid and hip.bars >= 0.999 and not RIFLE_IN_MESH and bull.is_visible_in_tree():
+			rifle.visible = true
 		_want_rifle = want
 	var aiming: bool = bull.motion_time < aim_until and not seated
 	motion.aim_weight = move_toward(motion.aim_weight, 1.0 if aiming else 0.0, dt * 4.0)
@@ -193,6 +196,98 @@ func _step(dt: float) -> void:
 		hip.rifle_scale = _scale
 		# both hands on the rifle whenever it is drawn (B1, 2026-11-29); seated (quad, crate) the rifle is away and the hands are free
 		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
+		_tick_ride_shot(dt)
+
+
+## --- shooting from the quad (founder 2026-12-01) --------------------------------------------------------------------------------------
+## One shot = right hand off its bar to the rifle's wrist in the boot -> draw (the rifle follows the hand) -> [two-handed: the left hand
+## leaves its bar for the fore-end as the rifle arrives] -> a beat on the target -> FIRE (the chamber takes it: take_ride_shot) -> hold
+## through the recoil -> [left hand back on its bar first] -> stow -> right hand back on its bar. The quad's chamber eases off while
+## `hip.ride_left` > 0 (no hand on the bars).
+enum RideShot { IDLE, REACH, DRAW, AIM, HOLD, STOW, BACK }
+const RIDE_REACH_S := 0.22
+const RIDE_DRAW_S := 0.34
+const RIDE_AIM_ONE_S := 0.12
+const RIDE_AIM_TWO_S := 0.30
+const RIDE_HOLD_S := 0.32
+const RIDE_STOW_S := 0.34
+const RIDE_GRAB_S := 0.22
+var ride_state: int = RideShot.IDLE
+## World point the ride shot aims at (the chamber keeps it on the bear).
+var ride_target: Vector3 = Vector3.ZERO
+var _ride_t: float = 0.0
+var _ride_ready: bool = false
+
+
+## Start a shot from the saddle at `target` (world), one- or two-handed. False when he cannot (not riding with both hands on the bars,
+## no rifle, or already mid-shot).
+func ride_shoot(target: Vector3, two_hands: bool) -> bool:
+	if ride_state != RideShot.IDLE or hip == null or rifle == null or not hip.boot_valid or hip.bars < 0.999:
+		return false
+	ride_target = target
+	hip.ride_two = two_hands
+	ride_state = RideShot.REACH
+	_ride_t = 0.0
+	_ride_ready = false
+	return true
+
+
+func ride_busy() -> bool:
+	return ride_state != RideShot.IDLE
+
+
+## True once, at the frame the rifle is on the target: the chamber fires then (fire_at gives the muzzle and the recoil).
+func take_ride_shot() -> bool:
+	if not _ride_ready:
+		return false
+	_ride_ready = false
+	return true
+
+
+func _tick_ride_shot(dt: float) -> void:
+	if hip == null:
+		return
+	if not hip.boot_valid or hip.bars < 0.999:
+		ride_state = RideShot.IDLE                                   # off the quad: no shot in progress
+		_ride_ready = false
+		hip.ride_right = 0.0
+		hip.ride_draw = 0.0
+		hip.ride_left = 0.0
+		return
+	hip.aim_target = ride_target
+	_ride_t += dt
+	match ride_state:
+		RideShot.REACH:
+			hip.ride_right = move_toward(hip.ride_right, 1.0, dt / RIDE_REACH_S)
+			if hip.ride_right >= 1.0:
+				ride_state = RideShot.DRAW
+		RideShot.DRAW:
+			hip.ride_draw = move_toward(hip.ride_draw, 1.0, dt / RIDE_DRAW_S)
+			if hip.ride_two:
+				hip.ride_left = clampf((hip.ride_draw - 0.4) / 0.6, 0.0, 1.0)     # the left hand comes off as the rifle comes up
+			if hip.ride_draw >= 1.0 and (not hip.ride_two or hip.ride_left >= 1.0):
+				ride_state = RideShot.AIM
+				_ride_t = 0.0
+		RideShot.AIM:
+			if _ride_t >= (RIDE_AIM_TWO_S if hip.ride_two else RIDE_AIM_ONE_S):
+				_ride_ready = true
+				ride_state = RideShot.HOLD
+				_ride_t = 0.0
+		RideShot.HOLD:
+			if _ride_t >= RIDE_HOLD_S:
+				_ride_ready = false
+				ride_state = RideShot.STOW
+		RideShot.STOW:
+			if hip.ride_left > 0.0:
+				hip.ride_left = move_toward(hip.ride_left, 0.0, dt / RIDE_GRAB_S)    # the left hand back on its bar first
+			else:
+				hip.ride_draw = move_toward(hip.ride_draw, 0.0, dt / RIDE_STOW_S)
+				if hip.ride_draw <= 0.0:
+					ride_state = RideShot.BACK
+		RideShot.BACK:
+			hip.ride_right = move_toward(hip.ride_right, 0.0, dt / RIDE_REACH_S)
+			if hip.ride_right <= 0.0:
+				ride_state = RideShot.IDLE
 
 
 func aim_at(target_world: Vector3) -> void:

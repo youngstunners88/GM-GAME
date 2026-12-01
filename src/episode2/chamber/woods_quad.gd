@@ -2188,10 +2188,29 @@ func _tick_bull_defence(delta: float) -> void:
 		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
-## Inferno on the quad covers Lil Blunt too (the road fight): when a bear is on the quad, or he is hurt, he lets off a round over his shoulder
-## from the saddle (no reach, the rifle pivots in his fist). Not a turret - one round every couple of seconds, and only when it matters.
+## Inferno on the quad covers Lil Blunt too (the road fight): when a bear is on the quad, or he is hurt, he lets off a round from the saddle.
+## Not a turret - one round every couple of seconds, and only when it matters.
+## Founder 2026-12-01: "one hand should aim and fire while he rides ... or where reasonable both hands can hold the rifle and fire ... the
+## quad bike slows down slightly until he grabs the handle again". He draws the Winchester from its boot on the right front fender
+## (Ep2BullHero.ride_shoot) and the round goes off only once the rifle is in his hand(s) and on the bear. One-handed by default (he keeps
+## driving); both hands for a far bear on a straight, or one off his left side that his right arm cannot swing across to - and then the
+## quad eases off (_tick_ride, RIDE_HANDS_OFF_EASE) until his left hand is back on the bar. A bear outside both arcs (behind him on the
+## left) is not shot at.
+const RIDE_TWO_HAND_RANGE := 11.0          # a bear further than this, on a straight, gets an aimed two-handed shot
+const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth with no hand on the bars ("slows down slightly")
+var _ride_bear: Ep2BearBrain = null
+var _ride_chance: float = 0.5
+
+
 func _tick_bull_ride_cover(delta: float) -> void:
 	_bull_ride_cd = maxf(0.0, _bull_ride_cd - delta)
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero != null and hero.ride_busy():
+		if _ride_bear != null and not _ride_bear.is_dead():
+			hero.ride_target = _ride_bear.actor.position + Vector3(0.0, _ride_bear.actor.height_m * 0.6, 0.0)
+		if hero.take_ride_shot() and _ride_bear != null and not _ride_bear.is_dead():
+			_bull_fire_at(_ride_bear, _ride_chance)
+		return
 	if _bull_ride_cd > 0.0 or _bull == null or _player_pos.z > FOREST_END_Z:
 		return
 	var best: Ep2BearBrain = null
@@ -2210,9 +2229,26 @@ func _tick_bull_ride_cover(delta: float) -> void:
 			best = br
 	if best == null:
 		return
+	var aim_at: Vector3 = best.actor.position + Vector3(0.0, best.actor.height_m * 0.6, 0.0)
+	var hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull)
+	if hero != null and hip != null and hip.boot_valid and hip.bars >= 0.999:
+		var to: Vector3 = aim_at - _bull.position
+		var yaw: float = Vector3(sin(_quad_yaw), 0.0, cos(_quad_yaw)).signed_angle_to(Vector3(to.x, 0.0, to.z).normalized(), Vector3.UP)
+		var straight: bool = absf(angle_difference(float(_ride_sample(_ride_s)[1]), float(_ride_sample(_ride_s + 14.0)[1]))) < 0.15
+		var one_ok: bool = yaw >= Ep2BullHipFire.RIDE_ONE_YAW_MIN and yaw <= Ep2BullHipFire.RIDE_ONE_YAW_MAX
+		var two_ok: bool = absf(yaw) <= Ep2BullHipFire.RIDE_TWO_YAW
+		var two: bool = two_ok and (not one_ok or (best_d > RIDE_TWO_HAND_RANGE and straight))
+		if not one_ok and not two_ok:
+			_bull_ride_cd = 0.3                                            # behind him on the left: no shot, look again in a moment
+			return
+		if not hero.ride_shoot(aim_at, two):
+			return
+		_ride_bear = best
+		_ride_chance = (0.8 if two else (0.6 if hurt else 0.45))           # an aimed two-handed shot hits more often
+	else:
+		_bull_fire_at(best, 0.72 if hurt else 0.5)                        # a stripped build (box quad, no bars): the old instant round
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
 	_bull_ride_shots += 1
-	_bull_fire_at(best, 0.72 if hurt else 0.5)
 	if _health <= 1 and _bark_cd <= 0.0 and _hold <= 0.0:
 		_bark_cd = 12.0
 		var ci: int = int(_line_idx.get("cover", 0))
@@ -2309,6 +2345,9 @@ func _tick_ride(delta: float) -> void:
 	var bend: float = clampf(absf(angle_difference(h0, h1)) / 0.55, 0.0, 1.0)
 	var target_speed: float = lerpf(RIDE_SPEED, RIDE_BEND_SPEED, bend)
 	target_speed = minf(target_speed, _tick_cart(delta))
+	var bull_hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull) if _bull != null else null
+	if bull_hip != null:
+		target_speed *= 1.0 - RIDE_HANDS_OFF_EASE * clampf(bull_hip.ride_left, 0.0, 1.0)      # both hands on the rifle: he eases off
 	if remaining < 60.0:
 		target_speed = minf(target_speed, 3.0 + 6.0 * remaining / 60.0)        # rolling into town at a walking pace
 	if remaining < 16.0:

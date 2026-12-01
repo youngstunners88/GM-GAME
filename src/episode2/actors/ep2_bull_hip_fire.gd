@@ -49,6 +49,25 @@ var rifle_up: float = 0.0
 var bars: float = 0.0
 var bar_left: Vector3 = Vector3.INF
 var bar_right: Vector3 = Vector3.INF
+## Shooting from the quad (founder 2026-12-01: "one hand should aim and fire while he rides ... or where reasonable both hands ... the quad
+## bike slows down slightly until he grabs the handle again"). The Winchester rides in a boot on the quad's right front fender (`boot_xf`,
+## world, scaled; the chamber refreshes it with the bars). Ep2BullHero's ride-shot sequence drives three blends:
+##   ride_right  0 = right palm on its bar .. 1 = on the rifle's wrist (the rifle stays in the boot until this is 1: contact first),
+##   ride_draw   0 = rifle in the boot .. 1 = at the aim (the right hand carries it: its palm is solved onto the grip every frame),
+##   ride_left   0 = left palm on its bar .. 1 = under the fore-end (two-handed shots only).
+var boot_xf: Transform3D = Transform3D()
+var boot_valid: bool = false
+var ride_right: float = 0.0
+var ride_draw: float = 0.0
+var ride_left: float = 0.0
+var ride_two: bool = false
+## Ride-shot aim arcs, radians from the quad's heading (+ = his left): one-handed the right arm swings from back past his right side to
+## just across his chest; two-handed he twists on the saddle either way.
+const RIDE_ONE_YAW_MIN := -1.9
+const RIDE_ONE_YAW_MAX := 0.45
+const RIDE_TWO_YAW := 0.9
+const RIDE_MAX_PITCH := 0.35
+const RIDE_BUTT_FWD := -0.06
 ## The rifle's world transform this frame (scaled basis; origin = the GLB origin) - Ep2BullHero.place_on_rifle and muzzle_world read it.
 var rifle_xf: Transform3D = Transform3D()
 var rifle_valid: bool = false
@@ -66,6 +85,8 @@ func _process_modification() -> void:
 		return
 	if bars > 0.001 and bar_left.is_finite() and bar_right.is_finite():
 		_hold_bars(sk)
+		if boot_valid:
+			_ride_rifle(sk)
 		return
 	if hold <= 0.001:
 		return
@@ -199,6 +220,80 @@ func _hold_bars(sk: Skeleton3D) -> void:
 	_lean_to_bars(sk, r, bar_right, k)
 	right_error = _hand_to(sk, r, bar_right, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, k)
 	left_error = _hand_to(sk, l, bar_left, Ep2BullHero.LEFT_PALM_M * h, inv, left, k)
+
+
+## Riding: the rifle in its boot, or drawn and aimed at `aim_target` with one hand (the left stays on its bar) or both. Runs after
+## _hold_bars, so a hand that has not left its bar keeps the bar solve; one that is leaving blends from it (`ride_right` / `ride_left`).
+func _ride_rifle(sk: Skeleton3D) -> void:
+	var r: Array = [sk.find_bone("RightArm"), sk.find_bone("RightForeArm"), sk.find_bone("RightHand")]
+	var l: Array = [sk.find_bone("LeftArm"), sk.find_bone("LeftForeArm"), sk.find_bone("LeftHand")]
+	if r.has(-1) or l.has(-1):
+		return
+	var xf: Transform3D = sk.global_transform
+	var inv: Transform3D = xf.affine_inverse()
+	var h: float = actor.height_m / 2.4
+	var s: float = rifle_scale
+	var up := Vector3.UP
+	var front: Vector3 = Basis(Vector3.UP, actor.facing) * Vector3.BACK
+	var left: Vector3 = Basis(Vector3.UP, actor.facing) * Vector3.RIGHT
+	var rifle: Transform3D = boot_xf
+	var d: float = clampf(ride_draw, 0.0, 1.0)
+	if d > 0.0:
+		var rsh: Vector3 = xf * sk.get_bone_global_pose(r[0]).origin
+		var lsh: Vector3 = xf * sk.get_bone_global_pose(l[0]).origin
+		var to: Vector3 = aim_target - rsh
+		var flat := Vector3(to.x, 0.0, to.z)
+		var yaw: float = 0.0
+		var pitch: float = 0.0
+		if flat.length_squared() > 1e-6:
+			yaw = front.signed_angle_to(flat.normalized(), Vector3.UP)
+			yaw = clampf(yaw, -RIDE_TWO_YAW, RIDE_TWO_YAW) if ride_two else clampf(yaw, RIDE_ONE_YAW_MIN, RIDE_ONE_YAW_MAX)
+			pitch = clampf(atan2(to.y, flat.length()), -RIDE_MAX_PITCH, RIDE_MAX_PITCH)
+		var aim_dir: Vector3 = ((Basis(Vector3.UP, yaw) * front) * cos(pitch) + up * sin(pitch)).normalized()
+		var grip: Vector3
+		if ride_two:
+			# shouldered, turned with his chest; the butt sits a touch behind the standing pocket (RIDE_BUTT_FWD): seated, the standing
+			# 0.10 stretched his right arm skin 21.4 cm, 0.20 22.4 cm, -0.06 19.0 cm (measured 2026-12-01, gate 20)
+			var fwd: Vector3 = Basis(Vector3.UP, actor.facing + yaw) * Vector3.BACK
+			var lft: Vector3 = Basis(Vector3.UP, actor.facing + yaw) * Vector3.RIGHT
+			var butt_at: Vector3 = rsh + fwd * RIDE_BUTT_FWD * h + lft * 0.07 * h - up * 0.07 * h
+			grip = butt_at + aim_dir * ((WRIST_GRIP.z - BUTT.z) * s)
+			var fore0: Vector3 = grip + aim_dir * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
+			var lreach: float = _reach_m(sk, l, xf) * 0.96
+			if fore0.distance_to(lsh) > lreach:
+				grip += (lsh - fore0).normalized() * (fore0.distance_to(lsh) - lreach)
+		else:
+			# one hand, arm out along the shot: the stock clamped under the forearm (a horseman's one-handed long gun)
+			grip = rsh + aim_dir * (_reach_m(sk, r, xf) * 0.80) - up * 0.06 * h
+		var rreach: float = _reach_m(sk, r, xf) * 0.96
+		if grip.distance_to(rsh) > rreach:
+			grip += (rsh - grip).normalized() * (grip.distance_to(rsh) - rreach)
+		var axis: Vector3 = aim_dir
+		if recoil > 0.001:
+			grip -= axis * 0.06 * h * recoil
+			axis = (axis + up * (0.22 if ride_two else 0.40) * recoil).normalized()     # one-handed, the muzzle climbs further
+		var lift: Vector3 = up - axis * up.dot(axis)
+		lift = lift.normalized() if lift.length_squared() > 1e-6 else front
+		var rb := Basis(lift.cross(axis).normalized(), lift, axis)
+		var aim_xf := Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
+		# carried BY THE GRIP, swung round his shoulder: the wrist of the stock keeps its distance from the right shoulder between the boot's
+		# and the aim's (a straight line from the boot up to the shoulder pocket passed 18 cm from the joint, inside what the arm can fold to,
+		# and the palm fell 19 cm off the grip mid-draw - measured 2026-12-01) while the rifle turns about it.
+		var e: float = d * d * (3.0 - 2.0 * d)
+		var g0: Vector3 = boot_xf * WRIST_GRIP - rsh
+		var g1: Vector3 = aim_xf * WRIST_GRIP - rsh
+		var dir: Vector3 = g0.normalized().slerp(g1.normalized(), e)
+		var q: Quaternion = boot_xf.basis.get_rotation_quaternion().slerp(aim_xf.basis.get_rotation_quaternion(), e)
+		var b := Basis(q).scaled(Vector3.ONE * s)
+		rifle = Transform3D(b, rsh + dir * lerpf(g0.length(), g1.length(), e) - b * WRIST_GRIP)
+	rifle_xf = rifle
+	rifle_valid = true
+	var kr: float = clampf(ride_right, 0.0, 1.0)
+	if kr > 0.001:
+		right_error = _hand_to(sk, r, rifle * WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, kr)
+	var kl: float = clampf(ride_left, 0.0, 1.0)
+	if kl > 0.001:
+		left_error = _hand_to(sk, l, rifle * FORE_GRIP, Ep2BullHero.LEFT_PALM_M * h, inv, left, kl)
 
 
 ## Most the upper spine swings toward a handlebar grip that is out of a shoulder's reach (radians).

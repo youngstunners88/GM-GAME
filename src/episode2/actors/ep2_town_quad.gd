@@ -31,6 +31,22 @@ var _engine: AudioStreamPlayer3D = null
 const GRIP_LOCAL := Vector3(0.63, 1.70, 0.43)
 
 
+## Inferno's Winchester rides in a boot along the RIGHT front fender (founder 2026-12-01: he draws it to fire from the saddle): the wrist of
+## the stock (Ep2BullHipFire.WRIST_GRIP) at BOOT_GRIP, 25 cm below and outboard of the right bar so the hand drops to it; the barrel runs
+## forward and down over the fender (fender top y 1.06-1.26 at x -0.75..-0.95, z 0.6-1.3; footwell 0.55 under the stock: measured on
+## flame_quad_ai.glb 2026-12-01).
+const BOOT_GRIP := Vector3(-0.88, 1.52, 0.05)
+const BOOT_AXIS := Vector3(0.0, -0.19, 1.0)
+
+
+## The rifle-in-its-boot transform in the quad's frame for a rifle prop of scale `s` (GLB: muzzle +Z, origin centred).
+static func boot_local(s: float) -> Transform3D:
+	var axis: Vector3 = BOOT_AXIS.normalized()
+	var lift: Vector3 = (Vector3.UP - axis * axis.y).normalized()
+	var b := Basis(lift.cross(axis).normalized(), lift, axis)
+	return Transform3D(b.scaled(Vector3.ONE * s), BOOT_GRIP - b * (Ep2BullHipFire.WRIST_GRIP * s))
+
+
 ## World point of the `side` ("Left" / "Right") handlebar grip of a quad node (its transform carries yaw, steering lean and sway).
 static func grip_world(quad: Node3D, side: String) -> Vector3:
 	var g: Vector3 = GRIP_LOCAL
@@ -45,9 +61,11 @@ static func hands_on_bars(bull: Ep2Actor, quad: Node3D, w: float = 1.0) -> void:
 	if hold == null:
 		return
 	hold.bars = w if quad != null else 0.0
+	hold.boot_valid = quad != null and w > 0.0
 	if quad != null:
 		hold.bar_left = grip_world(quad, "Left")
 		hold.bar_right = grip_world(quad, "Right")
+		hold.boot_xf = quad.global_transform * boot_local(hold.rifle_scale)
 
 
 ## Load the quad (the woods ride's model; a plain stand-in body only guards a stripped build) and its engine.
