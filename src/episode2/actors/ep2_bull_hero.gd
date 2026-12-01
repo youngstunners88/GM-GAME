@@ -47,6 +47,8 @@ const RIFLE_MUZZLE_M := Vector3(0.9249, -0.1544, 0.0190)
 const RIFLE_AXIS := Vector3(0.9989, -0.0155, 0.0439)
 const RIGHT_PALM_M := Vector3(-0.0049, 0.1093, 0.0185)
 var _palm_m := Vector3.ZERO
+## True while he should be carrying the rifle (standing, visible); the prop itself shows only once both hands are on it.
+var _want_rifle: bool = false
 
 
 ## Dress `b` once: rest-arm lock + the vertical rifle in his left fist. Safe on a fallback (no skeleton) actor.
@@ -106,6 +108,7 @@ func _setup(with_rifle: bool) -> void:
 	motion.bull_carry = true
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
+	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in both hands from the first frame
 	bull.pose_stepped.connect(_step)
 	sk.skeleton_updated.connect(_sync_rifle)
 	_add_lamp(sk)
@@ -126,6 +129,8 @@ func _setup(with_rifle: bool) -> void:
 	rifle.top_level = true
 	# A sculpted-rifle model keeps this prop as the invisible grip/aim reference (never drawn twice); the new Inferno draws it.
 	rifle.visible = not RIFLE_IN_MESH
+	hip.rifle_scale = _scale
+	_want_rifle = rifle.visible
 	place_on_rifle(rifle, bull, _scale)
 
 
@@ -172,7 +177,11 @@ func _step(dt: float) -> void:
 	rest_arm.hold_left = PAINTED_GLB and bull.reach_weight("Left") < 0.01
 	if rifle:
 		# Drawn unless the model carries a sculpted rifle (then it is only the invisible grip/aim reference).
-		rifle.visible = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
+		# B1 2026-12-01: drawn only once both hands are on it - the hands come to it (hold ramps in over 0.2 s) and the rifle shows in them,
+		# never a visible rifle with the hands still on their way (measured 0.55 m off the stock for 12 frames before).
+		var want: bool = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
+		rifle.visible = want and (hip == null or hip.hold >= 0.999)
+		_want_rifle = want
 	var aiming: bool = bull.motion_time < aim_until and not seated
 	motion.aim_weight = move_toward(motion.aim_weight, 1.0 if aiming else 0.0, dt * 4.0)
 	motion.recoil = exp(-maxf(0.0, bull.motion_time - shot_time) * 14.0) if bull.motion_time - shot_time < 0.5 else 0.0
@@ -181,6 +190,9 @@ func _step(dt: float) -> void:
 		hip.recoil = motion.recoil
 		hip.has_target = aiming
 		hip.aim_target = aim_target
+		hip.rifle_scale = _scale
+		# both hands on the rifle whenever it is drawn (B1, 2026-11-29); seated (quad, crate) the rifle is away and the hands are free
+		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
 
 
 func aim_at(target_world: Vector3) -> void:
@@ -252,7 +264,14 @@ static func hand_point_world(b: Ep2Actor, local_m: Vector3) -> Vector3:
 
 ## World point of the sculpted rifle's muzzle (shots and the flash start here).
 static func muzzle_world(b: Ep2Actor) -> Vector3:
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(b)
+	if hold != null and hold.rifle_valid:
+		return hold.rifle_xf * RIFLE_MUZZLE_LOCAL
 	return hand_point_world(b, RIFLE_MUZZLE_M)
+
+
+## The muzzle in the rifle GLB's own frame (winchester_1886.glb: 1.2 m, muzzle +Z, bore at y ~0.065).
+const RIFLE_MUZZLE_LOCAL := Vector3(0.0, 0.065, 0.6)
 
 
 ## World point of the grip in the fist.
@@ -264,6 +283,11 @@ static func grip_world(b: Ep2Actor) -> Vector3:
 ## the barrel, scaled by `scale`. On the painted Bull the prop is the invisible aim/grip reference; it can never part
 ## from the fist because both come from the same hand pose.
 static func place_on_rifle(prop: Node3D, b: Ep2Actor, scale: float) -> void:
+	# The two-handed hold (Ep2BullHipFire, B1 2026-11-29) owns the rifle's frame whenever it is holding it: the hands are on it.
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(b)
+	if hold != null and hold.rifle_valid:
+		prop.global_transform = hold.rifle_xf
+		return
 	var sk: Skeleton3D = b.skeleton
 	var hand: int = sk.find_bone("LeftHand")
 	if hand < 0:

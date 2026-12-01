@@ -214,6 +214,8 @@ var _bull_guard_rifle: Node3D = null # Bull's own gun, separate from the traded 
 var _bull_rest_arm: Ep2BullRestArm = null
 var _bull_rifle_ready: bool = false
 var _bull_hip: Ep2BullHipFire = null
+## B1: the guard should be carrying his rifle now (the prop shows once both hands are on it).
+var _bull_guard_want: bool = true
 var _bull_motion: Ep2MotionLayer = null
 var _bull_shot_time: float = -99.0
 var _cigar_tip: MeshInstance3D = null
@@ -1983,11 +1985,14 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull_motion.bull_carry = true
 	_bull.skeleton.add_child(_bull_motion)
 	_bull_hip = Ep2BullHero.add_hip_fire(_bull)
+	_bull_hip.hold = 1.0    # B1: the guard stands with his Winchester in both hands from the first frame
 	_bull.pose_stepped.connect(func(dt: float) -> void:
 		_bull_motion.aim_weight = move_toward(_bull_motion.aim_weight, 1.0 if _bull_rifle_ready else 0.0, dt * 4.0)
 		_bull_motion.recoil = exp(-maxf(0.0, _bull.motion_time - _bull_shot_time) * 14.0) if _bull.motion_time - _bull_shot_time < 0.5 else 0.0
 		if _bull_hip:
-			# The demo hip fire (motion fix T1): left fist only, barrel level at the plate he breaks.
+			# Both hands on his Winchester (B1 2026-11-29): carried at low ready, shouldered at the plate he breaks.
+			_bull_hip.rifle_scale = BULL_RIFLE_SCALE
+			_bull_hip.hold = move_toward(_bull_hip.hold, 1.0 if (_bull_guard_rifle != null and _bull_guard_want) else 0.0, dt * 5.0)
 			_bull_hip.weight = _bull_motion.aim_weight
 			_bull_hip.recoil = _bull_motion.recoil
 			_bull_hip.has_target = _bull_rifle_ready
@@ -2081,7 +2086,9 @@ func _sync_bull_hand_props() -> void:
 	var carrying_trade: bool = _rifle_node != null and _rifle_node.get_parent() == _bull.holder("RightHand")
 	if _bull_guard_rifle:
 		# A sculpted-rifle Bull already holds his rifle (prop kept for the aim code, never drawn); the new Inferno's hands are his own.
-		_bull_guard_rifle.visible = (_stand_t < 0.0 or _has_helmet) and not carrying_trade and not Ep2BullHero.RIFLE_IN_MESH
+		# B1 2026-12-01: drawn only once both hands are on it (the hands come to it over 0.2 s, then it shows in them).
+		_bull_guard_want = (_stand_t < 0.0 or _has_helmet) and not carrying_trade and not Ep2BullHero.RIFLE_IN_MESH
+		_bull_guard_rifle.visible = _bull_guard_want and (_bull_hip == null or _bull_hip.hold >= 0.999)
 	var gun: Node3D = _rifle_node if carrying_trade else _bull_guard_rifle
 	var hand: int = sk.find_bone("RightHand" if carrying_trade else "LeftHand")
 	if gun == null or not gun.visible or hand < 0:

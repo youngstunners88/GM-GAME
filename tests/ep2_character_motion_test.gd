@@ -103,17 +103,32 @@ func _ready() -> void:
 	bull.idle_clip = SmeltingFacilityChamber.BULL_IDLE
 	bull.play(bull.idle_clip, 1.0, 0.0)
 	var hero := Ep2BullHero.dress(bull)
-	var gun_error: Array[float] = [0.0]
+	# B1 2026-12-01 (founder image01/02: "He isnt even holding the gun correctly"): TWO hands on the visible Winchester prop. Measured on
+	# the DRAWN pose (skeleton_updated), independently of the solver: the right palm on the stock's wrist marker, the left palm under the
+	# fore-end marker, through idle, aim, three shots with recoil, recovery and a walk. (Until 2026-12-01 this check measured the old
+	# one-handed route: the left palm on GRIP_ALONG of a rifle laid from the left fist; the two-handed hold now owns the rifle frame.)
+	var gun_error: Array[float] = [0.0, 0.0]
+	var gun_frames: Array[int] = [0]
+	var palm_on := func(side: String, palm_m: Vector3) -> Vector3:
+		var hand: Transform3D = bull.skeleton.global_transform * bull.skeleton.get_bone_global_pose(bull.skeleton.find_bone(side + "Hand"))
+		return hand.origin + hand.basis.orthonormalized() * (palm_m * bull.height_m / 2.4)
 	bull.skeleton.skeleton_updated.connect(func() -> void:
-		var hand: Transform3D = bull.skeleton.global_transform * bull.skeleton.get_bone_global_pose(bull.skeleton.find_bone("LeftHand"))
-		var palm: Vector3 = hand * (Ep2BullHero.LEFT_PALM_M * bull.height_m / 2.4 / bull.skeleton.global_transform.basis.get_scale().x)
-		gun_error[0] = maxf(gun_error[0], palm.distance_to(hero.rifle.to_global(Vector3(0, 0, -Ep2BullHero.GRIP_ALONG)))))
+		if not hero.rifle.visible:
+			return
+		gun_frames[0] += 1
+		gun_error[0] = maxf(gun_error[0], palm_on.call("Right", Ep2BullHero.RIGHT_PALM_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.WRIST_GRIP)))
+		gun_error[1] = maxf(gun_error[1], palm_on.call("Left", Ep2BullHero.LEFT_PALM_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.FORE_GRIP))))
 	for frame in 180:
 		if frame % 60 == 0:
 			hero.fire_at(Vector3(3.0, 1.5, 10.0))
 		bull.step(1.0 / 60.0)
 		await get_tree().process_frame
-	check("Bull aim, recoil and recovery preserve primary rifle grip %.4f m" % gun_error[0], gun_error[0] < 0.015)
+	var walk_from: Vector3 = bull.global_position
+	bull.walk_to(bull.global_position + Vector3(0, 0, 3.0), 1.4)
+	for frame in 90:
+		bull.step(1.0 / 60.0)
+		await get_tree().process_frame
+	check("Bull holds his rifle in TWO hands through idle, aim, recoil, recovery and walk: right palm on the stock wrist %.4f m, left palm on the fore-end %.4f m (%d frames, walked %.2f m)" % [gun_error[0], gun_error[1], gun_frames[0], bull.global_position.distance_to(walk_from)], gun_frames[0] > 200 and bull.global_position.distance_to(walk_from) > 1.0 and gun_error[0] < 0.015 and gun_error[1] < 0.015)
 	check("one rifle: the prop is drawn exactly when no rifle is sculpted into the model", hero.rifle.visible == (not Ep2BullHero.RIFLE_IN_MESH))
 	# Motion fix T1 (2026-11-21): the rifle is sculpted into his left fist. Its barrel must be skinned to LeftHand ONLY
 	# (it was on Head/neck/Spine02 and the stock on LeftUpLeg, so it stretched like taffy whenever he moved).

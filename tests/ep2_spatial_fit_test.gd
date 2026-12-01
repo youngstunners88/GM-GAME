@@ -22,9 +22,8 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10). Still on branch new-fixes-b-characters: the B1 two-hand grip
-	# samples inside the hideout walk (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP) and the B6 Rich motion section; on master's actors they
-	# would only measure the faults those items repair.
+	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10). Still on branch new-fixes-b-characters: the B6 Rich motion
+	# section (claude/new-fixes-b6-rich); on master's actors it would only measure the fault that item repairs. B1 ships with this branch.
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
@@ -105,6 +104,7 @@ func _doorway_and_lift(tag: String) -> void:
 	Ep2SpatialFit.attach_tap(hf._bull)
 	var worst_door: float = 0.0
 	var worst_at: String = ""
+	var grip: Dictionary = {"n": 0, "right": 0.0, "left": 0.0, "left_note": ""}
 	# He stands IN the doorway (stops on the threshold) while Inferno comes up behind him on his way through.
 	if tag == "player-waits-in-door":
 		hf._player_pos = Vector3(0.3, 0.0, SmeltingFacilityChamber.PORTAL_Z - 0.25)
@@ -132,11 +132,20 @@ func _doorway_and_lift(tag: String) -> void:
 		hf.step(DT)
 		root._drive_portal()
 		await get_tree().process_frame
+		_sample_grip(hf._bull, hf._bull_guard_rifle, grip)
 		var pen: float = Ep2SpatialFit.point_penetration_cm(hf._bull, hf._player_pos, PLAYER_R, PLAYER_H)
 		if pen > worst_door:
 			worst_door = pen
 			worst_at = "player z %.2f inferno z %.2f" % [hf._player_pos.z, hf._bull.position.z]
 	check("%s: the walk reaches the lift" % tag, root.get_active() == pl)
+	if tag == "player-leads":
+		# B1 2026-12-01 (founder image01/02): his rifle is in BOTH hands on the drawn pose whenever it is drawn - every visible frame counts.
+		check("B1 Inferno walks with BOTH hands on his Winchester: right palm on the stock's wrist (%d frames)" % int(grip.n),
+			Ep2SpatialFit.report("hideout_walk", "inferno", "hand_contact_right", grip.right, int(grip.n) > 30 and Ep2SpatialFit.ok_le(grip.right, Ep2SpatialFit.HAND_TOL_CM)),
+			"worst %.1f cm" % grip.right)
+		check("B1 ...left palm under the fore-end",
+			Ep2SpatialFit.report("hideout_walk", "inferno", "hand_contact_left", grip.left, int(grip.n) > 30 and Ep2SpatialFit.ok_le(grip.left, Ep2SpatialFit.HAND_TOL_CM)),
+			"worst %.1f cm %s" % [grip.left, grip.left_note])
 	# On into the lift: Lil Blunt walks to the cage centre while Inferno takes his corner.
 	Ep2SpatialFit.attach_tap(pl._bull)
 	var cage_ctr := Vector3(0.0, 0.0, 0.0)
@@ -275,6 +284,22 @@ func _town_ground() -> void:
 		check("B5 ...lying flat: hips no higher than a body's depth over the ground (< 40 cm)", hip_gap < 40.0, "%.1f cm" % hip_gap)
 	town.queue_free()
 	await get_tree().process_frame
+
+
+## Both palms against the rifle prop's measured grip markers (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP), on the final drawn pose, on every frame
+## the rifle is visible (B1).
+func _sample_grip(bull: Ep2Actor, rifle: Node3D, acc: Dictionary) -> void:
+	if bull == null or rifle == null or not rifle.is_visible_in_tree():
+		return
+	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
+	var h: float = bull.height_m / 2.4
+	var r: float = Ep2SpatialFit.hand_contact_cm(bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h)
+	var l: float = Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHero.LEFT_PALM_M * h)
+	acc.n = int(acc.n) + 1
+	if l > float(acc.left) and hold != null:
+		acc.left_note = "solver %.1f cm hold %.2f w %.2f" % [hold.left_error * 100.0, hold.hold, hold.weight]
+	acc.right = maxf(float(acc.right), r)
+	acc.left = maxf(float(acc.left), l)
 
 
 ## Which bones lie outside `box` (world), worst first - names the arm or prop that pokes through a wall.
