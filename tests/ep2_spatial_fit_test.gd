@@ -31,7 +31,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
 	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10; 2026-12-01: B6 Rich, 5 checks, 54 -> 59; then B1, the two-hand
-	# grip sampled inside the hideout walk, 2 checks, 59 -> 61).
+	# grip sampled inside the hideout walk, 2 checks, 59 -> 61; then B2, his palms on the quad handlebars, 4 checks, 61 -> 65).
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
