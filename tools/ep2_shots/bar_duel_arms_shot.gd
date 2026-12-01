@@ -90,6 +90,18 @@ func _ready() -> void:
 			await get_tree().process_frame
 			if bm._phase == "slide" and bm._t >= 0.3 and bm._t < 0.34:
 				await _save("bar_4")
+	# ---- (after) the barman from where a customer can stand along the bar, eye height 1.55: the arm/flank/thigh bridges dropped by
+	# Ep2BarmanArms._cut_webs must not show as holes at his sides or under his arms, at rest or with an arm up
+	if not before:
+		var spots: Array = [Vector3(-3.0, 1.55, -7.9), Vector3(1.2, 1.55, -7.9), Vector3(-0.8, 1.55, -8.1)]
+		for clip in ["Lean", "Pour"]:
+			bt.hold_clip(clip)
+			ap.play(clip, 0.0)                       # no cross-fade: the frame is the clip's own pose
+			ap.seek(1.0 if clip == "Lean" else 1.8, true)
+			bm.bottle.visible = clip == "Pour"
+			for k in spots.size():
+				await _close(cam, bt.global_position + Vector3(0, 1.15, 0), Ep2GoldTown.local_to_world("Bldg_Saloon", spots[k]), "bar_side_%s_%d" % [clip.to_lower(), k])
+		bm.bottle.visible = false
 	# ---- the duel, from the side of the street (the stranger 15 m off is a speck from Lil Blunt's mark)
 	var opp: Ep2TownFolk = town.get_opponent()
 	opp.position = GoldTownChamber.OPP_MARK
