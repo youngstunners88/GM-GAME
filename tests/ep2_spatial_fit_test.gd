@@ -23,7 +23,7 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10, then B6). Still on branch new-fixes-b-characters: the B1 two-hand grip
+	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10, then B6 on claude/new-fixes-b6-rich: 5 checks, pin 54 -> 59). Still on branch new-fixes-b-characters: the B1 two-hand grip
 	# samples inside the hideout walk (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP); on master's Bull they would only measure the fault B1 repairs.
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
