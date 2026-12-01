@@ -10,7 +10,7 @@ const FLOOR_Y := 0.12
 ## [model, house-local position (y = the floor or a bleacher tier), height, faces: "block" or a point]
 const PEOPLE := [
 	# front floor, right and left knots
-	["townsman_oldtimer", Vector3(2.4, FLOOR_Y, 14.2), 1.74, "block"],
+	["townsman_rancher", Vector3(2.4, FLOOR_Y, 14.2), 1.8, "block"],         # not the oldtimer: the oldtimer bidder stands 2.15 m off (twin within 3 m, 2026-12-01)
 	["townswoman_lady", Vector3(3.3, FLOOR_Y, 13.6), 1.64, "block"],
 	["townsman_grandfather", Vector3(-3.6, FLOOR_Y, 13.8), 1.72, "block"],     # not a clerk: the clerk bidder stands 2.2 m off (no twins within 3 m)
 	["townsgirl_braided", Vector3(-4.6, FLOOR_Y, 13.2), 1.6, "block"],
