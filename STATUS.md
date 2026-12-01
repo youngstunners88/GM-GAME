@@ -1104,3 +1104,4 @@ Two new automatic checks fail if the gun ever points up again or he stands up in
 
 STATUS: ep2_lake_auction_road twin-body flake fixed (crowd layout) live in BUILD 2026-12-01-5c860ee
 STATUS: Ride fire - Inferno draws from a fender boot and fires one/two-handed from the quad, quad eases off with no hand on the bars, live in BUILD 2026-12-01-4feff35
+- 2026-12-01 STATUS: Rifle boot - Inferno stows the Winchester as he sits and draws it before he swings off, live in BUILD 2026-12-01-4050bfa (master CI 46657200758).
