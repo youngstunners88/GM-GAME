@@ -17,12 +17,14 @@ const Stage := Ep2ArmoryIntro.Stage
 ## Building-local frame of the Armory (tools/ep2_blender/build_armory2.py): the case is 0.5 x 0.45 x 1.7 m centred on (2.6, -5.2), felt top y 0.92.
 const FELT_Y := 0.925
 const CASE_CENTRE := Vector3(2.6, 0.0, -5.2)
-const RIFLE_X := 2.47                    # off the centre line toward Rich's side, and clear of the lamp tube (x 2.6) as it rises
+const RIFLE_X := 2.43                    # off the centre line toward Rich's side, and clear of the lamp tube (x 2.6) as it rises; 4 cm nearer
+                                         # him for B6 2026-11-30 (his hand stopped 7.5 cm short of the grip lying in the case)
 const LIFT := 0.50                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.355)
 const LID_OPEN := 1.0                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
                                          # 75 degrees it swung out of New Rich's reach and moved ahead of his hand (2026-11-21, 0.26 m short)
 const PULL := Vector3(2.36, 1.36, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
-const REACH_SPOT := Vector3(2.10, 0.0, -5.45)   # where he stands to reach in: between the counter's end and the case (7 cm nearer for New Rich's reach, 2026-11-21)
+const REACH_SPOT := Vector3(2.16, 0.0, -5.45)   # where he stands to reach in: between the counter's end and the case (7 cm nearer for New Rich's reach, 2026-11-21;
+                                                # 6 cm more for B6 2026-11-30 with RIFLE_X: hand on the grip in the case within 0.5 cm, measured)
 ## How far his spine leans toward the right hand's target (radians at full reach): the open lid's pull is high over the far edge.
 const REACH_LEAN := 0.40
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
@@ -44,6 +46,25 @@ var _rich: Ep2TownFolk = null
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK
 var _from_hand: Transform3D = Transform3D.IDENTITY   # where the rifle was when he let go of it (the put-back starts there)
 var _played: String = ""
+## B6 2026-11-30 (founder: the Sharps jumps as it goes from his chest into his hand). The free rifle is SEATED ON THE DRAWN HAND: Godot 4.3
+## shows the solved arm only inside skeleton_updated, so this node's plan (`_planned`, set from the intro's clock in update()) is
+## corrected there against the hand the player sees. `_seat` says how: SEAT_NONE (lying in the case), SEAT_SLIDE (lift / carry: the rifle
+## keeps its planned turn and slides, weight `_seat_w`, so its grip is where the hand is: the arm ran out of reach 10.7 cm short at the
+## start of the carry to his chest; the rifle now follows the hand instead of leaving it, at most 2.8 cm off its planned path), SEAT_HAND (the hand-over: the rifle is in the
+## hand's own frame, its offset blended from where it sat at the chest to the held clip's offset, so the move onto the hand bone is no
+## move at all: measured 8.3 cm -> 0.0 cm frame to frame across the swap).
+enum { SEAT_NONE, SEAT_SLIDE, SEAT_HAND }
+var _seat: int = SEAT_NONE
+var _seat_w: float = 0.0
+var _seat_u: float = 0.0                 # SEAT_HAND: 0 = the offset it had at the chest, 1 = the held clip's offset
+var _seat_from: Transform3D = Transform3D.IDENTITY   # SEAT_HAND: the rifle in the hand's frame when the hand-over began
+var _seat_started: bool = false
+var _planned: Transform3D = Transform3D.IDENTITY
+var _drawn_fix: Transform3D = Transform3D.IDENTITY   # last drawn rifle * plan^-1: the left hand's fore-end target follows the drawn rifle
+var _sk: Skeleton3D = null
+var _drawn_hand: Vector3 = Vector3.INF   # his right wrist on the last drawn pose
+var _let_go_at: Vector3 = Vector3.INF    # after the hand-over: where the wrist was when the rifle went onto the bone
+var _hand: int = -1
 
 
 ## Lay the rifle in the case and find the lid. `kit_rifle` (the old procedural one in the building) is hidden for good. False when the streamed
@@ -104,6 +125,31 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 		ik.influence = 0.0
 		sk.add_child(ik)
 		_ik[side] = ik
+	_sk = sk
+	_hand = sk.find_bone((_ik["Right"] as Ep2ArmIK).bone_names[2])
+	if not sk.skeleton_updated.is_connected(_on_drawn):
+		sk.skeleton_updated.connect(_on_drawn)
+
+
+## The final drawn pose (after both arm solves): seat the free rifle on the right hand as `_seat` says (see `_seat`).
+func _on_drawn() -> void:
+	if _sk == null or _hand < 0:
+		return
+	var hand: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(_hand)
+	_drawn_hand = hand.origin
+	if _seat == SEAT_NONE or rifle == null or not rifle.visible:
+		return
+	var at: Transform3D = _planned
+	if _seat == SEAT_SLIDE:
+		at = _planned.translated(( hand.origin - _planned * POSE.wrist_on_rifle("Right")) * _seat_w)
+	else:
+		if not _seat_started:
+			_seat_started = true
+			_seat_from = hand.affine_inverse() * _drawn_fix * _planned
+		var held: Transform3D = _rich.get_meta("sharps_hand_transform") if _rich != null and _rich.has_meta("sharps_hand_transform") else _seat_from
+		at = hand * _seat_from.interpolate_with(held, _seat_u)
+	rifle.global_transform = at
+	_drawn_fix = at * _planned.affine_inverse()
 
 
 ## The rifle is his now (the intro's sharps_lifted): onto the hand bone, out of the world.
@@ -145,6 +191,16 @@ func settle() -> void:
 func update(stage: int, t: float) -> void:
 	if rifle == null:
 		return
+	var was_hand: bool = _seat == SEAT_HAND
+	_seat = SEAT_NONE
+	_update_stage(stage, t)
+	if _seat != SEAT_HAND or not was_hand:
+		_seat_started = false              # a new hand-over reads the rifle's place in the hand afresh
+	if _seat == SEAT_NONE:
+		_drawn_fix = Transform3D.IDENTITY
+
+
+func _update_stage(stage: int, t: float) -> void:
 	match stage:
 		Stage.SHARPS_SETDOWN:
 			_setdown(t)
@@ -219,11 +275,11 @@ func _out(t: float) -> void:
 	elif t < OUT["lift"]:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"]))
-		_place(_rest.translated(Vector3.UP * LIFT * k))
+		_place(_rest.translated(Vector3.UP * LIFT * k), 0.0, k)
 	elif t < OUT["to_chest"]:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
-		_place(_raised().interpolate_with(_chest(), k), k)
+		_place(_raised().interpolate_with(_chest(), k), k, 1.0)
 	else:
 		# At his chest the rifle goes over to his own held clip (SharpsCounter). B6 2026-11-29: holding the solved arms at full strength on
 		# a FIXED chest point while the clip changed under them whipped his elbows and hands 30-46 degrees a frame; fading the arms out
@@ -236,16 +292,22 @@ func _out(t: float) -> void:
 		var chest: Transform3D = _chest()
 		var in_hand: Transform3D = _in_hand(chest)
 		if t < Ep2ArmoryIntro.IN_HAND_AT:
+			_let_go_at = Vector3.INF
 			var u: float = _ease((t - OUT["to_chest"]) / (Ep2ArmoryIntro.IN_HAND_AT - OUT["to_chest"]))
 			var at: Transform3D = chest.interpolate_with(in_hand, u)
 			rifle.visible = true
 			rifle.global_transform = at
-			_arms(1.0, at * POSE.wrist_on_rifle("Right"), 1.0 - u, at * POSE.wrist_on_rifle("Left"))
+			_planned = at
+			_seat = SEAT_HAND
+			_seat_u = u
+			_arms(1.0, at * POSE.wrist_on_rifle("Right"), 1.0 - u, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"))
 		else:
-			var held: Node3D = _rich.held_prop("Sharps") if _rich != null else null
-			var at: Transform3D = held.global_transform if held != null else in_hand
+			# The rifle is on his hand bone; the solve lets go from where the hand WAS on the last drawn frame (the new holder's own
+			# transform is not drawn yet on its first frame: aiming at it jerked the hand, and the rifle with it, 8.3 cm - B6 2026-11-30).
+			if not _let_go_at.is_finite():
+				_let_go_at = _drawn_hand if _drawn_hand.is_finite() else in_hand * POSE.wrist_on_rifle("Right")
 			var k: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / 0.4)
-			_arms(k, at * POSE.wrist_on_rifle("Right"), 0.0, Vector3.ZERO)
+			_arms(k, _let_go_at, 0.0, Vector3.ZERO)
 
 
 ## Where the rifle will sit once it is on his hand bone (Ep2ArmoryPose.attach_rifle's offset on the clip's right hand, read before the
@@ -271,10 +333,10 @@ func _back(t: float) -> void:
 		_play("Counter")
 	if t < BACK["to_case"]:
 		var k: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / (BACK["to_case"] - Ep2ArmoryIntro.OUT_OF_HAND_AT))
-		_place(_from_hand.interpolate_with(_raised(), k), 1.0 - k)
+		_place(_from_hand.interpolate_with(_raised(), k), 1.0 - k, k)
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
-		_place(_raised().interpolate_with(_rest, k))
+		_place(_raised().interpolate_with(_rest, k), 0.0, 1.0 - k)
 	elif t < BACK["to_pull"]:
 		rifle.global_transform = _rest
 		var k: float = _ease((t - BACK["down"]) / (BACK["to_pull"] - BACK["down"]))
@@ -291,11 +353,15 @@ func _back(t: float) -> void:
 		_arms(k, _pull_wrist(0.0), 0.0, Vector3.ZERO)
 
 
-## The rifle at `at`, with his right hand on its grip and (weight `left`) his left on its fore-end.
-func _place(at: Transform3D, left: float = 0.0) -> void:
+## The rifle at `at`, with his right hand on its grip and (weight `left`) his left on its fore-end; on the drawn pose it slides by
+## weight `seat` to keep its grip in the hand (SEAT_SLIDE).
+func _place(at: Transform3D, left: float = 0.0, seat: float = 0.0) -> void:
 	rifle.visible = true
 	rifle.global_transform = at
-	_arms(1.0, at * POSE.wrist_on_rifle("Right"), left, at * POSE.wrist_on_rifle("Left"))
+	_planned = at
+	_seat = SEAT_SLIDE
+	_seat_w = clampf(seat, 0.0, 1.0)
+	_arms(1.0, at * POSE.wrist_on_rifle("Right"), left, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"))
 
 
 func _raised() -> Transform3D:
