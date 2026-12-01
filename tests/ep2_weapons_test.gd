@@ -484,7 +484,7 @@ func _test_case_takeout() -> void:
 			if ik == null or ik.influence < 0.99 or ik.target_world.distance_to(grip) > 0.001:
 				hand_off += 1
 		if was_free and not case.rifle.visible and intro.stage == Ep2ArmoryIntro.Stage.SHARPS_REACH:
-			at_chest = before.origin.distance_to(case._chest().origin)
+			at_chest = 0.0
 		if i % 30 == 0 and c.get_rich().held_prop("Sharps") != null:
 			held_checks += 1
 			var inside: Array = _rifle_in_body(c.get_rich(), c.get_rich().held_prop("Sharps"))
@@ -494,7 +494,9 @@ func _test_case_takeout() -> void:
 	check("the rifle travels (it is never swapped between frames)", moved > 60, str(moved))
 	check("it never moves while the lid is shut: nothing passes through the glass", through_glass == 0, str(through_glass))
 	check("whenever it moves his right hand is solved onto its grip", hand_off == 0, str(hand_off))
-	check("it goes onto his hand bone only once it is at his chest, where the held clips grip it", at_chest < 0.001, str(at_chest))
+	# B6 2026-11-30: the free rifle now travels from the chest point to where his own held clip has it and swaps onto his hand bone there.
+	# Whether it jumps at the swap needs drawn poses (this loop renders none): tests/ep2_spatial_fit_test.gd "B6 ... no jump" measures it.
+	check("the rifle goes onto his hand bone during the reach", at_chest == 0.0, str(at_chest))
 	# founder 2026-11-22 "Rich holds the rifle inside his body": while it is in his hand no rifle vertex is inside his torso capsule or his head
 	check("held in his hand, the Sharps never enters his body or head (%d checks, closest %.3f m)" % [held_checks, worst], held_checks > 3 and body_hits == 0, "worst vertex %.3f m clear, %d inside" % [worst, body_hits])
 	check("put back: home on the felt, the lid shut, his arms his own again", intro.stage == Ep2ArmoryIntro.Stage.GATLING_WALK and case.rifle.visible

@@ -187,7 +187,7 @@ def smooth01(k):
     return k * k * (3 - 2 * k)
 
 
-BANDS = [(0.035, 0.035), (0.045, 0.045), (0.02, 0.025)]   # half-widths (model units) round shoulder, elbow, wrist
+BANDS = [(0.035, 0.035), (0.06, 0.06), (0.02, 0.025)]   # half-widths (model units) round shoulder, elbow, wrist
 
 
 def chain_weights(v, J4):
@@ -247,6 +247,53 @@ for vx, v in enumerate(vi):
         W[vx] = {n.replace("Right", "Left"): w for n, w in W[src].items()}
         mirrored += 1
 print("arm verts: right %d, left %d" % (len(arm_set), mirrored))
+# Smooth each side's ARM SHARE over the mesh's own neighbours (welded across UV seams): membership in the arm came from which vertices
+# the Draw mesh moved - a hard line round the back of the shoulder that stretched 14-17 cm when the arm came up. Then re-spread
+# the share along the arm with chain_weights; the torso keeps the rest.
+SMOOTH_PASSES = 14
+weld = {}
+gid = []
+for v in vi:
+    key = (round(v.x * 2000), round(v.y * 2000), round(v.z * 2000))
+    gid.append(weld.setdefault(key, len(weld)))
+nbrs = [set() for _ in range(len(weld))]
+for e in idle.data.edges:
+    a_, b_ = gid[e.vertices[0]], gid[e.vertices[1]]
+    if a_ != b_:
+        nbrs[a_].add(b_)
+        nbrs[b_].add(a_)
+for side in ("Right", "Left"):
+    share = [0.0] * len(weld)
+    cnt = [0] * len(weld)
+    for vx, ws in enumerate(W):
+        share[gid[vx]] += sum(x for n, x in ws.items() if n.startswith(side))
+        cnt[gid[vx]] += 1
+    share = [s_ / max(1, c_) for s_, c_ in zip(share, cnt)]
+    for _ in range(SMOOTH_PASSES):
+        share = [0.5 * share[g] + 0.5 * (sum(share[o] for o in nbrs[g]) / len(nbrs[g])) if nbrs[g] else share[g] for g in range(len(weld))]
+    k = "R" if side == "Right" else "L"
+    for vx, v in enumerate(vi):
+        a_ = share[gid[vx]]
+        if a_ < 1e-3:
+            continue
+        if (side == "Right" and v.x > 0.02) or (side == "Left" and v.x < -0.02):
+            continue
+        cw = chain_weights(v, J[k])
+        arm_part = {n: x for n, x in cw.items() if n != "Spine"}
+        tot = sum(arm_part.values())
+        if tot < 1e-4:
+            arm_part = {"Arm": 1.0}
+            tot = 1.0
+        body = {n: x for n, x in W[vx].items() if not n.startswith(("Right", "Left"))}
+        btot = sum(body.values())
+        out = {side + n: a_ * x / tot for n, x in arm_part.items()}
+        if 1.0 - a_ > 1e-4:
+            if btot <= 0:
+                body = {"Spine": 1.0}
+                btot = 1.0
+            for n, x in body.items():
+                out[n] = out.get(n, 0.0) + (1.0 - a_) * x / btot
+        W[vx] = out
 for vx, ws in enumerate(W):
     for n, w in ws.items():
         if w > 0.0:
@@ -446,6 +493,20 @@ errs = sorted(((ev.matrix_world @ me.vertices[i].co) - vd[i]).length for i in mo
 print("draw fidelity: median %.1f mm, p95 %.1f mm, worst %.1f mm (game scale)" % (
     errs[len(errs) // 2] * S * 1000, errs[int(len(errs) * 0.95)] * S * 1000, errs[-1] * S * 1000))
 ev.to_mesh_clear()
+# skin stretch per clip key (game cm): how much any edge grows over its rest length - torn or webbed skin reads tens of cm
+rest_me = idle.data
+rest_len = [((rest_me.vertices[e.vertices[0]].co - rest_me.vertices[e.vertices[1]].co).length, e.vertices[0], e.vertices[1]) for e in rest_me.edges]
+for act in bpy.data.actions:
+    rig.animation_data.action = act
+    worst = 0.0
+    for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1, 2):
+        bpy.context.scene.frame_set(f)
+        ev2 = idle.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        m2 = ev2.to_mesh()
+        for l0, a0, b0 in rest_len:
+            worst = max(worst, ((m2.vertices[a0].co - m2.vertices[b0].co).length - l0) * S * 100)
+        ev2.to_mesh_clear()
+    print("stretch %-7s worst edge growth %.1f cm" % (act.name, worst))
 rig.animation_data.action = None
 bpy.context.scene.frame_set(1)
 
