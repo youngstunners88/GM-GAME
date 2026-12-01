@@ -32,6 +32,7 @@ func _ready() -> void:
 	await _rich_motion()
 	await _woods_foliage()
 	await _horse_drinks()
+	await _duel_and_bar_arms()
 	_mutation_self_test()
 	print("EP2_SPATIAL_FIT: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
@@ -570,3 +571,269 @@ func _horse_drinks() -> void:
 	check("B8 ...and E still mounts him from the bank", c.can_mount_horse(), "dist %.2f" % Vector2(c._player_pos.x - horse.position.x, c._player_pos.z - horse.position.z).length())
 	c.queue_free()
 	await get_tree().process_frame
+
+
+## B7 (founder 2026-11-29: "I want the bartender to be able to move his arms and I want the man Lil Blunt stands off to also be able
+## to move his arms better"). Every contact is measured on the CPU-skinned HAND VERTICES (Ep2SpatialFit.skinned_bone_points), not on a
+## bone: the barman's palms lie on the bar top and never in it, he holds the glass by its rim, his bottle's mouth is over the glass
+## when it tips; the stranger's hand hovers over the holstered Borchardt, closes on its grip before the gun moves, carries it to where
+## the founder's baked Draw mesh aimed it, kicks up on the shot and flies up as he falls. Clip time is driven by hand (manual
+## AnimationPlayer) so every sample is exactly where the clip says.
+## Measured 2026-11-30 (branch claude/new-fixes-b7-arms): palms on the bar within 0.4 cm, 0 skin points in the bar, rim on his skin within 0.6 cm,
+## bottle mouth 3.8 cm off the glass's axis; stranger hovers 3.0-4.7 cm over the grip, skin 0.8 cm from it at the grip and aimed, gun 0.0 cm
+## from the baked aim. On master's gold_town.gd all 15 of these checks FAIL (no clips, no rig).
+const BAR_SAMPLES := 48
+const BAR_STRETCH_CM := 25.0     # his fused hands webbed 60-87 cm before _cut_webs; a raised arm stretches the armpit ~22
+const DUEL_STRETCH_CM := 20.0    # least-squares weights tore the elbow 25-27 cm; arms flung overhead stretch the armpit ~17
+const BAR_TOP_Y := 1.2          # the saloon bar's top (Twn_Bar's flat top, measured 2026-11-30)
+func _duel_and_bar_arms() -> void:
+	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
+	add_child(town)
+	town.set_physics_process(false)
+	town.setup(0, [], 0)
+	await get_tree().process_frame
+	await _bar_arms(town)
+	await _duel_arms(town)
+	town.queue_free()
+	await get_tree().process_frame
+
+
+func _hand_low(actor: Node, bone: String, near: Vector3 = Vector3.INF, r: float = 0.0) -> float:
+	var low: float = INF
+	for p in Ep2SpatialFit.skinned_bone_points(actor, bone, 0.5, 1):
+		if near != Vector3.INF and Vector2(p.x - near.x, p.z - near.z).length() > r:
+			continue
+		low = minf(low, p.y)
+	return low
+
+
+func _bar_arms(town) -> void:            # untyped: the same checks run (and fail) on a build without B7
+	var bt: Ep2TownFolk = town.get_bartender()
+	var ap: AnimationPlayer = bt.anim_player()
+	var clips_ok: bool = ap != null
+	for clip in ["Wipe", "Lean", "Pour", "Slide"]:
+		clips_ok = clips_ok and ap.has_animation(clip)
+	check("B7 bar: the barman has work clips built from his own rig (Wipe, Lean, Pour, Slide)", clips_ok, str(ap.get_animation_list() if ap else []))
+	var bar_box := AABB()
+	for n in town.find_children("Twn_Bar_geo", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = n
+		bar_box = m.global_transform * m.get_aabb()
+	var top: float = BAR_TOP_Y
+	if not clips_ok or bar_box.size == Vector3.ZERO:
+		for what in ["hands on the bar top", "the rag hand wipes", "no skin torn", "no hand in the bar (clips)", "glass held by the rim, bottle over it",
+				"no hand in the bar (serve, idle round)", "the glass is served and slides"]:
+			check("B7 bar: %s - NOT MEASURABLE: he has no arm clips" % what, false)
+		return
+	# the bar's body up to its top (the box of Twn_Bar_geo also holds the bottles standing on it): skin more than 1.5 cm inside it
+	var inside := AABB(bar_box.position, Vector3(bar_box.size.x, top - bar_box.position.y, bar_box.size.z)).grow(-0.015)
+	# Wipe + Lean: both hands' lowest skin on the bar top at every sample, the rag hand moving
+	var worst: float = 0.0
+	var worst_at: String = ""
+	var through: int = 0
+	var through_at: String = ""
+	var rag_min := Vector3.INF
+	var rag_max := -Vector3.INF
+	for clip in ["Wipe", "Lean", "Pour", "Slide"]:
+		var anim: Animation = ap.get_animation(clip)
+		ap.stop()
+		ap.play(clip)
+		for i in BAR_SAMPLES + 1:
+			var t: float = anim.length * float(i) / float(BAR_SAMPLES)
+			ap.seek(t, true)
+			for side in ["LeftHand", "RightHand"]:
+				var pts: PackedVector3Array = Ep2SpatialFit.skinned_bone_points(bt, side, 0.5, 1)
+				for p in pts:
+					if inside.has_point(p):
+						through += 1
+						through_at = "%s %s t%.2f %s" % [clip, side, t, str(p.snapped(Vector3.ONE * 0.01))]
+				if clip in ["Wipe", "Lean"]:
+					var gap: float = (_hand_low(bt, side) - top) * 100.0
+					if absf(gap) > absf(worst):
+						worst = gap
+						worst_at = "%s %s t%.2f" % [clip, side, t]
+					if clip == "Wipe" and side == "RightHand":
+						var c: Vector3 = Ep2SpatialFit.centroid(pts)
+						rag_min = rag_min.min(c)
+						rag_max = rag_max.max(c)
+	check("B7 bar: wiping and leaning, both hands lie ON the bar top at every sample (lowest skin within 1.5 cm; worst %.1f cm %s)" % [worst, worst_at],
+		Ep2SpatialFit.report("bar", "bartender", "palm_on_bar", worst, absf(worst) <= 1.5))
+	var travel: float = Vector2(rag_max.x - rag_min.x, rag_max.z - rag_min.z).length() * 100.0
+	check("B7 bar: the rag hand really wipes - it travels %.0f cm over the bar in a loop (>= 8)" % travel, travel >= 8.0)
+	var bar_st: float = 0.0
+	var bar_st_at: String = ""
+	for clip in ["Wipe", "Lean", "Pour", "Slide"]:
+		ap.stop()
+		ap.play(clip)
+		for i in 7:
+			ap.seek(ap.get_animation(clip).length * i / 6.0, true)
+			var st2: float = Ep2SpatialFit.skin_stretch_cm(bt)
+			if st2 > bar_st:
+				bar_st = st2
+				bar_st_at = "%s %d/6" % [clip, i]
+	check("B7 bar: no skin torn or webbed in any of his work clips - the worst edge grows %.1f cm (%s), <= %.0f" % [bar_st, bar_st_at, BAR_STRETCH_CM],
+		Ep2SpatialFit.report("bar", "bartender", "skin_stretch", bar_st, bar_st <= BAR_STRETCH_CM))
+	check("B7 bar: no hand is ever inside the bar in any clip (%d skin points through%s)" % [through, (": " + through_at) if through > 0 else ""],
+		Ep2SpatialFit.report("bar", "bartender", "hand_in_bar", float(through), through == 0))
+	# Pour: the glass held by the rim at the set-down, the bottle's mouth over it when tipped
+	var bm = town.call("get_barman")
+	var spot: Vector3 = bm.pour_spot()
+	var anim_p: Animation = ap.get_animation("Pour")
+	ap.play("Pour")
+	ap.seek(bm.SET_T, true)
+	var rim: float = (_hand_low(bt, "LeftHand", spot, 0.05) - (spot.y + bm.GLASS_H)) * 100.0
+	ap.seek(1.8, true)
+	bm.bottle.visible = true
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(bt)
+	var bxf: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("RightHand")) * bm.bottle.transform
+	var axis: Vector3 = bxf.basis.y.normalized()
+	var mouth: Vector3 = bxf * Vector3(0, bm.BOTTLE_H * 0.5 / bxf.basis.y.length(), 0)
+	var tilt: float = rad_to_deg(axis.angle_to(Vector3.UP))
+	var off: float = Vector2(mouth.x - spot.x, mouth.z - spot.z).length() * 100.0
+	var above: float = (mouth.y - (spot.y + bm.GLASS_H)) * 100.0
+	check("B7 bar: he sets the glass down holding it by the rim (the skin over it %.1f cm from the rim) and pours with the bottle tipped %.0f deg, its mouth %.1f cm off the glass's axis and %.1f cm over the rim" % [rim, tilt, off, above],
+		absf(rim) <= 1.5 and tilt >= 60.0 and off <= 5.0 and above > 0.0 and above <= 20.0 and anim_p.length > 2.0)
+	# the serve, run as in the game (the barman's own step and the clip advancing together): the glass rides his hand, is pushed, slides
+	bt.hold_clip("Lean")
+	var glass: Node3D = town._glass
+	var target: Vector3 = Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(-0.6, 1.2, -8.7))
+	glass.visible = false
+	town.call("_serve", glass, target)
+	var carry_gap: float = 0.0
+	var below: float = 0.0
+	var steps: int = 0
+	var serve_through: int = 0
+	var serve_through_at: String = ""
+	while bm.is_serving() and steps < 60 * 8:
+		bm.step(DT)                                     # advances his clip, then places the glass on that pose
+		steps += 1
+		for side in ["LeftHand", "RightHand"]:            # every frame, blends between clips included
+			for q in Ep2SpatialFit.skinned_bone_points(bt, side, 0.5, 2):
+				if inside.has_point(q):
+					serve_through += 1
+					if serve_through == 1:
+						serve_through_at = "first at %s t%.2f %s %s" % [bm._phase, bm._t, side + " " + str(ap.current_animation) + "@%.2f" % ap.current_animation_position, str(q.snapped(Vector3.ONE * 0.01))]
+		var gp: Vector3 = glass.position
+		# the glass's foot (radius 5 cm) over the bar's footprint: its base must not be below the top
+		for k in 8:                                                     # its foot's rim (radius 5 cm), wherever it is over the bar
+			var foot: Vector3 = glass.global_transform * Vector3(0.05 * cos(TAU * k / 8.0), 0.0, 0.05 * sin(TAU * k / 8.0))
+			if foot.x >= bar_box.position.x and foot.x <= bar_box.end.x and foot.z >= bar_box.position.z and foot.z <= bar_box.end.z:
+				below = minf(below, (foot.y - top) * 100.0)
+		if (bm._phase == "pour" and bm._t >= bm.FETCH_T and bm._t < bm.SET_T) or (bm._phase == "slide" and bm._t < bm.SLIDE_RELEASE):
+			# his hand ON the glass: the skin over its mouth rests on the rim (as the set-down was solved)
+			# measured in the glass's own frame (held by the rim it tips with his hand): the skin over its mouth vs the rim
+			var to_g: Transform3D = glass.global_transform.affine_inverse()
+			var lowg: float = INF
+			for q in Ep2SpatialFit.skinned_bone_points(bt, "LeftHand", 0.5, 1):
+				var lq: Vector3 = to_g * q
+				if Vector2(lq.x, lq.z).length() <= 0.05:
+					lowg = minf(lowg, lq.y)
+			var cg: float = (lowg - bm.GLASS_H) * 100.0
+			if OS.has_environment("B7_DEBUG"):
+				print("    serve %s t%.2f glass %s rim gap %.1f" % [bm._phase, bm._t, str(gp.snapped(Vector3.ONE * 0.001)), cg])
+			if absf(cg) > absf(carry_gap):
+				carry_gap = cg
+	var end_off: float = glass.position.distance_to(target) * 100.0
+	# ...and a whole idle round after it (lean -> wipe -> lean, the blends between them), every third frame
+	var idle_steps: int = int((bm.WIPE_S + bm.LEAN_S + 1.0) / DT)
+	for f in idle_steps:
+		bm.step(DT)
+		if f % 3 != 0:
+			continue
+		for side in ["LeftHand", "RightHand"]:
+			for q in Ep2SpatialFit.skinned_bone_points(bt, side, 0.5, 3):
+				if inside.has_point(q):
+					serve_through += 1
+					if serve_through == 1:
+						serve_through_at = "first at idle %s@%.2f %s %s" % [str(ap.current_animation), ap.current_animation_position, side, str(q.snapped(Vector3.ONE * 0.01))]
+	check("B7 bar: through a whole serve and an idle round, clip blends included, neither hand goes into the bar (%d skin points through%s)" % [serve_through, (": " + serve_through_at) if serve_through > 0 else ""],
+		Ep2SpatialFit.report("bar_serve", "bartender", "hand_in_bar", float(serve_through), steps > 0 and serve_through == 0))
+	check("B7 bar: served in %.1f s - while his hand carries or pushes the glass his skin rests on its rim (worst %.1f cm, <= 2), it never sinks into the bar (%.1f cm), and it slides to the customer's place (%.1f cm off)" % [steps * DT, carry_gap, below, end_off],
+		steps > 60 * 3 and not bm.is_serving() and absf(carry_gap) <= 2.0 and below >= -0.5 and end_off <= 1.0 and glass.visible)
+
+
+func _duel_arms(town) -> void:
+	var opp: Ep2TownFolk = town.get_opponent()
+	var ap: AnimationPlayer = opp.anim_player()
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(opp)
+	var rigged: bool = ap != null and sk != null and sk.find_bone("RightHand") >= 0
+	for clip in ["Hover", "Draw", "Recoil", "Fall"]:
+		rigged = rigged and ap.has_animation(clip)
+	check("B7 duel: the stranger is rigged with arm clips (Hover, Draw, Recoil, Fall)", rigged, str(ap.get_animation_list() if ap else "no rig"))
+	if not rigged:
+		for what in ["hand hovers over the holster", "hand on the grip before the gun moves", "gun in his hand, aimed", "recoil", "arms fly up as he falls",
+				"no skin torn"]:
+			check("B7 duel: %s - NOT MEASURABLE: he has no arm rig" % what, false)
+		return
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	opp.position = GoldTownChamber.OPP_MARK
+	town._face_folk(opp, GoldTownChamber.DUEL_MARK)
+	town._holster_revolver()
+	await get_tree().process_frame
+	var gun: Node3D = town.get_revolver()
+	var holster_grip: Vector3 = gun.global_transform * GoldTownChamber.OPP_GUN_GRIP
+	ap.play("Hover")
+	var hover_min: float = INF
+	var hover_max: float = 0.0
+	for i in 9:
+		ap.seek(ap.current_animation_length * i / 8.0, true)
+		var d: float = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), holster_grip)
+		hover_min = minf(hover_min, d)
+		hover_max = maxf(hover_max, d)
+	check("B7 duel: waiting, his gun hand hovers over the holstered Borchardt - %.1f..%.1f cm off its grip (2..12: ready, not on it)" % [hover_min, hover_max],
+		hover_min >= 2.0 and hover_max <= 12.0)
+	# the bell: his own draw, as the town runs it
+	town._opp_draws()
+	var t: float = 0.0
+	var grip_gap: float = NAN
+	var held_early: bool = false
+	while t < town.OPP_GRIP_T - 0.5 * DT:
+		ap.advance(DT)
+		town._tick_opp_draw(DT)
+		t += DT
+		held_early = held_early or gun.get_parent() != opp
+	ap.seek(town.OPP_GRIP_T, true)
+	grip_gap = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), holster_grip)
+	check("B7 duel: at the bell his hand comes down ONTO the holstered gun's grip (skin %.1f cm from it) before the gun leaves the holster" % grip_gap,
+		not held_early and grip_gap <= 2.0 and gun.position.distance_to(GoldTownChamber.OPP_HOLSTER) < 0.01)
+	for i in 30:
+		ap.advance(DT)
+		town._tick_opp_draw(DT)
+	await get_tree().process_frame
+	var aim_ref: Vector3 = opp.global_transform * GoldTownChamber.opp_gun_in_hand()
+	var gun_off: float = gun.global_position.distance_to(aim_ref) * 100.0
+	var g_grip: Vector3 = gun.global_transform * GoldTownChamber.OPP_GUN_GRIP
+	var aim_grip: float = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), g_grip)
+	check("B7 duel: aimed, the Borchardt is IN his hand (parented to it) where the founder's Draw mesh held it (%.1f cm off) with his skin on its grip (%.1f cm)" % [gun_off, aim_grip],
+		gun.get_parent() == town.get_opp_hand() and gun_off <= 2.0 and aim_grip <= 2.0)
+	# his shot: the muzzle kicks up and comes back
+	var muzzle0: float = (gun.global_transform * Vector3(0, 0, 0.223)).y
+	town._opp_fires()
+	var peak: float = muzzle0
+	for i in 30:
+		ap.advance(DT)
+		await get_tree().process_frame
+		peak = maxf(peak, (gun.global_transform * Vector3(0, 0, 0.223)).y)
+	var back: float = absf((gun.global_transform * Vector3(0, 0, 0.223)).y - muzzle0) * 100.0
+	check("B7 duel: his shot kicks the muzzle up %.0f cm and he brings it back down (%.1f cm from the aim)" % [(peak - muzzle0) * 100.0, back],
+		peak - muzzle0 >= 0.06 and back <= 1.0)
+	# shot: his arms fly up as he goes over
+	var hands0: float = Ep2SpatialFit.centroid(Ep2SpatialFit.skinned_bone_points(opp, "LeftHand", 0.5, 2)).y
+	opp.hold_clip("Fall")
+	ap.seek(ap.current_animation_length, true)
+	var hands1: float = Ep2SpatialFit.centroid(Ep2SpatialFit.skinned_bone_points(opp, "LeftHand", 0.5, 2)).y
+	check("B7 duel: shot, his free arm flies up as he falls (left hand +%.0f cm)" % ((hands1 - hands0) * 100.0), hands1 - hands0 >= 0.2)
+	# his skin holds together in every clip (a left hand weighted half to the hips tore into a fan, 2026-11-30)
+	var worst_s: float = 0.0
+	var worst_at: String = ""
+	for clip in ["Idle", "Walk", "Hover", "Draw", "Recoil", "Fall"]:
+		ap.stop()
+		ap.play(clip)
+		for i in 5:
+			ap.seek(ap.get_animation(clip).length * i / 4.0, true)
+			var st: float = Ep2SpatialFit.skin_stretch_cm(opp)
+			if st > worst_s:
+				worst_s = st
+				worst_at = "%s %d/4" % [clip, i]
+	check("B7 duel: no skin torn in any of his clips - the worst edge grows %.1f cm (%s), <= %.0f" % [worst_s, worst_at, DUEL_STRETCH_CM],
+		Ep2SpatialFit.report("duel", "stranger", "skin_stretch", worst_s, worst_s <= DUEL_STRETCH_CM))
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

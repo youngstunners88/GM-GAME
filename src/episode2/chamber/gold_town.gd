@@ -163,12 +163,18 @@ const SHERIFF_MODEL := "res://src/episode2/extras/people/previous_sheriff/sherif
 const SHERIFF_WALK_STRIDE := 0.81                         # m/s: his Walk clip's own ground speed (stride matching)
 const MINISTER_MODEL := "res://src/episode2/assets/town/minister.glb"      # Minister Mike Dean: the founder's robot-headed minister (Drive 2026-10-14), baked for the pack
 const COWBOY_MODEL := "res://src/episode2/assets/town/cowboy.glb"        # the stranger: a HUMAN cowboy (child meshes "Idle" and "Draw")
+## B7 (founder 2026-11-29: "the man Lil Blunt stands off to also be able to move his arms better"): the same cowboy RIGGED
+## (tools/ep2_motion/rig_duel_cowboy.py: his arm fitted to the baked Draw mesh within ~1.5 cm), with clips Idle, Walk, Hover (the
+## gun hand over the holster), Draw (hover -> the hand ON the holstered Borchardt -> clear of the leather -> aimed), Recoil, Fall.
+## It carries no images: cowboy.glb's own material is put on it (_dress_duel_cowboy), so the pack holds the textures once.
+const COWBOY_DUEL_MODEL := "res://src/episode2/assets/town/cowboy_duel.glb"
+const OPP_GRIP_T := 0.1                                    # s into Draw: his hand closes on the holstered gun; from then it carries it
 const BARTENDER_MODEL := "res://src/episode2/assets/town/bartender.glb"  # the barman: a human too - the town has no bears
 const COWBOY_HEIGHT := 1.84
 ## His gun hand in the Draw pose, as a fraction of his height (x right, y up, z forward; measured in Blender by prep_founder_town_models.py).
 const COWBOY_HAND_DRAW := Vector3(-0.122, 0.734, 0.315)     # his fist in the baked Draw mesh, measured (x -0.22, y 1.35, z 0.58 m at 1.84 m)
 const OPP_GUN_GRIP := Vector3(0.0, -0.095, -0.012)          # where that fist closes on the Borchardt, in the gun's own frame (measured)
-const OPP_DRAW_S := 0.14                                   # the pistol's travel from the hip to the aimed hand
+const OPP_DRAW_S := 0.3                                    # the Draw clip: hover -> grip (OPP_GRIP_T) -> clear -> aimed
 const BARTENDER_HEIGHT := 1.76
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
 const COIN_MODEL := "res://src/episode2/assets/btc_coin.glb"
@@ -192,7 +198,11 @@ const MINISTER_DESK := Vector3(0.6, 0.0, -5.7)          # Minister Mike Dean beh
 const SHERIFF_OFFICE_AT := Vector3(-2.3, 0.0, -2.9)     # the Sheriff by the stove, where he greets whoever walks in
 const OFFICE_SPOT := Vector3(0.6, 0.0, -3.4)          # where Lil Blunt stands at the counter
 const BAR_SPOT := Vector3(-0.6, 0.0, -7.7)            # at the saloon bar
-const BARTENDER_AT := Vector3(-0.8, 0.0, -10.0)
+## B7: he stands at the bar's back edge (Twn_Bar's top is 1.20 m, its back edge at saloon z -9.425, measured) so his hands reach the
+## bar top; at -10.0 he was 0.58 m from it with a 0.53 m arm and could only stand there.
+const BARTENDER_AT := Vector3(-0.8, 0.0, -9.75)
+const BAR_BACK_Z := -9.425
+const BAR_TOP_Y := 1.2
 const OPP_AT_BAR := Vector3(2.5, 0.0, -7.6)
 const SHERIFF_SALOON := Vector3(1.4, 0.0, -2.2)           # just inside the saloon door
 ## The duel in the street (world).
@@ -257,6 +267,9 @@ var _rich_joint: Ep2RichJoint = null
 var _bartender: Ep2TownFolk = null
 var _opp: Ep2TownFolk = null
 var _revolver: Node3D = null
+var _barman: Ep2BarmanArms = null                     # B7: the bartender's wipe / lean / pour / slide
+var _opp_hand: BoneAttachment3D = null                # B7: the stranger's gun hand (RightHand); the Borchardt rides it from the grip on
+var _opp_hold: Transform3D = Transform3D()            # ...the Borchardt in that hand's frame (from his aimed pose = the founder's Draw mesh)
 var _retaliation_entry: Dictionary = {}
 var _glass: Node3D = null
 var _coin: Node3D = null
@@ -500,14 +513,23 @@ func _step_people_core() -> void:
 	_bartender = Ep2TownFolk.new()
 	_bartender.name = "Bartender"
 	_visuals.add_child(_bartender)
+	_bartender.looping_clips = ["Idle"]
 	_bartender.setup(BARTENDER_MODEL, BARTENDER_HEIGHT, Color(0.85, 0.82, 0.74))
 	_bartender.position = Ep2GoldTown.local_to_world("Bldg_Saloon", BARTENDER_AT)
-	_face_folk(_bartender, Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT))
+	# he faces straight across the bar (the old aim at BAR_SPOT turned him 5 degrees off it)
+	_face_folk(_bartender, Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(BARTENDER_AT.x, 0.0, BAR_SPOT.z)))
+	_barman = Ep2BarmanArms.new()
+	if not _barman.install(_bartender, BAR_BACK_Z - BARTENDER_AT.z, BAR_TOP_Y):
+		_barman = null
 	_opp = Ep2TownFolk.new()
 	_opp.name = "Stranger"
 	_visuals.add_child(_opp)
 	_opp.ground_fn = Ep2GoldTown.ground_y
-	_opp.setup(COWBOY_MODEL, COWBOY_HEIGHT, Color(0.2, 0.17, 0.15), false)
+	_opp.looping_clips = ["Idle", "Walk", "Hover"]
+	_opp.walk_clip = "Walk"
+	_opp.clip_blend = 0.12
+	_opp.setup(COWBOY_DUEL_MODEL if ResourceLoader.exists(COWBOY_DUEL_MODEL) else COWBOY_MODEL, COWBOY_HEIGHT, Color(0.2, 0.17, 0.15), false)
+	_dress_duel_cowboy()
 	_opp.position = Ep2GoldTown.local_to_world("Bldg_Saloon", OPP_AT_BAR)
 	_face_folk(_opp, Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT + Vector3(0.0, 0.0, -1.5)))
 	# his Borchardt C93 (founder 2026-11-02: "holds and drops a Borchardt, not a Colt"): the gun-only model at real size (the old primitive
@@ -1547,7 +1569,7 @@ func _on_beat_entered(b: int) -> void:
 			_start_show([
 				FacilityShow._say("vo_bar_1", 0.3),
 				FacilityShow._say("vo_lb_bar1", 0.2),
-				{"do": "call", "fn": func() -> void: _place(_glass, bar_top)},
+				{"do": "call", "fn": func() -> void: _serve(_glass, bar_top)},
 				{"do": "wait", "t": 0.6},
 				FacilityShow._say("vo_lb_bar2", 0.2),
 				{"do": "call", "fn": func() -> void: _place(_coin, bar_top + Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.35, 0, 0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO))},
@@ -2400,11 +2422,11 @@ var _max_duck: float = 0.0                            # the deepest stoop so far
 ## Two whiskeys on the bar: the one from the draw's round and a second for Inferno beside it.
 func _pour_two() -> void:
 	var bar_top: Vector3 = Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(-0.6, 1.2, -8.7))
-	_place(_glass, bar_top)
+	_serve(_glass, bar_top)
 	if _glass2 == null:
 		_glass2 = _prop(WHISKEY_MODEL, 0.11)
 		_whiskey_look(_glass2)
-	_place(_glass2, bar_top + (Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(1.1, 0.0, 0.0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO)))
+	_serve(_glass2, bar_top + (Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(1.1, 0.0, 0.0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO)))
 
 
 ## What follows Dude's horse (the town's last errand): the ride - straight on if he has the water & river gear from Rich's,
@@ -2688,6 +2710,15 @@ func _show_finished() -> void:
 func _place(n: Node3D, p: Vector3) -> void:
 	n.position = p
 	n.visible = true
+
+
+## B7: a fresh whiskey goes on the bar the way a barman puts one there - up from under the bar, poured, slid along to `p`. A glass
+## already standing on the bar is just set in its place; without his rig every glass is placed at once as before.
+func _serve(glass: Node3D, p: Vector3) -> void:
+	if _barman == null:
+		_place(glass, p)
+		return
+	_barman.serve(glass, p)
 
 
 ## The sheriff pushes in through the saloon doors (if Lil Blunt outran him, he is already at the door) and walks up to the bar.
@@ -2984,6 +3015,7 @@ func _tick_people(delta: float) -> void:
 			_sheriff_look_at_player()
 	if _beat == Beat.SQUARE_UP and not _opp.is_walking():
 		_opp.face_point(DUEL_MARK)
+		_opp.hold_clip("Hover")
 	# the Armory's two turn to whoever comes in the door of the shop
 	if _people != null:
 		_people.set_context("duel" if _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW] else ("quiet" if _beat in [Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL] else "normal"))
@@ -3010,6 +3042,8 @@ func _tick_people(delta: float) -> void:
 	if not _opp_gun_real and _revolver != null and Ep2Extras.state() == "ready":
 		_arm_stranger()
 	_bartender.step(delta)
+	if _barman != null:
+		_barman.step(delta)
 
 
 # --- the draw ---------------------------------------------------------------------------------------------------------
@@ -3023,6 +3057,7 @@ func _start_round() -> void:
 	_opp.position = OPP_MARK
 	_face_folk(_opp, DUEL_MARK)
 	_opp.set_pose("idle")
+	_opp.hold_clip("Hover")                   # B7: his gun hand hangs over the holster, fingers ready, until the bell
 	_opp.dead = false
 	_opp.rotation = Vector3(0.0, _opp.rotation.y, 0.0)
 	_holster_revolver()
@@ -3156,6 +3191,7 @@ func _on_player_shot() -> void:
 		var body: Node3D = _opp.model if _opp.model != null else _opp
 		BLOOD_FX.stain(body, wound, outward)
 		_opp.fall_dead()
+		_opp.hold_clip("Fall")                    # B7: his arms fly up as he goes over; the Borchardt leaves his hand
 		_drop_revolver()
 		if _hud:
 			_hud.objective = ""
@@ -3235,15 +3271,26 @@ static func opp_gun_in_hand() -> Vector3:
 ## The bell: the baked "Draw" arm comes up and the pistol travels from the hip into his fist (a short, readable move; he fires well after it lands).
 func _opp_draws() -> void:
 	_opp.set_pose("draw")
+	_opp_cut_to("Draw")                           # the Draw clip opens on the Hover pose: no cross-fade (it would lift the hand off the grip)
 	if _revolver.get_parent() != _opp:
 		_revolver.reparent(_opp, false)
 	_revolver.visible = true
 	_opp_draw_k = 0.0
-	_opp.kick()
+	if _opp_hand == null:
+		_opp.kick()                               # the old two-mesh cowboy: no arm to see, so the body jerks
 
 
+## The draw. Rigged (B7): the Borchardt stays in the holster while his hand comes down onto it, and from the grip (OPP_GRIP_T) it is
+## carried by the hand - out of the leather, up, aimed - never ahead of it. The old two-mesh cowboy keeps the hip-to-fist glide.
 func _tick_opp_draw(delta: float) -> void:
 	if _opp_draw_k < 0.0:
+		return
+	if _opp_hand != null:
+		_opp_draw_k += delta
+		if _opp_draw_k >= OPP_GRIP_T:
+			_revolver.reparent(_opp_hand, false)
+			_revolver.transform = _opp_hold
+			_opp_draw_k = -1.0
 		return
 	_opp_draw_k = minf(_opp_draw_k + delta / OPP_DRAW_S, 1.0)
 	var k: float = smoothstep(0.0, 1.0, _opp_draw_k)
@@ -3251,6 +3298,66 @@ func _tick_opp_draw(delta: float) -> void:
 	_revolver.rotation = OPP_HOLSTER_ROT.lerp(Vector3.ZERO, k)
 	if _opp_draw_k >= 1.0:
 		_opp_draw_k = -1.0
+
+
+## B7: the rigged stranger wears the original cowboy's material, and his gun hand gets the Borchardt's holder. The holder's offset is
+## read from his own aimed pose (the Draw clip's last frame) so that, aimed, the gun sits exactly where the founder's baked Draw mesh
+## held it (opp_gun_in_hand); the clip's grip key was solved from the same offset, so the hand closes on the holstered gun's grip.
+func _dress_duel_cowboy() -> void:
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(_opp)
+	if sk == null or _opp.anim_player() == null or not _opp.anim_player().has_animation("Draw"):
+		return
+	if ResourceLoader.exists(COWBOY_MODEL):
+		var src: Node3D = (load(COWBOY_MODEL) as PackedScene).instantiate() as Node3D
+		var mat: Material = null
+		for mi in src.find_children("*", "MeshInstance3D", true, false):
+			var m: MeshInstance3D = mi
+			if m.mesh != null and m.mesh.get_surface_count() > 0:
+				mat = m.get_active_material(0)
+				break
+		src.free()
+		if mat != null:
+			for mi in sk.find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = mat
+	var rel: Transform3D = Ep2SpatialFit.to_actor(sk, _opp)
+	var ap: AnimationPlayer = _opp.anim_player()
+	var hand: int = sk.find_bone("RightHand")
+	ap.play("Draw")
+	ap.seek(ap.current_animation_length, true)
+	# gun (his frame) = hand (his frame) * hold  ->  hold = hand^-1 * gun
+	_opp_hold = (rel * sk.get_bone_global_pose(hand)).affine_inverse() * Transform3D(Basis(), opp_gun_in_hand())
+	ap.stop()
+	_opp.play_clip("Idle")
+	_opp_hand = BoneAttachment3D.new()
+	_opp_hand.name = "Hold_Revolver"
+	sk.add_child(_opp_hand)
+	_opp_hand.bone_name = "RightHand"
+
+
+## Hold `clip` on the stranger from its first frame, without a cross-fade: Draw opens on the Hover pose and Recoil on the aim, so the
+## arm carries on from exactly where it is.
+func _opp_cut_to(clip: String) -> void:
+	var blend: float = _opp.clip_blend
+	_opp.clip_blend = 0.0
+	_opp.hold_clip(clip)
+	_opp.clip_blend = blend
+	var ap: AnimationPlayer = _opp.anim_player()
+	if ap != null and ap.has_animation(clip):
+		ap.play(clip, 0.0)
+		ap.seek(0.0, true)
+
+
+## The stranger's Borchardt in his hand's frame (B7; identity when he is the old two-mesh cowboy).
+func opp_gun_hold() -> Transform3D:
+	return _opp_hold
+
+
+func get_opp_hand() -> BoneAttachment3D:
+	return _opp_hand
+
+
+func get_barman() -> Ep2BarmanArms:
+	return _barman
 
 
 ## The Borchardt back in its holster on his hip, barrel down (a new round, a restage).
@@ -3285,7 +3392,10 @@ func _opp_muzzle() -> Vector3:
 
 
 func _opp_fires() -> void:
-	_opp.kick()
+	if _opp_hand != null:
+		_opp_cut_to("Recoil")                     # B7: the shot kicks his forearm and the gun up, and he brings it back down
+	else:
+		_opp.kick()
 	_losses += 1
 	_draw_state = "lost"
 	_draw_t = 0.0
