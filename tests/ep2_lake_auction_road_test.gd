@@ -172,6 +172,27 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 
 ## U4 variety: the hall's 13 Tripo bodies are reused, but never the same body within 3 m of itself.
 func _heist_variety(house: Ep2AuctionHouse) -> void:
+	# the MARKS themselves (bidders, watchers, the full house), before anyone moves: this is the layout, so it never depends on where a
+	# startled crowd happened to stop (2026-12-01: the oldtimer bidder at (3.4, 16.1) and the full house's oldtimer at (2.4, 14.2) were
+	# 2.15 m apart, and the after-the-shot check below only failed on the runs where neither had stepped far enough away)
+	var marks: Array = []
+	for row in house.BIDDERS:
+		marks.append([str(row[0]), Vector2(float(row[1]), float(row[2]))])
+	for row in house.WATCHERS:
+		marks.append([str(row[0]), Vector2(float(row[1]), float(row[2]))])
+	if Ep2Extras.has(house.CROWD_MORE):
+		for row in load(house.CROWD_MORE).PEOPLE:
+			var at: Vector3 = row[1]
+			if house.inside(at):
+				marks.append([str(row[0]), Vector2(at.x, at.z)])
+	var mark_worst: float = INF
+	var mark_pair: String = ""
+	for i in marks.size():
+		for j in range(i + 1, marks.size()):
+			if marks[i][0] == marks[j][0] and (marks[i][1] as Vector2).distance_to(marks[j][1]) < mark_worst:
+				mark_worst = (marks[i][1] as Vector2).distance_to(marks[j][1])
+				mark_pair = "%s %s/%s" % [marks[i][0], marks[i][1], marks[j][1]]
+	check("the hall's marks put no Tripo body within 3 m of its own twin (closest %.2f m, %s)" % [mark_worst, mark_pair], mark_worst >= 3.0)
 	var worst: float = INF
 	var pair: String = ""
 	var people: Array = house._folk.filter(func(f: Ep2TownFolk) -> bool: return house.inside(f.position) and f.model != null)
