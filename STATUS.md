@@ -1101,3 +1101,6 @@ Two new automatic checks fail if the gun ever points up again or he stands up in
 ---
 
 **Older entries** (everything before this point in the project's life) live in `docs/status-archive/STATUS_through_2026-10-14.md`. Read STATUS.md with `sed -n 1,40p` - never whole.
+
+STATUS: ep2_lake_auction_road twin-body flake fixed (crowd layout) live in BUILD 2026-12-01-5c860ee
+STATUS: Ride fire - Inferno draws from a fender boot and fires one/two-handed from the quad, quad eases off with no hand on the bars, live in BUILD 2026-12-01-4feff35
