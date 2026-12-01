@@ -458,8 +458,8 @@ func _horse_drinks() -> void:
 ## bottle mouth 3.8 cm off the glass's axis; stranger hovers 3.0-4.7 cm over the grip, skin 0.8 cm from it at the grip and aimed, gun 0.0 cm
 ## from the baked aim. On master's gold_town.gd all 15 of these checks FAIL (no clips, no rig).
 const BAR_SAMPLES := 48
-const BAR_STRETCH_CM := 25.0     # his fused hands webbed 60-87 cm before _cut_webs; a raised arm stretches the armpit ~22
-const DUEL_STRETCH_CM := 20.0    # least-squares weights tore the elbow 25-27 cm; arms flung overhead stretch the armpit ~17
+const BAR_STRETCH_CM := 13.0     # fused hands webbed 60-87 cm before _cut_webs; noisy arm weights tore his elbow 20+ cm before _smooth_arm_weights (now ~11)
+const DUEL_STRETCH_CM := 11.0    # least-squares weights tore the elbow 25-27 cm; a hard arm/torso line stretched the shoulder 17 (now ~9)
 const BAR_TOP_Y := 1.2          # the saloon bar's top (Twn_Bar's flat top, measured 2026-11-30)
 func _duel_and_bar_arms() -> void:
 	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
