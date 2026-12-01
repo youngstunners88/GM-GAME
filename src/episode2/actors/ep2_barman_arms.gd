@@ -488,6 +488,8 @@ func _cut_webs() -> int:
 					if tot > 0.0:
 						for k in per:
 							w[i * per + k] /= tot
+			_smooth_arm_weights(v, bones, w, per, bind_bone, binds, arr[Mesh.ARRAY_INDEX], elbow_y)
+			arr[Mesh.ARRAY_BONES] = bones
 			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			var keep := PackedInt32Array()
 			var t: int = 0
@@ -512,6 +514,191 @@ func _cut_webs() -> int:
 		if any:
 			m.mesh = out
 	return cut
+
+
+## His rig's arm weights are noisy and hard: neighbouring skin on the outer upper arm carries 0.07 and 0.73 of the arm, and the elbow is
+## split between upper arm and forearm by nearest bone, so bent to pour the back of his elbow stretched 20+ cm
+## (Ep2SpatialFit.skin_stretch_cm). Two repairs, both on the arrays in place, above `fixed_below` (below it _cut_webs has already made
+## each vertex wholly arm or wholly body):
+##   1. each vertex's ARM SHARE (per side) is smoothed over the mesh's own neighbours (welded across UV seams) - the standard cure
+##      for noisy weights; the body keeps the rest, in its original proportions
+##   2. that share is spread along the arm (shoulder -> elbow -> wrist -> fingertips), blending over a band round elbow and wrist
+const ELBOW_BAND := 0.045          # skeleton units each side of the elbow (~8 cm on him)
+const WRIST_BAND := 0.02
+const SMOOTH_PASSES := 12
+func _smooth_arm_weights(v: PackedVector3Array, bones: PackedInt32Array, w: PackedFloat32Array, per: int, bind_bone: PackedInt32Array,
+		binds: Array[Transform3D], idx: PackedInt32Array, fixed_below: float) -> void:
+	var bind_of := {}
+	for bi in bind_bone.size():
+		bind_of[bind_bone[bi]] = bi
+	var sides: Array = []
+	for side in ["Left", "Right"]:
+		var ids: Array = [_skel.find_bone(side + "Arm"), _skel.find_bone(side + "ForeArm"), _skel.find_bone(side + "Hand")]
+		var ok: bool = true
+		for b in ids:
+			ok = ok and b >= 0 and bind_of.has(b)
+		if ok:
+			sides.append(ids)
+	if sides.is_empty():
+		return
+	var spine: int = _skel.find_bone("Spine")
+	var n: int = v.size()
+	# rest positions, arm shares, body weights
+	var pos := PackedVector3Array()
+	pos.resize(n)
+	var share: Array = []                         # per side: PackedFloat32Array
+	for sd in sides:
+		var f := PackedFloat32Array()
+		f.resize(n)
+		share.append(f)
+	var body: Array = []                          # per vertex: {bone: weight}
+	body.resize(n)
+	for i in n:
+		var p := Vector3.ZERO
+		var ws: float = 0.0
+		var bw := {}
+		for k in per:
+			var wk: float = w[i * per + k]
+			var bi2: int = bones[i * per + k]
+			if wk <= 0.0 or bi2 >= bind_bone.size() or bind_bone[bi2] < 0:
+				continue
+			var bb: int = bind_bone[bi2]
+			p += (_skel.get_bone_global_rest(bb) * binds[bi2] * v[i]) * wk
+			ws += wk
+			var armed: bool = false
+			for si in sides.size():
+				if bb in sides[si]:
+					share[si][i] += wk
+					armed = true
+			if not armed:
+				bw[bb] = float(bw.get(bb, 0.0)) + wk
+		pos[i] = p / ws if ws > 0.0 else v[i]
+		body[i] = bw
+	# neighbours, welded across seams (same rest position = one vertex)
+	var weld := {}
+	var gid := PackedInt32Array()
+	gid.resize(n)
+	for i in n:
+		var key: Vector3i = Vector3i((pos[i] * 2000.0).round())
+		if not weld.has(key):
+			weld[key] = weld.size()
+		gid[i] = weld[key]
+	var groups: int = weld.size()
+	var nb: Array = []
+	nb.resize(groups)
+	for g in groups:
+		nb[g] = {}
+	var t: int = 0
+	while t + 2 < idx.size():
+		for e in 3:
+			var ga: int = gid[idx[t + e]]
+			var gb: int = gid[idx[t + (e + 1) % 3]]
+			if ga != gb:
+				nb[ga][gb] = true
+				nb[gb][ga] = true
+		t += 3
+	var free := PackedByteArray()
+	free.resize(groups)
+	var gy := PackedFloat32Array()
+	gy.resize(groups)
+	for i in n:
+		gy[gid[i]] = pos[i].y
+	for g in groups:
+		free[g] = 1 if gy[g] >= fixed_below else 0
+	for si in sides.size():
+		var gs := PackedFloat32Array()
+		gs.resize(groups)
+		var cnt := PackedInt32Array()
+		cnt.resize(groups)
+		for i in n:
+			gs[gid[i]] += share[si][i]
+			cnt[gid[i]] += 1
+		for g in groups:
+			gs[g] /= maxf(1.0, float(cnt[g]))
+		for it in SMOOTH_PASSES:
+			var nxt: PackedFloat32Array = gs.duplicate()
+			for g in groups:
+				if free[g] == 0 or (nb[g] as Dictionary).is_empty():
+					continue
+				var m: float = 0.0
+				for o in nb[g]:
+					m += gs[o]
+				nxt[g] = 0.5 * gs[g] + 0.5 * m / float((nb[g] as Dictionary).size())
+			gs = nxt
+		for i in n:
+			share[si][i] = gs[gid[i]]
+	# rebuild each touched vertex: arm share along its chain, the body keeps the rest
+	for i in n:
+		var si_best: int = -1
+		var wa: float = 0.0
+		for si in sides.size():
+			if share[si][i] > wa:
+				wa = share[si][i]
+				si_best = si
+		if si_best < 0 or wa <= 1e-4:
+			continue
+		var ids: Array = sides[si_best]
+		var S: Vector3 = _skel.get_bone_global_rest(ids[0]).origin
+		var E: Vector3 = _skel.get_bone_global_rest(ids[1]).origin
+		var W: Vector3 = _skel.get_bone_global_rest(ids[2]).origin
+		var T: Vector3 = W + (W - E).normalized() * 0.08
+		var segs: Array = [[S, E], [E, W], [W, T]]
+		var lens: Array = [S.distance_to(E), E.distance_to(W), W.distance_to(T)]
+		var best: float = INF
+		var along: float = 0.0
+		var acc: float = 0.0
+		for j in 3:
+			var a: Vector3 = segs[j][0]
+			var d: Vector3 = (segs[j][1] as Vector3) - a
+			var tt: float = clampf((pos[i] - a).dot(d) / d.length_squared(), 0.0, 1.0)
+			var dist: float = pos[i].distance_to(a + d * tt)
+			if dist < best:
+				best = dist
+				along = acc + tt * float(lens[j])
+			acc += float(lens[j])
+		var k_e: float = smoothstep(-ELBOW_BAND, ELBOW_BAND, along - float(lens[0]))
+		var k_w: float = smoothstep(-WRIST_BAND, WRIST_BAND, along - float(lens[0]) - float(lens[1]))
+		var out := {}
+		out[ids[0]] = wa * (1.0 - k_e)
+		out[ids[1]] = float(out.get(ids[1], 0.0)) + wa * k_e * (1.0 - k_w)
+		out[ids[2]] = float(out.get(ids[2], 0.0)) + wa * k_e * k_w
+		var bw: Dictionary = body[i]
+		var btot: float = 0.0
+		for b in bw:
+			btot += float(bw[b])
+		if 1.0 - wa > 1e-4:
+			if btot <= 0.0:
+				out[spine] = float(out.get(spine, 0.0)) + (1.0 - wa)
+			else:
+				for b in bw:
+					out[b] = float(out.get(b, 0.0)) + (1.0 - wa) * float(bw[b]) / btot
+		# the `per` largest, renormalised
+		var items: Array = []
+		for b in out:
+			if float(out[b]) > 1e-4:
+				items.append([float(out[b]), b])
+		items.sort()
+		items.reverse()
+		items = items.slice(0, per)
+		var tot: float = 0.0
+		for it2 in items:
+			tot += float(it2[0])
+		for k in per:
+			if k < items.size():
+				bones[i * per + k] = bind_of[items[k][1]]
+				w[i * per + k] = float(items[k][0]) / tot
+			else:
+				w[i * per + k] = 0.0
+
+
+func _other_arm(side: String) -> Array:
+	var o: String = "Right" if side == "Left" else "Left"
+	return [_skel.find_bone(o + "Arm"), _skel.find_bone(o + "ForeArm"), _skel.find_bone(o + "Hand")]
+
+
+static func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var d: Vector3 = b - a
+	return p.distance_to(a + d * clampf((p - a).dot(d) / d.length_squared(), 0.0, 1.0))
 
 
 ## Where each palm really is: his hand vertices in the hand bone's own frame (bind pose). The palm's centre is their mean along the

@@ -5,6 +5,7 @@ extends Node
 ## A failure prints `SPATIAL_FAIL <beat> <actor> <check> <cm>`.
 ## Run: godot --headless res://tests/ep2_spatial_fit_test.tscn  (CI pins the check count in export-game.yml)
 const DT := 1.0 / 60.0
+const RICH_POSE := preload("res://src/episode2/actors/ep2_armory_pose.gd")
 const PLAYER_R := MineLiftChamber.BODY_R     # Lil Blunt's body radius (the cage bars use it too)
 const PLAYER_H := 1.3
 
@@ -22,12 +23,13 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await get_tree().process_frame
 	print("EP2 SPATIAL FIT:")
-	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10). Still on branch new-fixes-b-characters: the B6 Rich motion
-	# section (claude/new-fixes-b6-rich); on master's actors it would only measure the fault that item repairs. B1 ships with this branch.
+	# Sections ship with their fixes (2026-11-30: B8, then B5, then B3/B4, then B10; 2026-12-01: B6 Rich, 5 checks, 54 -> 59; then B1, the two-hand
+	# grip sampled inside the hideout walk, 2 checks, 59 -> 61).
 	await _doorway_and_lift("player-leads")
 	await _doorway_and_lift("inferno-leads")
 	await _doorway_and_lift("player-waits-in-door")
 	await _town_ground()
+	await _rich_motion()
 	await _woods_foliage()
 	await _horse_drinks()
 	await _duel_and_bar_arms()
@@ -379,6 +381,130 @@ func _extreme_vertex(actor: Node) -> String:
 	return "%s %s" % [str(best.snapped(Vector3.ONE * 0.01)), best_bone]
 
 
+## B6: Rich's motion over the Sharps intro at the lit case (image12) and 10 s at his counter: per-bone angular velocity from the
+## final drawn pose. Jitter = a bone whose turn direction reverses at speed (frame-to-frame), the signature of a look-at or
+## blend fighting the clip. Prints the worst bones so the cause can be named; the gate is "no reversal spikes".
+## A reversal faster than this on BOTH frames (10 degrees a frame each way at 60 fps) is a twitch a player sees. Baseline 2026-11-29: his
+## hands flipped 134 degrees in one frame (8037 deg/s); after the fix the worst reversal is 12 then 4.6 degrees (733 -> 279 deg/s).
+const RICH_SPIKE_DPS := 600.0
+func _rich_motion() -> void:
+	var c: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
+	add_child(c)
+	c.set_physics_process(false)
+	c.setup(0, [], 0)
+	await get_tree().process_frame
+	var rich: Ep2TownFolk = c._rich
+	check("B6 Rich is in the Armory", rich != null and c._rich_brain != null)
+	if rich == null or c._rich_brain == null:
+		c.queue_free()
+		return
+	var ap: AnimationPlayer = rich.anim_player()
+	if ap:
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(rich)
+	Ep2SpatialFit.attach_tap(rich)
+	c._beat = GoldTownChamber.Beat.ARMORY
+	c._show_active = false
+	c._hold = 0.0
+	c._player_pos = c._rich_brain.world("player")
+	var prev: Array = []
+	var prev_axis: Array = []
+	var spikes: Dictionary = {}
+	var peak: Dictionary = {}
+	var pops: Array = []
+	var spike_log: Array = []
+	var frames: int = 0
+	# his right hand ON the Sharps whenever it is out of its rest (the hand-over to the held clip must not take the hand off it)
+	var grip_frames: int = 0
+	var grip_worst: float = 0.0
+	var grip_at: String = ""
+	var hand_bone: int = -1
+	var swap_from: Vector3 = Vector3.INF          # the free rifle's last drawn place before it goes onto his hand bone
+	var swap_jump: float = -1.0
+	var swap_org: Vector3 = Vector3.INF
+	if c._case != null and c._case._ik.has("Right"):
+		hand_bone = sk.find_bone((c._case._ik["Right"] as Ep2ArmIK).bone_names[2])
+	for i in int(25.0 / DT):
+		c.step(DT)
+		if ap:
+			ap.advance(DT)
+		await get_tree().process_frame
+		if c._case != null and c._case.rifle != null:
+			# the first drawn frame with the rifle on his hand bone, against the free rifle's last drawn place
+			var held: Node3D = rich.held_prop("Sharps")
+			if held != null and swap_jump < 0.0 and swap_from.is_finite():
+				swap_jump = swap_from.distance_to(held.global_transform * RICH_POSE.wrist_on_rifle("Right")) * 100.0
+				print("  B6 swap: free grip %s held grip %s | free origin %s held origin %s" % [str(swap_from), str(held.global_transform * RICH_POSE.wrist_on_rifle("Right")), str(swap_org), str(held.global_position)])
+			if c._case.rifle.visible:
+				swap_from = c._case.rifle.global_transform * RICH_POSE.wrist_on_rifle("Right")
+				swap_org = c._case.rifle.global_position
+		if hand_bone >= 0 and c._case.rifle != null and c._case.rifle.visible \
+				and c._case.rifle.global_position.distance_to(c._case.rest_point()) > 0.01:
+			var want: Vector3 = c._case.rifle.global_transform * RICH_POSE.wrist_on_rifle("Right")
+			var gap: float = Ep2SpatialFit.bone_world(sk, hand_bone).origin.distance_to(want) * 100.0
+			grip_frames += 1
+			if gap > grip_worst:
+				grip_worst = gap
+				grip_at = "t %.2f stage %s st %.2f" % [i * DT, str(c._intro.stage if c._intro else -1), c._intro.stage_time() if c._intro else -1.0]
+		var cur: Array = []
+		for b in sk.get_bone_count():
+			cur.append(Ep2SpatialFit.bone_world(sk, b).basis.get_rotation_quaternion())
+		if prev.size() == cur.size():
+			frames += 1
+			var axes: Array = []
+			for b in cur.size():
+				var qa: Quaternion = prev[b]
+				var qb: Quaternion = cur[b]
+				if qa.dot(qb) < 0.0:
+					qb = -qb                                  # q and -q are the same turn: measure the short way round
+				var dq: Quaternion = qb * qa.inverse()
+				var ang: float = rad_to_deg(2.0 * acos(clampf(absf(qa.dot(qb)), 0.0, 1.0))) / DT
+				var ax: Vector3 = dq.get_axis() if dq.get_angle() > 1e-4 else Vector3.ZERO
+				axes.append([ax, ang])
+				var n: String = sk.get_bone_name(b)
+				peak[n] = maxf(float(peak.get(n, 0.0)), ang)
+				if prev_axis.size() == cur.size():
+					var pa: Array = prev_axis[b]
+					if ang > RICH_SPIKE_DPS and float(pa[1]) > RICH_SPIKE_DPS and (pa[0] as Vector3).dot(ax) < -0.5:
+						spikes[n] = int(spikes.get(n, 0)) + 1
+						if spike_log.size() < 6 and not n.contains("Index") and not n.contains("Middle") and not n.contains("Ring") and not n.contains("Pinky") and not n.contains("Thumb"):
+							spike_log.append("t %.2f stage %s st %.2f clip %s %s %.0f->%.0f deg/s" % [i * DT, str(c._intro.stage if c._intro else -1), c._intro.stage_time() if c._intro else -1.0, rich.current_clip(), n, float(pa[1]), ang])
+			prev_axis = axes
+			for b in cur.size():
+				var degf: float = float(axes[b][1]) * DT
+				if degf > 30.0 and pops.size() < 12:
+					var ikd: String = ""
+					if c._case != null:
+						for sd in c._case._ik:
+							var ik: Ep2ArmIK = c._case._ik[sd]
+							ikd += " %s inf %.2f short %.2f tgt %s" % [sd, ik.influence, ik.shortfall, str(ik.target_world.snapped(Vector3.ONE * 0.01))]
+					pops.append("t %.2f stage %s st %.2f clip %s %s %.0f deg |%s" % [i * DT, str(c._intro.stage if c._intro else -1), c._intro.stage_time() if c._intro else -1.0, rich.current_clip(), sk.get_bone_name(b), degf, ikd])
+					break
+		prev = cur
+	var top: Array = []
+	for n in peak:
+		top.append([float(peak[n]), n])
+	top.sort()
+	top.reverse()
+	print("  B6 rich peak deg/s: ", str(top.slice(0, 8)))
+	print("  B6 rich reversal spikes: ", str(spikes), " stage ", str(c._intro.stage if c._intro else -1), " frames ", frames)
+	print("  B6 rich pops (> 30 deg in one frame): ", "\n    ".join(pops))
+	print("  B6 rich reversals: ", "\n    ".join(spike_log))
+	check("B6 Rich: his right hand stays on the Sharps' grip whenever it is out of the case (within 3 cm, %d frames)" % grip_frames,
+		Ep2SpatialFit.report("armory_intro", "rich", "hand_contact_right", grip_worst, grip_frames > 30 and grip_worst <= 3.0), "worst %.1f cm at %s" % [grip_worst, grip_at])
+	check("B6 Rich: the Sharps goes onto his hand bone where it is, no jump (within 1.5 cm)",
+		Ep2SpatialFit.report("armory_intro", "rich", "swap_jump", swap_jump, swap_jump >= 0.0 and swap_jump <= 1.5), "%.1f cm" % swap_jump)
+	check("B6 Rich: no bone snaps more than 30 degrees in one frame (a pop the eye reads as a twitch)",
+		Ep2SpatialFit.report("rich_intro", "rich", "pops", float(pops.size()), pops.is_empty()), "%d pops" % pops.size())
+	var total: int = 0
+	for n in spikes:
+		total += int(spikes[n])
+	check("B6 Rich: no twitch (bone reversing at > %d deg/s) over 25 s of the lit-case intro" % int(RICH_SPIKE_DPS),
+		Ep2SpatialFit.report("rich_intro", "rich", "reversal_spikes", float(total), total == 0), "%d spikes %s" % [total, str(spikes)])
+	c.queue_free()
+	await get_tree().process_frame
+
+
 ## B10 (2026-11-29 brief: "check the woods floor and the road for any leaves or foliage that still hover"): every scattered fern in the
 ## wood (the builder's own placement records: MultiMesh transforms read back as identity headless) has its lowest point on or in the
 ## forest floor under it - never above. Measured 2026-11-30: 12149 ferns, all 5 cm into the ground; nothing hovered.
@@ -483,8 +609,8 @@ func _horse_drinks() -> void:
 ## bottle mouth 3.8 cm off the glass's axis; stranger hovers 3.0-4.7 cm over the grip, skin 0.8 cm from it at the grip and aimed, gun 0.0 cm
 ## from the baked aim. On master's gold_town.gd all 15 of these checks FAIL (no clips, no rig).
 const BAR_SAMPLES := 48
-const BAR_STRETCH_CM := 25.0     # his fused hands webbed 60-87 cm before _cut_webs; a raised arm stretches the armpit ~22
-const DUEL_STRETCH_CM := 20.0    # least-squares weights tore the elbow 25-27 cm; arms flung overhead stretch the armpit ~17
+const BAR_STRETCH_CM := 13.0     # fused hands webbed 60-87 cm before _cut_webs; noisy arm weights tore his elbow 20+ cm before _smooth_arm_weights (now ~11)
+const DUEL_STRETCH_CM := 11.0    # least-squares weights tore the elbow 25-27 cm; a hard arm/torso line stretched the shoulder 17 (now ~9)
 const BAR_TOP_Y := 1.2          # the saloon bar's top (Twn_Bar's flat top, measured 2026-11-30)
 func _duel_and_bar_arms() -> void:
 	var town: GoldTownChamber = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
