@@ -107,8 +107,11 @@ func _process_modification() -> void:
 		grip = fore_at - axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
 	else:
 		# carry: low ready across the body - butt by the right hip, muzzle forward-left and up; aim: butt in the right shoulder pocket
-		var carry_axis: Vector3 = (fwd * 0.78 + left * 0.42 + up * 0.46).normalized()
-		var carry_grip: Vector3 = rsh - up * 0.60 * h + fwd * 0.30 * h + left * 0.06 * h
+		# port arms (B1 2026-12-01): diagonal across his chest, muzzle up past his LEFT shoulder (dir.y 0.87) - the shoulder-carried,
+		# always-visible rifle of the 2026-10 hideout ruling (tests/ep2_hideout_corrections), now held in both hands. The earlier low-ready
+		# (muzzle forward, dir.y 0.46) pointed it at whoever stood in front of him.
+		var carry_axis: Vector3 = (fwd * 0.18 + left * 0.46 + up * 0.87).normalized()
+		var carry_grip: Vector3 = rsh - up * 0.66 * h + fwd * 0.34 * h + left * 0.16 * h
 		var w: float = clampf(weight, 0.0, 1.0)
 		axis = carry_axis.slerp(aim_dir, w).normalized()
 		var butt_aim: Vector3 = rsh + fwd * 0.10 * h + left * 0.07 * h - up * 0.07 * h
