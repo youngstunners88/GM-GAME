@@ -129,6 +129,16 @@
       "name": "Sarah (ElevenLabs premade) - the General Store's keeper, who sells jam",
       "source": "Premade voice, unused elsewhere in the bank (2026-11-25); custom slots are full",
       "out_dir": "src/episode2/audio/town_main"
+    },
+    "gate_chris": {
+      "voice_id": "o3VpiaQ9JcGIFpOrkHHf",
+      "name": "Cowboy Chris - Thick Southern Accent",
+      "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02). A library voice: the free elevenlabs.logan.key account cannot speak it over the API (402), so it was added to the paid elevenlabs.key account and recorded there"
+    },
+    "gate_wyatt": {
+      "voice_id": "YXpFCvM1S3JbWEJhoskW",
+      "name": "Wyatt - Wise Rustic Cowboy",
+      "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02); on the elevenlabs.key account (verified via read-only voice API)"
     }
   },
   "lines_pending_second_account": [],
@@ -1184,6 +1194,21 @@
       "speaker": "storekeeper",
       "text": "Every jar's sealed proper, wax and cloth. You take your pick.",
       "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "gate_chris_hold",
+      "speaker": "gate_chris",
+      "text": "Hold it right there, rider. These grounds are for claim holders - you take your number at the door."
+    },
+    {
+      "id": "gate_wyatt_iron",
+      "speaker": "gate_wyatt",
+      "text": "Easy with that iron, son. Hammer's crew's been sniffing round all week. Nobody walks in here shooting."
+    },
+    {
+      "id": "gate_chris_through",
+      "speaker": "gate_chris",
+      "text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through."
     }
   ],
   "greetings": {

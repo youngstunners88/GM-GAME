@@ -570,6 +570,7 @@ static func lend(folk: Ep2TownFolk, src_path: String, clips: Dictionary) -> void
 func _people() -> void:
 	renegade = _person(RENEGADE, RENEGADE_MARK, 1.82)
 	renegade.name = "Renegade"
+	renegade.turn_rate = 3.2                         # C10: a host turns with presence, not the 7/s whip (probe: 7.9 rad/s)
 	lend(renegade, JACK, {"Cheer": "cheer", "Clap": "clap", "Agree": "agree"})   # his own Idle/Talk/Greet/Point; the floor-work gestures lent
 	# Founder 2026-11-16: his arms folded into the torso. The same per-instance arm override that fixed Utah (gold_town.gd): this copy only.
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(renegade)
@@ -909,7 +910,7 @@ func _panic() -> void:
 		if folk.dead:
 			continue
 		folk.face_point(jack.position)
-		folk.play_clip("Alert")
+		folk.hold_clip("Alert")                       # held, not one frame (C10)
 		if runners.has(folk) or folk.position.y > 0.5 or not inside(folk.position):
 			continue                                     # running / on the bleachers / outside: they only turn
 		var away: Vector3 = (folk.position - Vector3(block.x, folk.position.y, block.z)) * Vector3(1, 0, 1)
@@ -1086,7 +1087,7 @@ func _flee() -> void:
 		for f in _crowd:
 			if not (f as Ep2TownFolk).dead:
 				(f as Ep2TownFolk).face_point(jack.position)
-				(f as Ep2TownFolk).play_clip("Alert")
+				(f as Ep2TownFolk).hold_clip("Alert")      # held: play_clip alone lasted one frame (C10)
 		return
 	jack.walk_clip = "Run"
 	jack.walk_path([Vector3(-9.8, 0.12, SIDE_DOOR_Z - 0.6), Vector3(-W * 0.5 - 1.5, 0.12, SIDE_DOOR_Z), Vector3(-W * 0.5 - 9.0, 0, SIDE_DOOR_Z + 9.0),
@@ -1094,7 +1095,7 @@ func _flee() -> void:
 	for f in _crowd:
 		if not (f as Ep2TownFolk).dead:
 			(f as Ep2TownFolk).face_point(jack.position)
-			(f as Ep2TownFolk).play_clip("Alert")
+			(f as Ep2TownFolk).hold_clip("Alert")      # held: play_clip alone lasted one frame (C10)
 
 
 ## The room's frame: `p` the player (local), `fwd` his view direction (local).
@@ -1130,7 +1131,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				_line = due
 				if not renegade.dead:
 					_say(CALLS[_line], CALL_GAP - 0.3)
-					renegade.play_clip(["Greet", "Point", "Cheer"][_line])
+					renegade.gesture(["Greet", "Point", "Cheer"][_line])
 				_react()
 			var to_jack: Vector3 = jack.position + Vector3(0, 1.5, 0) - (p + Vector3(0, 1.5, 0))
 			var seen: bool = to_jack.length() < 16.0 and to_jack.normalized().dot(fwd.normalized()) > 0.93
@@ -1145,9 +1146,9 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 					_say(text, 3.7)
 				if _line == 1:
 					jack.face_point(p)
-					jack.play_clip("Talk")
+					jack.gesture("Talk")
 				if _line == 2:
-					renegade.play_clip("Point")
+					renegade.gesture("Point")
 					renegade.face_point(jack.position)
 			if _t > 3.9 * JACK_LINES.size():
 				if heist != null:
@@ -1176,7 +1177,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 					_say(AFTER_LINES[_line], 4.0)
 					if _line == 1:
 						renegade.face_point(Vector3(0, 0, 10))
-						renegade.play_clip("Cheer")
+						renegade.gesture("Cheer")
 						_react()
 						if grand != null: grand.shower()
 			if p.z < Z0 - 0.6 and _t > 1.0:
@@ -1248,8 +1249,8 @@ func _tick_reactions(delta: float) -> void:
 		var f: Ep2TownFolk = r[0]
 		_react_queue.remove_at(i)
 		if is_instance_valid(f) and not f.dead and phase in ["calls", "jack", "after"]:
-			if not f.play_clip(str(r[2]), randf_range(0.9, 1.12)):
-				f.play_clip("Clap")
+			if not f.gesture(str(r[2]), randf_range(0.9, 1.12)):
+				f.gesture("Clap")
 
 
 func _tick_servers(delta: float) -> void:

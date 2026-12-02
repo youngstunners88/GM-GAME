@@ -27,6 +27,7 @@ var _anim: AnimationPlayer = null
 var _rigged: bool = false
 var _clip: String = ""                               # the clip actually playing (lowercased)
 var _base_clip: String = "Idle"                      # what he holds when standing still
+var _gesture_left: float = 0.0                       # a one-shot gesture() still playing: the stand-still clip waits for it
 ## Armory autonomy (ep2-armory-npc-autonomy): the clip played while moving ("Walk", "StairsUp", "Carry"), a cross-fade between
 ## clips so nothing snaps, and optional height travel (stairs, the gallery) - all off by default so other folk are unchanged.
 var walk_clip: String = "Walk"
@@ -126,6 +127,21 @@ func play_clip(name: String, speed: float = 1.0) -> bool:
 			_anim.play(str(a), clip_blend if clip_blend > 0.0 else -1.0)
 			return true
 	return false
+
+
+## A one-shot gesture (a greeting, a point, a cheer, a clap): plays `name` through once, held for its own length, then eases back to the
+## clip he holds standing (blend `back` s). New Fixes C10 (2026-12-02): play_clip() alone was replaced by the stand-still clip on the very
+## next step, so every gesture showed for ONE frame - the auctioneer's "erratic" pops and the crowd's one-frame claps. Walking cancels it.
+func gesture(name: String, speed: float = 1.0, blend_in: float = 0.18) -> bool:
+	if not _rigged:
+		return false
+	var was: float = clip_blend
+	clip_blend = blend_in
+	var ok: bool = play_clip(name, speed)
+	clip_blend = was
+	if ok:
+		_gesture_left = maxf(0.1, (_anim.current_animation_length - 0.2) / maxf(speed, 0.05))
+	return ok
 
 
 func has_clips() -> bool:
@@ -439,7 +455,14 @@ func step(delta: float) -> void:
 	if _rigged:
 		# the clips carry the body: only the stride lift and a shot's recoil ride on top
 		var want: String = walk_clip if moving else _base_clip
-		if _clip != want.to_lower():
+		if _gesture_left > 0.0:
+			_gesture_left = 0.0 if moving else _gesture_left - delta
+			if _gesture_left <= 0.0 and not moving:
+				var was: float = clip_blend
+				clip_blend = maxf(clip_blend, 0.3)          # ease back into the stand, not a snap
+				play_clip(want)
+				clip_blend = was
+		elif _clip != want.to_lower():
 			play_clip(want)
 		if walk_clip_speed > 0.0:
 			_anim.speed_scale = clampf(_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0

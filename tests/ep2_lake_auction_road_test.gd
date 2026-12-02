@@ -598,6 +598,15 @@ func _ready() -> void:
 		% house._sitters.size(), seated_ok, str(seat_detail))
 	check("the clerk sits at his desk inside the door", house._sitters.any(func(r: Array) -> bool:
 		return (r[1] as Vector3).distance_to(Ep2AuctionHouse.CLERK_CHAIR) < 0.8))
+	# New Fixes C10 (founder 2026-11-29: "the auctioneer moves erratically"). Measured (auction_house_shot "jitter"): every gesture he made
+	# was replaced by Idle on the very next step - a one-frame pose pop per line, the crowd's claps the same. A gesture now plays through.
+	var ren_gesture: String = "-"
+	if house.renegade != null and house.renegade.has_clips() and house.renegade.gesture("Greet"):
+		for i in 12:
+			house.renegade.step(1.0 / 60.0)
+		ren_gesture = house.renegade.current_clip()
+	check("the auctioneer's gesture plays through, not one frame (Greet after 0.2 s: %s)" % ren_gesture,
+		house.renegade == null or not house.renegade.has_clips() or ren_gesture == "greet")
 	var band_ok: bool = str(Ep2AuctionHouse.BAND[0][0]) == Ep2Extras.BAND_LEAD and Ep2AuctionHouse.BAND.size() == 5
 	# New Fixes C9 (founder 2026-11-29, replacing the 11-16 floor spot): the band plays ON the stage, on the half where the XAUt crate stood;
 	# the crate moved to the other half. Every player stands on the deck, on the crate's old side, clear of the lip's fire jets.
@@ -667,6 +676,23 @@ func _ready() -> void:
 	road._player_pos = road.from_house(Vector3(0.0, 0, 8.0))
 	_advance(road, 0.2)
 	check("inside the hall Renegade starts calling (HALL)", road.get_beat_name() == "HALL" and house.phase == "calls", road.get_beat_name())
+	# New Fixes C10: the band's hands are on their instruments: each wrist on its grip target after the arm IK ran (Skeleton3D.skeleton_updated)
+	for bm in house._band:
+		var pl0: Node = bm.get_node_or_null("Plays")
+		if pl0 != null:
+			pl0.contact_gap()
+	for i in 20:                                     # the hall is playing (calls): frames for the skeletons and their IK to pose
+		await get_tree().process_frame
+	var worst_gap: float = 0.0
+	var gaps_seen: int = 0
+	for bm in house._band:
+		var pl1: Node = bm.get_node_or_null("Plays")
+		if pl1 != null:
+			for sd in pl1.contact_gap():
+				gaps_seen += 1
+				worst_gap = maxf(worst_gap, float(pl1.contact_gap()[sd]))
+	check("the band's hands are on their instruments (worst wrist %.1f cm from its grip, %d hands measured)" % [worst_gap * 100.0, gaps_seen],
+		(house._band.is_empty() or gaps_seen >= 6) and worst_gap <= 0.03)
 	check("in the hall the crowd murmurs under the auctioneer, swelling on arrival (never above bed + swell)",
 		house.murmur_target() > house.MURMUR_BED - 0.01 and house.murmur_target() <= house.MURMUR_BED + house.MURMUR_SWELL + 0.01, str(house.murmur_target()))
 	# 2026-11-17 grand event: the GM logo over the block and on both walls, fire, and the flame jets erupt on the calls

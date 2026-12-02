@@ -105,6 +105,20 @@ func _ready() -> void:
 			["c11_clerk_desk", road.from_house(Vector3(-6.2, 0, 6.6)), aim2.call(Vector3(-6.2, 0, 6.6), Vector3(-9.6, 0, 4.4)), -0.15, 0.4],
 			["c11_lots_upstage", road.from_house(Vector3(-3.0, 0, 20.0)), aim2.call(Vector3(-3.0, 0, 20.0), Vector3(-5.2, 0, 30.5)), 0.12, 0.4],
 			["c11_benches_close", road.from_house(Vector3(0.0, 0, 21.5)), aim2.call(Vector3(0.0, 0, 21.5), Vector3(0.0, 0, 15.0)), -0.15, 0.4]]
+	if OS.get_cmdline_user_args().has("c10"):      # New Fixes C10: each player from 1.8 m on the stage boards; Renegade mid-gesture
+		shots = []
+		for row in Ep2AuctionHouse.BAND:
+			var at3 := Vector3(float(row[1]), 0, float(row[2]))
+			var dir3: Vector3 = (Vector3(0.0, 0, 20.0) - at3).normalized()
+			var eye3: Vector3 = at3 + dir3 * 1.8
+			eye3.z = maxf(eye3.z, 24.6)                  # on the deck
+			var e3: Vector3 = road.from_house(eye3)
+			var t3: Vector3 = road.from_house(at3)
+			shots.append(["c10_%s" % (str(row[3]).to_lower() if str(row[3]) != "" else "lead"), e3, atan2(t3.x - e3.x, t3.z - e3.z), -0.12, 0.4])
+		var re: Vector3 = road.from_house(Vector3(0.45, 0, 21.4))
+		var rt: Vector3 = road.from_house(Vector3(0.45, 0, 25.3))
+		for k in [["c10_renegade_greet", 0.4], ["c10_renegade_point", 6.3], ["c10_renegade_cheer", 12.1]]:
+			shots.append([k[0], re, atan2(rt.x - re.x, rt.z - re.z), 0.22, k[1]])
 	if OS.get_cmdline_user_args().has("c9"):       # New Fixes C9: the band on the stage's right half, the XAUt crate moved to its left
 		var aim := func(eye_l: Vector3, at_l: Vector3) -> float:
 			var e: Vector3 = road.from_house(eye_l)
@@ -198,6 +212,31 @@ func _ready() -> void:
 	if OS.get_cmdline_user_args().has("topdown"):   # floor plan from the rafters: where people stand, the aisle, the exit lane (crowd layout)
 		shots = [["80_floor_plan_front", road.from_house(Vector3(0.0, 13.0, 9.0)), road.ROAD_YAW, -1.25, 0.6],
 			["81_floor_plan_back", road.from_house(Vector3(0.0, 13.0, 20.0)), road.ROAD_YAW, -1.3, 0.2]]
+	if OS.get_cmdline_user_args().has("jitter"):    # New Fixes C10: measure the auctioneer (run headless with --fixed-fps 30)
+		await _jitter(road)
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("contact"):   # New Fixes C10: the band's wrist-to-grip gaps over 8 s of playing (rendered: skeletons pose)
+		road._player_pos = road.from_house(Vector3(0.4, 0, 18.0))
+		var gaps := {}
+		for i in 240:
+			road.step(1.0 / 30.0)
+			await get_tree().process_frame
+			if i < 20:
+				continue
+			for bf in road.house()._band:
+				var pl: Node = bf.get_node_or_null("Plays")
+				if pl == null:
+					continue
+				var g: Dictionary = pl.contact_gap()
+				for sd in g:
+					var key: String = "%s/%s" % [bf.name, sd]
+					var acc: Array = gaps.get(key, [0.0, 0.0, 0])
+					gaps[key] = [maxf(acc[0], g[sd]), acc[1] + g[sd], acc[2] + 1]
+		for key in gaps:
+			print("CONTACT %s max %.1f cm mean %.1f cm" % [key, gaps[key][0] * 100.0, gaps[key][1] / maxf(1, gaps[key][2]) * 100.0])
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("strips"):
 		await _strips(road)
 		get_tree().quit()
@@ -274,3 +313,58 @@ func _strips(road: Node) -> void:
 				await get_tree().process_frame
 			vp.get_texture().get_image().save_png("%s/strip_%s_%02d.png" % [_out, row[0], f])
 		print("STRIP ", row[0], " phase=", hz.phase)
+
+
+## New Fixes C10 probe: 40 s of the hall at 30 fps, Renegade's root, yaw and head/hands sampled every frame. Prints every frame where his head
+## or a hand jumps faster than a person moves, with the clip playing, so the cause (a clip swap, a facing snap, the arm override) is named.
+func _jitter(road: Node) -> void:
+	var house: Node = road.house()
+	road._player_pos = road.from_house(Vector3(0.4, 0, 18.0))
+	var ren: Ep2TownFolk = house.renegade
+	var sk: Skeleton3D = ren.model.find_children("*", "Skeleton3D", true, false)[0]
+	var bones := {"Head": sk.find_bone("Head"), "RightHand": sk.find_bone("RightHand"), "LeftHand": sk.find_bone("LeftHand"), "Hips": sk.find_bone("Hips")}
+	var prev := {}
+	var prev_yaw: float = ren.global_rotation.y
+	var events: Array = []
+	var worst := {}
+	var dt: float = 1.0 / 30.0
+	for i in 1200:
+		road.step(dt)
+		await get_tree().process_frame
+		var yaw: float = ren.global_rotation.y
+		var yaw_rate: float = absf(angle_difference(prev_yaw, yaw)) / dt
+		prev_yaw = yaw
+		var clip: String = ren._clip
+		var ap: AnimationPlayer = ren.anim_player()
+		for b in bones:
+			var p: Vector3 = (sk.global_transform * sk.get_bone_global_pose(int(bones[b]))).origin
+			if prev.has(b) and i > 3:
+				var v: float = p.distance_to(prev[b]) / dt
+				worst[b] = maxf(float(worst.get(b, 0.0)), v)
+				var limit: float = 1.4 if b == "Head" or b == "Hips" else 3.0
+				if v > limit:
+					events.append("t=%.2f %s %.2f m/s clip=%s ap=%s@%.2f yaw_rate=%.1f phase=%s" % [i * dt, b, v, clip,
+						ap.current_animation if ap else "-", ap.current_animation_position if ap and ap.current_animation != "" else -1.0, yaw_rate, house.phase])
+			prev[b] = p
+		var rel_head: Vector3 = sk.get_bone_global_pose(int(bones["Head"])).origin
+		var rel_hand: Vector3 = sk.get_bone_global_pose(int(bones["RightHand"])).origin
+		if prev.has("rh") and i > 3:
+			var unit_s: float = sk.global_transform.basis.get_scale().y
+			var vr: float = rel_hand.distance_to(prev["rh"]) * unit_s / dt
+			var vh: float = rel_head.distance_to(prev["rhd"]) * unit_s / dt
+			worst["rel_hand"] = maxf(float(worst.get("rel_hand", 0.0)), vr)
+			worst["rel_head"] = maxf(float(worst.get("rel_head", 0.0)), vh)
+			if vr > 2.5 or vh > 0.8:
+				events.append("t=%.2f REL hand %.2f head %.2f m/s clip=%s ap=%s@%.2f" % [i * dt, vr, vh, clip, ap.current_animation if ap else "-",
+					ap.current_animation_position if ap and ap.current_animation != "" else -1.0])
+		prev["rh"] = rel_hand
+		prev["rhd"] = rel_head
+		if clip != str(prev.get("clip", "")):
+			events.append("t=%.2f CLIP %s -> %s (ap %s) pos=%s" % [i * dt, prev.get("clip", ""), clip, ap.current_animation if ap else "-", ren.position])
+			prev["clip"] = clip
+		if yaw_rate > 3.0 and i > 3:
+			events.append("t=%.2f YAW %.1f rad/s clip=%s" % [i * dt, yaw_rate, clip])
+	print("JITTER worst m/s: ", worst)
+	print("JITTER events: ", events.size())
+	for e in events.slice(0, 60):
+		print("  ", e)

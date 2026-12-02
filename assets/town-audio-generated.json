@@ -2775,5 +2775,41 @@
     "model_id": "eleven_v4",
     "seconds": 4.305,
     "start_seconds": 0
+  },
+  "gate_wyatt_iron": {
+    "source_hash": "5a9b860340fad361d707a5e29cb6b0b207cfc70d92f50a99c71c0a4d8d921892",
+    "processing_version": 2,
+    "sha256": "e60f376865622e2e6c95d37e8975db4a0b1169683cb45b530f9efc495f9a4e5f",
+    "bytes": 38609,
+    "text": "Easy with that iron, son. Hammer's crew's been sniffing round all week. Nobody walks in here shooting.",
+    "speaker": "gate_wyatt",
+    "voice_id": "YXpFCvM1S3JbWEJhoskW",
+    "model_id": "eleven_v4",
+    "seconds": 6.905,
+    "start_seconds": 0
+  },
+  "gate_chris_hold": {
+    "source_hash": "84783f4a76cddbbb01365d57de6d74671adcf335ed655081dbd77b718f5c5e79",
+    "processing_version": 2,
+    "sha256": "522ad9e71b9d515d34b7337d3448827028b1de84f8df483cb15d08b5582ed0ea",
+    "bytes": 29694,
+    "text": "Hold it right there, rider. These grounds are for claim holders - you take your number at the door.",
+    "speaker": "gate_chris",
+    "voice_id": "o3VpiaQ9JcGIFpOrkHHf",
+    "model_id": "eleven_v4",
+    "seconds": 5.105042,
+    "start_seconds": 0
+  },
+  "gate_chris_through": {
+    "source_hash": "2daa2e43c06011544e4a49703734b6d2d0ed7678b586fa1e1d9034eec0e76e1d",
+    "processing_version": 2,
+    "sha256": "61fce2af7783edc6ab35a5b144c1e68addbcf75bbc46138a9aae216d3dcdbe66",
+    "bytes": 25601,
+    "text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through.",
+    "speaker": "gate_chris",
+    "voice_id": "o3VpiaQ9JcGIFpOrkHHf",
+    "model_id": "eleven_v4",
+    "seconds": 4.305,
+    "start_seconds": 0
   }
 }

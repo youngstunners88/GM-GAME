@@ -1537,6 +1537,30 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/town_store_jam_1.ogg"
+	},
+	"gate_chris_hold": {
+		"speaker": "gate_chris",
+		"text": "Hold it right there, rider. These grounds are for claim holders - you take your number at the door.",
+		"seconds": 5.105042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/gate_chris_hold.ogg"
+	},
+	"gate_wyatt_iron": {
+		"speaker": "gate_wyatt",
+		"text": "Easy with that iron, son. Hammer's crew's been sniffing round all week. Nobody walks in here shooting.",
+		"seconds": 6.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/gate_wyatt_iron.ogg"
+	},
+	"gate_chris_through": {
+		"speaker": "gate_chris",
+		"text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through.",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/gate_chris_through.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

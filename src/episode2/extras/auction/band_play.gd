@@ -34,6 +34,7 @@ var bow: Node3D
 var grip: float = 1.0
 
 var _sk: Skeleton3D
+var last_wrists: Dictionary = {}  # "Left"/"Right" -> the wrist target this frame (C10 contact check)
 var _ik: Dictionary = {}          # "Left"/"Right" -> Ep2ArmIK
 var _bones: Dictionary = {}
 var _t: float = 0.0
@@ -311,6 +312,7 @@ func _process(delta: float) -> void:
 	var wr: Vector3 = rw if wrap_r else _wrist("Right", rw)
 	(_ik["Left"] as Ep2ArmIK).target_world = wl
 	(_ik["Right"] as Ep2ArmIK).target_world = wr
+	last_wrists = {"Left": wl, "Right": wr}
 	for side in _ik:
 		(_ik[side] as Ep2ArmIK).influence = grip
 	if _aim != null:
@@ -319,6 +321,27 @@ func _process(delta: float) -> void:
 		_aim.palm["Left"] = pl if pl != Vector3.ZERO else lw - wl + (lw - _bone("LeftArm")) * 0.15
 		_aim.palm["Right"] = pr if pr != Vector3.ZERO else rw - wr + (rw - _bone("RightArm")) * 0.15
 		_aim.influence = grip * 0.85
+
+
+## New Fixes C10 contact check: how far each WRIST bone actually is from where the grip wants it (m), after the skeleton has posed.
+## An arm that cannot reach (the instrument placed beyond the shoulder) or an IK that never ran shows here as a gap.
+## Read after the modifiers ran (Skeleton3D.skeleton_updated): outside that signal Godot 4.3 reports the clip's pose, not the IK's.
+func contact_gap() -> Dictionary:
+	if _sk != null and not _sk.skeleton_updated.is_connected(_measure_gap):
+		_sk.skeleton_updated.connect(_measure_gap)
+	return _gap
+
+
+var _gap: Dictionary = {}
+
+
+func _measure_gap() -> void:
+	if _sk == null or last_wrists.is_empty():
+		return
+	for side in last_wrists:
+		var b: int = _find(_sk, side + "Hand")
+		if b >= 0:
+			_gap[side] = (_sk.global_transform * _sk.get_bone_global_pose(b)).origin.distance_to(last_wrists[side])
 
 
 func _place(piece: Node3D, X: Vector3, Y: Vector3, Z: Vector3, origin: Vector3, u: float) -> void:
