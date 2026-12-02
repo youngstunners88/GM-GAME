@@ -29,7 +29,9 @@ const STAGE_X := 6.5
 const STAGE_H := 1.1
 const STAGE_RISER := STAGE_H / 4.0
 const XAUT_PROTOCOL_URL := "https://mine4gold.app"
-const XAUT_CRATE_POS := Vector3(3.2, STAGE_H, 27.2)
+## New Fixes C9 (founder 2026-11-29: "place the band on the stage where the XAUT is and the XAUT on the opposite side of the stage"):
+## the crate moves to the stage's other (left) half, mirrored; the band plays on the right half where it stood.
+const XAUT_CRATE_POS := Vector3(-3.2, STAGE_H, 27.2)
 const XAUT_INTERACT_RANGE := 1.75
 const XAUT_OPEN_COOLDOWN_MS := 1500
 const RAIL_Z := 12.0
@@ -94,15 +96,18 @@ const SERVERS := [
 	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],   # 2026-11-29: 0.75 m clear of the doorman, not 0.4
 ]
 
-## The band (founder 2026-11-16): five, stage-left on the open floor in front of the stage, the woman who sings a step forward.
-## [model, x, z, instrument piece ("" = none), hand bone, prop offset, prop rotation]. Off the centre aisle and clear of the bidders.
+## The band (founder 2026-11-16; New Fixes C9 2026-11-29: on the STAGE, on its right half where the XAUt crate stood): five in an arc, the
+## woman who sings at the front nearest the room (2.3 m behind the lip's fire jets, spectacle.gd JET_Z 24.3), the upright bass at the back
+## by the curtain; clear of the right-hand steps' landing (x > 5.2, z < 26), the brazier (5.7, 24.55),
+## the lectern and the heist's pot (front left). [model, x, z, instrument piece ("" = none), hand bone, prop offset, prop rotation].
 const BAND := [
-	[Ep2Extras.BAND_LEAD, -7.4, 21.4, "", "", Vector3.ZERO, Vector3.ZERO],
-	[Ep2Extras.BAND_FIDDLE, -9.0, 20.8, "Auc_Fiddle", "LeftHand", Vector3(0, 0.04, 0.02), Vector3(-70, 0, 20)],
-	[Ep2Extras.BAND_GUITAR, -8.8, 22.3, "Auc_Banjo", "LeftHand", Vector3(0, 0.04, 0.03), Vector3(0, 0, 110)],
-	[Ep2Extras.BAND_BASS, -6.1, 22.5, "Auc_Bass", "LeftHand", Vector3(0, 0.0, 0.08), Vector3(0, 0, 180)],
-	[Ep2Extras.BAND_HARMONICA, -5.5, 21.0, "Auc_Harmonica", "RightHand", Vector3(0, 0.05, 0.03), Vector3(0, 90, 0)],
+	[Ep2Extras.BAND_LEAD, 2.7, 26.6, "", "", Vector3.ZERO, Vector3.ZERO],
+	[Ep2Extras.BAND_FIDDLE, 4.2, 27.4, "Auc_Fiddle", "LeftHand", Vector3(0, 0.04, 0.02), Vector3(-70, 0, 20)],
+	[Ep2Extras.BAND_GUITAR, 5.3, 28.9, "Auc_Banjo", "LeftHand", Vector3(0, 0.04, 0.03), Vector3(0, 0, 110)],
+	[Ep2Extras.BAND_BASS, 3.9, 30.4, "Auc_Bass", "LeftHand", Vector3(0, 0.0, 0.08), Vector3(0, 0, 180)],
+	[Ep2Extras.BAND_HARMONICA, 2.4, 29.0, "Auc_Harmonica", "RightHand", Vector3(0, 0.05, 0.03), Vector3(0, 90, 0)],
 ]
+const BAND_Y := STAGE_H + 0.02                       # they stand on the stage's boards
 const BAND_PLAY := "res://src/episode2/extras/auction/band_play.gd"
 const SPECTACLE := "res://src/episode2/extras/auction/spectacle.gd"
 const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # five more people in the hall (MPFB2, streamed)
@@ -307,10 +312,10 @@ func _shell() -> void:
 	_kit = (load(KIT) as PackedScene).instantiate() as Node3D
 	_kit_piece("Auc_Building", Vector3.ZERO)
 	_kit_piece("Auc_Stage", Vector3.ZERO)
-	_xaut_crate = _kit_piece("Auc_Strongbox", XAUT_CRATE_POS, 0.3)
+	_xaut_crate = _kit_piece("Auc_Strongbox", XAUT_CRATE_POS, -0.3)              # mirrored with it (C9): angled to the room
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
-	_label("XAUT", XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI + 0.3, 28)
+	_label("XAUT", XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3, 28)
 	_label("AUCTION HOUSE", Vector3(0, 10.55, Z0 - 0.2), PI, 150)
 	var banner: MeshInstance3D = MeshInstance3D.new()
 	var quad := BoxMesh.new()
@@ -667,7 +672,7 @@ func _build_band() -> void:
 		return
 	for row in BAND:
 		var lead: bool = _band.is_empty()
-		var f: Ep2TownFolk = _person(str(row[0]), Vector3(row[1], 0.12, row[2]), 1.66 if lead else 1.78)
+		var f: Ep2TownFolk = _person(str(row[0]), Vector3(row[1], BAND_Y, row[2]), 1.66 if lead else 1.78)
 		f.name = "Band%d" % _band.size()
 		f.looping_clips.assign(["Idle", "Play", "Talk"])
 		f.face_point(BAND_FACE)
@@ -688,7 +693,7 @@ func _build_band() -> void:
 				_attach(f, str(row[3]), row[5], row[6], str(row[4]))
 		_band.append(f)
 	# one soft warm pool on them; the block stays the brightest place in the room (stage pool 2.4, key 6.0)
-	_light(Vector3(-7.5, 2.2, 21.0), 0.8, 5.0, Color(1.0, 0.76, 0.5))
+	_light(Vector3(3.8, 3.6, 27.6), 0.8, 5.5, Color(1.0, 0.76, 0.5))       # over them on the stage (C9)
 
 
 ## A dressed copy of a kit piece, not yet parented (null when the kit lacks it).

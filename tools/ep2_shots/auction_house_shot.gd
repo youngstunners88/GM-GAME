@@ -92,6 +92,16 @@ func _ready() -> void:
 			["26_gold_shower", road.from_house(Vector3(0.0, 0, 15.0)), road.ROAD_YAW, 0.15, 0.2, "shower"],
 			["27_bass_harmonica", road.from_house(Vector3(-4.0, 0, 20.4)), road.ROAD_YAW - 1.25, -0.12, 0.4],
 			["28_fiddle_banjo", road.from_house(Vector3(-7.0, 0, 18.4)), road.ROAD_YAW - 0.35, -0.1, 0.4]]
+	if OS.get_cmdline_user_args().has("c9"):       # New Fixes C9: the band on the stage's right half, the XAUt crate moved to its left
+		var aim := func(eye_l: Vector3, at_l: Vector3) -> float:
+			var e: Vector3 = road.from_house(eye_l)
+			var t: Vector3 = road.from_house(at_l)
+			return atan2(t.x - e.x, t.z - e.z)
+		shots = [["c9_stage_wide", road.from_house(Vector3(0.0, 0, 9.0)), road.ROAD_YAW, 0.1, 0.4],
+			["c9_band_on_stage", road.from_house(Vector3(0.5, 0, 19.0)), aim.call(Vector3(0.5, 0, 19.0), Vector3(3.9, 0, 27.6)), 0.14, 0.4],
+			["c9_xaut_left", road.from_house(Vector3(-1.5, 0, 20.5)), aim.call(Vector3(-1.5, 0, 20.5), Vector3(-3.2, 0, 27.2)), 0.16, 0.4],
+			["c9_stage_top", road.from_house(Vector3(0.0, 6.5, 20.5)), road.ROAD_YAW, -0.75, 0.4],
+			["c9_band_later", road.from_house(Vector3(0.5, 0, 19.0)), aim.call(Vector3(0.5, 0, 19.0), Vector3(3.9, 0, 27.6)), 0.14, 0.4, "wait"]]
 	if OS.get_cmdline_user_args().has("band"):      # each player face on from 2.3 m: are both hands on the instrument?
 		shots = []
 		for row in Ep2AuctionHouse.BAND:

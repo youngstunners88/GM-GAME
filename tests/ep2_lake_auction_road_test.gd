@@ -572,9 +572,17 @@ func _ready() -> void:
 	check("the band is five, or not there at all (never a part-band or stand-in faces)",
 		house._band.size() == (5 if Ep2AuctionHouse.band_ready() else 0), "%d players, ready=%s" % [house._band.size(), Ep2AuctionHouse.band_ready()])
 	var band_ok: bool = str(Ep2AuctionHouse.BAND[0][0]) == Ep2Extras.BAND_LEAD and Ep2AuctionHouse.BAND.size() == 5
+	# New Fixes C9 (founder 2026-11-29, replacing the 11-16 floor spot): the band plays ON the stage, on the half where the XAUt crate stood;
+	# the crate moved to the other half. Every player stands on the deck, on the crate's old side, clear of the lip's fire jets.
 	for row in Ep2AuctionHouse.BAND:
-		band_ok = band_ok and float(row[1]) < -3.0 and float(row[2]) < house.STAGE_Z0 and float(row[2]) > house.RAIL_Z
-	check("the band's marks: the woman who sings leads, all five stage-left of the aisle, on the floor in front of the stage", band_ok)
+		band_ok = band_ok and float(row[1]) > 1.0 and absf(float(row[1])) < house.STAGE_X - 0.6 and float(row[2]) > house.STAGE_Z0 + 2.0 \
+			and float(row[2]) < house.STAGE_Z1 - 0.8
+	check("the band's marks: the woman who sings leads, all five on the stage's band half, 2 m+ behind the lip's fire jets", band_ok)
+	check("the XAUt crate is on the stage's other half, across the auctioneer from the band", Ep2AuctionHouse.XAUT_CRATE_POS.x < -1.0
+		and absf(Ep2AuctionHouse.XAUT_CRATE_POS.y - house.STAGE_H) < 0.01)
+	var bf: Ep2TownFolk = house._band[0] if not house._band.is_empty() else null
+	check("...and the band stands on the stage's boards, not the floor under them", bf == null or absf(bf.position.y - house.STAGE_H) < 0.1,
+		"%.2f" % (bf.position.y if bf else -1.0))
 	var aisle_ok: bool = true
 	for zi in range(2, 24):
 		var a: Vector3 = house.collide(Vector3(0, 0, float(zi)))
