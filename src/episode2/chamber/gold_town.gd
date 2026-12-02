@@ -366,6 +366,11 @@ const DEPART_HORSE := Ep2LakeRoad.ORIGIN
 ## The town -> wood hand-over line (Ep2WorldRoutes: below it the woods room takes him) and how far the town lets him walk toward it.
 const WOODS_LINE_Z := 1150.0
 const WOODS_RETURN_MIN_Z := 1146.0
+## The town room's east edge (x), and the step out round the Reserve's lot (Ep2 stockpile_site: plinth x 34.1..41.9, z 1481.1..1489.9)
+## so Lil Blunt can walk right round its back (New Fixes C3). Open desert out there; the scrub keeps clear of it (STOCKPILE_CLEAR).
+const EAST_EDGE := 40.0
+const RESERVE_LOT_EAST := 44.5
+const RESERVE_LOT_Z := Vector2(1477.0, 1494.0)
 var _woods_return_open: bool = false
 
 
@@ -3581,7 +3586,10 @@ func _collide(p: Vector3) -> Vector3:
 	# The approach yard is always open. North of it, the road back into the wood opens once the wood he came out of is kept
 	# (open_woods_return): Ep2WorldRoutes hands him to the real woods room at WOODS_LINE_Z, on foot or riding (founder 2026-11-29).
 	var north: float = WOODS_RETURN_MIN_Z if _woods_return_open else Ep2StableYard.PADDOCK.position.y - 2.0
-	return Vector3(clampf(c.x, -40.0, 40.0), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
+	# The room's east edge steps out round the Reserve's lot (New Fixes C3: "walk around the entire Reserve building"): the Reserve's
+	# plinth runs to x 41.9, past the old flat x 40 edge, so its back was outside the walkable room.
+	var east: float = RESERVE_LOT_EAST if c.y > RESERVE_LOT_Z.x and c.y < RESERVE_LOT_Z.y else EAST_EDGE
+	return Vector3(clampf(c.x, -40.0, east), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
 
 
 # --- the saloon's side ladder (founder 2026-11-21; skill ep2-saloon-roof-access) --------------------------------------------------
