@@ -890,7 +890,7 @@ const ROOM_DETAIL: Array = [
 	["Bldg_Jail", "Twn_CoffeePot", Vector3(-2.78, 0.75, -0.95), 2.2, Vector2.ZERO],
 	["Bldg_Jail", "Twn_Bucket", Vector3(-3.25, 0.0, -0.35), 0.7, Vector2(0.34, 0.34)],
 	["Bldg_Jail", "Twn_TinPlate", Vector3(-1.15, 0.0, -5.3), 0.4, Vector2.ZERO],
-	["Bldg_Jail", "Twn_Broom", Vector3(3.3, 0.0, -0.32), -0.4, Vector2.ZERO, -0.21],
+	["Bldg_Jail", "Twn_Broom", Vector3(3.15, 0.0, -0.32), -0.4, Vector2.ZERO, -0.21],
 	["Bldg_Jail", "Twn_Spittoon", Vector3(2.75, 0.0, -3.25), 0.5, Vector2.ZERO],
 	# Rich & Utah's two-storey Armory (only when it is drawn; founder: "more furniture, cases, racks, subtle detail; denser but readable"):
 	# a gunsmith's bench with its vise and a barrel in the jaws under the back gallery (its lamp hangs over it), a crate with an ammo box
@@ -922,20 +922,22 @@ const CLOCK_PIVOT := Vector3(0.0, 0.70, 0.05)   # the regulator's pendulum pivot
 ## `props` takes the walk footprints of the new floor pieces (Ep2GoldTown.collide).
 static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array = []) -> void:
 	var rooms: Array = [
-		["Bldg_Certificates", "Int_Counter", Vector3(0.6, 0.0, -4.6), 0.0], ["Bldg_Certificates", "Int_Shelves", Vector3(0.6, 0.0, -8.6), 0.0],
+		["Bldg_Certificates", "Int_Counter", Vector3(0.6, 0.0, -4.6), 0.0], ["Bldg_Certificates", "Int_Shelves", Vector3(0.6, 0.0, -8.42), 0.0],
 		["Bldg_Certificates", "Int_Desk", Vector3(-2.3, 0.0, -7.0), 0.0], ["Bldg_Certificates", "Int_Stove", Vector3(-3.0, 0.0, -2.4), 0.0],
-		["Bldg_Saloon", "Bar_Counter", Vector3(-1.0, 0.0, -9.0), 0.0], ["Bldg_Saloon", "Bar_BackShelf", Vector3(-1.0, 0.0, -11.6), 0.0],
+		["Bldg_Saloon", "Bar_Counter", Vector3(-1.0, 0.0, -9.0), 0.0], ["Bldg_Saloon", "Bar_BackShelf", Vector3(-1.0, 0.0, -11.44), 0.0],
 		["Bldg_Saloon", "Bar_Piano", Vector3(4.9, 0.0, -10.6), -PI * 0.5],
 		["Bldg_Saloon", "Bar_Table", Vector3(-3.2, 0.0, -3.6), 0.0], ["Bldg_Saloon", "Bar_Table", Vector3(3.6, 0.0, -3.0), 0.0],
 		["Bldg_Saloon", "Bar_Table", Vector3(3.8, 0.0, -6.8), 0.0],
 		# the armory: counter, wall racks, a revolver case, the lit long-rifle case, a powder keg
 		# the walk-in shops (streamed kit only: these pieces exist in town_kit2): general store, hotel, assay office
-		["Bldg_A", "Gen_Counter", Vector3(1.2, 0.0, -4.0), 0.0], ["Bldg_A", "Gen_Shelves", Vector3(0.0, 0.0, -7.6), 0.0],
-		["Bldg_A", "Gen_FloorGoods", Vector3(-2.2, 0.0, -2.0), 0.0],
+		# (New Fixes C2: the back-wall fittings and the General store's floor goods sat flush with or proud of the outside wall faces -
+		# their plank backs read as boarded windows in image09; moved in to the inner faces, tests/ep2_town_roofs_test)
+		["Bldg_A", "Gen_Counter", Vector3(1.2, 0.0, -4.0), 0.0], ["Bldg_A", "Gen_Shelves", Vector3(0.0, 0.0, -7.42), 0.0],
+		["Bldg_A", "Gen_FloorGoods", Vector3(-1.88, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Desk", Vector3(-1.4, 0.0, -5.4), 0.0], ["Bldg_B", "Hotel_Stairs", Vector3(2.95, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Lounge", Vector3(-2.3, 0.0, -2.1), PI * 0.5],
 		["Bldg_C", "Assay_Counter", Vector3(0.0, 0.0, -3.8), 0.0], ["Bldg_C", "Assay_Furnace", Vector3(-1.85, 0.0, -6.7), 0.0],
-		["Bldg_C", "Assay_Shelves", Vector3(1.4, 0.0, -7.6), 0.0],
+		["Bldg_C", "Assay_Shelves", Vector3(1.4, 0.0, -7.42), 0.0],
 		["Bldg_Armory", "Arm_Counter", Vector3(0.6, 0.0, -4.4), 0.0], ["Bldg_Armory", "Arm_Rack", Vector3(-3.4, 0.0, -7.4), PI * 0.5],
 		["Bldg_Armory", "Arm_Rack", Vector3(3.4, 0.0, -7.4), -PI * 0.5], ["Bldg_Armory", "Arm_Case", Vector3(-1.4, 0.0, -6.6), 0.0],
 		["Bldg_Armory", "Arm_SniperCase", Vector3(1.8, 0.0, -7.8), 0.0], ["Bldg_Armory", "Arm_PowderKeg", Vector3(-3.2, 0.0, -2.2), 0.0],

@@ -28,6 +28,9 @@ func _ready() -> void:
 		["armory_side_lane", L.call("Bldg_Armory", Vector3(-13.0, 2.0, 6.0)), L.call("Bldg_Armory", Vector3(0.0, 8.0, -5.0))],
 		["armory_back", L.call("Bldg_Armory", Vector3(9.0, 3.0, -22.0)), L.call("Bldg_Armory", Vector3(0.0, 8.0, -6.0))],
 		["armory_above", L.call("Bldg_Armory", Vector3(14.0, 18.0, 8.0)), L.call("Bldg_Armory", Vector3(0.0, 7.5, -6.0))],
+		["windows_left_row_back_image09", Vector3(-22.0, 1.7, 1419.0), Vector3(-13.0, 2.4, 1430.0)],
+		["windows_right_row_side", Vector3(18.0, 1.7, 1442.0), Vector3(12.0, 2.6, 1430.0)],
+		["windows_street_front", Vector3(-2.0, 1.7, 1440.0), Vector3(-9.0, 2.6, 1430.0)],
 		["street_above", Vector3(0.0, 26.0, 1400.0), Vector3(0.0, 4.0, 1432.0)],
 	]
 	for v in views:

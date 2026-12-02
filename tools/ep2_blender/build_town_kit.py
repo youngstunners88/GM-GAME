@@ -59,6 +59,8 @@ mat("Glass", (0.08, 0.09, 0.10), 0.1, 0.0)
 mat("GlassDay", (0.40, 0.50, 0.55), 0.06, 0.0)      # openings pass: window glass that reads as glass in daylight (not a dark sticker)
 mat("Dark", (0.025, 0.02, 0.016), 0.95, 0.0)       # the shaded room behind the glass of buildings with no interior
 mat("Shutter", (0.16, 0.30, 0.20), 0.85, 0.0)
+mat("Curtain", (0.78, 0.66, 0.50), 0.95, 0.0)        # New Fixes C2: cream calico curtains, gathered behind every pane
+mat("CurtainRed", (0.52, 0.16, 0.11), 0.9, 0.0)      # ...and a valance across the top
 mat("Bottle", (0.25, 0.14, 0.05), 0.15, 0.0)
 # shop interiors (founder 2026-10-24: "the interiors of the buildings in the town ... aren't detailed enough"): goods read by colour
 for n, c, r, mt in [("TinRed", (0.55, 0.10, 0.07), 0.45, 0.6), ("TinBlue", (0.10, 0.20, 0.42), 0.45, 0.6), ("TinYellow", (0.70, 0.55, 0.12), 0.45, 0.6),
@@ -134,6 +136,17 @@ class Piece:
         bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
         self._merge(bm, tmp)
 
+    def quad(self, m, size, centre):
+        """One flat quad (size x, y) at centre, facing game +z (out of the front plane) at the current placement: cheap one-sided
+        dressing seen from outside only, such as the curtains behind the glass (New Fixes C2: 4 vertices, not a box's 24)."""
+        bm = self._bm(m)
+        tmp = bmesh.new()
+        hx, hy = size[0] / 2, size[1] / 2
+        cx, cy, cz = centre
+        vs = [tmp.verts.new(G(self._pc((cx + dx, cy + dy, cz)))) for dx, dy in ((-hx, -hy), (hx, -hy), (hx, hy), (-hx, hy))]
+        tmp.faces.new(vs)
+        self._merge(bm, tmp)
+
     def _merge(self, bm, tmp):
         me = bpy.data.meshes.new("t")
         tmp.to_mesh(me)
@@ -205,7 +218,7 @@ def wall_holes(p, m, u0, u1, h, holes, place):
             place(m, ua, ub, v, h)
 
 
-def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=False, lintel=None):
+def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=False, lintel=None, closed=False):
     """A real window in a hole of the front plane (z = zf .. zf - T): pale reveal frame lining the hole, a recessed pane of day-glass,
     a muntin cross, a projecting sill and head, open shutters flush to the wall either side, optionally a dark room behind (no interior)."""
     P = "PaintWhite"
@@ -228,6 +241,15 @@ def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=
             p.box("Shutter", (0.40, h, 0.05), (x + sx * (w / 2 + 0.24), y, zf + 0.03))
             for k in range(3):
                 p.box("Trim", (0.34, 0.025, 0.02), (x + sx * (w / 2 + 0.24), y - h / 2 + 0.25 + k * (h - 0.5) / 2, zf + 0.065))
+    # New Fixes C2 (founder 2026-11-29, image09: "windows look boarded shut"): an empty dark pane reads as a board. Every window gets
+    # cream curtains gathered to both sides (the middle stays clear, so a lit room or the shop's interior still shows) and a red
+    # valance across the top, just inside the glass, in the room behind the wall.
+    zc = zf - T - 0.05
+    if closed:      # a fitting stands right behind this pane (a stove, a stair, a back bar): the curtains are drawn across it
+        p.quad("Curtain", (w - 0.12, h - 0.16), (x, y - 0.02, zc))
+    for sx in (-1, 1) if not closed else ():
+        p.quad("Curtain", ((w - 0.14) * 0.3, h - 0.2), (x + sx * (w - 0.14) * 0.35, y - 0.04, zc))
+    p.quad("CurtainRed", (w - 0.08, 0.2), (x, y + h / 2 - 0.17, zc + 0.01))
     if backing:
         p.box("Dark", (w - 0.1, h - 0.1, 0.03), (x, y, zf - T - 0.45))
 
@@ -264,12 +286,15 @@ def door_unit(p, x, w, hgt, style, zf=0.0):
 
 
 def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wall="Siding", wins=(), upper_wins=(), door_style=None,
-          side_wins=True, back_wins=True, door_h=2.5):
+          side_wins=True, back_wins=True, door_h=2.5, closed=()):
     """The walls of a building whose front plane is z = 0 and back is z = -d. Every opening is a real hole in the wall (wall_holes):
     the door in the front, ground and upper windows, and (side_wins) windows in both side walls and (back_wins) the back, so the
     building reads as inhabited from the lane and from behind."""
     hw = w / 2
     style = door_style or ("open" if open_door else "shut")
+
+    def shut(cx, cy, cz):           # New Fixes C2: is this window one with a fitting right behind it (curtains drawn)?
+        return any(abs(cx - a) < 0.3 and abs(cy - b) < 0.3 and abs(cz - c) < 0.3 for a, b, c in closed)
     ww, wh = 0.95, 1.45
     front = [(door_x, door_h / 2, door_w, door_h)]
     front += [(x, 1.6, ww, wh) for x in wins] + [(x, h - 1.6, ww, wh) for x in upper_wins]
@@ -279,9 +304,9 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
     wall_holes(p, mat_wall, -hw, hw, h, front, fplace)
     door_unit(p, door_x, door_w, door_h, style)
     for x in wins:
-        window(p, x, 1.6, ww, wh, 0.0, backing=not interior)
+        window(p, x, 1.6, ww, wh, 0.0, backing=not interior, closed=shut(x, 1.6, 0.0))
     for x in upper_wins:
-        window(p, x, h - 1.6, ww, wh, 0.0, backing=not interior)
+        window(p, x, h - 1.6, ww, wh, 0.0, backing=not interior, closed=shut(x, h - 1.6, 0.0))
     # side + back walls with their own openings
     zs = [-d * 0.30, -d * 0.68] if side_wins else []
     sholes = [(z, 1.6, ww, wh) for z in zs] + ([(z, h - 1.6, ww, wh) for z in zs] if h > 5.5 else [])
@@ -291,7 +316,7 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
         wall_holes(p, mat_wall, -d, 0.0, h, sholes, splace)
         for z, y, _, _ in sholes:
             p.place(sx * math.pi / 2, (sx * hw, 0.0, z))
-            window(p, 0.0, y, ww, wh, 0.0, shutters=False, sill_out=0.08, backing=not interior)
+            window(p, 0.0, y, ww, wh, 0.0, shutters=False, sill_out=0.08, backing=not interior, closed=shut(sx * hw, y, z))
             p.place()
     bholes = [(-hw * 0.5, 1.6, ww, wh), (hw * 0.5, 1.6, ww, wh)] if back_wins else []
 
@@ -300,7 +325,7 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
     wall_holes(p, mat_wall, -hw, hw, h, bholes, bplace)
     for x, y, _, _ in bholes:
         p.place(math.pi, (x, 0.0, -d))
-        window(p, 0.0, y, ww, wh, 0.0, shutters=False, sill_out=0.06, backing=not interior)
+        window(p, 0.0, y, ww, wh, 0.0, shutters=False, sill_out=0.06, backing=not interior, closed=shut(x, y, -d))
         p.place()
     # floor, ceiling, gable roof behind the false front
     p.box("Planks", (w, 0.2, d), (0.0, 0.1 - 0.2, -d / 2))
@@ -362,12 +387,13 @@ def porch(p, w, depth=2.6, h=3.0, posts=4, steps=True):
             p.box("Planks", (1.8, 0.16, 0.35), (0.0, 0.16 * (k + 0.5), depth + 0.18 + 0.35 * (1 - k)))
 
 
-def building(name, w, d, storeys, h_front, sign_word=None, door_open=False, interior=False, balcony=False, mat_wall="Siding", door_style=None):
+def building(name, w, d, storeys, h_front, sign_word=None, door_open=False, interior=False, balcony=False, mat_wall="Siding", door_style=None,
+             back_wins=True, closed=()):
     p = Piece(name)
     h = 3.6 * storeys
     wins = (-w / 2 + 1.3, w / 2 - 1.3) if w > 6.5 else ()
     shell(p, w, d, h, 1.5 if not balcony else 1.9, 0.0, door_open, interior, mat_wall, wins,
-          tuple(-w / 2 + 1.1 + i * (w - 2.2) / 2 for i in range(3)) if storeys > 1 else (), door_style=door_style)
+          tuple(-w / 2 + 1.1 + i * (w - 2.2) / 2 for i in range(3)) if storeys > 1 else (), door_style=door_style, back_wins=back_wins, closed=closed)
     false_front(p, w, h_front, sign_word, h + (h_front - h) * 0.5 if h_front > h + 1.0 else h - 0.9, min(w - 1.2, 6.0), 1.0, mat_wall, y0=h)
     porch(p, w)
     if balcony:
@@ -383,11 +409,16 @@ def building(name, w, d, storeys, h_front, sign_word=None, door_open=False, inte
 
 
 # --- the street ---------------------------------------------------------------------------------------------------------------
-building("Bldg_Certificates", 8.0, 9.0, 2, 9.4, "CERTIFICATES", door_open=True, interior=True).build()
-building("Bldg_Saloon", 12.0, 12.0, 2, 9.6, "SALOON", door_open=True, interior=True, balcony=True, door_style="batwing").build()
-building("Bldg_A", 7.0, 8.0, 1, 6.2, "GENERAL", door_open=True, interior=True).build()     # walk-in shops (2026-10-24)
-building("Bldg_B", 8.0, 9.0, 2, 8.6, "HOTEL", door_open=True, interior=True).build()
-building("Bldg_C", 6.0, 8.0, 1, 5.6, "ASSAY", door_open=True, interior=True).build()
+# closed=: the panes with a fitting right behind them (tests/ep2_town_roofs_test finds them in the furnished town): curtains drawn
+building("Bldg_Certificates", 8.0, 9.0, 2, 9.4, "CERTIFICATES", door_open=True, interior=True, closed=((-4.0, 1.6, -2.7), (2.0, 1.6, -9.0))).build()   # the stove, the shelves
+building("Bldg_Saloon", 12.0, 12.0, 2, 9.6, "SALOON", door_open=True, interior=True, balcony=True, door_style="batwing",
+         closed=((-3.0, 1.6, -12.0),)).build()                                                                                   # the back bar
+# New Fixes C2 (image09 "boarded" windows): the General store's wall of goods (Gen_Shelves, 4.6 m) and the assay office's shelves and
+# furnace stand against the back wall, so the back windows showed the plank backs of the fittings - boards. A wall of goods has no window.
+building("Bldg_A", 7.0, 8.0, 1, 6.2, "GENERAL", door_open=True, interior=True, back_wins=False).build()     # walk-in shops (2026-10-24)
+building("Bldg_B", 8.0, 9.0, 2, 8.6, "HOTEL", door_open=True, interior=True,
+         closed=((4.0, 1.6, -2.7), (4.0, 1.6, -6.12))).build()                                                                   # the stair
+building("Bldg_C", 6.0, 8.0, 1, 5.6, "ASSAY", door_open=True, interior=True, back_wins=False).build()
 building("Bldg_D", 9.0, 9.0, 2, 9.0, "AUCTIONS").build()
 building("Bldg_E", 7.0, 8.0, 1, 6.0, "STATS").build()
 building("Bldg_F", 8.0, 9.0, 2, 8.4, "RESERVE").build()
