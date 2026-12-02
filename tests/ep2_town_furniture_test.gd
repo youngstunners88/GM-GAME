@@ -146,11 +146,11 @@ func _ready() -> void:
 	var col: Dictionary = Ep2GoldTown.build(visuals, true)
 	var town: Node3D = visuals.get_child(0) as Node3D
 	var replaced := {"Int_Counter_Bldg_Certificates": ["Twn_Counter", "Bldg_Certificates", Vector3(0.6, 0.0, -4.6), 0.0],
-		"Int_Shelves_Bldg_Certificates": ["Twn_Pigeonholes", "Bldg_Certificates", Vector3(0.6, 0.0, -8.6), 0.0],
+		"Int_Shelves_Bldg_Certificates": ["Twn_Pigeonholes", "Bldg_Certificates", Vector3(0.6, 0.0, -8.42), 0.0],   # C2: moved in off the outside face
 		"Int_Desk_Bldg_Certificates": ["Twn_Desk", "Bldg_Certificates", Vector3(-2.3, 0.0, -7.0), 0.0],
 		"Int_Stove_Bldg_Certificates": ["Twn_Stove", "Bldg_Certificates", Vector3(-3.0, 0.0, -2.4), 0.0],
 		"Bar_Counter_Bldg_Saloon": ["Twn_Bar", "Bldg_Saloon", Vector3(-1.0, 0.0, -9.0), 0.0],
-		"Bar_BackShelf_Bldg_Saloon": ["Twn_BackBar", "Bldg_Saloon", Vector3(-1.0, 0.0, -11.6), 0.0],
+		"Bar_BackShelf_Bldg_Saloon": ["Twn_BackBar", "Bldg_Saloon", Vector3(-1.0, 0.0, -11.44), 0.0],      # C2: moved in off the outside face
 		"Bar_Piano_Bldg_Saloon": ["Twn_Piano", "Bldg_Saloon", Vector3(4.9, 0.0, -10.6), -PI * 0.5]}
 	var wrong: Array = []
 	for nm in replaced:
