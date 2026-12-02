@@ -553,6 +553,11 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_roofs_test.tscn > town-roofs-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc town-roofs-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -40; tail -12 town-roofs-tests.log; exit 1; }
           grep -q 'TOWN_ROOFS: 47 checks, 0 failed' town-roofs-tests.log || { echo "GATE_MISSING town-roofs-tests.log: TOWN_ROOFS: 47 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -30; tail -8 town-roofs-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-roofs-tests.log; then exit 1; fi
+          # New Fixes C7 (founder 2026-12-02, "the map is right, fix the world"): the auction road forks off the lake trail as the map
+          # draws it; world bearings match the region map; the grounds are marked from far off.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_fork_test.tscn > auction-fork-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-fork-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' auction-fork-tests.log | head -40; tail -12 auction-fork-tests.log; exit 1; }
+          grep -q 'EP2_AUCTION_FORK: 15 checks, 0 failed' auction-fork-tests.log || { echo "GATE_MISSING auction-fork-tests.log: EP2_AUCTION_FORK: 15 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' auction-fork-tests.log | head -30; tail -8 auction-fork-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' auction-fork-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
           grep -q 'EP2_QUAD_ROUTE: 9 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 9 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
@@ -731,7 +736,7 @@ jobs:
           # Founder playtest preset "dude" (2026-11-09): Dude's stables, every gun, 2000 rounds, 64 BTC; Save/Continue; no change without it.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_playtest_dude_test.tscn > playtest-dude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc playtest-dude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' playtest-dude-tests.log | head -40; tail -12 playtest-dude-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' playtest-dude-tests.log; then exit 1; fi
-          grep -q 'EP2_PLAYTEST_DUDE: 69 checks, 0 failed' playtest-dude-tests.log || { echo "GATE_MISSING playtest-dude-tests.log: EP2_PLAYTEST_DUDE: 69 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' playtest-dude-tests.log | head -30; tail -8 playtest-dude-tests.log; exit 1; }
+          grep -q 'EP2_PLAYTEST_DUDE: 71 checks, 0 failed' playtest-dude-tests.log || { echo "GATE_MISSING playtest-dude-tests.log: EP2_PLAYTEST_DUDE: 71 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' playtest-dude-tests.log | head -30; tail -8 playtest-dude-tests.log; exit 1; }
           # New Fixes B (founder 2026-11-29): characters on the ground they stand on - feet, hooves, hands on props, nobody floating or sunk;
           # the lake horse drinks IN the water (forefeet on the bed, muzzle on the surface). Pinned count: the probe cannot quietly lose checks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }

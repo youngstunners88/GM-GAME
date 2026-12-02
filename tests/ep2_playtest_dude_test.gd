@@ -133,39 +133,54 @@ func _test_auction_preset() -> void:
 		and s.armory.river_gear and s.armory.sniper_owned and GameManager.purse_balance("btc") >= 50)
 	check("he starts within a short walk of the signpost (%.1f m)" % lake.get_player_position().distance_to(LogansLakeChamber.AUCTION_SIGN),
 		lake.get_player_position().distance_to(LogansLakeChamber.AUCTION_SIGN) < 12.0)
-	# the ride: mount at the water, ride to the sign, the lake's own hand-over
+	# the ride (New Fixes C7, the region map): mount at the water, walk back off the shore onto the trail, ride to its fork, take the branch
 	for i in 30: lake.step(1.0 / 30.0)
 	lake._player_pos = lake.get_horse_node().position + Vector3(-1.2, 0, 0)
 	check("the horse is mountable", lake.can_mount_horse())
 	check("interact mounts it", lake.start_rig() and lake.is_riding_horse())
 	for i in 90: lake.step(1.0 / 30.0)
-	lake._player_pos = LogansLakeChamber.AUCTION_SIGN + Vector3(0.6, 0, 0.6)
+	check("the lake no longer hands him onto a road at its signpost", not lake._on_road_start())
+	lake._player_pos = LogansLakeChamber.SPAWN + Vector3(0.0, 0.0, -1.5)
+	lake._show_blocks_control = false
+	lake.set_move_input(Vector2(0, 1))                 # riding on, away from the water
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)
+	var trail := s.get_active() as LakeTrailChamber
+	check("walking back off the shore (a run loaded at the lake) builds the trail and starts him at its lake end, still mounted",
+		trail != null and trail._route_s > trail._route_total - 5.0 and trail.is_mounted(), str(s.get_active()))
+	if trail == null:
+		s.queue_free()
+		return
+	trail.set_physics_process(false)
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)
+	check("after day-88 the trail's fork to the auction is open", trail.auction_fork_open)
+	trail._place_at_distance(Ep2LakeRoad.FORK_S)
+	await get_tree().process_frame                  # the lake's own road build (freed when this trail was built) is gone by now
+	trail._tick_fork()
 	s._drive_prebuild(1.0e9)
-	check("the road to the auction is built behind the lake", s.is_prebuilt("auction_road"))
-	for i in 40: lake.preview_road(s._pb_node)     # the session copies the road in, a root per frame, while he is at the lake
-	var ahead: Node3D = lake._visuals.get_node_or_null("RoadAhead") as Node3D
-	# founder 2026-11-22 ("why are we teleporting to the auction road"): the road is THERE before he rides onto it
-	check("from the lake the road ahead is already in view (its strip and the ground past the lake)", ahead != null and ahead.visible
-		and ahead.find_child("AuctionRoad", true, false) != null and ahead.find_child("DesertBeyond", true, false) != null)
-	lake._look_yaw = Ep2LakeLandform.ROAD_YAW + 0.3
-	lake.step(1.0 / 30.0)
-	var cross_at: Vector3 = lake.get_player_position()
-	var cross_yaw: float = lake._look_yaw
-	var eye_before: Vector3 = lake.get_camera().global_position if lake.get_camera() != null else Vector3.INF
-	lake.step(1.0 / 30.0)                         # founder 2026-11-15: riding past the signpost IS leaving - no [E]
-	check("at the signpost the lake lets him leave for the auction, by riding, not by a key", lake._near_auction_sign() and lake._can_leave_for_auction() and s.get_active() is AuctionRoadChamber)
+	check("the road to the auction builds behind the trail as he nears the fork", s.is_prebuilt("auction_road"))
+	for i in 900: trail.preview_road(s._pb_node)       # one root child per frame, as the session copies it during the ~30 s ride back
+	var ahead: Node3D = trail._visuals.get_node_or_null("RoadAhead") as Node3D
+	# founder 2026-11-22 ("why are we teleporting") + 2026-11-29 ("shouldn't all of a sudden appear"): the road and the grounds are THERE
+	check("from the fork the road ahead and the grounds' far markers are already in view", ahead != null and ahead.visible
+		and ahead.find_child("AuctionRoad", true, false) != null and ahead.find_child("FarMarkers", true, false) != null)
+	trail._lane = trail._fork_side() * (LakeTrailChamber.FORK_TAKE + 0.6)
+	trail._show_blocks_control = false
+	trail.set_move_input(Vector2(0, 1))
+	trail._player_pos = Ep2LakeRoad.fork_point() + Vector3(-cos(trail._travel_yaw), 0.0, sin(trail._travel_yaw)) * trail._lane
+	var cross_at: Vector3 = trail.get_player_position()
+	var cross_yaw: float = trail._look_yaw
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)                   # founder 2026-11-15: riding onto the road IS leaving - no [E]
 	var road: AuctionRoadChamber = s.get_active() as AuctionRoadChamber
-	check("...and he is on the auction road, still in the saddle", road != null and road.is_mounted(), str(s.get_active()))
+	check("steering onto the branch at the fork takes him onto the auction road, still in the saddle", road != null and road.is_mounted(), str(s.get_active()))
 	if road != null:
-		var landed: Vector3 = AuctionRoadChamber.to_lake(road.get_player_position())
-		check("he lands exactly where he crossed the line, not at the road's own start (%.2f m)" % landed.distance_to(cross_at), landed.distance_to(cross_at) < 0.05)
-		check("...looking exactly where he looked (no gaze reset or clamp)", absf(angle_difference(road._look_yaw - AuctionRoadChamber.LAKE_YAW_DELTA, cross_yaw)) < 0.01)
-		road._update_camera(0.0)
-		var eye_after: Vector3 = AuctionRoadChamber.lake_xform().affine_inverse() * road.get_camera().global_position
-		check("the camera does not jump across the hand-over (%.2f m in the lake's frame)" % eye_after.distance_to(eye_before), eye_after.distance_to(eye_before) < 0.6)
-		check("the real lake stands behind him on the road (its shore, not a flat stand-in)", road._lake_root != null
-			and road._lake_root.find_child("ShoreAndMountain", true, false) != null and not (road._visuals.get_node("LakeBehind") as Node3D).visible
-			and not (road._visuals.get_node("Desert") as Node3D).visible)
+		var landed: Vector3 = AuctionRoadChamber.to_trail(road.get_player_position())
+		check("he lands exactly where he left the trail, not at the road's own start (%.2f m)" % landed.distance_to(cross_at), landed.distance_to(cross_at) < 0.05)
+		check("...looking exactly where he looked (shared axes: no turn, no reset)", absf(angle_difference(road._look_yaw, cross_yaw)) < 0.01)
+		check("the real trail stands behind him on the road (its road, not a stand-in)", road._lake_root != null and road._lake_root.name == "TrailBehindReal"
+			and road._lake_root.find_child("LakeTrail", true, false) != null and not (road._visuals.get_node("Desert") as Node3D).visible)
 	# a save at the warped lake is an ordinary after-day-88 lake checkpoint: Continue opens there again, signpost and all
 	s.queue_free()
 	await get_tree().process_frame
@@ -260,7 +275,8 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 	trail.debug_invulnerable = true
 	_built(s)
 	var left_yard: bool = true
-	for point in [Vector3(10,0,-9), Vector3(21,0,-9), Vector3(33,0,-10), Vector3(49,0,-48), Vector3(70,0,-82), Vector3(102,0,-119)]:
+	for i in range(1, 7):                                   # the survey's own points (C7 turned the road east past the yard's gate)
+		var point := Vector3(float(Ep2LakeRoad.POINTS[i].x), 0.0, float(Ep2LakeRoad.POINTS[i].y))
 		left_yard = _walk_to(trail, point, 20.0, 4.0) and left_yard
 	check("the horse can ride out of the ranch onto the trail", left_yard and not trail._in_departure_area)
 	trail._place_at_distance(trail.get_route_length() - 1.0)
@@ -335,9 +351,26 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 		if lake._mount_t < 0.0: break
 		lake.step(1.0 / 30.0)
 	check("...and he is up before riding on", lake._mount_t < 0.0, "%.2f" % lake._mount_t)
-	lake._player_pos = LogansLakeChamber.AUCTION_SIGN
-	lake.step(1.0 / 30.0)
-	check("the auction sign opens the road", s.get_active() is AuctionRoadChamber)
+	# C7: back off the shore onto the trail, down it to the fork, onto the branch (the region map's road)
+	lake._player_pos = LogansLakeChamber.SPAWN + Vector3(0.0, 0.0, -1.5)
+	lake._show_blocks_control = false
+	lake.set_move_input(Vector2(0, 1))
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)
+	var trail2 := s.get_active() as LakeTrailChamber
+	check("walking back off the shore he is on the trail again", trail2 != null)
+	if trail2 == null: return
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)
+	trail2._place_at_distance(Ep2LakeRoad.FORK_S)
+	trail2._tick_fork()
+	s._drive_prebuild(1.0e9)
+	trail2._lane = trail2._fork_side() * (LakeTrailChamber.FORK_TAKE + 0.6)
+	trail2._show_blocks_control = false
+	trail2.set_move_input(Vector2(0, 1))
+	s.world_routes.cooldown = 0
+	s.world_routes.tick(s, 0.1)
+	check("the trail's fork opens the road", s.get_active() is AuctionRoadChamber)
 	check("the real auction road and house are reachable", s.get_active() is AuctionRoadChamber and s._chain_id == "auction_road")
 
 

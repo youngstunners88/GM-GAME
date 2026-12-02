@@ -471,8 +471,8 @@ func _on_beat_entered(b: int) -> void:
 			_say("The shipment is downstream. Climb to the ridge to cover it.", 4.0)
 		Beat.ROAD:
 			_road_objective()
-			prebuild_requested.emit("auction_road")          # the road (and the auction grounds) build behind the lake: one-frame hand-over at the sign
-			_say("LOGAN: Day-eighty-eight's in, then. Your horse found the water before you did. The auction's a short ride east - go see who's taking numbers.", 7.5)
+			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there
+			_say("LOGAN: Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.", 10.0)
 
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control() or armory_open(): return false
@@ -896,12 +896,15 @@ func logan_is_drawing() -> bool: return _logan_draw_t >= 0.0
 func get_handoff() -> Dictionary:
 	var result: Dictionary = super.get_handoff()
 	result["ridge_from"] = _player_pos
+	if has_meta("to_trail_end"):                        # C7: walked back from a lake loaded without its trail (world_routes)
+		result["lake_end"] = true
+		result["lake_riding"] = is_riding_horse()
 	result["eye"] = eye_height
 	result["road_mounted"] = _riding
 	return result
 
 ## At the top of the shore path with the ridge not yet built: the root spends more of each frame on it (never seen when built early).
-func _wants_handoff() -> bool: return (_beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.river_gear and armory.day88_outflow_started and armory.sniper_owned) or (_beat == Beat.ROAD and _near_auction_sign() and _can_leave_for_auction())
+func _wants_handoff() -> bool: return _beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.river_gear and armory.day88_outflow_started and armory.sniper_owned   # (C7: no hand-over to the road at the lake)
 
 func staging_complete() -> bool: return _staged
 func staging_count() -> int: return _stage_calls
@@ -1221,7 +1224,8 @@ func _build_stock() -> void:
 	_visuals.add_child(_auction_sign)
 	_auction_sign.position = Vector3(AUCTION_SIGN.x, Ep2LakeLandform.drawn_height(AUCTION_SIGN.x, AUCTION_SIGN.z), AUCTION_SIGN.z)
 	var wood: StandardMaterial3D = _plain(Color(0.36, 0.24, 0.13), 0.9)
-	Ep2Signpost.standard(_auction_sign, "AUCTION GROUNDS  >", Vector3.ZERO, 0.0, 2.3, wood, 1.85, 0.46, 2.1, Color(0.95, 0.88, 0.7))
+	# C7: the auction road forks off the TRAIL (the region map); this post points him back down it
+	Ep2Signpost.standard(_auction_sign, "< AUCTION: TRAIL FORK", Vector3.ZERO, 0.0, 2.6, wood, 1.85, 0.46, 2.1, Color(0.95, 0.88, 0.7))
 	_auction_sign.visible = after_day88
 
 
@@ -1231,24 +1235,20 @@ func get_stock_count() -> int:
 
 func _road_objective() -> void:
 	if armory.horse_is_sound() or _horse_state == "dead":
-		_hud.objective = "Ride to the auction grounds · the signpost by the arrival path."
+		_hud.objective = "Ride back down the trail · the auction road forks off it, signposted."
 	else:
 		_hud.objective = "Your horse is shot · Logan's salve (0.5 BTC) here, or Dude's swap (1 BTC) back up the trail."
 
 
 ## The auction road leaves the path at its signpost (Ep2LakeLandform.ROAD_FROM, south-east through the lake's own cut). Once the signpost
 ## is up he may ride off the path onto the road's width; crossing its start line hands him to the road room, exactly where he is.
-func _on_road_band(p: Vector3) -> bool:
-	if _auction_sign == null or not _auction_sign.visible:
-		return false
-	var f: Vector2 = Ep2LakeLandform.road_frame(p.x, p.z)
-	return f.x >= -3.0 and f.x <= 12.0 and absf(f.y) <= AuctionRoadChamber.NEAR_LAKE_HALF
+func _on_road_band(_p: Vector3) -> bool:
+	return false                     # C7: no road leaves the lake any more (it forks off the trail)
 
 
+## C7: the road no longer leaves the lake (it forks off the trail, world_routes); nothing at the lake hands him onto it.
 func _on_road_start() -> bool:
-	var f: Vector2 = Ep2LakeLandform.road_frame(_player_pos.x, _player_pos.z)
-	# the line is half a metre before the signpost (road s START_S - 0.5); the road hands him back only a metre further behind it
-	return f.x >= -0.5 and f.x <= 12.0 and absf(f.y) <= AuctionRoadChamber.NEAR_LAKE_HALF + 0.5
+	return false
 
 
 ## THE ROAD AHEAD: once the road room is built behind the lake, its visuals are copied here in their place (the road strip, the open
