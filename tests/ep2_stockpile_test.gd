@@ -4,7 +4,8 @@ extends Node
 ## Main Street, clear of every building, door and the back-lot miners (who are all still there); the depot's open front is seen from
 ## the street; every worker stands clear of walls and props; the wheelbarrow loop never touches a wall, a prop or a worker; the barrows
 ## roll (wheel turning, hands on the grips), load at the ore pile and tip in the yard, stop for Lil Blunt, and gunfire stops everyone;
-## the Reserve is its own place, reachable on foot from the drop point, its door reads one line, and it blocks nothing on the way to
+## the Reserve is its own place, reachable on foot from the drop point, walkable all the way round (C3), its door reads one line, and
+## it blocks nothing on the way to
 ## the river, the railway and Fort Knox's hill.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
@@ -61,8 +62,48 @@ func _ready() -> void:
 	await _test_barrows(town, sp)
 	await _test_danger(sp)
 	_test_reserve(town, sp)
+	_test_walk_round(town)
 	await _test_auction_clap()
 	_done(town)
+
+
+## New Fixes C3 (founder 2026-11-29: "We need to be able to walk around the entire Reserve building"). Lil Blunt walks a closed loop
+## 1 m off the plinth on all four sides, through the town's own collision (_collide: walls, props, people and the room's edges), and
+## must reach every corner with no stuck frames. Before the fix the room's east edge (x 40) cut through the plinth (x 34.1..41.9), so
+## the back of the Reserve was outside the walkable world.
+func _test_walk_round(town: GoldTownChamber) -> void:
+	var xf: Transform3D = SITE.reserve_xform()
+	var pts: Array = _corners(xf, -SITE.RESERVE_HALF.x, SITE.RESERVE_HALF.x, -SITE.RESERVE_HALF.y, 0.4)
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for q in pts:
+		lo = Vector2(minf(lo.x, (q as Vector3).x), minf(lo.y, (q as Vector3).z))
+		hi = Vector2(maxf(hi.x, (q as Vector3).x), maxf(hi.y, (q as Vector3).z))
+	const OFF := 1.0
+	var door: Vector3 = xf * SITE.RESERVE_INSPECT
+	var loop: Array = [Vector3(lo.x - OFF, 0, lo.y - OFF), Vector3(hi.x + OFF, 0, lo.y - OFF), Vector3(hi.x + OFF, 0, hi.y + OFF),
+		Vector3(lo.x - OFF, 0, hi.y + OFF), door]
+	var p: Vector3 = door
+	var stuck: int = 0
+	var worst: float = 0.0
+	var east: float = -INF
+	for target in loop:
+		for i in 600:
+			var d: Vector3 = (target as Vector3) - p
+			d.y = 0.0
+			if d.length() < 0.05: break
+			var want: Vector3 = p + d.normalized() * minf(0.15, d.length())
+			var got: Vector3 = town._collide(want)
+			if Vector2(got.x - p.x, got.z - p.z).length() < 0.02:
+				stuck += 1
+			p = got
+			east = maxf(east, p.x)
+		var miss: float = Vector2(p.x - (target as Vector3).x, p.z - (target as Vector3).z).length()
+		worst = maxf(worst, miss)
+		print("    walk-round leg to %s ended at %s (%.2f m off)" % [target, p, miss])
+	check("C3: he walks all the way round the Reserve (every corner reached, 1 m off the plinth)", worst < 0.3, "worst %.2f m off" % worst)
+	check("C3: ...with no stuck frames on the loop", stuck == 0, "%d stuck" % stuck)
+	check("C3: ...and he really stood behind it (past its back wall)", east > hi.x + 0.5, "max x %.1f, back wall x %.1f" % [east, hi.x])
 
 
 func _done(town: Node) -> void:
