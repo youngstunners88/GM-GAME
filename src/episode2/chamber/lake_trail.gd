@@ -66,7 +66,8 @@ const BANDIT_SPECS: Array = [
 	{"s":448.0,"lat":10.0,"ambush":1},{"s":461.0,"lat":-11.0,"ambush":1},
 	{"s": 140.0, "lat": -8.5, "ambush": 0}, {"s": 151.0, "lat": 9.5, "ambush": 0},
 	{"s": 162.0, "lat": -11.0, "ambush": 0},
-	{"s": 176.0, "lat": 9.0, "ambush": 0}, {"s": 192.0, "lat": -8.0, "ambush": 0}, {"s": 315.0, "lat": 10.5, "ambush": 1},
+	# (C7: s 176 lat 9 -> 13: his cover stood in the auction fork's mouth; same s, same timing)
+	{"s": 176.0, "lat": 13.0, "ambush": 0}, {"s": 192.0, "lat": -8.0, "ambush": 0}, {"s": 315.0, "lat": 10.5, "ambush": 1},
 	{"s": 327.0, "lat": -9.0, "ambush": 1},
 	{"s": 352.0, "lat": -9.0, "ambush": 1}, {"s": 368.0, "lat": 11.0, "ambush": 1},
 	{"s": 405.0, "lat": -10.0, "ambush": 1}, {"s": 421.0, "lat": 9.0, "ambush": 1}, {"s": 339.0, "lat": 12.0, "ambush": 1},
@@ -105,6 +106,13 @@ var _departure_yard: Ep2StableYard = null
 var _return_crowd: Ep2TownPeople = null
 var _in_departure_area: bool = true
 var _lane: float = 0.0
+## THE FORK TO THE AUCTION (New Fixes C7): once the auction road is open (the lake has sent him on to it - world_routes sets this), the
+## lane on the branch's side widens to the branch at Ep2LakeRoad.FORK_S; steering out onto it (FORK_TAKE) takes him onto the road.
+const FORK_REACH := 7.0
+const FORK_LANE := 6.5
+const FORK_TAKE := 4.2
+var auction_fork_open: bool = false
+var _fork_prebuild_asked: bool = false
 var _travel_yaw: float = 0.0
 var _previous_travel_yaw: float = 0.0
 var _mounted: bool = true
@@ -324,8 +332,10 @@ func _build_lake_signpost() -> void:
 
 func _step_desert() -> void:
 	var meshes: Array = Ep2GoldTown.desert_meshes()
+	var branch: Array = []
+	for q in Ep2LakeRoad.branch_points(): branch.append(Vector2(q.x, q.z))     # C7: the auction fork's branch stays clear too
 	Ep2GoldTown.build_desert(_visuals, TRAIL_POINTS, -650.0, 300.0, meshes[0], meshes[1],
-		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), 365.0)
+		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), 365.0, [branch])
 
 
 func _step_lake() -> void:
@@ -341,6 +351,7 @@ func _step_lake() -> void:
 		var yaw: float=float(sample[1])
 		var side:=Vector3(-cos(yaw),0,sin(yaw))
 		var at: Vector3=(sample[0] as Vector3)+side*(11.0+float((i*7)%15))*(1.0 if i%2==0 else -1.0)
+		if Ep2LakeRoad.branch_dist(at)<8.0:continue      # C7: no tree stands on the auction fork's road
 		var local: Vector3=lake_transform().affine_inverse()*at
 		if local.x>=-130 and local.x<=170 and local.z>=-100 and local.z<=210:
 			at.y=Ep2LakeLandform.terrain_height(local.x,local.z)
@@ -937,9 +948,18 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
-	_say_trail_line("trail_lb_start")
-	# The next room starts building now, not when the horse reaches the shore.
-	prebuild_requested.emit("logans_lake")
+	var from_lake_end: bool = bool(handoff.get("lake_end", false))
+	if not from_lake_end:
+		_say_trail_line("trail_lb_start")
+		# The next room starts building now, not when the horse reaches the shore.
+		prebuild_requested.emit("logans_lake")
+	if from_lake_end:
+		# (the lake he walked out of is already in the world: nothing to build behind him, no "setting out" line; the fork builds the road)
+		# New Fixes C7: built fresh for a run loaded at the lake (no trail in the world yet) and walked into from the shore - he starts at
+		# the trail's lake end, as a ridden return from the lake does (world_routes.travel), and rides back down towards the fork.
+		set_return_mounted(bool(handoff.get("lake_riding", false)))
+		_place_at_distance(_route_total - 2.0)
+		_look_yaw = wrapf(float(handoff.get("yaw", _travel_yaw)) + lake_transform().basis.get_euler().y, -PI, PI)
 
 
 func has_player_control() -> bool:
@@ -1109,6 +1129,7 @@ func _fps_camera(_delta: float) -> void:
 # --- per-frame story -------------------------------------------------------------------------------------------------
 
 func _tick(delta: float) -> void:
+	_tick_fork()
 	_blend_lake_light()
 	_clear_lake_water()
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
@@ -1590,6 +1611,11 @@ func _route_s_lat(p: Vector3) -> Vector2:
 ## [min, max] lane: the trail's width, widened toward any gun lying beside this stretch.
 func _lane_bounds() -> Array:
 	var bounds: Array = [-LANE_LIMIT, LANE_LIMIT]          # not a Vector2: 32-bit would round past LANE_LIMIT
+	if _at_fork():
+		if _fork_side() > 0.0:
+			bounds[1] = FORK_LANE
+		else:
+			bounds[0] = -FORK_LANE
 	if _drops_root == null:
 		return bounds
 	for child in _drops_root.get_children():
@@ -1867,8 +1893,80 @@ func _blood(at: Vector3, dir: Vector3, body: Node3D) -> void:
 
 # --- hand-off and read-only state -------------------------------------------------------------------------------------
 
+## Which lane side the branch leaves on (+1 = the rider's right as he travels now).
+func _fork_side() -> float:
+	var right := Vector3(-cos(_travel_yaw), 0.0, sin(_travel_yaw))
+	return signf(right.dot(Vector3(sin(Ep2LakeRoad.FORK_YAW), 0.0, cos(Ep2LakeRoad.FORK_YAW))))
+
+
+func _at_fork() -> bool:
+	return auction_fork_open and absf(_route_s - Ep2LakeRoad.FORK_S) < FORK_REACH and not _in_departure_area
+
+
+## True once he has steered out onto the branch (world_routes hands him to the road, or takes_fork() resolves onto it the first time).
+func on_auction_fork() -> bool:
+	return _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
+
+
+## The road builds behind the trail as he rides back towards the fork (the first time; after that it is a parked world room).
+## Asked again every second while he is near (the session ignores a repeat, and a request made while another room's build is still being
+## freed would otherwise be lost for good - a run loaded at the lake frees the road the lake built when it builds this trail).
+var _fork_ask_t: float = 0.0
+func _tick_fork() -> void:
+	_fork_ask_t -= 1.0 / 30.0
+	if auction_fork_open and _fork_ask_t <= 0.0 and _route_s < Ep2LakeRoad.FORK_S + 260.0:
+		_fork_ask_t = 1.0
+		_fork_prebuild_asked = true
+		prebuild_requested.emit("auction_road")
+
+
+## THE ROAD AHEAD from the fork (C7, as the lake used to show it): once the road room is built behind the trail its visuals are copied here
+## where they stand in the world (the branch, the claim wagon, the auction grounds far off), one root child per frame.
+var _road_ahead: Node3D = null
+var _road_copied: Dictionary = {}
+func preview_road(room: Node) -> void:
+	var visuals: Node3D = room.get("_visuals")
+	if visuals == null:
+		return
+	if _road_ahead == null:
+		_road_ahead = Node3D.new()
+		_road_ahead.name = "RoadAhead"
+		_road_ahead.transform = AuctionRoadChamber.trail_xform().affine_inverse()
+		_visuals.add_child(_road_ahead)
+	for child in visuals.get_children():
+		if child.name in ["Desert", "LakeBehind", "DesertBeyond", "Player"] or _road_copied.has(child.get_instance_id()):
+			continue
+		var copy: Node = child.duplicate(0)            # visual hierarchy only; never run duplicated constructors
+		copy.process_mode = Node.PROCESS_MODE_DISABLED
+		_road_ahead.add_child(copy)
+		_road_copied[child.get_instance_id()] = copy
+		break
+
+
+## Back off the auction road onto the trail at the fork (world_routes, after travel()): on the branch's side of the lane where he came off
+## the road, not at Dude's departure area where travel() puts a rider by default.
+func from_auction_fork(p: Vector3) -> void:
+	_in_departure_area = false
+	_place_at_distance(Ep2LakeRoad.FORK_S)
+	var right := Vector3(-cos(_travel_yaw), 0.0, sin(_travel_yaw))
+	var centre: Vector3 = Ep2LakeRoad.fork_point()
+	_lane = clampf((p - centre).dot(right), -FORK_LANE, FORK_LANE)
+	_player_pos = centre + right * _lane
+	_player_pos.y = 0.0
+
+
+func take_fork() -> void:
+	if _resolved or not _handoff_ok():
+		return
+	_resolve({"next_chamber": "auction_road", "road_mounted": _mounted and _horse_hp > 0, "trail_fork": true, "companion": ""})
+
+
 func get_handoff() -> Dictionary:
 	var result: Dictionary = super.get_handoff()
+	result["trail_from"] = _player_pos
+	result["road_mounted"] = _mounted and _horse_hp > 0
+	result["yaw"] = _look_yaw
+	result["pitch"] = _look_pitch
 	result["horse"] = true
 	result["lake_yaw"] = wrapf(_look_yaw-lake_transform().basis.get_euler().y,-PI,PI)
 	result["lake_pitch"] = _look_pitch

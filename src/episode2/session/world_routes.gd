@@ -194,25 +194,37 @@ func tick(session: Node, delta: float) -> void:
    travel(session,"logans_lake",p-RiverCoverChamber.LAKE_OFFSET)
    return
  if id=="logans_lake" and p.z<LogansLakeChamber.SPAWN.z-0.7:
-  travel(session,"lake_trail",Vector3.ZERO)
+  if not travel(session,"lake_trail",Vector3.ZERO) and c._beat==LogansLakeChamber.Beat.ROAD:
+   # C7: a run loaded at the lake has no trail in the world yet, and the auction road forks off the trail: build it and start him at
+   # its lake end (LakeTrailChamber._on_setup "lake_end"), so the way to the auction is never a dead end
+   c.set_meta("to_trail_end",true)                 # read by the lake's get_handoff: the trail starts at its lake end, not at Dude's
+   c._resolve({"next_chamber":"lake_trail","companion":""})
   return
- # One world (founder 2026-11-17): the auction road is walked back to the lake, and ridden out again onto the same road.
- # Founder 2026-11-22 ("why are we teleporting to the auction road"): the same place on both sides of the line, the same gaze, and the
- # real lake behind him on the road (AuctionRoadChamber.lake_xform / adopt_lake). The lake hands over at START_S, the road back at LAKE_BACK_S.
- if id=="auction_road" and c.road_s(p)<AuctionRoadChamber.LAKE_BACK_S and rooms.has("logans_lake"):
-  var lake: Node=rooms.logans_lake.node
-  travel(session,"logans_lake",AuctionRoadChamber.to_lake(p))
-  lake._look_yaw-=AuctionRoadChamber.LAKE_YAW_DELTA
+ # One world (founder 2026-11-17, 11-22: no teleport, the same place on both sides of the line, the same gaze). New Fixes C7 (founder
+ # 2026-12-02, the region map): the auction road branches off the LAKE TRAIL at its fork (Ep2LakeRoad.FORK_S), no longer off the lake.
+ # The fork opens once the lake has sent him on to the auction (its ROAD beat) or the road is already a world room.
+ if id=="lake_trail":
+  c.auction_fork_open=rooms.has("auction_road") or (rooms.has("logans_lake") and rooms.logans_lake.node._beat==LogansLakeChamber.Beat.ROAD)
+ if id=="auction_road" and c.road_s(p)<AuctionRoadChamber.TRAIL_BACK_S and rooms.has("lake_trail"):
+  var trail: Node=rooms.lake_trail.node
+  travel(session,"lake_trail",AuctionRoadChamber.to_trail(p))
+  trail.from_auction_fork(AuctionRoadChamber.to_trail(p))
   return
- if id=="logans_lake" and rooms.has("auction_road") and c._on_road_start():
-  var road: Node=rooms.auction_road.node
-  var riding: bool=c.is_riding_horse()
-  travel(session,"auction_road",AuctionRoadChamber.from_lake(p))
-  road._look_yaw+=AuctionRoadChamber.LAKE_YAW_DELTA
-  road.adopt_lake(c)
-  road._mounted=riding
-  if riding:
-   road._hitched=false;road.eye_height=AuctionRoadChamber.MOUNTED_EYE;road.walk_speed=AuctionRoadChamber.MOUNTED_SPEED
+ if id=="lake_trail" and c.on_auction_fork():
+  if rooms.has("auction_road"):
+   var road: Node=rooms.auction_road.node
+   var riding: bool=c._mounted
+   travel(session,"auction_road",AuctionRoadChamber.from_trail(p))
+   road.adopt_trail(c)
+   road._mounted=riding
+   if riding:
+    road._hitched=false;road.eye_height=AuctionRoadChamber.MOUNTED_EYE;road.walk_speed=AuctionRoadChamber.MOUNTED_SPEED
+  else:
+   # the first time: the road was built behind the trail (one cut, Ep2SessionRoot). A trail revisited by travel() is not re-wired for
+   # its story resolve (it already resolved into the lake once), so its one hand-over to the road is wired here.
+   if not c.chamber_cleared.is_connected(session._on_chamber_cleared):
+    c.chamber_cleared.connect(session._on_chamber_cleared, CONNECT_ONE_SHOT)
+   c.take_fork()
   return
  if id=="lake_trail" and c._in_departure_area and p.z>TOWN_LINE_Z and rooms.has("gold_town"):
   travel(session,"gold_town",p+GoldTownChamber.DEPART_HORSE)

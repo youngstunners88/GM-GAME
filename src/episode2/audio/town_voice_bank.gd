@@ -1156,8 +1156,8 @@ const LINES: Dictionary = {
 	},
 	"logan_day88_in": {
 		"speaker": "logan",
-		"text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's a short ride east - go see who's taking numbers.",
-		"seconds": 7.805,
+		"text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.",
+		"seconds": 10.605,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_day88_in.ogg"
