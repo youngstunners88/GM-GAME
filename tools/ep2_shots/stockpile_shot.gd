@@ -14,6 +14,11 @@ const VIEWS: Array = [
 	["reserve", Vector3(33.0, 1.7, 1494.4), Vector3(38.0, 2.0, 1488.0)],
 	["reserve_door", Vector3(36.4, 1.6, 1493.6), Vector3(37.0, 1.8, 1489.0)],
 	["church_east", Vector3(0.0, 1.6, 1462.0), Vector3(30.0, 2.0, 1486.0)],
+	# New Fixes C4: the workings round the depot (stockpile_site.gd WORKS_LAYOUT, Stockpile-local x 8..21 = world z 1466..1479)
+	["c4_works_west", Vector3(14.0, 1.7, 1471.0), Vector3(32.0, 2.4, 1472.0)],
+	["c4_works_from_depot", Vector3(21.0, 1.8, 1461.0), Vector3(31.0, 2.2, 1472.0)],
+	["c4_works_south", Vector3(24.0, 2.0, 1480.6), Vector3(31.0, 2.0, 1468.0)],
+	["c4_works_high", Vector3(14.0, 9.0, 1460.0), Vector3(31.0, 0.5, 1471.0)],
 ]
 
 

@@ -25,6 +25,24 @@ func _ready() -> void:
 	town.set_physics_process(false)
 	town.setup(0, [], 0)
 	check("the Stockpile is drawn in the town", SITE.stockpile_drawn and town.find_child("Stockpile", true, false) != null)
+	# New Fixes C4 (founder 2026-11-29, image10: "The Stockpile needs serious work"): a working yard round the depot, not one shed in the sand.
+	var works: Node = town.find_child("StockpileWorks", true, false)
+	var have: Dictionary = {}
+	if works != null:
+		for c in works.get_children():
+			var k: String = String(c.name).rstrip("0123456789")
+			k = "Works_Fence" if k.begins_with("Works_Fence") else k
+			have[k] = int(have.get(k, 0)) + 1
+	var kinds_ok: bool = works != null
+	for k in ["Works_Headframe", "Works_OreBin", "Works_Rails", "Works_Sluice", "Works_LeanTo", "Works_Pile_Ore", "Works_Pile_Fines", "Works_Pile_Tailings"]:
+		kinds_ok = kinds_ok and int(have.get(k, 0)) >= 1
+	check("C4: the workings stand round the depot - headframe over the shaft, ore bin + chute, rails, two carts, sluice, lean-to, three graded piles, a fence",
+		kinds_ok and int(have.get("Works_Cart", 0)) >= 2 and int(have.get("Works_Fence", 0)) >= 10, str(have))
+	var grounded := true
+	if works != null:
+		for c in works.get_children():
+			grounded = grounded and absf((c as Node3D).position.y) < 0.2       # on the ground (a cart sits on its rails, 0.13 up)
+	check("C4: every piece of the workings stands on the ground", grounded)
 	check("the Reserve is drawn in the town", SITE.reserve_drawn and town.find_child("Reserve", true, false) != null)
 	# founder 2026-11-22 (image2): the door faces the church; RESERVE is a prominent header above the door, not a small side plaque
 	var reserve: Node3D = town.find_child("Reserve", true, false) as Node3D

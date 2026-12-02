@@ -16,6 +16,29 @@ extends RefCounted
 
 const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile.glb"
 const KIT := "res://src/episode2/extras/stockpile/stockpile_kit.glb"
+## New Fixes C4 (founder 2026-11-29, image10: "The Stockpile needs serious work"): the WORKINGS round the depot, CAD hard surfaces
+## (tools/ep2_cad/stockpile_works_cad.py -> tools/ep2_blender/build_stockpile_works.py). One GLB of pieces, instanced here.
+const WORKS := "res://src/episode2/extras/stockpile/stockpile_works.glb"
+## [piece, Stockpile-local position, yaw, solid half extents (x, z) in the piece's frame or Vector2.ZERO]. The works stand on the
+## building's +X side (local x 8..21): the wheelbarrow loop, the shovel heap, the scale and the fire pit keep the -X side and the front
+## (stockpile_workers.gd LOOP_LOCAL x -24..-3.8, z 4.2..8.4), the Reserve starts past x 23, Inferno's quad route passes beyond z 13.
+## The story of the yard: ore comes up the SHAFT under the headframe, is tipped into the elevated ORE BIN, runs down its CHUTE into a
+## CART on the RAILS, is graded onto the piles (rock, fines) and washed in the SLUICE, whose TAILINGS heap at its foot.
+const WORKS_LAYOUT := [
+	["Works_Headframe", Vector3(13.2, 0.0, -3.4), 0.0, Vector2(1.6, 1.3)],
+	["Works_OreBin", Vector3(13.2, 0.0, 1.8), 0.0, Vector2(1.35, 1.35)],
+	["Works_Rails", Vector3(13.2, 0.0, 2.6), 0.0, Vector2.ZERO],
+	["Works_Cart", Vector3(13.2, 0.13, 5.2), 0.0, Vector2(0.6, 0.7)],
+	["Works_Cart", Vector3(13.2, 0.13, 9.6), 0.0, Vector2(0.6, 0.7)],
+	["Works_Sluice", Vector3(18.4, 0.0, 0.6), 0.0, Vector2(0.65, 3.6)],
+	["Works_LeanTo", Vector3(17.6, 0.0, -6.6), 0.0, Vector2(1.8, 1.2)],
+	["Works_Pile_Ore", Vector3(9.4, 0.0, -6.6), 0.4, Vector2(1.6, 1.3)],
+	["Works_Pile_Fines", Vector3(9.6, 0.0, 1.4), 0.0, Vector2(1.1, 1.1)],
+	["Works_Pile_Tailings", Vector3(17.2, 0.0, 6.8), PI * 0.5, Vector2(1.8, 1.4)],      # its long axis down the yard, at the sluice's tail
+]
+## Post-and-rail fence round the works: [start, bays, yaw] (each bay 3 m along its +z; yaw PI/2 runs it along +x).
+## The +X run stands 1.5 m short of the Reserve walk-round's line (tests/ep2_stockpile_test _test_walk_round: Reserve plot - OFF).
+const WORKS_FENCE := [[Vector3(20.4, 0.0, -9.4), 6, 0.0], [Vector3(8.4, 0.0, -9.4), 4, PI * 0.5]]
 
 ## The Stockpile's frame: origin = middle of the building's front edge, local +Z = out of the open front (west), +X = north.
 const FRONT := Vector3(29.0, 0.0, 1458.0)
@@ -77,6 +100,8 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 		dress(sp)
 		_embers(sp)
 		stockpile_drawn = true
+		if ResourceLoader.exists(WORKS):
+			_build_works(root, walls, xf)
 	if ResourceLoader.exists(KIT):
 		var kit: Node3D = (load(KIT) as PackedScene).instantiate() as Node3D
 		var src: Node3D = kit.find_child("Reserve", true, false) as Node3D
@@ -241,6 +266,85 @@ static func _embers(sp: Node3D) -> void:
 	glow.omni_range = 5.0
 	glow.position = FIRE_PIT + Vector3(0.0, 0.6, 0.0)
 	sp.add_child(glow)
+
+
+## The workings (C4): each piece copied out of the one works GLB, placed in the Stockpile's frame, dressed, and made solid.
+static func _build_works(root: Node3D, walls: Array, xf: Transform3D) -> void:
+	var kit: Node3D = (load(WORKS) as PackedScene).instantiate() as Node3D
+	var works := Node3D.new()
+	works.name = "StockpileWorks"
+	works.transform = xf
+	root.add_child(works)
+	var count: Dictionary = {}
+	for row in WORKS_LAYOUT:
+		var src: Node3D = kit.find_child(str(row[0]), true, false) as Node3D
+		if src == null:
+			continue
+		var n: Node3D = src.duplicate() as Node3D
+		count[row[0]] = int(count.get(row[0], 0)) + 1
+		n.name = "%s%d" % [row[0], count[row[0]]]
+		n.transform = Transform3D(Basis(Vector3.UP, float(row[2])), row[1])
+		works.add_child(n)
+		var h: Vector2 = row[3]
+		if h != Vector2.ZERO:
+			var b := Basis(Vector3.UP, float(row[2]))
+			var ext := Vector2(absf((b * Vector3(h.x, 0, 0)).x) + absf((b * Vector3(0, 0, h.y)).x),
+				absf((b * Vector3(h.x, 0, 0)).z) + absf((b * Vector3(0, 0, h.y)).z))
+			walls.append_array(_rect_walls(Vector2((row[1] as Vector3).x, (row[1] as Vector3).z), ext, xf))
+	var bay: Node3D = kit.find_child("Works_Fence", true, false) as Node3D
+	if bay != null:
+		for run in WORKS_FENCE:
+			var dir: Vector3 = Basis(Vector3.UP, float(run[2])) * Vector3(0, 0, 3.0)
+			var post: Node3D = kit.find_child("Works_FencePost", true, false) as Node3D
+			for i in int(run[1]) + 1:
+				var piece: Node3D = bay if i < int(run[1]) else post   # the last post closes the run: no rails past it
+				if piece == null:
+					continue
+				var f: Node3D = piece.duplicate() as Node3D
+				f.name = "Works_Fence_%d_%d" % [WORKS_FENCE.find(run), i]
+				f.transform = Transform3D(Basis(Vector3.UP, float(run[2])), (run[0] as Vector3) + dir * float(i))
+				works.add_child(f)
+			var a: Vector3 = run[0]
+			walls.append([_xz(xf * a), _xz(xf * (a + dir * float(run[1])))])
+	kit.free()
+	dress(works)
+	dress_works(works)
+
+
+## The works' own materials (SW_*): textures and colours the pack already has, nothing new.
+static func dress_works(n: Node) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var src: Material = m.mesh.surface_get_material(i)
+			var nm: String = src.resource_name if src != null else ""
+			var mat: Material = null
+			match nm:
+				"SW_Planks":
+					mat = Ep2GoldTown._tex_mat("", Color(0.74, 0.64, 0.52), 0.85, Ep2GoldTown.PLANK_TEX)
+				"SW_Roof":
+					mat = Ep2GoldTown._tex_mat("tex_roof.jpg", Color(0.8, 0.77, 0.73), 0.4, "")
+					(mat as StandardMaterial3D).metallic = 0.35
+				"SW_Iron":
+					var iron := StandardMaterial3D.new()
+					iron.albedo_color = Color(0.17, 0.16, 0.15)
+					iron.metallic = 0.6
+					iron.roughness = 0.55
+					mat = iron
+				"SW_Dark":
+					var dark := StandardMaterial3D.new()
+					dark.albedo_color = Color(0.015, 0.012, 0.01)
+					dark.roughness = 1.0
+					mat = dark
+				"SW_Ore", "SW_Fines", "SW_Tailings":
+					var heap: StandardMaterial3D = heap_dirt().duplicate() as StandardMaterial3D
+					heap.albedo_color = heap.albedo_color * {"SW_Ore": Color(0.48, 0.44, 0.42), "SW_Fines": Color(0.78, 0.72, 0.66),
+						"SW_Tailings": Color(1.12, 1.08, 1.0)}[nm]
+					mat = heap
+			if mat != null:
+				m.set_surface_override_material(i, mat)
 
 
 static func _xz(v: Vector3) -> Vector2:
