@@ -557,6 +557,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
           grep -q 'EP2_QUAD_ROUTE: 9 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 9 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' quad-route-tests.log; then exit 1; fi
+          # New Fixes C6 (founder 2026-11-29, asked "many times"): a worn shore trail from Logan to the top of the overlook path.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_shore_trail_test.tscn > shore-trail-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shore-trail-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shore-trail-tests.log | head -40; tail -12 shore-trail-tests.log; exit 1; }
+          grep -q 'EP2_SHORE_TRAIL: 8 checks, 0 failed' shore-trail-tests.log || { echo "GATE_MISSING shore-trail-tests.log: EP2_SHORE_TRAIL: 8 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shore-trail-tests.log | head -30; tail -8 shore-trail-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' shore-trail-tests.log; then exit 1; fi
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_lake_ecotone_test.tscn > lake-ecotone-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-ecotone-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-ecotone-tests.log | head -40; tail -12 lake-ecotone-tests.log; exit 1; }
           grep -q 'LAKE_ECOTONE: ALL PASS' lake-ecotone-tests.log || { echo "GATE_MISSING lake-ecotone-tests.log: LAKE_ECOTONE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-ecotone-tests.log | head -30; tail -8 lake-ecotone-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-ecotone-tests.log; then exit 1; fi
