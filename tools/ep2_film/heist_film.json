@@ -1,0 +1,16 @@
+{
+ "note": "New Fixes C12 (founder-approved shot list, 2026-12-02): the auction theft as a Seedance 2.5 film on Muapi. Every keyframe is a clean in-engine frame of the real hall as the heist plays (tools/ep2_shots/auction_house_shot.gd film mode), so the film is the room's own picture. The last shot is first-and-last-frame and ENDS on the handoff frame (heist_keys/handoff.json): play resumes there as the crew bursts out of the side door to the surrey. Lil Blunt is not in any shot (first person). Generate: python3 tools/ep2_film/muapi_film.py heist [ids]",
+ "style": "Stylized 3D video-game look exactly matching the first frame: the same lamplit wooden western auction hall, the same characters, costumes and colours, warm firelight, steady cinematic camera. No text, no captions, no subtitles, no music, no score.",
+ "shots": [
+  {"id": "h1_hall", "duration": 5, "images": ["tools/ep2_film/heist_keys/kf1_hall.png"],
+   "prompt": "The auction is in full swing: the band plays on the stage, the gold-suited auctioneer calls the bids, the crowd watches and cheers. Three men with red bandanas over their faces slip quietly through the crowd toward the stage. Slow push-in toward the stage."},
+  {"id": "h2_pot", "duration": 10, "images": ["tools/ep2_film/heist_keys/kf2_pot.png"],
+   "prompt": "The three red-bandana bandits reach the front of the stage and seize the week's pot: one hauls up the gold strongbox, one grabs the Bitcoin chest, one swings the sack of gold onto his shoulder. The auctioneer on the stage freezes, then steps back. Nearby townsfolk turn and stare."},
+  {"id": "h3_renegade", "duration": 5, "images": ["tools/ep2_film/heist_keys/kf3_renegade.png"],
+   "prompt": "The gold-suited auctioneer on the stage points down at the bandits and shouts. The band stops playing and lowers their instruments. Townsfolk turn in shock."},
+  {"id": "h4_carry", "duration": 5, "images": ["tools/ep2_film/heist_keys/kf4_carry.png"],
+   "prompt": "The bandits hurry along the front of the stage carrying the gold strongbox, the Bitcoin chest and the sack, heading for the side door on the left wall. Townspeople duck and back away from them."},
+  {"id": "h5_door", "duration": 5, "images": ["tools/ep2_film/heist_keys/kf4_carry.png", "tools/ep2_film/heist_keys/kf5_handoff.png"],
+   "prompt": "The camera follows the bandits across the hall to the open side door on the left wall; the bandits crowd into the doorway with the loot and burst out through it into the evening light."}
+ ]
+}

@@ -558,6 +558,11 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_fork_test.tscn > auction-fork-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-fork-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' auction-fork-tests.log | head -40; tail -12 auction-fork-tests.log; exit 1; }
           grep -q 'EP2_AUCTION_FORK: 15 checks, 0 failed' auction-fork-tests.log || { echo "GATE_MISSING auction-fork-tests.log: EP2_AUCTION_FORK: 15 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' auction-fork-tests.log | head -30; tail -8 auction-fork-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' auction-fork-tests.log; then exit 1; fi
+          # New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a film; play resumes on its last frame (the side
+          # door, the crew bursting out) and the in-engine getaway runs on from there.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_heist_film_test.tscn > heist-film-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc heist-film-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -40; tail -12 heist-film-tests.log; exit 1; }
+          grep -q 'EP2_HEIST_FILM: 10 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 10 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
           grep -q 'EP2_QUAD_ROUTE: 9 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 9 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
@@ -1116,6 +1121,12 @@ jobs:
           fi
           cp web/web3.js web/game/web3.js
           echo "✓ web3.js bundled into web/game/"
+          # New Fixes C12: the auction theft film ships as one plain file next to the game (too big for either pack); the game
+          # fetches it on the auction road (src/episode2/cinematic/ep2_heist_film.gd). film/ is .gdignore'd: never imported or packed.
+          if [ -f film/ep2_heist_film.ogv ]; then
+            cp film/ep2_heist_film.ogv web/game/ep2_heist_film.ogv
+            echo "✓ ep2_heist_film.ogv = $(stat -c%s web/game/ep2_heist_film.ogv) bytes, next to the game"
+          fi
           # head_include proved unreliable (the 4a920fa export shipped WITHOUT
           # the tag — PR #5 review finding #1, confirmed empirically). Inject
           # deterministically: place the script tag right before </head> if the
@@ -1207,6 +1218,7 @@ jobs:
           # point — `git reset` unstages without deleting the file.
           git reset -q -- web/game/index.pck || true
           git reset -q -- web/game/ep2_extras.pck || true   # build artifact too (streamed Episode 2 extras)
+          git reset -q -- web/game/ep2_heist_film.ogv || true   # a copy of film/ep2_heist_film.ogv (C12), already in the tree
           if ! git diff --cached --quiet; then
             git commit -m "build: export Godot 4.3 game to web (automated CI)"
             # Rebase-and-push with RETRIES.

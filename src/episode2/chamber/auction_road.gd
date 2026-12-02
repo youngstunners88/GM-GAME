@@ -134,6 +134,14 @@ var guards: Array = []                                   # Ep2TownFolk
 var _gate_line: int = -1
 var _gate_t: float = 0.0
 var gate_said: Array = []                                # ids spoken (tests read it)
+## New Fixes C12: the theft as a film (Ep2HeistFilm). While it plays the hall runs on behind it and holds once Hammer's lead man is at the
+## side door; when it ends (or is skipped) play resumes on the film's last frame: that door, that moment, from that spot.
+var _film: Ep2VideoFilm = null
+var film_played: bool = false
+var _film_at_door: bool = false
+var _film_crew: Array = []
+const FILM_FADE := 0.8
+var _film_fade: float = 0.0                               # the black fading out: the room still holds, so the picture comes back ON the last frame
 var _claim_done: bool = false
 var _wagon_shift: float = 0.0
 var _vultures: Ep2TrailVultures
@@ -603,6 +611,62 @@ func _build_guards() -> void:
 		guards.append(g)
 
 
+## C12: when Hammer's crew takes the pot, the film takes the screen (if it has arrived); see Ep2HeistFilm.
+func _tick_film(delta: float) -> void:
+	_film_fade = maxf(0.0, _film_fade - delta)
+	if _film == null and not film_played and _house.heist != null and _house.phase == "steal":
+		film_played = true
+		var fp: String = Ep2HeistFilm.path()
+		if fp == "":
+			return                                     # not here (yet): the theft plays in the engine as it always has
+		var f := Ep2VideoFilm.new()
+		f.name = "HeistFilm"
+		if not f.prepare_file(fp, Ep2HeistFilm.SECONDS):
+			f.free()
+			return
+		add_child(f)
+		f.finished.connect(_on_heist_film_done)
+		f.start()
+		_film = f
+		_film_at_door = false
+		_film_crew = _house.find_children("HammerCrew*", "", false, false)
+		_player_pos = from_house(Ep2HeistFilm.HANDOFF_EYE)   # he is where the last frame stands (the floor answers him there)
+	elif _film != null and not _film_at_door and _crew_at_door():
+		_film_at_door = true
+
+
+func _crew_at_door() -> bool:
+	for c in _film_crew:
+		if is_instance_valid(c) and (c as Node3D).position.x < Ep2HeistFilm.DOOR_X:
+			return true
+	return false
+
+
+## The film is over (or skipped) and black is on screen: bring the room to the door if the film was quicker, put him on the last
+## frame's spot and gaze, and let the black go. From here the in-engine getaway runs: the surrey, the crew, the loot - and the chase.
+func _on_heist_film_done() -> void:
+	var guard: int = 0
+	var fwd := Vector3(0, 0, 1)
+	while not _crew_at_door() and guard < 1500:
+		_house.tick(1.0 / 30.0, Ep2HeistFilm.HANDOFF_EYE, fwd)
+		guard += 1
+	var e: Vector3 = from_house(Ep2HeistFilm.HANDOFF_EYE)
+	var t: Vector3 = from_house(Ep2HeistFilm.HANDOFF_AT)
+	_player_pos = e
+	_look_yaw = atan2(t.x - e.x, t.z - e.z)
+	_look_pitch = atan2(Ep2HeistFilm.HANDOFF_AT.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
+	_film_at_door = false
+	_film_fade = FILM_FADE
+	if _film != null:
+		_film.release(FILM_FADE)
+	_film = null
+	print("[EP2] heist film done, resumed at the side door (%d catch-up ticks)" % guard)
+
+
+func has_player_control() -> bool:
+	return super() and _film == null
+
+
 ## The guards hail him as he rides up the lit approach (once), each line his own recorded take, said by the man whose voice it is.
 func _tick_guards(delta: float, s: float) -> void:
 	for g in guards:
@@ -764,6 +828,7 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
+	Ep2HeistFilm.start_fetch()                         # C12: the theft film downloads in the background while he rides
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
 	_apply_handoff_gaze(ROAD_YAW, 0.0, PI * 0.5)          # the lake's gaze carries through the hand-over: no camera reset
@@ -936,7 +1001,10 @@ func _tick(delta: float) -> void:
 		if not _house.built:
 			_house.build_next()
 		var fwd: Vector3 = -_camera.global_transform.basis.z if _camera != null else _forward
-		_house.tick(delta, to_house(_player_pos), Vector3(fwd.dot(_right), fwd.y, fwd.dot(_forward)))
+		Ep2HeistFilm.poll()
+		_tick_film(delta)
+		if not ((_film != null and _film_at_door) or _film_fade > 0.0):   # the film holds the room at the door until its last frame is back
+			_house.tick(delta, to_house(_player_pos), Vector3(fwd.dot(_right), fwd.y, fwd.dot(_forward)))
 		# the score stops with the band while the hall is robbed (U4) and comes back with the room after
 		_tick_hall_score(_house.inside(to_house(_player_pos)) and not (_house.heist != null and _house.phase in ["steal", "flee"]))
 		if _house.phase == "left":

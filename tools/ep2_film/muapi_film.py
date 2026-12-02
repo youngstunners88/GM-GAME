@@ -104,6 +104,28 @@ def main(a):
         run("seedance-v2.0-i2v", {"prompt": film["style"] + " " + s["prompt"], "images_list": urls, "aspect_ratio": "16:9",
                                   "duration": s["duration"], "resolution": film.get("resolution", "720p"),
                                   "quality": film.get("quality", "basic")}, out)
+    elif c == "heist":
+        # New Fixes C12: the theft film (tools/ep2_film/heist_film.json). Seedance 2.5: 480p image-to-video per shot, and the LAST shot
+        # first-and-last-frame so it ends on the in-engine handoff frame (where play resumes). Prints the balance before and after.
+        film = json.loads((ROOT / "tools/ep2_film/heist_film.json").read_text())
+        before = balance()
+        for s in film["shots"]:
+            if rest and s["id"] not in rest:
+                continue
+            out = ROOT / f".farm/heist_film/{s['id']}.mp4"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            if out.exists() and "--redo" not in a:
+                print("have", out)
+                continue
+            urls = [upload(ROOT / p) if not p.startswith("http") else p for p in s["images"]]
+            prompt = s["prompt"] + " " + film["style"]
+            if len(urls) == 2:
+                run("seedance-2.5-first-last-frame", {"prompt": prompt, "images_list": urls, "resolution": "480p",
+                                                      "duration": s["duration"]}, out)
+            else:
+                run("seedance-2.5-image-to-video-480p", {"prompt": prompt, "image_url": urls[0], "duration": s["duration"]}, out)
+            print("BALANCE after", s["id"], f"${balance():.3f}", flush=True)
+        print(f"HEIST_FILM spent ${before - balance():.3f}")
     else:
         sys.exit(__doc__)
 

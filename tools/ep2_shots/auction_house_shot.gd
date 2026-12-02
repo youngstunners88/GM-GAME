@@ -247,6 +247,14 @@ func _ready() -> void:
 			print("CONTACT %s max %.1f cm mean %.1f cm" % [key, gaps[key][0] * 100.0, gaps[key][1] / maxf(1, gaps[key][2]) * 100.0])
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("filmplay"):  # New Fixes C12: the theft film plays in the hall and play resumes on its last frame
+		await _film_play(road)
+		get_tree().quit()
+		return
+	if OS.get_cmdline_user_args().has("film"):      # New Fixes C12: clean keyframes for the Seedance theft film + the handoff pose
+		await _film_keys(road)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("strips"):
 		await _strips(road)
 		get_tree().quit()
@@ -381,3 +389,117 @@ func _jitter(road: Node) -> void:
 	print("JITTER events: ", events.size())
 	for e in events.slice(0, 60):
 		print("  ", e)
+
+
+## New Fixes C12: the theft film's keyframes, rendered from the real hall as the heist plays (no HUD, no gun in his hands: the film is
+## the room's own picture), and the HANDOFF: the frame and pose where the crew bursts out of the side door, where play resumes.
+## Writes <out>/kf_*.png and <out>/handoff.json. Run with --fixed-fps 30.
+func _film_keys(road: Node) -> void:
+	var house: Node = road.house()
+	var hz: Node = house.heist
+	var vp: SubViewport = get_child(0) as SubViewport
+	vp.size = Vector2i(1280, 720)
+	var held: Array = []
+	for vi in road.find_children("*", "VisualInstance3D", true, false):
+		if int((vi as VisualInstance3D).layers) & Ep2Viewmodel.VM_LIGHT_LAYER:
+			held.append(vi)                             # the gun and gloves in his hands (lit on the viewmodel's own light layer)
+	var hide := func() -> void:
+		if road._hud_layer != null:
+			road._hud_layer.visible = false
+		for vi in held:
+			if is_instance_valid(vi):
+				(vi as VisualInstance3D).visible = false
+	var look := func(eye_l: Vector3, at_l: Vector3) -> void:
+		var e: Vector3 = road.from_house(eye_l)
+		var t: Vector3 = road.from_house(at_l)
+		road._player_pos = e
+		road._look_yaw = atan2(t.x - e.x, t.z - e.z)
+		road._look_pitch = atan2(at_l.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
+	var settle := func(frames: int, eye_l: Vector3, at_l: Vector3) -> void:
+		for k in frames:
+			look.call(eye_l, at_l)
+			hide.call()
+			road.step(1.0 / 30.0)
+			await get_tree().process_frame
+	var save := func(name: String) -> void:
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("%s/%s.png" % [_out, name])
+		print("KEY ", name, " phase=", house.phase, "/", hz.phase)
+	road._player_pos = road.from_house(Vector3(1.5, 0, 12.0))
+	for i in 90:                                         # into the hall: the calls begin, the band plays
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+	# 1: the hall at its height - band on the stage, the pot on the block, Renegade calling, the crew among the crowd
+	await settle.call(20, Vector3(1.6, 0, 11.5), Vector3(-1.0, 2.0, 25.5))
+	await save.call("kf1_hall")
+	house._steal(false)
+	var guard: int = 0
+	while not (hz._reach.has(house.jack) or hz.contacts.has("gold_box")) and guard < 30 * 30:
+		await settle.call(1, Vector3(1.3, 0, 20.4), Vector3(-2.6, 1.2, 23.2))
+		guard += 1
+	# 2: Hammer's hands on the week's pot at the stage's lip
+	await settle.call(6, Vector3(1.3, 0, 20.4), Vector3(-2.6, 1.2, 23.2))
+	await save.call("kf2_pot")
+	# 3: Renegade at the block, pointing, shouting
+	await settle.call(20, Vector3(2.4, 0, 20.4), Vector3(0.45, 2.7, 25.3))
+	await save.call("kf3_renegade")
+	guard = 0
+	while hz.phase != "out" and guard < 30 * 40:
+		await settle.call(1, Vector3(-1.2, 0, 18.6), Vector3(-8.0, 1.3, 24.4))
+		guard += 1
+	# 4: the crew carries it off along the stage front, the floor ducking
+	await settle.call(24, Vector3(-1.2, 0, 18.6), Vector3(-8.0, 1.3, 24.4))
+	await save.call("kf4_carry")
+	# 5 (HANDOFF): the first crewman reaches the side door - the frame play resumes on
+	var eye := Vector3(-6.4, 0, 21.4)
+	var at := Vector3(-11.0, 1.6, 25.9)
+	guard = 0
+	var lead: Node3D = null
+	while guard < 30 * 40:
+		lead = null
+		for c in house.find_children("HammerCrew*", "", true, false):
+			if lead == null or (c as Node3D).position.x < lead.position.x:
+				lead = c
+		if lead != null and lead.position.x < -10.4:
+			break
+		await settle.call(1, eye, at)
+		guard += 1
+	await settle.call(2, eye, at)
+	await save.call("kf5_handoff")
+	var crew: Array = []
+	for c in house.find_children("HammerCrew*", "", true, false):
+		crew.append([c.name, (c as Node3D).position])
+	var f := FileAccess.open("%s/handoff.json" % _out, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"eye_house": [eye.x, eye.y, eye.z], "at_house": [at.x, at.y, at.z], "house_phase": house.phase,
+		"heist_phase": hz.phase, "frames_after_steal": guard, "crew": str(crew)}, " "))
+	f.close()
+
+
+## New Fixes C12 proof: trigger the theft, let the film play in real time, capture it mid-way, then the first frames after it hands
+## back (the side door, the crew bursting out) - the pair to compare with tools/ep2_film/heist_keys/kf5_handoff.png.
+func _film_play(road: Node) -> void:
+	var house: Node = road.house()
+	var vp: SubViewport = get_child(0) as SubViewport
+	vp.size = Vector2i(1280, 720)
+	road._player_pos = road.from_house(Vector3(1.5, 0, 12.0))
+	for i in 90:
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+	house._steal(false)
+	var frames: int = 0
+	var shots := {45: "fp_film_1s5", 300: "fp_film_10s", 750: "fp_film_25s"}
+	while frames < 30 * 45:
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+		frames += 1
+		if road._film != null and shots.has(frames):
+			await RenderingServer.frame_post_draw
+			vp.get_texture().get_image().save_png("%s/%s.png" % [_out, shots[frames]])
+		if road.film_played and road._film == null and frames > 40:
+			break
+	print("FILMPLAY played=", road.film_played, " frames=", frames, " phase=", house.phase, "/", house.heist.phase)
+	for k in 30:                                        # the black fades (0.8 s)
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_png("%s/fp_resume.png" % _out)

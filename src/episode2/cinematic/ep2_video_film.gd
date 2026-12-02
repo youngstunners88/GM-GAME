@@ -67,6 +67,22 @@ func prepare(path: String, length_seconds: float) -> bool:
 	if stream == null:
 		print("[VIDEO] Ep2 film: not decodable as a VideoStream: %s (falling back to the in-engine film)" % path)
 		return false
+	return _build(stream)
+
+
+## A film that is not in any pack: an Ogg Theora file on disk (the streamed heist film is fetched next to the game and written into
+## the browser's file system - Ep2HeistFilm). Same player, same contract.
+func prepare_file(file_path: String, length_seconds: float) -> bool:
+	seconds = length_seconds
+	if not FileAccess.file_exists(file_path):
+		print("[VIDEO] Ep2 film: no file at %s (the scene plays in the engine)" % file_path)
+		return false
+	var stream := VideoStreamTheora.new()
+	stream.file = file_path
+	return _build(stream)
+
+
+func _build(stream: VideoStream) -> bool:
 	layer = 40                       # above the HUD and every gameplay layer
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var bg := ColorRect.new()
