@@ -166,6 +166,7 @@ static func terrain_height(x: float, z: float) -> float:
 
 func _land() -> void:
 	_landscape.build_ground(_visuals)
+	Ep2LakeShorePath.build(_visuals)            # New Fixes C6: the shore trail worn into the ground, Logan to the overlook
 
 func _water() -> void:
 	_landscape.build_water(_sun)
