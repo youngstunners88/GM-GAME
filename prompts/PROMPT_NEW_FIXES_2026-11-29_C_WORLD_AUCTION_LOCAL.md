@@ -22,6 +22,14 @@ in master.
    the shore trail, C5 the route). Use `git log -S '<symbol>' --oneline`, old STATUS entries and
    `git show 7e5e9fbb` (never merged; read it, do not merge it). Put one line per item in the vault log, saying what
    broke it before. A fix that ignores the old cause will break the same way again.
+   Method for every repeat (root-cause tracing, after obra/superpowers `systematic-debugging`):
+   1. **Reproduce** it in a capture or a probe number.
+   2. **Trace** it back to the commit or overwrite that undid the old fix.
+   3. **Fix** the cause.
+   4. **Add a gate** that catches that exact regression, so it can't silently come back a third time.
+   Before calling any item done, re-run the proof that showed the bug and see it gone
+   (`verification-before-completion`). Keep each diff surgical: change only what the item needs, and no drive-by
+   refactors in shared files.
 4. **Measure the streamed extras pack before you add anything:**
    `python3 tools/pck_audit.py` (or the `pck_report.py` route in skill `ep2-streamed-extras-web`). The gate is
    **199,229,440 B**. On 2026-11-30 the margin was about 842 KB. C4 (stockpile) and C11 (hall dressing) both add to the
@@ -57,9 +65,19 @@ The full index is `~/creative-hub/AGENTS.md` (skill `creative-hub`).
 | Local textures, free (C1 shingles, C2 curtains and glass, C4 timber) | ComfyUI at `~/ComfyUI` (its own AGENTS.md), Poly Haven (`tools/polyhaven`) | CC0 or local only. **No Tripo, Meshy or Runpod spending**, and no pod created, stopped or deleted. |
 | Voice (C8) | `tools/ep2_voice`, skill `ep2-voice-id-lock` | Recorded speech, no subtitles (`ep2-speech-no-subtitles`). Match loudness to `town_voice_bank.gd`. |
 | Film (C12) | `tools/ep2_film`, skills `ep2-seedance-film`, `ep2-cinematic-cutscene`, `ep2-film-always-plays`, `ep2-film-loudness`, `ep2-no-blackouts`, `ep2-seamless-transition` | Paid. Wait for the founder's yes (see §0). |
+| Finding the old code fast (roof builders, route points, the trail attempts, the band's grip code) | **SocratiCode** MCP (`mcp__plugin_socraticode_socraticode__codebase_search`, `codebase_symbol`, `codebase_impact`), already installed. `graphify` (`/graphify`) for a map of a whole subsystem | Run `codebase_impact` on `gold_town.gd` / `woods_quad.gd` / `ep2_town_quad.gd` before C5, to see everything a route change touches. If the index is stale, run `codebase_update` first. |
 | Measurement | `src/debug/ep2_spatial_fit.gd` (Part B's probe), gate `tests/ep2_spatial_fit_test.gd` | Use it for the route traces in C5 and C7 (zero building intersections), for C10 hand contact, and for C11 seated hips and soles. |
 
 ---
+
+### Considered and not used (2026-12-02 review of the founder's tool list)
+- **microsoft/TRELLIS.2** (image to PBR-textured GLB, MIT code). Not used: it needs a **24 GB GPU**, this laptop has a
+  2 GB GeForce 920MX, and Runpod spending is banned. If FreeCAD and Blender can't reach image10's look for a C4 piece,
+  stop and ask the founder for a pod budget. Run `ep2-mocap-licence-gate` on the Hugging Face weights card first.
+- **Karpathy guidelines / obra superpowers:** their method is folded into §0.3 above. Don't install them mid-item.
+- **Not relevant to Part C:** worldbuildlabs.com (a World-ID founders' accelerator, not a 3D tool), the trading,
+  scraping and agent-framework repos, unsloth, Gemma notebooks, n8n, dspy, Portkey/OmniRoute, PaddleOCR, Meta TRIBE v2.
+  Firecrawl is already in `.mcp.json` if a web page is needed. **G0DM0D3** is a jailbreak kit: never use it.
 
 ## 2. Ground rules (these are what shipped Part B cleanly; keep them)
 
