@@ -903,14 +903,30 @@ func _panic() -> void:
 ## Up to PANIC_RUNNERS of the floor at the back of the hall whose way to the centre aisle and out of the front doors is clear of everyone.
 func _pick_runners(taken: Array) -> Array:
 	var picked: Array = []
+	# Two passes (flake fix 2026-12-02: with the crowd where it happened to stand, the first pass alone sometimes found ONE clear runner):
+	# first the people nearest the aisle on the main floor, then the rest of the floor with two more lanes. Every path is still checked
+	# against everyone (_walk_clear), so a wider search never lets anybody run through anybody.
+	var lanes: Array = [-0.55, 0.55, 0.0]
+	for wide in [false, true]:
+		if picked.size() >= PANIC_RUNNERS:
+			break
+		if wide:
+			lanes.append_array([-1.1, 1.1])
+		_pick_runners_pass(taken, picked, lanes, wide)
+	return picked
+
+
+func _pick_runners_pass(taken: Array, picked: Array, lanes: Array, wide: bool) -> void:
 	var pool: Array = []
 	for f in _crowd:
 		var folk: Ep2TownFolk = f
-		if not folk.dead and folk.position.y < 0.5 and inside(folk.position) and folk.position.z > 4.0 and folk.position.z < 16.5 \
-				and absf(folk.position.x) < 6.5:
+		if folk.dead or picked.has(folk) or folk.position.y >= 0.5 or not inside(folk.position):
+			continue
+		var on_floor: bool = folk.position.z > 4.0 and folk.position.z < 16.5 and absf(folk.position.x) < 6.5
+		var wider: bool = folk.position.z > 2.5 and folk.position.z < 19.0 and absf(folk.position.x) < 8.5
+		if (on_floor and not wide) or (wide and wider and not on_floor):
 			pool.append(folk)
 	pool.sort_custom(func(a: Node3D, b: Node3D) -> bool: return absf(a.position.x) < absf(b.position.x))
-	var lanes: Array = [-0.55, 0.55, 0.0]
 	for folk in pool:
 		if picked.size() >= PANIC_RUNNERS:
 			break
@@ -930,7 +946,6 @@ func _pick_runners(taken: Array) -> Array:
 				taken.append_array(path)
 				picked.append(folk)
 				break
-	return picked
 
 
 ## True when the straight walk from `a` to `b` passes no one in `taken` closer than `clear` metres (bar the walker's own spot at `a`).
