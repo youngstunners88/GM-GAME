@@ -7,7 +7,8 @@ extends Node
 ##   * the auction road starts AT the trail's fork, on the branch the trail and the town draw;
 ##   * the fork opens only once the lake has sent him on, widens on the branch's side only there, and takes him only off the trail's lane;
 ##   * the lake no longer hands him onto a road (none leaves it) and its terrain has no cut for one;
-##   * the grounds are marked from far off: two smoke columns, four pennant poles, two lamp globes, drawn in the road room.
+##   * the grounds are marked from far off: two smoke plumes, four pennant poles, two lamp globes, drawn in the road room (the trail shows
+##     them from the fork: LakeTrailChamber.preview_road).
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
 const TRAIL := preload("res://src/episode2/chamber/lake_trail.tscn")
 ## The committed region map (src/episode2/ui/region_map.png, full-resolution pixels; north is up, y grows south).

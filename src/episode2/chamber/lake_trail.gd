@@ -66,7 +66,8 @@ const BANDIT_SPECS: Array = [
 	{"s":448.0,"lat":10.0,"ambush":1},{"s":461.0,"lat":-11.0,"ambush":1},
 	{"s": 140.0, "lat": -8.5, "ambush": 0}, {"s": 151.0, "lat": 9.5, "ambush": 0},
 	{"s": 162.0, "lat": -11.0, "ambush": 0},
-	{"s": 166.0, "lat": 9.0, "ambush": 0}, {"s": 192.0, "lat": -8.0, "ambush": 0},     # (C7: was s 176 - his cover stood in the auction fork's mouth) {"s": 315.0, "lat": 10.5, "ambush": 1},
+	# (C7: s 176 lat 9 -> 13: his cover stood in the auction fork's mouth; same s, same timing)
+	{"s": 176.0, "lat": 13.0, "ambush": 0}, {"s": 192.0, "lat": -8.0, "ambush": 0}, {"s": 315.0, "lat": 10.5, "ambush": 1},
 	{"s": 327.0, "lat": -9.0, "ambush": 1},
 	{"s": 352.0, "lat": -9.0, "ambush": 1}, {"s": 368.0, "lat": 11.0, "ambush": 1},
 	{"s": 405.0, "lat": -10.0, "ambush": 1}, {"s": 421.0, "lat": 9.0, "ambush": 1}, {"s": 339.0, "lat": 12.0, "ambush": 1},
