@@ -57,9 +57,9 @@ func _ready() -> void:
 	check("...ending on the overlook", end.distance_to(Vector2(LogansLakeChamber.OVERLOOK.x, LogansLakeChamber.OVERLOOK.z)) < 1.0,
 		"centre at the overlook %s vs %s" % [end, Vector2(LogansLakeChamber.OVERLOOK.x, LogansLakeChamber.OVERLOOK.z)])
 	var mat := trail.material_override as StandardMaterial3D
-	var lum: float = mat.albedo_color.get_luminance() if mat != null else 1.0
-	check("it reads as trodden earth (a warm earth albedo, luminance < 0.5, gravel texture)", mat != null and lum < 0.5 and mat.albedo_texture != null,
-		"luminance %.2f" % lum)
+	var c: Color = mat.albedo_color if mat != null else Color.WHITE
+	check("it reads as trodden earth: a warm earth tint (r > g > b) on the lake's earth texture, not a grey or green strip",
+		mat != null and mat.albedo_texture != null and c.r > c.g + 0.08 and c.g > c.b + 0.08, "tint %s" % c)
 	var stones: MultiMeshInstance3D = lake.find_child("ShoreTrailStones", true, false) as MultiMeshInstance3D
 	check("its verges are edged with stones", stones != null and stones.multimesh.instance_count >= 40,
 		"%d stones" % (stones.multimesh.instance_count if stones else 0))

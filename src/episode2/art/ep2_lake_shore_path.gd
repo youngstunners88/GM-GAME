@@ -12,7 +12,7 @@ const Z_TO := 64.0                    # just past WALK_ON_Z 63.4, the overlook's
 const HALF := 0.95                    # half width of the trodden earth (the soft verge adds 0.45 each side)
 const VERGE := 0.45
 const LIFT := 0.025
-const GRAVEL := "res://src/episode2/assets/textures/tex_gravel.jpg"
+const EARTH := "res://src/episode2/assets/woods/tex_woods_floor.jpg"   # the lake's own forest-floor earth (main pack)
 
 
 ## The path's centre line x at z: down the middle of the walkable corridor, with a gentle meander, ending on the overlook (x -8).
@@ -52,7 +52,7 @@ static func build(parent: Node3D) -> MeshInstance3D:
 					var v: Vector3 = rows[rc[0]][rc[1]]
 					var s: float = float(shade[rc[1]])
 					st.set_color(Color(s, s, s, float(alpha[rc[1]])))
-					st.set_uv(Vector2(v.x * 0.35, v.z * 0.35))
+					st.set_uv(Vector2(v.x * 0.21 + v.z * 0.07, v.z * 0.21 - v.x * 0.07))   # a turned, larger tiling: no visible grid
 					st.set_normal(Vector3.UP)
 					st.add_vertex(v)
 	var mi := MeshInstance3D.new()
@@ -60,8 +60,8 @@ static func build(parent: Node3D) -> MeshInstance3D:
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(GRAVEL) if ResourceLoader.exists(GRAVEL) else null
-	m.albedo_color = Color(0.62, 0.47, 0.32)                     # trodden earth, warmer and darker than the lake's grass
+	m.albedo_texture = load(EARTH) if ResourceLoader.exists(EARTH) else null
+	m.albedo_color = Color(0.86, 0.68, 0.48)                     # trodden earth: warm, a step lighter than the grass so it reads in shade
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = 0.95
