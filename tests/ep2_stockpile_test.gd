@@ -4,7 +4,8 @@ extends Node
 ## Main Street, clear of every building, door and the back-lot miners (who are all still there); the depot's open front is seen from
 ## the street; every worker stands clear of walls and props; the wheelbarrow loop never touches a wall, a prop or a worker; the barrows
 ## roll (wheel turning, hands on the grips), load at the ore pile and tip in the yard, stop for Lil Blunt, and gunfire stops everyone;
-## the Reserve is its own place, reachable on foot from the drop point, its door reads one line, and it blocks nothing on the way to
+## the Reserve is its own place, reachable on foot from the drop point, walkable all the way round (C3), its door reads one line, and
+## it blocks nothing on the way to
 ## the river, the railway and Fort Knox's hill.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
