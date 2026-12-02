@@ -548,6 +548,11 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_test.tscn > stockpile-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' stockpile-tests.log | head -40; tail -12 stockpile-tests.log; exit 1; }
           grep -q 'STOCKPILE: ALL PASS' stockpile-tests.log || { echo "GATE_MISSING stockpile-tests.log: STOCKPILE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stockpile-tests.log | head -30; tail -8 stockpile-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-tests.log; then exit 1; fi
+          # New Fixes C1 (founder 2026-11-29): every town roof closed - ray audit from inside (no sky through roofs or gables) and the
+          # roof falls from the ridge to both eaves (the Armory's mirrored slab), on the streamed kit and armory GLBs.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_roofs_test.tscn > town-roofs-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc town-roofs-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -40; tail -12 town-roofs-tests.log; exit 1; }
+          grep -q 'TOWN_ROOFS: 24 checks, 0 failed' town-roofs-tests.log || { echo "GATE_MISSING town-roofs-tests.log: TOWN_ROOFS: 24 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -30; tail -8 town-roofs-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-roofs-tests.log; then exit 1; fi
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_lake_ecotone_test.tscn > lake-ecotone-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-ecotone-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-ecotone-tests.log | head -40; tail -12 lake-ecotone-tests.log; exit 1; }
           grep -q 'LAKE_ECOTONE: ALL PASS' lake-ecotone-tests.log || { echo "GATE_MISSING lake-ecotone-tests.log: LAKE_ECOTONE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-ecotone-tests.log | head -30; tail -8 lake-ecotone-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-ecotone-tests.log; then exit 1; fi
@@ -723,7 +728,7 @@ jobs:
           # the lake horse drinks IN the water (forefeet on the bed, muzzle on the surface). Pinned count: the probe cannot quietly lose checks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' spatial-fit-tests.log; then exit 1; fi
-          grep -q 'EP2_SPATIAL_FIT: 74 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 65 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
+          grep -q 'EP2_SPATIAL_FIT: 74 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 74 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
           # Founder 2026-11-29 lift -> forest -> quad -> road / horses: nothing floats in the shaft, one light blend, solid rocks/logs off the road,
           # fern rustle + close-and-frontal sight lock + smell, the road back into the wood from town, mount keeps the horse's heading, crossfades.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lift_forest_road_test.tscn > lift-forest-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lift-forest-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lift-forest-road-tests.log | head -40; tail -12 lift-forest-road-tests.log; exit 1; }

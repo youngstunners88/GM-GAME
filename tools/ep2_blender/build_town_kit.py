@@ -118,6 +118,22 @@ class Piece:
         bmesh.ops.transform(tmp, matrix=Matrix.Translation(G(centre)) @ rot, verts=tmp.verts)
         self._merge(bm, tmp)
 
+    def prism(self, m, pts, z0, z1):
+        """A flat polygon (game x, y points, counter-clockwise seen from +z) extruded from game z0 to z1, at the current placement:
+        the gable ends that close a pitched roof (New Fixes C1)."""
+        bm = self._bm(m)
+        tmp = bmesh.new()
+        front = [tmp.verts.new(G(self._pc((x, y, z1)))) for x, y in pts]
+        back = [tmp.verts.new(G(self._pc((x, y, z0)))) for x, y in pts]
+        tmp.faces.new(front)
+        tmp.faces.new(list(reversed(back)))
+        n = len(pts)
+        for i in range(n):
+            j = (i + 1) % n
+            tmp.faces.new((front[i], back[i], back[j], front[j]))
+        bmesh.ops.recalc_face_normals(tmp, faces=tmp.faces)
+        self._merge(bm, tmp)
+
     def _merge(self, bm, tmp):
         me = bpy.data.meshes.new("t")
         tmp.to_mesh(me)
@@ -231,6 +247,7 @@ def door_unit(p, x, w, hgt, style, zf=0.0):
             p.box("Trim", (w - 0.44, 0.62, 0.025), (x, ty, zf - T * 0.45 + 0.05))
         p.box("Brass", (0.07, 0.07, 0.10), (x + w / 2 - 0.22, 1.02, zf - T * 0.45 + 0.08))
         p.box("GlassDay", (w - 0.30, 0.28, 0.02), (x, hgt - 0.46, zf - T * 0.45 + 0.04))
+        p.box("DarkWood", (w - 0.14, 0.30, 0.07), (x, hgt - 0.18, zf - T * 0.45))     # C1: transom rail up to the lintel (was a 28 cm hole)
     elif style == "double":
         for sx in (-1, 1):
             p.box("DarkWood", (w / 2 - 0.09, hgt - 0.62, 0.07), (x + sx * (w / 4 - 0.015), (hgt - 0.62) / 2, zf - T * 0.45))
@@ -238,6 +255,8 @@ def door_unit(p, x, w, hgt, style, zf=0.0):
                 p.box("Trim", (w / 2 - 0.32, 0.64, 0.025), (x + sx * (w / 4 - 0.015), ty, zf - T * 0.45 + 0.05))
             p.box("Brass", (0.05, 0.50, 0.07), (x + sx * 0.12, 1.1, zf - T * 0.45 + 0.09))
         p.box("GlassDay", (w - 0.24, 0.40, 0.02), (x, hgt - 0.40, zf - T * 0.45 + 0.04))
+        p.box("DarkWood", (w - 0.14, 0.18, 0.07), (x, hgt - 0.12, zf - T * 0.45))     # C1: fan-light rail up to the lintel (was a 16 cm hole)
+        p.box("DarkWood", (0.1, hgt - 0.62, 0.08), (x, (hgt - 0.62) / 2, zf - T * 0.45 + 0.005))   # C1: meeting stile over the 6 cm gap between the leaves
     elif style == "batwing":
         for sx in (-1, 1):
             p.box("DarkWood", (w / 2 - 0.04, 0.95, 0.045), (x + sx * (w / 4), 1.25, zf - T * 0.2), rot_y=sx * 0.55)
@@ -292,6 +311,20 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
     half = (w / 2 + 0.3) / math.cos(ang)
     for sx in (-1, 1):
         p.box("Roof", (half, 0.06, d + 0.4), (sx * (w / 4 + 0.075), h + math.tan(ang) * (w / 4) + 0.02, -d / 2), rot_z=-sx * ang)
+    # New Fixes C1 (founder 2026-11-29, images 07-09: open gables, sky through the roof): close the roof. Gable ends front and back in
+    # the wall's own material (their top runs 3 cm up into the roof slabs, so no slit and no coplanar face), a ridge cap, fascia boards
+    # on both eaves, soffits from the wall to the fascia, and a ceiling in every building (the walk-in ones already had one), so no
+    # doorway, window or lane looks up into an open roof void.
+    tn = math.tan(ang)
+    peak = h + tn * hw + 0.03
+    for z0, z1 in ((-T, 0.0), (-d, -d + T)):
+        p.prism(mat_wall, [(-hw, h - 0.02), (hw, h - 0.02), (0.0, peak)], z0, z1)
+    p.box("Trim", (0.34, 0.1, d + 0.46), (0.0, h + tn * (hw + 0.075) + 0.06, -d / 2))
+    for sx in (-1, 1):
+        p.box("Trim", (0.05, 0.2, d + 0.4), (sx * (hw + 0.235), h - 0.14, -d / 2))
+        p.box("Trim", (0.24, 0.03, d + 0.4), (sx * (hw + 0.115), h - 0.1, -d / 2))
+    if not interior:
+        p.box("Trim", (w - 2 * T, 0.08, d - 2 * T), (0.0, h - 0.04, -d / 2))
 
 
 def false_front(p, w, h_top, sign_word, sign_y, sign_w, sign_h, mat_wall="Siding", y0=0.0):

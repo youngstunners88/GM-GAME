@@ -379,9 +379,20 @@ for yy in (HW + 1.15 + 0.8, HW + 1.15 - 0.8):
 # gable roof behind the false front
 ang = 0.38
 half = (HX + 0.35) / math.cos(ang)
+# New Fixes C1 (founder 2026-11-29: "the roof of Rich and Utah still hasn't been fixed"): the slabs used to stop 0.3 m short of the false
+# front (a slot open to the sky above the front wall) and the back "gable" was a full-width rectangle whose top corners stuck up past the
+# eaves. Now the slabs run from the false front's back face to a 0.3 m overhang at the back, both gable ends are true triangles in the
+# siding, and a ridge cap, eave fascia and soffits close every seam.
+tn = math.tan(ang)
+z_front, z_back = -0.05, -D - 0.3
 for sx in (-1, 1):
-    P.box("Roof", (half, 0.07, D), (sx * (HX / 2 + 0.08), HW + math.tan(ang) * (HX / 2) + 0.03, -D / 2 - 0.3), roll=sx * ang)   # stops behind the false front
-P.box("Siding", (W, math.tan(ang) * HX, T), (0, HW + math.tan(ang) * HX / 2, -D + T / 2))
+    P.box("Roof", (half, 0.07, z_front - z_back), (sx * (HX / 2 + 0.08), HW + tn * (HX / 2) + 0.03, (z_front + z_back) / 2), roll=-sx * ang)   # -sx: each slab falls to its own eave (the old +sx mirrored the right slab: a "/ /" lean-to, open to the sky)
+for zc in (-T / 2, -D + T / 2):
+    P.prism("Siding", [(-HX, HW - 0.02), (HX, HW - 0.02), (0.0, HW + tn * HX + 0.04)], T, (0, 0, zc))
+P.box("Trim", (0.34, 0.1, z_front - z_back + 0.06), (0, HW + tn * (HX + 0.08) + 0.08, (z_front + z_back) / 2))
+for sx in (-1, 1):
+    P.box("Trim", (0.05, 0.2, z_front - z_back), (sx * (HX + 0.27), HW - 0.14, (z_front + z_back) / 2))
+    P.box("Trim", (0.27, 0.03, z_front - z_back), (sx * (HX + 0.135), HW - 0.1, (z_front + z_back) / 2))
 # porch: boardwalk, three steps, posts with brackets, an awning that doubles as a little upper balcony with a rail
 PD = 2.8
 P.box("Planks", (W + 0.6, 0.24, PD), (0, 0.32, PD / 2))
