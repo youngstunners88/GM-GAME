@@ -6,7 +6,8 @@ extends Node
 ##   * the road crosses the river and the railway ON the bridge: every sample over z 1497..1597 at the crossing is at the deck's height,
 ##     a drawn deck bay carries it (the planks under the wheels), and the deck clears the train over the rails;
 ##   * the bridge is drawn in the town (the streamed kit).
-## Before the fix the ride back in ran (70, 1500) -> (16, 1478) straight across the Reserve.
+## Before the fix the ride back in ran (70, 1500) -> (16, 1478) straight across the Reserve. (Inferno rides the ramps tilted with the
+## quad - Ep2TownQuad.seat_position uses its pitch - so B2's palms-on-grips check in ep2_spatial_fit_test holds over the bridge too.)
 const TOWN := preload("res://src/episode2/chamber/gold_town.gd")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const QUAD_HALF := Vector2(1.15, 1.9)          # the modelled quad's box (2.3 x 3.75 m), half extents across / along

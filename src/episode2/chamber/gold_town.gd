@@ -2008,6 +2008,7 @@ func _seat_bull() -> void:
 	_bull.position = _quad.seat_position()
 	_bull.facing = _quad.yaw
 	_bull.rotation.y = _quad.yaw
+	_bull.rotation.x = _quad.rotation.x          # he leans with the quad on the bridge ramps (C5); 0 on the flat
 	Ep2TownQuad.hands_on_bars(_bull, _quad)       # B2: both palms on the handlebar grips while he rides
 
 

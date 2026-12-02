@@ -179,8 +179,10 @@ func seat_position() -> Vector3:
 	var f := Vector3(sin(yaw), 0.0, cos(yaw))
 	if not _modelled:
 		return position + f * 0.55 + Vector3(0.0, 0.62, 0.0)
-	var hips_at: Vector3 = position + f * WoodsQuadChamber.BULL_SEAT_F + Vector3(0.0, WoodsQuadChamber.SEAT_TOP_DRIVER + 0.10, 0.0)
-	return hips_at - Basis(Vector3.UP, yaw) * WoodsQuadChamber.BULL_HIPS
+	# the quad's whole orientation (yaw, and its pitch on the bridge ramps - C5), so the rider tilts with the saddle and the bars
+	var b: Basis = Basis.from_euler(Vector3(rotation.x, yaw, 0.0))
+	var hips_at: Vector3 = position + b * Vector3(0.0, WoodsQuadChamber.SEAT_TOP_DRIVER + 0.10, WoodsQuadChamber.BULL_SEAT_F)
+	return hips_at - b * WoodsQuadChamber.BULL_HIPS
 
 
 ## Where Inferno stands when he swings off: beside the saddle on his left, a little behind it.
