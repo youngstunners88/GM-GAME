@@ -94,25 +94,28 @@ func _ready() -> void:
  check("route has gradual grass transition",trail._visuals.find_child("GradualGrassApproach",true,false)!=null)
  check("lake route uses the supplied draw song",AudioManager.current_music_player.stream.resource_path==Ep2DrawMusic.TRACK)
  check("entering the lake replaces ride music with supplied GM Laker2",routes.travel(session,"logans_lake",LogansLakeChamber.SPAWN) and AudioManager.current_music_player.stream.resource_path==Ep2DrawMusic.LAKE_TRACK and Ep2DrawMusic.token<0)
- # One world (founder 2026-11-17): the auction road is walked back to the lake and ridden out onto the SAME road again
+ # One world (founder 2026-11-17): the auction road is walked back and ridden out onto the SAME road again. New Fixes C7 (2026-12-02, the
+ # region map): the road forks off the LAKE TRAIL, so walking back down it arrives on the trail at the fork, and the lake hands over nothing.
  var road: AuctionRoadChamber=preload("res://src/episode2/chamber/auction_road.tscn").instantiate()
  road.handoff={"road_mounted":false}
  session.add_child(road);road.setup(0,[],0);road.set_physics_process(false)
  routes.park(session,road)
  var road_id: int=road.get_instance_id()
- check("the lake can ride out onto the visited road",routes.travel(session,"auction_road",road.at(AuctionRoadChamber.START_S)) and session._active==road)
+ check("the trail can ride out onto the visited road",routes.travel(session,"auction_road",road.at(AuctionRoadChamber.START_S)) and session._active==road)
  road._player_pos=road.at(AuctionRoadChamber.START_S-1.6)
  road.set_move_input(Vector2(0,1))
  routes.cooldown=0
  routes.tick(session,.1)
- check("walking back down the road arrives at Logan's Lake by the auction sign (no dead end)",session._active==lake and lake._player_pos.distance_to(AuctionRoadChamber.to_lake(road.at(AuctionRoadChamber.START_S-1.6)))<0.01 and lake._player_pos.distance_to(LogansLakeChamber.AUCTION_SIGN)<2.0)
- check("the lake never rebuilds the road it already has",not lake._can_leave_for_auction())
+ check("walking back down the road arrives on the lake trail at its fork (no dead end, not at Dude's: s %.1f)"%trail._route_s,session._active==trail and absf(trail._route_s-Ep2LakeRoad.FORK_S)<1.0 and not trail._in_departure_area)
  lake._player_pos=LogansLakeChamber.AUCTION_SIGN
- lake._show_blocks_control=false
- lake.set_move_input(Vector2(0,1))
+ check("the lake never hands him onto a road any more (it forks off the trail)",not lake._on_road_start())
+ trail.auction_fork_open=true
+ trail._lane=trail._fork_side()*(LakeTrailChamber.FORK_TAKE+0.6)
+ trail._show_blocks_control=false
+ trail.set_move_input(Vector2(0,1))
  routes.cooldown=0
  routes.tick(session,.1)
- check("back at the sign he walks onto the same road instance",session._active!=null and session._active.get_instance_id()==road_id)
+ check("off the fork he rides onto the same road instance",session._active!=null and session._active.get_instance_id()==road_id)
  # One world after day-88 (founder 2026-11-17): the overlook path still climbs onto the river ridge, and the ridge walks back to the lake
  var river: RiverCoverChamber=preload("res://src/episode2/chamber/river_cover.tscn").instantiate()
  session.add_child(river);river.setup(0,[],0);river.set_physics_process(false)
@@ -121,6 +124,7 @@ func _ready() -> void:
  routes.park(session,river)
  var river_id: int=river.get_instance_id()
  routes.travel(session,"logans_lake",LogansLakeChamber.SPAWN)
+ lake._riding=false                       # C7: the road above was left in the trail's saddle; the ridge is climbed on foot (its own rule)
  lake._beat=lake.Beat.ROAD
  lake._show_blocks_control=false
  lake.set_move_input(Vector2(0,1))

@@ -35,7 +35,13 @@ static func road_frame(x: float, z: float) -> Vector2:
 	return Vector2(rel.dot(Vector2(sin(ROAD_YAW), cos(ROAD_YAW))), rel.dot(Vector2(cos(ROAD_YAW), -sin(ROAD_YAW))))
 
 ## 1 on the cut's flat ground, 0 off it: never behind the signpost, never the water or its bank.
+## New Fixes C7 (founder 2026-12-02): the auction road no longer leaves the lake (it forks off the trail, Ep2LakeRoad.FORK_S), so the lake's
+## own terrain has no cut for it: the hills and the woods close over where it ran. ROAD_CUT_ON keeps the old cut one switch away.
+const ROAD_CUT_ON := false
+
 static func road_cut(x: float, z: float) -> float:
+	if not ROAD_CUT_ON:
+		return 0.0
 	var f: Vector2 = road_frame(x, z)
 	if f.x < -8.0:
 		return 0.0

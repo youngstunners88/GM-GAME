@@ -1084,7 +1084,8 @@ static func _road_dist(p: Vector2, road: Array) -> float:
 ## Gold-rush country from the last pines (forest_end_z - 100) to world_end_z: dry sage scrub in 60 m slices with draw distances,
 ## boulders, and mesas / rock hills on the horizon. Deterministic (hashed), so two rooms building it get the very same desert.
 static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world_end_z: float, scrub_mesh: Mesh, rock_mesh: Mesh,
-		scrub_mat: Material, rock_mat: Material, z_from: float = -1e9) -> void:
+		scrub_mat: Material, rock_mat: Material, z_from: float = -1e9, also_clear: Array = []) -> void:
+	# also_clear: more roads (arrays of Vector2) the scrub and rocks keep off - the auction fork's branch (New Fixes C7)
 	var rocks: Array = []
 	var sp_clear: bool = Ep2Extras.has(Ep2Extras.STOCKPILE)
 	var z: float = forest_end_z - 100.0
@@ -1099,6 +1100,8 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 			var h2: float = _hash01(z, x, 13.7)
 			var p := Vector2(x + (h1 - 0.5) * 6.0, z + (h2 - 0.5) * 6.0)
 			var near_road: float = _road_dist(p, road)
+			for extra in also_clear:
+				near_road = minf(near_road, _road_dist(p, extra))
 			var in_town: bool = (absf(p.x) < 26.0 and p.y > TOWN_Z - 6.0 and p.y < TOWN_Z + 90.0) \
 				or (p.y > RIVER_Z - RIVER_W and p.y < TRACK_Z + 8.0) \
 				or JAIL_CLEAR.has_point(p) or (sp_clear and STOCKPILE_CLEAR.has_point(p)) \

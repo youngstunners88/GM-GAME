@@ -2,11 +2,22 @@ class_name Ep2LakeRoad
 extends RefCounted
 ## The same surveyed road is visible at the ranch, during mounting and on the ride.
 const ORIGIN := Vector3(-13,0,1230)
+## New Fixes C7 (founder 2026-12-02: "the map is right, fix the world"): past the ranch yard's gate (the first four points, unchanged) the
+## surveyed road is turned 50.7 degrees about that gate, so the lake lies EAST of Dude's as the region map draws it (Dude's -> lake bearing
+## 87.9 deg, was 40; town -> lake 64.7 deg, map 71, was 27). Every point after the gate is the old survey rotated, so the ride, its
+## ambushes and its green band (all placed by distance along the road) are the same ride.
 const POINTS: Array = [
 	Vector2(0,0),Vector2(10,-9),Vector2(21,-9),Vector2(33,-10),
-	Vector2(49,-48),Vector2(70,-82),Vector2(102,-119),Vector2(124,-160),
-	Vector2(164,-193),Vector2(202,-222),Vector2(233,-262),Vector2(260,-300),
-	Vector2(290,-338),Vector2(320,-374)]
+	Vector2(73,-22),Vector2(112,-27),Vector2(161,-26),Vector2(207,-34),
+	Vector2(258,-24),Vector2(304,-13),Vector2(355,-15),Vector2(401,-18),
+	Vector2(450,-19),Vector2(496,-18)]
+## THE FORK TO THE AUCTION (New Fixes C7, founder 2026-12-02: the region map draws the auction road branching off the lake trail about a
+## third of the way from Dude's, heading south-east to the grounds; the world had it leaving Logan's Lake due west). The branch leaves the
+## trail at FORK_S along FORK_YAW (bearing 135 deg = AuctionRoadChamber.ROAD_YAW, so the road room is the trail's own axes, translated):
+## the trail and the town both draw it (build), the trail hands him onto the auction road from it (world_routes).
+const FORK_S := 172.0
+const FORK_YAW := PI * 0.25
+const FORK_DRAWN := 150.0             # metres of the branch drawn from the trail's rooms (the road room carries it on to the grounds)
 const GREEN_FROM_S := 250.0
 const GREEN_TO_S := 400.0
 const RETURN_POINTS := [Vector3(21,0,-6),Vector3(21,0,30),Vector3(13,0,70),Vector3(13,0,145)]
@@ -60,7 +71,65 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	trail_mat.set_shader_parameter("green_to",GREEN_TO_S/drawn)
 	ribbon(root,visible_points,5.8,trail_mat,.022).name="LakeTrail"
 	ribbon(root,PackedVector3Array(RETURN_POINTS),5.8,mat,.022).name="TownReturnRoad"
+	ribbon(root,branch_points(),5.4,mat,.021).name="AuctionFork"
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color=Color(0.36,0.25,0.15)
+	wood.roughness=0.9
+	var f: Vector3=fork_point()
+	var d := Vector3(sin(FORK_YAW),0,cos(FORK_YAW))
+	var side := Vector3(d.z,0,-d.x)
+	# the post stands in the fork's angle, facing back up the trail: the board reads to a rider coming either way
+	Ep2Signpost.standard(root,"AUCTION GROUNDS  >",f+d*7.0+side*4.2,FORK_YAW+PI,3.6,wood)
 	return root
+
+
+## The trail's centre at distance s along the smoothed survey (local), and its direction there.
+static func at_s(s: float) -> Array:
+	var pts: PackedVector3Array=smooth(POINTS,1.5)
+	var acc: float=0.0
+	for i in range(1,pts.size()):
+		var l: float=pts[i].distance_to(pts[i-1])
+		if acc+l>=s:
+			return [pts[i-1].lerp(pts[i],(s-acc)/maxf(l,0.001)),(pts[i]-pts[i-1]).normalized()]
+		acc+=l
+	return [pts[pts.size()-1],(pts[pts.size()-1]-pts[pts.size()-2]).normalized()]
+
+
+## Ground distance (local) from p to the trail's own centre line (C7: the auction road's roadside scatter keeps off the trail at the fork).
+static var _trail_pts: PackedVector3Array = PackedVector3Array()
+static func trail_dist(p: Vector3) -> float:
+	if _trail_pts.is_empty():
+		_trail_pts=smooth(POINTS,1.5)
+	var best: float=INF
+	for i in range(1,_trail_pts.size()):
+		var q: Vector3=Geometry3D.get_closest_point_to_segment(Vector3(p.x,0,p.z),_trail_pts[i-1],_trail_pts[i])
+		best=minf(best,Vector2(p.x-q.x,p.z-q.z).length())
+	return best
+
+
+## Ground distance (local) from p to the branch's centre line: scenery keeps off the road (C7: firs and cover stood across it).
+static func branch_dist(p: Vector3) -> float:
+	var a: Vector3=fork_point()
+	var d := Vector3(sin(FORK_YAW),0,cos(FORK_YAW))
+	var t: float=clampf((p-a).dot(d),0.0,FORK_DRAWN)
+	var q: Vector3=a+d*t
+	return Vector2(p.x-q.x,p.z-q.z).length()
+
+
+static func fork_point() -> Vector3:
+	return at_s(FORK_S)[0]
+
+
+## The branch's centre line (local): off the trail at the fork, along FORK_YAW.
+static func branch_points() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var f: Vector3=fork_point()
+	var d := Vector3(sin(FORK_YAW),0,cos(FORK_YAW))
+	var k: float=0.0
+	while k<=FORK_DRAWN:
+		out.append(f+d*k)
+		k+=3.0
+	return out
 
 static func ribbon(parent: Node3D,points: PackedVector3Array,width: float,mat: Material,y: float) -> MeshInstance3D:
 	var st := SurfaceTool.new()

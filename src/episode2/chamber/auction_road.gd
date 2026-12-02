@@ -1,7 +1,7 @@
 class_name AuctionRoadChamber
 extends Ep2Interlude
 ## THE ROAD TO THE AUCTION (founder brief PROMPT_LAKE_HORSE_REPAIR_AUCTION_ROAD_2026-11-08).
-## After day-88 and Logan's Lake: one short diagonal ride (north-east) from the lake to the auction grounds. Not an open-world leg and not a
+## After day-88 and Logan's Lake: one short diagonal ride (south-east) off the lake trail's fork to the auction grounds (New Fixes C7). Not an open-world leg and not a
 ## combat arena, and NO Hammersmen on it - they already rode the lake trail and the river; Jack Hammer's first distant sighting belongs to
 ## the auction (its own lock, not this room).
 ##   QUIET  lake -> open ground: day-88 can breathe.
@@ -19,7 +19,7 @@ extends Ep2Interlude
 ## A shot person falls and stays down (COMMON-SENSE RULE); the road stays open either way.
 
 enum Beat { QUIET, CLAIM, SPOOK, ARRIVE, HALL, JACK, FLEE, AFTER }
-const ROAD_YAW := PI * 0.25                        # the diagonal: north-east out of the lake
+const ROAD_YAW := PI * 0.25                        # bearing 135 deg (south-east): off the lake trail at its fork (Ep2LakeRoad.FORK_YAW)
 const ROAD_HALF := 3.0
 const CORRIDOR := 24.0                             # how far either side of the road he may roam (open ground, not a canyon)
 const START_S := -4.0
@@ -79,6 +79,26 @@ static func from_lake(p: Vector3) -> Vector3:
 	return Vector3(q.x, 0.0, q.z)
 
 
+## THE FORK (New Fixes C7, founder 2026-12-02: the region map draws this road branching off the lake trail a third of the way from Dude's,
+## south-east to the grounds; it used to leave Logan's Lake due west). The road's s = 0 is the trail's fork point and its yaw IS the
+## branch's (Ep2LakeRoad.FORK_YAW == ROAD_YAW), so the trail room and this one share axes: trail -> road is a translation only, and his gaze
+## carries across unchanged. TRAIL_BACK_S: walking back past here hands him to the trail (world_routes).
+const TRAIL_BACK_S := START_S - 1.5
+
+static func trail_xform() -> Transform3D:
+	return Transform3D(Basis.IDENTITY, -Ep2LakeRoad.fork_point())
+
+
+static func from_trail(p: Vector3) -> Vector3:
+	var q: Vector3 = trail_xform() * Vector3(p.x, 0.0, p.z)
+	return Vector3(q.x, 0.0, q.z)
+
+
+static func to_trail(p: Vector3) -> Vector3:
+	var q: Vector3 = trail_xform().affine_inverse() * Vector3(p.x, 0.0, p.z)
+	return Vector3(q.x, 0.0, q.z)
+
+
 static func to_lake(p: Vector3) -> Vector3:
 	var q: Vector3 = lake_xform().affine_inverse() * Vector3(p.x, 0.0, p.z)
 	return Vector3(q.x, 0.0, q.z)
@@ -130,7 +150,7 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "auction_road"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
-func _build_steps() -> Array: return [_light, _ground, _road_props, _build_wagon, _build_spook, _build_gate, _build_horse, _build_house,
+func _build_steps() -> Array: return [_light, _ground, _road_props, _far_markers, _build_wagon, _build_spook, _build_gate, _build_horse, _build_house,
 	_build_house, _build_house]
 
 
@@ -289,7 +309,26 @@ func adopt_lake(lake: Node3D) -> void:
 	(_visuals.get_node("DesertBeyond") as Node3D).visible = true
 
 
-## Back to the lake: its visuals go home before the lake is shown again (world_routes.travel).
+## The lake trail behind him at the fork (C7): its visuals stand where they stand in the world (trail_xform), as adopt_lake does for the lake.
+## The road room's own stand-in ground and the lake-shaped pieces go while the real trail is lent.
+func adopt_trail(trail: Node3D) -> void:
+	var visuals: Node3D = trail.get("_visuals")
+	if visuals == null or _lake_root != null:
+		return
+	_lent_from = trail
+	_lake_root = Node3D.new()
+	_lake_root.name = "TrailBehindReal"
+	_lake_root.transform = trail_xform()
+	_visuals.add_child(_lake_root)
+	visuals.reparent(_lake_root, false)
+	visuals.transform = Transform3D.IDENTITY
+	_lake_visuals = visuals
+	for n in ["Desert", "LakeBehind", "DesertBeyond"]:
+		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
+		if node != null: node.visible = false
+
+
+## Back to the room that lent its visuals (the lake, or the trail at the fork): they go home before it is shown again (world_routes.travel).
 func return_lake() -> void:
 	if _lake_root == null:
 		return
@@ -311,6 +350,145 @@ func return_lake() -> void:
 	(_visuals.get_node("DesertBeyond") as Node3D).visible = false
 
 
+## SEEN FROM FAR OFF (New Fixes C7, founder 2026-11-29: "The auction shouldn't all of a sudden appear"): what marks the grounds from the
+## fork, 400 m back - two cook-fire smoke columns rising behind the hall, four tall pennant poles at the grounds' corners in the GM gold and
+## red, and two lamp posts with glowing globes at the gate for the dusk. All shader-driven (TIME), no particles and no lights, so they keep
+## moving in the trail's copy of this road (LakeTrailChamber.preview_road, processing off) and cost the web build next to nothing.
+const FAR_SMOKE := [Vector3(-19.0, 0.0, 18.0), Vector3(17.0, 0.0, 27.0)]
+const FAR_FLAGS := [Vector3(-14.0, 0.0, -7.0), Vector3(14.0, 0.0, -7.0), Vector3(-14.0, 0.0, 35.0), Vector3(14.0, 0.0, 35.0)]
+const FAR_LAMPS := [Vector3(-4.6, 0.0, -50.0), Vector3(4.6, 0.0, -50.0)]
+
+func _far_markers() -> void:
+	var root := Node3D.new()
+	root.name = "FarMarkers"
+	_visuals.add_child(root)
+	var smoke_sh := Shader.new()
+	smoke_sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec4 tint : source_color = vec4(0.46, 0.42, 0.39, 0.85);
+// The grounds' beacon: the desert fog (~0.0095, ~2% left at 400 m) would swallow it, so it carries its own gentler aerial haze instead.
+uniform float turn = 0.0;               // a second plane crossed at 90 deg gives the plume body from any side
+varying float vh;                      // 0 at the fire, 1 at the top of the column
+// a soft column: billboarded about Y, puffs scroll up with TIME, widening and fading with height
+void vertex() {
+	vec3 cam = (inverse(MODELVIEW_MATRIX) * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec2 d = normalize(cam.xz + vec2(1e-4));
+	vec3 right = vec3(d.y, 0.0, -d.x);
+	right = mix(right, vec3(-right.z, 0.0, right.x), turn);
+	float h = VERTEX.y;
+	vh = h / 46.0;
+	float w = (1.2 + h * 0.13) * (UV.x - 0.5) * 2.0;     // ~2.4 m at the fire, ~14 m at the top: a plume, not a thread
+	VERTEX = right * w + vec3(sin(h * 0.12 + TIME * 0.3) * h * 0.06, h, 0.0);
+}
+float n(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float sn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(n(i), n(i + vec2(1, 0)), f.x), mix(n(i + vec2(0, 1)), n(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 p = vec2(UV.x * 3.0, vh * 6.0 - TIME * 0.35);
+	float puff = sn(p) * 0.6 + sn(p * 2.3) * 0.4;
+	float edge = smoothstep(0.0, 0.35, UV.x) * smoothstep(1.0, 0.65, UV.x);
+	float a = edge * smoothstep(0.15, 0.55, puff) * smoothstep(1.0, 0.55, vh) * smoothstep(0.0, 0.04, vh);
+	ALBEDO = tint.rgb * (0.8 + 0.35 * puff) + vec3(0.08) * vh;     // sunlit tops a touch paler
+	float dist = length(VERTEX);
+	ALBEDO = mix(ALBEDO, vec3(0.93, 0.86, 0.74), clamp(dist / 900.0, 0.0, 0.4));    // paler with distance, like the land, never lost
+	ALPHA = a * tint.a * (1.0 - smoothstep(900.0, 1400.0, dist));
+}"""
+	for si in FAR_SMOKE.size():
+		var p: Vector3 = FAR_SMOKE[si]
+		var col := MeshInstance3D.new()
+		col.name = "FarSmoke%d" % si
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(1.0, 46.0)
+		pm.subdivide_depth = 16
+		pm.orientation = PlaneMesh.FACE_Z
+		pm.center_offset = Vector3(0.5, 23.0, 0.0)
+		col.mesh = pm
+		var m := ShaderMaterial.new()
+		m.shader = smoke_sh
+		col.material_override = m
+		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		col.extra_cull_margin = 40.0
+		col.position = from_house(p)
+		root.add_child(col)
+		var col2: MeshInstance3D = col.duplicate() as MeshInstance3D
+		col2.name = "FarSmokeCross%d" % si
+		var m2: ShaderMaterial = m.duplicate() as ShaderMaterial
+		m2.set_shader_parameter("turn", 1.0)
+		col2.material_override = m2
+		root.add_child(col2)
+		var fire := MeshInstance3D.new()                 # the fire under it: a low glowing heap of embers
+		var fm := SphereMesh.new()
+		fm.radius = 0.9
+		fm.height = 0.7
+		fire.mesh = fm
+		var fmat := StandardMaterial3D.new()
+		fmat.albedo_color = Color(0.25, 0.08, 0.02)
+		fmat.emission_enabled = true
+		fmat.emission = Color(1.0, 0.45, 0.12)
+		fmat.emission_energy_multiplier = 2.2
+		fire.material_override = fmat
+		fire.position = from_house(p) + Vector3(0.0, 0.15, 0.0)
+		root.add_child(fire)
+	var flag_sh := Shader.new()
+	flag_sh.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform vec4 color : source_color = vec4(0.85, 0.62, 0.12, 1.0);
+void vertex() { VERTEX.z += sin(VERTEX.x * 2.6 - TIME * 4.0) * 0.18 * VERTEX.x; }
+void fragment() { ALBEDO = color.rgb; ROUGHNESS = 0.8; }"""
+	var pole_mat := StandardMaterial3D.new()
+	pole_mat.albedo_color = Color(0.32, 0.22, 0.13)
+	for i in FAR_FLAGS.size():
+		var base: Vector3 = from_house(FAR_FLAGS[i])
+		var pole := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.07
+		cm.bottom_radius = 0.11
+		cm.height = 13.0
+		pole.mesh = cm
+		pole.material_override = pole_mat
+		pole.position = base + Vector3(0.0, 6.5, 0.0)
+		root.add_child(pole)
+		var flag := MeshInstance3D.new()
+		flag.name = "FarFlag%d" % i
+		var qm := QuadMesh.new()
+		qm.size = Vector2(3.2, 1.5)
+		qm.subdivide_width = 8
+		qm.center_offset = Vector3(1.6, 0.0, 0.0)
+		flag.mesh = qm
+		var fm2 := ShaderMaterial.new()
+		fm2.shader = flag_sh
+		fm2.set_shader_parameter("color", Color(0.85, 0.62, 0.12) if i % 2 == 0 else Color(0.62, 0.1, 0.08))
+		flag.material_override = fm2
+		flag.position = base + Vector3(0.0, 12.0, 0.0)
+		flag.rotation.y = ROAD_YAW + PI * 0.5
+		root.add_child(flag)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.82, 0.5)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.72, 0.35)
+	glow.emission_energy_multiplier = 3.0
+	for li in FAR_LAMPS.size():
+		var base: Vector3 = from_house(FAR_LAMPS[li])
+		var post := MeshInstance3D.new()
+		var cm2 := CylinderMesh.new()
+		cm2.top_radius = 0.06
+		cm2.bottom_radius = 0.09
+		cm2.height = 4.6
+		post.mesh = cm2
+		post.material_override = pole_mat
+		post.position = base + Vector3(0.0, 2.3, 0.0)
+		root.add_child(post)
+		var globe := MeshInstance3D.new()
+		globe.name = "FarLamp%d" % li
+		var sm := SphereMesh.new()
+		sm.radius = 0.32
+		sm.height = 0.64
+		globe.mesh = sm
+		globe.material_override = glow
+		globe.position = base + Vector3(0.0, 4.75, 0.0)
+		root.add_child(globe)
+
+
 ## Scrub, rocks and a few marker posts: enough to read speed on the open ground.
 func _road_props() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -324,11 +502,18 @@ func _road_props() -> void:
 		if absf(s - SPOOK_S) < 8.0 and absf(d - 9.0) < 6.0:
 			continue                              # keep the carcass clear
 		var p: Vector3 = at(s, d)
+		# C7: near the fork the road's first metres lie across the lake trail - nothing stands on or beside the trail. Every random draw is
+		# still made, in the same order, so every other prop along the road stays exactly where it was.
+		var on_trail: bool = Ep2LakeRoad.trail_dist(to_trail(p)) < 8.0
 		if rng.randf() < 0.45:
 			var size: float = rng.randf_range(0.4, 1.8)
-			_box(Vector3(size * 1.3, size * 0.7, size), p + Vector3(0, size * 0.3, 0), rock, _visuals).rotation.y = rng.randf() * TAU
+			var rot: float = rng.randf() * TAU
+			if not on_trail:
+				_box(Vector3(size * 1.3, size * 0.7, size), p + Vector3(0, size * 0.3, 0), rock, _visuals).rotation.y = rot
 		else:
-			_sphere(rng.randf_range(0.35, 0.8), p + Vector3(0, 0.3, 0), scrub, _visuals, 0.6)
+			var r: float = rng.randf_range(0.35, 0.8)
+			if not on_trail:
+				_sphere(r, p + Vector3(0, 0.3, 0), scrub, _visuals, 0.6)
 	var post: StandardMaterial3D = _plain(Color(0.34, 0.23, 0.13), 0.9)
 	for s in [30.0, 90.0, 180.0, 290.0]:
 		_box(Vector3(0.12, 1.2, 0.12), at(s, ROAD_HALF + 0.8) + Vector3(0, 0.6, 0), post, _visuals)
@@ -488,7 +673,12 @@ func _on_setup() -> void:
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
 	_apply_handoff_gaze(ROAD_YAW, 0.0, PI * 0.5)          # the lake's gaze carries through the hand-over: no camera reset
-	if handoff.has("ridge_from") and handoff.has("road_mounted"):
+	if handoff.has("trail_from"):
+		# off the lake trail at the fork: exactly where he steered onto the branch, looking where he looked (shared axes, no turn)
+		_player_pos = _collide(from_trail(handoff["trail_from"]))
+		_look_yaw = float(handoff.get("yaw", ROAD_YAW))
+		_look_pitch = clampf(float(handoff.get("pitch", 0.0)), -0.5, 0.35)
+	elif handoff.has("ridge_from") and handoff.has("road_mounted"):
 		# from Logan's Lake: exactly where he crossed the line and exactly where he was looking (one world, no reset, no clamp)
 		_player_pos = _collide(from_lake(handoff["ridge_from"]))
 		_look_yaw = float(handoff.get("yaw", Ep2LakeLandform.ROAD_YAW)) + LAKE_YAW_DELTA
@@ -535,7 +725,7 @@ func _on_setup() -> void:
 
 func _on_beat_entered(b: int) -> void:
 	match b:
-		Beat.QUIET: _hud.objective = "Ride north-east to the auction grounds." if _mounted else "Walk north-east to the auction grounds."
+		Beat.QUIET: _hud.objective = "Ride south-east to the auction grounds." if _mounted else "Walk south-east to the auction grounds."
 		Beat.CLAIM: _hud.objective = "A claim wagon blocks the road. Show the clerk your papers."
 		Beat.SPOOK: _hud.objective = "Ride on to the auction grounds."
 		Beat.ARRIVE: _hud.objective = ARRIVE_LINE + (" Hitch the horse and head for the hall." if _mounted and not _hitched else " The hall's doors are open.")

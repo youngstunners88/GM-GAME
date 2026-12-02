@@ -501,8 +501,11 @@ func _step_town() -> void:
 
 func _step_desert() -> void:
 	var m: Array = Ep2GoldTown.desert_meshes()
+	var branch: Array = []
+	for q in Ep2LakeRoad.branch_points():                  # C7: the auction fork's branch (drawn here too) stays clear, in world terms
+		branch.append(Vector2(q.x + Ep2LakeRoad.ORIGIN.x, q.z + Ep2LakeRoad.ORIGIN.z))
 	Ep2GoldTown.build_desert(_visuals, WoodsQuadChamber.RIDE_TRAIL, WoodsQuadChamber.FOREST_END_Z, WoodsQuadChamber.WORLD_END_Z, m[0], m[1],
-		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), Ep2GoldTown.TOWN_Z - 260.0)
+		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), Ep2GoldTown.TOWN_Z - 260.0, [branch])
 
 
 ## The whole cast in one call (the old single step; the prebuild runs the five parts on separate frames).

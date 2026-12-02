@@ -340,6 +340,8 @@ func _enter_chamber_chained(segment: int) -> void:
 		c.adopt_lake(old)                                  # the lake he just walked out of stays behind him
 	if c is AuctionRoadChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)                                  # ...and behind him on the road to the auction (founder 2026-11-22: no teleport)
+	if c is AuctionRoadChamber and old is LakeTrailChamber:
+		c.adopt_trail(old)                                 # off the lake trail at the fork (C7): the trail stays behind him, where it is
 	if adopt_town:
 		var woods: Node3D = world_routes.rooms.get("woods_quad",{}).get("node",null)
 		c.adopt_departure(old,woods)
@@ -865,8 +867,8 @@ func _process(_delta: float) -> void:
 	_hold_trigger()
 	if _active is LakeTrailChamber and _pb_id=="logans_lake" and is_prebuilt("logans_lake"):
 		_active.preview_lake(_pb_node)
-	elif _active is LogansLakeChamber and _pb_id=="auction_road" and is_prebuilt("auction_road"):
-		_active.preview_road(_pb_node)                    # the road ahead, seen from the lake before he rides onto it
+	elif _active is LakeTrailChamber and _pb_id=="auction_road" and is_prebuilt("auction_road"):
+		_active.preview_road(_pb_node)                    # the road ahead from the fork (C7), before he turns onto it
 
 ## Keep the first-person horizontal view usable upright. Leave scripted cameras and
 ## landscape projection to the room, including any FOV it chooses for aiming.
