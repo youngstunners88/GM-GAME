@@ -92,6 +92,19 @@ func _ready() -> void:
 			["26_gold_shower", road.from_house(Vector3(0.0, 0, 15.0)), road.ROAD_YAW, 0.15, 0.2, "shower"],
 			["27_bass_harmonica", road.from_house(Vector3(-4.0, 0, 20.4)), road.ROAD_YAW - 1.25, -0.12, 0.4],
 			["28_fiddle_banjo", road.from_house(Vector3(-7.0, 0, 18.4)), road.ROAD_YAW - 0.35, -0.1, 0.4]]
+	if OS.get_cmdline_user_args().has("c11"):      # New Fixes C11: the audience on the benches + bleachers, the clerk's desk, the lots upstage
+		var aim2 := func(eye_l: Vector3, at_l: Vector3) -> float:
+			var e: Vector3 = road.from_house(eye_l)
+			var t: Vector3 = road.from_house(at_l)
+			return atan2(t.x - e.x, t.z - e.z)
+		shots = [["c11_hall_from_door", road.from_house(Vector3(0.0, 0, 3.4)), road.ROAD_YAW, 0.05, 0.4],
+			["c11_benches_side", road.from_house(Vector3(-1.2, 0, 21.0)), aim2.call(Vector3(-1.2, 0, 21.0), Vector3(-5.0, 0, 15.5)), -0.12, 0.4],
+			["c11_benches_right", road.from_house(Vector3(1.2, 0, 21.0)), aim2.call(Vector3(1.2, 0, 21.0), Vector3(5.0, 0, 15.5)), -0.12, 0.4],
+			["c11_bleachers_right", road.from_house(Vector3(2.0, 0, 8.0)), aim2.call(Vector3(2.0, 0, 8.0), Vector3(9.2, 0, 13.0)), -0.05, 0.4],
+			["c11_bleachers_left", road.from_house(Vector3(-4.0, 0, 9.0)), aim2.call(Vector3(-4.0, 0, 9.0), Vector3(-9.2, 0, 13.0)), -0.05, 0.4],
+			["c11_clerk_desk", road.from_house(Vector3(-6.2, 0, 6.6)), aim2.call(Vector3(-6.2, 0, 6.6), Vector3(-9.6, 0, 4.4)), -0.15, 0.4],
+			["c11_lots_upstage", road.from_house(Vector3(-3.0, 0, 20.0)), aim2.call(Vector3(-3.0, 0, 20.0), Vector3(-5.2, 0, 30.5)), 0.12, 0.4],
+			["c11_benches_close", road.from_house(Vector3(0.0, 0, 21.5)), aim2.call(Vector3(0.0, 0, 21.5), Vector3(0.0, 0, 15.0)), -0.15, 0.4]]
 	if OS.get_cmdline_user_args().has("c9"):       # New Fixes C9: the band on the stage's right half, the XAUt crate moved to its left
 		var aim := func(eye_l: Vector3, at_l: Vector3) -> float:
 			var e: Vector3 = road.from_house(eye_l)

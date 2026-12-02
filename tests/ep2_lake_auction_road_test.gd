@@ -128,6 +128,9 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 	check("a robbery, not a call: the floor nearest the block backs off and ducks (%d), some run for the front doors (%d), the servers drop their trays (%d)"
 		% [int(house.panic.get("backed", 0)), int(house.panic.get("runners", 0)), int(house.panic.get("trays", 0))],
 		int(house.panic.get("backed", 0)) >= 3 and int(house.panic.get("runners", 0)) >= 2 and int(house.panic.get("trays", 0)) >= 1, str(house.panic))
+	# New Fixes C11: the seated audience gets to its feet when the pot is taken (a sitting clip on a standing root would sink him)
+	var still_sat: Array = house._sitters.filter(func(r: Array) -> bool: return not (r[0] as Ep2TownFolk).dead and "sit" in (r[0] as Ep2TownFolk)._clip)
+	check("the robbery brings the seated audience to its feet (%d still sitting)" % still_sat.size(), still_sat.is_empty())
 	check("the band stops playing and the hall score with it", (house._band.is_empty() or not house.band_playing()) and not road.hall_score_on())
 	check("the panicking floor walks round people, not through them (closest %.2f m, %s)" % [panic_close, panic_who], panic_close >= 0.4)
 	check("the theft is why they run (FLEE follows the lift)", house.phase == "flee" and road.get_beat_name() == "FLEE", house.phase)
@@ -571,6 +574,30 @@ func _ready() -> void:
 		and (Ep2AuctionHouse.doorman_model() == Ep2Extras.CHECKER_B) == ResourceLoader.exists(Ep2Extras.CHECKER_B), Ep2AuctionHouse.doorman_model())
 	check("the band is five, or not there at all (never a part-band or stand-in faces)",
 		house._band.size() == (5 if Ep2AuctionHouse.band_ready() else 0), "%d players, ready=%s" % [house._band.size(), Ep2AuctionHouse.band_ready()])
+	# New Fixes C11 (founder 2026-11-29: "seat people in the seats"): an audience on the benches and the bleachers and the clerk at his desk,
+	# each one's hips on a seat's boards (not floating, not sunk), none within reach of anybody else in the hall.
+	var seated_ok: bool = house._sitters.size() >= 10
+	var seat_detail: Array = []
+	for r in house._sitters:
+		var sf: Ep2TownFolk = r[0]
+		var sk_list: Array = sf.model.find_children("*", "Skeleton3D", true, false) if sf.model != null else []
+		var hip_at: float = -1.0
+		if not sk_list.is_empty():
+			var sk0: Skeleton3D = sk_list[0]
+			sk0.force_update_all_bone_transforms() if sk0.has_method("force_update_all_bone_transforms") else null
+			hip_at = house.to_local(sk0.global_transform * sk0.get_bone_global_pose(sk0.find_bone("Hips")).origin).y
+		var seat_y: float = (r[1] as Vector3).y
+		var near: float = 99.0
+		for g in house._folk:
+			if g != sf and not (g as Ep2TownFolk).dead and absf((g as Node3D).position.y - sf.position.y) < 1.2:
+				near = minf(near, Vector2((g as Node3D).position.x - sf.position.x, (g as Node3D).position.z - sf.position.z).length())
+		if absf(hip_at - seat_y) > 0.14 or near < 0.7:
+			seated_ok = false
+			seat_detail.append("%s hip %.2f seat %.2f near %.2f" % [sf.name, hip_at, seat_y, near])
+	check("the hall's seats are taken: %d seated (benches, bleachers, the clerk's chair), hips on the boards, nobody in anybody's lap"
+		% house._sitters.size(), seated_ok, str(seat_detail))
+	check("the clerk sits at his desk inside the door", house._sitters.any(func(r: Array) -> bool:
+		return (r[1] as Vector3).distance_to(Ep2AuctionHouse.CLERK_CHAIR) < 0.8))
 	var band_ok: bool = str(Ep2AuctionHouse.BAND[0][0]) == Ep2Extras.BAND_LEAD and Ep2AuctionHouse.BAND.size() == 5
 	# New Fixes C9 (founder 2026-11-29, replacing the 11-16 floor spot): the band plays ON the stage, on the half where the XAUt crate stood;
 	# the crate moved to the other half. Every player stands on the deck, on the crate's old side, clear of the lip's fire jets.

@@ -114,7 +114,8 @@ const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # fi
 ## The heist (founder brief 2026-11-29): Jack and his crew take the week's pot - GOLD and Bitcoin - and leave on a surrey. Streamed, by path.
 const HEIST := "res://src/episode2/extras/auction/heist.gd"
 const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"   # drapes, skirt, runner, pennants (brief 2026-11-29)
-const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"   # twenty more townsfolk: a full house (brief 2026-11-29)
+const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"
+const SEATED := "res://src/episode2/extras/auction/seated.gd"           # New Fixes C11: an audience on the benches and bleachers (streamed)   # twenty more townsfolk: a full house (brief 2026-11-29)
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
 const OAK := "res://src/episode2/extras/auction/oak/auction_oak.gd"
@@ -137,6 +138,7 @@ var _xaut_crate: Node3D
 var _xaut_next_open_ms: int = 0
 var _folk: Array = []                               # every shootable person but Jack
 var _crowd: Array = []                              # bidders + watchers (react to the calls)
+var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
 var _doorman: Ep2TownFolk
 var _band: Array = []                               # the five players (empty until all five GLBs are in the pack)
@@ -316,6 +318,7 @@ func _shell() -> void:
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
 	_label("XAUT", XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3, 28)
+	_dress_c11()
 	_label("AUCTION HOUSE", Vector3(0, 10.55, Z0 - 0.2), PI, 150)
 	var banner: MeshInstance3D = MeshInstance3D.new()
 	var quad := BoxMesh.new()
@@ -597,6 +600,10 @@ func _people() -> void:
 	_folk = _crowd + [renegade, _doorman, _arrival]
 	for s in _servers:
 		_folk.append(s[0])
+	if Ep2Extras.has(SEATED):                        # after everyone who stands or walks: each seat is checked against them
+		_sitters = load(SEATED).populate(self)
+		for row in _sitters:
+			_folk.append(row[0])
 	_build_band()
 	_folk.append_array(_band)                           # stepped and shootable like everyone else, but not part of the answering crowd
 	if Ep2Extras.has(HEIST):
@@ -694,6 +701,36 @@ func _build_band() -> void:
 		_band.append(f)
 	# one soft warm pool on them; the block stays the brightest place in the room (stage pool 2.4, key 6.0)
 	_light(Vector3(3.8, 3.6, 27.6), 0.8, 5.5, Color(1.0, 0.76, 0.5))       # over them on the stage (C9)
+
+
+## New Fixes C11 (founder 2026-11-29: "dress the empty space ... crates of lots, a clerk's table"). Kit pieces already in the pack, no new
+## art: the lots waiting their turn upstage (iron-bound boxes, no XAUT label - the week's claim is the only labelled one), and the
+## clerk's desk inside the door where the numbers are taken (the claim board: "NUMBERS TAKEN AT THE DOOR"), his lamp lit, his chair
+## against the wall (extras/auction/seated.gd seats the clerk in it). Clear of the aisle, the runners' doors and Jack's ways.
+const LOTS := [[Vector3(-5.4, STAGE_H, 30.55), 0.2], [Vector3(-4.55, STAGE_H, 30.9), -0.12], [Vector3(-6.15, STAGE_H, 29.95), 0.55]]
+const CLERK_DESK := Vector3(-9.4, 0.12, 4.4)         # 1.8 m along the wall (z), the sitter's side to the wall (-x)
+const CLERK_CHAIR := Vector3(-10.25, 0.12, 4.4)
+
+
+func _dress_c11() -> void:
+	for lot in LOTS:
+		_kit_piece("Auc_Strongbox", lot[0], float(lot[1]))
+	var desk: Node3D = Ep2KitProps.instance("Twn_Desk")
+	if desk == null:
+		return
+	desk.position = CLERK_DESK
+	desk.rotation.y = PI * 0.5
+	add_child(desk)
+	_solid(CLERK_DESK.x, CLERK_DESK.z, 0.47, 0.92)
+	var chair: Node3D = Ep2KitProps.instance("Twn_DeskChair")
+	if chair != null:
+		chair.position = CLERK_CHAIR
+		chair.rotation.y = PI * 0.5
+		add_child(chair)
+	var lamp: Node3D = Ep2KitProps.instance("Twn_DeskLamp")
+	if lamp != null:
+		lamp.position = CLERK_DESK + Vector3(0.1, 0.81, -0.62)
+		add_child(lamp)                              # its own flame; no extra light (the web renderer's per-object light budget)
 
 
 ## A dressed copy of a kit piece, not yet parented (null when the kit lacks it).
@@ -857,6 +894,8 @@ func _steal(fast: bool = false) -> void:
 ## Every new walk is checked against where everyone else stands and is going, so nobody walks through anybody (the gate samples it).
 func _panic() -> void:
 	var block := Vector3(-3.0, 0.0, 24.0)
+	if not _sitters.is_empty():
+		load(SEATED).stand_up(_sitters, jack.position)   # the audience gets to its feet where it sat (C11)
 	var taken: Array = []                            # points people stand on or are walking to
 	for f in _folk + [jack]:
 		if f != null and not (f as Ep2TownFolk).dead:
