@@ -119,6 +119,21 @@ var _claimant: Ep2TownFolk
 var _down: Dictionary = {}                        # "clerk"/"claimant" -> true once shot
 var _claim_line: int = -1
 var _claim_t: float = 0.0
+## New Fixes C8 (founder 2026-12-02: "gate men at the arch ... golden Tommy guns", voices o3VpiaQ9JcGIFpOrkHHf and YXpFCvM1S3JbWEJhoskW):
+## two armed guards at the AUCTION GROUNDS arch, each holding the armory's golden Thompson at low ready with BOTH hands on it (the band's
+## arm IK, extras/auction/band_play.gd kind "tommy": right hand on the pistol grip, left on the fore grip). As he rides up they speak -
+## recorded takes, heard not subtitled. Shot, a guard falls and his gun drops in the dirt. [node name, model, lateral m]
+const GATE_GUARDS := [["GateGuardChris", "townsman_rancher", -3.3], ["GateGuardWyatt", "townsman_bald_worker", 3.3]]
+const GATE_GUARD_S := ARRIVE_S + 4.6                   # just in front of the arch's posts (the gate stands at ARRIVE_S + 6)
+const GATE_TALK_S := ARRIVE_S - 26.0                   # where they hail him
+## [voice-bank id, which guard speaks]
+const GATE_LINES := [["gate_chris_hold", 0], ["gate_wyatt_iron", 1], ["gate_chris_through", 0]]
+const TOMMY_GLB := "res://src/episode2/assets/weapons/armory/thompson_gold.glb"
+const GUARD_HOLD := "res://src/episode2/extras/auction/band_play.gd"
+var guards: Array = []                                   # Ep2TownFolk
+var _gate_line: int = -1
+var _gate_t: float = 0.0
+var gate_said: Array = []                                # ids spoken (tests read it)
 var _claim_done: bool = false
 var _wagon_shift: float = 0.0
 var _vultures: Ep2TrailVultures
@@ -544,6 +559,9 @@ func _build_wagon() -> void:
 
 
 func _build_people() -> void:
+	if guards.is_empty() and Ep2Extras.has(GUARD_HOLD) and ResourceLoader.exists(TOMMY_GLB) \
+			and Ep2Extras.has(Ep2AuctionHouse.PEOPLE + str(GATE_GUARDS[0][1]) + ".glb"):
+		_build_guards()
 	var clerk_model: String = clerk_model_path()
 	if _clerk == null and Ep2Extras.has(clerk_model):
 		_clerk = _person("ClaimClerk", clerk_model, at(CLAIM_S - 2.6, -2.2))
@@ -551,6 +569,82 @@ func _build_people() -> void:
 		# founder 2026-11-23: the certificate officer on the left of the wagon is his "Certificate man 2", not the bald worker; he stands
 		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, 3.4))
 		_claimant.hold_clip("Idle")
+
+
+## A shot guard falls (the town's fall: flat on his back) and lets go of his Thompson: it lands in the dirt beside him.
+func _drop_guard(g: Ep2TownFolk) -> void:
+	_down[g.name] = true
+	var hold: Node = g.get_node_or_null("Plays")
+	var gun: Node3D = g.find_child("GoldenThompson", true, false) as Node3D
+	if hold != null:
+		hold.queue_free()
+	if gun != null:
+		var at_ground: Vector3 = g.global_position + g.global_basis.x * 0.7 + Vector3(0, 0.05, 0)
+		gun.get_parent().remove_child(gun)
+		_visuals.add_child(gun)
+		gun.global_transform = Transform3D(Basis(Vector3.UP, g.rotation.y + 1.2) * Basis(Vector3.FORWARD, PI * 0.5), at_ground)
+	g.fall_dead()
+
+
+func _build_guards() -> void:
+	for row in GATE_GUARDS:
+		var g: Ep2TownFolk = _person(str(row[0]), Ep2AuctionHouse.PEOPLE + str(row[1]) + ".glb", at(GATE_GUARD_S, float(row[2])))
+		g.face_point(at(GATE_TALK_S))
+		g.rotation.y = g.facing
+		g.turn_rate = 2.5                              # a guard's turn, not a whip
+		var gun: Node3D = (load(TOMMY_GLB) as PackedScene).instantiate()
+		gun.name = "GoldenThompson"
+		var hold: Node = load(GUARD_HOLD).new()
+		hold.name = "Plays"
+		g.add_child(hold)
+		if not hold.setup(g, "tommy", gun):
+			hold.queue_free()
+			g.attach_prop(gun, "RightHand", Vector3(0, 0.02, 0.08), Vector3(0, 0, 0))
+		guards.append(g)
+
+
+## The guards hail him as he rides up the lit approach (once), each line his own recorded take, said by the man whose voice it is.
+func _tick_guards(delta: float, s: float) -> void:
+	for g in guards:
+		var gf: Ep2TownFolk = g
+		if not _down.has(gf.name) and _player_pos.distance_to(gf.position) < 30.0:
+			gf.face_point(_player_pos)
+		gf.step(delta)
+	if _gate_line < 0 and s > GATE_TALK_S and s < GATE_GUARD_S + 2.0 and not guards.is_empty():
+		_gate_line = -1
+		_gate_t = 0.0
+		_next_gate_line()
+		return
+	if _gate_line >= 0 and _gate_line < GATE_LINES.size():
+		_gate_t -= delta
+		if _gate_t <= 0.0:
+			_next_gate_line()
+
+
+func _next_gate_line() -> void:
+	_gate_line += 1
+	while _gate_line < GATE_LINES.size() and _down.has(str(GATE_GUARDS[int(GATE_LINES[_gate_line][1])][0])):
+		_gate_line += 1                                # a downed guard says nothing; the other still speaks
+	if _gate_line >= GATE_LINES.size():
+		return
+	var id: String = str(GATE_LINES[_gate_line][0])
+	var who: Ep2TownFolk = guards[int(GATE_LINES[_gate_line][1])]
+	var text: String = str(Ep2TownVoiceBank.LINES[id]["text"]) if Ep2TownVoiceBank.LINES.has(id) else ""
+	var caption: String = "GATE GUARD: " + text
+	_gate_t = Ep2Speech.pace(id, caption)
+	if _hud != null:
+		_hud.speech(caption, _gate_t, Ep2Speech.voiced(id))
+	var take: AudioStream = Ep2TownVoiceBank.stream(id)
+	if take != null:
+		var voice := AudioStreamPlayer3D.new()
+		voice.name = "GateVoice%d" % _gate_line
+		voice.unit_size = 9.0
+		who.add_child(voice)
+		voice.position = Vector3(0, 1.6, 0)
+		Ep2Speech.play_3d(voice, take, _player_pos.distance_to(who.position))
+		voice.finished.connect(voice.queue_free)
+	who.gesture("Talk")
+	gate_said.append(id)
 
 
 ## The certificate officer beside the wagon (founder ruling 2026-11-23): his second certificate man once his GLB is in the pack.
@@ -783,6 +877,7 @@ func _tick(delta: float) -> void:
 	_build_people()
 	var s: float = road_s(_player_pos)
 	_tick_song(s)
+	_tick_guards(delta, s)
 	if _vultures != null:
 		_vultures.listener = _player_pos
 	# CLAIM: the wagon holds the road until they have spoken (or nobody is left standing to speak)
@@ -996,12 +1091,17 @@ func _on_player_shot() -> void:
 				_hud.hit_marker(true)
 			return
 		_house.pressure()                          # a shot at the grounds: Jack does not wait for the next one
-	for folk in [_clerk, _claimant]:
+	for folk in [_clerk, _claimant] + guards:
 		if folk == null or _down.has(folk.name):
 			continue
 		var centre: Vector3 = folk.global_position + Vector3(0, 1.0, 0)
 		var t: float = (centre - eye).dot(dir)
 		if t > 0.0 and t < 120.0 and (eye + dir * t).distance_to(centre) < 0.45:
+			if guards.has(folk):
+				_drop_guard(folk)
+				if _hud != null:
+					_hud.hit_marker(true)
+				return
 			_down[folk.name] = true
 			_down["clerk" if folk == _clerk else "claimant"] = true
 			folk.rotation.x = -PI * 0.5

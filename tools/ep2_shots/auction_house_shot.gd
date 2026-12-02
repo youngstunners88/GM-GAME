@@ -34,7 +34,7 @@ func _ready() -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	var road: AuctionRoadChamber = (load("res://src/episode2/chamber/auction_road.tscn") as PackedScene).instantiate()
-	road.handoff = {"road_mounted": true}
+	road.handoff = {"road_mounted": not OS.get_cmdline_user_args().has("c8")}   # c8: on foot, the guards close up without the horse's head
 	vp.add_child(road)
 	road.set_physics_process(false)
 	road.bind_armory(Ep2ArmoryState.post_hideout())
@@ -105,6 +105,16 @@ func _ready() -> void:
 			["c11_clerk_desk", road.from_house(Vector3(-6.2, 0, 6.6)), aim2.call(Vector3(-6.2, 0, 6.6), Vector3(-9.6, 0, 4.4)), -0.15, 0.4],
 			["c11_lots_upstage", road.from_house(Vector3(-3.0, 0, 20.0)), aim2.call(Vector3(-3.0, 0, 20.0), Vector3(-5.2, 0, 30.5)), 0.12, 0.4],
 			["c11_benches_close", road.from_house(Vector3(0.0, 0, 21.5)), aim2.call(Vector3(0.0, 0, 21.5), Vector3(0.0, 0, 15.0)), -0.15, 0.4]]
+	if OS.get_cmdline_user_args().has("c8"):       # New Fixes C8: the gate guards at the arch, golden Thompsons at low ready, both hands on
+		var gl: Vector3 = road.at(road.GATE_GUARD_S, -3.3)
+		var gr: Vector3 = road.at(road.GATE_GUARD_S, 3.3)
+		var el: Vector3 = road.at(road.GATE_GUARD_S - 2.3, -2.2)
+		var er: Vector3 = road.at(road.GATE_GUARD_S - 2.3, 2.2)
+		var eq: Vector3 = road.at(road.GATE_GUARD_S - 1.8, -4.6)
+		shots = [["c8_gate_approach", road.at(road.ARRIVE_S - 16.0), road.ROAD_YAW, 0.04, 1.0],
+			["c8_guard_left", el, atan2(gl.x - el.x, gl.z - el.z), -0.18, 0.4],
+			["c8_guard_right", er, atan2(gr.x - er.x, gr.z - er.z), -0.18, 0.4],
+			["c8_guard_left_quarter", eq, atan2(gl.x - eq.x, gl.z - eq.z), -0.2, 0.4]]
 	if OS.get_cmdline_user_args().has("c10"):      # New Fixes C10: each player from 1.8 m on the stage boards; Renegade mid-gesture
 		shots = []
 		for row in Ep2AuctionHouse.BAND:
@@ -272,6 +282,9 @@ func _ready() -> void:
 			await get_tree().process_frame
 		vp.get_texture().get_image().save_png("%s/%s.png" % [_out, s[0]])
 		print("SHOT ", s[0], " beat=", road.get_beat_name(), " phase=", road.house().phase if road.house() != null else "-")
+		if OS.get_cmdline_user_args().has("c8"):
+			print("  player ", road._player_pos, " cam ", road.get_camera().global_position if road.has_method("get_camera") else Vector3.ZERO,
+				" guards ", road.guards.map(func(g): return g.global_position), " said ", road.gate_said)
 	get_tree().quit()
 
 

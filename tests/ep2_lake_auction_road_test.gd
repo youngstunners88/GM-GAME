@@ -534,7 +534,29 @@ func _ready() -> void:
 	road._player_pos = road.at(road.DISMOUNT_S + 1.0)
 	_advance(road, 1.2)
 	check("at the hitching rail he gets down and walks on (eye at foot height)", road.is_hitched() and road.eye_height < 1.7, str(road.eye_height))
+	# New Fixes C8 (founder 2026-12-02: "gate men at the arch ... golden Tommy guns", voices o3VpiaQ9JcGIFpOrkHHf + YXpFCvM1S3JbWEJhoskW)
+	var guns_ok: bool = road.guards.size() == 2
+	for g in road.guards:
+		guns_ok = guns_ok and (g as Node).find_child("GoldenThompson", true, false) != null and (g as Node).get_node_or_null("Plays") != null
+	check("two armed gate guards at the arch, each holding the armory's golden Thompson", guns_ok, str(road.guards.size()))
+	for g in road.guards:
+		(g as Node).get_node("Plays").contact_gap()
+	for i in 20:
+		await get_tree().process_frame
+	var guard_gap: float = 0.0
+	var guard_hands: int = 0
+	for g in road.guards:
+		var gg: Dictionary = (g as Node).get_node("Plays").contact_gap()
+		for sd in gg:
+			guard_hands += 1
+			guard_gap = maxf(guard_gap, float(gg[sd]))
+	check("...both hands on it: the right round the pistol grip, the left round the fore grip (worst wrist %.1f cm, %d hands)" % [guard_gap * 100.0, guard_hands],
+		guard_hands == 4 and guard_gap <= 0.03)
 	_advance(road, 6.0)
+	var heard: bool = road.gate_said.has("gate_chris_hold") and road.gate_said.has("gate_wyatt_iron")
+	for id in road.gate_said:
+		heard = heard and Ep2Speech.voiced(str(id)) and Ep2TownVoiceBank.LINES[id]["speaker"] in ["gate_chris", "gate_wyatt"]
+	check("they hail him as he rides up, both men, in their own recorded voices (no subtitles): %s" % str(road.gate_said), heard)
 	var spot: Vector3 = road.from_house(Ep2AuctionHouse.HITCH + Vector3(1.3, 0, 0))
 	check("the horse walks to the rail and stands there", Vector2(road._horse.position.x - spot.x, road._horse.position.z - spot.z).length() < 0.3)
 	var wall: Vector3 = road.to_house(road._collide(road.from_house(Vector3(-6.0, 0, 2.0))))

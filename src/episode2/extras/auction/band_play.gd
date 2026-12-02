@@ -184,9 +184,9 @@ func _process(delta: float) -> void:
 	var beat: float = _t * BPM / 60.0 * TAU            # one beat = TAU
 	var model: Node3D = folk.get("model") as Node3D
 	# Keep time: a sway on the bar, a dip on the beat. The lead singer moves most.
-	var sway: float = 0.045 if kind == "lead" else 0.03
+	var sway: float = 0.045 if kind == "lead" else (0.0 if kind == "tommy" else 0.03)    # a gate guard does not keep the band's time
 	model.rotation = _base_rot + Vector3(0.0, sin(beat * 0.5 + _seed) * sway * 0.6, sin(beat * 0.5 + _seed) * sway)
-	model.position.y = -absf(sin(beat * 0.5)) * 0.012
+	model.position.y = -absf(sin(beat * 0.5)) * 0.012 if kind != "tommy" else 0.0
 	var u: float = _unit()
 	var basis: Basis = folk.global_basis.orthonormalized()
 	var F: Vector3 = basis.z
@@ -306,6 +306,27 @@ func _process(delta: float) -> void:
 			rw = hc + R * 0.085 * u + F * (0.03 + wah * 0.5) * u - U * 0.06 * u
 			wrap_l = true
 			wrap_r = true
+		"tommy":
+			# New Fixes C8: the auction gate guard's golden Thompson (src/episode2/assets/weapons/armory/thompson_gold.glb: muzzle +Z, up
+			# +Y, real size 0.93 m; pistol grip at (0, -0.067, -0.081), fore grip at (0, -0.050, 0.217), butt plate at z -0.452).
+			# PORT ARMS (measured 2026-12-02: at shoulder low-ready the fore grip sat 0.74 m from his left shoulder - out of these rigs'
+			# reach, the wrist 15 cm short): the butt by his right hip, the gun across his chest, the muzzle up past his left shoulder.
+			# Both grips then sit ~0.5 m from their shoulders. Armed and ready, aimed at nobody.
+			var D: Vector3 = (F * 0.55 + U * 0.55 + L * 0.62).normalized()            # the barrel's line
+			var Yg: Vector3 = (F - D * F.dot(D)).normalized()                           # the gun's top faces out, away from him
+			var Xg: Vector3 = Yg.cross(D).normalized()
+			var breath: float = sin(_t * 1.6 + _seed) * 0.006
+			var butt: Vector3 = hips + R * 0.12 * u + F * 0.12 * u + U * (0.02 + breath) * u
+			var origin: Vector3 = butt + D * 0.452 * u
+			_place(instrument, Xg, Yg, D, origin, u)
+			rw = origin + (Yg * -0.067 + D * -0.081) * u
+			lw = origin + (Yg * -0.05 + D * 0.217) * u
+			# Xg = Yg x D is HIS RIGHT here (Yg ~ his forward, D ~ up-left). Both grips stick out of the gun's underside toward his chest;
+			# each hand closes round its grip from its own side, palm on the grip, fingers round it toward the gun's top (no finger bones).
+			fr = (Yg * 0.75 - D * 0.25).normalized()
+			pr = -Xg                                        # right palm on the pistol grip from his right
+			fl = (Yg * 0.75 + D * 0.15).normalized()
+			pl = Xg                                         # left palm on the fore grip from his left
 		_:
 			return
 	var wl: Vector3 = lw if wrap_l else _wrist("Left", lw)
