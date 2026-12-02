@@ -139,8 +139,12 @@ const OPP_HOLSTER := Vector3(-0.21, 0.93, 0.04)
 const OPP_HOLSTER_ROT := Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
 ## Inferno's ride back in: the road he left town on, reversed (woods_quad.gd _bull_ride_off), up the lane to Rich's. He parks east of the
 ## shop door, clear of the Gatling yard to the west (Ep2GoldTown.GATLING_POST) and of the lane walk.
-const QUAD_RETURN: Array = [Vector3(70.0, 0.0, 1500.0), Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0),
-	Vector3(-12.0, 0.0, 1452.0)]
+## New Fixes C5: up the road from Blondie's over Inferno's bridge, behind the Reserve and the church, then the street (Ep2TownBridge.ROAD_OUT
+## reversed). The old first leg (70, 1500) -> (16, 1478) drove straight through the Reserve.
+const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, 6.0, 1556.0),
+	Vector3(96.0, 6.0, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
+	Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0), Vector3(-12.0, 0.0, 1453.2)]
+## (the lane turn was (-12, 1452): turning north there the quad's tail sat 0.4 m inside Bldg_E's side wall - tests/ep2_quad_route_test)
 ## Founder 2026-11-22: "He also parks straight onto the box of Rich and Utah." (-5.2, 4.2) put the quad 1.2 m from the River_Crate on the
 ## porch's east end (world (-14.9, 1465), prop r 0.7). Now the quad's whole model (a 2.3 x 3.75 m box) stays 0.5 m clear of every crate's
 ## box, 6 m off the lane walk, the Gatling yard far west.

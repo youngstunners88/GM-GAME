@@ -11,6 +11,9 @@ const CRUISE := 8.5                    # m/s up the street (the woods ride's qua
 const ACCEL := 6.0                     # m/s^2 either way
 const BRAKE_DIST := 10.0               # starts easing off this far from the park
 const MIN_V := 0.7
+## New Fixes C5: the road from Blondie's is ~2.5x the old one (over Inferno's bridge, round the Reserve), so out on the open road -
+## outside the walkable town (z > 1495 or |x| > 45) - he rides at the woods ride's pace; inside the town nothing changes.
+const OPEN_ROAD := 12.0
 const ENGINE := "res://src/assets/sounds/ep2_quad_loop.mp3"
 const START := "res://src/assets/sounds/ep2_quad_start.mp3"
 
@@ -100,11 +103,12 @@ func build() -> void:
 		add_child(_engine)
 
 
-## Roll along `points` (world, y ignored) from the first to the last, parking there.
+## Roll along `points` (world) from the first to the last, parking there. A point's y is the road's height there (0 on the ground; up
+## on Inferno's bridge deck, New Fixes C5 - it used to be dropped, which ran the quad along the railway UNDER the bridge).
 func drive(points: Array) -> void:
 	path = []
 	for p in points:
-		path.append(Vector3((p as Vector3).x, 0.0, (p as Vector3).z))
+		path.append(p as Vector3)
 	_len = 0.0
 	for i in path.size() - 1:
 		_len += (path[i] as Vector3).distance_to(path[i + 1])
@@ -125,7 +129,8 @@ func step(delta: float) -> void:
 	if is_parked or path.size() < 2 or delta <= 0.0:
 		return
 	var left: float = _len - _s
-	var want: float = CRUISE if left > BRAKE_DIST else maxf(MIN_V, CRUISE * left / BRAKE_DIST)
+	var cruise: float = OPEN_ROAD if (position.z > 1495.0 or absf(position.x) > 45.0) and left > 3.0 * BRAKE_DIST else CRUISE
+	var want: float = cruise if left > BRAKE_DIST else maxf(MIN_V, CRUISE * left / BRAKE_DIST)
 	speed = move_toward(speed, want, ACCEL * delta)
 	_s = minf(_len, _s + speed * delta)
 	var acc: float = 0.0
@@ -139,7 +144,7 @@ func step(delta: float) -> void:
 	var t: float = clampf((_s - acc) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)
 	position = a.lerp(b, t)
 	yaw = lerp_angle(yaw, atan2(b.x - a.x, b.z - a.z), clampf(4.0 * delta, 0.0, 1.0))
-	rotation = Vector3(0.0, yaw, 0.0)
+	rotation = Vector3(-atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length()), yaw, 0.0)    # nose up / down on the bridge's ramps (C5)
 	for w in _wheels:
 		(w as Node3D).rotation.x += speed * delta / WoodsQuadChamber.QUAD_WHEEL_R
 	if _engine != null:

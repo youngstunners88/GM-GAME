@@ -3351,8 +3351,8 @@ func _begin_dropoff() -> void:
 ## Bull opens the throttle and rides away up the street, round the church and off - the engine fading with the distance.
 func _bull_ride_off() -> void:
 	var start: Vector3 = _quad.position
-	_rideoff = {"pts": [start, Vector3(0.0, 0.0, 1440.0), Vector3(2.0, 0.0, 1466.0), Vector3(16.0, 0.0, 1478.0), Vector3(70.0, 0.0, 1500.0),
-		Vector3(160.0, 0.0, 1520.0)], "s": 0.0, "v": 0.0}
+	# New Fixes C5: Ep2TownBridge's road - round the Reserve and the church, over the bridge to Blondie's (it used to cut the Reserve)
+	_rideoff = {"pts": [start] + Ep2TownBridge.ROAD_OUT, "s": 0.0, "v": 0.0}
 	_sfx("ep2_quad_start")
 
 
@@ -3373,7 +3373,8 @@ func _tick_dropoff(delta: float) -> void:
 			var t: float = clampf((s - acc) / maxf(a.distance_to(b), 0.01), 0.0, 1.0)
 			_quad.position = a.lerp(b, t)
 			_quad_yaw = lerp_angle(_quad_yaw, atan2(b.x - a.x, b.z - a.z), clampf(5.0 * delta, 0.0, 1.0))
-			_quad.rotation = Vector3(0.0, _quad_yaw, 0.0)
+			var rise: float = -atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length())       # nose up on the bridge's ramps
+			_quad.rotation = Vector3(rise, _quad_yaw, 0.0)
 			for w in _quad_wheels:
 				(w as Node3D).rotation.x += float(_rideoff["v"]) * delta / (QUAD_WHEEL_R if _quad_modelled else 0.68)
 			_bull.position = _bull_seat_position()

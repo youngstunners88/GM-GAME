@@ -472,6 +472,7 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	Ep2StableYard.build(root, props, walls)              # original surface stable, shared by the quad approach and town
 	if Ep2Extras.has(Ep2Extras.STOCKPILE_SITE):         # the Stockpile (east back lot) and the Reserve: streamed, same coordinates in every room
 		load(Ep2Extras.STOCKPILE_SITE).build_site(root, walls, props)
+	Ep2TownBridge.build(root)                            # Inferno's bridge over the river and the railway (New Fixes C5; streamed kit)
 	Ep2TownPosters.build(root, props)                   # the wanted posters: notice board, shop fronts, the jail (streamed images)
 	_balcony_furniture(root, kit)                       # two chairs and a little table on the saloon's balcony (its drinkers sit there)
 	# the side ladder up to that balcony (founder 2026-11-21: a ladder on the outside, not an interior stair; skill ep2-saloon-roof-access)
