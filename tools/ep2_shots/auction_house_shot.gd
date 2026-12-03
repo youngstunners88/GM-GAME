@@ -219,6 +219,21 @@ func _ready() -> void:
 				["72_after", Vector3(0.0, 0, 9.0), Vector3(0.0, 2.0, 24.0), 14.0]]:
 			var v: Array = aim.call(row[1], row[2])
 			shots.append([row[0], v[0], v[1], v[2], row[3]])
+	if OS.get_cmdline_user_args().has("panic"):     # founder 2026-12-03: the robbery panic runs out the BACK door (right of the stage)
+		var aim2 := func(eye_l: Vector3, at_l: Vector3) -> Array:
+			var e: Vector3 = road.from_house(eye_l)
+			var t: Vector3 = road.from_house(at_l)
+			var flat: float = Vector2(t.x - e.x, t.z - e.z).length()
+			return [e, atan2(t.x - e.x, t.z - e.z), atan2(at_l.y - 1.6, flat)]
+		shots = []
+		for row in [["90_back_corner_before", Vector3(-1.0, 0, 13.0), Vector3(8.6, 1.3, 27.0), 29.0],
+				["91_panic_starts", Vector3(-1.0, 0, 13.0), Vector3(8.6, 1.3, 27.0), 2.0],
+				["92_running_back", Vector3(9.6, 0, 18.6), Vector3(9.3, 1.2, 31.9), 0.8],
+				["93_at_the_back_door", Vector3(9.6, 0, 18.6), Vector3(9.3, 1.2, 31.9), 1.6],
+				["94_out_behind_the_hall", Vector3(13.5, 0, 37.5), Vector3(9.2, 1.4, 32.0), 1.2],
+				["95_front_doors_meanwhile", Vector3(0.0, 0, 10.0), Vector3(0.0, 1.6, 0.0), 0.3]]:
+			var v: Array = aim2.call(row[1], row[2])
+			shots.append([row[0], v[0], v[1], v[2], row[3]])
 	if OS.get_cmdline_user_args().has("topdown"):   # floor plan from the rafters: where people stand, the aisle, the exit lane (crowd layout)
 		shots = [["80_floor_plan_front", road.from_house(Vector3(0.0, 13.0, 9.0)), road.ROAD_YAW, -1.25, 0.6],
 			["81_floor_plan_back", road.from_house(Vector3(0.0, 13.0, 20.0)), road.ROAD_YAW, -1.3, 0.2]]

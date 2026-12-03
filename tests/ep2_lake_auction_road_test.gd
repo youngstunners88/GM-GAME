@@ -6,6 +6,7 @@ const LAKE := preload("res://src/episode2/chamber/logans_lake.tscn")
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
 const ARM_CLEAR := 1.2        # hand clearance / shoulder width: 1.27-1.31 with the arm override, 1.01-1.14 pinned to his sides without it
 var failures: int = 0
+var _ran: Array = []          # [runner, where he stood] from the heist's panic, for the retry check
 var checks: int = 0
 
 
@@ -92,9 +93,27 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 	var panic_close: float = INF
 	var panic_who: String = ""
 	var everyone: Array = house._folk + [house.jack]
+	# founder 2026-12-03: the people who run go out the BACK door. Watch every runner cross the back wall (inside the door gap, never
+	# through the planks) and never come near the front doors.
+	var run_z: Dictionary = {}
+	for r in house._runners:
+		run_z[r[0]] = (r[0] as Node3D).position.z
+	var out_back: Dictionary = {}
+	var through_wall: Array = []
+	var near_front: Array = []
 	while house.phase == "steal" and t < 12.0:
 		road.step(1.0 / 30.0)
 		t += 1.0 / 30.0
+		for rn in run_z:
+			var rp: Vector3 = (rn as Node3D).position
+			if float(run_z[rn]) < house.Z1 and rp.z >= house.Z1:
+				if absf(rp.x - house.BACK_DOOR_X) < house.BACK_DOOR_W * 0.5:
+					out_back[rn] = true
+				else:
+					through_wall.append("%s x %.2f" % [(rn as Node).name, rp.x])
+			if rp.z < house.Z0 + 3.0:
+				near_front.append((rn as Node).name)
+			run_z[rn] = rp.z
 		# U4: the panicking floor (backing off, running for the doors) walks round people too
 		for a in house._crowd:
 			if (a as Ep2TownFolk).dead or not (a as Ep2TownFolk).is_walking():
@@ -125,9 +144,21 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 	check("no piece moved before a hand was on it (contact-gated)", gated, "%.3f m" % moved_early)
 	check("the lift reads: gold showers over the block", house.grand == null or house.grand.showers > showers0)
 	check("on the floor the crew walk round people, not through them (closest %.2f m, %s)" % [closest, closest_who], closest >= 0.45)
-	check("a robbery, not a call: the floor nearest the block backs off and ducks (%d), some run for the front doors (%d), the servers drop their trays (%d)"
-		% [int(house.panic.get("backed", 0)), int(house.panic.get("runners", 0)), int(house.panic.get("trays", 0))],
-		int(house.panic.get("backed", 0)) >= 3 and int(house.panic.get("runners", 0)) >= 2 and int(house.panic.get("trays", 0)) >= 1, str(house.panic))
+	check("a robbery, not a call: the floor nearest the block backs off and ducks (%d), the servers drop their trays (%d)"
+		% [int(house.panic.get("backed", 0)), int(house.panic.get("trays", 0))],
+		int(house.panic.get("backed", 0)) >= 3 and int(house.panic.get("trays", 0)) >= 1, str(house.panic))
+	# every runner's way: through the back doorway (a point in the gap just inside the back wall) and away behind the hall
+	var ways_ok: bool = house._runners.size() == int(house.panic.get("runners", -1))
+	for r in house._runners:
+		var way: Array = r[6]
+		var gap: bool = way.any(func(w: Vector3) -> bool: return absf(w.x - house.BACK_DOOR_X) < 0.3 and w.z > house.Z1 - 0.6 and w.z < house.Z1)
+		ways_ok = ways_ok and gap and (way[way.size() - 1] as Vector3).z > house.Z1 + 10.0
+	check("the panic runs out the BACK (founder 2026-12-03): at least two run every time (%d), every way leads through the back door and off behind the hall"
+		% house._runners.size(), house._runners.size() >= 2 and ways_ok, str(house.panic))
+	check("they are seen going out of the back doorway (%d), never through the back wall (%s), none near the front doors (%s), and the door swings open"
+		% [out_back.size(), through_wall, near_front], out_back.size() >= 1 and through_wall.is_empty() and near_front.is_empty()
+		and house._back_swing > 0.9, "%.2f" % house._back_swing)
+	_ran = house._runners.map(func(r: Array) -> Array: return [r[0], r[1]])
 	# New Fixes C11: the seated audience gets to its feet when the pot is taken (a sitting clip on a standing root would sink him)
 	var still_sat: Array = house._sitters.filter(func(r: Array) -> bool: return not (r[0] as Ep2TownFolk).dead and "sit" in (r[0] as Ep2TownFolk)._clip)
 	check("the robbery brings the seated audience to its feet (%d still sitting)" % still_sat.size(), still_sat.is_empty())
@@ -246,6 +277,10 @@ func _heist_variety(house: Ep2AuctionHouse) -> void:
 func _heist_consequences(road: Node, house: Ep2AuctionHouse) -> void:
 	var hz: Node = house.heist
 	road.setup(0, [], 0)
+	var home_bad: Array = _ran.filter(func(r: Array) -> bool:
+		return not (r[0] as Node3D).visible or Vector2((r[0] as Node3D).position.x - (r[1] as Vector3).x, (r[0] as Node3D).position.z - (r[1] as Vector3).z).length() > 0.05)
+	check("a retry puts the %d who ran out the back where they stood, in sight, and shuts the back door" % _ran.size(),
+		not _ran.is_empty() and home_bad.is_empty() and house._back_swing == 0.0 and house._rects.has(house._back_door_rect), str(home_bad))
 	road._player_pos = road.from_house(Vector3(0.0, 0, 8.0))
 	_advance(road, 0.5)
 	house._steal(false)

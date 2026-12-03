@@ -35,6 +35,9 @@ W, D, WALL_H, RIDGE_H = 22.0, 30.0, 7.5, 11.0        # hall outer width, depth (
 PORCH_D, FACADE_H = 2.0, 10.0
 DOOR_W, DOOR_H = 3.2, 3.6
 SIDE_DOOR_Z, SIDE_DOOR_W, SIDE_DOOR_H = 26.0, 1.4, 2.6
+# The back door (founder 2026-12-03: in the robbery panic the people run out the BACK). In the back wall's right-hand corner, between the
+# stage's right steps (x <= 8.1) and the right wall: the far side of the hall from Jack's side door and his surrey (left).
+BACK_DOOR_X, BACK_DOOR_W, BACK_DOOR_H = 9.2, 1.4, 2.6
 STAGE_Z0, STAGE_Z1, STAGE_X, STAGE_H = 24.0, 31.6, 6.5, 1.1
 T = 0.2                                               # wall thickness
 
@@ -187,7 +190,12 @@ def building():
     add("building", "DarkWood", box((0.3, SIDE_DOOR_H + 0.25, 0.2), (-hw, (SIDE_DOOR_H + 0.25) / 2, SIDE_DOOR_Z - SIDE_DOOR_W / 2 - 0.1)))
     add("building", "DarkWood", box((0.3, SIDE_DOOR_H + 0.25, 0.2), (-hw, (SIDE_DOOR_H + 0.25) / 2, SIDE_DOOR_Z + SIDE_DOOR_W / 2 + 0.1)))
     add("building", "DarkWood", box((0.3, 0.25, SIDE_DOOR_W + 0.4), (-hw, SIDE_DOOR_H + 0.25, SIDE_DOOR_Z)))
-    add("building", "Planks", box((W, WALL_H, T), (0, WALL_H / 2, z1 - T / 2)))
+    add("building", "Planks", wall_with_holes((W, WALL_H, T), (0, WALL_H / 2, z1 - T / 2),
+                                              [((BACK_DOOR_W, BACK_DOOR_H, 1.0), (BACK_DOOR_X, BACK_DOOR_H / 2 + 0.12, z1 - T / 2))]))
+    # the back door's casing, as Jack's side door: two posts and a head, proud of both faces of the wall
+    for sx in (-1, 1):
+        add("building", "DarkWood", box((0.2, BACK_DOOR_H + 0.25, 0.3), (BACK_DOOR_X + sx * (BACK_DOOR_W / 2 + 0.1), (BACK_DOOR_H + 0.25) / 2, z1 - T / 2)))
+    add("building", "DarkWood", box((BACK_DOOR_W + 0.4, 0.25, 0.3), (BACK_DOOR_X, BACK_DOOR_H + 0.25, z1 - T / 2)))
     gable = prism_xy([(-hw, WALL_H), (hw, WALL_H), (0, RIDGE_H)], T, z1 - T)
     add("building", "Planks", gable)
     # gable roof (two slabs) and the ridge cap

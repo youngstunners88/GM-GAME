@@ -23,6 +23,11 @@ const Z1 := 32.0
 const DOOR_W := 3.2
 const SIDE_DOOR_Z := 26.0
 const SIDE_DOOR_W := 1.4
+## The back door (founder 2026-12-03: "in the robbery panic the people run out the BACK of the hall, not the front doors"): in the back
+## wall's right-hand corner, between the stage's right steps (x <= 8.1) and the right wall - the far side from Jack's side door, his crew's
+## OUT_WAY and the surrey (all on the left). Mirrors tools/ep2_cad/auction_house_cad.py BACK_DOOR_*.
+const BACK_DOOR_X := 9.2
+const BACK_DOOR_W := 1.4
 const STAGE_Z0 := 24.0
 const STAGE_Z1 := 31.6
 const STAGE_X := 6.5
@@ -161,7 +166,7 @@ var _cheer: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
 var _gallop: AudioStreamPlayer3D
 ## 2026-11-29 heist upgrade. U3: Lil Blunt's cue and a marker in the side doorway pull the player to where he can watch the getaway (no camera
-## cut: an FPS never takes the view away). U4: a robbery, not a call - the near floor backs off and ducks, a few run for the front doors,
+## cut: an FPS never takes the view away). U4: a robbery, not a call - the near floor backs off and ducks, a few run out the back door,
 ## the band stops, the servers drop their trays. U7: people out of the player's view or beyond ANIM_LOD_FAR hold their pose instead of
 ## animating (web/phone cost with ~50 skinned people in the hall).
 const BLUNT_CUE := "LIL BLUNT: The side door - they've got a wagon waiting out there!"
@@ -172,6 +177,16 @@ const ANIM_LOD_CONE := 0.2                          # cos of ~78 deg off the vie
 const CROWD_DRAW_FAR := 60.0                        # the hall's people are not drawn past this (they are seen only through the doors)
 const PANIC_BACK := [2.2, 1.6, 1.0, 0.5]
 const PANIC_RUNNERS := 3
+const RUN_SPEED := 3.0
+const RUN_CLEAR := 0.55                             # a runner's way passes nobody standing closer than this
+const RUN_APART := 0.8                              # nor another runner at the same moment (two never meet in the doorway)
+const RUN_WALL := 0.25                              # nor brushes a bench, the stage steps or a wall closer than this
+## The runners' way out (house-local): a gap between the benches (x), a lane across the front of the stage (z), up the corridor beside the
+## right-hand steps (x) and out of the back door, then away from the hall behind it, clear of the cook fire (17, 27) and the pennant (14, 35).
+const RUN_GAPS := [5.1, 2.1, 7.9]
+const RUN_LANES := [21.6, 22.4, 23.1]
+const RUN_CORRIDOR := [9.3, 9.7, 8.9]
+const RUN_AWAY := [Vector3(BACK_DOOR_X, 0.0, Z1 + 1.4), Vector3(9.0, 0.0, Z1 + 3.4), Vector3(7.0, 0.0, Z1 + 12.0), Vector3(4.0, 0.0, Z1 + 28.0)]
 var anim_lod: bool = true
 var anim_lod_held: int = 0                          # gate-readable: people holding their pose on the last LOD pass
 var panic: Dictionary = {}                          # gate-readable: "backed", "runners", "trays", "band_stopped"
@@ -179,6 +194,10 @@ var _exit_cue: Node3D
 var _cue_said: bool = false
 var _lod_t: float = 0.0
 var _trays: Array = []                              # [tray, its hand attachment, local transform] dropped in the panic
+var _runners: Array = []                            # [folk, home position, home yaw, walk clip, clip, the solid at home, his way out]
+var _back_door: Node3D
+var _back_door_rect: Rect2                          # the closed leaf's solid; gone once it is open
+var _back_swing: float = 0.0
 
 
 func _notification(what: int) -> void:
@@ -233,6 +252,19 @@ func reset() -> void:
 			(t[1] as Node).add_child(tray)
 			tray.transform = t[2]
 	_trays.clear()
+	for r in _runners:                                  # a retry: the people who ran are back where they stood
+		var f: Ep2TownFolk = r[0]
+		if not is_instance_valid(f):
+			continue
+		f.place(r[1])
+		f.rotation.y = float(r[2])
+		f.walk_clip = str(r[3])
+		f.visible = true
+		f.hold_clip(str(r[4]))
+		if r[5] is Rect2 and not _rects.has(r[5]):
+			_rects.append(r[5])
+	_runners.clear()
+	_close_back_door()
 	_band_playing(true)
 
 
@@ -369,7 +401,11 @@ func _shell() -> void:
 	var hi: float = SIDE_DOOR_Z + SIDE_DOOR_W * 0.5
 	_solid(-hw + 0.1, (Z0 + lo) * 0.5, 0.1, (lo - Z0) * 0.5)
 	_solid(-hw + 0.1, (hi + Z1) * 0.5, 0.1, (Z1 - hi) * 0.5)
-	_solid(0, Z1 - 0.1, hw, 0.1)
+	var bl: float = BACK_DOOR_X - BACK_DOOR_W * 0.5
+	var br: float = BACK_DOOR_X + BACK_DOOR_W * 0.5
+	_solid((-hw + bl) * 0.5, Z1 - 0.1, (bl + hw) * 0.5, 0.1)
+	_solid((br + hw) * 0.5, Z1 - 0.1, (hw - br) * 0.5, 0.1)
+	_back_door_rect = Rect2(bl, Z1 - 0.2, BACK_DOOR_W, 0.2)
 	var deck := Rect2(-STAGE_X, STAGE_Z0, STAGE_X * 2.0, STAGE_Z1 - STAGE_Z0)
 	_stage_surfaces[deck] = STAGE_H
 	# The CAD treads overlap so there is no gap between the three risers and the deck.
@@ -624,6 +660,7 @@ func _people() -> void:
 	wood.albedo_color = Color(0.22, 0.14, 0.08)
 	leaf.material_override = wood
 	_side_door.add_child(leaf)
+	_build_back_door()
 	_gallop = _sound("horse_whinny.ogg", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
 	_build_exit_cue()
 	for f in _folk:
@@ -891,7 +928,7 @@ func _steal(fast: bool = false) -> void:
 
 
 ## A robbery in a full hall (U4): everyone turns to Jack; the bleachers watch on their feet; the floor nearest the block backs well off and
-## ducks (the startle flinch), the rest step back; a few at the back run out of the front doors; the band stops; the servers drop their trays.
+## ducks (the startle flinch), the rest step back; a few on the right of the floor run out of the back door; the band stops; the servers drop their trays.
 ## Every new walk is checked against where everyone else stands and is going, so nobody walks through anybody (the gate samples it).
 func _panic() -> void:
 	var block := Vector3(-3.0, 0.0, 24.0)
@@ -945,52 +982,169 @@ func _panic() -> void:
 	panic = {"backed": backed, "runners": runners.size(), "trays": _trays.size(), "band_stopped": not _band.is_empty()}
 
 
-## Up to PANIC_RUNNERS of the floor at the back of the hall whose way to the centre aisle and out of the front doors is clear of everyone.
+## Up to PANIC_RUNNERS of the standing floor on the right half, behind the rail, nearest the back door first: each one whose whole way
+## out of the back door (RUN_GAPS / RUN_LANES / RUN_CORRIDOR, then RUN_AWAY) is walked in time and passes no one standing, no solid and no
+## runner already picked. Deterministic: the crowd's spots are fixed and every candidate way is tried, so the count does not hang on luck.
+## Each runner's way is added to `taken` every 0.4 m, so the people who back off afterwards never step into it.
 func _pick_runners(taken: Array) -> Array:
 	var picked: Array = []
-	# Two passes (flake fix 2026-12-02: with the crowd where it happened to stand, the first pass alone sometimes found ONE clear runner):
-	# first the people nearest the aisle on the main floor, then the rest of the floor with two more lanes. Every path is still checked
-	# against everyone (_walk_clear), so a wider search never lets anybody run through anybody.
-	var lanes: Array = [-0.55, 0.55, 0.0]
-	for wide in [false, true]:
-		if picked.size() >= PANIC_RUNNERS:
-			break
-		if wide:
-			lanes.append_array([-1.1, 1.1])
-		_pick_runners_pass(taken, picked, lanes, wide)
-	return picked
-
-
-func _pick_runners_pass(taken: Array, picked: Array, lanes: Array, wide: bool) -> void:
+	var ways: Array = []
+	var still: Array = taken.duplicate()              # where people stand now; runners are checked against each other in time instead
+	var door := Vector2(BACK_DOOR_X, Z1)
 	var pool: Array = []
 	for f in _crowd:
 		var folk: Ep2TownFolk = f
-		if folk.dead or picked.has(folk) or folk.position.y >= 0.5 or not inside(folk.position):
+		if folk.dead or folk.position.y >= 0.5 or not inside(folk.position):
 			continue
-		var on_floor: bool = folk.position.z > 4.0 and folk.position.z < 16.5 and absf(folk.position.x) < 6.5
-		var wider: bool = folk.position.z > 2.5 and folk.position.z < 19.0 and absf(folk.position.x) < 8.5
-		if (on_floor and not wide) or (wide and wider and not on_floor):
+		if folk.position.x > 0.5 and folk.position.z > RAIL_Z + 0.5 and folk.position.z < RUN_LANES[0]:
 			pool.append(folk)
-	pool.sort_custom(func(a: Node3D, b: Node3D) -> bool: return absf(a.position.x) < absf(b.position.x))
-	for folk in pool:
+	pool.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return Vector2(a.position.x, a.position.z).distance_to(door) < Vector2(b.position.x, b.position.z).distance_to(door))
+	for f in pool:
 		if picked.size() >= PANIC_RUNNERS:
 			break
-		for lane in lanes:
-			var y: float = (folk as Node3D).position.y
-			var path: Array = [Vector3(float(lane), y, (folk as Node3D).position.z - 0.6), Vector3(float(lane), y, Z0 + 0.6),
-				Vector3(float(lane) * 3.0, 0.0, Z0 - 5.0)]
-			var ok: bool = true
-			var from: Vector3 = (folk as Node3D).position
-			for w in path:
-				ok = ok and _walk_clear(from, w, taken, 0.55, folk)
-				from = w
-			if ok:
-				lanes.erase(lane)
-				(folk as Ep2TownFolk).walk_clip = "Run" if (folk as Ep2TownFolk).anim_player() != null and (folk as Ep2TownFolk).anim_player().has_animation("Run") else "Walk"
-				(folk as Ep2TownFolk).walk_path(path, 3.0)
-				taken.append_array(path)
-				picked.append(folk)
-				break
+		var folk: Ep2TownFolk = f
+		var way: Array = _run_way(folk, still, ways)
+		if way.is_empty():
+			continue
+		still = still.filter(func(q: Vector3) -> bool: return Vector2(q.x - folk.position.x, q.z - folk.position.z).length() >= 0.05)
+		var home: Rect2 = _own_solid(folk.position)
+		_runners.append([folk, folk.position, folk.rotation.y, folk.walk_clip, str(folk._base_clip), home if home.has_area() else null, way])
+		if home.has_area():
+			_rects.erase(home)                       # the spot he stood on is free once he has gone
+		folk.walk_clip = "Run" if folk.anim_player() != null and folk.anim_player().has_animation("Run") else "Walk"
+		folk.walk_path(way, RUN_SPEED)
+		ways.append([folk.position, way])
+		var from: Vector3 = folk.position
+		for w in way:
+			var n: int = maxi(1, ceili(from.distance_to(w) / 0.4))
+			for k in n:
+				taken.append(from.lerp(w, float(k + 1) / float(n)))
+			from = w
+		picked.append(folk)
+	return picked
+
+
+## The first clear way out of the back for `folk`, or [] when every one is blocked.
+func _run_way(folk: Ep2TownFolk, taken: Array, ways: Array) -> Array:
+	var p: Vector3 = folk.position
+	var y: float = p.y
+	var gaps: Array = [p.x] + RUN_GAPS
+	for gx in gaps:
+		for lz in RUN_LANES:
+			if float(lz) <= p.z + 0.3:
+				continue
+			for cx in RUN_CORRIDOR:
+				var way: Array = []
+				if absf(float(gx) - p.x) > 0.05:
+					way.append(Vector3(float(gx), y, p.z))
+				way.append_array([Vector3(float(gx), y, float(lz)), Vector3(float(cx), y, float(lz)), Vector3(float(cx), y, Z1 - 1.1),
+					Vector3(BACK_DOOR_X, y, Z1 - 0.4)])
+				way.append_array(RUN_AWAY)
+				way[way.size() - 1] = (way[way.size() - 1] as Vector3) + Vector3(-2.5 * ways.size(), 0, 0)   # each his own way off
+				if _way_clear(p, way, taken, ways):
+					return way
+	return []
+
+
+## Walks `way` from `start` at RUN_SPEED in 0.15 m steps: nobody standing within RUN_CLEAR (bar his own spot), no solid within RUN_WALL
+## (bar his own and the back door's leaf, which he opens), and no runner already on his way within RUN_APART at the same moment.
+func _way_clear(start: Vector3, way: Array, taken: Array, ways: Array) -> bool:
+	var own: Rect2 = _own_solid(start)
+	var pts: Array = _way_samples(start, way)
+	for i in pts.size():
+		var q: Vector3 = pts[i]
+		var q2 := Vector2(q.x, q.z)
+		for t in taken:
+			var t3: Vector3 = t
+			if Vector2(t3.x - start.x, t3.z - start.z).length() < 0.05:
+				continue
+			if Vector2(t3.x, t3.z).distance_to(q2) < RUN_CLEAR:
+				return false
+		for r in _rects:
+			var rr: Rect2 = r
+			if rr == own or rr == _back_door_rect:
+				continue
+			if rr.grow(RUN_WALL).has_point(q2):
+				return false
+		for w in ways:
+			var other: Array = _way_samples(w[0], w[1])
+			if i >= other.size():
+				continue                                 # he is off behind the hall and gone (_tick_back_door hides him)
+			var o: Vector3 = other[i]
+			if Vector2(o.x, o.z).distance_to(q2) < RUN_APART:
+				return false
+	return true
+
+
+func _way_samples(start: Vector3, way: Array) -> Array:
+	var out: Array = [start]
+	var from: Vector3 = start
+	var carry: float = 0.0
+	for w in way:
+		var seg: float = from.distance_to(w)
+		var d: float = 0.15 - carry
+		while d <= seg:
+			out.append(from.lerp(w, d / maxf(seg, 1e-6)))
+			d += 0.15
+		carry = seg - (d - 0.15)
+		from = w
+	return out
+
+
+## The person-sized solid a crowd member stands in (crowd_more / crowd_extras put one at each spot), or an empty Rect2.
+func _own_solid(p: Vector3) -> Rect2:
+	for r in _rects:
+		var rr: Rect2 = r
+		if rr.size.x <= 0.7 and rr.size.y <= 0.7 and rr.get_center().distance_to(Vector2(p.x, p.z)) < 0.08:
+			return rr
+	return Rect2()
+
+
+## The back door's leaf, hinged on its left post and shut until someone comes for it; it swings out (+z), as Jack's side door does.
+func _build_back_door() -> void:
+	_back_door = Node3D.new()
+	_back_door.name = "BackDoor"
+	_back_door.position = Vector3(BACK_DOOR_X - BACK_DOOR_W * 0.5, 0.12, Z1 - 0.1)
+	add_child(_back_door)
+	var leaf := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(BACK_DOOR_W - 0.06, 2.45, 0.06)
+	leaf.mesh = bm
+	leaf.position = Vector3(BACK_DOOR_W * 0.5, 1.22, 0)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.22, 0.14, 0.08)
+	leaf.material_override = wood
+	_back_door.add_child(leaf)
+	_close_back_door()
+
+
+func _close_back_door() -> void:
+	_back_swing = 0.0
+	if _back_door != null:
+		_back_door.rotation.y = 0.0
+	if _back_door_rect.has_area() and not _rects.has(_back_door_rect):
+		_rects.append(_back_door_rect)
+
+
+## Opens for a runner or for Lil Blunt walking up to it (a door, not a wall); people who ran are gone once they are well behind the hall.
+func _tick_back_door(delta: float, p: Vector3) -> void:
+	if _back_door == null:
+		return
+	var at := Vector3(BACK_DOOR_X, 0.0, Z1)
+	var someone: bool = Vector2(p.x - at.x, p.z - at.z).length() < 1.6
+	for r in _runners:
+		var f: Ep2TownFolk = r[0]
+		if not is_instance_valid(f) or f.dead:
+			continue
+		if Vector2(f.position.x - at.x, f.position.z - at.z).length() < 2.6:
+			someone = true
+		if f.visible and not f.is_walking() and f.position.z > Z1 + 10.0:
+			f.visible = false
+	if someone and _back_swing < 1.0:
+		_back_swing = minf(1.0, _back_swing + delta * 3.0)
+		_rects.erase(_back_door_rect)
+	_back_door.rotation.y = -1.7 * _back_swing
 
 
 ## True when the straight walk from `a` to `b` passes no one in `taken` closer than `clear` metres (bar the walker's own spot at `a`).
@@ -1110,6 +1264,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		heist.call("tick", delta)                    # after the steps: seated riders and carried props win over the walk
 	_tick_anim_lod(delta, p, fwd)
 	_tick_exit_cue(delta, p)
+	_tick_back_door(delta, p)
 	_tick_servers(delta)
 	_tick_reactions(delta)
 	_tick_murmur(delta)

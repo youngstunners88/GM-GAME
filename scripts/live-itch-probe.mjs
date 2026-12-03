@@ -33,9 +33,11 @@ const exe = existsSync(chrome) ? readdirSync(chrome).filter((d) => d.startsWith(
 let gameUrl = opt('--url');
 if (!gameUrl) {
   const page0 = await fetch(PAGE).then((r) => r.text());
-  const m = page0.match(/https:\/\/html-classic\.itch\.zone\/html\/\d+-\d+\/index\.html\?v=\d+/);
+  // the iframe may be protocol-relative and HTML-escaped inside the lazy-embed blob (seen 2026-12-03: the probe
+  // said "extracting" for a day while the page already carried the ready build)
+  const m = page0.match(/(?:https:)?\/\/html-classic\.itch\.zone\/html\/\d+-\d+\/index\.html\?v=\d+/);
   if (m) {
-    gameUrl = m[0].replace(/&amp;/g, '&');
+    gameUrl = (m[0].startsWith('//') ? 'https:' : '') + m[0].replace(/&amp;/g, '&');
   } else {
     // lazy embed (itch shows it while a new upload is processed): the page carries a "load_url" that answers
     // {"status":"extracting"} until the build is ready, then {"url": <the game index.html>}
