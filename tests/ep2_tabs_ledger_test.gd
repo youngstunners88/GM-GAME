@@ -108,7 +108,7 @@ func _ready() -> void:
 	player_bear.take_hit(Vector3.ZERO, "player")
 	player_bear.take_hit(Vector3.ZERO, "player")
 	check("a bear Lil Blunt kills pays half a BTC, chings and reacts exactly once",
-		GameManager.purse_btc_balance() == 0.5 and woods.chings == 1 and reactions == ["ep2_vo_bear_down_1"]
+		GameManager.purse_btc_balance() == 0.5 and woods.chings == 1 and reactions.size() == 1 and VoiceBank.CATEGORIES["bear_down"]["ids"].has(reactions[0])
 		and int(GameManager.bear_tally.get("brawler", 0)) == 1 and GameManager.bear_total() == 1)
 	var bull_bear := _bear(woods, "BullTarget", 1)
 	bull_bear.hp = 2
