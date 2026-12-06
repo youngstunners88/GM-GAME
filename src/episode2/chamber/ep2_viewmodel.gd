@@ -85,6 +85,28 @@ const PICK_CHOP := 0.6
 ## The overhand chop (radians about the elbow; + cocks the head back, - drives it down): cocked to PICK_CHOP_HIGH, cut through to PICK_CHOP_LOW.
 const PICK_CHOP_HIGH := 0.55
 const PICK_CHOP_LOW := 0.22
+## THE SWING SET (founder 2026-12-06: "swings both up down, diagonally and side to side"). Each press throws the next cut of a four-swing
+## combo; a press after the combo window (PICK_COMBO_WINDOW past the end of the last swing) starts again at the overhead. Every cut is the
+## SAME elbow chop (pick_chop_angle: anticipation, a fast whip, follow-through, recovery) laid over onto its own plane: `lay` rolls the whole
+## arm about the line of sight (0 = straight down, + = from the upper right, about PI/2 = flat), so the head always leads edge-first through
+## its cut and crosses the crosshair at PICK_LAND_AT, where the hit is tested. `amp` scales the travel and `bias` leans the whole arc toward
+## the follow-through (so a sweep visibly carries on past the crosshair to the far side), `from` and `to` carry the fist
+## across the frame (the cocked side to the follow-through side), `pitch` is the swing sound's pitch so four cuts never sound like one.
+const PICK_SWINGS: Array[Dictionary] = [
+	{"name": "overhead", "lay": 0.0, "amp": 1.0, "bias": 0.0, "from": Vector3(0.02, 0.06, 0.02), "to": Vector3(-0.07, 0.03, -0.10), "pitch": 1.00},
+	{"name": "diagonal", "lay": 0.78, "amp": 1.35, "bias": -0.15, "from": Vector3(-0.12, 0.04, 0.02), "to": Vector3(-0.16, -0.02, -0.08), "pitch": 1.07},
+	{"name": "sweep", "lay": 1.15, "amp": 1.3, "bias": -0.3, "from": Vector3(0.02, 0.09, 0.0), "to": Vector3(-0.40, 0.08, -0.04), "pitch": 0.94},
+	{"name": "backhand", "lay": -0.85, "amp": 1.3, "bias": -0.1, "from": Vector3(-0.20, 0.06, 0.02), "to": Vector3(0.04, -0.02, -0.08), "pitch": 1.12},
+]
+## Seconds after a swing ends in which the next press continues the combo instead of starting over at the overhead.
+const PICK_COMBO_WINDOW := 0.6
+## From this far through a swing (the recovery) a press is buffered and the next cut starts the moment this one is done; earlier presses
+## (wind-up, cut, follow-through) are ignored so a swing is never cut short.
+const PICK_BUFFER_FROM := 0.62
+## The view dips with the blow as the head lands (radians, decays like the rifle kick), and the pose blends from wherever the last swing
+## left it over PICK_BLEND seconds so a chained cut never pops.
+const PICK_LAND_DIP := -0.014
+const PICK_BLEND := 0.07
 
 ## The rifle logic: ammo, tube magazine, lever cycle, ADS blend, spread. Starts loaded and unlocked (Lil Blunt was taught
 ## in the hideout; nobody locks his trigger in the story rooms).
@@ -110,6 +132,12 @@ var pickaxe_swings: int = 0
 var pick_grip_roll: float = PICK_GRIP_ROLL
 var _pick_swing: float = 0.0
 var _pick_land_due: bool = false
+## Which cut of PICK_SWINGS is (or was last) thrown, and seconds since the last swing ended (the combo window).
+var pick_combo: int = 0
+var _pick_idle: float = 999.0
+var _pick_buffered: bool = false
+var _pick_blend: float = 0.0
+var _pick_from: Transform3D = Transform3D.IDENTITY
 var _pick_audio: AudioStreamPlayer = null
 
 var _recoil: float = 0.0
@@ -359,13 +387,11 @@ func set_aim(on: bool) -> void:
 func fire() -> bool:
 	if armory != null and armory.equipped == Ep2ArmoryState.PICK:
 		if _pick_swing > 0.001:
+			# late in the recovery the press is remembered and the next cut follows straight on (see PICK_BUFFER_FROM)
+			if 1.0 - _pick_swing / PICK_SWING_TIME >= PICK_BUFFER_FROM:
+				_pick_buffered = true
 			return false
-		_pick_swing = PICK_SWING_TIME
-		_pick_land_due = true
-		pickaxe_swings += 1
-		if _pick_audio != null and _pick_audio.stream != null:
-			_pick_audio.play()
-		pickaxe_swung.emit()
+		_start_pick_swing()
 		return true
 	if armory != null and not armory.ready():
 		return false
@@ -973,10 +999,54 @@ static func pick_chop_angle(u: float) -> float:
 	return lerpf(-PICK_CHOP_LOW - 0.35, 0.0, smoothstep(0.0, 1.0, (u - PICK_LAND_AT - 0.10) / (0.90 - PICK_LAND_AT)))
 
 
+## Throw the next cut of the combo (or the overhead again once the combo window has passed).
+func _start_pick_swing() -> void:
+	pick_combo = (pick_combo + 1) % PICK_SWINGS.size() if pickaxe_swings > 0 and _pick_idle <= PICK_COMBO_WINDOW else 0
+	_pick_swing = PICK_SWING_TIME
+	_pick_land_due = true
+	_pick_buffered = false
+	_pick_idle = 0.0
+	pickaxe_swings += 1
+	if rifle != null and is_instance_valid(rifle):
+		_pick_from = rifle.transform
+		_pick_blend = PICK_BLEND
+	if _pick_audio != null and _pick_audio.stream != null:
+		_pick_audio.pitch_scale = float(PICK_SWINGS[pick_combo]["pitch"]) * randf_range(0.97, 1.03)
+		_pick_audio.play()
+	pickaxe_swung.emit()
+
+
+## The held pick's turn about the elbow for cut `kind` at `u` (0..1 through the swing): the chop laid over onto that cut's plane. The lay
+## rises with the wind-up and is gone again by the end of the recovery, so every cut starts from and settles back to the carry.
+static func pick_swing_angle(kind: int, u: float) -> float:
+	var sw: Dictionary = PICK_SWINGS[posmod(kind, PICK_SWINGS.size())]
+	u = clampf(u, 0.0, 1.0)
+	return pick_chop_angle(u) * float(sw["amp"]) + float(sw["bias"]) * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 0.97, u))
+
+
+static func pick_swing_basis(kind: int, u: float) -> Basis:
+	var sw: Dictionary = PICK_SWINGS[posmod(kind, PICK_SWINGS.size())]
+	u = clampf(u, 0.0, 1.0)
+	var env: float = smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 0.97, u))
+	var lay: float = float(sw["lay"]) * env
+	var a: float = pick_swing_angle(kind, u)
+	var down: float = clampf(-a / PICK_CHOP_LOW, 0.0, 1.0)
+	var up: float = clampf(a / PICK_CHOP_HIGH, 0.0, 1.0)
+	# the wrist turns the head into the cut on the way down and lets it trail on the wind-up
+	return Basis(Vector3.FORWARD, lay) * Basis(Vector3.RIGHT, a) * Basis(Vector3.UP, 0.22 * down - 0.10 * up)
+
+
 func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
+	var was_swinging: bool = _pick_swing > 0.0
 	_pick_swing = maxf(0.0, _pick_swing - delta)
+	if was_swinging and _pick_swing <= 0.0 and _pick_buffered:
+		_start_pick_swing()
+	elif _pick_swing <= 0.0:
+		_pick_idle += delta
+	_pick_blend = maxf(0.0, _pick_blend - delta)
 	if _pick_land_due and _pick_swing <= PICK_SWING_TIME * (1.0 - PICK_LAND_AT):
 		_pick_land_due = false
+		cam_kick += PICK_LAND_DIP * float(PICK_SWINGS[pick_combo]["amp"])
 		pickaxe_landed.emit()
 	_recoil = 0.0
 	_flash_t = 0.0
@@ -997,13 +1067,28 @@ func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 		# Founder 2026-11-22 "not effective to actually harm an enemy": a real overhand chop about the elbow (below the frame). The pick
 		# is cocked up and back, then driven HIGH TO LOW, a little right-to-left, so the head cuts down through the crosshair as the hit is
 		# tested (PICK_LAND_AT), then recovers. The hand rises with the wind-up and drives forward and down with the cut.
-		var down: float = clampf(-chop_angle / PICK_CHOP_LOW, 0.0, 1.0)
-		var up: float = clampf(chop_angle / PICK_CHOP_HIGH, 0.0, 1.0)
-		var chop := Basis(Vector3.RIGHT, chop_angle) * Basis(Vector3.UP, 0.22 * down - 0.10 * up)
+		# 2026-12-06: the same chop, laid onto the plane of whichever cut of the combo this is (PICK_SWINGS), with the fist carried
+		# from the cocked side across to the follow-through side.
+		var u: float = 1.0 - _pick_swing / PICK_SWING_TIME if _pick_swing > 0.0 else 1.0
+		var sw: Dictionary = PICK_SWINGS[pick_combo]
+		var a: float = pick_swing_angle(pick_combo, u)
+		var up: float = clampf(a / PICK_CHOP_HIGH, 0.0, 1.0)
+		# the fist travels on across the frame through the follow-through, not only to the hit
+		var across: float = clampf(-a / (PICK_CHOP_LOW + 0.35), 0.0, 1.0)
+		var chop: Basis = pick_swing_basis(pick_combo, u)
+		# the forearm turns about the elbow with the chop and only a third of the lay (a flat cut lifts the elbow, it does not throw the
+		# fist out of the frame); the rest of the lay is the wrist, so the head and handle still lie fully in the cut's plane
+		var lay_arm: float = float(sw["lay"]) * 0.35 * smoothstep(0.0, 0.2, u) * (1.0 - smoothstep(0.66, 0.97, u))
 		var elbow: Vector3 = pos + PICK_ELBOW
-		pos = elbow + chop * (pos - elbow) + Vector3(0.02, 0.06, 0.02) * up + Vector3(-0.07, 0.03, -0.10) * down
-		rot = chop.get_euler()
-		rifle.scale = Vector3.ONE * VM_SCALE * PICK_HELD_SCALE
+		pos = elbow + (Basis(Vector3.FORWARD, lay_arm) * Basis(Vector3.RIGHT, a)) * (pos - elbow) \
+			+ (sw["from"] as Vector3) * up + (sw["to"] as Vector3) * across
+		var xf := Transform3D(chop.scaled(Vector3.ONE * VM_SCALE * PICK_HELD_SCALE), pos)
+		if _pick_blend > 0.0:
+			var k: float = 1.0 - _pick_blend / PICK_BLEND
+			xf = Transform3D(_pick_from.basis.orthonormalized().slerp(chop, k).scaled(Vector3.ONE * VM_SCALE * PICK_HELD_SCALE),
+				_pick_from.origin.lerp(pos, k))
+		rifle.transform = xf
+		return
 	else:
 		pos += Vector3(-0.035, -0.025, -0.15) * swing
 		rot += Vector3(-0.95, 0.12, 0.32) * swing

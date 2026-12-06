@@ -276,6 +276,30 @@ func _test_pickaxe_always() -> void:
 	check("the swing cocks the pick up and back first (%.2f)" % cocked, cocked > 0.4)
 	check("then cuts DOWN through the crosshair as the hit lands (%.2f) and follows through below (%.2f)" % [landing, follow], landing < 0.0 and follow < landing)
 	check("and settles back to the carry", absf(Ep2Viewmodel.pick_chop_angle(1.0)) < 0.001)
+	# 2026-12-06: the four-cut combo (overhead, diagonal, flat sweep, backhand); each cut lands across the crosshair on its own plane
+	check("the second press in the window is the diagonal cut", vm.pick_combo == 1, str(vm.pick_combo))
+	for i in 20:
+		vm.step(1.0 / 60.0, false, false, 0.0)
+	check("a press late in the recovery is buffered into the next cut", vm.fire() == false and vm._pick_buffered)
+	for i in 12:
+		vm.step(1.0 / 60.0, false, false, 0.0)
+	check("and that cut (the flat sweep) starts by itself as the last one ends", vm.pick_combo == 2 and vm.pickaxe_swings == 3, "%d %d" % [vm.pick_combo, vm.pickaxe_swings])
+	var head: Vector3 = Ep2Viewmodel.PICK_HELD_UP.normalized()
+	var flat_cock: Vector3 = Ep2Viewmodel.pick_swing_basis(2, 0.24) * head
+	var flat_follow: Vector3 = Ep2Viewmodel.pick_swing_basis(2, Ep2Viewmodel.PICK_LAND_AT + 0.10) * head
+	check("the sweep cocks to the right and cuts across to the left (%.2f -> %.2f)" % [flat_cock.x, flat_follow.x], flat_cock.x > 0.5 and flat_follow.x < flat_cock.x - 0.5)
+	var diag_cock: Vector3 = Ep2Viewmodel.pick_swing_basis(1, 0.24) * head
+	check("the diagonal cocks up and to the right", diag_cock.x > 0.3 and diag_cock.y > 0.3, str(diag_cock))
+	var back_cock: Vector3 = Ep2Viewmodel.pick_swing_basis(3, 0.24) * head
+	check("the backhand cocks up and to the left", back_cock.x < -0.3 and back_cock.y > 0.3, str(back_cock))
+	for k in 4:
+		check("cut %d starts from and settles back to the carry" % k, Ep2Viewmodel.pick_swing_basis(k, 0.0).is_equal_approx(Basis.IDENTITY)
+			and Ep2Viewmodel.pick_swing_basis(k, 1.0).is_equal_approx(Basis.IDENTITY))
+	for i in 90:
+		vm.step(1.0 / 60.0, false, false, 0.0)
+	check("after a pause the combo starts again at the overhead", vm.fire() and vm.pick_combo == 0)
+	for i in 40:
+		vm.step(1.0 / 60.0, false, false, 0.0)
 	check("a swing forgives aim a little (crosshair first, then a ring)", Ep2Viewmodel.melee_fan()[0] == Vector2.ZERO and Ep2Viewmodel.melee_fan().size() > 4)
 	# founder 2026-11-22: four landed swings for a bear, two for a man
 	var bear_world := Node3D.new()
