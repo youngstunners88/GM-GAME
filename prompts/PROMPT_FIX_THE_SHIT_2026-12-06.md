@@ -73,6 +73,7 @@ Do them in this order. It front-loads the items that are cheap, certain and visi
 | F11 | The auction hall: the people, the auctioneer, the band, Jack Hammer, the heist film | XL | yes |
 | F12 | Auction signage fits the world, not "plastic" (image5) | M | yes |
 | F13 | Gate guards hold their golden Thompsons correctly | S | yes (C8) |
+| F14 | Lil Blunt says varied lines when he shoots the ridge bears and Hammer's men | S | no (added by the founder after the brief) |
 
 ---
 
@@ -325,6 +326,28 @@ grip fix (`10355a22`, `d5164f76`) and reuse its IK approach.
 
 ---
 
+## F14. More variety in what Lil Blunt says when he shoots bears and Hammer's men
+
+The founder, after writing the brief: "little blunt needs to have more variation of phrases that he says when he shoots
+the bears on the ridge and Hammer's men".
+
+**What it was:** `interlude_base.gd` `_pay_combat_kill` (every FPS room: the woods, the lake trail ambush, the day-88
+ridge) played the same take `ep2_vo_bear_down_1` ("Gotcha, bear!") for every bear, and for a man only drew a silent
+"LIL BLUNT — GOT HIM!" text toast (also an F2 subtitle).
+
+**Done in session `peaceful-johnson` (2026-12-06), before this build session:**
+- `assets/ep2-voice-bank.json`: `bear_down` grew from 12 to 18 lines; a new `man_down` category of 14 lines for Hammer's
+  men. Recorded in Lil Blunt's locked voice (`HMGfKwZCRujgXyRDUW0b`) through `tools/ep2_voice/build_bank.py` +
+  `scripts/generate_audio.py`, loudness matched to the existing bank.
+- `Ep2Interlude.next_kill_line(bear)`: a static shuffle bag per category. Every line plays once before any repeats, the bag
+  carries across rooms, and a round never opens with the line just heard. The kill reaction is voiced, never a toast.
+- Gate: `tests/ep2_kill_bark_variety_test.tscn`.
+
+**Still for this session:** hear it in play on the real ridge path (bear, watcher, raft rifleman), and check the lines
+don't step on Rich/Utah/the trail lines (they stay quiet while `_hold > 0`). If the founder wants lines specific to the
+place (the Shipment, the river, "man overboard" for a raft rifleman), add a category per context rather than mixing
+them into the shared pool. Keep his character: chill, friendly, never cruel.
+
 ## Done means
 
 For **every** item:
@@ -336,7 +359,7 @@ For **every** item:
 
 At the end, give the founder a **short** hard-refresh checklist in play order: the stables text (F1), the miners (F3),
 Rich (F4), the Stockpile (F5), the lake mount and the patched horse (F6/F7), the ridge road (F8), Day-88 (F10), the
-auction road (F9), the hall (F11-F13). Each line says where to go and what he should now see.
+auction road (F9), the hall (F11-F13), and the kill lines anywhere he shoots (F14). Each line says where to go and what he should now see.
 
 Recommended model for this session: Opus tier (claude-opus-4-8 or better). Most items are repeats with hidden causes,
 and they need debugging across several systems.

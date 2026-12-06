@@ -605,11 +605,33 @@ func _pay_combat_kill(bear: bool, at: Vector3) -> void:
 	var now: int = Time.get_ticks_msec()
 	if now - _kill_react_at < 1500:
 		return
-	if bear and _hold <= 0.0:
-		_begin_carry_line("ep2_vo_bear_down_1")
-	elif _hud != null:
-		_hud.toast("LIL BLUNT — BEAR DOWN!" if bear else "LIL BLUNT — GOT HIM!", 1.5, Ep2FpsHud.Token.NONE, true)
+	# Founder 2026-12-06: "more variation of phrases when he shoots the bears on the ridge and Hammer's men". It used to be
+	# the same bear take every time, and only a silent text toast for a man. Now a voiced line from a shuffle bag
+	# (VoiceBank "bear_down" / "man_down"), never a subtitle (F2). While he is already talking he stays quiet.
+	if _hold <= 0.0:
+		_begin_carry_line(next_kill_line(bear))
 	_kill_react_at = now
+
+
+## The order the kill lines are heard in. Static, so the bag carries from room to room (woods -> trail -> ridge): every line
+## of a category plays once before any repeats, and a new round never opens with the line that just played.
+static var _kill_bags: Dictionary = {}
+static var _kill_last: Dictionary = {}
+
+
+static func next_kill_line(bear: bool) -> String:
+	var cat: String = "bear_down" if bear else "man_down"
+	var ids: Array = VoiceBank.CATEGORIES[cat]["ids"]
+	var bag: Array = _kill_bags.get(cat, [])
+	if bag.is_empty():
+		bag = ids.duplicate()
+		bag.shuffle()
+		if bag.size() > 1 and bag[-1] == _kill_last.get(cat, ""):
+			bag.reverse()   # pop_back takes the end: the line just heard goes to the far end of the round instead
+	var id: String = bag.pop_back()
+	_kill_bags[cat] = bag
+	_kill_last[cat] = id
+	return id
 
 
 func _sfx(name: String) -> void:

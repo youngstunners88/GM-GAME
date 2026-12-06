@@ -1,0 +1,4 @@
+[gd_scene load_steps=2 format=3 uid="uid://ep2killbarkvariety01"]
+[ext_resource type="Script" path="res://tests/ep2_kill_bark_variety_test.gd" id="1"]
+[node name="Ep2KillBarkVarietyTest" type="Node"]
+script = ExtResource("1")

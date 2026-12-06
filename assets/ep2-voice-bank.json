@@ -119,7 +119,33 @@
         "Right between the eyes!",
         "Nap time, big guy!",
         "Sorry, bear, nothing personal!",
-        "Gotcha, fuzzy!"
+        "Gotcha, fuzzy!",
+        "Rest easy, big fella.",
+        "Bear's down. Keep it moving.",
+        "Down goes the big one!",
+        "Sorry, bruin. Wrong day for it.",
+        "That's one less bear to worry about.",
+        "Easy... and he's down."
+      ]
+    },
+    "man_down": {
+      "gap": 1.5,
+      "priority": 65,
+      "lines": [
+        "Got him!",
+        "One less of Hammer's boys.",
+        "Tell Hammer I said howdy.",
+        "Should've stayed home, partner.",
+        "That's one off the ridge.",
+        "Down you go.",
+        "Hammer's gonna need more men.",
+        "Nice and steady... got him.",
+        "Not today, Hammer.",
+        "Hat's off to you, partner.",
+        "Shouldn't work for Hammer.",
+        "Another one for the Sheriff.",
+        "Easy does it. He's down.",
+        "Sit this one out, cowboy."
       ]
     },
     "bear_sighted": {
