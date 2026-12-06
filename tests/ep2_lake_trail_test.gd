@@ -106,6 +106,10 @@ func _test_bandits_and_damage() -> void:
 	c.set_aim(true)
 	var btc_before: float = GameManager.purse_btc_balance()
 	var hammer_reacted: bool = false
+	var kill_lines: Array[String] = []
+	c.line_spoken.connect(func(id: String) -> void:
+		if id.begins_with("ep2_vo_man_down_"):
+			kill_lines.append(id))
 	var reward_flew_to_tabs: bool = false
 	var previous_shots: Array = []
 	previous_shots.resize(c.get_bandit_count())
@@ -130,7 +134,7 @@ func _test_bandits_and_damage() -> void:
 						shot_a_telegraph = true
 						dropped = c.get_bandit_state(i) == "dead" and c.get_bandits_down() == 1
 						if dropped:
-							hammer_reacted = c._hud.toast_text == "LIL BLUNT — GOT HIM!"
+							hammer_reacted = kill_lines.size() == 1 and VoiceBank.CATEGORIES["man_down"]["ids"].has(kill_lines[0])   # F14: voiced, varied
 							c._drop_bandit(i, true)
 							var flight: Ep2BtcFlight = c._hud._btc_flight
 							reward_flew_to_tabs = flight.destination == c._hud._hold_button and flight._flights.size() == 1 \
