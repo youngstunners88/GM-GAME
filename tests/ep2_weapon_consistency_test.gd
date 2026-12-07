@@ -137,7 +137,10 @@ func _test_scope_rule() -> void:
 	sharps.ads = 1.0
 	var rem_gun: Ep2Winchester = st.firearm(Ep2ArmoryState.REM)
 	rem_gun.ads = 1.0
-	check("through the scope the round goes where the reticle is (under 0.1 degree, a pixel or two)", sharps.spread_deg(false, false) < 0.1 and rem_gun.spread_deg(false, false) > 0.5)
+	# F10 (founder 2026-12-06): iron sights tightened (0.62 -> 0.16 deg) so an aimed rifle hits what the reticle covers at range; the scope
+	# stays the tightest by a wide margin
+	check("through the scope the round goes where the reticle is (under 0.1 degree, a pixel or two), far tighter than iron sights",
+		sharps.spread_deg(false, false) < 0.1 and rem_gun.spread_deg(false, false) > sharps.spread_deg(false, false) * 2.5, "scope %.3f, irons %.3f" % [sharps.spread_deg(false, false), rem_gun.spread_deg(false, false)])
 	check("the kick is held down at full aim", sharps.kick_rad() < deg_to_rad(sharps.kick_deg) * 0.3)
 	sharps.ads = 0.0
 	rem_gun.ads = 0.0

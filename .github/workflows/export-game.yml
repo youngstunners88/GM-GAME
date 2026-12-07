@@ -415,6 +415,9 @@ jobs:
           # FIX THE SHIT F7+F6 (founder 2026-12-06): the horse walks FORWARD to be mounted (never reverses); patched, it walks to the water and drinks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_comes_to_mount_test.tscn 2>&1 | tee horse-mount-tests.log
           grep -q 'EP2_HORSE_COMES_TO_MOUNT: ALL PASS' horse-mount-tests.log || { echo "GATE_MISSING horse-mount-tests.log: EP2_HORSE_COMES_TO_MOUNT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-mount-tests.log | head -30; tail -8 horse-mount-tests.log; exit 1; }
+          # FIX THE SHIT F10 (founder 2026-12-06): Day-88 - the long guns fire at range (tell, 3D crack, smoke, dust), scoped Sharps hits at 50/100/150 m, the GM flag.
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_day88_range_test.tscn 2>&1 | tee day88-range-tests.log
+          grep -q 'EP2_DAY88_RANGE: ALL PASS' day88-range-tests.log || { echo "GATE_MISSING day88-range-tests.log: EP2_DAY88_RANGE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' day88-range-tests.log | head -30; tail -8 day88-range-tests.log; exit 1; }
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_quad_music_test.tscn 2>&1 | tee quad-music-tests.log
           grep -q 'EP2_QUAD_MUSIC: ALL PASS' quad-music-tests.log || { echo "GATE_MISSING quad-music-tests.log: EP2_QUAD_MUSIC: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' quad-music-tests.log | head -30; tail -8 quad-music-tests.log; exit 1; }
           # Photo-scanned PBR dressing + the CAD Colt Gatling (founder 2026-10-25 CAD pass): authored colour kept, period bronze, sightline clear.

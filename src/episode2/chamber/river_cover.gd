@@ -105,6 +105,8 @@ const RIDGE_BEAR_AGGRO := 28.0               # the ledge bear holds its ground u
 const LOOK_DOT := 0.93                       # how squarely he must look at the launch pool
 const LOOK_HOLD := 0.5
 const UTAH_HEIGHT := 1.85
+const FLAG_SIZE := Vector2(1.8, 1.2)         # F10: the GM logo flag on the Shipment, big enough to read through the Sharps scope
+const FLAG_POLE := 3.2
 const DOCK_DECK := Vector3(-13, 1.2, 262)
 const UTAH_LINE := "river_utah_dock"
 ## RICH COLLECTS THE SHIPMENT (founder 2026-11-15). Offsets from DOCK_DECK. He walks out of the warehouse doorway when gate 3 begins, stands where the
@@ -1120,11 +1122,15 @@ func _build_crate(staged: Node3D = null) -> void:
 		_crate.reparent(_visuals, false)
 	else:
 		_visuals.add_child(_crate)
-	# a pennant on a pole lashed to it: his package reads from the ridge at a glance, not only through the scope
-	var pole := _box(Vector3(0.06, 2.4, 0.06), Vector3(0, 1.9, 0), _mat(Color(0.35, 0.24, 0.14)), _crate)
+	# the GM logo flag on a pole lashed to it (founder 2026-12-06 F10, was a plain red pennant): his package reads from the ridge at a
+	# glance, and the logo through the Sharps scope
+	var pole := _box(Vector3(0.07, FLAG_POLE, 0.07), Vector3(0, 0.6 + FLAG_POLE * 0.5, 0), _mat(Color(0.35, 0.24, 0.14)), _crate)
 	pole.name = "PennantPole"
-	var flag := _box(Vector3(0.04, 0.55, 0.9), Vector3(0, 2.75, 0.47), _mat(Color(0.78, 0.13, 0.08), 0.7), _crate)
+	var flag: MeshInstance3D = Ep2GmFlag.build(FLAG_SIZE.x, FLAG_SIZE.y)
 	flag.name = "Pennant"
+	flag.position = Vector3(0, 0.6 + FLAG_POLE - 0.05, 0.04)
+	flag.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_crate.add_child(flag)
 	_crate_s = river_s_of(LAUNCH_POINT)
 	_place_crate(0.0)
 
@@ -1713,10 +1719,21 @@ func _next_hammer_look(solo: bool) -> Dictionary:
 ## muzzle: the same tell as the raft men) and fire; killed, his own rifle drops on the path (Ep2WeaponDrop: an owned Winchester is ammo).
 ## Their guns: Ep2HammerLoadout.RIDGE. They are not part of a gate's count: the river's waves decide the run, as before.
 const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0)]
-const WATCH_RANGE := 34.0
+const WATCH_RANGE := 34.0                    # inside this: the close-range hit chance (WATCH_HIT_CHANCE)
 const WATCH_TELL := 1.0
 const WATCH_RELOAD := 3.8
 const WATCH_HIT_CHANCE := 0.3
+## F10 (founder 2026-12-06: "The men who have Sharps rifles aren't shooting Lil Blunt in the distance!!!"): the long guns engage at
+## long range. They spot him within WATCH_SPOT, aim longer the farther he is (the glint grows so it reads at range), and the chance a
+## round finds him falls off with distance to WATCH_HIT_FAR; the bags still stop it (_wall_blocks). Every shot is heard FROM the
+## muzzle (a 3D crack), shows a muzzle flash and smoke there, and a miss throws a dust puff beside him: where it came from is obvious.
+const WATCH_SPOT := 160.0
+const WATCH_HIT_FAR := 0.08
+const WATCH_TELL_PER_M := 0.008              # +0.8 s of aim at 100 m
+const WATCH_RELOAD_FAR := 1.6                # extra seconds between rounds at the far end
+const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.mp3"
+const WATCH_GAP := 5.0                       # seconds after any watcher's round before the next one starts to aim (three men, one rhythm)
+var _watch_gap: float = 0.0
 var _watchers: Array = []
 var _drops_root: Node3D = null
 
@@ -1767,6 +1784,7 @@ func _spawn_watchers() -> void:
 
 
 func _step_watchers(delta: float) -> void:
+	_watch_gap = maxf(0.0, _watch_gap - delta)
 	for w in _watchers:
 		var folk: Ep2TownFolk = w["folk"]
 		if not is_instance_valid(folk):
@@ -1775,7 +1793,8 @@ func _step_watchers(delta: float) -> void:
 		if str(w["state"]) == "dead":
 			continue
 		var at: Vector3 = folk.global_position if folk.is_inside_tree() else folk.position
-		var near: bool = at.distance_to(_player_pos) <= WATCH_RANGE and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
+		var d: float = at.distance_to(_player_pos)
+		var near: bool = d <= WATCH_SPOT and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
 		if not near:
 			if str(w["state"]) == "tell":
 				folk.set_pose("idle")
@@ -1789,26 +1808,131 @@ func _step_watchers(delta: float) -> void:
 		match str(w["state"]):
 			"watch", "cool":
 				w["cool"] = float(w["cool"]) - delta
-				if float(w["cool"]) <= 0.0:
+				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and _shooters_drawing() < SHOOTERS_AT_ONCE:     # one gun on him at a time
 					w["state"] = "tell"
 					w["tell"] = 0.0
 					w["aim"] = _player_pos
 					folk.set_pose("draw")
-					(w["glint"] as Node3D).visible = true
+					var glint: Node3D = w["glint"]
+					glint.visible = true
+					glint.scale = Vector3.ONE * clampf(d / 25.0, 1.0, 6.0)       # a pin of light at 30 m, still a spark at 150
 			"tell":
 				w["tell"] = float(w["tell"]) + delta
-				if float(w["tell"]) >= WATCH_TELL:
+				if float(w["tell"]) >= watcher_tell(d):
 					w["muzzle"] = (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
 					w["state"] = "cool"
-					w["cool"] = WATCH_RELOAD
+					w["cool"] = WATCH_RELOAD + WATCH_RELOAD_FAR * clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0)
 					folk.set_pose("idle")
 					folk.kick()
 					(w["glint"] as Node3D).visible = false
 					w["shots"] = int(w.get("shots", 0)) + 1
-					_sfx("ep2_winchester_shot_1")
-					if _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < WATCH_HIT_CHANCE:
+					w["shot_d"] = d
+					_watch_gap = WATCH_GAP
+					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d)
+					var health_was: int = _health
+					if on_him:
 						_hurt_player(w["muzzle"])
+					w["last_hit"] = _health < health_was
+					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d)
+					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
+
+
+## The chance one of his rounds finds Lil Blunt at `d` metres (he must also still be where it was aimed, and in the open).
+static func watcher_hit_chance(d: float) -> float:
+	return lerpf(WATCH_HIT_CHANCE, WATCH_HIT_FAR, clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0))
+
+
+## How long he holds the aim (the glint) before the round goes, at `d` metres.
+static func watcher_tell(d: float) -> float:
+	return WATCH_TELL + WATCH_TELL_PER_M * maxf(0.0, d - WATCH_RANGE)
+
+
+## Where the shot came from, made obvious: the crack is heard from his muzzle (3D, carries 400 m), a flash and a smoke puff hang at
+## the muzzle, and a round that missed kicks up dust beside Lil Blunt (between him and the shooter's line, never on him).
+func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
+	var muzzle: Vector3 = w["muzzle"]
+	var sound := AudioStreamPlayer3D.new()
+	sound.name = "WatcherShot"
+	var path: String = WATCH_SHOT % (1 + int(w.get("shots", 1)) % 3)
+	if ResourceLoader.exists(path):
+		sound.stream = load(path)
+	sound.bus = "SFX"
+	sound.unit_size = 30.0
+	sound.max_distance = 400.0
+	sound.volume_db = 2.0
+	_fx_at(sound, muzzle, 3.0)
+	if sound.is_inside_tree() and sound.stream != null:
+		sound.play()
+	var smoke: CPUParticles3D = _shot_puff(Color(0.86, 0.84, 0.80, 0.55), 0.35 + 0.004 * float(w.get("shot_d", 0.0)))
+	smoke.name = "WatcherMuzzleSmoke"
+	_fx_at(smoke, muzzle, 2.5)
+	var flash := OmniLight3D.new()
+	flash.name = "WatcherMuzzleFlash"
+	flash.light_color = Color(1.0, 0.82, 0.5)
+	flash.light_energy = 6.0
+	flash.omni_range = 4.0
+	_fx_at(flash, muzzle, 0.09)
+	w["fx_muzzle"] = muzzle
+	w["fx_dust"] = Vector3.INF
+	if missed:
+		var to2: Vector2 = _flat(_player_pos) - _flat(muzzle)
+		var to_him := Vector3(to2.x, 0.0, to2.y)
+		var side: Vector3 = Vector3(-to_him.z, 0, to_him.x).normalized() * (0.7 + 0.8 * _rng.randf()) * (1.0 if _rng.randf() < 0.5 else -1.0)
+		var at: Vector3 = Vector3(_player_pos.x, _ground_y + 0.05, _player_pos.z) + side - to_him.normalized() * 0.6
+		var dust: CPUParticles3D = _shot_puff(Color(0.66, 0.55, 0.40, 0.8), 0.5)
+		dust.name = "WatcherDust"
+		_fx_at(dust, at, 2.0)
+		w["fx_dust"] = at
+
+
+func _shot_puff(color: Color, size: float) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.one_shot = true
+	p.explosiveness = 0.9
+	p.amount = 14
+	p.lifetime = 1.4
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.4
+	p.gravity = Vector3(0, 0.3, 0)
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE
+	var m := StandardMaterial3D.new()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	tex.width = 32
+	tex.height = 32
+	m.albedo_texture = tex
+	q.material = m
+	p.mesh = q
+	p.color = color
+	p.emitting = true
+	return p
+
+
+## Puts a one-off effect at a world point under the room and frees it after `life` seconds (kept for tests when out of the tree).
+func _fx_at(n: Node3D, at: Vector3, life: float) -> void:
+	var root: Node3D = _visuals if _visuals != null else self
+	root.add_child(n)
+	if not n.is_inside_tree():
+		n.position = at
+		return
+	n.global_position = at
+	get_tree().create_timer(life).timeout.connect(n.queue_free)
 
 
 func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
@@ -2064,6 +2188,9 @@ func _shooters_drawing() -> int:
 	for m in _raiders:
 		if str(m["state"]) == "tell":
 			n += 1
+	for w in _watchers:
+		if str(w["state"]) == "tell":
+			n += 1
 	return n
 
 
@@ -2262,8 +2389,8 @@ func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
 	return not _bear_on_ray(eye, dir).is_empty() or not _raider_on_ray(eye, dir).is_empty() or not _raft_on_ray(eye, dir).is_empty()
 
 
-func _on_player_shot() -> void:
-	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+## The line one round takes right now: the reticle's direction with the held gun's aim error (spread) applied.
+func shot_dir() -> Vector3:
 	var dir: Vector3 = _look_dir()
 	if _vm != null and _vm.gun != null:
 		var sigma: float = _vm.gun.spread_deg(_moving, false)
@@ -2271,6 +2398,12 @@ func _on_player_shot() -> void:
 			var yaw: float = _look_yaw + deg_to_rad(_rng.randfn(0.0, sigma))
 			var pitch: float = _look_pitch + deg_to_rad(_rng.randfn(0.0, sigma))
 			dir = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+	return dir
+
+
+func _on_player_shot() -> void:
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+	var dir: Vector3 = shot_dir()
 	# the nearest thing on the line takes the bullet: a man, his raft (a man standing behind his raft's logs is covered by them), a bear
 	var man: Dictionary = _raider_on_ray(eye, dir)
 	var man_t: float = _ray_t
