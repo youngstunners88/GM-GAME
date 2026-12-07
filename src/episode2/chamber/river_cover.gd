@@ -113,12 +113,12 @@ const UTAH_LINE := "river_utah_dock"
 ## ridge is in view (he witnesses the end of the shoot), and once the crane has set the crate down he lifts it and carries it back through the doorway.
 const RICH_LINE := "I'll take it from here, Lil Blunt. Fine shooting up there."
 const RICH_START := Vector3(-9.0, 0.0, -0.6)
-const RICH_WATCH := Vector3(-1.35, 0.0, -1.85)
+const RICH_WATCH := Vector3(-0.75, 0.0, 1.05)    # F10: beside Utah at the crane, the two of them waiting together (was across the deck)
 const RICH_DOOR := Vector3(-9.6, 0.0, 1.9)
 const RICH_SPEED := 1.25
 const RICH_LIFT_S := 0.9
 const RICH_CARRY_UP := 0.34
-const RICH_COLLECT_MAX := 34.0               # the dock beat never waits longer than this for the two of them
+const RICH_COLLECT_MAX := 46.0               # the dock beat never waits longer than this for the two of them
 ## RICH AND UTAH FETCH THE SHIPMENT TOGETHER (founder 2026-11-22: "We need both Rich and Utah to fetch the shipment"). Utah works the crane:
 ## the hook runs out to the boom's end and down until it TOUCHES the crate's ring (nothing moves before), lifts it out of the water, trolleys
 ## in along the boom and sets it on the landing pad; the crate rides the hook's grip frame the whole way. Then both men walk to its two ends,
@@ -136,7 +136,17 @@ const HAND_CONTACT := 0.07                   # a hand is ON its handle within th
 const CARRY_ANGLE := -0.46                  # stagger their shoulders so both carriers read from the overlook
 const UTAH_CRANE_SPEED := 1.6
 const UTAH_CRANE := Vector3(0.5, 0.0, 1.8)   # where he stands to work the crane
-
+## THE DOCK BEAT, COHERENT (founder 2026-12-06 F10: "Rich and Utah both on the dock, waiting together from the start ... each faces the
+## shipment ... they carry it together, two hands each ... THEN they say their lines ... Rich's walk isn't spastic"). They come out of
+## the warehouse together when the last gate begins and wait side by side at the crane, watching the Shipment come down. Set on the pad
+## with its long side along the way to the door, it is carried the way two men carry a long crate: Rich at the front end, Utah at the
+## back, both facing the door, each with BOTH hands on his end's bail bar (the palms on it, measured). At the door it goes inside; then
+## they turn to Lil Blunt and speak: Rich, then Utah.
+const CARRY_GAP := 0.24                      # from a carrier's centre to his end's bail bar, along the way
+const GRIP_ACROSS := 0.19                    # each hand from the middle of the bar
+const BAR_HALF := 0.27                       # the bail bar's half length (hands inside it)
+const PALM_CONTACT := 0.02                   # a palm is ON the bar within this (the spatial-fit bar, founder F10)
+const LINE_GAP := 0.45                       # between Rich's line and Utah's
 var _river_pts := PackedVector3Array()
 var _river_arc := PackedFloat32Array()
 var _river_total: float = 0.0
@@ -194,6 +204,14 @@ var both_on_dock: bool = false               # Rich and Utah were both on the de
 var _carry_yaw_hoist: float = 0.0
 var _carry_distance: float = 0.0
 var _handles: Array[Vector3] = []
+var _grips: Array = []                         # per end (0 Rich's front, 1 Utah's back): {"Right": crate-local, "Left": crate-local}
+var _palm_local: Dictionary = {}               # "<who>:<side>" -> the palm's centre in that hand bone's frame
+var palm_worst: float = 0.0                    # evidence (tests): the worst palm-to-bar gap carried, metres
+var palm_on_at_lift: float = INF
+var line_after_carry: bool = false             # evidence: Rich spoke only after the crate went in
+var _line_t: float = 0.0                              # when Rich's line began (after the let-go and the turn)
+var _talk_t: float = -1.0
+var _lines_said: int = 0
 var _dock_t: float = -1.0
 var _dock_view: bool = false
 var _blocked_reason: String = ""
@@ -1143,8 +1161,9 @@ func _build_utah() -> void:
 	_visuals.add_child(_utah)
 	var path: String = Ep2Extras.UTAH if Ep2Extras.has(Ep2Extras.UTAH) else GoldTownChamber.UTAH_MODEL
 	_utah.setup(path, UTAH_HEIGHT, Color(0.28, 0.33, 0.34))
-	_utah.clip_blend = 0.18
+	_utah.clip_blend = 0.45                          # F10: walk <-> idle over 0.45 s; at 0.18 s the hands turned ~30 deg a frame
 	_utah.walk_clip_speed = 1.4
+	_utah.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
 	_utah.use_height = true                           # on the deck's boards, like Rich (never settled 1.2 m under them)
 	_utah.place(DOCK_DECK + Vector3(-9, 0, 3.2))
 	_utah.visible = false
@@ -1159,8 +1178,9 @@ func _build_rich() -> void:
 	_rich.setup(Ep2Extras.RICH if has_v2 else GoldTownChamber.RICH_MODEL, GoldTownChamber.RICH2_HEIGHT if has_v2 else GoldTownChamber.RICH_HEIGHT, Color(0.30, 0.20, 0.13))
 	# he walks on the dock's deck (DOCK_DECK.y), not on the ground under it: a plain `position` let his step() settle him to y 0, 1.2 m into the
 	# boards with the crate he carried (touch-ups 2026-11-16)
-	_rich.clip_blend = 0.18
+	_rich.clip_blend = 0.45                          # F10: walk <-> idle over 0.45 s; at 0.18 s the hands turned ~30 deg a frame
 	_rich.walk_clip_speed = 1.4
+	_rich.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
 	_rich.use_height = true
 	_rich.place(DOCK_DECK + RICH_START)
 	_rich.visible = false
@@ -1173,6 +1193,17 @@ func _rich_to_dock() -> void:
 	_rich.visible = true
 	_rich_state = "arrive"
 	_rich.play_clip("Walk")
+	_utah_out()                                       # F10: the two of them come out together
+
+
+## Utah walks out with Rich (once): to the crane, where they wait side by side.
+func _utah_out() -> void:
+	if _utah == null or _utah.visible:
+		return
+	_utah.visible = true
+	_utah_t = 0.0
+	_utah_state = "arrive"
+	_utah.play_clip("Walk")
 
 
 func _tick_rich(delta: float) -> void:
@@ -1183,18 +1214,19 @@ func _tick_rich(delta: float) -> void:
 			if _folk_walk(_rich, DOCK_DECK + RICH_WATCH):
 				_rich_state = "watch"
 		"watch":
-			_rich.face_point(OVERLOOKS[2])
+			_rich.face_point(_shipment_at())                # F10: watching the Shipment come, not the ridge
 			if _beat == Beat.DOCK and _hoist in ["set", "done"]:
 				_rich_state = "to_crate"
 		"to_crate":
 			if _folk_walk(_rich, _carry_spot(-1.0)) and _hoist == "done":
 				_rich_state = "lift"
 				_rich.face_point(_rich.position + _carry_dir)
-				_rich_says()
 		"lift", "carry":
 			if _utah_state in ["grip", "carry"]:
 				_tick_carry(delta)
 				return
+		"talk":
+			_tick_lines(delta)
 	_rich.step(delta)
 
 
@@ -1205,6 +1237,13 @@ func _rich_says() -> void:
 	_hud.speech("RICH: " + RICH_LINE, 3.4, Ep2Speech.voiced(id))
 	if id != "":
 		_speak(id)
+
+
+## Where the Shipment is right now (on the water, on the hook, on the pad): what Rich and Utah watch.
+func _shipment_at() -> Vector3:
+	if _crate != null and _crate.is_inside_tree() and _crate.visible:
+		return _crate.global_position
+	return DOCK_DECK + HOOK_TIP
 
 
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry"]
@@ -1504,6 +1543,8 @@ func _tick(delta: float) -> void:
 			if not _world_revisit and ridge_s(_player_pos) <= HOME_S and not _resolved and has_player_control() and _handoff_ok():
 				_resolve({"next_chamber": "logans_lake", "after_day88": true, "river_complete": true, "gates": _gates_passed, "losses": _losses,
 					"downs": _downs, "companion": ""})
+	if _beat != Beat.DOCK:
+		_tick_utah(delta)                             # out with Rich since the last gate began (_tick_dock ticks him on the dock beat)
 	_tick_rich(delta)
 	if _dock_view:
 		_tick_dock_view()
@@ -2791,9 +2832,9 @@ func _retry_gate() -> void:
 func _utah_arrives() -> void:
 	if _utah == null:
 		return
-	_utah.visible = true
-	_utah_t = 0.0
-	_utah.play_clip("Walk")
+	if _utah.visible:
+		return                                         # already out with Rich since the last gate began (F10)
+	_utah_out()
 
 
 func _tick_dock(delta: float) -> void:
@@ -2814,8 +2855,8 @@ func _tick_dock(delta: float) -> void:
 	var rich_done: bool = _rich == null or _rich_state == "" or (_rich_state == "gone" and _utah_state == "door") or since > _line_len() + 0.8 + RICH_COLLECT_MAX
 	if since >= _line_len() + 0.8 and rich_done:
 		_set_tabs_live(false)
-		if _rich_state == "gone":
-			_hand_off_line()
+		if _rich_state == "gone" and _lines_said < 2:
+			_hand_off_line()                              # (only if the after-carry lines never ran)
 		_advance_to(Beat.DONE)
 		# founder brief 2026-11-08: Utah has it - back to Logan's Lake, where his horse is already drinking, then the road to the auction.
 		# ONE WORLD (founder 2026-11-17 "not a series of realities ... teleporting the player"): no cut from the dock to the lake. He walks
@@ -2850,27 +2891,31 @@ func _begin_hoist() -> void:
 	_crate.rotation = Vector3(0.0, _crate.rotation.y, 0.0)
 	_carry_c = DOCK_DECK + HOOK_PAD
 	_carry_dir = _flat3(DOCK_DECK + RICH_DOOR - _carry_c).normalized()
-	_carry_side = _carry_dir.cross(Vector3.UP).rotated(Vector3.UP, CARRY_ANGLE)
-	_carry_yaw_hoist = atan2(_carry_dir.x, _carry_dir.z) + CARRY_ANGLE + (0.0 if _crate_half.x >= _crate_half.z else PI * 0.5)
-	# Two rigid bail handles make the ends and each carrier's grip visible.
+	_carry_side = _carry_dir.cross(Vector3.UP)
+	# F10: the long side along the way to the door (front end first), so the two men carry it one before the other, both facing the door
 	var long_axis: Vector3 = Vector3.RIGHT if _crate_half.x >= _crate_half.z else Vector3.BACK
+	_carry_yaw_hoist = atan2(_carry_dir.x, _carry_dir.z) - atan2(long_axis.x, long_axis.z)
+	# Two rigid bail bars, one across each end: each carrier's two hands close on his end's bar.
 	var short_axis: Vector3 = Vector3.UP.cross(long_axis)
 	var edge: float = maxf(_crate_half.x, _crate_half.z)
 	var handle_center := Vector3(center.x, box.position.y + box.size.y * 0.71, center.z)
 	_handles.clear()
-	for side in [-1.0, 1.0]:
+	_grips.clear()
+	for side in [1.0, -1.0]:                           # +long (the front end, toward the door: Rich's) first, then Utah's
 		var grip: Vector3 = handle_center + long_axis * side * (edge + 0.14)
-		var across: Vector3 = short_axis * 0.13
+		var across: Vector3 = short_axis * BAR_HALF
 		var inward: Vector3 = -long_axis * side * 0.16
-		var grip_node := _box(Vector3(0.048, 0.048, 0.29), grip, metal, _crate)
+		var grip_node := _box(Vector3(0.048, 0.048, BAR_HALF * 2.0 + 0.04), grip, metal, _crate)
+		grip_node.name = "BailBar%d" % _handles.size()
 		grip_node.look_at_from_position(grip_node.global_position, _crate.to_global(grip + across), Vector3.UP)
 		for end in [-1.0, 1.0]:
 			var leg: Vector3 = grip + across * end
 			var bar := _box(Vector3(0.048, 0.048, 0.18), leg + inward * 0.5, metal, _crate)
 			bar.look_at_from_position(bar.global_position, _crate.to_global(leg), Vector3.UP)
 		_handles.append(grip)
-	if (Basis(Vector3.UP, _carry_yaw_hoist) * long_axis).dot(_carry_side) < 0.0:
-		_handles.reverse()
+		# both carriers face the door: his right hand is on the door-facing right of the bar (right = forward x up)
+		var right_local: Vector3 = (Basis(Vector3.UP, _carry_yaw_hoist).inverse() * _carry_dir.cross(Vector3.UP)).normalized()
+		_grips.append({"Right": grip + right_local * GRIP_ACROSS, "Left": grip - right_local * GRIP_ACROSS})
 	_hook_at = DOCK_DECK + Vector3(HOOK_TIP.x, HOOK_REST_Y, HOOK_TIP.z)
 	_hoist = "lower"
 	# The cover posts obscure the dock from the last lookout. Keep the player on the ridge and offer a clear view of the handoff.
@@ -2987,7 +3032,7 @@ func _tick_utah(delta: float) -> void:
 				_utah_state = "crane"
 				_utah.play_clip("Idle")
 		"crane":
-			_utah.face_point(_hook_at if _hoist != "" else DOCK_DECK + HOOK_TIP)
+			_utah.face_point(_shipment_at())                # F10: he faces the Shipment as it comes and as he hooks it
 			if _hoist == "done":
 				_utah_state = "to_crate"
 		"to_crate":
@@ -2997,6 +3042,8 @@ func _tick_utah(delta: float) -> void:
 				_utah.play_clip("Idle")
 		"carry":
 			return                                      # _tick_carry steps both walkers on the same tick
+		"talk":
+			pass                                        # _tick_lines turns him; he stands and speaks
 		"return":
 			if not _utah.is_walking():
 				_utah_state = "door"
@@ -3015,17 +3062,48 @@ func _folk_walk(folk: Ep2TownFolk, target: Vector3, speed: float = RICH_SPEED) -
 	return false
 
 
-## Where each man stands to carry: either end of the crate across the way to the door (-1 Rich, +1 Utah).
+## Where each man stands to carry (F10): Rich (-1) just ahead of the front end's bar, Utah (+1) just behind the back one, both facing the door.
 func _carry_spot(side: float) -> Vector3:
-	var reach: float = maxf(_crate_half.x, _crate_half.z) + CARRY_SIDE
-	var at: Vector3 = _carry_c + _carry_side * side * reach
+	var reach: float = maxf(_crate_half.x, _crate_half.z) + 0.14 + CARRY_GAP
+	var at: Vector3 = _carry_c - _carry_dir * side * reach
 	at.y = DOCK_DECK.y
 	return at
 
 
-## The handle at one end of the crate (-1 Rich's end, +1 Utah's), world.
+## The bail bar's middle at one end of the crate (-1 Rich's front end, +1 Utah's back end), world.
 func _handle(side: float) -> Vector3:
 	return _crate.to_global(_handles[0 if side < 0.0 else 1])
+
+
+## One hand's grip on its carrier's bar (world).
+func _grip(side: float, hand: String) -> Vector3:
+	return _crate.to_global((_grips[0 if side < 0.0 else 1] as Dictionary)[hand])
+
+
+## The palm's centre in a hand bone's frame (measured once from his skin), for the arm IK to put on the bar.
+func _palm_of(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
+	var key: String = who + ":" + hand
+	if _palm_local.has(key):
+		return _palm_local[key]
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk.model) if folk != null and folk.model != null else null
+	var c := Vector3.ZERO
+	if sk != null:
+		var b: int = Ep2SpatialFit.hand_bone(sk, hand)
+		if b >= 0:
+			var pts: PackedVector3Array = Ep2SpatialFit.bone_local_points(folk.model, sk.get_bone_name(b))
+			for q in pts: c += q
+			c = c / maxf(1.0, float(pts.size()))
+	_palm_local[key] = c
+	return c
+
+
+## The palm's centre now, as drawn (world).
+func palm_world(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk.model) if folk != null and folk.model != null else null
+	if sk == null:
+		return Vector3.INF
+	var b: int = Ep2SpatialFit.hand_bone(sk, hand)
+	return sk.global_transform * sk.get_bone_global_pose(b) * _palm_of(folk, who, hand) if b >= 0 else Vector3.INF
 
 
 func _carry_ik(folk: Ep2TownFolk, key: String, hand_side: String) -> Ep2ArmIK:
@@ -3050,13 +3128,16 @@ func _carry_ik(folk: Ep2TownFolk, key: String, hand_side: String) -> Ep2ArmIK:
 		names.append(sk.get_bone_name(b))
 	ik.bone_names = names
 	ik.influence = 0.0
+	ik.reach_weight = 0.0
+	ik.coherent = true                                # F4's pattern: the reach target blends in, never a bone slerp (no hand sweeps)
 	sk.add_child(ik)
 	_ik_carry[key] = ik
 	return ik
 
 
-## Distance beyond the posed shoulder's reach, using the two rest bone lengths in metres.
-func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3) -> float:
+## Distance beyond the posed shoulder's reach, using the two rest bone lengths in metres, plus the palm's own reach past the wrist when the
+## target is a palm point (`palm`, the hand bone's frame, skeleton units - F10: the grips are palm targets, 8 cm past the wrist).
+func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3, palm: Vector3 = Vector3.ZERO) -> float:
 	if folk == null or folk.model == null:
 		return 0.0
 	var found: Array = folk.model.find_children("*", "Skeleton3D", true, false)
@@ -3071,26 +3152,42 @@ func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3) -> float:
 		return 0.0
 	var g: Transform3D = sk.global_transform
 	var arm_len: float = (g * sk.get_bone_global_rest(f).origin).distance_to(g * sk.get_bone_global_rest(a).origin) \
-		+ (g * sk.get_bone_global_rest(h).origin).distance_to(g * sk.get_bone_global_rest(f).origin)
+		+ (g * sk.get_bone_global_rest(h).origin).distance_to(g * sk.get_bone_global_rest(f).origin) + (g.basis * palm).length()
 	var shoulder: Vector3 = g * sk.get_bone_global_pose(a).origin
 	return maxf(0.0, shoulder.distance_to(target) - arm_len)
 
 
-## Both men at their ends: hands to the handles; the crate rises only once BOTH hands are measured on them; then they carry it, walking
-## side by side with it between them, to the warehouse door.
+## Both men at their ends, facing the door: both hands to their bar (the palms, arm IK); the crate rises only once all four palms are
+## measured on the bars; then they carry it, one before the other at the same pace, to the warehouse door (F10).
 func _tick_carry(delta: float) -> void:
 	if _crate == null or _rich == null or _utah == null:
 		return
 	if _rich_state == "carry":
 		_tick_carry_walk(delta)
-	var rik: Ep2ArmIK = _carry_ik(_rich, "rich", "Right")
-	var uik: Ep2ArmIK = _carry_ik(_utah, "utah", "Left")
+		if _rich_state != "carry":
+			return
+	var hands: Array = []                             # [ik, folk, who, hand, end side]
+	for man in [[_rich, "rich", -1.0], [_utah, "utah", 1.0]]:
+		for hand in ["Right", "Left"]:
+			var ik: Ep2ArmIK = _carry_ik(man[0], str(man[1]) + hand, hand)
+			if ik != null:
+				ik.palm_local = _palm_of(man[0], str(man[1]), hand)
+				hands.append([ik, man[0], man[1], hand, man[2]])
 	if _rich_state == "lift":
-		var r_short: float = _reach_short(_rich, "Right", _handle(-1.0))
-		var u_short: float = _reach_short(_utah, "Left", _handle(1.0))
-		var on: bool = (rik == null or (rik.influence >= 0.99 and r_short <= HAND_CONTACT)) and (uik == null or (uik.influence >= 0.99 and u_short <= HAND_CONTACT))
+		# every hand within its arm's reach of its grip and the reach fully in (the arm IK then puts the palm on the bar: palm_worst is that
+		# contact, measured on drawn frames by tests/ep2_day88_dock_test)
+		var worst: float = 0.0
+		var palm: float = 0.0
+		var reached: bool = true
+		for hd in hands:
+			var ik: Ep2ArmIK = hd[0]
+			worst = maxf(worst, _reach_short(hd[1], hd[3], _grip(float(hd[4]), hd[3]), (hd[0] as Ep2ArmIK).palm_local))
+			palm = maxf(palm, palm_world(hd[1], hd[2], hd[3]).distance_to(_grip(float(hd[4]), hd[3])))
+			reached = reached and ik.reach_weight >= 0.99
+		var on: bool = reached and worst <= HAND_CONTACT
 		if on and _carry_lift == 0.0:
-			hands_on_at_lift = maxf(r_short, u_short)
+			palm_on_at_lift = palm
+			hands_on_at_lift = worst
 		if on or _carry_lift > 0.0:
 			_carry_lift = minf(1.0, _carry_lift + delta / RICH_LIFT_S)
 			_crate_carried = true
@@ -3099,17 +3196,24 @@ func _tick_carry(delta: float) -> void:
 			_rich_state = "carry"
 			_utah_state = "carry"
 		_rich.step(delta)
-	for pair in [[rik, -1.0], [uik, 1.0]]:
-		var ik: Ep2ArmIK = pair[0]
-		if ik == null:
-			continue
-		ik.reaching = _rich_state != "gone"
-		ik.influence = move_toward(ik.influence, 1.0 if ik.reaching else 0.0, delta * 3.0)
-		ik.target_world = _handle(float(pair[1]))
-		ik.pole_out = 0.22
+		_utah.step(delta)
+	for hd in hands:
+		var ik: Ep2ArmIK = hd[0]
+		var want: bool = _rich_state in ["lift", "carry"]
+		_ease_reach(ik, 1.0 if want else 0.0, delta)
+		ik.influence = 1.0 if ik.reaching else 0.0
+		ik.target_world = _grip(float(hd[4]), hd[3])
+		ik.pole_out = 0.55
+		ik.pole_down = 0.8
 	if _rich_state == "carry":
-		var hand_gap: float = maxf(_reach_short(_rich, "Right", _handle(-1.0)), _reach_short(_utah, "Left", _handle(1.0)))
-		carry_worst_hand = maxf(carry_worst_hand, hand_gap)
+		var gap: float = 0.0
+		for hd in hands:
+			gap = maxf(gap, palm_world(hd[1], hd[2], hd[3]).distance_to(_grip(float(hd[4]), hd[3])))
+		palm_worst = maxf(palm_worst, gap)
+		var reach: float = 0.0
+		for hd in hands:
+			reach = maxf(reach, _reach_short(hd[1], hd[3], _grip(float(hd[4]), hd[3]), (hd[0] as Ep2ArmIK).palm_local))
+		carry_worst_hand = maxf(carry_worst_hand, reach)
 
 
 func _tick_carry_walk(delta: float) -> void:
@@ -3120,7 +3224,7 @@ func _tick_carry_walk(delta: float) -> void:
 	_carry_c += _carry_dir * distance
 	_carry_distance += distance
 	_crate.position = _carry_c + Vector3.UP * RICH_CARRY_UP
-	# Both walkers use the same travel axis and pace. Targets are fixed beside the doorway.
+	# Both walkers on the same line at the same pace: Rich ahead of the front bar, Utah behind the back one.
 	for pair in [[_rich, -1.0], [_utah, 1.0]]:
 		var man: Ep2TownFolk = pair[0]
 		var target: Vector3 = _carry_spot(float(pair[1])) + _carry_dir * (remaining - distance + 0.14)
@@ -3130,12 +3234,90 @@ func _tick_carry_walk(delta: float) -> void:
 	if _rich.is_walking() and _utah.is_walking():
 		carry_walk_frames += 1
 	if remaining <= distance + 0.0001:
-		_rich_state = "gone"
-		_rich.stop()
-		_rich.hide()
+		# in through the door: the crate goes inside, they let go, turn to Lil Blunt and THEN speak (F10)
 		_crate.hide()
+		_rich.stop()
+		_utah.stop()
+		_rich_state = "talk"
+		_utah_state = "talk"
+		_talk_t = 0.0
+		_lines_said = 0
+		_rich.play_clip("Idle")
+		_utah.play_clip("Idle")
+
+
+## After the carry: both turn to Lil Blunt; Rich speaks, then Utah; then Rich goes in and Utah steps back out on the deck.
+func _tick_lines(delta: float) -> void:
+	if _talk_t < 0.0:
+		return
+	_talk_t += delta
+	# let go of the bars FIRST, then turn: turning with the hands still on a bar behind him wound the arm round (F10 dock gate)
+	if not _release_carry(delta):
+		return
+	var to_him: Vector3 = _player_pos
+	_rich.face_point(to_him)
+	_utah.face_point(to_him)
+	var turned: bool = _facing_off(_rich, to_him) < 12.0 and _facing_off(_utah, to_him) < 12.0
+	var rich_len: float = maxf(2.4, Ep2TownVoiceBank.seconds(RICH_LINE) + 0.3) if Ep2TownVoiceBank.LINES.has(RICH_LINE) else 3.4
+	if _lines_said == 0 and _talk_t >= 0.6 and (turned or _talk_t >= 3.0):   # let go, the turn, then the line
+		line_after_carry = not _crate.visible
+		_rich_says()
+		_rich.play_clip("Talk")
+		_line_t = _talk_t
+		_lines_said = 1
+	elif _lines_said == 1 and _talk_t >= _line_t + rich_len + LINE_GAP:
+		_rich.play_clip("Idle")
+		_hand_off_line()
+		_lines_said = 2
+	elif _lines_said == 2 and _talk_t >= _line_t + rich_len + LINE_GAP + _line_len():
+		_rich_state = "gone"
+		_rich.hide()
+		_utah.play_clip("Idle")
 		_utah_state = "return"
 		_utah.walk_to(DOCK_DECK + Vector3(-5.75, 0.0, 1.2), RICH_SPEED)
+		_talk_t = -1.0
+
+
+## They let go of the bars: each palm first slides, at full reach, from its bar to where the clip draws it (RELEASE_SLIDE_S), and only then
+## does the reach fade out. Fading the reach straight from the bar handed the arm back to the Idle clip with a wide twist gap: Rich's wrist
+## turned 24-30 deg a frame as he let go (F10 dock gate, measured).
+const RELEASE_SLIDE_S := 0.7
+func _release_carry(delta: float) -> bool:
+	var done: bool = true
+	for key in _ik_carry:
+		var ik: Ep2ArmIK = _ik_carry[key]
+		if ik == null or not is_instance_valid(ik):
+			continue
+		var who: String = "rich" if str(key).begins_with("rich") else "utah"
+		var hand: String = "Right" if str(key).ends_with("Right") else "Left"
+		var rel: float = move_toward(float(ik.get_meta("release", 0.0)), 1.0, delta / RELEASE_SLIDE_S)
+		ik.set_meta("release", rel)
+		if ik.has_clip_hand and ik.reaching:
+			var clip_palm: Vector3 = ik.clip_hand_world * ik.palm_local
+			ik.target_world = _grip(-1.0 if who == "rich" else 1.0, hand).lerp(clip_palm, smoothstep(0.0, 1.0, rel))
+		if rel >= 1.0:
+			_ease_reach(ik, 0.0, delta)
+		done = done and not ik.reaching
+	return done
+
+
+## The reach eases in and out over REACH_EASE_S on a smoothstep: a linear 0.33 s ramp turned Rich's wrist 43 deg in one frame at a fifth of
+## the reach (the arm's twist return is strongest at a light weight; measured by the dock gate).
+const REACH_EASE_S := 1.3
+func _ease_reach(ik: Ep2ArmIK, to: float, delta: float) -> void:
+	var lin: float = move_toward(float(ik.get_meta("reach_lin", 0.0)), to, delta / REACH_EASE_S)
+	ik.set_meta("reach_lin", lin)
+	ik.reach_weight = smoothstep(0.0, 1.0, lin)
+	ik.reaching = ik.reach_weight > 0.001
+
+
+## Degrees between where a man faces and the point (flat).
+func _facing_off(folk: Ep2TownFolk, at: Vector3) -> float:
+	var f: Vector3 = folk.global_basis.z
+	var to: Vector3 = at - folk.global_position
+	if Vector2(to.x, to.z).length() < 0.2:
+		return 0.0
+	return absf(rad_to_deg(Vector2(f.x, f.z).angle_to(Vector2(to.x, to.z))))
 
 
 func _hand_off_line() -> void:
