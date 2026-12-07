@@ -60,9 +60,17 @@ func _ready() -> void:
  c._player_pos=c.STAGING_MARK+Vector3(-1,0,0)
  c._advance_to(c.Beat.STAGE)
  c.start_rig()
+ var check_once_moored:=true
  advance(c,7)
  check("Logan waits through the shipment launch before departing", b.state==b.State.MOORED)
  advance(c,2)
+ # F2: his handoff line is now his recorded take (about 7 s, was a 3.2 s caption), and he finishes speaking before he walks to the boat.
+ var waited:=0
+ while c._talk_t>0 and waited<60*12:
+  check_once_moored=b.state==b.State.MOORED and check_once_moored
+  c.step(1.0/60.0); waited+=1
+ check("Logan stays moored while he says his handoff line", check_once_moored)
+ advance(c,.1)
  check("handoff starts a physical dock approach before rowing", b.state==b.State.WALK_TO_BOAT and b.circuit_distance==0)
  advance(c,19)
  check("Logan boards and rows the boat after walking to it", b.state==b.State.ROW and b.circuit_distance>0)
