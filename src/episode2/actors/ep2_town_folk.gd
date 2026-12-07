@@ -169,9 +169,12 @@ func attach_prop(prop_node: Node3D, bone: String, pos: Vector3 = Vector3.ZERO, r
 				att.name = "Hold_" + str(prop_node.name)
 				skel.add_child(att)
 				att.bone_name = skel.get_bone_name(i)
-				# F4 (2026-12-07): on the bone from its first frame (it updates on the next skeleton pass; the rifle drew one frame at
-				# his feet, 89 cm from his hand, measured)
-				att.transform = skel.get_bone_global_pose(i)
+				# F4 (2026-12-07): the attachment only finds its bone on the next skeleton pass, so the prop drew one frame at the skeleton's
+				# origin (the Sharps at Rich's feet, 89 cm from his hand, measured). It shows from that pass on.
+				var shown: bool = prop_node.visible
+				prop_node.visible = false
+				skel.skeleton_updated.connect(func() -> void:
+					if is_instance_valid(prop_node): prop_node.visible = shown, CONNECT_ONE_SHOT)
 				att.add_child(prop_node)
 				prop_node.position = pos
 				prop_node.rotation_degrees = rot_deg

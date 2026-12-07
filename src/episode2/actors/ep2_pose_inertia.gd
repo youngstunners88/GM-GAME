@@ -2,31 +2,47 @@ class_name Ep2PoseInertia
 extends SkeletonModifier3D
 ## FIX THE SHIT F4 (founder 2026-12-06, image2: Rich "spastic as fuck"; B6 had already tried deterministic blending).
 ## Measured with tests/ep2_rich_jitter_test (skill ep2-bone-jitter-probe): his upper body is written by several systems in turn - the
-## held clips (instant cuts), the lit case's arm IK (Ep2ArmIK, released in one frame), a SharpsOut take SCRUBBED at speed 0 (which
-## cannot crossfade at all) - and every hand-over between two writers snapped a hand 10-16 cm and up to 45 deg in a single frame.
+## held clips (instant cuts), the lit case's arm IK (Ep2ArmIK), a SharpsOut take SCRUBBED at speed 0 (which cannot crossfade at all) -
+## and every hand-over between two writers snapped a hand 10-16 cm and up to 45 deg in a single frame.
 ##
-## This is the last modifier on his skeleton (inertialisation, the standard game-animation answer to writer hand-overs): it remembers
-## the pose it drew last frame and lets each upper-body bone turn toward the incoming pose at no more than a human angular speed, so a
-## cut or an IK release becomes a short ease instead of a pop. Smooth motion slower than the caps passes through untouched.
+## This is the last modifier on his skeleton and does INERTIALIZATION, the standard game-animation answer to writer hand-overs:
+##   * each upper-body bone's skeleton-space orientation is followed frame to frame;
+##   * a CUT is a frame whose orientation is far from where the bone's own last turn predicted it (a smooth reach, however fast, changes
+##     its turn a little each frame; a cut does not - a speed or ratio test either froze fast reaches or let small cuts through, measured);
+##   * at a cut the bone keeps the orientation it was drawn with and remembers the difference as an OFFSET, which a critically damped
+##     spring (OMEGA) then takes to nothing starting from rest, so a cut becomes an ease-in-ease-out instead of a pop (an exponential decay
+##     starts at full speed: that first frame still read as a pop, measured);
+##   * all other motion passes through exactly, however fast (a speed cap lagged Rich's reach and let it catch up in one frame, measured).
+## Orientations are compared in SKELETON space, parent first: a per-bone local limit added up down the chain (spine + shoulder + arm +
+## forearm turned the hand 30 deg in one frame, measured).
 ##
 ## It also carries his HEAD LOOK: while `look_weight` > 0 the head (and a share on the neck) turns toward `look_target` (world), limited
 ## to LOOK_MAX_DEG, so he looks at Lil Blunt while he presents the rifle instead of over his shoulder.
 
-## Angular speed caps, degrees per second, by bone-name key (first match wins; checked in order).
-const CAPS: Array = [
-	["hand", 260.0], ["forearm", 240.0], ["arm", 200.0], ["shoulder", 120.0],
-	["head", 160.0], ["neck", 140.0], ["spine", 90.0], ["hips", 110.0],
-]
+## The bones it follows, by bone-name key.
+const KEYS: PackedStringArray = ["hand", "forearm", "arm", "shoulder", "head", "neck", "spine", "hips"]
+const OMEGA := 10.0                   # the offset spring's natural frequency (1/s): a 30 deg cut eases out in about 0.4 s, at most 110 deg/s
+const CUT_DEG_S := 120.0              # a frame off its predicted orientation by more than this (deg/s x the frame) is a cut
 const LOOK_MAX_DEG := 55.0
-const LOOK_EASE_S := 0.45            # look weight eases in/out over this
+const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 
 var look_target: Vector3 = Vector3.INF
 var look_on: bool = false
 var look_weight: float = 0.0
 
 var _bones: PackedInt32Array = PackedInt32Array()
-var _caps: PackedFloat32Array = PackedFloat32Array()
-var _last: Array[Quaternion] = []
+# per bone, skeleton space: what came IN last pass (before the offset), the offset (rotation vector), its rate, and the incoming turn.
+var _in: Array[Quaternion] = []
+var _off: PackedVector3Array = PackedVector3Array()
+var _vel: PackedVector3Array = PackedVector3Array()
+var _turn: Array[Quaternion] = []                 # the incoming turn of the last frame (skeleton space)
+# the same three as they stood at the start of this FRAME: a skeleton can update several times a frame (a scrubbed clip's seek() forces
+# a pass) and every pass is judged against the frame's start, or three passes count as three frames (measured).
+var _in0: Array[Quaternion] = []
+var _off0: PackedVector3Array = PackedVector3Array()
+var _vel0: PackedVector3Array = PackedVector3Array()
+var _turn0: Array[Quaternion] = []
+var _frame: int = -1
 var _primed: bool = false
 var _head: int = -1
 var _neck: int = -1
@@ -58,10 +74,9 @@ func _setup(sk: Skeleton3D, forward_skeleton: Vector3) -> void:
 			continue                       # the legs keep their clips exactly (ground contact gates)
 		if n.contains("thumb") or n.contains("index") or n.contains("middle") or n.contains("ring") or n.contains("pinky"):
 			continue
-		for c in CAPS:
-			if str(c[0]) in n:
+		for k in KEYS:
+			if k in n:
 				_bones.append(b)
-				_caps.append(float(c[1]))
 				break
 		if n.ends_with("head") and _head < 0: _head = b
 		if n.ends_with("neck") and _neck < 0: _neck = b
@@ -78,22 +93,92 @@ func _process_modification() -> void:
 	look_weight = move_toward(look_weight, 1.0 if look_on and look_target.is_finite() else 0.0, dt / LOOK_EASE_S)
 	if look_weight > 0.0 and _head >= 0 and look_target.is_finite():
 		_apply_look(sk)
-	if not _primed or _last.size() != _bones.size():
-		_last.resize(_bones.size())
-		for i in _bones.size():
-			_last[i] = sk.get_bone_pose_rotation(_bones[i])
+	var n: int = _bones.size()
+	var now: int = Engine.get_process_frames()
+	if not _primed or _in.size() != n:
+		var g0: Dictionary = {}
+		_in.resize(n); _off.resize(n); _vel.resize(n); _turn.resize(n)
+		for i in n:
+			_in[i] = _global_rot(sk, _bones[i], g0)
+			_off[i] = Vector3.ZERO
+			_vel[i] = Vector3.ZERO
+			_turn[i] = Quaternion.IDENTITY
+		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate()
+		_frame = now
 		_primed = true
 		return
-	for i in _bones.size():
+	if now != _frame:
+		_frame = now
+		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate()
+	# what the writers drew this pass, in skeleton space, with no offsets (each bone's offset is its own, in skeleton space)
+	var incoming: Array[Quaternion] = []
+	incoming.resize(n)
+	var raw: Dictionary = {}
+	var cut: bool = false
+	for i in n:
+		incoming[i] = _global_rot(sk, _bones[i], raw)
+		# a clip switch moves many bones at once, a few degrees each can add up to a 7 cm hand jump (measured): one bone off its prediction
+		# makes the frame a cut for the whole skeleton
+		if not cut and (_turn0[i] * _in0[i]).normalized().angle_to(incoming[i]) > deg_to_rad(CUT_DEG_S) * dt:
+			cut = true
+	var drawn: Dictionary = {}
+	for i in n:
 		var b: int = _bones[i]
-		var cur: Quaternion = sk.get_bone_pose_rotation(b).normalized()
-		var prev: Quaternion = _last[i]
-		var ang: float = prev.angle_to(cur)
-		var cap: float = deg_to_rad(_caps[i]) * dt
-		var q: Quaternion = cur if ang <= cap else prev.slerp(cur, cap / ang)
-		if ang > cap:
-			sk.set_bone_pose_rotation(b, q)
-		_last[i] = q
+		var cur: Quaternion = incoming[i]
+		var off: Vector3 = _off0[i]
+		var vel: Vector3 = _vel0[i]
+		if cut:
+			# every bone carries on from where it was drawn, at its own last turn; the difference to what came in goes into its offset
+			var keep: Quaternion = (_turn0[i] * _rotq(off) * _in0[i]).normalized()
+			off = _rotv(keep * cur.inverse())
+			_turn[i] = _turn0[i]                       # the cut does not count as the bone's own turn
+		else:
+			_turn[i] = (cur * _in0[i].inverse()).normalized()
+		# critically damped spring toward no offset (semi-implicit Euler, one step per frame)
+		vel += (-2.0 * OMEGA * vel - OMEGA * OMEGA * off) * dt
+		off += vel * dt
+		if off.length() < 0.0005 and vel.length() < 0.005:
+			off = Vector3.ZERO
+			vel = Vector3.ZERO
+		_in[i] = cur
+		_off[i] = off
+		_vel[i] = vel
+		drawn[b] = (_rotq(off) * cur).normalized()
+	# write the drawn orientations back as local rotations (a bone whose parent and own offsets are both zero is left as it came)
+	for i in n:
+		var b: int = _bones[i]
+		var parent: int = sk.get_bone_parent(b)
+		var pd: Quaternion = drawn[parent] if drawn.has(parent) else (_global_rot(sk, parent, raw) if parent >= 0 else Quaternion.IDENTITY)
+		var pr: Quaternion = raw[parent] if raw.has(parent) else pd
+		if _off[i] == Vector3.ZERO and pd.is_equal_approx(pr):
+			continue
+		sk.set_bone_pose_rotation(b, (pd.inverse() * (drawn[b] as Quaternion)).normalized())
+
+
+## Rotation vector (axis * angle) of `q`, shortest way round.
+static func _rotv(q: Quaternion) -> Vector3:
+	var u: Quaternion = q.normalized()
+	if u.w < 0.0:
+		u = -u
+	var ang: float = 2.0 * acos(clampf(u.w, -1.0, 1.0))
+	var ax: Vector3 = Vector3(u.x, u.y, u.z)
+	return ax.normalized() * ang if ax.length_squared() > 1e-12 else Vector3.ZERO
+
+
+static func _rotq(v: Vector3) -> Quaternion:
+	var ang: float = v.length()
+	return Quaternion(v / ang, ang) if ang > 1e-6 else Quaternion.IDENTITY
+
+
+## This pass's skeleton-space rotation of bone `b`, using the values already settled this pass (parents first).
+func _global_rot(sk: Skeleton3D, b: int, glob: Dictionary) -> Quaternion:
+	if glob.has(b):
+		return glob[b]
+	var parent: int = sk.get_bone_parent(b)
+	var pg: Quaternion = _global_rot(sk, parent, glob) if parent >= 0 else Quaternion.IDENTITY
+	var g: Quaternion = (pg * sk.get_bone_pose_rotation(b)).normalized()
+	glob[b] = g
+	return g
 
 
 ## Turn the head (and a third of it on the neck) toward the look target, limited, by the eased weight.
