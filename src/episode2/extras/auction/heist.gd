@@ -1318,15 +1318,13 @@ func _make_prop(kind: String) -> Node3D:
 func _make_pot_sign() -> void:
 	var plate := _box(self, Vector3(1.9, 0.26, 0.03), Vector3(-3.0, STAGE_H - 0.24, 23.86), _mat(Color(0.42, 0.26, 0.1), 0.6, 0.4))
 	plate.name = "PotPlacard"
-	var words := Label3D.new()
-	words.text = "THE WEEK'S POT  ·  GOLD + BITCOIN"
-	words.font_size = 30
-	words.pixel_size = 0.0055
-	words.modulate = Color(1.0, 0.86, 0.48)
-	words.outline_modulate = Color(0.12, 0.06, 0.02)
-	words.position = Vector3(-3.0, STAGE_H - 0.24, 23.83)
-	words.rotation.y = PI
-	add_child(words)
+	plate.visible = false                         # F12: the painted board replaces the brass plate and its floating label
+	var words: Node3D = Ep2PaintedSign.board("POT", 1.9)
+	if words != null:
+		words.name = "PotSign"
+		words.position = Vector3(-3.0, STAGE_H - 0.24, 23.83)
+		words.rotation.y = PI
+		add_child(words)
 
 
 func _play_at(path: String, pos: Vector3, unit: float) -> void:

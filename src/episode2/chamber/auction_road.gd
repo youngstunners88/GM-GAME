@@ -556,14 +556,15 @@ func _build_wagon() -> void:
 		model.rotation.z = 0.12                   # the dead axle: it lists to one side
 	else:
 		_box(Vector3(3.6, 1.0, 1.7), Vector3(0, 0.8, 0), _plain(Color(0.4, 0.27, 0.15)), _wagon)
-	var sign := Label3D.new()
-	sign.text = "CLAIM OFFICE · LICENSES CHECKED"
-	sign.font_size = 40
-	sign.pixel_size = 0.006
-	sign.modulate = Color(0.95, 0.88, 0.7)
-	sign.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-	sign.position = Vector3(0, 2.6, 0)
-	_wagon.add_child(sign)
+	# F12: a painted board propped on the wagon's side, toward the road (was a billboarded floating label)
+	var sign: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", 2.6, false, 0.5, 1.1)    # on two posts down to the wagon bed
+	if sign != null:
+		sign.position = Vector3(0, 2.15, 0)
+		_wagon.add_child(sign)
+		var back: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", 2.6)   # painted both sides: it is read coming and going
+		back.position = Vector3(0, 2.15, -0.25)
+		back.rotation.y = PI
+		_wagon.add_child(back)
 
 
 func _build_people() -> void:
@@ -785,25 +786,36 @@ func _build_gate() -> void:
 	_visuals.add_child(gate)
 	gate.position = at(ARRIVE_S + 6.0)
 	gate.rotation.y = ROAD_YAW
-	var wood: StandardMaterial3D = _plain(Color(0.36, 0.24, 0.13), 0.9)
+	# F12: the gate and its fence in the town's timber (a flat brown read as plastic beside the hall)
+	var wood: StandardMaterial3D = Ep2GoldTown._tex_mat("", Color(0.62, 0.46, 0.32), 0.9, Ep2GoldTown.TIMBER_TEX)
 	for side in [-1.0, 1.0]:
 		_box(Vector3(0.3, 4.2, 0.3), Vector3(side * 4.0, 2.1, 0), wood, gate)
 		for k in 6:
 			_box(Vector3(0.14, 1.3, 0.14), Vector3(side * (6.0 + 3.0 * k), 0.65, 0), wood, gate)
 			_box(Vector3(3.0, 0.1, 0.06), Vector3(side * (7.5 + 3.0 * k), 1.0, 0), wood, gate)
 	_box(Vector3(8.6, 0.6, 0.18), Vector3(0, 4.0, 0), wood, gate)
-	var words := Label3D.new()
-	words.text = "AUCTION GROUNDS · NUMBERS TAKEN HERE"
-	words.font_size = 52
-	words.pixel_size = 0.008
-	words.modulate = Color(0.98, 0.86, 0.5)
-	words.position = Vector3(0, 4.0, -0.12)
-	words.rotation.y = PI
-	gate.add_child(words)
-	var canvas: StandardMaterial3D = _plain(Color(0.86, 0.80, 0.68), 0.9)
+	# F12: the painted board nailed to the gate's cross-timber (was a floating Label3D)
+	var words: Node3D = Ep2PaintedSign.board("AUCTIONGROUNDS", 7.4)        # between the gate posts
+	if words != null:
+		words.position = Vector3(0, 4.0, -0.12)
+		words.rotation.y = PI
+		gate.add_child(words)
+	# F12: ridge tents of weathered canvas (the pale flat boxes read as plastic), on a low skirt, guyed at the corners
+	var canvas: StandardMaterial3D = _plain(Color(0.74, 0.68, 0.56), 0.95)
 	for i in 4:
-		var tent := _box(Vector3(5, 3, 5), Vector3([-22.0, -14.0, 14.0, 22.0][i], 1.5, 18.0 + 3.0 * (i % 2)), canvas, gate)   # clear of the lamp-lit approach
+		var tent := MeshInstance3D.new()
+		var pm := PrismMesh.new()
+		pm.size = Vector3(5.0, 2.6, 5.0)
+		tent.mesh = pm
+		tent.material_override = canvas
+		tent.position = Vector3([-22.0, -14.0, 14.0, 22.0][i], 0.6 + 1.3, 18.0 + 3.0 * (i % 2))   # clear of the lamp-lit approach
 		tent.rotation.y = 0.2 * i
+		gate.add_child(tent)
+		var skirt := _box(Vector3(5.0, 0.6, 5.0), Vector3(0, -1.6, 0), canvas, tent)
+		skirt.name = "Skirt"
+		var pole_mat: StandardMaterial3D = wood
+		for z in [-2.55, 2.55]:
+			_box(Vector3(0.08, 3.3, 0.08), Vector3(0, -0.25, z), pole_mat, tent)
 
 
 func _build_horse() -> void:
