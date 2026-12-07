@@ -14,6 +14,8 @@ const BPM := 112.0
 const WRIST_BACK := 0.075
 ## Closest a wrist target sits to its shoulder (metres per unit of body scale): the elbow can fold this far and no farther.
 const MIN_REACH := 0.16
+## F13: a gun hand's wrist stays inside this fraction of the arm's length (a straight arm's IK has no slack and shows the gap).
+const TOMMY_REACH := 0.97
 ## Each player's own playing clip (2026-11-21: motion captured from the founder's Flow reference videos, SmokeRealm-mocap
 ## scripts/solve_bvh.py -> tools/ep2_motion/retarget_bvh.py; tools/ep2_motion/clips_band.json). A GLB without it keeps the hall's clip.
 const CLIP := {"fiddle": "Band_Fiddle", "banjo": "Band_Banjo", "bass": "Band_Bass", "harmonica": "Band_Harmonica", "lead": "Band_Lead"}
@@ -43,6 +45,8 @@ var playing: bool = true
 var _seed: float = 0.0
 var _base_rot: Vector3
 var _aim: HandAim
+## F13: the palm centre (the hand bone's skinned vertices) in hand-bone space, per side; a gun hand puts THIS on its grip, not the wrist.
+var _palm_c: Dictionary = {}
 
 
 ## Turns each hand on the instrument after the arm IK: these Tripo rigs have no finger bones, so a flat hand left at the clip's angle
@@ -57,22 +61,29 @@ class HandAim extends SkeletonModifier3D:
 		var sk: Skeleton3D = get_skeleton()
 		if sk == null or influence <= 0.001:
 			return
-		var inv: Basis = sk.global_transform.basis.orthonormalized().inverse()
 		for side in bones:
 			if not fingers.has(side) or not palm.has(side):
 				continue
 			var b: int = int(bones[side])
-			var y: Vector3 = (inv * (fingers[side] as Vector3)).normalized()
-			var p: Vector3 = inv * (palm[side] as Vector3)
-			p = p - y * p.dot(y)
-			if p.length_squared() < 1e-6 or not y.is_normalized():
+			var want: Basis = want_basis(sk, side, fingers[side], palm[side])
+			if want == Basis():
 				continue
-			var x: Vector3 = p.normalized() * (-1.0 if side == "Left" else 1.0)     # the palm is the hand's -X (left) / +X (right)
-			var want: Basis = Basis(x, y, x.cross(y))
 			var parent: int = sk.get_bone_parent(b)
 			var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
 			var cur: Quaternion = sk.get_bone_pose_rotation(b)
 			sk.set_bone_pose_rotation(b, cur.slerp((pb.inverse() * want).get_rotation_quaternion(), influence))
+
+	## The hand's skeleton-space turn for these finger and palm directions (world), or Basis() when they are degenerate.
+	## F13: also used BEFORE the solve to put the wrist where this turn lands the palm centre on the grip.
+	static func want_basis(sk: Skeleton3D, side: String, fingers_w: Vector3, palm_w: Vector3) -> Basis:
+		var inv: Basis = sk.global_transform.basis.orthonormalized().inverse()
+		var y: Vector3 = (inv * fingers_w).normalized()
+		var p: Vector3 = inv * palm_w
+		p = p - y * p.dot(y)
+		if p.length_squared() < 1e-6 or not y.is_normalized():
+			return Basis()
+		var x: Vector3 = p.normalized() * (-1.0 if side == "Left" else 1.0)     # the palm is the hand's -X (left) / +X (right)
+		return Basis(x, y, x.cross(y))
 
 
 ## Wire a musician. Returns false when the rig lacks a usable arm chain (it then keeps its clip and its hand-held prop).
@@ -114,6 +125,13 @@ func setup(p_folk: Node3D, p_kind: String, p_instrument: Node3D = null, p_bow: N
 		for side in ["Left", "Right"]:
 			_aim.bones[side] = _bones[side + "Hand"]
 		_sk.add_child(_aim)                # after both arms: the hand turns on the solved forearm
+		if kind == "tommy":
+			for side in ["Left", "Right"]:
+				var pts: PackedVector3Array = Ep2SpatialFit.bone_local_points(_sk, _sk.get_bone_name(_bones[side + "Hand"]))
+				var c := Vector3.ZERO
+				for q in pts:
+					c += q
+				_palm_c[side] = c / float(pts.size()) if pts.size() > 0 else Vector3(0, PALM_BASE * 0.8, 0)
 	for piece in [instrument, bow]:
 		if piece != null and piece.get_parent() != folk:
 			if piece.get_parent() != null:
@@ -318,15 +336,36 @@ func _process(delta: float) -> void:
 			var breath: float = sin(_t * 1.6 + _seed) * 0.006
 			var butt: Vector3 = hips + R * 0.12 * u + F * 0.12 * u + U * (0.02 + breath) * u
 			var origin: Vector3 = butt + D * 0.452 * u
-			_place(instrument, Xg, Yg, D, origin, u)
-			rw = origin + (Yg * -0.067 + D * -0.081) * u
-			lw = origin + (Yg * -0.05 + D * 0.217) * u
-			# Xg = Yg x D is HIS RIGHT here (Yg ~ his forward, D ~ up-left). Both grips stick out of the gun's underside toward his chest;
-			# each hand closes round its grip from its own side, palm on the grip, fingers round it toward the gun's top (no finger bones).
 			fr = (Yg * 0.75 - D * 0.25).normalized()
 			pr = -Xg                                        # right palm on the pistol grip from his right
 			fl = (Yg * 0.75 + D * 0.15).normalized()
 			pl = Xg                                         # left palm on the fore grip from his left
+			# Xg = Yg x D is HIS RIGHT here (Yg ~ his forward, D ~ up-left). Both grips stick out of the gun's underside toward his chest;
+			# each hand closes round its grip from its own side, palm on the grip, fingers round it toward the gun's top (no finger bones).
+			# FIX THE SHIT F13 (founder 2026-12-06): the wrist went 7.5 cm back from each grip, but these hands carry their palm 13-15 cm
+			# past the wrist, so the palms sat 11-15 cm off the grips (measured on the drawn skeleton). Now each wrist goes where the hand's
+			# final turn (HandAim, at full influence) puts the PALM CENTRE on the grip's centre: a fist round the grip.
+			var skb: Basis = _sk.global_transform.basis
+			var off := {"Left": Vector3.ZERO, "Right": Vector3.ZERO}
+			for sd in off:
+				var hb: Basis = HandAim.want_basis(_sk, sd, fl if sd == "Left" else fr, pl if sd == "Left" else pr)
+				if hb != Basis() and _palm_c.has(sd):
+					off[sd] = skb * (hb * (_palm_c[sd] as Vector3))
+			# A man with the shorter arm draws the gun in to himself: when a wrist would sit past its arm's reach (Chris's right was 6 cm
+			# out on the Talk frames, the palm 6 cm off the grip), the whole gun comes toward that shoulder by the excess.
+			for _pass in 2:
+				for sd in off:
+					var grip_at: Vector3 = origin + (Yg * -0.067 + D * -0.081) * u if sd == "Right" else origin + (Yg * -0.05 + D * 0.217) * u
+					var sh: Vector3 = _bone(sd + "Arm")
+					var to: Vector3 = grip_at - (off[sd] as Vector3) - sh
+					var over: float = to.length() - _arm_len(sd) * TOMMY_REACH
+					if over > 0.0:
+						origin -= to.normalized() * over
+			_place(instrument, Xg, Yg, D, origin, u)
+			rw = origin + (Yg * -0.067 + D * -0.081) * u - (off["Right"] as Vector3)
+			lw = origin + (Yg * -0.05 + D * 0.217) * u - (off["Left"] as Vector3)
+			wrap_l = true                                   # the targets are wrists already
+			wrap_r = true
 		_:
 			return
 	var wl: Vector3 = lw if wrap_l else _wrist("Left", lw)
@@ -341,7 +380,7 @@ func _process(delta: float) -> void:
 		_aim.fingers["Right"] = fr
 		_aim.palm["Left"] = pl if pl != Vector3.ZERO else lw - wl + (lw - _bone("LeftArm")) * 0.15
 		_aim.palm["Right"] = pr if pr != Vector3.ZERO else rw - wr + (rw - _bone("RightArm")) * 0.15
-		_aim.influence = grip * 0.85
+		_aim.influence = grip * (1.0 if kind == "tommy" else 0.85)     # a gun hand takes the exact turn its wrist was placed for
 
 
 ## New Fixes C10 contact check: how far each WRIST bone actually is from where the grip wants it (m), after the skeleton has posed.
