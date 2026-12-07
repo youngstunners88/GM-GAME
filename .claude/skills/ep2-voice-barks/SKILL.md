@@ -64,3 +64,12 @@ label got picked at 0.98 and told us nothing. Numbers to Jev, listening to the f
 
 Nobody in this session can hear audio. Judge takes by the founder's ear; if a line reads wrong,
 edit the JSON text and regenerate that id (`generate_audio.py --force <id>`).
+
+## FPS kill lines (F14, 2026-12-06)
+
+The first-person rooms (woods, lake trail, day-88 ridge) use the same bank for Lil Blunt's kill reaction:
+`Ep2Interlude.next_kill_line(bear)` in `interlude_base.gd` draws from `bear_down` (18) or `man_down` (14, Hammer's men)
+through a static shuffle bag (every line once per round, never twice in a row, carried across rooms). It is voiced,
+never a toast (F2). Gate `tests/ep2_kill_bark_variety_test.tscn`. To add a context-specific set (a raft rifleman,
+the Shipment), add a category and pick it at the call site; do not mix context lines into the shared pool.
+Traps for new takes are in `ep2-ship-gate-traps` §4-5 (old gates pin exact ids; the generator fills other missing ids).
