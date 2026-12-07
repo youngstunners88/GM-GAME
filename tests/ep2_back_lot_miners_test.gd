@@ -208,13 +208,17 @@ func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
 func _test_grip_whole_clip(miners: Ep2BackLotMiners) -> void:
 	miners.player_pos = Vector3(0, 0, -9999)
 	var worst: Dictionary = {}
-	var frames: int = 0
+	var clip_s: float = 0.0
 	for m in miners.miners:
 		if m.tool != null:
 			var ap: AnimationPlayer = m.folk.anim_player()
-			frames = maxi(frames, int(ceil((ap.current_animation_length if ap != null else 2.0) * 30.0)) + 5)
-	for f in frames:
+			clip_s = maxf(clip_s, (ap.current_animation_length if ap != null else 2.0) + 0.2)
+	var frames: int = 0
+	var t: float = 0.0
+	while t < clip_s:                                   # a whole pass of the longest clip, whatever the frame rate (CI runs unpinned)
 		await get_tree().process_frame
+		t += get_process_delta_time()
+		frames += 1
 		for m in miners.miners:
 			if m.tool == null or m.talking or m.alert_t > 0.0 or (m.extra != "" and m.extra_t < 0.0): continue
 			var a: Vector3 = m.tool.global_transform.origin
@@ -293,8 +297,10 @@ func _test_dig_ground(town: GoldTownChamber, miners: Ep2BackLotMiners) -> void:
 	var n0: int = dig.strikes
 	var puffs: int = 0
 	var was: bool = false
-	for i in 150:
+	var t: float = 0.0
+	while t < 5.0:                                      # 5 s of digging, whatever the frame rate
 		await get_tree().process_frame
+		t += get_process_delta_time()
 		if dig.puff.emitting and not was: puffs += 1
 		was = dig.puff.emitting
 	var n: int = dig.strikes - n0
@@ -304,7 +310,7 @@ func _test_dig_ground(town: GoldTownChamber, miners: Ep2BackLotMiners) -> void:
 	check("the heap grows as he digs", pile.scale.y > s0.y + 0.03, "%.2f -> %.2f" % [s0.y, pile.scale.y])
 	check("thrown clods land on it", miners._clods.size() >= 3, "%d clods" % miners._clods.size())
 	check("a pit opens where the pick bites", dig.pit != null and dig.pit.global_position.distance_to(dig.puff.global_position) < 0.6)
-	# one strike per swing, not a wobble at the bottom of it: 150 frames at 30 fps is 5 s of a 1.42 s swing
+	# one strike per swing, not a wobble at the bottom of it: 5 s of a 1.42 s swing
 	var swing: float = dig.folk.anim_player().current_animation_length
 	check("one strike per swing", n <= int(ceil(5.0 / swing)) + 1, "%d strikes in 5 s, swing %.2f s" % [n, swing])
 	town.clear_attempt_fx()                     # what a checkpoint rollback calls
