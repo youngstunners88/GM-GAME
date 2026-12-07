@@ -27,6 +27,9 @@ func _ready() -> void:
 		return
 	_test_placement(town, miners)
 	await _test_hands_and_seat(miners)
+	await _test_grip_whole_clip(miners)
+	_test_voice_levels(miners)
+	await _test_dig_ground(town, miners)
 	await _test_talk(miners)
 	await _test_danger(miners)
 	_done(town)
@@ -89,10 +92,11 @@ func _test_hands_and_seat(miners: Ep2BackLotMiners) -> void:
 			var base: Vector3 = m.tool.global_transform.origin
 			var hands: Array = [m.hand, m.hand_l] if m.two_hands else [m.hand]
 			for h in hands:
-				var g: Vector3 = (m.skel.global_transform * m.skel.get_bone_global_pose(h)).origin
+				# F3 (founder 2026-12-06): the PALM, measured from his own skin, on the handle - not the wrist joint 10-13 cm behind it
+				var g: Vector3 = _palm_now(m, h)
 				var off: Vector3 = (g - base) - axis * (g - base).dot(axis)
 				var along: float = (g - base).dot(axis)
-				check("%s's %s hand is on his %s's handle" % [m.id, m.skel.get_bone_name(h), m.tool_kind], off.length() < 0.06 and along > -0.05 and along < float(Ep2BackLotMiners.TOOL_LEN[m.tool_kind]) + 0.02,
+				check("%s's %s palm is on his %s's handle" % [m.id, m.skel.get_bone_name(h), m.tool_kind], off.length() < 0.02 and along > -0.05 and along < float(Ep2BackLotMiners.TOOL_LEN[m.tool_kind]) + 0.02,
 					"%.3f m off, %.2f m along" % [off.length(), along])
 	# the swing really moves: the pick's head travels over a second of the clip
 	var dig = miners.miner("digger")
@@ -177,3 +181,140 @@ func _test_talk(miners: Ep2BackLotMiners) -> void:
 		for i in 3: await get_tree().process_frame
 		check("lot %s goes back to work after the talk" % lot, miners.miners.filter(func(m): return m.lot == lot and m.talking).is_empty())
 	miners.player_pos = Vector3(0, 0, -9999)
+
+
+# ---- F3 (founder 2026-12-06, image1): grips, voices, dug ground ----------------------------------------------------------------------
+
+## A hand's palm in the world: the centre of the skin its bone carries (Ep2SpatialFit, measured here, not the miners' own cached value).
+var _palm_cache: Dictionary = {}
+func _palm_now(m, bone: int) -> Vector3:
+	var key: String = "%s/%d" % [m.id, bone]
+	if not _palm_cache.has(key):
+		var pts: PackedVector3Array = Ep2SpatialFit.bone_local_points(m.folk, m.skel.get_bone_name(bone))
+		var c := Vector3.ZERO
+		for p in pts: c += p
+		_palm_cache[key] = c / maxf(pts.size(), 1)
+	return (m.skel.global_transform * m.skel.get_bone_global_pose(bone)) * (_palm_cache[key] as Vector3)
+
+
+func _seg_dist(p: Vector3, a: Vector3, b: Vector3) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+## Every drawn frame across a whole pass of each clip, every holding palm within 2 cm of its handle (image1: "a raised tool held by one
+## hand with the shaft floating" - the handle trailed the swing by a frame and ran through the wrist joint: 28 cm at worst).
+func _test_grip_whole_clip(miners: Ep2BackLotMiners) -> void:
+	miners.player_pos = Vector3(0, 0, -9999)
+	var worst: Dictionary = {}
+	var clip_s: float = 0.0
+	for m in miners.miners:
+		if m.tool != null:
+			var ap: AnimationPlayer = m.folk.anim_player()
+			clip_s = maxf(clip_s, (ap.current_animation_length if ap != null else 2.0) + 0.2)
+	var frames: int = 0
+	var t: float = 0.0
+	while t < clip_s:                                   # a whole pass of the longest clip, whatever the frame rate (CI runs unpinned)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		frames += 1
+		for m in miners.miners:
+			if m.tool == null or m.talking or m.alert_t > 0.0 or (m.extra != "" and m.extra_t < 0.0): continue
+			var a: Vector3 = m.tool.global_transform.origin
+			var b: Vector3 = m.tool.global_transform * Vector3(0, float(Ep2BackLotMiners.TOOL_LEN[m.tool_kind]), 0)
+			for h in ([m.hand, m.hand_l] if m.two_hands else [m.hand]):
+				var k: String = "%s %s" % [m.id, m.skel.get_bone_name(h)]
+				worst[k] = maxf(float(worst.get(k, 0.0)), _seg_dist(_palm_now(m, h), a, b) * 100.0)
+	for k in worst:
+		check("%s palm stays on the handle through the whole clip (%d frames)" % [k, frames], float(worst[k]) < 2.0, "worst %.2f cm" % float(worst[k]))
+	# talking: one hand on it, the working end planted - that hand still holds it
+	for m in miners.miners:
+		if m.tool != null: m.talking = true
+	var worst_t: float = 0.0
+	for f in 20:
+		await get_tree().process_frame
+		for m in miners.miners:
+			if m.tool == null: continue
+			var a: Vector3 = m.tool.global_transform.origin
+			var b: Vector3 = m.tool.global_transform * Vector3(0, float(Ep2BackLotMiners.TOOL_LEN[m.tool_kind]), 0)
+			worst_t = maxf(worst_t, _seg_dist(_palm_now(m, m.hand), a, b) * 100.0)
+	check("talking, each tool man's right palm holds his planted tool", worst_t < 2.0, "worst %.2f cm" % worst_t)
+	for m in miners.miners:
+		m.talking = false
+
+
+## The talk must sit over the music wherever they talk (TALK_REACH): the duck reaches that far, and speech beats music by >= 6 dB at
+## 6, 12 and 16 m (from the measured takes and theme through Godot's inverse-distance law with the players' REAL settings).
+func _test_voice_levels(miners: Ep2BackLotMiners) -> void:
+	var m = miners.miner("talker_a")
+	if m == null: return
+	var v: AudioStreamPlayer3D = m.voice
+	check("the miners' voices use inverse-distance falloff", v.attenuation_model == AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE)
+	for d in [6.0, 12.0, 16.0]:
+		var before: float = Ep2BackLotMiners.speech_over_music_db(d, 6.0, -3.0, 3.0, -12.0 if d <= 12.0 else 0.0)
+		var now: float = Ep2BackLotMiners.speech_over_music_db(d, v.unit_size, v.volume_db, v.max_db, Ep2BackLotMiners.DUCK_DB)
+		print("  speech over music at %2d m: before %+.1f dB, now %+.1f dB" % [int(d), before, now])
+		check("at %d m their talk is %.1f dB over the music (>= +6)" % [int(d), now], now >= 6.0)
+	# the loudest take (-2.9 dBTP) never clips at the max_db cap
+	check("their loudest take stays under 0 dBTP", -2.9 + v.volume_db + v.max_db < 0.0, "%+.1f dBTP" % (-2.9 + v.volume_db + v.max_db))
+	# the duck really reaches 16 m: a line said 15 m from Lil Blunt dips the music to DUCK_DB
+	var am: Node = get_node_or_null("/root/AudioManager")
+	var take: AudioStream = Ep2TownVoiceBank.stream("miners_certs_1")
+	if am != null and take != null:
+		var mouth := AudioStreamPlayer3D.new()
+		add_child(mouth)
+		var ducked: bool = Ep2Speech.play_3d(mouth, take, 15.0, Ep2BackLotMiners.TALK_REACH, Ep2BackLotMiners.DUCK_DB)
+		check("a miner's line 15 m off ducks the music (the duck reaches TALK_REACH, not 12 m)", ducked and am.is_speech_ducking()
+			and is_equal_approx(am._duck_target_db, Ep2BackLotMiners.DUCK_DB), "target %.1f dB" % am._duck_target_db)
+		check("...eased in, not dropped", am._talk_duck_eased)
+		mouth.stop()
+		mouth.queue_free()
+		am._restore_after_voice(am._voice_gen)
+
+
+## Digging marks the ground: the heap is a real pile (not a flat disc), each pick strike puffs dust, throws clods onto it and grows it,
+## and a checkpoint rollback puts it back as it was.
+func _test_dig_ground(town: GoldTownChamber, miners: Ep2BackLotMiners) -> void:
+	miners.player_pos = Vector3(0, 0, -9999)
+	for m in miners.miners:
+		if m.heap == null: continue
+		var box := AABB()
+		var first: bool = true
+		for mi in m.heap.find_children("*", "MeshInstance3D", true, false):
+			var bb: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb()
+			box = bb if first else box.merge(bb)
+			first = false
+		var g: float = Ep2GoldTown.ground_y(m.heap.global_position)
+		var rise: float = box.end.y - g
+		check("%s's heap is a pile, not a flat disc" % m.id, rise > 0.18, "%.2f m high" % rise)
+	var dig = miners.miner("digger")
+	if dig == null or dig.heap == null:
+		check("the digger has a heap to dig", false)
+		return
+	var pile: Node3D = dig.heap.get_node("Pile")
+	var s0: Vector3 = pile.scale
+	var n0: int = dig.strikes
+	var puffs: int = 0
+	var was: bool = false
+	var t: float = 0.0
+	while t < 5.0:                                      # 5 s of digging, whatever the frame rate
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if dig.puff.emitting and not was: puffs += 1
+		was = dig.puff.emitting
+	var n: int = dig.strikes - n0
+	check("the digger's pick strikes the ground over 5 s", n >= 2, "%d strikes" % n)
+	check("each strike puffs dust where it bit", puffs >= 1 and dig.puff.global_position.distance_to(dig.heap.global_position) < 2.0,
+		"%d puffs, %.2f m from the heap" % [puffs, dig.puff.global_position.distance_to(dig.heap.global_position)])
+	check("the heap grows as he digs", pile.scale.y > s0.y + 0.03, "%.2f -> %.2f" % [s0.y, pile.scale.y])
+	check("thrown clods land on it", miners._clods.size() >= 3, "%d clods" % miners._clods.size())
+	check("a pit opens where the pick bites", dig.pit != null and dig.pit.global_position.distance_to(dig.puff.global_position) < 0.6)
+	# one strike per swing, not a wobble at the bottom of it: 5 s of a 1.42 s swing
+	var swing: float = dig.folk.anim_player().current_animation_length
+	check("one strike per swing", n <= int(ceil(5.0 / swing)) + 1, "%d strikes in 5 s, swing %.2f s" % [n, swing])
+	town.clear_attempt_fx()                     # what a checkpoint rollback calls
+	await get_tree().process_frame
+	check("a checkpoint rollback puts the dug ground back", pile.scale.is_equal_approx(Vector3.ONE) and miners._clods.is_empty() and dig.strikes == 0
+		and dig.pit == null,
+		"scale %s, %d clods" % [pile.scale, miners._clods.size()])

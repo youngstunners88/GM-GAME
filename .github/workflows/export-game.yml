@@ -762,6 +762,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' spatial-fit-tests.log; then exit 1; fi
           grep -q 'EP2_SPATIAL_FIT: 74 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 74 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
+          # FIX THE SHIT F4 (founder 2026-12-06): Rich not spastic - the armory intro on REAL frames (--fixed-fps 30): no bone or the Sharps
+          # pops, shakes or exceeds a per-frame ceiling; he faces Lil Blunt while he talks; his body never whips round.
+          timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_jitter_test.tscn > rich-jitter-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-jitter-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_RICH' rich-jitter-tests.log | head -40; tail -12 rich-jitter-tests.log; exit 1; }
+          grep -q 'EP2_RICH_JITTER: ALL PASS' rich-jitter-tests.log || { echo "GATE_MISSING rich-jitter-tests.log: EP2_RICH_JITTER: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' rich-jitter-tests.log | head -30; tail -8 rich-jitter-tests.log; exit 1; }
           # Founder 2026-11-29 lift -> forest -> quad -> road / horses: nothing floats in the shaft, one light blend, solid rocks/logs off the road,
           # fern rustle + close-and-frontal sight lock + smell, the road back into the wood from town, mount keeps the horse's heading, crossfades.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lift_forest_road_test.tscn > lift-forest-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lift-forest-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lift-forest-road-tests.log | head -40; tail -12 lift-forest-road-tests.log; exit 1; }

@@ -19,7 +19,18 @@ const DIRT := Color(0.80, 0.72, 0.62)      # work dirt over the body's own albed
 const CLIPS_DIR := "res://src/episode2/extras/people/clips/"
 const TALK_REACH := 16.0                   # Lil Blunt this close to a lot: its miners talk (nobody chatters to an empty yard)
 const TALK_REST := [14.0, 24.0]            # seconds between one conversation and the next in the same lot
-const VOICE_DB := -3.0
+## Their voices (F3, founder 2026-12-06: "subside the music slightly, then increase the volume of the vocals"). Speech over music at
+## Lil Blunt, from the measured takes (miners_*.ogg -20.4 LUFS mean, -2.9 dBTP loudest) and the town theme (ep2_theme_town.mp3
+## -16.7 LUFS) through Godot's inverse-distance law, min(max_db, 20 log10(unit_size / d)):
+##   before (-3 dB, unit 6, duck -12 dB within 12 m):   6 m +5.3 dB, 12 m -0.7 dB, 16 m -15.2 dB (under full music)
+##   now    ( 0 dB, unit 16, max +2.5, duck -10 to 16 m): 6 m +8.8 dB, 12 m +8.8 dB, 16 m +6.3 dB
+## The loudest take peaks at -0.4 dBTP at the max_db cap: louder, never clipped.
+const VOICE_DB := 0.0
+const VOICE_UNIT := 16.0
+const VOICE_MAX_DB := 2.5
+const DUCK_DB := -10.0                     # a slight dip, the same reach as the talk (TALK_REACH), eased in and out by the AudioManager
+const TAKE_LUFS := -20.4                   # measured (ffmpeg ebur128), for the gate's ratio check
+const THEME_LUFS := -16.7
 
 ## The clusters (world x/z). Left lot: behind Bldg_A / Bldg_B (backs at x ~ -17/-18). Right lot: behind the Treasury (back x ~ 21) and
 ## Bldg_D (back x ~ 18). Checked against the town's walls, doors and horses by tests/ep2_back_lot_miners_test.
@@ -79,6 +90,8 @@ class Miner:
 	var rest: Vector3 = Vector3.ZERO
 	var hand: int = -1                   # right hand bone index
 	var hand_l: int = -1
+	var palm_r := Vector3.ZERO           # the palm's centre in its hand bone's frame (its own skin, measured at build): the handle runs here,
+	var palm_l := Vector3.ZERO           # not through the wrist joint 10-13 cm behind it (F3, founder 2026-12-06: "the shaft floating")
 	var skel: Skeleton3D = null
 	var alert_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
@@ -87,6 +100,14 @@ class Miner:
 	var extra: String = ""               # an occasional task between spells of his base clip ("" = none)
 	var extra_t: float = 0.0             # seconds until it starts (> 0) / of it left (< 0)
 	var extra_len: float = 0.0
+	var heap: Node3D = null              # the heap he works (grows with every strike of his pick, back to its first size on a rollback)
+	var tip_y: float = INF               # his pick's lower tip height over the ground last frame, and how it moved (strike = it stops falling)
+	var tip_dy: float = 0.0
+	var tip_hi: float = -INF              # highest the tip rose since the last strike: a strike is a real fall, not a wobble at the bottom
+	var strike_cd: float = 0.0
+	var strikes: int = 0
+	var puff: CPUParticles3D = null
+	var pit: Node3D = null               # where his pick bites: a rim of loosened earth round the hole, opened by the first strike
 
 var miners: Array = []
 var circles: Array = []                  # [[Vector2, radius], ...] - appended to the town's collision props by the chamber
@@ -101,6 +122,8 @@ func build(seed_value: int = 811) -> int:
 	for m in miners:
 		if is_instance_valid(m.folk): m.folk.queue_free()
 	for c in get_children(): c.queue_free()
+	_flying.clear()
+	_clods.clear()
 	miners.clear()
 	circles.clear()
 	talks_done.clear()
@@ -157,8 +180,17 @@ func build(seed_value: int = 811) -> int:
 			m.folk.add_child(m.tool)
 			m.rest = row["rest"]
 			m.two_hands = str(row.get("grip", "")) == "two" and m.hand_l >= 0
+			m.palm_r = _palm(m.folk, m.skel, m.hand)
+			m.palm_l = _palm(m.folk, m.skel, m.hand_l) if m.hand_l >= 0 else Vector3.ZERO
+			# laid on the FINAL drawn pose: in _process the clip has not been applied yet, so a fast swing left the handle a frame
+			# (up to 27 cm) behind his hands
+			m.skel.skeleton_updated.connect(_lay_tool.bind(m))
 		if row.has("mound"):
-			add_child(_mound(row["mound"], 1.0 if m.tool_kind == "pick" else 0.7, rng))
+			m.heap = _mound(row["mound"], 1.0 if m.tool_kind == "pick" else 0.7, rng)
+			add_child(m.heap)
+		if m.tool_kind == "pick" and m.two_hands:
+			m.puff = _dust_puff()
+			add_child(m.puff)
 		if row.has("ore"):
 			add_child(_ore_pile(row["ore"], rng))
 		for lean in row.get("lean", []):
@@ -166,7 +198,8 @@ func build(seed_value: int = 811) -> int:
 		m.voice = AudioStreamPlayer3D.new()
 		m.voice.name = "Voice"
 		m.voice.bus = "SFX"
-		m.voice.unit_size = 6.0
+		m.voice.unit_size = VOICE_UNIT
+		m.voice.max_db = VOICE_MAX_DB
 		m.voice.max_distance = 34.0
 		m.voice.volume_db = VOICE_DB
 		m.voice.position = Vector3(0.0, float(row["h"]) * 0.92, 0.0)
@@ -204,6 +237,13 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	last_shout = Ep2TownPeople.shout_from(miners.map(func(m: Miner) -> Node3D: return m.folk), where, "shot", _shouted)   # P3-E
 
 
+## Speech over music at Lil Blunt `d` metres from a talking miner, in dB (the numbers in the VOICE_DB note; `ducked` = the AudioManager
+## duck is on). Godot's ATTENUATION_INVERSE_DISTANCE: gain = min(max_db, 20 log10(unit_size / d)).
+static func speech_over_music_db(d: float, unit: float, vol_db: float, max_db: float, duck_db: float) -> float:
+	var att: float = minf(max_db, 20.0 * log(unit / maxf(d, 0.01)) / log(10.0))
+	return (TAKE_LUFS + vol_db + att) - (THEME_LUFS + duck_db)
+
+
 func miner(id: String) -> Miner:
 	for m in miners:
 		if m.id == id: return m
@@ -211,6 +251,7 @@ func miner(id: String) -> Miner:
 
 
 func _process(delta: float) -> void:
+	_step_clods(delta)
 	for lot in _lot:
 		_step_talk(str(lot), delta)
 	for m in miners:
@@ -225,9 +266,9 @@ func _process(delta: float) -> void:
 				m.folk.face_point(m.face)
 				m.folk.hold_clip(m.clip)
 		_step_extra(m, delta)
+		_step_dig(m, delta)
 		m.folk.step(delta)                       # Ep2TownFolk turns (and keeps its feet on the ground) only when its owner steps it
-		if m.tool != null:
-			_lay_tool(m)
+		# the held tool follows his hands in _lay_tool, on the skeleton's skeleton_updated (the pose that is drawn)
 
 
 ## One lot's conversation: within earshot of Lil Blunt, the next talk plays line by line - the speaker stops work, turns to whoever he
@@ -270,7 +311,8 @@ func _step_talk(lot: String, delta: float) -> void:
 	who.folk.hold_clip("Rest" if who.clip == "Rest" else "Talk")    # the seated man talks from his crate
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take != null:
-		Ep2Speech.play_3d(who.voice, take, who.folk.position.distance_to(player_pos))   # heard over the music within 12 m (founder 2026-11-22)
+		# heard over the music wherever they talk at all: the duck reaches as far as TALK_REACH (F3; it stopped at 12 m before)
+		Ep2Speech.play_3d(who.voice, take, who.folk.position.distance_to(player_pos), TALK_REACH, DUCK_DB)
 	talks_done.append([lot, id])
 	s["line"] = line
 	s["t"] = Ep2Speech.pace(id, str(Ep2TownVoiceBank.LINES.get(id, {}).get("text", "")))
@@ -298,12 +340,14 @@ func _step_extra(m: Miner, delta: float) -> void:
 ## Working: the handle lies along both hands (the pick's head past the right, the fork's tines below the lower hand). Talking or on
 ## alert: one hand on it, the working end planted on the ground at his side.
 func _lay_tool(m: Miner) -> void:
-	var r: Vector3 = (m.skel.global_transform * m.skel.get_bone_global_pose(m.hand)).origin
+	if m.tool == null or not is_instance_valid(m.tool) or not m.skel.is_inside_tree(): return
+	var r: Vector3 = palm_world(m, false)
 	if m.two_hands and not m.talking and m.alert_t <= 0.0:
-		var l: Vector3 = (m.skel.global_transform * m.skel.get_bone_global_pose(m.hand_l)).origin
+		var l: Vector3 = palm_world(m, true)
 		if m.tool_kind == "pick":
-			var axis: Vector3 = (r - l).normalized() if r.distance_to(l) > 0.08 else Vector3.UP
-			_orient(m.tool, l - axis * 0.12, axis)               # handle end just past the left hand, the head beyond the right
+			# hands together on the handle (top of the swing): keep the handle's last line through them, never snap it upright
+			var axis: Vector3 = (r - l).normalized() if r.distance_to(l) > 0.02 else m.tool.global_transform.basis.y.normalized()
+			_orient(m.tool, (l + r) * 0.5 - axis * (0.12 + r.distance_to(l) * 0.5), axis)   # handle end just past the left hand, the head beyond the right
 		else:
 			var hi: Vector3 = r if r.y >= l.y else l
 			var lo: Vector3 = l if r.y >= l.y else r
@@ -319,6 +363,22 @@ func _lay_tool(m: Miner) -> void:
 	var along: Vector3 = r - foot
 	if along.length() < 0.05: return
 	_orient(m.tool, foot, along.normalized())
+
+
+## Where his palm is now, in the world: the hand bone's drawn pose carrying the palm's measured centre.
+func palm_world(m: Miner, left: bool) -> Vector3:
+	var xf: Transform3D = m.skel.global_transform * m.skel.get_bone_global_pose(m.hand_l if left else m.hand)
+	return xf * (m.palm_l if left else m.palm_r)
+
+
+## The centre of the skin a hand bone mostly carries, in that bone's frame (bind pose): his palm, not his wrist joint.
+static func _palm(folk: Node, skel: Skeleton3D, bone: int) -> Vector3:
+	if bone < 0: return Vector3.ZERO
+	var pts: PackedVector3Array = Ep2SpatialFit.bone_local_points(folk, skel.get_bone_name(bone))
+	if pts.is_empty(): return Vector3.ZERO
+	var c := Vector3.ZERO
+	for p in pts: c += p
+	return c / pts.size()
 
 
 func _orient(tool: Node3D, origin: Vector3, up: Vector3) -> void:
@@ -449,29 +509,240 @@ func _leaning(kind: String, at: Vector3, toward: Vector3) -> Node3D:
 	return t
 
 
-## A heap of turned earth: a few flattened spheres and clods (ref 1's dig).
+## A heap of turned earth (F3, founder 2026-12-06: the old heaps were domes sunk to a 4 cm cap - "two flat dark discs" that read as
+## stains). Now a real pile a third of a metre high: loose soil a shade lighter and redder than the street, a few lumps on its flanks and
+## clods round its foot, so it has a lit side, a shadowed side and an edge. It grows with each strike (grow_heap) and goes back to this
+## size on a checkpoint rollback (reset_ground).
+const HEAP_GROW_STEP := 0.04               # per pick strike: 25 strikes to its full extra size
+const HEAP_GROW_XZ := 0.35                 # at full growth: 35 % wider, 80 % taller
+const HEAP_GROW_Y := 0.8
+const CLOD_MAX := 18                       # thrown clods that stay on the heap (the oldest is reused)
 func _mound(at: Vector3, size: float, rng: RandomNumberGenerator) -> Node3D:
 	var root := Node3D.new()
 	root.name = "DirtMound"
 	root.position = Vector3(at.x, Ep2GoldTown.ground_y(at), at.z)
-	var earth := _mat("earth", Color(0.47, 0.35, 0.25), 1.0)
-	for i in 4:
+	root.set_meta("growth", 0.0)
+	root.set_meta("size", size)
+	var earth := _mat("earth", Color(0.58, 0.42, 0.29), 1.0)
+	var clod_mat := _mat("clod", Color(0.50, 0.36, 0.25), 1.0)
+	var body := Node3D.new()
+	body.name = "Pile"                       # what grows; the clods round its foot stay where they fell
+	root.add_child(body)
+	# the main cone and two shoulders: half-ellipsoids standing on the ground (centre at ground level, so all of the top half shows)
+	var parts: Array = [[Vector3.ZERO, 0.62, 0.62], [Vector3(0.34, 0, 0.12), 0.40, 0.42], [Vector3(-0.26, 0, -0.2), 0.36, 0.36]]
+	for p in parts:
 		var sm := SphereMesh.new()
-		var r: float = size * rng.randf_range(0.45, 0.7)
+		var r: float = float(p[1]) * size * rng.randf_range(0.92, 1.08)
 		sm.radius = r
-		sm.height = r * 1.1
-		sm.radial_segments = 14
-		sm.rings = 6
-		_part(root, sm, earth, Vector3(rng.randf_range(-0.5, 0.5) * size, r * 0.12, rng.randf_range(-0.4, 0.4) * size))
-	for i in 7:
+		sm.height = float(p[2]) * size * 1.15      # semi-axis = half of this: a 0.36 m high crown on the main cone at size 1
+		sm.radial_segments = 16
+		sm.rings = 8
+		_part(body, sm, earth, (p[0] as Vector3) * size, Vector3(0, rng.randf() * 180.0, 0))
+	for i in 6:                              # lumps on its flanks
+		var lump := SphereMesh.new()
+		lump.radius = rng.randf_range(0.06, 0.11) * size
+		lump.height = lump.radius * 1.5
+		lump.radial_segments = 7
+		lump.rings = 4
+		var a: float = rng.randf() * TAU
+		var d: float = rng.randf_range(0.25, 0.5) * size
+		_part(body, lump, clod_mat, Vector3(cos(a) * d, _heap_h(d / size) * size, sin(a) * d))
+	for i in 7:                              # clods round its foot
 		var clod := SphereMesh.new()
 		clod.radius = rng.randf_range(0.05, 0.11)
 		clod.height = clod.radius * 1.4
 		clod.radial_segments = 6
 		clod.rings = 3
 		var a: float = rng.randf() * TAU
-		_part(root, clod, earth, Vector3(cos(a), 0.0, sin(a)) * size * rng.randf_range(0.8, 1.3) + Vector3(0, 0.04, 0))
+		_part(root, clod, clod_mat, Vector3(cos(a), 0.0, sin(a)) * size * rng.randf_range(0.7, 1.05) + Vector3(0, 0.03, 0))
 	return root
+
+
+## The pile's surface height (size 1) at `d` metres from its centre: the main cone's ellipsoid crown.
+static func _heap_h(d: float) -> float:
+	var r: float = 0.62
+	var hh: float = 0.62 * 1.15 * 0.5
+	return hh * sqrt(maxf(0.0, 1.0 - (d * d) / (r * r)))
+
+
+## One strike's worth of earth onto the heap: it widens and rises a little.
+func grow_heap(heap: Node3D) -> void:
+	var g: float = minf(1.0, float(heap.get_meta("growth", 0.0)) + HEAP_GROW_STEP)
+	heap.set_meta("growth", g)
+	_apply_growth(heap)
+
+
+func _apply_growth(heap: Node3D) -> void:
+	var g: float = float(heap.get_meta("growth", 0.0))
+	var pile: Node3D = heap.get_node_or_null("Pile")
+	if pile != null:
+		pile.scale = Vector3(1.0 + HEAP_GROW_XZ * g, 1.0 + HEAP_GROW_Y * g, 1.0 + HEAP_GROW_XZ * g)
+
+
+## A checkpoint rollback (the town chamber's clear_attempt_fx / retry): every heap back to its first size, the thrown clods gone, no dust
+## in the air - the ground as it was when the attempt began.
+func reset_ground() -> void:
+	for m in miners:
+		m.strikes = 0
+		m.tip_y = INF
+		m.tip_hi = -INF
+		if m.pit != null and is_instance_valid(m.pit): m.pit.queue_free()
+		m.pit = null
+		if m.heap != null and is_instance_valid(m.heap):
+			m.heap.set_meta("growth", 0.0)
+			_apply_growth(m.heap)
+		if m.puff != null and is_instance_valid(m.puff):
+			m.puff.emitting = false
+			m.puff.restart()
+			m.puff.emitting = false
+	for c in _clods:
+		if is_instance_valid(c): c.queue_free()
+	_clods.clear()
+	_flying.clear()
+
+
+var _clods: Array = []                     # thrown clods lying where they fell (CLOD_MAX, the oldest reused)
+var _flying: Array = []                    # [clod, from, to, t] in the air
+const STRIKE_FLOOR := 0.35                 # the pick's lower tip within this of the ground when it stops falling = a strike
+const STRIKE_GAP := 0.5                    # seconds: one strike per swing
+const STRIKE_FALL := 0.8                   # metres the tip must have come down from its swing's height
+
+## The digger's pick strikes the ground: a dust puff where it bit, three clods thrown onto the heap, and the heap grows.
+func _step_dig(m: Miner, delta: float) -> void:
+	m.strike_cd = maxf(0.0, m.strike_cd - delta)
+	if m.puff == null or m.tool == null or m.heap == null: return
+	var working: bool = not m.talking and m.alert_t <= 0.0 and not (m.extra != "" and m.extra_t < 0.0)
+	var a: Vector3 = m.tool.global_transform * Vector3(0.32, 0.95, 0.0)
+	var b: Vector3 = m.tool.global_transform * Vector3(-0.32, 0.95, 0.0)
+	var tip: Vector3 = a if a.y < b.y else b
+	var y: float = tip.y - Ep2GoldTown.ground_y(tip)
+	if m.tip_y != INF:
+		var dy: float = y - m.tip_y
+		if working and m.tip_dy < 0.0 and dy >= 0.0 and m.tip_y < STRIKE_FLOOR and m.strike_cd <= 0.0 and m.tip_hi - m.tip_y > STRIKE_FALL:
+			_strike(m, Vector3(tip.x, Ep2GoldTown.ground_y(tip), tip.z))
+			m.tip_hi = m.tip_y
+		m.tip_dy = dy
+	m.tip_y = y
+	m.tip_hi = maxf(m.tip_hi, y)
+
+
+func _strike(m: Miner, at: Vector3) -> void:
+	m.strike_cd = STRIKE_GAP
+	m.strikes += 1
+	m.puff.global_position = at + Vector3(0, 0.05, 0)
+	m.puff.restart()
+	m.puff.emitting = true
+	grow_heap(m.heap)
+	_open_pit(m, at)
+	var size: float = float(m.heap.get_meta("size", 1.0))
+	for i in 3:
+		var clod: MeshInstance3D
+		if _clods.size() >= CLOD_MAX:
+			clod = _clods.pop_front()
+		else:
+			clod = MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = randf_range(0.035, 0.07)
+			sm.height = sm.radius * 1.4
+			sm.radial_segments = 6
+			sm.rings = 3
+			clod.mesh = sm
+			clod.material_override = _mat("clod", Color(0.50, 0.36, 0.25), 1.0)
+			clod.name = "ThrownClod"
+			add_child(clod)
+		_clods.append(clod)
+		var ang: float = randf() * TAU
+		var d: float = randf_range(0.1, 0.55) * size
+		var g: float = float(m.heap.get_meta("growth", 0.0))
+		var land: Vector3 = m.heap.global_position + Vector3(cos(ang) * d * (1.0 + HEAP_GROW_XZ * g), 0.0, sin(ang) * d * (1.0 + HEAP_GROW_XZ * g))
+		land.y += _heap_h(d / size) * size * (1.0 + HEAP_GROW_Y * g) + 0.02
+		clod.global_position = at
+		_flying.append([clod, at, land, 0.0])
+
+
+const CLOD_FLIGHT_S := 0.45
+func _step_clods(delta: float) -> void:
+	for f in _flying:
+		var clod: Node3D = f[0]
+		if not is_instance_valid(clod): continue
+		f[3] = minf(1.0, float(f[3]) + delta / CLOD_FLIGHT_S)
+		var k: float = float(f[3])
+		clod.global_position = (f[1] as Vector3).lerp(f[2], k) + Vector3(0, 0.55 * sin(PI * k), 0)
+	_flying = _flying.filter(func(f): return is_instance_valid(f[0]) and float(f[3]) < 1.0)
+
+
+## The hole his pick works: a low rim of loosened earth round a dark centre, sat where the first strike bit and widening with the heap
+## (the dirt thrown on the heap came out of it). Freed on a rollback.
+func _open_pit(m: Miner, at: Vector3) -> void:
+	if m.pit == null or not is_instance_valid(m.pit):
+		m.pit = Node3D.new()
+		m.pit.name = "DigPit"
+		add_child(m.pit)
+		m.pit.global_position = at
+		var rim := TorusMesh.new()
+		rim.inner_radius = 0.10
+		rim.outer_radius = 0.30
+		rim.rings = 18
+		rim.ring_segments = 8
+		var r := _part(m.pit, rim, _mat("earth", Color(0.58, 0.42, 0.29), 1.0), Vector3(0, 0.0, 0))
+		r.scale = Vector3(1.0, 0.55, 1.0)          # a low lip, ~5 cm proud of the street
+		var floor_m := CylinderMesh.new()
+		floor_m.top_radius = 0.15
+		floor_m.bottom_radius = 0.15
+		floor_m.height = 0.01
+		_part(m.pit, floor_m, _mat("pit", Color(0.42, 0.30, 0.21), 1.0), Vector3(0, 0.006, 0))
+	var g: float = float(m.heap.get_meta("growth", 0.0))
+	m.pit.scale = Vector3.ONE * (1.0 + 0.9 * g)
+
+
+## A pick's dust: a short burst of soil-coloured smoke from where it bit (one per digger, restarted each strike, nothing allocated).
+func _dust_puff() -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.name = "DigDust"
+	p.one_shot = true
+	p.emitting = false
+	p.amount = 14
+	p.lifetime = 0.9
+	p.explosiveness = 0.9
+	p.direction = Vector3.UP
+	p.spread = 70.0
+	p.initial_velocity_min = 0.4
+	p.initial_velocity_max = 1.1
+	p.gravity = Vector3(0, -0.6, 0)
+	p.damping_min = 1.2
+	p.damping_max = 2.0
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.0
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.35))
+	curve.add_point(Vector2(1, 1.0))
+	p.scale_amount_curve = curve
+	var ramp := Gradient.new()
+	ramp.set_color(0, Color(0.66, 0.52, 0.38, 0.55))
+	ramp.set_color(1, Color(0.66, 0.52, 0.38, 0.0))
+	p.color_ramp = ramp
+	var q := QuadMesh.new()
+	q.size = Vector2(0.28, 0.28)
+	var mat := StandardMaterial3D.new()
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.vertex_color_use_as_albedo = true
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1, 1, 1, 1)
+	var soft := GradientTexture2D.new()      # a round soft-edged mote, not a square card
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(1.0, 0.5)
+	soft.width = 32
+	soft.height = 32
+	var fall := Gradient.new()
+	fall.set_color(0, Color(1, 1, 1, 1))
+	fall.set_color(1, Color(1, 1, 1, 0))
+	soft.gradient = fall
+	mat.albedo_texture = soft
+	q.material = mat
+	p.mesh = q
+	return p
 
 
 ## The ore they are talking about: grey rock with gold flecks (the GoldMine read without a single coin).

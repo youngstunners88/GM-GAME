@@ -117,6 +117,7 @@ func begin() -> void:
 	_utah_arrived = false
 	rich.directed_arrived.connect(_on_arrived)
 	utah.directed_arrived.connect(_on_arrived)
+	rich.folk.turn_rate = TURN_RATE                # F4: the unhurried turn for the WHOLE beat (the put-back spun him at the folk's 7/s)
 	rich.direct(reach_spot, "Idle", Vector3(0.4, 1.5, -3.1))
 	utah.direct("front_mid", "Idle", Vector3(0.4, 1.5, -3.1))
 	objective_changed.emit("Rich is calling you over to the lit case.")
@@ -150,6 +151,7 @@ func _on_arrived(who: String, _spot: String) -> void:
 
 func step(delta: float, player_world: Vector3) -> void:
 	_utah_hands_on_gun(delta)
+	_look(player_world)
 	if stage == Stage.IDLE or stage == Stage.DONE:
 		return
 	_t += delta
@@ -163,7 +165,6 @@ func step(delta: float, player_world: Vector3) -> void:
 		Stage.SHARPS_SETDOWN:
 			# his hands go to the counter facing Lil Blunt; only once they are empty does he turn, slowly, to the case
 			if _t >= SETDOWN_TURN_AT:
-				rich.folk.turn_rate = TURN_RATE
 				rich.folk.face_point(case_point if case_point.is_finite() else player_world)
 			else:
 				rich.folk.face_point(player_world)
@@ -281,6 +282,20 @@ func _close() -> void:
 	stage = Stage.DONE
 	objective_changed.emit("")
 	finished.emit()
+
+
+## F4 (founder 2026-12-06, image2): while he presents the rifle he LOOKS at Lil Blunt (his head turned over his shoulder before), eased
+## in and out by Rich's Ep2PoseInertia layer.
+const LOOK_EYE := 0.95                           # Lil Blunt's face above his feet (he is small)
+func _look(player_world: Vector3) -> void:
+	if rich == null or rich.folk == null or rich.folk.model == null:
+		return
+	var sks: Array = rich.folk.model.find_children("*", "Skeleton3D", true, false)
+	var inertia: Ep2PoseInertia = (sks[0] as Skeleton3D).get_node_or_null("PoseInertia") as Ep2PoseInertia if not sks.is_empty() else null
+	if inertia == null:
+		return
+	inertia.look_on = stage == Stage.SHARPS_TALK
+	inertia.look_target = player_world + Vector3(0.0, LOOK_EYE, 0.0)
 
 
 func _finish_directing() -> void:
