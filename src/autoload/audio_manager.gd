@@ -710,14 +710,16 @@ func _kill_music_level_tween() -> void:
     _music_level_tween = null
 
 
-func _tween_music_to(db: float, seconds: float) -> void:
+func _tween_music_to(db: float, seconds: float, eased: bool = false) -> void:
     _kill_music_level_tween()
     if current_music_player == null or not is_instance_valid(current_music_player):
         return
     if _crossfading():
         return      # the blend sets this deck's level every frame and follows the duck itself: a second writer only fights it
     _music_level_tween = current_music_player.create_tween()
-    _music_level_tween.tween_property(current_music_player, "volume_db", db, maxf(seconds, 0.01))
+    var tw := _music_level_tween.tween_property(current_music_player, "volume_db", db, maxf(seconds, 0.01))
+    if eased:       # a town talk's duck: the music settles down and comes back up on a sine, no corner at either end (F3)
+        tw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Is the music down for speech right now (a line, or a townsperson's greeting, plus its grace)? Ambient beds (the train) dip too.
@@ -732,11 +734,17 @@ func is_voice_playing() -> bool:
 
 ## Duck the music under a spoken line that does not use the announcer slot (a townsperson's 3D greeting) for `seconds`, then
 ## restore it the same way a speech does (only if no newer line started and nothing is still speaking).
+const TALK_DUCK_IN_S := 0.3     # town talk duck: eased in over this, and back out over TALK_DUCK_OUT_S after the last line + grace
+const TALK_DUCK_OUT_S := 0.7
+var _talk_duck_eased: bool = false
 func duck_for_speech(seconds: float, db: float = GREETING_DUCK_DB) -> void:
     _voice_gen += 1
     _voice_ducking = true
     _duck_target_db = minf(_duck_target_db, db) if _duck_target_db < 0.0 else db
-    _duck_music_for_voice(_duck_target_db, 0.2)
+    _talk_duck_eased = true
+    _tween_music_to(_duck_target_db, TALK_DUCK_IN_S, true)   # eased in (F3): the music subsides, it does not drop
+    if _override_player and is_instance_valid(_override_player):
+        _override_player.create_tween().tween_property(_override_player, "volume_db", _duck_target_db, TALK_DUCK_IN_S)
     var gen: int = _voice_gen
     var t := get_tree().create_timer(maxf(seconds, 0.1) + VOICE_RESTORE_GRACE)
     t.timeout.connect(func() -> void: _restore_after_voice(gen))
@@ -802,7 +810,8 @@ func _restore_after_voice(gen: int) -> void:
         return
     _voice_ducking = false
     _duck_target_db = 0.0
-    _tween_music_to(0.0, 0.5)
+    _tween_music_to(0.0, TALK_DUCK_OUT_S if _talk_duck_eased else 0.5, _talk_duck_eased)
+    _talk_duck_eased = false
     if _override_player and is_instance_valid(_override_player):
         var restore := _override_player.create_tween()
         restore.tween_property(_override_player,"volume_db",0.0,0.5)

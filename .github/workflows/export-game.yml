@@ -422,6 +422,9 @@ jobs:
           # both hands each on the bars (palm within 2 cm), one pace, THEN the lines facing Lil Blunt, no bone jump past the F4 ceilings.
           timeout 900 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_day88_dock_test.tscn 2>&1 | tee day88-dock-tests.log
           grep -q 'EP2_DAY88_DOCK: ALL PASS' day88-dock-tests.log || { echo "GATE_MISSING day88-dock-tests.log: EP2_DAY88_DOCK: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' day88-dock-tests.log | head -30; tail -8 day88-dock-tests.log; exit 1; }
+          # FIX THE SHIT F8 (founder 2026-12-06, image4, asked many times): one road from Logan's mark along the ridge to the cover; no 10 m of grass.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_ridge_road_test.tscn 2>&1 | tee ridge-road-tests.log
+          grep -q 'EP2_RIDGE_ROAD: ALL PASS' ridge-road-tests.log || { echo "GATE_MISSING ridge-road-tests.log: EP2_RIDGE_ROAD: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ridge-road-tests.log | head -30; tail -8 ridge-road-tests.log; exit 1; }
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_quad_music_test.tscn 2>&1 | tee quad-music-tests.log
           grep -q 'EP2_QUAD_MUSIC: ALL PASS' quad-music-tests.log || { echo "GATE_MISSING quad-music-tests.log: EP2_QUAD_MUSIC: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' quad-music-tests.log | head -30; tail -8 quad-music-tests.log; exit 1; }
           # Photo-scanned PBR dressing + the CAD Colt Gatling (founder 2026-10-25 CAD pass): authored colour kept, period bronze, sightline clear.

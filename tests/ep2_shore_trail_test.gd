@@ -40,7 +40,9 @@ func _ready() -> void:
 		var w: Vector3 = trail.global_transform * v
 		zmin = minf(zmin, w.z)
 		zmax = maxf(zmax, w.z)
-		worst_y = maxf(worst_y, absf(w.y - (Ep2LakeLandform.path_height(w.z) + Ep2LakeShorePath.LIFT)))
+		# F8 (2026-12-07): the road lies on whichever is higher, the path line or the drawn terrain under it, so it is never buried
+		var want: float = maxf(Ep2LakeShorePath.ground_y(w.z), Ep2LakeLandform.drawn_height(w.x, w.z)) + Ep2LakeShorePath.LIFT
+		worst_y = maxf(worst_y, absf(w.y - want))
 		if w.x < -14.0 or w.x > -0.5:
 			outside += 1
 		rows[int(round(w.z))] = true
@@ -58,8 +60,10 @@ func _ready() -> void:
 		"centre at the overlook %s vs %s" % [end, Vector2(LogansLakeChamber.OVERLOOK.x, LogansLakeChamber.OVERLOOK.z)])
 	var mat := trail.material_override as StandardMaterial3D
 	var c: Color = mat.albedo_color if mat != null else Color.WHITE
-	check("it reads as trodden earth: a warm earth tint (r > g > b) on the lake's earth texture, not a grey or green strip",
-		mat != null and mat.albedo_texture != null and c.r > c.g + 0.08 and c.g > c.b + 0.08, "tint %s" % c)
+	# F8 (founder 2026-12-06): the shore path is the SAME packed-gravel road as the ridge, not an earth-tinted strip; its
+	# colour lives in the texture, so the tint must be neutral or warm and never green.
+	check("it reads as the packed road: the shared road material with a texture, never a green strip",
+		mat != null and mat.albedo_texture != null and mat.has_meta("ep2_road") and c.r >= c.g and c.g >= c.b - 0.01, "tint %s" % c)
 	var stones: MultiMeshInstance3D = lake.find_child("ShoreTrailStones", true, false) as MultiMeshInstance3D
 	check("its verges are edged with stones", stones != null and stones.multimesh.instance_count >= 40,
 		"%d stones" % (stones.multimesh.instance_count if stones else 0))
