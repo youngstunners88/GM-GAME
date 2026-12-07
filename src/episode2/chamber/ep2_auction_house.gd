@@ -159,6 +159,7 @@ var visitors: Array = []                            # the parked visitor carriag
 var _arrival: Ep2TownFolk
 var _t: float = 0.0
 var _line: int = -1
+var _talk_left: float = 0.0                         # seconds until the line being spoken has finished (F2)
 var _door_said: bool = false
 var _side_door: Node3D
 var _door_swing: float = 0.0
@@ -878,16 +879,17 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 ## whose take is in the town voice bank plays it, and the caption lasts as long as the take; a line with no take yet (generation needs the ElevenLabs key,
 ## assets/town-audio.json lines_pending_rerecord) is shown as text on its usual timing - never silent in a way the player cannot read.
 func _say(text: String, seconds: float) -> void:
-	var shown_for: float = seconds
-	var parts: PackedStringArray = text.split(": ", true, 1)
-	if parts.size() == 2 and parts[0] == "RENEGADE":
-		var id: String = Ep2TownVoiceBank.id_for("renegade", parts[1])
-		var take: AudioStream = Ep2TownVoiceBank.stream(id) if id != "" else null
-		if take != null:
-			AudioManager.play_voice(id, take)
-			shown_for = take.get_length() + Ep2Speech.GAP
+	# F2 (2026-12-07): every speaker in the hall has a take now (Jack Hammer, the doorman, Lil Blunt), not only the auctioneer.
+	# `say` (the road room's _caption) plays the take; without a room the hall plays it itself. The next scripted line waits for
+	# this one to finish (_talk_left): the old fixed 3.9 s slots were shorter than the takes, and a new voice cuts the old one off.
+	var id: String = Ep2Speech.line_id(text)
+	var take: AudioStream = Ep2TownVoiceBank.stream(id) if id != "" else null
+	_talk_left = maxf(_talk_left, take.get_length() + Ep2Speech.GAP if take != null else seconds)
 	if say.is_valid():
-		say.call(text, shown_for)
+		say.call(text, seconds)
+		return
+	if take != null:
+		AudioManager.play_voice(id, take)
 
 
 ## The crowd bed's level: off outside the hall's story, a settled murmur inside, +MURMUR_SWELL on a swell, hushed while Jack flees.
@@ -1257,6 +1259,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 	if not built:
 		return
 	_t += delta
+	_talk_left = maxf(0.0, _talk_left - delta)
 	for f in _folk + [jack]:
 		if f != null:
 			(f as Ep2TownFolk).step(delta)
@@ -1282,20 +1285,20 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				if _bell.stream != null: _bell.play()
 		"calls":
 			var due: int = int(_t / CALL_GAP)
-			if due > _line and due < CALLS.size():
-				_line = due
+			if due > _line and _line + 1 < CALLS.size() and _talk_left <= 0.0:
+				_line += 1
 				if not renegade.dead:
 					_say(CALLS[_line], CALL_GAP - 0.3)
 					renegade.gesture(["Greet", "Point", "Cheer"][_line])
 				_react()
 			var to_jack: Vector3 = jack.position + Vector3(0, 1.5, 0) - (p + Vector3(0, 1.5, 0))
 			var seen: bool = to_jack.length() < 16.0 and to_jack.normalized().dot(fwd.normalized()) > 0.93
-			if (_line >= 1 and seen) or _t > CALL_GAP * CALLS.size() + 1.5:
+			if ((_line >= 1 and seen) or _t > CALL_GAP * CALLS.size() + 1.5) and _talk_left <= 0.0:
 				_set_phase("jack")
 		"jack":
 			var due: int = int(_t / 3.9)
-			if due > _line and due < JACK_LINES.size():
-				_line = due
+			if due > _line and _line + 1 < JACK_LINES.size() and _talk_left <= 0.0:
+				_line += 1
 				var text: String = JACK_LINES[_line]
 				if not (text.begins_with("RENEGADE") and renegade.dead):
 					_say(text, 3.7)
@@ -1305,7 +1308,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				if _line == 2:
 					renegade.gesture("Point")
 					renegade.face_point(jack.position)
-			if _t > 3.9 * JACK_LINES.size():
+			if _t > 3.9 * JACK_LINES.size() and _line >= JACK_LINES.size() - 1 and _talk_left <= 0.0:
 				if heist != null:
 					_steal()
 				else:
@@ -1326,8 +1329,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		"after":
 			_side_door.rotation.y = lerpf(_side_door.rotation.y, -0.2, clampf(delta, 0.0, 1.0))
 			var due: int = int(_t / 4.2)
-			if due > _line and due < AFTER_LINES.size():
-				_line = due
+			if due > _line and _line + 1 < AFTER_LINES.size() and _talk_left <= 0.0:
+				_line += 1
 				if not (AFTER_LINES[_line].begins_with("RENEGADE") and renegade.dead):
 					_say(AFTER_LINES[_line], 4.0)
 					if _line == 1:
@@ -1344,7 +1347,7 @@ func _tick_exit_cue(_delta: float, p: Vector3) -> void:
 	if _exit_cue == null:
 		return
 	var running: bool = heist != null and phase == "flee" and str(heist.get("phase")) in ["out", "ride"]
-	if running and not _cue_said and _t > BLUNT_CUE_AT:
+	if running and not _cue_said and _t > BLUNT_CUE_AT and _talk_left <= 0.0:
 		_cue_said = true
 		_say(BLUNT_CUE, 3.2)
 	var at_door: bool = Vector2(p.x - EXIT_CUE_AT.x, p.z - EXIT_CUE_AT.z).length() < 1.8 or p.x < -W * 0.5

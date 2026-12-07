@@ -20,6 +20,23 @@ const GAP := 0.12                    # the breath between one speaker's last wor
 static var captions_for_missing_takes: bool = false
 
 
+## FIX THE SHIT F2 (founder 2026-12-06, third time: "we need to have all the subtitles removed. The actual characters need to be
+## speaking!!!" + "The Clerk needs to actually speak!!!"). A "WHO: words" line resolves to its recorded take through the speaker's
+## locked voice slot (assets/town-audio.json). Rooms that pass captions ("CLAIM CLERK: ...") use line_id() to find the take.
+const SPEAKERS := {
+	"LIL BLUNT": "lil_blunt", "CLAIM CLERK": "clerk", "CERTIFICATE OFFICER": "bald_worker", "RENEGADE": "renegade",
+	"JACK HAMMER": "jack_hammer", "DOORMAN": "rancher", "LOGAN": "logan", "RICH": "rich", "UTAH": "utah",
+}
+
+
+## The take id for a "WHO: words" line, or "" when the speaker or the words have no recording.
+static func line_id(caption: String) -> String:
+	var parts: PackedStringArray = caption.split(": ", true, 1)
+	if parts.size() != 2 or not SPEAKERS.has(parts[0]):
+		return ""
+	return Ep2TownVoiceBank.id_for(str(SPEAKERS[parts[0]]), parts[1])
+
+
 ## True when the HUD must NOT draw this line's words: it is heard, or it has no take and the dev caption switch is off.
 static func hide_caption(id: String) -> bool:
 	return voiced(id) or not captions_for_missing_takes

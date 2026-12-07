@@ -114,7 +114,8 @@ func _ready() -> void:
 	check("arrival/overview cannot walk off the world", c._collide(Vector3(-200, 0, 500)).z <= 64)
 	# founder 2026-11-07 ("no pause climbing the hill from the cargo check"): finishing never waits for the overlook line to end
 	check("the ridge is being built behind the lake since Logan's first line", session._pb_id == "river_cover")
-	check("the overlook line is still running when he may walk on", c._talk_t > 0.0)
+	# F2 (2026-12-07): the overlook's unvoiced narration box is gone (no subtitles; the objective says it), so nothing can hold him here
+	check("nothing holds him at the overlook: he may walk on at once (" + c._hud.objective + ")", c.has_player_control() and c._hud.objective.contains("ridge"))
 	session._drive_prebuild(1.0e9)                 # the test is the frame clock: the background build, done
 	# audit 2026-11-17: the ridge needs the Sharps and has no way back, so the lake holds him here until he owns it
 	c._player_pos = Vector3(-8.0, 6.0, LogansLakeChamber.WALK_ON_Z)

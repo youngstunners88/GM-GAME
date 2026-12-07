@@ -31,6 +31,16 @@ func _lake(st: Ep2ArmoryState, after: bool) -> LogansLakeChamber:
 	return c
 
 
+## F2 (2026-12-07): the hall's scripted lines wait for each recorded take to finish (no voice cuts off another), so a phase lasts
+## at least its slots and at least its takes. Seconds to let a list of "WHO: words" lines play out, each in a `slot`-second turn.
+func _lines_secs(lines: Array, slot: float) -> float:
+	var t: float = 0.0
+	for l in lines:
+		var id: String = Ep2Speech.line_id(str(l))
+		t = maxf(t + slot, t + (Ep2Speech.pace(id, str(l)) if id != "" else slot))
+	return t
+
+
 func _advance(c: Node, seconds: float) -> void:
 	for i in int(seconds * 30.0):
 		c.step(1.0 / 30.0)
@@ -474,7 +484,11 @@ func _ready() -> void:
 	road._player_pos = road.at(road.CLAIM_S - 5.0)
 	check("the wagon holds the road until he talks", road.road_s(road._collide(road.at(road.CLAIM_S + 10.0))) <= road.CLAIM_S - 3.9)
 	check("show papers starts the claim talk", road.start_rig())
-	_advance(road, 4.3 * road.CLAIM_LINES.size() + 0.5)
+	# F2 (2026-12-07): every claim line is a recorded take now and holds for it (was a fixed 4.2 s caption): wait for the takes
+	var claim_secs: float = 0.5
+	for row in road.CLAIM_LINES:
+		claim_secs += maxf(4.3, Ep2Speech.pace(Ep2Speech.line_id("%s: %s" % [row[0], row[1]]), str(row[1])) + 0.1)
+	_advance(road, claim_secs)
 	check("the claim talk ends and the road opens", road.claim_done() and road.get_beat_name() == "SPOOK", road.get_beat_name())
 	road._player_pos = road.at(road.SPOOK_S - 20.0)
 	_advance(road, 0.2)
@@ -864,11 +878,13 @@ func _ready() -> void:
 		house.react_log.size() >= 6 and waits.size() >= house.react_log.size() - 1, str(house.react_log))
 	check("and mixed (cheer / clap / nod / look on), not strict alternating rows", clips.size() >= 2, str(clips.keys()))
 	var first_cheers: int = house.cheers_played
-	_advance(road, house.CALL_GAP * house.CALLS.size() + 2.0)
-	check("three calls inside the cooldown strike the cheer recording once, not three times on top of itself", first_cheers == 1 and house.cheers_played <= 2
-		and house.CALL_GAP < house.CHEER_COOLDOWN, "%d then %d" % [first_cheers, house.cheers_played])
+	_advance(road, _lines_secs(house.CALLS, house.CALL_GAP) + 2.0)
+	# F2: the calls are now spaced by their takes (10-14 s, longer than the 7 s cooldown), so each cheer has finished before the next
+	# call - one per call at most, never on top of itself (the old 5.8 s slots cut the auctioneer off mid-sentence)
+	check("the cheer recording never stacks on itself: once on the first call, at most once per call", first_cheers == 1
+		and house.cheers_played <= house.CALLS.size(), "%d then %d" % [first_cheers, house.cheers_played])
 	check("Jack Hammer is recognised (JACK)", road.get_beat_name() == "JACK", road.get_beat_name())
-	_advance(road, 3.9 * house.JACK_LINES.size() + 0.3)
+	_advance(road, maxf(3.9 * house.JACK_LINES.size(), _lines_secs(house.JACK_LINES, 3.9)) + 0.6)
 	if house.heist != null:
 		_heist_checks(road, house)
 	else:

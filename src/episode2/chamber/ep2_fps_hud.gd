@@ -425,13 +425,14 @@ func toast(text: String, seconds: float = 1.6, token: int = Token.NONE, always_v
 ## Every spoken line the rooms handed to `speech()` ("WHO: words"), newest last (tests read it; nothing draws it).
 var speech_log: Array[String] = []
 
-## A character's spoken line (founder 2026-11-01: no subtitles). A voiced line is heard, not read: it is logged and never drawn.
-## A line whose take is missing falls back to the old toast so the words still reach the player (see Ep2Speech).
+## A character's spoken line (founder 2026-11-01, 2026-11-22 and FIX THE SHIT F2 2026-12-06: no subtitles). It is heard, never read:
+## logged for tests and NEVER drawn. A line with no take is a test failure (tests/ep2_no_subtitles_test), not a caption; only the dev
+## switch Ep2Speech.captions_for_missing_takes (off in every build) brings the old toast back for a missing take.
 func speech(text: String, seconds: float, voiced: bool) -> void:
 	speech_log.append(text)
 	if speech_log.size() > 64:
 		speech_log.remove_at(0)
-	if not voiced:
+	if not voiced and Ep2Speech.captions_for_missing_takes:
 		toast(text, seconds)
 
 

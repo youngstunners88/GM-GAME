@@ -1092,11 +1092,11 @@ const LINES: Dictionary = {
 	},
 	"logan_handoff": {
 		"speaker": "logan",
-		"text": "The depth holds. Follow the outflow to the high ground.",
-		"seconds": 3.13,
+		"text": "Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here.",
+		"seconds": 6.905,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_outflow.ogg"
+		"path": "res://src/episode2/audio/logan/logan_handoff.ogg"
 	},
 	"logan_lp_1": {
 		"speaker": "logan",
@@ -1157,7 +1157,7 @@ const LINES: Dictionary = {
 	"logan_day88_in": {
 		"speaker": "logan",
 		"text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.",
-		"seconds": 10.605,
+		"seconds": 10.605042,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_day88_in.ogg"
@@ -1561,6 +1561,102 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/gate_chris_through.ogg"
+	},
+	"road_clerk_1": {
+		"speaker": "clerk",
+		"text": "Hold up, rider. Claim office business - licenses before the auction. Let's see the paper.",
+		"seconds": 6.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_clerk_1.ogg"
+	},
+	"road_lb_papers": {
+		"speaker": "lil_blunt",
+		"text": "Mike Dean's four. Signed and hanging on his wall. And this horse is paid for.",
+		"seconds": 5.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_lb_papers.ogg"
+	},
+	"road_officer_1": {
+		"speaker": "bald_worker",
+		"text": "Papers don't hurry a dead axle. The big ones are already taking numbers at the auction - day-eighty-eight's got everybody moving.",
+		"seconds": 7.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_officer_1.ogg"
+	},
+	"road_clerk_2": {
+		"speaker": "clerk",
+		"text": "You're in order. Ride on, and mind the birds past the bend. Something died out there.",
+		"seconds": 5.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_clerk_2.ogg"
+	},
+	"road_lb_wait": {
+		"speaker": "lil_blunt",
+		"text": "Easy now. Wait here with the others.",
+		"seconds": 2.5755,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_lb_wait.ogg"
+	},
+	"road_lb_spook": {
+		"speaker": "lil_blunt",
+		"text": "Whoa - easy, easy! It's just birds... and a whole lot of dust.",
+		"seconds": 5.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/road_lb_spook.ogg"
+	},
+	"hall_lb_jack": {
+		"speaker": "lil_blunt",
+		"text": "Eye patch, long coat... that's the face on the Sheriff's poster. Jack Hammer.",
+		"seconds": 6.005042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_lb_jack.ogg"
+	},
+	"hall_jack_stare": {
+		"speaker": "jack_hammer",
+		"text": "Keep staring, little man. I only came to hear what's shipping out after the sale.",
+		"seconds": 5.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_jack_stare.ogg"
+	},
+	"hall_jack_flee": {
+		"speaker": "jack_hammer",
+		"text": "Another day, auctioneer.",
+		"seconds": 2.1815,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_jack_flee.ogg"
+	},
+	"hall_lb_after": {
+		"speaker": "lil_blunt",
+		"text": "The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
+		"seconds": 8.105042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_lb_after.ogg"
+	},
+	"hall_doorman": {
+		"speaker": "rancher",
+		"text": "Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot.",
+		"seconds": 6.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_doorman.ogg"
+	},
+	"hall_lb_cue": {
+		"speaker": "lil_blunt",
+		"text": "The side door - they've got a wagon waiting out there!",
+		"seconds": 3.272333,
+		"start_seconds": 0.032708,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hall_lb_cue.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

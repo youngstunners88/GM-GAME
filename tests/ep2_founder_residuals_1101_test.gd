@@ -60,7 +60,9 @@ func _test_speech() -> void:
 	hud.speech("SHERIFF: " + text, 2.0, true)
 	_check("a voiced line draws no subtitle", hud.toast_text == "" and hud.speech_log.size() == 1)
 	hud.speech("SHERIFF: (silent line)", 2.0, false)
-	_check("an unvoiced line still reaches the player as a caption", hud.toast_text == "SHERIFF: (silent line)")
+	# FIX THE SHIT F2 (founder 2026-12-06, third ask): no subtitles at all. A line without a take is caught by ep2_no_subtitles_test,
+	# never drawn as a caption (this check used to assert the old caption fallback).
+	_check("an unvoiced line draws no caption either (F2: no subtitles, ever)", hud.toast_text == "")
 	# founder 2026-11-22 "remove the subtitles": town rooms ask hide_caption(), which keeps a missing take silent unless the dev switch is on
 	_check("town captions are off by default (no caption for a voiced line, none for a missing take)",
 		not Ep2Speech.captions_for_missing_takes and Ep2Speech.hide_caption(voiced_id) and Ep2Speech.hide_caption("no_such_line"))
@@ -653,7 +655,11 @@ func _test_lake_horse() -> void:
 		c.step(1.0 / 60.0)
 	c.set_move_input(Vector2.ZERO)
 	_check("after the talk, E beside the horse mounts it", c.can_mount_horse() and c.start_rig() and c.is_riding_horse())
-	for i in 60:
+	# F7 (2026-12-07): the horse first walks forward to him and stands side-on, then he swings up
+	for i in 60 * 14:
+		c.step(1.0 / 60.0)
+		if c._mount_t < 0.0: break
+	for i in 30:
 		c.step(1.0 / 60.0)
 	_check("...his eye rises into the saddle", c.eye_height > 2.0)
 	var before: Vector3 = horse.position

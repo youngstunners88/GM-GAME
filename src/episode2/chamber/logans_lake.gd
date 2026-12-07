@@ -21,7 +21,7 @@ const CARGO_PUSH_END := 1.40
 const CARGO_SPLASH_X := 2.70
 const CARGO_OUTFLOW_CUT := 3.45
 const CARGO_SHOT_SECONDS := 7.5
-const CARGO_HANDOFF_LINE := "LOGAN: The depth holds. Follow the outflow to the high ground."
+const CARGO_HANDOFF_LINE := "LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."   # = his recorded take logan_handoff (F2)
 const OVERLOOK := Vector3(-8, 6, 61)
 ## Logan's lesson, three plain sentences for someone who has never heard of liquidity (founder 2026-11-15: "more to say about Liquidity Providing to
 ## help newbies understand in 3 sentences"): what a liquidity provider is, what still deep water buys you, and what the providers get and must not do.
@@ -100,7 +100,13 @@ const WALK_ON_Z := 63.4                            # the top of the overlook pat
 const HORSE_WALK := 2.2                           # m/s, a brisk walk to the water (about 9 s from the shore end of the trail)
 const HORSE_CLIP_SPEED := 1.9                     # ground m/s of horse_walk at speed_scale 1 (same clip as the trail)
 const HORSE_REACH := 8.4                          # how close E mounts him: he drinks in the shallows (x 3.75), the bank path ends at x = -4.1
-const HORSE_BACK_SPEED := 4.0                     # m/s he steps back out of the water to the bank when E mounts him
+## F7 (FIX THE SHIT, founder 2026-12-06: "the horse should gently walk to Lil Blunt and let him mount. Not fucking reverse!!!!"). E no
+## longer slides the horse backwards out of the shallows (the old HORSE_BACK_SPEED step-back): it turns and walks FORWARD to stand beside
+## him, side-on with the stirrup (its left flank) toward him, and he swings up from there.
+const HORSE_TURN_RATE := 1.6                      # rad/s: a calm walking turn
+const MOUNT_STAND_R := 1.15                       # where the horse stops: this far from him, on the side it came from
+const MOUNT_SWING := 0.7                          # seconds for him to swing up once it stands beside him
+const MOUNT_COME_MAX := 14.0                      # seconds: a horse that cannot reach him (blocked) lets him up where it stands
 const MOUNTED_EYE := 2.18
 const MOUNTED_SPEED := 6.0
 const SADDLE_HEIGHT := 1.28
@@ -119,6 +125,7 @@ var _mount_t: float = -1.0
 var _mount_from: Vector3 = Vector3.ZERO
 var _mount_horse_from: Vector3 = Vector3.ZERO
 var _mount_to: Vector3 = Vector3.ZERO
+var _mount_phase: String = ""                     # "come" (the horse walks to him), then "swing" (he gets up)
 var _mount_dur: float = 0.6
 var _foot_speed: float = 3.4
 
@@ -438,8 +445,8 @@ func _say(text: String, seconds: float) -> void:
 			AudioManager.play_voice(id,stream)
 			seconds = stream.get_length()+Ep2Speech.GAP
 			voiced = true
-	_dialogue_panel.visible = not voiced
-	if _hud != null: _hud.speech(text, seconds, true)   # logged for tests; the box above is the only unvoiced caption
+	_dialogue_panel.visible = not voiced and Ep2Speech.captions_for_missing_takes   # F2: no subtitle box, ever (dev switch only)
+	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
 
 func _gesture(name: String, seconds: float) -> void:
@@ -467,8 +474,7 @@ func _on_beat_entered(b: int) -> void:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen while he walks the shore trail
 			_hud.objective = "Follow the shore trail to the river overlook."
 		Beat.OVERLOOK:
-			_hud.objective = "Day-88 river · climb to the ridge."
-			_say("The shipment is downstream. Climb to the ridge to cover it.", 4.0)
+			_hud.objective = "Day-88 river · climb to the ridge."   # F2: the objective says it; the old unvoiced narration box is gone
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there
@@ -1023,14 +1029,8 @@ func _tick_horse(delta: float) -> void:
 		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * 1.5)
 	match _horse_state:
 		"lead":
-			var to: Vector3 = HORSE_DRINK - Vector3(_horse.position.x, 0, _horse.position.z)
-			to.y = 0.0
-			if to.length() < 0.08:
+			if _walk_horse_to(HORSE_DRINK, delta):
 				_horse_state = "drink"
-			else:
-				var step: Vector3 = to.normalized() * minf(to.length(), HORSE_WALK * delta)
-				_place_horse(_horse.position + step, lerp_angle(_horse.rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0)))
-				_set_horse_clip("horse_walk", HORSE_WALK / HORSE_CLIP_SPEED)
 		"hurt", "gone", "dead":
 			pass
 		"drink":
@@ -1049,16 +1049,33 @@ func _tick_horse(delta: float) -> void:
 				_ripples.touch(horse_forefeet() + side, 0.45)
 				_ripples.touch(horse_forefeet() - side, 0.35)
 		"ridden":
-			if _mount_t >= 0.0:
-				# he swings up as the horse steps back from the water onto the bank path: both meet at `_mount_to`
+			if _mount_t >= 0.0 and _mount_phase == "come":
+				# F7: he waits; the horse walks forward to the stand point beside him, then turns side-on, stirrup toward him
 				_mount_t += delta
-				var k: float = clampf(_mount_t / _mount_dur, 0.0, 1.0)
+				_player_pos = Vector3(_mount_from.x, _player_pos.y, _mount_from.z)
+				if _walk_horse_to(_mount_to, delta, 0.12) or _mount_t > MOUNT_COME_MAX:
+					var u: Vector3 = Vector3(_mount_from.x - _horse.position.x, 0, _mount_from.z - _horse.position.z)
+					var want: float = atan2(u.z, -u.x) if u.length() > 0.01 else _horse.rotation.y
+					var diff: float = wrapf(want - _horse.rotation.y, -PI, PI)
+					if absf(diff) > 0.06 and _mount_t <= MOUNT_COME_MAX:
+						_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), _horse.rotation.y + clampf(diff, -HORSE_TURN_RATE * delta, HORSE_TURN_RATE * delta))
+						_set_horse_clip("horse_walk", 0.45)
+					else:
+						_mount_phase = "swing"
+						_mount_t = 0.0
+						_mount_to = Vector3(_horse.position.x, 0, _horse.position.z)
+						_set_horse_clip("horse_stand", 1.0)
+			elif _mount_t >= 0.0:
+				# he swings up onto the standing horse
+				_mount_t += delta
+				var k: float = clampf(_mount_t / MOUNT_SWING, 0.0, 1.0)
 				var e: float = k * k * (3.0 - 2.0 * k)
 				_player_pos = Vector3(_mount_from.x, _player_pos.y, _mount_from.z).lerp(Vector3(_mount_to.x, _player_pos.y, _mount_to.z), e)
-				_place_horse(_mount_horse_from.lerp(_mount_to, e), _horse.rotation.y)
-				_set_horse_clip("horse_walk", 0.6)
+				_set_horse_clip("horse_stand", 1.0)
+				eye_height = move_toward(eye_height, MOUNTED_EYE, delta * 2.4)
 				if k >= 1.0:
 					_mount_t = -1.0
+					_mount_phase = ""
 			else:
 				var moved: Vector3 = Vector3(_player_pos.x - _horse.position.x, 0, _player_pos.z - _horse.position.z)
 				var yaw: float = _horse.rotation.y
@@ -1070,7 +1087,7 @@ func _tick_horse(delta: float) -> void:
 					_set_horse_clip("horse_walk", clampf(speed / HORSE_CLIP_SPEED, 0.4, 3.8))
 				else:
 					_set_horse_clip("horse_stand", 1.0)
-			eye_height = move_toward(eye_height, MOUNTED_EYE, delta * 2.4)
+				eye_height = move_toward(eye_height, MOUNTED_EYE, delta * 2.4)
 		_:
 			_set_horse_clip("horse_graze", 0.55)
 			if not _riding:
@@ -1106,11 +1123,35 @@ func _mount() -> void:
 	_horse_state = "ridden"
 	_mount_from = _player_pos
 	_mount_horse_from = _horse.position
-	_mount_to = _collide(Vector3(_horse.position.x, _player_pos.y, _horse.position.z))
-	# from the shallows he walks back to the bank, not a 0.6 s slide
-	_mount_dur = clampf(Vector2(_mount_to.x - _horse.position.x, _mount_to.z - _horse.position.z).length() / HORSE_BACK_SPEED, 0.6, 1.6)
+	# F7: the horse comes to him. It stops MOUNT_STAND_R from him on the side it is coming from (never through him), on his ground.
+	var side: Vector3 = Vector3(_horse.position.x - _player_pos.x, 0, _horse.position.z - _player_pos.z)
+	if side.length() < 0.05:
+		side = Vector3(1, 0, 0)
+	_mount_to = _collide(Vector3(_player_pos.x, _player_pos.y, _player_pos.z) + side.normalized() * MOUNT_STAND_R)
+	_mount_to.y = 0.0
+	_mount_phase = "come" if side.length() > MOUNT_STAND_R + 0.3 else "swing"
+	if _mount_phase == "swing":
+		_mount_to = Vector3(_horse.position.x, 0, _horse.position.z)
 	_mount_t = 0.0
 	walk_speed = MOUNTED_SPEED
+
+
+## Walks the horse FORWARD toward `target` on the ground (F6/F7): it turns as it goes, slows for a sharp turn and turns on the spot
+## close in, and never travels backwards or sideways. Real walk gait (horse_walk at its stride speed). True once it is there.
+func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08) -> bool:
+	var hp := Vector3(_horse.position.x, 0, _horse.position.z)
+	var to := Vector3(target.x - hp.x, 0, target.z - hp.z)
+	if to.length() < arrive_r:
+		return true
+	var yaw: float = _horse.rotation.y
+	var diff: float = wrapf(atan2(to.x, to.z) - yaw, -PI, PI)
+	yaw += clampf(diff, -HORSE_TURN_RATE * delta, HORSE_TURN_RATE * delta)
+	var k: float = clampf(cos(diff), 0.25 if to.length() > 0.8 else 0.0, 1.0)
+	var fwd := Vector3(sin(yaw), 0, cos(yaw))
+	var step: float = minf(HORSE_WALK * k * delta, to.length())
+	_place_horse(hp + fwd * step, yaw)
+	_set_horse_clip("horse_walk", maxf(HORSE_WALK * k, 0.6) / HORSE_CLIP_SPEED)
+	return false
 
 
 func _dismount() -> void:
@@ -1158,7 +1199,7 @@ func arrive_from_trail(mounted: bool) -> void:
 		return
 	if armory.horse_is_sound() and _horse_state in ["hurt", "gone"]:     # Dude has seen to it since
 		_horse.visible = true
-		_horse_state = "drink"
+		_horse_state = "lead"                   # F6: it walks to the water and drinks there, not where it stood
 	if mounted:
 		_riding = true
 		_horse_state = "ridden"
@@ -1321,7 +1362,7 @@ func _tick_salve(delta: float) -> void:
 	if _salve_t >= 3.0:
 		_salve_t = -1.0
 		armory.treat_horse()
-		_horse_state = "drink"                      # patched up: it walks its nose back down to the water, rideable again
+		_horse_state = "lead"                       # F6: patched up, it WALKS to the water and drinks there (it used to lower its head where it stood)
 		if _beat == Beat.ROAD:
 			_road_objective()
 
