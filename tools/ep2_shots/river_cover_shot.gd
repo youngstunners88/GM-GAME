@@ -39,7 +39,7 @@ func _ready() -> void:
 		for folk in [c._rich, c._utah]:
 			if folk._anim != null:
 				folk._anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		for frame in 1350:
+		for frame in 1800:                         # (F10: they let go, turn, then speak - the receipt comes later than before)
 			c.step(1.0 / 30.0)
 			for folk in [c._rich, c._utah]:
 				if folk._anim != null:

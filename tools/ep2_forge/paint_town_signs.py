@@ -22,7 +22,47 @@ FONT_CANDIDATES = [
 ]
 WORDS = {"CERTIFICATES": "CERTIFICATES", "SALOON": "SALOON", "TREASURY": "TREASURY", "GENERAL": "GENERAL STORE", "HOTEL": "HOTEL",
          "ASSAY": "ASSAY OFFICE", "AUCTIONS": "AUCTIONS", "STATS": "STATS", "RESERVE": "RESERVE", "FORTKNOX": "FORT KNOX",
-         "ARMS": "RICH & UTAH ARMS", "JAIL": "JAILHOUSE"}
+         "ARMS": "RICH & UTAH ARMS", "JAIL": "JAILHOUSE",
+         # FIX THE SHIT F5 + F12 (founder 2026-12-06): the Stockpile header and every auction sign as painted boards, never Label3D text
+         "STOCKPILE": "STOCKPILE", "AUCTIONHOUSE": "AUCTION HOUSE", "AUCTIONGROUNDS": "AUCTION GROUNDS - NUMBERS TAKEN HERE",
+         "CLAIMOFFICE": "CLAIM OFFICE - LICENSES CHECKED", "POT": "THE WEEK'S POT - GOLD + BITCOIN", "XAUT": "XAUT",
+         "GOLDRUSH": "GOLD RUSH AUCTION", "THISWEEK": "THIS WEEK'S CLAIM"}
+# notices: hand-lettered dark ink on an old paper sheet pinned to a board (sign_<KEY>.png, any aspect)
+NOTICES = {"NOTICE_CLAIM": ["THIS WEEK'S CLAIM", "SEVEN DAYS - ONE POOL", "GOLD IN - XAUT OUT, PRO-RATA", "NUMBERS TAKEN AT THE DOOR"]}
+# long boards are painted wider (same 180 px height, so the letters stay the town's size); the game sizes the quad by this aspect
+WIDTHS = {"AUCTIONGROUNDS": 2048, "CLAIMOFFICE": 1792, "POT": 1792, "XAUT": 512, "GOLDRUSH": 1280}
+
+
+def notice(lines, w=768, h=560, seed=0, font_file=None):
+    """An old paper sheet, dark ink lettering, foxed edges (the notice board's posted terms)."""
+    rng = random.Random(seed)
+    im = Image.new("RGB", (w, h), (214, 196, 156))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            edge = min(x, y, w - 1 - x, h - 1 - y)
+            n = rng.random() * 12 - 6 - max(0, 30 - edge) * 1.2
+            r, g, b = px[x, y]
+            px[x, y] = (max(0, int(r + n)), max(0, int(g + n * 0.95)), max(0, int(b + n * 0.85)))
+    d = ImageDraw.Draw(im)
+    d.rectangle([24, 24, w - 25, h - 25], outline=(70, 50, 32), width=3)
+    y = 52
+    for i, line in enumerate(lines):
+        size = 64 if i == 0 else 40
+        font = ImageFont.truetype(font_file, size)
+        while d.textlength(line, font=font) > w - 90 and size > 20:
+            size -= 2
+            font = ImageFont.truetype(font_file, size)
+        tw = d.textlength(line, font=font)
+        d.text(((w - tw) / 2, y), line, font=font, fill=(38, 24, 14))
+        y += size + (40 if i == 0 else 28)
+        if i == 0:
+            d.line([(w * 0.2, y - 20), (w * 0.8, y - 20)], fill=(70, 50, 32), width=3)
+    for _ in range(40):                    # foxing
+        cx, cy = rng.randrange(w), rng.randrange(h)
+        rr = rng.randrange(3, 14)
+        d.ellipse([cx, cy, cx + rr, cy + rr], fill=(190, 160, 112))
+    return im
 
 
 def font_path(override=None):
@@ -81,8 +121,13 @@ def main():
     for i, (key, text) in enumerate(WORDS.items()):
         if args.keys and key not in args.keys:
             continue
-        board(text, seed=i, font_file=chosen).save(out / f"sign_{key}.png")
+        board(text, w=WIDTHS.get(key, 1024), seed=i, font_file=chosen).save(out / f"sign_{key}.png")
         print("sign", key, "->", chosen)
+    for key, lines in NOTICES.items():
+        if args.keys and key not in args.keys:
+            continue
+        notice(lines, font_file=chosen).save(out / f"sign_{key}.png")
+        print("notice", key, "->", chosen)
 
 
 if __name__ == "__main__":

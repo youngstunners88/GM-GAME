@@ -301,16 +301,52 @@ func _solid(cx: float, cz: float, hx: float, hz: float) -> void:
 	_rects.append(Rect2(cx - hx, cz - hz, hx * 2.0, hz * 2.0))
 
 
-func _label(text: String, pos: Vector3, yaw: float, size: int, color: Color = Color(0.98, 0.84, 0.46)) -> void:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = size
-	l.pixel_size = 0.008
-	l.modulate = color
-	l.outline_modulate = Color(0.12, 0.06, 0.02)
-	l.position = pos
-	l.rotation.y = yaw
-	add_child(l)
+## Two gooseneck lanterns over a facade board, lighting its paint at dusk as a real sign is lit (the old Label3D glowed by itself; a painted
+## board in the evening shade went dark - F12 capture). `width` the board's, `energy` the pair's light.
+func _sign_lamps(board: Node3D, width: float, energy: float) -> void:
+	if board == null:
+		return
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color(0.14, 0.13, 0.12)
+	iron.metallic = 0.6
+	iron.roughness = 0.6
+	var glass := StandardMaterial3D.new()
+	glass.albedo_color = Color(1.0, 0.8, 0.5)
+	glass.emission_enabled = true
+	glass.emission = Color(1.0, 0.72, 0.38)
+	glass.emission_energy_multiplier = 2.0
+	var h: float = 0.7 + width * 0.0                 # above the board's top edge
+	for x in [-width * 0.3, width * 0.3]:
+		var arm := MeshInstance3D.new()
+		var am := BoxMesh.new()
+		am.size = Vector3(0.04, 0.04, 0.6)
+		arm.mesh = am
+		arm.material_override = iron
+		arm.position = Vector3(x, h, 0.3)
+		board.add_child(arm)
+		var lamp := MeshInstance3D.new()
+		var lm := BoxMesh.new()
+		lm.size = Vector3(0.16, 0.2, 0.16)
+		lamp.mesh = lm
+		lamp.material_override = glass
+		lamp.position = Vector3(x, h - 0.12, 0.6)
+		board.add_child(lamp)
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.74, 0.42)
+		o.light_energy = energy
+		o.omni_range = width * 0.55
+		o.position = Vector3(x, h - 0.3, 0.75)
+		board.add_child(o)
+
+
+## A painted board (Ep2PaintedSign, F12): never a floating Label3D.
+func _sign(key: String, width: float, pos: Vector3, yaw: float, hang: bool = false, chain: float = 0.5) -> Node3D:
+	var b: Node3D = Ep2PaintedSign.board(key, width, hang, chain)
+	if b != null:
+		b.position = pos
+		b.rotation.y = yaw
+		add_child(b)
+	return b
 
 
 func _light(pos: Vector3, energy: float, rng: float, color: Color = Color(1.0, 0.68, 0.36)) -> OmniLight3D:
@@ -350,21 +386,13 @@ func _shell() -> void:
 	_xaut_crate = _kit_piece("Auc_Strongbox", XAUT_CRATE_POS, -0.3)              # mirrored with it (C9): angled to the room
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
-	_label("XAUT", XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3, 28)
+	_sign("XAUT", 0.5, XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3)
 	_dress_c11()
-	_label("AUCTION HOUSE", Vector3(0, 10.55, Z0 - 0.2), PI, 150)
-	var banner: MeshInstance3D = MeshInstance3D.new()
-	var quad := BoxMesh.new()
-	quad.size = Vector3(7.0, 0.95, 0.04)
-	banner.mesh = quad
-	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = Color(0.45, 0.06, 0.05)
-	cloth.roughness = 0.9
-	banner.material_override = cloth
-	banner.position = Vector3(0, 7.85, Z0 - 0.16)
-	add_child(banner)
-	_label("GOLD RUSH AUCTION", Vector3(0, 7.85, Z0 - 0.2), PI, 72)
-	_label("THIS WEEK'S CLAIM", Vector3(0, 6.5, STAGE_Z0 - 0.4), PI, 64)
+	# F12 (founder 2026-12-06, image5): painted boards in the town's style, lit like the wood round them - the floating Label3D text and the
+	# flat red cloth read as plastic. The header board on the facade; the second sign hangs on chains under it.
+	_sign_lamps(_sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), 7.0, 3.0)     # under the false front's cornice, clear of it
+	_sign_lamps(_sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45), 6.0, 1.6)
+	_sign("THISWEEK", 4.4, Vector3(0, 6.5, STAGE_Z0 - 0.4), PI)
 	# the stage key from the truss and two chandelier pools; the porch lamps; the windows glow by their own emission
 	var key := SpotLight3D.new()
 	key.position = Vector3(0, 6.9, 17.0)
@@ -429,7 +457,7 @@ func _shell() -> void:
 func _furnish() -> void:
 	_kit_piece("Auc_Lectern", Vector3(-0.85, STAGE_H, 25.5))
 	_kit_piece("Auc_ClaimBoard", Vector3(-W * 0.5 + 0.22, 0.9, 19.4), -PI * 0.5)
-	_label("THIS WEEK'S CLAIM\nSEVEN DAYS · ONE POOL\nGOLD IN · XAUT OUT, PRO-RATA\nNUMBERS TAKEN AT THE DOOR", Vector3(-W * 0.5 + 0.36, 3.05, 19.4), PI * 0.5, 30)
+	_sign("NOTICE_CLAIM", 1.3, Vector3(-W * 0.5 + 0.36, 3.05, 19.4), PI * 0.5)        # the posted terms: ink on a pinned sheet
 	if ResourceLoader.exists(POSTER):
 		var poster := Sprite3D.new()
 		poster.texture = load(POSTER)

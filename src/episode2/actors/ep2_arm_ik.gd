@@ -24,6 +24,11 @@ var shortfall: float = 0.0
 ## A rig with other bone names (Rich keeps the founder's UE skeleton: upperarm_r, lowerarm_r, hand_r, pelvis) names its
 ## [arm, forearm, hand, hips] here; empty = the Meshy names built from `side`.
 var bone_names: PackedStringArray = PackedStringArray()
+## F10 (founder 2026-12-06, the dock carry): the point of the hand to put ON the target, in the hand bone's own frame (skeleton units) -
+## the palm's measured centre (Ep2SpatialFit.bone_local_points), not the wrist joint 10 cm short of it. ZERO = the wrist, as before.
+var palm_local: Vector3 = Vector3.ZERO
+var _palm_b: Basis = Basis.IDENTITY             # the hand's drawn basis (skeleton space) from the last solve
+var _palm_frame: int = -100
 
 
 ## The hand as the clip drew it this frame, before this solve touched it (world). A prop that will go onto the hand reads this, never the
@@ -83,6 +88,10 @@ func _process_modification() -> void:
 	var l1: float = s.distance_to(e0)
 	var l2: float = e0.distance_to(h0)
 	var t: Vector3 = inv_xf * target_world
+	if palm_local != Vector3.ZERO:
+		# the wrist goes where the palm then lands on the target: the hand's turn from the last solve (it changes little a frame), else the clip's
+		var hb: Basis = _palm_b if Engine.get_process_frames() - _palm_frame <= 2 else sk.get_bone_global_pose(h).basis
+		t -= hb * palm_local
 	# Coherent mode blends the TARGET, not the bones: the hand goes in a straight line from where the clip drew it to the target and the
 	# arm is solved fully on the way. Blending the two arms' rotations by `influence` swept Rich's hand across his chest 14-15 cm a frame
 	# as the reach eased in (the half-way arm is neither arm, measured 2026-12-07).
@@ -144,6 +153,9 @@ func _process_modification() -> void:
 	_aim(sk, f, h, cur_f.slerp(want_f, w))
 	if hand_weight > 0.001:
 		_turn_hand(sk, f, h, inv_xf)
+	if palm_local != Vector3.ZERO:
+		_palm_b = sk.get_bone_global_pose(h).basis
+		_palm_frame = Engine.get_process_frames()
 
 
 ## The hand turned to `hand_basis` (world) by `hand_weight`, under its forearm as drawn.

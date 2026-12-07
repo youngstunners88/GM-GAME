@@ -98,6 +98,7 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 				if b != null and String(b.name).begins_with("Block_"):
 					walls.append_array(_rect_walls(Vector2(b.position.x, b.position.z), Vector2(absf(b.scale.x), absf(b.scale.z)), xf))
 		dress(sp)
+		_header(sp)
 		_embers(sp)
 		stockpile_drawn = true
 		if ResourceLoader.exists(WORKS):
@@ -204,12 +205,46 @@ static func dress(n: Node) -> void:
 				ink.roughness = 0.95
 				ink.cull_mode = BaseMaterial3D.CULL_DISABLED              # a flat painted word: seen from the front whatever its winding
 				mat = ink
+			elif nm.begins_with("tripo_") and src is StandardMaterial3D:
+				mat = shell_mat(src as StandardMaterial3D)
 			elif nm in ["SP_Gold", "Stockpile_Gold"]:
 				mat = gold()
 			elif nm == "SP_Dirt":
 				mat = heap_dirt()
 			if mat != null:
 				m.set_surface_override_material(i, mat)
+
+
+## F5 (founder 2026-12-06 "the Stockpile looks trash next to the C4 works"): the Tripo shell keeps its shape and its painted colours,
+## but takes the works' own plank grain (PLANK_TEX, as SW_Planks; world triplanar on UV2, multiplied in) - its single soft baked atlas
+## read as a smeared dark box beside the crisp plank works - and is lifted to the works' exposure.
+const SHELL_LIFT := Color(1.95, 1.8, 1.65)
+const SHELL_GRAIN := 0.4                 # timber grain repeats per metre
+static func shell_mat(src: StandardMaterial3D) -> StandardMaterial3D:
+	var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
+	m.albedo_color = src.albedo_color * SHELL_LIFT
+	m.roughness = 0.9
+	m.metallic = 0.0
+	if ResourceLoader.exists(Ep2GoldTown.PLANK_TEX):
+		m.detail_enabled = true
+		m.detail_albedo = load(Ep2GoldTown.PLANK_TEX)          # the works' own planks (SW_Planks)
+		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		m.uv2_triplanar = true
+		m.uv2_world_triplanar = true
+		m.uv2_scale = Vector3.ONE * SHELL_GRAIN
+	return m
+
+
+## F5: the STOCKPILE header as the town's painted board (Ep2PaintedSign), over the shell's blurred baked one, a little proud of it.
+const HEADER_AT := Vector3(-0.3, 5.1, 0.05)
+const HEADER_W := 7.4
+static func _header(sp: Node3D) -> void:
+	var b: Node3D = Ep2PaintedSign.board("STOCKPILE", HEADER_W)
+	if b != null:
+		b.name = "StockpileHeader"
+		b.position = HEADER_AT
+		sp.add_child(b)
 
 
 static var _dirt: StandardMaterial3D = null
