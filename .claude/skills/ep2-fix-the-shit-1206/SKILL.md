@@ -20,8 +20,8 @@ gate is not proof; a capture from the player's eye on the real play path is.
 
 | # | Item | Owning skills | Repeat | State |
 |---|---|---|---|---|
-| F1 | Tofu "numbers" (image3) | `ep2-ui-glyph-coverage` | yes | open: root cause confirmed (HUD Bookman has 98 glyphs; 13 used chars missing) |
-| F2 | No subtitles; Clerk speaks | `ep2-speech-no-subtitles`, `ep2-voice-id-lock`, `ep2-voice-duck` | twice | open |
+| F1 | Tofu "numbers" (image3) | `ep2-ui-glyph-coverage` | yes | **LIVE** `2026-12-07-635bfa0` (DejaVu fallback on every UI font + gate `ep2_ui_glyph_coverage_test`), not founder-verified |
+| F2 | No subtitles; Clerk speaks | `ep2-speech-no-subtitles`, `ep2-voice-id-lock`, `ep2-voice-duck` | twice | IN CODE: PR #117 (12 new takes, captions only for missing takes, auctioneer no longer cut off; gate `ep2_no_subtitles_test`) |
 | F3 | Miners: louder, grips, dug ground (image1) | `ep2-voice-duck`, `ep2-prop-contact-animation`, `ep2-spatial-fit-proof` | partly | open |
 | F4 | Rich faces Lil Blunt, not spastic (image2) | `ep2-bone-jitter-probe`, `ep2-armory-guns` | yes (B6) | open |
 | F5 | Stockpile depot matches the C4 works | `ship-visual-proof`, `ep2-town-cad-furniture` | yes | open |
