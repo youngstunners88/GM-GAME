@@ -10,6 +10,7 @@ extends SkeletonModifier3D
 ##   * each upper-body bone's skeleton-space orientation is followed frame to frame;
 ##   * a CUT is a frame whose orientation is far from where the bone's own last turn predicted it (a smooth reach, however fast, changes
 ##     its turn a little each frame; a cut does not - a speed or ratio test either froze fast reaches or let small cuts through, measured);
+##     a SPIKE (off by twice what it was off last frame) holds the whole skeleton, a steady deviation holds only its own bone (F4 2026-12-07);
 ##   * at a cut the bone keeps the orientation it was drawn with and remembers the difference as an OFFSET, which a critically damped
 ##     spring (OMEGA) then takes to nothing starting from rest, so a cut becomes an ease-in-ease-out instead of a pop (an exponential decay
 ##     starts at full speed: that first frame still read as a pop, measured);
@@ -22,8 +23,11 @@ extends SkeletonModifier3D
 
 ## The bones it follows, by bone-name key.
 const KEYS: PackedStringArray = ["hand", "forearm", "arm", "shoulder", "head", "neck", "spine", "hips"]
-const OMEGA := 10.0                   # the offset spring's natural frequency (1/s): a 30 deg cut eases out in about 0.4 s, at most 110 deg/s
+const OMEGA := 8.0                    # the offset spring's natural frequency (1/s): a 30 deg cut eases out in about 0.5 s, at most ~90 deg/s (10: a re-keyed offset pulled his forearm 7 deg in a frame, measured)
 const CUT_DEG_S := 120.0              # a frame off its predicted orientation by more than this (deg/s x the frame) is a cut
+const CUT_MIN_DEG := 4.0              # ... and never under this: at a fast frame rate a walk's own 2-3.5 deg wobble counted as a cut every
+                                      # frame for a second, each cut carried the old turn on, and his leaning body lagged 18 cm short of the
+                                      # Sharps (measured)
 const LOOK_MAX_DEG := 55.0
 const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 
@@ -44,6 +48,12 @@ var _off0: PackedVector3Array = PackedVector3Array()
 var _vel0: PackedVector3Array = PackedVector3Array()
 var _turn0: Array[Quaternion] = []
 var _frame: int = -1
+## Each bone's deviation from its prediction last frame (and at this frame's start). A cut keeps the bone's old turn for its prediction,
+## so a slow change of speed read the same 5-7 deg off it frame after frame - a "cut" every frame for 20 frames, and his hips carried a
+## stale 19 deg offset (measured). A cut is a SPIKE: off by the threshold AND by twice what the bone was off last frame; a steady
+## deviation is the bone's new motion and passes (and re-learns its turn).
+var _dev: PackedFloat32Array = PackedFloat32Array()
+var _dev0: PackedFloat32Array = PackedFloat32Array()
 const SETTLE_FRAMES := 3
 var _settle: int = SETTLE_FRAMES
 var _primed: bool = false
@@ -116,31 +126,43 @@ func _process_modification() -> void:
 			_off[i] = Vector3.ZERO
 			_vel[i] = Vector3.ZERO
 			_turn[i] = Quaternion.IDENTITY
-		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate()
+		_dev.resize(n); _dev.fill(0.0)
+		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate(); _dev0 = _dev.duplicate()
 		_frame = now
 		_primed = true
 		return
 	if now != _frame:
 		_frame = now
 		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate()
+		_dev0 = _dev.duplicate()
 	# what the writers drew this pass, in skeleton space, with no offsets (each bone's offset is its own, in skeleton space)
 	var incoming: Array[Quaternion] = []
 	incoming.resize(n)
 	var raw: Dictionary = {}
-	var cut: bool = false
+	var cut: bool = false                   # a SPIKE somewhere: the whole skeleton carries on as drawn
+	var own_cut: Array[bool] = []           # this bone alone is off its prediction (a steady change of speed: only it is held)
+	own_cut.resize(n)
+	own_cut.fill(false)
+	if _dev.size() != n:
+		_dev.resize(n); _dev.fill(0.0)
+		_dev0 = _dev.duplicate()
 	for i in n:
 		incoming[i] = _global_rot(sk, _bones[i], raw)
 		# a clip switch moves many bones at once, a few degrees each can add up to a 7 cm hand jump (measured): one bone off its prediction
 		# makes the frame a cut for the whole skeleton
-		if not cut and (_turn0[i] * _in0[i]).normalized().angle_to(incoming[i]) > deg_to_rad(CUT_DEG_S) * dt:
-			cut = true
+		var dev: float = (_turn0[i] * _in0[i]).normalized().angle_to(incoming[i])
+		_dev[i] = dev
+		if dev > deg_to_rad(maxf(CUT_DEG_S * dt, CUT_MIN_DEG)):
+			own_cut[i] = true
+			if dev > 2.0 * _dev0[i]:
+				cut = true
 	var drawn: Dictionary = {}
 	for i in n:
 		var b: int = _bones[i]
 		var cur: Quaternion = incoming[i]
 		var off: Vector3 = _off0[i]
 		var vel: Vector3 = _vel0[i]
-		if cut:
+		if cut or own_cut[i]:
 			# every bone carries on from where it was drawn, at its own last turn; the difference to what came in goes into its offset
 			var keep: Quaternion = (_turn0[i] * _rotq(off) * _in0[i]).normalized()
 			off = _rotv(keep * cur.inverse())

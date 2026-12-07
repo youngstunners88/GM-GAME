@@ -99,7 +99,7 @@ func _ready() -> void:
 		rec["player"] = c._player_pos
 		var iks := ""
 		for ch in sk.get_children():
-			if ch is Ep2ArmIK: iks += "%s%.2f" % [(ch as Ep2ArmIK).side[0], (ch as Ep2ArmIK).influence]
+			if ch is Ep2ArmIK: iks += "%s%.2f" % [(ch as Ep2ArmIK).side[0], (ch as Ep2ArmIK)._rw()]
 		rec["ik"] = iks
 		rec["clip"] = rich.current_clip() + "/" + str(rich.anim_player().current_animation)
 		rec["unit"] = sk.global_basis.get_scale().y

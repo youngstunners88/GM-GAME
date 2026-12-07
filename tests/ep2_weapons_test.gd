@@ -509,7 +509,7 @@ func _test_case_takeout() -> void:
 			# and the start of the put-back, where the solve eases instead of switching; the drawn contact is measured on real frames in
 			# ep2_spatial_fit_test "hand_contact_right")
 			var seated: bool = case._seat == Ep2SharpsCase.SEAT_HAND or (case._seat == Ep2SharpsCase.SEAT_SLIDE and case._seat_w >= 0.999)
-			if ik == null or ((ik.influence < 0.99 or ik.target_world.distance_to(grip) > 0.001) and not seated):
+			if ik == null or (((ik.reach_weight if ik.reach_weight >= 0.0 else ik.influence) < 0.99 or ik.target_world.distance_to(grip) > 0.001) and not seated):
 				hand_off += 1
 		if was_free and not case.rifle.visible and intro.stage == Ep2ArmoryIntro.Stage.SHARPS_REACH:
 			at_chest = 0.0

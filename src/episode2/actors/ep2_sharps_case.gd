@@ -28,8 +28,8 @@ const REACH_SPOT := Vector3(2.16, 0.0, -5.45)   # where he stands to reach in: b
 ## How far his spine leans toward the right hand's target (radians at full reach): the open lid's pull is high over the far edge.
 const REACH_LEAN := 0.40
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
-const OUT := {"to_pull": 0.5, "lid": 1.0, "to_grip": 1.5, "lift": 2.1, "to_chest": 2.9}
-const BACK := {"to_case": 1.05, "down": 1.65, "to_pull": 2.15, "lid": 2.75, "let_go": 3.7}   # F4: let_go 3.25 -> 3.7 (the stage is 3.8 s): his arm dropped from the lid 16-18 deg a frame
+const OUT := {"to_pull": 0.6, "lid": 1.0, "to_grip": 1.5, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame)
+const BACK := {"to_case": 0.95, "down": 1.55, "to_pull": 2.15, "lid": 2.65, "let_go": 3.7}   # F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved
@@ -124,6 +124,7 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 			names.append(sk.get_bone_name(b))
 		ik.bone_names = names
 		ik.influence = 0.0
+		ik.reach_weight = 0.0
 		ik.coherent = true                       # F4: no twist flips (see Ep2ArmIK.coherent)
 		sk.add_child(ik)
 		_ik[side] = ik
@@ -203,6 +204,8 @@ func settle() -> void:
 	_set_lid(0.0)
 	for ik in _ik.values():
 		(ik as Ep2ArmIK).influence = 0.0
+		(ik as Ep2ArmIK).reach_weight = 0.0
+		(ik as Ep2ArmIK).hand_weight = 0.0
 		(ik as Ep2ArmIK).reaching = false
 	_played = ""
 
@@ -258,7 +261,8 @@ func _setdown(t: float) -> void:
 	if t < rel:
 		w = _ease(t / rel)
 	else:
-		w = 1.0 - _ease((t - rel) / maxf(Ep2ArmoryIntro.SETDOWN_TURN_AT - rel, 0.01))
+		# (F4: over the rest of the stage less a beat, not until the turn: his left hand went back to his side 60 cm in 0.4 s, 8 cm a frame)
+		w = 1.0 - _ease((t - rel) / maxf(Ep2ArmoryIntro.SETDOWN_S - 0.25 - rel, 0.01))
 		_release_held(right_at)
 	_arms(w, right_at, w, left_at)
 
@@ -314,7 +318,10 @@ func _out(t: float) -> void:
 		_set_lid(LID_OPEN)
 		_play("SharpsCounter")
 		var chest: Transform3D = _chest()
-		var in_hand: Transform3D = _in_hand(chest)
+		# F4: where the held clip will SETTLE his hand (the clip's own keys), not its hand this frame: the cut into SharpsCounter lands at
+		# the start of this window and the pose-inertia layer eases it over ~0.4 s, so the moving clip hand turned the carried rifle 33 deg
+		# and his hand 59 deg in a frame (measured)
+		var in_hand: Transform3D = chest
 		if t < Ep2ArmoryIntro.IN_HAND_AT:
 			# F4 (founder 2026-12-06 "spastic", measured 2026-12-07): the two-bone arm solve leaves the hand's own turn alone, so the forearm's
 			# twist rolled the solved hand up to 142 deg off the clip's hand; seating the rifle in THAT hand and blending to the clip grip
@@ -334,7 +341,10 @@ func _out(t: float) -> void:
 			_seat_u = u
 			_arms(1.0 - u, at * POSE.wrist_on_rifle("Right"), 1.0 - u, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
 		else:
-			_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO)        # the rifle is on his hand bone and the arms are his clip's
+			# the rifle is on his hand bone and the arms are his clip's; the hand lets go of the held turn over the rest of the stage, so the
+			# clip's (still easing) hand takes it over gradually
+			var hold: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / maxf(Ep2ArmoryIntro.REACH_S - Ep2ArmoryIntro.IN_HAND_AT, 0.01))
+			_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO, hold, chest)
 
 
 ## Where the rifle will sit once it is on his hand bone (Ep2ArmoryPose.attach_rifle's offset on the clip's right hand, read before the
@@ -348,6 +358,9 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 	# the clip's own hand (before the solve), so the rifle goes to where the held clip grips it and not after the solved hand
 	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
+
+const DOWN_ARC := 0.10                   # m: ... and its way down into the case
+const PULL_ARC := 0.18                   # m: how far out in front of him the hand's way up to the lid bows
 
 func _back(t: float) -> void:
 	_set_lid(LID_OPEN if t < BACK["to_pull"] else lid_angle)
@@ -366,11 +379,18 @@ func _back(t: float) -> void:
 		_place(_from_hand.interpolate_with(_raised(), k), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
-		_place(_raised().interpolate_with(_rest, k), 0.0, 1.0 - k)
+		# F4: down in an arc a little out from him (straight down, his folded arm's hand passed his shoulder and the arm swung 17-18 deg
+		# a frame, measured)
+		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
+		_place(_raised().interpolate_with(_rest, k).translated(fwd * (DOWN_ARC * sin(PI * k))), 0.0, 1.0 - k)
 	elif t < BACK["to_pull"]:
 		rifle.global_transform = _rest
 		var k: float = _ease((t - BACK["down"]) / (BACK["to_pull"] - BACK["down"]))
-		_arms(1.0, (_rest * POSE.wrist_on_rifle("Right")).lerp(_pull_wrist(LID_OPEN), k), 0.0, Vector3.ZERO, 1.0 - k, _rest)
+		# F4: up to the lid's pull in an arc out in front of him - the straight line passed 11 cm from his shoulder, where the folded arm's
+		# elbow jumped 14 cm and turned 31 deg in a frame (measured)
+		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
+		var path: Vector3 = (_rest * POSE.wrist_on_rifle("Right")).lerp(_pull_wrist(LID_OPEN), k) + fwd * (PULL_ARC * sin(PI * k))
+		_arms(1.0, path, 0.0, Vector3.ZERO, 1.0 - k, _rest)
 	elif t < BACK["lid"]:
 		rifle.global_transform = _rest
 		var k: float = _ease((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"]))
@@ -452,17 +472,19 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 	for side in _ik:
 		var ik: Ep2ArmIK = _ik[side]
 		var w: float = right if side == "Right" else left
-		ik.influence = clampf(w, 0.0, 1.0)
+		# F4: the reach blends itself (reach_weight); the engine's own modifier blend stays at full while it, or the hand's held turn, is on
+		ik.reach_weight = clampf(w, 0.0, 1.0)
 		ik.reaching = w > 0.001
 		ik.target_world = right_at if side == "Right" else left_at
 		if side == "Right":
 			# he leans in to it (shortfall measured 0.18-0.31 m at the open lid with the body upright)
 			ik.lean_toward = right_at
-			ik.spine_lean = REACH_LEAN * ik.influence
+			ik.spine_lean = REACH_LEAN * ik.reach_weight
 			# F4: the right hand turned as it holds the rifle at `held_at` (the held clip's own grip on it), weight `hold`
 			ik.hand_weight = hold if _rich != null and _rich.has_meta("sharps_hand_transform") else 0.0
 			if ik.hand_weight > 0.0:
 				ik.hand_basis = (held_at * (_rich.get_meta("sharps_hand_transform") as Transform3D).affine_inverse()).basis
+		ik.influence = 1.0 if ik.reaching or ik.hand_weight > 0.001 else 0.0
 
 
 ## BACK seconds -> the matching SharpsOut moment (OUT seconds), piecewise linear over the two stage tables.
