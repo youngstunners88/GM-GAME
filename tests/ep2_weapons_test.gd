@@ -505,7 +505,11 @@ func _test_case_takeout() -> void:
 			if case.lid_angle < Ep2SharpsCase.LID_OPEN * 0.9:
 				through_glass += 1
 			var grip: Vector3 = case.rifle.global_transform * POSE.wrist_on_rifle("Right")
-			if ik == null or ik.influence < 0.99 or ik.target_world.distance_to(grip) > 0.001:
+			# F4 (2026-12-07): on the grip by the full arm solve, or SEATED on the drawn hand (its grip put where the hand is drawn: the hand-over
+			# and the start of the put-back, where the solve eases instead of switching; the drawn contact is measured on real frames in
+			# ep2_spatial_fit_test "hand_contact_right")
+			var seated: bool = case._seat == Ep2SharpsCase.SEAT_HAND or (case._seat == Ep2SharpsCase.SEAT_SLIDE and case._seat_w >= 0.999)
+			if ik == null or ((ik.influence < 0.99 or ik.target_world.distance_to(grip) > 0.001) and not seated):
 				hand_off += 1
 		if was_free and not case.rifle.visible and intro.stage == Ep2ArmoryIntro.Stage.SHARPS_REACH:
 			at_chest = 0.0
@@ -517,7 +521,7 @@ func _test_case_takeout() -> void:
 	check("the lid opens (about 75 degrees) before the rifle comes out", lid_peak >= Ep2SharpsCase.LID_OPEN * 0.99, "%.2f" % lid_peak)
 	check("the rifle travels (it is never swapped between frames)", moved > 60, str(moved))
 	check("it never moves while the lid is shut: nothing passes through the glass", through_glass == 0, str(through_glass))
-	check("whenever it moves his right hand is solved onto its grip", hand_off == 0, str(hand_off))
+	check("whenever it moves his right hand is solved onto its grip (or the rifle is seated on the drawn hand)", hand_off == 0, str(hand_off))
 	# B6 2026-11-30: the free rifle now travels from the chest point to where his own held clip has it and swaps onto his hand bone there.
 	# Whether it jumps at the swap needs drawn poses (this loop renders none): tests/ep2_spatial_fit_test.gd "B6 ... no jump" measures it.
 	check("the rifle goes onto his hand bone during the reach", at_chest == 0.0, str(at_chest))

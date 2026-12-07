@@ -128,7 +128,7 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 		sk.add_child(ik)
 		_ik[side] = ik
 	_sk = sk
-	# F4 (2026-12-07): the LAST modifier smooths every writer hand-over (clip cuts, this IK's release, the scrubbed take) and carries
+	# F4 (2026-12-07): the FIRST modifier smooths every clip cut (the held clips, the scrubbed take) before the arm IK reads them, and carries
 	# his head look (Ep2PoseInertia; gate tests/ep2_rich_jitter_test)
 	Ep2PoseInertia.install(sk, (sk.global_basis.inverse() * rich.global_basis.z).normalized())
 	rich.max_turn_deg_s = 200.0                     # and his body never whips round (the folk's walking pivot is ~1000 deg/s)
@@ -332,7 +332,7 @@ func _out(t: float) -> void:
 			# and the rifle jumped 20 cm at the swap, measured)
 			_seat = SEAT_HAND
 			_seat_u = u
-			_arms(1.0 - u, at * POSE.wrist_on_rifle("Right"), 1.0 - u, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0 - u, at)
+			_arms(1.0 - u, at * POSE.wrist_on_rifle("Right"), 1.0 - u, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
 		else:
 			_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO)        # the rifle is on his hand bone and the arms are his clip's
 
@@ -363,7 +363,7 @@ func _back(t: float) -> void:
 		# F4: the solve takes his arms over from the clip GRADUALLY (it switched on at full strength in one frame: both hands jumped 5-16 cm
 		# and turned 26-47 deg, measured); meanwhile the rifle's grip stays in the drawn hand
 		var r: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / BACK_TAKE_S)
-		_place(_from_hand.interpolate_with(_raised(), k), (1.0 - k) * r, maxf(k, 1.0 - r), r)
+		_place(_from_hand.interpolate_with(_raised(), k), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
 		_place(_raised().interpolate_with(_rest, k), 0.0, 1.0 - k)

@@ -5,7 +5,8 @@ extends SkeletonModifier3D
 ## held clips (instant cuts), the lit case's arm IK (Ep2ArmIK), a SharpsOut take SCRUBBED at speed 0 (which cannot crossfade at all) -
 ## and every hand-over between two writers snapped a hand 10-16 cm and up to 45 deg in a single frame.
 ##
-## This is the last modifier on his skeleton and does INERTIALIZATION, the standard game-animation answer to writer hand-overs:
+## This is the FIRST modifier on his skeleton (before the arm IK, which keeps the last word on hand contact: an offset after it took his
+## hand 38-50 cm off the Sharps' grip, measured) and does INERTIALIZATION, the standard game-animation answer to writer hand-overs:
 ##   * each upper-body bone's skeleton-space orientation is followed frame to frame;
 ##   * a CUT is a frame whose orientation is far from where the bone's own last turn predicted it (a smooth reach, however fast, changes
 ##     its turn a little each frame; a cut does not - a speed or ratio test either froze fast reaches or let small cuts through, measured);
@@ -43,21 +44,25 @@ var _off0: PackedVector3Array = PackedVector3Array()
 var _vel0: PackedVector3Array = PackedVector3Array()
 var _turn0: Array[Quaternion] = []
 var _frame: int = -1
+const SETTLE_FRAMES := 3
+var _settle: int = SETTLE_FRAMES
 var _primed: bool = false
 var _head: int = -1
 var _neck: int = -1
 var _head_fwd: Vector3 = Vector3.FORWARD          # the head's face direction in its own bone frame (from the rest pose)
 
 
-## Install on `sk` as its LAST modifier. `forward_skeleton` is the character's facing in skeleton space (model +Z).
+## Install on `sk` as its FIRST modifier (the clips' cuts are smoothed before any IK reads them). `forward_skeleton` is the character's
+## facing in skeleton space (model +Z).
 static func install(sk: Skeleton3D, forward_skeleton: Vector3) -> Ep2PoseInertia:
 	var old: Node = sk.get_node_or_null("PoseInertia")
 	if old != null:
-		sk.move_child(old, -1)
+		sk.move_child(old, 0)
 		return old as Ep2PoseInertia
 	var m := Ep2PoseInertia.new()
 	m.name = "PoseInertia"
 	sk.add_child(m)
+	sk.move_child(m, 0)
 	m._setup(sk, forward_skeleton)
 	return m
 
@@ -89,12 +94,20 @@ func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
 		return
-	var dt: float = clampf(get_process_delta_time(), 1.0 / 240.0, 0.1)
+	# at most a 30 fps step: a stalled frame (or a test stepping its clips by hand) must not take one huge, unstable spring step
+	var dt: float = clampf(get_process_delta_time(), 1.0 / 240.0, 1.0 / 30.0)
 	look_weight = move_toward(look_weight, 1.0 if look_on and look_target.is_finite() else 0.0, dt / LOOK_EASE_S)
 	if look_weight > 0.0 and _head >= 0 and look_target.is_finite():
 		_apply_look(sk)
 	var n: int = _bones.size()
 	var now: int = Engine.get_process_frames()
+	# take the pose as it comes (no cut) until the skeleton has run a few frames in a row: its first clip lands on the rest pose in one
+	# frame at setup, and a room built off screen or a teleport resumes after a gap (an eased rest pose read 14 cm off at his mouth, measured)
+	if now - _frame > 2:
+		_settle = SETTLE_FRAMES
+	if _settle > 0:
+		_settle -= 1
+		_primed = false
 	if not _primed or _in.size() != n:
 		var g0: Dictionary = {}
 		_in.resize(n); _off.resize(n); _vel.resize(n); _turn.resize(n)
