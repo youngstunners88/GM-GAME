@@ -3446,6 +3446,12 @@ func has_player_control() -> bool:
 	return super.has_player_control() and (_law == null or not _law.blocks_control())
 
 
+## A checkpoint rollback frees the attempt's marks; the back-lot heaps the miners dug since go back to their first size too (F3).
+func clear_attempt_fx() -> void:
+	super.clear_attempt_fx()
+	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()
+
+
 func remember_retaliation_entry() -> void:
 	_retaliation_entry = {"position": _player_pos, "yaw": _look_yaw, "pitch": _look_pitch}
 
@@ -3453,6 +3459,7 @@ func remember_retaliation_entry() -> void:
 func retry_protected_npc() -> void:
 	if _law == null or not _law.retaliation.active: return
 	_law.retaliation.reset()
+	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()   # the dug heaps as they were (F3)
 	if _mounted: _dismount()
 	if not _retaliation_entry.is_empty():
 		_player_pos = _retaliation_entry.position

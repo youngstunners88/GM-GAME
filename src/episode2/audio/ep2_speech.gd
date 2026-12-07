@@ -55,17 +55,20 @@ const HEARD_M := 12.0
 const TOWN_TALK_DUCK_DB := -12.0
 
 
-static func play_3d(player: AudioStreamPlayer3D, take: AudioStream, listener_distance: float) -> bool:
+## `heard_m` / `duck_db`: a speaker that only talks when Lil Blunt is within some reach ducks out to that same reach (F3, founder
+## 2026-12-06: the back-lot miners talk out to 16 m, but the duck stopped at 12 m, so from 12 to 16 m their talk played under full music).
+static func play_3d(player: AudioStreamPlayer3D, take: AudioStream, listener_distance: float, heard_m: float = HEARD_M,
+		duck_db: float = TOWN_TALK_DUCK_DB) -> bool:
 	if player == null or take == null:
 		return false
 	player.stream = take
 	player.play()
-	if listener_distance > HEARD_M or not player.is_inside_tree():
+	if listener_distance > heard_m or not player.is_inside_tree():
 		return false
 	var am: Node = player.get_node_or_null("/root/AudioManager")
 	if am == null or not am.has_method("duck_for_speech"):
 		return false
-	am.duck_for_speech(take.get_length(), TOWN_TALK_DUCK_DB)
+	am.duck_for_speech(take.get_length(), duck_db)
 	return true
 
 
