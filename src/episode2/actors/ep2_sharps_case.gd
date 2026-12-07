@@ -126,6 +126,10 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 		sk.add_child(ik)
 		_ik[side] = ik
 	_sk = sk
+	# F4 (2026-12-07): the LAST modifier smooths every writer hand-over (clip cuts, this IK's release, the scrubbed take) and carries
+	# his head look (Ep2PoseInertia; gate tests/ep2_rich_jitter_test)
+	Ep2PoseInertia.install(sk, (sk.global_basis.inverse() * rich.global_basis.z).normalized())
+	rich.max_turn_deg_s = 270.0                     # and his body never whips round (the folk's walking pivot is ~1000 deg/s)
 	_hand = sk.find_bone((_ik["Right"] as Ep2ArmIK).bone_names[2])
 	if not sk.skeleton_updated.is_connected(_on_drawn):
 		sk.skeleton_updated.connect(_on_drawn)

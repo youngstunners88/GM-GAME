@@ -56,6 +56,10 @@ var _rest_box: AABB = AABB()
 var _rest_scale: float = 1.0
 ## How fast the body swings into the travel heading while walking (per second, a lerp rate). Standing keeps the old 7.
 const WALK_TURN_RATE := 14.0
+## > 0: the body never turns faster than this (deg/s), walking or standing, and a walker slows while his heading is far off, so the cap
+## cannot become a sideways glide. Off (-1) by default; Rich in the Armory sets 270 (F4, founder 2026-12-06: a 90 deg path corner whipped
+## him round 36 deg in one 30 fps frame).
+var max_turn_deg_s: float = -1.0
 
 
 ## GLBs exported facing +X (a person faces +Z): the seven 2026-11-16 auction Tripo people, measured 89-99 degrees off on 2026-11-17.
@@ -165,6 +169,9 @@ func attach_prop(prop_node: Node3D, bone: String, pos: Vector3 = Vector3.ZERO, r
 				att.name = "Hold_" + str(prop_node.name)
 				skel.add_child(att)
 				att.bone_name = skel.get_bone_name(i)
+				# F4 (2026-12-07): on the bone from its first frame (it updates on the next skeleton pass; the rifle drew one frame at
+				# his feet, 89 cm from his hand, measured)
+				att.transform = skel.get_bone_global_pose(i)
 				att.add_child(prop_node)
 				prop_node.position = pos
 				prop_node.rotation_degrees = rot_deg
@@ -420,13 +427,21 @@ func step(delta: float) -> void:
 			if flat.length() > 0.0005:
 				facing = atan2(d.x, d.z)
 			# speed is ground speed: on a stair the rise rides along with the run
-			var stepv: Vector3 = d * minf(1.0, (_speed * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
+			var pace: float = _speed
+			if max_turn_deg_s > 0.0 and flat.length() > 0.0005:
+				# a capped turn: walk on slower while the body still faces away from the way he goes (never a sideways glide)
+				pace *= clampf(cos(wrapf(atan2(d.x, d.z) - rotation.y, -PI, PI)), 0.15, 1.0)
+			var stepv: Vector3 = d * minf(1.0, (pace * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
 			position.x += stepv.x
 			position.z += stepv.z
 			_floor_y += stepv.y
 			_phase += delta * _speed * 4.6
 	# walking: a quick turn into the travel heading (time constant ~0.07 s, a pivot rather than a moonwalk); standing: the gentle settle
-	rotation.y = lerp_angle(rotation.y, facing, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
+	var turned: float = lerp_angle(rotation.y, facing, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
+	if max_turn_deg_s > 0.0:
+		var cap: float = deg_to_rad(max_turn_deg_s) * delta
+		turned = rotation.y + clampf(wrapf(turned - rotation.y, -PI, PI), -cap, cap)
+	rotation.y = turned
 	if ground_fn.is_valid() and not use_height:
 		_floor_y = move_toward(_floor_y, float(ground_fn.call(position)), GROUND_FOLLOW * delta)
 	if model == null:
