@@ -201,7 +201,9 @@ func release() -> void:
 func _react(delta: float, player_world: Vector3) -> void:
 	var lp: Vector3 = local_of(player_world)
 	var inside: bool = lp.z < -0.3 and lp.z > -11.8 and absf(lp.x) < 4.9
-	if inside and not _player_inside and state != "walk":
+	# F4 (2026-12-07): not while he is directed - between two legs of a directed walk this played Greet for ONE frame and whipped him
+	# round to the player, then the walk turned him straight back (a 36 deg snap in a frame, measured)
+	if inside and not _player_inside and state != "walk" and not directed:
 		# he just came in: turn to him; Rich greets (and heads to his counter after), Utah nods if he is downstairs
 		folk.face_point(player_world)
 		if who == "rich" or not on_gallery():

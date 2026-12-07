@@ -655,7 +655,11 @@ func _test_lake_horse() -> void:
 		c.step(1.0 / 60.0)
 	c.set_move_input(Vector2.ZERO)
 	_check("after the talk, E beside the horse mounts it", c.can_mount_horse() and c.start_rig() and c.is_riding_horse())
-	for i in 60:
+	# F7 (2026-12-07): the horse first walks forward to him and stands side-on, then he swings up
+	for i in 60 * 14:
+		c.step(1.0 / 60.0)
+		if c._mount_t < 0.0: break
+	for i in 30:
 		c.step(1.0 / 60.0)
 	_check("...his eye rises into the saddle", c.eye_height > 2.0)
 	var before: Vector3 = horse.position
