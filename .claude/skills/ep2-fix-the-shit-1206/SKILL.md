@@ -25,9 +25,9 @@ gate is not proof; a capture from the player's eye on the real play path is.
 | F3 | Miners: louder, grips, dug ground (image1) | `ep2-voice-duck`, `ep2-prop-contact-animation`, `ep2-spatial-fit-proof` | partly | open |
 | F4 | Rich faces Lil Blunt, not spastic (image2) | `ep2-bone-jitter-probe`, `ep2-armory-guns` | yes (B6) | open |
 | F5 | Stockpile depot matches the C4 works | `ship-visual-proof`, `ep2-town-cad-furniture` | yes | open |
-| F6 | Patched horse walks and drinks | `ep2-lake-trail-residuals`, `ep2-world-common-sense` | no | open |
-| F7 | Horse walks to him to be mounted, never reverses | `ep2-lake-trail-residuals` | partly (B8) | open: root cause found (`logans_lake.gd` `_mount()` backs the horse out) |
-| F8 | One road to the ridge (image4) | `ep2-lake-world`, `ship-visual-proof` | **many times** | open |
+| F6 | Patched horse walks and drinks | `ep2-lake-trail-residuals`, `ep2-world-common-sense` | no | **LIVE** `2026-12-07-db4a1ff` (gate `ep2_horse_comes_to_mount_test`), not founder-verified |
+| F7 | Horse walks to him to be mounted, never reverses | `ep2-lake-trail-residuals` | partly (B8) | **LIVE** `2026-12-07-db4a1ff` (`_mount()` walks the horse forward to a stand point; gate `ep2_horse_comes_to_mount_test`), not founder-verified |
+| F8 | One road to the ridge (image4) | `ep2-lake-world`, `ship-visual-proof` | **many times** | IN CODE (branch `claude/fix-the-shit-f8-ridge-road`): one packed-gravel road (`Ep2LakeShorePath.road_material`, `trail_packed`) from Logan to the ridge cover, ruts on both, continuous UV across the swap, ahead-road to z 188; gate `tests/ep2_ridge_road_test` (6 FAIL on old code); proof `docs/founder-feedback/2026-12-06_fix_the_shit/f8_proof/` |
 | F9 | Auction road: trees (image6) + mountains | `ep2-world-common-sense`, `ship-visual-proof` | partly | open: **ask founder** tunnel vs re-route |
 | F10 | Day-88 dock, GM flag, Sharps range | `ep2-bone-jitter-probe`, `ep2-gunplay-feel`, `ep2-fort-knox-arc` | yes | open |
 | F11 | Auction hall people, band, Hammer acts, film | `ep2-jack-hammer-character`, `ep2-promised-actor-beat`, `ep2-character-performance` | yes | open: **ask founder** film re-shoot vs in-engine |

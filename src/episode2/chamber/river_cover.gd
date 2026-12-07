@@ -42,6 +42,10 @@ const RIDGE_POINTS: Array = [Vector3(-29, 6.5, -179), Vector3(-30, 8.5, -140), V
 const RIDGE_HALF := 3.0
 ## Walking home after the dock: this close to the ridge's first point (Logan's path) he is back on the lake's own ground.
 const HOME_S := 1.5
+## F8 (founder 2026-12-06, image4 - "the road", asked for many times): across the ridge trail, two cart ruts either side of a trampled
+## centre (offsets from the path centre toward the river, m) and the road's shade at each column, back edge first, lip last.
+const RIDGE_RUT_OFFS: Array = [-1.3, -0.8, 0.0, 0.8, 1.3]
+const RIDGE_RUT_SHADE: Array = [1.0, 1.0, 0.72, 0.9, 0.72, 1.0, 1.0]
 const RIDGE_STEP := 2.0                      # the ridge skin's cross-sections along the path (m)
 const CLIFF_ROWS := 6                        # the cliff's ledges from the lip to the bank
 const MARKER := Vector3(-35, 22, -8)         # the DAY-88 cairn and post: crossing it arms the run
@@ -576,6 +580,8 @@ func _build_ridge() -> void:
 		row.append(_ridge_v(c, r, -(RIDGE_HALF + 17.0 + 4.0 * n2), 0.3))                      # the back heel, on the valley floor
 		row.append(_ridge_v(c, r, -(RIDGE_HALF + 3.0 + 0.8 * n), c.y))                          # the shoulder
 		row.append(_ridge_v(c, r, -(RIDGE_HALF + 0.55 + 0.45 * n2), c.y))                       # the trail's back edge, never ruler-straight
+		for off in RIDGE_RUT_OFFS:                                                              # F8: the cart ruts and the trampled centre
+			row.append(_ridge_v(c, r, float(off), c.y))
 		row.append(_ridge_v(c, r, RIDGE_HALF + 0.35, c.y))                                      # the lip, where the overlooks stand
 		for j in range(1, CLIFF_ROWS + 1):                                                      # the cliff in ledges down to the bank
 			var t: float = float(j) / float(CLIFF_ROWS)
@@ -588,8 +594,18 @@ func _build_ridge() -> void:
 		var a: Array = rows[i]
 		var b: Array = rows[i + 1]
 		for k in a.size() - 1:
-			var surf: int = 1 if k < 2 else (0 if k == 2 else 2)
-			_quad(surfaces[surf], a[k + 1], a[k], b[k], b[k + 1], cols[surf])
+			var lip_k: int = 3 + RIDGE_RUT_OFFS.size()                      # the lip's column: the road is every quad from the back edge to it
+			var surf: int = 1 if k < 2 else (0 if k < lip_k else 2)
+			if surf == 0:                                                   # the road: per-vertex shade (the ruts), the shared road material
+				var s0: float = RIDGE_RUT_SHADE[k - 2]
+				var s1: float = RIDGE_RUT_SHADE[k - 1]
+				var c0 := Color(s0, s0, s0)
+				var c1 := Color(s1, s1, s1)
+				for pair in [[a[k + 1], c1], [a[k], c0], [b[k], c0], [a[k + 1], c1], [b[k], c0], [b[k + 1], c1]]:
+					(surfaces[0] as SurfaceTool).set_color(pair[1])
+					(surfaces[0] as SurfaceTool).add_vertex(pair[0])
+			else:
+				_quad(surfaces[surf], a[k + 1], a[k], b[k], b[k + 1], cols[surf])
 	var mesh := ArrayMesh.new()
 	for st in surfaces:
 		(st as SurfaceTool).index()
@@ -599,8 +615,9 @@ func _build_ridge() -> void:
 	node.mesh = mesh
 	node.name = "Ridge"
 	_visuals.add_child(node)
-	var mats: Array = [Ep2Pbr.natural("trail_packed", 3.2, 0.78), _ridge_grass(), Ep2Pbr.natural("cliff_layered", 7.0, 1.3)]
-	for i in 3:
+	var mats: Array = [Ep2LakeShorePath.road_material(Vector3.ZERO, false), _ridge_grass(), Ep2Pbr.natural("cliff_layered", 7.0, 1.3)]
+	node.set_surface_override_material(0, mats[0])     # F8: the SAME road as the lake's shore trail (gravel, or the lake's earth), never the green plain set
+	for i in range(1, 3):
 		var m: StandardMaterial3D = mats[i]
 		if m == null:
 			m = _plain_ridge_mat()
@@ -1219,12 +1236,21 @@ func lend_lake(lake: Node3D) -> void:
 		_lake_visuals.queue_free()                          # the first climb's copy (and its horse) is stale now
 	visuals.reparent(_lake_root, false)
 	visuals.position = Vector3.ZERO
+	_ahead_road(visuals, false)
 	_lake_visuals = visuals
 	_lent_from = lake
 	var horse: Node3D = lake.get("_horse")
 	if horse != null and horse.get_parent() == lake:
 		horse.reparent(visuals, false)
 		_lent_horse = horse
+
+
+## The lake's shore road as seen on past the overlook (Ep2LakeShorePath "ShoreTrailAhead") lies on the lake's own hills: behind the
+## ridge it would run under the ridge's road, so it is hidden while the lake stands here and shown again when it goes home.
+func _ahead_road(visuals: Node, on: bool) -> void:
+	var ahead: Node3D = visuals.find_child("ShoreTrailAhead", false, false) as Node3D
+	if ahead != null:
+		ahead.visible = on
 
 
 func return_lake() -> void:
@@ -1235,6 +1261,7 @@ func return_lake() -> void:
 	if is_instance_valid(_lake_visuals):
 		_lake_visuals.reparent(_lent_from, false)
 		_lake_visuals.position = Vector3.ZERO
+		_ahead_road(_lake_visuals, true)
 	_lake_visuals = null
 	_lent_from = null
 	_lent_horse = null
@@ -1252,6 +1279,7 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 		_build_crate(lake.take_staged_shipment())
 	visuals.reparent(_lake_root, false)
 	visuals.position = Vector3.ZERO
+	_ahead_road(visuals, false)
 	_lake_visuals = visuals
 	var horse: Node3D = lake.get("_horse")
 	if horse != null:
