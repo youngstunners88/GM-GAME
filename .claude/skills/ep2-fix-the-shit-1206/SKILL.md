@@ -22,14 +22,14 @@ gate is not proof; a capture from the player's eye on the real play path is.
 |---|---|---|---|---|
 | F1 | Tofu "numbers" (image3) | `ep2-ui-glyph-coverage` | yes | **LIVE** `2026-12-07-635bfa0` (DejaVu fallback on every UI font + gate `ep2_ui_glyph_coverage_test`), not founder-verified |
 | F2 | No subtitles; Clerk speaks | `ep2-speech-no-subtitles`, `ep2-voice-id-lock`, `ep2-voice-duck` | twice | **LIVE** `2026-12-07-a8d9e9e` (12 new takes, captions only for missing takes, auctioneer no longer cut off; gate `ep2_no_subtitles_test`), not founder-verified |
-| F3 | Miners: louder, grips, dug ground (image1) | `ep2-voice-duck`, `ep2-prop-contact-animation`, `ep2-spatial-fit-proof` | partly | open |
-| F4 | Rich faces Lil Blunt, not spastic (image2) | `ep2-bone-jitter-probe`, `ep2-armory-guns` | yes (B6) | open |
+| F3 | Miners: louder, grips, dug ground (image1) | `ep2-voice-duck`, `ep2-prop-contact-animation`, `ep2-spatial-fit-proof` | partly | **LIVE** BUILD 2026-12-07-d605474 (gate `ep2_back_lot_miners_test`) |
+| F4 | Rich faces Lil Blunt, not spastic (image2) | `ep2-bone-jitter-probe`, `ep2-armory-guns` | yes (B6) | **LIVE** BUILD 2026-12-07-d605474 (gate `ep2_rich_jitter_test`, real frames; `Ep2ArmIK.coherent`) |
 | F5 | Stockpile depot matches the C4 works | `ship-visual-proof`, `ep2-town-cad-furniture` | yes | open |
-| F6 | Patched horse walks and drinks | `ep2-lake-trail-residuals`, `ep2-world-common-sense` | no | open |
-| F7 | Horse walks to him to be mounted, never reverses | `ep2-lake-trail-residuals` | partly (B8) | open: root cause found (`logans_lake.gd` `_mount()` backs the horse out) |
-| F8 | One road to the ridge (image4) | `ep2-lake-world`, `ship-visual-proof` | **many times** | open |
+| F6 | Patched horse walks and drinks | `ep2-lake-trail-residuals`, `ep2-world-common-sense` | no | **LIVE** `2026-12-07-db4a1ff` (gate `ep2_horse_comes_to_mount_test`), not founder-verified |
+| F7 | Horse walks to him to be mounted, never reverses | `ep2-lake-trail-residuals` | partly (B8) | **LIVE** `2026-12-07-db4a1ff` (`_mount()` walks the horse forward to a stand point; gate `ep2_horse_comes_to_mount_test`), not founder-verified |
+| F8 | One road to the ridge (image4) | `ep2-lake-world`, `ship-visual-proof` | **many times** | **LIVE** BUILD 2026-12-07-f101420 (one road material `Ep2LakeShorePath.road_material`; gate `tests/ep2_ridge_road_test`; proof `f8_proof/`) |
 | F9 | Auction road: trees (image6) + mountains | `ep2-world-common-sense`, `ship-visual-proof` | partly | open: **ask founder** tunnel vs re-route |
-| F10 | Day-88 dock, GM flag, Sharps range | `ep2-bone-jitter-probe`, `ep2-gunplay-feel`, `ep2-fort-knox-arc` | yes | open |
+| F10 | Day-88 dock, GM flag, Sharps range | `ep2-bone-jitter-probe`, `ep2-gunplay-feel`, `ep2-fort-knox-arc` | yes | IN CODE (branch `claude/fix-the-shit-f10-day88`): watchers fire at range (tell, crack, smoke, dust), scoped Sharps 0.16 deg, GM flag (`Ep2GmFlag`); dock: Rich+Utah out together, palms on the bars (`Ep2ArmIK.palm_local`), let go -> turn -> lines; gates `ep2_day88_range_test`, `ep2_day88_dock_test` (--fixed-fps 30) |
 | F11 | Auction hall people, band, Hammer acts, film | `ep2-jack-hammer-character`, `ep2-promised-actor-beat`, `ep2-character-performance` | yes | open: **ask founder** film re-shoot vs in-engine |
 | F12 | Painted-board signage, no plastic (image5) | `ep2-town-facades`, `ep2-hyperreal-scene-pipeline`, `art-direction-fidelity-check` | yes | open |
 | F13 | Gate guards' Tommy-gun grips | `ep2-spatial-fit-proof`, `ep2-prop-contact-animation` | yes (C8) | open: **ask founder** port arms vs low ready |

@@ -193,6 +193,7 @@ func _test_full_run() -> void:
 	_advance(c, 0.5)
 	check("on the dock ledge: GATE 3/3 DOCK APPROACH", c.get_gate() == 2 and "GATE 3/3" in str(c.get_hud().objective))
 	check("Rich has come down to the dock to watch the last gate (founder 2026-11-15)", c.get_rich() != null and c.get_rich().visible and c.rich_state() != "")
+	check("...and Utah comes out WITH him: they wait for the last gate together (F10, founder 2026-12-06)", c.utah_visible())
 	_wave_out(c, 22)
 	_kill_river_bears(c)
 	var dock_wait: int = 0
@@ -204,7 +205,12 @@ func _test_full_run() -> void:
 		and c.has_player_control() and c._player_pos.distance_to(RiverCoverChamber.OVERLOOKS[2]) < 0.3)
 	c.look(Vector2(8.0, 0.0))
 	check("looking away restores the ordinary camera immediately", not c._dock_view and not c._cam_goal_active)
-	_advance(c, 40.0)
+	# (F10: they let go, turn to him and THEN speak - the beat runs past the old fixed 40 s; it still ends inside a minute)
+	var dock_s: float = 0.0
+	while c.get_beat_name() != "DONE" and dock_s < 60.0:
+		_advance(c, 1.0)
+		dock_s += 1.0
+	check("the dock beat ends inside a minute (%.0f s)" % dock_s, c.get_beat_name() == "DONE")
 	# one world (founder 2026-11-17): Utah has it, and he is NOT cut to the lake - he walks home along the same ridge
 	check("Utah has the crate and he stays on the ridge: no cut to the lake from the dock", c.get_beat_name() == "DONE" and res.is_empty()
 		and "Walk back up the ridge" in str(c.get_hud().objective), str(res))
