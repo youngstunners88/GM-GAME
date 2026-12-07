@@ -139,6 +139,11 @@
       "voice_id": "YXpFCvM1S3JbWEJhoskW",
       "name": "Wyatt - Wise Rustic Cowboy",
       "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02); on the elevenlabs.key account (verified via read-only voice API)"
+    },
+    "jack_hammer": {
+      "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+      "name": "Callum - Husky Trickster (ElevenLabs premade) - Jack Hammer",
+      "source": "FIX THE SHIT F2 (2026-12-07): Jack Hammer had no voice; locked to this premade (mean, husky, unused elsewhere in the bank). Readable on the ELEVENLABS_API / API_KEY accounts"
     }
   },
   "lines_pending_second_account": [],
@@ -1209,6 +1214,78 @@
       "id": "gate_chris_through",
       "speaker": "gate_chris",
       "text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through."
+    },
+    {
+      "id": "road_clerk_1",
+      "speaker": "clerk",
+      "text": "Hold up, rider. Claim office business - licenses before the auction. Let's see the paper.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "road_lb_papers",
+      "speaker": "lil_blunt",
+      "text": "Mike Dean's four. Signed and hanging on his wall. And this horse is paid for.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "road_officer_1",
+      "speaker": "bald_worker",
+      "text": "Papers don't hurry a dead axle. The big ones are already taking numbers at the auction - day-eighty-eight's got everybody moving.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "road_clerk_2",
+      "speaker": "clerk",
+      "text": "You're in order. Ride on, and mind the birds past the bend. Something died out there.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "road_lb_wait",
+      "speaker": "lil_blunt",
+      "text": "Easy now. Wait here with the others.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "road_lb_spook",
+      "speaker": "lil_blunt",
+      "text": "Whoa - easy, easy! It's just birds... and a whole lot of dust.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_lb_jack",
+      "speaker": "lil_blunt",
+      "text": "Eye patch, long coat... that's the face on the Sheriff's poster. Jack Hammer.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_jack_stare",
+      "speaker": "jack_hammer",
+      "text": "Keep staring, little man. I only came to hear what's shipping out after the sale.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_jack_flee",
+      "speaker": "jack_hammer",
+      "text": "Another day, auctioneer.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_lb_after",
+      "speaker": "lil_blunt",
+      "text": "The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_doorman",
+      "speaker": "rancher",
+      "text": "Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot.",
+      "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hall_lb_cue",
+      "speaker": "lil_blunt",
+      "text": "The side door - they've got a wagon waiting out there!",
+      "out_dir": "src/episode2/audio/town_main"
     }
   ],
   "greetings": {

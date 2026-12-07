@@ -922,8 +922,7 @@ func _next_claim_line() -> void:
 		_finish_claim()
 		return
 	var row: Array = CLAIM_LINES[_claim_line]
-	_caption("%s: %s" % [row[0], row[1]], 4.2)
-	_claim_t = 4.2
+	_claim_t = _caption("%s: %s" % [row[0], row[1]], 4.2)
 	var speaker: Ep2TownFolk = _clerk if row[0] == "CLAIM CLERK" else (_claimant if row[0] == "CERTIFICATE OFFICER" else null)
 	if speaker != null and not _down.has(speaker.name):
 		speaker.play_clip("Talk")
@@ -1098,11 +1097,22 @@ func _update_vertical(delta: float) -> void:
 	super._update_vertical(delta)
 
 
-## A caption on the road ducks the song for as long as it is up (recorded takes duck it themselves; unrecorded lines would not).
-func _caption(text: String, seconds: float) -> void:
-	_hud.speech(text, seconds, false)
+## A spoken line on the road or in the hall ("WHO: words"). FIX THE SHIT F2 (founder 2026-12-06: "The Clerk needs to actually speak!!!"):
+## this used to pass `false` to speech() for every line, so the Clerk, the officer and Lil Blunt here were always text and never a voice.
+## Now the line plays its recorded take in the speaker's locked voice and holds for the take; nothing is drawn. Returns the hold.
+func _caption(text: String, seconds: float) -> float:
+	var id: String = Ep2Speech.line_id(text)
+	var take: AudioStream = Ep2TownVoiceBank.stream(id) if id != "" else null
+	if take != null:
+		AudioManager.play_voice(id, take)
+		seconds = take.get_length() + Ep2Speech.GAP
+	else:
+		push_warning("[EP2] spoken line with no take: " + text)
+	if _hud != null:
+		_hud.speech(text, seconds, take != null)
 	if (_song_on and not _song_faded) or _hall_score_on:
 		AudioManager.duck_for_speech(seconds)
+	return seconds
 
 
 ## GM OG Smoke: on from the first frame on the road (the moment the extras have it), off at the porch, never twice.

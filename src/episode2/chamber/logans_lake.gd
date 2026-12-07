@@ -21,7 +21,7 @@ const CARGO_PUSH_END := 1.40
 const CARGO_SPLASH_X := 2.70
 const CARGO_OUTFLOW_CUT := 3.45
 const CARGO_SHOT_SECONDS := 7.5
-const CARGO_HANDOFF_LINE := "LOGAN: The depth holds. Follow the outflow to the high ground."
+const CARGO_HANDOFF_LINE := "LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."   # = his recorded take logan_handoff (F2)
 const OVERLOOK := Vector3(-8, 6, 61)
 ## Logan's lesson, three plain sentences for someone who has never heard of liquidity (founder 2026-11-15: "more to say about Liquidity Providing to
 ## help newbies understand in 3 sentences"): what a liquidity provider is, what still deep water buys you, and what the providers get and must not do.
@@ -438,8 +438,8 @@ func _say(text: String, seconds: float) -> void:
 			AudioManager.play_voice(id,stream)
 			seconds = stream.get_length()+Ep2Speech.GAP
 			voiced = true
-	_dialogue_panel.visible = not voiced
-	if _hud != null: _hud.speech(text, seconds, true)   # logged for tests; the box above is the only unvoiced caption
+	_dialogue_panel.visible = not voiced and Ep2Speech.captions_for_missing_takes   # F2: no subtitle box, ever (dev switch only)
+	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
 
 func _gesture(name: String, seconds: float) -> void:
@@ -467,8 +467,7 @@ func _on_beat_entered(b: int) -> void:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen while he walks the shore trail
 			_hud.objective = "Follow the shore trail to the river overlook."
 		Beat.OVERLOOK:
-			_hud.objective = "Day-88 river · climb to the ridge."
-			_say("The shipment is downstream. Climb to the ridge to cover it.", 4.0)
+			_hud.objective = "Day-88 river · climb to the ridge."   # F2: the objective says it; the old unvoiced narration box is gone
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there

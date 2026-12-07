@@ -104,7 +104,9 @@ func _ready() -> void:
 	check("every CALL of the auctioneer is recorded in his voice (touch-ups 2026-11-16)", Ep2AuctionHouse.CALLS.all(func(l: String) -> bool:
 		var id: String = Ep2TownVoiceBank.id_for("renegade", l.trim_prefix("RENEGADE: "))
 		return id != "" and bool(Ep2TownVoiceBank.LINES[id]["ready"]) and ResourceLoader.exists(str(Ep2TownVoiceBank.LINES[id]["path"]))))
-	check("the auction house plays recorded takes for RENEGADE lines", _src("res://src/episode2/chamber/ep2_auction_house.gd").contains("Ep2TownVoiceBank.id_for(\"renegade\""))
+	# F2 (2026-12-07): the hall resolves a take for EVERY speaker (Ep2Speech.line_id), the auctioneer's RENEGADE lines in his locked voice
+	check("the auction house plays recorded takes for RENEGADE lines (and every other speaker's)", _src("res://src/episode2/chamber/ep2_auction_house.gd").contains("Ep2Speech.line_id(text)")
+		and str(Ep2Speech.SPEAKERS["RENEGADE"]) == "renegade" and Ep2Speech.line_id(Ep2AuctionHouse.CALLS[0]) != "")
 	# 8. GM OG Smoke
 	check("GM OG Smoke is packaged for the road and the road starts, ducks and fades it", ResourceLoader.exists(AuctionRoadChamber.ROAD_SONG)
 		and _src("res://src/episode2/chamber/auction_road.gd").contains("AudioManager.crossfade_music(ROAD_SONG") and _src("res://src/episode2/chamber/auction_road.gd").contains("AudioManager.fade_out_music(SONG_FADE_OUT)")
