@@ -412,6 +412,9 @@ jobs:
           # FIX THE SHIT F2 (founder 2026-12-06, third ask): no subtitles; every scripted spoken line has a take; the Clerk speaks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_no_subtitles_test.tscn 2>&1 | tee no-subtitles-tests.log
           grep -q 'EP2_NO_SUBTITLES: ALL PASS' no-subtitles-tests.log || { echo "GATE_MISSING no-subtitles-tests.log: EP2_NO_SUBTITLES: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' no-subtitles-tests.log | head -30; tail -8 no-subtitles-tests.log; exit 1; }
+          # FIX THE SHIT F7+F6 (founder 2026-12-06): the horse walks FORWARD to be mounted (never reverses); patched, it walks to the water and drinks.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_comes_to_mount_test.tscn 2>&1 | tee horse-mount-tests.log
+          grep -q 'EP2_HORSE_COMES_TO_MOUNT: ALL PASS' horse-mount-tests.log || { echo "GATE_MISSING horse-mount-tests.log: EP2_HORSE_COMES_TO_MOUNT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-mount-tests.log | head -30; tail -8 horse-mount-tests.log; exit 1; }
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_quad_music_test.tscn 2>&1 | tee quad-music-tests.log
           grep -q 'EP2_QUAD_MUSIC: ALL PASS' quad-music-tests.log || { echo "GATE_MISSING quad-music-tests.log: EP2_QUAD_MUSIC: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' quad-music-tests.log | head -30; tail -8 quad-music-tests.log; exit 1; }
           # Photo-scanned PBR dressing + the CAD Colt Gatling (founder 2026-10-25 CAD pass): authored colour kept, period bronze, sightline clear.
