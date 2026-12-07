@@ -6,6 +6,10 @@ extends Node
 
 var _sk: Skeleton3D = null
 var _pose: Array[Transform3D] = []
+## The skeleton's own world transform at that capture, so a bone can be read in the skeleton's frame of the SAME update (the root may
+## have moved since): Ep2RichJitter (FIX THE SHIT F4) measures per-frame bone pops without the root's walk or turn leaking in.
+var skeleton_at_capture: Transform3D = Transform3D.IDENTITY
+var captures: int = 0
 
 
 func bind(sk: Skeleton3D) -> void:
@@ -20,6 +24,8 @@ func _capture() -> void:
 	var n: int = _sk.get_bone_count()
 	_pose.resize(n)
 	var g: Transform3D = _sk.global_transform
+	skeleton_at_capture = g
+	captures += 1
 	for i in n:
 		_pose[i] = g * _sk.get_bone_global_pose(i)
 

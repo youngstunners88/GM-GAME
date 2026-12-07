@@ -30,6 +30,30 @@ var bone_names: PackedStringArray = PackedStringArray()
 ## solved hand: placing it from the solved hand would chase the solve's own target (B6 2026-11-30, the Sharps at Rich's chest).
 var clip_hand_world: Transform3D = Transform3D.IDENTITY
 var has_clip_hand: bool = false
+## F4 (2026-12-07): aim each bone from the pose IT DREW LAST FRAME instead of from the clip. The shortest arc from the clip's bone to the
+## target flips its axis when the two point nearly opposite ways (Rich's scrubbed lift take vs the case: forearm, hand and the Sharps on
+## it rolled 150 deg in a frame, measured); from last frame's solve the arc is always small. The twist eases back to the clip's by
+## COHERENT_RETURN a frame, so it never drifts and hands back cleanly when the solve lets go. Off by default (other callers unchanged).
+var coherent: bool = false
+## F4: the HAND's own orientation (world basis) while it holds something, by `hand_weight` (0 = the clip's hand). The two-bone solve places
+## the wrist only; Rich's scrubbed lift take turned his hand 100-150 deg away from how he holds the Sharps, so the rifle carried in it
+## turned that far when his held clip took over (34-62 deg a frame, measured).
+var hand_basis: Basis = Basis.IDENTITY
+## F4: the reach's OWN blend in coherent mode (-1 = use `influence`). Godot 4.3's SkeletonModifier3D blends every modifier's result with
+## the pose before it by `influence`, AFTER the solve: a coherent reach already blended by `influence` was blended twice, and as the
+## reach let go the twice-blended hand turned 59-157 deg in a frame (two local rotations far apart, measured). A caller that sets this
+## keeps `influence` at 1 while the solve (or the hand's held turn) is on, and 0 when it is off.
+var reach_weight: float = -1.0
+var hand_weight: float = 0.0
+const COHERENT_RETURN_DEG := 3.0         # per frame: the twist eases back to the clip's at most this fast (the clip's own answer can flip)
+var _coh: Dictionary = {}                 # bone -> [process frame, basis this frame started from, last basis drawn] (skeleton space)
+## Coherent mode also keeps the ELBOW: the pole is projected square to shoulder->target, and when that line swings past the pole's own
+## direction the projection flips sign - Rich's elbow jumped 25 cm in one frame closing the lid (measured). The pole now turns from
+## last frame's at most POLE_TURN_DEG a frame.
+const POLE_TURN_DEG := 6.0
+var _pole_frame: int = -100
+var _pole_start: Vector3 = Vector3.ZERO      # the pole this frame started from
+var _pole_last: Vector3 = Vector3.ZERO
 
 
 func _process_modification() -> void:
@@ -44,7 +68,10 @@ func _process_modification() -> void:
 		return
 	clip_hand_world = sk.global_transform * sk.get_bone_global_pose(h)
 	has_clip_hand = true
-	if not reaching or influence <= 0.001:
+	var rw: float = reach_weight if coherent and reach_weight >= 0.0 else influence
+	if not reaching or rw <= 0.001:
+		if hand_weight > 0.001:
+			_turn_hand(sk, f, h, sk.global_transform.affine_inverse())   # the hand still lets go of its held turn gradually
 		return
 	var inv_xf: Transform3D = sk.global_transform.affine_inverse()
 	if absf(spine_lean) > 0.001:
@@ -56,8 +83,22 @@ func _process_modification() -> void:
 	var l1: float = s.distance_to(e0)
 	var l2: float = e0.distance_to(h0)
 	var t: Vector3 = inv_xf * target_world
+	# Coherent mode blends the TARGET, not the bones: the hand goes in a straight line from where the clip drew it to the target and the
+	# arm is solved fully on the way. Blending the two arms' rotations by `influence` swept Rich's hand across his chest 14-15 cm a frame
+	# as the reach eased in (the half-way arm is neither arm, measured 2026-12-07).
+	var w: float = rw
+	if coherent:
+		t = h0.lerp(t, rw)
+		w = 1.0
 	var d_full: float = s.distance_to(t)
 	var d: float = clampf(d_full, absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	if coherent:
+		# the arm EASES into full stretch (a hard clamp stopped his rising hand dead in one frame at the opening lid, measured)
+		var lmax: float = l1 + l2 - 0.005
+		var knee: float = lmax * 0.9
+		if d_full > knee:
+			# (in proportion to the reach: at no weight the clip's own near-straight arm stays as it is)
+			d = lerpf(d, knee + (lmax - knee) * tanh((d_full - knee) / (lmax - knee)), clampf(rw, 0.0, 1.0))
 	shortfall = maxf(0.0, d_full - (l1 + l2)) * sk.global_transform.basis.get_scale().x     # metres
 	var dir_st: Vector3 = (t - s).normalized()
 	var x: float = (d * d + l1 * l1 - l2 * l2) / (2.0 * d)
@@ -66,18 +107,105 @@ func _process_modification() -> void:
 	var out_v: Vector3 = (s - sk.get_bone_global_pose(hips).origin) if hips >= 0 else Vector3.RIGHT
 	out_v = (out_v - up * out_v.dot(up)).normalized()
 	var pole: Vector3 = (out_v * pole_out - up * pole_down).normalized()
+	if coherent:
+		# the elbow starts where the clip has it and turns to the reach's own pole as the reach takes over
+		var clip_pole: Vector3 = (e0 - s) - dir_st * (e0 - s).dot(dir_st)
+		if clip_pole.length_squared() > 1e-8:
+			pole = clip_pole.normalized().lerp(pole, rw)
 	pole = (pole - dir_st * pole.dot(dir_st))
 	pole = pole.normalized() if pole.length_squared() > 1e-8 else up
+	if coherent:
+		var now: int = Engine.get_process_frames()
+		if now - _pole_frame <= 2 and _pole_last != Vector3.ZERO:
+			if now != _pole_frame: _pole_start = _pole_last
+			var from: Vector3 = _pole_start - dir_st * _pole_start.dot(dir_st)
+			if from.length_squared() > 1e-8:
+				from = from.normalized()
+				var turn: float = from.angle_to(pole)
+				var lim: float = deg_to_rad(POLE_TURN_DEG)
+				if turn > lim:
+					var ax: Vector3 = from.cross(pole)
+					ax = ax.normalized() if ax.length_squared() > 1e-10 else dir_st
+					pole = from.rotated(ax, lim).normalized()
+		else:
+			_pole_start = pole
+		_pole_frame = now
+		_pole_last = pole
+		# ...but it joins the clip's elbow in proportion as the reach lets go, exactly at zero (the turn limit held it 6 cm off the clip's
+		# at release, and the elbow jumped there in the frame the solve stopped, measured)
+		var cp: Vector3 = (e0 - s) - dir_st * (e0 - s).dot(dir_st)
+		if cp.length_squared() > 1e-8 and rw < 1.0:
+			pole = pole.lerp(cp.normalized(), 1.0 - rw).normalized()
 	var e: Vector3 = s + dir_st * x + pole * hgt
-	aim_bone(sk, a, f, ((e0 - s).normalized()).slerp((e - s).normalized(), influence))
+	_aim(sk, a, f, ((e0 - s).normalized()).slerp((e - s).normalized(), w))
 	var e1: Vector3 = sk.get_bone_global_pose(f).origin
 	var cur_f: Vector3 = (sk.get_bone_global_pose(h).origin - e1).normalized()
 	var want_f: Vector3 = (s + dir_st * d - e1).normalized() if d_full > l1 + l2 else (t - e1).normalized()
-	aim_bone(sk, f, h, cur_f.slerp(want_f, influence))
+	_aim(sk, f, h, cur_f.slerp(want_f, w))
+	if hand_weight > 0.001:
+		_turn_hand(sk, f, h, inv_xf)
+
+
+## The hand turned to `hand_basis` (world) by `hand_weight`, under its forearm as drawn.
+func _turn_hand(sk: Skeleton3D, f: int, h: int, inv_xf: Transform3D) -> void:
+	var hg: Basis = sk.get_bone_global_pose(h).basis
+	var want_q: Quaternion = (inv_xf.basis * hand_basis).orthonormalized().get_rotation_quaternion()
+	var q: Quaternion = hg.orthonormalized().get_rotation_quaternion().slerp(want_q, clampf(hand_weight, 0.0, 1.0))
+	var pb: Basis = sk.get_bone_global_pose(f).basis.orthonormalized()
+	sk.set_bone_pose_rotation(h, (pb.get_rotation_quaternion().inverse() * q).normalized())
+
+
+func _aim(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> void:
+	if not coherent:
+		aim_bone(sk, bone, child, dir)
+		return
+	var now: int = Engine.get_process_frames()
+	var g: Transform3D = sk.get_bone_global_pose(bone)
+	var d_clip: Vector3 = sk.get_bone_global_pose(child).origin - g.origin
+	if d_clip.length_squared() < 1e-10 or dir.length_squared() < 1e-10:
+		return
+	var clip_b: Basis = g.basis.orthonormalized()
+	var nb: Basis = Basis(Quaternion(d_clip.normalized(), dir.normalized())) * clip_b
+	var rec: Array = _coh.get(bone, [])
+	var start_b: Basis = nb
+	if not rec.is_empty() and now - int(rec[0]) <= 2:
+		# a skeleton can update several times a frame: every pass starts from the pose the FRAME started with, so the return is per frame
+		var prev_b: Basis = rec[2] if int(rec[0]) != now else rec[1]
+		start_b = prev_b
+		# from the last solve: rotate its bone direction onto `dir` (a small arc), then ease its twist toward the clip-based answer
+		var local_dir: Vector3 = (clip_b.inverse() * d_clip.normalized()).normalized()
+		var prev_dir: Vector3 = (prev_b * local_dir).normalized()
+		var coh: Basis = Basis(Quaternion(prev_dir, dir.normalized())) * prev_b
+		var q_coh: Quaternion = coh.get_rotation_quaternion()
+		var q_clip: Quaternion = nb.get_rotation_quaternion()
+		var gap: float = q_coh.angle_to(q_clip)
+		# ...and as the reach lets go the twist joins the clip's in proportion, reaching it exactly at zero influence (a 3 deg return alone
+		# left the forearm 25-30 deg off the clip's when the solve stopped writing, and the hand and the Sharps on it turned in one frame)
+		# (the offset shrinks with influence/its value last frame: 1 - influence per frame closed half the gap at once, 18 deg a frame)
+		var w_prev: float = (float(rec[3]) if int(rec[0]) == now else float(rec[4])) if rec.size() > 4 else _rw()
+		var fade: float = 1.0 - clampf(_rw() / maxf(w_prev, 0.001), 0.0, 1.0) if _rw() < w_prev else 0.0
+		# (and a light reach follows the clip's twist: at 0.5% weight a clip re-sought mid-frame left both arms 23 deg on the old clip's twist,
+		# measured; the hold only matters once the solve carries the arm)
+		var ret: float = maxf(maxf(deg_to_rad(COHERENT_RETURN_DEG) / gap, fade), pow(1.0 - clampf(_rw(), 0.0, 1.0), 4.0)) if gap >= 0.0001 else 1.0
+		var q: Quaternion = q_coh if gap < 0.0001 else q_coh.slerp(q_clip, minf(1.0, ret))
+		# keep the bone exactly on `dir` after the twist return (the slerp may tip it a hair)
+		var b: Basis = Basis(q)
+		var tipped: Vector3 = (b * local_dir).normalized()
+		nb = Basis(Quaternion(tipped, dir.normalized())) * b
+	var w_start: float = (float(rec[3]) if rec.size() > 3 and int(rec[0]) == now else (float(rec[4]) if rec.size() > 4 else _rw()))
+	_coh[bone] = [now, (start_b if not rec.is_empty() and int(rec[0]) == now else (rec[2] if not rec.is_empty() else nb)), nb.orthonormalized(), w_start, _rw()]
+	var parent: int = sk.get_bone_parent(bone)
+	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(bone, (pb.inverse() * nb).get_rotation_quaternion())
 
 
 ## Two-bone solve for any caller (skeleton space): put the hand of arm `a` -> forearm `f` -> hand `h` on `t`, the elbow bent toward
 ## `pole` (skeleton-space direction). Returns how far the hand fell short (skeleton units, 0 = reached).
+## The coherent reach's own blend (see reach_weight).
+func _rw() -> float:
+	return reach_weight if coherent and reach_weight >= 0.0 else influence
+
+
 static func solve_two_bone(sk: Skeleton3D, a: int, f: int, h: int, t: Vector3, pole: Vector3) -> float:
 	var s: Vector3 = sk.get_bone_global_pose(a).origin
 	var e0: Vector3 = sk.get_bone_global_pose(f).origin
