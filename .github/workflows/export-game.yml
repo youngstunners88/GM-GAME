@@ -406,6 +406,9 @@ jobs:
           grep -q 'EP2_LIFT_LANDING: ALL PASS' lift-landing-tests.log || { echo "GATE_MISSING lift-landing-tests.log: EP2_LIFT_LANDING: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-landing-tests.log | head -30; tail -8 lift-landing-tests.log; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_signposts_test.tscn 2>&1 | tee signposts-tests.log
           grep -q 'EP2_SIGNPOSTS: ALL PASS' signposts-tests.log || { echo "GATE_MISSING signposts-tests.log: EP2_SIGNPOSTS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' signposts-tests.log | head -30; tail -8 signposts-tests.log; exit 1; }
+          # FIX THE SHIT F1 (founder 2026-12-06, image3): no missing-glyph boxes ("numbers") in any UI text on the web build.
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_ui_glyph_coverage_test.tscn 2>&1 | tee ui-glyph-tests.log
+          grep -q 'EP2_UI_GLYPH_COVERAGE: ALL PASS' ui-glyph-tests.log || { echo "GATE_MISSING ui-glyph-tests.log: EP2_UI_GLYPH_COVERAGE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|U\+' ui-glyph-tests.log | head -30; tail -8 ui-glyph-tests.log; exit 1; }
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_quad_music_test.tscn 2>&1 | tee quad-music-tests.log
           grep -q 'EP2_QUAD_MUSIC: ALL PASS' quad-music-tests.log || { echo "GATE_MISSING quad-music-tests.log: EP2_QUAD_MUSIC: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' quad-music-tests.log | head -30; tail -8 quad-music-tests.log; exit 1; }
           # Photo-scanned PBR dressing + the CAD Colt Gatling (founder 2026-10-25 CAD pass): authored colour kept, period bronze, sightline clear.

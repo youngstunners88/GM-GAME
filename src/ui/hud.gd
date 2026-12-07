@@ -295,7 +295,7 @@ func _on_certificate_earned(count: int) -> void:
 func _build_fullscreen_button() -> void:
     var btn := Button.new()
     btn.name = "FullscreenButton"
-    btn.text = "⛶"
+    btn.text = "⬚"
     btn.tooltip_text = "Fullscreen (F)"
     btn.focus_mode = Control.FOCUS_NONE
     btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
@@ -307,6 +307,6 @@ func _build_fullscreen_button() -> void:
     btn.mouse_filter = Control.MOUSE_FILTER_STOP
     btn.pressed.connect(func() -> void:
         FullscreenToggle.toggle()
-        btn.text = "⛶"
+        btn.text = "⬚"
     )
     add_child(btn)

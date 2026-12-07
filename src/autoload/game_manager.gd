@@ -320,6 +320,8 @@ func set_wallet_address(address: String) -> void:
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     print("[BUILD] Lil Blunt Adventure — build %s" % BUILD_TAG)
+    # F1 (2026-12-06): no missing-glyph boxes ("numbers") on the web build.
+    preload("res://src/ui/ui_glyph_fallback.gd").install()
     load_session()
     _resume_requested = false
 

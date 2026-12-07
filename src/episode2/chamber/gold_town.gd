@@ -1744,7 +1744,7 @@ func _on_beat_entered(b: int) -> void:
 			if _stable_yard != null:
 				_stable_yard.announce_patch()
 			if _hud:
-				_hud.objective = "Mount your horse at Dude’s stables. Logan’s Lake is marked on your map."
+				_hud.objective = "Mount your horse at Dude's stables. Logan's Lake is marked on your map."
 				_hud.toast("TO LOGAN'S LAKE", 3.4)
 			# Wait here for the player to mount at the actual stables.
 		Beat.DONE:

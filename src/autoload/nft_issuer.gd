@@ -380,7 +380,7 @@ func _update_card_chain_text(nft_id: String, rec: Dictionary = {}) -> void:
 		_card_chain_label.text = "On ICP: %s %s UTC  ·  #%d   (C = copy claim key)" % [
 			iso.substr(0, 10), iso.substr(11, 8), int(rec.get("token_index", 0))]
 	elif IcpBackend.has_nft_ledger():
-		_card_chain_label.text = "Recording on the Internet Computer…"
+		_card_chain_label.text = "Recording on the Internet Computer..."
 	else:
 		_card_chain_label.text = "Saved. Recording on ICP soon.  (C = copy claim key)"
 

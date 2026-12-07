@@ -58,7 +58,7 @@ func _ready() -> void:
  marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
  paper.add_child(marker)
  destination = Label.new()
- destination.text = "✕  LOGAN’S LAKE"
+ destination.text = "✕  LOGAN'S LAKE"
  destination.add_theme_color_override("font_color",Color(0.5,0.12,0.07))
  destination.add_theme_font_size_override("font_size",24)
  destination.mouse_filter = Control.MOUSE_FILTER_IGNORE

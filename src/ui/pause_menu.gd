@@ -176,7 +176,7 @@ func _on_save_pressed() -> void:
     var button := get_node("VBox/SaveBtn") as Button
     if ok and GameManager.manual_save_status() == 0:
         button.disabled = true
-        button.text = "Saving…"
+        button.text = "Saving..."
         var started: int = Time.get_ticks_msec()
         while GameManager.manual_save_status() == 0 and Time.get_ticks_msec() - started < 15000:
             await get_tree().process_frame

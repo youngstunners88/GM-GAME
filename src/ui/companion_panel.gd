@@ -28,7 +28,7 @@ extends CanvasLayer
 const OFFLINE_LINES := {
 	"boss_death": "Oof. That boss caught us slippin'. We got next — no sweat.",
 	"low_lives": "Last life, huh. Slow is smooth — I'm right here with you.",
-	"blaze_rush": "Blaze Rush is live… floaty and fast. Don't overthink it.",
+	"blaze_rush": "Blaze Rush is live... floaty and fast. Don't overthink it.",
 	"powered_up": "We're buffed up right now. Go make a mess.",
 	"boss_active": "Big fella's up. Watch the wind-up, then punish it.",
 	"early": "Just gettin' started. Take the scenic route if you want, no rush.",
@@ -188,7 +188,7 @@ func _on_ask() -> void:
 	if GameManager.offline_mode:
 		_answer.text = _offline_line(state)
 		return
-	_answer.text = "*thinking…*"
+	_answer.text = "*thinking...*"
 	Web3Bridge.ask_companion(q, state, func(res: Dictionary) -> void:
 		var a: String = res.get("answer", "")
 		if a == "":

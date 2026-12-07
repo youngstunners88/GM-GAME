@@ -269,7 +269,7 @@ func _advance_gate() -> void:
 		return
 	if Ep2HideoutWarm.wanted() and not Ep2HideoutWarm.done() \
 			and GameManager.pending_episode2_resume.is_empty() and Ep2Playtest.preset == "":
-		_gate_msg.text = "Loading Episode 2… %d%%" % mini(99, int(Ep2HideoutWarm.progress() * 100))
+		_gate_msg.text = "Loading Episode 2... %d%%" % mini(99, int(Ep2HideoutWarm.progress() * 100))
 	else:
 		_gate_accepted = false
 		_close_gate()
@@ -375,7 +375,7 @@ func _try_code(code: String) -> void:
 		_kp_rows.hide()
 		_gate_submit.hide()
 		_show_gate_status("Code accepted")
-		_gate_msg.text = "Loading Episode 2…"
+		_gate_msg.text = "Loading Episode 2..."
 	else:
 		_close_gate()
 		_begin()
@@ -750,7 +750,7 @@ func _refresh_hud() -> void:
 				# which exists in that room.
 				_hint.text = "E  start Miner (hold SHIFT to pay ETH+Diamonds)\nJ / ENTER  shoot     S  cover (hold)\nSHIFT+X / dash  EARLY CLAIM (take partial GOLD now)\nP  pause"
 		Ep2SessionRoot.Mode.TRANSITION:
-			lines += "loading…"
+			lines += "loading..."
 		_:
 			lines += "idle"
 	_hud.text = lines
@@ -789,7 +789,7 @@ func _on_session_complete() -> void:
 		_show_scrim()
 		return
 	if _lake_complete:
-		_banner.text = "LOGAN’S LAKE COMPLETE\nThe depth is staged. The day-88 river run lies ahead.\nSPACE / R  play again        ESC  menu"
+		_banner.text = "LOGAN'S LAKE COMPLETE\nThe depth is staged. The day-88 river run lies ahead.\nSPACE / R  play again        ESC  menu"
 		return
 	_banner.text = "TO BE CONTINUED...\nInferno rides, Lil Blunt shoots: the bear hunt is next.\nSPACE / R  play it again        ESC  menu"
 

@@ -114,7 +114,7 @@ func _save() -> void:
         _save_started = Time.get_ticks_msec()
         (save_button as IconButton).saved = false
         (save_button as IconButton).failed = false
-        status.text = "Saving checkpoint…"
+        status.text = "Saving checkpoint..."
     else:
         _show_result(ok and GameManager.manual_save_status() == 1, false)
 
