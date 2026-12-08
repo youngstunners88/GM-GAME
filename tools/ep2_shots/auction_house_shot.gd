@@ -270,6 +270,10 @@ func _ready() -> void:
 		await _film_keys(road)
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("f11"):       # FIX THE SHIT F11: the whole auction from the floor, a frame every 1.5 s + a probe line
+		await _f11_timeline(road)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("strips"):
 		await _strips(road)
 		get_tree().quit()
@@ -518,3 +522,35 @@ func _film_play(road: Node) -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png("%s/fp_resume.png" % _out)
+
+
+## FIX THE SHIT F11 (founder 2026-12-06: "Jack Hammer is just standing there"): the whole visit as the player sees it from the floor, a
+## frame every 1.5 game seconds from the door to the room letting go, and one probe line per frame: phase, Jack (where, which clip, moving),
+## the auctioneer's clip, the crew's clips. f11 shots: <out>/f11_NN.png. Run with --fixed-fps 30.
+func _f11_timeline(road: Node) -> void:
+	var vp: SubViewport = get_child(0) as SubViewport
+	var house: Node = road.house()
+	var eye_l := Vector3(0.6, 0, 12.6)
+	var at_l := Vector3(-3.4, 1.5, 23.5)
+	var e: Vector3 = road.from_house(eye_l)
+	var t: Vector3 = road.from_house(at_l)
+	var still: Vector3 = house.jack.position
+	var jack_moved: float = 0.0
+	var last: Vector3 = still
+	for n in 44:
+		for i in 45:
+			road._player_pos = e
+			road._look_yaw = atan2(t.x - e.x, t.z - e.z)
+			road._look_pitch = -0.02
+			road.step(1.0 / 30.0)
+			await get_tree().process_frame
+			jack_moved += house.jack.position.distance_to(last)
+			last = house.jack.position
+		vp.get_texture().get_image().save_png("%s/f11_%02d.png" % [_out, n])
+		var crew: Array = []
+		if house.heist != null:
+			for c in house.heist.crew:
+				crew.append("%s%s" % [c.current_clip(), "*" if c.is_walking() else ""])
+		print("F11 %02d t=%.1f phase=%s jack=(%.1f,%.1f) clip=%s%s moved=%.1f ren=%s crew=%s band=%s" % [n, (n + 1) * 1.5, house.phase,
+			house.jack.position.x, house.jack.position.z, house.jack.current_clip(), "*" if house.jack.is_walking() else "", jack_moved,
+			house.renegade.current_clip(), crew, house.band_playing()])
