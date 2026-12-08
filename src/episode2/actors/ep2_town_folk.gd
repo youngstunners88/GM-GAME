@@ -120,6 +120,10 @@ func play_clip(name: String, speed: float = 1.0) -> bool:
 	var want: String = requested
 	if held_prop("Sharps") != null and has_meta("sharps_clip_map"):
 		want = str((get_meta("sharps_clip_map") as Dictionary).get(requested, requested)).to_lower()
+	elif has_meta("clip_map"):
+		# F11 (2026-12-08): a model whose own clip is broken in a room (an Idle holding one arm out straight: the hall's "invisible cane")
+		# plays a clean one of its own in its place. Lower-case names, this person only; nothing else changes.
+		want = str((get_meta("clip_map") as Dictionary).get(requested, requested)).to_lower()
 	for a in _anim.get_animation_list():
 		var an: String = str(a).to_lower()
 		if an == want or an.ends_with("/" + want) or an.ends_with("|" + want) or an.begins_with(want):

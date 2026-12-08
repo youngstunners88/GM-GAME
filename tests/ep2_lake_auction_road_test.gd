@@ -643,8 +643,9 @@ func _ready() -> void:
 		and AuctionRoadChamber.CLAIM_LINES.any(func(r): return r[0] == "CERTIFICATE OFFICER") and not AuctionRoadChamber.CLAIM_LINES.any(func(r): return r[0] == "CLAIMANT"), AuctionRoadChamber.officer_model_path())
 	check("checker B is the hall doorman when his model is in the pack (the rancher until then)", house._doorman != null and house._doorman.has_clips()
 		and (Ep2AuctionHouse.doorman_model() == Ep2Extras.CHECKER_B) == ResourceLoader.exists(Ep2Extras.CHECKER_B), Ep2AuctionHouse.doorman_model())
-	check("the band is five, or not there at all (never a part-band or stand-in faces)",
-		house._band.size() == (5 if Ep2AuctionHouse.band_ready() else 0), "%d players, ready=%s" % [house._band.size(), Ep2AuctionHouse.band_ready()])
+	# F11 (founder 2026-12-06 "the band is hideous"): the band is the trio (singer, banjo, upright bass); the fiddler and harmonica were cut
+	check("the band is the trio, or not there at all (never a part-band or stand-in faces)",
+		house._band.size() == (Ep2AuctionHouse.BAND_SIZE if Ep2AuctionHouse.band_ready() else 0) and Ep2AuctionHouse.BAND_SIZE == 3, "%d players, ready=%s" % [house._band.size(), Ep2AuctionHouse.band_ready()])
 	# New Fixes C11 (founder 2026-11-29: "seat people in the seats"): an audience on the benches and the bleachers and the clerk at his desk,
 	# each one's hips on a seat's boards (not floating, not sunk), none within reach of anybody else in the hall.
 	var seated_ok: bool = house._sitters.size() >= 10
@@ -678,13 +679,15 @@ func _ready() -> void:
 		ren_gesture = house.renegade.current_clip()
 	check("the auctioneer's gesture plays through, not one frame (Greet after 0.2 s: %s)" % ren_gesture,
 		house.renegade == null or not house.renegade.has_clips() or ren_gesture == "greet")
-	var band_ok: bool = str(Ep2AuctionHouse.BAND[0][0]) == Ep2Extras.BAND_LEAD and Ep2AuctionHouse.BAND.size() == 5
+	var band_ok: bool = str(Ep2AuctionHouse.BAND[0][0]) == Ep2Extras.BAND_LEAD and Ep2AuctionHouse.BAND.size() == Ep2AuctionHouse.BAND_SIZE
+	for row in Ep2AuctionHouse.BAND:
+		band_ok = band_ok and not str(row[3]) in ["Auc_Fiddle", "Auc_Harmonica"]       # F11: the two face-hand players stay cut
 	# New Fixes C9 (founder 2026-11-29, replacing the 11-16 floor spot): the band plays ON the stage, on the half where the XAUt crate stood;
 	# the crate moved to the other half. Every player stands on the deck, on the crate's old side, clear of the lip's fire jets.
 	for row in Ep2AuctionHouse.BAND:
 		band_ok = band_ok and float(row[1]) > 1.0 and absf(float(row[1])) < house.STAGE_X - 0.6 and float(row[2]) > house.STAGE_Z0 + 2.0 \
 			and float(row[2]) < house.STAGE_Z1 - 0.8
-	check("the band's marks: the woman who sings leads, all five on the stage's band half, 2 m+ behind the lip's fire jets", band_ok)
+	check("the band's marks: the woman who sings leads, the trio on the stage's band half, 2 m+ behind the lip's fire jets", band_ok)
 	check("the XAUt crate is on the stage's other half, across the auctioneer from the band", Ep2AuctionHouse.XAUT_CRATE_POS.x < -1.0
 		and absf(Ep2AuctionHouse.XAUT_CRATE_POS.y - house.STAGE_H) < 0.01)
 	var bf: Ep2TownFolk = house._band[0] if not house._band.is_empty() else null
@@ -747,6 +750,9 @@ func _ready() -> void:
 	road._player_pos = road.from_house(Vector3(0.0, 0, 8.0))
 	_advance(road, 0.2)
 	check("inside the hall Renegade starts calling (HALL)", road.get_beat_name() == "HALL" and house.phase == "calls", road.get_beat_name())
+	# F11 (founder 2026-12-06: "Jack Hammer is just standing there"): he is not in the hall when the player walks in
+	check("F11: Jack Hammer is not yet in the hall when the calls begin (outside the side door, unseen)",
+		not house.jack.visible and house.jack_entry == "out" and house.jack.position.x < -11.0, "%s %s" % [house.jack_entry, house.jack.position])
 	# New Fixes C10: the band's hands are on their instruments: each wrist on its grip target after the arm IK ran (Skeleton3D.skeleton_updated)
 	for bm in house._band:
 		var pl0: Node = bm.get_node_or_null("Plays")
@@ -763,7 +769,7 @@ func _ready() -> void:
 				gaps_seen += 1
 				worst_gap = maxf(worst_gap, float(pl1.contact_gap()[sd]))
 	check("the band's hands are on their instruments (worst wrist %.1f cm from its grip, %d hands measured)" % [worst_gap * 100.0, gaps_seen],
-		(house._band.is_empty() or gaps_seen >= 6) and worst_gap <= 0.03)
+		(house._band.is_empty() or gaps_seen >= 4) and worst_gap <= 0.03)
 	check("in the hall the crowd murmurs under the auctioneer, swelling on arrival (never above bed + swell)",
 		house.murmur_target() > house.MURMUR_BED - 0.01 and house.murmur_target() <= house.MURMUR_BED + house.MURMUR_SWELL + 0.01, str(house.murmur_target()))
 	# 2026-11-17 grand event: the GM logo over the block and on both walls, fire, and the flame jets erupt on the calls
@@ -829,8 +835,8 @@ func _ready() -> void:
 	for h in hooks:
 		(h[0] as Skeleton3D).skeleton_updated.disconnect(h[1])
 	if Ep2AuctionHouse.band_ready():
-		check("four instrumentalists play with both hands on the instrument (every wrist within 6 cm of its grip; 4.5 measured in the hall)",
-			players == 4 and int(probe["seen"]) >= 8 and float(probe["worst"]) < 0.06, "%d players, %d poses, worst %.3f m" % [players, int(probe["seen"]), float(probe["worst"])])
+		check("both instrumentalists (banjo, bass) play with both hands on the instrument (every wrist within 6 cm of its grip)",
+			players == 2 and int(probe["seen"]) >= 4 and float(probe["worst"]) < 0.06, "%d players, %d poses, worst %.3f m" % [players, int(probe["seen"]), float(probe["worst"])])
 	# 2026-11-17: the seven Tripo auction people were exported facing +X, so the band played side-on to the room. Measured from the shoulders.
 	var worst_turn: float = 0.0
 	for f in house._band + ([house._doorman] if house._doorman != null else []):
@@ -864,7 +870,8 @@ func _ready() -> void:
 			own_clips[want] = true
 			phases[snappedf(fmod(ap.current_animation_position / maxf(ap.current_animation_length, 0.01), 1.0), 0.01)] = true
 	if Ep2AuctionHouse.band_ready():
-		check("each of the five plays its own captured clip, out of step with the others", own_clips.size() == 5 and phases.size() == 5,
+		check("each player of the trio plays his own captured clip, out of step with the others", own_clips.size() == Ep2AuctionHouse.BAND_SIZE
+			and phases.size() == Ep2AuctionHouse.BAND_SIZE,
 			"%s / phases %s" % [own_clips.keys(), phases.keys()])
 	check("the hall score plays inside the hall when it is in the pack (night bed only until then)",
 		road.hall_score_on() == Ep2Extras.has(AuctionRoadChamber.HALL_SCORE), str(road.hall_score_on()))
@@ -884,6 +891,16 @@ func _ready() -> void:
 	check("the cheer recording never stacks on itself: once on the first call, at most once per call", first_cheers == 1
 		and house.cheers_played <= house.CALLS.size(), "%d then %d" % [first_cheers, house.cheers_played])
 	check("Jack Hammer is recognised (JACK)", road.get_beat_name() == "JACK", road.get_beat_name())
+	check("F11: Jack came in by the side door and walked to his mark under the claim board (no pop)",
+		house.jack.visible and house.jack_entry == "in" and Vector2(house.jack.position.x, house.jack.position.z).distance_to(Vector2(house.JACK_MARK.x, house.JACK_MARK.z)) < 0.3,
+		"%s %s" % [house.jack_entry, house.jack.position])
+	var jack_bids: int = 0
+	var pointed_all: bool = true
+	for b in house.bids_log:
+		jack_bids += 1 if str(b[1]) == "JackHammer" else 0
+		pointed_all = pointed_all and bool(b[2])
+	check("F11: real bidding - paddles go up one at a time, Jack bids once, the auctioneer points at every bid (%d bids)" % house.bids_log.size(),
+		house.bids_log.size() >= 4 and jack_bids == 1 and house.jack_bid and pointed_all, str(house.bids_log))
 	_advance(road, maxf(3.9 * house.JACK_LINES.size(), _lines_secs(house.JACK_LINES, 3.9)) + 0.6)
 	if house.heist != null:
 		_heist_checks(road, house)
@@ -899,7 +916,12 @@ func _ready() -> void:
 	check("the hall score fades out when he leaves by the porch", not road.hall_score_on())
 	# a shot inside is pressure: Jack runs at once and is never killed here
 	road.setup(0, [], 0)
-	check("a retry puts Jack back at the claim board", house.phase == "" and house.jack.visible and house.jack.position.distance_to(house.JACK_MARK) < 0.2)
+	# F11: a retry puts Jack back where his visit starts: outside the side door, not standing in the hall
+	check("a retry puts Jack back outside the side door, to walk in again", house.phase == "" and not house.jack.visible and house.jack_entry == "out"
+		and house.jack.position.distance_to(house.JACK_OUTSIDE) < 0.2, str(house.jack.position))
+	road._player_pos = road.from_house(Vector3(0.0, 0, 8.0))
+	_advance(road, house.JACK_ENTERS_AT + 13.0)
+	check("he walks in again on the first call and takes his mark", house.jack_entry == "in" and house.jack.visible, "%s %s %s t=%.1f line=%d walk=%s" % [house.jack_entry, house.jack.position, house.phase, house._t, house._line, house.jack.is_walking()])
 	if house.heist != null:
 		var hz: Node = house.heist
 		var home_ok: bool = true
@@ -913,6 +935,9 @@ func _ready() -> void:
 	check("a round at Jack sends him running, not down (straight for the pot when his crew is in the room)",
 		house.shot(eye, Vector3(0, 0, 1)) and house.phase == ("steal" if house.heist != null else "flee") and not house.jack.dead
 		and (house.heist == null or house.jack.walk_clip == "Run"), house.phase)
+	if house.heist != null:
+		check("F11: his crew move on HIS move, each a beat after him (not on the same frame)",
+			house.heist._cue_wait.size() == house.heist.crew.size() and house.jack.is_walking(), str(house.heist._cue_wait))
 	if house.heist != null:
 		_heist_variety(house)
 		_heist_consequences(road, house)

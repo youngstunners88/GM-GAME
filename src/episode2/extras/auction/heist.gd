@@ -126,6 +126,7 @@ var rig: Node3D
 var phase: String = ""                              # "", "steal", "out", "ride", "gone"
 var gone: bool = false
 var quick: bool = false
+var _cue_wait: Dictionary = {}                       # F11: crew index -> seconds until he moves on Jack's cue
 ## Gate-readable record of the beat.
 var contacts: Dictionary = {}                       # prop id -> {"t": seconds into the steal, "moved_before": metres, "hand_gap": metres or -1}
 var boarded: Array = []                             # who is on the surrey (folk names, in order)
@@ -227,6 +228,7 @@ func reset() -> void:
 	_said_board = false
 	_depart_wait = -1.0
 	_lifted_t = -1.0
+	_cue_wait.clear()
 	contacts.clear()
 	boarded.clear()
 	away.clear()
@@ -298,18 +300,27 @@ func begin(fast: bool = false) -> void:
 	var jack: Ep2TownFolk = house.get("jack")
 	jack.walk_clip = "Run" if fast else "Walk"
 	var reach: Vector3 = _reach_spot("gold_box")
-	jack.walk_path(JACK_WAY + [reach], 4.0 if fast else 2.1)
+	# F11: a shot before he is in the hall: he comes through the side door at a run, straight on to the pot
+	var way_in: Array = house.call("jack_way_in") if house.has_method("jack_way_in") else []
+	jack.walk_path(way_in + JACK_WAY + [reach], 4.0 if fast else 2.1)
+	# F11: the crew move on HIS move, not on the same frame: each a beat after him (the nod came on the auctioneer's last line)
+	_cue_wait.clear()
 	for i in crew.size():
-		var f: Ep2TownFolk = crew[i]
-		if f.dead:
-			continue
-		var job: String = CREW[i][2]
-		if job == "guard":
-			f.walk_to(Vector3(-4.35, FLOOR_Y, 22.65), 1.6)
-		else:
-			f.walk_clip = "Run" if fast else "Walk"
-			f.walk_path([_reach_spot(job)], 3.2 if fast else 1.8)
+		_cue_wait[i] = (0.1 + 0.15 * i) if fast else (0.45 + 0.25 * i)
 	house.call("_say", STEAL_LINE, 3.0)
+
+
+## A crewman's walk to his job once his beat after Jack has passed (F11).
+func _crew_go(i: int) -> void:
+	var f: Ep2TownFolk = crew[i]
+	if f.dead:
+		return
+	var job: String = CREW[i][2]
+	if job == "guard":
+		f.walk_to(Vector3(-4.35, FLOOR_Y, 22.65), 1.6)
+	else:
+		f.walk_clip = "Run" if quick else "Walk"
+		f.walk_path([_reach_spot(job)], 3.2 if quick else 1.8)
 
 
 func _reach_spot(id: String) -> Vector3:
@@ -349,6 +360,11 @@ func tick(delta: float) -> void:
 
 func _tick_steal(delta: float) -> void:
 	var jack: Ep2TownFolk = house.get("jack")
+	for i in _cue_wait.keys():
+		_cue_wait[i] = float(_cue_wait[i]) - delta
+		if float(_cue_wait[i]) <= 0.0:
+			_cue_wait.erase(i)
+			_crew_go(int(i))
 	for id in POT:
 		if contacts.has(id) or _reach.has(_carrier(id)) and str(_reach[_carrier(id)][0]) == id:
 			continue
@@ -376,7 +392,7 @@ func _tick_steal(delta: float) -> void:
 			_grab(id, f)
 	# the guard holds the floor: back to the room, a warning, the floor scatters off the stage
 	for i in crew.size():
-		if CREW[i][2] == "guard" and not (crew[i] as Ep2TownFolk).dead and not crew[i].is_walking() and _t > 0.4:
+		if CREW[i][2] == "guard" and not (crew[i] as Ep2TownFolk).dead and not crew[i].is_walking() and _t > 0.4 and not _cue_wait.has(i):
 			(crew[i] as Ep2TownFolk).face_point(GUARD_FACE)
 			if (crew[i] as Ep2TownFolk).current_clip() != "alert":
 				(crew[i] as Ep2TownFolk).play_clip("Alert")

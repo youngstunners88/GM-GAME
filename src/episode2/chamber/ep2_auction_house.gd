@@ -80,6 +80,21 @@ const JACK_LINES := [
 	"JACK HAMMER: Keep staring, little man. I only came to hear what's shipping out after the sale.",
 	"RENEGADE: Well now - the man on my own claim board, standing right under it! Somebody fetch the Sheriff!",
 ]
+## FIX THE SHIT F11 (founder 2026-12-06: "Jack Hammer is just standing there"): he is not in the hall when the player walks in. A little
+## into the first call he comes in by the side door (where his wagon waits), walks along the wall to his mark under the claim board and
+## watches the pot; on the third call ("paddle forty-one, paddle eighty-eight") he bids, and the auctioneer points him out. Then the
+## recognition, his nod to the crew on the auctioneer's "fetch the Sheriff", and the steal.
+const JACK_OUTSIDE := Vector3(-12.6, 0.0, 26.0)     # out of the side door (the wall is x -11), where the wagon waits
+const JACK_WAY_IN := [Vector3(-10.25, 0.12, 25.7), Vector3(-10.2, 0.12, 22.9), Vector3(-8.4, 0.12, 21.4)]
+const JACK_ENTERS_AT := 2.5                         # seconds into the first call
+const JACK_IN_SPEED := 1.25                         # an unhurried stroll: he means to be seen bidding
+const POT_AT := Vector3(-3.0, STAGE_H, 24.3)        # what he watches between moves (heist.gd POT gold_box)
+## Real bidding (F11: "everyone in it is a complete failure"): on these calls paddles go up one at a time, the auctioneer turns and points
+## at each bid, and the people beside a bidder turn to look at him. [seconds into the call, bidder index (BIDDERS order) or "jack"].
+## Only the opening welcome gets the room's applause (_react); the after-line gets it again.
+const BIDS := {1: [[2.0, 1], [4.6, 3]], 2: [[2.4, 0], [3.7, "jack"]]}
+const BID_LOOK := 2.4                               # seconds the neighbours look at a bidder before turning back to the block
+const BID_NEAR := 3.6                               # who turns to look (metres); Jack's bid turns heads further off
 const FLEE_LINE := "JACK HAMMER: Another day, auctioneer."
 const PRESSURE_LINE := "RENEGADE: Lead in my hall?! There he goes - the one-eyed gent's running!"
 const AFTER_LINES := [
@@ -95,7 +110,9 @@ const SERVERS := [
 	# 2026-11-29: up the aisle and round the clerk bidder at (-3, 16) - her old legs ran straight through him
 	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk"],
 	# 2026-11-29: out and back between the right-hand bidders - her old legs crossed the bald bidder and cut back through the oldtimer
-	["townsgirl_braided", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
+	# F11: was townsgirl_braided, whose own Walk holds an arm out 5 poses in 12 (folk_clip_audit.gd). The grandma walks, idles and talks
+	# clean, and her twin (the bleacher watcher at 9.4, 9.5) is 4.6 m from the nearest point of this round (the dressmaker would be 1.9 m)
+	["townswoman_grandma", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
 		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk"],
 	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],         # 2026-11-29: was through the bass player (0.44 m)
 	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],   # 2026-11-29: 0.75 m clear of the doorman, not 0.4
@@ -105,13 +122,20 @@ const SERVERS := [
 ## woman who sings at the front nearest the room (2.3 m behind the lip's fire jets, spectacle.gd JET_Z 24.3), the upright bass at the back
 ## by the curtain; clear of the right-hand steps' landing (x > 5.2, z < 26), the brazier (5.7, 24.55),
 ## the lectern and the heist's pot (front left). [model, x, z, instrument piece ("" = none), hand bone, prop offset, prop rotation].
+## FIX THE SHIT F11 (founder 2026-12-06: "The band is hideous and incoherent"): cut to the three who read as playing - the woman who sings, the
+## banjo and the upright bass, an old-time trio. Measured and seen 2026-12-08 (auction_house_shot c10): with no finger bones on these Tripo
+## rigs the fiddler held two flat palms in front of his face with the bow across his nose, and the harmonica player a diamond of hands over
+## his face; neither can be made right with these rigs. Their rows (and BAND_KIND / band_play.gd's "fiddle" and "harmonica") stay in the
+## code, so a fiddler on a rig with fingers is one row away:
+##   [Ep2Extras.BAND_FIDDLE, 4.2, 27.4, "Auc_Fiddle", "LeftHand", Vector3(0, 0.04, 0.02), Vector3(-70, 0, 20)]
+##   [Ep2Extras.BAND_HARMONICA, 2.4, 29.0, "Auc_Harmonica", "RightHand", Vector3(0, 0.05, 0.03), Vector3(0, 90, 0)]
+## The trio closes up round the singer: the banjo at her right shoulder, the bass behind them by the curtain.
 const BAND := [
 	[Ep2Extras.BAND_LEAD, 2.7, 26.6, "", "", Vector3.ZERO, Vector3.ZERO],
-	[Ep2Extras.BAND_FIDDLE, 4.2, 27.4, "Auc_Fiddle", "LeftHand", Vector3(0, 0.04, 0.02), Vector3(-70, 0, 20)],
-	[Ep2Extras.BAND_GUITAR, 5.3, 28.9, "Auc_Banjo", "LeftHand", Vector3(0, 0.04, 0.03), Vector3(0, 0, 110)],
-	[Ep2Extras.BAND_BASS, 3.9, 30.4, "Auc_Bass", "LeftHand", Vector3(0, 0.0, 0.08), Vector3(0, 0, 180)],
-	[Ep2Extras.BAND_HARMONICA, 2.4, 29.0, "Auc_Harmonica", "RightHand", Vector3(0, 0.05, 0.03), Vector3(0, 90, 0)],
+	[Ep2Extras.BAND_GUITAR, 4.5, 27.7, "Auc_Banjo", "LeftHand", Vector3(0, 0.04, 0.03), Vector3(0, 0, 110)],
+	[Ep2Extras.BAND_BASS, 3.6, 29.6, "Auc_Bass", "LeftHand", Vector3(0, 0.0, 0.08), Vector3(0, 0, 180)],
 ]
+const BAND_SIZE := 3
 const BAND_Y := STAGE_H + 0.02                       # they stand on the stage's boards
 const BAND_PLAY := "res://src/episode2/extras/auction/band_play.gd"
 const SPECTACLE := "res://src/episode2/extras/auction/spectacle.gd"
@@ -129,6 +153,10 @@ const BAND_KIND := {"Auc_Fiddle": "fiddle", "Auc_Banjo": "banjo", "Auc_Bass": "b
 const BAND_FACE := Vector3(2.0, 0, 12.0)            # they play to the room, not to the block
 const SCONCES := [[-1, 4.0], [-1, 12.0], [1, 4.0], [1, 12.0], [1, 20.0], [1, 28.0], [-1, 28.6]]      # [wall side, z]
 const DESK := Vector3(5.4, 0.12, 1.3)               # the license-check desk on the porch, past the hostess's walk
+## F11 (founder 2026-12-06: "everyone in it is a complete failure"): standing clips that hold an arm straight out at shoulder height, measured
+## over 12 poses of every hall clip (tools/ep2_shots/folk_clip_audit.gd): townsman_grandfather Idle 9/12 (the "invisible cane"), townsboy Idle
+## 9/12, townsgirl_braided Idle 7/12. Each stands on its own clean Observe (0/12) in the hall instead. Gate: tests/ep2_hall_people_test.
+const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"idle": "observe"}, "townsgirl_braided": {"idle": "observe"}}
 
 var built: bool = false
 var phase: String = ""
@@ -146,7 +174,7 @@ var _crowd: Array = []                              # bidders + watchers (react 
 var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
 var _doorman: Ep2TownFolk
-var _band: Array = []                               # the five players (empty until all five GLBs are in the pack)
+var _band: Array = []                               # the players (BAND: the trio; empty until all their GLBs are in the pack)
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
 var grand: Node3D
@@ -161,6 +189,13 @@ var _t: float = 0.0
 var _line: int = -1
 var _talk_left: float = 0.0                         # seconds until the line being spoken has finished (F2)
 var _door_said: bool = false
+## F11: Jack's entrance: "out" (not yet in the hall), "door" (coming through the side door), "in" (at his mark, or moving on the pot).
+var jack_entry: String = "out"
+var _entry_t: float = 0.0
+var _bid_queue: Array = []                          # [seconds until, bidder folk or jack]
+var _look_back: Array = []                          # [folk, seconds until he turns back to the block]
+var jack_bid: bool = false                          # gate-readable: Jack raised his hand on a call
+var bids_log: Array = []                            # gate-readable: [phase seconds, bidder name, the auctioneer pointed at him]
 var _side_door: Node3D
 var _door_swing: float = 0.0
 var _cheer: AudioStreamPlayer3D
@@ -231,11 +266,17 @@ func reset() -> void:
 	if _side_door != null:
 		_side_door.rotation.y = 0.0
 	if jack != null:
-		jack.visible = true
+		jack.visible = false                          # F11: he is not in the hall yet; he comes in by the side door on the first call
 		jack.walk_clip = "Walk"
-		jack.place(JACK_MARK)
-		jack.face_point(RENEGADE_MARK)
+		jack.place(JACK_OUTSIDE)
+		jack.face_point(Vector3(-9.0, 0, 26.0))
 		jack.hold_clip("Idle")
+	jack_entry = "out"
+	_entry_t = 0.0
+	jack_bid = false
+	bids_log.clear()
+	_bid_queue.clear()
+	_look_back.clear()
 	if renegade != null:
 		renegade.place(RENEGADE_MARK)
 		renegade.face_point(Vector3(0, 0, 10))
@@ -587,6 +628,8 @@ func _person(model: String, pos: Vector3, height: float = 1.74) -> Ep2TownFolk:
 	var f := Ep2TownFolk.new()
 	f.looping_clips.assign(["Idle", "Walk", "Talk", "Observe", "Run", "Alert"])
 	f.use_height = true
+	if STAND_FIX.has(model):
+		f.set_meta("clip_map", STAND_FIX[model])      # before setup(): its first clip is already the clean one
 	add_child(f)
 	f.setup(model if model.begins_with("res://") else PEOPLE + model + ".glb", height, Color(0.35, 0.3, 0.25))
 	f.place(pos)
@@ -733,7 +776,7 @@ static func doorman_model() -> String:
 	return Ep2Extras.CHECKER_B if ResourceLoader.exists(Ep2Extras.CHECKER_B) else "townsman_rancher"
 
 
-## True when all five players' models are in the pack. A part-band (or stand-in faces) is never shown.
+## True when every player's model is in the pack. A part-band (or stand-in faces) is never shown.
 static func band_ready() -> bool:
 	for row in BAND:
 		if not ResourceLoader.exists(str(row[0])):
@@ -1297,6 +1340,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 	_tick_exit_cue(delta, p)
 	_tick_back_door(delta, p)
 	_tick_servers(delta)
+	_tick_jack_entry(delta)
+	_tick_bids(delta)
 	_tick_reactions(delta)
 	_tick_murmur(delta)
 	if _arrival != null and not _arrival.is_walking() and not _arrival.dead:
@@ -1317,11 +1362,17 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				_line += 1
 				if not renegade.dead:
 					_say(CALLS[_line], CALL_GAP - 0.3)
+					renegade.face_point(Vector3(0, 0, 10))
 					renegade.gesture(["Greet", "Point", "Cheer"][_line])
-				_react()
-			var to_jack: Vector3 = jack.position + Vector3(0, 1.5, 0) - (p + Vector3(0, 1.5, 0))
-			var seen: bool = to_jack.length() < 16.0 and to_jack.normalized().dot(fwd.normalized()) > 0.93
-			if ((_line >= 1 and seen) or _t > CALL_GAP * CALLS.size() + 1.5) and _talk_left <= 0.0:
+				if BIDS.has(_line):
+					for b in BIDS[_line]:
+						_bid_queue.append([float(b[0]), b[1]])
+				else:
+					_react()
+			if jack_entry == "out" and _line >= 0 and _t > JACK_ENTERS_AT:
+				_jack_enters()
+			# F11: the recognition follows his bid (the auctioneer has just pointed him out), once every call is said
+			if _line >= CALLS.size() - 1 and _talk_left <= 0.0 and _bid_queue.is_empty() and jack_entry == "in":
 				_set_phase("jack")
 		"jack":
 			var due: int = int(_t / 3.9)
@@ -1336,6 +1387,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				if _line == 2:
 					renegade.gesture("Point")
 					renegade.face_point(jack.position)
+					_jack_cue()
 			if _t > 3.9 * JACK_LINES.size() and _line >= JACK_LINES.size() - 1 and _talk_left <= 0.0:
 				if heist != null:
 					_steal()
@@ -1368,6 +1420,111 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 						if grand != null: grand.shower()
 			if p.z < Z0 - 0.6 and _t > 1.0:
 				_set_phase("left")
+
+
+## F11: Jack comes in by the side door: the door swings open, he walks in along the wall to his mark under the claim board.
+func _jack_enters() -> void:
+	if jack == null or jack.dead or jack_entry != "out":
+		return
+	jack_entry = "door"
+	_entry_t = 0.0
+	jack.visible = true
+	jack.walk_clip = "Walk"
+	jack.walk_path(JACK_WAY_IN.duplicate(), JACK_IN_SPEED)
+
+
+## Where he still has to walk to be in the hall (a shot before he is in: he comes through the door at a run, straight on to the pot).
+func jack_way_in() -> Array:
+	if jack_entry == "in":
+		return []
+	if jack_entry == "out":
+		jack_entry = "door"
+		_entry_t = 0.0
+		jack.visible = true
+		return JACK_WAY_IN.slice(0, 2)
+	return [JACK_WAY_IN[1]] if jack.position.z > (JACK_WAY_IN[1] as Vector3).z + 0.3 else []
+
+
+func _tick_jack_entry(delta: float) -> void:
+	if jack_entry != "door" or _side_door == null:
+		return
+	_entry_t += delta
+	# the leaf swings open as he reaches it and shuts behind him once he is along the wall
+	var through: bool = jack.position.z < SIDE_DOOR_Z - 1.6
+	_door_swing = clampf(_door_swing + (-delta * 1.6 if through else delta * 3.0), 0.0, 1.0)
+	_side_door.rotation.y = -1.9 * _door_swing
+	if through and _door_swing <= 0.0 and not jack.is_walking():
+		jack_entry = "in"
+		if phase in ["", "calls"]:
+			jack.face_point(POT_AT)                   # he watches the pot, not the auctioneer
+	elif not jack.is_walking() and phase in ["", "calls"] and through:
+		jack.face_point(POT_AT)
+
+
+## A bid: the paddle (or Jack's hand) goes up, the auctioneer turns and points at the bidder, the people beside him look round.
+func _bid(who: Ep2TownFolk) -> void:
+	if who == null or who.dead or not who.visible:
+		return
+	var is_jack: bool = who == jack
+	who.face_point(RENEGADE_MARK)
+	if not who.gesture("Greet"):
+		who.gesture("Point")
+	var pointed: bool = false
+	if renegade != null and not renegade.dead:
+		renegade.face_point(who.position)
+		pointed = renegade.gesture("Point")
+	for f in _crowd:
+		var folk: Ep2TownFolk = f
+		if folk == who or folk.dead or folk.is_walking():
+			continue
+		if folk.position.distance_to(who.position) < (BID_NEAR * 1.6 if is_jack else BID_NEAR):
+			folk.face_point(who.position)
+			_look_back.append([folk, BID_LOOK + randf() * 0.6])
+	if is_jack:
+		jack_bid = true
+		_swell = maxf(_swell, 0.5)                    # a murmur: the one-eyed gent is bidding
+		_look_back.append([jack, 2.0])               # then back to watching the pot
+	bids_log.append([snappedf(_t, 0.01), str(who.name), pointed])
+
+
+func _tick_bids(delta: float) -> void:
+	for i in range(_bid_queue.size() - 1, -1, -1):
+		var b: Array = _bid_queue[i]
+		b[0] = float(b[0]) - delta
+		if float(b[0]) > 0.0:
+			continue
+		_bid_queue.remove_at(i)
+		if phase != "calls":
+			continue
+		var who: Ep2TownFolk = jack if str(b[1]) == "jack" else (_crowd[int(b[1])] if int(b[1]) < _crowd.size() else null)
+		if who == jack and jack_entry != "in":
+			_bid_queue.append([0.4, "jack"])        # still on his way in: he bids from his mark
+			continue
+		_bid(who)
+	for i in range(_look_back.size() - 1, -1, -1):
+		var l: Array = _look_back[i]
+		l[1] = float(l[1]) - delta
+		if float(l[1]) > 0.0:
+			continue
+		_look_back.remove_at(i)
+		var f: Ep2TownFolk = l[0]
+		if not is_instance_valid(f) or f.dead or f.is_walking() or phase not in ["calls", "jack"] or (f == jack and phase != "calls"):
+			continue
+		f.face_point(POT_AT if f == jack else RENEGADE_MARK)
+	if phase == "calls" and renegade != null and not renegade.dead and _bid_queue.is_empty() and _look_back.is_empty() \
+			and renegade.facing != atan2(0.0 - renegade.position.x, 10.0 - renegade.position.z):
+		renegade.face_point(Vector3(0, 0, 10))       # back to the whole room once the bids are taken
+
+
+## F11: on the auctioneer's "fetch the Sheriff" Jack turns to his nearest man and points at the block: the crew's cue (heist.gd waits for it).
+func _jack_cue() -> void:
+	if jack == null or jack.dead or heist == null:
+		return
+	var crew: Array = heist.get("crew")
+	if crew.is_empty():
+		return
+	jack.face_point((crew[0] as Node3D).position)
+	jack.gesture("Point")
 
 
 ## U3: once the crew are out of the side door, Lil Blunt says where they went and the doorway is marked until he is in it (or they are gone).

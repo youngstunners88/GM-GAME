@@ -270,6 +270,28 @@ func _ready() -> void:
 		await _film_keys(road)
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("who"):       # F11: the people the arms probe flags, close up at the moment it flags them (cumulative times)
+		var aim3 := func(eye_l: Vector3, at_l: Vector3) -> Array:
+			var e: Vector3 = road.from_house(eye_l)
+			var t: Vector3 = road.from_house(at_l)
+			var flat: float = Vector2(t.x - e.x, t.z - e.z).length()
+			return [e, atan2(t.x - e.x, t.z - e.z), atan2(at_l.y - 1.6, flat)]
+		shots = []
+		for row in [["w1_dressmaker_walk", Vector3(0.0, 0, 3.6), Vector3(-2.5, 1.0, 0.55), 1.0],
+				["w2_checker_idle", Vector3(1.0, 0, 4.4), Vector3(2.6, 1.2, 1.3), 1.0],
+				["w3_server_walk", Vector3(1.6, 0, 7.4), Vector3(-1.6, 1.1, 4.6), 0.5],
+				["w4_crew_idle", Vector3(-2.6, 0, 19.0), Vector3(-4.05, 1.2, 22.85), 1.0],
+				["w5_grandfather_idle", Vector3(4.6, 0, 16.0), Vector3(7.0, 1.2, 19.6), 1.0],
+				["w6_bidders", Vector3(0.4, 0, 12.4), Vector3(-1.0, 1.3, 17.8), 2.0],
+				["w7_jack_mark", Vector3(-5.2, 0, 17.6), Vector3(-8.4, 1.3, 21.4), 4.0],
+				["w8_renegade", Vector3(0.45, 0, 20.6), Vector3(0.45, 2.6, 25.3), 4.0],
+				["w9_jack_bid", Vector3(-5.2, 0, 17.6), Vector3(-8.4, 1.5, 21.4), 14.8]]:
+			var v3: Array = aim3.call(row[1], row[2])
+			shots.append([row[0], v3[0], v3[1], v3[2], row[3]])
+	if OS.get_cmdline_user_args().has("arms"):      # F11: who in the hall holds his arms out (T-pose, a tray with no tray, a frozen wave)
+		await _f11_arms(road)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("f11"):       # FIX THE SHIT F11: the whole auction from the floor, a frame every 1.5 s + a probe line
 		await _f11_timeline(road)
 		get_tree().quit()
@@ -554,3 +576,71 @@ func _f11_timeline(road: Node) -> void:
 		print("F11 %02d t=%.1f phase=%s jack=(%.1f,%.1f) clip=%s%s moved=%.1f ren=%s crew=%s band=%s" % [n, (n + 1) * 1.5, house.phase,
 			house.jack.position.x, house.jack.position.z, house.jack.current_clip(), "*" if house.jack.is_walking() else "", jack_moved,
 			house.renegade.current_clip(), crew, house.band_playing()])
+
+
+## F11 arms probe (headless, --fixed-fps 30): 40 s of the visit, every 0.5 s, each person's worse hand: its height above the shoulder and
+## its flat distance out from the body axis, in shoulder half-widths. "Out" = a hand within 25 cm of shoulder height and more than 2.2
+## half-widths out (a T-pose or a flat wave). Prints the worst sample per person and the clip he was playing.
+func _f11_arms(road: Node) -> void:
+	var house: Node = road.house()
+	road._player_pos = road.from_house(Vector3(0.6, 0, 12.6))
+	var worst: Dictionary = {}
+	var t: float = 0.0
+	var secs: float = 40.0
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("secs="):
+			secs = float(a.substr(5))
+	while t < secs:
+		for i in 15:
+			road.step(1.0 / 30.0)
+			await get_tree().process_frame
+		t += 0.5
+		var people: Array = house._folk + [house.jack]
+		for f in people:
+			var folk: Ep2TownFolk = f
+			if folk == null or not folk.visible or folk.model == null:
+				continue
+			var rigs: Array = folk.model.find_children("*", "Skeleton3D", true, false)
+			if rigs.is_empty():
+				continue
+			var sk: Skeleton3D = rigs[0]
+			var g: Transform3D = sk.global_transform
+			var hips: int = _bi(sk, "Hips")
+			if hips < 0:
+				continue
+			var centre: Vector3 = (g * sk.get_bone_global_pose(hips)).origin
+			for side in ["Left", "Right"]:
+				var a: int = _bi(sk, side + "Arm")
+				var h: int = _bi(sk, side + "Hand")
+				var o: int = _bi(sk, ("Right" if side == "Left" else "Left") + "Arm")
+				if a < 0 or h < 0 or o < 0:
+					continue
+				var sh: Vector3 = (g * sk.get_bone_global_pose(a)).origin
+				var other: Vector3 = (g * sk.get_bone_global_pose(o)).origin
+				var hand: Vector3 = (g * sk.get_bone_global_pose(h)).origin
+				var half: float = maxf(Vector2(sh.x - other.x, sh.z - other.z).length() * 0.5, 0.05)
+				var outw: float = Vector2(hand.x - centre.x, hand.z - centre.z).length() / half
+				var dy: float = hand.y - sh.y
+				var score: float = outw if absf(dy) < 0.25 else 0.0
+				var key: String = "%s(%s)" % [folk.name, _model_name(folk)]
+				if score > float(worst.get(key, [0.0])[0]):
+					worst[key] = [score, folk.current_clip(), side, snappedf(t, 0.5), house.phase, Vector2(folk.position.x, folk.position.z)]
+	var keys: Array = worst.keys()
+	keys.sort_custom(func(x, y): return float(worst[x][0]) > float(worst[y][0]))
+	for k in keys:
+		var w: Array = worst[k]
+		print("ARMS %-42s out=%.2f clip=%s %s t=%.1f phase=%s at=%s%s" % [k, w[0], w[1], w[2], w[3], w[4], w[5], "  <-- OUT" if float(w[0]) > 2.2 else ""])
+
+
+func _bi(sk: Skeleton3D, n: String) -> int:
+	var want: String = n.to_lower()
+	for i in sk.get_bone_count():
+		var have: String = sk.get_bone_name(i).to_lower()
+		if have == want or have.ends_with(":" + want) or have.ends_with("_" + want):
+			return i
+	return -1
+
+
+func _model_name(folk: Node) -> String:
+	var m: Node = folk.get("model")
+	return str(m.scene_file_path.get_file().get_basename()) if m != null and m.scene_file_path != "" else str(m.name if m != null else "-")
