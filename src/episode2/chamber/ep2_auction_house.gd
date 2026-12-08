@@ -153,10 +153,13 @@ const BAND_KIND := {"Auc_Fiddle": "fiddle", "Auc_Banjo": "banjo", "Auc_Bass": "b
 const BAND_FACE := Vector3(2.0, 0, 12.0)            # they play to the room, not to the block
 const SCONCES := [[-1, 4.0], [-1, 12.0], [1, 4.0], [1, 12.0], [1, 20.0], [1, 28.0], [-1, 28.6]]      # [wall side, z]
 const DESK := Vector3(5.4, 0.12, 1.3)               # the license-check desk on the porch, past the hostess's walk
-## F11 (founder 2026-12-06: "everyone in it is a complete failure"): standing clips that hold an arm straight out at shoulder height, measured
-## over 12 poses of every hall clip (tools/ep2_shots/folk_clip_audit.gd): townsman_grandfather Idle 9/12 (the "invisible cane"), townsboy Idle
-## 9/12, townsgirl_braided Idle 7/12. Each stands on its own clean Observe (0/12) in the hall instead. Gate: tests/ep2_hall_people_test.
-const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"idle": "observe"}, "townsgirl_braided": {"idle": "observe"}}
+## F11 (founder 2026-12-06: "everyone in it is a complete failure"): standing clips that hold an arm straight out at shoulder height or stand
+## in a crouch, measured over 12 poses of every hall clip (tools/ep2_shots/folk_clip_audit.gd; a good idle bends the knee 16-38 deg on these
+## rigs): townsman_grandfather Idle arm out 9/12 + knee 73 (the "invisible cane"), townsboy Idle arm out 9/12, townsgirl_braided Idle arm out
+## 7/12 + knee 98, townsman_rancher Idle knee 63 and townsman_bald_worker Idle knee 51 (the crouched crewmen and bidders). Each stands on a
+## clean clip of its own in the hall instead (arms 0/12, knee <= 41). Gate: tests/ep2_hall_people_test.
+const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"idle": "rest"}, "townsgirl_braided": {"idle": "inspect"},
+	"townsman_rancher": {"idle": "observe"}, "townsman_bald_worker": {"idle": "observe"}}
 
 var built: bool = false
 var phase: String = ""

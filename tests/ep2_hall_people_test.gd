@@ -2,12 +2,15 @@ extends Node
 ## FIX THE SHIT F11 gate (founder 2026-12-06: "everyone in it is a complete failure, including the auctioneer ... Jack Hammer is just
 ## standing there"). Headless, on the real auction road room:
 ##  1. No person in the hall stands or walks on a clip that holds an arm straight out at shoulder height (a T-pose, the grandfather's
-##     "invisible cane"): every standing clip (Idle, through the hall's STAND_FIX map) and every server's Walk, 12 poses each, at most 1/12.
+##     "invisible cane"): every standing clip (Idle, through the hall's STAND_FIX map) and every server's Walk, 12 poses each, at most 1/12;
+##     and nobody STANDS in a crouch (a knee bent past KNEE deg; a good idle on these rigs bends 16-38, the rancher's crouch 63).
 ##  2. Jack Hammer acts: he comes in by the side door during the first call, bids on the third, and is never motionless through the calls.
 ##  3. A bid is a bid: the paddle (right hand) goes ABOVE the shoulder, and the auctioneer turns to the bidder.
-## Mutation-checked 2026-12-08: with STAND_FIX emptied, check 1 fails on townsman_grandfather / townsboy / townsgirl_braided.
+## Mutation-checked 2026-12-08: with STAND_FIX emptied, check 1 fails on townsman_grandfather / townsboy / townsgirl_braided and the
+## crouch check on the rancher, bald worker, grandfather and braided girl.
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
 const OUT := 2.2              # hand out from the body axis, in shoulder half-widths, while within ~25 cm of shoulder height
+const KNEE := 46.0            # degrees a standing knee may bend
 var failures: int = 0
 var checks: int = 0
 
@@ -28,12 +31,13 @@ static func _bi(sk: Skeleton3D, n: String) -> int:
 	return -1
 
 
-## [poses of 12 with an arm held out, the right hand's highest point above its shoulder in hips-to-shoulder heights] for `clip` on `folk`.
+## [poses of 12 with an arm held out, the right hand's highest point above its shoulder in hips-to-shoulder heights, the most a knee bends
+## in degrees] for `clip` on `folk`.
 static func clip_arms(folk: Ep2TownFolk, clip: String) -> Array:
 	var ap: AnimationPlayer = folk.anim_player()
 	var rigs: Array = folk.model.find_children("*", "Skeleton3D", true, false) if folk.model != null else []
 	if ap == null or rigs.is_empty():
-		return [-1, 0.0]
+		return [-1, 0.0, 0.0]
 	var name: String = ""
 	for a in ap.get_animation_list():
 		var an: String = str(a).to_lower()
@@ -41,18 +45,22 @@ static func clip_arms(folk: Ep2TownFolk, clip: String) -> Array:
 			name = str(a)
 			break
 	if name == "":
-		return [-1, 0.0]
+		return [-1, 0.0, 0.0]
 	var sk: Skeleton3D = rigs[0]
 	var ids := {}
 	for n in ["Hips", "LeftArm", "RightArm", "LeftHand", "RightHand"]:
 		ids[n] = _bi(sk, n)
 	if ids.values().has(-1):
-		return [-1, 0.0]
+		return [-1, 0.0, 0.0]
+	var legs: Array = []
+	for side in ["Left", "Right"]:
+		legs.append([_bi(sk, side + "UpLeg"), _bi(sk, side + "Leg"), _bi(sk, side + "Foot")])
 	var anim: Animation = ap.get_animation(name)
 	var was: String = ap.current_animation
 	ap.play(name)
 	var bad: int = 0
 	var top: float = -9.0
+	var knee: float = 0.0
 	for k in 12:
 		ap.seek(anim.length * (float(k) + 0.5) / 12.0, true)
 		sk.force_update_all_bone_transforms()
@@ -69,9 +77,15 @@ static func clip_arms(folk: Ep2TownFolk, clip: String) -> Array:
 				out_any = true
 		bad += 1 if out_any else 0
 		top = maxf(top, (sk.get_bone_global_pose(ids["RightHand"]).origin.y - r.y) / rest_h)
+		for leg in legs:
+			if not (leg as Array).has(-1):
+				var p1: Vector3 = sk.get_bone_global_pose(leg[0]).origin
+				var p2: Vector3 = sk.get_bone_global_pose(leg[1]).origin
+				var p3: Vector3 = sk.get_bone_global_pose(leg[2]).origin
+				knee = maxf(knee, 180.0 - rad_to_deg((p1 - p2).angle_to(p3 - p2)))
 	if was != "":
 		ap.play(was)
-	return [bad, top]
+	return [bad, top, knee]
 
 
 ## The clip this person actually plays for `clip` in the hall (the hall's per-model map, as Ep2TownFolk.play_clip resolves it).
@@ -97,6 +111,7 @@ func _ready() -> void:
 		return
 	# 1. standing and walking clips
 	var worst: Array = []
+	var crouch: Array = []
 	var seen: Dictionary = {}
 	var server_folk: Array = []
 	for s in house._servers:
@@ -118,7 +133,10 @@ func _ready() -> void:
 			var r: Array = clip_arms(folk, want)
 			if int(r[0]) > 1:
 				worst.append("%s %d/12" % [tag, r[0]])
+			if c == "idle" and float(r[2]) > KNEE:
+				crouch.append("%s knee %d" % [tag, int(r[2])])
 	check("F11: nobody in the hall stands or walks with an arm held straight out (%d model clips measured)" % seen.size(), worst.is_empty(), str(worst))
+	check("F11: nobody in the hall stands in a crouch (every standing clip's knee within %d deg)" % int(KNEE), crouch.is_empty(), str(crouch))
 	# 3. the paddle goes up: each bidder's Greet lifts the right hand above the shoulder
 	var low: Array = []
 	for i in house.BIDDERS.size():

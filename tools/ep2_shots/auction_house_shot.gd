@@ -585,6 +585,7 @@ func _f11_arms(road: Node) -> void:
 	var house: Node = road.house()
 	road._player_pos = road.from_house(Vector3(0.6, 0, 12.6))
 	var worst: Dictionary = {}
+	var knees: Dictionary = {}
 	var t: float = 0.0
 	var secs: float = 40.0
 	for a in OS.get_cmdline_user_args():
@@ -625,11 +626,30 @@ func _f11_arms(road: Node) -> void:
 				var key: String = "%s(%s)" % [folk.name, _model_name(folk)]
 				if score > float(worst.get(key, [0.0])[0]):
 					worst[key] = [score, folk.current_clip(), side, snappedf(t, 0.5), house.phase, Vector2(folk.position.x, folk.position.z)]
+			# the knees: a man standing (not walking, not seated) with a knee bent past 35 deg reads as a crouch
+			if not folk.is_walking() and not str(folk.current_clip()).contains("sit") and not str(folk.current_clip()).contains("bench"):
+				for side in ["Left", "Right"]:
+					var up: int = _bi(sk, side + "UpLeg")
+					var kn: int = _bi(sk, side + "Leg")
+					var an: int = _bi(sk, side + "Foot")
+					if up < 0 or kn < 0 or an < 0:
+						continue
+					var a1: Vector3 = (g * sk.get_bone_global_pose(up)).origin
+					var a2: Vector3 = (g * sk.get_bone_global_pose(kn)).origin
+					var a3: Vector3 = (g * sk.get_bone_global_pose(an)).origin
+					var bend: float = 180.0 - rad_to_deg((a1 - a2).angle_to(a3 - a2))
+					var kk: String = "%s(%s)" % [folk.name, _model_name(folk)]
+					if bend > float(knees.get(kk, [0.0])[0]):
+						knees[kk] = [bend, folk.current_clip(), snappedf(t, 0.5)]
 	var keys: Array = worst.keys()
 	keys.sort_custom(func(x, y): return float(worst[x][0]) > float(worst[y][0]))
 	for k in keys:
 		var w: Array = worst[k]
 		print("ARMS %-42s out=%.2f clip=%s %s t=%.1f phase=%s at=%s%s" % [k, w[0], w[1], w[2], w[3], w[4], w[5], "  <-- OUT" if float(w[0]) > 2.2 else ""])
+	var kkeys: Array = knees.keys()
+	kkeys.sort_custom(func(x, y): return float(knees[x][0]) > float(knees[y][0]))
+	for k in kkeys:
+		print("KNEE %-42s bend=%.0f clip=%s t=%.1f%s" % [k, knees[k][0], knees[k][1], knees[k][2], "  <-- CROUCH" if float(knees[k][0]) > 35.0 else ""])
 
 
 func _bi(sk: Skeleton3D, n: String) -> int:

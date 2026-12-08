@@ -46,6 +46,7 @@ func _init() -> void:
 				var bad: int = 0
 				var worst: float = 0.0
 				var top: float = -9.0                  # the highest RIGHT hand above its shoulder, in hips-to-shoulder heights (a paddle up)
+				var knee: float = 0.0                  # the most a knee bends (deg): a standing clip past 35 reads as a crouch
 				for k in 12:
 					ap.seek(anim.length * (float(k) + 0.5) / 12.0, true)
 					sk.force_update_all_bone_transforms()
@@ -64,7 +65,16 @@ func _init() -> void:
 							out_any = out_any or o > OUT
 					bad += 1 if out_any else 0
 					top = maxf(top, (sk.get_bone_global_pose(ids["RightHand"]).origin.y - r.y) / maxf(rest_h, 0.01))
-				line += " %s=%d/12(%.1f|up%.2f)" % [clip, bad, worst, top]
+					for side in ["Left", "Right"]:
+						var u: int = _bi(sk, side + "UpLeg")
+						var kb: int = _bi(sk, side + "Leg")
+						var fb: int = _bi(sk, side + "Foot")
+						if u >= 0 and kb >= 0 and fb >= 0:
+							var p1: Vector3 = sk.get_bone_global_pose(u).origin
+							var p2: Vector3 = sk.get_bone_global_pose(kb).origin
+							var p3: Vector3 = sk.get_bone_global_pose(fb).origin
+							knee = maxf(knee, 180.0 - rad_to_deg((p1 - p2).angle_to(p3 - p2)))
+				line += " %s=%d/12(%.1f|up%.2f|knee%d)" % [clip, bad, worst, top, int(knee)]
 			print(line)
 			root.queue_free()
 	quit()
