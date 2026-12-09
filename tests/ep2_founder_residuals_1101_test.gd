@@ -433,8 +433,19 @@ func _test_bandits() -> void:
 			live = i
 			break
 	if live >= 0:
-		var eye: Vector3 = c.get_bandit_aim_position(live) + Vector3(0.0, 0.0, -6.0)
-		var on: Vector3 = (c.get_bandit_aim_position(live) - eye).normalized()
+		# FIX THE SHIT 2 G10 (2026-12-09): a round no longer passes through rock, so the sight is checked from a side with a clear
+		# line to him (a holdout crouches behind his rock; looking through the rock the sight rightly stays off)
+		var aimp: Vector3 = c.get_bandit_aim_position(live)
+		var eye: Vector3 = Vector3.INF
+		for off in [Vector3(0, 0, -6), Vector3(0, 0, 6), Vector3(6, 0, 0), Vector3(-6, 0, 0), Vector3(0, 6, -2), Vector3(4, 4, 4), Vector3(-4, 4, -4)]:
+			var e: Vector3 = aimp + off
+			if c.shot_line.first_solid(e, (aimp - e).normalized()) > e.distance_to(aimp):
+				eye = e
+				break
+		_check("a living bandit can be seen from some side (not buried in his rock)", eye != Vector3.INF)
+		if eye == Vector3.INF:
+			eye = aimp + Vector3(0.0, 0.0, -6.0)
+		var on: Vector3 = (aimp - eye).normalized()
 		_check("the sight reads ON a living bandit under it", c.aim_on_target(eye, on))
 		_check("...and OFF when the view is turned away", not c.aim_on_target(eye, -on))
 	var hud := Ep2FpsHud.new()

@@ -510,8 +510,11 @@ func _build_ambush_cover() -> void:
 		toward.y = 0.0
 		toward = toward.normalized()
 		var cover := _sphere(1.0, home + toward * 1.15 + Vector3(0.0, 0.42, 0.0), rock, _visuals, 0.68)
-		cover.scale = Vector3(1.65 + float(i % 2) * 0.35, 1.0, 1.25)
-		cover.rotation.y = float(i) * 1.17
+		# FIX THE SHIT 2 G10 (2026-12-09): the rock lies ACROSS his front (long axis side to side, 0.8 m deep), so its back face stays
+		# ~0.35 m in front of him. Spun at i * 1.17 rad, its 1.65-2.0 m long axis ran back through him: he was drawn half inside the
+		# stone and, with rock now stopping rounds (Ep2ShotLine), could not be hit from any side.
+		cover.scale = Vector3(1.65 + float(i % 2) * 0.35, 1.0, 0.8)
+		cover.rotation.y = atan2(toward.x, toward.z) + (float(i % 3) - 1.0) * 0.18
 		cover.name = "AmbushRock%d" % i
 		shot_line.add_sphere_mesh(cover, self)              # G10: the rock he hides behind stops a round
 		if i % 3 == 2:
