@@ -239,7 +239,8 @@ func _item4_senses(wood: WoodsQuadChamber) -> void:
 	wood._moving = false
 	check("walking through a fern rustles it", bool(heard[0][0]))
 	check("a careful walk through the ferns is not heard 13 m off (even by sharp ears)", not bool(heard[0][1]))
-	check("a run through them is: the bear turns to look ('?', not '!')", bool(heard[1][1]) and br.aware != Ep2BearBrain.Aware.ALERT)
+	# FIX THE SHIT 2 G9 (founder 2026-12-09: "bears should be alerted by the noise in the grass"): a run he hears is ALERT, not a look
+	check("a run through them is heard: the bear is ALERT ('!') on that frame", bool(heard[1][1]) and br.aware == Ep2BearBrain.Aware.ALERT, str(br.aware))
 	check("running through the ferns carries much further than walking", float(heard[1][2]) > float(heard[0][2]) * 2.0,
 		"walk %.1f m, run %.1f m" % [float(heard[0][2]), float(heard[1][2])])
 	# sight: far but dead ahead -> investigate only; close + in front -> lock; close but at the edge of his view -> investigate
@@ -395,5 +396,12 @@ func _item5_return(wood: WoodsQuadChamber) -> void:
 			check("the road north is still drawn when he comes back", Ep2WoodsHorizon.road(t2._visuals) != null)
 	# any horse, even after paying
 	var yard: Ep2StableYard = town._stable_yard
-	check("after paying he may still pick another horse", yard != null and town._choose_before_mount())
+	# FIX THE SHIT 2 G7 (founder 2026-12-09): no choose step - after paying, E beside ANY horse for sale mounts that horse.
+	var any_ok: bool = yard != null and yard.horses.size() > 2
+	if any_ok:
+		for hi in [1, yard.horses.size() - 1]:
+			var hp: Vector3 = Ep2ShotLine.relative(yard.horses[hi], town).origin + Vector3(1.2, 0.0, 0.0)
+			if yard.mount_candidate(hp) != hi:
+				any_ok = false
+	check("after paying he may mount any horse for sale where it stands (no choose step)", any_ok)
 	session.queue_free()

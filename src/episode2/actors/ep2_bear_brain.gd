@@ -43,6 +43,16 @@ var hp: int = 2
 var hp_max: int = 2
 ## Seconds the hit flinch holds before he carries on (charging, as a rule); and the wounds taken so far (probes and gates read it).
 const HIT_FLINCH := 0.5
+## G9 (FIX THE SHIT 2, founder 2026-12-09: "the bears are still to stupid. The grass making noise should immediately alert them. They are
+## also still not vicious enough"): the noises that ALERT on the frame they are heard (no "?", no react delay, facing the sound); a sleeping
+## bear gets one wake beat (Ep2BearKit.WAKE_TIME) and comes up alert. Aggression: an alert bear charges at VICIOUS_RUN x its personality's
+## run, recovers SWIPE_COOL_MIN..+SWIPE_COOL_RAND between swipes (was 1.0..1.6 s), and hunts CHASE_FORGET_S before he gives up (was 9 s).
+const ALERT_NOISES := ["rustle"]
+const VICIOUS_RUN := 1.25
+const SWIPE_COOL_MIN := 0.45
+const SWIPE_COOL_RAND := 0.3
+const CHASE_FORGET_S := 20.0
+var _alert_on_wake: bool = false
 var wounds: int = 0
 var pick_hits: int = 0
 var arrows: int = 6
@@ -199,6 +209,18 @@ func hear(at: Vector3, radius: float, kind: String) -> void:
 	# a place to check, not his exact position: the further away, the vaguer
 	var blur: float = clampf(d * 0.18, 0.5, 8.0)
 	target = at + Vector3((_rng.randf() - 0.5) * blur, 0.0, (_rng.randf() - 0.5) * blur)
+	if kind in ALERT_NOISES:
+		if routine() == "sleep" and Ep2BearKit.pose_name(actor) == "sleep":
+			Ep2BearKit.pose(actor, "wake")                     # one wake beat, then he is up and coming
+			aware = Aware.SUSPICIOUS
+			_t = 0.0
+			_react = Ep2BearKit.WAKE_TIME
+			_alert_on_wake = true
+			target = at
+			Ep2BearKit.set_mark(actor, "!", Color(1.0, 0.2, 0.15))
+			return
+		_go_alert(at)
+		return
 	if aware == Aware.UNAWARE or aware == Aware.SEARCH:
 		aware = Aware.SUSPICIOUS
 		_t = 0.0
@@ -411,7 +433,10 @@ func step(delta: float, player: Vector3) -> void:
 		Aware.SUSPICIOUS:
 			if _react >= 0.0:
 				_react -= delta
-				if _react < 0.0:
+				if _react < 0.0 and _alert_on_wake:
+					_alert_on_wake = false
+					_go_alert(target)
+				elif _react < 0.0:
 					# up from the stump / the nap; then walk over to have a look
 					aware = Aware.INVESTIGATE
 					_t = 0.0
@@ -512,7 +537,7 @@ func _step_combat(delta: float, player: Vector3) -> void:
 	to.y = 0.0
 	var d: float = to.length()
 	# lost him: he has not seen Lil Blunt for a while -> search the last place he saw him
-	if _t > float(p.get("forget", 9.0)) and d > 6.0:
+	if _t > maxf(float(p.get("forget", 9.0)), CHASE_FORGET_S) and d > 6.0:
 		aware = Aware.SEARCH
 		_t = 0.0
 		_pause = 0.0
@@ -555,7 +580,7 @@ func _step_combat(delta: float, player: Vector3) -> void:
 		if _attack_t >= _attack_end:
 			_attack_t = -1.0
 			p["_struck"] = false
-			_cool = 1.0 + _rng.randf() * 0.6
+			_cool = SWIPE_COOL_MIN + _rng.randf() * SWIPE_COOL_RAND
 		return
 	var strike_r: float = 2.2 if lead.length() < 0.5 else 4.2          # a quad coming at him: he jumps early
 	if d < strike_r and _cool <= 0.0 and may_attack:
@@ -565,7 +590,7 @@ func _step_combat(delta: float, player: Vector3) -> void:
 		swing_started.emit(self)
 		return
 	if d > 1.8:
-		actor.walk_to(player + lead, float(p.get("run", 3.6)))
+		actor.walk_to(player + lead, float(p.get("run", 3.6)) * VICIOUS_RUN)
 		if Ep2BearKit.pose_name(actor) != "run":
 			Ep2BearKit.pose(actor, "run")
 	else:

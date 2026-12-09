@@ -12,3 +12,8 @@ The session carries on with the reading in brackets until he answers. Record his
 The first-person Borchardt is now your own held model, `showcase/borchardt_held.glb`: your C93 closed in Lil Blunt's
 glove (board: `findings/g3_borchardt_ab.jpg`). If "real" meant a different file, or a photo-real model made from a
 specific reference, send that file or image and it replaces this one in the same place.
+
+## Q-G9 — "move better"
+The bears now hear the grass and come straight at you, faster, and swing again sooner. For "move better":
+is it the way they run (feet sliding, stiff), the way they turn, or that they walk in straight lines?
+One clip or a timestamp of the worst bear would let us fix the exact motion.
