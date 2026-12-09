@@ -780,6 +780,10 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_props_follow_test.tscn > props-follow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc props-follow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' props-follow-tests.log | head -40; tail -12 props-follow-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' props-follow-tests.log; then exit 1; fi
           grep -qF 'EP2_PROPS_FOLLOW: 6 checks, 0 FAIL' props-follow-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_PROPS_FOLLOW' props-follow-tests.log | head -30; exit 1; }
+          # FIX THE SHIT 2 G6 + G7 (founder 2026-12-09) on the REAL session path: the mount rides the horse he walked to, from where it stood, in its coat.
+          timeout 600 "$GODOT_BIN" --headless res://tests/ep2_mount_session_test.tscn > mount-session-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-session-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mount-session-tests.log | head -40; tail -12 mount-session-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-session-tests.log; then exit 1; fi
+          grep -qF 'EP2_MOUNT_SESSION: 18 checks, 0 FAIL' mount-session-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_MOUNT_SESSION' mount-session-tests.log | head -30; exit 1; }
           # FIX THE SHIT F11 (founder 2026-12-06): nobody in the hall stands or walks with an arm held out; Jack walks in, bids, the auctioneer turns to him.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hall_people_test.tscn > hall-people-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-people-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hall-people-tests.log | head -40; tail -12 hall-people-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-people-tests.log; then exit 1; fi

@@ -282,6 +282,8 @@ func _enter_chamber_chained(segment: int) -> void:
 	var gaze: Dictionary = {}
 	if _active != null and _active.has_method("get_handoff"):
 		gaze = _active.get_handoff()
+	gaze.merge(_chain_carry, true)                       # G7/G6: the horse he mounted and where, from the room's result
+	_chain_carry = {}
 	var c: Node = null
 	var seamless: bool = false
 	# The viewport the next room was built in. Held in a local, not `_pb_vp`: activating the room runs its setup(), and the lift's
@@ -586,6 +588,9 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 		_chain_id = next_chamber
 		_chain_n += 1
 		_chamber_segment = -1
+		_chain_carry.clear()
+		for k in CHAIN_CARRY_KEYS:
+			if result.has(k): _chain_carry[k] = result[k]
 		_enter_chamber_chained(owner_segment)
 		return
 	_chain_id = ""
@@ -595,6 +600,14 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 
 ## Logan shot him: back to the start of the ride, at Dude's, in the saddle. The trail he rode is usually parked and comes back as it was; if this run was
 ## loaded at the lake, one is built. Either way the trail's own restart puts him at its first metre with the horse patched up.
+## G7/G6 (FIX THE SHIT 2, founder 2026-12-09: "when he mounts the horse changes to a brown horse"): the story keys a room's RESULT hands
+## to the next room in the chain. The hand-over gave the next room only the gaze (get_handoff), so the town's "horse_coat", "horse_index" and
+## "mount_at" never reached the prebuilt trail: it rode the default coat from the default rail spot, and the horse he mounted stayed in
+## the yard. Only these keys are carried (a whitelist: every other room's hand-off is unchanged).
+const CHAIN_CARRY_KEYS := ["horse_coat", "horse_index", "mount_at"]
+var _chain_carry: Dictionary = {}
+
+
 func _respawn_at_dude(owner_segment: int) -> void:
 	var was_parked: bool = world_routes.rooms.has("lake_trail")
 	if was_parked:

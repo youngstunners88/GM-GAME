@@ -46,7 +46,7 @@ func _process(delta: float) -> void:
 				_t = 0.0
 		"geared":
 			var town := r as GoldTownChamber
-			if town._beat == GoldTownChamber.Beat.GEARED and _s.get("_pb_id") == "" and _t > 3.0:
+			if town._beat == GoldTownChamber.Beat.GEARED and str(_s.get("_pb_id")) != "" and _s.is_prebuilt(str(_s.get("_pb_id"))) and _t > 3.0:
 				var yard: Ep2StableYard = town._stable_yard
 				town._player_pos = Ep2ShotLine.relative(yard.horses[_horse], town).origin + Vector3(1.4, 0, 0)
 				_note("beside horse %d (%s) prebuild=%s" % [_horse, Ep2HorseCoat.coat_of(yard.horses[_horse]), str(_s.get("_pb_id"))])
