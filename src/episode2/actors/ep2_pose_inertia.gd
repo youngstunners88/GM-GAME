@@ -60,6 +60,12 @@ var _primed: bool = false
 var _head: int = -1
 var _neck: int = -1
 var _head_fwd: Vector3 = Vector3.FORWARD          # the head's face direction in its own bone frame (from the rest pose)
+## Probe numbers from the last pass (the G2 trace in tests/ep2_rich_everywhere_test reads them): a whole-skeleton spike, how many bones
+## were held alone, the largest offset (deg) and which bone carried it.
+var dbg_cut: bool = false
+var dbg_own: int = 0
+var dbg_off_deg: float = 0.0
+var dbg_off_bone: String = ""
 
 
 ## Install on `sk` as its FIRST modifier (the clips' cuts are smoothed before any IK reads them). `forward_skeleton` is the character's
@@ -179,6 +185,13 @@ func _process_modification() -> void:
 		_off[i] = off
 		_vel[i] = vel
 		drawn[b] = (_rotq(off) * cur).normalized()
+	dbg_cut = cut
+	dbg_own = own_cut.count(true)
+	dbg_off_deg = 0.0
+	for i in n:
+		if rad_to_deg(_off[i].length()) > dbg_off_deg:
+			dbg_off_deg = rad_to_deg(_off[i].length())
+			dbg_off_bone = sk.get_bone_name(_bones[i])
 	# write the drawn orientations back as local rotations (a bone whose parent and own offsets are both zero is left as it came)
 	for i in n:
 		var b: int = _bones[i]

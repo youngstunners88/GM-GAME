@@ -28,8 +28,8 @@ const REACH_SPOT := Vector3(2.16, 0.0, -5.45)   # where he stands to reach in: b
 ## How far his spine leans toward the right hand's target (radians at full reach): the open lid's pull is high over the far edge.
 const REACH_LEAN := 0.40
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
-const OUT := {"to_pull": 0.6, "lid": 1.0, "to_grip": 1.5, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame)
-const BACK := {"to_case": 0.95, "down": 1.55, "to_pull": 2.15, "lid": 2.65, "let_go": 3.7}   # F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
+const OUT := {"to_pull": 0.7, "lid": 1.1, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s
+const BACK := {"to_case": 0.95, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.7}   # G2 round 2: down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved

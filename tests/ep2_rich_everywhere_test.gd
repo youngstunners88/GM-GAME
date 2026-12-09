@@ -15,9 +15,12 @@ const CEIL_DEG := {"Hips": 6.0, "Spine2": 8.0, "Head": 12.0, "LeftHand": 20.0, "
 const CEIL_CM := {"Hips": 4.0, "Spine2": 5.0, "Head": 6.0, "LeftHand": 10.0, "RightHand": 10.0, "RightForeArm": 10.0, "RightArm": 4.0}
 const MAX_YAW_DEG := 9.0
 const PHASES := ["work", "greet", "intro", "after"]
-## The Sharps intro's bones and shakes are F4's gate (tests/ep2_rich_jitter_test, its own ceilings on the intro's frames); this gate holds
-## his turn there and every bone everywhere else. Open residual (G2.md): a 4.6 cm arm step at SHARPS_SETDOWN, 1 head reversal at SHARPS_BACK.
-const F4_OWNED := ["intro"]
+## G2 round 2 (founder 2026-12-09: "the Armory, the Sharps lesson was never fixed"): the intro is held to the same per-frame ceilings and the
+## same no-shake rule as every other phase. Until then it was exempt (F4's own gate, tests/ep2_rich_jitter_test, passed) and this gate only
+## printed master's two defects: a 4.6 cm shoulder step at SHARPS_SETDOWN and a head reversal at SHARPS_BACK. Both now fail it.
+## Diagnostics: RICH_TRACE=1 (every over-step), RICH_CHAIN=1 (the spine chain at an arm step), RICH_DUMP=1 (every set-down / talk / put-back
+## frame: stage clock, clip, arm-solve weights, the pose-inertia layer's hold and offset).
+const F4_OWNED := []
 
 var checks := 0
 var failed := 0
@@ -104,7 +107,7 @@ func _ready() -> void:
 		if not worst.has(phase): worst[phase] = {}
 		if OS.has_environment("RICH_CHAIN"):
 			var keep: Dictionary = {}
-			for cb in ["Hips", "Spine", "Spine1", "Spine2", "RightShoulder"]:
+			for cb in ["Hips", "Spine", "Spine1", "Spine2", "RightShoulder", "Head"]:
 				var ci: int = SOLVE._find(sk, cb)
 				if ci >= 0: keep[cb] = inv * tap.world(ci)
 			chain_prev_next = keep
@@ -151,6 +154,22 @@ func _ready() -> void:
 							shakes[key] = int(shakes.get(key, 0)) + 1
 							if not shakes.has(key + "@"): shakes[key + "@"] = "%.2f s %s" % [t, why]
 						shakes[key + "#last"] = f
+		if OS.has_environment("RICH_DUMP") and phase == "intro" and intro != null and intro.stage in [Ep2ArmoryIntro.Stage.SHARPS_SETDOWN, Ep2ArmoryIntro.Stage.SHARPS_BACK, Ep2ArmoryIntro.Stage.SHARPS_TALK]:
+			var ikr: Ep2ArmIK = sk.get_node_or_null("CaseReachRight") as Ep2ArmIK
+			var ap2: AnimationPlayer = rich.anim_player()
+			var dl := "    DUMP %.2f %s st=%.2f anim=%s@%.2f" % [t, Ep2ArmoryIntro.Stage.keys()[intro.stage], intro.stage_time(), ap2.current_animation, ap2.current_animation_position]
+			if ikr != null: dl += " rw=%.2f inf=%.1f lean=%.2f" % [ikr.reach_weight, ikr.influence, ikr.spine_lean]
+			var pin: Ep2PoseInertia = sk.get_node_or_null("PoseInertia") as Ep2PoseInertia
+			if pin != null: dl += " cut=%s own=%d off=%.1f@%s" % [str(pin.dbg_cut), pin.dbg_own, pin.dbg_off_deg, pin.dbg_off_bone]
+			for cb in ["Spine1", "Spine2", "RightShoulder", "Head"]:
+				var ci: int = SOLVE._find(sk, cb)
+				if ci >= 0 and chain_prev.has(cb) and chain_prev_next.has(cb):
+					var cp: Transform3D = chain_prev[cb]
+					var cx: Transform3D = chain_prev_next[cb]
+					dl += " %s %.1f/%.1f" % [cb, rad_to_deg(cp.basis.orthonormalized().get_rotation_quaternion().angle_to(cx.basis.orthonormalized().get_rotation_quaternion())), cp.origin.distance_to(cx.origin) * unit * 100.0]
+			var hi: int = SOLVE._find(sk, "Head")
+			if hi >= 0: dl += " headpos=%s" % str((inv * tap.world(hi)).origin * unit * 100.0)
+			print(dl)
 		chain_prev = chain_prev_next
 		# per 1/30 s frame: a frame with no skeleton capture is skipped above, so two captures can be 1.5-2 frames apart
 		var dy: float = absf(rad_to_deg(angle_difference(prev_yaw, rich.rotation.y))) * (1.0 / 30.0) / maxf(t - prev_yaw_t, 1.0 / 30.0)
