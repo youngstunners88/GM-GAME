@@ -21,3 +21,8 @@ One clip or a timestamp of the worst bear would let us fix the exact motion.
 ## Q-G2 — where Rich twitches
 We found and removed a one-frame twitch in Rich's walk in the Armory (he flashed into his wave mid-step).
 If you still see him twitch, which scene (the Armory, the Sharps lesson, the dock) and roughly when?
+
+## Q-G5 — the road to the auction
+On the new build the ride from the lake to the auction gate completes on every line we tried. When it stopped you:
+where had you mounted (Dude's or the lake), and what stopped you (a wall, a fall, the road changing, a scene that never
+came)? A screenshot of the moment would let us trace the exact hand-over.
