@@ -81,6 +81,40 @@ func _ridge_profiles() -> void:
 		guns.append(str(w["gun"]))
 	check("the river room stations every post with its own gun", ws.size() == (_const("res://src/episode2/chamber/river_cover.gd", "WATCH_POSTS", []) as Array).size()
 		and Ep2ArmoryState.BUFF in guns and Ep2ArmoryState.WIN in guns, str(guns))
+	# what is in their hands: a Sharps man holds a Sharps in both poses (the baked Winchester is gone), a Winchester man his Winchester
+	var held_ok: int = 0
+	var sharps_men: int = 0
+	for w in ws:
+		var folk: Ep2TownFolk = w["folk"]
+		var held: Array = folk.model.find_children("HammerSharps", "Node3D", true, false)
+		if str(w["gun"]) == Ep2ArmoryState.BUFF:
+			sharps_men += 1
+			var shown: int = 0
+			for pose in ["idle", "draw"]:
+				folk.set_pose(pose)
+				for h in held:
+					if (h as Node3D).is_visible_in_tree():
+						var meshes: int = 0
+						for m in (h as Node).find_children("*", "MeshInstance3D", true, false):
+							if (m as Node3D).is_visible_in_tree(): meshes += 1
+						if meshes > 0: shown += 1
+			if held.size() == 2 and shown == 2: held_ok += 1
+		elif held.is_empty():
+			held_ok += 1
+	check("a Sharps man shows a Sharps in his hands in both poses; a Winchester man keeps his Winchester", held_ok == ws.size() and sharps_men > 0,
+		"%d of %d" % [held_ok, ws.size()])
+	var dead: Dictionary = {}
+	for w in ws:
+		if str(w["gun"]) == Ep2ArmoryState.BUFF:
+			dead = w
+			break
+	if not dead.is_empty():
+		var folk_d: Ep2TownFolk = dead["folk"]
+		var gun: Node3D = Ep2HammerLoadout.split_rifle(folk_d)
+		check("a dead Sharps man's gun is the Sharps he held (one gun, no copy left in his hands)", gun != null and gun.name == "HammerSharps"
+			and folk_d.model.find_children("HammerSharps", "Node3D", true, false).size() <= 1,
+			str(gun.name if gun != null else "null"))
+		if gun != null: gun.free()
 	c.queue_free()
 	await get_tree().process_frame
 

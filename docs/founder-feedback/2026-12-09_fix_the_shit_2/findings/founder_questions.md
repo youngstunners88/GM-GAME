@@ -29,5 +29,4 @@ came)? A screenshot of the moment would let us trace the exact hand-over.
 
 ## Q-G10 (Hammer's men)
 The ridge now has six men, Sharps and Winchester alternating, and up to three guns on you at once at the last gate; the trail has two
-riders in each ambush. Is gate 2 (three guns at once) the right top pressure, or do you want it harder still? And should the Sharps
-men's in-hand model switch to the Sharps now (their dropped gun already is)?
+riders in each ambush. Is gate 2 (three guns at once) the right top pressure, or do you want it harder still?

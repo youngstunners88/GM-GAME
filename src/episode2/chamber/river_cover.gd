@@ -1874,6 +1874,10 @@ func _spawn_watchers() -> void:
 		glow.emission_energy_multiplier = 5.0
 		glint.material_override = glow
 		glint.position = Ep2HammerLoadout.muzzle_local(height)
+		if Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i) == Ep2ArmoryState.BUFF:
+			var muzzle: Vector3 = Ep2HammerLoadout.arm_sharps(folk)      # G10: a Sharps man holds a Sharps, not the baked Winchester
+			if muzzle != Vector3.INF:
+				glint.position = muzzle
 		glint.visible = false
 		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		folk.add_child(glint)

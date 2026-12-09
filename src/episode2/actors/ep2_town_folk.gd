@@ -304,7 +304,8 @@ func set_pose(p: String) -> void:
 		return
 	var metas: Array = []
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		metas.append(mi)
+		if not _under_mesh(mi):
+			metas.append(mi)
 	if metas.size() < 2:
 		return
 	var found: bool = false
@@ -313,6 +314,17 @@ func set_pose(p: String) -> void:
 			found = true
 	for mi in metas:
 		(mi as MeshInstance3D).visible = (not found) or str((mi as Node).name).to_lower().begins_with(p.to_lower())
+
+
+## Something held in a pose (a mesh parented under a pose mesh, e.g. a ridge Sharps man's Sharps) follows its pose's visibility; it is
+## never itself a pose to switch.
+func _under_mesh(node: Node) -> bool:
+	var up: Node = node.get_parent()
+	while up != null and up != model:
+		if up is MeshInstance3D:
+			return true
+		up = up.get_parent()
+	return false
 
 
 func walk_to(p: Vector3, speed: float = 1.4) -> void:

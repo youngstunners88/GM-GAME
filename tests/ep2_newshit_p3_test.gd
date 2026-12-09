@@ -360,6 +360,7 @@ func _rifle_bandits(am: Node) -> void:
 		var unattributed_death_was_unpaid: bool = watchers.size() > 1 and GameManager.purse_btc_balance() == btc_before + 0.25
 		var wd: Ep2WeaponDrop = r._drops_root.get_node_or_null("Drop_ridge_0") as Ep2WeaponDrop
 		_check("the watcher drops his rifle, only the player kill pays, and it pays once",
-			wd != null and wd.get_node_or_null("HammerWinchester") != null and paid_once and unattributed_death_was_unpaid)
+			wd != null and wd.get_node_or_null("HammerSharps" if str(w["gun"]) == Ep2ArmoryState.BUFF else "HammerWinchester") != null
+			and paid_once and unattributed_death_was_unpaid)       # G10: a Sharps man drops the Sharps he held
 	r.queue_free()
 	await get_tree().process_frame

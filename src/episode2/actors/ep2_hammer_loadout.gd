@@ -37,6 +37,13 @@ const RIFLE_RADIUS := 0.03          # a triangle whose three corners are all thi
 const RIFLE_BACK := 0.55            # the rifle runs this far behind its muzzle (butt plate)
 const RIFLE_PAST := 0.01
 
+## The Sharps a ridge Sharps man holds (G10, founder 2026-12-09): the founder's scoped Sharps, the one the armory shows and Lil Blunt holds
+## (Ep2Extras.SHARPS_SCOPED; the bare sharps_1874.glb draws with half its faces culled), muzzle +z, butt -z, in metres.
+const SHARPS_MODEL := Ep2Extras.SHARPS_SCOPED
+const SHARPS_MUZZLE_Z := 0.749
+const SHARPS_BUTT_Z := -0.459
+const HELD_SHARPS := "HammerSharps"
+
 static var _split_cache: Dictionary = {}       # "<mesh rid>" -> [body ArrayMesh, rifle ArrayMesh, rifle centre, basis]
 
 
@@ -63,6 +70,9 @@ static func muzzle_local(height: float) -> Vector3:
 static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 	if folk == null or folk.model == null:
 		return null
+	var held: Node3D = _take_held_sharps(folk)
+	if held != null:
+		return held
 	var mi: MeshInstance3D = null
 	for node in folk.model.find_children("*", "MeshInstance3D", true, false):
 		if (node as MeshInstance3D).visible and RIFLE_LINE.has(String(node.name).to_lower()):
@@ -85,6 +95,69 @@ static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 	var s: float = mi.global_transform.basis.get_scale().y if mi.is_inside_tree() else absf(folk.model.scale.y)
 	rifle.scale = Vector3(s, s, s)
 	return rifle
+
+
+## A Sharps man (G10): the baked Winchester comes out of BOTH poses (the hands stay) and Rich's Sharps goes in along the same line, butt
+## on the Winchester's butt plate, so the longer barrel reaches past where the lever gun's ended. Each Sharps is a child of its pose's
+## mesh, so it shows exactly when that pose does. Returns his muzzle in his own (folk) frame for the glint, or Vector3.INF when the
+## Sharps is not in the pack (he then keeps the Winchester he was baked with).
+static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
+	if folk == null or folk.model == null or not Ep2Extras.has(SHARPS_MODEL):
+		return Vector3.INF
+	var ps: PackedScene = load(SHARPS_MODEL) as PackedScene
+	if ps == null:
+		return Vector3.INF
+	var muzzle_at := Vector3.INF
+	for node in folk.model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		var key: String = String(mi.name).to_lower()
+		if not RIFLE_LINE.has(key) or mi.mesh == null:
+			continue
+		var line: Array = RIFLE_LINE[key]
+		var d: Vector3 = (line[1] as Vector3).normalized()
+		var rid: String = str(mi.mesh.get_rid().get_id())
+		if not _split_cache.has(rid):
+			_split_cache[rid] = _split(mi.mesh, line[0], d)
+		var parts: Array = _split_cache[rid]
+		if parts.is_empty():
+			continue
+		mi.mesh = parts[0]
+		var x: Vector3 = d.cross(Vector3.UP).normalized()
+		var wrap := Node3D.new()
+		wrap.name = HELD_SHARPS
+		mi.add_child(wrap)
+		# metres -> his model units: the mesh's own world scale is how big one unit of the GLB is on him
+		var s: float = mi.global_transform.basis.get_scale().y if mi.is_inside_tree() else absf(folk.model.scale.y)
+		var k: float = 1.0 / maxf(s, 0.001)
+		wrap.transform = Transform3D(Basis(x, d.cross(x), d), (line[0] as Vector3) - d * RIFLE_BACK)
+		wrap.scale = Vector3(k, k, k)
+		var gun: Node3D = ps.instantiate() as Node3D
+		gun.position = Vector3(0.0, 0.0, -SHARPS_BUTT_Z)          # his butt on the butt plate
+		wrap.add_child(gun)
+		if key == "draw" and folk.is_inside_tree() and wrap.is_inside_tree():
+			muzzle_at = folk.to_local(wrap.to_global(Vector3(0.0, 0.0, SHARPS_MUZZLE_Z - SHARPS_BUTT_Z)))
+	return muzzle_at
+
+
+## A dead Sharps man's gun: the held Sharps of the pose he fell in, lifted out as the drop's gun (centred, barrel along +z, at his size);
+## the other pose's copy is freed.
+static func _take_held_sharps(folk: Ep2TownFolk) -> Node3D:
+	var out: Node3D = null
+	for node in folk.model.find_children(HELD_SHARPS, "Node3D", true, false):
+		var wrap: Node3D = node
+		var mi: Node3D = wrap.get_parent() as Node3D
+		if out == null and mi != null and mi.visible:
+			var size: float = wrap.global_transform.basis.get_scale().y if wrap.is_inside_tree() else 1.0
+			mi.remove_child(wrap)
+			wrap.transform = Transform3D.IDENTITY
+			wrap.scale = Vector3(size, size, size)
+			var gun: Node3D = wrap.get_child(0) as Node3D
+			if gun != null:
+				gun.position = Vector3(0.0, 0.0, -(SHARPS_MUZZLE_Z + SHARPS_BUTT_Z) * 0.5)
+			out = wrap
+		else:
+			wrap.queue_free()
+	return out
 
 
 static func _split(mesh: Mesh, muzzle: Vector3, d: Vector3) -> Array:
