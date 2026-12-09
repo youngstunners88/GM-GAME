@@ -65,6 +65,7 @@ static func hands_on_bars(bull: Ep2Actor, quad: Node3D, w: float = 1.0) -> void:
 		return
 	hold.bars = w if quad != null else 0.0
 	hold.boot_valid = quad != null and w > 0.0
+	hold.bar_quad = quad if w > 0.0 else null     # G1: re-read every frame from the quad itself
 	if quad != null:
 		hold.bar_left = grip_world(quad, "Left")
 		hold.bar_right = grip_world(quad, "Right")

@@ -57,6 +57,10 @@ var bar_right: Vector3 = Vector3.INF
 ##   ride_left   0 = left palm on its bar .. 1 = under the fore-end (two-handed shots only).
 var boot_xf: Transform3D = Transform3D()
 var boot_valid: bool = false
+## G1 (FIX THE SHIT 2, founder 2026-12-09: "Inferno's gun stays behind when he leaves"): the quad whose bars and boot he holds. The bars and
+## the boot are re-read from it every modification, so a room that moves the quad without re-sending hands_on_bars (the woods drop-off did)
+## can never leave the rifle in a boot hanging where the quad stopped.
+var bar_quad: Node3D = null
 var ride_right: float = 0.0
 var ride_draw: float = 0.0
 var ride_left: float = 0.0
@@ -86,6 +90,10 @@ func _process_modification() -> void:
 	left_error = NAN
 	if sk == null or actor == null:
 		return
+	if bars > 0.001 and is_instance_valid(bar_quad) and bar_quad.is_inside_tree():
+		bar_left = Ep2TownQuad.grip_world(bar_quad, "Left")
+		bar_right = Ep2TownQuad.grip_world(bar_quad, "Right")
+		boot_xf = bar_quad.global_transform * Ep2TownQuad.boot_local(rifle_scale)
 	if bars > 0.001 and bar_left.is_finite() and bar_right.is_finite():
 		_hold_bars(sk)
 		if boot_valid:

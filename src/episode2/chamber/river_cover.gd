@@ -212,7 +212,14 @@ var _grips: Array = []                         # per end (0 Rich's front, 1 Utah
 var _palm_local: Dictionary = {}               # "<who>:<side>" -> the palm's centre in that hand bone's frame
 var palm_worst: float = 0.0                    # evidence (tests): the worst palm-to-bar gap carried, metres
 var palm_on_at_lift: float = INF
-var line_after_carry: bool = false             # evidence: Rich spoke only after the crate went in
+var line_after_carry: bool = false             # (F10, superseded by G4) Rich spoke only after the crate went in
+## G4 (FIX THE SHIT 2, founder 2026-12-09: "Rich and Utah start speaking as soon as they hold the Shipment"): the lines' clock starts on the
+## frame every palm is on its bar. Rich speaks then, Utah LINE_GAP after Rich's line; neither waits for the door, the let-go or the turn.
+var _voice_t: float = -1.0
+var voice_contact_at: float = -1.0              # evidence: the dock clock when both men's palms were on the bars
+var voice_rich_at: float = -1.0                 # ...when Rich's first word began
+var voice_utah_at: float = -1.0                 # ...when Utah's began
+var lines_while_carrying: int = 0               # evidence: lines begun while the crate was still in their hands
 var _line_t: float = 0.0                              # when Rich's line began (after the let-go and the turn)
 var _talk_t: float = -1.0
 var _lines_said: int = 0
@@ -3238,6 +3245,7 @@ func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3, palm: Vector
 func _tick_carry(delta: float) -> void:
 	if _crate == null or _rich == null or _utah == null:
 		return
+	_tick_voice(delta)
 	if _rich_state == "carry":
 		_tick_carry_walk(delta)
 		if _rich_state != "carry":
@@ -3264,6 +3272,7 @@ func _tick_carry(delta: float) -> void:
 		if on and _carry_lift == 0.0:
 			palm_on_at_lift = palm
 			hands_on_at_lift = worst
+			_start_voice()                            # G4: they hold it, they speak
 		if on or _carry_lift > 0.0:
 			_carry_lift = minf(1.0, _carry_lift + delta / RICH_LIFT_S)
 			_crate_carried = true
@@ -3316,8 +3325,7 @@ func _tick_carry_walk(delta: float) -> void:
 		_utah.stop()
 		_rich_state = "talk"
 		_utah_state = "talk"
-		_talk_t = 0.0
-		_lines_said = 0
+		_talk_t = 0.0                                 # G4: the lines already run from the moment they took hold; never reset them
 		_rich.play_clip("Idle")
 		_utah.play_clip("Idle")
 
@@ -3327,6 +3335,9 @@ func _tick_lines(delta: float) -> void:
 	if _talk_t < 0.0:
 		return
 	_talk_t += delta
+	if _voice_t < 0.0:
+		_start_voice()                                # (a carry that never logged contact still gets its lines)
+	_tick_voice(delta)
 	# let go of the bars FIRST, then turn: turning with the hands still on a bar behind him wound the arm round (F10 dock gate)
 	if not _release_carry(delta):
 		return
@@ -3334,18 +3345,7 @@ func _tick_lines(delta: float) -> void:
 	_rich.face_point(to_him)
 	_utah.face_point(to_him)
 	var turned: bool = _facing_off(_rich, to_him) < 12.0 and _facing_off(_utah, to_him) < 12.0
-	var rich_len: float = maxf(2.4, Ep2TownVoiceBank.seconds(RICH_LINE) + 0.3) if Ep2TownVoiceBank.LINES.has(RICH_LINE) else 3.4
-	if _lines_said == 0 and _talk_t >= 0.6 and (turned or _talk_t >= 3.0):   # let go, the turn, then the line
-		line_after_carry = not _crate.visible
-		_rich_says()
-		_rich.play_clip("Talk")
-		_line_t = _talk_t
-		_lines_said = 1
-	elif _lines_said == 1 and _talk_t >= _line_t + rich_len + LINE_GAP:
-		_rich.play_clip("Idle")
-		_hand_off_line()
-		_lines_said = 2
-	elif _lines_said == 2 and _talk_t >= _line_t + rich_len + LINE_GAP + _line_len():
+	if _lines_said == 2 and _voice_t >= _rich_len() + LINE_GAP + _line_len() and (turned or _talk_t >= 3.0):
 		_rich_state = "gone"
 		_rich.hide()
 		_utah.play_clip("Idle")
@@ -3396,14 +3396,43 @@ func _facing_off(folk: Ep2TownFolk, at: Vector3) -> float:
 	return absf(rad_to_deg(Vector2(f.x, f.z).angle_to(Vector2(to.x, to.z))))
 
 
-func _hand_off_line() -> void:
+## G4: the lines start the frame both men hold the Shipment (voice_contact_at); Rich first, Utah LINE_GAP after Rich's line ends.
+func _start_voice() -> void:
+	if _voice_t >= 0.0 or _lines_said > 0:
+		return
+	_voice_t = 0.0
+	voice_contact_at = _dock_t
+	voice_rich_at = _dock_t
+	_rich_says()
+	_lines_said = 1
+	if _rich_state in ["lift", "carry"]:
+		lines_while_carrying += 1
+
+
+func _tick_voice(delta: float) -> void:
+	if _voice_t < 0.0:
+		return
+	_voice_t += delta
+	if _lines_said == 1 and _voice_t >= _rich_len() + LINE_GAP:
+		_hand_off_line(_rich_state == "talk")         # no Talk clip on a man carrying a crate: his arms stay on the bar
+		voice_utah_at = _dock_t
+		_lines_said = 2
+		if _rich_state in ["lift", "carry"]:
+			lines_while_carrying += 1
+
+
+func _rich_len() -> float:
+	return maxf(2.4, Ep2TownVoiceBank.seconds(RICH_LINE) + 0.3) if Ep2TownVoiceBank.LINES.has(RICH_LINE) else 3.4
+
+
+func _hand_off_line(talk_clip: bool = true) -> void:
 	var text: String = "Got her! Day-eighty-eight's in, Lil Blunt. Clean shooting up there."
 	if _hud != null:
 		var id: String = Ep2TownVoiceBank.id_for("utah", text)
 		_hud.speech("UTAH: " + text, _line_len(), Ep2Speech.voiced(id))
 		if id != "":
 			_speak(id)
-	if _utah != null:
+	if _utah != null and talk_clip:
 		_utah.play_clip("Talk")
 
 

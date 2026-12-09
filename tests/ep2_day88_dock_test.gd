@@ -4,7 +4,8 @@ extends Node
 ##  1. Rich and Utah are on the dock together from the start of the last gate, waiting side by side.
 ##  2. Each faces the Shipment as it comes in.
 ##  3. They carry it together: BOTH hands each on their end's bail bar (palm centre within 2 cm, the spatial-fit measure), at one pace.
-##  4. THEN they speak: Rich, then Utah, facing Lil Blunt.
+##  4. G4 (FIX THE SHIT 2, founder 2026-12-09, replaces F10's "THEN they speak"): they speak AS THEY TAKE HOLD - Rich's first word within
+##     0.3 s of every palm landing on the bars, Utah after Rich, both while the crate is in their hands; then they let go and face Lil Blunt.
 ##  5. Rich's walk is not spastic: no bone jumps past the F4 per-frame ceilings, no root snap.
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
@@ -126,7 +127,7 @@ func _ready() -> void:
 			if c._lines_said == 1: rich_line_at = t
 			if c._lines_said == 2: utah_line_at = t
 			lines_prev = c._lines_said
-		if c._lines_said >= 1 and c.rich_state() == "talk":
+		if c.rich_state() == "talk" and c._talk_t >= 3.2:     # let go, turned (release 0.7 s + the turn), before Rich goes in
 			face_him_worst = maxf(face_him_worst, maxf(_facing_err(rich, c._player_pos), _facing_err(utah, c._player_pos)))
 		# 5: Rich's bones in his own frame, frame to frame (the drawn pose after every modifier)
 		if rich.visible and tap.captures > 0:
@@ -155,9 +156,12 @@ func _ready() -> void:
 		palm_frames > 60 and palm_worst <= RiverCoverChamber.PALM_CONTACT, "worst %.1f cm" % (palm_worst * 100.0))
 	check("...at one pace (same distance walked, per frame within 2 cm)", absf(rich_walked - utah_walked) < 0.15 and carry_pace_worst < 0.02,
 		"Rich %.2f m, Utah %.2f m, worst frame %.1f cm" % [rich_walked, utah_walked, carry_pace_worst * 100.0])
-	check("THEN they speak: Rich after the crate went in, Utah after Rich", crate_hid_at > 0.0 and rich_line_at > crate_hid_at and utah_line_at > rich_line_at
-		and c.line_after_carry, "in %.1f s, Rich %.1f s, Utah %.1f s" % [crate_hid_at, rich_line_at, utah_line_at])
-	check("...facing Lil Blunt as they speak (within %d deg)" % int(FACE_TOL_DEG), face_him_worst <= FACE_TOL_DEG, "%.1f deg" % face_him_worst)
+	var first_word: float = c.voice_rich_at - c.voice_contact_at
+	check("G4: Rich speaks as they take hold: first word within 0.3 s of every palm on the bars", c.voice_contact_at >= 0.0 and first_word >= 0.0
+		and first_word <= 0.3 and rich_line_at > 0.0 and (crate_hid_at < 0.0 or rich_line_at < crate_hid_at), "%.2f s after contact (dock %.1f s)" % [first_word, c.voice_contact_at])
+	check("G4: ...Utah after Rich, both lines begun while they carry it (no wait for the door)", utah_line_at > rich_line_at and c.lines_while_carrying == 2,
+		"Rich %.1f s, Utah %.1f s, crate in at %.1f s, %d of 2 in hand" % [rich_line_at, utah_line_at, crate_hid_at, c.lines_while_carrying])
+	check("...then they let go and face Lil Blunt (within %d deg)" % int(FACE_TOL_DEG), face_him_worst <= FACE_TOL_DEG, "%.1f deg" % face_him_worst)
 	var spastic: Array = []
 	for b in BONES:
 		if jump_deg.has(b) and (float(jump_deg[b]) > float(CEIL_DEG[b]) or float(jump_cm[b]) > float(CEIL_CM[b])):
