@@ -39,7 +39,7 @@ written:
 |---|---|---|
 | 1 | Light jumps at the fork: golden trail light -> pale noon plain in one frame (frames 32 -> 33) | FIXED: the road takes the trail's whole Environment and sun at the hand-over and walks them to the hall's dusk by the gate (`_take_trail_light`, `_tick_light`, `GRADE`) |
 | 2 | The lake copy's cut walls / floating slab beside the road | FIXED: the hills' foot |
-| 3 | The trail dug through the lake copy's flank (a trench) | FIXED: the trail's cut |
+| 3 | The trail running 0.3-0.77 m *under* the lake copy's ground for its last ~90 m, with banks within 4-6 m | FIXED: the trail's cut. It now lies on the ground (<= 0.06 m, centre and 4 m either side) in a shallow valley: the shoulders start 5 m out and rise 1:5 (1.5-2 m at 15 m on the west, under 1 m on the east), up to the lake's western hills (~4 m at 30 m). From the saddle this frame changes little (board row 1); that is the land, not a trench |
 | 4 | Fork signpost board overhanging the road | FIXED: `Ep2LakeRoad.sign_foot()`, 3.8 m off the branch's centre (board edge 1.1 m off the road's edge) |
 | 5 | Two roads over the first 150 m (the trail's branch under the road room's strip), then a hard-edged pale gravel plank to the gate | FIXED: one dirt ribbon from the fork to the gate (`Ep2LakeRoad.ribbon`, `BRANCH_W`). The branch is hidden while the road room owns that ground (`Ep2LakeRoad.show_branch`) |
 | 6 | That one road then vanished into the desert (the trail's pale dust on a pale plain) | FIXED: packed-earth tint with wheel ruts (`ROAD_DUST_TINT`, `ROAD_RUT_DARK`), eased in over the first 30 m from the trail's dust, so the fork has no colour seam |
@@ -56,13 +56,14 @@ written:
 | File | What it shows |
 |---|---|
 | `f9_board_image6_gate_approach.jpg` | image6, before and after at his view: the gate approach, ~40 m, mounted eye, HUD as he sees it |
-| `f9_board_before_after.jpg` | each fault before and after, on the real session path (s3 before, s4 after) |
+| `f9_board_before_after.jpg` | each fault before and after, on the real session path (s3 before, s5 after: the final build, road tint included) |
 | `f9_oak_by_distance.jpg` | one landmark oak at 30 / 60 / 100 / 150 / 250 m, rendered with and without the tree: share of its box covered |
 | `f9_ride_before_sheet.jpg`, `f9_ride_after_sheet.jpg` | the whole rides, a frame every 10 m |
 
 Numbers:
 - `f9_ride_frames.py --gate` on the session ride: **before FAIL** (a hole in the far disc at 112 m; the 60 m LOD pop 0.52 -> 0.71),
-  **after PASS** (no INSIDE frame, no crown hole or pop from 160 m down to the gate).
+  **after PASS** (no INSIDE frame, no crown hole or pop from 160 m down to the gate). The final build rides PASS on the centre line
+  (s5) and on the left line at the corridor's edge, d -20 (s5_left: he rides over to the clerk for the papers, as a rider would).
 - `f9_oak_coverage.tscn` (exact, with and without the tree): coverage of the crown's own box rises from 0.22 (30 m) to 0.50
   (250 m). It never falls with distance, so the crown does not thin out. `mip_alpha_keep` 0.45 adds +0.02..0.03 at range.
 - `f9_road_audit.py --gate` (route trail): **PASS** - on the road 0, eye inside 0 m, buried 0 m, the trail under the lake's ground

@@ -143,6 +143,8 @@ func _process(delta: float) -> void:
 				if _line == "left": d_want = -EDGE
 				elif _line == "right": d_want = EDGE
 				elif _line == "wander": d_want = EDGE * sin(s / 45.0)
+				if not road.claim_done() and s > AuctionRoadChamber.CLAIM_S - 30.0:
+					d_want = 0.0                          # as a rider would: over to the clerk at the wagon to show the papers (the CLAIM beat)
 				if road._beat == AuctionRoadChamber.Beat.CLAIM and road._claim_line < 0 and road._can_talk():
 					road.start_rig()                  # "Show your papers [E]": the claim clerk's talk; the wagon rolls off the road after it
 					_note("papers shown at s %.1f" % s)
