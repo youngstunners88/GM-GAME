@@ -44,7 +44,10 @@ const SHARPS_MUZZLE_Z := 0.749
 const SHARPS_BUTT_Z := -0.459
 const HELD_SHARPS := "HammerSharps"
 
-static var _split_cache: Dictionary = {}       # "<mesh rid>" -> [body ArrayMesh, rifle ArrayMesh, rifle centre, basis]
+static var _split_cache: Dictionary = {}
+## Held so the room's background build pays the loads, never the frame he walks in on (cargo hill gate: one frame <= 60 ms).
+static var _sharps_scene: PackedScene = null
+static var _rifleman_scene: PackedScene = null       # "<mesh rid>" -> [body ArrayMesh, rifle ArrayMesh, rifle centre, basis]
 
 
 static func gun_for(zone: Array, index: int) -> String:
@@ -104,7 +107,8 @@ static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
 	if folk == null or folk.model == null or not Ep2Extras.has(SHARPS_MODEL):
 		return Vector3.INF
-	var ps: PackedScene = load(SHARPS_MODEL) as PackedScene
+	warm_sharps()
+	var ps: PackedScene = _sharps_scene
 	if ps == null:
 		return Vector3.INF
 	var muzzle_at := Vector3.INF
@@ -137,6 +141,33 @@ static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
 		if key == "draw" and folk.is_inside_tree() and wrap.is_inside_tree():
 			muzzle_at = folk.to_local(wrap.to_global(Vector3(0.0, 0.0, SHARPS_MUZZLE_Z - SHARPS_BUTT_Z)))
 	return muzzle_at
+
+
+## Background build step (RiverCoverChamber._build_steps): load the Sharps once and hold it.
+static func warm_sharps() -> void:
+	if _sharps_scene == null and Ep2Extras.has(SHARPS_MODEL):
+		_sharps_scene = load(SHARPS_MODEL) as PackedScene
+
+
+## Background build step: hold the rifleman and cut the Winchester out of both of his poses now, so a Sharps man costs nothing to arm
+## when the room goes live (the poses' meshes are shared by every instance, so the cut is keyed once per pose).
+static func warm_rifleman_cut() -> void:
+	if not rifle_available():
+		return
+	if _rifleman_scene == null:
+		_rifleman_scene = load(RIFLEMAN_MODEL) as PackedScene
+	if _rifleman_scene == null:
+		return
+	var probe: Node = _rifleman_scene.instantiate()
+	for node in probe.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		var key: String = String(mi.name).to_lower()
+		if RIFLE_LINE.has(key) and mi.mesh != null:
+			var rid: String = str(mi.mesh.get_rid().get_id())
+			if not _split_cache.has(rid):
+				var line: Array = RIFLE_LINE[key]
+				_split_cache[rid] = _split(mi.mesh, line[0], (line[1] as Vector3).normalized())
+	probe.free()
 
 
 ## A dead Sharps man's gun: the held Sharps of the pose he fell in, lifted out as the drop's gun (centred, barrel along +z, at his size);
