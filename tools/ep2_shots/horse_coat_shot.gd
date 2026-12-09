@@ -25,7 +25,7 @@ func _ready() -> void:
 	if white == yard.rail_index():
 		white = yard.horses.map(func(h: Node3D) -> String: return Ep2HorseCoat.coat_of(h)).find("black")     # pick a horse that is not already at the rail
 	var coat: String = Ep2HorseCoat.coat_of(yard.horses[white])
-	yard.try_choose(yard.horses[white].global_position + Vector3(1.0, 0.0, 0.0))
+	yard.mount_here(white)
 	for i in 30 * 20: yard.step(1.0 / 30.0, GoldTownChamber.DEPART_HORSE)
 	var cam := Camera3D.new()
 	cam.fov = 65.0

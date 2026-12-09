@@ -107,7 +107,12 @@ const BULL_EASY := ["vo_bull_woods_sneak", "vo_bull_sneak2", "vo_bull_sneak3"]  
 const BULL_QUIET := ["vo_bull_woods_quiet", "vo_bull_quiet2"]                   # he ran, a bear heard
 const BULL_COVER := ["vo_bull_cover1", "vo_bull_cover2", "vo_bull_cover3"]      # Lil Blunt is in trouble: Inferno fires
 const HEALTH_MAX := 3                              # the story's 3-heart cap (no second health system)
-const BEAR_ACTIVE_R := 150.0                       # bears further than this sleep in the engine (hidden, not processed) - the fog hides them anyway
+const BEAR_ACTIVE_R := 180.0                       # bears further than this sleep in the engine (hidden, not processed). Past SHOT_REACH: a bear
+                                                   # the rifle can reach is always awake to take the round (G8, founder 2026-12-09)
+## G10 shot truth: the wood's boulders and fallen snags a round cannot pass (Ep2ShotLine); the trunks keep their own grid test.
+var shot_line := Ep2ShotLine.new()
+const SHOT_REACH := 170.0                          # a round's reach in the wood (and the HUD sight's)
+const BEAR_CRY_R := 200.0                          # a wounded bear's cry carries past the rifle's reach: a hit is heard wherever it lands
 const ARROW_SPEED := 40.0
 const ARCHERS_AT_ONCE := 2                         # the active-attack budget: at most this many bows drawn on him at a time
 const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
@@ -774,8 +779,14 @@ func _place_obstacle(xf: Transform3D, is_log: bool) -> bool:
 		return false
 	if is_log:
 		_obstacles.add_log(a, b, r, top)
+		# G10 shot truth: the snag stops a round as it stops him (a capsule-like ellipsoid along the log)
+		var mid := Vector3((a.x + b.x) * 0.5, top * 0.5, (a.y + b.y) * 0.5)
+		var along: Vector2 = b - a
+		var yaw: float = atan2(along.x, along.y)
+		shot_line.add_ellipsoid(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(r, maxf(top * 0.5, 0.2), along.length() * 0.5 + r)), mid), 1.0, "Snag")
 	else:
 		_obstacles.add_rock(o, r, top)
+		shot_line.add_ellipsoid(Transform3D(Basis.from_scale(Vector3(r, maxf(top, 0.2), r)), Vector3(o.x, 0.0, o.y)), 1.0, "Rock")
 	return true
 
 
@@ -2585,7 +2596,7 @@ func _on_player_shot() -> void:
 			_bear_hit_tally(killed)
 		if _hud:
 			_hud.hit_marker(killed)
-		_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), 60.0)
+		_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), BEAR_CRY_R)
 	else:
 		_mark_floor(eye, dir, 170.0)                 # no bear on the line: the forest floor takes the round
 	_noise(_player_pos, SHOT_HEARING, "shot")
@@ -2623,7 +2634,7 @@ func _on_pickaxe_hit() -> void:
 		_bear_hit_tally(killed)
 	if _hud:
 		_hud.hit_marker(killed)
-	_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), 60.0)
+	_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), BEAR_CRY_R)
 	_noise(_player_pos, 8.0, "bow")
 
 
@@ -2667,7 +2678,7 @@ func _bear_hit_on_ray(eye: Vector3, dir: Vector3, max_distance: float = 170.0, i
 				best_shape = sh
 	if best == null:
 		return {}
-	if _ray_tree_blocked(eye, dir, best_t, 0.0, 0.0):
+	if _ray_tree_blocked(eye, dir, best_t, 0.0, 0.0) or shot_line.blocked(eye, dir, best_t):
 		return {}
 	var raw: Vector3 = eye + dir * best_t
 	var a: Vector3 = best_shape[0]

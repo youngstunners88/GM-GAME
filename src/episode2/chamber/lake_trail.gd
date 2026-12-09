@@ -60,6 +60,8 @@ const LAKE_REVEAL_DISTANCE := 130.0     # founder 2026-11-01: a longer, readable
 const TRAIL_POINTS: Array = Ep2LakeRoad.POINTS
 var _road_survey: Node3D
 ## Six men at each of two ambushes. `lat` is lateral metres from the trail; negative and positive sides alternate.
+## G10 shot truth: the ambush rocks and ledges a round cannot pass (Ep2ShotLine), filled as the cover is built.
+var shot_line := Ep2ShotLine.new()
 const BANDIT_SPECS: Array = [
 	{"s":220.0,"lat":9.0,"ambush":0},{"s":234.0,"lat":-10.0,"ambush":0},
 	{"s":248.0,"lat":11.0,"ambush":0},{"s":381.0,"lat":-9.0,"ambush":1},
@@ -239,16 +241,48 @@ func _step_departure_yard() -> void:
 	_town_walls = survey.get("walls", [])
 	_town_props = survey.get("props", [])
 	_departure_yard = parent.find_child("StableYard", true, false) as Ep2StableYard
-	# The purchased horse is beneath the camera, never duplicated in the paddock.
-	if _departure_yard != null and _departure_yard.horses.size() > 1:
-		_departure_yard.bring_to_rail_now(int(handoff.get("horse_index", Ep2StableYard.RAIL)))   # the picked horse, not a second one in the paddock
-		_departure_yard.rail_horse().hide()
-		for entry in _departure_yard._solids.duplicate():
-			if entry[0] == _departure_yard.rail_horse():
-				_town_props.erase(entry[1])
-				_departure_yard._solids.erase(entry)
+	# The purchased horse is beneath the camera, never duplicated in the paddock. This step usually runs while he is still in town (the
+	# trail is prebuilt from GEARED on), before the hand-off says which horse: _on_setup marks the right one again (G7).
+	_mark_ridden_in_copy(int(handoff.get("horse_index", Ep2StableYard.RAIL)))
 	_departure_survey = survey
 	_departure_parent = parent
+
+
+## The copy of Dude's yard: the horse he rode off on (index) is the one under him, where it stood - hidden in the paddock, its solid gone.
+## A horse hidden by an earlier (prebuild-time) guess comes back.
+var _ridden_solid: Array = []
+func _mark_ridden_in_copy(index: int) -> void:
+	if _departure_yard == null or _departure_yard.horses.size() <= 1:
+		return
+	var prev: Node3D = _departure_yard.rail_horse()
+	if prev != null and prev != _departure_yard.horses[clampi(index, 0, _departure_yard.horses.size() - 1)]:
+		prev.show()
+		if not _ridden_solid.is_empty():
+			_departure_yard._solids.append(_ridden_solid)
+			_town_props.append(_ridden_solid[1])
+			_ridden_solid = []
+	_departure_yard.mark_ridden(index)
+	var h: Node3D = _departure_yard.rail_horse()
+	if h == null:
+		return
+	h.hide()
+	for entry in _departure_yard._solids.duplicate():
+		if entry[0] == h:
+			_town_props.erase(entry[1])
+			_departure_yard._solids.erase(entry)
+			_ridden_solid = entry
+
+
+## G7 (founder 2026-12-09: "when he mounts the fucking horse changes to a brown horse"). The trail is prebuilt while he is in town, so its
+## horse was coated from Ep2HorseCoat.ridden's default ("brown") before he had mounted anything, and nothing put his pick on it when the
+## hand-off came. Now the hand-off's coat and index are applied here, on the mount frame, to the horse under him and to the yard copy.
+func _ride_handoff_horse() -> void:
+	if handoff.has("horse_coat"):
+		Ep2HorseCoat.ridden = str(handoff["horse_coat"])
+	if _horse != null:
+		Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
+	if handoff.has("horse_index"):
+		_mark_ridden_in_copy(int(handoff["horse_index"]))
 
 
 ## The town crowd behind the departure is its own two steps (graph, people), not part of the town step (founder 2026-11-01: no stalls).
@@ -478,10 +512,14 @@ func _build_ambush_cover() -> void:
 		var cover := _sphere(1.0, home + toward * 1.15 + Vector3(0.0, 0.42, 0.0), rock, _visuals, 0.68)
 		cover.scale = Vector3(1.65 + float(i % 2) * 0.35, 1.0, 1.25)
 		cover.rotation.y = float(i) * 1.17
+		cover.name = "AmbushRock%d" % i
+		shot_line.add_sphere_mesh(cover, self)              # G10: the rock he hides behind stops a round
 		if i % 3 == 2:
 			# One man in each group watches from a low ridge rather than from the same rock silhouette.
 			var ridge := _sphere(2.6, home + Vector3(0.0, -0.12, 0.0), rock, _visuals, 0.24)
 			ridge.scale = Vector3(1.25, 1.0, 1.1)
+			ridge.name = "AmbushLedge%d" % i
+			shot_line.add_sphere_mesh(ridge, self)
 
 
 func _spawn_bandits() -> void:
@@ -884,6 +922,13 @@ func _fire_bandit(index: int) -> void:
 		var home: Vector3 = b["home"]
 		root.position.y = home.y - HOLDOUT_HIDE
 	var distance: float = muzzle.distance_to(_player_pos)
+	# G10 both ways: a rock between his muzzle and Lil Blunt takes the round (his own rock, under the muzzle he rose over, never does)
+	var chest: Vector3 = _player_pos + Vector3(0.0, (MOUNTED_EYE if _mounted else eye_height) - 0.35, 0.0)
+	var los: Vector3 = chest - muzzle
+	var cover_t: float = shot_line.first_solid(muzzle, los.normalized(), los.length())
+	if cover_t < INF and cover_t > 2.0:
+		IMPACTS.hit(attempt_fx_root(), muzzle + los.normalized() * cover_t, -los.normalized(), "stone", 1.0)
+		return
 	var hit_chance: float = clampf(0.46 - distance * 0.004 - clampf(_speed / MAX_RIDE_SPEED, 0.0, 1.0) * 0.08, 0.16, 0.36)
 	if _rng.randf() >= hit_chance:
 		return
@@ -930,7 +975,13 @@ func _on_setup() -> void:
 		_spawn_bandits()
 	eye_height = MOUNTED_EYE
 	_ground_y = 0.0
+	_ride_handoff_horse()
 	_place_at_distance(0.0)
+	if handoff.has("mount_at"):
+		# G7: he swung up where that horse stood in Dude's yard, not at a rail: the ride starts there (the yard is the departure area)
+		_player_pos = (handoff["mount_at"] as Vector3) - GoldTownChamber.DEPART_HORSE
+		_player_pos.y = 0.0
+		_in_departure_area = true
 	# Founder 2026-11-29 ("the horse snaps ~180 degrees on mount"): he swings up onto the horse as it stands at Dude's rail, so the
 	# ride starts from THAT horse's heading (it faces the yard; the road leaves the other way). It turns only when he rides it.
 	var rail_yaw: float = mount_yaw()
@@ -1366,6 +1417,10 @@ func _melee_target_on(eye: Vector3, dir: Vector3) -> bool:
 func _hit_along(eye: Vector3, direction: Vector3) -> void:
 	var best: int = -1
 	var best_t: float = shot_reach(181.0)
+	# G10 (founder 2026-12-09): a rock or ledge on the line takes the round before anything behind it. Nothing past it is hit.
+	var solid_t: float = shot_line.first_solid(eye, direction, best_t)
+	if solid_t < INF:
+		best_t = solid_t
 	for i in _bandits.size():
 		var b: Dictionary = _bandits[i]
 		if not (b["root"] as Node3D).visible:
@@ -1383,6 +1438,9 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 		_hit_creature(creature, eye, direction)
 		return
 	if best < 0:
+		if solid_t < INF:
+			IMPACTS.hit(attempt_fx_root(), eye + direction * solid_t, -direction, "stone", 1.7 if _melee else 1.0)   # the rock takes it
+			return
 		_impact_ground(eye, direction, shot_reach(181.0), "dirt")     # nobody on the line: the trail takes the round
 		return
 	if best >= 0:
@@ -1407,9 +1465,12 @@ func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
 	# His own horse is under every downward look from the saddle: it can be shot, but it is never what the sight is calling out.
 	if not _creature_on_ray(eye, dir, false).is_empty():
 		return true
+	var solid_t: float = shot_line.first_solid(eye, dir)
 	for b in _bandits:
-		if (b["root"] as Node3D).visible and str(b["state"]) != "dead" and _bandit_ray_hit(b, eye, dir) >= 0.0:
-			return true
+		if (b["root"] as Node3D).visible and str(b["state"]) != "dead":
+			var t: float = _bandit_ray_hit(b, eye, dir)
+			if t >= 0.0 and t < solid_t:
+				return true
 	return false
 
 

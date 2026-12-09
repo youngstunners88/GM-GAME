@@ -52,24 +52,29 @@ func _ready() -> void:
 			var m: Material = (mi as MeshInstance3D).get_surface_override_material(0)
 			if m != null: overrides[m] = true
 	check("each recoloured horse owns its own material (they are not one shared brown)", overrides.size() >= 2)
-	# founder 2026-11-22 "the horse must not change colour": the rail horse (the one he mounts) is the default pick, and a picked horse is led to it
-	check("by default the horse at the rail is the pick (no brown Dude's-horse default)", yard.chosen_index() == Ep2StableYard.RAIL and yard.mount_ready()
-		and yard.rail_horse().position.distance_to(GoldTownChamber.DEPART_HORSE) < 0.05)
-	check("Dude's own horse is not for sale", not yard.try_choose(yard.horses[0].global_position + Vector3(1.0, 0.0, 0.0)))
-	var white: int = coats.rfind("white")                 # the OTHER white horse, out in the paddock (index 1 is the rail horse)
+	# founder 2026-11-22 "the horse must not change colour"; REWRITTEN for G7 (founder 2026-12-09: "when lil Blunt selects a horse it
+	# switches with another ... its just mount"): the old checks here pinned the choose -> lead-to-the-rail -> swap he rejected. Same intent
+	# (the horse he mounts is the one he picked, the coat carries), new rule: he mounts the horse he walks up to, where it stands.
+	check("Dude's own horse is not for sale (no mount beside it)", yard.mount_candidate(yard.horses[0].global_position + Vector3(1.0, 0.0, 0.0)) < 0)
+	var white: int = coats.rfind("white")                 # a white horse out in the paddock
 	var white_spot: Vector3 = yard.horses[white].position
-	var chosen: bool = yard.try_choose(yard.horses[white].global_position + Vector3(1.0, 0.0, 0.0))
-	check("[E] beside a horse chooses it, and the ride takes its coat", chosen and white != Ep2StableYard.RAIL and yard.chosen_index() == white and yard.chosen_coat() == "white")
-	check("...but he cannot mount until it is led to the rail", not yard.mount_ready())
-	for i in 200:
+	var spots: Array = yard.horses.map(func(h: Node3D) -> Vector3: return h.position)
+	var cand: int = yard.mount_candidate(yard.horses[white].global_position + Vector3(1.0, 0.0, 0.0))
+	check("beside a horse, that horse is the one he mounts", cand == white)
+	yard.mount_here(cand)
+	check("...and the ride takes its coat", yard.chosen_index() == white and yard.chosen_coat() == "white" and yard.rail_horse() == yard.horses[white]
+		and Ep2HorseCoat.coat_of(yard.rail_horse()) == "white")
+	for i in 60:
 		yard.step(0.1, white_spot + Vector3(2.0, 0.0, 0.0))
-		if yard.mount_ready(): break
-	check("the picked horse walks to the rail and stands there (the one he mounts is the one he chose)", yard.mount_ready() and yard.rail_horse() == yard.horses[white]
-		and yard.horses[white].position.distance_to(GoldTownChamber.DEPART_HORSE) < 0.05 and Ep2HorseCoat.coat_of(yard.rail_horse()) == yard.chosen_coat())
-	check("the old rail horse stands where the picked one was", yard.horses[Ep2StableYard.RAIL].position.distance_to(white_spot) < 0.05)
+	var moved: int = 0
+	for i in yard.horses.size():
+		if i != 4 and yard.horses[i].position.distance_to(spots[i]) > 0.05:      # 4 is the paddock walker, it walks its own beat
+			moved += 1
+	check("no horse is led anywhere: the mounted horse stays where it stood and no other horse takes its place", moved == 0
+		and yard.horses[white].position.distance_to(white_spot) < 0.05 and yard.mount_ready())
 	var trail_src: String = _src("res://src/episode2/chamber/lake_trail.gd")
-	check("the trail hides the horse at the rail and rides the picked coat; the lake and the auction road keep it", not trail_src.contains("_departure_yard.horses[1]")
-		and trail_src.contains("_departure_yard.rail_horse().hide()") and trail_src.contains("Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)")
+	check("the trail hides the ridden horse in its yard copy and rides the picked coat; the lake and the auction road keep it", not trail_src.contains("_departure_yard.horses[1]")
+		and trail_src.contains("h.hide()") and trail_src.contains("Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)")
 		and _src("res://src/episode2/chamber/auction_road.gd").contains("Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)")
 		and _src("res://src/episode2/chamber/logans_lake.gd").contains("Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)"))
 	var dude_at: Vector3 = yard.dude_position()

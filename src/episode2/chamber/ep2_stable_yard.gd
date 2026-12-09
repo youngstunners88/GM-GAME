@@ -751,26 +751,36 @@ func nearest_horse(player: Vector3) -> int:
 	return best
 
 
-func can_choose(player: Vector3) -> bool:
-	return _choosable(nearest_horse(player))
-
-
-func _choosable(i: int) -> bool:
-	return i > 0 and i != _chosen_horse and not is_dude_riding() and _leads.is_empty()
-
-
-## [E] beside a horse: it is the one Lil Blunt will ride, and it is led to the rail. True when the choice changed.
-func try_choose(player: Vector3) -> bool:
+## THE HORSE HE WALKS UP TO IS THE HORSE HE RIDES (founder 2026-12-09, FIX THE SHIT 2 G7: "when lil Blunt selects a horse it switches with
+## another!!! I want him to select a horse and fucking ride it mounting it ... its just mount"). There is no choosing step any more and no
+## horse is led anywhere: [E] beside any horse that is for sale (not Dude's own, index 0) mounts THAT horse where it stands. The old
+## choose -> lead-to-the-rail -> rail-horse-walks-to-its-spot dance (2026-11-22) was the swap he saw.
+## The for-sale horse he would mount from here (nearest within CHOOSE_RADIUS), or -1.
+func mount_candidate(player: Vector3) -> int:
 	var i: int = nearest_horse(player)
-	if not _choosable(i):
-		return false
+	return i if i > 0 and not is_dude_riding() else -1
+
+
+## He swings up onto horse `i` where it stands: it is the ridden horse from now on (the trail hides it under him).
+func mount_here(i: int) -> void:
+	if i <= 0 or i >= horses.size():
+		return
+	_leads.clear()
 	_chosen_horse = i
-	_bring_to_rail(i, false)
+	_rail_horse = i
 	horse_chosen.emit(i, Ep2HorseCoat.coat_of(horses[i]))
-	return true
 
 
-## The horse standing at the rail now (the one he mounts; the trail hides it under him).
+## A rebuilt copy of the yard (the trail's own departure town) marks the horse he rode off on, where it stands (no lead, no swap).
+func mark_ridden(i: int) -> void:
+	if i <= 0 or i >= horses.size():
+		return
+	_leads.clear()
+	_chosen_horse = i
+	_rail_horse = i
+
+
+## The horse he mounted (the trail hides it under him). Named for the old rail; it is wherever that horse stood.
 func rail_horse() -> Node3D:
 	return horses[_rail_horse] if _rail_horse >= 0 and _rail_horse < horses.size() else null
 
@@ -779,29 +789,9 @@ func rail_index() -> int:
 	return _rail_horse
 
 
-## True once the horse he picked stands at the rail.
+## No horse is ever being led about: whatever he walks up to is ready.
 func mount_ready() -> bool:
-	return _leads.is_empty() and _chosen_horse == _rail_horse
-
-
-## A rebuilt copy of the yard (the trail's own departure town) puts the picked horse at the rail at once.
-func bring_to_rail_now(i: int) -> void:
-	if i <= 0 or i >= horses.size():
-		return
-	_chosen_horse = i
-	_bring_to_rail(i, true)
-
-
-func _bring_to_rail(i: int, instant: bool) -> void:
-	if i == _rail_horse or i <= 0 or i >= horses.size() or _rail_horse < 0 or _rail_horse >= horses.size():
-		return
-	var old: int = _rail_horse
-	var spot: Vector3 = horses[i].position
-	var spot_yaw: float = horses[i].rotation.y
-	var spot_clip: String = "horse_graze" if str(HORSES[i][2]) == "horse_walk" or horses[i].name == WALKING_HORSE else str(HORSES[i][2])
-	_rail_horse = i
-	_lead_to(i, HORSES[RAIL][0], float(HORSES[RAIL][1]), str(HORSES[RAIL][2]), instant)
-	_lead_to(old, spot, spot_yaw, spot_clip, instant)
+	return _leads.is_empty()
 
 
 func _lead_to(index: int, to: Vector3, yaw: float, clip: String, instant: bool) -> void:
@@ -1310,11 +1300,7 @@ func restore(data: Dictionary) -> void:
 	var phases: Array = data.get("horse_phases", [])
 	for i in mini(phases.size(), _horse_anims.size()):
 		(_horse_anims[i] as AnimationPlayer).seek(float(phases[i]), true)
-	if _rail_horse >= 0 and _rail_horse < horses.size():
-		horses[_rail_horse].position = HORSES[RAIL][0]          # a lead in progress at the save lands at the rail
-		horses[_rail_horse].rotation.y = float(HORSES[RAIL][1])
-		_move_solid(horses[_rail_horse])
-	if _chosen_horse != _rail_horse: _bring_to_rail(_chosen_horse, true)
+	_rail_horse = _chosen_horse                                # G7: the horse he picked is the one he rides, where it stands
 	_tick_walking_horse()
 	var ride: Dictionary = data.get("ride", {})
 	_ride_state = str(ride.get("state", ""))

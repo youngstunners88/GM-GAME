@@ -41,6 +41,9 @@ var hp: int = 2
 ## Full health (hp at spawn) and the pick swings landed so far: a bear takes Ep2ArmoryState.PICK_HITS_BEAR landed swings from full health
 ## (fewer once a round has already wounded it, in proportion).
 var hp_max: int = 2
+## Seconds the hit flinch holds before he carries on (charging, as a rule); and the wounds taken so far (probes and gates read it).
+const HIT_FLINCH := 0.5
+var wounds: int = 0
 var pick_hits: int = 0
 var arrows: int = 6
 var suspicion: float = 0.0           # 0..1 sight meter: 1 = he has seen Lil Blunt
@@ -349,10 +352,7 @@ func take_pick_hit(from: Vector3, source: String = "") -> bool:
 	if pick_hits >= pick_hits_needed():
 		hp = 1
 		return take_hit(from, source)
-	_hit_t = 0.5
-	Ep2BearKit.pose(actor, "hit")
-	if aware != Aware.ALERT:
-		_go_alert(from)
+	_flinch(from)
 	return false
 
 
@@ -373,11 +373,20 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 		set_meta("killed_by", source)
 		died.emit(self)
 		return true
-	_hit_t = 0.5
-	Ep2BearKit.pose(actor, "hit")
+	_flinch(from)
+	return false
+
+
+## A wound that does not kill: he goes alert on the shooter AND visibly takes it - the hit flinch plays for HIT_FLINCH s before the
+## charge, at any range (founder 2026-12-09, G8: "If a bear is shot it should react period"). The alert roar used to be posed AFTER
+## the flinch, so on the first wound the stomp replaced it on the same frame: from 80 m a hit bear just stood and stomped, and it read
+## as a miss until he was close.
+func _flinch(from: Vector3) -> void:
 	if aware != Aware.ALERT:
 		_go_alert(from)
-	return false
+	_hit_t = HIT_FLINCH
+	wounds += 1
+	Ep2BearKit.pose(actor, "hit")
 
 
 # --- per frame -------------------------------------------------------------------------------------------------------

@@ -366,6 +366,9 @@ var _minister2_said: bool = false
 var _horse_bought: bool = false
 var _depart_mounted: bool = false
 var _depart_from := Vector3.ZERO
+## G7 (founder 2026-12-09): the horse he swings up onto, where it stands (town frame), and which one. The ride starts there.
+var _depart_to := Vector3.ZERO
+var _depart_index: int = -1
 const DEPART_HORSE := Ep2LakeRoad.ORIGIN
 ## The town -> wood hand-over line (Ep2WorldRoutes: below it the woods room takes him) and how far the town lets him walk toward it.
 const WOODS_LINE_Z := 1150.0
@@ -1060,6 +1063,14 @@ func start_rig(_payment: String = "") -> bool:
 	if can_mount_departure():
 		_depart_mounted = true
 		_depart_from = _player_pos
+		_depart_to = DEPART_HORSE
+		_depart_index = Ep2StableYard.RAIL
+		if _stable_yard != null:
+			var i: int = _stable_yard.mount_candidate(_player_pos)
+			_stable_yard.mount_here(i)                       # that horse, where it stands: nothing is led, nothing swaps
+			_depart_index = i
+			_depart_to = Ep2ShotLine.relative(_stable_yard.horses[i], self).origin
+			_depart_to.y = 0.0
 		_end_t = 1.2
 		return true
 	if _can_loot():
@@ -1074,10 +1085,6 @@ func start_rig(_payment: String = "") -> bool:
 		return true
 	if _can_mount():
 		_mount()
-		return true
-	if _stable_yard != null and (_stable_interaction_allowed() or _choose_before_mount()) and _stable_yard.try_choose(_player_pos):
-		if _hud != null:
-			_hud.toast("YOUR HORSE: %s" % _stable_yard.chosen_coat().to_upper(), 2.2)
 		return true
 	if _stable_yard != null and _stable_interaction_allowed() and _stable_yard.try_talk(_player_pos):
 		return true
@@ -1748,7 +1755,7 @@ func _on_beat_entered(b: int) -> void:
 				_hud.toast("TO LOGAN'S LAKE", 3.4)
 			# Wait here for the player to mount at the actual stables.
 		Beat.DONE:
-			_resolve({"next_chamber": "lake_trail", "horse": _horse_bought, "horse_coat": (_stable_yard.chosen_coat() if _stable_yard != null else "brown"), "horse_index": (_stable_yard.chosen_index() if _stable_yard != null else Ep2StableYard.RAIL), "got_map": _got_map, "peacemaker": _got_peacemaker,
+			_resolve({"next_chamber": "lake_trail", "horse": _horse_bought, "horse_coat": (_stable_yard.chosen_coat() if _stable_yard != null else "brown"), "horse_index": (_stable_yard.chosen_index() if _stable_yard != null else Ep2StableYard.RAIL), "mount_at": _depart_to, "got_map": _got_map, "peacemaker": _got_peacemaker,
 				"license_talk": _license_talk, "draw_losses": _losses,
 				"draw_fouls": _fouls, "armory_visited": _armory_visited, "sniper": armory.sniper_owned,
 				"sniper_rounds": armory.sniper_rounds, "river_gear": armory.river_gear,
@@ -2951,19 +2958,16 @@ func _tick(delta: float) -> void:
 			if _depart_mounted:
 				_end_t = maxf(0.0,_end_t-delta)
 				var mount_k: float = smoothstep(0.0,1.0,1.0-_end_t/1.2)
-				_player_pos = _depart_from.lerp(DEPART_HORSE,mount_k)
+				_player_pos = _depart_from.lerp(_depart_to,mount_k)
 				eye_height = lerpf(1.55,2.18,mount_k)
 				# no turn: he keeps looking where he was looking as he swings up (founder 2026-11-01: mounting "forces the player to turn
 				# around"); the trail takes this gaze as it is
 				if _end_t == 0.0 and _handoff_ok(): _advance_to(Beat.DONE)
 
 	if _stable_yard != null and _hud != null:
-		var choose_prompt: bool = (_stable_interaction_allowed() or _choose_before_mount()) and _stable_yard.can_choose(_player_pos) and not _stable_yard.conversation_active()
 		var show_prompt: bool = _stable_interaction_allowed() and _stable_yard.can_talk(_player_pos)
-		if choose_prompt and not show_prompt:
-			_hud.set_search_prompt(("Choose this horse [E]" if TouchUi.keys_shown() else "Choose this horse"))
-			_stable_prompt_shown = true
-			return
+		if can_mount_departure():
+			return                                            # "Mount horse [E]" (GEARED above) is the only verb beside a horse
 		var patch_prompt: bool = not show_prompt and can_use_bud_patch()
 		if patch_prompt:
 			_hud.set_search_prompt("Buy Chill Buds [E]" if TouchUi.keys_shown() else "Buy Chill Buds")
@@ -2973,12 +2977,6 @@ func _tick(delta: float) -> void:
 		elif _stable_prompt_shown and _beat != Beat.ARMORY:
 			_hud.set_search_prompt("")
 		_stable_prompt_shown = show_prompt
-
-
-## Bought, not yet in the saddle: he may still pick another horse in the yard (founder 2026-11-29: "Lil Blunt must be able to mount
-## whichever horse he chooses"). The yard leads the new one to the rail; mount_ready() waits for it.
-func _choose_before_mount() -> bool:
-	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _depart_mounted and not _show_active and _hold <= 0.0 and not _shop_open
 
 
 func _stable_interaction_allowed() -> bool:
@@ -3013,8 +3011,12 @@ func _on_stable_horse_bought(_paid: int, _credit: int) -> void:
 ## The FIRST ride out only. On a later visit the trail owns Dude's ranch and the horse (Ep2WorldRoutes hands him to it on the lake road);
 ## mounting here again resolved a room nobody was listening to and froze him at the rail (audit 2026-11-17).
 func can_mount_departure() -> bool:
-	return _beat == Beat.GEARED and _horse_bought and not _world_revisit and not _mounted_transport and not _depart_mounted and not _show_active and _player_pos.distance_to(DEPART_HORSE) < 3.0 \
-		and (_stable_yard == null or _stable_yard.mount_ready())       # the horse he picked has been led to the rail (founder 2026-11-22)
+	if not (_beat == Beat.GEARED and _horse_bought and not _world_revisit and not _mounted_transport and not _depart_mounted and not _show_active):
+		return false
+	# G7 (founder 2026-12-09, "its just mount"): beside ANY horse that is for sale, that one (founder 2026-11-29: "whichever horse he chooses")
+	if _stable_yard == null:
+		return _player_pos.distance_to(DEPART_HORSE) < 3.0
+	return _stable_yard.mount_candidate(_player_pos) >= 0
 
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active

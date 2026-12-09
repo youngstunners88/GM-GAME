@@ -768,6 +768,14 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # FIX THE SHIT 2 G8 + G10 rock (founder 2026-12-09): a wounded bear reacts on the same frame at every range; no round passes through a rock.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_shot_truth_test.tscn > shot-truth-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shot-truth-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shot-truth-tests.log | head -40; tail -12 shot-truth-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' shot-truth-tests.log; then exit 1; fi
+          grep -qF 'EP2_SHOT_TRUTH: 17 checks, 0 FAIL' shot-truth-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_SHOT_TRUTH' shot-truth-tests.log | head -30; exit 1; }
+          # FIX THE SHIT 2 G7 (founder 2026-12-09): the horse he walks up to is the horse he rides, in its own coat, through the prebuilt trail's hand-off.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_one_horse_one_world_test.tscn > one-horse-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-horse-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-horse-tests.log | head -40; tail -12 one-horse-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' one-horse-tests.log; then exit 1; fi
+          grep -qF 'EP2_ONE_HORSE: 22 checks, 0 FAIL' one-horse-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ONE_HORSE' one-horse-tests.log | head -30; exit 1; }
           # FIX THE SHIT F11 (founder 2026-12-06): nobody in the hall stands or walks with an arm held out; Jack walks in, bids, the auctioneer turns to him.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hall_people_test.tscn > hall-people-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-people-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hall-people-tests.log | head -40; tail -12 hall-people-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-people-tests.log; then exit 1; fi

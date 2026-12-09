@@ -324,7 +324,14 @@ func _rock(parent: Node3D, at: Vector3, size: Vector3, yaw: float, label: String
 	mi.rotation.y = yaw
 	mi.scale = size
 	parent.add_child(mi)
+	_solid_rock(Ep2ShotLine.relative(mi, self), label)
 	return mi
+
+
+## G10 shot truth: a sandstone stops a round - the ellipsoid inside its mesh's box (a rounded rock does not fill its corners).
+func _solid_rock(xf: Transform3D, label: String) -> void:
+	var box: AABB = _rock_mesh.get_aabb()
+	shot_line.add_ellipsoid(xf * Transform3D(Basis.from_scale(box.size * 0.5 * 0.9), box.get_center()), 1.0, label)
 
 
 ## Many sandstones in one draw: [position (base), size, yaw] each, a gentle tone spread so no two read alike.
@@ -351,6 +358,9 @@ func _rocks(parent: Node3D, placements: Array, label: String) -> void:
 	node.multimesh = mm
 	node.material_override = _rock_mat
 	parent.add_child(node)
+	var frame: Transform3D = Ep2ShotLine.relative(node, self)
+	for i in xfs.size():
+		_solid_rock(frame * (xfs[i] as Transform3D), "%s%d" % [label, i])
 
 
 ## Ground everywhere (the banks), a long reach of the river valley.
@@ -2180,6 +2190,12 @@ func _step_bears(delta: float) -> void:
 			continue
 		a.step(delta)
 		Ep2BearKit.tick_pose(a, delta)
+		if float(b.get("flinch", 0.0)) > 0.0 and str(b["state"]) != "dead":
+			b["flinch"] = float(b["flinch"]) - delta          # the wound holds him: no stride, no swipe, no draw while he takes it
+			if float(b["flinch"]) <= 0.0:
+				Ep2BearKit.pose(a, str(b.get("flinch_pose", "idle")))
+				b.erase("flinch_pose")
+			continue
 		match str(b["state"]):
 			"archer":
 				_step_archer(b, a, delta)
@@ -2379,6 +2395,11 @@ func _walk_to(a: Ep2Actor, target: Vector3, speed: float, delta: float) -> bool:
 
 
 ## A bear's body for a bullet: one capsule along him (he is upright on the bank, chest-deep swimming).
+const FLINCH_S := 0.5
+## G10 shot truth: every sandstone of the river valley and the ridge (Ep2ShotLine), filled as the rocks are placed.
+var shot_line := Ep2ShotLine.new()                         # a wounded bear's hit flinch (G8)
+
+
 func _bear_capsule(a: Ep2Actor) -> Array:
 	var k: float = a.height_m / 2.2
 	return [a.position + Vector3(0, 0.45 * k, 0), a.position + Vector3(0, 1.85 * k, 0), 0.62 * k]
@@ -2473,6 +2494,24 @@ func shot_dir() -> Vector3:
 func _on_player_shot() -> void:
 	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
 	var dir: Vector3 = shot_dir()
+	# G10: a rock on the line takes the round; nothing behind it is hit (a man, a raft, a bear behind a boulder is covered)
+	var solid_t: float = shot_line.first_solid(eye, dir, 260.0)
+	if solid_t < INF:
+		var m0: Dictionary = _raider_on_ray(eye, dir)
+		var m0_t: float = _ray_t
+		var r0: Dictionary = _raft_on_ray(eye, dir)
+		var r0_t: float = _ray_t
+		var b0: Dictionary = _bear_on_ray(eye, dir)
+		var b0_t: float = _ray_t
+		var w0: Dictionary = _watcher_on_ray(eye, dir)
+		var w0_t: float = _ray_t
+		var nearest: float = INF
+		for pair in [[m0, m0_t], [r0, r0_t], [b0, b0_t], [w0, w0_t]]:
+			if not (pair[0] as Dictionary).is_empty():
+				nearest = minf(nearest, float(pair[1]))
+		if nearest > solid_t:
+			IMPACTS.hit(attempt_fx_root(), eye + dir * solid_t, -dir, "stone", 1.0)
+			return
 	# the nearest thing on the line takes the bullet: a man, his raft (a man standing behind his raft's logs is covered by them), a bear
 	var man: Dictionary = _raider_on_ray(eye, dir)
 	var man_t: float = _ray_t
@@ -2518,6 +2557,15 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 		return false
 	b["hp"] = int(b["hp"]) - dmg
 	if int(b["hp"]) > 0:
+		# G8 (founder 2026-12-09: "If a bear is shot it should react period"): a wound that does not kill still shows on the same frame,
+		# at any range - the hit flinch holds his body for FLINCH_S, then he carries on with what he was doing; and he cries out.
+		var wa: Ep2Actor = b["actor"]
+		if not b.has("flinch_pose"):
+			b["flinch_pose"] = Ep2BearKit.pose_name(wa)
+		b["flinch"] = FLINCH_S
+		b["wounds"] = int(b.get("wounds", 0)) + 1
+		Ep2BearKit.pose(wa, "hit")
+		_sfx("ep2_bear_hit")
 		return false
 	b["state"] = "dead"
 	var a: Ep2Actor = b["actor"]
