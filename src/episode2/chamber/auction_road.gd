@@ -23,8 +23,13 @@ const ROAD_YAW := PI * 0.25                        # bearing 135 deg (south-east
 const ROAD_HALF := 3.0
 const CORRIDOR := 24.0                             # how far either side of the road he may roam (open ground, not a canyon)
 const START_S := -4.0
+const ROAD_FROM_S := -12.0                         # the drawn road: from just behind the fork (the trail's lane covers the join) ...
+const ROAD_TO_S := ARRIVE_S + 40.0                 # ... to the grounds' own yard past the gate
 const CLAIM_S := 130.0                             # the claim wagon across the road
 const CLAIM_TALK_R := 9.0
+const WAGON_D := 0.4                               # the claim wagon's centre off the road's line; it rolls WAGON_ROLL m aside after the papers
+const WAGON_ROLL := 7.5
+const WAGON_HALF := Vector2(2.6, 2.4)              # its solid footprint, half extents (s, d), with half a horse's width
 const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 ## GM OG SMOKE rides with him on the road to the auction (founder 2026-11-15: "the song that should be playing on the way to the auction once Lil Blunt is
@@ -233,23 +238,86 @@ func _light() -> void:
 	_tick_light(START_S)
 
 
-## ONE ATMOSPHERE: at the lake end the light is Logan's Lake's own (logans_lake.gd _light, so the hand-over frame matches); toward the
-## grounds it sinks to the auction's warm dusk, and the hall's lamps and glowing windows take over. Re-lit every 1.5 m of road.
+## ONE ATMOSPHERE: at the fork the light is the trail's own (adopt_trail reads it there, so the hand-over frame matches - F9: the road used to
+## start in Logan's Lake's pale noon from the dead lake route, a jump from the trail's golden afternoon to a washed-out yellow plain);
+## toward the grounds it sinks to the auction's warm dusk, and the hall's lamps and glowing windows take over. Re-lit every 1.5 m of road.
+## Stand-alone (warps, tests: no trail adopted) it starts from the lake's light, as before.
+const DUSK_SKY_TOP := Color(0.10, 0.12, 0.25)
+const DUSK_SKY_HORIZON := Color(0.95, 0.50, 0.26)
+const DUSK_AMBIENT := Color(0.34, 0.28, 0.32)
+const DUSK_FOG := Color(0.58, 0.38, 0.26)
+const DUSK_SUN := Color(1.0, 0.55, 0.30)
+var _light_from: Dictionary = {}
+## The road's own grade at the gate (its _light() env: a fresh Environment's defaults + the ground colours it sets), as [property, value].
+const GRADE := {"tonemap_exposure": 1.0, "tonemap_white": 1.0, "adjustment_saturation": 1.0, "adjustment_contrast": 1.0,
+	"adjustment_brightness": 1.0, "fog_sun_scatter": 0.0, "fog_sky_affect": 1.0, "sky:sky_energy_multiplier": 1.0, "sky:sun_angle_max": 30.0,
+	"sky:ground_horizon_color": Color(0.70, 0.58, 0.40), "sky:ground_bottom_color": Color(0.30, 0.22, 0.14)}
+
+
+func _lake_light_from() -> Dictionary:
+	return {"sky_top": Color(0.32, 0.48, 0.58), "sky_horizon": Color(0.71, 0.77, 0.76), "ambient": Color(0.53, 0.65, 0.63), "ambient_e": 0.55,
+		"fog": Color(0.60, 0.69, 0.65), "fog_d": 0.0015, "sun_q": Basis.from_euler(Vector3(deg_to_rad(-31.0), deg_to_rad(-34.0), 0)).get_rotation_quaternion(),
+		"sun": Color(1.0, 0.88, 0.70), "sun_e": 1.25}
+
+
+## The trail's light as it stands at the fork, in this room's frame: its whole Environment (grade, glow, exposure) becomes the road's, and
+## _tick_light walks its colours and its sun from there to the dusk at the gate.
+func _take_trail_light(trail: Node) -> void:
+	var env_node: WorldEnvironment = trail.get("_env_node")
+	var sun: DirectionalLight3D = trail.get("_sun")
+	if env_node == null or env_node.environment == null or sun == null or _env_node == null:
+		return
+	var env: Environment = env_node.environment.duplicate(true)
+	var psm := env.sky.sky_material as ProceduralSkyMaterial if env.sky != null else null
+	if psm == null:
+		return
+	_env = env
+	_sky_mat = psm
+	_env_node.environment = env
+	var sun_basis: Basis = trail_xform().basis * (trail as Node3D).global_transform.basis.inverse() * sun.global_transform.basis
+	_light_from = {"sky_top": psm.sky_top_color, "sky_horizon": psm.sky_horizon_color, "ambient": env.ambient_light_color,
+		"ambient_e": env.ambient_light_energy, "fog": env.fog_light_color, "fog_d": env.fog_density,
+		"sun_q": sun_basis.orthonormalized().get_rotation_quaternion(), "sun": sun.light_color, "sun_e": sun.light_energy}
+	# the trail's grade, walked back to this room's own by the gate (the hall was lit and signed off under it: F11)
+	var grade: Dictionary = {}
+	for prop in GRADE:
+		grade[prop] = env.get(prop) if not prop.begins_with("sky:") else psm.get(prop.substr(4))
+	grade["glow_intensity"] = env.glow_intensity if env.glow_enabled else 0.0
+	_light_from["grade"] = grade
+	env.adjustment_enabled = true                     # neutral at saturation / contrast / brightness 1, as the road's own env
+	_light_s = -999.0
+	_tick_light(road_s(_player_pos))                   # the hand-over frame itself is lit from here (the sun included), not one tick later
+
+
 func _tick_light(s: float) -> void:
 	if _env == null or absf(s - _light_s) < 1.5:
 		return
 	_light_s = s
+	var from: Dictionary = _light_from if not _light_from.is_empty() else _lake_light_from()
 	var k: float = smoothstep(20.0, 330.0, s)
-	_sky_mat.sky_top_color = Color(0.32, 0.48, 0.58).lerp(Color(0.10, 0.12, 0.25), k)
-	_sky_mat.sky_horizon_color = Color(0.71, 0.77, 0.76).lerp(Color(0.95, 0.50, 0.26), k)
-	_env.ambient_light_color = Color(0.53, 0.65, 0.63).lerp(Color(0.34, 0.28, 0.32), k)
-	_env.ambient_light_energy = lerpf(0.55, 0.42, k)
-	_env.fog_light_color = Color(0.60, 0.69, 0.65).lerp(Color(0.58, 0.38, 0.26), k)
-	_env.fog_density = lerpf(0.0015, 0.0026, k)
-	_sun.rotation_degrees = Vector3(lerpf(-31.0, -7.0, k), lerpf(-34.0, -20.0, k), 0)
-	_sun.light_color = Color(1.0, 0.88, 0.70).lerp(Color(1.0, 0.55, 0.30), k)
-	_sun.light_energy = lerpf(1.25, 0.62, k)
+	_sky_mat.sky_top_color = (from.sky_top as Color).lerp(DUSK_SKY_TOP, k)
+	_sky_mat.sky_horizon_color = (from.sky_horizon as Color).lerp(DUSK_SKY_HORIZON, k)
+	_env.ambient_light_color = (from.ambient as Color).lerp(DUSK_AMBIENT, k)
+	_env.ambient_light_energy = lerpf(float(from.ambient_e), 0.42, k)
+	_env.fog_light_color = (from.fog as Color).lerp(DUSK_FOG, k)
+	_env.fog_density = lerpf(float(from.fog_d), 0.0026, k)
+	var dusk_q: Quaternion = Basis.from_euler(Vector3(deg_to_rad(-7.0), deg_to_rad(-20.0), 0)).get_rotation_quaternion()
+	_sun.basis = Basis((from.sun_q as Quaternion).slerp(dusk_q, k))
+	_sun.light_color = (from.sun as Color).lerp(DUSK_SUN, k)
+	_sun.light_energy = lerpf(float(from.sun_e), 0.62, k)
 	_sun.directional_shadow_max_distance = 90.0
+	var grade: Dictionary = from.get("grade", {})
+	for prop in grade.keys():
+		if prop == "glow_intensity":
+			_env.glow_intensity = lerpf(float(grade[prop]), 0.0, k)
+			_env.glow_enabled = _env.glow_intensity > 0.01
+			continue
+		var target: Variant = GRADE[prop]
+		var v: Variant = (grade[prop] as Color).lerp(target, k) if target is Color else lerpf(float(grade[prop]), float(target), k)
+		if prop.begins_with("sky:"):
+			_sky_mat.set(prop.substr(4), v)
+		else:
+			_env.set(prop, v)
 
 
 func _ground() -> void:
@@ -262,15 +330,18 @@ func _ground() -> void:
 	plane.material_override = Ep2Pbr.make("bank_dry", Color(0.62, 0.50, 0.34), 8.0) if pbr else _plain(Color(0.62, 0.50, 0.34), 0.97)
 	plane.position = at(170.0)
 	_visuals.add_child(plane)
-	var road := MeshInstance3D.new()
+	# F9 (2026-12-09, "the road to the auction ground is a complete fuck up"): the road was a hard-edged 6 m gravel plank laid on the
+	# desert, and for its first 150 m it lay over the trail's own soft dirt branch (Ep2LakeRoad AuctionFork) - two roads, pale shoulders,
+	# then a pasted strip to the gate. It is now ONE road: the branch's own dirt track (the same ribbon, material and width as every trail
+	# in the game: worn shoulders, ruts, alpha edges), from behind the fork to the gate. Where this room's road is in the world the
+	# trail's drawn branch is put away (adopt_trail; LakeTrailChamber.preview_road), so the two never lie on top of each other.
+	var pts := PackedVector3Array()
+	var rs: float = ROAD_FROM_S
+	while rs <= ROAD_TO_S:
+		pts.append(at(rs))
+		rs += 4.0
+	var road: MeshInstance3D = Ep2LakeRoad.ribbon(_visuals, pts, Ep2LakeRoad.BRANCH_W, Ep2LakeRoad.dirt_road_material(), 0.021)
 	road.name = "AuctionRoad"
-	var strip := PlaneMesh.new()
-	strip.size = Vector2(ROAD_HALF * 2.0, ARRIVE_S + 40.0)
-	road.mesh = strip
-	road.material_override = Ep2Pbr.make("trail_packed", Color(0.50, 0.38, 0.25), 3.0) if pbr else _plain(Color(0.50, 0.38, 0.25), 0.99)
-	road.position = at((ARRIVE_S + 40.0) * 0.5 - 10.0) + Vector3(0, 0.02, 0)
-	road.rotation.y = ROAD_YAW
-	_visuals.add_child(road)
 	var water := MeshInstance3D.new()                 # Logan's still water behind the road's first metre: the lake he just left
 	water.name = "LakeBehind"
 	var wm := PlaneMesh.new()
@@ -346,6 +417,8 @@ func adopt_trail(trail: Node3D) -> void:
 	visuals.reparent(_lake_root, false)
 	visuals.transform = Transform3D.IDENTITY
 	_lake_visuals = visuals
+	Ep2LakeRoad.show_branch(visuals, false)            # this room's road is the branch from here (one road, not two: F9)
+	_take_trail_light(trail)
 	for n in ["Desert", "LakeBehind", "DesertBeyond"]:
 		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
 		if node != null: node.visible = false
@@ -360,6 +433,7 @@ func return_lake() -> void:
 		_lake_visuals.transform = Transform3D.IDENTITY
 		var ahead: Node = _lake_visuals.get_node_or_null("RoadAhead")
 		if ahead != null: (ahead as Node3D).visible = true
+		Ep2LakeRoad.show_branch(_lake_visuals, ahead == null)   # back on the trail the copy of this road stands for it (lake_trail preview_road)
 		if _lake_horse != null and is_instance_valid(_lake_horse):
 			_lake_horse.reparent(_lent_from, false)
 	_lake_horse = null
@@ -546,7 +620,7 @@ func _build_wagon() -> void:
 	_wagon = Node3D.new()
 	_wagon.name = "ClaimWagon"
 	_visuals.add_child(_wagon)
-	_wagon.position = at(CLAIM_S, 0.4)
+	_wagon.position = at(CLAIM_S, WAGON_D)
 	_wagon.rotation.y = ROAD_YAW + PI * 0.5        # broadside across the road
 	var scene: PackedScene = load(WAGON_MODEL) if ResourceLoader.exists(WAGON_MODEL) else null
 	var model: Node3D = scene.instantiate() as Node3D if scene != null else null
@@ -774,10 +848,35 @@ func _build_spook() -> void:
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	mat.albedo_color = Color(0.78, 0.66, 0.48, 0.28)
+	# F9: a soft round puff, not a flat square - the bare quads read as pale cards floating over the road (ride frames s 220-240)
+	mat.albedo_texture = dust_puff()
+	mat.vertex_color_use_as_albedo = true
 	quad.material = mat
+	var fade := Gradient.new()                         # in, hang, and thin out to nothing
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	fade.add_point(0.15, Color(1, 1, 1, 1))
+	fade.add_point(0.55, Color(1, 1, 1, 0.8))
+	_dust.color_ramp = fade
 	_dust.mesh = quad
 	_dust.position = at(SPOOK_S - 6.0, 4.0) + Vector3(0, 1.2, 0)
 	_visuals.add_child(_dust)
+
+
+## A soft round dust puff: a radial fade from the centre, wobbled so neighbouring puffs do not repeat as discs.
+static func dust_puff() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	g.add_point(0.45, Color(1, 1, 1, 0.55))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	return t
 
 
 func _build_gate() -> void:
@@ -967,7 +1066,7 @@ func _tick(delta: float) -> void:
 		_finish_claim()
 	if _claim_done and _wagon_shift < 1.0:
 		_wagon_shift = minf(1.0, _wagon_shift + delta * 0.5)   # they roll the dead cart off the road
-		_wagon.position = at(CLAIM_S, 0.4 + 7.5 * _wagon_shift)
+		_wagon.position = at(CLAIM_S, WAGON_D + WAGON_ROLL * _wagon_shift)
 	for folk in [_clerk, _claimant]:
 		if folk != null and not _down.has(folk.name) and _player_pos.distance_to(folk.position) < 10.0:
 			folk.face_point(_player_pos)
@@ -1095,6 +1194,17 @@ func _collide(p: Vector3) -> Vector3:
 	var d: float = clampf(p.dot(_right), -half, half)
 	if not _claim_done and s > CLAIM_S - 4.0 and road_s(_player_pos) <= CLAIM_S - 4.0:
 		s = CLAIM_S - 4.0                         # the wagon, the clerk and the claimant across the way: he has to stop and talk
+	elif _wagon != null:
+		# F9 (common sense): the wagon is a solid thing where it stands - rolled off the road after the papers, the horse goes round it, never
+		# through it. Its footprint (the cart and its donkey, measured: s +-2, d +-1.7 about its centre) plus half a horse.
+		var wd: float = WAGON_D + WAGON_ROLL * _wagon_shift
+		var in_s: float = WAGON_HALF.x - absf(s - CLAIM_S)
+		var in_d: float = WAGON_HALF.y - absf(d - wd)
+		if in_s > 0.0 and in_d > 0.0:
+			if in_s < in_d:
+				s = CLAIM_S + signf(s - CLAIM_S) * WAGON_HALF.x
+			else:
+				d = wd + (signf(d - wd) if d != wd else -1.0) * WAGON_HALF.y
 	if _house != null and _house.built and s > PORCH_S - 45.0:
 		var grounded: bool = _vel_y <= 0.0 and p.y <= _ground_y + 0.001
 		var l: Vector3 = _house.collide(Vector3(d, p.y, s - PORCH_S), grounded)

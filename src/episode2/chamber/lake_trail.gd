@@ -1940,6 +1940,8 @@ func preview_road(room: Node) -> void:
 		copy.process_mode = Node.PROCESS_MODE_DISABLED
 		_road_ahead.add_child(copy)
 		_road_copied[child.get_instance_id()] = copy
+		if child.name == "AuctionRoad":
+			Ep2LakeRoad.show_branch(_visuals, false)     # the road room's own road now stands on the branch: one road (F9)
 		break
 
 
@@ -2116,10 +2118,10 @@ func get_attempt() -> int:
 func is_failing() -> bool:
 	return _failing
 
+## Where Logan's Lake stands in this room (its SPAWN on the trail's last point, along the trail's last heading less 0.1 rad). One source:
+## Ep2LakeRoad.lake_xform(), which the lake's own landform also reads to open the ground along this trail (F9).
 func lake_transform() -> Transform3D:
-	var heading: float = float(_route_sample(_route_total)[1])
-	var basis := Basis(Vector3.UP,heading-0.1)
-	return Transform3D(basis,_route_pts[_route_pts.size()-1]-basis*LogansLakeChamber.SPAWN)
+	return Ep2LakeRoad.lake_xform()
 
 ## Reuse the exact prebuilt destination geometry, one root child per frame.
 ## What becomes visible on the horizon is what the player later walks into.
@@ -2188,6 +2190,7 @@ func restore_departure() -> void:
 	if is_instance_valid(_hidden_town_floor): _hidden_town_floor.show()
 	_hidden_town_floor=null
 	if is_instance_valid(_adopted_town):
+		Ep2LakeRoad.show_branch(_adopted_town._visuals, true)   # the town has no copy of the road room: it draws the branch again
 		_adopted_town._visuals.reparent(_adopted_town)
 		_adopted_town._visuals.position=Vector3.ZERO
 		if is_instance_valid(_adopted_town._town_audio) and _adopted_town._town_audio.get_parent()==_adopted_town._visuals:

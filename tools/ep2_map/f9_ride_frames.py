@@ -79,6 +79,8 @@ def main() -> int:
              "| frame | ridden m | road s | inside | oak crowns (dist m: filled share, LOD) | flags |", "|---|---|---|---|---|---|"]
     last: dict = {}
     fail = False
+    # the oak's LOD hand-over distance; 0 = none (F9 2026-12-09: one tree at every distance). Old ride.json files carry no key: 60 m.
+    lod_far = float(meta.get("lod_far", 60.0))
     thumbs = []
     for fr in frames:
         img = Image.open(root / fr["frame"]).convert("RGB")
@@ -89,8 +91,8 @@ def main() -> int:
             fail = True
         cells = []
         for oak in fr.get("oaks", []):
-            near = oak["dist_m"] < 60.0                     # Ep2 auction_oak LOD_FAR
-            rect = oak["rect"] if near else oak["rect_far"]
+            near = lod_far <= 0.0 or oak["dist_m"] < lod_far
+            rect = oak["rect"] if near else oak.get("rect_far", [])
             share = crown_filled(img, rect)
             if share is None:
                 continue

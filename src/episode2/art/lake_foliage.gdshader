@@ -4,6 +4,10 @@ uniform sampler2D albedo_tex : source_color, filter_linear_mipmap, repeat_disabl
 uniform vec4 tint : source_color=vec4(.82,.94,.78,1);
 uniform float bend_height=12.0;
 uniform float sway=.10;
+// F9 (2026-12-09, "the trees half appear"): an alpha-tested card loses its leaves with distance - each smaller mip averages the
+// leaf alpha with the gaps until it falls under the scissor and whole cards vanish. mip_alpha_keep > 0 scales alpha back up by the
+// mip level the card is drawn at, so a far crown keeps its mass. 0 (the default) leaves every existing material exactly as it was.
+uniform float mip_alpha_keep=0.0;
 varying vec4 instance_tone;
 void vertex(){
  vec3 root=(MODEL_MATRIX*vec4(0,0,0,1)).xyz;
@@ -16,7 +20,13 @@ void vertex(){
 void fragment(){
  vec4 c=texture(albedo_tex,UV);
  ALBEDO=c.rgb*tint.rgb*instance_tone.rgb;
- ALPHA=c.a;ALPHA_SCISSOR_THRESHOLD=.30;
+ float a=c.a;
+ if(mip_alpha_keep>0.0){
+  vec2 px=UV*vec2(textureSize(albedo_tex,0));
+  float mip=max(0.0,.5*log2(max(dot(dFdx(px),dFdx(px)),dot(dFdy(px),dFdy(px)))));
+  a*=1.0+mip*mip_alpha_keep;
+ }
+ ALPHA=a;ALPHA_SCISSOR_THRESHOLD=.30;
  ROUGHNESS=.92;
  BACKLIGHT=c.rgb*.12;
 }

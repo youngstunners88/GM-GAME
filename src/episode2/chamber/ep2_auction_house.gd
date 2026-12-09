@@ -214,6 +214,7 @@ const EXIT_CUE_AT := Vector3(-10.45, 2.75, SIDE_DOOR_Z)
 const ANIM_LOD_FAR := 25.0
 const ANIM_LOD_CONE := 0.2                          # cos of ~78 deg off the view: wider than the camera's half-fov, so nobody freezes in view
 const CROWD_DRAW_FAR := 60.0                        # the hall's people are not drawn past this (they are seen only through the doors)
+const YARD_DRAW_FAR := 260.0                        # people outside in the yard: past this a man is ~3 px tall at 720p
 const PANIC_BACK := [2.2, 1.6, 1.0, 0.5]
 const PANIC_RUNNERS := 3
 const RUN_SPEED := 3.0
@@ -739,8 +740,11 @@ func _people() -> void:
 	_gallop = _sound("horse_whinny.ogg", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
 	_build_exit_cue()
 	for f in _folk:
+		# F9 (2026-12-09): the cut only hides people behind the hall's walls; anyone standing OUT in the yard is drawn from as far as he can
+		# be seen riding in (the Compatibility renderer fades nothing, so a 60 m cut popped them in on the gate approach)
+		var far: float = CROWD_DRAW_FAR if inside((f as Node3D).position) else YARD_DRAW_FAR
 		for mi in (f as Node).find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).visibility_range_end = CROWD_DRAW_FAR
+			(mi as MeshInstance3D).visibility_range_end = far
 			(mi as MeshInstance3D).visibility_range_end_margin = 4.0
 			(mi as MeshInstance3D).visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 

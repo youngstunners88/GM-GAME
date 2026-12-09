@@ -16,10 +16,14 @@ var trunk_diameter: float = 0.0
 var canopy_radius: float = 0.0
 var height: float = 0.0
 var triangles: int = 0
-## U5 (2026-11-29): the far tree (past LOD_FAR the near wood and crown hand over to a trunk and a few big cards) and its cost.
-const LOD_FAR := 60.0
+## F9 (2026-12-09, founder image6: "the trees ... half appear" arriving at the grounds): there is no far tree any more. U5 swapped the
+## crown at 60 m for "a few big cards" with no fade (the Compatibility renderer fades nothing): from the fork the oaks were flat floating
+## discs that jumped to the full crown 60 m from the gate. The whole tree is ~5.6k triangles and there are two of them: it is drawn at
+## every distance, the same silhouette from the fork to the porch. LOD_FAR = 0 means no hand-over; triangles_far is the drawn cost past it.
+const LOD_FAR := 0.0
 var triangles_far: int = 0
-var _far := SurfaceTool.new()
+## Leaf alpha kept against the mip chain (lake_foliage.gdshader mip_alpha_keep): without it the far crown thins to scattered blobs.
+const MIP_ALPHA_KEEP := 0.45
 var _rng := RandomNumberGenerator.new()
 var _wood := SurfaceTool.new()
 var _leaf := SurfaceTool.new()
@@ -32,7 +36,6 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	_size = size
 	_wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_far.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var base_r: float = 0.76 * size
 	trunk_diameter = base_r * 2.0
 	# the trunk: short and heavy, a little lean, forking at about 3.6 m
@@ -77,26 +80,11 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	for k in 30:
 		var p: Vector3 = centre + _in_ball(canopy_radius * 0.5) * Vector3(1.0, 0.45, 1.0)
 		_card(p, centre, _rng.randf_range(1.3, 1.9) * size, top)
-	# the far tree: the trunk as a plain tapered post and the crown as a few big cards over the same dome (LOD_FAR and beyond)
-	for k in 26:
-		var dir: Vector3 = _in_ball(1.0).normalized()
-		dir.y = absf(dir.y) * 0.6 + 0.1
-		var p: Vector3 = centre + Vector3(dir.x * canopy_radius * 0.62, (dir.y - 0.15) * (top - centre.y + 1.0), dir.z * canopy_radius * 0.62)
-		_card(p, centre, _rng.randf_range(5.0, 6.4) * size, top, _far)
 	height = top + 2.0 * size
 	var wood_mesh: ArrayMesh = _wood.commit()
 	var leaf_mesh: ArrayMesh = _leaf.commit()
-	var far_mesh: ArrayMesh = _far.commit()
 	triangles = (_count(wood_mesh) + _count(leaf_mesh)) / 3
-	var post := CylinderMesh.new()
-	post.top_radius = base_r * 0.6
-	post.bottom_radius = base_r
-	post.height = 3.9 * size
-	post.radial_segments = 7
-	post.rings = 1
-	post.cap_top = false
-	post.cap_bottom = false
-	triangles_far = _count(far_mesh) / 3 + 7 * 2 * 2
+	triangles_far = triangles
 	var bark: StandardMaterial3D = _bark()
 	var leaves: Material = _foliage()
 	var wood := MeshInstance3D.new()
@@ -109,24 +97,9 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	crown.mesh = leaf_mesh
 	crown.material_override = leaves
 	add_child(crown)
-	var far_wood := MeshInstance3D.new()
-	far_wood.name = "OakWoodFar"
-	far_wood.mesh = post
-	far_wood.material_override = bark
-	far_wood.position = Vector3(0, 1.95 * size, 0)
-	add_child(far_wood)
-	var far_crown := MeshInstance3D.new()
-	far_crown.name = "OakCrownFar"
-	far_crown.mesh = far_mesh
-	far_crown.material_override = leaves
-	add_child(far_crown)
-	for near in [wood, crown]:
-		(near as GeometryInstance3D).visibility_range_end = LOD_FAR
-		(near as GeometryInstance3D).visibility_range_end_margin = 4.0
-	for far in [far_wood, far_crown]:
-		(far as GeometryInstance3D).visibility_range_begin = LOD_FAR
-		(far as GeometryInstance3D).visibility_range_begin_margin = 4.0
-		(far as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# one tree at every distance: no visibility range, so nothing hands over (and nothing pops) between the fork and the porch
+	for part in [wood, crown]:
+		(part as GeometryInstance3D).visibility_range_end = LOD_FAR
 
 
 func _count(m: ArrayMesh) -> int:
@@ -217,9 +190,8 @@ func _tube(pts: Array, radii: Array, sides: int, roots: bool) -> void:
 
 ## One leaf-cluster card, facing out of the crown; its shading normal leans outward from the crown's centre so the canopy reads as a mass
 ## lit from above, and its tone darkens toward the crown's core and underside.
-func _card(p: Vector3, centre: Vector3, s: float, top: float, st: SurfaceTool = null) -> void:
-	if st == null:
-		st = _leaf
+func _card(p: Vector3, centre: Vector3, s: float, top: float) -> void:
+	var st: SurfaceTool = _leaf
 	var out: Vector3 = (p - centre + Vector3(0, 0.6, 0)).normalized()
 	var face: Vector3 = (out + _in_ball(0.55)).normalized()
 	var roll: float = _rng.randf_range(-0.7, 0.7)
@@ -270,4 +242,5 @@ func _foliage() -> Material:
 	m.set_shader_parameter("tint", Color(0.97, 1.0, 0.93))
 	m.set_shader_parameter("bend_height", maxf(8.0, 14.0 * _size))
 	m.set_shader_parameter("sway", 0.09)
+	m.set_shader_parameter("mip_alpha_keep", MIP_ALPHA_KEEP)
 	return m

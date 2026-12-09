@@ -92,6 +92,29 @@ python3 tools/ep2_map/f9_ride_frames.py .farm/f9/ride --gate
 7. The road-ahead copies (`preview_road` in the trail and the lake) are separate node trees: a fix to the road room's
    own nodes must also show in `RoadAhead`, or the road changes when he crosses the fork.
 
+8. **The harness is not the session.** Only `tools/ep2_shots/f9_session_ride.tscn` (`Ep2SessionRoot` +
+   `Ep2Playtest.AUCTION`, steered, `start_rig()` at the claim) showed the mountain and the light jump at the fork.
+   Run it at 640x360 with `scale=3` and log to a file (a full ride is ~25 min); 1280x720 times out.
+9. **`-s` scripts cannot compile classes that touch autoloads** (`AuctionRoadChamber`): do the maths with the static
+   `Ep2LakeRoad` / `Ep2LakeLandform` functions instead.
+10. **Alpha-scissor leaves vanish with distance** (averaged alpha in small mips drops under the cut). That was the
+   "half-appearing" crown in image6, not only the LOD. `lake_foliage.gdshader` `mip_alpha_keep` (default 0 = unchanged)
+   lifts alpha per mip level; the oaks use 0.45.
+
+## What F9 did (2026-12-09, not founder-verified)
+
+- **Mountain = misplaced -> fixed, no tunnel.** It was the trail's copy of the lake's ground
+  (`TrailBehindReal/Visuals/ActualLogansLake/ShoreAndMountain`): 22-46 m open cut walls on its west/north edges beside the
+  road, and the trail's last 90 m dug up to 0.77 m under its flank. Fixed: `Ep2LakeLandscape._build_foot` (the hills fall to
+  the desert floor; no grid vertex moved) and `Ep2LakeLandform.trail_cut` (south of the lake mouth only).
+  `Ep2LakeRoad.lake_xform()` is now the one place the lake sits on the trail (`LakeTrailChamber.lake_transform` uses it).
+- **Road:** one dirt ribbon (`Ep2LakeRoad.ribbon`, `BRANCH_W`) from the fork to the gate; the trail's branch is hidden while
+  the road room owns that ground (`Ep2LakeRoad.show_branch`). The trail's whole Environment and sun are carried across the
+  fork and walked to the hall's dusk by the gate (`_take_trail_light` / `_tick_light`, `GRADE`). Signpost off the road
+  (`sign_foot`), wagon solid after the claim, dust gust soft puffs.
+- **Oaks:** no LOD (`LOD_FAR` 0, no far meshes), `MIP_ALPHA_KEEP` 0.45. Yard folk drawn to 260 m (`YARD_DRAW_FAR`).
+- Gate: `tests/ep2_auction_road_f9_test` (26 checks, mutation-checked), pinned in CI.
+
 ## Done means
 
 - The mountain: its node path and position named in `f9_findings/`, the rule applied (tunnel or moved), and a ride

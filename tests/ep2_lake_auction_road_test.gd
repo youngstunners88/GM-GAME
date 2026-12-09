@@ -797,9 +797,10 @@ func _ready() -> void:
 			var o: Node3D = oak
 			oak_detail += "[%.2f m trunk, %.1f m canopy, %.1f m tall, %d tris near / %d far] " % [o.trunk_diameter, o.canopy_radius * 2.0, o.height,
 				o.triangles, o.triangles_far]
-			# U5 budget (2026-11-29): <= 6k triangles near, <= 1.5k past the LOD distance
+			# U5 budget (2026-11-29): <= 6k triangles. F9 (2026-12-09): one tree at every distance - no far stand-in that pops (the crown is
+			# never swapped for a few flat cards), so the cost past the old LOD distance is the whole tree's
 			oak_ok = oak_ok and o.trunk_diameter >= 1.2 and o.canopy_radius * 2.0 >= 14.0 and o.height >= 10.0 and o.triangles <= 6000 \
-				and o.triangles_far <= 1500
+				and o.triangles_far == o.triangles and o.get_node_or_null("OakCrownFar") == null
 			# landmarks, not obstacles: off the lit road in (|x| > 3 + canopy is overhead), clear of the visitor rigs, the tents and the road out
 			oak_ok = oak_ok and absf(o.position.x) > 12.0
 			for v in house.VISITORS:

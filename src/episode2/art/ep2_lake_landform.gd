@@ -47,6 +47,44 @@ static func road_cut(x: float, z: float) -> float:
 		return 0.0
 	return (1.0 - smoothstep(ROAD_FLAT, ROAD_FLAT + ROAD_BANK, absf(f.y))) * smoothstep(-8.0, 0.0, f.x) * smoothstep(1.0, 1.12, lake_radius(x, z))
 
+## THE TRAIL'S CUT (F9, FIX THE SHIT 1, founder 2026-12-06: "the player is actually going through mountains to get there"). The lake's
+## own walking corridor (x -14..-0.5) runs straight south from the trail mouth, but the trail that leaves it bends west: from about 45 m out
+## it ran 0.2-0.8 m UNDER this ground with 1.5-2 m banks either side - a trench through the hill in the copy of the lake the trail and the
+## auction road carry (LakeTrailChamber.preview_lake). The ground now opens along the trail's real centre line (Ep2LakeRoad.route_in_lake):
+## flat for TRAIL_CUT_HALF either side, back up to the hill over TRAIL_CUT_BANK. North of the mouth nothing changes.
+const TRAIL_CUT_HALF := 5.0
+const TRAIL_CUT_BANK := 10.0
+const TRAIL_CUT_FROM_Z := -12.0                 # the trail mouth (LogansLakeChamber.SPAWN.z = -13): the cut is only south of it
+static var _trail_cx: PackedFloat32Array = PackedFloat32Array()
+const _CUT_Z0 := -140.0
+
+## The trail's centre x at z (lake frame), one entry per metre from _CUT_Z0 to the mouth.
+static func trail_centre_x(z: float) -> float:
+	if _trail_cx.is_empty():
+		var route: PackedVector3Array = Ep2LakeRoad.route_in_lake(_CUT_Z0 - 2.0)
+		_trail_cx.resize(int(TRAIL_CUT_FROM_Z - _CUT_Z0) + 2)
+		for i in _trail_cx.size():
+			var zz: float = _CUT_Z0 + float(i)
+			var cx: float = route[0].x if route.size() > 0 else -8.0
+			for j in range(1, route.size()):
+				var a: Vector3 = route[j - 1]
+				var b: Vector3 = route[j]
+				if (zz <= a.z and zz >= b.z) or (zz >= a.z and zz <= b.z):
+					cx = lerpf(a.x, b.x, (zz - a.z) / (b.z - a.z) if absf(b.z - a.z) > 0.0001 else 0.0)
+					break
+			_trail_cx[i] = cx
+	var f: float = clampf(z - _CUT_Z0, 0.0, float(_trail_cx.size() - 1))
+	var i0: int = int(floorf(f))
+	var i1: int = mini(i0 + 1, _trail_cx.size() - 1)
+	return lerpf(_trail_cx[i0], _trail_cx[i1], f - float(i0))
+
+## 1 on the trail's flat, 0 off its banks (and anywhere north of the mouth).
+static func trail_cut(x: float, z: float) -> float:
+	if z > TRAIL_CUT_FROM_Z:
+		return 0.0
+	var d: float = absf(x - trail_centre_x(z))
+	return (1.0 - smoothstep(TRAIL_CUT_HALF, TRAIL_CUT_HALF + TRAIL_CUT_BANK, d)) * smoothstep(TRAIL_CUT_FROM_Z, TRAIL_CUT_FROM_Z - 2.5, z)
+
 static func cabin_clearance(x: float, z: float) -> bool:
 	return x > -31.0 and x < -12.0 and z > 3.0 and z < 23.0
 
@@ -75,7 +113,7 @@ static func _natural_height(x: float, z: float) -> float:
 	# Keep the existing walkable corridor and all its story marks intact.
 	if x > -14.0 and x < -0.5 and z > -150.0 and z < 68.0:
 		return path_height(z)
-	var cut: float = road_cut(x, z)
+	var cut: float = maxf(road_cut(x, z), trail_cut(x, z))
 	if cut > 0.0:
 		return lerpf(_hills(x, z), 0.0, cut)
 	return _hills(x, z)

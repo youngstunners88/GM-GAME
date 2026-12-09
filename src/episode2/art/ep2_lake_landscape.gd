@@ -31,6 +31,7 @@ func build_ground(parent: Node3D) -> void:
 				var pz: float = z + uv.y * 2.0
 				st.set_uv(Vector2(px, pz) * 0.20)
 				st.add_vertex(Vector3(px, Ep2LakeLandform.terrain_height(px, pz) - 0.012, pz))
+	_build_foot(st)
 	st.index()
 	st.generate_normals()
 	st.generate_tangents()
@@ -45,6 +46,63 @@ func build_ground(parent: Node3D) -> void:
 	m.set_shader_parameter("gravel_normal", load(BARK_N))
 	mi.material_override = m
 	root.add_child(mi)
+
+## THE HILLS' FOOT (F9, FIX THE SHIT 1, founder image6). The heightfield above was made to be seen from inside the lake's bowl and stopped
+## dead at its grid edge: 22-46 m sheer cut walls on the west and north. The lake trail and the auction road carry a copy of this lake into
+## the open desert (LakeTrailChamber.preview_lake), and from the road those walls stood beside the auction grounds as cut-off mountains.
+## Past the edge the ground now falls away to the desert floor as a hillside (slope ~1:FOOT_RUN, eased), in the same mesh and material: no
+## vertex of the grid moves, so the lake seen from inside is unchanged; only the outer faces that used to be missing exist now.
+const FOOT_RUN := 2.6
+const FOOT_RINGS := 6
+const FOOT_FLOOR := -0.35                             # tucked just under the desert floor (y 0) the trail and the road lie on
+const GRID_X0 := -130.0
+const GRID_X1 := 170.0
+const GRID_Z0 := -100.0
+const GRID_Z1 := 210.0
+
+func _build_foot(st: SurfaceTool) -> void:
+	# the grid's edge as one closed loop of 2 m steps, with its outward direction (corners: the diagonal)
+	var loop: Array = []
+	var x: float = GRID_X0
+	while x < GRID_X1:
+		loop.append(Vector2(x, GRID_Z0)); x += 2.0
+	var z: float = GRID_Z0
+	while z < GRID_Z1:
+		loop.append(Vector2(GRID_X1, z)); z += 2.0
+	x = GRID_X1
+	while x > GRID_X0:
+		loop.append(Vector2(x, GRID_Z1)); x -= 2.0
+	z = GRID_Z1
+	while z > GRID_Z0:
+		loop.append(Vector2(GRID_X0, z)); z -= 2.0
+	var mid := Vector2((GRID_X0 + GRID_X1) * 0.5, (GRID_Z0 + GRID_Z1) * 0.5)
+	var rings: Array = []                               # rings[k][i] = Vector3
+	for p in loop:
+		var q: Vector2 = p
+		var out := Vector2(signf(q.x - mid.x) if (q.x == GRID_X0 or q.x == GRID_X1) else 0.0,
+			signf(q.y - mid.y) if (q.y == GRID_Z0 or q.y == GRID_Z1) else 0.0).normalized()
+		var h: float = Ep2LakeLandform.terrain_height(q.x, q.y) - 0.012
+		var run: float = maxf(4.0, (h - FOOT_FLOOR) * FOOT_RUN)
+		var col: Array = []
+		for k in FOOT_RINGS + 1:
+			var t: float = float(k) / float(FOOT_RINGS)
+			# a hill's foot: steeper near the top, easing out onto the plain, with a little wander so the skirt is not a ruled cone
+			var wobble: float = 1.0 + 0.12 * sin(q.x * 0.09 + q.y * 0.07 + t * 2.0)
+			var r: Vector2 = q + out * run * t * wobble
+			col.append(Vector3(r.x, lerpf(h, FOOT_FLOOR, 1.0 - pow(1.0 - t, 1.7)) if k > 0 else h, r.y))
+		rings.append(col)
+	for i in loop.size():
+		var a: Array = rings[i]
+		var b: Array = rings[(i + 1) % loop.size()]
+		if maxf((a[0] as Vector3).y, (b[0] as Vector3).y) < 0.4:
+			continue                                      # the ground is already at the desert's height here: no foot to build
+		for k in FOOT_RINGS:
+			var quad := [a[k], a[k + 1], b[k], b[k], a[k + 1], b[k + 1]]     # the grid's own winding (normals up)
+			for v in quad:
+				var w: Vector3 = v
+				st.set_uv(Vector2(w.x, w.z) * 0.20)
+				st.add_vertex(w)
+
 
 func build_water(sun: DirectionalLight3D) -> void:
 	water_material = ShaderMaterial.new()

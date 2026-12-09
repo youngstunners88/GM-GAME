@@ -22,6 +22,36 @@ const GREEN_FROM_S := 250.0
 const GREEN_TO_S := 400.0
 const RETURN_POINTS := [Vector3(21,0,-6),Vector3(21,0,30),Vector3(13,0,70),Vector3(13,0,145)]
 
+## Where Logan's Lake stands in the trail's frame: its SPAWN (the trail mouth) on the trail's last point, turned to the trail's last heading
+## less 0.1 rad. LakeTrailChamber.lake_transform() is this (the trail's _route_pts are smooth(POINTS, 1.5)); static so the lake's own
+## landform can carve the trail's real route into its ground (F9, Ep2LakeLandform.trail_cut). LAKE_SPAWN == LogansLakeChamber.SPAWN.
+const LAKE_SPAWN := Vector3(-8, 0, -13)
+static var _lake_xf_cache: Array = []
+static func lake_xform() -> Transform3D:
+	if not _lake_xf_cache.is_empty():
+		return _lake_xf_cache[0]
+	var pts: PackedVector3Array = smooth(POINTS, 1.5)
+	var n: int = pts.size()
+	var heading: float = atan2(pts[n - 1].x - pts[n - 2].x, pts[n - 1].z - pts[n - 2].z)
+	var basis := Basis(Vector3.UP, heading - 0.1)
+	_lake_xf_cache = [Transform3D(basis, pts[n - 1] - basis * LAKE_SPAWN)]
+	return _lake_xf_cache[0]
+
+
+## The trail's centre line in the LAKE's frame (the stretch the trail rides through the lake's ground south of its mouth), ordered from
+## the mouth outward.
+static func route_in_lake(z_min: float = -140.0) -> PackedVector3Array:
+	var inv: Transform3D = lake_xform().affine_inverse()
+	var pts: PackedVector3Array = smooth(POINTS, 1.5)
+	var out := PackedVector3Array()
+	for i in range(pts.size() - 1, -1, -1):
+		var q: Vector3 = inv * pts[i]
+		out.append(Vector3(q.x, 0.0, q.z))
+		if q.z < z_min:
+			break
+	return out
+
+
 static func smooth(points: Array,spacing: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for i in points.size()-1:
@@ -71,16 +101,36 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	trail_mat.set_shader_parameter("green_to",GREEN_TO_S/drawn)
 	ribbon(root,visible_points,5.8,trail_mat,.022).name="LakeTrail"
 	ribbon(root,PackedVector3Array(RETURN_POINTS),5.8,mat,.022).name="TownReturnRoad"
-	ribbon(root,branch_points(),5.4,mat,.021).name="AuctionFork"
+	ribbon(root,branch_points(),BRANCH_W,mat,.021).name="AuctionFork"
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color=Color(0.36,0.25,0.15)
 	wood.roughness=0.9
-	var f: Vector3=fork_point()
-	var d := Vector3(sin(FORK_YAW),0,cos(FORK_YAW))
-	var side := Vector3(d.z,0,-d.x)
-	# the post stands in the fork's angle, facing back up the trail: the board reads to a rider coming either way
-	Ep2Signpost.standard(root,"AUCTION GROUNDS  >",f+d*7.0+side*4.2,FORK_YAW+PI,3.6,wood)
+	# the post stands on the branch's outer verge, facing back up the trail: the board reads to a rider coming either way. F9 (2026-12-09):
+	# it stood IN the fork's angle (side +4.2), its 3.6 m board hanging 0.6 m over the branch and 0.4 m over the trail - head height for
+	# a rider. Out here the board's near end is SIGN_CLEAR m off the branch's centre and over 7 m off the trail.
+	Ep2Signpost.standard(root,"AUCTION GROUNDS  >",sign_foot(),FORK_YAW+PI,SIGN_W,wood)
 	return root
+
+
+const BRANCH_W := 5.4                  # the auction branch's drawn width (AuctionRoadChamber draws the same road on to the grounds)
+const SIGN_W := 3.6
+const SIGN_SIDE := -5.3                # across the branch (its right = +); the board spans SIGN_SIDE +- SIGN_W/2
+const SIGN_CLEAR := 3.5                # the board's near end from the branch's centre (the road is 3 m each side)
+
+## The drawn branch (every "AuctionFork" ribbon under `root`: the trail's survey and the town's) shown or put away. The auction road room
+## draws the same road on from the fork; where its road is in the world (adopted at the fork, or copied ahead into the trail) the branch
+## goes, so two alpha roads never lie on top of each other (F9).
+static func show_branch(root: Node, on: bool) -> void:
+	if root == null:
+		return
+	for n in root.find_children("AuctionFork", "", true, false):
+		(n as Node3D).visible = on
+
+
+## Where the fork's signpost stands (local): 7 m down the branch, on its outer verge.
+static func sign_foot() -> Vector3:
+	var d := Vector3(sin(FORK_YAW),0,cos(FORK_YAW))
+	return fork_point()+d*7.0+Vector3(d.z,0,-d.x)*SIGN_SIDE
 
 
 ## The trail's centre at distance s along the smoothed survey (local), and its direction there.
