@@ -25,16 +25,16 @@ and prove the floor with numbers; never fake the target.
 
 | # | Item | Repeat of | Owning skills | State |
 |---|---|---|---|---|
-| G1 | Inferno's rifle stays behind when he leaves Lil Blunt at the Sheriff | B1 (rifle grip) | `ep2-handoff-props`, `ep2-world-common-sense` | open |
-| G2 | Rich is still spastic | B6, **F4**, F10 | `ep2-bone-jitter-probe`, `ep2-character-performance` | open |
-| G3 | The Borchardt: "I want the real version" (image1) | weapon consistency 2026-11-05 | `ep2-armory-guns`, `ep2-armory-new-stock` | open |
-| G4 | Rich + Utah speak once they hold the Shipment | **F10** (reverses its order) | `ep2-speech-no-subtitles`, `ep2-fort-knox-arc` | open |
-| G5 | After mounting, the road to the auction is not the same; he cannot get there | **F9** (shipped 2026-12-09) | `ep2-one-horse-one-world`, `ep2-auction-road-f9`, `ep2-revisit-route-integrity` | open |
-| G6 | Dude -> forest road: the first mount changes the topography; one constant world | world-presence 2026-10-29 | `ep2-one-horse-one-world`, `ep2-state-transition-audit` | open |
-| G7 | Picking a horse swaps it with another; mounting turns it brown; no select, just mount | **F7**, 2026-11-22 rail fix | `ep2-one-horse-one-world`, `ep2-lake-trail-residuals` | open |
-| G8 | A bear shot from a distance only dies when you get closer | - | `ep2-shot-truth`, `ep2-living-woods` | open |
-| G9 | Bears: grass noise alerts them at once; more vicious; better movement | 2026-11-29 senses | `ep2-vicious-bears`, `ep2-living-woods`, `ep2-character-performance` | open |
-| G10 | Hammer's men: shot through rock, too stupid, one rider, ridge Winchesters + Sharps, fight gated on checkpoints, rigorous Day-88 pursuit | F10, F14 | `ep2-hammer-pursuit`, `ep2-shot-truth`, `ep2-gunplay-feel` | open |
+| G1 | Inferno's rifle stays behind when he leaves Lil Blunt at the Sheriff | B1 (rifle grip) | `ep2-handoff-props`, `ep2-world-common-sense` | IN CODE + gated (`ep2_props_follow_test`, 3289d6f); shipping |
+| G2 | Rich is still spastic | B6, **F4**, F10 | `ep2-bone-jitter-probe`, `ep2-character-performance` | IN CODE + gated (`ep2_rich_everywhere_test`, 5c9693a): one-frame clip flash at walk waypoints; intro residuals open |
+| G3 | The Borchardt: "I want the real version" (image1) | weapon consistency 2026-11-05 | `ep2-armory-guns`, `ep2-armory-new-stock` | IN CODE + gated (`ep2_weapon_consistency_test`, 0b55aa4): founder's held C93; Q-G3 |
+| G4 | Rich + Utah speak once they hold the Shipment | **F10** (reverses its order) | `ep2-speech-no-subtitles`, `ep2-fort-knox-arc` | IN CODE + gated (`ep2_day88_dock_test`, 3289d6f) |
+| G5 | After mounting, the road to the auction is not the same; he cannot get there | **F9** (shipped 2026-12-09) | `ep2-one-horse-one-world`, `ep2-auction-road-f9`, `ep2-revisit-route-integrity` | not reproduced on branch; every route reaches the gate (d6233f6); likely the G6/G7 hand-off; Q-G5 |
+| G6 | Dude -> forest road: the first mount changes the topography; one constant world | world-presence 2026-10-29 | `ep2-one-horse-one-world`, `ep2-state-transition-audit` | IN CODE + gated (`ep2_mount_session_test`, 9b1b594) |
+| G7 | Picking a horse swaps it with another; mounting turns it brown; no select, just mount | **F7**, 2026-11-22 rail fix | `ep2-one-horse-one-world`, `ep2-lake-trail-residuals` | IN CODE + gated (`ep2_one_horse_one_world_test` + `ep2_mount_session_test`, d878eb9 + 9b1b594) |
+| G8 | A bear shot from a distance only dies when you get closer | - | `ep2-shot-truth`, `ep2-living-woods` | IN CODE + gated (`ep2_shot_truth_test`, d878eb9) |
+| G9 | Bears: grass noise alerts them at once; more vicious; better movement | 2026-11-29 senses | `ep2-vicious-bears`, `ep2-living-woods`, `ep2-character-performance` | IN CODE + gated (`ep2_vicious_bears_test`, c0aecf6): grass alert + vicious; movement open (Q-G9) |
+| G10 | Hammer's men: shot through rock, too stupid, one rider, ridge Winchesters + Sharps, fight gated on checkpoints, rigorous Day-88 pursuit | F10, F14 | `ep2-hammer-pursuit`, `ep2-shot-truth`, `ep2-gunplay-feel` | rock half IN CODE + gated (`ep2_shot_truth_test`, d878eb9, 18161e4 cover rocks); riders / ridge guns / checkpoints / pursuit open |
 
 ## Order (cheapest proof first, shared causes once)
 
