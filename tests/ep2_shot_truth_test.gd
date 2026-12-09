@@ -149,6 +149,8 @@ func _test_trail_rocks() -> void:
 	var notes: Array = []
 	for i in c._bandits.size():
 		var b: Dictionary = c._bandits[i]
+		if bool(b.get("rider", false)):
+			continue                       # G10: the riders (index 18+) have no rock; the slot rule is the 18 men's
 		if not LakeTrailChamber.RUSHER_SLOTS.has(i % 5):
 			holdouts += 1
 			var root: Node3D = b["root"]
@@ -186,7 +188,7 @@ func _sight_through_rock(c: LakeTrailChamber) -> int:
 	var reds: int = 0
 	for i in c._bandits.size():
 		var b: Dictionary = c._bandits[i]
-		if LakeTrailChamber.RUSHER_SLOTS.has(i % 5):
+		if LakeTrailChamber.RUSHER_SLOTS.has(i % 5) or bool(b.get("rider", false)):
 			continue
 		(b["root"] as Node3D).position.y = (b["home"] as Vector3).y - LakeTrailChamber.HOLDOUT_HIDE
 		b["state"] = "cover"
