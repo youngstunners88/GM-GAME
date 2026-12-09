@@ -36,7 +36,7 @@ and prove the floor with numbers; never fake the target.
 | G9 | Bears: grass noise alerts them at once; more vicious; better movement | 2026-11-29 senses | `ep2-vicious-bears`, `ep2-living-woods`, `ep2-character-performance` | IN CODE + gated (`ep2_vicious_bears_test`, c0aecf6): grass alert + vicious; movement open (Q-G9) |
 | G10 | Hammer's men: shot through rock, too stupid, one rider, ridge Winchesters + Sharps, fight gated on checkpoints, rigorous Day-88 pursuit | F10, F14 | `ep2-hammer-pursuit`, `ep2-shot-truth`, `ep2-gunplay-feel` | rock half IN CODE + gated (`ep2_shot_truth_test`, d878eb9, 18161e4 cover rocks); riders (4, two per ambush), ridge Sharps + Winchesters (6 posts), guns-at-once 1/1/2/3 by gate, no ridge fire before the overlook IN CODE + gated (`ep2_hammer_pursuit_test`); Sharps men hold + drop the scoped Sharps |
 
-**Round 1 LIVE in build `2026-12-09-0bcece1`** (master 0bcece15, itch deploy 2026-12-09 20:01 UTC, butler "Pushed to"). Every "IN CODE + gated" above ships in it; none is founder-verified. Open: G9 movement (Q-G9), G2 intro residuals (F4-owned, INFO), founder questions in `findings/founder_questions.md`.
+**Round 1 LIVE in build `2026-12-09-0bcece1`** (master 0bcece15, itch deploy 2026-12-09 20:01 UTC, butler "Pushed to"). Every "IN CODE + gated" above ships in it; none is founder-verified. Founder after round 1: G7 confirmed; G3 phrase not recognised (show him the files); **the Armory Sharps lesson twitch was never fixed** - round 2 starts there: `prompts/PROMPT_FIX_THE_SHIT_2_ROUND2_HANDOFF_2026-12-09.md`.
 
 ## Order (cheapest proof first, shared causes once)
 

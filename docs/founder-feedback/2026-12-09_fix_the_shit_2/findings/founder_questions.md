@@ -30,3 +30,10 @@ came)? A screenshot of the moment would let us trace the exact hand-over.
 ## Q-G10 (Hammer's men)
 The ridge now has six men, Sharps and Winchester alternating, and up to three guns on you at once at the last gate; the trail has two
 riders in each ambush. Is gate 2 (three guns at once) the right top pressure, or do you want it harder still?
+
+## Answers 2026-12-09 (after round 1, verbatim)
+"G7 horses, yes no selection just mount the on the player chooses. Any horse can get mounted. Borchardt is "the real
+version"? Don't know what that means. the Armory, the Sharps lesson Was never fixed."
+- Q-G6/G7: ANSWERED, matches round 1 (no selection; any horse is mounted and keeps its coat).
+- Q-G3: OPEN. The founder does not recognise the phrase: show him the four Borchardt files side by side and ask which one.
+- Q-G2: ANSWERED, the twitch is in the Armory Sharps lesson (`ep2_armory_intro.gd`), still not fixed: round 2 priority.

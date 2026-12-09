@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-09: FIX THE SHIT 2 (founder notes G1-G10), first round. **LIVE in build 2026-12-09-0bcece1** (itch deploy 20:01 UTC; not founder-verified).
+- 2026-12-09: FIX THE SHIT 2 (founder notes G1-G10), first round. **LIVE in build 2026-12-09-0bcece1** (itch deploy 20:01 UTC; not founder-verified). Founder after round 1: horses confirmed (no selection, any horse mounts); Rich's twitch in the Armory Sharps lesson is still there - next session starts on it.
   - G1 Inferno's rifle rides away with him from the Sheriff's: the hands and rifle followed a stale copy of the quad's bars.
   - G2 Rich's twitch: on every walk he stood for one frame between path legs and flashed into his wave (or the counter lean). He now keeps walking through the waypoint. New gate checks every Rich frame in the town.
   - G3 the first-person Borchardt is the founder's own model, at its real size beside the Remington.
