@@ -46,7 +46,7 @@ func _ready() -> void:
  check("road speech resolves streamed takes",absf(trail._vo_len("trail_lb_start")-Ep2TownVoiceBank.stream("trail_lb_start").get_length())<0.001)
  trail.set_move_input(Vector2(0,-1))
  var original_woods: int=woods.get_instance_id()
- check("trail has nineteen bandits",trail.get_bandit_count()==19)
+ check("trail has every bandit and rider",trail.get_bandit_count()==LakeTrailChamber.BANDIT_SPECS.size()+LakeTrailChamber.RIDER_SPECS.size())  # G10: 18 + the riders
  check("horse can leave the ranch for the original woods",routes.travel(session,"woods_quad",Vector3(0,0,1151)))
  check("held movement survives the boundary",woods._move_input==Vector2(0,-1))
  check("same woods instance and mounted transport survive",session._active.get_instance_id()==original_woods and routes.mounted)
