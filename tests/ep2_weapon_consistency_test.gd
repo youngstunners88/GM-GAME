@@ -49,13 +49,18 @@ func _test_borchardt() -> void:
 	var rem: Node3D = Ep2RemingtonView.make_held()
 	add_child(rem)
 	var view_gun: Node3D = view.get_node("Gun")
-	var seen: AABB = _bounds(view_gun)
 	var rem_len: float = _bounds(rem).size.z
-	var scaled: float = seen.size.z * view_gun.scale.z
-	check("first person it is the Remington's length within 5 percent (%.3f vs %.3f m), on the view only" % [scaled, rem_len], absf(scaled - rem_len) / rem_len < 0.05)
-	var hand: Node3D = view.get_node_or_null("Hands/GunHand")
-	check("it is held by the Remington's own glove and arm, in the Remington's own place", hand != null and hand.position.is_equal_approx(Ep2RemingtonView.FOUNDER_OFFSET))
-	check("gun and arm are the Remington's full size, not a keychain", hand != null and _bounds(hand).size.x > 0.7 or hand != null and _bounds(hand).size.z > 0.7)
+	# G3 (FIX THE SHIT 2, founder 2026-12-09, image1: "I want the fucking real version"): first person is the founder's OWN held model -
+	# his C93 closed in Lil Blunt's glove (showcase/borchardt_held.glb, one mesh) - not the gun-only file perched on the Remington's fist.
+	check("G3: first person is the founder's own held C93 (gun and glove one file), not the gun-only file on the Remington's fist",
+		view.get_meta("founder_held", false) and view_gun.scene_file_path == Ep2ArmoryGunView.BORCH_HELD_GLB and view.get_node_or_null("Hands/GunHand") == null,
+		view_gun.scene_file_path)
+	var scaled: float = Ep2ArmoryGunView.BORCH_HELD_PISTOL * view_gun.scale.x
+	check("first person the pistol is the Remington's length within 5 percent (%.3f vs %.3f m), on the view only" % [scaled, rem_len], absf(scaled - rem_len) / rem_len < 0.05)
+	var muzzle_at: Vector3 = view_gun.transform * Ep2ArmoryGunView.BORCH_HELD_MUZZLE
+	check("its muzzle is on the view's muzzle point, barrel forward (+Z)", muzzle_at.distance_to(view.get_meta("muzzle")) < 0.005 and (view_gun.transform.basis.orthonormalized() * Vector3(-1, 0, 0)).z > 0.99, str(muzzle_at))
+	var vb: AABB = _bounds(view_gun)
+	check("gun and arm are full size, not a keychain (the glove and cuff reach back past the grip)", vb.size.x * view_gun.scale.x > 0.6, "%.2f m" % (vb.size.x * view_gun.scale.x))
 	var eye: Vector3 = view.get_meta("ads_cam")
 	check("aimed from the Remington's own eye point, so the arm lands where his does and stays out of the centre", eye.is_equal_approx(Vector3(0, 0.095, -0.60)), str(eye))
 	check("the carry is the Remington's", is_equal_approx(Vector3(view.get_meta("hip_rotation")).y, PI + 0.28))

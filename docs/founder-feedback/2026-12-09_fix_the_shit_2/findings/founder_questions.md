@@ -7,3 +7,8 @@ The session carries on with the reading in brackets until he answers. Record his
 2. G7 horses: "There should be a select feature its just mount" = no select step, walk up and mount the horse? (Reading:
    yes, no select.)
 3. G10: the "check points" = the three Day-88 river gates and the lake-trail ambushes? (Reading: yes, both.)
+
+## Q-G3 (2026-12-09): which Borchardt is "the real version"?
+The first-person Borchardt is now your own held model, `showcase/borchardt_held.glb`: your C93 closed in Lil Blunt's
+glove (board: `findings/g3_borchardt_ab.jpg`). If "real" meant a different file, or a photo-real model made from a
+specific reference, send that file or image and it replaces this one in the same place.

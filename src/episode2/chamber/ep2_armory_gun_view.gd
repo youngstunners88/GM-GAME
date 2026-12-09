@@ -174,11 +174,50 @@ static func make(id: String) -> Node3D:
 	return root
 
 
+## G3 (FIX THE SHIT 2, founder 2026-12-09, image1: "I dont want this fake version even though its improved!!! I want the fucking real
+## version"): the first-person Borchardt is the founder's OWN held model - his C93 closed in Lil Blunt's glove and leaf sleeve, one mesh
+## (showcase/borchardt_held.glb) - not the gun-only file set on top of the Remington's revolver fist, which left the pistol perched on the
+## knuckles and, from behind, its toggle housing reading as a drum. File frame: muzzle -X at x -0.414, the bore at y 0.4725 / z -0.072, the
+## toggle's rear at x 0.25 (0.66 of pistol, a real C93 at 1.86x). Turned a quarter (muzzle +Z) and scaled so the pistol is the Remington's
+## first-person length (0.542 m), its muzzle on the view's muzzle point.
+const BORCH_HELD_GLB := "res://src/episode2/extras/armory/showcase/borchardt_held.glb"
+const BORCH_HELD_MUZZLE := Vector3(-0.414, 0.4725, -0.072)
+const BORCH_HELD_PISTOL := 0.664
+const BORCH_HELD_LENGTH := 0.542
+
+
+static func _make_founder_borchardt(a: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	root.name = "View_" + Ep2ArmoryState.BORCH
+	var gun: Node3D = (load(BORCH_HELD_GLB) as PackedScene).instantiate() as Node3D
+	gun.name = "Gun"
+	var s: float = BORCH_HELD_LENGTH / BORCH_HELD_PISTOL
+	gun.rotation.y = PI * 0.5
+	gun.scale = Vector3.ONE * s
+	gun.position = Vector3(a["muzzle"]) - Basis.from_euler(gun.rotation) * (BORCH_HELD_MUZZLE * s)
+	gun.set_meta("pistol_length", BORCH_HELD_LENGTH)
+	root.add_child(gun)
+	var hands := Node3D.new()
+	hands.name = "Hands"            # his glove is part of the founder's held file (the Gun node): nothing else holds it
+	root.add_child(hands)
+	root.set_meta("founder_held", true)
+	root.set_meta("meshy", true)
+	root.set_meta("hip_offset", a["hip_offset"])
+	root.set_meta("hip_rotation", a["hip_rotation"])
+	root.set_meta("ads_cam", a["eye"])
+	root.set_meta("arm_pivot", a["arm_pivot"])
+	root.set_meta("muzzle", a["muzzle"])
+	root.set_meta("shot_sounds", SOUNDS.get(Ep2ArmoryState.BORCH, []))
+	return root
+
+
 ## The gun in the Golden Remington's own hand and arm.
 static func _make_held(id: String) -> Node3D:
+	var a: Dictionary = HELD[id]
+	if id == Ep2ArmoryState.BORCH and ResourceLoader.exists(BORCH_HELD_GLB):
+		return _make_founder_borchardt(a)
 	var root := Node3D.new()
 	root.name = "View_" + id
-	var a: Dictionary = HELD[id]
 	var gun: Node3D = model(id)
 	gun.name = "Gun"
 	gun.scale = Vector3.ONE * float(a["gun_scale"])
