@@ -17,3 +17,7 @@ specific reference, send that file or image and it replaces this one in the same
 The bears now hear the grass and come straight at you, faster, and swing again sooner. For "move better":
 is it the way they run (feet sliding, stiff), the way they turn, or that they walk in straight lines?
 One clip or a timestamp of the worst bear would let us fix the exact motion.
+
+## Q-G2 — where Rich twitches
+We found and removed a one-frame twitch in Rich's walk in the Armory (he flashed into his wave mid-step).
+If you still see him twitch, which scene (the Armory, the Sharps lesson, the dock) and roughly when?

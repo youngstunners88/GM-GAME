@@ -772,6 +772,10 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_shot_truth_test.tscn > shot-truth-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shot-truth-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shot-truth-tests.log | head -40; tail -12 shot-truth-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' shot-truth-tests.log; then exit 1; fi
           grep -qF 'EP2_SHOT_TRUTH: 17 checks, 0 FAIL' shot-truth-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_SHOT_TRUTH' shot-truth-tests.log | head -30; exit 1; }
+          # FIX THE SHIT 2 G2 (founder 2026-12-09, "Rich is still spastic"): every Rich frame in the town (work, greet, intro turn, after) on real frames.
+          timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_everywhere_test.tscn > rich-everywhere-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-everywhere-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' rich-everywhere-tests.log | head -40; tail -12 rich-everywhere-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' rich-everywhere-tests.log; then exit 1; fi
+          grep -qF 'EP2_RICH_EVERYWHERE: 15 checks, 0 FAIL' rich-everywhere-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_RICH' rich-everywhere-tests.log | head -30; exit 1; }
           # FIX THE SHIT 2 G9 (founder 2026-12-09): a rustle in the grass alerts the bear on that frame (one wake beat if asleep); he charges and swipes harder.
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_vicious_bears_test.tscn > vicious-bears-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc vicious-bears-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' vicious-bears-tests.log | head -40; tail -12 vicious-bears-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' vicious-bears-tests.log; then exit 1; fi

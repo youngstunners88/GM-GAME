@@ -275,6 +275,11 @@ func _walk_leg() -> void:
 	var locomotion_player: AnimationPlayer = folk.anim_player()
 	if locomotion_player != null and folk.walk_clip in ["Walk", "Carry"] and locomotion_player.has_animation("Grounded" + folk.walk_clip):
 		folk.walk_clip = "Grounded" + folk.walk_clip
+	# G2 (FIX THE SHIT 2, founder 2026-12-09 "Rich is still spastic"): between two legs the folk stands for ONE frame (it arrives, the
+	# brain sees it next frame) and plays the clip he last held standing - a Greet left over from the door, or the Counter - so he
+	# flashed into it mid-walk at every waypoint (measured: Greet at f1897 and f1952 for one frame each). While he walks a route the
+	# clip he holds standing IS the walk; _begin_work / the wait set the real one when he gets there.
+	folk.hold_clip(folk.walk_clip)
 	folk.walk_to(world(nxt), walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0))
 	state = "walk"
 
