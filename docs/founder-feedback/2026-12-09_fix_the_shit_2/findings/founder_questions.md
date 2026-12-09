@@ -39,3 +39,7 @@ version"? Don't know what that means. the Armory, the Sharps lesson Was never fi
 - Q-G2: ANSWERED, the twitch is in the Armory Sharps lesson (`ep2_armory_intro.gd`), still not fixed: round 2 priority.
 - 2026-12-09 round 2: the Sharps lesson's two twitches (the step as Rich reaches the case, his body and head going back as he puts the
   rifle away) traced and fixed: `G2_round2.md`, board `g2r2_sharps_lesson_before_after.jpg`. Q-G2 stays open only if he still sees one.
+
+## Q-G3 round 2 (2026-12-09): which Borchardt?
+Board: `g3_which_borchardt.jpg` (image1, the game now, all four files numbered).
+**Which one do you want in Lil Blunt's hand: 1, 2, 3, 4 - or none (send a photo/link of the real one)?** Nothing changes until he picks.
