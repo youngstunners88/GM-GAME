@@ -281,7 +281,8 @@ func _rifle_bandits(am: Node) -> void:
 		if str(b.get("gun_id", "")) == Ep2ArmoryState.WIN: rifles.append(i)
 		elif not bool(b["rider"]): pistols += 1
 	_check("the trail mixes Winchester men and pistol men (%d + %d)" % [rifles.size(), pistols], rifles.size() >= 4 and pistols >= 8)
-	_check("crew total unchanged (18 ambushers + the rider)", c._bandits.size() == 19)
+	# FIX THE SHIT 2 G10 (2026-12-09): more of Hammer's men on horses - the 18 ambushers + every rider in LakeTrailChamber.RIDER_SPECS
+	_check("crew: 18 ambushers + %d riders" % LakeTrailChamber.RIDER_SPECS.size(), c._bandits.size() == 18 + LakeTrailChamber.RIDER_SPECS.size() and LakeTrailChamber.RIDER_SPECS.size() >= 4)
 	if rifles.size() < 2:
 		c.queue_free()
 		return
@@ -338,8 +339,11 @@ func _rifle_bandits(am: Node) -> void:
 	add_child(r)
 	r.setup(0, [], 0)
 	var watchers: Array = r.get_watchers()
-	_check("the ridge has Hammer's Winchester watchers", watchers.size() == RiverCoverChamber.WATCH_POSTS.size()
-		and watchers.all(func(w: Dictionary) -> bool: return str(w["gun"]) == Ep2ArmoryState.WIN))
+	# FIX THE SHIT 2 G10 (founder 2026-12-09): Winchesters "in conjunction with those who have Sharps" - both on the ridge, nothing else
+	_check("the ridge has Hammer's watchers, Winchester and Sharps men", watchers.size() == RiverCoverChamber.WATCH_POSTS.size()
+		and watchers.all(func(w: Dictionary) -> bool: return str(w["gun"]) in [Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF])
+		and watchers.any(func(w: Dictionary) -> bool: return str(w["gun"]) == Ep2ArmoryState.WIN)
+		and watchers.any(func(w: Dictionary) -> bool: return str(w["gun"]) == Ep2ArmoryState.BUFF))
 	if not watchers.is_empty():
 		var w: Dictionary = watchers[0]
 		var wf: Ep2TownFolk = w["folk"]

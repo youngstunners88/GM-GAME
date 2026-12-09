@@ -20,10 +20,13 @@ const LAKE_TRAIL: Array = [
 	Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH,
 	Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN,
 ]
-## The day-88 ridge: Hammer's watchers at their lookouts above the river, all Winchester men (RiverCoverChamber.WATCH_POSTS).
-const RIDGE: Array = [Ep2ArmoryState.WIN, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN]
+## The day-88 ridge: Hammer's watchers at their lookouts above the river (RiverCoverChamber.WATCH_POSTS, by index). FIX THE SHIT 2 G10
+## (founder 2026-12-09: "Some of hammer's men on the top of the ridge should have winchesters in conjunction with those who have Sharps"):
+## the long guns (Sharps 1874) hold the far lookouts and reach out 160 m; the Winchester men hold the closer ones, quicker and deadlier
+## up close. Every pair of neighbouring posts mixes the two.
+const RIDGE: Array = [Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN]
 ## What a dead man's gun holds: one magazine / one tube.
-const ROUNDS: Dictionary = {Ep2ArmoryState.BORCH: 8, Ep2ArmoryState.WIN: 6}
+const ROUNDS: Dictionary = {Ep2ArmoryState.BORCH: 8, Ep2ArmoryState.WIN: 6, Ep2ArmoryState.BUFF: 4}
 
 ## The rifle in each baked pose, in the GLB's own units (model space, Y up): muzzle point, barrel direction (toward the muzzle).
 const RIFLE_LINE: Dictionary = {

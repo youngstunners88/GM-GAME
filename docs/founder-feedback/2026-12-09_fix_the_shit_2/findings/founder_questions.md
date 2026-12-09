@@ -26,3 +26,8 @@ If you still see him twitch, which scene (the Armory, the Sharps lesson, the doc
 On the new build the ride from the lake to the auction gate completes on every line we tried. When it stopped you:
 where had you mounted (Dude's or the lake), and what stopped you (a wall, a fall, the road changing, a scene that never
 came)? A screenshot of the moment would let us trace the exact hand-over.
+
+## Q-G10 (Hammer's men)
+The ridge now has six men, Sharps and Winchester alternating, and up to three guns on you at once at the last gate; the trail has two
+riders in each ambush. Is gate 2 (three guns at once) the right top pressure, or do you want it harder still? And should the Sharps
+men's in-hand model switch to the Sharps now (their dropped gun already is)?

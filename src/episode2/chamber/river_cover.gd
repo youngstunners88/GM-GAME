@@ -89,6 +89,8 @@ const MAN_RELOAD := 4.4
 const MAN_HIT_CHANCE := 0.2                  # a revolver from a moving raft at this range
 const MAN_RANGE := 90.0
 const SHOOTERS_AT_ONCE := 1                  # one gun on him at a time: he can answer it, and killing the shooters is what stops them
+## G10: guns allowed on him at once, by gate (index 0 = before the run, then gates 0, 1, 2). Gate 1 matches F10's single gun.
+const SHOOTERS_BY_GATE: Array = [1, 1, 2, 3]
 const RAFT_SPEED := 2.6
 ## A raft is a thing in the world, not scenery (ep2-world-common-sense, founder 2026-11-05: "bullets do nothing to the raft"). Its logs
 ## take hits like a creature takes wounds (Ep2CreatureHealth): each hit splinters and scars the timber; at half it lists and rides low
@@ -1804,7 +1806,17 @@ func _next_hammer_look(solo: bool) -> Dictionary:
 ## water, no wandering). When Lil Blunt comes within WATCH_RANGE they turn, raise the 1886 to the shoulder (Draw + a glint on the
 ## muzzle: the same tell as the raft men) and fire; killed, his own rifle drops on the path (Ep2WeaponDrop: an owned Winchester is ammo).
 ## Their guns: Ep2HammerLoadout.RIDGE. They are not part of a gate's count: the river's waves decide the run, as before.
-const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0)]
+## G10 (2026-12-09): six posts, Sharps and Winchester men in turn (Ep2HammerLoadout.RIDGE) - the first three are the F10 posts.
+const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0),
+	Vector3(-34.0, 22.0, -60.0), Vector3(-35.0, 22.0, 15.0), Vector3(-32.0, 17.0, 110.0)]
+## A Winchester man on the ridge (G10): no scope, so he only engages inside WIN_SPOT, holds a short aim, works the lever quickly and is
+## the more dangerous one close in. The Sharps men keep the F10 long-gun numbers below (WATCH_*).
+const WIN_SPOT := 75.0
+const WIN_TELL := 0.7
+const WIN_RELOAD := 1.8
+const WIN_HIT_CLOSE := 0.35
+const WIN_HIT_FAR := 0.05
+const WIN_CLOSE_M := 15.0
 const WATCH_RANGE := 34.0                    # inside this: the close-range hit chance (WATCH_HIT_CHANCE)
 const WATCH_TELL := 1.0
 const WATCH_RELOAD := 3.8
@@ -1880,7 +1892,8 @@ func _step_watchers(delta: float) -> void:
 			continue
 		var at: Vector3 = folk.global_position if folk.is_inside_tree() else folk.position
 		var d: float = at.distance_to(_player_pos)
-		var near: bool = d <= WATCH_SPOT and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
+		var gun: String = str(w.get("gun", Ep2ArmoryState.BUFF))
+		var near: bool = d <= watcher_spot(gun) and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
 		if not near:
 			if str(w["state"]) == "tell":
 				folk.set_pose("idle")
@@ -1894,7 +1907,7 @@ func _step_watchers(delta: float) -> void:
 		match str(w["state"]):
 			"watch", "cool":
 				w["cool"] = float(w["cool"]) - delta
-				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and _shooters_drawing() < SHOOTERS_AT_ONCE:     # one gun on him at a time
+				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and _shooters_drawing() < shooters_at_once(_gate):     # the pressure rises by gate
 					w["state"] = "tell"
 					w["tell"] = 0.0
 					w["aim"] = _player_pos
@@ -1904,34 +1917,49 @@ func _step_watchers(delta: float) -> void:
 					glint.scale = Vector3.ONE * clampf(d / 25.0, 1.0, 6.0)       # a pin of light at 30 m, still a spark at 150
 			"tell":
 				w["tell"] = float(w["tell"]) + delta
-				if float(w["tell"]) >= watcher_tell(d):
+				if float(w["tell"]) >= watcher_tell(d, gun):
 					w["muzzle"] = (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
 					w["state"] = "cool"
-					w["cool"] = WATCH_RELOAD + WATCH_RELOAD_FAR * clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0)
+					w["cool"] = WIN_RELOAD if gun == Ep2ArmoryState.WIN else WATCH_RELOAD + WATCH_RELOAD_FAR * clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0)
 					folk.set_pose("idle")
 					folk.kick()
 					(w["glint"] as Node3D).visible = false
 					w["shots"] = int(w.get("shots", 0)) + 1
 					w["shot_d"] = d
-					_watch_gap = WATCH_GAP
-					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d)
+					_watch_gap = WATCH_GAP / float(shooters_at_once(_gate))
+					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d, gun)
 					var health_was: int = _health
 					if on_him:
 						_hurt_player(w["muzzle"])
 					w["last_hit"] = _health < health_was
-					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d)
+					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d, gun)
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
 
 
 ## The chance one of his rounds finds Lil Blunt at `d` metres (he must also still be where it was aimed, and in the open).
-static func watcher_hit_chance(d: float) -> float:
+static func watcher_hit_chance(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
+	if gun == Ep2ArmoryState.WIN:
+		return 0.0 if d > WIN_SPOT else lerpf(WIN_HIT_CLOSE, WIN_HIT_FAR, clampf((d - WIN_CLOSE_M) / (WIN_SPOT - WIN_CLOSE_M), 0.0, 1.0))
 	return lerpf(WATCH_HIT_CHANCE, WATCH_HIT_FAR, clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0))
 
 
 ## How long he holds the aim (the glint) before the round goes, at `d` metres.
-static func watcher_tell(d: float) -> float:
+static func watcher_tell(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
+	if gun == Ep2ArmoryState.WIN:
+		return WIN_TELL
 	return WATCH_TELL + WATCH_TELL_PER_M * maxf(0.0, d - WATCH_RANGE)
+
+
+## How far out a watcher with `gun` engages Lil Blunt.
+static func watcher_spot(gun: String) -> float:
+	return WIN_SPOT if gun == Ep2ArmoryState.WIN else WATCH_SPOT
+
+
+## G10 (founder 2026-12-09: "The pursuit for the day 88 shipment must occur rigorously"): how many guns may be on him at once. Before the
+## run (the overlook) one, so he can answer it; then the pressure rises gate by gate.
+static func shooters_at_once(gate: int) -> int:
+	return SHOOTERS_BY_GATE[clampi(gate, -1, SHOOTERS_BY_GATE.size() - 2) + 1]
 
 
 ## Where the shot came from, made obvious: the crack is heard from his muzzle (3D, carries 400 m), a flash and a smoke puff hang at
@@ -1947,6 +1975,9 @@ func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
 	sound.unit_size = 30.0
 	sound.max_distance = 400.0
 	sound.volume_db = 2.0
+	if str(w.get("gun", "")) == Ep2ArmoryState.BUFF:
+		sound.pitch_scale = 0.78                     # the Sharps' heavier .45-70 boom (it shares the lever rifle's recordings)
+		sound.volume_db = 4.0
 	_fx_at(sound, muzzle, 3.0)
 	if sound.is_inside_tree() and sound.stream != null:
 		sound.play()
@@ -2267,7 +2298,7 @@ func _step_archer(b: Dictionary, a: Ep2Actor, delta: float) -> void:
 			_loose_arrow(a)
 		return
 	b["swipe_t"] = float(b["swipe_t"]) - delta
-	if float(b["swipe_t"]) <= 0.0 and _shooters_drawing() < SHOOTERS_AT_ONCE:
+	if float(b["swipe_t"]) <= 0.0 and _shooters_drawing() < shooters_at_once(_gate):
 		b["draw"] = 0.0
 		Ep2BearKit.pose(a, "aim")
 
@@ -2366,7 +2397,7 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 	match str(m["state"]):
 		"ride":
 			m["cool"] = float(m["cool"]) - delta
-			if float(m["cool"]) <= 0.0 and at.distance_to(_player_pos) <= MAN_RANGE and _shooters_drawing() < SHOOTERS_AT_ONCE:
+			if float(m["cool"]) <= 0.0 and at.distance_to(_player_pos) <= MAN_RANGE and _shooters_drawing() < shooters_at_once(_gate):
 				m["state"] = "tell"
 				m["tell"] = 0.0
 				m["aim"] = _player_pos

@@ -47,6 +47,16 @@ const AMBUSH_AHEAD := 48.0
 const AMBUSH_BEHIND := 14.0
 const RIDER_START_S := 215.0
 const RIDER_END_S := 294.0
+## FIX THE SHIT 2 G10 (founder 2026-12-09: "We need more men appearing on horses. Why would there only be one"): Hammer's riders, each
+## released at `start` on the route, chasing `lag` m behind Lil Blunt in the lane `side` m off the trail's centre, outrun at `end`.
+## Two in each ambush; the first chaser (RIDER_START_S..RIDER_END_S) stays LAST in the list (tests read it as "the chasing rider").
+## None is out while the stampede can run (STAMPEDE_S .. RIDER_START_S - 20).
+const RIDER_SPECS: Array = [
+	{"start": 200.0, "end": 262.0, "side": -1.55, "lag": 13.0, "ambush": 0},
+	{"start": 318.0, "end": 400.0, "side": 1.55, "lag": 9.0, "ambush": 1},
+	{"start": 340.0, "end": 466.0, "side": -1.55, "lag": 14.0, "ambush": 1},
+	{"start": RIDER_START_S, "end": RIDER_END_S, "side": 1.55, "lag": 8.5, "ambush": 0},
+]
 const UNHORSE_SECONDS := 1.4
 ## The last metres are one motion (founder 2026-11-07; was an 8 s stop, then a cut): over SHORE_RUN m he eases to a walk and slides off.
 const SHORE_RUN := 7.0
@@ -555,7 +565,8 @@ func _spawn_bandits() -> void:
 			"last_tell": 0.0, "shots": 0, "rider": false, "released": true, "chase_s": 0.0,
 			"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
 			"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
-	_spawn_rider()
+	for spec in RIDER_SPECS:
+		_spawn_rider(spec)
 
 
 func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
@@ -625,9 +636,9 @@ func _arm_bandit(gun: Node3D) -> void:
 		_box(Vector3(0.035, 0.11, 0.045), Vector3(0.0, -0.065, -0.035), grip, h))
 
 
-func _spawn_rider() -> void:
+func _spawn_rider(spec: Dictionary) -> void:
 	var root := Node3D.new()
-	root.name = "ChasingRider"
+	root.name = "ChasingRider" if is_equal_approx(float(spec["start"]), RIDER_START_S) else "HammerRider%d" % int(spec["start"])
 	_bandits_root.add_child(root)
 	root.visible = false
 	var horse: Node3D = _horse_instance(root)
@@ -648,7 +659,7 @@ func _spawn_rider() -> void:
 		"cool": 0.5, "tell": 0.0, "tell_need": 1.0, "last_tell": 0.0, "shots": 0, "rider": true,
 		"released": false, "chase_s": 0.0, "horse_anim": anim, "horse": horse, "height": height, "folk": folk,
 		"gun": parts["gun"], "glint": parts["glint"], "accents": parts["accents"], "role": "ride",
-		"exposed": true, "rush_t": 0.0, "seat_y": float(parts["seat_y"]), "seated": bool(parts.get("seated", false))})
+		"exposed": true, "rush_t": 0.0, "seat_y": float(parts["seat_y"]), "seated": bool(parts.get("seated", false)), "spec": spec})
 
 
 ## A rigged rider in the RanchRide pose with his hips on the saddle, or {} when no rigged townsman is in the build.
@@ -833,23 +844,25 @@ func _tick_rush(b: Dictionary, delta: float) -> void:
 
 func _tick_rider(b: Dictionary, delta: float) -> bool:
 	var root: Node3D = b["root"]
+	var spec: Dictionary = b.get("spec", {})
+	var lag: float = float(spec.get("lag", 8.5))
 	if not bool(b["released"]):
-		if _route_s < RIDER_START_S:
+		if _route_s < float(spec.get("start", RIDER_START_S)):
 			return false
 		b["released"] = true
-		b["chase_s"] = maxf(0.0, _route_s - 20.0)
+		b["chase_s"] = maxf(0.0, _route_s - lag - 11.5)
 		root.visible = true
-	if _route_s >= RIDER_END_S:
+	if _route_s >= float(spec.get("end", RIDER_END_S)):
 		_outrun_bandit(b)
 		return false
 	if str(b["state"]) == "outrun":
 		return false
 	var chase_speed: float = maxf(6.4, _speed + 0.45)
-	b["chase_s"] = minf(_route_s - 8.5, float(b["chase_s"]) + chase_speed * delta)
+	b["chase_s"] = minf(_route_s - lag, float(b["chase_s"]) + chase_speed * delta)
 	var sample: Array = _route_sample(float(b["chase_s"]))
 	var yaw: float = float(sample[1])
 	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
-	root.position = (sample[0] as Vector3) + right * 1.55
+	root.position = (sample[0] as Vector3) + right * float(spec.get("side", 1.55))
 	root.rotation.y = yaw
 	b["home"] = root.position
 	var anim: AnimationPlayer = b["horse_anim"] as AnimationPlayer
