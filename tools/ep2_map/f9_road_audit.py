@@ -56,6 +56,12 @@ IGNORE = {
     "FounderWing": "the vultures (they fly)",
     "FounderHand": "the vultures (they fly)",
     "FounderBody": "the vultures (they fly)",
+    # F9 2026-12-09:
+    "ActualLogansLake/ShoreAndMountain": "a heightfield: its box is the whole lake and its foot (trap 3); judged by sampling instead "
+                                         "(BURIED, RIDE BEFORE THE FORK) and by tests/ep2_auction_road_f9_test (no foot triangle over the road)",
+    "ClaimWagon": "the claim checkpoint across the road until the papers are shown (CLAIM beat, by design); rolled aside and solid "
+                  "after (tests/ep2_auction_road_f9_test)",
+    "AuctionHouse/Band": "the band on the stage inside the hall, seen only through its doors (the hall people's CROWD_DRAW_FAR)",
 }
 
 
@@ -116,7 +122,7 @@ def audit(road: dict, route: str, data: dict) -> dict:
     for n in data.get("lod", []):
         dist = abs(n["d"]) if s_start <= n["s"] <= s_end else math.hypot(min(abs(n["s"] - s_start), abs(n["s"] - s_end)), n["d"])
         handover = n["begin"] if n["begin"] > 0 else n["end"]
-        if dist <= LOD_SIGHT and n["fade"] == 0 and handover > 0:
+        if dist <= LOD_SIGHT and n["fade"] == 0 and handover > 0 and ignored(n["path"]) is None:
             # actors (anything skinned) are listed but do not gate: the founder's report is the trees and the land
             lod.append({**n, "from_road_m": round(dist, 1), "handover_m": handover, "actor": "Skeleton3D" in n["path"]})
     horizon.sort(key=lambda h: (-h["height"], h["from_road_m"]))

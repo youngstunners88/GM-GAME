@@ -114,7 +114,7 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 
 const BRANCH_W := 5.4                  # the auction branch's drawn width (AuctionRoadChamber draws the same road on to the grounds)
 const SIGN_W := 3.6
-const SIGN_SIDE := -5.3                # across the branch (its right = +); the board spans SIGN_SIDE +- SIGN_W/2
+const SIGN_SIDE := -5.6                # across the branch (its right = +); the board spans SIGN_SIDE +- SIGN_W/2
 const SIGN_CLEAR := 3.5                # the board's near end from the branch's centre (the road is 3 m each side)
 
 ## The drawn branch (every "AuctionFork" ribbon under `root`: the trail's survey and the town's) shown or put away. The auction road room

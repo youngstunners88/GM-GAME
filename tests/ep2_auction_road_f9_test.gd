@@ -87,7 +87,12 @@ func _foot() -> void:
 	check("the lake's ground is built", mi != null and mi.mesh != null)
 	if mi == null or mi.mesh == null:
 		return
-	var verts: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var arrays: Array = mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+	if idx.is_empty():
+		idx.resize(verts.size())
+		for i in verts.size(): idx[i] = i
 	# west edge (22-46 m of hill at the grid edge): beside every sampled point a foot reaches the desert floor outside the grid
 	var cliffs: Array = []
 	for z in [-50.0, 0.0, 50.0, 100.0, 150.0, 200.0]:
@@ -107,6 +112,48 @@ func _foot() -> void:
 		if v.z > 210.5:
 			north_low = minf(north_low, v.y)
 	check("and on its north edge (down to %.2f m)" % north_low, north_low <= 0.0)
+	# the foot lies outside the grid, where the samplers above cannot see it: no foot triangle may rise over the trail (centre and 4 m
+	# either side) or the road to the grounds (its whole strip), all in the lake's own frame
+	var inv: Transform3D = Ep2LakeRoad.lake_xform().affine_inverse()
+	var probes: Array = []                                   # [Vector2 in the lake frame, label]
+	var tp: PackedVector3Array = Ep2LakeRoad.smooth(Ep2LakeRoad.POINTS, 1.5)
+	for i in range(1, tp.size()):
+		var t: Vector3 = (tp[i] - tp[i - 1]).normalized()
+		for off in [-4.0, 0.0, 4.0]:
+			var q: Vector3 = inv * (tp[i] + Vector3(t.z, 0, -t.x) * off)
+			probes.append([Vector2(q.x, q.z), "trail"])
+	var fwd := Vector3(sin(AuctionRoadChamber.ROAD_YAW), 0, cos(AuctionRoadChamber.ROAD_YAW))
+	var rgt := Vector3(cos(AuctionRoadChamber.ROAD_YAW), 0, -sin(AuctionRoadChamber.ROAD_YAW))
+	var rs: float = AuctionRoadChamber.START_S
+	while rs <= AuctionRoadChamber.PORCH_S:
+		for off in [-AuctionRoadChamber.ROAD_HALF, 0.0, AuctionRoadChamber.ROAD_HALF]:
+			var q: Vector3 = inv * (fwd * rs + rgt * off + Ep2LakeRoad.fork_point())
+			probes.append([Vector2(q.x, q.z), "road"])
+		rs += 4.0
+	var over: Array = []
+	var foot_tris: int = 0
+	for i in range(0, idx.size() - 2, 3):
+		var a: Vector3 = verts[idx[i]]
+		var b: Vector3 = verts[idx[i + 1]]
+		var c: Vector3 = verts[idx[i + 2]]
+		var inside_grid := func(v: Vector3) -> bool: return v.x > -130.01 and v.x < 170.01 and v.z > -100.01 and v.z < 210.01
+		if inside_grid.call(a) and inside_grid.call(b) and inside_grid.call(c):
+			continue
+		foot_tris += 1
+		var lo := Vector2(minf(a.x, minf(b.x, c.x)), minf(a.z, minf(b.z, c.z)))
+		var hi := Vector2(maxf(a.x, maxf(b.x, c.x)), maxf(a.z, maxf(b.z, c.z)))
+		for pr in probes:
+			var q: Vector2 = pr[0]
+			if q.x < lo.x or q.x > hi.x or q.y < lo.y or q.y > hi.y:
+				continue
+			var bc: Vector3 = _bary(q, a, b, c)
+			if bc.x < -0.001 or bc.y < -0.001 or bc.z < -0.001:
+				continue
+			var y: float = a.y * bc.x + b.y * bc.y + c.y * bc.z
+			if y > 0.06:
+				over.append("%s at %s: %.2f m" % [pr[1], q, y])
+	check("the hills' foot (%d triangles) never rises over the trail or the road to the grounds" % foot_tris, foot_tris > 100 and over.is_empty(),
+		str(over.slice(0, 6)))
 	# no grid vertex moved: inside the grid the mesh is exactly the landform (the lake seen from inside is unchanged)
 	var moved: int = 0
 	var n: int = 0
@@ -184,6 +231,12 @@ func _road() -> void:
 			hi = maxf(hi, s)
 		span_ok = lo <= AuctionRoadChamber.START_S and hi >= AuctionRoadChamber.ARRIVE_S
 	check("one road: the branch's own dirt track (lake_road.gdshader), unbroken from the fork to the gate", shader_ok and span_ok)
+	var tint: Variant = (strip.material_override as ShaderMaterial).get_shader_parameter("dust_tint") if shader_ok else null
+	var lum := func(v: Vector3) -> float: return v.x * 0.299 + v.y * 0.587 + v.z * 0.114
+	var desert: float = lum.call(Vector3(0.80, 0.59, 0.36))
+	check("the road reads against the desert: packed earth at least 15% darker than the desert's dust, with ruts", tint is Vector3
+		and lum.call(tint) <= desert * 0.85 and float((strip.material_override as ShaderMaterial).get_shader_parameter("rut_dark")) >= 0.15,
+		"tint %s" % str(tint))
 	# the trail's drawn branch goes when the road room adopts the trail, and comes back with it
 	var trail: Node3D = FAKE_TRAIL.new()
 	add_child(trail)
@@ -268,3 +321,15 @@ func _skip(m: Node, road: Node) -> bool:
 		if path.contains(allowed):
 			return true
 	return false
+
+
+func _bary(p: Vector2, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var v0 := Vector2(b.x - a.x, b.z - a.z)
+	var v1 := Vector2(c.x - a.x, c.z - a.z)
+	var v2 := Vector2(p.x - a.x, p.y - a.z)
+	var den: float = v0.x * v1.y - v1.x * v0.y
+	if absf(den) < 1e-9:
+		return Vector3(-1, -1, -1)
+	var v: float = (v2.x * v1.y - v1.x * v2.y) / den
+	var w: float = (v0.x * v2.y - v2.x * v0.y) / den
+	return Vector3(1.0 - v - w, v, w)

@@ -28,7 +28,10 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageStat
 
 INSIDE_SHARE = 0.72      # one colour bucket covering this share of the frame
-CROWN_FILLED_MIN = 0.55  # a full oak crown box: at least this share is leaves/limbs, not sky
+# a full oak crown box: at least this share is leaves/limbs, not sky. Calibrated 2026-12-09 by tools/ep2_shots/f9_oak_coverage.tscn (the
+# crown rendered with and without the tree, exact): a whole, solid landmark oak covers 0.22-0.50 of its own box (the box takes in the sky
+# around the dome), and this sky-contrast read gives 0.35-0.60 for it at dusk. The old 0.55 came from crops in the wrong pixel space.
+CROWN_FILLED_MIN = 0.30
 POP = 0.18               # a step in the filled share between two frames 10 m apart
 GATE_DIST = 160.0        # the brief: "from 150 m down to the gate" (+ margin)
 
@@ -53,6 +56,8 @@ def crown_filled(img: Image.Image, rect: list[int]) -> float | None:
     x0, y0, x1, y1 = max(0, rect[0]), max(0, rect[1]), min(w - 1, rect[2]), min(h - 1, rect[3])
     if x1 - x0 < 6 or y1 - y0 < 6:
         return None
+    if rect[0] <= 0 or rect[1] <= 0 or rect[2] >= w - 1:
+        return None                                      # the crown runs off the frame: no sky strip above it to read against
     # the sky reference: a strip just above the crown box (or the top rows when the box touches the top)
     ry0 = max(0, y0 - max(6, (y1 - y0) // 6))
     ref = img.crop((x0, ry0, x1, max(ry0 + 3, y0))) if y0 > 3 else img.crop((x0, 0, x1, 3))
@@ -93,6 +98,12 @@ def main() -> int:
         for oak in fr.get("oaks", []):
             near = lod_far <= 0.0 or oak["dist_m"] < lod_far
             rect = oak["rect"] if near else oak.get("rect_far", [])
+            # the boxes are in the camera viewport's pixels (1280x720 under the project's stretch when the ride.json predates "view");
+            # the PNG is the window's: scale them, or a 640x360 ride measures the wrong pixels (found 2026-12-09)
+            vw, vh = fr.get("view", [1280, 720])
+            if rect and (vw, vh) != img.size:
+                rect = [round(rect[0] * img.size[0] / vw), round(rect[1] * img.size[1] / vh),
+                        round(rect[2] * img.size[0] / vw), round(rect[3] * img.size[1] / vh)]
             share = crown_filled(img, rect)
             if share is None:
                 continue

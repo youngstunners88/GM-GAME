@@ -27,6 +27,8 @@ const ROAD_FROM_S := -12.0                         # the drawn road: from just b
 const ROAD_TO_S := ARRIVE_S + 40.0                 # ... to the grounds' own yard past the gate
 const CLAIM_S := 130.0                             # the claim wagon across the road
 const CLAIM_TALK_R := 9.0
+const ROAD_DUST_TINT := Vector3(0.58, 0.40, 0.25)    # the road to the gate: packed earth, darker and browner than the desert (F9)
+const ROAD_RUT_DARK := 0.24
 const WAGON_D := 0.4                               # the claim wagon's centre off the road's line; it rolls WAGON_ROLL m aside after the papers
 const WAGON_ROLL := 7.5
 const WAGON_HALF := Vector2(2.6, 2.4)              # its solid footprint, half extents (s, d), with half a horse's width
@@ -340,7 +342,13 @@ func _ground() -> void:
 	while rs <= ROAD_TO_S:
 		pts.append(at(rs))
 		rs += 4.0
-	var road: MeshInstance3D = Ep2LakeRoad.ribbon(_visuals, pts, Ep2LakeRoad.BRANCH_W, Ep2LakeRoad.dirt_road_material(), 0.021)
+	var road_mat: ShaderMaterial = Ep2LakeRoad.dirt_road_material()
+	# a wagon road packed darker than the desert it crosses, with wheel ruts, so it reads as a road to the gate (the trail's pale dust
+	# alone vanished into the plain); eased in over its first 30 m from the trail's own dust, so the fork has no colour seam
+	road_mat.set_shader_parameter("dust_tint", ROAD_DUST_TINT)
+	road_mat.set_shader_parameter("rut_dark", ROAD_RUT_DARK)
+	road_mat.set_shader_parameter("tint_ramp", 30.0 / (ROAD_TO_S - ROAD_FROM_S))
+	var road: MeshInstance3D = Ep2LakeRoad.ribbon(_visuals, pts, Ep2LakeRoad.BRANCH_W, road_mat, 0.021)
 	road.name = "AuctionRoad"
 	var water := MeshInstance3D.new()                 # Logan's still water behind the road's first metre: the lake he just left
 	water.name = "LakeBehind"

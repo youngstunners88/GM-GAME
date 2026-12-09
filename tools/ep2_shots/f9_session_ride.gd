@@ -209,6 +209,9 @@ func _shot(r: Node, p: Vector3) -> void:
 	if road == null and _s.get("_pb_node") is AuctionRoadChamber: road = _s.get("_pb_node")
 	if r is AuctionRoadChamber: road = r
 	var cam: Camera3D = r.get("_camera")
+	if cam != null:
+		var vs: Vector2 = cam.get_viewport().get_visible_rect().size      # the crown boxes are in the camera's viewport; the PNG is the window's
+		row["view"] = [roundi(vs.x), roundi(vs.y)]
 	if road != null and road.house() != null and cam != null:
 		for oak in road.house().oaks:
 			var o := oak as Node3D
