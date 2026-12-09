@@ -10,3 +10,7 @@
 3. **F13 gate guards' golden Thompsons** — port arms, or low ready?
 
 Answers: _pending_
+
+Note 2026-12-09 (F9): his FIX_THE_SHIT_1 text already gives the rule - "If the mountain stays fixed then we can make it a tunnel
+... but if the mountain is misplaced then fix this". F9 proceeds on that rule (find the mountain, classify it); an answer here
+still wins. Measurements: `f9_findings/README.md`.
