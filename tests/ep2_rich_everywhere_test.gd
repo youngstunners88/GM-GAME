@@ -169,10 +169,10 @@ func _ready() -> void:
 							shakes[key] = int(shakes.get(key, 0)) + 1
 							if not shakes.has(key + "@"): shakes[key + "@"] = "%.2f s %s" % [t, why]
 						shakes[key + "#last"] = f
-		if OS.has_environment("RICH_DUMP") and phase == "intro" and intro != null and intro.stage in [Ep2ArmoryIntro.Stage.SHARPS_SETDOWN, Ep2ArmoryIntro.Stage.SHARPS_BACK, Ep2ArmoryIntro.Stage.SHARPS_TALK]:
+		if OS.has_environment("RICH_DUMP") and ((phase == "intro" and intro != null and intro.stage in [Ep2ArmoryIntro.Stage.SHARPS_SETDOWN, Ep2ArmoryIntro.Stage.SHARPS_BACK, Ep2ArmoryIntro.Stage.SHARPS_TALK]) or (phase == "after" and int(frames.get("after", 0)) < 90)):
 			var ikr: Ep2ArmIK = sk.get_node_or_null("CaseReachRight") as Ep2ArmIK
 			var ap2: AnimationPlayer = rich.anim_player()
-			var dl := "    DUMP %.2f %s st=%.2f anim=%s@%.2f" % [t, Ep2ArmoryIntro.Stage.keys()[intro.stage], intro.stage_time(), ap2.current_animation, ap2.current_animation_position]
+			var dl := "    DUMP %.2f %s st=%.2f anim=%s@%.2f spd=%.2f why=%s" % [t, Ep2ArmoryIntro.Stage.keys()[intro.stage] if intro != null else "-", intro.stage_time() if intro != null else -1.0, ap2.current_animation, ap2.current_animation_position, ap2.speed_scale, why]
 			if ikr != null: dl += " rw=%.2f inf=%.1f lean=%.2f" % [ikr.reach_weight, ikr.influence, ikr.spine_lean]
 			var pin: Ep2PoseInertia = sk.get_node_or_null("PoseInertia") as Ep2PoseInertia
 			if pin != null: dl += " cut=%s own=%d off=%.1f@%s" % [str(pin.dbg_cut), pin.dbg_own, pin.dbg_off_deg, pin.dbg_off_bone]
