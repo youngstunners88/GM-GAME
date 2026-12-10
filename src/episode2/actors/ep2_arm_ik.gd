@@ -35,6 +35,26 @@ const LEAN_SPRING := 30.0
 ## The price of bending (per rad^2) against the target staying past the easy reach (per m^2): the reach is bought with lean where a
 ## radian of lean brings the shoulder 20+ cm nearer, and mostly left to the straightening arm where it brings it a few cm.
 const LEAN_COST := 0.01
+## HEAD KEEP-OUT (founder 2026-12-10, "fix the way he holds the rifle"): slabs the head must stay `keep_out_clear` metres clear of - each
+## a segment (world; `keep_out_segs` holds them in pairs a, b) swept along `keep_out_axis`, e.g. a glass lid from its hinge to its near
+## edge, where it stands now and where it will stand a moment later (so he draws his head back as it comes, not when it arrives). The
+## auto lean is capped (and the drawn lean with it) so the head bone, and a point `keep_out_crown` metres up the head (his hat), keep
+## that gap: bent into the Sharps case for the grip his hat went through the open lid, and as he drew the lid shut its edge swept through
+## his head (0.0 cm, measured: tools/ep2_shots/rich_sharps_hold_views head_lid_cm). 0 = off. `head_bone` names the rig's head bone.
+var keep_out_clear: float = 0.0
+var keep_out_segs: PackedVector3Array = PackedVector3Array()
+var keep_out_axis: Vector3 = Vector3.ZERO
+var keep_out_crown: float = 0.15
+## The head's real outline for the keep-out (head-bone frame, metres: a hat's brim and crown); empty = the head bone and the crown point.
+var keep_out_points: PackedVector3Array = PackedVector3Array()
+var head_bone: String = ""
+## The most lean the keep-out allowed on the last solve (radians; INF = no cap).
+var lean_cap: float = INF
+## How fast (rad/s) the look-ahead cap may bring his lean down.
+const LEAN_CAP_RATE := 2.4
+var _cap_eased: float = INF
+var _cap_frame: int = -1
+var _segs_used: int = 0
 var _lean_drawn: float = 0.0
 var _lean_v: float = 0.0
 var _lean_frame: int = -1
@@ -108,8 +128,20 @@ func _process_modification() -> void:
 		return
 	var inv_xf: Transform3D = sk.global_transform.affine_inverse()
 	lean_used = spine_lean
+	lean_cap = INF
 	if lean_max > spine_lean:
-		lean_used = _eased_lean(_auto_lean(sk, inv_xf, a, f, h, rw))
+		var want: float = _auto_lean(sk, inv_xf, a, f, h, rw)
+		# the keep-out: the slab as it stands now caps the lean outright; where it will stand (the later pairs) caps it too, but that cap
+		# comes down at most LEAN_CAP_RATE - he starts to straighten as the lid starts to come, at a man's pace (capped only on arrival his
+		# lean fell 0.2 rad in a frame and his arm and spine jumped 7-9 deg, measured)
+		var upto: float = maxf(want, _lean_drawn)
+		var cap_now: float = _keep_out_lean(sk, inv_xf, upto, 2)
+		lean_cap = minf(cap_now, _eased_cap(_keep_out_lean(sk, inv_xf, upto, keep_out_segs.size())))
+		lean_used = _eased_lean(minf(want, lean_cap))
+		if lean_used > cap_now:                                   # the spring's lag never carries the head into the slab
+			lean_used = maxf(cap_now, spine_lean)
+			_lean_drawn = lean_used
+			_lean_v = minf(_lean_v, 0.0)
 	elif _lean_drawn > spine_lean + 0.001 or absf(_lean_v) > 0.01:
 		lean_used = _eased_lean(spine_lean)
 	else:
@@ -306,6 +338,23 @@ static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> voi
 	sk.set_bone_pose_rotation(bone, (pb.inverse() * nb).get_rotation_quaternion())
 
 
+## The look-ahead cap as drawn this frame: it rises at once, and comes down from the lean he has at most LEAN_CAP_RATE (once per frame).
+func _eased_cap(cap: float) -> float:
+	var frame: int = Engine.get_process_frames()
+	if frame == _cap_frame:
+		return _cap_eased
+	_cap_frame = frame
+	var dt: float = get_process_delta_time()
+	if dt <= 0.0:
+		dt = 1.0 / 60.0
+	if cap >= _cap_eased:
+		_cap_eased = cap
+	else:
+		var from: float = minf(_cap_eased, maxf(_lean_drawn, spine_lean))
+		_cap_eased = maxf(cap, from - LEAN_CAP_RATE * dt)
+	return _cap_eased
+
+
 ## The auto lean drawn this frame: a critically damped spring (LEAN_SPRING) toward `want`, stepped once per drawn frame.
 func _eased_lean(want: float) -> float:
 	# once per drawn frame: the skeleton can run its modifiers more than once a frame (two physics ticks per frame), and stepping the
@@ -406,6 +455,70 @@ func _auto_lean(sk: Skeleton3D, inv_xf: Transform3D, a: int, f: int, h: int, rw:
 	if g <= 0.0:
 		return spine_lean
 	return spine_lean + clampf(g * d0 / (g * g + LEAN_COST), 0.0, span)
+
+
+## The most lean (radians, between spine_lean and `upto`) that keeps the head and the hat's crown `keep_out_clear` clear of the keep-out
+## slab; `upto` itself when it already does or the keep-out is off; spine_lean when even upright the head is inside the clearance (the
+## lean cannot help there). Leaning in brings the head toward the slab, so the gap falls with the lean: bisected.
+func _keep_out_lean(sk: Skeleton3D, inv_xf: Transform3D, upto: float, segs: int) -> float:
+	_segs_used = mini(segs, keep_out_segs.size())
+	if keep_out_clear <= 0.0 or head_bone == "" or upto <= spine_lean or _segs_used < 2:
+		return INF
+	var hb: int = sk.find_bone(head_bone)
+	var ax: Array = _lean_axis(sk, inv_xf)
+	var sp: PackedInt32Array = _spine_bones(sk)
+	if hb < 0 or ax.is_empty() or sp.size() < 2:
+		return INF
+	var axis: Vector3 = ax[0]
+	var p1: Vector3 = sk.get_bone_global_pose(sp[0]).origin
+	var p2: Vector3 = sk.get_bone_global_pose(sp[1]).origin
+	var hx: Transform3D = sk.get_bone_global_pose(hb)
+	var unit: float = maxf(sk.global_transform.basis.get_scale().y, 1e-4)
+	var pts := PackedVector3Array()
+	if keep_out_points.is_empty():
+		pts.append(hx.origin)
+		pts.append(hx.origin + hx.basis.y.normalized() * (keep_out_crown / unit))
+	else:
+		for q in keep_out_points:
+			pts.append(hx * (q / unit))                          # head-bone metres -> skeleton space (the bone's frame carries no scale)
+	if _keep_out_gap(sk, axis, p1, p2, pts, upto) >= keep_out_clear:
+		return upto
+	var lo: float = spine_lean
+	if _keep_out_gap(sk, axis, p1, p2, pts, lo) < keep_out_clear:
+		return spine_lean
+	var hi: float = upto
+	for _i in 12:
+		var mid: float = (lo + hi) * 0.5
+		if _keep_out_gap(sk, axis, p1, p2, pts, mid) >= keep_out_clear:
+			lo = mid
+		else:
+			hi = mid
+	return lo
+
+
+## The head outline's gap to the keep-out slabs (metres, the smallest) with the spine leaned `l`.
+func _keep_out_gap(sk: Skeleton3D, axis: Vector3, p1: Vector3, p2: Vector3, pts: PackedVector3Array, l: float) -> float:
+	var r: Basis = Basis(axis, -l * 0.5 * influence)
+	var p2r: Vector3 = p1 + r * (p2 - p1)
+	var gap: float = INF
+	for q in pts:
+		var qr: Vector3 = p2r + r * ((p1 + r * (q - p1)) - p2r)
+		gap = minf(gap, _slab_gap(sk.global_transform * qr))
+	return gap
+
+
+## A world point's distance to the nearest keep-out segment, measured across `keep_out_axis` (the slabs run along it).
+func _slab_gap(p: Vector3) -> float:
+	var ax: Vector3 = keep_out_axis.normalized() if keep_out_axis.length_squared() > 1e-8 else Vector3.ZERO
+	var best: float = INF
+	for i in range(0, _segs_used - 1, 2):
+		var ab: Vector3 = keep_out_segs[i + 1] - keep_out_segs[i]
+		var ap: Vector3 = p - keep_out_segs[i]
+		ab -= ax * ab.dot(ax)
+		ap -= ax * ap.dot(ax)
+		var k: float = clampf(ap.dot(ab) / maxf(ab.length_squared(), 1e-8), 0.0, 1.0)
+		best = minf(best, (ap - ab * k).length())
+	return best
 
 
 ## How far (skeleton units) the target stands past the easy reach with the spine leaned `l`.

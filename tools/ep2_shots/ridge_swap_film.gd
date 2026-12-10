@@ -145,6 +145,9 @@ func _ready() -> void:
 		var now: Ep2Interlude = root.get_active() as Ep2Interlude
 		if now != ch:
 			swap_f = f
+			# the new room is stepped by this loop from now on: its own physics ticks during the slow render of this frame moved him on
+			# three steps (17 cm) before the first ridge frame was drawn - a jump the game never has (measured 2026-12-10)
+			now.set_physics_process(false)
 		var p2: Vector3 = now.get_player_position()
 		var at2: Vector3 = p2 if now is RiverCoverChamber else p2 + RiverCoverChamber.LAKE_OFFSET
 		walked += Vector2(at2.x - at.x, at2.z - at.z).length()

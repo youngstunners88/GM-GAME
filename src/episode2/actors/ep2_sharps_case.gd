@@ -26,7 +26,7 @@ const NEAR_PANE := 2.362                 # x of the inner face of the case's gla
 const REST_ROLL := -PI / 2.0             # about its length (+z, muzzle): its top (+y) to the far side (+x), its right side (-x) up
 const NEAR_GAP := 0.015                  # m between the rifle and the near pane
 const LIFT := 0.22                       # how far the rifle rises before it turns to his chest: its lowest point clears the case top by 2 cm
-const LID_OPEN := 1.0                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
+const LID_OPEN := 1.45                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
                                          # 75 degrees it swung out of New Rich's reach and moved ahead of his hand (2026-11-21, 0.26 m short)
 const PULL := Vector3(2.36, CASE_TOP + 0.005, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
 const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: between the counter's end and the case (7 cm nearer for New Rich's reach, 2026-11-21;
@@ -38,7 +38,7 @@ const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: b
 const LEAN_MAX := 0.75
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
 const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 3.05}   # founder 2026-12-10 (low case): to_chest 2.9 -> 3.05 (the carry out moved the rifle 6.7 cm a frame); F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
-const BACK := {"to_case": 1.95, "down": 2.55, "to_pull": 3.15, "lid": 3.65, "let_go": 4.73}   # founder 2026-12-10 (low case): to_case 1.0 -> 1.95 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO; at 1.3 the rifle moved 10.7 cm a frame); every later step and the stage keep their lengths (+0.95 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
+const BACK := {"to_case": 1.95, "down": 2.55, "to_pull": 3.15, "lid": 3.75, "let_go": 4.73}   # founder 2026-12-10 (head clear of the lid): lid 3.65 -> 3.75, the closing starts slow (_lid_planned)   # founder 2026-12-10 (low case): to_case 1.0 -> 1.95 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO; at 1.3 the rifle moved 10.7 cm a frame); every later step and the stage keep their lengths (+0.95 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved
@@ -52,6 +52,8 @@ var _xf: Transform3D = Transform3D.IDENTITY      # building -> world
 var _hinge: Vector3 = Vector3(2.85, CASE_TOP, -5.2)
 var _rest: Transform3D = Transform3D.IDENTITY    # the rifle's grip frame in the case (world)
 var _rich: Ep2TownFolk = null
+var _stage_t: float = -1.0               # the lift's / put-back's stage second this frame (-1: neither) - the lid's look-ahead
+var _stage_back: bool = false
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK
 var _from_hand: Transform3D = Transform3D.IDENTITY   # where the rifle was when he let go of it (the put-back starts there)
 var _played: String = ""
@@ -141,6 +143,10 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 				return
 			names.append(sk.get_bone_name(b))
 		ik.bone_names = names
+		var head: int = SOLVE._find(sk, "Head")
+		if head >= 0:
+			ik.head_bone = sk.get_bone_name(head)
+			ik.keep_out_points = PackedVector3Array(HAT_HULL)
 		ik.influence = 0.0
 		ik.reach_weight = 0.0
 		ik.coherent = true                       # F4: no twist flips (see Ep2ArmIK.coherent)
@@ -274,6 +280,7 @@ func update(stage: int, t: float) -> void:
 
 
 func _update_stage(stage: int, t: float) -> void:
+	_stage_t = -1.0
 	match stage:
 		Stage.SHARPS_SETDOWN:
 			_setdown(t)
@@ -331,7 +338,27 @@ func _release_held(at: Vector3) -> void:
 		prop.set_meta("set_down", true)
 
 
+## The lid's angle at stage second `t` of the stage now playing (the lift or the put-back), as _out / _back set it.
+func _lid_planned(t: float) -> float:
+	if _stage_back:
+		if t < BACK["to_pull"]:
+			return LID_OPEN
+		if t < BACK["lid"]:
+			# slow first (u^1.5): he draws the lid toward him while he straightens, then it comes down - an even ease brought its edge to
+			# where his head was bent before his head could leave (the grab needs his lean; the lid at 1.0 rad needs him upright)
+			return LID_OPEN * (1.0 - _ease(pow((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"]), 1.5)))
+		return 0.0
+	if t < OUT["to_pull"]:
+		return 0.0
+	if t < OUT["lid"]:
+		return LID_HAND * _ease((t - OUT["to_pull"]) / (OUT["lid"] - OUT["to_pull"]))
+	var u: float = clampf((t - OUT["lid"]) / LID_SWING_S, 0.0, 1.0)
+	return lerpf(LID_HAND, LID_OPEN, 1.0 - (1.0 - u) * (1.0 - u))     # swinging on by itself, slowing to its rest
+
+
 func _out(t: float) -> void:
+	_stage_t = t
+	_stage_back = false
 	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
 	# FIX THE SHIT 2 round 2 (founder 2026-12-09 "the Sharps lesson was never fixed"): his body goes over to the held clip (SharpsCounter) as
 	# the rifle comes out of the case, while BOTH hands are still solved onto it - not at the chest, where the cut began exactly as the arms
@@ -353,15 +380,14 @@ func _out(t: float) -> void:
 		_set_lid(0.0)
 		_arms(_ease(t / OUT["to_pull"]), _pull_wrist(0.0), 0.0, Vector3.ZERO)
 	elif t < OUT["lid"]:
-		var k: float = _ease((t - OUT["to_pull"]) / (OUT["lid"] - OUT["to_pull"]))
-		_set_lid(LID_OPEN * k)
+		_set_lid(_lid_planned(t))
 		_arms(1.0, _pull_wrist(lid_angle), 0.0, Vector3.ZERO)
 	elif t < OUT["to_grip"]:
-		_set_lid(LID_OPEN)
+		_set_lid(_lid_planned(t))                       # let go at LID_HAND, it swings on to rest at LID_OPEN
 		var k: float = _ease((t - OUT["lid"]) / (OUT["to_grip"] - OUT["lid"]))
-		_arms(1.0, _pull_wrist(LID_OPEN).lerp(grip_wrist, k), 0.0, Vector3.ZERO, k, _rest)
+		_arms(1.0, _pull_wrist(LID_HAND).lerp(grip_wrist, k), 0.0, Vector3.ZERO, k, _rest)
 	elif t < OUT["lift"]:
-		_set_lid(LID_OPEN)
+		_set_lid(_lid_planned(t))
 		var k: float = _ease((t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"]))
 		# straight up out of the low case, LEVEL (founder 2026-12-10: turned as it rose, its butt went down through the near pane, 9 cm)
 		_carry_from_set = false
@@ -434,9 +460,31 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
 
+## Founder 2026-12-10: how near (m) his head and his hat's crown may come to the glass lid (Ep2ArmIK keep-out). Bent into the case for
+## the grip, his hat went through the open lid's near edge, and drawing the lid shut swept its edge through his head (0.0 cm, measured).
+const HEAD_CLEAR := 0.03
+## Rich's head and hat as the keep-out sees them: the extreme points of the skin his Head bone carries (7433 vertices, head-bone frame,
+## metres; tools/ep2_shots/rich_sharps_hold_views HEAD_HULL, 2026-12-10) - the brim reaches 19 cm round the bone, the crown 28 cm up.
+## One point 15 cm up the head said 8 cm clear while the brim touched the lid (0.0 cm against the real skin, measured).
+const HAT_HULL: Array = [
+	Vector3(0.112, 0.280, -0.037), Vector3(0.194, 0.014, -0.108), Vector3(0.194, 0.019, -0.111), Vector3(0.178, 0.186, -0.012), Vector3(0.094, 0.135, 0.136), Vector3(0.146, 0.172, 0.086),
+	Vector3(-0.068, 0.033, 0.157), Vector3(0.005, 0.076, 0.167), Vector3(0.026, 0.095, 0.166), Vector3(-0.126, -0.004, 0.108), Vector3(-0.110, 0.006, 0.128), Vector3(-0.114, 0.161, 0.088),
+	Vector3(-0.164, -0.013, -0.018), Vector3(-0.146, 0.160, 0.025), Vector3(-0.154, 0.007, -0.070), Vector3(-0.090, 0.064, -0.144), Vector3(-0.083, 0.190, -0.077), Vector3(-0.066, 0.076, -0.154),
+	Vector3(0.001, 0.125, -0.166), Vector3(0.049, 0.151, -0.159), Vector3(0.185, 0.006, -0.121), Vector3(0.188, 0.022, -0.118), Vector3(0.117, 0.179, -0.126)]
+const HEAD_AHEAD_S := 0.12               # s: he keeps clear of where the lid will be this far ahead
+const HEAD_AHEAD_N := 5
+## Founder 2026-12-10: his hand lifts the lid this far (the reach the F4 timings were made for: at LID_OPEN all the way his arm swung
+## 16.4 deg a frame and the pull rose 3.7 cm out of his hand), then lets go and the lid swings on to rest open at LID_OPEN by itself
+## over LID_SWING_S, while his hand goes to the grip.
+const LID_HAND := 1.0
+const LID_SWING_S := 0.35
+const LID_THICK := 0.014                # the lid slab's thickness (build_armory2.py)
+const LID_NEAR_X := 2.35                 # the lid's near (Rich's) edge, building frame, closed (build_armory2.py: the lid slab 2.35..2.85)
 const PULL_ARC := 0.18                   # m: how far out in front of him the hand's way up to the lid bows
 
 func _back(t: float) -> void:
+	_stage_t = t
+	_stage_back = true
 	_set_lid(LID_OPEN if t < BACK["to_pull"] else lid_angle)
 	# the put-back is the lift in reverse, phase for phase: his body shows the lift's matching moment (an unaligned reversed clip had him
 	# bent into the case while his hand went up to the lid). Round 2: from the stage's first frame, the cut eased by the inertia layer: it
@@ -478,8 +526,7 @@ func _back(t: float) -> void:
 		_arms(1.0, path, 0.0, Vector3.ZERO, 1.0 - k, _rest)
 	elif t < BACK["lid"]:
 		rifle.global_transform = _rest
-		var k: float = _ease((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"]))
-		_set_lid(LID_OPEN * (1.0 - k))
+		_set_lid(_lid_planned(t))
 		_arms(1.0, _pull_wrist(lid_angle), 0.0, Vector3.ZERO)
 	else:
 		rifle.global_transform = _rest
@@ -644,6 +691,18 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 				ik.lean_toward = right_at                          # kept while a lean straightens after the reach (never toward ZERO)
 			ik.spine_lean = 0.0
 			ik.lean_max = LEAN_MAX * ik.reach_weight
+			# founder 2026-12-10: his head and hat stay HEAD_CLEAR clear of the glass lid as it stands (hinge -> near edge, along the hinge)
+			# - where it stands now and where it will stand over the next HEAD_AHEAD_S (he draws back as the closing lid comes; capped only
+			# as it arrived, his lean fell 0.2 rad in a frame and his arm and spine jumped 7-9 deg, measured)
+			ik.keep_out_clear = HEAD_CLEAR
+			var segs := PackedVector3Array()
+			for i in HEAD_AHEAD_N + 1:
+				var ang: float = _lid_planned(_stage_t + HEAD_AHEAD_S * float(i) / float(HEAD_AHEAD_N)) if _stage_t >= 0.0 else lid_angle
+				var rot := Basis(Vector3(0, 0, 1), -ang)       # the slab's inner face (toward him once it is open), LID_THICK under its top
+				segs.append(_xf * (_hinge + rot * Vector3(0.0, -LID_THICK, 0.0)))
+				segs.append(_xf * (_hinge + rot * (Vector3(LID_NEAR_X, _hinge.y - LID_THICK, _hinge.z) - _hinge)))
+			ik.keep_out_segs = segs
+			ik.keep_out_axis = _xf.basis * Vector3(0, 0, 1)
 			# F4: the right hand turned as it holds the rifle at `held_at` (the held clip's own grip on it), weight `hold`
 			ik.hand_weight = hold if _rich != null and _rich.has_meta("sharps_hand_transform") else 0.0
 			if ik.hand_weight > 0.0:

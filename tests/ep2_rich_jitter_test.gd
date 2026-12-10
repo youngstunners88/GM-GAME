@@ -7,6 +7,7 @@ extends Node
 
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
+const LID_GAP_MIN_CM := 1.5
 const BONES := ["Hips", "Spine2", "Head", "LeftHand", "RightHand", "RightForeArm", "RightArm"]
 ## Per-frame limits at 30 fps (the skill's starting numbers): a hand or the head may turn 8 deg a frame (240 deg/s), hips 5.
 ## A POP: a frame's turn/move SPIKE_K times the median of its four neighbours' and over the floor (smooth fast motion is not a pop).
@@ -78,6 +79,10 @@ func _ready() -> void:
 		CONNECT_DEFERRED)
 	var back_take_worst: float = 0.0
 	var back_take_n: int = 0
+	var lid_gap_min: float = INF                 # founder 2026-12-10: his head / hat vs the open glass lid, cm
+	var lid_gap_at: String = ""
+	var lid_frames: int = 0
+	var head_skin: PackedVector3Array = []       # his head's and hat's skin, head-bone frame (the brim reaches 19 cm round the bone)
 	var frames: Array = []          # per frame: {t, stage, yaw, eye, bones{name: Transform3D in his frame}}
 	var t: float = 0.0
 	var started := false
@@ -125,6 +130,17 @@ func _ready() -> void:
 						back_take_worst = maxf(back_take_worst, off)
 						back_take_n += 1
 						rec["clip"] += " sp1_vs_take=%.1fdeg" % off
+		# his head and his hat's crown against the glass lid as it stands (bent in for the grip his hat went through the open lid, and drawing
+		# it shut swept its edge through his head: 0.0 cm, measured 2026-12-10 - Ep2ArmIK's keep-out caps his lean)
+		var cs = c.get("_case")
+		if cs != null and (intro.stage == S.SHARPS_REACH or intro.stage == S.SHARPS_BACK) and float(cs.lid_angle) > 0.01:
+			if head_skin.is_empty():
+				head_skin = Ep2SpatialFit.bone_local_points(rich.model, sk.get_bone_name(idx["Head"]), 0.5)
+			var gap: float = _head_lid_cm(cs, tap.world(idx["Head"]), head_skin)
+			lid_frames += 1
+			if gap < lid_gap_min:
+				lid_gap_min = gap
+				lid_gap_at = "%s %.2f s, lid %.2f rad" % ["lift" if intro.stage == S.SHARPS_REACH else "put-back", intro.stage_time(), float(cs.lid_angle)]
 		frames.append(rec)
 		if intro.stage == S.SHARPS_BACK and intro.stage_time() > Ep2ArmoryIntro.BACK_S - 0.1: break
 		if intro.stage >= S.GATLING_WALK: break
@@ -145,6 +161,8 @@ func _ready() -> void:
 			line += " rfX=%s raX=%s" % [str(rf.x.snapped(Vector3.ONE * 0.01)), str(ra.x.snapped(Vector3.ONE * 0.01))]
 			fa.store_line(line)
 	check("the intro ran on real frames from the counter to the put-back", frames.size() > 30 * 8, "%d frames" % frames.size())
+	check("his head and hat (their skin) stay clear of the open glass lid (>= %.1f cm, lift and put-back)" % LID_GAP_MIN_CM, lid_frames > 20 and lid_gap_min >= LID_GAP_MIN_CM,
+		"%d frames with the lid open, nearest %.1f cm (%s)" % [lid_frames, lid_gap_min, lid_gap_at])
 	check("the put-back body follows its take (the lift scrubbed backwards, not a frozen pose)", back_take_n > 30 and back_take_worst < 1.0, "%d frames, worst %.2f deg off the take" % [back_take_n, back_take_worst])
 	# ---- per-frame deltas, per bone (and the rifle in world space), then POPS: a frame whose turn or move is several times its
 	# neighbours' (the skill's definition - a snap, a flip, a cut), over a small floor; and a hard ceiling no motion of his may pass
@@ -255,3 +273,20 @@ func _mesh_centre(n: Node3D) -> Vector3:
 		acc += mi.global_transform * mi.get_aabb().get_center()
 		k += 1
 	return acc / float(k) if k > 0 else n.global_position
+
+
+## How near his head and hat (their real skin, `skin` in the head bone's frame) are to the case's glass lid as it stands, cm (0 = in it):
+## the lid's slab in its own frame (build_armory2.py: 2.35..2.85 across, 1.4 cm thick, 1.7 m long, hinged on the far edge).
+func _head_lid_cm(cs: Object, head: Transform3D, skin: PackedVector3Array) -> float:
+	var hinge: Vector3 = cs.get("_hinge")
+	var to_b: Transform3D = (cs.get("_xf") as Transform3D).affine_inverse()
+	var lid_inv: Transform3D = (Transform3D(Basis(Vector3(0, 0, 1), -float(cs.get("lid_angle"))), hinge) * Transform3D(Basis.IDENTITY, -hinge)).affine_inverse()
+	var cz: float = Ep2SharpsCase.CASE_CENTRE.z
+	var lo := Vector3(Ep2SharpsCase.LID_NEAR_X, hinge.y - 0.014, cz - 0.85)
+	var hi := Vector3(hinge.x, hinge.y, cz + 0.85)
+	var best: float = INF
+	var step: int = maxi(1, skin.size() / 800)
+	for i in range(0, skin.size(), step):
+		var l: Vector3 = lid_inv * (to_b * (head * skin[i]))
+		best = minf(best, (l - l.clamp(lo, hi)).length())
+	return best * 100.0

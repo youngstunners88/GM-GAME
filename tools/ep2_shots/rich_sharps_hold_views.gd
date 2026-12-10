@@ -162,6 +162,10 @@ func _measure() -> void:
 	# THE RIFLE NEVER PASSES THROUGH THE GLASS (founder 2026-11-07 "not tacky": the old glass box let the rifle through a closed case):
 	# deepest any point of the rifle's mesh lies inside the case's four glass walls or its lid, in cm (0 = clear)
 	row["glass_cm"] = _glass_depth(gun, gx)
+	row["head_lid_cm"] = _head_lid()
+	row["head_at"] = _head_at()
+	row["headmesh_lid_cm"] = _headmesh_lid()
+	row["hand_edge_cm"] = _hand_edge()
 	row["pane"] = _glass_pane
 	row["lowest_cm"] = _lowest(gun, gx)
 	row["grip_b"] = _rows_grip
@@ -202,6 +206,120 @@ var _gun_pts: Dictionary = {}           # gun instance id -> its mesh points in 
 ## How far the rifle is THROUGH the case glass, in cm (0 = clear): for each pane, the rifle's points within the pane's extent on both sides
 ## of it (a rifle across a pane below its top edge is through it) - the smaller of the two reaches past the pane is how far it is through -
 ## or a point inside the pane itself. Walls in the building frame (tools/ep2_blender/build_armory2.py), the lid as posed.
+## How near his head comes to the glass lid, cm (0 = in it): the head bone and his hat's crown (15 cm up the head) against the lid's
+## slab, wherever the lid stands. Bent into the case for the grip, his hat passes under the open lid's near edge.
+func _head_lid() -> float:
+	var cs = _c.get("_case")
+	if cs == null or _sk == null:
+		return -1.0
+	var top: float = float(cs._hinge.y)
+	var cz: float = Ep2SharpsCase.CASE_CENTRE.z
+	var to_b: Transform3D = (cs._xf as Transform3D).affine_inverse()
+	var lid_inv: Transform3D = (Transform3D(Basis(Vector3(0, 0, 1), -float(cs.lid_angle)), cs._hinge) * Transform3D(Basis.IDENTITY, -cs._hinge)).affine_inverse()
+	var lo := Vector3(2.35, top - 0.014, cz - 0.85)
+	var hi := Vector3(2.85, top, cz + 0.85)
+	var hx: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, "Head"))
+	var crown: Vector3 = hx.origin + hx.basis.y.normalized() * 0.15
+	var best: float = INF
+	for w in [hx.origin, crown]:
+		var l: Vector3 = lid_inv * (to_b * (w as Vector3))
+		best = minf(best, (l - l.clamp(lo, hi)).length())
+	return best * 100.0
+
+
+## His head's and hat's real skin (the vertices the Head bone carries, Ep2SpatialFit.bone_local_points) against the lid slab, cm.
+var _head_pts: PackedVector3Array = []
+func _headmesh_lid() -> float:
+	var cs = _c.get("_case")
+	if cs == null or _sk == null:
+		return -1.0
+	var hb: int = SOLVE._find(_sk, "Head")
+	if _head_pts.is_empty():
+		var rich = _c.get_rich()
+		_head_pts = Ep2SpatialFit.bone_local_points(rich.model, _sk.get_bone_name(hb), 0.5)
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		var u: float = _sk.global_transform.basis.get_scale().y
+		for q in _head_pts:
+			lo = lo.min(q * u)
+			hi = hi.max(q * u)
+		print("HEAD_PTS %d points, head-bone frame metres: min %s max %s" % [_head_pts.size(), str(lo), str(hi)])
+		# the hull's extreme points (head-bone frame, metres) toward 8 level directions at three heights' tilt, and straight up
+		var dirs: Array = [Vector3.UP]
+		for k in 8:
+			var a: float = TAU * float(k) / 8.0
+			for tilt in [-0.3, 0.0, 0.5]:
+				dirs.append(Vector3(cos(a), tilt, sin(a)).normalized())
+		var hull: String = ""
+		for d in dirs:
+			var best_p := Vector3.ZERO
+			var best_d := -INF
+			for q in _head_pts:
+				var dd: float = (q * u).dot(d)
+				if dd > best_d:
+					best_d = dd
+					best_p = q * u
+			hull += "Vector3(%.3f, %.3f, %.3f), " % [best_p.x, best_p.y, best_p.z]
+		print("HEAD_HULL ", hull)
+	var top: float = float(cs._hinge.y)
+	var cz: float = Ep2SharpsCase.CASE_CENTRE.z
+	var to_b: Transform3D = (cs._xf as Transform3D).affine_inverse()
+	var lid_inv: Transform3D = (Transform3D(Basis(Vector3(0, 0, 1), -float(cs.lid_angle)), cs._hinge) * Transform3D(Basis.IDENTITY, -cs._hinge)).affine_inverse()
+	var lo2 := Vector3(2.35, top - 0.014, cz - 0.85)
+	var hi2 := Vector3(2.85, top, cz + 0.85)
+	var hx: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(hb)
+	var best: float = INF
+	var step: int = maxi(1, _head_pts.size() / 600)
+	for i in range(0, _head_pts.size(), step):
+		var l: Vector3 = lid_inv * (to_b * (hx * _head_pts[i]))
+		best = minf(best, (l - l.clamp(lo2, hi2)).length())
+	return best * 100.0
+
+
+## His right hand's real skin (the hand bone's and every finger bone's vertices) against the lid's near edge (the pull's edge), cm: how
+## far his fingers are from the edge he is lifting or drawing shut.
+var _hand_pts: Dictionary = {}          # bone -> its skin points (bone frame)
+func _hand_edge() -> float:
+	var cs = _c.get("_case")
+	if cs == null or _sk == null:
+		return -1.0
+	if _hand_pts.is_empty():
+		var rich = _c.get_rich()
+		for b in _sk.get_bone_count():
+			var n: String = _sk.get_bone_name(b)
+			if n.contains("RightHand"):
+				var pts: PackedVector3Array = Ep2SpatialFit.bone_local_points(rich.model, n, 0.5)
+				if not pts.is_empty():
+					_hand_pts[b] = pts
+	var hinge: Vector3 = cs._hinge
+	var rot := Basis(Vector3(0, 0, 1), -float(cs.lid_angle))
+	var e0: Vector3 = (cs._xf as Transform3D) * (hinge + rot * (Vector3(Ep2SharpsCase.LID_NEAR_X, hinge.y, Ep2SharpsCase.CASE_CENTRE.z - 0.85) - hinge))
+	var e1: Vector3 = (cs._xf as Transform3D) * (hinge + rot * (Vector3(Ep2SharpsCase.LID_NEAR_X, hinge.y, Ep2SharpsCase.CASE_CENTRE.z + 0.85) - hinge))
+	var best: float = INF
+	for b in _hand_pts:
+		var bx: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(b)
+		var pts: PackedVector3Array = _hand_pts[b]
+		var step: int = maxi(1, pts.size() / 200)
+		for i in range(0, pts.size(), step):
+			var w: Vector3 = bx * pts[i]
+			var k: float = clampf((w - e0).dot(e1 - e0) / (e1 - e0).length_squared(), 0.0, 1.0)
+			best = minf(best, w.distance_to(e0.lerp(e1, k)))
+	return best * 100.0
+
+
+## Where his head is in the case's frame (x toward the hinge, y up), how far his spine leans in, and the lid's angle: "x y lean lid".
+func _head_at() -> String:
+	var cs = _c.get("_case")
+	if cs == null or _sk == null:
+		return "-"
+	var to_b: Transform3D = (cs._xf as Transform3D).affine_inverse()
+	var hx: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, "Head"))
+	var h: Vector3 = to_b * hx.origin
+	var ik = (cs._ik as Dictionary).get("Right")
+	var lean: float = float(ik.get("_lean_drawn")) if ik != null else -1.0
+	return "%.3f %.3f %.3f %.3f" % [h.x, h.y, lean, float(cs.lid_angle)]
+
+
 func _glass_depth(gun: Node3D, gx: Transform3D) -> float:
 	var cs = _c.get("_case")
 	if cs == null:
@@ -304,10 +422,10 @@ static func _inside(p: Vector3, c: Vector3, h: Vector3) -> float:
 
 func _report(saved: int) -> void:
 	var f := FileAccess.open(_out.path_join("hold.csv"), FileAccess.WRITE)
-	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,barrel_to_face_cm,anim,glass_cm,pull_cm,pane,lowest_cm,grip_b,dbg")
+	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,barrel_to_face_cm,anim,glass_cm,pull_cm,pane,lowest_cm,grip_b,dbg,head_lid_cm,head_at,headmesh_lid_cm,hand_edge_cm")
 	var worst := {}
 	for r in _rows:
-		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s,%.1f,%.1f,%s,%.1f,%s,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.barrel_to_face_cm, r.anim, r.glass_cm, r.pull_cm, r.pane, r.lowest_cm, r.grip_b, r.dbg])
+		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s,%.1f,%.1f,%s,%.1f,%s,%s,%.1f,%s,%.1f,%.1f" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.barrel_to_face_cm, r.anim, r.glass_cm, r.pull_cm, r.pane, r.lowest_cm, r.grip_b, r.dbg, r.get("head_lid_cm", -1.0), r.get("head_at", "-"), r.get("headmesh_lid_cm", -1.0), r.get("hand_edge_cm", -1.0)])
 		var k: String = r.stage
 		if not worst.has(k):
 			worst[k] = {"n": 0, "Lmax_held": 0.0, "Rmax_held": 0.0, "front_min": 1e9, "front_max": -1e9, "muzzle_min": 999.0, "h_min": 1e9, "h_max": -1e9}
