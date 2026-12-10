@@ -10,6 +10,7 @@ var _past_lake_goal := false
 const POP_RATIO := 2.5        # the swap frame's change may not exceed 2.5x the median walk-frame change around it
 const POP_ABS := 0.03         # ... and never more than 0.03 mean |delta| (a camera cut is ~0.15+)
 var out := ".farm/ridge-swap"
+var engine_mode := false     # engine=1: the last 0.6 m and the swap run on the engine's own physics ticks, as in the game
 var failures := 0
 
 
@@ -36,6 +37,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		if a == "engine=1":
+			engine_mode = true
 	DirAccess.make_dir_recursive_absolute(out)
 	await get_tree().process_frame
 	var root: Ep2SessionRoot = load("res://src/episode2/session/ep2_session_root.tscn").instantiate()
@@ -76,6 +79,9 @@ func _ready() -> void:
 	var rows: Array = []
 	for f in 60 * 60:
 		var ch: Ep2Interlude = root.get_active() as Ep2Interlude
+		if engine_mode and ch is LogansLakeChamber and ch.get_player_position().z > LogansLakeChamber.WALK_ON_Z - 0.6:
+			await _engine_walk(root, ch)
+			return
 		if ch is RiverCoverChamber and ridge == null:
 			ridge = ch
 			ridge.set_physics_process(false)
@@ -170,3 +176,32 @@ func _probe(c: Ep2Interlude, f: int) -> Dictionary:
 	var envs: String = "env %d" % envn.environment.get_instance_id() if envn != null and envn.environment != null else "no env"
 	var line := "f %d %s eye %s landmark-in-camera (%.3f %.3f %.3f) | %s | near %d | fov %.2f%s | %s | %s %s | pitch %.4f yaw %.4f" % [f, c.name, str(cam.global_position), lm.x, lm.y, lm.z, vmt, near.size(), cam.fov, cams, body, suns, envs, float(c.get("_look_pitch")), float(c.get("_look_yaw"))]
 	return {"line": line, "near": near}
+
+
+## engine=1: hand the walk to the engine for the hand-over - the session root and the rooms tick on their own physics/process frames,
+## only the stick is held here. Each physics tick records where he is (in lake axes) so a doubled or missing step on the swap shows.
+func _engine_walk(root: Ep2SessionRoot, lake: Ep2Interlude) -> void:
+	root.set_process(true)
+	lake.set_physics_process(true)
+	var last := Vector3.INF
+	var swap_t := -1
+	var steps: Array = []
+	for t in 240:
+		var ch: Ep2Interlude = root.get_active() as Ep2Interlude
+		ch.set_move_input(Vector2(0, 1))
+		await get_tree().physics_frame
+		var now: Ep2Interlude = root.get_active() as Ep2Interlude
+		var p: Vector3 = now.get_player_position()
+		if now is RiverCoverChamber:
+			p -= RiverCoverChamber.LAKE_OFFSET
+			if swap_t < 0:
+				swap_t = t
+		if last != Vector3.INF:
+			var d: Vector3 = p - last
+			steps.append(Vector2(d.x, d.z).length())
+			print("tick %d %s pos (%.3f %.3f %.3f) step %.4f dy %.4f eye_h %.3f" % [t, now.name, p.x, p.y, p.z, Vector2(d.x, d.z).length(), d.y, float(now.eye_height)])
+		last = p
+		if swap_t >= 0 and t - swap_t >= 12:
+			break
+	print("ENGINE_WALK: swap tick %d" % swap_t)
+	get_tree().quit(0)

@@ -7,6 +7,9 @@ extends Node
 ## ridge while he walks.
 ## Run: godot --headless res://tests/ep2_cargo_hill_test.tscn
 const DT := 1.0 / 60.0
+const MAX_FEET_DY := 0.02           # m per frame his feet may rise or drop walking (the ridge road's steepest climb is ~0.5 cm a frame): the
+                                    # lake walked him on its level shore path, the ridge on its climbing road - 12.6 cm up in one frame at the swap
+const MAX_EYE_OFF := 0.005          # m his eye height may differ from standing on foot (the swap set 1.42 and let it climb back to 1.55)
 const MAX_STALL := 2                 # frames in a row with forward held and no progress (a 2-frame wobble at a clamp is not a stop)
 const MAX_CAM_STEP := 0.1            # m per frame: walking is 0.057 m, a step up the ridge a little more
 const MAX_CAM_TURN := 0.02           # rad per frame of camera rotation the player did not ask for
@@ -89,6 +92,10 @@ func _ready() -> void:
 	var worst_ms := 0.0
 	var lost_control := 0
 	var through_sign := 0
+	var worst_feet := 0.0
+	var worst_feet_f := -1
+	var worst_eye := 0.0
+	var worst_eye_f := -1
 	var swap_frame := -1
 	var walked := 0.0
 	var next_log := 0.0
@@ -126,6 +133,12 @@ func _ready() -> void:
 				var foot: Vector3 = sg[0]
 				if absf(p2.z - foot.z) < 0.3 and p2.x > foot.x - float(sg[1]) * 0.5 - 0.3:
 					through_sign += 1
+		if absf(at2.y - at.y) > worst_feet:
+			worst_feet = absf(at2.y - at.y)
+			worst_feet_f = f
+		if absf(now.eye_height - Ep2Interlude.FPS_EYE_HEIGHT) > worst_eye:
+			worst_eye = absf(now.eye_height - Ep2Interlude.FPS_EYE_HEIGHT)
+			worst_eye_f = f
 		stall = stall + 1 if moved < 0.005 else 0
 		worst_stall = maxi(worst_stall, stall)
 		worst_ms = maxf(worst_ms, ms)
@@ -158,6 +171,10 @@ func _ready() -> void:
 	check("he never loses control from the cargo to the ridge", lost_control == 0, "%d frames" % lost_control)
 	check("no camera jump at the hill or the swap (worst %.3f m)" % worst_step, worst_step <= MAX_CAM_STEP)
 	check("he never walks through a signpost's board (%d frames inside one)" % through_sign, through_sign == 0)
+	check("one ground at the swap: his feet never rise or drop more than a stride's climb in a frame (worst %.1f cm, frame %d)" % [worst_feet * 100.0, worst_feet_f],
+		worst_feet <= MAX_FEET_DY)
+	check("his eye stays at standing height the whole walk, no settle after the swap (worst %.1f cm off, frame %d)" % [worst_eye * 100.0, worst_eye_f],
+		worst_eye <= MAX_EYE_OFF)
 	check("no turn he did not make (worst %.3f rad)" % worst_turn, worst_turn <= MAX_CAM_TURN)
 	check("no frame of the walk builds anything (worst %.1f ms)" % worst_ms, worst_ms <= MAX_FRAME_MS)
 	check("he walks on up the ridge 30 m past its foot", ridge != null and ridge.ridge_s(ridge.get_player_position()) > ridge.ridge_s(RiverCoverChamber.SPAWN) + 30.0)

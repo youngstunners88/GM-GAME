@@ -671,7 +671,7 @@ func _tick(delta: float) -> void:
 	_landscape.refresh_streamed()
 	_build_cabin()
 	_cabin.refresh_materials()
-	_set_ground(Ep2LoganCabin.walk_height(_player_pos) if _player_pos.x < -11.5 else path_height(_player_pos.z))
+	_set_ground(_ground_at(_player_pos))   # the cabin floor, the shore path, or past its first point the ridge road (one ground at the hand-over)
 	if _logan == null:
 		_people()
 		if _logan == null:
@@ -995,7 +995,15 @@ func _build_horse() -> void:
 
 
 func _ground_at(p: Vector3) -> float:
-	return Ep2LoganCabin.walk_height(p) if p.x < -11.5 else path_height(p.z)
+	var g: float = Ep2LoganCabin.walk_height(p) if p.x < -11.5 else path_height(p.z)
+	# ONE GROUND AT THE HAND-OVER (founder 2026-12-10 "glitching into reality"): from the ridge road's first point the road he sees and
+	# walks is the ridge's (its copy stands here, RidgeAhead) - it climbs while the shore path stays level, so on the hand-over frame the
+	# ground under him rose 12.6 cm and his eye came up after it over a sixth of a second (tools/ep2_shots/ridge_swap_probe). He walks on
+	# that road here as well: the same height on both sides of the swap.
+	var r: Vector3 = RiverCoverChamber.road_under(p + RiverCoverChamber.LAKE_OFFSET)
+	if r.z > 0.0 and r.y <= RiverCoverChamber.RIDGE_HALF:
+		g = maxf(g, r.x - RiverCoverChamber.LAKE_OFFSET.y)
+	return g
 
 
 ## What a hoof stands on: the bank path, or past its edge the drawn lake bed (under the water where the horse wades in).

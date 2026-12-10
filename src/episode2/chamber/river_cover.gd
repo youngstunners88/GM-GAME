@@ -1531,6 +1531,28 @@ func ridge_nearest(p: Vector3) -> Array:
 	return best
 
 
+## The ridge road where it passes a point (ridge axes): Vector3(the centre's height there - what he stands on, as ridge_nearest's own
+## point -, how far the point is off the centre line, how far past the road's first point it lies along the first leg). Static: the lake
+## walks him on this same road from its first point (LogansLakeChamber._ground_at), so the hand-over changes no ground under him.
+static func road_under(p: Vector3) -> Vector3:
+	var best_d: float = INF
+	var best_y: float = float((RIDGE_POINTS[0] as Vector3).y)
+	for i in RIDGE_POINTS.size() - 1:
+		var a: Vector3 = RIDGE_POINTS[i]
+		var b: Vector3 = RIDGE_POINTS[i + 1]
+		var ab := Vector2(b.x - a.x, b.z - a.z)
+		var t: float = clampf(Vector2(p.x - a.x, p.z - a.z).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var q: Vector3 = a.lerp(b, t)
+		var d: float = Vector2(p.x - q.x, p.z - q.z).length_squared()
+		if d < best_d:
+			best_d = d
+			best_y = q.y
+	var a0: Vector3 = RIDGE_POINTS[0]
+	var b0: Vector3 = RIDGE_POINTS[1]
+	var along: float = Vector2(p.x - a0.x, p.z - a0.z).dot(Vector2(b0.x - a0.x, b0.z - a0.z).normalized())
+	return Vector3(best_y, sqrt(best_d), along)
+
+
 func ridge_s(p: Vector3) -> float:
 	return float(ridge_nearest(p)[1])
 
