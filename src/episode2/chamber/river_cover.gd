@@ -1301,6 +1301,7 @@ func lend_lake(lake: Node3D) -> void:
 	visuals.reparent(_lake_root, false)
 	visuals.position = Vector3.ZERO
 	_ahead_road(visuals, false)
+	drop_lake_preview(visuals)
 	_lake_visuals = visuals
 	_lent_from = lake
 	var horse: Node3D = lake.get("_horse")
@@ -1331,6 +1332,40 @@ func return_lake() -> void:
 	_lent_horse = null
 
 
+## THE LAKE AS SEEN FROM HERE, DONE BEFORE HE GETS HERE (founder 2026-12-10: "is the path going up to the ridge not just appearing randomly
+## anymore ... already in the scene without the scene glitching into reality?"). The lake's own hills stop at LAKE_CLIP_Z, its trees past
+## that line are put away, its stand-in road past the overlook is hidden and the closing slope stands at the cut - all on the LAKE's visuals,
+## in lake axes, from the moment this room is built behind it (LogansLakeChamber.preview_ridge), so the swap changes none of it.
+## Idempotent: adopt_lake / lend_lake call it again.
+func prepare_lake_preview(visuals: Node3D) -> void:
+	var ground: MeshInstance3D = visuals.get_node_or_null("ShoreAndMountain") as MeshInstance3D
+	if ground != null and ground.material_override is ShaderMaterial:
+		(ground.material_override as ShaderMaterial).set_shader_parameter("clip_z", LAKE_CLIP_Z)
+	_ahead_road(visuals, false)
+	if visuals.has_meta("ridge_cut"):
+		return
+	visuals.set_meta("ridge_cut", true)
+	_trim_lake_flora(visuals)
+	_close_lake_hills(visuals)
+
+
+## The lake's copy of this room (LogansLakeChamber.preview_ridge, "RidgeAhead") goes the frame the lake's visuals come here: this room's
+## own visuals stand where the copy stood, so nothing on screen changes.
+func drop_lake_preview(visuals: Node3D) -> void:
+	var copy: Node = visuals.get_node_or_null("RidgeAhead")
+	if copy != null:
+		visuals.remove_child(copy)
+		copy.free()
+
+
+## The held gun's own key light and no world shadows on it, as at the lake, on the trail and on the auction road.
+func _gun_light() -> void:
+	if _vm == null:
+		return
+	_vm.set_world_shadows(false)
+	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+
+
 func adopt_lake(lake: LogansLakeChamber) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root != null:
@@ -1354,12 +1389,13 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 	_sun.light_color = sun.light_color
 	_sun.light_energy = sun.light_energy
 	_sun.shadow_enabled = sun.shadow_enabled
-	# the valley's floor starts where the lake's hills stop; those hills end in a closed slope, and trees past that line are put away
-	var ground: MeshInstance3D = visuals.get_node_or_null("ShoreAndMountain") as MeshInstance3D
-	if ground != null and ground.material_override is ShaderMaterial:
-		(ground.material_override as ShaderMaterial).set_shader_parameter("clip_z", LAKE_CLIP_Z)
-	_trim_lake_flora(visuals)
-	_close_lake_hills()
+	# the valley's floor starts where the lake's hills stop (done already while he was at the lake: prepare_lake_preview), and the
+	# lake's copy of this room goes: the real one stands exactly where the copy stood
+	prepare_lake_preview(visuals)
+	drop_lake_preview(visuals)
+	# the held gun keeps the lake's key light (founder 2026-12-10 "glitching into reality": without it the gun turned dark navy on the
+	# swap frame, measured with tools/ep2_shots/ridge_swap_film)
+	_gun_light()
 	# a lake line still on screen goes on over the climb for the rest of its time: the walk never waited for it (founder 2026-11-07)
 	var box: Control = lake.get("_dialogue_panel")
 	var left: float = float(lake.get("_talk_t"))
@@ -1384,7 +1420,7 @@ func _trim_lake_flora(visuals: Node3D) -> void:
 
 
 ## The cut face where the lake's terrain stops, as a slope of the same ground down to the valley floor.
-func _close_lake_hills() -> void:
+func _close_lake_hills(parent: Node3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var col := Color(0.20, 0.30, 0.13)
@@ -1409,7 +1445,7 @@ func _close_lake_hills() -> void:
 		m = grass.duplicate()
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
-	_lake_root.add_child(mesh)
+	parent.add_child(mesh)
 
 
 # --- geometry helpers --------------------------------------------------------------------------------------------------------
@@ -1507,6 +1543,7 @@ func _on_setup() -> void:
 	_player_pos.y = _ground_y
 	_apply_handoff_gaze(0.0, -0.02, PI)                   # yaw 0 = +z = up the ridge; both rooms share the convention, so the view is unbroken
 	_health = 3
+	_gun_light()
 	if _hud != null:
 		_hud.show_health = true
 	# the Sharps up: the mountain cover weapon (founder lock); anything else he carries still works

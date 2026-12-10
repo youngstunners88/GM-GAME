@@ -878,10 +878,27 @@ func _process(_delta: float) -> void:
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
 	_drive_portal()
 	_hold_trigger()
+	drive_previews()
+
+
+## The next room's real scenery shown in the current one, a root per frame, once it is built (tests that clock the session call this too).
+func drive_previews() -> void:
 	if _active is LakeTrailChamber and _pb_id=="logans_lake" and is_prebuilt("logans_lake"):
 		_active.preview_lake(_pb_node)
 	elif _active is LakeTrailChamber and _pb_id=="auction_road" and is_prebuilt("auction_road"):
 		_active.preview_road(_pb_node)                    # the road ahead from the fork (C7), before he turns onto it
+	elif _active is LogansLakeChamber:
+		var ridge: Node = ridge_behind_lake()
+		if ridge != null:
+			_active.preview_ridge(ridge)                  # the ridge's real scenery up the shore path, long before the swap (2026-12-10)
+
+
+## The ridge room standing behind the lake: built in the background, or parked after a visit (null when there is none yet).
+func ridge_behind_lake() -> Node:
+	if _pb_id == "river_cover" and is_prebuilt("river_cover") and is_instance_valid(_pb_node):
+		return _pb_node
+	var parked: Node = world_routes.rooms.get("river_cover", {}).get("node", null) if world_routes != null else null
+	return parked if is_instance_valid(parked) and parked is RiverCoverChamber else null
 
 ## Keep the first-person horizontal view usable upright. Leave scripted cameras and
 ## landscape projection to the room, including any FOV it chooses for aiming.

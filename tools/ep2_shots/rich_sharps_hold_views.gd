@@ -21,11 +21,13 @@ var _rich: Ep2TownFolk = null
 var _intro: Ep2ArmoryIntro = null
 var _player: Vector3 = Vector3.ZERO
 var _last: Dictionary = {}
+var _shots := true                     # shots=0: numbers only (run --headless; the frames cost seconds each in software)
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): _out = a.substr(4)
+		if a == "shots=0": _shots = false
 	DirAccess.make_dir_recursive_absolute(_out)
 	get_window().size = Vector2i(320, 180)
 	_c = TOWN.instantiate()
@@ -67,6 +69,8 @@ func _ready() -> void:
 			last_stage = st
 			next_shot = 0.0
 		_aim()
+		if not _shots:
+			continue
 		if _intro.stage_time() + 1e-4 < next_shot:
 			continue
 		next_shot += EVERY_S
@@ -85,7 +89,7 @@ func _aim() -> void:
 	var chest: Vector3 = r + Vector3.UP * 1.15
 	var side: Vector3 = to_p.cross(Vector3.UP).normalized()
 	(_cams["front"] as Camera3D).global_position = chest + to_p * 1.9 + Vector3.UP * 0.15
-	(_cams["side"] as Camera3D).global_position = chest - side * 2.0 + Vector3.UP * 0.1
+	(_cams["side"] as Camera3D).global_position = chest + side * 1.6 + Vector3.UP * 0.1
 	(_cams["eye"] as Camera3D).global_position = _player + Vector3.UP * 1.0
 	for v in _cams:
 		(_cams[v] as Camera3D).look_at(chest)
@@ -111,7 +115,20 @@ func _measure() -> void:
 	if gun == null:
 		return
 	var t: float = _intro.stage_time()
+	# the held rifle from its bone's drawn pose (as tests/ep2_rich_grip_test), not gun.global_transform: its BoneAttachment3D may update
+	# after this handler on the same pass, which read one stale frame at the hand-over
 	var gx: Transform3D = gun.global_transform
+	if gun.get_parent() is BoneAttachment3D:
+		var att: BoneAttachment3D = gun.get_parent()
+		gx = _sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(att.bone_name)) * gun.transform
+	if OS.get_environment("RICH_DBG") != "" and st == S.SHARPS_TALK and absf(t - 5.0) < 0.02:
+		for ch in _sk.get_children():
+			if ch is Ep2ArmIK:
+				var ik: Ep2ArmIK = ch
+				var hb: Basis = (_sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(ik.bone_names[2] if ik.bone_names.size() == 4 else ik.side + "Hand"))).basis
+				print("RICH_DBG ik %s infl=%.3f reach=%.3f hand_w=%.3f reaching=%s coh=%s clip_vs_drawn=%.1f deg" % [ik.side, ik.influence, ik.reach_weight, ik.hand_weight, ik.reaching, ik.coherent, rad_to_deg(Quaternion(hb.orthonormalized()).angle_to(Quaternion(ik.clip_hand_world.basis.orthonormalized())))])
+			elif ch is Ep2PoseInertia:
+				print("RICH_DBG inertia off=%.1f deg bone=%s cut=%s" % [ch.dbg_off_deg, ch.dbg_off_bone, ch.dbg_cut])
 	var row := {"stage": String(S.keys()[st]), "t": t, "held": _rich.held_prop("Sharps") != null}
 	for side in ["Left", "Right"]:
 		var wrist: Vector3 = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, side + "Hand")).origin
@@ -124,15 +141,20 @@ func _measure() -> void:
 	var muzzle: Vector3 = gx.basis.z.normalized()
 	var at_player: Vector3 = (_player + Vector3.UP * 1.0 - mid).normalized()
 	row["muzzle_off_player_deg"] = rad_to_deg(muzzle.angle_to(at_player))
+	var ap: AnimationPlayer = _rich.anim_player()
+	row["anim"] = "%s@%.2f" % [ap.current_animation, ap.current_animation_position] if ap != null else "-"
+	row["elev_deg"] = rad_to_deg(asin(clampf(muzzle.y, -1.0, 1.0)))     # 0 = level, 90 = standing straight up
+	var head: Vector3 = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, "Head")).origin
+	row["scope_to_head_cm"] = (gx * Vector3(0, 0.07, 0.0)).distance_to(head) * 100.0
 	_rows.append(row)
 
 
 func _report(saved: int) -> void:
 	var f := FileAccess.open(_out.path_join("hold.csv"), FileAccess.WRITE)
-	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg")
+	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,anim")
 	var worst := {}
 	for r in _rows:
-		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg])
+		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.anim])
 		var k: String = r.stage
 		if not worst.has(k):
 			worst[k] = {"n": 0, "Lmax_held": 0.0, "Rmax_held": 0.0, "front_min": 1e9, "front_max": -1e9, "muzzle_min": 999.0, "h_min": 1e9, "h_max": -1e9}

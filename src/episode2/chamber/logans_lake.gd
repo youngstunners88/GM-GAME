@@ -183,7 +183,13 @@ func _water() -> void:
 func _sign(words: String, p: Vector3, width: float = 2.6) -> TextMesh:
 	var wood: Material = _tex(TIMBER_TEX, Color(0.50, 0.33, 0.18), 0.5)
 	var foot := Vector3(p.x, Ep2LakeLandform.drawn_height(p.x, p.z), p.z)
+	_signs.append([foot, width])
 	return Ep2Signpost.standard(_visuals, words, foot, PI, width, wood, 1.5, 0.7, 1.85)
+
+var _signs: Array = []                   # [foot, width] of every signpost here (boards across the path, facing -z): he walks round them
+const SIGN_BEND := 6.0                    # m along the path over which the bank's edge bends round a sign's board
+const SIGN_HOLD := 0.5                    # m either side of the board where the edge stands fully clear of it
+const SIGN_CLEAR := 0.35                  # his body's half width off the board's end
 
 func _shore() -> void:
 	var dock: Node3D = (load(DOCK) as PackedScene).instantiate()
@@ -795,6 +801,14 @@ func _collide(p: Vector3) -> Vector3:
 		q.x = clampf(p.x, -11.5, 3.65)
 	if _beat < Beat.HANDOFF and q.z > 27:
 		q.z = 27
+	# the shore path's signposts are SOLID (founder 2026-12-10 "make sure": the walk up the bank went straight through both boards,
+	# tools/ep2_shots/ridge_swap_film): near each sign the bank's edge bends round its board, so he slides past it a few cm a frame
+	for sg in _signs:
+		var foot: Vector3 = sg[0]
+		var dz: float = absf(q.z - foot.z)
+		if dz < SIGN_BEND:
+			var edge: float = foot.x - float(sg[1]) * 0.5 - SIGN_CLEAR
+			q.x = minf(q.x, lerpf(q.x, edge, smoothstep(SIGN_BEND, SIGN_HOLD, dz)))
 	return q
 
 func _on_player_shot() -> void:
@@ -1315,6 +1329,44 @@ func preview_road(room: Node) -> void:
 		_road_ahead.add_child(copy)
 		_road_copied[child.get_instance_id()] = copy
 		break
+
+
+## THE RIDGE AHEAD (founder 2026-12-10: the ridge "glitching into reality"). Once the ridge room is built behind the lake, its visuals are
+## copied here where they stand in the world (a ridge point = a lake point + RiverCoverChamber.LAKE_OFFSET), one root child per frame, and
+## the lake's own hills are cut where the ridge's valley begins (RiverCoverChamber.prepare_lake_preview). Walking up the shore path he sees
+## the real fence, rope, marker and valley long before the swap; the ridge frees this copy the frame it takes the lake's visuals.
+var _ridge_ahead: Node3D = null
+var _ridge_copied: Dictionary = {}
+func preview_ridge(room: Node) -> void:
+	var visuals: Node3D = room.get("_visuals")
+	if visuals == null or not (room is RiverCoverChamber):
+		return
+	if not is_instance_valid(_ridge_ahead) or _ridge_ahead.get_parent() != _visuals:
+		_ridge_ahead = Node3D.new()
+		_ridge_ahead.name = "RidgeAhead"
+		_ridge_ahead.position = -RiverCoverChamber.LAKE_OFFSET
+		_visuals.add_child(_ridge_ahead)
+		_ridge_copied.clear()
+		(room as RiverCoverChamber).prepare_lake_preview(_visuals)
+	for child in visuals.get_children():
+		if child.name in ["LakeBehind", "Player"] or _ridge_copied.has(child.get_instance_id()):
+			continue
+		var copy: Node = child.duplicate(0)            # visual hierarchy only; never run duplicated constructors
+		copy.process_mode = Node.PROCESS_MODE_DISABLED
+		_ridge_ahead.add_child(copy)
+		_ridge_copied[child.get_instance_id()] = copy
+		break
+
+
+## Every root of the ridge is shown here (tests, proof tools).
+func ridge_preview_complete(room: Node) -> bool:
+	var visuals: Node3D = room.get("_visuals")
+	if visuals == null or not is_instance_valid(_ridge_ahead):
+		return false
+	for child in visuals.get_children():
+		if not (child.name in ["LakeBehind", "Player"]) and not _ridge_copied.has(child.get_instance_id()):
+			return false
+	return true
 
 
 func _near_auction_sign() -> bool:

@@ -287,8 +287,15 @@ func _release_held(at: Vector3) -> void:
 
 func _out(t: float) -> void:
 	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
-	if t < OUT["to_chest"]:
+	# founder 2026-12-10 ("does Rich hold the rifle correctly in front of him"): his body takes up the held stance (SharpsCounter) from the
+	# LIFT, so its CLIP_FADE (0.8 s) has finished by to_chest. Switching at to_chest put the whole fade on top of the arms letting go: the
+	# hands followed a clip still changing under them, the rifle tipped 40 deg muzzle-up and the left hand came 28 cm off the fore-end at
+	# the hand-over (rich_sharps_hold_views, measured). The arms are solved onto the rifle all through the lift, so the clip change moves
+	# only his back and legs (he straightens up as the rifle comes out).
+	if t < OUT["lift"]:
 		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
+	else:
+		_play("SharpsCounter")
 	if t < OUT["to_pull"]:
 		_set_lid(0.0)
 		_arms(_ease(t / OUT["to_pull"]), _pull_wrist(0.0), 0.0, Vector3.ZERO)
@@ -307,7 +314,11 @@ func _out(t: float) -> void:
 	elif t < OUT["to_chest"]:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
-		_place(_raised().interpolate_with(_chest(), k), k, 1.0)
+		# founder 2026-12-10 ("does Rich hold the rifle correctly in front of him"): up from the case to his chest in an arc OUT in front of
+		# him - the straight line from the raised rifle to the chest hold passed its scope 7 cm from his face (rich_sharps_hold_views, front
+		# camera: it read as him sighting down it at the counter)
+		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
+		_place(_raised().interpolate_with(_chest(), k).translated(fwd * (CARRY_ARC * sin(PI * k))), k, 1.0)
 	else:
 		# At his chest the rifle goes over to his own held clip (SharpsCounter). B6 2026-11-29: holding the solved arms at full strength on
 		# a FIXED chest point while the clip changed under them whipped his elbows and hands 30-46 degrees a frame; fading the arms out
@@ -359,6 +370,7 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
 
+const CARRY_ARC := 0.16                 # m: how far out in front of him the carry up to his chest bows (clear of his face)
 const DOWN_ARC := 0.10                   # m: ... and its way down into the case
 const PULL_ARC := 0.18                   # m: how far out in front of him the hand's way up to the lid bows
 
@@ -376,7 +388,9 @@ func _back(t: float) -> void:
 		# F4: the solve takes his arms over from the clip GRADUALLY (it switched on at full strength in one frame: both hands jumped 5-16 cm
 		# and turned 26-47 deg, measured); meanwhile the rifle's grip stays in the drawn hand
 		var r: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / BACK_TAKE_S)
-		_place(_from_hand.interpolate_with(_raised(), k), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
+		# out in front of him on the way back up too (the straight line passed the scope 7 cm from his face, measured; see CARRY_ARC)
+		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
+		_place(_from_hand.interpolate_with(_raised(), k).translated(fwd * (CARRY_ARC * sin(PI * k))), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
 		# F4: down in an arc a little out from him (straight down, his folded arm's hand passed his shoulder and the arm swung 17-18 deg

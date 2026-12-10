@@ -35,6 +35,7 @@ func _frame(root: Ep2SessionRoot, c: Ep2Interlude) -> float:
 		root._pb_settle -= DT
 	else:
 		root._drive_prebuild(Ep2SessionRoot.PREBUILD_MS_WAITING if waiting else Ep2SessionRoot.PREBUILD_MS)
+	root.drive_previews()
 	return float(Time.get_ticks_usec() - t0) / 1000.0
 
 
@@ -87,6 +88,7 @@ func _ready() -> void:
 	var worst_turn := 0.0
 	var worst_ms := 0.0
 	var lost_control := 0
+	var through_sign := 0
 	var swap_frame := -1
 	var walked := 0.0
 	var next_log := 0.0
@@ -118,6 +120,12 @@ func _ready() -> void:
 		walked += moved
 		if not in_control:
 			lost_control += 1
+		if now is LogansLakeChamber:
+			# founder 2026-12-10: the walk went straight through the shore path's signposts; their boards are solid
+			for sg in (now as LogansLakeChamber)._signs:
+				var foot: Vector3 = sg[0]
+				if absf(p2.z - foot.z) < 0.3 and p2.x > foot.x - float(sg[1]) * 0.5 - 0.3:
+					through_sign += 1
 		stall = stall + 1 if moved < 0.005 else 0
 		worst_stall = maxi(worst_stall, stall)
 		worst_ms = maxf(worst_ms, ms)
@@ -149,6 +157,7 @@ func _ready() -> void:
 	check("he never stops while holding forward (longest stall %d frames)" % worst_stall, worst_stall <= MAX_STALL)
 	check("he never loses control from the cargo to the ridge", lost_control == 0, "%d frames" % lost_control)
 	check("no camera jump at the hill or the swap (worst %.3f m)" % worst_step, worst_step <= MAX_CAM_STEP)
+	check("he never walks through a signpost's board (%d frames inside one)" % through_sign, through_sign == 0)
 	check("no turn he did not make (worst %.3f rad)" % worst_turn, worst_turn <= MAX_CAM_TURN)
 	check("no frame of the walk builds anything (worst %.1f ms)" % worst_ms, worst_ms <= MAX_FRAME_MS)
 	check("he walks on up the ridge 30 m past its foot", ridge != null and ridge.ridge_s(ridge.get_player_position()) > ridge.ridge_s(RiverCoverChamber.SPAWN) + 30.0)

@@ -39,6 +39,7 @@ func _frame(root: Ep2SessionRoot, c: Ep2Interlude) -> void:
 		root._pb_settle -= DT
 	else:
 		root._drive_prebuild(Ep2SessionRoot.PREBUILD_MS_WAITING if waiting else Ep2SessionRoot.PREBUILD_MS)
+	root.drive_previews()
 
 
 func _grab() -> Image:

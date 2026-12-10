@@ -28,6 +28,7 @@ const CUT_DEG_S := 120.0              # a frame off its predicted orientation by
 const CUT_MIN_DEG := 4.0              # ... and never under this: at a fast frame rate a walk's own 2-3.5 deg wobble counted as a cut every
                                       # frame for a second, each cut carried the old turn on, and his leaning body lagged 18 cm short of the
                                       # Sharps (measured)
+const CUT_TURN_KEEP := 0.5            # of its own last turn a cut bone carries on with, per cut frame (1.0 latched a stopped bone, see _process_modification)
 const LOOK_MAX_DEG := 55.0
 const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 
@@ -172,7 +173,11 @@ func _process_modification() -> void:
 			# every bone carries on from where it was drawn, at its own last turn; the difference to what came in goes into its offset
 			var keep: Quaternion = (_turn0[i] * _rotq(off) * _in0[i]).normalized()
 			off = _rotv(keep * cur.inverse())
-			_turn[i] = _turn0[i]                       # the cut does not count as the bone's own turn
+			# the cut does not count as the bone's own turn, and the turn it carries on with DIES AWAY (founder 2026-12-10, measured): kept
+			# whole, a bone cut while it was turning was predicted to go on turning forever, so once it stopped every frame was another cut,
+			# the offset was re-locked each frame and never eased out - Rich's right hand stayed 33.5 deg off his clip (the Sharps 26 deg
+			# muzzle-down) for the whole 22 s lesson talk (tools/ep2_shots/rich_sharps_hold_views)
+			_turn[i] = Quaternion.IDENTITY.slerp(_turn0[i], CUT_TURN_KEEP)
 		else:
 			_turn[i] = (cur * _in0[i].inverse()).normalized()
 		# critically damped spring toward no offset (semi-implicit Euler, one step per frame)
