@@ -446,8 +446,13 @@ func _back(t: float) -> void:
 	# he stood in through the talk - what the lift showed from that moment on; from there the take, at the lift's matching moments. The
 	# whole put-back scrubbed the take from its 3.6 s mark instead, a part the lift never shows, with his hips turned 88 deg: once the
 	# scrub really applied (it had been frozen, see _scrub_body) the rifle whipped 40 deg in a frame at the stage's start (measured).
+	# As his hand comes off the closed lid he goes back to his counter stance over CLIP_FADE, the take held still as it fades - the lift
+	# came INTO the take from that stance the same way. Ended in the take's first frame, the brain's 0.25 s blend into his walk swung his
+	# hips 9.5 deg in a frame (the pose-inertia layer latched and let go, measured, ep2_rich_everywhere).
 	var out_t: float = _back_to_out_time(t)
-	if out_t <= OUT["lift"] and not _scrub_body(BODY_OUT, out_t):
+	if t >= BACK["lid"]:
+		_play("Counter")
+	elif out_t <= OUT["lift"] and not _scrub_body(BODY_OUT, out_t):
 		_play("Counter")
 	if t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
 		_back_from_set = false
@@ -672,19 +677,20 @@ func _scrub_body(clip: String, out_t: float) -> bool:
 		return false
 	if _played != clip + "@scrub":
 		_played = clip + "@scrub"
-		# a CUT, never a crossfade: the player runs at speed 0 here and its blend runs on its speed, so Rich's 0.25 s clip_blend began a
-		# fade that never moved - the take stayed at weight 0 and his body stood frozen in the held counter pose through the whole put-back
-		# (measured 2026-12-10: his spine 3-6 deg off the take every frame, 0.0-0.1 with the cut). The inertia layer eases the cut (below).
+		# entered with a CUT (the inertia layer eases it, below). Until 2026-12-10 the whole PLAYER ran at speed 0 here, and a crossfade runs
+		# on the player's speed: Rich's 0.25 s clip_blend began a fade that never moved, the take stayed at weight 0 and his body stood
+		# frozen in the held counter pose through the whole put-back (measured: his spine 3-6 deg off the take every frame; 0.0-0.1 now).
 		var keep: float = _rich.clip_blend
 		_rich.clip_blend = 0.0
 		_rich.hold_clip(clip)
-		_rich.play_clip(clip, 0.0)
+		_rich.play_clip(clip, 1.0)
 		_rich.clip_blend = keep
-		# a speed-0 player cannot crossfade (its blend runs on its speed): this entry is a cut, so the inertia layer is told to ease it
+		# the TAKE stands still between seeks (its own playback speed 0), not the player: at the end of the put-back he crossfades out of
+		# it, and a player at speed 0 never fades (the same stuck blend as above)
+		ap.play(name, 0.0, 0.0)
 		var pi: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
 		if pi != null:
 			pi.mark_cut(CUT_EASE)
-	ap.speed_scale = 0.0
 	ap.seek(clampf(out_t * _take_rate, 0.0, ap.get_animation(name).length), true)
 	return true
 
