@@ -31,7 +31,7 @@ var lean_used: float = 0.0
 ## measured by ep2_rich_jitter), and it vanished in one frame when the reach ended. Rate limits instead of the spring kinked where a
 ## falling lean met a rising need (his shoulder stepped 4.6 cm at the reach for the grip). A lean held a moment longer than needed only
 ## bends the elbow more.
-const LEAN_SPRING := 14.0
+const LEAN_SPRING := 30.0
 ## The price of bending (per rad^2) against the target staying past the easy reach (per m^2): the reach is bought with lean where a
 ## radian of lean brings the shoulder 20+ cm nearer, and mostly left to the straightening arm where it brings it a few cm.
 const LEAN_COST := 0.01

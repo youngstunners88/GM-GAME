@@ -76,6 +76,8 @@ func _ready() -> void:
 		if g != null:
 			drawn_gun["node"] = g.get_instance_id(); drawn_gun["c"] = _mesh_centre(g); drawn_gun["b"] = g.global_basis.orthonormalized(),
 		CONNECT_DEFERRED)
+	var back_take_worst: float = 0.0
+	var back_take_n: int = 0
 	var frames: Array = []          # per frame: {t, stage, yaw, eye, bones{name: Transform3D in his frame}}
 	var t: float = 0.0
 	var started := false
@@ -101,8 +103,28 @@ func _ready() -> void:
 		for ch in sk.get_children():
 			if ch is Ep2ArmIK: iks += "%s%.2f/lean%.3f" % [(ch as Ep2ArmIK).side[0], float(ch.get("reach_weight")) if ch.get("reach_weight") != null and float(ch.get("reach_weight")) >= 0.0 else (ch as Ep2ArmIK).influence, (ch as Ep2ArmIK).lean_used]
 		rec["ik"] = iks
-		rec["clip"] = rich.current_clip() + "/" + str(rich.anim_player().current_animation)
+		rec["clip"] = rich.current_clip() + "/" + str(rich.anim_player().current_animation) + "@%.3f" % (rich.anim_player().current_animation_position if rich.anim_player().is_playing() or rich.anim_player().current_animation != "" else -1.0)
 		rec["unit"] = sk.global_basis.get_scale().y
+		var pin: Node = sk.get_node_or_null("PoseInertia")
+		if pin != null:
+			var offs: PackedVector3Array = pin.get("_off")
+			var worst: float = 0.0
+			for o in offs: worst = maxf(worst, rad_to_deg(o.length()))
+			rec["clip"] += " inertia=%.1fdeg/w%.2f" % [worst, float(pin.get("_omega"))]
+		# the put-back's body is the lift take scrubbed at speed 0: what the skeleton holds must BE that take (a crossfade at speed 0 never
+		# moved, and his body stood frozen in the held counter pose through the whole put-back, 3-6 deg off the take: measured 2026-12-10)
+		if intro.stage == S.SHARPS_BACK:
+			var apx: AnimationPlayer = rich.anim_player()
+			var an: Animation = apx.get_animation(apx.current_animation) if apx.current_animation != "" else null
+			var sbi: int = sk.find_bone("mixamorig_Spine1")
+			if sbi < 0: sbi = sk.find_bone("mixamorig:Spine1")
+			if an != null and sbi >= 0 and str(apx.current_animation).to_lower().ends_with("sharpsout"):
+				for ti in an.get_track_count():
+					if an.track_get_type(ti) == Animation.TYPE_ROTATION_3D and str(an.track_get_path(ti)).ends_with("Spine1"):
+						var off: float = rad_to_deg(an.rotation_track_interpolate(ti, apx.current_animation_position).angle_to(sk.get_bone_pose_rotation(sbi)))
+						back_take_worst = maxf(back_take_worst, off)
+						back_take_n += 1
+						rec["clip"] += " sp1_vs_take=%.1fdeg" % off
 		frames.append(rec)
 		if intro.stage == S.SHARPS_BACK and intro.stage_time() > Ep2ArmoryIntro.BACK_S - 0.1: break
 		if intro.stage >= S.GATLING_WALK: break
@@ -123,6 +145,7 @@ func _ready() -> void:
 			line += " rfX=%s raX=%s" % [str(rf.x.snapped(Vector3.ONE * 0.01)), str(ra.x.snapped(Vector3.ONE * 0.01))]
 			fa.store_line(line)
 	check("the intro ran on real frames from the counter to the put-back", frames.size() > 30 * 8, "%d frames" % frames.size())
+	check("the put-back body follows its take (the lift scrubbed backwards, not a frozen pose)", back_take_n > 30 and back_take_worst < 1.0, "%d frames, worst %.2f deg off the take" % [back_take_n, back_take_worst])
 	# ---- per-frame deltas, per bone (and the rifle in world space), then POPS: a frame whose turn or move is several times its
 	# neighbours' (the skill's definition - a snap, a flip, a cut), over a small floor; and a hard ceiling no motion of his may pass
 	var series := {}                    # key -> {"deg": [], "cm": []} indexed by frame (index 0 unused)

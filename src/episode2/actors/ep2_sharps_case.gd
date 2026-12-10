@@ -661,8 +661,14 @@ func _scrub_body(clip: String, out_t: float) -> bool:
 		return false
 	if _played != clip + "@scrub":
 		_played = clip + "@scrub"
+		# a CUT, never a crossfade: the player runs at speed 0 here and its blend runs on its speed, so Rich's 0.25 s clip_blend began a
+		# fade that never moved - the take stayed at weight 0 and his body stood frozen in the held counter pose through the whole put-back
+		# (measured 2026-12-10: his spine 3-6 deg off the take every frame, 0.0-0.1 with the cut). The inertia layer eases the cut (below).
+		var keep: float = _rich.clip_blend
+		_rich.clip_blend = 0.0
 		_rich.hold_clip(clip)
 		_rich.play_clip(clip, 0.0)
+		_rich.clip_blend = keep
 		# a speed-0 player cannot crossfade (its blend runs on its speed): this entry is a cut, so the inertia layer is told to ease it
 		var pi: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
 		if pi != null:
