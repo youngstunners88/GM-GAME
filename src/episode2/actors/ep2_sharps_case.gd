@@ -29,7 +29,7 @@ const REACH_SPOT := Vector3(2.16, 0.0, -5.45)   # where he stands to reach in: b
 const REACH_LEAN := 0.40
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
 const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
-const BACK := {"to_case": 0.95, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.7}   # G2 round 2: down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
+const BACK := {"to_case": 1.0, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.78}   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved
@@ -63,6 +63,9 @@ var _planned: Transform3D = Transform3D.IDENTITY
 var _drawn_fix: Transform3D = Transform3D.IDENTITY   # last drawn rifle * plan^-1: the left hand's fore-end target follows the drawn rifle
 var _sk: Skeleton3D = null
 var _drawn_hand: Vector3 = Vector3.INF   # his right wrist on the last drawn pose
+var _drawn_hand_xf: Transform3D = Transform3D.IDENTITY   # ... and its whole frame
+var _drawn_hand_ok: bool = false
+var _ticks_since_drawn: int = 99         # update() ticks since the last drawn pass (a stale hand is never used: a room stepped without passes)
 var _let_go_at: Vector3 = Vector3.INF    # after the hand-over: where the wrist was when the rifle went onto the bone
 var _hand: int = -1
 
@@ -147,8 +150,20 @@ func _on_drawn() -> void:
 		return
 	var hand: Transform3D = _sk.global_transform * _sk.get_bone_global_pose(_hand)
 	_drawn_hand = hand.origin
+	_drawn_hand_xf = hand
+	_drawn_hand_ok = true
+	_ticks_since_drawn = 0
 	if _seat == SEAT_NONE or rifle == null or not rifle.visible:
 		return
+	_apply_seat(hand)
+
+
+## Put the free rifle where `_seat` says on `hand` (the drawn right hand), from this tick's plan.
+## FIX THE SHIT 2 round 2: also called at the end of update() with the LAST drawn hand. The intro steps on PHYSICS ticks; whenever a frame
+## runs two of them (any frame under 60 fps - always on a 30 fps machine, and in every --fixed-fps 30 gate) the second tick wrote the
+## unseated plan back over the seat _on_drawn had made, after the frame's only skeleton pass: the player saw the plan, not the seat. In the
+## hand-over that left his hand 31 cm from the rifle (measured, tools/ep2_shots/sharps_lesson_frames). Now every write is the seated one.
+func _apply_seat(hand: Transform3D) -> void:
 	var at: Transform3D = _planned
 	if _seat == SEAT_SLIDE:
 		at = _planned.translated(( hand.origin - _planned * POSE.wrist_on_rifle("Right")) * _seat_w)
@@ -175,6 +190,12 @@ func give_to_hand() -> Node3D:
 	if _rich == null:
 		return null
 	var held: Node3D = POSE.attach_rifle(_rich)
+	# round 2: the held one shows AT ONCE, on the hand as last drawn (the attachment finds its bone only on the next skeleton pass, so the
+	# prop used to stay hidden until then - and the case's copy is hidden on this tick: a frame with no rifle at all, f721 of the lesson
+	# capture tools/ep2_shots/sharps_lesson_frames)
+	if held != null and _drawn_hand_ok and _ticks_since_drawn <= 2 and held.get_parent() is BoneAttachment3D:
+		(held.get_parent() as BoneAttachment3D).global_transform = _drawn_hand_xf
+		held.visible = true
 	if held != null and rifle != null:
 		# F4: the case's rifle goes on the same skeleton pass the held one appears on (Ep2TownFolk.attach_prop), never a frame of two or none
 		var sks: Array = _rich.model.find_children("*", "Skeleton3D", true, false)
@@ -233,6 +254,9 @@ func update(stage: int, t: float) -> void:
 		_seat_started = false              # a new hand-over reads the rifle's place in the hand afresh
 	if _seat == SEAT_NONE:
 		_drawn_fix = Transform3D.IDENTITY
+	elif rifle.visible and _drawn_hand_ok and _ticks_since_drawn <= 2:
+		_apply_seat(_drawn_hand_xf)          # never leave the bare plan on screen (see _apply_seat); two ticks: a 30 fps frame runs two
+	_ticks_since_drawn += 1
 
 
 func _update_stage(stage: int, t: float) -> void:
@@ -295,9 +319,12 @@ func _release_held(at: Vector3) -> void:
 
 func _out(t: float) -> void:
 	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
-	# founder 2026-12-10: his body takes up the held stance (SharpsCounter) from the LIFT, so the 0.8 s clip fade is over by the hand-over
-	# (switched at to_chest, the fade lay on top of it and his left hand hung 26 cm off the fore-end for 0.3 s, measured)
-	if t < OUT["lift"]:
+	# FIX THE SHIT 2 round 2 (founder 2026-12-09 "the Sharps lesson was never fixed"): his body goes over to the held clip (SharpsCounter) as
+	# the rifle comes out of the case, while BOTH hands are still solved onto it - not at the chest, where the cut began exactly as the arms
+	# let go: the crossfade and the pose-inertia layer were still swinging the clip's hand 104 deg and 25 cm away from the grip, so the
+	# hand left the rifle (31 cm by the hand-over) and the rifle then whipped up to port arms and back in a third of a second (measured,
+	# tools/ep2_shots/sharps_lesson_frames). Started at the grip, the clip has settled by the time the arms hand back to it.
+	if t < OUT["to_grip"]:
 		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
 	else:
 		_play("SharpsCounter")
@@ -320,8 +347,7 @@ func _out(t: float) -> void:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
 		# founder 2026-12-10 ("does Rich hold the rifle correctly in front of him"): up from the case to his chest in an arc OUT in front of
-		# him - the straight line from the raised rifle to the chest hold passed its scope 7 cm from his face (rich_sharps_hold_views, front
-		# camera: it read as him sighting down it at the counter)
+		# him - the straight line from the raised rifle to the chest hold passed its scope 7 cm from his face (rich_sharps_hold_views)
 		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
 		_place(_raised().interpolate_with(_chest(), k).translated(fwd * (CARRY_ARC * sin(PI * k))), k, 1.0)
 	else:
@@ -355,12 +381,25 @@ func _out(t: float) -> void:
 			# and the rifle jumped 20 cm at the swap, measured)
 			_seat = SEAT_HAND
 			_seat_u = u
-			_arms(1.0 - u, at * POSE.wrist_on_rifle("Right"), 1.0 - u, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
+			var a: float = 1.0 - _arm_fade(t)
+			_arms(a, at * POSE.wrist_on_rifle("Right"), a, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
 		else:
 			# the rifle is on his hand bone and the arms are his clip's; the hand lets go of the held turn over the rest of the stage, so the
 			# clip's (still easing) hand takes it over gradually
 			var hold: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / maxf(Ep2ArmoryIntro.REACH_S - Ep2ArmoryIntro.IN_HAND_AT, 0.01))
-			_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO, hold, chest)
+			var a: float = 1.0 - _arm_fade(t)
+			# the support hand stays on the fore-end of the rifle as it is drawn in his hand (the planned chest point is up to 12 cm off it:
+			# a 9 deg one-frame pop of the left hand at the hand-over, measured)
+			# (the rifle on the last drawn hand, exactly as the seat put it there before the hand-over)
+			var on: Transform3D = _drawn_hand_xf * (_rich.get_meta("sharps_hand_transform") as Transform3D) if _drawn_hand_ok and _rich != null and _rich.has_meta("sharps_hand_transform") else chest
+			_arms(a, chest * POSE.wrist_on_rifle("Right"), a, on * POSE.wrist_on_rifle("Left"), hold, chest)
+
+
+## How far his arms have handed back to the held clip at `t` (SHARPS_REACH seconds): from the chest to the end of the stage. Round 2: over
+## the 0.3 s to the hand-over alone, with the hand's turn held, his forearm wrung round 17-24 deg a frame to meet the clip's (measured);
+## the rifle is on his hand bone from IN_HAND_AT, so the arms may keep easing after it.
+static func _arm_fade(t: float) -> float:
+	return _ease((t - OUT["to_chest"]) / maxf(Ep2ArmoryIntro.REACH_S - OUT["to_chest"], 0.01))
 
 
 ## Where the rifle will sit once it is on his hand bone (Ep2ArmoryPose.attach_rifle's offset on the clip's right hand, read before the
@@ -381,18 +420,15 @@ const PULL_ARC := 0.18                   # m: how far out in front of him the ha
 
 func _back(t: float) -> void:
 	_set_lid(LID_OPEN if t < BACK["to_pull"] else lid_angle)
+	# the put-back is the lift in reverse, phase for phase: his body shows the lift's matching moment (an unaligned reversed clip had him
+	# bent into the case while his hand went up to the lid). Round 2: from the stage's first frame, the cut eased by the inertia layer: it
+	# began at the let-go, 0.27 s into a blend to his counter clip, stopped that blend dead and jumped his head and shoulders 3.6 cm in one
+	# frame (measured; the founder's head "twitch" at the put-back)
+	if not _scrub_body(BODY_OUT, _back_to_out_time(t)):
+		_play("Counter")
 	if t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
 		_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO)
 		return
-	# the put-back is the lift in reverse, phase for phase: his body shows the lift's matching moment (an unaligned reversed clip had him
-	# bent into the case while his hand went up to the lid)
-	# (the lift's matching stretch, from the lift to his chest, is the held stance now - SharpsCounter, see _out - so the way back to the
-	# case keeps it too and the scrubbed take starts only where the lift's did)
-	var out_t: float = _back_to_out_time(t)
-	if out_t >= OUT["lift"]:
-		_play("SharpsCounter")
-	elif not _scrub_body(BODY_OUT, out_t):
-		_play("Counter")
 	if t < BACK["to_case"]:
 		var k: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / (BACK["to_case"] - Ep2ArmoryIntro.OUT_OF_HAND_AT))
 		# F4: the solve takes his arms over from the clip GRADUALLY (it switched on at full strength in one frame: both hands jumped 5-16 cm
@@ -537,6 +573,10 @@ func _scrub_body(clip: String, out_t: float) -> bool:
 		_played = clip + "@scrub"
 		_rich.hold_clip(clip)
 		_rich.play_clip(clip, 0.0)
+		# a speed-0 player cannot crossfade (its blend runs on its speed): this entry is a cut, so the inertia layer is told to ease it
+		var pi: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
+		if pi != null:
+			pi.mark_cut(CUT_EASE)
 	ap.speed_scale = 0.0
 	ap.seek(clampf(out_t / Ep2ArmoryIntro.REACH_S, 0.0, 1.0) * ap.get_animation(name).length, true)
 	return true
@@ -578,7 +618,9 @@ func _play(clip: String) -> void:
 ## degrees in single frames - the arm IK holds where the wrists go, but the hands' turn and the elbows' pole come from the clip, so an
 ## instant clip swap snapped them. Every swap here blends over CLIP_FADE.
 const CLIP_FADE := 0.8
-const BACK_TAKE_S := 0.4                 # F4: the put-back's arm solve eases in over this (from the clip's own arms)
+const CUT_EASE := 4.5                    # round 2: the inertia spring (1/s) for the put-back's cut into the lift take (a whole-body change: at the
+                                         # layer's own 8/s his hips turned 7.5 deg a frame, measured)
+const BACK_TAKE_S := 0.25                 # F4: the put-back's arm solve eases in over this (from the clip's own arms)
 func _crossfade(play: Callable) -> void:
 	var keep: float = _rich.clip_blend
 	_rich.clip_blend = CLIP_FADE

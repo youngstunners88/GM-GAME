@@ -20,7 +20,15 @@ const PHASES := ["work", "greet", "intro", "after"]
 ## printed master's two defects: a 4.6 cm shoulder step at SHARPS_SETDOWN and a head reversal at SHARPS_BACK. Both now fail it.
 ## Diagnostics: RICH_TRACE=1 (every over-step), RICH_CHAIN=1 (the spine chain at an arm step), RICH_DUMP=1 (every set-down / talk / put-back
 ## frame: stage clock, clip, arm-solve weights, the pose-inertia layer's hold and offset).
-const F4_OWNED := []
+## ROUND 2 (founder 2026-12-09: "the Armory, the Sharps lesson Was never fixed"): the intro is no longer exempt. Its bones and shakes are held
+## to the same ceilings as every other Rich frame, and the RIFLE is gated too, because the defects he saw were the rifle's: on master the hands
+## left it by up to 31 cm while it was seated on them, it vanished for a frame at the hand-over, and it whipped ~15 deg a frame up to port arms.
+## Mutation-checked: fails on the pre-round-2 ep2_sharps_case.gd / ep2_pose_inertia.gd / ep2_armory_intro.gd, passes on the fix.
+const RIFLE_STAGES := ["SHARPS_REACH", "SHARPS_TALK", "SHARPS_BACK"]
+const RIFLE_MAX_DEG := 12.0                  # the rifle's own turn a frame (in Rich's frame), held or carried
+const RIFLE_MAX_CM := 6.0
+const RIFLE_GRIP_CM := 5.0                   # its grip to his drawn right wrist while it is seated on his hand
+const POSE := preload("res://src/episode2/actors/ep2_armory_pose.gd")
 
 var checks := 0
 var failed := 0
@@ -69,6 +77,11 @@ func _ready() -> void:
 	var intro_started := false
 	var chain_prev: Dictionary = {}
 	var chain_prev_next: Dictionary = {}
+	var case_node: Ep2SharpsCase = null
+	var rifle_prev: Variant = null
+	var rifle_frames := 0
+	var rifle_gone: Array = []
+	var rifle_worst := [0.0, 0.0, "", "", 0.0, ""]   # deg, cm, at(deg), at(cm), grip cm, at(grip)
 	c._player_pos = outside
 	for f in 30 * 240:
 		await get_tree().process_frame
@@ -88,6 +101,8 @@ func _ready() -> void:
 					c._player_pos = counter
 					c._advance_to(GoldTownChamber.Beat.ARMORY)
 					intro = c.get_intro()
+					for n in c.find_children("*", "", true, false):
+						if n is Ep2SharpsCase: case_node = n
 			"intro":
 				if intro != null and intro.is_busy(): intro_started = true
 				if intro == null or (phase_t > 5.0 and intro_started and not intro.is_busy()) or (phase_t > 20.0 and not intro_started) or (intro.stage >= Ep2ArmoryIntro.Stage.GATLING_WALK and phase_t > 2.0) or phase_t > 100.0:
@@ -171,6 +186,33 @@ func _ready() -> void:
 			if hi >= 0: dl += " headpos=%s" % str((inv * tap.world(hi)).origin * unit * 100.0)
 			print(dl)
 		chain_prev = chain_prev_next
+		# ---- the rifle (round 2): always in sight while it is out, never whips, never leaves the hand it is seated on
+		var stg: String = Ep2ArmoryIntro.Stage.keys()[intro.stage] if phase == "intro" and intro != null else ""
+		if stg in RIFLE_STAGES:
+			rifle_frames += 1
+			var held: Node3D = rich.held_prop("Sharps")
+			var gun: Node3D = held if held != null and held.is_visible_in_tree() else null
+			var seated := gun != null
+			if gun == null and case_node != null and case_node.rifle != null and case_node.rifle.is_visible_in_tree():
+				gun = case_node.rifle
+				seated = case_node._seat != Ep2SharpsCase.SEAT_NONE and case_node._seat_w >= 0.99
+			if gun == null:
+				if rifle_gone.size() < 4: rifle_gone.append("%.2f s %s" % [t, why])
+				rifle_prev = null
+			else:
+				var gl: Transform3D = rich.global_transform.affine_inverse() * gun.global_transform
+				if rifle_prev != null:
+					var pg: Transform3D = rifle_prev
+					var gd: float = rad_to_deg(pg.basis.orthonormalized().get_rotation_quaternion().angle_to(gl.basis.orthonormalized().get_rotation_quaternion()))
+					var gc: float = pg.origin.distance_to(gl.origin) * 100.0
+					if gd > float(rifle_worst[0]): rifle_worst[0] = gd; rifle_worst[2] = "%.2f s %s" % [t, why]
+					if gc > float(rifle_worst[1]): rifle_worst[1] = gc; rifle_worst[3] = "%.2f s %s" % [t, why]
+				rifle_prev = gl
+				if seated and int(idx.RightHand) >= 0:
+					var grip: float = (gun.global_transform * POSE.wrist_on_rifle("Right")).distance_to(tap.world(int(idx.RightHand)).origin) * 100.0
+					if grip > float(rifle_worst[4]): rifle_worst[4] = grip; rifle_worst[5] = "%.2f s %s" % [t, why]
+		else:
+			rifle_prev = null
 		# per 1/30 s frame: a frame with no skeleton capture is skipped above, so two captures can be 1.5-2 frames apart
 		var dy: float = absf(rad_to_deg(angle_difference(prev_yaw, rich.rotation.y))) * (1.0 / 30.0) / maxf(t - prev_yaw_t, 1.0 / 30.0)
 		if dy > float((yaw_worst.get(phase, [0.0, ""]) as Array)[0]): yaw_worst[phase] = [dy, "%.2f s %s" % [t, why]]
@@ -185,19 +227,17 @@ func _ready() -> void:
 			tops.append("%s %.1f/%.1f" % [b, w[0], w[1]])
 			if float(w[0]) > float(CEIL_DEG[b]): over.append("%s %.1f deg at %.2f s (%s)" % [b, w[0], w[2], w[3]])
 			if float(w[1]) > float(CEIL_CM[b]): over.append("%s %.1f cm at %.2f s (%s)" % [b, w[1], w[4], w[5]])
-		if ph in F4_OWNED:
-			print("  [INFO] %s: bone steps (gated by tests/ep2_rich_jitter_test) %s" % [ph, str(over) if not over.is_empty() else ", ".join(tops)])
-		else:
-			check("%s: every bone under the F4 per-frame ceilings" % ph, over.is_empty(), str(over) if not over.is_empty() else ", ".join(tops))
+		check("%s: every bone under the F4 per-frame ceilings" % ph, over.is_empty(), str(over) if not over.is_empty() else ", ".join(tops))
 		var yw: Array = yaw_worst.get(ph, [0.0, ""])
 		check("%s: his body never snaps round (root yaw <= %d deg a frame)" % [ph, int(MAX_YAW_DEG)], float(yw[0]) <= MAX_YAW_DEG, "%.1f deg %s" % [yw[0], yw[1]])
 		var sh: Array = []
 		for b in ["Spine2", "Head", "RightHand", "LeftHand"]:
 			if int(shakes.get(ph + ":" + b, 0)) > 0: sh.append("%s %d (first %s)" % [b, shakes[ph + ":" + b], shakes[ph + ":" + b + "@"]])
-		if ph in F4_OWNED:
-			print("  [INFO] %s: shakes (gated by tests/ep2_rich_jitter_test) %s" % [ph, str(sh)])
-		else:
-			check("%s: nothing shakes while he stands" % ph, sh.is_empty(), str(sh))
+		check("%s: nothing shakes while he stands" % ph, sh.is_empty(), str(sh))
+	check("intro: the Sharps lesson was recorded with the rifle out", rifle_frames > 300, "%d frames" % rifle_frames)
+	check("intro: the rifle never vanishes while it is out", rifle_gone.is_empty(), str(rifle_gone))
+	check("intro: the rifle never whips (<= %d deg and %d cm a frame)" % [int(RIFLE_MAX_DEG), int(RIFLE_MAX_CM)], float(rifle_worst[0]) <= RIFLE_MAX_DEG and float(rifle_worst[1]) <= RIFLE_MAX_CM, "%.1f deg at %s, %.1f cm at %s" % [rifle_worst[0], rifle_worst[2], rifle_worst[1], rifle_worst[3]])
+	check("intro: his hand stays on the rifle seated on it (grip <= %d cm)" % int(RIFLE_GRIP_CM), float(rifle_worst[4]) <= RIFLE_GRIP_CM, "%.1f cm at %s" % [rifle_worst[4], rifle_worst[5]])
 	_end()
 
 

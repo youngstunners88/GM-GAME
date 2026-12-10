@@ -36,6 +36,18 @@ const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 var look_target: Vector3 = Vector3.INF
 var look_on: bool = false
 var look_weight: float = 0.0
+var _force_cut: bool = false
+var _omega: float = OMEGA               # the spring of the offsets now running (a writer's cut may ask for a slower one)
+
+
+## A writer that CUTS (a clip switch it cannot crossfade, such as the speed-0 scrub of a take) says so: the next pass carries every bone on
+## from where it was drawn and eases the difference out, however small each bone's share of it is. Round 2 (founder 2026-12-09, "the Sharps
+## lesson was never fixed"): the put-back's cut into the scrubbed lift take moved each bone 3-4 deg - under the cut test's 4 deg floor - and
+## added up to a 3.6 cm jump of his head and shoulders in one frame (measured, tools/ep2_shots/sharps_lesson_frames).
+## `omega` (1/s) eases this cut slower than OMEGA when it is a big one, such as a whole-body change of pose; it holds until every offset is out.
+func mark_cut(omega: float = OMEGA) -> void:
+	_force_cut = true
+	_omega = minf(omega, OMEGA)
 
 var _bones: PackedInt32Array = PackedInt32Array()
 # per bone, skeleton space: what came IN last pass (before the offset), the offset (rotation vector), its rate, and the incoming turn.
@@ -152,7 +164,8 @@ func _process_modification() -> void:
 	var incoming: Array[Quaternion] = []
 	incoming.resize(n)
 	var raw: Dictionary = {}
-	var cut: bool = false                   # a SPIKE somewhere: the whole skeleton carries on as drawn
+	var cut: bool = _force_cut              # a SPIKE somewhere (or a writer said it cut): the whole skeleton carries on as drawn
+	_force_cut = false
 	var own_cut: Array[bool] = []           # this bone alone is off its prediction (a steady change of speed: only it is held)
 	own_cut.resize(n)
 	own_cut.fill(false)
@@ -189,7 +202,7 @@ func _process_modification() -> void:
 			_run[i] = 0
 			_turn[i] = (cur * _in0[i].inverse()).normalized()
 		# critically damped spring toward no offset (semi-implicit Euler, one step per frame)
-		vel += (-2.0 * OMEGA * vel - OMEGA * OMEGA * off) * dt
+		vel += (-2.0 * _omega * vel - _omega * _omega * off) * dt
 		off += vel * dt
 		if off.length() < 0.0005 and vel.length() < 0.005:
 			off = Vector3.ZERO
@@ -198,6 +211,11 @@ func _process_modification() -> void:
 		_off[i] = off
 		_vel[i] = vel
 		drawn[b] = (_rotq(off) * cur).normalized()
+	if _omega != OMEGA:
+		var any: bool = false
+		for i in n:
+			if _off[i] != Vector3.ZERO: any = true; break
+		if not any: _omega = OMEGA
 	dbg_cut = cut
 	dbg_own = own_cut.count(true)
 	dbg_off_deg = 0.0
@@ -256,7 +274,10 @@ func _apply_look(sk: Skeleton3D) -> void:
 	var axis: Vector3 = face.cross(want).normalized()
 	if axis.length() < 0.5:
 		return
-	var turn: float = minf(ang, deg_to_rad(LOOK_MAX_DEG)) * look_weight
+	# eased in and out (round 2, founder 2026-12-09 "the Sharps lesson was never fixed"): a linear weight turned his head at full speed to the
+	# last frame and stopped dead as the look let go, while his body turned to the case - a head jolt at the put-back, measured
+	var w: float = look_weight * look_weight * (3.0 - 2.0 * look_weight)
+	var turn: float = minf(ang, deg_to_rad(LOOK_MAX_DEG)) * w
 	var shares: Array = [[_neck, 0.35], [_head, 0.65]] if _neck >= 0 else [[_head, 1.0]]
 	for s in shares:
 		var b: int = int(s[0])

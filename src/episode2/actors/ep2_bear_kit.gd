@@ -19,6 +19,7 @@ const SIT_CLIPS := "res://src/episode2/assets/inferno_bull_sit_clips.glb"
 const COMBAT_CLIPS := "res://src/episode2/assets/bear_combat_clips.glb"
 const BEAR_WALK := "Bear_Walk"
 const BEAR_RUN := "Bear_Run"
+const RUN_STANCE_MPS := 3.25             # Bear_Run at speed 1 on the 2.3 m bear: the planted foot's speed (build_bear_combat_clips.py run())
 const SWIPE := "Bear_Swipe"
 const BITE := "Bear_Bite"
 ## Seconds into each attack clip at which the blow connects (swipe: paw lands at frame 15; bite: jaws close at frame 12, 30 fps).
@@ -58,6 +59,9 @@ static func make_bear(parent: Node3D, pos: Vector3, height: float = 2.2) -> Ep2A
 		return b
 	b.add_all_clips(SIT_CLIPS)
 	b.add_all_clips(COMBAT_CLIPS)
+	# G9 round 2: Bear_Run's planted foot sweeps back 0.76 m in 0.233 s on the 2.3 m bear (tools/ep2_shots/bear_charge_frames); the actor
+	# plays it at his ground speed over this, so a charging bear's feet stay where they land
+	b.run_mps = RUN_STANCE_MPS * height / 2.3
 	if b.anim and b.anim.has_animation(BEAR_WALK):
 		b.walk_clip = BEAR_WALK
 		b.run_clip = BEAR_RUN

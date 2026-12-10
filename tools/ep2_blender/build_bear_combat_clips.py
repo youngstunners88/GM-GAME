@@ -4,7 +4,7 @@ blender -b --python tools/ep2_blender/build_bear_combat_clips.py -- <bear_rigged
 
 Clips (30 fps, armature-only GLB, same bone names + rest as bear_rigged.glb so Ep2Actor.add_all_clips merges them):
   Bear_Walk   loop 1.2 s  lumbering shuffle: hips sway, heavy stride, counter-swinging arms, head roll
-  Bear_Run    loop 0.6 s  charge: torso pitched forward, forelimbs reach and bound with the legs, head low
+  Bear_Run    loop 0.7 s  charge: two long strides, legs alternate, planted foot sweeps back at the played speed, head low
   Bear_Swipe  one-shot    rear up, cock the striking paw high, then a fast diagonal claw slash with a body twist
   Bear_Bite   one-shot    draw back, lunge head-first with paws grabbing, shake the head side to side, release
 
@@ -144,28 +144,59 @@ def walk(f):
     return p, hips
 
 
-# ---- Bear_Run (all-fours charge feel) ----------------------------------------------------------------------------
+# ---- Bear_Run (the charge) -----------------------------------------------------------------------------------------
+# G9 round 2 (founder 2026-12-09: "their movements are trash"). The first Bear_Run (0.6 s, hind legs nearly in phase, +-30 deg with the
+# knees bent through the stance) swept the planted foot back at 1.36 m/s while Ep2Actor plays it for natural_mps * 2.2 (3.9 m/s): every
+# charging bear ice-skated 2.4-4.7 m/s on its planted feet (tools/ep2_shots/bear_charge_frames). Now a real charge stride: the hind legs
+# alternate, each plants with a near-straight knee and sweeps +-RUN_SWING deg under the body, so the planted foot moves back at the speed
+# the actor plays it for; the hips ride low over the planted leg (no bob that lifts the foot), the forelimbs pump against the legs and
+# the head stays low and steady. One cycle = RUN_FRAMES frames = two strides.
+RUN_FRAMES = 15
+RUN_SWING = 45.0
+## Measured on the rig in Godot (tools/ep2_shots/bear_charge_frames + a stance sweep): with the pitched body the hind leg hangs plumb at
+## RUN_PLUMB deg of forward swing, and it is RUN_LEG_M long (hip to ankle, the 2.3 m bear); one hips unit is RUN_UNIT_M in the game.
+RUN_PLUMB = 39.5
+RUN_LEG_M = 0.58
+RUN_UNIT_M = 0.0121
+
+
+def RUN_DROP(th):
+    # the hips come down as the planted leg leans off plumb, so the foot stays on the ground for the whole stance
+    return RUN_LEG_M * (1.0 - math.cos(math.radians(th))) / RUN_UNIT_M
+
+
 def run(f):
-    t = f / 18.0
-    s, c = math.sin(2 * math.pi * t), math.cos(2 * math.pi * t)
+    t = f / float(RUN_FRAMES)
     p = {
-        "Hips": (14 + 3 * c, 0, 3 * s),
-        "Spine02": (13, 0, -4 * s), "Spine01": (12, 0, -3 * s), "Spine": (10, 0, 0),
-        "neck": (-26 - 3 * c, 0, 0), "Head": (-8 + 3 * c, 0, 0),
+        "Hips": (16, 0, 0),
+        "Spine02": (12, 0, 0), "Spine01": (11, 0, 0), "Spine": (9, 0, 0),
+        "neck": (-28, 0, 0), "Head": (-8, 0, 0),
     }
-    for side, sg in (("Left", 1.0), ("Right", -1.0)):
-        # forelimbs bound together (reach forward and down, sweep back), a touch of left/right offset
-        reach = 0.5 + 0.5 * c                            # 1 = full reach forward
-        a = lerp(50, 82, reach)                          # forepaw swing toward the front (Z about world up)
-        p[side + "Arm"] = (lerp(88, 52, reach), 0, -sg * a)
-        p[side + "ForeArm"] = (lerp(-6, -22, reach), 0, 0)
-        # hind legs drive in anti-phase with the arms, slight L/R stagger
-        ph = 2 * math.pi * t + (0.5 if side == "Right" else 0.0) * 0.5
-        hipsw = 30.0 * math.cos(ph + math.pi)
-        p[side + "UpLeg"] = (-hipsw + 10, 0, 0)
-        p[side + "Leg"] = (24 + 26 * max(0.0, math.sin(ph)), 0, 0)
-        p[side + "Foot"] = (hipsw - 24 - 10, 0, 0)
-    hips = (0.0, -4.0 * c, -12.0 + 5.0 * math.cos(4 * math.pi * t))
+    stance_drop = 0.0
+    for side, ph in (("Left", 0.0), ("Right", 0.5)):
+        u = (t + ph) % 1.0                                 # 0..0.5 stance (foot planted, leg sweeps back), 0.5..1 swing
+        if u < 0.5:
+            k = u / 0.5
+            th = RUN_SWING * (1.0 - 2.0 * k)               # linear sweep: the foot moves back at one speed while it is down
+            knee = 6.0                                     # a near-straight leg while it carries him
+            stance_drop = RUN_DROP(th)
+        else:
+            k = (u - 0.5) / 0.5
+            # swing forward, leaving and meeting the ground at the stance's own sweep rate (Hermite ends): a smoothstep stopped the
+            # foot dead at each end, so it touched down still sliding forward at the bear's whole ground speed for a frame
+            th = RUN_SWING * (-8.0 * k ** 3 + 12.0 * k ** 2 - 2.0 * k - 1.0)
+            knee = 6.0 + 95.0 * math.sin(math.pi * k)      # the foot tucks up high as it comes through
+        p[side + "UpLeg"] = (-(th + RUN_PLUMB) + 14, 0, 0)  # swung about plumb under the pitched body
+        p[side + "Leg"] = (knee, 0, 0)
+        p[side + "Foot"] = (th + RUN_PLUMB - 14 - knee, 0, 0)  # the sole stays level
+        # forelimbs pump opposite their own side's leg: reach forward as that leg sweeps back
+        reach = 0.5 - 0.5 * math.cos(2 * math.pi * (u + 0.0))
+        sg = 1.0 if side == "Left" else -1.0
+        p[side + "Arm"] = (lerp(86, 50, reach), 0, -sg * lerp(52, 80, reach))
+        p[side + "ForeArm"] = (lerp(-8, -28, reach), 0, 0)
+    add(p, "Spine02", (0, 0, 5 * math.sin(2 * math.pi * t)))      # shoulders roll with the stride
+    add(p, "Hips", (0, 0, -3 * math.sin(2 * math.pi * t)))
+    hips = (0.0, 0.0, -14.0 - stance_drop)
     return p, hips
 
 
@@ -244,7 +275,7 @@ def bite(f):
     return blend(lunge, base, t), (0, lerp(-17, 0, t), lerp(-7, 0, t))
 
 
-CLIPS = [("Bear_Walk", range(0, 37), walk, True), ("Bear_Run", range(0, 19), run, True),
+CLIPS = [("Bear_Walk", range(0, 37), walk, True), ("Bear_Run", range(0, RUN_FRAMES + 1), run, True),
          ("Bear_Swipe", range(0, 37), swipe, False), ("Bear_Bite", range(0, 37), bite, False)]
 for name, frames, fn, loop in CLIPS:
     make_action(name, frames, fn, loop)
@@ -267,7 +298,7 @@ if STILLS:
     sc.collection.objects.link(cam)
     sc.camera = cam
     shots = [("Bear_Swipe", [0, 9, 13, 17, 28]), ("Bear_Bite", [0, 9, 13, 18, 22]),
-             ("Bear_Walk", [0, 9, 18, 27]), ("Bear_Run", [0, 5, 9, 14])]
+             ("Bear_Walk", [0, 9, 18, 27]), ("Bear_Run", [0, 5, 10, 15])]
     for clip, fr in shots:
         arm.animation_data.action = bpy.data.actions[clip]
         for f in fr:

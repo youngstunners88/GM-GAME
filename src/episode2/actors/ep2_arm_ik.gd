@@ -50,6 +50,10 @@ var hand_basis: Basis = Basis.IDENTITY
 ## keeps `influence` at 1 while the solve (or the hand's held turn) is on, and 0 when it is off.
 var reach_weight: float = -1.0
 var hand_weight: float = 0.0
+const HAND_MAX_STEP_DEG := 14.0         # the held turn's most per frame (see _turn_hand)
+var _hand_prev: Quaternion = Quaternion.IDENTITY
+var _hand_start: Quaternion = Quaternion.IDENTITY
+var _hand_frame: int = -100
 const COHERENT_RETURN_DEG := 3.0         # per frame: the twist eases back to the clip's at most this fast (the clip's own answer can flip)
 var _coh: Dictionary = {}                 # bone -> [process frame, basis this frame started from, last basis drawn] (skeleton space)
 ## Coherent mode also keeps the ELBOW: the pole is projected square to shoulder->target, and when that line swings past the pole's own
@@ -169,7 +173,23 @@ func _turn_hand(sk: Skeleton3D, f: int, h: int, inv_xf: Transform3D) -> void:
 	var want_q: Quaternion = (inv_xf.basis * hand_basis).orthonormalized().get_rotation_quaternion()
 	var q: Quaternion = hg.orthonormalized().get_rotation_quaternion().slerp(want_q, clampf(hand_weight, 0.0, 1.0))
 	var pb: Basis = sk.get_bone_global_pose(f).basis.orthonormalized()
-	sk.set_bone_pose_rotation(h, (pb.get_rotation_quaternion().inverse() * q).normalized())
+	var local: Quaternion = (pb.get_rotation_quaternion().inverse() * q).normalized()
+	# FIX THE SHIT 2 round 2: the held turn moves the hand at most HAND_MAX_STEP_DEG a frame against its forearm. While the forearm wrings
+	# back to the clip, the drawn hand and the held turn pass 180 deg apart and the short way round flips sides: the hand (and the Sharps on
+	# it) spun 32-46 deg in one frame and back (tests/ep2_spatial_fit_test B6, at an uneven frame rate). Every pass of a frame starts from
+	# the hand the frame started with.
+	var now: int = Engine.get_process_frames()
+	if now - _hand_frame <= 2:
+		var from: Quaternion = _hand_prev if now != _hand_frame else _hand_start
+		if now != _hand_frame: _hand_start = _hand_prev
+		var gap: float = from.angle_to(local)
+		if gap > deg_to_rad(HAND_MAX_STEP_DEG):
+			local = from.slerp(local, deg_to_rad(HAND_MAX_STEP_DEG) / gap).normalized()
+	else:
+		_hand_start = local
+	_hand_prev = local
+	_hand_frame = now
+	sk.set_bone_pose_rotation(h, local)
 
 
 func _aim(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> void:

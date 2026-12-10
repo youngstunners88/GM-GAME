@@ -36,6 +36,9 @@ var facing: float = 0.0
 var height_m: float = 2.4
 ## Walking speed (m/s) of the walk clip at speed_scale 1: scales with body size (a 1.7 m body walks ~1.3 m/s).
 var natural_mps: float = 1.8
+## Ground speed (m/s) the RUN clip's planted foot covers at speed_scale 1, when it is not natural_mps * 2.2 (0 = that default). G9 round 2:
+## the bears' charge clip is measured, so the clip is played exactly as fast as he moves and his feet do not skate.
+var run_mps: float = 0.0
 var idle_clip: String = ""
 var walk_clip: String = "walk"
 var run_clip: String = "run"
@@ -389,10 +392,10 @@ func step(delta: float) -> void:
 			var run: bool = _speed > natural_mps * 1.6 and anim.has_animation(run_clip)
 			var c: String = run_clip if run else walk_clip
 			if anim.has_animation(c):
-				var base: float = natural_mps * (2.2 if run else 1.0)
+				var base: float = (run_mps if run_mps > 0.0 else natural_mps * 2.2) if run else natural_mps
 				# Feet slow during a pivot instead of striding at full speed on the spot.
 				var actual: float = position.distance_to(before) / maxf(delta, 0.0001)
-				play(c, clampf(actual / base, 0.0, 2.2), 0.25)
+				play(c, clampf(actual / base, 0.0, 2.2 if run_mps <= 0.0 or not run else 3.0), 0.25)
 		elif idle_clip != "" and (_clip == walk_clip or _clip == run_clip):
 			play(idle_clip, 1.0, 0.3)
 	for sd in _reach:

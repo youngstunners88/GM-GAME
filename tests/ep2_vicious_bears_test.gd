@@ -100,5 +100,43 @@ func _ready() -> void:
 	check("he keeps swinging: at least 5 swipes in 10 s at contact (old cool 1.0..1.6 s gave 4)", swings[0] >= 5, str(swings[0]))
 	check("he does not give up the hunt inside 15 s", Ep2BearBrain.CHASE_FORGET_S >= 15.0)
 
+	# 7. G9 round 2 ("their movements are trash"): the charge does not skate. The first Bear_Run's planted foot swept back at 1.4 m/s while the
+	# actor played it for 3.9 m/s: every charging bear slid 2.4-4.7 m/s on its planted hind feet, ankles 14-20 cm off the ground
+	# (tools/ep2_shots/bear_charge_frames). Hind feet only: a frame where a foot is within 4 cm of its lowest point on both ends is planted.
+	var b7: Ep2BearBrain = _bear(world, Vector3(0.0, 0.0, 120.0), "watch", 17)
+	var pl7 := Vector3(0.0, 0.0, 200.0)
+	b7.hear(pl7, 90.0, "rustle")
+	var sk7: Skeleton3D = b7.actor.skeleton
+	var feet: Dictionary = {}
+	for fname in ["LeftFoot", "RightFoot"]:
+		feet[fname] = []
+	for i in 120:
+		b7.step(DT, pl7)
+		await get_tree().process_frame
+		if i < 30 or sk7 == null:
+			continue
+		for fname in feet:
+			(feet[fname] as Array).append(sk7.global_transform * sk7.get_bone_global_pose(sk7.find_bone(fname)).origin)
+	var slide_med: float = 0.0
+	var low: float = 0.0
+	for fname in feet:
+		var ps: Array = feet[fname]
+		if ps.is_empty():
+			continue
+		var lo: float = 1e9
+		for q in ps: lo = minf(lo, (q as Vector3).y)
+		low = maxf(low, lo - b7.actor.global_position.y)
+		var sl: Array = []
+		for k in range(1, ps.size()):
+			var a: Vector3 = ps[k - 1]
+			var b: Vector3 = ps[k]
+			if a.y - lo < 0.04 and b.y - lo < 0.04:
+				sl.append(Vector2(b.x - a.x, b.z - a.z).length() / DT)
+		sl.sort()
+		if not sl.is_empty():
+			slide_med = maxf(slide_med, float(sl[sl.size() / 2]))
+	check("a charging bear's planted hind feet stay put (median slide <= 0.6 m/s; was 2.4-4.7)", slide_med > 0.0 and slide_med <= 0.6, "%.2f m/s" % slide_med)
+	check("...and they reach the ground (ankle <= 10 cm at its lowest; was 14-20 cm)", low <= 0.10, "%.2f m" % low)
+
 	print("EP2_VICIOUS_BEARS: %d checks, %d FAIL" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
