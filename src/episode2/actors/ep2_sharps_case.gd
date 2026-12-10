@@ -388,10 +388,14 @@ func _out(t: float) -> void:
 		_arms(1.0, _pull_wrist(LID_HAND).lerp(grip_wrist, k), 0.0, Vector3.ZERO, k, _rest)
 	elif t < OUT["lift"]:
 		_set_lid(_lid_planned(t))
-		var k: float = _ease((t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"]))
+		var u: float = (t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"])
+		var k: float = _ease(u)
 		# straight up out of the low case, LEVEL (founder 2026-12-10: turned as it rose, its butt went down through the near pane, 9 cm)
 		_carry_from_set = false
-		_place(Transform3D(_rest.basis, _rest.origin.lerp(_raised().origin, k)), 0.0, k)
+		# the grip goes into his hand as he closes it (the first fifth of the lift), not along the eased rise: with his lean held back by
+		# the open lid (his hat) his hand can stop a few cm short of the grip, and at k ~ 0.05 the rifle stayed where it lay - 3.3 cm off his
+		# hand on CI, 3.8 cm on a loaded machine (ep2_spatial_fit B6)
+		_place(Transform3D(_rest.basis, _rest.origin.lerp(_raised().origin, k)), 0.0, maxf(k, smoothstep(0.0, 0.2, u)))
 	elif t < OUT["to_chest"]:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
