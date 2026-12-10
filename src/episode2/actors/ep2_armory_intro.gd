@@ -19,7 +19,6 @@ signal finished
 enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_BACK, GATLING_WALK, GATLING_WAIT, GATLING_DEMO, GATLING_OFFER, GATLING_FREE, DONE }
 
 const LINE_S := 4.2                              # a line stays up this long
-const STOP_FADE := 0.7                           # out of his walk into the counter stance at the case (round 2)
 const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
 ## THE HAND-OVER AT THE CASE (founder 2026-11-07: "improve the way Rich takes it out the glass so that it's not tacky"). Stage seconds; Ep2SharpsCase
 ## animates the lid, the rifle and his arms from the same clock. Out: his hand lifts the lid, takes the grip, raises the rifle clear of the glass and
@@ -32,6 +31,12 @@ const SETDOWN_S := 2.1                           # SHARPS_SETDOWN length
 const SETDOWN_RELEASE_AT := 0.75                 # the held thing leaves his hand here (hand on the counter)
 const SETDOWN_TURN_AT := 1.15                    # ...hands are free; from here he turns to the case
 const TURN_RATE := 2.8                           # the unhurried turn (the folk default of 7 is a spin)
+## G2 round 2 (founder 2026-12-09, "the Sharps lesson was never fixed"): his walk to the case ends in the Counter stance over this crossfade.
+## At his usual 0.25 s every bone moved more than 4 deg a frame off its own path for 8 frames; Rich's pose-inertia layer (Ep2PoseInertia)
+## holds such a bone and lets it go when the fade ends, so his spine built a 27 deg lag and snapped back in one frame - the 4.6 cm shoulder
+## step at SHARPS_SETDOWN (measured with tests/ep2_rich_everywhere_test). Over 0.8 s each frame's change stays under the hold, and nothing
+## snaps. Only the arrival: the talk and the put-back keep their own fades (0.8 there swung his arm 18 deg a frame at the put-back).
+const ARRIVE_BLEND := 0.8
 const REACH_S := 3.6                             # SHARPS_REACH length
 const IN_HAND_AT := 3.2                          # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
@@ -88,7 +93,7 @@ var _demo_step: int = 0
 ## Utah's hands on the Gatling (motion fix T5): an Ep2ArmIK per arm on his rig, right -> the crank handle, left -> the frame.
 var _gat_ik: Dictionary = {}
 var _gat_w: float = 0.0
-var _rich_blend: float = -1.0                     # Rich's own clip blend, kept while the beat sets STOP_FADE
+var _blend_keep: float = -1.0                    # Rich's own clip_blend while ARRIVE_BLEND is on (-1: not on)
 
 
 ## Seconds into the current stage (Ep2SharpsCase reads it to pose the lid, the rifle and his arms).
@@ -119,12 +124,13 @@ func begin() -> void:
 	_utah_arrived = false
 	rich.directed_arrived.connect(_on_arrived)
 	utah.directed_arrived.connect(_on_arrived)
+	_blend_keep = rich.folk.clip_blend
+	rich.folk.clip_blend = ARRIVE_BLEND
 	rich.folk.turn_rate = TURN_RATE                # F4: the unhurried turn for the WHOLE beat (the put-back spun him at the folk's 7/s)
-	# round 2: and every clip change of the beat that names no blend of its own crossfades over STOP_FADE (the folk's default is none: the
-	# cut from his walk into the counter stance at the case moved his head and shoulders 4-5 cm a frame, the set-down "arm step", measured)
-	_rich_blend = rich.folk.clip_blend
-	rich.folk.clip_blend = maxf(_rich_blend, STOP_FADE)
-	rich.direct(reach_spot, "Idle", Vector3(0.4, 1.5, -3.1))
+	# G2 round 2 (founder 2026-12-09 "the Sharps lesson was never fixed"): he arrives straight into the Counter stance SHARPS_SETDOWN holds.
+	# Arriving in "Idle" and cutting to "Counter" a frame later made two crossfades in two frames; the pose-inertia layer read them as cuts,
+	# carried his spine on at the walk's turn (26 deg offset) and let it go in one frame: the 4.6 cm shoulder step at the set-down (measured).
+	rich.direct(reach_spot, "Counter", Vector3(0.4, 1.5, -3.1))
 	utah.direct("front_mid", "Idle", Vector3(0.4, 1.5, -3.1))
 	objective_changed.emit("Rich is calling you over to the lit case.")
 
@@ -165,6 +171,7 @@ func step(delta: float, player_world: Vector3) -> void:
 	match stage:
 		Stage.RICH_WALK:
 			if _rich_arrived:
+				_restore_blend()                                   # the arrival's fade has begun at ARRIVE_BLEND; the beat's own fades follow
 				stage = Stage.SHARPS_SETDOWN                      # hands free first (founder 2026-11-15); the reach follows
 				_t = 0.0
 				rich.direct_here("Counter", player_world, true)    # he stands at the case; Ep2SharpsCase solves his arms (the Reach clip bent him double over it)
@@ -197,7 +204,10 @@ func step(delta: float, player_world: Vector3) -> void:
 					rich.direct_here("Counter", player_world, true)  # standing, not the floor-level PutDown: the case is waist high
 				else:
 					# the rifle held up while he describes it, then offered, then back to rest
-					_say_next(SHARPS_LINES, "InspectRifle" if _i == 1 or _i == 3 else ("Reach" if _i == 4 else "Talk"))
+					# G2 round 2 (founder 2026-12-09, "the Sharps lesson was never fixed"): the price is said at rest in the Counter stance, so the
+					# put-back starts from a still body with his hand on the grip. From the "Talk" gesture the put-back's Counter fade turned his
+					# body 3.5 deg a frame and was cut off 0.28 s in by the lift take: a 4.3 cm shoulder step and his head turning back (measured).
+					_say_next(SHARPS_LINES, "InspectRifle" if _i == 1 or _i == 3 else ("Reach" if _i == 4 else ("Counter" if _i == SHARPS_LINES.size() - 1 else "Talk")))
 		Stage.SHARPS_BACK:
 			rich.folk.face_point(case_point if case_point.is_finite() and _t < FACE_CASE_BACK else player_world)
 			if _lifted and _t >= OUT_OF_HAND_AT:
@@ -304,12 +314,16 @@ func _look(player_world: Vector3) -> void:
 	inertia.look_target = player_world + Vector3(0.0, LOOK_EYE, 0.0)
 
 
+func _restore_blend() -> void:
+	if _blend_keep >= 0.0 and rich != null and rich.folk != null:
+		rich.folk.clip_blend = _blend_keep
+	_blend_keep = -1.0
+
+
 func _finish_directing() -> void:
+	_restore_blend()
 	if rich != null:
 		rich.folk.turn_rate = -1.0
-		if _rich_blend >= 0.0:
-			rich.folk.clip_blend = _rich_blend
-			_rich_blend = -1.0
 		if rich.directed_arrived.is_connected(_on_arrived):
 			rich.directed_arrived.disconnect(_on_arrived)
 		rich.release()
