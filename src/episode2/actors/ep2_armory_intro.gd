@@ -40,13 +40,13 @@ const ARRIVE_BLEND := 0.8
 const REACH_S := 3.6                             # SHARPS_REACH length
 const IN_HAND_AT := 3.2                          # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
-const BACK_S := 4.1                              # SHARPS_BACK length (3.8 -> 4.1, founder 2026-12-10: the lift-then-turn put-back)
+const BACK_S := 4.6                              # SHARPS_BACK length (3.8 -> 4.6, founder 2026-12-10: the lift-then-turn put-back)
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
-const FACE_CASE_BACK := 3.55                      # 3.25 + the put-back's extra 0.3 s
+const FACE_CASE_BACK := 4.05                      # 3.25 + the put-back's extra 0.8 s
 ## Founder 2026-12-10 (low case): he faces Lil Blunt until his hand has let go (OUT_OF_HAND_AT), then turns square to the case on one even
 ## S-curve that ends here. Turning from the stage's first frame at the folk's own rate put him square to the case while the rifle was still
 ## at his chest: he stands 18 cm from the near pane, so its butt went 10 cm into the glass (measured). Lift first, turn after.
-const BACK_TURN_TO := 1.1
+const BACK_TURN_TO := 1.5
 ## Rich at the lit case. {price} is filled from the shop's own price list.
 const SHARPS_LINES: Array = [
 	["RICH", "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants."],

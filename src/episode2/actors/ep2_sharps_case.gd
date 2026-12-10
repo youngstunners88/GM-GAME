@@ -38,7 +38,7 @@ const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: b
 const LEAN_MAX := 0.75
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
 const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
-const BACK := {"to_case": 1.3, "down": 1.9, "to_pull": 2.5, "lid": 3.0, "let_go": 4.08}   # founder 2026-12-10 (low case): to_case 1.0 -> 1.3 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO); every later step and the stage keep their lengths (+0.3 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
+const BACK := {"to_case": 1.8, "down": 2.4, "to_pull": 3.0, "lid": 3.5, "let_go": 4.58}   # founder 2026-12-10 (low case): to_case 1.0 -> 1.8 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO; at 1.3 the rifle moved 10.7 cm a frame); every later step and the stage keep their lengths (+0.8 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved
@@ -624,14 +624,15 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 		ik.target_world = right_at if side == "Right" else left_at
 		if side == "Right":
 			# he leans in to it (shortfall measured 0.18-0.31 m at the open lid with the body upright)
-			ik.lean_toward = right_at
+			if ik.reaching:
+				ik.lean_toward = right_at                          # kept while a lean straightens after the reach (never toward ZERO)
 			ik.spine_lean = 0.0
 			ik.lean_max = LEAN_MAX * ik.reach_weight
 			# F4: the right hand turned as it holds the rifle at `held_at` (the held clip's own grip on it), weight `hold`
 			ik.hand_weight = hold if _rich != null and _rich.has_meta("sharps_hand_transform") else 0.0
 			if ik.hand_weight > 0.0:
 				ik.hand_basis = (held_at * (_rich.get_meta("sharps_hand_transform") as Transform3D).affine_inverse()).basis
-		ik.influence = 1.0 if ik.reaching or ik.hand_weight > 0.001 else 0.0
+		ik.influence = 1.0 if ik.reaching or ik.hand_weight > 0.001 or ik.lean_used > 0.001 else 0.0
 
 
 ## BACK seconds -> the matching SharpsOut moment (OUT seconds), piecewise linear over the two stage tables.

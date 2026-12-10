@@ -26,6 +26,12 @@ var lean_toward: Vector3 = Vector3.ZERO
 var lean_max: float = 0.0
 ## The lean drawn on the last solve (spine_lean + the auto part), radians.
 var lean_used: float = 0.0
+## How fast the AUTO lean may straighten and bend (rad/s). The lean a reach needs can fall from 0.5 rad to nothing in two frames as the
+## target comes in (the Sharps lid closing: his head came up 25 cm in two frames, measured by ep2_rich_jitter), and it vanished in one
+## frame when the reach ended. It eases now: a lean held a little longer than needed only bends the elbow more.
+const LEAN_STRAIGHTEN_RATE := 1.2
+const LEAN_BEND_RATE := 4.0
+var _lean_drawn: float = 0.0
 ## Last solve: how far (metres) the hand fell short of the target (0 = reached).
 var shortfall: float = 0.0
 ## A rig with other bone names (Rich keeps the founder's UE skeleton: upperarm_r, lowerarm_r, hand_r, pelvis) names its
@@ -86,13 +92,22 @@ func _process_modification() -> void:
 	has_clip_hand = true
 	var rw: float = reach_weight if coherent and reach_weight >= 0.0 else influence
 	if not reaching or rw <= 0.001:
+		if _lean_drawn > spine_lean + 0.001:
+			lean_used = _eased_lean(spine_lean)                      # an auto lean straightens gradually after the reach ends
+			_lean(sk, sk.global_transform.affine_inverse(), lean_used)
+		else:
+			lean_used = spine_lean
 		if hand_weight > 0.001:
 			_turn_hand(sk, f, h, sk.global_transform.affine_inverse())   # the hand still lets go of its held turn gradually
 		return
 	var inv_xf: Transform3D = sk.global_transform.affine_inverse()
 	lean_used = spine_lean
 	if lean_max > spine_lean:
-		lean_used = _auto_lean(sk, inv_xf, a, f, h, rw)
+		lean_used = _eased_lean(_auto_lean(sk, inv_xf, a, f, h, rw))
+	elif _lean_drawn > spine_lean + 0.001:
+		lean_used = _eased_lean(spine_lean)
+	else:
+		_lean_drawn = spine_lean                                    # no auto lean: the fixed lean as before (Bull's reach)
 	if absf(lean_used) > 0.001:
 		_lean(sk, inv_xf, lean_used)
 	var up: Vector3 = (inv_xf.basis * Vector3.UP).normalized()
@@ -282,6 +297,18 @@ static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> voi
 	var parent: int = sk.get_bone_parent(bone)
 	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
 	sk.set_bone_pose_rotation(bone, (pb.inverse() * nb).get_rotation_quaternion())
+
+
+## The auto lean moved toward `want` at no more than the rates above.
+func _eased_lean(want: float) -> float:
+	var dt: float = get_process_delta_time()
+	if dt <= 0.0:
+		dt = 1.0 / 60.0
+	if want >= _lean_drawn:
+		_lean_drawn = minf(want, _lean_drawn + LEAN_BEND_RATE * dt)
+	else:
+		_lean_drawn = maxf(want, _lean_drawn - LEAN_STRAIGHTEN_RATE * dt)
+	return _lean_drawn
 
 
 func _lean(sk: Skeleton3D, inv_xf: Transform3D, amount: float) -> void:

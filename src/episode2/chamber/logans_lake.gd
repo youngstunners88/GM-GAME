@@ -480,7 +480,7 @@ func _on_beat_entered(b: int) -> void:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen while he walks the shore trail
 			_hud.objective = "Follow the shore trail to the river overlook."
 		Beat.OVERLOOK:
-			_hud.objective = "Day-88 river · climb to the ridge."   # F2: the objective says it; the old unvoiced narration box is gone
+			_hud.objective = RiverCoverChamber.CLIMB_OBJECTIVE   # the ridge goes on with the same words (no change on the swap frame); F2: the objective says it; the old unvoiced narration box is gone
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there

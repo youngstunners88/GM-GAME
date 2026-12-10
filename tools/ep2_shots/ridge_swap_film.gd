@@ -18,6 +18,8 @@ extends Node
 ##   ffmpeg -framerate 30 -pattern_type glob -i '<dir>/f_*.jpg' -pix_fmt yuv420p <dir>/ridge_swap.mp4
 const DT := 1.0 / 60.0
 const STEER_RATE := 0.03
+const LAKE_GOAL := Vector3(-4.0, 0, 70)       # where the bot walks to up the shore path (lake axes)
+var _past_lake_goal := false
 const POP_RATIO := 2.5        # the swap frame's change may not exceed 2.5x the median walk-frame change around it
 const POP_ABS := 0.03         # ... and never more than 0.03 mean |delta| (a camera cut is ~0.15+)
 var out := ".farm/ridge-swap"
@@ -130,7 +132,12 @@ func _ready() -> void:
 			ridge.set_physics_process(false)
 		var p: Vector3 = ch.get_player_position()
 		var at: Vector3 = p if ridge != null else p + RiverCoverChamber.LAKE_OFFSET
-		var goal: Vector3 = Vector3(-4.0, 0, 70) if ridge == null else (ridge.ridge_nearest(p)[0] as Vector3) + Vector3(0, 0, 6)
+		# one goal across the swap (the lake's, in the ridge's axes after it) until he reaches it: switching goals ON the swap frame made
+		# the bot turn from that frame on and the film read the turn as a seam (14 px a frame from 823, measured 2026-12-10)
+		var goal: Vector3 = LAKE_GOAL if ridge == null else LAKE_GOAL + RiverCoverChamber.LAKE_OFFSET
+		if ridge != null and (_past_lake_goal or Vector2(goal.x - p.x, goal.z - p.z).length() < 2.0):
+			_past_lake_goal = true
+			goal = (ridge.ridge_nearest(p)[0] as Vector3) + Vector3(0, 0, 6)
 		var want: float = atan2(goal.x - p.x, goal.z - p.z)
 		ch._look_yaw = ch._look_yaw + clampf(wrapf(want - ch._look_yaw, -PI, PI), -STEER_RATE, STEER_RATE)
 		ch.set_move_input(Vector2(0, 1))

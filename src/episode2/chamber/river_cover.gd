@@ -1368,6 +1368,10 @@ func _gun_light() -> void:
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 
 
+## The climb's objective, the same words on both sides of the lake -> ridge swap (it changed ON the swap frame: one more tell of the seam).
+const CLIMB_OBJECTIVE := "Climb to the ridge: follow the river to the DAY-88 marker."
+
+
 func adopt_lake(lake: LogansLakeChamber) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root != null:
@@ -1589,7 +1593,7 @@ func _on_beat_entered(b: int) -> void:
 		return
 	match b:
 		Beat.APPROACH:
-			_hud.objective = "Keep climbing: follow the river to the DAY-88 marker on the ridge."
+			_hud.objective = CLIMB_OBJECTIVE
 		Beat.OVERLOOK:
 			_hud.objective = "Hold the overlook and look down at the launch pool."
 		Beat.BLOCKED:
