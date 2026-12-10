@@ -37,16 +37,16 @@ const TURN_RATE := 2.8                           # the unhurried turn (the folk 
 ## step at SHARPS_SETDOWN (measured with tests/ep2_rich_everywhere_test). Over 0.8 s each frame's change stays under the hold, and nothing
 ## snaps. Only the arrival: the talk and the put-back keep their own fades (0.8 there swung his arm 18 deg a frame at the put-back).
 const ARRIVE_BLEND := 0.8
-const REACH_S := 3.6                             # SHARPS_REACH length
-const IN_HAND_AT := 3.2                          # the rifle is his (on his hand bone) from here
+const REACH_S := 3.75                            # SHARPS_REACH length (+0.15 s: the slower carry out, founder 2026-12-10)
+const IN_HAND_AT := 3.35                         # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
-const BACK_S := 4.6                              # SHARPS_BACK length (3.8 -> 4.6, founder 2026-12-10: the lift-then-turn put-back)
+const BACK_S := 4.75                             # SHARPS_BACK length (3.8 -> 4.75, founder 2026-12-10: the lift-then-turn put-back)
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
-const FACE_CASE_BACK := 4.05                      # 3.25 + the put-back's extra 0.8 s
+const FACE_CASE_BACK := 4.2                       # 3.25 + the put-back's extra 0.95 s
 ## Founder 2026-12-10 (low case): he faces Lil Blunt until his hand has let go (OUT_OF_HAND_AT), then turns square to the case on one even
 ## S-curve that ends here. Turning from the stage's first frame at the folk's own rate put him square to the case while the rifle was still
 ## at his chest: he stands 18 cm from the near pane, so its butt went 10 cm into the glass (measured). Lift first, turn after.
-const BACK_TURN_TO := 1.5
+const BACK_TURN_TO := 1.6
 ## Rich at the lit case. {price} is filled from the shop's own price list.
 const SHARPS_LINES: Array = [
 	["RICH", "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants."],

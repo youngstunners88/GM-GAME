@@ -31,9 +31,10 @@ var lean_used: float = 0.0
 ## measured by ep2_rich_jitter), and it vanished in one frame when the reach ended. Rate limits instead of the spring kinked where a
 ## falling lean met a rising need (his shoulder stepped 4.6 cm at the reach for the grip). A lean held a moment longer than needed only
 ## bends the elbow more.
-const LEAN_SPRING := 12.0
+const LEAN_SPRING := 10.0
 var _lean_drawn: float = 0.0
 var _lean_v: float = 0.0
+var _lean_frame: int = -1
 ## Last solve: how far (metres) the hand fell short of the target (0 = reached).
 var shortfall: float = 0.0
 ## A rig with other bone names (Rich keeps the founder's UE skeleton: upperarm_r, lowerarm_r, hand_r, pelvis) names its
@@ -304,6 +305,12 @@ static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> voi
 
 ## The auto lean moved toward `want` at no more than the rates above.
 func _eased_lean(want: float) -> float:
+	# once per drawn frame: the skeleton can run its modifiers more than once a frame (two physics ticks per frame), and stepping the
+	# spring each time ran it twice as fast (the lean still fell 0.2 rad a frame at the lid, measured)
+	var frame: int = Engine.get_process_frames()
+	if frame == _lean_frame:
+		return _lean_drawn
+	_lean_frame = frame
 	var dt: float = get_process_delta_time()
 	if dt <= 0.0:
 		dt = 1.0 / 60.0
