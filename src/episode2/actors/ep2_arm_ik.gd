@@ -100,10 +100,15 @@ func _process_modification() -> void:
 		t = h0.lerp(t, rw)
 		w = 1.0
 	var d_full: float = s.distance_to(t)
-	var d: float = clampf(d_full, absf(l1 - l2) + 0.01, l1 + l2 - 0.005)
+	var lmax: float = l1 + l2 - 0.005
+	if coherent:
+		# a clip arm drawn straighter than the solve's limit keeps its own stretch while the reach is light: the hard limit bent Rich's
+		# straight port-arms arm 12 deg at the elbow in the FIRST frame of a 0.5% reach - his arm snapped 6 deg as the put-back began
+		# (founder 2026-12-10, "fix the way he holds the rifle", measured)
+		lmax = lerpf(maxf(lmax, minf(s.distance_to(h0), l1 + l2 - 0.0001)), lmax, clampf(rw, 0.0, 1.0))
+	var d: float = clampf(d_full, absf(l1 - l2) + 0.01, lmax)
 	if coherent:
 		# the arm EASES into full stretch (a hard clamp stopped his rising hand dead in one frame at the opening lid, measured)
-		var lmax: float = l1 + l2 - 0.005
 		var knee: float = lmax * 0.9
 		if d_full > knee:
 			# (in proportion to the reach: at no weight the clip's own near-straight arm stays as it is)

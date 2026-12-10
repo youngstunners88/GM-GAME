@@ -69,9 +69,22 @@ const GUN_SUPPORT := Vector3(0.0, -0.040, 0.15)
 const GUN_MUZZLE := Vector3(0.0, 0.0, 0.7502)
 const GUN_SCALE := 1.0
 const RIFLE_YAW := 0.70
+## The HELD Sharps (founder 2026-12-10: "fix the way he holds the rifle", asked more than four times): port arms, in front of him -
+## the trigger hand round the wrist of the stock at his belt on his right, the barrel rising across his chest to his left shoulder,
+## the scope out toward whoever he talks to, the butt by his right thigh and clear of his body. In his own frame (+Z his front,
+## +X his left), as fractions of his height where they scale with him.
+const HOLD_GRIP := Vector3(-0.13, 0.565, 0.27)          # x, z metres; y x height: the trigger hand's palm
+const HOLD_AXIS := Vector3(0.62, 0.70, 0.10)            # the muzzle's way: up and to his left, a little out
+const HOLD_SIGHT_OUT := Vector3(0.0, 0.0, 1.0)          # the scope faces out, away from his chest
 
-static func rifle_frame(folk: Ep2TownFolk) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, RIFLE_YAW) * Basis(Vector3.RIGHT, -0.05), Vector3(-0.20, folk.height_m * 0.70, 0.08))
+## The rifle in his hands (folk space). `aim` = the old shouldered frame, kept for Ep2ProtectedRetaliation's aimed shot (RIFLE_YAW).
+static func rifle_frame(folk: Ep2TownFolk, aim: bool = false) -> Transform3D:
+	if aim:
+		return Transform3D(Basis(Vector3.UP, RIFLE_YAW) * Basis(Vector3.RIGHT, -0.05), Vector3(-0.20, folk.height_m * 0.70, 0.08))
+	var z: Vector3 = HOLD_AXIS.normalized()
+	var y: Vector3 = (HOLD_SIGHT_OUT - z * HOLD_SIGHT_OUT.dot(z)).normalized()
+	var x: Vector3 = y.cross(z).normalized()
+	return Transform3D(Basis(x, y, z), Vector3(HOLD_GRIP.x, folk.height_m * HOLD_GRIP.y, HOLD_GRIP.z))
 
 
 static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> bool:
@@ -90,7 +103,7 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 	var hp: Vector3 = sk.get_bone_pose_position(idx.Hips)
 	var G: Callable = func(b: int) -> Transform3D: return SOLVE._global(sk, b, rot, hp, idx.Hips)
 	var local: Transform3D = sk.global_transform.affine_inverse() * folk.global_transform
-	var gun: Transform3D = rifle_frame(folk)
+	var gun: Transform3D = rifle_frame(folk, target.is_finite())
 	if target.is_finite():
 		var heading: float = atan2(target.x - folk.global_position.x, target.z - folk.global_position.z) - RIFLE_YAW
 		var direction: Vector3 = Basis(Vector3.UP, heading).inverse() * (target - folk.global_position) - gun.origin
@@ -196,6 +209,7 @@ static func track_support(folk: Ep2TownFolk, weapon: Node3D) -> void:
 		if idx[name] < 0: return
 	var attachment: BoneAttachment3D = weapon.get_parent() as BoneAttachment3D
 	var hand: int = sk.find_bone(attachment.bone_name)
+	_support_in_reach(sk, hand, idx, weapon)
 	var gun: Transform3D = sk.global_transform * sk.get_bone_global_pose(hand) * weapon.transform
 	var target: Vector3 = gun * ((GUN_SUPPORT - GUN_GRIP) * GUN_SCALE + Vector3(0, -0.065, -0.03))
 	var pole: Vector3 = folk.global_transform * Vector3(0.39, folk.height_m * 0.56, 0.12)
@@ -208,3 +222,39 @@ static func track_support(folk: Ep2TownFolk, weapon: Node3D) -> void:
 		(inverse.basis * gun.basis * Vector3(0, 0.3, 0.95)).normalized())
 	for name in ["LeftArm", "LeftForeArm", "LeftHand"]: sk.set_bone_pose_rotation(idx[name], rot[idx[name]])
 	sk.force_update_all_bone_transforms()
+
+
+## The rifle pivots in the right hand, by the least turn, until its fore-end contact is within the left arm's reach (founder 2026-12-10,
+## "fix the way he holds the rifle"): his draw from port-arms to the aim swung the fore-end 6 cm past his left arm's length for a few
+## frames and the left hand let go of it (measured). A rifle already in reach is left as it is.
+static func _support_in_reach(sk: Skeleton3D, hand: int, idx: Dictionary, weapon: Node3D) -> void:
+	sk.force_update_all_bone_transforms()
+	var sh: Vector3 = sk.get_bone_global_pose(idx.LeftArm).origin
+	var el: Vector3 = sk.get_bone_global_pose(idx.LeftForeArm).origin
+	var wr: Vector3 = sk.get_bone_global_pose(idx.LeftHand).origin
+	var reach: float = (sh.distance_to(el) + el.distance_to(wr)) * 0.97
+	var wrist: Transform3D = sk.get_bone_global_pose(hand)
+	var local_f: Vector3 = weapon.transform * wrist_on_rifle("Left")
+	var fore: Vector3 = wrist * local_f
+	if fore.distance_to(sh) <= reach:
+		return
+	var g: Vector3 = wrist.origin
+	var from: Vector3 = (fore - g).normalized()
+	var toward: Vector3 = (sh - g).normalized()
+	var axis: Vector3 = from.cross(toward)
+	if axis.length_squared() < 1e-10:
+		return
+	axis = axis.normalized()
+	var r: float = fore.distance_to(g)
+	var lo: float = 0.0
+	var hi: float = from.angle_to(toward)
+	for i in 12:
+		var mid: float = (lo + hi) * 0.5
+		if (g + from.rotated(axis, mid) * r).distance_to(sh) > reach: lo = mid
+		else: hi = mid
+	var turn := Basis(axis, hi)
+	var parent: int = sk.get_bone_parent(hand)
+	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(hand, (pb.inverse() * turn * wrist.basis.orthonormalized()).get_rotation_quaternion())
+	sk.force_update_all_bone_transforms()
+

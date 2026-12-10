@@ -21,6 +21,7 @@ var _rich: Ep2TownFolk = null
 var _intro: Ep2ArmoryIntro = null
 var _player: Vector3 = Vector3.ZERO
 var _last: Dictionary = {}
+var _at: Array = []                    # at=STAGE:t,STAGE:t... : shots only at these moments (e.g. at=4:2.0,3:3.4), for a quick look
 var _talk_s := INF                     # talk_s=N: shots of only the first N s of the 22 s talk (it holds still; the frames are slow)
 var _shots := true                     # shots=0: numbers only (run --headless; the frames cost seconds each in software)
 
@@ -30,6 +31,8 @@ func _ready() -> void:
 		if a.begins_with("out="): _out = a.substr(4)
 		if a == "shots=0": _shots = false
 		if a.begins_with("talk_s="): _talk_s = float(a.substr(7))
+		if a.begins_with("at="):
+			for pair in a.substr(3).split(","): _at.append([int(pair.get_slice(":", 0)), float(pair.get_slice(":", 1))])
 	DirAccess.make_dir_recursive_absolute(_out)
 	get_window().size = Vector2i(320, 180)
 	_c = TOWN.instantiate()
@@ -73,7 +76,13 @@ func _ready() -> void:
 		_aim()
 		if not _shots:
 			continue
-		if _intro.stage_time() + 1e-4 < next_shot:
+		if not _at.is_empty():
+			var hit := false
+			for w in _at:
+				if int(w[0]) == st and absf(_intro.stage_time() - float(w[1])) < 0.017: hit = true
+			if not hit:
+				continue
+		elif _intro.stage_time() + 1e-4 < next_shot:
 			continue
 		if st == S.SHARPS_TALK and _intro.stage_time() > _talk_s:
 			continue
@@ -125,14 +134,6 @@ func _measure() -> void:
 	if gun.get_parent() is BoneAttachment3D:
 		var att: BoneAttachment3D = gun.get_parent()
 		gx = _sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(att.bone_name)) * gun.transform
-	if OS.get_environment("RICH_DBG") != "" and st == S.SHARPS_TALK and absf(t - 5.0) < 0.02:
-		for ch in _sk.get_children():
-			if ch is Ep2ArmIK:
-				var ik: Ep2ArmIK = ch
-				var hb: Basis = (_sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(ik.bone_names[2] if ik.bone_names.size() == 4 else ik.side + "Hand"))).basis
-				print("RICH_DBG ik %s infl=%.3f reach=%.3f hand_w=%.3f reaching=%s coh=%s clip_vs_drawn=%.1f deg" % [ik.side, ik.influence, ik.reach_weight, ik.hand_weight, ik.reaching, ik.coherent, rad_to_deg(Quaternion(hb.orthonormalized()).angle_to(Quaternion(ik.clip_hand_world.basis.orthonormalized())))])
-			elif ch is Ep2PoseInertia:
-				print("RICH_DBG inertia off=%.1f deg bone=%s cut=%s" % [ch.dbg_off_deg, ch.dbg_off_bone, ch.dbg_cut])
 	var row := {"stage": String(S.keys()[st]), "t": t, "held": _rich.held_prop("Sharps") != null}
 	for side in ["Left", "Right"]:
 		var wrist: Vector3 = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, side + "Hand")).origin

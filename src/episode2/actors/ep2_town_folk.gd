@@ -63,8 +63,11 @@ var max_turn_deg_s: float = -1.0
 
 
 ## GLBs exported facing +X (a person faces +Z): the seven 2026-11-16 auction Tripo people, measured 89-99 degrees off on 2026-11-17.
+## rich_armory2.glb too (founder 2026-12-10, "fix the way he holds the rifle - I've asked more than 4 times"): measured on the file, his
+## shoulders lie along Z (left -0.19, right +0.19) and his toes point +X, so the Armory's Rich stood side-on to everyone he "faced" -
+## Lil Blunt included - and the Sharps hold, tuned in that frame, put the stock through his back (tools/ep2_shots/rich_sharps_hold_views).
 const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
-	"auction_band_harmonica.glb", "auction_checker_a.glb", "auction_checker_b.glb"]
+	"auction_band_harmonica.glb", "auction_checker_a.glb", "auction_checker_b.glb", "rich_armory2.glb"]
 ## Load `path` (a GLB), scale it to `height`, put its feet on the origin. Falls back to a plain figure so a build without the art still plays.
 func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0.2), center_xz: bool = true) -> bool:
 	height_m = height

@@ -172,7 +172,7 @@ func _ready() -> void:
 			if pop_at >= 0:
 				var fp: Dictionary = frames[pop_at]
 				check("%s never pops (%s): no frame %.1fx its neighbours over %.0f %s" % [n, unit, SPIKE_K, floor_v, unit], false,
-					"%.1f %s over neighbours at %.2f s (stage %s)" % [pop_v, unit, fp.t, S.keys()[fp.stage]])
+					"%.1f %s over neighbours at %.2f s (stage %s +%.2f s)" % [pop_v, unit, fp.t, S.keys()[fp.stage], float(fp.get("st", 0.0))])
 			else:
 				check("%s never pops (%s): no frame %.1fx its neighbours over %.0f %s" % [n, unit, SPIKE_K, floor_v, unit], true)
 			var ft: Dictionary = frames[top_at]

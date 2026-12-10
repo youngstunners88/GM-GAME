@@ -28,7 +28,7 @@ const REACH_SPOT := Vector3(2.16, 0.0, -5.45)   # where he stands to reach in: b
 ## How far his spine leans toward the right hand's target (radians at full reach): the open lid's pull is high over the far edge.
 const REACH_LEAN := 0.40
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
-const OUT := {"to_pull": 0.7, "lid": 1.1, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s
+const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
 const BACK := {"to_case": 0.95, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.7}   # G2 round 2: down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
@@ -83,10 +83,13 @@ func setup(building: Transform3D, rich: Ep2TownFolk, lid_node: Node3D, kit_rifle
 		var hinge: Node3D = lid.find_child("Hinge_case", true, false) as Node3D
 		if hinge != null:
 			_hinge = hinge.position
-	# lie it upright on its lever and butt, muzzle to the shop front, centred along the case
+	# lie it upright on its lever and butt, centred along the case, MUZZLE TO THE BACK (founder 2026-12-10, "fix the way he holds the
+	# rifle"): Rich faces the case square now (Ep2TownFolk.SIDEWAYS_EXPORTS), so its stock lies on his right - where his right hand takes
+	# it by the wrist - and the barrel on his left, the way it rises across his chest into his port-arms hold (Ep2ArmoryPose.HOLD_*).
+	# Muzzle to the front, the lift had to turn it end for end on the way up: 180 deg, and the turn flipped 45 deg in one frame (measured).
 	var bb: AABB = Ep2ArmoryShop._bounds(rifle)
-	var grip := Vector3(RIFLE_X, FELT_Y - bb.position.y, CASE_CENTRE.z - bb.get_center().z)
-	_rest = _xf * Transform3D(Basis.IDENTITY, grip)
+	var grip := Vector3(RIFLE_X, FELT_Y - bb.position.y, CASE_CENTRE.z + bb.get_center().z)
+	_rest = _xf * Transform3D(Basis(Vector3.UP, PI), grip)
 	rifle.global_transform = _rest
 	if rich != null:
 		_install_ik(rich)
@@ -188,6 +191,11 @@ func take_from_hand() -> void:
 	if _rich != null:
 		var held: Node3D = _rich.held_prop("Sharps")
 		_from_hand = held.global_transform if held != null else _chest()
+		# from the hand bone's DRAWN pose (its BoneAttachment3D can be a frame behind it: the rifle and the hand then parted by a frame's
+		# motion at the let-go, measured 2026-12-10)
+		var att: BoneAttachment3D = held.get_parent() as BoneAttachment3D if held != null else null
+		if att != null and _sk != null and _sk.find_bone(att.bone_name) >= 0:
+			_from_hand = _sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(att.bone_name)) * held.transform
 		_rich.drop_prop("Sharps")
 	else:
 		_from_hand = _rest
@@ -287,8 +295,12 @@ func _release_held(at: Vector3) -> void:
 
 func _out(t: float) -> void:
 	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
-	if t < OUT["to_chest"]:
+	# founder 2026-12-10: his body takes up the held stance (SharpsCounter) from the LIFT, so the 0.8 s clip fade is over by the hand-over
+	# (switched at to_chest, the fade lay on top of it and his left hand hung 26 cm off the fore-end for 0.3 s, measured)
+	if t < OUT["lift"]:
 		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
+	else:
+		_play("SharpsCounter")
 	if t < OUT["to_pull"]:
 		_set_lid(0.0)
 		_arms(_ease(t / OUT["to_pull"]), _pull_wrist(0.0), 0.0, Vector3.ZERO)
@@ -374,7 +386,12 @@ func _back(t: float) -> void:
 		return
 	# the put-back is the lift in reverse, phase for phase: his body shows the lift's matching moment (an unaligned reversed clip had him
 	# bent into the case while his hand went up to the lid)
-	if not _scrub_body(BODY_OUT, _back_to_out_time(t)):
+	# (the lift's matching stretch, from the lift to his chest, is the held stance now - SharpsCounter, see _out - so the way back to the
+	# case keeps it too and the scrubbed take starts only where the lift's did)
+	var out_t: float = _back_to_out_time(t)
+	if out_t >= OUT["lift"]:
+		_play("SharpsCounter")
+	elif not _scrub_body(BODY_OUT, out_t):
 		_play("Counter")
 	if t < BACK["to_case"]:
 		var k: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / (BACK["to_case"] - Ep2ArmoryIntro.OUT_OF_HAND_AT))
