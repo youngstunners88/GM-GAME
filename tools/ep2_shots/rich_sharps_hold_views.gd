@@ -159,15 +159,155 @@ func _measure() -> void:
 	var seg: Vector3 = g1 - g0
 	var u: float = clampf((face - g0).dot(seg) / maxf(seg.length_squared(), 1e-6), 0.0, 1.0)
 	row["barrel_to_face_cm"] = (g0 + seg * u).distance_to(face) * 100.0
+	# THE RIFLE NEVER PASSES THROUGH THE GLASS (founder 2026-11-07 "not tacky": the old glass box let the rifle through a closed case):
+	# deepest any point of the rifle's mesh lies inside the case's four glass walls or its lid, in cm (0 = clear)
+	row["glass_cm"] = _glass_depth(gun, gx)
+	row["pane"] = _glass_pane
+	row["lowest_cm"] = _lowest(gun, gx)
+	row["grip_b"] = _rows_grip
+	# the rifle's muzzle axis and up axis, Rich's facing and the player, in the building frame (the case's own frame)
+	row["dbg"] = "-"
+	if _c.get("_case") != null:
+		var tb: Basis = (_c.get("_case")._xf as Transform3D).basis.inverse()
+		var mz: Vector3 = (tb * gx.basis.z).normalized()
+		var my: Vector3 = (tb * gx.basis.y).normalized()
+		var rf: Vector3 = (tb * _rich.global_basis.z).normalized()
+		var pb: Vector3 = (_c.get("_case")._xf as Transform3D).affine_inverse() * _player
+		var rb: Vector3 = (_c.get("_case")._xf as Transform3D).affine_inverse() * _rich.global_position
+		row["dbg"] = "mz %.2f %.2f %.2f|my %.2f %.2f %.2f|rf %.2f %.2f|rich %.2f %.2f|pl %.2f %.2f" % [mz.x, mz.y, mz.z, my.x, my.y, my.z, rf.x, rf.z, rb.x, rb.z, pb.x, pb.z]
+	# while his hand works the lid, its wrist to the pull (the lid's pull must stay in his hand: a pull that rose past his reach locked his
+	# arm straight in one frame, 2026-12-10)
+	row["pull_cm"] = -1.0
+	var cs = _c.get("_case")
+	if cs != null and _pull_stage(st, t):
+		row["pull_cm"] = (_sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, "RightHand")).origin).distance_to(cs._pull_wrist(cs.lid_angle)) * 100.0
 	_rows.append(row)
+
+
+## The stage moments his right hand is on the lid's pull (Ep2SharpsCase.OUT / BACK).
+func _pull_stage(st: int, t: float) -> bool:
+	var S := Ep2ArmoryIntro.Stage
+	if st == S.SHARPS_REACH:
+		return t >= Ep2SharpsCase.OUT["to_pull"] - 0.02 and t <= Ep2SharpsCase.OUT["lid"]
+	if st == S.SHARPS_BACK:
+		return t >= Ep2SharpsCase.BACK["to_pull"] and t <= Ep2SharpsCase.BACK["lid"] + 0.02
+	return false
+
+
+var _dbg_done: Dictionary = {}
+var _glass_pane: String = "-"
+var _gun_pts: Dictionary = {}           # gun instance id -> its mesh points in the gun's own frame (a sample, at most ~800)
+
+
+## How far the rifle is THROUGH the case glass, in cm (0 = clear): for each pane, the rifle's points within the pane's extent on both sides
+## of it (a rifle across a pane below its top edge is through it) - the smaller of the two reaches past the pane is how far it is through -
+## or a point inside the pane itself. Walls in the building frame (tools/ep2_blender/build_armory2.py), the lid as posed.
+func _glass_depth(gun: Node3D, gx: Transform3D) -> float:
+	var cs = _c.get("_case")
+	if cs == null:
+		return -1.0
+	var id: int = gun.get_instance_id()
+	if not _gun_pts.has(id):
+		var pts: PackedVector3Array = []
+		var inv: Transform3D = gun.global_transform.affine_inverse()
+		for mi in gun.find_children("*", "MeshInstance3D", true, false):
+			var m: Mesh = (mi as MeshInstance3D).mesh
+			if m == null: continue
+			var rel: Transform3D = inv * (mi as MeshInstance3D).global_transform
+			for si in m.get_surface_count():
+				var vs: PackedVector3Array = m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+				var step: int = maxi(1, vs.size() / 300)
+				for i in range(0, vs.size(), step):
+					pts.append(rel * vs[i])
+		_gun_pts[id] = pts
+	var top: float = float(cs._hinge.y)
+	var cz: float = Ep2SharpsCase.CASE_CENTRE.z
+	var to_b: Transform3D = (cs._xf as Transform3D).affine_inverse()
+	var lid_inv: Transform3D = (Transform3D(Basis(Vector3(0, 0, 1), -float(cs.lid_angle)), cs._hinge) * Transform3D(Basis.IDENTITY, -cs._hinge)).affine_inverse()
+	# panes: [axis, plane coordinate, half thickness, the two other axes' ranges]  (building frame; the lid in its own closed frame)
+	var y0: float = 0.905
+	var panes: Array = [
+		[0, 2.6 - 0.244, 0.006, Vector2(y0, top), Vector2(cz - 0.85, cz + 0.85), false],
+		[0, 2.6 + 0.244, 0.006, Vector2(y0, top), Vector2(cz - 0.85, cz + 0.85), false],
+		[2, cz - 0.844, 0.006, Vector2(2.35, 2.85), Vector2(y0, top), false],
+		[2, cz + 0.844, 0.006, Vector2(2.35, 2.85), Vector2(y0, top), false],
+		[1, top - 0.007, 0.007, Vector2(2.35, 2.85), Vector2(cz - 0.85, cz + 0.85), true]]
+	var deepest: float = 0.0
+	_glass_pane = "-"
+	var pts_b: PackedVector3Array = []
+	var pts_l: PackedVector3Array = []
+	for q in _gun_pts[id]:
+		var b: Vector3 = to_b * (gx * q)
+		pts_b.append(b)
+		pts_l.append(lid_inv * b)
+	if OS.get_environment("GLASS_DBG") != "" and not _dbg_done.has("bb"):
+		_dbg_done["bb"] = true
+		var lo := Vector3.INF
+		var hi := -Vector3.INF
+		for b in pts_b:
+			lo = lo.min(b)
+			hi = hi.max(b)
+		print("GLASS_DBG rifle in the building frame: %s .. %s, grip %s (lid %.3f rad)" % [str(lo), str(hi), str(to_b * gx.origin), float(cs.lid_angle)])
+	for pi in panes.size():
+		var pn: Array = panes[pi]
+		var ax: int = pn[0]
+		var lid: bool = pn[5]
+		var pts: PackedVector3Array = pts_l if lid else pts_b
+		var o1: int = [1, 0, 0][ax]
+		var o2: int = [2, 2, 1][ax]
+		var below: float = 0.0
+		var above: float = 0.0
+		for p in pts:
+			var r1: Vector2 = pn[3]
+			var r2: Vector2 = pn[4]
+			if p[o1] < r1.x or p[o1] > r1.y or p[o2] < r2.x or p[o2] > r2.y:
+				continue
+			var d: float = p[ax] - float(pn[1])
+			if absf(d) <= float(pn[2]):
+				deepest = maxf(deepest, float(pn[2]) - absf(d) + 0.0001)
+			if d < 0.0: below = maxf(below, -d - float(pn[2]))
+			else: above = maxf(above, d - float(pn[2]))
+		var through: float = minf(below, above)
+		if through > 0.0:
+			if through + 2.0 * float(pn[2]) > deepest:
+				_glass_pane = ["near", "far", "end-", "end+", "lid"][pi]
+			deepest = maxf(deepest, through + 2.0 * float(pn[2]))
+			if OS.get_environment("GLASS_DBG") != "" and not _dbg_done.has(pi):
+				_dbg_done[pi] = true
+				print("GLASS_DBG pane %d (%s) through by %.1f cm, lid %.3f" % [pi, ["near wall", "far wall", "end -z", "end +z", "lid"][pi], through * 100.0, float(cs.lid_angle)])
+	return deepest * 100.0
+
+
+## The rifle's lowest point (building frame, cm) - and its grip there, "x;y;z" - for the lift over the glass.
+func _lowest(gun: Node3D, gx: Transform3D) -> float:
+	var cs = _c.get("_case")
+	if cs == null or not _gun_pts.has(gun.get_instance_id()):
+		return -1.0
+	var to_b: Transform3D = (cs._xf as Transform3D).affine_inverse()
+	var lo: float = INF
+	for q in _gun_pts[gun.get_instance_id()]:
+		lo = minf(lo, (to_b * (gx * q)).y)
+	var g: Vector3 = to_b * gx.origin
+	_rows_grip = "%.3f;%.3f;%.3f" % [g.x, g.y, g.z]
+	return lo * 100.0
+
+
+var _rows_grip: String = ""
+
+
+static func _inside(p: Vector3, c: Vector3, h: Vector3) -> float:
+	var d: Vector3 = (p - c).abs()
+	if d.x > h.x or d.y > h.y or d.z > h.z:
+		return 0.0
+	return minf(h.x - d.x, minf(h.y - d.y, h.z - d.z)) + 0.0001
 
 
 func _report(saved: int) -> void:
 	var f := FileAccess.open(_out.path_join("hold.csv"), FileAccess.WRITE)
-	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,barrel_to_face_cm,anim")
+	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,barrel_to_face_cm,anim,glass_cm,pull_cm,pane,lowest_cm,grip_b,dbg")
 	var worst := {}
 	for r in _rows:
-		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.barrel_to_face_cm, r.anim])
+		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s,%.1f,%.1f,%s,%.1f,%s,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.barrel_to_face_cm, r.anim, r.glass_cm, r.pull_cm, r.pane, r.lowest_cm, r.grip_b, r.dbg])
 		var k: String = r.stage
 		if not worst.has(k):
 			worst[k] = {"n": 0, "Lmax_held": 0.0, "Rmax_held": 0.0, "front_min": 1e9, "front_max": -1e9, "muzzle_min": 999.0, "h_min": 1e9, "h_max": -1e9}

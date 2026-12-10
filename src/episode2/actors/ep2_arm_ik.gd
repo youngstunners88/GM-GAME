@@ -19,6 +19,13 @@ var pole_out: float = 0.6
 ## Forward lean (radians) of Spine + Spine01 toward `lean_toward` (world point), for reaching farther.
 var spine_lean: float = 0.0
 var lean_toward: Vector3 = Vector3.ZERO
+## AUTO LEAN (radians, 0 = off): the spine leans further than `spine_lean`, up to this, by exactly as much as the arm needs to bring its
+## (blended) target inside an easy reach (0.9 of the arm) - a man bends at the waist for a thing low in a case and stands straight for
+## the rest. Founder 2026-12-10 ("fix the way he holds the rifle"): in the low Sharps case the grip lay 18.5 cm past Rich's straight
+## arm. (The fixed lean above never reached him at all: his mixamorig: bones are not "Hips"/"Spine"/"Spine01", see _spine_bones.)
+var lean_max: float = 0.0
+## The lean drawn on the last solve (spine_lean + the auto part), radians.
+var lean_used: float = 0.0
 ## Last solve: how far (metres) the hand fell short of the target (0 = reached).
 var shortfall: float = 0.0
 ## A rig with other bone names (Rich keeps the founder's UE skeleton: upperarm_r, lowerarm_r, hand_r, pelvis) names its
@@ -83,8 +90,11 @@ func _process_modification() -> void:
 			_turn_hand(sk, f, h, sk.global_transform.affine_inverse())   # the hand still lets go of its held turn gradually
 		return
 	var inv_xf: Transform3D = sk.global_transform.affine_inverse()
-	if absf(spine_lean) > 0.001:
-		_lean(sk, inv_xf)
+	lean_used = spine_lean
+	if lean_max > spine_lean:
+		lean_used = _auto_lean(sk, inv_xf, a, f, h, rw)
+	if absf(lean_used) > 0.001:
+		_lean(sk, inv_xf, lean_used)
 	var up: Vector3 = (inv_xf.basis * Vector3.UP).normalized()
 	var s: Vector3 = sk.get_bone_global_pose(a).origin
 	var e0: Vector3 = sk.get_bone_global_pose(f).origin
@@ -274,22 +284,88 @@ static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> voi
 	sk.set_bone_pose_rotation(bone, (pb.inverse() * nb).get_rotation_quaternion())
 
 
-func _lean(sk: Skeleton3D, inv_xf: Transform3D) -> void:
-	var hips: int = sk.find_bone("Hips")
-	if hips < 0:
+func _lean(sk: Skeleton3D, inv_xf: Transform3D, amount: float) -> void:
+	var ax: Array = _lean_axis(sk, inv_xf)
+	if ax.is_empty():
 		return
+	var axis: Vector3 = ax[0]
+	for b in _spine_bones(sk):
+		var gb: Basis = sk.get_bone_global_pose(b).basis.orthonormalized()
+		var nb: Basis = Basis(axis, -amount * 0.5 * influence) * gb
+		var parent: int = sk.get_bone_parent(b)
+		var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+		sk.set_bone_pose_rotation(b, (pb.inverse() * nb).get_rotation_quaternion())
+
+
+## [axis] the spine tilts about (skeleton space) to lean "up" toward `lean_toward`, or [] (no hips, or the point is straight above them).
+func _lean_axis(sk: Skeleton3D, inv_xf: Transform3D) -> Array:
+	var hips: int = sk.find_bone(bone_names[3]) if bone_names.size() == 4 else sk.find_bone("Hips")
+	if hips < 0:
+		return []
 	var up: Vector3 = (inv_xf.basis * Vector3.UP).normalized()
 	var to: Vector3 = (inv_xf * lean_toward) - sk.get_bone_global_pose(hips).origin
 	to = to - up * to.dot(up)
 	if to.length_squared() < 1e-6:
-		return
-	var axis: Vector3 = to.normalized().cross(up).normalized()      # tilting about this leans "up" toward `to` when the angle is negative
-	for bn in ["Spine", "Spine01"]:
-		var b: int = sk.find_bone(bn)
-		if b < 0:
-			continue
-		var gb: Basis = sk.get_bone_global_pose(b).basis.orthonormalized()
-		var nb: Basis = Basis(axis, -spine_lean * 0.5 * influence) * gb
-		var parent: int = sk.get_bone_parent(b)
-		var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
-		sk.set_bone_pose_rotation(b, (pb.inverse() * nb).get_rotation_quaternion())
+		return []
+	return [to.normalized().cross(up).normalized()]      # tilting about this leans "up" toward `to` when the angle is negative
+
+
+var _spine_cache: PackedInt32Array = []
+var _spine_cache_sk: int = 0
+
+
+## The two lower spine bones the lean turns: the Meshy rig's Spine + Spine01, Mixamo's Spine + Spine1 (Rich: mixamorig:Spine, imported
+## as written or with the colon made "_"), the UE skeleton's spine_01 + spine_02.
+func _spine_bones(sk: Skeleton3D) -> PackedInt32Array:
+	if _spine_cache_sk == sk.get_instance_id():
+		return _spine_cache
+	_spine_cache_sk = sk.get_instance_id()
+	_spine_cache = PackedInt32Array()
+	for wants in [["spine", "spine_01"], ["spine01", "spine1", "spine_02"]]:
+		for i in sk.get_bone_count():
+			var n: String = sk.get_bone_name(i).to_lower()
+			n = n.get_slice(":", n.get_slice_count(":") - 1).trim_prefix("mixamorig_")
+			if n in wants:
+				_spine_cache.append(i)
+				break
+	return _spine_cache
+
+
+## The least lean (from spine_lean up to lean_max) that brings the arm's blended target within 0.9 of its length (the solve's soft knee),
+## from the pose as the clip drew it: the two spine turns are applied to the shoulder and the clip's hand analytically (they turn about
+## the two spine bones, see _lean). Continuous in the target and the pose (the first crossing of the reach, interpolated), so it eases as
+## the reach does. If no lean gets there, the lean that comes nearest.
+func _auto_lean(sk: Skeleton3D, inv_xf: Transform3D, a: int, f: int, h: int, rw: float) -> float:
+	var ax: Array = _lean_axis(sk, inv_xf)
+	var sp: PackedInt32Array = _spine_bones(sk)
+	if ax.is_empty() or sp.size() < 2:
+		return spine_lean
+	var axis: Vector3 = ax[0]
+	var p1: Vector3 = sk.get_bone_global_pose(sp[0]).origin
+	var p2: Vector3 = sk.get_bone_global_pose(sp[1]).origin
+	var s0: Vector3 = sk.get_bone_global_pose(a).origin
+	var h0: Vector3 = sk.get_bone_global_pose(h).origin
+	var reach: float = (s0.distance_to(sk.get_bone_global_pose(f).origin) + sk.get_bone_global_pose(f).origin.distance_to(h0) - 0.005) * 0.9
+	var t: Vector3 = inv_xf * target_world
+	var n: int = 16
+	var prev_d: float = 0.0
+	var best_d: float = INF
+	var best_l: float = spine_lean
+	for i in n + 1:
+		var l: float = lerpf(spine_lean, lean_max, float(i) / float(n))
+		var r: Basis = Basis(axis, -l * 0.5 * influence)
+		var p2r: Vector3 = p1 + r * (p2 - p1)
+		var s: Vector3 = p2r + r * ((p1 + r * (s0 - p1)) - p2r)
+		var hr: Vector3 = p2r + r * ((p1 + r * (h0 - p1)) - p2r)
+		var tb: Vector3 = hr.lerp(t, clampf(rw, 0.0, 1.0)) if coherent else t
+		var d: float = s.distance_to(tb) - reach
+		if d <= 0.0:
+			if i == 0:
+				return spine_lean
+			var l0: float = lerpf(spine_lean, lean_max, float(i - 1) / float(n))
+			return lerpf(l0, l, prev_d / maxf(prev_d - d, 1e-6))
+		if d < best_d:
+			best_d = d
+			best_l = l
+		prev_d = d
+	return best_l

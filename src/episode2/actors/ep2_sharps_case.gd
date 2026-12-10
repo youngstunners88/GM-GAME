@@ -14,21 +14,28 @@ extends Node3D
 const POSE := preload("res://src/episode2/actors/ep2_armory_pose.gd")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
 const Stage := Ep2ArmoryIntro.Stage
-## Building-local frame of the Armory (tools/ep2_blender/build_armory2.py): the case is 0.5 x 0.45 x 1.7 m centred on (2.6, -5.2), felt top y 0.92.
+## Building-local frame of the Armory (tools/ep2_blender/build_armory2.py): the case is a LOW FLAT display case, 0.5 x 0.195 x 1.7 m centred on
+## (2.6, -5.2), felt top y 0.92, glass top CASE_TOP.
 const FELT_Y := 0.925
 const CASE_CENTRE := Vector3(2.6, 0.0, -5.2)
-const RIFLE_X := 2.39                    # off the centre line toward Rich's side, and clear of the lamp tube (x 2.6) as it rises; 4 cm nearer
-                                         # him for B6 2026-11-30 (his hand stopped 7.5 cm short of the grip lying in the case); 4 cm more 2026-12-10, his body square to the case
-const LIFT := 0.32                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.215) by 3 cm. Founder 2026-12-10: over the
-                                         # old 1.355 glass (0.46-0.50) his hand came up to his eye beside his head; the glass is 14 cm lower now
+const CASE_TOP := 1.10                   # the glass top (kept in step with build_armory2.py CASE_TOP)
+const NEAR_PANE := 2.362                 # x of the inner face of the case's glass on Rich's side
+## The Sharps lies ON ITS SIDE on the felt, right side up, its scope to the far side and its butt and lever toward Rich (founder 2026-12-10,
+## "fix the way he holds the rifle"): stood up on its lever and butt it was 34 cm tall - through the near pane by 3 cm, and the glass over it
+## (1.355, Rich's shoulder) had him raise it to his eye beside his head to clear it. On its side it is 11.5 cm high under a low lid.
+const REST_ROLL := -PI / 2.0             # about its length (+z, muzzle): its top (+y) to the far side (+x), its right side (-x) up
+const NEAR_GAP := 0.015                  # m between the rifle and the near pane
+const LIFT := 0.22                       # how far the rifle rises before it turns to his chest: its lowest point clears the case top by 2 cm
 const LID_OPEN := 1.0                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
                                          # 75 degrees it swung out of New Rich's reach and moved ahead of his hand (2026-11-21, 0.26 m short)
-const PULL := Vector3(2.36, 1.22, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
+const PULL := Vector3(2.36, CASE_TOP + 0.005, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
 const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: between the counter's end and the case (7 cm nearer for New Rich's reach, 2026-11-21;
                                                 # 6 cm more for B6 2026-11-30 with RIFLE_X: hand on the grip in the case within 0.5 cm, measured; 6 cm more
                                                 # 2026-12-10 once his body was square to the case: his hand fell 6.4 cm short of the grip, ep2_spatial_fit)
-## How far his spine leans toward the right hand's target (radians at full reach): the open lid's pull is high over the far edge.
-const REACH_LEAN := 0.40
+## How far his spine may lean toward the right hand's target (radians, at full reach): only as far as the arm needs (Ep2ArmIK.lean_max) -
+## he bends at the waist for the grip low in the case and stands straight at his chest. (The fixed 0.40 lean this replaces never reached
+## Rich's mixamorig: spine at all, founder 2026-12-10.)
+const LEAN_MAX := 0.75
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
 const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
 const BACK := {"to_case": 1.0, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.78}   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
@@ -42,7 +49,7 @@ var rifle: Node3D = null                 # the rifle while it is not in his hand
 var lid: Node3D = null
 var lid_angle: float = 0.0
 var _xf: Transform3D = Transform3D.IDENTITY      # building -> world
-var _hinge: Vector3 = Vector3(2.85, 1.215, -5.2)
+var _hinge: Vector3 = Vector3(2.85, CASE_TOP, -5.2)
 var _rest: Transform3D = Transform3D.IDENTITY    # the rifle's grip frame in the case (world)
 var _rich: Ep2TownFolk = null
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK
@@ -90,9 +97,10 @@ func setup(building: Transform3D, rich: Ep2TownFolk, lid_node: Node3D, kit_rifle
 			_hinge = hinge.position
 	# lie it upright on its lever and butt, muzzle to the shop front, centred along the case (its grip in his reach: turned muzzle to the
 	# back, the grip lay 43 cm past his hand - founder 2026-12-10, ep2_spatial_fit; the carry turns it end for end instead, see _turn)
-	var bb: AABB = Ep2ArmoryShop._bounds(rifle)
-	var grip := Vector3(RIFLE_X, FELT_Y - bb.position.y, CASE_CENTRE.z - bb.get_center().z)
-	_rest = _xf * Transform3D(Basis.IDENTITY, grip)
+	var roll := Basis(Vector3(0, 0, 1), REST_ROLL)
+	var bb: AABB = Transform3D(roll, Vector3.ZERO) * Ep2ArmoryShop._bounds(rifle)
+	var grip := Vector3(NEAR_PANE + NEAR_GAP - bb.position.x, FELT_Y - bb.position.y, CASE_CENTRE.z - bb.get_center().z)
+	_rest = _xf * Transform3D(roll, grip)
 	rifle.global_transform = _rest
 	if rich != null:
 		_install_ik(rich)
@@ -417,9 +425,11 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
 
-const LIFT_OUT := 0.20                  # m: ...and out over the case, away from him, as it rises
+const LIFT_OUT := 0.0                   # m: ...and out over the case, away from him, as it rises (0.20 over the tall glass, where the lift
+                                        # came up beside his face; over the low case it would carry the rifle into the open lid)
 const MID_TILT := 1.0                   # half way round, the muzzle leans out in front of him by this (1 = 45 deg)
-const TURN_LIFT := 0.35                 # of the case -> hold turn, done during the lift (the rest in the carry)
+const TURN_LIFT := 0.0                  # of the case -> hold turn, done during the lift (the rest in the carry): none - over the low
+                                        # case it comes up LEVEL (turning as it rose dipped its butt through the near glass, 2026-12-10)
 const TURN_DOWN := 0.45                 # of the hold -> case turn, done while it goes down into the case
 const CARRY_ARC := 0.16                 # m: how far out in front of him the carry up to his chest bows (clear of his face)
 const DOWN_ARC := 0.10                   # m: ... and its way down into the case
@@ -543,6 +553,38 @@ static func _turn_legs(qa: Quaternion, qm: Quaternion, qb: Quaternion, k: float,
 	return Transform3D(Basis(qa.slerp(qm, u / maxf(t1, 1e-4)) if u < t1 else qm.slerp(qb, (u - t1) / maxf(t2, 1e-4))), o)
 
 
+const CLEAR := 0.02                     # m: the least gap between the rifle and the glass top while any of it is over the case
+var _pts: PackedVector3Array = []        # a sample of the rifle's mesh points, in its own frame (for _clear_case)
+
+
+## The rifle at `at`, raised just enough that no part of it over the case lies below the glass top (founder 2026-12-10: the lift turned
+## it as it rose and its butt went down through the near pane, up to 9 cm, rich_sharps_hold_views glass_cm). A point's need fades out
+## over 10 cm past the case's near side and ends (outside it, it may hang as low as it likes): continuous in the pose, so the rifle never
+## jumps. Pure (the pose alone).
+func _clear_case(at: Transform3D) -> Transform3D:
+	if _pts.is_empty() and rifle != null:
+		var inv: Transform3D = rifle.global_transform.affine_inverse()
+		for mi in rifle.find_children("*", "MeshInstance3D", true, false):
+			var m: Mesh = (mi as MeshInstance3D).mesh
+			if m == null:
+				continue
+			var rel: Transform3D = inv * (mi as MeshInstance3D).global_transform
+			for si in m.get_surface_count():
+				var vs: PackedVector3Array = m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+				var step: int = maxi(1, vs.size() / 150)
+				for i in range(0, vs.size(), step):
+					_pts.append(rel * vs[i])
+	var to_b: Transform3D = _xf.affine_inverse()
+	var zlo: float = CASE_CENTRE.z - 0.85
+	var zhi: float = CASE_CENTRE.z + 0.85
+	var need: float = 0.0
+	for q in _pts:
+		var b: Vector3 = to_b * (at * q)
+		var w: float = smoothstep(NEAR_PANE - 0.10, NEAR_PANE - 0.005, b.x) * (1.0 - smoothstep(0.005, 0.10, maxf(zlo - b.z, b.z - zhi)))
+		need = maxf(need, w * (CASE_TOP + CLEAR - b.y))
+	return at.translated(Vector3.UP * need) if need > 0.0 else at
+
+
 func _raised() -> Transform3D:
 	# up AND out over the case, away from him (founder 2026-12-10): straight up, the top of the lift held the rifle's middle at his face
 	# height beside his head, the barrel 11 cm from his face (rich_sharps_hold_views barrel_to_face)
@@ -613,7 +655,8 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 		if side == "Right":
 			# he leans in to it (shortfall measured 0.18-0.31 m at the open lid with the body upright)
 			ik.lean_toward = right_at
-			ik.spine_lean = REACH_LEAN * ik.reach_weight
+			ik.spine_lean = 0.0
+			ik.lean_max = LEAN_MAX * ik.reach_weight
 			# F4: the right hand turned as it holds the rifle at `held_at` (the held clip's own grip on it), weight `hold`
 			ik.hand_weight = hold if _rich != null and _rich.has_meta("sharps_hand_transform") else 0.0
 			if ik.hand_weight > 0.0:
