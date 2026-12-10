@@ -151,15 +151,23 @@ func _measure() -> void:
 	row["elev_deg"] = rad_to_deg(asin(clampf(muzzle.y, -1.0, 1.0)))     # 0 = level, 90 = standing straight up
 	var head: Vector3 = _sk.global_transform * _sk.get_bone_global_pose(SOLVE._find(_sk, "Head")).origin
 	row["scope_to_head_cm"] = (gx * Vector3(0, 0.07, 0.0)).distance_to(head) * 100.0
+	# the whole barrel, grip to muzzle, to his FACE (a little up and out from the head bone): a barrel swept up past his face read as
+	# the scope "near the grip" being far from it (founder 2026-12-10)
+	var face: Vector3 = head + Vector3.UP * 0.09 * _sk.global_basis.get_scale().y + _rich.global_basis.z.normalized() * 0.08
+	var g0: Vector3 = gx.origin
+	var g1: Vector3 = gx * (gun.get_node("Muzzle") as Node3D).position if gun.has_node("Muzzle") else gx * Vector3(0, 0, 1.2)
+	var seg: Vector3 = g1 - g0
+	var u: float = clampf((face - g0).dot(seg) / maxf(seg.length_squared(), 1e-6), 0.0, 1.0)
+	row["barrel_to_face_cm"] = (g0 + seg * u).distance_to(face) * 100.0
 	_rows.append(row)
 
 
 func _report(saved: int) -> void:
 	var f := FileAccess.open(_out.path_join("hold.csv"), FileAccess.WRITE)
-	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,anim")
+	f.store_line("stage,t,held,left_cm,right_cm,front_cm,height_cm,muzzle_off_player_deg,elev_deg,scope_to_head_cm,barrel_to_face_cm,anim")
 	var worst := {}
 	for r in _rows:
-		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.anim])
+		f.store_line("%s,%.3f,%s,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%.1f,%s" % [r.stage, r.t, r.held, r.Left, r.Right, r.front_cm, r.height_cm, r.muzzle_off_player_deg, r.elev_deg, r.scope_to_head_cm, r.barrel_to_face_cm, r.anim])
 		var k: String = r.stage
 		if not worst.has(k):
 			worst[k] = {"n": 0, "Lmax_held": 0.0, "Rmax_held": 0.0, "front_min": 1e9, "front_max": -1e9, "muzzle_min": 999.0, "h_min": 1e9, "h_max": -1e9}

@@ -344,7 +344,7 @@ func _out(t: float) -> void:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"]))
 		# (it starts its turn as it comes up: the whole end-for-end turn in the 0.8 s carry spun it 12.9 deg a frame, measured)
-		_place(Transform3D(_turn(_rest, _chest(), 0.0, TURN_LIFT * k).basis, _rest.translated(Vector3.UP * LIFT * k).origin), 0.0, k)
+		_place(Transform3D(_turn(_rest, _chest(), 0.0, TURN_LIFT * k).basis, _rest.origin.lerp(_raised().origin, k)), 0.0, k)
 	elif t < OUT["to_chest"]:
 		_set_lid(LID_OPEN)
 		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
@@ -416,8 +416,10 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
 
 
+const LIFT_OUT := 0.20                  # m: ...and out over the case, away from him, as it rises
+const MID_TILT := 1.0                   # half way round, the muzzle leans out in front of him by this (1 = 45 deg)
 const TURN_LIFT := 0.35                 # of the case -> hold turn, done during the lift (the rest in the carry)
-const TURN_DOWN := 0.30                 # of the hold -> case turn, done while it goes down into the case
+const TURN_DOWN := 0.45                 # of the hold -> case turn, done while it goes down into the case
 const CARRY_ARC := 0.16                 # m: how far out in front of him the carry up to his chest bows (clear of his face)
 const DOWN_ARC := 0.10                   # m: ... and its way down into the case
 const PULL_ARC := 0.18                   # m: how far out in front of him the hand's way up to the lid bows
@@ -497,9 +499,17 @@ func _turn(a: Transform3D, b: Transform3D, k: float, kr: float = -1.0) -> Transf
 		_turn_k = k
 		return _turn_legs(qa, _turn_mid, qb, k, o)
 	_turn_k = k
+	if _carry_mid_set:
+		# the put-back retraces the lift: the same half-way pose (re-chosen from where he faces by then, its first leg was 170 deg and his
+		# wrist turned 22 deg in a frame following it, measured)
+		_turn_mid = _carry_mid
+		_turn_mid_set = true
+		return _turn_legs(qa, _carry_mid, qb, k, o)
 	var side: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z) if _rich != null else Vector3(a.basis.x.x, 0.0, a.basis.x.z)
 	side = side.normalized()
-	var z := Vector3.UP
+	# ...and tipped out IN FRONT of him (MID_TILT): stood straight up, half way round the barrel swept up past his face - 1.4 cm from it
+	# as he put it back (rich_sharps_hold_views barrel_to_face, founder 2026-12-10)
+	var z: Vector3 = (Vector3.UP + side * MID_TILT).normalized()
 	var qm: Quaternion = Quaternion.IDENTITY
 	var best: float = INF
 	# (sights to his front or his back, whichever makes the shorter turn: the wrong one made its first leg 180 deg, which is no way round)
@@ -512,12 +522,16 @@ func _turn(a: Transform3D, b: Transform3D, k: float, kr: float = -1.0) -> Transf
 			qm = q
 	_turn_mid = qm
 	_turn_mid_set = true
+	_carry_mid = qm
+	_carry_mid_set = true
 	return _turn_legs(qa, qm, qb, k, o)
 
 
 var _turn_mid: Quaternion = Quaternion.IDENTITY
 var _turn_mid_set: bool = false
 var _turn_k: float = INF
+var _carry_mid: Quaternion = Quaternion.IDENTITY   # the lift's half-way pose (the case does not move), kept for the put-back
+var _carry_mid_set: bool = false
 
 
 ## Evenly by angle along the two legs (split at the half, the shorter leg spun 24 deg a frame).
@@ -529,7 +543,12 @@ static func _turn_legs(qa: Quaternion, qm: Quaternion, qb: Quaternion, k: float,
 
 
 func _raised() -> Transform3D:
-	return _rest.translated(Vector3.UP * LIFT)
+	# up AND out over the case, away from him (founder 2026-12-10): straight up, the top of the lift held the rifle's middle at his face
+	# height beside his head, the barrel 11 cm from his face (rich_sharps_hold_views barrel_to_face)
+	var away: Vector3 = _rest.origin - _xf * REACH_SPOT
+	away.y = 0.0
+	away = away.normalized() if away.length_squared() > 1e-6 else Vector3.ZERO
+	return _rest.translated(Vector3.UP * LIFT + away * LIFT_OUT)
 
 
 ## The rifle's place when he holds it, from where he stands now: exactly where SharpsCounter's hand holds the held rifle (that clip's
