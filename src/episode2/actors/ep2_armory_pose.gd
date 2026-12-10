@@ -115,6 +115,11 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 		var wrist: Vector3 = palm + gun.basis * (Vector3(0, -0.065, -0.03) if side == "Left" else Vector3(0, -0.015, -0.055))
 		var pole: Vector3 = Vector3(0.39 if side == "Left" else -0.43, folk.height_m * 0.56, 0.12)
 		SOLVE._reach_arm(sk, idx, rot, G, side, local * wrist, local * pole, (local.basis * gun.basis * Vector3(0, 0.3, 0.95)).normalized())
+	# the fingers close round the wood (founder 2026-12-10, "fix the way he holds the rifle": from the side his left hand lay flat and
+	# open against the barrel)
+	var axis: Vector3 = (local.basis * gun.basis * Vector3.FORWARD * -1.0).normalized()
+	_close_fingers(sk, rot, G, "Left", local * support, axis, 0.022)
+	_close_fingers(sk, rot, G, "Right", local * gun.origin, axis, 0.020)
 	var anim := Animation.new()
 	anim.length = 3.9
 	anim.loop_mode = Animation.LOOP_LINEAR
@@ -257,4 +262,32 @@ static func _support_in_reach(sk: Skeleton3D, hand: int, idx: Dictionary, weapon
 	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
 	sk.set_bone_pose_rotation(hand, (pb.inverse() * turn * wrist.basis.orthonormalized()).get_rotation_quaternion())
 	sk.force_update_all_bone_transforms()
+
+
+## Curl each finger of `side`'s hand, joint by joint from the knuckle, round the line through `on` along `axis` (skeleton space): each
+## joint turns about the line's direction by the angle (0-70 deg) that brings the finger's next joint nearest `radius` from the line.
+static func _close_fingers(sk: Skeleton3D, rot: Dictionary, G: Callable, side: String, on: Vector3, axis: Vector3, radius: float) -> void:
+	for finger in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
+		for j in [1, 2, 3]:
+			var b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, j])
+			if b < 0: break
+			var tip_b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, j + 1])
+			var g: Transform3D = G.call(b)
+			var tip: Vector3 = (G.call(tip_b) as Transform3D).origin if tip_b >= 0 else g.origin + (g.origin - (G.call(sk.get_bone_parent(b)) as Transform3D).origin) * 0.8
+			var off: Vector3 = tip - g.origin
+			var best: float = 0.0
+			var best_err: float = INF
+			var limit: float = 0.6 if finger == "Thumb" else 1.2
+			for k in range(-24, 25):
+				var a: float = limit * float(k) / 24.0
+				var p: Vector3 = g.origin + off.rotated(axis, a)
+				var rel: Vector3 = p - on
+				var d: float = (rel - axis * rel.dot(axis)).length()
+				var err: float = absf(d - radius) + absf(a) * 0.002
+				if err < best_err:
+					best_err = err
+					best = a
+			var parent: int = sk.get_bone_parent(b)
+			var pb: Basis = (G.call(parent) as Transform3D).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+			rot[b] = (pb.inverse() * Basis(axis, best) * g.basis.orthonormalized()).get_rotation_quaternion()
 
