@@ -19,7 +19,7 @@ const FELT_Y := 0.925
 const CASE_CENTRE := Vector3(2.6, 0.0, -5.2)
 const RIFLE_X := 2.39                    # off the centre line toward Rich's side, and clear of the lamp tube (x 2.6) as it rises; 4 cm nearer
                                          # him for B6 2026-11-30 (his hand stopped 7.5 cm short of the grip lying in the case); 4 cm more 2026-12-10, his body square to the case
-const LIFT := 0.50                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.355)
+const LIFT := 0.46                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.355) by 3 cm; 0.50 put his hand at his eye beside his head (founder 2026-12-10)
 const LID_OPEN := 1.0                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
                                          # 75 degrees it swung out of New Rich's reach and moved ahead of his hand (2026-11-21, 0.26 m short)
 const PULL := Vector3(2.36, 1.36, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
