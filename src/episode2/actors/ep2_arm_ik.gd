@@ -31,7 +31,7 @@ var lean_used: float = 0.0
 ## measured by ep2_rich_jitter), and it vanished in one frame when the reach ended. Rate limits instead of the spring kinked where a
 ## falling lean met a rising need (his shoulder stepped 4.6 cm at the reach for the grip). A lean held a moment longer than needed only
 ## bends the elbow more.
-const LEAN_SPRING := 25.0
+const LEAN_SPRING := 14.0
 ## The price of bending (per rad^2) against the target staying past the easy reach (per m^2): the reach is bought with lean where a
 ## radian of lean brings the shoulder 20+ cm nearer, and mostly left to the straightening arm where it brings it a few cm.
 const LEAN_COST := 0.01
@@ -306,7 +306,7 @@ static func aim_bone(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> voi
 	sk.set_bone_pose_rotation(bone, (pb.inverse() * nb).get_rotation_quaternion())
 
 
-## The auto lean moved toward `want` at no more than the rates above.
+## The auto lean drawn this frame: a critically damped spring (LEAN_SPRING) toward `want`, stepped once per drawn frame.
 func _eased_lean(want: float) -> float:
 	# once per drawn frame: the skeleton can run its modifiers more than once a frame (two physics ticks per frame), and stepping the
 	# spring each time ran it twice as fast (the lean still fell 0.2 rad a frame at the lid, measured)
@@ -317,8 +317,12 @@ func _eased_lean(want: float) -> float:
 	var dt: float = get_process_delta_time()
 	if dt <= 0.0:
 		dt = 1.0 / 60.0
-	_lean_v += (LEAN_SPRING * LEAN_SPRING * (want - _lean_drawn) - 2.0 * LEAN_SPRING * _lean_v) * dt
-	_lean_drawn += _lean_v * dt
+	# the critically damped spring stepped exactly (an Euler step oscillated and grew at 25/s and 30 fps: his head shook)
+	var c1: float = _lean_drawn - want
+	var c2: float = _lean_v + LEAN_SPRING * c1
+	var e: float = exp(-LEAN_SPRING * dt)
+	_lean_drawn = want + (c1 + c2 * dt) * e
+	_lean_v = (c2 - LEAN_SPRING * (c1 + c2 * dt)) * e
 	if _lean_drawn < spine_lean:                                  # never past upright
 		_lean_drawn = spine_lean
 		_lean_v = maxf(_lean_v, 0.0)
@@ -388,29 +392,27 @@ func _auto_lean(sk: Skeleton3D, inv_xf: Transform3D, a: int, f: int, h: int, rw:
 	var h0: Vector3 = sk.get_bone_global_pose(h).origin
 	var reach: float = (s0.distance_to(sk.get_bone_global_pose(f).origin) + sk.get_bone_global_pose(f).origin.distance_to(h0) - 0.005) * 0.9
 	var t: Vector3 = inv_xf * target_world
-	# the lean that balances reach against bending: the least of (how far the target stays past an easy reach)^2 + LEAN_COST * lean^2.
-	# The old rule took the FIRST lean that brought the target inside the easy reach: where leaning barely helps (the Sharps lid closing
-	# toward him) that was 0.6 rad for the last 2 cm, and it fell to nothing in two frames (his head came up 25 cm). The balance moves
-	# smoothly with the target and spends a big lean only where it buys real reach (the grip low in the case, 18 cm past his arm).
+	# the lean that balances reach against bending: the least of (how far the target stays past an easy reach)^2 + LEAN_COST * lean^2,
+	# with the reach a lean buys taken as straight between upright and lean_max (`g`, metres a radian). The old rule took the FIRST lean
+	# that brought the target inside the easy reach: where leaning barely helps (the Sharps lid closing toward him) that was 0.6 rad for
+	# the last 2 cm, and it fell to nothing in two frames (his head came up 25 cm). This moves smoothly with the target and spends a big
+	# lean only where it buys real reach (the grip low in the case, 18 cm past his arm). Closed form: a searched minimum shook (measured).
 	var unit: float = sk.global_transform.basis.get_scale().y     # skeleton units -> metres (Rich's rig is scaled)
-	var n: int = 16
-	var cs: PackedFloat32Array = PackedFloat32Array()
-	var best_i: int = 0
-	for i in n + 1:
-		var l: float = lerpf(spine_lean, lean_max, float(i) / float(n))
-		var r: Basis = Basis(axis, -l * 0.5 * influence)
-		var p2r: Vector3 = p1 + r * (p2 - p1)
-		var s: Vector3 = p2r + r * ((p1 + r * (s0 - p1)) - p2r)
-		var hr: Vector3 = p2r + r * ((p1 + r * (h0 - p1)) - p2r)
-		var tb: Vector3 = hr.lerp(t, clampf(rw, 0.0, 1.0)) if coherent else t
-		var short: float = maxf(s.distance_to(tb) - reach, 0.0) * unit
-		cs.append(short * short + LEAN_COST * (l - spine_lean) * (l - spine_lean))
-		if cs[i] < cs[best_i]:
-			best_i = i
-	var step: float = (lean_max - spine_lean) / float(n)
-	var best_l: float = spine_lean + step * float(best_i)
-	if best_i > 0 and best_i < n:                                   # the minimum between the samples (a parabola through three)
-		var den: float = cs[best_i - 1] - 2.0 * cs[best_i] + cs[best_i + 1]
-		if den > 1e-9:
-			best_l += clampf(0.5 * (cs[best_i - 1] - cs[best_i + 1]) / den, -0.5, 0.5) * step
-	return best_l
+	var span: float = lean_max - spine_lean
+	var d0: float = _past_reach(axis, p1, p2, s0, h0, t, rw, reach, spine_lean) * unit
+	if d0 <= 0.0 or span <= 0.0:
+		return spine_lean
+	var g: float = (d0 - _past_reach(axis, p1, p2, s0, h0, t, rw, reach, lean_max) * unit) / span
+	if g <= 0.0:
+		return spine_lean
+	return spine_lean + clampf(g * d0 / (g * g + LEAN_COST), 0.0, span)
+
+
+## How far (skeleton units) the target stands past the easy reach with the spine leaned `l`.
+func _past_reach(axis: Vector3, p1: Vector3, p2: Vector3, s0: Vector3, h0: Vector3, t: Vector3, rw: float, reach: float, l: float) -> float:
+	var r: Basis = Basis(axis, -l * 0.5 * influence)
+	var p2r: Vector3 = p1 + r * (p2 - p1)
+	var s: Vector3 = p2r + r * ((p1 + r * (s0 - p1)) - p2r)
+	var hr: Vector3 = p2r + r * ((p1 + r * (h0 - p1)) - p2r)
+	var tb: Vector3 = hr.lerp(t, clampf(rw, 0.0, 1.0)) if coherent else t
+	return s.distance_to(tb) - reach
