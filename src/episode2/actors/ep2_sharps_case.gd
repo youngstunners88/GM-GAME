@@ -55,6 +55,9 @@ var _rich: Ep2TownFolk = null
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK
 var _from_hand: Transform3D = Transform3D.IDENTITY   # where the rifle was when he let go of it (the put-back starts there)
 var _played: String = ""
+## The lift take's position per second of the lift as it actually played (the folk keeps a standing man's clips at speed 1, so the take ran
+## 1:1 and not at its length / REACH_S): the put-back scrubs it at the same rate, so each put-back moment shows the lift's matching pose.
+var _take_rate: float = 1.0
 ## B6 2026-11-30 (founder: the Sharps jumps as it goes from his chest into his hand). The free rifle is SEATED ON THE DRAWN HAND: Godot 4.3
 ## shows the solved arm only inside skeleton_updated, so this node's plan (`_planned`, set from the intro's clock in update()) is
 ## corrected there against the hand the player sees. `_seat` says how: SEAT_NONE (lying in the case), SEAT_SLIDE (lift / carry: the rifle
@@ -339,6 +342,9 @@ func _out(t: float) -> void:
 	# time the arms hand back to it.
 	if t < OUT["lift"]:
 		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
+		var ap: AnimationPlayer = _rich.anim_player() if _rich != null else null
+		if t > 0.5 and ap != null and str(ap.current_animation).to_lower().ends_with(BODY_OUT.to_lower()):
+			_take_rate = clampf(ap.current_animation_position / t, 0.5, 2.0)
 	else:
 		_play("SharpsCounter")
 	if t < OUT["lift"]:
@@ -436,7 +442,12 @@ func _back(t: float) -> void:
 	# bent into the case while his hand went up to the lid). Round 2: from the stage's first frame, the cut eased by the inertia layer: it
 	# began at the let-go, 0.27 s into a blend to his counter clip, stopped that blend dead and jumped his head and shoulders 3.6 cm in one
 	# frame (measured; the founder's head "twitch" at the put-back)
-	if not _scrub_body(BODY_OUT, _back_to_out_time(t)):
+	# Until the rifle is back over the case (the lift's own moment of crossing to the held clip, OUT["lift"]) his body stays in the held stance
+	# he stood in through the talk - what the lift showed from that moment on; from there the take, at the lift's matching moments. The
+	# whole put-back scrubbed the take from its 3.6 s mark instead, a part the lift never shows, with his hips turned 88 deg: once the
+	# scrub really applied (it had been frozen, see _scrub_body) the rifle whipped 40 deg in a frame at the stage's start (measured).
+	var out_t: float = _back_to_out_time(t)
+	if out_t <= OUT["lift"] and not _scrub_body(BODY_OUT, out_t):
 		_play("Counter")
 	if t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
 		_back_from_set = false
@@ -646,7 +657,7 @@ static func _back_to_out_time(t: float) -> float:
 	return 0.0
 
 
-## Hold `clip` at the moment of the lift that is `out_t` seconds into SHARPS_REACH (scaled to the clip's own length).
+## Hold `clip` at the moment of the lift that is `out_t` seconds into SHARPS_REACH (at the rate the lift played it, `_take_rate`).
 func _scrub_body(clip: String, out_t: float) -> bool:
 	if _rich == null:
 		return false
@@ -674,7 +685,7 @@ func _scrub_body(clip: String, out_t: float) -> bool:
 		if pi != null:
 			pi.mark_cut(CUT_EASE)
 	ap.speed_scale = 0.0
-	ap.seek(clampf(out_t / Ep2ArmoryIntro.REACH_S, 0.0, 1.0) * ap.get_animation(name).length, true)
+	ap.seek(clampf(out_t * _take_rate, 0.0, ap.get_animation(name).length), true)
 	return true
 
 
