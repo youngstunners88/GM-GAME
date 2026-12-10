@@ -4,8 +4,9 @@ The session carries on with the reading in brackets until he answers. Record his
 
 1. G3 Borchardt: "the real version" = your own supplied model (`showcase/borchardt.glb`) in first person? (Reading:
    yes, use his file. Ask only if his file also has a cylinder.)
-2. G7 horses: "There should be a select feature its just mount" = no select step, walk up and mount the horse? (Reading:
-   yes, no select.)
+2. G7 horses: "There should be a select feature its just mount" = no select step, walk up and mount the horse? CLOSED
+   2026-12-09: the founder answered yes (below). Gates kept: `tests/ep2_one_horse_one_world_test`,
+   `tests/ep2_lift_forest_road_test` ("mount_candidate works for any horse").
 3. G10: the "check points" = the three Day-88 river gates and the lake-trail ambushes? (Reading: yes, both.)
 
 ## Q-G3 (2026-12-09): which Borchardt is "the real version"?
@@ -34,6 +35,7 @@ riders in each ambush. Is gate 2 (three guns at once) the right top pressure, or
 ## Answers 2026-12-09 (after round 1, verbatim)
 "G7 horses, yes no selection just mount the on the player chooses. Any horse can get mounted. Borchardt is "the real
 version"? Don't know what that means. the Armory, the Sharps lesson Was never fixed."
-- Q-G6/G7: ANSWERED, matches round 1 (no selection; any horse is mounted and keeps its coat).
+- Q-G6/G7: ANSWERED and CLOSED (round 2), matches round 1 (no selection; any horse is mounted and keeps its coat). Both gates
+  stay pinned in CI: `ep2_one_horse_one_world_test`, `ep2_lift_forest_road_test`.
 - Q-G3: OPEN. The founder does not recognise the phrase: show him the four Borchardt files side by side and ask which one.
 - Q-G2: ANSWERED, the twitch is in the Armory Sharps lesson (`ep2_armory_intro.gd`), still not fixed: round 2 priority.

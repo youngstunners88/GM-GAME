@@ -19,6 +19,7 @@ signal finished
 enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_BACK, GATLING_WALK, GATLING_WAIT, GATLING_DEMO, GATLING_OFFER, GATLING_FREE, DONE }
 
 const LINE_S := 4.2                              # a line stays up this long
+const STOP_FADE := 0.7                           # out of his walk into the counter stance at the case (round 2)
 const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
 ## THE HAND-OVER AT THE CASE (founder 2026-11-07: "improve the way Rich takes it out the glass so that it's not tacky"). Stage seconds; Ep2SharpsCase
 ## animates the lid, the rifle and his arms from the same clock. Out: his hand lifts the lid, takes the grip, raises the rifle clear of the glass and
@@ -87,6 +88,7 @@ var _demo_step: int = 0
 ## Utah's hands on the Gatling (motion fix T5): an Ep2ArmIK per arm on his rig, right -> the crank handle, left -> the frame.
 var _gat_ik: Dictionary = {}
 var _gat_w: float = 0.0
+var _rich_blend: float = -1.0                     # Rich's own clip blend, kept while the beat sets STOP_FADE
 
 
 ## Seconds into the current stage (Ep2SharpsCase reads it to pose the lid, the rifle and his arms).
@@ -118,6 +120,10 @@ func begin() -> void:
 	rich.directed_arrived.connect(_on_arrived)
 	utah.directed_arrived.connect(_on_arrived)
 	rich.folk.turn_rate = TURN_RATE                # F4: the unhurried turn for the WHOLE beat (the put-back spun him at the folk's 7/s)
+	# round 2: and every clip change of the beat that names no blend of its own crossfades over STOP_FADE (the folk's default is none: the
+	# cut from his walk into the counter stance at the case moved his head and shoulders 4-5 cm a frame, the set-down "arm step", measured)
+	_rich_blend = rich.folk.clip_blend
+	rich.folk.clip_blend = maxf(_rich_blend, STOP_FADE)
 	rich.direct(reach_spot, "Idle", Vector3(0.4, 1.5, -3.1))
 	utah.direct("front_mid", "Idle", Vector3(0.4, 1.5, -3.1))
 	objective_changed.emit("Rich is calling you over to the lit case.")
@@ -301,6 +307,9 @@ func _look(player_world: Vector3) -> void:
 func _finish_directing() -> void:
 	if rich != null:
 		rich.folk.turn_rate = -1.0
+		if _rich_blend >= 0.0:
+			rich.folk.clip_blend = _rich_blend
+			_rich_blend = -1.0
 		if rich.directed_arrived.is_connected(_on_arrived):
 			rich.directed_arrived.disconnect(_on_arrived)
 		rich.release()
