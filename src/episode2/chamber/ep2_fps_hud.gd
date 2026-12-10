@@ -81,6 +81,8 @@ var show_crosshair: bool = true
 var health: int = 3
 var health_max: int = 3
 var show_health: bool = false
+var _health_a: float = 0.0             # the hearts fade in/out over HEALTH_FADE_S (they popped on with the ridge's first frame, founder 2026-12-10)
+const HEALTH_FADE_S := 0.6
 var _hurt_t: float = 0.0
 ## Fade to black and back (a seat change, a cut): 0 clear .. 1 black. `fade_to` ramps it; drawn over everything.
 var fade: float = 0.0
@@ -139,6 +141,7 @@ func _process(delta: float) -> void:
 	_toast_t = maxf(0.0, _toast_t - delta)
 	_hit_t = maxf(0.0, _hit_t - delta)
 	_hurt_t = maxf(0.0, _hurt_t - delta)
+	_health_a = move_toward(_health_a, 1.0 if show_health else 0.0, delta / HEALTH_FADE_S)
 	_lock_k = move_toward(_lock_k, 1.0 if on_target else 0.0, delta * (9.0 if on_target else 5.0))
 	_lock_t = _lock_t + delta if on_target else 0.0
 	fade = move_toward(fade, _fade_goal, _fade_rate * delta)
@@ -471,9 +474,9 @@ func _draw() -> void:
 	if _hurt_t > 0.0:
 		var ha: float = clampf(_hurt_t / 0.55, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.28, 0.05, 0.42 * ha))
-	if show_health:
+	if _health_a > 0.0:
 		for i in health_max:
-			_draw_heart(Vector2(46.0 + float(i) * 46.0, size.y - 52.0), 17.0, i < health)
+			_draw_heart(Vector2(46.0 + float(i) * 46.0, size.y - 52.0), 17.0, i < health, _health_a)
 	# --- hit marker --------------------------------------------------------------------------------------
 	if _hit_t > 0.0:
 		var a: float = clampf(_hit_t / 0.22, 0.0, 1.0)
@@ -778,9 +781,9 @@ func _draw_scope(c: Vector2) -> void:
 		draw_line(at - Vector2(half, 0.0), at + Vector2(half, 0.0), Color(col, a), line, true)
 
 
-func _draw_heart(c: Vector2, r: float, full: bool) -> void:
-	var col: Color = Color(1.0, 0.22, 0.2, 0.95) if full else Color(0.25, 0.12, 0.12, 0.8)
-	var out := Color(0, 0, 0, 0.8)
+func _draw_heart(c: Vector2, r: float, full: bool, alpha: float = 1.0) -> void:
+	var col: Color = Color(1.0, 0.22, 0.2, 0.95 * alpha) if full else Color(0.25, 0.12, 0.12, 0.8 * alpha)
+	var out := Color(0, 0, 0, 0.8 * alpha)
 	for o in [Vector2(-r * 0.5, -r * 0.25), Vector2(r * 0.5, -r * 0.25)]:
 		draw_circle(c + o, r * 0.58 + 2.0, out)
 	draw_colored_polygon(PackedVector2Array([c + Vector2(-r * 1.08, -r * 0.1), c + Vector2(r * 1.08, -r * 0.1), c + Vector2(0.0, r * 1.15)]), out)

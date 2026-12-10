@@ -21,6 +21,7 @@ var _rich: Ep2TownFolk = null
 var _intro: Ep2ArmoryIntro = null
 var _player: Vector3 = Vector3.ZERO
 var _last: Dictionary = {}
+var _talk_s := INF                     # talk_s=N: shots of only the first N s of the 22 s talk (it holds still; the frames are slow)
 var _shots := true                     # shots=0: numbers only (run --headless; the frames cost seconds each in software)
 
 
@@ -28,6 +29,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): _out = a.substr(4)
 		if a == "shots=0": _shots = false
+		if a.begins_with("talk_s="): _talk_s = float(a.substr(7))
 	DirAccess.make_dir_recursive_absolute(_out)
 	get_window().size = Vector2i(320, 180)
 	_c = TOWN.instantiate()
@@ -72,6 +74,8 @@ func _ready() -> void:
 		if not _shots:
 			continue
 		if _intro.stage_time() + 1e-4 < next_shot:
+			continue
+		if st == S.SHARPS_TALK and _intro.stage_time() > _talk_s:
 			continue
 		next_shot += EVERY_S
 		await RenderingServer.frame_post_draw

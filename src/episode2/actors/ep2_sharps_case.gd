@@ -287,15 +287,8 @@ func _release_held(at: Vector3) -> void:
 
 func _out(t: float) -> void:
 	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
-	# founder 2026-12-10 ("does Rich hold the rifle correctly in front of him"): his body takes up the held stance (SharpsCounter) from the
-	# LIFT, so its CLIP_FADE (0.8 s) has finished by to_chest. Switching at to_chest put the whole fade on top of the arms letting go: the
-	# hands followed a clip still changing under them, the rifle tipped 40 deg muzzle-up and the left hand came 28 cm off the fore-end at
-	# the hand-over (rich_sharps_hold_views, measured). The arms are solved onto the rifle all through the lift, so the clip change moves
-	# only his back and legs (he straightens up as the rifle comes out).
-	if t < OUT["lift"]:
+	if t < OUT["to_chest"]:
 		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
-	else:
-		_play("SharpsCounter")
 	if t < OUT["to_pull"]:
 		_set_lid(0.0)
 		_arms(_ease(t / OUT["to_pull"]), _pull_wrist(0.0), 0.0, Vector3.ZERO)
@@ -388,9 +381,7 @@ func _back(t: float) -> void:
 		# F4: the solve takes his arms over from the clip GRADUALLY (it switched on at full strength in one frame: both hands jumped 5-16 cm
 		# and turned 26-47 deg, measured); meanwhile the rifle's grip stays in the drawn hand
 		var r: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / BACK_TAKE_S)
-		# out in front of him on the way back up too (the straight line passed the scope 7 cm from his face, measured; see CARRY_ARC)
-		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
-		_place(_from_hand.interpolate_with(_raised(), k).translated(fwd * (CARRY_ARC * sin(PI * k))), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
+		_place(_from_hand.interpolate_with(_raised(), k), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
 		# F4: down in an arc a little out from him (straight down, his folded arm's hand passed his shoulder and the arm swung 17-18 deg

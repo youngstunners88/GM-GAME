@@ -85,3 +85,23 @@ sequence. One primary move per shot plus at most one secondary. Full vocabulary:
   that run node on every tool call of every session. Clone it into a scratch dir and read the reference you need.
 - Episode 2's own films go through `ep2-seedance-film`, `ep2-cinematic-cutscene`, `ep2-film-always-plays` and
   `ep2-film-loudness`; this skill is their proof step.
+
+## What the first two proofs found (2026-12-10) - check these first next time
+
+- **A seam that "pops" with every mesh in place is lighting or HUD.** The lake -> ridge swap kept every mesh near him (a
+  per-frame list of geometry within 4 m, before and after: only node paths changed), yet the ground at his feet changed:
+  the two rooms' suns drew shadows to 90 m and 160 m, so every near shadow was redrawn at another resolution. Copy the
+  outgoing room's sun SHADOW settings (max distance, splits, bias, blur), not only its direction and colour, then ease to
+  the new room's. Also the held gun's key light (it went dark navy), and HUD elements that appear (fade them).
+- **Mask the HUD before you blame the world.** Measure the frame change with the objective line and the hearts masked out,
+  then split the excess into a grid (swap change minus the next walking frame's) to see WHERE on screen it is.
+- **A walk's absolute cap must come from the walk.** Ordinary ridge walking measured 0.03-0.04 a frame; judge the swap
+  against the median and the 95th percentile of its own walk, not a fixed number from another room.
+- **Measure a held prop from its bone's drawn pose** (`skeleton.get_bone_global_pose(attachment bone) * prop.transform`),
+  not `prop.global_transform`: a BoneAttachment3D may update after your `skeleton_updated` handler (one stale frame read
+  as an 87 cm jump).
+- **A value frozen for 20 s while the clip plays is a latch, not a pose.** Rich's rifle sat 26 deg muzzle-down for the whole
+  talk: Ep2PoseInertia flagged his hand as "cut" every frame (it predicted the hand would keep turning), so its offset never
+  eased out. Print every layer's state (IK weights, inertia offset per bone) at one moment of the frozen stretch.
+- **Fix one thing at a time against the jitter gate.** Three changes at once (an earlier clip switch, two path arcs, the
+  latch fix) failed tests/ep2_rich_jitter_test in ways that hid each other; bisected, two of them were fine, two were not.

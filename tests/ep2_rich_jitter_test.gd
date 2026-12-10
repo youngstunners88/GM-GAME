@@ -88,7 +88,7 @@ func _ready() -> void:
 		# his body in the skeleton's own frame of the same update (the tap caches the drawn pose, after the case's arm IK), so the
 		# root's walk and turn cannot leak into a bone's per-frame delta; the root yaw is measured on its own
 		var inv: Transform3D = tap.skeleton_at_capture.affine_inverse()
-		var rec := {"t": t, "stage": intro.stage, "yaw": rich.rotation.y, "cap": tap.captures, "pos": rich.global_position, "skb": tap.skeleton_at_capture.basis.orthonormalized(), "bones": {}}
+		var rec := {"t": t, "stage": intro.stage, "st": intro.stage_time(), "yaw": rich.rotation.y, "cap": tap.captures, "pos": rich.global_position, "skb": tap.skeleton_at_capture.basis.orthonormalized(), "bones": {}}
 		for b in BONES: rec.bones[b] = inv * tap.world(idx[b])
 		# the ONE rifle the player sees, in WORLD space (it lies still in the case while he walks): in his hand, else the case's, so the
 		# hand-over itself is measured - its mesh's centre, and its turn while the same node carries it
@@ -177,7 +177,7 @@ func _ready() -> void:
 				check("%s never pops (%s): no frame %.1fx its neighbours over %.0f %s" % [n, unit, SPIKE_K, floor_v, unit], true)
 			var ft: Dictionary = frames[top_at]
 			check("%s stays under %.0f %s a frame" % [n, ceil_v, unit], float(arr[top_at]) <= ceil_v,
-				"worst %.1f at %.2f s (stage %s)" % [float(arr[top_at]), ft.t, S.keys()[ft.stage]])
+				"worst %.1f at %.2f s (stage %s +%.2f s)" % [float(arr[top_at]), ft.t, S.keys()[ft.stage], float(ft.get("st", 0.0))])
 	var fy: Dictionary = frames[maxi(worst.yaw.fdeg, 0)]
 	check("his body never snaps round: root yaw <= %.0f deg a frame" % MAX_YAW_DEG, worst.yaw.deg <= MAX_YAW_DEG,
 		"%.1f deg at %.2f s (stage %s)" % [worst.yaw.deg, fy.t, S.keys()[fy.stage]])

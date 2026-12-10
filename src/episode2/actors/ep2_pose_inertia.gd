@@ -28,7 +28,8 @@ const CUT_DEG_S := 120.0              # a frame off its predicted orientation by
 const CUT_MIN_DEG := 4.0              # ... and never under this: at a fast frame rate a walk's own 2-3.5 deg wobble counted as a cut every
                                       # frame for a second, each cut carried the old turn on, and his leaning body lagged 18 cm short of the
                                       # Sharps (measured)
-const CUT_TURN_KEEP := 0.5            # of its own last turn a cut bone carries on with, per cut frame (1.0 latched a stopped bone, see _process_modification)
+const CUT_TURN_KEEP := 0.5            # once a bone has been cut LATCH_FRAMES frames running, the turn it carries on with halves each frame
+const LATCH_FRAMES := 3               # (a real clip cut is one frame; a bone cut frame after frame is a latch, see _process_modification)
 const LOOK_MAX_DEG := 55.0
 const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 
@@ -48,6 +49,8 @@ var _in0: Array[Quaternion] = []
 var _off0: PackedVector3Array = PackedVector3Array()
 var _vel0: PackedVector3Array = PackedVector3Array()
 var _turn0: Array[Quaternion] = []
+var _run: PackedInt32Array = PackedInt32Array()     # frames in a row each bone has been cut (LATCH_FRAMES)
+var _run0: PackedInt32Array = PackedInt32Array()
 var _frame: int = -1
 ## Each bone's deviation from its prediction last frame (and at this frame's start). A cut keeps the bone's old turn for its prediction,
 ## so a slow change of speed read the same 5-7 deg off it frame after frame - a "cut" every frame for 20 frames, and his hips carried a
@@ -134,7 +137,9 @@ func _process_modification() -> void:
 			_vel[i] = Vector3.ZERO
 			_turn[i] = Quaternion.IDENTITY
 		_dev.resize(n); _dev.fill(0.0)
+		_run.resize(n); _run.fill(0)
 		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate(); _dev0 = _dev.duplicate()
+		_run0 = _run.duplicate()
 		_frame = now
 		_primed = true
 		return
@@ -142,6 +147,7 @@ func _process_modification() -> void:
 		_frame = now
 		_in0 = _in.duplicate(); _off0 = _off.duplicate(); _vel0 = _vel.duplicate(); _turn0 = _turn.duplicate()
 		_dev0 = _dev.duplicate()
+		_run0 = _run.duplicate()
 	# what the writers drew this pass, in skeleton space, with no offsets (each bone's offset is its own, in skeleton space)
 	var incoming: Array[Quaternion] = []
 	incoming.resize(n)
@@ -177,8 +183,10 @@ func _process_modification() -> void:
 			# whole, a bone cut while it was turning was predicted to go on turning forever, so once it stopped every frame was another cut,
 			# the offset was re-locked each frame and never eased out - Rich's right hand stayed 33.5 deg off his clip (the Sharps 26 deg
 			# muzzle-down) for the whole 22 s lesson talk (tools/ep2_shots/rich_sharps_hold_views)
-			_turn[i] = Quaternion.IDENTITY.slerp(_turn0[i], CUT_TURN_KEEP)
+			_run[i] = _run0[i] + 1
+			_turn[i] = _turn0[i] if _run[i] < LATCH_FRAMES else Quaternion.IDENTITY.slerp(_turn0[i], CUT_TURN_KEEP)
 		else:
+			_run[i] = 0
 			_turn[i] = (cur * _in0[i].inverse()).normalized()
 		# critically damped spring toward no offset (semi-implicit Euler, one step per frame)
 		vel += (-2.0 * OMEGA * vel - OMEGA * OMEGA * off) * dt

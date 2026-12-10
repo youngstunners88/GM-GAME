@@ -19,6 +19,8 @@ enum Beat { APPROACH, OVERLOOK, RUN, DOCK, DONE, BLOCKED }
 ## lake's own axes, moved by LAKE_OFFSET: he leaves Logan's overlook walking +z with the outflow on his LEFT (+x), and here he goes on
 ## walking +z with that same river on his left. Logan's Lake itself comes along behind him (adopt_lake), so nothing cuts.
 const LAKE_OFFSET := Vector3(-21.0, 0.5, -240.0)     # a point of the lake room + this = the same point here
+const RIDGE_SHADOW_DISTANCE := 160.0                 # m: how far the ridge's sun draws shadows (its long cliff views)
+const RIDGE_SHADOW_EASE_S := 6.0                     # s: after the lake hands over, its 90 m shadows ease out to the ridge's
 const LAKE_CLIP_Z := 188.0                           # the lake's far hills stop here (lake axes): the run's river valley begins past them
 ## The river (x, z), water at y = 0; it runs down +z. The three gates and the two eddies are points on it. It comes down the lake's own
 ## outflow channel, and past the dock it curves to the RIGHT (the founder's geography: on that way it comes round to run beside the railway).
@@ -286,7 +288,7 @@ func _light() -> void:
 	_sun.light_color = Color(1.0, 0.90, 0.74)
 	_sun.light_energy = 1.3
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 160.0
+	_sun.directional_shadow_max_distance = RIDGE_SHADOW_DISTANCE
 
 
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
@@ -1389,6 +1391,22 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 	_sun.light_color = sun.light_color
 	_sun.light_energy = sun.light_energy
 	_sun.shadow_enabled = sun.shadow_enabled
+	# ... and its SHADOWS exactly (founder 2026-12-10 "glitching into reality", tools/ep2_shots/ridge_swap_film): the lake draws them out to
+	# 90 m, this room to 160 m, so on the swap frame every near shadow was redrawn at another resolution and the ground at his feet
+	# changed. The ridge's own reach comes back gradually while he walks on (RIDGE_SHADOW_EASE_S).
+	_sun.directional_shadow_max_distance = sun.directional_shadow_max_distance
+	_sun.directional_shadow_mode = sun.directional_shadow_mode
+	_sun.directional_shadow_split_1 = sun.directional_shadow_split_1
+	_sun.directional_shadow_split_2 = sun.directional_shadow_split_2
+	_sun.directional_shadow_split_3 = sun.directional_shadow_split_3
+	_sun.directional_shadow_blend_splits = sun.directional_shadow_blend_splits
+	_sun.directional_shadow_fade_start = sun.directional_shadow_fade_start
+	_sun.shadow_bias = sun.shadow_bias
+	_sun.shadow_normal_bias = sun.shadow_normal_bias
+	_sun.shadow_blur = sun.shadow_blur
+	if not is_equal_approx(sun.directional_shadow_max_distance, RIDGE_SHADOW_DISTANCE):
+		var tw: Tween = create_tween()
+		tw.tween_property(_sun, "directional_shadow_max_distance", RIDGE_SHADOW_DISTANCE, RIDGE_SHADOW_EASE_S).set_trans(Tween.TRANS_SINE)
 	# the valley's floor starts where the lake's hills stop (done already while he was at the lake: prepare_lake_preview), and the
 	# lake's copy of this room goes: the real one stands exactly where the copy stood
 	prepare_lake_preview(visuals)
