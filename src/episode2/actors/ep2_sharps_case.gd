@@ -19,10 +19,11 @@ const FELT_Y := 0.925
 const CASE_CENTRE := Vector3(2.6, 0.0, -5.2)
 const RIFLE_X := 2.39                    # off the centre line toward Rich's side, and clear of the lamp tube (x 2.6) as it rises; 4 cm nearer
                                          # him for B6 2026-11-30 (his hand stopped 7.5 cm short of the grip lying in the case); 4 cm more 2026-12-10, his body square to the case
-const LIFT := 0.46                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.355) by 3 cm; 0.50 put his hand at his eye beside his head (founder 2026-12-10)
+const LIFT := 0.32                       # how far the rifle rises before it turns to his chest: its belly clears the case top (1.215) by 3 cm. Founder 2026-12-10: over the
+                                         # old 1.355 glass (0.46-0.50) his hand came up to his eye beside his head; the glass is 14 cm lower now
 const LID_OPEN := 1.0                    # radians the lid stands open (about 57 degrees): the pull must stay in his hand all the way up - at
                                          # 75 degrees it swung out of New Rich's reach and moved ahead of his hand (2026-11-21, 0.26 m short)
-const PULL := Vector3(2.36, 1.36, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
+const PULL := Vector3(2.36, 1.22, -5.45) # the brass pull on Rich's edge of the lid (closed); kept in step with build_armory2.py
 const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: between the counter's end and the case (7 cm nearer for New Rich's reach, 2026-11-21;
                                                 # 6 cm more for B6 2026-11-30 with RIFLE_X: hand on the grip in the case within 0.5 cm, measured; 6 cm more
                                                 # 2026-12-10 once his body was square to the case: his hand fell 6.4 cm short of the grip, ep2_spatial_fit)
@@ -41,7 +42,7 @@ var rifle: Node3D = null                 # the rifle while it is not in his hand
 var lid: Node3D = null
 var lid_angle: float = 0.0
 var _xf: Transform3D = Transform3D.IDENTITY      # building -> world
-var _hinge: Vector3 = Vector3(2.85, 1.355, -5.2)
+var _hinge: Vector3 = Vector3(2.85, 1.215, -5.2)
 var _rest: Transform3D = Transform3D.IDENTITY    # the rifle's grip frame in the case (world)
 var _rich: Ep2TownFolk = null
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK

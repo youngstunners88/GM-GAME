@@ -493,13 +493,15 @@ for sx in (-1, 1):
 # the lit long-rifle case: Rich's Sharps Model 1874 Buffalo Gun (the day-88 long rifle), end of the counter
 F.box("DarkWood", (0.5, 0.9, 1.7), (2.6, 0.45, CZ))
 # its glass: four walls here, and the lid as its own piece (Arm2_CaseLid, below) so Rich can lift it to take the rifle out (founder 2026-11-07,
-# "not tacky": the old one-piece glass box let the rifle pass through a closed case). Same outer box as before: 0.5 x 0.45 x 1.7 at y 0.905 - 1.355.
+# "not tacky": the old one-piece glass box let the rifle pass through a closed case). 0.5 x 0.31 x 1.7 at y 0.905 - 1.215: founder 2026-12-10
+# ("fix the way he holds the rifle"), the old 0.45 m glass (top 1.355, Rich's shoulder) made him raise the rifle to his eye, beside his head,
+# to clear it; 0.31 m still clears the rifle lying sights-up (0.925 - 1.152) and the lamp tube over it.
 for sx in (-1, 1):
-    F.box("GlassClear", (0.012, 0.436, 1.7), (2.6 + sx * 0.244, 1.123, CZ))
-    F.box("GlassClear", (0.476, 0.436, 0.012), (2.6, 1.123, CZ + sx * 0.844))
+    F.box("GlassClear", (0.012, 0.296, 1.7), (2.6 + sx * 0.244, 1.053, CZ))
+    F.box("GlassClear", (0.476, 0.296, 0.012), (2.6, 1.053, CZ + sx * 0.844))
 F.box("Felt", (0.46, 0.02, 1.66), (2.6, 0.91, CZ))
 # (the rifle itself is its own piece, Arm2_Sharps, built below: Rich lifts it out of the case in the introduction)
-F.cyl("LampGlow", 0.02, 0.02, 1.5, (2.6, 1.34, CZ), "z", 6)
+F.cyl("LampGlow", 0.02, 0.02, 1.5, (2.6, 1.19, CZ), "z", 6)
 # ammunition shelves along the left wall, under the left gallery (by calibre: three shelves of boxes)
 for k in range(4):
     F.box("DarkWood", (0.45, 0.04, 4.6), (-HX + T + 0.25, 0.5 + k * 0.6, -4.6))
@@ -598,9 +600,9 @@ root_f, tris_f = F.build()
 G.build()
 # the case's glass lid, hinged along its far (+x) top edge; Hinge_case marks that edge's middle (the game turns the lid about the edge, which runs along z)
 LID = Piece("Arm2_CaseLid")
-LID.box("GlassClear", (0.5, 0.014, 1.7), (2.6, 1.348, CZ))
-LID.box("Brass", (0.012, 0.012, 0.16), (2.36, 1.36, CZ - 0.25))                          # a brass pull on Rich's edge
-LID.empty("Hinge_case", (2.85, 1.355, CZ))
+LID.box("GlassClear", (0.5, 0.014, 1.7), (2.6, 1.208, CZ))
+LID.box("Brass", (0.012, 0.012, 0.16), (2.36, 1.22, CZ - 0.25))                          # a brass pull on Rich's edge
+LID.empty("Hinge_case", (2.85, 1.215, CZ))
 root_lid, tris_lid = LID.build()
 SH = Piece("Arm2_Sharps")
 K.sharps(SH, (2.6, 1.012, CZ + 0.245), yaw=math.pi / 2)
