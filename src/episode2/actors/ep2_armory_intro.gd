@@ -40,9 +40,13 @@ const ARRIVE_BLEND := 0.8
 const REACH_S := 3.6                             # SHARPS_REACH length
 const IN_HAND_AT := 3.2                          # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
-const BACK_S := 3.8                              # SHARPS_BACK length
+const BACK_S := 4.1                              # SHARPS_BACK length (3.8 -> 4.1, founder 2026-12-10: the lift-then-turn put-back)
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
-const FACE_CASE_BACK := 3.25
+const FACE_CASE_BACK := 3.55                      # 3.25 + the put-back's extra 0.3 s
+## Founder 2026-12-10 (low case): he faces Lil Blunt until his hand has let go (OUT_OF_HAND_AT), then turns square to the case on one even
+## S-curve that ends here. Turning from the stage's first frame at the folk's own rate put him square to the case while the rifle was still
+## at his chest: he stands 18 cm from the near pane, so its butt went 10 cm into the glass (measured). Lift first, turn after.
+const BACK_TURN_TO := 1.1
 ## Rich at the lit case. {price} is filled from the shop's own price list.
 const SHARPS_LINES: Array = [
 	["RICH", "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants."],
@@ -85,6 +89,7 @@ var _t: float = 0.0
 var _i: int = 0
 var _line_t: float = 0.0
 var _lifted: bool = false
+var _back_yaw0: float = 0.0                      # his facing as the put-back began (towards Lil Blunt)
 var _utah_arrived: bool = false
 var _rich_arrived: bool = false
 var _burst_done: bool = false
@@ -201,6 +206,7 @@ func step(delta: float, player_world: Vector3) -> void:
 				if _i >= SHARPS_LINES.size():
 					stage = Stage.SHARPS_BACK
 					_t = 0.0
+					_back_yaw0 = rich.folk.rotation.y
 					rich.direct_here("Counter", player_world, true)  # standing, not the floor-level PutDown: the case is waist high
 				else:
 					# the rifle held up while he describes it, then offered, then back to rest
@@ -209,7 +215,14 @@ func step(delta: float, player_world: Vector3) -> void:
 					# body 3.5 deg a frame and was cut off 0.28 s in by the lift take: a 4.3 cm shoulder step and his head turning back (measured).
 					_say_next(SHARPS_LINES, "InspectRifle" if _i == 1 or _i == 3 else ("Reach" if _i == 4 else ("Counter" if _i == SHARPS_LINES.size() - 1 else "Talk")))
 		Stage.SHARPS_BACK:
-			rich.folk.face_point(case_point if case_point.is_finite() and _t < FACE_CASE_BACK else player_world)
+			if case_point.is_finite() and _t < BACK_TURN_TO:
+				# the scheduled turn (see BACK_TURN_TO): set, not chased, so Ep2SharpsCase plans the rifle on the turn he really makes
+				var to_case: float = atan2(case_point.x - rich.folk.position.x, case_point.z - rich.folk.position.z)
+				var y: float = lerp_angle(_back_yaw0, to_case, smoothstep(OUT_OF_HAND_AT, BACK_TURN_TO, _t))
+				rich.folk.face_yaw(y)
+				rich.folk.rotation.y = y
+			else:
+				rich.folk.face_point(case_point if case_point.is_finite() and _t < FACE_CASE_BACK else player_world)
 			if _lifted and _t >= OUT_OF_HAND_AT:
 				_lifted = false
 				sharps_lifted.emit(false)

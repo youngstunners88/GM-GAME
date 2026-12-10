@@ -38,7 +38,7 @@ const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: b
 const LEAN_MAX := 0.75
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
 const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 2.9}   # F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
-const BACK := {"to_case": 1.0, "down": 1.6, "to_pull": 2.2, "lid": 2.7, "let_go": 3.78}   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
+const BACK := {"to_case": 1.3, "down": 1.9, "to_pull": 2.5, "lid": 3.0, "let_go": 4.08}   # founder 2026-12-10 (low case): to_case 1.0 -> 1.3 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO); every later step and the stage keep their lengths (+0.3 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
 ## founder's stage lengths (REACH_S out, BACK_S reversed for the put-back), so his timings never move. The arms stay contact-solved
@@ -495,23 +495,31 @@ func _carry(k: float) -> Transform3D:
 	var body: Transform3D = _body()
 	if not _carry_from_set:
 		_carry_from_set = true
-		_carry_body = body
 		_carry_from = body.affine_inverse() * _raised()
 	var to: Transform3D = body.affine_inverse() * _chest()
 	return body * _butt_path(_carry_from, to, k, k, smoothstep(BUTT_HOLD, 1.0, k))
 
 
-## The put-back: the carry in reverse, from where his hand let go of it to the raised rifle over the case, as he turns back to the case:
-## the butt is up at the raised height (by 1 - BUTT_HOLD of the way) before it is over the glass; the last of the way goes to the raised
-## rifle in the world (his turn back to the case may not be quite done when he gets there).
+## The put-back: from where his hand let go of it (his frame: it turns with him) to the raised rifle over the case, planned in his frame
+## square to the case, while the intro turns him there on a schedule (Ep2ArmoryIntro.BACK_TURN_TO). The butt is up at the raised height
+## before he is turned far enough for anything to be over the glass; the last of the way settles into the raised rifle in the world.
 func _carry_back(k: float) -> Transform3D:
 	var body: Transform3D = _body()
 	if not _back_from_set:
 		_back_from_set = true
 		_back_from = body.affine_inverse() * _from_hand
-	var to: Transform3D = (_carry_body if _carry_body_ok() else body).affine_inverse() * _raised()
-	var at: Transform3D = body * _butt_path(_back_from, to, k, k, smoothstep(0.0, 1.0 - BUTT_HOLD, k))
-	return at.interpolate_with(_raised(), smoothstep(0.7, 1.0, k))
+	var to: Transform3D = _case_body().affine_inverse() * _raised()
+	# the butt rises first (clear of the near pane by BACK_RISE_END), the rifle turns flat by BACK_FLAT_AT, and only then does it go
+	# across over the case and settle into the world's raised place - while the intro turns him from Lil Blunt to the case
+	var at: Transform3D = body * _butt_path(_back_from, to, smoothstep(0.0, BACK_FLAT_AT, k), smoothstep(BACK_ACROSS_FROM, 1.0, k), smoothstep(0.0, BACK_RISE_END, k))
+	return at.interpolate_with(_raised(), smoothstep(BACK_SEAT_FROM, 1.0, k))
+
+
+## His frame square to the case, where he stands: where the put-back's raised rifle is planned (the intro turns him to rest_point()).
+func _case_body() -> Transform3D:
+	var p: Vector3 = _rich.global_position if _rich != null else _xf.origin
+	var d: Vector3 = rest_point() - p
+	return Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), p)
 
 
 ## From `a` to `b` (both in his frame): turned by `kr`, the butt moved `kh` of the way across and `kv` of the way down (or up).
@@ -524,12 +532,13 @@ func _butt_path(a: Transform3D, b: Transform3D, kr: float, kh: float, kv: float)
 	return Transform3D(r, at - r * _butt)
 
 
+const BACK_FLAT_AT := 0.85              # of the put-back's carry: the rifle has turned flat
+const BACK_ACROSS_FROM := 0.2           # it starts across over the case
+const BACK_RISE_END := 0.6              # its butt is up at the raised height (planned on the scheduled turn, BACK_TURN_TO: glass 0, its
+                                        # muzzle 34+ deg off Lil Blunt, 23+ cm from Rich's face, 9 cm a frame at most - simulated, measured below)
+const BACK_SEAT_FROM := 0.75            # it settles into the world's raised place
 const BUTT_HOLD := 0.3                   # of the carry the butt keeps its height over the glass (it is clear of the case by then)
 var _butt: Vector3 = Vector3.ZERO        # the butt's end (its middle) in the rifle's own frame
-
-
-func _carry_body_ok() -> bool:
-	return _carry_body.basis != Basis() or _carry_body.origin != Vector3.ZERO
 
 
 ## Rich's body as a rigid frame (his position, his turn).
@@ -545,7 +554,6 @@ static func _q(x: Transform3D) -> Quaternion:
 
 var _carry_from: Transform3D = Transform3D.IDENTITY   # the raised rifle in his frame as the carry began
 var _carry_from_set: bool = false
-var _carry_body: Transform3D = Transform3D()          # his frame then (facing the case): the put-back aims for it
 var _back_from: Transform3D = Transform3D.IDENTITY    # the rifle in his frame where his hand let go of it
 var _back_from_set: bool = false
 
