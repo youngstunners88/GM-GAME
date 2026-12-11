@@ -606,6 +606,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_wildlife_combat_test.tscn > wildlife-combat-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc wildlife-combat-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' wildlife-combat-tests.log | head -40; tail -12 wildlife-combat-tests.log; exit 1; }
           grep -q 'EP2_WILDLIFE_COMBAT: ALL PASS' wildlife-combat-tests.log || { echo "GATE_MISSING wildlife-combat-tests.log: EP2_WILDLIFE_COMBAT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' wildlife-combat-tests.log | head -30; tail -8 wildlife-combat-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' wildlife-combat-tests.log; then exit 1; fi
+          # the cow the UFO takes on the first walk to Dude (founder 2026-12-11): fires once, in view, carried by the beam, gone after
+          timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
+          grep -q 'EP2_UFO_COW: 32 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 32 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

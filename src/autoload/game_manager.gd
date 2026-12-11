@@ -515,6 +515,8 @@ var dude_free_bud_claimed: bool = false
 var chill_buds_unlocked: bool = false
 ## The lake trail's buffalo stampede happens ONCE per save (founder 2026-11-01 "Guns Buff" §5): set when the herd has passed or fallen.
 var ep2_stampede_done: bool = false
+## The cow taken by the UFO on his first walk to Dude happens ONCE per save (founder 2026-12-11; Ep2UfoAbduction): set when it starts.
+var ep2_ufo_cow_done: bool = false
 ## Town and stable-yard horses shot dead stay dead across a reload ("town:Horse2", "yard:StableHorse1"): STATUS 2026-11-05 open gap.
 var ep2_dead_horses: Array = []
 var dude_credit_btc: int = 0
@@ -644,6 +646,7 @@ func _load_ledger(data: Dictionary) -> void:
     # Older saves have no flag: holding buds or the claimed gift proves the Dude beat happened.
     chill_buds_unlocked = SaveSafe.to_int(data.get("chill_buds_unlocked", 0), 0) != 0 or chill_buds > 0 or dude_free_bud_claimed
     ep2_stampede_done = SaveSafe.to_int(data.get("ep2_stampede_done", 0), 0) != 0
+    ep2_ufo_cow_done = SaveSafe.to_int(data.get("ep2_ufo_cow_done", 0), 0) != 0
     ep2_dead_horses = []
     var dead_raw: Variant = data.get("ep2_dead_horses", [])
     if dead_raw is Array:
@@ -1013,6 +1016,7 @@ func reset_session() -> void:
     dude_free_bud_claimed = false
     chill_buds_unlocked = false
     ep2_stampede_done = false
+    ep2_ufo_cow_done = false
     ep2_dead_horses = []
     dude_credit_btc = 0
     has_region_map = false
@@ -1124,6 +1128,7 @@ func session_data() -> Dictionary:
         "dude_free_bud_claimed": dude_free_bud_claimed,
         "chill_buds_unlocked": chill_buds_unlocked,
         "ep2_stampede_done": ep2_stampede_done,
+        "ep2_ufo_cow_done": ep2_ufo_cow_done,
         "ep2_dead_horses": ep2_dead_horses.duplicate(),
         "dude_credit_btc": dude_credit_btc,
         "has_region_map": has_region_map,

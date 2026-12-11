@@ -326,6 +326,7 @@ var _investigation_open: bool = false                 # the hunt is on: lake -> 
 var _spent: int = 0                                   # crypto spent at the counter (test evidence)
 ## The two hero guns (ep2-armory-guns).
 var _gatling: Ep2GatlingPost = null                   # the Colt on its post in the yard (streamed extras; null when they are not mounted)
+var _ufo: Ep2UfoAbduction = null                     # the cow and the UFO on the way to Dude (once per save)
 var _mounted: bool = false                            # he is at the crank: the bore is his view and his mouse
 var _sharps_case: Node3D = null                       # the Sharps in the lit case
 var _case: Ep2SharpsCase = null                        # the case's lid, its rifle and Rich's hands at it (the take-out, founder 2026-11-07)
@@ -423,7 +424,7 @@ func _build_steps() -> Array:
 	# The cast is five steps, not one (founder 2026-11-01, "a glitch delay by the quad bike"): this room is prebuilt behind the woods
 	# from the quad's reveal on, and every step runs inside one frame - the old single people step was the frozen frame at the quad.
 	return [_step_light, _step_ground, _step_town, _step_desert, _step_people_core, _step_people_armory, _step_people_space,
-		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio]
+		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _step_ufo_cow]
 
 
 func _step_town_audio() -> void:
@@ -433,6 +434,33 @@ func _step_town_audio() -> void:
 	if _people != null:
 		_people.greeted.connect(func(id: String, actor: Ep2TownFolk, count: int) -> void: _town_audio.greet(id, actor, count))
 		_people.cold_greeted.connect(_on_person_cold)
+
+
+## The cow the UFO takes on his first walk down to Dude's (founder 2026-12-11; Ep2UfoAbduction). Built under the visuals so it travels
+## with the town when the trail adopts it; nothing is built once it has played in this save.
+func _step_ufo_cow() -> void:
+	_ufo = Ep2UfoAbduction.new()
+	_visuals.add_child(_ufo)
+	_ufo.build()
+	if _ufo.cow == null or not (_town_col.get("props") is Array):
+		return
+	# she is solid while she stands there (the road back into the wood opens her field to him); the solid goes with her
+	var solid: Array = [Vector2(Ep2UfoAbduction.COW_AT.x, Ep2UfoAbduction.COW_AT.z), Ep2UfoAbduction.COW_SOLID_R]
+	(_town_col["props"] as Array).append(solid)
+	_ufo.finished.connect(func() -> void: (_town_col.get("props", []) as Array).erase(solid))
+
+
+## On his way to Dude: the Minister has sent him (STABLES) or he is at the stables geared up and not yet riding - his first visit only.
+func _ufo_on_the_way() -> bool:
+	return _beat in [Beat.STABLES, Beat.GEARED] and not _world_revisit and not _depart_mounted
+
+
+func _tick_ufo(delta: float) -> void:
+	if _ufo == null or _ufo.state != "grazing":
+		return
+	_ufo.step(delta, _player_pos)
+	if _ufo.wants_to_start(_camera, _player_pos + Vector3(0.0, eye_height, 0.0), _ufo_on_the_way()):
+		_ufo.begin()
 
 
 func _town_speaker(who: String) -> String:
@@ -2788,6 +2816,7 @@ func _tick(delta: float) -> void:
 		if _stable_interaction_allowed():
 			_stable_yard.try_auto_greet(_player_pos)         # Dude speaks the moment he sees Lil Blunt
 		_dude_treats_horse()
+	_tick_ufo(delta)
 	if _town_audio != null:
 		_town_audio.step(delta, _people, _player_pos, _hold > 0.0 or _show_active or intro_busy or _shop_open, duel)
 		if not _show_active and _hold <= 0.0 and not intro_busy and not duel and not _shop_open and _town_audio.has_queued():
