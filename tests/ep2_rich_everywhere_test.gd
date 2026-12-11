@@ -25,6 +25,8 @@ const PHASES := ["work", "greet", "intro", "after"]
 ## left it by up to 31 cm while it was seated on them, it vanished for a frame at the hand-over, and it whipped ~15 deg a frame up to port arms.
 ## Mutation-checked: fails on the pre-round-2 ep2_sharps_case.gd / ep2_pose_inertia.gd / ep2_armory_intro.gd, passes on the fix.
 const RIFLE_STAGES := ["SHARPS_REACH", "SHARPS_TALK", "SHARPS_BACK"]
+const RIFLE_CARRY_MIN_TILT := 25.0           # founder 2026-12-11 ("upright in front of his face"): carried between the case and his hand, the
+                                             # Sharps is never more upright than port arms (30 deg off vertical); the old roll went to 8 deg, over his hat
 const RIFLE_MAX_DEG := 12.0                  # the rifle's own turn a frame (in Rich's frame), held or carried
 const RIFLE_MAX_CM := 6.0
 const RIFLE_GRIP_CM := 5.0                   # its grip to his drawn right wrist while it is seated on his hand
@@ -81,6 +83,7 @@ func _ready() -> void:
 	var rifle_prev: Variant = null
 	var rifle_frames := 0
 	var rifle_gone: Array = []
+	var carry_upright := [90.0, ""]   # the carried rifle's least tilt from vertical (deg), at
 	var rifle_worst := [0.0, 0.0, "", "", 0.0, ""]   # deg, cm, at(deg), at(cm), grip cm, at(grip)
 	c._player_pos = outside
 	for f in 30 * 240:
@@ -208,6 +211,9 @@ func _ready() -> void:
 					if gd > float(rifle_worst[0]): rifle_worst[0] = gd; rifle_worst[2] = "%.2f s %s" % [t, why]
 					if gc > float(rifle_worst[1]): rifle_worst[1] = gc; rifle_worst[3] = "%.2f s %s" % [t, why]
 				rifle_prev = gl
+				if gun == case_node.rifle if case_node != null else false:
+					var tilt: float = rad_to_deg(acos(clampf(absf(gun.global_transform.basis.z.normalized().y), 0.0, 1.0)))
+					if tilt < float(carry_upright[0]): carry_upright[0] = tilt; carry_upright[1] = "%.2f s %s" % [t, why]
 				if seated and int(idx.RightHand) >= 0:
 					var grip: float = (gun.global_transform * POSE.wrist_on_rifle("Right")).distance_to(tap.world(int(idx.RightHand)).origin) * 100.0
 					if grip > float(rifle_worst[4]): rifle_worst[4] = grip; rifle_worst[5] = "%.2f s %s" % [t, why]
@@ -237,6 +243,7 @@ func _ready() -> void:
 	check("intro: the Sharps lesson was recorded with the rifle out", rifle_frames > 300, "%d frames" % rifle_frames)
 	check("intro: the rifle never vanishes while it is out", rifle_gone.is_empty(), str(rifle_gone))
 	check("intro: the rifle never whips (<= %d deg and %d cm a frame)" % [int(RIFLE_MAX_DEG), int(RIFLE_MAX_CM)], float(rifle_worst[0]) <= RIFLE_MAX_DEG and float(rifle_worst[1]) <= RIFLE_MAX_CM, "%.1f deg at %s, %.1f cm at %s" % [rifle_worst[0], rifle_worst[2], rifle_worst[1], rifle_worst[3]])
+	check("intro: the carried Sharps is never more upright than port arms (>= %d deg off vertical)" % int(RIFLE_CARRY_MIN_TILT), float(carry_upright[0]) >= RIFLE_CARRY_MIN_TILT, "%.1f deg at %s" % [carry_upright[0], carry_upright[1]])
 	check("intro: his hand stays on the rifle seated on it (grip <= %d cm)" % int(RIFLE_GRIP_CM), float(rifle_worst[4]) <= RIFLE_GRIP_CM, "%.1f cm at %s" % [rifle_worst[4], rifle_worst[5]])
 	_end()
 

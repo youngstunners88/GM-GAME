@@ -37,7 +37,7 @@ const REACH_SPOT := Vector3(2.20, 0.0, -5.40)   # where he stands to reach in: b
 ## Rich's mixamorig: spine at all, founder 2026-12-10.)
 const LEAN_MAX := 0.75
 ## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
-const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 3.05}   # founder 2026-12-10 (low case): to_chest 2.9 -> 3.05 (the carry out moved the rifle 6.7 cm a frame); F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
+const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 3.2}   # founder 2026-12-11 (upright in front of his face): to_chest 3.05 -> 3.2, the low swing round his front is a longer way than the old roll over his head (rifle 12.1 deg a frame at 3.05, ep2_rich_everywhere); founder 2026-12-10 (low case): to_chest 2.9 -> 3.05 (the carry out moved the rifle 6.7 cm a frame); F4: to_pull 0.5 -> 0.6 (his hand swung up to the lid 22-26 deg a frame); G2 round 2: 0.7 (16.5 deg a frame once the set-down stopped snapping), the lid and the grip after it keep their F4 lengths (0.4 s, 0.5 s), the lift gives 0.1 s; founder 2026-12-10 lid 1.1 -> 1.15 (his body turned to face the case, lifting the lid swung his upper arm 15.1 deg a frame)
 const BACK := {"to_case": 1.95, "down": 2.55, "to_pull": 3.15, "lid": 3.75, "let_go": 4.73}   # founder 2026-12-10 (head clear of the lid): lid 3.65 -> 3.75, the closing starts slow (_lid_planned)   # founder 2026-12-10 (low case): to_case 1.0 -> 1.95 for the lift-then-turn put-back (Ep2ArmoryIntro.BACK_TURN_TO; at 1.3 the rifle moved 10.7 cm a frame); every later step and the stage keep their lengths (+0.95 s);   # G2 round 2: to_case 1.0 and let_go 3.78 (the put-back body eases in; the drop peaked at 15.9 deg), down 1.55 -> 1.6 (lowering it into the case turned his upper arm 15.1 deg a frame once the put-back stopped snapping), to_pull and lid follow; F4: let_go 3.25 -> 3.7 (the stage is 3.8 s: his arm dropped from the lid 16-18 deg a frame; lid 2.75 -> 2.65 gives the drop longer still); to_case 1.05 -> 0.95 and down 1.65 -> 1.55 (lowering it, then reaching up to the lid, swung his arm 18 deg a frame)
 ## BODY clips from the founder's Flow take (motion fix T4, 2026-11-21: sharps_present.mp4 -> MediaPipe -> New Rich): he leans into the case,
 ## looks down at the rifle, takes its weight in the shoulders as it comes up and straightens with it. The take's lift is played over the
@@ -564,7 +564,11 @@ func _carry(k: float) -> Transform3D:
 		_carry_from_set = true
 		_carry_from = body.affine_inverse() * _raised()
 	var to: Transform3D = body.affine_inverse() * _chest()
-	return body * _butt_path(_carry_from, to, k, k, smoothstep(BUTT_HOLD, 1.0, k))
+	# the muzzle swings round low through his front first, then rises to port arms at his left (_low_turn)
+	# planned in the ROOM: the muzzle holds its bearing while he turns under it (in his frame it swung 160 deg on top of his own fast turn
+	# and the rifle whipped 22 deg a frame, ep2_rich_everywhere), so only the ~40 deg his turn leaves is the hands' work
+	var r: Basis = _low_turn(_raised().basis, _chest().basis, k, clampf((k - OUT_RISE_FROM) / (1.0 - OUT_RISE_FROM), 0.0, 1.0), k, true)   # k is eased already: a second ease doubled the peak turn
+	return body * _butt_path(_carry_from, to, 0.0, k, smoothstep(BUTT_HOLD, 1.0, k), body.basis.orthonormalized().inverse() * r)
 
 
 ## The put-back: from where his hand let go of it (his frame: it turns with him) to the raised rifle over the case, planned in his frame
@@ -578,7 +582,9 @@ func _carry_back(k: float) -> Transform3D:
 	var to: Transform3D = _case_body().affine_inverse() * _raised()
 	# the butt rises first (clear of the near pane by BACK_RISE_END), the rifle turns flat by BACK_FLAT_AT, and only then does it go
 	# across over the case and settle into the world's raised place - while the intro turns him from Lil Blunt to the case
-	var at: Transform3D = body * _butt_path(_back_from, to, smoothstep(0.0, BACK_FLAT_AT, k), smoothstep(BACK_ACROSS_FROM, 1.0, k), smoothstep(0.0, BACK_RISE_END, k))
+	# the reverse of the lift: the muzzle comes down from port arms at his left first, then swings round low through his front (_low_turn)
+	var r: Basis = _low_turn(_from_hand.basis, _raised().basis, smoothstep(BACK_SWING_FROM, BACK_FLAT_AT, k), smoothstep(0.0, BACK_LOWER_END, k), smoothstep(0.1, BACK_FLAT_AT, k), true)
+	var at: Transform3D = body * _butt_path(_back_from, to, 0.0, smoothstep(BACK_ACROSS_FROM, 1.0, k), smoothstep(0.0, BACK_RISE_END, k), body.basis.orthonormalized().inverse() * r)
 	return at.interpolate_with(_raised(), smoothstep(BACK_SEAT_FROM, 1.0, k))
 
 
@@ -590,8 +596,9 @@ func _case_body() -> Transform3D:
 
 
 ## From `a` to `b` (both in his frame): turned by `kr`, the butt moved `kh` of the way across and `kv` of the way down (or up).
-func _butt_path(a: Transform3D, b: Transform3D, kr: float, kh: float, kv: float) -> Transform3D:
-	var r: Basis = Basis(_q(a).slerp(_q(b), kr))
+## `turn` (his frame), when given, is the rifle's turn instead of the slerp by `kr` (_low_turn).
+func _butt_path(a: Transform3D, b: Transform3D, kr: float, kh: float, kv: float, turn: Variant = null) -> Transform3D:
+	var r: Basis = Basis(_q(a).slerp(_q(b), kr)) if turn == null else (turn as Basis)
 	var b0: Vector3 = a.origin + Basis(_q(a)) * _butt
 	var b1: Vector3 = b.origin + Basis(_q(b)) * _butt
 	var at: Vector3 = b0.lerp(b1, kh)
@@ -599,6 +606,50 @@ func _butt_path(a: Transform3D, b: Transform3D, kr: float, kh: float, kv: float)
 	return Transform3D(r, at - r * _butt)
 
 
+## The rifle's turn between the case and port arms, IN HIS FRAME (founder 2026-12-11, "he holds it upright in front of his face"). Lying in
+## the case its muzzle points to his right; at port arms up and to his left. One slerp between the two is a roll in his frontal plane, so
+## the muzzle went up through vertical over his head (measured: 8-9 deg off vertical, the muzzle 0.6 m over his hat, the barrel 31 cm
+## from his face, on the lift AND the put-back). A man swings the muzzle round LOW, through his front, and raises it at his side: here the
+## muzzle's bearing round him (ka: his right -> his front -> his left, never back over his head), its rise (ke) and the roll about the
+## barrel (kr) are three schedules, so the muzzle is never more upright than port arms.
+## `room`: a and b are world frames and the bearing takes the shorter way round the room (he turns under it); else his frame, through his front.
+static func _low_turn(a: Basis, b: Basis, ka: float, ke: float, kr: float, room: bool = false) -> Basis:
+	a = a.orthonormalized()
+	b = b.orthonormalized()
+	var ma: Vector3 = a.z
+	var mb: Vector3 = b.z
+	var fa: float = atan2(ma.x, ma.z)        # bearing round him: +z his front, +x his left
+	var fb: float = atan2(mb.x, mb.z)
+	var ea: float = asin(clampf(ma.y, -1.0, 1.0))
+	var eb: float = asin(clampf(mb.y, -1.0, 1.0))
+	# never the long way round behind him: the bearing goes through his front (|bearing| < 180 deg both ends, no wrap)
+	var span: float = wrapf(fb - fa, -PI, PI) if room else fb - fa
+	var yaw: float = span * ka
+	var lev: Basis = _level(a, ma, ea)       # a with its muzzle laid level
+	var h: Vector3 = Vector3(ma.x, 0.0, ma.z).normalized().rotated(Vector3.UP, yaw)
+	var turned: Basis = Basis(Vector3.UP, yaw) * lev
+	var rise: float = lerpf(ea, eb, ke)
+	var carried: Basis = Basis(h.cross(Vector3.UP).normalized(), rise) * turned
+	# the roll that is left at the end (b about its own barrel), eased in by kr
+	var hb: Vector3 = Vector3(ma.x, 0.0, ma.z).normalized().rotated(Vector3.UP, span)
+	var end: Basis = Basis(hb.cross(Vector3.UP).normalized(), eb) * (Basis(Vector3.UP, span) * lev)
+	var y0: Vector3 = (end.y - mb * end.y.dot(mb)).normalized()
+	var y1: Vector3 = (b.y - mb * b.y.dot(mb)).normalized()
+	var twist: float = y0.signed_angle_to(y1, mb)
+	return Basis(carried.z.normalized(), twist * kr) * carried
+
+
+## `x` with its muzzle (z, at elevation `e`) pitched down to level about the horizontal axis across it.
+static func _level(x: Basis, m: Vector3, e: float) -> Basis:
+	var h: Vector3 = Vector3(m.x, 0.0, m.z)
+	if h.length() < 0.001:
+		return x
+	return Basis(h.normalized().cross(Vector3.UP).normalized(), -e) * x
+
+
+const OUT_RISE_FROM := 0.1              # it starts up to port arms
+const BACK_LOWER_END := 0.5             # of the put-back's carry: the muzzle is down level from port arms
+const BACK_SWING_FROM := 0.25           # it starts round, low, through his front to his right
 const BACK_FLAT_AT := 0.85              # of the put-back's carry: the rifle has turned flat
 const BACK_ACROSS_FROM := 0.2           # it starts across over the case
 const BACK_RISE_END := 0.6              # its butt is up at the raised height (planned on the scheduled turn, BACK_TURN_TO: glass 0, its

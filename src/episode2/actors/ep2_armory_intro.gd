@@ -37,8 +37,8 @@ const TURN_RATE := 2.8                           # the unhurried turn (the folk 
 ## step at SHARPS_SETDOWN (measured with tests/ep2_rich_everywhere_test). Over 0.8 s each frame's change stays under the hold, and nothing
 ## snaps. Only the arrival: the talk and the put-back keep their own fades (0.8 there swung his arm 18 deg a frame at the put-back).
 const ARRIVE_BLEND := 0.8
-const REACH_S := 3.75                            # SHARPS_REACH length (+0.15 s: the slower carry out, founder 2026-12-10)
-const IN_HAND_AT := 3.35                         # the rifle is his (on his hand bone) from here
+const REACH_S := 3.9                             # SHARPS_REACH length (+0.15 s: the slower carry out, founder 2026-12-10; +0.15 s again 2026-12-11, the low swing)
+const IN_HAND_AT := 3.5                          # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
 const BACK_S := 4.75                             # SHARPS_BACK length (3.8 -> 4.75, founder 2026-12-10: the lift-then-turn put-back)
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
@@ -47,6 +47,8 @@ const FACE_CASE_BACK := 4.2                       # 3.25 + the put-back's extra 
 ## S-curve that ends here. Turning from the stage's first frame at the folk's own rate put him square to the case while the rifle was still
 ## at his chest: he stands 18 cm from the near pane, so its butt went 10 cm into the glass (measured). Lift first, turn after.
 const BACK_TURN_TO := 1.6
+## The lift's turn from the case to Lil Blunt, scheduled from FACE_CASE_OUT to here on one S-curve (the carry to his chest ends at OUT to_chest, 3.2).
+const OUT_TURN_TO := 3.2
 ## Rich at the lit case. {price} is filled from the shop's own price list.
 const SHARPS_LINES: Array = [
 	["RICH", "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants."],
@@ -89,6 +91,8 @@ var _t: float = 0.0
 var _i: int = 0
 var _line_t: float = 0.0
 var _lifted: bool = false
+var _out_yaw0: float = 0.0                       # his facing as the lift's turn to Lil Blunt began (towards the case)
+var _out_turning: bool = false
 var _back_yaw0: float = 0.0                      # his facing as the put-back began (towards Lil Blunt)
 var _utah_arrived: bool = false
 var _rich_arrived: bool = false
@@ -190,7 +194,20 @@ func step(delta: float, player_world: Vector3) -> void:
 				stage = Stage.SHARPS_REACH
 				_t = 0.0
 		Stage.SHARPS_REACH:
-			rich.folk.face_point(case_point if case_point.is_finite() and _t < FACE_CASE_OUT else player_world)
+			if case_point.is_finite() and _t >= FACE_CASE_OUT and _t < OUT_TURN_TO:
+				# founder 2026-12-11 ("upright in front of his face"): the rifle now holds its bearing in the room while he turns under it
+				# (Ep2SharpsCase._low_turn), so the turn is scheduled like the put-back's - the folk's own chase swung him 90 deg in 0.4 s
+				# and his hands had to race round his body to keep the rifle still (spine 9.6 deg, arm 5.5 cm a frame, ep2_rich_jitter)
+				if not _out_turning:
+					_out_turning = true
+					_out_yaw0 = rich.folk.rotation.y
+				var to_player: float = atan2(player_world.x - rich.folk.position.x, player_world.z - rich.folk.position.z)
+				var y: float = lerp_angle(_out_yaw0, to_player, smoothstep(FACE_CASE_OUT, OUT_TURN_TO, _t))
+				rich.folk.face_yaw(y)
+				rich.folk.rotation.y = y
+			else:
+				_out_turning = false if _t < FACE_CASE_OUT else _out_turning
+				rich.folk.face_point(case_point if case_point.is_finite() and _t < FACE_CASE_OUT else player_world)
 			if not _lifted and _t >= IN_HAND_AT:
 				_lifted = true
 				sharps_lifted.emit(true)
