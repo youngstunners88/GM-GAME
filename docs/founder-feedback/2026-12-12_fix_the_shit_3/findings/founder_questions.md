@@ -10,3 +10,9 @@ On the whole lake -> ridge -> river -> dock -> auction road path no room change 
 no card). The one moment you lose control is the 7.5 s Shipment push at the lake: the push, then a shot of the crate drifting into
 the outflow. **Is that the pause you meant, or was it somewhere else (the end, the auction)?** Either way the push is being redone
 with his arms (H11) so you keep control.
+
+## Q-H2: is the wood close enough?
+The wood now always stands behind Dude's (also after Continue or the dude preset, where it was missing entirely) and the quad road
+rides into it. But the wood's real edge is 270 m north of the stables, so from the saddle it is a faint line of pines in the haze
+(board `docs/captures/fix-the-shit-3/h2/h2_saddle_before_after.jpg`). **Is that what you want, or should the trees come down the road
+closer to the ranch, so the forest reads clearly from Dude's?**
