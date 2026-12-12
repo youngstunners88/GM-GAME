@@ -89,3 +89,46 @@ the town is not there (the real town takes over at the wood's line); on a straig
 **Gate:** `tests/ep2_one_world_forest_test` (10 checks, pinned): the wood in the world and on the horizon in town, still there in the saddle
 at the same place with its town-facing edge not culled, a ride from Dude's rail up the quad road into the wood within 60 s as a revisit (no Inferno, still mounted), and back
 out onto the trail. Mutations: no background wood 5 FAIL; the edge culled as before 1 FAIL. Sweep: 34 town / trail / woods / lake gates on the pod, all pass.
+
+---
+
+# Wave C (started)
+
+## H7: "Remove thios from the rifle as it doesnt make sense" (image h4)
+**What it is:** the scoped Sharps (`src/episode2/extras/armory/sharps_scoped.glb`, used by every first-person view, Rich's case, the
+racks and the ridge Sharps men) still carried the base and lowered leaf of the original rifle's ladder rear sight on the barrel, just
+ahead of the scope: 0.10-0.20 m along the barrel, standing up to 20 mm above the barrel's top line. `build_scoped_sharps.py` had cut away
+only what stood above 0.027 m; the rest survived. (The scope in the shipped file is not the one that script builds, so that script was not
+re-run: it would have changed the scope.)
+
+**Fix:** `tools/ep2_forge/strip_sharps_ladder.py` presses the 176 vertices of that stretch that stood above the barrel's own top line
+(measured across its width from the clean barrel either side) down onto it. Deleting the faces instead left spikes and a gap (tried,
+rendered): the scan's sight shares vertices with the barrel. Only those POSITION values changed; the scope, its mounts, the materials and
+the rest of the rifle are byte-identical. Board: `docs/captures/fix-the-shit-3/h7/h7_model_before_after.jpg` (model close-up).
+The sight's lower side block remains on the barrel's side, below its top line (it reads as a band from the side).
+
+**Gate:** `tests/ep2_sharps_no_stray_sight_test` (5 checks, pinned): nothing ahead of the scope over 1 mm above the barrel's line (was
+20 mm), the scope tube and mounts at their old bounds, the rifle body otherwise the same. The scope is untouched, so the scope zoom's
+line-up (`ep2_weapon_consistency_test`) is unaffected.
+
+## H12: "the fight at the ridge is to cyclic. It needs to persist throughout. Its too easy for them to only occur at the checkpoints"
+**Measured (the same scripted shooter, his Remington, the ridge fire on, through the real session):** on master, from the launch to the
+dock, 123 of 180 seconds had nothing after him or the Shipment; the longest quiet stretch was 59 s. The fight came only as each gate's
+wave, then nothing until the next overlook.
+
+**Fix (`river_cover.gd`):** a pressure director (`_tick_director`) for the whole run. Whenever fewer than 2 things have been after him or
+the Shipment for 1 s, it sends more: bears off the bank 60 m ahead of the crate (they have to swim in) and every third an archer bear on
+the far bank. They harass (`harass`): a gate still clears on its own wave, so the run always moves on, but a bear that reaches the crate
+still holds and tips it. At most 3 of the director's at once; their dead are let go once out of sight (a run sends ~100, every body in the
+list is stepped every frame). Utah's rounds at each overlook now also cover the gun in his hands (since H6 he may hold any), with room for
+the director's bears. Checkpoints are unchanged (retries only). Not done: replacing shot ridge watchers, rafts arriving mid-stretch.
+
+**After:** 7 of 207 seconds quiet, the longest 1 s; the scripted shooter still reaches the dock (0 tipped, 0 down, 238 shots, 108 sent by
+the director); the idle player loses the Shipment in 72 s. Board: `docs/captures/fix-the-shit-3/h12/h12_board.jpg` (per second, master vs
+fix), series `ridge_threats_before_after.csv`.
+
+**Gate:** `tests/ep2_ridge_persists_test` (6 checks, pinned): the scripted shooter wins; never more than 8 s quiet in a row, nor in any
+60 s window; the director sends between the waves; its dead do not pile up; the idle player loses. Mutation (no director): 2 FAIL.
+`ep2_river_cover_test` moved to the new intent: its scripted player shoots the director's bears as they come and its counts are the
+waves' own (104 checks, all pass). day88_range, newshit_p3, hammer_pursuit, ridge_winchesters, no_forced_swap, lake_exits,
+lake_auction_road, wildlife_combat, vicious_bears: all pass.

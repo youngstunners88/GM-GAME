@@ -637,6 +637,16 @@ jobs:
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_one_world_forest_test.tscn > one-world-forest-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-world-forest-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -40; tail -12 one-world-forest-tests.log; exit 1; }
           grep -q 'EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL' one-world-forest-tests.log || { echo "GATE_MISSING one-world-forest-tests.log: EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -30; tail -8 one-world-forest-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' one-world-forest-tests.log; then exit 1; fi
+          # H7 FIX THE SHIT 3 (founder 2026-12-12, image h4 "Remove thios from the rifle"): nothing of the old ladder sight stands on the scoped
+          # Sharps' barrel ahead of the scope; the scope, its mounts and the rest of the rifle unchanged
+          timeout 120 "$GODOT_BIN" --headless res://tests/ep2_sharps_no_stray_sight_test.tscn > sharps-stray-sight-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-stray-sight-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; tail -8 sharps-stray-sight-tests.log; exit 1; }
+          grep -q 'EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL' sharps-stray-sight-tests.log || { echo "GATE_MISSING sharps-stray-sight-tests.log: EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' sharps-stray-sight-tests.log; then exit 1; fi
+          # H12 FIX THE SHIT 3 (founder 2026-12-12 "the fight at the ridge is to cyclic. It needs to persist throughout"): with a scripted shooter
+          # the run still reaches the dock, never more than 8 s of quiet in any 60 s from the launch to the dock, the idle player loses
+          timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_ridge_persists_test.tscn > ridge-persists-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-persists-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|run:' ridge-persists-tests.log | head -20; tail -8 ridge-persists-tests.log; exit 1; }
+          grep -q 'EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL' ridge-persists-tests.log || { echo "GATE_MISSING ridge-persists-tests.log: EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-persists-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-persists-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

@@ -60,6 +60,17 @@ const DRIFT := [[1.1, 2.4], [0.7, 1.8], [0.9, 2.0]]
 ## Founder 2026-11-04: "what's really needed is more bears. The stakes are way too low. Some bears are archers ... some of hammer's men on
 ## rafts to assist the bears. They are trying to drain the liquidity. Some of his men must even fire at Lil Blunt."
 const WAVES := [4, 7, 6]                     # swimmers per gate
+## H12 (FIX THE SHIT 3, founder 2026-12-12: "the fight at the ridge is to cyclic. It needs to persist throughout. Its too easy for them to
+## only occur at the checkpoints"). Between the gates' waves the ridge went quiet: with a scripted player, 30 s and 45 s with no live
+## threat (round 1's bot log). The pressure director keeps something coming at him for the whole run: whenever fewer than DIRECTOR_FLOOR
+## things have been after him or the Shipment for DIRECTOR_GAP seconds, a bear comes off the bank for the crate (far enough ahead that it
+## has to swim in) or an archer bear takes the far bank. They harass (`harass`): a gate still clears on its own wave, so the run always
+## moves on; a harasser that reaches the crate still tips it. (Waiting for NO threat before sending one, a quick shot cleared each at
+## once and the ridge was quiet 49 s in a minute, measured.)
+const DIRECTOR_GAP := 1.0
+const DIRECTOR_FLOOR := 2
+const DIRECTOR_MAX := 3                       # never more than this many of the director's on the river at once
+const DIRECTOR_AHEAD := 60.0                  # m ahead of the crate a director's bear comes off the bank: it has to swim in
 const ARCHERS := [1, 2, 2]                   # bow bears on the far bank per gate: they have the reach to hit the ridge
 ## Founder River Assets 2026-11-15: "not one cloned face/body; some carry rifles; some travel alone on a raft". Men per raft, per gate:
 ## solo and paired rafts are mixed so the river is not copy-pasted.
@@ -169,6 +180,11 @@ var _gate: int = -1                          # 0..2 once the run is live
 var _gates_passed: int = 0
 var _wave_spawned: bool = false
 var _wave_left: int = 0
+var _quiet_t: float = 0.0                    # H12: seconds with nothing after him or the Shipment
+var _director_n: int = 0                     # H12: how many the director has sent this run
+## H12: per second of the run, how many live threats were on him or the Shipment (the gate's time-series).
+var threat_log: PackedInt32Array = PackedInt32Array()
+var _threat_log_t: float = 0.0
 var _spawn_queue: Array = []
 var _spawn_t: float = 0.0
 var _bears: Array = []                       # dictionaries: actor, state, hp, side, lateral, board, swipe_t, ridge
@@ -1754,6 +1770,7 @@ func _hold_s() -> float:
 
 func _tick_run(delta: float) -> void:
 	_launch_delay = maxf(0.0, _launch_delay - delta)
+	_tick_director(delta)
 	# the gate's wave comes off the banks a few seconds apart, ahead of the crate
 	if not _spawn_queue.is_empty():
 		_spawn_t -= delta
@@ -2234,12 +2251,20 @@ func _resupply(g: int) -> void:
 	var need: int = int(WAVES[g]) + int(ARCHERS[g]) + _crew_total(g) + 4
 	# what he can actually still fire: the Sharps' loaded round + its reserve. (`sniper_rounds` only counts boxes bought and never
 	# drops when he shoots, so testing it left the reserve at 0 mid-run and R did nothing - founder 2026-11-06.)
+	need += 20                                         # H12: the director's bears between the waves
 	var sharps: Ep2Winchester = armory.firearm(Ep2ArmoryState.BUFF)
+	var left: bool = false
 	if sharps.reserve + sharps.rounds < need:
 		sharps.reserve = need - sharps.rounds
 		armory.sniper_rounds = maxi(armory.sniper_rounds, need)
-		if _hud != null:
-			_hud.toast("UTAH LEFT ROUNDS AT THE OVERLOOK", 2.2)
+		left = true
+	# H6 + H12: he may hold any gun here (nothing changes it for him): the rounds Utah leaves are for what is in his hands too
+	var held: Ep2Winchester = armory.active_gun()
+	if held != null and held != sharps and armory.equipped != Ep2ArmoryState.BUFF and held.reserve + held.rounds < need * 2:
+		held.reserve = need * 2 - held.rounds
+		left = true
+	if left and _hud != null:
+		_hud.toast("UTAH LEFT ROUNDS AT THE OVERLOOK", 2.2)
 
 
 func _raiders_alive() -> int:
@@ -2268,9 +2293,86 @@ func _raft_has_men(raft: Dictionary) -> bool:
 func _river_bears_alive() -> int:
 	var n: int = 0
 	for b in _bears:
-		if not bool(b["ridge"]) and str(b["state"]) != "dead":
+		if not bool(b["ridge"]) and not bool(b.get("harass", false)) and str(b["state"]) != "dead":
 			n += 1
 	return n
+
+
+## H12: everything that is after him or the Shipment right now: live bears (river, bank, archers, ridge), Hammer's men on the water,
+## and the ridge watchers who have him in reach.
+func live_threats() -> int:
+	var n: int = 0
+	for b in _bears:
+		if str(b["state"]) != "dead" and is_instance_valid(b["actor"]):
+			n += 1
+	n += _raiders_alive()
+	for w in _watchers:
+		if str(w["state"]) != "dead" and bool(w.get("near", false)):
+			n += 1
+	return n
+
+
+func _director_alive() -> int:
+	var n: int = 0
+	for b in _bears:
+		if bool(b.get("harass", false)) and str(b["state"]) != "dead":
+			n += 1
+	return n
+
+
+## H12: keep the pressure on between and within the gates (see DIRECTOR_GAP).
+func _tick_director(delta: float) -> void:
+	# the director's dead go once nobody can see them (sunk, or lying a while well away from him): a run sends ~100, and every body in
+	# the list is stepped every frame
+	for i in range(_bears.size() - 1, -1, -1):
+		var b: Dictionary = _bears[i]
+		if not bool(b.get("harass", false)) or str(b["state"]) != "dead":
+			continue
+		var a: Ep2Actor = b["actor"]
+		if not is_instance_valid(a) or not a.visible or (float(b["dead_t"]) > 8.0 and _flat(a.global_position).distance_to(_flat(_player_pos)) > 45.0):
+			if is_instance_valid(a):
+				a.queue_free()
+			_bears.remove_at(i)
+	var live: int = live_threats()
+	_threat_log_t += delta
+	if _threat_log_t >= 1.0:
+		_threat_log_t -= 1.0
+		threat_log.append(live)
+	if live >= DIRECTOR_FLOOR:
+		_quiet_t = 0.0
+		return
+	_quiet_t += delta
+	if _quiet_t < DIRECTOR_GAP:
+		return
+	_quiet_t = 0.0
+	for k in DIRECTOR_FLOOR - live:                     # back up to the floor in one go
+		if _director_alive() >= DIRECTOR_MAX:
+			return
+		_director_send()
+
+
+func _director_send() -> void:
+	_director_n += 1
+	_ensure_bears_root()
+	if _director_n % 3 == 0:
+		# an archer on the far bank, level with where he is looking down at the crate
+		var sa: float = minf(_crate_s + 30.0, _river_total - 8.0)
+		var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, river_point(sa) - river_right(sa) * (RIVER_HALF + 9.0) + Vector3(0, 0.25, 0), BEAR_HEIGHT)
+		a.name = "DirectorArcher%d" % _director_n
+		Ep2BearKit.add_bow(a)
+		Ep2BearKit.pose(a, "idle")
+		_bears.append({"actor": a, "state": "archer", "hp": 1, "side": -1.0, "s": sa, "swipe_t": 1.2, "ridge": false, "dead_t": 0.0, "draw": -1.0,
+			"harass": true})
+	else:
+		# a bear off the bank for the crate, a little ahead of it, the side alternating
+		var side: float = -1.0 if _director_n % 2 == 0 else 1.0
+		var s: float = minf(_crate_s + DIRECTOR_AHEAD + 6.0 * float(_director_n % 3), _river_total - 8.0)
+		var bank: Vector3 = river_point(s) + river_right(s) * side * (RIVER_HALF + 7.0)
+		var b: Ep2Actor = Ep2BearKit.make_bear(_bears_root, bank + Vector3(0, 0.25, 0), BEAR_HEIGHT)
+		b.name = "DirectorBear%d" % _director_n
+		_bears.append({"actor": b, "state": "bank", "hp": 2, "side": side, "s": s, "swipe_t": 0.0, "ridge": false, "dead_t": 0.0, "harass": true})
+		Ep2BearKit.pose(b, "run")
+		_sfx("ep2_bear_attack_%d" % (1 + _director_n % 3))
 
 
 func _bears_aboard() -> int:

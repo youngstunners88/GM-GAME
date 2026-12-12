@@ -49,9 +49,20 @@ func _room(st: Ep2ArmoryState) -> RiverCoverChamber:
 	return c
 
 
+## H12 (FIX THE SHIT 3): the ridge's pressure director sends bears between and during the waves for the whole run. This gate is about
+## the gates' own flow, so its player shoots the director's bears as they come (as a player does) and its counts are the waves' own
+## (`_wave_bears`); the director itself is tests/ep2_ridge_persists_test.
 func _advance(c: RiverCoverChamber, seconds: float) -> void:
-	for i in int(seconds * 30.0):
+	for i in maxi(1, roundi(seconds * 30.0)):
 		c.step(1.0 / 30.0)
+		for b in c.get_bears():
+			if bool(b.get("harass", false)) and str(b["state"]) != "dead":
+				c.damage_bear(b, 99)
+
+
+## The bears of the gates' waves, the ridge scrapes and the far bank's (not the director's).
+func _wave_bears(c: RiverCoverChamber) -> Array:
+	return c.get_bears().filter(func(b: Dictionary) -> bool: return not bool(b.get("harass", false)))
 
 
 func _stand(c: RiverCoverChamber, at: Vector3) -> void:
@@ -76,7 +87,7 @@ func _arm_and_launch(c: RiverCoverChamber) -> void:
 
 
 func _kill_river_bears(c: RiverCoverChamber) -> void:
-	for b in c.get_bears():
+	for b in _wave_bears(c):
 		if not bool(b["ridge"]):
 			c.damage_bear(b, 99)
 	for m in c.get_raiders():
@@ -88,7 +99,7 @@ func _wave_out(c: RiverCoverChamber, n: int) -> void:
 		c._crate_board = 0.0                         # this helper only counts the wave: boarding has its own test below
 		_advance(c, 0.5)
 		var river: int = 0
-		for b in c.get_bears():
+		for b in _wave_bears(c):
 			if not bool(b["ridge"]): river += 1
 		if river >= n: break
 
@@ -172,7 +183,7 @@ func _test_full_run() -> void:
 	check("he can see it move: the crate drifts downstream", c.crate_s() > s0 + 1.0, "%.1f -> %.1f" % [s0, c.crate_s()])
 	# gate 1: four swimmers and a bow bear on the far bank, then the eddy waits for him on the bend ledge
 	_wave_out(c, 5)
-	check("gate 1 brings its wave off the banks (4 swimmers, 1 archer)", c.get_bears().size() == 5, str(c.get_bears().size()))
+	check("gate 1 brings its wave off the banks (4 swimmers, 1 archer)", _wave_bears(c).size() == 5, str(_wave_bears(c).size()))
 	check("...and a raft of Hammer's men comes down behind the crate", c.get_rafts().size() == 1 and c.get_raiders().size() == 2)
 	_kill_river_bears(c)
 	_advance(c, 70.0)
@@ -180,7 +191,7 @@ func _test_full_run() -> void:
 	check("cleared, the crate drifts to the eddy before the bend and waits there for him", absf(c.crate_s() - eddy1) < 0.2 and c.get_gate() == 0,
 		"%.1f vs %.1f" % [c.crate_s(), eddy1])
 	var ridge_bear: Dictionary = {}
-	for b in c.get_bears():
+	for b in _wave_bears(c):
 		if bool(b["ridge"]): ridge_bear = b
 	check("...a bear comes up the path on the way down to the next ledge (the ground scrape)", not ridge_bear.is_empty())
 	if not ridge_bear.is_empty():
@@ -190,12 +201,12 @@ func _test_full_run() -> void:
 	check("on the bend ledge overlook the crate moves on: GATE 2/3 THE BEND", c.get_gate() == 1 and "GATE 2/3" in str(c.get_hud().objective))
 	_wave_out(c, 14)
 	var river_bears: int = 0
-	for b in c.get_bears():
+	for b in _wave_bears(c):
 		if not bool(b["ridge"]): river_bears += 1
 	check("the bend is the densest gate (7 more swimmers, 2 archers)", river_bears == 14, str(river_bears))
 	_kill_river_bears(c)
 	_advance(c, 70.0)
-	for b in c.get_bears():
+	for b in _wave_bears(c):
 		if bool(b["ridge"]): c.damage_bear(b, 99)
 	check("Utah is not on the river before the dock approach is clear", not c.utah_visible())
 	_stand(c, RiverCoverChamber.OVERLOOKS[2])
@@ -207,7 +218,7 @@ func _test_full_run() -> void:
 	_kill_river_bears(c)
 	var dock_wait: int = 0
 	while c.hoist_state().is_empty() and dock_wait < 1800:
-		c.step(1.0 / 30.0)
+		_advance(c, 1.0 / 30.0)
 		dock_wait += 1
 	check("the dock approach clear, Utah walks out onto the lower dock", c.utah_visible() and c.get_beat_name() == "DOCK")
 	check("the crane view clears the overlook cover without moving or locking the player", c._dock_view
@@ -478,7 +489,7 @@ func _test_ranged_threat() -> void:
 	_advance(c, 1.0)
 	check("the run is live", c.is_launched())
 	var archer: Dictionary = {}
-	for b in c.get_bears():
+	for b in _wave_bears(c):
 		if str(b["state"]) == "archer":
 			archer = b
 	check("an archer stands on the far bank", not archer.is_empty())
@@ -516,7 +527,7 @@ func _test_ranged_threat() -> void:
 	var t: float = 0.0
 	while survive.get_downs() == 0 and t < 25.0:
 		survive._crate_board = 0.0
-		for b in survive.get_bears():
+		for b in _wave_bears(survive):
 			if str(b["state"]) in ["swim", "board", "bank"]:
 				survive.damage_bear(b, 99)               # only the ranged fire is on trial
 		_advance(survive, 0.5)
@@ -548,7 +559,7 @@ func _test_ranged_threat() -> void:
 
 func _retry_clears(c: RiverCoverChamber) -> bool:
 	c._package_lost()
-	return c.get_arrows().is_empty() and c.get_rafts().size() == 1 and c.get_raiders().size() == 2 and c.get_bears().size() == 1
+	return c.get_arrows().is_empty() and c.get_rafts().size() == 1 and c.get_raiders().size() == 2 and _wave_bears(c).size() == 1
 
 
 ## Founder River Assets 2026-11-15: Hammer's men are not one clone; some carry rifles; some rafts carry one man.
