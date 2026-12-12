@@ -595,6 +595,7 @@ func _test_h6_his_hands() -> void:
 	root.input_enabled = false
 	add_child(root)
 	root.configure([{"chamber_z": 200, "armed": true, "obstacles": [], "chamber": "mine_lift"}], false)
+	root.armory.restore(Ep2ArmoryState.new().snapshot())     # a clean armory: configure() loads whatever the shared save holds
 	root.armory.acquire(Ep2ArmoryState.WIN)
 	root.armory.acquire(Ep2ArmoryState.REM)
 	check("H6 (cart): he holds the Winchester before the leg", root.armory.equipped == Ep2ArmoryState.WIN)
