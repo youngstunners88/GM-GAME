@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # idle_guard.sh - runs inside the pod (tmux session "guard", started by gate_pod.sh setup). A dead agent session must not leave a pod
 # billing: after IDLE_MIN minutes with no gate_pod.sh activity and no Godot running, the pod stops itself. Stop keeps /workspace.
-IDLE_MIN="${IDLE_MIN:-45}"
+IDLE_MIN="${IDLE_MIN:-20}"     # 45 -> 20 (2026-12-12): the switch that still works once the session has hit its usage limit (skill ep2-runpod-rate-limit-off)
 touch /workspace/.active
 . /etc/rp_environment 2>/dev/null
 while sleep 60; do

@@ -39,6 +39,6 @@ NOSYNC=1 tools/ep2_runpod/gate_pod.sh test ...                  # leave the pod'
 - The pod is not the gate: push and read the CI run. The local pause tap-target difference may also show here.
 
 ## Money
-`idle_guard.sh` stops the pod after 45 minutes with no `gate_pod.sh` call and no Godot running. Stop keeps `/workspace` and bills its
+`idle_guard.sh` stops the pod after 20 minutes with no `gate_pod.sh` call and no Godot running. Stop keeps `/workspace` and bills its
 disk. **When the job is done, terminate with `delete-pod`, read `get-pod` to confirm it is gone**, delete the `gm-pod` Host entry, and
 update the memory note. Report minutes and dollars from a billing read, and say so plainly if a pod is still running.
