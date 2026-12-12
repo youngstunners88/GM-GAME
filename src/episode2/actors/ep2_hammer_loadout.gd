@@ -43,10 +43,23 @@ const SHARPS_MODEL := Ep2Extras.SHARPS_SCOPED
 const SHARPS_MUZZLE_Z := 0.749
 const SHARPS_BUTT_Z := -0.459
 const HELD_SHARPS := "HammerSharps"
+## H13 (FIX THE SHIT 3, founder 2026-12-12: "some of hammers men on top of the ridge need to have winchesters. i stated this before so if
+## it didnt ship make sure!!!"). G10 shipped them, but holding the lever rifle baked into the rifleman mesh: a thin dark stick at low
+## ready that reads as a pistol or nothing at 20 m, even through the Sharps scope (docs/captures/fix-the-shit-3/h13/). A ridge Winchester
+## man now holds the real 1886 (the one Inferno carries, in the main pack: no stream needed), set in his hands the way the Sharps men's
+## Sharps is. Model frame (its root, the child node's own 1.2 scale and turn included, every surface measured): butt plate at z -0.600,
+## muzzle at z +0.742 (1.342 m), bore at y 0.072.
+const WIN_MODEL := "res://src/episode2/assets/winchester_1886.glb"
+const WIN_BUTT_Z := -0.600
+const WIN_MUZZLE_Z := 0.742
+const WIN_SCALE := 1.15 / (WIN_MUZZLE_Z - WIN_BUTT_Z)    # 1.15 m overall: an 1886 rifle with its 26-inch barrel
+const WIN_BORE_Y := 0.072
+const HELD_WIN := "HammerWinchesterHeld"
 
 static var _split_cache: Dictionary = {}
 ## Held so the room's background build pays the loads, never the frame he walks in on (cargo hill gate: one frame <= 60 ms).
 static var _sharps_scene: PackedScene = null
+static var _win_scene: PackedScene = null
 static var _rifleman_scene: PackedScene = null       # "<mesh rid>" -> [body ArrayMesh, rifle ArrayMesh, rifle centre, basis]
 
 
@@ -105,10 +118,25 @@ static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 ## mesh, so it shows exactly when that pose does. Returns his muzzle in his own (folk) frame for the glint, or Vector3.INF when the
 ## Sharps is not in the pack (he then keeps the Winchester he was baked with).
 static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
-	if folk == null or folk.model == null or not Ep2Extras.has(SHARPS_MODEL):
+	return arm_long_gun(folk, Ep2ArmoryState.BUFF)
+
+
+## A Winchester man (H13): the same, with the real 1886 in place of the baked stick.
+static func arm_winchester(folk: Ep2TownFolk) -> Vector3:
+	return arm_long_gun(folk, Ep2ArmoryState.WIN)
+
+
+## The held gun for `gun` (BUFF or WIN), cut into both of his poses along the baked rifle's line. Vector3.INF when the model is missing.
+static func arm_long_gun(folk: Ep2TownFolk, gun: String) -> Vector3:
+	var is_win: bool = gun == Ep2ArmoryState.WIN
+	var path: String = WIN_MODEL if is_win else SHARPS_MODEL
+	if folk == null or folk.model == null or not Ep2Extras.has(path):
 		return Vector3.INF
-	warm_sharps()
-	var ps: PackedScene = _sharps_scene
+	if is_win:
+		warm_winchester()
+	else:
+		warm_sharps()
+	var ps: PackedScene = _win_scene if is_win else _sharps_scene
 	if ps == null:
 		return Vector3.INF
 	var muzzle_at := Vector3.INF
@@ -128,19 +156,33 @@ static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
 		mi.mesh = parts[0]
 		var x: Vector3 = d.cross(Vector3.UP).normalized()
 		var wrap := Node3D.new()
-		wrap.name = HELD_SHARPS
+		wrap.name = HELD_WIN if is_win else HELD_SHARPS
 		mi.add_child(wrap)
 		# metres -> his model units: the mesh's own world scale is how big one unit of the GLB is on him
 		var s: float = mi.global_transform.basis.get_scale().y if mi.is_inside_tree() else absf(folk.model.scale.y)
 		var k: float = 1.0 / maxf(s, 0.001)
 		wrap.transform = Transform3D(Basis(x, d.cross(x), d), (line[0] as Vector3) - d * RIFLE_BACK)
 		wrap.scale = Vector3(k, k, k)
-		var gun: Node3D = ps.instantiate() as Node3D
-		gun.position = Vector3(0.0, 0.0, -SHARPS_BUTT_Z)          # his butt on the butt plate
-		wrap.add_child(gun)
+		var g: Node3D = ps.instantiate() as Node3D
+		var length: float
+		if is_win:
+			# muzzle along +z, its butt plate on the baked butt plate, the bore on the baked rifle's line
+			g.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * WIN_SCALE),
+				Vector3(0.0, -WIN_BORE_Y * WIN_SCALE, -WIN_BUTT_Z * WIN_SCALE))
+			length = (WIN_MUZZLE_Z - WIN_BUTT_Z) * WIN_SCALE
+		else:
+			g.position = Vector3(0.0, 0.0, -SHARPS_BUTT_Z)          # his butt on the butt plate
+			length = SHARPS_MUZZLE_Z - SHARPS_BUTT_Z
+		wrap.add_child(g)
 		if key == "draw" and folk.is_inside_tree() and wrap.is_inside_tree():
-			muzzle_at = folk.to_local(wrap.to_global(Vector3(0.0, 0.0, SHARPS_MUZZLE_Z - SHARPS_BUTT_Z)))
+			muzzle_at = folk.to_local(wrap.to_global(Vector3(0.0, 0.0, length)))
 	return muzzle_at
+
+
+## Background build step: load the ridge Winchester once and hold it (main pack, never streamed).
+static func warm_winchester() -> void:
+	if _win_scene == null and ResourceLoader.exists(WIN_MODEL):
+		_win_scene = load(WIN_MODEL) as PackedScene
 
 
 ## Background build step (RiverCoverChamber._build_steps): load the Sharps once and hold it.
@@ -174,7 +216,9 @@ static func warm_rifleman_cut() -> void:
 ## the other pose's copy is freed.
 static func _take_held_sharps(folk: Ep2TownFolk) -> Node3D:
 	var out: Node3D = null
-	for node in folk.model.find_children(HELD_SHARPS, "Node3D", true, false):
+	var held: Array = folk.model.find_children(HELD_SHARPS, "Node3D", true, false)
+	held.append_array(folk.model.find_children(HELD_WIN, "Node3D", true, false))
+	for node in held:
 		var wrap: Node3D = node
 		var mi: Node3D = wrap.get_parent() as Node3D
 		if out == null and mi != null and mi.visible:
@@ -184,7 +228,10 @@ static func _take_held_sharps(folk: Ep2TownFolk) -> Node3D:
 			wrap.scale = Vector3(size, size, size)
 			var gun: Node3D = wrap.get_child(0) as Node3D
 			if gun != null:
-				gun.position = Vector3(0.0, 0.0, -(SHARPS_MUZZLE_Z + SHARPS_BUTT_Z) * 0.5)
+				if String(wrap.name) == HELD_WIN:
+					gun.position = Vector3(0.0, -WIN_BORE_Y * WIN_SCALE, -(WIN_MUZZLE_Z + WIN_BUTT_Z) * 0.5 * WIN_SCALE)   # centred
+				else:
+					gun.position = Vector3(0.0, 0.0, -(SHARPS_MUZZLE_Z + SHARPS_BUTT_Z) * 0.5)
 			out = wrap
 		else:
 			wrap.queue_free()

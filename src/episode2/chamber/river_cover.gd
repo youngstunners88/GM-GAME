@@ -260,7 +260,7 @@ func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_marker, _build_dock,
-	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_rifleman_cut]     # G10: the ridge Sharps paid off-frame
+	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut]     # G10: the ridge Sharps paid off-frame
 
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
@@ -1650,6 +1650,9 @@ func _tick(delta: float) -> void:
 	# A restored ridge may open while the hero crate is still streaming.
 	if _blocked_reason.is_empty() and _crate == null and Ep2Extras.state() != "loading":
 		_build_crate()
+	# H13: a ridge that opened before the streamed rifleman mounted gets its watchers the moment he does (never a ridge without them)
+	if not _watchers_spawned and _visuals != null and Ep2HammerLoadout.rifle_available():
+		_spawn_watchers()
 	_invuln = maxf(0.0, _invuln - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
 	var near: Array = ridge_nearest(_player_pos)
@@ -1914,12 +1917,14 @@ const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.mp3"
 const WATCH_GAP := 5.0                       # seconds after any watcher's round before the next one starts to aim (three men, one rhythm)
 var _watch_gap: float = 0.0
 var _watchers: Array = []
+var _watchers_spawned: bool = false
 var _drops_root: Node3D = null
 
 
 func _spawn_watchers() -> void:
-	if not Ep2HammerLoadout.rifle_available() or _visuals == null:
+	if _watchers_spawned or not Ep2HammerLoadout.rifle_available() or _visuals == null:
 		return
+	_watchers_spawned = true
 	var root := Node3D.new()
 	root.name = "RidgeWatchers"
 	_visuals.add_child(root)
@@ -1955,10 +1960,10 @@ func _spawn_watchers() -> void:
 		glow.emission_energy_multiplier = 5.0
 		glint.material_override = glow
 		glint.position = Ep2HammerLoadout.muzzle_local(height)
-		if Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i) == Ep2ArmoryState.BUFF:
-			var muzzle: Vector3 = Ep2HammerLoadout.arm_sharps(folk)      # G10: a Sharps man holds a Sharps, not the baked Winchester
-			if muzzle != Vector3.INF:
-				glint.position = muzzle
+		# G10 + H13: a Sharps man holds the Sharps, a Winchester man the real 1886 (the baked stick read as a pistol at 20 m)
+		var muzzle: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i))
+		if muzzle != Vector3.INF:
+			glint.position = muzzle
 		glint.visible = false
 		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		folk.add_child(glint)
@@ -1968,6 +1973,16 @@ func _spawn_watchers() -> void:
 
 func _step_watchers(delta: float) -> void:
 	_watch_gap = maxf(0.0, _watch_gap - delta)
+	# H13 (FIX THE SHIT 3): the man who has waited longest with a round ready takes the next turn. Before, the slot went to whoever came
+	# first in the list, so ridge:0 (a Sharps man) took every turn and the Winchester men - and a Sharps man 6 m from him - never fired.
+	var next_up: Dictionary = {}
+	for w in _watchers:
+		if str(w["state"]) in ["watch", "cool"] and bool(w.get("near", false)) and float(w["cool"]) <= 0.0:
+			w["wait"] = float(w.get("wait", 0.0)) + delta
+			if next_up.is_empty() or float(w["wait"]) > float(next_up["wait"]):
+				next_up = w
+		else:
+			w["wait"] = 0.0
 	for w in _watchers:
 		var folk: Ep2TownFolk = w["folk"]
 		if not is_instance_valid(folk):
@@ -1979,6 +1994,7 @@ func _step_watchers(delta: float) -> void:
 		var d: float = at.distance_to(_player_pos)
 		var gun: String = str(w.get("gun", Ep2ArmoryState.BUFF))
 		var near: bool = d <= watcher_spot(gun) and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
+		w["near"] = near
 		if not near:
 			if str(w["state"]) == "tell":
 				folk.set_pose("idle")
@@ -1992,8 +2008,11 @@ func _step_watchers(delta: float) -> void:
 		match str(w["state"]):
 			"watch", "cool":
 				w["cool"] = float(w["cool"]) - delta
-				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and _shooters_drawing() < shooters_at_once(_gate):     # the pressure rises by gate
+				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and (next_up.is_empty() or w == next_up) \
+						and _shooters_drawing() < shooters_at_once(_gate):     # the pressure rises by gate
 					w["state"] = "tell"
+					w["wait"] = 0.0
+					next_up = {}
 					w["tell"] = 0.0
 					w["aim"] = _player_pos
 					folk.set_pose("draw")

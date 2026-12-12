@@ -621,6 +621,11 @@ jobs:
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_no_forced_swap_test.tscn > no-forced-swap-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc no-forced-swap-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|hand-overs|stretches' no-forced-swap-tests.log | head -40; tail -12 no-forced-swap-tests.log; exit 1; }
           grep -q 'EP2_NO_FORCED_SWAP: 12 checks, 0 FAIL' no-forced-swap-tests.log || { echo "GATE_MISSING no-forced-swap-tests.log: EP2_NO_FORCED_SWAP: 12 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' no-forced-swap-tests.log | head -30; tail -8 no-forced-swap-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' no-forced-swap-tests.log; then exit 1; fi
+          # H13 FIX THE SHIT 3 (founder 2026-12-12 "some of hammers men on top of the ridge need to have winchesters ... make sure"): the
+          # ridge-top Winchester men hold the real 1886 in both poses, the ridge always gets its men, and the turns go round so they fire
+          timeout 900 "$GODOT_BIN" --headless res://tests/ep2_ridge_winchesters_test.tscn > ridge-winchesters-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-winchesters-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-winchesters-tests.log | head -40; tail -12 ridge-winchesters-tests.log; exit 1; }
+          grep -q 'EP2_RIDGE_WINCHESTERS: 8 checks, 0 FAIL' ridge-winchesters-tests.log || { echo "GATE_MISSING ridge-winchesters-tests.log: EP2_RIDGE_WINCHESTERS: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-winchesters-tests.log | head -30; tail -8 ridge-winchesters-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-winchesters-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

@@ -10,6 +10,7 @@ const DT := 1.0 / 30.0
 var _out: String = "docs/captures/fix-the-shit-3"
 var _tag: String = "after"
 var _mode: String = "h3"
+var _dist: float = 22.0
 var _vp: SubViewport
 
 
@@ -18,6 +19,7 @@ func _ready() -> void:
 		if a.begins_with("out="): _out = a.substr(4)
 		elif a.begins_with("tag="): _tag = a.substr(4)
 		elif a.begins_with("mode="): _mode = a.substr(5)
+		elif a.begins_with("dist="): _dist = float(a.substr(5))
 	DirAccess.make_dir_recursive_absolute(_out)
 	_vp = SubViewport.new()
 	_vp.size = SIZE
@@ -34,6 +36,7 @@ func _ready() -> void:
 		"h3": await _h3()
 		"h8": await _h8()
 		"h6": await _h6()
+		"h13": await _h13()
 		_: push_error("unknown mode " + _mode)
 	print("FTS3_CAPTURE_DONE ", _mode, " ", _out)
 	get_tree().quit()
@@ -188,4 +191,51 @@ func _h6() -> void:
 			ridge.set_move_input(Vector2(0, 1))
 			await _frame(s)
 		await _save("h6_3_ridge_plus_%ds_%s" % [second, _tag])
+	s.queue_free()
+
+
+# --- H13: Hammer's men on top of the ridge -----------------------------------------------------------------------------------------
+
+## The day-88 ridge as the playtest preset opens it. For each watcher on the ridge top: what his zone table gives him, what his model
+## actually shows in his hands (the baked lever rifle, a held Sharps, nothing), then two frames from Lil Blunt's eye on the ridge path
+## 22 m short of him: bare-eyed, and through the Sharps scope (taken up by its own key, as the player does).
+func _h13() -> void:
+	var s: Ep2SessionRoot = _session(Ep2Playtest.RIDGE)
+	var c: RiverCoverChamber = s.get_active() as RiverCoverChamber
+	for i in 60:
+		await _frame(s)
+	print("H13 rifle_available=", Ep2HammerLoadout.rifle_available(), " watchers=", c._watchers.size())
+	c.select_weapon(Ep2ArmoryState.BUFF)
+	for i in 40:
+		await _frame(s)
+	var n: int = 0
+	for w in c._watchers:
+		var folk: Ep2TownFolk = w["folk"]
+		var shown: Array = []
+		for node in folk.model.find_children("*", "Node3D", true, false):
+			var nd: Node3D = node
+			if nd.is_visible_in_tree() and (nd is MeshInstance3D or String(nd.name) in [Ep2HammerLoadout.HELD_SHARPS, Ep2HammerLoadout.HELD_WIN]):
+				shown.append(String(nd.name))
+		print("H13 watcher %s table=%s at=%s shows=%s" % [w["id"], w["gun"], folk.global_position, shown])
+		# stand on the ridge path 22 m short of him, along the path, and look at his chest
+		var at: Vector3 = folk.global_position
+		var near: Array = c.ridge_nearest(at)
+		var along: Vector3 = (near[2] as Vector3).cross(Vector3.UP).normalized()
+		var stand: Vector3 = (near[0] as Vector3) - along * _dist
+		var stand_near: Array = c.ridge_nearest(stand)
+		c._player_pos = stand_near[0]
+		var eye: Vector3 = c._player_pos + Vector3(0, c.eye_height, 0)
+		var to: Vector3 = at + Vector3(0, float(w["height"]) * 0.6, 0) - eye
+		c._look_yaw = atan2(to.x, to.z)
+		c._look_pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		n += 1
+		c.set_aim(false)
+		for i in 20:
+			await _frame(s)
+		await _save("h13_%d_%s_eye_%s" % [n, w["gun"], _tag])
+		c.set_aim(true)
+		for i in 30:
+			await _frame(s)
+		await _save("h13_%d_%s_scope_%s" % [n, w["gun"], _tag])
+		c.set_aim(false)
 	s.queue_free()
