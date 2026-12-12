@@ -387,8 +387,9 @@ func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0
 	_gun = armory.firearm(Ep2ArmoryState.WIN) if armory != null and armory.owns(Ep2ArmoryState.WIN) else Ep2Winchester.new()
 	_gun.cancel_reload()
 	_gun.set_aim(false)
-	if armory != null and armory.owns(Ep2ArmoryState.WIN):
-		armory.select(Ep2ArmoryState.WIN)
+	# H6: the Winchester is taken up here only into empty hands - a gun he chose himself stays his
+	if armory != null and armory.owns(Ep2ArmoryState.WIN) and not armory.can_select(armory.equipped):
+		armory.hand_back(Ep2ArmoryState.WIN)
 	_connect_gun()
 	_lesson = Lesson.OFF
 	_lesson_t = 0.0
@@ -1001,6 +1002,10 @@ func _item_delivered(item: String) -> void:
 		_has_winchester = true
 		_rifle_in_hands = true
 		weapon_granted.emit(WINCHESTER_ID)
+		# His first rifle goes into empty hands (nothing is in them in the hideout until now): the one take-up the story does for him.
+		# H6 (founder 2026-12-12): Ep2ArmoryState.acquire no longer takes up a Winchester on its own, so this hand-over says it here.
+		if armory != null and _armory_view == null:
+			armory.hand_back(Ep2ArmoryState.WIN)
 	else:
 		_has_helmet = true
 		_helmet_on_head = true

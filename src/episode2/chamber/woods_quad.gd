@@ -3003,7 +3003,7 @@ func _retry_from_surface() -> void:
 	# earned since the mine exit, and leaves no blood from the failed attempt.
 	_checkpoint_restore()
 	if not _armory_snapshot.is_empty():
-		armory.restore(_armory_snapshot)
+		armory.restore_keep_hands(_armory_snapshot)     # H6: his rounds come back, the gun in his hands stays his
 	_attempt += 1
 	for ar in _arrows:
 		if is_instance_valid(ar["node"]):

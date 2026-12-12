@@ -190,6 +190,7 @@ var _signs: Array = []                   # [foot, width] of every signpost here 
 const SIGN_BEND := 6.0                    # m along the path over which the bank's edge bends round a sign's board
 const SIGN_HOLD := 0.5                    # m either side of the board where the edge stands fully clear of it
 const SIGN_CLEAR := 0.35                  # his body's half width off the board's end
+const PATH_MID_X := -7.8                  # the bank path's middle (its edges: x -11.5 cabin side, -4.1 water side): which edge a board is on
 
 func _shore() -> void:
 	var dock: Node3D = (load(DOCK) as PackedScene).instantiate()
@@ -802,13 +803,21 @@ func _collide(p: Vector3) -> Vector3:
 	if _beat < Beat.HANDOFF and q.z > 27:
 		q.z = 27
 	# the shore path's signposts are SOLID (founder 2026-12-10 "make sure": the walk up the bank went straight through both boards,
-	# tools/ep2_shots/ridge_swap_film): near each sign the bank's edge bends round its board, so he slides past it a few cm a frame
+	# tools/ep2_shots/ridge_swap_film): near each sign the bank's edge bends round its board, so he slides past it a few cm a frame.
+	# H8 (FIX THE SHIT 3, founder 2026-12-12 "Now I cant leave logan's lake after mounting"): the edge bends on the board's OWN side. The
+	# LOGAN'S LAKE board stands on the cabin (left) edge at z -4, between the shore and the trail mouth; the old bend treated every board as
+	# standing on the water edge and pushed him LEFT of it - off the path into the cabin yard, whose fence put him back at z 6. Nobody,
+	# mounted or on foot, could pass it going south: the lake had no way out to the trail (tests/ep2_lake_exits_test).
 	for sg in _signs:
 		var foot: Vector3 = sg[0]
 		var dz: float = absf(q.z - foot.z)
 		if dz < SIGN_BEND:
-			var edge: float = foot.x - float(sg[1]) * 0.5 - SIGN_CLEAR
-			q.x = minf(q.x, lerpf(q.x, edge, smoothstep(SIGN_BEND, SIGN_HOLD, dz)))
+			var reach: float = float(sg[1]) * 0.5 + SIGN_CLEAR
+			var k: float = smoothstep(SIGN_BEND, SIGN_HOLD, dz)
+			if foot.x < PATH_MID_X:
+				q.x = maxf(q.x, lerpf(q.x, foot.x + reach, k))     # a board on the cabin edge: he passes on its water side
+			else:
+				q.x = minf(q.x, lerpf(q.x, foot.x - reach, k))     # a board on the water edge: he passes on its cabin side
 	return q
 
 func _on_player_shot() -> void:
@@ -1382,9 +1391,9 @@ func _near_auction_sign() -> bool:
 
 
 ## Mounted by default. On foot only when there is no horse left to ride (shot dead at the water); a shot horse is patched first.
+## H8: whatever he did before (the auction road ridden and back, the ridge) - in the saddle the way out is open. An old early return on a
+## "road_parked" flag made this false on every visit after the auction road, so the signpost told a rider "Mount your horse first".
 func _can_leave_for_auction() -> bool:
-	if has_meta("road_parked"):
-		return false                  # the road he already rode is kept: the world routes carry him onto it (one world)
 	return _riding or _horse_state == "dead"
 
 

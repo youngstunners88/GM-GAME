@@ -45,3 +45,5 @@ version"? Don't know what that means. the Armory, the Sharps lesson Was never fi
 ## Q-G3 round 2 (2026-12-09): which Borchardt?
 Board: `g3_which_borchardt.jpg` (image1, the game now, all four files numbered).
 **Which one do you want in Lil Blunt's hand: 1, 2, 3, 4 - or none (send a photo/link of the real one)?** Nothing changes until he picks.
+
+- 2026-12-12 (FIX THE SHIT 3, H3): the first-person Borchardt was swapped on 12-09 while this question was still open; it is put back to the pre-12-09 gun. Still OPEN: nothing changes until he picks (FTS3 findings/founder_questions.md).

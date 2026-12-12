@@ -1590,9 +1590,9 @@ func _on_setup() -> void:
 	_gun_light()
 	if _hud != null:
 		_hud.show_health = true
-	# the Sharps up: the mountain cover weapon (founder lock); anything else he carries still works
-	if armory.owns(Ep2ArmoryState.BUFF) and not armory.is_held(Ep2ArmoryState.BUFF):
-		armory.select(Ep2ArmoryState.BUFF)
+	# H6 (FIX THE SHIT 3, founder 2026-12-12: "no changing of weaponary. The player has to make that decision on their own!!!"): the ridge
+	# no longer puts the Sharps up on arrival (the 2026-11 "mountain cover weapon" lock is overridden). He keeps whatever he holds; the
+	# Sharps is one key away and still drops a bear in one (`_on_player_shot`).
 	_blocked_reason = ""
 	if not armory.river_gear:
 		_blocked_reason = "shipment"
@@ -3016,7 +3016,7 @@ func _retry_gate() -> void:
 	_health = 3
 	_invuln = 1.5
 	if not _gate_ammo.is_empty():
-		armory.restore(_gate_ammo, armory.owns(Ep2ArmoryState.REM))
+		armory.restore_keep_hands(_gate_ammo, armory.owns(Ep2ArmoryState.REM))   # H6: the gate's rounds come back, his hands stay his
 	_ready_guns()
 	var o: Vector3 = OVERLOOKS[_gate]
 	_player_pos = Vector3(o.x, o.y, o.z)

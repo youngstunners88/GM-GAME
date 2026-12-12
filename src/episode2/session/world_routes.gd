@@ -64,7 +64,12 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  # still be there when he comes back from the wood (founder 2026-11-29 opened the walk back into the forest).
  var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber
  room._world_revisit = not continuing_story
- if room is Ep2Interlude: room._mounted_transport=mounted and id in ["woods_quad","gold_town"]
+ # H8 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): the overlook path is a way out in the saddle too. Ridden up it
+ # after day-88, the one horse goes onto the ridge under him (tick carries it) and comes back down with him (the lake branch below).
+ if room is RiverCoverChamber and previous is LogansLakeChamber:
+  mounted=previous.is_riding_horse();horse=previous._horse if mounted else null
+  if mounted: room.eye_height=previous.eye_height
+ if room is Ep2Interlude: room._mounted_transport=mounted and id in ["woods_quad","gold_town","river_cover"]
  room._resolved=false;room._running=true
  if not continuing_story:
   room._show_active=false;room._show_blocks_control=false;room._hold=0.0
@@ -107,8 +112,9 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   room._speed=0.0
   # the lake room is turned against the trail; the town and the woods share the trail's own axes (a translation only)
   room._look_yaw=wrapf(yaw+room.lake_transform().basis.get_euler().y,-PI,PI) if previous is LogansLakeChamber else yaw
- # On foot in the woods or the town: his own eye height and pace, whatever a ride through here (or the mount at Dude's) left behind.
- if id in ["woods_quad","gold_town"] and not mounted:
+ # On foot in the woods, the town or on the ridge: his own eye height and pace, whatever a ride through here (or the mount at Dude's) left
+ # behind.
+ if id in ["woods_quad","gold_town","river_cover"] and not mounted:
   room.eye_height=Ep2Interlude.FPS_EYE_HEIGHT
   if _foot_pace.has(id):
    room.walk_speed=_foot_pace[id]
@@ -139,9 +145,14 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   room.set_meta("ridge_armed",false)
  if room is LogansLakeChamber:
   room._look_yaw=wrapf(yaw-(previous.lake_transform().basis.get_euler().y if previous is LakeTrailChamber else 0.0),-PI,PI)
-  room.arrive_from_trail((previous is LakeTrailChamber or previous is AuctionRoadChamber) and previous.is_mounted())
+  var ridden_down: bool = previous is RiverCoverChamber and mounted and is_instance_valid(horse) and horse==room._horse
+  if ridden_down and horse.get_parent()!=room:
+   horse.reparent(room,false)                 # (return_lake hands it back when the ridge had the lake lent behind it; otherwise here)
+  if previous is RiverCoverChamber:
+   mounted=false;horse=null                   # the lake has its horse back: it owns the ride again
+  room.arrive_from_trail(((previous is LakeTrailChamber or previous is AuctionRoadChamber) and previous.is_mounted()) or ridden_down)
   if previous is AuctionRoadChamber:
-   room.set_meta("road_parked",true)          # the road is kept: riding back out takes him onto THAT road, not a rebuilt one
+   # (H8: no "road_parked" flag here any more - it shut the lake's way out after one ride down the auction road)
    if not previous.is_mounted() and room._horse != null and room._riding == false:
     room._horse.visible=false;room._horse_state="gone"     # his horse stands at the auction rail, not back at the water
   Ep2DrawMusic.begin_lake(room)
@@ -168,12 +179,17 @@ func tick(session: Node, delta: float) -> void:
  if c == null or session._mode != session.Mode.CHAMBER or not c.has_method("get_player_position"): return
  var id: String=id_of(c)
  var p: Vector3=c.get_player_position()
- if mounted and is_instance_valid(horse) and id in ["woods_quad","gold_town"]:
+ if mounted and is_instance_valid(horse) and (id in ["woods_quad","gold_town"] or (id=="river_cover" and c._world_revisit)):
   if horse.get_parent()!=c._visuals: horse.reparent(c._visuals)
   if not _foot_pace.has(id): _foot_pace[id]=c.walk_speed
   horse.position=p
   if c._move_input.length()>0.05: horse.rotation.y=c._look_yaw
   c.eye_height=move_toward(c.eye_height,2.18,delta*1.5);c.walk_speed=7.0
+  # the lake's horse on the ridge walks when he rides and stands when he stops (its own room is parked and cannot pick its clip)
+  if id=="river_cover" and rooms.has("logans_lake") and rooms.logans_lake.node._horse==horse:
+   var lk: Node=rooms.logans_lake.node
+   if c._moving: lk._set_horse_clip("horse_walk",clampf(c.walk_speed/LogansLakeChamber.HORSE_CLIP_SPEED,0.4,3.8))
+   else: lk._set_horse_clip("horse_stand",1.0)
  if cooldown>0:return
  # the shore run carries him to the water's edge first; he arrives where he is, not snapped to the lake's spawn
  if id=="lake_trail" and c._ending and c._end_t>=c._shore_time and rooms.has("logans_lake"):
@@ -182,7 +198,8 @@ func tick(session: Node, delta: float) -> void:
  if not c.has_player_control() or c._move_input.length()<0.05:return
  # One world: after day-88 the overlook path still climbs onto the river ridge, and the ridge walks back down to the lake.
  # Each side arms only once he has stepped clear of the seam, so standing on it never bounces him between the two.
- if id=="logans_lake" and rooms.has("river_cover") and c._beat==c.Beat.ROAD and not c.is_riding_horse():
+ # H8: on foot or in the saddle (it used to be on foot only: riding up the path ended at an invisible wall).
+ if id=="logans_lake" and rooms.has("river_cover") and c._beat==c.Beat.ROAD:
   if p.z<LogansLakeChamber.WALK_ON_Z-2.0: c.set_meta("ridge_armed",true)
   elif p.z>=LogansLakeChamber.WALK_ON_Z and c.get_meta("ridge_armed",false):
    travel(session,"river_cover",p+RiverCoverChamber.LAKE_OFFSET)

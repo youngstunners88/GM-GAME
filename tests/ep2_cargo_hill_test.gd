@@ -129,9 +129,12 @@ func _ready() -> void:
 			lost_control += 1
 		if now is LogansLakeChamber:
 			# founder 2026-12-10: the walk went straight through the shore path's signposts; their boards are solid
+			# (H8 2026-12-12: inside the board's own span - a board can stand on either edge of the path, the LOGAN'S LAKE one is on the
+			# cabin edge; the old "right of its left end" test read that whole stretch of path as inside it)
 			for sg in (now as LogansLakeChamber)._signs:
 				var foot: Vector3 = sg[0]
-				if absf(p2.z - foot.z) < 0.3 and p2.x > foot.x - float(sg[1]) * 0.5 - 0.3:
+				var half: float = float(sg[1]) * 0.5
+				if absf(p2.z - foot.z) < 0.3 and p2.x > foot.x - half - 0.3 and p2.x < foot.x + half + 0.3:
 					through_sign += 1
 		if absf(at2.y - at.y) > worst_feet:
 			worst_feet = absf(at2.y - at.y)

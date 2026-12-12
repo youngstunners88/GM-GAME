@@ -125,6 +125,9 @@ const FORK_LANE := 6.5
 const FORK_TAKE := 4.2
 var auction_fork_open: bool = false
 var _fork_prebuild_asked: bool = false
+## C7 + H8: built at its lake end for a run loaded at the lake. The lake he walked out of is still in the world (parked), so riding back
+## down to the shore goes back into THAT lake (world_routes) - the shore run's story resolve built a NEW first-visit lake over it.
+var _lake_in_world: bool = false
 var _travel_yaw: float = 0.0
 var _previous_travel_yaw: float = 0.0
 var _mounted: bool = true
@@ -1016,6 +1019,7 @@ func _on_setup() -> void:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
+	_lake_in_world = from_lake_end
 	if not from_lake_end:
 		_say_trail_line("trail_lb_start")
 		# The next room starts building now, not when the horse reaches the shore.
@@ -1367,6 +1371,8 @@ func _tick_shore(delta: float) -> void:
 	eye_height = lerpf(MOUNTED_EYE, FPS_EYE_HEIGHT, _shore_dismount) if _mounted else FPS_EYE_HEIGHT
 	if _end_t < _shore_time or not _handoff_ok():
 		return
+	if _lake_in_world and _lake_still_parked():
+		return                         # H8: the lake is still there - Ep2WorldRoutes.tick carries him back into it this frame
 	_advance_to(Beat.DONE)
 	_resolve({"next_chamber": "logans_lake", "arrived_mounted": _mounted and _horse_hp > 0,
 		"trail_seconds": _trail_time, "bandits_down": _bandits_down, "companion": ""})
@@ -1374,6 +1380,13 @@ func _tick_shore(delta: float) -> void:
 
 func _wants_handoff() -> bool:
 	return _ending
+
+
+## The lake this trail was walked out of, still parked in the world (Ep2WorldRoutes keeps visited rooms; the session root is our parent).
+func _lake_still_parked() -> bool:
+	var root: Node = get_parent()
+	var routes: Variant = root.get("world_routes") if root != null else null
+	return routes is Ep2WorldRoutes and (routes as Ep2WorldRoutes).rooms.has("logans_lake")
 
 
 ## How clear the lake's water reads from where he is: 0 dusty, 1 clear. By his distance to Logan only, so it can never step.
@@ -1828,7 +1841,7 @@ func _tick_fail(delta: float) -> void:
 func _retry_trail() -> void:
 	_checkpoint_restore()                    # bandit bounties earned on the failed run are taken back (founder 2026-11-29)
 	if not _armory_snapshot.is_empty():
-		armory.restore(_armory_snapshot)
+		armory.restore_keep_hands(_armory_snapshot)     # H6: his rounds come back, the gun in his hands stays his
 	armory.treat_horse()                             # back at Dude's: he patches the horse up or swaps it, "fresh horse, fresh attempt"
 	_attempt += 1
 	for flash in _flashes:

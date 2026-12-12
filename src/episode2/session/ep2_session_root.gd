@@ -74,6 +74,8 @@ const DEFAULT_GOLD_PRINCIPAL := 1000
 var armory: Ep2ArmoryState = Ep2ArmoryState.new()
 var _armory_save_due: float = -1.0
 var _runner_armory_checkpoint: Dictionary = {}
+## What he held before an armed cart leg ("" = his hands were empty): handed back when the leg reaches its chamber (H6).
+var _held_before_runner: String = ""
 var _town_save_due: float = 20.0
 var section_checkpoint: Dictionary = {}
 var _mode: int = Mode.IDLE
@@ -127,6 +129,7 @@ func configure(plan: Array, commit_to_economy: bool = true) -> void:
 	_chain_n = 0
 	_totals = {"gold_awarded": 0, "gold_forfeited": 0, "diamonds_burned": 0, "btc_paid": 0}
 	_runner_armory_checkpoint.clear()
+	_held_before_runner = ""
 	_teardown_active()
 	_mode = Mode.IDLE
 
@@ -209,6 +212,9 @@ func _enter_runner() -> void:
 		manager.runner_btc_credited = 0
 	var seg: Dictionary = _plan[_segment]
 	if bool(seg.get("armed", false)):
+		# The cart leg is fought with the runner's own revolver hand (the Remington is the only gun the runner has). H6 (founder
+		# 2026-12-12 "no changing of weaponary"): whatever he held before the leg goes back into his hands when it ends.
+		_held_before_runner = armory.equipped if armory.can_select(armory.equipped) else ""
 		armory.acquire(Ep2ArmoryState.REM)
 		armory.select(Ep2ArmoryState.REM)
 	armory.firearm(Ep2ArmoryState.REM).cancel_reload()  # runner owns its timed cylinder reload
@@ -516,6 +522,9 @@ func _on_chamber_reached() -> void:
 		if run_btc > 0 and int(manager.runner_btc_credited) == 0:
 			manager.runner_btc_credited = run_btc
 			manager.purse_add("btc", run_btc)
+	if _held_before_runner != "":
+		armory.hand_back(_held_before_runner)            # H6: the cart's Remington was lent for the ride; his own choice comes back
+	_held_before_runner = ""
 	_enter_chamber()
 
 func _on_runner_archer_down(_archer_id: String) -> void:

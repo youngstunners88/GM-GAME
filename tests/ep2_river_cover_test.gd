@@ -37,7 +37,15 @@ func _room(st: Ep2ArmoryState) -> RiverCoverChamber:
 	c.set_physics_process(false)
 	c.debug_no_ranged = true                         # _test_ranged_threat turns their fire on: these tests drive the crate and the swimmers
 	c.bind_armory(st)
+	var held: String = st.equipped
 	c.setup(0, [], 0)
+	# H6 (FIX THE SHIT 3, founder 2026-12-12 "no changing of weaponary. The player has to make that decision on their own"): the ridge
+	# never puts a gun in his hands. These tests are about the cover run with the long rifle, so he takes the Sharps up himself (his key).
+	c.set_meta("held_on_arrival", held)
+	c.set_meta("equipped_after_setup", st.equipped)
+	if st.owns(Ep2ArmoryState.BUFF):
+		st.select(Ep2ArmoryState.BUFF)
+		st.step(1.0)
 	return c
 
 
@@ -132,7 +140,8 @@ func _test_full_run() -> void:
 	var c := _room(st)
 	var res: Array = []
 	c.chamber_cleared.connect(func(r: Dictionary) -> void: res.append(r))
-	check("the Sharps is up on the ridge (the mountain cover weapon)", st.equipped == Ep2ArmoryState.BUFF, st.equipped)
+	check("H6: arriving on the ridge never changes the gun in his hands (no Sharps forced up; he takes it himself)",
+		str(c.get_meta("equipped_after_setup")) == str(c.get_meta("held_on_arrival")), "%s -> %s" % [c.get_meta("held_on_arrival"), c.get_meta("equipped_after_setup")])
 	# the same hero crate in Tabs and on the river
 	var crate: Node3D = c.get_crate()
 	var tabs := Ep2WeaponSelector.new()

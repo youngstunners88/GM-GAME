@@ -41,6 +41,7 @@ func _ready() -> void:
 	_test_shop_order()
 	_test_lock_chain()
 	await _test_case_takeout()
+	await _test_h6_his_hands()
 	save_guard = null
 	print("EP2_WEAPONS: %s" % ("ALL PASS" if _failures == 0 else "%d FAILED" % _failures))
 	get_tree().quit(0 if _failures == 0 else 1)
@@ -566,3 +567,42 @@ func _rifle_in_body(folk: Ep2TownFolk, rifle: Node3D) -> Array:
 			if clear < 0.0:
 				hits += 1
 	return [hits, worst]
+
+
+## H6 (FIX THE SHIT 3, founder 2026-12-12): "no changing of weaponary. The player has to make that decision on their own!!!"
+## Nothing but his own key changes the gun in his hands: a new gun only goes into EMPTY hands, the pick he chose stays up, a checkpoint
+## gives his rounds back and leaves his hands alone, and the cart's lent Remington is handed back when the leg ends.
+func _test_h6_his_hands() -> void:
+	print("-- H6: ONLY HIS KEY CHANGES THE GUN IN HIS HANDS")
+	var st := Ep2ArmoryState.new()
+	st.acquire(Ep2ArmoryState.REM)
+	check("H6: his first gun goes into empty hands", st.equipped == Ep2ArmoryState.REM)
+	st.acquire(Ep2ArmoryState.WIN)
+	check("H6: a Winchester acquired later stays slung: the Remington he holds stays in his hands", st.equipped == Ep2ArmoryState.REM, st.equipped)
+	st.select(Ep2ArmoryState.PICK)
+	st.acquire(Ep2ArmoryState.MP18)
+	check("H6: a gun acquired while he holds the pick by choice does not take the pick from him", st.equipped == Ep2ArmoryState.PICK, st.equipped)
+	st.take_found(Ep2ArmoryState.BORCH)
+	check("H6: a gun found in the world never changes what is in his hands", st.equipped == Ep2ArmoryState.PICK and st.owns(Ep2ArmoryState.BORCH))
+	var checkpoint: Dictionary = st.snapshot()
+	st.select(Ep2ArmoryState.WIN)
+	st.firearm(Ep2ArmoryState.WIN).rounds = 1
+	st.restore_keep_hands(checkpoint)
+	check("H6: a checkpoint retry gives the rounds back and keeps the gun he chose since (the Winchester)",
+		st.equipped == Ep2ArmoryState.WIN and st.firearm(Ep2ArmoryState.WIN).rounds == int(checkpoint["weapons"][Ep2ArmoryState.WIN]["loaded"]), st.equipped)
+	# the cart: an armed leg lends him the Remington; when the leg reaches its chamber his own choice is back
+	var root := Ep2SessionRoot.new()
+	root.input_enabled = false
+	add_child(root)
+	root.configure([{"chamber_z": 200, "armed": true, "obstacles": [], "chamber": "mine_lift"}], false)
+	root.armory.acquire(Ep2ArmoryState.WIN)
+	root.armory.acquire(Ep2ArmoryState.REM)
+	check("H6 (cart): he holds the Winchester before the leg", root.armory.equipped == Ep2ArmoryState.WIN)
+	root.start()
+	check("H6 (cart): the runner's own revolver hand is the Remington for the ride", root.armory.equipped == Ep2ArmoryState.REM)
+	if root.get_active() != null:
+		root.get_active().set_physics_process(false)
+	root._on_chamber_reached()
+	check("H6 (cart): the leg over, the Winchester he held is back in his hands", root.armory.equipped == Ep2ArmoryState.WIN, root.armory.equipped)
+	root.queue_free()
+	await get_tree().process_frame

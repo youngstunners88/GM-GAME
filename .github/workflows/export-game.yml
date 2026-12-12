@@ -63,7 +63,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 60   # 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew
+    timeout-minutes: 75   # 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew; 2026-12-12: runs reached 56-59.6 min before FIX THE SHIT 3 added ~5 min of path gates (lake exits, no forced swap)
     env:
       GODOT_VERSION: "4.3-stable"
 
@@ -610,6 +610,17 @@ jobs:
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
           grep -q 'EP2_UFO_COW: 32 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 32 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
+          # H8 FIX THE SHIT 3 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): every lake entry x every exit, ridden
+          # and walked through the real session (the trail, the ridge in the saddle, the auction fork), handed on within 60 s, no teleport
+          timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_exits_test.tscn > lake-exits-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-exits-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lake-exits-tests.log | head -40; tail -12 lake-exits-tests.log; exit 1; }
+          grep -q 'EP2_LAKE_EXITS: 83 checks, 0 FAIL' lake-exits-tests.log || { echo "GATE_MISSING lake-exits-tests.log: EP2_LAKE_EXITS: 83 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lake-exits-tests.log | head -30; tail -8 lake-exits-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-exits-tests.log; then exit 1; fi
+          # H6 FIX THE SHIT 3 (founder 2026-12-12 "no changing of weaponary. The player has to make that decision on their own"): the whole
+          # lake -> ridge -> river -> dock -> home -> trail -> auction road path with his own Remington and no weapon key: the gun never
+          # changes, no hand-over takes his input for more than a frame (scripted shooter: tests/ep2_ridge_bot.gd)
+          timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_no_forced_swap_test.tscn > no-forced-swap-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc no-forced-swap-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|hand-overs|stretches' no-forced-swap-tests.log | head -40; tail -12 no-forced-swap-tests.log; exit 1; }
+          grep -q 'EP2_NO_FORCED_SWAP: 12 checks, 0 FAIL' no-forced-swap-tests.log || { echo "GATE_MISSING no-forced-swap-tests.log: EP2_NO_FORCED_SWAP: 12 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' no-forced-swap-tests.log | head -30; tail -8 no-forced-swap-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' no-forced-swap-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

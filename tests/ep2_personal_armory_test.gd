@@ -14,8 +14,9 @@ func _check(label: String, ok: bool) -> void:
 
 func _both() -> Ep2ArmoryState:
 	var state := Ep2ArmoryState.new()
-	state.acquire(Ep2ArmoryState.REM)
+	# (H6 2026-12-12: a gun goes into his hands only when they are empty - the Winchester first, as the hideout hands it over)
 	state.acquire(Ep2ArmoryState.WIN)
+	state.acquire(Ep2ArmoryState.REM)
 	return state
 
 func _ready() -> void:
@@ -411,7 +412,9 @@ func _ready() -> void:
 	encounter.step(0.18)
 	woods.shoot()
 	woods._retry_from_surface()
-	_check("retry restores both guns, selection, arrows and corpse claims together", encounter.snapshot()["weapons"][Ep2ArmoryState.WIN]["loaded"] == baseline["weapons"][Ep2ArmoryState.WIN]["loaded"] and encounter.snapshot()["weapons"][Ep2ArmoryState.REM]["loaded"] == baseline["weapons"][Ep2ArmoryState.REM]["loaded"] and encounter.equipped == baseline["equipped"] and encounter.arrows == baseline["arrows"] and encounter.corpses == baseline["corpses"])
+	# H6 (founder 2026-12-12 "no changing of weaponary"): the retry gives the rounds, arrows and claims back, and leaves the gun he chose
+	# since the checkpoint (the Remington, above) in his hands - it used to swap him back to the checkpoint's gun.
+	_check("retry restores both guns' rounds, arrows and corpse claims together, and keeps the gun in his hands", encounter.snapshot()["weapons"][Ep2ArmoryState.WIN]["loaded"] == baseline["weapons"][Ep2ArmoryState.WIN]["loaded"] and encounter.snapshot()["weapons"][Ep2ArmoryState.REM]["loaded"] == baseline["weapons"][Ep2ArmoryState.REM]["loaded"] and encounter.equipped == Ep2ArmoryState.REM and encounter.arrows == baseline["arrows"] and encounter.corpses == baseline["corpses"])
 	_check("retry restores the living bear with the same stable ID", not (woods.get_bears()[0] as Ep2BearBrain).is_dead() and str(woods.get_bears()[0].get_meta("corpse_id")) == "woods:0")
 	# Actual activation removes/re-enters the tree; resource callbacks must survive it.
 	var viewport := SubViewport.new()
@@ -425,6 +428,9 @@ func _ready() -> void:
 	woods.get_viewmodel().fired.connect(func() -> void: reports[0] += 1)
 	var entry_rounds: int = encounter.active_gun().rounds
 	_check("activated rooms reconnect shots exactly once", woods.get_viewmodel().fire() and reports[0] == 1 and encounter.active_gun().rounds == entry_rounds - 1)
+	if encounter.equipped == Ep2ArmoryState.REM:          # (H6: the retry above kept the Remington he chose; switch from the rifle)
+		encounter.select(Ep2ArmoryState.WIN)
+		encounter.step(0.18)
 	encounter.select(Ep2ArmoryState.REM)
 	encounter.step(0.18)
 	_check("activated rooms still switch the real prop and gun", woods.get_viewmodel().gun == encounter.firearm(Ep2ArmoryState.REM) and woods.get_viewmodel().rifle.name == "GoldenRemington1875" and woods.get_viewmodel().fire() and reports[0] == 2)

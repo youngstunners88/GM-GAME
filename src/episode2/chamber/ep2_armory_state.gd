@@ -234,10 +234,34 @@ func acquire(id: String, source: Ep2Winchester = null) -> bool:
 		gun.reserve = int(START_RESERVE.get(id, 18))
 		gun.locked = false
 		gun.reload_locked = false
-	if not firearms_confiscated and (id == WIN or not owns(equipped)):
+	# H6 (FIX THE SHIT 3, founder 2026-12-12: "no changing of weaponary. The player has to make that decision on their own!!!"): a new gun
+	# goes into his hands only when his hands are empty. It used to take up every Winchester, and any gun while he held the pick by choice.
+	if not firearms_confiscated and not can_select(equipped):
 		equipped = id
 	changed.emit()
 	return true
+
+
+## Puts `id` back in his hands with no switch animation: a set piece that lent him another gun is over (the cart's Remington), or a
+## checkpoint restored his ammunition but not his hands. False when he cannot hold it now.
+func hand_back(id: String) -> bool:
+	if not can_select(id):
+		return false
+	if equipped != id:
+		if IDS.has(equipped) or equipped == PICK:
+			previous = equipped
+		equipped = id
+		_switch_t = 0.0
+		changed.emit()
+	return true
+
+
+## A checkpoint's guns, rounds and gear come back; the gun in his hands does not change (H6: whatever he chose since the checkpoint
+## stays up, if he still owns it there).
+func restore_keep_hands(data: Dictionary, earned_remington: bool = false) -> void:
+	var hands: String = equipped
+	restore(data, earned_remington)
+	hand_back(hands)
 
 
 ## A gun taken in the world, not bought: grants it, or tops it back up when he has it already. Never changes what is in his hands.
