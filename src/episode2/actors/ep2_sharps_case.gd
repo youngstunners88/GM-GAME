@@ -281,6 +281,7 @@ func update(stage: int, t: float) -> void:
 
 func _update_stage(stage: int, t: float) -> void:
 	_stage_t = -1.0
+	_follow_held(false)
 	match stage:
 		Stage.SHARPS_SETDOWN:
 			_setdown(t)
@@ -288,7 +289,8 @@ func _update_stage(stage: int, t: float) -> void:
 			_out(t)
 		Stage.SHARPS_TALK:
 			_set_lid(LID_OPEN)
-			_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO)
+			_arms(0.0, Vector3.ZERO, 1.0, _held_fore_end())          # H10: his support hand on the rifle he holds, through every gesture
+			_follow_held(true)
 		Stage.SHARPS_BACK:
 			_back(t)
 		_:
@@ -432,7 +434,10 @@ func _out(t: float) -> void:
 			_seat = SEAT_HAND
 			_seat_u = u
 			var a: float = 1.0 - _arm_fade(t)
-			_arms(a, at * POSE.wrist_on_rifle("Right"), a, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
+			# H10 (FIX THE SHIT 3, "Rich is still spastic the way he holds the rifle"): his left hand stays ON the fore-end from here until he
+			# lets go at the put-back. Faded to the clips, it slid 3-5 cm off the rifle and back at every clip change while he held it
+			# (inspect, reach, counter: 0.7 s each, measured with the lesson log's lgrip); at full weight it is already full at to_chest.
+			_arms(a, at * POSE.wrist_on_rifle("Right"), 1.0, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
 		else:
 			# the rifle is on his hand bone and the arms are his clip's; the hand lets go of the held turn over the rest of the stage, so the
 			# clip's (still easing) hand takes it over gradually
@@ -442,7 +447,8 @@ func _out(t: float) -> void:
 			# a 9 deg one-frame pop of the left hand at the hand-over, measured)
 			# (the rifle on the last drawn hand, exactly as the seat put it there before the hand-over)
 			var on: Transform3D = _drawn_hand_xf * (_rich.get_meta("sharps_hand_transform") as Transform3D) if _drawn_hand_ok and _rich != null and _rich.has_meta("sharps_hand_transform") else chest
-			_arms(a, chest * POSE.wrist_on_rifle("Right"), a, on * POSE.wrist_on_rifle("Left"), hold, chest)
+			_arms(a, chest * POSE.wrist_on_rifle("Right"), 1.0, on * POSE.wrist_on_rifle("Left"), hold, chest)      # H10: left stays on
+			_follow_held(true)
 
 
 ## How far his arms have handed back to the held clip at `t` (SHARPS_REACH seconds): from the chest to the end of the stage. Round 2: over
@@ -508,14 +514,15 @@ func _back(t: float) -> void:
 		_play("Counter")
 	if t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
 		_back_from_set = false
-		_arms(0.0, Vector3.ZERO, 0.0, Vector3.ZERO)
+		_arms(0.0, Vector3.ZERO, 1.0, _held_fore_end())          # H10: still holding it with both hands until he lets go
+		_follow_held(true)
 		return
 	if t < BACK["to_case"]:
 		var k: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / (BACK["to_case"] - Ep2ArmoryIntro.OUT_OF_HAND_AT))
 		# F4: the solve takes his arms over from the clip GRADUALLY (it switched on at full strength in one frame: both hands jumped 5-16 cm
 		# and turned 26-47 deg, measured); meanwhile the rifle's grip stays in the drawn hand
 		var r: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / BACK_TAKE_S)
-		_place(_carry_back(k), (1.0 - k) * r, 1.0, r)     # seated on the drawn hand the whole way
+		_place(_carry_back(k), 1.0 - k, 1.0, r)     # seated on the drawn hand the whole way; H10: the left hand comes off as it goes down
 	elif t < BACK["down"]:
 		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
 		# straight down into the case, level (the lift in reverse)
@@ -541,6 +548,33 @@ func _back(t: float) -> void:
 
 ## The rifle at `at`, with his right hand on its grip and (weight `left`) his left on its fore-end; on the drawn pose it slides by
 ## weight `seat` to keep its grip in the hand (SEAT_SLIDE).
+## H10: the left hand follows the rifle on his right hand bone as it stands at solve time (Ep2ArmIK.follow_bone), not a frame behind it.
+func _follow_held(on: bool) -> void:
+	var ik: Ep2ArmIK = _ik.get("Left")
+	if ik == null:
+		return
+	var right: Ep2ArmIK = _ik.get("Right")
+	var held: Node3D = _rich.held_prop("Sharps") if on and _rich != null else null
+	var bone: String = ""
+	if held != null and held.get_parent() is BoneAttachment3D:
+		bone = (held.get_parent() as BoneAttachment3D).bone_name
+	elif held != null and right != null and right.bone_names.size() == 4:
+		bone = right.bone_names[2]
+	if bone == "":
+		ik.follow_bone = ""
+		return
+	ik.follow_bone = bone
+	ik.follow_local = held.transform * POSE.wrist_on_rifle("Left")
+
+
+## H10: where his left wrist goes on the rifle in his right hand (the drawn hand bone's copy); his chest point when he holds none.
+func _held_fore_end() -> Vector3:
+	var held: Node3D = _rich.held_prop("Sharps") if _rich != null else null
+	if held != null and held.is_inside_tree():
+		return held.global_transform * POSE.wrist_on_rifle("Left")
+	return _chest() * POSE.wrist_on_rifle("Left")
+
+
 func _place(at: Transform3D, left: float = 0.0, seat: float = 0.0, reach: float = 1.0, hold: float = 1.0) -> void:
 	rifle.visible = true
 	rifle.global_transform = at

@@ -37,6 +37,7 @@ func _ready() -> void:
 		"h8": await _h8()
 		"h6": await _h6()
 		"h13": await _h13()
+		"h2": await _h2()
 		_: push_error("unknown mode " + _mode)
 	print("FTS3_CAPTURE_DONE ", _mode, " ", _out)
 	get_tree().quit()
@@ -238,4 +239,51 @@ func _h13() -> void:
 			await _frame(s)
 		await _save("h13_%d_%s_scope_%s" % [n, w["gun"], _tag])
 		c.set_aim(false)
+	s.queue_free()
+
+
+# --- H2: one world at Dude's after mounting ----------------------------------------------------------------------------------------
+
+## Dude's stables with the horse bought: eight views (every 45 deg) on foot beside the rail horse, then E (the real mount), the session's
+## own hand-over to the lake trail, and the same eight views from the saddle. The trail shares the town's axes less DEPART_HORSE.
+func _h2() -> void:
+	var s: Ep2SessionRoot = _session(Ep2Playtest.PRESET)
+	var town: GoldTownChamber = s.get_active() as GoldTownChamber
+	for i in 30:
+		await _frame(s)
+	town._horse_bought = true
+	town._advance_to(GoldTownChamber.Beat.GEARED)
+	for i in 90:
+		await _frame(s)
+	var yard: Ep2StableYard = town._stable_yard
+	var horse: Node3D = yard.horses[Ep2StableYard.RAIL]
+	var at: Vector3 = Ep2ShotLine.relative(horse, town).origin
+	at.y = 0.0
+	town._player_pos = town._collide(at + Vector3(1.4, 0, 0)) if town.has_method("_collide") else at + Vector3(1.4, 0, 0)
+	print("H2 on foot at ", town._player_pos, " horse at ", at)
+	for k in 8:
+		town._look_yaw = k * PI / 4.0
+		town._look_pitch = -0.02
+		for i in 12:
+			await _frame(s)
+		await _save("h2_foot_%03d_%s" % [k * 45, _tag])
+	town._look_yaw = atan2(at.x - town._player_pos.x, at.z - town._player_pos.z)
+	await _frame(s)
+	print("H2 mount offered: ", town.can_mount_departure())
+	town.start_rig()
+	var t: float = 0.0
+	while t < 20.0 and s.get_active() == town:
+		await _frame(s)
+		t += DT
+	var trail: Node = s.get_active()
+	for i in 60:
+		await _frame(s)
+	var p: Vector3 = trail.get_player_position()
+	print("H2 after mount: room=", trail.get_script().resource_path.get_file(), " mounted=", trail.is_mounted() if trail.has_method("is_mounted") else "?", " at(trail)=", p, " at(town)=", p + GoldTownChamber.DEPART_HORSE)
+	for k in 8:
+		trail._look_yaw = k * PI / 4.0
+		trail._look_pitch = -0.02
+		for i in 12:
+			await _frame(s)
+		await _save("h2_saddle_%03d_%s" % [k * 45, _tag])
 	s.queue_free()

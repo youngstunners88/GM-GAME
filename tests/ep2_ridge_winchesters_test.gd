@@ -40,6 +40,9 @@ func _session() -> Ep2SessionRoot:
 	add_child(s)
 	s.set_process(false)
 	s.configure(Episode2Tracks.LEGS, true)
+	# a clean armory first: CI runs every gate on one shared save, where an earlier gate had shot all six ridge men (armory.corpses),
+	# and the playtest preset keeps what the save holds
+	s.armory.restore(Ep2ArmoryState.new().snapshot())
 	s.start_playtest(Ep2Playtest.RIDGE)
 	return s
 
@@ -93,7 +96,7 @@ func _first_visit() -> void:
 	for i in 20:
 		await _frame(s)
 	var men: Array = c.get_watchers()
-	check("six of Hammer's men stand on the ridge top", men.size() == 6, "%d" % men.size())
+	check("six of Hammer's men stand on the ridge top", men.size() == 6, "%d (rifleman in pack %s, corpses %s)" % [men.size(), Ep2HammerLoadout.rifle_available(), s.armory.corpses.keys()])
 	var wins: int = 0
 	var sharps: int = 0
 	var bad: Array = []

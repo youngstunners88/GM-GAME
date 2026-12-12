@@ -347,8 +347,11 @@ func _build_steps() -> Array:
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
 	# the town is three steps (geometry, the crowd's street graph, the crowd): this room builds behind the lift ride, one step a frame,
 	# and the single town step was the stall just after the facility doorway (founder 2026-11-01)
-	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse, _build_town_set, _build_town_space,
-		_build_town_crowd, _build_cart])
+	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
+	# H2: a wood the session builds for a world that already holds the real town (world_backdrop) leaves out its own copy of the town -
+	# 4.4 s of build in four steps (set 2.6 s, crowd 1.0 s, space 0.4 s, cart 0.4 s, measured): a stall in the street he is standing in.
+	if not world_backdrop:
+		steps.append_array([_build_town_set, _build_town_space, _build_town_crowd, _build_cart])
 	var n: int = SCOUTS.size() + ROAD_BEARS.size()
 	for k in int(ceil(float(n) / 3.0)):
 		steps.append(Callable(self, "_spawn_batch").bind(k, 3))
@@ -1411,6 +1414,25 @@ func _on_setup() -> void:
 		_bull.step(0.0)
 		if _bull.anim != null and _bull.anim.has_animation(_bull.walk_clip):
 			_bull.anim.seek(float(handoff.get("surface_bull_walk_time", 0.0)), true)
+
+
+## H2 (FIX THE SHIT 3, founder 2026-12-12: "the world is one world and the path to the forest where Lil Blunt came from with Inferno must
+## still be accessible and visible after Lil Blunt mounts"). A wood the session built because the world had none (Continue into the town,
+## the dude preset): his story here is over, so it is the wood he walked out of - no Inferno, no opening scene, no ambience until he is
+## in it (Ep2WorldRoutes.travel). It runs as a revisit from the moment it is parked.
+var world_backdrop: bool = false
+
+
+func world_backdrop_ready() -> void:
+	_running = true
+	_resolved = false
+	_world_revisit = true
+	_beat = Beat.DROPOFF
+	_player_pos = SPAWN
+	_prev_player = SPAWN
+	_armory_snapshot = armory.snapshot()
+	_ammo_snapshot = [armory.active_gun().rounds, armory.active_gun().reserve]
+	_build_wildlife()
 
 
 ## Build the birds and ambience during prebuild, not on the doorway's activation frame.

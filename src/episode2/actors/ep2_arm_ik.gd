@@ -12,6 +12,11 @@ extends SkeletonModifier3D
 @export var side: String = "Right"
 ## World-space point the hand should reach (valid while `reaching`).
 var target_world: Vector3 = Vector3.ZERO
+## H10 (FIX THE SHIT 3): when set, the target is the point `follow_local` carried by the bone `follow_bone` AS IT STANDS THIS FRAME (read at
+## solve time, after the clip), instead of `target_world` (set before the clip moved anything, so a hand chasing the rifle in the other
+## hand trailed it by a frame: 0.5-2 cm of tremble while the rifle moved, measured).
+var follow_bone: String = ""
+var follow_local: Vector3 = Vector3.ZERO
 var reaching: bool = false
 ## World-space direction the elbow bends toward (default: down and out), re-derived each frame from the body.
 var pole_down: float = 0.8
@@ -116,6 +121,10 @@ func _process_modification() -> void:
 		return
 	clip_hand_world = sk.global_transform * sk.get_bone_global_pose(h)
 	has_clip_hand = true
+	if follow_bone != "":
+		var fb: int = sk.find_bone(follow_bone)
+		if fb >= 0:
+			target_world = sk.global_transform * sk.get_bone_global_pose(fb) * follow_local
 	var rw: float = reach_weight if coherent and reach_weight >= 0.0 else influence
 	if not reaching or rw <= 0.001:
 		if _lean_drawn > spine_lean + 0.001 or absf(_lean_v) > 0.01:

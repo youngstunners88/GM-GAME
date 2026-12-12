@@ -112,8 +112,15 @@ func _ready() -> void:
 			prev["_gun"] = gl
 			# the rifle's grip against his drawn right wrist (the hand holds it, or it is lying in the case)
 			gun_s += " grip %.1fcm" % ((gun.global_transform * POSE.wrist_on_rifle("Right")).distance_to(tap.world(int(idx.RightHand)).origin) * 100.0)
+			# H10 (FIX THE SHIT 3): the left hand on the fore-end, and how far each elbow is bent (180 = straight)
+			gun_s += " lgrip %.1fcm" % ((gun.global_transform * POSE.wrist_on_rifle("Left")).distance_to(tap.world(int(idx.LeftHand)).origin) * 100.0)
 		else:
 			prev.erase("_gun")
+		for side in ["Left", "Right"]:
+			var sh: Vector3 = tap.world(int(idx[side + "Arm"])).origin
+			var el: Vector3 = tap.world(int(idx[side + "ForeArm"])).origin
+			var wr: Vector3 = tap.world(int(idx[side + "Hand"])).origin
+			gun_s += " elbow%s %.0f" % [side.left(1), rad_to_deg((sh - el).angle_to(wr - el))]
 		steps.append(gun_s)
 		if OS.has_environment("CASE_DBG") and gun != null and gun == rich.held_prop("Sharps") and case_node != null:
 			var gl2: Transform3D = rich.global_transform.affine_inverse() * gun.global_transform

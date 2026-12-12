@@ -626,6 +626,17 @@ jobs:
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_ridge_winchesters_test.tscn > ridge-winchesters-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-winchesters-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-winchesters-tests.log | head -40; tail -12 ridge-winchesters-tests.log; exit 1; }
           grep -q 'EP2_RIDGE_WINCHESTERS: 8 checks, 0 FAIL' ridge-winchesters-tests.log || { echo "GATE_MISSING ridge-winchesters-tests.log: EP2_RIDGE_WINCHESTERS: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-winchesters-tests.log | head -30; tail -8 ridge-winchesters-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-winchesters-tests.log; then exit 1; fi
+          # H10 FIX THE SHIT 3 (founder 2026-12-12 "Rich is still spastic the way he holds the rifle"): every frame Rich holds the Sharps in
+          # the Armory lesson, both hands on it (the left slid 3-5 cm off the fore-end at every clip change), no rifle or elbow snaps
+          timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_rifle_hold_test.tscn > rich-rifle-hold-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-rifle-hold-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|held frames' rich-rifle-hold-tests.log | head -40; tail -12 rich-rifle-hold-tests.log; exit 1; }
+          grep -q 'EP2_RICH_RIFLE_HOLD: 7 checks, 0 FAIL' rich-rifle-hold-tests.log || { echo "GATE_MISSING rich-rifle-hold-tests.log: EP2_RICH_RIFLE_HOLD: 7 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' rich-rifle-hold-tests.log | head -30; tail -8 rich-rifle-hold-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' rich-rifle-hold-tests.log; then exit 1; fi
+          # H2 FIX THE SHIT 3 (founder 2026-12-12 "the world is one world and the path to the forest ... must still be accessible and visible
+          # after Lil Blunt mounts"): entered without riding out of the wood (Continue, the dude preset), the wood is still in the world, on
+          # the horizon on foot and in the saddle, and he rides the quad road from Dude's back into it and out again
+          timeout 900 "$GODOT_BIN" --headless res://tests/ep2_one_world_forest_test.tscn > one-world-forest-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-world-forest-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -40; tail -12 one-world-forest-tests.log; exit 1; }
+          grep -q 'EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL' one-world-forest-tests.log || { echo "GATE_MISSING one-world-forest-tests.log: EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -30; tail -8 one-world-forest-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' one-world-forest-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

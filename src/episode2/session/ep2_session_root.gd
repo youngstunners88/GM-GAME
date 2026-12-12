@@ -450,6 +450,61 @@ func _drive_portal() -> void:
 	portal_node.call("portal_view", want)
 
 
+## H2 (FIX THE SHIT 3, founder 2026-12-12: "the path to the forest where Lil Blunt came from with Inferno must still be accessible and visible
+## after Lil Blunt mounts"). The wood is on the town's horizon and the road back into it is open only while the woods room is held in the
+## world (Ep2WorldRoutes.rooms). On a straight run it is (he rode out of it); entered any other way - Continue, the dude preset his laptop
+## needs - there was no wood at all: flat desert behind the stables, on foot and in the saddle, and riding north ended at nothing
+## (measured on the real session path). So whenever the town, or the trail that carries its streets, has no wood, one is built in the
+## background (its own off-screen world, its own few ms, never the story's prebuild slot), parked as a revisit, and drawn on the horizon.
+var _ww_node: Node = null
+var _ww_vp: SubViewport = null
+const WORLD_WOODS_MS := 3.0
+
+
+func _needs_world_woods() -> bool:
+	if world_routes.rooms.has("woods_quad") or _active == null or not is_instance_valid(_active):
+		return false
+	if _active is GoldTownChamber:
+		return true
+	return _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town)
+
+
+func _drive_world_woods(budget_ms: float) -> void:
+	if _ww_node == null or not is_instance_valid(_ww_node):
+		_ww_node = null
+		if not _needs_world_woods():
+			return
+		_ww_node = CHAMBER_SCENES["woods_quad"].instantiate()
+		_ww_node.set("world_backdrop", true)
+		_ww_node.bind_armory(armory)
+		_ww_vp = SubViewport.new()
+		_ww_vp.name = "WorldWoodsBuild"
+		_ww_vp.size = Vector2i(320, 180)
+		_ww_vp.own_world_3d = true
+		_ww_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		add_child(_ww_vp)
+		_ww_vp.add_child(_ww_node)
+		_ww_node.call("prebuild_begin")
+		return
+	if not bool(_ww_node.call("prebuild_step", budget_ms)):
+		return
+	var woods: Node = _ww_node
+	var vp: SubViewport = _ww_vp
+	_ww_node = null
+	_ww_vp = null
+	if world_routes.rooms.has("woods_quad"):             # the real one arrived meanwhile: it wins
+		woods.queue_free()
+		vp.queue_free()
+		return
+	woods.call("world_backdrop_ready")
+	world_routes.park(self, woods)                       # its own retained world, like every room he has left
+	vp.queue_free()
+	if _active is GoldTownChamber:
+		_active.open_woods_return(woods)
+	elif _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town):
+		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE)
+
+
 ## True once the chamber named `chamber_id` is fully built in the background (the active chamber holds its exit until then).
 func is_prebuilt(chamber_id: String) -> bool:
 	return _pb_node != null and is_instance_valid(_pb_node) and _pb_id == chamber_id and bool(_pb_node.call("is_prebuilt"))
@@ -753,6 +808,7 @@ func chamber_leave_cover() -> void:
 
 func step(delta: float) -> void:
 	_drive_prebuild(1.0e9)      # deterministic callers have no frame clock: the background build simply completes
+	_drive_world_woods(1.0e9)   # H2
 	if _active and (_mode == Mode.RUNNER or _mode == Mode.CHAMBER):
 		_active.step(delta)
 
@@ -885,6 +941,9 @@ func _process(_delta: float) -> void:
 		_pb_settle -= _delta
 	else:
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
+	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
+	if _pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding")):
+		_drive_world_woods(WORLD_WOODS_MS)
 	_drive_portal()
 	_hold_trigger()
 	drive_previews()
