@@ -68,7 +68,7 @@ func _ready() -> void:
 	lake._player_pos = LogansLakeChamber.LOGAN_MARK + Vector3(-1.5, 0, 0)
 	check("he meets Logan", lake.start_rig() and lake.get_beat() == LogansLakeChamber.Beat.INVESTIGATE)
 	var talk_worst := 0.0
-	for i in 60 * 40:
+	for i in 60 * 90:                                   # the whole talk (FIX THE SHIT 3 H5: ten voiced lines, about a minute)
 		talk_worst = maxf(talk_worst, _frame(root, lake))
 		if lake.get_beat() == LogansLakeChamber.Beat.STAGE:
 			break

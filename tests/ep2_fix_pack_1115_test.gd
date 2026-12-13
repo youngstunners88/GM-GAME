@@ -86,8 +86,12 @@ func _ready() -> void:
 	check("paying for the horse sends him on to the ride without waiting for Dude to finish",
 		not _src("res://src/episode2/chamber/gold_town.gd").contains("(_stable_yard == null or not _stable_yard.conversation_active()):\n\t\t\t\t_after_story()"))
 	# 4. Logan
-	check("Logan's lesson is exactly three sentences", LogansLakeChamber.LINES.size() == 3 and LogansLakeChamber.LINES.all(func(l: String) -> bool: return l.begins_with("LOGAN:") and l.count(". ") == 0 and l.ends_with(".")))
-	check("...and it explains the pool, the still deep water, and the fee", "liquidity pool" in LogansLakeChamber.LINES[0] and "still" in LogansLakeChamber.LINES[1] and "fee" in LogansLakeChamber.LINES[2])
+	# Moved to the new intent by FIX THE SHIT 3 H5 (founder 2026-12-12: "Why isnt Lil Blunt saying anything to Logan ... Liquidity providing
+	# should be inferred with the conversation"): the 11-15 three-sentence lecture is now a short two-way talk; tests/ep2_logan_scene_test owns it.
+	var talk: String = " ".join(LogansLakeChamber.LINES)
+	check("Logan's lesson is a short talk (Lil Blunt takes part, no more than 10 lines)", LogansLakeChamber.LINES.size() <= 10
+		and LogansLakeChamber.LINES.any(func(l: String) -> bool: return l.begins_with("LIL BLUNT:")))
+	check("...and it still explains the pool, the still deep water, and the fee", "liquidity" in str(LogansLakeChamber.LINES[-1]) and "still" in talk and "deep" in talk and "fee" in talk)
 	var lake_src: String = _src("res://src/episode2/chamber/logans_lake.gd")
 	check("Logan begins talking when he sees Lil Blunt (the [E] prompt is gone)", lake_src.contains("_advance_to(Beat.INVESTIGATE)                    # he sees him") and not lake_src.contains("Meet Logan [E]"))
 	# 5. one world: no [E] arrivals

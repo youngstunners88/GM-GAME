@@ -651,9 +651,11 @@ func _test_lake_horse() -> void:
 		if c.get_beat() == LogansLakeChamber.Beat.INVESTIGATE:
 			drank_all_talk = drank_all_talk and c.get_horse_state() == "drink" and is_instance_valid(horse) and horse.visible
 	_check("the horse drinks the whole time Logan talks", drank_all_talk)
-	var logan_first: String = Ep2TownVoiceBank.id_for("logan", LogansLakeChamber.LINES[0].trim_prefix("LOGAN: "))
-	_check("...and the talk is subtitled exactly when it is not voiced", c._dialogue_panel.visible == (Ep2TownVoiceBank.stream(logan_first) == null))
-	for i in 60 * 20:
+	# the line playing now (since FIX THE SHIT 3 H5 the talk is two-way: Lil Blunt's lines are his own takes)
+	var now_parts: PackedStringArray = c._dialogue.text.split(": ", true, 1)
+	var now_id: String = Ep2TownVoiceBank.id_for("logan" if now_parts[0] == "LOGAN" else "lil_blunt", now_parts[1] if now_parts.size() == 2 else "")
+	_check("...and the talk is subtitled exactly when it is not voiced", c._dialogue_panel.visible == (Ep2TownVoiceBank.stream(now_id) == null and Ep2Speech.captions_for_missing_takes))
+	for i in 60 * 90:                                   # the whole talk (H5: ten voiced lines, about a minute)
 		if c.get_beat() != LogansLakeChamber.Beat.INVESTIGATE: break
 		c.step(1.0 / 60.0)
 	# walk to the horse and mount it

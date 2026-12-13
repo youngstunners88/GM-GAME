@@ -655,6 +655,8 @@ func _lake_horse() -> void:
 		c.step(1.0 / 30.0)
 	c._dismount()
 	_check("dismount", not c._riding and c._horse_state == "graze")
+	for i in 24:                                       # H4: he slides off over 0.6 s (no remount halfway down)
+		c.step(1.0 / 30.0)
 	c._player_pos = c._horse.position + Vector3(1.0, 0.0, 0.6)
 	_check("the remount still works", c.can_mount_horse())
 	c._mount()
