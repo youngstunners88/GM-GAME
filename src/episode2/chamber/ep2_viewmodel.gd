@@ -509,6 +509,8 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	pos += Basis.from_euler(rot_hold) * piv - Basis.from_euler(rot) * piv
 	rifle.position = pos
 	rifle.rotation = rot
+	if rifle.has_meta("fb"):
+		Ep2BowView.solve_arms(rifle)                                   # H11: both arms from the bow's hands to his shoulders, this frame
 	if rifle.get_meta("scoped", false):
 		set_shown(_shown)
 

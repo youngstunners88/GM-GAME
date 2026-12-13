@@ -183,29 +183,147 @@ static func _founder_forearm(hand: MeshInstance3D) -> void:
 	var cut: Dictionary = _take_sleeve(hand)
 	if cut.is_empty():
 		return                                                            # an older bow without the grown sleeve: leave it as it is
-	# a leather wrist cuff the length of the bow arm's bracer, then a sleeve no fuller than the glove's own wrist (the old one swelled to 1.31
-	# of the cut and, this close to the eye, read as a fat pole)
-	var cuff: Array = [[0.0, 0.98, 0.0], [0.006, 1.12, 0.0], [0.030, 1.15, 0.0], [0.036, 1.08, 0.0], [0.070, 1.10, 0.0], [0.078, 1.16, 0.0], [0.092, 1.14, 0.0], [0.098, 1.04, 0.0]]
-	var cloth: Array = [[0.094, 1.02, 0.0], [0.13, 1.08, 0.06], [0.19, 1.12, 0.07], [0.28, 1.13, 0.05], [0.40, 1.12, 0.04], [0.60, 1.10, 0.03], [FOREARM_LEN, 1.10, 0.03]]
-	var forearm := MeshInstance3D.new()
-	forearm.name = "StringForearm"
-	forearm.mesh = sleeve_mesh(cut["at"], cut["axis"], cut["r"], cuff, cloth)
-	hand.add_child(forearm)
+	hand.set_meta("arm_cut", {"at": cut["at"], "axis": cut["axis"], "r": float(cut["r"])})
 
 
-## The bow arm (his left): the pole is dropped and a sleeve closes over the forearm's ragged end (BOW_SLEEVE_BACK).
+## The bow arm (his left): the pole is dropped; the arm is grown from where the Tripo forearm is still whole (BOW_SLEEVE_BACK), its sleeve wide
+## enough (BOW_SLEEVE_WIDEN) to close over the forearm's ragged end.
 static func _founder_bow_sleeve(arm: MeshInstance3D) -> void:
 	var cut: Dictionary = _take_sleeve(arm)
 	if cut.is_empty():
 		return
 	var axis: Vector3 = cut["axis"]
-	var r: float = float(cut["r"]) * BOW_SLEEVE_WIDEN
-	var hem: Array = [[0.0, 0.90, 0.0], [0.008, 1.03, 0.0], [0.030, 1.05, 0.0], [0.040, 1.0, 0.0]]
-	var cloth: Array = [[0.036, 0.98, 0.0], [0.10, 1.0, 0.06], [0.22, 0.99, 0.06], [0.40, 0.97, 0.04], [0.70, 0.96, 0.03], [BOW_SLEEVE_BACK + 0.95, 0.96, 0.03]]
-	var sleeve := MeshInstance3D.new()
-	sleeve.name = "BowForearm"
-	sleeve.mesh = sleeve_mesh(Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, axis, r, hem, cloth, FOREARM_CLOTH)
-	arm.add_child(sleeve)
+	arm.set_meta("arm_cut", {"at": Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, "axis": axis, "r": float(cut["r"]) * BOW_SLEEVE_WIDEN})
+
+
+# --- H11 (founder 2026-12-12: "I want Lil Blunt's arms to be proper when he hold the bow and arrow ... The poles on his arms are unacceptable") ---
+# Each arm is now TWO segments that meet at an elbow, solved every frame in the camera: a forearm of a real forearm's length grown straight on
+# from the glove's own wrist (so the glove, the bracer and the sleeve stay one piece), an elbow, and an upper arm that runs from the elbow to
+# that side's SHOULDER, a fixed point beside and below the eye. The left (bow) arm therefore leaves the frame toward the bottom LEFT, the side
+# it belongs to (it used to run 0.45 m straight across to the bottom centre and right: "the pole"), and the string arm's elbow swings back
+# toward the right shoulder as he draws. Measured by tools/ep2_shots/bow_arm_probe; gated in tests/ep2_bow_test.
+
+## Shoulders in camera space (metres from the eye: +x right, +y up, -z ahead). Below and a little behind the eye, a shoulder's width apart.
+const BOW_SHOULDER := Vector3(-0.21, -0.30, 0.04)
+const STRING_SHOULDER := Vector3(0.21, -0.30, 0.04)
+## Visible forearm from the grown sleeve's start to the elbow, camera metres (with the glove and the Tripo wrist, a whole forearm).
+const BOW_FOREARM_CAM := 0.17
+const STRING_FOREARM_CAM := 0.21
+## An upper arm is never drawn longer than this (camera metres): it is always well out of the frame by then.
+const UPPER_ARM_MAX_CAM := 0.62
+## How far each forearm turns from the glove's own wrist line toward its shoulder (0 = straight on from the glove, 1 = straight at the
+## shoulder). The wrist takes a little of the bend (the cuff covers it), the elbow the rest: no V, no straight pole.
+const BOW_FOREARM_TURN := 0.5
+const STRING_FOREARM_TURN := 0.3
+## At rest the string hand waits low and to the right, out of the frame (camera metres); it comes up onto the string over the first
+## STRING_HAND_RISE of the draw and drops away again after the loose. An arm laid across the frame at rest read as a pole.
+const STRING_HAND_LOW := Vector3(0.16, -0.36, 0.14)
+const STRING_HAND_RISE := 0.3
+
+
+## Solve both arms of the founder bow for this frame. Called by the viewmodel after it has placed the bow in the camera (so the shoulders,
+## fixed to the eye, and the hands, fixed to the bow, are read from the same frame). Does nothing outside a camera (an icon, a preview).
+static func solve_arms(root: Node3D) -> void:
+	if root == null or not root.has_meta("fb") or not (root.get_parent() is Camera3D):
+		return
+	var to_root: Transform3D = root.transform.affine_inverse()                     # camera space -> the bow's own space
+	var cam_to_root: float = 1.0 / maxf(root.transform.basis.x.length(), 0.0001)
+	var hand: Node3D = root.get_node_or_null("RightHand")
+	var bow_arm: Node3D = root.find_child("BowArm", true, false) as Node3D
+	if bow_arm != null and bow_arm.has_meta("arm_cut"):
+		var xf: Transform3D = _xf_in(root, bow_arm)
+		_solve_arm(root, "Bow", xf, bow_arm.get_meta("arm_cut"), to_root * BOW_SHOULDER, BOW_FOREARM_CAM * cam_to_root, cam_to_root, true, BOW_FOREARM_TURN)
+	if hand != null and hand.has_meta("arm_cut"):
+		var xf2: Transform3D = _xf_in(root, hand)
+		_solve_arm(root, "String", xf2, hand.get_meta("arm_cut"), to_root * STRING_SHOULDER, STRING_FOREARM_CAM * cam_to_root, cam_to_root, hand.visible, STRING_FOREARM_TURN)
+
+
+## `node`'s transform in `root`'s space (walks the parents; no globals, so it works before the frame is drawn).
+static func _xf_in(root: Node3D, node: Node3D) -> Transform3D:
+	var xf: Transform3D = node.transform
+	var p: Node = node.get_parent()
+	while p != null and p != root:
+		if p is Node3D:
+			xf = (p as Node3D).transform * xf
+		p = p.get_parent()
+	return xf
+
+
+static func _solve_arm(root: Node3D, side: String, xf: Transform3D, cut: Dictionary, shoulder: Vector3, forearm_len: float, cam_to_root: float, shown: bool, turn: float) -> void:
+	var wrist: Vector3 = xf * Vector3(cut["at"])
+	var glove_axis: Vector3 = (xf.basis * Vector3(cut["axis"])).normalized()
+	var axis: Vector3 = glove_axis.lerp((shoulder - wrist).normalized(), turn).normalized()
+	var r: float = float(cut["r"]) * xf.basis.x.length()
+	var fore: MeshInstance3D = root.get_node_or_null(side + "Forearm") as MeshInstance3D
+	if fore == null:
+		fore = _build_arm(root, side, r, forearm_len)
+	var elbow_node: MeshInstance3D = root.get_node(side + "Elbow") as MeshInstance3D
+	var upper: MeshInstance3D = root.get_node(side + "UpperArm") as MeshInstance3D
+	for n in [fore, elbow_node, upper]:
+		(n as Node3D).visible = shown
+	if not shown:
+		return
+	var elbow: Vector3 = wrist + axis * forearm_len
+	fore.transform = Transform3D(_frame(axis), wrist)
+	var to_sh: Vector3 = shoulder - elbow
+	var ulen: float = minf(to_sh.length(), UPPER_ARM_MAX_CAM * cam_to_root)
+	var udir: Vector3 = to_sh.normalized() if to_sh.length() > 0.0001 else axis
+	# the upper arm starts just inside the forearm's last ring, so the two sleeves overlap at the elbow instead of meeting edge to edge
+	var ustart: Vector3 = elbow - udir * r * 0.35
+	var ub: Basis = _frame(udir)
+	ub.z = ub.z * (ulen + r * 0.35)                                       # grown at unit length: stretched to the shoulder
+	upper.transform = Transform3D(ub, ustart)
+	elbow_node.transform = Transform3D(_frame(udir), elbow)
+	fore.set_meta("from", wrist)
+	fore.set_meta("to", elbow)
+	upper.set_meta("from", ustart)
+	upper.set_meta("to", ustart + udir * (ulen + r * 0.35))
+	# the elbow's inside angle (180 = straight): the probe and the gate read it
+	root.set_meta(side.to_lower() + "_elbow_deg", rad_to_deg((-axis).angle_to(udir)))
+	root.set_meta(side.to_lower() + "_wrist_deg", rad_to_deg(glove_axis.angle_to(axis)))
+	root.set_meta(side.to_lower() + "_upper_len_cam", ulen / cam_to_root)
+
+
+## A right-handed basis whose +z is `dir` (the sleeve meshes are grown along +z).
+static func _frame(dir: Vector3) -> Basis:
+	var z: Vector3 = dir.normalized()
+	var x: Vector3 = Vector3.UP.cross(z) if absf(z.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT.cross(z)
+	x = x.normalized()
+	return Basis(x, z.cross(x), z)
+
+
+## Build one arm's pieces once (the first frame it is solved), sized to that arm's sleeve radius `r` in the bow's space: the forearm (the cuff at
+## the wrist, cloth to the elbow, real length), the elbow (a soft ball of the same cloth, so the bend has no gap), and the upper arm (cloth, grown
+## at unit length and stretched to the shoulder every frame).
+static func _build_arm(root: Node3D, side: String, r: float, forearm_len: float) -> MeshInstance3D:
+	var L: float = forearm_len
+	var cuff: Array = [[0.0, 0.98, 0.0], [0.006 / 0.17 * L, 1.10, 0.0], [0.030 / 0.17 * L, 1.12, 0.0], [0.040 / 0.17 * L, 1.04, 0.0]]
+	# the forearm swells from the wrist to the muscle below the elbow and eases in again at the joint (a pole is one even width)
+	var cloth: Array = [[0.036 / 0.17 * L, 1.0, 0.0], [0.25 * L, 1.10, 0.06], [0.55 * L, 1.24, 0.05], [0.82 * L, 1.28, 0.05], [L, 1.20, 0.04]]
+	var fore := MeshInstance3D.new()
+	fore.name = side + "Forearm"
+	fore.mesh = sleeve_mesh(Vector3.ZERO, Vector3(0, 0, 1), r, cuff, cloth, FOREARM_CUFF if side == "String" else FOREARM_CLOTH)
+	root.add_child(fore)
+	var cloth_mat: Material = fore.mesh.surface_get_material(1)
+	var ball := SphereMesh.new()
+	ball.radius = r * 1.2
+	ball.height = r * 2.4
+	ball.radial_segments = 20
+	ball.rings = 10
+	ball.material = cloth_mat
+	var elbow := MeshInstance3D.new()
+	elbow.name = side + "Elbow"
+	elbow.mesh = ball
+	root.add_child(elbow)
+	# the upper arm: unit length along +z, a touch fuller than the forearm (the biceps under the sleeve), folds at the elbow end
+	var up_cloth: Array = [[0.0, 1.18, 0.06], [0.08, 1.26, 0.07], [0.3, 1.36, 0.05], [0.7, 1.42, 0.04], [1.0, 1.44, 0.03]]
+	var up_mesh: ArrayMesh = sleeve_mesh(Vector3.ZERO, Vector3(0, 0, 1), r, [[0.0, 1.0, 0.0], [0.001, 1.0, 0.0]], up_cloth, FOREARM_CLOTH)
+	var upper := MeshInstance3D.new()
+	upper.name = side + "UpperArm"
+	upper.mesh = up_mesh
+	upper.set_surface_override_material(1, cloth_mat)
+	root.add_child(upper)
+	return fore
 
 
 ## Drop the build's grown pole (the "SleeveCloth" surface) from `mi` and say where it began: {"at": the centre of its first ring, "axis": the way the
@@ -405,8 +523,14 @@ static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, 
 		# 2026-10-21 founder "the bow is trash": at rest and while the arrow is slid on, the string hand's forearm ran toward the camera and was cut by the near plane
 		# in mid-screen (a green stump). The hand now only exists while the string is drawn: it closes on the string between 30 and 50 % of the draw (earlier its forearm is cut by the near plane) and is gone
 		# as the loose lands (the arrow rides up onto the string on its own).
-		var present: float = smoothstep(0.30, 0.50, e) if renock > 0.99 else 0.0
-		hand.visible = present > 0.01
+		# H11 (2026-12-13): the hand is on the string in every phase (it used to pop in at 30 % of the draw because its straight 0.95 m sleeve ran
+		# through the near plane at rest); its arm now bends at the elbow (solve_arms), so it can rest on the nock. After the loose it follows
+		# through and drops (the `slide` offset) and comes back up with the next arrow.
+		var lift: float = smoothstep(0.0, STRING_HAND_RISE, e) if renock > 0.99 else 0.0
+		var present: float = 1.0
+		if lift < 1.0 and root.get_parent() is Camera3D:
+			hand.position += root.transform.basis.inverse() * (STRING_HAND_LOW * (1.0 - lift))
+		hand.visible = lift > 0.001 or renock < 0.99
 		hand.basis = Basis(fb["hand_q"] as Quaternion) * Basis.from_euler(Vector3(0.0, 0.0, float(fb["hand_roll"]) + 0.45 * slide)) * Basis.from_scale(Vector3.ONE * (0.86 * maxf(present, 0.01)))
 
 

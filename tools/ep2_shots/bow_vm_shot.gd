@@ -12,10 +12,15 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			_out = a.substr(4)
+	var size := Vector2i(1600, 900)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("size="):
+			var wh: PackedStringArray = a.substr(5).split("x")
+			size = Vector2i(int(wh[0]), int(wh[1]))
 	DirAccess.make_dir_recursive_absolute(_out)
 	# a real 16:9 frame regardless of the window the compositor hands out: the chamber lives in a 1600x900 SubViewport
 	_vp = SubViewport.new()
-	_vp.size = Vector2i(1600, 900)
+	_vp.size = size
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	_vp.msaa_3d = Viewport.MSAA_4X
 	add_child(_vp)

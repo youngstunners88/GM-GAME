@@ -1,7 +1,7 @@
 extends Node
 var failures: int = 0
-func check(label: String, ok: bool) -> void:
-	print("  [PASS] " if ok else "  [FAIL] ", label)
+func check(label: String, ok: bool, detail: String = "") -> void:
+	print("  [PASS] " if ok else "  [FAIL] ", label, (" " + detail) if detail != "" else "")
 	if not ok:
 		failures += 1
 
@@ -105,6 +105,15 @@ func _ready() -> void:
 	for i in 30:
 		vm.step(1.0 / 60.0, false, false, 0.0)
 	check("after the loose the limbs relax and the creak is done (nothing stuck drawn)", not vbow.drawing and float((vm.rifle.find_child("Limb_Up", true, false) as MeshInstance3D).get_blend_shape_value(0)) < 1.12)
+	# H11 (founder 2026-12-12: "the poles on his arms are unacceptable"): each arm is a forearm + elbow + upper arm, solved in the camera,
+	# and leaves the frame on its own side. A straight sleeve run across the frame (the pole) fails these.
+	for i in 60:
+		vm.step(1.0 / 60.0, false, false, 0.0)
+	_arm_checks(vm, cam, "at rest", false)
+	vbow.trigger()
+	for i in 40:
+		vm.step(1.0 / 60.0, false, false, 0.0)
+	_arm_checks(vm, cam, "at full draw", true)
 	vm.queue_free()
 	cam.queue_free()
 	var rem := Ep2RemingtonView.make()
@@ -140,3 +149,39 @@ func _ready() -> void:
 	rem.queue_free()
 	print("EP2_BOW: ALL PASS" if failures == 0 else "EP2_BOW: FAILED %d" % failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _arm_checks(vm: Ep2Viewmodel, cam: Camera3D, when: String, string_hand: bool) -> void:
+	var view: Node3D = vm.rifle
+	var inv: Transform3D = cam.global_transform.affine_inverse()
+	var parts: Array = ["BowForearm", "BowElbow", "BowUpperArm"]
+	var ok: bool = true
+	for n in parts:
+		ok = ok and view.get_node_or_null(n) != null and (view.get_node(n) as Node3D).visible
+	check("%s the bow arm is a forearm, an elbow and an upper arm" % when, ok)
+	if not ok:
+		return
+	var fore: Node3D = view.get_node("BowForearm")
+	var upper: Node3D = view.get_node("BowUpperArm")
+	var f0: Vector3 = inv * (view.global_transform * Vector3(fore.get_meta("from")))
+	var f1: Vector3 = inv * (view.global_transform * Vector3(fore.get_meta("to")))
+	var u1: Vector3 = inv * (view.global_transform * Vector3(upper.get_meta("to")))
+	check("%s the bow forearm is a forearm's length, not a pole (<= 0.25 m)" % when, f0.distance_to(f1) <= 0.25, "%.3f m" % f0.distance_to(f1))
+	check("%s the bow (left) arm runs to his LEFT shoulder" % when, u1.x < -0.05 and u1.z > -0.3, str(u1))
+	var deg: float = float(view.get_meta("bow_elbow_deg", 0.0))
+	check("%s the bow elbow bends like an arm (100-178 degrees)" % when, deg >= 100.0 and deg <= 178.0, "%.1f" % deg)
+	check("%s the wrist turns no more than 40 degrees off the glove's line (the cuff covers it)" % when, float(view.get_meta("bow_wrist_deg", 99.0)) <= 40.0)
+	var hand: Node3D = view.get_node("RightHand")
+	if not string_hand:
+		check("%s the string hand waits out of the frame (no arm laid across it)" % when, not hand.visible or not cam.is_position_in_frustum(hand.global_position))
+		return
+	ok = hand.visible
+	for n in ["StringForearm", "StringElbow", "StringUpperArm"]:
+		ok = ok and view.get_node_or_null(n) != null and (view.get_node(n) as Node3D).visible
+	check("%s the string hand is on the string with a forearm, an elbow and an upper arm" % when, ok)
+	if ok:
+		var su1: Vector3 = inv * (view.global_transform * Vector3((view.get_node("StringUpperArm") as Node3D).get_meta("to")))
+		var sf: Node3D = view.get_node("StringForearm")
+		var sl: float = (view.global_transform * Vector3(sf.get_meta("from"))).distance_to(view.global_transform * Vector3(sf.get_meta("to")))
+		check("%s the string arm runs to his RIGHT shoulder, its forearm a forearm's length" % when, su1.x > 0.05 and sl <= 0.25, "%s %.3f" % [su1, sl])
+
