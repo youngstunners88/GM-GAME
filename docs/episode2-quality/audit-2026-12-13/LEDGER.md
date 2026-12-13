@@ -21,7 +21,7 @@ Written 2026-12-13 by the audit session (`prompts/PROMPT_AUDIT_REFINE_2026-12-08
 
 | item | commit(s) | on master | in pack | live tag | gate | captured | verdict |
 |---|---|---|---|---|---|---|---|
-| H1 Dude's face | `87f939b0` (this audit) | yes | extras (GLB + atlas) | deploying (CI 49109834279) | `ep2_stable_yard_test` 98/98 | `docs/captures/audit-2026-12-13/H1/h1_dude_face_before_after.jpg` | IN CODE, deploying (see notes) |
+| H1 Dude's face | `87f939b0`, `032daeeb` (gate), `8974c3e7` (CI trigger) | yes | extras (GLB + atlas) | 2026-12-13-8974c3e (CI 49128717187) | `ep2_stable_yard_test` 98/98 | `docs/captures/audit-2026-12-13/H1/h1_dude_face_before_after.jpg` | LIVE (CI 49109834279 failed STABLE_PACK on the untextured lens; gate fixed; CI path filter missed tools/ep2_forge, fixed) |
 | H2 wood behind Dude's | `9b03fb6b` | yes | code | 1f2d485 | `ep2_mount_session_test` | `docs/captures/fix-the-shit-3/h2/h2_saddle_before_after.jpg` | LIVE (Q-H2 closed: trees fine) |
 | H3 Borchardt put back | `ea115cfe` | yes | code | 1f2d485 | `ep2_weapon_consistency_test` | `.../h3/h3_borchardt_before_after.jpg` | LIVE (Q-G3 still open) |
 | H4 dismount glitch at Logan | `8ed9f7ef`, `1d7ccce1` | yes | code | 1f2d485 | `ep2_logan_scene_test` 27 | `.../h4/h4_dismount_by_logan_before_after.jpg`, `h4_shore_horse_before_after.jpg` | LIVE (Q-H4 open) |
