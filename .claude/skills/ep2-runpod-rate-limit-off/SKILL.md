@@ -37,6 +37,11 @@ working for an hour since the last check. It is one read-only call.
    `tools/ep2_runpod/pod_ssh_refresh.sh <ip> <port>` (rewrites the `gm-pod` Host entry, keeps a backup, tests the login).
 3. A started pod still has `/workspace`: just restart the guard (`gate_pod.sh run true` touches it; `setup` again only on a new pod).
 
+## Stopping has a price on community cloud
+A stopped community pod restarts only on its own host, and twice in two days (2026-12-12, 12-13) that host's GPU had been taken: the
+pod had to be replaced and set up again (~15 min). So stop for the usage limit and for long idle waits, but for a wait under ~30 min
+while more pod work follows, keeping it running ($0.13-0.34/h) is usually cheaper than a rebuild.
+
 ## Lessons from the first run (2026-12-12)
 - `gate_pod.sh sync` sends only files that differ from the pod's base commit: a file put BACK to that commit is not re-sent. For a
   mutation check, copy the mutated file over by hand (`git show HEAD:f | ssh gm-pod "cat > /workspace/repo/f"`) and restore it after.

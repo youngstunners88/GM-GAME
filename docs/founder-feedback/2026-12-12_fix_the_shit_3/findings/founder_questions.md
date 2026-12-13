@@ -16,3 +16,4 @@ The wood now always stands behind Dude's (also after Continue or the dude preset
 rides into it. But the wood's real edge is 270 m north of the stables, so from the saddle it is a faint line of pines in the haze
 (board `docs/captures/fix-the-shit-3/h2/h2_saddle_before_after.jpg`). **Is that what you want, or should the trees come down the road
 closer to the ranch, so the forest reads clearly from Dude's?**
+**ANSWERED (founder, 2026-12-13): "the trees are fine."** The wood stays as it is: its edge at 270 m, a tree line in the haze from Dude's. Closed.

@@ -33,7 +33,7 @@ shooter). Round 1 did Wave A (H8, H3, H6). You do Waves B and C. The founder is 
 - **Captures: `xvfb-run -a <godot> --rendering-method gl_compatibility --fixed-fps 30 ...`** (Xvfb is installed now; skill
   `ep2-virtual-display-captures`). Never open Godot windows on the founder's desktop. 7 GB RAM: one heavy Godot at a time.
 - Boards: ImageMagick (`magick`, font `/usr/share/fonts/noto/NotoSans-Bold.ttf`), ffmpeg for frame strips. No PIL.
-- Vault `GM Game/` does not exist on this machine; say so in the report rather than inventing it.
+- Vault: `/home/kofibeatz/Documents/GitHub/GM-GAME/GM Game/` (Work Log/<date>.md, Work Log.md, Projects/Fix The Shit 3.md).
 
 ## Tools round 1 left you
 - `tools/ep2_shots/fts3_capture.gd` (`mode=h3|h8|h6 out= tag=`): the real session hosted in a 1194x596 SubViewport (itch embed
