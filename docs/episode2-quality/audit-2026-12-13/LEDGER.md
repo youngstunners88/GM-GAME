@@ -29,9 +29,9 @@ Written 2026-12-13 by the audit session (`prompts/PROMPT_AUDIT_REFINE_2026-12-08
 | H6 no forced weapon change | `ea115cfe`, `dc32afd1` | yes | code | 1f2d485 | `ep2_no_forced_swap_test` 12, `ep2_weapons_test` | `.../h6/h6_ridge_keeps_his_gun_before_after.jpg` | LIVE (Q-H6 open: the 7.5 s push) |
 | H7 stray sight off the Sharps | `92530c7c` | yes | code + model | 1f2d485 | `ep2_sharps_no_stray_sight_test` | `.../h7/h7_model_before_after.jpg` | LIVE |
 | H8 can leave the lake mounted | `ea115cfe` | yes | code | 1f2d485 | `ep2_lake_exits_test` | `.../h8/h8_ride_out_before_after.jpg` | LIVE |
-| H9 Inferno's shoulders | - | - | - | - | - | first look only (see notes) | NOT STARTED |
+| H9 Inferno's shoulders | - | - | - | - | - | `docs/captures/audit-2026-12-13/H9/h9_inferno_shoulders_now.jpg` (now) | NOT STARTED: handoff `prompts/PROMPT_AUDIT_H9_H11_HANDOFF_2026-12-13.md` |
 | H10 Rich's left hand on the Sharps | `9b03fb6b` | yes | code | 1f2d485 | `ep2_rich_grip_test`, `ep2_rich_jitter_test` | `.../h10/h10_board.jpg` | LIVE |
-| H11 Lil Blunt's arms (bow, Shipment push) | - | - | - | - | - | - | NOT STARTED |
+| H11 Lil Blunt's arms (bow, Shipment push) | - | - | - | - | - | `docs/captures/audit-2026-12-13/H11/h11_bow_arm_pole_now.jpg` (now) | NOT STARTED, carrier found: handoff `prompts/PROMPT_AUDIT_H9_H11_HANDOFF_2026-12-13.md` |
 | H12 ridge fight persists | `92530c7c` | yes | code | 1f2d485 | `ep2_ridge_persists_test` | `.../h12/h12_board.jpg` | LIVE |
 | H13 ridge Winchester men | `85bdaf5f` | yes | code | 1f2d485 | `ep2_ridge_winchesters_test` | `.../h13/h13_4_winchester_1886_scope_after.jpg` | LIVE |
 
@@ -93,6 +93,6 @@ touched is missing on master. **No gap.**
   Talk_with_Hands_Open, Gesture_with_Hand_on_Gun): the deltoids read as dark lumps that rise beside the neck and jut out from
   the vest. The carrier (mesh, weights on the shoulder/arm bones, or the rest-arm pose code `Ep2BullRestArm`) is not yet
   measured. Next step: `ep2-character-motion-qa` shoulder-joint heights and deltoid vertex displacement per clip vs the bind pose.
-- **H11**: not started in this session. The Shipment push still takes control for 7.5 s (WAVE_A); it is redone with H11.
+- **H11**: carrier found, not fixed. The "pole" is the straight tapered sleeve tube that `build_founder_bow.py` (section 5b) grows from the Tripo sleeve's cut end, seen at hip carry and early draw; the Shipment push uses the same kind of 2 m straight sleeves on floating arms, during a 7.5 s camera take-over. Details and plan in the handoff.
 - **Gate battery**: master CI runs 187 headless tests plus the export on every push; it was green for `1f2d485e`. Locally this
   audit re-ran only the gates its own changes touch.
