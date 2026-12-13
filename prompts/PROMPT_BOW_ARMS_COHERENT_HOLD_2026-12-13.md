@@ -1,7 +1,7 @@
 # PROMPT: Lil Blunt holds the bow like an archer (founder 2026-12-13, H11 round 3)
 
-You are a new session on GM-GAME (Godot 4.3, Episode 2 first-person shooter). Work on your own branch, merge `origin/master` first
-(`git merge origin/master`), and read these before touching code:
+You are a new session on GM-GAME (Godot 4.3, Episode 2 first-person shooter). Start your own branch FROM `origin/claude/bold-allen-bs4cyp`
+(his gloves, skin and `Ep2LilBluntArms` exist only there), merge `origin/master` into it, and read these before touching code:
 
 1. `.claude/skills/ep2-lil-blunt-hands-arms/SKILL.md` and `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` (his gloves and forearms: LOCKED).
 2. `.claude/skills/ep2-founder-bow/SKILL.md` (the bow itself, its draw/loose/re-nock cycle).
