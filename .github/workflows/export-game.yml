@@ -615,6 +615,12 @@ jobs:
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_exits_test.tscn > lake-exits-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-exits-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lake-exits-tests.log | head -40; tail -12 lake-exits-tests.log; exit 1; }
           grep -q 'EP2_LAKE_EXITS: 83 checks, 0 FAIL' lake-exits-tests.log || { echo "GATE_MISSING lake-exits-tests.log: EP2_LAKE_EXITS: 83 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' lake-exits-tests.log | head -30; tail -8 lake-exits-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-exits-tests.log; then exit 1; fi
+          # H4 + H5 FIX THE SHIT 3 (founder 2026-12-12 "glitch when unmounting the horse and talking with Logan. Why isnt Lil Blunt saying
+          # anything to Logan"): the horse he slid off never walks through him, [E] slides him off over 0.6 s (was a 1.2 m one-frame jump),
+          # Logan is solid on foot and in the saddle; a voiced two-way talk, "liquidity" only in its last line
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_logan_scene_test.tscn > logan-scene-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc logan-scene-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' logan-scene-tests.log | head -40; tail -12 logan-scene-tests.log; exit 1; }
+          grep -q 'EP2_LOGAN_SCENE: 27 checks, 0 FAIL' logan-scene-tests.log || { echo "GATE_MISSING logan-scene-tests.log: EP2_LOGAN_SCENE: 27 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' logan-scene-tests.log | head -30; tail -8 logan-scene-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' logan-scene-tests.log; then exit 1; fi
           # H6 FIX THE SHIT 3 (founder 2026-12-12 "no changing of weaponary. The player has to make that decision on their own"): the whole
           # lake -> ridge -> river -> dock -> home -> trail -> auction road path with his own Remington and no weapon key: the gun never
           # changes, no hand-over takes his input for more than a frame (scripted shooter: tests/ep2_ridge_bot.gd)

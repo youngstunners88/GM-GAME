@@ -1098,29 +1098,85 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_handoff.ogg"
 	},
-	"logan_lp_1": {
-		"speaker": "logan",
-		"text": "This lake is a liquidity pool: providers like me pour our coins in so everyone else can trade against them.",
-		"seconds": 6.505,
+	"logan_talk_01": {
+		"speaker": "lil_blunt",
+		"text": "Hey, you must be Logan. Real quiet spot you got here.",
+		"seconds": 4.305,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_lp_1.ogg"
+		"path": "res://src/episode2/audio/logan/logan_talk_01.ogg"
 	},
-	"logan_lp_2": {
+	"logan_talk_02": {
 		"speaker": "logan",
-		"text": "Deep, still water means even a big trade barely ripples the price, so the deeper the lake, the safer it is to trade in.",
-		"seconds": 7.405042,
+		"text": "Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
+		"seconds": 6.305,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_lp_2.ogg"
+		"path": "res://src/episode2/audio/logan/logan_talk_02.ogg"
 	},
-	"logan_lp_3": {
-		"speaker": "logan",
-		"text": "Providers earn a small fee on every trade, so keep the bank secure, check the cargo at that staging marker, and never empty the lake.",
-		"seconds": 8.405,
+	"logan_talk_03": {
+		"speaker": "lil_blunt",
+		"text": "Deep? Who fills it?",
+		"seconds": 1.942792,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_lp_3.ogg"
+		"path": "res://src/episode2/audio/logan/logan_talk_03.ogg"
+	},
+	"logan_talk_04": {
+		"speaker": "logan",
+		"text": "Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.",
+		"seconds": 7.205042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_04.ogg"
+	},
+	"logan_talk_05": {
+		"speaker": "lil_blunt",
+		"text": "Whoa. You just leave your coins in the water? What's in it for you?",
+		"seconds": 4.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_05.ogg"
+	},
+	"logan_talk_06": {
+		"speaker": "logan",
+		"text": "A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.",
+		"seconds": 6.805,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_06.ogg"
+	},
+	"logan_talk_07": {
+		"speaker": "lil_blunt",
+		"text": "Nice. And the deeper it is, the calmer it stays, huh?",
+		"seconds": 4.405042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_07.ogg"
+	},
+	"logan_talk_08": {
+		"speaker": "logan",
+		"text": "That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.",
+		"seconds": 7.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_08.ogg"
+	},
+	"logan_talk_09": {
+		"speaker": "lil_blunt",
+		"text": "So the one rule is... never empty the lake.",
+		"seconds": 3.749792,
+		"start_seconds": 0.055208,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_09.ogg"
+	},
+	"logan_talk_10": {
+		"speaker": "logan",
+		"text": "Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
+		"seconds": 7.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_talk_10.ogg"
 	},
 	"logan_horse_shot": {
 		"speaker": "logan",

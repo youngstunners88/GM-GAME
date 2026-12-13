@@ -23,12 +23,21 @@ const CARGO_OUTFLOW_CUT := 3.45
 const CARGO_SHOT_SECONDS := 7.5
 const CARGO_HANDOFF_LINE := "LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."   # = his recorded take logan_handoff (F2)
 const OVERLOOK := Vector3(-8, 6, 61)
-## Logan's lesson, three plain sentences for someone who has never heard of liquidity (founder 2026-11-15: "more to say about Liquidity Providing to
-## help newbies understand in 3 sentences"): what a liquidity provider is, what still deep water buys you, and what the providers get and must not do.
+## The talk at the shore (FIX THE SHIT 3, H5, founder 2026-12-12: "Why isnt Lil Blunt saying anything to Logan. The ideas around Liquidity
+## providing should be inferred with the conversation."). A real two-way talk, both voiced: Lil Blunt asks and reacts in his own easy voice,
+## Logan answers in his own terms (deep still water, pouring his coins in, a fee off every trade, never emptying the lake), and the word
+## "liquidity" is said once, in the last line, after the player has already worked the idea out. Was three Logan-only lecture lines.
 const LINES := [
-	"LOGAN: This lake is a liquidity pool: providers like me pour our coins in so everyone else can trade against them.",
-	"LOGAN: Deep, still water means even a big trade barely ripples the price, so the deeper the lake, the safer it is to trade in.",
-	"LOGAN: Providers earn a small fee on every trade, so keep the bank secure, check the cargo at that staging marker, and never empty the lake.",
+	"LIL BLUNT: Hey, you must be Logan. Real quiet spot you got here.",
+	"LOGAN: Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
+	"LIL BLUNT: Deep? Who fills it?",
+	"LOGAN: Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.",
+	"LIL BLUNT: Whoa. You just leave your coins in the water? What's in it for you?",
+	"LOGAN: A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.",
+	"LIL BLUNT: Nice. And the deeper it is, the calmer it stays, huh?",
+	"LOGAN: That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.",
+	"LIL BLUNT: So the one rule is... never empty the lake.",
+	"LOGAN: Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
 ]
 ## Logan starts talking when he sees Lil Blunt come down to the shore - [E] is no longer how you meet him (founder 2026-11-15).
 const GREET_R := 6.5
@@ -108,6 +117,19 @@ const MOUNT_STAND_R := 1.15                       # where the horse stops: this 
 const MOUNT_SWING := 0.7                          # seconds for him to swing up once it stands beside him
 const MOUNT_COME_MAX := 14.0                      # seconds: a horse that cannot reach him (blocked) lets him up where it stands
 const MOUNTED_EYE := 2.18
+const HORSE_HEAD_REACH := 1.25                    # m from the horse's origin to its muzzle along its heading (horse.glb, standing)
+const HORSE_PERSON_CLEAR := 1.1                   # its muzzle keeps this far from his eye while it walks itself to the water
+## H4 (FIX THE SHIT 3, founder 2026-12-12: "Theres a glitch when unmounting the horse and talking with Logan"). Filmed: getting down put him
+## 1.2 m to the side in ONE frame (the camera jumped sideways while the eye was still at saddle height), and nothing kept the horse out of
+## Logan - ridden up to him while he talks, its head and neck went through him, and the slide-off could land inside him. Now he slides off
+## over DISMOUNT_TIME (side step and eye drop as one motion, like the trail's shore dismount) and Logan is solid: a man on foot stops
+## LOGAN_CLEAR_FOOT from him, a rider keeps the horse's length (LOGAN_CLEAR_RIDING) off him.
+const DISMOUNT_TIME := 0.6
+const LOGAN_CLEAR_FOOT := 0.8
+const LOGAN_CLEAR_RIDING := 2.4
+var _dismount_t: float = -1.0
+var _dismount_from: Vector3 = Vector3.ZERO
+var _dismount_to: Vector3 = Vector3.ZERO
 const MOUNTED_SPEED := 6.0
 const SADDLE_HEIGHT := 1.28
 var _horse: Node3D
@@ -359,6 +381,7 @@ func _on_setup() -> void:
 	_foot_speed = walk_speed
 	_riding = false
 	_mount_t = -1.0
+	_dismount_t = -1.0
 	eye_height = FPS_EYE_HEIGHT
 	# Ridden in: he stops where Lil Blunt slid off (the trail's dismount stepped him 1.3 m to the right) and walks to the water.
 	# On foot (UNHORSE on the trail): Dude's horse found the water first and is already drinking - never strand him at the lake.
@@ -668,6 +691,7 @@ func _tick(delta: float) -> void:
 		_tick_logan_draw(delta)
 		return
 	_tick_horse(delta)
+	_tick_dismount(delta)
 	_tick_salve(delta)
 	_landscape.refresh_streamed()
 	_build_cabin()
@@ -787,6 +811,31 @@ func _fire_fish_gag() -> void:
 	_skiff.flinch()
 
 func _collide(p: Vector3) -> Vector3:
+	return _keep_off_logan(_collide_bank(p))
+
+
+## H4: Logan is solid. Whatever the bank allows, he (and, riding, the horse's head and neck) stops short of Logan, sliding round him.
+func _keep_off_logan(q: Vector3) -> Vector3:
+	if _logan == null or not is_instance_valid(_logan) or not _logan.visible or not _logan.is_inside_tree():
+		return q
+	var lp: Vector3 = to_local(_logan.global_position)
+	var clear: float = LOGAN_CLEAR_RIDING if _riding else LOGAN_CLEAR_FOOT
+	var d := Vector2(q.x - lp.x, q.z - lp.z)
+	if d.length() >= clear:
+		return q
+	if d.length() < 0.001:
+		d = Vector2(-1, 0)                               # straight onto him: out to the path side
+	d = d.normalized() * clear
+	return Vector3(lp.x + d.x, q.y, lp.z + d.y)
+
+
+func logan_clearance() -> float:
+	if _logan == null or not is_instance_valid(_logan): return INF
+	var lp: Vector3 = to_local(_logan.global_position)
+	return Vector2(_player_pos.x - lp.x, _player_pos.z - lp.z).length()
+
+
+func _collide_bank(p: Vector3) -> Vector3:
 	if Ep2LoganCabin.YARD.has_point(Vector2(p.x, p.z)) or (_player_pos.x < -11.5 and p.x < -11.5):
 		return Ep2LoganCabin.collide(p)
 	if _on_road_band(p):
@@ -1060,7 +1109,7 @@ func _tick_horse(delta: float) -> void:
 		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * 1.5)
 	match _horse_state:
 		"lead":
-			if _walk_horse_to(HORSE_DRINK, delta):
+			if _walk_horse_to(HORSE_DRINK, delta, 0.08, true):
 				_horse_state = "drink"
 		"hurt", "gone", "dead":
 			pass
@@ -1144,7 +1193,7 @@ func _sip() -> void:
 ## E mounts him whenever Logan is not mid-explanation and the horse is beside Lil Blunt.
 func can_mount_horse() -> bool:
 	# not while he is still walking himself down to the water, nor while Logan is explaining
-	if _horse == null or _riding or _horse_state in ["lead", "hurt", "gone", "dead"] or _beat == Beat.INVESTIGATE or not has_player_control():
+	if _horse == null or _riding or _dismount_t >= 0.0 or _horse_state in ["lead", "hurt", "gone", "dead"] or _beat == Beat.INVESTIGATE or not has_player_control():
 		return false
 	return Vector2(_player_pos.x - _horse.position.x, _player_pos.z - _horse.position.z).length() < HORSE_REACH
 
@@ -1169,17 +1218,34 @@ func _mount() -> void:
 
 ## Walks the horse FORWARD toward `target` on the ground (F6/F7): it turns as it goes, slows for a sharp turn and turns on the spot
 ## close in, and never travels backwards or sideways. Real walk gait (horse_walk at its stride speed). True once it is there.
-func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08) -> bool:
+func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08, mind_him: bool = false) -> bool:
 	var hp := Vector3(_horse.position.x, 0, _horse.position.z)
 	var to := Vector3(target.x - hp.x, 0, target.z - hp.z)
 	if to.length() < arrive_r:
 		return true
 	var yaw: float = _horse.rotation.y
-	var diff: float = wrapf(atan2(to.x, to.z) - yaw, -PI, PI)
+	var aim: Vector3 = to.normalized()
+	var wait: bool = false
+	if mind_him:
+		# H4 (FIX THE SHIT 3): filmed, the horse he had just slid off walked to the water THROUGH him - its head passed his eye from behind
+		# within the first second at the lake. A horse goes round a man: it bends its line away from him and, with its head at him, waits.
+		var head: Vector3 = hp + Vector3(sin(yaw), 0, cos(yaw)) * HORSE_HEAD_REACH
+		var me := Vector3(_player_pos.x, 0, _player_pos.z)
+		var away: Vector3 = head - me
+		if away.length() < HORSE_PERSON_CLEAR * 2.0:
+			aim = (aim + away.normalized() * (HORSE_PERSON_CLEAR * 2.0 - away.length()) * 1.5).normalized()
+		wait = away.length() < HORSE_PERSON_CLEAR and (me - hp).dot(Vector3(sin(yaw), 0, cos(yaw))) > 0.0
+	var diff: float = wrapf(atan2(aim.x, aim.z) - yaw, -PI, PI)
 	yaw += clampf(diff, -HORSE_TURN_RATE * delta, HORSE_TURN_RATE * delta)
 	var k: float = clampf(cos(diff), 0.25 if to.length() > 0.8 else 0.0, 1.0)
+	if wait:
+		k = 0.0
 	var fwd := Vector3(sin(yaw), 0, cos(yaw))
 	var step: float = minf(HORSE_WALK * k * delta, to.length())
+	if wait:
+		_place_horse(hp, yaw)
+		_set_horse_clip("horse_stand", 1.0)
+		return false
 	_place_horse(hp + fwd * step, yaw)
 	_set_horse_clip("horse_walk", maxf(HORSE_WALK * k, 0.6) / HORSE_CLIP_SPEED)
 	return false
@@ -1190,9 +1256,31 @@ func _dismount() -> void:
 	_mount_t = -1.0
 	_horse_state = "graze"
 	walk_speed = _foot_speed
-	# He slides off on the left and the horse stays where it stands, grazing, ready to be mounted again.
+	# He slides off on the left and the horse stays where it stands, grazing, ready to be mounted again. H4: one motion over
+	# DISMOUNT_TIME (_tick_dismount), never a one-frame side jump; where he lands keeps clear of Logan (_collide).
 	var left: Vector3 = _horse.basis * Vector3(-1.2, 0, 0)
-	_player_pos = _collide(_player_pos + Vector3(left.x, 0, left.z))
+	_dismount_from = _player_pos
+	_dismount_to = _collide(_player_pos + Vector3(left.x, 0, left.z))
+	_dismount_t = 0.0
+
+
+## The slide off the saddle (H4): the side step and the eye's drop from saddle height to his own, eased together. Movement input waits
+## the 0.6 s out (it runs before _tick, and this sets where he is).
+func _tick_dismount(delta: float) -> void:
+	if _dismount_t < 0.0:
+		return
+	_dismount_t += delta
+	var k: float = clampf(_dismount_t / DISMOUNT_TIME, 0.0, 1.0)
+	var e: float = k * k * (3.0 - 2.0 * k)
+	var p: Vector3 = _dismount_from.lerp(_dismount_to, e)
+	_player_pos = Vector3(p.x, _player_pos.y, p.z)
+	eye_height = lerpf(MOUNTED_EYE, FPS_EYE_HEIGHT, e)
+	if k >= 1.0:
+		_dismount_t = -1.0
+
+
+func is_dismounting() -> bool:
+	return _dismount_t >= 0.0
 
 
 ## True while Lil Blunt rides Dude's horse at the lake (the return trail keeps him mounted).
@@ -1231,6 +1319,7 @@ func arrive_from_trail(mounted: bool) -> void:
 	if armory.horse_is_sound() and _horse_state in ["hurt", "gone"]:     # Dude has seen to it since
 		_horse.visible = true
 		_horse_state = "lead"                   # F6: it walks to the water and drinks there, not where it stood
+	_dismount_t = -1.0
 	if mounted:
 		_riding = true
 		_horse_state = "ridden"

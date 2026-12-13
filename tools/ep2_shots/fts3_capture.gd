@@ -38,6 +38,9 @@ func _ready() -> void:
 		"h6": await _h6()
 		"h13": await _h13()
 		"h2": await _h2()
+		"h4": await _h4()
+		"h4m": await _h4m()
+		"h5": await _h5()
 		_: push_error("unknown mode " + _mode)
 	print("FTS3_CAPTURE_DONE ", _mode, " ", _out)
 	get_tree().quit()
@@ -286,4 +289,196 @@ func _h2() -> void:
 		for i in 12:
 			await _frame(s)
 		await _save("h2_saddle_%03d_%s" % [k * 45, _tag])
+	s.queue_free()
+
+
+# --- H4: dismounting at the lake while Logan starts talking ----------------------------------------------------------------------
+
+var _log: PackedStringArray = []
+var _last_cam: Vector3 = Vector3.INF
+var _last_logan_yaw: float = INF
+
+## One row per frame: the eye, how far it moved, the horse(s), Logan, the beat and the line, the voice playing.
+func _row(s: Ep2SessionRoot, t: float, note: String = "") -> void:
+	var a: Node = s.get_active()
+	var cam: Camera3D = a.get("_camera") as Camera3D if a != null else null
+	var cp: Vector3 = cam.global_position if cam != null else Vector3.ZERO
+	var jump: float = 0.0 if _last_cam == Vector3.INF else cp.distance_to(_last_cam)
+	_last_cam = cp
+	var horse: String = "-"
+	var logan: String = "-"
+	var beat: String = "-"
+	var line: String = ""
+	if a is LogansLakeChamber:
+		var lake: LogansLakeChamber = a
+		var h: Node3D = lake.get_horse_node()
+		if h != null: horse = "%.2f,%.2f st=%s clip=%s" % [h.global_position.x, h.global_position.z, lake.get_horse_state(), lake.get_horse_clip()]
+		if lake._logan != null:
+			var ly: float = lake._logan.global_rotation.y
+			var dy: float = 0.0 if _last_logan_yaw == INF else absf(wrapf(ly - _last_logan_yaw, -PI, PI))
+			_last_logan_yaw = ly
+			logan = "%.2f,%.2f yaw=%.2f dyaw=%.3f d=%.2f" % [lake._logan.global_position.x, lake._logan.global_position.z, ly, dy, lake._player_pos.distance_to(LogansLakeChamber.LOGAN_MARK)]
+		beat = lake._beat_label(lake._beat)
+		line = "%d talk=%.2f riding=%s eye=%.2f ctl=%s" % [lake._line, lake._talk_t, str(lake.is_riding_horse()), lake.eye_height, str(lake.has_player_control())]
+	elif a is LakeTrailChamber:
+		beat = "TRAIL s=%.1f/%.1f" % [a._route_s, a._route_total]
+		line = "eye=%.2f mounted=%s" % [a.eye_height, str(a.is_mounted())]
+	_log.append("%.3f\t%s\tcam=%.2f,%.2f,%.2f\tjump=%.3f\tyaw=%.3f\thorse=%s\tlogan=%s\t%s\t%s" % [t, a.name if a != null else "-", cp.x, cp.y, cp.z, jump,
+		cam.global_rotation.y if cam != null else 0.0, horse, logan, line, note])
+
+
+func _flush_log(name: String) -> void:
+	var f := FileAccess.open("%s/%s.tsv" % [_out, name], FileAccess.WRITE)
+	f.store_string("\n".join(_log) + "\n")
+	f.close()
+	_log.clear()
+	_last_cam = Vector3.INF
+	_last_logan_yaw = INF
+
+
+## First visit, as the player plays it: the trail's last 25 m in the saddle (he slides off on the move), the lake takes over, he walks
+## up to Logan and Logan starts talking; a frame every 3rd frame from the slide-off to 4 s into the talk.
+func _h4() -> void:
+	var s := Ep2SessionRoot.new()
+	_vp.add_child(s)
+	s.set_process(false)
+	s.configure(Episode2Tracks.LEGS, true)
+	s.armory.restore(Ep2ArmoryState.new().snapshot())
+	s._segment = 0
+	s._chain_id = "lake_trail"
+	s._resume_handoff = {"horse": true}
+	s._enter_chamber()
+	s._resume_handoff = {}
+	var trail: LakeTrailChamber = s.get_active() as LakeTrailChamber
+	trail._in_departure_area = false
+	trail._place_at_distance(trail._route_total - 25.0)
+	var t: float = 0.0
+	var n: int = 0
+	while t < 40.0 and s.get_active() == trail:
+		trail._look_yaw = trail._travel_yaw
+		trail.set_move_input(Vector2(0, 1))
+		s.drive_previews()                     # the session's _process shows the built lake ahead (set_process is off here)
+		await _frame(s)
+		t += DT
+		_row(s, t, "shore" if trail._ending else "")
+		if trail._ending and n % 3 == 0:
+			await _save("h4a_%03d_%s" % [n, _tag])
+		if trail._ending: n += 1
+	var lake: LogansLakeChamber = s.get_active() as LogansLakeChamber
+	var greet_t: float = -1.0
+	var t0: float = t
+	while t < t0 + 30.0 and lake != null:
+		if lake._beat == LogansLakeChamber.Beat.ARRIVE:
+			_steer(lake, LogansLakeChamber.LOGAN_MARK + Vector3(-1.2, 0, -1.6))
+		else:
+			lake.set_move_input(Vector2.ZERO)
+		await _frame(s)
+		t += DT
+		_row(s, t, "")
+		if greet_t < 0.0 and lake._beat == LogansLakeChamber.Beat.INVESTIGATE: greet_t = t
+		var keep: bool = t < t0 + 1.0 or (greet_t >= 0.0 and t < greet_t + 4.0) or (greet_t < 0.0 and lake._player_pos.distance_to(LogansLakeChamber.LOGAN_MARK) < LogansLakeChamber.GREET_R + 1.5)
+		if keep and n % 3 == 0:
+			await _save("h4a_%03d_%s" % [n, _tag])
+		n += 1
+		if greet_t >= 0.0 and t > greet_t + 4.0: break
+	_flush_log("h4a_log_" + _tag)
+	s.queue_free()
+
+
+## The other way he meets Logan in the saddle: first visit, the horse has reached the water, he mounts it at the lake, rides up to Logan
+## (the talk starts by itself within GREET_R) and gets down (E) while Logan talks.
+func _h4m() -> void:
+	var s := Ep2SessionRoot.new()
+	_vp.add_child(s)
+	s.set_process(false)
+	s.configure(Episode2Tracks.LEGS, true)
+	s.armory.restore(Ep2ArmoryState.new().snapshot())
+	s._segment = 0
+	s._chain_id = "logans_lake"
+	s._resume_handoff = {}
+	s._enter_chamber()
+	var lake: LogansLakeChamber = s.get_active() as LogansLakeChamber
+	var t: float = 0.0
+	for i in 30:
+		await _frame(s)
+	# as tests/ep2_logan_scene_test: the horse grazing up the bank where he left it, he beside it, Logan not yet in earshot
+	lake._place_horse(Vector3(-6.2, 0, -6.0), 0.0)
+	lake._horse_state = "graze"
+	lake._player_pos = Vector3(-8.0, 0, -6.0)
+	await _frame(s)
+	print("h4m: can mount ", lake.can_mount_horse(), " beat ", lake._beat_label(lake._beat), " horse ", lake.get_horse_state())
+	lake.start_rig()
+	while t < 20.0 and (lake._mount_t >= 0.0 or not lake.is_riding_horse()):
+		await _frame(s)
+		t += DT
+	var n: int = 0
+	var greet_t: float = -1.0
+	var off_t: float = -1.0
+	while t < 60.0:
+		if off_t < 0.0:
+			_steer(lake, LogansLakeChamber.LOGAN_MARK)    # rides right at him until he gets down
+		else:
+			lake.set_move_input(Vector2.ZERO)
+		await _frame(s)
+		t += DT
+		_row(s, t, "")
+		if greet_t < 0.0 and lake._beat == LogansLakeChamber.Beat.INVESTIGATE: greet_t = t
+		if greet_t >= 0.0 and off_t < 0.0 and t > greet_t + 1.5:
+			off_t = t
+			_row(s, t, "E pressed: start_rig -> %s" % str(lake.start_rig()))
+		var keep: bool = (greet_t >= 0.0 and t < greet_t + 6.0) or (greet_t < 0.0 and lake._player_pos.distance_to(LogansLakeChamber.LOGAN_MARK) < LogansLakeChamber.GREET_R + 2.0)
+		if keep and (n % 3 == 0 or (off_t >= 0.0 and t < off_t + 0.3)):
+			await _save("h4m_%03d_%s" % [n, _tag])
+		n += 1
+		if greet_t >= 0.0 and t > greet_t + 6.0: break
+	_flush_log("h4m_log_" + _tag)
+	s.queue_free()
+
+
+# --- H5: the talk at the shore, one frame per line -------------------------------------------------------------------------------
+
+## First visit straight into the lake: he walks up to Logan, the talk starts by itself; a frame as each line starts (from his eye), and
+## the lines in order with who says them and whether a recorded take played (h5_lines_<tag>.txt).
+func _h5() -> void:
+	var s := Ep2SessionRoot.new()
+	_vp.add_child(s)
+	s.set_process(false)
+	s.configure(Episode2Tracks.LEGS, true)
+	s.armory.restore(Ep2ArmoryState.new().snapshot())
+	s._segment = 0
+	s._chain_id = "logans_lake"
+	s._resume_handoff = {}
+	s._enter_chamber()
+	var lake: LogansLakeChamber = s.get_active() as LogansLakeChamber
+	for i in 30:
+		await _frame(s)
+	var last: String = ""
+	var k: int = 0
+	var t: float = 0.0
+	var out: PackedStringArray = []
+	while t < 150.0 and lake.get_beat() != LogansLakeChamber.Beat.STAGE:
+		if lake.get_beat() == LogansLakeChamber.Beat.ARRIVE:
+			_steer(lake, LogansLakeChamber.LOGAN_MARK + Vector3(-1.4, 0, -2.2))
+		else:
+			lake.set_move_input(Vector2.ZERO)
+			var p: Vector3 = lake.get_player_position()
+			var lp: Vector3 = LogansLakeChamber.LOGAN_MARK
+			lake._look_yaw = lerp_angle(lake._look_yaw, atan2(lp.x - p.x, lp.z - p.z), 0.08)
+			lake._look_pitch = lerpf(lake._look_pitch, -0.05, 0.08)
+		await _frame(s)
+		t += DT
+		var said: String = lake._dialogue.text
+		if said != last and lake.get_beat() == LogansLakeChamber.Beat.INVESTIGATE:
+			last = said
+			k += 1
+			for i in 12:                       # a breath into the line: his gesture under way
+				await _frame(s)
+				t += DT
+			var parts: PackedStringArray = said.split(": ", true, 1)
+			var id: String = Ep2TownVoiceBank.id_for("logan" if parts[0] == "LOGAN" else "lil_blunt", parts[1])
+			out.append("%02d\t%s\t%s\tvoiced=%s\tbox=%s" % [k, id, said, str(Ep2TownVoiceBank.stream(id) != null), str(lake._dialogue_panel.visible)])
+			await _save("h5_%02d_%s" % [k, _tag])
+	var f := FileAccess.open("%s/h5_lines_%s.txt" % [_out, _tag], FileAccess.WRITE)
+	f.store_string("\n".join(out) + "\n")
+	f.close()
 	s.queue_free()
