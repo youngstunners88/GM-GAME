@@ -1,0 +1,25 @@
+# Example Sculta-Pipe script: three Episode 2 gold-mine props, verified 2026-12-13.
+# Z-up, metres. Godot import converts to Y-up automatically (checked in Godot 4.3: sizes and PBR materials survive).
+#
+#   sculta eval --strict --critique --scene --out mine_props.glb --render mine_props.png --view iso < tools/ep2_sculta/mine_props.sculta
+#
+# --scene is REQUIRED for more than one part (without it only the last part is exported).
+# unwrap() is REQUIRED if the prop will get a texture in Blender/Godot - Sculta writes no UVs by default.
+
+# Mine-cart wheel: flanged iron rim, hub, 8 spokes (stood upright with rot(90,0,0))
+_rim = pipe(0.30, 0.26, 0.06)
+_flange = pipe(0.33, 0.26, 0.015) | move(0, 0, 0.03)
+_spoke = box(0.52, 0.03, 0.03)
+wheel = _rim | add(_flange) | add(cyl(0.06, 0.10))
+  | add(_spoke) | add(_spoke | rot(0, 0, 45)) | add(_spoke | rot(0, 0, 90)) | add(_spoke | rot(0, 0, 135))
+  | rot(90, 0, 0) | unwrap()
+  | mat("iron", color=(0.22, 0.20, 0.18), metallic=0.8, roughness=0.6)
+
+# Prospector's gold pan: revolved (radius, height) profile with a real wall
+pan = revolve([(0,0), (0.14,0), (0.20,0.05), (0.21,0.055), (0.21,0.06), (0.195,0.06), (0.135,0.008), (0,0.008)], segs=48)
+  | move(0.7, 0, 0) | unwrap()
+  | mat("tin", color=(0.60, 0.58, 0.55), metallic=0.9, roughness=0.35)
+
+# A nugget resting IN the pan (z0 = pan floor, so no interpenetration lint)
+nugget = sphere(0.03) | subsurf(levels=1) | scale(1.3, 0.9, 0.7) | align_z0(0.008) | move(0.7, 0, 0)
+  | mat("gold", color=(1.0, 0.78, 0.30), metallic=1.0, roughness=0.25)
