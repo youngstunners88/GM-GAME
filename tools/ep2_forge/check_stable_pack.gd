@@ -41,6 +41,11 @@ func _initialize() -> void:
 				var material: StandardMaterial3D = mesh.surface_get_material(s) as StandardMaterial3D
 				check(id + " material is present", material != null)
 				if material == null: continue
+				# Dude's sunglass lenses (H1, 2026-12-13, tools/ep2_blender/dude_real_lenses.py) are plain dark glass: a colour, no textures.
+				# Only that one named material may be untextured; every skin/cloth surface still needs its three imported maps.
+				if material.resource_name == "dude_lens_glass":
+					check(id + " lens glass is dark", material.albedo_texture == null and material.albedo_color.v < 0.2)   # 0.015 linear glTF base colour reads 0.15 in sRGB
+					continue
 				for texture in [material.albedo_texture, material.normal_texture, material.metallic_texture]:
 					check(id + " imported texture is present and <=1024", texture != null and (texture as Texture2D).get_width() > 0 and (texture as Texture2D).get_width() <= 1024 and (texture as Texture2D).get_height() <= 1024)
 		actor.free()
