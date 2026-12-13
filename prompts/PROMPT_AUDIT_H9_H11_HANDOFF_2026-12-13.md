@@ -46,3 +46,21 @@ shipment into the river. The poles on his arms are unacceptable."), `findings/WA
 ## Ship rules
 One commit per item, STATUS newest first ("not founder-verified"), `scripts/ship-to-master.sh`, LIVE only after master CI +
 butler + the probe's BUILD tag (`node scripts/live-itch-probe.mjs --extras`; a 429 from itch now prints UNKNOWN, retry later).
+
+## Update 2026-12-13 (later session, NOT shipped, founder: "The arms are trash!!!!")
+
+**H11, work in progress on branch `claude/bold-allen-bs4cyp` only (never merged to master):** every grown sleeve now bends at an elbow
+(`Ep2BowView.sleeve_mesh(..., bend)`, `_elbow`, `_ring_at`; bow arm `BOW_UPPER_ARM_VIEW`/`BOW_ELBOW_AT`, string arm `STRING_*`,
+push `Ep2ArmoryGunView._add_sleeve(..., shoulder)` + `LogansLakeChamber.CARGO_EYE`/`CARGO_SHOULDER`, the push camera at his eye
+behind his hands). Gate `tests/ep2_arm_elbow_test.tscn` (12 checks) + lake/bow/river gates pass. Captures:
+`docs/captures/audit-2026-12-13/H11/h11_bow_before_after_WIP.jpg`, `h11_push_after_WIP.jpg`. The founder called the arms trash
+right after this work: ask him which arms (live poles, or these bent green sleeves) before shipping any of it. Likely the real fix is
+a real modelled arm (Blender: rigged forearm + upper arm in his sleeve, IK to the hand), not a procedural tube.
+
+**H9, measured (`tools/ep2_shots/bull_shoulder_probe.tscn`, CPU-skinned deltoid vertices, clips as the game plays them after
+`Ep2Actor._drop_bone_translations`):** candidate (1) is RULED OUT: clavicle height vs neck stays within 3 cm of bind in every clip and
+in the rest-arm pose. Raw GLB clips carry the old skeleton's bone translations (shrug +8 cm, arm 22 cm in), but the game strips them.
+Candidate (2) is the lead: when a clip abducts the upper arm the deltoid balloons: top vertex above the neck base 0.09 m at bind ->
+0.27 m in Gesture_with_Hand_on_Gun@3.08 (right arm raised), 0.21 m in Stand_and_Drink@4.44; the rest-arm pose keeps it at 0.09-0.13.
+Next: find which clip plays at the hideout range capture, then fix the shoulder weights (Spine/Shoulder/Arm blend) in Blender and
+re-measure with the probe on all clips, three angles.

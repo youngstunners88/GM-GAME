@@ -152,8 +152,10 @@ static func make_founder() -> Node3D:
 	root.set_meta("hip_rotation", Vector3(0.0, PI + 0.75, -0.12))
 	root.set_meta("ads_pos", Vector3(-0.02, -0.10, -0.55))
 	root.set_meta("ads_rotation", Vector3(0.0, PI + 0.35, -0.05))
-	_founder_forearm(root.get_node("RightHand") as MeshInstance3D)
-	_founder_bow_sleeve(model.find_child("BowArm", true, false) as MeshInstance3D)
+	var hip_view := Basis.from_euler(root.get_meta("hip_rotation"))      # the bow's frame -> the camera's, at the carry
+	_founder_forearm(root.get_node("RightHand") as MeshInstance3D, hip_view * Basis(fb_hand_q(root)))
+	var bow_arm: MeshInstance3D = model.find_child("BowArm", true, false) as MeshInstance3D
+	_founder_bow_sleeve(bow_arm, hip_view * _basis_in(bow_arm, root))
 	_tone_founder(root)
 	_pose_founder(root, 0.0, 1.0, 0.0, 0.0)
 	return root
@@ -179,32 +181,65 @@ const BOW_SLEEVE_BACK := 0.27
 const BOW_SLEEVE_WIDEN := 1.42
 
 
-static func _founder_forearm(hand: MeshInstance3D) -> void:
+## Where each upper arm goes from its elbow, in the camera's frame: back past his cheek to the shoulder, below and to the side of the eye.
+## (Measured off the frames of tools/ep2_shots/bow_vm_shot: these leave the frame at the bottom corners, as an arm does.)
+const BOW_UPPER_ARM_VIEW := Vector3(-0.78, -0.22, 0.58)               # the bow arm is his left
+const STRING_UPPER_ARM_VIEW := Vector3(0.45, -0.30, 0.84)            # the drawing upper arm runs back past his cheek to the right shoulder, behind the lens
+## The forearms, glove cut to elbow, in the glove's own metres (the Tripo glove is a real fist): a real forearm, not the 0.95 m tube.
+const STRING_ELBOW_AT := 0.27
+## The drawing arm's forearm already runs out toward its shoulder; at full draw a real elbow is flexed about this far.
+const STRING_ELBOW_MIN_DEG := 70.0
+const BOW_ELBOW_AT := 0.34
+const ELBOW_TURN_R := 0.04
+
+
+## The basis of `n` relative to `top` (n under top; both may be outside the tree).
+static func _basis_in(n: Node3D, top: Node3D) -> Basis:
+	var b := Basis.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != top:
+		if cur is Node3D:
+			b = (cur as Node3D).transform.basis * b
+		cur = cur.get_parent()
+	return b
+
+
+static func fb_hand_q(root: Node3D) -> Quaternion:
+	return (root.get_meta("fb") as Dictionary)["hand_q"]
+
+
+static func _founder_forearm(hand: MeshInstance3D, to_view: Basis = Basis.IDENTITY) -> void:
 	var cut: Dictionary = _take_sleeve(hand)
 	if cut.is_empty():
 		return                                                            # an older bow without the grown sleeve: leave it as it is
 	# a leather wrist cuff the length of the bow arm's bracer, then a sleeve no fuller than the glove's own wrist (the old one swelled to 1.31
 	# of the cut and, this close to the eye, read as a fat pole)
 	var cuff: Array = [[0.0, 0.98, 0.0], [0.006, 1.12, 0.0], [0.030, 1.15, 0.0], [0.036, 1.08, 0.0], [0.070, 1.10, 0.0], [0.078, 1.16, 0.0], [0.092, 1.14, 0.0], [0.098, 1.04, 0.0]]
-	var cloth: Array = [[0.094, 1.02, 0.0], [0.13, 1.08, 0.06], [0.19, 1.12, 0.07], [0.28, 1.13, 0.05], [0.40, 1.12, 0.04], [0.60, 1.10, 0.03], [FOREARM_LEN, 1.10, 0.03]]
+	var cloth: Array = [[0.094, 1.02, 0.0], [0.13, 1.08, 0.06], [0.19, 1.12, 0.07], [STRING_ELBOW_AT, 1.16, 0.05], [STRING_ELBOW_AT + 0.08, 1.30, 0.04],
+		[STRING_ELBOW_AT + 0.25, 1.50, 0.03], [FOREARM_LEN, 1.60, 0.03]]
 	var forearm := MeshInstance3D.new()
 	forearm.name = "StringForearm"
-	forearm.mesh = sleeve_mesh(cut["at"], cut["axis"], cut["r"], cuff, cloth)
+	var bend := {"at": STRING_ELBOW_AT, "to": view_dir_to_local(STRING_UPPER_ARM_VIEW, to_view), "r": ELBOW_TURN_R, "min_deg": STRING_ELBOW_MIN_DEG}
+	forearm.mesh = sleeve_mesh(cut["at"], cut["axis"], cut["r"], cuff, cloth, FOREARM_CUFF, bend)
+	forearm.set_meta("arm_cut", {"at": cut["at"], "axis": cut["axis"], "elbow": STRING_ELBOW_AT, "to": _elbow(cut["at"], cut["axis"], bend)["to"]})
 	hand.add_child(forearm)
 
 
 ## The bow arm (his left): the pole is dropped and a sleeve closes over the forearm's ragged end (BOW_SLEEVE_BACK).
-static func _founder_bow_sleeve(arm: MeshInstance3D) -> void:
+static func _founder_bow_sleeve(arm: MeshInstance3D, to_view: Basis = Basis.IDENTITY) -> void:
 	var cut: Dictionary = _take_sleeve(arm)
 	if cut.is_empty():
 		return
 	var axis: Vector3 = cut["axis"]
 	var r: float = float(cut["r"]) * BOW_SLEEVE_WIDEN
 	var hem: Array = [[0.0, 0.90, 0.0], [0.008, 1.03, 0.0], [0.030, 1.05, 0.0], [0.040, 1.0, 0.0]]
-	var cloth: Array = [[0.036, 0.98, 0.0], [0.10, 1.0, 0.06], [0.22, 0.99, 0.06], [0.40, 0.97, 0.04], [0.70, 0.96, 0.03], [BOW_SLEEVE_BACK + 0.95, 0.96, 0.03]]
+	var cloth: Array = [[0.036, 0.98, 0.0], [0.10, 1.0, 0.06], [0.22, 0.99, 0.06], [BOW_ELBOW_AT, 1.04, 0.05], [BOW_ELBOW_AT + 0.08, 1.22, 0.04],
+		[BOW_ELBOW_AT + 0.25, 1.65, 0.03], [BOW_SLEEVE_BACK + 1.10, 2.40, 0.03]]
 	var sleeve := MeshInstance3D.new()
 	sleeve.name = "BowForearm"
-	sleeve.mesh = sleeve_mesh(Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, axis, r, hem, cloth, FOREARM_CLOTH)
+	var bend := {"at": BOW_ELBOW_AT, "to": view_dir_to_local(BOW_UPPER_ARM_VIEW, to_view), "r": ELBOW_TURN_R}
+	sleeve.mesh = sleeve_mesh(Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, axis, r, hem, cloth, FOREARM_CLOTH, bend)
+	sleeve.set_meta("arm_cut", {"at": Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, "axis": axis, "elbow": BOW_ELBOW_AT, "to": bend["to"]})
 	arm.add_child(sleeve)
 
 
@@ -272,9 +307,12 @@ static func _take_sleeve(mi: MeshInstance3D) -> Dictionary:
 ## A sleeve as one mesh, grown from `cut` along `axis`: surface 0 the cuff (`cuff_color`, leather by default), surface 1 the cloth (leafy green,
 ## mottled, woven normal). `cuff` and `cloth` are ring lists [distance along the arm, radius as a fraction of `r0`, fold depth]. Shared by the bow's
 ## two arms and the Sharps' arms (Ep2ArmoryGunView), so every grown arm of his is the same stuff.
-static func sleeve_mesh(cut: Vector3, axis: Vector3, r0: float, cuff: Array, cloth: Array, cuff_color: Color = FOREARM_CUFF) -> ArrayMesh:
+static func sleeve_mesh(cut: Vector3, axis: Vector3, r0: float, cuff: Array, cloth: Array, cuff_color: Color = FOREARM_CUFF, bend: Dictionary = {}) -> ArrayMesh:
 	var side: Vector3 = axis.cross(Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT).normalized()
 	var up: Vector3 = side.cross(axis).normalized()
+	var elbow := _elbow(cut, axis, bend)
+	if not elbow.is_empty():
+		cloth = _subdivide_arc(cloth, float(elbow["at"]), float(elbow["at"]) + float(elbow["arc"]))
 	var mesh := ArrayMesh.new()
 	var noise := FastNoiseLite.new()                                      # leaf-sized cells, the same pattern lit as relief and as colour
 	noise.noise_type = FastNoiseLite.TYPE_CELLULAR
@@ -315,7 +353,12 @@ static func sleeve_mesh(cut: Vector3, axis: Vector3, r0: float, cuff: Array, clo
 					# folds: three soft creases that twist a little along the arm, deepest just above the cuff
 					var r: float = r0 * float(ring[1]) * (1.0 - float(ring[2]) * (0.5 + 0.5 * sin(3.0 * a + d * 9.0)))
 					st.set_uv(Vector2(float(q[1]) / float(segs) * 2.0, d * 6.0))
-					st.add_vertex(cut + axis * d + (side * cos(a) + up * sin(a)) * r)
+					if elbow.is_empty():
+						st.add_vertex(cut + axis * d + (side * cos(a) + up * sin(a)) * r)
+					else:
+						var fr: Array = _ring_at(elbow, d)                          # [centre, turn]: the sleeve follows the arm round the elbow
+						var turn: Basis = fr[1]
+						st.add_vertex(Vector3(fr[0]) + (turn * side * cos(a) + turn * up * sin(a)) * r)
 		st.generate_normals()
 		st.generate_tangents()
 		var m := StandardMaterial3D.new()
@@ -330,6 +373,68 @@ static func sleeve_mesh(cut: Vector3, axis: Vector3, r0: float, cuff: Array, clo
 		st.set_material(m)
 		st.commit(mesh)
 	return mesh
+
+
+## THE ELBOW (founder 2026-12-12, FIX THE SHIT 3 H11: "The poles on his arms are unacceptable"). Every grown sleeve used to be one straight
+## tube a metre or more long: from his eye that is a pole from the glove to the corner of the frame. A real arm is a forearm about a hand and a
+## half long, an elbow, then the upper arm going back to the shoulder, so it leaves the frame short and at an angle. `bend` is
+## {"at": the elbow's distance along the sleeve, "to": the upper arm's direction (same frame as `axis`), "r": the radius of the turn}.
+static func _elbow(cut: Vector3, axis: Vector3, bend: Dictionary) -> Dictionary:
+	if bend.is_empty():
+		return {}
+	var to: Vector3 = (bend["to"] as Vector3).normalized()
+	var perp: Vector3 = to - axis * to.dot(axis)
+	if perp.length() < 0.001:
+		return {}                                                       # already straight along the arm: nothing to bend
+	perp = perp.normalized()
+	var theta: float = axis.angle_to(to)
+	if theta < float(bend.get("min_deg", 0.0)) * PI / 180.0:            # a flexed elbow: turned at least this far, in the shoulder's direction
+		theta = float(bend["min_deg"]) * PI / 180.0
+		to = axis * cos(theta) + perp * sin(theta)
+	var rad: float = float(bend.get("r", 0.08))
+	var at: float = float(bend["at"])
+	var hinge: Vector3 = axis.cross(perp).normalized()                  # turning `axis` about this by theta gives `to`
+	var start: Vector3 = cut + axis * at
+	var arc_end: Vector3 = start + (axis * sin(theta) + perp * (1.0 - cos(theta))) * rad
+	return {"cut": cut, "axis": axis, "perp": perp, "to": to, "theta": theta, "r": rad, "at": at, "arc": rad * theta,
+		"hinge": hinge, "start": start, "arc_end": arc_end}
+
+
+## The centre of the ring `d` along a bent sleeve and the turn of its frame: straight to the elbow, round the arc, then along the upper arm.
+static func _ring_at(e: Dictionary, d: float) -> Array:
+	var at: float = e["at"]
+	if d <= at:
+		return [Vector3(e["cut"]) + Vector3(e["axis"]) * d, Basis.IDENTITY]
+	var rad: float = e["r"]
+	var phi: float = minf((d - at) / rad, float(e["theta"]))
+	var turn := Basis(Vector3(e["hinge"]), phi)
+	if d - at <= float(e["arc"]):
+		return [Vector3(e["start"]) + (Vector3(e["axis"]) * sin(phi) + Vector3(e["perp"]) * (1.0 - cos(phi))) * rad, turn]
+	return [Vector3(e["arc_end"]) + Vector3(e["to"]) * (d - at - float(e["arc"])), turn]
+
+
+## Rings every few centimetres through the elbow's arc (a ring list made for a straight tube has gaps there that would kink it).
+static func _subdivide_arc(rings: Array, lo: float, hi: float) -> Array:
+	var out: Array = []
+	var step: float = maxf((hi - lo) / 8.0, 0.004)
+	for k in rings.size():
+		if k > 0:
+			var a: Array = rings[k - 1]
+			var b: Array = rings[k]
+			var d0: float = float(a[0])
+			var d1: float = float(b[0])
+			if d1 > lo and d0 < hi and d1 - d0 > step:
+				var n: int = int(ceil((d1 - d0) / step))
+				for j in range(1, n):
+					var t: float = float(j) / float(n)
+					out.append([lerpf(d0, d1, t), lerpf(float(a[1]), float(b[1]), t), lerpf(float(a[2]), float(b[2]), t)])
+		out.append(rings[k])
+	return out
+
+
+## A direction in the camera's frame (x right, y up, -z ahead) taken into the frame of `node`, whose transform relative to the view is `to_view`.
+static func view_dir_to_local(dir_view: Vector3, to_view: Basis) -> Vector3:
+	return (to_view.orthonormalized().inverse() * dir_view).normalized()
 
 
 ## The Tripo textures are bright for the desert sun (the first captures washed the gloves out): the textured surfaces are scaled to ~0.84 and the grown sleeve cloth a

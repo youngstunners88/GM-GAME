@@ -565,7 +565,7 @@ func _build_cargo_hands() -> void:
 			var left: bool = side < 0.0
 			var hand: Node3D = Ep2ArmoryGunView.left_hand(packed) if left else packed.instantiate() as Node3D
 			Ep2ArmoryGunView._regrip(hand, Vector3(-0.065, 0, side * 0.23), Vector3(-1, -0.40, side * 0.30), Vector3.UP, left)
-			Ep2ArmoryGunView._add_sleeve(hand, left, 2.05)
+			Ep2ArmoryGunView._add_sleeve(hand, left, 0.95, CARGO_SHOULDER * Vector3(1, 1, side))
 			_cargo_hands.add_child(hand)
 		return
 	var skin := Ep2ViewHands._mat(Color(0.24, 0.42, 0.13), 0.95, 0.03)
@@ -574,6 +574,17 @@ func _build_cargo_hands() -> void:
 	var brass := Ep2ViewHands._mat(Ep2ViewHands.BRASS, 0.35, 0.0)
 	Ep2ViewHands._arm(_cargo_hands, "Left", Vector3(0, 0, -0.23), Vector3(-1, -0.40, -0.35), skin, dark, leather, brass, true, 1.75)
 	Ep2ViewHands._arm(_cargo_hands, "Right", Vector3(0, 0, 0.23), Vector3(-1, -0.40, 0.35), skin, dark, leather, brass, false, 1.75)
+
+
+## THE PUSH FROM HIS OWN EYE (FIX THE SHIT 3 H11: "I want Lil Blunt's arms to be proper ... when he pushes the shipment into the river").
+## The shot used to sit 2 m back with two 2 m sleeves reaching from the corners to the crate: poles. Now the eye is where his is, behind his
+## own two hands on the crate's back face, and each arm runs glove -> elbow -> shoulder (both in the hands' frame). He stays where the push
+## leaves him and watches it slide down into the water.
+const CARGO_EYE := Vector3(-0.72, 0.48, 0.0)
+const CARGO_SHOULDER := Vector3(-0.56, 0.02, 0.31)
+
+
+var _cargo_eye_left := Vector3.ZERO
 
 
 func _cargo_at(z: float) -> Vector3:
@@ -608,10 +619,11 @@ func _slide_cargo(t: float, previous: float) -> void:
 		_cargo.rotation.z = -0.19 * smoothstep(0, 0.15, slide) * (1.0 - smoothstep(0.55, 0.80, slide))
 		if old_x < CARGO_SPLASH_X and _cargo.position.x >= CARGO_SPLASH_X:
 			_splash_at_entry(Vector3(CARGO_SPLASH_X, -0.13, CARGO_LOAD.z))
+	if _cargo_hands != null and t <= CARGO_PUSH_END:
+		_cargo_eye_left = _cargo_hands.position + CARGO_EYE                # where he stands when he lets go: he watches it go from there
 	var follow: float = smoothstep(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t)
-	var focus: Vector3 = _cargo.position + Vector3(0.42, 0.26, 0)
-	_frame_cargo(Vector3(-4.3, 1.75, 17.50) + Vector3(1.2, 0.2, -1.75) * follow + Vector3.RIGHT * 0.24 * smoothstep(0.42, CARGO_PUSH_END, t),
-		focus.lerp(CARGO_WATER + Vector3(0.0, 0.18, 0), follow), is_zero_approx(previous))
+	var focus: Vector3 = _cargo.position + Vector3(0.9, 0.05, 0)
+	_frame_cargo(_cargo_eye_left, focus.lerp(CARGO_WATER + Vector3(0.0, 0.18, 0), follow), is_zero_approx(previous))
 
 
 func _splash_at_entry(at: Vector3) -> void:

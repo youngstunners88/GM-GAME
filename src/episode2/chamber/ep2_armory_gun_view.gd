@@ -246,14 +246,32 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 
 
 ## The arm model ends in a cut a hand's length behind the bracer; a sleeve in his own leafy green (the bow arms' sleeve) carries it out of the frame.
-static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN) -> void:
+## `shoulder` (optional, in the hand's PARENT frame, the hand already placed): the sleeve bends at an elbow ELBOW_AT along it and the upper arm
+## heads for that shoulder (FIX THE SHIT 3 H11: "the poles on his arms are unacceptable" - a straight 2 m sleeve from a hand is a pole).
+static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN, shoulder: Variant = null) -> void:
 	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
 	var hem: Array = [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]]
 	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [length, 0.97, 0.03]]
+	var cut: Vector3 = _side(HAND_CUT, left) - axis * 0.05
+	var bend := {}
+	if shoulder is Vector3:
+		var elbow_local: Vector3 = cut + axis * ELBOW_AT
+		var to_parent: Transform3D = hand.transform
+		var dir_parent: Vector3 = Vector3(shoulder) - to_parent * elbow_local
+		var dir_local: Vector3 = to_parent.basis.inverse() * dir_parent
+		bend = {"at": ELBOW_AT, "to": dir_local.normalized(), "r": 0.06}
+		# the upper arm ends AT the shoulder (out of frame, under the eye): run on past it and it sweeps across the lens as a green sheet
+		var upper: float = dir_local.length()
+		cloth = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [ELBOW_AT, 1.02, 0.05], [ELBOW_AT + 0.10, 1.12, 0.04], [ELBOW_AT + upper, 1.16, 0.03]]
 	var sleeve := MeshInstance3D.new()
 	sleeve.name = "ArmSleeve"
-	sleeve.mesh = Ep2BowView.sleeve_mesh(_side(HAND_CUT, left) - axis * 0.05, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH)
+	sleeve.mesh = Ep2BowView.sleeve_mesh(cut, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH, bend)
+	sleeve.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT if not bend.is_empty() else length, "to": bend.get("to", axis)})
 	hand.add_child(sleeve)
+
+
+## Glove cut to elbow, in the glove's frame: with the glove's own forearm, about a forearm and a half of a fist (his proportions, not a pole).
+const ELBOW_AT := 0.30
 
 
 ## A model-frame point or axis of the gun hand, for the right hand or its mirror image (the left hand is the glove mirrored in z).
