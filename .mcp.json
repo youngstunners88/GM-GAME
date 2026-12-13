@@ -31,6 +31,15 @@
       "env": {
         "FIRECRAWL_API_KEY": "${FIRECRAWL_API_KEY}"
       }
+    },
+    "sculta": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "-p",
+        "sculta-3d@0.4.6",
+        "sculta-mcp"
+      ]
     }
   }
 }

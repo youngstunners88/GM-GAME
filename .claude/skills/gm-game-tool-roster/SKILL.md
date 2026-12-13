@@ -35,6 +35,7 @@ claude mcp list 2>/dev/null || true
 
 | tool | install | auth (env only, never print) | use for | status 2026-10-10 |
 |---|---|---|---|---|
+| `sculta` / `sculta-mcp` (2026-12-13) | `bash scripts/install-sculta.sh` (`--native` adds `sculta-native` for `load()`) | none | quick parametric hard-surface props -> Godot GLB, fit/clearance facts; skill `sculta-cad-props` (7/10) | works, ran here |
 | `muapi` (Muapi CLI) | `pip install muapi-cli` (the npm package's binary download 404s) | `MUAPI_API_KEY` | `muapi run <model>`: images/video/audio; our scripted path is `tools/ep2_forge/muapi_ref.py` + `muapi_3d.py` | works |
 | `monid` | `npm i -g @monid-ai/cli@latest` | `monid keys add --key "$MONID_API_KEY" --label env` once | `monid discover -q "<task>"` before writing any scraper / data fetch; it lists paid endpoints with prices | works; it does NOT reach Tripo Studio share links |
 | `elevenlabs` | `npm i -g @elevenlabs/cli` (link `bin/cli.js` to `/opt/node22/bin/elevenlabs` if npm leaves no bin) | `ELEVENLABS_API_KEY` | agents/voices from the CLI; our SFX path stays `scripts/generate_audio.py` | installed |
