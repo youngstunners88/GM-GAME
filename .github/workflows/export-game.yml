@@ -41,6 +41,14 @@ on:
       - 'tests/**'
       - 'tools/ep2_shots/**'
       - 'tools/ep2_cabin/**'
+      # The workflow runs gates out of these folders too (check_stable_pack.gd,
+      # pack_extras.gd, ...). 032daeeb changed only tools/ep2_forge/check_stable_pack.gd
+      # and triggered NO workflow, leaving master's last run red (audit 2026-12-13).
+      - 'tools/ep2_forge/**'
+      - 'tools/ep2_extras/**'
+      - 'tools/ep2_blender/**'
+      - 'tools/ep2_cart/**'
+      - 'tools/ep2_lake/**'
       # secure-build-checklist was relocated from scripts/ to this skill path
       # (founder request, PR #21) and immediately reproduced the EXACT bug the
       # comment above documents: the scanner and its rules moved out from under
