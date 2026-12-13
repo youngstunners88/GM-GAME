@@ -123,6 +123,10 @@ var _player_pose: RunnerArmRest = null
 var _hero_anim: AnimationPlayer = null
 var _hero_clip: String = ""
 var _bull: Ep2Actor = null
+## Lil Blunt's answer to being hit (founder 2026-12-13): view kick, weapon jolt, direction cue, grunt, stagger. Every hurt path calls
+## `react_to_hit(cause, from)`; a round the cover took calls `react_near_miss(from)`.
+var hit_reaction := Ep2HitReaction.new()
+var _heartbeat: AudioStreamPlayer = null
 var armory: Ep2ArmoryState = Ep2ArmoryState.post_hideout()
 var _vm: Ep2Viewmodel = null                  # the Winchester in his hands (first person)
 var _held_rifle: Node3D = null                # ...and the same rifle on the third-person body, seen only in a director shot
@@ -372,6 +376,11 @@ func step(delta: float) -> void:
 		_move_player(delta)
 	else:
 		_moving = false
+	var shove: Vector3 = hit_reaction.step(delta)
+	if shove != Vector3.ZERO and has_player_control() and _can_be_shoved():
+		var pushed: Vector3 = _collide(_player_pos + shove)      # the room's own walls and edges: a claw never shoves him through them
+		_player_pos.x = pushed.x
+		_player_pos.z = pushed.z
 	_update_vertical(delta)
 	if _show_active and _show != null:
 		_show.step(delta)
@@ -488,6 +497,7 @@ func _checkpoint_restore() -> void:
 	if _cp_music != "":
 		Ep2SectionMusic.enter(self, _cp_music, RETRY_MUSIC_FADE)
 	clear_attempt_fx()
+	hit_reaction.reset()
 
 
 ## A round (or a swing) that met nothing before the floor marks the floor (founder 2026-11-29: "the ground needs to reflect damage
@@ -875,7 +885,7 @@ func _move_player(delta: float) -> void:
 
 func _current_speed() -> float:
 	var base: float = RUN_SPEED if _run_input else walk_speed
-	return base * lerpf(1.0, ADS_MOVE_SCALE, _vm.gun.ads if _vm != null else 0.0)
+	return base * lerpf(1.0, ADS_MOVE_SCALE, _vm.gun.ads if _vm != null else 0.0) * hit_reaction.speed_scale()
 
 
 func _update_vertical(delta: float) -> void:
@@ -954,15 +964,65 @@ func _fps_camera(_delta: float) -> void:
 	var bob: float = (sin(_walk_phase) * 0.035 if _moving else 0.0) * lerpf(1.0, 0.25, ads)
 	_camera.position = Vector3(_player_pos.x, _player_pos.y + eye_height, _player_pos.z) + Vector3(0.0, bob, 0.0)
 	var kick: float = _vm.cam_kick if _vm != null else 0.0
-	var pitch: float = clampf(_look_pitch + kick, -1.4, 1.4)         # the kick lifts the VIEW, not the aim point
+	var pitch: float = clampf(_look_pitch + kick + hit_reaction.pitch, -1.4, 1.4)         # the kick lifts the VIEW, not the aim point
 	var cp: float = cos(pitch)
-	var dir := Vector3(sin(_look_yaw) * cp, sin(pitch), cos(_look_yaw) * cp)
+	var yaw: float = _look_yaw + hit_reaction.yaw
+	var dir := Vector3(sin(yaw) * cp, sin(pitch), cos(yaw) * cp)
 	_camera.look_at(_camera.position + dir, Vector3.UP)
+	_apply_hit_roll()
 	var ads_k: float = ads * ads * (3.0 - 2.0 * ads)
 	var fov: float = Ep2ArmoryState.aimed_fov(armory, ads_k, FPS_FOV, FPS_ADS_FOV)
 	if _scope_k > 0.0:
 		fov = lerpf(fov, _scope_fov, _scope_k)
 	_camera.fov = fov
+
+
+## The hit's roll, after the room's look_at (a room with its own `_fps_camera` calls this too).
+func _apply_hit_roll() -> void:
+	if absf(hit_reaction.roll) > 0.0001 and _camera != null:
+		_camera.rotate_object_local(Vector3(0.0, 0.0, 1.0), hit_reaction.roll)
+
+
+# --- getting hit ------------------------------------------------------------------------------------------------------------------
+
+## LIL BLUNT TAKES A HIT (founder 2026-12-13: "Lil Blunt needs to respond to getting shot whether it is by bears or anyone").
+## Call it from every hurt path, right where the heart comes off: `cause` is "bullet", "arrow", "claw" or "blunt"; `from` is where the
+## shot / the swipe came from (Vector3.INF when nobody: a stampede). It kicks the view away from the source, jolts the held weapon,
+## shows the HUD's direction cue, plays the impact and his grunt, staggers him, shoves him off a claw, and spoils a bow draw on a round
+## or a claw. It changes no damage, no grace window and no fail rule: the room still owns those.
+func react_to_hit(cause: String, from: Vector3 = Vector3.INF) -> void:
+	var r: Dictionary = hit_reaction.hit(cause, _look_yaw, _player_pos, from)
+	if str(r["sfx"]) != "":
+		_sfx(str(r["sfx"]))
+	if str(r["grunt"]) != "":
+		_sfx("voice/" + str(r["grunt"]))      # an SFX voice: a grunt never cuts the line someone is speaking (play_voice would)
+	if bool(r["spoil"]) and _vm != null and _vm.gun is Ep2Bow and (_vm.gun as Ep2Bow).drawing:
+		_vm.gun.cancel_reload()                # the draw is spoiled; the arrow stays on the string
+	if _hud != null:
+		_hud.hurt()
+
+
+## A claw's shove moves him only while he is on his own feet (a room that carries him - a vehicle, a glide - says no).
+func _can_be_shoved() -> bool:
+	return true
+
+
+## A round the cover, a wall or the sandbags took: a small flinch toward nothing, no heart, no grunt.
+func react_near_miss(from: Vector3 = Vector3.INF) -> void:
+	hit_reaction.hit("near_miss", _look_yaw, _player_pos, from)
+
+
+## One heart left: his heartbeat is heard until he is healed or the attempt ends (the HUD pulses the screen edge with it).
+func _tick_heartbeat() -> void:
+	var low: bool = _running and not _resolved and _shows_health() and get_health() == 1
+	if low and _heartbeat == null:
+		_heartbeat = _loop_player("res://src/assets/sounds/ep2_film_heartbeat.mp3", -10.0)
+		_heartbeat.play()
+	elif not low and _heartbeat != null:
+		_heartbeat.queue_free()
+		_heartbeat = null
+	if _hud != null:
+		_hud.low_health = low
 
 
 ## Eye camera (rifle + HUD, no body) versus director camera (body + held rifle, no viewmodel, no HUD).
@@ -1019,6 +1079,8 @@ func _tick_viewmodel(delta: float) -> void:
 	if _vm.gun is Ep2Bow and not has_player_control():
 		_vm.gun.cancel_reload()
 	_vm.lowered = _viewmodel_lowered()
+	_vm.hit_offset = hit_reaction.weapon_offset()
+	_vm.hit_twist = hit_reaction.weapon_twist()
 	_vm.step(delta, _moving, _run_input and _moving, _walk_phase)
 	if _hud != null:
 		_hud.spread_deg = _vm.gun.spread_deg(_moving, _player_pos.y > _ground_y + 0.05)
@@ -1030,6 +1092,9 @@ func _tick_viewmodel(delta: float) -> void:
 		_hud.health = get_health()
 		_hud.health_max = 3
 		_hud.show_health = _shows_health()
+		_hud.hit_arc_t = hit_reaction.arc_t
+		_hud.hit_arc_angle = hit_reaction.hud_angle
+	_tick_heartbeat()
 
 
 func _follow_camera(delta: float) -> void:

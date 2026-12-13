@@ -84,6 +84,13 @@ var show_health: bool = false
 var _health_a: float = 0.0             # the hearts fade in/out over HEALTH_FADE_S (they popped on with the ridge's first frame, founder 2026-12-10)
 const HEALTH_FADE_S := 0.6
 var _hurt_t: float = 0.0
+## The direction a hit came from (set by the room from Ep2HitReaction): seconds left on the cue and the angle from straight ahead
+## (+ to his left). A red arc on a ring round the crosshair points at the shooter / the bear.
+var hit_arc_t: float = 0.0
+var hit_arc_angle: float = 0.0
+const HIT_ARC_TIME := 0.8
+## One heart left: the screen edge pulses with his heartbeat.
+var low_health: bool = false
 ## Fade to black and back (a seat change, a cut): 0 clear .. 1 black. `fade_to` ramps it; drawn over everything.
 var fade: float = 0.0
 var _fade_goal: float = 0.0
@@ -444,6 +451,31 @@ func hurt() -> void:
 	_hurt_t = 0.55
 
 
+## Where the hit came from: an arc on a ring round the crosshair, centred on the source's bearing (up = ahead, left = his left).
+func _draw_hit_arc(c: Vector2) -> void:
+	var a: float = clampf(hit_arc_t / HIT_ARC_TIME, 0.0, 1.0)
+	var r: float = minf(size.x, size.y) * 0.3
+	# screen angle: draw_arc measures from +x clockwise (y down). Ahead (0) is straight up = -PI/2; his left (+) goes toward -x.
+	var centre: float = -PI * 0.5 - hit_arc_angle
+	draw_arc(c, r, centre - 0.38, centre + 0.38, 24, Color(0.95, 0.12, 0.06, 0.85 * a), 7.0, true)
+	draw_arc(c, r - 6.0, centre - 0.22, centre + 0.22, 16, Color(1.0, 0.45, 0.2, 0.55 * a), 3.0, true)
+
+
+## One heart left: a dark red vignette that beats (~70 bpm), strongest at the edges, never over the crosshair.
+func _draw_low_health_edge(beat: float) -> void:
+	var p: float = pow(maxf(0.0, sin(beat * TAU * 1.15)), 6.0)
+	var a: float = 0.10 + 0.16 * p
+	var w: float = minf(size.x, size.y) * 0.09
+	var col := Color(0.55, 0.0, 0.0, a)
+	var clear := Color(0.55, 0.0, 0.0, 0.0)
+	var r := Rect2(Vector2.ZERO, size)
+	# four soft bands: each a two-colour quad fading inward
+	draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, 0), Vector2(r.end.x, w), Vector2(0, w)]), PackedColorArray([col, col, clear, clear]))
+	draw_polygon(PackedVector2Array([Vector2(0, r.end.y), r.end, Vector2(r.end.x, r.end.y - w), Vector2(0, r.end.y - w)]), PackedColorArray([col, col, clear, clear]))
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(0, r.end.y), Vector2(w, r.end.y), Vector2(w, 0)]), PackedColorArray([col, col, clear, clear]))
+	draw_polygon(PackedVector2Array([Vector2(r.end.x, 0), r.end, Vector2(r.end.x - w, r.end.y), Vector2(r.end.x - w, 0)]), PackedColorArray([col, col, clear, clear]))
+
+
 func hit_marker(kill: bool) -> void:
 	_hit_t = 0.22
 	_hit_kill = kill
@@ -474,6 +506,10 @@ func _draw() -> void:
 	if _hurt_t > 0.0:
 		var ha: float = clampf(_hurt_t / 0.55, 0.0, 1.0)
 		draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 0.28, 0.05, 0.42 * ha))
+	if hit_arc_t > 0.0:
+		_draw_hit_arc(c)
+	if low_health and show_health:
+		_draw_low_health_edge(beat)
 	if _health_a > 0.0:
 		for i in health_max:
 			_draw_heart(Vector2(46.0 + float(i) * 46.0, size.y - 52.0), 17.0, i < health, _health_a)

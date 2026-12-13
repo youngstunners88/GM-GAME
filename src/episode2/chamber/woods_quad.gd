@@ -2549,6 +2549,10 @@ func _can_jump() -> bool:
 	return not _riding and _glide.is_empty()
 
 
+func _can_be_shoved() -> bool:
+	return not _riding and _glide.is_empty()
+
+
 func has_player_control() -> bool:
 	return _running and not _resolved and not _show_blocks_control and _beat != Beat.DONE and not _failing and not armory_open()
 
@@ -2815,7 +2819,7 @@ func _on_bear_swing(br: Ep2BearBrain) -> void:
 func _on_bear_swiped(br: Ep2BearBrain) -> void:
 	var d: float = Vector2(br.actor.position.x - _player_pos.x, br.actor.position.z - _player_pos.z).length()
 	if d < 2.9:
-		_hurt("claw")
+		_hurt("claw", br.actor.global_position + Vector3(0.0, 1.2, 0.0))
 
 
 func _on_bear_died(br: Ep2BearBrain) -> void:
@@ -2940,7 +2944,7 @@ func _tick_arrows(delta: float) -> void:
 		if bool(ar["hit"]) and t0 < flight and t1 >= flight:
 			if p.distance_to(chest) < 1.1:
 				_arrow_hits += 1
-				_hurt("arrow")
+				_hurt("arrow", p - v.normalized() * 10.0)    # back along its flight: the direction cue points at the archer
 				node.queue_free()
 				_arrows.remove_at(i)
 				continue
@@ -2955,16 +2959,13 @@ func _tick_arrows(delta: float) -> void:
 
 
 ## One heart less (claw or arrow), with a moment of grace; the last one ends the attempt.
-func _hurt(cause: String) -> void:
+func _hurt(cause: String, from: Vector3 = Vector3.INF) -> void:
 	if _invuln > 0.0 or _failing or debug_invulnerable or _resolved:
 		return
 	_health -= 1
 	_invuln = 1.3
-	if _hud:
-		_hud.hurt()
+	react_to_hit(cause, from)                # view kick, weapon jolt, direction cue, his grunt (an SFX: never cuts Inferno's line)
 	_sfx("damage")
-	if _hold <= 0.0:
-		_speak("vo_hurt")
 	if _health <= 0 and _auto_bud_revive():
 		_health = HEALTH_MAX
 		_invuln = 2.0

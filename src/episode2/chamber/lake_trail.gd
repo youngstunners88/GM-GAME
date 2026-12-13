@@ -947,6 +947,8 @@ func _fire_bandit(index: int) -> void:
 	var cover_t: float = shot_line.first_solid(muzzle, los.normalized(), los.length())
 	if cover_t < INF and cover_t > 2.0:
 		IMPACTS.hit(attempt_fx_root(), muzzle + los.normalized() * cover_t, -los.normalized(), "stone", 1.0)
+		if cover_t > los.length() - 4.0:
+			react_near_miss(muzzle)              # the rock right beside him took it: he flinches
 		return
 	var hit_chance: float = clampf(0.46 - distance * 0.004 - clampf(_speed / MAX_RIDE_SPEED, 0.0, 1.0) * 0.08, 0.16, 0.36)
 	if _rng.randf() >= hit_chance:
@@ -954,7 +956,7 @@ func _fire_bandit(index: int) -> void:
 	if _mounted and _rng.randf() < 0.55:
 		_hurt_horse()
 	else:
-		_hurt_player()
+		_hurt_player(muzzle, "bullet")
 
 
 func _bandit_face_player(b: Dictionary) -> void:
@@ -1184,11 +1186,12 @@ func _fps_camera(_delta: float) -> void:
 		bob = sin(_walk_phase) * 0.035 * lerpf(1.0, 0.25, ads)
 	_camera.position = Vector3(_player_pos.x, _player_pos.y + eye_height + bob, _player_pos.z)
 	var kick: float = _vm.cam_kick if _vm != null else 0.0
-	var pitch: float = clampf(_look_pitch + kick, -1.4, 1.4)
+	var pitch: float = clampf(_look_pitch + kick + hit_reaction.pitch, -1.4, 1.4)
 	var cp: float = cos(pitch)
-	var direction := Vector3(sin(_look_yaw) * cp, sin(pitch), cos(_look_yaw) * cp)
+	var yaw: float = _look_yaw + hit_reaction.yaw
+	var direction := Vector3(sin(yaw) * cp, sin(pitch), cos(yaw) * cp)
 	_camera.look_at(_camera.position + direction, Vector3.UP)
-	var roll: float = _unhorse_roll
+	var roll: float = _unhorse_roll + hit_reaction.roll
 	if _mounted and not _unhorse_active:
 		roll += sin(_anim_t * 4.2) * 0.004
 	if absf(roll) > 0.0001:
@@ -1290,7 +1293,7 @@ func _on_trampled() -> void:
 	if _hud != null:
 		_hud.toast("TRAMPLED!" if TouchUi.keys_shown() else "", 1.4)
 	var horse_first: bool = _mounted and _horse_hp > 1
-	_hurt_player()
+	_hurt_player(Vector3.INF, "blunt")
 	if horse_first:
 		_invuln = 0.0
 		_hurt_horse()
@@ -1746,13 +1749,13 @@ func start_rig(_payment: String = "") -> bool:
 	return drop != null and _take_drop(drop)
 
 
-func _hurt_player() -> void:
+## `from` / `cause` drive his reaction (Ep2HitReaction, founder 2026-12-13); the damage rules are unchanged.
+func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void:
 	if _invuln > 0.0 or _failing or _resolved or debug_invulnerable:
 		return
 	_health = clampi(_health - 1, 0, HEALTH_MAX)
 	_invuln = 1.15
-	if _hud != null:
-		_hud.hurt()
+	react_to_hit(cause, from)
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():
 		_health = HEALTH_MAX

@@ -2051,7 +2051,7 @@ func _step_watchers(delta: float) -> void:
 					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d, gun)
 					var health_was: int = _health
 					if on_him:
-						_hurt_player(w["muzzle"])
+						_hurt_player(w["muzzle"], "bullet")
 					w["last_hit"] = _health < health_was
 					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d, gun)
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
@@ -2481,7 +2481,7 @@ func _step_bears(delta: float) -> void:
 					b["swipe_t"] = float(b["swipe_t"]) - delta
 					if float(b["swipe_t"]) <= 0.0:
 						b["swipe_t"] = 1.4
-						_hurt_player()
+						_hurt_player(a.position + Vector3(0, 1.2, 0), "claw")
 			"dead":
 				b["dead_t"] = float(b["dead_t"]) + delta
 				if a.position.y < 0.0:
@@ -2548,7 +2548,7 @@ func _step_arrows(delta: float) -> void:
 		node.position = at
 		if k >= 1.0:
 			if bool(ar["true"]) and _flat(_player_pos).distance_to(_flat(ar["to"])) <= ARROW_HIT_RADIUS:
-				_hurt_player(ar["from"])
+				_hurt_player(ar["from"], "arrow")
 			node.queue_free()
 			_arrows.remove_at(i)
 
@@ -2619,7 +2619,7 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				(m["glint"] as Node3D).visible = false
 				_sfx("ep2_revolver_blast_1")
 				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < MAN_HIT_CHANCE:
-					_hurt_player(folk.global_position + Vector3(0, 1.4, 0))
+					_hurt_player(folk.global_position + Vector3(0, 1.4, 0), "bullet")
 
 
 func _flat3(v: Vector3) -> Vector3:
@@ -3038,17 +3038,24 @@ func _river_sound(name: String, at: Vector3) -> void:
 		a.queue_free()
 
 
-func _hurt_player(from: Vector3 = Vector3.INF) -> void:
-	if _invuln > 0.0 or _resolved or _in_cover:
+## `cause` is what struck him (Ep2HitReaction: "bullet", "arrow", "claw"); every heart lost plays his reaction (founder 2026-12-13).
+func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void:
+	if _resolved:
 		return
-	if from.is_finite() and _wall_blocks(from, _player_pos + Vector3(0, eye_height, 0)):
+	if _in_cover:
+		if cause != "claw":
+			react_near_miss(from)               # in cover: the round smacks the rock beside him (damage rules unchanged)
+		return
+	if _invuln > 0.0:
+		return
+	if cause != "claw" and from.is_finite() and _wall_blocks(from, _player_pos + Vector3(0, eye_height, 0)):
 		blocked_shots += 1                      # the bags took it: he is behind the wall
+		react_near_miss(from)
 		return
 	_stop_dock_view()
 	_health = maxi(0, _health - 1)
 	_invuln = 1.0
-	if _hud != null:
-		_hud.hurt()
+	react_to_hit(cause, from)
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():
 		_health = 3

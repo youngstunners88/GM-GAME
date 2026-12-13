@@ -121,6 +121,9 @@ var camera: Camera3D = null
 var cam_kick: float = 0.0
 ## Low ready: the rifle drops down and away (the spyglass is up, a cutscene line is spoken...).
 var lowered: bool = false
+## Set by the room each step from Ep2HitReaction: the held weapon's jolt when Lil Blunt is hit (camera space metres / radians).
+var hit_offset: Vector3 = Vector3.ZERO
+var hit_twist: Vector3 = Vector3.ZERO
 ## The hip placement (defaults to VM_HIP_POS); a probe can sweep it.
 var hip_pos: Vector3 = VM_HIP_POS
 var shots_played: int = 0
@@ -480,6 +483,9 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	pos += Vector3(_vm_lag.x, _vm_lag.y, 0.0) * calm
 	rot.y += _vm_lag.x * 1.6
 	var rot_hold: Vector3 = rot          # the hold before the kick / lever / reload turns
+	# hit: the weapon is knocked down and twisted away from the blow, about the same forearm pivot as the kick (it stays in his hands)
+	pos += hit_offset
+	rot += hit_twist
 	# recoil: the rifle jumps back and its muzzle lifts, then settles
 	pos += Vector3(0.0, 0.016, 0.085) * _recoil * lerpf(1.0, 0.55, ads_k)
 	rot.x += 0.12 * _recoil * lerpf(1.0, 0.6, ads_k)

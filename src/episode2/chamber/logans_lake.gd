@@ -958,7 +958,7 @@ func _tick_logan_draw(delta: float) -> void:
 	if not _logan_fired and _logan_draw_t >= LOGAN_DRAW_TIME:
 		_logan_fired = true
 		_sfx("ep2_revolver_blast_1")
-		_hud.hurt()
+		react_to_hit("bullet", _logan.global_position + Vector3(0, 1.4, 0))   # the first frames are his reaction; then he goes over
 		_hud.fade_to(1.0, 0.5)
 		_hud.toast("LOGAN DOES NOT MISS", 1.6)
 	if _logan_fired:
