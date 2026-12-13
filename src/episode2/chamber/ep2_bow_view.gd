@@ -153,9 +153,12 @@ static func make_founder() -> Node3D:
 	root.set_meta("ads_pos", Vector3(-0.02, -0.10, -0.55))
 	root.set_meta("ads_rotation", Vector3(0.0, PI + 0.35, -0.05))
 	var hip_view := Basis.from_euler(root.get_meta("hip_rotation"))      # the bow's frame -> the camera's, at the carry
-	_founder_forearm(root.get_node("RightHand") as MeshInstance3D, hip_view * Basis(fb_hand_q(root)))
+	# founder 2026-12-13: "He has fucking gloves that don't change" / "lil Blunt has never had sleeves ever": the bow GLB's own Tripo gloves,
+	# bracers and grown sleeves are not his. Both hands are now HIS glove (the guns' lil_blunt_gun_hand.glb) with his bare forearm grown on.
 	var bow_arm: MeshInstance3D = model.find_child("BowArm", true, false) as MeshInstance3D
-	_founder_bow_sleeve(bow_arm, hip_view * _basis_in(bow_arm, root))
+	if Ep2Extras.has(Ep2Extras.GUN_HAND):
+		_his_string_hand(root.get_node("RightHand") as MeshInstance3D, hip_view * Basis(fb_hand_q(root)))
+		_his_bow_hand(bow_arm, hip_view * _basis_in(bow_arm, root))
 	_tone_founder(root)
 	_pose_founder(root, 0.0, 1.0, 0.0, 0.0)
 	return root
@@ -178,18 +181,36 @@ const FOREARM_CUFF := Color(0.21, 0.135, 0.08)
 ## new sleeve starts this far back up the arm, where the forearm is still whole, and is this much wider than the old pole, so it closes over
 ## the ragged end like a rolled cuff and runs out of the frame.
 const BOW_SLEEVE_BACK := 0.27
+## Sleeve start to the end of the upper arm: long enough that the upper arm leaves the frame (its end must never be seen).
+const BOW_ARM_LEN := 1.70
 const BOW_SLEEVE_WIDEN := 1.42
 
 
 ## Where each upper arm goes from its elbow, in the camera's frame: back past his cheek to the shoulder, below and to the side of the eye.
 ## (Measured off the frames of tools/ep2_shots/bow_vm_shot: these leave the frame at the bottom corners, as an arm does.)
-const BOW_UPPER_ARM_VIEW := Vector3(-0.78, -0.22, 0.58)               # the bow arm is his left
-const STRING_UPPER_ARM_VIEW := Vector3(0.45, -0.30, 0.84)            # the drawing upper arm runs back past his cheek to the right shoulder, behind the lens
+const BOW_UPPER_ARM_VIEW := Vector3(-0.32, -0.62, 0.72)               # the bow arm is his left
+const STRING_UPPER_ARM_VIEW := Vector3(0.62, -0.50, 0.60)            # the drawing upper arm runs back past his cheek to the right shoulder, behind the lens
 ## The forearms, glove cut to elbow, in the glove's own metres (the Tripo glove is a real fist): a real forearm, not the 0.95 m tube.
 const STRING_ELBOW_AT := 0.27
 ## The drawing arm's forearm already runs out toward its shoulder; at full draw a real elbow is flexed about this far.
-const STRING_ELBOW_MIN_DEG := 70.0
+const STRING_ELBOW_MIN_DEG := 90.0
 const BOW_ELBOW_AT := 0.34
+## HIS GLOVES ON THE BOW (founder 2026-12-13). The gun hand's model is a big fist (fist to forearm cut 0.40): at this size it is the old
+## Tripo bow fist's size in the bow's frame.
+const HIS_GLOVE_SIZE := 0.72
+## The bow's frame (build_founder_bow.py): the grip the old fist closed on, the riser's axis there, and the way the old forearm left it.
+const BOW_GRIP := Vector3(-0.007, -0.09, -0.07)
+const RISER_AXIS := Vector3(0.0, 1.0, -0.05)
+const BOW_FOREARM := Vector3(0.0, -0.79, -0.61)
+## The riser's cross-section below RISER_CLEAR_Y (the old fist's top): measured per 5 cm band of BowArm (tools: the riser probe in the H11 notes).
+const RISER_CLEAR_Y := 0.03
+const RISER_X := Vector2(-0.036, 0.022)
+const RISER_Z := Vector2(-0.15, 0.012)
+## The string, in the bow's frame (tip to tip runs along y).
+const STRING_AXIS_BOW := Vector3(0.0, 1.0, 0.0)
+## Upper arms, in glove metres: long enough to leave the frame, never long enough to sweep across the lens.
+const STRING_UPPER_LEN := 1.3
+const BOW_UPPER_LEN := 1.1
 const ELBOW_TURN_R := 0.04
 
 
@@ -208,39 +229,59 @@ static func fb_hand_q(root: Node3D) -> Quaternion:
 	return (root.get_meta("fb") as Dictionary)["hand_q"]
 
 
-static func _founder_forearm(hand: MeshInstance3D, to_view: Basis = Basis.IDENTITY) -> void:
-	var cut: Dictionary = _take_sleeve(hand)
-	if cut.is_empty():
-		return                                                            # an older bow without the grown sleeve: leave it as it is
-	# a leather wrist cuff the length of the bow arm's bracer, then a sleeve no fuller than the glove's own wrist (the old one swelled to 1.31
-	# of the cut and, this close to the eye, read as a fat pole)
-	var cuff: Array = [[0.0, 0.98, 0.0], [0.006, 1.12, 0.0], [0.030, 1.15, 0.0], [0.036, 1.08, 0.0], [0.070, 1.10, 0.0], [0.078, 1.16, 0.0], [0.092, 1.14, 0.0], [0.098, 1.04, 0.0]]
-	var cloth: Array = [[0.094, 1.02, 0.0], [0.13, 1.08, 0.06], [0.19, 1.12, 0.07], [STRING_ELBOW_AT, 1.16, 0.05], [STRING_ELBOW_AT + 0.08, 1.30, 0.04],
-		[STRING_ELBOW_AT + 0.25, 1.50, 0.03], [FOREARM_LEN, 1.60, 0.03]]
-	var forearm := MeshInstance3D.new()
-	forearm.name = "StringForearm"
-	var bend := {"at": STRING_ELBOW_AT, "to": view_dir_to_local(STRING_UPPER_ARM_VIEW, to_view), "r": ELBOW_TURN_R, "min_deg": STRING_ELBOW_MIN_DEG}
-	forearm.mesh = sleeve_mesh(cut["at"], cut["axis"], cut["r"], cuff, cloth, FOREARM_CUFF, bend)
-	forearm.set_meta("arm_cut", {"at": cut["at"], "axis": cut["axis"], "elbow": STRING_ELBOW_AT, "to": _elbow(cut["at"], cut["axis"], bend)["to"]})
-	hand.add_child(forearm)
-
-
-## The bow arm (his left): the pole is dropped and a sleeve closes over the forearm's ragged end (BOW_SLEEVE_BACK).
-static func _founder_bow_sleeve(arm: MeshInstance3D, to_view: Basis = Basis.IDENTITY) -> void:
-	var cut: Dictionary = _take_sleeve(arm)
-	if cut.is_empty():
+## THE STRING HAND: his right glove closes on the string at the nock (RightHand's origin), its forearm along the old hand's
+## (FOUNDER_HAND_AXIS, which fb["hand_q"] turns to FOUNDER_FOREARM_DIR), then his bare arm bends at the elbow and the upper arm runs back past
+## his cheek (STRING_UPPER_ARM_VIEW). RightHand stays the node _pose_founder moves; only its Tripo mesh is gone.
+static func _his_string_hand(hand_node: MeshInstance3D, to_view: Basis) -> void:
+	hand_node.mesh = null
+	var g: Node3D = Ep2LilBluntArms.glove(false)
+	if g == null:
 		return
-	var axis: Vector3 = cut["axis"]
-	var r: float = float(cut["r"]) * BOW_SLEEVE_WIDEN
-	var hem: Array = [[0.0, 0.90, 0.0], [0.008, 1.03, 0.0], [0.030, 1.05, 0.0], [0.040, 1.0, 0.0]]
-	var cloth: Array = [[0.036, 0.98, 0.0], [0.10, 1.0, 0.06], [0.22, 0.99, 0.06], [BOW_ELBOW_AT, 1.04, 0.05], [BOW_ELBOW_AT + 0.08, 1.22, 0.04],
-		[BOW_ELBOW_AT + 0.25, 1.65, 0.03], [BOW_SLEEVE_BACK + 1.10, 2.40, 0.03]]
-	var sleeve := MeshInstance3D.new()
-	sleeve.name = "BowForearm"
-	var bend := {"at": BOW_ELBOW_AT, "to": view_dir_to_local(BOW_UPPER_ARM_VIEW, to_view), "r": ELBOW_TURN_R}
-	sleeve.mesh = sleeve_mesh(Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, axis, r, hem, cloth, FOREARM_CLOTH, bend)
-	sleeve.set_meta("arm_cut", {"at": Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, "axis": axis, "elbow": BOW_ELBOW_AT, "to": bend["to"]})
-	arm.add_child(sleeve)
+	g.scale = Vector3.ONE * HIS_GLOVE_SIZE
+	var around: Vector3 = (Basis(Quaternion(FOUNDER_HAND_AXIS.normalized(), FOUNDER_FOREARM_DIR.normalized())).inverse() * STRING_AXIS_BOW).normalized()
+	Ep2ArmoryGunView._regrip(g, Vector3.ZERO, FOUNDER_HAND_AXIS, around, false)
+	hand_node.add_child(g)
+	Ep2LilBluntArms.grow_arm(g, false, view_dir_to_local(STRING_UPPER_ARM_VIEW, to_view), STRING_UPPER_LEN, STRING_ELBOW_MIN_DEG)
+
+
+## THE BOW HAND (his left): the bow GLB fuses the riser with a Tripo glove, bracer and forearm in one mesh. Everything but the riser is cut
+## away (_riser_only) and his left glove closes on the grip, his bare forearm runs back and down the way the old one did, bends at the
+## elbow and the upper arm heads for his left shoulder (BOW_UPPER_ARM_VIEW).
+static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
+	if arm == null or arm.mesh == null:
+		return
+	arm.mesh = _riser_only(arm.mesh)
+	var g: Node3D = Ep2LilBluntArms.glove(true)
+	if g == null:
+		return
+	g.scale = Vector3.ONE * HIS_GLOVE_SIZE
+	Ep2ArmoryGunView._regrip(g, BOW_GRIP, BOW_FOREARM, RISER_AXIS, true)
+	arm.add_child(g)
+	Ep2LilBluntArms.grow_arm(g, true, view_dir_to_local(BOW_UPPER_ARM_VIEW, to_view), BOW_UPPER_LEN)
+
+
+## Keep only the riser of the bow GLB's BowArm (its wood, steel and pins): above the old fist every triangle is riser; at and below it only
+## the triangles inside the riser's own cross-section (measured per 5 cm band: x -0.035..0.02, z -0.15..0.01). The grown SleeveCloth goes.
+static func _riser_only(src: Mesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for si in src.get_surface_count():
+		var mat: Material = src.surface_get_material(si)
+		if mat != null and str(mat.resource_name) == "SleeveCloth":
+			continue
+		var arr: Array = src.surface_get_arrays(si)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var c: Vector3 = (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
+			if c.y >= RISER_CLEAR_Y or (c.x > RISER_X.x and c.x < RISER_X.y and c.z > RISER_Z.x and c.z < RISER_Z.y):
+				keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+		if keep.is_empty():
+			continue
+		arr[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	return out
 
 
 ## Drop the build's grown pole (the "SleeveCloth" surface) from `mi` and say where it began: {"at": the centre of its first ring, "axis": the way the
@@ -442,8 +483,8 @@ static func view_dir_to_local(dir_view: Vector3, to_view: Basis) -> Vector3:
 static func _tone_founder(root: Node3D) -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if m.mesh == null:
-			continue
+		if m.mesh == null or _is_his_own(m):
+			continue                                                  # his gloves and skin keep exactly the guns' look (no tone pass of their own)
 		for i in m.mesh.get_surface_count():
 			var src: Material = m.get_surface_override_material(i)
 			if src == null:
@@ -457,6 +498,14 @@ static func _tone_founder(root: Node3D) -> void:
 				# the string hand's Tripo glove came out pale stone grey next to the bow hand's olive-brown leather: warm it to the same leather
 				d.albedo_color = Color(d.albedo_color.r * 0.80, d.albedo_color.g * 0.80, d.albedo_color.b * 0.56, d.albedo_color.a)
 			m.set_surface_override_material(i, d)
+
+
+static func _is_his_own(n: Node) -> bool:
+	while n != null:
+		if n.has_meta("his_own"):
+			return true
+		n = n.get_parent()
+	return false
 
 
 static func _add_strings(root: Node3D) -> void:

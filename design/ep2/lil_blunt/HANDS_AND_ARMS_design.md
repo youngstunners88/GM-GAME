@@ -9,6 +9,8 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
 > "lil Blunt has never had sleeves ever!! ... For episode 2 his thick forearms are clear from the weapons he hold as he is slight leafy and
 > vascular like a boss ... So just extend that text he already has"
 > "The bow arms are still trash and fraudulent. He has fucking gloves that don't change."
+> "That's looking much better. ... All you need is to make sure if you need to expose more of the arm that it remains consistent with the
+> forearm already produced"
 
 ## References (his, in `refs/`)
 
@@ -35,11 +37,18 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
    push — `tools/ep2_shots/fts3_capture.tscn mode=h11push`), set side by side with `refs/founder_borchardt_glove_forearm.jpg`, before saying
    done. Gate: `tests/ep2_arm_elbow_test.tscn`.
 
+## Implementation
+
+`src/episode2/chamber/ep2_lil_blunt_arms.gd` (`Ep2LilBluntArms`): `glove(left)`, `skin_material()` (the gun hand's own material, only its
+albedo/normal swapped for the skin tile), `grow_arm(...)` and `arm_mesh(...)` (constant radius, continuous UVs, `TILES_AROUND` 3).
+Board: `docs/captures/audit-2026-12-13/H11/h11_his_gloves_bare_forearms_2026-12-13.jpg`.
+
 ## Known violators (2026-12-13)
 
 | Where | What is wrong | Fix |
 |---|---|---|
-| Bow viewmodel (`Ep2BowView.make_founder`) | Shows the bow GLB's own gloves (grey stone string glove, Tripo bow-arm glove) and grown cloth sleeves | Hide them; place `GUN_HAND` gloves (left on the grip, right on the string) with his own forearm skin |
-| Shipment push (`logans_lake._build_cargo_hands`) | Right gloves; arm past the cut is cloth sleeve | Forearm skin (rule 3) |
+| ~~Bow viewmodel~~ FIXED 2026-12-13 (branch) | was the bow GLB's own gloves + cloth sleeves | `_his_string_hand` / `_his_bow_hand`: his gloves, `_riser_only` keeps the bow's wood, `Ep2LilBluntArms.grow_arm` |
+| ~~Shipment push~~ FIXED 2026-12-13 (branch) | was cloth sleeve past the cut, shoulders in front of the eye | `_add_sleeve(shoulder)` grows his skin; `CARGO_SHOULDER` behind/below the eye |
+| Pickaxe arm (`Ep2Viewmodel`, `PICK_ARM_CUT`) | `sleeve_mesh` cloth sleeve | Forearm skin (rule 3), with captures |
 | Rifle / Sharps hands with `sleeve: true` (`Ep2ArmoryGunView._add_sleeve`) | Cloth sleeve past the cut | Forearm skin (rule 3); founder has not complained here yet — change with captures |
 | `Ep2ViewHands._arm` stand-in | Procedural arm when the gun hand pack is missing | Only when the extras pack is absent |

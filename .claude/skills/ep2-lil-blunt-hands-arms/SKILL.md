@@ -22,10 +22,18 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 ## How to do it
 
 1. Measure before changing: `tests/ep2_arm_elbow_test.tscn` prints each arm's radius vs his forearm's and the elbow bend.
-2. Build with `Ep2BowView.skin_arm` (his skin, measured radius, `bend` from `_elbow`), attach to the gun-hand glove placed by
-   `Ep2ArmoryGunView._regrip` where the pose needs the hand.
+2. Build with `Ep2LilBluntArms` (`src/episode2/chamber/ep2_lil_blunt_arms.gd`): `glove(left)` gives his glove (marked `his_own`, so no
+   pose's tone pass touches it), `Ep2ArmoryGunView._regrip` places it, `grow_arm(glove, left, upper_dir_in_parent, upper_len)` grows his bare
+   arm from the glove's own cut (HAND_CUT, radius HAND_CUT_R) in the glove's own material with only the textures swapped for the skin tile.
+   The elbow turn radius is never tighter than the arm (ELBOW_TURN_R >= HAND_CUT_R) or the inside of the elbow folds through itself.
+   Founder 2026-12-13 after the first good board: **"if you need to expose more of the arm ... it remains consistent with the forearm already
+   produced"** - more arm on screen = more of `grow_arm`, never a new material, colour or radius.
+2a. Aim the upper arm so it passes WELL beside the eye (bottom corners): aimed near the lens it smears across the frame (bow 2/3 draw,
+   2026-12-13); ended at a shoulder in front of the eye it shows two open rings (push, 2026-12-13). Shoulders sit behind and below the eye.
 3. Capture every pose you touched on the real renderer (`tools/ep2_shots/bow_vm_shot.tscn`, `fts3_capture.tscn mode=h11push`) and put the
    frames next to `design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg`. If it does not look like that image, it is not done.
+3a. Gate: `tests/ep2_arm_elbow_test.tscn` checks his two gloves are the gun hand's mesh and material untouched, no ForearmCloth /
+   ForearmCuff / SleeveCloth anywhere visible, every grown arm is ForearmSkin at exactly the cut radius, the elbow within 0.45 of the glove.
 4. Ship only after the founder has seen the board when the change is to the bow or the push (he has rejected three attempts).
 
 ## Related

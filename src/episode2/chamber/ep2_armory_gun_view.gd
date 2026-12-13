@@ -250,6 +250,13 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 ## heads for that shoulder (FIX THE SHIT 3 H11: "the poles on his arms are unacceptable" - a straight 2 m sleeve from a hand is a pole).
 static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN, shoulder: Variant = null) -> void:
 	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
+	if shoulder is Vector3:
+		# founder 2026-12-13 "lil Blunt has never had sleeves ever": an arm with a shoulder to reach (the Shipment push) is his bare forearm,
+		# grown from his own skin, bent at the elbow, the upper arm ending at the shoulder (Ep2LilBluntArms)
+		var elbow_local: Vector3 = _side(HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP + axis * (Ep2LilBluntArms.ELBOW_AT + Ep2LilBluntArms.OVERLAP)
+		var dir_parent: Vector3 = Vector3(shoulder) - hand.transform * elbow_local
+		Ep2LilBluntArms.grow_arm(hand, left, dir_parent, (hand.transform.basis.inverse() * dir_parent).length())
+		return
 	var hem: Array = [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]]
 	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [length, 0.97, 0.03]]
 	var cut: Vector3 = _side(HAND_CUT, left) - axis * 0.05
@@ -262,11 +269,16 @@ static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_S
 		bend = {"at": ELBOW_AT, "to": dir_local.normalized(), "r": 0.06}
 		# the upper arm ends AT the shoulder (out of frame, under the eye): run on past it and it sweeps across the lens as a green sheet
 		var upper: float = dir_local.length()
-		cloth = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [ELBOW_AT, 1.02, 0.05], [ELBOW_AT + 0.10, 1.12, 0.04], [ELBOW_AT + upper, 1.16, 0.03]]
+		# the same rings as every other arm of his (the convention: same cloth, same thickness), cut where the upper arm reaches the shoulder
+		var end: float = ELBOW_AT + upper
+		var kept: Array = cloth.filter(func(ring): return float(ring[0]) < end)
+		kept.append([end, 0.97, 0.03])
+		cloth = kept
 	var sleeve := MeshInstance3D.new()
 	sleeve.name = "ArmSleeve"
 	sleeve.mesh = Ep2BowView.sleeve_mesh(cut, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH, bend)
-	sleeve.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT if not bend.is_empty() else length, "to": bend.get("to", axis)})
+	sleeve.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT if not bend.is_empty() else length, "to": bend.get("to", axis),
+		"bend": bend, "r_max": HAND_CUT_R * 1.14 * 1.02, "len": float(cloth[cloth.size() - 1][0])})
 	hand.add_child(sleeve)
 
 

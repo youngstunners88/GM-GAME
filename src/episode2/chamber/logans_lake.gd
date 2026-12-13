@@ -581,7 +581,9 @@ func _build_cargo_hands() -> void:
 ## own two hands on the crate's back face, and each arm runs glove -> elbow -> shoulder (both in the hands' frame). He stays where the push
 ## leaves him and watches it slide down into the water.
 const CARGO_EYE := Vector3(-0.72, 0.48, 0.0)
-const CARGO_SHOULDER := Vector3(-0.56, 0.02, 0.31)
+## The shoulder sits BEHIND and below the eye (founder lock 2026-12-13: the end of an arm is never on screen): set in front of the eye
+## (-0.56), the upper arms ended in view as two open rings.
+const CARGO_SHOULDER := Vector3(-0.86, 0.10, 0.26)
 
 
 var _cargo_eye_left := Vector3.ZERO
