@@ -43,7 +43,11 @@ if (!gameUrl) {
     // {"status":"extracting"} until the build is ready, then {"url": <the game index.html>}
     const lu = page0.match(/"load_url":"([^"]+)"/);
     if (!lu) { console.log('FAIL: no game iframe or load_url on the public page'); process.exit(1); }
-    const j = await fetch(lu[1].replace(/\\\//g, '/')).then((r) => r.json()).catch(() => ({}));
+    // 2026-12-13: itch answers 429 (rate limit) to busy cloud IPs; that HTML body used to parse as {} and read as
+    // "still processing". Say what really happened instead.
+    const lr = await fetch(lu[1].replace(/\\\//g, '/'));
+    if (!lr.ok) { console.log(`UNKNOWN: itch refused the embed lookup with HTTP ${lr.status} (429 = rate-limited from this IP; retry later or from another network)`); process.exit(3); }
+    const j = await lr.json().catch(() => ({}));
     // Completed embeds may return the iframe as HTML instead of a direct url.
     const readyUrl = j.url || (typeof j.html === 'string' ? j.html.match(/https:\/\/html-classic\.itch\.zone\/html\/\d+(?:-\d+)?\/index\.html(?:\?v=\d+)?/)?.[0] : '');
     if (!readyUrl) { console.log(`WAIT: itch is still processing the upload (${JSON.stringify(j)})`); process.exit(2); }
