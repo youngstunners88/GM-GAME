@@ -1,0 +1,10 @@
+01	logan_talk_01	LIL BLUNT: Hey, you must be Logan. Real quiet spot you got here.	voiced=true	box=false
+02	logan_talk_02	LOGAN: Quiet on top. Folks trade across this water all day long. It only works because it's deep.	voiced=true	box=false
+03	logan_talk_03	LIL BLUNT: Deep? Who fills it?	voiced=true	box=false
+04	logan_talk_04	LOGAN: Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.	voiced=true	box=false
+05	logan_talk_05	LIL BLUNT: Whoa. You just leave your coins in the water? What's in it for you?	voiced=true	box=false
+06	logan_talk_06	LOGAN: A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.	voiced=true	box=false
+07	logan_talk_07	LIL BLUNT: Nice. And the deeper it is, the calmer it stays, huh?	voiced=true	box=false
+08	logan_talk_08	LOGAN: That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.	voiced=true	box=false
+09	logan_talk_09	LIL BLUNT: So the one rule is... never empty the lake.	voiced=true	box=false
+10	logan_talk_10	LOGAN: Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.	voiced=true	box=false

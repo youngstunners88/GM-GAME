@@ -40,7 +40,9 @@ the horse's muzzle at least 0.9 m off him; Logan's talk carries on through the d
 horse ignores him -> 1 FAIL (0.24 m); Logan not solid -> 3 FAIL; one-frame dismount -> 1 FAIL (1.200 m in a frame); the old three
 lines -> 5 FAIL.
 
-**Board:** `docs/captures/fix-the-shit-3/h4/` (before/after strips of the shore arrival and of the dismount beside Logan).
+**Boards:** `docs/captures/fix-the-shit-3/h4/h4_shore_horse_before_after.jpg` (the horse's muzzle through the camera vs going round him) and
+`h4_dismount_by_logan_before_after.jpg` (riding into Logan, the camera inside him, the one-frame jump vs a horse length off and the
+slide-off), with the per-frame logs `h4a_log_*.tsv`, `h4m_log_*.tsv` (same scripted runs, old code swapped in for "before").
 
 **Not done / seen on the way:** the capture harness has the session's `_process` off, so the trail's preview of the lake (drawn by
 `drive_previews`) was missing in the first "before" film (the trail's last metres looked like bare ground). The `h4` mode now calls it as
@@ -59,13 +61,16 @@ the rule himself ("So the one rule is... never empty the lake."), and only Logan
 It ends on the staging marker, so the scene goes on as before.
 
 **Voices:** recorded with ElevenLabs in the locked voices (Logan `01s40UXbrIC3SwHf5nUh`, Lil Blunt `HMGfKwZCRujgXyRDUW0b`) through
-`scripts/generate-town-audio.mjs` (`assets/town-audio.json` ids `logan_talk_01..10`). They ship in the main pack
-(`src/episode2/audio/logan/`, as Logan's other lines), not the streamed extras pack (it has almost no room left). The old takes
-`logan_lp_1..3` are removed. No subtitle box for any of them (F2); the voice duck is the same `AudioManager.play_voice` path as before.
+`scripts/generate-town-audio.mjs` (`assets/town-audio.json` ids `logan_talk_01..10`). They ship in the streamed extras pack
+(`src/episode2/extras/audio/town/`), with Logan's own model: the talk cannot start before Logan has streamed in, so the takes are always
+there when it does. (First tried in the main pack beside his other lines: CI 49072021409 showed `index.pck` over its 190 MiB gate by the
+new 288 KB; the extras pack had ~488 KB free and now ~200 KB.) The old takes `logan_lp_1..3` (116 KB, main pack) are removed, so the
+main pack is smaller than before. No subtitle box for any of them (F2); the voice duck is the same `AudioManager.play_voice` path as before.
 
 **Gate:** the H5 half of `tests/ep2_logan_scene_test`: 6-10 exchanges taking turns, at least four lines his, "liquidity" once and only
 in Logan's last line, the idea before it (deep, still, pour, coins, fee, every trade, never empty the lake), every line a recorded take
 in the speaker's own voice, the whole talk heard in order through the real session, no box, then the staging beat.
 `ep2_logans_lake_test` (its talk budget follows the takes) and `ep2_no_subtitles_test` pass unchanged.
 
-**Board:** `docs/captures/fix-the-shit-3/h5/` (a frame from his eye as each line starts, with the line and who says it).
+**Board:** `docs/captures/fix-the-shit-3/h5/h5_conversation_board.jpg` (a frame from his eye as each line starts; the words under the frames
+are for the board only) and `h5_lines_heard.txt` (the ten lines as the real session played them: each `voiced=true box=false`).

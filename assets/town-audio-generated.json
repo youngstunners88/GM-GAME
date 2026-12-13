@@ -2959,7 +2959,7 @@
   "logan_talk_01": {
     "source_hash": "11f6ded8f74f8677be8986941f66a99d330c1034e775771f39f74bb1843ddc44",
     "processing_version": 2,
-    "sha256": "1fded6b15997b5ea24fca50a08f8c5ddbd867d905e8f2a65ca064b792672bac8",
+    "sha256": "ce9ab2fb90ce959836e8292b190ca0985be2495642f181613309ae04617da541",
     "bytes": 23977,
     "text": "Hey, you must be Logan. Real quiet spot you got here.",
     "speaker": "lil_blunt",
@@ -2971,7 +2971,7 @@
   "logan_talk_02": {
     "source_hash": "962a55b581b525cb613cd46cd6e0d13252fdbfb9033faf76c2a3e3789daa58b6",
     "processing_version": 2,
-    "sha256": "c06a022f49ade358ebb36654b2d1f8ca7b4b6067aa975e2fe2df84e37afe52da",
+    "sha256": "fc1f4b5d7913b83a2a9bae476dc6c10f85f988e3c8c5f1b18670d782cde4ba43",
     "bytes": 32427,
     "text": "Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
     "speaker": "logan",
@@ -2983,7 +2983,7 @@
   "logan_talk_03": {
     "source_hash": "3d9ea127fb7b6f3887a110270cb5338d84e804a5f082d25fd0a73b1a83fb0742",
     "processing_version": 2,
-    "sha256": "3e4e440b0446a7446f5aa5e4befffb6479e7bf09b09ab2157382495e052eb86b",
+    "sha256": "1ed550b50315468f3054bd2e8b0238a12fcc69173eb6ae8a20a74bd54bb62721",
     "bytes": 12489,
     "text": "Deep? Who fills it?",
     "speaker": "lil_blunt",
@@ -2995,7 +2995,7 @@
   "logan_talk_04": {
     "source_hash": "8c01a34302162397b7f4563f2c5da9518988e060dfb8d251e999d6e5eb06b630",
     "processing_version": 2,
-    "sha256": "67d0c3f2c8a87658c7e69ffffdf5b60b78a98f40db42810761a35bd36a4a6080",
+    "sha256": "cdddd4258b21aa058e320a493fe537cbc89c40267734430fc2d40c1b578eda1b",
     "bytes": 36230,
     "text": "Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.",
     "speaker": "logan",
@@ -3007,7 +3007,7 @@
   "logan_talk_05": {
     "source_hash": "e476ef7f29dc27ccb6f1b645ee0d3ec859a61584782ea18a4f64c48f2aa5da82",
     "processing_version": 2,
-    "sha256": "c1ad73469e51bd9888a804b53c5b9f0e86668a3f6a225c29baf6597d93566fee",
+    "sha256": "0f0003e25afde133117447ab6c896062a5c0ba353c8dbbabdee01e5ca4669ea6",
     "bytes": 25402,
     "text": "Whoa. You just leave your coins in the water? What's in it for you?",
     "speaker": "lil_blunt",
@@ -3019,7 +3019,7 @@
   "logan_talk_06": {
     "source_hash": "716637424cee64d3893767ebaa0351c2987058bb81de0f0cef47aa9a14338e37",
     "processing_version": 2,
-    "sha256": "b9d97af2d51fdc5db4a54a2700ec58e3183dab27c6f8e80d6f51b9bc5ff6f68d",
+    "sha256": "6616232e683ef38760e3b1f439d1a94238479ae9c0049d9d01c3ddb4bf05b76b",
     "bytes": 34554,
     "text": "A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.",
     "speaker": "logan",
@@ -3031,7 +3031,7 @@
   "logan_talk_07": {
     "source_hash": "89ff93176ca6b8f11da8dd8291c377b27160f256730b46af828856b40581479f",
     "processing_version": 2,
-    "sha256": "eb3d7aa34b998610ebbb6d04e9bb957be8f6f0897fdc06a3f823abb6b367de95",
+    "sha256": "060bdafcdea2261f3d00e30d21e4c0c34817c499e0445c84fcc8f801dc29cc52",
     "bytes": 24439,
     "text": "Nice. And the deeper it is, the calmer it stays, huh?",
     "speaker": "lil_blunt",
@@ -3043,7 +3043,7 @@
   "logan_talk_08": {
     "source_hash": "b1bc00a23c5537c2dd7921dbcfed787721f70b4d7dd06a331599132b65c2b0ee",
     "processing_version": 2,
-    "sha256": "6af7cce728a009a407a6c5f000eeca9d522d5a2c9f9a429f1038775ceb8d33cf",
+    "sha256": "c111460ea5caee5c9045b775262bc1e0265357d47ed602b49375c3a6d01a244c",
     "bytes": 38770,
     "text": "That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.",
     "speaker": "logan",
@@ -3055,7 +3055,7 @@
   "logan_talk_09": {
     "source_hash": "06896f3cb0e2225483b67f812fe3c30e1ff1ffcc339e956d13e2aae0a55195d5",
     "processing_version": 2,
-    "sha256": "6646185a8fa27d95456e00550be89d97b9ea3e3077bbec4bfc7c45917e27e026",
+    "sha256": "cb6d9524757c4284c5f0d05be4acbc45aaabd4ac41b5dac65e9580f2e4871876",
     "bytes": 21226,
     "text": "So the one rule is... never empty the lake.",
     "speaker": "lil_blunt",
@@ -3067,7 +3067,7 @@
   "logan_talk_10": {
     "source_hash": "8028adba0e1955e5d6d3c4dd2962225c9234315308b36066ebe0203c5a927b50",
     "processing_version": 2,
-    "sha256": "28902c70366866f6562fdf90d3b7a94295e8749a7240f9544a8525425d4056ce",
+    "sha256": "71d535060aec35bfb252d399f0d120fd1c6aaa8fdec707444c5447c732d7a436",
     "bytes": 39081,
     "text": "Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
     "speaker": "logan",

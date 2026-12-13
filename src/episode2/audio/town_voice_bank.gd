@@ -1104,7 +1104,7 @@ const LINES: Dictionary = {
 		"seconds": 4.305,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_01.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_01.ogg"
 	},
 	"logan_talk_02": {
 		"speaker": "logan",
@@ -1112,7 +1112,7 @@ const LINES: Dictionary = {
 		"seconds": 6.305,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_02.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_02.ogg"
 	},
 	"logan_talk_03": {
 		"speaker": "lil_blunt",
@@ -1120,7 +1120,7 @@ const LINES: Dictionary = {
 		"seconds": 1.942792,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_03.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_03.ogg"
 	},
 	"logan_talk_04": {
 		"speaker": "logan",
@@ -1128,7 +1128,7 @@ const LINES: Dictionary = {
 		"seconds": 7.205042,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_04.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_04.ogg"
 	},
 	"logan_talk_05": {
 		"speaker": "lil_blunt",
@@ -1136,7 +1136,7 @@ const LINES: Dictionary = {
 		"seconds": 4.705,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_05.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_05.ogg"
 	},
 	"logan_talk_06": {
 		"speaker": "logan",
@@ -1144,7 +1144,7 @@ const LINES: Dictionary = {
 		"seconds": 6.805,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_06.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_06.ogg"
 	},
 	"logan_talk_07": {
 		"speaker": "lil_blunt",
@@ -1152,7 +1152,7 @@ const LINES: Dictionary = {
 		"seconds": 4.405042,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_07.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_07.ogg"
 	},
 	"logan_talk_08": {
 		"speaker": "logan",
@@ -1160,7 +1160,7 @@ const LINES: Dictionary = {
 		"seconds": 7.605,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_08.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_08.ogg"
 	},
 	"logan_talk_09": {
 		"speaker": "lil_blunt",
@@ -1168,7 +1168,7 @@ const LINES: Dictionary = {
 		"seconds": 3.749792,
 		"start_seconds": 0.055208,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_09.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_09.ogg"
 	},
 	"logan_talk_10": {
 		"speaker": "logan",
@@ -1176,7 +1176,7 @@ const LINES: Dictionary = {
 		"seconds": 7.605,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/audio/logan/logan_talk_10.ogg"
+		"path": "res://src/episode2/extras/audio/town/logan_talk_10.ogg"
 	},
 	"logan_horse_shot": {
 		"speaker": "logan",
