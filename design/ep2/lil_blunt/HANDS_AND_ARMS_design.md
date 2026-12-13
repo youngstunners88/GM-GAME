@@ -17,6 +17,7 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
 | File | What it fixes |
 |---|---|
 | `refs/founder_borchardt_glove_forearm.jpg` | **THE first-person standard.** Dark olive leather glove, brown leather bracer with brass studs and the round brass leaf medallion, then his bare forearm: thick, green, leafy, veined. |
+| `refs/founder_archery_full_draw.jpg`, `refs/founder_archery_motion_frames.jpg`, `refs/founder_bow_hold_still.jpg` | **How he holds the bow** (founder 2026-12-13): left arm straight and braced from the bottom-left corner, bow near upright, arrow on the left fist, right fingers hooked on the string at the cheek, right arm out of frame behind the hand. |
 | `refs/founder_lil_blunt_pixel_gun.jpg`, `refs/founder_lil_blunt_pixel_stand.jpg` | Episode 1 canon: bare muscular green leafy arms, brown gloves with a cuff. **No sleeves, ever.** |
 
 ## The rules
@@ -31,7 +32,11 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
    `src/episode2/assets/lil_blunt_forearm_skin_{albedo,normal}.png`, baked by `tools/ep2_forge/bake_forearm_skin.gd` from the gun hand's own
    atlas (the leafy, veined island; every texel is his, mirrored only to tile). Same thickness as the forearm at the cut (measured, not
    guessed), no flare, no folds, no colour change, no tone pass of its own.
-4. **Arms bend.** Forearm a hand and a half long, an elbow, the upper arm toward his shoulder, leaving the frame. Never a straight tube
+4. **Arms are posed as a person's arms are, never as a pole.** The BOW arm is straight and braced (it leaves the bottom-left corner); the DRAW
+   arm is out of frame behind the hand ("The motion is straight up point with the left arm as it braces forward while the right arm extends
+   backward out of frame" - founder 2026-12-13). Arms that bend in life (the Shipment push) bend.
+   Work order for the bow: `prompts/PROMPT_BOW_ARMS_COHERENT_HOLD_2026-12-13.md`.
+   Earlier wording, kept for the push: **Arms bend.** Forearm a hand and a half long, an elbow, the upper arm toward his shoulder, leaving the frame. Never a straight tube
    from the glove to the corner of the frame (the "pole"). The end of an arm is never on screen.
 5. **Prove it on screen.** Real renderer captures of every pose changed (bow: hip, draw 1/3, 2/3, full, ADS — `tools/ep2_shots/bow_vm_shot.tscn`;
    push — `tools/ep2_shots/fts3_capture.tscn mode=h11push`), set side by side with `refs/founder_borchardt_glove_forearm.jpg`, before saying
