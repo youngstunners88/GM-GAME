@@ -33,6 +33,8 @@ void fragment() {
 static var _shader: Shader = null
 ## The coat of Dude's horse Lil Blunt rides (set where the trail builds it): the lake and the auction road wear the same one.
 static var ridden: String = "brown"
+## The horse's own material a coat was made from (kept on the coat material: re-coating and "brown" always start from it).
+const SRC_META := "coat_source_material"
 
 
 static func names() -> Array:
@@ -45,7 +47,16 @@ static func apply(horse: Node, coat: String) -> int:
 		return 0
 	var spec: Dictionary = COATS.get(coat, COATS["brown"])
 	if coat == "brown" or not COATS.has(coat):
-		horse.set_meta("coat", "brown")        # the supplied look is the brown one: left exactly as it is
+		# the supplied look is the brown one: a horse coated before goes back to exactly its own materials
+		for mi in horse.find_children("*", "MeshInstance3D", true, false):
+			var back: MeshInstance3D = mi
+			if back.mesh == null:
+				continue
+			for s in back.mesh.get_surface_count():
+				var cur: Material = back.get_surface_override_material(s)
+				if cur is ShaderMaterial and cur.has_meta(SRC_META):
+					back.set_surface_override_material(s, cur.get_meta(SRC_META) as Material)
+		horse.set_meta("coat", "brown")
 		return 0
 	if _shader == null:
 		_shader = Shader.new()
@@ -57,8 +68,15 @@ static func apply(horse: Node, coat: String) -> int:
 			continue
 		for s in mesh_node.mesh.get_surface_count():
 			var src: Material = mesh_node.get_active_material(s)
+			# FIX THE SHIT 4 J7 (founder 2026-12-14, "arriving at Logan's lake it glitchy"): the trail coats its horse when it is built and
+			# again on the mount frame (G7). The second call read the coat shader the first one had put there - no texture, base white - so
+			# the horse under him rode in as a flat blown-out shape and turned back into a textured horse at the lake's hand-over. A coat
+			# is always made from the horse's OWN material, kept on the coat material, however many times it is applied.
+			if src is ShaderMaterial and src.has_meta(SRC_META):
+				src = src.get_meta(SRC_META) as Material
 			var mat := ShaderMaterial.new()
 			mat.shader = _shader
+			mat.set_meta(SRC_META, src)
 			var base := Color(1, 1, 1, 1)
 			if src is BaseMaterial3D:
 				var bm: BaseMaterial3D = src

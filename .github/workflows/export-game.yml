@@ -838,6 +838,11 @@ jobs:
           # The ride to Logan's Lake (fix pack 2026-10-27): Dude's horse, telegraphed bandits, UNHORSE, retry, the prebuilt lake hand-off.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_trail_test.tscn 2>&1 | tee lake-trail-tests.log
           grep -q 'EP2_LAKE_TRAIL: ALL PASS' lake-trail-tests.log || { echo "GATE_MISSING lake-trail-tests.log: EP2_LAKE_TRAIL: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-trail-tests.log | head -30; tail -8 lake-trail-tests.log; exit 1; }
+          # FIX THE SHIT 4 J7 (founder 12-14, "arriving at Logan's lake it glitchy"): at the shore the trail renders on the lake's own path (the desert's
+          # glow + adjustment fade out and switch off early, with the exposure matched), and a horse coated twice keeps its own texture
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_lake_arrival_test.tscn > lake-arrival-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-arrival-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' lake-arrival-tests.log | head -20; tail -8 lake-arrival-tests.log; exit 1; }
+          grep -q 'EP2_LAKE_ARRIVAL: 10 checks, 0 FAIL' lake-arrival-tests.log || { echo "GATE_MISSING lake-arrival-tests.log: EP2_LAKE_ARRIVAL: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' lake-arrival-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' lake-arrival-tests.log; then exit 1; fi
           # Desert -> Logan's Lake in one motion (founder 2026-11-07): no shore pause, a one-frame hand-over, water clearing by distance to Logan.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lake_seamless_test.tscn > lake-seamless-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-seamless-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-seamless-tests.log | head -40; tail -12 lake-seamless-tests.log; exit 1; }
           if grep -E '\[FAIL\]' lake-seamless-tests.log; then exit 1; fi

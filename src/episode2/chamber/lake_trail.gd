@@ -2383,6 +2383,11 @@ func restore_departure() -> void:
 		_adopted_town=null
 	if _road_survey != null: _road_survey.show()
 
+## J7: where on the lake blend the desert's post pass (glow + colour adjustment) goes off, and the exposure that keeps the frame the same
+## brightness across that switch in the GL compatibility renderer (measured: no-post at 0.66x exposure = post at 1x, white point 1).
+const POST_OFF_AT := 0.6
+const POST_PATH_MATCH := 0.66
+
 func _blend_lake_light() -> void:
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return
 	var blend: float=smoothstep(200.0,_route_total,_route_s)
@@ -2390,8 +2395,28 @@ func _blend_lake_light() -> void:
 	var target: Environment=_lake_reference._env_node.environment
 	for prop in ["ambient_light_color","fog_light_color"]:
 		env.set(prop,(_desert_env.get(prop) as Color).lerp(target.get(prop),blend))
-	for prop in ["ambient_light_energy","fog_density","fog_sun_scatter","fog_sky_affect","tonemap_exposure","tonemap_white","adjustment_saturation","adjustment_contrast"]:
+	for prop in ["ambient_light_energy","fog_density","fog_sun_scatter","fog_sky_affect"]:
 		env.set(prop,lerpf(float(_desert_env.get(prop)),float(target.get(prop)),blend))
+	# FIX THE SHIT 4 J7 (founder 2026-12-14: "The transition at arriving at Logan's lake it glitchy"): the desert grade renders through the
+	# post pass (glow + a colour adjustment); the lake has both OFF. The old blend lerped their values but left them on to the last metre,
+	# so the hand-over frame switched renderer path and the whole screen brightened ~22% at once. Measured in the GL compatibility renderer
+	# (the web build's): turning the post pass off brightens the frame even at neutral values; at the lake's white point the no-post frame
+	# matches the post frame at POST_PATH_MATCH x the exposure. So: glow, the adjustment and the white point reach the lake's values by
+	# POST_OFF_AT of the blend; there the post pass goes off with the exposure held at that match, and the exposure then eases up to the
+	# lake's own over the last stretch of road (~18 s at a canter) - nothing steps, at the switch or at the hand-over.
+	var early: float=clampf(blend/POST_OFF_AT,0.0,1.0)
+	var glow_to: float=float(target.glow_intensity) if target.glow_enabled else 0.0
+	env.glow_intensity=lerpf(float(_desert_env.glow_intensity),glow_to,early)
+	for prop in ["adjustment_saturation","adjustment_contrast","adjustment_brightness"]:
+		env.set(prop,lerpf(float(_desert_env.get(prop)),float(target.get(prop)) if target.adjustment_enabled else 1.0,early))
+	env.tonemap_white=lerpf(float(_desert_env.tonemap_white),float(target.tonemap_white),early)
+	var post_on: bool=blend<POST_OFF_AT or target.glow_enabled or target.adjustment_enabled
+	env.glow_enabled=_desert_env.glow_enabled and (target.glow_enabled or blend<POST_OFF_AT)
+	env.adjustment_enabled=_desert_env.adjustment_enabled and (target.adjustment_enabled or blend<POST_OFF_AT)
+	var exposure: float=lerpf(float(_desert_env.tonemap_exposure),float(target.tonemap_exposure),blend)
+	if not post_on and (_desert_env.glow_enabled or _desert_env.adjustment_enabled):
+		exposure*=lerpf(POST_PATH_MATCH,1.0,smoothstep(POST_OFF_AT,1.0,blend))
+	env.tonemap_exposure=exposure
 	var sky: ProceduralSkyMaterial=env.sky.sky_material
 	var start: ProceduralSkyMaterial=_desert_env.sky.sky_material
 	var finish: ProceduralSkyMaterial=target.sky.sky_material
