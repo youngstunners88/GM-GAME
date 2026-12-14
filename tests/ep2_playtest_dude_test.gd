@@ -333,8 +333,10 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 			if ridge._resolved: break
 			for bear in ridge.get_bears(): ridge.damage_bear(bear, 99)
 			for man in ridge.get_raiders(): ridge.damage_raider(man)
+			var pin: int = ridge.pinned_obstacle()             # J10: the river's boulders and the jam are shot apart as the crate fetches up
+			if pin >= 0: ridge.damage_obstacle(ridge.get_obstacles()[pin], 2)
 			ridge.step(1.0 / 30.0)
-			if ridge.get_gate() == gate and ridge._gate_cleared and gate < 2 and ridge.crate_s() >= ridge.river_s_of(RiverCoverChamber.EDDY_1 if gate == 0 else RiverCoverChamber.EDDY_2) - 0.2: break
+			if gate < 2 and ridge.get_gate() > gate: break     # J10: the next gate begins when the CRATE reaches it
 	# one world (2026-11-17): Utah has it; he walks home up the same ridge and the lake takes over on Logan's path
 	var pts: Array = RiverCoverChamber.RIDGE_POINTS
 	for i in range(pts.size() - 1, -1, -1):

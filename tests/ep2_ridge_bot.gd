@@ -32,7 +32,7 @@ func step(c: RiverCoverChamber, delta: float) -> void:
 			aim = t[0]
 			kind = t[1]
 	target_kind = kind
-	c.set_aim(kind in ["bear", "man", "watcher"])                   # down the sights for a shot, as a player does
+	c.set_aim(kind in ["bear", "man", "watcher", "block"])                   # down the sights for a shot, as a player does
 	var eye: Vector3 = p + Vector3(0, c.eye_height, 0)
 	if aim != Vector3.INF:
 		var to: Vector3 = aim - eye
@@ -48,7 +48,7 @@ func step(c: RiverCoverChamber, delta: float) -> void:
 				shots += 1
 	# walk (strafing in the look's own frame, so he can aim and walk at once); on his overlook he stands still to shoot (a steadier gun)
 	var d: Vector3 = Vector3(goal.x - p.x, 0, goal.z - p.z)
-	var holding: bool = kind in ["bear", "man", "watcher"] and d.length() < RiverCoverChamber.OVERLOOK_R
+	var holding: bool = kind in ["bear", "man", "watcher", "block"] and d.length() < RiverCoverChamber.OVERLOOK_R
 	if look_at_pool or d.length() < 0.6 or holding:
 		c.set_move_input(Vector2.ZERO)
 		if aim == Vector3.INF:
@@ -80,9 +80,8 @@ func _wanted(c: RiverCoverChamber) -> Vector3:
 		RiverCoverChamber.Beat.APPROACH, RiverCoverChamber.Beat.OVERLOOK:
 			return RiverCoverChamber.OVERLOOKS[0]
 		RiverCoverChamber.Beat.RUN:
+			# J10: the Shipment does not wait for him - each gate begins when the crate reaches it, and he goes to that gate's overlook
 			var g: int = maxi(c._gate, 0)
-			if c._gate_cleared and c._crate_s >= c._hold_s() - 0.05 and g < 2:
-				return RiverCoverChamber.OVERLOOKS[g + 1]
 			if c.armory.equipped != Ep2ArmoryState.BUFF:
 				# a short gun has no reach from the overlook: he keeps level with the Shipment along the ridge, as a player would
 				return ridge_point(c, c.ridge_s(c.river_point(c._crate_s)))
@@ -155,6 +154,15 @@ func _threat(c: RiverCoverChamber, p: Vector3) -> Array:
 		if score2 < best_score:
 			best_score = score2
 			best = [at, "man"]
+	# J10: the crate hung up on a boulder or the jam - break it (after whatever is on the crate or hooked to it)
+	var pin: int = c.pinned_obstacle()
+	if pin >= 0:
+		var o: Dictionary = c.get_obstacles()[pin]
+		var node: Node3D = o["root"]
+		var mid3: Vector3 = (node.global_transform if node.is_inside_tree() else node.transform) * (o["center"] as Vector3)
+		if mid3.distance_to(p) < 170.0 and -100.0 < best_score:
+			best_score = -100.0
+			best = [mid3, "block"]
 	for w in c._watchers:
 		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
 			continue
@@ -178,6 +186,7 @@ func _on_line(c: RiverCoverChamber, eye: Vector3, kind: String) -> bool:
 		"bear": hit = not c._bear_on_ray(eye, dir).is_empty()
 		"man": hit = not c._raider_on_ray(eye, dir).is_empty()
 		"watcher": hit = not c._watcher_on_ray(eye, dir).is_empty()
+		"block": hit = not c._obstacle_on_ray(eye, dir).is_empty()
 	if not hit:
 		return false
 	var target_t: float = c._ray_t

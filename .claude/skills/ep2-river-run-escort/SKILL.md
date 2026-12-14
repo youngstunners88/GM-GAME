@@ -15,7 +15,21 @@ them to brake them and we can have one point where wood has been placed across t
 shot." History: G10 (12-09), H12 (12-12, `92530c7c`, gate `ep2_ridge_persists_test` - kept bears coming *between* gates, but the
 waves are still released per gate).
 
-## What is wrong today (verify in `src/episode2/chamber/river_cover.gd`)
+## Implemented 2026-12-14 (J10, not founder-verified)
+- `GATE_AT` + `_gate_start_s(g)`: gate g begins when the CRATE reaches its river point; `gate_log` records [gate, crate s, his position].
+  The old `_tick_run` "drop to the next ledge overlook" trigger and the eddy waits are gone; `_hold_s()` = the next standing block, else
+  the dock (DOCK still needs the last wave down: Utah does not work the crane under fire).
+- `OBSTACLES` [kind, river z, hits]: boulders at z 50 / 166 / 221 (6 hits, two fixed flank rocks close the gap) and the jam at z 107 (8).
+  `_build_obstacles`, `damage_obstacle` (Sharps 2), `_obstacle_stage`, `_break_obstacle`, `_restore_obstacles_after` (a retry replays
+  its gate), `_obstacle_on_ray` (NOT in `shot_line`: that list is permanent). Sounds `rock_hit` / `rock_break`
+  (`tools/ep2_audio/synth_river_hits.py rock_hit rock_break`).
+- `attack_log` (per second: bears swimming at / on the crate + hooked rafts + every arrow, round and swipe at him).
+- `tests/ep2_ridge_bot.gd` follows the gate's overlook and shoots a pinned block ("block" target).
+- Gate `tests/ep2_river_run_escort_test` (13 checks; the overlook-trigger mutation fails 6). Board `docs/captures/fix-the-shit-4/j10/`.
+- Q-J10 (default built): the waves stay per stretch of river (released by the Shipment, not all at once at launch: ~20 bears stepping
+  from the first second would cost frame time); the director fills between them.
+
+## What was wrong (verify in `src/episode2/chamber/river_cover.gd`)
 The structure is gate-indexed: `GATE_NAMES` (LAUNCH POOL, THE BEND, DOCK APPROACH), `WAVES := [4, 7, 6]`, `_tick_activation`,
 `_spawn_far_bank_and_rafts(g)`, `_spawn_ridge_bear(g)`. Anything keyed on `g` that is triggered by **the player's** position or
 overlook is the fault. Map every spawn/activation trigger first: what fires it (player position, Shipment progress, timer)?

@@ -677,6 +677,12 @@ jobs:
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_ridge_persists_test.tscn > ridge-persists-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-persists-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|run:' ridge-persists-tests.log | head -20; tail -8 ridge-persists-tests.log; exit 1; }
           grep -q 'EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL' ridge-persists-tests.log || { echo "GATE_MISSING ridge-persists-tests.log: EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-persists-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-persists-tests.log; then exit 1; fi
+          # J10 FIX THE SHIT 4 (founder 2026-12-14 "It needs to be continuous ... the rocks ... block the shipment ... wood ... across the river"): with him parked
+          # on the launch overlook the Shipment still reaches the dock (each gate begins where the CRATE is), something attacks in every 10 s, and it stops at
+          # every boulder and the log jam until they are shot apart (6 rounds, the jam 8, the Sharps counts 2)
+          timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_river_run_escort_test.tscn > river-run-escort-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc river-run-escort-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|parked run' river-run-escort-tests.log | head -20; tail -8 river-run-escort-tests.log; exit 1; }
+          grep -q 'EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL' river-run-escort-tests.log || { echo "GATE_MISSING river-run-escort-tests.log: EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' river-run-escort-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' river-run-escort-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi

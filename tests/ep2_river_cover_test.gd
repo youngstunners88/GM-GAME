@@ -94,6 +94,24 @@ func _kill_river_bears(c: RiverCoverChamber) -> void:
 		c.damage_raider(m)
 
 
+## J10: shoot apart whatever block holds the crate right now (the round count is the escort gate's; here it is only cleared).
+func _break_block(c: RiverCoverChamber) -> void:
+	var pin: int = c.pinned_obstacle()
+	if pin >= 0:
+		var o: Dictionary = c.get_obstacles()[pin]
+		while not bool(o["broken"]):
+			c.damage_obstacle(o, 2)
+
+
+## Step until `cond` holds (or `limit` seconds), clearing the river's blocks as the crate fetches up against them.
+func _advance_until(c: RiverCoverChamber, cond: Callable, limit: float) -> void:
+	var t: float = 0.0
+	while t < limit and not cond.call():
+		_break_block(c)
+		_advance(c, 0.1)
+		t += 0.1
+
+
 func _wave_out(c: RiverCoverChamber, n: int) -> void:
 	for i in 80:                                     # until the whole wave has come off the banks (3 s apart)
 		c._crate_board = 0.0                         # this helper only counts the wave: boarding has its own test below
@@ -181,43 +199,47 @@ func _test_full_run() -> void:
 	var s0: float = c.crate_s()
 	_advance(c, 3.0)
 	check("he can see it move: the crate drifts downstream", c.crate_s() > s0 + 1.0, "%.1f -> %.1f" % [s0, c.crate_s()])
-	# gate 1: four swimmers and a bow bear on the far bank, then the eddy waits for him on the bend ledge
+	# gate 1: four swimmers and a bow bear on the far bank; then (J10) the river's first boulder holds the crate - nothing waits for him
 	_wave_out(c, 5)
 	check("gate 1 brings its wave off the banks (4 swimmers, 1 archer)", _wave_bears(c).size() == 5, str(_wave_bears(c).size()))
 	check("...and a raft of Hammer's men comes down behind the crate", c.get_rafts().size() == 1 and c.get_raiders().size() == 2)
 	_kill_river_bears(c)
 	_advance(c, 70.0)
-	var eddy1: float = c.river_s_of(RiverCoverChamber.EDDY_1)
-	check("cleared, the crate drifts to the eddy before the bend and waits there for him", absf(c.crate_s() - eddy1) < 0.2 and c.get_gate() == 0,
-		"%.1f vs %.1f" % [c.crate_s(), eddy1])
+	var rock0: Dictionary = c.get_obstacles()[0]
+	check("cleared, the crate drifts down and fetches up against the first boulder (the river holds it, not a wait for him)",
+		c.pinned_obstacle() == 0 and absf(c.crate_s() - float(rock0["stop_s"])) < 0.2 and c.get_gate() == 0, "%.1f vs %.1f" % [c.crate_s(), float(rock0["stop_s"])])
 	var ridge_bear: Dictionary = {}
 	for b in _wave_bears(c):
 		if bool(b["ridge"]): ridge_bear = b
 	check("...a bear comes up the path on the way down to the next ledge (the ground scrape)", not ridge_bear.is_empty())
 	if not ridge_bear.is_empty():
 		c.damage_bear(ridge_bear, 99)
+	_advance_until(c, func() -> bool: return c.get_gate() == 1, 90.0)
+	check("the boulder shot apart, the crate goes on and GATE 2/3 THE BEND begins when IT reaches the bend's stretch (he is still on the first overlook)",
+		c.get_gate() == 1 and "GATE 2/3" in str(c.get_hud().objective) and c._player_pos.distance_to(RiverCoverChamber.OVERLOOKS[0]) < 0.01)
 	_stand(c, RiverCoverChamber.OVERLOOKS[1])
-	_advance(c, 0.5)
-	check("on the bend ledge overlook the crate moves on: GATE 2/3 THE BEND", c.get_gate() == 1 and "GATE 2/3" in str(c.get_hud().objective))
 	_wave_out(c, 14)
 	var river_bears: int = 0
 	for b in _wave_bears(c):
 		if not bool(b["ridge"]): river_bears += 1
 	check("the bend is the densest gate (7 more swimmers, 2 archers)", river_bears == 14, str(river_bears))
 	_kill_river_bears(c)
-	_advance(c, 70.0)
+	_advance(c, 20.0)
+	check("the log jam across the bend holds the crate until it is shot through", c.pinned_obstacle() == 1 and c.get_gate() == 1)
 	for b in _wave_bears(c):
 		if bool(b["ridge"]): c.damage_bear(b, 99)
 	check("Utah is not on the river before the dock approach is clear", not c.utah_visible())
+	_advance_until(c, func() -> bool: return c.get_gate() == 2, 150.0)
 	_stand(c, RiverCoverChamber.OVERLOOKS[2])
 	_advance(c, 0.5)
-	check("on the dock ledge: GATE 3/3 DOCK APPROACH", c.get_gate() == 2 and "GATE 3/3" in str(c.get_hud().objective))
+	check("the crate reaches the dock approach: GATE 3/3 DOCK APPROACH", c.get_gate() == 2 and "GATE 3/3" in str(c.get_hud().objective))
 	check("Rich has come down to the dock to watch the last gate (founder 2026-11-15)", c.get_rich() != null and c.get_rich().visible and c.rich_state() != "")
 	check("...and Utah comes out WITH him: they wait for the last gate together (F10, founder 2026-12-06)", c.utah_visible())
 	_wave_out(c, 22)
 	_kill_river_bears(c)
 	var dock_wait: int = 0
 	while c.hoist_state().is_empty() and dock_wait < 1800:
+		_break_block(c)
 		_advance(c, 1.0 / 30.0)
 		dock_wait += 1
 	check("the dock approach clear, Utah walks out onto the lower dock", c.utah_visible() and c.get_beat_name() == "DOCK")
@@ -285,7 +307,7 @@ func _test_tipped_and_downed() -> void:
 	_stand(c, on_way_down)                            # down the path towards the bend ledge, into the ledge bear's range
 	_advance(c, 25.0)                                 # he stands still and lets it at him
 	# founder 2026-11-06: downed AFTER the gate's wave is down must not send the crate back upstream to the launch pool
-	check("downed after the gate is cleared: the crate stays waiting in the eddy, never jumps upstream", c.crate_s() >= eddy_s - 0.01,
+	check("downed after the gate is cleared: the crate stays where the river holds it, never jumps upstream", c.crate_s() >= eddy_s - 0.01,
 		"eddy %.1f now %.1f" % [eddy_s, c.crate_s()])
 	check("downed on the ridge: back to the current gate's overlook with full hearts, the crate not soft-locked", c.get_downs() > downs
 		and c.get_health() == 3 and c.get_gate() == 0, "downs %d health %d gate %d" % [c.get_downs(), c.get_health(), c.get_gate()])
