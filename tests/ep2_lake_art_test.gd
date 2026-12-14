@@ -59,9 +59,18 @@ func _ready() -> void:
  c.armory.purchase_river_gear("btc")
  c._player_pos=c.STAGING_MARK+Vector3(-1,0,0)
  c._advance_to(c.Beat.STAGE)
+ c._look_yaw=PI*.5
  c.start_rig()
  var check_once_moored:=true
- advance(c,7)
+ # H6: the push is his own now - he leans the crate in, there is no 7.5 s scripted shot
+ c.set_move_input(Vector2(0,1))
+ var leaned:=0.0
+ while not c.staging_complete() and leaned<12.0:
+  advance(c,.1); leaned+=.1
+  if c.push_state()!=c.Push.STEP_IN and c.push_state()!=c.Push.HANDS_ON: c.set_move_input(Vector2.ZERO)
+ c.set_move_input(Vector2.ZERO)
+ check("he leans the Shipment into the water himself", c.staging_complete())
+ advance(c,max(0.0,7.0-leaned))
  check("Logan waits through the shipment launch before departing", b.state==b.State.MOORED)
  advance(c,2)
  # F2: his handoff line is now his recorded take (about 7 s, was a 3.2 s caption), and he finishes speaking before he walks to the boat.

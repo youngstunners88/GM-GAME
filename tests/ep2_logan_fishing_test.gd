@@ -70,7 +70,12 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	c.armory.purchase_river_gear("btc")
 	c._player_pos = c.STAGING_MARK + Vector3(-1, 0, 0)
 	c._advance_to(c.Beat.STAGE)
+	c._look_yaw = PI * 0.5
 	c.start_rig()
+	# H6: he leans the Shipment in himself (no scripted shot)
+	c.set_move_input(Vector2(0, 1))
+	_until(c, func(): return c.push_state() == c.Push.SHOVED or c.staging_complete(), 12.0)
+	c.set_move_input(Vector2.ZERO)
 	check("Logan rows out", _until(c, func(): return b.state == b.State.ROW, 40.0))
 	check("the rod stays visible, stowed, the whole row", b._rod.visible and b._rod_raise == 0.0)
 	_until(c, func(): return b.state == b.State.SETTLE, 30.0)

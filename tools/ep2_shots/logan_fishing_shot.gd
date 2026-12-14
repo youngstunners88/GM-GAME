@@ -49,7 +49,12 @@ func _settle_shots(b: Ep2LoganSkiff) -> void:
 	c.armory.purchase_river_gear("btc")
 	c._player_pos = c.STAGING_MARK + Vector3(-1, 0, 0)
 	c._advance_to(c.Beat.STAGE)
+	c._look_yaw = PI * 0.5
 	c.start_rig()
+	c.set_move_input(Vector2(0, 1))
+	while c.pushing():
+		c.step(1.0 / 30.0)
+	c.set_move_input(Vector2.ZERO)
 	while b.state != b.State.SETTLE:
 		c.step(1.0 / 30.0)
 	var marks := {0: "s0-last-stroke", 21: "s1-blades-up", 50: "s2-oars-shipped", 80: "s3-hands-on-rod", 115: "s4-rod-up", 140: "s5-casting", 180: "s6-fishing"}

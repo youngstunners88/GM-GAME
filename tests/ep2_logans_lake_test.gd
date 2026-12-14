@@ -88,7 +88,8 @@ func _ready() -> void:
 	c._hud.search_requested.emit()
 	check("[E] puts his hands on the crate and locks out a second grab", c._cargo == shipment and not c.start_rig() and c.staging_count() == 1)
 	var lost: int = 0
-	advance(c, 0.6)
+	check("stepping up to the crate is a short walk, not a slide", c._step_time <= 1.4, "%.2f s" % c._step_time)
+	advance(c, c._step_time + 0.1)
 	var arms: Ep2PushArms = c._cargo_hands as Ep2PushArms
 	var eye_at: Vector3 = c.get_player_position() + Vector3(0, c.eye_height, 0)
 	check("he stepped up behind the crate and both hands are on its rope", c.pushing() and arms != null and arms.visible
