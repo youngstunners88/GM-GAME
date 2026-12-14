@@ -90,13 +90,14 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	var points: PackedVector3Array=smooth(POINTS,1.5)
 	var arc: Array[float]=[0.0]
 	for i in range(1,points.size()):arc.append(arc[-1]+points[i].distance_to(points[i-1]))
-	var visible_points := PackedVector3Array()
-	for i in points.size():
-		if arc[i]<=arc[-1]-82:visible_points.append(points[i])
+	# J13 (founder 2026-12-14, "the path is not visible"): the road runs all the way to the lake's mouth. It used to stop 82 m short and
+	# leave the last stretch to the lake's ground path, which ran straight south while the trail bends west - riding out of the lake he
+	# was on grass within seconds. The lake's path south of its mouth now follows this centre line too (lake_ground.gdshader trail_cx).
+	var visible_points := points
 	# Founder 2026-11-04: "after Hammer's men the land must slowly transition into lush greenery". The road sheds its dust with the land, from the
 	# end of the first ambush (lake_trail BANDIT_SPECS) to the last of the second. The town's return road is the desert's: its own material.
 	var trail_mat: ShaderMaterial=mat.duplicate() as ShaderMaterial
-	var drawn: float=arc[-1]-82.0
+	var drawn: float=arc[-1]
 	trail_mat.set_shader_parameter("green_from",GREEN_FROM_S/drawn)
 	trail_mat.set_shader_parameter("green_to",GREEN_TO_S/drawn)
 	ribbon(root,visible_points,5.8,trail_mat,.022).name="LakeTrail"

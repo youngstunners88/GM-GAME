@@ -45,6 +45,24 @@ Run it for: every room pair in `world_routes.gd` both ways, each mount/dismount 
 arrivals (J7), the ridge return, and the auction road legs. Write a gate (`tests/ep2_world_is_one_place_test.gd`) from the
 numeric parts so CI holds it; mutation-check it against today's J13 bug before fixing.
 
+## Implemented (J13, 2026-12-14)
+- Probe: `tools/ep2_shots/world_one_place_probe.tscn` (`case=lake_mount`: the founder's moment, frames + `HANDOVER` lines with the
+  jump measured in the LAKE's frame; `case=auction_hall`: the J15 hall view reached the way he rides it).
+- Gate: `tests/ep2_world_is_one_place_test.tscn` (in CI). Rides lake -> fresh trail -> lake -> retained trail (with an approach copy)
+  -> auction road at the fork -> trail, and asserts per hand-over: no jump (<= one frame of his pace, in the lake frame), no turn,
+  one Logan and it is the lake's own node in the same pose, the objective carries on, the drawn road under him for 8 s, the lake's
+  visuals behind him. Mutation: today's master fails 17 of 28.
+- What was wrong, so it is never rebuilt: (1) a trail built fresh at its lake end left the lake parked in its own world - nothing
+  behind him; the trail now BORROWS the lake's real visuals (`LakeTrailChamber.adopt_lake/return_lake`, wired in
+  `Ep2SessionRoot._enter_chamber_chained` and `Ep2WorldRoutes.travel`) and hides its approach copy (`preview_lake`) while it does -
+  Logan is owned by the lake room alone; (2) the trail's road stopped 82 m short of the lake, and the lake's ground path ran
+  straight south while the trail bends west: the road now runs to the mouth and `lake_ground.gdshader` follows `trail_cx`;
+  (3) every placement snapped him (2 m from the trail's end, the fork's centre line): `LakeTrailChamber._place_on_route` lays his
+  real position onto the route instead; (4) the ride-in's "Bandits!" objective and "Logan waits at the shore" fired on a ride OUT
+  / a second ride in.
+- Not yet probed (do these next with the same probe): town <-> trail (Dude's), woods <-> town, lake <-> ridge (both ways, mounted),
+  the stable mount point.
+
 ## Fix patterns (in order of preference)
 1. **Do not swap what he can see.** Build the next room behind the current one (`ep2-no-blackouts`) and keep shared things
    (the road, the trail fork, Logan, the skiff) as ONE node owned by the session, re-parented, never rebuilt.

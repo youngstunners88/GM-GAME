@@ -78,6 +78,17 @@ static func trail_centre_x(z: float) -> float:
 	var i1: int = mini(i0 + 1, _trail_cx.size() - 1)
 	return lerpf(_trail_cx[i0], _trail_cx[i1], f - float(i0))
 
+## J13: the trail's centre x for z = TRAIL_CX_Z0 .. TRAIL_CX_Z0 + TRAIL_CX_N - 1 (one per metre, lake frame), for lake_ground.gdshader:
+## the lake's drawn path south of its mouth follows the trail he rides, not a straight line off into the grass.
+const TRAIL_CX_Z0 := -140.0
+const TRAIL_CX_N := 130
+static func trail_cx_table() -> PackedFloat32Array:
+	var t := PackedFloat32Array()
+	t.resize(TRAIL_CX_N)
+	for i in TRAIL_CX_N:
+		t[i] = trail_centre_x(TRAIL_CX_Z0 + float(i))
+	return t
+
 ## 1 on the trail's flat, 0 off its banks (and anywhere north of the mouth).
 static func trail_cut(x: float, z: float) -> float:
 	if z > TRAIL_CUT_FROM_Z:

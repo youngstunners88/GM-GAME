@@ -348,6 +348,8 @@ func _enter_chamber_chained(segment: int) -> void:
 		c.adopt_lake(old)                                  # the lake he just walked out of stays behind him
 	if c is AuctionRoadChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)                                  # ...and behind him on the road to the auction (founder 2026-11-22: no teleport)
+	if c is LakeTrailChamber and old is LogansLakeChamber:
+		c.adopt_lake(old)                                  # J13: ...and at the trail's lake end when the trail is built fresh from the shore
 	if c is AuctionRoadChamber and old is LakeTrailChamber:
 		c.adopt_trail(old)                                 # off the lake trail at the fork (C7): the trail stays behind him, where it is
 	if adopt_town:

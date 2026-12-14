@@ -4,6 +4,8 @@ uniform sampler2D forest_floor : source_color, filter_linear_mipmap, repeat_enab
 uniform sampler2D gravel_tex : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D gravel_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform float clip_z = 100000.0;
+// J13: the trail's centre x per metre of z from -140 (Ep2LakeLandform.trail_cx_table); south of the mouth the path follows it.
+uniform float trail_cx[130];
 varying vec3 world_pos;
 varying float slope;
 void vertex(){world_pos=VERTEX;slope=1.0-abs(NORMAL.y);}
@@ -14,7 +16,14 @@ void fragment(){
  vec2 p=world_pos.xz;
  vec3 floor_col=texture(forest_floor,p*0.24).rgb;
  vec3 stone=texture(gravel_tex,p*0.35).rgb;
- float path=(1.0-smoothstep(.8,1.9,abs(p.x+8.0+sin(p.y*0.12)*0.25)))*(1.0-smoothstep(65.0,70.0,p.y));
+ float cx=-8.0-sin(p.y*0.12)*0.25;
+ if(p.y<-12.0){
+  float f=clamp(p.y+140.0,0.0,128.999);
+  int i0=int(floor(f));
+  float tc=mix(trail_cx[i0],trail_cx[i0+1],fract(f));
+  cx=mix(cx,tc,smoothstep(-12.0,-16.0,p.y));
+ }
+ float path=(1.0-smoothstep(.8,1.9,abs(p.x-cx)))*(1.0-smoothstep(65.0,70.0,p.y));
  float spur=(1.0-smoothstep(.8,1.7,abs(p.y-13.0)))*smoothstep(-29.0,-27.0,p.x)*(1.0-smoothstep(-12.0,-9.0,p.x));
  path=max(path,spur*.9);
  float wet=1.0-smoothstep(-0.18,0.08,world_pos.y);

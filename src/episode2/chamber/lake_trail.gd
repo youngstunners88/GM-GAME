@@ -1031,7 +1031,13 @@ func _on_setup() -> void:
 		# New Fixes C7: built fresh for a run loaded at the lake (no trail in the world yet) and walked into from the shore - he starts at
 		# the trail's lake end, as a ridden return from the lake does (world_routes.travel), and rides back down towards the fork.
 		set_return_mounted(bool(handoff.get("lake_riding", false)))
-		_place_at_distance(_route_total - 2.0)
+		if handoff.has("ridge_from"): place_from_lake(handoff.ridge_from)
+		else: _place_at_distance(_route_total - 2.0)
+		# J13: he is riding AWAY from the lake - the ride-in's "Bandits!" line and objective (route_s >= 94) belong to the ride in, not to
+		# the first frame at the shore; the lake's own objective carries on unchanged across the line.
+		_first_ambush_said = true
+		if _hud != null:
+			_hud.objective = "Ride back down the trail · the auction road forks off it, signposted."
 		_look_yaw = wrapf(float(handoff.get("yaw", _travel_yaw)) + lake_transform().basis.get_euler().y, -PI, PI)
 
 
@@ -1154,6 +1160,32 @@ func _sync_route_pose(delta: float) -> void:
 func _place_at_distance(distance: float) -> void:
 	_in_departure_area = distance < 60.0
 	_route_s = clampf(distance, 0.0, _route_total)
+	_sync_route_pose(0.0)
+
+
+## J13 (founder 2026-12-14, "we teleport"): out of the lake he goes on from exactly where he is - the lake position (lake frame) is put
+## through lake_transform() and laid onto the trail's last stretch (distance along it + his lane), instead of a fixed 2 m from the end.
+func place_from_lake(lake_pos: Vector3) -> void:
+	_place_on_route(lake_transform() * lake_pos, _route_total - 40.0, _route_total)
+
+
+## Lays a trail-frame point onto the route between s0 and s1: the nearest distance along it and his lane (unclamped to the lane, which
+## _move_player eases him onto), so a hand-over puts him exactly where he stands (J13).
+func _place_on_route(at: Vector3, s0: float, s1: float) -> void:
+	var best_s: float = clampf(s1, 0.0, _route_total)
+	var best_d: float = INF
+	var probe_s: float = clampf(s0, 0.0, _route_total)
+	while probe_s <= minf(s1, _route_total):
+		var c: Vector3 = _route_sample(probe_s)[0]
+		var d: float = Vector2(c.x - at.x, c.z - at.z).length()
+		if d < best_d:
+			best_d = d
+			best_s = probe_s
+		probe_s += 0.05
+	_place_at_distance(best_s)
+	var right := Vector3(-cos(_travel_yaw), 0.0, sin(_travel_yaw))
+	# not clamped to the lane: he may leave the lake a few metres off the path's centre, and _move_player eases him onto it (LANE_SETTLE)
+	_lane = clampf((at - (_route_sample(best_s)[0] as Vector3)).dot(right), -8.0, 8.0)
 	_sync_route_pose(0.0)
 
 
@@ -1353,7 +1385,9 @@ func _begin_shore() -> void:
 	_shore_dismount = 0.0
 	_advance_to(Beat.SHORE)
 	_say_trail_line("trail_lb_lake")
-	if _hud != null:
+	# J13: the arrival text is for the FIRST ride in. Riding back into a lake already in the world (Logan out fishing after day-88), the
+	# lake's own objective carries on across the line instead of "Logan waits at the shore".
+	if _hud != null and not _lake_still_parked():
 		_hud.objective = ("Logan's Lake. You made it on foot; Logan waits at the shore." if not _mounted else
 			("Logan's Lake. The horse drinks; Logan waits at the shore." if armory.horse_is_sound() else "Logan's Lake. The horse is shot and will not drink; Logan waits at the shore."))
 
@@ -2041,13 +2075,10 @@ func preview_road(room: Node) -> void:
 ## Back off the auction road onto the trail at the fork (world_routes, after travel()): on the branch's side of the lane where he came off
 ## the road, not at Dude's departure area where travel() puts a rider by default.
 func from_auction_fork(p: Vector3) -> void:
+	# J13 (one world): exactly where he stands, laid onto the trail around the fork - it used to snap him to the fork's centre line
+	# (FORK_S, lane clamped to FORK_LANE): 4.85 m in one frame, measured (tests/ep2_world_is_one_place_test).
+	_place_on_route(Vector3(p.x, 0.0, p.z), Ep2LakeRoad.FORK_S - 25.0, Ep2LakeRoad.FORK_S + 25.0)
 	_in_departure_area = false
-	_place_at_distance(Ep2LakeRoad.FORK_S)
-	var right := Vector3(-cos(_travel_yaw), 0.0, sin(_travel_yaw))
-	var centre: Vector3 = Ep2LakeRoad.fork_point()
-	_lane = clampf((p - centre).dot(right), -FORK_LANE, FORK_LANE)
-	_player_pos = centre + right * _lane
-	_player_pos.y = 0.0
 
 
 func take_fork() -> void:
@@ -2245,6 +2276,67 @@ func preview_lake(room: Node3D) -> void:
 			_sand_material.set_shader_parameter("lake_visible",true)
 			_ecotone_material.set_shader_parameter("lake_visible",true)
 		break # one new root per frame; late streamed children are not lost
+
+## J13 (founder 2026-12-14, "the path is not visible ... Logan is standing when we turn around"): the REAL lake he rode out of stands
+## at the trail's lake end, not a copy taken earlier and not nothing. Ep2SessionRoot / Ep2WorldRoutes lend its visuals here whenever this
+## trail is the live room and the lake is parked (as the ridge and the auction road already do), so the shore, its path, the cabin, the
+## horse he left drinking and Logan himself - sitting in his skiff, fishing, whatever the lake's own Ep2LoganSkiff says - are the very
+## nodes he just saw. The approach copy (preview_lake) steps aside while the real one is here. One owner for Logan: the lake room.
+var _lake_lent_from: Node3D
+var _lake_lent_root: Node3D
+var _lake_lent_visuals: Node3D
+var _lake_lent_horse: Node3D
+
+func adopt_lake(lake: Node3D) -> void:
+	var visuals: Node3D = lake.get("_visuals")
+	if visuals == null or _lake_lent_root != null:
+		return
+	_lake_lent_from = lake
+	_lake_reference = lake                        # the light, the water clarity and the shore pace read the real lake too
+	_lake_lent_root = Node3D.new()
+	_lake_lent_root.name = "LakeBehindReal"
+	_lake_lent_root.transform = lake_transform()
+	_visuals.add_child(_lake_lent_root)
+	visuals.reparent(_lake_lent_root, false)
+	visuals.transform = Transform3D.IDENTITY
+	_lake_lent_visuals = visuals
+	if not bool(lake.get("_riding")):
+		_lake_lent_horse = lake.get("_horse")
+		if _lake_lent_horse != null and _lake_lent_horse.get_parent() != visuals:
+			_lake_lent_horse.reparent(visuals, false)   # a horse he left at the water stays at the water
+		else:
+			_lake_lent_horse = null
+	if _lake_preview != null:
+		_lake_preview.visible = false
+	if _sand_material != null: _sand_material.set_shader_parameter("lake_visible", true)
+	if _ecotone_material != null: _ecotone_material.set_shader_parameter("lake_visible", true)
+
+
+## Back into the lake (Ep2WorldRoutes.travel) or the trail put away: the lake's own visuals go home, untouched.
+func return_lake() -> void:
+	if _lake_lent_root == null:
+		return
+	if is_instance_valid(_lake_lent_from) and is_instance_valid(_lake_lent_visuals):
+		_lake_lent_visuals.reparent(_lake_lent_from, false)
+		_lake_lent_visuals.transform = Transform3D.IDENTITY
+		if _lake_lent_horse != null and is_instance_valid(_lake_lent_horse):
+			_lake_lent_horse.reparent(_lake_lent_from, false)
+	_lake_lent_horse = null
+	_lake_lent_from = null
+	_lake_lent_visuals = null
+	_lake_lent_root.queue_free()
+	_lake_lent_root = null
+	if _lake_preview != null:
+		_lake_preview.visible = true
+	elif _sand_material != null:
+		_sand_material.set_shader_parameter("lake_visible", false)
+		_ecotone_material.set_shader_parameter("lake_visible", false)
+
+
+## True while the real lake is lent to this trail.
+func has_real_lake() -> bool:
+	return _lake_lent_root != null
+
 
 var _adopted_town: Node3D
 func adopt_departure(town: Node3D, woods: Node3D = null) -> void:

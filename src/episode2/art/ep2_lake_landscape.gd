@@ -44,6 +44,7 @@ func build_ground(parent: Node3D) -> void:
 	# Founder 2026-11-04: "There mustn't be desert sand by the edge of the water". This was the desert's own texture, on every wet edge and slope.
 	m.set_shader_parameter("gravel_tex", load("res://src/episode2/assets/textures/tex_gravel.jpg"))
 	m.set_shader_parameter("gravel_normal", load(BARK_N))
+	m.set_shader_parameter("trail_cx", Ep2LakeLandform.trail_cx_table())   # J13: the path south of the mouth is the trail's own line
 	mi.material_override = m
 	root.add_child(mi)
 

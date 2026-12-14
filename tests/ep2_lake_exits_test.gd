@@ -153,7 +153,9 @@ func _fork_and_back(s: Ep2SessionRoot, trail: LakeTrailChamber, label: String) -
 	if road == null:
 		return trail
 	var back: Node = await _go(s, road, road.at(AuctionRoadChamber.TRAIL_BACK_S - 8.0), "%s: back up the auction road" % label)
-	check("%s: the road hands him back to the same trail at its fork" % label, back == trail and absf(trail._route_s - Ep2LakeRoad.FORK_S) < 2.0)
+	# J13 (one world): he lands where he stands, inside the fork's reach - no longer snapped to the fork's exact distance (a 4.85 m jump)
+	check("%s: the road hands him back to the same trail at its fork (s %.1f, fork %.1f)" % [label, trail._route_s, Ep2LakeRoad.FORK_S],
+		back == trail and absf(trail._route_s - Ep2LakeRoad.FORK_S) < LakeTrailChamber.FORK_REACH)
 	return trail
 
 

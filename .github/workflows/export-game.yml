@@ -486,6 +486,10 @@ jobs:
           timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
           grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' arm-elbow-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J13: one world across the lake <-> trail line (no jump, the path under him, the real lake and Logan behind him)
+          timeout 900 "$GODOT_BIN" --headless --path . res://tests/ep2_world_is_one_place_test.tscn > one-place-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-place-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; tail -8 one-place-tests.log; exit 1; }
+          grep -q 'EP2_WORLD_IS_ONE_PLACE: [0-9]* checks, 0 FAIL' one-place-tests.log || { echo "GATE_MISSING one-place-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' one-place-tests.log; then exit 1; fi
           # Actual skinned paw contacts throughout reading/draw/release, plus
           # the deterministic actor clock and Bull's grip-preserving recoil.
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_character_motion_test.tscn 2>&1 | tee character-motion-tests.log
