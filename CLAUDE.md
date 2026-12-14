@@ -372,6 +372,13 @@ SHIP EVERYTHING. Every change is committed, pushed and shipped to master via
 `scripts/ship-to-master.sh`, every time. No gate votes block a ship, and none are
 reported to the founder. Keep replies to the founder short (token budget).
 
+**NEVER ASK TO SHIP (founder, 2026-12-14, explicit).** The founder has approved, for every
+session and every branch: commit, push the working branch, open the PR, merge master in and run
+`scripts/ship-to-master.sh` once the gates pass. Do it at the end of every verified change.
+**Never end a turn with "Want me to merge/ship X?"** — asking is itself a breach of this rule, and a
+"yes" given for one branch is not needed again for the next. Still never force-push master, never
+bypass the front-page lock or the security sentinel, and say "live" only after the itch deploy proof.
+
 ## ⭐ NFT RULE (founder, 2026-10-04)
 Six soulbound NFTs: per stage one for defeating the boss, one for passing the protocol test. Issuance date/time is recorded on
 **ICP** (canister clock) and shown only after the canister confirms it. One contract for game + canister + smokegame.win:
