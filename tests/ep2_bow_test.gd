@@ -152,36 +152,38 @@ func _ready() -> void:
 
 
 func _arm_checks(vm: Ep2Viewmodel, cam: Camera3D, when: String, string_hand: bool) -> void:
+	# J16 (FIX THE SHIT 4, founder 2026-12-14 "he never has sleeves and you still gave him poles ... the bow and arrow"; the hold from his
+	# 12-13 archery video): HIS glove on the grip and one straight braced bare arm leaving the frame bottom-left; the drawing forearm leaves the
+	# frame on the right behind the hand. No elbow, no upper arm, no sleeve in view (the H11 bent sleeves and the 12-13 bent arms are gone).
 	var view: Node3D = vm.rifle
 	var inv: Transform3D = cam.global_transform.affine_inverse()
-	var parts: Array = ["BowForearm", "BowElbow", "BowUpperArm"]
-	var ok: bool = true
-	for n in parts:
-		ok = ok and view.get_node_or_null(n) != null and (view.get_node(n) as Node3D).visible
-	check("%s the bow arm is a forearm, an elbow and an upper arm" % when, ok)
-	if not ok:
+	var bow_arm: Node3D = view.find_child("BowArm", true, false) as Node3D
+	var lg: Node3D = bow_arm.get_node_or_null("GunHandLeft") as Node3D if bow_arm != null else null
+	var la: MeshInstance3D = lg.get_node_or_null("ForearmSkin") as MeshInstance3D if lg != null else null
+	check("%s the bow hand is his glove with his bare forearm (no sleeve)" % when, la != null and la.visible
+		and view.get_node_or_null("BowForearm") == null and view.get_node_or_null("BowUpperArm") == null)
+	if la == null:
 		return
-	var fore: Node3D = view.get_node("BowForearm")
-	var upper: Node3D = view.get_node("BowUpperArm")
-	var f0: Vector3 = inv * (view.global_transform * Vector3(fore.get_meta("from")))
-	var f1: Vector3 = inv * (view.global_transform * Vector3(fore.get_meta("to")))
-	var u1: Vector3 = inv * (view.global_transform * Vector3(upper.get_meta("to")))
-	check("%s the bow forearm is a forearm's length, not a pole (<= 0.25 m)" % when, f0.distance_to(f1) <= 0.25, "%.3f m" % f0.distance_to(f1))
-	check("%s the bow (left) arm runs to his LEFT shoulder" % when, u1.x < -0.05 and u1.z > -0.3, str(u1))
-	var deg: float = float(view.get_meta("bow_elbow_deg", 0.0))
-	check("%s the bow elbow bends like an arm (100-178 degrees)" % when, deg >= 100.0 and deg <= 178.0, "%.1f" % deg)
-	check("%s the wrist turns no more than 40 degrees off the glove's line (the cuff covers it)" % when, float(view.get_meta("bow_wrist_deg", 99.0)) <= 40.0)
+	var m: Dictionary = la.get_meta("arm_cut")
+	var far: Vector3 = inv * (la.global_transform * (Vector3(m["at"]) + Vector3(m["axis"]).normalized() * float(m["len"])))
+	var near: Vector3 = inv * (la.global_transform * Vector3(m["at"]))
+	check("%s the bow arm is straight and braced: its far end is out of the frame, left of and below the hand" % when,
+		not cam.is_position_in_frustum(cam.global_transform * far) and far.x < near.x and far.y < near.y, "%s -> %s" % [near, far])
 	var hand: Node3D = view.get_node("RightHand")
-	if not string_hand:
-		check("%s the string hand waits out of the frame (no arm laid across it)" % when, not hand.visible or not cam.is_position_in_frustum(hand.global_position))
+	var rg: Node3D = hand.get_node_or_null("GunHand") as Node3D
+	var ra: MeshInstance3D = rg.get_node_or_null("ForearmSkin") as MeshInstance3D if rg != null else null
+	check("%s the string hand is his glove, its arm his bare forearm (no sleeve, no elbow)" % when, ra != null
+		and view.get_node_or_null("StringForearm") == null and view.get_node_or_null("StringUpperArm") == null)
+	if ra == null:
 		return
-	ok = hand.visible
-	for n in ["StringForearm", "StringElbow", "StringUpperArm"]:
-		ok = ok and view.get_node_or_null(n) != null and (view.get_node(n) as Node3D).visible
-	check("%s the string hand is on the string with a forearm, an elbow and an upper arm" % when, ok)
-	if ok:
-		var su1: Vector3 = inv * (view.global_transform * Vector3((view.get_node("StringUpperArm") as Node3D).get_meta("to")))
-		var sf: Node3D = view.get_node("StringForearm")
-		var sl: float = (view.global_transform * Vector3(sf.get_meta("from"))).distance_to(view.global_transform * Vector3(sf.get_meta("to")))
-		check("%s the string arm runs to his RIGHT shoulder, its forearm a forearm's length" % when, su1.x > 0.05 and sl <= 0.25, "%s %.3f" % [su1, sl])
+	var rm: Dictionary = ra.get_meta("arm_cut")
+	var rfar: Vector3 = inv * (ra.global_transform * (Vector3(rm["at"]) + Vector3(rm["axis"]).normalized() * float(rm["len"])))
+	var rnear: Vector3 = inv * (ra.global_transform * Vector3(rm["at"]))
+	if not string_hand:
+		check("%s at rest the string hand waits low right: nothing laid across the frame" % when, not hand.is_visible_in_tree()
+			or (rnear.x > 0.0 and rfar.x > rnear.x))
+		return
+	check("%s drawn, the string hand is on the string and its forearm runs back out of the frame on the right" % when, hand.is_visible_in_tree()
+		and rfar.x > rnear.x and not cam.is_position_in_frustum(cam.global_transform * rfar), "%s -> %s" % [rnear, rfar])
+
 

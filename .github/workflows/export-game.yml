@@ -482,6 +482,10 @@ jobs:
           cat bow-tests.log
           grep -q 'EP2_BOW: ALL PASS' bow-tests.log || { echo "GATE_MISSING bow-tests.log: EP2_BOW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' bow-tests.log | head -30; tail -8 bow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' bow-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J16: his one pair of gloves and bare forearms (no sleeve) on the bow and the Shipment push
+          timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
+          grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' arm-elbow-tests.log; then exit 1; fi
           # Actual skinned paw contacts throughout reading/draw/release, plus
           # the deterministic actor clock and Bull's grip-preserving recoil.
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_character_motion_test.tscn 2>&1 | tee character-motion-tests.log

@@ -1,0 +1,41 @@
+---
+name: ep2-lil-blunt-hands-arms
+description: Lil Blunt's first-person hands and arms, LOCKED by the founder 2026-12-13 - one pair of gloves that never changes (the gun hand's olive glove + brass-medallion bracer), NO sleeves ever, bare thick leafy vascular forearms grown from his own texture at his own thickness, arms that bend at the elbow (never a pole). TRIGGER on "his arms", "his hands", "gloves", "sleeves", "poles on his arms", "forearm", "the bow arms", "the push arms", any viewmodel hand/arm, any edit to ep2_bow_view.gd hands, Ep2ArmoryGunView._add_sleeve / left_hand, logans_lake _build_cargo_hands, ep2_view_hands.gd, bake_forearm_skin.gd.
+---
+
+# Lil Blunt's hands and arms (ep2-lil-blunt-hands-arms)
+
+Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's lock, with his words and his three reference images.
+
+## Never re-litigate
+
+- **The gloves never change.** `Ep2Extras.GUN_HAND` (`lil_blunt_gun_hand.glb`) is THE glove + bracer; the left is `Ep2ArmoryGunView.left_hand`.
+  A weapon model's own gloves (the medieval bow's `RightHand` / `BowArm`) are someone else's hands: never show them. He called that "fraudulent".
+- **He has never had sleeves.** No cloth past the bracer. `sleeve_mesh`, `ForearmCloth`, `FOREARM_CLOTH`, `SleeveCloth` are legacy and must not
+  be put on a new pose.
+- **"Extend the texture he already has."** The forearm is his own skin (`lil_blunt_forearm_skin_*.png`, baked from the gun hand atlas by
+  `tools/ep2_forge/bake_forearm_skin.gd`), at the thickness MEASURED at the glove's cut. Do not change texture, thickness or complexion.
+  Per-vertex UV sampling of the Tripo atlas makes a mosaic (tried 2026-12-13): use the baked tile with continuous UVs.
+- **Arms bend.** A straight tube from glove to frame corner is the "pole" he rejected. Forearm, elbow, upper arm out of frame; the arm's end
+  never visible.
+
+## How to do it
+
+1. Measure before changing: `tests/ep2_arm_elbow_test.tscn` prints each arm's radius vs his forearm's and the elbow bend.
+2. Build with `Ep2LilBluntArms` (`src/episode2/chamber/ep2_lil_blunt_arms.gd`): `glove(left)` gives his glove (marked `his_own`, so no
+   pose's tone pass touches it), `Ep2ArmoryGunView._regrip` places it, `grow_arm(glove, left, upper_dir_in_parent, upper_len)` grows his bare
+   arm from the glove's own cut (HAND_CUT, radius HAND_CUT_R) in the glove's own material with only the textures swapped for the skin tile.
+   The elbow turn radius is never tighter than the arm (ELBOW_TURN_R >= HAND_CUT_R) or the inside of the elbow folds through itself.
+   Founder 2026-12-13 after the first good board: **"if you need to expose more of the arm ... it remains consistent with the forearm already
+   produced"** - more arm on screen = more of `grow_arm`, never a new material, colour or radius.
+2a. Aim the upper arm so it passes WELL beside the eye (bottom corners): aimed near the lens it smears across the frame (bow 2/3 draw,
+   2026-12-13); ended at a shoulder in front of the eye it shows two open rings (push, 2026-12-13). Shoulders sit behind and below the eye.
+3. Capture every pose you touched on the real renderer (`tools/ep2_shots/bow_vm_shot.tscn`, `fts3_capture.tscn mode=h11push`) and put the
+   frames next to `design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg`. If it does not look like that image, it is not done.
+3a. Gate: `tests/ep2_arm_elbow_test.tscn` checks his two gloves are the gun hand's mesh and material untouched, no ForearmCloth /
+   ForearmCuff / SleeveCloth anywhere visible, every grown arm is ForearmSkin at exactly the cut radius, the elbow within 0.45 of the glove.
+4. Ship under the founder's 12-14 "never ask to ship" rule, with the board in STATUS (he has rejected three attempts: the bow arm is STRAIGHT and braced, the draw arm out of frame - his 12-13 video).
+
+## Related
+
+`ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.

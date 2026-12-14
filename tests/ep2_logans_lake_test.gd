@@ -100,8 +100,17 @@ func _ready() -> void:
 		var seg: Dictionary = arms.segments(side)
 		var fore: float = (seg["forearm"][1] as Vector3).distance_to(seg["forearm"][0]) if not seg.is_empty() else INF
 		var up: float = (seg["upper"][1] as Vector3).distance_to(seg["upper"][0]) if not seg.is_empty() else INF
-		check("%s arm: short sleeve, an elbow, an upper arm to his shoulder (no pole)" % side, fore < 0.2 and up < 0.62
+		check("%s arm: his bare forearm, an elbow, an upper arm to his shoulder (no pole)" % side, fore < 0.32 and up < 0.62
 			and arms.elbow_deg(side) > 60.0 and arms.elbow_deg(side) < 172.0, "forearm %.2f upper %.2f elbow %.0f" % [fore, up, arms.elbow_deg(side)])
+	var cloth: Array = []
+	for mi in arms.find_children("*", "MeshInstance3D", true, false):
+		var mm := mi as MeshInstance3D
+		for k in (mm.mesh.get_surface_count() if mm.mesh != null else 0):
+			var mat: Material = mm.mesh.surface_get_material(k)
+			if mat != null and str(mat.resource_name) in ["ForearmCloth", "ForearmCuff", "SleeveCloth"]:
+				cloth.append(str(mm.name))
+	check("J16: no sleeve on his arms on the crate, only his gloves and his bare forearm skin %s" % str(cloth), cloth.is_empty()
+		and arms.find_children("ForearmSkin", "MeshInstance3D", true, false).size() == 2)
 	advance(c, 1.0)
 	check("the crate waits for him: no lean, no push", shipment.position.is_equal_approx(start))
 	c.set_move_input(Vector2(0, -1))

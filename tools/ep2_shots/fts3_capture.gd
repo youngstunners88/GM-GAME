@@ -41,6 +41,7 @@ func _ready() -> void:
 		"h4": await _h4()
 		"h4m": await _h4m()
 		"h5": await _h5()
+		"h11push": await _h11_push()
 		_: push_error("unknown mode " + _mode)
 	print("FTS3_CAPTURE_DONE ", _mode, " ", _out)
 	get_tree().quit()
@@ -195,6 +196,34 @@ func _h6() -> void:
 			ridge.set_move_input(Vector2(0, 1))
 			await _frame(s)
 		await _save("h6_3_ridge_plus_%ds_%s" % [second, _tag])
+	s.queue_free()
+
+
+## H11: the Shipment push from his eye (frames at the reach, mid-push, the let-go and the slide), the arms glove -> elbow -> shoulder.
+func _h11_push() -> void:
+	var s := Ep2SessionRoot.new()
+	_vp.add_child(s)
+	s.set_process(false)
+	s.configure(Episode2Tracks.LEGS, true)
+	Ep2Playtest.grant(s.armory, Ep2Playtest.PRESET)
+	s._segment = 0
+	s._chain_id = "logans_lake"
+	s._resume_handoff = {}
+	s._enter_chamber()
+	s._resume_handoff = {}
+	var lake: LogansLakeChamber = s.get_active() as LogansLakeChamber
+	lake._beat = LogansLakeChamber.Beat.STAGE
+	lake.armory.river_gear = true
+	lake._player_pos = lake._collide(LogansLakeChamber.STAGING_MARK)
+	for i in 10:
+		await _frame(s)
+	print("start_rig -> ", lake.start_rig())
+	var t: float = 0.0
+	for mark in [0.30, 0.75, 1.15, 1.45, 2.2, 3.0]:
+		while t < mark:
+			await _frame(s)
+			t += DT
+		await _save("h11_push_%03d_%s" % [int(mark * 100), _tag])
 	s.queue_free()
 
 

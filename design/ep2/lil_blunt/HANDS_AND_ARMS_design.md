@@ -1,0 +1,59 @@
+# Lil Blunt's hands and arms — design lock (founder, 2026-12-13)
+
+Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
+
+> "I want Lil Blunt's arms to be proper when he hold the bow and arrow and when he pushes the shipment into the river. The poles on his
+> arms are unacceptable."
+> "The arms must be exactly as his forearms when it comes to the convention already set. Why are you changing the texture and thickness
+> and complexion"
+> "lil Blunt has never had sleeves ever!! ... For episode 2 his thick forearms are clear from the weapons he hold as he is slight leafy and
+> vascular like a boss ... So just extend that text he already has"
+> "The bow arms are still trash and fraudulent. He has fucking gloves that don't change."
+> "That's looking much better. ... All you need is to make sure if you need to expose more of the arm that it remains consistent with the
+> forearm already produced"
+
+## References (his, in `refs/`)
+
+| File | What it fixes |
+|---|---|
+| `refs/founder_borchardt_glove_forearm.jpg` | **THE first-person standard.** Dark olive leather glove, brown leather bracer with brass studs and the round brass leaf medallion, then his bare forearm: thick, green, leafy, veined. |
+| `refs/founder_archery_full_draw.jpg`, `refs/founder_archery_motion_frames.jpg`, `refs/founder_bow_hold_still.jpg` | **How he holds the bow** (founder 2026-12-13): left arm straight and braced from the bottom-left corner, bow near upright, arrow on the left fist, right fingers hooked on the string at the cheek, right arm out of frame behind the hand. |
+| `refs/founder_lil_blunt_pixel_gun.jpg`, `refs/founder_lil_blunt_pixel_stand.jpg` | Episode 1 canon: bare muscular green leafy arms, brown gloves with a cuff. **No sleeves, ever.** |
+
+## The rules
+
+1. **One pair of gloves, never changed.** Every first-person pose (rifle, Remington, Borchardt, Sharps, Gatling, bow, the Shipment push,
+   anything new) wears the SAME glove + bracer: `lil_blunt_gun_hand.glb` (`Ep2Extras.GUN_HAND`), its left hand built by
+   `Ep2ArmoryGunView.left_hand` (mirrored geometry, the same material resources). Do not use a model's own Tripo gloves, re-tint a glove for
+   one pose, or make a new glove mesh. **The bow's `RightHand` and `BowArm` gloves from the medieval-bow GLB are not his and must not be shown.**
+2. **No sleeves.** Past the bracer he is bare forearm. Never `sleeve_mesh` / `ForearmCloth` / `FOREARM_CLOTH` / the build's `SleeveCloth` on
+   his arms. (They are legacy: the rifle/Sharps `sleeve: true` hands and the bow still use them — see "Known violators".)
+3. **The forearm is his own texture, extended.** Past the glove's cut the arm is grown from his own forearm skin:
+   `src/episode2/assets/lil_blunt_forearm_skin_{albedo,normal}.png`, baked by `tools/ep2_forge/bake_forearm_skin.gd` from the gun hand's own
+   atlas (the leafy, veined island; every texel is his, mirrored only to tile). Same thickness as the forearm at the cut (measured, not
+   guessed), no flare, no folds, no colour change, no tone pass of its own.
+4. **Arms are posed as a person's arms are, never as a pole.** The BOW arm is straight and braced (it leaves the bottom-left corner); the DRAW
+   arm is out of frame behind the hand ("The motion is straight up point with the left arm as it braces forward while the right arm extends
+   backward out of frame" - founder 2026-12-13). Arms that bend in life (the Shipment push) bend.
+   Work order for the bow: `prompts/PROMPT_BOW_ARMS_COHERENT_HOLD_2026-12-13.md`.
+   Earlier wording, kept for the push: **Arms bend.** Forearm a hand and a half long, an elbow, the upper arm toward his shoulder, leaving the frame. Never a straight tube
+   from the glove to the corner of the frame (the "pole"). The end of an arm is never on screen.
+5. **Prove it on screen.** Real renderer captures of every pose changed (bow: hip, draw 1/3, 2/3, full, ADS — `tools/ep2_shots/bow_vm_shot.tscn`;
+   push — `tools/ep2_shots/fts3_capture.tscn mode=h11push`), set side by side with `refs/founder_borchardt_glove_forearm.jpg`, before saying
+   done. Gate: `tests/ep2_arm_elbow_test.tscn`.
+
+## Implementation
+
+`src/episode2/chamber/ep2_lil_blunt_arms.gd` (`Ep2LilBluntArms`): `glove(left)`, `skin_material()` (the gun hand's own material, only its
+albedo/normal swapped for the skin tile), `grow_arm(...)` and `arm_mesh(...)` (constant radius, continuous UVs, `TILES_AROUND` 3).
+Board: `docs/captures/audit-2026-12-13/H11/h11_his_gloves_bare_forearms_2026-12-13.jpg`.
+
+## Known violators (2026-12-13)
+
+| Where | What is wrong | Fix |
+|---|---|---|
+| ~~Bow viewmodel~~ FIXED, ON MASTER 2026-12-14 (FIX THE SHIT 4 J16) | was the bow GLB's own gloves + cloth sleeves, then (12-13 branch) arms bent in front of the lens | `_his_string_hand` / `_his_bow_hand`: his gloves, `_riser_only` keeps the bow's wood; `Ep2LilBluntArms.grow_straight`: the left arm one straight braced arm aimed at his left shoulder every frame (`solve_arms`), the drawing forearm straight back out of the frame on the right; hold from his video (`hip_rotation`/`ads_rotation`, `vm_scale` 0.75) |
+| ~~Shipment push~~ FIXED, ON MASTER 2026-12-14 (J16) | master's `Ep2PushArms` (player-driven push, H11+H6) still grew a cloth sleeve + cloth upper arm | `Ep2PushArms` wears `Ep2LilBluntArms.glove` and grows his skin past the bracer (`PUSH_FOREARM` 0.09), elbow (~95 deg) and upper arm to the shoulder, rebuilt when the elbow turns > 1 deg |
+| Pickaxe arm (`Ep2Viewmodel`, `PICK_ARM_CUT`) | `sleeve_mesh` cloth sleeve | Forearm skin (rule 3), with captures |
+| Rifle / Sharps hands with `sleeve: true` (`Ep2ArmoryGunView._add_sleeve`) | Cloth sleeve past the cut | Forearm skin (rule 3); founder has not complained here yet — change with captures |
+| `Ep2ViewHands._arm` stand-in | Procedural arm when the gun hand pack is missing | Only when the extras pack is absent |
