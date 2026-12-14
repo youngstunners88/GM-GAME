@@ -1,0 +1,43 @@
+---
+name: ep2-reserve-hotel
+description: Turn the RESERVE building next to AUCTIONS into a walk-in hotel (founder 2026-12-14, J4) - lively women at the upper windows who whistle, call and flirt with Lil Blunt, an open front door with a doorman, a receptionist at a desk, a staircase he can climb, and a room at 2 BTC a night from his crypto purse. Use for the hotel facade, its people, interior, the room purchase. TRIGGER on "hotel", "RESERVE", "women at the windows", "doorman", "receptionist", "2 BTC per night".
+argument-hint: "facade | people | interior | room"
+user-invocable: true
+allowed-tools: Read, Grep, Glob, Bash, Write, Edit
+---
+
+# The RESERVE becomes a hotel
+
+His words (verbatim in `docs/founder-feedback/2026-12-14_fix_the_shit_4/FIX_THE_SHIT_4.md`, J4) and his image
+`images/j04_reserve_to_hotel.png` (he circled the RESERVE sign and the three upper windows). It is in the auction town (the
+building beside AUCTIONS), built in `tools/ep2_blender/build_town_kit.py` (grep `RESERVE`) and placed by the auction-grounds
+layout. Find the exact building first; measure its door and window openings before adding anything.
+
+## Tone (keep it inside the game's rules)
+A Western saloon-hotel: the women are lively, glamorous, confident period showgirls in 1880s dress (corsets, ruffles, feathers,
+fans): they lean out, wave, whistle, call to him, blow kisses, laugh. Flirty and wild in attitude, never explicit: no nudity, no
+sexual acts, no lines that describe sex. Lines are short, playful, and about him ("Hey there, green stuff!", "Two BTC, sugar -
+worth every satoshi"). Lil Blunt stays chill: he can tip his hat. Voice via `ep2-voice-barks` (synth or founder takes); speech
+plays without subtitles per `ep2-speech-no-subtitles`.
+
+## Build list
+1. **Sign**: RESERVE -> HOTEL (same board style; keep AUCTIONS untouched). Before/after capture.
+2. **Upper windows**: 3 women (the 3 circled windows), each with an idle loop (lean on the sill, wave, fan), a "notice him"
+   reaction when he is within ~25 m and looking at the building, whistles/calls with a cooldown (no spam), heads track him. Cast
+   from the supplied townsfolk pipeline (`ep2-town-cast`, `ep2-tripo-folk-to-game`, Mixamo idle/wave clips via
+   `ep2-mixamo-pipeline`). Windows open (sash up), interior lit behind them.
+3. **Front door open** (real opening, walk-in, `ep2-walkin-shops` pattern) with a **doorman** beside it (greets, holds the door,
+   tips his hat).
+4. **Lobby**: a **receptionist** behind a desk with a bell and a key board; furniture via `ep2-town-cad-furniture`.
+5. **Staircase to the upper floor** he can climb (collision, step height he can walk), an upper corridor with room doors.
+6. **The room**: the receptionist offers a room at **2 BTC per night** from `GameManager.purse_*` (`ep2-crypto-purse`). Turning it
+   down is free and always possible. Default (Q-J4): paying sleeps the night (fade is NOT allowed to stall: use a short in-place
+   dim + a time-of-day step if the town has one, else just the heal) and gives a save + full heal. Not enough BTC: she says so,
+   nothing breaks. The room door opens only after paying.
+7. Common sense (`ep2-world-common-sense`): people do not walk through the desk or each other, the door does not clip the doorman.
+
+## Proof
+Captures from the street (his angle), the door, the lobby, the stairs, the room; a gate that walks in, climbs, pays (with and
+without 2 BTC), and asserts purse arithmetic and that nothing is forced on him.
+</content>
+</invoke>
