@@ -4,7 +4,9 @@ extends RefCounted
 ## Where the cart stops for good: the donkey nose-to at the water trough in the yard below Rich & Utah's (Ep2GoldTown.DONKEY_TROUGH).
 ## It used to stop behind the general store at (-22,1421.5) - the dirt lot the back-lot miners now dig, the donkey standing in the
 ## digger's swing. The road there now swings wide of both miners' heaps and goes on up the back of the row to the water.
-const PARK := Vector3(-25.5,0,1452.6)
+## J5 (2026-12-14): 1.3 m further on than the old (-25.5,1452.6), so the donkey can put its muzzle in the water: from the old
+## spot its nose stopped 0.8 m short of the near rim and no bend of the neck could reach (measured, tools/ep2_shots/donkey_drink_shot).
+const PARK := Vector3(-25.5,0,1453.9)
 ## The last bends of every way in: west of the miners' lot (their heaps reach x -23.6, z 1423-1430), then up to the trough.
 const BACK_LOT_BENDS := [Vector2(-25,1417),Vector2(-27.5,1422),Vector2(-27.5,1433),Vector2(-26,1444)]
 const PHASES := ["inbound","waiting","collect","handover","deliver","inspect","return","complete","interrupted"]
@@ -45,6 +47,7 @@ func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 	if not saved.is_empty():_restore(saved)
 	_place()
 	if phase!="inbound":cart.set_parked(true)
+	cart.drink_at_trough=phase!="inbound" and cart.position.distance_to(PARK)<.5
 	# Shared mutable circles follow him and remain in the retained town survey.
 	for z in [-2.5,0,2.3]:
 		var circle: Array=[Vector2.ZERO,.9 if z<2 else .65]
@@ -110,8 +113,10 @@ func tick(session: Node,delta: float) -> void:
 		_place()
 		cart.set_parked(false)
 		cart.advance_motion(delta,cart.position.distance_to(before))
+		cart.drink_at_trough=false
 		if travelled>=arc[-1]:
 			phase="waiting"
+			cart.drink_at_trough=cart.position.distance_to(PARK)<.5
 			cart.set_parked(true)
 	else:
 		cart.advance_motion(delta,0)

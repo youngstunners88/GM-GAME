@@ -12,6 +12,9 @@ var distance_m: float = 0.0
 var greeting_time: float = -1.0
 var _time: float = 0.0
 var parked: bool = false
+## J5 (founder 2026-12-14, "the donkey should keep dunking its head in the trough to drink"): set by Ep2FarmerTrip while the cart
+## stands nose-to at the town trough. Parked anywhere else (the woods road) the donkey just stands.
+var drink_at_trough: bool = false
 var _fallback: Node3D
 var _donkey: Node3D
 var _farmer: Node3D
@@ -158,6 +161,52 @@ func _sample(ap: AnimationPlayer, clip: StringName, seconds: float) -> void:
 	ap.advance(0.0)
 
 
+## J5: the drink cycle at the trough, on the cart's own clock (_time: paused with the game, saved as "clock").
+## Head down over 1.1 s until the muzzle is in the water, drink 3.4 s with small sips, up over 1.0 s, stand and look about
+## (left, then right on the next cycle) for 3.0 s, and down again. NECK_DIP/HEAD_DIP are measured: with the cart at
+## Ep2FarmerTrip.PARK they put the muzzle tip 0.1 m under the water and 0.3 m inside the near rim, the jaw clear of the planks.
+const DRINK_CYCLE := 8.5
+const DRINK_DOWN := 1.1
+const DRINK_HOLD := 3.4
+const DRINK_UP := 1.0
+const NECK_DIP := 0.34
+const HEAD_DIP := 0.06
+const SIP := 0.05
+const LOOK_TURN := 0.32
+
+## 0 = head up, 1 = muzzle in the water. Public so the gate reads the same curve the pose uses.
+func drink_weight() -> float:
+	if not (parked and drink_at_trough):
+		return 0.0
+	var t: float = fposmod(_time, DRINK_CYCLE)
+	if t < DRINK_DOWN:
+		return smoothstep(0.0, 1.0, t / DRINK_DOWN)
+	if t < DRINK_DOWN + DRINK_HOLD:
+		return 1.0
+	if t < DRINK_DOWN + DRINK_HOLD + DRINK_UP:
+		return 1.0 - smoothstep(0.0, 1.0, (t - DRINK_DOWN - DRINK_HOLD) / DRINK_UP)
+	return 0.0
+
+
+func _drink_pose(shy: float) -> void:
+	var w: float = drink_weight() * (1.0 - shy)
+	var t: float = fposmod(_time, DRINK_CYCLE)
+	var neck: int = _donkey_skeleton.find_bone("neck")
+	var head: int = _donkey_skeleton.find_bone("head")
+	if neck < 0 or head < 0:
+		return
+	var sip: float = 0.0
+	if t >= DRINK_DOWN and t < DRINK_DOWN + DRINK_HOLD:
+		sip = SIP * 0.5 * (1.0 - cos(TAU * 1.4 * (t - DRINK_DOWN)))    # the muzzle works as it drinks
+	var look_t: float = t - DRINK_DOWN - DRINK_HOLD - DRINK_UP
+	var look: float = 0.0
+	if look_t > 0.0:
+		var side: float = -1.0 if int(floor(_time / DRINK_CYCLE)) % 2 == 0 else 1.0
+		look = side * LOOK_TURN * sin(PI * clampf(look_t / (DRINK_CYCLE - DRINK_DOWN - DRINK_HOLD - DRINK_UP), 0.0, 1.0)) * (1.0 - shy)
+	_donkey_skeleton.set_bone_pose_rotation(neck, _donkey_skeleton.get_bone_pose_rotation(neck) * Quaternion(Vector3.UP, look * 0.6) * Quaternion(Vector3.RIGHT, NECK_DIP * w))
+	_donkey_skeleton.set_bone_pose_rotation(head, _donkey_skeleton.get_bone_pose_rotation(head) * Quaternion(Vector3.UP, look * 0.4) * Quaternion(Vector3.RIGHT, HEAD_DIP * w - sip * w))
+
+
 func _pose() -> void:
 	if not ready_art:
 		return
@@ -169,6 +218,8 @@ func _pose() -> void:
 	_sample(_driver, _greet_clip if greeting_time >= 0.0 else _drive_clip, greeting_time if greeting_time >= 0.0 else fposmod(_time, 3.0))
 	var shy: float = sin(PI * startle_time / STARTLE_SECONDS) if startle_time >= 0.0 else 0.0
 	_donkey.position.x = 0.22 * shy                       # shies off the line, then steps back into the shafts
+	if parked and drink_at_trough:
+		_drink_pose(shy)
 	var head: int = _donkey_skeleton.find_bone("head")
 	if head >= 0 and shy > 0.0:                           # throws its head up
 		_donkey_skeleton.set_bone_pose_rotation(head, _donkey_skeleton.get_bone_pose_rotation(head) * Quaternion(Vector3.RIGHT, -0.55 * shy))

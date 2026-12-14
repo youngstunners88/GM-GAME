@@ -104,7 +104,10 @@ func _ready() -> void:
 				if Ep2GoldTown.collide(centre,row[0][1],town._town_col.walls,[]).distance_to(centre)>.001:
 					if clear_of_walls: print("FARMER_WALL_CONTACT ",original.position," circle=",centre)
 					clear_of_walls=false
-				if Ep2GoldTown.collide(centre,row[0][1],[],street_props).distance_to(centre)>.001:
+				# J5 (2026-12-14): the donkey parks with its head over the water it drinks from, so its head circle (z 2.3) may
+				# reach that one trough; its body and the cart's circles stay clear of it, and of every rail, lamp, keg and miner.
+				var props_here: Array=street_props if float(row[1])<2.0 else street_props.filter(func(p):return (p[0] as Vector2).distance_to(Vector2(Ep2GoldTown.DONKEY_TROUGH.x,Ep2GoldTown.DONKEY_TROUGH.z))>.01)
+				if Ep2GoldTown.collide(centre,row[0][1],[],props_here).distance_to(centre)>.001:
 					if clear_of_props: print("FARMER_PROP_CONTACT ",original.position," circle=",centre)
 					clear_of_props=false
 				for spot in miner_spots:miner_gap=minf(miner_gap,centre.distance_to(spot)-float(row[0][1]))
