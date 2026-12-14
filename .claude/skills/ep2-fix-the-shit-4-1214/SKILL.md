@@ -39,7 +39,7 @@ Nine of sixteen items are repeats. Every repeat was either **shipped with a pass
 | J13 the world shifts after mounting | **`ep2-world-is-one-place`** (the skill he asked for), `ep2-one-world-no-e-teleport`, `ep2-revisit-route-integrity` | his image: mounted at the AUCTION: TRAIL FORK sign, the path gone; behind him Logan is standing |
 | J14 mountain in the road | `ep2-auction-road-f9`, `ep2-world-is-one-place` | `src/episode2/chamber/auction_road.gd` desert leg: move the road out of the rock, or cut a real tunnel (portal, interior, lights, lit exit). A sweep of the whole road centreline against every rock collider must find 0 hits |
 | J15 duplicated auction hall | `ep2-world-common-sense`, `ship-gap-diagnosis` | `src/episode2/chamber/ep2_auction_house.gd` (`src.duplicate()` sites), `extras/auction/grand_dress.gd`: count instances per character id at runtime; every person exists once |
-| J16 sleeveless arms | `ep2-lil-blunt-hands-arms` (on branch, merge it), `ep2-founder-bow`, `ep2-prop-contact-animation` | **Merge first**: `claude/bold-allen-bs4cyp` and `claude/shipment-push-arms` (see the session prompt) |
+| J16 sleeveless arms | `ep2-lil-blunt-hands-arms` (on branch, merge it), `ep2-founder-bow`, `ep2-prop-contact-animation` | **Merge first**: `claude/bold-allen-bs4cyp` (the lock). `claude/shipment-push-arms` reached master 12-14 (`d8375ab5`): reconcile the two pushes in `logans_lake.gd` |
 
 ## Order
 Wave A (already built, just stranded): J16. Wave B (repeats, shipped and still wrong): J13, J15, J9, J6, J14, J7, J10, J1.

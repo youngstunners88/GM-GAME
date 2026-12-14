@@ -9,7 +9,8 @@ You are fixing the founder's **FIX THE SHIT 4** notes (J1-J16) for Lil Blunt Adv
 Western shooter). He is the angriest he has been, and the record says why: **nine of the sixteen items are things he already
 asked for**. The intake (2026-12-14) found three ways we failed him:
 
-1. **Fixed, never shipped.** His sleeveless arms (J16) were built on 12-13 on two branches that never reached master.
+1. **Fixed, never shipped.** His sleeveless arms (J16) were built on 12-13 on a branch that never reached master (a second
+   branch, the push itself, reached master only on 12-14).
 2. **Shipped, gate green, still wrong on his screen.** J6, J9, J10, J13, J14, J15: our gates proved that *something* happened
    (a room changed, a part was removed, bears spawned between gates), not that *his* fault is gone.
 3. **Never built.** J1 (Inferno's shoulders, H9) sat in a handoff prompt.
@@ -65,9 +66,9 @@ item. Where he circled something in blue, that exact thing is the subject.
 1. `git merge origin/claude/bold-allen-bs4cyp` (12-13: `929f008c` the lock skill `ep2-lil-blunt-hands-arms` + design doc
    `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` + his refs; `202dfa83` one pair of gloves and bare leafy forearms on the bow and
    the push; `dab983a4` WIP incl. H9 measurements; `d0b7af99`/`d09b133c` a bow-hold prompt). Keep both sides on conflicts.
-2. Then `git merge origin/claude/shipment-push-arms` (12-14: `b105c42a` he pushes the Shipment himself with real arms, `0a1e2825`
-   tests lean the Shipment in). It also edits `src/episode2/chamber/logans_lake.gd`: integrate both pushes into one (his own push
-   from his eye, control kept, the lock's gloves and bare forearms). Do not drop either branch's work.
+2. `claude/shipment-push-arms` (`b105c42a` he pushes the Shipment himself, `0a1e2825`) is ALREADY on master (`d8375ab5`, 12-14).
+   The merge in step 1 will conflict with it in `src/episode2/chamber/logans_lake.gd`: integrate into ONE push (his own push from
+   his eye, control kept, the lock's gloves and bare forearms). Do not drop either side's work.
 3. Reconcile with master's `ffb6d8ab` (bow arms bend at the elbow, **still sleeves**): the lock wins - bare leafy forearm past the
    bracer, the one pair of gloves from `lil_blunt_gun_hand.glb`, no `sleeve_mesh` / `ForearmCloth` anywhere on his arms.
 4. Read the merged `ep2-lil-blunt-hands-arms` skill and its "Known violators" list; fix every violator it names that the founder
