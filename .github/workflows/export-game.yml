@@ -406,6 +406,9 @@ jobs:
           grep -q 'EP2_LAKE_THEME: 8 checks, 0 failed' lake-theme-tests.log || { echo "GATE_MISSING lake-theme-tests.log: EP2_LAKE_THEME: 8 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-theme-tests.log | head -30; tail -8 lake-theme-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-theme-tests.log; then exit 1; fi
           # Founder 2026-10-27 P0: held W crosses the elevator door; nobody walks through the forest bridge's rails; the quad-ride music blends.
+          # FIX THE SHIT 4 J12 (founder 2026-12-14): [E] whistles at every mount; a drinking horse lifts its head before it moves.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mount_whistle_test.tscn > mount-whistle-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-whistle-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' mount-whistle-tests.log | head -40; tail -12 mount-whistle-tests.log; exit 1; }
+          grep -q 'EP2_MOUNT_WHISTLE: 12 checks, 0 failed' mount-whistle-tests.log || { echo "GATE_MISSING mount-whistle-tests.log: EP2_MOUNT_WHISTLE: 12 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' mount-whistle-tests.log | head -30; tail -8 mount-whistle-tests.log; exit 1; }
           # FIX THE SHIT 4 J2 (founder 2026-12-14): Inferno never stands in a fire bowl on his way over the lava; the bowls are solid.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_fire_bowl_test.tscn > fire-bowl-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fire-bowl-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' fire-bowl-tests.log | head -40; tail -12 fire-bowl-tests.log; exit 1; }
           grep -q 'EP2_FIRE_BOWL: 10 checks, 0 FAIL' fire-bowl-tests.log || { echo "GATE_MISSING fire-bowl-tests.log: EP2_FIRE_BOWL: 10 checks, 0 FAIL"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' fire-bowl-tests.log | head -30; tail -8 fire-bowl-tests.log; exit 1; }

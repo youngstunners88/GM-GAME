@@ -1107,6 +1107,8 @@ func start_rig(_payment: String = "") -> bool:
 			_depart_index = i
 			_depart_to = Ep2ShotLine.relative(_stable_yard.horses[i], self).origin
 			_depart_to.y = 0.0
+		# J12 (FIX THE SHIT 4): he whistles for his horse as [E] mounts him (it lifts its head from the trough: Ep2StableYard.mount_here)
+		preload("res://src/episode2/art/ep2_mount_whistle.gd").play(self)
 		_end_t = 1.2
 		return true
 	if _can_loot():

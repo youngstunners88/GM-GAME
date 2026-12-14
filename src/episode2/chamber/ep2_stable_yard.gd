@@ -768,6 +768,12 @@ func mount_here(i: int) -> void:
 	_leads.clear()
 	_chosen_horse = i
 	_rail_horse = i
+	# J12 (FIX THE SHIT 4, founder 2026-12-14): he whistles as [E] mounts him (gold_town); the horse he whistled for stops drinking or
+	# grazing and lifts its head to stand for him - it does not stand there with its muzzle in the trough while he swings up.
+	if i == _drink_horse and _drink_left > 0.0:
+		_drink_left = 0.0
+		_drink_next = _time + 22.0
+	_play_horse(i, "horse_stand", 1.0)
 	horse_chosen.emit(i, Ep2HorseCoat.coat_of(horses[i]))
 
 

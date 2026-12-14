@@ -112,6 +112,12 @@ const HORSE_TURN_RATE := 1.6                      # rad/s: a calm walking turn
 const MOUNT_STAND_R := 1.15                       # where the horse stops: this far from him, on the side it came from
 const MOUNT_SWING := 0.7                          # seconds for him to swing up once it stands beside him
 const MOUNT_COME_MAX := 14.0                      # seconds: a horse that cannot reach him (blocked) lets him up where it stands
+## J12 (FIX THE SHIT 4, founder 2026-12-14: "Lil Blunt should whistle when pressing E to mount so that its clear why the horse stops
+## drinking"): [E] whistles; a horse with its muzzle in the water hears it and lifts its head out first (the "heed" step), standing,
+## before it takes a step toward him. The head comes up at HEED_LIFT_RATE (neck weight per second) and it waits at most HEED_MAX.
+const HEED_LIFT_RATE := 2.6
+const HEED_MAX := 1.0
+const MountWhistle := preload("res://src/episode2/art/ep2_mount_whistle.gd")
 const MOUNTED_EYE := 2.18
 const HORSE_HEAD_REACH := 1.25                    # m from the horse's origin to its muzzle along its heading (horse.glb, standing)
 const HORSE_PERSON_CLEAR := 1.1                   # its muzzle keeps this far from his eye while it walks itself to the water
@@ -143,7 +149,8 @@ var _mount_t: float = -1.0
 var _mount_from: Vector3 = Vector3.ZERO
 var _mount_horse_from: Vector3 = Vector3.ZERO
 var _mount_to: Vector3 = Vector3.ZERO
-var _mount_phase: String = ""                     # "come" (the horse walks to him), then "swing" (he gets up)
+var _mount_phase: String = ""                     # "heed" (it lifts its head at his whistle), "come" (the horse walks to him), then "swing" (he gets up)
+var _mount_next: String = ""                      # the phase that follows "heed"
 var _mount_dur: float = 0.6
 var _foot_speed: float = 3.4
 
@@ -1333,7 +1340,8 @@ func _tick_horse(delta: float) -> void:
 	if _horse_neck:
 		# the muzzle goes down onto the surface only while he drinks with his forefeet in the water
 		var wading: bool = _hoof_ground(horse_forefeet()) < Ep2LoganSkiff.WATER_Y - 0.03
-		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * 1.5)
+		var lift: float = HEED_LIFT_RATE if _mount_phase == "heed" else 1.5
+		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * lift)
 	match _horse_state:
 		"lead":
 			if _walk_horse_to(HORSE_DRINK, delta, 0.08, true):
@@ -1356,7 +1364,15 @@ func _tick_horse(delta: float) -> void:
 				_ripples.touch(horse_forefeet() + side, 0.45)
 				_ripples.touch(horse_forefeet() - side, 0.35)
 		"ridden":
-			if _mount_t >= 0.0 and _mount_phase == "come":
+			if _mount_t >= 0.0 and _mount_phase == "heed":
+				# J12: it heard him. Head up out of the water where it stands, then it comes (or stands for him to swing up).
+				_mount_t += delta
+				_player_pos = Vector3(_mount_from.x, _player_pos.y, _mount_from.z)
+				_set_horse_clip("horse_stand", 1.0)
+				if (_horse_neck == null or _horse_neck.weight < 0.05) or _mount_t >= HEED_MAX:
+					_mount_phase = _mount_next
+					_mount_t = 0.0
+			elif _mount_t >= 0.0 and _mount_phase == "come":
 				# F7: he waits; the horse walks forward to the stand point beside him, then turns side-on, stirrup toward him
 				_mount_t += delta
 				_player_pos = Vector3(_mount_from.x, _player_pos.y, _mount_from.z)
@@ -1439,6 +1455,11 @@ func _mount() -> void:
 	_mount_phase = "come" if side.length() > MOUNT_STAND_R + 0.3 else "swing"
 	if _mount_phase == "swing":
 		_mount_to = Vector3(_horse.position.x, 0, _horse.position.z)
+	# J12: he whistles for it; a horse with its head down at the water lifts it first (it hears him), then does the rest
+	MountWhistle.play(self)
+	if _horse_neck != null and _horse_neck.weight > 0.05:
+		_mount_next = _mount_phase
+		_mount_phase = "heed"
 	_mount_t = 0.0
 	walk_speed = MOUNTED_SPEED
 
