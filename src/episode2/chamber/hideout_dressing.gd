@@ -649,8 +649,12 @@ func _bull_skull(pos: Vector3) -> void:
 
 
 ## Braziers either side of the Bull's seat: heat and flame in the frame, as the brief asks.
+## J2 (founder 2026-12-14): an iron fire bowl is solid - nobody stands in it or walks through it (it is a blocker, as the crates are).
+const BRAZIERS := [Vector3(3.6, 0.0, 8.6), Vector3(-2.2, 0.0, 8.4), Vector3(-5.6, 0.0, 1.8)]
+const BRAZIER_R := 0.42
 func _braziers() -> void:
-	for p in [Vector3(3.6, 0.0, 8.6), Vector3(-2.2, 0.0, 8.4), Vector3(-5.6, 0.0, 1.8)]:
+	for p in BRAZIERS:
+		_blockers.append([Vector2(p.x, p.z), BRAZIER_R + 0.1])
 		_cyl(0.42, 0.28, 0.5, p + Vector3(0.0, 0.85, 0.0), _dark_iron())
 		for a in [0.0, 120.0, 240.0]:
 			_cyl(0.03, 0.03, 0.9, p + Vector3(sin(deg_to_rad(a)) * 0.28, 0.42, cos(deg_to_rad(a)) * 0.28), _dark_iron())

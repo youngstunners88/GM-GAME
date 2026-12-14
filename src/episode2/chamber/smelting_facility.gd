@@ -326,6 +326,9 @@ const PLAYER_SCALE := 0.95           # Lil Blunt stands ~1.8 m here (the runner 
 const HELMET_SCALE := 0.72
 const HELMET_LIFT := 0.2             # head bone -> the hat crown, in model metres
 const CHANNEL_Z := 10.5
+## J2: the line Inferno hops the lava on (both banks): 1.7 m clear of every brazier on his walk down, 1.36 m clear of every prop, and on
+## the door-mark side, so he never crosses Lil Blunt's lane to lead him out (x -1.0 cleared the props but shouldered him off the door).
+const BULL_HOP_X := 1.8
 const GOLD_PILE_MODEL := "res://src/episode2/assets/gold_pile.glb"
 const MOLTEN_SHADER := "res://src/episode2/art/molten_flow.gdshader"
 const MOLTEN_SURFACE_ENERGY := 1.3   # broad flowing gold keeps colour variation; local lights supply the heat
