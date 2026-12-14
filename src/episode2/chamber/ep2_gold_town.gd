@@ -1121,6 +1121,20 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 	if rock_mesh != null and not rocks.is_empty():
 		_multi(parent, rock_mesh, rocks, rock_mat, 220.0).name = "DesertRocks"
 	# mesas and rock hills on the horizon (no draw distance: they ARE the horizon)
+	if rock_mesh != null:
+		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), rock_mat, 0.0).name = "Mesas"
+
+
+## MESAS NEVER STAND ON A ROAD (FIX THE SHIT 4 J14, founder 2026-12-14: "I told you not to put the fucking mountain in the road and if
+## you do make it a tunnel"). The desert's mesas are scatter, not a landform the map draws, so the founder's rule is "misplaced -> move
+## it", never a tunnel. Mesa 3 of the old layout (town (281, 1281), 16.5 m tall, 86 x 69 m) stood across the auction road 100-150 m past
+## the fork: the trail carries the town's own visuals from Dude's (LakeTrailChamber.adopt_departure) and the auction road carries the
+## trail's (AuctionRoadChamber.adopt_trail), so in a continuous run it rose out of the road beside him. A playtest preset builds the trail
+## without the town, so the F9 sweep never saw it. Now every mesa is pushed off every road in the town's frame - the woods ride, the lake
+## trail, and the whole auction road out to the porch with the 24 m either side he may roam - until its footprint is ROAD_CLEAR_M clear.
+## Deterministic (the town and the woods build the very same desert). The gate is tests/ep2_mountain_off_road_test.
+const MESA_ROAD_CLEAR_M := 30.0
+static func mesa_transforms(rock_box: AABB) -> Array:
 	var mesas: Array = []
 	for k in 16:
 		var side: float = -1.0 if k % 2 == 0 else 1.0
@@ -1131,8 +1145,64 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 	for k in 6:
 		var sc3: float = 60.0 + 25.0 * float(k % 3)
 		mesas.append(Transform3D(Basis(Vector3.UP, float(k) * 1.3) * Basis.from_scale(Vector3(sc3 * 1.8, sc3 * 0.5, sc3)), Vector3(-260.0 + 105.0 * float(k), -sc3 * 0.1, 2050.0)))
-	if rock_mesh != null:
-		_multi(parent, rock_mesh, mesas, rock_mat, 0.0).name = "Mesas"
+	var roads: Array = town_frame_roads()
+	for i in mesas.size():
+		var xf: Transform3D = mesas[i]
+		for step in 80:
+			var near: Vector2 = mesa_road_hit(xf, rock_box, roads, MESA_ROAD_CLEAR_M)
+			if near.x == INF:
+				break
+			var away := Vector2(xf.origin.x - near.x, xf.origin.z - near.y)
+			away = away.normalized() if away.length() > 0.01 else Vector2(1, 0)
+			xf.origin += Vector3(away.x, 0.0, away.y) * 5.0
+		mesas[i] = xf
+	return mesas
+
+
+## Every road in the town's frame, as lines of Vector2 (x, z) sampled every 2 m: the woods ride into town (WoodsQuadChamber.RIDE_TRAIL),
+## the lake trail from Dude's (Ep2LakeRoad.POINTS + ORIGIN) and the auction road from the fork to past the porch (the road room's line).
+static func town_frame_roads() -> Array:
+	var ride: Array = WoodsQuadChamber.RIDE_TRAIL.duplicate()
+	var trail: Array = []
+	for p in Ep2LakeRoad.POINTS:
+		trail.append(Vector2((p as Vector2).x + Ep2LakeRoad.ORIGIN.x, (p as Vector2).y + Ep2LakeRoad.ORIGIN.z))
+	var auction: Array = []
+	var f: Vector3 = Ep2LakeRoad.fork_point() + Ep2LakeRoad.ORIGIN
+	for k in range(0, 441, 20):
+		auction.append(Vector2(f.x + sin(Ep2LakeRoad.FORK_YAW) * float(k), f.z + cos(Ep2LakeRoad.FORK_YAW) * float(k)))
+	return [_dense(ride), _dense(trail), _dense(auction)]
+
+
+static func _dense(line: Array) -> Array:
+	var out: Array = []
+	for i in range(1, line.size()):
+		var a: Vector2 = line[i - 1]
+		var b: Vector2 = line[i]
+		var n: int = maxi(1, int(ceil(a.distance_to(b) / 2.0)))
+		for j in n:
+			out.append(a.lerp(b, float(j) / float(n)))
+	if not line.is_empty():
+		out.append(line[-1])
+	return out
+
+
+## The first road point (x, z) within `clear` metres of the mesa's footprint (its rock box, grown by `clear` in world metres on every
+## horizontal side), or Vector2(INF, INF) when every road is clear of it.
+static func mesa_road_hit(xf: Transform3D, rock_box: AABB, roads: Array, clear: float) -> Vector2:
+	var sc: Vector3 = xf.basis.get_scale()
+	var grown := AABB(rock_box.position - Vector3(clear / sc.x, 0.0, clear / sc.z), rock_box.size + Vector3(2.0 * clear / sc.x, 0.0, 2.0 * clear / sc.z))
+	var inv: Transform3D = xf.affine_inverse()
+	var best := Vector2(INF, INF)
+	var best_d := INF
+	for line in roads:
+		for q in line:
+			var local: Vector3 = inv * Vector3((q as Vector2).x, 0.0, (q as Vector2).y)
+			if local.x >= grown.position.x and local.x <= grown.end.x and local.z >= grown.position.z and local.z <= grown.end.z:
+				var dd: float = (q as Vector2).distance_to(Vector2(xf.origin.x, xf.origin.z))
+				if dd < best_d:
+					best_d = dd
+					best = q
+	return best
 
 
 static func _multi(parent: Node3D, mesh: Mesh, xforms: Array, mat: Material, draw_dist: float) -> MultiMeshInstance3D:

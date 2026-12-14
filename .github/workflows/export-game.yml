@@ -839,6 +839,11 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
+          # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mountain-off-road-tests.log; then exit 1; fi
+          grep -qF 'EP2_MOUNTAIN_OFF_ROAD: 9 checks, 0 FAIL' mountain-off-road-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_MOUNTAIN' mountain-off-road-tests.log | head -30; exit 1; }
           # FIX THE SHIT 2 G8 + G10 rock (founder 2026-12-09): a wounded bear reacts on the same frame at every range; no round passes through a rock.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_shot_truth_test.tscn > shot-truth-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shot-truth-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shot-truth-tests.log | head -40; tail -12 shot-truth-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' shot-truth-tests.log; then exit 1; fi
