@@ -76,10 +76,19 @@ func _ready() -> void:
 	check("the ridge is built behind the lake before the cargo is checked", root.is_prebuilt("river_cover"))
 	lake._player_pos = LogansLakeChamber.STAGING_MARK + Vector3(-1.5, 0, 0)
 	_frame(root, lake)
-	check("[E] at the staged cargo starts the shot", lake.start_rig() and not lake.has_player_control())
-	for i in int(ceil(LogansLakeChamber.CARGO_SHOT_SECONDS / DT)) + 1:
+	# H11 + H6: [E] puts his hands on the crate; he leans in (forward) and shoves it down the slipway himself, never losing control
+	lake._look_yaw = PI * 0.5
+	check("[E] at the staged cargo puts his hands on it, control kept", lake.start_rig() and lake.has_player_control())
+	var push_lost := 0
+	lake.set_move_input(Vector2(0, 1))
+	for i in int(12.0 / DT):
 		_frame(root, lake)
-	check("the shot finishes before the continuous walk begins", lake.staging_complete() and lake.has_player_control())
+		if not lake.has_player_control(): push_lost += 1
+		if lake.push_state() != LogansLakeChamber.Push.STEP_IN and not lake.pushing():
+			lake.set_move_input(Vector2.ZERO)
+		if lake.staging_complete():
+			break
+	check("his shove sends it into the water and the trail opens, control never lost", lake.staging_complete() and push_lost == 0, "%d frames" % push_lost)
 	var ridge: RiverCoverChamber = null
 	var last_cam := Transform3D()
 	var have_cam := false

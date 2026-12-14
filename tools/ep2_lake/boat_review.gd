@@ -10,8 +10,13 @@ func _ready() -> void:
  await shot("01-moored",false)
  c._player_pos=Vector3(-5.5,0,8);c.start_rig()
  advance(20)
- c._player_pos=Vector3(-6,0,17);c.start_rig()
- advance(8.6)
+ c._player_pos=Vector3(-6,0,17);c._look_yaw=PI*.5;c.start_rig()
+ c.set_move_input(Vector2(0,1))
+ var leaned:=0.0
+ while c.pushing() and leaned<12.0:
+  advance(.1);leaned+=.1
+ c.set_move_input(Vector2.ZERO)
+ advance(max(0.0,8.6-leaned))
  for spec in [[2.5,"02-walk-bank"],[5.5,"03-walk-dock"],[4.0,"04-boarding"],[2.0,"05-seated"]]:
   advance(float(spec[0]));await shot(str(spec[1]),false)
  # Close-up diagnostic camera follows the actual boat, preserving all world light.

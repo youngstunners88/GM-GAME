@@ -39,15 +39,35 @@ func cargo_shots() -> void:
 	c._player_pos = c.STAGING_MARK + Vector3(-1.0, 0.0, 0.0)
 	c._advance_to(c.Beat.STAGE)
 	await shot("00-owned-at-slipway", c._player_pos, c.CARGO_LOAD + Vector3(0.4, 0.32, 0), 3)
+	# H11: his own eye the whole way - hands on the rope, lean in, the shove, the slide, the splash, the current (no camera shot)
+	c._look_yaw = PI * 0.5
+	c._look_pitch = -0.12
 	if not c.start_rig():
 		push_error("Cargo capture could not start the staging interaction.")
 		get_tree().quit(1)
 		return
-	var frames := {15: "01-reach", 65: "02-push", 125: "03-slipway", 178: "04-water-entry", 268: "05-current", 437: "06-outflow"}
-	for frame in 450:
+	for i in 40:
 		c.step(1.0 / 60.0)
-		if frames.has(frame):
-			await capture(frames[frame])
+	await capture("01-hands-on")
+	c._look_yaw = PI * 0.5 - 0.55
+	for i in 6:
+		c.step(1.0 / 60.0)
+	await capture("01b-look-left-hands-stay")
+	c._look_yaw = PI * 0.5
+	c.set_move_input(Vector2(0, 1))
+	var f: int = 0
+	var shots := {12: "02-lean-in", 60: "03-shove", 100: "04-slipway", 150: "05-water-entry", 260: "06-current", 520: "07-outflow"}
+	while f < 540:
+		c.step(1.0 / 60.0)
+		if not c.pushing() and c.push_state() != c.Push.STEP_IN:
+			c.set_move_input(Vector2.ZERO)
+		if f > 150:
+			var to: Vector3 = c._cargo.position - (c.get_player_position() + Vector3(0, c.eye_height, 0))
+			c._look_yaw = atan2(to.x, to.z)
+			c._look_pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		if shots.has(f):
+			await capture(shots[f])
+		f += 1
 	get_tree().quit()
 
 

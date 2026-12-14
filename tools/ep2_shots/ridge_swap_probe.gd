@@ -70,9 +70,15 @@ func _ready() -> void:
 	check("the ridge is built behind the lake before the walk", root.is_prebuilt("river_cover"))
 	lake._player_pos = LogansLakeChamber.STAGING_MARK + Vector3(-1.5, 0, 0)
 	_frame(root, lake)
+	lake._look_yaw = PI * 0.5
 	lake.start_rig()
-	for i in int(ceil(LogansLakeChamber.CARGO_SHOT_SECONDS / DT)) + 1:
+	lake.set_move_input(Vector2(0, 1))                  # he leans in and shoves it down the slipway himself (H11)
+	for i in int(12.0 / DT):
 		_frame(root, lake)
+		if lake.push_state() != LogansLakeChamber.Push.STEP_IN and not lake.pushing():
+			lake.set_move_input(Vector2.ZERO)
+		if lake.staging_complete():
+			break
 	# the walk, headless: what changes in the camera's own frame on the swap frame
 	var ridge: RiverCoverChamber = null
 	var swap_f := -1
