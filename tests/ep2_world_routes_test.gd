@@ -103,10 +103,14 @@ func _ready() -> void:
  var road_id: int=road.get_instance_id()
  check("the trail can ride out onto the visited road",routes.travel(session,"auction_road",road.at(AuctionRoadChamber.START_S)) and session._active==road)
  road._player_pos=road.at(AuctionRoadChamber.START_S-1.6)
+ var back_at: Vector3=AuctionRoadChamber.to_trail(road._player_pos)
  road.set_move_input(Vector2(0,1))
  routes.cooldown=0
  routes.tick(session,.1)
- check("walking back down the road arrives on the lake trail at its fork (no dead end, not at Dude's: s %.1f)"%trail._route_s,session._active==trail and absf(trail._route_s-Ep2LakeRoad.FORK_S)<1.0 and not trail._in_departure_area)
+ # J13 (FIX THE SHIT 4, "we teleport"): he arrives on the trail exactly where he stood on the road, laid onto the trail around the fork -
+ # no longer snapped to the fork's centre line (that snap was 4.85 m in one frame), so s is near FORK_S, not on it.
+ var back_jump: float=Vector2(trail._player_pos.x-back_at.x,trail._player_pos.z-back_at.z).length()
+ check("walking back down the road arrives on the lake trail at its fork, where he stood (no dead end, not at Dude's: s %.1f, moved %.2f m)"%[trail._route_s,back_jump],session._active==trail and absf(trail._route_s-Ep2LakeRoad.FORK_S)<8.0 and back_jump<0.3 and not trail._in_departure_area)
  lake._player_pos=LogansLakeChamber.AUCTION_SIGN
  check("the lake never hands him onto a road any more (it forks off the trail)",not lake._on_road_start())
  trail.auction_fork_open=true
