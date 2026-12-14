@@ -82,7 +82,56 @@ func _ready() -> void:
 	check("the rifle body is otherwise the same: 9514 vertices, the same length and width", gun.size() == 9514 and absf(b.position.z + 0.45945) < 0.0005
 		and absf(b.end.z - 0.749794) < 0.0005 and absf(b.size.x - 0.116868) < 0.0005, "%d %s" % [gun.size(), b])
 	n.queue_free()
+	await _hands_post()
 	_done()
+
+
+## J6 (FIX THE SHIT 4, founder 2026-12-14, image j06 "I told you to remove this shit"): the upright post he circled at the scope's front is
+## not on the rifle - the rifle alone shows none - but on his GLOVES file (sharps_hands.glb, cut from his Meshy Sharps), whose own front
+## sight stood 119 mm over the bore at z 0.24-0.26. tools/ep2_forge/strip_sharps_hands_post.py drops just those faces:
+##  - with it the flat piece under it: shards of that model's barrel shell lying on and beside the barrel up to 40 mm;
+##  - ahead of the scope's front no face of the gloves file lies over the barrel's top (its centre above 6 mm);
+##  - the gloves are otherwise there (the support glove under the fore-end, the sleeve's bottom).
+func _hands_post() -> void:
+	check("the gloves for the Sharps are in the pack", ResourceLoader.exists(Ep2Extras.SHARPS_HANDS))
+	if not ResourceLoader.exists(Ep2Extras.SHARPS_HANDS):
+		return
+	var h: Node3D = (load(Ep2Extras.SHARPS_HANDS) as PackedScene).instantiate()
+	add_child(h)
+	await get_tree().process_frame
+	var worst := Vector3(0, -INF, 0)
+	var over: int = 0
+	var count: int = 0
+	var low := INF
+	var grip: int = 0
+	for node in h.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		var xf: Transform3D = h.global_transform.affine_inverse() * mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var arr: Array = mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			count += v.size()
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for t in idx.size() / 3:
+				var a: int = idx[t * 3]
+				var b: int = idx[t * 3 + 1]
+				var c: int = idx[t * 3 + 2]
+				if a == b or b == c or a == c:
+					continue                                    # a dropped face
+				var centre: Vector3 = (xf * v[a] + xf * v[b] + xf * v[c]) / 3.0
+				low = minf(low, centre.y)
+				if centre.z > 0.15 and centre.z < 0.3 and centre.y < -0.03:
+					grip += 1                                   # the support glove under the fore-end
+				if centre.z > 0.1 and centre.z < 0.45:           # ahead of the scope's front (0.096)
+					if centre.y > 0.006:
+						over += 1
+					if centre.y > worst.y:
+						worst = centre
+	check("J6: ahead of the scope's front no face of the gloves lies over the barrel (the Meshy front sight stood 119 mm, its shell 40 mm)",
+		over == 0, "%d faces, the highest at %.1f mm %s" % [over, worst.y * 1000.0, worst])
+	check("J6: the gloves are otherwise there (the support glove under the fore-end, the sleeve's bottom where it was)", grip > 300 and low < -0.43,
+		"%d grip faces, low %.4f, %d vertices" % [grip, low, count])
+	h.queue_free()
 
 
 func _done() -> void:
