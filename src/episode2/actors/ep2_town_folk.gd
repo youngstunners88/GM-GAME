@@ -390,6 +390,93 @@ func fall_dead() -> void:
 	_path = []
 
 
+# --- J9 (founder 2026-12-14, FIX THE SHIT 4): the dead lie on the real ground, flat, with blood ----------------------------------------
+## What the ground is under a body, in this node's parent frame (a point in, a height out; NAN = no ground there). Set by a room whose
+## ground ground_fn does not describe (the ridge: RiverCoverChamber.ground_at). Without it ground_fn is used, else the floor he died on.
+var corpse_ground_fn: Callable = Callable()
+## A pool spreads under him once he is down (off where the room already pours its own: the draw, the town law).
+var corpse_pool: bool = true
+var _lie: Dictionary = {}
+var _lie_lift: float = NAN
+var _lie_chest := Vector3.ZERO
+var _lie_mesh: MeshInstance3D = null
+var _drop_v: float = 0.0
+var _bled: bool = false
+
+
+## Down flat on his back (a quarter turn about his feet), his back - the model's rear face - on the ground (B5, 2026-11-29), and since J9:
+## laid on the ground under the WHOLE body, tilted with its slope (Ep2CorpseSettle.lie), dropped to it if he died above it, a statue's
+## stride and held-out hands pressed flat (Ep2CorpseSettle.flat_mesh), then a pool under him and a stain on the wound.
+func _settle_dead(delta: float) -> void:
+	if _lie.is_empty():
+		_lay_out()
+	_fall = minf(1.0, _fall + delta * 2.6)
+	var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
+	var tip := Basis(Vector3.RIGHT, (-PI * 0.5 + float(_lie.get("pitch", 0.0))) * k)
+	var roll := Basis((tip * Vector3.UP).normalized(), float(_lie.get("roll", 0.0)) * k)      # about his own length: shoulders on a cross slope
+	model.quaternion = (roll * tip).get_rotation_quaternion()
+	model.position.y = lerpf(-_rest_box.position.y * _rest_scale if _rest_box.size.y > 0.0 else 0.0, _lie_lift, k)
+	var ground_y: float = float(_lie.get("y", NAN))
+	if not is_nan(ground_y):
+		if _floor_y > ground_y + 0.001:                 # he died above the ground (a raised floor, a saddle): he drops to it
+			_drop_v += 9.8 * delta
+			_floor_y = maxf(ground_y, _floor_y - _drop_v * delta)
+		else:
+			_floor_y = ground_y
+	position.y = _floor_y
+	if _fall >= 1.0 and not _bled and absf(_floor_y - (ground_y if not is_nan(ground_y) else _floor_y)) < 0.01:
+		_bleed()
+
+
+## Where he lies: his fall line (backwards), turned only as far as the ground needs; the depth of a static body pressed flat.
+func _lay_out() -> void:
+	var length: float = (_rest_box.size.y * _rest_scale) if _rest_box.size.y > 0.0 else height_m
+	var ground: Callable = corpse_ground_fn
+	if not ground.is_valid() and ground_fn.is_valid() and not use_height:
+		ground = ground_fn
+	if ground.is_valid():
+		_lie = Ep2CorpseSettle.lie(Vector3(position.x, _floor_y, position.z), rotation.y + PI, length * 0.92, ground)
+	if _lie.is_empty() or is_nan(float(_lie.get("y", NAN))):
+		_lie = {"yaw": rotation.y + PI, "pitch": 0.0, "roll": 0.0, "y": NAN, "even": true}
+	facing = wrapf(float(_lie["yaw"]) - PI, -PI, PI)          # the body's yaw (its head lies behind it)
+	var back_z: float = _rest_box.position.z
+	var front_z: float = _rest_box.end.z
+	if not _rigged and model != null:
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = node
+			if mi.mesh == null or mi.skin != null or not mi.transform.is_equal_approx(Transform3D.IDENTITY):
+				continue
+			if not (mi.get_parent() == model or mi.get_parent().get_parent() == model):
+				continue
+			var flat: Mesh = Ep2CorpseSettle.flat_mesh(mi.mesh)
+			mi.mesh = flat
+			if mi.visible:
+				var box: AABB = flat.get_aabb()
+				back_z = box.position.z
+				front_z = box.end.z
+				_lie_mesh = mi
+	_lie_lift = -back_z * _rest_scale if _rest_box.size.y > 0.0 else 0.16
+	var bb: AABB = _rest_box
+	_lie_chest = Vector3(bb.position.x + bb.size.x * 0.5, bb.position.y + bb.size.y * 0.68, lerpf(back_z, front_z, 0.85))
+
+
+func _bleed() -> void:
+	_bled = true
+	if model == null:
+		return
+	var length: float = (_rest_box.size.y * _rest_scale) if _rest_box.size.y > 0.0 else height_m
+	var pitch: float = float(_lie.get("pitch", 0.0))
+	var mid_local := Vector3(0.0, sin(pitch) * length * 0.42, -cos(pitch) * length * 0.42)   # under his chest (the head lies at -Z)
+	var on: Node3D = _lie_mesh if _lie_mesh != null else model
+	if find_child("BloodStain", true, false) == null:
+		var chest: Vector3 = (on.global_transform if on.is_inside_tree() else transform * model.transform) * _lie_chest
+		var up: Vector3 = (on.global_basis if on.is_inside_tree() else (transform.basis * model.transform.basis)) * Vector3.BACK
+		Ep2BloodFx.stain(on, chest, up.normalized(), 1.1)
+	if corpse_pool:
+		var at: Vector3 = (global_transform if is_inside_tree() else transform) * mid_local
+		Ep2BloodFx.pool(self, at, 0.55 * clampf(length / 1.8, 0.6, 1.4), 2.0)
+
+
 ## Height of the lowest sole above this node's origin (metres, last drawn pose), NAN when the rig has no feet.
 func _sole_height() -> float:
 	if _skel == null:
@@ -480,14 +567,7 @@ func step(delta: float) -> void:
 			_startle = 0.0
 	var flinch: float = startle_amount() if _startle > 0.0 else 0.0
 	if dead:
-		# Down flat on his back (a full quarter turn about his feet), his back - the model's rear face - lying on the floor: the old 0.16 m lift
-		# and 83 degree tip left the head and shoulders hanging over the street (B5, 2026-11-29).
-		_fall = minf(1.0, _fall + delta * 2.6)
-		var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
-		model.rotation = Vector3(-PI * 0.5 * k, 0.0, 0.0)
-		var lying_y: float = -_rest_box.position.z * _rest_scale if _rest_box.size.y > 0.0 else 0.16
-		model.position.y = lerpf(-_rest_box.position.y * _rest_scale if _rest_box.size.y > 0.0 else 0.0, lying_y, k)
-		position.y = _floor_y
+		_settle_dead(delta)
 		return
 	if _rigged:
 		# the clips carry the body: only the stride lift and a shot's recoil ride on top

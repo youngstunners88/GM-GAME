@@ -403,6 +403,7 @@ func _kill_person(hit: Dictionary, direction: Vector3) -> void:
 	person_hits += 1
 	_blood_spurt(hit["point"], direction, 0.72)
 	_blood_stain(folk, hit["point"], -direction, 0.46)
+	folk.corpse_pool = false                          # the town law pours its own pool below
 	folk.fall_dead()
 	_blood_pool(folk.global_position, 0.62, 5.0)
 	_play_sound("body_thud.ogg", folk.global_position, -8.0)

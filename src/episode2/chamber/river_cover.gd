@@ -647,6 +647,8 @@ func _build_ridge() -> void:
 			row.append(_ridge_v(c, r, RIDGE_HALF + 0.35 + 9.0 * pow(t, 0.85) + bulge + ledge * t, lerpf(c.y, 0.3, t)))
 		row.append(_ridge_v(c, r, RIDGE_HALF + 0.35 + 12.0, -0.8))                              # tucked under the bank
 		rows.append(row)
+	_ridge_rows = rows
+	_ridge_cells.clear()
 	for i in rows.size() - 1:
 		var a: Array = rows[i]
 		var b: Array = rows[i + 1]
@@ -684,6 +686,37 @@ func _build_ridge() -> void:
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.metallic_specular = 0.08
 		node.set_surface_override_material(i, m)
+
+
+## J9 (founder 2026-12-14, "the dead ... must be level with the ground"): the ridge skin's own height under `p` (this room's frame), read off
+## the same triangles _build_ridge draws - the road, the back shoulder and the cliff down to the bank - so a body that falls on the lip
+## lies on the lip and one that would hang over the cliff is found out. NAN off the ridge skin. The 4 m cell index is built on first use.
+var _ridge_rows: Array = []
+var _ridge_cells: Dictionary = {}
+const RIDGE_CELL := 4.0
+func ground_at(p: Vector3) -> float:
+	if _ridge_rows.size() < 2:
+		return NAN
+	if _ridge_cells.is_empty():
+		for i in _ridge_rows.size() - 1:
+			var a: Array = _ridge_rows[i]
+			var b: Array = _ridge_rows[i + 1]
+			for k in a.size() - 1:
+				for tri in [[a[k + 1], a[k], b[k]], [a[k + 1], b[k], b[k + 1]]]:
+					var lo := Vector2(minf(tri[0].x, minf(tri[1].x, tri[2].x)), minf(tri[0].z, minf(tri[1].z, tri[2].z)))
+					var hi := Vector2(maxf(tri[0].x, maxf(tri[1].x, tri[2].x)), maxf(tri[0].z, maxf(tri[1].z, tri[2].z)))
+					for cx in range(floori(lo.x / RIDGE_CELL), floori(hi.x / RIDGE_CELL) + 1):
+						for cz in range(floori(lo.y / RIDGE_CELL), floori(hi.y / RIDGE_CELL) + 1):
+							var key := Vector2i(cx, cz)
+							if not _ridge_cells.has(key):
+								_ridge_cells[key] = []
+							(_ridge_cells[key] as Array).append(tri)
+	var best: float = NAN
+	for tri in _ridge_cells.get(Vector2i(floori(p.x / RIDGE_CELL), floori(p.z / RIDGE_CELL)), []):
+		var hit: Variant = Geometry3D.ray_intersects_triangle(Vector3(p.x, 500.0, p.z), Vector3.DOWN, tri[0], tri[1], tri[2])
+		if hit != null and (is_nan(best) or (hit as Vector3).y > best):
+			best = (hit as Vector3).y
+	return best
 
 
 ## The scanned grass-and-rock ground in the lake's green (left in its own colour it reads as straw on a big sunlit slope).
@@ -1961,6 +1994,7 @@ func _spawn_watchers() -> void:
 		root.add_child(folk)
 		folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
 		folk.use_height = true
+		folk.corpse_ground_fn = ground_at                 # J9: shot, he lies on the ridge skin under him (never out over the cliff)
 		folk.place((near[0] as Vector3) + river * 1.9)
 		folk.set_pose("idle")
 		_dress_hammer_man(folk, look)
@@ -2814,6 +2848,14 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 	b["state"] = "dead"
 	var a: Ep2Actor = b["actor"]
 	Ep2BearKit.pose(a, "dead")
+	# J9: a bear shot on the ridge skin lies on it (never on the height he stood at above a ledge), and bleeds where he lies (a river
+	# bear sinks: no pool on the water)
+	var g: float = ground_at(a.position) if a.position.y >= 0.0 else NAN
+	if not is_nan(g):
+		a.position.y = g
+	if a.position.y >= -0.05:
+		var under: Vector3 = a.global_position if a.is_inside_tree() else a.position
+		Ep2BloodFx.pool(a, under, 0.85, 2.5)
 	_sfx("ep2_bear_death_%d" % (1 + _rng.randi() % 2))
 	return true
 

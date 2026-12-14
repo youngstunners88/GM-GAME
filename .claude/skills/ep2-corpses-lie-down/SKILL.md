@@ -36,3 +36,19 @@ river; after settle assert lowest-mesh-point-to-ground gap <= 3 cm, tilt matches
 and the body is still there 30 s later. Mutation: skip the settle -> it must fail. Capture the ridge-road body in his image's spot.
 </content>
 </invoke>
+
+## Implemented (J9, 2026-12-14)
+- `src/episode2/actors/ep2_corpse_settle.gd` (`Ep2CorpseSettle`): `flat_mesh()` presses a static (unrigged) body's front-to-back depth
+  to 0.3 (the Tripo statues keep their stride and held-out hands: laid on the back that stood 0.97-1.3 m up); `lie()` picks the fall line,
+  turned only as far as needed for even ground under the whole length, with pitch, roll and a hump lift.
+- `Ep2TownFolk._settle_dead()` / `_lay_out()` / `_bleed()`: every man's death goes through it (ridge, raft, trail, town law, the draw,
+  auction road). Ground: `corpse_ground_fn` (the ridge: `RiverCoverChamber.ground_at`, the drawn ridge triangles in 4 m cells), else
+  `ground_fn`, else the floor he died on. Dropped with gravity if he died above it. Blood is the game's own `Ep2BloodFx` (pool + stain);
+  `corpse_pool = false` where a room pours its own (the draw, the town law).
+- Bears shot on the ridge skin lie on it and get a pool (`RiverCoverChamber.damage_bear`).
+- Gate `tests/ep2_corpses_lie_down_test.gd` (CI): six ridge riflemen (one on the lip, back to the river) + a man shot 2.2 m above a 12 deg
+  slope. Lowest point within 3 cm, top <= 45 cm, every quarter of the length within 12 cm, tilt within 10 deg, pool + stain, unmoved 30 s.
+  Mutation (skip `_lay_out`): 26 of 37 FAIL (top 1.3 m; the lip man's head 3 m out over the cliff). Board
+  `docs/captures/fix-the-shit-4/j09/j09_corpses_before_after.jpg`, capture tool `tools/ep2_shots/corpse_ridge_shot.tscn`.
+- NOT yet measured: rigged corpses' skinned vertices (bears, rigged townsfolk - the root is on the ground but the clip pose is not
+  measured headless), horses / bison / vultures (`Ep2CreatureHealth.topple`), the trail's bandits on their own ground.
