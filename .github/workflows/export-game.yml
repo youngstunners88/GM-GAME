@@ -683,6 +683,10 @@ jobs:
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_river_run_escort_test.tscn > river-run-escort-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc river-run-escort-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|parked run' river-run-escort-tests.log | head -20; tail -8 river-run-escort-tests.log; exit 1; }
           grep -q 'EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL' river-run-escort-tests.log || { echo "GATE_MISSING river-run-escort-tests.log: EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' river-run-escort-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' river-run-escort-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J3 (founder 12-14, "It takes long for the Sheriff to ACKNOWLEDGE Lil Blunt"): walking in from the street, straight in
+          # or stopping in the doorway, the Sheriff faces him and speaks within 0.5 s of the door
+          timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_greet_test.tscn > sheriff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; tail -8 sheriff-greet-tests.log; exit 1; }
+          grep -q 'EP2_SHERIFF_GREET: 5 checks, 0 FAIL' sheriff-greet-tests.log || { echo "GATE_MISSING sheriff-greet-tests.log: EP2_SHERIFF_GREET: 5 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi
