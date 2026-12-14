@@ -757,6 +757,10 @@ jobs:
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_weapon_consistency_test.tscn > ep2-weapon-consistency-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-weapon-consistency-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-weapon-consistency-tests.log | head -40; tail -12 ep2-weapon-consistency-tests.log; exit 1; }
           grep -qF 'EP2_WEAPON_CONSISTENCY: ALL PASS' ep2-weapon-consistency-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-weapon-consistency-tests.log | head -40; tail -25 ep2-weapon-consistency-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-weapon-consistency-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J8 (founder 12-14, "This is not the display"): the Sharps weapon card shows the gun only (no gloves laid on it),
+          # filling the card like the Winchester's
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_sharps_card_test.tscn > sharps-card-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-card-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks,' sharps-card-tests.log | head -20; exit 1; }
+          grep -q 'EP2_SHARPS_CARD: 5 checks, 0 FAIL' sharps-card-tests.log || { echo "GATE_MISSING sharps-card-tests.log: EP2_SHARPS_CARD: 5 checks, 0 FAIL"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks,' sharps-card-tests.log | head -20; exit 1; }
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_winchester_logo_test.tscn > ep2-winchester-logo-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-winchester-logo-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-winchester-logo-tests.log | head -40; tail -12 ep2-winchester-logo-tests.log; exit 1; }
           grep -qF 'EP2_WINCHESTER_LOGO: ALL PASS' ep2-winchester-logo-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-winchester-logo-tests.log | head -40; tail -25 ep2-winchester-logo-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-winchester-logo-tests.log; then exit 1; fi
