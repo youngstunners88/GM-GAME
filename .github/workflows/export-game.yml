@@ -689,6 +689,11 @@ jobs:
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_hideout_corrections_test.tscn > hideout-corrections-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hideout-corrections-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hideout-corrections-tests.log | head -40; tail -12 hideout-corrections-tests.log; exit 1; }
           grep -q 'EP2_HIDEOUT_CORRECTIONS: ALL PASS' hideout-corrections-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' hideout-corrections-tests.log | head -40; tail -25 hideout-corrections-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' hideout-corrections-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J1 (founder 12-14): Inferno's side delts carried a smeared light sheet (UV islands sampling the wrong part of his texture);
+          # the gate samples the shoulder texels of the shipped GLB and fails if the light fill / grey rim comes back
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_delts_test.tscn > inferno-delts-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-delts-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; tail -8 inferno-delts-tests.log; exit 1; }
+          grep -q 'EP2_INFERNO_DELTS: 8 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' inferno-delts-tests.log; then exit 1; fi
           # 2026-11-19 audit: Episode 2 gates that existed but never ran in CI (two had already rotted unseen)
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_art_direction_test.tscn > ep2-art-direction-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-art-direction-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-art-direction-tests.log | head -40; tail -12 ep2-art-direction-tests.log; exit 1; }
           grep -qF 'EP2_ART_DIRECTION: ALL PASS' ep2-art-direction-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-art-direction-tests.log | head -40; tail -25 ep2-art-direction-tests.log; exit 1; }
