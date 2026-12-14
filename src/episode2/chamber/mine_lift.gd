@@ -1163,12 +1163,30 @@ func _collide(p: Vector3) -> Vector3:
 		q.z = clampf(q.z, -(CAGE_HALF - 0.3), 14.0)
 		return q
 	# ground floor: the tunnel then the shaft base
+	q = _keep_off_bull(q)
 	if q.z < -SHAFT_HALF:
 		q.x = clampf(q.x, -1.2, 1.2)        # between the bridge rails (a 7 m drop beyond them)
 		q.z = maxf(q.z, MOUTH_MIN_Z if _mouth_open else CAVE_Z0 + 0.6)
 	else:
 		q.x = clampf(q.x, -(SHAFT_HALF - 0.5), SHAFT_HALF - 0.5)
 		q.z = clampf(q.z, -SHAFT_HALF - 5.0, SHAFT_HALF - 0.6)
+	return q
+
+
+## Nobody walks through anybody (founder common-sense rule 2026-11-05): on the bridge and the shaft floor Lil Blunt's body stops at
+## Inferno's. Until FIX THE SHIT 4 J2 this was left to timing (Inferno always came off the hideout's lava behind him); with Inferno now
+## hopping on the door side he can reach the cage first, and Lil Blunt walked into him (tests/ep2_spatial_fit_test B3).
+const BULL_KEEP_OFF := 0.75      ## his body (0.45) + Lil Blunt's (0.3), centre to centre on the ground
+func _keep_off_bull(q: Vector3) -> Vector3:
+	if _bull == null or not is_instance_valid(_bull) or _bull_on_cage:
+		return q
+	var d := Vector2(q.x - _bull.position.x, q.z - _bull.position.z)
+	if d.length() >= BULL_KEEP_OFF:
+		return q
+	var away: Vector2 = d.normalized() if d.length_squared() > 1e-6 else Vector2(_player_pos.x - _bull.position.x, _player_pos.z - _bull.position.z).normalized()
+	if away == Vector2.ZERO: away = Vector2(1.0, 0.0)
+	q.x = _bull.position.x + away.x * BULL_KEEP_OFF
+	q.z = _bull.position.z + away.y * BULL_KEEP_OFF
 	return q
 
 

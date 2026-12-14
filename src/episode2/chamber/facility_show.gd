@@ -264,8 +264,12 @@ static func _steps_for_raw(f: Node, beat: int) -> Array:
 		B.EXIT:
 			# THE LAVA RIVER (founder 2026-10-09): it really burns. Inferno walks to the bank, warns him, HOPS across,
 			# then tells Lil Blunt to hop over; he nags until it is done, then leads on to the lift.
-			var near := Vector3(-2.4, 0.0, f.CHANNEL_Z - f.LAVA_HALF - 1.2)   # off to the side, so his body never blocks the landing
-			var far := Vector3(-2.4, 0.0, f.CHANNEL_Z + f.LAVA_HALF + 1.2)
+			# off to the side, so his body never blocks the landing. FIX THE SHIT 4 J2 (founder 2026-12-14: "Inferno is standing in the fire pot
+			# when he is about to hop over"): the old line, x -2.4, put his near mark 0.03 m from the brazier on the bank (he stood IN its bowl
+			# through the whole warning) and his landing in the ingot shelf and crucible. BULL_HOP_X is measured clear of every prop on both banks
+			# and of every brazier on his walk down from his rest mark (tools/ep2_shots/fire_bowl_probe.gd).
+			var near := Vector3(f.BULL_HOP_X, 0.0, f.CHANNEL_Z - f.LAVA_HALF - 1.2)
+			var far := Vector3(f.BULL_HOP_X, 0.0, f.CHANNEL_Z + f.LAVA_HALF + 1.2)
 			# Lil Blunt already over (he did not wait for the talk): Inferno drops the warning he no longer needs, hops over and leads
 			# on. Nobody stands at the open door waiting for a lecture about a river he has crossed.
 			var over: Callable = f._lava_crossed

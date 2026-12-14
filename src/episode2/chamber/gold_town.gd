@@ -200,6 +200,14 @@ const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
 const MINISTER_DESK := Vector3(0.6, 0.0, -5.7)          # Minister Mike Dean behind the certificate counter, the certificate book open
 const SHERIFF_OFFICE_AT := Vector3(-2.3, 0.0, -2.9)     # the Sheriff by the stove, where he greets whoever walks in
+## FIX THE SHIT 4 J3 (founder 2026-12-14: "Meeting the Sheriff in his office is delayed. It takes long for the Sheriff to ACKNOWLEDGE Lil
+## Blunt"): the greeting waited until he was 1.4 m inside, so a man who stopped in the doorway (as anyone walking into a lawman's office
+## does) was ignored, and even walking straight in it came only as he reached the counter. A lawman looks up at whoever fills his door:
+## within OFFICE_LOOK_Z of the threshold (office frame, z = 0 is the door's plane, + outside) and the door's width he turns to him, and the
+## greeting starts the moment he steps over the sill (OFFICE_ENTER_Z).
+const OFFICE_LOOK_Z := 1.2
+const OFFICE_DOOR_HALF := 1.1
+const OFFICE_ENTER_Z := -0.15
 const OFFICE_SPOT := Vector3(0.6, 0.0, -3.4)          # where Lil Blunt stands at the counter
 const BAR_SPOT := Vector3(-0.6, 0.0, -7.7)            # at the saloon bar
 ## B7: he stands at the bar's back edge (Twn_Bar's top is 1.20 m, its back edge at saloon z -9.425, measured) so his hands reach the
@@ -2843,8 +2851,11 @@ func _tick(delta: float) -> void:
 		_flash.light_energy = 6.0 * _flash_t / 0.08
 	match _beat:
 		Beat.STREET:
-			if _in_room("Bldg_Certificates", -1.4):
+			var office: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * _player_pos
+			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z):
 				_advance_to(Beat.OFFICE)
+			elif office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_DOOR_HALF and _sheriff != null:
+				_sheriff_look_at_player()            # he looks up at the figure in his doorway
 		Beat.TO_BAR:
 			if _in_room("Bldg_Saloon", -5.5):
 				_advance_to(Beat.BAR)
@@ -2966,7 +2977,8 @@ func _tick(delta: float) -> void:
 				_advance_to(Beat.MINISTER2)
 		Beat.MINISTER2:
 			# the second visit: in at the counter - the license / bond close, then the referral to Dude (steps 9-10)
-			if not _minister2_said and not _show_active and _in_room("Bldg_Certificates", -1.4) \
+			# J3: the same office, the same courtesy - Mike Dean speaks up as he steps over the sill, not once he is at the counter
+			if not _minister2_said and not _show_active and _in_room("Bldg_Certificates", OFFICE_ENTER_Z) \
 					and (_minister == null or not _minister.is_walking()):
 				_minister2_said = true
 				if _minister != null:

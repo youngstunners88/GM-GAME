@@ -406,6 +406,9 @@ jobs:
           grep -q 'EP2_LAKE_THEME: 8 checks, 0 failed' lake-theme-tests.log || { echo "GATE_MISSING lake-theme-tests.log: EP2_LAKE_THEME: 8 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-theme-tests.log | head -30; tail -8 lake-theme-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-theme-tests.log; then exit 1; fi
           # Founder 2026-10-27 P0: held W crosses the elevator door; nobody walks through the forest bridge's rails; the quad-ride music blends.
+          # FIX THE SHIT 4 J2 (founder 2026-12-14): Inferno never stands in a fire bowl on his way over the lava; the bowls are solid.
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_fire_bowl_test.tscn > fire-bowl-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fire-bowl-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' fire-bowl-tests.log | head -40; tail -12 fire-bowl-tests.log; exit 1; }
+          grep -q 'EP2_FIRE_BOWL: 10 checks, 0 FAIL' fire-bowl-tests.log || { echo "GATE_MISSING fire-bowl-tests.log: EP2_FIRE_BOWL: 10 checks, 0 FAIL"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' fire-bowl-tests.log | head -30; tail -8 fire-bowl-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_door_stride_test.tscn 2>&1 | tee door-stride-tests.log
           grep -q 'EP2_DOOR_STRIDE: ALL PASS' door-stride-tests.log || { echo "GATE_MISSING door-stride-tests.log: EP2_DOOR_STRIDE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' door-stride-tests.log | head -30; tail -8 door-stride-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_exit_bridge_test.tscn 2>&1 | tee exit-bridge-tests.log
@@ -677,12 +680,27 @@ jobs:
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_ridge_persists_test.tscn > ridge-persists-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-persists-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|run:' ridge-persists-tests.log | head -20; tail -8 ridge-persists-tests.log; exit 1; }
           grep -q 'EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL' ridge-persists-tests.log || { echo "GATE_MISSING ridge-persists-tests.log: EP2_RIDGE_PERSISTS: 6 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-persists-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-persists-tests.log; then exit 1; fi
+          # J10 FIX THE SHIT 4 (founder 2026-12-14 "It needs to be continuous ... the rocks ... block the shipment ... wood ... across the river"): with him parked
+          # on the launch overlook the Shipment still reaches the dock (each gate begins where the CRATE is), something attacks in every 10 s, and it stops at
+          # every boulder and the log jam until they are shot apart (6 rounds, the jam 8, the Sharps counts 2)
+          timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_river_run_escort_test.tscn > river-run-escort-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc river-run-escort-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|parked run' river-run-escort-tests.log | head -20; tail -8 river-run-escort-tests.log; exit 1; }
+          grep -q 'EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL' river-run-escort-tests.log || { echo "GATE_MISSING river-run-escort-tests.log: EP2_RIVER_RUN_ESCORT: 13 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' river-run-escort-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' river-run-escort-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J3 (founder 12-14, "It takes long for the Sheriff to ACKNOWLEDGE Lil Blunt"): walking in from the street, straight in
+          # or stopping in the doorway, the Sheriff faces him and speaks within 0.5 s of the door
+          timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_greet_test.tscn > sheriff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; tail -8 sheriff-greet-tests.log; exit 1; }
+          grep -q 'EP2_SHERIFF_GREET: 5 checks, 0 FAIL' sheriff-greet-tests.log || { echo "GATE_MISSING sheriff-greet-tests.log: EP2_SHERIFF_GREET: 5 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_hideout_corrections_test.tscn > hideout-corrections-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hideout-corrections-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hideout-corrections-tests.log | head -40; tail -12 hideout-corrections-tests.log; exit 1; }
           grep -q 'EP2_HIDEOUT_CORRECTIONS: ALL PASS' hideout-corrections-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' hideout-corrections-tests.log | head -40; tail -25 hideout-corrections-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' hideout-corrections-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J1 (founder 12-14): Inferno's side delts carried a smeared light sheet (UV islands sampling the wrong part of his texture);
+          # the gate samples the shoulder texels of the shipped GLB and fails if the light fill / grey rim comes back
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_delts_test.tscn > inferno-delts-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-delts-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; tail -8 inferno-delts-tests.log; exit 1; }
+          grep -q 'EP2_INFERNO_DELTS: 8 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' inferno-delts-tests.log; then exit 1; fi
           # 2026-11-19 audit: Episode 2 gates that existed but never ran in CI (two had already rotted unseen)
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_art_direction_test.tscn > ep2-art-direction-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-art-direction-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-art-direction-tests.log | head -40; tail -12 ep2-art-direction-tests.log; exit 1; }
           grep -qF 'EP2_ART_DIRECTION: ALL PASS' ep2-art-direction-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-art-direction-tests.log | head -40; tail -25 ep2-art-direction-tests.log; exit 1; }
@@ -831,6 +849,11 @@ jobs:
           # The ride to Logan's Lake (fix pack 2026-10-27): Dude's horse, telegraphed bandits, UNHORSE, retry, the prebuilt lake hand-off.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_lake_trail_test.tscn 2>&1 | tee lake-trail-tests.log
           grep -q 'EP2_LAKE_TRAIL: ALL PASS' lake-trail-tests.log || { echo "GATE_MISSING lake-trail-tests.log: EP2_LAKE_TRAIL: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-trail-tests.log | head -30; tail -8 lake-trail-tests.log; exit 1; }
+          # FIX THE SHIT 4 J7 (founder 12-14, "arriving at Logan's lake it glitchy"): at the shore the trail renders on the lake's own path (the desert's
+          # glow + adjustment fade out and switch off early, with the exposure matched), and a horse coated twice keeps its own texture
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_lake_arrival_test.tscn > lake-arrival-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-arrival-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' lake-arrival-tests.log | head -20; tail -8 lake-arrival-tests.log; exit 1; }
+          grep -q 'EP2_LAKE_ARRIVAL: 10 checks, 0 FAIL' lake-arrival-tests.log || { echo "GATE_MISSING lake-arrival-tests.log: EP2_LAKE_ARRIVAL: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' lake-arrival-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' lake-arrival-tests.log; then exit 1; fi
           # Desert -> Logan's Lake in one motion (founder 2026-11-07): no shore pause, a one-frame hand-over, water clearing by distance to Logan.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lake_seamless_test.tscn > lake-seamless-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-seamless-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-seamless-tests.log | head -40; tail -12 lake-seamless-tests.log; exit 1; }
           if grep -E '\[FAIL\]' lake-seamless-tests.log; then exit 1; fi
@@ -843,6 +866,11 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
+          # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mountain-off-road-tests.log; then exit 1; fi
+          grep -qF 'EP2_MOUNTAIN_OFF_ROAD: 9 checks, 0 FAIL' mountain-off-road-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_MOUNTAIN' mountain-off-road-tests.log | head -30; exit 1; }
           # FIX THE SHIT 2 G8 + G10 rock (founder 2026-12-09): a wounded bear reacts on the same frame at every range; no round passes through a rock.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_shot_truth_test.tscn > shot-truth-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shot-truth-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shot-truth-tests.log | head -40; tail -12 shot-truth-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' shot-truth-tests.log; then exit 1; fi

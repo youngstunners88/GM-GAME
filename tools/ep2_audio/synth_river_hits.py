@@ -10,6 +10,11 @@ No timber-hit or splash recording ships in the repo and no text-to-audio key is 
   raft_hit.ogg      0.5 s one-shot: a rifle ball into wet logs - a dull knock and a short splinter crackle, no ring.
   raft_break.ogg    1.6 s one-shot: the lashings give: a few cracks, logs knocking apart, the water taking them.
   body_splash.ogg   1.2 s one-shot: a man's weight into fast water - the slap, the plunge, the wash closing over.
+  rock_hit.ogg      0.6 s one-shot (J10, founder 2026-12-14): a rifle ball into a river boulder - a hard crack, a short stone
+                    thud and grit falling into the water.
+  rock_break.ogg    2.0 s one-shot (J10): the boulder splits - a deep crack, the halves grinding over, rubble and the water
+                    rushing through the gap it held.
+  `python3 tools/ep2_audio/synth_river_hits.py rock_hit rock_break` writes only the named sounds (the others stay byte-for-byte).
 
 Streamed with the Episode 2 extras (src/episode2/extras/audio/river/): the main pack has no margin. The river plays each only when the
 file exists, so before the pack mounts it is quiet, never broken.
@@ -113,6 +118,38 @@ def body_splash() -> np.ndarray:
     return buf
 
 
+def rock_hit() -> np.ndarray:
+    rng = np.random.default_rng(8804)
+    buf = np.zeros(int(SR * 0.6))
+    n = int(SR * 0.03)
+    crack = _hp(rng.standard_normal(n), 3200.0) * _env(n, 0.0005, 0.006)
+    _place(buf, crack, 0.0, 1.0)
+    _place(buf, _knock(rng, 380.0, 0.018), 0.002, 0.9)                                    # stone: short, high, no ring
+    _place(buf, _crackle(rng, 0.35, 160, 3800.0), 0.03, 0.25)                               # grit and chips
+    for _ in range(6):                                                                      # chips into the water
+        g = int(SR * 0.01)
+        drop = np.sin(2 * np.pi * rng.uniform(1100, 2400) * np.arange(g) / SR) * np.exp(-np.arange(g) / (g * 0.25))
+        _place(buf, drop, rng.uniform(0.12, 0.45), rng.uniform(0.04, 0.1))
+    return buf
+
+
+def rock_break() -> np.ndarray:
+    rng = np.random.default_rng(8805)
+    buf = np.zeros(int(SR * 2.0))
+    n = int(SR * 0.05)
+    _place(buf, _hp(rng.standard_normal(n), 2600.0) * _env(n, 0.0005, 0.012), 0.0, 1.0)  # the split
+    _place(buf, _knock(rng, 70.0, 0.12), 0.005, 1.2)                                         # the mass of it
+    n = int(SR * 0.7)
+    grind = _onepole_lp(_hp(rng.standard_normal(n), 200.0), 900.0) * _env(n, 0.05, 0.25)
+    _place(buf, grind, 0.08, 0.7)                                                            # the halves going over
+    for t in (0.25, 0.38, 0.5, 0.66, 0.8):
+        _place(buf, _knock(rng, rng.uniform(150.0, 320.0), 0.03), t, 0.45)                  # rubble
+    n = int(SR * 1.5)
+    wash = _onepole_lp(rng.standard_normal(n), 1600.0) * _env(n, 0.25, 0.6)
+    _place(buf, wash, 0.35, 0.6)                                                             # the water through the gap
+    return buf
+
+
 def _measure(path: Path) -> tuple[float, float]:
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
                        capture_output=True, text=True)
@@ -147,7 +184,11 @@ def _write(name: str, x: np.ndarray, target_lufs: float) -> Path:
 
 def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, fn, target in (("raft_hit", raft_hit, -16.0), ("raft_break", raft_break, -15.0), ("body_splash", body_splash, -16.0)):
+    only = set(sys.argv[1:])
+    for name, fn, target in (("raft_hit", raft_hit, -16.0), ("raft_break", raft_break, -15.0), ("body_splash", body_splash, -16.0),
+                             ("rock_hit", rock_hit, -16.0), ("rock_break", rock_break, -15.0)):
+        if only and name not in only:
+            continue
         p = _write(name, fn(), target)
         print(f"{p.relative_to(ROOT)}  {p.stat().st_size} B")
     return 0

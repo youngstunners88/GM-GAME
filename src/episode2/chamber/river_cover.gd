@@ -71,6 +71,22 @@ const DIRECTOR_GAP := 1.0
 const DIRECTOR_FLOOR := 2
 const DIRECTOR_MAX := 3                       # never more than this many of the director's on the river at once
 const DIRECTOR_AHEAD := 60.0                  # m ahead of the crate a director's bear comes off the bank: it has to swim in
+## J10 (FIX THE SHIT 4, founder 2026-12-14: "It needs to be continuous. Right now the bears are activated by the player arriving at the
+## check point!!! NO!!!! They and hammer's men need to persist while the shipment moving. Lets actually have it that the rocks that are
+## in the river actually block the shipment from flowing so that the player must shoot them to brake them and we can have one point
+## where wood has been placed across the river ... and needs to be broken by being shot.")
+## The Shipment is the one clock: a gate's wave comes off the banks when the CRATE reaches that stretch of river (GATE_AT), never when
+## he reaches an overlook, and nothing holds the crate for him. What stops it is the river: a bear or a raft on it, or one of these.
+## Each is a boulder in mid-channel (two fixed rocks either side close the gap) or the log jam at the bend; the crate drifts up against
+## it and sits there, turning in the current, while the banks keep coming. Shots crack a boulder (chips, stages, then it splits and the
+## halves roll under) or splinter the timbers (the jam lets go and the current takes them); the Sharps counts double. Each sits where
+## an overlook has it in plain view. [kind, river z, hits to break (a Sharps hit counts 2)]
+const OBSTACLES: Array = [["rock", 50.0, 6], ["jam", 107.0, 8], ["rock", 166.0, 6], ["rock", 221.0, 6]]
+const GATE_AT: Array = [Vector2(0, 0), Vector2(-11, 96), Vector2(-4, 196)]     # where the crate starts each gate (LAUNCH_POINT, EDDY_1, EDDY_2)
+const CRATE_HALF_LEN := 1.0                   # from the crate's middle to its bow, along the current
+const ROCK_SIZE := Vector3(5.8, 3.4, 3.6)     # the breakable boulder: across, high (bed to top), along the river
+const JAM_HALF := Vector3(8.0, 0.75, 1.3)     # the jam's hit volume: across (bank to bank), high, along the river
+const PINNED_SWAY := 0.22                     # rad: how far the pinned crate swings round in the current
 const ARCHERS := [1, 2, 2]                   # bow bears on the far bank per gate: they have the reach to hit the ridge
 ## Founder River Assets 2026-11-15: "not one cloned face/body; some carry rifles; some travel alone on a raft". Men per raft, per gate:
 ## solo and paired rafts are mixed so the river is not copy-pasted.
@@ -249,6 +265,15 @@ var _blocked_reason: String = ""
 var _water_loop: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
 ## The headless gates drive the bears and the crate on their own; the far-bank archers' and raft men's fire has its own test.
+## J10: the river's blocks (dictionaries: kind, s, stop_s, hp, max_hp, root, parts [[node, rest transform]], cracks, foam, broken,
+## break_t, hits), the per-second attack record (bears on or swimming at the Shipment, hooked rafts, every arrow and round loosed at
+## him, every swipe), and the moments each gate began (gate, crate s, where he stood): the gate reads all three.
+var _obstacles: Array = []
+var attack_log: PackedInt32Array = PackedInt32Array()
+var _attacks_now: int = 0
+var gate_log: Array = []
+var _pinned_on: int = -1
+var _bump: float = 0.0
 var debug_no_ranged: bool = false
 var _rafts: Array = []                       # dictionaries: node, s, lateral, men (Array), hooked
 var _raiders: Array = []                     # Hammer's men: folk, raft, state, tell, cool, aim, hp, gun, glint (+ fall once overboard)
@@ -532,6 +557,7 @@ func _build_river() -> void:
 		rock.name = "Rapids%d" % i
 		_visuals.add_child(rock)
 	_rocks(_visuals, rapids, "RapidsRocks")
+	_build_obstacles()                                     # J10: the boulders and the log jam the crate fetches up against
 
 
 ## The banks, as the sniper sees them along the three gates: a dark wet line where the water meets the ground, a dry stony bank above
@@ -1735,6 +1761,7 @@ func _tick(delta: float) -> void:
 	_step_rafts(delta)
 	_step_watchers(delta)
 	_step_arrows(delta)
+	_step_obstacles(delta)
 
 
 ## Option A: on the first overlook, looking squarely at the launch pool for half a second, the current takes the crate.
@@ -1776,6 +1803,7 @@ func _begin_gate(g: int) -> void:
 	_tip_warned = false
 	_gates_passed = maxi(_gates_passed, g + 1)
 	_wave_spawned = false
+	gate_log.append([g, _crate_s, _player_pos])          # J10: what started it - the crate's place on the river, wherever he stood
 	if g == 2:
 		_rich_to_dock()                                   # Rich comes down to the dock for the last gate
 	_wave_left = WAVES[g]
@@ -1793,12 +1821,19 @@ func _begin_gate(g: int) -> void:
 		_hud.toast("GATE %d/3 · %s" % [g + 1, GATE_NAMES[g]], 2.0)
 
 
-## Where the crate must wait for him (the eddy before the next gate), or the dock at the end.
+## Where the river stops the crate next: against the first block still standing ahead of it (J10), else at the dock. It never waits
+## for him (J10: the old eddy waits were the "checkpoint activates" the founder rejected).
 func _hold_s() -> float:
-	match _gate:
-		0: return river_s_of(EDDY_1)
-		1: return river_s_of(EDDY_2)
-	return river_s_of(DOCK_POINT)
+	var dock: float = river_s_of(DOCK_POINT)
+	for o in _obstacles:
+		if not bool(o["broken"]) and float(o["stop_s"]) >= _crate_s - 0.05:
+			return minf(float(o["stop_s"]), dock)
+	return dock
+
+
+## The river s where gate `g` begins: the crate reaching it brings that gate's wave (J10).
+func _gate_start_s(g: int) -> float:
+	return river_s_of(GATE_AT[clampi(g, 0, GATE_AT.size() - 1)])
 
 
 func _tick_run(delta: float) -> void:
@@ -1836,17 +1871,15 @@ func _tick_run(delta: float) -> void:
 	if cleared and _gate < 2 and not _ridge_scrapes[_gate]:
 		_ridge_scrapes[_gate] = true
 		_spawn_ridge_bear(_gate)
-	if cleared and _crate_s >= _hold_s() - 0.05:
-		if _gate < 2:
-			var next_o: Vector3 = OVERLOOKS[_gate + 1]
-			if _hud != null:
-				_hud.objective = "The shipment waits in the eddy · drop to the next ledge overlook."
-			if _flat(_player_pos).distance_to(_flat(next_o)) <= OVERLOOK_R and absf(_player_pos.y - next_o.y) < 1.5:
-				_begin_gate(_gate + 1)
-		else:
-			_advance_to(Beat.DOCK)
-			_dock_t = 0.0
-			_utah_arrives()
+	_tick_pinned(delta)
+	# J10: the Shipment is the one clock. Its reaching the next stretch of river brings that gate's wave, whether he has kept up or not;
+	# the dock beat begins when it is at the dock with the last gate's wave down (Utah does not come out for the crane under fire).
+	if _gate < 2 and _crate_s >= _gate_start_s(_gate + 1) - 0.05:
+		_begin_gate(_gate + 1)
+	elif _gate == 2 and cleared and _crate_s >= river_s_of(DOCK_POINT) - 0.05:
+		_advance_to(Beat.DOCK)
+		_dock_t = 0.0
+		_utah_arrives()
 
 
 ## The gate's far-bank archers and Hammer's rafts turn up with it; the swimmers still come a few seconds apart.
@@ -2081,6 +2114,7 @@ func _step_watchers(delta: float) -> void:
 					(w["glint"] as Node3D).visible = false
 					w["shots"] = int(w.get("shots", 0)) + 1
 					w["shot_d"] = d
+					_note_attack()
 					_watch_gap = WATCH_GAP / float(shooters_at_once(_gate))
 					var on_him: bool = _flat(_player_pos).distance_to(_flat(w["aim"])) <= 1.1 and _rng.randf() < watcher_hit_chance(d, gun)
 					var health_was: int = _health
@@ -2372,6 +2406,8 @@ func _tick_director(delta: float) -> void:
 	if _threat_log_t >= 1.0:
 		_threat_log_t -= 1.0
 		threat_log.append(live)
+		attack_log.append(_attacks_now + _shipment_attackers())     # J10: what was actually going at him or the Shipment this second
+		_attacks_now = 0
 	if live >= DIRECTOR_FLOOR:
 		_quiet_t = 0.0
 		return
@@ -2425,7 +2461,380 @@ func _place_crate(_delta: float) -> void:
 	var d: Vector3 = river_dir(_crate_s)
 	_crate.position = p + Vector3(0, 0.18 + 0.06 * sin(_anim_t * 2.1), 0)
 	var heel: float = deg_to_rad(28.0) * clampf(_crate_board / BOARD_TIME, 0.0, 1.0)
-	_crate.rotation = Vector3(0.03 * sin(_anim_t * 1.7), atan2(d.x, d.z), 0.04 * sin(_anim_t * 1.3) + heel)
+	# J10: hung up on a block it swings round in the current and knocks against it (the jolt as it fetches up), riding a little high
+	var sway: float = PINNED_SWAY * sin(_anim_t * 0.8) if _pinned_on >= 0 else 0.0
+	_crate.position.y += 0.05 * _bump
+	_crate.rotation = Vector3(0.03 * sin(_anim_t * 1.7) - 0.12 * _bump, atan2(d.x, d.z) + sway, 0.04 * sin(_anim_t * 1.3) + heel)
+
+
+# --- J10: the river's blocks ---------------------------------------------------------------------------------------------------
+
+## Build the boulders and the log jam (OBSTACLES) on the river line. Each is a thing in the world: it stops the crate, takes rounds,
+## shows each hit and comes apart when it has had enough. Not registered in `shot_line` (that list is permanent): `_obstacle_on_ray`
+## tests them while they stand, so a round goes through the gap once one is gone.
+func _build_obstacles() -> void:
+	_obstacles.clear()
+	var root := Node3D.new()
+	root.name = "RiverBlocks"
+	_visuals.add_child(root)
+	for i in OBSTACLES.size():
+		var spec: Array = OBSTACLES[i]
+		var z: float = float(spec[1])
+		var s: float = river_s_of(Vector2(_river_x(z), z))
+		var at: Vector3 = river_point(s)
+		var d: Vector3 = river_dir(s)
+		var node := Node3D.new()
+		node.name = ("Boulder%d" if str(spec[0]) == "rock" else "LogJam%d") % i
+		root.add_child(node)
+		node.position = Vector3(at.x, 0.0, at.z)
+		node.rotation.y = atan2(d.x, d.z)                 # local +z runs down the river, +x across it
+		var o: Dictionary = {"kind": str(spec[0]), "s": s, "hp": int(spec[2]), "max_hp": int(spec[2]), "root": node, "parts": [],
+			"cracks": [], "broken": false, "break_t": -1.0, "hits": 0, "index": i}
+		var depth: float = ROCK_SIZE.z * 0.5 if o["kind"] == "rock" else JAM_HALF.z
+		o["stop_s"] = s - depth - CRATE_HALF_LEN - 0.25
+		if o["kind"] == "rock":
+			_build_boulder(o)
+		else:
+			_build_jam(o)
+		# the water piles up against it: a white pillow across the channel on its upstream face
+		var foam := MeshInstance3D.new()
+		foam.name = "PiledWater"
+		var fm := SphereMesh.new()
+		fm.radius = 1.0
+		fm.height = 2.0
+		foam.mesh = fm
+		var fmat := _mat(Color(0.92, 0.95, 0.94, 0.6), 0.5)
+		fmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		foam.material_override = fmat
+		foam.scale = Vector3(RIVER_HALF - 0.4, 0.09, 1.1)
+		foam.position = Vector3(0, WATER_Y + 0.02, -depth - 0.4)
+		foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		node.add_child(foam)
+		o["foam"] = foam
+		for p in o["parts"]:
+			(p as Array).append((p[0] as Node3D).transform)        # [node, rest transform]
+		_obstacles.append(o)
+
+
+func _stone_mesh_instance(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, label: String, tone: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = label
+	if _rock_ready():
+		mi.mesh = _rock_mesh
+		var box: AABB = _rock_mesh.get_aabb()
+		var m: StandardMaterial3D = _rock_mat.duplicate()
+		m.vertex_color_use_as_albedo = false
+		m.albedo_color = m.albedo_color * Color(tone, tone * 0.98, tone * 0.95)
+		mi.material_override = m
+		mi.scale = Vector3(size.x / maxf(box.size.x, 0.01), size.y / maxf(box.size.y, 0.01), size.z / maxf(box.size.z, 0.01))
+		mi.position = pos - Vector3(box.get_center().x * mi.scale.x, box.position.y * mi.scale.y, box.get_center().z * mi.scale.z)
+	else:
+		var sm := SphereMesh.new()                         # before the pack mounts: a plain stone of the same size
+		sm.radius = 0.5
+		sm.height = 1.0
+		mi.mesh = sm
+		mi.material_override = _mat(Color(0.55, 0.45, 0.34) * tone)
+		mi.scale = size
+		mi.position = pos + Vector3(0, size.y * 0.5, 0)
+	mi.rotation.y = yaw
+	parent.add_child(mi)
+	return mi
+
+
+## A boulder in mid-channel, its base on the bed, standing well out of the water; a fixed rock either side closes the gap the crate
+## would need (they stop rounds like every other river rock).
+func _build_boulder(o: Dictionary) -> void:
+	var node: Node3D = o["root"]
+	var bed: float = -0.75
+	var core := _stone_mesh_instance(node, ROCK_SIZE, Vector3(0, bed, 0), 0.35 * float(o["index"]), "Core", 0.92)
+	o["parts"].append([core])
+	o["half"] = Vector3(ROCK_SIZE.x * 0.5, ROCK_SIZE.y * 0.5, ROCK_SIZE.z * 0.5) * 0.92
+	o["center"] = Vector3(0, bed + ROCK_SIZE.y * 0.5, 0)
+	for side in [-1.0, 1.0]:
+		var flank_size := Vector3(3.0, 2.3, 2.8)
+		var x: float = side * (ROCK_SIZE.x * 0.5 + 0.35 + flank_size.x * 0.5)
+		var flank := _stone_mesh_instance(node, flank_size, Vector3(x, bed + 0.05, 0.2 * side), 1.3 + side, "Flank", 0.86)
+		if _rock_ready():
+			_solid_rock(Ep2ShotLine.relative(flank, self), "%s_flank" % node.name)
+	# the crack lines each stage opens (dark, thin; hidden until a stage shows them)
+	var crack_mat := _mat(Color(0.12, 0.10, 0.08))
+	var lines: Array = [[Vector3(0.05, 1.3, -ROCK_SIZE.z * 0.47), Vector3(0.14, 2.0, 0.1), 0.25], [Vector3(-0.9, 1.8, -ROCK_SIZE.z * 0.45), Vector3(0.12, 1.5, 0.1), -0.6],
+		[Vector3(1.0, 1.4, -ROCK_SIZE.z * 0.46), Vector3(0.12, 1.7, 0.1), 0.75], [Vector3(-0.1, ROCK_SIZE.y - 0.15, 0.0), Vector3(0.16, 0.12, ROCK_SIZE.z * 0.85), 0.1]]
+	for k in lines.size():
+		var l: Array = lines[k]
+		var c := _box(l[1], (l[0] as Vector3) + Vector3(0, bed, 0), crack_mat, node)
+		c.rotation.z = float(l[2])
+		c.name = "Crack%d" % k
+		c.visible = false
+		o["cracks"].append(c)
+
+
+## The log jam: timbers wedged bank to bank across the bend's head, two layers deep, a couple of snags angled into them.
+func _build_jam(o: Dictionary) -> void:
+	var node: Node3D = o["root"]
+	var wood := _mat(Color(0.34, 0.25, 0.16))
+	var bark := _mat(Color(0.24, 0.18, 0.12))
+	var logs: Array = [[0.0, 0.05, -0.5, 16.5, 0.34, 0.04], [0.3, 0.12, 0.45, 15.8, 0.31, -0.06], [-0.4, 0.62, -0.05, 14.6, 0.29, 0.09],
+		[0.8, 0.66, 0.6, 12.0, 0.27, -0.12], [-3.6, 0.55, -0.9, 7.5, 0.24, 0.55], [3.9, 0.5, 0.8, 6.8, 0.22, -0.6]]
+	for k in logs.size():
+		var l: Array = logs[k]
+		var mi := MeshInstance3D.new()
+		mi.name = "Timber%d" % k
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = float(l[4])
+		cyl.bottom_radius = float(l[4]) * 1.08
+		cyl.height = float(l[3])
+		cyl.radial_segments = 10
+		mi.mesh = cyl
+		mi.material_override = wood if k % 2 == 0 else bark
+		mi.position = Vector3(float(l[0]), WATER_Y + float(l[1]) - 0.1, float(l[2]))
+		mi.rotation = Vector3(0, float(l[5]), PI * 0.5)    # lying across the river
+		node.add_child(mi)
+		o["parts"].append([mi])
+	o["half"] = JAM_HALF
+	o["center"] = Vector3(0, WATER_Y + 0.35, 0)
+
+
+## The block that holds the crate right now (its index), or -1.
+func pinned_obstacle() -> int:
+	for o in _obstacles:
+		if not bool(o["broken"]) and _crate_s >= float(o["stop_s"]) - 0.06 and _crate_s <= float(o["s"]):
+			return int(o["index"])
+	return -1
+
+
+func get_obstacles() -> Array:
+	return _obstacles
+
+
+## Hung up on a block: a jolt when it fetches up, the objective says why it stopped (the existing style), and the broken ones drift.
+func _tick_pinned(delta: float) -> void:
+	var now: int = pinned_obstacle()
+	if now != _pinned_on:
+		if now >= 0:
+			_bump = 1.0
+			if _hud != null:
+				var what: String = "A BOULDER" if str((_obstacles[now] as Dictionary)["kind"]) == "rock" else "A LOG JAM"
+				_hud.toast("THE SHIPMENT IS HUNG UP ON %s" % what, 2.4)
+				_hud.objective = "DAY-88 RUN · GATE %d/3 · the Shipment is hung up: shoot %s apart." % [_gate + 1, "the boulder" if what == "A BOULDER" else "the jam"]
+		elif _hud != null and _launched:
+			_hud.objective = "DAY-88 RUN · GATE %d/3 · %s · cover the shipment from the ridge." % [_gate + 1, GATE_NAMES[_gate]]
+		_pinned_on = now
+	_bump = maxf(0.0, _bump - delta * 1.6)
+
+
+func _step_obstacles(delta: float) -> void:
+	for o in _obstacles:
+		if not bool(o["broken"]):
+			continue
+		o["break_t"] = float(o["break_t"]) + delta
+		var bt: float = float(o["break_t"])
+		var parts: Array = o["parts"]
+		if str(o["kind"]) == "rock":
+			for k in parts.size():
+				var n: Node3D = parts[k][0]
+				if n.name.begins_with("Rubble"):
+					n.position.y = move_toward(n.position.y, float(n.get_meta("rest_y", -1.2)), delta * 1.1)
+					n.position.x += float(n.get_meta("slide", 0.0)) * delta * maxf(0.0, 1.0 - bt / 2.0)
+					n.rotation.x += float(n.get_meta("roll", 0.0)) * delta * maxf(0.0, 1.0 - bt / 1.6)
+		else:
+			# the current swings each loose timber round to run with it and carries it off, awash, until it is gone downstream
+			for k in parts.size():
+				var n2: Node3D = parts[k][0]
+				var lag: float = 0.25 * float(k)
+				if bt < lag:
+					continue
+				n2.rotation.y = lerp_angle(n2.rotation.y, PI * 0.5 + 0.2 * float(k % 3 - 1), delta * 0.9)
+				n2.position.z += (1.6 + 0.2 * float(k % 2)) * delta
+				n2.position.x *= 1.0 - 0.25 * delta
+				n2.position.y = move_toward(n2.position.y, WATER_Y - 0.12, delta * 0.2)
+				n2.visible = bt < 26.0
+
+
+## A round into a block: true when that broke it. `dmg` is 2 for the Sharps. Public so the gate can drive it.
+func damage_obstacle(o: Dictionary, dmg: int, at: Vector3 = Vector3.INF) -> bool:
+	if bool(o["broken"]):
+		return false
+	o["hp"] = int(o["hp"]) - dmg
+	o["hits"] = int(o["hits"]) + 1
+	var node: Node3D = o["root"]
+	var xf: Transform3D = node.global_transform if node.is_inside_tree() else node.transform
+	if at == Vector3.INF:
+		at = xf * (o["center"] as Vector3)
+	if str(o["kind"]) == "rock":
+		IMPACTS.hit(attempt_fx_root(), at, (at - xf.origin).normalized(), "stone", 1.3)
+		_rock_dust(at, 0.8)
+		_river_sound("rock_hit", at)
+		var chip := _box(Vector3(0.42, 0.32, 0.08), xf.affine_inverse() * at, _mat(Color(0.88, 0.78, 0.62)), node)   # fresh pale stone
+		chip.name = "Chip%d" % int(o["hits"])
+	else:
+		_splinters(at, 1.2)
+		_river_sound("raft_hit", at)
+		var scar := _box(Vector3(0.16, 0.16, 0.06), xf.affine_inverse() * at, _mat(Color(0.74, 0.62, 0.44)), node)
+		scar.name = "Scar%d" % int(o["hits"])
+	_obstacle_stage(o)
+	if int(o["hp"]) <= 0:
+		_break_obstacle(o)
+		return true
+	return false
+
+
+## What the block shows for the hits it has had: the boulder's cracks open in two stages and it settles; a timber of the jam gives.
+func _obstacle_stage(o: Dictionary) -> void:
+	var frac: float = float(o["hp"]) / float(o["max_hp"])
+	var parts: Array = o["parts"]
+	if str(o["kind"]) == "rock":
+		var cracks: Array = o["cracks"]
+		for k in cracks.size():
+			(cracks[k] as Node3D).visible = (k < 2 and frac <= 0.67) or frac <= 0.34
+		var core: Node3D = parts[0][0]
+		var rest: Transform3D = parts[0][1]
+		core.transform = rest
+		if frac <= 0.34:
+			core.rotation.z += 0.07                       # split through: it settles over
+			core.position.y -= 0.12
+	else:
+		if frac <= 0.5 and parts.size() > 2:
+			var top: Node3D = parts[2][0]               # the top timber is knocked askew
+			top.transform = (parts[2][1] as Transform3D)
+			top.rotation.y += 0.28
+			top.position.y -= 0.18
+
+
+func _break_obstacle(o: Dictionary) -> void:
+	o["broken"] = true
+	o["break_t"] = 0.0
+	var node: Node3D = o["root"]
+	var xf: Transform3D = node.global_transform if node.is_inside_tree() else node.transform
+	var at: Vector3 = xf * (o["center"] as Vector3)
+	(o["foam"] as Node3D).visible = false
+	_splash(at + Vector3(0, -0.5, 0), 2.2)
+	if str(o["kind"]) == "rock":
+		_rock_dust(at, 2.4)
+		_river_sound("rock_break", at)
+		var core: Node3D = o["parts"][0][0]
+		core.visible = false
+		for c in o["cracks"]:
+			(c as Node3D).visible = false
+		for ch in node.get_children():
+			if ch.name.begins_with("Chip"):
+				ch.visible = false
+		# the halves and the rubble roll off it and settle low on the bed, to either side of the channel
+		var pieces: Array = [[Vector3(-1.4, 0.0, 0.0), Vector3(2.6, 2.0, 2.8), -1.6], [Vector3(1.3, 0.0, 0.2), Vector3(2.4, 1.9, 2.6), 1.5],
+			[Vector3(0.0, 0.3, -0.6), Vector3(1.1, 0.8, 0.9), 0.4], [Vector3(-0.4, 0.4, 0.7), Vector3(0.9, 0.7, 0.8), -0.8], [Vector3(0.5, 0.5, -0.2), Vector3(0.8, 0.6, 0.7), 0.9]]
+		for k in pieces.size():
+			var pc: Array = pieces[k]
+			var r := _stone_mesh_instance(node, pc[1], (pc[0] as Vector3) + Vector3(0, -0.75, 0), float(k) * 1.7, "Rubble%d" % k, 0.9)
+			r.set_meta("rest_y", r.position.y - 0.9 - 0.2 * float(k % 2))   # the halves end low on the bed, their backs still awash
+			r.set_meta("slide", float(pc[2]))
+			r.set_meta("roll", 0.6 * float(pc[2]))
+			o["parts"].append([r, r.transform])
+		if _hud != null:
+			_hud.toast("THE BOULDER SPLITS · THE SHIPMENT IS MOVING", 2.2)
+	else:
+		_splinters(at, 2.6)
+		_river_sound("raft_break", at)
+		if _hud != null:
+			_hud.toast("THE JAM BREAKS · THE CURRENT TAKES THE TIMBER", 2.2)
+
+
+## A retry replays its gate: every block at or past `s` stands again as it was built (`_retry_gate`).
+func _restore_obstacles_after(s: float) -> void:
+	for o in _obstacles:
+		if float(o["s"]) < s:
+			continue
+		o["hp"] = int(o["max_hp"])
+		o["broken"] = false
+		o["break_t"] = -1.0
+		o["hits"] = 0
+		(o["foam"] as Node3D).visible = true
+		var node: Node3D = o["root"]
+		var keep: Array = []
+		for p in o["parts"]:
+			var n: Node3D = p[0]
+			if n.name.begins_with("Rubble"):
+				n.queue_free()
+				continue
+			n.transform = p[1]
+			n.visible = true
+			keep.append(p)
+		o["parts"] = keep
+		for c in o["cracks"]:
+			(c as Node3D).visible = false
+		for ch in node.get_children():
+			if ch.name.begins_with("Chip") or ch.name.begins_with("Scar"):
+				ch.queue_free()
+
+
+## The nearest standing block on the line (ellipsoid boulder, box jam), with its distance in `_ray_t`, or {}.
+func _obstacle_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
+	var best: Dictionary = {}
+	var best_t: float = 260.0
+	for o in _obstacles:
+		if bool(o["broken"]):
+			continue
+		var node: Node3D = o["root"]
+		var xf: Transform3D = (node.global_transform if node.is_inside_tree() else node.transform) * Transform3D(Basis.from_scale(o["half"]), o["center"])
+		var inv: Transform3D = xf.affine_inverse()
+		var lo: Vector3 = inv * eye
+		var ld: Vector3 = inv.basis * dir                   # not normalised: t stays in world metres
+		var t: float = -1.0
+		if str(o["kind"]) == "rock":
+			var a: float = ld.dot(ld)
+			var b: float = 2.0 * lo.dot(ld)
+			var c: float = lo.dot(lo) - 1.0
+			var disc: float = b * b - 4.0 * a * c
+			if disc >= 0.0:
+				var t0: float = (-b - sqrt(disc)) / (2.0 * a)
+				t = t0 if t0 >= 0.0 else ((-b + sqrt(disc)) / (2.0 * a) if c < 0.0 else -1.0)
+		else:
+			t = _ray_box(lo, ld, AABB(Vector3(-1, -1, -1), Vector3(2, 2, 2)))
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = o
+	_ray_t = best_t if not best.is_empty() else INF
+	return best
+
+
+## Stone dust and chips off a struck boulder. World space; frees itself.
+func _rock_dust(at: Vector3, size: float) -> void:
+	var p := CPUParticles3D.new()
+	p.name = "RockDust"
+	p.one_shot = true
+	p.emitting = false
+	p.amount = int(14 * size)
+	p.lifetime = 0.9
+	p.explosiveness = 0.95
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 60.0
+	p.initial_velocity_min = 1.4 * size
+	p.initial_velocity_max = 3.0 * size
+	p.gravity = Vector3(0, -9.8, 0)
+	p.scale_amount_min = 0.5
+	p.scale_amount_max = 1.4
+	var chip := BoxMesh.new()
+	chip.size = Vector3(0.07, 0.05, 0.06)
+	p.mesh = chip
+	p.material_override = _mat(Color(0.78, 0.66, 0.50))
+	_visuals.add_child(p)
+	p.position = at
+	p.emitting = true
+	if is_inside_tree():
+		get_tree().create_timer(1.8).timeout.connect(p.queue_free)
+
+
+## J10: one attack on him or the Shipment happened this second (an arrow or a round loosed at him, a swipe).
+func _note_attack() -> void:
+	_attacks_now += 1
+
+
+## Bears on or swimming at the crate and rafts hooked to it: attacks under way on the Shipment this second.
+func _shipment_attackers() -> int:
+	var n: int = _hooked_rafts()
+	for b in _bears:
+		if str(b["state"]) in ["swim", "board"]:
+			n += 1
+	return n
 
 
 # --- bears ---------------------------------------------------------------------------------------------------------------------
@@ -2515,6 +2924,7 @@ func _step_bears(delta: float) -> void:
 					b["swipe_t"] = float(b["swipe_t"]) - delta
 					if float(b["swipe_t"]) <= 0.0:
 						b["swipe_t"] = 1.4
+						_note_attack()
 						_hurt_player(a.position + Vector3(0, 1.2, 0), "claw")
 			"dead":
 				b["dead_t"] = float(b["dead_t"]) + delta
@@ -2567,6 +2977,7 @@ func _loose_arrow(a: Ep2Actor) -> void:
 	_box(Vector3(0.16, 0.02, 0.2), Vector3(0, 0, -0.42), _mat(Color(0.82, 0.78, 0.68)), node)
 	node.position = from
 	_arrows.append({"node": node, "from": from, "to": to, "t": 0.0, "flight": from.distance_to(to) / ARROW_SPEED, "true": _rng.randf() < ARROW_HIT_CHANCE})
+	_note_attack()
 	_sfx("ep2_bow_loose")
 
 
@@ -2652,6 +3063,7 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				folk.kick()
 				(m["glint"] as Node3D).visible = false
 				_sfx("ep2_revolver_blast_1")
+				_note_attack()
 				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < MAN_HIT_CHANCE:
 					_hurt_player(folk.global_position + Vector3(0, 1.4, 0), "bullet")
 
@@ -2754,7 +3166,8 @@ static func _ray_box(o: Vector3, d: Vector3, box: AABB) -> float:
 
 
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
-	return not _bear_on_ray(eye, dir).is_empty() or not _raider_on_ray(eye, dir).is_empty() or not _raft_on_ray(eye, dir).is_empty()
+	return not _bear_on_ray(eye, dir).is_empty() or not _raider_on_ray(eye, dir).is_empty() or not _raft_on_ray(eye, dir).is_empty() \
+		or not _obstacle_on_ray(eye, dir).is_empty()
 
 
 ## The line one round takes right now: the reticle's direction with the held gun's aim error (spread) applied.
@@ -2772,6 +3185,24 @@ func shot_dir() -> Vector3:
 func _on_player_shot() -> void:
 	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
 	var dir: Vector3 = shot_dir()
+	# J10: a standing boulder or the jam takes the round when it is the first thing on the line (it covers what is behind it)
+	var block: Dictionary = _obstacle_on_ray(eye, dir)
+	if not block.is_empty():
+		var block_t: float = _ray_t
+		var first: float = shot_line.first_solid(eye, dir, 260.0)
+		_raider_on_ray(eye, dir)
+		first = minf(first, _ray_t)
+		_raft_on_ray(eye, dir)
+		first = minf(first, _ray_t)
+		_bear_on_ray(eye, dir)
+		first = minf(first, _ray_t)
+		_watcher_on_ray(eye, dir)
+		first = minf(first, _ray_t)
+		if block_t <= first:
+			var broke: bool = damage_obstacle(block, 2 if armory.equipped == Ep2ArmoryState.BUFF else 1, eye + dir * block_t)
+			if _hud != null:
+				_hud.hit_marker(broke)
+			return
 	# G10: a rock on the line takes the round; nothing behind it is hit (a man, a raft, a bear behind a boulder is covered)
 	var solid_t: float = shot_line.first_solid(eye, dir, 260.0)
 	if solid_t < INF:
@@ -3133,11 +3564,12 @@ func _log_rewind(reason: String) -> void:
 		print("[day88] rewind gate=%d crate_s=%.1f cleared=%s reason=%s" % [_gate, _crate_s, _gate_cleared, reason])
 
 
-## Downed after the gate's wave is down (on the way to the next ledge): the crate stays waiting in the eddy, nothing respawns; he is
-## back on this gate's overlook with full hearts and the ammunition he has. The gate he won is never replayed.
+## Downed after the gate's wave is down (on the way to the next ledge): the crate stays where the river has it (J10: it no longer waits
+## in an eddy - the next block downstream holds it), nothing respawns; he is back on this gate's overlook with full hearts and the
+## ammunition he has. The gate he won is never replayed.
 func _recover_in_eddy() -> void:
 	if _hud != null:
-		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK · THE SHIPMENT WAITS" % GATE_NAMES[_gate], 2.6)
+		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
 	_health = 3
 	_invuln = 1.5
 	var o: Vector3 = OVERLOOKS[_gate]
@@ -3176,12 +3608,8 @@ func _retry_gate() -> void:
 		if is_instance_valid(ar["node"]):
 			(ar["node"] as Node).queue_free()
 	_arrows.clear()
-	if _gate == 0:
-		_crate_s = river_s_of(LAUNCH_POINT)
-	elif _gate == 1:
-		_crate_s = river_s_of(EDDY_1)
-	else:
-		_crate_s = river_s_of(EDDY_2)
+	_crate_s = _gate_start_s(_gate)
+	_restore_obstacles_after(_crate_s)              # J10: a retry replays the gate: the blocks below where it began stand again
 	_crate_board = 0.0
 	_health = 3
 	_invuln = 1.5

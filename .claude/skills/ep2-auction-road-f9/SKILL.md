@@ -73,6 +73,12 @@ python3 tools/ep2_map/f9_ride_frames.py .farm/f9/ride --gate
 ```
 
 ## Traps (each cost time on 2026-12-09)
+- **J14 (2026-12-14): the AUCTION preset never builds the town, but a real run carries it.** The trail adopts the town's visuals at
+  Dude's (`adopt_departure`) and the road adopts the trail's (`adopt_trail`), so the town's 22 desert mesas (`Ep2GoldTown.build_desert`,
+  brick-banded `tex_sandstone.jpg`) stand in the road's world. Two sat across the branch (s 116-160, 194-322). F9's audit and ride
+  both passed because they never loaded the town. Gate: `tests/ep2_mountain_off_road_test` (every mesa >= 30 m clear of all three
+  roads; `Ep2GoldTown.mesa_transforms`). Capture: `tools/ep2_shots/j14_mesa_road_shot.tscn` (a camera in the town-carrying trail along
+  FORK_YAW; it does not take the fork - `auction_fork_open` is re-read every tick by world_routes, so a probe cannot force it).
 
 1. **`--headless` lies about MultiMesh.** The dummy renderer returns an identity transform for every MultiMesh
    instance: all scatter collapses onto its node's origin and the probe "finds" 37 firs on one spot. Run the probe with
