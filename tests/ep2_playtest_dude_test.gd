@@ -300,7 +300,17 @@ func _forward(s: Ep2SessionRoot, town: GoldTownChamber) -> void:
 	check("Logan's investigation starts", lake.get_beat_name() == "INVESTIGATE")
 	_advance(lake, 60.0)
 	check("the staging marker is reachable", _walk_to(lake, LogansLakeChamber.STAGING_MARK, 20.0, 2.0))
+	lake._look_yaw = PI * 0.5
 	check("cargo can be checked once", lake.start_rig() and lake._stage_calls == 1)
+	# H11: his hands are on it; he leans in (toward the water) and his shove sends it down the slipway
+	lake.set_move_input(Vector2(0, 1))
+	for i in 600:
+		lake.step(1.0 / 60.0)
+		if not lake.pushing() and lake.push_state() != LogansLakeChamber.Push.STEP_IN:
+			lake.set_move_input(Vector2.ZERO)
+		if lake.staging_complete():
+			break
+	check("his shove puts the Shipment in the water", lake.staging_complete())
 	_built(s)
 	_walk_to(lake, Vector3(-8, 0, 64), 30.0, 0.1)
 	var ridge := s.get_active() as RiverCoverChamber

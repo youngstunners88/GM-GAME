@@ -1,7 +1,7 @@
 extends Node
 var failures := 0
-func check(label: String, ok: bool) -> void:
-	print("  [%s] %s" % ["PASS" if ok else "FAIL", label])
+func check(label: String, ok: bool, detail: String = "") -> void:
+	print("  [%s] %s%s" % ["PASS" if ok else "FAIL", label, "" if detail == "" else " (" + detail + ")"])
 	if not ok: failures += 1
 func advance(c: LogansLakeChamber, seconds: float) -> void:
 	for i in int(seconds * 60): c.step(1.0 / 60.0)
@@ -83,23 +83,62 @@ func _ready() -> void:
 	var start: Vector3 = c.CARGO_LOAD
 	check("owned shipment is at the accessible loading end before interacting", shipment != null
 		and shipment.position.is_equal_approx(start) and c._visuals.has_node("ShipmentSlipway"))
+	# H11 + H6 (FIX THE SHIT 3): the push is his own - his eye, his legs, his two arms on the crate's rope; it never takes the controls
+	c._look_yaw = PI * 0.5                                       # facing the crate and the water
 	c._hud.search_requested.emit()
-	check("touch interaction frames the owned crate, then locks out repeat interactions", c._cargo == shipment and not c.start_rig() and c.staging_count() == 1)
-	advance(c, 0.25)
-	var eye: Vector3 = c.get_camera().position
-	check("the shot opens with the crate on the loading cradle and Lil Blunt reaching for it",
-		shipment.position.is_equal_approx(start) and c._cargo_hands != null)
-	advance(c, 0.85)
-	check("the hands push the crate toward the ramp before letting go", shipment.position.x > start.x + 0.4 and c._cargo_hands != null)
-	advance(c, 1.9)
-	check("the crate slides down into the water and splashes before staging is recorded", c._cargo_hands == null
-		and shipment.position.x >= c.CARGO_SPLASH_X and shipment.position.y < 0.0 and c._cargo_splash != null and not c.armory.day88_outflow_started)
+	check("[E] puts his hands on the crate and locks out a second grab", c._cargo == shipment and not c.start_rig() and c.staging_count() == 1)
+	var lost: int = 0
+	advance(c, 0.6)
+	var arms: Ep2PushArms = c._cargo_hands as Ep2PushArms
+	var eye_at: Vector3 = c.get_player_position() + Vector3(0, c.eye_height, 0)
+	check("he stepped up behind the crate and both hands are on its rope", c.pushing() and arms != null and arms.visible
+		and absf(c.get_player_position().x - (c._cargo_face_x() - c.PUSH_STAND_GAP)) < 0.05)
+	check("it is his own eye: no camera shot, control kept", not c._cam_goal_active and c.get_camera().position.distance_to(eye_at) < 0.1 and c.has_player_control())
+	check("the gun goes down for the push (the same gun, no swap)", c._vm.lowered and not c.shoot())
+	for side in ["left", "right"]:
+		var seg: Dictionary = arms.segments(side)
+		var fore: float = (seg["forearm"][1] as Vector3).distance_to(seg["forearm"][0]) if not seg.is_empty() else INF
+		var up: float = (seg["upper"][1] as Vector3).distance_to(seg["upper"][0]) if not seg.is_empty() else INF
+		check("%s arm: short sleeve, an elbow, an upper arm to his shoulder (no pole)" % side, fore < 0.2 and up < 0.62
+			and arms.elbow_deg(side) > 60.0 and arms.elbow_deg(side) < 172.0, "forearm %.2f upper %.2f elbow %.0f" % [fore, up, arms.elbow_deg(side)])
+	advance(c, 1.0)
+	check("the crate waits for him: no lean, no push", shipment.position.is_equal_approx(start))
+	c.set_move_input(Vector2(0, -1))
+	advance(c, 0.3)
+	c.set_move_input(Vector2.ZERO)
+	advance(c, 0.6)
+	check("stepping back lets go: the crate stays on the cradle, hands gone, gun back up", c.push_state() == c.Push.NONE
+		and shipment.position.is_equal_approx(start) and c._cargo_hands == null and not c._vm.lowered)
+	check("[E] again takes hold again", c.start_rig() and c.staging_count() == 2)
+	advance(c, 0.6)
+	c.set_move_input(Vector2(0, 1))
+	var leaned: float = 0.0
+	while c.pushing() and leaned < 4.0:
+		advance(c, 0.05)
+		leaned += 0.05
+		if not c.has_player_control(): lost += 1
+	c.set_move_input(Vector2.ZERO)
+	check("leaning in walks the crate along the cradle until his arms are straight, then the shove sends it on", c.push_state() == c.Push.SHOVED
+		and shipment.position.x > start.x + 0.25 and c.get_player_position().x <= c.PUSH_STAND_MAX_X + 0.001, "%.1f s" % leaned)
+	var splashed: bool = false
+	var t: float = 0.0
+	while not c.staging_complete() and t < 6.0:
+		advance(c, 0.05)
+		t += 0.05
+		splashed = splashed or c._cargo_splash != null
+		if not c.has_player_control(): lost += 1
+	check("it rolls over the slipway into the water and splashes, then Logan's line and the trail open", splashed and c.staging_complete()
+		and c.get_beat() == LogansLakeChamber.Beat.HANDOFF and shipment.position.x >= c.CARGO_SPLASH_X and c.armory.day88_outflow_started)
 	advance(c, 2.0)
-	check("the same crate then heads downstream with a wake", c.get_camera().position.z > eye.z + 4.0
-		and c._cargo_splash == null and c._cargo == shipment and c._cargo_wake != null)
-	advance(c, LogansLakeChamber.CARGO_SHOT_SECONDS - 5.0 + 0.1)
-	check("the crate reaches the outflow and player control returns", c.staging_complete() and c.has_player_control()
-		and is_equal_approx(shipment.position.z, LogansLakeChamber.CARGO_END_Z))
+	check("the same crate then heads for the outflow with a wake, in the world", c.push_state() == c.Push.DRIFT and c._cargo == shipment
+		and c._cargo_wake != null and shipment.position.z > 20.0)
+	t = 0.0
+	while c.push_state() == c.Push.DRIFT and t < LogansLakeChamber.CARGO_DRIFT_SECONDS + 1.0:
+		advance(c, 0.1)
+		t += 0.1
+		if not c.has_player_control(): lost += 1
+	check("the crate reaches the outflow's end", is_equal_approx(shipment.position.z, LogansLakeChamber.CARGO_END_Z) and c._cargo_wake == null)
+	check("he never lost control from [E] to the outflow", lost == 0, "%d steps" % lost)
 	initial["day88_outflow_started"] = true
 	check("staging is saved once without spending or modifying any inventory", c.armory.snapshot() == initial
 		and GameManager.purse_balance("btc") == balance and session.section_checkpoint.state.personal_armory == initial)

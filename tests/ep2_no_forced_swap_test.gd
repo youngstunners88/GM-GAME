@@ -121,7 +121,8 @@ func _ready() -> void:
 	check("Logan has had his say (the lake's STAGE beat)", lake._beat >= LogansLakeChamber.Beat.STAGE, lake.get_beat_name())
 	await _walk(s, LogansLakeChamber.STAGING_MARK, func() -> bool: return lake._player_pos.distance_to(LogansLakeChamber.STAGING_MARK) < 1.2, 30.0)
 	check("E at the slipway sends the Shipment down the ramp", lake.start_rig())
-	await _walk(s, lake._player_pos, func() -> bool: return lake._beat >= LogansLakeChamber.Beat.HANDOFF, 20.0)
+	# H11: he leans in himself (walks toward the water) and his shove sends it down the slipway
+	await _walk(s, Vector3(2.0, 0, LogansLakeChamber.CARGO_LOAD.z), func() -> bool: return lake._beat >= LogansLakeChamber.Beat.HANDOFF, 20.0)
 	check("the Shipment is on the water (HANDOFF)", lake._beat >= LogansLakeChamber.Beat.HANDOFF, lake.get_beat_name())
 	await _walk(s, Vector3(-8.0, 0, 70.0), func() -> bool: return not (s.get_active() is LogansLakeChamber), 60.0)
 	var ridge: RiverCoverChamber = s.get_active() as RiverCoverChamber

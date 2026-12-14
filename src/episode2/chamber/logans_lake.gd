@@ -17,10 +17,7 @@ const CARGO_RAMP_END := Vector3(3.65, -0.42, 17.15)
 const CARGO_WATER := Vector3(5.4, -0.23, 17.15)
 const CARGO_START_Z := 57.0
 const CARGO_END_Z := 76.0
-const CARGO_PUSH_END := 1.40
 const CARGO_SPLASH_X := 2.70
-const CARGO_OUTFLOW_CUT := 3.45
-const CARGO_SHOT_SECONDS := 7.5
 const CARGO_HANDOFF_LINE := "LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."   # = his recorded take logan_handoff (F2)
 const OVERLOOK := Vector3(-8, 6, 61)
 ## The talk at the shore (FIX THE SHIT 3, H5, founder 2026-12-12: "Why isnt Lil Blunt saying anything to Logan. The ideas around Liquidity
@@ -43,11 +40,10 @@ const LINES := [
 const GREET_R := 6.5
 var _logan: Ep2TownFolk
 var _cargo: Node3D
-var _cargo_hands: Node3D
+var _cargo_hands: Node3D           # Ep2PushArms while his hands are on (or coming off) the crate
 var _cargo_push_back: float = 0.75
 var _cargo_wake: MeshInstance3D
 var _cargo_splash: CPUParticles3D
-var _cargo_shot_t: float = -1.0
 var _line: int = 0
 var _talk_t: float = 0.0
 var _gesture_t: float = 0.0
@@ -354,7 +350,10 @@ func _on_setup() -> void:
 	_talk_t = 0
 	_staged = false
 	_stage_calls = 0
-	_cargo_shot_t = -1.0
+	_push = Push.NONE
+	_hands_k = 0.0
+	_slide_t = -1.0
+	_handoff_t = -1.0
 	release_camera()
 	if _cargo != null:
 		_cargo.queue_free()
@@ -529,14 +528,14 @@ func start_rig(_payment: String = "") -> bool:
 	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		_advance_to(Beat.INVESTIGATE)
 		return true
-	if _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8:
+	if pushing():
+		return false                                    # his hands are already on it
+	if _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8 and (_cargo == null or _cargo_on_cradle()):
 		_build_staged_shipment()
 		_stage_calls += 1
-		_show_blocks_control = true
 		_hud.set_search_prompt("")
 		_hud.objective = "Send the shipment to Rich & Utah's receiving dock."
-		_build_cargo_hands()
-		_cargo_shot_t = 0.0
+		_grab_cargo()
 		return true
 	if can_mount_horse():
 		_mount()
@@ -555,63 +554,295 @@ func _build_staged_shipment() -> void:
 	_cargo_push_back = bounds.end.z
 
 
-func _build_cargo_hands() -> void:
-	_cargo_hands = Node3D.new()
-	_cargo_hands.name = "LilBluntLoadingHands"
-	_visuals.add_child(_cargo_hands)
-	if Ep2Extras.has(Ep2Extras.GUN_HAND):
-		var packed := load(Ep2Extras.GUN_HAND) as PackedScene
-		for side in [-1.0, 1.0]:
-			var left: bool = side < 0.0
-			var hand: Node3D = Ep2ArmoryGunView.left_hand(packed) if left else packed.instantiate() as Node3D
-			Ep2ArmoryGunView._regrip(hand, Vector3(-0.065, 0, side * 0.23), Vector3(-1, -0.40, side * 0.30), Vector3.UP, left)
-			Ep2ArmoryGunView._add_sleeve(hand, left, 2.05)
-			_cargo_hands.add_child(hand)
+# --- THE SHIPMENT PUSH (H11 + H6, FIX THE SHIT 3; founder 2026-12-12: "I want Lil Blunt's arms to be proper when he ... pushes the shipment
+# into the river. The poles on his arms are unacceptable" and "no pause transitions") ----------------------------------------------------------
+# Before: [E] took the camera for 7.5 s - two gloves trailing 2 m straight sleeves (the poles) shoved the crate in a scripted near-eye shot,
+# then a cut-away to the outflow, with no control. Now it is all his own eye and his own legs:
+#  - [E] at the freight sign: he steps up to the crate's back (PUSH_STEP_IN) and both hands go onto its rope; his gun goes down out of the
+#    frame (the same gun comes back up after: no weapon change), look stays free the whole time;
+#  - he leans in (forward on the keys or the stick): the crate goes along the cradle and he walks behind it to the cradle's back posts; then
+#    his arms straighten (PUSH_REACH) and the last shove sends it on along the rollers by itself. Stepping back lets go early;
+#  - it tips over the slipway, slides into the lake and splashes, Logan says his line, the shore trail opens (HANDOFF), and the crate is
+#    taken by the lake's current to the outflow in the world, where he can watch it go (no cut-away).
+# The arms are Ep2PushArms: the Remington glove + an elbow + an upper arm to his shoulder, solved every frame (no straight sleeve anywhere).
+enum Push { NONE, STEP_IN, HANDS_ON, SHOVED, DRIFT }
+## Chest to the crate's back face while his hands are on its rope (metres).
+const PUSH_STAND_GAP := 0.55
+## The cradle's back posts: he walks behind the crate up to here, no further (lake x).
+const PUSH_STAND_MAX_X := -3.28
+## The bay behind the cradle stands fully open this far south of the crate's line (z), then eases back to the bank's edge (_cargo_bay).
+const PUSH_LANE_HALF := 0.45
+## Crate speed while he leans in fully (m/s), and how long the step up to it and the hands coming off take (s).
+const PUSH_SPEED := 0.45
+const PUSH_STEP_IN := 0.45                 # at least; a longer step up to the crate is walked at PUSH_STEP_SPEED
+const PUSH_STEP_SPEED := 2.2
+const PUSH_HANDS_OFF := 0.32
+## Shoulder to fist at which his arms are straight: the crate leaves his hands (metres, a little under the arm's full length).
+const PUSH_REACH := 0.70
+## The crate's two upright back ropes: the fists close round them at chest height (over the crate's base) either side of the middle (metres).
+const PUSH_GRIP_UP := 0.70
+const PUSH_GRIP_HALF := 0.20
+## Holding back this long lets go (s): a tap of the stick backward does not drop the crate.
+const PUSH_LET_GO := 0.12
+## After the shove: the rollers carry it on at least this fast (m/s) to the slipway's top, then the slide to the water takes this long (s).
+const CARGO_ROLL_SPEED := 0.85
+const CARGO_SLIDE_SECONDS := 2.05
+## From the splash: Logan's line and the trail opening (s), and the current's carry from the ramp foot to the outflow's end (s).
+const CARGO_HANDOFF_DELAY := 0.6
+const CARGO_DRIFT_SECONDS := 11.0
+const PUSH_HINT := "Lean in to push · step back to let go"
+
+var _push: int = Push.NONE
+var _push_t: float = 0.0
+var _push_from: Vector3 = Vector3.ZERO
+var _step_time: float = PUSH_STEP_IN
+var _hands_k: float = 0.0
+var _back_t: float = 0.0
+var _cargo_v: float = 0.0
+var _slide_t: float = -1.0
+var _drift_t: float = 0.0
+var _handoff_t: float = -1.0
+
+
+## True from [E] until the crate leaves his hands.
+func pushing() -> bool:
+	return _push == Push.STEP_IN or _push == Push.HANDS_ON
+
+
+func push_state() -> int:
+	return _push
+
+
+## The crate still sits on the cradle, not yet shoved off.
+func _cargo_on_cradle() -> bool:
+	return _cargo != null and _push == Push.NONE and _slide_t < 0.0 and _cargo.position.x < CARGO_RAMP_TOP.x - 0.01
+
+
+func _cargo_face_x() -> float:
+	return _cargo.position.x - _cargo_push_back
+
+
+## [E] at the freight sign: step up to the crate and take hold.
+func _grab_cargo() -> void:
+	if _cargo_hands == null:
+		var arms := Ep2PushArms.new()
+		arms.build()
+		_visuals.add_child(arms)
+		_cargo_hands = arms
+	_push = Push.STEP_IN
+	_push_t = 0.0
+	_back_t = 0.0
+	_push_from = _player_pos
+	_step_time = maxf(PUSH_STEP_IN, Vector2(_stand_x() - _player_pos.x, CARGO_LOAD.z - _player_pos.z).length() / PUSH_STEP_SPEED)
+
+
+func _stand_x() -> float:
+	return minf(_cargo_face_x() - PUSH_STAND_GAP, PUSH_STAND_MAX_X)
+
+
+## His body faces the crate while his hands are on it, however far he turns his head (a quarter-turn's worth of neck either way).
+func _push_body_yaw() -> float:
+	return PI * 0.5 + clampf(wrapf(_look_yaw - PI * 0.5, -PI, PI), -0.45, 0.45)
+
+
+func _push_eye() -> Vector3:
+	return Vector3(_player_pos.x, _player_pos.y + eye_height, _player_pos.z)
+
+
+func _rope_grips() -> Array:
+	var face: float = _cargo_face_x() - 0.05
+	var y: float = _cargo.position.y + PUSH_GRIP_UP
+	return [Vector3(face, y, _cargo.position.z - PUSH_GRIP_HALF), Vector3(face, y, _cargo.position.z + PUSH_GRIP_HALF)]
+
+
+## The longer of his two shoulder-to-fist spans on the rope right now.
+func push_reach() -> float:
+	if _cargo == null:
+		return 0.0
+	var grips: Array = _rope_grips()
+	var yaw: float = _push_body_yaw()
+	return maxf(Ep2PushArms.shoulder(_push_eye(), yaw, -1.0).distance_to(grips[0]), Ep2PushArms.shoulder(_push_eye(), yaw, 1.0).distance_to(grips[1]))
+
+
+## While his hands are on the crate, his legs push it: forward (toward the water) moves the crate and him behind it; back lets go.
+func _move_player(delta: float) -> void:
+	if not pushing():
+		super._move_player(delta)
 		return
-	var skin := Ep2ViewHands._mat(Color(0.24, 0.42, 0.13), 0.95, 0.03)
-	var dark := Ep2ViewHands._mat(Ep2ViewHands.GREEN_DARK, 0.95, 0.02)
-	var leather := Ep2ViewHands._mat(Ep2ViewHands.LEATHER, 0.8, 0.0)
-	var brass := Ep2ViewHands._mat(Ep2ViewHands.BRASS, 0.35, 0.0)
-	Ep2ViewHands._arm(_cargo_hands, "Left", Vector3(0, 0, -0.23), Vector3(-1, -0.40, -0.35), skin, dark, leather, brass, true, 1.75)
-	Ep2ViewHands._arm(_cargo_hands, "Right", Vector3(0, 0, 0.23), Vector3(-1, -0.40, 0.35), skin, dark, leather, brass, false, 1.75)
+	_moving = false
+	if _push != Push.HANDS_ON:
+		return
+	var fwd := Vector3(sin(_look_yaw), 0.0, cos(_look_yaw))
+	var right := Vector3(-fwd.z, 0.0, fwd.x)
+	var wish: Vector3 = fwd * _move_input.y + right * _move_input.x
+	var lean: float = clampf(wish.x, -1.0, 1.0)
+	if lean < -0.3:
+		_back_t += delta
+		if _back_t >= PUSH_LET_GO:
+			_let_go(false)
+		return
+	_back_t = 0.0
+	if lean <= 0.15:
+		return
+	_cargo.position.x = minf(_cargo.position.x + PUSH_SPEED * lean * delta, CARGO_RAMP_TOP.x)
+	var stand: float = _stand_x()
+	if stand > _player_pos.x + 0.0005:
+		_player_pos.x = stand
+		_moving = true
+		_walk_phase += delta * 6.0
+	if push_reach() >= PUSH_REACH or _cargo.position.x >= CARGO_RAMP_TOP.x:
+		_cargo_v = PUSH_SPEED * 1.5
+		_let_go(true)
 
 
-func _cargo_at(z: float) -> Vector3:
-	return Vector3(Ep2LakeLandform.flow_center(z), -0.23, z)
+## His hands come off the crate. `shoved`: it has had its last push and rolls on by itself; otherwise it stays on the cradle.
+func _let_go(shoved: bool) -> void:
+	_push = Push.SHOVED if shoved else Push.NONE
+	_back_t = 0.0
+	if shoved:
+		_slide_t = -1.0
+		_hud.set_search_prompt("")
 
 
-func _frame_cargo(eye: Vector3, target: Vector3, snap: bool) -> void:
-	var view_size: Vector2 = get_viewport().get_visible_rect().size
-	var aspect: float = view_size.x / maxf(1.0, view_size.y)
-	var fov: float = maxf(58.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
-	set_camera_shot(eye, target, fov, snap)
+func _tick_push(delta: float) -> void:
+	if _cargo == null:
+		return
+	match _push:
+		Push.STEP_IN:
+			_push_t += delta
+			var k: float = smoothstep(0.0, _step_time, _push_t)
+			var to := Vector3(_stand_x(), _push_from.y, CARGO_LOAD.z)
+			_player_pos.x = lerpf(_push_from.x, to.x, k)
+			_player_pos.z = lerpf(_push_from.z, to.z, k)
+			if _push_t >= _step_time:
+				_push = Push.HANDS_ON
+		Push.SHOVED:
+			_tick_shoved(delta)
+		Push.DRIFT:
+			_tick_drift(delta)
+	if _handoff_t >= 0.0:
+		_handoff_t += delta
+		if _handoff_t >= CARGO_HANDOFF_DELAY:
+			_handoff_t = -1.0
+			_launched()
+	_hands_k = move_toward(_hands_k, 1.0 if pushing() else 0.0, delta / (_step_time if pushing() else PUSH_HANDS_OFF))
+	_pose_push_arms()
 
 
-func _slide_cargo(t: float, previous: float) -> void:
-	if t <= CARGO_PUSH_END:
-		var push: float = smoothstep(0.42, CARGO_PUSH_END, t)
-		_cargo.position = CARGO_LOAD.lerp(CARGO_RAMP_TOP, push)
-		var reach: float = smoothstep(0.0, 0.42, t)
-		_cargo_hands.position = _cargo.position + Vector3(-_cargo_push_back - (1.0 - reach) * 0.47, 0.51 - (1.0 - reach) * 0.31, 0)
-	else:
-		if _cargo_hands != null:
-			var retract: float = smoothstep(CARGO_PUSH_END, CARGO_PUSH_END + 0.24, t)
-			_cargo_hands.position = CARGO_RAMP_TOP + Vector3(-_cargo_push_back - 0.38 * retract, 0.51 - 0.69 * retract, 0)
-			if retract >= 1.0:
-				_cargo_hands.queue_free()
-				_cargo_hands = null
-		var slide: float = pow(inverse_lerp(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t), 1.34)
-		var old_x: float = _cargo.position.x
-		_cargo.position = CARGO_RAMP_TOP.lerp(CARGO_WATER, slide)
-		var ramp_y: float = CARGO_RAMP_TOP.y - 0.20 * (_cargo.position.x - CARGO_RAMP_TOP.x)
-		_cargo.position.y = maxf(CARGO_WATER.y, ramp_y)
-		_cargo.rotation.z = -0.19 * smoothstep(0, 0.15, slide) * (1.0 - smoothstep(0.55, 0.80, slide))
-		if old_x < CARGO_SPLASH_X and _cargo.position.x >= CARGO_SPLASH_X:
-			_splash_at_entry(Vector3(CARGO_SPLASH_X, -0.13, CARGO_LOAD.z))
-	var follow: float = smoothstep(CARGO_PUSH_END, CARGO_OUTFLOW_CUT, t)
-	var focus: Vector3 = _cargo.position + Vector3(0.42, 0.26, 0)
-	_frame_cargo(Vector3(-4.3, 1.75, 17.50) + Vector3(1.2, 0.2, -1.75) * follow + Vector3.RIGHT * 0.24 * smoothstep(0.42, CARGO_PUSH_END, t),
-		focus.lerp(CARGO_WATER + Vector3(0.0, 0.18, 0), follow), is_zero_approx(previous))
+## Fists on the rope at `_hands_k` 1; at 0 down and in by his hips, out of the frame (they come up onto the crate and go back down).
+func _pose_push_arms() -> void:
+	if _cargo_hands == null:
+		return
+	var arms := _cargo_hands as Ep2PushArms
+	var shown: bool = _hands_k > 0.01
+	var yaw: float = _push_body_yaw()
+	var eye: Vector3 = _push_eye()
+	var grips: Array = _rope_grips()
+	if shown and _hands_k < 1.0:
+		var fwd := Vector3(sin(yaw), 0.0, cos(yaw))
+		var e: float = _hands_k * _hands_k * (3.0 - 2.0 * _hands_k)
+		for i in 2:
+			var low: Vector3 = Ep2PushArms.shoulder(eye, yaw, -1.0 if i == 0 else 1.0) + fwd * 0.22 + Vector3.DOWN * 0.42
+			grips[i] = low.lerp(grips[i], e)
+	arms.pose(eye, yaw, grips, Vector3.UP, shown)
+	if not shown and not pushing():
+		_cargo_hands.queue_free()
+		_cargo_hands = null
+
+
+## Rolling on from his shove to the slipway's top, then the slide into the water (the old shot's own slide, now seen from where he stands).
+func _tick_shoved(delta: float) -> void:
+	if _slide_t < 0.0:
+		_cargo_v = maxf(_cargo_v, CARGO_ROLL_SPEED)
+		_cargo.position.x = minf(_cargo.position.x + _cargo_v * delta, CARGO_RAMP_TOP.x)
+		if _cargo.position.x >= CARGO_RAMP_TOP.x:
+			_slide_t = 0.0
+		return
+	_slide_t += delta
+	var slide: float = pow(clampf(_slide_t / CARGO_SLIDE_SECONDS, 0.0, 1.0), 1.34)
+	var old_x: float = _cargo.position.x
+	_cargo.position = CARGO_RAMP_TOP.lerp(CARGO_WATER, slide)
+	var ramp_y: float = CARGO_RAMP_TOP.y - 0.20 * (_cargo.position.x - CARGO_RAMP_TOP.x)
+	_cargo.position.y = maxf(CARGO_WATER.y, ramp_y)
+	_cargo.rotation.z = -0.19 * smoothstep(0, 0.15, slide) * (1.0 - smoothstep(0.55, 0.80, slide))
+	if old_x < CARGO_SPLASH_X and _cargo.position.x >= CARGO_SPLASH_X:
+		_splash_at_entry(Vector3(CARGO_SPLASH_X, -0.13, CARGO_LOAD.z))
+		_handoff_t = 0.0
+	if slide >= 1.0:
+		_push = Push.DRIFT
+		_drift_t = 0.0
+
+
+## The current takes it: across the lake's arm to the outflow, then down the outflow to where the ridge's river picks it up (CARGO_END_Z).
+func _tick_drift(delta: float) -> void:
+	_drift_t += delta
+	var u: float = clampf(_drift_t / CARGO_DRIFT_SECONDS, 0.0, 1.0)
+	var mouth: Vector3 = _cargo_at(CARGO_START_Z)
+	var end: Vector3 = _cargo_at(CARGO_END_Z)
+	var a: float = CARGO_WATER.distance_to(mouth)
+	var total: float = a + mouth.distance_to(end)
+	var s: float = total * (0.25 * u + 0.75 * u * u * (3.0 - 2.0 * u))     # eases off the ramp's foot, slows into the river's own pace
+	var at: Vector3 = CARGO_WATER.lerp(mouth, s / a) if s < a else mouth.lerp(end, (s - a) / maxf(0.001, total - a))
+	var heading: Vector3 = (mouth - CARGO_WATER).normalized() if s < a else (end - mouth).normalized()
+	_cargo.position = at + Vector3(0, 0.045 * sin(_drift_t * 4.6), 0)
+	_cargo.rotation = Vector3(0, 0.12, sin(_drift_t * 4.6) * 0.075)
+	if _cargo_splash != null and _drift_t > 1.6:
+		_cargo_splash.queue_free()
+		_cargo_splash = null
+	if _cargo_wake == null:
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(2.2, 4.6)
+		var foam := ShaderMaterial.new()
+		foam.shader = preload("res://src/episode2/art/lake_wake.gdshader")
+		foam.set_shader_parameter("foam_strength", 0.44)
+		_cargo_wake = MeshInstance3D.new()
+		_cargo_wake.mesh = plane
+		_cargo_wake.material_override = foam
+		_cargo_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_visuals.add_child(_cargo_wake)
+	_cargo_wake.position = Vector3(at.x, -0.13, at.z) - heading * 2.2
+	_cargo_wake.rotation.y = atan2(heading.x, heading.z)
+	if u >= 1.0:
+		_end_drift()
+		_cargo.position = end
+		_cargo.rotation = Vector3.ZERO
+
+
+func _end_drift() -> void:
+	_push = Push.NONE
+	if _cargo_wake != null:
+		_cargo_wake.queue_free()
+		_cargo_wake = null
+	if _cargo_splash != null:
+		_cargo_splash.queue_free()
+		_cargo_splash = null
+
+
+## In the water: Logan's line, the outflow run starts, the shore trail opens. Control never left him.
+func _launched() -> void:
+	_say(CARGO_HANDOFF_LINE, 3.2)
+	armory.mark_day88_outflow_started()
+	_staged = true
+	Ep2Signpost.retext(_marker_label, "SHIPMENT AWAY")
+	_advance_to(Beat.HANDOFF)
+	shipment_staged.emit()
+
+
+## His gun goes down out of the frame while both hands are on the crate, and comes back up (the same gun) as they come off.
+func _viewmodel_lowered() -> bool:
+	return pushing() or _hands_k > 0.05
+
+
+## Both hands are on the crate: no shot.
+func shoot() -> bool:
+	if pushing():
+		return false
+	return super.shoot()
+
+
+## A claw or a round does not shove him off the crate he is holding.
+func _can_be_shoved() -> bool:
+	return not pushing() and super._can_be_shoved()
 
 
 func _splash_at_entry(at: Vector3) -> void:
@@ -632,55 +863,14 @@ func _splash_at_entry(at: Vector3) -> void:
 	wash.emitting = true
 
 
-func _advance_cargo_shot(delta: float) -> void:
-	var previous: float = _cargo_shot_t
-	_cargo_shot_t += delta
-	if _cargo_shot_t < CARGO_OUTFLOW_CUT:
-		_slide_cargo(_cargo_shot_t, previous)
-		return
-	if _cargo_hands != null:
-		_cargo_hands.queue_free()
-		_cargo_hands = null
-	var pull: float = clampf(inverse_lerp(CARGO_OUTFLOW_CUT, CARGO_SHOT_SECONDS, _cargo_shot_t), 0.0, 1.0)
-	_cargo.position = _cargo_at(lerpf(CARGO_START_Z, CARGO_END_Z, pull))
-	_cargo.position.y += 0.045 * sin(_cargo_shot_t * 4.6)
-	_cargo.rotation = Vector3(0, 0.12, sin(_cargo_shot_t * 4.6) * 0.075)
-	var at: Vector3 = _cargo.position
-	_frame_cargo(at + Vector3(6.7, 4.6, -8.3), at + Vector3(0, 0.25, 1.8), previous < CARGO_OUTFLOW_CUT)
-	if _cargo_splash != null:
-		_cargo_splash.queue_free()
-		_cargo_splash = null
-	if pull > 0.0:
-		if _cargo_wake == null:
-			var plane := PlaneMesh.new()
-			plane.size = Vector2(2.2, 4.6)
-			var foam := ShaderMaterial.new()
-			foam.shader = preload("res://src/episode2/art/lake_wake.gdshader")
-			foam.set_shader_parameter("foam_strength", 0.44)
-			_cargo_wake = MeshInstance3D.new()
-			_cargo_wake.mesh = plane
-			_cargo_wake.material_override = foam
-			_cargo_wake.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_visuals.add_child(_cargo_wake)
-		_cargo_wake.position = Vector3(_cargo.position.x, -0.13, _cargo.position.z - 2.2)
-	if previous < 4.0 and _cargo_shot_t >= 4.0:
-		_say(CARGO_HANDOFF_LINE, 3.2)
-	if _cargo_shot_t < CARGO_SHOT_SECONDS:
-		return
-	_cargo_wake.queue_free()
-	_cargo_wake = null
-	_cargo_shot_t = -1.0
-	_show_blocks_control = false
-	release_camera()
-	armory.mark_day88_outflow_started()
-	_staged = true
-	Ep2Signpost.retext(_marker_label, "SHIPMENT AWAY")
-	_advance_to(Beat.HANDOFF)
-	shipment_staged.emit()
+func _cargo_at(z: float) -> Vector3:
+	return Vector3(Ep2LakeLandform.flow_center(z), -0.23, z)
 
 
 ## The ridge takes the launched crate when it adopts this shoreline.
 func take_staged_shipment() -> Node3D:
+	if _push == Push.DRIFT:
+		_end_drift()                                    # the ridge's river carries it on from here
 	var shipment: Node3D = _cargo
 	_cargo = null
 	return shipment
@@ -734,13 +924,15 @@ func _tick(delta: float) -> void:
 					_dialogue_panel.hide()
 					_advance_to(Beat.STAGE)
 			else: _dialogue_panel.hide()
-	if _cargo_shot_t >= 0.0:
-		_advance_cargo_shot(delta)
-		return
+	_tick_push(delta)
 	var prompt := ""
-	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
+	if pushing():
+		prompt = PUSH_HINT
+	elif _push != Push.NONE:
 		prompt = ""
-	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8:
+	elif _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
+		prompt = ""
+	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8 and (_cargo == null or _cargo_on_cradle()):
 		prompt = "Push shipment down ramp [E]"
 	elif _beat == Beat.ROAD and _near_auction_sign() and not _can_leave_for_auction():
 		prompt = "Patch the horse first: Logan's salve or Dude" if _horse_state == "hurt" else "Mount your horse first"
@@ -835,7 +1027,10 @@ func logan_clearance() -> float:
 	return Vector2(_player_pos.x - lp.x, _player_pos.z - lp.z).length()
 
 
+var _requested_x: float = 0.0
+
 func _collide_bank(p: Vector3) -> Vector3:
+	_requested_x = p.x
 	if Ep2LoganCabin.YARD.has_point(Vector2(p.x, p.z)) or (_player_pos.x < -11.5 and p.x < -11.5):
 		return Ep2LoganCabin.collide(p)
 	if _on_road_band(p):
@@ -867,6 +1062,38 @@ func _collide_bank(p: Vector3) -> Vector3:
 				q.x = maxf(q.x, lerpf(q.x, foot.x + reach, k))     # a board on the cabin edge: he passes on its water side
 			else:
 				q.x = minf(q.x, lerpf(q.x, foot.x - reach, k))     # a board on the water edge: he passes on its cabin side
+	if not _riding:
+		q = _cargo_bay(q)
+	return q
+
+
+## H11: THE BAY BEHIND THE FREIGHT CRADLE. Between the bank path's edge, the cradle's back posts and the freight board, open ground where he
+## stands to push the crate. The board (z FREIGHT_BOARD_Z) is a wall on its north side; to the south the bay eases back into the bank's edge
+## over PUSH_BAY_SOUTH metres (a slant he slides along, never a step). Applied after the path's own edges and its signposts' bends.
+const FREIGHT_BOARD_FACE := STAGING_MARK.z + 1.72 - 0.35       # the freight board's south face, less his half width
+const PUSH_BAY_SOUTH := 2.6
+
+func _bay_k(z: float) -> float:
+	if z > FREIGHT_BOARD_FACE + 0.001:                          # (q.z is a float32 clamped to this constant)
+		return 0.0
+	return 1.0 - smoothstep(CARGO_LOAD.z - PUSH_LANE_HALF, CARGO_LOAD.z - PUSH_BAY_SOUTH, z)
+
+
+func _cargo_bay(q: Vector3) -> Vector3:
+	var bay: float = PUSH_STAND_MAX_X
+	if _cargo_on_cradle():
+		bay = minf(bay, _cargo_face_x() - 0.40)
+	# in the bay: east of the path's own edge (q.x is that edge here), between its south slant and the board
+	var in_bay: bool = _player_pos.x > q.x + 0.01 and _player_pos.z > CARGO_LOAD.z - PUSH_BAY_SOUTH and _player_pos.z <= FREIGHT_BOARD_FACE + 0.01
+	if in_bay and q.z > FREIGHT_BOARD_FACE:
+		# the board: walking into it he slides along its face toward its west end (the way out), as the path's boards bend him round
+		var over: float = q.z - FREIGHT_BOARD_FACE
+		q.z = FREIGHT_BOARD_FACE
+		_requested_x = minf(_requested_x, _player_pos.x - over)
+	var k: float = _bay_k(q.z)
+	if k > 0.0:
+		var cap: float = lerpf(q.x, maxf(bay, q.x), k)
+		q.x = minf(maxf(_requested_x, q.x), cap)
 	return q
 
 func _on_player_shot() -> void:
