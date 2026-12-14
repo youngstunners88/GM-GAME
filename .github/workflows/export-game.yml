@@ -490,6 +490,10 @@ jobs:
           timeout 900 "$GODOT_BIN" --headless --path . res://tests/ep2_world_is_one_place_test.tscn > one-place-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-place-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; tail -8 one-place-tests.log; exit 1; }
           grep -q 'EP2_WORLD_IS_ONE_PLACE: [0-9]* checks, 0 FAIL' one-place-tests.log || { echo "GATE_MISSING one-place-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' one-place-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' one-place-tests.log; then exit 1; fi
+          # FIX THE SHIT 4 J15: every person in the auction hall is drawn once (the trail's copy of the road stays off the real hall)
+          timeout 900 "$GODOT_BIN" --headless --path . res://tests/ep2_auction_hall_once_test.tscn > hall-once-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-once-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' hall-once-tests.log | head -30; tail -8 hall-once-tests.log; exit 1; }
+          grep -q 'EP2_AUCTION_HALL_ONCE: [0-9]* checks, 0 FAIL' hall-once-tests.log || { echo "GATE_MISSING hall-once-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-once-tests.log | head -30; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' hall-once-tests.log; then exit 1; fi
           # Actual skinned paw contacts throughout reading/draw/release, plus
           # the deterministic actor clock and Bull's grip-preserving recoil.
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_character_motion_test.tscn 2>&1 | tee character-motion-tests.log

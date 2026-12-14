@@ -400,8 +400,7 @@ func adopt_lake(lake: Node3D) -> void:
 	visuals.reparent(_lake_root, false)
 	visuals.transform = Transform3D.IDENTITY
 	_lake_visuals = visuals
-	var ahead: Node = visuals.get_node_or_null("RoadAhead")
-	if ahead != null: (ahead as Node3D).visible = false         # the lake's copy of this road: here the road is the real one
+	_hide_copies_of_me(visuals)                                  # the lake's copy of this road: here the road is the real one
 	if not bool(lake.get("_riding")):
 		_lake_horse = lake.get("_horse")
 		if _lake_horse != null: _lake_horse.reparent(visuals, false)  # a horse he left at the water stays at the water
@@ -426,10 +425,23 @@ func adopt_trail(trail: Node3D) -> void:
 	visuals.transform = Transform3D.IDENTITY
 	_lake_visuals = visuals
 	Ep2LakeRoad.show_branch(visuals, false)            # this room's road is the branch from here (one road, not two: F9)
+	# J15 (founder 2026-12-14, "Why is everyone duplicated here!!!!"): the trail carries a frozen copy of THIS road ahead of the fork
+	# (LakeTrailChamber.preview_road: the hall, the auctioneer, Jack Hammer, every bidder). Lent here it stood on top of the real hall, so
+	# every person was drawn twice. adopt_lake always hid the lake's copy; the trail's (and the lake's inside it, J13) go too.
+	_hide_copies_of_me(visuals)
 	_take_trail_light(trail)
 	for n in ["Desert", "LakeBehind", "DesertBeyond"]:
 		var node: Node3D = _visuals.get_node_or_null(n) as Node3D
 		if node != null: node.visible = false
+
+
+## Every copy of this road inside visuals lent to it (the trail's RoadAhead, the lake's inside that): hidden while lent, shown on return.
+var _hidden_copies: Array = []
+func _hide_copies_of_me(visuals: Node) -> void:
+	for ahead in visuals.find_children("RoadAhead", "Node3D", true, false):
+		if (ahead as Node3D).visible:
+			(ahead as Node3D).visible = false
+			_hidden_copies.append(ahead)
 
 
 ## Back to the room that lent its visuals (the lake, or the trail at the fork): they go home before it is shown again (world_routes.travel).
@@ -439,12 +451,13 @@ func return_lake() -> void:
 	if is_instance_valid(_lent_from) and is_instance_valid(_lake_visuals):
 		_lake_visuals.reparent(_lent_from, false)
 		_lake_visuals.transform = Transform3D.IDENTITY
-		var ahead: Node = _lake_visuals.get_node_or_null("RoadAhead")
-		if ahead != null: (ahead as Node3D).visible = true
-		Ep2LakeRoad.show_branch(_lake_visuals, ahead == null)   # back on the trail the copy of this road stands for it (lake_trail preview_road)
+		for ahead in _hidden_copies:
+			if is_instance_valid(ahead): (ahead as Node3D).visible = true
+		Ep2LakeRoad.show_branch(_lake_visuals, _lake_visuals.get_node_or_null("RoadAhead") == null)   # back on the trail the copy of this road stands for it (lake_trail preview_road)
 		if _lake_horse != null and is_instance_valid(_lake_horse):
 			_lake_horse.reparent(_lent_from, false)
 	_lake_horse = null
+	_hidden_copies.clear()
 	_lent_from = null
 	_lake_root.queue_free()
 	_lake_root = null
