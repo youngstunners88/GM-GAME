@@ -43,59 +43,82 @@ const CLIP := "AudienceSit"                          # "sit" in the name: Ep2Tow
 ## Seat the audience. Returns [[folk, seat (house-local hip point), stand point], ...]; the house keeps them in its _folk (solid,
 ## shootable, counted by the panic's walk checks) but not in its answering _crowd (a seated person does not clap on his feet).
 static func populate(house: Node3D) -> Array:
+	var out: Array = []
+	for step in populate_steps(house, out):
+		(step as Callable).call()
+	return out
+
+
+## J11 (founder 2026-12-14, the pause while Logan speaks): the same seating, one seat spot per call, so the auction house can build the
+## audience a person a frame (all of them in one frame was ~0.25 s). The state - who is in the hall already, the walks, the draws and
+## the pool's turn - is carried from call to call in `st`, so the hall comes out the same. `out` gets [person, seat, stand] rows at the end.
+static func populate_steps(house: Node3D, out: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1202
-	var others: Array = []                           # [position, model] of everyone already in the hall
-	for f in house.find_children("*", "Ep2TownFolk", false, false):
-		var folk: Ep2TownFolk = f
-		others.append([folk.position, _model_of(folk)])
-	if Ep2Extras.has(Ep2AuctionHouse.HEIST):        # Hammer's crew comes in later (heist.gd builds them): their marks count already
-		for row in load(Ep2AuctionHouse.HEIST).CREW:
-			others.append([row[1], str(row[0])])
-	var walks: Array = KEEP_OFF.duplicate()
-	for s in house.get("_servers"):
-		var route: Array = s[1]
-		for i in route.size():
-			walks.append([route[i], route[(i + 1) % route.size()]])
-	var made: Array = []
-	var pool_at: int = 0
+	var st: Dictionary = {"rng": rng, "others": [], "walks": [], "made": [], "pool_at": 0}
+	var steps: Array = []
+	steps.append(func() -> void:
+		var others: Array = st.others                    # [position, model] of everyone already in the hall
+		for f in house.find_children("*", "Ep2TownFolk", false, false):
+			var folk: Ep2TownFolk = f
+			others.append([folk.position, _model_of(folk)])
+		if Ep2Extras.has(Ep2AuctionHouse.HEIST):        # Hammer's crew comes in later (heist.gd builds them): their marks count already
+			for row in load(Ep2AuctionHouse.HEIST).CREW:
+				others.append([row[1], str(row[0])])
+		var walks: Array = st.walks
+		walks.append_array(KEEP_OFF)
+		for s in house.get("_servers"):
+			var route: Array = s[1]
+			for i in route.size():
+				walks.append([route[i], route[(i + 1) % route.size()]]))
 	for spot in [_clerk_spot()] + _bench_spots() + _bleacher_spots():
-		var is_bench: bool = bool(spot[4])
-		var count: int = made.filter(func(m: Array) -> bool: return bool(m[3]) == is_bench).size()
-		if spot.size() < 7 and count >= (MAX_BENCH if is_bench else MAX_BLEACH):
-			continue
-		var seat: Vector3 = spot[0]
-		var fwd: Vector3 = spot[1]
-		var knees: Vector3 = seat + fwd * 0.48
-		if not _clear(seat, knees, others, walks, made):
-			continue
-		var stand_at: Vector3 = spot[5]
-		var model: String = str(spot[6]) if spot.size() > 6 and _twin_free(str(spot[6]), seat, stand_at, others, made) else ""
-		for k in (POOL.size() if spot.size() < 7 else 0):
-			var m: String = POOL[(pool_at + k) % POOL.size()]
-			if _twin_free(m, seat, stand_at, others, made):
-				model = m
-				pool_at = (pool_at + k + 1) % POOL.size()
-				break
-		if model == "":
-			continue
-		var f: Ep2TownFolk = house.call("_person", model, Vector3(seat.x, seat.y, seat.z), float(HEIGHTS.get(model, 1.76)) * rng.randf_range(0.97, 1.03))
-		f.name = "Seated%d" % made.size()
-		f.facing = atan2(fwd.x, fwd.z)
-		f.rotation.y = f.facing
-		var hip_y: float = _install(f, float(spot[2]), float(spot[3]))
-		if hip_y <= 0.0:
-			f.queue_free()                           # a rig the pose cannot read: nobody sits rather than a man floating over a bench
-			continue
-		f.place(Vector3(seat.x, seat.y - hip_y, seat.z))
-		f.hold_clip(CLIP)
-		var ap: AnimationPlayer = f.anim_player()
-		if ap != null and ap.current_animation != "":
-			ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.05, 0.0)), true)
-		var stand: Vector3 = spot[5]
-		made.append([f, seat, stand, is_bench, model])
-		house.call("_solid", seat.x + fwd.x * 0.2, seat.z + fwd.z * 0.2, 0.3, 0.3)
-	return made.map(func(m: Array) -> Array: return [m[0], m[1], m[2]])
+		steps.append(func() -> void: _seat_one(house, spot, st))
+	steps.append(func() -> void:
+		out.append_array((st.made as Array).map(func(m: Array) -> Array: return [m[0], m[1], m[2]])))
+	return steps
+
+
+static func _seat_one(house: Node3D, spot: Array, st: Dictionary) -> void:
+	var rng: RandomNumberGenerator = st.rng
+	var others: Array = st.others
+	var walks: Array = st.walks
+	var made: Array = st.made
+	var is_bench: bool = bool(spot[4])
+	var count: int = made.filter(func(m: Array) -> bool: return bool(m[3]) == is_bench).size()
+	if spot.size() < 7 and count >= (MAX_BENCH if is_bench else MAX_BLEACH):
+		return
+	var seat: Vector3 = spot[0]
+	var fwd: Vector3 = spot[1]
+	var knees: Vector3 = seat + fwd * 0.48
+	if not _clear(seat, knees, others, walks, made):
+		return
+	var stand_at: Vector3 = spot[5]
+	var model: String = str(spot[6]) if spot.size() > 6 and _twin_free(str(spot[6]), seat, stand_at, others, made) else ""
+	var pool_at: int = int(st.pool_at)
+	for k in (POOL.size() if spot.size() < 7 else 0):
+		var m: String = POOL[(pool_at + k) % POOL.size()]
+		if _twin_free(m, seat, stand_at, others, made):
+			model = m
+			st.pool_at = (pool_at + k + 1) % POOL.size()
+			break
+	if model == "":
+		return
+	var f: Ep2TownFolk = house.call("_person", model, Vector3(seat.x, seat.y, seat.z), float(HEIGHTS.get(model, 1.76)) * rng.randf_range(0.97, 1.03))
+	f.name = "Seated%d" % made.size()
+	f.facing = atan2(fwd.x, fwd.z)
+	f.rotation.y = f.facing
+	var hip_y: float = _install(f, float(spot[2]), float(spot[3]))
+	if hip_y <= 0.0:
+		f.queue_free()                               # a rig the pose cannot read: nobody sits rather than a man floating over a bench
+		return
+	f.place(Vector3(seat.x, seat.y - hip_y, seat.z))
+	f.hold_clip(CLIP)
+	var ap: AnimationPlayer = f.anim_player()
+	if ap != null and ap.current_animation != "":
+		ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.05, 0.0)), true)
+	var stand: Vector3 = spot[5]
+	made.append([f, seat, stand, is_bench, model])
+	house.call("_solid", seat.x + fwd.x * 0.2, seat.z + fwd.z * 0.2, 0.3, 0.3)
 
 
 ## They get up when the pot is taken: on the boards in front of the bench, or on their own tier, and turn to look.

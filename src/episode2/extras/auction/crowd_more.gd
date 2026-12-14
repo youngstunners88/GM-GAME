@@ -40,25 +40,39 @@ const BLOCK := Vector3(0.0, 0.0, 26.0)
 ## Puts the twenty in the room: each one a person of the house (stepped, shootable), part of the answering crowd, solid to Lil Blunt.
 static func populate(house: Node3D) -> Array:
 	var made: Array = []
+	for step in populate_steps(house, made):
+		(step as Callable).call()
+	return made
+
+
+## J11 (founder 2026-12-14, the pause while Logan speaks): the same people in the same order with the same seeded draws, PER_STEP of them
+## per call, so the auction house can build them one slice a frame (twenty in one slice was ~0.4 s frozen). `made` fills as they run.
+const PER_STEP := 4
+
+static func populate_steps(house: Node3D, made: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1129
-	for row in PEOPLE:
-		# +-4 % in height: the same Tripo body never stands at one size twice
-		var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[2]) * rng.randf_range(0.96, 1.04))
-		f.name = "Crowd%d" % made.size()
-		if str(row[3]) == "block":
-			f.face_point(BLOCK)
-		else:
-			f.face_point(row[3])
-		f.rotation.y = f.facing
-		_tone(f, rng.randf_range(0.82, 1.08), rng.randf_range(-0.05, 0.05))
-		var ap: AnimationPlayer = f.anim_player()
-		f.hold_clip("Talk" if str(row[3]) != "block" and rng.randf() < 0.6 else "Idle")
-		if ap != null and ap.current_animation != "":
-			ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.1, 0.0)), true)
-		house.call("_solid", (row[1] as Vector3).x, (row[1] as Vector3).z, 0.28, 0.28)
-		made.append(f)
-	return made
+	var steps: Array = []
+	for i0 in range(0, PEOPLE.size(), PER_STEP):
+		steps.append(func() -> void:
+			for row in PEOPLE.slice(i0, i0 + PER_STEP):
+				# +-4 % in height: the same Tripo body never stands at one size twice
+				var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[2]) * rng.randf_range(0.96, 1.04))
+				f.name = "Crowd%d" % made.size()
+				if str(row[3]) == "block":
+					f.face_point(BLOCK)
+				else:
+					f.face_point(row[3])
+				f.rotation.y = f.facing
+				_tone(f, rng.randf_range(0.82, 1.08), rng.randf_range(-0.05, 0.05))
+				var ap: AnimationPlayer = f.anim_player()
+				f.hold_clip("Talk" if str(row[3]) != "block" and rng.randf() < 0.6 else "Idle")
+				if ap != null and ap.current_animation != "":
+					ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.1, 0.0)), true)
+				house.call("_solid", (row[1] as Vector3).x, (row[1] as Vector3).z, 0.28, 0.28)
+				made.append(f)
+	)
+	return steps
 
 
 ## Their own clothes: the same few Tripo townsfolk, each worn a little lighter or darker and warmer or cooler, so twins do not stand side by side.

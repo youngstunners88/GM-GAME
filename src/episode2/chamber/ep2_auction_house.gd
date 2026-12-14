@@ -246,15 +246,35 @@ func _notification(what: int) -> void:
 
 
 ## One slice per call (the room's build steps, or its _tick when the streamed pack mounts late). True once everything is up.
+## J11 (founder 2026-12-14: "On the way back to Logan when he speaks the game is glitchy and pauses"): the hall is built while Logan
+## gives his Day-88 line at the lake (the road is requested on that word). Its people were one slice - ~40 rigged folk, the band and the
+## heist crew - and one slice runs inside one frame: 1.6-1.9 s frozen (tools/ep2_perf/prebuild_steps, auction_road step 10). The people
+## are now a queue of small jobs, one per call, in the same order (the hall comes out the same, randf() calls included). The road gives
+## the house BUILD_CALLS steps; anything left is finished by its _tick as before.
+const SET_SLICES := ["_shell", "_furnish_room", "_crowd_extras", "_furnish_grounds", "_visitors", "_oaks"]
+const JOB_SHARE_US := 3000
+const BUILD_CALLS := 64                 # 6 set slices + ~48 people slices (54 measured) (spare calls do nothing; tests/ep2_logan_return_stall_test pins that it finishes inside them)
+var _people_jobs: Array = []
+var _people_started: bool = false
+
 func build_next() -> bool:
 	if built or not Ep2Extras.has(KIT):
 		return built
-	match _step:
-		0: _shell()
-		1: _furnish()
-		2: _people()
+	if _step < SET_SLICES.size():
+		call(SET_SLICES[_step])
+	else:
+		if not _people_started:
+			_people_started = true
+			_people_jobs = _people_job_list()
+		# cheap jobs (a seat spot that is skipped) share a call; one that makes a person ends it
+		var t0: int = Time.get_ticks_usec()
+		var kids: int = get_child_count()
+		while not _people_jobs.is_empty():
+			(_people_jobs.pop_front() as Callable).call()
+			if get_child_count() != kids or Time.get_ticks_usec() - t0 > JOB_SHARE_US:
+				break
 	_step += 1
-	built = _step >= 3
+	built = _step >= SET_SLICES.size() and _people_started and _people_jobs.is_empty()
 	if built:
 		reset()
 	return built
@@ -500,6 +520,15 @@ func _shell() -> void:
 
 ## Block, claim board and Jack's poster, the rail and side seating, the floor's benches, chandeliers, bunting, the grounds.
 func _furnish() -> void:
+	_furnish_room()
+	_crowd_extras()
+	_furnish_grounds()
+	_visitors()
+	_oaks()
+
+
+## J11: the furniture in five slices (the room, its five extra people, the grounds, the visitors' carriages, the oaks), one per build_next call.
+func _furnish_room() -> void:
 	_kit_piece("Auc_Lectern", Vector3(-0.85, STAGE_H, 25.5))
 	_kit_piece("Auc_ClaimBoard", Vector3(-W * 0.5 + 0.22, 0.9, 19.4), -PI * 0.5)
 	_sign("NOTICE_CLAIM", 1.3, Vector3(-W * 0.5 + 0.36, 3.05, 19.4), PI * 0.5)        # the posted terms: ink on a pinned sheet
@@ -543,9 +572,16 @@ func _furnish() -> void:
 		dress = load(GRAND_DRESS).new()
 		add_child(dress)
 		dress.call("build")
-	if ResourceLoader.exists(CROWD_EXTRAS): add_child(load(CROWD_EXTRAS).new())
 	if _kit_piece("Auc_CheckDesk", DESK) != null:
 		_solid(DESK.x, DESK.z, 0.5, 0.33)
+
+
+## Five more people in the hall (their own slice: J11).
+func _crowd_extras() -> void:
+	if ResourceLoader.exists(CROWD_EXTRAS): add_child(load(CROWD_EXTRAS).new())
+
+
+func _furnish_grounds() -> void:
 	# the grounds: lamp posts pooling warm light up the last stretch of road, the hitching rail with two horses already tied
 	for i in 6:
 		var side: float = -1.0 if i % 2 == 0 else 1.0
@@ -575,8 +611,6 @@ func _furnish() -> void:
 			if (ap as AnimationPlayer).has_animation("horse_stand"):
 				(ap as AnimationPlayer).play("horse_stand")
 		_solid(h.position.x, h.position.z, 1.0, 0.45)
-	_visitors()
-	_oaks()
 
 
 ## The claim-night visitors' rigs parked on the grounds (founder brief 2026-11-20; rebuilt by hand 2026-11-23, "option 5": same slots and the
@@ -679,51 +713,81 @@ static func lend(folk: Ep2TownFolk, src_path: String, clips: Dictionary) -> void
 	folk._bind_clips()
 
 
+## Every person in the hall at once (any direct caller): the same jobs build_next runs one per frame.
 func _people() -> void:
-	renegade = _person(RENEGADE, RENEGADE_MARK, 1.82)
-	renegade.name = "Renegade"
-	renegade.turn_rate = 3.2                         # C10: a host turns with presence, not the 7/s whip (probe: 7.9 rad/s)
-	lend(renegade, JACK, {"Cheer": "cheer", "Clap": "clap", "Agree": "agree"})   # his own Idle/Talk/Greet/Point; the floor-work gestures lent
-	# Founder 2026-11-16: his arms folded into the torso. The same per-instance arm override that fixed Utah (gold_town.gd): this copy only.
-	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(renegade)
-	jack = _person(JACK, JACK_MARK, 1.84)
-	jack.name = "JackHammer"
-	lend(jack, DUDE, {"Run": "run_001"})
+	_people_jobs = _people_job_list()
+	while not _people_jobs.is_empty():
+		(_people_jobs.pop_front() as Callable).call()
+
+
+func _people_job_list() -> Array:
+	var jobs: Array = []
+	jobs.append(func() -> void:
+		renegade = _person(RENEGADE, RENEGADE_MARK, 1.82)
+		renegade.name = "Renegade"
+		renegade.turn_rate = 3.2                         # C10: a host turns with presence, not the 7/s whip (probe: 7.9 rad/s)
+		lend(renegade, JACK, {"Cheer": "cheer", "Clap": "clap", "Agree": "agree"})   # his own Idle/Talk/Greet/Point; the floor-work gestures lent
+		# Founder 2026-11-16: his arms folded into the torso. The same per-instance arm override that fixed Utah (gold_town.gd): this copy only.
+		preload("res://src/episode2/actors/ep2_armory_pose.gd").install(renegade))
+	jobs.append(func() -> void:
+		jack = _person(JACK, JACK_MARK, 1.84)
+		jack.name = "JackHammer"
+		lend(jack, DUDE, {"Run": "run_001"}))
 	for row in BIDDERS:
-		var f: Ep2TownFolk = _person(row[0], Vector3(row[1], 0.12, row[2]))
-		f.face_point(RENEGADE_MARK)
-		_attach(f, "Auc_Paddle", Vector3(0, 0.02, 0.04), Vector3(0, 0, 90))
-		_crowd.append(f)
+		jobs.append(func() -> void:
+			var f: Ep2TownFolk = _person(row[0], Vector3(row[1], 0.12, row[2]))
+			f.face_point(RENEGADE_MARK)
+			_attach(f, "Auc_Paddle", Vector3(0, 0.02, 0.04), Vector3(0, 0, 90))
+			_crowd.append(f))
 	for row in WATCHERS:
-		var f: Ep2TownFolk = _person(row[0], Vector3(row[1], row[3] if row[3] > 0.0 else 0.12, row[2]))      # the floor, or a seating tier
-		f.face_point(RENEGADE_MARK)
-		_crowd.append(f)
+		jobs.append(func() -> void:
+			var f: Ep2TownFolk = _person(row[0], Vector3(row[1], row[3] if row[3] > 0.0 else 0.12, row[2]))      # the floor, or a seating tier
+			f.face_point(RENEGADE_MARK)
+			_crowd.append(f))
 	if Ep2Extras.has(CROWD_MORE):
-		_crowd.append_array(load(CROWD_MORE).populate(self))
+		var more: Array = []
+		jobs.append_array(load(CROWD_MORE).populate_steps(self, more))
+		jobs.append(func() -> void: _crowd.append_array(more))
 	for row in SERVERS:
-		var route: Array = row[1]
-		var f: Ep2TownFolk = _person(row[0], route[0] + Vector3(0, 0.12, 0), 1.68)
-		if row[2] == "Talk":
-			_attach(f, "Auc_Tray", Vector3(0.0, 0.08, 0.06), Vector3(0, 0, 90))
-		_servers.append([f, route, 0, randf() * 2.0, row[2]])
-	_doorman = _person(doorman_model(), Vector3(2.6, 0.12, 1.3), 1.84)
-	_doorman.face_point(Vector3(0, 0, -20))
-	_arrival = _person("townsman_youth", Vector3(-7.0, 0, -36.0))
-	_arrival.walk_path([Vector3(-1.4, 0, -6.0), Vector3(-0.8, 0.12, 1.0), Vector3(-2.6, 0.12, 10.6)], 1.3)
-	_folk = _crowd + [renegade, _doorman, _arrival]
-	for s in _servers:
-		_folk.append(s[0])
-	if Ep2Extras.has(SEATED):                        # after everyone who stands or walks: each seat is checked against them
-		_sitters = load(SEATED).populate(self)
-		for row in _sitters:
-			_folk.append(row[0])
-	_build_band()
-	_folk.append_array(_band)                           # stepped and shootable like everyone else, but not part of the answering crowd
-	if Ep2Extras.has(HEIST):
-		heist = load(HEIST).new()
-		add_child(heist)
-		heist.call("setup", self)
-		_folk.append_array(heist.call("people"))      # his crew and his driver: people, stepped and shootable
+		jobs.append(func() -> void:
+			var route: Array = row[1]
+			var f: Ep2TownFolk = _person(row[0], route[0] + Vector3(0, 0.12, 0), 1.68)
+			if row[2] == "Talk":
+				_attach(f, "Auc_Tray", Vector3(0.0, 0.08, 0.06), Vector3(0, 0, 90))
+			_servers.append([f, route, 0, randf() * 2.0, row[2]]))
+	jobs.append(func() -> void:
+		_doorman = _person(doorman_model(), Vector3(2.6, 0.12, 1.3), 1.84)
+		_doorman.face_point(Vector3(0, 0, -20)))
+	jobs.append(func() -> void:
+		_arrival = _person("townsman_youth", Vector3(-7.0, 0, -36.0))
+		_arrival.walk_path([Vector3(-1.4, 0, -6.0), Vector3(-0.8, 0.12, 1.0), Vector3(-2.6, 0.12, 10.6)], 1.3))
+	jobs.append(func() -> void:
+		_folk = _crowd + [renegade, _doorman, _arrival]
+		for s in _servers:
+			_folk.append(s[0]))
+	if Ep2Extras.has(SEATED):                            # after everyone who stands or walks: each seat is checked against them
+		var sat: Array = []
+		jobs.append_array(load(SEATED).populate_steps(self, sat))
+		jobs.append(func() -> void:
+			_sitters = sat
+			for row in _sitters:
+				_folk.append(row[0]))
+	jobs.append(func() -> void:
+		_build_band()
+		_folk.append_array(_band))                          # stepped and shootable like everyone else, but not part of the answering crowd
+	jobs.append(func() -> void:
+		if Ep2Extras.has(HEIST):
+			heist = load(HEIST).new()
+			add_child(heist)
+			# its own slices run next, one a frame, then his crew and his driver join the shootable people
+			var after: Array = heist.call("setup_steps", self)
+			after.append(func() -> void: _folk.append_array(heist.call("people")))
+			_people_jobs = after + _people_jobs)
+	jobs.append(_people_finish)
+	return jobs
+
+
+func _people_finish() -> void:
 	_side_door = Node3D.new()
 	_side_door.position = Vector3(-W * 0.5 + 0.1, 0.12, SIDE_DOOR_Z - SIDE_DOOR_W * 0.5)
 	add_child(_side_door)

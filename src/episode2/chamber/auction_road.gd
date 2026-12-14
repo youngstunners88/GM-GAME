@@ -180,8 +180,12 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "auction_road"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
-func _build_steps() -> Array: return [_light, _ground, _road_props, _far_markers, _build_wagon, _build_spook, _build_gate, _build_horse, _build_house,
-	_build_house, _build_house]
+## J11: the house takes one call per slice (shell, furniture, then its people one small job a frame), so it gets BUILD_CALLS steps.
+func _build_steps() -> Array:
+	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_spook, _build_gate, _build_horse]
+	for i in Ep2AuctionHouse.BUILD_CALLS:
+		steps.append(_build_house)
+	return steps
 
 
 ## The auction house in three slices (shell, furniture, people); if the streamed pack is not mounted yet, _tick finishes it later.

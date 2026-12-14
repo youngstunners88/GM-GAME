@@ -484,6 +484,16 @@ func _say(text: String, seconds: float) -> void:
 	_dialogue_panel.visible = not voiced and Ep2Speech.captions_for_missing_takes   # F2: no subtitle box, ever (dev switch only)
 	if _hud != null: _hud.speech(text, seconds, voiced)
 	_talk_t = seconds
+	_talk_voiced = voiced
+
+## J11: true while one of the lake's recorded lines is being heard (to its last word and the breath after) - the session holds the next room's background build until it ends
+## (Logan's Day-88 line used to land on the frame the whole auction road began to build: a 1.6-1.9 s freeze mid-sentence).
+var _talk_voiced: bool = false
+
+## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
+## not in the breath between two of them.
+func prebuild_quiet() -> bool:
+	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size())
 
 func _gesture(name: String, seconds: float) -> void:
 	_logan.hold_clip(name)

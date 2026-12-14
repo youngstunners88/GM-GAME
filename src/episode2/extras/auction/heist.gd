@@ -170,48 +170,62 @@ var _spot: SpotLight3D
 
 
 func setup(owner_house: Node3D) -> void:
+	for step in setup_steps(owner_house):
+		(step as Callable).call()
+
+
+## J11 (founder 2026-12-14, the pause while Logan speaks): setup in slices - the pot and its light, each of the crew, Jack's hands and the
+## rig, the driver, then their clips - so the auction house can build it one slice a frame (it was ~0.4 s in one). Same order as before.
+func setup_steps(owner_house: Node3D) -> Array:
 	house = owner_house
 	name = "Heist"
-	for id in POT:
-		var row: Array = POT[id]
-		var p: Node3D = _make_prop(str(row[0]))
-		p.name = "Pot_" + str(id)
-		p.position = row[1]
-		p.rotation.y = float(row[2])
-		add_child(p)
-		props[id] = p
-		_home[id] = p.transform
-	_make_pot_sign()
-	# a warm key from the rafters on the pot, so the block's prize reads from the floor before and while it goes
-	_spot = SpotLight3D.new()
-	_spot.name = "PotKey"
-	_spot.light_color = Color(1.0, 0.8, 0.52)
-	_spot.light_energy = 5.0
-	_spot.spot_range = 9.0
-	_spot.spot_angle = 17.0
-	_spot.spot_attenuation = 0.6
-	_spot.shadow_enabled = false
-	add_child(_spot)
-	_spot.position = Vector3(-2.9, 6.6, 22.4)
-	_spot.look_at_from_position(_spot.position, Vector3(-2.95, STAGE_H + 0.2, 24.25), Vector3.UP)
+	var steps: Array = []
+	steps.append(func() -> void:
+		for id in POT:
+			var row: Array = POT[id]
+			var p: Node3D = _make_prop(str(row[0]))
+			p.name = "Pot_" + str(id)
+			p.position = row[1]
+			p.rotation.y = float(row[2])
+			add_child(p)
+			props[id] = p
+			_home[id] = p.transform
+		_make_pot_sign()
+		# a warm key from the rafters on the pot, so the block's prize reads from the floor before and while it goes
+		_spot = SpotLight3D.new()
+		_spot.name = "PotKey"
+		_spot.light_color = Color(1.0, 0.8, 0.52)
+		_spot.light_energy = 5.0
+		_spot.spot_range = 9.0
+		_spot.spot_angle = 17.0
+		_spot.spot_attenuation = 0.6
+		_spot.shadow_enabled = false
+		add_child(_spot)
+		_spot.position = Vector3(-2.9, 6.6, 22.4)
+		_spot.look_at_from_position(_spot.position, Vector3(-2.95, STAGE_H + 0.2, 24.25), Vector3.UP))
 	for i in CREW.size():
-		var row: Array = CREW[i]
-		var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[3]))
-		f.name = "HammerCrew%d" % i
-		_dress_crew(f, i)
-		house.call("lend", f, DUDE, {"Run": "run_001"})
-		f.face_point(Vector3(-0.4, 0, 26.0))
-		crew.append(f)
-		_rig_hands(f)
-	_rig_hands(house.get("jack"))
-	_build_rig()
-	driver = house.call("_person", DRIVER_MODEL, RIG_AT, 1.78)
-	driver.name = "HammerDriver"
-	_dress_crew(driver, 3)
-	_rig_hands(driver)
-	for f in crew + [driver, house.get("jack")]:
-		_seat_hips[f] = _install_clips(f)
-	reset()
+		steps.append(func() -> void:
+			var row: Array = CREW[i]
+			var f: Ep2TownFolk = house.call("_person", str(row[0]), row[1], float(row[3]))
+			f.name = "HammerCrew%d" % i
+			_dress_crew(f, i)
+			house.call("lend", f, DUDE, {"Run": "run_001"})
+			f.face_point(Vector3(-0.4, 0, 26.0))
+			crew.append(f)
+			_rig_hands(f))
+	steps.append(func() -> void:
+		_rig_hands(house.get("jack"))
+		_build_rig())
+	steps.append(func() -> void:
+		driver = house.call("_person", DRIVER_MODEL, RIG_AT, 1.78)
+		driver.name = "HammerDriver"
+		_dress_crew(driver, 3)
+		_rig_hands(driver))
+	steps.append(func() -> void:
+		for f in crew + [driver, house.get("jack")]:
+			_seat_hips[f] = _install_clips(f)
+		reset())
+	return steps
 
 
 ## Back to the start of the visit: the pot on the block, the crew at their marks, the driver waiting on the box.

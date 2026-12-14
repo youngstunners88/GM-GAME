@@ -512,6 +512,16 @@ func is_prebuilt(chamber_id: String) -> bool:
 	return _pb_node != null and is_instance_valid(_pb_node) and _pb_id == chamber_id and bool(_pb_node.call("is_prebuilt"))
 
 
+## J11 (founder 2026-12-14: "On the way back to Logan when he speaks the game is glitchy and pauses"): a build step runs whole inside one
+## frame (the next room's people, his body, its first-person rig: 0.15-0.4 s each on a desktop, more in a browser), and on the web a long
+## frame also stutters the voice. While the room says a recorded line is playing (`prebuild_quiet()`), the background build waits; it goes
+## on in the breath after the line. A room that is waiting on the build to let him through is never held.
+func prebuild_held_for_speech(waiting: bool) -> bool:
+	if waiting or _pb_node == null or not is_instance_valid(_pb_node):
+		return false
+	return _active != null and _active.has_method("prebuild_quiet") and bool(_active.call("prebuild_quiet"))
+
+
 ## Advance the background build. `step()` (the deterministic tests) finishes it; `_process` spends a few ms per frame.
 func _drive_prebuild(budget_ms: float) -> void:
 	if _pb_node == null or not is_instance_valid(_pb_node):
@@ -941,6 +951,8 @@ func _process(_delta: float) -> void:
 	var waiting: bool = _active != null and _active.has_method("is_waiting_for_handoff") and bool(_active.call("is_waiting_for_handoff"))
 	if _pb_settle > 0.0 and not waiting:
 		_pb_settle -= _delta
+	elif prebuild_held_for_speech(waiting):
+		pass
 	else:
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
