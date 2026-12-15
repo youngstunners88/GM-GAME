@@ -75,6 +75,63 @@ const NOTICE_CONE := deg_to_rad(55.0)
 const CALL_COOLDOWN := Vector2(9.0, 15.0)         # one woman's gap between calls (random in this range)
 const ANY_CALL_GAP := 2.6                         # at least this between any two women's calls
 const TRACK_R := 32.0
+## Their voices (2026-12-15 follow-up to J4: "the hotel women's spoken lines have no voice"). Recorded ElevenLabs takes in the town voice
+## bank (assets/town-audio.json, ids hotel_*): window 0 is the lady's voice, window 1 the dressmaker's, window 2 hotel_belle's own. A call
+## is a spoken line or a whistle/kiss; her first call is always a line. A line with no take yet falls back to the whistle (never silent).
+const WOMAN_LINES: Array = [
+	["hotel_w0_a", "hotel_w0_b", "hotel_w0_c"],
+	["hotel_w1_a", "hotel_w1_b", "hotel_w1_c"],
+	["hotel_w2_a", "hotel_w2_b", "hotel_w2_c"],
+]
+## What each says when he comes up the stairs to her floor (once per visit upstairs).
+const WOMAN_UP_LINES: Array = ["hotel_w0_up", "hotel_w1_up", "hotel_w2_up"]
+const CLERK_GREET := "hotel_clerk_greet"
+const CLERK_PAID := "hotel_clerk_paid"
+const CLERK_SHORT := "hotel_clerk_short"
+const DOORMAN_LINE := "hotel_doorman"
+
+## THE PARLOUR (founder 2026-12-15, his two Tripo models "hotel woman" / "Hotel woman 2", rigged onto the town skeleton by
+## tools/ep2_motion/rig_onto_town_skeleton.py). The upper side windows are 2.5 m over the floor and the back has none upstairs, so they
+## live, as he allowed, in "one of the rooms that can be accessed": Room 1 (behind DOOR_A, once the shut "taken" room). Its door stands
+## open. Scarlett (red satin) waits by the door, Daisy (blonde, the black robe) by the settee. In the doorway [E] pays COMPANY (0.5 BTC,
+## Ep2ArmoryState.make_company_deal) for their company till dawn: a night passes in place (a save, no heal: that is the 2 BTC room's).
+## Flirty, never explicit: nothing is shown and no line describes more than company. The secret it buys lives in Ep2ArmoryState.
+const PARLOUR_GIRLS: Array = [
+	# [model, name, height, local position, yaw]
+	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15],   # framed in the doorway, seen from the corridor
+	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7],
+]
+const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
+const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
+const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
+const SCARLETT_HELLO := "hotel_scarlett_hello"
+const DAISY_HELLO := "hotel_daisy_hello"
+const SCARLETT_OFFER := "hotel_scarlett_offer"
+const SCARLETT_SHORT := "hotel_scarlett_short"
+const DAISY_PAID := "hotel_daisy_paid"
+const DAISY_MORNING := "hotel_daisy_morning"
+const SCARLETT_AFTER := "hotel_scarlett_after"
+## The receptionist's reveal when the deal came after Rich's (the line is the only place the game says what the girls' favour is).
+const CLERK_SECRET := "hotel_clerk_secret"
+
+signal company_revealed_here(rounds: int)
+## A spoken line with no recording yet (assets/town-audio.json lines_pending_rerecord): the town shows it as a caption instead, so the
+## deal and its secret are never silent. Same words as the JSON; the window women's calls are left out (they whistle instead).
+signal said_unrecorded(who: String, text: String)
+const LINE_TEXT: Dictionary = {
+	"hotel_scarlett_hello": ["SCARLETT", "Well, hello, handsome. Lost your way up here, or did you find it?"],
+	"hotel_daisy_hello": ["DAISY", "Ooh, Scarlett, he's even cuter up close!"],
+	"hotel_scarlett_offer": ["SCARLETT", "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise."],
+	"hotel_scarlett_short": ["SCARLETT", "No coin, no company, sugar. Come back when that purse is fatter."],
+	"hotel_daisy_paid": ["DAISY", "Shut the door, honey. The night's young."],
+	"hotel_daisy_morning": ["DAISY", "Mornin', cowboy. Say hello to Rich and Utah for us."],
+	"hotel_scarlett_after": ["SCARLETT", "Back already, green stuff? The lamp's still lit."],
+	"hotel_clerk_secret": ["RECEPTIONIST", "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry."],
+	"hotel_clerk_greet": ["RECEPTIONIST", "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night."],
+	"hotel_clerk_paid": ["RECEPTIONIST", "Room two, top of the stairs. Sleep well, dear."],
+	"hotel_clerk_short": ["RECEPTIONIST", "I'm sorry, dear. A room is two Bitcoin, and you're a little short."],
+	"hotel_doorman": ["DOORMAN", "Evening, friend. The Grand Hotel's open. Mind the step."],
+}
 
 var women: Array = []                             # [{folk, look, window, cd, gesture}]
 var doorman: Ep2TownFolk = null
@@ -96,6 +153,19 @@ var _clerk_greeted: bool = false
 var _rng := RandomNumberGenerator.new()
 var _audio: AudioStreamPlayer3D = null
 var _bell: AudioStreamPlayer3D = null
+var _desk_voice: AudioStreamPlayer3D = null
+var _door_voice: AudioStreamPlayer3D = null
+var _up_called: bool = false                      # the upstairs line was said this visit to the upper floor
+## Ids of the spoken lines played so far, oldest first (tests and captures read it).
+var lines_said: Array = []
+## Scarlett and Daisy ([{folk, name, voice}]), the armory state the deal is written to (set by the town), their queued lines.
+var girls: Array = []
+var armory: Ep2ArmoryState = null
+var _say_queue: Array = []
+var _say_t: float = 0.0
+var _parlour_hello: bool = false                  # they said hello this visit upstairs
+var _offer_said: bool = false
+var _was_upstairs_after_deal: bool = false
 var _upper_walls: Array = []
 var _ground_walls: Array = []
 
@@ -120,8 +190,11 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
 	if door_src != null:
 		h.door_a = h._hinge(door_src, DOOR_A_X, false)
+		h.door_a.rotation.y = PI                          # the parlour's door stands wide open, folded flat against the corridor face
+		h.door_a.position.z += 0.1
 		h.door_b = h._hinge(door_src, DOOR_B_X, true)
 	h._furnish_room()
+	h._furnish_parlour(kit)
 	h._window_steps()
 	h._lamps()
 	h._build_walls()
@@ -169,6 +242,25 @@ func _furnish_room() -> void:
 	src.free()
 
 
+## Room 1, the girls' parlour: the lobby's settee piece again (rug, settee, side table) against its back wall, and a rosy lamp.
+func _furnish_parlour(kit: Node3D) -> void:
+	var lounge: Node3D = kit.find_child("Hotel_Lounge", true, false) as Node3D
+	if lounge != null:
+		var n: Node3D = lounge.duplicate() as Node3D
+		n.name = "Parlour_Settee"
+		n.transform = Transform3D(Basis.IDENTITY, SETTEE_AT)
+		n.scale = Vector3(0.85, 1.0, 0.85)
+		add_child(n)
+	var o := OmniLight3D.new()
+	o.name = "ParlourLamp"
+	o.position = Vector3(-1.9, FLOOR_UP + 2.3, -7.4)
+	o.omni_range = 4.2
+	o.light_energy = 1.0
+	o.light_color = Color(1.0, 0.6, 0.55)
+	o.shadow_enabled = false
+	add_child(o)
+
+
 func _window_steps() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.42, 0.13, 0.10)
@@ -208,12 +300,12 @@ func _build_walls() -> void:
 	# the street storey: the stair's side and the back of the space under it (the building's own walls are the town's)
 	_ground_walls = [_seg(Vector2(STAIR_X.x, STAIR_Z.y - 0.14), Vector2(STAIR_X.x, STAIR_Z.x)), _seg(Vector2(STAIR_X.x, STAIR_Z.x), Vector2(IW, STAIR_Z.x))]
 	# the upper storey: four outer walls (no door: the front is the windows' wall), the gallery rail round the well, the partition with its
-	# doors (Room 2's gap is added while its door is open), the wall between the rooms
+	# doors (Room 2's gap is added while its door is shut; Room 1, the parlour, stands open), the wall between the rooms
 	_upper_walls = [
 		_seg(Vector2(-IW, -0.14), Vector2(IW, -0.14)), _seg(Vector2(-IW, -0.14), Vector2(-IW, -8.86)), _seg(Vector2(IW, -0.14), Vector2(IW, -8.86)),
 		_seg(Vector2(-IW, -8.86), Vector2(IW, -8.86)),
 		_seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(IW, WELL_FRONT_Z)), _seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(STAIR_X.x, STAIR_Z.x)),
-		_seg(Vector2(-IW, PARTITION_Z), Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z)),
+		_seg(Vector2(-IW, PARTITION_Z), Vector2(DOOR_A_X - DOOR_HALF, PARTITION_Z)),     # Room 1's doorway is open (the parlour)
 		_seg(Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z)),
 		_seg(Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z), Vector2(IW, PARTITION_Z)),
 		_seg(Vector2(0.0, PARTITION_Z), Vector2(0.0, -8.86)),
@@ -267,8 +359,12 @@ func collide_up(p: Vector3, r: float = 0.3) -> Vector3:
 	var walls: Array = _upper_walls.duplicate()
 	if _door_open < 0.6:
 		walls.append(_seg(Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z)))
-	walls.append(_seg(Vector2(DOOR_A_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z)))
 	var props: Array = []
+	var st: Vector3 = _xf * (SETTEE_AT + Vector3(0, 0, -0.25))
+	props.append([Vector2(st.x, st.z), 0.75])
+	for g in girls:
+		var gp: Vector3 = (g.folk as Node3D).global_position
+		props.append([Vector2(gp.x, gp.z), 0.34])
 	for row in ROOM_SOLIDS:
 		var w: Vector3 = _xf * (row[0] as Vector3)
 		props.append([Vector2(w.x, w.z), float(row[1])])
@@ -298,6 +394,8 @@ func start_people() -> void:
 		_pending.append(["woman", i])
 	_pending.append(["doorman", 0])
 	_pending.append(["clerk", 0])
+	for i in PARLOUR_GIRLS.size():
+		_pending.append(["girl", i])
 	_audio = AudioStreamPlayer3D.new()
 	_audio.unit_size = 9.0
 	_audio.max_distance = 60.0
@@ -308,6 +406,32 @@ func start_people() -> void:
 	_bell.position = DESK_AT + Vector3(0.55, 1.15, 0.12)
 	_bell.bus = _audio.bus
 	add_child(_bell)
+	_desk_voice = _voice_player(CLERK_AT + Vector3(0, 1.5, 0), 5.0)
+	_door_voice = _voice_player(DOORMAN_AT + Vector3(0, 1.6, 0), 6.0)
+
+
+func _voice_player(at: Vector3, unit: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.unit_size = unit
+	p.max_distance = 40.0
+	p.position = at
+	p.bus = _audio.bus
+	add_child(p)
+	return p
+
+
+## Play a recorded line from `player`. False (and nothing played) when the take is not in the bank yet.
+func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
+	var take: AudioStream = Ep2TownVoiceBank.stream(id)
+	if take == null or player == null:
+		if take == null and LINE_TEXT.has(id):
+			lines_said.append(id)
+			said_unrecorded.emit(str(LINE_TEXT[id][0]), str(LINE_TEXT[id][1]))
+		return false
+	player.stream = take
+	player.play()
+	lines_said.append(id)
+	return true
 
 
 ## Make everyone queued right now (tests and captures).
@@ -330,6 +454,22 @@ func _spawn_next() -> void:
 			clerk = _person(PEOPLE + "townswoman_grandmother.glb", CLERK_AT, 1.6)
 			clerk.name = "Receptionist"
 			clerk.face_yaw(0.0)
+		"girl":
+			_spawn_girl(int(job[1]))
+
+
+func _spawn_girl(i: int) -> void:
+	var row: Array = PARLOUR_GIRLS[i]
+	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", row[3], float(row[2]))
+	f.name = str(row[1])
+	f.face_yaw(float(row[4]))
+	f.play_clip("Idle", 0.8 if i == 0 else 1.0)       # the parlour models carry Idle, Talk and Greet only (streamed-pack budget)
+	var look := Ep2HeadTrack.new()
+	look.name = "HeadTrack"
+	for sk in f.find_children("*", "Skeleton3D", true, false):
+		(sk as Skeleton3D).add_child(look)
+		break
+	girls.append({"folk": f, "name": str(row[1]), "look": look, "voice": _voice_player((row[3] as Vector3) + Vector3(0, 1.5, 0), 4.0)})
 
 
 func _person(path: String, at: Vector3, height: float) -> Ep2TownFolk:
@@ -367,7 +507,7 @@ func _spawn_woman(i: int) -> void:
 			fan.visible = true
 			_tint(fan, (row[2] as Color).lightened(0.35))
 			f.attach_prop(fan, "RightHand", Vector3(0.0, 0.08, 0.04), Vector3(0, 90, 0))
-	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false})
+	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false, "said": 0})
 
 
 static func _tint(n: Node3D, c: Color) -> void:
@@ -386,6 +526,8 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 	var l: Vector3 = _inv * player
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
+	if not (level == 1 and inside(player)):
+		_up_called = false
 	for wm in women:
 		var f: Ep2TownFolk = wm.folk
 		var win: Vector3 = _xf * Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.0)
@@ -404,7 +546,13 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		var flat := Vector3(to_win.x, 0.0, to_win.z)
 		var seen: bool = flat.length() > 0.1 and view.angle_to(flat.normalized()) < NOTICE_CONE
 		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
-		if notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
+		if up_here and not _up_called and _any_call <= 0.0:
+			_up_called = true
+			_any_call = ANY_CALL_GAP
+			f.gesture("Greet")
+			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
+			_speak(_audio, str(WOMAN_UP_LINES[int(wm.window)]))
+		elif notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
 			_call(wm)
 		f.step(delta)
 	if doorman != null:
@@ -413,6 +561,8 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 			doorman.face_point(player)
 			if not _doorman_greeted:
 				_doorman_greeted = doorman.gesture("Greet")
+				if _doorman_greeted:
+					_speak(_door_voice, DOORMAN_LINE)
 		else:
 			doorman.face_yaw(0.0)
 			if l.z > 12.0 or absf(l.x) > 10.0:
@@ -426,9 +576,12 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 			clerk.face_yaw(0.0)
 		if in_lobby and not _clerk_greeted:
 			_clerk_greeted = clerk.gesture("Greet")
+			if _clerk_greeted:
+				_speak(_desk_voice, CLERK_GREET)
 		elif not inside(player):
 			_clerk_greeted = false
 		clerk.step(delta)
+	_tick_parlour(delta, player, l)
 	# Room 2's door: open while a night is paid or he is in the room (never shuts him in)
 	var in_room: bool = level == 1 and l.z < PARTITION_Z and l.x > 0.0 and inside(player)
 	var want: float = 1.0 if nights_paid > 0 or in_room else 0.0
@@ -437,15 +590,24 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
 
-## One woman calls to him: a wave, a cheer or a clap, with a wolf whistle or a blown kiss.
+## One woman calls to him: a wave, a cheer or a clap, with a spoken line (her first call always, then about two calls in three) or a
+## wolf whistle / blown kiss. Lines rotate so she does not repeat herself back to back.
 func _call(wm: Dictionary) -> void:
 	var f: Ep2TownFolk = wm.folk
 	var pick: int = _rng.randi_range(0, 3)
 	f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
-	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
-	if _audio != null and ResourceLoader.exists(AUDIO + snd):
-		_audio.stream = load(AUDIO + snd)
+	if _audio != null:
 		_audio.position = Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.2)
+	var spoke: bool = false
+	if _audio != null and (int(wm.get("said", 0)) == 0 or _rng.randf() < 0.66):
+		var pool: Array = WOMAN_LINES[int(wm.window)]
+		var n: int = int(wm.get("said", 0))
+		spoke = _speak(_audio, str(pool[n % pool.size()]))
+		if spoke:
+			wm.said = n + 1
+	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
+	if not spoke and _audio != null and ResourceLoader.exists(AUDIO + snd):
+		_audio.stream = load(AUDIO + snd)
 		_audio.play()
 	wm.cd = _rng.randf_range(CALL_COOLDOWN.x, CALL_COOLDOWN.y)
 	_any_call = ANY_CALL_GAP
@@ -468,6 +630,8 @@ func prompt(player: Vector3) -> String:
 		return "Room 2 is yours - upstairs" if nights_paid > 0 else "Take a room - %d BTC a night [E]" % ROOM_BTC
 	if at_bed(player) and nights_paid > 0:
 		return "Sleep the night [E]"
+	if at_parlour(player) and armory != null and not armory.company_deal:
+		return "Scarlett & Daisy's company till dawn - 0.5 BTC [E]"
 	return ""
 
 
@@ -481,6 +645,7 @@ func try_rent(player: Vector3) -> String:
 	if not GameManager.purse_spend("btc", ROOM_BTC):
 		if clerk != null:
 			clerk.gesture("Talk")
+		_speak(_desk_voice, CLERK_SHORT)
 		return "short"
 	nights_paid += 1
 	if _bell != null and ResourceLoader.exists(AUDIO + "hotel_bell.ogg"):
@@ -488,6 +653,7 @@ func try_rent(player: Vector3) -> String:
 		_bell.play()
 	if clerk != null:
 		clerk.gesture("Greet")
+	_speak(_desk_voice, CLERK_PAID)
 	return "paid"
 
 
@@ -498,6 +664,100 @@ func try_sleep(player: Vector3) -> bool:
 	nights_paid -= 1
 	nights_slept += 1
 	return true
+
+
+# --- the parlour -------------------------------------------------------------------------------------------------------------------
+
+## Queue a girl's (or the desk's) line; one voice at a time, a breath between.
+func _queue_line(player: AudioStreamPlayer3D, id: String) -> void:
+	_say_queue.append([player, id])
+
+
+func _girl(name: String) -> Dictionary:
+	for g in girls:
+		if str(g.name) == name:
+			return g
+	return {}
+
+
+func _girl_says(name: String, id: String, gesture: String = "Talk") -> void:
+	var g: Dictionary = _girl(name)
+	if g.is_empty():
+		return
+	(g.folk as Ep2TownFolk).gesture(gesture)
+	_queue_line(g.voice, id)
+
+
+func in_parlour(player: Vector3) -> bool:
+	var l: Vector3 = _inv * player
+	return level == 1 and inside(player) and l.z < PARTITION_Z and l.x < 0.0
+
+
+## In Room 1's doorway or inside it: where [E] is the girls' offer.
+func at_parlour(player: Vector3) -> bool:
+	return level == 1 and ((_inv * player).distance_to(COMPANY_SPOT) < 1.25 or in_parlour(player))
+
+
+func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
+	_say_t = maxf(0.0, _say_t - delta)
+	if _say_t <= 0.0 and not _say_queue.is_empty():
+		var job: Array = _say_queue.pop_front()
+		var take: AudioStream = Ep2TownVoiceBank.stream(str(job[1]))
+		_speak(job[0], str(job[1]))
+		_say_t = (take.get_length() + 0.35) if take != null else 2.2
+	var upstairs_here: bool = level == 1 and inside(player)
+	var door_d: float = Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length()
+	for g in girls:
+		var f: Ep2TownFolk = g.folk
+		var look: Ep2HeadTrack = g.look
+		look.tracking = upstairs_here and door_d < 6.0
+		look.target_world = player + Vector3(0, 1.6, 0)
+		look.body_forward = f.global_transform.basis.z
+		if upstairs_here and door_d < PARLOUR_HELLO_R + 1.0:
+			f.face_point(player)
+		f.step(delta)
+	if not upstairs_here:
+		_parlour_hello = false
+		_offer_said = false
+	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
+		_parlour_hello = true
+		if armory != null and armory.company_deal:
+			_girl_says("Scarlett", SCARLETT_AFTER, "Greet")
+		else:
+			_girl_says("Scarlett", SCARLETT_HELLO, "Greet")
+			_girl_says("Daisy", DAISY_HELLO, "Greet")
+	if upstairs_here and at_parlour(player) and not _offer_said and (armory == null or not armory.company_deal):
+		_offer_said = true
+		_girl_says("Scarlett", SCARLETT_OFFER)
+	# the receptionist's reveal: the deal came after Rich's, and he is crossing the lobby on his way out
+	if armory != null and armory.company_deal:
+		if upstairs_here:
+			_was_upstairs_after_deal = true
+		elif _was_upstairs_after_deal and level == 0 and inside(player) and l.z > -3.2 and armory.company_after_rich \
+				and not armory.company_revealed:
+			_was_upstairs_after_deal = false
+			armory.company_revealed = true
+			var rounds: int = armory.grant_company_owned()
+			if clerk != null:
+				clerk.face_point(player)
+				clerk.gesture("Talk")
+			_queue_line(_desk_voice, CLERK_SECRET)
+			company_revealed_here.emit(rounds)
+
+
+## [E] in the parlour's doorway: pay the girls for their company till dawn. `seen_rich`: he has already been to Rich & Utah's.
+## "" when not there; "paid" (the caller passes the night: a save), "short" (nothing taken), "done" (the deal is already made).
+func try_company(player: Vector3, seen_rich: bool) -> String:
+	if not at_parlour(player) or armory == null:
+		return ""
+	if armory.company_deal:
+		return "done"
+	if not armory.make_company_deal(seen_rich):
+		_girl_says("Scarlett", SCARLETT_SHORT)
+		return "short"
+	_girl_says("Daisy", DAISY_PAID, "Greet")
+	_girl_says("Daisy", DAISY_MORNING, "Greet")
+	return "paid"
 
 
 func door_b_open() -> float:

@@ -313,6 +313,10 @@ var _shop_layer: CanvasLayer = null
 var _patch_shop: Ep2BudPatchShop = null
 var _shop_open: bool = false
 var _shop_bought: bool = false
+## Rich's line letting Lil Blunt in on the Grand Hotel girls' favour (assets/town-audio.json), and the extra rounds this visit's guns got.
+const RICH_COMPANY_LINE := "town_rich_hotel_favour"
+const RICH_COMPANY_TEXT := "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation."
+var _company_visit_rounds: int = 0
 var _visit_reaction: String = ""                # Rich's one reaction to this visit's trade, spoken when the counter closes
 var _town_audio: Ep2TownSoundscape = null
 var _bumps: TOWN_BUMPS = null
@@ -1251,6 +1255,16 @@ func _close_shop() -> void:
 		get_tree().paused = false
 	if _town_audio == null:
 		return
+	# The Grand Hotel's secret (founder 2026-12-15): the deal was made before he had been here - Rich lets him in on it, in place of his
+	# usual counter line, and the girls' boxes for whatever he bought this visit are shown.
+	if armory.company_deal and not armory.company_after_rich and not armory.company_revealed:
+		armory.company_revealed = true
+		_caption_line("RICH", RICH_COMPANY_TEXT)        # his recorded take once it exists (town_rich_hotel_favour), else a caption
+		if _hud != null:
+			_hud.toast("THE GRAND HOTEL GIRLS' FAVOUR: AN EXTRA BOX WITH EVERY GUN" + (" (+%d ROUNDS)" % _company_visit_rounds if _company_visit_rounds > 0 else ""), 3.2)
+		_company_visit_rounds = 0
+		return
+	_company_visit_rounds = 0
 	# One line per visit, said as the counter closes: the visit's biggest buy, or the purse was short, or nothing was bought.
 	# The gun and lead lines are said once per town session - Rich does not repeat himself (founder 2026-11-29).
 	if _shop_bought:
@@ -1336,6 +1350,13 @@ func _deliver(item_id: String, rounds: int, tender: String) -> bool:
 func _note(item_id: String, ok: bool) -> void:
 	if _shop != null:
 		_shop.purchase_result(item_id, ok)
+	if ok and armory.last_company_bonus > 0:
+		if armory.company_revealed:
+			if _hud != null:
+				_hud.toast("+%d ROUNDS - THE GRAND HOTEL GIRLS' FAVOUR" % armory.last_company_bonus, 2.4)
+		else:
+			_company_visit_rounds += armory.last_company_bonus      # Rich tells him as the counter closes
+		armory.last_company_bonus = 0
 	if _shop_open:
 		if ok:
 			_shop_bought = true
@@ -3681,6 +3702,13 @@ func _collide(p: Vector3) -> Vector3:
 func _tick_hotel(delta: float) -> void:
 	if _hotel == null:
 		return
+	if _hotel.armory != armory:
+		_hotel.armory = armory                     # the girls' deal is written to the session's armory state (saved with it)
+		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
+			_hotel.company_revealed_here.connect(_on_company_revealed)
+			_hotel.said_unrecorded.connect(func(who: String, text: String) -> void:
+				if _hud != null:
+					_hud.speech("%s: %s" % [who, text], Ep2Speech.read_seconds(text), false))
 	_hotel.tick(delta, _player_pos, _look_yaw)
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)
@@ -3712,10 +3740,42 @@ func _hotel_try() -> bool:
 			return true
 		"already":
 			return true
+	match _hotel.try_company(_player_pos, _armory_visited):
+		"paid":
+			_hotel_company_night()
+			return true
+		"short":
+			if _hud != null:
+				_hud.toast("THEIR COMPANY IS 0.5 BTC - YOU HAVE %s BTC" % str(GameManager.purse_btc_balance()), 2.6)
+			return true
+		"done":
+			return true
 	if _hotel.try_sleep(_player_pos):
 		_hotel_rest()
 		return true
 	return false
+
+
+## The night with Scarlett and Daisy (founder 2026-12-15): it passes in place (no fade that could stall, no heal - that is the 2 BTC room's)
+## and the game is saved. What it bought is not said here: Rich or the receptionist tells him (Ep2ArmoryState.company_*).
+func _hotel_company_night() -> void:
+	var saved: bool = false
+	var n: Node = self
+	while n != null:
+		if n.has_method("_save_checkpoint"):
+			saved = bool(n.call("_save_checkpoint"))
+			break
+		n = n.get_parent()
+	if not saved:
+		saved = GameManager.save_session()
+	if _hud != null:
+		_hud.toast("SCARLETT & DAISY KEEP YOU COMPANY TILL DAWN" + (" - GAME SAVED" if saved else ""), 2.8)
+
+
+## The receptionist told him the girls' secret on his way out (deal made after Rich's): their box for the guns he carries.
+func _on_company_revealed(rounds: int) -> void:
+	if _hud != null and rounds > 0:
+		_hud.toast("+%d ROUNDS - THE GRAND HOTEL GIRLS' FAVOUR" % rounds, 3.0)
 
 
 ## A night in the Grand Hotel (Q-J4 default): a full heal and a save, at once - no fade and no wait.

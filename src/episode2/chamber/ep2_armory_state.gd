@@ -160,6 +160,17 @@ var horse_wounds: int = 0
 ## (founder ruling 2026-10-21: one face is one Bitcoin), so a 0.5 BTC price takes a face and banks the other half here;
 ## the next half-Bitcoin price spends this change first. Never minted from nothing, never negative.
 var btc_half_change: bool = false
+## THE GRAND HOTEL'S SECRET (founder 2026-12-15). Scarlett and Daisy, the girls in the hotel's parlour (Room 1), keep Lil Blunt company for a
+## night at COMPANY_BTC. The game never says what it buys: every gun he then buys at Rich & Utah's comes with one extra starting box (once
+## per gun). Who tells him depends on when he made the deal: before he had been to Rich's, Rich announces it at the counter; after, the
+## hotel's receptionist tells him on his way out (and the girls have already sent a box over for the guns he carries).
+const COMPANY_BTC := 0.5
+var company_deal: bool = false
+var company_after_rich: bool = false              # the deal was made after he had already been to Rich's
+var company_revealed: bool = false                # Rich or the receptionist has told him
+var company_given: Dictionary = {}                # gun id -> true once its extra box was handed over
+## Rounds the last purchase_firearm / purchase_sniper / grant_company_owned added as the girls' extra (0 when none): the room's toast reads it.
+var last_company_bonus: int = 0
 ## Guns the Sheriff is holding (jail). Each one comes back when the story returns the irons, or the moment Lil Blunt buys it again
 ## at Rich & Utah's (founder 2026-11-01: "upon release Lil Blunt needs to be able to acquire them").
 var held: Dictionary = {}
@@ -279,6 +290,7 @@ func take_found(id: String) -> void:
 ## debits it before asking. A purchase never re-sells an owned gun and never marks
 ## ammunition free (the finite reserve cap is unchanged).
 func purchase_firearm(id: String, tender: String) -> bool:
+	last_company_bonus = 0
 	if not IDS.has(id) or not ARMORY_TENDER.has(tender):
 		return false
 	if owns(id):
@@ -297,6 +309,7 @@ func purchase_firearm(id: String, tender: String) -> bool:
 			gun.rounds = gun.capacity
 			gun.reserve = maxi(gun.reserve, int(START_RESERVE.get(id, 18)))
 		_take_up(id)
+		_company_extra(id)
 		changed.emit()
 		return true
 	if not acquire(id):
@@ -306,8 +319,49 @@ func purchase_firearm(id: String, tender: String) -> bool:
 		(firearm(BOW) as Ep2Bow).rounds = arrows
 	if firearms_confiscated:
 		_take_up(id)
+	_company_extra(id)
 	changed.emit()
 	return true
+
+
+## Pay Scarlett and Daisy for the night (COMPANY_BTC, through pay_half_btc: the banked half first, else a face with half kept as change).
+## `seen_rich`: he has already been to Rich & Utah's. False, and nothing taken, when he cannot pay or the deal is already made.
+func make_company_deal(seen_rich: bool) -> bool:
+	if company_deal or not pay_half_btc():
+		return false
+	company_deal = true
+	company_after_rich = seen_rich
+	changed.emit()
+	return true
+
+
+## The girls' extra for one gun: one more starting box (arrows for the bow), once per gun, only once the deal is made.
+func _company_extra(id: String) -> void:
+	if not company_deal or company_given.has(id) or not owns(id):
+		return
+	company_given[id] = true
+	if id == BOW:
+		arrows = mini(arrows + 12, 999)
+		(firearm(BOW) as Ep2Bow).rounds = arrows
+		last_company_bonus += 12
+		return
+	var box: int = int(START_RESERVE.get(id, 18))
+	if id == BUFF:
+		box = maxi(box, 10)
+		sniper_rounds = mini(sniper_rounds + box, RESERVE_CAP)
+	var gun: Ep2Winchester = firearm(id)
+	gun.reserve = mini(gun.reserve + box, RESERVE_CAP)
+	last_company_bonus += box
+
+
+## The receptionist's reveal (deal made after Rich): the girls have sent a box over for every gun he already carries. Returns the rounds.
+func grant_company_owned() -> int:
+	last_company_bonus = 0
+	for id in IDS:
+		if owns(id) and not is_held(id):
+			_company_extra(id)
+	changed.emit()
+	return last_company_bonus
 
 
 ## A gun bought while the Sheriff holds the rest goes straight into Lil Blunt's hands (no pickaxe-only walk out of Rich's).
@@ -349,10 +403,12 @@ func purchase_sniper(tender: String) -> bool:
 	sniper_owned = true
 	if owns(BUFF):
 		return purchase_firearm(BUFF, tender) or true
+	last_company_bonus = 0
 	acquire(BUFF)
 	firearm(BUFF).reserve = maxi(firearm(BUFF).reserve, sniper_rounds)
 	if firearms_confiscated:
 		_take_up(BUFF)
+	_company_extra(BUFF)
 	changed.emit()
 	return true
 
@@ -591,6 +647,7 @@ func snapshot() -> Dictionary:
 	return {"version": VERSION, "weapons": weapons, "equipped": equipped, "previous": previous,
 		"arrows": arrows, "corpses": corpses.duplicate(true), "switch_t": _switch_t,
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "btc_half_change": btc_half_change,
+		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys()},
 		"day88_outflow_started": river_gear and day88_outflow_started,
 		"confiscated": firearms_confiscated, "held": held.keys()}
 
@@ -663,6 +720,20 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	day88_outflow_started = river_gear and bool(data.get("day88_outflow_started", false))
 	horse_wounds = clampi(SaveSafe.to_int(data.get("horse_wounds", 0)), 0, HORSE_WOUNDS_MAX) if valid else 0
 	btc_half_change = bool(data.get("btc_half_change", false)) if valid else false
+	var co: Variant = data.get("company", {}) if valid else {}
+	company_given.clear()
+	if co is Dictionary:
+		company_deal = bool(co.get("deal", false))
+		company_after_rich = company_deal and bool(co.get("after_rich", false))
+		company_revealed = company_deal and bool(co.get("revealed", false))
+		if co.get("given") is Array:
+			for gid in co["given"]:
+				if IDS.has(str(gid)):
+					company_given[str(gid)] = true
+	else:
+		company_deal = false
+		company_after_rich = false
+		company_revealed = false
 	_switch_t = clampf(SaveSafe.to_float(data.get("switch_t", 0)), 0.0, SWITCH_TIME) if valid else 0.0
 	changed.emit()
 
