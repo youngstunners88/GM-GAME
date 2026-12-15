@@ -42,6 +42,7 @@ var hp: int = 2
 ## (fewer once a round has already wounded it, in proportion).
 var hp_max: int = 2
 ## Seconds the hit flinch holds before he carries on (charging, as a rule); and the wounds taken so far (probes and gates read it).
+const PLAYER_BODY_R := 0.35                     # K2: Lil Blunt's body (bears stop at contact)
 const HIT_FLINCH := 0.5
 ## G9 (FIX THE SHIT 2, founder 2026-12-09: "the bears are still to stupid. The grass making noise should immediately alert them. They are
 ## also still not vicious enough"): the noises that ALERT on the frame they are heard (no "?", no react delay, facing the sound); a sleeping
@@ -416,6 +417,10 @@ func _flinch(from: Vector3) -> void:
 ## `player` = Lil Blunt's feet. Returns nothing; attacks are signalled (the chamber resolves damage).
 func step(delta: float, player: Vector3) -> void:
 	_t += delta
+	# K2 (founder 2026-12-15: "the bears ... walked through Lil Blunt when attacking him"): Lil Blunt is a solid body to every bear; a
+	# charge stops at contact (Ep2Actor solid bodies) and the swipe or bite lands from there.
+	if actor != null:
+		actor.bodies = [[Vector2(player.x, player.z), PLAYER_BODY_R]]
 	Ep2BearKit.tick_pose(actor, delta)
 	if routine() == "tree_jump":
 		_step_tree_jump(delta, player)

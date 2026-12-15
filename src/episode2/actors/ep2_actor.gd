@@ -34,6 +34,20 @@ func apply_skeletal_pose(pose: Array) -> void:
 	skeleton.force_update_all_bone_transforms()
 var facing: float = 0.0
 var height_m: float = 2.4
+## SOLID BODIES (founder 2026-12-15, K2: "Set the fucking convention that none of the character can walk through each other ... the
+## bears ... walked through Lil Blunt when attacking him"). Every walking actor is a body of `body_radius` that never overlaps:
+##   `obstacles`     the room's solid things - [Vector2 centre (x, z) in this actor's PARENT frame, radius] - crates, fire bowls, tables,
+##                   stuffed bears, hitched horses. Owners hand over their blocker list (it may be the same Array the player collides with).
+##   `bodies`        other living bodies this frame (the player, a horse, another person) - the same format, refreshed by the owner/brain.
+## A walk steers round them (looks ahead along its line and bends off the near side), is pushed back out if it would end a step inside
+## one, and a walk whose goal is inside a body (walk_to the player) stops at contact instead of walking into him.
+## A circle centred on the actor itself (its own blocker in the room's list) is ignored.
+var body_radius: float = 0.4
+var obstacles: Array = []
+var bodies: Array = []
+const AVOID_LOOK := 2.6                  # m ahead a walk starts to bend round something in its way
+const KEEP_CLEAR_MAX := 0.06               # m a frame beyond its own stride a body is eased out of what it touches
+const CONTACT_GAP := 0.05                # m kept between two bodies
 ## Walking speed (m/s) of the walk clip at speed_scale 1: scales with body size (a 1.7 m body walks ~1.3 m/s).
 var natural_mps: float = 1.8
 ## Ground speed (m/s) the RUN clip's planted foot covers at speed_scale 1, when it is not natural_mps * 2.2 (0 = that default). G9 round 2:
@@ -377,12 +391,18 @@ func step(delta: float) -> void:
 			_walking = false
 			arrived.emit()
 		else:
-			heading = atan2(to.x, to.z)
+			var dir: Vector3 = _steer(to / dist, dist)
+			heading = atan2(dir.x, dir.z)
 			# turn first, walk once roughly facing the goal (a person pivots, then strides)
 			var off: float = absf(angle_difference(facing, heading))
 			var go: float = clampf(1.0 - off / 1.2, 0.0, 1.0)
 			var stride: float = minf(_speed * go * delta, dist)
-			position += to / dist * stride
+			position += dir * stride
+			_keep_clear(stride + KEEP_CLEAR_MAX)
+			# walking to someone (the goal is inside a body): he stops at contact, he never walks into him
+			if _goal_blocked() and Vector2(position.x, position.z).distance_to(_blocked_c) <= _blocked_r + 0.1:
+				_walking = false
+				arrived.emit()
 	elif not is_nan(_face_goal):
 		heading = _face_goal
 	facing = lerp_angle(facing, heading, clampf(TURN_RATE * delta, 0.0, 1.0))
@@ -409,6 +429,97 @@ func step(delta: float) -> void:
 		if w <= 0.0 and goal <= 0.0:
 			ik.reaching = false
 	_advance_pose(delta, before)
+
+
+# --- solid bodies (K2) -------------------------------------------------------------------------------------------------------------
+var _blocked_c: Vector2 = Vector2.ZERO
+var _blocked_r: float = 0.0
+
+func _solids() -> Array:
+	var out: Array = []
+	var me := Vector2(position.x, position.z)
+	for list in [obstacles, bodies]:
+		for o in list:
+			if not (o is Array) or (o as Array).size() < 2:
+				continue
+			var c: Vector2 = o[0]
+			if c.distance_to(me) < 0.15:
+				continue                         # its own blocker
+			out.append([c, float(o[1]) + body_radius + CONTACT_GAP])
+	return out
+
+
+## True (and _blocked_stop set) when the walk's goal lies inside a solid: the walk can only end at its edge.
+func _goal_blocked() -> bool:
+	var g := Vector2(_goal.x, _goal.z)
+	for o in _solids():
+		var c: Vector2 = o[0]
+		var r: float = o[1]
+		if g.distance_to(c) < r:
+			_blocked_c = c
+			_blocked_r = r
+			return true
+	return false
+
+
+## The walking direction bent round whatever stands in the way within AVOID_LOOK (never round the thing the goal is inside).
+func _steer(dir: Vector3, dist: float) -> Vector3:
+	var solids: Array = _solids()
+	if solids.is_empty():
+		return dir
+	var me := Vector2(position.x, position.z)
+	var d2 := Vector2(dir.x, dir.z)
+	var g := Vector2(_goal.x, _goal.z)
+	var push := Vector2.ZERO
+	for o in solids:
+		var c: Vector2 = o[0]
+		var r: float = o[1]
+		if g.distance_to(c) < r:
+			continue
+		var rel: Vector2 = c - me
+		var along: float = rel.dot(d2)
+		if along < -r * 0.5 or along > minf(dist, AVOID_LOOK) + r:
+			continue
+		var lateral: Vector2 = rel - d2 * along
+		var ld: float = lateral.length()
+		if ld >= r:
+			continue
+		var away: Vector2 = (-lateral / ld) if ld > 0.01 else Vector2(-d2.y, d2.x)
+		push += away * (r - ld) / r * (1.6 if along < r else 1.0)
+	if push == Vector2.ZERO:
+		return dir
+	var out: Vector2 = (d2 + push * 1.8).normalized()
+	if out.dot(d2) < -0.2:                     # never turn back on itself
+		out = (out + d2 * 0.6).normalized()
+	return Vector3(out.x, 0.0, out.y)
+
+
+## Pushes the body back out of anything it overlaps. True if it was touching something.
+func _keep_clear(max_push: float = INF) -> bool:
+	var touched: bool = false
+	for o in _solids():
+		var c: Vector2 = o[0]
+		var r: float = o[1]
+		var me := Vector2(position.x, position.z)
+		var d: float = me.distance_to(c)
+		if d < r:
+			var n: Vector2 = (me - c) / d if d > 0.001 else Vector2(sin(facing), cos(facing))
+			# Eased, not snapped: a body that begins a walk already touching something (stood up beside a crate) slides clear
+			# over a few frames instead of popping sideways.
+			var out: Vector2 = me + n * minf(r - d, max_push)
+			position.x = out.x
+			position.z = out.y
+			touched = true
+	return touched
+
+
+## Is this body overlapping any solid now (tests / owners)?
+func overlaps_solid(tolerance: float = 0.02) -> bool:
+	var me := Vector2(position.x, position.z)
+	for o in _solids():
+		if me.distance_to(o[0]) < float(o[1]) - CONTACT_GAP - tolerance:
+			return true
+	return false
 
 
 func _advance_pose(delta: float, before: Vector3) -> void:

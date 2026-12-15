@@ -54,6 +54,7 @@ static func make_bear(parent: Node3D, pos: Vector3, height: float = 2.2) -> Ep2A
 	var b := Ep2Actor.new()
 	b.name = "Bear"
 	b.position = pos
+	b.body_radius = 0.75 * height / 2.2         # K2: a bear is a solid body (shoulder half-width), never walked through
 	parent.add_child(b)
 	if not b.setup(RIG, 1.9, height, {"walk": WALK_CLIP, "run": RUN_CLIP}, [IDLE, SCAN]):
 		return b

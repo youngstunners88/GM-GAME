@@ -1265,6 +1265,7 @@ func _build_bull(pos: Vector3, facing: float = 0.0) -> Ep2Actor:
 	var b := Ep2Actor.new()
 	b.name = "InfernoBull"
 	b.position = pos
+	b.body_radius = 0.55                         # K2: Inferno is a solid body
 	_visuals.add_child(b)
 	var ok: bool = b.setup(SmeltingFacilityChamber.BULL_RIG_MODEL, BULL_RIG_H, BULL_HEIGHT,
 		{"walk": SmeltingFacilityChamber.BULL_WALK_CLIP, "run": SmeltingFacilityChamber.BULL_RUN_CLIP}, [BULL_IDLE])

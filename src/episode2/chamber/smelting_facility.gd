@@ -234,6 +234,10 @@ var _coin: Node3D = null
 var _pay_t: float = -1.0
 var _vo_lens: Dictionary = {}
 var _bull_blocker_i: int = -1
+var _seat_blocker_i: int = -1
+const SEAT_CENTRE := Vector2(1.6, 6.3)       # the crate's footprint (BULL_POSITION + 0.18 z, 1.0 x 0.9 m), as a circle
+const SEAT_R := 0.55
+var _off_seat: bool = false                    # K2: he has stepped clear of his crate since standing
 var _fps: bool = false
 var _fps_hud: CanvasLayer = null
 var _hud_ctl: Ep2FpsHud = null
@@ -1686,6 +1690,10 @@ func _build_visuals() -> void:
 	_rifle_node = _dressing.get("rack_rifle") as Node3D
 	_bull_blocker_i = _blockers.size()
 	_blockers.append([Vector2(BULL_POSITION.x, BULL_POSITION.z), 1.5])
+	# K2 (founder 2026-12-15, image1: "Inferno walks through the fucking box"): his seat crate is a solid like every other
+	# crate. Before this only his MOVING blocker covered it, so once he stood up the crate had no body at all.
+	_seat_blocker_i = _blockers.size()
+	_blockers.append([Vector2(SEAT_CENTRE.x, SEAT_CENTRE.y), SEAT_R])
 	for cs in _cauldron_spots:
 		_blockers.append([Vector2(cs.x, cs.z), 1.1])
 	for rb in _range_blockers:
@@ -1946,6 +1954,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull = Ep2Actor.new()
 	_bull.name = "InfernoBull"
 	_bull.position = BULL_POSITION
+	_bull.body_radius = 0.55                     # K2: Inferno is a solid body
 	_visuals.add_child(_bull)
 	_stand_t = -1.0
 	_stand_len = 0.0
@@ -2364,6 +2373,29 @@ func _follow_player_in_fps(_delta: float) -> void:
 		return
 	var spot: Vector3 = companion_spot()
 	var d: float = Vector2(_bull.position.x - spot.x, _bull.position.z - spot.z).length()
+	# K2 (founder 2026-12-15, image1: "Now Inferno walks through the fucking box"): leading the way out he walks ROUND the room's solid
+	# things - the same blockers Lil Blunt collides with (crates, fire bowls, stuffed bears, the ore cart, gold stacks) - and round
+	# Lil Blunt himself, never through them (Ep2Actor solid bodies).
+	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
+	var bp := Vector2(_bull.position.x, _bull.position.z)
+	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
+		_off_seat = true
+	if _off_seat:
+		_bull.obstacles = _blockers        # beside the crate or anywhere else: it is solid, he walks ROUND it
+	else:
+		# Standing ON the crate's footprint (he only just got up off it): leave it the way he faces, away from its middle,
+		# never backward through it.
+		var others: Array = []
+		for i in _blockers.size():
+			if i != _seat_blocker_i:
+				others.append(_blockers[i])
+		_bull.obstacles = others
+		if _beat == Beat.EXIT and _hold <= 0.0:
+			var away: Vector2 = (bp - SEAT_CENTRE)
+			away = away.normalized() if away.length() > 0.05 else Vector2(0.0, -1.0)
+			var off: Vector2 = SEAT_CENTRE + away * (SEAT_R + 0.3)
+			_bull.walk_to(Vector3(off.x, 0.0, off.y), 2.0)
+			return
 	if _beat == Beat.EXIT and _hold <= 0.0:
 		var door := Vector3(EXIT_POSITION.x + 1.2, 0.0, EXIT_POSITION.z + 0.5)
 		if _portal_live:
@@ -2386,6 +2418,7 @@ func _follow_player_in_fps(_delta: float) -> void:
 ## him, so his rifle and his whiskey stay on the player's side of his body. Turns only past REST_FACE_SLACK so he
 ## is not twitching after every mouse move.
 const REST_FACE_SLACK := 0.45
+const PLAYER_BODY_R := 0.35                     # K2: Lil Blunt's own body, for anyone walking near him
 func _face_player_at_rest() -> void:
 	if _bull.is_walking():
 		return

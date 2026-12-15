@@ -628,6 +628,10 @@ func _step_people_after() -> void:
 	if _bull == null:
 		_bull = _build_bull(Ep2GoldTown.door_world("Bldg_B", 0.8), PI * 0.5)
 		_bull.visible = false
+	# K2 (founder 2026-12-15: "I also notcied that he walked through the horse"): Inferno on foot in town walks round every solid the
+	# player collides with - Dude's horses, troughs, barrels, crates, wagons, the Gatling post (the town's own props list, the same Array)
+	if _bull != null and _town_col.get("props") is Array:
+		_bull.obstacles = _town_col["props"]
 	_law = Ep2TownLaw.new()
 	_law.name = "TownLaw"
 	add_child(_law)
@@ -2291,6 +2295,7 @@ func _bull_walk(p: Vector3) -> void:
 func _tick_bull_route() -> void:
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return
+	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), 0.35]]     # K2: never through Lil Blunt either
 	_duck_bull()
 	if _bull.is_walking() or _bull_wait_t > 0.0:
 		_bull_mind_the_way()
