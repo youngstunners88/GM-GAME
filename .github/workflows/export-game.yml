@@ -654,7 +654,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' wildlife-combat-tests.log; then exit 1; fi
           # the cow the UFO takes on the first walk to Dude (founder 2026-12-11): fires once, in view, carried by the beam, gone after
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
-          grep -q 'EP2_UFO_COW: 32 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 32 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
+          grep -q 'EP2_UFO_COW: 38 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 38 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
           # H8 FIX THE SHIT 3 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): every lake entry x every exit, ridden
           # and walked through the real session (the trail, the ridge in the saddle, the auction fork), handed on within 60 s, no teleport
@@ -708,7 +708,7 @@ jobs:
           # FIX THE SHIT 4 J3 (founder 12-14, "It takes long for the Sheriff to ACKNOWLEDGE Lil Blunt"): walking in from the street, straight in
           # or stopping in the doorway, the Sheriff faces him and speaks within 0.5 s of the door
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_greet_test.tscn > sheriff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; tail -8 sheriff-greet-tests.log; exit 1; }
-          grep -q 'EP2_SHERIFF_GREET: 5 checks, 0 FAIL' sheriff-greet-tests.log || { echo "GATE_MISSING sheriff-greet-tests.log: EP2_SHERIFF_GREET: 5 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; exit 1; }
+          grep -q 'EP2_SHERIFF_GREET: 6 checks, 0 FAIL' sheriff-greet-tests.log || { echo "GATE_MISSING sheriff-greet-tests.log: EP2_SHERIFF_GREET: 6 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi
@@ -762,7 +762,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 230 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 230 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 232 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 232 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
