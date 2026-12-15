@@ -42,7 +42,8 @@ const LANE_SETTLE := 3.0                       # m/s: a hand-off from beside the
 const LANE_RATE := 3.2
 const LANE_RATE_MOUNTED := 4.6                  # K7: a horse sidesteps quicker than a man on foot
 const REVERSE_LOOK := 0.5                       # K7: only a clear look back down the trail (> 120 deg) turns the ride round
-const RIDE_ACCEL := 4.2                         # K7: a horse gathers and checks its pace (m/s^2), never the 0.2 s snap of a man
+const RIDE_ACCEL := 4.2                         # K7: a horse gathers pace (m/s^2), never the 0.2 s snap of a man ...
+const RIDE_BRAKE := 8.0                         # ... and answers the reins quicker when checked or turned
 const LOOK_LIMIT := PI # Full azimuth; never clamp a combat camera.
 const MOUNTED_EYE := 2.18
 const SADDLE_HEIGHT := 1.28
@@ -1101,7 +1102,8 @@ func _move_player(delta: float) -> void:
 	else:
 		_lane = lane_wish
 	var wanted: float = _move_input.y * direction * (MAX_RIDE_SPEED if _mounted else FOOT_SPEED)
-	_speed = move_toward(_speed, wanted, (RIDE_ACCEL if _mounted else 6.0) * delta)
+	var checking: bool = absf(wanted) < absf(_speed) or signf(wanted) != signf(_speed)
+	_speed = move_toward(_speed, wanted, ((RIDE_BRAKE if checking else RIDE_ACCEL) if _mounted else 6.0) * delta)
 	_moving = absf(_speed) > 0.05
 	if _moving:
 		_walk_phase += delta * absf(_speed) * 1.4

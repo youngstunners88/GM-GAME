@@ -114,13 +114,14 @@ func _test_trail() -> void:
 	_stand(c, where.x, 0.0)
 	var bounds: Array = c._lane_bounds()
 	_check("the lane opens toward the gun so he can ride over to it", float(bounds[0]) <= where.y and where.y <= float(bounds[1]) and absf(where.y) > Ep2WeaponDrop.REACH, "%s lat %.2f" % [bounds, where.y])
-	_stand(c, where.x, where.y - signf(where.y) * 1.6)
+	# K7 (founder 2026-12-15): "we dont have to press E ... just walking past the weapons ... lets you get them"
+	_stand(c, where.x - 12.0, 0.0)
 	c._tick_drops()
-	_check("in reach a prompt names what he can take", c._hud == null or c._hud._search.text.begins_with("Take Borchardt"), c._hud._search.text if c._hud != null else "")
-	_check("the drop is still there at the edge of reach", is_instance_valid(drop) and drop.visible)
-	_stand(c, where.x, where.y)
-	_step(c, 0.1)
-	_check("riding over it takes it", not is_instance_valid(drop) or not drop.visible)
+	_check("K7: well short of it on the trail, it still lies there", is_instance_valid(drop) and drop.visible)
+	_stand(c, where.x, 0.0)
+	c._tick_drops()
+	_check("K7: riding past it on the trail (abreast, no key) takes it", not is_instance_valid(drop) or not drop.visible,
+		"lat %.1f m off the trail" % where.y)
 	_check("the gun goes into the armory", c.armory.owns(bor))
 	_check("its reserve goes up by the dead man's rounds", c.armory.firearm(bor).reserve == LakeTrailChamber.BANDIT_ROUNDS, "%d (before %d)" % [c.armory.firearm(bor).reserve, before])
 	_check("it cannot be taken twice", c.armory.claim_drop("trail:0").is_empty() and Ep2WeaponDrop.nearest(c._drops_root, c._player_pos) == null)
@@ -131,13 +132,12 @@ func _test_trail() -> void:
 	_check("he drops his gun too", second != null)
 	if second != null:
 		var at := Vector2(float(second.get_meta("s")), float(second.get_meta("lat")))
-		_stand(c, at.x, at.y - signf(at.y) * 1.5)
 		var reserve: int = c.armory.firearm(bor).reserve
-		c._tick_drops()
 		_check("a gun he already owns is offered as ammo, not as a gun (founder 2026-11-23)",
-			second.prompt() == "Take %s rounds" % Ep2ArmoryState.NAMES[bor] and (c._hud == null or c._hud._search.text.begins_with("Take %s rounds" % Ep2ArmoryState.NAMES[bor])),
-			second.prompt())
-		_check("the interact control takes it in reach", c.start_rig())
+			second.prompt() == "Take %s rounds" % Ep2ArmoryState.NAMES[bor], second.prompt())
+		_stand(c, at.x, 0.0)
+		c._tick_drops()
+		_check("K7: going past the second man takes his rounds too", not second.visible)
 		_check("taking it reports rounds, never a second gun", Ep2WeaponDrop.taken_text({"gun": bor, "new": false, "rounds": 8}).begins_with("+8") and c.armory.owns(bor))
 		_check("an owned gun still gives its rounds", c.armory.firearm(bor).reserve == reserve + LakeTrailChamber.BANDIT_ROUNDS)
 		_check("interact with nothing in reach does nothing", not c.start_rig())
