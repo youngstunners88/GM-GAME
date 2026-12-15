@@ -1729,6 +1729,198 @@ const LINES: Dictionary = {
 		"start_seconds": 0.032708,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hall_lb_cue.ogg"
+	},
+	"hotel_w0_a": {
+		"speaker": "lady",
+		"text": "Hey there, green stuff! Come on up and say hello!",
+		"seconds": 3.057625,
+		"start_seconds": 0.047375,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w0_a.ogg"
+	},
+	"hotel_w0_b": {
+		"speaker": "lady",
+		"text": "Ooh, look at those arms. Tip your hat, cowboy!",
+		"seconds": 3.6405,
+		"start_seconds": 0.0645,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w0_b.ogg"
+	},
+	"hotel_w0_c": {
+		"speaker": "lady",
+		"text": "Two Bitcoin a night, sugar. Worth every satoshi.",
+		"seconds": 3.638625,
+		"start_seconds": 0.066375,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w0_c.ogg"
+	},
+	"hotel_w0_up": {
+		"speaker": "lady",
+		"text": "Well, look who found the stairs! Hello, handsome.",
+		"seconds": 3.644313,
+		"start_seconds": 0.060687,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w0_up.ogg"
+	},
+	"hotel_w1_a": {
+		"speaker": "dressmaker",
+		"text": "Well, aren't you the freshest thing in town!",
+		"seconds": 2.753688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w1_a.ogg"
+	},
+	"hotel_w1_b": {
+		"speaker": "dressmaker",
+		"text": "Don't be shy, honey. The door's wide open!",
+		"seconds": 2.935688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w1_b.ogg"
+	},
+	"hotel_w1_c": {
+		"speaker": "dressmaker",
+		"text": "Best view in the whole gold rush is right up here, darlin'.",
+		"seconds": 3.490938,
+		"start_seconds": 0.014063,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w1_c.ogg"
+	},
+	"hotel_w1_up": {
+		"speaker": "dressmaker",
+		"text": "Careful, sweetheart. You'll make the other girls jealous.",
+		"seconds": 3.482063,
+		"start_seconds": 0.022937,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w1_up.ogg"
+	},
+	"hotel_w2_a": {
+		"speaker": "hotel_belle",
+		"text": "Yoo-hoo! Over here, handsome!",
+		"seconds": 2.42725,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w2_a.ogg"
+	},
+	"hotel_w2_b": {
+		"speaker": "hotel_belle",
+		"text": "You look like you could use a soft bed, cowboy.",
+		"seconds": 2.81125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w2_b.ogg"
+	},
+	"hotel_w2_c": {
+		"speaker": "hotel_belle",
+		"text": "Come back when you strike it rich, green bean!",
+		"seconds": 2.802125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w2_c.ogg"
+	},
+	"hotel_w2_up": {
+		"speaker": "hotel_belle",
+		"text": "Ooh, he's shy. Isn't that sweet?",
+		"seconds": 3.32375,
+		"start_seconds": 0.081312,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_w2_up.ogg"
+	},
+	"hotel_clerk_greet": {
+		"speaker": "hotel_receptionist",
+		"text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_clerk_greet.ogg"
+	},
+	"hotel_clerk_paid": {
+		"speaker": "hotel_receptionist",
+		"text": "Room two, top of the stairs. Sleep well, dear.",
+		"seconds": 3.6865,
+		"start_seconds": 0.0185,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_clerk_paid.ogg"
+	},
+	"hotel_clerk_short": {
+		"speaker": "hotel_receptionist",
+		"text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
+		"seconds": 5.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_clerk_short.ogg"
+	},
+	"hotel_doorman": {
+		"speaker": "rancher",
+		"text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+		"seconds": 3.635625,
+		"start_seconds": 0.069375,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_doorman.ogg"
+	},
+	"hotel_scarlett_hello": {
+		"speaker": "scarlett",
+		"text": "Well, hello, handsome. Lost your way up here, or did you find it?",
+		"seconds": 4.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_scarlett_hello.ogg"
+	},
+	"hotel_daisy_hello": {
+		"speaker": "daisy",
+		"text": "Ooh, Scarlett, he's even cuter up close!",
+		"seconds": 3.68775,
+		"start_seconds": 0.01725,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_daisy_hello.ogg"
+	},
+	"hotel_scarlett_offer": {
+		"speaker": "scarlett",
+		"text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+		"seconds": 4.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_scarlett_offer.ogg"
+	},
+	"hotel_scarlett_short": {
+		"speaker": "scarlett",
+		"text": "No coin, no company, sugar. Come back when that purse is fatter.",
+		"seconds": 5.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_scarlett_short.ogg"
+	},
+	"hotel_daisy_paid": {
+		"speaker": "daisy",
+		"text": "Shut the door, honey. The night's young.",
+		"seconds": 2.342938,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_daisy_paid.ogg"
+	},
+	"hotel_daisy_morning": {
+		"speaker": "daisy",
+		"text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
+		"seconds": 3.4815,
+		"start_seconds": 0.0235,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_daisy_morning.ogg"
+	},
+	"hotel_scarlett_after": {
+		"speaker": "scarlett",
+		"text": "Back already, green stuff? The lamp's still lit.",
+		"seconds": 3.577375,
+		"start_seconds": 0.027625,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_scarlett_after.ogg"
+	},
+	"hotel_clerk_secret": {
+		"speaker": "hotel_receptionist",
+		"text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
+		"seconds": 10.805,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_clerk_secret.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

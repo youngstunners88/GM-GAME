@@ -317,15 +317,15 @@ func _parlour() -> void:
 	_walk(Vector3(2.95, 0.0, -5.6), 5.0)
 	_walk(Vector3(2.95, 0.0, -0.4), 10.0)
 	_walk(Vector3(0.0, 0.0, -2.0), 4.0)
-	check("...the receptionist tells him on his way out across the lobby", fresh.company_revealed and revealed[0] > 0 and h.lines_said.has(Ep2GrandHotel.CLERK_SECRET) or (fresh.company_revealed and revealed[0] > 0 and Ep2TownVoiceBank.stream(Ep2GrandHotel.CLERK_SECRET) == null),
+	for i in 60:                                      # her line is queued as he crosses the lobby; give the desk's voice two seconds
+		c.step(DT)
+	check("...the receptionist tells him on his way out across the lobby (her recorded line)", fresh.company_revealed and revealed[0] > 0 and h.lines_said.has(Ep2GrandHotel.CLERK_SECRET),
 		"revealed %s, +%d rounds" % [fresh.company_revealed, revealed[0]])
 	check("...and the guns he carries got their box", fresh.firearm(Ep2ArmoryState.WIN).reserve > win_before, "%d -> %d" % [win_before, fresh.firearm(Ep2ArmoryState.WIN).reserve])
 	var ids: Array = [Ep2GrandHotel.SCARLETT_HELLO, Ep2GrandHotel.DAISY_HELLO, Ep2GrandHotel.SCARLETT_OFFER, Ep2GrandHotel.SCARLETT_SHORT,
 		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_MORNING, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
 	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
 	check("every parlour / reveal line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
-	var silent: Array = ids.filter(func(id): return id != c.RICH_COMPANY_LINE and Ep2TownVoiceBank.stream(id) == null and not Ep2GrandHotel.LINE_TEXT.has(id))
-	check("...and the deal's lines without a take are handed to the town (dev caption switch; the toasts carry the secret)", silent.is_empty(), str(silent))
 
 
 ## In the bank (recorded) or in assets/town-audio.json lines_pending_rerecord (waiting for the ElevenLabs run).

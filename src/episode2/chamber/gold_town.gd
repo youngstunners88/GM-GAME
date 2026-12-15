@@ -3706,9 +3706,6 @@ func _tick_hotel(delta: float) -> void:
 		_hotel.armory = armory                     # the girls' deal is written to the session's armory state (saved with it)
 		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
 			_hotel.company_revealed_here.connect(_on_company_revealed)
-			_hotel.said_unrecorded.connect(func(who: String, text: String) -> void:
-				if _hud != null:
-					_hud.speech("%s: %s" % [who, text], Ep2Speech.read_seconds(text), Ep2Speech.hide_caption("")))   # no subtitles: shown only with the dev caption switch
 	_hotel.tick(delta, _player_pos, _look_yaw)
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)

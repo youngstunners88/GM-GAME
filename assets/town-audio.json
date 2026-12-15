@@ -146,19 +146,24 @@
       "source": "FIX THE SHIT F2 (2026-12-07): Jack Hammer had no voice; locked to this premade (mean, husky, unused elsewhere in the bank). Readable on the ELEVENLABS_API / API_KEY accounts"
     },
     "hotel_belle": {
-      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
-      "name": "Lily (ElevenLabs premade) - the Grand Hotel's third window woman",
-      "source": "FIX THE SHIT 4 J4 follow-up 2026-12-15: the two lady windows used one voice; the third gets her own"
+      "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+      "name": "Alice (ElevenLabs premade) - the Grand Hotel's third window woman",
+      "source": "2026-12-15: moved off Lily, which Scarlett has (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
     },
     "scarlett": {
-      "voice_id": "XB0fDUnXU5powFXDhCwa",
-      "name": "Charlotte (ElevenLabs premade) - Scarlett, the Grand Hotel parlour girl in red",
-      "source": "founder 2026-12-15, his Tripo model 'Hotel woman 2'"
+      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+      "name": "Lily (ElevenLabs premade, velvety actress) - Scarlett, the Grand Hotel parlour girl in red",
+      "source": "founder 2026-12-15 model 'Hotel woman 2' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
     },
     "daisy": {
-      "voice_id": "pMsXgVXv3BLzUgSXRplE",
-      "name": "Serena (ElevenLabs premade) - Daisy, the blonde Grand Hotel parlour girl",
-      "source": "founder 2026-12-15, his Tripo model 'hotel woman'"
+      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+      "name": "Laura (ElevenLabs premade, sassy) - Daisy, the blonde Grand Hotel parlour girl",
+      "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+    },
+    "hotel_receptionist": {
+      "voice_id": "EXAVITQu4vr4xnSDxMaL",
+      "name": "Sarah (ElevenLabs premade, mature and reassuring) - the Grand Hotel receptionist (the General Store keeper shares it)",
+      "source": "the town grandmother's library voice q1Hhtkt94vkD6q7p50hW is refused (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
     }
   },
   "lines_pending_second_account": [],
@@ -1356,6 +1361,246 @@
       "speaker": "lil_blunt",
       "text": "The side door - they've got a wagon waiting out there!",
       "out_dir": "src/episode2/audio/town_main"
+    },
+    {
+      "id": "hotel_w0_a",
+      "speaker": "lady",
+      "text": "Hey there, green stuff! Come on up and say hello!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w0_b",
+      "speaker": "lady",
+      "text": "Ooh, look at those arms. Tip your hat, cowboy!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w0_c",
+      "speaker": "lady",
+      "text": "Two Bitcoin a night, sugar. Worth every satoshi.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w0_up",
+      "speaker": "lady",
+      "text": "Well, look who found the stairs! Hello, handsome.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w1_a",
+      "speaker": "dressmaker",
+      "text": "Well, aren't you the freshest thing in town!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w1_b",
+      "speaker": "dressmaker",
+      "text": "Don't be shy, honey. The door's wide open!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w1_c",
+      "speaker": "dressmaker",
+      "text": "Best view in the whole gold rush is right up here, darlin'.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w1_up",
+      "speaker": "dressmaker",
+      "text": "Careful, sweetheart. You'll make the other girls jealous.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w2_a",
+      "speaker": "hotel_belle",
+      "text": "Yoo-hoo! Over here, handsome!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w2_b",
+      "speaker": "hotel_belle",
+      "text": "You look like you could use a soft bed, cowboy.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w2_c",
+      "speaker": "hotel_belle",
+      "text": "Come back when you strike it rich, green bean!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_w2_up",
+      "speaker": "hotel_belle",
+      "text": "Ooh, he's shy. Isn't that sweet?",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_clerk_greet",
+      "speaker": "hotel_receptionist",
+      "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_clerk_paid",
+      "speaker": "hotel_receptionist",
+      "text": "Room two, top of the stairs. Sleep well, dear.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_clerk_short",
+      "speaker": "hotel_receptionist",
+      "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_doorman",
+      "speaker": "rancher",
+      "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_scarlett_hello",
+      "speaker": "scarlett",
+      "text": "Well, hello, handsome. Lost your way up here, or did you find it?",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_daisy_hello",
+      "speaker": "daisy",
+      "text": "Ooh, Scarlett, he's even cuter up close!",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_scarlett_offer",
+      "speaker": "scarlett",
+      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_scarlett_short",
+      "speaker": "scarlett",
+      "text": "No coin, no company, sugar. Come back when that purse is fatter.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_daisy_paid",
+      "speaker": "daisy",
+      "text": "Shut the door, honey. The night's young.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_daisy_morning",
+      "speaker": "daisy",
+      "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_scarlett_after",
+      "speaker": "scarlett",
+      "text": "Back already, green stuff? The lamp's still lit.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
+    },
+    {
+      "id": "hotel_clerk_secret",
+      "speaker": "hotel_receptionist",
+      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
     }
   ],
   "greetings": {
@@ -1723,155 +1968,15 @@
   ],
   "lines_pending_rerecord": [
     {
-      "id": "hotel_w0_a",
-      "speaker": "lady",
-      "text": "Hey there, green stuff! Come on up and say hello!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w0_b",
-      "speaker": "lady",
-      "text": "Ooh, look at those arms. Tip your hat, cowboy!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w0_c",
-      "speaker": "lady",
-      "text": "Two Bitcoin a night, sugar. Worth every satoshi.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w0_up",
-      "speaker": "lady",
-      "text": "Well, look who found the stairs! Hello, handsome.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w1_a",
-      "speaker": "dressmaker",
-      "text": "Well, aren't you the freshest thing in town!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w1_b",
-      "speaker": "dressmaker",
-      "text": "Don't be shy, honey. The door's wide open!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w1_c",
-      "speaker": "dressmaker",
-      "text": "Best view in the whole gold rush is right up here, darlin'.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w1_up",
-      "speaker": "dressmaker",
-      "text": "Careful, sweetheart. You'll make the other girls jealous.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w2_a",
-      "speaker": "hotel_belle",
-      "text": "Yoo-hoo! Over here, handsome!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w2_b",
-      "speaker": "hotel_belle",
-      "text": "You look like you could use a soft bed, cowboy.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w2_c",
-      "speaker": "hotel_belle",
-      "text": "Come back when you strike it rich, green bean!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w2_up",
-      "speaker": "hotel_belle",
-      "text": "Ooh, he's shy. Isn't that sweet?",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_clerk_greet",
-      "speaker": "grandmother",
-      "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_clerk_paid",
-      "speaker": "grandmother",
-      "text": "Room two, top of the stairs. Sleep well, dear.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_clerk_short",
-      "speaker": "grandmother",
-      "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_doorman",
-      "speaker": "rancher",
-      "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_scarlett_hello",
-      "speaker": "scarlett",
-      "text": "Well, hello, handsome. Lost your way up here, or did you find it?",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_daisy_hello",
-      "speaker": "daisy",
-      "text": "Ooh, Scarlett, he's even cuter up close!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_scarlett_offer",
-      "speaker": "scarlett",
-      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_scarlett_short",
-      "speaker": "scarlett",
-      "text": "No coin, no company, sugar. Come back when that purse is fatter.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_daisy_paid",
-      "speaker": "daisy",
-      "text": "Shut the door, honey. The night's young.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_daisy_morning",
-      "speaker": "daisy",
-      "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_scarlett_after",
-      "speaker": "scarlett",
-      "text": "Back already, green stuff? The lamp's still lit.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_clerk_secret",
-      "speaker": "grandmother",
-      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
       "id": "town_rich_hotel_favour",
       "speaker": "rich",
       "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation.",
-      "out_dir": "src/episode2/audio/town_main"
+      "out_dir": "src/episode2/audio/town_main",
+      "encode": {
+        "rate": 16000,
+        "q": 1
+      }
     }
   ],
-  "note_pending_hotel": "2026-12-15: the Grand Hotel's 25 lines (hotel_*, town_rich_hotel_favour) wait here until ElevenLabs records them (no key in the session): move them back into `lines` and run generate-town-audio.mjs --generate --speakers lady,dressmaker,hotel_belle,grandmother,rancher,scarlett,daisy,rich. Until then the window women whistle and the deal's lines show as captions. They record into src/episode2/audio/town_main (the main pack: the streamed extras pack has ~150 KB left after the parlour models)."
+  "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret."
 }

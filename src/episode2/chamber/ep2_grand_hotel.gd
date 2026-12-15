@@ -115,23 +115,6 @@ const SCARLETT_AFTER := "hotel_scarlett_after"
 const CLERK_SECRET := "hotel_clerk_secret"
 
 signal company_revealed_here(rounds: int)
-## A spoken line with no recording yet (assets/town-audio.json lines_pending_rerecord): handed to the town, which shows it only with the
-## dev caption switch (no subtitles, founder 2026-11-01); the reveal's toasts carry the secret until the takes are recorded. Same words as the JSON; the window women's calls are left out (they whistle instead).
-signal said_unrecorded(who: String, text: String)
-const LINE_TEXT: Dictionary = {
-	"hotel_scarlett_hello": ["SCARLETT", "Well, hello, handsome. Lost your way up here, or did you find it?"],
-	"hotel_daisy_hello": ["DAISY", "Ooh, Scarlett, he's even cuter up close!"],
-	"hotel_scarlett_offer": ["SCARLETT", "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise."],
-	"hotel_scarlett_short": ["SCARLETT", "No coin, no company, sugar. Come back when that purse is fatter."],
-	"hotel_daisy_paid": ["DAISY", "Shut the door, honey. The night's young."],
-	"hotel_daisy_morning": ["DAISY", "Mornin', cowboy. Say hello to Rich and Utah for us."],
-	"hotel_scarlett_after": ["SCARLETT", "Back already, green stuff? The lamp's still lit."],
-	"hotel_clerk_secret": ["RECEPTIONIST", "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry."],
-	"hotel_clerk_greet": ["RECEPTIONIST", "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night."],
-	"hotel_clerk_paid": ["RECEPTIONIST", "Room two, top of the stairs. Sleep well, dear."],
-	"hotel_clerk_short": ["RECEPTIONIST", "I'm sorry, dear. A room is two Bitcoin, and you're a little short."],
-	"hotel_doorman": ["DOORMAN", "Evening, friend. The Grand Hotel's open. Mind the step."],
-}
 
 var women: Array = []                             # [{folk, look, window, cd, gesture}]
 var doorman: Ep2TownFolk = null
@@ -424,9 +407,6 @@ func _voice_player(at: Vector3, unit: float) -> AudioStreamPlayer3D:
 func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take == null or player == null:
-		if take == null and LINE_TEXT.has(id):
-			lines_said.append(id)
-			said_unrecorded.emit(str(LINE_TEXT[id][0]), str(LINE_TEXT[id][1]))
 		return false
 	player.stream = take
 	player.play()
@@ -719,6 +699,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 	if not upstairs_here:
 		_parlour_hello = false
 		_offer_said = false
+		_say_queue.clear()                             # what the girls had left to say stays upstairs: never heard late, downstairs
 	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
 		_parlour_hello = true
 		if armory != null and armory.company_deal:
@@ -741,7 +722,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 			if clerk != null:
 				clerk.face_point(player)
 				clerk.gesture("Talk")
-			_queue_line(_desk_voice, CLERK_SECRET)
+			_speak(_desk_voice, CLERK_SECRET)          # the desk has its own voice: at once, never behind the girls' queue
 			company_revealed_here.emit(rounds)
 
 
