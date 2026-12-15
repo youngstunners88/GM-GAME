@@ -459,6 +459,7 @@ func _sync_showcase() -> void:
 	var piece: Node3D = _showcase_model(key) if key != "" else null
 	if piece == null:
 		return
+	Ep2ArmoryRacks.make_solid(piece)             # 2026-12-14: as it turns, the far side of a single-sided Tripo gun showed through
 	var holder := Node3D.new()
 	holder.add_child(piece)
 	var bb: AABB = _bounds(piece)

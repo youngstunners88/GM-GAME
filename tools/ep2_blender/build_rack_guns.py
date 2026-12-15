@@ -18,6 +18,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
@@ -43,6 +44,11 @@ FAMILIES = {
     "longbow":    (AW + "bear_longbow.glb", None, 1.50, 2500, 2500),
     "gatling":    (AW.replace("weapons/armory/", "hideout/") + "gatling.glb", 180.0, 1.35, 4300, 4300),
 }
+
+# weld distance (m, at real size) per family: the gold revolver was built from pieces left 0.1-1 mm apart, which only a wider weld closes
+# (1 mm on a 33 cm revolver moves nothing the eye can see; on the scoped Sharps it opened MORE edges, so the Sharps is welded at its seams
+# only and stays an open shell its double-sided material covers); every other family is welded at its seams only
+WELD = {"goldrev": 1e-3}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 keep = []
@@ -89,6 +95,14 @@ for fam, (path, yaw, length, t_rack, t_near) in FAMILIES.items():
     ob.data.transform(Matrix.Scale(s, 4) @ Matrix.Translation(-c))
     d = (hi - lo) * s
     dims[fam] = {"x": round(d.x, 4), "y": round(d.z, 4), "z": round(d.y, 4)}      # game frame: y up, z out of the side
+    # Extra 2026-12-14 (founder: "Rich and Utah's weapons in the armory are looking transparent"): the glTF import splits every vertex
+    # on a UV seam, and COLLAPSE then decimated the two sides of each seam apart - cracks opened along every seam (the Winchester went
+    # from 12 open edges to 5374) and the camera saw through them. Weld the seams first (UVs stay per corner), so the cut stays closed.
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=WELD.get(fam, 1e-5))    # the mesh is at real size here
+    bm.to_mesh(ob.data)
+    bm.free()
     src_tris = tri_count(ob)
     for tag, target in (("Rack", t_rack), ("Near", t_near)):
         dup = ob.copy()
@@ -103,6 +117,10 @@ for fam, (path, yaw, length, t_rack, t_near) in FAMILIES.items():
             m.use_collapse_triangulate = True
             bpy.context.view_layer.objects.active = dup
             bpy.ops.object.modifier_apply(modifier=m.name)
+        bmd = bmesh.new()
+        bmd.from_mesh(dup.data)
+        print("@@OPEN %s %s %d" % (tag, fam, sum(1 for e in bmd.edges if e.is_boundary)))
+        bmd.free()
         dup.location = (0.0, 0.0, 0.0)
         keep.append(dup)
         print("@@GUN %s %s %d -> %d tris" % (tag, fam, src_tris, tri_count(dup)))

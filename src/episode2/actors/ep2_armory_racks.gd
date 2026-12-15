@@ -24,6 +24,12 @@ const SOURCES := {
 }
 const GUN_DRAW_M := 45.0          # the guns are only drawn within this of the camera (the room is 12 m deep)
 
+## Extra 2026-12-14 (founder: "Rich and Utah's weapons in the armory are looking transparent"): the founder's Tripo guns are single-sided
+## shells (the Sharps is open along thousands of edges by construction) and their materials cull back faces, so through every gap the
+## camera saw the wall behind. Every Armory gun wears a double-sided copy of its own material (ep2-solid-models rule 1): same textures,
+## same colour, the inside of the shell drawn instead of skipped. One copy per source material, shared by every instance.
+static var _solid: Dictionary = {}
+
 
 ## Puts a founder gun on every Arm2_Guns slot of `a2`, at the building transform `xf`, under one node in `root`. Returns the count.
 static func fill(root: Node3D, a2: Node3D, xf: Transform3D) -> int:
@@ -84,7 +90,41 @@ static func _dress(mesh: ArrayMesh, src: String) -> ArrayMesh:
 		if not by_name.has(nm) and nm.length() > 4 and nm.substr(nm.length() - 4, 1) == ".":
 			nm = nm.left(-4)
 		if by_name.has(nm):
-			out.surface_set_material(si, by_name[nm])
+			out.surface_set_material(si, solid_material(by_name[nm]))
 		elif by_name.size() == 1:
-			out.surface_set_material(si, by_name.values()[0])
+			out.surface_set_material(si, solid_material(by_name.values()[0]))
+		else:
+			out.surface_set_material(si, solid_material(cur))
 	return out
+
+
+## The double-sided copy of an opaque material (glass, smoke and any blended surface are returned untouched).
+static func solid_material(m: Material) -> Material:
+	var bm := m as BaseMaterial3D
+	if bm == null or bm.cull_mode == BaseMaterial3D.CULL_DISABLED or bm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return m
+	var id: int = bm.get_instance_id()
+	if not _solid.has(id):
+		var c: BaseMaterial3D = bm.duplicate() as BaseMaterial3D
+		c.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_solid[id] = c
+	return _solid[id]
+
+
+## Every mesh under `root` drawn solid from any side (surface overrides, the shared mesh is untouched). Returns `root`.
+static func make_solid(root: Node) -> Node:
+	if root == null:
+		return root
+	var list: Array = root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		list.append(root)
+	for n in list:
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		for si in mi.mesh.get_surface_count():
+			var cur: Material = mi.get_active_material(si)
+			var sm: Material = solid_material(cur)
+			if sm != cur:
+				mi.set_surface_override_material(si, sm)
+	return root

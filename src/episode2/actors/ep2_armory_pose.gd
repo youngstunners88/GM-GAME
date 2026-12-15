@@ -177,6 +177,7 @@ static func make_rifle() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Sharps"
 	var model: Node3D = (load(SHARPS) as PackedScene).instantiate()
+	Ep2ArmoryRacks.make_solid(model)          # 2026-12-14: an open shell that culled its back faces read see-through in Rich's hands
 	holder.add_child(model)
 	model.transform = Transform3D(Basis().scaled(Vector3.ONE * GUN_SCALE), -GUN_GRIP * GUN_SCALE)
 	var muzzle := Marker3D.new()
