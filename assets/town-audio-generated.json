@@ -3075,5 +3075,95 @@
     "model_id": "eleven_v4",
     "seconds": 7.605,
     "start_seconds": 0
+  },
+  "trail_lb_lake_foot": {
+    "source_hash": "fdcd62916007dfbedcc83c0729605536a4fbdac34ddadc83cec3c9f54caab51c",
+    "processing_version": 2,
+    "sha256": "ac5df72d835d7b084f72e86e8bb359413edbb26448352c7d7ae6f6606a13441f",
+    "bytes": 25760,
+    "text": "Logan's Lake. Made it here on foot. Now I go see Logan.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 4.905,
+    "start_seconds": 0
+  },
+  "trail_lb_lake_hurt": {
+    "source_hash": "fbd2e11c4b67d418171f4b93e0704750bdb5269a6bb4a33462c75247ffc41f7d",
+    "processing_version": 2,
+    "sha256": "109addeff52cacbc3c479dc679e61a73f3fc52e676e6d53c4359b8049e40e742",
+    "bytes": 27168,
+    "text": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 5.005,
+    "start_seconds": 0
+  },
+  "horse_walk_loop": {
+    "source_hash": "792b4ca01ddbca3287a7b67c9d0509180a05d019846ca16c573b2d5f20db8571",
+    "processing_version": 2,
+    "sha256": "85b715d47247db821060c4fb8356c5615885fb1cb2eaa220de017a5a00c48a46",
+    "bytes": 41987,
+    "prompt": "A single horse walking steadily on a packed dry dirt trail: an even four-beat clip-clop of hooves, a soft creak of leather, an occasional snort. Close, realistic, outdoors, no music, no voices.",
+    "seconds": 4,
+    "loop": true,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "horse_trot_loop": {
+    "source_hash": "4c3f3ed9e5a345672b69ee08973d794d25e007e2487839727a76e9c8e557eaa4",
+    "processing_version": 2,
+    "sha256": "876b53a12de9850e1977b18db7adb2c2755554b75652999d4f972c625e78bab9",
+    "bytes": 40601,
+    "prompt": "A single horse trotting on a packed dry dirt trail: a brisk, even two-beat rhythm of hooves, light jingle of tack, steady breathing. Close, realistic, outdoors, no music, no voices.",
+    "seconds": 4,
+    "loop": true,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "horse_gallop_loop": {
+    "source_hash": "d26e4d7a0620ed5e9f8ccba2046e4d814b754c051faa6b2de19895b5b2a4700e",
+    "processing_version": 2,
+    "sha256": "d8872ca5dee75cb15d83733b62f2d470a6dccf4de9ce3f627f4468b010b7ae33",
+    "bytes": 38519,
+    "prompt": "A single horse galloping hard on a packed dry dirt trail: a fast rolling three-beat drumming of hooves, heavy breaths, dust. Close, realistic, outdoors, no music, no voices.",
+    "seconds": 4,
+    "loop": true,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "cow_moo_taken": {
+    "source_hash": "66a39b5c06fdfdca6913f8f31527f2af4161b618d5456261417e12f05eb7e632",
+    "processing_version": 2,
+    "sha256": "b2972c624261a37f925e1b1ccf7537910e09d7dedef9799f7ff11bb087de35bf",
+    "bytes": 21971,
+    "prompt": "A black and white dairy cow lets out a loud, frightened, rising moo in distress as she is lifted off the ground. Realistic farm animal, outdoors, no music, no voices.",
+    "seconds": 2.183696,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "cow_moo_taken2": {
+    "source_hash": "d793abdd3c04007e8127c7eaf5bda076816630e96dbbbd45b25e69e451245046",
+    "processing_version": 2,
+    "sha256": "5ce13f3679336ab26dfc150daf9dec3a0eebaa6855cf01aa5713c39807de9d85",
+    "bytes": 19610,
+    "prompt": "A scared dairy cow bellows a short panicked moo, high and alarmed. Realistic, outdoors, no music, no voices.",
+    "seconds": 1.958435,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
+  },
+  "cow_moo_friend": {
+    "source_hash": "ea61a29cd13e9c5c5c646d39759aa5bfd9743849bedefc9c8a7126a1902e118c",
+    "processing_version": 2,
+    "sha256": "fe476beec98f62dac01ca788c182ac14f4918355b54f321e32909173abed306e",
+    "bytes": 24490,
+    "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices.",
+    "seconds": 3.196009,
+    "loop": false,
+    "model_id": "eleven_text_to_sound_v2",
+    "start_seconds": 0
   }
 }

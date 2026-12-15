@@ -169,6 +169,16 @@
       "text": "Logan's Lake. Easy now. Drink, then I go see Logan."
     },
     {
+      "id": "trail_lb_lake_foot",
+      "speaker": "lil_blunt",
+      "text": "Logan's Lake. Made it here on foot. Now I go see Logan."
+    },
+    {
+      "id": "trail_lb_lake_hurt",
+      "speaker": "lil_blunt",
+      "text": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan."
+    },
+    {
       "id": "jh_bandit_1",
       "speaker": "bandit",
       "text": "That is the rider! Get him off that horse!"
@@ -1652,6 +1662,48 @@
       "seconds": 2.2,
       "loop": false,
       "prompt": "A man lifts a heavy glass of whiskey, takes one long satisfying swallow and sets the glass back down on a wooden bar with a soft knock and a relaxed breath. Close realistic foley, no words, no music."
+    },
+    {
+      "id": "horse_walk_loop",
+      "seconds": 4.0,
+      "loop": true,
+      "out_dir": "src/episode2/extras/audio/horse",
+      "prompt": "A single horse walking steadily on a packed dry dirt trail: an even four-beat clip-clop of hooves, a soft creak of leather, an occasional snort. Close, realistic, outdoors, no music, no voices."
+    },
+    {
+      "id": "horse_trot_loop",
+      "seconds": 4.0,
+      "loop": true,
+      "out_dir": "src/episode2/extras/audio/horse",
+      "prompt": "A single horse trotting on a packed dry dirt trail: a brisk, even two-beat rhythm of hooves, light jingle of tack, steady breathing. Close, realistic, outdoors, no music, no voices."
+    },
+    {
+      "id": "horse_gallop_loop",
+      "seconds": 4.0,
+      "loop": true,
+      "out_dir": "src/episode2/extras/audio/horse",
+      "prompt": "A single horse galloping hard on a packed dry dirt trail: a fast rolling three-beat drumming of hooves, heavy breaths, dust. Close, realistic, outdoors, no music, no voices."
+    },
+    {
+      "id": "cow_moo_taken",
+      "seconds": 2.6,
+      "loop": false,
+      "out_dir": "src/episode2/assets/ufo",
+      "prompt": "A black and white dairy cow lets out a loud, frightened, rising moo in distress as she is lifted off the ground. Realistic farm animal, outdoors, no music, no voices."
+    },
+    {
+      "id": "cow_moo_taken2",
+      "seconds": 2.2,
+      "loop": false,
+      "out_dir": "src/episode2/assets/ufo",
+      "prompt": "A scared dairy cow bellows a short panicked moo, high and alarmed. Realistic, outdoors, no music, no voices."
+    },
+    {
+      "id": "cow_moo_friend",
+      "seconds": 3.2,
+      "loop": false,
+      "out_dir": "src/episode2/assets/ufo",
+      "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices."
     }
   ],
   "lines_pending_rerecord": []

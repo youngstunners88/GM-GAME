@@ -5,7 +5,10 @@ Headless, deterministic, no credits:
     blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py
 
 Writes
-  src/episode2/assets/ufo/ranch_cow.glb    an original low-poly Hereford (red-brown hide, white face/belly/socks), ~2.2 m long.
+  src/episode2/assets/ufo/ranch_cow.glb    an original low-poly black-and-white dairy cow (founder 2026-12-15: "it needs to be the black
+                                           and white dairy cow"): a white hide with irregular black patches (a 512x256 texture painted
+                                           here and packed in the GLB, projected round the barrel), black ears, pink muzzle and udder,
+                                           white socks, ~2.2 m long. The game uses the same model for the friend who stays behind.
                                            Head along Blender +X (Godot +X). Separate nodes with their origins at the joint so the
                                            game can animate the struggle without a rig: Leg_FL/FR/BL/BR (hip), Head (neck), Tail (root).
   src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
@@ -46,9 +49,67 @@ def mat(name, rgb, rough=0.8, metal=0.0, emit=None, emit_strength=0.0, alpha=1.0
     return m
 
 
-def obj_from_bm(name, bm, material, parent=None, loc=(0, 0, 0), smooth=True):
+def holstein_image(w=512, h=256, seed=7):
+    """White hide with irregular black patches (dairy cow). u runs nose->tail along the barrel, v round it."""
+    import random
+    rnd = random.Random(seed)
+    blobs = []
+    for _ in range(11):
+        blobs.append((rnd.uniform(0.05, 0.95), rnd.uniform(0.0, 1.0), rnd.uniform(0.07, 0.15), rnd.uniform(0.10, 0.22),
+                      rnd.uniform(0, 6.283)))
+    white = (0.90, 0.89, 0.86, 1.0)
+    black = (0.035, 0.032, 0.03, 1.0)
+    px = [0.0] * (w * h * 4)
+    for j in range(h):
+        v = j / h
+        for i in range(w):
+            u = i / w
+            ink = False
+            for (bu, bv, ru, rv, ph) in blobs:
+                dv = min(abs(v - bv), 1.0 - abs(v - bv))           # wraps round the barrel
+                du = u - bu
+                ang = math.atan2(dv, du)
+                wob = 1.0 + 0.22 * math.sin(ang * 3.0 + ph) + 0.12 * math.sin(ang * 7.0 + ph * 2.0)
+                if (du / ru) ** 2 + (dv / rv) ** 2 < wob * wob:
+                    ink = True
+                    break
+            c = black if ink else white
+            k = (j * w + i) * 4
+            px[k:k + 4] = c
+    img = bpy.data.images.new("CowHolstein", w, h)
+    img.pixels = px
+    img.pack()
+    return img
+
+
+def hide_mat():
+    m = bpy.data.materials.new("CowHide")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = holstein_image()
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.85
+    return m
+
+
+def barrel_uv(me, off=(0.0, 0.0, 0.0)):
+    """Project u along the cow (x, nose +1.4 -> tail -1.4) and v round the barrel axis (y 0, z 1.05), in the cow's frame."""
+    uv = me.uv_layers.new(name="UVMap")
+    for loop in me.loops:
+        co = me.vertices[loop.vertex_index].co
+        x, y, z = co.x + off[0], co.y + off[1], co.z + off[2]
+        u = min(max((1.4 - x) / 2.8, 0.0), 1.0)
+        v = (math.atan2(z - 1.05, y) / (2.0 * math.pi)) % 1.0
+        uv.data[loop.index].uv = (u, v)
+
+
+def obj_from_bm(name, bm, material, parent=None, loc=(0, 0, 0), smooth=True, uv_off=None):
     me = bpy.data.meshes.new(name)
     bm.to_mesh(me)
+    if uv_off is not None:
+        barrel_uv(me, uv_off)
     bm.free()
     if smooth:
         for p in me.polygons:
@@ -93,9 +154,10 @@ def tapered(r_top, r_bot, length, seg=10):
 # ----------------------------------------------------------------------------------------------------------- the cow
 def build_cow():
     reset()
-    hide = mat("CowHide", (0.36, 0.13, 0.05), rough=0.85)
-    white = mat("CowWhite", (0.86, 0.83, 0.76), rough=0.85)
-    nose = mat("CowNose", (0.62, 0.38, 0.36), rough=0.6)
+    hide = hide_mat()                                       # black-and-white dairy hide (textured)
+    white = mat("CowWhite", (0.90, 0.89, 0.86), rough=0.85)
+    black = mat("CowBlack", (0.035, 0.032, 0.03), rough=0.8)
+    nose = mat("CowNose", (0.80, 0.52, 0.50), rough=0.6)
     hoof = mat("CowHoof", (0.05, 0.04, 0.035), rough=0.5)
     horn = mat("CowHorn", (0.78, 0.72, 0.58), rough=0.45)
     dark = mat("CowEye", (0.02, 0.02, 0.02), rough=0.2)
@@ -103,11 +165,11 @@ def build_cow():
     root = bpy.data.objects.new("RanchCow", None)
     bpy.context.scene.collection.objects.link(root)
 
-    # barrel body + a white belly/brisket under it (Hereford)
+    # barrel body (patched) + a white belly under it
     body = ellipsoid(1.05, 0.42, 0.40, center=(0.0, 0.0, 1.05), seg=20, rings=12)
     add_ellipsoid(body, 0.30, 0.38, 0.36, (0.80, 0.0, 1.12))   # shoulders / withers
     add_ellipsoid(body, 0.34, 0.40, 0.36, (-0.78, 0.0, 1.10))  # hips
-    obj_from_bm("Body", body, hide, root)
+    obj_from_bm("Body", body, hide, root, uv_off=(0.0, 0.0, 0.0))
     belly = ellipsoid(0.80, 0.33, 0.20, center=(0.05, 0.0, 0.80), seg=16, rings=8)
     obj_from_bm("Belly", belly, white, root)
     udder = ellipsoid(0.16, 0.14, 0.10, center=(-0.55, 0.0, 0.67), seg=10, rings=6)
@@ -119,7 +181,7 @@ def build_cow():
     head.parent = root
     head.location = (1.05, 0.0, 1.20)
     neck = ellipsoid(0.30, 0.24, 0.26, center=(0.12, 0.0, 0.0), seg=12, rings=8)
-    obj_from_bm("Neck", neck, hide, head)
+    obj_from_bm("Neck", neck, black, head)
     skull = ellipsoid(0.26, 0.19, 0.22, center=(0.42, 0.0, -0.02), seg=14, rings=10)
     add_ellipsoid(skull, 0.17, 0.15, 0.15, (0.62, 0.0, -0.12))   # muzzle
     obj_from_bm("Face", skull, white, head)
@@ -127,18 +189,19 @@ def build_cow():
     for side in (-1, 1):
         obj_from_bm("Eye", ellipsoid(0.035, 0.03, 0.035, center=(0.52, side * 0.17, 0.05), seg=8, rings=6), dark, head)
         ear = ellipsoid(0.07, 0.15, 0.04, center=(0.34, side * 0.28, 0.08), seg=8, rings=6)
-        obj_from_bm("Ear", ear, hide, head)
-        h = tapered(0.012, 0.05, 0.22, seg=8)
-        ho = obj_from_bm("Horn", h, horn, head, loc=(0.36, side * 0.13, 0.17))
-        ho.rotation_euler = (side * -1.9, 0.0, 0.0)            # curve out and up
+        obj_from_bm("Ear", ear, black, head)
+        # dairy cows are polled (no horns): only two short stubs, so the head reads as a milk cow, not a steer
+        h = tapered(0.02, 0.04, 0.06, seg=8)
+        ho = obj_from_bm("Horn", h, horn, head, loc=(0.36, side * 0.13, 0.19))
+        ho.rotation_euler = (side * -1.9, 0.0, 0.0)
 
     # four legs, origin at the hip so the game can kick them
     for name, x, y in (("Leg_FL", 0.72, 0.22), ("Leg_FR", 0.72, -0.22), ("Leg_BL", -0.72, 0.22), ("Leg_BR", -0.72, -0.22)):
-        leg = obj_from_bm(name, tapered(0.11, 0.07, 0.78, seg=10), hide, root, loc=(x, y, 0.90))
+        leg = obj_from_bm(name, tapered(0.11, 0.07, 0.78, seg=10), black if name.endswith("L") and x < 0 else white, root, loc=(x, y, 0.90))
         obj_from_bm(name + "_Sock", tapered(0.072, 0.075, 0.16, seg=10), white, leg, loc=(0.0, 0.0, -0.66))
         obj_from_bm(name + "_Hoof", tapered(0.078, 0.085, 0.07, seg=10), hoof, leg, loc=(0.0, 0.0, -0.83))
     # tail, origin at the root
-    tail = obj_from_bm("Tail", tapered(0.035, 0.02, 0.62, seg=8), hide, root, loc=(-1.05, 0.0, 1.30))
+    tail = obj_from_bm("Tail", tapered(0.035, 0.02, 0.62, seg=8), black, root, loc=(-1.05, 0.0, 1.30))
     tail.rotation_euler = (0.0, -0.25, 0.0)
     obj_from_bm("TailTuft", ellipsoid(0.06, 0.06, 0.12, center=(0, 0, 0), seg=8, rings=6), white, tail, loc=(0.0, 0.0, -0.66))
     export("ranch_cow.glb")

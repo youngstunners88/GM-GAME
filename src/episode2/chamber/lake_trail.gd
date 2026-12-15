@@ -26,6 +26,10 @@ const LANE_LIMIT := 2.2
 const BANDIT_GUN := Ep2ArmoryState.BORCH
 const BANDIT_ROUNDS := 8
 const DROP_DETOUR := 7.0
+const PASS_ALONG := 3.0                         # K7: abreast of a fallen man's gun (m along the trail) ...
+const PASS_REACH := 13.0                        # ... and this far to the side: going past takes it (the ambushers lie 9-11 m off)
+const TAKE_HORSE_REACH := 3.2                   # K7: on foot, this close to a dead rider's horse, it is his to mount
+const TAKE_HORSE_SECONDS := 0.7
 ## Where a man falling backwards lets go of his gun (his standing frame: right hand, a metre behind his feet).
 const HAND_FALLS_TO := Vector3(-0.45, 0.0, -1.0)
 ## The open ranch ground hands the horse to the trail once he is on the visible road (5.8 m wide: +-2.9, plus the horse) past 65 m...
@@ -36,6 +40,9 @@ const DEPART_CAPTURE_R := 3.6
 const DEPART_EDGE_CAPTURE_R := 16.0
 const LANE_SETTLE := 3.0                       # m/s: a hand-off from beside the road eases onto the trail lane, never a snap
 const LANE_RATE := 3.2
+const LANE_RATE_MOUNTED := 4.6                  # K7: a horse sidesteps quicker than a man on foot
+const REVERSE_LOOK := 0.5                       # K7: only a clear look back down the trail (> 120 deg) turns the ride round
+const RIDE_ACCEL := 4.2                         # K7: a horse gathers and checks its pace (m/s^2), never the 0.2 s snap of a man
 const LOOK_LIMIT := PI # Full azimuth; never clamp a combat camera.
 const MOUNTED_EYE := 2.18
 const SADDLE_HEIGHT := 1.28
@@ -104,6 +111,8 @@ const LB_LINES: Dictionary = {
 	"trail_lb_ambush": "Hammer's men on the ridge! Keep moving.",
 	"trail_lb_unhorse": "She's down! Easy, girl... I'll finish this on foot.",
 	"trail_lb_lake": "Logan's Lake. Easy, girl - drink up. Then I'll go find Logan.",
+	"trail_lb_lake_foot": "Logan's Lake. Made it here on foot. Now I go see Logan.",
+	"trail_lb_lake_hurt": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan.",
 }
 const BANDIT_TINTS: Array = [Color(0.34, 0.055, 0.035), Color(0.08, 0.13, 0.24), Color(0.38, 0.25, 0.07)]
 
@@ -118,6 +127,13 @@ var _departure_yard: Ep2StableYard = null
 var _return_crowd: Ep2TownPeople = null
 var _in_departure_area: bool = true
 var _lane: float = 0.0
+var _ride_dir: float = 1.0                      # K7: latched riding direction along the trail (+1 to the lake)
+var _taking_horse: int = -1                     # K7: index of the dead rider whose horse he is mounting, else -1
+var _take_t: float = 0.0
+var _take_from: Vector2 = Vector2.ZERO          # (route s, lane) where he stood
+var _take_to: Vector2 = Vector2.ZERO            # (route s, lane) at the horse
+var _fallen_horses: Array = []                  # Dude's horse (and any other he rode) lying where it went down
+var _hooves: Ep2HoofSound = null                # K7: hoof falls under him, walk / trot / gallop by pace
 ## THE FORK TO THE AUCTION (New Fixes C7): once the auction road is open (the lake has sent him on to it - world_routes sets this), the
 ## lane on the branch's side widens to the branch at Ep2LakeRoad.FORK_S; steering out onto it (FORK_TAKE) takes him onto the road.
 const FORK_REACH := 7.0
@@ -1042,7 +1058,7 @@ func _on_setup() -> void:
 
 
 func has_player_control() -> bool:
-	return _running and not _resolved and not _show_blocks_control and not _failing and not _unhorse_active and not armory_open()
+	return _running and not _resolved and not _show_blocks_control and not _failing and not _unhorse_active and not armory_open() and _taking_horse < 0
 
 
 ## Back at Dude's on foot with a shot horse: he patches it up and it is under him again.
@@ -1062,19 +1078,30 @@ func _move_player(delta: float) -> void:
 		_dude_treats_horse()
 		_move_departure_area(delta)
 		return
-	if _ending or _failing or _unhorse_active:
+	if _ending or _failing or _unhorse_active or _taking_horse >= 0:
 		_moving = false
 		return
+	# K7 (founder 2026-12-15: "the controls of the horse dont work well on the trail"). Before: the horse's direction came from where he
+	# LOOKED (forward only while the view was within ~80 deg of the trail), so turning his head to shoot a man on the flank stopped the
+	# horse dead, and A/D steered by the trail's right even with his back turned (inverted). Now the riding direction latches: it only
+	# flips when he clearly looks back down the trail (past REVERSE_LOOK), side looks keep the horse going, and A/D always move toward
+	# HIS right/left. The horse also eases sideways a little quicker than a man on foot.
+	var facing: float = cos(_look_yaw - _travel_yaw)
+	if facing < -REVERSE_LOOK:
+		_ride_dir = -1.0
+	elif facing > REVERSE_LOOK:
+		_ride_dir = 1.0
+	var direction: float = _ride_dir
 	var bounds: Array = _lane_bounds()
-	var lane_wish: float = clampf(_lane + _move_input.x * LANE_RATE * delta, float(bounds[0]), float(bounds[1]))
+	var side_rate: float = LANE_RATE_MOUNTED if _mounted else LANE_RATE
+	var steer: float = _move_input.x * (1.0 if facing >= 0.0 else -1.0)
+	var lane_wish: float = clampf(_lane + steer * side_rate * delta, float(bounds[0]), float(bounds[1]))
 	if _lane < float(bounds[0]) or _lane > float(bounds[1]):
 		_lane = move_toward(_lane, lane_wish, LANE_SETTLE * delta)     # just handed off from beside the road: ease onto the lane
 	else:
 		_lane = lane_wish
-	var facing: float = cos(_look_yaw - _travel_yaw)
-	var direction: float = signf(facing) if absf(facing) > 0.15 else 0.0
 	var wanted: float = _move_input.y * direction * (MAX_RIDE_SPEED if _mounted else FOOT_SPEED)
-	_speed = move_toward(_speed, wanted, 6.0 * delta)
+	_speed = move_toward(_speed, wanted, (RIDE_ACCEL if _mounted else 6.0) * delta)
 	_moving = absf(_speed) > 0.05
 	if _moving:
 		_walk_phase += delta * absf(_speed) * 1.4
@@ -1261,6 +1288,12 @@ func _tick(delta: float) -> void:
 	if _carrion != null:
 		_carrion.step(delta, _player_pos)
 	_tick_drops()
+	_tick_spare_horse_prompt()
+	_tick_take_horse(delta)
+	if _hooves == null:
+		_hooves = Ep2HoofSound.new()
+		add_child(_hooves)
+	_hooves.step(delta, absf(_speed) if (_mounted and not _unhorse_active and not _horse_left) else 0.0)
 	if _vultures != null:
 		_vultures.listener = _player_pos
 	_trail_time += delta
@@ -1384,12 +1417,22 @@ func _begin_shore() -> void:
 	_shore_side = lake_transform().basis.x * DISMOUNT_SIDE if _mounted and not _world_revisit else Vector3.ZERO
 	_shore_dismount = 0.0
 	_advance_to(Beat.SHORE)
-	_say_trail_line("trail_lb_lake")
+	# K8 (founder 2026-12-15: "If Lil Blunt arrives without the horse he mustnt stupidly tell it to drink!!!!!!"): what he says on
+	# arrival is decided by what is under him - a sound horse is told to drink, a shot horse is soothed, and on foot he talks only
+	# about walking in (Ep2WorldFacts-style: never a line about something that is not there).
+	_say_trail_line(arrival_line_id())
 	# J13: the arrival text is for the FIRST ride in. Riding back into a lake already in the world (Logan out fishing after day-88), the
 	# lake's own objective carries on across the line instead of "Logan waits at the shore".
 	if _hud != null and not _lake_still_parked():
 		_hud.objective = ("Logan's Lake. You made it on foot; Logan waits at the shore." if not _mounted else
 			("Logan's Lake. The horse drinks; Logan waits at the shore." if armory.horse_is_sound() else "Logan's Lake. The horse is shot and will not drink; Logan waits at the shore."))
+
+
+## K8: the arrival line that fits what he arrives on (on foot, a shot horse, a sound horse).
+func arrival_line_id() -> String:
+	if not _mounted or _horse_left or _horse_hp <= 0:
+		return "trail_lb_lake_foot"
+	return "trail_lb_lake" if armory.horse_is_sound() else "trail_lb_lake_hurt"
 
 
 func _tick_shore(delta: float) -> void:
@@ -1761,6 +1804,17 @@ func _tick_drops() -> void:
 	if drop != null and Vector2(drop.position.x - _player_pos.x, drop.position.z - _player_pos.z).length() <= Ep2WeaponDrop.WALK_OVER:
 		_take_drop(drop)
 		drop = Ep2WeaponDrop.nearest(_drops_root, _player_pos)
+	# K7 (founder 2026-12-15: "we dont have to press E to collect the weapons. It must be a case of just walking past the weapons that
+	# automatically lets you get them"): riding or walking past a fallen man's gun takes it - abreast of it (within PASS_ALONG along the
+	# trail) and within PASS_REACH to the side. No key, no stop, no detour onto the rocks.
+	if has_player_control() and _drops_root != null:
+		for child in _drops_root.get_children():
+			var d: Ep2WeaponDrop = child as Ep2WeaponDrop
+			if d == null or not d.visible or not d.has_meta("s"):
+				continue
+			if absf(float(d.get_meta("s")) - _route_s) <= PASS_ALONG and absf(float(d.get_meta("lat", 0.0)) - _lane) <= PASS_REACH:
+				_take_drop(d)
+		drop = Ep2WeaponDrop.nearest(_drops_root, _player_pos)
 	if _hud != null:
 		var keys: String = " [%s]" % Ep2ArmoryState.key_label("interact") if TouchUi.keys_shown() else ""
 		_hud.set_search_prompt(drop.prompt() + keys if drop != null else "")
@@ -1779,8 +1833,114 @@ func _take_drop(drop: Ep2WeaponDrop) -> bool:
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control():
 		return false
+	var spare: int = _spare_horse_in_reach()
+	if spare >= 0:
+		return _take_bandit_horse(spare)
 	var drop: Ep2WeaponDrop = Ep2WeaponDrop.nearest(_drops_root, _player_pos)
 	return drop != null and _take_drop(drop)
+
+
+# --- K7: Hammer's men's horses are horses like his: lose yours, take theirs ------------------------------------------------------
+## Founder 2026-12-15: "Hammer's men's horses should be mountable so that if Lil Blunt loses his horse he can still ride."
+## A rider shot out of the saddle leaves his horse standing where he fell (_drop_bandit plays horse_stand). On foot, walking up to it
+## shows "Mount" and [E] mounts it; walking into it on a phone (INTERACT) does the same. That horse is then THE horse: the one he rides
+## on, waters at the lake and rides to the auction (one horse, one world) - Dude's horse stays lying where it went down.
+
+## Index (into _bandits) of a dead rider whose living horse stands within reach of him on foot, else -1.
+func _spare_horse_in_reach() -> int:
+	if _mounted or _unhorse_active or _ending or _failing or _taking_horse >= 0:
+		return -1
+	var best: int = -1
+	var best_d: float = TAKE_HORSE_REACH
+	for i in _bandits.size():
+		var b: Dictionary = _bandits[i]
+		if not bool(b["rider"]) or str(b["state"]) != "dead":
+			continue
+		var horse: Node3D = b.get("horse", null)
+		if horse == null or not is_instance_valid(horse) or not horse.is_visible_in_tree():
+			continue
+		var hp: Ep2CreatureHealth = Ep2CreatureHealth.of(horse)
+		if hp != null and not hp.is_alive():
+			continue
+		var at: Vector3 = _to_trail(horse.global_position)
+		var d: float = Vector2(at.x - _player_pos.x, at.z - _player_pos.z).length()
+		if d < best_d:
+			best_d = d
+			best = i
+	return best
+
+
+func _to_trail(world: Vector3) -> Vector3:
+	return _visuals.global_transform.affine_inverse() * world if _visuals != null and _visuals.is_inside_tree() else world
+
+
+## Mount the dead rider's horse: he steps to its side and swings up (eye eases to the saddle), and it becomes his horse.
+func _take_bandit_horse(index: int) -> bool:
+	var b: Dictionary = _bandits[index]
+	var horse: Node3D = b.get("horse", null)
+	if horse == null:
+		return false
+	_taking_horse = index
+	_take_t = 0.0
+	var at: Vector3 = _to_trail(horse.global_position)
+	var where: Vector2 = _route_s_lat(at)
+	_take_from = Vector2(_route_s, _lane)
+	_take_to = where
+	_speed = 0.0
+	_move_input = Vector2.ZERO
+	# the horse is now his: it leaves the dead man's rig and joins the trail, where it stood
+	var keep: Transform3D = horse.global_transform
+	horse.get_parent().remove_child(horse)
+	_visuals.add_child(horse)
+	horse.global_transform = keep
+	horse.name = "TakenHorse"
+	b["horse"] = null
+	if _horse != null and is_instance_valid(_horse):
+		_horse.name = "FallenHorse"                 # Dude's horse stays down where it fell
+		_fallen_horses.append(_horse)
+	_horse = horse
+	_horse_anim = b.get("horse_anim", null) as AnimationPlayer
+	b["horse_anim"] = null
+	Ep2HorseCoat.ridden = "brown"                   # Hammer's horses wear the plain brown coat: the lake and the road show the same horse
+	if _hud != null:
+		_hud.set_search_prompt("")
+		_hud.toast("You take the outlaw's horse.", 1.8)
+	return true
+
+
+func _tick_take_horse(delta: float) -> void:
+	if _taking_horse < 0:
+		return
+	_take_t += delta
+	var k: float = clampf(_take_t / TAKE_HORSE_SECONDS, 0.0, 1.0)
+	var e: float = k * k * (3.0 - 2.0 * k)
+	_route_s = clampf(lerpf(_take_from.x, _take_to.x, e), 0.0, _route_total)
+	_lane = lerpf(_take_from.y, _take_to.y, e)
+	_sync_route_pose(delta)
+	eye_height = lerpf(FPS_EYE_HEIGHT, MOUNTED_EYE, e)
+	if k >= 1.0:
+		_taking_horse = -1
+		_mounted = true
+		_horse_left = false
+		_horse_hp = HORSE_HP_MAX
+		armory.treat_horse()                        # a fresh, sound horse under him
+		eye_height = MOUNTED_EYE
+		if _hud != null:
+			_hud.objective = "Mounted again. Ride on to Logan's Lake."
+
+
+## The spare-horse prompt (shown instead of a gun's while one is in reach).
+func _tick_spare_horse_prompt() -> void:
+	if _hud == null or _taking_horse >= 0:
+		return
+	if _spare_horse_in_reach() >= 0:
+		var keys: String = " [%s]" % Ep2ArmoryState.key_label("interact") if TouchUi.keys_shown() else ""
+		_hud.set_search_prompt("Mount the outlaw's horse" + keys)
+
+
+## True while he is swinging up onto a taken horse (tests).
+func is_taking_horse() -> bool:
+	return _taking_horse >= 0
 
 
 ## `from` / `cause` drive his reaction (Ep2HitReaction, founder 2026-12-13); the damage rules are unchanged.
@@ -1893,6 +2053,20 @@ func _retry_trail() -> void:
 		_bandits_root.queue_free()
 	_bandits_root = null
 	_bandits.clear()
+	# K7: a retry starts on Dude's horse again; an outlaw horse he took goes with the failed attempt
+	_taking_horse = -1
+	if not _fallen_horses.is_empty():
+		var own: Node3D = _fallen_horses[0]
+		_fallen_horses.clear()
+		if _horse != null and is_instance_valid(_horse) and _horse != own:
+			_horse.queue_free()
+		if is_instance_valid(own):
+			_horse = own
+			_horse.name = "DudesHorse"
+			_horse.rotation = Vector3.ZERO
+			_horse.position.y = 0.0
+			_horse_anim = _find_horse_anim(_horse)
+			Ep2HorseCoat.ridden = str(handoff.get("horse_coat", "brown"))
 	if _carrion != null:
 		_carrion.clear()
 	if _vultures != null:
@@ -1919,6 +2093,7 @@ func _retry_trail() -> void:
 	_invuln = 1.4
 	_speed = CRUISE_SPEED
 	_lane = 0.0
+	_ride_dir = 1.0
 	_failing = false
 	_fail_t = 0.0
 	eye_height = MOUNTED_EYE

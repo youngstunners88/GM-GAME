@@ -458,7 +458,7 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	cm.height = FORT_HILL_H
 	cm.radial_segments = 14
 	plateau.mesh = cm
-	plateau.material_override = _tex_mat("tex_sandstone.jpg", Color(0.78, 0.64, 0.46), 0.05)
+	plateau.material_override = _tex_mat(DESERT_ROCK_TEX, Color(0.86, 0.74, 0.60), 0.05)   # K6: natural rock, never the brick photo
 	plateau.position = FORT_POS + Vector3(0.0, FORT_HILL_H * 0.5 - 0.2, -6.0)
 	hill.add_child(plateau)
 	var fort_src: Node3D = kit.find_child("FortKnox", true, false) as Node3D
@@ -1250,8 +1250,13 @@ static func scrub_mat() -> ShaderMaterial:
 	return m
 
 
+## K6 (founder 2026-12-15, image3: "Make the mountain an actual mountain. Not bricked. Remove the bricks."): the mesas, rocks and the
+## plateau wore tex_sandstone.jpg, which is a photo of a laid brick wall (mortar and all). They now wear tex_desert_rock.jpg, a natural
+## weathered sandstone (tools/ep2_forge/make_desert_rock_tex.py). tex_sandstone stays only on real masonry ("Sandstone" kit walls).
+## Gate: tests/ep2_fix5_world_sense_test (no natural rock uses the brick photo).
+const DESERT_ROCK_TEX := "tex_desert_rock.jpg"
 static func desert_rock_mat() -> StandardMaterial3D:
-	return _tex_mat("tex_sandstone.jpg", Color(0.86, 0.70, 0.52), 0.06, "res://src/episode2/assets/woods/tex_woods_floor.jpg")
+	return _tex_mat(DESERT_ROCK_TEX, Color(0.96, 0.82, 0.66), 0.06, "res://src/episode2/assets/woods/tex_woods_floor.jpg")
 
 
 ## The kit meshes the desert needs, from the woods' kit (the same meshes the woods use): [scrub card mesh, rock mesh].

@@ -34,6 +34,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/trail_lb_lake.ogg"
 	},
+	"trail_lb_lake_foot": {
+		"speaker": "lil_blunt",
+		"text": "Logan's Lake. Made it here on foot. Now I go see Logan.",
+		"seconds": 4.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_lake_foot.ogg"
+	},
+	"trail_lb_lake_hurt": {
+		"speaker": "lil_blunt",
+		"text": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan.",
+		"seconds": 5.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/trail_lb_lake_hurt.ogg"
+	},
 	"jh_bandit_1": {
 		"speaker": "bandit",
 		"text": "That is the rider! Get him off that horse!",

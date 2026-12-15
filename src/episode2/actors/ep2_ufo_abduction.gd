@@ -18,7 +18,16 @@ extends Node3D
 ## position is driven by it every frame - no pop-in, no pop-out: she shrinks into the emitter in the last half second); afterwards there
 ## is no cow, no saucer and no beam left anywhere; her spot is outside the walkable yard, so he can never walk through her.
 ##
-## Props from tools/ep2_blender/build_ufo_cow.py, sounds from tools/ep2_audio/synth_ufo.py. The room drives `step()` from its _tick.
+## Founder 2026-12-15 (K4): "I want the cow to moo as it gets taken and it needs to be the black and white dairy cow. Lets have one more
+## cow that looks up at the incident and keeps starring at the sky looking for his friend and moos for him to return." So: she is a
+## black-and-white dairy cow (ranch_cow.glb), she moos in fright over and over from the moment the beam hits her until she is inside
+## (recorded cow_moo_taken / cow_moo_taken2), and a second cow grazes a few metres from her (FRIEND_AT). The friend startles and turns
+## to the light when the saucer comes, then for the rest of the game keeps her head raised to the sky where her friend went, turning
+## slowly to search it, and calls a long mournful moo every so often (cow_moo_friend). She is still there on a revisit (the save flag
+## only removes the taken cow and the saucer).
+##
+## Props from tools/ep2_blender/build_ufo_cow.py, sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
+## (the recorded moos). The room drives `step()` from its _tick.
 
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
 const SAUCER_MODEL := "res://src/episode2/assets/ufo/flying_saucer.glb"
@@ -47,6 +56,11 @@ const TOTAL := T_ARRIVE + T_BEAM + T_LIFT + T_CLOSE + T_ZIP
 const SHRINK_S := 0.55                      # the last part of the lift: drawn into the emitter
 const COW_TALL := 1.62                      # hooves to horn tips (ranch_cow.glb)
 const COW_SOLID_R := 1.2                    # her footprint for the room's walk collision while she stands there
+## The friend who stays: 7 m south-west of her, farther still from the walkable room (x -40), side-on to the road.
+const FRIEND_AT := Vector3(-52.0, 0.0, 1266.0)
+const FRIEND_YAW := -0.6
+const TAKEN_MOO_GAP := 1.15                 # s between her frightened moos while the beam has her
+const FRIEND_CALL_GAP := Vector2(6.5, 10.5) # s between the friend's calls to the sky (varied)
 const ARRIVE_FROM := Vector3(-60.0, 70.0, -90.0)   # offset of the saucer's entry point from its hover point
 const LEAVE_TO := Vector3(-300.0, 150.0, -240.0)
 
@@ -74,6 +88,17 @@ var _zip: AudioStreamPlayer3D = null
 var _moo: AudioStreamPlayer3D = null
 var _moo_up_stream: AudioStream = null
 var _lamps: Array = []
+var friend: Node3D = null                   # the cow who stays and watches the sky (K4)
+var friend_state: String = "grazing"        # grazing -> startled -> watching
+var _friend_head: Node3D = null
+var _friend_tail: Node3D = null
+var _friend_t: float = 0.0
+var _friend_call_cd: float = 3.0
+var _friend_moo: AudioStreamPlayer3D = null
+var _taken_moos: Array = []                 # her frightened moos (alternated)
+var _taken_moo_cd: float = 0.0
+var taken_moo_count: int = 0                # read by the gate: how many times she mooed while being taken
+var friend_call_count: int = 0
 ## Tests drive `step()` themselves; in the game the show runs on _process once begun, so it always finishes - even if the room hands
 ## the player on (mounting at Dude's) mid-show and stops ticking it.
 var manual: bool = false
@@ -84,17 +109,21 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if playing():
+	if playing() and not manual:
 		step(delta)
-	else:
+	if friend != null and not manual:
+		step_friend(delta)
+	if not playing() and friend == null:
 		set_process(false)
 
 
 ## Builds her (and the hidden saucer) unless the gag has already played in this save - then nothing at all is built.
 func build() -> void:
 	name = "UfoAbduction"
+	_build_friend(GameManager.ep2_ufo_cow_done)
 	if GameManager.ep2_ufo_cow_done:
 		state = "done"
+		set_process(friend != null)
 		return
 	position = COW_AT
 	cow = _instance(COW_MODEL, "RanchCow")
@@ -122,7 +151,13 @@ func build() -> void:
 	_zip = _voice("UfoZip", load(SND + "ufo_zip.ogg") as AudioStream, 16.0, 4.0)
 	_moo = _voice("CowMoo", load(SND + "cow_moo.ogg") as AudioStream, 9.0, 3.0)
 	_moo_up_stream = load(SND + "cow_moo_up.ogg") as AudioStream
+	for f in ["cow_moo_taken.ogg", "cow_moo_taken2.ogg"]:
+		if ResourceLoader.exists(SND + f):
+			_taken_moos.append(load(SND + f) as AudioStream)
+	if _moo_up_stream != null and _taken_moos.is_empty():
+		_taken_moos.append(_moo_up_stream)
 	state = "grazing"
+	set_process(friend != null)
 
 
 ## True while the abduction is playing (not while she only grazes).
@@ -159,6 +194,9 @@ func begin() -> void:
 		_hum.volume_db = -30.0
 		_hum.play()
 	set_process(not manual)
+	if friend_state == "grazing":
+		friend_state = "startled"
+		_friend_t = 0.0
 	started.emit()
 
 
@@ -245,13 +283,20 @@ func _tick_show(delta: float) -> void:
 		_hum.volume_db = lerpf(-30.0, 0.0, clampf(t / 1.2, 0.0, 1.0)) if t < t_zip else lerpf(0.0, -40.0, clampf((t - t_zip) / 0.5, 0.0, 1.0))
 		if _hum.playing:
 			_hum.global_position = saucer.global_position if saucer != null else global_position
+	# K4: she moos in fright from the moment the light hits her until she is inside - again and again, never once
+	if t >= t_beam and t < t_close and _moo != null and not _taken_moos.is_empty():
+		_taken_moo_cd -= delta
+		if _taken_moo_cd <= 0.0:
+			var moo: AudioStream = _taken_moos[taken_moo_count % _taken_moos.size()]
+			_moo.stream = moo
+			_moo.pitch_scale = 1.0 + 0.04 * float(taken_moo_count % 3)
+			_moo.play()
+			taken_moo_count += 1
+			# the next one as this one ends (a breath between), never on top of it
+			_taken_moo_cd = maxf(TAKEN_MOO_GAP, moo.get_length() / _moo.pitch_scale + 0.12) if moo != null else TAKEN_MOO_GAP
 	if _beam_snd != null:
 		if open > 0.0 and not _beam_snd.playing:
 			_beam_snd.play()
-			if _moo != null and _moo_up_stream != null:
-				_moo.stream = _moo_up_stream
-				_moo.position = Vector3(0.0, 1.0, 0.0)
-				_moo.play()
 		_beam_snd.volume_db = linear_to_db(maxf(open, 0.001))
 		if open <= 0.0 and _beam_snd.playing and t >= t_close:
 			_beam_snd.stop()
@@ -286,6 +331,62 @@ func _finish() -> void:
 	cow = null
 	saucer = null
 	finished.emit()
+
+
+# --- the friend who stays (K4) --------------------------------------------------------------------------------------------------------
+func _build_friend(after: bool) -> void:
+	friend = _instance(COW_MODEL, "FriendCow")
+	if friend == null:
+		return
+	# the node sits at COW_AT; the friend stands FRIEND_AT in the room's frame
+	friend.position = FRIEND_AT - COW_AT
+	friend.rotation.y = FRIEND_YAW
+	_friend_head = friend.find_child("Head", true, false) as Node3D
+	_friend_tail = friend.find_child("Tail", true, false) as Node3D
+	var call: AudioStream = load(SND + "cow_moo_friend.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo_friend.ogg") else null
+	if call == null:
+		call = load(SND + "cow_moo.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo.ogg") else null
+	_friend_moo = _voice("FriendMoo", call, 10.0, 3.0)
+	if _friend_moo != null:
+		_friend_moo.position = friend.position + Vector3(0.0, 1.3, 0.0)
+	friend_state = "watching" if after else "grazing"
+
+
+## The friend's life: grazing beside her; startled (head up, turning to the light) when the saucer comes; and after, for good, head
+## raised to the sky where her friend went, slowly searching it, calling now and then. `listener_pos` (room frame) gates the calls.
+func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
+	if friend == null:
+		return
+	_friend_t += delta
+	var ft: float = _friend_t
+	var head_up: float
+	match friend_state:
+		"grazing":
+			head_up = -0.55 + 0.10 * sin(ft * 1.1 + 1.0)
+		"startled":
+			head_up = lerpf(-0.55, 0.55, clampf(ft / 0.8, 0.0, 1.0))
+			# she turns toward the light over her friend
+			var to_light: float = atan2(COW_AT.x - FRIEND_AT.x, COW_AT.z - FRIEND_AT.z) - PI * 0.5
+			friend.rotation.y = lerp_angle(friend.rotation.y, to_light, clampf(delta * 1.5, 0.0, 1.0))
+			if state == "done":
+				friend_state = "watching"
+				_friend_t = 0.0
+				_friend_call_cd = 1.5
+		_:
+			head_up = 0.62 + 0.06 * sin(ft * 0.45)                  # nose to the sky
+			friend.rotation.y += delta * 0.12 * sin(ft * 0.21)      # slowly searching it
+	if _friend_head != null:
+		_friend_head.rotation.z = head_up
+	if _friend_tail != null:
+		_friend_tail.rotation.x = 0.3 * sin(ft * (2.2 if friend_state == "grazing" else 3.4))
+	if friend_state == "watching" and _friend_moo != null:
+		_friend_call_cd -= delta
+		var near: bool = listener_pos == Vector3.INF or listener_pos.distance_to(FRIEND_AT) < 120.0
+		if _friend_call_cd <= 0.0:
+			_friend_call_cd = lerpf(FRIEND_CALL_GAP.x, FRIEND_CALL_GAP.y, 0.5 + 0.5 * sin(ft * 1.7))
+			if near:
+				_friend_moo.play()
+				friend_call_count += 1
 
 
 # --- building -------------------------------------------------------------------------------------------------------------------------

@@ -101,8 +101,12 @@ func _ready() -> void:
 	var lifted_without_beam: bool = false
 	var saw_beam: bool = false
 	var saucer_seen: bool = false
+	check("K4: she is a black-and-white dairy cow (white hide, black patches in its texture)", _is_holstein(u.cow))
+	check("K4: a second cow (her friend) grazes near her", u.friend != null and u.friend.is_visible_in_tree() and u.friend.position.length() > 4.0)
+	var friend_head_peak: float = -9.0
 	while u.state != "done" and elapsed < 20.0:
 		u.step(DT)
+		u.step_friend(DT)
 		elapsed += DT
 		if u.saucer != null and u.saucer.visible:
 			saucer_seen = true
@@ -133,13 +137,22 @@ func _ready() -> void:
 	check("she stays inside the beam the whole way up", outside_beam.is_empty(), str(outside_beam.slice(0, 3)))
 	check("she never pokes through the hull (shrinks into the emitter)", not through_hull)
 	check("the whole gag lasts 6 - 10 s", elapsed >= 6.0 and elapsed <= 10.0, "%.1f s" % elapsed)
+	check("K4: she moos as she is taken - again and again (>= 3 moos)", u.taken_moo_count >= 3, "%d moos" % u.taken_moo_count)
+	# the friend: after the saucer goes she stays, head raised to the sky, and keeps calling
+	for i in 60 * 25:
+		u.step_friend(DT)
+	var fh: Node3D = u.friend.find_child("Head", true, false) as Node3D if u.friend != null else null
+	check("K4: the friend stays and keeps watching the sky (head raised)", u.friend != null and u.friend_state == "watching" and fh != null and fh.rotation.z > 0.4,
+		"%s %.2f" % [u.friend_state, fh.rotation.z if fh != null else -9.0])
+	check("K4: she calls for her friend to come back (>= 2 calls in 25 s)", u.friend_call_count >= 2, "%d" % u.friend_call_count)
 	# --- afterwards: an empty sky and an empty field
 	await get_tree().process_frame
 	check("it ends", u.state == "done")
-	check("no cow left (not hidden: gone)", u.cow == null and u.find_child("RanchCow", true, false) == null)
+	check("no cow left (not hidden: gone)", u.cow == null and u.find_children("RanchCow", "", true, false).filter(func(n: Node) -> bool: return not u.friend.is_ancestor_of(n)).is_empty())
 	check("no saucer left in the sky", u.saucer == null and u.find_child("FlyingSaucer", true, false) == null)
 	check("no beam, pool or beam light left", not u.beam.visible and not u.ground_glow.visible and not u.beam_light.visible)
-	check("nothing of the gag is drawn any more", _visible_meshes(u).is_empty())
+	var left: Array = _visible_meshes(u).filter(func(m: Node) -> bool: return not u.friend.is_ancestor_of(m))
+	check("nothing of the gag is drawn any more (only the friend stays)", left.is_empty())
 	var solid_left: bool = false
 	for pr in town._town_col.get("props", []):
 		if pr is Array and (pr[0] as Vector2).distance_to(Vector2(at.x, at.z)) < 0.01:
@@ -156,7 +169,35 @@ func _ready() -> void:
 	again.set_physics_process(false)
 	var u2: Ep2UfoAbduction = again._ufo
 	check("a second town in the same save has no cow and no saucer", u2 != null and u2.state == "done" and u2.cow == null and u2.saucer == null)
+	check("K4: ...but the friend is still there, watching the sky", u2 != null and u2.friend != null and u2.friend_state == "watching")
 	_end(again, keep)
+
+
+## The hide texture is mostly white with large black areas (not a Hereford's red-brown).
+func _is_holstein(cow: Node3D) -> bool:
+	for m in cow.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		if mi.name != "Body" and not str(mi.name).begins_with("Body"):
+			continue
+		var mat: BaseMaterial3D = mi.get_active_material(0) as BaseMaterial3D
+		if mat == null or mat.albedo_texture == null:
+			return false
+		var img: Image = mat.albedo_texture.get_image()
+		if img == null:
+			return false
+		if img.is_compressed():
+			img.decompress()
+		var white: int = 0
+		var black: int = 0
+		var n: int = 0
+		for y in range(0, img.get_height(), 8):
+			for x in range(0, img.get_width(), 8):
+				var c: Color = img.get_pixel(x, y)
+				n += 1
+				if c.v > 0.75 and c.s < 0.15: white += 1
+				elif c.v < 0.15: black += 1
+		return n > 0 and float(white) / n > 0.45 and float(black) / n > 0.12
+	return false
 
 
 func _end(town: Node, keep: bool) -> void:

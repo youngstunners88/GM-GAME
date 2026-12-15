@@ -161,6 +161,8 @@ var _arrived: bool = false
 var _house: Ep2AuctionHouse
 var _foot_speed: float = 3.4
 var _hitched: bool = false
+var _hooves: Ep2HoofSound = null                # K7: hoof sounds under the ridden horse
+var _hoof_prev: Vector3 = Vector3.ZERO
 var _dismount_t: float = -1.0
 var _song_on: bool = false                       # GM OG Smoke has been started (once per ride, never restarted)
 var _song_faded: bool = false
@@ -1075,6 +1077,13 @@ func _finish_claim() -> void:
 
 func _tick(delta: float) -> void:
 	_build_people()
+	# K7 (founder 2026-12-15): hoof falls under the horse, by its real ground speed (walk / trot / gallop)
+	if _hooves == null:
+		_hooves = Ep2HoofSound.new()
+		add_child(_hooves)
+	var ground_speed: float = Vector2(_player_pos.x - _hoof_prev.x, _player_pos.z - _hoof_prev.z).length() / maxf(delta, 0.0001)
+	_hoof_prev = _player_pos
+	_hooves.step(delta, ground_speed if (_mounted and not _hitched and ground_speed < 20.0) else 0.0)
 	var s: float = road_s(_player_pos)
 	_tick_song(s)
 	_tick_guards(delta, s)
