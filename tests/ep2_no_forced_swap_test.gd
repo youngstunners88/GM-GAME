@@ -161,7 +161,7 @@ func _ready() -> void:
 		var ft: float = 0.0
 		while ft < 60.0 and s.get_active() == trail:
 			trail._look_yaw = wrapf(trail._travel_yaw + PI, -PI, PI)
-			trail.set_move_input(Vector2(trail._fork_side(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
+			trail.set_move_input(Vector2(trail.fork_steer(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
 			await _frame(s)
 			ft += DT
 		var road: AuctionRoadChamber = s.get_active() as AuctionRoadChamber

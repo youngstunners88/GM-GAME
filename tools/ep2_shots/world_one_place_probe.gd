@@ -192,7 +192,7 @@ func _auction_hall(vp: SubViewport) -> void:
 	for i in 1800:
 		if s.get_active() != trail: break
 		trail._look_yaw = wrapf(trail._travel_yaw + PI, -PI, PI)
-		trail.set_move_input(Vector2(trail._fork_side(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
+		trail.set_move_input(Vector2(trail.fork_steer(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
 		await _step(vp)
 	var road: AuctionRoadChamber = s.get_active() as AuctionRoadChamber
 	print("hall: road ", road != null)

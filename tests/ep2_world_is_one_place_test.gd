@@ -266,7 +266,7 @@ func _fork_both_ways(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	trail._sync_route_pose(0.0)
 	var into_fork := func(room: Node) -> void:
 		room._look_yaw = wrapf(room._travel_yaw + PI, -PI, PI)
-		room.set_move_input(Vector2(room._fork_side(), 1.0 if room._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
+		room.set_move_input(Vector2(room.fork_steer(), 1.0 if room._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
 	var road: Node = await _across(s, trail, into_fork, "trail -> auction road at the fork", false)
 	if not (road is AuctionRoadChamber):
 		check("off the fork onto the auction road", false)

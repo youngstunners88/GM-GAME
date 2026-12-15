@@ -1835,6 +1835,9 @@ func return_trail() -> void:
 		_trail_lent_visuals.transform = Transform3D.IDENTITY
 		for n in _trail_hidden:
 			if is_instance_valid(n): (n as Node3D).visible = true
+		var lp: Variant = _trail_lent_from.get("_lake_preview")      # built while it stood here (hidden): it is the trail's own view again
+		if lp is Node3D and is_instance_valid(lp) and not (_trail_lent_from.has_method("has_real_lake") and _trail_lent_from.has_real_lake()):
+			(lp as Node3D).visible = true
 	_trail_hidden.clear()
 	_trail_lent_root.queue_free()
 	_trail_lent_root = null

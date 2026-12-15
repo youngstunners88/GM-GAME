@@ -2203,6 +2203,12 @@ func _fork_side() -> float:
 	return signf(right.dot(Vector3(sin(Ep2LakeRoad.FORK_YAW), 0.0, cos(Ep2LakeRoad.FORK_YAW))))
 
 
+## The A/D input (from HIS view) that eases him toward the fork's side. K7 made A/D follow his own right/left, so riding back with his
+## back to the lake the key that heads for the branch is the opposite of the trail's right.
+func fork_steer() -> float:
+	return _fork_side() * (1.0 if cos(_look_yaw - _travel_yaw) >= 0.0 else -1.0)
+
+
 func _at_fork() -> bool:
 	return auction_fork_open and absf(_route_s - Ep2LakeRoad.FORK_S) < FORK_REACH and not _in_departure_area
 
@@ -2433,6 +2439,10 @@ func preview_lake(room: Node3D) -> void:
 		_lake_preview.name="ActualLogansLake"
 		_visuals.add_child(_lake_preview)
 		_lake_preview.transform=lake_transform()
+		# K8: the trail's visuals may be standing behind him at the real lake (LogansLakeChamber.adopt_trail) - then a copy of that
+		# same lake would be a second lake and a second Logan beside the real ones. Built hidden; return_trail shows it.
+		if _visuals.get_parent() != self:
+			_lake_preview.visible = false
 	# The prebuilt room does not simulate: retry streamed Logan before copying.
 	if room.has_method("prepare_approach"):room.prepare_approach()
 	else:

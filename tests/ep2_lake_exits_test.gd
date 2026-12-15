@@ -145,7 +145,7 @@ func _fork_and_back(s: Ep2SessionRoot, trail: LakeTrailChamber, label: String) -
 	var t: float = 0.0
 	while t < LIMIT and s.get_active() == trail:
 		trail._look_yaw = wrapf(trail._travel_yaw + PI, -PI, PI)
-		trail.set_move_input(Vector2(trail._fork_side(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
+		trail.set_move_input(Vector2(trail.fork_steer(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
 		await _frame(s)
 		t += DT
 	var road: AuctionRoadChamber = s.get_active() as AuctionRoadChamber
@@ -233,7 +233,7 @@ func _fork_ride_onto_road(s: Ep2SessionRoot, trail: LakeTrailChamber) -> void:
 	var t: float = 0.0
 	while t < LIMIT and s.get_active() == trail:
 		trail._look_yaw = wrapf(trail._travel_yaw + PI, -PI, PI)
-		trail.set_move_input(Vector2(trail._fork_side(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
+		trail.set_move_input(Vector2(trail.fork_steer(), 1.0 if trail._route_s > Ep2LakeRoad.FORK_S + 1.5 else 0.0))
 		await _frame(s)
 		t += DT
 	check("onto the parked auction road from the fork (%.1f s)" % t, s.get_active() is AuctionRoadChamber)
