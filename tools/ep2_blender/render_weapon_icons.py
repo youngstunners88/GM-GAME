@@ -72,10 +72,13 @@ elif WHICH in ("borchardt", "sharps"):
         placed("src/episode2/extras/armory/borchardt_c93.glb", (0.0, 0.045, -0.083), 0.0, (1.527, 1.527, 1.527))
         placed(HAND, (0.0, -0.45, -0.157), TURN)
     else:
+        # FIX THE SHIT 4 J8 (founder 2026-12-14, circling the two gloves on the card: "Why!!!!!!! This is not the display!!!!"): the Sharps card
+        # shows the GUN ONLY - the two first-person gloves laid flat on its side read as hands painted onto the rifle - seen from the same
+        # raised three-quarter angle as the Winchester card.
         placed("src/episode2/extras/armory/sharps_scoped.glb", (0.0, 0.0, 0.0))
-        placed(HAND, (0.0, -0.277, -0.128), TURN, (0.6, 0.6, 0.6))
-        placed(HAND, (0.0, -0.29, 0.229), TURN, (0.6, 0.6, -0.6))
     cam_dir, ortho_k, tilt = Vector((1.0, 0.0, 0.12)), 1.30, True
+    if WHICH == "sharps":
+        cam_dir = Vector((1.6, 0.04, 0.42))      # the Winchester card's own view direction
 elif WHICH == "remington":
     load(os.path.join(ROOT, "src/episode2/assets/weapons/armory/golden_revolver_founder.glb"))
     # the founder hand-and-gun: muzzle toward -x in the file; the icon camera looks at its right flank so the muzzle is on the left, like the rifle's
