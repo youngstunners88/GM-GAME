@@ -75,7 +75,7 @@ func _ready() -> void:
 		var fam: String = String(mi.name).split("_")[2]
 		families[fam] = true
 		for si in mi.mesh.get_surface_count():
-			if not (src_mats.get(fam, {}) as Dictionary).has(mi.mesh.surface_get_material(si)):
+			if not _own(src_mats.get(fam, {}) as Dictionary, mi.mesh.surface_get_material(si)):
 				foreign.append(String(mi.name))
 				break
 		var local: Vector3 = xf.affine_inverse() * mi.global_position
@@ -119,3 +119,22 @@ func _finish(world: Node) -> void:
 	world.queue_free()
 	print("EP2_ARMORY_REAL_WEAPONS: ALL PASS" if failures == 0 else "EP2_ARMORY_REAL_WEAPONS: FAILED %d" % failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+## The gun's material is its founder GLB's own, or (2026-12-14, the Armory guns looked "transparent") that material's double-sided copy:
+## the same name, colour and texture, drawn from both sides. Compared by content, since the source GLB may have been reloaded since.
+func _own(mats: Dictionary, m: Material) -> bool:
+	if mats.has(m):
+		return true
+	var c := m as BaseMaterial3D
+	if c == null or c.cull_mode != BaseMaterial3D.CULL_DISABLED:
+		return false
+	for k in mats:
+		var s := k as BaseMaterial3D
+		if s == null or s.resource_name != c.resource_name or s.albedo_color != c.albedo_color:
+			continue
+		var ta: Texture2D = s.albedo_texture
+		var tb: Texture2D = c.albedo_texture
+		if (ta == null) == (tb == null) and (ta == null or ta.get_size() == tb.get_size()):
+			return true
+	return false
