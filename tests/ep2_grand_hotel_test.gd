@@ -155,8 +155,8 @@ func _calls() -> void:
 	ids.append_array(Ep2GrandHotel.WOMAN_UP_LINES)
 	for pool in Ep2GrandHotel.WOMAN_LINES:
 		ids.append_array(pool)
-	var missing: Array = ids.filter(func(id): return not Ep2TownVoiceBank.LINES.has(id))
-	check("every hotel line is in the town voice bank", missing.is_empty(), str(missing))
+	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
+	check("every hotel line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
 	var unready: Array = ids.filter(func(id): return Ep2TownVoiceBank.stream(id) == null)
 	if unready.is_empty():
 		var spoke: Array = h.lines_said.filter(func(id): return str(id).begins_with("hotel_w"))
@@ -292,7 +292,7 @@ func _parlour() -> void:
 	c._note(shot, true)
 	c._shop_open = true
 	c._close_shop()
-	check("...Rich lets him in on it as the counter closes (once)", a.company_revealed and Ep2TownVoiceBank.LINES.has(c.RICH_COMPANY_LINE))
+	check("...Rich lets him in on it as the counter closes (once)", a.company_revealed and _voice_planned(c.RICH_COMPANY_LINE))
 	var again: int = a.firearm(shot).reserve
 	a.purchase_firearm(shot, "btc")
 	check("...once per gun, never twice", a.firearm(shot).reserve == again)
@@ -322,5 +322,20 @@ func _parlour() -> void:
 	check("...and the guns he carries got their box", fresh.firearm(Ep2ArmoryState.WIN).reserve > win_before, "%d -> %d" % [win_before, fresh.firearm(Ep2ArmoryState.WIN).reserve])
 	var ids: Array = [Ep2GrandHotel.SCARLETT_HELLO, Ep2GrandHotel.DAISY_HELLO, Ep2GrandHotel.SCARLETT_OFFER, Ep2GrandHotel.SCARLETT_SHORT,
 		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_MORNING, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
-	var missing: Array = ids.filter(func(id): return not Ep2TownVoiceBank.LINES.has(id))
-	check("every parlour / reveal line is in the town voice bank", missing.is_empty(), str(missing))
+	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
+	check("every parlour / reveal line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
+	var silent: Array = ids.filter(func(id): return id != c.RICH_COMPANY_LINE and Ep2TownVoiceBank.stream(id) == null and not Ep2GrandHotel.LINE_TEXT.has(id))
+	check("...and the deal's lines without a take show as captions (never silent)", silent.is_empty(), str(silent))
+
+
+## In the bank (recorded) or in assets/town-audio.json lines_pending_rerecord (waiting for the ElevenLabs run).
+func _voice_planned(id: String) -> bool:
+	if Ep2TownVoiceBank.LINES.has(id):
+		return true
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town-audio.json"))
+	if not d is Dictionary:
+		return false
+	for r in d.get("lines_pending_rerecord", []):
+		if str(r.get("id", "")) == id:
+			return true
+	return false

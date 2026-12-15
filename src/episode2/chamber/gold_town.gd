@@ -315,6 +315,7 @@ var _shop_open: bool = false
 var _shop_bought: bool = false
 ## Rich's line letting Lil Blunt in on the Grand Hotel girls' favour (assets/town-audio.json), and the extra rounds this visit's guns got.
 const RICH_COMPANY_LINE := "town_rich_hotel_favour"
+const RICH_COMPANY_TEXT := "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation."
 var _company_visit_rounds: int = 0
 var _visit_reaction: String = ""                # Rich's one reaction to this visit's trade, spoken when the counter closes
 var _town_audio: Ep2TownSoundscape = null
@@ -1254,7 +1255,7 @@ func _close_shop() -> void:
 	# usual counter line, and the girls' boxes for whatever he bought this visit are shown.
 	if armory.company_deal and not armory.company_after_rich and not armory.company_revealed:
 		armory.company_revealed = true
-		_town_audio.queue_line(RICH_COMPANY_LINE)
+		_caption_line("RICH", RICH_COMPANY_TEXT)        # his recorded take once it exists (town_rich_hotel_favour), else a caption
 		if _hud != null:
 			_hud.toast("THE GRAND HOTEL GIRLS' FAVOUR: AN EXTRA BOX WITH EVERY GUN" + (" (+%d ROUNDS)" % _company_visit_rounds if _company_visit_rounds > 0 else ""), 3.2)
 		_company_visit_rounds = 0
@@ -3698,6 +3699,9 @@ func _tick_hotel(delta: float) -> void:
 		_hotel.armory = armory                     # the girls' deal is written to the session's armory state (saved with it)
 		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
 			_hotel.company_revealed_here.connect(_on_company_revealed)
+			_hotel.said_unrecorded.connect(func(who: String, text: String) -> void:
+				if _hud != null:
+					_hud.speech("%s: %s" % [who, text], Ep2Speech.read_seconds(text), false))
 	_hotel.tick(delta, _player_pos, _look_yaw)
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)

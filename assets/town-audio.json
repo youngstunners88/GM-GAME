@@ -1346,131 +1346,6 @@
       "speaker": "lil_blunt",
       "text": "The side door - they've got a wagon waiting out there!",
       "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w0_a",
-      "speaker": "lady",
-      "text": "Hey there, green stuff! Come on up and say hello!"
-    },
-    {
-      "id": "hotel_w0_b",
-      "speaker": "lady",
-      "text": "Ooh, look at those arms. Tip your hat, cowboy!"
-    },
-    {
-      "id": "hotel_w0_c",
-      "speaker": "lady",
-      "text": "Two Bitcoin a night, sugar. Worth every satoshi."
-    },
-    {
-      "id": "hotel_w0_up",
-      "speaker": "lady",
-      "text": "Well, look who found the stairs! Hello, handsome."
-    },
-    {
-      "id": "hotel_w1_a",
-      "speaker": "dressmaker",
-      "text": "Well, aren't you the freshest thing in town!"
-    },
-    {
-      "id": "hotel_w1_b",
-      "speaker": "dressmaker",
-      "text": "Don't be shy, honey. The door's wide open!"
-    },
-    {
-      "id": "hotel_w1_c",
-      "speaker": "dressmaker",
-      "text": "Best view in the whole gold rush is right up here, darlin'."
-    },
-    {
-      "id": "hotel_w1_up",
-      "speaker": "dressmaker",
-      "text": "Careful, sweetheart. You'll make the other girls jealous."
-    },
-    {
-      "id": "hotel_w2_a",
-      "speaker": "hotel_belle",
-      "text": "Yoo-hoo! Over here, handsome!"
-    },
-    {
-      "id": "hotel_w2_b",
-      "speaker": "hotel_belle",
-      "text": "You look like you could use a soft bed, cowboy."
-    },
-    {
-      "id": "hotel_w2_c",
-      "speaker": "hotel_belle",
-      "text": "Come back when you strike it rich, green bean!"
-    },
-    {
-      "id": "hotel_w2_up",
-      "speaker": "hotel_belle",
-      "text": "Ooh, he's shy. Isn't that sweet?"
-    },
-    {
-      "id": "hotel_clerk_greet",
-      "speaker": "grandmother",
-      "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night."
-    },
-    {
-      "id": "hotel_clerk_paid",
-      "speaker": "grandmother",
-      "text": "Room two, top of the stairs. Sleep well, dear."
-    },
-    {
-      "id": "hotel_clerk_short",
-      "speaker": "grandmother",
-      "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short."
-    },
-    {
-      "id": "hotel_doorman",
-      "speaker": "rancher",
-      "text": "Evening, friend. The Grand Hotel's open. Mind the step."
-    },
-    {
-      "id": "hotel_scarlett_hello",
-      "speaker": "scarlett",
-      "text": "Well, hello, handsome. Lost your way up here, or did you find it?"
-    },
-    {
-      "id": "hotel_daisy_hello",
-      "speaker": "daisy",
-      "text": "Ooh, Scarlett, he's even cuter up close!"
-    },
-    {
-      "id": "hotel_scarlett_offer",
-      "speaker": "scarlett",
-      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise."
-    },
-    {
-      "id": "hotel_scarlett_short",
-      "speaker": "scarlett",
-      "text": "No coin, no company, sugar. Come back when that purse is fatter."
-    },
-    {
-      "id": "hotel_daisy_paid",
-      "speaker": "daisy",
-      "text": "Shut the door, honey. The night's young."
-    },
-    {
-      "id": "hotel_daisy_morning",
-      "speaker": "daisy",
-      "text": "Mornin', cowboy. Say hello to Rich and Utah for us."
-    },
-    {
-      "id": "hotel_scarlett_after",
-      "speaker": "scarlett",
-      "text": "Back already, green stuff? The lamp's still lit."
-    },
-    {
-      "id": "hotel_clerk_secret",
-      "speaker": "grandmother",
-      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry."
-    },
-    {
-      "id": "town_rich_hotel_favour",
-      "speaker": "rich",
-      "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation."
     }
   ],
   "greetings": {
@@ -1794,5 +1669,132 @@
       "prompt": "A man lifts a heavy glass of whiskey, takes one long satisfying swallow and sets the glass back down on a wooden bar with a soft knock and a relaxed breath. Close realistic foley, no words, no music."
     }
   ],
-  "lines_pending_rerecord": []
+  "lines_pending_rerecord": [
+    {
+      "id": "hotel_w0_a",
+      "speaker": "lady",
+      "text": "Hey there, green stuff! Come on up and say hello!"
+    },
+    {
+      "id": "hotel_w0_b",
+      "speaker": "lady",
+      "text": "Ooh, look at those arms. Tip your hat, cowboy!"
+    },
+    {
+      "id": "hotel_w0_c",
+      "speaker": "lady",
+      "text": "Two Bitcoin a night, sugar. Worth every satoshi."
+    },
+    {
+      "id": "hotel_w0_up",
+      "speaker": "lady",
+      "text": "Well, look who found the stairs! Hello, handsome."
+    },
+    {
+      "id": "hotel_w1_a",
+      "speaker": "dressmaker",
+      "text": "Well, aren't you the freshest thing in town!"
+    },
+    {
+      "id": "hotel_w1_b",
+      "speaker": "dressmaker",
+      "text": "Don't be shy, honey. The door's wide open!"
+    },
+    {
+      "id": "hotel_w1_c",
+      "speaker": "dressmaker",
+      "text": "Best view in the whole gold rush is right up here, darlin'."
+    },
+    {
+      "id": "hotel_w1_up",
+      "speaker": "dressmaker",
+      "text": "Careful, sweetheart. You'll make the other girls jealous."
+    },
+    {
+      "id": "hotel_w2_a",
+      "speaker": "hotel_belle",
+      "text": "Yoo-hoo! Over here, handsome!"
+    },
+    {
+      "id": "hotel_w2_b",
+      "speaker": "hotel_belle",
+      "text": "You look like you could use a soft bed, cowboy."
+    },
+    {
+      "id": "hotel_w2_c",
+      "speaker": "hotel_belle",
+      "text": "Come back when you strike it rich, green bean!"
+    },
+    {
+      "id": "hotel_w2_up",
+      "speaker": "hotel_belle",
+      "text": "Ooh, he's shy. Isn't that sweet?"
+    },
+    {
+      "id": "hotel_clerk_greet",
+      "speaker": "grandmother",
+      "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night."
+    },
+    {
+      "id": "hotel_clerk_paid",
+      "speaker": "grandmother",
+      "text": "Room two, top of the stairs. Sleep well, dear."
+    },
+    {
+      "id": "hotel_clerk_short",
+      "speaker": "grandmother",
+      "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short."
+    },
+    {
+      "id": "hotel_doorman",
+      "speaker": "rancher",
+      "text": "Evening, friend. The Grand Hotel's open. Mind the step."
+    },
+    {
+      "id": "hotel_scarlett_hello",
+      "speaker": "scarlett",
+      "text": "Well, hello, handsome. Lost your way up here, or did you find it?"
+    },
+    {
+      "id": "hotel_daisy_hello",
+      "speaker": "daisy",
+      "text": "Ooh, Scarlett, he's even cuter up close!"
+    },
+    {
+      "id": "hotel_scarlett_offer",
+      "speaker": "scarlett",
+      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise."
+    },
+    {
+      "id": "hotel_scarlett_short",
+      "speaker": "scarlett",
+      "text": "No coin, no company, sugar. Come back when that purse is fatter."
+    },
+    {
+      "id": "hotel_daisy_paid",
+      "speaker": "daisy",
+      "text": "Shut the door, honey. The night's young."
+    },
+    {
+      "id": "hotel_daisy_morning",
+      "speaker": "daisy",
+      "text": "Mornin', cowboy. Say hello to Rich and Utah for us."
+    },
+    {
+      "id": "hotel_scarlett_after",
+      "speaker": "scarlett",
+      "text": "Back already, green stuff? The lamp's still lit."
+    },
+    {
+      "id": "hotel_clerk_secret",
+      "speaker": "grandmother",
+      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry."
+    },
+    {
+      "id": "town_rich_hotel_favour",
+      "speaker": "rich",
+      "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation."
+    }
+  ],
+  "note_pending_hotel": "2026-12-15: the Grand Hotel's 25 lines (hotel_*, town_rich_hotel_favour) wait here until ElevenLabs records them (no key in the session): move them back into `lines` and run generate-town-audio.mjs --generate --speakers lady,dressmaker,hotel_belle,grandmother,rancher,scarlett,daisy,rich. Until then the window women whistle and the deal's lines show as captions."
 }
