@@ -46,7 +46,7 @@ const LAYOUT: Array = [
 ## Kit piece -> [width, depth, door half-width (0 = shut), door open]
 const FOOTPRINT: Dictionary = {
 	"Bldg_Certificates": [8.0, 9.0, 0.75], "Bldg_Saloon": [12.0, 12.0, 0.95], "Bldg_Treasury": [10.0, 12.0, 0.0], "Bldg_A": [7.0, 8.0, 0.75],
-	"Bldg_B": [8.0, 9.0, 0.75], "Bldg_C": [6.0, 8.0, 0.75], "Bldg_D": [9.0, 9.0, 0.0], "Bldg_E": [7.0, 8.0, 0.0], "Bldg_F": [8.0, 9.0, 0.0],
+	"Bldg_B": [8.0, 9.0, 0.75], "Bldg_C": [6.0, 8.0, 0.75], "Bldg_D": [9.0, 9.0, 0.0], "Bldg_E": [7.0, 8.0, 0.0], "Bldg_F": [8.0, 9.0, 0.75],
 	"Church": [8.0, 14.0, 0.0],
 	"Bldg_Armory": [8.0, 9.0, 0.7],
 	"Bldg_Armory2": [10.0, 12.0, 1.0],      # the two-storey Armory (streamed extras): double door 2 m wide
@@ -61,7 +61,8 @@ const FOOTPRINT: Dictionary = {
 const WALKIN_SHOPS: Dictionary = {"Bldg_A": ["general", Vector3(1.2, 0.0, -4.0)], "Bldg_B": ["hotel", Vector3(-1.4, 0.0, -5.4)],
 	"Bldg_C": ["assay", Vector3(0.0, 0.0, -3.8)], "Bldg_Saloon": ["saloon", Vector3(-1.0, 0.0, -9.0)]}
 ## The shops that only open with the streamed kit (the saloon is always open: the story walks in through its batwings).
-const KIT2_SHOPS := ["Bldg_A", "Bldg_B", "Bldg_C"]
+## FIX THE SHIT 4 J4: Bldg_F is the Grand Hotel (Ep2GrandHotel) - open, like these, only in the streamed kit (the fallback is the shut RESERVE).
+const KIT2_SHOPS := ["Bldg_A", "Bldg_B", "Bldg_C", "Bldg_F"]
 ## THE SALOON'S DRINKERS (founder 2026-10-24: "sitting and drinking in the saloon as well as the balcony above"). Table chairs (the same
 ## three tables _furnish sets, three chairs each) and two chairs on the balcony; skill ep2-saloon-drinkers. Saloon-local positions.
 const SALOON_TABLES: Array = [Vector3(-3.2, 0.0, -3.6), Vector3(3.6, 0.0, -3.0), Vector3(3.8, 0.0, -6.8)]
@@ -477,14 +478,17 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	_balcony_furniture(root, kit)                       # two chairs and a little table on the saloon's balcony (its drinkers sit there)
 	# the side ladder up to that balcony (founder 2026-11-21: a ladder on the outside, not an interior stair; skill ep2-saloon-roof-access)
 	var ladder: Node3D = SALOON_LADDER.build(root, saloon_copy, props)
+	var hotel: Ep2GrandHotel = null
 	if interiors:
 		_furnish(root, kit, a2, props)
+		if kit_v2:
+			hotel = Ep2GrandHotel.build(root, kit, props)      # FIX THE SHIT 4 J4: the Grand Hotel's room, doors and lamps
 	kit.free()
 	if a2 != null:
 		a2.free()
 	if jl != null:
 		jl.free()
-	return {"walls": walls, "props": props, "doors": doors, "ladder": ladder}
+	return {"walls": walls, "props": props, "doors": doors, "ladder": ladder, "hotel": hotel}
 
 
 ## The saloon's batwings as real hinged leaves (Ep2SwingDoor, founder 2026-11-05: "saloon doors don't swing; characters walk straight
@@ -937,6 +941,10 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		["Bldg_A", "Gen_FloorGoods", Vector3(-1.88, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Desk", Vector3(-1.4, 0.0, -5.4), 0.0], ["Bldg_B", "Hotel_Stairs", Vector3(2.95, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Lounge", Vector3(-2.3, 0.0, -2.1), PI * 0.5],
+		# FIX THE SHIT 4 J4: the Grand Hotel (Bldg_F) - the same desk, stair and lounge (its upper floor is the building's own
+		# storey, laid by Ep2GrandHotel.build, not a fitting)
+		["Bldg_F", "Hotel_Desk", Ep2GrandHotel.DESK_AT, 0.0], ["Bldg_F", "Hotel_Stairs", Ep2GrandHotel.STAIR_AT, 0.0],
+		["Bldg_F", "Hotel_Lounge", Ep2GrandHotel.LOUNGE_AT, PI * 0.5],
 		["Bldg_C", "Assay_Counter", Vector3(0.0, 0.0, -3.8), 0.0], ["Bldg_C", "Assay_Furnace", Vector3(-1.85, 0.0, -6.7), 0.0],
 		["Bldg_C", "Assay_Shelves", Vector3(1.4, 0.0, -7.42), 0.0],
 		["Bldg_Armory", "Arm_Counter", Vector3(0.6, 0.0, -4.4), 0.0], ["Bldg_Armory", "Arm_Rack", Vector3(-3.4, 0.0, -7.4), PI * 0.5],
@@ -958,7 +966,7 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		n.transform = xf
 		n.name = nm
 		root.add_child(n)
-		if str(rm[0]) in WALKIN_SHOPS:
+		if str(rm[0]) in WALKIN_SHOPS or str(rm[0]) == "Bldg_F":
 			_texture_dark_wood(n)          # the shops' counters, shelves and furniture in real grain, like the jail's
 	var chair: Node3D = kit.find_child("Bar_Chair", true, false) as Node3D
 	if chair != null:

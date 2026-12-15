@@ -1,0 +1,504 @@
+class_name Ep2GrandHotel
+extends Node3D
+## THE GRAND HOTEL (FIX THE SHIT 4 J4, founder 2026-12-14: "turn the reserve into a hotel"; skill ep2-reserve-hotel). Bldg_F, beside
+## AUCTIONS, used to be a shut RESERVE front. In the streamed town kit (town_kit2, tools/ep2_blender/build_town_kit.py) it now has:
+##   - a GRAND HOTEL board, an open front door into a lobby, and the three upper front windows with their lower sashes pushed up,
+##   - the kit's Hotel_Desk, Hotel_Stairs and Hotel_Lounge in the lobby, and GHotel_Upper: an upper floor at y 3.6 with a stairwell,
+##     a gallery rail and a wallpapered partition with two room doors (Ep2GoldTown._furnish places them),
+## and this node adds what lives in it:
+##   - three women at the three upper windows (the ones he circled): plumes, a fan, idle at the sill; within NOTICE_R of the windows, out
+##     front and looking up at the building, each one waves, whistles or blows a kiss (a cooldown each and one for the three, no spam),
+##     and their heads follow him (Ep2HeadTrack) while he is in range,
+##   - a doorman on the porch beside the open door (greets him once per approach) and a receptionist behind the desk,
+##   - the room: at the desk [E] takes Room 2 for ROOM_BTC (2 BTC) from GameManager's purse. Not taking it costs nothing and nothing is
+##     forced: there is no menu, he just walks on. Short of BTC she shakes her head and the toast says what a room costs and what he has.
+##     Paid, the room door swings open; at the bed [E] he sleeps the night: a full heal and a save (Q-J4 default), no fade, no wait.
+##   - the stairs and the upper floor as places he really walks: floor heights (floor_y) and walls per storey (collide).
+## Everything is in Bldg_F's own frame (front plane z = 0, +z toward the street; Ep2GoldTown.building_xform).
+
+const PIECE := "Bldg_F"
+const PROPS_GLB := "res://src/episode2/extras/town/grand_hotel_props.glb"
+const AUDIO := "res://src/episode2/extras/audio/town/"
+const PEOPLE := "res://src/episode2/extras/people/"
+## The price of a night (BTC) - Q-J4 default.
+const ROOM_BTC := 2
+## The upper floor's top (GHotel_Upper) and the stair (Hotel_Stairs at STAIR_AT: 14 treads, 0.25 rise x 0.3 run, rising along -z).
+const FLOOR_UP := 3.6
+const STAIR_AT := Vector3(2.95, 0.0, -0.9)
+const STAIR_X := Vector2(2.35, 3.86)             # the strip he climbs in (between the gallery side and the outer wall)
+const STAIR_Z := Vector2(-5.3, -0.9)             # bottom of the first tread .. the top landing
+const WELL_FRONT_Z := -1.89                       # the gallery rail across the front of the stairwell
+const PARTITION_Z := -6.0
+const DOOR_A_X := -1.9                            # Room 1 (taken: its door stays shut)
+const DOOR_B_X := 2.95                            # Room 2 (his, once paid)
+const DOOR_HALF := 0.46
+const IW := 3.86                                  # the walls' inner faces (x = +-IW, z = -0.14 .. -8.86)
+const DESK_AT := Vector3(-1.3, 0.0, -6.6)         # Hotel_Desk (2.4 x 0.7, key board behind)
+const CUSTOMER := Vector3(-1.3, 0.0, -5.75)       # where a guest stands at the desk
+const LOUNGE_AT := Vector3(-2.7, 0.0, -2.4)
+## The three upper windows he circled (x of each window's middle): tall sashes, sill at SILL_Y (0.83 m over the floor), middle at WINDOW_Y.
+## Each woman stands a step back from hers, showing from the waist up.
+const WINDOWS: Array = [-2.9, 0.0, 2.9]
+const WOMAN_Z := -0.3
+## A low carpeted window step under each woman (a window seat's riser): with it she leans on the sill with her head and shoulders in the
+## open sash, so from the street she reads as a person at the window, not a head at its bottom edge.
+const WINDOW_STEP := 0.22
+const SILL_Y := 4.425
+const WINDOW_Y := 5.375
+## [model, height, plume tint, holds a fan]
+const WOMEN: Array = [
+	["townswoman_lady", 1.66, Color(0.86, 0.12, 0.30), true],
+	["townswoman_dressmaker", 1.64, Color(0.48, 0.16, 0.66), false],
+	["townswoman_lady", 1.64, Color(0.10, 0.62, 0.60), false],
+]
+const DOORMAN_AT := Vector3(1.3, 0.44, 0.75)
+const CLERK_AT := Vector3(-1.0, 0.0, -7.3)
+## Room 2's furniture (GLB groups in PROPS_GLB), local positions and yaw. The room is x 0.06..3.86, z -6.06..-8.86, its door at x 2.95:
+## the bed's head against the back wall, the washstand, the lamp on it, the trunk and a chair along the wall between the rooms, and a
+## clear way from the door round the bed's foot to its side (BED_SPOT).
+const ROOM_PROPS: Array = [
+	["Bed", Vector3(2.6, FLOOR_UP, -7.83), 0.0],
+	["Washstand", Vector3(0.4, FLOOR_UP, -7.3), PI * 0.5],
+	["Lamp", Vector3(0.4, FLOOR_UP + 0.82, -7.62), 0.0],
+	["Trunk", Vector3(0.55, FLOOR_UP, -8.4), PI * 0.5],
+	["Chair", Vector3(0.55, FLOOR_UP, -6.4), PI * 0.5],
+]
+## Their footprints for collision: [local position, radius].
+const ROOM_SOLIDS: Array = [
+	[Vector3(2.6, 0, -7.38), 0.72], [Vector3(2.6, 0, -8.3), 0.72], [Vector3(0.4, 0, -7.3), 0.5], [Vector3(0.55, 0, -8.4), 0.5],
+	[Vector3(0.55, 0, -6.4), 0.3],
+]
+const BED_SPOT := Vector3(1.45, FLOOR_UP, -7.5)   # where he stands to lie down (the bed's side)
+## Noticing him: within this of a window, out front (local z > 0), and looking at the building (his view within NOTICE_CONE of it).
+const NOTICE_R := 25.0
+const NOTICE_CONE := deg_to_rad(55.0)
+const CALL_COOLDOWN := Vector2(9.0, 15.0)         # one woman's gap between calls (random in this range)
+const ANY_CALL_GAP := 2.6                         # at least this between any two women's calls
+const TRACK_R := 32.0
+
+var women: Array = []                             # [{folk, look, window, cd, gesture}]
+var doorman: Ep2TownFolk = null
+var clerk: Ep2TownFolk = null
+var door_b: Node3D = null
+var door_a: Node3D = null
+## Nights paid and not yet slept (a night is ROOM_BTC); the room's door stands open while one is paid or he is inside.
+var nights_paid: int = 0
+var nights_slept: int = 0
+var calls_made: int = 0
+var level: int = 0                                # 0 the street / lobby, 1 the upper floor (the stair decides)
+var _xf: Transform3D = Transform3D.IDENTITY
+var _inv: Transform3D = Transform3D.IDENTITY
+var _pending: Array = []
+var _door_open: float = 0.0
+var _any_call: float = 0.0
+var _doorman_greeted: bool = false
+var _clerk_greeted: bool = false
+var _rng := RandomNumberGenerator.new()
+var _audio: AudioStreamPlayer3D = null
+var _bell: AudioStreamPlayer3D = null
+var _upper_walls: Array = []
+var _ground_walls: Array = []
+
+
+## Add the hotel's room furniture, room doors and lamps to `parent`; null when the streamed kit is not the one drawn (the fallback kit's
+## Bldg_F is still the shut RESERVE front). `props_out` gets the lobby's collision circles (the street's prop list).
+static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHotel:
+	if kit == null or kit.find_child("GHotel_Upper", true, false) == null or Ep2GoldTown.entry(PIECE).is_empty():
+		return null
+	var h := Ep2GrandHotel.new()
+	h.name = "GrandHotel"
+	h._xf = Ep2GoldTown.building_xform(Ep2GoldTown.entry(PIECE))
+	h._inv = h._xf.affine_inverse()
+	parent.add_child(h)
+	h.transform = h._xf
+	h._rng.seed = 1214
+	var upper: Node3D = (kit.find_child("GHotel_Upper", true, false) as Node3D).duplicate() as Node3D
+	upper.name = "UpperStorey"            # the hotel's own first floor: slabs, gallery rail, corridor wall and room doors' frames
+	upper.transform = Transform3D.IDENTITY
+	h.add_child(upper)
+	Ep2GoldTown._texture_dark_wood(upper)
+	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
+	if door_src != null:
+		h.door_a = h._hinge(door_src, DOOR_A_X, false)
+		h.door_b = h._hinge(door_src, DOOR_B_X, true)
+	h._furnish_room()
+	h._window_steps()
+	h._lamps()
+	h._build_walls()
+	for c in [[DESK_AT + Vector3(-0.75, 0, 0), 0.45], [DESK_AT + Vector3(0.0, 0, 0), 0.45], [DESK_AT + Vector3(0.75, 0, 0), 0.45],
+			[LOUNGE_AT, 0.85], [DOORMAN_AT, 0.36], [CLERK_AT, 0.36]]:
+		var w: Vector3 = h._xf * (c[0] as Vector3)
+		props_out.append([Vector2(w.x, w.z), float(c[1])])
+	return h
+
+
+## A room door leaf on its hinge. `right_hinge`: hung on the +x jamb (Room 2's, beside the outer wall), so it swings into the room flat
+## against that wall and leaves the way to the bed clear.
+func _hinge(src: Node3D, door_x: float, right_hinge: bool) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = "RoomDoor_%s" % ("B" if door_x == DOOR_B_X else "A")
+	pivot.position = Vector3(door_x + (DOOR_HALF - 0.01 if right_hinge else -DOOR_HALF + 0.01), FLOOR_UP, PARTITION_Z)
+	add_child(pivot)
+	var leaf: Node3D = src.duplicate() as Node3D
+	leaf.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) if right_hinge else Transform3D.IDENTITY
+	pivot.add_child(leaf)
+	Ep2GoldTown._texture_dark_wood(leaf)
+	return pivot
+
+
+func _furnish_room() -> void:
+	if not ResourceLoader.exists(PROPS_GLB):
+		return
+	var src: Node3D = (load(PROPS_GLB) as PackedScene).instantiate() as Node3D
+	for row in ROOM_PROPS:
+		var g: Node3D = src.find_child(str(row[0]), true, false) as Node3D
+		if g == null:
+			continue
+		var n: Node3D = g.duplicate() as Node3D
+		n.name = "Room_" + str(row[0])
+		n.transform = Transform3D(Basis(Vector3.UP, float(row[2])), row[1])
+		add_child(n)
+	# the plumes and the fan the women wear: kept, unparented, for _spawn_woman
+	for k in ["Plume", "Fan"]:
+		var g2: Node3D = src.find_child(k, true, false) as Node3D
+		if g2 != null:
+			var keep: Node3D = g2.duplicate() as Node3D
+			keep.name = "Src_" + k
+			keep.visible = false
+			add_child(keep)
+	src.free()
+
+
+func _window_steps() -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.42, 0.13, 0.10)
+	m.roughness = 1.0
+	for x in WINDOWS:
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.0, WINDOW_STEP, 0.62)
+		b.mesh = bm
+		b.material_override = m
+		b.position = Vector3(float(x), FLOOR_UP + WINDOW_STEP * 0.5, -0.14 - 0.31)
+		b.name = "WindowStep"
+		add_child(b)
+
+
+func _lamps() -> void:
+	for l in [[Vector3(-0.6, 3.0, -4.0), 5.0, 1.1], [Vector3(-0.5, FLOOR_UP + 2.6, -2.6), 5.5, 1.25], [Vector3(1.9, FLOOR_UP + 2.4, -7.4), 3.6, 0.9]]:
+		var o := OmniLight3D.new()
+		o.position = l[0]
+		o.omni_range = float(l[1])
+		o.light_energy = float(l[2])
+		o.light_color = Color(1.0, 0.78, 0.5)
+		o.shadow_enabled = false
+		add_child(o)
+
+
+# --- where he walks ----------------------------------------------------------------------------------------------------------------
+
+## Local segments (Vector2 x, z pairs) -> world [Vector2, Vector2].
+func _seg(a: Vector2, b: Vector2) -> Array:
+	var wa: Vector3 = _xf * Vector3(a.x, 0.0, a.y)
+	var wb: Vector3 = _xf * Vector3(b.x, 0.0, b.y)
+	return [Vector2(wa.x, wa.z), Vector2(wb.x, wb.z)]
+
+
+func _build_walls() -> void:
+	# the street storey: the stair's side and the back of the space under it (the building's own walls are the town's)
+	_ground_walls = [_seg(Vector2(STAIR_X.x, STAIR_Z.y - 0.14), Vector2(STAIR_X.x, STAIR_Z.x)), _seg(Vector2(STAIR_X.x, STAIR_Z.x), Vector2(IW, STAIR_Z.x))]
+	# the upper storey: four outer walls (no door: the front is the windows' wall), the gallery rail round the well, the partition with its
+	# doors (Room 2's gap is added while its door is open), the wall between the rooms
+	_upper_walls = [
+		_seg(Vector2(-IW, -0.14), Vector2(IW, -0.14)), _seg(Vector2(-IW, -0.14), Vector2(-IW, -8.86)), _seg(Vector2(IW, -0.14), Vector2(IW, -8.86)),
+		_seg(Vector2(-IW, -8.86), Vector2(IW, -8.86)),
+		_seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(IW, WELL_FRONT_Z)), _seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(STAIR_X.x, STAIR_Z.x)),
+		_seg(Vector2(-IW, PARTITION_Z), Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z)),
+		_seg(Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z)),
+		_seg(Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z), Vector2(IW, PARTITION_Z)),
+		_seg(Vector2(0.0, PARTITION_Z), Vector2(0.0, -8.86)),
+	]
+
+
+func local_of(world: Vector3) -> Vector3:
+	return _inv * world
+
+
+func world_of(local: Vector3) -> Vector3:
+	return _xf * local
+
+
+## On the stair's strip (either storey): x between the gallery side and the outer wall, z between the first tread and the landing.
+func on_stair(world: Vector3) -> bool:
+	var l: Vector3 = _inv * world
+	return l.x > STAIR_X.x and l.x < IW and l.z < STAIR_Z.y and l.z > STAIR_Z.x
+
+
+## The tread height under a point of the stair strip: first tread (0.23 up) at z -1.2, then 0.25 up every 0.3 m, up to the floor.
+static func stair_y(local_z: float) -> float:
+	return clampf(0.23 + (-1.2 - local_z) / 0.3 * 0.25, 0.0, FLOOR_UP)
+
+
+## True while `world` is inside the hotel's walls (either storey).
+func inside(world: Vector3) -> bool:
+	var l: Vector3 = _inv * world
+	return absf(l.x) < IW + 0.05 and l.z < 0.05 and l.z > -8.9
+
+
+## What his boots stand on at `world`, given the storey he is on, and the storey he is on after this step.
+func floor_y(world: Vector3) -> float:
+	var l: Vector3 = _inv * world
+	if on_stair(world):
+		var y: float = stair_y(l.z)
+		level = 1 if y > 1.8 else 0
+		return y
+	if level == 1 and inside(world):
+		return FLOOR_UP
+	level = 0
+	return 0.0
+
+
+func upstairs() -> bool:
+	return level == 1
+
+
+## Push a body of radius r out of the upper storey's walls and furniture (the town's ground walls do not reach up here).
+func collide_up(p: Vector3, r: float = 0.3) -> Vector3:
+	var walls: Array = _upper_walls.duplicate()
+	if _door_open < 0.6:
+		walls.append(_seg(Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z)))
+	walls.append(_seg(Vector2(DOOR_A_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z)))
+	var props: Array = []
+	for row in ROOM_SOLIDS:
+		var w: Vector3 = _xf * (row[0] as Vector3)
+		props.append([Vector2(w.x, w.z), float(row[1])])
+	for wm in women:
+		var fp: Vector3 = (wm.folk as Node3D).global_position
+		props.append([Vector2(fp.x, fp.z), 0.34])
+	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), r, walls, props)
+	return Vector3(c.x, p.y, c.y)
+
+
+## The street storey's extra walls (the stair's side, the space under it): added to the town's own collision while he is downstairs.
+func collide_ground(p: Vector3, r: float = 0.3) -> Vector3:
+	var l: Vector3 = _inv * p
+	if l.z > 0.6 or l.z < -9.2 or absf(l.x) > IW + 0.6:
+		return p
+	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), r, _ground_walls, [])
+	return Vector3(c.x, p.y, c.y)
+
+
+# --- the people ---------------------------------------------------------------------------------------------------------------------
+
+## Queue the women, the doorman and the receptionist; tick() makes one a frame (no stall while the town builds).
+func start_people() -> void:
+	if not _pending.is_empty() or not women.is_empty():
+		return
+	for i in WOMEN.size():
+		_pending.append(["woman", i])
+	_pending.append(["doorman", 0])
+	_pending.append(["clerk", 0])
+	_audio = AudioStreamPlayer3D.new()
+	_audio.unit_size = 9.0
+	_audio.max_distance = 60.0
+	_audio.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	add_child(_audio)
+	_bell = AudioStreamPlayer3D.new()
+	_bell.unit_size = 4.0
+	_bell.position = DESK_AT + Vector3(0.55, 1.15, 0.12)
+	_bell.bus = _audio.bus
+	add_child(_bell)
+
+
+## Make everyone queued right now (tests and captures).
+func spawn_all() -> void:
+	while not _pending.is_empty():
+		_spawn_next()
+
+
+func _spawn_next() -> void:
+	var job: Array = _pending.pop_front()
+	match str(job[0]):
+		"woman":
+			_spawn_woman(int(job[1]))
+		"doorman":
+			doorman = _person(Ep2AuctionHouse.doorman_model() if Ep2AuctionHouse.doorman_model().begins_with("res://") else PEOPLE + Ep2AuctionHouse.doorman_model() + ".glb",
+				DOORMAN_AT, 1.82)
+			doorman.name = "Doorman"
+			doorman.face_yaw(0.0)
+		"clerk":
+			clerk = _person(PEOPLE + "townswoman_grandmother.glb", CLERK_AT, 1.6)
+			clerk.name = "Receptionist"
+			clerk.face_yaw(0.0)
+
+
+func _person(path: String, at: Vector3, height: float) -> Ep2TownFolk:
+	var f := Ep2TownFolk.new()
+	f.looping_clips.assign(["Idle", "Talk", "Observe", "DanceA", "DanceB"])
+	f.use_height = true
+	add_child(f)
+	f.setup(path, height, Color(0.45, 0.25, 0.3))
+	f.place(at)
+	return f
+
+
+func _spawn_woman(i: int) -> void:
+	var row: Array = WOMEN[i]
+	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", Vector3(float(WINDOWS[i]), FLOOR_UP + WINDOW_STEP, WOMAN_Z), float(row[1]))
+	f.name = "WindowWoman%d" % i
+	f.face_yaw(0.0)                                  # out of the window, toward the street
+	var look := Ep2HeadTrack.new()
+	look.name = "HeadTrack"
+	for sk in f.find_children("*", "Skeleton3D", true, false):
+		(sk as Skeleton3D).add_child(look)
+		break
+	var plume_src: Node3D = find_child("Src_Plume", false, false) as Node3D
+	if plume_src != null:
+		var plume: Node3D = plume_src.duplicate() as Node3D
+		plume.name = "Plume"
+		plume.visible = true
+		_tint(plume, row[2])
+		f.attach_prop(plume, "Head", Vector3(0.05, 0.12, -0.02), Vector3(0, 0, -18))
+	if bool(row[3]):
+		var fan_src: Node3D = find_child("Src_Fan", false, false) as Node3D
+		if fan_src != null:
+			var fan: Node3D = fan_src.duplicate() as Node3D
+			fan.name = "Fan"
+			fan.visible = true
+			_tint(fan, (row[2] as Color).lightened(0.35))
+			f.attach_prop(fan, "RightHand", Vector3(0.0, 0.08, 0.04), Vector3(0, 90, 0))
+	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false})
+
+
+static func _tint(n: Node3D, c: Color) -> void:
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = c
+		m.roughness = 0.85
+		(mi as MeshInstance3D).material_override = m
+
+
+## Every frame (the town chamber): one queued person made, the women watch and call, the doorman and the clerk greet, the door swings.
+func tick(delta: float, player: Vector3, look_yaw: float) -> void:
+	if not _pending.is_empty():
+		_spawn_next()
+	_any_call = maxf(0.0, _any_call - delta)
+	var l: Vector3 = _inv * player
+	var eye: Vector3 = player + Vector3(0, 1.6, 0)
+	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
+	for wm in women:
+		var f: Ep2TownFolk = wm.folk
+		var win: Vector3 = _xf * Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.0)
+		var d: float = win.distance_to(eye)
+		var look: Ep2HeadTrack = wm.look
+		var up_here: bool = level == 1 and inside(player)
+		look.tracking = d < TRACK_R and (l.z > -0.2 or up_here)
+		look.target_world = eye
+		look.body_forward = f.global_transform.basis.z
+		if up_here:
+			f.face_point(player)                       # he came up: she turns round from the window to him
+		else:
+			f.face_yaw(0.0)
+		wm.cd = maxf(0.0, float(wm.cd) - delta)
+		var to_win: Vector3 = (win - eye)
+		var flat := Vector3(to_win.x, 0.0, to_win.z)
+		var seen: bool = flat.length() > 0.1 and view.angle_to(flat.normalized()) < NOTICE_CONE
+		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
+		if notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
+			_call(wm)
+		f.step(delta)
+	if doorman != null:
+		var near_door: bool = l.z > -0.5 and l.z < 9.0 and absf(l.x) < 6.0 and level == 0
+		if near_door:
+			doorman.face_point(player)
+			if not _doorman_greeted:
+				_doorman_greeted = doorman.gesture("Greet")
+		else:
+			doorman.face_yaw(0.0)
+			if l.z > 12.0 or absf(l.x) > 10.0:
+				_doorman_greeted = false
+		doorman.step(delta)
+	if clerk != null:
+		var in_lobby: bool = level == 0 and inside(player)
+		if in_lobby:
+			clerk.face_point(player)
+		else:
+			clerk.face_yaw(0.0)
+		if in_lobby and not _clerk_greeted:
+			_clerk_greeted = clerk.gesture("Greet")
+		elif not inside(player):
+			_clerk_greeted = false
+		clerk.step(delta)
+	# Room 2's door: open while a night is paid or he is in the room (never shuts him in)
+	var in_room: bool = level == 1 and l.z < PARTITION_Z and l.x > 0.0 and inside(player)
+	var want: float = 1.0 if nights_paid > 0 or in_room else 0.0
+	_door_open = move_toward(_door_open, want, delta / 0.9)
+	if door_b != null:
+		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
+
+
+## One woman calls to him: a wave, a cheer or a clap, with a wolf whistle or a blown kiss.
+func _call(wm: Dictionary) -> void:
+	var f: Ep2TownFolk = wm.folk
+	var pick: int = _rng.randi_range(0, 3)
+	f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
+	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
+	if _audio != null and ResourceLoader.exists(AUDIO + snd):
+		_audio.stream = load(AUDIO + snd)
+		_audio.position = Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.2)
+		_audio.play()
+	wm.cd = _rng.randf_range(CALL_COOLDOWN.x, CALL_COOLDOWN.y)
+	_any_call = ANY_CALL_GAP
+	calls_made += 1
+
+
+# --- the room -------------------------------------------------------------------------------------------------------------------------
+
+func at_desk(player: Vector3) -> bool:
+	return level == 0 and (_inv * player).distance_to(CUSTOMER) < 1.3
+
+
+func at_bed(player: Vector3) -> bool:
+	return level == 1 and (_inv * player).distance_to(BED_SPOT) < 1.25
+
+
+## The prompt for where he stands ("" when there is nothing to do here).
+func prompt(player: Vector3) -> String:
+	if at_desk(player):
+		return "Room 2 is yours - upstairs" if nights_paid > 0 else "Take a room - %d BTC a night [E]" % ROOM_BTC
+	if at_bed(player) and nights_paid > 0:
+		return "Sleep the night [E]"
+	return ""
+
+
+## [E] at the desk: pay for a night. Returns "" when not at the desk, else what happened: "paid", "short" (not enough BTC: nothing taken)
+## or "already" (a night is paid and not slept yet: nothing taken).
+func try_rent(player: Vector3) -> String:
+	if not at_desk(player):
+		return ""
+	if nights_paid > 0:
+		return "already"
+	if not GameManager.purse_spend("btc", ROOM_BTC):
+		if clerk != null:
+			clerk.gesture("Talk")
+		return "short"
+	nights_paid += 1
+	if _bell != null and ResourceLoader.exists(AUDIO + "hotel_bell.ogg"):
+		_bell.stream = load(AUDIO + "hotel_bell.ogg")
+		_bell.play()
+	if clerk != null:
+		clerk.gesture("Greet")
+	return "paid"
+
+
+## [E] at the bed with a night paid: the night is used. True when he slept (the caller heals and saves).
+func try_sleep(player: Vector3) -> bool:
+	if not at_bed(player) or nights_paid <= 0:
+		return false
+	nights_paid -= 1
+	nights_slept += 1
+	return true
+
+
+func door_b_open() -> float:
+	return _door_open

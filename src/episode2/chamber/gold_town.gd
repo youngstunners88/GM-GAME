@@ -270,6 +270,10 @@ var _town_col: Dictionary = {}
 ## where the two old regulars drink. Untyped: the script carries no class_name (no class-cache step).
 var _ladder = null
 var _ladder_prompt: String = ""
+## FIX THE SHIT 4 J4: the Grand Hotel (Ep2GrandHotel, Bldg_F): its stair and upper floor, its people, the 2 BTC room.
+var _hotel: Ep2GrandHotel = null
+var _hotel_prompt: String = ""
+var _hotel_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
 var _minister: Ep2TownFolk = null
 var _sheriff_delay: float = 0.0
@@ -529,6 +533,9 @@ func _step_ground() -> void:
 func _step_town() -> void:
 	_town_col = Ep2GoldTown.build(_visuals, true)
 	_ladder = _town_col.get("ladder")
+	_hotel = _town_col.get("hotel")
+	if _hotel != null:
+		_hotel.start_people()                          # made one a frame by _tick_hotel
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])
 	for seg in [["Bldg_Certificates", Vector3(-1.45, 0, -4.2), Vector3(2.65, 0, -4.2)], ["Bldg_Saloon", Vector3(-5.1, 0, -8.55), Vector3(3.1, 0, -8.55)]]:
@@ -1115,6 +1122,8 @@ func start_rig(_payment: String = "") -> bool:
 		_loot()
 		return true
 	if _ladder_try():
+		return true
+	if _hotel_try():
 		return true
 	if _stats_try():
 		return true
@@ -2809,6 +2818,7 @@ func _sheriff_look_at_player() -> void:
 
 func _tick(delta: float) -> void:
 	_tick_ladder(delta)
+	_tick_hotel(delta)
 	if _fine_toast_t > 0.0:
 		_fine_toast_t = maxf(0.0, _fine_toast_t - delta)
 		if _fine_toast_t == 0.0 and _hud != null:
@@ -3635,7 +3645,12 @@ func _collide(p: Vector3) -> Vector3:
 				if absf(person.folk.position.y - Ep2GoldTown.BALCONY_Y) < 1.0:
 					up.append(person.folk.position)
 		return _ladder.collide_deck(p, up)
+	if _hotel != null and _hotel.upstairs():
+		return _hotel.collide_up(p)                    # the Grand Hotel's upper floor: its own walls, rail, rooms and furniture
 	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+	if _hotel != null:
+		var hg: Vector3 = _hotel.collide_ground(Vector3(c.x, p.y, c.y))
+		c = Vector2(hg.x, hg.z)
 	if _people != null and p.y < 2.0:
 		for person in _people.people:
 			if absf(person.folk.position.y - p.y) > 1.5:
@@ -3651,6 +3666,67 @@ func _collide(p: Vector3) -> Vector3:
 	# plinth runs to x 41.9, past the old flat x 40 edge, so its back was outside the walkable room.
 	var east: float = RESERVE_LOT_EAST if c.y > RESERVE_LOT_Z.x and c.y < RESERVE_LOT_Z.y else EAST_EDGE
 	return Vector3(clampf(c.x, -40.0, east), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
+
+
+# --- the Grand Hotel (FIX THE SHIT 4 J4, founder 2026-12-14; skill ep2-reserve-hotel) ------------------------------------------------
+
+## Every frame: the hotel's people and room door, the floor under him on its stair and upper floor, and its prompt in reach.
+func _tick_hotel(delta: float) -> void:
+	if _hotel == null:
+		return
+	_hotel.tick(delta, _player_pos, _look_yaw)
+	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
+		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)
+		if inside or _hotel_owns_ground:
+			var y: float = _hotel.floor_y(_player_pos) if inside else 0.0
+			if absf(y - _ground_y) > 0.0005:
+				_set_ground(y)
+			_hotel_owns_ground = inside
+	if _hud == null:
+		return
+	var text: String = _hotel.prompt(_player_pos) if has_player_control() and not _mounted else ""
+	if text != "" or _hotel_prompt != "":
+		_hud.set_search_prompt(text)
+	_hotel_prompt = text
+
+
+## [E] at the hotel desk (take a room) or at the bed of a paid room (sleep the night). True when [E] was the hotel's.
+func _hotel_try() -> bool:
+	if _hotel == null or not has_player_control() or _mounted or _show_active or _hold > 0.0 or _shop_open:
+		return false
+	match _hotel.try_rent(_player_pos):
+		"paid":
+			if _hud != null:
+				_hud.toast("ROOM 2 - UPSTAIRS. PAID %d BTC" % Ep2GrandHotel.ROOM_BTC, 2.2)
+			return true
+		"short":
+			if _hud != null:
+				_hud.toast("A ROOM IS %d BTC A NIGHT - YOU HAVE %s BTC" % [Ep2GrandHotel.ROOM_BTC, str(GameManager.purse_btc_balance())], 2.6)
+			return true
+		"already":
+			return true
+	if _hotel.try_sleep(_player_pos):
+		_hotel_rest()
+		return true
+	return false
+
+
+## A night in the Grand Hotel (Q-J4 default): a full heal and a save, at once - no fade and no wait.
+func _hotel_rest() -> void:
+	GameManager.heal(GameManager.max_health)
+	var saved: bool = false
+	var n: Node = self
+	while n != null:
+		if n.has_method("capture_section_checkpoint"):
+			n.call("capture_section_checkpoint")
+		if n.has_method("_save_checkpoint"):
+			saved = bool(n.call("_save_checkpoint"))
+			break
+		n = n.get_parent()
+	if not saved:
+		saved = GameManager.save_session()
+	if _hud != null:
+		_hud.toast("A GOOD NIGHT'S SLEEP - HEALTH FULL" + (", GAME SAVED" if saved else ""), 2.6)
 
 
 # --- the saloon's side ladder (founder 2026-11-21; skill ep2-saloon-roof-access) --------------------------------------------------

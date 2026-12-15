@@ -1,0 +1,230 @@
+extends Node
+## FIX THE SHIT 4 J4 gate (founder 2026-12-14: "turn the reserve into a hotel" - women at the three circled upper windows who notice
+## him and whistle, an open door with a doorman, a receptionist, stairs he can climb, a room at 2 BTC a night). Runs the real town chamber
+## and walks Lil Blunt through it with the town's own collision and floor heights:
+##   SIGN   - the building beside AUCTIONS carries GRAND HOTEL, not RESERVE
+##   PEOPLE - three women stand at the three upper windows (heads above the sills), a doorman on the porch clear of the doorway, a
+##            receptionist behind the desk
+##   CALLS  - out front and looking at the hotel he gets whistles/waves, spaced (cooldowns), and their heads follow him; looking away,
+##            none; never two calls inside the shared gap
+##   WALK   - in through the open front door, up the stair (feet rise tread by tread to the upper floor), along the gallery; he cannot
+##            step into the stairwell, out through the upstairs front wall, or into Room 2 before paying
+##   ROOM   - at the desk with 0 BTC: nothing taken, the door stays shut; with 3 BTC: 2 taken, the door opens, he walks in, [E] at the
+##            bed heals him to full; walking in and out without paying costs nothing and nothing holds him
+##   BACK   - down the stair to the lobby floor
+## Fails on the pre-J4 build (the RESERVE front is shut; there is no hotel). Values are read by name so it never hangs on that build.
+##   godot --headless --path . res://tests/ep2_grand_hotel_test.tscn
+const DT := 1.0 / 30.0
+var failures := 0
+var checks := 0
+var c: Node = null
+var h: Node = null
+
+
+func check(label: String, ok: bool, detail: String = "") -> void:
+	checks += 1
+	print("  [%s] %s %s" % ["PASS" if ok else "FAIL", label, detail])
+	if not ok:
+		failures += 1
+
+
+func _ready() -> void:
+	print("EP2_GRAND_HOTEL")
+	c = load("res://src/episode2/chamber/gold_town.tscn").instantiate()
+	add_child(c)
+	c.setup(0, [], 0)
+	c.set_physics_process(false)
+	c._advance_to(c.Beat.GEARED)
+	c._show_active = false
+	h = c.get("_hotel")
+	check("the town builds a hotel in the RESERVE building (Bldg_F)", h != null)
+	if h == null:
+		_sign()
+		return _done()
+	h.spawn_all()
+	for i in 20:                                     # real frames: the clips pose the skeletons and the head modifiers run
+		c.step(DT)
+		await get_tree().process_frame
+	_sign()
+	_people()
+	await _calls()
+	_walk_and_room()
+	_done()
+
+
+func _done() -> void:
+	print("EP2_GRAND_HOTEL: %d checks, %d failed" % [checks, failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _bldg_f() -> Node3D:
+	var want: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_F"))
+	for n in c.find_children("Bldg_F*", "Node3D", true, false):
+		if (n as Node3D).global_transform.origin.distance_to(want.origin) < 0.01:
+			return n as Node3D
+	return null
+
+
+func _sign() -> void:
+	var b: Node3D = _bldg_f()
+	var grand: bool = b != null and b.find_child("Sign_GRANDHOTEL", true, false) != null
+	var reserve: bool = b != null and b.find_child("SignAnchor_RESERVE", true, false) != null
+	check("the board beside AUCTIONS reads GRAND HOTEL (painted board hung)", grand and not reserve, "grand=%s reserve=%s" % [grand, reserve])
+
+
+func _people() -> void:
+	var ws: Array = h.women
+	check("three women, one at each circled upper window", ws.size() == 3)
+	var at_windows := 0
+	var heads_up := 0
+	var hys: Array = []
+	for wm in ws:
+		var f: Node3D = wm.folk
+		var l: Vector3 = h.local_of(f.global_position)
+		if absf(l.x - float(Ep2GrandHotel.WINDOWS[int(wm.window)])) < 0.3 and absf(l.y - Ep2GrandHotel.FLOOR_UP - Ep2GrandHotel.WINDOW_STEP) < 0.1 and l.z < 0.0 and l.z > -0.8:
+			at_windows += 1
+		var hy: float = _bone_y(f, "Head")
+		hys.append(snappedf(hy - h.global_position.y, 0.01))
+		if hy - h.global_position.y > Ep2GrandHotel.SILL_Y + 0.4 and hy - h.global_position.y < 6.3:
+			heads_up += 1
+	check("each stands on the upper floor just inside her window", at_windows == 3, "%d/3" % at_windows)
+	check("each one's head shows above the sill (seen from the street)", heads_up == 3, "%d/3, heads at %s m (sill %.3f)" % [heads_up, str(hys), Ep2GrandHotel.SILL_Y])
+	var dm: Node3D = h.doorman
+	var dl: Vector3 = h.local_of(dm.global_position) if dm != null else Vector3(99, 0, 0)
+	check("a doorman on the porch beside the open door, clear of the doorway", dm != null and dl.z > 0.2 and dl.z < Ep2GoldTown.PORCH_DEPTH and absf(dl.x) - 0.36 > 0.75, str(dl))
+	var cl: Node3D = h.clerk
+	var ll: Vector3 = h.local_of(cl.global_position) if cl != null else Vector3(99, 0, 0)
+	check("a receptionist behind the desk", cl != null and ll.z < Ep2GrandHotel.DESK_AT.z - 0.4 and absf(ll.x - Ep2GrandHotel.DESK_AT.x) < 1.2, str(ll))
+
+
+func _bone_y(f: Node3D, bone: String) -> float:
+	for sk in f.find_children("*", "Skeleton3D", true, false):
+		var s: Skeleton3D = sk
+		var b: int = s.find_bone(bone)
+		if b >= 0:
+			return (s.global_transform * s.get_bone_global_pose(b).origin).y
+	return -1.0
+
+
+func _face(at: Vector3, look_at: Vector3) -> void:
+	c._player_pos = at
+	c._look_yaw = atan2(look_at.x - at.x, look_at.z - at.z)
+
+
+func _calls() -> void:
+	var street: Vector3 = h.world_of(Vector3(-6.0, 0.0, 12.0))
+	var front: Vector3 = h.world_of(Vector3(0.0, Ep2GrandHotel.WINDOW_Y, 0.0))
+	# looking away (back up the street): nobody calls
+	_face(street, street + (street - front))
+	var before: int = h.calls_made
+	for i in 30 * 8:
+		c.step(DT)
+		_face(street, street + (street - front))
+	check("looking away from the hotel, no woman calls to him", h.calls_made == before, "%d calls" % (h.calls_made - before))
+	# looking at it from the street: calls come, spaced, and their heads follow him
+	before = h.calls_made
+	var times: Array = []
+	var last: int = h.calls_made
+	for i in 30 * 24:
+		c.step(DT)
+		_face(street, front)
+		await get_tree().process_frame
+		if h.calls_made != last:
+			times.append(float(i) * DT)
+			last = h.calls_made
+	var n: int = h.calls_made - before
+	var min_gap := 99.0
+	for k in range(1, times.size()):
+		min_gap = minf(min_gap, float(times[k]) - float(times[k - 1]))
+	check("out front, looking up at the hotel, the women call to him (wave / whistle / kiss)", n >= 3, "%d calls in 24 s" % n)
+	check("...spaced, never a stream (at most one per woman per 9 s, a gap between any two)", n <= 3 * 4 and min_gap >= Ep2GrandHotel.ANY_CALL_GAP - DT, "%d calls, closest %.1f s apart" % [n, min_gap])
+	var turned := 0
+	for wm in h.women:
+		if wm.look.tracking and absf(wm.look.yaw_drawn) > 0.12:
+			turned += 1
+	check("their heads turn to follow him (he stands off to one side)", turned == 3, "%d/3 heads turned" % turned)
+	var whistle: AudioStreamPlayer3D = h._audio
+	check("the calls are heard (a whistle or kiss stream is loaded)", whistle != null and whistle.stream != null)
+
+
+## Walk him toward a point in the hotel's frame with the town's collision (and floor) - 2 m/s, at most `secs`. Returns the largest
+## single-frame rise of his feet.
+func _walk(to_local: Vector3, secs: float = 8.0) -> float:
+	var max_rise := 0.0
+	for i in int(secs * 30.0):
+		var p: Vector3 = c._player_pos
+		var goal: Vector3 = h.world_of(to_local)
+		var d := Vector3(goal.x - p.x, 0.0, goal.z - p.z)
+		if d.length() < 0.05:
+			break
+		var nxt: Vector3 = p + d.normalized() * minf(d.length(), 2.0 * DT)
+		c._look_yaw = atan2(d.x, d.z)
+		var y0: float = c._player_pos.y
+		c._player_pos = c._collide(Vector3(nxt.x, p.y, nxt.z))
+		c.step(DT)
+		max_rise = maxf(max_rise, c._player_pos.y - y0)
+	return max_rise
+
+
+func _loc() -> Vector3:
+	return h.local_of(c._player_pos)
+
+
+func _walk_and_room() -> void:
+	GameManager.token_purse["btc"] = 0
+	# in through the front door
+	c._player_pos = h.world_of(Vector3(0.0, 0.0, 4.5))
+	_walk(Vector3(0.0, 0.0, 1.0))
+	_walk(Vector3(0.0, 0.0, -3.0))
+	check("he walks in through the open front door into the lobby", _loc().z < -2.6, str(_loc()))
+	# the desk with no BTC: she says no, nothing is taken, the door stays shut
+	_walk(Ep2GrandHotel.CUSTOMER)
+	check("at the desk he is offered a room at 2 BTC a night", h.prompt(c._player_pos).contains("2 BTC"), h.prompt(c._player_pos))
+	var ok_short: bool = c._hotel_try()
+	check("with 0 BTC [E] takes nothing and the room stays shut", ok_short and GameManager.purse_btc_balance() == 0.0 and h.nights_paid == 0)
+	# declining is free: with 5 BTC he walks up, stands at the desk, walks away
+	GameManager.token_purse["btc"] = 5
+	_walk(Ep2GrandHotel.CUSTOMER + Vector3(0, 0, 0.1))
+	for i in 60:
+		c.step(DT)
+	_walk(Vector3(-0.5, 0.0, -3.5))
+	check("standing at the desk and walking away costs nothing and nothing holds him", GameManager.purse_btc_balance() == 5.0 and h.nights_paid == 0 and c.has_player_control(), "%s BTC" % GameManager.purse_btc_balance())
+	# up the stair
+	_walk(Vector3(2.95, 0.0, -0.4))
+	var rise: float = _walk(Vector3(2.95, 0.0, -5.6), 10.0)
+	check("he climbs the stair to the upper floor", absf(c._player_pos.y - h.global_position.y - Ep2GrandHotel.FLOOR_UP) < 0.05 and h.upstairs(), "feet at %.2f m" % (c._player_pos.y - h.global_position.y))
+	check("...tread by tread (no frame lifts him more than a step)", rise < 0.26, "%.2f m in one frame" % rise)
+	# the gallery: the stairwell is railed, the front wall is a wall
+	_walk(Vector3(1.0, 0.0, -5.4))
+	_walk(Vector3(1.2, 0.0, -3.4))
+	_walk(Vector3(3.4, 0.0, -3.4), 3.0)
+	check("he cannot step off the gallery into the stairwell", _loc().x < Ep2GrandHotel.STAIR_X.x - 0.25 and h.upstairs(), str(_loc()))
+	_walk(Vector3(0.6, 0.0, 1.0), 4.0)
+	check("the upstairs front wall holds him (no stepping out over the porch)", _loc().z < -0.3 and h.upstairs(), str(_loc()))
+	# Room 2 before paying: shut
+	_walk(Vector3(2.95, 0.0, -5.6))
+	_walk(Vector3(2.95, 0.0, -7.2), 3.0)
+	check("Room 2's door is shut before he pays", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
+	# back down and pay
+	_walk(Vector3(2.95, 0.0, -5.6))
+	_walk(Vector3(2.95, 0.0, -0.4), 10.0)
+	check("he walks back down the stair to the lobby floor", absf(c._player_pos.y - h.global_position.y) < 0.02 and not h.upstairs(), "feet at %.2f m" % (c._player_pos.y - h.global_position.y))
+	GameManager.token_purse["btc"] = 3
+	_walk(Vector3(1.6, 0.0, -0.5))
+	_walk(Ep2GrandHotel.CUSTOMER)
+	var paid: bool = c._hotel_try()
+	check("with 3 BTC [E] at the desk pays 2 BTC for the night", paid and GameManager.purse_btc_balance() == 1.0 and h.nights_paid == 1, "%s BTC left" % GameManager.purse_btc_balance())
+	_walk(Vector3(2.95, 0.0, -0.4))
+	_walk(Vector3(2.95, 0.0, -5.6), 10.0)
+	check("Room 2's door has swung open", h.door_b_open() > 0.95, "%.2f" % h.door_b_open())
+	_walk(Vector3(2.95, 0.0, -6.45), 3.0)
+	_walk(Vector3(1.45, 0.0, -6.45), 3.0)
+	_walk(Ep2GrandHotel.BED_SPOT, 3.0)
+	check("he walks into his room to the bed", _loc().z < Ep2GrandHotel.PARTITION_Z - 0.5 and h.at_bed(c._player_pos), str(_loc()))
+	GameManager.player_health = 1
+	check("at the bed he is offered the night's sleep", h.prompt(c._player_pos).begins_with("Sleep"), h.prompt(c._player_pos))
+	var slept: bool = c._hotel_try()
+	check("[E] sleeps the night: health full, the night used, at once (no fade, he keeps control)", slept and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0 and c.has_player_control(),
+		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
+	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
+	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))

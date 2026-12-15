@@ -65,7 +65,7 @@ mat("Bottle", (0.25, 0.14, 0.05), 0.15, 0.0)
 # shop interiors (founder 2026-10-24: "the interiors of the buildings in the town ... aren't detailed enough"): goods read by colour
 for n, c, r, mt in [("TinRed", (0.55, 0.10, 0.07), 0.45, 0.6), ("TinBlue", (0.10, 0.20, 0.42), 0.45, 0.6), ("TinYellow", (0.70, 0.55, 0.12), 0.45, 0.6),
                     ("TinGreen", (0.12, 0.32, 0.16), 0.45, 0.6), ("Burlap", (0.52, 0.42, 0.28), 1.0, 0.0), ("Paper", (0.82, 0.74, 0.56), 0.95, 0.0),
-                    ("Brick", (0.46, 0.22, 0.14), 0.95, 0.0), ("Ore", (0.32, 0.29, 0.26), 0.9, 0.1), ("Rug", (0.42, 0.13, 0.10), 1.0, 0.0),
+                    ("Brick", (0.46, 0.22, 0.14), 0.95, 0.0), ("Ore", (0.32, 0.29, 0.26), 0.9, 0.1), ("Rug", (0.42, 0.13, 0.10), 1.0, 0.0), ("Wallpaper", (0.40, 0.13, 0.14), 0.9, 0.0),
                     ("Leather", (0.30, 0.16, 0.08), 0.6, 0.0), ("Candy", (0.80, 0.30, 0.40), 0.4, 0.0)]:
     mat(n, c, r, mt)
 
@@ -218,7 +218,7 @@ def wall_holes(p, m, u0, u1, h, holes, place):
             place(m, ua, ub, v, h)
 
 
-def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=False, lintel=None, closed=False):
+def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=False, lintel=None, closed=False, sash_up=False):
     """A real window in a hole of the front plane (z = zf .. zf - T): pale reveal frame lining the hole, a recessed pane of day-glass,
     a muntin cross, a projecting sill and head, open shutters flush to the wall either side, optionally a dark room behind (no interior)."""
     P = "PaintWhite"
@@ -226,9 +226,16 @@ def window(p, x, y, w=0.9, h=1.4, zf=0.0, shutters=True, sill_out=0.12, backing=
         p.box(P, (0.07, h + 0.02, T + 0.05), (x + sx * (w / 2 - 0.035), y, zf - T / 2 + 0.02))
     p.box(P, (w, 0.07, T + 0.05), (x, y + h / 2 - 0.035, zf - T / 2 + 0.02))
     p.box(P, (w, 0.06, T + 0.02), (x, y - h / 2 + 0.03, zf - T / 2))
-    p.box("GlassDay", (w - 0.14, h - 0.14, 0.025), (x, y, zf - T * 0.55))
-    p.box(P, (0.035, h - 0.14, 0.04), (x, y, zf - T * 0.55 + 0.02))
-    p.box(P, (w - 0.14, 0.035, 0.04), (x, y + 0.08, zf - T * 0.55 + 0.02))
+    if sash_up:     # FIX THE SHIT 4 J4 (the Grand Hotel's three upper windows): the lower sash is pushed up behind the upper one, so the
+        # bottom half is OPEN - nothing between the street and whoever leans on the sill - and the glass sits in the top half only
+        p.box("GlassDay", (w - 0.14, h / 2 - 0.1, 0.025), (x, y + h / 4 - 0.02, zf - T * 0.55))
+        p.box(P, (0.035, h / 2 - 0.1, 0.04), (x, y + h / 4 - 0.02, zf - T * 0.55 + 0.02))
+        p.box(P, (w - 0.14, 0.05, 0.05), (x, y + 0.02, zf - T * 0.55 + 0.02))           # the two meeting rails, stacked
+        p.box(P, (w - 0.14, 0.05, 0.05), (x, y - 0.04, zf - T * 0.55 - 0.03))
+    else:
+        p.box("GlassDay", (w - 0.14, h - 0.14, 0.025), (x, y, zf - T * 0.55))
+        p.box(P, (0.035, h - 0.14, 0.04), (x, y, zf - T * 0.55 + 0.02))
+        p.box(P, (w - 0.14, 0.035, 0.04), (x, y + 0.08, zf - T * 0.55 + 0.02))
     p.box(P, (w + 0.28, 0.07, sill_out + 0.06), (x, y - h / 2 - 0.04, zf + sill_out / 2 - 0.02))                  # the sill
     if CAD_TRIM and abs(w - 0.95) < 0.01 and not lintel:
         p.trim_anchor("HoodAnchor", (x, y + h / 2 + 0.02, zf))                                                    # the CAD hood
@@ -286,7 +293,7 @@ def door_unit(p, x, w, hgt, style, zf=0.0):
 
 
 def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wall="Siding", wins=(), upper_wins=(), door_style=None,
-          side_wins=True, back_wins=True, door_h=2.5, closed=()):
+          side_wins=True, back_wins=True, door_h=2.5, closed=(), upper_open=False, side_z=None):
     """The walls of a building whose front plane is z = 0 and back is z = -d. Every opening is a real hole in the wall (wall_holes):
     the door in the front, ground and upper windows, and (side_wins) windows in both side walls and (back_wins) the back, so the
     building reads as inhabited from the lane and from behind."""
@@ -296,8 +303,11 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
     def shut(cx, cy, cz):           # New Fixes C2: is this window one with a fitting right behind it (curtains drawn)?
         return any(abs(cx - a) < 0.3 and abs(cy - b) < 0.3 and abs(cz - c) < 0.3 for a, b, c in closed)
     ww, wh = 0.95, 1.45
+    # J4: open upper windows are tall sashes (same head, sill 0.83 m over an upper floor at 3.6) so whoever leans out shows from the waist up
+    uwh = 1.9 if upper_open else wh
+    uy = h - 1.6 - (uwh - wh) / 2
     front = [(door_x, door_h / 2, door_w, door_h)]
-    front += [(x, 1.6, ww, wh) for x in wins] + [(x, h - 1.6, ww, wh) for x in upper_wins]
+    front += [(x, 1.6, ww, wh) for x in wins] + [(x, uy, ww, uwh) for x in upper_wins]
 
     def fplace(m, ua, ub, va, vb):
         p.box(m, (ub - ua, vb - va, T), ((ua + ub) / 2, (va + vb) / 2, -T / 2))
@@ -306,9 +316,9 @@ def shell(p, w, d, h, door_w, door_x=0.0, open_door=True, interior=False, mat_wa
     for x in wins:
         window(p, x, 1.6, ww, wh, 0.0, backing=not interior, closed=shut(x, 1.6, 0.0))
     for x in upper_wins:
-        window(p, x, h - 1.6, ww, wh, 0.0, backing=not interior, closed=shut(x, h - 1.6, 0.0))
+        window(p, x, uy, ww, uwh, 0.0, backing=not interior, closed=shut(x, h - 1.6, 0.0), sash_up=upper_open)
     # side + back walls with their own openings
-    zs = [-d * 0.30, -d * 0.68] if side_wins else []
+    zs = (list(side_z) if side_z is not None else [-d * 0.30, -d * 0.68]) if side_wins else []
     sholes = [(z, 1.6, ww, wh) for z in zs] + ([(z, h - 1.6, ww, wh) for z in zs] if h > 5.5 else [])
     for sx in (-1, 1):
         def splace(m, ua, ub, va, vb, sx=sx):
@@ -388,12 +398,13 @@ def porch(p, w, depth=2.6, h=3.0, posts=4, steps=True):
 
 
 def building(name, w, d, storeys, h_front, sign_word=None, door_open=False, interior=False, balcony=False, mat_wall="Siding", door_style=None,
-             back_wins=True, closed=()):
+             back_wins=True, closed=(), upper_open=False, side_z=None):
     p = Piece(name)
     h = 3.6 * storeys
     wins = (-w / 2 + 1.3, w / 2 - 1.3) if w > 6.5 else ()
     shell(p, w, d, h, 1.5 if not balcony else 1.9, 0.0, door_open, interior, mat_wall, wins,
-          tuple(-w / 2 + 1.1 + i * (w - 2.2) / 2 for i in range(3)) if storeys > 1 else (), door_style=door_style, back_wins=back_wins, closed=closed)
+          tuple(-w / 2 + 1.1 + i * (w - 2.2) / 2 for i in range(3)) if storeys > 1 else (), door_style=door_style, back_wins=back_wins, closed=closed,
+          upper_open=upper_open, side_z=side_z)
     false_front(p, w, h_front, sign_word, h + (h_front - h) * 0.5 if h_front > h + 1.0 else h - 0.9, min(w - 1.2, 6.0), 1.0, mat_wall, y0=h)
     porch(p, w)
     if balcony:
@@ -421,7 +432,12 @@ building("Bldg_B", 8.0, 9.0, 2, 8.6, "HOTEL", door_open=True, interior=True,
 building("Bldg_C", 6.0, 8.0, 1, 5.6, "ASSAY", door_open=True, interior=True, back_wins=False).build()
 building("Bldg_D", 9.0, 9.0, 2, 9.0, "AUCTIONS").build()
 building("Bldg_E", 7.0, 8.0, 1, 6.0, "STATS").build()
-building("Bldg_F", 8.0, 9.0, 2, 8.4, "RESERVE").build()
+# FIX THE SHIT 4 J4 (founder 2026-12-14: "turn the reserve into a hotel"): Bldg_F, beside AUCTIONS, is the GRAND HOTEL - the front door
+# stands open into a lobby, the three upper windows have their lower sashes pushed up (women lean on those sills), and the upper floor
+# (GHotel_Upper, below) carries a stairwell, a gallery rail and two rooms. The side windows sit at -2.7 / -7.4 so the upper back one
+# falls inside the rented room, not across its partition (z -6.0). The kit's fallback copy (town_kit.glb) is not rebuilt: it keeps RESERVE.
+building("Bldg_F", 8.0, 9.0, 2, 8.4, "GRANDHOTEL", door_open=True, interior=True, upper_open=True, side_z=(-2.7, -7.4),
+         closed=((4.0, 1.6, -2.7),)).build()                                                                                      # the stair
 
 # the Armory: Rich & Utah's shop. Weathered false front, barred windows, a muted sign, a walk-in door and a
 # lean-to loading shed behind for kegs, crates and river gear. Sits on a side lane, off the Main Street sightline.
@@ -819,6 +835,63 @@ p.box("Trim", (0.12, 1.1, 0.12), (-0.62, 0.55, -0.1))                           
 for i in range(0, n, 2):
     p.box("Trim", (0.035, 0.85, 0.035), (-0.6, 0.6 + i * 0.25, -0.3 - i * 0.3))   # balusters
 p.box("Trim", (0.07, 0.07, n * 0.39), (-0.6, 1.4 + n * 0.125, -0.3 - n * 0.15), rot_x=math.atan2(0.25, 0.3))
+p.build()
+
+# --- the Grand Hotel's upper floor (FIX THE SHIT 4 J4, founder 2026-12-14) -----------------------------------------------------
+# Placed at Bldg_F's own transform (local frame: front plane z = 0, back z = -9, inner wall faces x = +-3.86). Hotel_Stairs stands at
+# (2.95, 0, -0.9) and rises along -z to its top tread (y 3.48) at z -5.26; the floor's top is at y 3.6. Over the stair a well is left
+# open (x 2.35..3.86, z -1.95..-5.3) so nobody on the stair hits his head, with a gallery rail round its open sides. A wallpapered
+# partition at z -6.0 closes off two rooms (a wall between them at x 0); each has a door hole (0.9 x 2.1) - the hotel's door leaves
+# are GHotel_Door, hung in Godot so the rented room's can swing open.
+GH_FLOOR = 3.6
+p = Piece("GHotel_Upper")
+iw = 4.0 - T
+for (x0, x1, z0, z1) in ((-iw, 2.35, -9.0 + T, -T), (2.35, iw, -1.95, -T), (2.35, iw, -9.0 + T, -5.3)):
+    p.box("Planks", (x1 - x0, 0.12, z1 - z0), ((x0 + x1) / 2, GH_FLOOR - 0.06, (z0 + z1) / 2))
+for (x0, x1, z0, z1) in ((2.35, iw, -1.95, -1.83), (2.29, 2.41, -5.3, -1.83)):        # the well's trimmed edges
+    p.box("DarkWood", (x1 - x0, 0.2, z1 - z0), ((x0 + x1) / 2, GH_FLOOR - 0.1, (z0 + z1) / 2))
+# the gallery rail: along the well's front edge (z -1.89) and its side (x 2.35), newels at the corners and the head of the stair
+for (a, b) in (((2.35, -1.89), (iw, -1.89)), ((2.35, -1.89), (2.35, -5.3))):
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    cx, cz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+    along_x = abs(b[0] - a[0]) > abs(b[1] - a[1])
+    p.box("DarkWood", (L if along_x else 0.08, 0.08, 0.08 if along_x else L), (cx, GH_FLOOR + 0.95, cz))
+    p.box("DarkWood", (L if along_x else 0.05, 0.05, 0.05 if along_x else L), (cx, GH_FLOOR + 0.12, cz))
+    n_b = int(L / 0.16)
+    for k in range(1, n_b):
+        t = k / n_b
+        p.box("Trim", (0.035, 0.8, 0.035), (a[0] + (b[0] - a[0]) * t, GH_FLOOR + 0.53, a[1] + (b[1] - a[1]) * t))
+for (x, z) in ((2.35, -1.89), (iw - 0.05, -1.89), (2.35, -5.3)):
+    p.box("Trim", (0.12, 1.15, 0.12), (x, GH_FLOOR + 0.57, z))
+    p.box("Trim", (0.16, 0.06, 0.16), (x, GH_FLOOR + 1.17, z))
+# the partition (z -6.0, both faces wallpapered over a wainscot) with the two room doors, and the wall between the rooms (x 0)
+GH_DOORS = (-1.9, 2.95)
+ph = 7.2 - GH_FLOOR - 0.08
+def gh_part(m, ua, ub, va, vb):
+    p.box(m, (ub - ua, vb - va, 0.12), ((ua + ub) / 2, GH_FLOOR + (va + vb) / 2, -6.0))
+wall_holes(p, "Wallpaper", -iw, iw, ph, [(x, 1.05, 0.92, 2.1) for x in GH_DOORS], gh_part)
+for sz in (-1, 1):
+    p.box("DarkWood", (2 * iw, 0.9, 0.02), (0.0, GH_FLOOR + 0.45, -6.0 + sz * 0.07))                     # wainscot both faces
+    p.box("Trim", (2 * iw, 0.06, 0.04), (0.0, GH_FLOOR + 0.92, -6.0 + sz * 0.08))
+for x in GH_DOORS:
+    for sz in (-1, 1):
+        for sx in (-1, 1):
+            p.box("PaintWhite", (0.08, 2.18, 0.04), (x + sx * 0.5, GH_FLOOR + 1.09, -6.0 + sz * 0.08))
+        p.box("PaintWhite", (1.08, 0.1, 0.04), (x, GH_FLOOR + 2.15, -6.0 + sz * 0.08))
+    p.box("Brass", (0.18, 0.1, 0.01), (x, GH_FLOOR + 1.7, -5.93))                                       # the room number plate
+p.anchor("RoomDoor_A", (GH_DOORS[0] - 0.45, GH_FLOOR, -6.0))
+p.anchor("RoomDoor_B", (GH_DOORS[1] - 0.45, GH_FLOOR, -6.0))
+p.box("Wallpaper", (0.12, ph, 9.0 - T - 6.06), (0.0, GH_FLOOR + ph / 2, (-6.06 - 9.0 + T) / 2))
+p.build()
+
+# a room door: a panelled leaf 0.9 x 2.1 hinged at its own origin (the -x jamb), shut along +x; brass knob both faces
+p = Piece("GHotel_Door")
+p.box("DarkWood", (0.88, 2.08, 0.05), (0.45, 1.04, 0.0))
+for ty in (0.55, 1.45):
+    for sz in (-1, 1):
+        p.box("Trim", (0.6, 0.62, 0.012), (0.45, ty, sz * 0.03))
+for sz in (-1, 1):
+    p.cyl("Brass", 0.03, 0.03, 0.05, (0.8, 1.0, sz * 0.05), "z", 10)
 p.build()
 
 p = Piece("Hotel_Lounge")      # a settee and a side table on a rug, a potted cactus, a spittoon

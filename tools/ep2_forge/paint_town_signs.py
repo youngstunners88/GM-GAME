@@ -26,7 +26,9 @@ WORDS = {"CERTIFICATES": "CERTIFICATES", "SALOON": "SALOON", "TREASURY": "TREASU
          # FIX THE SHIT F5 + F12 (founder 2026-12-06): the Stockpile header and every auction sign as painted boards, never Label3D text
          "STOCKPILE": "STOCKPILE", "AUCTIONHOUSE": "AUCTION HOUSE", "AUCTIONGROUNDS": "AUCTION GROUNDS - NUMBERS TAKEN HERE",
          "CLAIMOFFICE": "CLAIM OFFICE - LICENSES CHECKED", "POT": "THE WEEK'S POT - GOLD + BITCOIN", "XAUT": "XAUT",
-         "GOLDRUSH": "GOLD RUSH AUCTION", "THISWEEK": "THIS WEEK'S CLAIM"}
+         "GOLDRUSH": "GOLD RUSH AUCTION", "THISWEEK": "THIS WEEK'S CLAIM",
+         # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE beside AUCTIONS is now a hotel (Bldg_B is already HOTEL)
+         "GRANDHOTEL": "GRAND HOTEL"}
 # notices: hand-lettered dark ink on an old paper sheet pinned to a board (sign_<KEY>.png, any aspect)
 NOTICES = {"NOTICE_CLAIM": ["THIS WEEK'S CLAIM", "SEVEN DAYS - ONE POOL", "GOLD IN - XAUT OUT, PRO-RATA", "NUMBERS TAKEN AT THE DOOR"]}
 # long boards are painted wider (same 180 px height, so the letters stay the town's size); the game sizes the quad by this aspect

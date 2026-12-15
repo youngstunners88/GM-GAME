@@ -10,6 +10,8 @@ extends Node3D
 ## store's wall of goods, the assay shelves, a bar's back shelf) stands right behind a pane - its plank back read as a board.
 const KIT := "res://src/episode2/extras/town/town_kit2.glb"
 const ARMORY := "res://src/episode2/extras/armory/armory2.glb"
+## Storeys built as separate kit pieces that stand in the same frame as their building (J4: the Grand Hotel upper floor).
+const STOREYS := {"Bldg_F": ["GHotel_Upper"]}
 const PIECES := ["Bldg_Certificates", "Bldg_Saloon", "Bldg_Treasury", "Bldg_A", "Bldg_B", "Bldg_C", "Bldg_D", "Bldg_E", "Bldg_F", "Church",
 	"Bldg_Armory", "Bldg_Armory2"]
 var failures: int = 0
@@ -47,19 +49,25 @@ func _ready() -> void:
 		var body := StaticBody3D.new()
 		body.position = at
 		add_child(body)
-		for mi in src.find_children("*", "MeshInstance3D", true, false):
-			var m := mi as MeshInstance3D
-			var faces: PackedVector3Array = m.mesh.get_faces()
-			var xf: Transform3D = src.global_transform.affine_inverse() * m.global_transform if src.is_inside_tree() else _rel(src, m)
-			var world := PackedVector3Array()
-			for f in faces:
-				world.append(xf * f)
-			var shape := ConcavePolygonShape3D.new()
-			shape.backface_collision = true
-			shape.set_faces(world)
-			var cs := CollisionShape3D.new()
-			cs.shape = shape
-			body.add_child(cs)
+		var parts: Array = [src]
+		for extra in STOREYS.get(piece, []):              # a storey built as its own kit piece (the Grand Hotel's upper floor)
+			var ex: Node3D = kit.find_child(str(extra), true, false) as Node3D
+			if ex != null:
+				parts.append(ex)
+		for part in parts:
+			for mi in (part as Node3D).find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				var faces: PackedVector3Array = m.mesh.get_faces()
+				var xf: Transform3D = (part as Node3D).global_transform.affine_inverse() * m.global_transform if (part as Node3D).is_inside_tree() else _rel(part, m)
+				var world := PackedVector3Array()
+				for f in faces:
+					world.append(xf * f)
+				var shape := ConcavePolygonShape3D.new()
+				shape.backface_collision = true
+				shape.set_faces(world)
+				var cs := CollisionShape3D.new()
+				cs.shape = shape
+				body.add_child(cs)
 		placed[piece] = at
 	await get_tree().physics_frame
 	await get_tree().physics_frame

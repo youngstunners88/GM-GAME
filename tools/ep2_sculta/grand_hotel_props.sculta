@@ -1,0 +1,71 @@
+# FIX THE SHIT 4 J4 (founder 2026-12-14): the Grand Hotel's room and the window women's props, Z-up metres (Godot imports Y-up).
+#
+#   sculta eval --strict --critique --scene --out src/episode2/extras/town/grand_hotel_props.glb \
+#       --render /tmp/grand_hotel_props.png --view iso < tools/ep2_sculta/grand_hotel_props.sculta
+#
+# Each prop is a group at its own origin (feet on z = 0, front toward -y = Godot +z): Ep2GrandHotel places the groups by name.
+# Bed: a brass bedstead 1.4 x 2.0 m, head at +y.
+
+_post = cyl(0.022, 1.25, segs=12, z0=0)
+_post_low = cyl(0.022, 0.85, segs=12, z0=0)
+_knob = sphere(0.04)
+bed_brass = _post | move(-0.68, 0.98, 0) | add(_post | move(0.68, 0.98, 0)) | add(_post_low | move(-0.68, -0.98, 0))
+  | add(_post_low | move(0.68, -0.98, 0))
+  | add(_knob | move(-0.68, 0.98, 1.27)) | add(_knob | move(0.68, 0.98, 1.27)) | add(_knob | move(-0.68, -0.98, 0.87)) | add(_knob | move(0.68, -0.98, 0.87))
+  | add(cyl(0.016, 1.36, axis=x, segs=10) | move(0, 0.98, 1.18)) | add(cyl(0.016, 1.36, axis=x, segs=10) | move(0, 0.98, 0.6))
+  | add(cyl(0.016, 1.36, axis=x, segs=10) | move(0, -0.98, 0.8)) | add(cyl(0.016, 1.36, axis=x, segs=10) | move(0, -0.98, 0.45))
+  | add(cyl(0.011, 0.58, segs=8, z0=0) | move(-0.34, 0.98, 0.6) | array(5, (0.17, 0, 0)))
+  | add(cyl(0.011, 0.35, segs=8, z0=0) | move(-0.34, -0.98, 0.45) | array(5, (0.17, 0, 0)))
+  | add(torus(0.09, 0.012) | rot(90, 0, 0) | move(0, 0.98, 0.9))
+  | unwrap() | group("Bed") | mat("brass", color=(0.80, 0.60, 0.26), metallic=0.85, roughness=0.32)
+bed_rails = box(1.32, 0.06, 0.16) | move(0, 0, 0.36) | scale(1, 1, 1) | add(box(0.05, 1.9, 0.16) | move(-0.64, 0, 0.36))
+  | add(box(0.05, 1.9, 0.16) | move(0.64, 0, 0.36))
+  | unwrap() | group("Bed") | mat("bed_wood", color=(0.30, 0.17, 0.09), roughness=0.7)
+bed_mattress = box(1.3, 1.88, 0.2) | bevel(sharp, 0.03) | move(0, 0, 0.52) | unwrap() | group("Bed")
+  | mat("linen", color=(0.92, 0.89, 0.82), roughness=0.95)
+bed_quilt = box(1.4, 1.3, 0.05) | bevel(sharp, 0.02) | move(0, -0.29, 0.645) | add(box(1.4, 0.04, 0.3) | move(0, -0.95, 0.5))
+  | add(box(0.04, 1.3, 0.28) | move(-0.7, -0.29, 0.51)) | add(box(0.04, 1.3, 0.28) | move(0.7, -0.29, 0.51))
+  | unwrap() | group("Bed") | mat("quilt", color=(0.56, 0.10, 0.12), roughness=0.9)
+bed_pillows = box(0.56, 0.36, 0.14) | bevel(all, 0.05) | move(-0.31, 0.72, 0.69) | add(box(0.56, 0.36, 0.14) | bevel(all, 0.05) | move(0.31, 0.72, 0.69))
+  | unwrap() | group("Bed") | mat("pillow", color=(0.96, 0.95, 0.92), roughness=0.95)
+
+# Washstand: a marble-topped stand with a porcelain basin and a pitcher standing in it
+wash_stand = box(0.8, 0.46, 0.78) | move(0, 0, 0.39) | cut(box(0.62, 0.1, 0.5), at=(0, -0.21, 0.3)) | add(box(0.84, 0.5, 0.04) | move(0, 0, 0.8))
+  | add(box(0.8, 0.04, 0.22) | move(0, 0.21, 0.93))
+  | unwrap() | group("Washstand") | mat("stand_wood", color=(0.34, 0.20, 0.11), roughness=0.65)
+wash_basin = revolve([(0,0), (0.1,0), (0.2,0.07), (0.21,0.08), (0.2,0.085), (0.095,0.012), (0,0.012)], segs=36) | move(0, -0.02, 0.82)
+  | add(revolve([(0,0), (0.06,0), (0.08,0.06), (0.06,0.18), (0.065,0.26), (0.085,0.29), (0.08,0.3), (0.055,0.27), (0.05,0.18), (0.07,0.06), (0.05,0.01), (0,0.01)], segs=28) | move(0, -0.02, 0.832))
+  | unwrap() | group("Washstand") | mat("porcelain", color=(0.93, 0.93, 0.90), roughness=0.25)
+
+# The trunk at the foot of the bed: leather, iron bands, brass corners
+trunk_body = box(0.9, 0.5, 0.48) | bevel(sharp, 0.02) | move(0, 0, 0.24) | unwrap() | group("Trunk")
+  | mat("trunk_leather", color=(0.36, 0.22, 0.12), roughness=0.8)
+trunk_bands = box(0.04, 0.52, 0.5) | move(-0.28, 0, 0.245) | add(box(0.04, 0.52, 0.5) | move(0.28, 0, 0.245))
+  | add(box(0.92, 0.52, 0.03) | move(0, 0, 0.4))
+  | unwrap() | group("Trunk") | mat("trunk_iron", color=(0.16, 0.15, 0.14), metallic=0.8, roughness=0.5)
+trunk_brass = box(0.1, 0.03, 0.08) | move(0, -0.26, 0.38) | unwrap() | group("Trunk")
+  | mat("trunk_brass", color=(0.80, 0.62, 0.28), metallic=0.9, roughness=0.3)
+
+# A bentwood room chair
+chair_frame = box(0.42, 0.4, 0.04) | move(0, 0, 0.46) | add(cyl(0.018, 0.46, segs=8, z0=0) | move(-0.18, -0.17, 0))
+  | add(cyl(0.018, 0.46, segs=8, z0=0) | move(0.18, -0.17, 0)) | add(cyl(0.018, 0.94, segs=8, z0=0) | move(-0.18, 0.17, 0))
+  | add(cyl(0.018, 0.94, segs=8, z0=0) | move(0.18, 0.17, 0)) | add(box(0.4, 0.03, 0.12) | move(0, 0.17, 0.86))
+  | add(box(0.4, 0.03, 0.06) | move(0, 0.17, 0.68))
+  | unwrap() | group("Chair") | mat("chair_wood", color=(0.28, 0.16, 0.09), roughness=0.6)
+
+# An oil lamp: brass font and base, glass chimney
+lamp_brass = revolve([(0,0), (0.07,0), (0.07,0.02), (0.025,0.05), (0.025,0.1), (0.075,0.15), (0.07,0.2), (0.03,0.22), (0.03,0.24), (0,0.24)], segs=28)
+  | unwrap() | group("Lamp") | mat("lamp_brass", color=(0.82, 0.62, 0.28), metallic=0.9, roughness=0.3)
+lamp_glass = revolve([(0.028,0.24), (0.05,0.3), (0.04,0.4), (0.03,0.46), (0.024,0.46), (0.034,0.4), (0.044,0.3), (0.022,0.245)], segs=28)
+  | group("Lamp") | mat("lamp_glass", color=(1.0, 0.92, 0.7), roughness=0.05, emissive=(1.0, 0.75, 0.35))
+
+# The window women's ostrich plume (worn on the head; tinted per woman in Godot): a quill and soft curled vanes
+plume = tube([(0,0,0), (0.0,-0.02,0.08), (0.0,-0.06,0.16), (0.0,-0.12,0.22)], r=0.012)
+  | add(sphere(0.05) | scale(0.5, 0.9, 1.6) | move(0, -0.03, 0.1)) | add(sphere(0.045) | scale(0.5, 1.0, 1.3) | move(0, -0.09, 0.19))
+  | add(sphere(0.04) | scale(1.4, 0.5, 0.5) | move(0, 0.0, 0.0))
+  | unwrap() | group("Plume") | mat("plume", color=(0.95, 0.92, 0.9), roughness=0.95)
+# A folding fan, open: a half disc of painted silk on ribs (held at the pivot; tinted in Godot)
+fan_silk = extrude2d([(0.24*cos(pi*k/12), 0.24*sin(pi*k/12)) for k in range(13)], 0, 0.006)
+  | rot(90, 0, 0) | unwrap() | group("Fan") | mat("fan_silk", color=(0.95, 0.9, 0.88), roughness=0.8)
+fan_ribs = cyl(0.008, 0.012, axis=y, segs=10) | add(box(0.012, 0.004, 0.24) | move(0, -0.006, 0.12) | rot(0, -90, 0)) | add(box(0.012, 0.004, 0.24) | move(0, -0.006, 0.12) | rot(0, 90, 0))
+  | group("Fan") | mat("fan_rib", color=(0.2, 0.12, 0.08), roughness=0.5)
