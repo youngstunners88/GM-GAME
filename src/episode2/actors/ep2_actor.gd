@@ -46,7 +46,7 @@ var body_radius: float = 0.4
 var obstacles: Array = []
 var bodies: Array = []
 const AVOID_LOOK := 2.6                  # m ahead a walk starts to bend round something in its way
-const KEEP_CLEAR_MAX := 0.06               # m a frame beyond its own stride a body is eased out of what it touches
+const KEEP_CLEAR_MAX := 0.03               # m a frame beyond its own stride a body is eased out of what it touches
 const CONTACT_GAP := 0.05                # m kept between two bodies
 ## Walking speed (m/s) of the walk clip at speed_scale 1: scales with body size (a 1.7 m body walks ~1.3 m/s).
 var natural_mps: float = 1.8
