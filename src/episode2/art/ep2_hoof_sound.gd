@@ -97,3 +97,18 @@ func gait() -> String:
 			lvl = _level[i]
 			best = i
 	return "" if best < 0 else str((GAITS[best] as Array)[0]).get_basename().replace("horse_", "").replace("_loop", "")
+
+
+## Silent at once: the room he rode is parked (process disabled), left, or freed. A non-positional loop would otherwise go on drumming
+## under the next room (parking only stops 3D players).
+func silence() -> void:
+	for i in _players.size():
+		_level[i] = 0.0
+		var p: AudioStreamPlayer = _players[i]
+		if p.playing:
+			p.stop()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DISABLED or what == NOTIFICATION_EXIT_TREE or what == NOTIFICATION_PAUSED:
+		silence()

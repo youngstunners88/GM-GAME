@@ -319,6 +319,7 @@ func _enter_chamber_chained(segment: int) -> void:
 	var adopt_town: bool = c is LakeTrailChamber and old is GoldTownChamber
 	if old != null:
 		if old.has_method("portal_detach"):old.portal_detach()
+		if old is LogansLakeChamber: old.return_trail()   # K8: the lent trail goes home before the lake goes anywhere
 		_persist_town()
 		if old.get_parent() == self and not adopt_town:
 			if seamless and old is LakeTrailChamber and c is LogansLakeChamber:
@@ -352,6 +353,8 @@ func _enter_chamber_chained(segment: int) -> void:
 		c.adopt_lake(old)                                  # J13: ...and at the trail's lake end when the trail is built fresh from the shore
 	if c is AuctionRoadChamber and old is LakeTrailChamber:
 		c.adopt_trail(old)                                 # off the lake trail at the fork (C7): the trail stays behind him, where it is
+	if c is LogansLakeChamber and old is LakeTrailChamber:
+		c.adopt_trail(old)                                 # K8: ...and behind him at the shore - the road he rode in on never changes
 	if adopt_town:
 		var woods: Node3D = world_routes.rooms.get("woods_quad",{}).get("node",null)
 		c.adopt_departure(old,woods)
@@ -961,6 +964,22 @@ func _process(_delta: float) -> void:
 	_drive_portal()
 	_hold_trigger()
 	drive_previews()
+	_drive_ridge_warm()
+
+
+## K8 (FIX THE SHIT 5): the ridge's models and textures are read on the ride down the lake trail, once the lake itself is built, a
+## resource a frame - so building the ridge behind the lake later costs construction only, never a cold read (Ep2RidgeWarm).
+const RIDGE_WARM_MS := 2.0
+var _ridge_warm: Ep2RidgeWarm
+func _drive_ridge_warm() -> void:
+	if _active is LakeTrailChamber and _pb_id == "logans_lake" and is_prebuilt("logans_lake"):
+		if _ridge_warm == null:
+			_ridge_warm = Ep2RidgeWarm.new()
+		if not _ridge_warm.done():
+			_ridge_warm.step(RIDGE_WARM_MS)
+	elif _ridge_warm != null and _ridge_warm.done() and ridge_behind_lake() != null:
+		_ridge_warm.release()                             # built from them: the ridge holds what it uses now
+		_ridge_warm = null
 
 
 ## The next room's real scenery shown in the current one, a root per frame, once it is built (tests that clock the session call this too).
@@ -969,6 +988,8 @@ func drive_previews() -> void:
 		_active.preview_lake(_pb_node)
 	elif _active is LakeTrailChamber and _pb_id=="auction_road" and is_prebuilt("auction_road"):
 		_active.preview_road(_pb_node)                    # the road ahead from the fork (C7), before he turns onto it
+	elif _active is GoldTownChamber and _pb_id=="lake_trail" and is_prebuilt("lake_trail"):
+		_active.preview_trail_rocks(_pb_node)            # K3: the trail's rocks stand in the desert before he mounts, not after
 	elif _active is LogansLakeChamber:
 		var ridge: Node = ridge_behind_lake()
 		if ridge != null:

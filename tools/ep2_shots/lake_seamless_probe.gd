@@ -72,6 +72,7 @@ func _ready() -> void:
 		session._drive_prebuild(session.PREBUILD_MS_WAITING if waiting else session.PREBUILD_MS)
 		if c is LakeTrailChamber and session._pb_id == "logans_lake" and session.is_prebuilt("logans_lake"):
 			c.preview_lake(session._pb_node)
+		session._drive_ridge_warm()                     # K8: the ridge's resources are read on the ride (as the session does every frame)
 		var here: Vector3 = _world_pos(c, lake_xf)
 		var to_logan: Vector3 = logan_world - here
 		if c is LakeTrailChamber:

@@ -57,6 +57,9 @@ func _process(delta: float) -> void:
 		"before":
 			_busy = true
 			await _four(r, "a_town")
+			if "list=1" in OS.get_cmdline_user_args():
+				var cp: Node = (r.get("_visuals") as Node).get_node_or_null("TrailRocksAhead")
+				print("G6_ROCK town copy ", cp.get_child_count() if cp else -1, " ", (cp.get_child(0) as Node3D).global_position if cp else Vector3.ZERO)
 			var ok: bool = r.start_rig()
 			_note("E -> %s" % ok)
 			_phase = "mounting"
@@ -66,6 +69,9 @@ func _process(delta: float) -> void:
 				_busy = true
 				_note("trail active, player %s" % str(r.get("_player_pos")))
 				await _four(r, "b_trail")
+				if "list=1" in OS.get_cmdline_user_args():
+					var rk: Node3D = (r.get("_visuals") as Node).get_node_or_null("AmbushRock0")
+					if rk: print("G6_ROCK trail ", rk.global_position)
 				get_tree().quit(0)
 			elif r is GoldTownChamber:
 				# freeze the gaze: the mount keeps the look he had

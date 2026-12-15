@@ -46,7 +46,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  var previous: Node = session._active
  if previous is RiverCoverChamber: previous.return_lake()
  if previous is AuctionRoadChamber: previous.return_lake()
- if previous is LogansLakeChamber: Ep2DrawMusic.finish_lake(previous)
+ if previous is LogansLakeChamber: Ep2DrawMusic.finish_lake(previous);previous.return_trail()
  if previous is LakeTrailChamber: previous.restore_departure();previous.return_lake()
  var yaw: float = previous._look_yaw
  if previous.has_method("portal_detach"): previous.portal_detach()
@@ -126,6 +126,9 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  # J13 (founder 2026-12-14): the lake at the trail's end is the real, parked lake - Logan as he is now - never the approach copy.
  if room is LakeTrailChamber and rooms.has("logans_lake"):
   room.adopt_lake(rooms.logans_lake.node)
+ # K8 (founder 2026-12-15): back at the shore, the trail he came by stands behind him again.
+ if room is LogansLakeChamber and previous is LakeTrailChamber:
+  room.adopt_trail(previous)
  session._active=room
  session._chain_id=id
  session._mode=session.Mode.CHAMBER

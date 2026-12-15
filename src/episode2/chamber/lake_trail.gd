@@ -2530,6 +2530,14 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	# patches on the green stretch and at the lake. This floor already covers the town's ground, in the same sand.
 	_hidden_town_floor=town._visuals.get_node_or_null(TOWN_FLOOR) as Node3D
 	if _hidden_town_floor != null: _hidden_town_floor.hide()
+	# K3 (FIX THE SHIT 5, founder 2026-12-15, image8: "after speaking with Dude and mounting the horse the scene changes"): the town's own
+	# horizon (its mesas and rock hills) rides along with its streets, and this trail ALSO drew its own set in its own frame, so a second
+	# ring of mesas popped onto the horizon the moment he mounted. One horizon: the town's stays, this trail's copy steps aside.
+	_hidden_rock_copy=town._visuals.get_node_or_null(GoldTownChamber.TRAIL_ROCKS_NAME) as Node3D
+	if _hidden_rock_copy != null: _hidden_rock_copy.hide()      # the real rocks are this trail's own, in the same places
+	_hidden_trail_mesas=_visuals.get_node_or_null("Mesas") as Node3D
+	if _hidden_trail_mesas != null and town._visuals.get_node_or_null("Mesas") != null: _hidden_trail_mesas.hide()
+	else: _hidden_trail_mesas=null
 	# The retained town already has this exact road. Draw it once at the mapped origin.
 	if _road_survey != null: _road_survey.hide()
 	_town_walls=town._town_col.get("walls",[])
@@ -2548,7 +2556,13 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	if woods != null:
 		Ep2WoodsHorizon.adopt(_visuals, woods, -GoldTownChamber.DEPART_HORSE)
 
+var _hidden_trail_mesas: Node3D
+var _hidden_rock_copy: Node3D
 func restore_departure() -> void:
+	if is_instance_valid(_hidden_rock_copy): _hidden_rock_copy.show()
+	_hidden_rock_copy=null
+	if is_instance_valid(_hidden_trail_mesas): _hidden_trail_mesas.show()
+	_hidden_trail_mesas=null
 	if is_instance_valid(_hidden_town_floor): _hidden_town_floor.show()
 	_hidden_town_floor=null
 	if is_instance_valid(_adopted_town):

@@ -894,6 +894,7 @@ func take_staged_shipment() -> Node3D:
 
 
 func _tick(delta: float) -> void:
+	_want_ridge_early()
 	if _logan_draw_t >= 0.0:
 		_tick_logan_draw(delta)
 		return
@@ -1562,6 +1563,10 @@ func get_horse_clip() -> String:
 ## wherever he left it at the water.
 func arrive_from_trail(mounted: bool) -> void:
 	_clear_water()
+	# K8 (founder 2026-12-15: "why does the game glitch pause at Logan"): the ridge used to start building on Logan's greeting, so its
+	# 60-360 ms build steps landed inside the conversation. It starts here instead, as he rides in (its resources were read on the trail,
+	# Ep2RidgeWarm), and is done long before he reaches Logan. INVESTIGATE's own request is then a no-op.
+	_want_ridge_early()
 	if _logan_draw_t >= 0.0:                        # he rides back in after Logan shot him: Logan has put the gun away, and this is a new visit
 		_logan_draw_t = -1.0
 		_show_blocks_control = false
@@ -1785,3 +1790,68 @@ func _tick_salve(delta: float) -> void:
 
 func salve_running() -> bool:
 	return _salve_t >= 0.0
+
+
+# --- K8 (FIX THE SHIT 5, founder 2026-12-15, image6): "The path mustnt change behind Lil Blunt ... Why are you altering the convention
+# of the world". Riding into the lake hid and parked the trail; this room drew nothing of it, so the road and the firs he had just ridden
+# past were gone when he turned round. The REAL trail's visuals (its road, firs, desert, the bodies he left) stand behind him here, in
+# the trail's own place (its lake_transform), exactly as the auction road already keeps the lake behind it. Its frozen copy of this lake
+# and the horse it rode (this room's horse carries him now) are hidden while lent; everything goes home when he leaves the lake.
+var _trail_lent_from: Node3D
+var _trail_lent_root: Node3D
+var _trail_lent_visuals: Node3D
+var _trail_hidden: Array = []
+
+## Lend the trail he rode in on (its visuals) to stand behind him at the shore. Idempotent.
+func adopt_trail(trail: Node3D) -> void:
+	if _trail_lent_root != null or trail == null or not trail.has_method("lake_transform"):
+		return
+	if trail.has_method("has_real_lake") and trail.has_real_lake():
+		trail.return_lake()                     # this lake's own visuals may be lent to it (J13): home first, never a cycle
+	var visuals: Node3D = trail.get("_visuals")
+	if visuals == null or not is_instance_valid(visuals) or _visuals == null:
+		return
+	_trail_lent_from = trail
+	_trail_lent_root = Node3D.new()
+	_trail_lent_root.name = "TrailBehindReal"
+	_trail_lent_root.transform = (trail.lake_transform() as Transform3D).affine_inverse()
+	_visuals.add_child(_trail_lent_root)
+	visuals.reparent(_trail_lent_root, false)
+	visuals.transform = Transform3D.IDENTITY
+	_trail_lent_visuals = visuals
+	_trail_hidden.clear()
+	for n in [trail.get("_lake_preview"), trail.get("_horse")]:
+		if n is Node3D and is_instance_valid(n) and (n as Node3D).visible and visuals.is_ancestor_of(n):
+			(n as Node3D).visible = false
+			_trail_hidden.append(n)
+
+
+## Back to the trail: its visuals go home before it is shown again, or before this lake's visuals are lent anywhere else.
+func return_trail() -> void:
+	if _trail_lent_root == null:
+		return
+	if is_instance_valid(_trail_lent_from) and is_instance_valid(_trail_lent_visuals):
+		_trail_lent_visuals.reparent(_trail_lent_from, false)
+		_trail_lent_visuals.transform = Transform3D.IDENTITY
+		for n in _trail_hidden:
+			if is_instance_valid(n): (n as Node3D).visible = true
+	_trail_hidden.clear()
+	_trail_lent_root.queue_free()
+	_trail_lent_root = null
+	_trail_lent_visuals = null
+	_trail_lent_from = null
+
+
+## True while the trail stands behind him here (tests).
+func has_trail_behind() -> bool:
+	return _trail_lent_root != null
+
+
+
+## K8: once, on the first frame he is at the lake before Logan has greeted him (a ride in, a walk in, or the seamless hand-over).
+var _ridge_asked: bool = false
+func _want_ridge_early() -> void:
+	if _ridge_asked or _beat != Beat.ARRIVE or after_day88:
+		return
+	_ridge_asked = true
+	prebuild_requested.emit("river_cover")

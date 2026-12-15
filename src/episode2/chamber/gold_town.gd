@@ -1623,7 +1623,7 @@ func _on_beat_entered(b: int) -> void:
 			] + _minister_steps(MINISTER1_LINES, MINISTER_WALL_LINE) + [
 				{"do": "call", "fn": func() -> void: look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
 				FacilityShow._say("vo_sheriff_3", 0.3),
-				{"do": "call", "fn": release_look}], true)
+				{"do": "call", "fn": release_look}], false)   # K4: he greets him in the doorway and Lil Blunt walks on in while he talks
 		Beat.TO_BAR:
 			if _hud:
 				_hud.objective = "Cross the street to the SALOON."
@@ -2869,10 +2869,12 @@ func _tick(delta: float) -> void:
 	match _beat:
 		Beat.STREET:
 			var office: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * _player_pos
-			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z):
+			# K4 (FIX THE SHIT 5, founder 2026-12-15: "I told you i dont want fucking delayed reaction at the sheriff"): the greeting no
+			# longer waits for the sill. The moment Lil Blunt fills the doorway the Sheriff looks up AND speaks ("Come on in...").
+			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z) \
+					or (office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_DOOR_HALF and _sheriff != null):
+				_sheriff_look_at_player()
 				_advance_to(Beat.OFFICE)
-			elif office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_DOOR_HALF and _sheriff != null:
-				_sheriff_look_at_player()            # he looks up at the figure in his doorway
 		Beat.TO_BAR:
 			if _in_room("Bldg_Saloon", -5.5):
 				_advance_to(Beat.BAR)
@@ -3826,3 +3828,29 @@ func get_stats_board():
 ## Evidence for tests and captures.
 func get_ladder():
 	return _ladder
+
+
+## K3 (FIX THE SHIT 5, founder 2026-12-15, image8: "after speaking with Dude and mounting the horse the scene changes ... the world need to
+## be one environment"). The lake trail is built behind the town before he mounts; its ambush rocks and ledges out in the desert were drawn
+## only by the trail, so they popped onto the land the moment he mounted. Once the trail is built, the town shows the same rocks in the
+## same places (the trail's frame is the town's shifted by DEPART_HORSE); the trail hides this copy when it takes the town over
+## (LakeTrailChamber.adopt_departure) and the town shows it again on the way back.
+const TRAIL_ROCKS_NAME := "TrailRocksAhead"
+func preview_trail_rocks(trail: Node) -> void:
+	if _visuals == null or _visuals.get_node_or_null(TRAIL_ROCKS_NAME) != null:
+		return
+	var src: Node = trail.get("_visuals")
+	if src == null:
+		return
+	var root := Node3D.new()
+	root.name = TRAIL_ROCKS_NAME
+	root.position = DEPART_HORSE
+	for child in src.get_children():
+		if child is Node3D and str(child.name).begins_with("Ambush"):
+			var copy: Node = child.duplicate(0)        # visual only: no scripts run twice
+			copy.process_mode = Node.PROCESS_MODE_DISABLED
+			root.add_child(copy)
+	if root.get_child_count() == 0:
+		root.free()
+		return
+	_visuals.add_child(root)

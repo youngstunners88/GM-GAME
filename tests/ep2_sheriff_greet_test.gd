@@ -22,6 +22,7 @@ func _ready() -> void:
 	_report("walking straight in", walk_in)
 	var doorway: Dictionary = await _run(-0.3)
 	_report("stopping in the doorway", doorway)
+	check("K4: walking in, the Sheriff's first line starts while Lil Blunt is still in the doorway (no wait for the sill)", bool(walk_in.spoke_outside))
 	check("on the doorstep (outside, in the door) the Sheriff has already turned to him", float(walk_in.doorstep_angle) < 30.0,
 		"%.0f deg" % float(walk_in.doorstep_angle))
 	print("EP2_SHERIFF_GREET: %d checks, %d FAIL" % [_checks, _fails])
@@ -48,7 +49,7 @@ func _run(stop_z: float) -> Dictionary:
 	town._player_pos = Ep2GoldTown.door_world("Bldg_Certificates", 6.0)
 	var goal: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", GoldTownChamber.OFFICE_SPOT)
 	var inv: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse()
-	var out := {"face": -1.0, "voice": -1.0, "voice_id": "", "doorstep_angle": 180.0}
+	var out := {"face": -1.0, "voice": -1.0, "voice_id": "", "doorstep_angle": 180.0, "spoke_outside": false}
 	var t := 0.0
 	var door_t := -1.0
 	while t < 10.0:
@@ -67,6 +68,8 @@ func _run(stop_z: float) -> Dictionary:
 		var ang: float = rad_to_deg(fwd.angle_to(to_me.normalized()))
 		if lz > 0.05 and lz < 0.45:
 			out.doorstep_angle = ang
+		if lz > 0.0 and not said.is_empty():
+			out.spoke_outside = true                 # K4: he speaks as Lil Blunt fills the doorway, before the sill
 		if door_t < 0.0 and lz < 0.0:
 			door_t = t
 		if door_t >= 0.0 and float(out.face) < 0.0 and ang < 20.0:
