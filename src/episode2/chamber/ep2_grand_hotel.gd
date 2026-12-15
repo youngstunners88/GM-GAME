@@ -115,8 +115,8 @@ const SCARLETT_AFTER := "hotel_scarlett_after"
 const CLERK_SECRET := "hotel_clerk_secret"
 
 signal company_revealed_here(rounds: int)
-## A spoken line with no recording yet (assets/town-audio.json lines_pending_rerecord): the town shows it as a caption instead, so the
-## deal and its secret are never silent. Same words as the JSON; the window women's calls are left out (they whistle instead).
+## A spoken line with no recording yet (assets/town-audio.json lines_pending_rerecord): handed to the town, which shows it only with the
+## dev caption switch (no subtitles, founder 2026-11-01); the reveal's toasts carry the secret until the takes are recorded. Same words as the JSON; the window women's calls are left out (they whistle instead).
 signal said_unrecorded(who: String, text: String)
 const LINE_TEXT: Dictionary = {
 	"hotel_scarlett_hello": ["SCARLETT", "Well, hello, handsome. Lost your way up here, or did you find it?"],

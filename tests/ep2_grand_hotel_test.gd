@@ -325,7 +325,7 @@ func _parlour() -> void:
 	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
 	check("every parlour / reveal line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
 	var silent: Array = ids.filter(func(id): return id != c.RICH_COMPANY_LINE and Ep2TownVoiceBank.stream(id) == null and not Ep2GrandHotel.LINE_TEXT.has(id))
-	check("...and the deal's lines without a take show as captions (never silent)", silent.is_empty(), str(silent))
+	check("...and the deal's lines without a take are handed to the town (dev caption switch; the toasts carry the secret)", silent.is_empty(), str(silent))
 
 
 ## In the bank (recorded) or in assets/town-audio.json lines_pending_rerecord (waiting for the ElevenLabs run).
