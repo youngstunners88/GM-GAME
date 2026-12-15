@@ -29,3 +29,7 @@ Only the waist up shows at the window, so the face, hair and bodice matter most;
 `src/episode2/chamber/ep2_grand_hotel.gd` `WOMEN` rows -> the new model names; heights ~1.64-1.68 m. Clips come from the
 shared town set (Idle, Greet, Cheer, Clap, Talk). Proof: face close-up (85 mm) from the street angle + the existing
 `tests/ep2_grand_hotel_test.tscn`.
+
+## Superseded (same day)
+The founder supplied his own two Tripo models ("hotel woman" = Daisy, "Hotel woman 2" = Scarlett) for the parlour in Room 1, rigged with
+`tools/ep2_motion/rig_onto_town_skeleton.py`. The window women keep the town models; the prompts above stay for a later pass.

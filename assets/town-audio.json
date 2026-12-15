@@ -149,6 +149,16 @@
       "voice_id": "pFZP5JQG7iQjIQuC4Bku",
       "name": "Lily (ElevenLabs premade) - the Grand Hotel's third window woman",
       "source": "FIX THE SHIT 4 J4 follow-up 2026-12-15: the two lady windows used one voice; the third gets her own"
+    },
+    "scarlett": {
+      "voice_id": "XB0fDUnXU5powFXDhCwa",
+      "name": "Charlotte (ElevenLabs premade) - Scarlett, the Grand Hotel parlour girl in red",
+      "source": "founder 2026-12-15, his Tripo model 'Hotel woman 2'"
+    },
+    "daisy": {
+      "voice_id": "pMsXgVXv3BLzUgSXRplE",
+      "name": "Serena (ElevenLabs premade) - Daisy, the blonde Grand Hotel parlour girl",
+      "source": "founder 2026-12-15, his Tripo model 'hotel woman'"
     }
   },
   "lines_pending_second_account": [],
@@ -1416,6 +1426,51 @@
       "id": "hotel_doorman",
       "speaker": "rancher",
       "text": "Evening, friend. The Grand Hotel's open. Mind the step."
+    },
+    {
+      "id": "hotel_scarlett_hello",
+      "speaker": "scarlett",
+      "text": "Well, hello, handsome. Lost your way up here, or did you find it?"
+    },
+    {
+      "id": "hotel_daisy_hello",
+      "speaker": "daisy",
+      "text": "Ooh, Scarlett, he's even cuter up close!"
+    },
+    {
+      "id": "hotel_scarlett_offer",
+      "speaker": "scarlett",
+      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise."
+    },
+    {
+      "id": "hotel_scarlett_short",
+      "speaker": "scarlett",
+      "text": "No coin, no company, sugar. Come back when that purse is fatter."
+    },
+    {
+      "id": "hotel_daisy_paid",
+      "speaker": "daisy",
+      "text": "Shut the door, honey. The night's young."
+    },
+    {
+      "id": "hotel_daisy_morning",
+      "speaker": "daisy",
+      "text": "Mornin', cowboy. Say hello to Rich and Utah for us."
+    },
+    {
+      "id": "hotel_scarlett_after",
+      "speaker": "scarlett",
+      "text": "Back already, green stuff? The lamp's still lit."
+    },
+    {
+      "id": "hotel_clerk_secret",
+      "speaker": "grandmother",
+      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry."
+    },
+    {
+      "id": "town_rich_hotel_favour",
+      "speaker": "rich",
+      "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation."
     }
   ],
   "greetings": {

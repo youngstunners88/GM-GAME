@@ -1841,6 +1841,78 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": false,
 		"path": "res://src/episode2/extras/audio/town/hotel_doorman.ogg"
+	},
+	"hotel_scarlett_hello": {
+		"speaker": "scarlett",
+		"text": "Well, hello, handsome. Lost your way up here, or did you find it?",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_hello.ogg"
+	},
+	"hotel_daisy_hello": {
+		"speaker": "daisy",
+		"text": "Ooh, Scarlett, he's even cuter up close!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_hello.ogg"
+	},
+	"hotel_scarlett_offer": {
+		"speaker": "scarlett",
+		"text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_offer.ogg"
+	},
+	"hotel_scarlett_short": {
+		"speaker": "scarlett",
+		"text": "No coin, no company, sugar. Come back when that purse is fatter.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_short.ogg"
+	},
+	"hotel_daisy_paid": {
+		"speaker": "daisy",
+		"text": "Shut the door, honey. The night's young.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_paid.ogg"
+	},
+	"hotel_daisy_morning": {
+		"speaker": "daisy",
+		"text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_morning.ogg"
+	},
+	"hotel_scarlett_after": {
+		"speaker": "scarlett",
+		"text": "Back already, green stuff? The lamp's still lit.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_after.ogg"
+	},
+	"hotel_clerk_secret": {
+		"speaker": "grandmother",
+		"text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_secret.ogg"
+	},
+	"town_rich_hotel_favour": {
+		"speaker": "rich",
+		"text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/town_rich_hotel_favour.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

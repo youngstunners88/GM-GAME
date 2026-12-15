@@ -86,5 +86,11 @@ func _ready() -> void:
 	await shot("h_room2_door_open", Vector3(1.4, Ep2GrandHotel.FLOOR_UP, -4.2), Vector3(2.95, Ep2GrandHotel.FLOOR_UP + 1.1, -6.0), 1.5)
 	await shot("i_room2", Vector3(1.6, Ep2GrandHotel.FLOOR_UP, -6.35), Vector3(2.4, Ep2GrandHotel.FLOOR_UP + 0.5, -8.6), 0.3)
 	await shot("j_room2_back", Vector3(2.4, Ep2GrandHotel.FLOOR_UP, -8.2), Vector3(0.6, Ep2GrandHotel.FLOOR_UP + 0.7, -6.6), 0.3)
+	# the parlour (founder 2026-12-15): Room 1's open door from the corridor, Scarlett and Daisy inside, close on each face
+	var F: float = Ep2GrandHotel.FLOOR_UP
+	await shot("k_parlour_door", Vector3(-1.9, F, -3.4), Vector3(-1.9, F + 1.1, -7.4), 2.0)
+	await shot("l_parlour_in", Vector3(-1.9, F, -6.3), Vector3(-2.2, F + 1.0, -8.0), 1.5)
+	await shot("m_scarlett_close", Vector3(-1.9, F, -6.4), Vector3(-1.55, F + 1.35, -7.45), 1.0)
+	await shot("n_daisy_close", Vector3(-1.9, F, -6.4), Vector3(-3.1, F + 1.3, -7.25), 1.0)
 	print("GRAND_HOTEL_SHOT ", out, " calls=", h.calls_made)
 	get_tree().quit()

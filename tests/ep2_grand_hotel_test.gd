@@ -12,6 +12,10 @@ extends Node
 ##   ROOM   - at the desk with 0 BTC: nothing taken, the door stays shut; with 3 BTC: 2 taken, the door opens, he walks in, [E] at the
 ##            bed heals him to full; walking in and out without paying costs nothing and nothing holds him
 ##   BACK   - down the stair to the lobby floor
+##   PARLOUR (founder 2026-12-15) - Scarlett and Daisy (his two Tripo models, rigged) in Room 1, its door open; [E] in the doorway: short
+##            of 0.5 BTC nothing is taken; with 1 BTC half is paid (half banked as change), the deal is made. Made before Rich's: a gun bought
+##            there carries an extra box and Rich tells him as the counter closes. Made after Rich's: the receptionist tells him on his
+##            way out and a box arrives for each gun he carries. Once per gun; saved with the armory state.
 ## Fails on the pre-J4 build (the RESERVE front is shut; there is no hotel). Values are read by name so it never hangs on that build.
 ##   godot --headless --path . res://tests/ep2_grand_hotel_test.tscn
 const DT := 1.0 / 30.0
@@ -49,6 +53,7 @@ func _ready() -> void:
 	_people()
 	await _calls()
 	_walk_and_room()
+	_parlour()
 	_done()
 
 
@@ -241,3 +246,81 @@ func _walk_and_room() -> void:
 		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
 	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
 	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
+
+
+func _parlour() -> void:
+	var a: Ep2ArmoryState = c.armory
+	check("Scarlett and Daisy are in the parlour (Room 1), rigged and animated", h.girls.size() == 2 and h.girls.all(func(g): return (g.folk as Ep2TownFolk).has_clips()),
+		str(h.girls.map(func(g): return g.name)))
+	var inside_r1: bool = h.girls.all(func(g):
+		var l: Vector3 = h.local_of((g.folk as Node3D).global_position)
+		return l.x < -0.2 and l.x > -Ep2GrandHotel.IW and l.z < Ep2GrandHotel.PARTITION_Z and absf(l.y - Ep2GrandHotel.FLOOR_UP) < 0.1)
+	check("...standing on Room 1's floor, inside its walls", inside_r1)
+	var hb: Dictionary = {}
+	for g in h.girls:
+		var f: Ep2TownFolk = g.folk
+		for sk in f.find_children("*", "Skeleton3D", true, false):
+			var bi: int = (sk as Skeleton3D).find_bone("Head")
+			hb[g.name] = ((sk as Skeleton3D).global_transform * (sk as Skeleton3D).get_bone_global_pose(bi)).origin.y - f.global_position.y
+	check("...standing upright (head bone 1.25-1.75 m over her feet)", hb.size() == 2 and hb.values().all(func(y): return y > 1.25 and y < 1.75), str(hb))
+	# walk up to the parlour door
+	GameManager.token_purse["btc"] = 0
+	a.btc_half_change = false
+	c._armory_visited = false
+	_walk(Vector3(2.95, 0.0, -5.6), 4.0)
+	_walk(Vector3(-1.9, 0.0, -5.6), 5.0)
+	_walk(Vector3(-1.9, 0.0, -6.5), 3.0)
+	check("Room 1's door stands open: he steps into the parlour's doorway", h.at_parlour(c._player_pos) and _loc().z < Ep2GrandHotel.PARTITION_Z, str(_loc()))
+	check("...and is offered their company for 0.5 BTC", h.prompt(c._player_pos).contains("0.5 BTC"), h.prompt(c._player_pos))
+	var said_hello: bool = h._say_queue.size() + h.lines_said.size() > 0 or h._parlour_hello
+	check("...they notice him and speak (hello / the offer queued)", said_hello and h._offer_said)
+	var t_short: bool = c._hotel_try()
+	check("with 0 BTC [E]: nothing taken, no deal", t_short and not a.company_deal and GameManager.purse_btc_balance() == 0.0)
+	GameManager.token_purse["btc"] = 1
+	var paid: bool = c._hotel_try()
+	check("with 1 BTC [E] pays half: the deal is made, half a BTC banked as change", paid and a.company_deal and not a.company_after_rich and a.btc_half_change and GameManager.purse_btc_balance() == 0.0)
+	check("...he keeps control (the night passes in place)", c.has_player_control())
+	check("...and nothing is revealed yet", not a.company_revealed)
+	# before Rich: a gun bought at the counter carries the girls' extra box, and Rich tells him as the counter closes
+	var shot: String = Ep2ArmoryState.SHOT
+	var had: bool = a.owns(shot)
+	var before: int = a.firearm(shot).reserve
+	var bought: bool = a.purchase_firearm(shot, "btc")
+	var got: int = a.firearm(shot).reserve - before
+	var box: int = int(Ep2ArmoryState.START_RESERVE[shot])
+	check("before Rich's: the gun he buys comes with an extra box", bought and got >= box + (0 if had else box) - (before if not had else 0) and a.company_given.has(shot), "+%d reserve (box %d)" % [got, box])
+	c._note(shot, true)
+	c._shop_open = true
+	c._close_shop()
+	check("...Rich lets him in on it as the counter closes (once)", a.company_revealed and Ep2TownVoiceBank.LINES.has(c.RICH_COMPANY_LINE))
+	var again: int = a.firearm(shot).reserve
+	a.purchase_firearm(shot, "btc")
+	check("...once per gun, never twice", a.firearm(shot).reserve == again)
+	var snap: Dictionary = a.snapshot()
+	var copy: Ep2ArmoryState = a.detached_copy()
+	check("the deal is saved with the armory state", copy.company_deal and copy.company_revealed and copy.company_given.has(shot) and snap.has("company"))
+	# after Rich: a fresh state, he has been to Rich's, makes the deal, and is told on his way out
+	var fresh := Ep2ArmoryState.post_hideout()
+	c.armory = fresh
+	c._armory_visited = true
+	c._tick_hotel(DT)
+	GameManager.token_purse["btc"] = 1
+	fresh.btc_half_change = false
+	h._was_upstairs_after_deal = false
+	_walk(Vector3(-1.9, 0.0, -6.5), 3.0)
+	var paid2: String = h.try_company(c._player_pos, c._armory_visited)
+	check("after Rich's: the deal is made and nothing is said yet", paid2 == "paid" and fresh.company_after_rich and not fresh.company_revealed)
+	var win_before: int = fresh.firearm(Ep2ArmoryState.WIN).reserve
+	var revealed := [-1]
+	h.company_revealed_here.connect(func(r): revealed[0] = r, CONNECT_ONE_SHOT)
+	_walk(Vector3(-1.9, 0.0, -5.6), 3.0)
+	_walk(Vector3(2.95, 0.0, -5.6), 5.0)
+	_walk(Vector3(2.95, 0.0, -0.4), 10.0)
+	_walk(Vector3(0.0, 0.0, -2.0), 4.0)
+	check("...the receptionist tells him on his way out across the lobby", fresh.company_revealed and revealed[0] > 0 and h.lines_said.has(Ep2GrandHotel.CLERK_SECRET) or (fresh.company_revealed and revealed[0] > 0 and Ep2TownVoiceBank.stream(Ep2GrandHotel.CLERK_SECRET) == null),
+		"revealed %s, +%d rounds" % [fresh.company_revealed, revealed[0]])
+	check("...and the guns he carries got their box", fresh.firearm(Ep2ArmoryState.WIN).reserve > win_before, "%d -> %d" % [win_before, fresh.firearm(Ep2ArmoryState.WIN).reserve])
+	var ids: Array = [Ep2GrandHotel.SCARLETT_HELLO, Ep2GrandHotel.DAISY_HELLO, Ep2GrandHotel.SCARLETT_OFFER, Ep2GrandHotel.SCARLETT_SHORT,
+		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_MORNING, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
+	var missing: Array = ids.filter(func(id): return not Ep2TownVoiceBank.LINES.has(id))
+	check("every parlour / reveal line is in the town voice bank", missing.is_empty(), str(missing))
