@@ -130,13 +130,18 @@ var _claim_t: float = 0.0
 ## two armed guards at the AUCTION GROUNDS arch, each holding the armory's golden Thompson at low ready with BOTH hands on it (the band's
 ## arm IK, extras/auction/band_play.gd kind "tommy": right hand on the pistol grip, left on the fore grip). As he rides up they speak -
 ## recorded takes, heard not subtitled. Shot, a guard falls and his gun drops in the dirt. [node name, model, lateral m]
-const GATE_GUARDS := [["GateGuardChris", "townsman_rancher", -3.3], ["GateGuardWyatt", "townsman_bald_worker", 3.3]]
+##
+## Founder 2026-12-16 ("New Gangsters Replacement"): the gate men are HAMMER'S MEN IN DISGUISE, posing as the auction's guards. His three
+## supplied models (rigged by tools/ep2_blender/build_tommy_gangsters.py, 0 credits) replace them, golden Thompson fused into the hands:
+## the two bow-tie men keep the arch (and Chris's and Wyatt's voices), the man in the golden hat stands at the hall's door. A fused gun
+## rides the chest bone with both arms, so there is no separate gun or arm IK; shot, he falls with it.
+const GATE_GUARDS := [["GateGuardChris", "hammer_tommy_a", -3.3], ["GateGuardWyatt", "hammer_tommy_b", 3.3]]
+## The third man: [node name, model, house-local spot]. Across the door from the doorman (house x +2.6), on the porch boards.
+const DOOR_GUARD := ["DoorGuardGold", "hammer_tommy_gold", Vector3(-2.6, 0.12, 1.3)]
 const GATE_GUARD_S := ARRIVE_S + 4.6                   # just in front of the arch's posts (the gate stands at ARRIVE_S + 6)
 const GATE_TALK_S := ARRIVE_S - 26.0                   # where they hail him
 ## [voice-bank id, which guard speaks]
 const GATE_LINES := [["gate_chris_hold", 0], ["gate_wyatt_iron", 1], ["gate_chris_through", 0]]
-const TOMMY_GLB := "res://src/episode2/assets/weapons/armory/thompson_gold.glb"
-const GUARD_HOLD := "res://src/episode2/extras/auction/band_play.gd"
 var guards: Array = []                                   # Ep2TownFolk
 var _gate_line: int = -1
 var _gate_t: float = 0.0
@@ -667,8 +672,7 @@ func _build_wagon() -> void:
 
 
 func _build_people() -> void:
-	if guards.is_empty() and Ep2Extras.has(GUARD_HOLD) and ResourceLoader.exists(TOMMY_GLB) \
-			and Ep2Extras.has(Ep2AuctionHouse.PEOPLE + str(GATE_GUARDS[0][1]) + ".glb"):
+	if guards.is_empty() and Ep2Extras.has(Ep2AuctionHouse.PEOPLE + str(GATE_GUARDS[0][1]) + ".glb"):
 		_build_guards()
 	var clerk_model: String = clerk_model_path()
 	if _clerk == null and Ep2Extras.has(clerk_model):
@@ -679,7 +683,8 @@ func _build_people() -> void:
 		_claimant.hold_clip("Idle")
 
 
-## A shot guard falls (the town's fall: flat on his back) and lets go of his Thompson: it lands in the dirt beside him.
+## A shot guard falls (the town's fall: flat on his back). An older guard carrying a separate Thompson lets go of it in the dirt beside him;
+## Hammer's men (2026-12-16) have it fused into their hands and go down with it.
 func _drop_guard(g: Ep2TownFolk) -> void:
 	_down[g.name] = true
 	var hold: Node = g.get_node_or_null("Plays")
@@ -695,19 +700,19 @@ func _drop_guard(g: Ep2TownFolk) -> void:
 
 
 func _build_guards() -> void:
+	var spots: Array = []
 	for row in GATE_GUARDS:
-		var g: Ep2TownFolk = _person(str(row[0]), Ep2AuctionHouse.PEOPLE + str(row[1]) + ".glb", at(GATE_GUARD_S, float(row[2])))
-		g.face_point(at(GATE_TALK_S))
+		spots.append([str(row[0]), str(row[1]), at(GATE_GUARD_S, float(row[2])), at(GATE_TALK_S)])
+	spots.append([str(DOOR_GUARD[0]), str(DOOR_GUARD[1]), from_house(DOOR_GUARD[2]), from_house(Vector3(0, 0, -20))])
+	for sp in spots:
+		var path: String = Ep2AuctionHouse.PEOPLE + str(sp[1]) + ".glb"
+		if not Ep2Extras.has(path):
+			continue
+		var g: Ep2TownFolk = _person(str(sp[0]), path, sp[2])
+		g.face_point(sp[3])
 		g.rotation.y = g.facing
 		g.turn_rate = 2.5                              # a guard's turn, not a whip
-		var gun: Node3D = (load(TOMMY_GLB) as PackedScene).instantiate()
-		gun.name = "GoldenThompson"
-		var hold: Node = load(GUARD_HOLD).new()
-		hold.name = "Plays"
-		g.add_child(hold)
-		if not hold.setup(g, "tommy", gun):
-			hold.queue_free()
-			g.attach_prop(gun, "RightHand", Vector3(0, 0.02, 0.08), Vector3(0, 0, 0))
+		g.set_meta("hammer_man", true)                 # one of Hammer's crew in disguise (the heist and the tests read it)
 		guards.append(g)
 
 
