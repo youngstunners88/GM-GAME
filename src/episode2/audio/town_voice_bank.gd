@@ -1713,6 +1713,134 @@ const LINES: Dictionary = {
 		"start_seconds": 0.032708,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hall_lb_cue.ogg"
+	},
+	"hotel_w0_a": {
+		"speaker": "lady",
+		"text": "Hey there, green stuff! Come on up and say hello!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_a.ogg"
+	},
+	"hotel_w0_b": {
+		"speaker": "lady",
+		"text": "Ooh, look at those arms. Tip your hat, cowboy!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_b.ogg"
+	},
+	"hotel_w0_c": {
+		"speaker": "lady",
+		"text": "Two Bitcoin a night, sugar. Worth every satoshi.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_c.ogg"
+	},
+	"hotel_w0_up": {
+		"speaker": "lady",
+		"text": "Well, look who found the stairs! Hello, handsome.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_up.ogg"
+	},
+	"hotel_w1_a": {
+		"speaker": "dressmaker",
+		"text": "Well, aren't you the freshest thing in town!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_a.ogg"
+	},
+	"hotel_w1_b": {
+		"speaker": "dressmaker",
+		"text": "Don't be shy, honey. The door's wide open!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_b.ogg"
+	},
+	"hotel_w1_c": {
+		"speaker": "dressmaker",
+		"text": "Best view in the whole gold rush is right up here, darlin'.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_c.ogg"
+	},
+	"hotel_w1_up": {
+		"speaker": "dressmaker",
+		"text": "Careful, sweetheart. You'll make the other girls jealous.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_up.ogg"
+	},
+	"hotel_w2_a": {
+		"speaker": "hotel_belle",
+		"text": "Yoo-hoo! Over here, handsome!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_a.ogg"
+	},
+	"hotel_w2_b": {
+		"speaker": "hotel_belle",
+		"text": "You look like you could use a soft bed, cowboy.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_b.ogg"
+	},
+	"hotel_w2_c": {
+		"speaker": "hotel_belle",
+		"text": "Come back when you strike it rich, green bean!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_c.ogg"
+	},
+	"hotel_w2_up": {
+		"speaker": "hotel_belle",
+		"text": "Ooh, he's shy. Isn't that sweet?",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_up.ogg"
+	},
+	"hotel_clerk_greet": {
+		"speaker": "grandmother",
+		"text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_greet.ogg"
+	},
+	"hotel_clerk_paid": {
+		"speaker": "grandmother",
+		"text": "Room two, top of the stairs. Sleep well, dear.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_paid.ogg"
+	},
+	"hotel_clerk_short": {
+		"speaker": "grandmother",
+		"text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_short.ogg"
+	},
+	"hotel_doorman": {
+		"speaker": "rancher",
+		"text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/hotel_doorman.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

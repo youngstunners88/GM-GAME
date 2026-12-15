@@ -145,6 +145,19 @@ func _calls() -> void:
 	check("their heads turn to follow him (he stands off to one side)", turned == 3, "%d/3 heads turned" % turned)
 	var whistle: AudioStreamPlayer3D = h._audio
 	check("the calls are heard (a whistle or kiss stream is loaded)", whistle != null and whistle.stream != null)
+	# 2026-12-15: the women, the receptionist and the doorman speak (ElevenLabs takes in the town voice bank)
+	var ids: Array = [Ep2GrandHotel.CLERK_GREET, Ep2GrandHotel.CLERK_PAID, Ep2GrandHotel.CLERK_SHORT, Ep2GrandHotel.DOORMAN_LINE]
+	ids.append_array(Ep2GrandHotel.WOMAN_UP_LINES)
+	for pool in Ep2GrandHotel.WOMAN_LINES:
+		ids.append_array(pool)
+	var missing: Array = ids.filter(func(id): return not Ep2TownVoiceBank.LINES.has(id))
+	check("every hotel line is in the town voice bank", missing.is_empty(), str(missing))
+	var unready: Array = ids.filter(func(id): return Ep2TownVoiceBank.stream(id) == null)
+	if unready.is_empty():
+		var spoke: Array = h.lines_said.filter(func(id): return str(id).begins_with("hotel_w"))
+		check("each woman's first call is a spoken line (her own voice)", spoke.size() >= 3, str(spoke))
+	else:
+		print("  [WAIT] %d hotel takes not recorded yet (run scripts/generate-town-audio.mjs --generate): %s" % [unready.size(), str(unready)])
 
 
 ## Walk him toward a point in the hotel's frame with the town's collision (and floor) - 2 m/s, at most `secs`. Returns the largest

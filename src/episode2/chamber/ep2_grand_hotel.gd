@@ -75,6 +75,20 @@ const NOTICE_CONE := deg_to_rad(55.0)
 const CALL_COOLDOWN := Vector2(9.0, 15.0)         # one woman's gap between calls (random in this range)
 const ANY_CALL_GAP := 2.6                         # at least this between any two women's calls
 const TRACK_R := 32.0
+## Their voices (2026-12-15 follow-up to J4: "the hotel women's spoken lines have no voice"). Recorded ElevenLabs takes in the town voice
+## bank (assets/town-audio.json, ids hotel_*): window 0 is the lady's voice, window 1 the dressmaker's, window 2 hotel_belle's own. A call
+## is a spoken line or a whistle/kiss; her first call is always a line. A line with no take yet falls back to the whistle (never silent).
+const WOMAN_LINES: Array = [
+	["hotel_w0_a", "hotel_w0_b", "hotel_w0_c"],
+	["hotel_w1_a", "hotel_w1_b", "hotel_w1_c"],
+	["hotel_w2_a", "hotel_w2_b", "hotel_w2_c"],
+]
+## What each says when he comes up the stairs to her floor (once per visit upstairs).
+const WOMAN_UP_LINES: Array = ["hotel_w0_up", "hotel_w1_up", "hotel_w2_up"]
+const CLERK_GREET := "hotel_clerk_greet"
+const CLERK_PAID := "hotel_clerk_paid"
+const CLERK_SHORT := "hotel_clerk_short"
+const DOORMAN_LINE := "hotel_doorman"
 
 var women: Array = []                             # [{folk, look, window, cd, gesture}]
 var doorman: Ep2TownFolk = null
@@ -96,6 +110,11 @@ var _clerk_greeted: bool = false
 var _rng := RandomNumberGenerator.new()
 var _audio: AudioStreamPlayer3D = null
 var _bell: AudioStreamPlayer3D = null
+var _desk_voice: AudioStreamPlayer3D = null
+var _door_voice: AudioStreamPlayer3D = null
+var _up_called: bool = false                      # the upstairs line was said this visit to the upper floor
+## Ids of the spoken lines played so far, oldest first (tests and captures read it).
+var lines_said: Array = []
 var _upper_walls: Array = []
 var _ground_walls: Array = []
 
@@ -308,6 +327,29 @@ func start_people() -> void:
 	_bell.position = DESK_AT + Vector3(0.55, 1.15, 0.12)
 	_bell.bus = _audio.bus
 	add_child(_bell)
+	_desk_voice = _voice_player(CLERK_AT + Vector3(0, 1.5, 0), 5.0)
+	_door_voice = _voice_player(DOORMAN_AT + Vector3(0, 1.6, 0), 6.0)
+
+
+func _voice_player(at: Vector3, unit: float) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	p.unit_size = unit
+	p.max_distance = 40.0
+	p.position = at
+	p.bus = _audio.bus
+	add_child(p)
+	return p
+
+
+## Play a recorded line from `player`. False (and nothing played) when the take is not in the bank yet.
+func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
+	var take: AudioStream = Ep2TownVoiceBank.stream(id)
+	if take == null or player == null:
+		return false
+	player.stream = take
+	player.play()
+	lines_said.append(id)
+	return true
 
 
 ## Make everyone queued right now (tests and captures).
@@ -367,7 +409,7 @@ func _spawn_woman(i: int) -> void:
 			fan.visible = true
 			_tint(fan, (row[2] as Color).lightened(0.35))
 			f.attach_prop(fan, "RightHand", Vector3(0.0, 0.08, 0.04), Vector3(0, 90, 0))
-	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false})
+	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false, "said": 0})
 
 
 static func _tint(n: Node3D, c: Color) -> void:
@@ -386,6 +428,8 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 	var l: Vector3 = _inv * player
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
+	if not (level == 1 and inside(player)):
+		_up_called = false
 	for wm in women:
 		var f: Ep2TownFolk = wm.folk
 		var win: Vector3 = _xf * Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.0)
@@ -404,7 +448,13 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		var flat := Vector3(to_win.x, 0.0, to_win.z)
 		var seen: bool = flat.length() > 0.1 and view.angle_to(flat.normalized()) < NOTICE_CONE
 		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
-		if notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
+		if up_here and not _up_called and _any_call <= 0.0:
+			_up_called = true
+			_any_call = ANY_CALL_GAP
+			f.gesture("Greet")
+			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
+			_speak(_audio, str(WOMAN_UP_LINES[int(wm.window)]))
+		elif notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
 			_call(wm)
 		f.step(delta)
 	if doorman != null:
@@ -413,6 +463,8 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 			doorman.face_point(player)
 			if not _doorman_greeted:
 				_doorman_greeted = doorman.gesture("Greet")
+				if _doorman_greeted:
+					_speak(_door_voice, DOORMAN_LINE)
 		else:
 			doorman.face_yaw(0.0)
 			if l.z > 12.0 or absf(l.x) > 10.0:
@@ -426,6 +478,8 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 			clerk.face_yaw(0.0)
 		if in_lobby and not _clerk_greeted:
 			_clerk_greeted = clerk.gesture("Greet")
+			if _clerk_greeted:
+				_speak(_desk_voice, CLERK_GREET)
 		elif not inside(player):
 			_clerk_greeted = false
 		clerk.step(delta)
@@ -437,15 +491,24 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
 
-## One woman calls to him: a wave, a cheer or a clap, with a wolf whistle or a blown kiss.
+## One woman calls to him: a wave, a cheer or a clap, with a spoken line (her first call always, then about two calls in three) or a
+## wolf whistle / blown kiss. Lines rotate so she does not repeat herself back to back.
 func _call(wm: Dictionary) -> void:
 	var f: Ep2TownFolk = wm.folk
 	var pick: int = _rng.randi_range(0, 3)
 	f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
-	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
-	if _audio != null and ResourceLoader.exists(AUDIO + snd):
-		_audio.stream = load(AUDIO + snd)
+	if _audio != null:
 		_audio.position = Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.2)
+	var spoke: bool = false
+	if _audio != null and (int(wm.get("said", 0)) == 0 or _rng.randf() < 0.66):
+		var pool: Array = WOMAN_LINES[int(wm.window)]
+		var n: int = int(wm.get("said", 0))
+		spoke = _speak(_audio, str(pool[n % pool.size()]))
+		if spoke:
+			wm.said = n + 1
+	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
+	if not spoke and _audio != null and ResourceLoader.exists(AUDIO + snd):
+		_audio.stream = load(AUDIO + snd)
 		_audio.play()
 	wm.cd = _rng.randf_range(CALL_COOLDOWN.x, CALL_COOLDOWN.y)
 	_any_call = ANY_CALL_GAP
@@ -481,6 +544,7 @@ func try_rent(player: Vector3) -> String:
 	if not GameManager.purse_spend("btc", ROOM_BTC):
 		if clerk != null:
 			clerk.gesture("Talk")
+		_speak(_desk_voice, CLERK_SHORT)
 		return "short"
 	nights_paid += 1
 	if _bell != null and ResourceLoader.exists(AUDIO + "hotel_bell.ogg"):
@@ -488,6 +552,7 @@ func try_rent(player: Vector3) -> String:
 		_bell.play()
 	if clerk != null:
 		clerk.gesture("Greet")
+	_speak(_desk_voice, CLERK_PAID)
 	return "paid"
 
 
