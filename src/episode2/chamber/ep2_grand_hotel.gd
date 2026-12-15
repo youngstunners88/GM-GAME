@@ -719,6 +719,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 	if not upstairs_here:
 		_parlour_hello = false
 		_offer_said = false
+		_say_queue.clear()                             # what the girls had left to say stays upstairs: never heard late, downstairs
 	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
 		_parlour_hello = true
 		if armory != null and armory.company_deal:
@@ -741,7 +742,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 			if clerk != null:
 				clerk.face_point(player)
 				clerk.gesture("Talk")
-			_queue_line(_desk_voice, CLERK_SECRET)
+			_speak(_desk_voice, CLERK_SECRET)          # the desk has its own voice: at once, never behind the girls' queue
 			company_revealed_here.emit(rounds)
 
 

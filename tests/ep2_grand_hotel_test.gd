@@ -317,6 +317,8 @@ func _parlour() -> void:
 	_walk(Vector3(2.95, 0.0, -5.6), 5.0)
 	_walk(Vector3(2.95, 0.0, -0.4), 10.0)
 	_walk(Vector3(0.0, 0.0, -2.0), 4.0)
+	for i in 60:                                      # her line is queued as he crosses the lobby; give the desk's voice two seconds
+		c.step(DT)
 	check("...the receptionist tells him on his way out across the lobby", fresh.company_revealed and revealed[0] > 0 and h.lines_said.has(Ep2GrandHotel.CLERK_SECRET) or (fresh.company_revealed and revealed[0] > 0 and Ep2TownVoiceBank.stream(Ep2GrandHotel.CLERK_SECRET) == null),
 		"revealed %s, +%d rounds" % [fresh.company_revealed, revealed[0]])
 	check("...and the guns he carries got their box", fresh.firearm(Ep2ArmoryState.WIN).reserve > win_before, "%d -> %d" % [win_before, fresh.firearm(Ep2ArmoryState.WIN).reserve])
