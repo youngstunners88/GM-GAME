@@ -584,23 +584,18 @@ func _ready() -> void:
 	_advance(road, 1.2)
 	check("at the hitching rail he gets down and walks on (eye at foot height)", road.is_hitched() and road.eye_height < 1.7, str(road.eye_height))
 	# New Fixes C8 (founder 2026-12-02: "gate men at the arch ... golden Tommy guns", voices o3VpiaQ9JcGIFpOrkHHf + YXpFCvM1S3JbWEJhoskW)
-	var guns_ok: bool = road.guards.size() == 2
+	# Founder 2026-12-16 ("New Gangsters Replacement"): the gate men are Hammer's men in disguise, his three rigged models, gun fused in hand
+	var hammer_ok: bool = road.guards.size() == 3
 	for g in road.guards:
-		guns_ok = guns_ok and (g as Node).find_child("GoldenThompson", true, false) != null and (g as Node).get_node_or_null("Plays") != null
-	check("two armed gate guards at the arch, each holding the armory's golden Thompson", guns_ok, str(road.guards.size()))
-	for g in road.guards:
-		(g as Node).get_node("Plays").contact_gap()
-	for i in 20:
-		await get_tree().process_frame
-	var guard_gap: float = 0.0
-	var guard_hands: int = 0
-	for g in road.guards:
-		var gg: Dictionary = (g as Node).get_node("Plays").contact_gap()
-		for sd in gg:
-			guard_hands += 1
-			guard_gap = maxf(guard_gap, float(gg[sd]))
-	check("...both hands on it: the right round the pistol grip, the left round the fore grip (worst wrist %.1f cm, %d hands)" % [guard_gap * 100.0, guard_hands],
-		guard_hands == 4 and guard_gap <= 0.03)
+		hammer_ok = hammer_ok and (g as Ep2TownFolk).has_clips() and (g as Node).has_meta("hammer_man") and (g as Node).find_child("GoldenThompson", true, false) == null
+	check("Hammer's three men in disguise guard the grounds, rigged, golden Thompsons in hand", hammer_ok, str(road.guards.map(func(g): return g.name)))
+	var arch_ok: bool = road.guards.size() == 3
+	if arch_ok:
+		for i in 2:
+			arch_ok = arch_ok and (road.guards[i] as Node3D).position.distance_to(road.at(road.GATE_GUARD_S, float(road.GATE_GUARDS[i][2]))) < 0.3
+		var door_at: Vector3 = road.to_house((road.guards[2] as Node3D).position)
+		arch_ok = arch_ok and str(road.guards[2].name) == "DoorGuardGold" and Vector2(door_at.x + 2.6, door_at.z - 1.3).length() < 0.3
+	check("...the bow-tie pair at the arch, the man in the golden hat at the hall door", arch_ok)
 	_advance(road, 6.0)
 	var heard: bool = road.gate_said.has("gate_chris_hold") and road.gate_said.has("gate_wyatt_iron")
 	for id in road.gate_said:

@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://cf5x0dsginr43"
+path="res://.godot/imported/hammer_tommy_gold_tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_2-tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_1.jpg-5a68ffb34e68c13fb0d4d0cf8564d001.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "224666a4f66697e146244c36a2d90cef"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/people/hammer_tommy_gold_tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_2-tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_1.jpg"
+dest_files=["res://.godot/imported/hammer_tommy_gold_tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_2-tripo_image_2f991b12-06f1-4248-b8f8-9a29cb31dd3b_1.jpg-5a68ffb34e68c13fb0d4d0cf8564d001.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
