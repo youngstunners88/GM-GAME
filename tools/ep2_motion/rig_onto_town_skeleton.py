@@ -1,4 +1,4 @@
-"""Rig an unrigged Tripo T-pose character onto townswoman_lady's skeleton (the Tripo town bone names) and keep the hotel's 6 town clips.
+"""Rig an unrigged Tripo T-pose character onto townswoman_lady's skeleton (the Tripo town bone names) and keep the 3 town clips the parlour uses.
 Founder 2026-12-15: the Grand Hotel parlour girls (hotel_scarlett / hotel_daisy). Blender heat weighting fails on Tripo meshes (not
 watertight, even through a voxel proxy), so weights are region-aware nearest-segment: arms by a band round the fitted arm line (ARM_R;
 0.13 for a robe with sleeves), legs below the crotch by side, the skirt band shared with the upper legs, the head above the neck.
@@ -191,7 +191,7 @@ for nm, fr in (('REST', None), ('Idle', 20), ('Greet', 30), ('Cheer', 25), ('Wal
     B.ops.render.render(write_still=True)
 ad.action = None
 B.data.objects.remove(cam); B.data.objects.remove(sun)
-KEEP = {'Idle', 'Talk', 'Greet', 'Cheer', 'Clap', 'DanceB'}   # the hotel uses these six (pack budget)
+KEEP = {'Idle', 'Talk', 'Greet'}   # all the parlour uses (the streamed pack's budget)
 for act in [x for x in bpy.data.actions if x.name not in KEEP]:
     bpy.data.actions.remove(act)
 # no normal map: unseen at window / room distance and ~0.5 MB a model in the streamed pack

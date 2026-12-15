@@ -463,7 +463,7 @@ func _spawn_girl(i: int) -> void:
 	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", row[3], float(row[2]))
 	f.name = str(row[1])
 	f.face_yaw(float(row[4]))
-	f.play_clip("DanceB" if i == 0 else "Idle", 0.55 if i == 0 else 1.0)    # Scarlett sways slowly by the door
+	f.play_clip("Idle", 0.8 if i == 0 else 1.0)       # the parlour models carry Idle, Talk and Greet only (streamed-pack budget)
 	var look := Ep2HeadTrack.new()
 	look.name = "HeadTrack"
 	for sk in f.find_children("*", "Skeleton3D", true, false):
@@ -725,7 +725,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 			_girl_says("Scarlett", SCARLETT_AFTER, "Greet")
 		else:
 			_girl_says("Scarlett", SCARLETT_HELLO, "Greet")
-			_girl_says("Daisy", DAISY_HELLO, "Clap")
+			_girl_says("Daisy", DAISY_HELLO, "Greet")
 	if upstairs_here and at_parlour(player) and not _offer_said and (armory == null or not armory.company_deal):
 		_offer_said = true
 		_girl_says("Scarlett", SCARLETT_OFFER)
@@ -755,7 +755,7 @@ func try_company(player: Vector3, seen_rich: bool) -> String:
 	if not armory.make_company_deal(seen_rich):
 		_girl_says("Scarlett", SCARLETT_SHORT)
 		return "short"
-	_girl_says("Daisy", DAISY_PAID, "Cheer")
+	_girl_says("Daisy", DAISY_PAID, "Greet")
 	_girl_says("Daisy", DAISY_MORNING, "Greet")
 	return "paid"
 
