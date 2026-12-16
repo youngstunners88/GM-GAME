@@ -88,7 +88,58 @@ func _ready() -> void:
 		check("%s upper arm (%d vertices): %.1f%% sample the sheet's background fill (<= 1%%)" % [side, n, 100.0 * fill / maxf(1, n)],
 			n > 200 and float(fill) / float(n) <= 0.01)
 		check("%s upper arm: %.1f%% sample the sheet's rim light (<= 2%%)" % [side, 100.0 * rim / maxf(1, n)], float(rim) / float(maxi(n, 1)) <= 0.02)
+	_every_inferno()
 	_done()
+
+
+## FIX THE SHIT 5 K1 (founder 2026-12-15, image7: "The consistency of the texture on inferno is troublesome and still has not been
+## resolved"). J1's fix was checked on the GLB; what the founder sees is Inferno as the ROOMS build him, from the pack. Two things
+## had gone wrong between the two: CI excluded the sheet his skin samples from the web pack (0fda85b - the importer extracts
+## it from the GLB and the imported scene points at the loose file, so without it he is untextured), and J1's re-mapped UVs
+## marbled his arm from the side and back. This builds him exactly as the hideout and every interlude room do (Ep2Actor +
+## walk/run/sit clip GLBs + the rooms' material pass) and checks every mesh he shows.
+func _every_inferno() -> void:
+	var rooms := {
+		"res://src/episode2/chamber/smelting_facility.gd": "const BULL_RIG_MODEL := \"%s\"" % GLB,
+		"res://src/episode2/chamber/interlude_base.gd": "b.setup(SmeltingFacilityChamber.BULL_RIG_MODEL",
+		"res://src/episode2/cinematic/cliff_jump_cinematic.gd": "const BULL_MODEL := \"%s\"" % GLB,
+	}
+	for path in rooms:
+		check("%s builds Inferno from %s" % [path.get_file(), GLB.get_file()], FileAccess.get_file_as_string(path).contains(rooms[path]))
+	var b := Ep2Actor.new()
+	add_child(b)
+	var ok: bool = b.setup(GLB, SmeltingFacilityChamber.BULL_RIG_H, SmeltingFacilityChamber.BULL_HEIGHT,
+		{"walk": SmeltingFacilityChamber.BULL_WALK_CLIP, "run": SmeltingFacilityChamber.BULL_RUN_CLIP}, ["Idle_02"])
+	b.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
+	Ep2Interlude._fix_bull_materials(b.model)
+	check("Inferno builds as the rooms build him", ok and b.model != null)
+	var skinned := 0
+	var textured := 0
+	var wrong := []
+	for node in b.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if mi.skin != null:
+			skinned += 1
+		for k in mi.mesh.get_surface_count():
+			var m := mi.get_active_material(k) as BaseMaterial3D
+			if m == null or m.albedo_texture == null:
+				continue
+			textured += 1
+			if m.albedo_texture.resource_path != SHEET:
+				wrong.append("%s:%d %s" % [mi.name, k, m.albedo_texture.resource_path])
+	check("one skinned body (the clip GLBs give animations, never a second mesh): %d" % skinned, skinned == 1)
+	check("every textured surface he shows samples %s %s" % [SHEET.get_file(), wrong], textured >= 1 and wrong.is_empty())
+	var tex: Texture2D = load(SHEET)
+	check("the sheet is an imported texture (%s)" % SHEET.get_file(), tex != null and tex.get_width() == 2048)
+	var imp := FileAccess.get_file_as_string(SHEET + ".import")
+	check("the sheet is lossy-compressed and mipmapped (pack budget, no sparkle)", imp.contains("compress/mode=1") and imp.contains("mipmaps/generate=true"))
+	var ci := FileAccess.get_file_as_string("res://.github/workflows/export-game.yml")
+	var shipped := true
+	for line in ci.split("\n"):
+		if line.strip_edges().begins_with("exclude_filter=") and line.contains(SHEET.trim_prefix("res://")):
+			shipped = false
+	check("the web export does not leave the sheet out of the pack (0fda85b)", ci != "" and shipped)
+	b.queue_free()
 
 
 ## True on the founder's painted pixels: the painter's background fill is constant per 8x8 block; a flat block counts as his when most of
