@@ -428,6 +428,9 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	if not folk.setup(path, height):
 		folk.queue_free()
 		return
+	# K5 (founder 2026-12-15, "Dude's face is still fucked scarred"): his Tripo shell's seams showed the backs of his hair and head
+	# as black flecks and scratches; back faces are lit like the surface they sit in (Ep2SeamLight). Dude only.
+	if label == "Dude": Ep2SeamLight.apply(folk)
 	folk.place(route[0])
 	folk.face_yaw(PI * 0.5)
 	folk.rotation.y = PI * 0.5
