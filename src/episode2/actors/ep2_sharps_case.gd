@@ -346,9 +346,9 @@ func _lid_planned(t: float) -> float:
 		if t < BACK["to_pull"]:
 			return LID_OPEN
 		if t < BACK["lid"]:
-			# slow first (u^1.5): he draws the lid toward him while he straightens, then it comes down - an even ease brought its edge to
-			# where his head was bent before his head could leave (the grab needs his lean; the lid at 1.0 rad needs him upright)
-			return LID_OPEN * (1.0 - _ease(pow((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"]), 1.5)))
+			# Spread the lid's travel over the same window. The old late speed peak
+			# whipped the shorter upper-arm chain even with the hat clear.
+			return LID_OPEN * (1.0 - _lid_close_progress((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"])))
 		return 0.0
 	if t < OUT["to_pull"]:
 		return 0.0
@@ -356,6 +356,22 @@ func _lid_planned(t: float) -> float:
 		return LID_HAND * _ease((t - OUT["to_pull"]) / (OUT["lid"] - OUT["to_pull"]))
 	var u: float = clampf((t - OUT["lid"]) / LID_SWING_S, 0.0, 1.0)
 	return lerpf(LID_HAND, LID_OPEN, 1.0 - (1.0 - u) * (1.0 - u))     # swinging on by itself, slowing to its rest
+
+
+## Integrate a smooth speed ramp, a plateau, and a smooth stop. Same zero-speed
+## endpoints and duration as before, with a lower maximum angular speed.
+static func _lid_close_progress(t: float) -> float:
+	const ACCEL := 0.16
+	const DECEL := 0.16
+	const AREA := 1.0 - (ACCEL + DECEL) * 0.5
+	var x: float = clampf(t, 0.0, 1.0)
+	if x < ACCEL:
+		var u: float = x / ACCEL
+		return ACCEL * u * u * u * (1.0 - 0.5 * u) / AREA
+	if x > 1.0 - DECEL:
+		var v: float = (1.0 - x) / DECEL
+		return 1.0 - DECEL * v * v * v * (1.0 - 0.5 * v) / AREA
+	return (x - ACCEL * 0.5) / AREA
 
 
 func _out(t: float) -> void:
@@ -473,16 +489,19 @@ func _in_hand(fallback: Transform3D) -> Transform3D:
 ## Founder 2026-12-10: how near (m) his head and his hat's crown may come to the glass lid (Ep2ArmIK keep-out). Bent into the case for
 ## the grip, his hat went through the open lid's near edge, and drawing the lid shut swept its edge through his head (0.0 cm, measured).
 const HEAD_CLEAR := 0.03
-## Rich's head and hat as the keep-out sees them: the extreme points of the skin his Head bone carries (7433 vertices, head-bone frame,
-## metres; tools/ep2_shots/rich_sharps_hold_views HEAD_HULL, 2026-12-10) - the brim reaches 19 cm round the bone, the crown 28 cm up.
-## One point 15 cm up the head said 8 cm clear while the brim touched the lid (0.0 cm against the real skin, measured).
+## Head and hat support samples from the replacement mesh in Head-bone space, from the skin's
+## inverse bind matrix and vertices with at least 50% Head weight. Not the former Rich hull.
 const HAT_HULL: Array = [
-	Vector3(0.112, 0.280, -0.037), Vector3(0.194, 0.014, -0.108), Vector3(0.194, 0.019, -0.111), Vector3(0.178, 0.186, -0.012), Vector3(0.094, 0.135, 0.136), Vector3(0.146, 0.172, 0.086),
-	Vector3(-0.068, 0.033, 0.157), Vector3(0.005, 0.076, 0.167), Vector3(0.026, 0.095, 0.166), Vector3(-0.126, -0.004, 0.108), Vector3(-0.110, 0.006, 0.128), Vector3(-0.114, 0.161, 0.088),
-	Vector3(-0.164, -0.013, -0.018), Vector3(-0.146, 0.160, 0.025), Vector3(-0.154, 0.007, -0.070), Vector3(-0.090, 0.064, -0.144), Vector3(-0.083, 0.190, -0.077), Vector3(-0.066, 0.076, -0.154),
-	Vector3(0.001, 0.125, -0.166), Vector3(0.049, 0.151, -0.159), Vector3(0.185, 0.006, -0.121), Vector3(0.188, 0.022, -0.118), Vector3(0.117, 0.179, -0.126)]
-const HEAD_AHEAD_S := 0.12               # s: he keeps clear of where the lid will be this far ahead
-const HEAD_AHEAD_N := 5
+	Vector3(-0.0942, -0.0716, -0.1528), Vector3(-0.1229, -0.1053, -0.0779), Vector3(-0.0610, -0.1057, 0.1571),
+	Vector3(-0.0462, 0.2189, -0.0565), Vector3(-0.0596, 0.2268, 0.0078), Vector3(-0.0356, 0.2111, 0.0644),
+	Vector3(-0.0195, -0.0639, -0.1763), Vector3(-0.1114, -0.1131, -0.0118), Vector3(-0.0351, -0.0789, 0.1735),
+	Vector3(0.1192, 0.2548, -0.0617), Vector3(0.0890, 0.2649, -0.0360), Vector3(0.0094, 0.2316, 0.0547),
+	Vector3(0.1848, 0.0278, -0.1037), Vector3(0.1170, -0.0589, 0.0560), Vector3(0.0847, -0.0787, 0.1390),
+	Vector3(0.1891, 0.0420, -0.1085), Vector3(0.1941, 0.0348, -0.1007), Vector3(0.1293, 0.2417, -0.0673),
+	Vector3(0.1275, 0.2605, -0.0251), Vector3(0.1427, 0.2396, -0.0021)
+]
+const HEAD_AHEAD_S := 0.36               # preview the lid early enough to ease the whole shoulder back
+const HEAD_AHEAD_N := 9
 ## Founder 2026-12-10: his hand lifts the lid this far (the reach the F4 timings were made for: at LID_OPEN all the way his arm swung
 ## 16.4 deg a frame and the pull rose 3.7 cm out of his hand), then lets go and the lid swings on to rest open at LID_OPEN by itself
 ## over LID_SWING_S, while his hand goes to the grip.
@@ -878,7 +897,7 @@ func _play(clip: String) -> void:
 ## Measured with Ep2SpatialFit over the lit-case intro: the cut from the lift take to SharpsCounter turned his hands and forearms 30-46
 ## degrees in single frames - the arm IK holds where the wrists go, but the hands' turn and the elbows' pole come from the clip, so an
 ## instant clip swap snapped them. Every swap here blends over CLIP_FADE.
-const CLIP_FADE := 0.8
+const CLIP_FADE := 0.85
 const CUT_EASE := 4.5                    # round 2: the inertia spring (1/s) for the put-back's cut into the lift take (a whole-body change: at the
                                          # layer's own 8/s his hips turned 7.5 deg a frame, measured)
 const BACK_TAKE_S := 0.25                 # F4: the put-back's arm solve eases in over this (from the clip's own arms)
