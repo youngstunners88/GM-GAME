@@ -144,6 +144,8 @@ const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # fi
 const HEIST := "res://src/episode2/extras/auction/heist.gd"
 const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"   # drapes, skirt, runner, pennants (brief 2026-11-29)
 const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"
+const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"   # founder 2026-12-16: 13 kept GLBs + 7 created rich people
+const AUCTION_CHATTER := "res://src/episode2/extras/auction/auction_chatter.gd"   # their ambient positional chatter
 const SEATED := "res://src/episode2/extras/auction/seated.gd"           # New Fixes C11: an audience on the benches and bleachers (streamed)   # twenty more townsfolk: a full house (brief 2026-11-29)
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
@@ -173,6 +175,7 @@ var _stage_surfaces: Dictionary = {}                # solid footprint -> top hei
 var _xaut_crate: Node3D
 var _xaut_next_open_ms: int = 0
 var _folk: Array = []                               # every shootable person but Jack
+var _chatter: Node3D = null                         # extras/auction/auction_chatter.gd once the new rich crowd is built
 var _crowd: Array = []                              # bidders + watchers (react to the calls)
 var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
@@ -748,6 +751,16 @@ func _people_job_list() -> Array:
 		var more: Array = []
 		jobs.append_array(load(CROWD_MORE).populate_steps(self, more))
 		jobs.append(func() -> void: _crowd.append_array(more))
+	if Ep2Extras.has(NEW_PEOPLE):
+		var fresh: Array = []
+		jobs.append_array(load(NEW_PEOPLE).populate_steps(self, fresh))
+		jobs.append(func() -> void:
+			_crowd.append_array(fresh)
+			if Ep2Extras.has(AUCTION_CHATTER):
+				_chatter = load(AUCTION_CHATTER).new()
+				_chatter.name = "AuctionChatter"
+				add_child(_chatter)
+				_chatter.call("setup", fresh))
 	for row in SERVERS:
 		jobs.append(func() -> void:
 			var route: Array = row[1]
@@ -1043,7 +1056,6 @@ func murmur_target() -> float:
 	if phase == "steal":
 		return MURMUR_BED + MURMUR_SWELL                # the floor erupts: the pot is going
 	return MURMUR_BED + MURMUR_SWELL * _swell
-
 
 func _tick_murmur(delta: float) -> void:
 	_swell = maxf(0.0, _swell - delta / 3.5)            # a swell takes about 3.5 s to settle
@@ -1491,6 +1503,9 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 						if grand != null: grand.shower()
 			if p.z < Z0 - 0.6 and _t > 1.0:
 				_set_phase("left")
+	# the new rich crowd's ambient chatter runs on the hall's own clock after the scripted lines for the frame
+	if _chatter != null:
+		_chatter.call("tick", delta, p)
 
 
 ## F11: Jack comes in by the side door: the door swings open, he walks in along the wall to his mark under the claim board.

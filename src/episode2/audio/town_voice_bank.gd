@@ -1921,6 +1921,454 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_secret.ogg"
+	},
+	"auction_baron_01": {
+		"speaker": "auction_baron",
+		"text": "Three rail lines built. This is new money.",
+		"seconds": 3.463,
+		"start_seconds": 0.042063,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_01.ogg"
+	},
+	"auction_baron_02": {
+		"speaker": "auction_baron",
+		"text": "That coat? I own the mill that spun it.",
+		"seconds": 3.078563,
+		"start_seconds": 0.026437,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_02.ogg"
+	},
+	"auction_baron_03": {
+		"speaker": "auction_baron",
+		"text": "A man is his word, his land, his watch.",
+		"seconds": 3.552125,
+		"start_seconds": 0.052875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_03.ogg"
+	},
+	"auction_baron_04": {
+		"speaker": "auction_baron",
+		"text": "My wife sent me for the lot. I bid alone.",
+		"seconds": 3.288938,
+		"start_seconds": 0.016063,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_04.ogg"
+	},
+	"auction_baron_05": {
+		"speaker": "auction_baron",
+		"text": "When the gavel falls, half owe me.",
+		"seconds": 2.65275,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_05.ogg"
+	},
+	"auction_baron_06": {
+		"speaker": "auction_baron",
+		"text": "Gold Rush Auction. Seven days, one pool.",
+		"seconds": 4.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_06.ogg"
+	},
+	"auction_baron_07": {
+		"speaker": "auction_baron",
+		"text": "Fort Knox. I staked nearly eight years.",
+		"seconds": 3.398313,
+		"start_seconds": 0.006687,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_07.ogg"
+	},
+	"auction_baron_08": {
+		"speaker": "auction_baron",
+		"text": "Burn triple your stake. Nine hundred percent.",
+		"seconds": 3.645875,
+		"start_seconds": 0.059125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_baron_08.ogg"
+	},
+	"auction_banker_01": {
+		"speaker": "auction_banker",
+		"text": "Credit is a suit, cut a little looser.",
+		"seconds": 2.874688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_01.ogg"
+	},
+	"auction_banker_02": {
+		"speaker": "auction_banker",
+		"text": "A dollar down, two back by Friday.",
+		"seconds": 2.75225,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_02.ogg"
+	},
+	"auction_banker_03": {
+		"speaker": "auction_banker",
+		"text": "Her bond is solid as this hall's stone.",
+		"seconds": 3.382125,
+		"start_seconds": 0.022875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_03.ogg"
+	},
+	"auction_banker_04": {
+		"speaker": "auction_banker",
+		"text": "I counted every coin, including yours.",
+		"seconds": 3.199563,
+		"start_seconds": 0.005438,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_04.ogg"
+	},
+	"auction_banker_05": {
+		"speaker": "auction_banker",
+		"text": "Lend a man pride, and he pays for life.",
+		"seconds": 3.445,
+		"start_seconds": 0.06,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_05.ogg"
+	},
+	"auction_banker_06": {
+		"speaker": "auction_banker",
+		"text": "Pro-rata, no favourites. I heard him.",
+		"seconds": 3.400125,
+		"start_seconds": 0.004875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_06.ogg"
+	},
+	"auction_banker_07": {
+		"speaker": "auction_banker",
+		"text": "Thirty-five percent of mining funds wBTC.",
+		"seconds": 3.695188,
+		"start_seconds": 0.009813,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_07.ogg"
+	},
+	"auction_banker_08": {
+		"speaker": "auction_banker",
+		"text": "Sixty short, forty long. That is Fort Knox.",
+		"seconds": 4.405,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_banker_08.ogg"
+	},
+	"auction_magnate_01": {
+		"speaker": "auction_magnate",
+		"text": "I bought mines on three continents.",
+		"seconds": 2.581188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_01.ogg"
+	},
+	"auction_magnate_02": {
+		"speaker": "auction_magnate",
+		"text": "Gold is honest metal. The rest is paper.",
+		"seconds": 3.804188,
+		"start_seconds": 0.000813,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_02.ogg"
+	},
+	"auction_magnate_03": {
+		"speaker": "auction_magnate",
+		"text": "That heiress knows rail shares.",
+		"seconds": 2.324875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_03.ogg"
+	},
+	"auction_magnate_04": {
+		"speaker": "auction_magnate",
+		"text": "I never haggle. I price it and take it.",
+		"seconds": 3.248125,
+		"start_seconds": 0.056875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_04.ogg"
+	},
+	"auction_magnate_05": {
+		"speaker": "auction_magnate",
+		"text": "Gold certificates next season. I want one.",
+		"seconds": 3.325625,
+		"start_seconds": 0.079375,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_05.ogg"
+	},
+	"auction_magnate_06": {
+		"speaker": "auction_magnate",
+		"text": "Day ten? I keep a tenth, ninety forfeits.",
+		"seconds": 4.205063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_06.ogg"
+	},
+	"auction_magnate_07": {
+		"speaker": "auction_magnate",
+		"text": "One GOLD, two Diamonds, half ETH or all.",
+		"seconds": 4.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_07.ogg"
+	},
+	"auction_magnate_08": {
+		"speaker": "auction_magnate",
+		"text": "A fifth of Diamonds spent burns forever.",
+		"seconds": 3.159375,
+		"start_seconds": 0.045625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_magnate_08.ogg"
+	},
+	"auction_dowager_01": {
+		"speaker": "auction_dowager",
+		"text": "Fortune spoke softly and wore black silk.",
+		"seconds": 3.22675,
+		"start_seconds": 0.07825,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_01.ogg"
+	},
+	"auction_dowager_02": {
+		"speaker": "auction_dowager",
+		"text": "Young brides dress like lamplighters.",
+		"seconds": 2.510438,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_02.ogg"
+	},
+	"auction_dowager_03": {
+		"speaker": "auction_dowager",
+		"text": "Hush. Half this room listens for money.",
+		"seconds": 3.061563,
+		"start_seconds": 0.0435,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_03.ogg"
+	},
+	"auction_dowager_04": {
+		"speaker": "auction_dowager",
+		"text": "My husband bought the first lot.",
+		"seconds": 1.863375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_04.ogg"
+	},
+	"auction_dowager_05": {
+		"speaker": "auction_dowager",
+		"text": "Gold does not age. Only its wearers do.",
+		"seconds": 3.5715,
+		"start_seconds": 0.0335,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_05.ogg"
+	},
+	"auction_dowager_06": {
+		"speaker": "auction_dowager",
+		"text": "Vulgar gold waistcoat. I shall bid anyway.",
+		"seconds": 3.650688,
+		"start_seconds": 0.054312,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_06.ogg"
+	},
+	"auction_dowager_07": {
+		"speaker": "auction_dowager",
+		"text": "A hundred days, one percent a day.",
+		"seconds": 2.903375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_07.ogg"
+	},
+	"auction_dowager_08": {
+		"speaker": "auction_dowager",
+		"text": "At Fort Knox, sixty Day-88, forty Day-288.",
+		"seconds": 5.405063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_dowager_08.ogg"
+	},
+	"auction_heiress_01": {
+		"speaker": "auction_heiress",
+		"text": "Papa lets me bid if I smile at losers.",
+		"seconds": 3.055563,
+		"start_seconds": 0.049438,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_01.ogg"
+	},
+	"auction_heiress_02": {
+		"speaker": "auction_heiress",
+		"text": "I hope that locket goes to taste. Me.",
+		"seconds": 3.157563,
+		"start_seconds": 0.047438,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_02.ogg"
+	},
+	"auction_heiress_03": {
+		"speaker": "auction_heiress",
+		"text": "That baron is tottering. His hat is old.",
+		"seconds": 3.569125,
+		"start_seconds": 0.035875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_03.ogg"
+	},
+	"auction_heiress_04": {
+		"speaker": "auction_heiress",
+		"text": "Stop staring, sir. It is only a necklace.",
+		"seconds": 3.462375,
+		"start_seconds": 0.042625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_04.ogg"
+	},
+	"auction_heiress_05": {
+		"speaker": "auction_heiress",
+		"text": "I shall take the cream gown and the lot.",
+		"seconds": 2.507563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_05.ogg"
+	},
+	"auction_heiress_06": {
+		"speaker": "auction_heiress",
+		"text": "Seven days, every forfeit buys XAUT.",
+		"seconds": 4.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_06.ogg"
+	},
+	"auction_heiress_07": {
+		"speaker": "auction_heiress",
+		"text": "Claim early and ninety percent forfeits.",
+		"seconds": 2.989063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_07.ogg"
+	},
+	"auction_heiress_08": {
+		"speaker": "auction_heiress",
+		"text": "Gold Vein pays XAUT at Day 288 and 888.",
+		"seconds": 5.505063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heiress_08.ogg"
+	},
+	"auction_bankerwife_01": {
+		"speaker": "auction_bankerwife",
+		"text": "He lends money. I spend it on emeralds.",
+		"seconds": 3.132,
+		"start_seconds": 0.073,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_01.ogg"
+	},
+	"auction_bankerwife_02": {
+		"speaker": "auction_bankerwife",
+		"text": "Emerald brings out gold. Silk tires me.",
+		"seconds": 4.005063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_02.ogg"
+	},
+	"auction_bankerwife_03": {
+		"speaker": "auction_bankerwife",
+		"text": "If she sighs again, I shall bid against her.",
+		"seconds": 3.235938,
+		"start_seconds": 0.069062,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_03.ogg"
+	},
+	"auction_bankerwife_04": {
+		"speaker": "auction_bankerwife",
+		"text": "Marriage is a contract. Auctions are shorter.",
+		"seconds": 3.647,
+		"start_seconds": 0.058,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_04.ogg"
+	},
+	"auction_bankerwife_05": {
+		"speaker": "auction_bankerwife",
+		"text": "I hear the crates are full of real gold.",
+		"seconds": 2.766125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_05.ogg"
+	},
+	"auction_bankerwife_06": {
+		"speaker": "auction_bankerwife",
+		"text": "Hands off my fan. We are not introduced.",
+		"seconds": 3.550938,
+		"start_seconds": 0.054125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_06.ogg"
+	},
+	"auction_bankerwife_07": {
+		"speaker": "auction_bankerwife",
+		"text": "Stake two hundred eighty-eight days at least.",
+		"seconds": 3.060375,
+		"start_seconds": 0.044625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_07.ogg"
+	},
+	"auction_bankerwife_08": {
+		"speaker": "auction_bankerwife",
+		"text": "Two XAUT pools, one Troy ounce each, Swiss vault.",
+		"seconds": 4.805,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_bankerwife_08.ogg"
+	},
+	"auction_widow_01": {
+		"speaker": "auction_widow",
+		"text": "I wore burgundy. Black means mourning.",
+		"seconds": 3.2735,
+		"start_seconds": 0.0315,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_01.ogg"
+	},
+	"auction_widow_02": {
+		"speaker": "auction_widow",
+		"text": "A locket holds a portrait and a promise.",
+		"seconds": 3.344875,
+		"start_seconds": 0.060125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_02.ogg"
+	},
+	"auction_widow_03": {
+		"speaker": "auction_widow",
+		"text": "The auctioneer's voice is the steadiest.",
+		"seconds": 2.520875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_03.ogg"
+	},
+	"auction_widow_04": {
+		"speaker": "auction_widow",
+		"text": "I need no lot. I need a reason to leave.",
+		"seconds": 3.394313,
+		"start_seconds": 0.010688,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_04.ogg"
+	},
+	"auction_widow_05": {
+		"speaker": "auction_widow",
+		"text": "Every rich man here thinks he bids his soul.",
+		"seconds": 3.268375,
+		"start_seconds": 0.036625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_05.ogg"
+	},
+	"auction_widow_06": {
+		"speaker": "auction_widow",
+		"text": "Deflationary, they call it. How like a man.",
+		"seconds": 3.618188,
+		"start_seconds": 0.086813,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_06.ogg"
+	},
+	"auction_widow_07": {
+		"speaker": "auction_widow",
+		"text": "Burn triple your stake for a thousand percent.",
+		"seconds": 3.140438,
+		"start_seconds": 0.064562,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_07.ogg"
+	},
+	"auction_widow_08": {
+		"speaker": "auction_widow",
+		"text": "Late claims cost nothing. Early claims forfeit.",
+		"seconds": 4.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_widow_08.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

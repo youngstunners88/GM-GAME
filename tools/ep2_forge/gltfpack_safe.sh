@@ -27,6 +27,10 @@ PY
     args+=(-se "$GLTFPACK_SIMPLIFY_ERROR")
   fi
   [ "${GLTFPACK_PERMISSIVE:-}" = "1" ] && args+=(-sp)
+  # Optional animation resample rate (Hz) for new crowd rigs with 9 clips and a 1.0 MB cap; existing callers keep 30 Hz.
+  if [ -n "${GLTFPACK_ANIM_HZ:-}" ]; then
+    args+=(-af "$GLTFPACK_ANIM_HZ")
+  fi
 fi
 gltfpack "${args[@]}" 2>&1 | tail -2
 python3 - "$in" "$out" <<'PY'

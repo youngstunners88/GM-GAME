@@ -9,6 +9,9 @@ from mathutils import Vector
 a = sys.argv[sys.argv.index('--')+1:]
 LADY, SRC, H, OUT, DBG = a[0], a[1], float(a[2]), a[3], a[4]
 ARM_R = float(a[5]) if len(a) > 5 else 0.09
+# Optional [KEEP_CSV] arg (default unchanged): the hall's rich crowd keeps the full hall clip set.
+KEEP = {x.strip() for x in (a[6] if len(a) > 6 else 'Idle,Talk,Greet').split(',') if x.strip()}
+DEBUG = os.environ.get('RIG_DEBUG', '1') != '0'
 os.makedirs(DBG, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=LADY)
@@ -22,6 +25,15 @@ body = next(o for o in bpy.context.scene.objects if o not in before and o.type =
 bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body
 body.parent = None
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+# WELD=1 (optional): Tripo meshes arrive with a vertex split at almost every face; welding first lets gltfpack's -sv cut the
+# exported vertex count (and so the GLB bytes) in half without touching the 1K base colour.
+if os.environ.get('WELD', '0') == '1':
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=float(os.environ.get('WELD_EPS', '0.0004')))
+    bpy.ops.mesh.normals_make_consistent(inside=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.shade_smooth()
 vs = [v.co for v in body.data.vertices]
 zmin = min(v.z for v in vs); zmax = max(v.z for v in vs)
 s = H / (zmax - zmin)
@@ -74,6 +86,11 @@ for side, pre in ((1, 'Left'), (-1, 'Right')):
     for nm in chain:
         b = eb[nm]
         for end in ('head', 'tail'):
+            if nm == pre + 'Arm' and end == 'head':
+                # keep the donor-scaled shoulder joint: sampling the mesh at the collar/hair height picked a high
+                # shoulder on two Tripo women and tilted the whole arm rest down ~35 deg, which made Idle throw the arms out
+                b.head.x *= xs
+                continue
             p = getattr(b, end).copy()
             p.x *= xs
             m = arm_at(p.x)
@@ -153,51 +170,106 @@ bpy.ops.object.mode_set(mode='WEIGHT_PAINT')
 bpy.ops.object.vertex_group_limit_total(group_select_mode='ALL', limit=4)
 bpy.ops.object.vertex_group_normalize_all(group_select_mode='ALL', lock_active=False)
 bpy.ops.object.mode_set(mode='OBJECT')
-# textures to 1K
+# textures to 1K (or TEX_MAX: the rich-crowd GLBs need 512 px to stay under the 1.0 MB cap with 9 clips)
+TEX_MAX = int(os.environ.get('TEX_MAX', '1024'))
 for img in bpy.data.images:
-    if img.size[0] > 1024:
-        img.scale(1024, 1024)
+    try:
+        _ = img.pixels[0]
+    except Exception:
+        pass
+    if img.size[0] > TEX_MAX:
+        img.scale(TEX_MAX, TEX_MAX)
     img.file_format = 'JPEG'
 report.update({'flip': flip, 'half_span': round(half, 3), 'tris': len(body.data.polygons), 'actions': [x.name for x in bpy.data.actions]})
 print('@@', report)
-# debug: render rest + Idle + Greet poses front
+# debug: render rest + every kept clip (front) for the deform sheet
 import bpy as B
-sc = B.context.scene
-cam = B.data.objects.new('cam', B.data.cameras.new('cam')); sc.collection.objects.link(cam)
-cam.location = (0, -4.2, H * 0.55); cam.rotation_euler = (math.radians(90), 0, 0); cam.data.lens = 55
-sc.camera = cam
-sun = B.data.objects.new('sun', B.data.lights.new('sun', 'SUN')); sun.rotation_euler = (0.6, 0.2, 0.3); sc.collection.objects.link(sun); sun.data.energy = 3
-sc.world = B.data.worlds.new('w'); sc.world.color = (0.5, 0.5, 0.55)
-sc.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in [i.identifier for i in B.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE'
-sc.render.resolution_x, sc.render.resolution_y = 900, 1200
-ad = arm.animation_data or arm.animation_data_create()
-for nm, fr in (('REST', None), ('Idle', 20), ('Greet', 30), ('Cheer', 25), ('Walk', 10)):
-    if fr is None:
-        ad.action = None
-        for pb in arm.pose.bones:
-            pb.matrix_basis.identity()
-        sc.frame_set(1)
-    else:
-        act = B.data.actions.get(nm)
-        if act is None:
+if DEBUG:
+    sc = B.context.scene
+    cam = B.data.objects.new('cam', B.data.cameras.new('cam')); sc.collection.objects.link(cam)
+    cam.location = (0, -4.2, H * 0.55); cam.rotation_euler = (math.radians(90), 0, 0); cam.data.lens = 55
+    sc.camera = cam
+    sun = B.data.objects.new('sun', B.data.lights.new('sun', 'SUN')); sun.rotation_euler = (0.6, 0.2, 0.3); sc.collection.objects.link(sun); sun.data.energy = 3
+    w = B.data.worlds.new('w'); w.use_nodes = True
+    next(n for n in w.node_tree.nodes if n.type == 'BACKGROUND').inputs[0].default_value = (0.42, 0.42, 0.46, 1.0)
+    sc.world = w
+    sc.render.engine = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in [i.identifier for i in B.types.RenderSettings.bl_rna.properties['engine'].enum_items] else 'BLENDER_EEVEE'
+    sc.render.resolution_x, sc.render.resolution_y = 480, 640
+    ad = arm.animation_data or arm.animation_data_create()
+    by_low = {x.name.lower(): x for x in B.data.actions}
+    FRAMES = {'Idle': 20, 'Walk': 10, 'Talk': 30, 'Greet': 30, 'Observe': 20, 'Rest': 20, 'Alert': 20, 'Cheer': 25, 'Clap': 25}
+    for nm in ['REST'] + sorted(KEEP):
+        fr = None if nm == 'REST' else FRAMES.get(nm, 15)
+        if fr is None:
+            ad.action = None
+            for pb in arm.pose.bones:
+                pb.matrix_basis.identity()
+            sc.frame_set(1)
+        else:
+            act = B.data.actions.get(nm) or by_low.get(nm.lower())
+            if act is None:
+                print('@@ missing clip', nm)
+                continue
+            ad.action = act
+            try:
+                ad.action_slot = act.slots[0]
+            except Exception:
+                pass
+            sc.frame_set(int(act.frame_range[0]) + fr)
+        sc.render.filepath = os.path.join(DBG, '%s.png' % nm)
+        B.ops.render.render(write_still=True)
+    ad.action = None
+    B.data.objects.remove(cam); B.data.objects.remove(sun)
+# Optional CLIP_TRIM (seconds): cap every kept clip's length so the 9-clip rich-crowd GLBs fit the 1.0 MB cap.
+CLIP_TRIM = float(os.environ.get('CLIP_TRIM', '0'))
+if CLIP_TRIM > 0:
+    fps = bpy.context.scene.render.fps / max(1, bpy.context.scene.render.fps_base)
+    for act in bpy.data.actions:
+        if act.name not in KEEP:
             continue
-        ad.action = act
-        try:
-            ad.action_slot = act.slots[0]
-        except Exception:
-            pass
-        sc.frame_set(int(act.frame_range[0]) + fr)
-    sc.render.filepath = os.path.join(DBG, '%s.png' % nm)
-    B.ops.render.render(write_still=True)
-ad.action = None
-B.data.objects.remove(cam); B.data.objects.remove(sun)
-KEEP = {'Idle', 'Talk', 'Greet'}   # all the parlour uses (the streamed pack's budget)
-for act in [x for x in bpy.data.actions if x.name not in KEEP]:
+        lim = act.frame_range[0] + CLIP_TRIM * fps
+        curves = []
+        if hasattr(act, 'fcurves') and len(act.fcurves):
+            curves = list(act.fcurves)
+        else:
+            for layer in getattr(act, 'layers', []):
+                for strip in getattr(layer, 'strips', []):
+                    for bag in getattr(strip, 'channelbags', []):
+                        curves.extend(bag.fcurves)
+        for fc in curves:
+            for kp in reversed([k for k in fc.keyframe_points if k.co.x > lim + 0.001]):
+                fc.keyframe_points.remove(kp)
+            fc.update()
+for act in [x for x in list(bpy.data.actions) if x.name not in KEEP]:
     bpy.data.actions.remove(act)
-# no normal map: unseen at window / room distance and ~0.5 MB a model in the streamed pack
+# no normal map / metallic-roughness: unseen at hall distance and ~50-500 KB a model in the streamed pack.
+# Keep only the base-colour image on each Principled BSDF; drop the rest of the texture nodes and their links.
 for mat in bpy.data.materials:
-    if mat.use_nodes:
-        for nd in [n for n in mat.node_tree.nodes if n.type == 'NORMAL_MAP']:
-            mat.node_tree.nodes.remove(nd)
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=82, export_apply=False, export_yup=True)
+    if not mat.use_nodes:
+        continue
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    base_img = None
+    if bsdf is not None:
+        for l in list(bsdf.inputs['Base Color'].links):
+            if l.from_node.type == 'TEX_IMAGE':
+                base_img = l.from_node.image
+        for inp in ('Metallic', 'Roughness', 'Normal', 'Emission Color', 'Emission Strength', 'Specular IOR Level'):
+            if inp in bsdf.inputs:
+                for l in list(bsdf.inputs[inp].links):
+                    nt.links.remove(l)
+        if 'Metallic' in bsdf.inputs:
+            bsdf.inputs['Metallic'].default_value = 0.0
+        # textured cloth/skin goes matte; untextured custom materials (gold, silk) keep their authored roughness
+        if 'Roughness' in bsdf.inputs and base_img is not None:
+            bsdf.inputs['Roughness'].default_value = 0.78
+    if base_img is None:
+        for n in list(nt.nodes):
+            if n.type == 'TEX_IMAGE':
+                nt.nodes.remove(n)
+    else:
+        for n in list(nt.nodes):
+            if n.type == 'NORMAL_MAP' or (n.type == 'TEX_IMAGE' and n.image != base_img):
+                nt.nodes.remove(n)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=int(os.environ.get('JPEG_Q', '82')), export_apply=False, export_yup=True, export_normals=os.environ.get('NO_NORMALS', '0') != '1')
 print('@@ exported', OUT, os.path.getsize(OUT))

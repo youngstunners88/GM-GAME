@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://y3hjb7i22l4l"
+path="res://.godot/imported/auction_gothic_tripo_3f5e5d36_1444_4ac3_b96d_1ce981facb7b_base_color.jpg-4b93d769c8e747035ff55969ac1843d0.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "678086d3fd37fc4dd0bce9dc5bb0d5f7"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/people/auction_gothic_tripo_3f5e5d36_1444_4ac3_b96d_1ce981facb7b_base_color.jpg"
+dest_files=["res://.godot/imported/auction_gothic_tripo_3f5e5d36_1444_4ac3_b96d_1ce981facb7b_base_color.jpg-4b93d769c8e747035ff55969ac1843d0.ctex"]
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.72
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

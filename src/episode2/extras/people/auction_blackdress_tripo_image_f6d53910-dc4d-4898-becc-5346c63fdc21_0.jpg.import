@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bv5edfc4pwb4c"
+path="res://.godot/imported/auction_blackdress_tripo_image_f6d53910-dc4d-4898-becc-5346c63fdc21_0.jpg-d065c7af61cf2d43d8a97163e6773993.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "e16547d24c6b5351283c8fd1122fe6db"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/people/auction_blackdress_tripo_image_f6d53910-dc4d-4898-becc-5346c63fdc21_0.jpg"
+dest_files=["res://.godot/imported/auction_blackdress_tripo_image_f6d53910-dc4d-4898-becc-5346c63fdc21_0.jpg-d065c7af61cf2d43d8a97163e6773993.ctex"]
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.72
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

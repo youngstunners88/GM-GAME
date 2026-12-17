@@ -1,1982 +1,2521 @@
 {
-  "version": 1,
-  "model_id": "eleven_v4",
-  "note": "Offline ElevenLabs production only. Keys stay in the build environment; game ships recorded Ogg audio. Rich reuses Episode1. Original Utah, sheriff and prisoner supplied by founder.",
-  "voices": {
-    "bandit": {
-      "voice_id": "LEQxdWqt02nZ8lXoPL0Y",
-      "name": "Bandit (project-designed voice, Episode 1)",
-      "source": "The project's own generated 'Bandit' voice, reused for Jack Hammer's men on the lake trail"
-    },
-    "rich": {
-      "voice_id": "LNV6ahDtkAOqwn1X3R7a",
-      "name": "Rich Miner — Episode 1 voice",
-      "source": "Existing Gold Claim Recorder; reuse unchanged"
-    },
-    "utah": {
-      "voice_id": "LeIvuXkiWRYkY1ThkAdG",
-      "name": "Utah",
-      "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
-      "production_binding": "ELEV"
-    },
-    "prisoner": {
-      "voice_id": "D7R0fmiEU45c9y4irVok",
-      "name": "Prison Sam",
-      "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
-      "production_binding": "ELEVEN"
-    },
-    "sheriff": {
-      "voice_id": "zskPkJFpKt6Fq5Aouk0g",
-      "name": "Sheriff GM",
-      "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
-      "production_binding": "ELEVEN"
-    },
-    "lil_blunt": {
-      "voice_id": "HMGfKwZCRujgXyRDUW0b",
-      "name": "Lil Blunt",
-      "source": "Existing protagonist, unchanged"
-    },
-    "dude": {
-      "voice_id": "Pe1gOSDKAuczOZqgCiEm",
-      "name": "Dude",
-      "source": "Founder account voice \"Dude The Rancher\"; ID corrected 2026-11-22 (old 3N5PpVsIKXqmtLAhF2Lj is gone)",
-      "production_binding": "ELEVEVE"
-    },
-    "clerk": {
-      "voice_id": "cjVigY5qzO86Huf0OWal"
-    },
-    "oldtimer": {
-      "voice_id": "YXpFCvM1S3JbWEJhoskW"
-    },
-    "rancher": {
-      "voice_id": "iP95p4xoKVk53GoZ742B"
-    },
-    "dressmaker": {
-      "voice_id": "XrExE9yKIg1WjnnlVkGX"
-    },
-    "lady": {
-      "voice_id": "hpp4J3VqNfWAUOO0d1Us"
-    },
-    "bald_worker": {
-      "voice_id": "nPczCjzI2devNBz1zQrb"
-    },
-    "grandma": {
-      "voice_id": "5u41aNhyCU6hXOcjPPv0"
-    },
-    "grandfather": {
-      "voice_id": "NOpBlnGInO9m6vDvFkFC"
-    },
-    "grandmother": {
-      "voice_id": "q1Hhtkt94vkD6q7p50hW"
-    },
-    "youth": {
-      "voice_id": "bIHbv24MWmeRgasZH58o"
-    },
-    "boy": {
-      "voice_id": "TX3LPaxmHKxFdv7VOQHJ"
-    },
-    "braided_girl": {
-      "voice_id": "cgSgspJ2msm6clMCkdW9"
-    },
-    "bob_girl": {
-      "voice_id": "FGY2WhTYpPnrIDTdsKH5"
-    },
-    "inferno": {
-      "voice_id": "uWE48TmsTuIjyh2ifoNL",
-      "name": "Inferno Bull",
-      "source": "Project-owned ElevenLabs Voice Design voice; the same model and settings as his Episode 2 lines (assets/audio-manifest.json vo_bull_*)",
-      "model_id": "eleven_multilingual_v2",
-      "voice_settings": {
-        "stability": 0.75,
-        "similarity_boost": 0.75,
-        "style": 0.15,
-        "speed": 1.2
-      }
-    },
-    "bartender": {
-      "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
-      "name": "Roger (ElevenLabs premade) - the saloon bartender",
-      "source": "Premade voice: the account's ten custom voice slots are full (2026-10-27)"
-    },
-    "minister": {
-      "voice_id": "CfxYdK3WmF3bmrvyLAiU",
-      "name": "Minister Mike Dean",
-      "source": "Founder correction 2026-10-29; never substitute Dude.",
-      "production_binding": "ELE"
-    },
-    "bam": {
-      "voice_id": "SAz9YHcvj6GT2YYXdXww",
-      "name": "River (ElevenLabs premade) - Bam Bankman Free",
-      "source": "Premade voice: relaxed and quiet for the cell talk; the account's custom voice slots are full (2026-10-27)"
-    },
-    "logan": {
-      "voice_id": "01s40UXbrIC3SwHf5nUh",
-      "name": "Logan",
-      "production_binding": "ELEVEVE",
-      "out_dir": "src/episode2/audio/logan"
-    },
-    "stranger": {
-      "voice_id": "LEQxdWqt02nZ8lXoPL0Y",
-      "name": "Stranger"
-    },
-    "renegade": {
-      "voice_id": "X0KF3ROqwE8cLCsWuhs6",
-      "name": "Renegade, the Gold Rush auctioneer (founder-locked voice, 2026-11-15)",
-      "source": "Founder-specified ElevenLabs voice id for the auctioneer; Jack Hammer, the doorman and the crowd keep their own voices"
-    },
-    "storekeeper": {
-      "voice_id": "EXAVITQu4vr4xnSDxMaL",
-      "name": "Sarah (ElevenLabs premade) - the General Store's keeper, who sells jam",
-      "source": "Premade voice, unused elsewhere in the bank (2026-11-25); custom slots are full",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    "gate_chris": {
-      "voice_id": "o3VpiaQ9JcGIFpOrkHHf",
-      "name": "Cowboy Chris - Thick Southern Accent",
-      "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02). A library voice: the free elevenlabs.logan.key account cannot speak it over the API (402), so it was added to the paid elevenlabs.key account and recorded there"
-    },
-    "gate_wyatt": {
-      "voice_id": "YXpFCvM1S3JbWEJhoskW",
-      "name": "Wyatt - Wise Rustic Cowboy",
-      "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02); on the elevenlabs.key account (verified via read-only voice API)"
-    },
-    "jack_hammer": {
-      "voice_id": "N2lVS1w4EtoT3dr4eOWO",
-      "name": "Callum - Husky Trickster (ElevenLabs premade) - Jack Hammer",
-      "source": "FIX THE SHIT F2 (2026-12-07): Jack Hammer had no voice; locked to this premade (mean, husky, unused elsewhere in the bank). Readable on the ELEVENLABS_API / API_KEY accounts"
-    },
-    "hotel_belle": {
-      "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
-      "name": "Alice (ElevenLabs premade) - the Grand Hotel's third window woman",
-      "source": "2026-12-15: moved off Lily, which Scarlett has (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
-    },
-    "scarlett": {
-      "voice_id": "pFZP5JQG7iQjIQuC4Bku",
-      "name": "Lily (ElevenLabs premade, velvety actress) - Scarlett, the Grand Hotel parlour girl in red",
-      "source": "founder 2026-12-15 model 'Hotel woman 2' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
-    },
-    "daisy": {
-      "voice_id": "FGY2WhTYpPnrIDTdsKH5",
-      "name": "Laura (ElevenLabs premade, sassy) - Daisy, the blonde Grand Hotel parlour girl",
-      "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
-    },
-    "hotel_receptionist": {
-      "voice_id": "EXAVITQu4vr4xnSDxMaL",
-      "name": "Sarah (ElevenLabs premade, mature and reassuring) - the Grand Hotel receptionist (the General Store keeper shares it)",
-      "source": "the town grandmother's library voice q1Hhtkt94vkD6q7p50hW is refused (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
-    }
+ "version": 1,
+ "model_id": "eleven_v4",
+ "note": "Offline ElevenLabs production only. Keys stay in the build environment; game ships recorded Ogg audio. Rich reuses Episode1. Original Utah, sheriff and prisoner supplied by founder.",
+ "voices": {
+  "bandit": {
+   "voice_id": "LEQxdWqt02nZ8lXoPL0Y",
+   "name": "Bandit (project-designed voice, Episode 1)",
+   "source": "The project's own generated 'Bandit' voice, reused for Jack Hammer's men on the lake trail"
   },
-  "lines_pending_second_account": [],
-  "lines": [
-    {
-      "id": "trail_lb_start",
-      "speaker": "lil_blunt",
-      "text": "Logan's Lake first. Dude's horse needs water in this heat."
-    },
-    {
-      "id": "trail_lb_ambush",
-      "speaker": "lil_blunt",
-      "text": "Hammer's men on the ridge! Keep moving."
-    },
-    {
-      "id": "trail_lb_unhorse",
-      "speaker": "lil_blunt",
-      "text": "The horse is down. I will finish it on foot."
-    },
-    {
-      "id": "trail_lb_lake",
-      "speaker": "lil_blunt",
-      "text": "Logan's Lake. Easy now. Drink, then I go see Logan."
-    },
-    {
-      "id": "trail_lb_lake_foot",
-      "speaker": "lil_blunt",
-      "text": "Logan's Lake. Made it here on foot. Now I go see Logan."
-    },
-    {
-      "id": "trail_lb_lake_hurt",
-      "speaker": "lil_blunt",
-      "text": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan."
-    },
-    {
-      "id": "jh_bandit_1",
-      "speaker": "bandit",
-      "text": "That is the rider! Get him off that horse!"
-    },
-    {
-      "id": "jh_bandit_2",
-      "speaker": "bandit",
-      "text": "Hammer's coin says he never reaches the auction!"
-    },
-    {
-      "id": "jh_bandit_3",
-      "speaker": "bandit",
-      "text": "Shoot the horse if you cannot hit the man!"
-    },
-    {
-      "id": "vo_sheriff_1",
-      "speaker": "sheriff",
-      "text": "Well now. Somebody rode in on Inferno's quad and lived. What can I do for you, partner?"
-    },
-    {
-      "id": "vo_sheriff_2",
-      "speaker": "sheriff",
-      "text": "Certificates are the Minister's department. Minister Mike Dean, this young fella wants one."
-    },
-    {
-      "id": "vo_sheriff_3",
-      "speaker": "sheriff",
-      "text": "Till then, wet your whistle at the saloon across the street. And mind who's watching when you pay."
-    },
-    {
-      "id": "vo_sheriff_witness",
-      "speaker": "sheriff",
-      "text": "Hold it. If this is happening, it happens proper. I'm the little fella's witness. Square up. Listen for the town bell. Nobody draws till that bell rings."
-    },
-    {
-      "id": "vo_sheriff_foul",
-      "speaker": "sheriff",
-      "text": "I said wait for the bell. Again."
-    },
-    {
-      "id": "vo_sheriff_win",
-      "speaker": "sheriff",
-      "text": "That settles it. The map's yours, son. Fair and square, and I saw it."
-    },
-    {
-      "id": "vo_sheriff_lose",
-      "speaker": "sheriff",
-      "text": "Too slow. On your feet. Listen for the bell, and we'll do it again."
-    },
-    {
-      "id": "town_jail_00",
-      "speaker": "sheriff",
-      "text": "Here he is. Caught him holding the gate open for the bears.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_jail_01",
-      "speaker": "prisoner",
-      "text": "All I did was open a gate. Somebody paid me to bring them in.",
-      "who": "ACCOMPLICE"
-    },
-    {
-      "id": "town_jail_02",
-      "speaker": "lil_blunt",
-      "text": "Who paid you?",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_jail_03",
-      "speaker": "prisoner",
-      "text": "Never saw a face. Coin, and an order: soften the claims before the vault locks.",
-      "who": "ACCOMPLICE"
-    },
-    {
-      "id": "town_jail_04",
-      "speaker": "prisoner",
-      "text": "They want Fort Knox first. Watch the lake outflow, the river... the trains.",
-      "who": "ACCOMPLICE"
-    },
-    {
-      "id": "town_jail_05",
-      "speaker": "sheriff",
-      "text": "Find who brought the bears, Lil Blunt. I'll keep this one where he is.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_intro_sharps_lines_0",
-      "speaker": "rich",
-      "text": "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_sharps_lines_1",
-      "speaker": "rich",
-      "text": "A Sharps, Model 1874. The buffalo hunters called her the Buffalo Gun.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_sharps_lines_2",
-      "speaker": "utah",
-      "text": "Falling block. One shot, then you earn the next one.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_sharps_lines_3",
-      "speaker": "rich",
-      "text": "Thirty-inch octagon barrel, double set triggers, a tang sight you can read at six hundred yards.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_sharps_lines_4",
-      "speaker": "rich",
-      "text": "Set the back trigger and the front one breaks at a whisper. Take a look. Don't take her home yet.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_sharps_lines_5",
-      "speaker": "rich",
-      "text": "Three BTC or WBTC and she's yours, cartridges by the box. Coin, never credit.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_gatling_call_0",
-      "speaker": "utah",
-      "text": "Now the one that is not for sale. Follow me out front.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_gatling_lines_0",
-      "speaker": "utah",
-      "text": "Colt Gatling Gun. Six barrels, a drum on top, a crank on the side.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_gatling_lines_1",
-      "speaker": "utah",
-      "text": "Doctor Gatling's patent, built by Colt. Turn the crank and the barrels turn with it. Watch the plates.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_gatling_after_0",
-      "speaker": "utah",
-      "text": "Bolted to the porch. Not for coin, not for gold. Rich will not sell her and I will not let him.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_gatling_after_1",
-      "speaker": "rich",
-      "text": "She stays on the post, Lil Blunt. When the river comes you will want her near the bank.",
-      "who": "RICH"
-    },
-    {
-      "id": "town_intro_gatling_after_2",
-      "speaker": "utah",
-      "text": "Go on. Take the crank. Short bursts. The drum is all there is.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_intro_closing_0",
-      "speaker": "utah",
-      "text": "Steady hands. Remember her when the shipment comes down.",
-      "who": "UTAH"
-    },
-    {
-      "id": "town_trade_00",
-      "speaker": "rich",
-      "text": "You found the lane. Most don't."
-    },
-    {
-      "id": "town_trade_01",
-      "speaker": "lil_blunt",
-      "text": "Rich? Inferno said you know this town."
-    },
-    {
-      "id": "town_trade_02",
-      "speaker": "rich",
-      "text": "Iron's on the wall. Coin's the only tongue I take."
-    },
-    {
-      "id": "town_trade_03",
-      "speaker": "utah",
-      "text": "River rises tomorrow. Something rides it down."
-    },
-    {
-      "id": "town_trade_04",
-      "speaker": "rich",
-      "text": "Set trigger. It reaches clean across the water."
-    },
-    {
-      "id": "town_trade_05",
-      "speaker": "utah",
-      "text": "From the high rocks you'll see the whole bend. Take the high rocks."
-    },
-    {
-      "id": "town_trade_06",
-      "speaker": "rich",
-      "text": "Lead's sold by the box. It never comes cheap and it never comes free."
-    },
-    {
-      "id": "town_trade_07",
-      "speaker": "utah",
-      "text": "Skiff's sound, crates are sealed. She'll ride wet and ride heavy."
-    },
-    {
-      "id": "town_trade_08",
-      "speaker": "rich",
-      "text": "That don't spend here. Bring the coin you earned."
-    },
-    {
-      "id": "town_trade_09",
-      "speaker": "utah",
-      "text": "Come back when the purse sits heavier."
-    },
-    {
-      "id": "town_trade_10",
-      "speaker": "rich",
-      "text": "Mind the lane on the way out."
-    },
-    {
-      "id": "town_trade_11",
-      "speaker": "utah",
-      "text": "Be on the overlook by first light. I'll be at the water."
-    },
-    {
-      "id": "town_trade_12",
-      "speaker": "rich",
-      "text": "And bring it back empty. That's how I know it worked."
-    },
-    {
-      "id": "town_trade_13",
-      "speaker": "lil_blunt",
-      "text": "I'll take a look. Let's hear what you've got."
-    },
-    {
-      "id": "town_trade_14",
-      "speaker": "lil_blunt",
-      "text": "Much obliged. I'll make it count."
-    },
-    {
-      "id": "town_greet_clerk_0",
-      "speaker": "clerk",
-      "text": "Morning, traveler. Keep your papers dry.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_clerk_1",
-      "speaker": "clerk",
-      "text": "Claim office is down the boardwalk, partner.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_oldtimer_0",
-      "speaker": "oldtimer",
-      "text": "Take it easy. This town ain't going anywhere.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_oldtimer_1",
-      "speaker": "oldtimer",
-      "text": "Mind the dust. It gets into everything.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_rancher_0",
-      "speaker": "rancher",
-      "text": "Fine day to be on your feet, partner.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_rancher_1",
-      "speaker": "rancher",
-      "text": "Watch the horses round the bend.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_dressmaker_0",
-      "speaker": "dressmaker",
-      "text": "Morning. Mind that loose stitch on your sleeve.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_dressmaker_1",
-      "speaker": "dressmaker",
-      "text": "A little dust never hurt good cloth.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_lady_0",
-      "speaker": "lady",
-      "text": "Well now, a new face. Welcome to town.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_lady_1",
-      "speaker": "lady",
-      "text": "Best keep an ear out round the saloon.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_bald_worker_0",
-      "speaker": "bald_worker",
-      "text": "Good day. Plenty of work before sundown.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_bald_worker_1",
-      "speaker": "bald_worker",
-      "text": "Boardwalk's solid. Boots'll last longer on it.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandma_0",
-      "speaker": "grandma",
-      "text": "There you are, dear. Stay out of trouble.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandma_1",
-      "speaker": "grandma",
-      "text": "You're welcome here, young fella.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandfather_0",
-      "speaker": "grandfather",
-      "text": "Easy does it, son. No need to hurry.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandfather_1",
-      "speaker": "grandfather",
-      "text": "Good weather. Best enjoy it while it lasts.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandmother_0",
-      "speaker": "grandmother",
-      "text": "Lovely to see somebody new about town.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_grandmother_1",
-      "speaker": "grandmother",
-      "text": "Rest those feet when you get the chance.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_youth_0",
-      "speaker": "youth",
-      "text": "Hey, partner. You come far?",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_youth_1",
-      "speaker": "youth",
-      "text": "Stay sharp round here. Folks notice things.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_boy_0",
-      "speaker": "boy",
-      "text": "Hi there! Want to see how high I can jump?",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_boy_1",
-      "speaker": "boy",
-      "text": "Watch me! I almost made it that time.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_braided_girl_0",
-      "speaker": "braided_girl",
-      "text": "Hello! We're playing over here.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_braided_girl_1",
-      "speaker": "braided_girl",
-      "text": "Bet you can't skip as quick as me.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_bob_girl_0",
-      "speaker": "bob_girl",
-      "text": "Hi! Mind the rope, please.",
-      "ambient": true
-    },
-    {
-      "id": "town_greet_bob_girl_1",
-      "speaker": "bob_girl",
-      "text": "Just one more turn, then it's your go.",
-      "ambient": true
-    },
-    {
-      "id": "town_job_04",
-      "speaker": "lil_blunt",
-      "text": "Rich and Utah. I'm on it, Sheriff."
-    },
-    {
-      "id": "town_bullback_00",
-      "speaker": "inferno",
-      "text": "Heard that Gatling clear across town. Figured it had to be you, little man."
-    },
-    {
-      "id": "town_bullback_01",
-      "speaker": "inferno",
-      "text": "Come on. First whiskey's on me."
-    },
-    {
-      "id": "town_body_00",
-      "speaker": "inferno",
-      "text": "Evening, Minister."
-    },
-    {
-      "id": "town_body_02",
-      "speaker": "inferno",
-      "text": "So who put a hole in his head?"
-    },
-    {
-      "id": "town_body_03",
-      "speaker": "lil_blunt",
-      "text": "Must've been a bird that had to get rid of the heavy load."
-    },
-    {
-      "id": "town_body_04",
-      "speaker": "inferno",
-      "text": "A bird. Sure it was."
-    },
-    {
-      "id": "town_drinks_00",
-      "speaker": "bartender",
-      "text": "Two whiskeys, coming right up."
-    },
-    {
-      "id": "town_drinks_01",
-      "speaker": "inferno",
-      "text": "To the quickest little hand in GoldMine."
-    },
-    {
-      "id": "town_drinks_02",
-      "speaker": "lil_blunt",
-      "text": "Cheers."
-    },
-    {
-      "id": "town_drinks_03",
-      "speaker": "inferno",
-      "text": "Listen, my cousin Flux needs a hand with his new kettle."
-    },
-    {
-      "id": "town_drinks_04",
-      "speaker": "inferno",
-      "text": "We'll lie low a little while and meet up later. Stay out of trouble."
-    },
-    {
-      "id": "dude_ranch_07",
-      "speaker": "lil_blunt",
-      "text": "Name's Lil Blunt. Minister Mike Dean told me to get a horse here."
-    },
-    {
-      "id": "dude_ranch_09",
-      "speaker": "lil_blunt",
-      "text": "Two BTC? That's a steep climb for a ride, Dude."
-    },
-    {
-      "id": "town_cell_00",
-      "speaker": "bam",
-      "text": "Name's Bam. Bam Bankman Free. The last part is doing a lot of work.",
-      "who": "BAM"
-    },
-    {
-      "id": "town_cell_01",
-      "speaker": "lil_blunt",
-      "text": "Easy, Bam. Lil Blunt. You look like you've had a year.",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_cell_02",
-      "speaker": "bam",
-      "text": "Let's just say the books didn't balance. I'd sooner leave it there.",
-      "who": "BAM"
-    },
-    {
-      "id": "town_cell_03",
-      "speaker": "lil_blunt",
-      "text": "That's enough for me. No man owes me his worst day.",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_cell_04",
-      "speaker": "bam",
-      "text": "I used to call every dip an opportunity. Then the floor learned my name.",
-      "who": "BAM"
-    },
-    {
-      "id": "town_cell_05",
-      "speaker": "lil_blunt",
-      "text": "Floor's an honest teacher. Still, a man can get back up.",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_cell_06",
-      "speaker": "bam",
-      "text": "I told folks I was building a future. Turned out I was renting their patience.",
-      "who": "BAM"
-    },
-    {
-      "id": "town_cell_07",
-      "speaker": "lil_blunt",
-      "text": "Well. You can sit quiet with me. That's a fair trade.",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_cell_08",
-      "speaker": "bam",
-      "text": "You're kind, little man. Next coin I earn, I'm counting it twice.",
-      "who": "BAM"
-    },
-    {
-      "id": "town_cell_09",
-      "speaker": "lil_blunt",
-      "text": "Count it slow, Bam. And walk softer than you talk.",
-      "who": "LIL BLUNT"
-    },
-    {
-      "id": "town_cold_clerk",
-      "speaker": "clerk",
-      "text": "Papers are in order. Your manners are another matter.",
-      "ambient": true
-    },
-    {
-      "id": "town_cold_oldtimer",
-      "speaker": "oldtimer",
-      "text": "I've seen quicker tempers than yours end in the same cell.",
-      "ambient": true
-    },
-    {
-      "id": "town_cold_rancher",
-      "speaker": "rancher",
-      "text": "Keep your barrel off my horses and your distance from me.",
-      "ambient": true
-    },
-    {
-      "id": "town_cold_grandma",
-      "speaker": "grandma",
-      "text": "You sit with your thoughts, dear. I'll keep my welcome for later.",
-      "ambient": true
-    },
-    {
-      "id": "town_cold_youth",
-      "speaker": "youth",
-      "text": "That was your one warning shot with us. Don't ask for another.",
-      "ambient": true
-    },
-    {
-      "id": "town_loot_00",
-      "speaker": "lil_blunt",
-      "text": "A Borchardt pistol. And the map to the auction - that's what he wanted a Bitcoin for."
-    },
-    {
-      "id": "town_jobjail_01",
-      "speaker": "lil_blunt",
-      "text": "Lead the way, Sheriff."
-    },
-    {
-      "id": "town_minister2_03",
-      "speaker": "lil_blunt",
-      "text": "Much obliged, Minister."
-    },
-    {
-      "id": "town_panic_00",
-      "speaker": "minister",
-      "text": "Lord have mercy! What in heaven's name happened out here?"
-    },
-    {
-      "id": "town_panic_01",
-      "speaker": "sheriff",
-      "text": "A fair draw, Minister. The stranger called it. The little fella was faster."
-    },
-    {
-      "id": "town_panic_02",
-      "speaker": "minister",
-      "text": "Then somebody had better pray for that poor soul. I'll see to him."
-    },
-    {
-      "id": "town_job_00",
-      "speaker": "sheriff",
-      "text": "That was some fine shooting, son. Haven't seen a draw that clean in years."
-    },
-    {
-      "id": "town_job_01",
-      "speaker": "sheriff",
-      "text": "I could use a hand like yours. Somebody let the bears hold Fort Knox."
-    },
-    {
-      "id": "town_job_02",
-      "speaker": "sheriff",
-      "text": "Find out who. My prisoner in the jailhouse knows more than he's telling."
-    },
-    {
-      "id": "town_job_03",
-      "speaker": "sheriff",
-      "text": "But get yourself properly armed first. Go see Rich and Utah, down the side lane."
-    },
-    {
-      "id": "town_body_01",
-      "speaker": "minister",
-      "text": "Evening, Inferno. Just saying a few words for him."
-    },
-    {
-      "id": "dude_ranch_01",
-      "speaker": "dude",
-      "text": "Easy there, friend. Name's Dude."
-    },
-    {
-      "id": "dude_ranch_02",
-      "speaker": "dude",
-      "text": "These are my horses. I sell to folks with business; the Minister knows me."
-    },
-    {
-      "id": "dude_ranch_03",
-      "speaker": "dude",
-      "text": "Long road, huh? Here, one of Dude's Chill Buds, grown right here on the ranch. A gift for the trail. Stay chill."
-    },
-    {
-      "id": "dude_ranch_04",
-      "speaker": "dude",
-      "text": "Anything else? Two Chill Buds for one BTC, partner. Good little road companions."
-    },
-    {
-      "id": "dude_ranch_05",
-      "speaker": "dude",
-      "text": "Pleasure. Two fresh Chill Buds, tucked safe in your tabs. Enjoy the easy road."
-    },
-    {
-      "id": "dude_ranch_06",
-      "speaker": "dude",
-      "text": "No worries. Come back when your purse is heavier; the buds keep, and so does the welcome."
-    },
-    {
-      "id": "dude_ranch_08",
-      "speaker": "dude",
-      "text": "Mike Dean sent you? Then you're good folk. A saddled horse is two BTC."
-    },
-    {
-      "id": "dude_ranch_10",
-      "speaker": "dude",
-      "text": "Fair haggle. Two even, no fooling. That's the friend price, and she's worth it."
-    },
-    {
-      "id": "dude_ranch_11",
-      "speaker": "dude",
-      "text": "Deal. Two BTC, square and easy. She's yours, partner. Treat her gentle."
-    },
-    {
-      "id": "dude_ranch_12",
-      "speaker": "dude",
-      "text": "Short on coin? Take her on credit until the auction. Two BTC later. Mike's people are good for it."
-    },
-    {
-      "id": "dude_ranch_13",
-      "speaker": "dude",
-      "text": "First go to Logan's Lake so your horse can drink and cool down in this heat. It's on the map."
-    },
-    {
-      "id": "dude_ranch_14",
-      "speaker": "dude",
-      "text": "Anything else, partner? Your horse is ready when you are. No hurry around here."
-    },
-    {
-      "id": "dude_ranch_15",
-      "speaker": "dude",
-      "text": "Remember: Logan's Lake first. Let her drink and cool down. It's right there on the map."
-    },
-    {
-      "id": "town_law_arrest",
-      "speaker": "sheriff",
-      "text": "Drop it, Blunt. You just shot a man in my town.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_law_release",
-      "speaker": "sheriff",
-      "text": "Your irons stay with me while you're in my town. Take your pick and walk soft.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_law_fine",
-      "speaker": "sheriff",
-      "text": "That damage comes out of your purse, Blunt. BTC, on the barrelhead.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_cold_sheriff_0",
-      "speaker": "sheriff",
-      "text": "Walk soft, Blunt. My town remembers.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_cold_sheriff_1",
-      "speaker": "sheriff",
-      "text": "You're still welcome at my office. The easy trust has to be earned back.",
-      "who": "SHERIFF"
-    },
-    {
-      "id": "town_cold_mike_dean_0",
-      "speaker": "minister",
-      "text": "I'll pray for the man you hurt, and for the temper that did it.",
-      "who": "MIKE DEAN"
-    },
-    {
-      "id": "town_cold_mike_dean_1",
-      "speaker": "minister",
-      "text": "Kindness costs nothing, son. Try spending a little more of it.",
-      "who": "MIKE DEAN"
-    },
-    {
-      "id": "town_jobjail_00",
-      "speaker": "sheriff",
-      "text": "Come on. I'll walk you over, and you can hear it from him yourself."
-    },
-    {
-      "id": "vo_opp_2",
-      "speaker": "stranger",
-      "text": "Give me a Bitcoin in exchange for this map to the auction. You could walk away with more gold and Bitcoin."
-    },
-    {
-      "id": "logan_handoff",
-      "speaker": "logan",
-      "text": "Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."
-    },
-    {
-      "id": "logan_talk_01",
-      "speaker": "lil_blunt",
-      "text": "Hey, you must be Logan. Real quiet spot you got here.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_02",
-      "speaker": "logan",
-      "text": "Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_03",
-      "speaker": "lil_blunt",
-      "text": "Deep? Who fills it?",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_04",
-      "speaker": "logan",
-      "text": "Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_05",
-      "speaker": "lil_blunt",
-      "text": "Whoa. You just leave your coins in the water? What's in it for you?",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_06",
-      "speaker": "logan",
-      "text": "A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_07",
-      "speaker": "lil_blunt",
-      "text": "Nice. And the deeper it is, the calmer it stays, huh?",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_08",
-      "speaker": "logan",
-      "text": "That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_09",
-      "speaker": "lil_blunt",
-      "text": "So the one rule is... never empty the lake.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_talk_10",
-      "speaker": "logan",
-      "text": "Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
-      "out_dir": "src/episode2/extras/audio/town"
-    },
-    {
-      "id": "logan_horse_shot",
-      "speaker": "logan",
-      "text": "That horse is shot. It won't drink like that. I've farrier salve for half a Bitcoin - or Dude swaps it for a whole one."
-    },
-    {
-      "id": "logan_salve",
-      "speaker": "logan",
-      "text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
-    },
-    {
-      "id": "logan_salve_short",
-      "speaker": "logan",
-      "text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's."
-    },
-    {
-      "id": "logan_horse_gone",
-      "speaker": "logan",
-      "text": "You walked in. They shot your horse out from under you, then. Dude can find you another."
-    },
-    {
-      "id": "logan_day88_in",
-      "speaker": "logan",
-      "text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers."
-    },
-    {
-      "id": "logan_easy",
-      "speaker": "logan",
-      "text": "Easy. Keep the staging bank secure."
-    },
-    {
-      "id": "logan_wrong_water",
-      "speaker": "logan",
-      "text": "Wrong water to start a fight."
-    },
-    {
-      "id": "town_cert1_0",
-      "speaker": "minister",
-      "text": "Bull sent you. Looking for a claim."
-    },
-    {
-      "id": "town_cert1_1",
-      "speaker": "minister",
-      "text": "We don't hand out paper for free. What you're looking at on the wall are the three licenses that actually sit on the wBTC vault.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "town_cert1_2",
-      "speaker": "minister",
-      "text": "Prospector's is the floor. Then Miner's, then Goldsmith's at the top. Each one carries a bigger floor claim and better perks - pre-order queue, lower trade tax, Builder pool weight.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "town_cert1_3",
-      "speaker": "minister",
-      "text": "You can start with a Prospector's when you're ready, or go the bond route if you want the discount and a real share of the gold. Flip bond gets you NOTE cheaper. Builder bond puts you in the longer pool."
-    },
-    {
-      "id": "town_cert1_4",
-      "speaker": "minister",
-      "text": "Sheriff's the one who can walk you through the process once you've got skin in it. Right now you're just a man who walked in with Bull's name. That's not enough for a license."
-    },
-    {
-      "id": "town_inferno_license_0",
-      "speaker": "inferno",
-      "text": "You already got the map off that fool. That'll get you in the door at the auction."
-    },
-    {
-      "id": "town_inferno_license_1",
-      "speaker": "inferno",
-      "text": "If you want real weight - lower fees, Builder share, something that actually sits on the vault - go back to Mike Dean. Get a proper Miner's License. Or bond if you've got the ETH. I ain't carrying paper for you."
-    },
-    {
-      "id": "town_minister2_10",
-      "speaker": "minister",
-      "text": "You're back. And you walked out of a street draw with a map and a dead man behind you."
-    },
-    {
-      "id": "town_minister2_11",
-      "speaker": "minister",
-      "text": "The map is useful. The license is weight."
-    },
-    {
-      "id": "town_minister2_12",
-      "speaker": "minister",
-      "text": "Prospector's gets you on the board. Higher licenses unlock the pre-order queue, cut the trade tax, and put real Builder pool weight behind your name. Everything is backed by the same wBTC vault - floor is real."
-    },
-    {
-      "id": "town_minister2_13",
-      "speaker": "minister",
-      "text": "If you've got ETH and want the bigger share, look at a Builder bond. If you just want NOTE at a discount, the Flip bond is open when the round is live."
-    },
-    {
-      "id": "town_minister2_14",
-      "speaker": "minister",
-      "text": "Decide what you actually want. Then we can talk numbers. In the meantime, if you need a horse that won't die in the heat, talk to my good friend Dude at the stables. Tell him I sent you."
-    },
-    {
-      "id": "river_utah_dock",
-      "speaker": "utah",
-      "text": "Got her! Day-eighty-eight's in, Lil Blunt. Clean shooting up there."
-    },
-    {
-      "id": "miners_day88_1",
-      "speaker": "oldtimer",
-      "text": "Day eighty-eight, and this claim's still paying. Twelve more days and my miner's done its hundred.",
-      "ambient": true
-    },
-    {
-      "id": "miners_day88_2",
-      "speaker": "bald_worker",
-      "text": "Then what, old man? Start a new one?",
-      "ambient": true
-    },
-    {
-      "id": "miners_day88_3",
-      "speaker": "oldtimer",
-      "text": "Roll the gold into Fort Knox and let it sit. Patience pays better than a pick.",
-      "ambient": true
-    },
-    {
-      "id": "miners_day88_4",
-      "speaker": "bald_worker",
-      "text": "Patience don't move dirt. Keep swinging.",
-      "ambient": true
-    },
-    {
-      "id": "miners_river_1",
-      "speaker": "bald_worker",
-      "text": "Heard the Shipment goes down the river on day eighty-eight.",
-      "ambient": true
-    },
-    {
-      "id": "miners_river_2",
-      "speaker": "oldtimer",
-      "text": "Every gold run does. And every bear and bandit knows the date.",
-      "ambient": true
-    },
-    {
-      "id": "miners_river_3",
-      "speaker": "bald_worker",
-      "text": "Then somebody had better ride cover on it.",
-      "ambient": true
-    },
-    {
-      "id": "miners_river_4",
-      "speaker": "oldtimer",
-      "text": "Not me. My knees are staked till the end of the season.",
-      "ambient": true
-    },
-    {
-      "id": "miners_certs_1",
-      "speaker": "youth",
-      "text": "Went to the Certificates office. Mike Dean wants three licenses before I can work a real claim.",
-      "ambient": true
-    },
-    {
-      "id": "miners_certs_2",
-      "speaker": "rancher",
-      "text": "Three papers and a bond. That's how you know a claim is honest.",
-      "ambient": true
-    },
-    {
-      "id": "miners_certs_3",
-      "speaker": "youth",
-      "text": "Or how you know the minister likes paperwork.",
-      "ambient": true
-    },
-    {
-      "id": "miners_certs_4",
-      "speaker": "rancher",
-      "text": "Get your papers straight, kid. No certificate, no seat at the auction.",
-      "ambient": true
-    },
-    {
-      "id": "miners_auction_1",
-      "speaker": "rancher",
-      "text": "Gold Rush Auction's coming up. Folks are bidding on whole mining rigs.",
-      "ambient": true
-    },
-    {
-      "id": "miners_auction_2",
-      "speaker": "youth",
-      "text": "Whole rigs? I can barely afford this shovel.",
-      "ambient": true
-    },
-    {
-      "id": "miners_auction_3",
-      "speaker": "rancher",
-      "text": "Start small. Buy in low and let it run the full hundred days.",
-      "ambient": true
-    },
-    {
-      "id": "miners_auction_4",
-      "speaker": "youth",
-      "text": "And pray Jack Hammer doesn't buy up the whole lot first.",
-      "ambient": true
-    },
-    {
-      "id": "miners_hammer_1",
-      "speaker": "grandfather",
-      "text": "Another Jack Hammer bill on the board this morning. The price on his head keeps climbing.",
-      "ambient": true
-    },
-    {
-      "id": "miners_hammer_2",
-      "speaker": "rancher",
-      "text": "Paid in XAUt, they say. Real gold, on paper.",
-      "ambient": true
-    },
-    {
-      "id": "miners_hammer_3",
-      "speaker": "grandfather",
-      "text": "A man who robs honest miners belongs behind the Sheriff's bars.",
-      "ambient": true
-    },
-    {
-      "id": "miners_hammer_4",
-      "speaker": "youth",
-      "text": "Sheriff's looking for somebody brave enough to take the job.",
-      "ambient": true
-    },
-    {
-      "id": "miners_hammer_5",
-      "speaker": "grandfather",
-      "text": "Brave or foolish. Out here, that's the same thing.",
-      "ambient": true
-    },
-    {
-      "id": "river_rich_dock",
-      "speaker": "rich",
-      "text": "I'll take it from here, Lil Blunt. Fine shooting up there."
-    },
-    {
-      "id": "auction_renegade_1",
-      "speaker": "renegade",
-      "text": "Welcome, claim holders, to the Gold Rush Auction! Seven days, one pool - every ounce of GOLD you forfeit buys your share of this week's XAUT. Pro-rata, no favourites!"
-    },
-    {
-      "id": "auction_renegade_2",
-      "speaker": "renegade",
-      "text": "Paper at the door, paddles on the floor! Your license gets you a number - your GOLD gets you the weight. The whole mine is bidding this week!"
-    },
-    {
-      "id": "auction_renegade_3",
-      "speaker": "renegade",
-      "text": "Do I hear forfeit? I hear forfeit! Paddle forty-one, paddle eighty-eight - real gold in a real box, settled when the week closes!"
-    },
-    {
-      "id": "auction_renegade_4",
-      "speaker": "renegade",
-      "text": "Well now - the man on my own claim board, standing right under it! Somebody fetch the Sheriff!"
-    },
-    {
-      "id": "auction_renegade_5",
-      "speaker": "renegade",
-      "text": "Lead in my hall?! There he goes - the one-eyed gent's running!"
-    },
-    {
-      "id": "auction_renegade_6",
-      "speaker": "renegade",
-      "text": "Ladies and gentlemen - THAT is the kind of excitement GOLD buys! Back to the week's lot!"
-    },
-    {
-      "id": "dude_ranch_16",
-      "speaker": "dude",
-      "text": "It's a long road to Logan's Lake, partner. My patch is just outside the east fence. Buy Chill Buds there, and they'll heal you on the way."
-    },
-    {
-      "id": "dude_ranch_17",
-      "speaker": "dude",
-      "text": "Well, that's rude, partner, walking off mid-sentence. Goodbye, then."
-    },
-    {
-      "id": "town_store_jam_0",
-      "speaker": "storekeeper",
-      "text": "Afternoon, sugar! Fresh jam today, blackberry and peach. Put up this very morning.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "town_store_jam_1",
-      "speaker": "storekeeper",
-      "text": "Every jar's sealed proper, wax and cloth. You take your pick.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "gate_chris_hold",
-      "speaker": "gate_chris",
-      "text": "Hold it right there, rider. These grounds are for claim holders - you take your number at the door."
-    },
-    {
-      "id": "gate_wyatt_iron",
-      "speaker": "gate_wyatt",
-      "text": "Easy with that iron, son. Hammer's crew's been sniffing round all week. Nobody walks in here shooting."
-    },
-    {
-      "id": "gate_chris_through",
-      "speaker": "gate_chris",
-      "text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through."
-    },
-    {
-      "id": "road_clerk_1",
-      "speaker": "clerk",
-      "text": "Hold up, rider. Claim office business - licenses before the auction. Let's see the paper.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "road_lb_papers",
-      "speaker": "lil_blunt",
-      "text": "Mike Dean's four. Signed and hanging on his wall. And this horse is paid for.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "road_officer_1",
-      "speaker": "bald_worker",
-      "text": "Papers don't hurry a dead axle. The big ones are already taking numbers at the auction - day-eighty-eight's got everybody moving.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "road_clerk_2",
-      "speaker": "clerk",
-      "text": "You're in order. Ride on, and mind the birds past the bend. Something died out there.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "road_lb_wait",
-      "speaker": "lil_blunt",
-      "text": "Easy now. Wait here with the others.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "road_lb_spook",
-      "speaker": "lil_blunt",
-      "text": "Whoa - easy, easy! It's just birds... and a whole lot of dust.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_lb_jack",
-      "speaker": "lil_blunt",
-      "text": "Eye patch, long coat... that's the face on the Sheriff's poster. Jack Hammer.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_jack_stare",
-      "speaker": "jack_hammer",
-      "text": "Keep staring, little man. I only came to hear what's shipping out after the sale.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_jack_flee",
-      "speaker": "jack_hammer",
-      "text": "Another day, auctioneer.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_lb_after",
-      "speaker": "lil_blunt",
-      "text": "The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_doorman",
-      "speaker": "rancher",
-      "text": "Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot.",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hall_lb_cue",
-      "speaker": "lil_blunt",
-      "text": "The side door - they've got a wagon waiting out there!",
-      "out_dir": "src/episode2/audio/town_main"
-    },
-    {
-      "id": "hotel_w0_a",
-      "speaker": "lady",
-      "text": "Hey there, green stuff! Come on up and say hello!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w0_b",
-      "speaker": "lady",
-      "text": "Ooh, look at those arms. Tip your hat, cowboy!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w0_c",
-      "speaker": "lady",
-      "text": "Two Bitcoin a night, sugar. Worth every satoshi.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w0_up",
-      "speaker": "lady",
-      "text": "Well, look who found the stairs! Hello, handsome.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w1_a",
-      "speaker": "dressmaker",
-      "text": "Well, aren't you the freshest thing in town!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w1_b",
-      "speaker": "dressmaker",
-      "text": "Don't be shy, honey. The door's wide open!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w1_c",
-      "speaker": "dressmaker",
-      "text": "Best view in the whole gold rush is right up here, darlin'.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w1_up",
-      "speaker": "dressmaker",
-      "text": "Careful, sweetheart. You'll make the other girls jealous.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w2_a",
-      "speaker": "hotel_belle",
-      "text": "Yoo-hoo! Over here, handsome!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w2_b",
-      "speaker": "hotel_belle",
-      "text": "You look like you could use a soft bed, cowboy.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w2_c",
-      "speaker": "hotel_belle",
-      "text": "Come back when you strike it rich, green bean!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_w2_up",
-      "speaker": "hotel_belle",
-      "text": "Ooh, he's shy. Isn't that sweet?",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_clerk_greet",
-      "speaker": "hotel_receptionist",
-      "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_clerk_paid",
-      "speaker": "hotel_receptionist",
-      "text": "Room two, top of the stairs. Sleep well, dear.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_clerk_short",
-      "speaker": "hotel_receptionist",
-      "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_doorman",
-      "speaker": "rancher",
-      "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_scarlett_hello",
-      "speaker": "scarlett",
-      "text": "Well, hello, handsome. Lost your way up here, or did you find it?",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_daisy_hello",
-      "speaker": "daisy",
-      "text": "Ooh, Scarlett, he's even cuter up close!",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_scarlett_offer",
-      "speaker": "scarlett",
-      "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_scarlett_short",
-      "speaker": "scarlett",
-      "text": "No coin, no company, sugar. Come back when that purse is fatter.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_daisy_paid",
-      "speaker": "daisy",
-      "text": "Shut the door, honey. The night's young.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_daisy_morning",
-      "speaker": "daisy",
-      "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_scarlett_after",
-      "speaker": "scarlett",
-      "text": "Back already, green stuff? The lamp's still lit.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    },
-    {
-      "id": "hotel_clerk_secret",
-      "speaker": "hotel_receptionist",
-      "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    }
-  ],
-  "greetings": {
-    "clerk": [
-      "town_greet_clerk_0",
-      "town_greet_clerk_1"
-    ],
-    "oldtimer": [
-      "town_greet_oldtimer_0",
-      "town_greet_oldtimer_1"
-    ],
-    "rancher": [
-      "town_greet_rancher_0",
-      "town_greet_rancher_1"
-    ],
-    "dressmaker": [
-      "town_greet_dressmaker_0",
-      "town_greet_dressmaker_1"
-    ],
-    "lady": [
-      "town_greet_lady_0",
-      "town_greet_lady_1"
-    ],
-    "bald_worker": [
-      "town_greet_bald_worker_0",
-      "town_greet_bald_worker_1"
-    ],
-    "grandma": [
-      "town_greet_grandma_0",
-      "town_greet_grandma_1"
-    ],
-    "grandfather": [
-      "town_greet_grandfather_0",
-      "town_greet_grandfather_1"
-    ],
-    "grandmother": [
-      "town_greet_grandmother_0",
-      "town_greet_grandmother_1"
-    ],
-    "youth": [
-      "town_greet_youth_0",
-      "town_greet_youth_1"
-    ],
-    "boy": [
-      "town_greet_boy_0",
-      "town_greet_boy_1"
-    ],
-    "braided_girl": [
-      "town_greet_braided_girl_0",
-      "town_greet_braided_girl_1"
-    ],
-    "bob_girl": [
-      "town_greet_bob_girl_0",
-      "town_greet_bob_girl_1"
-    ]
+  "rich": {
+   "voice_id": "LNV6ahDtkAOqwn1X3R7a",
+   "name": "Rich Miner — Episode 1 voice",
+   "source": "Existing Gold Claim Recorder; reuse unchanged"
   },
-  "sfx": [
-    {
-      "id": "town_wind",
-      "seconds": 16,
-      "loop": true,
-      "prompt": "Seamlessly looping realistic frontier desert town atmosphere. Gentle dry breeze past timber storefronts, quiet open air and light fabric awning flutter. Understated, warm daytime, no music, no speech, no bell or chime, no gunshots."
-    },
-    {
-      "id": "town_saloon",
-      "seconds": 14,
-      "loop": true,
-      "prompt": "Seamlessly looping quiet interior of an old Western saloon, distant indistinct soft crowd murmur with no intelligible words, a few faint glass clinks and wooden chair creaks. Calm everyday life, no fighting, no bell, no gunshots, no music."
-    },
-    {
-      "id": "town_boardwalk",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "One pair of leather boot footsteps on an old timber boardwalk, natural short wooden taps with a slight plank creak. Close dry realistic foley, no voice, no wind, no bell, no music."
-    },
-    {
-      "id": "town_draw_bell",
-      "seconds": 4,
-      "loop": false,
-      "prompt": "Exactly one strong strike of an old bronze Western town bell, immediate crisp metallic attack at the start followed by a warm natural resonant decay into silence. One toll only, no second strike, no background, no music, no voices."
-    },
-    {
-      "id": "gatling_shot_a",
-      "seconds": 0.8,
-      "loop": false,
-      "prompt": "One single heavy report of an 1870s hand-cranked Colt Gatling gun firing outdoors at close range: a deep black-powder boom with a sharp supersonic crack and a short metallic breech clack. One shot only, no echo tail, no music, no voices."
-    },
-    {
-      "id": "gatling_shot_b",
-      "seconds": 0.8,
-      "loop": false,
-      "prompt": "A single loud black-powder rifle-calibre gunshot from a heavy mounted Gatling gun in an open desert yard: hard punchy blast, crack, brief mechanical clank. Exactly one shot, no reverb tail, no music, no voices."
-    },
-    {
-      "id": "gatling_shot_c",
-      "seconds": 0.8,
-      "loop": false,
-      "prompt": "One powerful close-up gunshot of an old mounted machine gun round, thick low boom with crisp crack and a quick iron rattle of the mechanism. Only one shot, dry, no music, no voices."
-    },
-    {
-      "id": "gatling_crank_loop",
-      "seconds": 2.0,
-      "loop": true,
-      "prompt": "Seamlessly looping fast mechanical clatter of a hand-cranked 1870s Gatling gun: brass gears ratcheting, the rotating barrel cluster whirring, cartridges feeding with rhythmic metal clicks. No gunshots, no voices, no music."
-    },
-    {
-      "id": "gatling_tail",
-      "seconds": 2.5,
-      "loop": false,
-      "prompt": "The rolling outdoor echo after a long burst of heavy gunfire fading away across a wide desert valley and rock hills. No new shots, no voices, no music."
-    },
-    {
-      "id": "train_passby",
-      "seconds": 14,
-      "loop": false,
-      "prompt": "Realistic 1880s steam locomotive passing by at speed on a frontier railway: rhythmic heavy chuffing approaching from far away, iron wheels clattering over rail joints, a hiss of escaping steam, one long deep steam whistle as it passes close, a strong Doppler shift, then the train fading into the distance. Outdoors, natural, no music, no voices."
-    },
-    {
-      "id": "town_people_loop",
-      "seconds": 16,
-      "loop": true,
-      "prompt": "Seamlessly looping lively Western frontier town street ambience: indistinct friendly chatter and occasional laughter from several people at a short distance, boots on a wooden boardwalk, a far-off horse snort, a door creak. No intelligible words, no music, no gunshots, no bell."
-    },
-    {
-      "id": "saloon_laughter",
-      "seconds": 2.5,
-      "loop": false,
-      "prompt": "A short burst of hearty, warm laughter from two or three men sitting at a saloon table, relaxed and friendly, slight room tone. No words, no music, no glass breaking."
-    },
-    {
-      "id": "horse_whinny",
-      "seconds": 1.8,
-      "loop": false,
-      "prompt": "A single natural horse whinny close by outdoors, a healthy calm horse calling once. No other animals, no hooves, no music."
-    },
-    {
-      "id": "horse_snort",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "One relaxed horse snort and a soft blow through the nostrils, close and natural, outdoors. No whinny, no music."
-    },
-    {
-      "id": "horse_kick",
-      "seconds": 1.0,
-      "loop": false,
-      "prompt": "A startled horse snorts sharply and its hoof kicks out with a heavy thud against something soft, short and sudden, outdoors. No voice, no music."
-    },
-    {
-      "id": "horse_hooves_loop",
-      "seconds": 4.0,
-      "loop": true,
-      "prompt": "Seamlessly looping steady walk of one horse on packed dry dirt, natural hoof clops with slight tack jingle. No other sounds, no music."
-    },
-    {
-      "id": "window_shatter",
-      "seconds": 1.6,
-      "loop": false,
-      "prompt": "A single pane of old glass in a wooden window frame shattering: a sharp crack, a brief spray of falling glass shards tinkling onto a wooden boardwalk. One event, outdoors, no voices, no music."
-    },
-    {
-      "id": "wood_splinter",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A rifle round striking a timber plank wall: a sharp splintering crack and a few wood chips falling. One impact, no voices, no music, no gunshot report."
-    },
-    {
-      "id": "body_thud",
-      "seconds": 1.0,
-      "loop": false,
-      "prompt": "A man's body falling heavily onto a dusty wooden floor, one dull thud with a soft exhale. No voice words, no music."
-    },
-    {
-      "id": "crowd_cheer",
-      "seconds": 4.0,
-      "loop": false,
-      "prompt": "A lively crowd of Western townspeople celebrating outdoors, loud jubilant whoops, piercing human whistles, roaring cheers and hand claps, natural human voices without intelligible words. No music, no bell, no gunshots."
-    },
-    {
-      "id": "hay_rustle",
-      "seconds": 2.5,
-      "loop": false,
-      "prompt": "Someone forking dry hay in a barn stable: a soft rustle, a fork scrape on a plank floor, the hay tossed and falling. No voices, no music, no horse sounds."
-    },
-    {
-      "id": "water_trough",
-      "seconds": 3.0,
-      "loop": false,
-      "prompt": "A horse drinking from a wooden water trough outdoors: steady slurping and splashing of water, a horse blowing out through its nose afterward. No voices, no music."
-    },
-    {
-      "id": "spurs_jingle",
-      "seconds": 1.4,
-      "loop": false,
-      "prompt": "Cowboy spurs jingling with each of two footsteps on a timber floor: bright short metal jingles and boot steps. No voices, no music."
-    },
-    {
-      "id": "bar_glasses_clink",
-      "seconds": 1.6,
-      "loop": false,
-      "prompt": "Two whiskey glasses being clinked together in a saloon and set down on a wooden bar counter: a bright short clink and a soft wood tap. No voices, no music."
-    },
-    {
-      "id": "train_steam_loop",
-      "seconds": 20,
-      "loop": true,
-      "prompt": "Authentic steam locomotive rolling steadily outdoors on railway track. Distinct rhythmic piston chuffs and crisp steel wheels clacking over rail joints, light steam hiss and freight wagon rumble. Natural recording, clear mechanical rhythm, no low synthetic drone, no voices, no music, no bell, no whistle. Seamless loop."
-    },
-    {
-      "id": "train_whistle_steam",
-      "seconds": 5,
-      "loop": false,
-      "prompt": "One authentic 1880s American steam locomotive chime whistle heard across an open desert valley: two long mellow blasts with a natural distant echo. Realistic, no music, no voices, no engine noise."
-    },
-    {
-      "id": "man_laugh_a",
-      "seconds": 2.5,
-      "loop": false,
-      "prompt": "A middle-aged cowboy sitting in a quiet saloon gives a short hearty natural laugh, warm and relaxed, slightly hoarse. Close and realistic, no words, no music, no crowd."
-    },
-    {
-      "id": "man_laugh_b",
-      "seconds": 2.5,
-      "loop": false,
-      "prompt": "An old frontier man chuckles softly and then laughs a little at a friend's joke, wheezy and friendly. Close and realistic, no words, no music, no crowd."
-    },
-    {
-      "id": "woman_laugh",
-      "seconds": 2.0,
-      "loop": false,
-      "prompt": "A frontier townswoman laughs briefly and warmly at a friend's joke, light and natural. Close and realistic, no words, no music, no crowd."
-    },
-    {
-      "id": "bump_grunt_m",
-      "seconds": 1.0,
-      "loop": false,
-      "prompt": "A man walking on a timber boardwalk is bumped by someone and gives one short surprised grunt, not angry, no words. Close realistic foley, no music."
-    },
-    {
-      "id": "bump_grunt_f",
-      "seconds": 1.0,
-      "loop": false,
-      "prompt": "A woman is bumped by someone passing and gives one short startled gasp, not angry, no words. Close realistic foley, no music."
-    },
-    {
-      "id": "scream_f_1",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A young woman in a frontier street hears a gunshot close by and screams in fright, one short high scream, no words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "scream_f_2",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A middle-aged woman in a frontier street hears a gunshot close by and screams in fright, one short scream, no words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "scream_f_3",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "An older woman in a frontier street hears a gunshot close by and cries out in fright, one short shrill scream, no words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "shout_m_1",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A man in a frontier street hears a gunshot close by and gives one short alarmed shout, no clear words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "shout_m_2",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A rough man in a frontier street hears glass shatter and a gunshot close by and yells once in alarm, one short shout, no clear words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "gasp_m",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "A man hears a gunshot right beside him and gives one sharp frightened gasp, no words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "cry_elder",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "An elderly man in a frontier street hears a gunshot close by and gives one short frightened cry, a frail old voice, no words. Close realistic foley, no music.",
-      "out_dir": "src/assets/sounds/sfx_p3"
-    },
-    {
-      "id": "horse_blow",
-      "seconds": 1.5,
-      "loop": false,
-      "prompt": "A tied horse is startled by someone walking into its side: a sharp nostril blow, a short uneasy snort and one hoof stamp on packed dirt. Realistic, no music, no voices."
-    },
-    {
-      "id": "cigar_exhale",
-      "seconds": 1.8,
-      "loop": false,
-      "prompt": "A man in a quiet saloon draws gently on a cigar and slowly exhales the smoke, a soft relaxed breath. Close and quiet, realistic, no words, no music."
-    },
-    {
-      "id": "stamp_thud",
-      "seconds": 1.2,
-      "loop": false,
-      "prompt": "An old brass and wood office stamp pressed firmly once onto a paper certificate on a wooden counter: a solid thump with a faint wooden knock. Close, realistic, no voices, no music."
-    },
-    {
-      "id": "gun_pickup",
-      "seconds": 1.4,
-      "loop": false,
-      "prompt": "A heavy steel single-action revolver is picked up off a dusty dirt street and a folded paper map is tucked into a leather coat: metal scrape, leather creak, paper rustle. Close realistic foley, no voices, no music."
-    },
-    {
-      "id": "whiskey_gulp",
-      "seconds": 2.2,
-      "loop": false,
-      "prompt": "A man lifts a heavy glass of whiskey, takes one long satisfying swallow and sets the glass back down on a wooden bar with a soft knock and a relaxed breath. Close realistic foley, no words, no music."
-    },
-    {
-      "id": "horse_walk_loop",
-      "seconds": 4.0,
-      "loop": true,
-      "out_dir": "src/episode2/extras/audio/horse",
-      "prompt": "A single horse walking steadily on a packed dry dirt trail: an even four-beat clip-clop of hooves, a soft creak of leather, an occasional snort. Close, realistic, outdoors, no music, no voices."
-    },
-    {
-      "id": "horse_trot_loop",
-      "seconds": 4.0,
-      "loop": true,
-      "out_dir": "src/episode2/extras/audio/horse",
-      "prompt": "A single horse trotting on a packed dry dirt trail: a brisk, even two-beat rhythm of hooves, light jingle of tack, steady breathing. Close, realistic, outdoors, no music, no voices."
-    },
-    {
-      "id": "horse_gallop_loop",
-      "seconds": 4.0,
-      "loop": true,
-      "out_dir": "src/episode2/extras/audio/horse",
-      "prompt": "A single horse galloping hard on a packed dry dirt trail: a fast rolling three-beat drumming of hooves, heavy breaths, dust. Close, realistic, outdoors, no music, no voices."
-    },
-    {
-      "id": "cow_moo_taken",
-      "seconds": 2.6,
-      "loop": false,
-      "out_dir": "src/episode2/assets/ufo",
-      "prompt": "A black and white dairy cow lets out a loud, frightened, rising moo in distress as she is lifted off the ground. Realistic farm animal, outdoors, no music, no voices."
-    },
-    {
-      "id": "cow_moo_taken2",
-      "seconds": 2.2,
-      "loop": false,
-      "out_dir": "src/episode2/assets/ufo",
-      "prompt": "A scared dairy cow bellows a short panicked moo, high and alarmed. Realistic, outdoors, no music, no voices."
-    },
-    {
-      "id": "cow_moo_friend",
-      "seconds": 3.2,
-      "loop": false,
-      "out_dir": "src/episode2/assets/ufo",
-      "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices."
-    }
+  "utah": {
+   "voice_id": "LeIvuXkiWRYkY1ThkAdG",
+   "name": "Utah",
+   "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
+   "production_binding": "ELEV"
+  },
+  "prisoner": {
+   "voice_id": "D7R0fmiEU45c9y4irVok",
+   "name": "Prison Sam",
+   "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
+   "production_binding": "ELEVEN"
+  },
+  "sheriff": {
+   "voice_id": "zskPkJFpKt6Fq5Aouk0g",
+   "name": "Sheriff GM",
+   "source": "Founder-created original voice; supplied 2026-10-24; verified via read-only voice API",
+   "production_binding": "ELEVEN"
+  },
+  "lil_blunt": {
+   "voice_id": "HMGfKwZCRujgXyRDUW0b",
+   "name": "Lil Blunt",
+   "source": "Existing protagonist, unchanged"
+  },
+  "dude": {
+   "voice_id": "Pe1gOSDKAuczOZqgCiEm",
+   "name": "Dude",
+   "source": "Founder account voice \"Dude The Rancher\"; ID corrected 2026-11-22 (old 3N5PpVsIKXqmtLAhF2Lj is gone)",
+   "production_binding": "ELEVEVE"
+  },
+  "clerk": {
+   "voice_id": "cjVigY5qzO86Huf0OWal"
+  },
+  "oldtimer": {
+   "voice_id": "YXpFCvM1S3JbWEJhoskW"
+  },
+  "rancher": {
+   "voice_id": "iP95p4xoKVk53GoZ742B"
+  },
+  "dressmaker": {
+   "voice_id": "XrExE9yKIg1WjnnlVkGX"
+  },
+  "lady": {
+   "voice_id": "hpp4J3VqNfWAUOO0d1Us"
+  },
+  "bald_worker": {
+   "voice_id": "nPczCjzI2devNBz1zQrb"
+  },
+  "grandma": {
+   "voice_id": "5u41aNhyCU6hXOcjPPv0"
+  },
+  "grandfather": {
+   "voice_id": "NOpBlnGInO9m6vDvFkFC"
+  },
+  "grandmother": {
+   "voice_id": "q1Hhtkt94vkD6q7p50hW"
+  },
+  "youth": {
+   "voice_id": "bIHbv24MWmeRgasZH58o"
+  },
+  "boy": {
+   "voice_id": "TX3LPaxmHKxFdv7VOQHJ"
+  },
+  "braided_girl": {
+   "voice_id": "cgSgspJ2msm6clMCkdW9"
+  },
+  "bob_girl": {
+   "voice_id": "FGY2WhTYpPnrIDTdsKH5"
+  },
+  "inferno": {
+   "voice_id": "uWE48TmsTuIjyh2ifoNL",
+   "name": "Inferno Bull",
+   "source": "Project-owned ElevenLabs Voice Design voice; the same model and settings as his Episode 2 lines (assets/audio-manifest.json vo_bull_*)",
+   "model_id": "eleven_multilingual_v2",
+   "voice_settings": {
+    "stability": 0.75,
+    "similarity_boost": 0.75,
+    "style": 0.15,
+    "speed": 1.2
+   }
+  },
+  "bartender": {
+   "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
+   "name": "Roger (ElevenLabs premade) - the saloon bartender",
+   "source": "Premade voice: the account's ten custom voice slots are full (2026-10-27)"
+  },
+  "minister": {
+   "voice_id": "CfxYdK3WmF3bmrvyLAiU",
+   "name": "Minister Mike Dean",
+   "source": "Founder correction 2026-10-29; never substitute Dude.",
+   "production_binding": "ELE"
+  },
+  "bam": {
+   "voice_id": "SAz9YHcvj6GT2YYXdXww",
+   "name": "River (ElevenLabs premade) - Bam Bankman Free",
+   "source": "Premade voice: relaxed and quiet for the cell talk; the account's custom voice slots are full (2026-10-27)"
+  },
+  "logan": {
+   "voice_id": "01s40UXbrIC3SwHf5nUh",
+   "name": "Logan",
+   "production_binding": "ELEVEVE",
+   "out_dir": "src/episode2/audio/logan"
+  },
+  "stranger": {
+   "voice_id": "LEQxdWqt02nZ8lXoPL0Y",
+   "name": "Stranger"
+  },
+  "renegade": {
+   "voice_id": "X0KF3ROqwE8cLCsWuhs6",
+   "name": "Renegade, the Gold Rush auctioneer (founder-locked voice, 2026-11-15)",
+   "source": "Founder-specified ElevenLabs voice id for the auctioneer; Jack Hammer, the doorman and the crowd keep their own voices"
+  },
+  "storekeeper": {
+   "voice_id": "EXAVITQu4vr4xnSDxMaL",
+   "name": "Sarah (ElevenLabs premade) - the General Store's keeper, who sells jam",
+   "source": "Premade voice, unused elsewhere in the bank (2026-11-25); custom slots are full",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  "gate_chris": {
+   "voice_id": "o3VpiaQ9JcGIFpOrkHHf",
+   "name": "Cowboy Chris - Thick Southern Accent",
+   "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02). A library voice: the free elevenlabs.logan.key account cannot speak it over the API (402), so it was added to the paid elevenlabs.key account and recorded there"
+  },
+  "gate_wyatt": {
+   "voice_id": "YXpFCvM1S3JbWEJhoskW",
+   "name": "Wyatt - Wise Rustic Cowboy",
+   "source": "Founder-chosen voice for the auction gate guard (New Fixes C8, 2026-12-02); on the elevenlabs.key account (verified via read-only voice API)"
+  },
+  "jack_hammer": {
+   "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+   "name": "Callum - Husky Trickster (ElevenLabs premade) - Jack Hammer",
+   "source": "FIX THE SHIT F2 (2026-12-07): Jack Hammer had no voice; locked to this premade (mean, husky, unused elsewhere in the bank). Readable on the ELEVENLABS_API / API_KEY accounts"
+  },
+  "hotel_belle": {
+   "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+   "name": "Alice (ElevenLabs premade) - the Grand Hotel's third window woman",
+   "source": "2026-12-15: moved off Lily, which Scarlett has (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+  },
+  "scarlett": {
+   "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+   "name": "Lily (ElevenLabs premade, velvety actress) - Scarlett, the Grand Hotel parlour girl in red",
+   "source": "founder 2026-12-15 model 'Hotel woman 2' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+  },
+  "daisy": {
+   "voice_id": "FGY2WhTYpPnrIDTdsKH5",
+   "name": "Laura (ElevenLabs premade, sassy) - Daisy, the blonde Grand Hotel parlour girl",
+   "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+  },
+  "hotel_receptionist": {
+   "voice_id": "EXAVITQu4vr4xnSDxMaL",
+   "name": "Sarah (ElevenLabs premade, mature and reassuring) - the Grand Hotel receptionist (the General Store keeper shares it)",
+   "source": "the town grandmother's library voice q1Hhtkt94vkD6q7p50hW is refused (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+  },
+  "auction_baron": {
+   "voice_id": "JBFqnCBsd6RMkjVDRZzb",
+   "name": "George (ElevenLabs premade, warm British storyteller) - the auction rail baron",
+   "source": "Premade voice, unused elsewhere in the bank (2026-12-16); free-plan key"
+  },
+  "auction_banker": {
+   "voice_id": "pqHfZKP75CvOlQylNhV4",
+   "name": "Bill (ElevenLabs premade, wise mature) - the auction banker",
+   "source": "Premade voice, unused elsewhere in the bank (2026-12-16); free-plan key"
+  },
+  "auction_magnate": {
+   "voice_id": "onwK4e9ZLuTAKqWW03F9",
+   "name": "Daniel (ElevenLabs premade, steady formal broadcaster) - the auction magnate",
+   "source": "Premade voice, unused elsewhere in the bank (2026-12-16); free-plan key"
+  },
+  "auction_dowager": {
+   "voice_id": "hpp4J3VqNfWAUOO0d1Us",
+   "name": "Bella (ElevenLabs premade, bright professional) - the auction dowager",
+   "source": "Premade voice (2026-12-16 free-plan key; every female premade is already assigned somewhere in the bank - Bella is the mature match, shared with the town lady; see REPORT.md)"
+  },
+  "auction_heiress": {
+   "voice_id": "cgSgspJ2msm6clMCkdW9",
+   "name": "Jessica (ElevenLabs premade, playful bright warm) - the auction heiress",
+   "source": "Premade voice (2026-12-16 free-plan key; every female premade is already assigned somewhere in the bank - Jessica is the young bright match, shared with the braided girl; see REPORT.md)"
+  },
+  "auction_bankerwife": {
+   "voice_id": "Xb7hH8MSUJpSbSDYk0k2",
+   "name": "Alice (ElevenLabs premade, clear engaging British) - the banker wife",
+   "source": "Premade voice (2026-12-16 free-plan key; every female premade is already assigned somewhere in the bank - Alice is the confident brush-off match, shared with hotel_belle; see REPORT.md)"
+  },
+  "auction_widow": {
+   "voice_id": "pFZP5JQG7iQjIQuC4Bku",
+   "name": "Lily (ElevenLabs premade, velvety actress) - the auction widow",
+   "source": "Premade voice (2026-12-16 free-plan key; every female premade is already assigned somewhere in the bank - Lily is the velvety quiet match, shared with Scarlett; see REPORT.md)"
+  }
+ },
+ "lines_pending_second_account": [],
+ "lines": [
+  {
+   "id": "trail_lb_start",
+   "speaker": "lil_blunt",
+   "text": "Logan's Lake first. Dude's horse needs water in this heat."
+  },
+  {
+   "id": "trail_lb_ambush",
+   "speaker": "lil_blunt",
+   "text": "Hammer's men on the ridge! Keep moving."
+  },
+  {
+   "id": "trail_lb_unhorse",
+   "speaker": "lil_blunt",
+   "text": "The horse is down. I will finish it on foot."
+  },
+  {
+   "id": "trail_lb_lake",
+   "speaker": "lil_blunt",
+   "text": "Logan's Lake. Easy now. Drink, then I go see Logan."
+  },
+  {
+   "id": "trail_lb_lake_foot",
+   "speaker": "lil_blunt",
+   "text": "Logan's Lake. Made it here on foot. Now I go see Logan."
+  },
+  {
+   "id": "trail_lb_lake_hurt",
+   "speaker": "lil_blunt",
+   "text": "Logan's Lake. Easy, girl, you're hurt. Let's go find Logan."
+  },
+  {
+   "id": "jh_bandit_1",
+   "speaker": "bandit",
+   "text": "That is the rider! Get him off that horse!"
+  },
+  {
+   "id": "jh_bandit_2",
+   "speaker": "bandit",
+   "text": "Hammer's coin says he never reaches the auction!"
+  },
+  {
+   "id": "jh_bandit_3",
+   "speaker": "bandit",
+   "text": "Shoot the horse if you cannot hit the man!"
+  },
+  {
+   "id": "vo_sheriff_1",
+   "speaker": "sheriff",
+   "text": "Well now. Somebody rode in on Inferno's quad and lived. What can I do for you, partner?"
+  },
+  {
+   "id": "vo_sheriff_2",
+   "speaker": "sheriff",
+   "text": "Certificates are the Minister's department. Minister Mike Dean, this young fella wants one."
+  },
+  {
+   "id": "vo_sheriff_3",
+   "speaker": "sheriff",
+   "text": "Till then, wet your whistle at the saloon across the street. And mind who's watching when you pay."
+  },
+  {
+   "id": "vo_sheriff_witness",
+   "speaker": "sheriff",
+   "text": "Hold it. If this is happening, it happens proper. I'm the little fella's witness. Square up. Listen for the town bell. Nobody draws till that bell rings."
+  },
+  {
+   "id": "vo_sheriff_foul",
+   "speaker": "sheriff",
+   "text": "I said wait for the bell. Again."
+  },
+  {
+   "id": "vo_sheriff_win",
+   "speaker": "sheriff",
+   "text": "That settles it. The map's yours, son. Fair and square, and I saw it."
+  },
+  {
+   "id": "vo_sheriff_lose",
+   "speaker": "sheriff",
+   "text": "Too slow. On your feet. Listen for the bell, and we'll do it again."
+  },
+  {
+   "id": "town_jail_00",
+   "speaker": "sheriff",
+   "text": "Here he is. Caught him holding the gate open for the bears.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_jail_01",
+   "speaker": "prisoner",
+   "text": "All I did was open a gate. Somebody paid me to bring them in.",
+   "who": "ACCOMPLICE"
+  },
+  {
+   "id": "town_jail_02",
+   "speaker": "lil_blunt",
+   "text": "Who paid you?",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_jail_03",
+   "speaker": "prisoner",
+   "text": "Never saw a face. Coin, and an order: soften the claims before the vault locks.",
+   "who": "ACCOMPLICE"
+  },
+  {
+   "id": "town_jail_04",
+   "speaker": "prisoner",
+   "text": "They want Fort Knox first. Watch the lake outflow, the river... the trains.",
+   "who": "ACCOMPLICE"
+  },
+  {
+   "id": "town_jail_05",
+   "speaker": "sheriff",
+   "text": "Find who brought the bears, Lil Blunt. I'll keep this one where he is.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_intro_sharps_lines_0",
+   "speaker": "rich",
+   "text": "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_sharps_lines_1",
+   "speaker": "rich",
+   "text": "A Sharps, Model 1874. The buffalo hunters called her the Buffalo Gun.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_sharps_lines_2",
+   "speaker": "utah",
+   "text": "Falling block. One shot, then you earn the next one.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_sharps_lines_3",
+   "speaker": "rich",
+   "text": "Thirty-inch octagon barrel, double set triggers, a tang sight you can read at six hundred yards.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_sharps_lines_4",
+   "speaker": "rich",
+   "text": "Set the back trigger and the front one breaks at a whisper. Take a look. Don't take her home yet.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_sharps_lines_5",
+   "speaker": "rich",
+   "text": "Three BTC or WBTC and she's yours, cartridges by the box. Coin, never credit.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_gatling_call_0",
+   "speaker": "utah",
+   "text": "Now the one that is not for sale. Follow me out front.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_gatling_lines_0",
+   "speaker": "utah",
+   "text": "Colt Gatling Gun. Six barrels, a drum on top, a crank on the side.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_gatling_lines_1",
+   "speaker": "utah",
+   "text": "Doctor Gatling's patent, built by Colt. Turn the crank and the barrels turn with it. Watch the plates.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_gatling_after_0",
+   "speaker": "utah",
+   "text": "Bolted to the porch. Not for coin, not for gold. Rich will not sell her and I will not let him.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_gatling_after_1",
+   "speaker": "rich",
+   "text": "She stays on the post, Lil Blunt. When the river comes you will want her near the bank.",
+   "who": "RICH"
+  },
+  {
+   "id": "town_intro_gatling_after_2",
+   "speaker": "utah",
+   "text": "Go on. Take the crank. Short bursts. The drum is all there is.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_intro_closing_0",
+   "speaker": "utah",
+   "text": "Steady hands. Remember her when the shipment comes down.",
+   "who": "UTAH"
+  },
+  {
+   "id": "town_trade_00",
+   "speaker": "rich",
+   "text": "You found the lane. Most don't."
+  },
+  {
+   "id": "town_trade_01",
+   "speaker": "lil_blunt",
+   "text": "Rich? Inferno said you know this town."
+  },
+  {
+   "id": "town_trade_02",
+   "speaker": "rich",
+   "text": "Iron's on the wall. Coin's the only tongue I take."
+  },
+  {
+   "id": "town_trade_03",
+   "speaker": "utah",
+   "text": "River rises tomorrow. Something rides it down."
+  },
+  {
+   "id": "town_trade_04",
+   "speaker": "rich",
+   "text": "Set trigger. It reaches clean across the water."
+  },
+  {
+   "id": "town_trade_05",
+   "speaker": "utah",
+   "text": "From the high rocks you'll see the whole bend. Take the high rocks."
+  },
+  {
+   "id": "town_trade_06",
+   "speaker": "rich",
+   "text": "Lead's sold by the box. It never comes cheap and it never comes free."
+  },
+  {
+   "id": "town_trade_07",
+   "speaker": "utah",
+   "text": "Skiff's sound, crates are sealed. She'll ride wet and ride heavy."
+  },
+  {
+   "id": "town_trade_08",
+   "speaker": "rich",
+   "text": "That don't spend here. Bring the coin you earned."
+  },
+  {
+   "id": "town_trade_09",
+   "speaker": "utah",
+   "text": "Come back when the purse sits heavier."
+  },
+  {
+   "id": "town_trade_10",
+   "speaker": "rich",
+   "text": "Mind the lane on the way out."
+  },
+  {
+   "id": "town_trade_11",
+   "speaker": "utah",
+   "text": "Be on the overlook by first light. I'll be at the water."
+  },
+  {
+   "id": "town_trade_12",
+   "speaker": "rich",
+   "text": "And bring it back empty. That's how I know it worked."
+  },
+  {
+   "id": "town_trade_13",
+   "speaker": "lil_blunt",
+   "text": "I'll take a look. Let's hear what you've got."
+  },
+  {
+   "id": "town_trade_14",
+   "speaker": "lil_blunt",
+   "text": "Much obliged. I'll make it count."
+  },
+  {
+   "id": "town_greet_clerk_0",
+   "speaker": "clerk",
+   "text": "Morning, traveler. Keep your papers dry.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_clerk_1",
+   "speaker": "clerk",
+   "text": "Claim office is down the boardwalk, partner.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_oldtimer_0",
+   "speaker": "oldtimer",
+   "text": "Take it easy. This town ain't going anywhere.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_oldtimer_1",
+   "speaker": "oldtimer",
+   "text": "Mind the dust. It gets into everything.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_rancher_0",
+   "speaker": "rancher",
+   "text": "Fine day to be on your feet, partner.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_rancher_1",
+   "speaker": "rancher",
+   "text": "Watch the horses round the bend.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_dressmaker_0",
+   "speaker": "dressmaker",
+   "text": "Morning. Mind that loose stitch on your sleeve.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_dressmaker_1",
+   "speaker": "dressmaker",
+   "text": "A little dust never hurt good cloth.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_lady_0",
+   "speaker": "lady",
+   "text": "Well now, a new face. Welcome to town.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_lady_1",
+   "speaker": "lady",
+   "text": "Best keep an ear out round the saloon.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_bald_worker_0",
+   "speaker": "bald_worker",
+   "text": "Good day. Plenty of work before sundown.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_bald_worker_1",
+   "speaker": "bald_worker",
+   "text": "Boardwalk's solid. Boots'll last longer on it.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandma_0",
+   "speaker": "grandma",
+   "text": "There you are, dear. Stay out of trouble.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandma_1",
+   "speaker": "grandma",
+   "text": "You're welcome here, young fella.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandfather_0",
+   "speaker": "grandfather",
+   "text": "Easy does it, son. No need to hurry.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandfather_1",
+   "speaker": "grandfather",
+   "text": "Good weather. Best enjoy it while it lasts.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandmother_0",
+   "speaker": "grandmother",
+   "text": "Lovely to see somebody new about town.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_grandmother_1",
+   "speaker": "grandmother",
+   "text": "Rest those feet when you get the chance.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_youth_0",
+   "speaker": "youth",
+   "text": "Hey, partner. You come far?",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_youth_1",
+   "speaker": "youth",
+   "text": "Stay sharp round here. Folks notice things.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_boy_0",
+   "speaker": "boy",
+   "text": "Hi there! Want to see how high I can jump?",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_boy_1",
+   "speaker": "boy",
+   "text": "Watch me! I almost made it that time.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_braided_girl_0",
+   "speaker": "braided_girl",
+   "text": "Hello! We're playing over here.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_braided_girl_1",
+   "speaker": "braided_girl",
+   "text": "Bet you can't skip as quick as me.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_bob_girl_0",
+   "speaker": "bob_girl",
+   "text": "Hi! Mind the rope, please.",
+   "ambient": true
+  },
+  {
+   "id": "town_greet_bob_girl_1",
+   "speaker": "bob_girl",
+   "text": "Just one more turn, then it's your go.",
+   "ambient": true
+  },
+  {
+   "id": "town_job_04",
+   "speaker": "lil_blunt",
+   "text": "Rich and Utah. I'm on it, Sheriff."
+  },
+  {
+   "id": "town_bullback_00",
+   "speaker": "inferno",
+   "text": "Heard that Gatling clear across town. Figured it had to be you, little man."
+  },
+  {
+   "id": "town_bullback_01",
+   "speaker": "inferno",
+   "text": "Come on. First whiskey's on me."
+  },
+  {
+   "id": "town_body_00",
+   "speaker": "inferno",
+   "text": "Evening, Minister."
+  },
+  {
+   "id": "town_body_02",
+   "speaker": "inferno",
+   "text": "So who put a hole in his head?"
+  },
+  {
+   "id": "town_body_03",
+   "speaker": "lil_blunt",
+   "text": "Must've been a bird that had to get rid of the heavy load."
+  },
+  {
+   "id": "town_body_04",
+   "speaker": "inferno",
+   "text": "A bird. Sure it was."
+  },
+  {
+   "id": "town_drinks_00",
+   "speaker": "bartender",
+   "text": "Two whiskeys, coming right up."
+  },
+  {
+   "id": "town_drinks_01",
+   "speaker": "inferno",
+   "text": "To the quickest little hand in GoldMine."
+  },
+  {
+   "id": "town_drinks_02",
+   "speaker": "lil_blunt",
+   "text": "Cheers."
+  },
+  {
+   "id": "town_drinks_03",
+   "speaker": "inferno",
+   "text": "Listen, my cousin Flux needs a hand with his new kettle."
+  },
+  {
+   "id": "town_drinks_04",
+   "speaker": "inferno",
+   "text": "We'll lie low a little while and meet up later. Stay out of trouble."
+  },
+  {
+   "id": "dude_ranch_07",
+   "speaker": "lil_blunt",
+   "text": "Name's Lil Blunt. Minister Mike Dean told me to get a horse here."
+  },
+  {
+   "id": "dude_ranch_09",
+   "speaker": "lil_blunt",
+   "text": "Two BTC? That's a steep climb for a ride, Dude."
+  },
+  {
+   "id": "town_cell_00",
+   "speaker": "bam",
+   "text": "Name's Bam. Bam Bankman Free. The last part is doing a lot of work.",
+   "who": "BAM"
+  },
+  {
+   "id": "town_cell_01",
+   "speaker": "lil_blunt",
+   "text": "Easy, Bam. Lil Blunt. You look like you've had a year.",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_cell_02",
+   "speaker": "bam",
+   "text": "Let's just say the books didn't balance. I'd sooner leave it there.",
+   "who": "BAM"
+  },
+  {
+   "id": "town_cell_03",
+   "speaker": "lil_blunt",
+   "text": "That's enough for me. No man owes me his worst day.",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_cell_04",
+   "speaker": "bam",
+   "text": "I used to call every dip an opportunity. Then the floor learned my name.",
+   "who": "BAM"
+  },
+  {
+   "id": "town_cell_05",
+   "speaker": "lil_blunt",
+   "text": "Floor's an honest teacher. Still, a man can get back up.",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_cell_06",
+   "speaker": "bam",
+   "text": "I told folks I was building a future. Turned out I was renting their patience.",
+   "who": "BAM"
+  },
+  {
+   "id": "town_cell_07",
+   "speaker": "lil_blunt",
+   "text": "Well. You can sit quiet with me. That's a fair trade.",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_cell_08",
+   "speaker": "bam",
+   "text": "You're kind, little man. Next coin I earn, I'm counting it twice.",
+   "who": "BAM"
+  },
+  {
+   "id": "town_cell_09",
+   "speaker": "lil_blunt",
+   "text": "Count it slow, Bam. And walk softer than you talk.",
+   "who": "LIL BLUNT"
+  },
+  {
+   "id": "town_cold_clerk",
+   "speaker": "clerk",
+   "text": "Papers are in order. Your manners are another matter.",
+   "ambient": true
+  },
+  {
+   "id": "town_cold_oldtimer",
+   "speaker": "oldtimer",
+   "text": "I've seen quicker tempers than yours end in the same cell.",
+   "ambient": true
+  },
+  {
+   "id": "town_cold_rancher",
+   "speaker": "rancher",
+   "text": "Keep your barrel off my horses and your distance from me.",
+   "ambient": true
+  },
+  {
+   "id": "town_cold_grandma",
+   "speaker": "grandma",
+   "text": "You sit with your thoughts, dear. I'll keep my welcome for later.",
+   "ambient": true
+  },
+  {
+   "id": "town_cold_youth",
+   "speaker": "youth",
+   "text": "That was your one warning shot with us. Don't ask for another.",
+   "ambient": true
+  },
+  {
+   "id": "town_loot_00",
+   "speaker": "lil_blunt",
+   "text": "A Borchardt pistol. And the map to the auction - that's what he wanted a Bitcoin for."
+  },
+  {
+   "id": "town_jobjail_01",
+   "speaker": "lil_blunt",
+   "text": "Lead the way, Sheriff."
+  },
+  {
+   "id": "town_minister2_03",
+   "speaker": "lil_blunt",
+   "text": "Much obliged, Minister."
+  },
+  {
+   "id": "town_panic_00",
+   "speaker": "minister",
+   "text": "Lord have mercy! What in heaven's name happened out here?"
+  },
+  {
+   "id": "town_panic_01",
+   "speaker": "sheriff",
+   "text": "A fair draw, Minister. The stranger called it. The little fella was faster."
+  },
+  {
+   "id": "town_panic_02",
+   "speaker": "minister",
+   "text": "Then somebody had better pray for that poor soul. I'll see to him."
+  },
+  {
+   "id": "town_job_00",
+   "speaker": "sheriff",
+   "text": "That was some fine shooting, son. Haven't seen a draw that clean in years."
+  },
+  {
+   "id": "town_job_01",
+   "speaker": "sheriff",
+   "text": "I could use a hand like yours. Somebody let the bears hold Fort Knox."
+  },
+  {
+   "id": "town_job_02",
+   "speaker": "sheriff",
+   "text": "Find out who. My prisoner in the jailhouse knows more than he's telling."
+  },
+  {
+   "id": "town_job_03",
+   "speaker": "sheriff",
+   "text": "But get yourself properly armed first. Go see Rich and Utah, down the side lane."
+  },
+  {
+   "id": "town_body_01",
+   "speaker": "minister",
+   "text": "Evening, Inferno. Just saying a few words for him."
+  },
+  {
+   "id": "dude_ranch_01",
+   "speaker": "dude",
+   "text": "Easy there, friend. Name's Dude."
+  },
+  {
+   "id": "dude_ranch_02",
+   "speaker": "dude",
+   "text": "These are my horses. I sell to folks with business; the Minister knows me."
+  },
+  {
+   "id": "dude_ranch_03",
+   "speaker": "dude",
+   "text": "Long road, huh? Here, one of Dude's Chill Buds, grown right here on the ranch. A gift for the trail. Stay chill."
+  },
+  {
+   "id": "dude_ranch_04",
+   "speaker": "dude",
+   "text": "Anything else? Two Chill Buds for one BTC, partner. Good little road companions."
+  },
+  {
+   "id": "dude_ranch_05",
+   "speaker": "dude",
+   "text": "Pleasure. Two fresh Chill Buds, tucked safe in your tabs. Enjoy the easy road."
+  },
+  {
+   "id": "dude_ranch_06",
+   "speaker": "dude",
+   "text": "No worries. Come back when your purse is heavier; the buds keep, and so does the welcome."
+  },
+  {
+   "id": "dude_ranch_08",
+   "speaker": "dude",
+   "text": "Mike Dean sent you? Then you're good folk. A saddled horse is two BTC."
+  },
+  {
+   "id": "dude_ranch_10",
+   "speaker": "dude",
+   "text": "Fair haggle. Two even, no fooling. That's the friend price, and she's worth it."
+  },
+  {
+   "id": "dude_ranch_11",
+   "speaker": "dude",
+   "text": "Deal. Two BTC, square and easy. She's yours, partner. Treat her gentle."
+  },
+  {
+   "id": "dude_ranch_12",
+   "speaker": "dude",
+   "text": "Short on coin? Take her on credit until the auction. Two BTC later. Mike's people are good for it."
+  },
+  {
+   "id": "dude_ranch_13",
+   "speaker": "dude",
+   "text": "First go to Logan's Lake so your horse can drink and cool down in this heat. It's on the map."
+  },
+  {
+   "id": "dude_ranch_14",
+   "speaker": "dude",
+   "text": "Anything else, partner? Your horse is ready when you are. No hurry around here."
+  },
+  {
+   "id": "dude_ranch_15",
+   "speaker": "dude",
+   "text": "Remember: Logan's Lake first. Let her drink and cool down. It's right there on the map."
+  },
+  {
+   "id": "town_law_arrest",
+   "speaker": "sheriff",
+   "text": "Drop it, Blunt. You just shot a man in my town.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_law_release",
+   "speaker": "sheriff",
+   "text": "Your irons stay with me while you're in my town. Take your pick and walk soft.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_law_fine",
+   "speaker": "sheriff",
+   "text": "That damage comes out of your purse, Blunt. BTC, on the barrelhead.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_cold_sheriff_0",
+   "speaker": "sheriff",
+   "text": "Walk soft, Blunt. My town remembers.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_cold_sheriff_1",
+   "speaker": "sheriff",
+   "text": "You're still welcome at my office. The easy trust has to be earned back.",
+   "who": "SHERIFF"
+  },
+  {
+   "id": "town_cold_mike_dean_0",
+   "speaker": "minister",
+   "text": "I'll pray for the man you hurt, and for the temper that did it.",
+   "who": "MIKE DEAN"
+  },
+  {
+   "id": "town_cold_mike_dean_1",
+   "speaker": "minister",
+   "text": "Kindness costs nothing, son. Try spending a little more of it.",
+   "who": "MIKE DEAN"
+  },
+  {
+   "id": "town_jobjail_00",
+   "speaker": "sheriff",
+   "text": "Come on. I'll walk you over, and you can hear it from him yourself."
+  },
+  {
+   "id": "vo_opp_2",
+   "speaker": "stranger",
+   "text": "Give me a Bitcoin in exchange for this map to the auction. You could walk away with more gold and Bitcoin."
+  },
+  {
+   "id": "logan_handoff",
+   "speaker": "logan",
+   "text": "Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."
+  },
+  {
+   "id": "logan_talk_01",
+   "speaker": "lil_blunt",
+   "text": "Hey, you must be Logan. Real quiet spot you got here.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_02",
+   "speaker": "logan",
+   "text": "Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_03",
+   "speaker": "lil_blunt",
+   "text": "Deep? Who fills it?",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_04",
+   "speaker": "logan",
+   "text": "Fellas like me. We pour our own coins in and leave 'em sitting, so whoever rides up always has something to trade against.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_05",
+   "speaker": "lil_blunt",
+   "text": "Whoa. You just leave your coins in the water? What's in it for you?",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_06",
+   "speaker": "logan",
+   "text": "A little fee off every trade that crosses it. Every single one. Busier the town, the more it pays.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_07",
+   "speaker": "lil_blunt",
+   "text": "Nice. And the deeper it is, the calmer it stays, huh?",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_08",
+   "speaker": "logan",
+   "text": "That's it. Drop a big trade in a puddle and you make a wave. In a deep, still lake it barely leaves a ripple.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_09",
+   "speaker": "lil_blunt",
+   "text": "So the one rule is... never empty the lake.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_talk_10",
+   "speaker": "logan",
+   "text": "Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
+   "out_dir": "src/episode2/extras/audio/town"
+  },
+  {
+   "id": "logan_horse_shot",
+   "speaker": "logan",
+   "text": "That horse is shot. It won't drink like that. I've farrier salve for half a Bitcoin - or Dude swaps it for a whole one."
+  },
+  {
+   "id": "logan_salve",
+   "speaker": "logan",
+   "text": "Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
+  },
+  {
+   "id": "logan_salve_short",
+   "speaker": "logan",
+   "text": "Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's."
+  },
+  {
+   "id": "logan_horse_gone",
+   "speaker": "logan",
+   "text": "You walked in. They shot your horse out from under you, then. Dude can find you another."
+  },
+  {
+   "id": "logan_day88_in",
+   "speaker": "logan",
+   "text": "Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers."
+  },
+  {
+   "id": "logan_easy",
+   "speaker": "logan",
+   "text": "Easy. Keep the staging bank secure."
+  },
+  {
+   "id": "logan_wrong_water",
+   "speaker": "logan",
+   "text": "Wrong water to start a fight."
+  },
+  {
+   "id": "town_cert1_0",
+   "speaker": "minister",
+   "text": "Bull sent you. Looking for a claim."
+  },
+  {
+   "id": "town_cert1_1",
+   "speaker": "minister",
+   "text": "We don't hand out paper for free. What you're looking at on the wall are the three licenses that actually sit on the wBTC vault.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "town_cert1_2",
+   "speaker": "minister",
+   "text": "Prospector's is the floor. Then Miner's, then Goldsmith's at the top. Each one carries a bigger floor claim and better perks - pre-order queue, lower trade tax, Builder pool weight.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "town_cert1_3",
+   "speaker": "minister",
+   "text": "You can start with a Prospector's when you're ready, or go the bond route if you want the discount and a real share of the gold. Flip bond gets you NOTE cheaper. Builder bond puts you in the longer pool."
+  },
+  {
+   "id": "town_cert1_4",
+   "speaker": "minister",
+   "text": "Sheriff's the one who can walk you through the process once you've got skin in it. Right now you're just a man who walked in with Bull's name. That's not enough for a license."
+  },
+  {
+   "id": "town_inferno_license_0",
+   "speaker": "inferno",
+   "text": "You already got the map off that fool. That'll get you in the door at the auction."
+  },
+  {
+   "id": "town_inferno_license_1",
+   "speaker": "inferno",
+   "text": "If you want real weight - lower fees, Builder share, something that actually sits on the vault - go back to Mike Dean. Get a proper Miner's License. Or bond if you've got the ETH. I ain't carrying paper for you."
+  },
+  {
+   "id": "town_minister2_10",
+   "speaker": "minister",
+   "text": "You're back. And you walked out of a street draw with a map and a dead man behind you."
+  },
+  {
+   "id": "town_minister2_11",
+   "speaker": "minister",
+   "text": "The map is useful. The license is weight."
+  },
+  {
+   "id": "town_minister2_12",
+   "speaker": "minister",
+   "text": "Prospector's gets you on the board. Higher licenses unlock the pre-order queue, cut the trade tax, and put real Builder pool weight behind your name. Everything is backed by the same wBTC vault - floor is real."
+  },
+  {
+   "id": "town_minister2_13",
+   "speaker": "minister",
+   "text": "If you've got ETH and want the bigger share, look at a Builder bond. If you just want NOTE at a discount, the Flip bond is open when the round is live."
+  },
+  {
+   "id": "town_minister2_14",
+   "speaker": "minister",
+   "text": "Decide what you actually want. Then we can talk numbers. In the meantime, if you need a horse that won't die in the heat, talk to my good friend Dude at the stables. Tell him I sent you."
+  },
+  {
+   "id": "river_utah_dock",
+   "speaker": "utah",
+   "text": "Got her! Day-eighty-eight's in, Lil Blunt. Clean shooting up there."
+  },
+  {
+   "id": "miners_day88_1",
+   "speaker": "oldtimer",
+   "text": "Day eighty-eight, and this claim's still paying. Twelve more days and my miner's done its hundred.",
+   "ambient": true
+  },
+  {
+   "id": "miners_day88_2",
+   "speaker": "bald_worker",
+   "text": "Then what, old man? Start a new one?",
+   "ambient": true
+  },
+  {
+   "id": "miners_day88_3",
+   "speaker": "oldtimer",
+   "text": "Roll the gold into Fort Knox and let it sit. Patience pays better than a pick.",
+   "ambient": true
+  },
+  {
+   "id": "miners_day88_4",
+   "speaker": "bald_worker",
+   "text": "Patience don't move dirt. Keep swinging.",
+   "ambient": true
+  },
+  {
+   "id": "miners_river_1",
+   "speaker": "bald_worker",
+   "text": "Heard the Shipment goes down the river on day eighty-eight.",
+   "ambient": true
+  },
+  {
+   "id": "miners_river_2",
+   "speaker": "oldtimer",
+   "text": "Every gold run does. And every bear and bandit knows the date.",
+   "ambient": true
+  },
+  {
+   "id": "miners_river_3",
+   "speaker": "bald_worker",
+   "text": "Then somebody had better ride cover on it.",
+   "ambient": true
+  },
+  {
+   "id": "miners_river_4",
+   "speaker": "oldtimer",
+   "text": "Not me. My knees are staked till the end of the season.",
+   "ambient": true
+  },
+  {
+   "id": "miners_certs_1",
+   "speaker": "youth",
+   "text": "Went to the Certificates office. Mike Dean wants three licenses before I can work a real claim.",
+   "ambient": true
+  },
+  {
+   "id": "miners_certs_2",
+   "speaker": "rancher",
+   "text": "Three papers and a bond. That's how you know a claim is honest.",
+   "ambient": true
+  },
+  {
+   "id": "miners_certs_3",
+   "speaker": "youth",
+   "text": "Or how you know the minister likes paperwork.",
+   "ambient": true
+  },
+  {
+   "id": "miners_certs_4",
+   "speaker": "rancher",
+   "text": "Get your papers straight, kid. No certificate, no seat at the auction.",
+   "ambient": true
+  },
+  {
+   "id": "miners_auction_1",
+   "speaker": "rancher",
+   "text": "Gold Rush Auction's coming up. Folks are bidding on whole mining rigs.",
+   "ambient": true
+  },
+  {
+   "id": "miners_auction_2",
+   "speaker": "youth",
+   "text": "Whole rigs? I can barely afford this shovel.",
+   "ambient": true
+  },
+  {
+   "id": "miners_auction_3",
+   "speaker": "rancher",
+   "text": "Start small. Buy in low and let it run the full hundred days.",
+   "ambient": true
+  },
+  {
+   "id": "miners_auction_4",
+   "speaker": "youth",
+   "text": "And pray Jack Hammer doesn't buy up the whole lot first.",
+   "ambient": true
+  },
+  {
+   "id": "miners_hammer_1",
+   "speaker": "grandfather",
+   "text": "Another Jack Hammer bill on the board this morning. The price on his head keeps climbing.",
+   "ambient": true
+  },
+  {
+   "id": "miners_hammer_2",
+   "speaker": "rancher",
+   "text": "Paid in XAUt, they say. Real gold, on paper.",
+   "ambient": true
+  },
+  {
+   "id": "miners_hammer_3",
+   "speaker": "grandfather",
+   "text": "A man who robs honest miners belongs behind the Sheriff's bars.",
+   "ambient": true
+  },
+  {
+   "id": "miners_hammer_4",
+   "speaker": "youth",
+   "text": "Sheriff's looking for somebody brave enough to take the job.",
+   "ambient": true
+  },
+  {
+   "id": "miners_hammer_5",
+   "speaker": "grandfather",
+   "text": "Brave or foolish. Out here, that's the same thing.",
+   "ambient": true
+  },
+  {
+   "id": "river_rich_dock",
+   "speaker": "rich",
+   "text": "I'll take it from here, Lil Blunt. Fine shooting up there."
+  },
+  {
+   "id": "auction_renegade_1",
+   "speaker": "renegade",
+   "text": "Welcome, claim holders, to the Gold Rush Auction! Seven days, one pool - every ounce of GOLD you forfeit buys your share of this week's XAUT. Pro-rata, no favourites!"
+  },
+  {
+   "id": "auction_renegade_2",
+   "speaker": "renegade",
+   "text": "Paper at the door, paddles on the floor! Your license gets you a number - your GOLD gets you the weight. The whole mine is bidding this week!"
+  },
+  {
+   "id": "auction_renegade_3",
+   "speaker": "renegade",
+   "text": "Do I hear forfeit? I hear forfeit! Paddle forty-one, paddle eighty-eight - real gold in a real box, settled when the week closes!"
+  },
+  {
+   "id": "auction_renegade_4",
+   "speaker": "renegade",
+   "text": "Well now - the man on my own claim board, standing right under it! Somebody fetch the Sheriff!"
+  },
+  {
+   "id": "auction_renegade_5",
+   "speaker": "renegade",
+   "text": "Lead in my hall?! There he goes - the one-eyed gent's running!"
+  },
+  {
+   "id": "auction_renegade_6",
+   "speaker": "renegade",
+   "text": "Ladies and gentlemen - THAT is the kind of excitement GOLD buys! Back to the week's lot!"
+  },
+  {
+   "id": "dude_ranch_16",
+   "speaker": "dude",
+   "text": "It's a long road to Logan's Lake, partner. My patch is just outside the east fence. Buy Chill Buds there, and they'll heal you on the way."
+  },
+  {
+   "id": "dude_ranch_17",
+   "speaker": "dude",
+   "text": "Well, that's rude, partner, walking off mid-sentence. Goodbye, then."
+  },
+  {
+   "id": "town_store_jam_0",
+   "speaker": "storekeeper",
+   "text": "Afternoon, sugar! Fresh jam today, blackberry and peach. Put up this very morning.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "town_store_jam_1",
+   "speaker": "storekeeper",
+   "text": "Every jar's sealed proper, wax and cloth. You take your pick.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "gate_chris_hold",
+   "speaker": "gate_chris",
+   "text": "Hold it right there, rider. These grounds are for claim holders - you take your number at the door."
+  },
+  {
+   "id": "gate_wyatt_iron",
+   "speaker": "gate_wyatt",
+   "text": "Easy with that iron, son. Hammer's crew's been sniffing round all week. Nobody walks in here shooting."
+  },
+  {
+   "id": "gate_chris_through",
+   "speaker": "gate_chris",
+   "text": "Hitch your horse at the rail and keep your hands where we can see 'em. Go on through."
+  },
+  {
+   "id": "road_clerk_1",
+   "speaker": "clerk",
+   "text": "Hold up, rider. Claim office business - licenses before the auction. Let's see the paper.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "road_lb_papers",
+   "speaker": "lil_blunt",
+   "text": "Mike Dean's four. Signed and hanging on his wall. And this horse is paid for.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "road_officer_1",
+   "speaker": "bald_worker",
+   "text": "Papers don't hurry a dead axle. The big ones are already taking numbers at the auction - day-eighty-eight's got everybody moving.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "road_clerk_2",
+   "speaker": "clerk",
+   "text": "You're in order. Ride on, and mind the birds past the bend. Something died out there.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "road_lb_wait",
+   "speaker": "lil_blunt",
+   "text": "Easy now. Wait here with the others.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "road_lb_spook",
+   "speaker": "lil_blunt",
+   "text": "Whoa - easy, easy! It's just birds... and a whole lot of dust.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_lb_jack",
+   "speaker": "lil_blunt",
+   "text": "Eye patch, long coat... that's the face on the Sheriff's poster. Jack Hammer.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_jack_stare",
+   "speaker": "jack_hammer",
+   "text": "Keep staring, little man. I only came to hear what's shipping out after the sale.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_jack_flee",
+   "speaker": "jack_hammer",
+   "text": "Another day, auctioneer.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_lb_after",
+   "speaker": "lil_blunt",
+   "text": "The whole pot - Bitcoin AND gold - and they're riding for the rail line. 'What's shipping'... he's after the claim shipment next.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_doorman",
+   "speaker": "rancher",
+   "text": "Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot.",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hall_lb_cue",
+   "speaker": "lil_blunt",
+   "text": "The side door - they've got a wagon waiting out there!",
+   "out_dir": "src/episode2/audio/town_main"
+  },
+  {
+   "id": "hotel_w0_a",
+   "speaker": "lady",
+   "text": "Hey there, green stuff! Come on up and say hello!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_b",
+   "speaker": "lady",
+   "text": "Ooh, look at those arms. Tip your hat, cowboy!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_c",
+   "speaker": "lady",
+   "text": "Two Bitcoin a night, sugar. Worth every satoshi.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_up",
+   "speaker": "lady",
+   "text": "Well, look who found the stairs! Hello, handsome.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_a",
+   "speaker": "dressmaker",
+   "text": "Well, aren't you the freshest thing in town!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_b",
+   "speaker": "dressmaker",
+   "text": "Don't be shy, honey. The door's wide open!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_c",
+   "speaker": "dressmaker",
+   "text": "Best view in the whole gold rush is right up here, darlin'.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_up",
+   "speaker": "dressmaker",
+   "text": "Careful, sweetheart. You'll make the other girls jealous.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_a",
+   "speaker": "hotel_belle",
+   "text": "Yoo-hoo! Over here, handsome!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_b",
+   "speaker": "hotel_belle",
+   "text": "You look like you could use a soft bed, cowboy.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_c",
+   "speaker": "hotel_belle",
+   "text": "Come back when you strike it rich, green bean!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_up",
+   "speaker": "hotel_belle",
+   "text": "Ooh, he's shy. Isn't that sweet?",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_clerk_greet",
+   "speaker": "hotel_receptionist",
+   "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_clerk_paid",
+   "speaker": "hotel_receptionist",
+   "text": "Room two, top of the stairs. Sleep well, dear.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_clerk_short",
+   "speaker": "hotel_receptionist",
+   "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_doorman",
+   "speaker": "rancher",
+   "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_hello",
+   "speaker": "scarlett",
+   "text": "Well, hello, handsome. Lost your way up here, or did you find it?",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_hello",
+   "speaker": "daisy",
+   "text": "Ooh, Scarlett, he's even cuter up close!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_offer",
+   "speaker": "scarlett",
+   "text": "Half a Bitcoin, sugar, and Daisy and I will keep you company till sunrise.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_short",
+   "speaker": "scarlett",
+   "text": "No coin, no company, sugar. Come back when that purse is fatter.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_paid",
+   "speaker": "daisy",
+   "text": "Shut the door, honey. The night's young.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_morning",
+   "speaker": "daisy",
+   "text": "Mornin', cowboy. Say hello to Rich and Utah for us.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_after",
+   "speaker": "scarlett",
+   "text": "Back already, green stuff? The lamp's still lit.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_clerk_secret",
+   "speaker": "hotel_receptionist",
+   "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_01",
+   "speaker": "auction_baron",
+   "text": "Three rail lines built. This is new money.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_02",
+   "speaker": "auction_baron",
+   "text": "That coat? I own the mill that spun it.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_03",
+   "speaker": "auction_baron",
+   "text": "A man is his word, his land, his watch.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_04",
+   "speaker": "auction_baron",
+   "text": "My wife sent me for the lot. I bid alone.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_05",
+   "speaker": "auction_baron",
+   "text": "When the gavel falls, half owe me.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_06",
+   "speaker": "auction_baron",
+   "text": "Gold Rush Auction. Seven days, one pool.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_07",
+   "speaker": "auction_baron",
+   "text": "Fort Knox. I staked nearly eight years.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_baron_08",
+   "speaker": "auction_baron",
+   "text": "Burn triple your stake. Nine hundred percent.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_01",
+   "speaker": "auction_banker",
+   "text": "Credit is a suit, cut a little looser.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_02",
+   "speaker": "auction_banker",
+   "text": "A dollar down, two back by Friday.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_03",
+   "speaker": "auction_banker",
+   "text": "Her bond is solid as this hall's stone.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_04",
+   "speaker": "auction_banker",
+   "text": "I counted every coin, including yours.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_05",
+   "speaker": "auction_banker",
+   "text": "Lend a man pride, and he pays for life.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_06",
+   "speaker": "auction_banker",
+   "text": "Pro-rata, no favourites. I heard him.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_07",
+   "speaker": "auction_banker",
+   "text": "Thirty-five percent of mining funds wBTC.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_banker_08",
+   "speaker": "auction_banker",
+   "text": "Sixty short, forty long. That is Fort Knox.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_01",
+   "speaker": "auction_magnate",
+   "text": "I bought mines on three continents.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_02",
+   "speaker": "auction_magnate",
+   "text": "Gold is honest metal. The rest is paper.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_03",
+   "speaker": "auction_magnate",
+   "text": "That heiress knows rail shares.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_04",
+   "speaker": "auction_magnate",
+   "text": "I never haggle. I price it and take it.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_05",
+   "speaker": "auction_magnate",
+   "text": "Gold certificates next season. I want one.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_06",
+   "speaker": "auction_magnate",
+   "text": "Day ten? I keep a tenth, ninety forfeits.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_07",
+   "speaker": "auction_magnate",
+   "text": "One GOLD, two Diamonds, half ETH or all.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_magnate_08",
+   "speaker": "auction_magnate",
+   "text": "A fifth of Diamonds spent burns forever.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_01",
+   "speaker": "auction_dowager",
+   "text": "Fortune spoke softly and wore black silk.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_02",
+   "speaker": "auction_dowager",
+   "text": "Young brides dress like lamplighters.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_03",
+   "speaker": "auction_dowager",
+   "text": "Hush. Half this room listens for money.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_04",
+   "speaker": "auction_dowager",
+   "text": "My husband bought the first lot.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_05",
+   "speaker": "auction_dowager",
+   "text": "Gold does not age. Only its wearers do.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_06",
+   "speaker": "auction_dowager",
+   "text": "Vulgar gold waistcoat. I shall bid anyway.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_07",
+   "speaker": "auction_dowager",
+   "text": "A hundred days, one percent a day.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_dowager_08",
+   "speaker": "auction_dowager",
+   "text": "At Fort Knox, sixty Day-88, forty Day-288.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_01",
+   "speaker": "auction_heiress",
+   "text": "Papa lets me bid if I smile at losers.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_02",
+   "speaker": "auction_heiress",
+   "text": "I hope that locket goes to taste. Me.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_03",
+   "speaker": "auction_heiress",
+   "text": "That baron is tottering. His hat is old.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_04",
+   "speaker": "auction_heiress",
+   "text": "Stop staring, sir. It is only a necklace.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_05",
+   "speaker": "auction_heiress",
+   "text": "I shall take the cream gown and the lot.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_06",
+   "speaker": "auction_heiress",
+   "text": "Seven days, every forfeit buys XAUT.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_07",
+   "speaker": "auction_heiress",
+   "text": "Claim early and ninety percent forfeits.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_heiress_08",
+   "speaker": "auction_heiress",
+   "text": "Gold Vein pays XAUT at Day 288 and 888.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_01",
+   "speaker": "auction_bankerwife",
+   "text": "He lends money. I spend it on emeralds.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_02",
+   "speaker": "auction_bankerwife",
+   "text": "Emerald brings out gold. Silk tires me.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_03",
+   "speaker": "auction_bankerwife",
+   "text": "If she sighs again, I shall bid against her.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_04",
+   "speaker": "auction_bankerwife",
+   "text": "Marriage is a contract. Auctions are shorter.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_05",
+   "speaker": "auction_bankerwife",
+   "text": "I hear the crates are full of real gold.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_06",
+   "speaker": "auction_bankerwife",
+   "text": "Hands off my fan. We are not introduced.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_07",
+   "speaker": "auction_bankerwife",
+   "text": "Stake two hundred eighty-eight days at least.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_bankerwife_08",
+   "speaker": "auction_bankerwife",
+   "text": "Two XAUT pools, one Troy ounce each, Swiss vault.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_01",
+   "speaker": "auction_widow",
+   "text": "I wore burgundy. Black means mourning.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_02",
+   "speaker": "auction_widow",
+   "text": "A locket holds a portrait and a promise.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_03",
+   "speaker": "auction_widow",
+   "text": "The auctioneer's voice is the steadiest.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_04",
+   "speaker": "auction_widow",
+   "text": "I need no lot. I need a reason to leave.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_05",
+   "speaker": "auction_widow",
+   "text": "Every rich man here thinks he bids his soul.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_06",
+   "speaker": "auction_widow",
+   "text": "Deflationary, they call it. How like a man.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_07",
+   "speaker": "auction_widow",
+   "text": "Burn triple your stake for a thousand percent.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "auction_widow_08",
+   "speaker": "auction_widow",
+   "text": "Late claims cost nothing. Early claims forfeit.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  }
+ ],
+ "greetings": {
+  "clerk": [
+   "town_greet_clerk_0",
+   "town_greet_clerk_1"
   ],
-  "lines_pending_rerecord": [
-    {
-      "id": "town_rich_hotel_favour",
-      "speaker": "rich",
-      "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation.",
-      "out_dir": "src/episode2/audio/town_main",
-      "encode": {
-        "rate": 16000,
-        "q": 1
-      }
-    }
+  "oldtimer": [
+   "town_greet_oldtimer_0",
+   "town_greet_oldtimer_1"
   ],
-  "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret."
+  "rancher": [
+   "town_greet_rancher_0",
+   "town_greet_rancher_1"
+  ],
+  "dressmaker": [
+   "town_greet_dressmaker_0",
+   "town_greet_dressmaker_1"
+  ],
+  "lady": [
+   "town_greet_lady_0",
+   "town_greet_lady_1"
+  ],
+  "bald_worker": [
+   "town_greet_bald_worker_0",
+   "town_greet_bald_worker_1"
+  ],
+  "grandma": [
+   "town_greet_grandma_0",
+   "town_greet_grandma_1"
+  ],
+  "grandfather": [
+   "town_greet_grandfather_0",
+   "town_greet_grandfather_1"
+  ],
+  "grandmother": [
+   "town_greet_grandmother_0",
+   "town_greet_grandmother_1"
+  ],
+  "youth": [
+   "town_greet_youth_0",
+   "town_greet_youth_1"
+  ],
+  "boy": [
+   "town_greet_boy_0",
+   "town_greet_boy_1"
+  ],
+  "braided_girl": [
+   "town_greet_braided_girl_0",
+   "town_greet_braided_girl_1"
+  ],
+  "bob_girl": [
+   "town_greet_bob_girl_0",
+   "town_greet_bob_girl_1"
+  ]
+ },
+ "sfx": [
+  {
+   "id": "town_wind",
+   "seconds": 16,
+   "loop": true,
+   "prompt": "Seamlessly looping realistic frontier desert town atmosphere. Gentle dry breeze past timber storefronts, quiet open air and light fabric awning flutter. Understated, warm daytime, no music, no speech, no bell or chime, no gunshots."
+  },
+  {
+   "id": "town_saloon",
+   "seconds": 14,
+   "loop": true,
+   "prompt": "Seamlessly looping quiet interior of an old Western saloon, distant indistinct soft crowd murmur with no intelligible words, a few faint glass clinks and wooden chair creaks. Calm everyday life, no fighting, no bell, no gunshots, no music."
+  },
+  {
+   "id": "town_boardwalk",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "One pair of leather boot footsteps on an old timber boardwalk, natural short wooden taps with a slight plank creak. Close dry realistic foley, no voice, no wind, no bell, no music."
+  },
+  {
+   "id": "town_draw_bell",
+   "seconds": 4,
+   "loop": false,
+   "prompt": "Exactly one strong strike of an old bronze Western town bell, immediate crisp metallic attack at the start followed by a warm natural resonant decay into silence. One toll only, no second strike, no background, no music, no voices."
+  },
+  {
+   "id": "gatling_shot_a",
+   "seconds": 0.8,
+   "loop": false,
+   "prompt": "One single heavy report of an 1870s hand-cranked Colt Gatling gun firing outdoors at close range: a deep black-powder boom with a sharp supersonic crack and a short metallic breech clack. One shot only, no echo tail, no music, no voices."
+  },
+  {
+   "id": "gatling_shot_b",
+   "seconds": 0.8,
+   "loop": false,
+   "prompt": "A single loud black-powder rifle-calibre gunshot from a heavy mounted Gatling gun in an open desert yard: hard punchy blast, crack, brief mechanical clank. Exactly one shot, no reverb tail, no music, no voices."
+  },
+  {
+   "id": "gatling_shot_c",
+   "seconds": 0.8,
+   "loop": false,
+   "prompt": "One powerful close-up gunshot of an old mounted machine gun round, thick low boom with crisp crack and a quick iron rattle of the mechanism. Only one shot, dry, no music, no voices."
+  },
+  {
+   "id": "gatling_crank_loop",
+   "seconds": 2.0,
+   "loop": true,
+   "prompt": "Seamlessly looping fast mechanical clatter of a hand-cranked 1870s Gatling gun: brass gears ratcheting, the rotating barrel cluster whirring, cartridges feeding with rhythmic metal clicks. No gunshots, no voices, no music."
+  },
+  {
+   "id": "gatling_tail",
+   "seconds": 2.5,
+   "loop": false,
+   "prompt": "The rolling outdoor echo after a long burst of heavy gunfire fading away across a wide desert valley and rock hills. No new shots, no voices, no music."
+  },
+  {
+   "id": "train_passby",
+   "seconds": 14,
+   "loop": false,
+   "prompt": "Realistic 1880s steam locomotive passing by at speed on a frontier railway: rhythmic heavy chuffing approaching from far away, iron wheels clattering over rail joints, a hiss of escaping steam, one long deep steam whistle as it passes close, a strong Doppler shift, then the train fading into the distance. Outdoors, natural, no music, no voices."
+  },
+  {
+   "id": "town_people_loop",
+   "seconds": 16,
+   "loop": true,
+   "prompt": "Seamlessly looping lively Western frontier town street ambience: indistinct friendly chatter and occasional laughter from several people at a short distance, boots on a wooden boardwalk, a far-off horse snort, a door creak. No intelligible words, no music, no gunshots, no bell."
+  },
+  {
+   "id": "saloon_laughter",
+   "seconds": 2.5,
+   "loop": false,
+   "prompt": "A short burst of hearty, warm laughter from two or three men sitting at a saloon table, relaxed and friendly, slight room tone. No words, no music, no glass breaking."
+  },
+  {
+   "id": "horse_whinny",
+   "seconds": 1.8,
+   "loop": false,
+   "prompt": "A single natural horse whinny close by outdoors, a healthy calm horse calling once. No other animals, no hooves, no music."
+  },
+  {
+   "id": "horse_snort",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "One relaxed horse snort and a soft blow through the nostrils, close and natural, outdoors. No whinny, no music."
+  },
+  {
+   "id": "horse_kick",
+   "seconds": 1.0,
+   "loop": false,
+   "prompt": "A startled horse snorts sharply and its hoof kicks out with a heavy thud against something soft, short and sudden, outdoors. No voice, no music."
+  },
+  {
+   "id": "horse_hooves_loop",
+   "seconds": 4.0,
+   "loop": true,
+   "prompt": "Seamlessly looping steady walk of one horse on packed dry dirt, natural hoof clops with slight tack jingle. No other sounds, no music."
+  },
+  {
+   "id": "window_shatter",
+   "seconds": 1.6,
+   "loop": false,
+   "prompt": "A single pane of old glass in a wooden window frame shattering: a sharp crack, a brief spray of falling glass shards tinkling onto a wooden boardwalk. One event, outdoors, no voices, no music."
+  },
+  {
+   "id": "wood_splinter",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A rifle round striking a timber plank wall: a sharp splintering crack and a few wood chips falling. One impact, no voices, no music, no gunshot report."
+  },
+  {
+   "id": "body_thud",
+   "seconds": 1.0,
+   "loop": false,
+   "prompt": "A man's body falling heavily onto a dusty wooden floor, one dull thud with a soft exhale. No voice words, no music."
+  },
+  {
+   "id": "crowd_cheer",
+   "seconds": 4.0,
+   "loop": false,
+   "prompt": "A lively crowd of Western townspeople celebrating outdoors, loud jubilant whoops, piercing human whistles, roaring cheers and hand claps, natural human voices without intelligible words. No music, no bell, no gunshots."
+  },
+  {
+   "id": "hay_rustle",
+   "seconds": 2.5,
+   "loop": false,
+   "prompt": "Someone forking dry hay in a barn stable: a soft rustle, a fork scrape on a plank floor, the hay tossed and falling. No voices, no music, no horse sounds."
+  },
+  {
+   "id": "water_trough",
+   "seconds": 3.0,
+   "loop": false,
+   "prompt": "A horse drinking from a wooden water trough outdoors: steady slurping and splashing of water, a horse blowing out through its nose afterward. No voices, no music."
+  },
+  {
+   "id": "spurs_jingle",
+   "seconds": 1.4,
+   "loop": false,
+   "prompt": "Cowboy spurs jingling with each of two footsteps on a timber floor: bright short metal jingles and boot steps. No voices, no music."
+  },
+  {
+   "id": "bar_glasses_clink",
+   "seconds": 1.6,
+   "loop": false,
+   "prompt": "Two whiskey glasses being clinked together in a saloon and set down on a wooden bar counter: a bright short clink and a soft wood tap. No voices, no music."
+  },
+  {
+   "id": "train_steam_loop",
+   "seconds": 20,
+   "loop": true,
+   "prompt": "Authentic steam locomotive rolling steadily outdoors on railway track. Distinct rhythmic piston chuffs and crisp steel wheels clacking over rail joints, light steam hiss and freight wagon rumble. Natural recording, clear mechanical rhythm, no low synthetic drone, no voices, no music, no bell, no whistle. Seamless loop."
+  },
+  {
+   "id": "train_whistle_steam",
+   "seconds": 5,
+   "loop": false,
+   "prompt": "One authentic 1880s American steam locomotive chime whistle heard across an open desert valley: two long mellow blasts with a natural distant echo. Realistic, no music, no voices, no engine noise."
+  },
+  {
+   "id": "man_laugh_a",
+   "seconds": 2.5,
+   "loop": false,
+   "prompt": "A middle-aged cowboy sitting in a quiet saloon gives a short hearty natural laugh, warm and relaxed, slightly hoarse. Close and realistic, no words, no music, no crowd."
+  },
+  {
+   "id": "man_laugh_b",
+   "seconds": 2.5,
+   "loop": false,
+   "prompt": "An old frontier man chuckles softly and then laughs a little at a friend's joke, wheezy and friendly. Close and realistic, no words, no music, no crowd."
+  },
+  {
+   "id": "woman_laugh",
+   "seconds": 2.0,
+   "loop": false,
+   "prompt": "A frontier townswoman laughs briefly and warmly at a friend's joke, light and natural. Close and realistic, no words, no music, no crowd."
+  },
+  {
+   "id": "bump_grunt_m",
+   "seconds": 1.0,
+   "loop": false,
+   "prompt": "A man walking on a timber boardwalk is bumped by someone and gives one short surprised grunt, not angry, no words. Close realistic foley, no music."
+  },
+  {
+   "id": "bump_grunt_f",
+   "seconds": 1.0,
+   "loop": false,
+   "prompt": "A woman is bumped by someone passing and gives one short startled gasp, not angry, no words. Close realistic foley, no music."
+  },
+  {
+   "id": "scream_f_1",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A young woman in a frontier street hears a gunshot close by and screams in fright, one short high scream, no words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "scream_f_2",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A middle-aged woman in a frontier street hears a gunshot close by and screams in fright, one short scream, no words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "scream_f_3",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "An older woman in a frontier street hears a gunshot close by and cries out in fright, one short shrill scream, no words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "shout_m_1",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A man in a frontier street hears a gunshot close by and gives one short alarmed shout, no clear words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "shout_m_2",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A rough man in a frontier street hears glass shatter and a gunshot close by and yells once in alarm, one short shout, no clear words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "gasp_m",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "A man hears a gunshot right beside him and gives one sharp frightened gasp, no words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "cry_elder",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "An elderly man in a frontier street hears a gunshot close by and gives one short frightened cry, a frail old voice, no words. Close realistic foley, no music.",
+   "out_dir": "src/assets/sounds/sfx_p3"
+  },
+  {
+   "id": "horse_blow",
+   "seconds": 1.5,
+   "loop": false,
+   "prompt": "A tied horse is startled by someone walking into its side: a sharp nostril blow, a short uneasy snort and one hoof stamp on packed dirt. Realistic, no music, no voices."
+  },
+  {
+   "id": "cigar_exhale",
+   "seconds": 1.8,
+   "loop": false,
+   "prompt": "A man in a quiet saloon draws gently on a cigar and slowly exhales the smoke, a soft relaxed breath. Close and quiet, realistic, no words, no music."
+  },
+  {
+   "id": "stamp_thud",
+   "seconds": 1.2,
+   "loop": false,
+   "prompt": "An old brass and wood office stamp pressed firmly once onto a paper certificate on a wooden counter: a solid thump with a faint wooden knock. Close, realistic, no voices, no music."
+  },
+  {
+   "id": "gun_pickup",
+   "seconds": 1.4,
+   "loop": false,
+   "prompt": "A heavy steel single-action revolver is picked up off a dusty dirt street and a folded paper map is tucked into a leather coat: metal scrape, leather creak, paper rustle. Close realistic foley, no voices, no music."
+  },
+  {
+   "id": "whiskey_gulp",
+   "seconds": 2.2,
+   "loop": false,
+   "prompt": "A man lifts a heavy glass of whiskey, takes one long satisfying swallow and sets the glass back down on a wooden bar with a soft knock and a relaxed breath. Close realistic foley, no words, no music."
+  },
+  {
+   "id": "horse_walk_loop",
+   "seconds": 4.0,
+   "loop": true,
+   "out_dir": "src/episode2/extras/audio/horse",
+   "prompt": "A single horse walking steadily on a packed dry dirt trail: an even four-beat clip-clop of hooves, a soft creak of leather, an occasional snort. Close, realistic, outdoors, no music, no voices."
+  },
+  {
+   "id": "horse_trot_loop",
+   "seconds": 4.0,
+   "loop": true,
+   "out_dir": "src/episode2/extras/audio/horse",
+   "prompt": "A single horse trotting on a packed dry dirt trail: a brisk, even two-beat rhythm of hooves, light jingle of tack, steady breathing. Close, realistic, outdoors, no music, no voices."
+  },
+  {
+   "id": "horse_gallop_loop",
+   "seconds": 4.0,
+   "loop": true,
+   "out_dir": "src/episode2/extras/audio/horse",
+   "prompt": "A single horse galloping hard on a packed dry dirt trail: a fast rolling three-beat drumming of hooves, heavy breaths, dust. Close, realistic, outdoors, no music, no voices."
+  },
+  {
+   "id": "cow_moo_taken",
+   "seconds": 2.6,
+   "loop": false,
+   "out_dir": "src/episode2/assets/ufo",
+   "prompt": "A black and white dairy cow lets out a loud, frightened, rising moo in distress as she is lifted off the ground. Realistic farm animal, outdoors, no music, no voices."
+  },
+  {
+   "id": "cow_moo_taken2",
+   "seconds": 2.2,
+   "loop": false,
+   "out_dir": "src/episode2/assets/ufo",
+   "prompt": "A scared dairy cow bellows a short panicked moo, high and alarmed. Realistic, outdoors, no music, no voices."
+  },
+  {
+   "id": "cow_moo_friend",
+   "seconds": 3.2,
+   "loop": false,
+   "out_dir": "src/episode2/assets/ufo",
+   "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices."
+  }
+ ],
+ "lines_pending_rerecord": [
+  {
+   "id": "town_rich_hotel_favour",
+   "speaker": "rich",
+   "text": "Well, I'll be. The Grand Hotel girls sent word ahead: whoever keeps them company gets an extra box with every gun, on the house. Must've been some night, partner. Don't tell Utah, he's still waiting on his invitation.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  }
+ ],
+ "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret."
 }

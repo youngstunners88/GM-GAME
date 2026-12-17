@@ -8,7 +8,7 @@ metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b9a841d1aabdc801fe958fdbc1c9d34e"
+"md5": "b4c09fd5c2b1108e36b903769f2f9d07"
 }
 
 [deps]
@@ -21,8 +21,6 @@ dest_files=["res://.godot/imported/auction_band_bass_prep_normal.jpg-41d647ae405
 compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.72
-compress/uastc_level=0
-compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
@@ -30,10 +28,6 @@ mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
-process/channel_remap/red=0
-process/channel_remap/green=1
-process/channel_remap/blue=2
-process/channel_remap/alpha=3
 process/fix_alpha_border=true
 process/premult_alpha=false
 process/normal_map_invert_y=false
