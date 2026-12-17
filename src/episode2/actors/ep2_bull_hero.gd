@@ -10,7 +10,7 @@ extends Node
 ## His rifle is a separate rigid prop placed from the LeftHand bone every skeleton update (never skinned: "liquid arm").
 ## Hidden while seated (both hands on the quad / on his knees).
 
-const RIFLE_MODEL := "res://src/episode2/assets/winchester_1886.glb"
+const RIFLE_MODEL := "res://src/episode2/assets/weapons/inferno_gm_winchester.glb"
 ## Rifle GLB: 1.2 m, muzzle +Z, centred (skill ep2-handoff-props). The fist holds it just below the receiver.
 const GRIP_ALONG := 0.10
 const RIFLE_SCALE_PER_M := 1.42 / 2.5    # a touch over the hideout BULL_RIFLE_SCALE (1.3 @ 2.5 m): the sheet rifle is chunky
@@ -457,7 +457,7 @@ static func _solid(root: Node) -> void:
 				d.roughness_texture = null  # a glossy ORM (G ~0.3) put a sun-orange sheen on the whole stock
 				d.roughness = 0.62
 				# The sheet's rifle is dark walnut and blued steel; this GLB's orange stock read as a toy at range.
-				d.albedo_color = d.albedo_color * Color(0.42, 0.40, 0.50)
+				# founder's GM Winchester (2026-12-17) keeps its own texture: no tint
 				m.set_surface_override_material(i, d)
 
 
