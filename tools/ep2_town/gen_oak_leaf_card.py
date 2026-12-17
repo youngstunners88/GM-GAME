@@ -75,6 +75,12 @@ for (x, y, a) in sorted(tips, key=lambda p: -math.hypot(p[0] - 256, p[1] - 230))
         if 30 < px < S - 30 and 30 < py < S - 30:
             draw_leaf(px, py, ang, rng.uniform(44, 64), np.clip(col, 0, 1))
 
+# L8 (FIX THE SHIT 6, founder 2026-12-17: "fix the trees"): twigs and rim leaves ran into the card's left and right borders, so every
+# card in the crown ended in a straight cut (the "chopped" flat edges against the sky). The cluster now feathers out to nothing inside a
+# disc well clear of all four borders: no card can ever show its edge. tests/ep2_fix6_test.gd checks the border stays empty.
+yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+rad = np.hypot(xx - S / 2, yy - S / 2) / (S / 2)
+img[..., 3] *= np.clip((0.94 - rad) / 0.16, 0.0, 1.0) ** 0.8
 out = np.clip(img, 0, 1)
 out = (out * 255).astype(np.uint8)
 # bleed colour under transparent pixels so mips never fringe dark/white

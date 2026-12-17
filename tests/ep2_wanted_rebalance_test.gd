@@ -65,25 +65,17 @@ func _ready() -> void:
 	check("Jack Hammer paper area is at least twice RH WITHOUT the range billboard", areas.jack_hammer >= 2.0 * areas.rh)
 	print("CENSUS Jack Hammer=%d / %.4f m2; RH=%d / %.4f m2" % [counts.jack_hammer, areas.jack_hammer, counts.rh, areas.rh])
 	check("largest saloon bill belongs to Jack Hammer", Ep2TownPosters.WALL[2][3] == "jack_hammer" and float(Ep2TownPosters.WALL[2][2]) >= 0.62)
-	check("notice board gives Jack Hammer the large slot and RH the small slot", Ep2TownPosters.BOARD_BILLS[2][2] == "jack_hammer" and Ep2TownPosters.BOARD_BILLS[1][2] == "rh")
 	check("Armory has three actual rendered bills", armory_bills.size() == 3)
 	# Founder 2026-11-29 image05: bills flickered on and off because two sat exactly on the notice board's face (z-fighting).
 	# Every bill must stand BILL_CLEAR in front of the surface behind it, measured on the built nodes, not the constants.
-	var board: Node3D = town.find_child("NoticeBoard", true, false)
-	check("notice board built", board != null)
-	if board != null:
-		var face_z: float = -INF
-		for c in board.get_children():
-			if c is MeshInstance3D and c.mesh is BoxMesh and absf((c.mesh as BoxMesh).size.x - 1.86) < 0.001:
-				face_z = c.position.z + (c.mesh as BoxMesh).size.z * 0.5
-		var bills: int = 0
-		var min_gap: float = INF
-		for c in board.get_children():
-			if c is MeshInstance3D and c.mesh is QuadMesh:
-				bills += 1
-				min_gap = minf(min_gap, c.position.z - face_z)
-		print("NOTICE BOARD face z=%.3f bills=%d nearest gap=%.4f m" % [face_z, bills, min_gap])
-		check("notice board bills stand >= BILL_CLEAR off the plank face (no z-fighting)", bills >= 4 and min_gap >= Ep2TownPosters.BILL_CLEAR - 0.0005)
+	# FIX THE SHIT 6 L2 (founder 2026-12-17, image l2: "remove this post"): the drop-off's free-standing notice board is gone, and nothing
+	# else stands on its spot (its z-fighting check went with it). The census above still holds without its five bills.
+	var stand_in: Array = []
+	for n in town.find_children("*", "MeshInstance3D", true, false):
+		var g: Vector3 = (n as Node3D).global_position
+		if Vector2(g.x - Ep2TownPosters.BOARD_POS.x, g.z - Ep2TownPosters.BOARD_POS.z).length() < 1.2 and g.y < 3.2:
+			stand_in.append(str(n.get_path()))
+	check("L2: no notice board post at the drop-off (%s)" % str(stand_in), town.find_child("NoticeBoard", true, false) == null and stand_in.is_empty())
 	for bill in armory_bills:
 		var z: float = (xf_armory().affine_inverse() * bill.global_position).z
 		check("Armory bill stands clear of its backing face (0.030)", z - 0.030 >= Ep2TownPosters.BILL_CLEAR - 0.0005)

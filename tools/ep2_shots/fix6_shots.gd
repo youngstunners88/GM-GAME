@@ -4,7 +4,7 @@ extends Node
 ##       --resolution 1200x632 --path . res://tools/ep2_shots/fix6_shots.tscn -- out=docs/captures/fix-the-shit-6/raw items=L5,L7,L8,L9,L6
 ## L5  Logan's Lake on arrival with the trail lent behind him (K8): the shore, the grass, Logan's jetty.
 ## L7  the claim wagon from the road, mounted, ~12 m short of it.
-## L8  the two landmark oaks from the road, ~40 m short of the gate.
+## L8  the two landmark oaks from the road, ~40 m short of the gate; L8_close / L8_close_b: under each crown (the apples).
 ## L9  the hall's porch: the gold-Tommy door guard beside the door, from the porch steps.
 ## L6  Fort Knox on its plateau from the town's south road.
 ## L2  the drop-off notice board from behind / beside, where the founder stood.
@@ -25,6 +25,9 @@ func _ready() -> void:
 			"L5": await _lake()
 			"L7": await _road("L7", AuctionRoadChamber.CLAIM_S - 7.0, -1.2, AuctionRoadChamber.CLAIM_S, 0.4, AuctionRoadChamber.MOUNTED_EYE, 1.0)
 			"L8": await _road("L8", AuctionRoadChamber.ARRIVE_S - 45.0, 0.0, AuctionRoadChamber.ARRIVE_S + 10.0, 0.0, AuctionRoadChamber.MOUNTED_EYE, 6.0)
+			# the apples, closer: riding up beside each oak (house-local trunks (-18.5, -49) and (19.5, -39.5); the gate is at z -44)
+			"L8_close": await _road("L8_close_a", AuctionRoadChamber.ARRIVE_S - 9.0, -8.0, AuctionRoadChamber.ARRIVE_S + 1.0, -18.5, 1.7, 4.2)
+			"L8_close_b": await _road("L8_close_b", AuctionRoadChamber.ARRIVE_S - 9.0, 8.0, AuctionRoadChamber.ARRIVE_S + 1.0, 18.5, 1.7, 4.2)
 			"L9": await _road("L9", AuctionRoadChamber.PORCH_S - 1.4, 0.3, AuctionRoadChamber.PORCH_S + 1.3, -2.6, 1.6, 0.9)
 			"L6": await _town("L6", Vector3(-30.0, 1.6, 1500.0), Ep2GoldTown.FORT_POS + Vector3(0, 22, 15))
 			"L2": await _town("L2", Ep2TownPosters.BOARD_POS + Vector3(-1.8, 1.6, -4.2), Ep2TownPosters.BOARD_POS + Vector3(0.2, 1.3, 1.5))

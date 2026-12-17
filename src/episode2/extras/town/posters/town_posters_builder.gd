@@ -37,7 +37,10 @@ static func build(root: Node3D, props: Array) -> int:
 			var face := Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.FORWARD, float(b[2]))     # quad +z -> local -x (into the room)
 			node.add_child(_bill(mats[str(b[1])], jxf * Transform3D(face, b[0]), 0.26))
 			hung += 1
-	hung += _notice_board(node, mats, props)
+	# L2 (FIX THE SHIT 6, founder 2026-12-17, image l2: "remove this post"): the free-standing notice board at the drop-off is gone.
+	# Its bills stay hung on the saloon wall, the jail board and the Armory; _notice_board is kept (not called) so it is one line to restore.
+	if Ep2TownPosters.NOTICE_BOARD:
+		hung += _notice_board(node, mats, props)
 	return hung
 
 

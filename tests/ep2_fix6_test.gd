@@ -44,6 +44,8 @@ func _ready() -> void:
 		_test_l6_fort_on_plateau()
 	if only == "" or only == "L7":
 		await _test_l7_claim_board()
+	if only == "" or only == "L8":
+		_test_l8_oak_apples()
 	print("EP2_FIX6: %d checks, %d failed" % [_checks, _failures])
 	if _failures == 0:
 		print("ALL PASS")
@@ -236,3 +238,59 @@ func _test_l9_guard_on_porch() -> void:
 		var surface: float = road.get("_visuals").global_position.y + deck
 		_check("his soles are on the boards (within 3 cm), not in them", absf(sole - surface) < 0.03, "sole %.3f boards %.3f" % [sole, surface])
 	road.free()
+
+
+## L8 "fix the trees and place apples in them": the leaf card has no hard edge left (its border alpha is 0, so a crown is never a
+## cut-out with chopped straight sides), and each landmark oak carries red apples hanging on stems from its own twig tips, plus windfalls.
+func _test_l8_oak_apples() -> void:
+	var tex: Texture2D = load("res://src/episode2/extras/auction/oak/oak_leaves.png")
+	var img: Image = tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	var w: int = img.get_width()
+	var h: int = img.get_height()
+	var edge_max: float = 0.0
+	for i in w:
+		for y in [0, 1, h - 2, h - 1]:
+			edge_max = maxf(edge_max, img.get_pixel(i, y).a)
+	for j in h:
+		for x in [0, 1, w - 2, w - 1]:
+			edge_max = maxf(edge_max, img.get_pixel(x, j).a)
+	_check("L8 leaf card: no hard edge (border alpha max %.3f <= 0.03)" % edge_max, edge_max <= 0.03)
+	for row in [[1129, 1.0], [2611, 0.9]]:     # ep2_auction_house.gd OAKS
+		var oak: Node3D = Node3D.new()
+		oak.set_script(load("res://src/episode2/extras/auction/oak/auction_oak.gd"))
+		add_child(oak)
+		oak.call("build", int(row[0]), float(row[1]))
+		var apples: Array = oak.get("apples") if oak.get("apples") is Array else []
+		var falls: Array = oak.get("windfalls") if oak.get("windfalls") is Array else []
+		var twigs: Array = oak.get("_twigs") if oak.get("_twigs") is Array else []
+		var crown_r: float = float(oak.get("canopy_radius"))
+		_check("L8 oak %d: apples in the tree (%d >= 60)" % [int(row[0]), apples.size()], apples.size() >= 60)
+		var hung := 0
+		var under := 0
+		for ap in apples:
+			var c: Vector3 = ap[0]
+			var top: Vector3 = ap[1]
+			var near := INF
+			for t in twigs:
+				near = minf(near, top.distance_to(t[0]))
+			if near <= 0.4 and top.y > c.y and top.y - c.y < 0.35:
+				hung += 1
+			if Vector2(c.x, c.z).length() <= crown_r and c.y > 3.0:
+				under += 1
+		_check("L8 oak %d: every apple hangs on a stem from a branch (%d/%d)" % [int(row[0]), hung, apples.size()], apples.size() > 0 and hung == apples.size())
+		_check("L8 oak %d: every apple is up in the crown (%d/%d)" % [int(row[0]), under, apples.size()], apples.size() > 0 and under == apples.size())
+		var lying := 0
+		for f in falls:
+			if absf((f as Vector3).y - 0.1) < 0.06 and Vector2((f as Vector3).x, (f as Vector3).z).length() < crown_r:
+				lying += 1
+		_check("L8 oak %d: windfalls lie in the grass under it (%d/%d)" % [int(row[0]), lying, falls.size()], falls.size() >= 8 and lying == falls.size())
+		var fruit: MultiMeshInstance3D = oak.get_node_or_null("OakApples")
+		var red := false
+		if fruit != null:
+			var mat: StandardMaterial3D = (fruit.multimesh.mesh as PrimitiveMesh).material
+			red = mat != null and mat.albedo_color.r > 0.5 and mat.albedo_color.g < 0.2
+		_check("L8 oak %d: the apples are drawn, red" % int(row[0]), fruit != null and fruit.multimesh.instance_count == apples.size() + falls.size() and red)
+		_check("L8 oak %d: crown budget kept (%d <= 6000)" % [int(row[0]), int(oak.get("triangles"))], int(oak.get("triangles")) <= 6000)
+		oak.queue_free()

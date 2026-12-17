@@ -17,6 +17,9 @@ const ASPECT_PAINTED := 880.0 / 640.0
 const IDS := ["crypto_queen", "rh", "jack_hammer", "accomplice", "masked_riders", "horse_thieves"]
 ## Each bill takes its own height / width from its image (the painted hand-bills are 640 x 880, the founder's are square).
 ## The notice board at the drop-off: Lil Blunt hops off the quad at Ep2GoldTown.DROP_POINT and this is the first thing on the left.
+## L2 (FIX THE SHIT 6, founder 2026-12-17: "remove this post"): no free-standing notice board at the drop-off. BOARD_POS stays as the
+## place it stood (the shots and the gate look there to prove it is empty).
+const NOTICE_BOARD := false
 const BOARD_POS := Vector3(-7.0, 0.0, 1405.6)
 const BOARD_YAW := PI * 0.5             # its face looks across the street (+x)
 
