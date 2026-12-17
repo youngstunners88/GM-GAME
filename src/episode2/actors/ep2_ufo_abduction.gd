@@ -33,10 +33,12 @@ const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
 const SAUCER_MODEL := "res://src/episode2/assets/ufo/flying_saucer.glb"
 const SND := "res://src/episode2/assets/ufo/"
 
-## Where she grazes, in the town room's frame: in the open desert WEST of the road from the town to Dude's stables, 6 m past the room's
-## x -40 walk limit (he can never reach her) and north of the ranch pines (x -30..-38, z 1201..1245), so nothing stands between them.
-## Walking south from the Certificates office she is ~30 degrees left of his line, against the dunes and away from the low sun.
-const COW_AT := Vector3(-46.0, 0.0, 1272.0)
+## Where she grazes, in the town room's frame: on her pasture WEST of the road between Dude's ranch and the town, north of the paddock
+## (x -24..-4, z 1204..1240) and the ranch pines. R2 (founder 2026-12-17) moved her in from (-46, 1272): out there, 50 m off the road
+## and behind the pines, the ride in with Inferno showed her as a white speck. Here she is ~19 m from the road, in full view on the
+## ride in; walking south from the Certificates office she is ~45 degrees left of his line. She, her friend and the hay are solid
+## (pasture_solids()), so nobody walks through them.
+const COW_AT := Vector3(-15.0, 0.0, 1302.0)
 const COW_YAW := 0.3                        # head toward the road, side-on to his walk: the silhouette reads as a cow
 const SAUCER_SCALE := 1.4                   # flying_saucer.glb is 9 m across; 12.6 m reads as a saucer, not a hat, at 70 m
 const HOVER_Y := 18.0                       # saucer centre over her
@@ -56,13 +58,26 @@ const TOTAL := T_ARRIVE + T_BEAM + T_LIFT + T_CLOSE + T_ZIP
 const SHRINK_S := 0.55                      # the last part of the lift: drawn into the emitter
 const COW_TALL := 1.62                      # hooves to horn tips (ranch_cow.glb)
 const COW_SOLID_R := 1.2                    # her footprint for the room's walk collision while she stands there
-## The friend who stays: 7 m south-west of her, farther still from the walkable room (x -40), side-on to the road.
-const FRIEND_AT := Vector3(-52.0, 0.0, 1266.0)
+## The friend who stays: 7 m south-west of her, farther from the road, side-on to it.
+const FRIEND_AT := Vector3(-20.0, 0.0, 1297.0)
 const FRIEND_YAW := -0.6
 const TAKEN_MOO_GAP := 1.15                 # s between her frightened moos while the beam has her
 const FRIEND_CALL_GAP := Vector2(6.5, 10.5) # s between the friend's calls to the sky (varied)
 const ARRIVE_FROM := Vector3(-60.0, 70.0, -90.0)   # offset of the saucer's entry point from its hover point
 const LEAVE_TO := Vector3(-300.0, 150.0, -240.0)
+## R2 (founder 2026-12-17: "We need to see the original cows on the way past Dude's ranch with Inferno so that its clear that they were
+## always grazing there initially before the UFO. There should also be a patch of grass and some hay."). Their pasture: a patch of
+## green grass under both cows and a few hay bales at its edge, built with the cows in EVERY room that draws this spot (the quad ride in
+## with Inferno and the town), and left there for good - a normal pasture, not a prop for the abduction.
+const PASTURE_AT := Vector3(-18.0, 0.0, 1299.5)   # between her and her friend (room frame)
+const PASTURE_R := 9.0                            # the grass reaches past both cows by ~3 m
+const GRASS_TUFTS := 520
+const HAY_BALES: Array = [                          # [room-frame position, yaw]: at the road side of the patch, seen from the ride in
+	[Vector3(-10.4, 0.0, 1294.6), 0.35], [Vector3(-11.2, 0.0, 1296.7), 0.2], [Vector3(-10.7, 0.66, 1295.6), 0.28]]
+const HAY_PILE_AT := Vector3(-12.6, 0.0, 1299.0)    # loose hay the cows have pulled from the bales
+## A grazing-only copy (the woods/quad room's town): the same cows and pasture in the same places, grazing; it never starts the
+## abduction, never writes the save flag, and drops the taken cow (the friend looks to the sky) once the town's copy has played it.
+var preview: bool = false
 
 signal started
 signal finished
@@ -109,6 +124,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if preview:
+		_tick_preview(delta)
+		return
 	if playing() and not manual:
 		step(delta)
 	if friend != null and not manual:
@@ -119,13 +137,14 @@ func _process(delta: float) -> void:
 
 ## Builds her (and the hidden saucer) unless the gag has already played in this save - then nothing at all is built.
 func build() -> void:
-	name = "UfoAbduction"
+	name = "UfoAbductionPreview" if preview else "UfoAbduction"
+	position = COW_AT
+	build_pasture()
 	_build_friend(GameManager.ep2_ufo_cow_done)
 	if GameManager.ep2_ufo_cow_done:
 		state = "done"
 		set_process(friend != null)
 		return
-	position = COW_AT
 	cow = _instance(COW_MODEL, "RanchCow")
 	if cow == null:
 		state = "done"                      # no model, no gag: never a floating stand-in
@@ -138,6 +157,11 @@ func build() -> void:
 			_legs.append(leg)
 	_head = cow.find_child("Head", true, false) as Node3D
 	_tail = cow.find_child("Tail", true, false) as Node3D
+	if preview:
+		_moo = _voice("CowMoo", load(SND + "cow_moo.ogg") as AudioStream, 9.0, 3.0)
+		state = "grazing"
+		set_process(true)
+		return
 	saucer = _instance(SAUCER_MODEL, "FlyingSaucer")
 	if saucer != null:
 		saucer.visible = false
@@ -167,7 +191,7 @@ func playing() -> bool:
 
 ## Should it start now? `eye` and the camera in the room's frame; `on_the_way` is the room's story test.
 func wants_to_start(cam: Camera3D, eye: Vector3, on_the_way: bool) -> bool:
-	if state != "grazing" or not on_the_way or cow == null:
+	if state != "grazing" or not on_the_way or cow == null or preview:
 		return false
 	var target: Vector3 = COW_AT + Vector3(0.0, 0.8, 0.0)
 	var d: float = Vector2(eye.x - target.x, eye.z - target.z).length()
@@ -182,7 +206,7 @@ func wants_to_start(cam: Camera3D, eye: Vector3, on_the_way: bool) -> bool:
 
 ## Starts the abduction (once per save).
 func begin() -> void:
-	if state != "grazing":
+	if state != "grazing" or preview:
 		return
 	GameManager.ep2_ufo_cow_done = true
 	state = "arrive"
@@ -331,6 +355,135 @@ func _finish() -> void:
 	cow = null
 	saucer = null
 	finished.emit()
+
+
+# --- the grazing-only copy (R2) ------------------------------------------------------------------------------------------------------
+func _tick_preview(delta: float) -> void:
+	if GameManager.ep2_ufo_cow_done and cow != null:
+		# the town's copy has played it: she is gone from here too, and her friend watches the sky (never a cow that comes back)
+		cow.queue_free()
+		cow = null
+		_head = null
+		_tail = null
+		state = "done"
+		if friend != null:
+			friend_state = "watching"
+			_friend_t = 0.0
+		finished.emit()                     # the room drops her solid
+	if state == "grazing":
+		_tick_graze(delta, Vector3.INF)
+	if friend != null:
+		step_friend(delta)
+
+
+## R2: the footprints that stay solid for good (the friend, the bales, the heap), [Vector2 room xz, radius] like the room's props.
+## The taken cow's own solid is the room's (it goes when she is taken).
+static func pasture_solids() -> Array:
+	var out: Array = [[Vector2(FRIEND_AT.x, FRIEND_AT.z), COW_SOLID_R], [Vector2(HAY_PILE_AT.x, HAY_PILE_AT.z), 1.1]]
+	for b in HAY_BALES:
+		var at: Vector3 = b[0]
+		if at.y < 0.1:
+			out.append([Vector2(at.x, at.z), 0.75])
+	return out
+
+
+## The pasture they graze (R2): a patch of grass and some hay, in this node's frame (the node sits at COW_AT). Always built, whether
+## or not the abduction has played - a pasture does not go away with one cow.
+func build_pasture() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Pasture"
+	add_child(root)
+	var centre: Vector3 = PASTURE_AT - COW_AT
+	# the ground: three overlapping low discs of grass-green turf, so the patch has a ragged, natural edge, just above the sand
+	var turf := StandardMaterial3D.new()
+	turf.albedo_color = Color(0.29, 0.33, 0.14)         # sun-dried pasture green, darker than the sand round it
+	turf.roughness = 1.0
+	var discs: Array = [[Vector3(0.0, 0.0, 0.0), PASTURE_R], [Vector3(3.6, 0.0, -2.4), PASTURE_R * 0.62], [Vector3(-3.2, 0.0, 2.8), PASTURE_R * 0.66]]
+	for i in discs.size():
+		var d := MeshInstance3D.new()
+		d.name = "Turf%d" % i
+		var m := CylinderMesh.new()
+		m.top_radius = float(discs[i][1])
+		m.bottom_radius = float(discs[i][1]) + 0.3
+		m.height = 0.04
+		m.radial_segments = 28
+		m.rings = 1
+		d.mesh = m
+		d.material_override = turf
+		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		d.position = centre + (discs[i][0] as Vector3) + Vector3(0.0, 0.02 + 0.004 * float(i), 0.0)
+		root.add_child(d)
+	# the grass itself: tufts of blades (a crossed pair of thin tapering prisms), scattered over the patch, varied height and tint
+	var blade := PrismMesh.new()
+	blade.size = Vector3(0.24, 0.56, 0.02)          # knee-high to a cow: it reads as grass from the road, not a green line
+	var grass := StandardMaterial3D.new()
+	grass.albedo_color = Color(1, 1, 1)
+	grass.vertex_color_use_as_albedo = true
+	grass.roughness = 1.0
+	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	blade.material = grass
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = blade
+	mm.instance_count = GRASS_TUFTS * 2
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1272
+	for i in GRASS_TUFTS:
+		var a: float = rng.randf() * TAU
+		var r: float = PASTURE_R * sqrt(rng.randf()) * 0.95
+		var at: Vector3 = centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
+		var h: float = rng.randf_range(0.7, 1.5)
+		var yaw: float = rng.randf() * PI
+		var tint := Color(0.27, 0.38, 0.12).lerp(Color(0.46, 0.47, 0.20), rng.randf())
+		for k in 2:
+			var b := Basis(Vector3.UP, yaw + float(k) * PI * 0.5).scaled(Vector3(1.0, h, 1.0))
+			mm.set_instance_transform(i * 2 + k, Transform3D(b, at + Vector3(0.0, 0.28 * h, 0.0)))
+			mm.set_instance_color(i * 2 + k, tint)
+	var tufts := MultiMeshInstance3D.new()
+	tufts.name = "Grass"
+	tufts.multimesh = mm
+	tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(tufts)
+	# the hay: the stable yard's bales (same straw, same twine), two on the ground and one on top, and a loose heap the cows pull at
+	var hay := StandardMaterial3D.new()
+	hay.albedo_color = Color(0.50, 0.40, 0.19)            # weathered straw under the desert sun (the yard's bales sit in shade)
+	hay.roughness = 1.0
+	var twine := StandardMaterial3D.new()
+	twine.albedo_color = Color(0.36, 0.27, 0.13)
+	twine.roughness = 0.9
+	for i in HAY_BALES.size():
+		var bale := Node3D.new()
+		bale.name = "HayBale%d" % i
+		bale.position = (HAY_BALES[i][0] as Vector3) - COW_AT
+		bale.rotation.y = float(HAY_BALES[i][1])
+		root.add_child(bale)
+		_box(bale, "Straw", Vector3(0.0, 0.33, 0.0), Vector3(1.1, 0.66, 0.62), hay)
+		for sx in [-0.3, 0.3]:
+			_box(bale, "Twine", Vector3(sx, 0.33, 0.0), Vector3(0.02, 0.67, 0.63), twine)
+	var heap := MeshInstance3D.new()
+	heap.name = "HayHeap"
+	var dome := SphereMesh.new()
+	dome.radius = 0.9
+	dome.height = 0.7
+	dome.is_hemisphere = true
+	heap.mesh = dome
+	heap.material_override = hay
+	heap.scale = Vector3(1.3, 1.0, 1.0)
+	heap.position = HAY_PILE_AT - COW_AT
+	root.add_child(heap)
+	return root
+
+
+func _box(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> void:
+	var b := MeshInstance3D.new()
+	b.name = label
+	var m := BoxMesh.new()
+	m.size = size
+	b.mesh = m
+	b.material_override = mat
+	b.position = at
+	parent.add_child(b)
 
 
 # --- the friend who stays (K4) --------------------------------------------------------------------------------------------------------

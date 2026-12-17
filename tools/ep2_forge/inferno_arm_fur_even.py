@@ -14,7 +14,12 @@ changes faster than the arm's vertices can follow. So the sheen goes, the fur st
     colour = his fur's median colour + the fine detail (the pixel minus a 9 px blur, clamped to +-0.10): the strands;
   * every other texel is byte-identical apart from JPEG re-encoding (quality 95).
 
-  python3 tools/ep2_forge/inferno_arm_fur_even.py <glb> <sheet_in.jpg> <sheet_out.jpg>
+  python3 tools/ep2_forge/inferno_arm_fur_even.py <glb> <sheet_in.jpg> <sheet_out.jpg> [w_lo=0.35] [gain=1.0] [clamp=0.10]
+
+R1 (founder 2026-12-17: "He's not a fucking zebra!!!"): the K1 defaults kept each fur strand at up to +-0.10 of the fur's brightness
+and only evened triangles weighted > 0.35 to the arm bones. On the arm's stretched UVs a strand is smeared round the arm into a light
+line - side by side they read as zebra stripes over the delt and the upper arm, and the delt's top (shared with the clavicle) kept
+its painted sheen. The R1 run: w_lo=0.15 gain=0.35 clamp=0.035 lum_hi=0.98 - the whole delt in, its white painted streaks too, the strands a faint texture, never a stripe.
   python3 tools/ep2_blender/glb_swap_image.py <glb> tpose_ref <sheet_out.jpg> <glb>
   cp <sheet_out.jpg> src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg     # the file the engine extracts and renders
 """
@@ -33,17 +38,17 @@ DETAIL_CLAMP = 0.10     # a strand may be this much brighter/darker than the fur
 FEATHER = 6.0
 
 
-def fur_pixels(rgb):
+def fur_pixels(rgb, lum_hi=0.70):
     lum = rgb @ np.array([0.299, 0.587, 0.114])
     sat = rgb.max(2) - rgb.min(2)
-    return (lum < 0.70) & (sat < 0.13)          # his black fur AND its grey painted sheen / rim (the leather is brown: sat > 0.13)
+    return (lum < lum_hi) & (sat < 0.13)          # his black fur AND its grey painted sheen / rim (the leather is brown: sat > 0.13)
 
 
-def arm_mask(path, size):
+def arm_mask(path, size, w_lo=None):
     d, j, bo, pos, nrm, uv, _, jnt, wts, tris, names, bind = load(path)
     ks = [names.index(s + n) for s in ("Left", "Right") for n in ("Shoulder", "Arm", "ForeArm")]
     w = sum(np.where(jnt == k, wts, 0.0).sum(1) for k in ks)
-    on = w > W_LO
+    on = w > (W_LO if w_lo is None else w_lo)
     t = tris[on[tris].all(1)]
     img = Image.new("L", (size, size), 0)
     dr = ImageDraw.Draw(img)
@@ -55,20 +60,25 @@ def arm_mask(path, size):
 
 def main():
     glb, src, dst = sys.argv[1:4]
+    opt = dict(a.split("=", 1) for a in sys.argv[4:])
+    w_lo = float(opt.get("w_lo", W_LO))
+    gain = float(opt.get("gain", DETAIL_GAIN))
+    clamp = float(opt.get("clamp", DETAIL_CLAMP))
+    lum_hi = float(opt.get("lum_hi", 0.70))   # R1: 0.98 - the painter's white sheen streaks in the arm (no colour) are fur too
     im = Image.open(src).convert("RGB")
     n = im.size[0]
     rgb = np.asarray(im, dtype=np.float64) / 255.0
-    mask_img, ntri = arm_mask(glb, n)
+    mask_img, ntri = arm_mask(glb, n, w_lo)
     mask = np.asarray(mask_img.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(FEATHER)), dtype=np.float64) / 255.0
-    fur = fur_pixels(rgb)
+    fur = fur_pixels(rgb, lum_hi)
     furf = np.asarray(Image.fromarray((fur * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0)), dtype=np.float64) / 255.0
     sel = (mask > 0.5) & fur
     lum0 = rgb @ np.array([0.299, 0.587, 0.114])
     base = np.median(rgb[sel & (lum0 < 0.3)], axis=0)       # the fur itself, not its sheen
     blur = np.asarray(im.filter(ImageFilter.GaussianBlur(DETAIL_BLUR)), dtype=np.float64) / 255.0
     detail = rgb - blur
-    detail = np.clip(detail, -DETAIL_CLAMP, DETAIL_CLAMP)
-    even = np.clip(base[None, None, :] + DETAIL_GAIN * detail, 0.0, 1.0)
+    detail = np.clip(detail, -clamp, clamp)
+    even = np.clip(base[None, None, :] + gain * detail, 0.0, 1.0)
     a = (mask * furf)[:, :, None]
     out = rgb * (1 - a) + even * a
     lum = lambda x: x @ np.array([0.299, 0.587, 0.114])

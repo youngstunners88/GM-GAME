@@ -8,10 +8,13 @@ extends Node
 ## (skin weight on <Side>Shoulder + <Side>Arm > 0.5, from just over the shoulder joint to the elbow) samples the sheet at its UV:
 ##   - on the background fill (an 8x8 block of the sheet flatter than FLAT_SD, as the painter's 1/8-grid fill is): <= 1%
 ##   - on the rim light (luminance > RIM_LUM): <= 2%
-## and the rest of him is untouched (the vertex count, the four clips).
+## and the rest of him is untouched (the vertex count, the four clips); and (R1, 2026-12-17) no light streaks over the arm's black fur.
 const GLB := "res://src/episode2/assets/inferno_bull_rigged.glb"
 const SHEET := "res://src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg"   # the same image the GLB embeds
-const FLAT_SD := 0.02
+## R1 (2026-12-17): 0.02 -> 0.003. The painter's fill is constant per block (measured 8x8 luminance sd <= 0.001 over the fill); the
+## R1 fur pass evens the arm's fur to one black with faint strands (median block sd 0.010, 20% under 0.006), which 0.02 called "fill".
+## 0.003 keeps 3x above the real fill; the gate still fails J1's arm (9ec40f2^: the UVs that sampled the fill).
+const FLAT_SD := 0.003
 const RIM_LUM := 0.42
 const ARM_W := 0.5
 const CAP_T := -0.35
@@ -88,8 +91,65 @@ func _ready() -> void:
 		check("%s upper arm (%d vertices): %.1f%% sample the sheet's background fill (<= 1%%)" % [side, n, 100.0 * fill / maxf(1, n)],
 			n > 200 and float(fill) / float(n) <= 0.01)
 		check("%s upper arm: %.1f%% sample the sheet's rim light (<= 2%%)" % [side, 100.0 * rim / maxf(1, n)], float(rim) / float(maxi(n, 1)) <= 0.02)
+	_no_zebra(arrays, per, bind_index)
 	_every_inferno()
 	_done()
+
+
+## R1 (founder 2026-12-17: "Why is there always an new issue with Inferno's arms!!! ... He's not a fucking zebra!!!"). The checks above
+## ask whether the arm's UVs land on the painted figure; J1's arm and K1's both passed them while the founder saw stripes, because
+## what striped him was ON the figure: the painter's grey sheen and light fur strands, smeared round the arm by its UVs into light
+## lines over the black. This samples the sheet across every arm triangle (Shoulder + Arm + ForeArm weight > 0.5 on all three
+## corners, 10 points each, where the game draws them) and counts the colourless texels (his fur, its sheen) brighter than his fur by
+## more than ZEBRA_DL. Measured (the same rule in Python over the rasterised triangles): J1 33.7%, K1 18.5%, R1 4.7%.
+const ZEBRA_DL := 0.06
+const ZEBRA_MAX := 0.08
+
+
+func _no_zebra(arrays: Array, per: int, bind_index: Dictionary) -> void:
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var want: Array = []
+	for side in ["Left", "Right"]:
+		for b in ["Shoulder", "Arm", "ForeArm"]:
+			want.append(int(bind_index.get(side + b, -1)))
+	var arm := PackedByteArray()
+	arm.resize(uv.size())
+	for v in uv.size():
+		var w := 0.0
+		for k in per:
+			if want.has(bones[v * per + k]):
+				w += weights[v * per + k]
+		arm[v] = 1 if w > 0.5 else 0
+	var lums := PackedFloat32Array()
+	var bary: Array = [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), Vector3(1, 1, 1) / 3.0, Vector3(0.5, 0.5, 0), Vector3(0, 0.5, 0.5),
+		Vector3(0.5, 0, 0.5), Vector3(0.66, 0.17, 0.17), Vector3(0.17, 0.66, 0.17), Vector3(0.17, 0.17, 0.66)]
+	for t in range(0, idx.size(), 3):
+		var a: int = idx[t]
+		var b: int = idx[t + 1]
+		var c: int = idx[t + 2]
+		if arm[a] == 0 or arm[b] == 0 or arm[c] == 0:
+			continue
+		for w3 in bary:
+			var p: Vector2 = uv[a] * w3.x + uv[b] * w3.y + uv[c] * w3.z
+			var col: Color = _img.get_pixel(clampi(int(p.x * 2048.0), 0, 2047), clampi(int(p.y * 2048.0), 0, 2047))
+			if maxf(col.r, maxf(col.g, col.b)) - minf(col.r, minf(col.g, col.b)) < 0.13:
+				lums.append(_lum(col))
+	if lums.size() < 1000:
+		check("R1: the arms' fur sampled (%d points)" % lums.size(), false)
+		return
+	var sorted: PackedFloat32Array = lums.duplicate()
+	sorted.sort()
+	var base: float = sorted[sorted.size() / 2]
+	var light := 0
+	for l in lums:
+		if l > base + ZEBRA_DL:
+			light += 1
+	var share: float = float(light) / float(lums.size())
+	check("R1: no zebra - %.1f%% of the arms' fur is a light streak over the black (fur %.3f, <= %.0f%%, %d points)" % [100.0 * share, base,
+		100.0 * ZEBRA_MAX, lums.size()], share <= ZEBRA_MAX)
 
 
 ## FIX THE SHIT 5 K1 (founder 2026-12-15, image7: "The consistency of the texture on inferno is troublesome and still has not been

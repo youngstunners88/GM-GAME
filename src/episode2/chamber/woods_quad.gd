@@ -3242,6 +3242,26 @@ func _build_lake_glimpse() -> void:
 	Ep2LakeGlimpse.build(_visuals)
 
 
+## R2 (founder 2026-12-17): the Holsteins are already grazing on their patch of grass by the hay, west of the road past Dude's ranch,
+## while Inferno drives Lil Blunt into town - the same two cows the town room has (Ep2UfoAbduction, same places), so it is clear they
+## were always there before the UFO. This copy only grazes: the town's copy plays the abduction (and this one then drops her).
+var _grazing_cows: Ep2UfoAbduction = null
+
+
+func _build_grazing_cows() -> void:
+	_grazing_cows = Ep2UfoAbduction.new()
+	_grazing_cows.preview = true
+	_visuals.add_child(_grazing_cows)
+	_grazing_cows.build()
+	if _town_col.get("props") is Array:
+		var props: Array = _town_col["props"]
+		props.append_array(Ep2UfoAbduction.pasture_solids())
+		if _grazing_cows.cow != null:
+			var solid: Array = [Vector2(Ep2UfoAbduction.COW_AT.x, Ep2UfoAbduction.COW_AT.z), Ep2UfoAbduction.COW_SOLID_R]
+			props.append(solid)
+			_grazing_cows.finished.connect(func() -> void: props.erase(solid))
+
+
 ## The town and Fort Knox (Ep2GoldTown - the SAME build the town chamber makes, at the same coordinates).
 func _build_town() -> void:
 	_build_town_set()
@@ -3258,6 +3278,7 @@ func _build_town_set() -> void:
 	GoldTownChamber.build_office_stand_ins(_visuals)
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	_wire_stable_yard()
+	_build_grazing_cows()
 	_protected_trace._build_building_tests()
 	for row in [["dude", "Dude"], ["stable_assistant", "StableAssistant"], ["sheriff", "OfficeSheriff"], ["minister", "OfficeMikeDean"]]:
 		var actor: Ep2TownFolk = _visuals.find_child(row[1], true, false) as Ep2TownFolk
@@ -3424,14 +3445,20 @@ func _tick_dropoff(delta: float) -> void:
 				_bull.visible = false
 				if _engine:
 					_engine.stop()
-	# he is out of sight and the town is built: hand over to the town chamber (one cut, same street)
-	if _dropoff_done and (_quad == null or not _quad.visible) and _handoff_ok() and not _resolved:
+	# he is out of sight and the town is built: hand over to the town chamber (one cut, same street). R3 (founder 2026-12-17, "Why is
+	# the Sheriff delayed again!!!!!"): this room's office holds stand-ins who cannot greet; Bull took ~11 s to get 110 m away, and
+	# Lil Blunt reaches the office door in ~4 s - so walking straight there he stood in front of a mute Sheriff until the cut. Now
+	# the cut also happens as he heads for the office, and the town room carries Bull's ride-off on from where the quad is.
+	if _dropoff_done and (_quad == null or not _quad.visible or heading_for_office()) and _handoff_ok() and not _resolved:
 		_resolve({"next_chamber": "gold_town"})
 
 
 func get_handoff() -> Dictionary:
 	var h: Dictionary = super.get_handoff()
 	h["pos"] = _player_pos
+	var ride: Dictionary = bull_rideoff_handoff()
+	if not ride.is_empty():
+		h["bull_rideoff"] = ride
 	if _people != null:
 		h["town_people"] = _people.snapshot()
 	if _stable_yard != null:
@@ -3440,7 +3467,40 @@ func get_handoff() -> Dictionary:
 
 
 func _wants_handoff() -> bool:
-	return _beat == Beat.DROPOFF and _dropoff_done and is_bull_gone()
+	return _beat == Beat.DROPOFF and _dropoff_done and (is_bull_gone() or heading_for_office())
+
+
+## R3: how far out from the Certificates door (office frame, z = 0 the door plane, + toward the street) the room hands over to the
+## town, so the town room - which owns the Sheriff's doorway greeting - is live before he reaches the doorway (GoldTownChamber
+## OFFICE_LOOK_Z, 1.2 m), never after.
+const OFFICE_HANDOFF_Z := 5.0
+const OFFICE_HANDOFF_HALF := 4.5
+
+
+## R3: true once he is walking up to the Certificates office's door (within OFFICE_HANDOFF_Z of it, in front of it).
+func heading_for_office() -> bool:
+	var office: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * _player_pos
+	return office.z < OFFICE_HANDOFF_Z and absf(office.x) < OFFICE_HANDOFF_HALF
+
+
+## R3: Bull's ride-off still under way at the cut - the road left from where the quad is, its yaw and speed - for the town room to
+## carry on (empty once he is out of sight).
+func bull_rideoff_handoff() -> Dictionary:
+	if _rideoff.is_empty() or _quad == null or not _quad.visible:
+		return {}
+	var pts: Array = _rideoff["pts"]
+	var s: float = float(_rideoff["s"])
+	var i: int = 0
+	var acc: float = 0.0
+	while i < pts.size() - 1 and acc + (pts[i + 1] as Vector3).distance_to(pts[i]) < s:
+		acc += (pts[i + 1] as Vector3).distance_to(pts[i])
+		i += 1
+	var rest: Array = [_quad.position]
+	for k in range(i + 1, pts.size()):
+		rest.append(pts[k])
+	if rest.size() < 2:
+		return {}
+	return {"pts": rest, "yaw": _quad_yaw, "v": float(_rideoff["v"])}
 
 
 ## The town lives its own day from the moment the town is in sight: people go about their errands, and step aside to

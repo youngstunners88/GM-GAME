@@ -207,6 +207,10 @@ const SHERIFF_OFFICE_AT := Vector3(-2.3, 0.0, -2.9)     # the Sheriff by the sto
 ## greeting starts the moment he steps over the sill (OFFICE_ENTER_Z).
 const OFFICE_LOOK_Z := 1.2
 const OFFICE_DOOR_HALF := 1.1
+## R3 (founder 2026-12-17, "Why is the Sheriff delayed again!!!!!"): walking over from Inferno's drop-off he reaches the office front at
+## an angle, ~3.5 m beside the door, and slides along the boards into it - ~2 s in which the Sheriff, watching only the door's own
+## width, ignored him. He greets him anywhere along the storefront in front of the door (this half-width, within OFFICE_LOOK_Z).
+const OFFICE_GREET_HALF := 3.6
 const OFFICE_ENTER_Z := -0.15
 const OFFICE_SPOT := Vector3(0.6, 0.0, -3.4)          # where Lil Blunt stands at the counter
 const BAR_SPOT := Vector3(-0.6, 0.0, -7.7)            # at the saloon bar
@@ -458,6 +462,8 @@ func _step_ufo_cow() -> void:
 	_ufo = Ep2UfoAbduction.new()
 	_visuals.add_child(_ufo)
 	_ufo.build()
+	if _town_col.get("props") is Array:
+		(_town_col["props"] as Array).append_array(Ep2UfoAbduction.pasture_solids())   # R2: the friend and the hay, solid for good
 	if _ufo.cow == null or not (_town_col.get("props") is Array):
 		return
 	# she is solid while she stands there (the road back into the wood opens her field to him); the solid goes with her
@@ -1595,6 +1601,8 @@ func _on_setup() -> void:
 	# the townsfolk carry on exactly where they were during the ride in (same people, same places, same errands)
 	if _people != null and handoff.get("town_people") is Dictionary:
 		_people.restore(handoff["town_people"], true)    # the ride crowd walked on lighter collision: replan a clipped path
+	if handoff.get("bull_rideoff") is Dictionary:
+		continue_bull_ride_off(handoff["bull_rideoff"])
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	if _stable_yard != null:
 		if handoff.get("stable_yard") is Dictionary:
@@ -1634,15 +1642,15 @@ func _on_beat_entered(b: int) -> void:
 		Beat.OFFICE:
 			if _hud:
 				_hud.objective = ""
-			look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
+			_glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
 			_sheriff_look_at_player()
 			_start_show([
 				FacilityShow._say("vo_sheriff_1", 0.35),
 				FacilityShow._say("vo_lb_cert1", 0.25),
 				FacilityShow._say("vo_sheriff_2", 0.3),
-				{"do": "call", "fn": func() -> void: look_toward(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: _glance(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
 			] + _minister_steps(MINISTER1_LINES, MINISTER_WALL_LINE) + [
-				{"do": "call", "fn": func() -> void: look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: _glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
 				FacilityShow._say("vo_sheriff_3", 0.3),
 				{"do": "call", "fn": release_look}], false)   # K4: he greets him in the doorway and Lil Blunt walks on in while he talks
 		Beat.TO_BAR:
@@ -2481,6 +2489,33 @@ func _ride_off() -> void:
 		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
 
 
+## R3 (founder 2026-12-17): the quad room hands over as Lil Blunt heads for the office, which can be while Bull is still riding off
+## after the drop-off. The same Bull on the same quad model rides on from where it was, at its speed, along the rest of its road, and
+## is gone at the end of it (`_tick_ride_off`) - never a quad that vanishes at the cut.
+func continue_bull_ride_off(ride: Dictionary) -> void:
+	var pts: Array = ride.get("pts", [])
+	if pts.size() < 2 or _bull == null:
+		return
+	if _quad == null:
+		_quad = Ep2TownQuad.new()
+		_quad.name = "InfernoQuad"
+		_visuals.add_child(_quad)
+		_quad.build()
+	_quad.drive(pts)
+	_quad.speed = float(ride.get("v", _quad.speed))
+	_quad.yaw = float(ride.get("yaw", _quad.yaw))
+	_quad.rotation = Vector3(0.0, _quad.yaw, 0.0)
+	_bull.visible = true
+	if _bull.anim != null and not _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
+		_bull.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
+	if _bull.anim != null and _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
+		_bull.play(WoodsQuadChamber.BULL_SIT_CLIP, 0.0, 0.0)
+		_bull.anim.seek(WoodsQuadChamber.BULL_SIT_AT, true)
+	_bull.clear_face_goal()
+	_bull_task = "riding_off"
+	_seat_bull()
+
+
 ## The ride out: nobody is run down - he waits while Lil Blunt stands in front of the quad, and the street makes way as it did coming in.
 func _tick_ride_off(delta: float) -> void:
 	if _bull_task != "riding_off" or _quad == null:
@@ -2838,6 +2873,27 @@ func _sheriff_enters_saloon() -> void:
 	_sheriff.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -0.6), Ep2GoldTown.local_to_world("Bldg_Saloon", SHERIFF_SALOON)], 1.4)
 
 
+## R3 (founder 2026-12-17: no control lock at the Sheriff): the office talk does not hold the controls, so the eye is only turned to
+## the speaker for a moment (GLANCE_S) and then left to the player - a held look goal fights the mouse and steers his walk for the
+## whole conversation (Ep2Interlude.look_toward is meant for beats that hold control).
+const GLANCE_S := 1.1
+var _glance_gen: int = 0
+
+
+func _glance(p: Vector3, rate: float) -> void:
+	look_toward(p, rate)
+	_glance_gen += 1
+	var gen: int = _glance_gen
+	get_tree().create_timer(GLANCE_S).timeout.connect(func() -> void:
+		if gen == _glance_gen and is_instance_valid(self) and _beat == Beat.OFFICE:
+			release_look())
+
+
+## True while a scripted look goal is turning the eye (the gates read it).
+func look_goal_on() -> bool:
+	return _look_goal_on
+
+
 func _sheriff_look_at_player() -> void:
 	_sheriff.face_point(_player_pos)
 
@@ -2893,7 +2949,7 @@ func _tick(delta: float) -> void:
 			# K4 (FIX THE SHIT 5, founder 2026-12-15: "I told you i dont want fucking delayed reaction at the sheriff"): the greeting no
 			# longer waits for the sill. The moment Lil Blunt fills the doorway the Sheriff looks up AND speaks ("Come on in...").
 			if _in_room("Bldg_Certificates", OFFICE_ENTER_Z) \
-					or (office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_DOOR_HALF and _sheriff != null):
+					or (office.z < OFFICE_LOOK_Z and absf(office.x) < OFFICE_GREET_HALF and _sheriff != null):
 				_sheriff_look_at_player()
 				_advance_to(Beat.OFFICE)
 		Beat.TO_BAR:

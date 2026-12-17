@@ -658,7 +658,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' wildlife-combat-tests.log; then exit 1; fi
           # the cow the UFO takes on the first walk to Dude (founder 2026-12-11): fires once, in view, carried by the beam, gone after
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
-          grep -q 'EP2_UFO_COW: 38 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 38 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
+          grep -q 'EP2_UFO_COW: 53 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 53 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
           # H8 FIX THE SHIT 3 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): every lake entry x every exit, ridden
           # and walked through the real session (the trail, the ridge in the saddle, the auction fork), handed on within 60 s, no teleport
@@ -713,6 +713,10 @@ jobs:
           # or stopping in the doorway, the Sheriff faces him and speaks within 0.5 s of the door
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_greet_test.tscn > sheriff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; tail -8 sheriff-greet-tests.log; exit 1; }
           grep -q 'EP2_SHERIFF_GREET: 6 checks, 0 FAIL' sheriff-greet-tests.log || { echo "GATE_MISSING sheriff-greet-tests.log: EP2_SHERIFF_GREET: 6 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-greet-tests.log | head -20; exit 1; }
+          # R3 (founder 12-17, "Why is the Sheriff delayed again!!!!!"): from Inferno's drop-off to the office - the quad room hands over before
+          # the doorway (its office holds mute stand-ins), carries Bull's ride-off on, and the first line starts within 0.5 s of the door
+          timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_dropoff_greet_test.tscn > sheriff-dropoff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-dropoff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-dropoff-greet-tests.log | head -20; tail -8 sheriff-dropoff-greet-tests.log; exit 1; }
+          grep -q 'EP2_SHERIFF_DROPOFF_GREET: 11 checks, 0 FAIL' sheriff-dropoff-greet-tests.log || { echo "GATE_MISSING sheriff-dropoff-greet-tests.log: EP2_SHERIFF_DROPOFF_GREET: 11 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-dropoff-greet-tests.log | head -20; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_interlude_test.tscn > interlude-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc interlude-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' interlude-tests.log | head -40; tail -12 interlude-tests.log; exit 1; }
           grep -q 'EP2_INTERLUDE: ALL PASS' interlude-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' interlude-tests.log | head -40; tail -25 interlude-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' interlude-tests.log; then exit 1; fi
@@ -722,7 +726,7 @@ jobs:
           # FIX THE SHIT 4 J1 (founder 12-14): Inferno's side delts carried a smeared light sheet (UV islands sampling the wrong part of his texture);
           # the gate samples the shoulder texels of the shipped GLB and fails if the light fill / grey rim comes back
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_delts_test.tscn > inferno-delts-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-delts-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; tail -8 inferno-delts-tests.log; exit 1; }
-          grep -q 'EP2_INFERNO_DELTS: 17 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 17 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
+          grep -q 'EP2_INFERNO_DELTS: 18 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 18 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' inferno-delts-tests.log; then exit 1; fi
           # FIX THE SHIT 5 K5 (founder 12-15): Dude's face - his Tripo normal map drew a slash by his mouth, back faces through the shell's
           # seams drew black flecks, his albedo shipped unmipmapped, a pale bar crossed his grin; each check fails on the old asset

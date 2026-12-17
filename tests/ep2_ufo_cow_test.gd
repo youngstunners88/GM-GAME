@@ -57,8 +57,13 @@ func _ready() -> void:
 	check("her hooves are on the ground (the desert floor is y 0)", absf(low) < 0.06, "lowest %.3f" % low)
 	check("she is cow-sized (1.3 - 1.8 m to the top)", high > 1.3 and high < 1.8, "top %.2f" % high)
 	var at: Vector3 = UFO.COW_AT
-	check("she grazes well off the ranch road (> 20 m from its line)", absf(at.x) > 20.0)
-	check("...beyond the walkable room (he can never walk into her)", town._collide(at) != at)
+	check("she grazes well off the ranch road (> 12 m from its line; R2 brought her in from 46 m so the ride in sees her)", absf(at.x) > 12.0)
+	# R2 (2026-12-17) moved the pasture in from beyond the walkable room (50 m off the road, behind the pines: a speck from the ride in):
+	# she, her friend and the hay are solid instead, so he can never walk into them
+	check("...he can never walk into her (solid where she stands)", town._collide(at) != at)
+	check("R2: ...nor into her friend or the hay (solid for good)", UFO.pasture_solids().all(func(sd: Array) -> bool:
+		var c: Vector2 = sd[0]
+		return town._collide(Vector3(c.x, 0.0, c.y)) != Vector3(c.x, 0.0, c.y)))
 	check("...and outside Dude's paddock", not Ep2StableYard.PADDOCK.has_point(Vector2(at.x, at.z)))
 	var props: Array = town._town_col.get("props", [])
 	var solid_found: bool = false
@@ -70,6 +75,12 @@ func _ready() -> void:
 	for i in 120:
 		u.step(DT, town._player_pos)
 	check("she grazes (head moves) and stays put", u.state == "grazing" and u.cow.position.distance_to(Vector3.ZERO) < 0.001)
+	# --- R2 (founder 2026-12-17): they were always grazing there - on grass, by some hay - before any UFO
+	check("R2: before the UFO both Holsteins stand on a patch of grass with hay beside them", _pasture_ok(u) and not GameManager.ep2_ufo_cow_done)
+	check("R2: the grass is under both cows", _on_grass(UFO.COW_AT) and _on_grass(UFO.FRIEND_AT))
+	check("R2: the pasture is clear of Dude's paddock and the road (grass edge > 8 m from the road)",
+		not Ep2StableYard.PADDOCK.grow(UFO.PASTURE_R).has_point(Vector2(UFO.PASTURE_AT.x, UFO.PASTURE_AT.z)) and absf(UFO.PASTURE_AT.x) - UFO.PASTURE_R > 8.0)
+	await _check_ride_in()
 	var walk_from := Vector3(-3.0, 0.0, 1322.0)          # down the road from the Certificates office, on the way to the stables
 	town._beat = GoldTownChamber.Beat.MINISTER2
 	_look(town, walk_from, Vector3(-13.0, 1.5, 1222.0))   # looking where he is going: the stables
@@ -151,8 +162,11 @@ func _ready() -> void:
 	check("no cow left (not hidden: gone)", u.cow == null and u.find_children("RanchCow", "", true, false).filter(func(n: Node) -> bool: return not u.friend.is_ancestor_of(n)).is_empty())
 	check("no saucer left in the sky", u.saucer == null and u.find_child("FlyingSaucer", true, false) == null)
 	check("no beam, pool or beam light left", not u.beam.visible and not u.ground_glow.visible and not u.beam_light.visible)
-	var left: Array = _visible_meshes(u).filter(func(m: Node) -> bool: return not u.friend.is_ancestor_of(m))
-	check("nothing of the gag is drawn any more (only the friend stays)", left.is_empty())
+	var pasture_node: Node = u.find_child("Pasture", false, false)
+	var left: Array = _visible_meshes(u).filter(func(m: Node) -> bool:
+		return not u.friend.is_ancestor_of(m) and not (pasture_node != null and pasture_node.is_ancestor_of(m)))
+	check("nothing of the gag is drawn any more (only the friend and the pasture stay)", left.is_empty())
+	check("R2: the grass and hay stay after the UFO (a pasture, not a prop for the gag)", _pasture_ok(u))
 	var solid_left: bool = false
 	for pr in town._town_col.get("props", []):
 		if pr is Array and (pr[0] as Vector2).distance_to(Vector2(at.x, at.z)) < 0.01:
@@ -170,7 +184,67 @@ func _ready() -> void:
 	var u2: Ep2UfoAbduction = again._ufo
 	check("a second town in the same save has no cow and no saucer", u2 != null and u2.state == "done" and u2.cow == null and u2.saucer == null)
 	check("K4: ...but the friend is still there, watching the sky", u2 != null and u2.friend != null and u2.friend_state == "watching")
+	check("R2: ...in her own place by the hay, on the grass that is still there", u2 != null and u2.friend != null
+		and (u2.global_transform * u2.friend.position).distance_to(again._visuals.global_transform * UFO.FRIEND_AT) < 0.05 and _pasture_ok(u2),
+		"%s" % [u2.global_transform * u2.friend.position if u2 != null and u2.friend != null else Vector3.INF])
 	_end(again, keep)
+
+
+## R2: the patch of grass (>= 300 tufts over the turf) and the hay (>= 2 bales + the heap) under this node.
+func _pasture_ok(u: Ep2UfoAbduction) -> bool:
+	var p: Node3D = u.find_child("Pasture", false, false) as Node3D
+	if p == null or not p.is_visible_in_tree():
+		return false
+	var g: MultiMeshInstance3D = p.find_child("Grass", false, false) as MultiMeshInstance3D
+	var bales: int = p.find_children("HayBale*", "Node3D", false, false).size()
+	return g != null and g.multimesh != null and g.multimesh.instance_count >= 600 and bales >= 2 \
+		and p.find_child("HayHeap", false, false) != null and p.find_children("Turf*", "MeshInstance3D", false, false).size() >= 1
+
+
+func _on_grass(at: Vector3) -> bool:
+	return Vector2(at.x - UFO.PASTURE_AT.x, at.z - UFO.PASTURE_AT.z).length() < UFO.PASTURE_R - 1.5
+
+
+## R2: the ride into town with Inferno (the woods/quad room) draws the same two cows grazing on the same grass by the same hay, before
+## the UFO; that copy never starts the abduction or writes the flag; once the town's copy has played it, she is gone from it too.
+func _check_ride_in() -> void:
+	var src: String = FileAccess.get_file_as_string("res://src/episode2/chamber/woods_quad.gd")
+	var set_fn: String = src.get_slice("func _build_town_set()", 1).get_slice("\nfunc ", 0)
+	check("R2: the ride-in room builds the grazing cows with its town", set_fn.contains("_build_grazing_cows()"))
+	var woods: Node = load("res://src/episode2/chamber/woods_quad.tscn").instantiate()
+	var vis := Node3D.new()
+	add_child(vis)
+	woods.set("_visuals", vis)
+	woods.call("_build_grazing_cows")
+	var g: Ep2UfoAbduction = woods.get("_grazing_cows") as Ep2UfoAbduction
+	check("R2: on the ride in, she grazes in her place (same spot as the town's cow)", g != null and g.preview and g.state == "grazing" and g.cow != null
+		and g.position.distance_to(UFO.COW_AT) < 0.01)
+	check("R2: ...and so does her friend, beside her", g != null and g.friend != null and (g.position + g.friend.position).distance_to(UFO.FRIEND_AT) < 0.01)
+	check("R2: ...a Holstein, not a longhorn", g != null and g.cow != null and _is_holstein(g.cow))
+	check("R2: ...on the grass, by the hay", g != null and _pasture_ok(g))
+	var road_d: float = 1e9
+	var tr: Array = WoodsQuadChamber.RIDE_TRAIL
+	for k in tr.size() - 1:
+		var c2 := Vector2(UFO.COW_AT.x, UFO.COW_AT.z)
+		road_d = minf(road_d, c2.distance_to(Geometry2D.get_closest_point_to_segment(c2, tr[k], tr[k + 1])))
+	check("R2: the ride's road passes them close, in plain view (< 30 m)", road_d < 30.0, "%.0f m" % road_d)
+	var head: Node3D = g.cow.find_child("Head", true, false) as Node3D if g != null and g.cow != null else null
+	var h0: float = head.rotation.z if head != null else 0.0
+	for i in 30:
+		await get_tree().process_frame
+	check("R2: the ride-in copy grazes on its own (head cropping; nothing drives it but itself)", head != null and absf(head.rotation.z - h0) > 0.001 and head.rotation.z < -0.3,
+		"%.3f -> %.3f" % [h0, head.rotation.z if head != null else 0.0])
+	g.begin()
+	check("R2: the ride-in copy never starts the UFO nor writes the flag", g.state == "grazing" and g.saucer == null and not GameManager.ep2_ufo_cow_done)
+	GameManager.ep2_ufo_cow_done = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check("R2: once the town's copy has played it, she is gone from the ride-in copy and her friend watches the sky",
+		g.cow == null and g.friend != null and g.friend_state == "watching" and _pasture_ok(g))
+	GameManager.ep2_ufo_cow_done = false
+	woods.free()
+	vis.queue_free()
+	await get_tree().process_frame
 
 
 ## The hide texture is mostly white with large black areas (not a Hereford's red-brown).
