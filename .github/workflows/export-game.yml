@@ -650,6 +650,11 @@ jobs:
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_lake_ecotone_test.tscn > lake-ecotone-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-ecotone-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-ecotone-tests.log | head -40; tail -12 lake-ecotone-tests.log; exit 1; }
           grep -q 'LAKE_ECOTONE: ALL PASS' lake-ecotone-tests.log || { echo "GATE_MISSING lake-ecotone-tests.log: LAKE_ECOTONE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-ecotone-tests.log | head -30; tail -8 lake-ecotone-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-ecotone-tests.log; then exit 1; fi
+          # FIX THE SHIT 6 (founder 2026-12-17): L5 lake grass with the trail lent (K8), L6 Fort Knox on its plateau, L7 CLAIM board on the
+          # cart body, L9 door guard on the porch boards (one gate, one section per item; each fails on the build he played).
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_fix6_test.tscn > fix6-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fix6-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -40; tail -12 fix6-tests.log; exit 1; }
+          grep -q 'EP2_FIX6: 35 checks, 0 failed' fix6-tests.log || { echo "GATE_MISSING fix6-tests.log: EP2_FIX6: 35 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -30; tail -8 fix6-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' fix6-tests.log; then exit 1; fi
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_and_logan_test.tscn > horse-logan-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc horse-logan-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' horse-logan-tests.log | head -40; tail -12 horse-logan-tests.log; exit 1; }
           grep -q 'HORSE_LOGAN: ALL PASS' horse-logan-tests.log || { echo "GATE_MISSING horse-logan-tests.log: HORSE_LOGAN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-logan-tests.log | head -30; tail -8 horse-logan-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' horse-logan-tests.log; then exit 1; fi

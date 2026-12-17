@@ -357,6 +357,7 @@ func _step_ground() -> void:
 		_sand_material.set_shader_parameter("approach_dir",(Vector2(start.x, start.z) - Vector2(Ep2LakeLandform.CENTER_X, 20.0)).normalized())
 	ground.material_override = _sand_material
 	ground.position = FLOOR_CENTER
+	_sand_material.set_shader_parameter("node_to_trail", Projection(ground.transform))   # L5: the lake test in the trail's own frame
 	_visuals.add_child(ground)
 
 
@@ -371,6 +372,7 @@ func _step_trail() -> void:
 	ecotone.set_shader_parameter("forest",load(Ep2LakeLandscape.FLOOR))
 	var field: MeshInstance3D = _ribbon(_route_pts,190.0,ecotone,0.006)
 	field.name="GradualGrassApproach"
+	ecotone.set_shader_parameter("node_to_trail",Projection(field.transform))          # L5: the lake test in the trail's own frame
 	_build_lake_signpost()
 
 
@@ -2518,6 +2520,20 @@ func return_lake() -> void:
 	elif _sand_material != null:
 		_sand_material.set_shader_parameter("lake_visible", false)
 		_ecotone_material.set_shader_parameter("lake_visible", false)
+
+
+## L5 (FIX THE SHIT 6, founder 2026-12-17, "the lake and the grass at Logan's lake is back to the sand"): while this trail's visuals
+## stand behind him at the REAL lake (LogansLakeChamber.adopt_trail, K8) the lake's own ground is right there, so this floor and the
+## grass approach step out of the lake's rect exactly as they do when a lake is drawn here. Restored when the visuals come home.
+var _lake_visible_before: bool = false
+func set_standing_at_lake(on: bool) -> void:
+	if _sand_material == null:
+		return
+	if on:
+		_lake_visible_before = _sand_material.get_shader_parameter("lake_visible") == true      # null until first set
+	var v: bool = true if on else _lake_visible_before
+	_sand_material.set_shader_parameter("lake_visible", v)
+	if _ecotone_material != null: _ecotone_material.set_shader_parameter("lake_visible", v)
 
 
 ## True while the real lake is lent to this trail.

@@ -51,4 +51,8 @@ thing, or a later commit broke it:
 
 | Id | Status | Commit | Proof |
 |---|---|---|---|
-| L1-L10 | OPEN | - | - |
+| L5 | IN CODE, not founder-verified | (this commit) | Cause: the trail floor's two shaders (`trail_sand`, `trail_ecotone`) tested "where is the lake" in WORLD space; K8 moves the trail's visuals into the lake room, where world space is the lake's frame, so the lake came out ~100 m off and the desert floor lay over the water and grass. Now tested in the trail's own frame, and the floor steps out of the lake's ground while lent. Board `docs/captures/fix-the-shit-6/L5_lake_board.jpg` (his / old build / fixed). Gate `tests/ep2_fix6_test` L5 (fails 11/15 on the old shaders). |
+| L6 | IN CODE, not founder-verified | (this commit) | Plateau centred under the fort's footprint (was 21.5 m off), top radius 37 m: every wall corner >= 2.8 m inside. Board `docs/captures/fix-the-shit-6/L6_fort_board.jpg`. Gate L6. |
+| L7 | IN CODE, not founder-verified | (this commit) | The board was on posts at the wagon's origin, which in the diagonal Tripo cart is the shafts: in the road. Now one painted board nailed to each side panel of the cart body (measured from the mesh). Board `docs/captures/fix-the-shit-6/L7_claim_board.jpg`. Gate L7 (checks the cart mesh's own vertices). |
+| L9 | IN CODE, not founder-verified | (this commit) | The road's `_person` set `position` only, so the guard's floor stayed the road's 0 and his sole fix sank his boots 12 cm under the porch boards. Now `use_height` + `place()` like the hall's doorman. Board `docs/captures/fix-the-shit-6/L9_door_guard_board.jpg`. Gate L9 (soles within 3 cm of 0.12). |
+| L1-L4, L8, L10 | OPEN | - | - |

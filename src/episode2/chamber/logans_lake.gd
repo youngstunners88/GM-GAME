@@ -1819,6 +1819,7 @@ func adopt_trail(trail: Node3D) -> void:
 	visuals.reparent(_trail_lent_root, false)
 	visuals.transform = Transform3D.IDENTITY
 	_trail_lent_visuals = visuals
+	if trail.has_method("set_standing_at_lake"): trail.set_standing_at_lake(true)   # L5: its floor never lies over this lake's grass
 	_trail_hidden.clear()
 	for n in [trail.get("_lake_preview"), trail.get("_horse")]:
 		if n is Node3D and is_instance_valid(n) and (n as Node3D).visible and visuals.is_ancestor_of(n):
@@ -1833,6 +1834,7 @@ func return_trail() -> void:
 	if is_instance_valid(_trail_lent_from) and is_instance_valid(_trail_lent_visuals):
 		_trail_lent_visuals.reparent(_trail_lent_from, false)
 		_trail_lent_visuals.transform = Transform3D.IDENTITY
+		if _trail_lent_from.has_method("set_standing_at_lake"): _trail_lent_from.set_standing_at_lake(false)
 		for n in _trail_hidden:
 			if is_instance_valid(n): (n as Node3D).visible = true
 		var lp: Variant = _trail_lent_from.get("_lake_preview")      # built while it stood here (hidden): it is the trail's own view again

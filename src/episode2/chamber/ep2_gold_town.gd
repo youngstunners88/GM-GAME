@@ -25,6 +25,15 @@ const STREET_HALF := 9.0
 const DROP_POINT := Vector3(0.0, 0.0, 1403.0)        # where the quad stops and Lil Blunt hops off
 const FORT_POS := Vector3(34.0, 0.0, 1610.0)          # Fort Knox on its rock hill beyond the town (FORT_HILL_H up)
 const FORT_HILL_H := 20.0
+## L6 (FIX THE SHIT 6, founder 2026-12-17: "Fort Knox is leaning over the edge of its foundation"): the kit's fort (gate at its origin,
+## turned PI) covers x -26.5..26.5, z -3.5..34.5 round FORT_POS, centre z +15.5, but the plateau was a 30 m-top cylinder centred at
+## z -6: its back towers and side walls hung 10-18 m out over the slope. The plateau now stands under the fort's footprint, its top
+## (a 14-sided polygon: inner radius 0.975 R) at least 2 m beyond every wall corner. tests/ep2_fix6_test.gd measures the corners.
+const FORT_FOOTPRINT := Rect2(-26.5, -3.5, 53.0, 38.0)          # x, z round FORT_POS, the turned kit's towers included
+const FORT_PLATEAU_OFFSET := Vector3(0.0, 0.0, 15.5)            # the footprint's centre
+const FORT_PLATEAU_TOP_R := 37.0
+const FORT_PLATEAU_BOTTOM_R := 53.0
+const FORT_PLATEAU_SIDES := 14
 ## The river and the railway behind the town (founder 2026-10-18; Ep2TownLife): both run along x between the church (z 1478) and
 ## the foot of Fort Knox's hill (z ~1558). The walkable town ends at z 1495, so they are scenery, never an obstacle.
 const RIVER_Z := 1522.0
@@ -449,21 +458,23 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	root.add_child(hill)
 	for i in 9:
 		var a: float = float(i) * 0.7
-		var r: float = 10.0 + 9.0 * float(i % 3)
-		_glb(hill, ROCK, FORT_POS + Vector3(cos(a) * r, -4.0, sin(a) * r * 0.8), a, 13.0 + 3.0 * float(i % 4), Color(0.86, 0.72, 0.52))
+		var r: float = 14.0 + 12.0 * float(i % 3)
+		_glb(hill, ROCK, FORT_POS + FORT_PLATEAU_OFFSET + Vector3(cos(a) * r, -4.0, sin(a) * r * 0.8), a, 13.0 + 3.0 * float(i % 4), Color(0.86, 0.72, 0.52))
 	var plateau := MeshInstance3D.new()
+	plateau.name = "FortPlateau"
 	var cm := CylinderMesh.new()
-	cm.top_radius = 30.0
-	cm.bottom_radius = 46.0
+	cm.top_radius = FORT_PLATEAU_TOP_R
+	cm.bottom_radius = FORT_PLATEAU_BOTTOM_R
 	cm.height = FORT_HILL_H
-	cm.radial_segments = 14
+	cm.radial_segments = FORT_PLATEAU_SIDES
 	plateau.mesh = cm
 	plateau.material_override = _tex_mat(DESERT_ROCK_TEX, Color(0.86, 0.74, 0.60), 0.05)   # K6: natural rock, never the brick photo
-	plateau.position = FORT_POS + Vector3(0.0, FORT_HILL_H * 0.5 - 0.2, -6.0)
+	plateau.position = FORT_POS + FORT_PLATEAU_OFFSET + Vector3(0.0, FORT_HILL_H * 0.5 - 0.2, 0.0)
 	hill.add_child(plateau)
 	var fort_src: Node3D = kit.find_child("FortKnox", true, false) as Node3D
 	if fort_src != null:
 		var fort: Node3D = fort_src.duplicate() as Node3D
+		fort.name = "FortKnox"
 		fort.transform = Transform3D(Basis(Vector3.UP, PI), FORT_POS + Vector3(0.0, FORT_HILL_H - 0.2, 0.0))
 		root.add_child(fort)
 		_hang_signs(fort)
