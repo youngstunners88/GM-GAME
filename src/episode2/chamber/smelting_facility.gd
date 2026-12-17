@@ -339,7 +339,7 @@ const MOLTEN_SURFACE_ENERGY := 1.3   # broad flowing gold keeps colour variation
 const ROCK_TEX := "res://src/episode2/assets/textures/tex_rock_wall.jpg"
 const GRAVEL_TEX := "res://src/episode2/assets/textures/tex_gravel.jpg"
 const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
-const RIFLE_MODEL := "res://src/episode2/assets/weapons/inferno_gm_winchester.glb"
+const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
 const CRUCIBLE_MODEL := "res://src/episode2/assets/crucible.glb"
 const INGOT_RACK_MODEL := "res://src/episode2/assets/ingot_rack.glb"
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
@@ -2229,7 +2229,7 @@ func _build_bull_props() -> void:
 	_add_whiskey_inside(_glass_node, _glass_radius(gm))
 	_visuals.add_child(_glass_node)
 	_set_glass_on_table()
-	_bull_guard_rifle = (load(RIFLE_MODEL) as PackedScene).instantiate()
+	_bull_guard_rifle = (load(RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else "res://src/episode2/assets/winchester_1886.glb") as PackedScene).instantiate()
 	_bull_guard_rifle.name = "BullPersonalWinchester"
 	_bull.holder("LeftHand").add_child(_bull_guard_rifle)
 	_bull_guard_rifle.top_level = true
