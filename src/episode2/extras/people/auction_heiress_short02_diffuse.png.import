@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b7kqqec76kvm"
+path="res://.godot/imported/auction_heiress_short02_diffuse.png-2d946fee9c88b01f27a2ad67f5ebbcbf.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "6a3218e09786cbbffe126807d7e6d057"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/people/auction_heiress_short02_diffuse.png"
+dest_files=["res://.godot/imported/auction_heiress_short02_diffuse.png-2d946fee9c88b01f27a2ad67f5ebbcbf.ctex"]
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.72
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

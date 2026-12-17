@@ -2,13 +2,13 @@
 
 | id | GLB file | who they are | voice slot | knot | hall mark (x, z) |
 |---|---|---|---|---|---|
-| auction_baron | auction_baron.glb | HELD 2026-12-17 (not in the hall) — created gold-jewellery man: tall lean silver-bearded rail baron, black frock coat, top hat, charcoal/gold waistcoat, gold watch chain, spectacles, signet ring, 1.86 m | auction_baron | gold_front | 5.30, 13.20 |
-| auction_banker | auction_banker.glb | HELD 2026-12-17 (not in the hall) — created gold-jewellery man: stout red-faced banker, navy suit, top hat, double Albert chain, gold buttons, fat moustache, signet ring, 1.68 m | auction_banker | gold_front | 6.15, 13.25 |
-| auction_magnate | auction_magnate.glb | HELD 2026-12-17 (not in the hall) — created gold-jewellery man: sharp dark-haired international magnate, gold brocade waistcoat, cravat pin, spectacles, two rings, 1.84 m | auction_magnate | gold_front | 5.70, 14.10 |
-| auction_dowager | auction_dowager.glb | HELD 2026-12-17 (not in the hall) — created high-class woman: older dowager, black silk bustle gown with gold trim, gold necklace, brooch, earrings, bracelets, black bonnet, 1.60 m | auction_dowager | women_left | -6.55, 6.55 |
-| auction_heiress | auction_heiress.glb | HELD 2026-12-17 (not in the hall) — created high-class woman: young heiress, cream/ivory gown with gold sash and trim, gold necklace, tiara pins, earrings, bracelet, 1.64 m | auction_heiress | women_right | 6.30, 10.80 |
-| auction_bankerwife | auction_bankerwife.glb | HELD 2026-12-17 (not in the hall) — created high-class woman: middle-aged banker's wife, emerald gown with gold trim, gold necklace, pendant, brooch, earrings, auburn updo, 1.63 m | auction_bankerwife | women_left | -6.45, 7.65 |
-| auction_widow | auction_widow.glb | HELD 2026-12-17 (not in the hall) — created high-class woman: burgundy gown with black trim, gold locket, cameo brooch, earrings, dark hat, 1.61 m | auction_widow | women_left | -7.25, 7.15 |
+| auction_baron | auction_baron.glb | created gold-jewellery man: tall lean silver-bearded rail baron, black frock coat, top hat, charcoal/gold waistcoat, gold watch chain, spectacles, signet ring, 1.86 m | auction_baron | gold_front | 5.30, 13.20 |
+| auction_banker | auction_banker.glb | created gold-jewellery man: stout red-faced banker, navy suit, top hat, double Albert chain, gold buttons, fat moustache, signet ring, 1.68 m | auction_banker | gold_front | 6.15, 13.25 |
+| auction_magnate | auction_magnate.glb | created gold-jewellery man: sharp dark-haired international magnate, gold brocade waistcoat, cravat pin, spectacles, two rings, 1.84 m | auction_magnate | gold_front | 5.70, 14.10 |
+| auction_dowager | auction_dowager.glb | created high-class woman: older dowager, black silk bustle gown with gold trim, gold necklace, brooch, earrings, bracelets, black bonnet, 1.60 m | auction_dowager | women_left | -6.55, 6.55 |
+| auction_heiress | auction_heiress.glb | created high-class woman: young heiress, cream/ivory gown with gold sash and trim, gold necklace, tiara pins, earrings, bracelet, 1.64 m | auction_heiress | women_right | 6.30, 10.80 |
+| auction_bankerwife | auction_bankerwife.glb | created high-class woman: middle-aged banker's wife, emerald gown with gold trim, gold necklace, pendant, brooch, earrings, auburn updo, 1.63 m | auction_bankerwife | women_left | -6.45, 7.65 |
+| auction_widow | auction_widow.glb | created high-class woman: burgundy gown with black trim, gold locket, cameo brooch, earrings, dark hat, 1.61 m | auction_widow | women_left | -7.25, 7.15 |
 | auction_frock | auction_frock.glb | kept founder GLB `auctio4.glb`: black frock coat and hat, moustache, gold watch chain, 1.79 m | auction_baron | gold_left | -6.30, 13.00 |
 | auction_brownvest | auction_brownvest.glb | kept founder GLB `auction1.glb`: black hat, brown velvet vest, green trousers, curls and goatee, 1.75 m | auction_magnate | porch | 2.60, 3.00 |
 | auction_tanhat | auction_tanhat.glb | kept founder GLB `auction2.glb`: tan hat, red vest, grey trousers, 1.73 m | auction_baron | porch | 3.42, 3.20 |

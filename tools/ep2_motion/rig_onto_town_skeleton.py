@@ -132,6 +132,10 @@ for pre, sg in (('Left', 1), ('Right', -1)):
     ad = np.min([D[n] for n in armc(pre)], axis=0)
     sx = abs(segs[pre + 'Arm'][0][0])
     in_arm = (ad < ARM_R) & (P[:, 0] * sg > sx - 0.01) & (P[:, 2] > neck_z - 0.35)
+    # ARM_TAIL=1 (optional): everything out past the hand joint is arm too. A sleeve/hand reaching beyond the skeleton's hand
+    # (auction_magnate, 2026-12-17) otherwise fell outside ARM_R, rode the torso and stretched into a long slab in every clip.
+    if os.environ.get('ARM_TAIL', '0') == '1':
+        in_arm |= (P[:, 0] * sg > abs(segs[pre + 'Hand'][0][0]) - 0.02) & (P[:, 2] > neck_z - 0.35)
     for n in armc(pre) + [pre + 'Shoulder']:
         allowed[in_arm, idx[n]] = True
     in_leg = (P[:, 2] < crotch) & (P[:, 0] * sg > -0.005)
@@ -156,6 +160,17 @@ W = np.where(allowed, 1.0 / np.power(Dm + 0.01, 4), 0.0)
 order = np.argsort(-W, axis=1)
 keep = np.zeros_like(W, bool); np.put_along_axis(keep, order[:, :3], True, axis=1)
 W = np.where(keep, W, 0.0); W /= W.sum(axis=1, keepdims=True)
+# GOWN=1 (optional, floor-length gowns): below the crotch everything rides the hips with a small same-side thigh share
+# (0.35 at the crotch fading to 0.15 at the hem), so the skirt sways with a stride instead of splitting/skewing with each leg.
+if os.environ.get('GOWN', '0') == '1':
+    low = P[:, 2] < crotch
+    t = np.clip((crotch - P[:, 2]) / max(crotch, 1e-6), 0.0, 1.0)
+    up = 0.35 - 0.20 * t
+    W[low] = 0.0
+    W[low, idx['Hips']] = 1.0 - up[low]
+    W[low & (P[:, 0] >= 0), idx['LeftUpLeg']] = up[low & (P[:, 0] >= 0)]
+    W[low & (P[:, 0] < 0), idx['RightUpLeg']] = up[low & (P[:, 0] < 0)]
+    report['gown'] = int(low.sum())
 for n in names:
     g = body.vertex_groups.new(name=n); col = W[:, idx[n]]
     for vi in np.nonzero(col > 0.01)[0]:
@@ -271,5 +286,13 @@ for mat in bpy.data.materials:
         for n in list(nt.nodes):
             if n.type == 'NORMAL_MAP' or (n.type == 'TEX_IMAGE' and n.image != base_img):
                 nt.nodes.remove(n)
+# CLAP_AS=<clip> (optional): replace the exported Clap with a copy of another clip. The gowned auction women's retargeted
+# Clap splays both arms sideways (their rest arms differ from the donor's), so their applause reuses their own Cheer.
+_clap_as = os.environ.get('CLAP_AS', '')
+if _clap_as and bpy.data.actions.get(_clap_as) and bpy.data.actions.get('Clap'):
+    _old = bpy.data.actions['Clap']; _old.name = 'Clap_retired'; _old.use_fake_user = False
+    _new = bpy.data.actions[_clap_as].copy(); _new.name = 'Clap'; _new.use_fake_user = True
+    bpy.data.actions.remove(_old)
+    print('@@ clap_as', _clap_as)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_image_format='JPEG', export_jpeg_quality=int(os.environ.get('JPEG_Q', '82')), export_apply=False, export_yup=True, export_normals=os.environ.get('NO_NORMALS', '0') != '1')
 print('@@ exported', OUT, os.path.getsize(OUT))

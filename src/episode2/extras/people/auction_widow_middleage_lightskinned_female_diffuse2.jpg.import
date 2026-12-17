@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://b00uo688n037s"
+path="res://.godot/imported/auction_widow_middleage_lightskinned_female_diffuse2.jpg-6316c70e088661387177140618e023d8.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "4dcc1b866bf0549ff2fe5b676d3e56ac"
+}
+
+[deps]
+
+source_file="res://src/episode2/extras/people/auction_widow_middleage_lightskinned_female_diffuse2.jpg"
+dest_files=["res://.godot/imported/auction_widow_middleage_lightskinned_female_diffuse2.jpg-6316c70e088661387177140618e023d8.ctex"]
+
+[params]
+
+compress/mode=1
+compress/high_quality=false
+compress/lossy_quality=0.72
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

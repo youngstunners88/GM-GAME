@@ -4,12 +4,20 @@ Worktree: `/home/kofibeatz/.cache/gm-auction-new-people-20261216` (branch `feat/
 Status: built and validated locally on 2026-12-17; **not founder-verified** (deployment proof in the ship section below).
 
 
-> **Founder decision 2026-12-17 (handover from DeepSeek to Claude): ship the 13 supplied people; HOLD the 7 created characters.**
-> In-game close-ups of `auction_baron/banker/magnate/dowager/heiress/bankerwife/widow` showed arms held out in Talk/Greet,
-> lumpy bell gowns with body poke-through, a stray slab across the baron and the magnate's waistcoat floating outside his coat.
-> They are removed from `new_people.gd`, `Ep2Extras.AUCTION_CAST` and the pack; their GLBs, textures, deform sheets and close-ups
-> are kept in `.farm/auction-people/held_created_20261217/` (not committed) for a remake. The 7 voice slots / 56 lines and the
-> chatter ship unchanged: the 13 supplied people speak through those slots. Workstream B below describes the held work.
+> **2026-12-17 (Claude, after the founder chose "fix and ship"):** the 7 created characters were first held (13 shipped in
+> `082180d3`), then repaired and put back. Fixes in `tools/ep2_motion/rig_onto_town_skeleton.py`, both opt-in:
+> `GOWN=1` binds everything below the crotch to Hips with a 0.35→0.15 same-side thigh share, so the 4 gowns sway instead of
+> splitting/skewing with each leg; `CLAP_AS=Cheer` swaps the women's Clap (it splayed both arms) for their own Cheer;
+> `ARM_TAIL=1` counts everything past the hand joint as arm, which removed the **magnate's right hand stretching into a long
+> slab** in every clip (that was the "slab across the baron"). The banker's wife and widow overskirts were also 8 mm from the
+> skirt and the skirt poked through in patches: the overskirt is now 3 cm clear (`build_auction_rich.py` profile + their source
+> GLBs). Gates after the fix: new people 29/0 (20 rows), road 145/0, residuals 312/0, hall people 6/0, extras pack
+> 188,245,440 B (gate 199,229,440), presence gate 33 named + 436 shipped. The created people are still simpler (MPFB2) than the
+> Tripo founder models.
+>
+> The founder's `New Auction people/` folder holds exactly the 13 supplied GLBs (same names and bytes as the intake) plus 16
+> reference sheets; all 13 GLBs are in the hall. The 3 sheets without a GLB (extra gunman/enforcer, top-hat gunman, bowler
+> satchel man) were not modelled.
 
 ## What was delivered
 

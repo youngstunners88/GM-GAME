@@ -945,11 +945,12 @@ def build_woman(fid, spec, meshes, body, B, Hn, z_top, z_bot, shoulder_z, neck_z
     ]
     made.append(lathe('skirt', prof, gown_m, 26, True, False))
     # overskirt / apron drape with the bustle bunch at the back
+    # 2026-12-17: +0.03 m clear of the skirt (8 mm was too thin: the skirt poked through the overskirt in patches once skinned)
     prof2 = [
-        (hem + 0.24 * k, 0.305 * k, 0.375 * k, 0.10 * k),
-        (hem + 0.46 * k, 0.275 * k, 0.345 * k, 0.11 * k),
-        (hem + 0.68 * k, 0.245 * k, 0.31 * k, 0.115 * k),
-        (waist_z - 0.03 * k, 0.175 * k, 0.225 * k, 0.06 * k),
+        (hem + 0.24 * k, 0.335 * k, 0.405 * k, 0.13 * k),
+        (hem + 0.46 * k, 0.305 * k, 0.375 * k, 0.14 * k),
+        (hem + 0.68 * k, 0.275 * k, 0.34 * k, 0.145 * k),
+        (waist_z - 0.03 * k, 0.19 * k, 0.24 * k, 0.07 * k),
     ]
     made.append(lathe('overskirt', prof2, accent_m, 26, False, False))
     # gold / trim hem band

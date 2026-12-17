@@ -81,6 +81,13 @@ const BAND_BASS := PEOPLE_DIR + "auction_band_bass.glb"
 const BAND_HARMONICA := PEOPLE_DIR + "auction_band_harmonica.glb"
 ## The auction's new rich crowd (founder prompt 2026-12-16): 13 kept supplied GLBs + 7 created characters (3 gold-jewellery men,
 ## 4 high-class women). Each is its own file; the hall skips any that are not in the streamed pack.
+const AUCTION_BARON := PEOPLE_DIR + "auction_baron.glb"
+const AUCTION_BANKER := PEOPLE_DIR + "auction_banker.glb"
+const AUCTION_MAGNATE := PEOPLE_DIR + "auction_magnate.glb"
+const AUCTION_DOWAGER := PEOPLE_DIR + "auction_dowager.glb"
+const AUCTION_HEIRESS := PEOPLE_DIR + "auction_heiress.glb"
+const AUCTION_BANKERWIFE := PEOPLE_DIR + "auction_bankerwife.glb"
+const AUCTION_WIDOW := PEOPLE_DIR + "auction_widow.glb"
 const AUCTION_FROCK := PEOPLE_DIR + "auction_frock.glb"
 const AUCTION_BROWNVEST := PEOPLE_DIR + "auction_brownvest.glb"
 const AUCTION_TANHAT := PEOPLE_DIR + "auction_tanhat.glb"
@@ -94,7 +101,8 @@ const AUCTION_BLUEDRESS := PEOPLE_DIR + "auction_bluedress.glb"
 const AUCTION_BROWNDRESS := PEOPLE_DIR + "auction_browndress.glb"
 const AUCTION_GREYSUIT := PEOPLE_DIR + "auction_greysuit.glb"
 const AUCTION_GOTHIC := PEOPLE_DIR + "auction_gothic.glb"
-const AUCTION_CAST := [AUCTION_FROCK, AUCTION_BROWNVEST, AUCTION_TANHAT, AUCTION_BOWLER, AUCTION_GREYWATCH, AUCTION_GOLDWAISTCOAT,
+const AUCTION_CAST := [AUCTION_BARON, AUCTION_BANKER, AUCTION_MAGNATE, AUCTION_DOWAGER, AUCTION_HEIRESS, AUCTION_BANKERWIFE,
+	AUCTION_WIDOW, AUCTION_FROCK, AUCTION_BROWNVEST, AUCTION_TANHAT, AUCTION_BOWLER, AUCTION_GREYWATCH, AUCTION_GOLDWAISTCOAT,
 	AUCTION_TOPHAT, AUCTION_ATTENDEE, AUCTION_BLACKDRESS, AUCTION_BLUEDRESS, AUCTION_BROWNDRESS, AUCTION_GREYSUIT, AUCTION_GOTHIC]
 ## The walk-in shops' two keepers (founder fix pack 2026-10-27: "two more shopkeepers (women are fine) behind the counters"): Hunyuan3D-2.1
 ## scans of SDXL references with a second, sharper head scan (tools/ep2_runpod/hunyuan cast_*.py), rigged on the townfolk skeleton by

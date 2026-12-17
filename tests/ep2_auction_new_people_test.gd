@@ -1,5 +1,5 @@
 extends Node
-## EP2 AUCTION NEW PEOPLE gate (founder prompt 2026-12-16, workstream F): the 13 kept founder GLBs (7 created characters held 2026-12-17)
+## EP2 AUCTION NEW PEOPLE gate (founder prompt 2026-12-16, workstream F): the 13 kept founder GLBs + 7 created rich characters
 ## in the real auction hall, their placement/no-go/spacing audit, their clips/solid/fall, and the autonomous rich-crowd chatter.
 ## Run: godot --headless --path . res://tests/ep2_auction_new_people_test.tscn  ->  EP2_AUCTION_NEW_PEOPLE: N checks, 0 FAIL
 const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"
@@ -133,14 +133,14 @@ func _ready() -> void:
 	for f in house._folk:
 		if str((f as Node).name).begins_with("AuctionCrowd"):
 			new_folk.append(f)
-	check("all %d new people are built in the room (rows %d)" % [new_folk.size(), rows.size()], new_folk.size() == rows.size() and rows.size() == 13)
+	check("all %d new people are built in the room (rows %d)" % [new_folk.size(), rows.size()], new_folk.size() == rows.size() and rows.size() == 20)
 	var cast_txt: String = FileAccess.get_file_as_string(CAST_MD) if FileAccess.file_exists(CAST_MD) else ""
 	var cast_missing: Array = []
 	for row in rows:
 		var id: String = str(row[0]).get_file().get_basename()
 		if not cast_txt.contains(id):
 			cast_missing.append(id)
-	check("CAST.md lists every new model id (13)", cast_missing.is_empty(), str(cast_missing))
+	check("CAST.md lists every new model id (20)", cast_missing.is_empty(), str(cast_missing))
 
 	# --- paths / no duplicates ---
 	var new_paths: Array = []
@@ -157,9 +157,9 @@ func _ready() -> void:
 			missing_files.append(str((f as Node).name))
 		new_paths.append(fp)
 		seen_paths[fp] = true
-	var unique_new: bool = seen_paths.size() == new_paths.size() and new_paths.size() == 13
+	var unique_new: bool = seen_paths.size() == new_paths.size() and new_paths.size() == 20
 	var in_cast: bool = new_paths.all(func(p: String) -> bool: return row_paths.has(p))
-	check("every new person is a distinct new GLB (13 unique, all in the cast list, all present on disk)", unique_new and in_cast and missing_files.is_empty(), str(missing_files))
+	check("every new person is a distinct new GLB (20 unique, all in the cast list, all present on disk)", unique_new and in_cast and missing_files.is_empty(), str(missing_files))
 	# no new model path equals any existing hall model path
 	var existing_hall: Dictionary = {}
 	for f in house._folk + [house.jack, house.renegade]:
@@ -183,7 +183,7 @@ func _ready() -> void:
 	for fp5 in new_paths:
 		if not Ep2Extras.AUCTION_CAST.has(fp5):
 			not_in_cast.append(fp5)
-	check("ep2_extras.gd AUCTION_CAST names all 13 files", not_in_cast.is_empty() and Ep2Extras.AUCTION_CAST.size() == 13, str(not_in_cast))
+	check("ep2_extras.gd AUCTION_CAST names all 20 files", not_in_cast.is_empty() and Ep2Extras.AUCTION_CAST.size() == 20, str(not_in_cast))
 	var crowd: Array = house._crowd
 	var folk: Array = house._folk
 	var mem_bad: Array = []
