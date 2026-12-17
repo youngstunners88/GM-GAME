@@ -136,6 +136,18 @@ for pre, sg in (('Left', 1), ('Right', -1)):
     # (auction_magnate, 2026-12-17) otherwise fell outside ARM_R, rode the torso and stretched into a long slab in every clip.
     if os.environ.get('ARM_TAIL', '0') == '1':
         in_arm |= (P[:, 0] * sg > abs(segs[pre + 'Hand'][0][0]) - 0.02) & (P[:, 2] > neck_z - 0.35)
+    # ARM_DROP=<m> (optional, FIX THE SHIT 6 L1 2026-12-17): a coat panel or open robe hanging straight down under the T-pose arm sits
+    # inside ARM_R of it, so it rode the arm and flew out as spikes whenever Idle lowered the arms (hotel_daisy). With ARM_DROP only
+    # what lies within ARM_DROP below the arm's own centreline is arm; anything hanging further down stays on the torso.
+    ARM_DROP = float(os.environ.get('ARM_DROP', '0'))
+    if ARM_DROP > 0:
+        best = np.full(len(P), np.inf); cz = np.zeros(len(P))
+        for n in armc(pre):
+            a0, a1 = segs[n]; d = a1 - a0; t = np.clip(((P - a0) @ d) / max(1e-9, d @ d), 0, 1)
+            cp = a0 + t[:, None] * d; dist = np.linalg.norm(P - cp, axis=1)
+            closer = dist < best; best[closer] = dist[closer]; cz[closer] = cp[closer, 2]
+        in_arm &= P[:, 2] > cz - ARM_DROP
+        report[pre + '_arm_drop_kept'] = int(in_arm.sum())
     for n in armc(pre) + [pre + 'Shoulder']:
         allowed[in_arm, idx[n]] = True
     in_leg = (P[:, 2] < crotch) & (P[:, 0] * sg > -0.005)

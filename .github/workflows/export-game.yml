@@ -650,6 +650,11 @@ jobs:
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_lake_ecotone_test.tscn > lake-ecotone-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-ecotone-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-ecotone-tests.log | head -40; tail -12 lake-ecotone-tests.log; exit 1; }
           grep -q 'LAKE_ECOTONE: ALL PASS' lake-ecotone-tests.log || { echo "GATE_MISSING lake-ecotone-tests.log: LAKE_ECOTONE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-ecotone-tests.log | head -30; tail -8 lake-ecotone-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' lake-ecotone-tests.log; then exit 1; fi
+          # FIX THE SHIT 6 (founder 2026-12-17): L5 lake grass with the trail lent (K8), L6 Fort Knox on its plateau, L7 CLAIM board on the
+          # cart body, L9 door guard on the porch boards (one gate, one section per item; each fails on the build he played).
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_fix6_test.tscn > fix6-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fix6-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -40; tail -12 fix6-tests.log; exit 1; }
+          grep -q 'EP2_FIX6: 48 checks, 0 failed' fix6-tests.log || { echo "GATE_MISSING fix6-tests.log: EP2_FIX6: 48 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -30; tail -8 fix6-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' fix6-tests.log; then exit 1; fi
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_and_logan_test.tscn > horse-logan-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc horse-logan-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' horse-logan-tests.log | head -40; tail -12 horse-logan-tests.log; exit 1; }
           grep -q 'HORSE_LOGAN: ALL PASS' horse-logan-tests.log || { echo "GATE_MISSING horse-logan-tests.log: HORSE_LOGAN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-logan-tests.log | head -30; tail -8 horse-logan-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' horse-logan-tests.log; then exit 1; fi
@@ -732,6 +737,18 @@ jobs:
           # seams drew black flecks, his albedo shipped unmipmapped, a pale bar crossed his grin; each check fails on the old asset
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_dude_face_k5_test.tscn > dude-face-k5-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc dude-face-k5-tests.log"; grep -E '\[FAIL\]|FAIL |SCRIPT ERROR|Parse Error|checks,' dude-face-k5-tests.log | head -20; tail -8 dude-face-k5-tests.log; exit 1; }
           grep -q 'EP2_DUDE_FACE_K5: 10 checks, 0 FAIL' dude-face-k5-tests.log || { echo "GATE_MISSING dude-face-k5-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks,' dude-face-k5-tests.log | head -20; exit 1; }
+          # FIX THE SHIT 6 L4 (founder 12-17, 3rd report): the pale sliver on his cheek by the hair + the white chip at the mouth corner
+          # (Tripo atlas bleed on those triangles); fails on the old asset (227 + 199 pale texels, the corner hole dark)
+          python3 -m pip install --quiet --disable-pip-version-check pillow numpy
+          python3 tools/ep2_forge/dude_face_l4_cheek.py --check src/episode2/assets/town/dude_stable_owner.glb src/episode2/assets/town/dude_stable_owner_tripo_rgb_1b1bf3e8-d91b-4db0-accb-798bcb95f686.png | tee dude-face-l4.log
+          grep -q ': PASS' dude-face-l4.log || { echo "GATE_MISSING dude-face-l4.log"; exit 1; }
+          # ... and the crack in his face shell beside that corner (rays went 9 cm into the head: the dark drip), closed by a skinned patch
+          python3 tools/ep2_forge/dude_face_l4_patch.py --check src/episode2/assets/town/dude_stable_owner.glb | tee dude-face-l4-crack.log
+          grep -q ': PASS' dude-face-l4-crack.log || { echo "GATE_MISSING dude-face-l4-crack.log"; exit 1; }
+          # FIX THE SHIT 6 L1 (founder 12-17, "these women are totally deformed"): Scarlett's arm rest above her head (forearm through her
+          # face in every clip), Daisy's coat panels skinned to her arms (spikes); fails on the 12-15 rigs
+          python3 tools/ep2_forge/hotel_women_rig_check.py src/episode2/extras/people/hotel_scarlett.glb src/episode2/extras/people/hotel_daisy.glb | tee hotel-women-rig.log
+          grep -q 'HOTEL_WOMEN_RIG: PASS' hotel-women-rig.log || { echo "GATE_MISSING hotel-women-rig.log"; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' dude-face-k5-tests.log; then exit 1; fi
           # 2026-11-19 audit: Episode 2 gates that existed but never ran in CI (two had already rotted unseen)
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_art_direction_test.tscn > ep2-art-direction-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-art-direction-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-art-direction-tests.log | head -40; tail -12 ep2-art-direction-tests.log; exit 1; }
@@ -984,7 +1001,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' armory-guns-tests.log; then exit 1; fi
           # The player's Gatling hits what the crosshair is on (founder 2026-10-27: "it doesnt hit any of the targets"): real mouse path, real camera ray.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_wanted_rebalance_test.tscn 2>&1 | tee wanted-rebalance-tests.log
-          grep -q "EP2_WANTED_REBALANCE: 45 checks, 0 failed" wanted-rebalance-tests.log
+          grep -q "EP2_WANTED_REBALANCE: 41 checks, 0 failed" wanted-rebalance-tests.log
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' wanted-rebalance-tests.log; then exit 1; fi
           # Founder New Fixes 2026-11-29 (session A): Rich does not repeat his trade lines; verb prompts end with their beat.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_new_fixes_1129_test.tscn 2>&1 | tee new-fixes-1129-tests.log

@@ -28,6 +28,17 @@ var _rng := RandomNumberGenerator.new()
 var _wood := SurfaceTool.new()
 var _leaf := SurfaceTool.new()
 var _clusters: Array = []                           # [centre, size] for leaf cards
+## L8 (FIX THE SHIT 6, founder 2026-12-17: "fix the trees and place apples in them"): every joint along every branch (not the trunk),
+## where an apple can hang from. Apples go on the ones UNDER the leaf mass and out toward its rim: the tips themselves sit inside the leaf
+## cards, where an apple is never seen.
+var _twigs: Array = []                              # [point, direction]
+## Read after build() (the gate does): each apple's centre and the twig tip its stem hangs from; the windfalls on the ground.
+var apples: Array = []                              # [centre, stem_top]
+var windfalls: Array = []
+var apple_triangles: int = 0
+const APPLE_R := 0.12                               # a big red apple, read from under the crown
+const APPLES_MAX := 84
+const WINDFALLS := 14
 var _size: float = 1.0
 
 
@@ -97,9 +108,97 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	crown.mesh = leaf_mesh
 	crown.material_override = leaves
 	add_child(crown)
+	_build_apples()
 	# one tree at every distance: no visibility range, so nothing hands over (and nothing pops) between the fork and the porch
 	for part in [wood, crown]:
 		(part as GeometryInstance3D).visibility_range_end = LOD_FAR
+
+
+## L8: red apples hanging on short stems from the twig tips round the OUTSIDE of the crown (lower and side shell, where the road sees
+## them, never buried in the core), plus a few windfalls in the grass under the canopy. One MultiMesh for the fruit, one for the stems.
+func _build_apples() -> void:
+	var r: float = APPLE_R * maxf(0.8, _size)
+	var centre := Vector3.ZERO
+	for c in _clusters:
+		centre += c[0]
+	centre /= maxf(1.0, float(_clusters.size()))
+	# under the leaves: below the lowest leaf cluster's cards (a cluster spreads its cards ~1.35 m round it, each up to ~1.6 m across)
+	var leaf_floor: float = INF
+	for c in _clusters:
+		leaf_floor = minf(leaf_floor, (c[0] as Vector3).y)
+	leaf_floor -= 1.35 * _size + 0.4
+	var order: Array = []
+	for t in _twigs:
+		var q: Vector3 = t[0]
+		var radial: float = Vector2(q.x - centre.x, q.z - centre.z).length()
+		if q.y < leaf_floor + 2.0 and q.y > 3.0 and radial > 2.2:
+			order.append([q, radial])
+	order.sort_custom(func(a, b): return a[1] > b[1])
+	for t in order:
+		if apples.size() >= APPLES_MAX:
+			break
+		var at: Vector3 = t[0]
+		for k in 3:
+			if apples.size() >= APPLES_MAX:
+				break
+			var stem_top: Vector3 = at + Vector3(_rng.randf_range(-0.15, 0.15), -0.04, _rng.randf_range(-0.15, 0.15))
+			var drop: float = _rng.randf_range(0.06, 0.12)
+			apples.append([stem_top - Vector3(0, drop + r, 0), stem_top])
+	for i in WINDFALLS:
+		var a: float = _rng.randf() * TAU
+		var d: float = _rng.randf_range(2.0, maxf(3.0, canopy_radius * 0.85))
+		windfalls.append(Vector3(cos(a) * d, r * 0.92, sin(a) * d))
+	var fruit := SphereMesh.new()
+	fruit.radius = r
+	fruit.height = r * 1.85
+	fruit.radial_segments = 8
+	fruit.rings = 4
+	var skin := StandardMaterial3D.new()
+	skin.albedo_color = Color(0.72, 0.07, 0.05)
+	skin.roughness = 0.42
+	skin.vertex_color_use_as_albedo = true
+	fruit.material = skin
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = fruit
+	mm.instance_count = apples.size() + windfalls.size()
+	var i := 0
+	for ap in apples:
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), ap[0]))
+		mm.set_instance_color(i, Color(1.0, _rng.randf_range(0.85, 1.6), 1.0) if _rng.randf() < 0.25 else Color.WHITE)   # a few blush yellow
+		i += 1
+	for w in windfalls:
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3(_rng.randf(), 0.3, _rng.randf()).normalized(), _rng.randf() * TAU), w))
+		mm.set_instance_color(i, Color(0.8, 0.8, 0.8))
+		i += 1
+	var fruit_node := MultiMeshInstance3D.new()
+	fruit_node.name = "OakApples"
+	fruit_node.multimesh = mm
+	add_child(fruit_node)
+	var stem := CylinderMesh.new()
+	stem.top_radius = 0.008
+	stem.bottom_radius = 0.008
+	stem.height = 1.0
+	stem.radial_segments = 4
+	stem.rings = 1
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.28, 0.2, 0.12)
+	stem.material = wood
+	var sm := MultiMesh.new()
+	sm.transform_format = MultiMesh.TRANSFORM_3D
+	sm.mesh = stem
+	sm.instance_count = apples.size()
+	for j in apples.size():
+		var top: Vector3 = apples[j][1]
+		var bottom: Vector3 = (apples[j][0] as Vector3) + Vector3(0, r * 0.85, 0)
+		var len: float = maxf(0.02, top.y - bottom.y)
+		sm.set_instance_transform(j, Transform3D(Basis().scaled(Vector3(1, len, 1)), (top + bottom) * 0.5))
+	var stem_node := MultiMeshInstance3D.new()
+	stem_node.name = "OakAppleStems"
+	stem_node.multimesh = sm
+	add_child(stem_node)
+	apple_triangles = (apples.size() + windfalls.size()) * 64 + apples.size() * 8   # a MultiMesh: one draw call each, counted apart from the crown budget
 
 
 func _count(m: ArrayMesh) -> int:
@@ -139,6 +238,9 @@ func _limb(from: Vector3, dir: Vector3, length: float, r0: float, depth: int) ->
 			var side: Vector3 = dir.cross(Vector3.UP).normalized() * (1.0 if k % 2 == 0 else -1.0)
 			var kd: Vector3 = (dir * 0.6 + side * _rng.randf_range(0.5, 0.9) + Vector3.UP * _rng.randf_range(0.2, 0.55)).normalized()
 			_limb(base, kd, length * _rng.randf_range(0.36, 0.52), float(radii[at]) * 0.55, depth - 1)
+	for i in range(2, pts.size()):
+		_twigs.append([pts[i], d])
+		_twigs.append([(pts[i] as Vector3).lerp(pts[i - 1], 0.5), d])
 	if depth <= 1:
 		_clusters.append([pts[pts.size() - 1], 8])
 		_clusters.append([(pts[pts.size() - 1] as Vector3).lerp(pts[maxi(0, pts.size() - 3)], 0.5), 5])

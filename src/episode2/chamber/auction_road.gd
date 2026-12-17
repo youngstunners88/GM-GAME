@@ -662,15 +662,39 @@ func _build_wagon() -> void:
 		model.rotation.z = 0.12                   # the dead axle: it lists to one side
 	else:
 		_box(Vector3(3.6, 1.0, 1.7), Vector3(0, 0.8, 0), _plain(Color(0.4, 0.27, 0.15)), _wagon)
-	# F12: a painted board propped on the wagon's side, toward the road (was a billboarded floating label)
-	var sign: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", 2.6, false, 0.5, 1.1)    # on two posts down to the wagon bed
-	if sign != null:
-		sign.position = Vector3(0, 2.15, 0)
-		_wagon.add_child(sign)
-		var back: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", 2.6)   # painted both sides: it is read coming and going
-		back.position = Vector3(0, 2.15, -0.25)
-		back.rotation.y = PI
-		_wagon.add_child(back)
+	# L7 (FIX THE SHIT 6, founder 2026-12-17, "I told you to move this"): F12 stood the board on two posts at the wagon's ORIGIN. The
+	# fused Tripo cart lies diagonally in its own file (donkey one end, cart body the other), so the origin is the shafts beside the driver:
+	# the board stood in the road in front of the wagon. It is now nailed flat to the cart body's two side panels (measured in the model's
+	# own frame, CLAIM_PANELS), one painted board per side so it is read coming and going, and it lists with the dead axle.
+	if model != null:
+		for side in CLAIM_PANELS:
+			var board: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", CLAIM_BOARD_W)
+			if board == null:
+				break
+			board.name = "ClaimBoard_" + str(side["name"])
+			board.transform = claim_board_xform(model.transform, side)
+			_wagon.add_child(board)
+
+
+## L7: the cart body's side panels in donkey_cart.glb's own frame (Godot axes, metres before CART_SCALE), measured from its vertices:
+## a PCA of the footprint gives the cart's long axis; each panel face is the 90th percentile of the vertices across it, between the wheel
+## tops and the rail, over the middle of the body (the sacks and hubs stand proud of it). `along` is the cart's axis, `out` the panel's outward normal, `at` the panel face centre.
+const CLAIM_AXIS := Vector3(0.766, 0.0, 0.642)
+const CLAIM_PANELS := [
+	{"name": "A", "at": Vector3(-0.105, 0.305, -0.294), "out": Vector3(0.642, 0.0, -0.766)},
+	{"name": "B", "at": Vector3(-0.334, 0.305, -0.022), "out": Vector3(-0.642, 0.0, 0.766)},
+]
+const CLAIM_BOARD_W := 1.9            # the body's side is ~1.6 m long at CART_SCALE: the board overhangs it a hand's width each end
+const CLAIM_BOARD_PROUD := 0.03       # nailed on the outside of the planks, never sunk into them
+
+
+## Where a CLAIM OFFICE board sits on the wagon (wagon-local): flat on the panel, its face looking out, its width along the cart.
+static func claim_board_xform(model_xform: Transform3D, side: Dictionary) -> Transform3D:
+	var out: Vector3 = side["out"]
+	var x: Vector3 = Vector3.UP.cross(out).normalized()          # +X along the cart so the painted face (+Z) looks out
+	var rot := Basis(model_xform.basis.get_rotation_quaternion())  # the model's turn and list, never its scale (the board is metres)
+	var origin: Vector3 = model_xform * (side["at"] as Vector3) + rot * (out * CLAIM_BOARD_PROUD)
+	return Transform3D(rot * Basis(x, Vector3.UP, out), origin)
 
 
 func _build_people() -> void:
@@ -834,7 +858,11 @@ func _person(label: String, path: String, p: Vector3) -> Ep2TownFolk:
 	folk.looping_clips.assign(["Idle", "Talk", "Greet", "Rest", "Alert"])
 	_visuals.add_child(folk)
 	folk.setup(path, PERSON_HEIGHT, Color(0.35, 0.3, 0.25))
-	folk.position = p
+	# L9 (FIX THE SHIT 6, founder 2026-12-17: "Why's he standing in the floor"): this set `position` only, so the figure's floor stayed the
+	# road's 0 and its sole-grounding pulled the door guard's boots 12 cm under the porch boards (y 0.12). It stands on the height it is
+	# given, as the hall's own doorman does (Ep2AuctionHouse._person: use_height + place).
+	folk.use_height = true
+	folk.place(p)
 	folk.face_point(at(CLAIM_S - 20.0))
 	folk.hold_clip("Idle")
 	return folk
