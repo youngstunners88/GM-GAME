@@ -37,3 +37,24 @@ role silhouettes, exact loop seams, the actual post-IK hand positions,
 cart braking, yaw, wheel travel, tip, route clearance, Reserve access, and
 independent auction arm contact. The visual check uses the live town scene
 at player eye height, not standalone model renders.
+
+## Follow-up: one visible job chain
+
+The first pass improved individual poses, but each worker still acted out
+an isolated loop. Now the cart stops facing a marked receiving tray. The
+same ore sample slides out, lands, rides the shovel, lands in the waiting
+pan, presses the beam balance down, and tips into the marked storage box.
+The ore is depicted as a small sample load for assay, not refinery output;
+this is ambient set dressing and does not award gameplay gold.
+The receiving tray and bench sit inside the same small working area,
+between the existing turn and fence. The old scale housing, fire tender,
+barrow route, Reserve and back-lot workers are retained. An arriving cart
+waits on its legs if the tray is full; the shovel and scale hands only
+work when their input container has ore. No new tutorial or player action.
+
+`stockpile_ore_flow.gd` owns the few shared rock meshes and tracks each batch
+against one container or flight at a time. The regression echoes the
+per-stage distances and follows one actual batch from cart to storage;
+existing collision and pose checks remain in the gate. For visual review,
+run `res://tools/ep2_shots/stockpile_ore_flow_shot.tscn` at fixed 30 fps
+with an output directory after `--` in the Compatibility renderer.

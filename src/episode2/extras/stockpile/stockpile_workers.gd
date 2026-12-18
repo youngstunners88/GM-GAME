@@ -7,6 +7,8 @@ const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 const MOTION := preload("res://src/episode2/extras/stockpile/stockpile_motion.gd")
 
+const FLOW := preload("res://src/episode2/extras/stockpile/stockpile_ore_flow.gd")
+
 const BODY_R := 0.42
 const BARROW_R := 0.5
 const DANGER_HOLD := 7.0
@@ -28,12 +30,12 @@ const LOAD_AT := 0
 const TIP_AT := 3
 ## [id, height, station (local x, z), work point (local), clip, tool]
 const STATIONS: Array = [
-	["sp_shovel_a", 1.78, Vector2(2.55, 5.15), Vector2(3.6, 6.0), "DepotShovel", "shovel"],
-	["sp_weigher", 1.70, Vector2(-3.2, 3.56), Vector2(-3.2, 2.25), "DepotScale", "scale"],
+	["sp_shovel_a", 1.78, Vector2(-2.04, 4.53), Vector2(-2.48, 5.72), "DepotShovel", "shovel"],
+	["sp_weigher", 1.70, Vector2(-1.18, 4.60), Vector2(-1.26, 5.65), "DepotScale", "scale"],
 	["sp_fire", 1.68, Vector2(-7.2, 2.75), Vector2(-6.05, 3.97), "DepotFire", "poker"],
 ]
 const BARROWS: Array = [["sp_barrow_a", 1.80, 0.0], ["sp_barrow_b", 1.76, 0.5]]      # [id, height, start phase along the loop]
-const HEAP := Vector2(3.6, 6.0)
+const INBOUND := Vector2(-2.48, 5.72)
 const CRATES: Array = [Vector2(4.95, 5.0), Vector2(2.35, 7.0)]
 
 class Worker:
@@ -46,6 +48,8 @@ class Worker:
 	var job_frame: Transform3D = Transform3D.IDENTITY
 	var work_weight: float = 0.0
 	var phase: float = 0.0
+	var shift: bool = false
+	var beat: int = 0
 	var pace: float = 0.0
 	var grip_side: Dictionary = {}
 	var support: float = 1.28
@@ -73,6 +77,15 @@ class Worker:
 	var shoulder_h: float = 1.4                  # his shoulder joint above his feet, and his arm's reach (from his own rest pose)
 	var reach: float = 0.55
 
+var flow: Node3D
+var receiving: Node3D
+var blade_pocket: Node3D
+var pan_pocket: Node3D
+var storage: Node3D
+var feed_pos: Vector3
+var weigh_pos: Vector3
+var crate_pos: Vector3
+var scale_beam: Node3D
 var workers: Array = []
 var circles: Array = []                          # every live circle this node owns (all also in the town's props list)
 var _loop: PackedVector3Array = PackedVector3Array()
@@ -95,13 +108,7 @@ func build(props: Array, town: Node = null) -> int:
 		return 0
 	_build_loop()
 	var kit: Node3D = (load(SITE.KIT) as PackedScene).instantiate() as Node3D if ResourceLoader.exists(SITE.KIT) else null
-	if kit != null:
-		var heap: Node3D = _copy(kit, "NuggetHeap")
-		if heap != null:
-			heap.position = _w(HEAP)
-			heap.rotation.y = 0.7
-			add_child(heap)
-		props.append([_xz(_w(HEAP)), 0.75])
+	_build_ore_stations(props)
 	for c in CRATES:
 		var cr: Node3D = Ep2GoldTown._glb(self, Ep2GoldTown.CRATE, _w(c), float(c.x), 1.0)
 		if cr != null:
@@ -117,7 +124,7 @@ func build(props: Array, town: Node = null) -> int:
 		w.clip = str(row[4])
 		MOTION.install(w.folk, w.clip)
 		w.folk.hold_clip(w.clip)
-		w.phase = [0.08, 0.46, 0.24][workers.size() - 1]
+		w.phase = .24 if w.clip == "DepotFire" else 0.0
 		w.folk.anim_player().seek(w.phase * float(MOTION.CLIPS[w.clip]), true)
 		w.job_frame = Transform3D(Basis(Vector3.UP, w.folk.facing), w.folk.position)
 		w.ik = _working_arms(w.folk)
@@ -131,8 +138,10 @@ func build(props: Array, town: Node = null) -> int:
 			add_child(w.tool)
 			w.stowed = _tool_pose(w.job_frame * Vector3(-.38, .02, .40), (w.job_frame.basis * Vector3(.16, 1, -.08)).normalized(), w.job_frame.basis.x)
 			if w.clip == "DepotScale":
-				# Set it beside the balance (top of the existing scale housing).
-				w.stowed = w.job_frame * Transform3D(Basis.IDENTITY, Vector3(-.06, .40, .76))
+				w.stowed = Transform3D(w.job_frame.basis, feed_pos)
+				pan_pocket = flow.make_pocket("PanPocket", w.tool, Vector3(0., .018, 0.))
+			elif w.clip == "DepotShovel":
+				blade_pocket = flow.make_pocket("BladePocket", w.tool, Vector3(0., .16, .046))
 			w.tool.global_transform = w.stowed
 
 	for row in BARROWS:
@@ -147,7 +156,12 @@ func build(props: Array, town: Node = null) -> int:
 		if w.barrow != null:
 			add_child(w.barrow)
 			w.wheel = w.barrow.find_child("Wheel", true, false) as Node3D
-			w.load_node = w.barrow.find_child("Load", true, false) as Node3D
+			var rubble: Node3D = w.barrow.find_child("Load", true, false) as Node3D
+			if rubble != null:
+				rubble.hide()
+			w.load_node = flow.make_pocket("CartPocket", w.barrow, Vector3(0., .15, -.57))
+			if w.loaded:
+				flow.load_cart(w.load_node)
 			for g in ["Grip_L", "Grip_R"]:
 				w.grips.append(w.barrow.find_child(g, true, false))
 			w.ik = _working_arms(w.folk)
@@ -211,6 +225,8 @@ func _process(delta: float) -> void:
 		else:
 			_step_station(w, delta)
 		w.circle[0] = Vector2(w.folk.position.x, w.folk.position.z)
+	if flow != null:
+		flow.step(delta)
 	_step_reserve()
 
 
@@ -228,13 +244,25 @@ func _step_barrow(w: Worker, delta: float) -> void:
 		if w.lift < .29:
 			w.folk.face_point(w.danger)
 	elif w.hold > 0.0:
-		w.hold = maxf(0.0, w.hold - delta)
-		if w.unloading and w.hold < TIP_HOLD - .71:
-			w.loaded = false
-		elif not w.unloading and w.hold < LOAD_HOLD * .55:
+		# Rest the shafts on their legs if the tray is backed up. Resume the
+		# same load when the shoveler clears a pocket, rather than dumping twice.
+		var backed_up: bool = w.unloading and w.loaded and not flow.can_receive()
+		if not backed_up:
+			w.hold = maxf(0.0, w.hold - delta)
+		if w.unloading and w.loaded and w.hold < TIP_HOLD - .71:
+			var lip: Transform3D = w.barrow.global_transform * Transform3D(Basis.IDENTITY, Vector3(0., .32, .035))
+			if flow.cart_to_tray(w.load_node, lip, receiving):
+				w.loaded = false
+			else:
+				w.hold = TIP_HOLD - .71
+		elif not w.unloading and not w.loaded and w.hold < LOAD_HOLD * .55:
+			flow.load_cart(w.load_node)
 			w.loaded = true
 	else:
-		w.folk.face_point(_at(w.s + LEAD))
+		# Approach the receiving tray straight. Only look through the bend once
+		# the cart has emptied and pulled away.
+		var look: float = minf(LEAD, maxf(.03, _tip_s() - w.s)) if w.s < _tip_s() - .001 else LEAD
+		w.folk.face_point(_at(w.s + look))
 	var heading_error: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
 	var blocked: bool = _blocked(w, _at(w.s + LEAD + .9))
 	var goal: float = 0.0
@@ -254,7 +282,7 @@ func _step_barrow(w: Worker, delta: float) -> void:
 	var holding: bool = w.alert_t <= 0.0 and w.hold <= 0.0
 	var desired_lift: float = _lift_for(w)
 	var want_lift: float = desired_lift if holding else 0.0
-	if w.alert_t <= 0.0 and w.unloading and w.hold > 0.0:
+	if w.alert_t <= 0.0 and w.unloading and w.hold > 0.0 and (not w.loaded or flow.can_receive()):
 		var elapsed: float = TIP_HOLD - w.hold
 		var tip: float = smoothstep(0., .64, elapsed) * (1.0 - smoothstep(.79, 1.60, elapsed))
 		want_lift = desired_lift * (1.0 - smoothstep(.88, 1.82, elapsed)) + tip * .19
@@ -358,6 +386,16 @@ func _blocked(w: Worker, nose: Vector3) -> bool:
 ## Frozen neutral feet, eased weight shifts, and fixed physical contacts.
 func _step_station(w: Worker, delta: float) -> void:
 	var alarm: bool = w.alert_t > 0.0
+	var ap: AnimationPlayer = w.folk.anim_player()
+	if not alarm and not w.shift:
+		if w.clip == "DepotShovel":
+			w.shift = flow.waiting("receiving") > 0 and flow.waiting("pan") == 0 and flow.inbound("pan") == 0
+		elif w.clip == "DepotScale":
+			w.shift = flow.waiting("pan") > 0
+		if w.shift:
+			w.phase = 0.0
+			w.beat = 0
+	var active: bool = w.shift or w.clip == "DepotFire"
 	if alarm:
 		w.alert_t -= delta
 		if w.work_weight < .62:
@@ -365,13 +403,21 @@ func _step_station(w: Worker, delta: float) -> void:
 			w.folk.hold_clip("DepotRest")
 	else:
 		w.folk.face_point(w.work)
-		w.folk.hold_clip(w.clip)
+		if active and ap.current_animation != w.clip:
+			w.folk.hold_clip(w.clip)
+			ap.seek(w.phase * float(MOTION.CLIPS[w.clip]), true)
+		elif not active:
+			w.folk.hold_clip("DepotRest")
 	var heading: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
-	w.work_weight = move_toward(w.work_weight, 0.0 if alarm or heading > .35 else 1.0, delta * 1.55)
+	w.work_weight = move_toward(w.work_weight, 0.0 if alarm or heading > .35 or not active else 1.0, delta * 1.55)
 	w.folk.step(delta)
-	var ap: AnimationPlayer = w.folk.anim_player()
-	if ap.current_animation == w.clip:
+	if ap.current_animation == w.clip and not alarm:
+		var prev: float = w.phase
 		w.phase = fposmod(ap.current_animation_position / float(MOTION.CLIPS[w.clip]), 1.0)
+		if w.shift and prev > .90 and w.phase < .10:
+			w.shift = false
+			w.phase = 0.0
+			w.folk.hold_clip("DepotRest")
 	var p: float = w.phase
 	var weight: float = smoothstep(0.0, 1.0, w.work_weight)
 	var frame: Transform3D = w.job_frame
@@ -393,15 +439,31 @@ func _step_station(w: Worker, delta: float) -> void:
 			var on_shaft: float = (left - work_pose.origin).dot(work_pose.basis.y)
 			w.support = move_toward(w.support, clampf(on_shaft, 1.16, 1.39), delta * .26)
 			_reach(w.ik.get("Left"), w.tool.global_transform * Vector3(0, w.support, 0), weight)
+			if not alarm and w.shift and weight > .94:
+				if w.beat == 0 and p >= .31 and flow.pickup(blade_pocket):
+					w.beat = 1
+				if w.beat == 1 and p >= .64 and flow.to_pan(pan_pocket):
+					w.beat = 2
 		"DepotScale":
-			# Lift a shallow ore pan, examine the sample, then ease it back.
-			var examine: float = smoothstep(.12, .32, p) * (1.0 - smoothstep(.55, .80, p))
-			var center: Vector3 = Vector3(-.015, 1.02, .28).lerp(Vector3(-.04, 1.15, .40), examine)
-			var pose: Transform3D = frame * Transform3D(Basis(Vector3.RIGHT, -.14 * examine), center)
+			# Take the pan from the loading shelf, hold it on the balance,
+			# then tip the weighed sample into the open box on his other side.
+			var onto: float = smoothstep(.08, .32, p)
+			var off: float = smoothstep(.54, .70, p)
+			var home: float = smoothstep(.82, .99, p)
+			var carry: Vector3 = feed_pos.lerp(weigh_pos, onto).lerp(crate_pos, off).lerp(feed_pos, home)
+			var on_balance: float = smoothstep(.27, .36, p) * (1.0 - smoothstep(.51, .64, p)) * weight
+			if scale_beam != null:
+				scale_beam.rotation.z = lerpf(scale_beam.rotation.z, .14 * on_balance, 1.0 - exp(-delta * 10.))
+				carry.y -= .02 * on_balance
+			carry.y += .15 * sin(onto * PI) + .17 * sin(off * PI) + .14 * sin(home * PI)
+			var tip_pan: float = smoothstep(.64, .74, p) * (1.0 - smoothstep(.79, .91, p))
+			var pose: Transform3D = Transform3D(frame.basis * Basis(Vector3.BACK, -tip_pan * .58), carry)
 			w.tool.global_transform = w.stowed.interpolate_with(pose, weight)
 			for side in ["Left", "Right"]:
-				var x: float = .185 if side == "Left" else -.185
+				var x: float = .165 if side == "Left" else -.165
 				_reach(w.ik.get(side), w.tool.global_transform * Vector3(x, .01, -.02), weight)
+			if not alarm and w.shift and w.beat == 0 and p >= .75 and weight > .94 and flow.to_storage(storage):
+				w.beat = 1
 		"DepotFire":
 			var stir: float = smoothstep(.12, .28, p) * (1.0 - smoothstep(.56, .83, p))
 			var hand: Vector3 = frame * Vector3(-.18 - .03 * stir, 1.16 - .07 * stir, .25 + .095 * stir)
@@ -429,23 +491,90 @@ func _tool_pose(origin: Vector3, up: Vector3, across: Vector3) -> Transform3D:
 	var x: Vector3 = (across - up * up.dot(across)).normalized()
 	return Transform3D(Basis(x, up, x.cross(up)), origin)
 
+func _build_ore_stations(props: Array) -> void:
+	flow = FLOW.new()
+	flow.name = "TrackedOreBatches"
+	add_child(flow)
+	var wood := Ep2GoldTown._tex_mat("", Color("#bb9871"), .86, Ep2GoldTown.PLANK_TEX)
+	wood.uv1_triplanar = true
+	wood.uv1_scale = Vector3.ONE * 1.55
+	var iron := _work_material("#484038")
+	var bronze := _work_material("#8e693d")
+	var source := Node3D.new()
+	source.name = "ReceivingTray"
+	add_child(source)
+	source.global_transform = Transform3D(SITE.xform().basis, _w(INBOUND))
+	_tray(source, Vector3(0., .13, 0.), Vector3(.64, .16, .51), wood, iron)
+	receiving = flow.make_pocket("ReceivingPocket", source, Vector3(0., .18, 0.))
+	flow.seed(receiving)
+	props.append([_xz(source.global_position), .28])
+	var stand := Node3D.new()
+	stand.name = "AssayBench"
+	add_child(stand)
+	var facing: Vector3 = (_w(Vector2(-1.26, 5.65)) - _w(Vector2(-1.18, 4.60))).normalized()
+	var basis := Basis(Vector3.UP, atan2(facing.x, facing.z))
+	var origin: Vector3 = _w(Vector2(-1.18, 4.60))
+	stand.global_transform = Transform3D(basis, origin)
+	var feed := Vector3(-.16, 1.055, .28)
+	var weigh := Vector3(.015, 1.075, .39)
+	var bin := Vector3(.22, 1.075, .27)
+	feed_pos = stand.global_transform * feed
+	weigh_pos = stand.global_transform * weigh
+	crate_pos = stand.global_transform * bin
+	_box_piece(stand, Vector3(.00, .91, .45), Vector3(.84, .08, .45), wood)
+	for x in [-.37, .37]:
+		_box_piece(stand, Vector3(x, .45, .61), Vector3(.085, .85, .15), wood)
+	_box_piece(stand, Vector3(-.16, 1.00, .28), Vector3(.38, .075, .27), wood)
+	# Old-style beam and scale pan under the assay pan, not a UI prompt.
+	_box_piece(stand, Vector3(.17, 1.12, .51), Vector3(.048, .34, .052), iron)
+	scale_beam = flow.make_pocket("BalanceBeam", stand, Vector3(.17, 1.28, .44))
+	_box_piece(scale_beam, Vector3.ZERO, Vector3(.39, .035, .041), bronze)
+	_box_piece(scale_beam, Vector3(-.155, -.102, -.050), Vector3(.024, .20, .023), bronze)
+	_box_piece(scale_beam, Vector3(.155, -.084, 0.), Vector3(.021, .16, .023), bronze)
+	_box_piece(scale_beam, Vector3(.155, -.16, 0.), Vector3(.088, .089, .087), iron)
+	_box_piece(scale_beam, Vector3(-.155, -.231, -.05), Vector3(.32, .025, .21), iron)
+	_tray(stand, Vector3(.27, .91, .24), Vector3(.35, .14, .30), wood, iron)
+	storage = flow.make_pocket("StoragePocket", stand, Vector3(.27, .96, .24))
+	_tag(source, "ORE IN", Vector3(0., .25, .272), wood)
+	_tag(stand, "WEIGHED", Vector3(.27, .948, .393), wood)
+
+func _work_material(tint: String) -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(tint)
+	mat.roughness = .83
+	return mat
+
+func _tray(root: Node3D, p: Vector3, size: Vector3, wood: Material, iron: Material) -> void:
+	_box_piece(root, p, Vector3(size.x, .038, size.z), wood)
+	for side in [-1., 1.]:
+		_box_piece(root, p + Vector3(side * size.x * .5, size.y * .5, 0.), Vector3(.030, size.y, size.z), wood)
+		_box_piece(root, p + Vector3(0., size.y * .5, side * size.z * .5), Vector3(size.x, size.y, .030), wood)
+		_box_piece(root, p + Vector3(side * size.x * .43, .031, 0.), Vector3(.037, .052, size.z), iron)
+
+func _tag(root: Node3D, words: String, at: Vector3, wood: Material) -> void:
+	_box_piece(root, at, Vector3(.31, .095, .014), wood)
+	var label := Label3D.new()
+	label.text = words
+	label.font = load(SITE.HEADER_FONT)
+	label.font_size = 24
+	label.pixel_size = .0018
+	label.outline_size = 2
+	label.modulate = Color("#eedab2")
+	label.double_sided = false
+	root.add_child(label)
+	label.position = at + Vector3(0., 0., .007)
+
 func _assay_pan() -> Node3D:
 	var root := Node3D.new()
 	root.name = "OreAssayPan"
 	var iron := StandardMaterial3D.new()
 	iron.albedo_color = Color("#695142")
 	iron.roughness = .75
-	_box_piece(root, Vector3.ZERO, Vector3(.34, .024, .21), iron)
+	_box_piece(root, Vector3.ZERO, Vector3(.31, .024, .21), iron)
 	for side in [-1.0, 1.0]:
-		_box_piece(root, Vector3(side * .174, .028, 0), Vector3(.026, .05, .23), iron)
-		_box_piece(root, Vector3(side * .205, .009, -.02), Vector3(.048, .020, .078), iron)
-		_box_piece(root, Vector3(0, .028, side * .112), Vector3(.35, .05, .021), iron)
-	var ore := StandardMaterial3D.new()
-	ore.albedo_color = Color("#c49a58")
-	ore.roughness = .68
-	for bit in [Vector3(-.07, .034, .018), Vector3(.04, .027, -.033), Vector3(.09, .030, .050)]:
-		var chip: MeshInstance3D = _box_piece(root, bit, Vector3(.038, .029, .032), ore)
-		chip.rotation = Vector3(bit.x * 14., bit.z * 31., .22)
+		_box_piece(root, Vector3(side * .159, .028, 0), Vector3(.026, .05, .23), iron)
+		_box_piece(root, Vector3(side * .179, .009, -.02), Vector3(.048, .020, .078), iron)
+		_box_piece(root, Vector3(0, .028, side * .112), Vector3(.32, .05, .021), iron)
 	return root
 
 func _box_piece(root: Node3D, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:

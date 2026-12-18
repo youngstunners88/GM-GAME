@@ -71,16 +71,26 @@ func _ready() -> void:
 	if sp == null or sp.workers.is_empty():
 		_done(town)
 		return
-	# polish 2026-11-25: the earth under the nugget heap is the town's own ground (not the kit's flat pale SP_Dirt that read as a dish)
-	var dirt: MeshInstance3D = sp.find_child("Heap_Dirt", true, false) as MeshInstance3D
-	check("the nugget heap sits on the town's own dug earth, not a pale plate", dirt != null and dirt.get_surface_override_material(0) == SITE.heap_dirt()
-		and SITE.heap_dirt().albedo_texture != null)
+	var receipt: Node = sp.find_child("ReceivingTray", true, false)
+	check("a marked receiving tray replaces the disconnected decorative heap", receipt != null and sp.receiving.get_parent() == receipt
+		and sp.find_child("NuggetHeap", true, false) == null)
+	var deliveries: Dictionary = {}
+	for w in sp.workers:
+		if w.load_node != null:
+			for batch in w.load_node.get_children():
+				deliveries[batch.get_meta("ore_batch")] = ["cart"]
+	var jumps: Dictionary = {}
+	sp.flow.handoff.connect(func(id: int, stage: String, distance: float) -> void:
+		if not deliveries.has(id): deliveries[id] = []
+		(deliveries[id] as Array).append(stage)
+		jumps[stage] = maxf(jumps.get(stage, 0.), distance))
 	sp.set_process(false)                                   # the test steps it, at a fixed 30 fps
 	_test_wardrobe_and_clip_seams(sp)
 	_test_placement(town)
 	_test_clearances(town, sp)
 	await _test_barrows(town, sp)
 	await _test_work_contact(sp)
+	_test_ore_flow(sp, deliveries, jumps)
 	await _test_danger(sp)
 	_test_reserve(town, sp)
 	_test_walk_round(town)
@@ -130,6 +140,7 @@ func _test_work_contact(sp: Node) -> void:
 		readings[w.id] = data
 		var cb := func() -> void:
 			if w.work_weight < .999:
+				data.last = Transform3D.IDENTITY
 				return
 			for key in w.ik:
 				var ik: Ep2ArmIK = w.ik[key]
@@ -143,7 +154,7 @@ func _test_work_contact(sp: Node) -> void:
 					data.side = key
 					data.phase = w.phase
 					data.shortfall = ik.shortfall
-			if w.tool != null and data.frames > 0:
+			if w.tool != null and data.last != Transform3D.IDENTITY:
 				var now: Transform3D = w.tool.global_transform
 				var last: Transform3D = data.last
 				data.axis = maxf(data.axis, rad_to_deg(now.basis.y.angle_to(last.basis.y)))
@@ -158,7 +169,11 @@ func _test_work_contact(sp: Node) -> void:
 		var ap: AnimationPlayer = pair[0].folk.anim_player()
 		poses.append([ap, ap.callback_mode_process])
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for tick in 480:
+	# Supply one real batch when the cart is still coming around the lane,
+	# then sample the whole physical handoff instead of counting idle frames.
+	if sp.flow.waiting("receiving") == 0 and sp.flow.can_receive():
+		sp.flow.seed(sp.receiving)
+	for tick in 1020:
 		for pair in poses:
 			(pair[0] as AnimationPlayer).advance(1.0 / 60.0)
 		sp._process(1.0 / 60.0)
@@ -170,8 +185,29 @@ func _test_work_contact(sp: Node) -> void:
 		(w.ik["Right"] as Ep2ArmIK).modification_processed.disconnect(pair[1])
 		var d: Dictionary = readings[w.id]
 		check("%s: unbroken smooth work over a full loop" % w.id,
-			d.frames > 430 and d.axis < 4.0 and d.swept < .06, "%d frames; max %.1f° and %.1f cm per step" % [d.frames, d.axis, d.swept * 100.])
+			d.frames > 260 and d.axis < 4.0 and d.swept < .06, "%d frames; max %.1f° and %.1f cm per step" % [d.frames, d.axis, d.swept * 100.])
 		check("%s: reaches the work/tool with no big gap" % w.id, d.gap < .095, "max %.1f cm (%s, phase %.2f, %.1f cm short)" % [d.gap * 100., d.get("side", ""), d.get("phase", 0.), d.get("shortfall", 0.) * 100.])
+
+
+func _test_ore_flow(sp: Node, deliveries: Dictionary, jumps: Dictionary) -> void:
+	var full: int = 0
+	var repeated: int = 0
+	var order: Array = sp.flow.STAGES
+	for id in deliveries:
+		var steps: Array = deliveries[id]
+		if steps == order:
+			full += 1
+		for i in range(1, steps.size()):
+			if order.find(steps[i]) != order.find(steps[i-1]) + 1:
+				repeated += 1
+	check("the SAME ore batch arrives by cart and goes through tray, shovel, pan and storage", full >= 1 and repeated == 0,
+		"%d full cart batches; %d repeated or skipped steps" % [full, repeated])
+	check("visible ore takes short, local handoffs", jumps.get("receiving", 9.) < .95 and jumps.get("blade", 9.) < .70
+		and jumps.get("pan", 9.) < 1.32 and jumps.get("stored", 9.) < .52, str(jumps))
+	check("the storage box visibly contains weighed ore", sp.storage.get_child_count() > 0 and sp.flow.stored >= 1, str(sp.flow.totals))
+	check("no ore batch vanishes or duplicates between stations", sp.flow.accounted_for())
+	var scale: Node = sp.scale_beam
+	check("the balance and its load are physical props, not a UI prompt", scale is Node3D and scale.get_child_count() >= 4)
 
 
 ## New Fixes C3 (founder 2026-11-29: "We need to be able to walk around the entire Reserve building"). Lil Blunt walks a closed loop
