@@ -67,14 +67,10 @@ func cart_to_tray(pocket: Node3D, lip: Transform3D, receiving: Node3D) -> bool:
 	return true
 
 func pickup(blade: Node3D) -> bool:
-	if waiting("receiving") == 0 or waiting("blade") != 0:
+	if waiting("receiving") == 0 or waiting("blade") != 0 or inbound("blade") != 0:
 		return false
-	var k: Node3D = _take("receiving")
-	# The shovel is already in the pile at this contact frame.
-	var travel: float = k.global_position.distance_to(blade.global_position)
-	_land(k, blade, "blade")
-	totals.blade += 1
-	handoff.emit(k.get_meta("ore_batch"), "blade", travel)
+	# Ore slides up from the pile onto the blade while the worker lifts.
+	_transfer(_take("receiving"), "blade", blade, .18, .036)
 	return true
 
 func to_pan(pan: Node3D) -> bool:
