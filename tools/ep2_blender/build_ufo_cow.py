@@ -20,6 +20,7 @@ import math
 import os
 
 import bpy
+import sys
 import bmesh
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -261,5 +262,8 @@ def export(name):
     print("wrote", path, os.path.getsize(path), "bytes")
 
 
-build_cow()
+# L3 (2026-12-17 "the cow is trash"): ranch_cow.glb is now the rigged Meshy Holstein from rig_meshy_cow.py. Never rebuild the
+# box cow over it; pass --old-cow only to look at the retired one.
+if "--old-cow" in sys.argv:
+    build_cow()
 build_saucer()
