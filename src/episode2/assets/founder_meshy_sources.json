@@ -75,5 +75,13 @@
   "edit": "Meshy Uranus-design replacement; normalized to 9 m diameter, belly y=-0.62",
   "retired": "procedural saucer from tools/ep2_blender/build_ufo_cow.py (now only with --old-saucer)",
   "path": "src/episode2/extras/ufo/flying_saucer.glb (streamed extras pack; textures import lossy q0.85)"
+ },
+ "extras/ufo/ranch_cow.glb": {
+  "made_by": "Claude, L3 FIX THE SHIT 6 (2026-12-18), founder approved the Meshy spend",
+  "task_preview": "01a28881-e654-7766-b375-68a2b5ac1e48",
+  "task_refine": "01a28883-7712-7365-8870-7c7a1c5158b3",
+  "rejected": "01a2887e-c35c-753f-aafc-e141a5d0e0d3 (head baked turned 90 deg to the camera: cannot rig straight)",
+  "credits": 60,
+  "edit": "tools/ep2_blender/rig_meshy_cow.py: faced +X, 1.60 m, 22-bone quadruped skeleton + region-gated weights; shrink_glb --max 1024 --aux-max 256"
  }
 }

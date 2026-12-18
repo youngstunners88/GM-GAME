@@ -26,14 +26,20 @@ extends Node3D
 ## slowly to search it, and calls a long mournful moo every so often (cow_moo_friend). She is still there on a revisit (the save flag
 ## only removes the taken cow and the saucer).
 ##
-## The cow is from tools/ep2_blender/build_ufo_cow.py. The saucer (2026-12-18) is the founder's "URANUS" design built in Meshy
+## The cow is the rigged Meshy Holstein (tools/ep2_blender/rig_meshy_cow.py). The saucer (2026-12-18) is the founder's "URANUS" design built in Meshy
 ## (artifacts/founder-art/references/ufo_uranus_design.png; provenance in src/episode2/assets/founder_meshy_sources.json),
 ## normalized by tools/ep2_blender/normalize_meshy_ufo.py to the same contract: 9 m across, +Y up, beam axis at x=z=0, belly
 ## at y=-0.62. Sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
 ## (the recorded moos). The room drives `step()` from its _tick.
 
+## L3 (2026-12-18): the rigged Meshy Holstein lives in the streamed extras pack (the main pack had no room); the old box cow stays in
+## the main pack as the stand-in until the pack has mounted (Ep2Extras rule: never a missing cow).
+const COW_RIGGED := "res://src/episode2/extras/ufo/ranch_cow.glb"
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
-const SAUCER_MODEL := "res://src/episode2/extras/ufo/flying_saucer.glb"   # streamed in ep2_extras.pck: index.pck has no room for it
+## The founder's URANUS saucer (Meshy, 2026-12-18) is streamed in ep2_extras.pck (the main pack has no room for it); the old
+## procedural saucer stays in the main pack as the stand-in until the pack has mounted (same rule as the cow: never a missing saucer).
+const SAUCER_MODEL := "res://src/episode2/extras/ufo/flying_saucer.glb"
+const SAUCER_STANDIN := "res://src/episode2/assets/ufo/flying_saucer.glb"
 const SND := "res://src/episode2/assets/ufo/"
 
 ## Where she grazes, in the town room's frame: on her pasture WEST of the road between Dude's ranch and the town, north of the paddock
@@ -59,7 +65,7 @@ const T_CLOSE := 0.5
 const T_ZIP := 1.2
 const TOTAL := T_ARRIVE + T_BEAM + T_LIFT + T_CLOSE + T_ZIP
 const SHRINK_S := 0.55                      # the last part of the lift: drawn into the emitter
-const COW_TALL := 1.62                      # hooves to horn tips (ranch_cow.glb)
+const COW_TALL := 1.60                      # hooves to horn tips (ranch_cow.glb, the Meshy Holstein: rig_meshy_cow.py TALL)
 const COW_SOLID_R := 1.2                    # her footprint for the room's walk collision while she stands there
 ## The friend who stays: 7 m south-west of her, farther from the road, side-on to it.
 const FRIEND_AT := Vector3(-20.0, 0.0, 1297.0)
@@ -95,9 +101,8 @@ var beam_light: OmniLight3D = null
 var cow_lift: float = 0.0                   # her height above the ground, read by the gate
 var _graze_t: float = 0.0
 var _moo_cd: float = 4.0
-var _legs: Array = []
-var _head: Node3D = null
-var _tail: Node3D = null
+var _rig: Ep2CowRig = null                  # L3: her skeleton (neck, ears, tail, legs) - see Ep2CowRig
+var _dt: float = 0.0
 var _beam_mat: StandardMaterial3D = null
 var _glow_mat: StandardMaterial3D = null
 var _hum: AudioStreamPlayer3D = null
@@ -108,8 +113,8 @@ var _moo_up_stream: AudioStream = null
 var _lamps: Array = []
 var friend: Node3D = null                   # the cow who stays and watches the sky (K4)
 var friend_state: String = "grazing"        # grazing -> startled -> watching
-var _friend_head: Node3D = null
-var _friend_tail: Node3D = null
+var friend_rig: Ep2CowRig = null            # L3: the friend's skeleton; the gate reads friend_rig.head_pitch
+var _friend_call_t: float = 99.0            # s since her last call (she stretches her neck up as she moos)
 var _friend_t: float = 0.0
 var _friend_call_cd: float = 3.0
 var _friend_moo: AudioStreamPlayer3D = null
@@ -148,24 +153,18 @@ func build() -> void:
 		state = "done"
 		set_process(friend != null)
 		return
-	cow = _instance(COW_MODEL, "RanchCow")
+	cow = _instance(cow_model(), "RanchCow")
 	if cow == null:
 		state = "done"                      # no model, no gag: never a floating stand-in
 		return
 	cow.rotation.y = COW_YAW
-	_legs = []
-	for leg_name in ["Leg_FL", "Leg_FR", "Leg_BL", "Leg_BR"]:
-		var leg: Node3D = cow.find_child(leg_name, true, false) as Node3D
-		if leg != null:
-			_legs.append(leg)
-	_head = cow.find_child("Head", true, false) as Node3D
-	_tail = cow.find_child("Tail", true, false) as Node3D
+	_rig = Ep2CowRig.attach(cow, 0.0)
 	if preview:
 		_moo = _voice("CowMoo", load(SND + "cow_moo.ogg") as AudioStream, 9.0, 3.0)
 		state = "grazing"
 		set_process(true)
 		return
-	saucer = _instance(SAUCER_MODEL, "FlyingSaucer")
+	saucer = _instance(SAUCER_MODEL if Ep2Extras.has(SAUCER_MODEL) else SAUCER_STANDIN, "FlyingSaucer")
 	if saucer != null:
 		saucer.visible = false
 		saucer.scale = Vector3.ONE * SAUCER_SCALE
@@ -239,10 +238,11 @@ func step(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 
 func _tick_graze(delta: float, listener_pos: Vector3) -> void:
 	_graze_t += delta
-	if _head != null:
-		_head.rotation.z = -0.55 + 0.12 * sin(_graze_t * 1.3) + 0.05 * sin(_graze_t * 4.1)   # head down, cropping
-	if _tail != null:
-		_tail.rotation.x = 0.35 * sin(_graze_t * 2.2)
+	if _rig != null:
+		_rig.graze(_graze_t)                # L3: head down cropping, bites, ear flicks, tail swishes, a hoof shifted now and then
+		_rig.commit(delta)
+	else:
+		_legacy_pose(cow, -0.55 + 0.12 * sin(_graze_t * 1.3), 0.35 * sin(_graze_t * 2.2))
 	_moo_cd -= delta
 	if _moo_cd <= 0.0:
 		_moo_cd = 9.0 + fmod(_graze_t * 7.31, 5.0)
@@ -251,6 +251,7 @@ func _tick_graze(delta: float, listener_pos: Vector3) -> void:
 
 
 func _tick_show(delta: float) -> void:
+	_dt = delta
 	var hover := Vector3(0.0, HOVER_Y, 0.0)
 	var t_beam: float = T_ARRIVE
 	var t_lift: float = t_beam + T_BEAM
@@ -291,6 +292,9 @@ func _tick_show(delta: float) -> void:
 			cow_lift = 0.0
 			if t >= t_beam:
 				_struggle(t, 0.35)                                       # the light hits her: she startles on the spot
+			elif _rig != null:
+				_rig.alert(t, clampf(t / 0.8, 0.0, 1.0))                 # the hum and the shadow: her head comes up from the grass
+				_rig.commit(delta)
 		elif t < t_close:
 			var u: float = (t - t_lift) / T_LIFT
 			var rise: float = (BELLY_Y - COW_TALL) * _ease_in_out(u)      # her back just under the belly at the top
@@ -338,13 +342,11 @@ func _tick_show(delta: float) -> void:
 
 
 func _struggle(time: float, amount: float) -> void:
-	for i in _legs.size():
-		var leg: Node3D = _legs[i] as Node3D
-		leg.rotation.z = amount * 0.7 * sin(time * 11.0 + float(i) * 1.7)
-	if _head != null:
-		_head.rotation.z = amount * (0.35 + 0.3 * sin(time * 5.0))       # head up, tossing
-	if _tail != null:
-		_tail.rotation.x = amount * 0.8 * sin(time * 9.0)
+	if _rig != null:
+		_rig.struggle(time, amount)         # legs kicking at nothing, head tossing, tail thrashing
+		_rig.commit(_dt)
+	else:
+		_legacy_pose(cow, amount * (0.35 + 0.3 * sin(time * 5.0)), amount * 0.8 * sin(time * 9.0))
 
 
 func _finish() -> void:
@@ -366,8 +368,7 @@ func _tick_preview(delta: float) -> void:
 		# the town's copy has played it: she is gone from here too, and her friend watches the sky (never a cow that comes back)
 		cow.queue_free()
 		cow = null
-		_head = null
-		_tail = null
+		_rig = null
 		state = "done"
 		if friend != null:
 			friend_state = "watching"
@@ -491,14 +492,13 @@ func _box(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Materi
 
 # --- the friend who stays (K4) --------------------------------------------------------------------------------------------------------
 func _build_friend(after: bool) -> void:
-	friend = _instance(COW_MODEL, "FriendCow")
+	friend = _instance(cow_model(), "FriendCow")
 	if friend == null:
 		return
 	# the node sits at COW_AT; the friend stands FRIEND_AT in the room's frame
 	friend.position = FRIEND_AT - COW_AT
 	friend.rotation.y = FRIEND_YAW
-	_friend_head = friend.find_child("Head", true, false) as Node3D
-	_friend_tail = friend.find_child("Tail", true, false) as Node3D
+	friend_rig = Ep2CowRig.attach(friend, 1.7)          # her own clock: never in step with the other cow
 	var call: AudioStream = load(SND + "cow_moo_friend.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo_friend.ogg") else null
 	if call == null:
 		call = load(SND + "cow_moo.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo.ogg") else null
@@ -515,12 +515,14 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 		return
 	_friend_t += delta
 	var ft: float = _friend_t
-	var head_up: float
+	_friend_call_t += delta
 	match friend_state:
 		"grazing":
-			head_up = -0.55 + 0.10 * sin(ft * 1.1 + 1.0)
+			if friend_rig != null:
+				friend_rig.graze(ft)
 		"startled":
-			head_up = lerpf(-0.55, 0.55, clampf(ft / 0.8, 0.0, 1.0))
+			if friend_rig != null:
+				friend_rig.alert(ft, clampf(ft / 0.8, 0.0, 1.0))
 			# she turns toward the light over her friend
 			var to_light: float = atan2(COW_AT.x - FRIEND_AT.x, COW_AT.z - FRIEND_AT.z) - PI * 0.5
 			friend.rotation.y = lerp_angle(friend.rotation.y, to_light, clampf(delta * 1.5, 0.0, 1.0))
@@ -529,12 +531,15 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 				_friend_t = 0.0
 				_friend_call_cd = 1.5
 		_:
-			head_up = 0.62 + 0.06 * sin(ft * 0.45)                  # nose to the sky
-			friend.rotation.y += delta * 0.12 * sin(ft * 0.21)      # slowly searching it
-	if _friend_head != null:
-		_friend_head.rotation.z = head_up
-	if _friend_tail != null:
-		_friend_tail.rotation.x = 0.3 * sin(ft * (2.2 if friend_state == "grazing" else 3.4))
+			if friend_rig != null:
+				# nose to the sky, slowly searching it; the neck stretches up as she calls
+				friend_rig.sky(ft, Ep2CowRig._pulse(_friend_call_t, 0.0, 1.6))
+			friend.rotation.y += delta * 0.12 * sin(ft * 0.21)      # slowly turning to search it
+	if friend_rig != null:
+		friend_rig.commit(delta)
+	else:
+		var hz: float = 0.62 if friend_state == "watching" else (0.0 if friend_state == "startled" else -0.55 + 0.1 * sin(ft * 1.1))
+		_legacy_pose(friend, hz, 0.3 * sin(ft * 2.6))
 	if friend_state == "watching" and _friend_moo != null:
 		_friend_call_cd -= delta
 		var near: bool = listener_pos == Vector3.INF or listener_pos.distance_to(FRIEND_AT) < 120.0
@@ -543,6 +548,7 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 			if near:
 				_friend_moo.play()
 				friend_call_count += 1
+				_friend_call_t = 0.0
 
 
 # --- building -------------------------------------------------------------------------------------------------------------------------
@@ -610,6 +616,23 @@ func _set_beam(open: float) -> void:
 	_glow_mat.albedo_color.a = 0.5 * open * shimmer
 	ground_glow.scale = Vector3(open, 1.0, open)
 	beam_light.light_energy = 2.2 * open
+
+
+## The rigged Holstein once the extras pack is mounted (always in the editor, tests and desktop), else the old cow.
+static func cow_model() -> String:
+	return COW_RIGGED if Ep2Extras.has(COW_RIGGED) else COW_MODEL
+
+
+## The stand-in box cow (no skeleton) only nods her Head node and swings her Tail node, as before L3.
+static func _legacy_pose(cow_node: Node3D, head_z: float, tail_x: float) -> void:
+	if cow_node == null:
+		return
+	var h: Node3D = cow_node.find_child("Head", true, false) as Node3D
+	var tl: Node3D = cow_node.find_child("Tail", true, false) as Node3D
+	if h != null:
+		h.rotation.z = head_z
+	if tl != null:
+		tl.rotation.x = tail_x
 
 
 func _instance(path: String, label: String) -> Node3D:

@@ -15,7 +15,7 @@ Writes
                                            white socks, ~2.2 m long. The game uses the same model for the friend who stays behind.
                                            Head along Blender +X (Godot +X). Separate nodes with their origins at the joint so the
                                            game can animate the struggle without a rig: Leg_FL/FR/BL/BR (hip), Head (neck), Tail (root).
-  (retired, --old-saucer only) src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
+  (--old-saucer only; now just the stand-in until ep2_extras.pck mounts) src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
                                            12 emissive rim lights (node "RimLights") and an emissive underside emitter (node "Emitter").
 
 The beam is NOT here: the game draws it (a translucent additive cone) so it can open, pulse and close.
@@ -266,7 +266,10 @@ def export(name):
     print("wrote", path, os.path.getsize(path), "bytes")
 
 
-build_cow()
+# L3 (2026-12-17 "the cow is trash"): ranch_cow.glb is now the rigged Meshy Holstein from rig_meshy_cow.py. Never rebuild the
+# box cow over it; pass --old-cow only to look at the retired one.
+if "--old-cow" in sys.argv:
+    build_cow()
 # The procedural saucer is retired (Meshy "URANUS" saucer since 2026-12-18); it would overwrite flying_saucer.glb.
-if "--old-saucer" in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []):
+if "--old-saucer" in sys.argv:
     build_saucer()
