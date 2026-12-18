@@ -941,9 +941,8 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		["Bldg_A", "Gen_FloorGoods", Vector3(-1.88, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Desk", Vector3(-1.4, 0.0, -5.4), 0.0], ["Bldg_B", "Hotel_Stairs", Vector3(2.95, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Lounge", Vector3(-2.3, 0.0, -2.1), PI * 0.5],
-		# FIX THE SHIT 4 J4: the Grand Hotel (Bldg_F) - the same desk, stair and lounge (its upper floor is the building's own
-		# storey, laid by Ep2GrandHotel.build, not a fitting)
-		["Bldg_F", "Hotel_Desk", Ep2GrandHotel.DESK_AT, 0.0], ["Bldg_F", "Hotel_Stairs", Ep2GrandHotel.STAIR_AT, 0.0],
+		# Bldg_F shares the desk and lounge only; Ep2GrandHotel owns its matching stair and upper landing.
+		["Bldg_F", "Hotel_Desk", Ep2GrandHotel.DESK_AT, 0.0],
 		["Bldg_F", "Hotel_Lounge", Ep2GrandHotel.LOUNGE_AT, PI * 0.5],
 		["Bldg_C", "Assay_Counter", Vector3(0.0, 0.0, -3.8), 0.0], ["Bldg_C", "Assay_Furnace", Vector3(-1.85, 0.0, -6.7), 0.0],
 		["Bldg_C", "Assay_Shelves", Vector3(1.4, 0.0, -7.42), 0.0],
