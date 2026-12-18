@@ -49,11 +49,11 @@ still `in_progress` at 16:13 UTC. So image6 / image2's torn horse head may alrea
 
 | Id | Status | Commit | Proof |
 |---|---|---|---|
-| M1 | OPEN | - | - |
+| M1 | GATED (shipping) | c6bacdce | `docs/captures/fix-the-shit-7/m1/m1_board.jpg`, gate `EP2_M1_QUAD_POSTURE` 14 |
 | M2 | OPEN | - | - |
 | M3 | GATED (shipping) | c676670c | `docs/captures/fix-the-shit-7/m3/m3_board.jpg`, gate `EP2_RIDGE_WINCHESTERS` 9 |
-| M4 | OPEN | - | - |
+| M4 | GATED (shipping) | 8f8551de | `docs/captures/fix-the-shit-7/m4/m4_board.jpg`, gate `EP2_M4_REMOUNT` 4 |
 | M5 | GATED (shipping; horse was L10, live) | b52f3c85 | `docs/captures/fix-the-shit-7/m5/m5_board.jpg`, gate `EP2_M5_SOLID_BODIES` 62 |
 | M6 | GATED (shipping) | 34b6ee49 | `docs/captures/fix-the-shit-7/m6/m6_board.jpg`, gate `EP2_M6_CART_MOVE` 18 |
-| M7 | GATED (shipping) | ec39447c | `docs/captures/fix-the-shit-7/m7/m7_board.jpg`, gate `EP2_M7_OAK_READ` 24 |
+| M7 | GATED (shipping) | ec39447c + 2bed3b31 (CI fix) | `docs/captures/fix-the-shit-7/m7/m7_board.jpg`, gate `EP2_M7_OAK_READ` 24 |
 | M8 | GATED (shipping) | f7a63808 | `docs/captures/fix-the-shit-7/m8/m8_board.jpg`, gate `EP2_M8_GATE_TALK` 11 |

@@ -5,13 +5,15 @@
  "items": {
   "M1": {
    "title": "Inferno relaxes on the quad after the bear woods",
-   "state": "OPEN",
-   "cause": "",
-   "commits": [],
-   "gate": "",
-   "board": "",
+   "state": "GATED",
+   "cause": "Measured on the final pose (after every skeleton modifier): Inferno's seated clip Chair_Sit_Idle_M was frozen at 4.0 s on every quad ride; that frame is the clip's forward fold (torso 45 deg; 57-59 deg once the handlebar hold leans him to the grips, head below his shoulders). Same pose in the bear woods and in the town street (his picture is the end of the woods ride, Lil Blunt on the back).",
+   "commits": [
+    "c6bacdce"
+   ],
+   "gate": "tests/ep2_m1_quad_posture_test (14: ALERT folded in the bears' road; CRUISE past the clear mark sat up <= 25 deg, head above shoulders, palms on grips, no snap; an alert road bear keeps him ALERT; town ride sat up); mutation (the old fold as CRUISE) fails 2. Also green: spatial_fit 74, props_follow 6, tree_jumps 36, transition2, common_sense 46.",
+   "board": "docs/captures/fix-the-shit-7/m1/m1_board.jpg",
    "deploy_run": "",
-   "notes": ""
+   "notes": "Ep2TownQuad.QuadPosture {ALERT, CRUISE}; WoodsQuadChamber.quad_posture (reset to ALERT on every (re)start of the ride, one way to CRUISE). CRUISE plays the clip's own sit-back-up 7.6 -> 9.0 s: 17 deg, head 0.27 m above shoulders. Town seats CRUISE. Trap: Ep2MotionLayer caches spine/head per motion_time, so the town return Bull (never stepped) keeps his first cached spine (upright); the town checks pass on the old code for that reason - the founder's frame is the woods ride."
   },
   "M2": {
    "title": "Inferno's shoulder cap: round, no gold tint",
@@ -37,13 +39,15 @@
   },
   "M4": {
    "title": "No pause when he remounts after the river battle",
-   "state": "OPEN",
-   "cause": "",
-   "commits": [],
-   "gate": "",
-   "board": "",
+   "state": "GATED",
+   "cause": "Measured on real frames (ep2_m4_remount_frames_test): back at the lake from the ridge (after_day88) the lake enters Beat.ROAD, which requests the auction road's background build (75 steps, cold: _build_wagon 427 ms, player body / first person 265-353 ms, hall people slices 100-230 ms, one per frame). J11 holds it during Logan's Day-88 line, so it resumed the moment he finished: exactly on [E], the horse's heed and its walk-in (190 / 132 / 120 ms frames).",
+   "commits": [
+    "8f8551de"
+   ],
+   "gate": "tests/ep2_m4_remount_frames_test (4: no frame >= 120 ms from [E] to 1.4 s seated, build still pending at [E], road built after); mutation without the hold: worst 190 ms -> FAIL. Also green: logan_return_stall 7, horse_comes_to_mount, mount_whistle 12, no_forced_swap 12, lake_exits 83, auction_hall_once 13.",
+   "board": "docs/captures/fix-the-shit-7/m4/m4_board.jpg",
    "deploy_run": "",
-   "notes": ""
+   "notes": "LogansLakeChamber.prebuild_quiet() also holds from [E] until MOUNT_SETTLE (1.5 s) in the saddle; worst frame through the mount 11 ms, the road finishes ~1 s later. Still open (not gated): those heavy steps now run in the first seconds of the ride along the shore; next is splitting _build_wagon and the hall's person slices."
   },
   "M5": {
    "title": "No see-through spots in horses and people (weld + double-sided + audits)",
@@ -74,12 +78,13 @@
    "state": "GATED",
    "cause": "Measured on his frame (road, mounted eye, 45 m from the gate, dusk): the L8 crowns were leaf clusters round each limb end = flat lopsided slabs, aspect 2.2-2.3 (wider than twice their height), and the 0.12 m apples hung UNDER the leaf mass showed 0-3 red blobs per tree. Crown 16.1/14.4 m tall.",
    "commits": [
-    "ec39447c"
+    "ec39447c",
+    "2bed3b31"
    ],
    "gate": "tests/ep2_m7_oak_read_test.tscn (xvfb, gl_compatibility): EP2_M7_OAK_READ 24 checks; mutation: the L8 oak fails 14 (aspect, fill, red blobs, height). Also ep2_fix6_test 48/48 (windfall rest height follows APPLE_R), ep2_auction_road_f9_test 28/28.",
    "board": "docs/captures/fix-the-shit-7/m7/m7_board.jpg",
    "deploy_run": "",
-   "notes": "Crown is one oblate dome (22 m across, top ~23 m), 470 shell + 130 inner leaf cards shaded by the dome normal; 300 apples r 0.18 in clusters on the dome's OUTSIDE with a little emission, 26 windfalls. New: 59-70 red blobs per tree at 45 m dusk, aspect 1.5-1.58, fill 0.96-0.98."
+   "notes": "Crown is one oblate dome (22 m across, top ~23 m), 470 shell + 130 inner leaf cards shaded by the dome normal; 300 apples r 0.18 in clusters on the dome's OUTSIDE with a little emission, 26 windfalls. New: 59-70 red blobs per tree at 45 m dusk, aspect 1.5-1.58, fill 0.96-0.98. CI fix 2bed3b31: the M7 gate failed in CI on its own commit (the far oak, ~10 m further back, read 200 px < 230); that oak is now scale 1.18 and 0.5 m further out: 240 px, 44 red blobs."
   },
   "M8": {
    "title": "Gate guards heard over the music; he cannot pass until they finish",
