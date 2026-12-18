@@ -9,6 +9,7 @@ extends Node
 ## the river, the railway and Fort Knox's hill.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
+const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 var failures: int = 0
 
 
@@ -75,14 +76,102 @@ func _ready() -> void:
 	check("the nugget heap sits on the town's own dug earth, not a pale plate", dirt != null and dirt.get_surface_override_material(0) == SITE.heap_dirt()
 		and SITE.heap_dirt().albedo_texture != null)
 	sp.set_process(false)                                   # the test steps it, at a fixed 30 fps
+	_test_wardrobe_and_clip_seams(sp)
 	_test_placement(town)
 	_test_clearances(town, sp)
 	await _test_barrows(town, sp)
+	await _test_work_contact(sp)
 	await _test_danger(sp)
 	_test_reserve(town, sp)
 	_test_walk_round(town)
 	await _test_auction_clap()
 	_done(town)
+
+
+## These are not variants of the modern suits: each role has the appropriate
+## layered silhouette, and all five must still animate on the shared rig.
+func _test_wardrobe_and_clip_seams(sp: Node) -> void:
+	for w in sp.workers:
+		var model: Node3D = w.folk.model
+		var hat: Node = model.find_child("Frontier_*_hat", true, false)
+		var layer: String = "Collarless_waistcoat*" if w.id == "sp_weigher" else ("Split_work_apron*" if w.id == "sp_fire" else "Buttoned_suspenders*")
+		check("%s has frontier workwear by role" % w.id, hat != null and model.find_child(layer, true, false) != null
+			and model.find_child("Dusty_leather_work_boots*", true, false) != null and model.find_child("Neckerchief_fold*", true, false) != null)
+		var ap: AnimationPlayer = w.folk.anim_player()
+		var clip: String = w.folk.walk_clip if w.barrow != null else w.clip
+		var anim: Animation = ap.get_animation(clip)
+		if anim == null:
+			check("%s has its own continuous work loop" % w.id, false)
+			continue
+		var worst: float = 0.0
+		for track in anim.get_track_count():
+			var last: int = anim.track_get_key_count(track) - 1
+			if last <= 0:
+				continue
+			if anim.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+				var start: Quaternion = anim.track_get_key_value(track, 0)
+				worst = maxf(worst, start.angle_to(anim.track_get_key_value(track, last)))
+			elif anim.track_get_type(track) == Animation.TYPE_POSITION_3D:
+				var start: Vector3 = anim.track_get_key_value(track, 0)
+				worst = maxf(worst, start.distance_to(anim.track_get_key_value(track, last)))
+		check("%s: animated loop returns to its exact start pose" % w.id, worst < .002 and anim.loop_mode == Animation.LOOP_LINEAR
+			and (w.barrow == null or clip == "GroundedWalk"), "%.4f seam" % worst)
+
+
+## Sample the real SkeletonModifier result; get_bone_global_pose outside it
+## returns the FK animation and can't tell whether a tool meets the hands.
+func _test_work_contact(sp: Node) -> void:
+	var readings: Dictionary = {}
+	var callbacks: Array = []
+	for w in sp.workers:
+		if w.barrow != null or w.ik.size() != 2:
+			continue
+		var data := {"gap": 0.0, "swept": 0.0, "axis": 0.0, "last": Transform3D.IDENTITY, "frames": 0}
+		readings[w.id] = data
+		var cb := func() -> void:
+			if w.work_weight < .999:
+				return
+			for key in w.ik:
+				var ik: Ep2ArmIK = w.ik[key]
+				if not ik.reaching:
+					continue
+				var hand: int = w.hand_l if key == "Left" else w.hand_r
+				var palm: Vector3 = w.skel.global_transform * w.skel.get_bone_global_pose(hand) * ik.palm_local
+				var miss: float = palm.distance_to(ik.target_world)
+				if miss > data.gap:
+					data.gap = miss
+					data.side = key
+					data.phase = w.phase
+					data.shortfall = ik.shortfall
+			if w.tool != null and data.frames > 0:
+				var now: Transform3D = w.tool.global_transform
+				var last: Transform3D = data.last
+				data.axis = maxf(data.axis, rad_to_deg(now.basis.y.angle_to(last.basis.y)))
+				data.swept = maxf(data.swept, now.origin.distance_to(last.origin))
+			if w.tool != null:
+				data.last = w.tool.global_transform
+			data.frames += 1
+		(w.ik["Right"] as Ep2ArmIK).modification_processed.connect(cb)
+		callbacks.append([w, cb])
+	var poses: Array = []
+	for pair in callbacks:
+		var ap: AnimationPlayer = pair[0].folk.anim_player()
+		poses.append([ap, ap.callback_mode_process])
+		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	for tick in 480:
+		for pair in poses:
+			(pair[0] as AnimationPlayer).advance(1.0 / 60.0)
+		sp._process(1.0 / 60.0)
+		await get_tree().process_frame
+	for pair in poses:
+		(pair[0] as AnimationPlayer).callback_mode_process = pair[1]
+	for pair in callbacks:
+		var w = pair[0]
+		(w.ik["Right"] as Ep2ArmIK).modification_processed.disconnect(pair[1])
+		var d: Dictionary = readings[w.id]
+		check("%s: unbroken smooth work over a full loop" % w.id,
+			d.frames > 430 and d.axis < 4.0 and d.swept < .06, "%d frames; max %.1f° and %.1f cm per step" % [d.frames, d.axis, d.swept * 100.])
+		check("%s: reaches the work/tool with no big gap" % w.id, d.gap < .095, "max %.1f cm (%s, phase %.2f, %.1f cm short)" % [d.gap * 100., d.get("side", ""), d.get("phase", 0.), d.get("shortfall", 0.) * 100.])
 
 
 ## New Fixes C3 (founder 2026-11-29: "We need to be able to walk around the entire Reserve building"). Lil Blunt walks a closed loop
@@ -253,6 +342,12 @@ func _test_barrows(town: GoldTownChamber, sp: Node) -> void:
 	var last: Vector3 = start
 	var saw_loaded: bool = false
 	var saw_empty: bool = false
+	var max_tip: float = 0.0
+	var moving_turn: float = 0.0
+	var prior_yaw: float = w.folk.rotation.y
+	var prior_spin: float = w.spin
+	var prior_s: float = w.s
+	var roll_error: float = 0.0
 	var grip_gap: float = 0.0
 	var sk: Skeleton3D = w.skel
 	var gaps: Array = []
@@ -275,6 +370,14 @@ func _test_barrows(town: GoldTownChamber, sp: Node) -> void:
 	for i in 1200:
 		sp._process(1.0 / 30.0)
 		await get_tree().process_frame
+		if w.hold > 0.0 and w.unloading:
+			max_tip = maxf(max_tip, w.lift - sp._lift_for(w))
+		moving_turn = maxf(moving_turn, absf(rad_to_deg(wrapf(w.folk.rotation.y - prior_yaw, -PI, PI))))
+		var ground_step: float = fposmod(w.s - prior_s, sp._loop_len)
+		roll_error = maxf(roll_error, absf((prior_spin - w.spin) * sp.WHEEL_R - ground_step))
+		prior_s = w.s
+		prior_spin = w.spin
+		prior_yaw = w.folk.rotation.y
 		rolled += w.barrow.position.distance_to(last)
 		last = w.barrow.position
 		saw_loaded = saw_loaded or w.load_node.visible
@@ -294,7 +397,9 @@ func _test_barrows(town: GoldTownChamber, sp: Node) -> void:
 	grip_gap = gaps[gaps.size() / 2] if not gaps.is_empty() else 9.0
 	check("it rolls along its loop", rolled > 16.0, "%.1f m in 40 s" % rolled)
 	check("the wheel turns with the distance", absf(w.spin - spin0) > 20.0, "%.1f rad" % absf(w.spin - spin0))
-	check("it is loaded at the ore pile and tipped in the yard", saw_loaded and saw_empty)
+	check("it is loaded at the ore pile and tips its ore in the yard", saw_loaded and saw_empty and max_tip > .08, "peak tip +%.1f°" % rad_to_deg(max_tip))
+	check("the wheel stops turning whenever the cart stops", roll_error < .001, "max step error %.4f m" % roll_error)
+	check("the worker eases through the yard turns", moving_turn <= 5.6, "max %.1f° / 30 Hz step" % moving_turn)
 	check("his right hand is on the grip", grip_gap < 0.12, "%.2f m (IK shortfall %.2f)" % [grip_gap, (w.ik["Right"] as Ep2ArmIK).shortfall])
 	# Lil Blunt steps in front of the wheel: the barrow stops
 	var s_before: float = w.s
@@ -338,7 +443,7 @@ func FOLK_RA(w) -> int:
 func _test_danger(sp: Node) -> void:
 	var shot: Vector3 = SITE.xform() * Vector3(0.0, 0.0, 12.0)
 	sp.notify_danger(shot)
-	for i in 30:
+	for i in 42:
 		sp._process(1.0 / 30.0)
 		await get_tree().process_frame
 	var all_stopped: bool = true

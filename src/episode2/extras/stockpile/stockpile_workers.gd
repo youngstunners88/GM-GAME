@@ -1,25 +1,16 @@
 extends Node3D
-## THE STOCKPILE'S WORKERS (founder prompt STOCKPILE_RESERVE_PROMPT 2026-11-21): five MPFB2 townsmen (CC0, mpfb_folk.gd) at work in
-## and around the open depot behind Bldg_F, plus the Reserve's one inspect. Built by the town chamber (gold_town.gd) when the streamed
-## extras are mounted; loaded by path, no class_name.
-##   - one shovels gold nuggets from a heap into the crates beside it (five, not six: the streamed pack's room, 2026-11-21) (Dig, the shovel laid along both hands every frame),
-##   - two push loaded wheelbarrows on a fixed loop between the back-lot miners' ore pile and the depot yard: Walk, both hands on the
-##     grips (Ep2ArmIK), the wheel turns with the distance rolled, the barrow is set down on its legs whenever he stops, the load is
-##     on from the ore pile to the yard and gone after he tips it,
-##   - one weighs at the platform scale (Lift), one tends the fire (Tend).
-## Common sense (ep2-world-common-sense): every body and barrow is a solid circle in the town's props list (moved with them), a
-## barrow stops when anyone stands in its way, nobody's loop crosses a wall or another worker, and gunfire makes them all stop, set
-## down what they carry and look toward it before going back to work (notify_danger, called beside the miners').
-## Atmosphere only: no numbers, fees or timers.
+## Five members of the stockpile crew: one shovels, one works the scale, one
+## tends the fire, and two move ore. They keep the town's live collision circles
+## and the Reserve's one inspect. Their wardrobe and work clips are depot-only.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
+const MOTION := preload("res://src/episode2/extras/stockpile/stockpile_motion.gd")
 
 const BODY_R := 0.42
 const BARROW_R := 0.5
 const DANGER_HOLD := 7.0
-const DIRT := Color(0.84, 0.77, 0.68)
-const PUSH_SPEED := 0.9                  # m/s: the Walk clip's own stride (retarget: 0.908 m/s), so the feet do not slide
+const PUSH_SPEED := 0.9                  # m/s on a straight, reduced at corners and stops
 const LEAD := 1.65                       # from his feet to the barrow's axle along the path: the grips just ahead of his hips
 const WHEEL_R := 0.22
 const LOAD_HOLD := 4.0
@@ -37,9 +28,9 @@ const LOAD_AT := 0
 const TIP_AT := 3
 ## [id, height, station (local x, z), work point (local), clip, tool]
 const STATIONS: Array = [
-	["sp_shovel_a", 1.78, Vector2(2.55, 5.15), Vector2(3.6, 6.0), "Dig", "shovel"],
-	["sp_weigher", 1.70, Vector2(-3.2, 3.15), Vector2(-3.2, 2.25), "Lift", ""],
-	["sp_fire", 1.68, Vector2(-7.2, 2.75), Vector2(-6.05, 3.97), "Tend", ""],
+	["sp_shovel_a", 1.78, Vector2(2.55, 5.15), Vector2(3.6, 6.0), "DepotShovel", "shovel"],
+	["sp_weigher", 1.70, Vector2(-3.2, 3.56), Vector2(-3.2, 2.25), "DepotScale", "scale"],
+	["sp_fire", 1.68, Vector2(-7.2, 2.75), Vector2(-6.05, 3.97), "DepotFire", "poker"],
 ]
 const BARROWS: Array = [["sp_barrow_a", 1.80, 0.0], ["sp_barrow_b", 1.76, 0.5]]      # [id, height, start phase along the loop]
 const HEAP := Vector2(3.6, 6.0)
@@ -51,7 +42,13 @@ class Worker:
 	var clip: String = "Idle"
 	var work: Vector3 = Vector3.ZERO
 	var tool: Node3D = null
-	var rest: Vector3 = Vector3.ZERO
+	var stowed: Transform3D = Transform3D.IDENTITY
+	var job_frame: Transform3D = Transform3D.IDENTITY
+	var work_weight: float = 0.0
+	var phase: float = 0.0
+	var pace: float = 0.0
+	var grip_side: Dictionary = {}
+	var support: float = 1.28
 	var circle: Array = []                       # the live [Vector2, r] entry in the town's props list
 	var alert_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
@@ -67,6 +64,7 @@ class Worker:
 	var s: float = 0.0
 	var hold: float = 0.0
 	var loaded: bool = false
+	var unloading: bool = false
 	var lift: float = 0.0
 	var spin: float = 0.0
 	var barrow_circle: Array = []
@@ -109,27 +107,37 @@ func build(props: Array, town: Node = null) -> int:
 		if cr != null:
 			props.append([_xz(_w(c)), 0.5])
 	props.append([_xz(_w(Vector2(SITE.FIRE_PIT.x, SITE.FIRE_PIT.z))), 1.05])      # the pit ring is too low to be in the model's blockers
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1121
 	for row in STATIONS:
-		var w := _make(str(row[0]), float(row[1]), _w(row[2]), props, rng)
+		var w := _make(str(row[0]), float(row[1]), _w(row[2]), props)
 		if w == null:
 			continue
 		w.work = _w(row[3])
 		w.folk.face_point(w.work)
 		w.folk.rotation.y = w.folk.facing
 		w.clip = str(row[4])
+		MOTION.install(w.folk, w.clip)
 		w.folk.hold_clip(w.clip)
-		_desync(w.folk, rng)
+		w.phase = [0.08, 0.46, 0.24][workers.size() - 1]
+		w.folk.anim_player().seek(w.phase * float(MOTION.CLIPS[w.clip]), true)
+		w.job_frame = Transform3D(Basis(Vector3.UP, w.folk.facing), w.folk.position)
+		w.ik = _working_arms(w.folk)
 		if str(row[5]) == "shovel" and kit != null:
 			w.tool = _copy(kit, "Shovel")
-			if w.tool != null:
-				w.tool.top_level = true
-				w.folk.add_child(w.tool)
-				w.rest = w.folk.position + (w.work - w.folk.position).normalized() * 0.45 + Vector3(0.25, 0.0, 0.0)
+		elif str(row[5]) == "poker":
+			w.tool = _poker()
+		elif str(row[5]) == "scale":
+			w.tool = _assay_pan()
+		if w.tool != null:
+			add_child(w.tool)
+			w.stowed = _tool_pose(w.job_frame * Vector3(-.38, .02, .40), (w.job_frame.basis * Vector3(.16, 1, -.08)).normalized(), w.job_frame.basis.x)
+			if w.clip == "DepotScale":
+				# Set it beside the balance (top of the existing scale housing).
+				w.stowed = w.job_frame * Transform3D(Basis.IDENTITY, Vector3(-.06, .40, .76))
+			w.tool.global_transform = w.stowed
+
 	for row in BARROWS:
 		var start: float = float(row[2]) * _loop_len
-		var w := _make(str(row[0]), float(row[1]), _at(start), props, rng)
+		var w := _make(str(row[0]), float(row[1]), _at(start), props)
 		if w == null:
 			continue
 		w.s = start
@@ -142,27 +150,32 @@ func build(props: Array, town: Node = null) -> int:
 			w.load_node = w.barrow.find_child("Load", true, false) as Node3D
 			for g in ["Grip_L", "Grip_R"]:
 				w.grips.append(w.barrow.find_child(g, true, false))
-			w.ik = FOLK.arm_iks(w.folk)
+			w.ik = _working_arms(w.folk)
 			if w.grips.size() == 2 and w.grips[0] != null and w.grips[1] != null:
 				w.grip_mid = ((w.grips[0] as Node3D).position + (w.grips[1] as Node3D).position) * 0.5
 			_measure_arm(w)
 			w.barrow_circle = [Vector2.ZERO, BARROW_R]
 			props.append(w.barrow_circle)
 			circles.append(w.barrow_circle)
-		w.clip = "Walk"
-		w.folk.hold_clip("Walk")
-		_place_barrow(w, 0.0)
+		Ep2GroundedWalk.install(w.folk)
+		MOTION.install(w.folk, "")
+		w.folk.face_point(_at(start + LEAD))
+		w.folk.rotation.y = w.folk.facing
+		w.folk.hold_clip("DepotRest")
+		_place_barrow(w, true)
+		w.grip_side = _grips_by_side(w)
 	if kit != null:
 		kit.free()
 	return workers.size()
 
 
-func _make(id: String, h: float, at: Vector3, props: Array, rng: RandomNumberGenerator) -> Worker:
+func _make(id: String, h: float, at: Vector3, props: Array) -> Worker:
 	var f: Ep2TownFolk = FOLK.make(self, id, h, Ep2GoldTown.ground_y)
 	if f == null:
 		return null
-	f.clip_blend = 0.25
-	_dirty(f.model)
+	f.clip_blend = 0.46
+	f.max_turn_deg_s = 165.0
+	f.procedural_bob = false
 	f.place(at)
 	var w := Worker.new()
 	w.id = id
@@ -196,16 +209,7 @@ func _process(delta: float) -> void:
 		if w.barrow != null:
 			_step_barrow(w, delta)
 		else:
-			if w.alert_t > 0.0:
-				w.alert_t -= delta
-				w.folk.face_point(w.danger)
-				w.folk.hold_clip("Idle")
-				if w.alert_t <= 0.0:
-					w.folk.face_point(w.work)
-					w.folk.hold_clip(w.clip)
-			w.folk.step(delta)
-			if w.tool != null:
-				_lay_shovel(w)
+			_step_station(w, delta)
 		w.circle[0] = Vector2(w.folk.position.x, w.folk.position.z)
 	_step_reserve()
 
@@ -213,67 +217,77 @@ func _process(delta: float) -> void:
 ## Pushing: progress along the loop unless someone (Lil Blunt, another worker or barrow) stands in the way of the wheel; dwell at the
 ## ore pile (loaded) and in the yard (tipped). On alert he stops where he is, sets the barrow down, lets go and looks.
 func _step_barrow(w: Worker, delta: float) -> void:
-	var moving: bool = false
+	var available: bool = w.alert_t <= 0.0 and w.hold <= 0.0
+	var before: float = w.s
+	var next_stop: float = minf(fposmod(_load_s() - w.s, _loop_len), fposmod(_tip_s() - w.s, _loop_len))
+	if next_stop < .001:
+		next_stop = _tip_s() if w.s < .001 else _loop_len - _tip_s()
 	if w.alert_t > 0.0:
 		w.alert_t -= delta
-		w.folk.face_point(w.danger)
+		# Lower the handles before looking away from the cart.
+		if w.lift < .29:
+			w.folk.face_point(w.danger)
 	elif w.hold > 0.0:
-		w.hold -= delta
-		if w.hold <= 0.0:
-			w.s = fmod(w.s + 0.05, _loop_len)        # past the stop, on his way
+		w.hold = maxf(0.0, w.hold - delta)
+		if w.unloading and w.hold < TIP_HOLD - .71:
+			w.loaded = false
+		elif not w.unloading and w.hold < LOAD_HOLD * .55:
+			w.loaded = true
 	else:
-		var nose: Vector3 = _at(w.s + LEAD + 0.9)
-		if not _blocked(w, nose):
-			var before: float = w.s
-			w.s += PUSH_SPEED * delta
-			for stop in [[_load_s(), true], [_tip_s(), false]]:
-				var at: float = float(stop[0])
-				if _crossed(before, w.s, at):
-					w.s = at
-					w.hold = LOAD_HOLD if bool(stop[1]) else TIP_HOLD
-					w.loaded = bool(stop[1])
-			w.s = fmod(w.s, _loop_len)
-			w.spin -= (PUSH_SPEED * delta) / WHEEL_R
-			moving = w.hold <= 0.0
+		w.folk.face_point(_at(w.s + LEAD))
+	var heading_error: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
+	var blocked: bool = _blocked(w, _at(w.s + LEAD + .9))
+	var goal: float = 0.0
+	if available and not blocked and w.lift >= _lift_for(w) * .88:
+		goal = minf(PUSH_SPEED, maxf(.19, sqrt(2.0 * 1.45 * next_stop))) * maxf(.28, cos(heading_error))
+	w.pace = move_toward(w.pace, goal, delta * (1.05 if goal > w.pace else 1.75))
+	if not available or blocked:
+		w.pace = 0.0
+	var advance: float = minf(w.pace * delta, next_stop)
+	w.s = fposmod(w.s + advance, _loop_len)
+	if advance > 0.0 and next_stop - advance < .0001:
+		var loading: bool = _crossed(before, before + advance + .0001, _load_s())
+		w.hold = LOAD_HOLD if loading else TIP_HOLD
+		w.unloading = not loading
+		w.pace = 0.0
+	w.spin -= advance / WHEEL_R
 	var holding: bool = w.alert_t <= 0.0 and w.hold <= 0.0
-	w.lift = move_toward(w.lift, _lift_for(w) if holding else 0.0, delta * 0.8)
+	var desired_lift: float = _lift_for(w)
+	var want_lift: float = desired_lift if holding else 0.0
+	if w.alert_t <= 0.0 and w.unloading and w.hold > 0.0:
+		var elapsed: float = TIP_HOLD - w.hold
+		var tip: float = smoothstep(0., .64, elapsed) * (1.0 - smoothstep(.79, 1.60, elapsed))
+		want_lift = desired_lift * (1.0 - smoothstep(.88, 1.82, elapsed)) + tip * .19
+	w.lift = move_toward(w.lift, want_lift, delta * .56)
 	var at: Vector3 = _at(w.s)
 	w.folk.position.x = at.x
 	w.folk.position.z = at.z
-	if w.alert_t <= 0.0:
-		w.folk.face_point(_at(w.s + LEAD))
-	w.folk.hold_clip("Walk" if moving else "Idle")
+	w.folk.hold_clip(w.folk.walk_clip if advance > 0.0001 else "DepotRest")
 	w.folk.step(delta)
-	_place_barrow(w, delta, holding)
-	var sides: Dictionary = _grips_by_side(w)
+	if advance > .0001:
+		w.folk.anim_player().speed_scale = advance / (delta * maxf(.01, w.folk.walk_clip_speed))
+	_place_barrow(w, advance > .0001 or (holding and heading_error < .11 and w.lift >= desired_lift * .99))
+	var grip_weight: float = smoothstep(0.03, 0.79, w.lift / maxf(desired_lift, .05))
 	for side in w.ik:
-		var ik: Ep2ArmIK = w.ik[side]
-		var g: Node3D = sides.get(side)
-		ik.reaching = holding and g != null
-		ik.influence = move_toward(ik.influence, 1.0 if holding else 0.0, delta * 3.0)
+		var g: Node3D = w.grip_side.get(side)
 		if g != null:
-			ik.target_world = g.global_position
-	w.barrow_circle[0] = _xz(w.barrow.position) if w.barrow != null else Vector2.ZERO
+			_reach(w.ik[side], g.global_position, grip_weight)
+	w.barrow_circle[0] = _xz(w.barrow.position)
 
 
 ## THE BARROW FOLLOWS HIS HANDS: its grips go where his arms naturally hold them (a little ahead of him, arms angled down), the wheel
 ## stays on the ground, so the lift angle and the axle's place follow from that. Set down, it rests on its legs where it stopped.
-func _place_barrow(w: Worker, _delta: float, holding: bool = true) -> void:
+func _place_barrow(w: Worker, follow: bool) -> void:
 	if w.barrow == null:
 		return
-	var feet: Vector3 = _at(w.s)
-	var ahead: Vector3 = _at(w.s + LEAD)
-	var dir: Vector3 = Vector3(ahead.x - feet.x, 0.0, ahead.z - feet.z)
-	if dir.length() < 0.01:
-		dir = Vector3(0, 0, 1)
+	var dir: Vector3 = w.folk.global_basis.z if follow or w.axle == Vector3.ZERO else w.barrow.global_basis.z
+	dir.y = 0.0
 	dir = dir.normalized()
-	if holding or w.axle == Vector3.ZERO:
-		var hold_at: Vector3 = _shoulders(w) + dir * (w.reach * 0.45)
-		hold_at.y = 0.0
-		var back: float = w.grip_mid.y * sin(w.lift) + w.grip_mid.z * cos(w.lift)          # grips behind the axle (negative)
+	if follow or w.axle == Vector3.ZERO:
+		var hold_at: Vector3 = w.folk.global_position + dir * (w.reach * .51)
+		var back: float = w.grip_mid.y * sin(w.lift) + w.grip_mid.z * cos(w.lift)
 		w.axle = hold_at - dir * back
-	else:
-		dir = (Basis(Vector3.UP, w.barrow.rotation.y) * Vector3.BACK).normalized() if w.barrow.rotation != Vector3.ZERO else dir
+
 	var yaw: float = atan2(dir.x, dir.z)
 	var y: float = Ep2GoldTown.ground_y(w.axle) + WHEEL_R
 	w.barrow.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, w.lift), Vector3(w.axle.x, y, w.axle.z))
@@ -296,16 +310,6 @@ func _grips_by_side(w: Worker) -> Dictionary:
 	if (a.global_position - b.global_position).dot(across) >= 0.0:
 		return {"Left": a, "Right": b}
 	return {"Left": b, "Right": a}
-
-
-## Midway between his two shoulder joints, as the clip has them now (the walk carries the chest a little behind the feet).
-func _shoulders(w: Worker) -> Vector3:
-	var sk: Skeleton3D = w.skel
-	var l: int = FOLK.bone(w.folk, "LeftArm")
-	var r: int = FOLK.bone(w.folk, "RightArm")
-	if sk == null or l < 0 or r < 0:
-		return w.folk.global_position
-	return ((sk.global_transform * sk.get_bone_global_pose(l)).origin + (sk.global_transform * sk.get_bone_global_pose(r)).origin) * 0.5
 
 
 ## The lift angle that puts the grips at his hands' natural height (shoulder less 0.78 of his reach), wheel on the ground.
@@ -351,25 +355,133 @@ func _blocked(w: Worker, nose: Vector3) -> bool:
 	return false
 
 
-## The shovel along both hands: the upper hand on the D-grip, the blade beyond the lower one. On alert it is stood beside him.
-func _lay_shovel(w: Worker) -> void:
-	if w.skel == null or w.hand_l < 0 or w.hand_r < 0:
+## Frozen neutral feet, eased weight shifts, and fixed physical contacts.
+func _step_station(w: Worker, delta: float) -> void:
+	var alarm: bool = w.alert_t > 0.0
+	if alarm:
+		w.alert_t -= delta
+		if w.work_weight < .62:
+			w.folk.face_point(w.danger)
+			w.folk.hold_clip("DepotRest")
+	else:
+		w.folk.face_point(w.work)
+		w.folk.hold_clip(w.clip)
+	var heading: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
+	w.work_weight = move_toward(w.work_weight, 0.0 if alarm or heading > .35 else 1.0, delta * 1.55)
+	w.folk.step(delta)
+	var ap: AnimationPlayer = w.folk.anim_player()
+	if ap.current_animation == w.clip:
+		w.phase = fposmod(ap.current_animation_position / float(MOTION.CLIPS[w.clip]), 1.0)
+	var p: float = w.phase
+	var weight: float = smoothstep(0.0, 1.0, w.work_weight)
+	var frame: Transform3D = w.job_frame
+	match w.clip:
+		"DepotShovel":
+			if w.tool == null:
+				return
+			var cue: Array = MOTION.scoop(p)
+			var right: Vector3 = frame * (cue[0] as Vector3)
+			var axis: Vector3 = (frame.basis * (cue[1] as Vector3)).normalized()
+			var toss: float = smoothstep(.49, .61, p) * (1.0 - smoothstep(.67, .88, p))
+			var work_pose: Transform3D = _tool_pose(right - axis * 1.54, axis, frame.basis.x.rotated(axis, toss * 1.05))
+			w.tool.global_transform = w.stowed.interpolate_with(work_pose, weight)
+			_reach(w.ik.get("Right"), w.tool.global_transform * Vector3(0, 1.54, 0), weight)
+			# The support hand slides up the same shaft on the return, as a real
+			# grip does, rather than stretching a short arm to a fixed mark.
+			var shoulder: int = FOLK.bone(w.folk, "LeftArm")
+			var left: Vector3 = w.skel.global_transform * w.skel.get_bone_global_pose(shoulder).origin
+			var on_shaft: float = (left - work_pose.origin).dot(work_pose.basis.y)
+			w.support = move_toward(w.support, clampf(on_shaft, 1.16, 1.39), delta * .26)
+			_reach(w.ik.get("Left"), w.tool.global_transform * Vector3(0, w.support, 0), weight)
+		"DepotScale":
+			# Lift a shallow ore pan, examine the sample, then ease it back.
+			var examine: float = smoothstep(.12, .32, p) * (1.0 - smoothstep(.55, .80, p))
+			var center: Vector3 = Vector3(-.015, 1.02, .28).lerp(Vector3(-.04, 1.15, .40), examine)
+			var pose: Transform3D = frame * Transform3D(Basis(Vector3.RIGHT, -.14 * examine), center)
+			w.tool.global_transform = w.stowed.interpolate_with(pose, weight)
+			for side in ["Left", "Right"]:
+				var x: float = .185 if side == "Left" else -.185
+				_reach(w.ik.get(side), w.tool.global_transform * Vector3(x, .01, -.02), weight)
+		"DepotFire":
+			var stir: float = smoothstep(.12, .28, p) * (1.0 - smoothstep(.56, .83, p))
+			var hand: Vector3 = frame * Vector3(-.18 - .03 * stir, 1.16 - .07 * stir, .25 + .095 * stir)
+			var tip: Vector3 = frame * Vector3(.01 + .29 * sin(p * TAU) * stir, .31 - .10 * stir, 1.40 + .13 * stir)
+			var axis: Vector3 = (hand - tip).normalized()
+			var work_pose: Transform3D = _tool_pose(hand - axis * 1.38, axis, frame.basis.x)
+			w.tool.global_transform = w.stowed.interpolate_with(work_pose, weight)
+			_reach(w.ik.get("Right"), w.tool.global_transform * Vector3(0, 1.38, 0), weight)
+
+func _working_arms(f: Ep2TownFolk) -> Dictionary:
+	var arms: Dictionary = FOLK.arm_iks(f)
+	for ik: Ep2ArmIK in arms.values():
+		ik.coherent = true
+	return arms
+
+func _reach(ik: Ep2ArmIK, target: Vector3, weight: float) -> void:
+	if ik == null:
 		return
-	var r: Vector3 = (w.skel.global_transform * w.skel.get_bone_global_pose(w.hand_r)).origin
-	var l: Vector3 = (w.skel.global_transform * w.skel.get_bone_global_pose(w.hand_l)).origin
-	if w.alert_t > 0.0:
-		_orient(w.tool, w.rest, Vector3(0.1, 1.0, 0.0).normalized())
-		return
-	var hi: Vector3 = r if r.y >= l.y else l
-	var lo: Vector3 = l if r.y >= l.y else r
-	var axis: Vector3 = (hi - lo).normalized() if hi.distance_to(lo) > 0.08 else Vector3.UP
-	_orient(w.tool, hi - axis * 1.5, axis)
+	ik.target_world = target
+	ik.reach_weight = weight
+	ik.reaching = weight > .001
+	ik.influence = 1.0 if ik.reaching else 0.0
 
+func _tool_pose(origin: Vector3, up: Vector3, across: Vector3) -> Transform3D:
+	var x: Vector3 = (across - up * up.dot(across)).normalized()
+	return Transform3D(Basis(x, up, x.cross(up)), origin)
 
-func _orient(tool: Node3D, origin: Vector3, up: Vector3) -> void:
-	var side: Vector3 = up.cross(Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT).normalized()
-	tool.global_transform = Transform3D(Basis(side, up, side.cross(up).normalized()), origin)
+func _assay_pan() -> Node3D:
+	var root := Node3D.new()
+	root.name = "OreAssayPan"
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color("#695142")
+	iron.roughness = .75
+	_box_piece(root, Vector3.ZERO, Vector3(.34, .024, .21), iron)
+	for side in [-1.0, 1.0]:
+		_box_piece(root, Vector3(side * .174, .028, 0), Vector3(.026, .05, .23), iron)
+		_box_piece(root, Vector3(side * .205, .009, -.02), Vector3(.048, .020, .078), iron)
+		_box_piece(root, Vector3(0, .028, side * .112), Vector3(.35, .05, .021), iron)
+	var ore := StandardMaterial3D.new()
+	ore.albedo_color = Color("#c49a58")
+	ore.roughness = .68
+	for bit in [Vector3(-.07, .034, .018), Vector3(.04, .027, -.033), Vector3(.09, .030, .050)]:
+		var chip: MeshInstance3D = _box_piece(root, bit, Vector3(.038, .029, .032), ore)
+		chip.rotation = Vector3(bit.x * 14., bit.z * 31., .22)
+	return root
 
+func _box_piece(root: Node3D, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = dimensions
+	mesh.material = material
+	var piece := MeshInstance3D.new()
+	piece.mesh = mesh
+	piece.position = at
+	root.add_child(piece)
+	return piece
+
+func _poker() -> Node3D:
+	var root := Node3D.new()
+	root.name = "FirePoker"
+	var iron := StandardMaterial3D.new()
+	iron.albedo_color = Color("#392e29")
+	iron.roughness = .83
+	var shaft := CylinderMesh.new()
+	shaft.height = 1.40
+	shaft.top_radius = .014
+	shaft.bottom_radius = .011
+	shaft.radial_segments = 7
+	shaft.material = iron
+	var handle := MeshInstance3D.new()
+	handle.mesh = shaft
+	handle.position.y = .705
+	root.add_child(handle)
+	var hook := BoxMesh.new()
+	hook.size = Vector3(.105, .024, .023)
+	hook.material = iron
+	var tooth := MeshInstance3D.new()
+	tooth.mesh = hook
+	tooth.position = Vector3(.041, .012, 0)
+	root.add_child(tooth)
+	return root
 
 ## THE RESERVE'S ONE INSPECT: standing at its door, [E] reads the placard (one line, no numbers). The prompt is only set and cleared
 ## on the way in and out, so it never fights a story beat's own prompt.
@@ -434,9 +546,8 @@ func loop_points() -> PackedVector3Array:
 
 
 func _crossed(a: float, b: float, at: float) -> bool:
-	if b < _loop_len:
-		return a < at and b >= at
-	return a < at or fposmod(b, _loop_len) >= at
+	var stop: float = at if at > a else _loop_len + at
+	return b >= stop
 
 
 static func _w(p) -> Vector3:
@@ -456,26 +567,3 @@ func _copy(kit: Node3D, piece: String) -> Node3D:
 	n.transform = Transform3D.IDENTITY
 	SITE.dress(n)
 	return n
-
-
-func _desync(f: Ep2TownFolk, rng: RandomNumberGenerator) -> void:
-	var ap: AnimationPlayer = f.anim_player()
-	if ap != null and ap.current_animation != "":
-		ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.1, 0.0)), true)
-
-
-## Work dirt over the clothes (multiplied onto their own colour, never a colour swap), like the back-lot miners.
-func _dirty(root: Node) -> void:
-	if root == null:
-		return
-	for mi in root.find_children("*", "MeshInstance3D", true, false):
-		var m := mi as MeshInstance3D
-		if m.mesh == null:
-			continue
-		for i in m.mesh.get_surface_count():
-			var src := m.mesh.surface_get_material(i) as BaseMaterial3D
-			if src == null:
-				continue
-			var d := src.duplicate() as BaseMaterial3D
-			d.albedo_color = src.albedo_color * DIRT
-			m.set_surface_override_material(i, d)
