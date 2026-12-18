@@ -38,3 +38,11 @@ Warm rows (second build) separate disk loading from build work. To look inside o
 4. **Make optional views lazy** (new armory guns build on first equip, not in every room's first-person step).
 5. Remaining big steps (>0.2 s): `Ep2GoldTown.build` (~0.6-1.2 s), the crowd build (~0.8 s), player body/first-person (~0.25 s
    each), Inferno (~0.25 s). Next candidates for splitting - measure, split, re-measure.
+
+## FIX THE SHIT 7 M4 (2026-12-18): the remount after day 88
+Back at the lake from the ridge, Logan's Day-88 line holds the auction road's build (J11), so its 75 steps (cold: `_build_wagon` 427 ms,
+player body/first person 265-353 ms, hall people 100-230 ms each) ran the moment he stopped talking: on [E], the heed and the walk-in
+(190 / 132 / 120 ms frames). `LogansLakeChamber.prebuild_quiet()` now also holds from [E] until MOUNT_SETTLE (1.5 s) in the saddle.
+Gate `tests/ep2_m4_remount_frames_test` (real frames; mutation without the hold fails). Board `docs/captures/fix-the-shit-7/m4/m4_board.jpg`.
+STILL OPEN: those heavy steps now run in the first seconds of the ride. Next: split `_build_wagon` (one GLB per step) and the hall's
+person slices, then hold-free.

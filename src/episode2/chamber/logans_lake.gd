@@ -146,6 +146,12 @@ var _ripples: Ep2WaterRipples = null
 var _hoof_ripple_t: float = 0.0
 var _riding: bool = false
 var _mount_t: float = -1.0
+## FIX THE SHIT 7 M4 (founder 2026-12-18, "a pause when Lil Blunt mounts his horse again after the river battle"): back from the ridge,
+## Logan's Day-88 line holds the auction road's background build (J11), so its heavy steps (100-430 ms each, one per frame) landed on the
+## frames right after the line - his walk to the horse, the whistle, the swing up. Getting on is now quiet too: no build step runs from
+## [E] until he has sat MOUNT_SETTLE seconds in the saddle (prebuild_quiet).
+const MOUNT_SETTLE := 1.5
+var _seated_t: float = -1.0
 var _mount_from: Vector3 = Vector3.ZERO
 var _mount_horse_from: Vector3 = Vector3.ZERO
 var _mount_to: Vector3 = Vector3.ZERO
@@ -493,7 +499,7 @@ var _talk_voiced: bool = false
 ## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
 ## not in the breath between two of them.
 func prebuild_quiet() -> bool:
-	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size())
+	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size()) or _mount_t >= 0.0 or _seated_t >= 0.0
 
 func _gesture(name: String, seconds: float) -> void:
 	_logan.hold_clip(name)
@@ -894,6 +900,10 @@ func take_staged_shipment() -> Node3D:
 
 
 func _tick(delta: float) -> void:
+	if _seated_t >= 0.0:
+		_seated_t += delta
+		if _seated_t >= MOUNT_SETTLE or not _riding:
+			_seated_t = -1.0
 	_want_ridge_early()
 	if _logan_draw_t >= 0.0:
 		_tick_logan_draw(delta)
@@ -1410,6 +1420,7 @@ func _tick_horse(delta: float) -> void:
 				if k >= 1.0:
 					_mount_t = -1.0
 					_mount_phase = ""
+					_seated_t = 0.0
 			else:
 				var moved: Vector3 = Vector3(_player_pos.x - _horse.position.x, 0, _player_pos.z - _horse.position.z)
 				var yaw: float = _horse.rotation.y
@@ -1513,6 +1524,7 @@ func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08, mind_
 func _dismount() -> void:
 	_riding = false
 	_mount_t = -1.0
+	_seated_t = -1.0
 	_horse_state = "graze"
 	walk_speed = _foot_speed
 	# He slides off on the left and the horse stays where it stands, grazing, ready to be mounted again. H4: one motion over
