@@ -26,14 +26,20 @@ extends Node3D
 ## slowly to search it, and calls a long mournful moo every so often (cow_moo_friend). She is still there on a revisit (the save flag
 ## only removes the taken cow and the saucer).
 ##
-## Props from tools/ep2_blender/build_ufo_cow.py, sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
+## The cow is the rigged Meshy Holstein (tools/ep2_blender/rig_meshy_cow.py). The saucer (2026-12-18) is the founder's "URANUS" design built in Meshy
+## (artifacts/founder-art/references/ufo_uranus_design.png; provenance in src/episode2/assets/founder_meshy_sources.json),
+## normalized by tools/ep2_blender/normalize_meshy_ufo.py to the same contract: 9 m across, +Y up, beam axis at x=z=0, belly
+## at y=-0.62. Sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
 ## (the recorded moos). The room drives `step()` from its _tick.
 
 ## L3 (2026-12-18): the rigged Meshy Holstein lives in the streamed extras pack (the main pack had no room); the old box cow stays in
 ## the main pack as the stand-in until the pack has mounted (Ep2Extras rule: never a missing cow).
 const COW_RIGGED := "res://src/episode2/extras/ufo/ranch_cow.glb"
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
-const SAUCER_MODEL := "res://src/episode2/assets/ufo/flying_saucer.glb"
+## The founder's URANUS saucer (Meshy, 2026-12-18) is streamed in ep2_extras.pck (the main pack has no room for it); the old
+## procedural saucer stays in the main pack as the stand-in until the pack has mounted (same rule as the cow: never a missing saucer).
+const SAUCER_MODEL := "res://src/episode2/extras/ufo/flying_saucer.glb"
+const SAUCER_STANDIN := "res://src/episode2/assets/ufo/flying_saucer.glb"
 const SND := "res://src/episode2/assets/ufo/"
 
 ## Where she grazes, in the town room's frame: on her pasture WEST of the road between Dude's ranch and the town, north of the paddock
@@ -158,7 +164,7 @@ func build() -> void:
 		state = "grazing"
 		set_process(true)
 		return
-	saucer = _instance(SAUCER_MODEL, "FlyingSaucer")
+	saucer = _instance(SAUCER_MODEL if Ep2Extras.has(SAUCER_MODEL) else SAUCER_STANDIN, "FlyingSaucer")
 	if saucer != null:
 		saucer.visible = false
 		saucer.scale = Vector3.ONE * SAUCER_SCALE
