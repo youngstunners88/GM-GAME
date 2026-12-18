@@ -10,7 +10,9 @@ extends Node
 ## His rifle is a separate rigid prop placed from the LeftHand bone every skeleton update (never skinned: "liquid arm").
 ## Hidden while seated (both hands on the quad / on his knees).
 
-const RIFLE_MODEL := "res://src/episode2/assets/winchester_1886.glb"
+const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
+## Streamed in ep2_extras.pck (index.pck is at its 190 MiB cap); the old Winchester stands in until it arrives.
+const RIFLE_FALLBACK := "res://src/episode2/assets/winchester_1886.glb"
 ## Rifle GLB: 1.2 m, muzzle +Z, centred (skill ep2-handoff-props). The fist holds it just below the receiver.
 const GRIP_ALONG := 0.10
 const RIFLE_SCALE_PER_M := 1.42 / 2.5    # a touch over the hideout BULL_RIFLE_SCALE (1.3 @ 2.5 m): the sheet rifle is chunky
@@ -114,10 +116,10 @@ func _setup(with_rifle: bool) -> void:
 	_add_lamp(sk)
 	_hand = sk.find_bone("LeftHand")
 	_palm_m = LEFT_PALM_M * bull.height_m / 2.4
-	if not with_rifle or _hand < 0 or not ResourceLoader.exists(RIFLE_MODEL):
+	if not with_rifle or _hand < 0 or not ResourceLoader.exists(RIFLE_FALLBACK):
 		return
 	_scale = RIFLE_SCALE_PER_M * bull.height_m
-	rifle = (load(RIFLE_MODEL) as PackedScene).instantiate() as Node3D
+	rifle = (load(RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else RIFLE_FALLBACK) as PackedScene).instantiate() as Node3D
 	rifle.name = "BullHeroRifle"
 	_solid(rifle)
 	# Kept under the LeftHand holder for scene-tree ownership, but placed in WORLD space from the final drawn hand
@@ -457,7 +459,7 @@ static func _solid(root: Node) -> void:
 				d.roughness_texture = null  # a glossy ORM (G ~0.3) put a sun-orange sheen on the whole stock
 				d.roughness = 0.62
 				# The sheet's rifle is dark walnut and blued steel; this GLB's orange stock read as a toy at range.
-				d.albedo_color = d.albedo_color * Color(0.42, 0.40, 0.50)
+				# founder's GM Winchester (2026-12-17) keeps its own texture: no tint
 				m.set_surface_override_material(i, d)
 
 
