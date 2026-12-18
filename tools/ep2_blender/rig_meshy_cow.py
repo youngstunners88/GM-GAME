@@ -1,6 +1,6 @@
 """L3 (FIX THE SHIT 6, founder 2026-12-17): "The cow is trash. It doesnt move properly and it doesnt even look like a cow."
 
-Turns the Meshy Holstein (text-to-3d refine task 01a28883..., preview 01a28881-e654-7766-b375-68a2b5ac1e48) into the game's
+Turns the Meshy Holstein (installed at src/episode2/extras/ufo/ranch_cow.glb, streamed pack) (text-to-3d refine task 01a28883..., preview 01a28881-e654-7766-b375-68a2b5ac1e48) into the game's
 ranch_cow.glb: a single skinned mesh on a real quadruped skeleton, so the game bends her neck, ears, tail and legs (Ep2CowRig) instead of
 swinging rigid boxes the way build_ufo_cow.py's cow did.
 

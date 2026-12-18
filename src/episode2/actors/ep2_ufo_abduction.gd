@@ -29,6 +29,9 @@ extends Node3D
 ## Props from tools/ep2_blender/build_ufo_cow.py, sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
 ## (the recorded moos). The room drives `step()` from its _tick.
 
+## L3 (2026-12-18): the rigged Meshy Holstein lives in the streamed extras pack (the main pack had no room); the old box cow stays in
+## the main pack as the stand-in until the pack has mounted (Ep2Extras rule: never a missing cow).
+const COW_RIGGED := "res://src/episode2/extras/ufo/ranch_cow.glb"
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
 const SAUCER_MODEL := "res://src/episode2/assets/ufo/flying_saucer.glb"
 const SND := "res://src/episode2/assets/ufo/"
@@ -144,7 +147,7 @@ func build() -> void:
 		state = "done"
 		set_process(friend != null)
 		return
-	cow = _instance(COW_MODEL, "RanchCow")
+	cow = _instance(cow_model(), "RanchCow")
 	if cow == null:
 		state = "done"                      # no model, no gag: never a floating stand-in
 		return
@@ -232,6 +235,8 @@ func _tick_graze(delta: float, listener_pos: Vector3) -> void:
 	if _rig != null:
 		_rig.graze(_graze_t)                # L3: head down cropping, bites, ear flicks, tail swishes, a hoof shifted now and then
 		_rig.commit(delta)
+	else:
+		_legacy_pose(cow, -0.55 + 0.12 * sin(_graze_t * 1.3), 0.35 * sin(_graze_t * 2.2))
 	_moo_cd -= delta
 	if _moo_cd <= 0.0:
 		_moo_cd = 9.0 + fmod(_graze_t * 7.31, 5.0)
@@ -334,6 +339,8 @@ func _struggle(time: float, amount: float) -> void:
 	if _rig != null:
 		_rig.struggle(time, amount)         # legs kicking at nothing, head tossing, tail thrashing
 		_rig.commit(_dt)
+	else:
+		_legacy_pose(cow, amount * (0.35 + 0.3 * sin(time * 5.0)), amount * 0.8 * sin(time * 9.0))
 
 
 func _finish() -> void:
@@ -479,7 +486,7 @@ func _box(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Materi
 
 # --- the friend who stays (K4) --------------------------------------------------------------------------------------------------------
 func _build_friend(after: bool) -> void:
-	friend = _instance(COW_MODEL, "FriendCow")
+	friend = _instance(cow_model(), "FriendCow")
 	if friend == null:
 		return
 	# the node sits at COW_AT; the friend stands FRIEND_AT in the room's frame
@@ -524,6 +531,9 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 			friend.rotation.y += delta * 0.12 * sin(ft * 0.21)      # slowly turning to search it
 	if friend_rig != null:
 		friend_rig.commit(delta)
+	else:
+		var hz: float = 0.62 if friend_state == "watching" else (0.0 if friend_state == "startled" else -0.55 + 0.1 * sin(ft * 1.1))
+		_legacy_pose(friend, hz, 0.3 * sin(ft * 2.6))
 	if friend_state == "watching" and _friend_moo != null:
 		_friend_call_cd -= delta
 		var near: bool = listener_pos == Vector3.INF or listener_pos.distance_to(FRIEND_AT) < 120.0
@@ -600,6 +610,23 @@ func _set_beam(open: float) -> void:
 	_glow_mat.albedo_color.a = 0.5 * open * shimmer
 	ground_glow.scale = Vector3(open, 1.0, open)
 	beam_light.light_energy = 2.2 * open
+
+
+## The rigged Holstein once the extras pack is mounted (always in the editor, tests and desktop), else the old cow.
+static func cow_model() -> String:
+	return COW_RIGGED if Ep2Extras.has(COW_RIGGED) else COW_MODEL
+
+
+## The stand-in box cow (no skeleton) only nods her Head node and swings her Tail node, as before L3.
+static func _legacy_pose(cow_node: Node3D, head_z: float, tail_x: float) -> void:
+	if cow_node == null:
+		return
+	var h: Node3D = cow_node.find_child("Head", true, false) as Node3D
+	var tl: Node3D = cow_node.find_child("Tail", true, false) as Node3D
+	if h != null:
+		h.rotation.z = head_z
+	if tl != null:
+		tl.rotation.x = tail_x
 
 
 func _instance(path: String, label: String) -> Node3D:
