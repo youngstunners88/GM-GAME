@@ -59,6 +59,14 @@ if grep -aqF 'src/episode2/extras/town/posters/poster_jack_hammer.jpg' "$extras"
   echo "✗ retired Jack Hammer JPEG still resolves in extras"; fail=1
 fi
 
+# The hotel must mount the agreed architecture/signage and all three hosts rather than silently fall back.
+hotel=(town/grand_hotel_refit.glb town/grand_hotel_lexy.svg
+       people/hotel_window_garnet.glb people/hotel_window_peacock.glb people/hotel_window_violet.glb)
+for asset in "${hotel[@]}"; do
+  rel="src/episode2/extras/$asset.import"
+  grep -aqF "$rel" "$extras" || miss "ep2_extras.pck" "$rel"
+done
+
 # 3. the scenes the player flow runs through must be in the main pack (chamber chain: town -> the ride -> Logan's Lake)
 for s in gold_town lake_trail logans_lake; do
   grep -aqF "src/episode2/chamber/$s.tscn" "$main" || miss "index.pck" "src/episode2/chamber/$s.tscn"
