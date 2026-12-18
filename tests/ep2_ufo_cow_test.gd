@@ -152,9 +152,9 @@ func _ready() -> void:
 	# the friend: after the saucer goes she stays, head raised to the sky, and keeps calling
 	for i in 60 * 25:
 		u.step_friend(DT)
-	var fh: Node3D = u.friend.find_child("Head", true, false) as Node3D if u.friend != null else null
-	check("K4: the friend stays and keeps watching the sky (head raised)", u.friend != null and u.friend_state == "watching" and fh != null and fh.rotation.z > 0.4,
-		"%s %.2f" % [u.friend_state, fh.rotation.z if fh != null else -9.0])
+	var fr: Ep2CowRig = u.friend_rig
+	check("K4: the friend stays and keeps watching the sky (head raised)", u.friend != null and u.friend_state == "watching" and fr != null and fr.head_pitch > 0.4,
+		"%s %.2f" % [u.friend_state, fr.head_pitch if fr != null else -9.0])
 	check("K4: she calls for her friend to come back (>= 2 calls in 25 s)", u.friend_call_count >= 2, "%d" % u.friend_call_count)
 	# --- afterwards: an empty sky and an empty field
 	await get_tree().process_frame
@@ -228,12 +228,12 @@ func _check_ride_in() -> void:
 		var c2 := Vector2(UFO.COW_AT.x, UFO.COW_AT.z)
 		road_d = minf(road_d, c2.distance_to(Geometry2D.get_closest_point_to_segment(c2, tr[k], tr[k + 1])))
 	check("R2: the ride's road passes them close, in plain view (< 30 m)", road_d < 30.0, "%.0f m" % road_d)
-	var head: Node3D = g.cow.find_child("Head", true, false) as Node3D if g != null and g.cow != null else null
-	var h0: float = head.rotation.z if head != null else 0.0
+	var rig: Ep2CowRig = g._rig if g != null else null
+	var h0: float = rig.head_pitch if rig != null else 0.0
 	for i in 30:
 		await get_tree().process_frame
-	check("R2: the ride-in copy grazes on its own (head cropping; nothing drives it but itself)", head != null and absf(head.rotation.z - h0) > 0.001 and head.rotation.z < -0.3,
-		"%.3f -> %.3f" % [h0, head.rotation.z if head != null else 0.0])
+	check("R2: the ride-in copy grazes on its own (head cropping; nothing drives it but itself)", rig != null and absf(rig.head_pitch - h0) > 0.001 and rig.head_pitch < -0.3,
+		"%.3f -> %.3f" % [h0, rig.head_pitch if rig != null else 0.0])
 	g.begin()
 	check("R2: the ride-in copy never starts the UFO nor writes the flag", g.state == "grazing" and g.saucer == null and not GameManager.ep2_ufo_cow_done)
 	GameManager.ep2_ufo_cow_done = true
