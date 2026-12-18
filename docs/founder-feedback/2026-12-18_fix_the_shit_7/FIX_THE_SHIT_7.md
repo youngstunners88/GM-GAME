@@ -16,7 +16,7 @@ still `in_progress` at 16:13 UTC. So image6 / image2's torn horse head may alrea
 | Id | Image | His words |
 |---|---|---|
 | M1 | `images/m1_inferno_crouched_on_quad.jpg` (town street by CERTIFICATES / GENERAL STORE / HOTEL: Inferno on the red flame quad, folded flat over the bars, head below his shoulders) | "I dont like the way Inferno is so crouched when he's on the bike. I understand when he's driving through the forest with the bears but afterwards he should relax." |
-| M2 | `images/m2_inferno_shoulder_gold.jpg` (saloon, "Inferno's buying. Into the saloon, up to the bar.": Inferno at port arms with his rifle, his RIGHT-of-frame = his left shoulder cap circled) | "Inferno's shoulder is slightly fucked even though there has been improvement. The issue now is the connection of his shoulder is missing the roundness and there is like a gold coloration issue." |
+| M2 | `images/m2_inferno_shoulder_gold.jpg` (saloon, "Inferno's buying. Into the saloon, up to the bar.": Inferno at port arms with his rifle, the circle is on the LEFT of the frame = his RIGHT shoulder cap; corrected 2026-12-18) | "Inferno's shoulder is slightly fucked even though there has been improvement. The issue now is the connection of his shoulder is missing the roundness and there is like a gold coloration issue." |
 | M3 | `images/m3_ridge_rifle_upside_down.jpg` (Day-88 ridge, "Hold the overlook and look down at the launch pool.": a Hammer man ON THE RIDGE PATH, his long gun circled: the stock high and the barrel down-left, rolled over) | "This cunt and probably the other are holding the rifles upside down. Also i want more of hammer's men here on top that have winchesters too" |
 | M4 | - | "There's a pause glitche when Lil Blunt mounts his horse again after the river battle" |
 | M5 | `images/m5_horse_see_through.jpg` (Logan's Lake on return, "The horse is shot and will not drink": the first-person ridden horse's neck/head, torn grey shards you can see the grass through) | "I've noticed that all of the horses And to some extent the people have transparent spots in them. Fix it with the same skill you used to fix the guns in Rich and Utah's" |
@@ -50,7 +50,7 @@ still `in_progress` at 16:13 UTC. So image6 / image2's torn horse head may alrea
 | Id | Status | Commit | Proof |
 |---|---|---|---|
 | M1 | GATED (shipping) | c6bacdce | `docs/captures/fix-the-shit-7/m1/m1_board.jpg`, gate `EP2_M1_QUAD_POSTURE` 14 |
-| M2 | OPEN | - | - |
+| M2 | GATED (shipping) | f94befb5 | `docs/captures/fix-the-shit-7/m2/m2_board.jpg`, gate `EP2_M2_SHOULDER` 4 |
 | M3 | GATED (shipping) | c676670c | `docs/captures/fix-the-shit-7/m3/m3_board.jpg`, gate `EP2_RIDGE_WINCHESTERS` 9 |
 | M4 | GATED (shipping) | 8f8551de | `docs/captures/fix-the-shit-7/m4/m4_board.jpg`, gate `EP2_M4_REMOUNT` 4 |
 | M5 | GATED (shipping; horse was L10, live) | b52f3c85 | `docs/captures/fix-the-shit-7/m5/m5_board.jpg`, gate `EP2_M5_SOLID_BODIES` 62 |

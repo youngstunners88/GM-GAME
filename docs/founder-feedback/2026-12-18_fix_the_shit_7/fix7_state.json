@@ -17,13 +17,15 @@
   },
   "M2": {
    "title": "Inferno's shoulder cap: round, no gold tint",
-   "state": "OPEN",
-   "cause": "",
-   "commits": [],
-   "gate": "tests/ep2_inferno_delts_test",
-   "board": "",
+   "state": "GATED",
+   "cause": "The circled shoulder is his RIGHT (the founder's frame-left; the ledger's 'his left' was wrong). Inferno is textured by a FRONT projection of the T-pose sheet; the shoulder tops (up-facing) kept it and took the suspender straps' brass and stitching (36% of his left top vertices, 9% of his right sampled warm). Triangles straddling J1's arm remap had one corner on the fur band and the others across the sheet, interpolating every strap and buckle in between: the gold zig-zag (311 smeared triangles, 255 on his right). The roundness: the strap's raised end stands 3.6 cm out of the cap's smoothed surface (an angular lump on the top contour).",
+   "commits": [
+    "f94befb5"
+   ],
+   "gate": "python3 tools/ep2_forge/fix_inferno_shoulder_m2.py --check -> EP2_M2_SHOULDER (4: warm on each shoulder top <= 2%, smeared triangles <= 30, worst cap lump <= 2 cm); the master GLB fails all 4. Also green: ep2_inferno_delts_test 18/0, ep2_character_motion ALL PASS.",
+   "board": "docs/captures/fix-the-shit-7/m2/m2_board.jpg",
    "deploy_run": "",
-   "notes": ""
+   "notes": "UVs: shoulder tops + non-front shoulder vertices brighter than fur onto a planar fur patch whose every 8x8 block is textured (the delts gate's 'is him'); the stretched boundary walked outward; then a UV seam split on the last boundary (539 duplicated vertices, same position/skin: 26907 -> 27446). Geometry: Taubin smoothing of the welded cap (3.6 -> 1.1 cm), normals rebuilt. The leather patch left on top of the right shoulder is his real strap from the sheet. States walked OPEN -> CAUSE_FOUND -> IN_CODE -> GATED this session."
   },
   "M3": {
    "title": "Ridge Hammer men hold rifles right way up + more Winchester men on top",
