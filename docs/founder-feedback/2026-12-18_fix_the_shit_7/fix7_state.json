@@ -1,0 +1,15 @@
+{
+  "_doc": "FIX THE SHIT 7 item states. The ONLY place a state changes. States move forward one at a time: OPEN -> CAUSE_FOUND -> IN_CODE -> GATED -> SHIPPED -> LIVE -> FOUNDER_VERIFIED. A step back (REOPENED) needs a reason. Rules: .claude/skills/ep2-fix-the-shit-7-1218/SKILL.md section 'State'.",
+  "founder_doc": "1rJkM8LZpELjP7GXplsXVP7H6F6AoYu49EzGxF4rpJsA",
+  "played_build": "c8b30a0c or 713a1aeb (L10 horse fix 1a4e3c62 not live at 16:13 UTC 2026-12-18)",
+  "items": {
+    "M1": {"title": "Inferno relaxes on the quad after the bear woods", "state": "OPEN", "cause": "", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M2": {"title": "Inferno's shoulder cap: round, no gold tint", "state": "OPEN", "cause": "", "commits": [], "gate": "tests/ep2_inferno_delts_test", "board": "", "deploy_run": "", "notes": ""},
+    "M3": {"title": "Ridge Hammer men hold rifles right way up + more Winchester men on top", "state": "OPEN", "cause": "lead: ep2_hammer_loadout.gd arm_long_gun Basis(x, d.cross(x), d) rolls the gun 180 deg", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M4": {"title": "No pause when he remounts after the river battle", "state": "OPEN", "cause": "", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M5": {"title": "No see-through spots in horses and people (weld + double-sided + audits)", "state": "OPEN", "cause": "horse.glb: L10 1a4e3c62 in flight; others unswept", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M6": {"title": "CLAIM OFFICE board readable; the cart drives off, never slides or passes through the officer", "state": "OPEN", "cause": "lead: auction_road.gd _wagon_shift slides the cart 7.5 m sideways through _claimant at d 3.4", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M7": {"title": "Auction oaks: huge, rounded, visible red apples", "state": "OPEN", "cause": "lead: APPLE_R 0.12 hung under the leaf mass; card crowns lopsided", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
+    "M8": {"title": "Gate guards heard over the music; he cannot pass until they finish", "state": "OPEN", "cause": "lead: 3D voice unit_size 9 while riding past, no music duck, no hold", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""}
+  }
+}
