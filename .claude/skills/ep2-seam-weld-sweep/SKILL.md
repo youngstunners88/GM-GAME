@@ -35,3 +35,14 @@ For each: open edges, pieces, triangle count, file size (an open-edge counter li
 ## Do not
 - Do not touch `horse.glb` before L10's deploy is live and a LIVE capture still shows holes.
 - Do not re-texture, re-rig or resize anything in this sweep.
+
+## Implemented (2026-12-18, FIX THE SHIT 7 M5) - what was actually measured
+- `horse.glb`: 3 open edges (L10 weld holds). His M5 image is the pre-L10 horse.
+- Every other body GLB: the editable/provider sources are torn too (donkey.blend 20,460, farmer-meshy-rig 16,756 open edges after a
+  positional weld; a weld at 0.3% of the body's size still leaves 50-90%), so re-welding cannot close them. Most already import
+  double-sided (glTF `doubleSided` -> cull disabled) and render solid. 16 torn ones imported SINGLE-sided and showed specks of the
+  world through them: cowboy, cowboy_duel, rich_armory2, sheriff_walk, hammer_rifleman, 11 auction_* people.
+- Fix: `tools/ep2_forge/glb_double_sided.py` sets `doubleSided` in the GLB's JSON chunk (no geometry/texture change).
+- Gate `tests/ep2_m5_solid_bodies_test` (62: every body with >= 50 open edges imports double-sided). Renderer probe:
+  `tools/ep2_shots/m5_holes_shot.tscn` (enclosed magenta pixels; arm/strap/leg loops count too, so compare before/after).
+- Board `docs/captures/fix-the-shit-7/m5/m5_board.jpg`.
