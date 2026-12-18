@@ -99,3 +99,16 @@ Acceptance = founder hard-refresh on https://youngstunners88.itch.io/smokerealm 
 - Marking any of the three FIXED without itch hard-refresh evidence
 
 End of skill.
+
+## M2 (FIX THE SHIT 7, 2026-12-18): the shoulder caps - gold streak and missing roundness
+- The circled shoulder is his RIGHT (the founder's frame-left). The gold was the front projection of the suspender straps and
+  stitching on vertices that face up, plus triangles straddling J1's arm remap: one corner on the fur band, the others across the
+  sheet, interpolating every strap and buckle in between (the zig-zag).
+- `tools/ep2_forge/fix_inferno_shoulder_m2.py` (run once on the shipped GLB; `--check` is the CI gate `EP2_M2_SHOULDER`, 4 checks):
+  1) up-facing / non-front shoulder vertices onto a planar fur patch (every 8x8 block of the patch must be textured, or
+  `ep2_inferno_delts_test`'s "is him" check calls it background); 1b) non-front shoulder vertices brighter than fur likewise;
+  2) the stretched boundary walked outward; 3) a UV SEAM on the last boundary (duplicated vertices, same position / skin) so no
+  triangle spans two charts; 0) Taubin smoothing of the cap (welded) for the roundness, normals rebuilt.
+- Trap: counting "stretched" triangles is the wrong measure (a fur-to-fur boundary stretches harmlessly); count SMEARED ones
+  (stretched AND sampling strap / brass / stitching on a dense barycentric grid: 7 samples step over a 3-texel stitch line).
+- The remaining leather patch on top of the right shoulder is his real strap (the sheet shows it there): leave it.
