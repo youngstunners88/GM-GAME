@@ -799,6 +799,10 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 				ik.lean_toward = right_at                          # kept while a lean straightens after the reach (never toward ZERO)
 			ik.spine_lean = 0.0
 			ik.lean_max = LEAN_MAX * ik.reach_weight
+			# Once the prop clears the case, ease out of the lean while turning back to Lil Blunt.
+			# Waiting for the new hat to approach the fixed lid let the keep-out clamp the torso in one frame.
+			if not _stage_back and _stage_t >= OUT["lift"]:
+				ik.lean_max *= 1.0 - smoothstep(OUT["lift"], OUT["to_chest"] - 0.18, _stage_t)
 			# founder 2026-12-10: his head and hat stay HEAD_CLEAR clear of the glass lid as it stands (hinge -> near edge, along the hinge)
 			# - where it stands now and where it will stand over the next HEAD_AHEAD_S (he draws back as the closing lid comes; capped only
 			# as it arrived, his lean fell 0.2 rad in a frame and his arm and spine jumped 7-9 deg, measured)
