@@ -1274,8 +1274,11 @@ func _build_utah() -> void:
 	_visuals.add_child(_utah)
 	var path: String = Ep2Extras.UTAH if Ep2Extras.has(Ep2Extras.UTAH) else GoldTownChamber.UTAH_MODEL
 	_utah.setup(path, UTAH_HEIGHT, Color(0.28, 0.33, 0.34))
-	_utah.clip_blend = 0.45                          # F10: walk <-> idle over 0.45 s; at 0.18 s the hands turned ~30 deg a frame
+	_utah.clip_blend = 0.45
 	_utah.walk_clip_speed = 1.4
+	# Match the Armory’s planted gait: the raw walk clip jerks the left arm around frame 43.
+	if path == Ep2Extras.UTAH:
+		Ep2GroundedWalk.install(_utah)
 	_utah.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
 	_utah.use_height = true                           # on the deck's boards, like Rich (never settled 1.2 m under them)
 	_utah.place(DOCK_DECK + Vector3(-9, 0, 3.2))
@@ -1291,8 +1294,10 @@ func _build_rich() -> void:
 	_rich.setup(Ep2Extras.RICH if has_v2 else GoldTownChamber.RICH_MODEL, GoldTownChamber.RICH2_HEIGHT if has_v2 else GoldTownChamber.RICH_HEIGHT, Color(0.30, 0.20, 0.13))
 	# he walks on the dock's deck (DOCK_DECK.y), not on the ground under it: a plain `position` let his step() settle him to y 0, 1.2 m into the
 	# boards with the crate he carried (touch-ups 2026-11-16)
-	_rich.clip_blend = 0.45                          # F10: walk <-> idle over 0.45 s; at 0.18 s the hands turned ~30 deg a frame
+	_rich.clip_blend = 0.45
 	_rich.walk_clip_speed = 1.4
+	if has_v2:
+		Ep2GroundedWalk.install(_rich)
 	_rich.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
 	_rich.use_height = true
 	_rich.place(DOCK_DECK + RICH_START)
@@ -1305,7 +1310,7 @@ func _rich_to_dock() -> void:
 		return
 	_rich.visible = true
 	_rich_state = "arrive"
-	_rich.play_clip("Walk")
+	_rich.play_clip(_rich.walk_clip)
 	_utah_out()                                       # F10: the two of them come out together
 
 
@@ -1316,7 +1321,7 @@ func _utah_out() -> void:
 	_utah.visible = true
 	_utah_t = 0.0
 	_utah_state = "arrive"
-	_utah.play_clip("Walk")
+	_utah.play_clip(_utah.walk_clip)
 
 
 func _tick_rich(delta: float) -> void:
