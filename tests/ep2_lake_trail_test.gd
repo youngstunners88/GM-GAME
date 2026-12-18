@@ -98,6 +98,70 @@ func _test_riding() -> void:
 	c.free()
 
 
+func _test_ambush_shoulders() -> void:
+	var c: LakeTrailChamber = _make_trail()
+	c.debug_invulnerable = true
+	c._place_at_distance(140.0)
+	c._look_yaw = c._travel_yaw
+	c.set_move_input(Vector2(-1.0, 0.0))
+	_step(c, 4.0)
+	_check("horse reaches the rock shoulder without passing through the rock",
+		c.get_lane_offset() < -4.0 and c.get_lane_offset() > -7.0,
+		"lane %.2f" % c.get_lane_offset())
+	c._lane = 0.0
+	c._place_at_distance(133.0)
+	c._look_yaw = c._travel_yaw
+	_step(c, 4.0)
+	_check("horse can steer around the end of the rocks onto open ground",
+		c.get_lane_offset() < -10.0, "lane %.2f" % c.get_lane_offset())
+	c._lane = 0.0
+	c._place_at_distance(137.0)
+	c._look_yaw = c._travel_yaw + deg_to_rad(95.0)
+	c._ride_dir = 1.0
+	c.set_move_input(Vector2(1.0, 0.0))
+	_step(c, 0.4)
+	_check("a sideways look does not flip the reins", c.get_lane_offset() > 1.0, "%.2f" % c.get_lane_offset())
+	c.auction_fork_open = true
+	c._place_at_distance(Ep2LakeRoad.FORK_S - 15.0)
+	var normal: Array = c._lane_bounds()
+	c._place_at_distance(Ep2LakeRoad.FORK_S)
+	var fork: Array = c._lane_bounds()
+	_check("the ambush shoulder tapers before the auction junction, which still has its original turn",
+		normal == [-LakeTrailChamber.LANE_LIMIT, LakeTrailChamber.LANE_LIMIT] and
+		maxf(absf(float(fork[0])), absf(float(fork[1]))) == LakeTrailChamber.FORK_LANE)
+	c.free()
+
+
+func _test_approaching_bandit_cue() -> void:
+	var c: LakeTrailChamber = _make_trail()
+	c.debug_invulnerable = true
+	var index := 1
+	var b: Dictionary = c._bandits[index]
+	for i in c._bandits.size():
+		if i != index and not bool(c._bandits[i]["rider"]):
+			c._bandits[i]["state"] = "outrun"
+	c._place_at_distance(float(b["s"]) - 27.0)
+	c._look_yaw = c._travel_yaw
+	c.set_move_input(Vector2.ZERO)
+	var cue := false
+	var shot_during_approach := false
+	var shot_at := Vector3.ZERO
+	var moved_after := false
+	for f in 60 * 9:
+		c.step(1.0 / 60.0)
+		if str(b["state"]) == "telegraph" and bool(b.get("resume_approach", false)):
+			cue = cue or (b["glint"] as MeshInstance3D).visible
+		if int(b["shots"]) > 0 and not shot_during_approach and str(b["state"]) == "rush":
+			shot_during_approach = true
+			shot_at = c._bandit_world_position(b)
+		if shot_during_approach and c._bandit_world_position(b).distance_to(shot_at) > 0.35:
+			moved_after = true
+			break
+	_check("the approaching NPC gives a visible cue before its first shot", cue)
+	_check("the first shot happens during the approach, and the NPC then resumes walking", shot_during_approach and moved_after)
+	c.free()
+
+
 func _test_bandits_and_damage() -> void:
 	print("-- BANDIT TELLS, SHOOTING AND HEARTS")
 	var c: LakeTrailChamber = _make_trail()
@@ -256,6 +320,7 @@ func _test_mounted_arrival_and_prebuild() -> void:
 func _test_departure_never_walls() -> void:
 	for offset in [2.8, -2.8, 8.0]:
 		var c: LakeTrailChamber = _make_trail()
+		c.debug_invulnerable = true   # this is a movement gate; the separate ambush gate exercises damage
 		var s0: float = 90.0
 		var smp: Array = c._route_sample(s0)
 		var yaw: float = float(smp[1])
@@ -275,9 +340,17 @@ func _test_departure_never_walls() -> void:
 
 func _ready() -> void:
 	print("-- EP2 LAKE TRAIL")
+	if "shoulders-only" in OS.get_cmdline_user_args():
+		_test_ambush_shoulders()
+		_test_approaching_bandit_cue()
+		print("EP2 LAKE TRAIL LOCAL CHANGES: %s" % ("ALL PASS" if _failures == 0 else "%d failed" % _failures))
+		get_tree().quit(_failures)
+		return
 	_test_departure_never_walls()
 	_test_town_hook()
 	_test_riding()
+	_test_ambush_shoulders()
+	_test_approaching_bandit_cue()
 	_test_bandits_and_damage()
 	_test_unhorse_to_shore()
 	_test_retry()
