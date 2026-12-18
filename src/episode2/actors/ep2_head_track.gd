@@ -13,6 +13,8 @@ extends SkeletonModifier3D
 var target_world: Vector3 = Vector3.ZERO
 ## Look at the target (true) or let the clip's head come back (false).
 var tracking: bool = false
+var head_bone_name: String = "Head"
+var neck_bone_name: String = "neck"
 ## The body's forward in world space (horizontal), set by the owner each frame: the yaw is measured from it.
 var body_forward: Vector3 = Vector3.FORWARD
 var max_yaw: float = deg_to_rad(70.0)
@@ -31,8 +33,8 @@ func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
 		return
-	var h: int = sk.find_bone("Head")
-	var n: int = sk.find_bone("neck")
+	var h: int = sk.find_bone(head_bone_name)
+	var n: int = sk.find_bone(neck_bone_name)
 	if h < 0:
 		return
 	var now: int = Time.get_ticks_usec()
