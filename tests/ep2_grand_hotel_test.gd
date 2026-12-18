@@ -51,6 +51,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_sign()
 	_people()
+	await _door_post()
 	await _calls()
 	_walk_and_room()
 	_parlour()
@@ -100,6 +101,40 @@ func _people() -> void:
 	var cl: Node3D = h.clerk
 	var ll: Vector3 = h.local_of(cl.global_position) if cl != null else Vector3(99, 0, 0)
 	check("a receptionist behind the desk", cl != null and ll.z < Ep2GrandHotel.DESK_AT.z - 0.4 and absf(ll.x - Ep2GrandHotel.DESK_AT.x) < 1.2, str(ll))
+
+
+func _door_post() -> void:
+	var poster: Node3D = h.get_node_or_null("LexyRates")
+	var words: Array = [] if poster == null else poster.get_children().map(func(label): return label.text)
+	check("the lobby advertises Lexy and both actual game prices", "LEXY" in words and "0.5 BTC  ·  ROOM 1" in words and "2 BTC  ·  ASK AT THE DESK" in words, str(words))
+	var f: Ep2TownFolk = h.doorman
+	var settled := Vector2(f.position.x, f.position.z)
+	var library: AnimationLibrary = f._anim.get_animation_library("hotel") if f._anim != null and f._anim.has_animation_library("hotel") else null
+	var anchored := 0
+	if library != null:
+		for title in library.get_animation_list():
+			var anim: Animation = library.get_animation(title)
+			for t in anim.get_track_count():
+				if "foot" in str(anim.track_get_path(t)).to_lower() and anim.track_get_key_count(t) == 1:
+					anchored += 1
+	check("doorman uses dedicated grounded idle and greeting, with planted foot tracks", anchored >= 4, "%d fixed foot tracks" % anchored)
+	var samples: Array = [Vector3(2.4, 0, 2.5), Vector3(0, 0, 2.3), Vector3(0, 0, 0.2), Vector3(0, 0, -0.6), Vector3(0, 0, -2), Vector3(0, 0, 0.05), Vector3(0, 0, 0.9), Vector3(0, 0, 2.1)]
+	var arrivals: int = h.door_arrivals
+	var exits: int = h.door_departures
+	var drift := 0.0
+	for sample in samples:
+		var before := Vector2(f.position.x, f.position.z)
+		for i in 32:
+			h.tick(DT, h.world_of(sample), 0.0)
+			if f._anim != null:
+				f._anim.advance(DT)
+			drift = maxf(drift, before.distance_to(Vector2(f.position.x, f.position.z)))
+	check("one welcome and one send-off, no repeats while a guest lingers", h.door_arrivals == arrivals + 1 and h.door_departures == exits + 1,
+		"%d arrivals, %d send-offs" % [h.door_arrivals - arrivals, h.door_departures - exits])
+	check("the doorman never leaves his post", drift < 0.001 and Vector2(f.position.x, f.position.z) == settled and not f.is_walking(), "%.3f m drift" % drift)
+	var leave: Vector3 = h.world_of(Vector3(4, 0, 3))
+	h.tick(DT, leave, 0.0)
+	await get_tree().process_frame
 
 
 func _bone_y(f: Node3D, bone: String) -> float:
@@ -210,6 +245,7 @@ func _walk_and_room() -> void:
 	# up the stair
 	_walk(Vector3(2.95, 0.0, -0.4))
 	var rise: float = _walk(Vector3(2.95, 0.0, -5.6), 10.0)
+	check("the staircase meets a full landing before both room doors", Ep2GrandHotel.STAIR_Z.x - Ep2GrandHotel.PARTITION_Z >= 1.1 		and absf(Ep2GrandHotel.stair_y(Ep2GrandHotel.STAIR_Z.x) - Ep2GrandHotel.FLOOR_UP) < 0.001 		and h.find_child("GHotel_Stairs", true, false) != null)
 	check("he climbs the stair to the upper floor", absf(c._player_pos.y - h.global_position.y - Ep2GrandHotel.FLOOR_UP) < 0.05 and h.upstairs(), "feet at %.2f m" % (c._player_pos.y - h.global_position.y))
 	check("...tread by tread (no frame lifts him more than a step)", rise < 0.26, "%.2f m in one frame" % rise)
 	# the gallery: the stairwell is railed, the front wall is a wall
