@@ -150,7 +150,7 @@ const SEATED := "res://src/episode2/extras/auction/seated.gd"           # New Fi
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
 const OAK := "res://src/episode2/extras/auction/oak/auction_oak.gd"
-const OAKS := [[Vector3(-18.5, 0, -49.0), 1129, 1.0], [Vector3(19.5, 0, -39.5), 2611, 0.9]]
+const OAKS := [[Vector3(-20.0, 0, -49.0), 1129, 1.18], [Vector3(19.5, 0, -39.5), 2611, 0.9]]   # M7 CI: the far oak (10 m further back) a size up so both read huge from the road
 const BAND_KIND := {"Auc_Fiddle": "fiddle", "Auc_Banjo": "banjo", "Auc_Bass": "bass", "Auc_Harmonica": "harmonica"}
 const BAND_FACE := Vector3(2.0, 0, 12.0)            # they play to the room, not to the block
 const SCONCES := [[-1, 4.0], [-1, 12.0], [1, 4.0], [1, 12.0], [1, 20.0], [1, 28.0], [-1, 28.6]]      # [wall side, z]
