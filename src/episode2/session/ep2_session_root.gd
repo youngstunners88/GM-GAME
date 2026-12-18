@@ -417,8 +417,8 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 ## THE OPEN DOOR (founder 2026-10-24: no transition at the hideout's elevator door - "the door should be open and we should be able to
 ## see the elevator from within the smelting facility"). A chamber that wants to show the next room through a doorway answers
 ## `portal_view_wanted()` with the view in the next room's frame (or {}). Once that room is fully built behind it, its off-screen
-## viewport is raised to screen size, its camera follows that view every frame, and its image is handed to the doorway
-## (`portal_attach`). The hand-over itself is unchanged: the same instance is activated in the same frame.
+## viewport matches the screen's aspect at bounded resolution, and its camera follows the player's view
+## every frame for the doorway composite. The hand-over itself is unchanged: the same instance is activated in the same frame.
 var _portal_on: bool = false
 const PortalMask := preload("res://src/episode2/art/portal_foreground_mask.gd")
 
