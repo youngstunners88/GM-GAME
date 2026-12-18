@@ -2,7 +2,11 @@
 
 Headless, deterministic, no credits:
 
-    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py
+    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py              # the cow only
+    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py -- --old-saucer   # also the retired procedural saucer
+
+RETIRED 2026-12-18: the game's flying_saucer.glb is now the founder's Meshy-built "URANUS" saucer
+(tools/ep2_blender/normalize_meshy_ufo.py). build_saucer() only runs with --old-saucer, so a cow rebuild can never clobber it.
 
 Writes
   src/episode2/assets/ufo/ranch_cow.glb    an original low-poly black-and-white dairy cow (founder 2026-12-15: "it needs to be the black
@@ -11,16 +15,16 @@ Writes
                                            white socks, ~2.2 m long. The game uses the same model for the friend who stays behind.
                                            Head along Blender +X (Godot +X). Separate nodes with their origins at the joint so the
                                            game can animate the struggle without a rig: Leg_FL/FR/BL/BR (hip), Head (neck), Tail (root).
-  src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
+  (--old-saucer only; now just the stand-in until ep2_extras.pck mounts) src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
                                            12 emissive rim lights (node "RimLights") and an emissive underside emitter (node "Emitter").
 
 The beam is NOT here: the game draws it (a translucent additive cone) so it can open, pulse and close.
 """
 import math
 import os
+import sys
 
 import bpy
-import sys
 import bmesh
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -266,4 +270,6 @@ def export(name):
 # box cow over it; pass --old-cow only to look at the retired one.
 if "--old-cow" in sys.argv:
     build_cow()
-build_saucer()
+# The procedural saucer is retired (Meshy "URANUS" saucer since 2026-12-18); it would overwrite flying_saucer.glb.
+if "--old-saucer" in sys.argv:
+    build_saucer()
