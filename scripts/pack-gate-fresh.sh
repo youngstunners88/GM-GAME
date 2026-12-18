@@ -10,15 +10,6 @@ rm -rf "$D"; mkdir -p "$(dirname "$D")"
 # Share immutable Git objects only; checkout and import cache remain fresh.
 # Duplicating this repository history consumes 4 GiB before the export starts.
 git clone -q --shared . "$D" && git -C "$D" checkout -q "$(git rev-parse HEAD)" || { echo "✗ clone failed"; exit 2; }
-
-# gm-godot-single-thread-import: avoid Godot 4.3 threaded --import heap corruption (SIGABRT/double free)
-if ! grep -q '^import/use_multiple_threads=' "$D/project.godot" 2>/dev/null; then
-  if grep -q '^\[editor\]' "$D/project.godot" 2>/dev/null; then
-    sed -i '/^\[editor\]/a import/use_multiple_threads=false' "$D/project.godot"
-  else
-    printf '\n[editor]\n\nimport/use_multiple_threads=false\n' >> "$D/project.godot"
-  fi
-fi
 G=.godot-cache/Godot_v4.3-stable_linux.x86_64
 [ -x "$G" ] || { echo "✗ pinned Godot missing: scripts/bootstrap-godot.sh"; exit 2; }
 mkdir -p "$D/.godot-cache" "$D/.farm"; cp "$G" "$D/.godot-cache/"

@@ -6,16 +6,6 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 G=.godot-cache/Godot_v4.3-stable_linux.x86_64
-
-# gm-godot-single-thread-import: avoid Godot 4.3 threaded --import heap corruption (SIGABRT/double free)
-if ! grep -q '^import/use_multiple_threads=' project.godot 2>/dev/null; then
-  if grep -q '^\[editor\]' project.godot 2>/dev/null; then
-    sed -i '/^\[editor\]/a import/use_multiple_threads=false' project.godot
-  else
-    printf '\n[editor]\n\nimport/use_multiple_threads=false\n' >> project.godot
-  fi
-fi
-
 [ -x "$G" ] || bash scripts/bootstrap-godot.sh >/dev/null
 L=$(grep -n "cat > export_presets.cfg" .github/workflows/export-game.yml | cut -d: -f1)
 awk -v L="$L" 'NR>L && /^          EOF$/{exit} NR>L{sub(/^          /,""); print}' .github/workflows/export-game.yml \

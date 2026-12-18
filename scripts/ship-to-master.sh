@@ -43,16 +43,6 @@ default_gates() {
   if [ -x "$G" ]; then
     # Refresh the global class cache first. Merging master brings new class_name
     # scripts; a stale cache makes correct code fail to compile (hit three times).
-
-# gm-godot-single-thread-import: avoid Godot 4.3 threaded --import heap corruption (SIGABRT/double free)
-if ! grep -q '^import/use_multiple_threads=' project.godot 2>/dev/null; then
-  if grep -q '^\[editor\]' project.godot 2>/dev/null; then
-    sed -i '/^\[editor\]/a import/use_multiple_threads=false' project.godot
-  else
-    printf '\n[editor]\n\nimport/use_multiple_threads=false\n' >> project.godot
-  fi
-fi
-
     # `--editor --quit` exits before the scan writes the cache in 4.3; `--import` does write it.
     timeout 600 "$G" --headless --import >/dev/null 2>&1 || true
     git diff --name-only | grep -E '\.import$' | tr '\n' '\0' | xargs -0 -r git checkout --
