@@ -44,20 +44,20 @@ func _ready() -> void:
 				break
 		if dumping and not seen.has("dump"):
 			var local: Vector3 = SITE.xform().affine_inverse() * batch.global_position
-			_shot(vp, cam, out, "01_cart_unload", Vector3(-4.3, 1.58, 7.85), local + Vector3(-.65, .26, -.18))
+			await _shot(vp, cam, out, "01_cart_unload", Vector3(-4.3, 1.58, 7.85), local + Vector3(-.65, .26, -.18))
 			seen.dump = true
 		if wanted.has("blade") and not seen.has("blade") and sp.workers[0].phase > .47:
-			_shot(vp, cam, out, "02_shovel_lift", Vector3(-3.4, 1.55, 7.6), Vector3(-2.06, .73, 4.85))
+			await _shot(vp, cam, out, "02_shovel_lift", Vector3(-3.4, 1.55, 7.6), Vector3(-2.06, .73, 4.85))
 			seen.blade = true
 		if wanted.has("pan") and not seen.has("pan") and sp.workers[1].phase > .38:
-			_shot(vp, cam, out, "03_ore_on_balance", Vector3(.69, 1.55, 4.20), Vector3(-1.30, .92, 4.99))
+			await _shot(vp, cam, out, "03_ore_on_balance", Vector3(.62, 1.56, 3.83), Vector3(-1.30, .92, 4.99))
 			seen.pan = true
 		if wanted.has("stored") and not seen.has("stored"):
-			_shot(vp, cam, out, "04_weighed_ore", Vector3(.55, 1.60, 4.08), Vector3(-1.16, .91, 4.98))
+			await _shot(vp, cam, out, "04_weighed_ore", Vector3(.48, 1.62, 3.79), Vector3(-1.16, .91, 4.98))
 			seen.stored = true
 		if seen.size() >= 4:
 			await get_tree().process_frame
-			_shot(vp, cam, out, "05_whole_workstation", Vector3(-4.3, 1.66, 8.55), Vector3(-1.65, .67, 4.84))
+			await _shot(vp, cam, out, "05_whole_workstation", Vector3(-4.3, 1.66, 8.55), Vector3(-1.65, .67, 4.84))
 			break
 	print(seen)
 	get_tree().quit(0 if seen.size() == 4 else 1)
@@ -65,6 +65,10 @@ func _ready() -> void:
 func _shot(vp: SubViewport, cam: Camera3D, out: String, name: String, at: Vector3, target: Vector3) -> void:
 	cam.global_position = SITE.xform() * at
 	cam.look_at(SITE.xform() * target)
+	await get_tree().process_frame
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	RenderingServer.force_draw()
+	await get_tree().process_frame
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	RenderingServer.force_draw()
 	print("SHOT ", name, " ", vp.get_texture().get_image().save_png(out.path_join(name + ".png")))
