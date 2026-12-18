@@ -24,7 +24,9 @@ const LAKE_TRAIL: Array = [
 ## (founder 2026-12-09: "Some of hammer's men on the top of the ridge should have winchesters in conjunction with those who have Sharps"):
 ## the long guns (Sharps 1874) hold the far lookouts and reach out 160 m; the Winchester men hold the closer ones, quicker and deadlier
 ## up close. Every pair of neighbouring posts mixes the two.
-const RIDGE: Array = [Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN]
+## M3 (FIX THE SHIT 7, 2026-12-18: "more of hammer's men here on top that have winchesters"): posts 6-8 are three more Winchester men.
+const RIDGE: Array = [Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN,
+	Ep2ArmoryState.WIN, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN]
 ## What a dead man's gun holds: one magazine / one tube.
 const ROUNDS: Dictionary = {Ep2ArmoryState.BORCH: 8, Ep2ArmoryState.WIN: 6, Ep2ArmoryState.BUFF: 4}
 
@@ -154,14 +156,13 @@ static func arm_long_gun(folk: Ep2TownFolk, gun: String) -> Vector3:
 		if parts.is_empty():
 			continue
 		mi.mesh = parts[0]
-		var x: Vector3 = d.cross(Vector3.UP).normalized()
 		var wrap := Node3D.new()
 		wrap.name = HELD_WIN if is_win else HELD_SHARPS
 		mi.add_child(wrap)
 		# metres -> his model units: the mesh's own world scale is how big one unit of the GLB is on him
 		var s: float = mi.global_transform.basis.get_scale().y if mi.is_inside_tree() else absf(folk.model.scale.y)
 		var k: float = 1.0 / maxf(s, 0.001)
-		wrap.transform = Transform3D(Basis(x, d.cross(x), d), (line[0] as Vector3) - d * RIFLE_BACK)
+		wrap.transform = Transform3D(bore_basis(d), (line[0] as Vector3) - d * RIFLE_BACK)
 		wrap.scale = Vector3(k, k, k)
 		var g: Node3D = ps.instantiate() as Node3D
 		var length: float
@@ -238,12 +239,23 @@ static func _take_held_sharps(folk: Ep2TownFolk) -> Node3D:
 	return out
 
 
+## M3 (FIX THE SHIT 7, founder 2026-12-18: "holding the rifles upside down"): the frame a long gun sits in, z along the barrel `d`
+## (toward the muzzle), y up. Built from UP: x = UP x d, y = d x x, so y has a positive world-up part for any barrel short of vertical.
+## The old frame took x = d x UP, which makes y = d x (d x UP) = -UP for a level barrel: every ridge gun was rolled 180 deg about its
+## bore, scope and sights underneath (measured: gun +Y . up = -1.00 aimed, -0.90 at low ready). Both gun GLBs are +Y up (Sharps scope
+## at +0.11 over the bore, the 1886's bore at +0.072 over its trigger guard). A roll about the bore: the muzzle point does not move.
+static func bore_basis(d: Vector3) -> Basis:
+	var x: Vector3 = Vector3.UP.cross(d).normalized()
+	if x.length() < 0.5:
+		x = Vector3.RIGHT
+	return Basis(x, d.cross(x).normalized(), d)
+
+
 static func _split(mesh: Mesh, muzzle: Vector3, d: Vector3) -> Array:
 	var tip: Vector3 = muzzle + d * RIFLE_PAST
 	var butt: Vector3 = muzzle - d * RIFLE_BACK
 	var centre: Vector3 = (tip + butt) * 0.5
-	var x: Vector3 = d.cross(Vector3.UP).normalized()
-	var basis := Basis(x, d.cross(x), d)               # right-handed: x across, y up-ish, z along the barrel
+	var basis: Basis = bore_basis(d)
 	var to_rifle := Transform3D(basis, centre).affine_inverse()
 	var body := ArrayMesh.new()
 	var rifle := ArrayMesh.new()

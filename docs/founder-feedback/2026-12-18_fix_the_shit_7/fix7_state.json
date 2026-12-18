@@ -25,13 +25,13 @@
     },
     "M3": {
       "title": "Ridge Hammer men hold rifles right way up + more Winchester men on top",
-      "state": "OPEN",
-      "cause": "lead: ep2_hammer_loadout.gd arm_long_gun Basis(x, d.cross(x), d) rolls the gun 180 deg",
+      "state": "GATED",
+      "cause": "Measured (ep2_ridge_winchesters_test): every ridge man's held gun had its own up axis at -1.00 world-up aimed and -0.90 at low ready: Ep2HammerLoadout.arm_long_gun built the hold frame Basis(x, d x x, d) with x = d x UP, so y = d x (d x UP) = -UP for a level barrel: a 180 deg roll about the bore. Both GLBs are +Y up (Sharps scope +0.11 over the bore, 1886 bore +0.072 over its guard). Only the ridge uses arm_long_gun (lake-trail riflemen carry the rifle baked in their model).",
       "commits": [],
-      "gate": "",
-      "board": "",
+      "gate": "tests/ep2_ridge_winchesters_test (9 checks; new: every held rifle up . world up > 0.5 in both poses, nine men) fails on the old frame (0/18 upright); ep2_hammer_pursuit_test 20 (posts 6-8 Winchester). Also green: ep2_newshit_p3 80, ep2_corpses_lie_down 52, ep2_day88_range, river_cover.",
+      "board": "docs/captures/fix-the-shit-7/m3/m3_board.jpg",
       "deploy_run": "",
-      "notes": ""
+      "notes": "bore_basis(d): x = UP x d. _split uses the same frame (the dropped baked rifle lies the right way up too). Three more Winchester posts on the ridge top round the first overlook: WATCH_POSTS 6-8 at z -26, 37, 85 (22+ m from every other post)."
     },
     "M4": {
       "title": "No pause when he remounts after the river battle",

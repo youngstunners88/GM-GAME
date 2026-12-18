@@ -96,7 +96,7 @@ func _first_visit() -> void:
 	for i in 20:
 		await _frame(s)
 	var men: Array = c.get_watchers()
-	check("six of Hammer's men stand on the ridge top", men.size() == 6, "%d (rifleman in pack %s, corpses %s)" % [men.size(), Ep2HammerLoadout.rifle_available(), s.armory.corpses.keys()])
+	check("nine of Hammer's men stand on the ridge top (M3: three more Winchester men)", men.size() == RiverCoverChamber.WATCH_POSTS.size() and men.size() == 9, "%d (rifleman in pack %s, corpses %s)" % [men.size(), Ep2HammerLoadout.rifle_available(), s.armory.corpses.keys()])
 	var wins: int = 0
 	var sharps: int = 0
 	var bad: Array = []
@@ -135,6 +135,19 @@ func _first_visit() -> void:
 			if (h[1] as Node3D).visible and (h[2] as Node3D).is_visible_in_tree():
 				shown += 1
 	check("every man shows exactly one gun at a time (the one in the pose he stands in)", shown == men.size(), "%d shown" % shown)
+	# M3 (FIX THE SHIT 7, founder 2026-12-18: "holding the rifles upside down"): the held gun's own up (+Y: the Sharps' scope, the 1886's
+	# bore above its trigger guard, measured in both GLBs) points to the sky in BOTH baked poses. The old hold frame rolled it 180 deg.
+	var flipped: Array = []
+	var upright: int = 0
+	for w in men:
+		for h in _held(w["folk"]):
+			var up: float = (h[2] as Node3D).global_transform.basis.y.normalized().dot(Vector3.UP)
+			if up > 0.5:
+				upright += 1
+			else:
+				flipped.append("%s %s up %.2f" % [w["id"], (h[1] as Node).name, up])
+	check("M3: every held rifle is the right way up, scope / sights on top (gun +Y . world up > 0.5, both poses)",
+		flipped.is_empty() and upright == men.size() * 2, "%d upright; %s" % [upright, "; ".join(flipped)])
 	s.queue_free()
 	await get_tree().process_frame
 
@@ -149,7 +162,7 @@ func _late_rifleman() -> void:
 	c._watchers.clear()
 	c._watchers_spawned = false                      # as if the rifleman had not been in the pack when the ridge was built
 	await _frame(s)
-	check("a ridge built before the rifleman was there gets its six men on the next step", c.get_watchers().size() == 6,
+	check("a ridge built before the rifleman was there gets all its men (nine) on the next step", c.get_watchers().size() == RiverCoverChamber.WATCH_POSTS.size(),
 		"%d" % c.get_watchers().size())
 	s.queue_free()
 	await get_tree().process_frame

@@ -1973,9 +1973,13 @@ func _next_hammer_look(solo: bool) -> Dictionary:
 ## water, no wandering). When Lil Blunt comes within WATCH_RANGE they turn, raise the 1886 to the shoulder (Draw + a glint on the
 ## muzzle: the same tell as the raft men) and fire; killed, his own rifle drops on the path (Ep2WeaponDrop: an owned Winchester is ammo).
 ## Their guns: Ep2HammerLoadout.RIDGE. They are not part of a gate's count: the river's waves decide the run, as before.
-## G10 (2026-12-09): six posts, Sharps and Winchester men in turn (Ep2HammerLoadout.RIDGE) - the first three are the F10 posts.
+## G10 (2026-12-09): six posts, Sharps and Winchester men in turn (Ep2HammerLoadout.RIDGE) - the first three are the F10 posts. M3 adds
+## three Winchester posts on top (nine).
 const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0),
-	Vector3(-34.0, 22.0, -60.0), Vector3(-35.0, 22.0, 15.0), Vector3(-32.0, 17.0, 110.0)]
+	Vector3(-34.0, 22.0, -60.0), Vector3(-35.0, 22.0, 15.0), Vector3(-32.0, 17.0, 110.0),
+	# M3 (FIX THE SHIT 7, founder 2026-12-18: "more of hammer's men here on top that have winchesters"): three more Winchester men on
+	# the ridge top round the first overlook (OVERLOOKS[0], z 4), each 20+ m from every other post and 13+ m from the overlook spot.
+	Vector3(-34.0, 22.0, -26.0), Vector3(-35.0, 22.0, 37.0), Vector3(-33.0, 20.0, 85.0)]
 ## A Winchester man on the ridge (G10): no scope, so he only engages inside WIN_SPOT, holds a short aim, works the lever quickly and is
 ## the more dangerous one close in. The Sharps men keep the F10 long-gun numbers below (WATCH_*).
 const WIN_SPOT := 75.0
