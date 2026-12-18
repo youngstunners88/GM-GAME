@@ -507,7 +507,7 @@ func _speak(id: String) -> void:
 	if not Ep2TownVoiceBank.LINES.has(id):
 		super._speak(id)
 		return
-	if _town_audio != null: _town_audio.silence_greeting()
+	_give_dialogue_the_floor()
 	line_spoken.emit(id)
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
@@ -546,6 +546,7 @@ func _step_town() -> void:
 	_hotel = _town_col.get("hotel")
 	if _hotel != null:
 		_hotel.start_people()                          # made one a frame by _tick_hotel
+		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])
 	for seg in [["Bldg_Certificates", Vector3(-1.45, 0, -4.2), Vector3(2.65, 0, -4.2)], ["Bldg_Saloon", Vector3(-5.1, 0, -8.55), Vector3(3.1, 0, -8.55)]]:
@@ -1023,6 +1024,12 @@ func _dismount() -> void:
 func is_mounted() -> bool: return _mounted
 func get_gatling() -> Ep2GatlingPost: return _gatling
 func get_intro() -> Ep2ArmoryIntro: return _intro
+
+
+## Keep the player's approach frames clear of unrelated world-building and saving.
+func armory_approach_in_progress() -> bool:
+	return _intro != null and _intro.stage in [Ep2ArmoryIntro.Stage.GATLING_WALK,
+		Ep2ArmoryIntro.Stage.GATLING_WAIT, Ep2ArmoryIntro.Stage.GATLING_DEMO]
 func mount_bursts() -> int: return _mount_bursts
 
 
@@ -2900,7 +2907,12 @@ func _sheriff_look_at_player() -> void:
 
 func _tick(delta: float) -> void:
 	_tick_ladder(delta)
-	_tick_hotel(delta)
+	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
+	_tick_hotel(delta, indoors_or_script)
+	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
+	if _miners != null:
+		_miners.set_foreground_speech(indoors_or_script or hotel_focus or _shop_open or
+			_beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL])
 	if _fine_toast_t > 0.0:
 		_fine_toast_t = maxf(0.0, _fine_toast_t - delta)
 		if _fine_toast_t == 0.0 and _hud != null:
@@ -2920,8 +2932,9 @@ func _tick(delta: float) -> void:
 		_dude_treats_horse()
 	_tick_ufo(delta)
 	if _town_audio != null:
-		_town_audio.step(delta, _people, _player_pos, _hold > 0.0 or _show_active or intro_busy or _shop_open, duel)
-		if not _show_active and _hold <= 0.0 and not intro_busy and not duel and not _shop_open and _town_audio.has_queued():
+		var speech_focus: bool = indoors_or_script or hotel_focus or intro_busy or _shop_open
+		_town_audio.step(delta, _people, _player_pos, speech_focus, duel)
+		if not speech_focus and not duel and _town_audio.has_queued():
 			_begin_carry_line(_town_audio.take_line())
 	if _bumps != null and not _climbing() and not _on_balcony():
 		var shove: Vector3 = _bumps.step(delta, _player_pos)
@@ -3165,6 +3178,21 @@ func _in_room(piece: String, depth: float) -> bool:
 	var lp: Vector3 = Ep2GoldTown.building_xform(e).affine_inverse() * _player_pos
 	var fp: Array = Ep2GoldTown.FOOTPRINT["Bldg_Armory2" if piece == "Bldg_Armory" and Ep2GoldTown.armory_v2 else piece]
 	return lp.z < depth and absf(lp.x) < float(fp[0]) * 0.5
+
+
+## A bounded room check: walking behind the office must not mute the back-lot miners.
+func _at_claim_office() -> bool:
+	var b: String = "Bldg_Certificates"
+	var p: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry(b)).affine_inverse() * _player_pos
+	var fp: Array = Ep2GoldTown.FOOTPRINT[b]
+	return absf(p.x) < float(fp[0]) * 0.5 and p.z < 0.05 and p.z > -float(fp[1])
+
+
+func _give_dialogue_the_floor() -> void:
+	if _miners != null:
+		_miners.set_foreground_speech(true)
+	if _town_audio != null:
+		_town_audio.silence_greeting()
 
 
 ## The cast: the Sheriff strolls where he is sent (after his delay) and turns to whoever he is talking to; the stranger walks and squares up.
@@ -3755,14 +3783,14 @@ func _collide(p: Vector3) -> Vector3:
 # --- the Grand Hotel (FIX THE SHIT 4 J4, founder 2026-12-14; skill ep2-reserve-hotel) ------------------------------------------------
 
 ## Every frame: the hotel's people and room door, the floor under him on its stair and upper floor, and its prompt in reach.
-func _tick_hotel(delta: float) -> void:
+func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 	if _hotel == null:
 		return
 	if _hotel.armory != armory:
 		_hotel.armory = armory                     # the girls' deal is written to the session's armory state (saved with it)
 		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
 			_hotel.company_revealed_here.connect(_on_company_revealed)
-	_hotel.tick(delta, _player_pos, _look_yaw)
+	_hotel.tick(delta, _player_pos, _look_yaw, story_busy)
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)
 		if inside or _hotel_owns_ground:

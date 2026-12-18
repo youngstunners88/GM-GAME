@@ -51,9 +51,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 	_sign()
 	_people()
+	_window_motion()
+	await _door_post()
 	await _calls()
 	_walk_and_room()
 	_parlour()
+	_dialogue_priority()
 	_done()
 
 
@@ -80,6 +83,12 @@ func _sign() -> void:
 func _people() -> void:
 	var ws: Array = h.women
 	check("three women, one at each circled upper window", ws.size() == 3)
+	var cast_paths: Array = ws.map(func(w): return w.asset)
+	check("all three distinct Meshy models are loaded with their window animation rigs",
+		h.window_cast_ready and cast_paths == Ep2GrandHotel.WINDOW_CAST and ws.all(func(w):
+			var actor: Ep2TownFolk = w.folk
+			return actor.has_clips() and actor._anim.has_animation("window/SillIdle") and actor._anim.has_animation("window/SillWave")),
+		str(cast_paths))
 	var at_windows := 0
 	var heads_up := 0
 	var hys: Array = []
@@ -100,6 +109,146 @@ func _people() -> void:
 	var cl: Node3D = h.clerk
 	var ll: Vector3 = h.local_of(cl.global_position) if cl != null else Vector3(99, 0, 0)
 	check("a receptionist behind the desk", cl != null and ll.z < Ep2GrandHotel.DESK_AT.z - 0.4 and absf(ll.x - Ep2GrandHotel.DESK_AT.x) < 1.2, str(ll))
+
+
+func _window_motion() -> void:
+	for w in h.women:
+		var f: Ep2TownFolk = w.folk
+		var sk: Skeleton3D = f.find_child("Skeleton3D", true, false) as Skeleton3D
+		var a: AnimationPlayer = f.anim_player()
+		var clip := "window/SillWave"
+		if sk == null or a == null or not a.has_animation(clip):
+			check("sill host %s has a live skeleton and wave" % w.asset, false)
+			continue
+		var foot: int = sk.find_bone("RightFoot")
+		var hand: int = sk.find_bone("RightHand")
+		var left: int = sk.find_bone("LeftHand")
+		if mini(foot, mini(hand, left)) < 0:
+			check("sill host %s has feet and wrist joints" % w.asset, false)
+			continue
+		a.play(clip, 0.0)
+		a.advance(0.0)
+		a.seek(0.0, true)
+		sk.force_update_all_bone_transforms()
+		var base_foot: Vector3 = sk.to_global(sk.get_bone_global_pose(foot).origin)
+		var base_hand: Vector3 = sk.to_global(sk.get_bone_global_pose(hand).origin)
+		var base_left: Vector3 = sk.to_global(sk.get_bone_global_pose(left).origin)
+		var drift := 0.0
+		var reach := 0.0
+		var jump := 0.0
+		var jump_sample := 0
+		var last_hand: Vector3 = base_hand
+		var last_left: Vector3 = base_left
+		for sample in range(1, 33):
+			a.seek(a.current_animation_length * float(sample) / 33.0, true)
+			sk.force_update_all_bone_transforms()
+			var next_hand: Vector3 = sk.to_global(sk.get_bone_global_pose(hand).origin)
+			var next_left: Vector3 = sk.to_global(sk.get_bone_global_pose(left).origin)
+			drift = maxf(drift, base_foot.distance_to(sk.to_global(sk.get_bone_global_pose(foot).origin)))
+			reach = maxf(reach, maxf(base_hand.distance_to(next_hand), base_left.distance_to(next_left)))
+			var step_size: float = maxf(last_hand.distance_to(next_hand), last_left.distance_to(next_left))
+			if step_size > jump:
+				jump = step_size
+				jump_sample = sample
+			last_hand = next_hand
+			last_left = next_left
+		check("%s waves with planted feet and bounded arm motion" % w.asset, drift < 0.01 and reach > 0.04 and reach < 0.65 and jump < 0.18,
+			"foot drift %.3f m, arm travel %.3f m, biggest step %.3f m (sample %d)" % [drift, reach, jump, jump_sample])
+		f._clip = ""
+		f.play_clip("Idle")
+
+
+func _dialogue_priority() -> void:
+	var lot: Ep2BackLotMiners = c.get("_miners")
+	var sitter: Ep2BackLotMiners.Miner = lot.miner("sitter")
+	var street: Vector3 = h.world_of(Vector3(0.0, 0.0, 9.0))
+	var front: Vector3 = h.world_of(Vector3(0.0, Ep2GrandHotel.WINDOW_Y, 0.0))
+	var status: Dictionary = lot._lot["R"]
+	c._hold = 0.0
+	c._show_active = false
+	h.level = 0
+	h._any_call = 0.0
+	h._call_voice_left = 0.0
+	h._audio.stop()
+	for w in h.women:
+		w.cd = 0.0
+		w.said = 0
+	lot.set_foreground_speech(false)
+	lot.player_pos = sitter.folk.position
+	status["talk"] = 2
+	status["line"] = -1
+	status["t"] = 0.0
+	lot._step_talk("R", DT)
+	check("the Jack Hammer take is playing before the hotel intercepts it", sitter.voice.playing and status["line"] == 0)
+	_face(street, front)
+	c.step(DT)
+	check("a recorded window line immediately stops the active Jack Hammer take", h._call_voice_left > 0.0
+		and h._audio.playing and lot._foreground_speech and not sitter.voice.playing and status["line"] == -1)
+	var count: int = lot.talks_done.size()
+	lot._step_talk("R", 12.0)
+	check("the miners cannot start another line while the hotel is speaking", lot.talks_done.size() == count)
+	c._player_pos = h.world_of(Ep2GrandHotel.COMPANY_SPOT)
+	h.level = 1
+	h._say_queue.clear()
+	h._say_t = 0.0
+	h._girl_says("Scarlett", Ep2GrandHotel.SCARLETT_OFFER)
+	c.step(DT)
+	var scarlett: AudioStreamPlayer3D = h._girl("Scarlett").voice
+	check("Scarlett's real 0.5 BTC offer takes priority over the window and outdoor voices",
+		scarlett.playing and h.lines_said.back() == Ep2GrandHotel.SCARLETT_OFFER and not h._audio.playing and not sitter.voice.playing)
+	c._player_pos = sitter.folk.position
+	c.step(Ep2GrandHotel.ANY_CALL_GAP + 8.0)
+	check("walking away silences the parlour and returns the floor to the miners", not scarlett.playing and not lot._foreground_speech)
+	lot.player_pos = sitter.folk.position
+	lot._step_talk("R", 0.5)
+	check("the miners retry the interrupted Jack Hammer line when Lil Blunt is back in earshot",
+		sitter.voice.playing and status["line"] == 0 and lot.talks_done.back()[1] == "miners_hammer_1")
+	c._advance_to(c.Beat.MINISTER2)
+	c._minister2_said = false
+	c._show_active = false
+	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.0, 0.0, -1.0))
+	c.step(DT)
+	check("Mike Dean starts the second Claims Office scene without the active street line",
+		c._minister2_said and c._show_active and c._at_claim_office() and lot._foreground_speech and not sitter.voice.playing)
+	count = lot.talks_done.size()
+	lot._step_talk("R", 12.0)
+	check("outdoor speech stays suspended between Mike Dean's lines", lot.talks_done.size() == count)
+	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.0, 0.0, -10.0))
+	check("behind the office isn't treated as indoors", not c._at_claim_office())
+
+
+func _door_post() -> void:
+	var poster: Node3D = h.get_node_or_null("LexyRates")
+	var words: Array = [] if poster == null else poster.get_children().map(func(label): return label.text)
+	check("the lobby advertises Lexy and both actual game prices", "LEXY" in words and "0.5 BTC  ·  ROOM 1" in words and "2 BTC  ·  ASK AT THE DESK" in words, str(words))
+	var f: Ep2TownFolk = h.doorman
+	var settled := Vector2(f.position.x, f.position.z)
+	var library: AnimationLibrary = f._anim.get_animation_library("hotel") if f._anim != null and f._anim.has_animation_library("hotel") else null
+	var anchored := 0
+	if library != null:
+		for title in library.get_animation_list():
+			var anim: Animation = library.get_animation(title)
+			for t in anim.get_track_count():
+				if "foot" in str(anim.track_get_path(t)).to_lower() and anim.track_get_key_count(t) == 1:
+					anchored += 1
+	check("doorman uses dedicated grounded idle and greeting, with planted foot tracks", anchored >= 4, "%d fixed foot tracks" % anchored)
+	var samples: Array = [Vector3(2.4, 0, 2.5), Vector3(0, 0, 2.3), Vector3(0, 0, 0.2), Vector3(0, 0, -0.6), Vector3(0, 0, -2), Vector3(0, 0, 0.05), Vector3(0, 0, 0.9), Vector3(0, 0, 2.1)]
+	var arrivals: int = h.door_arrivals
+	var exits: int = h.door_departures
+	var drift := 0.0
+	for sample in samples:
+		var before := Vector2(f.position.x, f.position.z)
+		for i in 32:
+			h.tick(DT, h.world_of(sample), 0.0)
+			if f._anim != null:
+				f._anim.advance(DT)
+			drift = maxf(drift, before.distance_to(Vector2(f.position.x, f.position.z)))
+	check("one welcome and one send-off, no repeats while a guest lingers", h.door_arrivals == arrivals + 1 and h.door_departures == exits + 1,
+		"%d arrivals, %d send-offs" % [h.door_arrivals - arrivals, h.door_departures - exits])
+	check("the doorman never leaves his post", drift < 0.001 and Vector2(f.position.x, f.position.z) == settled and not f.is_walking(), "%.3f m drift" % drift)
+	var leave: Vector3 = h.world_of(Vector3(4, 0, 3))
+	h.tick(DT, leave, 0.0)
+	await get_tree().process_frame
 
 
 func _bone_y(f: Node3D, bone: String) -> float:
@@ -210,6 +359,7 @@ func _walk_and_room() -> void:
 	# up the stair
 	_walk(Vector3(2.95, 0.0, -0.4))
 	var rise: float = _walk(Vector3(2.95, 0.0, -5.6), 10.0)
+	check("the staircase meets a full landing before both room doors", Ep2GrandHotel.STAIR_Z.x - Ep2GrandHotel.PARTITION_Z >= 1.1 		and absf(Ep2GrandHotel.stair_y(Ep2GrandHotel.STAIR_Z.x) - Ep2GrandHotel.FLOOR_UP) < 0.001 		and h.find_child("GHotel_Stairs", true, false) != null)
 	check("he climbs the stair to the upper floor", absf(c._player_pos.y - h.global_position.y - Ep2GrandHotel.FLOOR_UP) < 0.05 and h.upstairs(), "feet at %.2f m" % (c._player_pos.y - h.global_position.y))
 	check("...tread by tread (no frame lifts him more than a step)", rise < 0.26, "%.2f m in one frame" % rise)
 	# the gallery: the stairwell is railed, the front wall is a wall

@@ -8,6 +8,7 @@ var vp: SubViewport
 var town: GoldTownChamber
 var xf: Transform3D
 var h: Node = null
+var refit_only := false
 
 
 func shot(label: String, eye_local: Vector3, target_local: Vector3, settle: float = 0.0) -> void:
@@ -24,7 +25,10 @@ func shot(label: String, eye_local: Vector3, target_local: Vector3, settle: floa
 		await get_tree().process_frame
 	_aim(eye, target)
 	town._update_camera(0)
-	for i in 4:
+	if refit_only:
+		town._vm.set_shown(false)
+		town._hud_layer.hide()
+	for i in (2 if refit_only else 4):
 		await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png(out.path_join(label + ".png"))
 
@@ -39,9 +43,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		refit_only = refit_only or a == "refit"
 	DirAccess.make_dir_recursive_absolute(out)
 	vp = SubViewport.new()
-	vp.size = Vector2i(1200, 640)
+	vp.size = Vector2i(1000, 560) if refit_only else Vector2i(1200, 640)
 	vp.own_world_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
@@ -65,6 +70,22 @@ func _ready() -> void:
 	h = town.get("_hotel")
 	if h != null:
 		h.spawn_all()
+	if refit_only and h != null:
+		# Hinge-side view with the real camera. Step through both sides of the doorway before the first two shots.
+		h.tick(1.0 / 30.0, h.world_of(Vector3(0, 0.44, 1.3)), 0.0)
+		h.tick(1.0 / 30.0, h.world_of(Vector3(0, 0, -0.35)), 0.0)
+		if h.doorman != null and h.doorman._anim != null:
+			h.doorman._anim.advance(0.42)
+		await shot("01_welcome", Vector3(-0.50, 0.44, 1.75), Vector3(0.95, 1.92, 0.32), 0.16)
+		await shot("02_stairs_from_lobby", Vector3(0.1, 0, -0.36), Vector3(2.63, 1.57, -3.15))
+		await shot("03_lexy_by_the_desk", Vector3(0.78, 0, -6.86), Vector3(0.91, 1.83, -8.80))
+		await shot("04_both_rooms_from_landing", Vector3(2.96, Ep2GrandHotel.FLOOR_UP, -4.88), Vector3(0.45, Ep2GrandHotel.FLOOR_UP + 1.14, -6.0))
+		await shot("05_stairs_looking_down", Vector3(2.96, Ep2GrandHotel.FLOOR_UP, -5.35), Vector3(2.9, 0.57, -1.05))
+		await shot("06_window_cast_from_street", Vector3(-0.2, 0, 7.9), Vector3(0.0, Ep2GrandHotel.WINDOW_Y, 0.0))
+		await shot("07_window_cast_at_gallery", Vector3(0.0, Ep2GrandHotel.FLOOR_UP, -3.18), Vector3(0.0, Ep2GrandHotel.FLOOR_UP + 1.25, -0.38), 0.32)
+		print("GRAND_HOTEL_REFIT shots: ", out)
+		get_tree().quit()
+		return
 	# which way along the front is AUCTIONS (Bldg_D): his picture has it on the left of the RESERVE
 	var d_local: Vector3 = xf.affine_inverse() * Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_D")).origin
 	var s: float = signf(d_local.x)

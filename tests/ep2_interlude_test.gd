@@ -620,9 +620,14 @@ func _ready() -> void:
 		cam.global_transform = Transform3D(Basis(), Vector3(0.0, 1.6, SmeltingFacilityChamber.EXIT_POSITION.z - 2.0)).looking_at(Vector3(0.0, 1.8, SmeltingFacilityChamber.PORTAL_Z), Vector3.UP)
 	root3._drive_portal()
 	_check("facing the open door, the doorway shows the built lift room", hp._portal_live and hp._portal_quad != null and hp._portal_quad.visible and root3._portal_on)
-	_check("...rendered at screen size from a camera mirroring his, 30 m down the lift's z",
-		root3._pb_vp.size == Vector2i(root3.get_viewport().get_visible_rect().size)
-			and pl.get_camera().global_position.distance_to(cam.global_position + SmeltingFacilityChamber.LIFT_OFFSET) < 0.01)
+	var screen: Vector2 = root3.get_viewport().get_visible_rect().size
+	var target_size: Vector2 = Vector2(root3._pb_vp.size)
+	var scale: float = minf(1.0, minf(800.0 / screen.x, 450.0 / screen.y))
+	var right_size: bool = target_size.distance_to(screen * scale) <= 1.0
+	_check("...rendered at the screen aspect without exceeding 800x450, from the mirrored camera",
+		right_size and target_size.x <= 800.0 and target_size.y <= 450.0
+			and pl.get_camera().global_position.distance_to(cam.global_position + SmeltingFacilityChamber.LIFT_OFFSET) < 0.01,
+		"target %s for screen %s" % [target_size, screen])
 	_check("...with the lift's tunnel plug and back wall out of the way (they stand between that camera and the cavern)",
 		pl._mouth_open and not pl._mouth_plug.visible and not pl._mouth_wall.visible)
 	_check("...and no second Inferno in it while the real one is still in the hideout", not pl._bull.visible)

@@ -67,6 +67,18 @@ func _ready() -> void:
 		if hf._exit_open() and hf._hold <= 0.0 and not hf._show_active:
 			break
 	check("the door is open", hf._exit_open())
+	var mask_script = preload("res://src/episode2/art/portal_foreground_mask.gd")
+	check("doorway render targets are bounded and preserve aspect", mask_script.composite_size(Vector2(1920, 1080)) == Vector2i(800, 450)
+		and mask_script.composite_size(Vector2(390, 844)) == Vector2i(208, 450))
+	# An open and fully prepared exit is not permission to move the player.
+	hf._player_pos = Vector3(0.0, 0.0, SmeltingFacilityChamber.PORTAL_Z - 0.45)
+	var waiting_at: Vector3 = hf._player_pos
+	for i in 45:
+		root._poll_free_roam()
+		hf.step(1.0 / 60.0)
+		root._drive_portal()
+	check("the open doorway never advances Lil Blunt without player input",
+		root.get_active() == hf and hf._player_pos.distance_to(waiting_at) < 0.01)
 	# W held through the REAL router (it forwards a key once, when it changes) and walk to the doorway plane
 	Input.action_press("move_up")
 	root._poll_free_roam()
@@ -85,6 +97,7 @@ func _ready() -> void:
 		Input.action_release("move_up")
 		_done()
 		return
+	check("save is queued beyond the doorway frame", root._armory_save_due > 0.0)
 	check("the held walk crosses the cut (no new key event needed)", pl._move_input == Vector2(0.0, 1.0) and pl._moving,
 		"move %s moving %s" % [str(pl._move_input), str(pl._moving)])
 	check("the stride/bob phase continues instead of restarting", absf(pl._walk_phase - phase_before) < 0.5,
