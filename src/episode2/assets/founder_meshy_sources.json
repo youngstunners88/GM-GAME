@@ -73,6 +73,7 @@
   },
   "normalize": "tools/ep2_blender/normalize_meshy_ufo.py",
   "edit": "Meshy Uranus-design replacement; normalized to 9 m diameter, belly y=-0.62",
-  "retired": "procedural saucer from tools/ep2_blender/build_ufo_cow.py (now only with --old-saucer)"
+  "retired": "procedural saucer from tools/ep2_blender/build_ufo_cow.py (now only with --old-saucer)",
+  "path": "src/episode2/extras/ufo/flying_saucer.glb (streamed extras pack; textures import lossy q0.85)"
  }
 }

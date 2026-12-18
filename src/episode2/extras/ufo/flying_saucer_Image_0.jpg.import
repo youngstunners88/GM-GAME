@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://da2kqx1akb8tv"
-path="res://.godot/imported/flying_saucer_Image_1.jpg-c2f7413b6552d078c611234c1c604616.ctex"
+uid="uid://cwfcesrkmiust"
+path="res://.godot/imported/flying_saucer_Image_0.jpg-982ed25b227beac030c3d350011c12a5.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "d447e8b74ade62b36cba66940433416c"
+"md5": "4a9d6ab134b6f02cfb39573c4584d6b5"
 }
 
 [deps]
 
-source_file="res://src/episode2/assets/ufo/flying_saucer_Image_1.jpg"
-dest_files=["res://.godot/imported/flying_saucer_Image_1.jpg-c2f7413b6552d078c611234c1c604616.ctex"]
+source_file="res://src/episode2/extras/ufo/flying_saucer_Image_0.jpg"
+dest_files=["res://.godot/imported/flying_saucer_Image_0.jpg-982ed25b227beac030c3d350011c12a5.ctex"]
 
 [params]
 

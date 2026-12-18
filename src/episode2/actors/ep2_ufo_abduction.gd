@@ -33,7 +33,7 @@ extends Node3D
 ## (the recorded moos). The room drives `step()` from its _tick.
 
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
-const SAUCER_MODEL := "res://src/episode2/assets/ufo/flying_saucer.glb"
+const SAUCER_MODEL := "res://src/episode2/extras/ufo/flying_saucer.glb"   # streamed in ep2_extras.pck: index.pck has no room for it
 const SND := "res://src/episode2/assets/ufo/"
 
 ## Where she grazes, in the town room's frame: on her pasture WEST of the road between Dude's ranch and the town, north of the paddock

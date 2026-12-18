@@ -15,7 +15,7 @@ Writes
                                            white socks, ~2.2 m long. The game uses the same model for the friend who stays behind.
                                            Head along Blender +X (Godot +X). Separate nodes with their origins at the joint so the
                                            game can animate the struggle without a rig: Leg_FL/FR/BL/BR (hip), Head (neck), Tail (root).
-  src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
+  (retired, --old-saucer only) src/episode2/assets/ufo/flying_saucer.glb an original classic saucer, 9 m across: brushed hull disc, a tinted glass dome, a ring of
                                            12 emissive rim lights (node "RimLights") and an emissive underside emitter (node "Emitter").
 
 The beam is NOT here: the game draws it (a translucent additive cone) so it can open, pulse and close.
