@@ -1856,9 +1856,10 @@ func _lane_bounds() -> Array:
 			var gap: float = absf(_route_s - float(spec["s"]))
 			var extra: float = 1.0 - smoothstep(AMBUSH_SHOULDER_BLEND.x, AMBUSH_SHOULDER_BLEND.y, gap)
 			width = maxf(width, lerpf(LANE_LIMIT, AMBUSH_SHOULDER, extra))
-		if auction_fork_open:
-			var junction_gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
-			width = lerpf(LANE_LIMIT, width, smoothstep(17.0, 43.0, junction_gap))
+		# Preserve the narrower approach at the junction even while its branch is locked.
+		# When it opens, only the explicit branch lane above can carry the horse onto it.
+		var junction_gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
+		width = lerpf(LANE_LIMIT, width, smoothstep(17.0, 40.0, junction_gap))
 		bounds = [-width, width]
 	if _drops_root == null:
 		return bounds

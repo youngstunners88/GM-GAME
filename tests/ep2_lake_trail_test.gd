@@ -121,13 +121,17 @@ func _test_ambush_shoulders() -> void:
 	c.set_move_input(Vector2(1.0, 0.0))
 	_step(c, 0.4)
 	_check("a sideways look does not flip the reins", c.get_lane_offset() > 1.0, "%.2f" % c.get_lane_offset())
+	c.auction_fork_open = false
+	c._place_at_distance(Ep2LakeRoad.FORK_S)
+	var closed: Array = c._lane_bounds()
 	c.auction_fork_open = true
 	c._place_at_distance(Ep2LakeRoad.FORK_S - 15.0)
 	var normal: Array = c._lane_bounds()
 	c._place_at_distance(Ep2LakeRoad.FORK_S)
 	var fork: Array = c._lane_bounds()
-	_check("the ambush shoulder tapers before the auction junction, which still has its original turn",
-		normal == [-LakeTrailChamber.LANE_LIMIT, LakeTrailChamber.LANE_LIMIT] and
+	var basic: Array = [-LakeTrailChamber.LANE_LIMIT, LakeTrailChamber.LANE_LIMIT]
+	_check("the shoulder tapers before the junction and the auction road widens only after it opens",
+		closed == basic and normal == basic and
 		maxf(absf(float(fork[0])), absf(float(fork[1]))) == LakeTrailChamber.FORK_LANE)
 	c.free()
 
