@@ -26,7 +26,10 @@ extends Node3D
 ## slowly to search it, and calls a long mournful moo every so often (cow_moo_friend). She is still there on a revisit (the save flag
 ## only removes the taken cow and the saucer).
 ##
-## Props from tools/ep2_blender/build_ufo_cow.py, sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
+## The cow is from tools/ep2_blender/build_ufo_cow.py. The saucer (2026-12-18) is the founder's "URANUS" design built in Meshy
+## (artifacts/founder-art/references/ufo_uranus_design.png; provenance in src/episode2/assets/founder_meshy_sources.json),
+## normalized by tools/ep2_blender/normalize_meshy_ufo.py to the same contract: 9 m across, +Y up, beam axis at x=z=0, belly
+## at y=-0.62. Sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
 ## (the recorded moos). The room drives `step()` from its _tick.
 
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"

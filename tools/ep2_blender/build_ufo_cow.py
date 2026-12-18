@@ -2,7 +2,11 @@
 
 Headless, deterministic, no credits:
 
-    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py
+    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py              # the cow only
+    blender -b --factory-startup -P tools/ep2_blender/build_ufo_cow.py -- --old-saucer   # also the retired procedural saucer
+
+RETIRED 2026-12-18: the game's flying_saucer.glb is now the founder's Meshy-built "URANUS" saucer
+(tools/ep2_blender/normalize_meshy_ufo.py). build_saucer() only runs with --old-saucer, so a cow rebuild can never clobber it.
 
 Writes
   src/episode2/assets/ufo/ranch_cow.glb    an original low-poly black-and-white dairy cow (founder 2026-12-15: "it needs to be the black
@@ -18,6 +22,7 @@ The beam is NOT here: the game draws it (a translucent additive cone) so it can 
 """
 import math
 import os
+import sys
 
 import bpy
 import bmesh
@@ -262,4 +267,6 @@ def export(name):
 
 
 build_cow()
-build_saucer()
+# The procedural saucer is retired (Meshy "URANUS" saucer since 2026-12-18); it would overwrite flying_saucer.glb.
+if "--old-saucer" in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []):
+    build_saucer()

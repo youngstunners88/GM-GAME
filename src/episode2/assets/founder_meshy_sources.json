@@ -59,5 +59,20 @@
  "lil_blunt_running_clip.glb": {
   "rig_task": "01a0ed1a-0f73-7232-bdc4-185c273a3957",
   "edit": "basic_animations running_armature_glb (free with the rig)"
+ },
+ "flying_saucer.glb": {
+  "source_image": "artifacts/founder-art/references/ufo_uranus_design.png",
+  "source_original": "UFO_with_Uranus_logo_5dacd4ef_2K.png (founder, 2026-12-18); uploaded to Meshy as a 1024px-wide downscale",
+  "task": "01a288a5-308f-7461-be6b-8090e11f1792",
+  "ai_model": "latest",
+  "polycount": 12000,
+  "pbr": true,
+  "shrink": {
+   "max": 1024,
+   "aux_max": 256
+  },
+  "normalize": "tools/ep2_blender/normalize_meshy_ufo.py",
+  "edit": "Meshy Uranus-design replacement; normalized to 9 m diameter, belly y=-0.62",
+  "retired": "procedural saucer from tools/ep2_blender/build_ufo_cow.py (now only with --old-saucer)"
  }
 }
