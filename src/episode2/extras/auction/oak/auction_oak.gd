@@ -36,9 +36,21 @@ var _twigs: Array = []                              # [point, direction]
 var apples: Array = []                              # [centre, stem_top]
 var windfalls: Array = []
 var apple_triangles: int = 0
-const APPLE_R := 0.12                               # a big red apple, read from under the crown
-const APPLES_MAX := 84
-const WINDFALLS := 14
+## M7: apples sit on the OUTSIDE of the dome (where his eye is, riding up the road), in clusters of 2-3, a touch of emission so dusk
+## does not turn them brown. 0.18 m: a big apple; at 45 m one is ~4 px and a cluster ~6-8 px of red on a 720p frame.
+const APPLE_R := 0.18
+const APPLES_MAX := 230
+const WINDFALLS := 26
+## M7 crown: an oblate dome (huge + rounded). Horizontal radius, radius above and below its centre, centre height (all x size).
+const CROWN_R := 9.4
+const CROWN_RY_UP := 8.2
+const CROWN_RY_DOWN := 5.6
+const CROWN_CY := 12.0
+const SHELL_CARDS := 380
+const INNER_CARDS := 110
+var crown_centre := Vector3.ZERO
+var crown_floor: float = 0.0                        # the crown's lowest leaf height (the shot's trunk/crown split)
+var _shell_dirs: Array = []                         # unit directions of the shell cards (apples go among them)
 var _size: float = 1.0
 
 
@@ -63,34 +75,16 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	var turn: float = _rng.randf() * TAU
 	for i in limbs:
 		var az: float = turn + float(i) * TAU / float(limbs) + _rng.randf_range(-0.3, 0.3)
-		var elev: float = deg_to_rad(_rng.randf_range(13.0, 30.0))          # a live oak spreads: low heavy limbs, wider than tall
-		_limb(fork - Vector3(0, 0.25 * size, 0), Vector3(cos(az) * cos(elev), sin(elev), sin(az) * cos(elev)), _rng.randf_range(8.6, 10.4) * size,
+		var elev: float = deg_to_rad(_rng.randf_range(30.0, 46.0))          # M7: limbs climb into the tall round dome
+		_limb(fork - Vector3(0, 0.25 * size, 0), Vector3(cos(az) * cos(elev), sin(elev), sin(az) * cos(elev)), _rng.randf_range(7.4, 8.8) * size,
 			base_r * 0.56, 2)
-	_limb(fork, Vector3(_rng.randf_range(-0.15, 0.15), 1.0, _rng.randf_range(-0.15, 0.15)).normalized(), 4.6 * size, base_r * 0.46, 2)
-	# the canopy: cards round every cluster, then a shell to close the gaps a dome of clusters leaves
-	var centre := Vector3.ZERO
-	var top: float = 0.0
-	for c in _clusters:
-		centre += c[0]
-		top = maxf(top, (c[0] as Vector3).y)
-	centre /= maxf(1.0, float(_clusters.size()))
-	for c in _clusters:
-		var r := Vector2((c[0] as Vector3).x - centre.x, (c[0] as Vector3).z - centre.z).length()
-		canopy_radius = maxf(canopy_radius, r + 1.6 * size)
-		for k in int(c[1]):
-			var p: Vector3 = c[0] + _in_ball(1.35 * size)
-			_card(p, centre, _rng.randf_range(2.4, 3.3) * size, top)
-	# the shell closes the gaps round the SIDES of the dome only: its old upper cards stood proud of the clusters as a bump on the crown's top
-	for k in 56:
-		var dir: Vector3 = _in_ball(1.0).normalized()
-		dir.y = clampf(absf(dir.y) * 0.5 + 0.05, 0.05, 0.45)
-		var p: Vector3 = centre + Vector3(dir.x * canopy_radius * 0.8, (dir.y - 0.2) * (top - centre.y + 1.5), dir.z * canopy_radius * 0.8)
-		p.y = minf(p.y, top - 0.6 * size)
-		_card(p, centre, _rng.randf_range(2.8, 3.6) * size, top)
-	# inner fill: a second, smaller card size deep in the crown, so looking up through it reads as leaves, not sky between big cards
-	for k in 30:
-		var p: Vector3 = centre + _in_ball(canopy_radius * 0.5) * Vector3(1.0, 0.45, 1.0)
-		_card(p, centre, _rng.randf_range(1.3, 1.9) * size, top)
+	_limb(fork, Vector3(_rng.randf_range(-0.15, 0.15), 1.0, _rng.randf_range(-0.15, 0.15)).normalized(), 7.0 * size, base_r * 0.46, 2)
+	# M7 (FIX THE SHIT 7, founder 2026-12-18, 4th ask: "huge rounded and have fucking red apples"): the crown is ONE dome, not leaf
+	# clusters round each limb end (those made the lopsided, ragged card crowns in his image). An oblate dome over the fork, 2 x
+	# CROWN_R wide (~19 m), its top at ~20 m: leaf cards spread evenly over its surface (Fibonacci), a second shell inside so no
+	# sky shows through, each card shaded by the dome's own normal so the whole crown lights as one round mass.
+	_build_crown(size)
+	var top: float = crown_centre.y + CROWN_RY_UP * size
 	height = top + 2.0 * size
 	var wood_mesh: ArrayMesh = _wood.commit()
 	var leaf_mesh: ArrayMesh = _leaf.commit()
@@ -118,32 +112,30 @@ func build(seed_value: int, size: float = 1.0) -> void:
 ## them, never buried in the core), plus a few windfalls in the grass under the canopy. One MultiMesh for the fruit, one for the stems.
 func _build_apples() -> void:
 	var r: float = APPLE_R * maxf(0.8, _size)
-	var centre := Vector3.ZERO
-	for c in _clusters:
-		centre += c[0]
-	centre /= maxf(1.0, float(_clusters.size()))
-	# under the leaves: below the lowest leaf cluster's cards (a cluster spreads its cards ~1.35 m round it, each up to ~1.6 m across)
-	var leaf_floor: float = INF
-	for c in _clusters:
-		leaf_floor = minf(leaf_floor, (c[0] as Vector3).y)
-	leaf_floor -= 1.35 * _size + 0.4
-	var order: Array = []
-	for t in _twigs:
-		var q: Vector3 = t[0]
-		var radial: float = Vector2(q.x - centre.x, q.z - centre.z).length()
-		if q.y < leaf_floor + 2.0 and q.y > 3.0 and radial > 2.2:
-			order.append([q, radial])
-	order.sort_custom(func(a, b): return a[1] > b[1])
-	for t in order:
-		if apples.size() >= APPLES_MAX:
-			break
-		var at: Vector3 = t[0]
-		for k in 3:
+	# M7: in clusters on the dome's outer face, sides and lower half (what the road sees), never on the very top or under the fork.
+	# Each hangs on a short stem from a leaf spur just inside the outer cards (recorded in _twigs: the gate checks every stem).
+	var spots: Array = []
+	for d in _shell_dirs:
+		if (d as Vector3).y > -0.78 and (d as Vector3).y < 0.62:
+			spots.append(d)
+	for i in range(spots.size() - 1, 0, -1):
+		var j: int = _rng.randi_range(0, i)
+		var tmp = spots[i]
+		spots[i] = spots[j]
+		spots[j] = tmp
+	var si := 0
+	while apples.size() < APPLES_MAX and not spots.is_empty():
+		var d: Vector3 = spots[si % spots.size()]
+		si += 1
+		var at: Vector3 = _dome_point((d + _in_ball(0.08)).normalized(), _rng.randf_range(1.0, 1.05))
+		var inward: Vector3 = (crown_centre - at).normalized()
+		for k in _rng.randi_range(2, 3):
 			if apples.size() >= APPLES_MAX:
 				break
-			var stem_top: Vector3 = at + Vector3(_rng.randf_range(-0.15, 0.15), -0.04, _rng.randf_range(-0.15, 0.15))
 			var drop: float = _rng.randf_range(0.06, 0.12)
+			var stem_top: Vector3 = at + Vector3(_rng.randf_range(-0.28, 0.28), _rng.randf_range(-0.2, 0.2), _rng.randf_range(-0.28, 0.28))
 			apples.append([stem_top - Vector3(0, drop + r, 0), stem_top])
+			_twigs.append([stem_top + inward * 0.25, -inward])
 	for i in WINDFALLS:
 		var a: float = _rng.randf() * TAU
 		var d: float = _rng.randf_range(2.0, maxf(3.0, canopy_radius * 0.85))
@@ -154,9 +146,13 @@ func _build_apples() -> void:
 	fruit.radial_segments = 8
 	fruit.rings = 4
 	var skin := StandardMaterial3D.new()
-	skin.albedo_color = Color(0.72, 0.07, 0.05)
+	skin.albedo_color = Color(0.85, 0.06, 0.04)
 	skin.roughness = 0.42
 	skin.vertex_color_use_as_albedo = true
+	# M7: a little of its own glow so a backlit dusk crown does not turn the fruit brown-black from the road
+	skin.emission_enabled = true
+	skin.emission = Color(0.85, 0.05, 0.03)
+	skin.emission_energy_multiplier = 0.9
 	fruit.material = skin
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -290,33 +286,65 @@ func _tube(pts: Array, radii: Array, sides: int, roots: bool) -> void:
 				_wood.add_vertex(v[0])
 
 
-## One leaf-cluster card, facing out of the crown; its shading normal leans outward from the crown's centre so the canopy reads as a mass
-## lit from above, and its tone darkens toward the crown's core and underside.
-func _card(p: Vector3, centre: Vector3, s: float, top: float) -> void:
-	var st: SurfaceTool = _leaf
-	var out: Vector3 = (p - centre + Vector3(0, 0.6, 0)).normalized()
-	var face: Vector3 = (out + _in_ball(0.55)).normalized()
+## M7: the crown dome. Fibonacci-even directions over a dome (flatter underneath), a leaf card at each; an
+## inner shell of smaller cards; every card shaded by the dome's normal at its spot so the crown lights as one round mass.
+func _build_crown(size: float) -> void:
+	crown_centre = Vector3(0, CROWN_CY * size, 0)
+	canopy_radius = (CROWN_R + 1.2) * size
+	crown_floor = crown_centre.y - CROWN_RY_DOWN * size
+	var golden: float = PI * (3.0 - sqrt(5.0))
+	for i in SHELL_CARDS:
+		var yv: float = 1.0 - 2.0 * (float(i) + 0.5) / float(SHELL_CARDS)
+		var rr: float = sqrt(maxf(0.0, 1.0 - yv * yv))
+		var th: float = golden * float(i)
+		var dir := Vector3(cos(th) * rr, yv, sin(th) * rr)
+		_shell_dirs.append(dir)
+		_pair(_dome_point(dir, _rng.randf_range(0.9, 1.0)), _rng.randf_range(3.0, 3.8) * size)
+	for i in INNER_CARDS:
+		var dir: Vector3 = _in_ball(1.0).normalized()
+		_pair(_dome_point(dir, _rng.randf_range(0.55, 0.78)), _rng.randf_range(2.2, 2.9) * size)
+
+
+## A point on the dome along unit `dir`, `k` of the way out (1 = its surface).
+func _dome_point(dir: Vector3, k: float) -> Vector3:
+	var ry: float = (CROWN_RY_UP if dir.y > 0.0 else CROWN_RY_DOWN) * _size
+	return crown_centre + Vector3(dir.x * CROWN_R * _size, dir.y * ry, dir.z * CROWN_R * _size) * k
+
+
+## The dome's outward normal at `p` (an ellipsoid's gradient).
+func _dome_normal(p: Vector3) -> Vector3:
+	var q: Vector3 = p - crown_centre
+	var ry: float = (CROWN_RY_UP if q.y > 0.0 else CROWN_RY_DOWN) * _size
+	var rh: float = CROWN_R * _size
+	return Vector3(q.x / (rh * rh), q.y / (ry * ry), q.z / (rh * rh)).normalized()
+
+
+## One leaf card at `p` facing out of the dome (jittered); the shell is dense enough that the rim stays closed.
+func _pair(p: Vector3, s: float) -> void:
+	var n: Vector3 = _dome_normal(p)
+	var face: Vector3 = (n + _in_ball(0.6)).normalized()
+	var top: float = crown_centre.y + CROWN_RY_UP * _size
+	var lift: float = clampf((p.y - crown_floor) / maxf(1.0, top - crown_floor), 0.0, 1.0)
+	var depth: float = clampf((p - crown_centre).length() / maxf(1.0, CROWN_R * _size), 0.0, 1.0)
+	var tone: float = (0.5 + 0.28 * depth + 0.24 * lift)
+	var col := Color(tone, tone, tone * 0.96)
+	_quad(p, face, n, s, col)
+
+
+func _quad(p: Vector3, face: Vector3, shade_n: Vector3, s: float, col: Color) -> void:
 	var roll: float = _rng.randf_range(-0.7, 0.7)
 	var right: Vector3 = face.cross(Vector3.UP if absf(face.y) < 0.95 else Vector3.RIGHT).normalized()
 	var upv: Vector3 = right.cross(face).normalized()
 	right = right.rotated(face, roll)
 	upv = upv.rotated(face, roll)
-	var shade_n: Vector3 = (out * 0.75 + face * 0.25).normalized()
-	var depth: float = clampf((p - centre).length() / maxf(1.0, canopy_radius), 0.0, 1.0)
-	var lift: float = clampf((p.y - (centre.y - 3.0)) / maxf(1.0, top - centre.y + 3.0), 0.0, 1.0)
-	# baked occlusion: a card close to the trunk and limbs (the crown's core, over the fork) gets less sky than one at the rim
-	var trunk_d: float = clampf(Vector2(p.x, p.z).length() / maxf(1.0, canopy_radius * 0.7), 0.0, 1.0)
-	var ao: float = lerpf(0.62, 1.0, trunk_d * trunk_d * (3.0 - 2.0 * trunk_d))
-	var tone: float = (0.55 + 0.3 * depth + 0.2 * lift) * ao
-	var col := Color(tone, tone, tone * 0.96)
 	var h: float = s * 0.5
 	var corners := [[-h, -h, Vector2(0, 1)], [h, -h, Vector2(1, 1)], [h, h, Vector2(1, 0)], [-h, h, Vector2(0, 0)]]
 	for idx in [0, 1, 2, 0, 2, 3]:
 		var c: Array = corners[idx]
-		st.set_color(col)
-		st.set_normal(shade_n)
-		st.set_uv(c[2])
-		st.add_vertex(p + right * float(c[0]) + upv * float(c[1]))
+		_leaf.set_color(col)
+		_leaf.set_normal((shade_n * 0.8 + face * 0.2).normalized())
+		_leaf.set_uv(c[2])
+		_leaf.add_vertex(p + right * float(c[0]) + upv * float(c[1]))
 
 
 func _bark() -> StandardMaterial3D:

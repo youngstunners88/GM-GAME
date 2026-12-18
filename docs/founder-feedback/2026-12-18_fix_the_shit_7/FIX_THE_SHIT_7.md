@@ -55,5 +55,5 @@ still `in_progress` at 16:13 UTC. So image6 / image2's torn horse head may alrea
 | M4 | OPEN | - | - |
 | M5 | OPEN (horse: L10 in flight) | - | - |
 | M6 | OPEN | - | - |
-| M7 | OPEN | - | - |
+| M7 | GATED (shipping) | - | `docs/captures/fix-the-shit-7/m7/m7_board.jpg`, gate `EP2_M7_OAK_READ` 24 |
 | M8 | OPEN | - | - |

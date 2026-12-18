@@ -1191,6 +1191,14 @@ jobs:
             stable-yard-render.log
           retention-days: 14
 
+      - name: Verify the auction oaks read from the road (FIX THE SHIT 7 M7)
+        run: |
+          # His frame, not apple counts: both oaks at 45 m from the gate, dusk + noon; round, huge, red apples in pixels.
+          timeout 300 xvfb-run -a "$GODOT_BIN" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+            --resolution 1280x720 res://tests/ep2_m7_oak_read_test.tscn > ep2-m7-oak-read.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m7-oak-read.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m7-oak-read.log | head -40; tail -12 ep2-m7-oak-read.log; exit 1; }
+          grep -q 'EP2_M7_OAK_READ: 24 checks, 0 failed' ep2-m7-oak-read.log || { echo "GATE_MISSING ep2-m7-oak-read.log: EP2_M7_OAK_READ: 24 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m7-oak-read.log | head -30; tail -8 ep2-m7-oak-read.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m7-oak-read.log; then exit 1; fi
+
       - name: Stamp the build tag
         run: |
           # BUILD_TAG's whole job is to let the founder PROVE, from a screenshot,

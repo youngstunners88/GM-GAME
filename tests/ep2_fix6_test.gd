@@ -283,7 +283,9 @@ func _test_l8_oak_apples() -> void:
 		_check("L8 oak %d: every apple is up in the crown (%d/%d)" % [int(row[0]), under, apples.size()], apples.size() > 0 and under == apples.size())
 		var lying := 0
 		for f in falls:
-			if absf((f as Vector3).y - 0.1) < 0.06 and Vector2((f as Vector3).x, (f as Vector3).z).length() < crown_r:
+			# resting on the grass: its centre one apple radius up (M7 made the apples 0.18 m; this was a fixed 0.1 m for L8's 0.12 m)
+			var ar: float = float((oak.get_script() as GDScript).get_script_constant_map().get("APPLE_R", 0.12)) * maxf(0.8, float(row[1]))
+			if absf((f as Vector3).y - ar * 0.92) < 0.03 and Vector2((f as Vector3).x, (f as Vector3).z).length() < crown_r:
 				lying += 1
 		_check("L8 oak %d: windfalls lie in the grass under it (%d/%d)" % [int(row[0]), lying, falls.size()], falls.size() >= 8 and lying == falls.size())
 		var fruit: MultiMeshInstance3D = oak.get_node_or_null("OakApples")

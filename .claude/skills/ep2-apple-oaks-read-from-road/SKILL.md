@@ -30,3 +30,11 @@ Mutation: the 12-17 oak -> fail. A green apple-count assertion alone is not a ga
 
 ## Proof
 Board: his image | our capture, same framing; plus a 20 m close-up showing apples on the outside of the crown.
+
+## Implemented (M7, 2026-12-18)
+- `auction_oak.gd`: `_build_crown` = one oblate dome (`CROWN_R 11`, up 9.4, down 6.4, centre 13.6 m), `SHELL_CARDS 470` Fibonacci-even
+  + `INNER_CARDS 130`, each card shaded by the dome normal. Crossed card pairs were tried and dropped: the across-card reads edge-on as
+  brown streaks. Apples: `APPLE_R 0.18`, `APPLES_MAX 300` in 2-3 clusters on the dome's outside (`_dome_point(dir, 1.0-1.05)`), stems
+  to a leaf spur recorded in `_twigs`, emission 0.9 so dusk keeps them red. `crown_floor` is read by the shot to split trunk from crown.
+- Shot + gate share `tools/ep2_shots/m7_oak_read_shot.gd measure()`. Masks compare against ONE frame with no oak at all (the leaves sway
+  on shader TIME, so "hide one oak" diffs both). Gate `tests/ep2_m7_oak_read_test.tscn` needs xvfb, wired in CI (24 checks).

@@ -1,15 +1,87 @@
 {
   "_doc": "FIX THE SHIT 7 item states. The ONLY place a state changes. States move forward one at a time: OPEN -> CAUSE_FOUND -> IN_CODE -> GATED -> SHIPPED -> LIVE -> FOUNDER_VERIFIED. A step back (REOPENED) needs a reason. Rules: .claude/skills/ep2-fix-the-shit-7-1218/SKILL.md section 'State'.",
   "founder_doc": "1rJkM8LZpELjP7GXplsXVP7H6F6AoYu49EzGxF4rpJsA",
-  "played_build": "c8b30a0c or 713a1aeb (L10 horse fix 1a4e3c62 not live at 16:13 UTC 2026-12-18)",
+  "played_build": "c8b30a0c or 713a1aeb (L10 horse fix live in a7307538 at 16:25 UTC 2026-12-18; 6a8f59cb deploying at session start)",
   "items": {
-    "M1": {"title": "Inferno relaxes on the quad after the bear woods", "state": "OPEN", "cause": "", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M2": {"title": "Inferno's shoulder cap: round, no gold tint", "state": "OPEN", "cause": "", "commits": [], "gate": "tests/ep2_inferno_delts_test", "board": "", "deploy_run": "", "notes": ""},
-    "M3": {"title": "Ridge Hammer men hold rifles right way up + more Winchester men on top", "state": "OPEN", "cause": "lead: ep2_hammer_loadout.gd arm_long_gun Basis(x, d.cross(x), d) rolls the gun 180 deg", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M4": {"title": "No pause when he remounts after the river battle", "state": "OPEN", "cause": "", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M5": {"title": "No see-through spots in horses and people (weld + double-sided + audits)", "state": "OPEN", "cause": "horse.glb: L10 1a4e3c62 in flight; others unswept", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M6": {"title": "CLAIM OFFICE board readable; the cart drives off, never slides or passes through the officer", "state": "OPEN", "cause": "lead: auction_road.gd _wagon_shift slides the cart 7.5 m sideways through _claimant at d 3.4", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M7": {"title": "Auction oaks: huge, rounded, visible red apples", "state": "OPEN", "cause": "lead: APPLE_R 0.12 hung under the leaf mass; card crowns lopsided", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""},
-    "M8": {"title": "Gate guards heard over the music; he cannot pass until they finish", "state": "OPEN", "cause": "lead: 3D voice unit_size 9 while riding past, no music duck, no hold", "commits": [], "gate": "", "board": "", "deploy_run": "", "notes": ""}
+    "M1": {
+      "title": "Inferno relaxes on the quad after the bear woods",
+      "state": "OPEN",
+      "cause": "",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M2": {
+      "title": "Inferno's shoulder cap: round, no gold tint",
+      "state": "OPEN",
+      "cause": "",
+      "commits": [],
+      "gate": "tests/ep2_inferno_delts_test",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M3": {
+      "title": "Ridge Hammer men hold rifles right way up + more Winchester men on top",
+      "state": "OPEN",
+      "cause": "lead: ep2_hammer_loadout.gd arm_long_gun Basis(x, d.cross(x), d) rolls the gun 180 deg",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M4": {
+      "title": "No pause when he remounts after the river battle",
+      "state": "OPEN",
+      "cause": "",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M5": {
+      "title": "No see-through spots in horses and people (weld + double-sided + audits)",
+      "state": "OPEN",
+      "cause": "horse.glb: L10 1a4e3c62 in flight; others unswept",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M6": {
+      "title": "CLAIM OFFICE board readable; the cart drives off, never slides or passes through the officer",
+      "state": "OPEN",
+      "cause": "lead: auction_road.gd _wagon_shift slides the cart 7.5 m sideways through _claimant at d 3.4",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    },
+    "M7": {
+      "title": "Auction oaks: huge, rounded, visible red apples",
+      "state": "GATED",
+      "cause": "Measured on his frame (road, mounted eye, 45 m from the gate, dusk): the L8 crowns were leaf clusters round each limb end = flat lopsided slabs, aspect 2.2-2.3 (wider than twice their height), and the 0.12 m apples hung UNDER the leaf mass showed 0-3 red blobs per tree. Crown 16.1/14.4 m tall.",
+      "commits": [],
+      "gate": "tests/ep2_m7_oak_read_test.tscn (xvfb, gl_compatibility): EP2_M7_OAK_READ 24 checks; mutation: the L8 oak fails 14 (aspect, fill, red blobs, height). Also ep2_fix6_test 48/48 (windfall rest height follows APPLE_R), ep2_auction_road_f9_test 28/28.",
+      "board": "docs/captures/fix-the-shit-7/m7/m7_board.jpg",
+      "deploy_run": "",
+      "notes": "Crown is one oblate dome (22 m across, top ~23 m), 470 shell + 130 inner leaf cards shaded by the dome normal; 300 apples r 0.18 in clusters on the dome's OUTSIDE with a little emission, 26 windfalls. New: 59-70 red blobs per tree at 45 m dusk, aspect 1.5-1.58, fill 0.96-0.98."
+    },
+    "M8": {
+      "title": "Gate guards heard over the music; he cannot pass until they finish",
+      "state": "OPEN",
+      "cause": "lead: 3D voice unit_size 9 while riding past, no music duck, no hold",
+      "commits": [],
+      "gate": "",
+      "board": "",
+      "deploy_run": "",
+      "notes": ""
+    }
   }
 }
