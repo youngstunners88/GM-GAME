@@ -26,3 +26,9 @@ Local branch `codex/rich-utah-rerig`, based on `f96e8fd3`. Not deployed and not 
 - The optimized streamed extras pack measured 188,245,376 → 189,167,072 bytes (179.52 → 180.40 MiB); limit 199,229,440 bytes (190 MiB).
 - Five checkpoints of each retained clip were rendered in Blender. Review sheets and editable `.blend` files are in the local SmokeRealm-mocap rerig workspace, not in the game pack. The rendered Armory images use Godot 4.3 Compatibility. No public or founder verification is claimed.
 - After the last blend adjustment, the whole-town motion regression passed all 22 checks. The scoped Armory jitter regression passed after the lid fix.
+
+## Day 88 river dock follow-up
+
+- The wider dock regression initially caught a left-arm jump on both replacement rigs while they approached the crane. Both jumped at the same phase of the imported `Walk` clip, before either touched the crate. Extending the idle crossfade did not remove it. The dock now uses the same locally generated planted gait as the Armory for the replacement rigs; fallback models still use their existing walk.
+- Godot 4.3, real 30 fps pose samples: all eight upper-arm and forearm bones passed the per-frame limits. All four palm centers stayed within 5 mm of their bail bars across the 378-frame carry. Rich speaks on first contact; Utah speaks during the carry. The handoff, crane and warehouse receipt complete.
+- Player-camera captures span hook contact, lift, both hands on the crate, carry and receipt. The dock evidence is saved alongside the editable rigs in the local SmokeRealm-mocap `rerig/gameplay-review/day88-dock/` folder. This was a local handoff replay, not a founder playtest.
