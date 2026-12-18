@@ -31,6 +31,9 @@ WORDS = {"CERTIFICATES": "CERTIFICATES", "SALOON": "SALOON", "TREASURY": "TREASU
          "GRANDHOTEL": "GRAND HOTEL"}
 # notices: hand-lettered dark ink on an old paper sheet pinned to a board (sign_<KEY>.png, any aspect)
 NOTICES = {"NOTICE_CLAIM": ["THIS WEEK'S CLAIM", "SEVEN DAYS - ONE POOL", "GOLD IN - XAUT OUT, PRO-RATA", "NUMBERS TAKEN AT THE DOOR"]}
+# FIX THE SHIT 7 M6 (founder 2026-12-18, "make this clearer"): the claim wagon's board is a two-line placard, the first line huge, so it
+# reads from the saddle at 15 m at dusk (one long 180 px strip shrank its letters to ~4 px there). key -> (lines, width, height)
+PLACARDS = {"CLAIMOFFICE": (["CLAIM OFFICE", "LICENSES CHECKED"], 1024, 480)}
 # long boards are painted wider (same 180 px height, so the letters stay the town's size); the game sizes the quad by this aspect
 WIDTHS = {"AUCTIONGROUNDS": 2048, "CLAIMOFFICE": 1792, "POT": 1792, "XAUT": 512, "GOLDRUSH": 1280}
 
@@ -111,6 +114,42 @@ def board(text, w=1024, h=180, seed=0, font_file=None):
     return im
 
 
+def placard(lines, w, h, seed=0, font_file=None):
+    """M6: dark planks, cream lettering, the first line as big as the board allows, a thin rule between."""
+    rng = random.Random(seed)
+    im = Image.new("RGB", (w, h), (40, 26, 16))
+    px = im.load()
+    for y in range(h):
+        band = (y // 60) % 2
+        for x in range(w):
+            n = rng.random() * 10 - 5 + (4 if band else 0)
+            r, g, b = px[x, y]
+            px[x, y] = (max(0, int(r + n)), max(0, int(g + n * 0.8)), max(0, int(b + n * 0.6)))
+    d = ImageDraw.Draw(im)
+    d.rectangle([10, 10, w - 11, h - 11], outline=(226, 204, 150), width=8)
+    d.rectangle([26, 26, w - 27, h - 27], outline=(120, 96, 62), width=3)
+    shares = [0.56, 0.44] if len(lines) == 2 else [1.0 / len(lines)] * len(lines)
+    inner = h - 70
+    y = 38
+    for i, line in enumerate(lines):
+        box = inner * shares[i]
+        size = int(box * 0.86)
+        font = ImageFont.truetype(font_file, size)
+        while d.textlength(line, font=font) > w - 110 and size > 30:
+            size -= 4
+            font = ImageFont.truetype(font_file, size)
+        tw = d.textlength(line, font=font)
+        asc = font.getbbox(line)
+        th = asc[3] - asc[1]
+        ty = y + (box - th) / 2 - asc[1]
+        d.text(((w - tw) / 2 + 5, ty + 6), line, font=font, fill=(14, 8, 5))
+        d.text(((w - tw) / 2, ty), line, font=font, fill=(246, 230, 186), stroke_width=4, stroke_fill=(60, 38, 20))
+        y += box
+        if i == 0 and len(lines) > 1:
+            d.line([(90, int(y)), (w - 90, int(y))], fill=(200, 170, 110), width=4)
+    return im
+
+
 def main():
     ap = argparse.ArgumentParser(description="paint the town sign boards")
     ap.add_argument("keys", nargs="*", help="only these sign keys (default: all)")
@@ -123,7 +162,11 @@ def main():
     for i, (key, text) in enumerate(WORDS.items()):
         if args.keys and key not in args.keys:
             continue
-        board(text, w=WIDTHS.get(key, 1024), seed=i, font_file=chosen).save(out / f"sign_{key}.png")
+        if key in PLACARDS:
+            lines, pw, ph = PLACARDS[key]
+            placard(lines, pw, ph, seed=i, font_file=chosen).save(out / f"sign_{key}.png")
+        else:
+            board(text, w=WIDTHS.get(key, 1024), seed=i, font_file=chosen).save(out / f"sign_{key}.png")
         print("sign", key, "->", chosen)
     for key, lines in NOTICES.items():
         if args.keys and key not in args.keys:

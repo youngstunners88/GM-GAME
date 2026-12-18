@@ -653,7 +653,7 @@ jobs:
           # FIX THE SHIT 6 (founder 2026-12-17): L5 lake grass with the trail lent (K8), L6 Fort Knox on its plateau, L7 CLAIM board on the
           # cart body, L9 door guard on the porch boards (one gate, one section per item; each fails on the build he played).
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_fix6_test.tscn > fix6-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fix6-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -40; tail -12 fix6-tests.log; exit 1; }
-          grep -q 'EP2_FIX6: 48 checks, 0 failed' fix6-tests.log || { echo "GATE_MISSING fix6-tests.log: EP2_FIX6: 48 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -30; tail -8 fix6-tests.log; exit 1; }
+          grep -q 'EP2_FIX6: 49 checks, 0 failed' fix6-tests.log || { echo "GATE_MISSING fix6-tests.log: EP2_FIX6: 49 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' fix6-tests.log | head -30; tail -8 fix6-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' fix6-tests.log; then exit 1; fi
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_and_logan_test.tscn > horse-logan-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc horse-logan-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' horse-logan-tests.log | head -40; tail -12 horse-logan-tests.log; exit 1; }
           grep -q 'HORSE_LOGAN: ALL PASS' horse-logan-tests.log || { echo "GATE_MISSING horse-logan-tests.log: HORSE_LOGAN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-logan-tests.log | head -30; tail -8 horse-logan-tests.log; exit 1; }
@@ -919,6 +919,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
           grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m8-gate-talk.log; then exit 1; fi
+          # FIX THE SHIT 7 M6: the claim cart drives off along its own heading (donkey walking, wheels turning), never through the officer
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m6_cart_move_test.tscn > ep2-m6-cart-move.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m6-cart-move.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m6-cart-move.log | head -40; tail -12 ep2-m6-cart-move.log; exit 1; }
+          grep -q 'EP2_M6_CART_MOVE: 18 checks, 0 FAIL' ep2-m6-cart-move.log || { echo "GATE_MISSING ep2-m6-cart-move.log: EP2_M6_CART_MOVE: 18 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m6-cart-move.log | head -30; tail -8 ep2-m6-cart-move.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m6-cart-move.log; then exit 1; fi
           # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
           # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }

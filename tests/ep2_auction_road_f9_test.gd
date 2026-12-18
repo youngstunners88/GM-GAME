@@ -264,16 +264,22 @@ func _road() -> void:
 		"white %.2f glow %s contrast %.2f" % [env.tonemap_white, env.glow_enabled, env.adjustment_contrast])
 	road.return_lake()
 	check("handed back, the trail draws its branch again", fork_node != null and fork_node.visible)
-	# the wagon is a solid thing once it has rolled off the road
+	# the cart is a solid thing once it has driven off the road and parked (M6: its footprint follows its own pose)
 	road.set("_claim_done", true)
-	road.set("_wagon_shift", 1.0)
-	var wd: float = AuctionRoadChamber.WAGON_D + AuctionRoadChamber.WAGON_ROLL
-	road.set("_player_pos", road.at(AuctionRoadChamber.CLAIM_S - 6.0, wd))
-	var into: Vector3 = road.call("_collide", road.at(AuctionRoadChamber.CLAIM_S, wd + 0.3))
-	var in_s: float = absf(road.road_s(into) - AuctionRoadChamber.CLAIM_S)
-	var in_d: float = absf(into.dot(road.get("_right")) - wd)
-	check("rolled off the road, the claim wagon is solid: the horse goes round it, not through", in_s >= AuctionRoadChamber.WAGON_HALF.x - 0.01
-		or in_d >= AuctionRoadChamber.WAGON_HALF.y - 0.01, "s %.2f d %.2f" % [in_s, in_d])
+	road.set("_cart_path", road.cart_path_length())
+	road.set("cart_move", AuctionRoadChamber.CartMove.PARKED)
+	road.call("_place_cart")
+	var park: Array = road.cart_pose(road.cart_path_length())
+	var mid: Vector3 = (park[0] as Vector3) + (park[1] as Vector3) * AuctionRoadChamber.CART_MID_Z
+	road.set("_player_pos", mid - (park[1] as Vector3) * 6.0)
+	var into: Vector3 = road.call("_collide", mid + Vector3(0.0, 0.0, 0.0) + (park[1] as Vector3) * 0.3)
+	var rel: Vector3 = into - mid
+	var side := Vector3((park[1] as Vector3).z, 0.0, -(park[1] as Vector3).x)
+	var in_a: float = absf(rel.dot(park[1] as Vector3))
+	var in_b: float = absf(rel.dot(side))
+	check("parked off the road, the claim cart is solid: the horse goes round it, not through",
+		in_a >= AuctionRoadChamber.CART_HALF.x + AuctionRoadChamber.CART_HORSE_PAD - 0.01
+		or in_b >= AuctionRoadChamber.CART_HALF.y + AuctionRoadChamber.CART_HORSE_PAD - 0.01, "along %.2f across %.2f" % [in_a, in_b])
 	var free: Vector3 = road.call("_collide", road.at(AuctionRoadChamber.CLAIM_S, 0.0))
 	check("and the road itself is open past it", free.distance_to(road.at(AuctionRoadChamber.CLAIM_S, 0.0)) < 0.01)
 	# the dust gust is soft puffs, not bare squares

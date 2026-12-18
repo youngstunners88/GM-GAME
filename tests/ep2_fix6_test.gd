@@ -126,49 +126,46 @@ func _test_l5_lake_grass() -> void:
 # --- L7 ---------------------------------------------------------------------------------------------------------------
 
 func _test_l7_claim_board() -> void:
-	print("-- L7 the CLAIM OFFICE board on the cart's body, not in the road")
+	# M6 (FIX THE SHIT 7, 2026-12-18) keeps L7's place - the board ON the cart's body, never in the road - on the articulated claim cart,
+	# as a big upright placard on each side rail.
+	print("-- L7/M6 the CLAIM OFFICE board on the cart's body, not in the road")
 	var road: AuctionRoadChamber = ROAD.instantiate() as AuctionRoadChamber
 	add_child(road)
 	road.set_physics_process(false)
 	road.setup(0, [], 0)
 	await get_tree().process_frame
 	var wagon: Node3D = road.get("_wagon")
-	var model: Node3D = null
-	var cart: MeshInstance3D = null
-	for mi in wagon.find_children("*", "MeshInstance3D", true, false):
-		if (mi as MeshInstance3D).mesh is ArrayMesh and not str(wagon.get_path_to(mi)).contains("ClaimBoard"):
-			cart = mi
-	for ch in wagon.get_children():
-		if ch is Node3D and cart != null and (ch == cart or (ch as Node3D).is_ancestor_of(cart)):
-			model = ch
-	_check("the wagon has its cart model", model != null and cart != null)
-	if model == null or cart == null:
+	var body: Node3D = wagon.find_child("ArticulatedCart", true, false) as Node3D
+	_check("the wagon has its articulated cart", body != null)
+	if body == null:
 		road.free()
 		return
+	var inv: Transform3D = wagon.global_transform.affine_inverse()
+	var lo := Vector3(INF, INF, INF)
+	var hi := Vector3(-INF, -INF, -INF)
+	for mi in body.find_children("*", "MeshInstance3D", true, false):
+		if str(mi.name).begins_with("Wheel") or (mi.get_parent() != null and str(mi.get_parent().name).begins_with("Wheel")):
+			continue
+		var bb: AABB = (mi as MeshInstance3D).get_aabb()
+		for i in 8:
+			var v: Vector3 = inv * ((mi as MeshInstance3D).global_transform * bb.get_endpoint(i))
+			lo = lo.min(v)
+			hi = hi.max(v)
 	var boards: Array = wagon.find_children("ClaimBoard_*", "Node3D", false, false)
 	_check("one CLAIM OFFICE board per side of the cart", boards.size() == 2, str(boards.size()))
-	var verts: PackedVector3Array = PackedVector3Array()
-	var am: ArrayMesh = cart.mesh as ArrayMesh
-	for si in am.get_surface_count():
-		verts.append_array(am.surface_get_arrays(si)[Mesh.ARRAY_VERTEX])
-	var to_mesh: Transform3D = cart.global_transform.affine_inverse()
-	var mesh_scale: float = cart.global_transform.basis.get_scale().x
-	var no_posts: bool = wagon.find_children("Post", "MeshInstance3D", true, false).is_empty()
-	_check("no posts stand the board in the road", no_posts)
+	var h: float = AuctionRoadChamber.CLAIM_BOARD_W * 480.0 / 1024.0
 	for b in boards:
 		var board: Node3D = b
-		var centre_m: Vector3 = to_mesh * board.global_position
-		var along: float = Vector2(centre_m.x, centre_m.z).dot(Vector2(AuctionRoadChamber.CLAIM_AXIS.x, AuctionRoadChamber.CLAIM_AXIS.z))
-		_check("%s sits along the cart BODY (not the shafts / donkey end)" % board.name, along > -0.5 and along < -0.05, "s %.2f" % along)
-		_check("...between the wheel tops and the rail", centre_m.y > 0.24 and centre_m.y < 0.37, "h %.2f" % centre_m.y)
-		var nearest: float = INF
-		for v in verts:
-			nearest = minf(nearest, v.distance_to(centre_m))
-		_check("...against the cart's own planks (nearest vertex < 12 cm)", nearest * mesh_scale < 0.12, "%.2f m" % (nearest * mesh_scale))
-		var face_out: Vector3 = board.global_basis.z
-		var across_m: Vector3 = Vector3(centre_m.x, 0.0, centre_m.z) - AuctionRoadChamber.CLAIM_AXIS * along      # from the cart's centre line
-		var to_board: Vector3 = (cart.global_basis * across_m).normalized()
-		_check("...its painted face looks out from the cart, readable", face_out.normalized().dot(to_board) > 0.9, "%.2f (face %s, out %s)" % [face_out.normalized().dot(to_board), str(face_out.normalized()), str(to_board)])
+		var c: Vector3 = inv * board.global_position
+		_check("%s stands on the side of the cart body (|x| at the rail)" % board.name, absf(c.x) > hi.x - 0.1 and absf(c.x) < hi.x + 0.2, "x %.2f rail %.2f" % [c.x, hi.x])
+		_check("...over the body, behind the driver (not the shafts / donkey end)", c.z - AuctionRoadChamber.CLAIM_BOARD_W * 0.5 > lo.z - 0.35 and c.z + AuctionRoadChamber.CLAIM_BOARD_W * 0.5 < -0.1, "z %.2f body %.2f..%.2f" % [c.z, lo.z, hi.z])
+		_check("...its bottom edge on the rail (within 12 cm)", absf(c.y - h * 0.5 - 1.44) < 0.12, "bottom %.2f" % (c.y - h * 0.5))
+		var lowest: float = INF
+		for post in board.find_children("Post", "MeshInstance3D", true, false):
+			lowest = minf(lowest, (inv * (post as MeshInstance3D).global_position).y - ((post as MeshInstance3D).mesh as BoxMesh).size.y * 0.5)
+		_check("...its posts end on the cart's planks, never in the road", lowest > 0.5, "%.2f" % lowest)
+		var face_out: Vector3 = (wagon.global_basis.inverse() * board.global_basis.z).normalized()
+		_check("...its painted face looks out from the cart, readable", face_out.dot(Vector3(signf(c.x), 0, 0)) > 0.95, str(face_out))
 		_check("...upright", absf(board.global_basis.y.normalized().dot(Vector3.UP)) > 0.95)
 	road.free()
 

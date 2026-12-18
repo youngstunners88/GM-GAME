@@ -29,9 +29,21 @@ const CLAIM_S := 130.0                             # the claim wagon across the 
 const CLAIM_TALK_R := 9.0
 const ROAD_DUST_TINT := Vector3(0.58, 0.40, 0.25)    # the road to the gate: packed earth, darker and browner than the desert (F9)
 const ROAD_RUT_DARK := 0.24
-const WAGON_D := 0.4                               # the claim wagon's centre off the road's line; it rolls WAGON_ROLL m aside after the papers
-const WAGON_ROLL := 7.5
-const WAGON_HALF := Vector2(2.6, 2.4)              # its solid footprint, half extents (s, d), with half a horse's width
+const WAGON_D := 0.4                               # the claim cart's origin off the road's line (it stands broadside, nose to the left)
+## FIX THE SHIT 7 M6 (founder 2026-12-18, "the character ... moves properly not just gliding and he mustnt move through the other man who
+## is standing"): the claim cart is the articulated road cart (walking donkey, rolling wheels, seated driver) and, the papers done, it
+## DRIVES off: a beat, then forward along its own heading on a planned arc (turning away from Lil Blunt, up the road) and parks on the
+## verge. Never a sideways slide, never through the certificate officer (who now stands clear behind its tailboard).
+enum CartMove { BLOCKING, CLEARING_WAIT, PULLING_OUT, PARKED }
+var cart_move: int = CartMove.BLOCKING
+const CART_WAIT_S := 1.4                           # the driver's nod before he shakes the reins
+const CART_SPEED := 1.6                            # a donkey's walk, m/s
+const CART_TURN_R := 6.0                           # the arc's radius: a quarter turn from across the road to up the road
+const CART_STRAIGHT := 3.0                         # then straight on to its spot on the verge
+const CART_HALF := Vector2(2.55, 0.95)             # solid half extents in its own frame: (along: donkey's nose to tailboard, across: wheel to wheel)
+const CART_MID_Z := 0.2                            # the footprint's centre along the cart (its origin is the shafts)
+const CART_HORSE_PAD := 0.6                        # half a horse's width
+const OFFICER_D := 4.6                             # the certificate officer, behind the tailboard (the cart's tail reaches d ~2.7)
 const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 ## GM OG SMOKE rides with him on the road to the auction (founder 2026-11-15: "the song that should be playing on the way to the auction once Lil Blunt is
@@ -121,6 +133,9 @@ var _mounted: bool = true
 var _horse: Node3D
 var _horse_anim: AnimationPlayer
 var _wagon: Node3D
+var _cart: Ep2RoadCart                             # M6: the same node as _wagon once built
+var _cart_t: float = 0.0
+var _cart_path: float = 0.0                        # metres driven along the planned path
 var _clerk: Ep2TownFolk
 var _claimant: Ep2TownFolk
 var _down: Dictionary = {}                        # "clerk"/"claimant" -> true once shot
@@ -177,7 +192,6 @@ var _film_crew: Array = []
 const FILM_FADE := 0.8
 var _film_fade: float = 0.0                               # the black fading out: the room still holds, so the picture comes back ON the last frame
 var _claim_done: bool = false
-var _wagon_shift: float = 0.0
 var _vultures: Ep2TrailVultures
 var _carcass: Node3D
 var _dust: CPUParticles3D
@@ -671,52 +685,178 @@ func _road_props() -> void:
 
 
 func _build_wagon() -> void:
-	_wagon = Node3D.new()
-	_wagon.name = "ClaimWagon"
-	_visuals.add_child(_wagon)
-	_wagon.position = at(CLAIM_S, WAGON_D)
-	_wagon.rotation.y = ROAD_YAW + PI * 0.5        # broadside across the road
-	var scene: PackedScene = load(WAGON_MODEL) if ResourceLoader.exists(WAGON_MODEL) else null
-	var model: Node3D = scene.instantiate() as Node3D if scene != null else null
-	if model != null:
-		_wagon.add_child(model)
-		model.scale = Vector3.ONE * WoodsQuadChamber.CART_SCALE   # the fused Tripo cart is authored ~1 m long: full size, as on the desert road
-		model.rotation.z = 0.12                   # the dead axle: it lists to one side
-	else:
-		_box(Vector3(3.6, 1.0, 1.7), Vector3(0, 0.8, 0), _plain(Color(0.4, 0.27, 0.15)), _wagon)
-	# L7 (FIX THE SHIT 6, founder 2026-12-17, "I told you to move this"): F12 stood the board on two posts at the wagon's ORIGIN. The
-	# fused Tripo cart lies diagonally in its own file (donkey one end, cart body the other), so the origin is the shafts beside the driver:
-	# the board stood in the road in front of the wagon. It is now nailed flat to the cart body's two side panels (measured in the model's
-	# own frame, CLAIM_PANELS), one painted board per side so it is read coming and going, and it lists with the dead axle.
-	if model != null:
-		for side in CLAIM_PANELS:
-			var board: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", CLAIM_BOARD_W)
-			if board == null:
-				break
-			board.name = "ClaimBoard_" + str(side["name"])
-			board.transform = claim_board_xform(model.transform, side)
-			_wagon.add_child(board)
+	_cart = Ep2RoadCart.new()
+	_visuals.add_child(_cart)
+	_cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+	_cart.name = "ClaimWagon"
+	_wagon = _cart
+	_cart.set_parked(true)
+	_place_cart()
+	# L7 kept the board on the cart's side (he accepted the place); M6 (2026-12-18, "make this clearer"): a two-line placard, CLAIM OFFICE
+	# huge, cream on dark, standing on each side rail facing out (read coming and going), each lit by its own hanging lantern at dusk.
+	for side in CLAIM_PANELS:
+		var board: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", CLAIM_BOARD_W, false, 0.5, CLAIM_POST)
+		if board == null:
+			break
+		board.name = "ClaimBoard_" + str(side["name"])
+		board.transform = claim_board_xform(side)
+		_cart.add_child(board)
+		_hang_lantern(side)
 
 
-## L7: the cart body's side panels in donkey_cart.glb's own frame (Godot axes, metres before CART_SCALE), measured from its vertices:
-## a PCA of the footprint gives the cart's long axis; each panel face is the 90th percentile of the vertices across it, between the wheel
-## tops and the rail, over the middle of the body (the sacks and hubs stand proud of it). `along` is the cart's axis, `out` the panel's outward normal, `at` the panel face centre.
-const CLAIM_AXIS := Vector3(0.766, 0.0, 0.642)
-const CLAIM_PANELS := [
-	{"name": "A", "at": Vector3(-0.105, 0.305, -0.294), "out": Vector3(0.642, 0.0, -0.766)},
-	{"name": "B", "at": Vector3(-0.334, 0.305, -0.022), "out": Vector3(-0.642, 0.0, 0.766)},
-]
-const CLAIM_BOARD_W := 1.9            # the body's side is ~1.6 m long at CART_SCALE: the board overhangs it a hand's width each end
-const CLAIM_BOARD_PROUD := 0.03       # nailed on the outside of the planks, never sunk into them
-
-
-## Where a CLAIM OFFICE board sits on the wagon (wagon-local): flat on the panel, its face looking out, its width along the cart.
-static func claim_board_xform(model_xform: Transform3D, side: Dictionary) -> Transform3D:
+## M6: a small iron lantern on a bracket standing out from the placard's top edge (above the lettering, never over it), lighting the face.
+func _hang_lantern(side: Dictionary) -> void:
 	var out: Vector3 = side["out"]
-	var x: Vector3 = Vector3.UP.cross(out).normalized()          # +X along the cart so the painted face (+Z) looks out
-	var rot := Basis(model_xform.basis.get_rotation_quaternion())  # the model's turn and list, never its scale (the board is metres)
-	var origin: Vector3 = model_xform * (side["at"] as Vector3) + rot * (out * CLAIM_BOARD_PROUD)
-	return Transform3D(rot * Basis(x, Vector3.UP, out), origin)
+	var base: Vector3 = side["at"] as Vector3
+	var top: float = CLAIM_BOARD_BOTTOM + CLAIM_BOARD_W * 480.0 / 1024.0
+	var iron: StandardMaterial3D = _plain(Color(0.14, 0.13, 0.12))
+	var arm := MeshInstance3D.new()
+	arm.name = "LanternArm_" + str(side["name"])
+	var am := BoxMesh.new()
+	am.size = Vector3(0.03, 0.03, 0.03) + out.abs() * 0.5
+	arm.mesh = am
+	arm.material_override = iron
+	arm.position = base + out * 0.25 + Vector3(0, top + 0.12, 0)
+	_cart.add_child(arm)
+	var lamp_at: Vector3 = base + out * 0.46 + Vector3(0, top + 0.12 - 0.17, 0)
+	var cap := MeshInstance3D.new()
+	cap.name = "LanternCap_" + str(side["name"])
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.02
+	cm.bottom_radius = 0.08
+	cm.height = 0.07
+	cap.mesh = cm
+	cap.material_override = iron
+	cap.position = lamp_at + Vector3(0, 0.13, 0)
+	_cart.add_child(cap)
+	var lamp := MeshInstance3D.new()
+	lamp.name = "Lantern_" + str(side["name"])
+	var lm := CylinderMesh.new()
+	lm.top_radius = 0.06
+	lm.bottom_radius = 0.06
+	lm.height = 0.18
+	lamp.mesh = lm
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(0.55, 0.36, 0.14)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.62, 0.26)
+	glow.emission_energy_multiplier = 0.9
+	lamp.material_override = glow
+	lamp.position = lamp_at
+	_cart.add_child(lamp)
+	var light := OmniLight3D.new()
+	light.name = "LanternLight_" + str(side["name"])
+	light.light_color = Color(1.0, 0.74, 0.42)
+	light.light_energy = 1.4
+	light.omni_range = 4.0
+	light.position = lamp_at + out * 0.3
+	_cart.add_child(light)
+
+
+## M6: where the placards stand, in the road cart's own frame (nose +Z, the cart body behind the driver's seat at z ~-1.3; its side rails
+## at x +-0.88, rail top y 1.44 - measured from extras/road_cart/cart.glb). Each board's bottom edge sits on the rail outside the planks, its
+## width along the body (clear of the wheels below and of the driver, who sits at z -0.77 on the centre line).
+const CLAIM_PANELS := [
+	{"name": "A", "at": Vector3(0.93, 0.0, -1.35), "out": Vector3(1, 0, 0)},
+	{"name": "B", "at": Vector3(-0.93, 0.0, -1.35), "out": Vector3(-1, 0, 0)},
+]
+const CLAIM_BOARD_W := 2.45           # the placard: 2.45 x 1.15 m (sign_CLAIMOFFICE.png is 1024 x 480), CLAIM OFFICE capitals ~0.2 m tall
+const CLAIM_BOARD_BOTTOM := 1.38      # just under the rail top, nailed to it
+const CLAIM_POST := 0.45              # its two posts run down the outside of the side planks
+
+
+## Where a CLAIM OFFICE placard stands on the cart (cart-local): upright, its painted face looking out, its width along the cart.
+static func claim_board_xform(side: Dictionary) -> Transform3D:
+	var out: Vector3 = side["out"]
+	var x: Vector3 = Vector3.UP.cross(out).normalized()
+	var h: float = CLAIM_BOARD_W * 480.0 / 1024.0
+	var origin: Vector3 = (side["at"] as Vector3) + Vector3(0, CLAIM_BOARD_BOTTOM + h * 0.5, 0)
+	return Transform3D(Basis(x, Vector3.UP, out), origin)
+
+
+## M6: the cart's planned path, `m` metres in: a quarter arc from across the road (nose to the left, -d) round to up the road (+s), away from
+## Lil Blunt who waits short of it, then straight on to the verge. Returns [origin, heading]; the heading is always the path's tangent.
+func cart_pose(m: float) -> Array:
+	var arc: float = CART_TURN_R * PI * 0.5
+	if m <= arc:
+		var phi: float = m / CART_TURN_R
+		return [at(CLAIM_S + CART_TURN_R * (1.0 - cos(phi)), WAGON_D - CART_TURN_R * sin(phi)), -_right * cos(phi) + _forward * sin(phi)]
+	return [at(CLAIM_S + CART_TURN_R + (m - arc), WAGON_D - CART_TURN_R), _forward]
+
+
+func cart_path_length() -> float:
+	return CART_TURN_R * PI * 0.5 + CART_STRAIGHT
+
+
+func _place_cart() -> void:
+	if _cart == null:
+		return
+	var pose: Array = cart_pose(_cart_path)
+	var h: Vector3 = pose[1]
+	_cart.position = pose[0]
+	_cart.rotation = Vector3(0.0, atan2(h.x, h.z), 0.0)
+
+
+## The point `p` pushed out of the cart's solid footprint at path position `m` (padded by `pad`), or `p` itself when it is clear.
+func cart_push(p: Vector3, m: float, pad: float) -> Vector3:
+	var pose: Array = cart_pose(m)
+	var h: Vector3 = pose[1]
+	var side := Vector3(h.z, 0.0, -h.x)
+	var c: Vector3 = (pose[0] as Vector3) + h * CART_MID_Z
+	var rel := Vector3(p.x - c.x, 0.0, p.z - c.z)
+	var a: float = rel.dot(h)
+	var b: float = rel.dot(side)
+	var ea: float = CART_HALF.x + pad
+	var eb: float = CART_HALF.y + pad
+	if absf(a) >= ea or absf(b) >= eb:
+		return p
+	if ea - absf(a) < eb - absf(b):
+		a = signf(a if a != 0.0 else 1.0) * ea
+	else:
+		b = signf(b if b != 0.0 else 1.0) * eb
+	var q: Vector3 = c + h * a + side * b
+	return Vector3(q.x, p.y, q.z)
+
+
+## Would the cart, a step further on, run into Lil Blunt's horse or a standing person? Then it waits (a driver stops for a man in the road).
+func _cart_way_blocked(step: float) -> bool:
+	var ahead: float = minf(_cart_path + step + 0.6, cart_path_length())
+	var who: Array = [_player_pos]
+	for folk in [_clerk, _claimant]:
+		if folk != null and not _down.has(folk.name):
+			who.append(folk.position)
+	for p in who:
+		var q: Vector3 = p as Vector3
+		if cart_push(q, ahead, 0.5).distance_to(q) > 0.001:
+			return true
+	return false
+
+
+func _tick_cart(delta: float) -> void:
+	if _cart == null:
+		return
+	var travelled: float = 0.0
+	match cart_move:
+		CartMove.BLOCKING:
+			if _claim_done:
+				cart_move = CartMove.CLEARING_WAIT
+				_cart_t = 0.0
+				_cart.greet()
+		CartMove.CLEARING_WAIT:
+			_cart_t += delta
+			if _cart_t >= CART_WAIT_S:
+				cart_move = CartMove.PULLING_OUT
+				_cart.set_parked(false)
+		CartMove.PULLING_OUT:
+			var step: float = minf(CART_SPEED * delta, cart_path_length() - _cart_path)
+			if not _cart_way_blocked(step):
+				travelled = step
+				_cart_path += step
+				_place_cart()
+			if _cart_path >= cart_path_length() - 0.0001:
+				cart_move = CartMove.PARKED
+				_cart.set_parked(true)
+	_cart.advance_motion(delta, travelled)
 
 
 func _build_people() -> void:
@@ -727,7 +867,7 @@ func _build_people() -> void:
 		_clerk = _person("ClaimClerk", clerk_model, at(CLAIM_S - 2.6, -2.2))
 	if _claimant == null and Ep2Extras.has(officer_model_path()):
 		# founder 2026-11-23: the certificate officer on the left of the wagon is his "Certificate man 2", not the bald worker; he stands
-		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, 3.4))
+		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, OFFICER_D))
 		_claimant.hold_clip("Idle")
 
 
@@ -1123,7 +1263,13 @@ func _on_setup() -> void:
 	_gate_take_done = false
 	_gate_prev_s = -INF
 	_gate_walk = -1.0
-	_wagon_shift = 0.0
+	cart_move = CartMove.BLOCKING
+	_cart_t = 0.0
+	_cart_path = 0.0
+	if _cart != null:
+		_cart.reset_motion()
+		_cart.set_parked(true)
+		_place_cart()
 	_down.clear()
 	_spooked = false
 	_bolt_t = -1.0
@@ -1220,9 +1366,7 @@ func _tick(delta: float) -> void:
 			_next_claim_line()
 	if not _claim_done and _down.has("clerk"):                # nobody left to check papers: the road is his
 		_finish_claim()
-	if _claim_done and _wagon_shift < 1.0:
-		_wagon_shift = minf(1.0, _wagon_shift + delta * 0.5)   # they roll the dead cart off the road
-		_wagon.position = at(CLAIM_S, WAGON_D + WAGON_ROLL * _wagon_shift)
+	_tick_cart(delta)
 	for folk in [_clerk, _claimant]:
 		if folk != null and not _down.has(folk.name) and _player_pos.distance_to(folk.position) < 10.0:
 			folk.face_point(_player_pos)
@@ -1350,17 +1494,12 @@ func _collide(p: Vector3) -> Vector3:
 	var d: float = clampf(p.dot(_right), -half, half)
 	if not _claim_done and s > CLAIM_S - 4.0 and road_s(_player_pos) <= CLAIM_S - 4.0:
 		s = CLAIM_S - 4.0                         # the wagon, the clerk and the claimant across the way: he has to stop and talk
-	elif _wagon != null:
-		# F9 (common sense): the wagon is a solid thing where it stands - rolled off the road after the papers, the horse goes round it, never
-		# through it. Its footprint (the cart and its donkey, measured: s +-2, d +-1.7 about its centre) plus half a horse.
-		var wd: float = WAGON_D + WAGON_ROLL * _wagon_shift
-		var in_s: float = WAGON_HALF.x - absf(s - CLAIM_S)
-		var in_d: float = WAGON_HALF.y - absf(d - wd)
-		if in_s > 0.0 and in_d > 0.0:
-			if in_s < in_d:
-				s = CLAIM_S + signf(s - CLAIM_S) * WAGON_HALF.x
-			else:
-				d = wd + (signf(d - wd) if d != wd else -1.0) * WAGON_HALF.y
+	elif _cart != null:
+		# F9 (common sense) + M6: the cart is a solid thing wherever it is - standing, driving off or parked; the horse goes round it, never
+		# through it. Its footprint follows the cart's own pose (donkey to tailboard, wheel to wheel) plus half a horse.
+		var q: Vector3 = cart_push(at(s, d), _cart_path, CART_HORSE_PAD)
+		s = q.dot(_forward)
+		d = q.dot(_right)
 	if _house != null and _house.built and s > PORCH_S - 45.0:
 		var grounded: bool = _vel_y <= 0.0 and p.y <= _ground_y + 0.001
 		var l: Vector3 = _house.collide(Vector3(d, p.y, s - PORCH_S), grounded)

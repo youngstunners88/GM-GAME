@@ -32,3 +32,16 @@ scene or a lantern, facing the rider's approach, glyphs covered (`ep2-ui-glyph-c
 Track the cart for the whole pull-out: heading change follows velocity direction (angle between them < 15 deg while moving, so no
 sideways slide), wheel rotation matches distance, donkey clip = walk while moving, min distance to every standing person >= 0.8 m.
 Mutation: restore the sideways lerp -> fail.
+
+## Implemented (2026-12-18, FIX THE SHIT 7 M6)
+- `auction_road.gd`: the claim cart is `Ep2RoadCart` (walking donkey, rolling wheels, seated driver), node name kept `ClaimWagon`.
+  `enum CartMove {BLOCKING, CLEARING_WAIT, PULLING_OUT, PARKED}` owned by the room; `cart_pose(m)` is the planned path (a quarter arc
+  R 6 m from across the road round to up the road, away from Lil Blunt, then 3 m on to the verge at d -5.6); the heading is always the
+  path's tangent; `advance_motion(delta, travelled)` drives the walk clip and the wheels by distance. `_cart_way_blocked` makes it wait
+  for a horse or a person standing in its way. `cart_push` is the oriented footprint `_collide` uses, from the cart's own pose.
+- The certificate officer stands at `OFFICER_D` 4.6 (behind the tailboard; closest approach over the whole drive 1.65 m).
+- The board: `sign_CLAIMOFFICE.png` is a two-line 1024x480 placard (`paint_town_signs.py PLACARDS`), 2.45 m wide, standing on each side
+  rail, with a lantern on a bracket above it. CLAIM OFFICE capitals ~10.9 px at 10 m, ~0.2 m tall.
+- Gate `tests/ep2_m6_cart_move_test` (18, `EP2_M6_CART_MOVE`); mutation: the old sideways lerp fails 6 (heading 180 deg, officer 0.00 m).
+  Shot `tools/ep2_shots/m6_cart_move_shot.tscn`; board `docs/captures/fix-the-shit-7/m6/m6_board.jpg`.
+- Headless dummy renderer prints `Parameter "m" is null` from the road cart's reins mesh: noise, also in the woods.
