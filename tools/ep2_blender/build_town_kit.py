@@ -30,6 +30,7 @@ OUT = argv[argv.index("--out") + 1] if "--out" in argv else "src/episode2/assets
 # --cad-trim (the streamed town_kit2 only, founder 2026-10-25 "better facades"): leave the box porch posts, cornice brackets, window heads
 # and balcony balusters out and put a TrimAnchor-style empty where each was; Ep2GoldTown hangs the CAD trim (town_furniture.glb) there.
 CAD_TRIM = "--cad-trim" in argv
+HOTEL_REFIT = "--hotel-refit" in argv   # standalone replacement furniture; no shared town-kit rebuild required
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 MATS = {}
@@ -844,14 +845,53 @@ p.build()
 # partition at z -6.0 closes off two rooms (a wall between them at x 0); each has a door hole (0.9 x 2.1) - the hotel's door leaves
 # are GHotel_Door, hung in Godot so the rented room's can swing open.
 GH_FLOOR = 3.6
-p = Piece("GHotel_Upper")
 iw = 4.0 - T
-for (x0, x1, z0, z1) in ((-iw, 2.35, -9.0 + T, -T), (2.35, iw, -1.95, -T), (2.35, iw, -9.0 + T, -5.3)):
+stair_side, well_front, well_end = (2.10, -2.24, -4.85) if HOTEL_REFIT else (2.35, -1.89, -5.3)
+
+if HOTEL_REFIT:
+    # z= -1.10 to -4.85; 14 going treads and the 15th riser flush with the landing. World/collision dimensions:
+    # src/episode2/chamber/ep2_grand_hotel.gd. The railing is one continuous slope over the tread nosings.
+    s = Piece("GHotel_Stairs")
+    bottom, n, rise = -1.10, 15, GH_FLOOR / 15
+    going = (bottom - well_end) / (n - 1)
+    left, right = stair_side + .065, iw - .035
+    w, x = right - left, (left + right) / 2
+    for i in range(n - 1):
+        top = (i + 1) * rise
+        z = bottom - (i + .5) * going
+        # Closed timber sides/riser give the unusually wide flight visible support; no hanging tread edges.
+        s.box("DarkWood", (w, top - .047, going), (x, (top - .047) / 2, z))
+        s.box("Planks", (w + .03, .047, going + .014), (x, top - .0235, z + .006))
+        s.box("Rug", (.84, .010, going + .012), (x, top + .004, z))
+        s.box("Rug", (.84, rise - .041, .013), (x, top - rise / 2 + .020, z + going / 2 + .005))
+        for edge in (-.40, .40):
+            s.box("Brass", (.019, .003, going + .010), (x + edge, top + .010, z))
+    z0, z1 = bottom + .045, well_end + .02
+    y0, y1 = 1.07, GH_FLOOR + .95
+    length = math.hypot(y1 - y0, z1 - z0)
+    center_y, center_z = (y0 + y1) / 2, (z0 + z1) / 2
+    tilt = math.atan2(y1 - y0, z0 - z1)
+    s.box("DarkWood", (.089, .067, length), (stair_side, center_y, center_z), rot_x=tilt)
+    s.box("DarkWood", (.066, .062, length), (iw - .12, center_y, center_z), rot_x=tilt)
+    for i in range(n - 1):
+        z = bottom - (i + .48) * going
+        top = (i + 1) * rise
+        rail = y0 + (y1 - y0) * ((z - z0) / (z1 - z0))
+        h = rail - top
+        s.cyl("Trim", .023, .030, h, (stair_side, top + h / 2 - .009, z))
+        if i % 3 == 0:
+            s.box("Trim", (.12, .085, .047), (iw - .055, rail - .05, z))
+    s.box("DarkWood", (.14, 1.12, .14), (stair_side, .56, z0))
+    s.box("Trim", (.18, .062, .18), (stair_side, 1.15, z0))
+    s.build()
+
+p = Piece("GHotel_Upper")
+floor_front = well_front - .06 if HOTEL_REFIT else -1.95
+for (x0, x1, z0, z1) in ((-iw, stair_side, -9.0 + T, -T), (stair_side, iw, floor_front, -T), (stair_side, iw, -9.0 + T, well_end)):
     p.box("Planks", (x1 - x0, 0.12, z1 - z0), ((x0 + x1) / 2, GH_FLOOR - 0.06, (z0 + z1) / 2))
-for (x0, x1, z0, z1) in ((2.35, iw, -1.95, -1.83), (2.29, 2.41, -5.3, -1.83)):        # the well's trimmed edges
+for (x0, x1, z0, z1) in ((stair_side, iw, well_front - .06, well_front + .06), (stair_side - .06, stair_side + .06, well_end, well_front + .06)):
     p.box("DarkWood", (x1 - x0, 0.2, z1 - z0), ((x0 + x1) / 2, GH_FLOOR - 0.1, (z0 + z1) / 2))
-# the gallery rail: along the well's front edge (z -1.89) and its side (x 2.35), newels at the corners and the head of the stair
-for (a, b) in (((2.35, -1.89), (iw, -1.89)), ((2.35, -1.89), (2.35, -5.3))):
+for (a, b) in (((stair_side, well_front), (iw, well_front)), ((stair_side, well_front), (stair_side, well_end))):
     L = math.hypot(b[0] - a[0], b[1] - a[1])
     cx, cz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
     along_x = abs(b[0] - a[0]) > abs(b[1] - a[1])
@@ -861,8 +901,8 @@ for (a, b) in (((2.35, -1.89), (iw, -1.89)), ((2.35, -1.89), (2.35, -5.3))):
     for k in range(1, n_b):
         t = k / n_b
         p.box("Trim", (0.035, 0.8, 0.035), (a[0] + (b[0] - a[0]) * t, GH_FLOOR + 0.53, a[1] + (b[1] - a[1]) * t))
-for (x, z) in ((2.35, -1.89), (iw - 0.05, -1.89), (2.35, -5.3)):
-    p.box("Trim", (0.12, 1.15, 0.12), (x, GH_FLOOR + 0.57, z))
+for (x, z) in ((stair_side, well_front), (iw - 0.05, well_front), (stair_side, well_end)):
+    p.box("DarkWood" if HOTEL_REFIT else "Trim", (0.12, 1.15, 0.12), (x, GH_FLOOR + 0.57, z))
     p.box("Trim", (0.16, 0.06, 0.16), (x, GH_FLOOR + 1.17, z))
 # the partition (z -6.0, both faces wallpapered over a wainscot) with the two room doors, and the wall between the rooms (x 0)
 GH_DOORS = (-1.9, 2.95)
@@ -870,9 +910,13 @@ ph = 7.2 - GH_FLOOR - 0.08
 def gh_part(m, ua, ub, va, vb):
     p.box(m, (ub - ua, vb - va, 0.12), ((ua + ub) / 2, GH_FLOOR + (va + vb) / 2, -6.0))
 wall_holes(p, "Wallpaper", -iw, iw, ph, [(x, 1.05, 0.92, 2.1) for x in GH_DOORS], gh_part)
+# No decorative board or dado continues across an actual doorway.
+panel_spans = [(-iw, GH_DOORS[0] - .46), (GH_DOORS[0] + .46, GH_DOORS[1] - .46), (GH_DOORS[1] + .46, iw)] if HOTEL_REFIT else [(-iw, iw)]
 for sz in (-1, 1):
-    p.box("DarkWood", (2 * iw, 0.9, 0.02), (0.0, GH_FLOOR + 0.45, -6.0 + sz * 0.07))                     # wainscot both faces
-    p.box("Trim", (2 * iw, 0.06, 0.04), (0.0, GH_FLOOR + 0.92, -6.0 + sz * 0.08))
+    for lo, hi in panel_spans:
+        mid = (lo + hi) / 2
+        p.box("DarkWood", (hi - lo, 0.9, 0.02), (mid, GH_FLOOR + 0.45, -6.0 + sz * 0.07))
+        p.box("Trim", (hi - lo, 0.06, 0.04), (mid, GH_FLOOR + 0.92, -6.0 + sz * 0.08))
 for x in GH_DOORS:
     for sz in (-1, 1):
         for sx in (-1, 1):
@@ -961,5 +1005,11 @@ for r in range(4):
 p.cyl("Ore", 0.1, 0.08, 0.1, (0.9, 2.12, -0.12), "y", 12)
 p.build()
 
-bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_apply=True, export_yup=True)
+if HOTEL_REFIT:
+    bpy.ops.object.select_all(action="DESELECT")
+    for key in ("GHotel_Stairs", "GHotel_Upper"):
+        root = bpy.data.objects[key]
+        for obj in (root, *root.children_recursive):
+            obj.select_set(True)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_apply=True, export_yup=True, use_selection=HOTEL_REFIT)
 print("wrote", OUT)

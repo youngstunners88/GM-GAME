@@ -116,8 +116,11 @@ func _ready() -> void:
 	var chains: Array = _props(visuals, "Prop_Chain")
 	check("the eight hanging chains are real links", chains.size() == 8 and chains.all(func(c: Node) -> bool: return c.find_child("Links", true, false) != null),
 		str(chains.size()))
-	check("the crates and the open ammo boxes are the kit's", _props(visuals, "Prop_Crate").size() >= 10
-		and _props(visuals, "Prop_AmmoBox").size() == 3)
+	# The bench-side stack (crate and top box) was removed from Inferno's path.
+	var kit_crates: int = _props(visuals, "Prop_Crate").size()
+	var kit_boxes: int = _props(visuals, "Prop_AmmoBox").size()
+	check("the remaining crates and both open boxes are the kit's", kit_crates >= 10 and kit_boxes == 2,
+		"%d crates, %d open boxes" % [kit_crates, kit_boxes])
 	check("the shovel, the sledge and a pick lean on the walls", _props(visuals, "Prop_Shovel").size() == 1
 		and _props(visuals, "Prop_Sledge").size() == 1 and _props(visuals, "Prop_Pick").size() == 1)
 	var smithy: Node3D = visuals.find_child("HideoutSmithy", true, false) as Node3D

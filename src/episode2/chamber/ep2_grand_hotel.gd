@@ -22,12 +22,16 @@ const AUDIO := "res://src/episode2/extras/audio/town/"
 const PEOPLE := "res://src/episode2/extras/people/"
 ## The price of a night (BTC) - Q-J4 default.
 const ROOM_BTC := 2
-## The upper floor's top (GHotel_Upper) and the stair (Hotel_Stairs at STAIR_AT: 14 treads, 0.25 rise x 0.3 run, rising along -z).
+## Shared with the dedicated --hotel-refit geometry. 14 going treads, then the 15th riser to the landing.
+const REFIT_GLB := "res://src/episode2/extras/town/grand_hotel_refit.glb"
+const POSTER_ART := "res://src/episode2/extras/town/grand_hotel_lexy.svg"
 const FLOOR_UP := 3.6
-const STAIR_AT := Vector3(2.95, 0.0, -0.9)
-const STAIR_X := Vector2(2.35, 3.86)             # the strip he climbs in (between the gallery side and the outer wall)
-const STAIR_Z := Vector2(-5.3, -0.9)             # bottom of the first tread .. the top landing
-const WELL_FRONT_Z := -1.89                       # the gallery rail across the front of the stairwell
+const STAIR_AT := Vector3(2.95, 0.0, -1.10)
+const STAIR_X := Vector2(2.10, 3.86)
+const STAIR_Z := Vector2(-4.85, STAIR_AT.z)
+const STAIR_RISERS := 15
+const STAIR_GOING := (STAIR_Z.y - STAIR_Z.x) / float(STAIR_RISERS - 1)
+const WELL_FRONT_Z := -2.24
 const PARTITION_Z := -6.0
 const DOOR_A_X := -1.9                            # Room 1 (taken: its door stays shut)
 const DOOR_B_X := 2.95                            # Room 2 (his, once paid)
@@ -51,6 +55,10 @@ const WOMEN: Array = [
 	["townswoman_dressmaker", 1.64, Color(0.48, 0.16, 0.66), false],
 	["townswoman_lady", 1.64, Color(0.10, 0.62, 0.60), false],
 ]
+## The approved Meshy window cast carries its own hair and costume silhouettes. All three are
+## mounted together; the shipped fallback art stays usable if the streamed cast is incomplete.
+const WINDOW_CAST: Array[String] = ["hotel_window_garnet", "hotel_window_peacock", "hotel_window_violet"]
+const CAST_Z := -0.42
 const DOORMAN_AT := Vector3(1.3, 0.44, 0.75)
 const CLERK_AT := Vector3(-1.0, 0.0, -7.3)
 ## Room 2's furniture (GLB groups in PROPS_GLB), local positions and yaw. The room is x 0.06..3.86, z -6.06..-8.86, its door at x 2.95:
@@ -115,6 +123,7 @@ const SCARLETT_AFTER := "hotel_scarlett_after"
 const CLERK_SECRET := "hotel_clerk_secret"
 
 signal company_revealed_here(rounds: int)
+signal foreground_call_started
 
 var women: Array = []                             # [{folk, look, window, cd, gesture}]
 var doorman: Ep2TownFolk = null
@@ -131,7 +140,16 @@ var _inv: Transform3D = Transform3D.IDENTITY
 var _pending: Array = []
 var _door_open: float = 0.0
 var _any_call: float = 0.0
-var _doorman_greeted: bool = false
+var _call_voice_left: float = 0.0
+var _door_side: int = 0
+var _door_look: Ep2HeadTrack = null
+var window_cast_ready: bool = false
+var _stair_x: float = STAIR_X.x
+var _stair_span: Vector2 = STAIR_Z
+var _well_front: float = WELL_FRONT_Z
+var _old_stairs: bool = false
+var door_arrivals: int = 0
+var door_departures: int = 0
 var _clerk_greeted: bool = false
 var _rng := RandomNumberGenerator.new()
 var _audio: AudioStreamPlayer3D = null
@@ -165,11 +183,32 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 	parent.add_child(h)
 	h.transform = h._xf
 	h._rng.seed = 1214
-	var upper: Node3D = (kit.find_child("GHotel_Upper", true, false) as Node3D).duplicate() as Node3D
-	upper.name = "UpperStorey"            # the hotel's own first floor: slabs, gallery rail, corridor wall and room doors' frames
-	upper.transform = Transform3D.IDENTITY
-	h.add_child(upper)
-	Ep2GoldTown._texture_dark_wood(upper)
+	var fit: Node3D
+	if ResourceLoader.exists(REFIT_GLB):
+		fit = (load(REFIT_GLB) as PackedScene).instantiate() as Node3D
+	else:
+		# A stale local extras pack still gets the original playable hotel.
+		h._old_stairs = true
+		h._stair_x = 2.35
+		h._stair_span = Vector2(-5.3, -0.90)
+		h._well_front = -1.89
+		fit = (kit.find_child("GHotel_Upper", true, false) as Node3D).duplicate() as Node3D
+		var old := kit.find_child("Hotel_Stairs", true, false) as Node3D
+		if old != null:
+			var steps := old.duplicate() as Node3D
+			steps.position = Vector3(2.95, 0.0, h._stair_span.y)
+			fit.add_child(steps)
+	fit.name = "StairsAndLanding"
+	h.add_child(fit)
+	Ep2GoldTown._texture_dark_wood(fit)
+	var planks: StandardMaterial3D = Ep2GoldTown._tex_mat("", Color(0.67, 0.51, 0.36), 1.4, Ep2GoldTown.TIMBER_TEX)
+	for node in fit.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		for i in mesh_node.mesh.get_surface_count():
+			var mat: Material = mesh_node.mesh.surface_get_material(i)
+			if mat != null and mat.resource_name == "Planks":
+				mesh_node.set_surface_override_material(i, planks)
+	h._hang_lexy()
 	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
 	if door_src != null:
 		h.door_a = h._hinge(door_src, DOOR_A_X, false)
@@ -244,6 +283,41 @@ func _furnish_parlour(kit: Node3D) -> void:
 	add_child(o)
 
 
+## Letterpress illustration and live type: use the same prices as the actual optional purchases.
+func _hang_lexy() -> void:
+	if not ResourceLoader.exists(POSTER_ART):
+		return
+	var poster := MeshInstance3D.new()
+	poster.name = "LexyRates"
+	poster.position = Vector3(0.91, 1.88, -8.805)
+	var page := QuadMesh.new()
+	page.size = Vector2(1.33, 1.63)
+	poster.mesh = page
+	var paper := StandardMaterial3D.new()
+	paper.albedo_texture = load(POSTER_ART) as Texture2D
+	paper.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	poster.material_override = paper
+	poster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(poster)
+	_poster_line(poster, "THE GRAND HOTEL", 0.659, 36)
+	_poster_line(poster, "LEXY", 0.524, 93)
+	_poster_line(poster, "PARLOUR COMPANY", -0.275, 34)
+	_poster_line(poster, "%s BTC  ·  ROOM 1" % str(Ep2ArmoryState.COMPANY_BTC), -0.383, 44)
+	_poster_line(poster, "OVERNIGHT ADMISSION", -0.520, 32)
+	_poster_line(poster, "%d BTC  ·  ASK AT THE DESK" % ROOM_BTC, -0.631, 35)
+
+
+func _poster_line(poster: Node3D, words: String, y: float, size: int) -> void:
+	var label := Label3D.new()
+	label.text = words
+	label.position = Vector3(0, y, 0.003)
+	label.font_size = size
+	label.pixel_size = 0.00158
+	label.modulate = Color(0.21, 0.105, 0.084)
+	label.outline_size = 0
+	poster.add_child(label)
+
+
 func _window_steps() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.42, 0.13, 0.10)
@@ -281,13 +355,13 @@ func _seg(a: Vector2, b: Vector2) -> Array:
 
 func _build_walls() -> void:
 	# the street storey: the stair's side and the back of the space under it (the building's own walls are the town's)
-	_ground_walls = [_seg(Vector2(STAIR_X.x, STAIR_Z.y - 0.14), Vector2(STAIR_X.x, STAIR_Z.x)), _seg(Vector2(STAIR_X.x, STAIR_Z.x), Vector2(IW, STAIR_Z.x))]
+	_ground_walls = [_seg(Vector2(_stair_x, _stair_span.y - 0.14), Vector2(_stair_x, _stair_span.x)), _seg(Vector2(_stair_x, _stair_span.x), Vector2(IW, _stair_span.x))]
 	# the upper storey: four outer walls (no door: the front is the windows' wall), the gallery rail round the well, the partition with its
 	# doors (Room 2's gap is added while its door is shut; Room 1, the parlour, stands open), the wall between the rooms
 	_upper_walls = [
 		_seg(Vector2(-IW, -0.14), Vector2(IW, -0.14)), _seg(Vector2(-IW, -0.14), Vector2(-IW, -8.86)), _seg(Vector2(IW, -0.14), Vector2(IW, -8.86)),
 		_seg(Vector2(-IW, -8.86), Vector2(IW, -8.86)),
-		_seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(IW, WELL_FRONT_Z)), _seg(Vector2(STAIR_X.x, WELL_FRONT_Z), Vector2(STAIR_X.x, STAIR_Z.x)),
+		_seg(Vector2(_stair_x, _well_front), Vector2(IW, _well_front)), _seg(Vector2(_stair_x, _well_front), Vector2(_stair_x, _stair_span.x)),
 		_seg(Vector2(-IW, PARTITION_Z), Vector2(DOOR_A_X - DOOR_HALF, PARTITION_Z)),     # Room 1's doorway is open (the parlour)
 		_seg(Vector2(DOOR_A_X + DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z)),
 		_seg(Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z), Vector2(IW, PARTITION_Z)),
@@ -306,12 +380,18 @@ func world_of(local: Vector3) -> Vector3:
 ## On the stair's strip (either storey): x between the gallery side and the outer wall, z between the first tread and the landing.
 func on_stair(world: Vector3) -> bool:
 	var l: Vector3 = _inv * world
-	return l.x > STAIR_X.x and l.x < IW and l.z < STAIR_Z.y and l.z > STAIR_Z.x
+	return l.x > _stair_x and l.x < IW and l.z < _stair_span.y and l.z > _stair_span.x
 
 
-## The tread height under a point of the stair strip: first tread (0.23 up) at z -1.2, then 0.25 up every 0.3 m, up to the floor.
+## Ground follows the stair pitch (not a series of camera pops). Within one riser of the actual tread,
+## reaching full height at the landing; the first rise is eased in over the bottom tread.
 static func stair_y(local_z: float) -> float:
-	return clampf(0.23 + (-1.2 - local_z) / 0.3 * 0.25, 0.0, FLOOR_UP)
+	var stride: float = (STAIR_Z.y - local_z) / STAIR_GOING
+	var tread: float = stride + minf(stride, 0.5)
+	# Match each tread centre. Ease the final half-step up to the landing without an edge jump.
+	if stride > float(STAIR_RISERS) - 1.5:
+		tread = lerpf(float(STAIR_RISERS - 1), float(STAIR_RISERS), (stride - (float(STAIR_RISERS) - 1.5)) * 2.0)
+	return clampf(tread / float(STAIR_RISERS), 0.0, 1.0) * FLOOR_UP
 
 
 ## True while `world` is inside the hotel's walls (either storey).
@@ -324,7 +404,7 @@ func inside(world: Vector3) -> bool:
 func floor_y(world: Vector3) -> float:
 	var l: Vector3 = _inv * world
 	if on_stair(world):
-		var y: float = stair_y(l.z)
+		var y: float = clampf(0.23 + (-1.2 - l.z) / 0.3 * 0.25, 0.0, FLOOR_UP) if _old_stairs else stair_y(l.z)
 		level = 1 if y > 1.8 else 0
 		return y
 	if level == 1 and inside(world):
@@ -339,6 +419,9 @@ func upstairs() -> bool:
 
 ## Push a body of radius r out of the upper storey's walls and furniture (the town's ground walls do not reach up here).
 func collide_up(p: Vector3, r: float = 0.3) -> Vector3:
+	# Coming downstairs, keep the climber on the flight through the lowest treads as well.
+	if on_stair(p) and local_of(p).z > _well_front:
+		return collide_ground(p, r)
 	var walls: Array = _upper_walls.duplicate()
 	if _door_open < 0.6:
 		walls.append(_seg(Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z)))
@@ -371,6 +454,7 @@ func collide_ground(p: Vector3, r: float = 0.3) -> Vector3:
 
 ## Queue the women, the doorman and the receptionist; tick() makes one a frame (no stall while the town builds).
 func start_people() -> void:
+	window_cast_ready = WINDOW_CAST.all(func(id): return ResourceLoader.exists(PEOPLE + id + ".glb"))
 	if not _pending.is_empty() or not women.is_empty():
 		return
 	for i in WOMEN.size():
@@ -408,10 +492,21 @@ func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take == null or player == null:
 		return false
+	if player == _audio or player == _door_voice:
+		_hold_street_dialogue(take.get_length())
 	player.stream = take
 	player.play()
 	lines_said.append(id)
 	return true
+
+
+func _hold_street_dialogue(seconds: float) -> void:
+	_call_voice_left = maxf(_call_voice_left, seconds + 0.4)
+	foreground_call_started.emit()   # interrupt outdoor speech before submitting the hotel take
+
+
+func owns_dialogue_space(player: Vector3) -> bool:
+	return inside(player) or _call_voice_left > 0.0
 
 
 ## Make everyone queued right now (tests and captures).
@@ -426,16 +521,121 @@ func _spawn_next() -> void:
 		"woman":
 			_spawn_woman(int(job[1]))
 		"doorman":
-			doorman = _person(Ep2AuctionHouse.doorman_model() if Ep2AuctionHouse.doorman_model().begins_with("res://") else PEOPLE + Ep2AuctionHouse.doorman_model() + ".glb",
-				DOORMAN_AT, 1.82)
+			var source: String = Ep2AuctionHouse.doorman_model()
+			var fallback: bool = not source.begins_with("res://")
+			doorman = _person(PEOPLE + source + ".glb" if fallback else source, DOORMAN_AT, 1.82)
 			doorman.name = "Doorman"
-			doorman.face_yaw(0.0)
+			doorman.procedural_bob = false
+			doorman.rotation.y = -1.15
+			doorman.face_yaw(-1.15)
+			_plant_doorman(fallback)
+			for sk in doorman.find_children("*", "Skeleton3D", true, false):
+				_door_look = Ep2HeadTrack.new()
+				_door_look.max_yaw = deg_to_rad(51.0)
+				_door_look.head_bone_name = _track_bone(sk as Skeleton3D, "head")
+				_door_look.neck_bone_name = _track_bone(sk as Skeleton3D, "neck")
+				sk.add_child(_door_look)
+				break
 		"clerk":
 			clerk = _person(PEOPLE + "townswoman_grandmother.glb", CLERK_AT, 1.6)
 			clerk.name = "Receptionist"
 			clerk.face_yaw(0.0)
 		"girl":
 			_spawn_girl(int(job[1]))
+
+
+## The auction source has a Mixamo prefix; leave all other users of the shared head modifier unchanged.
+static func _track_bone(skeleton: Skeleton3D, joint: String) -> String:
+	for k in skeleton.get_bone_count():
+		var label: String = skeleton.get_bone_name(k)
+		var simple: String = label.to_lower().replace("mixamorig", "").replace(":", "").replace("_", "")
+		if simple == joint:
+			return label
+	return joint.capitalize()
+
+
+## The checker's imported clips include lower body travel even when the world node never moves.
+## Copy the two house clips and hold root, hips and legs in one shared stance. Leave spine, shoulders,
+## hands and expression animated. Never edit the shared resources used by the auction's checker.
+func _plant_doorman(fallback: bool) -> void:
+	var player: AnimationPlayer = doorman._anim
+	if player == null:
+		return
+	var stand: Animation = player.get_animation("Observe" if fallback else "Idle")
+	if stand == null or not player.has_animation("Greet"):
+		return
+	var lib := AnimationLibrary.new()
+	for row in [["AtPost", stand], ["DoorSalute", player.get_animation("Greet")]]:
+		lib.add_animation(row[0], _post_clip(stand, row[1] as Animation, row[0] == "AtPost"))
+	player.add_animation_library("hotel", lib)
+	doorman.set_meta("clip_map", {"idle": "AtPost", "greet": "DoorSalute"})
+	doorman._clip = ""
+	doorman.play_clip("Idle")
+
+
+## Imported tracks can be compressed and immutable even after duplicate(). Rebuild the clip
+## with our own keys: a fixed stance beneath the torso, bounded movement above it.
+static func _post_clip(stand: Animation, source: Animation, loop: bool, gesture_scale: float = 1.0) -> Animation:
+	var motion := Animation.new()
+	motion.length = source.length
+	motion.loop_mode = Animation.LOOP_LINEAR if loop else Animation.LOOP_NONE
+	for t in source.get_track_count():
+		var path: NodePath = source.track_get_path(t)
+		var type: Animation.TrackType = source.track_get_type(t)
+		var track: int = motion.add_track(type)
+		motion.track_set_path(track, path)
+		motion.track_set_interpolation_type(track, source.track_get_interpolation_type(t))
+		var names: PackedStringArray = str(path.get_concatenated_subnames()).to_lower().split(":")
+		var bone: String = names[-1] if not names.is_empty() else ""
+		var planted: bool = bone.ends_with("root") or bone.ends_with("hips") or "leg" in bone or "foot" in bone or "toe" in bone
+		var rest: int = stand.find_track(path, type)
+		var neutral: Variant = stand.track_get_key_value(rest, 0) if rest >= 0 and stand.track_get_key_count(rest) > 0 else null
+		if planted:
+			if neutral != null:
+				motion.track_insert_key(track, 0.0, neutral)
+			elif source.track_get_key_count(t) > 0:
+				motion.track_insert_key(track, 0.0, source.track_get_key_value(t, 0))
+			continue
+		var arm: bool = "arm" in bone or "hand" in bone or "shoulder" in bone
+		var amount: float = gesture_scale if arm or gesture_scale == 1.0 else gesture_scale * 0.61
+		# Imported greeting capture can have a sharp wrist pose between adjacent keys.
+		# Resample the compressed rotation over a short window, then ease from/to neutral
+		# so the sill gesture blends smoothly into idle at both ends.
+		if not loop and gesture_scale < 1.0 and type == Animation.TYPE_ROTATION_3D and neutral is Quaternion:
+			var frames: int = maxi(2, ceili(source.length * 30.0))
+			for j in range(frames + 1):
+				var time: float = source.length * float(j) / float(frames)
+				var edge: float = smoothstep(0.0, 0.3, minf(time, source.length - time))
+				var before: Quaternion = source.rotation_track_interpolate(t, maxf(0.0, time - 0.14))
+				var now: Quaternion = source.rotation_track_interpolate(t, time)
+				var after: Quaternion = source.rotation_track_interpolate(t, minf(source.length, time + 0.14))
+				var softened: Quaternion = before.slerp(after, 0.5).slerp(now, 0.35)
+				motion.rotation_track_insert_key(track, time, (neutral as Quaternion).slerp(softened, amount * edge))
+			continue
+		for k in source.track_get_key_count(t):
+			var value: Variant = source.track_get_key_value(t, k)
+			if amount < 1.0 and neutral != null:
+				if typeof(value) == TYPE_QUATERNION:
+					value = (neutral as Quaternion).slerp(value as Quaternion, amount)
+				elif typeof(value) == TYPE_VECTOR3:
+					value = (neutral as Vector3).lerp(value as Vector3, amount)
+			motion.track_insert_key(track, source.track_get_key_time(t, k), value)
+	return motion
+
+
+func _keep_gestures_in_window(folk: Ep2TownFolk) -> void:
+	var player: AnimationPlayer = folk._anim
+	if player == null or not player.has_animation("Idle") or not player.has_animation("Greet") or not player.has_animation("Talk"):
+		return
+	var stand: Animation = player.get_animation("Idle")
+	var lib := AnimationLibrary.new()
+	lib.add_animation("SillIdle", _post_clip(stand, stand, true, 0.64))
+	lib.add_animation("SillWave", _post_clip(stand, player.get_animation("Greet"), false, 0.42))
+	lib.add_animation("SillTalk", _post_clip(stand, player.get_animation("Talk"), true, 0.48))
+	player.add_animation_library("window", lib)
+	folk.set_meta("clip_map", {"idle": "SillIdle", "greet": "SillWave", "talk": "SillTalk"})
+	folk._clip = ""
+	folk.play_clip("Idle")
 
 
 func _spawn_girl(i: int) -> void:
@@ -464,7 +664,15 @@ func _person(path: String, at: Vector3, height: float) -> Ep2TownFolk:
 
 func _spawn_woman(i: int) -> void:
 	var row: Array = WOMEN[i]
-	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", Vector3(float(WINDOWS[i]), FLOOR_UP + WINDOW_STEP, WOMAN_Z), float(row[1]))
+	var asset: String = WINDOW_CAST[i] if window_cast_ready else str(row[0])
+	var window_z: float = CAST_Z if window_cast_ready else WOMAN_Z
+	var f: Ep2TownFolk = _person(PEOPLE + asset + ".glb", Vector3(float(WINDOWS[i]), FLOOR_UP + WINDOW_STEP, window_z), float(row[1]))
+	if window_cast_ready:
+		f.procedural_bob = false
+		f.clip_blend = 0.24
+		f.turn_rate = 3.2
+		f.max_turn_deg_s = 95.0
+		_keep_gestures_in_window(f)
 	f.name = "WindowWoman%d" % i
 	f.face_yaw(0.0)                                  # out of the window, toward the street
 	var look := Ep2HeadTrack.new()
@@ -473,13 +681,13 @@ func _spawn_woman(i: int) -> void:
 		(sk as Skeleton3D).add_child(look)
 		break
 	var plume_src: Node3D = find_child("Src_Plume", false, false) as Node3D
-	if plume_src != null:
+	if plume_src != null and not window_cast_ready:
 		var plume: Node3D = plume_src.duplicate() as Node3D
 		plume.name = "Plume"
 		plume.visible = true
 		_tint(plume, row[2])
 		f.attach_prop(plume, "Head", Vector3(0.05, 0.12, -0.02), Vector3(0, 0, -18))
-	if bool(row[3]):
+	if bool(row[3]) and not window_cast_ready:
 		var fan_src: Node3D = find_child("Src_Fan", false, false) as Node3D
 		if fan_src != null:
 			var fan: Node3D = fan_src.duplicate() as Node3D
@@ -487,7 +695,7 @@ func _spawn_woman(i: int) -> void:
 			fan.visible = true
 			_tint(fan, (row[2] as Color).lightened(0.35))
 			f.attach_prop(fan, "RightHand", Vector3(0.0, 0.08, 0.04), Vector3(0, 90, 0))
-	women.append({"folk": f, "look": look, "window": i, "cd": 1.5 + 1.7 * float(i), "noticed": false, "said": 0})
+	women.append({"folk": f, "look": look, "window": i, "asset": asset, "cd": 1.5 + 1.7 * float(i), "noticed": false, "said": 0})
 
 
 static func _tint(n: Node3D, c: Color) -> void:
@@ -499,10 +707,11 @@ static func _tint(n: Node3D, c: Color) -> void:
 
 
 ## Every frame (the town chamber): one queued person made, the women watch and call, the doorman and the clerk greet, the door swings.
-func tick(delta: float, player: Vector3, look_yaw: float) -> void:
+func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = false) -> void:
 	if not _pending.is_empty():
 		_spawn_next()
 	_any_call = maxf(0.0, _any_call - delta)
+	_call_voice_left = maxf(0.0, _call_voice_left - delta)
 	var l: Vector3 = _inv * player
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
@@ -526,28 +735,19 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		var flat := Vector3(to_win.x, 0.0, to_win.z)
 		var seen: bool = flat.length() > 0.1 and view.angle_to(flat.normalized()) < NOTICE_CONE
 		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
-		if up_here and not _up_called and _any_call <= 0.0:
+		var may_call: bool = not story_busy and _any_call <= 0.0 and _call_voice_left <= 0.0
+		var parlour_near: bool = up_here and Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length() < PARLOUR_HELLO_R
+		if up_here and not parlour_near and not _up_called and may_call:
 			_up_called = true
 			_any_call = ANY_CALL_GAP
 			f.gesture("Greet")
 			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
 			_speak(_audio, str(WOMAN_UP_LINES[int(wm.window)]))
-		elif notices and float(wm.cd) <= 0.0 and _any_call <= 0.0:
+		elif not up_here and notices and float(wm.cd) <= 0.0 and may_call:
 			_call(wm)
 		f.step(delta)
 	if doorman != null:
-		var near_door: bool = l.z > -0.5 and l.z < 9.0 and absf(l.x) < 6.0 and level == 0
-		if near_door:
-			doorman.face_point(player)
-			if not _doorman_greeted:
-				_doorman_greeted = doorman.gesture("Greet")
-				if _doorman_greeted:
-					_speak(_door_voice, DOORMAN_LINE)
-		else:
-			doorman.face_yaw(0.0)
-			if l.z > 12.0 or absf(l.x) > 10.0:
-				_doorman_greeted = false
-		doorman.step(delta)
+		_tick_doorman(delta, l, eye)
 	if clerk != null:
 		var in_lobby: bool = level == 0 and inside(player)
 		if in_lobby:
@@ -570,12 +770,40 @@ func tick(delta: float, player: Vector3, look_yaw: float) -> void:
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
 
+## Latch opposite sides of the actual front doorway. Lingering or walking past on the street
+## never greets twice. Returning across the threshold triggers a new, distinct send-off.
+func _tick_doorman(delta: float, l: Vector3, eye: Vector3) -> void:
+	var in_door_lane: bool = level == 0 and absf(l.x) < 0.79 and l.z > -3.3 and l.z < 3.2
+	if _door_look != null:
+		_door_look.tracking = in_door_lane
+		_door_look.target_world = eye
+		_door_look.body_forward = doorman.global_transform.basis.z
+	if in_door_lane:
+		var side: int = 1 if l.z > 0.51 else (-1 if l.z < -0.23 else 0)
+		if side != 0:
+			if side == -1 and _door_side == 1:
+				door_arrivals += 1
+				doorman.gesture("Greet", 0.94)
+				_speak(_door_voice, DOORMAN_LINE)
+			elif side == 1 and _door_side == -1:
+				door_departures += 1
+				doorman.gesture("Greet", 1.18)
+			_door_side = side
+	elif level == 0 and l.z > 1.0 and absf(l.x) > 0.9:
+		_door_side = 0
+	doorman.step(delta)
+
+
 ## One woman calls to him: a wave, a cheer or a clap, with a spoken line (her first call always, then about two calls in three) or a
 ## wolf whistle / blown kiss. Lines rotate so she does not repeat herself back to back.
 func _call(wm: Dictionary) -> void:
 	var f: Ep2TownFolk = wm.folk
 	var pick: int = _rng.randi_range(0, 3)
-	f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
+	if window_cast_ready:
+		# The window is narrow: a compact wave or talking gesture reads better than a broad cheer.
+		f.gesture("Talk" if pick == 2 else "Greet", 0.86 + 0.04 * float(wm.window), 0.22)
+	else:
+		f.gesture(["Greet", "Greet", "Cheer", "Clap"][pick])
 	if _audio != null:
 		_audio.position = Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.2)
 	var spoke: bool = false
@@ -587,7 +815,9 @@ func _call(wm: Dictionary) -> void:
 			wm.said = n + 1
 	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
 	if not spoke and _audio != null and ResourceLoader.exists(AUDIO + snd):
-		_audio.stream = load(AUDIO + snd)
+		var take: AudioStream = load(AUDIO + snd)
+		_hold_street_dialogue(take.get_length())
+		_audio.stream = take
 		_audio.play()
 	wm.cd = _rng.randf_range(CALL_COOLDOWN.x, CALL_COOLDOWN.y)
 	_any_call = ANY_CALL_GAP
@@ -679,13 +909,16 @@ func at_parlour(player: Vector3) -> bool:
 
 
 func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
+	var upstairs_here: bool = level == 1 and inside(player)
 	_say_t = maxf(0.0, _say_t - delta)
-	if _say_t <= 0.0 and not _say_queue.is_empty():
+	if upstairs_here and _say_t <= 0.0 and not _say_queue.is_empty():
+		# Scarlett and Daisy have priority over a carry-over window call in the gallery.
+		if _audio != null:
+			_audio.stop()
 		var job: Array = _say_queue.pop_front()
 		var take: AudioStream = Ep2TownVoiceBank.stream(str(job[1]))
 		_speak(job[0], str(job[1]))
 		_say_t = (take.get_length() + 0.35) if take != null else 2.2
-	var upstairs_here: bool = level == 1 and inside(player)
 	var door_d: float = Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length()
 	for g in girls:
 		var f: Ep2TownFolk = g.folk
@@ -700,6 +933,11 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 		_parlour_hello = false
 		_offer_said = false
 		_say_queue.clear()                             # what the girls had left to say stays upstairs: never heard late, downstairs
+		_say_t = 0.0
+		for g in girls:
+			var voice: AudioStreamPlayer3D = g.voice
+			if voice.playing:
+				voice.stop()
 	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
 		_parlour_hello = true
 		if armory != null and armory.company_deal:

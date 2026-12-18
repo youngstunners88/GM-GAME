@@ -112,6 +112,7 @@ class Miner:
 var miners: Array = []
 var circles: Array = []                  # [[Vector2, radius], ...] - appended to the town's collision props by the chamber
 var player_pos := Vector3(0, 0, -9999)   # set by the town chamber each frame (talk only within earshot)
+var _foreground_speech := false
 var talks_done: Array = []               # [lot, line id] of every line said (gate + soundscape audit)
 var _mats: Dictionary = {}
 var _lot: Dictionary = {}                # lot -> {"talk": index, "line": index, "t": seconds left on this line / rest}
@@ -271,9 +272,32 @@ func _process(delta: float) -> void:
 		# the held tool follows his hands in _lay_tool, on the skeleton's skeleton_updated (the pose that is drawn)
 
 
+## A nearby story or hotel line owns the dialogue space. Stop the current take before that
+## line starts; rewind only the interrupted line so the story can still be heard back at the lot.
+func set_foreground_speech(active: bool) -> void:
+	if active == _foreground_speech:
+		return
+	_foreground_speech = active
+	if not active:
+		return
+	for m in miners:
+		if m.voice != null and m.voice.playing:
+			m.voice.stop()
+			var state: Dictionary = _lot[m.lot]
+			state["line"] = maxi(-1, int(state["line"]) - 1)
+			state["t"] = 0.45
+		if m.talking:
+			m.talking = false
+			m.face = m.home_face
+			m.folk.face_point(m.face)
+			m.folk.hold_clip(m.clip)
+
+
 ## One lot's conversation: within earshot of Lil Blunt, the next talk plays line by line - the speaker stops work, turns to whoever he
 ## answers and says it (Talk clip, his own voice from his own mouth); the others keep working and glance over. Between talks they work.
 func _step_talk(lot: String, delta: float) -> void:
+	if _foreground_speech:
+		return
 	var s: Dictionary = _lot[lot]
 	s["t"] = float(s["t"]) - delta
 	if float(s["t"]) > 0.0: return
@@ -293,7 +317,7 @@ func _step_talk(lot: String, delta: float) -> void:
 	var near: bool = false
 	for m in miners:
 		if m.lot == lot and m.alert_t <= 0.0 and m.folk.position.distance_to(player_pos) < TALK_REACH: near = true
-	if line == 0 and not near:
+	if not near:
 		s["t"] = 1.0                            # nobody to overhear: they keep working and look again in a second
 		return
 	var who: Miner = miner(str(talk[line][0]))

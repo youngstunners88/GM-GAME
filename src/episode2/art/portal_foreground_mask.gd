@@ -5,6 +5,11 @@ var viewport: SubViewport
 var camera: Camera3D
 var layer: int=0
 
+## A portal composite never needs two full-resolution render targets.
+static func composite_size(screen: Vector2) -> Vector2i:
+	var scale: float = minf(1.0, minf(800.0 / maxf(1.0, screen.x), 450.0 / maxf(1.0, screen.y)))
+	return Vector2i(maxi(2, roundi(screen.x * scale)), maxi(2, roundi(screen.y * scale)))
+
 func attach(parent: Node3D,source: Camera3D) -> Texture2D:
 	if not is_instance_valid(viewport):
 		var used: int=0
@@ -33,8 +38,8 @@ func attach(parent: Node3D,source: Camera3D) -> Texture2D:
 func update(source: Camera3D) -> void:
 	if not is_instance_valid(viewport):return
 	if viewport.world_3d!=source.get_world_3d():viewport.world_3d=source.get_world_3d()
-	viewport.size=Vector2i(source.get_viewport().get_visible_rect().size)
-	viewport.msaa_3d=source.get_viewport().msaa_3d
+	var wanted: Vector2i = composite_size(source.get_viewport().get_visible_rect().size)
+	if viewport.size != wanted: viewport.size = wanted
 	for node in source.find_children("*","VisualInstance3D",true,false):node.layers|=layer
 	camera.global_transform=source.global_transform
 	camera.fov=source.fov
