@@ -70,6 +70,15 @@ func _ready() -> void:
 	var mask_script = preload("res://src/episode2/art/portal_foreground_mask.gd")
 	check("doorway render targets are bounded and preserve aspect", mask_script.composite_size(Vector2(1920, 1080)) == Vector2i(800, 450)
 		and mask_script.composite_size(Vector2(390, 844)) == Vector2i(208, 450))
+	# An open and fully prepared exit is not permission to move the player.
+	hf._player_pos = Vector3(0.0, 0.0, SmeltingFacilityChamber.PORTAL_Z - 0.45)
+	var waiting_at: Vector3 = hf._player_pos
+	for i in 45:
+		root._poll_free_roam()
+		hf.step(1.0 / 60.0)
+		root._drive_portal()
+	check("the open doorway never advances Lil Blunt without player input",
+		root.get_active() == hf and hf._player_pos.distance_to(waiting_at) < 0.01)
 	# W held through the REAL router (it forwards a key once, when it changes) and walk to the doorway plane
 	Input.action_press("move_up")
 	root._poll_free_roam()

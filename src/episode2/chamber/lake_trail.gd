@@ -22,6 +22,11 @@ const MIN_RIDE_SPEED := -7.0
 const MAX_RIDE_SPEED := 7.0
 const FOOT_SPEED := 2.9
 const LANE_LIMIT := 2.2
+const AMBUSH_SHOULDER := 13.4                 # ride out to the open ground alongside the visible rock cover
+const AMBUSH_SHOULDER_BLEND := Vector2(14.0, 36.0)
+const HORSE_ROCK_CLEARANCE := 0.65
+var _ride_rock_solids: Array[Vector4] = []     # x, z, visual radius, route station
+var _side_speed := 0.0
 ## A dead bandit's drop (Ep2WeaponDrop): his Borchardt + one magazine; the lane widens toward one lying within DROP_DETOUR m of trail.
 const BANDIT_GUN := Ep2ArmoryState.BORCH
 const BANDIT_ROUNDS := 8
@@ -508,7 +513,10 @@ func _update_horse(_delta: float) -> void:
 		var under: Vector3 = _player_pos - (_shore_side * _shore_dismount if _ending else Vector3.ZERO)
 		_horse.position.x = under.x
 		_horse.position.z = under.z
-		_horse.rotation.y = _travel_yaw + (PI if _speed < -0.05 else 0.0)
+		var riding_yaw: float = _travel_yaw + (PI if _speed < -0.05 else 0.0)
+		if absf(_side_speed) > 0.05:
+			riding_yaw = _travel_yaw + atan2(-_side_speed, _speed)
+		_horse.rotation.y = rotate_toward(_horse.rotation.y, riding_yaw, HORSE_TURN_RATE * _delta) if absf(_side_speed) > 0.05 else riding_yaw
 	if _unhorse_active:
 		return
 	if _horse_left:
@@ -516,7 +524,8 @@ func _update_horse(_delta: float) -> void:
 	elif _ending and _mounted:
 		_set_horse_clip("horse_walk", clampf(_speed / HORSE_CLIP_SPEED, 0.4, 3.8))      # walking on to the water as he slides off
 	elif _mounted:
-		_set_horse_clip("horse_walk", clampf(absf(_speed) / HORSE_CLIP_SPEED, 0.1, 3.8)) if absf(_speed) > 0.05 else _set_horse_clip("horse_stand", 1.0)
+		var pace: float = Vector2(_speed, _side_speed).length()
+		_set_horse_clip("horse_walk", clampf(pace / HORSE_CLIP_SPEED, 0.1, 3.8)) if pace > 0.05 else _set_horse_clip("horse_stand", 1.0)
 	else:
 		_set_horse_clip("horse_stand", 1.0)
 
@@ -524,6 +533,7 @@ func _update_horse(_delta: float) -> void:
 # --- bandits and their cover -----------------------------------------------------------------------------------------
 
 func _step_bandits() -> void:
+	_ride_rock_solids.clear()
 	_build_ambush_cover()
 	_spawn_bandits()
 
@@ -546,12 +556,14 @@ func _build_ambush_cover() -> void:
 		cover.scale = Vector3(1.65 + float(i % 2) * 0.35, 1.0, 0.8)
 		cover.rotation.y = atan2(toward.x, toward.z) + (float(i % 3) - 1.0) * 0.18
 		cover.name = "AmbushRock%d" % i
+		_ride_rock_solids.append(Vector4(cover.position.x, cover.position.z, maxf(cover.scale.x, cover.scale.z), float(spec["s"])))
 		shot_line.add_sphere_mesh(cover, self)              # G10: the rock he hides behind stops a round
 		if i % 3 == 2:
 			# One man in each group watches from a low ridge rather than from the same rock silhouette.
 			var ridge := _sphere(2.6, home + Vector3(0.0, -0.12, 0.0), rock, _visuals, 0.24)
 			ridge.scale = Vector3(1.25, 1.0, 1.1)
 			ridge.name = "AmbushLedge%d" % i
+			_ride_rock_solids.append(Vector4(ridge.position.x, ridge.position.z, 2.6 * maxf(ridge.scale.x, ridge.scale.z), float(spec["s"])))
 			shot_line.add_sphere_mesh(ridge, self)
 
 
@@ -794,7 +806,8 @@ func _tick_bandits(delta: float) -> void:
 				folk.position.y = float(b["seat_y"])
 			continue
 		if str(b["state"]) == "rush":
-			_tick_rush(b, delta)
+			if _tick_rush(i, delta, telegraphs < 2):
+				telegraphs += 1
 			continue
 		if str(b["state"]) == "cover" and str(b.get("role", "")) == "rush" and not bool(b["exposed"]) \
 				and _bandit_world_position(b).distance_to(_player_pos) <= SHOT_RANGE:
@@ -819,6 +832,9 @@ func _tick_bandits(delta: float) -> void:
 					_fire_bandit(i)
 				else:
 					_cancel_telegraph(b)
+				if bool(b.get("resume_approach", false)):
+					b["resume_approach"] = false
+					b["state"] = "rush"
 		elif float(b["cool"]) <= 0.0 and distance <= SHOT_RANGE and telegraphs < 2:
 			_begin_telegraph(i)
 			telegraphs += 1
@@ -832,17 +848,20 @@ func _begin_rush(b: Dictionary) -> void:
 	b["state"] = "rush"
 	b["exposed"] = true
 	b["rush_t"] = 0.0
+	b["resume_approach"] = false
 	var root: Node3D = b["root"]
 	var home: Vector3 = b["home"]
 	root.position.y = home.y
 	_bandit_rest(b)
 
 
-## Run across the open ground toward him; stop at the trail's edge, a few metres short of him, or after RUSH_MAX_SECONDS, then
-## fight standing (state "cover" with `exposed`, so the normal telegraph/fire cycle runs without ducking behind anything).
-func _tick_rush(b: Dictionary, delta: float) -> void:
+## The approach can include a brief plant-and-fire beat rather than a silent
+## sprint. It uses the same visible warning and shared scene budget as the holdouts.
+func _tick_rush(index: int, delta: float, can_telegraph: bool) -> bool:
+	var b: Dictionary = _bandits[index]
 	var folk: Ep2TownFolk = b["folk"]
 	b["rush_t"] = float(b["rush_t"]) + delta
+	b["cool"] = maxf(0.0, float(b["cool"]) - delta)
 	var at: Vector3 = _bandit_world_position(b)
 	var to: Vector3 = _player_pos - at
 	to.y = 0.0
@@ -857,9 +876,17 @@ func _tick_rush(b: Dictionary, delta: float) -> void:
 		b["cool"] = minf(float(b["cool"]), 0.35)
 		_bandit_face_player(b)
 		folk.step(delta)
-		return
+		return false
+	if can_telegraph and float(b["rush_t"]) >= 0.55 and float(b["cool"]) <= 0.0 and to.length() <= SHOT_RANGE:
+		folk.stop()
+		_bandit_face_player(b)
+		_begin_telegraph(index)
+		b["resume_approach"] = true
+		folk.step(delta)
+		return true
 	folk.walk_to(folk.position + to.normalized() * 2.0, RUSH_SPEED)
 	folk.step(delta)
+	return false
 
 
 func _tick_rider(b: Dictionary, delta: float) -> bool:
@@ -1075,6 +1102,7 @@ func _dude_treats_horse() -> void:
 
 
 func _move_player(delta: float) -> void:
+	_side_speed = 0.0
 	if _in_departure_area and not _ending and not _failing and not _unhorse_active:
 		_dude_treats_horse()
 		_move_departure_area(delta)
@@ -1095,19 +1123,34 @@ func _move_player(delta: float) -> void:
 	var direction: float = _ride_dir
 	var bounds: Array = _lane_bounds()
 	var side_rate: float = LANE_RATE_MOUNTED if _mounted else LANE_RATE
-	var steer: float = _move_input.x * (1.0 if facing >= 0.0 else -1.0)
+	# Use the latched direction for lateral input as well. A glance just past
+	# 90 degrees must not reverse left and right halfway through a turn.
+	var steer: float = _move_input.x * direction
+	var old_lane: float = _lane
 	var lane_wish: float = clampf(_lane + steer * side_rate * delta, float(bounds[0]), float(bounds[1]))
 	if _lane < float(bounds[0]) or _lane > float(bounds[1]):
-		_lane = move_toward(_lane, lane_wish, LANE_SETTLE * delta)     # just handed off from beside the road: ease onto the lane
-	else:
-		_lane = lane_wish
+		lane_wish = move_toward(_lane, lane_wish, LANE_SETTLE * delta)
 	var wanted: float = _move_input.y * direction * (MAX_RIDE_SPEED if _mounted else FOOT_SPEED)
 	var checking: bool = absf(wanted) < absf(_speed) or signf(wanted) != signf(_speed)
 	_speed = move_toward(_speed, wanted, ((RIDE_BRAKE if checking else RIDE_ACCEL) if _mounted else 6.0) * delta)
-	_moving = absf(_speed) > 0.05
+	var station: float = clampf(_route_s + _speed * delta, 0.0, _route_total)
+	if _ride_position_blocked(station, lane_wish):
+		# Slide past the visible obstruction when one input axis is still free.
+		if not _ride_position_blocked(station, old_lane):
+			lane_wish = old_lane
+		elif not _ride_position_blocked(_route_s, lane_wish):
+			station = _route_s
+		else:
+			station = _route_s
+			lane_wish = old_lane
+	if station == _route_s and absf(_move_input.y) > 0.05:
+		_speed = 0.0
+	_lane = lane_wish
+	_side_speed = (_lane - old_lane) / maxf(delta, 0.001)
+	_moving = absf(_speed) > 0.05 or absf(_side_speed) > 0.05
 	if _moving:
-		_walk_phase += delta * absf(_speed) * 1.4
-	_route_s = clampf(_route_s + _speed * delta, 0.0, _route_total)
+		_walk_phase += delta * Vector2(_speed, _side_speed).length() * 1.4
+	_route_s = station
 	_sync_route_pose(delta)
 	if _route_s < 60.0:
 		_in_departure_area = true
@@ -1780,7 +1823,24 @@ func _route_s_lat(p: Vector3) -> Vector2:
 	return Vector2(s, (p - (sample[0] as Vector3)).dot(Vector3(-cos(yaw), 0.0, sin(yaw))))
 
 
-## [min, max] lane: the trail's width, widened toward any gun lying beside this stretch.
+## The widened shoulder is walkable, but the actual visible rocks remain solid.
+func _ride_position_blocked(station: float, lateral: float) -> bool:
+	if absf(lateral) < 3.0:
+		return false
+	var sample: Array = _route_sample(station)
+	var yaw: float = float(sample[1])
+	var point: Vector3 = (sample[0] as Vector3) + Vector3(-cos(yaw), 0.0, sin(yaw)) * lateral
+	for solid in _ride_rock_solids:
+		if absf(station - solid.w) > 8.0:
+			continue
+		var buffer: float = solid.z + (HORSE_ROCK_CLEARANCE if _mounted else 0.3)
+		if Vector2(point.x - solid.x, point.z - solid.y).length_squared() < buffer * buffer:
+			return true
+	return false
+
+
+## [min, max] lane: widen near visible cover; preserve the separately marked road
+## junction so taking a shoulder doesn't accidentally choose the auction road.
 func _lane_bounds() -> Array:
 	var bounds: Array = [-LANE_LIMIT, LANE_LIMIT]          # not a Vector2: 32-bit would round past LANE_LIMIT
 	if _at_fork():
@@ -1788,6 +1848,16 @@ func _lane_bounds() -> Array:
 			bounds[1] = FORK_LANE
 		else:
 			bounds[0] = -FORK_LANE
+	else:
+		var width: float = LANE_LIMIT
+		for spec in BANDIT_SPECS:
+			var gap: float = absf(_route_s - float(spec["s"]))
+			var extra: float = 1.0 - smoothstep(AMBUSH_SHOULDER_BLEND.x, AMBUSH_SHOULDER_BLEND.y, gap)
+			width = maxf(width, lerpf(LANE_LIMIT, AMBUSH_SHOULDER, extra))
+		if auction_fork_open:
+			var junction_gap: float = absf(_route_s - Ep2LakeRoad.FORK_S)
+			width = lerpf(LANE_LIMIT, width, smoothstep(17.0, 43.0, junction_gap))
+		bounds = [-width, width]
 	if _drops_root == null:
 		return bounds
 	for child in _drops_root.get_children():
@@ -2095,6 +2165,7 @@ func _retry_trail() -> void:
 	_invuln = 1.4
 	_speed = CRUISE_SPEED
 	_lane = 0.0
+	_side_speed = 0.0
 	_ride_dir = 1.0
 	_failing = false
 	_fail_t = 0.0
@@ -2206,7 +2277,9 @@ func _fork_side() -> float:
 ## The A/D input (from HIS view) that eases him toward the fork's side. K7 made A/D follow his own right/left, so riding back with his
 ## back to the lake the key that heads for the branch is the opposite of the trail's right.
 func fork_steer() -> float:
-	return _fork_side() * (1.0 if cos(_look_yaw - _travel_yaw) >= 0.0 else -1.0)
+	var facing: float = cos(_look_yaw - _travel_yaw)
+	var direction: float = signf(facing) if absf(facing) > REVERSE_LOOK else _ride_dir
+	return _fork_side() * direction
 
 
 func _at_fork() -> bool:
