@@ -21,6 +21,41 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 		failures += 1
 
 
+## Edges used by exactly one triangle, with vertices welded by position (the glTF split at UV seams is not a hole). -1 if no mesh.
+func _open_edges(scene: PackedScene) -> int:
+	if scene == null:
+		return -1
+	var root: Node = scene.instantiate()
+	var uses: Dictionary = {}
+	var found: bool = false
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var m: Mesh = (mi as MeshInstance3D).mesh
+		if m == null or m.get_surface_count() == 0 or str(mi.name).to_lower().contains("ico"):
+			continue
+		found = true
+		for s in m.get_surface_count():
+			var arr: Array = m.surface_get_arrays(s)
+			var pos: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			var key := func(i: int) -> Vector3i: return Vector3i((pos[i] * 10000.0).round())
+			for t in range(0, idx.size(), 3):
+				for e in 3:
+					var a: Vector3i = key.call(idx[t + e])
+					var b: Vector3i = key.call(idx[t + (e + 1) % 3])
+					if a == b:
+						continue
+					var k: String = str(a) + str(b) if str(a) < str(b) else str(b) + str(a)
+					uses[k] = int(uses.get(k, 0)) + 1
+	root.free()
+	if not found:
+		return -1
+	var n: int = 0
+	for k in uses:
+		if int(uses[k]) == 1:
+			n += 1
+	return n
+
+
 func _ready() -> void:
 	print("-- EP2 ONE HORSE")
 	var town: GoldTownChamber = TOWN.instantiate() as GoldTownChamber
@@ -39,6 +74,11 @@ func _ready() -> void:
 		tried[coat] = true
 		await _mount_and_ride(town, yard, i, coat)
 	check("every non-brown coat in the yard was ridden off (white, black, palomino)", tried.size() >= 3, str(tried.keys()))
+	# FIX THE SHIT 6 L10 (founder images 2026-12-17): the first-person horse's head and neck were torn white shards. The game horse had been
+	# decimated with its UV seams unwelded: 7,668 open edges, the ground showing through the neck. Welded by position it must be closed.
+	var open_edges: int = _open_edges(load(LogansLakeChamber.HORSE_MODEL) as PackedScene)
+	check("the ridden horse's mesh is closed: no open edges for the ground to show through its neck (was 7,668)", open_edges >= 0 and open_edges <= 8,
+		"%d open edges" % open_edges)
 	town.queue_free()
 	await get_tree().process_frame
 	print("EP2_ONE_HORSE: %d checks, %d FAIL" % [checks, failures])

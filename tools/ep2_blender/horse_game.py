@@ -38,10 +38,24 @@ for im in bpy.data.images:
     if im.size[0] > TEX:
         im.scale(TEX, TEX)
 bpy.context.view_layer.objects.active = mesh
+# FIX THE SHIT 6 L10 (founder images 2026-12-17: the white horse's head and neck under the rider are torn white shards): the glTF import
+# splits every vertex on a UV seam, and a collapse decimate pulls the two sides of each seam apart, so the first build shipped with
+# 7,668 open edges in 361 pieces (the source is watertight: 0). Weld the seams first; the loops keep their own UVs, so the texture holds.
+import bmesh
+bm = bmesh.new()
+bm.from_mesh(mesh.data)
+bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+bm.to_mesh(mesh.data)
+bm.free()
 mod = mesh.modifiers.new("dec", "DECIMATE")
 mod.ratio = min(1.0, TRIS / max(sum(len(p.vertices) - 2 for p in mesh.data.polygons), 1))
 bpy.ops.object.modifier_apply(modifier="dec") if not any(m.type == "ARMATURE" for m in mesh.modifiers[:0]) else None
 print("after tris", sum(len(p.vertices) - 2 for p in mesh.data.polygons), "mods", [m.type for m in mesh.modifiers])
+_bm = bmesh.new()
+_bm.from_mesh(mesh.data)
+print("open edges", sum(1 for e in _bm.edges if e.is_boundary), "(must be 0: a torn horse shows the ground through its neck)")
+_bm.free()
+mesh.data.validate(clean_customdata=False)     # drop the zero-area faces the collapse leaves (the exporter warns "not valid")
 for o in [o for o in bpy.data.objects if o.type == "MESH" and o is not mesh]:
     bpy.data.objects.remove(o, do_unlink=True)
 for x in bpy.data.actions:
