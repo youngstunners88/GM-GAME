@@ -47,7 +47,7 @@ func _ready() -> void:
 		var r: Dictionary = _sample(g as Ep2TownFolk)
 		check("%s: %d hand-and-gun vertices found in front of him" % [g.name, (r.get("verts", []) as Array).size()], (r.get("verts", []) as Array).size() >= 24)
 		_rig[str(g.name)] = r
-	_road._player_pos = _road.at(AuctionRoadChamber.GATE_TALK_S + 1.0)
+	_road._player_pos = _road.at(AuctionRoadChamber.GATE_HALT_S - 2.0)   # M8: they speak once he is held at the arch
 
 
 ## The front-of-body vertices of his mesh, with their bones and weights (mesh space = the builder's metres; glTF +Z is his front).
@@ -120,7 +120,7 @@ func _process(_delta: float) -> void:
 	if _road == null or failures > 0:
 		return
 	_frame += 1
-	_road._player_pos = _road.at(AuctionRoadChamber.GATE_TALK_S + 1.0 + minf(_frame, 240) * 0.08)
+	_road._player_pos = _road.at(AuctionRoadChamber.GATE_HALT_S - 2.0 + minf(_frame, 240) * 0.08)
 	_road.step(1.0 / 30.0)
 	for g in _road.guards:
 		var ap: AnimationPlayer = (g as Ep2TownFolk).anim_player()

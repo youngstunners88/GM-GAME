@@ -33,3 +33,10 @@ RELEASED  (terminal)   movement returns; saved so a revisit never replays or re-
 Scripted ride toward the arch at full mounted speed: assert he stops before the guards, `gate_said` reaches all lines while his
 position moves < 0.3 m, music bus ducked during each line, state RELEASED only after the last `finished`, then he can ride on.
 Mutation: remove the halt -> the gate fails.
+
+## Implemented (M8, 2026-12-18)
+`auction_road.gd`: `enum GateTalk`, `gate_talk`, `GATE_HALT_S = GATE_GUARD_S - 4.5`, `GATE_SLOW_M 12` (ease), `GATE_JUMP_M 3` (a
+teleport past the line is not dragged back), `GATE_SAFETY_S 1` (take + 1 s releases a line whose `finished` never comes: the headless
+dummy audio driver never fires it, and neither would blocked web audio: never let a lost signal hold him forever). Hold = `walk_speed 0`
++ push back across the line. Duck through `Ep2Speech.play_3d(..., HEARD_M, AudioManager.VOICE_DUCK_DB)`. Gate `tests/ep2_m8_gate_talk_test`
+(11, CI). Tests that teleport the player near the arch must start at/behind `GATE_HALT_S` to hear the guards (`ep2_tommy_grip_test`).

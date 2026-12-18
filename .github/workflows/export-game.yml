@@ -915,6 +915,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # FIX THE SHIT 7 M8: the arch guards hold him until the last take finished; music ducked, voices near-field
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
+          grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m8-gate-talk.log; then exit 1; fi
           # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
           # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }

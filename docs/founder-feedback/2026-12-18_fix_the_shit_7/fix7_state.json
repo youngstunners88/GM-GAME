@@ -75,13 +75,13 @@
     },
     "M8": {
       "title": "Gate guards heard over the music; he cannot pass until they finish",
-      "state": "OPEN",
-      "cause": "lead: 3D voice unit_size 9 while riding past, no music duck, no hold",
+      "state": "GATED",
+      "cause": "auction_road.gd _tick_guards: the hail started at GATE_TALK_S, ~30 m before the guards, while he rode on at mounted speed (7 m/s); Ep2Speech.play_3d ducks the music only within HEARD_M 12 m, so the road song never dipped, and each AudioStreamPlayer3D (unit_size 9) fell away as he passed. Nothing held him: GATE_TALK_S only started lines (paced by a timer).",
       "commits": [],
-      "gate": "",
-      "board": "",
+      "gate": "tests/ep2_m8_gate_talk_test (11 checks, headless, in CI): eases (1.74 of 7 m/s 3 m short), APPROACH->HALTED->TALKING->RELEASED, never crosses the line, 0.000 m drift while talking, RELEASED after 3/3 lines, music ducked + near-field voice on every line, rides on at full speed, no second hold, both guards down = no hold. Mutation (hold removed): 7 FAIL. Also ep2_tommy_grip (starts at the halt now), ep2_lake_auction_road 145, ep2_auction_road_f9 28, ep2_fix6 48.",
+      "board": "docs/captures/fix-the-shit-7/m8/m8_board.jpg",
       "deploy_run": "",
-      "notes": ""
+      "notes": "GateTalk {APPROACH, HALTED, TALKING, RELEASED} owned by AuctionRoadChamber (persists with the room on revisit like _claim_done; reset in setup). Halt 4.5 m short of the pair (~5.6 m). Next line on the take's `finished` + Ep2Speech.GAP; take + 1 s is only a safety net so muted/blocked audio cannot hold him. Music to AudioManager.VOICE_DUCK_DB (-16) for each take, voice unit_size 14 at +4 dB. A jump > 3 m past the line (hand-over / placed start) is not dragged back. Not measured: the speech-over-music dB at his ear (headless has no mixer); a live listen is the proof."
     }
   }
 }

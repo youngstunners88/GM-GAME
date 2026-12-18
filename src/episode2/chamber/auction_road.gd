@@ -146,6 +146,28 @@ var guards: Array = []                                   # Ep2TownFolk
 var _gate_line: int = -1
 var _gate_t: float = 0.0
 var gate_said: Array = []                                # ids spoken (tests read it)
+## M8 (FIX THE SHIT 7, founder 2026-12-18: "The voices of these characters is too soft as the music is overpowering and i want for the
+## player not to be able to proceed until they're done talking to Lil Blunt"). Measured cause: the guards hailed him from GATE_TALK_S,
+## ~30 m out, as he rode on at mounted speed; Ep2Speech.play_3d only ducks the music within 12 m, so the road song never dipped, and the
+## 3D voice (unit_size 9) fell away as he rode past. Nothing held him. Now ONE state, owned by this room (kept with the room on a
+## revisit, like _claim_done):
+##   APPROACH  -> HALTED    he reaches GATE_HALT_S (4.5 m short of the guards); the horse eases down over the last GATE_SLOW_M
+##   HALTED    -> TALKING   the first line starts (music ducked to the voice level, voice near-field)
+##   TALKING   -> TALKING   the next line once the current take has FINISHED (its signal) + Ep2Speech.GAP
+##   TALKING   -> RELEASED  after the last take finished, or at once when no guard is left standing
+##   RELEASED  (terminal)   he rides on; never re-halted. A run that starts past the arch is RELEASED without the talk.
+enum GateTalk { APPROACH, HALTED, TALKING, RELEASED }
+var gate_talk: int = GateTalk.APPROACH
+const GATE_HALT_S := GATE_GUARD_S - 4.5              # 4.5 m short of the pair (~5.6 m from each, they stand 3.3 m off the crown)
+const GATE_SLOW_M := 12.0
+const GATE_JUMP_M := 3.0
+const GATE_SAFETY_S := 1.0
+const GATE_VOICE_UNIT := 14.0                            # near-field: at 6 m the take is heard at full level
+const GATE_VOICE_DB := 4.0
+var _gate_take_done: bool = false
+var _gate_wait: float = 0.0
+var _gate_prev_s: float = -INF
+var _gate_walk: float = -1.0                             # the speed he had before the hold eased it (restored on RELEASED)
 ## New Fixes C12: the theft as a film (Ep2HeistFilm). While it plays the hall runs on behind it and holds once Hammer's lead man is at the
 ## side door; when it ends (or is skipped) play resumes on the film's last frame: that door, that moment, from that spot.
 var _film: Ep2VideoFilm = null
@@ -798,22 +820,77 @@ func has_player_control() -> bool:
 	return super() and _film == null
 
 
-## The guards hail him as he rides up the lit approach (once), each line his own recorded take, said by the man whose voice it is.
+## The guards hail him at the arch (once), each line his own recorded take, said by the man whose voice it is. M8: he is held at the
+## arch until the last take has finished (GateTalk above).
 func _tick_guards(delta: float, s: float) -> void:
 	for g in guards:
 		var gf: Ep2TownFolk = g
 		if not _down.has(gf.name) and _player_pos.distance_to(gf.position) < 30.0:
 			gf.face_point(_player_pos)
 		gf.step(delta)
-	if _gate_line < 0 and s > GATE_TALK_S and s < GATE_GUARD_S + 2.0 and not guards.is_empty():
-		_gate_line = -1
-		_gate_t = 0.0
-		_next_gate_line()
+	var prev: float = _gate_prev_s
+	_gate_prev_s = s
+	if gate_talk == GateTalk.RELEASED:
 		return
-	if _gate_line >= 0 and _gate_line < GATE_LINES.size():
-		_gate_t -= delta
-		if _gate_t <= 0.0:
+	if guards.is_empty():
+		return                                         # the guards are not built yet (their GLBs stream): nothing to hold for
+	if not _gate_any_standing():
+		_gate_release()
+		return
+	match gate_talk:
+		GateTalk.APPROACH:
+			if prev == -INF and s > GATE_HALT_S + 0.5:
+				_gate_release()                        # he starts past the arch (a run loaded at the grounds): no hail, no pull back
+				return
+			# ease the horse (or his walk) down over the last GATE_SLOW_M before the line, never a snap stop
+			if s > GATE_HALT_S - GATE_SLOW_M:
+				if _gate_walk < 0.0:
+					_gate_walk = walk_speed
+				walk_speed = _gate_walk * maxf(0.12, clampf((GATE_HALT_S - s) / GATE_SLOW_M, 0.0, 1.0))
+			elif _gate_walk >= 0.0:
+				walk_speed = _gate_walk                # he turned back before the line: his own speed again
+				_gate_walk = -1.0
+			if s >= GATE_HALT_S - 0.05:
+				gate_talk = GateTalk.HALTED
+				walk_speed = 0.0
+		GateTalk.HALTED:
+			gate_talk = GateTalk.TALKING
+			walk_speed = 0.0
+			_gate_line = -1
 			_next_gate_line()
+		GateTalk.TALKING:
+			walk_speed = 0.0
+			if _gate_take_done:
+				_gate_wait -= delta
+				if _gate_wait <= 0.0:
+					_next_gate_line()
+			elif _gate_t > 0.0:
+				# a line with no take (voice pack not here yet): its reading time. A voiced line moves on at its take's `finished`;
+				# _gate_t is then only the safety net (take + GATE_SAFETY_S) so muted / blocked audio can never hold him at the arch
+				_gate_t -= delta
+				if _gate_t <= 0.0:
+					_gate_take_done = true
+					_gate_wait = 0.0
+	# the hold: until RELEASED he cannot cross the line (a bolt, a shove or one frame of speed included). A jump of more than GATE_JUMP_M
+	# in one frame is a hand-over or a placed start, not riding: the talk still plays, but nobody is dragged back across the grounds.
+	if gate_talk != GateTalk.RELEASED and s > GATE_HALT_S and prev <= GATE_HALT_S + 0.5 and s - prev < GATE_JUMP_M:
+		_player_pos -= _forward * (s - GATE_HALT_S)
+
+
+func _gate_any_standing() -> bool:
+	for row in GATE_GUARDS:
+		if not _down.has(str(row[0])):
+			return true
+	return false
+
+
+func _gate_release() -> void:
+	gate_talk = GateTalk.RELEASED
+	if _gate_walk >= 0.0:
+		walk_speed = _gate_walk
+	elif walk_speed <= 0.0:
+		walk_speed = MOUNTED_SPEED if _mounted else _foot_speed
+	_gate_walk = -1.0
 
 
 func _next_gate_line() -> void:
@@ -821,23 +898,30 @@ func _next_gate_line() -> void:
 	while _gate_line < GATE_LINES.size() and _down.has(str(GATE_GUARDS[int(GATE_LINES[_gate_line][1])][0])):
 		_gate_line += 1                                # a downed guard says nothing; the other still speaks
 	if _gate_line >= GATE_LINES.size():
+		_gate_release()
 		return
 	var id: String = str(GATE_LINES[_gate_line][0])
 	var who: Ep2TownFolk = guards[int(GATE_LINES[_gate_line][1])]
 	var text: String = str(Ep2TownVoiceBank.LINES[id]["text"]) if Ep2TownVoiceBank.LINES.has(id) else ""
 	var caption: String = "GATE GUARD: " + text
 	_gate_t = Ep2Speech.pace(id, caption)
+	_gate_take_done = false
+	_gate_wait = Ep2Speech.GAP
 	if _hud != null:
 		_hud.speech(caption, _gate_t, Ep2Speech.voiced(id))
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take != null:
+		_gate_t = take.get_length() + GATE_SAFETY_S     # the take's own `finished` moves the talk on; this only catches a lost signal
 		var voice := AudioStreamPlayer3D.new()
 		voice.name = "GateVoice%d" % _gate_line
-		voice.unit_size = 9.0
+		voice.unit_size = GATE_VOICE_UNIT
+		voice.volume_db = GATE_VOICE_DB
 		who.add_child(voice)
 		voice.position = Vector3(0, 1.6, 0)
-		Ep2Speech.play_3d(voice, take, _player_pos.distance_to(who.position))
+		voice.finished.connect(func() -> void: _gate_take_done = true)
 		voice.finished.connect(voice.queue_free)
+		# he is halted within 6 m: the music goes down to the voice level for the whole take (AudioManager holds it to the last line)
+		Ep2Speech.play_3d(voice, take, _player_pos.distance_to(who.position), Ep2Speech.HEARD_M, AudioManager.VOICE_DUCK_DB)
 	who.gesture("Talk")
 	gate_said.append(id)
 
@@ -1034,6 +1118,11 @@ func _on_setup() -> void:
 	_claim_line = -1
 	_claim_t = 0.0
 	_claim_done = false
+	gate_talk = GateTalk.APPROACH
+	_gate_line = -1
+	_gate_take_done = false
+	_gate_prev_s = -INF
+	_gate_walk = -1.0
 	_wagon_shift = 0.0
 	_down.clear()
 	_spooked = false
