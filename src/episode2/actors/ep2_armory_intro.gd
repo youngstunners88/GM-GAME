@@ -70,6 +70,7 @@ const GATLING_AFTER: Array = [
 	["UTAH", "Go on. Take the crank. Short bursts. The drum is all there is."],
 ]
 const CLOSING := ["UTAH", "Steady hands. Remember her when the shipment comes down."]
+const APPROACH_STUCK_S := 12.0                   # allow a long walk, never an indefinite stop
 const FOLLOW_R := 7.0                            # how close he must come to Utah at the post for the demonstration to start
 const FOLLOW_WAIT_MAX := 45.0                    # ...or Utah starts anyway
 const FREE_MAX := 120.0                          # how long the offer stands before Utah closes it himself
@@ -95,6 +96,8 @@ var _out_yaw0: float = 0.0                       # his facing as the lift's turn
 var _out_turning: bool = false
 var _back_yaw0: float = 0.0                      # his facing as the put-back began (towards Lil Blunt)
 var _utah_arrived: bool = false
+var _utah_route_pos := Vector3.ZERO
+var _utah_route_still := 0.0
 var _rich_arrived: bool = false
 var _burst_done: bool = false
 var _free_t: float = 0.0
@@ -163,10 +166,10 @@ func skip() -> void:
 	stage = Stage.DONE
 
 
-func _on_arrived(who: String, _spot: String) -> void:
+func _on_arrived(who: String, spot: String) -> void:
 	if who == "rich":
 		_rich_arrived = true
-	elif who == "utah":
+	elif who == "utah" and spot == "gatling_stand":
 		_utah_arrived = true
 
 
@@ -247,10 +250,20 @@ func step(delta: float, player_world: Vector3) -> void:
 				rich.release()
 				_begin_gatling()
 		Stage.GATLING_WALK:
+			var at: Vector3 = utah.folk.position
+			if at.distance_to(_utah_route_pos) >= 0.3:
+				_utah_route_pos = at
+				_utah_route_still = 0.0
+			else:
+				_utah_route_still += delta
 			if _line_t <= 0.0 and _utah_arrived:
 				stage = Stage.GATLING_WAIT
 				_t = 0.0
 				objective_changed.emit("Join Utah at the Gatling post, out front.")
+			elif _line_t <= 0.0 and _utah_route_still > APPROACH_STUCK_S:
+				# A blocked or missing route is not an arrival. Leave him free
+				# to continue the visit instead of blocking the story clock.
+				cancel()
 		Stage.GATLING_WAIT:
 			utah.folk.face_point(demo_target)
 			if player_world.distance_to(utah.folk.position) < FOLLOW_R or _t > FOLLOW_WAIT_MAX:
@@ -281,6 +294,8 @@ func _begin_gatling() -> void:
 	stage = Stage.GATLING_WALK
 	_t = 0.0
 	_utah_arrived = false
+	_utah_route_pos = utah.folk.position
+	_utah_route_still = 0.0
 	_i = 0
 	_say(GATLING_CALL[0][0], GATLING_CALL[0][1])
 	utah.direct("gatling_stand", "Idle", demo_target, true)

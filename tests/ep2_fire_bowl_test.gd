@@ -56,6 +56,15 @@ func _ready() -> void:
 	_check(hop_from != Vector3.INF, "Inferno hops (from %s)" % hop_from)
 	for k in braziers.size():
 		_check(closest[k] >= bowl_r + BODY_R, "never in the fire bowl at %s: closest %.2f m (need %.2f)" % [braziers[k], closest[k], bowl_r + BODY_R])
+	var removed_box := Vector2(3.2, 6.1)
+	var collision_removed: bool = hf._blockers.all(func(b): return (b[0] as Vector2).distance_to(removed_box) > 0.05)
+	var box_dressing: Node3D = hf.find_child("HideoutCrates", true, false) as Node3D
+	var mesh_removed: bool = box_dressing != null and box_dressing.get_children().all(func(n):
+		if not n is Node3D:
+			return true
+		var p: Vector3 = n.global_position
+		return Vector2(p.x, p.z).distance_to(removed_box) > 0.05)
+	_check(collision_removed and mesh_removed, "the obstructing bench-side crate is gone in both scenery and collision")
 	var boxes: Array = []
 	for mi in hf.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
