@@ -229,6 +229,12 @@ var _cover: Node3D = null
 var _cover_bits: Array = []                         # [Node3D, Vector3 outward velocity, float spin, Transform3D rest]
 var _reveal_t: float = -1.0
 var _riding: bool = false
+## M1 (FIX THE SHIT 7): how Inferno sits the quad on this ride - ALERT (the fold, low behind the bars) while bears hold the road,
+## CRUISE (sat up) once it is clear (`_road_clear_for_cruise`). One way: a quad that has left the last picket does not get caught.
+var quad_posture: int = Ep2TownQuad.QuadPosture.ALERT
+## The ride past which Inferno has called the road clear (the same mark as his "clear" line); live alert road bears within
+## CRUISE_BEAR_M still keep him down.
+const CRUISE_BEAR_M := 45.0
 var _ride_pts: PackedVector3Array = PackedVector3Array()
 var _ride_len: PackedFloat32Array = PackedFloat32Array()
 var _ride_s: float = 0.0
@@ -1591,6 +1597,7 @@ func _begin_ride() -> void:
 	cam_distance = 7.5
 	cam_height = 2.4
 	_bull.stop()
+	quad_posture = Ep2TownQuad.QuadPosture.ALERT      # M1: every (re)start of the ride begins in the bears' road
 	if _bull.current_clip() != BULL_SIT_CLIP:
 		_bull_mount()
 	_bull_swing = {}
@@ -1660,7 +1667,7 @@ func _bull_mount() -> void:
 	_bull.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
 	if _bull.anim != null and _bull.anim.has_animation(BULL_SIT_CLIP):
 		_bull.play(BULL_SIT_CLIP, 0.0, 0.0)
-		_bull.anim.seek(BULL_SIT_AT, true)
+		_bull.anim.seek(Ep2TownQuad.sit_at(quad_posture), true)       # M1: the fold while bears hold the road
 	# founder 2026-12-01: he sits down with the Winchester in both hands, takes the bars and puts it in its fender boot (Ep2BullHero)
 	Ep2TownQuad.hands_on_bars(_bull, _quad)
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
@@ -2394,6 +2401,9 @@ func _tick_ride(delta: float) -> void:
 	if remaining < 16.0:
 		target_speed = maxf(1.5, target_speed * remaining / 16.0)
 	_ride_speed = move_toward(_ride_speed, target_speed, 4.5 * delta)
+	if quad_posture == Ep2TownQuad.QuadPosture.ALERT and _road_clear_for_cruise():
+		quad_posture = Ep2TownQuad.QuadPosture.CRUISE
+	Ep2TownQuad.settle_posture(_bull, quad_posture, delta)
 	_ride_s = minf(_ride_s + _ride_speed * delta, _ride_total)
 	var smp: Array = _ride_sample(_ride_s)
 	var pos: Vector3 = smp[0]
@@ -2497,6 +2507,19 @@ func _road_barks() -> void:
 	elif not _road_lines.has("clear") and _ride_s > (0.87 * PICKET_ROAD_LEN + 70.0):
 		_road_lines["clear"] = _elapsed
 		_begin_carry_line("vo_bull_road_clear")
+
+
+## M1: the road is clear enough for Inferno to sit up - past the mark where he calls it clear, no live alert road bear near the quad.
+func _road_clear_for_cruise() -> bool:
+	if _ride_s <= 0.87 * PICKET_ROAD_LEN + 70.0:
+		return false
+	for b in _bears:
+		var br: Ep2BearBrain = b
+		if br.is_dead() or not br.is_alert() or str(br.get_meta("group", "")) != "road":
+			continue
+		if br.actor.position.distance_to(_quad.position) < CRUISE_BEAR_M:
+			return false
+	return true
 
 
 func get_noise_hits() -> int:

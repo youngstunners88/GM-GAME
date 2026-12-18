@@ -43,3 +43,12 @@ The founder explicitly named Tripo 3D, Build 3D Game Rooms and Game Development 
 - Missing BFS/ComfyUI/MiniMax-H3 tools do not block local authored motion. Generated video can be reference, not a loaded game animation. Keep license/spend/input-transfer requirements for any optional provider run.
 
 No paid jobs, generation, external model opinions or runtime visual approvals were performed to prepare this package. Do not infer fresh access from a historical tool-roster row. Jev/Microsoft can review measured candidate facts when reachable; they cannot see screenshots or supply motion clips.
+
+## FIX THE SHIT 7 M1 (2026-12-18): Inferno's riding posture is a STATE, not a constant
+`Ep2TownQuad.QuadPosture {ALERT, CRUISE}`; the woods ride owns `WoodsQuadChamber.quad_posture`. His seated clip Chair_Sit_Idle_M was frozen
+at 4.0 s everywhere, which is the clip's FOLD (torso 45 deg; 57-59 deg once the bars hold leans him to the grips). ALERT keeps it while
+bears hold the road; past the "clear" mark with no alert road bear within 45 m he plays the clip's own sit-back-up (7.6 -> 9.0 s, real
+speed) to CRUISE (17 deg, palms on the grips). The town seats him CRUISE. Gate `tests/ep2_m1_quad_posture_test` (final pose via
+`skeleton_updated`). TRAP found on the way: `Ep2MotionLayer` caches Spine02/Spine/neck/Head per `actor.motion_time`; an actor that is
+never `step()`ped (the town return quad) keeps the FIRST cached spine forever, whatever clip you seek. Measure poses with the motion
+layer in mind (read after `skeleton_updated`, not `get_bone_pose_rotation`).

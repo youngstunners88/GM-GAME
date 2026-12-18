@@ -2088,7 +2088,7 @@ func _quad_comes_back() -> void:
 		_bull.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
 	if _bull.anim != null and _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
 		_bull.play(WoodsQuadChamber.BULL_SIT_CLIP, 0.0, 0.0)            # seated, frozen (the woods ride's pose)
-		_bull.anim.seek(WoodsQuadChamber.BULL_SIT_AT, true)
+		_bull.anim.seek(Ep2TownQuad.sit_at(Ep2TownQuad.QuadPosture.CRUISE), true)   # M1: sat up in town
 	_bull.clear_face_goal()
 	_bull_task = "riding"
 	_seat_bull()
@@ -2481,7 +2481,7 @@ func _ride_off() -> void:
 	_quad.drive(back)
 	if _bull.anim != null and _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
 		_bull.play(WoodsQuadChamber.BULL_SIT_CLIP, 0.0, 0.0)
-		_bull.anim.seek(WoodsQuadChamber.BULL_SIT_AT, true)
+		_bull.anim.seek(Ep2TownQuad.sit_at(Ep2TownQuad.QuadPosture.CRUISE), true)   # M1: sat up in town
 	_bull.clear_face_goal()
 	_seat_bull()
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
@@ -2510,7 +2510,7 @@ func continue_bull_ride_off(ride: Dictionary) -> void:
 		_bull.add_all_clips(SmeltingFacilityChamber.BULL_SIT_CLIPS)
 	if _bull.anim != null and _bull.anim.has_animation(WoodsQuadChamber.BULL_SIT_CLIP):
 		_bull.play(WoodsQuadChamber.BULL_SIT_CLIP, 0.0, 0.0)
-		_bull.anim.seek(WoodsQuadChamber.BULL_SIT_AT, true)
+		_bull.anim.seek(Ep2TownQuad.sit_at(Ep2TownQuad.QuadPosture.CRUISE), true)   # M1: sat up in town
 	_bull.clear_face_goal()
 	_bull_task = "riding_off"
 	_seat_bull()

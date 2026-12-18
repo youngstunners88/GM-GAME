@@ -29,6 +29,41 @@ var _modelled: bool = false
 var _engine: AudioStreamPlayer3D = null
 
 
+## FIX THE SHIT 7 M1 (founder 2026-12-18: "I dont like the way Inferno is so crouched when he's on the bike. I understand when he's
+## driving through the forest with the bears but afterwards he should relax."). How Inferno sits the quad. His seated clip
+## (WoodsQuadChamber.BULL_SIT_CLIP, Chair_Sit_Idle_M) was frozen at 4.0 s everywhere: the part of it where he folds forward over his knees
+## (torso 45 deg off upright, head below his shoulders - measured 2026-12-18 with the motion layer off). The same clip sits back up from
+## RELAX_FROM (still the fold) to upright by ~9 s, so the relaxed seat is a later frame of the SAME clip, reached by playing it forward:
+##   ALERT   the woods ride while bears hold the road: the fold (ALERT_AT), low behind the bars
+##   CRUISE  once the road is clear, and every ride in town: sat up (CRUISE_AT; torso ~17 deg with the bars hold), hands on the grips
+## The room that seats him owns the value (WoodsQuadChamber.quad_posture; the town always rides CRUISE).
+enum QuadPosture {ALERT, CRUISE}
+const ALERT_AT := 4.0
+const RELAX_FROM := 7.6
+const CRUISE_AT := 9.0
+
+
+## The seated clip's frame for posture `p`.
+static func sit_at(p: int) -> float:
+	return ALERT_AT if p == QuadPosture.ALERT else CRUISE_AT
+
+
+## Move Inferno's frozen seated clip toward posture `p` (call every frame he rides). ALERT drops straight into the fold (a threat:
+## he gets down); CRUISE plays the clip's own sit-back-up at real speed from RELAX_FROM, so he straightens in about a second.
+static func settle_posture(bull: Ep2Actor, p: int, delta: float) -> void:
+	if bull == null or bull.anim == null or bull.anim.assigned_animation != WoodsQuadChamber.BULL_SIT_CLIP:
+		return
+	var at: float = bull.anim.current_animation_position
+	var goal: float = sit_at(p)
+	if absf(at - goal) < 0.001:
+		return
+	if p == QuadPosture.CRUISE and at < goal:
+		at = minf(maxf(at, RELAX_FROM) + delta, goal)
+	else:
+		at = goal
+	bull.anim.seek(at, true)
+
+
 ## The handlebar grips of flame_quad_ai.glb in the quad's own frame (+X = his left, +Z = forward): the outer bar sections (x 0.55-0.72),
 ## measured in Blender 2026-12-01 (B2). Shared by the woods ride (WoodsQuadChamber) and the town quad.
 const GRIP_LOCAL := Vector3(0.63, 1.70, 0.43)
