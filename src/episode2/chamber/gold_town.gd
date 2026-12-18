@@ -1024,6 +1024,12 @@ func _dismount() -> void:
 func is_mounted() -> bool: return _mounted
 func get_gatling() -> Ep2GatlingPost: return _gatling
 func get_intro() -> Ep2ArmoryIntro: return _intro
+
+
+## Keep the player's approach frames clear of unrelated world-building and saving.
+func armory_approach_in_progress() -> bool:
+	return _intro != null and _intro.stage in [Ep2ArmoryIntro.Stage.GATLING_WALK,
+		Ep2ArmoryIntro.Stage.GATLING_WAIT, Ep2ArmoryIntro.Stage.GATLING_DEMO]
 func mount_bursts() -> int: return _mount_bursts
 
 

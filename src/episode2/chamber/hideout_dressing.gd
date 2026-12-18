@@ -754,14 +754,13 @@ func _crates_and_ammo() -> void:
 	var root := Node3D.new()
 	root.name = "HideoutCrates"
 	_v.add_child(root)
-	# [centre xz, box size, has an open ammo box on top]
+	# [centre xz, box size, has an open ammo box on top]. Leave the lane between Inferno’s rest mark and the near bank empty.
 	var clusters := [
 		[Vector3(5.7, 0.0, -3.0), Vector3(1.3, 1.1, 1.3), false],   # arrival corner, screen-left
 		[Vector3(5.5, 0.0, -1.2), Vector3(0.9, 0.8, 0.9), true],
 		[Vector3(-5.7, 0.0, -3.2), Vector3(1.3, 1.2, 1.3), false],  # arrival corner, screen-right
 		[Vector3(-5.9, 0.0, 3.4), Vector3(1.1, 1.0, 1.1), true],    # below the gun wall
 		[Vector3(-6.0, 0.0, 11.8), Vector3(1.2, 1.3, 1.2), false],
-		[Vector3(3.2, 0.0, 6.1), Vector3(0.95, 0.8, 0.95), true],   # by the Bull's bench
 		[Vector3(6.1, 0.0, 9.6), Vector3(1.1, 1.0, 1.1), false],
 	]
 	for cl in clusters:

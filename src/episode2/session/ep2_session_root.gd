@@ -420,6 +420,7 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 ## viewport is raised to screen size, its camera follows that view every frame, and its image is handed to the doorway
 ## (`portal_attach`). The hand-over itself is unchanged: the same instance is activated in the same frame.
 var _portal_on: bool = false
+const PortalMask := preload("res://src/episode2/art/portal_foreground_mask.gd")
 
 
 func _drive_portal() -> void:
@@ -444,14 +445,14 @@ func _drive_portal() -> void:
 			portal_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_portal_on = false
 		return
+	var portal_size: Vector2i = PortalMask.composite_size(get_viewport().get_visible_rect().size)
+	if portal_vp.size != portal_size:
+		portal_vp.size = portal_size
 	if not _portal_on:
-		portal_vp.size = Vector2i(get_viewport().get_visible_rect().size)
 		portal_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		portal_node.call("portal_begin")
 		_active.call("portal_attach", portal_vp.get_texture())
 		_portal_on = true
-	elif portal_vp.size != Vector2i(get_viewport().get_visible_rect().size):
-		portal_vp.size = Vector2i(get_viewport().get_visible_rect().size)
 	portal_node.call("portal_view", want)
 
 
@@ -619,7 +620,10 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 	armory.active_gun().cancel_reload()
 	_persist_armory()
 	var manager: Node = get_node_or_null("/root/GameManager")
-	if manager != null:
+	# The handoff runs this same frame. The save timer armed above writes after
+	# the crossing, rather than putting a synchronous save in the doorway.
+	var lift_crossing: bool = _active is SmeltingFacilityChamber and str(result.get("next_chamber", "")) == "mine_lift"
+	if manager != null and not lift_crossing:
 		manager.save_session()
 	var owner_segment: int = _chamber_segment
 	# Guard #1 is keyed per chamber: a chained interlude gets its own key (segment * 100 + its place in the chain), so the
@@ -959,7 +963,8 @@ func _process(_delta: float) -> void:
 	else:
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
-	if _pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding")):
+	var town_scene: bool = _active is GoldTownChamber and _active.armory_approach_in_progress()
+	if not town_scene and (_pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding"))):
 		_drive_world_woods(WORLD_WOODS_MS)
 	_drive_portal()
 	_hold_trigger()
@@ -1049,6 +1054,8 @@ func _restore_town(chamber: Node) -> void:
 ## Quiet frames only: never inside a transition, a film, a cutscene or a scripted show.
 func _town_save_ok() -> bool:
 	if _mode != Mode.CHAMBER:
+		return false
+	if _active is GoldTownChamber and _active.armory_approach_in_progress():
 		return false
 	if is_instance_valid(_active) and _active.has_method("has_player_control"):
 		return _active.has_player_control()
