@@ -10,9 +10,9 @@ extends Node
 ## standing shake (back-and-forth within 0.1 s). Prints EP2_RICH_EVERYWHERE: N checks, M FAIL.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
-const BONES := ["Hips", "Spine2", "Head", "LeftHand", "RightHand", "RightForeArm", "RightArm"]
-const CEIL_DEG := {"Hips": 6.0, "Spine2": 8.0, "Head": 12.0, "LeftHand": 20.0, "RightHand": 20.0, "RightForeArm": 20.0, "RightArm": 15.0}
-const CEIL_CM := {"Hips": 4.0, "Spine2": 5.0, "Head": 6.0, "LeftHand": 10.0, "RightHand": 10.0, "RightForeArm": 10.0, "RightArm": 4.0}
+const BONES := ["Hips", "Spine2", "Head", "LeftHand", "RightHand", "RightForeArm", "RightArm", "LeftForeArm", "LeftArm"]
+const CEIL_DEG := {"Hips": 6.0, "Spine2": 8.0, "Head": 12.0, "LeftHand": 20.0, "RightHand": 20.0, "RightForeArm": 20.0, "RightArm": 15.0, "LeftArm": 15.0, "LeftForeArm": 20.0}
+const CEIL_CM := {"Hips": 4.0, "Spine2": 5.0, "Head": 6.0, "LeftHand": 10.0, "RightHand": 10.0, "RightForeArm": 10.0, "RightArm": 4.0, "LeftArm": 4.0, "LeftForeArm": 10.0}
 const MAX_YAW_DEG := 9.0
 const PHASES := ["work", "greet", "intro", "after"]
 ## G2 round 2 (founder 2026-12-09: "the Armory, the Sharps lesson was never fixed"): the intro is held to the same per-frame ceilings and the

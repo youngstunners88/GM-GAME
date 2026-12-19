@@ -1,5 +1,7 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-19: **Rich and Utah rig and river delivery release candidate.** Replaces both rigs, restores Rich’s arm and hand handling, and checks Day 88 crate pickup and delivery into the warehouse. Native Godot dock checks passed 23/23 and both replacement models retain their two-sided materials. Rich’s surface-property map retains full source resolution with a smaller import. Exact web export and deployment verification pending.
+
 - 2026-12-19: **Stockpile crew release candidate.** Frontier mining workwear and grounded handling; the crew passes the same ore batch from cart to tray, shovel, scale and storage. Godot passed 76 stockpile checks and native camera review. Stockpile-only release against current master is verifying; Rich and Utah are not included in this candidate.
 
 - 2026-12-18 (newest): **FIX THE SHIT 7, M2 Inferno's right shoulder: his own black fur and a round cap, no gold streak** (LIVE on itch (master ce1efa71, deployed 2026-12-19 02:47 UTC), not founder-verified, hard-refresh). Why: the top of that shoulder was painted from the front of his picture sheet, so it took the suspender straps' brass and stitching, smeared into a gold zig-zag where two texture maps met; and the strap's raised end stuck 3.6 cm out of the cap. Now the shoulder samples his fur with a clean edge at the strap, and the cap is smoothed round (1.1 cm). Board `docs/captures/fix-the-shit-7/m2/m2_board.jpg`.
