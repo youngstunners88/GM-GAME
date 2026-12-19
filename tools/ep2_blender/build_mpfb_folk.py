@@ -20,6 +20,9 @@ import sys
 
 import bpy
 
+sys.path.insert(0, os.path.dirname(__file__))
+from stockpile_workwear import WARDROBE, dress
+
 argv = sys.argv[sys.argv.index("--") + 1:]
 RENDER = ""
 if "--render" in argv:
@@ -77,6 +80,8 @@ def asset(name, sub):
 
 
 def build(fid, spec):
+    if fid in WARDROBE:
+        spec = {**spec, "clothes": ["male_worksuit01", "shoes06"], "hat": "", "hair": ""}
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.preferences.addon_enable(module="bl_ext.user_default.mpfb")
     info = HS._create_default_human_info_dict()
@@ -174,6 +179,8 @@ def build(fid, spec):
                         m.node_tree.links.remove(l)
                     n.image.alpha_mode = "NONE"
                     m.blend_method = "OPAQUE" if hasattr(m, "blend_method") else None
+    if fid in WARDROBE:
+        dress(fid, rig, meshes)
     os.makedirs(OUT, exist_ok=True)
     path = os.path.join(OUT, fid + ".glb")
     bpy.ops.object.select_all(action="SELECT")
