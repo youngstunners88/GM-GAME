@@ -87,6 +87,37 @@ static func rifle_frame(folk: Ep2TownFolk, aim: bool = false) -> Transform3D:
 	return Transform3D(Basis(x, y, z), Vector3(HOLD_GRIP.x, folk.height_m * HOLD_GRIP.y, HOLD_GRIP.z))
 
 
+## The conversational pose should not use the very end of either arm's reach.
+## Move the held prop as a unit, rather than separately clamping either wrist and
+## making the hand slide. Keep its authored orientation and stay clear of the chest.
+static func _soft_elbow_hold(gun: Transform3D, local: Transform3D, sk: Skeleton3D, idx: Dictionary, pose: Callable) -> Transform3D:
+	var shift_to_actor: Transform3D = local.affine_inverse()
+	var shoulder := {}
+	var radius := {}
+	for side in ["Left", "Right"]:
+		var arm: int = idx[side + "Arm"]
+		var upper: float = sk.get_bone_rest(idx[side + "ForeArm"]).origin.length()
+		var lower: float = sk.get_bone_rest(idx[side + "Hand"]).origin.length()
+		if upper < 0.001 or lower < 0.001:
+			return gun
+		shoulder[side] = (pose.call(arm) as Transform3D).origin
+		radius[side] = sqrt(upper * upper + lower * lower - 2.0 * upper * lower * cos(deg_to_rad(150.0)))
+	var authored_origin: Vector3 = gun.origin
+	for _pass in 8:
+		for side in ["Right", "Left"]:
+			var center: Vector3 = shoulder[side]
+			var reach: float = radius[side]
+			var point: Vector3 = local * (gun * wrist_on_rifle(side))
+			var from_center: Vector3 = point - center
+			if from_center.length() > reach:
+				var correction: Vector3 = shift_to_actor.basis * (from_center.limit_length(reach) - from_center)
+				gun.origin += correction
+				gun.origin.x = clampf(gun.origin.x, authored_origin.x - 0.07, authored_origin.x + 0.07)
+				gun.origin.y = clampf(gun.origin.y, authored_origin.y - 0.035, authored_origin.y + 0.11)
+				gun.origin.z = clampf(gun.origin.z, maxf(0.18, authored_origin.z - 0.07), authored_origin.z + 0.04)
+	return gun
+
+
 static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> bool:
 	var ap: AnimationPlayer = folk.anim_player()
 	if ap == null: return false
@@ -108,6 +139,8 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 		var heading: float = atan2(target.x - folk.global_position.x, target.z - folk.global_position.z) - RIFLE_YAW
 		var direction: Vector3 = Basis(Vector3.UP, heading).inverse() * (target - folk.global_position) - gun.origin
 		gun.basis = Basis.looking_at(direction.normalized(), Vector3.UP, true)
+	else:
+		gun = _soft_elbow_hold(gun, local, sk, idx, G)
 	var support: Vector3 = gun * ((GUN_SUPPORT - GUN_GRIP) * GUN_SCALE)
 	for side in ["Left", "Right"]:
 		var palm: Vector3 = support if side == "Left" else gun.origin
@@ -118,6 +151,7 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 	# the fingers close round the wood (founder 2026-12-10, "fix the way he holds the rifle": from the side his left hand lay flat and
 	# open against the barrel)
 	var axis: Vector3 = (local.basis * gun.basis * Vector3.FORWARD * -1.0).normalized()
+	_roll_support_palm(sk, rot, G, idx.LeftHand, local * support, axis)
 	_close_fingers(sk, rot, G, "Left", local * support, axis, 0.022)
 	_close_fingers(sk, rot, G, "Right", local * gun.origin, axis, 0.020)
 	var anim := Animation.new()
@@ -265,30 +299,62 @@ static func _support_in_reach(sk: Skeleton3D, hand: int, idx: Dictionary, weapon
 	sk.force_update_all_bone_transforms()
 
 
-## Curl each finger of `side`'s hand, joint by joint from the knuckle, round the line through `on` along `axis` (skeleton space): each
-## joint turns about the line's direction by the angle (0-70 deg) that brings the finger's next joint nearest `radius` from the line.
-static func _close_fingers(sk: Skeleton3D, rot: Dictionary, G: Callable, side: String, on: Vector3, axis: Vector3, radius: float) -> void:
+## Roll the support hand toward the prop without changing the solved wrist position or the prop's turn.
+## Infer the palm normal from this rig's actual rest joint layout instead of assuming a Mixamo bone roll.
+static func _roll_support_palm(sk: Skeleton3D, rot: Dictionary, pose: Callable, hand: int, contact: Vector3, axis: Vector3) -> void:
+	var index: int = SOLVE._find(sk, "LeftHandIndex1")
+	var middle: int = SOLVE._find(sk, "LeftHandMiddle1")
+	var pinky: int = SOLVE._find(sk, "LeftHandPinky1")
+	if mini(index, mini(middle, pinky)) < 0:
+		return
+	var rest: Transform3D = sk.get_bone_global_rest(hand)
+	var lengthwise: Vector3 = sk.get_bone_global_rest(middle).origin - rest.origin
+	var across: Vector3 = sk.get_bone_global_rest(index).origin - sk.get_bone_global_rest(pinky).origin
+	var palm: Vector3 = lengthwise.cross(across).normalized()
+	if (sk.global_basis * palm).dot(Vector3.DOWN) < 0.0:
+		palm = -palm
+	var h: Transform3D = pose.call(hand)
+	var forward: Vector3 = (h.basis * rest.basis.inverse() * lengthwise).normalized()
+	palm = (h.basis * rest.basis.inverse() * palm).normalized()
+	var palm_center: Vector3 = h.origin + forward * lengthwise.length() * 0.65
+	var to_center: Vector3 = contact + axis * (palm_center - contact).dot(axis) - palm_center
+	var want: Vector3 = (to_center - forward * to_center.dot(forward)).normalized()
+	if want.length_squared() < 0.5 or palm.length_squared() < 0.5:
+		return
+	var angle: float = clampf(palm.signed_angle_to(want, forward), -0.72, 0.72)
+	var parent: int = sk.get_bone_parent(hand)
+	var pb: Basis = (pose.call(parent) as Transform3D).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	rot[hand] = (pb.inverse() * Basis(forward, angle) * h.basis.orthonormalized()).get_rotation_quaternion()
+
+
+## Flex each phalanx toward the nearest contact point. Rotating about the prop's long axis
+## alone did not curl fingers whose bones ran almost parallel to that axis.
+static func _close_fingers(sk: Skeleton3D, rot: Dictionary, pose: Callable, side: String, on: Vector3, axis: Vector3, radius: float) -> void:
 	for finger in ["Index", "Middle", "Ring", "Pinky", "Thumb"]:
-		for j in [1, 2, 3]:
-			var b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, j])
-			if b < 0: break
-			var tip_b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, j + 1])
-			var g: Transform3D = G.call(b)
-			var tip: Vector3 = (G.call(tip_b) as Transform3D).origin if tip_b >= 0 else g.origin + (g.origin - (G.call(sk.get_bone_parent(b)) as Transform3D).origin) * 0.8
+		for joint in [1, 2, 3]:
+			var b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, joint])
+			var tip_b: int = SOLVE._find(sk, "%sHand%s%d" % [side, finger, joint + 1])
+			if b < 0 or tip_b < 0:
+				break
+			var g: Transform3D = pose.call(b)
+			var tip: Vector3 = (pose.call(tip_b) as Transform3D).origin
 			var off: Vector3 = tip - g.origin
+			var near: Vector3 = on + axis * (tip - on).dot(axis)
+			var hinge: Vector3 = off.cross(near - tip).normalized()
+			if hinge.length_squared() < 0.5:
+				continue
 			var best: float = 0.0
 			var best_err: float = INF
-			var limit: float = 0.6 if finger == "Thumb" else 1.2
-			for k in range(-24, 25):
-				var a: float = limit * float(k) / 24.0
-				var p: Vector3 = g.origin + off.rotated(axis, a)
-				var rel: Vector3 = p - on
-				var d: float = (rel - axis * rel.dot(axis)).length()
-				var err: float = absf(d - radius) + absf(a) * 0.002
+			var limit: float = 0.47 if finger == "Thumb" else (0.82 if joint == 1 else 1.0)
+			for step in 21:
+				var angle: float = limit * float(step) / 20.0
+				var point: Vector3 = g.origin + off.rotated(hinge, angle)
+				var rel: Vector3 = point - on
+				var distance: float = (rel - axis * rel.dot(axis)).length()
+				var err: float = absf(distance - (radius + 0.006)) + angle * 0.001
 				if err < best_err:
 					best_err = err
-					best = a
+					best = angle
 			var parent: int = sk.get_bone_parent(b)
-			var pb: Basis = (G.call(parent) as Transform3D).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
-			rot[b] = (pb.inverse() * Basis(axis, best) * g.basis.orthonormalized()).get_rotation_quaternion()
-
+			var pb: Basis = (pose.call(parent) as Transform3D).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+			rot[b] = (pb.inverse() * Basis(hinge, best) * g.basis.orthonormalized()).get_rotation_quaternion()
