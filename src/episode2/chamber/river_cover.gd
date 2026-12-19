@@ -1267,12 +1267,12 @@ func _build_crate(staged: Node3D = null) -> void:
 
 
 ## Utah, at the lower dock only (never at Logan's Lake). Hidden until the dock approach is clear. Rich is built beside him (_build_rich).
-func _build_utah() -> void:
+func _build_utah(allow_streamed: bool = true) -> void:
 	_utah = Ep2TownFolk.new()
 	_utah.name = "Utah"
 	_utah.looping_clips.assign(["Idle", "Walk", "Talk"])
 	_visuals.add_child(_utah)
-	var path: String = Ep2Extras.UTAH if Ep2Extras.has(Ep2Extras.UTAH) else GoldTownChamber.UTAH_MODEL
+	var path: String = Ep2Extras.UTAH if allow_streamed and Ep2Extras.has(Ep2Extras.UTAH) else GoldTownChamber.UTAH_MODEL
 	_utah.setup(path, UTAH_HEIGHT, Color(0.28, 0.33, 0.34))
 	_utah.clip_blend = 0.45
 	_utah.walk_clip_speed = 1.4
@@ -1285,12 +1285,12 @@ func _build_utah() -> void:
 	_utah.visible = false
 
 
-func _build_rich() -> void:
+func _build_rich(allow_streamed: bool = true) -> void:
 	_rich = Ep2TownFolk.new()
 	_rich.name = "Rich"
 	_rich.looping_clips.assign(["Idle", "Walk", "Talk"])
 	_visuals.add_child(_rich)
-	var has_v2: bool = Ep2Extras.has(Ep2Extras.RICH)
+	var has_v2: bool = allow_streamed and Ep2Extras.has(Ep2Extras.RICH)
 	_rich.setup(Ep2Extras.RICH if has_v2 else GoldTownChamber.RICH_MODEL, GoldTownChamber.RICH2_HEIGHT if has_v2 else GoldTownChamber.RICH_HEIGHT, Color(0.30, 0.20, 0.13))
 	# he walks on the dock's deck (DOCK_DECK.y), not on the ground under it: a plain `position` let his step() settle him to y 0, 1.2 m into the
 	# boards with the crate he carried (touch-ups 2026-11-16)
@@ -1304,10 +1304,26 @@ func _build_rich() -> void:
 	_rich.visible = false
 
 
+## A cold Continue can prebuild the dock before the extras pack mounts.
+## Refresh only hidden fallback actors; never replace anyone once they have walked out.
+func _refresh_hidden_dock_cast() -> void:
+	if is_instance_valid(_rich) and not _rich.visible and _rich.model != null \
+			and _rich.model.scene_file_path != Ep2Extras.RICH and Ep2Extras.has(Ep2Extras.RICH):
+		_visuals.remove_child(_rich)
+		_rich.queue_free()
+		_build_rich()
+	if is_instance_valid(_utah) and not _utah.visible and _utah.model != null \
+			and _utah.model.scene_file_path != Ep2Extras.UTAH and Ep2Extras.has(Ep2Extras.UTAH):
+		_visuals.remove_child(_utah)
+		_utah.queue_free()
+		_build_utah()
+
+
 ## Gate 3 begins: Rich comes out of the warehouse to watch the last stretch.
 func _rich_to_dock() -> void:
 	if _rich == null or _rich_state != "":
 		return
+	_refresh_hidden_dock_cast()
 	_rich.visible = true
 	_rich_state = "arrive"
 	_rich.play_clip(_rich.walk_clip)
@@ -1730,6 +1746,8 @@ func _tick(delta: float) -> void:
 	# A restored ridge may open while the hero crate is still streaming.
 	if _blocked_reason.is_empty() and _crate == null and Ep2Extras.state() != "loading":
 		_build_crate()
+		if _crate != null:
+			_refresh_hidden_dock_cast()
 	# H13: a ridge that opened before the streamed rifleman mounted gets its watchers the moment he does (never a ridge without them)
 	if not _watchers_spawned and _visuals != null and Ep2HammerLoadout.rifle_available():
 		_spawn_watchers()
