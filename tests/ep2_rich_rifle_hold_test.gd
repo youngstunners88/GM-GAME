@@ -49,6 +49,8 @@ func _ready() -> void:
 	var prev_gun: Transform3D = Transform3D.IDENTITY
 	var have_prev: bool = false
 	var prev_elb := {}
+	var talk_worst_elbow: float = 0.0
+	var talk_samples: int = 0
 	var prev_cap: int = -1
 	var started: bool = false
 	for i in 30 * 80:
@@ -87,6 +89,9 @@ func _ready() -> void:
 			var el: Vector3 = tap.world(int(idx[side + "ForeArm"])).origin
 			var wr: Vector3 = tap.world(int(idx[side + "Hand"])).origin
 			var e: float = rad_to_deg((sh - el).angle_to(wr - el))
+			if intro.stage == Ep2ArmoryIntro.Stage.SHARPS_TALK and intro.stage_time() >= 0.8:
+				talk_worst_elbow = maxf(talk_worst_elbow, e)
+				talk_samples += 1
 			if e > float(worst.elb):
 				worst.elb = e
 				where.elb = "%s %s" % [side, st]
@@ -101,7 +106,7 @@ func _ready() -> void:
 	check("left hand on the fore-end within 2 cm on every held frame", float(worst.l) <= 2.0 and l_over_2 == 0, "%.1f cm at %s, %d frames over 2 cm" % [worst.l, where.get("l", "-"), l_over_2])
 	check("left hand steady on it: within 1 cm on 99% of held frames", _l_over_1 * 100 <= held_frames, "%d of %d over 1 cm" % [_l_over_1, held_frames])
 	check("the rifle never turns more than 4 deg in a frame", float(worst.rot) <= 4.0, "%.1f deg at %s" % [worst.rot, where.get("rot", "-")])
-	check("no elbow locks past 178 deg", float(worst.elb) <= 178.0, "%.0f deg at %s" % [worst.elb, where.get("elb", "-")])
+	check("elbows never lock, and visibly bend during the settled talk", float(worst.elb) <= 178.0 and talk_samples > 30 and talk_worst_elbow <= 162.0, "%.1f deg overall at %s, %.1f deg settled over %d samples" % [worst.elb, where.get("elb", "-"), talk_worst_elbow, talk_samples])
 	check("no elbow bends 8 deg or more in one frame", float(worst.elb_step) < 8.0, "%.1f deg at %s" % [worst.elb_step, where.get("elb_step", "-")])
 	print("EP2_RICH_RIFLE_HOLD: %d checks, %d FAIL" % [checks, failures])
 	get_tree().quit(0 if failures == 0 else 1)

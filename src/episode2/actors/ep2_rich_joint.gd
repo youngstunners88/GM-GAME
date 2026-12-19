@@ -5,10 +5,10 @@ extends Node3D
 ## it, both riding his Head bone, so they stay on the joint through every clip. Chill and positive: a slow ember breath, a lazy curl that
 ## fades, a bigger draw while he is on his CigarPuff break. No new cutscene: the brain's CigarPuff task is the draw.
 
-## The joint's tip in the model's mesh space (glTF axes, metres), measured on rich_armory2.glb (the single forward protrusion at mouth
-## height, 0.21 m ahead of the Head bone; tools-side render with a marker on it: docs/episode2-quality/rich-joint-20261123).
-const TIP_MESH := Vector3(0.181, 1.524, -0.065)
-const EMBER_R := 0.0075
+## Tip on the replacement Rich mesh (+Z forward), measured from its hard Head-weighted vertices at mouth height.
+const TIP_MESH := Vector3(0.055, 1.546, 0.182)
+const EMBER_R := 0.005
+const GLOW_ENERGY := 0.12
 const EMBER := Color(1.0, 0.42, 0.12)
 const SMOKE := Color(0.88, 0.88, 0.88, 0.45)
 
@@ -87,8 +87,8 @@ func _build() -> void:
 	glow = OmniLight3D.new()
 	glow.name = "EmberGlow"
 	glow.light_color = EMBER
-	glow.light_energy = 0.35
-	glow.omni_range = 0.35
+	glow.light_energy = GLOW_ENERGY
+	glow.omni_range = 0.18
 	glow.shadow_enabled = false
 	add_child(glow)
 	smoke = CPUParticles3D.new()
@@ -154,7 +154,7 @@ func _process(delta: float) -> void:
 	if _mat:
 		_mat.emission_energy_multiplier = 2.4 * k
 	if glow:
-		glow.light_energy = 0.35 * k
+		glow.light_energy = GLOW_ENERGY * k
 	if smoke:
 		smoke.initial_velocity_max = 0.14 if drawing else 0.09
 		smoke.scale_amount_max = 1.4 if drawing else 1.0
