@@ -37,6 +37,9 @@ const BOW := "res://src/episode2/extras/bow/founder_bow.glb"            # the fo
 ## sandstone rock (overlooks, cliff, banks, rapids, the cairn) and the overlooks' sandbag cover. RiverCoverChamber keeps its old set without them.
 const RIVER_WAREHOUSE := "res://src/episode2/extras/river/dock_warehouse.glb"
 const RIVER_ROCK := "res://src/episode2/extras/river/ridge_rock.glb"
+# Rich & Utah are the Codex rerig models (2026-12-18). Any re-export must be followed by
+# `python3 tools/ep2_forge/glb_double_sided.py <glb>` or FTS7 M5's see-through tears come back
+# (ep2_m5_solid_bodies_test catches it).
 const RICH := "res://src/episode2/extras/folk/rich_armory2.glb"
 const UTAH := "res://src/episode2/extras/folk/utah_armory2.glb"
 ## The town kit with REAL openings (windows, doors, side windows; 2026-10-19 openings pass): same piece names as town_kit.glb.
