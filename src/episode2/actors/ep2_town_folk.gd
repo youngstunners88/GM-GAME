@@ -64,7 +64,7 @@ var max_turn_deg_s: float = -1.0
 
 ## GLBs exported facing +X (a person faces +Z): the seven 2026-11-16 auction Tripo people, measured 89-99 degrees off on 2026-11-17.
 ## The replacement Rich is authored facing +Z like Utah; the old Rich +X correction is no longer needed.
-const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_bass.glb",
+const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
 	"auction_band_harmonica.glb", "auction_checker_a.glb", "auction_checker_b.glb"]
 ## Load `path` (a GLB), scale it to `height`, put its feet on the origin. Falls back to a plain figure so a build without the art still plays.
 func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0.2), center_xz: bool = true) -> bool:
