@@ -15,9 +15,9 @@ Local branch `codex/rich-utah-rerig`, based on `f96e8fd3`. Not deployed and not 
 - Runtime: the replacement Rich already faces the game’s normal forward direction. Removed only the Rich exception from `SIDEWAYS_EXPORTS`. The held pose keeps both wrists on a shared prop frame while leaving visible bend in both elbows, without retiming the sequence. The lid clears his new head/hat hull and closes at lower peak speed within the same stage window. His smoke anchor uses the new mouth prop. The existing regression counts the settled elbow angle as well as contact and frame-to-frame movement.
 - Prior references: [G2](../founder-feedback/2026-12-09_fix_the_shit_2/findings/G2_round2.md) traced distinct walking, hand-over, and put-back animation transitions; [H10](../founder-feedback/2026-12-12_fix_the_shit_3/findings/WAVE_B.md#h10-rich-is-still-spastic-the-way-he-holds-the-rifle-4th-time) recorded the solved support-hand slide and the remaining nearly straight elbow.
 
-## SHA-256 (first 16 hex digits; the full 64 trips the security sentinel's private-key check SEC-005)
-- `New Rich.glb`: `81add926d7e7566d…`
-- `new Utah.glb`: `6017655d712b1826…`
+## Source provenance
+
+`New Rich.glb` and `new Utah.glb` are the founder-supplied originals. The game uses the separately retargeted exports described below.
 
 ## Verification evidence
 

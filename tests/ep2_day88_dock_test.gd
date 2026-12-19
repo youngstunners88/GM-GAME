@@ -53,12 +53,32 @@ func _ready() -> void:
 		check("Rich and Utah are built with their rigs", false)
 		_end()
 		return
+	# Warm prebuilds keep the same rigs. Simulate a cold prebuild by staging only
+	# the base-pack models, then use the real gate entry with streamed assets available.
+	c._refresh_hidden_dock_cast()
+	check("warm dock keeps both replacement actors", c.get_rich() == rich and c._utah == utah
+		and rich.model.scene_file_path == Ep2Extras.RICH and utah.model.scene_file_path == Ep2Extras.UTAH)
+	c._visuals.remove_child(rich)
+	c._visuals.remove_child(utah)
+	rich.queue_free()
+	utah.queue_free()
+	c._build_rich(false)
+	c._build_utah(false)
+	var cold_rich: Ep2TownFolk = c.get_rich()
+	var cold_utah: Ep2TownFolk = c._utah
+	check("cold prebuild stages the two old models out of sight",
+		not cold_rich.visible and not cold_utah.visible
+		and cold_rich.model.scene_file_path != Ep2Extras.RICH and cold_utah.model.scene_file_path != Ep2Extras.UTAH)
 	# the last gate begins (the dock run in river_cover_shot's "dock" mode): both come out together, the Shipment on its last stretch
 	c._crate_s = c.river_s_of(RiverCoverChamber.DOCK_POINT) - 6.0
 	c._gate = 2
 	c._player_pos = RiverCoverChamber.OVERLOOKS[2]
 	c._ground_y = c._player_pos.y
 	c._rich_to_dock()
+	rich = c.get_rich()
+	utah = c._utah
+	check("late assets replace both hidden fallbacks before the crew walks out", rich != cold_rich and utah != cold_utah
+		and rich.model.scene_file_path == Ep2Extras.RICH and utah.model.scene_file_path == Ep2Extras.UTAH)
 	check("the last gate begins: Rich AND Utah come out onto the dock together", rich.visible and utah.visible, "rich %s utah %s" % [rich.visible, utah.visible])
 	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(rich.model)
 	var tap: Ep2SpatialTap = Ep2SpatialFit.attach_tap(rich.model)
