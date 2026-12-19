@@ -5,79 +5,79 @@
  "items": {
   "M1": {
    "title": "Inferno relaxes on the quad after the bear woods",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "Measured on the final pose (after every skeleton modifier): Inferno's seated clip Chair_Sit_Idle_M was frozen at 4.0 s on every quad ride; that frame is the clip's forward fold (torso 45 deg; 57-59 deg once the handlebar hold leans him to the grips, head below his shoulders). Same pose in the bear woods and in the town street (his picture is the end of the woods ride, Lil Blunt on the back).",
    "commits": [
     "c6bacdce"
    ],
    "gate": "tests/ep2_m1_quad_posture_test (14: ALERT folded in the bears' road; CRUISE past the clear mark sat up <= 25 deg, head above shoulders, palms on grips, no snap; an alert road bear keeps him ALERT; town ride sat up); mutation (the old fold as CRUISE) fails 2. Also green: spatial_fit 74, props_follow 6, tree_jumps 36, transition2, common_sense 46.",
    "board": "docs/captures/fix-the-shit-7/m1/m1_board.jpg",
-   "deploy_run": "",
-   "notes": "Ep2TownQuad.QuadPosture {ALERT, CRUISE}; WoodsQuadChamber.quad_posture (reset to ALERT on every (re)start of the ride, one way to CRUISE). CRUISE plays the clip's own sit-back-up 7.6 -> 9.0 s: 17 deg, head 0.27 m above shoulders. Town seats CRUISE. Trap: Ep2MotionLayer caches spine/head per motion_time, so the town return Bull (never stepped) keeps his first cached spine (upright); the town checks pass on the old code for that reason - the founder's frame is the woods ride. SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "Ep2TownQuad.QuadPosture {ALERT, CRUISE}; WoodsQuadChamber.quad_posture (reset to ALERT on every (re)start of the ride, one way to CRUISE). CRUISE plays the clip's own sit-back-up 7.6 -> 9.0 s: 17 deg, head 0.27 m above shoulders. Town seats CRUISE. Trap: Ep2MotionLayer caches spine/head per motion_time, so the town return Bull (never stepped) keeps his first cached spine (upright); the town checks pass on the old code for that reason - the founder's frame is the woods ride. SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M2": {
    "title": "Inferno's shoulder cap: round, no gold tint",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "The circled shoulder is his RIGHT (the founder's frame-left; the ledger's 'his left' was wrong). Inferno is textured by a FRONT projection of the T-pose sheet; the shoulder tops (up-facing) kept it and took the suspender straps' brass and stitching (36% of his left top vertices, 9% of his right sampled warm). Triangles straddling J1's arm remap had one corner on the fur band and the others across the sheet, interpolating every strap and buckle in between: the gold zig-zag (311 smeared triangles, 255 on his right). The roundness: the strap's raised end stands 3.6 cm out of the cap's smoothed surface (an angular lump on the top contour).",
    "commits": [
     "f94befb5"
    ],
    "gate": "python3 tools/ep2_forge/fix_inferno_shoulder_m2.py --check -> EP2_M2_SHOULDER (4: warm on each shoulder top <= 2%, smeared triangles <= 30, worst cap lump <= 2 cm); the master GLB fails all 4. Also green: ep2_inferno_delts_test 18/0, ep2_character_motion ALL PASS.",
    "board": "docs/captures/fix-the-shit-7/m2/m2_board.jpg",
-   "deploy_run": "",
-   "notes": "UVs: shoulder tops + non-front shoulder vertices brighter than fur onto a planar fur patch whose every 8x8 block is textured (the delts gate's 'is him'); the stretched boundary walked outward; then a UV seam split on the last boundary (539 duplicated vertices, same position/skin: 26907 -> 27446). Geometry: Taubin smoothing of the welded cap (3.6 -> 1.1 cm), normals rebuilt. The leather patch left on top of the right shoulder is his real strap from the sheet. States walked OPEN -> CAUSE_FOUND -> IN_CODE -> GATED this session. SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "UVs: shoulder tops + non-front shoulder vertices brighter than fur onto a planar fur patch whose every 8x8 block is textured (the delts gate's 'is him'); the stretched boundary walked outward; then a UV seam split on the last boundary (539 duplicated vertices, same position/skin: 26907 -> 27446). Geometry: Taubin smoothing of the welded cap (3.6 -> 1.1 cm), normals rebuilt. The leather patch left on top of the right shoulder is his real strap from the sheet. States walked OPEN -> CAUSE_FOUND -> IN_CODE -> GATED this session. SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M3": {
    "title": "Ridge Hammer men hold rifles right way up + more Winchester men on top",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "Measured (ep2_ridge_winchesters_test): every ridge man's held gun had its own up axis at -1.00 world-up aimed and -0.90 at low ready: Ep2HammerLoadout.arm_long_gun built the hold frame Basis(x, d x x, d) with x = d x UP, so y = d x (d x UP) = -UP for a level barrel: a 180 deg roll about the bore. Both GLBs are +Y up (Sharps scope +0.11 over the bore, 1886 bore +0.072 over its guard). Only the ridge uses arm_long_gun (lake-trail riflemen carry the rifle baked in their model).",
    "commits": [
     "c676670c"
    ],
    "gate": "tests/ep2_ridge_winchesters_test (9 checks; new: every held rifle up . world up > 0.5 in both poses, nine men) fails on the old frame (0/18 upright); ep2_hammer_pursuit_test 20 (posts 6-8 Winchester). Also green: ep2_newshit_p3 80, ep2_corpses_lie_down 52, ep2_day88_range, river_cover.",
    "board": "docs/captures/fix-the-shit-7/m3/m3_board.jpg",
-   "deploy_run": "",
-   "notes": "bore_basis(d): x = UP x d. _split uses the same frame (the dropped baked rifle lies the right way up too). Three more Winchester posts on the ridge top round the first overlook: WATCH_POSTS 6-8 at z -26, 37, 85 (22+ m from every other post). SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "bore_basis(d): x = UP x d. _split uses the same frame (the dropped baked rifle lies the right way up too). Three more Winchester posts on the ridge top round the first overlook: WATCH_POSTS 6-8 at z -26, 37, 85 (22+ m from every other post). SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M4": {
    "title": "No pause when he remounts after the river battle",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "Measured on real frames (ep2_m4_remount_frames_test): back at the lake from the ridge (after_day88) the lake enters Beat.ROAD, which requests the auction road's background build (75 steps, cold: _build_wagon 427 ms, player body / first person 265-353 ms, hall people slices 100-230 ms, one per frame). J11 holds it during Logan's Day-88 line, so it resumed the moment he finished: exactly on [E], the horse's heed and its walk-in (190 / 132 / 120 ms frames).",
    "commits": [
     "8f8551de"
    ],
    "gate": "tests/ep2_m4_remount_frames_test (4: no frame >= 120 ms from [E] to 1.4 s seated, build still pending at [E], road built after); mutation without the hold: worst 190 ms -> FAIL. Also green: logan_return_stall 7, horse_comes_to_mount, mount_whistle 12, no_forced_swap 12, lake_exits 83, auction_hall_once 13.",
    "board": "docs/captures/fix-the-shit-7/m4/m4_board.jpg",
-   "deploy_run": "",
-   "notes": "LogansLakeChamber.prebuild_quiet() also holds from [E] until MOUNT_SETTLE (1.5 s) in the saddle; worst frame through the mount 11 ms, the road finishes ~1 s later. Still open (not gated): those heavy steps now run in the first seconds of the ride along the shore; next is splitting _build_wagon and the hall's person slices. SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "LogansLakeChamber.prebuild_quiet() also holds from [E] until MOUNT_SETTLE (1.5 s) in the saddle; worst frame through the mount 11 ms, the road finishes ~1 s later. Still open (not gated): those heavy steps now run in the first seconds of the ride along the shore; next is splitting _build_wagon and the hall's person slices. SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M5": {
    "title": "No see-through spots in horses and people (weld + double-sided + audits)",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "Horse: already fixed by L10 (horse.glb 7,668 open edges -> 3, live 16:25 UTC); his M5 image is the pre-L10 horse. People: every body GLB measured (85): the torn ones are torn at the source too (donkey.blend 20,460, farmer-meshy-rig 16,756 open edges after a weld; a weld at 0.3% of body size closes < 50%), and 16 of them imported SINGLE-sided (glTF without doubleSided -> cull back), so the world showed through their tears: cowboy, cowboy_duel, rich_armory2 (Rich), sheriff_walk, hammer_rifleman, 11 auction_* people.",
    "commits": [
     "b52f3c85"
    ],
    "gate": "tests/ep2_m5_solid_bodies_test (62, headless, in CI): every body GLB with >= 50 open edges imports double-sided. Mutation: on the old files 16 FAIL. Renderer probe tools/ep2_shots/m5_holes_shot (enclosed backdrop px): previous Sheriff front 119 -> 1, cowboy 168 -> 83, Rich 397 -> 169 total, attendee 53 -> 4.",
    "board": "docs/captures/fix-the-shit-7/m5/m5_board.jpg",
-   "deploy_run": "",
-   "notes": "The guns' fix had two legs (weld before decimate; double-sided where a shell stays open). The weld leg cannot close sources that are open; the second leg applied: tools/ep2_forge/glb_double_sided.py sets doubleSided in the GLB JSON chunk (no geometry/texture/size change). The donkey, farmer, Utah, Logan, Dude already imported double-sided and render solid (their counts are leg/arm loops). Not done: re-generating the torn sources (paid Meshy/Tripo; not needed for the see-through). SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "The guns' fix had two legs (weld before decimate; double-sided where a shell stays open). The weld leg cannot close sources that are open; the second leg applied: tools/ep2_forge/glb_double_sided.py sets doubleSided in the GLB JSON chunk (no geometry/texture/size change). The donkey, farmer, Utah, Logan, Dude already imported double-sided and render solid (their counts are leg/arm loops). Not done: re-generating the torn sources (paid Meshy/Tripo; not needed for the see-through). SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M6": {
    "title": "CLAIM OFFICE board readable; the cart drives off, never slides or passes through the officer",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "auction_road.gd: after the papers _wagon_shift lerped the fused donkey_cart.glb 7.5 m SIDEWAYS (no turn, no wheel roll, no donkey gait) from d 0.4 to 7.9, through the certificate officer standing at d 3.4; the CLAIM OFFICE board was one 1792x180 strip on a 1.9 m board, its letters ~3 px from the saddle at 10 m.",
    "commits": [
     "34b6ee49"
    ],
    "gate": "tests/ep2_m6_cart_move_test (18, headless, in CI): BLOCKING->CLEARING_WAIT->PULLING_OUT->PARKED, heading vs velocity worst 0.3 deg over 233 moving frames, donkey walk clip every moving frame, wheels = distance/radius, closest to clerk/officer 1.65 m, waits for a horse in its way and he never ends inside it, parked off the road (d -5.6) with the road open, CLAIM OFFICE capitals 10.9 px at 10 m, a lantern per placard. Mutation (old sideways lerp + officer at 3.4): 6 FAIL (heading 180 deg, officer 0.00 m). ep2_fix6 L7 re-measured on the new cart (49), ep2_auction_road_f9 28, ep2_painted_signs ALL PASS, ep2_m8 11.",
    "board": "docs/captures/fix-the-shit-7/m6/m6_board.jpg",
-   "deploy_run": "",
-   "notes": "CartMove {BLOCKING, CLEARING_WAIT, PULLING_OUT, PARKED} owned by AuctionRoadChamber, reset with _claim_done in setup (a fresh visit asks again, as before). The cart is Ep2RoadCart (articulated donkey/farmer/cart, node name kept ClaimWagon); its path is a quarter arc R 6 m turning up the road away from him, then 3 m on to the verge. Officer moved to d 4.6 (behind the tailboard). Board = 2-line 1024x480 placard 2.45 m on each side rail, lantern on a bracket above. 'The character on the horse' read as the cart's driver (the only rider in that frame besides Lil Blunt). SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "CartMove {BLOCKING, CLEARING_WAIT, PULLING_OUT, PARKED} owned by AuctionRoadChamber, reset with _claim_done in setup (a fresh visit asks again, as before). The cart is Ep2RoadCart (articulated donkey/farmer/cart, node name kept ClaimWagon); its path is a quarter arc R 6 m turning up the road away from him, then 3 m on to the verge. Officer moved to d 4.6 (behind the tailboard). Board = 2-line 1024x480 placard 2.45 m on each side rail, lantern on a bracket above. 'The character on the horse' read as the cart's driver (the only rider in that frame besides Lil Blunt). SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M7": {
    "title": "Auction oaks: huge, rounded, visible red apples",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "Measured on his frame (road, mounted eye, 45 m from the gate, dusk): the L8 crowns were leaf clusters round each limb end = flat lopsided slabs, aspect 2.2-2.3 (wider than twice their height), and the 0.12 m apples hung UNDER the leaf mass showed 0-3 red blobs per tree. Crown 16.1/14.4 m tall.",
    "commits": [
     "ec39447c",
@@ -85,20 +85,20 @@
    ],
    "gate": "tests/ep2_m7_oak_read_test.tscn (xvfb, gl_compatibility): EP2_M7_OAK_READ 24 checks; mutation: the L8 oak fails 14 (aspect, fill, red blobs, height). Also ep2_fix6_test 48/48 (windfall rest height follows APPLE_R), ep2_auction_road_f9_test 28/28.",
    "board": "docs/captures/fix-the-shit-7/m7/m7_board.jpg",
-   "deploy_run": "",
-   "notes": "Crown is one oblate dome (22 m across, top ~23 m), 470 shell + 130 inner leaf cards shaded by the dome normal; 300 apples r 0.18 in clusters on the dome's OUTSIDE with a little emission, 26 windfalls. New: 59-70 red blobs per tree at 45 m dusk, aspect 1.5-1.58, fill 0.96-0.98. CI fix 2bed3b31: the M7 gate failed in CI on its own commit (the far oak, ~10 m further back, read 200 px < 230); that oak is now scale 1.18 and 0.5 m further out: 240 px, 44 red blobs. SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "Crown is one oblate dome (22 m across, top ~23 m), 470 shell + 130 inner leaf cards shaded by the dome normal; 300 apples r 0.18 in clusters on the dome's OUTSIDE with a little emission, 26 windfalls. New: 59-70 red blobs per tree at 45 m dusk, aspect 1.5-1.58, fill 0.96-0.98. CI fix 2bed3b31: the M7 gate failed in CI on its own commit (the far oak, ~10 m further back, read 200 px < 230); that oak is now scale 1.18 and 0.5 m further out: 240 px, 44 red blobs. SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   },
   "M8": {
    "title": "Gate guards heard over the music; he cannot pass until they finish",
-   "state": "SHIPPED",
+   "state": "LIVE",
    "cause": "auction_road.gd _tick_guards: the hail started at GATE_TALK_S, ~30 m before the guards, while he rode on at mounted speed (7 m/s); Ep2Speech.play_3d ducks the music only within HEARD_M 12 m, so the road song never dipped, and each AudioStreamPlayer3D (unit_size 9) fell away as he passed. Nothing held him: GATE_TALK_S only started lines (paced by a timer).",
    "commits": [
     "f7a63808"
    ],
    "gate": "tests/ep2_m8_gate_talk_test (11 checks, headless, in CI): eases (1.74 of 7 m/s 3 m short), APPROACH->HALTED->TALKING->RELEASED, never crosses the line, 0.000 m drift while talking, RELEASED after 3/3 lines, music ducked + near-field voice on every line, rides on at full speed, no second hold, both guards down = no hold. Mutation (hold removed): 7 FAIL. Also ep2_tommy_grip (starts at the halt now), ep2_lake_auction_road 145, ep2_auction_road_f9 28, ep2_fix6 48.",
    "board": "docs/captures/fix-the-shit-7/m8/m8_board.jpg",
-   "deploy_run": "",
-   "notes": "GateTalk {APPROACH, HALTED, TALKING, RELEASED} owned by AuctionRoadChamber (persists with the room on revisit like _claim_done; reset in setup). Halt 4.5 m short of the pair (~5.6 m). Next line on the take's `finished` + Ep2Speech.GAP; take + 1 s is only a safety net so muted/blocked audio cannot hold him. Music to AudioManager.VOICE_DUCK_DB (-16) for each take, voice unit_size 14 at +4 dB. A jump > 3 m past the line (hand-over / placed start) is not dragged back. Not measured: the speech-over-music dB at his ear (headless has no mixer); a live listen is the proof. SHIPPED: master f2b07cf1 (2026-12-19 00:35 UTC)."
+   "deploy_run": "50428060906",
+   "notes": "GateTalk {APPROACH, HALTED, TALKING, RELEASED} owned by AuctionRoadChamber (persists with the room on revisit like _claim_done; reset in setup). Halt 4.5 m short of the pair (~5.6 m). Next line on the take's `finished` + Ep2Speech.GAP; take + 1 s is only a safety net so muted/blocked audio cannot hold him. Music to AudioManager.VOICE_DUCK_DB (-16) for each take, voice unit_size 14 at +4 dB. A jump > 3 m past the line (hand-over / placed start) is not dragged back. Not measured: the speech-over-music dB at his ear (headless has no mixer); a live listen is the proof. SHIPPED: master f2b07cf1 (its CI hit the 75-min job limit before butler); LIVE: master ce1efa71, run 50428060906, butler pushed 2026-12-19 02:47 UTC."
   }
  }
 }

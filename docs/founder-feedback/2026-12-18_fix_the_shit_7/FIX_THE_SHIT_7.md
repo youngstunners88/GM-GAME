@@ -49,11 +49,11 @@ still `in_progress` at 16:13 UTC. So image6 / image2's torn horse head may alrea
 
 | Id | Status | Commit | Proof |
 |---|---|---|---|
-| M1 | SHIPPED (master f2b07cf1) | c6bacdce | `docs/captures/fix-the-shit-7/m1/m1_board.jpg`, gate `EP2_M1_QUAD_POSTURE` 14 |
-| M2 | SHIPPED (master f2b07cf1) | f94befb5 | `docs/captures/fix-the-shit-7/m2/m2_board.jpg`, gate `EP2_M2_SHOULDER` 4 |
-| M3 | SHIPPED (master f2b07cf1) | c676670c | `docs/captures/fix-the-shit-7/m3/m3_board.jpg`, gate `EP2_RIDGE_WINCHESTERS` 9 |
-| M4 | SHIPPED (master f2b07cf1) | 8f8551de | `docs/captures/fix-the-shit-7/m4/m4_board.jpg`, gate `EP2_M4_REMOUNT` 4 |
-| M5 | SHIPPED (master f2b07cf1; horse was L10, live) | b52f3c85 | `docs/captures/fix-the-shit-7/m5/m5_board.jpg`, gate `EP2_M5_SOLID_BODIES` 62 |
-| M6 | SHIPPED (master f2b07cf1) | 34b6ee49 | `docs/captures/fix-the-shit-7/m6/m6_board.jpg`, gate `EP2_M6_CART_MOVE` 18 |
-| M7 | SHIPPED (master f2b07cf1) | ec39447c + 2bed3b31 (CI fix) | `docs/captures/fix-the-shit-7/m7/m7_board.jpg`, gate `EP2_M7_OAK_READ` 24 |
-| M8 | SHIPPED (master f2b07cf1) | f7a63808 | `docs/captures/fix-the-shit-7/m8/m8_board.jpg`, gate `EP2_M8_GATE_TALK` 11 |
+| M1 | LIVE (master ce1efa71, run 50428060906) | c6bacdce | `docs/captures/fix-the-shit-7/m1/m1_board.jpg`, gate `EP2_M1_QUAD_POSTURE` 14 |
+| M2 | LIVE (master ce1efa71, run 50428060906) | f94befb5 | `docs/captures/fix-the-shit-7/m2/m2_board.jpg`, gate `EP2_M2_SHOULDER` 4 |
+| M3 | LIVE (master ce1efa71, run 50428060906) | c676670c | `docs/captures/fix-the-shit-7/m3/m3_board.jpg`, gate `EP2_RIDGE_WINCHESTERS` 9 |
+| M4 | LIVE (master ce1efa71, run 50428060906) | 8f8551de | `docs/captures/fix-the-shit-7/m4/m4_board.jpg`, gate `EP2_M4_REMOUNT` 4 |
+| M5 | LIVE (master ce1efa71, run 50428060906; horse was L10, live) | b52f3c85 | `docs/captures/fix-the-shit-7/m5/m5_board.jpg`, gate `EP2_M5_SOLID_BODIES` 62 |
+| M6 | LIVE (master ce1efa71, run 50428060906) | 34b6ee49 | `docs/captures/fix-the-shit-7/m6/m6_board.jpg`, gate `EP2_M6_CART_MOVE` 18 |
+| M7 | LIVE (master ce1efa71, run 50428060906) | ec39447c + 2bed3b31 (CI fix) | `docs/captures/fix-the-shit-7/m7/m7_board.jpg`, gate `EP2_M7_OAK_READ` 24 |
+| M8 | LIVE (master ce1efa71, run 50428060906) | f7a63808 | `docs/captures/fix-the-shit-7/m8/m8_board.jpg`, gate `EP2_M8_GATE_TALK` 11 |
