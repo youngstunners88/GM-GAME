@@ -9,6 +9,16 @@
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 G="${GODOT_BIN:-.godot-cache/Godot_v4.3-stable_linux.x86_64}"
+
+# gm-godot-single-thread-import: avoid Godot 4.3 threaded --import heap corruption (SIGABRT/double free)
+if ! grep -q '^import/use_multiple_threads=' project.godot 2>/dev/null; then
+  if grep -q '^\[editor\]' project.godot 2>/dev/null; then
+    sed -i '/^\[editor\]/a import/use_multiple_threads=false' project.godot
+  else
+    printf '\n[editor]\n\nimport/use_multiple_threads=false\n' >> project.godot
+  fi
+fi
+
 [ -x "$G" ] || { echo "✗ pinned Godot 4.3 missing ($G): run scripts/bootstrap-godot.sh"; exit 2; }
 # One Godot at a time on this 7 GB box: offloaded-packet verifies (.farm/verify.sh) take the same lock.
 exec 9>/tmp/gm-godot.lock
