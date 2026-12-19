@@ -6,7 +6,7 @@ extends Node
 ##  3. They carry it together: BOTH hands each on their end's bail bar (palm centre within 2 cm, the spatial-fit measure), at one pace.
 ##  4. G4 (FIX THE SHIT 2, founder 2026-12-09, replaces F10's "THEN they speak"): they speak AS THEY TAKE HOLD - Rich's first word within
 ##     0.3 s of every palm landing on the bars, Utah after Rich, both while the crate is in their hands; then they let go and face Lil Blunt.
-##  5. Rich's walk is not spastic: no bone jumps past the F4 per-frame ceilings, no root snap.
+##  5. Rich's walk has no root snap; both replacement rigs keep their upper arms and forearms inside the F4 limits.
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
 const BONES := ["Hips", "Spine2", "Head", "LeftHand", "RightHand"]
@@ -14,7 +14,12 @@ const CEIL_DEG := {"Hips": 6.0, "Spine2": 8.0, "Head": 12.0, "LeftHand": 20.0, "
 const CEIL_CM := {"Hips": 4.0, "Spine2": 5.0, "Head": 6.0, "LeftHand": 10.0, "RightHand": 10.0}
 const MAX_YAW_DEG := 9.0
 const FACE_TOL_DEG := 25.0
+const ARM_LIMITS := {"LeftArm": [15.0, 4.0], "RightArm": [15.0, 4.0], "LeftForeArm": [20.0, 10.0], "RightForeArm": [20.0, 10.0]}
 var failures: int = 0
+var previous_arms: Dictionary = {}
+var upper_peaks: Dictionary = {}
+var upper_samples: Dictionary = {}
+
 
 
 func check(label: String, ok: bool, detail: String = "") -> void:
@@ -147,6 +152,8 @@ func _ready() -> void:
 				prev_bones[b] = xf
 			yaw_worst = maxf(yaw_worst, absf(rad_to_deg(angle_difference(prev_yaw, rich.rotation.y))))
 			prev_yaw = rich.rotation.y
+		_record_arms("Rich", rich, sk, tap, c, t)
+		_record_arms("Utah", utah, usk, utap, c, t)
 		if c.get_beat_name() == "DONE":
 			break
 	check("they wait side by side at the crane (within 2 m, %d frames)" % waited, waited > 30 and together_worst <= 2.0, "%.2f m apart" % together_worst)
@@ -169,7 +176,40 @@ func _ready() -> void:
 	check("Rich's walk on the dock is not spastic: every bone under the F4 per-frame ceilings", spastic.is_empty(), str(spastic) if not spastic.is_empty() else str(jump_deg))
 	check("...and his body never whips round (root yaw <= %d deg a frame)" % int(MAX_YAW_DEG), yaw_worst <= MAX_YAW_DEG, "%.1f deg" % yaw_worst)
 	check("the beat completes (the Shipment is in, the run moves on)", c.get_beat_name() == "DONE" and c.crate_collected(), c.get_beat_name())
+	check("the test sampled all eight arm bones", upper_peaks.size() == 8, str(upper_peaks.keys()))
+	for key in upper_peaks:
+		var b: String = str(key).get_slice(" ", 1)
+		var p: Array = upper_peaks[key]
+		var lim: Array = ARM_LIMITS[b]
+		check("dock arms: " + key, p[0] <= lim[0] and p[1] <= lim[1] and int(upper_samples[key]) > 150, "%.2f deg (%s), %.2f cm (%s), %d frames" % [p[0], p[2], p[1], p[3], upper_samples[key]])
 	_end()
+
+
+func _record_arms(label: String, folk: Ep2TownFolk, bone_rig: Skeleton3D, bone_tap: Ep2SpatialTap, c: RiverCoverChamber, t: float) -> void:
+	if not folk.visible or bone_tap.captures <= 0:
+		return
+	var inv := bone_tap.skeleton_at_capture.affine_inverse()
+	var unit := bone_rig.global_basis.get_scale().y
+	for b in ARM_LIMITS:
+		var id := SOLVE._find(bone_rig, b)
+		if id < 0:
+			continue
+		var key: String = label + " " + b
+		var now := inv * bone_tap.world(id)
+		if previous_arms.has(key):
+			var prev: Transform3D = previous_arms[key]
+			var deg := rad_to_deg(prev.basis.orthonormalized().get_rotation_quaternion().angle_to(now.basis.orthonormalized().get_rotation_quaternion()))
+			var cm := prev.origin.distance_to(now.origin) * unit * 100.0
+			var p: Array = upper_peaks.get(key, [0.0, 0.0, "", ""])
+			if deg > float(p[0]):
+				p[0] = deg
+				p[2] = "%.2fs %s/%s %s %.3fs walking=%s" % [t, c.rich_state(), c._utah_state, folk.current_clip(), folk.anim_player().current_animation_position, folk.is_walking()]
+			if cm > float(p[1]):
+				p[1] = cm
+				p[3] = "%.2fs %s/%s" % [t, c.rich_state(), c._utah_state]
+			upper_peaks[key] = p
+			upper_samples[key] = int(upper_samples.get(key, 0)) + 1
+		previous_arms[key] = now
 
 
 func _end() -> void:
