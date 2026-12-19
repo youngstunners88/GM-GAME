@@ -71,7 +71,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew; 2026-12-12: runs reached 56-59.6 min before FIX THE SHIT 3 added ~5 min of path gates (lake exits, no forced swap)
+    timeout-minutes: 100  # 2026-12-19: master f2b07cf1 hit 75:00 in the town-autonomy capture (gate step 56 min, +FIX THE SHIT 7 gates), cancelled before butler; 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew; 2026-12-12: runs reached 56-59.6 min before FIX THE SHIT 3 added ~5 min of path gates (lake exits, no forced swap)
     env:
       GODOT_VERSION: "4.3-stable"
 
