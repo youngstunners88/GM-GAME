@@ -3,12 +3,11 @@ extends RefCounted
 const FILE := "ep2_heist_film.ogv"
 const LOCAL := "/tmp/ep2_heist_film.ogv"
 const DEV_REL := "film/ep2_heist_film.ogv"        # the source copy beside the project (desktop / editor runs)
-const SECONDS := 30.0
-## The pose the film's last frame was rendered from (tools/ep2_film/heist_keys/handoff.json), house-local: play resumes here.
-const HANDOFF_EYE := Vector3(-6.4, 0.0, 21.4)
-const HANDOFF_AT := Vector3(-11.0, 1.6, 25.9)
-## The crew's lead man is "bursting out of the door" once he is this far west (house-local x; the side door's wall is x -11).
-const DOOR_X := -10.4
+const SECONDS := 65.1
+## The film starts once he is this far past the hall's front wall (metres): his first step through the doors.
+const STEP_IN := 0.6
+## How long the hall holds still for a film still downloading when he steps in, before the visit plays without it (seconds).
+const WAIT_MAX := 8.0
 
 static var _state: String = ""                    # "", "loading", "ready", "failed"
 
@@ -37,6 +36,11 @@ static func poll() -> void:
 		st = str(JavaScriptBridge.eval("window.__ep2f_state", true))
 	_state = "ready" if st == "ready" and FileAccess.file_exists(LOCAL) else "failed"
 	print("[EP2] heist film ", _state, " (", st, ")")
+
+
+## True while the web download is still on its way (the hall can wait a moment for it).
+static func pending() -> bool:
+	return OS.has_feature("web") and _state == "loading"
 
 
 ## The playable file, or "" when there is none yet (the theft then plays in the engine).

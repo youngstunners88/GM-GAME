@@ -17,6 +17,8 @@ change both together.
   rail       one 1 m bay of brass-capped balustrade (the game repeats it)
   bleacher   one 4 m bay of three-tier side seating
   claim_board, strongbox (banded chest, lid up, bars inside), lamp_post, hitch_rail, paddle, tray, bunting (one 4 m run of pennants)
+  pew        a church pew on the bench footprint (1.9 x 0.6, seat 0.45, the sitter faces +z)
+  pendant_lamp  a hanging oil lamp on a chain (origin at the hook)
 """
 import json
 import math
@@ -180,6 +182,12 @@ def building():
             add("building", "Trim", box((0.16, 0.08, 1.8), (sx * (hw - T - 0.06), 2.66, zc)), 2)
             for dz in (-0.76, 0.76):
                 add("building", "Trim", box((0.06, 1.9, 0.12), (sx * (hw - T - 0.03), 3.6, zc + dz)), 2)
+            # 6-over-6 sash: two muntins up, a muntin across each sash and a deeper meeting rail
+            xm = sx * (hw - 0.11)
+            for dz in (-0.233, 0.233):
+                add("building", "Trim", box((0.05, 1.8, 0.035), (xm, 3.6, zc + dz)), 2)
+            for y, h in ((3.15, 0.035), (3.6, 0.07), (4.05, 0.035)):
+                add("building", "Trim", box((0.05, h, 1.4), (xm, y, zc)), 2)
     # Floor-board seams: shallow dark joints across the hall every 1.1 m (4 mm proud of the slab, well under a footstep).
     for i in range(1, int(D / 1.1)):
         add("building", "DarkWood", box((W - 2 * T - 0.2, 0.004, 0.018), (0, 0.122, z0 + i * 1.1)), 2)
@@ -244,6 +252,25 @@ def stage():
     add("stage", "DarkWood", box((STAGE_X * 2 + 1.2, 0.9, 0.3), (0, 6.5, STAGE_Z0 - 0.2)))
     add("stage", "Brass", box((STAGE_X * 2 + 1.3, 0.06, 0.34), (0, 6.03, STAGE_Z0 - 0.2)), 2)
     add("stage", "Brass", box((STAGE_X * 2 + 1.3, 0.06, 0.34), (0, 6.97, STAGE_Z0 - 0.2)), 2)
+    zf = STAGE_Z0 - 0.2 - 0.15                                         # the header's front face
+    for sx in (-1, 1):
+        x = sx * (STAGE_X + 0.3)
+        add("stage", "DarkWood", fillet(box((0.42, 0.5, 0.42), (x, 0.25, STAGE_Z0 - 0.2)), 0.02))           # plinth
+        add("stage", "Trim", box((0.48, 0.06, 0.48), (x, 0.52, STAGE_Z0 - 0.2)), 2)
+        # a scrolled corbel under the header on the post's inner side
+        cb = prism_xy([(0.0, 0.0), (-0.75, 0.0), (-0.62, -0.12), (-0.35, -0.2), (-0.16, -0.42), (-0.06, -0.72), (0.0, -0.95)], 0.2, -0.1)
+        if sx < 0:
+            cb = rot(cb, 180.0, Vector(0, 1, 0))
+        cb.translate(v(x - sx * 0.12, 6.05, STAGE_Z0 - 0.2))
+        add("stage", "DarkWood", cb)
+        add("stage", "Brass", cyl(0.035, 0.22, (x - sx * 0.62, 5.93, STAGE_Z0 - 0.2), Vector(0, 0, 1)), 2)   # the scroll's boss
+        for xa, xb in ((2.3, 4.6), (4.8, STAGE_X + 0.45)):                 # framed panels each side of the painted sign
+            cx, w = sx * (xa + xb) / 2, xb - xa
+            for y in (6.2, 6.8):
+                add("stage", "Trim", box((w, 0.05, 0.04), (cx, y, zf - 0.02)), 2)
+            for xe in (xa, xb):
+                add("stage", "Trim", box((0.05, 0.65, 0.04), (sx * xe, 6.5, zf - 0.02)), 2)
+            add("stage", "Brass", cyl(0.04, 0.03, (cx, 6.5, zf - 0.02), Vector(0, 0, 1)), 2)
 
 
 def stage_trim():
@@ -336,6 +363,73 @@ def bleacher():
         add("bleacher", "DarkWood", box((0.8, 0.45 * (k + 1), 4.0), (0.8 * k, 0.225 * (k + 1), 0)))   # dark risers: they read against the plank walls
         add("bleacher", "Trim", box((0.84, 0.06, 4.02), (0.8 * k, 0.45 * (k + 1) + 0.03, 0)), 2)
         add("bleacher", "Brass", box((0.02, 0.02, 4.0), (0.8 * k - 0.4, 0.45 * (k + 1) + 0.02, 0)), 2)
+    steps = [(-0.4, 0.0), (-0.4, 0.53)]
+    for k in range(3):
+        steps += [(0.8 * k + 0.4, 0.45 * (k + 1) + 0.08), (0.8 * k + 0.4, 0.45 * (k + 2) + 0.08 if k < 2 else 2.25)]
+    steps += [(2.0, 2.25), (2.0, 0.0)]
+    for z in (-1.97, 1.97):                                             # stepped cheek boards at both ends of the bay
+        add("bleacher", "DarkWood", prism_xy(steps, 0.05, z - 0.025))
+        add("bleacher", "Trim", cyl(0.045, 0.07, (-0.37, 0.56, z), Vector(0, 0, 1)), 2)
+    add("bleacher", "DarkWood", box((0.06, 0.85, 3.9), (1.96, 1.83, 0)))                # the top tier's back
+    add("bleacher", "Trim", fillet(box((0.12, 0.07, 3.94), (1.95, 2.28, 0)), 0.02))
+    for zc in (-1.3, 0.0, 1.3):
+        for y in (1.48, 2.18):
+            add("bleacher", "Trim", box((0.03, 0.04, 1.05), (1.92, y, zc)), 2)
+        for dz in (-0.52, 0.52):
+            add("bleacher", "Trim", box((0.03, 0.74, 0.04), (1.92, 1.83, zc + dz)), 2)
+
+
+def prism_zy(points, depth, x0=0.0):
+    """A profile in the (z, y) plane, `depth` thick along +x from x0."""
+    pts = [v(x0, y, z) for z, y in points]
+    pts.append(pts[0])
+    return Part.Face(Part.makePolygon(pts)).extrude(v(depth, 0, 0))
+
+
+def pew():
+    """A church pew on the bench footprint (1.9 x 0.6, seat 0.45, the sitter faces +z): seat, raked panelled back, scrolled ends."""
+    L = 1.9
+    add("pew", "DarkWood", fillet(box((L - 0.1, 0.06, 0.44), (0, 0.42, 0.0)), 0.015))
+    add("pew", "DarkWood", cyl(0.032, L - 0.1, (0, 0.425, 0.22), Vector(1, 0, 0)), 2)          # the seat's rounded nose
+    back = box((L - 0.1, 0.52, 0.04), (0, 0.0, 0.0))
+    back = rot(back, -10.0, Vector(1, 0, 0))
+    back.translate(v(0, 0.73, -0.24))
+    add("pew", "DarkWood", back)
+    rail = rot(fillet(box((L - 0.06, 0.06, 0.1), (0, 0, 0)), 0.02), -10.0, Vector(1, 0, 0))
+    rail.translate(v(0, 1.0, -0.285))
+    add("pew", "Trim", rail)
+    for xc in (-0.6, 0.0, 0.6):                                         # three raised panels on the back's rear face (seen from behind)
+        for side in (-1, 1):
+            pnl = rot(box((0.5, 0.36, 0.015), (0, 0, 0)), -10.0, Vector(1, 0, 0))
+            pnl.translate(v(xc, 0.74, -0.24 + side * 0.03))
+            add("pew", "Trim", pnl, 2)
+    add("pew", "DarkWood", box((L - 0.1, 0.12, 0.03), (0, 0.33, -0.18)), 2)                   # the apron under the seat
+    prof = [(-0.29, 0.0), (0.27, 0.0), (0.27, 0.62), (0.22, 0.68), (0.08, 0.66), (-0.08, 0.72), (-0.2, 0.9), (-0.25, 1.04),
+            (-0.32, 1.07), (-0.34, 0.98)]
+    for sx in (-1, 1):
+        add("pew", "DarkWood", prism_zy(prof, 0.055, sx * (L / 2) - 0.0275))
+        add("pew", "Trim", fillet(box((0.075, 0.05, 0.36), (sx * L / 2, 0.665, 0.08)), 0.015), 2)   # armrest cap
+        add("pew", "Brass", cyl(0.03, 0.07, (sx * L / 2, 0.98, -0.26), Vector(1, 0, 0)), 2)      # the scroll's boss
+        add("pew", "Trim", prism_zy([(-0.2, 0.1), (0.18, 0.1), (0.18, 0.5), (-0.2, 0.5)], 0.012, sx * (L / 2 + 0.0275) - (0.012 if sx < 0 else 0.0)), 2)
+
+
+def pendant_lamp():
+    """A hanging oil lamp (origin at the hook, hangs down -y): chain, brass smoke bell, shade, font, chimney and flame. 1.9 m drop."""
+    n = 11
+    for i in range(n):                                                  # links, each a quarter turn from the last
+        y = -0.07 - i * 0.14
+        link = Part.makeTorus(0.05, 0.007, v(0, 0, 0), v(1, 0, 0) if i % 2 == 0 else v(0, 0, 1))
+        link.translate(v(0, y, 0))
+        add("pendant_lamp", "Iron", link, 2)
+    y0 = -0.02 - n * 0.14
+    add("pendant_lamp", "Brass", turned([(0.0, 0.02), (0.05, 0.05), (0.12, 0.12), (0.16, 0.13)], v(0, y0 - 0.16, 0)), 2)      # smoke bell
+    add("pendant_lamp", "Brass", cyl(0.012, 0.18, (0, y0 - 0.25, 0)), 2)
+    add("pendant_lamp", "Brass", turned([(0.0, 0.33), (0.02, 0.33), (0.2, 0.07), (0.23, 0.06)], v(0, y0 - 0.56, 0)), 1)       # the shade
+    add("pendant_lamp", "Brass", Part.makeTorus(0.33, 0.012, v(0, y0 - 0.56, 0), v(0, 1, 0)), 2)
+    add("pendant_lamp", "LampGlass", turned([(0.0, 0.05), (0.06, 0.07), (0.16, 0.05), (0.3, 0.035)], v(0, y0 - 0.66, 0)), 2)   # chimney
+    add("pendant_lamp", "Flame", turned([(0.0, 0.0), (0.03, 0.02), (0.07, 0.014), (0.1, 0.0)], v(0, y0 - 0.62, 0)), 2)
+    add("pendant_lamp", "Brass", turned([(0.0, 0.03), (0.04, 0.09), (0.1, 0.11), (0.15, 0.06), (0.17, 0.05)], v(0, y0 - 0.84, 0)), 1)   # font
+    add("pendant_lamp", "Brass", turned([(0.0, 0.0), (0.04, 0.035), (0.06, 0.03)], v(0, y0 - 0.9, 0)), 2)                    # finial
 
 
 def claim_board():
@@ -405,7 +499,8 @@ def bunting():
 
 BUILDERS = [("building", building), ("stage", stage), ("stage_trim", stage_trim), ("sconce", sconce), ("check_desk", check_desk),
             ("instruments", instruments), ("lectern", lectern), ("rail", rail), ("bleacher", bleacher), ("claim_board", claim_board),
-            ("strongbox", strongbox), ("lamp_post", lamp_post), ("hitch_rail", hitch_rail), ("paddle", paddle), ("tray", tray), ("bunting", bunting)]
+            ("strongbox", strongbox), ("lamp_post", lamp_post), ("hitch_rail", hitch_rail), ("paddle", paddle), ("tray", tray), ("bunting", bunting),
+            ("pew", pew), ("pendant_lamp", pendant_lamp)]
 failed = {}
 for name, fn in BUILDERS:
     try:

@@ -1,10 +1,13 @@
 extends Node
-## New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a Seedance 2.5 film, play resuming on its last frame.
-## Headless the film itself never plays (no decoder clock to wait on; Ep2HeistFilm.path() is ""), so this gate proves the HANDOFF:
-##   * the film's spec, keyframes and file agree (five shots, 30 s, the last shot ending on the in-engine handoff frame, <= 6 MB);
-##   * when the film is done the hall is brought to the moment Hammer's lead man is at the side door, the player stands on the last
-##     frame's spot looking at it, he has control again, and the in-engine getaway (surrey, crew, loot) carries on from there.
+## The auction heist film and the world it leaves behind.
+## Headless the film never plays (Ep2HeistFilm.path() is ""), so this gate stages what the film's start and end do on the real player:
+##   * the film is in the tree, ~65 s, small enough to stream, and starts on his first step through the hall's doors;
+##   * the hall matches the film's last frame: the pot gone, Renegade wounded where the film shot him, the crowd cowering, the hall
+##     shot up, the band silent, Hammer's men out front;
+##   * after the film the gang leaves in the two royal carriages: wheels turn with the ground, the team leads, nobody is run through;
+##   * once they are gone the hall goes to its aftermath, and a reset puts everything back.
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
+const DT := 1.0 / 30.0
 var failures: int = 0
 var checks: int = 0
 
@@ -17,34 +20,23 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 
 
 func _ready() -> void:
-	print("-- EP2 HEIST FILM (C12)")
-	_spec()
-	await _handoff()
+	print("-- EP2 HEIST FILM")
+	_file()
+	await _flow()
 	print("EP2_HEIST_FILM: %d checks, %d failed" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
 
 
-func _spec() -> void:
-	var film: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/ep2_film/heist_film.json"))
-	var shots: Array = film.get("shots", [])
-	var total: int = 0
-	for s in shots:
-		total += int(s["duration"])
-	var last: Array = shots[shots.size() - 1]["images"] if not shots.is_empty() else []
-	check("the approved shot list: five shots, 30 s, the last one ending on the in-engine handoff frame",
-		shots.size() == 5 and total == 30 and last.size() == 2 and str(last[1]).ends_with("kf5_handoff.png"), "%d shots, %d s" % [shots.size(), total])
-	var hand: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tools/ep2_film/heist_keys/handoff.json"))
-	var eye: Array = hand.get("eye_house", [])
-	check("the game resumes from the pose the last frame was rendered from (heist_keys/handoff.json)", eye.size() == 3
-		and Vector3(eye[0], eye[1], eye[2]).distance_to(Ep2HeistFilm.HANDOFF_EYE) < 0.01, str(eye))
+func _file() -> void:
 	var dev: String = ProjectSettings.globalize_path("res://").path_join(Ep2HeistFilm.DEV_REL)
 	var size: int = FileAccess.get_file_as_bytes(dev).size() if FileAccess.file_exists(dev) else 0
-	check("the film is in the tree (film/, shipped next to the game by CI) and small enough to stream (<= 6 MB)", size > 500000 and size <= 6 * 1024 * 1024,
-		"%d bytes" % size)
-	check("headless gates never wait on the film (the theft runs in the engine)", Ep2HeistFilm.path() == "")
+	check("the film is in the tree (film/, shipped next to the game by CI) and small enough to stream (<= 12 MB)",
+		size > 2000000 and size <= 12 * 1024 * 1024, "%d bytes" % size)
+	check("the film runs its full length (~65 s)", absf(Ep2HeistFilm.SECONDS - 65.1) < 0.5, str(Ep2HeistFilm.SECONDS))
+	check("headless gates never wait on the film", Ep2HeistFilm.path() == "")
 
 
-func _handoff() -> void:
+func _flow() -> void:
 	var road: Node = ROAD.instantiate()
 	road.handoff = {"road_mounted": false}
 	add_child(road)
@@ -54,40 +46,69 @@ func _handoff() -> void:
 	road.set_process(false)
 	road._claim_done = true
 	road._spooked = true
-	road._player_pos = road.from_house(Vector3(1.5, 0, 12.0))
+	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
 	var guard: int = 0
 	while (road.house() == null or not road.house().built) and guard < 4000:
-		road.step(1.0 / 30.0)
+		road.step(DT)
 		guard += 1
 	var house: Node = road.house()
 	if house == null or house.heist == null:
 		check("the hall and the heist are built (streamed extras present)", false)
 		return
-	for i in 60:
-		road.step(1.0 / 30.0)
-	house._steal(false)
-	road.step(1.0 / 30.0)
-	check("headless, the theft starts with no film on screen and the player keeps control", road._film == null and road.has_player_control())
-	# what the film's `finished` does on the real player
-	road._film_crew = house.find_children("HammerCrew*", "", false, false)
+	for i in 30:
+		road.step(DT)
+	check("outside the doors nothing has started", house.phase == "" and not road.film_played, house.phase)
+	road._player_pos = road.from_house(Vector3(1.5, 0, Ep2AuctionHouse.Z0 + Ep2HeistFilm.STEP_IN + 0.1))
+	road.step(DT)
+	check("his first step through the doors is the film's cue", road.film_played)
+	var men: Array = road.hammer_men()
+	check("Hammer's men stand guard outside (they join the getaway)", men.size() >= 2, str(men.size()))
+	check("the film's world is staged when it starts", house.film_heist(men) and house.phase == "robbed", house.phase)
+	var after: Ep2HeistAftermath = house.aftermath
+	var facts: Dictionary = after.facts()
+	for k in Ep2HeistAftermath.FILM_FACTS:
+		check("film continuity: %s" % k, bool(facts.get(k, false)), Ep2HeistAftermath.FILM_FACTS[k])
+	var ren: Node = house.find_child("Renegade", true, false)
+	check("Renegade carries the film's five bullet wounds", ren != null and Ep2BulletWounds.count(ren) == 5,
+		str(Ep2BulletWounds.count(ren)) if ren != null else "no Renegade")
+	var cowering: int = 0
+	var people: int = 0
+	for f in house._folk:
+		if f == ren or f.has_meta("aboard") or not is_instance_valid(f):
+			continue
+		people += 1
+		if f.has_meta("cowering"):
+			cowering += 1
+	check("the hall's people are still frightened: down and covering", people > 0 and cowering >= people * 0.9, "%d/%d" % [cowering, people])
 	road._on_heist_film_done()
-	check("when the film ends the hall is at its last frame: Hammer's lead man at the side door", road._crew_at_door(),
-		str(road._film_crew.map(func(c): return (c as Node3D).position.x)))
-	var e: Vector3 = road.from_house(Ep2HeistFilm.HANDOFF_EYE)
-	var t: Vector3 = road.from_house(Ep2HeistFilm.HANDOFF_AT)
-	check("...he stands on the last frame's spot, looking where it looked", road._player_pos.distance_to(e) < 0.01
-		and absf(angle_difference(road._look_yaw, atan2(t.x - e.x, t.z - e.z))) < 0.01)
-	var held: Array = road._film_crew.map(func(c): return (c as Node3D).position)
-	for i in 12:                                         # 0.4 s of the 0.8 s fade from black
-		road.step(1.0 / 30.0)
-	var still := true
-	for i in road._film_crew.size():
-		still = still and (road._film_crew[i] as Node3D).position.distance_to(held[i]) < 0.02
-	check("...and the room holds while the black fades, so the picture comes back ON that moment", still)
-	check("...and the getaway runs on in the engine (the crew going out to the surrey)", house.heist.phase in ["out", "ride"], house.heist.phase)
-	var k: int = 0
-	while house.heist.phase == "out" and k < 30 * 40:
-		road.step(1.0 / 30.0)
-		k += 1
-	check("...to the surrey and away: the chase is his to take", house.heist.phase in ["ride", "gone"], "%s after %.1f s" % [house.heist.phase, k / 30.0])
+	check("when the film ends he stands in front of the block with control back", road.has_player_control()
+		and road.to_house(road._player_pos).distance_to(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1)) < 0.05)
+	var getaway: Ep2HeistGetaway = after.getaway
+	check("both royal carriages are the gang's getaway", getaway.carriages.size() == 2, str(getaway.carriages.size()))
+	var starts: Array = getaway.carriages.map(func(c): return (c.rig as Node3D).global_position)
+	var cower_held := true
+	var t: float = 0.0
+	while not getaway.gone and t < 120.0:
+		road.step(DT)
+		t += DT
+		if t < 20.0:
+			for f in house._folk:
+				if is_instance_valid(f) and f.has_meta("cowering") and not f.has_meta("aboard") and f.current_clip() != "hallcower":
+					cower_held = false
+	check("the carriages drive off and are gone", getaway.gone, "%.1f s" % t)
+	var moved := true
+	for i in getaway.carriages.size():
+		moved = moved and (getaway.carriages[i].rig as Node3D).global_position.distance_to(starts[i]) > 40.0 or not (getaway.carriages[i].rig as Node3D).visible
+	check("...a long way down the road, out of sight", moved)
+	check("...wheels roll with the ground (no skating)", getaway.max_slip_deg < 15.0, "%.1f deg" % getaway.max_slip_deg)
+	check("...never through a standing person or him", getaway.min_clearance >= 0.6, "%.2f m" % getaway.min_clearance)
+	check("the crowd keeps cowering while the gang leaves", cower_held)
+	for i in 10:
+		road.step(DT)
+	check("then the hall goes to its aftermath", house.phase in ["after", "left"], house.phase)
+	house.reset()
+	check("a reset clears Renegade's wounds", ren != null and Ep2BulletWounds.count(ren) == 0)
+	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)
+	check("...and the cowering: the people are back where they were", not house._folk.any(func(f): return is_instance_valid(f) and f.has_meta("cowering")))
+	check("...and the royal carriages are parked out front again", getaway.carriages.all(func(c): return (c.rig as Node3D).visible and not c.moving))
 	road.queue_free()

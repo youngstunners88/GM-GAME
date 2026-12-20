@@ -4125,5 +4125,17 @@
     "model_id": "eleven_v4",
     "seconds": 4.005,
     "start_seconds": 0
+  },
+  "auction_heist_sheriff": {
+    "source_hash": "cee74fecbe6f28a064f778a0341126b26688e8e8a5d1c1c060f0ac5da285a29b",
+    "processing_version": 2,
+    "sha256": "942d8779633f799bd4dd86074090971d495a3b7e230c1aa144ba037b17bdc069",
+    "bytes": 12723,
+    "text": "Fetch the Sheriff!",
+    "speaker": "renegade",
+    "voice_id": "X0KF3ROqwE8cLCsWuhs6",
+    "model_id": "eleven_v4",
+    "seconds": 1.771792,
+    "start_seconds": 0
   }
 }

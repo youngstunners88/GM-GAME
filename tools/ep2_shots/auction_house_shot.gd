@@ -262,6 +262,10 @@ func _ready() -> void:
 			print("CONTACT %s max %.1f cm mean %.1f cm" % [key, gaps[key][0] * 100.0, gaps[key][1] / maxf(1, gaps[key][2]) * 100.0])
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("aftermath"):  # the hall as the heist film leaves it, and the gang leaving in the royal carriages
+		await _aftermath(road)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("filmplay"):  # New Fixes C12: the theft film plays in the hall and play resumes on its last frame
 		await _film_play(road)
 		get_tree().quit()
@@ -664,3 +668,75 @@ func _bi(sk: Skeleton3D, n: String) -> int:
 func _model_name(folk: Node) -> String:
 	var m: Node = folk.get("model")
 	return str(m.scene_file_path.get_file().get_basename()) if m != null and m.scene_file_path != "" else str(m.name if m != null else "-")
+
+
+## The heist film's last frame in the engine: the hall from the floor (before and after), Renegade's wounds, the crowd down, the shot-up
+## stage and back wall, then the gang's two royal carriages pulling out, seen from the porch and from the yard.
+func _aftermath(road: Node) -> void:
+	var house: Node = road.house()
+	var vp: SubViewport = get_child(0) as SubViewport
+	var look := func(eye_l: Vector3, at_l: Vector3) -> void:
+		var e: Vector3 = road.from_house(eye_l)
+		var t: Vector3 = road.from_house(at_l)
+		road._player_pos = e
+		road._look_yaw = atan2(t.x - e.x, t.z - e.z)
+		road._look_pitch = atan2(at_l.y - eye_l.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
+	var snap := func(shot_name: String) -> void:
+		for i in 6:
+			road.step(1.0 / 60.0)
+			await get_tree().process_frame
+		vp.get_texture().get_image().save_png("%s/%s.png" % [_out, shot_name])
+		print("SHOT ", shot_name, " phase=", house.phase)
+	road._player_pos = road.from_house(Vector3(0.0, 0, -2.0))
+	for i in 20:
+		road.step(1.0 / 30.0)
+	road.film_played = true                              # the "before" frames: the hall as it stands, no film
+	for row in [["a00_hall_before", Vector3(0.0, 0, 3.4), Vector3(0.0, 2.6, 26.0)], ["a01_seats_before", Vector3(-1.2, 0, 21.0), Vector3(-5.0, 0.8, 13.0)],
+			["a01b_stage_before", Vector3(0.0, 0, 16.0), Vector3(0.0, 2.6, 28.0)],
+			["a01c_pews", Vector3(-1.2, 0, 13.0), Vector3(-5.0, 0.5, 16.0)],
+			["a01d_window_lamps", Vector3(2.0, 0, 11.0), Vector3(10.8, 3.8, 14.0)],
+			["a01e_proscenium", Vector3(-3.0, 0, 18.5), Vector3(-6.6, 5.6, 23.8)],
+			["a01f_bleachers", Vector3(2.0, 0, 9.0), Vector3(9.2, 1.0, 12.5)]]:
+		look.call(row[1], row[2])
+		await snap.call(row[0])
+	house.reset()
+	road.film_played = false
+	look.call(Vector3(0.0, 0, -1.0), Vector3(0.0, 1.6, 10.0))
+	for i in 10:
+		road.step(1.0 / 30.0)
+	look.call(Vector3(0.0, 0, Ep2AuctionHouse.Z0 + 1.0), Vector3(0.0, 1.6, 12.0))
+	road.step(1.0 / 30.0)
+	await snap.call("a02_film_on_first_step")
+	if house.phase == "":
+		house.film_heist(road.hammer_men())
+	road._on_heist_film_done()
+	for i in 45:
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+	var ren_at: Vector3 = Ep2AuctionHouse.RENEGADE_MARK
+	for row in [["a03_resume_view", Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1), ren_at + Vector3(0, 1.45, 0)],
+			["a04_renegade_wounds", ren_at + Vector3(0.1, 0.3, -1.25), ren_at + Vector3(0, 1.3, 0)],
+			["a05_crowd_down_left", Vector3(-0.6, 0, 20.5), Vector3(-5.0, 0.6, 13.0)],
+			["a06_crowd_down_right", Vector3(0.6, 0, 20.5), Vector3(5.0, 0.6, 13.0)],
+			["a07_band_down", Vector3(1.0, 0, 21.5), Vector3(4.2, 1.2, 27.4)],
+			["a08_shot_up_stage", Vector3(0.0, 0, 16.0), Vector3(0.0, 2.6, 28.0)]]:
+		look.call(row[1], row[2])
+		await snap.call(row[0])
+	var getaway: Ep2HeistGetaway = house.aftermath.getaway
+	var t: float = 0.0
+	for row in [[0.4, "a09_boarding_porch", Vector3(3.0, 0, -1.0), Vector3(14.0, 1.6, -14.0)],
+			[3.5, "a10_palace_pulls_out", Vector3(5.0, 0, -3.0), "palace"],
+			[7.0, "a11_past_the_hall", Vector3(8.0, 0, -1.5), "palace"],
+			[11.0, "a12_coach_follows", Vector3(5.0, 0, -6.0), "coach"],
+			[16.0, "a13_both_away", Vector3(13.0, 0, -8.0), "coach"],
+			[24.0, "a14_off_down_the_road", Vector3(26.0, 0, 22.0), "palace"]]:
+		while t < float(row[0]):
+			road._player_pos = road.from_house(row[2])
+			road.step(1.0 / 30.0)
+			t += 1.0 / 30.0
+		var at = row[3]
+		if at is String:
+			var rig: Node3D = getaway.carriages[0 if at == "palace" else 1].rig
+			at = road.to_house(rig.global_position) + Vector3(0, 1.6, 0)
+		look.call(row[2], at)
+		await snap.call(row[1])

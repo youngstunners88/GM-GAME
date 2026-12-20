@@ -37,6 +37,7 @@ var _base_rot: Vector3
 var _aim: HandAim
 ## F13: the palm centre (the hand bone's skinned vertices) in hand-bone space, per side; a gun hand puts THIS on its grip, not the wrist.
 var _palm_c: Dictionary = {}
+var _down: Array = []                # [piece, its playing transform] while set down
 
 
 class HandAim extends SkeletonModifier3D:
@@ -127,6 +128,39 @@ func setup(p_folk: Node3D, p_kind: String, p_instrument: Node3D = null, p_bow: N
 	set_process(true)
 	_process(0.0)
 	return true
+
+
+## Lets go of the instrument: the hands are the clip's again and the instrument (and bow) lie on the boards beside him.
+func set_down() -> void:
+	if _down.size() > 0 or folk == null:
+		return
+	set_process(false)
+	for side in _ik:
+		(_ik[side] as Ep2ArmIK).influence = 0.0
+	if _aim != null:
+		_aim.influence = 0.0
+	var model: Node3D = folk.get("model") as Node3D
+	if model != null:
+		model.rotation = _base_rot
+		model.position.y = 0.0
+	var k: int = 0
+	for piece in [instrument, bow]:
+		if piece == null:
+			continue
+		_down.append([piece, piece.transform])
+		var lie := Basis(Vector3.RIGHT, -PI * 0.5).rotated(Vector3.UP, 0.4 + k * 0.7)
+		piece.transform = Transform3D(lie, Vector3(0.42 + k * 0.18, 0.04 + k * 0.03, 0.45 - k * 0.25))
+		k += 1
+
+
+## Picks the instrument back up (a retry).
+func take_up() -> void:
+	for row in _down:
+		(row[0] as Node3D).transform = row[1]
+	_down.clear()
+	for side in _ik:
+		(_ik[side] as Ep2ArmIK).influence = grip
+	set_process(true)
 
 
 ## Hold this player's own captured clip (looping, started at its own phase). Missing clip: the hall's Idle/Play/Talk stays.

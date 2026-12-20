@@ -28,6 +28,10 @@ const XAUT_CRATE_POS := Vector3(-3.2, STAGE_H, 27.2)
 const XAUT_INTERACT_RANGE := 1.75
 const XAUT_OPEN_COOLDOWN_MS := 1500
 const RAIL_Z := 12.0
+const TIE_BEAM_Y := 7.14                            # underside of the trusses' tie beams (auction_house_cad.py: WALL_H - 0.2 - 0.16)
+const PENDANT_X := 5.2
+const PENDANT_SCALE := 1.4                         # read from the floor like the reference's hanging lamps (3.4 m drop)
+const PENDANT_Z := [9.5, 17.0]                       # under the first two trusses (z0 + 7.5, z0 + 15)
 const RAIL_GAP := 1.6
 const BLEACH := Rect2(8.2, 6.0, 2.6, 12.0)          # x from 8.2 to the wall, z 6..18 (mirrored on the left)
 const RADIUS := 0.35
@@ -145,6 +149,7 @@ var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
 var grand: Node3D
 var heist: Node3D
+var aftermath: Ep2HeistAftermath                    # the hall as the heist film leaves it (film_heist)
 var dress: Node3D                                   # grand_dress.gd once the pack is in
 var oaks: Array = []                                # the gate's landmark oaks (auction_oak.gd)
 var _swell: float = 0.0                             # 1 just after a call or on arrival, decays to 0
@@ -258,6 +263,8 @@ func reset() -> void:
 		renegade.place(RENEGADE_MARK)
 		renegade.face_point(Vector3(0, 0, 10))
 		renegade.hold_clip("Idle")
+	if aftermath != null:
+		aftermath.reset()
 	if heist != null:
 		heist.call("reset")
 	_cue_said = false
@@ -495,11 +502,19 @@ func _furnish_room() -> void:
 		_solid(side * (BLEACH.position.x + BLEACH.size.x * 0.5), BLEACH.position.y + BLEACH.size.y * 0.5, BLEACH.size.x * 0.5, BLEACH.size.y * 0.5)
 		for z in [15.2, 18.6]:
 			for x in [3.6, 6.6]:
-				var bench: Node3D = Ep2KitProps.instance("Twn_Bench")
-				if bench != null:
-					bench.position = Vector3(side * x, 0.12, z)
-					add_child(bench)
+				var pew: Node3D = _kit_piece("Auc_Pew", Vector3(side * x, 0.12, z))
+				if pew == null:
+					pew = Ep2KitProps.instance("Twn_Bench")
+					if pew != null:
+						pew.position = Vector3(side * x, 0.12, z)
+						add_child(pew)
+				if pew != null:
 					_solid(side * x, z, 0.95, 0.3)
+	for z in PENDANT_Z:                                  # oil lamps on chains from the tie beams, over the seats
+		for side in [-1.0, 1.0]:
+			var lamp: Node3D = _kit_piece("Auc_PendantLamp", Vector3(side * PENDANT_X, Ep2AuctionHouse.TIE_BEAM_Y, z))
+			if lamp != null:
+				lamp.scale = Vector3.ONE * PENDANT_SCALE
 	for z in [9.0, 18.5]:
 		var ch: Node3D = Ep2KitProps.instance("Twn_Chandelier")
 		if ch != null:
@@ -588,6 +603,7 @@ func _visitors() -> void:
 		add_child(rig)
 		visitors.append(rig)
 		Ep2CarriageLook.dress(rig)
+		var solids_from: int = _rects.size()
 		var team: Array = VISITOR_TEAM[str(v[0])]
 		var coats: Array = (team[0] as Array).duplicate()
 		if visitors.size() % 2 == 0:
@@ -597,6 +613,7 @@ func _visitors() -> void:
 			_solid(at.x, at.z, 0.45, 1.15)
 		var half: Vector2 = VISITOR_HALF[str(v[0])]
 		_solid(pos.x, pos.z, half.x, half.y)
+		rig.set_meta("solids", _rects.slice(solids_from))
 		if str(v[0]) == "visitor_royal_palace" and not lit:
 			lit = true
 			_light(pos + Vector3(-4.0, 3.5, 0.0), 2.2, 11.0)       # the palace carriage catches the porch lamps' colour
@@ -973,7 +990,7 @@ func _say(text: String, seconds: float) -> void:
 func murmur_target() -> float:
 	if phase == "":
 		return MURMUR_OFF
-	if phase == "flee":
+	if phase == "flee" or phase == "robbed" or (aftermath != null and aftermath.staged):
 		return MURMUR_HUSH
 	if phase == "steal":
 		return MURMUR_BED + MURMUR_SWELL                # the floor erupts: the pot is going
@@ -987,7 +1004,7 @@ func _tick_murmur(delta: float) -> void:
 
 func _set_phase(p: String) -> void:
 	phase = p
-	if p in ["calls", "after"]:
+	if p in ["calls", "after"] and not (aftermath != null and aftermath.staged):
 		_swell = 1.0
 		if grand != null: grand.burst()                                    # arrival, and the room letting go once Jack is out the door
 	_t = 0.0
@@ -1337,6 +1354,8 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 			(f as Ep2TownFolk).step(delta)
 	if heist != null:
 		heist.call("tick", delta)                    # after the steps: seated riders and carried props win over the walk
+	if aftermath != null:
+		aftermath.tick(delta, p)                     # last: the getaway's riders sit where their carriage is now
 	_tick_anim_lod(delta, p, fwd)
 	_tick_exit_cue(delta, p)
 	_tick_back_door(delta, p)
@@ -1407,10 +1426,19 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				jack.visible = false
 				if _gallop.stream != null: _gallop.play()
 				_set_phase("after")
+		"robbed":
+			if aftermath.getaway.gone:
+				_set_phase("after")
 		"after":
 			_side_door.rotation.y = lerpf(_side_door.rotation.y, -0.2, clampf(delta, 0.0, 1.0))
 			var due: int = int(_t / 4.2)
-			if due > _line and _line + 1 < AFTER_LINES.size() and _talk_left <= 0.0:
+			if aftermath != null and aftermath.staged:
+				if due > _line and _line + 1 < Ep2HeistAftermath.AFTER_LINES.size() and _talk_left <= 0.0:
+					_line += 1
+					var said: String = Ep2HeistAftermath.AFTER_LINES[_line]
+					if not (said.begins_with("RENEGADE") and renegade.dead):
+						_say(said, 4.0)
+			elif due > _line and _line + 1 < AFTER_LINES.size() and _talk_left <= 0.0:
 				_line += 1
 				if not (AFTER_LINES[_line].begins_with("RENEGADE") and renegade.dead):
 					_say(AFTER_LINES[_line], 4.0)
@@ -1424,6 +1452,27 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 	# the new rich crowd's ambient chatter runs on the hall's own clock after the scripted lines for the frame
 	if _chatter != null:
 		_chatter.call("tick", delta, p)
+
+
+## The heist film takes the screen the moment he steps in: behind its first frame the room becomes its last (Ep2HeistAftermath).
+## `outside_men`: Hammer's men who stood outside as guards (the road's). False if the visit has already begun.
+func film_heist(outside_men: Array = []) -> bool:
+	if not built or phase != "":
+		return false
+	if aftermath == null:
+		aftermath = Ep2HeistAftermath.new()
+		add_child(aftermath)
+		aftermath.setup(self)
+	jack_entry = "in"
+	_set_phase("robbed")
+	aftermath.stage(outside_men)
+	return true
+
+
+## The film is over: the gang's carriages leave (they were boarding as it ended).
+func film_done() -> void:
+	if aftermath != null:
+		aftermath.release()
 
 
 ## F11: Jack comes in by the side door: the door swings open, he walks in along the wall to his mark under the claim board.
@@ -1598,8 +1647,8 @@ func _tick_reactions(delta: float) -> void:
 
 
 func _tick_servers(delta: float) -> void:
-	if phase in ["steal", "flee"]:
-		return                                          # they stand where the robbery caught them
+	if phase in ["steal", "flee", "robbed"] or (aftermath != null and aftermath.staged):
+		return                                          # they stand (or crouch) where the robbery caught them
 	for s in _servers:
 		var f: Ep2TownFolk = s[0]
 		if f.dead:

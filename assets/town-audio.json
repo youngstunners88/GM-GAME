@@ -2140,6 +2140,21 @@
     "rate": 16000,
     "q": 1
    }
+  },
+  {
+   "id": "auction_heist_sheriff",
+   "speaker": "renegade",
+   "text": "Fetch the Sheriff!"
+  },
+  {
+   "id": "auction_heist_wound",
+   "speaker": "renegade",
+   "text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!"
+  },
+  {
+   "id": "auction_heist_drive",
+   "speaker": "jack_hammer",
+   "text": "Drive!"
   }
  ],
  "greetings": {

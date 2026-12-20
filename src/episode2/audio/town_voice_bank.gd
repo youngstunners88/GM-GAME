@@ -2369,6 +2369,30 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/auction_widow_08.ogg"
+	},
+	"auction_heist_sheriff": {
+		"speaker": "renegade",
+		"text": "Fetch the Sheriff!",
+		"seconds": 1.771792,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/auction_heist_sheriff.ogg"
+	},
+	"auction_heist_wound": {
+		"speaker": "renegade",
+		"text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/auction_heist_wound.ogg"
+	},
+	"auction_heist_drive": {
+		"speaker": "jack_hammer",
+		"text": "Drive!",
+		"seconds": 0,
+		"start_seconds": 0,
+		"ready": false,
+		"path": "res://src/episode2/extras/audio/town/auction_heist_drive.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

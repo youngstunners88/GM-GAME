@@ -151,11 +151,12 @@ func tick(delta: float, player_pos: Vector3) -> void:
 		return
 	var phase: String = str(house.get("phase")) if house.get("phase") != null else ""
 	_talk_left_now = float(house.get("_talk_left")) if house.get("_talk_left") != null else 0.0
-	var allowed: bool = phase in ALLOWED_PHASES
+	var robbed: bool = house.get("aftermath") != null and bool((house.get("aftermath") as Node).get("staged"))
+	var allowed: bool = phase in ALLOWED_PHASES and not robbed
 	var player_in: bool = house.has_method("inside") and bool(house.call("inside", player_pos)) and player_pos.z > Ep2AuctionHouse.Z0 + 1.0
 	if not allowed or not player_in:
 		# panic phases own the crowd's pose (Alert, facing Jack): never fight _flee/_set_phase
-		_cancel_active(not (phase in ["steal", "flee", "left"]))
+		_cancel_active(not (phase in ["steal", "flee", "left"]) and not robbed)
 		return
 	if not _active.is_empty():
 		_tick_active(player_pos)
