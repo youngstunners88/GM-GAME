@@ -1,9 +1,4 @@
 extends Node3D
-## THE GENERAL STORE'S JAM (founder 2026-11-25, PROMPT_EPISODE2_STOCKPILE_CAD_WHEELBARROW_RIG_STOREFRONT_STATS_2026-11-25 section 7): the
-## storefront woman behind Bldg_A's counter sells one good, jars of jam. A little stepped pine rack on the counter's free end (between
-## the wrapping-paper roll and the candy jars of the kit's Gen_Counter, tools/ep2_blender/build_town_kit.py) holds labelled jars:
-## blackberry and peach preserves, gingham cloth tied over each lid, a paper label round each, and a painted card "HOMEMADE JAM".
-## Built from primitives here (shared meshes and materials, no pack bytes). Untyped (no class_name): gold_town.gd preloads it.
 const PIECE := "Bldg_A"
 const COUNTER := Vector3(1.2, 0.0, -4.0)          # Gen_Counter's spot in the shop (Ep2GoldTown.WALKIN_SHOPS / ROOM_DETAIL)
 const TOP_Y := 1.04                                # the counter's trim top (build_town_kit.py: box 1.01 + 0.03)

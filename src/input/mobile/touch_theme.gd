@@ -1,12 +1,5 @@
 class_name TouchTheme
 extends Resource
-## Look of the on-screen touch controls: tints, opacities, stroke widths.
-##
-## A plain Resource (not a Godot `Theme`) because the controls draw themselves
-## with vector primitives and only need a handful of named numbers and colours.
-## Swap the resource to re-skin all controls per biome without touching layouts
-## or input logic (`MobileLayoutManager.apply_theme`). The default instance is
-## `themes/smoke_realm_touch_theme.tres`.
 
 ## Resting opacity: quiet enough to read the platforming through it.
 @export_range(0.05, 0.6, 0.01) var idle_alpha: float = 0.30
@@ -23,8 +16,6 @@ extends Resource
 @export var label_size_dp: float = 11.0
 
 @export_group("Role tints")
-## Smoke Realm green for movement, cyan for jump, coral for attack, violet dash,
-## amber run, gold grab: the same accents the old overlay used.
 @export var tint_stick: Color = Color(0.55, 0.95, 0.66)
 @export var tint_jump: Color = Color(0.42, 0.85, 1.0)
 @export var tint_attack: Color = Color(1.0, 0.48, 0.44)

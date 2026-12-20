@@ -1,12 +1,5 @@
 class_name Ep2SwingDoor
 extends Node3D
-## A DOORWAY'S LEAVES THAT SWING FOR WHOEVER GOES THROUGH (ep2-world-common-sense, founder 2026-11-05: "saloon doors don't swing;
-## characters walk straight through them"). The one shared door behaviour for the town: the room passes in every body near the doorway
-## each tick (Lil Blunt, the townspeople, the story cast) and each leaf is pushed open away from the side the walker came from, held
-## open while he is in the doorway, then let go to swing back on its spring hinge - a batwing's few diminishing swings - and settle shut.
-##
-## The frame is the building's: x along the front, +z out of the door into the street, the leaves hinged at x = +/- half_w on the front
-## plane. Pure logic plus two plain meshes; `step()` is driven by the room so a headless gate can walk people through it.
 
 const OPEN_MAX := 1.45           # rad: a leaf pushed fully open stands nearly square to the wall
 const REACH := 1.05              # m either side of the door plane where a walker starts pushing the leaf

@@ -1,18 +1,5 @@
 class_name Ep2TownBridge
 extends RefCounted
-## INFERNO'S ROAD TO BLONDIE'S AND HIS BRIDGE (New Fixes C5, founder 2026-11-29: "Inferno arrives through the Reserve. What the fuck he
-## must drive around it. I'm assuming that he is also driving through it to go to Blondie. He must drive over a bridge that crosses the
-## river and railway and the bridge must be on the map.")
-##
-## The old road ran (16, 1478) -> (70, 1500): straight across the Reserve's plinth (x 34.1..41.9, z 1481.1..1489.9). The road now leaves
-## the street between the church and the Reserve (x 16), runs BEHIND both (z 1496, the walkable town ends at z 1495), and turns south
-## onto a timber trestle at x 96 that climbs over the river (z 1511..1533) to a deck 6 m above the rails (z 1546) and comes down beyond
-## them, clear of Fort Knox's hill (its foot reaches x 80). Blondie's lies on down that road. One road for both legs: the drop-off
-## ride-off out of the woods room (WoodsQuadChamber) and the ride back in and out again in the town (GoldTownChamber).
-##
-## The bridge is a kit (tools/ep2_cad/bridge_cad.py -> tools/ep2_blender/build_bridge.py -> extras/town/bridge_kit.glb, streamed): a 4 m
-## deck bay, trestle bents 2 / 4 / 7 m tall, an 8 m girder bay over the rails, a stone abutment. build() instances them along the deck
-## profile below, so the drawn deck and the road's heights are one function (deck_y) and the quad's wheels sit on the planks.
 
 const KIT := "res://src/episode2/extras/town/bridge_kit.glb"
 const X := 96.0                       # the crossing's centre line

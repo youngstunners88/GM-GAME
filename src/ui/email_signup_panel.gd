@@ -1,9 +1,4 @@
 extends CanvasLayer
-## First-play optional email capture (Movie Layer — AgentMail marketing engine).
-## Shown ONCE before the first run: an optional email field + explicit consent
-## checkbox. Skipping is always one click and never asked again. Submitting
-## calls the backend (/email/signup) which validates, stores, and fires the
-## welcome sequence. See AGENTMAIL_SETUP.md for the full flow + compliance.
 
 signal closed
 
@@ -27,10 +22,6 @@ func _ready() -> void:
 	_skip.pressed.connect(_on_skip)
 	_email.grab_focus()
 
-## Keyboard path (UI rule: keyboard AND mouse): Escape skips the prompt.
-## _input (not _unhandled_input): the focused LineEdit consumes Escape as
-## "release focus" before it would ever reach _unhandled_input, which left
-## keyboard users (and the automated verify gate) stuck on the panel.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

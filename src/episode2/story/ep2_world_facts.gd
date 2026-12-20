@@ -1,9 +1,5 @@
 class_name Ep2WorldFacts
 extends RefCounted
-## WHAT THE PEOPLE IN THE WORLD KNOW (founder 2026-11-04: "give characters in the game intelligence to understand what changes may occur in their
-## reality and can act accordingly so that they are not simply bots that dont know if it's day or night"; skill ep2-npc-reality-awareness).
-## One read-only picture of the moment, built from the state the game already keeps, and one table saying which lines only make sense in which
-## reality. A character chooses from what is true right now; a line that contradicts it is never played, whichever room or save it came from.
 
 ## line id -> what must be true for it to be said. Every key is a fact from now(). A line not listed here is safe in any reality.
 const LINE_NEEDS: Dictionary = {

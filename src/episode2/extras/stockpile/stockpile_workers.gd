@@ -20,10 +20,6 @@ const TIP_HOLD := 3.0
 const RESERVE_REACH := 1.9
 const RESERVE_LINE := "THE RESERVE. Stone and iron, sealed shut - what the town puts by is kept back here until it is needed."
 
-## The wheelbarrow loop in the Stockpile's frame (x along the front, +z out into the yard; the back-lot miners are at x ~ -24..-30).
-## Loaded from the ore pile (A) up the near lane to the yard (E, tipped there), back by the outer lane. Checked against every wall,
-## blocker and worker by tests/ep2_stockpile_test.
-## The U-turn is on the yard's west side: the fallen rail lies east of it, the fire pit south of the near lane.
 const LOOP_LOCAL: Array = [Vector2(-23.6, 4.2), Vector2(-16.0, 5.8), Vector2(-8.0, 5.8), Vector2(-4.4, 5.8), Vector2(-3.8, 7.0),
 	Vector2(-6.0, 8.4), Vector2(-16.0, 8.4), Vector2(-23.0, 6.6)]
 const LOAD_AT := 0
@@ -325,10 +321,6 @@ func _place_barrow(w: Worker, follow: bool) -> void:
 		w.load_node.visible = w.loaded
 
 
-## Each hand takes the grip on ITS OWN side of him (founder 2026-11-25, "the wheelbarrow workers' arms are folded"): the kit's
-## Grip_L / Grip_R are named from the barrow's front, so taken by name the left hand reached for the right grip and the forearms crossed
-## in front of his belly (tools/ep2_shots/arm_fold_probe: hands 7 cm apart, a forearm 9 cm through the other, 393 of 451 frames).
-## Decided by geometry - which grip lies further toward his left shoulder - so a renamed or mirrored barrow cannot cross them again.
 func _grips_by_side(w: Worker) -> Dictionary:
 	if w.grips.size() != 2 or w.grips[0] == null or w.grips[1] == null:
 		return {}

@@ -1,10 +1,4 @@
 extends Area2D
-## Interaction zone that fronts the video shrine in a study room.
-##
-## Press "interact" inside the zone and the room opens its video overlay (which
-## shell-opens the official X post and gates the DONE button on a minimum watch
-## time). Nothing is downloaded, embedded or proxied here.
-## `room` may be null — the zone is inspectable in isolation by tests.
 
 ## The StudyRoom that owns this zone.
 var room: Node = null

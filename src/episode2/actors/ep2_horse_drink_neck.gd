@@ -1,9 +1,5 @@
 class_name Ep2HorseDrinkNeck
 extends SkeletonModifier3D
-## The drinking horse's muzzle ON the water (founder 2026-11-29 B8). The graze clip lowers the head to the grass under the forefeet; with the
-## forefeet standing in the shallows that would put the muzzle under water (or, on the bank, over it). This turns the neck about the horse's
-## own side axis, after the clip, until the muzzle tip is at `target_y` (world): the surface. Runs only while `weight` > 0.
-## Bones of the town horse rig (horse.glb): neck1 -> neck2 -> head; the muzzle is MUZZLE_M along the head bone's own +Y (toward its tail).
 
 const MUZZLE_M := 0.40
 var weight: float = 0.0

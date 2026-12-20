@@ -5,7 +5,6 @@ extends CharacterBody2D
 ## top-down RPG zone.
 
 const SPEED: float = 235.0
-## Lil Blunt reads bigger against the map props (founder 2026-09-30).
 const PLAYER_H: float = 104.0
 const ART_PATH: String = "res://src/assets/sprites/sprite_lil-blunt_cowboy.png"
 

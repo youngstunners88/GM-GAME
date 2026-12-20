@@ -1,19 +1,5 @@
 class_name Ep2SpatialFit
 extends RefCounted
-## Spatial-fit proof (founder 2026-11-29: "Create a skill that prevents you from making these stupid spatial mistakes").
-## ONE implementation of the four measurements every Episode 2 placement must pass, shared by the headless gate
-## (tests/ep2_spatial_fit_test.gd), the shot tools and the browser beacon (window.__gm.spatial via harness_hooks.gd).
-## Skill: .claude/skills/ep2-spatial-fit-proof/SKILL.md.
-##
-## Every number is in centimetres and every check MEASURES; nothing is eyeballed:
-##   containment      actor body box inside an enclosure box (lift cage, seat, saddle, doorway): overflow per axis
-##   ground_contact   lowest foot/hoof sole (or a lying torso) vs the floor straight below: signed gap
-##   interpenetration two actors' body capsules: overlap depth (0 = touching at most)
-##   hand_contact     a hand bone vs the grip marker it is meant to hold: distance
-##
-## Bones are read through bone_world(), which uses the pose cached by an Ep2SpatialTap on skeleton_updated when one is
-## attached (Godot 4.3 restores modifier poses after the pass, so a bone read later shows the UNMODIFIED pose: IK hands
-## look like they are somewhere else). attach_tap() adds one; without it the current bone pose is used.
 
 ## Default tolerances (cm). Callers may pass their own.
 const GROUND_TOL_CM := 3.0
@@ -542,10 +528,6 @@ static func skin_records(actor: Node, bone_name: String, min_w: float = 0.5) -> 
 	return out
 
 
-## How far the skin is torn on the pose drawn now: the most any triangle edge has GROWN (cm) over its length on the REST pose (both
-## deformed on the CPU like skinned_points). A hand fused to a thigh pulled up to a bar reads 60-80 cm (a web); a hand left half on
-## the hips tears by tens of cm; a clean bend stretches its crease a few cm. `only_bones` (optional): count only edges touching a vertex
-## weighted > 0.3 to one of these bones (the arms an IK hold moves), so a stretch the clip puts elsewhere neither hides nor fakes them.
 static func skin_stretch_cm(actor: Node, only_bones: PackedStringArray = PackedStringArray()) -> float:
 	var sk: Skeleton3D = skeleton_of(actor)
 	if sk == null:

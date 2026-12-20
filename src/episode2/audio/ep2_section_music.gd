@@ -1,10 +1,5 @@
 class_name Ep2SectionMusic
 extends RefCounted
-## One rule for every section change on the lift -> wood -> quad -> town -> trail run, and on the way back (founder 2026-11-29, a
-## second time: "music must slowly fade the new track in while the previous track slowly fades out ... no hard cuts").
-## The lift's song and Deep Mining 3 used to start through AudioManager.play_room_music, which drops the old song in 0.45 s and
-## fades the new one up: a cut. A new bed now always arrives through AudioManager.crossfade_music - equal power, one loudness the whole
-## way, the speech duck kept - over SECTION_FADE seconds. The same bed already playing is left alone (a revisit never restarts it).
 
 const SECTION_FADE := 6.0
 

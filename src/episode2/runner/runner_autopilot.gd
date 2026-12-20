@@ -1,13 +1,5 @@
 class_name RunnerAutopilot
 extends RefCounted
-## Episode 2 runner AUTOPILOT — plays a leg with human-like lookahead.
-##
-## One implementation, two users:
-##   - tests/ep2_runner_carts_test.gd proves every leg is SOLVABLE at speed with
-##     cart attrition (reach the chamber with zero hits) and has teeth.
-##   - ?ep2bot=1 on the web build (ep2_entry.gd, TEST-ONLY) lets a browser capture
-##     show clean play, since harness key timing drifts with render latency.
-## It only calls the sim's public input API — the same verbs a player has.
 
 ## Lane `l` is doomed within [d, d + h] (boulder or rail end on it).
 static func _doomed(r: Node, l: int, d: float, h: float) -> bool:

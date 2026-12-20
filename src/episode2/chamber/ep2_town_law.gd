@@ -1,11 +1,6 @@
 class_name Ep2TownLaw
 extends Node3D
 const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
-## Consequences for shots fired in GoldMine Town. The chamber supplies the real
-## camera ray (and the Gatling's traced round); this module owns capsule hits,
-## facade/window damage, restrained blood, the BTC ledger, and the walking arrest.
-## It deliberately uses the existing folk walk/step methods: no teleport, fade,
-## second health system, physics body, or renderer feature beyond Compatibility.
 
 signal arrest_state_changed(state: String)
 signal fine_charged(amount: int, paid: int, debt: int)
@@ -219,9 +214,6 @@ func player_shot(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dic
 	return hit
 
 
-## A landed pickaxe swing (founder 2026-11-29: "the axe should also be able to cause specific damage to items like windows and
-## everything it strikes"): the same trace as a round, limited to the pick's reach. Glass breaks, timber takes a gouge, the street
-## takes a scar, and a person, horse or the donkey takes it as they take a round (the same law, the same consequences).
 func melee_swing(eye: Vector3, direction: Vector3, reach: float) -> Dictionary:
 	if direction.length_squared() < 1e-8:
 		return {"kind": "miss"}
@@ -314,7 +306,6 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 	for horse in _horses:
 		if not is_instance_valid(horse) or not horse.visible:
 			continue
-		# In the horse's own frame, so a body on its side is hit where it lies and the air it used to stand in is empty.
 		var centre: Vector3 = horse.global_transform * Vector3(0.0, 1.05, 0.0)
 		var axis: Vector3 = horse.global_transform.basis.x.normalized()
 		var t: float = _ray_capsule(eye, direction, centre - axis * 0.92, centre + axis * 0.92, 0.61)

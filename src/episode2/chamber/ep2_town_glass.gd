@@ -1,12 +1,5 @@
 class_name Ep2TownGlass
 extends Node3D
-## The town's window glass (New Shit 1122 P3-B, 2026-11-24): how it LOOKS and how it BREAKS. Ep2TownLaw keeps the rules
-## (which ray hit which pane, the fines, broken_windows); this node keeps the look.
-##
-## The streamed kit is geometry only: every pane is a thin box on one "GlassDay" surface per building mesh. Nothing is rebuilt in
-## Blender: at runtime that surface is split into panes (triangle clusters), the glass material is transparent, and a broken pane is
-## removed from a per-building copy of the glass surface and replaced by a jagged hole in a cracked rim, while a handful of shards from
-## ONE town-wide MultiMesh pool fall to the boardwalk. A pane breaks once per play session (BROKEN survives a town rebuild).
 
 const GLASS_MAT := "GlassDay"
 const BACKING_MAT := "Dark"
@@ -15,7 +8,6 @@ const SHARD_POOL := 48
 const SHARDS_PER_BREAK := 8
 const GRAVITY := 9.8
 
-## "<piece>@<x>,<z>#<pane>" -> true for every pane broken this play session.
 static var BROKEN: Dictionary = {}
 static var _glass_mat: StandardMaterial3D = null
 static var _backing_mat: StandardMaterial3D = null

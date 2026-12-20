@@ -1,14 +1,5 @@
 class_name Ep2HoofSound
 extends Node
-## Hoof falls under a ridden horse (founder 2026-12-15, K7: "lets have applicable and coherent gallop and horse hoofs sounds").
-##
-## Three looped recordings of one horse on a packed dirt trail - a walk, a trot and a gallop - play together and are cross-faded by
-## the horse's ground speed, so the sound always matches the pace the legs show: still = silent, a walk at 1-2.5 m/s, a trot up to
-## ~4.5 m/s, a gallop above it. Each loop's playback rate follows the speed inside its band (a faster walk sounds faster), within
-## +-15 % so the hooves never sound sped-up. Loops live in the streamed extras pack (Ep2Extras); a build without them is silent,
-## never broken.
-##
-## Usage: add_child(Ep2HoofSound.new()); every frame `step(delta, speed_m_per_s)` (0 when he is not riding).
 
 const DIR := "res://src/episode2/extras/audio/horse/"
 ## [file, centre speed m/s, low edge, high edge]: the band where this gait is heard (triangular fade between neighbours).

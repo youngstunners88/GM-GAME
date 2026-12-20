@@ -1,20 +1,10 @@
 class_name MineLiftChamber
 extends Ep2Interlude
-## Interlude 1 - the MINE LIFT (founder 2026-10-09): after the hideout the scene changes dramatically. Inferno Bull and Lil
-## Blunt step onto an old timber cage in a mine shaft that climbs TWO FLOORS to the surface. The lever that starts it is
-## hidden: it is a stub of rock in the shaft wall, the same stone as the wall around it (Inferno is a master of disguise).
-## While the cage rises, Inferno lays out the plan: sneak through the wood, ride his flame quad to a ridge, spy on the bears.
-## The "Inferno Bull 2" song starts the moment they enter the shaft.
-##
-## Beats: ARRIVE (Inferno walks to the cage while he talks) -> BOARD (Lil Blunt steps on) -> LEVER (Inferno pulls the hidden
-## lever; scripted) -> RISE (the plan, 20 s up two floors, free to look around) -> SURFACE (gate opens, daylight, walk out) -> DONE.
-## Resolves with `next_chamber: woods_quad`. Skill: ep2-interlude-chain.
 
 enum Beat { ARRIVE, BOARD, LEVER, RISE, SURFACE, DONE }
 
 const MUSIC := "res://src/assets/music/ep2_inferno_bull2_lift.ogg"
 const LOOP_SFX := "res://src/assets/sounds/ep2_lift_loop.mp3"
-## The founder-target set (skill ep2-set-piece-forge): modular walkway kit, the Tripo cage + skull, Muapi textures and banner.
 const KIT_MODEL := "res://src/episode2/assets/mine_lift/mine_lift_kit.glb"
 const CAGE_MODEL := "res://src/episode2/assets/mine_lift/mine_lift_cage.glb"
 const SKULL_MODEL := "res://src/episode2/assets/mine_lift/bull_skull.glb"
@@ -39,8 +29,6 @@ const CAVE_Z0 := -14.0             # the cavern's back wall (the hideout tunnel 
 const CAGE_TOP := 3.75             # the cage roof (its gears stand ~1.8 m above it)
 const RISE_SECONDS := 22.0
 const START_POS := Vector3(0.0, 0.0, -11.0)
-## Inside the cage, toward the back-left corner beside the lever (not between Lil Blunt and it). B4 2026-11-29: at (-0.95, 0, 0.95) his
-## 1.3 m stance put a boot 21 cm through the left wall (Ep2SpatialFit containment); his whole body now stays inside the bars.
 const CAGE_STAND_BULL := Vector3(-0.50, 0.0, 0.72)
 const CAGE_DOOR_HALF := 1.05        # the doorways' half width (cut out of the Tripo cage by tools/ep2_blender/cage_open_doorways.py)
 const BODY_R := 0.3                  # Lil Blunt's body radius against the cage bars
@@ -54,23 +42,10 @@ var _surface_environment: Environment = null
 var _surface_sun: DirectionalLight3D = null
 var _mine_environment: Environment = null
 var _surface_daylight := false
-## THE LEVER IS INSIDE THE CAGE (founder 2026-10-13: "why is the lever not inside the elevator"): an iron handle on the cage's
-## left wall, rusted the same as the cage's own struts so it reads as part of the frame - hidden in plain sight. Cage-local
-## (it rides up with the cage). Inferno pulls it from where he stands; nobody walks out through the bars any more.
-## B4 2026-11-29: the lever stands off the left wall on an iron arm (LEVER_STANDOFF), so Inferno can work it from where his boots stay inside
-## the bars (it was flat on the wall at x -1.62, which only a man standing with a boot through the wall could reach).
 const LEVER_POS := Vector3(-1.42, 1.15, 0.35)
 const LEVER_WALL_X := -1.80          # the inner face of the cage's left bars
 
-## THE OPEN DOOR (founder 2026-10-24: "i dont want a transition at that point. he needs to literally just walk through into the section
-## that [has] the elevator ... we should be able to see the elevator from within the smelting facility"). While the hideout is played,
-## this room - already built behind it - is the view through the hideout's open doorway: the session root mirrors the player's camera
-## into this room's camera every frame (portal_view) and the doorway shows that image. The black tunnel plug and the back wall stand
-## between that camera and the cavern, so they are hidden while the doorway looks through them, and come back once Lil Blunt has walked
-## in past them. The hand-over then carries his real position and Inferno's (lift_player / lift_bull), not START_POS.
-## Where the hideout's doorway plane lands in this room (the tunnel plug's front face is CAVE_Z0 + 0.4).
 const PORTAL_Z := CAVE_Z0 + 0.4
-## Lil Blunt may stand right at the mouth after the hand-over (the old floor stopped him 0.6 m in, past where the doorway put him).
 const MOUTH_MIN_Z := CAVE_Z0 + 0.35
 var _mouth_plug: MeshInstance3D = null
 var _mouth_wall: MeshInstance3D = null
@@ -138,9 +113,6 @@ var _lever: Node3D = null
 var _lever_t: float = -1.0
 var _cage_y: float = 0.0
 var _rise_t: float = -1.0
-## How long this climb takes: the cage reaches the top just as Lil Blunt starts his reply to Inferno's plan, so the gate opens on the
-## last line (founder 2026-10-25: "long painful delay where nothing happens" - the 22 s climb used to end ~10 s before the 32 s of plan
-## talk did, and the cage sat shut at the top until the talk was over). Never shorter than RISE_SECONDS; no line is cut.
 var _rise_len: float = RISE_SECONDS
 var _reply_started: bool = false
 var _on_cage: bool = false
@@ -180,16 +152,11 @@ func _build_room() -> void:
 		(step as Callable).call()
 
 
-## The room in slices (each a few ms), so the session root can build it behind the hideout while Lil Blunt is still crossing the lava.
 func _build_steps() -> Array:
 	return [_build_materials, _step_cavern, _step_shaft, _step_top, _step_pulley, _build_cage_step, _build_lever, _step_bull]
 
 
 func _build_materials() -> void:
-	# FOUNDER TARGET (2026-10-10, artifacts/episode2-gold-mine/references/founder_2026-10-10/lift_walkway_target.jpg; skill ep2-set-piece-forge):
-	# a plank walkway with timber rails and sagging chains over a dark pit, the rusted riveted iron cage with gears on its roof hanging on
-	# chains, oil lanterns, bull skulls and tattered bull banners on timber walls, warm smoky haze. Rebuilt from a modular kit
-	# (mine_lift_kit.glb: Deck2m / Post / Rail2m / Chain2m / Beam4m) + the Tripo cage and skull + Muapi textures and banner.
 	_rock = _tex(ROCK_TEX, Color(0.42, 0.36, 0.31), 0.22)
 	_rock_dark = _tex(ROCK_TEX, Color(0.22, 0.19, 0.16), 0.16)
 	_gravel = _tex(GRAVEL_TEX, Color(0.30, 0.26, 0.22), 0.45)
@@ -241,9 +208,6 @@ func _build_cage_step() -> void:
 	_build_cage(_timber, _iron)
 
 
-## THE CAVERN (z CAVE_Z0 .. -5.5): the walkway bridge from the hideout tunnel to the shaft, over a pit, with a second gallery on the right.
-## 8 m long, not 13 (Jev 0.99 / microsoft-decision-1 0.96 on the measured layout): from the tunnel mouth the cage fills a quarter of the
-## view like the founder's target, instead of a distant 10 %.
 func _build_cavern(rock_dark: StandardMaterial3D, gravel: StandardMaterial3D, iron: StandardMaterial3D) -> void:
 	var zc: float = (CAVE_Z0 + -5.0) * 0.5
 	var zl: float = -5.0 - CAVE_Z0
@@ -340,8 +304,6 @@ func _emblem_wall(base: Vector3) -> void:
 	var timber: StandardMaterial3D = _kit_mats["Timber"]
 	var iron: StandardMaterial3D = _kit_mats["RustIron"]
 	_box(Vector3(0.12, 2.6, 4.4), base + Vector3(0.0, 2.3, 0.0), timber)
-	# THREE emblems, not the target's five: the founder's locked Fort Knox arc keeps that protocol out of this chapter
-	# (tests/ep2_fort_knox_arc_test.tscn fails on its name anywhere in the interlude code).
 	var logos: Array = ["logo_titanx.png", "logo_gold_mine.png", "logo_bear.png"]
 	for i in logos.size():
 		var path: String = "res://src/episode2/assets/textures/logos/" + String(logos[i])
@@ -368,11 +330,6 @@ func _emblem_wall(base: Vector3) -> void:
 		_visuals.add_child(mi)
 
 
-## THE SILL (founder 2026-11-22, image4: "there needs to be at least 2 steps before getting onto the platform so that there isnt the random
-## black gap"). The bridge deck ended at z -5.5 and the shaft's landing planks began at z -4.0: a 1.5 m strip across the whole shaft mouth
-## looked straight down the 7 m pit, black, right in front of the cage. Two timber treads (0.75 m each, the bridge's own Deck2m boards, the
-## shaft's full 9 m width) now carry him across at the bridge's height, on a bearer beam over the pit edge, so the last two paces before
-## the platform are solid boards. The walking height stays y = 0 (the floor is logical here, so no riser he would sink into).
 const SILL_Z0 := -5.5               # the bridge's last board
 const SILL_Z1 := -4.0               # the shaft landing's first plank
 func _build_shaft_sill() -> void:
@@ -613,9 +570,6 @@ func _boulder(pos: Vector3, size: float) -> void:
 
 
 func _apply_light() -> void:
-	# Graded against the founder's target with tools/ep2_forge/ref_metrics.py (skill ep2-set-piece-forge): the first pass (warm ambient + thick
-	# warm fog) measured lum 0.09 vs 0.20, saturation 0.96 vs 0.56 and edge detail 0.28 of the target - one orange murk. The palette's rule holds:
-	# COOL ambient against WARM lanterns, a thin haze, and enough exposure to read the timber.
 	var env: Environment = Ep2Palette.make_environment()
 	env.ambient_light_energy = 0.75
 	env.fog_density = 0.011
@@ -648,10 +602,6 @@ func _surface_outside() -> void:
 	_mine_environment = _env_node.environment
 
 
-## Founder 2026-11-29: the light change entering the wood was "strange / sliding". It was one frame: the whole Environment, the sun's
-## angle and the gun's exposure swapped at TOP_Y - 0.5. Now the shaft's lantern grade turns into the wood's golden hour over the last
-## SURFACE_BLEND_M of the climb: every number of the environment eased, the two suns cross-faded at their own fixed angles (nothing swings,
-## so no shadow slides), the held gun's exposure eased the same way. At the top it is exactly the wood's light, so the hand-over is invisible.
 const SURFACE_BLEND_M := 7.0
 const _ENV_BLEND_COLORS := ["ambient_light_color", "fog_light_color"]
 const _ENV_BLEND_FLOATS := ["ambient_light_energy", "fog_light_energy", "fog_density", "fog_sun_scatter", "fog_sky_affect", "tonemap_exposure",
@@ -875,9 +825,6 @@ func _on_beat_entered(b: int) -> void:
 	match b:
 		Beat.ARRIVE:
 			if _on_cage and not _arrive_hurried:
-				# FOUNDER 2026-11-10: "a noticeable pause at the elevator itself". Standing on the cage used to mean watching Inferno
-				# stroll every staged leg of his lead-in before the lift would take them. He now comes straight to his mark by the lever
-				# at a stride; the show still ends (and the gate still drops) only once he is actually aboard.
 				_arrive_hurried = true
 				if _bull != null:
 					_bull.walk_to(CAGE_STAND_BULL, 4.2)
@@ -898,12 +845,8 @@ func _on_beat_entered(b: int) -> void:
 			_sfx("ep2_lift_start")
 			_start_show([
 				{"do": "call", "fn": func() -> void: look_toward(get_lever_position() + Vector3(0.0, 0.1, 0.0), 2.6)},
-				# straight along the wall from his corner (never across Lil Blunt in the middle), then he turns in place to the lever, far
-				# enough off the wall that his boots never cross it (B4 2026-11-29: a diagonal arrival swung a boot 45 cm through the bars)
 				{"do": "walk", "to": LEVER_REACH_SPOT, "speed": 1.6},
 				{"do": "face", "at": Vector3(LEVER_POS.x, 0.0, LEVER_REACH_SPOT.z)},
-				# motion fix T6 (2026-11-21): his LEFT fist (the rifle hand) takes the grip - the right fist is sculpted into his flask
-				# pouch and tears it when lifted. The lever moves only while the fist is on its grip, and the fist rides it through the arc.
 				{"do": "reach", "side": "Left", "at": _lever_wrist_target(), "ramp": 0.35, "hold": 0.15, "lean": 0.25},
 				{"do": "call", "fn": _pull_lever},
 				{"do": "until", "pred": func() -> bool: return _lever_t >= 1.0, "timeout": 2.5},    # his hand stays on it to the end of the arc
@@ -963,11 +906,6 @@ func lever_grip_position() -> Vector3:
 	return g.global_position if g != null and g.is_inside_tree() else LEVER_POS + Vector3(0.0, 0.25, 0.0)
 
 
-## Where he stands to work the lever with his LEFT fist: one step from his corner, the lever at his front-left (cage-local, the cage stands at
-## the shaft origin while it waits).
-## Founder 2026-11-29 (B4, image02: "Why is Inferno standing outside elevator slightly"): measured with Ep2SpatialFit, at the old spot
-## (-1.36, 0, 0.58) turned side-on to the wall his idle stance (feet 1.34 m apart) put his left boot 64 cm through the cage's left wall.
-## He now squares up to the lever, far enough off that wall for his boots, so the stance runs along the wall and the lever is in front of him.
 const LEVER_REACH_SPOT := Vector3(-0.58, 0.0, 0.35)   # his boots sweep 1.2 m from his hips as he turns (measured skin): 1.2 m off the wall
 
 
@@ -1018,7 +956,6 @@ func _show_finished() -> void:
 
 func _tick(delta: float) -> void:
 	if _world_revisit:
-		# A previously used lift is reversible; boarding at either landing calls the other.
 		if _player_on_cage():
 			_cage_y=move_toward(_cage_y,0.0 if _return_down else TOP_Y,delta*2.5)
 			_set_ground(_cage_y)
@@ -1107,9 +1044,6 @@ func _bull_keeps_up() -> void:
 		_bull.hurry(BULL_HUSTLE)
 
 
-## THE CAGE IS SOLID (founder 2026-10-13: "why are they walking through the pole bars"): from outside, Lil Blunt can only get in
-## through a doorway that is open (the walkway side while its gate is up, the surface side once the top gate has slid aside);
-## from inside, only out through an open doorway. Only applies while he is on the cage's floor level.
 func _cage_bars(old: Vector3, new: Vector3) -> Vector3:
 	if absf(new.y - _cage_y) > 1.2 and absf(old.y - _cage_y) > 1.2:
 		return new
@@ -1173,9 +1107,6 @@ func _collide(p: Vector3) -> Vector3:
 	return q
 
 
-## Nobody walks through anybody (founder common-sense rule 2026-11-05): on the bridge and the shaft floor Lil Blunt's body stops at
-## Inferno's. Until FIX THE SHIT 4 J2 this was left to timing (Inferno always came off the hideout's lava behind him); with Inferno now
-## hopping on the door side he can reach the cage first, and Lil Blunt walked into him (tests/ep2_spatial_fit_test B3).
 const BULL_KEEP_OFF := 0.75      ## his body (0.45) + Lil Blunt's (0.3), centre to centre on the ground
 func _keep_off_bull(q: Vector3) -> Vector3:
 	if _bull == null or not is_instance_valid(_bull) or _bull_on_cage:

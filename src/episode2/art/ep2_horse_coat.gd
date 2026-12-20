@@ -1,9 +1,5 @@
 class_name Ep2HorseCoat
 extends RefCounted
-## HORSE COAT COLOURS (founder 2026-11-15: "the horses at Dude are still all brown instead of the variation of colors I stated").
-## One supplied horse model, one brown texture. A coat is a shader over the model's OWN texture: the texture's brightness (its shading, mane, eyes, hooves,
-## muzzle) is kept and re-coloured, so a white horse still has dark eyes and a black one still shows its muzzle. Each horse gets its own material copies,
-## so recolouring one never touches the others (the old yard shared one material, which is why every horse stayed brown).
 
 const COATS: Dictionary = {
 	"brown": {"tint": Color(1.0, 1.0, 1.0), "gain": 1.0, "keep_hue": true},
@@ -11,7 +7,6 @@ const COATS: Dictionary = {
 	"black": {"tint": Color(0.62, 0.62, 0.66), "gain": 0.34, "keep_hue": false},
 	"palomino": {"tint": Color(1.0, 0.82, 0.52), "gain": 2.3, "keep_hue": false},
 }
-## The order a yard hands them out (founder: white / brown / black or a mix), so every coat is on show at once.
 const YARD_ORDER: Array = ["brown", "white", "black", "palomino", "black", "white", "brown", "palomino"]
 
 const _SHADER := """
@@ -68,10 +63,6 @@ static func apply(horse: Node, coat: String) -> int:
 			continue
 		for s in mesh_node.mesh.get_surface_count():
 			var src: Material = mesh_node.get_active_material(s)
-			# FIX THE SHIT 4 J7 (founder 2026-12-14, "arriving at Logan's lake it glitchy"): the trail coats its horse when it is built and
-			# again on the mount frame (G7). The second call read the coat shader the first one had put there - no texture, base white - so
-			# the horse under him rode in as a flat blown-out shape and turned back into a textured horse at the lake's hand-over. A coat
-			# is always made from the horse's OWN material, kept on the coat material, however many times it is applied.
 			if src is ShaderMaterial and src.has_meta(SRC_META):
 				src = src.get_meta(SRC_META) as Material
 			var mat := ShaderMaterial.new()

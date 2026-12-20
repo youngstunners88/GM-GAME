@@ -1,11 +1,4 @@
 extends Node3D
-## A GRAND CLAIM NIGHT (founder brief 2026-11-29: "the auction more grand and beautiful - less flat"). The hall already has its fire, logos and
-## lamplight (spectacle.gd); this dresses the room in cloth and depth, Western claim-event rather than casino:
-##   - velvet stage drapes on the back wall framing the GM logo and Renegade, with a swagged valance and gold fringe,
-##   - a pleated velvet skirt along the stage front with a gold fringe, so the block stands up out of the floor,
-##   - a gold-edged red runner up the centre aisle from the doors to the block - the eye walks to the auctioneer,
-##   - strings of pennants across the hall under the rafters (red, gold, cream), giving the space above the floor a middle layer.
-## Procedural (meshes from code, no textures, no pack bytes beyond this script). Streamed (extras/auction, by path). Added by Ep2AuctionHouse.
 
 const W := 22.0
 const Z0 := 2.0
@@ -34,9 +27,6 @@ func build() -> void:
 	name = "GrandDress"
 	var velvet := _velvet()
 	var gold := _mat(GOLD, 0.95, 0.32, 0.18)
-	# back-wall drapes, either side of the GM logo (logo 3.2 m wide at x 0, y 4.35): from the deck up to the valance
-	# U6 (2026-11-29): each drape is tied back toward its OUTER edge (the stage and the logo open between them): its inner edge curves in from
-	# the head to a narrow waist at the tie, then flares back out to the deck; a gold rope round the waist with a tassel hanging from it.
 	for side in [-1.0, 1.0]:
 		var drape := _pleated(4.3, 5.9, 13, 0.11, 2.2, true, -side)
 		drape.name = "StageDrape" + ("L" if side < 0 else "R")

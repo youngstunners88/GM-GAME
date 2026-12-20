@@ -1,13 +1,4 @@
 extends RefCounted
-## THE AUCTION'S NEW RICH CROWD (founder prompt 2026-12-16): the thirteen kept founder GLBs (8 men, 5 women) plus the seven created
-## characters (3 gold-jewellery men, 4 high-class women; the women re-rigged 2026-12-17 so their gowns ride the hips), in
-## conversational knots around the hall.
-##
-## Every row is [model path, house-local position (y = floor), height m, faces: "block" or Vector3, knot id, voice slot, bucket].
-## They join the room's own _crowd/_folk (reactions, LOD, falling, solid blockers) and are skipped gracefully when the streamed
-## GLBs are not in the pack. Streamed (extras/auction, loaded by path, no class_name).
-## Positions judged 2026-12-17 against the centre aisle, benches/bleachers, SERVER routes, the heist crew/ways, the runner lanes,
-## the doorman/desk and every existing mark (tests/ep2_auction_new_people_test and the road test keep them clear).
 
 const FLOOR_Y := 0.12
 const BLOCK := Vector3(0.0, 0.0, 26.0)
@@ -19,7 +10,6 @@ const PEOPLE := [
 	[Ep2Extras.AUCTION_BARON, Vector3(5.30, FLOOR_Y, 13.20), 1.86, "block", "gold_front", "auction_baron", "gold_men"],
 	[Ep2Extras.AUCTION_BANKER, Vector3(6.15, FLOOR_Y, 13.25), 1.68, "block", "gold_front", "auction_banker", "gold_men"],
 	[Ep2Extras.AUCTION_MAGNATE, Vector3(5.70, FLOOR_Y, 14.10), 1.84, "block", "gold_front", "auction_magnate", "gold_men"],
-	# --- founder men with gold watch chains / gold waistcoat, left front floor, facing the block ---
 	[Ep2Extras.AUCTION_FROCK, Vector3(-6.30, FLOOR_Y, 13.00), 1.79, "block", "gold_left", "auction_baron", "founder_men"],
 	[Ep2Extras.AUCTION_GREYWATCH, Vector3(-7.10, FLOOR_Y, 13.30), 1.74, "block", "gold_left", "auction_banker", "founder_men"],
 	[Ep2Extras.AUCTION_GOLDWAISTCOAT, Vector3(-6.70, FLOOR_Y, 14.00), 1.76, "block", "gold_left", "auction_magnate", "founder_men"],
@@ -31,7 +21,6 @@ const PEOPLE := [
 	[Ep2Extras.AUCTION_DOWAGER, Vector3(-6.55, FLOOR_Y, 6.55), 1.60, Vector3(-6.75, 0, 7.15), "women_left", "auction_dowager", "high_women"],
 	[Ep2Extras.AUCTION_WIDOW, Vector3(-7.25, FLOOR_Y, 7.15), 1.61, Vector3(-6.75, 0, 7.15), "women_left", "auction_widow", "high_women"],
 	[Ep2Extras.AUCTION_BANKERWIFE, Vector3(-6.45, FLOOR_Y, 7.65), 1.63, Vector3(-6.75, 0, 7.15), "women_left", "auction_bankerwife", "high_women"],
-	# --- two founder men in the right standing room ---
 	[Ep2Extras.AUCTION_TOPHAT, Vector3(6.60, FLOOR_Y, 6.40), 1.80, Vector3(6.90, 0, 6.75), "men_right", "auction_baron", "founder_men"],
 	[Ep2Extras.AUCTION_ATTENDEE, Vector3(7.20, FLOOR_Y, 7.10), 1.76, Vector3(6.90, 0, 6.75), "men_right", "auction_magnate", "founder_men"],
 	# --- women near the right bleacher front (young heiress + grey suit) ---

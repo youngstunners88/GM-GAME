@@ -63,30 +63,14 @@ const PLACES := {
 	"water": Vector2(-2.8, 1444), "yard": Vector2(-13.0, 1457),
 	"rest_south": Vector2(-2.6, 1401), "rest_north": Vector2(3.0, 1450),
 }
-## Whose Rest clip is SEATED (measured: hips under 42% of their height; gate ep2_town_grounding). Founder 2026-11-04: "I've seen some women sitting
-## in mid air" - these four took it at the bare rest spots with nothing under them. Now they walk the last steps to that spot's bench
-## (Ep2GoldTown.REST_BENCHES) and rest on it, looking out over the street.
 const REST_SITTERS := ["grandma", "grandfather", "grandmother", "oldtimer"]
 const SHELTERS := [Vector2(-3.2, 1401), Vector2(3.2, 1401), Vector2(-3.2, 1450), Vector2(3.2, 1450), Vector2(-15, 1456)]
 const ACTIVITIES := ["work", "errand", "rest", "observe", "social", "play"]
-## SHOPPING (founder 2026-10-24: "people in the town have real activities. perhaps some entering the stores and leaving. buying things").
-## An errand can be a real trip into one of the walk-in shops (Ep2GoldTown.WALKIN_SHOPS, open when the streamed kit is drawn): walk the
-## street graph to the foot of its porch steps, step up onto the porch, in through the door to the counter, buy (talk to the keeper),
-## and back out - from the general store with a paper parcel in hand. One customer at a time per counter (reservation "shop:<piece>").
-## Indoors is safe: a danger or the duel leaves a shopper inside until it has passed.
 const SHOP_STATES := ["shop_queue", "shop_in", "shop_buy", "shop_leave_wait", "shop_out"]
 ## Traffic: one person at a time walks between the street and their place inside ("door:<piece>" reservation), so nobody passes
 ## through anybody in a doorway or an aisle; each visitor waits at their own spot along the front ("slot:<piece>#k", 1.3 m apart).
 const SLOT_OFFSETS := [0.0, -1.3, 1.3, -2.6, 2.6]
-## THE SALOON (founder 2026-10-24: "sitting and drinking in the saloon as well as the balcony above"; skill ep2-saloon-drinkers). A saloon
-## visit is a shop visit whose "counter" is a free chair at a table (sit, drink - Ep2DrinkPose's SitDrink built from the person's own
-## rig - then leave) or the bar (StandDrink). Each seat is its own reservation ("shop:Bldg_Saloon#<seat>"), so several drink at once.
-## The two balcony regulars start the day up there and stay, drinking and watching the street.
 const BALCONY_REGULARS := ["grandfather", "oldtimer"]
-## The table regulars (founder 2026-10-27: "the bar has sitters"): two locals keep two of the saloon's table chairs all day, like the
-## balcony pair (a third would take one too many cheering people off the street after the draw); visitors take the third chair or the
-## bar. Every drinker has their own sip (Ep2DrinkPose.install_variant seeded by drink_seed: a 5.0-8.5 s loop), so no two share one
-## rhythm, and now and then one laughs (their laugh clip + a recorded laugh) or clinks a glass (drink_events, Ep2TownSoundscape).
 const TABLE_REGULARS := ["bald_worker", "grandmother"]
 const DRINK_VARIANTS := {"SitIdle": "SitDrink", "SitLaugh": "SitDrink", "SitSmoke": "SitDrink",
 	"StandIdle": "StandDrink", "StandLaugh": "StandDrink", "StandSmoke": "StandDrink"}
@@ -98,7 +82,7 @@ class Person:
 	var external_owner: String = ""
 	var id: String = ""
 	var folk: Ep2TownFolk
-	var route: Array = [] # historical route fixtures, no longer the decision policy
+	var route: Array = []
 	var speed: float = 1.0
 	var pause_range := Vector2(3, 8)
 	var state: String = "pause"
@@ -144,10 +128,6 @@ var _cel: Dictionary = {}     # the celebration after the draw while it runs (ce
 var _story_was_duel: bool = false
 ## Radius around the player that people keep clear of (0.68 on foot; the woods ride raises it for the quad).
 var player_clearance: float = 0.68
-## The story cast the crowd must not walk into (founder 2026-11-05: "people walk through Minister Mike Dean while he prays"). The room
-## refreshes these each tick: id -> [centre (ground plane), radius]. A standing body keeps a body's width; anyone praying, talking or
-## working keeps a wider berth (KEEP_BUSY). Walkers steer round the circle instead of through it; nobody steps INTO one, but anyone caught
-## inside when it appears may always step out.
 var keep_clear: Dictionary = {}
 const KEEP_BODY := 0.45                  # a standing man's own room (shoulder half-width plus a little)
 const KEEP_BUSY := 1.25                  # a kneeling, praying, talking or working man: room to be left alone
@@ -192,7 +172,6 @@ func build(parent: Node3D, seed_value: int = 4101) -> int:
 		if not p.folk.setup(path, float(row["h"])):
 			p.folk.queue_free()
 			continue
-		# Meshy cast (2026-10-22): the walk clip keeps pace with the body (no foot slide) and carries its own bob
 		p.folk.walk_clip_speed = float(row.get("walk_speed", 0.0))
 		p.folk.procedural_bob = p.folk.walk_clip_speed <= 0.0
 		p.route = row["route"]
@@ -288,9 +267,6 @@ func notify_danger(where: Vector3, radius: float = 24.0, kind: String = "shot") 
 		_react(where, kind, heard)
 
 
-# --- STARTLE + VOICES (New Shit 1122 P3-E, founder 2026-11-24: "the people near the window breaking react, especially the women should
-# scream, even when a gun is fired"). notify_danger is the ONE place a townsperson's scream starts. ----------------------------------
-## How far each kind of bang makes people jump and cry out (m).
 const REACT_R: Dictionary = {"shot": 18.0, "glass": 14.0, "kill": 30.0}
 const MAX_VOICES := 3
 const VOICE_COOLDOWN := 6.0
@@ -400,12 +376,6 @@ func step(delta: float, player_world: Vector3) -> void:
 		remaining -= dt
 
 
-# --- THE CELEBRATION (founder 2026-10-25, PROMPT_EPISODE2_CAD_TRANSITIONS_DRAW_REWRITE section 4.1: "Townspeople celebrate Lil Blunt's
-# win, then dance together") -------------------------------------------------------------------------------------------------------
-## Everyone out in the street gathers on a ring round `centre` - kept clear of `avoid` (the fallen stranger) - and cheers or claps (their
-## own retargeted CMU Cheer / Clap clips, tools/ep2_motion/clips_celebrate.json) for `cheer_s`; then neighbours on the ring pair off,
-## face each other and dance (DanceA / DanceB: the two partners of one CMU salsa take, so a pair moves together) for `dance_s`; then
-## everyone goes back to their own day. Indoors (a shop, the saloon, the balcony) they stay where they are. Returns how many joined.
 func celebrate(centre: Vector3, avoid: Vector3, cheer_s: float = CHEER_S, dance_s: float = DANCE_S) -> int:
 	var c2 := Vector2(centre.x, centre.z)
 	var joined: Array = people.filter(func(p: Person) -> bool:
@@ -1476,11 +1446,6 @@ func _point(value: Variant) -> bool:
 func _vector(value: Array) -> Vector2:
 	return Vector2(float(value[0]), float(value[1]))
 
-## Put the town back exactly as `data` (a snapshot()) left it; false - and nothing touched - when anything in it is invalid.
-## `replan_paths` is the ride-in hand-over (founder 2026-10-22: the people live in the town before the drop-off): that crowd walked on
-## the ride's lighter collision, so a planned path can clip a prop this town has. Such a walker keeps everything - place, plan,
-## destination, random stream - and only their remaining path is planned again here, to the same last waypoint. A save loaded from
-## disk never replans: a path through a wall there is a corrupt save and is rejected.
 func restore(data: Dictionary, replan_paths: bool = false) -> bool:
 	if data.get("version") != 1 or not data.get("people") is Array: return false
 	var rows: Array = data["people"]

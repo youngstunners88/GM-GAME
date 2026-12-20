@@ -1,11 +1,5 @@
 class_name Ep2FarmerTrip
 extends RefCounted
-## One simulation owner carries the actual road cart into town and a shop delivery.
-## Where the cart stops for good: the donkey nose-to at the water trough in the yard below Rich & Utah's (Ep2GoldTown.DONKEY_TROUGH).
-## It used to stop behind the general store at (-22,1421.5) - the dirt lot the back-lot miners now dig, the donkey standing in the
-## digger's swing. The road there now swings wide of both miners' heaps and goes on up the back of the row to the water.
-## J5 (2026-12-14): 1.3 m further on than the old (-25.5,1452.6), so the donkey can put its muzzle in the water: from the old
-## spot its nose stopped 0.8 m short of the near rim and no bend of the neck could reach (measured, tools/ep2_shots/donkey_drink_shot).
 const PARK := Vector3(-25.5,0,1453.9)
 ## The last bends of every way in: west of the miners' lot (their heaps reach x -23.6, z 1423-1430), then up to the trough.
 const BACK_LOT_BENDS := [Vector2(-25,1417),Vector2(-27.5,1422),Vector2(-27.5,1433),Vector2(-26,1444)]
@@ -64,7 +58,6 @@ func _make_path(woods: Node) -> void:
 		points.append(road[i]+Vector3(-tangent.z,0,tangent.x)*WoodsQuadChamber.CART_LATERAL)
 	var last: Vector3=points[-1]
 	var bends: Array=[]
-	# x -20 past the jail yard: clear of its hitching rail (-22.4,1403.6), which the old line through (-22,1402) drove over
 	if last.z<1374:
 		bends.append_array([Vector2(-3.1,1379),Vector2(-4.5,1385),Vector2(-13,1388),Vector2(-20,1392),Vector2(-20,1404),Vector2(-20.5,1411)])
 	else:

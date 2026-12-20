@@ -1,10 +1,6 @@
 extends RefCounted
 class_name QuizBank
 
-## Loads and validates one protocol quiz bank from disk.
-## Pure data: no drawing, no grading, no minting.
-## Expected shape: {"protocol": "...", "examiner": "...", "questions": [...]}
-## Each question: {"id", "fact_id", "prompt", "options"[3 strings], "correct"(0..2)}
 
 const Signals := preload("res://src/protocol_portals/PortalSignals.gd")
 const BANK_PATHS := {

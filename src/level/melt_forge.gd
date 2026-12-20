@@ -93,17 +93,6 @@ func _end_melt() -> void:
 		player_ref.end_melt_boost()
 	melt_expired.emit()
 
-## Founder (2026-08-04): "These blocks keep appearing in level 3 and they look
-## shit!!! It's trashy and cheap". He red-circled several flat orange/brown
-## rectangles — this forge was one of them (five of them are placed in Level
-## 3), along with timed_door and pressure_plate.
-##
-## They were bare untextured ColorRects while every real platform in the game
-## goes through LevelBase._create_platform, which layers a dark body, the
-## tile_block-chain texture, and a bright lip. Matching that construction is
-## what makes these read as built objects in the Gold Rush instead of
-## programmer-art placeholder boxes. Palette taken from level_03_data.tres
-## (platform_body_color / platform_lip_color).
 const BLOCK_TEX := preload("res://src/assets/sprites/tile_block-chain.png")
 const L3_BODY := Color(0.18, 0.09, 0.04, 1.0)
 const L3_LIP := Color(0.95, 0.75, 0.2, 1.0)
@@ -126,19 +115,6 @@ func _setup_visual() -> void:
 	blocks.modulate = Color(1.0, 0.82, 0.6, 0.85)  # warm the tiles to gold-rush tone
 	add_child(blocks)
 
-	# Molten mouth — the bit that should actually read as a forge.
-	#
-	# Founder (OWNER RAGE, 2026-08-18): "Remove this shit!!!" — circled this
-	# exact rectangle. It was a flat solid `Color(1.0, 0.45, 0.12, 0.95)`
-	# ColorRect: the same "undefined box" failure this file's own outer shell
-	# was already fixed for once (see the comment above). A same-day session
-	# diagnosed "orange box" as this whole prop sitting on the walkable track
-	# and repositioned/thinned instances instead — real work, but it left
-	# this specific rectangle in place, so the founder's next screenshot
-	# still circled it. Fixed the actual object: a dark RECESSED opening
-	# (reads as a cavity, not a solid-colour prop) with continuously
-	# emitting ember particles supplying the "molten" identity through
-	# motion, not a static flat-colour block.
 	var mouth := ColorRect.new()
 	mouth.color = Color(0.05, 0.02, 0.01, 0.9)
 	mouth.size = Vector2(34, 22)

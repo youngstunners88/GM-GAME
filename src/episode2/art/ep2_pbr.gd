@@ -1,21 +1,5 @@
 class_name Ep2Pbr
 extends RefCounted
-## PHOTO-SCANNED MATERIALS FOR EPISODE 2 (founder 2026-10-25: "hyperreal props, furnace, kegs, tools, surfaces - not grey primitives";
-## "Colt Gatling - full quality pass"; "armory interior ... subtle detail").
-##
-## The Blender kits (Gatling post, Sharps, the two-storey Armory, the hideout's architecture and set dressing) were authored with FLAT
-## colours: one albedo per material, no grain, no wear, no relief. This library dresses them with CC0 photo-scanned PBR sets (Poly Haven /
-## ambientCG, prepared by tools/ep2_pbr/prep_pbr.py into res://src/episode2/extras/pbr/<set>/{albedo,normal,orm}.jpg): albedo grain, an
-## OpenGL normal map, and one ORM texture (R = occlusion, G = roughness, B = metalness).
-##
-## How it keeps what the founder approved:
-##  * Materials are matched by their AUTHORED NAME (GunSteel, Brass, GunWood, Iron, DarkWood, Stone, ...) - nothing else is touched.
-##  * The authored colour is kept: the set's albedo is divided by its own mean (MEAN below, linear), so the dressed surface has the
-##    approved average colour and brightness and only gains detail - no re-grade of a lit scene.
-##  * Object-space triplanar mapping: no UVs needed, and the texture sticks to moving parts (the Gatling's barrels spin with it).
-##  * Metals are capped (the web build's Compatibility renderer has no reflection probes: a fully metallic surface goes near black
-##    indoors - the hideout's gold note), so brass and blued steel read as metal without turning into holes.
-##  * Streamed extras: when the pack is not mounted yet (`available()` false) every caller keeps its old material.
 
 const DIR := "res://src/episode2/extras/pbr/"
 
@@ -77,8 +61,6 @@ static func natural(set_id: String, tile_m: float, gain: float = 1.0, rough_scal
 	return make(set_id, Color(mean.r * gain, mean.g * gain, mean.b * gain).linear_to_srgb(), tile_m, 0.0, rough_scale)
 
 
-## A big ground's facelift (founder 2026-11-11 "textures that just suck"): anisotropic filtering always (the street blurred and ringed
-## at a walker's grazing angle), and the set's relief and roughness over the ground's own albedo once the pack is streamed in.
 static func relief(m: StandardMaterial3D, set_id: String) -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if available():
@@ -138,13 +120,6 @@ static func make(set_id: String, authored: Color, tile_m: float, metal_cap: floa
 	return m
 
 
-## Dress every surface under `root` whose authored material is in BY_NAME (or `extra`, name -> [set, tile, metal, rough, colour?];
-## the optional fifth entry replaces the authored colour - one prop's own tone, e.g. the Gatling's period bronze, without re-baking it).
-## Uses per-instance surface override materials, so the imported (shared) meshes are never modified. Returns how many surfaces changed.
-## `kit_tone`: the Blender kits (armory_kit.standard_materials) wrote their colours as if sRGB, but glTF stores base colours LINEAR, so in
-## the engine every kit colour shows about a stop brighter (GunWood 0.34/0.17/0.07 shows as 0.62/0.45/0.29). Rooms that approved that
-## brighter look (the Armory, the yard Gatling) keep it; a room whose own palette is set in sRGB (the hideout: _iron 0.18, dark timber) asks
-## for the kit's INTENDED colour (the shown colour converted back), so a CAD prop sits in its palette instead of reading pale silver.
 static func dress(root: Node, extra: Dictionary = {}, skip: Array = [], kit_tone: bool = false) -> int:
 	if root == null or not available():
 		return 0
@@ -181,7 +156,6 @@ static func dress(root: Node, extra: Dictionary = {}, skip: Array = [], kit_tone
 	return n
 
 
-## A flat material built in code (the hideout's _plain/_tex_mat palette) re-made as its PBR set, keeping its colour; null = keep the old.
 static func replace(old: BaseMaterial3D, set_id: String, tile_m: float, metal_cap: float = 0.0, rough_scale: float = 1.0) -> StandardMaterial3D:
 	if old == null or not available():
 		return null

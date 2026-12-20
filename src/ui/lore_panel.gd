@@ -1,10 +1,4 @@
 extends CanvasLayer
-## Community Lore submission dialog (Video-Game Layer). Players write a short
-## SmokeRing-realm lore snippet (<=200 chars) that is stored in the backend
-## (Web3Bridge.submit_lore). Top-voted entries become loading-screen tips —
-## the community writes the game's flavor text, which is why this belongs to
-## the Video-Game Layer (self-improving from player data). Degrades gracefully:
-## with no backend it explains the entry is saved locally-only for now.
 
 @onready var _input: TextEdit = $Panel/VBox/Input
 @onready var _status: Label = $Panel/VBox/Status

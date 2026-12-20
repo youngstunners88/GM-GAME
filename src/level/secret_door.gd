@@ -1,10 +1,4 @@
 extends Area2D
-## A hidden doorway. Walk into it and Lil Blunt is whisked to the Smoke Lounge
-## secret realm (formerly "the Chill Lounge") — with announcer commentary so
-## the transition reads clearly.
-## Before leaving it records where to come back to (this scene + this door's
-## position), so the return portal drops the player right back here.
-## Subtly telegraphed with a soft glowing pulse so it's discoverable, not invisible.
 
 const REALM := "res://src/level/secret_realm.tscn"
 var _used := false
@@ -13,10 +7,6 @@ var _used := false
 
 func _ready() -> void:
 	add_to_group("secret_door")
-	# One visit per stage. Removing the node outright (rather than just
-	# ignoring the overlap) is what the founder actually asked for — "remove
-	# the big diamond" — so it cannot even be seen, let alone re-entered by
-	# accident while being chased.
 	if GameManager.is_side_entrance_used("secret", GameManager.current_level):
 		queue_free()
 		return

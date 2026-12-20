@@ -1,16 +1,4 @@
 extends Node3D
-## THE HEIST (founder brief PROMPT_EPISODE2_AUCTION_GRAND_HAMMER_STEAL_CARRIAGE_2026-11-29): Jack Hammer does not just walk out of the hall.
-## With his crew he takes the week's pot off the block - the strongbox of GOLD bars, the Bitcoin chest and a sack of coin - and THAT is why he
-## runs. They leave together by the side door, climb onto the surrey waiting by the wall with his driver on the box, and drive off toward the
-## rail line, in view long enough to read.
-##
-## Streamed (extras/auction, loaded by path, no class_name - keeps main-pack bytes down) and ticked from Ep2AuctionHouse.tick, so the room's
-## headless gate drives it frame by frame exactly as the game does.
-##   - every grab is contact-gated (skill ep2-contact-gated-prop-motion): an arm IK reaches the handle and the prop only moves once that hand
-##     is on it, then rides the hand's own frame; a man shot before contact leaves it on the block, one shot after drops it where he falls,
-##   - the crew are people (COMMON-SENSE RULE): shootable, they fall, and their walks go round the band and the bidders, not through them,
-##   - the getaway is one of the visitor rigs (visitor_common_pair, the open surrey, so the riders read); its wheels are split out of the
-##     fused mesh once at build time and turn with the road, and the team walks at the carriage's pace (the game's only horse gait).
 
 const STAGE_H := 1.1
 const FLOOR_Y := 0.12
@@ -52,10 +40,6 @@ const OUT_WAY := [Vector3(-6.95, FLOOR_Y, 23.55), Vector3(-9.8, FLOOR_Y, 25.45),
 const RIG_AT := Vector3(-17.0, 0.0, 25.4)
 const RIG_YAW := 0.0
 const BOARD := Vector3(-15.85, 0.0, 25.4)
-## Seats in the rig's frame (x right, y up, z toward the team), hips height on the cushions (build_visitor_carriages.py build_mud_wagon:
-## zb 0.95, cushion tops zb + 0.85, the driver's box at f 1.12, benches at f 0.05 and -0.75).
-## 2026-11-29 upgrade: the hips bone sits 0.14 m over the cushion top (the hip joints ~6 cm above it, as a seated man's are), not 0.06 m - at
-## 1.86 the thighs went 12 cm into the leather.
 const SEAT_BOX := Vector3(0.0, 1.97, 1.12)
 const SEATS := [Vector3(0.28, 1.94, 0.05), Vector3(-0.28, 1.94, 0.05), Vector3(0.28, 1.94, -0.75), Vector3(-0.28, 1.94, -0.75)]
 ## Wheels of visitor_common_pair (x, hub height = radius, z): front pair R 0.55 at f 1.0, rear pair R 0.72 at f -1.15.
@@ -66,7 +50,7 @@ const ROAD_OUT := [Vector3(-17.0, 0, 25.4), Vector3(-17.4, 0, 33.0), Vector3(-21
 const TOP_SPEED := 5.6
 const HORSE_CLIP_SPEED := 1.9                       # ground m/s that horse_walk shows at speed_scale 1 (lake_trail / auction_road)
 const REACH_SECONDS := 0.45
-const CLIMB_SECONDS := 0.7                          # a rig with no board clip: the old short arc
+const CLIMB_SECONDS := 0.7
 ## The surrey as built (build_visitor_carriages.py build_mud_wagon, hw 0.66, zb 0.95): the floor boards' top at zb + 0.6 + 0.03, the driver's
 ## footboard about zb + 0.35, the body sides at x +-0.66.
 const FLOOR_BOARDS := 1.58
@@ -77,10 +61,6 @@ const RIG_HALF_W := 0.66
 const FRONT_FEET := 0.62
 const REAR_FEET := 0.42
 const REAR_BENCH := "RanchRearBench"
-## How each load is held: [handle half-width, carried lift above the hips, carried reach ahead of them, seated lap lift, seated hand
-## half-width]. The carry clip puts the wrists exactly on the handles, so the load rides BETWEEN the hands, level, long axis across the body
-## (U1, 2026-11-29 upgrade). Seated, the load sits on his thighs and his hands rest on top of it (LAP_GRIPS): a 0.78 m box held by its end
-## handles would put his hands out over the surrey's side.
 const LOAD := {"box": [0.42, 0.17, 0.34, 0.48, 0.25], "btc": [0.32, 0.16, 0.32, 0.49, 0.22], "sack": [0.07, 0.0, 0.0, 0.46, 0.07]}
 const LAP_GRIPS := {
 	"box": [Vector3(0.25, 0.40, 0.1), Vector3(-0.25, 0.40, 0.1)],
@@ -174,8 +154,6 @@ func setup(owner_house: Node3D) -> void:
 		(step as Callable).call()
 
 
-## J11 (founder 2026-12-14, the pause while Logan speaks): setup in slices - the pot and its light, each of the crew, Jack's hands and the
-## rig, the driver, then their clips - so the auction house can build it one slice a frame (it was ~0.4 s in one). Same order as before.
 func setup_steps(owner_house: Node3D) -> Array:
 	house = owner_house
 	name = "Heist"

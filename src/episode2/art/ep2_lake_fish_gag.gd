@@ -1,12 +1,5 @@
 class_name Ep2LakeFishGag
 extends Node3D
-## THE HUGE FISH (founder 2026-11-28: "a huge fish jumps over Logan with splash when Lil Blunt arrives"). Pure lake comedy, never gameplay:
-## nobody catches it, nothing goes in the Tabs, no numbers. One absurdly oversized fish (comedy scale, ~2.8 m - Logan's own "liquidity")
-## bursts out of the water on one side of his skiff, sails over his hat with its tail going, and belly-flops in on the other side with a
-## second big splash. Logan flinches (Ep2LoganSkiff.flinch) and goes straight back to his line.
-##
-## It is a child of the boat, so every point here is in boat space; the lake advances it with its own delta (hidden rooms never tick and
-## the armory pause freezes it). The lake owns the one-shot rule (once per visit).
 
 signal landed
 

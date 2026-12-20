@@ -1,8 +1,4 @@
 extends ProgressBar
-## 100-Day Vesting Bar — tracks GOLD token collection progress.
-## Fills 1% per gold_token collected (max 100 = 100% completion).
-## At 100%: unlocks Gold Claim Certificate door in boss arena.
-## If player dies before 100%: bar resets to 0 (teaches forfeiture mechanic).
 
 @onready var label: Label = Label.new()
 
@@ -15,12 +11,6 @@ func _ready() -> void:
 	value = 0
 	vesting_complete = false
 
-	# A ProgressBar draws its OWN percentage string by default, centred on the
-	# bar — so it was printing "0%" directly on top of the custom
-	# "VESTING: 0/100" label below, and the two have been overlapping into an
-	# unreadable smear in every Stage 3 screenshot the founder has sent. The
-	# custom label carries the real number (n/100, plus the RESET and COMPLETE
-	# states), so the built-in one is pure noise.
 	show_percentage = false
 
 	# Add label

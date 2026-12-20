@@ -1,12 +1,4 @@
 extends Area2D
-## Interaction zone that fronts the examiner prop in a study room.
-##
-## Press "interact" inside the zone and the room starts the examination: the
-## examiner's three intro lines, then the eleven-question quiz.
-##
-## The Examiner is a prop and a prompt only. It NEVER mints, never touches
-## ScorecardGrant and never sees a wallet: completion is the room's business.
-## `room` may be null — the zone is inspectable in isolation by tests.
 
 ## The StudyRoom that owns this zone.
 var room: Node = null

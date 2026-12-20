@@ -1,11 +1,5 @@
 class_name Ep2LakeShorePath
 extends RefCounted
-## THE SHORE TRAIL, WORN INTO THE GROUND (New Fixes C6, founder 2026-11-29, images 15-16: "Follow the shore trail to the river overlook"
-## but no trail can be seen on the grass - asked for "many times"). The walkable corridor and its six-metre climb always existed
-## (Ep2LakeLandform: x -14 .. -0.5, path_height(z)); the only mark on it was the terrain shader's dark band, which vanishes in the trees'
-## shade at the trail head (image15) and reads as a muddy rut on the climb (image16). This lays a trodden-earth ribbon down the corridor from where Logan stands to the top of the overlook (WALK_ON_Z),
-## on the ground's own height (2-3 cm proud, no z-fight), soft at its edges, with a darker tamped centre and a scatter of stones, so a
-## player can follow it with the HUD hidden. Main-pack textures only (the lake's own gravel), no streamed bytes.
 
 const Z_FROM := -2.0                  # beside Logan's mark (LogansLakeChamber.LOGAN_MARK z 8): where the objective is given
 const Z_TO := 64.0                    # just past WALK_ON_Z 63.4, the overlook's top
@@ -55,10 +49,6 @@ static func ground_y(z: float) -> float:
 	return Ep2LakeLandform.path_height(z)
 
 
-## THE road material (F8: "the same material at the lake-to-ridge seam, with no visible break"): the ridge's packed gravel when the
-## streamed pbr sets are mounted, else the lake's earth - the river room's trail calls this too. Object-space triplanar; `local_to_ridge`
-## is what to add to this mesh's local coordinates to get the ridge room's, so the gravel's grain is continuous across the swap.
-## Vertex colour: the ruts' shade and (soft) the verges' alpha.
 static func road_material(local_to_ridge: Vector3, soft: bool) -> StandardMaterial3D:
 	var m: StandardMaterial3D = Ep2Pbr.natural(ROAD_SET, ROAD_TILE, 0.78)
 	if m != null:

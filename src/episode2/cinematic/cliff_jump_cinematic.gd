@@ -1,26 +1,10 @@
 class_name CliffJumpCinematic
 extends Node3D
-## THE CLIFF JUMP - the film between the end of The Descent and the Smelting Facility.
-## Founder 2026-09-30: "the end of it must lead to a cliff that has a gap to the other side where Inferno
-## Bull is situated, but the clip will cut and we will see the film of Lil Blunt in the cart flying over the
-## cliff as he jumps out the cart in the nick of time. He lands on the other side by rolling and tumbling and
-## hitting his head on a rock. He passes out ... action packed with a slow mo section as he flies over the gap."
-##
-## Built per skill ep2-cinematic-cutscene:
-##  * TWO CLOCKS. `_real` drives the cameras, shake, frame dressing and audio; `_act` drives the cart, the hero
-##    and the action particles at `_speed()` of real time. That is what makes it bullet time: the orbit camera
-##    keeps moving at full speed while Lil Blunt hangs over the gorge. Engine.time_scale is never touched.
-##  * Motion is closed-form (ballistic arcs, a decelerating roll), so `scrub()` can show any moment and the
-##    test can prove he clears the far lip while the cart does not.
-##  * Web-safe: CPUParticles3D only (GPUParticles fail on some AMD/ANGLE web targets, godot#95797) and no audio
-##    bus effects (a runtime bus-graph call once silenced the whole web build) - slow-mo audio is pitch + duck.
-##  * Hand-back contract: `finished` exactly once; `release()` fades the frame back in and frees everything.
 
 signal finished
 ## Story events, for tests and the owner: launch, slowmo, cart_crash, land, head_hit, blackout.
 signal event(name: String)
 
-## The rigged Bull (origin at his feet, 2.4 m native); its rest pose is the founder's statue pose.
 const BULL_MODEL := "res://src/episode2/assets/inferno_bull_rigged.glb"
 const CRUCIBLE_MODEL := "res://src/episode2/assets/crucible.glb"
 const ROCK_TEX := "res://src/episode2/assets/textures/tex_rock_wall.jpg"
@@ -717,7 +701,6 @@ func _place_far_side() -> void:
 			lp.scale = Vector3.ONE * 1.1
 			RunnerView.self_light(lp, 1.1, Color(1.0, 0.72, 0.38))
 			_set.add_child(lp)
-	# INFERNO BULL, the founder's "Bull Mine Gunslinger", waiting in the furnace light.
 	_bull = _inst(BULL_MODEL)
 	if _bull:
 		var s: float = 2.9 / 2.4

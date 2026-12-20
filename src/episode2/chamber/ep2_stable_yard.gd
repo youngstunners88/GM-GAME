@@ -1,7 +1,5 @@
 class_name Ep2StableYard
 extends Node3D
-## Founder stable yard, restored at the original Episode 2 surface-set coordinates.
-## One chamber-owned clock; no independent process, story beats, sale or rewards.
 signal voice_line_requested(line_id: String, voice_id: String)
 ## A chamber displays this line and plays its recording when one is available.
 signal conversation_line(who: String, text: String, line_id: String, voice_id: String)
@@ -24,7 +22,6 @@ const STABLE_POS := Vector3(-16.0, 0.0, 1222.0)
 const PADDOCK := Rect2(-24.0, 1204.0, 20.0, 36.0)
 const ACCESS_CLEAR := Rect2(-4.0, 1216.0, 16.0, 12.0)
 const TALK_RADIUS := 3.0
-## Dude starts talking when he SEES Lil Blunt (founder 2026-11-15: "don't make it optional... once he sees Lil Blunt the conversation should commence").
 const GREET_RADIUS := 6.5
 ## Walk off mid-sentence beyond this and Dude calls it rude (and says goodbye). Not once the horse is paid for: then leaving is the point.
 const LEAVE_RADIUS := 8.5
@@ -67,9 +64,6 @@ const TREE_SPOTS: Array = [
 	Vector2(-29, 1243), Vector2(-37, 1210), Vector2(-38, 1222), Vector2(-36, 1236),
 	Vector2(-23, 1198), Vector2(-16, 1196), Vector2(-9, 1198), Vector2(-2, 1196),
 	Vector2(-22, 1245), Vector2(-15, 1247), Vector2(-8, 1245), Vector2(-1, 1244),
-	# (the two nearest the patch stand clear of its purple trees and their light - and, founder 2026-11-03 "a tree in the road as Inferno
-	# approaches Dude's ranch", clear of Inferno's quad road too: 2026-11-02 had put them at (9, 1201) / (9, 1192), 1.2 m and 2.0 m from
-	# the road's centre line. Both now stand >= 10 m from the quad road, the lake road and the town-return road; gate tests/ep2_ranch_test)
 	Vector2(-4, 1186), Vector2(2, 1237), Vector2(-12, 1186), Vector2(1, 1249),
 	Vector2(-27, 1211), Vector2(-28, 1230), Vector2(-34, 1201), Vector2(-35, 1245),
 ]
@@ -119,10 +113,6 @@ var _deal_paid: int = 0
 var _deal_credit: int = 0
 var _horse_followup_said: bool = false
 var _chosen_horse: int = RAIL                 # the horse Lil Blunt picked (E beside it); the ride to the lake takes this one's coat
-## THE RAIL (founder 2026-11-22: "the horse must not change colour"). He mounts at the rail by the road (HORSES[RAIL] = DEPART_HORSE) and
-## the trail rides the CHOSEN coat. Before, the rail horse was always horses[1] (white) and the default pick was horses[0] (Dude's brown):
-## he mounted a white horse and rode off on a brown one. Now the horse he picks is led to the rail and the rail horse walks to the spot it
-## left, so the horse under him is the one he chose; mounting waits for the short lead. Dude's own horse (0) is not for sale.
 const RAIL := 1
 const LEAD_SPEED := 1.6                       # m/s, a horse led at a walk
 var _rail_horse: int = RAIL                   # which horse stands at the rail now
@@ -229,7 +219,6 @@ func _build_ranch_props(props: Array) -> void:
 	for sx in [-1.0, 1.0]:
 		_part(feeder, "FeederLeg", Vector3(sx * 0.58, 0.18, 0), Vector3(0.12, 0.36, 0.55), wood)
 	_solid(feeder, 0.72, 0.55, props)
-	# Dude's Chill Bud patch outside the east fence (founder 2026-11-01): a paid shop, opened with E from the room
 	_patch_root = Ep2BudPatch.build(self)
 	_ranch_props = props
 	_solid(_patch_root, 1.25, 0.6, props)
@@ -316,9 +305,6 @@ func _tree_multi(mesh: Mesh, transforms: Array, mat: Material, label: String) ->
 	mmi.name = label
 	mmi.multimesh = mm
 	mmi.material_override = mat
-	# drawn at any distance (founder 2026-11-01: riding in, "we see the town in the far horizon and after some time we see the trees of
-	# Dude's ranch" - the ranch stands 160 m on THIS side of the town but its trees were cut at 190 m, so they popped in late, in
-	# front of a town that had been on the horizon all along). Two multimeshes: two draw calls at any range.
 	mmi.visibility_range_end = 0.0
 	add_child(mmi)
 
@@ -428,8 +414,6 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	if not folk.setup(path, height):
 		folk.queue_free()
 		return
-	# K5 (founder 2026-12-15, "Dude's face is still fucked scarred"): his Tripo shell's seams showed the backs of his hair and head
-	# as black flecks and scratches; back faces are lit like the surface they sit in (Ep2SeamLight). Dude only.
 	if label == "Dude": Ep2SeamLight.apply(folk)
 	folk.place(route[0])
 	folk.face_yaw(PI * 0.5)
@@ -441,7 +425,6 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	actors.append(folk)
 	_brains.append({"route": route, "index": 0, "wait": wait, "rest": wait, "speed": speed})
 	_solid(folk, 0.37, height, props)
-	# Dude wears his own glasses (the founder's model has rectangular black frames): no second, procedural pair.
 	if label != "Dude": _make_chore_props(folk)
 
 
@@ -583,15 +566,11 @@ func try_talk(player: Vector3, radius: float = TALK_RADIUS) -> bool:
 	var lines: Array = []
 	if _referred and not _horse_deal_done:
 		_greeted = true
-		# the short version (founder 2026-11-15: "don't make Dude linger his speech so much"): the haggle and the mount reminder are gone; the horse
-		# is Lil Blunt's the moment the deal line lands and he can ride whenever he likes - the lines after it play over the top of that
 		lines.append(_line("dude_ranch_07"))
 		lines.append(_line("dude_ranch_08"))
-		# founder 2026-11-22: "Lil Blunt doesn't respond to Dude in negotiation anymore" - his one haggle reply is back (still short: no counter line)
 		lines.append(_line("dude_ranch_09"))
 		lines.append(_line("dude_ranch_11" if _tender_for(HORSE_PRICE) != "" else "dude_ranch_12", "horse_deal"))
 		lines.append(_line("dude_ranch_13"))
-		# fix pack 2026-10-27 step 11: in the same talk Dude offers his Chill Buds (the first one is his gift; more on the next talk)
 		if not GameManager.dude_free_bud_claimed:
 			lines.append(_line("dude_ranch_03", "free_bud"))
 		lines.append(_line("dude_ranch_16", "tell_patch"))
@@ -619,7 +598,6 @@ func set_referred(on: bool) -> void:
 	_referred = on
 
 
-## Before the ride to the lake Lil Blunt has heard where the buds are (founder 2026-11-02): a save from before this line hears it here, once.
 func announce_patch() -> void:
 	if _patch_told or _conv_active or actors.is_empty():
 		return
@@ -675,7 +653,6 @@ func _emit_next_line() -> void:
 	voice_line_requested.emit(str(_conv_current["id"]), str(_conv_current["voice"]))
 
 
-## The take + a breath when voiced; a reading time only when the take is missing (founder 2026-11-01: no dead air, no subtitles).
 func _line_seconds(id: String, text: String) -> float:
 	return Ep2Speech.pace(id, text)
 
@@ -754,11 +731,6 @@ func nearest_horse(player: Vector3) -> int:
 	return best
 
 
-## THE HORSE HE WALKS UP TO IS THE HORSE HE RIDES (founder 2026-12-09, FIX THE SHIT 2 G7: "when lil Blunt selects a horse it switches with
-## another!!! I want him to select a horse and fucking ride it mounting it ... its just mount"). There is no choosing step any more and no
-## horse is led anywhere: [E] beside any horse that is for sale (not Dude's own, index 0) mounts THAT horse where it stands. The old
-## choose -> lead-to-the-rail -> rail-horse-walks-to-its-spot dance (2026-11-22) was the swap he saw.
-## The for-sale horse he would mount from here (nearest within CHOOSE_RADIUS), or -1.
 func mount_candidate(player: Vector3) -> int:
 	var i: int = nearest_horse(player)
 	return i if i > 0 and not is_dude_riding() else -1
@@ -771,8 +743,6 @@ func mount_here(i: int) -> void:
 	_leads.clear()
 	_chosen_horse = i
 	_rail_horse = i
-	# J12 (FIX THE SHIT 4, founder 2026-12-14): he whistles as [E] mounts him (gold_town); the horse he whistled for stops drinking or
-	# grazing and lifts its head to stand for him - it does not stand there with its muzzle in the trough while he swings up.
 	if i == _drink_horse and _drink_left > 0.0:
 		_drink_left = 0.0
 		_drink_next = _time + 22.0
@@ -789,7 +759,6 @@ func mark_ridden(i: int) -> void:
 	_rail_horse = i
 
 
-## The horse he mounted (the trail hides it under him). Named for the old rail; it is wherever that horse stood.
 func rail_horse() -> Node3D:
 	return horses[_rail_horse] if _rail_horse >= 0 and _rail_horse < horses.size() else null
 
@@ -894,7 +863,6 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)
 
 
-## The founder's plants arrive one per frame as the streamed pack allows; the purple trees are solid once they stand.
 func _step_patch() -> void:
 	if not Ep2BudPatch.upgrade_step(_patch_root):
 		return
@@ -1275,7 +1243,7 @@ func restore(data: Dictionary) -> void:
 	_horse_followup_said = bool(data.get("horse_followup", false))
 	_bud_packs_sold = int(data.get("bud_packs_sold", 0))
 	_chosen_horse = int(data.get("chosen_horse", RAIL))
-	if _chosen_horse <= 0: _chosen_horse = RAIL           # saves from before 2026-11-22 defaulted to Dude's own horse
+	if _chosen_horse <= 0: _chosen_horse = RAIL
 	_rail_horse = int(data.get("rail_horse", RAIL))
 	_leads.clear()
 	_auto_armed = bool(data.get("auto_armed", true))

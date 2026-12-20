@@ -1,30 +1,5 @@
 class_name TouchActions
 extends RefCounted
-## The ONE door from touch into gameplay: existing InputMap actions.
-##
-## Gameplay (player.gd, combat, forges...) only ever reads `Input.*` for
-## `move_left` / `move_right` / `move_up` / `move_down` / `jump` / `dash` /
-## `sprint` / `attack` / `interact`. This class presses and releases those same
-## actions, so desktop keyboard parity holds by construction and gameplay needs
-## zero knowledge of touch.
-##
-## It mirrors what the engine's own TouchScreenButton does, because that is the
-## path the shipped game already proves out:
-##   1. `Input.action_press(action, strength)` -> polled reads
-##      (`is_action_pressed`, `get_action_strength`, `get_axis`, `just_pressed`)
-##   2. an `InputEventAction` pushed through the root viewport on the press and
-##      release EDGES only -> `_input` / `_unhandled_input` handlers that test
-##      `event.is_action_pressed("jump")` (Blaze Rush, panels) still see touch.
-## Analog strength updates (the joystick) only touch step 1, so a moving thumb
-## never floods the event queue.
-##
-## Beyond press / release it offers the verbs the finger-movement controls need:
-##   * pulse(action)  a momentary press (a swipe gesture): down now, up after the next
-##                    physics + process frame
-##   * tap(action)    a FRESH down edge even if the action is already held (a tap field:
-##                    a resting thumb must not swallow the next finger's tap)
-##   * add_look / take_look  a look-delta accumulator for the first-person look pad
-##   * ensure_action  register an empty InputMap action for a touch-only verb
 
 ## What the FINGERS hold right now (action -> strength), whether or not it is being
 ## injected. Static: touch state is global.
@@ -61,20 +36,11 @@ static func release(action: StringName) -> void:
 	_wanted.erase(action)
 	_commit_release(action)
 
-## Register an EMPTY InputMap action (no key, no button) if it does not exist yet, so a
-## touch-only verb (`ep2_touch_reload`, ...) can be pressed and read like any other
-## action without colliding with a keyboard binding. Idempotent; never touches an
-## action that already exists (a real keyboard action keeps its events).
 static func ensure_action(action: StringName) -> void:
 	if action == &"" or InputMap.has_action(action):
 		return
 	InputMap.add_action(action)
 
-## A momentary press for EDGE-reading code (a swipe gesture): the action goes down now
-## (a fresh edge even if it was already held) and comes back up on the first process
-## frame AFTER the next physics frame, so a polled `_physics_process` reader always
-## sees it and an `_input` handler sees both the down and the up event. Dropped while
-## suspended (a gesture made during a death animation must not fire on respawn).
 static func pulse(action: StringName, strength: float = 1.0) -> void:
 	if _suspended or not InputMap.has_action(action):
 		return
@@ -103,10 +69,6 @@ static func _pulse_end(action: StringName) -> void:
 	if _pulsing.erase(action):
 		release(action)
 
-## Press `action` and make sure consumers see a FRESH down edge even if it is already
-## held: release + press in the same frame. A resting thumb on a tap field would
-## otherwise swallow the next finger's tap (press() only pushes an event on the
-## not-held -> held edge). The action then stays held until release()/release_all().
 static func tap(action: StringName, strength: float = 1.0) -> void:
 	if not InputMap.has_action(action):
 		return
@@ -157,10 +119,6 @@ static func release_all() -> void:
 	for action: StringName in actions:
 		release(action)
 
-## Pause injection WITHOUT forgetting the fingers (death animation, pause): every
-## pressed action is released at once, the fingers' wishes are kept, and when the
-## suspension ends the held direction/run comes straight back. The thumb never has
-## to lift, and a press made during the suspension counts.
 static func set_suspended(on: bool) -> void:
 	if on == _suspended:
 		return

@@ -1,12 +1,4 @@
 extends Node
-## (Streamed with the Episode 2 extras: loaded by path from Ep2AuctionHouse, no class_name.)
-## A hall musician who really plays (founder 2026-11-17: "I want the issues of the instrumentalists to be fixed").
-## The rigs came from Tripo with no playing clip, and the instruments were glued to one hand bone, so they floated while
-## the borrowed Idle swung the arm. Here the instrument is HELD BY THE BODY (placed every frame from the chest, neck and
-## hips the clip is playing), and both hands are put ON it by two Ep2ArmIK solvers: the fretting hand on the neck, the
-## other bowing, strumming, plucking or cupping. The whole body keeps time with a sway and a nod.
-##
-## kind: "fiddle" | "banjo" | "bass" | "harmonica" | "lead". `instrument` / `bow` are kit pieces already dressed.
 
 ## Beats per minute the players keep (the hall score is an old-time reel near this tempo).
 const BPM := 112.0
@@ -16,8 +8,6 @@ const WRIST_BACK := 0.075
 const MIN_REACH := 0.16
 ## F13: a gun hand's wrist stays inside this fraction of the arm's length (a straight arm's IK has no slack and shows the gap).
 const TOMMY_REACH := 0.97
-## Each player's own playing clip (2026-11-21: motion captured from the founder's Flow reference videos, SmokeRealm-mocap
-## scripts/solve_bvh.py -> tools/ep2_motion/retarget_bvh.py; tools/ep2_motion/clips_band.json). A GLB without it keeps the hall's clip.
 const CLIP := {"fiddle": "Band_Fiddle", "banjo": "Band_Banjo", "bass": "Band_Bass", "harmonica": "Band_Harmonica", "lead": "Band_Lead"}
 ## Where in its loop each player starts (fraction of the clip), so the five never sway in unison.
 const PHASE := {"fiddle": 0.0, "banjo": 0.37, "bass": 0.61, "harmonica": 0.18, "lead": 0.82}
@@ -49,9 +39,6 @@ var _aim: HandAim
 var _palm_c: Dictionary = {}
 
 
-## Turns each hand on the instrument after the arm IK: these Tripo rigs have no finger bones, so a flat hand left at the clip's angle
-## read as a wave (palm to the room). Fingers run along the hand bone's +Y; the palm faces its -X (left) / +X (right): the rest pose
-## holds the palms forward (seen in renders, 2026-11-17).
 class HandAim extends SkeletonModifier3D:
 	var bones: Dictionary = {}       # side -> hand bone index
 	var fingers: Dictionary = {}     # side -> world direction the fingers point
@@ -225,9 +212,6 @@ func _process(delta: float) -> void:
 	var wrap_r := false
 	match kind:
 		"fiddle":
-			# Body under the chin on his left collarbone, neck out to the left and forward, strings up.
-			# 2026-11-21 (founder: fix the chin): the tail sat 8 cm below the neck bone, i.e. at mid-chest. The chin rest now sits
-			# between the neck and head bones, out on the left collarbone, so the captured head dip lands on it.
 			var Y: Vector3 = (F * 0.8 + L * 0.55 + U * 0.12).normalized()
 			var Z: Vector3 = (U - Y * U.dot(Y)).normalized().rotated(Y, -0.35)
 			var X: Vector3 = Y.cross(Z).normalized()
@@ -235,8 +219,6 @@ func _process(delta: float) -> void:
 			var origin: Vector3 = tail + Y * 0.30 * u
 			_place(instrument, X, Y, Z, origin, u)
 			var vib: float = sin(_t * 37.0) * 0.004 + (0.02 if fmod(floor(beat / TAU), 4.0) >= 2.0 else 0.0)
-			# The fretting hand WRAPS the neck (founder: "not hover flat"): the hand stands on the outer side of the neck, palm
-			# toward it, fingers rising over the fingerboard; the wrist hangs a palm's length below the grip.
 			var side: Vector3 = X if X.dot(L) > 0.0 else -X
 			var grip_l: Vector3 = origin + Y * (0.0 + vib) * u
 			fl = (Z - side * 0.9).normalized()          # no finger bones to curl: the flat fingers lean over the fingerboard instead
@@ -261,8 +243,6 @@ func _process(delta: float) -> void:
 			var origin: Vector3 = head_c + Y * 0.30 * u
 			_place(instrument, X, Y, Z, origin, u)
 			var slide: float = 0.03 * sin(beat * 0.25 + _seed)
-			# Fretting hand wraps the neck (2026-11-21): hand under the neck's lower edge, palm up against it, fingers rising
-			# round the edge onto the strings at the front; the wrist hangs a palm's length below the grip.
 			var low: Vector3 = X if X.dot(U) < 0.0 else -X
 			var grip_l: Vector3 = origin + Y * (0.2 + slide) * u
 			fl = (-low + Z * 0.55).normalized()
@@ -284,8 +264,6 @@ func _process(delta: float) -> void:
 			var origin: Vector3 = pin + Y * 1.25 * u
 			_place(instrument, X, Y, Z, origin, u)
 			var walk: float = [0.0, -0.06, -0.12, -0.06][int(floor(beat / TAU)) % 4]       # a walking bass line down the neck
-			# Fretting hand wraps the neck (2026-11-21): on his side of it, palm against it, fingers round onto the strings in front;
-			# it was a flat palm beside the neck.
 			var grip_l: Vector3 = origin + Y * (0.22 + walk) * u
 			var side: Vector3 = chest - grip_l
 			side = (side - Y * side.dot(Y)).normalized()
@@ -295,9 +273,6 @@ func _process(delta: float) -> void:
 			wrap_l = true
 			var pluck: float = maxf(0.0, sin(beat)) * 0.05
 			rw = origin + Y * (-0.2) * u + Z * 0.12 * u + X * (0.02 - pluck) * u     # where the fingerboard ends: plucked within his reach
-			# The bass stands on its endpin by his feet and does not follow his body: when his captured stance carries the shoulder
-			# away (Band_Bass: 8 cm past reach, 2026-11-21; the old Idle was 4.6 cm short too), pluck higher up the same strings
-			# instead of letting the hand fall short of them.
 			var sh_r: Vector3 = _bone("RightArm")
 			var reach: float = _arm_len("Right") * 0.97 + WRIST_BACK * u
 			for i in 8:
@@ -306,9 +281,6 @@ func _process(delta: float) -> void:
 				rw += Y * 0.03 * u
 			fr = -Y
 		"harmonica":
-			# 2026-11-21: the harp sat at his collar (the Head bone is the top of the neck, not the mouth) with both hands flat beside
-			# his cheeks. It now sits at the lips and both hands cup round it: palms toward each other, fingers rising forward
-			# past it, wrists below; the right hand opens and closes (the wah).
 			var mouth: Vector3 = head + F * 0.10 * u + U * MOUTH_UP * u
 			var slide: float = sin(beat * 0.5) * 0.025
 			var hc: Vector3 = mouth + R * slide * u
@@ -325,11 +297,6 @@ func _process(delta: float) -> void:
 			wrap_l = true
 			wrap_r = true
 		"tommy":
-			# New Fixes C8: the auction gate guard's golden Thompson (src/episode2/assets/weapons/armory/thompson_gold.glb: muzzle +Z, up
-			# +Y, real size 0.93 m; pistol grip at (0, -0.067, -0.081), fore grip at (0, -0.050, 0.217), butt plate at z -0.452).
-			# PORT ARMS (measured 2026-12-02: at shoulder low-ready the fore grip sat 0.74 m from his left shoulder - out of these rigs'
-			# reach, the wrist 15 cm short): the butt by his right hip, the gun across his chest, the muzzle up past his left shoulder.
-			# Both grips then sit ~0.5 m from their shoulders. Armed and ready, aimed at nobody.
 			var D: Vector3 = (F * 0.55 + U * 0.55 + L * 0.62).normalized()            # the barrel's line
 			var Yg: Vector3 = (F - D * F.dot(D)).normalized()                           # the gun's top faces out, away from him
 			var Xg: Vector3 = Yg.cross(D).normalized()
@@ -340,11 +307,6 @@ func _process(delta: float) -> void:
 			pr = -Xg                                        # right palm on the pistol grip from his right
 			fl = (Yg * 0.75 + D * 0.15).normalized()
 			pl = Xg                                         # left palm on the fore grip from his left
-			# Xg = Yg x D is HIS RIGHT here (Yg ~ his forward, D ~ up-left). Both grips stick out of the gun's underside toward his chest;
-			# each hand closes round its grip from its own side, palm on the grip, fingers round it toward the gun's top (no finger bones).
-			# FIX THE SHIT F13 (founder 2026-12-06): the wrist went 7.5 cm back from each grip, but these hands carry their palm 13-15 cm
-			# past the wrist, so the palms sat 11-15 cm off the grips (measured on the drawn skeleton). Now each wrist goes where the hand's
-			# final turn (HandAim, at full influence) puts the PALM CENTRE on the grip's centre: a fist round the grip.
 			var skb: Basis = _sk.global_transform.basis
 			var off := {"Left": Vector3.ZERO, "Right": Vector3.ZERO}
 			for sd in off:

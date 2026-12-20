@@ -1,15 +1,6 @@
 extends CanvasLayer
-## The Smoke Oracle's dialog UI — a text box you type a question into; the
-## answer comes from the Mistral-backed backend proxy (Web3Bridge.ask_oracle),
-## in the chill-cryptic-sage persona. Session cache so re-asking is instant and
-## the Oracle "remembers" this session. Video-Game Layer: every player's
-## conversation is unique and grounded in live LLM + project lore — not static
-## text an AI tool can toggle-clone.
-##
-## Opened via `open()` from the menu button or the in-hub Oracle NPC. If no
-## backend is configured, it says so in-character instead of breaking.
 
-var _cache: Dictionary = {}   # question -> answer, this session
+var _cache: Dictionary = {}
 
 ## Offline-mode static FAQ (offline-mode skill): keyword-matched, in-persona.
 ## Served when the backend is configured but unreachable — the Oracle stays a

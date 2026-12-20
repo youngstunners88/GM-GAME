@@ -1,13 +1,4 @@
 extends Area2D
-## Interaction zone that fronts the whitepaper plate in a study room.
-##
-## Two ways in, both of which simply ask the room to open its whitepaper
-## overlay:
-##   * the player presses "interact" while standing inside the zone;
-##   * the player lands on the zone from above (above the zone centre and moving
-##     down), which is what happens if they ever come down onto the lectern.
-## The script owns no session state: the room owns the session, the pause and
-## the UI. `room` may be null (the zone is inspectable in isolation by tests).
 
 ## The StudyRoom that owns this zone. Set by StudyRoom right after the node is
 ## built.

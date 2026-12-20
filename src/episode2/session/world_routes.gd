@@ -59,13 +59,8 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  room.reparent(session)
  entry.viewport.queue_free()
  room.process_mode = Node.PROCESS_MODE_INHERIT
- # An unfinished lake too: Logan's rule sends him back to Dude's mid-visit, and his story at the shore has to go on when he rides in again.
- # A town left after buying the horse but before the first ride out (GEARED, no trail yet) is unfinished too: its departure must
- # still be there when he comes back from the wood (founder 2026-11-29 opened the walk back into the forest).
  var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber
  room._world_revisit = not continuing_story
- # H8 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): the overlook path is a way out in the saddle too. Ridden up it
- # after day-88, the one horse goes onto the ridge under him (tick carries it) and comes back down with him (the lake branch below).
  if room is RiverCoverChamber and previous is LogansLakeChamber:
   mounted=previous.is_riding_horse();horse=previous._horse if mounted else null
   if mounted: room.eye_height=previous.eye_height
@@ -97,8 +92,6 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
    room._horse.reparent(room._visuals,false)
    room._horse.position.y=0.0
   mounted=false;horse=null
-  # A new leg of the ride: a retry restores what he carries NOW. The snapshot from the trail's first minute used to come back on a
-  # later retry and wipe whatever he had bought at Rich's or Logan's since, with the BTC already spent.
   room._armory_snapshot=room.armory.snapshot()
   room._ending=false;room._end_t=0.0;room._beat=room.Beat.RIDE
   if previous is LogansLakeChamber:
@@ -123,10 +116,8 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  room._camera.current=true
  if room is LakeTrailChamber and rooms.has("gold_town"):
   room.adopt_departure(rooms.gold_town.node,rooms.get("woods_quad",{}).get("node",null))
- # J13 (founder 2026-12-14): the lake at the trail's end is the real, parked lake - Logan as he is now - never the approach copy.
  if room is LakeTrailChamber and rooms.has("logans_lake"):
   room.adopt_lake(rooms.logans_lake.node)
- # K8 (founder 2026-12-15): back at the shore, the trail he came by stands behind him again.
  if room is LogansLakeChamber and previous is LakeTrailChamber:
   room.adopt_trail(previous)
  session._active=room
@@ -167,9 +158,6 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
   else:Ep2DrawMusic.begin_trail(room)
  else:
   Ep2DrawMusic.finish(room)
-  # Back into the wood or down the lift (on foot or riding): that place's own bed comes back in under whatever was playing, slowly
-  # (founder 2026-11-29: no hard cuts). The hideout keeps its old rule.
-  # The wood on foot has the lift's song (it carried the whole first sneak; Deep Mining 3 was only ever the quad chase).
   if room is WoodsQuadChamber or room is MineLiftChamber: Ep2SectionMusic.enter(room,MineLiftChamber.MUSIC)
  cooldown=1.0
  session.mode_changed.emit(session._mode)
@@ -202,9 +190,6 @@ func tick(session: Node, delta: float) -> void:
   travel(session,"logans_lake",c.lake_transform().affine_inverse()*c.get_player_position())
   return
  if not c.has_player_control() or c._move_input.length()<0.05:return
- # One world: after day-88 the overlook path still climbs onto the river ridge, and the ridge walks back down to the lake.
- # Each side arms only once he has stepped clear of the seam, so standing on it never bounces him between the two.
- # H8: on foot or in the saddle (it used to be on foot only: riding up the path ended at an invisible wall).
  if id=="logans_lake" and rooms.has("river_cover") and c._beat==c.Beat.ROAD:
   if p.z<LogansLakeChamber.WALK_ON_Z-2.0: c.set_meta("ridge_armed",true)
   elif p.z>=LogansLakeChamber.WALK_ON_Z and c.get_meta("ridge_armed",false):
@@ -223,9 +208,6 @@ func tick(session: Node, delta: float) -> void:
    c.set_meta("to_trail_end",true)                 # read by the lake's get_handoff: the trail starts at its lake end, not at Dude's
    c._resolve({"next_chamber":"lake_trail","companion":""})
   return
- # One world (founder 2026-11-17, 11-22: no teleport, the same place on both sides of the line, the same gaze). New Fixes C7 (founder
- # 2026-12-02, the region map): the auction road branches off the LAKE TRAIL at its fork (Ep2LakeRoad.FORK_S), no longer off the lake.
- # The fork opens once the lake has sent him on to the auction (its ROAD beat) or the road is already a world room.
  if id=="lake_trail":
   c.auction_fork_open=rooms.has("auction_road") or (rooms.has("logans_lake") and rooms.logans_lake.node._beat==LogansLakeChamber.Beat.ROAD)
  if id=="auction_road" and c.road_s(p)<AuctionRoadChamber.TRAIL_BACK_S and rooms.has("lake_trail"):
@@ -253,10 +235,6 @@ func tick(session: Node, delta: float) -> void:
   travel(session,"gold_town",p+GoldTownChamber.DEPART_HORSE)
  elif id=="lake_trail" and c._in_departure_area and p.z < -78.5:
   travel(session,"woods_quad",p+GoldTownChamber.DEPART_HORSE)
- # The town owns Dude's ranch at z=1230. The old 1345 boundary sent the
- # referred player to the woods' independent, unreferred scenery yard.
- # Once he has ridden out, Dude's ranch and the lake road belong to the trail (it carries the town's own streets). Coming back down the
- # street hands him to it again - without this the revisited town had no way back to the lake at all (audit 2026-11-17).
  elif id=="gold_town" and c._world_revisit and rooms.has("lake_trail") and p.z<GoldTownChamber.DEPART_HORSE.z+TOWN_LINE_Z-TOWN_LINE_BACK:
   travel(session,"lake_trail",p-GoldTownChamber.DEPART_HORSE)
  elif id=="gold_town" and p.z<GoldTownChamber.WOODS_LINE_Z:

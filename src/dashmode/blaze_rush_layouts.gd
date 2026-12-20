@@ -1,38 +1,5 @@
 class_name BlazeRushLayouts
 extends RefCounted
-## Data-driven Blaze Rush course layouts — one per level.
-## Obstacle types:
-##   "candle"   — red candle spike on the ground (market dip). Jump it.
-##   "fud_wall" — tall FUD block. Jump onto/over it.
-##   "smoke"    — $SMOKE token pickup, offset above ground by `y` px.
-##   "gap"      — pit in the floor of width `w`. Clear it airborne.
-## Positions are x offsets (px) from run start. Ground sits at y=500.
-##
-## Each level is built in four escalating zones — warm-up, building, rhythm,
-## gauntlet finale — with hazard spacing shrinking zone over zone. There is
-## deliberately zero RNG anywhere in this file — every position below is
-## hand-placed and reproducible; "feels random" was a pacing/density
-## complaint, not a literal randomness one, and the fix is deliberate rhythm,
-## not adding real randomness.
-##
-## SPEED: the run is a FLAT 320 u/s on every stage (blaze_rush.gd RUN_SPEED).
-## The `speed_start` / `speed_end` keys below are the ramp these layouts were
-## first authored against; NO RUNTIME CODE READS THEM (designed_ramp_unused).
-## They stay as data so a future per-stage speed has a starting point, but a
-## test must never trust them: tests/blaze_rush_window_test.gd measures the
-## real windows at the real speed. (A slower run makes candle trains HARDER:
-## a triple must be cleared while above the 32 u candle top.)
-##
-## FAIRNESS: every hazard group must leave a single-jump window of at least
-## 120 ms at 320 u/s (touch latency is 60-110 ms plus jitter). The old
-## 60/70 u candle triples gave 89 ms and 27 ms; all seven are now 50 u apart
-## (152 ms). tests/blaze_rush_window_test.gd is the arbiter — change a
-## position here and that gate re-measures it with real physics.
-##
-## Jump arc reference (GRAVITY=2200, JUMP_VELOCITY=-700): air time is fixed
-## at ~0.636s regardless of run speed, so horizontal clearance a jump can
-## cover is speed * 0.636 (+ the 24 u cube box). The gap widths were NOT
-## changed by the fairness pass: the widest (190 u) still leaves ~148 ms.
 
 const GROUND_Y: float = 500.0
 
@@ -97,15 +64,6 @@ static func _level_1() -> Dictionary:
 			# Victory stretch — clear run-up to the finish line.
 			{"type": "smoke", "x": 5350.0, "y": 60.0},
 		],
-		# Founder defect F — magic marijuana skateboard: steer through this
-		# stretch to auto-collect its token line, no jump needed. Centred on
-		# the existing gap at x=3900 (w=160) so the board's purpose is
-		# legible at a glance — it flies you over the pit instead of a timed
-		# jump — with generous lead-in/lead-out either side. 600px wide: at
-		# this course's ~370-390px/s local speed a narrower zone (originally
-		# 280px) crossed in under a second, barely long enough to register
-		# as a ride before the spring's-target check in the probe caught the
-		# player already exiting the far side back into free-fall.
 		"board_zone": {"start": 3700.0, "end": 4300.0, "path_height": 140.0},
 	}
 
@@ -166,9 +124,6 @@ static func _level_2() -> Dictionary:
 
 			{"type": "smoke", "x": 6200.0, "y": 60.0},
 		],
-		# Founder defect F — board zone over the x=3750 gap (w=170), widened
-		# to 600px (see L1's board_zone comment for why 280-320px was too
-		# narrow to read as a ride at this course's speed).
 		"board_zone": {"start": 3550.0, "end": 4150.0, "path_height": 150.0},
 	}
 
@@ -229,8 +184,5 @@ static func _level_3() -> Dictionary:
 
 			{"type": "smoke", "x": 7300.0, "y": 60.0},
 		],
-		# Founder defect F — board zone over the x=6710 gap (w=190), widened
-		# to 600px (see L1's board_zone comment for why 280-320px was too
-		# narrow to read as a ride at this course's speed).
 		"board_zone": {"start": 6410.0, "end": 7010.0, "path_height": 150.0},
 	}

@@ -147,8 +147,6 @@ func _plate() -> Dictionary:
 	return {}
 
 
-# ---- Session ----------------------------------------------------------------
-
 func _start_session() -> void:
 	var reuse: bool = false
 	if Travel.session != null:
@@ -167,7 +165,6 @@ func _start_session() -> void:
 		session.transition(SignalsScript.State.STUDY_CHOICE)
 
 
-## Headless test hook: drives the session through the exam without any UI.
 func test_run(choices: Array[int]) -> Dictionary:
 	if session == null:
 		return {"error": "no session"}
@@ -301,10 +298,6 @@ func _plan_stops() -> void:
 
 # ---- Backdrop ---------------------------------------------------------------
 
-## Founder 2026-09-28: "expansive like Warcraft, walking on a mapped-out section".
-## A painted overhead map (MuAPI Flux, Jev-picked, scripts/gen_portal_maps.py) is
-## laid over the procedural backdrop inside the Backdrop layer, so stops, props,
-## the companion and the player all still draw on top of it.
 const PAINTED_MAPS: Dictionary = {
 	"smoke": "res://src/assets/portals/maps/map_smoke.jpg",
 	"diamonds": "res://src/assets/portals/maps/map_diamonds_courtyard.png",
@@ -345,8 +338,6 @@ func _puff_texture() -> GradientTexture2D:
 	return _puff_tex
 
 
-## Founder 2026-09-29: "haze smoke appearing or blowing in the house or wherever".
-## Two drifting haze layers (behind and in front of the props) plus particle wisps.
 func _build_atmosphere() -> void:
 	var cfg: Dictionary = Layout.ATMOSPHERE.get(protocol, {})
 	if cfg.is_empty():
@@ -364,9 +355,6 @@ func _build_atmosphere() -> void:
 			_: _add_accent_sparks(i, acc)
 
 
-## Accents make what the painting ALREADY shows glow (founder on Diamonds: "the gate seems
-## redundant as we see the entrance already, so lets just accentuate what's already
-## there"): an additive bloom that breathes, sitting over the painting and under the props.
 func _add_accent_glow(index: int, acc: Dictionary) -> void:
 	var col: Color = acc["color"]
 	var strength := float(acc["strength"])
@@ -535,8 +523,6 @@ func _build_backdrop() -> void:
 	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vig_layer.add_child(vignette)
 
-	# No room title: it sat over the stop labels (founder 2026-09-30).
-
 
 ## Movement uses the same ground map as the stop placement.
 func constrain_to_ground(point: Vector2) -> Vector2:
@@ -602,7 +588,6 @@ func _do_ascend() -> void:
 			_companion.call("say", "Enter this room from the adventure to return through the waystone.")
 		return
 	_ascending = true
-	# The governor says goodbye and Lil Blunt answers before he climbs out (founder 2026-09-30).
 	if _player != null and is_instance_valid(_player):
 		_player.set_physics_process(false)
 	await _converse(_farewell_phase())
@@ -744,10 +729,6 @@ func _build_player() -> void:
 
 func _on_arrival_done() -> void:
 	_arriving = false
-	# FREEZE FIX (founder playtest 2026-09-25): player.gd returns early from
-	# _physics_process unless StateMachine.is_playing(). LevelBase sets PLAYING on
-	# load; this room is not a LevelBase, so the player never moved. Looked up at
-	# runtime so the headless tests (no autoloads) still compile.
 	var sm: Node = get_tree().root.get_node_or_null("StateMachine")
 	if sm != null and not sm.call("is_playing"):
 		sm.call("change_state", 1)  # StateMachine.State.PLAYING
@@ -759,7 +740,6 @@ func _on_arrival_done() -> void:
 		_converse("welcome")
 
 
-## The founder's education-stage songs: fade in as Lil Blunt enters, fade out as he leaves.
 const ROOM_MUSIC := {
 	"smoke": "res://src/assets/music/education_stage1.mp3",
 	"diamonds": "res://src/assets/music/education_stage2.mp3",
@@ -773,8 +753,6 @@ func _start_room_music() -> void:
 		am.call("play_room_music", String(ROOM_MUSIC[protocol]), 2.5)
 
 
-## Governors are AWARE of what Lil Blunt actually did: the "that's the whole tour" goodbye is only
-## said when he has seen every mechanism. Otherwise they say he has more to see (founder 2026-10-01).
 func _farewell_phase() -> String:
 	var seen: int = _visited_learning_stops.size()
 	if seen >= _required_learning_stops.size() and not _required_learning_stops.is_empty():
@@ -814,7 +792,7 @@ func _build_companion() -> void:
 	comp.name = "Companion"
 	comp.position = Layout.constrain(protocol, Layout.ENTRANCES[protocol] + Vector2(-40, 20))
 	var tex_path: String = String(LEADER_TEXTURES.get(protocol, LEADER_TEXTURES["smoke"]))
-	comp.call("setup", tex_path, _s("examiner_name", "Guide"), _glow, false)  # founder: Kane is ONE figure, no escorts
+	comp.call("setup", tex_path, _s("examiner_name", "Guide"), _glow, false)
 	comp.set("target", _player)
 	comp.set("min_x", 60.0)
 	comp.set("max_x", strip_width - 60.0)

@@ -1,18 +1,5 @@
 class_name Ep2Stampede
 extends Node3D
-## THE BUFFALO STAMPEDE (founder 2026-11-01 evening, "Guns Buff" §5): "a situation that takes place one time where a stampede of buffalos
-## run towards Lil Blunt and he has the option of shooting them or getting out the way."
-##
-## On the lake trail, once per save (GameManager.ep2_stampede_done). A herd breaks out of the open desert beside the trail. Nothing on the
-## screen announces it (founder 2026-11-05: a surprise): the only warning is the rumble in the ground and the dust wall, then it charges
-## at the point where Lil Blunt is riding. Both answers work:
-##   * SHOOT - a bison falls to one buffalo-gun round (two from anything else) and stays down; a thinned herd is a smaller wall,
-##   * GET OUT OF THE WAY - ride on or rein back (W / S) out of the herd's band; it thunders across the trail behind or ahead of him.
-## Doing nothing is an answer too: the herd crosses and runs on, so the ride can never stall on it. Caught in the herd: one heart and a
-## wound to the horse (the room's own hurt / unhorse rules, so it is fair and retryable), never an instant death. When the last bison
-## has crossed or fallen the event is over and the flag is written; the survivors run on out of sight and the fallen settle.
-##
-## The room owns the player, the camera and the shot; this node owns the herd. `step()` is driven by LakeTrailChamber._tick.
 
 const MODEL := "res://src/episode2/extras/trail/bison.glb"        # Meshy mesh on the horse bone names, clips run + stand: tools/ep2_blender/build_bison_meshy.py
 const AUDIO_DIR := "res://src/episode2/extras/audio/trail/"

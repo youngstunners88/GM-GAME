@@ -8,49 +8,17 @@ signal died
 @export var walk_speed: float = 200.0
 @export var jump_force: float = -430.0
 @export var gravity: float = 1000.0
-## Mario-style stomp: landing on an enemy's head damages/kills it and bounces
-## the player back up — smaller than a real jump (jump_force=-430) so it
-## chains into another stomp or a normal jump without feeling like a full
-## reset. Founder defect #10: no stomp existed before this; every enemy
-## contact (including landing on its head) hurt the PLAYER instead.
 @export var stomp_bounce_force: float = -300.0
 ## Minimum downward speed for contact to count as a stomp — filters out
 ## brushing an enemy at the apex of a jump.
 @export var stomp_min_fall_speed: float = 40.0
-## How far above the enemy's own origin the player's origin must be to count
-## as "landed on its head" rather than a side/below hit. Margin is generous
-## (most enemy sprites in this project are ~32-96px) but still excludes a
-## same-height side bump.
 const STOMP_Y_MARGIN: float = 8.0
-## How close the player's ORIGIN must get to a ladder's top before "still
-## holding up" tops him out onto the platform.
-##
-## This was 6.0, which made the top-out physically unreachable whenever a
-## solid platform sat at the ladder's top — i.e. the normal case, and the
-## reason "climbing a ladder doesn't get me onto the platform" survived
-## several offset re-tunings. Climbing runs through move_and_slide(), so the
-## player COLLIDES with the platform's underside on the way up: with a 20px
-## platform whose top edge is level with the ladder top, and a 32px collision
-## box (half-height 16), he is stopped with his origin ~36px below the
-## ladder top and can never satisfy a 6px threshold. He just presses up
-## forever under the platform.
-##
-## 44 clears that worst case (20 platform + 16 half-box + slack). Topping out
-## a little early is harmless: _top_out_ladder() teleports to the ladder's
-## defined top_exit_position() and then nudges out of any overlap, so the
-## landing spot is identical either way.
 const LADDER_TOP_OUT_MARGIN: float = 44.0
 @export var double_jump_force: float = -370.0
 ## Falling pulls harder than rising — same jump height (level gaps unchanged),
 ## ~15% less airtime, kills the floaty feel.
 @export var fall_gravity_mult: float = 1.65
 @export var max_fall_speed: float = 720.0
-## Downward px/s held while grounded so every frame is a REAL floor-contact
-## test instead of a zero-length move_and_slide that just re-latches
-## is_on_floor(). See the FLOOR LIVENESS PROBE block in _physics_process —
-## this is what stops a vanishing floor from welding the player in mid-air.
-## Small enough to be absorbed by any real floor collision in one frame, so it
-## is invisible in normal play.
 const FLOOR_PROBE_SPEED: float = 8.0
 ## px/s² — ~0.1s from standstill to full run on the ground.
 @export var ground_accel: float = 2000.0
@@ -72,48 +40,22 @@ var _last_fall_speed: float = 0.0
 ## die() against re-entry from multiple lethal hits in the same frame.
 var _dying: bool = false
 
-## Optional external horizontal steer, in the same -1..1 space as keyboard
-## input. Set by the Smoke Lounge so the founder's "or using the mouse to
-## direct Lil Blunt to the tokens" works. Inert everywhere else — the
-## campaign levels never touch it, so their input handling is unchanged.
 var steer_override_active: bool = false
 var steer_override: float = 0.0
 
-## Ambient level-driven movement scaling (e.g. the Smoke Lounge's chill pace).
-## Separate from power_up_handler's speed/jump multiplier so a level's mood
-## and an active power-up compose multiplicatively instead of one clobbering
-## the other. 1.0 on all four = no effect; a level scene calls
-## set_movement_scale() once, before or after add_child (no _ready dependency).
 var level_speed_scale: float = 1.0
 var level_jump_scale: float = 1.0
 var level_gravity_scale: float = 1.0
 
-# Ladder climbing state (task #23): zone refcount maintained by ladder.gd via
-# enter/exit_ladder_zone(); _climbing is the CLIMB state flag.
 var _ladder_zones: int = 0
 var _climbing: bool = false
 var _active_ladder: Node2D = null   # the ladder whose zone we're in (top-out)
 
-## ANTI-DEADLOCK HEARTBEAT (merged 2026-08-26 residual, Qwen autopsy). The
-## founder is STILL frozen on the Stage-3 mushroom/ladder platform after the
-## grow-wedge fix — and shot_1 shows it happening with NO big-mode, so it is not
-## (only) the grow wedge: a stranded climb flag, a `move_and_slide` wedge, or a
-## stuck busy/dying flag can pin him too. This is the safety net that guarantees
-## he can never stay frozen while actively trying to move; the specific root
-## cause is still logged and pursued, but the player is never left stuck for the
-## founder regardless of which cause hit.
 var _stuck_anchor: Vector2 = Vector2.ZERO
 var _stuck_timer: float = 0.0
-var _heartbeat_fired: bool = false   # log-once so the root cause isn't hidden forever
+var _heartbeat_fired: bool = false
 const STUCK_LIMIT: float = 1.4       # seconds of "input held, no movement" before force-unstick
 
-## Rolling "last safe ground" buffer for death respawn. Two slots so a pit
-## death respawns at the sample BEFORE the crumbling lip, not on the edge the
-## player just walked off. Sampled ~2x/sec while grounded (see _physics_process).
-## Founder (session 4): dying in Stage 3 "he appears somewhere else!!! He must
-## reappear exactly or close to where he died." Root cause: _respawn_or_game_over
-## fell back to get_checkpoint(1) — a LEVEL-1 coordinate — when the current
-## level had no checkpoint; this replaces that with the real death-adjacent spot.
 var _last_safe_position: Vector2 = Vector2.ZERO
 var _prev_safe_position: Vector2 = Vector2.ZERO
 var _safe_pos_timer: float = 0.0
@@ -143,10 +85,6 @@ func _ready() -> void:
 		MobileInputHandler.touch_jump.connect(_on_mobile_jump)
 		MobileInputHandler.touch_dash.connect(_on_mobile_dash)
 
-## Called by a level scene (e.g. the Smoke Lounge) to apply an ambient pace
-## on top of whatever power-up multiplier is already active. `anim_scale`
-## needs `sprite` to exist, so it's a no-op if called before add_child — call
-## this after the player is in the tree, not before.
 func set_movement_scale(speed_scale: float = 1.0, jump_scale: float = 1.0, gravity_scale: float = 1.0, anim_scale: float = 1.0) -> void:
 	level_speed_scale = speed_scale
 	level_jump_scale = jump_scale
@@ -176,20 +114,9 @@ func _physics_process(delta: float) -> void:
 	var movement_direction: float = input_handler.get_movement_direction()
 	if MobileInputHandler:
 		movement_direction = MobileInputHandler.get_movement_input()
-	# Smoke Lounge skate cruise: the level can drive steering directly (mouse
-	# aim) on frames where the player isn't already pressing a direction.
-	# Keyboard always wins so arrows never feel unresponsive. Opt-in and
-	# off by default, so no campaign level's handling changes.
 	if steer_override_active and is_zero_approx(movement_direction):
 		movement_direction = steer_override
 
-	# ANTI-DEADLOCK HEARTBEAT — see the field block. If the player is actively
-	# trying to move (a direction, up/down, or jump held) yet has not actually
-	# moved for STUCK_LIMIT seconds, force him unstuck. Only counts as "trying"
-	# when an input is held, so standing still never trips it; only counts as
-	# "stuck" when his real position hasn't changed, so pushing a wall (blocked
-	# but free to turn) never trips it either — move_and_slide still slides him
-	# along the wall, changing position. Fly has its own vertical model, skip it.
 	var wants_move: bool = movement_direction != 0.0 \
 		or Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down") \
 		or input_handler.is_jump_pressed()
@@ -214,9 +141,6 @@ func _physics_process(delta: float) -> void:
 		_update_fly(delta, movement_direction)
 		return
 
-	# Ladder climbing (task #23). Enter by pressing up/down inside a ladder
-	# zone; while climbing gravity is off and vertical input drives movement.
-	# Jump exits with a full jump (mid-climb hop-off); leaving the zone exits.
 	if _climbing:
 		_update_climb(delta, movement_direction)
 		return
@@ -226,13 +150,6 @@ func _physics_process(delta: float) -> void:
 		_last_fall_speed = 0.0  # else a stale pre-climb value can false-trigger a stomp mid-climb
 		input_handler.is_wall_sliding = false
 		wall_sparks.emitting = false
-		# MUST return here. Without it, the rest of this function (gravity,
-		# then the floor/coyote jump check further down) still runs on the
-		# SAME frame — and since "jump" and "move_up" share the W key on the
-		# default WASD binding, the exact keypress that starts a climb also
-		# satisfies the jump check, firing a real jump that stomps the
-		# velocity=ZERO just set above. Entering climb state is a hard mode
-		# switch, same as the `if _climbing: ...; return` case above it.
 		return
 
 	# Gravity — wall slide uses reduced gravity while pressing into the wall
@@ -253,36 +170,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		input_handler.is_wall_sliding = false
 		wall_sparks.emitting = false
-		# FLOOR LIVENESS PROBE — the actual "blue block freeze" (founder
-		# 2026-08-26 and again 2026-09-16: "it disappears and then the game
-		# freezes", music still playing).
-		#
-		# `is_on_floor()` is LATCHED from the last move_and_slide(). Standing
-		# still, velocity is (0,0), so the next move_and_slide() is a
-		# zero-length move that never re-tests the contact — the flag stays
-		# true. That is fine while the floor exists, and catastrophic the
-		# instant it stops existing: a breakable smashed under his feet or a
-		# timed gate opening beneath him disables its collider, but the player
-		# keeps reporting is_on_floor() == true, so the gravity branch above is
-		# never entered, velocity.y stays 0, the next move is zero-length
-		# again, and he is welded in mid-air forever.
-		#
-		# MEASURED, not theorised: with the gate's collider already disabled and
-		# its body at a healthy scale 1.0, the player held y=508.0 with
-		# is_on_floor()==true for 50 straight physics frames.
-		#
-		# This is why the three earlier hardenings never fixed the report —
-		# every one of them fixed the BLOCK (no degenerate collider, pound
-		# watchdog, _force_unstick) and none touched the latch on the PLAYER.
-		# The heartbeat in _physics_process only fires when he is TRYING to
-		# move, so a player standing still was never rescued at all.
-		#
-		# A hair of downward velocity makes every grounded frame a real contact
-		# test. On a real floor the collision absorbs it and nothing changes;
-		# with the floor gone, move_and_slide finds no contact, is_on_floor()
-		# drops, and he simply falls. Applied only when not already moving
-		# upward so a jump (below, and the buffered jump just after) is never
-		# clipped.
 		if velocity.y >= 0.0:
 			velocity.y = FLOOR_PROBE_SPEED
 		var had_buffer := input_handler.jump_buffer_timer > 0
@@ -352,10 +239,6 @@ func _physics_process(delta: float) -> void:
 		else:
 			input_handler.buffer_jump()
 
-	# Big Mode ground pound (brief correction F): the real upgrade. Press Down
-	# in the air while big → slam down, break breakable/secret walls below and
-	# stun nearby enemies on impact. This is the advantage that makes the
-	# larger hitbox worth it.
 	if GameManager.has_power_up("big") and not is_on_floor() \
 			and Input.is_action_just_pressed("move_down") and not _ground_pounding:
 		_start_ground_pound()
@@ -364,12 +247,6 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dash"):
 		_try_air_dash()
 
-	# Ground pound overrides fall velocity while active and resolves on landing.
-	# WATCHDOG (founder 2026-08-26 blue-block freeze): the pound used to end ONLY
-	# on is_on_floor(). When the block it shatters was the floor, that could never
-	# come true and the pound hung forever with vertical control locked. A pound
-	# is a ~0.5s move; if it has run far longer than any real slam, resolve it
-	# anyway so the state can never strand.
 	if _ground_pounding:
 		velocity.y = ground_pound_speed
 		_ground_pound_t += delta
@@ -412,28 +289,6 @@ func _update_fly(delta: float, direction: float) -> void:
 	move_and_slide()
 	GameManager.player_position = global_position
 
-## With the pickaxe out, walking into a breakable block smashes it.
-##
-## NEVER THE BLOCK HE IS STANDING ON (founder 2026-09-16, P0 re-report: "the
-## blue block disappears when one jumps on it and then the game freezes").
-## `get_slide_collision()` reports EVERY contact from the last move_and_slide —
-## including the FLOOR. So with the pickaxe out this loop used to smash the
-## ledge under his own feet on the first frame he landed on it, which is
-## exactly what the founder sees. In Stage 3 both "blue blocks" (secret walls,
-## the only things that draw tile_block-chain untinted, hence cyan) sit INSIDE
-## pits — (620,624) spans the 560-700 gap, (1260,624) spans 1220-1320 — so
-## deleting his own floor drops him straight into the hole it was bridging.
-##
-## The earlier 2026-08-26 pass hardened the block's TEARDOWN (no degenerate
-## zero-scale collider) and `breakable_block_no_freeze_test` still covers that,
-## but that gate calls `break_block()` by hand — it never asked whether the
-## block should be breaking at all. The trigger was the unfixed half.
-##
-## Floor contacts are skipped; WALL and CEILING contacts still smash, so the
-## feature keeps working exactly as documented: walk sideways into a block, or
-## jump up into one of Level 1's overhead walls. Big Mode's ground pound is a
-## separate path (`_resolve_ground_pound`) and deliberately still breaks what
-## is underneath — slamming through a floor is that move's whole point.
 func _check_pickaxe_breaks() -> void:
 	if not GameManager.has_power_up("pickaxe"):
 		return
@@ -490,26 +345,7 @@ func _resolve_ground_pound() -> void:
 
 ## Show the held tool sprite while a tool power-up is active.
 func _update_tool_visual() -> void:
-	# BIG AXE FIRST — and it must come before "pickaxe", because both use the
-	# same pickaxe artwork and whichever branch is tested first wins.
-	#
-	# Founder F3: "the 1st bigger axe still throws the smaller axes even though
-	# he has the bigger one in his hand. When he collects the 2nd axe WE DON'T
-	# SEE IT but he ends up throwing bigger axes."
-	#
-	# There was no "bigaxe" branch at all, so holding the big axe fell through
-	# to the else and CLEARED the held sprite — he could never see which axe he
-	# had. The scale comes from the projectile's own BIG_SCALE constant, so the
-	# weapon in his hand and the weapon that leaves it can never disagree.
 	if GameManager.has_power_up("bigaxe"):
-		# Held art and thrown art both come from axe.gd, so the weapon in his
-		# hand and the weapon that leaves it can never disagree.
-		#
-		# This ALSO fixes a silent bug: set_tool() early-returns when the path
-		# is unchanged, so while both branches passed the SAME pickaxe path,
-		# upgrading pickaxe -> big axe kept the old scale and he saw no change
-		# at all. That is the founder's "WE DON'T SEE IT but he ends up
-		# throwing bigger axes", still half-live after the previous fix.
 		var axe_script: GDScript = load("res://src/combat/axe.gd")
 		var consts: Dictionary = axe_script.get_script_constant_map()
 		sprite.set_tool(str(consts["BIG_ART"]), float(consts["BIG_SCALE"]))
@@ -518,15 +354,6 @@ func _update_tool_visual() -> void:
 	elif GameManager.has_power_up("torch"):
 		sprite.set_tool("res://src/assets/sprites/sprite_item_torch.png")
 	elif GameManager.current_level == 3:
-		# GOLDEN REVOLVER (founder, 2026-09-16, reference art): "the gun needs
-		# to be in his hand for this to make sense" — Stage 3's base weapon
-		# is the revolver (see combat_handler.gd::_uses_revolver), so it's
-		# the default held tool there, same as every other stage's base
-		# weapon is implicitly "no held tool, just the thrown/fired
-		# projectile" — except here the founder specifically wants the gun
-		# VISIBLE in hand at all times, not only mid-throw. A pickaxe/bigaxe
-		# pickup still overrides this above, exactly as it already overrode
-		# the (invisible) base axe in Stage 2/3 before this change.
 		sprite.set_tool("res://src/assets/sprites/sprite_item_golden_revolver.png", 0.9)
 	else:
 		sprite.set_tool("")
@@ -578,10 +405,6 @@ func emit_blaze_smoke() -> void:
 	puff.direction = base_dir + Vector2(velocity.x * 0.3 / walk_speed, 0.0)
 	get_tree().current_scene.add_child(puff)
 
-## The eccentric weed-leaf celebration the founder asked for: Lil Blunt does a
-## full spin with a squash-and-stretch pop, throws out a ring of smoke puffs,
-## and a hype word pops over his head. Deliberately loud VISUALLY so the pickup
-## feels special WITHOUT changing the music (see GameManager._celebrate_blaze).
 func _on_blaze_celebration() -> void:
 	if not is_instance_valid(sprite):
 		return
@@ -630,9 +453,6 @@ func _pop_celebration_word() -> void:
 	t.finished.connect(label.queue_free)
 
 func take_damage(amount: int) -> void:
-	# Damage only exists while PLAYING. This also protects the boss-victory
-	# window (LEVEL_COMPLETE): dying there used to wedge the StateMachine
-	# into an unrecoverable state and boot the player to the main menu.
 	if not StateMachine.is_playing() or power_up_handler.invincible_timer > 0:
 		return
 	GameManager.take_damage(amount)
@@ -653,24 +473,11 @@ func take_damage(amount: int) -> void:
 		# the die() path above, so vo_hurt can never double up with vo_death.
 		AudioManager.play_bark("vo_hurt", 4.0)
 
-## Freeze-frame on impact — ~4 frames at 5% speed reads as a hit, not lag.
-## Timer ignores time_scale so the freeze always ends on schedule.
-## Token-guarded restore (Kimi audit): overlapping hitstops used to race — the
-## first timer's restore could stomp a later legitimate time_scale change.
-## Only the MOST RECENT hitstop is allowed to restore.
 var _hitstop_token: int = 0
 func _hitstop(duration: float = 0.07) -> void:
 	_hitstop_token += 1
 	var my_token := _hitstop_token
 	Engine.time_scale = 0.05
-	# Restore off the TIMER's own timeout signal, not this coroutine's resume.
-	# Founder, 2026-08-23 freeze: if this node is freed during the hitstop (Stage
-	# 3 boss contact reloads the level within the 0.06s window), the coroutine is
-	# abandoned and the line after `await` never runs, stranding the GLOBAL
-	# Engine.time_scale at 0.05. The SceneTreeTimer is owned by the tree, not by
-	# this node, so binding the restore to its timeout fires even after this node
-	# is gone. (SceneRouter.load_scene also resets time_scale as the real safety
-	# net; this stops the strand happening in the first place.)
 	var t := get_tree().create_timer(duration, true, false, true)
 	t.timeout.connect(func() -> void:
 		if my_token == _hitstop_token:
@@ -689,12 +496,6 @@ func exit_ladder_zone(ladder: Node2D = null) -> void:
 		_climbing = false
 		_active_ladder = null
 
-## CLIMB state: vertical movement on the ladder, no gravity. Jump = hop off
-## with a full jump; touching the floor while pushing down also exits.
-## TOP-OUT (brief correction E): climbing up past the ladder top with up held
-## moves the player to the ladder's data-driven top-exit standing position,
-## nudged out of any collider — never a raw teleport, never stuck under the
-## platform.
 func _update_climb(delta: float, movement_direction: float) -> void:
 	var vertical := Input.get_action_strength("move_down") - Input.get_action_strength("move_up")
 	# Top-out: at/above the ladder top and still pushing up → stand on top.
@@ -722,53 +523,13 @@ func _top_out_ladder() -> void:
 	_climbing = false
 	velocity = Vector2.ZERO
 	var target: Vector2 = _active_ladder.top_exit_position()
-	# Force-exit the zone bookkeeping HERE, after reading top_exit_position()
-	# but before anything else, rather than waiting for the ladder's Area2D
-	# body_exited signal. The exit point sits only ~20px above the ladder's
-	# own top, and the player's collision box (28x28) still overlaps the
-	# zone's y-range at that distance — so if the player keeps holding UP after
-	# mounting, the very next physics frame reads `_ladder_zones > 0 and
-	# move_up pressed` as still true and re-enters climb state, which
-	# immediately re-triggers this same top-out, forever: visibly a stuck
-	# flicker at the top rung instead of standing on the platform.
-	# exit_ladder_zone() still fires later when the shapes genuinely separate;
-	# clamping with maxi(0, ...) there makes this early clear harmless.
 	_ladder_zones = 0
 	_active_ladder = null
 	global_position = Vector2(target.x, target.y)
-	# Never leave the player inside geometry. This USED to be a bounded
-	# `while move_and_collide(Vector2.ZERO, true)` up-nudge — but that probe has
-	# NO recovery_as_collision (4th arg), so it does not report a resting overlap
-	# and the loop never fired: a top-out onto a spot that overlaps a solid left
-	# the player EMBEDDED and unable to move. That is a real root cause of the
-	# founder's Stage-3 "frozen on the platform next to the ladder" (shot_1, no
-	# big-mode). resolve_grow_overlap() uses the correct recovery probe and slides
-	# out along contact normals on any axis, so the exit is always clear.
 	resolve_grow_overlap()
 	AudioManager.play_sfx("jump")
 	_play_jump_stretch()
 
-## Push the body out of any solid it is embedded in. Called after the Magic
-## Mushroom grows Lil Blunt 1.5x (power_up_handler._update_scale): the enlarged
-## 48x48 collision box can appear already overlapping a low ceiling, an overhead
-## platform, or a canyon constriction, and move_and_slide cannot depenetrate a
-## body that is on the floor with no free axis — the player is WEDGED and cannot
-## move, while music and enemies keep running. That is the founder's Stage-3
-## "the game is now frozen even though the music is still playing" (shot_2, a
-## magic mushroom on screen): a grow-wedge, not a tree pause and not a stranded
-## time_scale (both already hardened). DeepSeek's FSM/freeze trace reached the
-## same root cause independently.
-##
-## The player's CollisionShape2D is TOP-LEFT anchored (offset (16,16) on a 32x32
-## box), so scaling the node 1.5x grows the body DOWN and RIGHT from the origin:
-## the feet sink into the floor and the right side pushes into any wall. This
-## resolves it by true depenetration — each pass reads the deepest contact and
-## slides out along its normal by the penetration depth, repeated so multiple
-## simultaneous contacts (floor + wall) all clear. Bounded; converges whenever a
-## fit exists (every reachable real-level spot has room for the 48px body on at
-## least one side). If the pocket is genuinely smaller than the grown body on
-## every axis — which no shipped level geometry produces — it restores the
-## anchor rather than tunnelling.
 func resolve_grow_overlap() -> void:
 	var anchor: Vector2 = global_position
 	for _i in range(24):
@@ -789,23 +550,10 @@ func resolve_grow_overlap() -> void:
 	if move_and_collide(Vector2.ZERO, true, 0.08, true) != null:
 		global_position = anchor
 
-## Break the player out of a freeze: called by the anti-deadlock heartbeat when
-## he has been trying to move but hasn't for STUCK_LIMIT seconds. Clears the
-## movement-blocking state flags that can strand (a climb flag left true with no
-## ladder under him; a `_dying` flag stranded true while still PLAYING — a real
-## death would have flipped the StateMachine and this _physics_process returns
-## early, so clearing it here only unsticks a false one), then depenetrates out
-## of any solid he is embedded in (reuses resolve_grow_overlap, which slides out
-## along contact normals — it works for ANY wedge, not just the mushroom grow).
-## Logs once so the specific root cause is still visible and pursued, not hidden.
 func _force_unstick() -> void:
 	_climbing = false
 	_ladder_zones = 0
 	_dying = false
-	# _ground_pounding was MISSING here and that was a real gap: the Big-Mode
-	# pound only ends on `is_on_floor()`, so when the block it shattered left the
-	# floor broken the flag stayed true forever and the heartbeat freed nothing.
-	# (Founder 2026-08-26, "jumps on the blue block … then he freezes".)
 	_ground_pounding = false
 	velocity = Vector2.ZERO
 	resolve_grow_overlap()
@@ -833,12 +581,6 @@ func pit_death() -> void:
 	_respawn_or_game_over()
 
 func die() -> void:
-	# Re-entry guard (multiple lethal hits in one frame) — NOT an is_dead()
-	# guard. The old code bailed on `if StateMachine.is_dead(): return`, but
-	# GameManager.take_damage() had already flipped the state to GAME_OVER, so
-	# die() returned immediately and the death/respawn sequence NEVER ran — the
-	# player just froze in GAME_OVER with no control and no respawn. State
-	# ownership now lives here (GameManager no longer steals it).
 	if _dying:
 		return
 	_dying = true
@@ -852,7 +594,6 @@ func die() -> void:
 	# so the weekly email can say "you died to the Tax Collector N times".
 	if BossVoiceSystem._active_boss_id != "":
 		Web3Bridge.report_event("death", {"boss": BossVoiceSystem._active_boss_id})
-	# Granular heatmap (task #23): enemy attribution feeds dynamic difficulty.
 	var src := BossVoiceSystem._active_boss_id
 	if src == "":
 		src = GameManager.last_damage_source
@@ -865,35 +606,14 @@ func die() -> void:
 
 func _on_death_anim_done() -> void:
 	died.emit()
-	# R2 (2026-08-08): this used get_checkpoint(1) — HARDCODED level 1 — then
-	# fell through to reload_current_scene() when it found nothing. On Level 2/3
-	# there is no level-1 checkpoint, so every enemy/boss death hit the reload
-	# branch. reload_current_scene() is deferred and does NOT restore PLAYING by
-	# itself; combined with the tween/await timing this presented as the "death
-	# freezes instead of restarting" the founder reported. It also never spent a
-	# life (infinite free retries) — diverging from pit_death()'s correct flow.
-	# Now unified through _respawn_or_game_over(), which spends a life, respawns
-	# at the CURRENT level's checkpoint, and guarantees a return to PLAYING.
 	_respawn_or_game_over()
 
-## Single source of truth for "the player just died": spend a life; if any
-## remain, respawn at the current level's checkpoint and hand control back
-## (PLAYING); if not, run the game-over fade to the main menu. Both the
-## enemy/boss death path (die → death anim → here) and the pit path call this,
-## so respawn behaviour can never diverge between them again.
 func _respawn_or_game_over() -> void:
 	if GameManager.lose_life():
 		# Out of lives — real game over, fade to menu. GAME_OVER is already the
 		# current state on the die() path; assert it on the pit path too.
 		if not StateMachine.is_dead():
 			StateMachine.change_state(StateMachine.State.GAME_OVER)
-		# FULL LIFE WIPE (lives == 0): restart at the START of the CURRENT level,
-		# not the mid-level checkpoint and not the main menu. Founder rule:
-		#   lives remaining > 0 after a hit -> checkpoint respawn (below)
-		#   lives == 0 / full wipe -> reload THIS level from its start marker
-		# Clearing the checkpoint makes the reloaded level's _spawn_player fall
-		# back to player_spawn (level start) instead of the boss-door checkpoint
-		# where the last life was lost. Lives + health refill for the retry.
 		var wipe_level := GameManager.current_level
 		GameManager.clear_checkpoint(wipe_level)
 		GameManager.refill_run()
@@ -902,21 +622,10 @@ func _respawn_or_game_over() -> void:
 		await get_tree().create_timer(1.2).timeout
 		SceneRouter.load_scene(GameManager.level_scene(wipe_level), SceneRouter.Transition.FADE)
 		return
-	# Lives remain — respawn at THIS level's checkpoint, else near where the
-	# player died. Founder (session 4): dying in Stage 3 "he appears somewhere
-	# else!!! He must reappear exactly or close to where he died." The bug was
-	# the cross-level fallback below (get_checkpoint(1)) firing when the current
-	# level had no checkpoint yet — it dropped the player at a LEVEL-1 coordinate
-	# inside the Level-3 scene. Removed. Now: this level's checkpoint if any,
-	# else the last safe grounded spot (the sample before the lip, so a pit
-	# death lands on solid ground near the death, not on the crumbling edge),
-	# else the level's own start marker as a final safety.
 	Web3Bridge.report_metric("retry", {})
 	var checkpoint := GameManager.get_checkpoint(GameManager.current_level)
 	if checkpoint != Vector2.ZERO:
 		global_position = checkpoint + Vector2(0, -50)
-		# Back at the checkpoint, everything earned since is taken back and its coins and rings are put back (founder
-		# 2026-11-29, skill checkpoint-rollback). A respawn near the death spot (below) rewinds nothing.
 		GameManager.rollback_to_checkpoint()
 	elif _prev_safe_position != Vector2.ZERO:
 		global_position = _prev_safe_position + Vector2(0, -10)
@@ -930,9 +639,6 @@ func _respawn_or_game_over() -> void:
 	modulate.a = 1.0
 	velocity = Vector2.ZERO
 	power_up_handler.activate_invincibility(1.5)
-	# Return control. GAME_OVER→PLAYING is an allowed transition; this is what
-	# was missing on the old reload path and caused the freeze. Guard the
-	# from==to case (pit path may still be PLAYING) to avoid a warning.
 	if not StateMachine.is_playing():
 		StateMachine.change_state(StateMachine.State.PLAYING)
 	_dying = false
@@ -949,10 +655,6 @@ func _on_hurtbox_body_entered(body: Node2D) -> void:
 		body.smash()
 		return
 	if body.is_in_group("enemy"):
-		# Stomp (defect #10): landing on a head is an attack, not a hit —
-		# damage THEM, bounce US. Must run and `return` BEFORE deal_damage,
-		# or the same contact would also hurt the player on the exact hit
-		# that killed the thing standing on.
 		if _try_stomp(body):
 			return
 		if body.has_method("deal_damage"):
@@ -960,14 +662,6 @@ func _on_hurtbox_body_entered(body: Node2D) -> void:
 	elif body.is_in_group("hazard"):
 		take_damage(1)
 
-## True (and fully handled) if this enemy contact is a head-stomp: player
-## falling, player's origin clearly above the enemy's. Side/below contact
-## returns false and stays a normal player-takes-damage hit. Bosses are
-## excluded — they keep their own VULNERABLE-window damage contract, which a
-## free stomp would bypass. velocity.y OR _last_fall_speed: move_and_slide
-## can zero velocity.y on the exact physics frame this Area2D signal fires,
-## but _last_fall_speed still holds the pre-landing value (player.gd only
-## resets it once is_on_floor() is true).
 func _try_stomp(body: Node2D) -> bool:
 	if _climbing:
 		return false  # ladder contact uses the enemy's normal deal_damage path

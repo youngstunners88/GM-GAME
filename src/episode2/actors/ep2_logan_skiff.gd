@@ -1,15 +1,5 @@
 class_name Ep2LoganSkiff
 extends Node3D
-## Lake-only skiff routine. The founder's Logan skin/clips stay unchanged.
-## A rest-aware two-bone solve keeps palms on independent rigid oar grips and
-## boots on the actual footrest. No bone scaling or foreign clip retargeting.
-##
-## FISHING PROCESS (founder 2026-11-28 "oars teleport away, instant goldfish mode"): nothing pops. Rowing ends in SETTLE, one readable chain:
-## the blades lift clear, the oars swing in and lie along the gunwales (they stay in the boat, in view), his hands leave the grips for the
-## rod that has lain on the floor beside him the whole row, the rod comes up, and the line is cast out and lands as a bobber. UNSETTLE is
-## the same chain played backwards (reel in, rod down, oars out) before he rows again. On the return from the ridge (after day-88) he is
-## already fishing: `start_fishing_now()` holds the settled pose and never resets him to rowing.
-## enum order is load-bearing (tests and saves compare ints): new states go on the end.
 enum State { MOORED, WALK_TO_BOAT, BOARD, ROW, FISH, SETTLE, UNSETTLE }
 ## Settle timeline (seconds from the last stroke). Each step has its own window so a viewer can read it.
 const SETTLE_LIFT_END := 0.7        # blades come up out of the water, hands still on the grips

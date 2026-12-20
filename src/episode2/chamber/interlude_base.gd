@@ -1,31 +1,11 @@
 class_name Ep2Interlude
 extends Node3D
 const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
-## Shared base of the Episode 2 INTERLUDE chambers (founder 2026-10-09): the story that follows the hideout is no longer the
-## cart runner. Lil Blunt and Inferno Bull ride a mine lift up to the surface (MineLiftChamber), sneak through the woods to
-## Inferno's camouflaged flame quad, and ride it out of the woods to the GoldMine town (WoodsQuadChamber -> GoldTownChamber).
-##
-## This base owns what every walk-around story room needs, so each chamber is only its set, its beats and its script:
-##   * the session-root contract (setup / step / chamber_cleared / chamber_failed + the free-roam verbs set_move_input,
-##     look, jump, shoot ... that Ep2SessionRoot routes), so a chamber drops into the same loop as the facility;
-##   * FIRST PERSON (founder 2026-10-09: "this is a 1st player shooter game ... why would Lil Blunt not have the rifle that
-##     Inferno Bull gave him"): the camera is Lil Blunt's eye and the Winchester is in his hands - the hideout's viewmodel
-##     (Ep2Viewmodel: hands, ADS, recoil, lever, reload, ammo HUD). The third-person body only shows while a DIRECTOR shot
-##     is on (the hidden lever, the leaves coming off), holding the rifle at his hip;
-##   * Lil Blunt (the rigged hero with walk / run clips) and Inferno Bull (Ep2Actor with walk / run / idle), a
-##     director camera override, jump + double jump, a ground height that a lift can move;
-##   * the SHOW: the same data-driven step sequencer the hideout uses (FacilityShow) - say / walk / face / reach / hop /
-##     until / call - driven by step(delta) so a headless test plays a whole chamber without a frame clock.
-## Skill: ep2-interlude-chain.
 
-## Emitted once, when the chamber resolves. Carries the story result the session root commits (gold 0 here) plus the
-## chain keys `next_chamber` (load this chamber next) or `end_session` (the playable slice ends here).
 signal chamber_cleared(result: Dictionary)
 signal chamber_failed
 signal line_spoken(line_id: String)
 signal beat_changed(beat: int)
-## The chamber asks the session root to build the NEXT chamber in the background (a few ms per frame) so the hand-over is one cut
-## in the same motion, not a frozen/black screen (founder 2026-10-11: "no blackouts ... one motion").
 signal prebuild_requested(chamber_id: String)
 
 # --- free roam (the same feel as the hideout; skill ep2-free-roam-controls) ----------------------------------------
@@ -86,11 +66,9 @@ var _pb_steps: Array = []
 var _pb_i: int = 0
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
-## Set by the session root: the previous chamber's view direction, so the cut keeps the player's gaze (yaw, pitch) and the keys he holds.
 var handoff: Dictionary = {}
 ## True once this chamber was handed over seamlessly: no title card, the music and the beats simply carry on.
 var handoff_seamless: bool = false
-## Set by the session root: true once the next chamber is built. Null (tests, a lone room) = always ready.
 var handoff_ready: Callable = Callable()
 
 
@@ -123,8 +101,6 @@ var _player_pose: RunnerArmRest = null
 var _hero_anim: AnimationPlayer = null
 var _hero_clip: String = ""
 var _bull: Ep2Actor = null
-## Lil Blunt's answer to being hit (founder 2026-12-13): view kick, weapon jolt, direction cue, grunt, stagger. Every hurt path calls
-## `react_to_hit(cause, from)`; a round the cover took calls `react_near_miss(from)`.
 var hit_reaction := Ep2HitReaction.new()
 var _heartbeat: AudioStreamPlayer = null
 var armory: Ep2ArmoryState = Ep2ArmoryState.post_hideout()
@@ -188,10 +164,6 @@ func _build_steps() -> Array:
 	return [Callable(self, "_build_room")]
 
 
-## Begin building the room BACKGROUND-style: the session root hosts it in an off-screen SubViewport with its own world (so its
-## camera, environment and lights never touch the chamber being played), `prebuild_step` advances it a few ms per frame, then
-## `warm_views` render the first views so the GPU compiles every shader and uploads every mesh BEFORE the player sees the room.
-## `activate()` then moves it to the main viewport. (`_ensure_room` is begin + finish in one go: the old synchronous build.)
 func prebuild_begin(_hidden: bool = true) -> void:
 	if _room_built:
 		return
@@ -239,17 +211,12 @@ func prebuild_step(budget_ms: float) -> bool:
 	if _pb_steps.size() > 0:
 		_pb_steps = []
 		_finish_build()
-	# the GPU warm-up: one view per call (= per frame under the session root), so each is really rendered before the next
 	var views: Array = _warm_views()
 	if _pb_warm_i < views.size():
 		_apply_warm_view(views[_pb_warm_i] as Dictionary)
 		_pb_warm_i += 1
 		return false
 	_pb_active = false
-	# Built and warmed (the warm views drew his body once, so its shaders are compiled): in first person his body is NOT in the room
-	# yet. Founder 2026-10-25: "Remove Lil Blunt in the elevator! ... How can he be in the elevator and in the other room holding his
-	# rifle" - the hideout's doorway looked into this built room while the body still stood where it was built. It appears only in a
-	# director shot (`_set_eye_view(false)`), after he has walked in.
 	_hide_unentered_body()
 	return true
 
@@ -319,8 +286,6 @@ func _apply_handoff_gaze(default_yaw: float, default_pitch: float, max_yaw: floa
 		_look_pitch = clampf(float(handoff.get("pitch", default_pitch)), -0.5, 0.35)
 
 
-## The session root calls this right after add_child (the same signature every chamber has). Never overridden:
-## a chamber hooks `_on_setup()` instead.
 func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0) -> void:
 	_running = true
 	_resolved = false
@@ -475,10 +440,6 @@ func _on_show_done() -> void:
 	_show_finished()
 
 
-# --- the checkpoint (founder 2026-11-29; skill checkpoint-rollback) -------------------------------------------------------
-## A death sends Lil Blunt back to the room's checkpoint with EVERYTHING as it was there: the purse and every tally
-## (GameManager.checkpoint_ledger), the music that was playing (dying on Inferno's quad brings the forest's song back, not the
-## chase's), and no blood or bodies from the failed attempt (all of it lives under attempt_fx_root()).
 const RETRY_MUSIC_FADE := 2.5
 var _cp_ledger: Dictionary = {}
 var _cp_music: String = ""
@@ -500,8 +461,6 @@ func _checkpoint_restore() -> void:
 	hit_reaction.reset()
 
 
-## A round (or a swing) that met nothing before the floor marks the floor (founder 2026-11-29: "the ground needs to reflect damage
-## when shot period no matter the weapon"). `floor_y` is the room's floor height there. True when a mark was made.
 func _impact_ground(eye: Vector3, dir: Vector3, reach: float, surface: String, floor_y: float = 0.0) -> bool:
 	var p: Variant = IMPACTS.ground_point(eye, dir, floor_y, reach)
 	if p == null:
@@ -527,8 +486,6 @@ func clear_attempt_fx() -> void:
 
 func _advance_to(beat: int) -> void:
 	_beat = beat
-	# A verb prompt ("Take the crank [E]") belongs to the beat that showed it: a new beat starts with none, and re-asserts its
-	# own (every beat refreshes its prompt each frame or on entry). Founder 2026-11-29 image13: the crank prompt outlived the Armory.
 	if _hud != null and _hud.has_method("set_search_prompt"):
 		_hud.set_search_prompt("")
 	_on_beat_entered(beat)
@@ -615,9 +572,6 @@ func _pay_combat_kill(bear: bool, at: Vector3) -> void:
 	var now: int = Time.get_ticks_msec()
 	if now - _kill_react_at < 1500:
 		return
-	# Founder 2026-12-06: "more variation of phrases when he shoots the bears on the ridge and Hammer's men". It used to be
-	# the same bear take every time, and only a silent text toast for a man. Now a voiced line from a shuffle bag
-	# (VoiceBank "bear_down" / "man_down"), never a subtitle (F2). While he is already talking he stays quiet.
 	if _hold <= 0.0:
 		_begin_carry_line(next_kill_line(bear))
 	_kill_react_at = now
@@ -668,16 +622,12 @@ func _apply_music() -> void:
 	if music_path == "":
 		return
 	var am: Node = get_node_or_null("/root/AudioManager")
-	# A song still playing (the hideout's, walking straight through into the lift) is crossfaded out under the new one, never cut
-	# (Ep2SectionMusic, founder 2026-11-29). From silence (after a film or a card) the room's song simply fades up as before.
 	var playing: AudioStreamPlayer = am.get("current_music_player") if am != null else null
 	if playing != null and is_instance_valid(playing) and playing.playing:
 		Ep2SectionMusic.enter(self, music_path)
 	elif am and am.has_method("play_room_music"):
 		am.play_room_music(music_path, 2.5)
 
-
-# --- the session-root contract ------------------------------------------------------------------------------------
 
 func has_player_control() -> bool:
 	return _running and not _resolved and not _show_blocks_control and not armory_open()
@@ -795,10 +745,6 @@ func use_chill_bud() -> bool:
 	GameManager.save_session()
 	return true
 
-## THE AUTOMATIC BUD (founder 2026-11-29: "when the lake bears and the men destroy all of Lil Blunt's health [he] should
-## automatically use the Dude buds to replenish"). A health room calls this the moment its hearts reach 0: with a Chill Bud in
-## Tabs, one is used and the room refills its hearts instead of failing. Returns true when a bud was used. No save here: if he
-## still dies, the checkpoint gives the bud back (GameManager.checkpoint_ledger holds the buds).
 func _auto_bud_revive() -> bool:
 	if GameManager.chill_buds <= 0 or not GameManager.take_chill_bud():
 		return false
@@ -841,7 +787,6 @@ func get_camera() -> Camera3D: return _camera
 func is_moving() -> bool: return _moving
 
 
-## Resolve the chamber: a story result (gold 0, nothing to commit) with the chain keys the session root reads.
 func _resolve(extra: Dictionary = {}) -> void:
 	if _resolved:
 		return
@@ -985,11 +930,6 @@ func _apply_hit_roll() -> void:
 
 # --- getting hit ------------------------------------------------------------------------------------------------------------------
 
-## LIL BLUNT TAKES A HIT (founder 2026-12-13: "Lil Blunt needs to respond to getting shot whether it is by bears or anyone").
-## Call it from every hurt path, right where the heart comes off: `cause` is "bullet", "arrow", "claw" or "blunt"; `from` is where the
-## shot / the swipe came from (Vector3.INF when nobody: a stampede). It kicks the view away from the source, jolts the held weapon,
-## shows the HUD's direction cue, plays the impact and his grunt, staggers him, shoves him off a claw, and spoils a bow draw on a round
-## or a claw. It changes no damage, no grace window and no fail rule: the room still owns those.
 func react_to_hit(cause: String, from: Vector3 = Vector3.INF) -> void:
 	var r: Dictionary = hit_reaction.hit(cause, _look_yaw, _player_pos, from)
 	if str(r["sfx"]) != "":
@@ -1219,8 +1159,6 @@ func _build_player() -> Node3D:
 	return root
 
 
-## The founder's Winchester IN HIS HAND at the hip. First person hides this body; a DIRECTOR shot (the hidden lever, the
-## leaves coming off) shows it, and it must never be slung on his back again - he carries the rifle Inferno Bull gave him.
 func _hold_rifle(root: Node3D) -> void:
 	var path: String = "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
 	if not ResourceLoader.exists(path):

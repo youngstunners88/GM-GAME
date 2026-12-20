@@ -37,8 +37,6 @@ static func build(root: Node3D, props: Array) -> int:
 			var face := Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.FORWARD, float(b[2]))     # quad +z -> local -x (into the room)
 			node.add_child(_bill(mats[str(b[1])], jxf * Transform3D(face, b[0]), 0.26))
 			hung += 1
-	# L2 (FIX THE SHIT 6, founder 2026-12-17, image l2: "remove this post"): the free-standing notice board at the drop-off is gone.
-	# Its bills stay hung on the saloon wall, the jail board and the Armory; _notice_board is kept (not called) so it is one line to restore.
 	if Ep2TownPosters.NOTICE_BOARD:
 		hung += _notice_board(node, mats, props)
 	return hung
@@ -84,7 +82,7 @@ static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> 
 static func _mat(tex: Texture2D, cut: bool = false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = tex
-	if cut:                                         # the founder's posters: torn edges are alpha, scissor keeps them crisp and sorted
+	if cut:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		m.alpha_scissor_threshold = 0.5
 	m.roughness = 0.95

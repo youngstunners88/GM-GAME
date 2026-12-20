@@ -20,37 +20,10 @@ func _ready() -> void:
     _setup_ep2_buses()
     _setup_reverb()
 
-# ---- Episode 2 bus layout -------------------------------------------------
-#
-# From the VARCO Sound integration brief
-# (artifacts/PROMPT_EPISODE2_VARCO_SOUND_INTEGRATION.md §4.3). Episode 2 thinks
-# in STEMS, not in finished mixes: bed, mechanical, threat, action, score, VO,
-# UI, each generated separately so the runner can duck Score and lift
-# Mechanical/Threat without touching a baked file.
-#
-# Music and SFX are deliberately NOT touched. Episode 1 has shipped and routes
-# everything through those two; adding buses beside them is additive, and
-# re-pointing them would risk a live episode for a future one's convenience.
-#
-# Idempotent by construction: an existing bus of the same name is reused, so
-# this survives a project that later ships a real default_bus_layout.tres.
 const EP2_BUSES := ["Ambience", "Mechanical", "Threat", "Action", "Score", "VO", "UI"]
 
 var ep2_buses: Dictionary = {}
 
-## P0 REGRESSION FIX (2026-09-16): this used to also call
-## `AudioServer.set_bus_send(idx, "Master")` here — redundant, since a bus
-## created with `add_bus(-1)` already defaults its send target to "Master".
-## That redundant call is what silenced ALL audio in the web export: calling
-## `set_bus_send` on each of the 7 EP2 buses corrupts Godot 4.3's non-threaded
-## HTML5 audio mix graph, and every AudioStreamPlayer on every bus (not just
-## the EP2 ones) then produces genuine, permanent silence — reproduced and
-## isolated in a from-scratch minimal Godot project: bus creation ALONE is
-## harmless at any bus count, but adding this one now-removed `set_bus_send`
-## call reproduces total silence deterministically, and removing it restores
-## sound. This is why cutscene video audio (decoded by VideoStreamPlayer, a
-## separate pipeline that never touches this bus graph) kept working while
-## everything else went silent.
 func _setup_ep2_buses() -> void:
     for bus_name in EP2_BUSES:
         var idx: int = AudioServer.get_bus_index(bus_name)
@@ -60,12 +33,6 @@ func _setup_ep2_buses() -> void:
             AudioServer.set_bus_name(idx, bus_name)
         ep2_buses[bus_name] = idx
 
-## Bus index by name, or the SFX bus as a fallback.
-##
-## Falling back rather than returning -1 is intentional: an unrecognised bus
-## name should play the sound somewhere audible, because a silent stem is a bug
-## nobody notices until a playtest, while a stem on the wrong bus is obvious
-## the moment you move a slider.
 func ep2_bus(bus_name: String) -> int:
     if ep2_buses.has(bus_name):
         return int(ep2_buses[bus_name])
@@ -109,10 +76,6 @@ func set_reverb_profile(profile: String) -> void:
 var _playlist: Array = []
 var _last_track: String = ""
 
-## True when the game was started from the title screen (or cold-started): nothing has played
-## yet, or the last track was the menu's. Level 1 uses it so its "Song A first" rule applies
-## to a game START only (founder 2026-09-30) - not to coming back out of Blaze Rush, the
-## Smoke Lounge or an education room, where music just shuffles on / resumes.
 func launched_from_title() -> bool:
     return _last_track.is_empty() or _last_track.find("menu") != -1
 
@@ -120,11 +83,6 @@ func launched_from_title() -> bool:
 func play_room_music(path: String, fade_seconds: float = 2.5) -> void:
     play_playlist([path], true, fade_seconds)
 
-## Subtle crossfade (founder 2026-10-25, forest -> town): the current track fades out over `seconds` WHILE `path` fades in over
-## the same span, then loops. EQUAL-POWER (founder 2026-10-27: the ride's music "changes to drastically"): the outgoing track's
-## amplitude follows cos and the incoming one's sin, so the two together hold one loudness the whole way. The old linear-dB ramps
-## (0 -> -60 dB out, -50 -> 0 dB in) left both songs ~25 dB down at the midpoint: the music all but vanished, then the theme swelled.
-## The incoming level follows the speech duck every frame (a line that starts mid-blend keeps the music under it).
 var _crossfade_tween: Tween
 var _region_tracks: Array = []
 var _region_mix_seconds: float = 8.0
@@ -238,10 +196,6 @@ func crossfade_music(path: String, seconds: float = 4.0) -> void:
     _crossfade_deck_id = fresh.get_instance_id()
     _reset_music_clock()
     var fresh_ref: WeakRef = weakref(fresh)
-    # The speech duck is ONE smoothed gain over both sides of the blend (`_duck_smooth_db`, ramped in _process). It used to
-    # be read as a step (`_music_rest_db()`: 0 dB or -12/-16 dB): every line that started or ended inside the 8 s blend
-    # jumped both songs by 12-16 dB in a single frame - the ride and lake songs "do not blend", they lurch (mobile sprint
-    # 2026-11-10, measured: 0.22 -> 0.86 amplitude in one frame). Equal power still holds: (g sin)^2 + (g cos)^2 = g^2.
     var step := func(t: float) -> void:
         var incoming: AudioStreamPlayer = fresh_ref.get_ref()
         if incoming == null or current_music_player != incoming: return
@@ -270,10 +224,6 @@ func fade_out_music(seconds: float = 1.6) -> void:
     _playlist = []
     _duck_out_music(seconds)
 
-## CONTINUE a song from `position` seconds (a film already played the earlier part, founder 2026-10-04: the stage
-## theme must carry on from where the video lifted off). Hard-stops any previous music first (it was faded out
-## beforehand), starts at `position` with a very short fade-in, and loops the track afterwards. Skill
-## ep2-theme-song-handoff.
 func play_track_from(path: String, position: float = 0.0, fade_in_seconds: float = 0.15) -> void:
     _region_tracks = []
     if not ResourceLoader.exists(path):
@@ -302,23 +252,6 @@ func play_track_from(path: String, position: float = 0.0, fade_in_seconds: float
 func play_music(path: String) -> void:
     play_playlist([path])
 
-## Play a set of tracks on shuffle — the stage/boss music model: every level
-## and every boss has two songs that alternate randomly, forever.
-## Switches DUCK: the outgoing track fades to silence over ~0.8s while the
-## incoming one rises from -12dB, so boss-arena handoffs stop hard-cutting.
-## `force_first`, when true, guarantees `paths[0]` (the first path that
-## actually resolves via ResourceLoader) plays FIRST — deterministically, not
-## as a matter of luck. Founder (LEVEL1_MUSIC_ORDER_BOSS1_SIZE_CARTS_CHASE,
-## 2026-08-18): "Song A must always be the first song that plays in Level 1,
-## no matter what (cold start, machine on, etc.)... I realise that when i
-## turn on my machine to play the game there is a different song playing!"
-## Root cause: `_play_next_in_playlist()` picks `candidates[randi() %
-## candidates.size()]` UNCONDITIONALLY — the `fade_in` bool this function
-## already passed it only ever controlled the fade curve, never which track
-## got chosen, so "first" was always a coin flip regardless of array order.
-## Scoped to level_01_smoke_realm.gd's own call (per-caller, not global) so
-## Level 2/3/boss arenas keep their existing random-shuffle-on-entry feel —
-## only Level 1's specific "always this song first" ask changes behaviour.
 func play_playlist(paths: Array, force_first: bool = false, fade_seconds: float = 1.0) -> void:
     _region_tracks = []
     var found: Array = []
@@ -337,13 +270,6 @@ func play_playlist(paths: Array, force_first: bool = false, fade_seconds: float 
         return
     _play_next_in_playlist(true, force_first, fade_seconds)
 
-## Players that are mid-fade-out. UNTRACKED before, which is the whole bug:
-## _duck_out_music() detached the outgoing player and relied on a tween to
-## free it 0.8s later, keeping no reference. A second play_playlist() inside
-## that window (level load -> boss trigger, or a boss-contact level reload)
-## therefore ducked only the CURRENT player while the previous one kept
-## playing to its own timer — two stage tracks audible at once, the founder's
-## "a song playing and another song playing in the background subtly."
 var _retiring: Array[AudioStreamPlayer] = []
 
 ## Hard-stop anything still fading from an earlier switch. Called before
@@ -355,7 +281,6 @@ func _purge_retiring() -> void:
             pl.queue_free()
     _retiring.clear()
 
-## Fade the current track out and free it — replaces the old hard stop.
 func _duck_out_music(seconds: float = 0.45) -> void:
     _purge_retiring()
     _kill_music_level_tween()       # a duck/restore still running on the outgoing player must not fight its fade-out
@@ -421,12 +346,6 @@ func _on_music_track_finished() -> void:
     if not _playlist.is_empty():
         _play_next_in_playlist()
 
-# ---- Music override (Blaze Mode etc.) — brief correction A ----------------
-# One central, race-safe music override. Only ONE override may be audible at a
-# time; the normal track is PAUSED (not layered under), and restored once on
-# release. A monotonic token invalidates stale expiry callbacks so a scene
-# change / death / second pickup can't revive an old track. AudioManager stays
-# the sole owner of every music player — nothing else spawns music.
 
 var _override_active: bool = false
 var _override_token: int = 0
@@ -437,10 +356,6 @@ var _saved_last_track: String = ""
 var _saved_stream: AudioStream = null
 var _saved_position: float = 0.0
 
-## Take over music with an exclusive track (loops). `token` returned must be
-## passed back to release_music_override() so a stale caller can't clobber a
-## newer override. Missing asset → no-op that still returns a token (so the
-## caller's paired release is harmless). SFX/VO are unaffected.
 func push_music_override(path: String) -> int:
     _override_token += 1
     var my_token := _override_token
@@ -483,9 +398,6 @@ func push_music_override(path: String) -> int:
     _override_player.play()
     return my_token
 
-## Release a previously pushed override. Stale tokens are ignored — this is
-## what stops a delayed Blaze-expiry from restoring music after a scene change
-## or a second pickup already took over.
 func release_music_override(token: int) -> void:
     if token != _override_token or not _override_active:
         return
@@ -510,11 +422,6 @@ func release_music_override(token: int) -> void:
         _play_next_in_playlist(true)
     _saved_stream = null
 
-## Drop an override WITHOUT resuming the paused base track. For a caller that
-## is about to trigger its OWN fresh play_playlist() immediately after (a full
-## scene reload) — resuming the base track just to have it faded back out a
-## moment later is the redundant step that creates a dual-track bleed. See
-## Blaze Rush's _release_music() for the call site this exists for.
 func discard_music_override(token: int) -> void:
     if token != _override_token or not _override_active:
         return
@@ -528,21 +435,6 @@ func discard_music_override(token: int) -> void:
     _saved_stream = null
     _saved_playlist = []
 
-## Release a pushed override SMOOTHLY and RESUME the paused base track — the exit
-## of a side mode (Blaze Rush) that hands the player straight back to the level it
-## came from. The override track fades out over `seconds` while the base track
-## the push paused fades back IN from its saved position (the same node when it is
-## still alive, rebuilt from the saved context when it is not), so the wipe is
-## never silent and the stage song carries on instead of restarting.
-##
-## THE "FAINT SECOND SONG" RULE STILL HOLDS. discard_music_override() exists
-## because resuming the base track and then letting the destination call
-## play_playlist() overlaps the resumed track with a fresh one (~0.8 s of two
-## songs). This function is only safe when the destination does NOT start new
-## music: the caller must set GameManager.side_return and the level must start its
-## audio through LevelBase._start_stage_audio(), which skips play_playlist()
-## when is_playing_playlist() says the stage track is already live.
-## Stale tokens are ignored, like every other release.
 func release_music_override_faded(token: int, seconds: float = 0.35) -> void:
     if token != _override_token or not _override_active:
         return
@@ -589,12 +481,6 @@ func release_music_override_faded(token: int, seconds: float = 0.35) -> void:
     _saved_stream = null
     _saved_playlist = []
 
-## True when the BASE music (not an override) is already playing exactly this
-## playlist: it is live, not paused and no override owns the music. Used by
-## LevelBase._start_stage_audio() after a Blaze return to skip a redundant
-## play_playlist() — the resumed stage song must be left alone.
-## The bed playing now: its playlist's first track, or "" while an override, a pause or nothing is playing.
-## A checkpoint records it so a retry brings that bed back (checkpoint-rollback skill).
 func current_bed_path() -> String:
     if _override_active or not (current_music_player and is_instance_valid(current_music_player)):
         return ""
@@ -634,11 +520,6 @@ func _drop_override_for_new_music() -> void:
 ## Resolve an SFX/VO id to a file: legacy .ogg first, then generated .mp3
 ## (the game-audio-forge pipeline outputs mp3 — Godot 4.3 plays it natively).
 func _resolve_audio(base: String) -> String:
-    # NOTE: ext must be explicitly typed — iterating an untyped array yields
-    # Variant, and `base + Variant` breaks := inference under the web
-    # export's compiler (this exact line shipped a build where EVERY script
-    # referencing AudioManager cascade-failed to compile; caught by the
-    # browser harness, not gdparse, which is syntax-only).
     for ext: String in [".ogg", ".mp3"]:
         var path: String = base + ext
         if ResourceLoader.exists(path):
@@ -663,16 +544,13 @@ func play_sfx(name: String) -> void:
 ## the line plays so the words always read, then restores. One line at a
 ## time: a new call replaces the current one.
 var _voice_player: AudioStreamPlayer
-## Voice-duck state (founder 2026-10-04): music stays down for a whole speech, not per line.
 const VOICE_DUCK_DB := -16.0
 const VOICE_RESTORE_GRACE := 0.7
-## A townsperson greeting in passing (3D, positional) pulls the music down this far for its length (founder 2026-10-25:
-## "people VO overshadowed by music" - the greetings never ducked it at all, and sat ~6-10 dB under the town theme).
 const GREETING_DUCK_DB := -12.0
 ## The recorded town takes are mastered ~-20 LUFS against -16 LUFS for the town theme; +2.5 dB lifts them level with the legacy
 ## announcer lines while every take stays under -0.3 dBTP (loudest measured take peaks at -2.8 dBTP).
 const TOWN_TAKE_GAIN_DB := 2.5
-const TOWN_TAKE_PEAK_DBTP := -2.8     # the loudest recorded town take's true peak (ffmpeg ebur128, 71 takes, 2026-10-25)
+const TOWN_TAKE_PEAK_DBTP := -2.8
 var _voice_gen: int = 0
 var _voice_ducking: bool = false
 ## Where the music sits while nobody is speaking (0) or under the current speech (the duck). EVERY music fade aims here.
@@ -764,20 +642,9 @@ func play_voice(name: String, recorded_stream: AudioStream = null) -> void:
         _voice_player.queue_free()
     _voice_player = AudioStreamPlayer.new()
     _voice_player.bus = "SFX"
-    # Founder F4: "the previous bosses dont speak or the volume is not loud
-    # enough." VO played at unity gain on the shared SFX bus, so it sat level
-    # with coin pings and axe hits and got lost in a fight. +6dB puts the line
-    # clearly on top of the mix; the music duck below was already there and was
-    # never the whole story on its own.
-    # Offline town takes are already normalized; the legacy announcer boost clips them.
     _voice_player.volume_db = TOWN_TAKE_GAIN_DB if recorded_stream != null else 6.0
     _voice_player.stream = stream
     add_child(_voice_player)
-    # Hold the music duck for the WHOLE speech, not per line. Founder 2026-10-04: "while he was speaking the music
-    # subsided, but then it went up again while he was speaking." Each line used to restore the music on its own
-    # `finished`, so between consecutive lines (Inferno speaks many in a row) the music pumped back up. Now a voice
-    # bumps a generation counter and ducks; the restore waits VOICE_RESTORE_GRACE after the LAST line and is
-    # cancelled if another line starts, so the music stays down from the first word to a beat after the last.
     _voice_gen += 1
     _voice_ducking = true
     _duck_target_db = VOICE_DUCK_DB
@@ -816,29 +683,12 @@ func _restore_after_voice(gen: int) -> void:
         var restore := _override_player.create_tween()
         restore.tween_property(_override_player,"volume_db",0.0,0.5)
 
-## Dedicated player for Lil Blunt's character barks. Deliberately a SEPARATE
-## node from _voice_player: play_voice() is the ANNOUNCER (stage/boss intros,
-## victory) and is single-slot + music-ducking. If barks reused it, a bark on
-## taking damage would cut off a stage-intro line, and every hurt would fire a
-## duck/restore tween pair on the music. One bark slot (newest replaces old)
-## because barks are reactions — the newest is the relevant one — which also
-## stops player nodes accumulating over a long session.
 var _bark_player: AudioStreamPlayer = null
 
 ## Last-fired timestamp (msec) per bark id. Per-id so a rapid hurt bark can't
 ## starve an attack bark, and vice versa.
 var _bark_last_played: Dictionary = {}
 
-## Play a short Lil Blunt character bark. Never touches current_music_player
-## and never touches _voice_player. Calls inside the per-id cooldown are
-## silently dropped — the cooldown IS the spam absorber for the fan-axe
-## multi-hit and continuous fire-breath tick cadence. A missing or unloadable
-## file is a silent no-op: VO assets may be absent in some builds and
-## gameplay must never depend on them.
-## How many bark variants to probe per id (<id>, <id>_2 .. <id>_N). Founder
-## asked to "expand his vocabulary" — Lil Blunt now has 3+ lines per reaction,
-## picked at random. A fixed probe ceiling keeps it data-driven: drop in more
-## numbered files and they are used with no code change.
 const BARK_MAX_VARIANTS := 6
 ## Resolved variant paths per base id (built once). Empty array = no VO shipped.
 var _bark_variants: Dictionary = {}
@@ -889,15 +739,10 @@ func play_bark(name: String, cooldown: float) -> void:
         _bark_player.queue_free()
     _bark_player = AudioStreamPlayer.new()
     _bark_player.bus = "SFX"
-    # Founder: "VO too quiet — raise it." Lil Blunt's barks sat at unity gain on
-    # the SFX bus, level with coin pings and axe hits, so his own voice got lost
-    # — the same problem play_voice() (the announcer) already solved at +6dB.
-    # Match it so his lines read clearly over gameplay SFX.
     _bark_player.volume_db = 6.0
     _bark_player.stream = stream
     add_child(_bark_player)
     _bark_player.play()
-    # Self-cleanup so finished barks don't leak nodes across a session.
     _bark_player.finished.connect(_bark_player.queue_free)
 
 ## Positional SFX: plays at a world position so pickups/impacts pan and
@@ -919,18 +764,10 @@ func play_sfx_at(name: String, pos: Vector2) -> void:
     player.play()
     player.finished.connect(player.queue_free)
 
-# ---- Ambient loop with crossfade + pause duck (Smoke Lounge, reusable) ----
-# A single looping track that isn't part of the shuffle playlist system —
-# for atmospheric rooms that want one dedicated song rather than a rotation.
-# Ducks (not silences) while paused so the room never goes dead-quiet.
 var _ambient_player: AudioStreamPlayer = null
 var _ambient_base_db: float = 0.0
 const AMBIENT_DUCK_LINEAR := 0.3
 
-## Fade the current base track out over `fade_seconds` and fade this one in to
-## `target_volume_linear` (0..1) over the same span. Missing asset -> silent
-## no-op, matching play_playlist's degrade-in-dev-builds convention, so a
-## room with no music file yet just plays without music instead of erroring.
 func play_ambient_loop(path: String, target_volume_linear: float = 0.7, fade_seconds: float = 2.0) -> void:
     if not ResourceLoader.exists(path):
         return
@@ -985,11 +822,6 @@ func set_music_volume(vol_db: float) -> void:
 func set_sfx_volume(vol_db: float) -> void:
     AudioServer.set_bus_volume_db(sfx_bus, vol_db)
 
-# ---- Episode 2 spatial one-shots (P3-A, 2026-11-24) -----------------------
-# The ONE place Part 3's world sounds are played: breaking town glass, ammo/gun pickups, cover in/out, a reload in cover and the
-# townsfolk's screams. Short Earshot takes (MIT tool, renders ours) live in SFX_BANK_DIR; any other id is looked up in the streamed
-# town audio (screams, shouts). Players are a small ring per viewport so a prebuilt chamber's SubViewport hears its own sounds,
-# the stream is decoded once, and nothing here ever touches the Music bus or the voice duck.
 const SFX_BANK_DIR := "res://src/assets/sounds/sfx_p3/"
 const SFX_TOWN_DIR := "res://src/episode2/extras/audio/town/"
 const SFX_BANK: Array[StringName] = [&"glass_break_a", &"glass_break_b", &"glass_break_c", &"glass_crack", &"ammo_pickup",

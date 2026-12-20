@@ -1,22 +1,5 @@
 class_name AuctionRoadChamber
 extends Ep2Interlude
-## THE ROAD TO THE AUCTION (founder brief PROMPT_LAKE_HORSE_REPAIR_AUCTION_ROAD_2026-11-08).
-## After day-88 and Logan's Lake: one short diagonal ride (south-east) off the lake trail's fork to the auction grounds (New Fixes C7). Not an open-world leg and not a
-## combat arena, and NO Hammersmen on it - they already rode the lake trail and the river; Jack Hammer's first distant sighting belongs to
-## the auction (its own lock, not this room).
-##   QUIET  lake -> open ground: day-88 can breathe.
-##   CLAIM  (protocol pressure) a broken-down claim wagon across the road: a clerk checks his papers, a claimant warns that "the big ones are
-##          already taking numbers at the auction". Talk, not a firefight; the wagon is pushed aside once they have spoken.
-##   SPOOK  (environment / animal pressure) vultures lift off a bison carcass in a dust gust; the horse bolts for a few seconds (reuses
-##          Ep2TrailVultures, the wildlife pass's shootable flock - no new creature system).
-##   ARRIVE the auction grounds' fence and sign. The grounds and the AUCTION HOUSE are in THIS room (Ep2AuctionHouse, brief
-##          PROMPT_AUCTION_HOUSE_RENEGADE_JACK_HAMMER_2026-11-08): no door trigger, no swap, no teleport. He hitches the horse at the rail.
-##   HALL   inside: Renegade calls the week's Gold Rush lot from the block, the floor answers, women serve the room.
-##   JACK   Jack Hammer by the claim board: recognised, a word, Renegade calls him out.  FLEE  he runs out the side door (never killed here).
-##   AFTER  the auction carries on; walking back out the front doors ends the slice.
-## One atmosphere: the light moves from the lake's day to the auction's dusk along the road, the wind gives way to the hall by distance,
-## and the lake builds this room behind itself (prebuild) so the hand-over keeps his gaze in one frame.
-## A shot person falls and stays down (COMMON-SENSE RULE); the road stays open either way.
 
 enum Beat { QUIET, CLAIM, SPOOK, ARRIVE, HALL, JACK, FLEE, AFTER }
 const ROAD_YAW := PI * 0.25                        # bearing 135 deg (south-east): off the lake trail at its fork (Ep2LakeRoad.FORK_YAW)
@@ -30,10 +13,6 @@ const CLAIM_TALK_R := 9.0
 const ROAD_DUST_TINT := Vector3(0.58, 0.40, 0.25)    # the road to the gate: packed earth, darker and browner than the desert (F9)
 const ROAD_RUT_DARK := 0.24
 const WAGON_D := 0.4                               # the claim cart's origin off the road's line (it stands broadside, nose to the left)
-## FIX THE SHIT 7 M6 (founder 2026-12-18, "the character ... moves properly not just gliding and he mustnt move through the other man who
-## is standing"): the claim cart is the articulated road cart (walking donkey, rolling wheels, seated driver) and, the papers done, it
-## DRIVES off: a beat, then forward along its own heading on a planned arc (turning away from Lil Blunt, up the road) and parks on the
-## verge. Never a sideways slide, never through the certificate officer (who now stands clear behind its tailboard).
 enum CartMove { BLOCKING, CLEARING_WAIT, PULLING_OUT, PARKED }
 var cart_move: int = CartMove.BLOCKING
 const CART_WAIT_S := 1.4                           # the driver's nod before he shakes the reins
@@ -46,11 +25,7 @@ const CART_HORSE_PAD := 0.6                        # half a horse's width
 const OFFICER_D := 4.6                             # the certificate officer, behind the tailboard (the cart's tail reaches d ~2.7)
 const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
-## GM OG SMOKE rides with him on the road to the auction (founder 2026-11-15: "the song that should be playing on the way to the auction once Lil Blunt is
-## on the road ... should be GM OG Smoke"). Streamed (ep2_extras.pck): the founder's "GM OG Smoke (Remastered x3)", Ogg q1, ~104 s, looped by the manager.
-## It starts once, crossfades in over whatever the lake left playing, ducks under every spoken line, and fades out at the porch where the hall's own sound takes over.
 const ROAD_SONG := "res://src/episode2/extras/music/ep2_gm_og_smoke.ogg"
-## The hall's own score (2026-11-17): an old-time instrumental, on while he is inside the hall, faded out when he leaves by the porch.
 const HALL_SCORE := "res://src/episode2/extras/music/ep2_auction_hall.ogg"
 const HALL_SCORE_IN := 3.0
 const HALL_SCORE_OUT := 2.5
@@ -60,7 +35,7 @@ const SONG_END_S := 365.0                          # = PORCH_S - 30: the hall's 
 const ARRIVE_S := 345.0                            # the auction grounds' gate
 const PORCH_S := 395.0                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
-const MOUNTED_SPEED := 7.0                         # the ridden pace of the session's other horse legs (world_routes)
+const MOUNTED_SPEED := 7.0
 const MOUNTED_EYE := 2.18
 const BOLT_SPEED := 11.5
 const BOLT_SECONDS := 3.6
@@ -78,11 +53,6 @@ const CLAIM_LINES := [
 const SPOOK_LINE := "LIL BLUNT: Whoa - easy, easy! It's just birds... and a whole lot of dust."
 const ARRIVE_LINE := "The auction grounds. Numbers are being taken."
 
-## ONE WORLD WITH THE LAKE (founder 2026-11-22: "I dont understand why we are teleporting to the fucking auction road when we already had a
-## job that fixed this!!!!"). Before, riding past the signpost swapped Logan's green shore for a 900 m desert plane with a flat dark "lake"
-## behind him, dropped him at this room's own start point and clamped his gaze. Now the road leaves the lake through a flat cut in the lake's
-## own terrain (Ep2LakeLandform.ROAD_FROM / ROAD_YAW), the lake's real visuals stand behind him here (adopt_lake, as the ridge does),
-## the lake shows this road ahead (LogansLakeChamber.preview_road), and his position and gaze map exactly across the line, both ways.
 const LAKE_YAW_DELTA := ROAD_YAW - Ep2LakeLandform.ROAD_YAW
 const LAKE_BACK_S := START_S - 1.5                 # walking back past here hands him to the lake (world_routes); the lake hands over at START_S
 const NEAR_LAKE_HALF := ROAD_HALF + 1.0            # at the lake end he keeps to the road's width (the lake's ground around it is the lake's)
@@ -98,10 +68,6 @@ static func from_lake(p: Vector3) -> Vector3:
 	return Vector3(q.x, 0.0, q.z)
 
 
-## THE FORK (New Fixes C7, founder 2026-12-02: the region map draws this road branching off the lake trail a third of the way from Dude's,
-## south-east to the grounds; it used to leave Logan's Lake due west). The road's s = 0 is the trail's fork point and its yaw IS the
-## branch's (Ep2LakeRoad.FORK_YAW == ROAD_YAW), so the trail room and this one share axes: trail -> road is a translation only, and his gaze
-## carries across unchanged. TRAIL_BACK_S: walking back past here hands him to the trail (world_routes).
 const TRAIL_BACK_S := START_S - 1.5
 
 static func trail_xform() -> Transform3D:
@@ -141,15 +107,6 @@ var _claimant: Ep2TownFolk
 var _down: Dictionary = {}                        # "clerk"/"claimant" -> true once shot
 var _claim_line: int = -1
 var _claim_t: float = 0.0
-## New Fixes C8 (founder 2026-12-02: "gate men at the arch ... golden Tommy guns", voices o3VpiaQ9JcGIFpOrkHHf and YXpFCvM1S3JbWEJhoskW):
-## two armed guards at the AUCTION GROUNDS arch, each holding the armory's golden Thompson at low ready with BOTH hands on it (the band's
-## arm IK, extras/auction/band_play.gd kind "tommy": right hand on the pistol grip, left on the fore grip). As he rides up they speak -
-## recorded takes, heard not subtitled. Shot, a guard falls and his gun drops in the dirt. [node name, model, lateral m]
-##
-## Founder 2026-12-16 ("New Gangsters Replacement"): the gate men are HAMMER'S MEN IN DISGUISE, posing as the auction's guards. His three
-## supplied models (rigged by tools/ep2_blender/build_tommy_gangsters.py, 0 credits) replace them, golden Thompson fused into the hands:
-## the two bow-tie men keep the arch (and Chris's and Wyatt's voices), the man in the golden hat stands at the hall's door. A fused gun
-## rides the chest bone with both arms, so there is no separate gun or arm IK; shot, he falls with it.
 const GATE_GUARDS := [["GateGuardChris", "hammer_tommy_a", -3.3], ["GateGuardWyatt", "hammer_tommy_b", 3.3]]
 ## The third man: [node name, model, house-local spot]. Across the door from the doorman (house x +2.6), on the porch boards.
 const DOOR_GUARD := ["DoorGuardGold", "hammer_tommy_gold", Vector3(-2.6, 0.12, 1.3)]
@@ -161,16 +118,6 @@ var guards: Array = []                                   # Ep2TownFolk
 var _gate_line: int = -1
 var _gate_t: float = 0.0
 var gate_said: Array = []                                # ids spoken (tests read it)
-## M8 (FIX THE SHIT 7, founder 2026-12-18: "The voices of these characters is too soft as the music is overpowering and i want for the
-## player not to be able to proceed until they're done talking to Lil Blunt"). Measured cause: the guards hailed him from GATE_TALK_S,
-## ~30 m out, as he rode on at mounted speed; Ep2Speech.play_3d only ducks the music within 12 m, so the road song never dipped, and the
-## 3D voice (unit_size 9) fell away as he rode past. Nothing held him. Now ONE state, owned by this room (kept with the room on a
-## revisit, like _claim_done):
-##   APPROACH  -> HALTED    he reaches GATE_HALT_S (4.5 m short of the guards); the horse eases down over the last GATE_SLOW_M
-##   HALTED    -> TALKING   the first line starts (music ducked to the voice level, voice near-field)
-##   TALKING   -> TALKING   the next line once the current take has FINISHED (its signal) + Ep2Speech.GAP
-##   TALKING   -> RELEASED  after the last take finished, or at once when no guard is left standing
-##   RELEASED  (terminal)   he rides on; never re-halted. A run that starts past the arch is RELEASED without the talk.
 enum GateTalk { APPROACH, HALTED, TALKING, RELEASED }
 var gate_talk: int = GateTalk.APPROACH
 const GATE_HALT_S := GATE_GUARD_S - 4.5              # 4.5 m short of the pair (~5.6 m from each, they stand 3.3 m off the crown)
@@ -287,10 +234,6 @@ func _light() -> void:
 	_tick_light(START_S)
 
 
-## ONE ATMOSPHERE: at the fork the light is the trail's own (adopt_trail reads it there, so the hand-over frame matches - F9: the road used to
-## start in Logan's Lake's pale noon from the dead lake route, a jump from the trail's golden afternoon to a washed-out yellow plain);
-## toward the grounds it sinks to the auction's warm dusk, and the hall's lamps and glowing windows take over. Re-lit every 1.5 m of road.
-## Stand-alone (warps, tests: no trail adopted) it starts from the lake's light, as before.
 const DUSK_SKY_TOP := Color(0.10, 0.12, 0.25)
 const DUSK_SKY_HORIZON := Color(0.95, 0.50, 0.26)
 const DUSK_AMBIENT := Color(0.34, 0.28, 0.32)
@@ -379,11 +322,6 @@ func _ground() -> void:
 	plane.material_override = Ep2Pbr.make("bank_dry", Color(0.62, 0.50, 0.34), 8.0) if pbr else _plain(Color(0.62, 0.50, 0.34), 0.97)
 	plane.position = at(170.0)
 	_visuals.add_child(plane)
-	# F9 (2026-12-09, "the road to the auction ground is a complete fuck up"): the road was a hard-edged 6 m gravel plank laid on the
-	# desert, and for its first 150 m it lay over the trail's own soft dirt branch (Ep2LakeRoad AuctionFork) - two roads, pale shoulders,
-	# then a pasted strip to the gate. It is now ONE road: the branch's own dirt track (the same ribbon, material and width as every trail
-	# in the game: worn shoulders, ruts, alpha edges), from behind the fork to the gate. Where this room's road is in the world the
-	# trail's drawn branch is put away (adopt_trail; LakeTrailChamber.preview_road), so the two never lie on top of each other.
 	var pts := PackedVector3Array()
 	var rs: float = ROAD_FROM_S
 	while rs <= ROAD_TO_S:
@@ -472,9 +410,6 @@ func adopt_trail(trail: Node3D) -> void:
 	visuals.transform = Transform3D.IDENTITY
 	_lake_visuals = visuals
 	Ep2LakeRoad.show_branch(visuals, false)            # this room's road is the branch from here (one road, not two: F9)
-	# J15 (founder 2026-12-14, "Why is everyone duplicated here!!!!"): the trail carries a frozen copy of THIS road ahead of the fork
-	# (LakeTrailChamber.preview_road: the hall, the auctioneer, Jack Hammer, every bidder). Lent here it stood on top of the real hall, so
-	# every person was drawn twice. adopt_lake always hid the lake's copy; the trail's (and the lake's inside it, J13) go too.
 	_hide_copies_of_me(visuals)
 	_take_trail_light(trail)
 	for n in ["Desert", "LakeBehind", "DesertBeyond"]:
@@ -515,10 +450,6 @@ func return_lake() -> void:
 	(_visuals.get_node("DesertBeyond") as Node3D).visible = false
 
 
-## SEEN FROM FAR OFF (New Fixes C7, founder 2026-11-29: "The auction shouldn't all of a sudden appear"): what marks the grounds from the
-## fork, 400 m back - two cook-fire smoke columns rising behind the hall, four tall pennant poles at the grounds' corners in the GM gold and
-## red, and two lamp posts with glowing globes at the gate for the dusk. All shader-driven (TIME), no particles and no lights, so they keep
-## moving in the trail's copy of this road (LakeTrailChamber.preview_road, processing off) and cost the web build next to nothing.
 const FAR_SMOKE := [Vector3(-19.0, 0.0, 18.0), Vector3(17.0, 0.0, 27.0)]
 const FAR_FLAGS := [Vector3(-14.0, 0.0, -7.0), Vector3(14.0, 0.0, -7.0), Vector3(-14.0, 0.0, 35.0), Vector3(14.0, 0.0, 35.0)]
 const FAR_LAMPS := [Vector3(-4.6, 0.0, -50.0), Vector3(4.6, 0.0, -50.0)]
@@ -692,8 +623,6 @@ func _build_wagon() -> void:
 	_wagon = _cart
 	_cart.set_parked(true)
 	_place_cart()
-	# L7 kept the board on the cart's side (he accepted the place); M6 (2026-12-18, "make this clearer"): a two-line placard, CLAIM OFFICE
-	# huge, cream on dark, standing on each side rail facing out (read coming and going), each lit by its own hanging lantern at dusk.
 	for side in CLAIM_PANELS:
 		var board: Node3D = Ep2PaintedSign.board("CLAIMOFFICE", CLAIM_BOARD_W, false, 0.5, CLAIM_POST)
 		if board == null:
@@ -866,13 +795,10 @@ func _build_people() -> void:
 	if _clerk == null and Ep2Extras.has(clerk_model):
 		_clerk = _person("ClaimClerk", clerk_model, at(CLAIM_S - 2.6, -2.2))
 	if _claimant == null and Ep2Extras.has(officer_model_path()):
-		# founder 2026-11-23: the certificate officer on the left of the wagon is his "Certificate man 2", not the bald worker; he stands
 		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, OFFICER_D))
 		_claimant.hold_clip("Idle")
 
 
-## A shot guard falls (the town's fall: flat on his back). An older guard carrying a separate Thompson lets go of it in the dirt beside him;
-## Hammer's men (2026-12-16) have it fused into their hands and go down with it.
 func _drop_guard(g: Ep2TownFolk) -> void:
 	_down[g.name] = true
 	var hold: Node = g.get_node_or_null("Plays")
@@ -1066,12 +992,10 @@ func _next_gate_line() -> void:
 	gate_said.append(id)
 
 
-## The certificate officer beside the wagon (founder ruling 2026-11-23): his second certificate man once his GLB is in the pack.
 static func officer_model_path() -> String:
 	return Ep2Extras.CHECKER_B if ResourceLoader.exists(Ep2Extras.CHECKER_B) else CLAIMANT_MODEL
 
 
-## The claim clerk: the founder's new checker (2026-11-16) once his GLB is in the pack, the old clerk until then.
 static func clerk_model_path() -> String:
 	return Ep2Extras.CHECKER_A if ResourceLoader.exists(Ep2Extras.CHECKER_A) else CLERK_MODEL
 
@@ -1082,9 +1006,6 @@ func _person(label: String, path: String, p: Vector3) -> Ep2TownFolk:
 	folk.looping_clips.assign(["Idle", "Talk", "Greet", "Rest", "Alert"])
 	_visuals.add_child(folk)
 	folk.setup(path, PERSON_HEIGHT, Color(0.35, 0.3, 0.25))
-	# L9 (FIX THE SHIT 6, founder 2026-12-17: "Why's he standing in the floor"): this set `position` only, so the figure's floor stayed the
-	# road's 0 and its sole-grounding pulled the door guard's boots 12 cm under the porch boards (y 0.12). It stands on the height it is
-	# given, as the hall's own doorman does (Ep2AuctionHouse._person: use_height + place).
 	folk.use_height = true
 	folk.place(p)
 	folk.face_point(at(CLAIM_S - 20.0))
@@ -1345,7 +1266,6 @@ func _finish_claim() -> void:
 
 func _tick(delta: float) -> void:
 	_build_people()
-	# K7 (founder 2026-12-15): hoof falls under the horse, by its real ground speed (walk / trot / gallop)
 	if _hooves == null:
 		_hooves = Ep2HoofSound.new()
 		add_child(_hooves)
@@ -1514,9 +1434,6 @@ func _update_vertical(delta: float) -> void:
 	super._update_vertical(delta)
 
 
-## A spoken line on the road or in the hall ("WHO: words"). FIX THE SHIT F2 (founder 2026-12-06: "The Clerk needs to actually speak!!!"):
-## this used to pass `false` to speech() for every line, so the Clerk, the officer and Lil Blunt here were always text and never a voice.
-## Now the line plays its recorded take in the speaker's locked voice and holds for the take; nothing is drawn. Returns the hold.
 func _caption(text: String, seconds: float) -> float:
 	var id: String = Ep2Speech.line_id(text)
 	var take: AudioStream = Ep2TownVoiceBank.stream(id) if id != "" else null

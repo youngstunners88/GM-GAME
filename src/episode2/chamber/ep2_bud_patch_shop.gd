@@ -1,9 +1,5 @@
 class_name Ep2BudPatchShop
 extends Ep2ArmoryShop
-## DUDE'S CHILL BUD PATCH, the purchase panel (founder 2026-11-01: buy more "just like the way he purchases from the armory"). The same
-## leather-and-brass cabinet as Rich & Utah's counter, with the patch's stock (Ep2BudPatch.STOCK), its own heading, and a Chill Bud
-## plant turning slowly in the display case. Like the armory it only raises `buy_requested`; the room debits the purse and stores the
-## buds in Tabs. Buds are never "owned": the patch always sells while the purse can pay.
 
 
 func _init() -> void:
@@ -43,7 +39,7 @@ func _showcase_key_for(_item_row: Dictionary) -> String:
 
 
 func _showcase_model(_key: String) -> Node3D:
-	if Ep2Extras.has(Ep2Extras.PATCH_FROST):       # the founder's Purple Frost; the drawn plant holds its place until the pack mounts
+	if Ep2Extras.has(Ep2Extras.PATCH_FROST):
 		var frost: Node3D = (load(Ep2Extras.PATCH_FROST) as PackedScene).instantiate() as Node3D
 		for mi in frost.find_children("*", "MeshInstance3D", true, false):
 			Ep2BudPatch._dress_plant(mi as MeshInstance3D, false)

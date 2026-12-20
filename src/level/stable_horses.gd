@@ -1,17 +1,9 @@
 class_name StableHorses
 extends Node2D
-## Horse stable + paddock on the ride into town (Level 3, world x ~3050: past
-## the Fort Knox door, before the Gold Rush Reserve — close enough to town to
-## belong to it, far enough to be its own spread). World-space cluster on a
-## back berm (z_index -8, hazed): Blender-rendered barn + corral sprite, three
-## AssetFurnace (Pixal3D) horse, rigged in Blender with planted-foot IK, on SpriteFrames loops — one grazing, one standing,
-## one walking the paddock rail. Pure scenery: no collision, no pickups.
 
 const STABLE_TEXTURE := "res://src/assets/sprites/sprite_prop_stable.png"
 const FRAME_DIR := "res://src/assets/sprites/horse_%s_%02d.png"
 const STAND_FRAME := "res://src/assets/sprites/horse_stand.png"
-## Frames are 340x320 feet-planted canvases. The AssetFurnace horse stands 259 px tall in
-## them (the old one 297), so the scale rises to keep the same ~172 px on screen.
 const FRAME_SCALE := 0.665
 const FRAME_SIZE := Vector2(340, 320)
 

@@ -1,12 +1,4 @@
 extends Node
-## Episode 2 runner soundscape — plays the VARCO stems from
-## artifacts/episode2-gold-mine/audio/prompts/runner.json once they are promoted to
-## src/episode2/assets/audio/<stem_id>.wav (skill: gm-game-varco-ep2).
-##
-## Reads the sim (the parent RunnerGraybox) and never writes to it, same contract
-## as runner_view.gd. A missing WAV is a content hole: that slot stays silent, no error.
-## Buses: score drone -> Music, everything else -> SFX (Master if a bus is absent).
-## The gun layer (shot / reload / dry / bear hit) stays in runner_view.gd.
 
 const AUDIO_DIR := "res://src/episode2/assets/audio/"
 
@@ -22,18 +14,13 @@ const STEMS := {
 	"ep2_runner_arrow_flyby_02": ["SFX", false],
 	"ep2_runner_boulder_roll_01": ["SFX", false],
 	"ep2_runner_bear_distant_01": ["SFX", false],
-	# v2 — cart attrition layer (2026-09-27).
 	"ep2_runner_cart_smash_01": ["SFX", false],
 	"ep2_runner_cart_spawn_01": ["SFX", false],
 	"ep2_runner_gold_pickup_01": ["SFX", false],
 	"ep2_runner_hop_blocked_01": ["SFX", false],
-	# 2026-10-03: a LOUD rush for the whole ride (loops while hooked on the cable; the rail loop is off then).
 	"ep2_runner_zipline_rush_loop_02": ["SFX", true],
 }
 
-## ElevenLabs takes used when a slot has no promoted VARCO WAV (VARCO ran out
-## of credits 2026-09-27) — or, for the coin, INSTEAD of it: the coins are
-## Bitcoin-branded now and the VARCO "nugget in a glove" take doesn't fit.
 const ELEVEN := "res://src/assets/sounds/"
 const FALLBACK := {
 	"ep2_runner_hop_blocked_01": "ep2_runner_hop_blocked.mp3",
@@ -45,10 +32,6 @@ const PREFER := {
 	"ep2_runner_zipline_rush_loop_02": "ep2_zipline_rush_loud.mp3",
 }
 
-## THE REVOLVER (founder 2026-10-03: "it's a fucking REVOLVER" and it fired silent). Every shot plays a hammer
-## click and a full report with its tunnel echo, from a small pool so a volley overlaps instead of cutting itself
-## off. Normalised to -1 dB peak; +4 dB on top. Wired HERE (not only in the view) so the sim's shot_fired signal is
-## the single trigger and a test can see it.
 const GUN_BLASTS := ["ep2_revolver_blast_1.mp3", "ep2_revolver_blast_2.mp3", "ep2_revolver_blast_3.mp3"]
 const GUN_HAMMER := "ep2_revolver_hammer.mp3"
 const GUN_POOL := 6

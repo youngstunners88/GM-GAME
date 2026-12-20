@@ -1,8 +1,4 @@
 extends Node2D
-## Painted atlas sprite with a shared foot anchor, compact contact shadow and
-## per-room colour grade, so props sit in the
-## painted room instead of floating over it (founder 2026-09-29: "feel a little
-## crowbarred in ... more like gameware compared to the more realism backgrounds").
 const CELLS := {
 	"smoke": {"ash_ring": 0, "lounge_basket": 1, "arb_well": 2, "paper": 3, "video": 4, "exam": 5, "exit": 6},
 	"diamonds": {"blaze_gate": 0, "tight_float": 1, "vault_crush": 2, "handler_bridge": 3, "paper": 4, "video": 5, "exam": 6, "exit": 7},

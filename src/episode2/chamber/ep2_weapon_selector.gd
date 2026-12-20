@@ -14,8 +14,6 @@ const ICONS := {
 	Ep2ArmoryState.BORCH: preload("res://src/episode2/assets/weapons/armory/borchardt_icon.png"),
 	Ep2ArmoryState.BUFF: preload("res://src/episode2/assets/weapons/armory/sharps_buffalo_icon.png"),
 }
-## The purse (founder 2026-10-24: "Lil Blunt has been collecting Eth, BTC, WBTC, Solana and TitanX. These need to be reflected in the
-## tab when he is selecting his weapon"): the game's own coin art for each token, in GameManager.PURSE_TOKENS order.
 const PURSE_ICONS := {
 	"eth": preload("res://src/assets/sprites/sprite_item_coin-eth.png"),
 	"btc": preload("res://src/assets/sprites/sprite_item_coin-btc.png"),
@@ -36,16 +34,11 @@ var bud_selected: bool = false
 var bud_card: Button
 var bud_use: Button
 var _supply_fingers: Dictionary = {}
-## THE SHIPMENT (founder lock 2026-11-04): logistics, not a gun - once it is bought at Rich & Utah's, Tabs shows the same hero crate the
-## day-88 river carries (Ep2ShipmentCrate), turning slowly in its own little case. `shipment_live` pulses it while the run is on.
 var shipment_tile: SubViewportContainer
 var shipment_live: bool = false
 var _ship_vp: SubViewport
 var _ship_turn: Node3D
 var _ship_source: String = ""
-## HIS OWN PICKAXE (founder 2026-11-14: the native melee is always usable): a tile of its own in the top right corner, opposite the Shipment,
-## never one of the gun cards (the mystery rule and the eight-gun grid are untouched). Pointing at it previews it like a card; release equips it.
-## Its picture streams with the extras (the war pick in his glove); until then the tile is the leather alone, with its name where keys are shown.
 const PICK_ICON := "res://src/episode2/extras/armory/showcase/war_pick_icon.png"
 var pick_card: Button
 var _pick_art: Texture2D = null
@@ -201,8 +194,6 @@ func point_at(point: Vector2) -> void:
 		preview(Ep2ArmoryState.PICK)
 
 
-## THE MYSTERY RULE (founder 2026-11-07): the cards are the weapons he has in hand now, in slot order. A gun he never acquired, or one the
-## Sheriff holds, has no card and is named nowhere on this panel; acquiring it (or buying it back) brings its card in.
 func shown_ids() -> Array:
 	var out: Array = []
 	if state == null:
@@ -265,7 +256,6 @@ func _process(_delta: float) -> void:
 
 func refresh_supplies() -> void:
 	if bud_card==null or bud_use==null:return
-	# Founder 2026-11-22: absent (not greyed) until Dude has given/sold the first bud.
 	var known: bool = GameManager.chill_buds_unlocked
 	bud_card.visible = known
 	bud_use.visible = known
@@ -296,8 +286,6 @@ func _ledger_band() -> Rect2:
 	return Rect2(purse.position + Vector2(0.0, purse.size.y + 6.0),
 		Vector2(purse.size.x, 53.0+48.0*_supply_scale()))
 
-## Six slots (founder 2026-11-01 added the coach gun, the MP18 and the golden Thompson): three across and two down on a wide screen,
-## two across and three down on a phone.
 func card_rect(i: int) -> Rect2:
 	var n: int = Ep2ArmoryState.IDS.size()
 	if size.x < 650.0:
@@ -312,7 +300,7 @@ func card_rect(i: int) -> Rect2:
 		var y: float = top + maxf(0.0, (available - used) * 0.25)
 		var x0: float = (size.x - total_w) * 0.5 + float(cols - _in_row(i, cols)) * (w + 10.0) * 0.5     # a short row sits centred
 		return Rect2(Vector2(x0 + float(i % cols) * (w + 10.0), y + floorf(float(i) / float(cols)) * (h + 10.0)), Vector2(w, h))
-	var cols_w: int = 4 if n > 6 else 3          # the founder's eight guns: two rows of four
+	var cols_w: int = 4 if n > 6 else 3
 	var rows_w: int = int(ceil(float(n) / float(cols_w)))
 	var top_w: float = _ledger_band().end.y + 14.0
 	var available_w: float = maxf(120.0, size.y - top_w - 88.0)
@@ -390,7 +378,6 @@ func _draw() -> void:
 		_text("Live · Cover from the ridge" if shipment_live else "Owned · Cover from the ridge",
 			Vector2(x, y + 30.0), 10 if compact else 13, PAPER)
 	if bud_selected:
-		# The exact founder-supplied bud, rendered from the mesh; the health transaction stays in the host.
 		var br: Rect2 = shipment_rect()
 		if size.y < 520.0:
 			br.size = Vector2(64.0, 64.0)
@@ -433,8 +420,6 @@ func _draw() -> void:
 		_text(Ep2ArmoryState.NAMES[id].to_upper(),Vector2(rect.get_center().x,rect.position.y+rect.size.y*.75),fs,PAPER,true)
 		var count: String = card_status(id)
 		_text(count,Vector2(rect.get_center().x,rect.position.y+rect.size.y*.86),12 if compact else 14,BRASS,true)
-		# key names and mouse instructions are desktop-only (audit 2026-10-29 P1-3: the bud line was
-		# already gated, so the selector's own labels were an oversight)
 		if keys:
 			var key: String = Ep2ArmoryState.key_label(Ep2ArmoryState.SLOT_ACTIONS[i])
 			_text(key,rect.position+Vector2(24,32),18,BRASS)
@@ -501,10 +486,6 @@ func _draw_purse(band: Rect2, compact: bool) -> void:
 			_text("%s %s" % [token_name, count], Vector2(tx, band.position.y + band.size.y * 0.5 + fs * 0.36), fs, ink)
 
 
-## Lil Blunt's ledger: his own bear kills (never Bull's), the Dude's Chill Buds
-## he has stored, and the tunnel BTC banked by the runner leg he just finished.
-## Everything is read live from GameManager, so H and Rich's counter update the
-## same panel without a second copy of any number.
 func _draw_ledger(band: Rect2, compact: bool) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("211710")

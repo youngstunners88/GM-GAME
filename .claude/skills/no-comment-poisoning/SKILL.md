@@ -48,7 +48,7 @@ extract a function, or add a test that encodes the constraint.
 
 1. **Before committing:** `python3 scripts/check-comment-poison.py --diff origin/master`
    flags poisoned comments on lines you added anywhere in `src/`.
-2. **Enforced directories** (`ENFORCED` in the script, currently `src/boss`) must be fully
+2. **Enforced directories** (`ENFORCED` in the script, currently all of `src/`) must be fully
    clean: `python3 scripts/check-comment-poison.py`. CI runs this ("Comment-poison gate")
    and `scripts/ship-check.sh` runs both modes.
 3. **Put the story where it belongs:** the commit message (what changed and why),

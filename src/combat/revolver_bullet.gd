@@ -1,29 +1,4 @@
 extends Area2D
-## GOLDEN REVOLVER BULLET — Lil Blunt's Stage 3 attack.
-##
-## Founder lock (2026-09-16, golden Remington reference art): Stage 3 (Gold
-## Rush) is where Lil Blunt picks up the golden revolver dropped from the
-## smashed bus after the Stage 2 boss (see `stage2_revolver_reveal.gd`), so
-## his base attack there is a fired bullet, not a thrown axe.
-##
-## Founder's explicit instruction: "when he grabs the axe and the hammer just
-## changes accordingly" — the pickaxe/bigaxe power-up tiers keep doing exactly
-## what they already do to `axe.gd` (same damage numbers, same boss-damage
-## caps, same big-tier piercing), they just read as an upgraded SHOT instead
-## of a bigger thrown weapon. So this mirrors axe.gd's tier constants exactly
-## rather than inventing new balance:
-##   default  1 dmg  | small streak            | despawns
-##   PICKAXE  6 dmg  | bigger, brighter streak | despawns
-##   BIG AXE  8 dmg  | large piercing slug     | PIERCES
-##
-## Collision is intentionally IDENTICAL to axe.gd — layer 7 (Projectiles),
-## masking Enemies (bit 3), Hazards (bit 6, rolling boulders) and Destructible.
-## Every Stage 3 enemy, boulder and breakable block the axe could hit stays
-## hittable — the swap changes the weapon's SKIN, not the level's solvability.
-##
-## Unlike the axe, a fired bullet does not spin and does not arc — it is a
-## shot, not a throw. Speed is well above the axe's 620 so it reads as
-## instantaneous gunfire rather than a lobbed object.
 
 var direction: float = 1.0        ## -1 = left, +1 = right
 var speed: float = 900.0
@@ -31,8 +6,6 @@ var vertical: float = 0.0         ## px/s constant drift (fan spread only)
 var damage: int = 1
 var lifetime: float = 1.0
 
-## Mirrors axe.gd's BIG AXE tier exactly (same numbers — see that file's
-## founder-lock comment for the full history of why these are what they are).
 var big: bool = false
 const BIG_DAMAGE := 8
 const BIG_BOSS_DAMAGE := 4
@@ -133,10 +106,6 @@ func _hit(node: Node) -> bool:
 	return false
 
 func _impact() -> void:
-	# "explosion" (not "smoke_explosion" — that's the smoke bomb's own green
-	# identity) is the project's existing generic hit-impact burst, already
-	# used for enemy deaths and boss projectiles: a quick orange-gold flash
-	# that reads as a bullet strike, not a bomb.
 	EffectSpawner.burst("explosion", global_position)
 	if big:
 		AudioManager.play_sfx_at("bigaxe_impact", global_position)

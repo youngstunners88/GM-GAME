@@ -1,14 +1,5 @@
 class_name Ep2DrinkPose
 extends RefCounted
-## SITTING AND DRINKING (founder 2026-10-24: "sitting and drinking in the saloon as well as the balcony above"; skill ep2-saloon-drinkers).
-##
-## The townsfolk rigs (Meshy auto-rig: Hips, Spine02/01/Spine, neck, Head, *Shoulder/*Arm/*ForeArm/*Hand, *UpLeg/*Leg/*Foot) carry only
-## standing clips. Rather than re-export thirteen founder-approved models, the drink clips are BUILT IN THE ENGINE from each person's own
-## skeleton: aim each bone (shortest arc from its rest direction) at a target direction in the character's frame, solve the drinking arm
-## with a two-bone reach to a point (the table, then the mouth), and key the result as an ordinary looping Animation. Nothing about the
-## model changes; the clip only exists while the game runs.
-##   SitDrink   - seated on a chair (thighs forward, shins down, hips at seat height), glass resting on the table, raised to the mouth.
-##   StandDrink - standing at the rail (legs as at rest), glass held at the chest, raised to the mouth.
 
 const SEAT_TOP := 0.46          # Bar_Chair seat height (m)
 const TABLE_TOP := 0.79         # Bar_Table top (m)
@@ -57,10 +48,6 @@ static func install(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up:
 	return true
 
 
-## Seeded saloon variant used by the ambient cast. The compatibility entry point above still builds the original
-## 6.4-second clip; this one gives a person their own 5.0-8.5-second sip, idle, laugh and tobacco-smoke clips.
-## Every animation carries its mouth/exhale times as metadata so the performance controller can synchronise sound
-## and smoke even when the clip was started part-way through its loop.
 static func install_variant(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, seated: bool, seed_value: int) -> bool:
 	var need := ["Hips", "Spine", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand",
 		"LeftUpLeg", "LeftLeg", "LeftFoot", "RightUpLeg", "RightLeg", "RightFoot"]

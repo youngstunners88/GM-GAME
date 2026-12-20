@@ -234,8 +234,6 @@ func play_voice(path: String) -> void:
 	var stream: AudioStream = load(path) as AudioStream
 	if stream == null:
 		return
-	# Founder 2026-09-30: governors were drowned by the music, and he did NOT want the music
-	# ducked. So the clips are loudness-normalised and played with gain; music is left alone.
 	_voice.volume_db = VOICE_GAIN_DB
 	_voice.stream = stream
 	_voice.play()

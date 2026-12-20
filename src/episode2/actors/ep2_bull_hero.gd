@@ -1,17 +1,7 @@
 class_name Ep2BullHero
 extends Node
-## Inferno Bull as the founder's character sheet (2026-10-11, skill ep2-bull-repose-hero "Game GLB"):
-## upright, arms relaxed (right fist on his flask pouch, left fist closed round a rifle held VERTICALLY at his side).
-##
-## The GLB's Idle_02 is now the Tripo bind pose (tools/ep2_forge/bull_hero_fix.py), which already IS that stance. This
-## node keeps it while he walks: the Meshy walk clip swings the arms, and the Tripo right fist is sculpted INTO the
-## flask pouch, so an arm swing tears the fist/pouch surface ("the melted arm"). Arms stay at rest (Ep2BullRestArm)
-## unless he is sitting (quad / crate clips) or an IK reach is running; legs, hips and spine still walk.
-## His rifle is a separate rigid prop placed from the LeftHand bone every skeleton update (never skinned: "liquid arm").
-## Hidden while seated (both hands on the quad / on his knees).
 
 const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
-## Streamed in ep2_extras.pck (index.pck is at its 190 MiB cap); the old Winchester stands in until it arrives.
 const RIFLE_FALLBACK := "res://src/episode2/assets/winchester_1886.glb"
 ## Rifle GLB: 1.2 m, muzzle +Z, centred (skill ep2-handoff-props). The fist holds it just below the receiver.
 const GRIP_ALONG := 0.10
@@ -34,13 +24,6 @@ var final_wrist: Vector3 = Vector3.INF
 var aim_target: Vector3 = Vector3.ZERO
 var aim_until: float = -1.0
 var shot_time: float = -99.0
-## Hand-bone-local landmarks in metres of the native 2.4 m model (scaled by height_m / 2.4 / skeleton scale at runtime).
-## LEFT_PALM_M is the centre of the painted left fist ON the sculpted rifle's axis (motion fix 2026-11-21, measured from
-## the GLB: barrel PCA axis at fist height). The old value (vertex 61101 of the pre-2026-10-16 Tripo body) sat 0.196 m
-## off the painted fist, so every grip number measured a point beside his hand. Right: vertex 28464 (old body, unused
-## by the painted rifle).
-## 2026-11-23 NEW INFERNO (the founder's "Inferno New.glb" on this same skeleton, tools/ep2_blender/rig_inferno_new.py): no rifle is
-## sculpted in; his Winchester is the visible prop through his real left palm, measured with tools/ep2_shots/bull_palm_probe.gd.
 const LEFT_PALM_M := Vector3(-0.0281, -0.1396, -0.0229)
 ## Muzzle tip of the sculpted rifle, and the barrel's direction, in the same LeftHand frame (rigid to the fist since
 ## tools/ep2_forge/bull_rifle_rigid.py). Shots, flashes and the invisible aim prop all come from these.
@@ -65,15 +48,7 @@ static func dress(b: Ep2Actor, with_rifle: bool = true) -> Ep2BullHero:
 	return h
 
 
-## Sheet grade (founder: "muddy"): black fur, dark denim, brown leather, brass. The restored PBR is an orange-tinted
-## self-glow over a copper-leaning atlas, so in golden woods light he read as a bronze statue. Cool and darken the
-## albedo a touch, take the glow down to a neutral lift and keep the metal low: measured in _measure / the report.
-## True when inferno_bull_rigged.glb is the painted Hunyuan3D Bull (own UVs and textures, its own lamp, cigar and
-## rifle modelled in; v3 head grafted on the v2 body). The old Bull's grade, lamp prop and rifle prop do not apply:
-## the painted albedo is already dark, and the props would sit mid-face or double the rifle in his fist.
 const PAINTED_GLB := true
-## True when the rifle is sculpted into the model's left fist (the 2026-11 painted Hunyuan Bull). The founder's new Inferno (2026-11-23) has
-## empty hands: the Winchester prop is drawn, through his own palm, and every "never draw it twice" rule keys off this, not PAINTED_GLB.
 const RIFLE_IN_MESH := false
 const GRADE_ALBEDO := Color(1.0, 1.0, 1.0) if PAINTED_GLB else Color(0.60, 0.66, 1.04)
 const GRADE_EMISSION := Color(0.85, 0.85, 0.9)
@@ -138,7 +113,7 @@ func _setup(with_rifle: bool) -> void:
 
 func _add_lamp(sk: Skeleton3D) -> void:
 	if PAINTED_GLB:
-		return    # the painted model has its own lamp on the hat; the old rest-pose lamp prop would float on his face
+		return
 	var head: int = sk.find_bone("Head")
 	var hold: Node3D = bull.holder("Head")
 	if head < 0 or hold == null:
@@ -173,14 +148,9 @@ func _step(dt: float) -> void:
 	var clip: String = bull.current_clip()
 	var seated: bool = clip.contains("Sit") or clip.contains("sit")
 	var reaching: bool = bull.reach_weight("Right") > 0.01 or bull.reach_weight("Left") > 0.01
-	# The quad ride's seated clip (Chair_Sit_Idle) swings the sculpted arms into a torn, half-invisible elbow (founder 2026-10-11): only the
-	# drinking clip is allowed to move the arms; every other pose keeps them at the imported rest pose.
 	rest_arm.resting = (not seated or clip.contains("Chair")) and not reaching
 	rest_arm.hold_left = PAINTED_GLB and bull.reach_weight("Left") < 0.01
 	if rifle:
-		# Drawn unless the model carries a sculpted rifle (then it is only the invisible grip/aim reference).
-		# B1 2026-12-01: drawn only once both hands are on it - the hands come to it (hold ramps in over 0.2 s) and the rifle shows in them,
-		# never a visible rifle with the hands still on their way (measured 0.55 m off the stock for 12 frames before).
 		var want: bool = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
 		rifle.visible = want and (hip == null or hip.hold >= 0.999)
 		# riding with both hands on the bars: the rifle shows in its boot on the quad, and in his hand while he draws and fires
@@ -196,16 +166,10 @@ func _step(dt: float) -> void:
 		hip.has_target = aiming
 		hip.aim_target = aim_target
 		hip.rifle_scale = _scale
-		# both hands on the rifle whenever it is drawn (B1, 2026-11-29); seated (quad, crate) the rifle is away and the hands are free
 		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
 		_tick_ride_shot(dt)
 
 
-## --- shooting from the quad (founder 2026-12-01) --------------------------------------------------------------------------------------
-## One shot = right hand off its bar to the rifle's wrist in the boot -> draw (the rifle follows the hand) -> [two-handed: the left hand
-## leaves its bar for the fore-end as the rifle arrives] -> a beat on the target -> FIRE (the chamber takes it: take_ride_shot) -> hold
-## through the recoil -> [left hand back on its bar first] -> stow -> right hand back on its bar. The quad's chamber eases off while
-## `hip.ride_left` > 0 (no hand on the bars).
 enum RideShot { IDLE, REACH, DRAW, AIM, HOLD, STOW, BACK, CARRY }
 const RIDE_REACH_S := 0.22
 const RIDE_DRAW_S := 0.34
@@ -423,7 +387,6 @@ static func grip_world(b: Ep2Actor) -> Vector3:
 ## the barrel, scaled by `scale`. On the painted Bull the prop is the invisible aim/grip reference; it can never part
 ## from the fist because both come from the same hand pose.
 static func place_on_rifle(prop: Node3D, b: Ep2Actor, scale: float) -> void:
-	# The two-handed hold (Ep2BullHipFire, B1 2026-11-29) owns the rifle's frame whenever it is holding it: the hands are on it.
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(b)
 	if hold != null and hold.rifle_valid:
 		prop.global_transform = hold.rifle_xf
@@ -458,8 +421,5 @@ static func _solid(root: Node) -> void:
 				d.metallic = 0.35           # metallic 1.0 everywhere mirrored the warm sky: an orange stick at range
 				d.roughness_texture = null  # a glossy ORM (G ~0.3) put a sun-orange sheen on the whole stock
 				d.roughness = 0.62
-				# The sheet's rifle is dark walnut and blued steel; this GLB's orange stock read as a toy at range.
-				# founder's GM Winchester (2026-12-17) keeps its own texture: no tint
 				m.set_surface_override_material(i, d)
-
 

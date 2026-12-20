@@ -1,19 +1,5 @@
 class_name DistantTrain
 extends ParallaxLayer
-## Far-distance GoldMine train ride — Inferno Bull + Lil Blunt riding the rails
-## into town behind the Level 3 gameplay plane.
-##
-## Lives inside its own ParallaxBackground (see distant_train.tscn, layer -15:
-## in front of the painted level backdrop at -20, behind gameplay at 0) and
-## scrolls at 0.18x so it reads as horizon depth. The track is drawn in code
-## (layer space, one _draw pass: bed + rails + ties) and the train loops
-## across the mirrored span on its own clock, so it keeps rolling even when
-## the camera is still. ParallaxLayer mirroring repeats the whole rig, which
-## just reads as more distant rail traffic.
-##
-## Riders are silhouettes on the tender deck: Lil Blunt in his cowboy outfit
-## (the Level 3 look) and Inferno Bull as a dark horned shape — at ~280px
-## render width no finer detail would survive the distance haze anyway.
 
 const TRAIN_TEXTURE := "res://src/assets/sprites/sprite_prop_train-goldmine_512.png"
 const BLUNT_TEXTURE := "res://src/assets/sprites/sprite_lil-blunt_cowboy.png"
@@ -53,10 +39,6 @@ func _process(delta: float) -> void:
 	_train.position = Vector2(_train_x, _base_train_y + sin(_bob_time * 2.6) * 1.6)
 
 
-## Track art, drawn once in layer space: gravel bed, two steel rails seen
-## edge-on, and cross-ties every 36px. Dark silhouette palette — the haze
-## comes from the low values, not from transparency (which would let the
-## backdrop bleed through the rails).
 func _draw() -> void:
 	var bed := Color(0.15, 0.11, 0.13, 1.0)
 	var tie := Color(0.24, 0.17, 0.12, 1.0)
@@ -90,10 +72,6 @@ func _build_train() -> void:
 	_build_smoke()
 
 
-## Both riders stand on the tender deck (right-hand end past the cab).
-## Bull is a procedural horned silhouette — no 2D Bull sprite exists (he is
-## a 3D rigged GLB in Episode 2) and at this render size a silhouette with
-## horns + amber eyes reads better than a downscaled sculpt ever would.
 func _build_riders(_train_scale: float) -> void:
 	var deck := Node2D.new()
 	deck.name = "Riders"

@@ -1,9 +1,5 @@
 class_name Ep2RichJoint
 extends Node3D
-## Rich's joint, lit (founder 2026-11-22: "why isn't his joint lit with smoke twirling"). The joint is modelled into the founder's Rich
-## (rich_armory2.glb, between his lips, tip forward on his left); this puts a glowing ember on its tip and a thin curl of smoke rising from
-## it, both riding his Head bone, so they stay on the joint through every clip. Chill and positive: a slow ember breath, a lazy curl that
-## fades, a bigger draw while he is on his CigarPuff break. No new cutscene: the brain's CigarPuff task is the draw.
 
 ## Tip on the replacement Rich mesh (+Z forward), measured from its hard Head-weighted vertices at mouth height.
 const TIP_MESH := Vector3(0.055, 1.546, 0.182)

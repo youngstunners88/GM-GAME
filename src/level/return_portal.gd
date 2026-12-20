@@ -1,9 +1,4 @@
 extends Area2D
-## The way home from a secret realm. Walk in → announcer sign-off → load the
-## scene the player entered from (GameManager.secret_return.scene_path). That
-## level's _spawn_player() reads secret_return and places the player back at the
-## door, so the detour loops cleanly back to where it began. Falls back to the
-## main menu if there's no return record (shouldn't happen in normal play).
 var _used := false
 
 @onready var sprite: Sprite2D = $Sprite

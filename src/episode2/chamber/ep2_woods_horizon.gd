@@ -1,17 +1,8 @@
 class_name Ep2WoodsHorizon
 extends RefCounted
-## The wood he left, still standing on the horizon of the room he is in now: the parked woods room's own forest slices and its road,
-## drawn (as copies sharing the same meshes) in the town and on the horse trail. One place in the world, seen from both sides, so the
-## road back to the forest never ends at the edge of a room (founder 2026-11-29: "the road must not disappear when the player mounts
-## Dude's horse"; "it must remain possible to return to the forest on foot or on horse").
-## The copies only draw. Walking into the wood is the real woods room again (Ep2WorldRoutes hands him over at the town line).
 
 const NAME := "ExistingWoodsHorizon"
 const PIECES := ["LoggingRoad", "SneakTrail", "LiftPad"]
-## H2 (FIX THE SHIT 3, founder 2026-12-12, image h2: flat desert where the wood should be). The wood's south edge is at z ~960, 270 m from
-## Dude's rail, and the room culls its trunk and crown slices past 240 m (inside the wood the fog has swallowed them by then). Seen from the
-## town those slices are the wood: in the copies, the slices of the edge that faces the town (their far end south of EDGE_Z) draw at any
-## distance and the fog fades them. The deep wood stays culled.
 const EDGE_Z := 760.0
 
 

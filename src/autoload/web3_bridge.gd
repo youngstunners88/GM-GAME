@@ -1,17 +1,4 @@
 extends Node
-## Web3Bridge (autoload) — the single seam between the game (Book Layer) and the
-## Movie/Video-Game layers (wallet, on-chain badge, token-gated perks, on-chain
-## leaderboard, Mistral Oracle, community lore, funnel analytics). See
-## LAYER_SHIFT.md for how each maps to the coach's framework.
-##
-## Design principles:
-## - EVERY method degrades gracefully. No config / not on web / no wallet /
-##   backend down → the game plays exactly as before (Book Layer intact). The
-##   Movie/Video-Game value is ADDITIVE, never a gate on core play.
-## - NO secrets or real addresses in code. All wiring loads from res://config.json
-##   (CLAUDE.md Global Rule). API keys live ONLY in the backend proxy.
-## - The browser half is web/web3.js (plain window.ethereum JSON-RPC + fetch),
-##   called via JavaScriptBridge on the Web export; other platforms no-op.
 
 signal wallet_connected(address: String)
 signal wallet_failed(reason: String)
@@ -25,9 +12,6 @@ var token_balances: Dictionary = {}   # "smoke"/"diamonds"/"goldmine" -> float
 var _js_ready := false
 var _bridge = null
 
-# ---- Offline mode state (offline-mode skill) ----------------------------
-## True once a health probe has succeeded this session. Starts false and is
-## only meaningful when a backend is configured at all.
 var backend_online: bool = false
 var _health_checked_once: bool = false
 const ANALYTICS_QUEUE_PATH := "user://analytics_queue.json"
@@ -108,11 +92,6 @@ func _flush_analytics_queue() -> void:
 	if f == null:
 		return
 	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	# Delete-then-replay-from-memory (Kimi audit): deleting AFTER replay let a
-	# concurrent track() append to the old file and lose its event when the
-	# file was removed. Now new events during replay start a fresh queue file;
-	# worst case (quit mid-replay) drops fire-and-forget analytics, never
-	# duplicates them.
 	DirAccess.remove_absolute(ANALYTICS_QUEUE_PATH)
 	if typeof(parsed) != TYPE_ARRAY:
 		return
@@ -139,19 +118,9 @@ func _init_js() -> void:
 		return
 	# JavaScriptBridge is a global in web builds.
 	_bridge = Engine.get_singleton("JavaScriptBridge") if Engine.has_singleton("JavaScriptBridge") else null
-	# The launcher/page defines window.LilBluntWeb3 (web/web3.js). Confirm it exists.
-	# Explicitly Variant: JavaScriptBridge.eval returns Variant, and Godot 4.3
-	# treats `:=` inference from a Variant as an ERROR (inference_on_variant),
-	# which failed this script at load time and cascaded through every script
-	# that references Web3Bridge (player.gd → lil_blunt_visual.gd → …).
 	var has: Variant = JavaScriptBridge.eval("typeof window.LilBluntWeb3 !== 'undefined'", true)
 	_js_ready = bool(has)
 
-## Strict 0x-hex sanitizer for anything interpolated into a JavaScriptBridge.eval
-## string (wallet + contract addresses). A value that matches ^0x[0-9a-fA-F]+$
-## cannot contain quotes, semicolons, or any JS — so interpolating the RESULT is
-## injection-proof. Anything else returns "" and the call soft-fails. This is the
-## invariant the security sentinel's INJ-003 check enforces.
 func _hex(s: String) -> String:
 	var re := RegEx.new()
 	re.compile("^0x[0-9a-fA-F]{1,64}$")
@@ -172,10 +141,6 @@ func connect_wallet() -> void:
 		wallet_failed.emit("No wallet available (play on the web build with a wallet extension).")
 		return
 	JavaScriptBridge.eval("window.LilBluntWeb3.connect();", true)
-	# Poll until the user finishes the wallet popup (Kimi audit: a fixed 1.2s
-	# guess ALWAYS lost the race against a human clicking "Connect" — every
-	# first attempt silently failed). 30s deadline, 0.25s cadence, explicit
-	# error surface via window.LilBluntWeb3.connectError.
 	var deadline := Time.get_ticks_msec() + 30000
 	while Time.get_ticks_msec() < deadline:
 		var addr := str(JavaScriptBridge.eval("window.LilBluntWeb3.addr || ''", true))
@@ -199,31 +164,17 @@ func short_address(addr: String = "") -> String:
 
 # ---- Token-gated perks (Movie Layer) -----------------------------------
 
-## Real ERC-20 balanceOf via the browser (eth_call). Populates token_balances.
-## Falls back to 0 everywhere if unavailable — perks simply don't unlock.
-## eth_call is ASYNC: web3.js kicks the request and caches the result when the
-## promise resolves, so a single synchronous read would return the stale "0".
-## We therefore do it in two phases — kick every call, await the resolve window,
-## then read the now-populated cache — and emit balances_refreshed when done.
-## `await` this before relying on holds() (PR #5 review).
 func _refresh_token_balances() -> void:
 	token_balances = {"smoke": 0.0, "diamonds": 0.0, "goldmine": 0.0}
 	var owner: String = _hex(wallet_address)
 	if owner == "":
 		balances_refreshed.emit()
 		return
-	# PREFERRED PATH (cross-chain finding, 2026-07-19): SMOKE lives on Base but
-	# DIAMONDS/GOLD live on Ethereum, and a wallet-provider eth_call only sees
-	# the wallet's current chain. The backend /balances endpoint reads each
-	# token on its own chain (stateless, read-only). Wallet-provider path stays
-	# as the fallback so nothing regresses if the backend is down.
 	if is_online():
 		_backend("GET", "/balances?owner=" + owner, {}, func(res: Variant) -> void:
 			if typeof(res) == TYPE_DICTIONARY and (res as Dictionary).get("ok", false):
 				var b: Dictionary = (res as Dictionary).get("balances", {})
 				for key in ["smoke", "diamonds", "goldmine"]:
-					# String compare, never to_float (Kimi audit): raw wei
-					# integers overflow float precision; holds() only needs >0.
 					token_balances[key] = 1.0 if str(b.get(key, "0")) not in ["0", ""] else 0.0
 			balances_refreshed.emit())
 		return
@@ -287,26 +238,14 @@ func _backend(method: String, path: String, body: Dictionary, on_done: Callable)
 		on_done.call({})
 		return
 	var http := HTTPRequest.new()
-	# Bounded: a configured-but-unreachable backend must degrade, never hang UI
-	# that awaits the callback (e.g. the first-play email panel — PR #6 review).
-	# On timeout request_completed still fires (RESULT_TIMEOUT, code 0) → {}.
 	http.timeout = 8.0
 	add_child(http)
 	http.request_completed.connect(func(_r, code, _h, data):
-		# Variant, NOT `:= {}`: inference would lock this to Dictionary and
-		# CRASH on array responses (/leaderboard, /hall-of-blaze). Latent until
-		# a live backend existed — caught by kimi-review on deploy day.
 		var out: Variant = {}
 		if code >= 200 and code < 300:
 			var parsed: Variant = JSON.parse_string(data.get_string_from_utf8())
 			if typeof(parsed) in [TYPE_DICTIONARY, TYPE_ARRAY]:
 				out = parsed
-		# The requester can be GONE by the time the reply lands — a secret wall
-		# that starts a community-lore fetch in break_block() queue_free()s
-		# itself ~0.25s later, well inside the 8s timeout, and calling a
-		# Callable bound to a freed object throws "Attempt to call function
-		# '...' on a null instance" every time. Harmless to gameplay but it is
-		# a real console error, and verify-game.mjs fails its gate on those.
 		if on_done.is_valid():
 			on_done.call(out)
 		http.queue_free())
@@ -323,11 +262,6 @@ func _backend(method: String, path: String, body: Dictionary, on_done: Callable)
 func ask_oracle(question: String, on_answer: Callable) -> void:
 	_backend("POST", "/oracle", {"question": question, "wallet_address": wallet_address}, on_answer)
 
-## Lil Blunt companion chat. Unlike ask_oracle, this ships a read-only snapshot
-## of the live run so he can react to what's actually happening. No wallet
-## address is sent — the companion has no reason to know it, and not sending it
-## keeps this endpoint free of identity data. Backend owns the model key and
-## re-validates every state field (see backend/worker.js /companion).
 func ask_companion(question: String, state: Dictionary, on_answer: Callable) -> void:
 	_backend("POST", "/companion", {"question": question, "state": state}, on_answer)
 
@@ -363,11 +297,6 @@ func submit_lore(text: String, on_done: Callable) -> void:
 ## Fire-and-forget anonymous funnel analytics (which buttons get clicked).
 ## Offline: queued to user://analytics_queue.json, flushed on reconnect.
 func track(event: String) -> void:
-	# PostHog mirror FIRST, deliberately before the has_backend() guard: the
-	# game's own backend is optional, and analytics must not silently switch
-	# itself off just because backend_base_url is unset. Prefixed "ui_" so a
-	# button click can never be conflated with the gameplay event of the same
-	# name — "level_complete" exists as both a menu click and a real clear.
 	Analytics.capture("ui_" + event)
 	if not has_backend():
 		return
@@ -376,9 +305,6 @@ func track(event: String) -> void:
 		return
 	_backend("POST", "/track", {"event": event}, func(_x): pass)
 
-# ---- AgentMail marketing engine (ADDITIVE — see AGENTMAIL_SETUP.md) --------
-# A stable pseudonymous player id ties email/deaths/rank together server-side.
-# It is a random UUID stored locally — NOT derived from anything personal.
 
 const PLAYER_ID_PATH := "user://player_id.txt"
 var _player_id: String = ""
@@ -392,9 +318,6 @@ func player_id() -> String:
 		if f:
 			_player_id = f.get_as_text().strip_edges()
 	if _player_id == "":
-		# CSPRNG id (Kimi audit C1): 128 bits via Crypto — unguessable, so
-		# /player-analytics reads can't be enumerated from timestamps the way
-		# the old "p<unix><randi%1M>" scheme allowed.
 		var crypto := Crypto.new()
 		_player_id = crypto.generate_random_bytes(16).hex_encode()
 		var w := FileAccess.open(PLAYER_ID_PATH, FileAccess.WRITE)
@@ -434,12 +357,7 @@ func report_event(event: String, data: Dictionary = {}) -> void:
 		return
 	_backend("POST", "/events", body, func(_x): pass)
 
-# ---- Level Depth (task #23): granular analytics + adaptive-difficulty data --
 
-## Granular gameplay metric (Video-Game Layer): death / powerup_used /
-## secret_found / boss_phase_reached / lore_read / share_clicked /
-## referral_code_used / level_complete / retry. Feeds pstats on the backend,
-## which powers dynamic difficulty + the founder digest. Fire-and-forget.
 func report_metric(event_type: String, event_data: Dictionary = {}) -> void:
 	Analytics.capture(event_type, event_data)
 	if not has_backend():

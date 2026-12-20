@@ -6,19 +6,7 @@ extends Control
 
 const VERSION_TAG := "v1.0.0 — BLOCK 420"
 
-## ── TITLE SCREEN: SMOKE THEME ───────────────────────────────────────────────
-## Founder brief (2026-09-22): "the design beginning title section ... does not
-## evoke the theme of marijuana or smoke". The old screen was a flat white
-## label over the Level 1 forest plate with no music — it read as a generic
-## platformer. Four things change together here, because any one alone still
-## reads wrong: the backdrop art, the lettering, constant swirling smoke, and
-## a menu track.
 
-## Backdrop candidates, tried in order. The founder's GM key art (Lil Blunt at
-## the trading counter) is first; if that file is not present the list falls
-## through to the smoke-themed Blaze plate BEFORE it ever reaches the old
-## forest one, so a missing art drop still lands on-theme instead of silently
-## regressing the whole screen back to what he rejected.
 const MENU_BACKDROPS: Array[String] = [
     "res://src/assets/backgrounds/bg_menu_gm_keyart.png",
     "res://src/assets/backgrounds/bg_menu_gm_keyart.jpg",
@@ -26,12 +14,8 @@ const MENU_BACKDROPS: Array[String] = [
     "res://src/assets/backgrounds/bg_l1_forest.jpg",
 ]
 
-## Founder-supplied menu track (MistMenu).
 const MENU_MUSIC := "res://src/assets/music/menu_mist_theme.mp3"
 
-## Constantly flowing smoke over the key art (founder, 2026-09-23: "Add smoke
-## that is constantly flowing"). A shader, not particles: see the header of the
-## .gdshader for why particles never read as one continuous body of smoke.
 const TITLE_SMOKE_SHADER := "res://src/assets/shaders/title_smoke_flow.gdshader"
 
 ## Smoke palette. Hot brand gold at the glyph core, cooling into pale
@@ -46,33 +30,16 @@ var _wallet_btn: Button
 
 func _ready() -> void:
     StateMachine.change_state(StateMachine.State.MENU)
-    # S10 T6/T7 — TEST-ONLY boss warp entry. If the web page is loaded with
-    # ?boss=N (N=2 or 3), route straight to that level so its in-level warp
-    # (LevelBase._maybe_debug_boss_warp) can drop the player into the boss arena
-    # for a Playwright capture — a blind driver cannot beat Level 1's boss, which
-    # blocked every prior Distributor capture. No ?boss param => normal menu.
     if _boot_boss_warp():
         return
-    # TEST-ONLY — ?lounge=1 routes straight into the Smoke Lounge so the founder's
-    # brand video can be verified in a real browser (the lounge is a secret realm
-    # a blind driver can't reach). No param => normal menu.
     if _boot_lounge():
         return
-    # TEST-ONLY — ?stage=N routes to the START of level N so the founder's track
-    # screenshots (props, carts, collectibles, HUD) can be reproduced exactly.
     if _boot_stage_warp():
         return
     if _boot_episode2():
         return
-    # TEST-ONLY — ?vault=fort|diamond routes straight into the Fort Knox / Diamond
-    # Vault staking realm so the founder's seam screenshots can be reproduced in a
-    # browser without walking a whole level to the hidden vault door. No param =>
-    # normal menu.
     if _boot_vault_warp():
         return
-    # TEST-ONLY — ?blaze=N (1-3) routes straight into that realm's Blaze Rush so
-    # the founder's Blaze Rush backdrop screenshots can be reproduced in a browser
-    # without playing to the hidden blaze portal. No param => normal menu.
     if _boot_blaze_warp():
         return
     play_btn.pressed.connect(_on_play)
@@ -90,20 +57,7 @@ func _ready() -> void:
     else:
         continue_btn.hide()
     _setup_layer_shift_buttons()
-    # NOTE: the old block-scale tween on `title` is gone. It pulsed the whole
-    # label as one rigid sign, which is exactly the "not smoke" read the
-    # founder called out. _setup_smoke_title() now owns title motion: a slow
-    # lockup breath plus independent per-letter waver.
 
-## TEST-ONLY (S10 T6/T7). Reads ?boss=N on web; if N is a valid boss level
-## (1-3), routes straight there and returns true so _ready stops setting up
-## the menu. Returns false (no-op) on a normal load or any non-web build.
-##
-## Extended to include 1 (2026-08-18, PROMPT "Almost_Better" residual) so the
-## Auditor's own mobility regression ("cant jump beyond this point anymore")
-## can be captured directly, the same way ?boss=2/3 has always let a
-## Playwright agent reach Distributor/Claim Jumper without playing the whole
-## campaign first.
 func _boot_boss_warp() -> bool:
     if not OS.has_feature("web"):
         return false
@@ -120,10 +74,6 @@ func _boot_boss_warp() -> bool:
     SceneRouter.load_scene(GameManager.level_scene(n), SceneRouter.Transition.FADE)
     return true
 
-## TEST-ONLY. Reads ?stage=N (1-3) and routes to the START of that level.
-## Distinct from ?boss=N, which loads the level AND warps to the boss arena —
-## verifying the founder's TRACK screenshots (props, carts, collectibles, HUD)
-## needs the level played from its opening, which ?boss= skips past.
 func _boot_stage_warp() -> bool:
     if not OS.has_feature("web"):
         return false
@@ -152,10 +102,6 @@ func _boot_episode2() -> bool:
     SceneRouter.load_scene(GameManager.EPISODE2_SCENE, SceneRouter.Transition.FADE)
     return true
 
-## TEST-ONLY. Reads ?blaze=N (1-3) on web and routes straight into that realm's
-## Blaze Rush, setting up the dash_return state the mode reads at _ready (level
-## index + a return path), so the founder's Blaze Rush backdrop can be captured
-## in a browser. No-op on a normal load or any non-web build.
 func _boot_blaze_warp() -> bool:
     if not OS.has_feature("web"):
         return false
@@ -176,10 +122,6 @@ func _boot_blaze_warp() -> bool:
     SceneRouter.load_scene("res://src/dashmode/blaze_rush.tscn", SceneRouter.Transition.FADE)
     return true
 
-## TEST-ONLY. Reads ?vault=fort|diamond on web and routes straight into that
-## staking realm (both scenes share vault_realm.gd, differing only by protocol),
-## so the founder's "dividing line / paper seam" screenshots can be captured in a
-## browser. No-op on a normal load or any non-web build.
 func _boot_vault_warp() -> bool:
     if not OS.has_feature("web"):
         return false
@@ -196,8 +138,6 @@ func _boot_vault_warp() -> bool:
     SceneRouter.load_scene(path, SceneRouter.Transition.FADE)
     return true
 
-## TEST-ONLY. Reads ?lounge=1 on web and routes into the Smoke Lounge so the
-## founder's brand video can be captured in a browser. No-op otherwise.
 func _boot_lounge() -> bool:
     if not OS.has_feature("web"):
         return false
@@ -208,24 +148,12 @@ func _boot_lounge() -> bool:
     SceneRouter.load_scene("res://src/level/secret_realm.tscn", SceneRouter.Transition.FADE)
     return true
 
-## Movie/Video-Game-Layer entry points on the hub (main menu): the Oracle,
-## the on-chain leaderboard, community lore, and the community funnel. Each
-## routes through Web3Bridge and degrades gracefully with no backend. Added in
-## code so the base menu scene (Book Layer) stays untouched.
 func _setup_layer_shift_buttons() -> void:
     var row := VBoxContainer.new()
     row.add_theme_constant_override("separation", 8)
-    # Anchors stay at the default TOP-LEFT and we position absolutely.
-    # (Bug fix: PRESET_BOTTOM_LEFT + a viewport-height offset double-counted
-    # the bottom edge and pushed the whole column ~500px BELOW the screen —
-    # every layer-shift button was invisible in shipped builds.)
     row.position = Vector2(24, get_viewport().get_visible_rect().size.y - 390)
     add_child(row)
     var defs := [
-        # v1.2 preview. Sits in the layer-shift column (not the main PLAY
-        # stack) so the v1.0 campaign flow is completely untouched — the
-        # prototype is opt-in, and nothing in the platformer depends on it.
-        # ASCII only — the pixel font has no ▶ glyph and renders it as tofu.
         ["NEW: EPISODE 2 (GOLD MINE)", _on_episode2],
         ["NEW: BLUNT FORCE (v1.2)", _on_shooter_prototype],
         ["CONNECT RABBY", _on_connect_wallet],
@@ -288,11 +216,6 @@ func _on_crypto_onboarding() -> void:
     var panel := preload("res://src/ui/crypto_onboarding.tscn").instantiate()
     add_child(panel)
 
-## Connect the wallet from the hub BEFORE playing, so token-gated perks
-## (Movie Layer) read real balances at level start. Refreshing here (awaited)
-## populates Web3Bridge.token_balances so level_base._apply_token_perks() has
-## data by the time L1 loads. Degrades gracefully: no wallet → the button just
-## explains and the game plays perk-free.
 func _on_connect_wallet() -> void:
     Web3Bridge.track("menu_connect_wallet")
     if not Web3Bridge.is_web3_available():
@@ -390,17 +313,11 @@ func _setup_backdrop() -> void:
     move_child(bg, 0)
     var overlay := get_node_or_null("ColorRect") as ColorRect
     if overlay:
-        # Green-black, not pure black: a neutral darkener drains the plate to
-        # grey and loses the realm colour the founder wants the menu to carry.
         overlay.color = Color(0.02, 0.08, 0.05, 0.40)
         overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
         move_child(overlay, 1)
 
 
-## The founder's menu track. Routed through AudioManager.play_music rather than
-## a bare AudioStreamPlayer so it uses the Music bus, the duck-in fade, and the
-## same stop/override path every other track uses — a local player here would
-## ignore volume settings and keep playing over Level 1.
 func _setup_menu_music() -> void:
     if not ResourceLoader.exists(MENU_MUSIC):
         push_warning("MainMenu: menu music missing at %s" % MENU_MUSIC)
@@ -449,37 +366,15 @@ func _setup_smoke_title() -> void:
         .set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
-## One title line, laid out ONE GLYPH AT A TIME.
-##
-## Why not a Label and a tween: a single Label can only move as a block, which
-## is what made the old title read as a bouncing sign. Smoke needs each letter
-## drifting on its own clock.
-##
-## Why not an HBoxContainer of per-letter Labels: a container OWNS its
-## children's position and rewrites it on every re-layout, so a position tween
-## on a container child fights the container and snaps on the first resize.
-## Measuring the font and placing glyphs in a plain Control keeps position
-## ours to animate, at the cost of doing the layout maths here.
 func _make_smoke_line(text: String, size: int, core: Color, phase_bias: float) -> Control:
     var line := Control.new()
     line.name = "SmokeLine"  # overridden by the caller to a unique name
     line.mouse_filter = Control.MOUSE_FILTER_IGNORE
     line.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
-    # Measure with the font these Labels will ACTUALLY render with, not with
-    # ThemeDB.fallback_font unconditionally. The project ships no custom theme
-    # today so the two are the same — but the glyph positions here are computed
-    # from this measurement, so the day someone adds a pixel font to the theme,
-    # a hardcoded fallback would silently space every title letter wrong.
     var font: Font = title.get_theme_font("font")
     if font == null:
         font = ThemeDB.fallback_font
-    # Real line height for this font/size. The ghost's pivot is derived from
-    # this rather than from ghost.get_combined_minimum_size(): that call was
-    # made BEFORE the ghost was added to the tree, where it cannot resolve a
-    # theme font and returns a near-zero size, so the pivot collapsed to the
-    # top-left corner and the scale-up pushed the copy down and to the right —
-    # visibly a double-image again, the exact thing it was meant to fix.
     var line_h := font.get_height(size)
     var tracking := float(size) * 0.06
     var widths: Array[float] = []
@@ -512,23 +407,12 @@ func _make_smoke_line(text: String, size: int, core: Color, phase_bias: float) -
         glyph.position = Vector2(x, float(size) * 0.2)
         line.add_child(glyph)
 
-        # The ghost: the same glyph, bigger, barely there, sitting behind and
-        # slightly above — the smear of smoke the letter is condensing out of.
-        # show_behind_parent keeps it under the crisp glyph without needing a
-        # second pass over the line to fix draw order.
         var ghost := Label.new()
         ghost.text = ch
         ghost.add_theme_font_size_override("font_size", size)
         ghost.add_theme_color_override("font_color", SMOKE_TITLE_GHOST)
         ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
         ghost.show_behind_parent = true
-        # Pivot on the ghost's OWN centre, taken after it has computed a
-        # minimum size, so the scale-up expands evenly around the glyph. The
-        # first version pivoted on a guessed (w*0.5, size*0.55) and scaled
-        # 1.32x1.46, which pushed the enlarged copy down and to the right —
-        # on screen that read as double vision / a drop shadow, not smoke.
-        # A tighter scale and a true centre make it a halo the glyph sits
-        # inside, which is the look intended.
         ghost.pivot_offset = Vector2(w * 0.5, line_h * 0.5)
         ghost.scale = Vector2(1.10, 1.10)
         ghost.position = Vector2.ZERO
@@ -567,13 +451,6 @@ func _setup_ambience() -> void:
     _setup_smoke_layers()
 
     var ring_tex: Texture2D = load("res://src/assets/sprites/sprite_item_eth-ring.png")
-    # Explicit positions, all clear of the two UI columns. The old formula
-    # Vector2(200 + i * 420, 160 + (i % 2) * 320) put ring #1 at (620, 480) —
-    # directly on top of the PLAY LEVEL 1 button, so the ring was drawn
-    # through the button's own label. Keeping them in the upper band and the
-    # bottom-right corner leaves the left menu column and the centre play
-    # column untouched, and being viewport-relative they stay clear at other
-    # window sizes instead of only at 1280x720.
     var vp_size := get_viewport().get_visible_rect().size
     var ring_spots: Array[Vector2] = [
         Vector2(vp_size.x * 0.16, vp_size.y * 0.20),
@@ -601,13 +478,6 @@ func _setup_ambience() -> void:
             get_viewport().get_visible_rect().size.y - 34)
     add_child(version)
 
-## Full-screen flowing smoke, drawn over the key art and under the menu UI.
-##
-## Tree position 2 — above the backdrop (0) and its darkening overlay (1),
-## below the VBox with the title and buttons — so the smoke curls across the
-## art without ever fogging the text or the PLAY button. The same draw-order
-## rule the particle layers follow (their z_index = -1 once hid them entirely
-## behind the opaque backdrop), which is why it is set by tree order here too.
 func _setup_smoke_flow() -> void:
     if not ResourceLoader.exists(TITLE_SMOKE_SHADER):
         push_warning("MainMenu: smoke shader missing at %s" % TITLE_SMOKE_SHADER)
@@ -625,17 +495,6 @@ func _setup_smoke_flow() -> void:
     move_child(flow, 2)
 
 
-## Constant, never-idle smoke behind the whole menu.
-##
-## THREE layers, not one. A single emitter reads as one puff from one spot;
-## depth is what makes it read as a room full of smoke. A low bank rolls along
-## the floor, a mid layer does the visible SWIRLING, and a high thin wisp
-## crosses the title.
-##
-## Every layer is preprocessed by a full lifetime, so the screen is ALREADY
-## full of smoke on frame one. Without that the menu opens empty and fills in
-## over ~9 seconds, which reads as "the smoke starts late" rather than as
-## atmosphere that was always there.
 func _setup_smoke_layers() -> void:
     var vp := get_viewport().get_visible_rect().size
     # y,        half_w,     amount, life, v_min, v_max, s_min, s_max, alpha, swirl
@@ -644,21 +503,6 @@ func _setup_smoke_layers() -> void:
     _add_smoke_layer(vp.y * 0.38, vp.x * 0.48, 7, 13.0, 6.0, 18.0, 18.0, 42.0, 0.011, 22.0)
 
 
-## One smoke band.
-##
-## `swirl` maps to tangential_accel, and it is the property that matters: with
-## gravity alone particles rise in straight parallel lines, which looks like
-## steam off a vent. Tangential acceleration curls each particle around its own
-## emission point, which is what the founder asked for — smoke that is
-## constantly swirling rather than merely drifting upward.
-##
-## Alphas are deliberately tiny (0.011-0.020), and the first pass at
-## 0.030-0.055 with particle scales up to 120 was WRONG in the other
-## direction: once the layers were actually visible, ~46 large soft blobs
-## stacked into near-opaque fog that washed the backdrop out completely. The
-## founder asked for "a subtle bit of smoke", so density is now roughly a
-## third of that — fewer particles, smaller, fainter. These layers stack and
-## they sit UNDER the title; anything heavier turns the art muddy.
 func _add_smoke_layer(y: float, half_w: float, amount: int, lifetime: float,
         vel_min: float, vel_max: float, scale_min: float, scale_max: float,
         alpha: float, swirl: float) -> void:
@@ -685,15 +529,6 @@ func _add_smoke_layer(y: float, half_w: float, amount: int, lifetime: float,
     smoke.scale_amount_max = scale_max
     smoke.color = Color(0.74, 0.90, 0.77, alpha)
     add_child(smoke)
-    # Draw order, and the bug this replaces: z_index = -1 put every layer
-    # BEHIND the backdrop, which is an opaque JPEG sibling at the default
-    # z_index 0 — so all three layers rendered and were completely invisible.
-    # Headless gates could not see it (the particles existed, emitted and
-    # swirled exactly as asserted); only a screenshot showed an empty sky.
-    # Ordering by TREE POSITION instead: index 2 sits above the backdrop (0)
-    # and its darkening overlay (1), and below the menu VBox, which gets
-    # pushed down to 3. Smoke therefore drifts over the art but never over
-    # the title or the buttons.
     move_child(smoke, 2)
 
 
@@ -733,17 +568,6 @@ func _on_continue() -> void:
     var scene := GameManager.level_scene(GameManager.highest_unlocked_level)
     SceneRouter.load_scene(scene, SceneRouter.Transition.FADE)
 
-## v1.2 "Blunt Force" prototype room. Opt-in preview only — it does not touch
-## campaign save state, and it is NOT the shipping unlock path (per the GDD,
-## shooter levels unlock from campaign completion via
-## GameManager.highest_unlocked_level, never from a menu shortcut).
-## Episode 2 (3D Gold Mine runner + Protocol Chambers) — direct entry.
-##
-## Episode 2 is also reached organically after boss 3
-## (GameManager.next_level_scene -> EPISODE2_SCENE), but requiring a full
-## three-level, three-boss playthrough to reach it makes it effectively
-## untestable: that is exactly why it sat unplayable and unnoticed. This button
-## is the same opt-in prototype entry the v1.2 shooter already uses.
 func _on_episode2() -> void:
     AudioManager.play_sfx("powerup")
     Web3Bridge.track("episode2_open")

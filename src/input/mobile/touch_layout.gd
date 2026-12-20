@@ -1,13 +1,5 @@
 class_name TouchLayout
 extends Control
-## Root of a layout scene (`layouts/*.tscn`). A layout is a PURE SCENE: it only
-## composes `VirtualJoystick` / `VirtualButton` nodes with their anchor, offset,
-## radius, glyph and action set in the inspector. This script adds no input
-## logic; it positions its controls from the current metrics and fans out
-## theme / hint / release calls.
-##
-## Adding a control later (an Episode 2 chamber action, a second stick) is
-## dropping another VirtualButton into the scene - nothing here changes.
 
 ## Extra size multiplier for this layout's tier (tablets get larger targets).
 @export var tier_scale: float = 1.0

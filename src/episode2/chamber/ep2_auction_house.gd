@@ -1,17 +1,10 @@
 class_name Ep2AuctionHouse
 extends Node3D
-## THE AUCTION HOUSE (founder brief PROMPT_AUCTION_HOUSE_RENEGADE_JACK_HAMMER_2026-11-08): the Gold Rush Auction as a public Wild West
-## night - CAD hall and stage (tools/ep2_cad/auction_house_cad.py -> extras/town/auction_house.glb, dressed by Ep2Pbr's tileable sets),
-## Renegade calling the week's lot from the block, women serving the floor, and the FIRST touch of Jack Hammer: seen, recognised, flees.
-## Built INSIDE AuctionRoadChamber, so lake -> road -> grounds -> hall is one space: no door trigger, no swap, no teleport.
-## Local frame: origin = the porch's front edge (road s = AuctionRoadChamber.PORCH_S), +z = the road's forward (into the hall), +x = right.
-## The collision numbers mirror the CAD script's (W, D, DOOR_W, SIDE_DOOR_*, STAGE_*): change both together.
-## Phases: "" outside -> "calls" (inside: Renegade works the room) -> "jack" (recognition) -> "steal" (the pot, heist.gd) -> "flee" -> "after" -> "left" (out the front).
 
 signal phase_changed(phase: String)
 
 const KIT := "res://src/episode2/extras/town/auction_house.glb"
-const RENEGADE := Ep2Extras.RENEGADE                # the founder's Drive GLB, shared with the cast record (Ep2JackHammer): authored clips
+const RENEGADE := Ep2Extras.RENEGADE
 const JACK := "res://src/episode2/extras/people/jack_hammer.glb"
 const DUDE := "res://src/episode2/assets/town/dude_stable_owner.glb"
 const POSTER := "res://src/episode2/extras/town/posters/poster_jack_hammer.png"
@@ -23,9 +16,6 @@ const Z1 := 32.0
 const DOOR_W := 3.2
 const SIDE_DOOR_Z := 26.0
 const SIDE_DOOR_W := 1.4
-## The back door (founder 2026-12-03: "in the robbery panic the people run out the BACK of the hall, not the front doors"): in the back
-## wall's right-hand corner, between the stage's right steps (x <= 8.1) and the right wall - the far side from Jack's side door, his crew's
-## OUT_WAY and the surrey (all on the left). Mirrors tools/ep2_cad/auction_house_cad.py BACK_DOOR_*.
 const BACK_DOOR_X := 9.2
 const BACK_DOOR_W := 1.4
 const STAGE_Z0 := 24.0
@@ -34,8 +24,6 @@ const STAGE_X := 6.5
 const STAGE_H := 1.1
 const STAGE_RISER := STAGE_H / 4.0
 const XAUT_PROTOCOL_URL := "https://mine4gold.app"
-## New Fixes C9 (founder 2026-11-29: "place the band on the stage where the XAUT is and the XAUT on the opposite side of the stage"):
-## the crate moves to the stage's other (left) half, mirrored; the band plays on the right half where it stood.
 const XAUT_CRATE_POS := Vector3(-3.2, STAGE_H, 27.2)
 const XAUT_INTERACT_RANGE := 1.75
 const XAUT_OPEN_COOLDOWN_MS := 1500
@@ -55,10 +43,8 @@ const VISITORS := [
 	["visitor_common_single", Vector3(-10.5, 0, -8.0), 0.1],
 	["visitor_common_single", Vector3(-10.4, 0, -35.5), -0.14],
 ]
-## Footprint half-extents (x, z) of each carriage body as built (tools/ep2_blender/build_visitor_carriages.py, 2026-11-23); each horse is its own solid.
 const VISITOR_HALF := {"visitor_royal_palace": Vector2(1.9, 3.2), "visitor_royal_coach": Vector2(1.15, 2.4),
 	"visitor_common_pair": Vector2(1.05, 2.0), "visitor_common_single": Vector2(0.95, 2.0)}
-## Each rig's team (founder brief 2026-11-23 option 5): coats in hitch order, and whether it wears the royal harness (black + gilt, plumes).
 const VISITOR_TEAM := {"visitor_royal_palace": [["white", "white", "white", "white"], true],
 	"visitor_royal_coach": [["black", "black", "black", "black"], true],
 	"visitor_common_pair": [["brown", "palomino"], false], "visitor_common_single": [["brown", "palomino"], false]}
@@ -80,10 +66,6 @@ const JACK_LINES := [
 	"JACK HAMMER: Keep staring, little man. I only came to hear what's shipping out after the sale.",
 	"RENEGADE: Well now - the man on my own claim board, standing right under it! Somebody fetch the Sheriff!",
 ]
-## FIX THE SHIT F11 (founder 2026-12-06: "Jack Hammer is just standing there"): he is not in the hall when the player walks in. A little
-## into the first call he comes in by the side door (where his wagon waits), walks along the wall to his mark under the claim board and
-## watches the pot; on the third call ("paddle forty-one, paddle eighty-eight") he bids, and the auctioneer points him out. Then the
-## recognition, his nod to the crew on the auctioneer's "fetch the Sheriff", and the steal.
 const JACK_OUTSIDE := Vector3(-12.6, 0.0, 26.0)     # out of the side door (the wall is x -11), where the wagon waits
 const JACK_WAY_IN := [Vector3(-10.25, 0.12, 25.7), Vector3(-10.2, 0.12, 22.9), Vector3(-8.4, 0.12, 21.4)]
 const JACK_ENTERS_AT := 2.5                         # seconds into the first call
@@ -107,29 +89,13 @@ const BIDDERS := [["townsman_clerk", -3.0, 16.0], ["townsman_oldtimer", 3.4, 16.
 const WATCHERS := [["townsman_oldtimer", -5.0, 11.2, 0.0], ["townsman_clerk", 4.6, 11.3, 0.0], ["townswoman_grandma", 9.4, 9.5, 0.9],
 	["townsman_grandfather", -10.2, 14.0, 1.35], ["townsman_bald_worker", 10.2, 15.5, 1.35]]
 const SERVERS := [
-	# 2026-11-29: up the aisle and round the clerk bidder at (-3, 16) - her old legs ran straight through him
 	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk"],
-	# 2026-11-29: out and back between the right-hand bidders - her old legs crossed the bald bidder and cut back through the oldtimer
-	# F11: was townsgirl_braided, whose own Walk holds an arm out 5 poses in 12 (folk_clip_audit.gd). The grandma walks, idles and talks
-	# clean, and her twin (the bleacher watcher at 9.4, 9.5) is 4.6 m from the nearest point of this round (the dressmaker would be 1.9 m)
 	["townswoman_grandma", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
 		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk"],
-	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],         # 2026-11-29: was through the bass player (0.44 m)
-	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],   # 2026-11-29: 0.75 m clear of the doorman, not 0.4
+	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],
+	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],
 ]
 
-## The band (founder 2026-11-16; New Fixes C9 2026-11-29: on the STAGE, on its right half where the XAUt crate stood): five in an arc, the
-## woman who sings at the front nearest the room (2.3 m behind the lip's fire jets, spectacle.gd JET_Z 24.3), the upright bass at the back
-## by the curtain; clear of the right-hand steps' landing (x > 5.2, z < 26), the brazier (5.7, 24.55),
-## the lectern and the heist's pot (front left). [model, x, z, instrument piece ("" = none), hand bone, prop offset, prop rotation].
-## FIX THE SHIT F11 (founder 2026-12-06: "The band is hideous and incoherent"): cut to the three who read as playing - the woman who sings, the
-## banjo and the upright bass, an old-time trio. Measured and seen 2026-12-08 (auction_house_shot c10): with no finger bones on these Tripo
-## rigs the fiddler held two flat palms in front of his face with the bow across his nose, and the harmonica player a diamond of hands over
-## his face; neither can be made right with these rigs. Their rows (and BAND_KIND / band_play.gd's "fiddle" and "harmonica") stay in the
-## code, so a fiddler on a rig with fingers is one row away:
-##   [Ep2Extras.BAND_FIDDLE, 4.2, 27.4, "Auc_Fiddle", "LeftHand", Vector3(0, 0.04, 0.02), Vector3(-70, 0, 20)]
-##   [Ep2Extras.BAND_HARMONICA, 2.4, 29.0, "Auc_Harmonica", "RightHand", Vector3(0, 0.05, 0.03), Vector3(0, 90, 0)]
-## The trio closes up round the singer: the banjo at her right shoulder, the bass behind them by the curtain.
 const BAND := [
 	[Ep2Extras.BAND_LEAD, 2.7, 26.6, "", "", Vector3.ZERO, Vector3.ZERO],
 	[Ep2Extras.BAND_GUITAR, 4.5, 27.7, "Auc_Banjo", "LeftHand", Vector3(0, 0.04, 0.03), Vector3(0, 0, 110)],
@@ -140,13 +106,12 @@ const BAND_Y := STAGE_H + 0.02                       # they stand on the stage's
 const BAND_PLAY := "res://src/episode2/extras/auction/band_play.gd"
 const SPECTACLE := "res://src/episode2/extras/auction/spectacle.gd"
 const CROWD_EXTRAS := "res://src/episode2/extras/auction/crowd_extras.gd"   # five more people in the hall (MPFB2, streamed)
-## The heist (founder brief 2026-11-29): Jack and his crew take the week's pot - GOLD and Bitcoin - and leave on a surrey. Streamed, by path.
 const HEIST := "res://src/episode2/extras/auction/heist.gd"
-const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"   # drapes, skirt, runner, pennants (brief 2026-11-29)
+const GRAND_DRESS := "res://src/episode2/extras/auction/grand_dress.gd"
 const CROWD_MORE := "res://src/episode2/extras/auction/crowd_more.gd"
-const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"   # founder 2026-12-16: 13 kept GLBs + 7 created rich people
+const NEW_PEOPLE := "res://src/episode2/extras/auction/new_people.gd"
 const AUCTION_CHATTER := "res://src/episode2/extras/auction/auction_chatter.gd"   # their ambient positional chatter
-const SEATED := "res://src/episode2/extras/auction/seated.gd"           # New Fixes C11: an audience on the benches and bleachers (streamed)   # twenty more townsfolk: a full house (brief 2026-11-29)
+const SEATED := "res://src/episode2/extras/auction/seated.gd"
 ## Two landmark oaks flanking the grounds' gate (z -44), staggered, clear of the lit road in, the tents, the visitor rigs and the heist's
 ## road out. [house-local trunk position, seed, size]. Procedural (extras/auction/oak/auction_oak.gd), streamed.
 const OAK := "res://src/episode2/extras/auction/oak/auction_oak.gd"
@@ -155,11 +120,6 @@ const BAND_KIND := {"Auc_Fiddle": "fiddle", "Auc_Banjo": "banjo", "Auc_Bass": "b
 const BAND_FACE := Vector3(2.0, 0, 12.0)            # they play to the room, not to the block
 const SCONCES := [[-1, 4.0], [-1, 12.0], [1, 4.0], [1, 12.0], [1, 20.0], [1, 28.0], [-1, 28.6]]      # [wall side, z]
 const DESK := Vector3(5.4, 0.12, 1.3)               # the license-check desk on the porch, past the hostess's walk
-## F11 (founder 2026-12-06: "everyone in it is a complete failure"): standing clips that hold an arm straight out at shoulder height or stand
-## in a crouch, measured over 12 poses of every hall clip (tools/ep2_shots/folk_clip_audit.gd; a good idle bends the knee 16-38 deg on these
-## rigs): townsman_grandfather Idle arm out 9/12 + knee 73 (the "invisible cane"), townsboy Idle arm out 9/12, townsgirl_braided Idle arm out
-## 7/12 + knee 98, townsman_rancher Idle knee 63 and townsman_bald_worker Idle knee 51 (the crouched crewmen and bidders). Each stands on a
-## clean clip of its own in the hall instead (arms 0/12, knee <= 41). Gate: tests/ep2_hall_people_test.
 const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"idle": "rest"}, "townsgirl_braided": {"idle": "inspect"},
 	"townsman_rancher": {"idle": "observe"}, "townsman_bald_worker": {"idle": "observe"}}
 
@@ -184,7 +144,7 @@ var _band: Array = []                               # the players (BAND: the tri
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
 var grand: Node3D
-var heist: Node3D                                   # extras/auction/heist.gd once the pack is in (null: the old flee on foot)
+var heist: Node3D
 var dress: Node3D                                   # grand_dress.gd once the pack is in
 var oaks: Array = []                                # the gate's landmark oaks (auction_oak.gd)
 var _swell: float = 0.0                             # 1 just after a call or on arrival, decays to 0
@@ -207,10 +167,6 @@ var _door_swing: float = 0.0
 var _cheer: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
 var _gallop: AudioStreamPlayer3D
-## 2026-11-29 heist upgrade. U3: Lil Blunt's cue and a marker in the side doorway pull the player to where he can watch the getaway (no camera
-## cut: an FPS never takes the view away). U4: a robbery, not a call - the near floor backs off and ducks, a few run out the back door,
-## the band stops, the servers drop their trays. U7: people out of the player's view or beyond ANIM_LOD_FAR hold their pose instead of
-## animating (web/phone cost with ~50 skinned people in the hall).
 const BLUNT_CUE := "LIL BLUNT: The side door - they've got a wagon waiting out there!"
 const BLUNT_CUE_AT := 2.4                           # seconds into the flee: after Hammer's own line
 const EXIT_CUE_AT := Vector3(-10.45, 2.75, SIDE_DOOR_Z)
@@ -248,12 +204,6 @@ func _notification(what: int) -> void:
 		_kit.free()                                 # the template stays out of the tree (the room moves between parents when prebuilt)
 
 
-## One slice per call (the room's build steps, or its _tick when the streamed pack mounts late). True once everything is up.
-## J11 (founder 2026-12-14: "On the way back to Logan when he speaks the game is glitchy and pauses"): the hall is built while Logan
-## gives his Day-88 line at the lake (the road is requested on that word). Its people were one slice - ~40 rigged folk, the band and the
-## heist crew - and one slice runs inside one frame: 1.6-1.9 s frozen (tools/ep2_perf/prebuild_steps, auction_road step 10). The people
-## are now a queue of small jobs, one per call, in the same order (the hall comes out the same, randf() calls included). The road gives
-## the house BUILD_CALLS steps; anything left is finished by its _tick as before.
 const SET_SLICES := ["_shell", "_furnish_room", "_crowd_extras", "_furnish_grounds", "_visitors", "_oaks"]
 const JOB_SHARE_US := 3000
 const BUILD_CALLS := 64                 # 6 set slices + ~48 people slices (54 measured) (spare calls do nothing; tests/ep2_logan_return_stall_test pins that it finishes inside them)
@@ -369,8 +319,6 @@ func _solid(cx: float, cz: float, hx: float, hz: float) -> void:
 	_rects.append(Rect2(cx - hx, cz - hz, hx * 2.0, hz * 2.0))
 
 
-## Two gooseneck lanterns over a facade board, lighting its paint at dusk as a real sign is lit (the old Label3D glowed by itself; a painted
-## board in the evening shade went dark - F12 capture). `width` the board's, `energy` the pair's light.
 func _sign_lamps(board: Node3D, width: float, energy: float) -> void:
 	if board == null:
 		return
@@ -456,8 +404,6 @@ func _shell() -> void:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
 	_sign("XAUT", 0.5, XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3)
 	_dress_c11()
-	# F12 (founder 2026-12-06, image5): painted boards in the town's style, lit like the wood round them - the floating Label3D text and the
-	# flat red cloth read as plastic. The header board on the facade; the second sign hangs on chains under it.
 	_sign_lamps(_sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), 7.0, 3.0)     # under the false front's cornice, clear of it
 	_sign_lamps(_sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45), 6.0, 1.6)
 	_sign("THISWEEK", 4.4, Vector3(0, 6.5, STAGE_Z0 - 0.4), PI)
@@ -471,7 +417,6 @@ func _shell() -> void:
 	key.shadow_enabled = true
 	add_child(key)
 	key.look_at_from_position(key.position, RENEGADE_MARK + Vector3(0, 1.2, 0), Vector3.UP)
-	# 2026-11-17 light pass: the two chandelier pools carry the room now (was 1.3 / 1.1: the floor read as silhouettes). Same places, no new lights.
 	_light(Vector3(0, 6.0, 9.0), HALL_POOL, 17.0, HALL_WARM)
 	_light(Vector3(0, 4.6, 25.0), 2.4, 9.0, Color(1.0, 0.74, 0.44))     # the stage's own pool: the block is the brightest place in the room
 	var foot := MeshInstance3D.new()                                    # footlights: a row of oil-lamp flames along the stage lip
@@ -517,7 +462,6 @@ func _shell() -> void:
 	_cheer = _sound("crowd_cheer.ogg", Vector3(0, 1.6, 17.0), false, 8.0, -4.0)
 	_bell = _sound("town_draw_bell.ogg", RENEGADE_MARK + Vector3(0, 1.0, 0), false, 6.0, -6.0)
 	_sound("town_saloon.ogg", Vector3(0, 2.0, 15.0), true, 7.0, -3.0)      # the night bed: heard faintly from the gate, full in the hall
-	# the room's own voice (2026-11-17): the town's crowd loop under the night bed, low; it swells on arrival and at each call, hushes when Jack runs
 	_murmur = _sound("town_people_loop.ogg", Vector3(0, 1.4, 16.0), true, 5.0, MURMUR_OFF)
 
 
@@ -563,10 +507,8 @@ func _furnish_room() -> void:
 			add_child(ch)
 	for x in [-7.0, -3.0, 1.0, 5.0]:
 		_kit_piece("Auc_Bunting", Vector3(x + 1.0, 4.05, -0.05))
-	# 2026-11-16 interior pass: wall lanterns between the windows (their own flame, no new lights) and the check desk on the porch
 	for row in SCONCES:
 		_kit_piece("Auc_Sconce", Vector3(float(row[0]) * (W * 0.5 - 0.22), 3.3, float(row[1])), 0.0 if int(row[0]) < 0 else PI)
-	# Founder 2026-11-17: a grand event - the GM logo over the block and on both walls, fire, gold (streamed script).
 	if ResourceLoader.exists(SPECTACLE):
 		grand = load(SPECTACLE).new()
 		add_child(grand)
@@ -607,7 +549,7 @@ func _furnish_grounds() -> void:
 		h.rotation.y = -PI * 0.5                    # nose to the rail
 		add_child(h)
 		h.name = "TiedHorse%d" % coat_i
-		Ep2HorseCoat.apply(h, str(TIED_COATS[coat_i % TIED_COATS.size()]))      # founder 2026-11-16: not every horse brown
+		Ep2HorseCoat.apply(h, str(TIED_COATS[coat_i % TIED_COATS.size()]))
 		coat_i += 1
 		_tied.append(h)
 		for ap in m.find_children("*", "AnimationPlayer", true, false):
@@ -616,11 +558,6 @@ func _furnish_grounds() -> void:
 		_solid(h.position.x, h.position.z, 1.0, 0.45)
 
 
-## The claim-night visitors' rigs parked on the grounds (founder brief 2026-11-20; rebuilt by hand 2026-11-23, "option 5": same slots and the
-## same exuberant size, but real carriages - spoked wheels, springs, mouldings, gilt METAL, glass, velvet - and real horses). Each GLB is the
-## carriage alone with Hitch_<i> empties; the rigged town horse is hitched on each in harness (Ep2CarriageLook) with its own idle.
-## All of them sit clear of the lamp-lit road (|x| < 4.6) and the hitching rail; every body and every horse is a solid.
-## The landmark oaks: big canopies at the gate so the grounds read as a place of weight from the road in (brief 2026-11-29). Trunks are solid.
 func _oaks() -> void:
 	if not Ep2Extras.has(OAK):
 		return
@@ -730,7 +667,6 @@ func _people_job_list() -> Array:
 		renegade.name = "Renegade"
 		renegade.turn_rate = 3.2                         # C10: a host turns with presence, not the 7/s whip (probe: 7.9 rad/s)
 		lend(renegade, JACK, {"Cheer": "cheer", "Clap": "clap", "Agree": "agree"})   # his own Idle/Talk/Greet/Point; the floor-work gestures lent
-		# Founder 2026-11-16: his arms folded into the torso. The same per-instance arm override that fixed Utah (gold_town.gd): this copy only.
 		preload("res://src/episode2/actors/ep2_armory_pose.gd").install(renegade))
 	jobs.append(func() -> void:
 		jack = _person(JACK, JACK_MARK, 1.84)
@@ -817,8 +753,6 @@ func _people_finish() -> void:
 	_gallop = _sound("horse_whinny.ogg", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
 	_build_exit_cue()
 	for f in _folk:
-		# F9 (2026-12-09): the cut only hides people behind the hall's walls; anyone standing OUT in the yard is drawn from as far as he can
-		# be seen riding in (the Compatibility renderer fades nothing, so a 60 m cut popped them in on the gate approach)
 		var far: float = CROWD_DRAW_FAR if inside((f as Node3D).position) else YARD_DRAW_FAR
 		for mi in (f as Node).find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = far
@@ -855,7 +789,6 @@ func exit_cue_shown() -> bool:
 	return _exit_cue != null and _exit_cue.visible
 
 
-## The hall's doorman: the founder's second checker once his GLB is in the pack, the rancher until then.
 static func doorman_model() -> String:
 	return Ep2Extras.CHECKER_B if ResourceLoader.exists(Ep2Extras.CHECKER_B) else "townsman_rancher"
 
@@ -879,7 +812,6 @@ func _build_band() -> void:
 		f.face_point(BAND_FACE)
 		var lead_sings: bool = _band.is_empty() and f.anim_player() != null and f.anim_player().has_animation("Talk")
 		f.hold_clip("Talk" if lead_sings else ("Play" if f.anim_player() != null and f.anim_player().has_animation("Play") else "Idle"))
-		# Founder 2026-11-17: the instrumentalists really play - the body holds the instrument, both hands are on it.
 		var kind: String = str(BAND_KIND.get(str(row[3]), "lead"))
 		var piece: Node3D = _kit_copy(str(row[3])) if str(row[3]) != "" else null
 		var bow_piece: Node3D = _kit_copy("Auc_FiddleBow") if kind == "fiddle" else null
@@ -897,10 +829,6 @@ func _build_band() -> void:
 	_light(Vector3(3.8, 3.6, 27.6), 0.8, 5.5, Color(1.0, 0.76, 0.5))       # over them on the stage (C9)
 
 
-## New Fixes C11 (founder 2026-11-29: "dress the empty space ... crates of lots, a clerk's table"). Kit pieces already in the pack, no new
-## art: the lots waiting their turn upstage (iron-bound boxes, no XAUT label - the week's claim is the only labelled one), and the
-## clerk's desk inside the door where the numbers are taken (the claim board: "NUMBERS TAKEN AT THE DOOR"), his lamp lit, his chair
-## against the wall (extras/auction/seated.gd seats the clerk in it). Clear of the aisle, the runners' doors and Jack's ways.
 const LOTS := [[Vector3(-5.4, STAGE_H, 30.55), 0.2], [Vector3(-4.55, STAGE_H, 30.9), -0.12], [Vector3(-6.15, STAGE_H, 29.95), 0.55]]
 const CLERK_DESK := Vector3(-9.4, 0.12, 4.4)         # 1.8 m along the wall (z), the sitter's side to the wall (-x)
 const CLERK_CHAIR := Vector3(-10.25, 0.12, 4.4)
@@ -1030,13 +958,7 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 	return false
 
 
-## The auctioneer speaks in his locked ElevenLabs voice (founder 2026-11-15: voice id X0KF3ROqwE8cLCsWuhs6, assets/town-audio.json "renegade"). A line
-## whose take is in the town voice bank plays it, and the caption lasts as long as the take; a line with no take yet (generation needs the ElevenLabs key,
-## assets/town-audio.json lines_pending_rerecord) is shown as text on its usual timing - never silent in a way the player cannot read.
 func _say(text: String, seconds: float) -> void:
-	# F2 (2026-12-07): every speaker in the hall has a take now (Jack Hammer, the doorman, Lil Blunt), not only the auctioneer.
-	# `say` (the road room's _caption) plays the take; without a room the hall plays it itself. The next scripted line waits for
-	# this one to finish (_talk_left): the old fixed 3.9 s slots were shorter than the takes, and a new voice cuts the old one off.
 	var id: String = Ep2Speech.line_id(text)
 	var take: AudioStream = Ep2TownVoiceBank.stream(id) if id != "" else null
 	_talk_left = maxf(_talk_left, take.get_length() + Ep2Speech.GAP if take != null else seconds)
@@ -1138,10 +1060,6 @@ func _panic() -> void:
 	panic = {"backed": backed, "runners": runners.size(), "trays": _trays.size(), "band_stopped": not _band.is_empty()}
 
 
-## Up to PANIC_RUNNERS of the standing floor on the right half, behind the rail, nearest the back door first: each one whose whole way
-## out of the back door (RUN_GAPS / RUN_LANES / RUN_CORRIDOR, then RUN_AWAY) is walked in time and passes no one standing, no solid and no
-## runner already picked. Deterministic: the crowd's spots are fixed and every candidate way is tried, so the count does not hang on luck.
-## Each runner's way is added to `taken` every 0.4 m, so the people who back off afterwards never step into it.
 func _pick_runners(taken: Array) -> Array:
 	var picked: Array = []
 	var ways: Array = []
@@ -1627,9 +1545,6 @@ func _tick_exit_cue(_delta: float, p: Vector3) -> void:
 		_exit_cue.position = EXIT_CUE_AT + Vector3(0, 0.12 * sin(_t * 4.0), 0)
 
 
-## The floor answers the block: paddles up, applause. People, not a chorus line (founder 2026-11-14: "they cheer like robots"): each one
-## answers in his own time (REACT_SPREAD), with his own choice of cheer, clap or a nod (REACT_WEIGHTS), a few only look on, and the room's one
-## cheer recording is not struck again on top of itself (CHEER_COOLDOWN; between whoops the claps carry the reaction).
 const REACT_SPREAD := 0.55
 const REACT_WEIGHTS := [["Cheer", 0.34], ["Clap", 0.38], ["Agree", 0.18], ["", 0.10]]
 const CHEER_COOLDOWN := 7.0

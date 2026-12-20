@@ -1,25 +1,15 @@
 class_name Ep2ArmoryGunView
 extends RefCounted
-## First-person views of Rich & Utah's new stock (founder 2026-11-01): the coach gun, the Bergmann MP18 and the golden Thompson.
-## Each is the Blender-built GLB (tools/ep2_blender/build_armory_new_guns.py, real size, muzzle +Z, up +Y, trigger at the origin)
-## with Lil Blunt's leafy hands and leather bracers on the grip and the fore-end (Ep2ViewHands' procedural arms), so the equipped
-## gun is always in his hands. The view carries the metas Ep2Viewmodel reads: carry offset, the ADS eye point, the forearm pivot,
-## the muzzle (flash) and its own report sounds.
 
 const DIR := "res://src/episode2/assets/weapons/armory/"
-## The founder's Meshy guns (2026-11-01 evening): gun + Lil Blunt's gloved hands in ONE model, made from his "hands carrying the gun"
-## images and shrunk for the game by tools/ep2_forge/meshy_gun_to_game.py (muzzle +Z, up +Y, the barrel line at y = 0, real length).
-## They ride the streamed extras pack; until it has mounted (or if it never does) the Blender stand-ins below are used.
 const MESHY := "res://src/episode2/extras/armory/meshy/"
 const MESHY_MODELS := {
 	Ep2ArmoryState.SHOT: MESHY + "lever_shotgun.glb",
 	Ep2ArmoryState.MP18: MESHY + "mp18_drum.glb",
 	Ep2ArmoryState.TOMMY: MESHY + "thompson_gold.glb",
-	# gun only, since 2026-11-05: real size (the stranger's pistol is this same file), held by the arms below
 	Ep2ArmoryState.BORCH: Ep2Extras.BORCHARDT_GUN,
 	Ep2ArmoryState.BUFF: Ep2Extras.SHARPS_SCOPED,
 }
-## The GM bow for the showcase only (the bow in his hands stays the animated founder bow: draw, loose, nock).
 const MESHY_BOW := MESHY + "gm_bow.glb"
 const MODELS := {
 	Ep2ArmoryState.SHOT: DIR + "coach_shotgun.glb",
@@ -45,28 +35,10 @@ const MESHY_ANCHORS := {
 		"ads_rot": Vector3(-0.06, PI, 0.0)},
 	Ep2ArmoryState.TOMMY: {"muzzle": Vector3(0, 0.0, 0.44), "eye": Vector3(0, 0.046, -0.44), "hip": Vector3(0.03, -0.03, 0.09), "pivot": Vector3(0, -0.05, -0.12)},
 }
-## HELD IN THE REMINGTON'S OWN HAND (founder 2026-11-05: the Borchardt "far too small"). The cause was the hand, not the gun: the old model baked a hand at the gun's scale, 0.35 m in all,
-## against the Remington's 1.0 m of gun and arm. The Remington's own gun is 0.54 m in that model (1.5x a real 0.355 m C93). So these views use the very same glove, bracer and vine arm
-## (lil_blunt_gun_hand.glb), and the real-size pistol gets the Remington's first-person size here only: `gun_scale` is on the view's Gun node, the GLB stays 0.355 m for the stranger's draw.
-## `gun_at` puts the gun in the view. `hands` lists the arms: `at` is the arm model's origin, `size` its scale, `mirror` makes the support hand. The Borchardt's hand stays exactly where
-## the Remington's is, trigger on trigger, its toggle overhanging the wrist as a real C93's does.
 const HELD := {
 	Ep2ArmoryState.BORCH: {"gun_scale": 1.527, "gun_at": Vector3(0.0, 0.045, -0.083), "muzzle": Vector3(0, 0.045, 0.264), "eye": Vector3(0, 0.095, -0.60),
 		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
-	# trigger hand on the wrist with its finger at the set triggers, support hand under the fore-end. The eye is on the tube's axis, just behind the eyepiece (build_scoped_sharps.py
-	# prints it), and the bore is parallel, so the aimed view looks level down the tube; `scoped` takes the rifle away at full aim, when Ep2FpsHud draws the lens.
-	# 2026-11-14 (founder: "his left arm doesn't look like his original hand"): the support hand was the pistol fist mirrored and left as it lies on the
-	# Remington, so it floated under the barrel pointing forward with its forearm running back along the gun into the trigger hand, and both arms
-	# ended in a cut 0.25 m behind the wrist. It is now turned to HOLD the fore-end (`grip`: where the fist closes; `forearm`: the way the arm leaves,
-	# down and to his left like the Winchester's; `around`: the axis the fingers wrap), and both arms run out of the frame in a sleeve.
-	# 2026-11-23 (founder: "Sharps Improved" is the master; "the scope would take a person's eye out"; "his left hand and arm are not in sync with his
-	# right"): the rifle is his Sharps Improved (tools/ep2_forge/bake_sharps_master.py), its brass tube cut to 0.24 m with the eyepiece at z -0.14, the aimed
-	# eye 10 cm behind it on the tube's axis. The support hand is the SAME glove built as a real left hand (left_hand(): mirrored vertices, normals and
-	# tangents, reversed winding, the same material resources), never the right hand under a negative scale.
-	# 2026-11-30 (founder image15, "The hands are aweful!!!"): the Remington pistol glove at 0.6 plus a flat sleeve read as a green blob. The hands are now
-	# his own, as on the MP18 and the Thompson: the gloves, studded cuff and leaf sleeve of his Meshy Sharps, cut off its gun and laid on this one in the
-	# same frame (`hands_glb`, tools/ep2_forge/graft_sharps_hands.py). The pistol-glove `hands` stay only as the fallback if that file is missing.
 	Ep2ArmoryState.BUFF: {"gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
 		"hands_glb": Ep2Extras.SHARPS_HANDS,
 		"hands": [{"at": Vector3(0.0, -0.277, -0.128), "size": 0.6, "mirror": false, "sleeve": true},
@@ -93,7 +65,6 @@ const SOUNDS := {
 }
 ## The carry: the trigger 0.36 m ahead of the eye, low right (Ep2Viewmodel adds this to its hip position).
 const HIP_OFFSET := Vector3(0.03, -0.03, 0.12)
-## The founder's Winchester shows Lil Blunt in an olive leather glove with a green sleeve; the new guns' hands wear the same.
 const GLOVE := Color(0.36, 0.34, 0.20)
 const GLOVE_DARK := Color(0.27, 0.25, 0.14)
 ## Forearms leave the frame DOWNWARD (rifle-local, muzzle +Z): never across the middle of the view.
@@ -105,12 +76,10 @@ static func has_view(id: String) -> bool:
 	return MODELS.has(id)
 
 
-## True when the founder's Meshy model for `id` is mounted (streamed extras) and will be used.
 static func meshy(id: String) -> bool:
 	return MESHY_MODELS.has(id) and Ep2Extras.has(str(MESHY_MODELS[id]))
 
 
-## The showcase piece: the founder's Meshy gun when mounted, else the Blender stand-in.
 static func model(id: String) -> Node3D:
 	var path: String = str(MESHY_MODELS[id]) if meshy(id) else str(MODELS.get(id, ""))
 	if path == "" or not ResourceLoader.exists(path):
@@ -251,8 +220,6 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN, shoulder: Variant = null) -> void:
 	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
 	if shoulder is Vector3:
-		# founder 2026-12-13 "lil Blunt has never had sleeves ever": an arm with a shoulder to reach (the Shipment push) is his bare forearm,
-		# grown from his own skin, bent at the elbow, the upper arm ending at the shoulder (Ep2LilBluntArms)
 		var elbow_local: Vector3 = _side(HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP + axis * (Ep2LilBluntArms.ELBOW_AT + Ep2LilBluntArms.OVERLAP)
 		var dir_parent: Vector3 = Vector3(shoulder) - hand.transform * elbow_local
 		Ep2LilBluntArms.grow_arm(hand, left, dir_parent, (hand.transform.basis.inverse() * dir_parent).length())
@@ -294,9 +261,6 @@ static func _side(v: Vector3, left: bool) -> Vector3:
 static var _left_meshes: Dictionary = {}
 
 
-## THE LEFT HAND (founder 2026-11-23: "his left hand and arm are not in sync with his right"). The right glove mirrored in its z as real geometry:
-## positions and normals mirrored, tangent handedness flipped (so the normal map's leather and stitching light the same way), every triangle's winding
-## reversed, and the SAME material resources as the right hand, so the two gloves match in colour, sleeve, bracer and scale. Built once per mesh, no pack bytes.
 static func left_hand(packed: PackedScene) -> Node3D:
 	var hand: Node3D = packed.instantiate() as Node3D
 	for mi in hand.find_children("*", "MeshInstance3D", true, false):
@@ -353,7 +317,6 @@ static func mirrored_mesh(src: Mesh) -> ArrayMesh:
 	return out
 
 
-## The founder's Meshy view: his gun with Lil Blunt's gloved hands already on it (no procedural arms), and the same metas.
 static func _make_meshy(id: String) -> Node3D:
 	var root := Node3D.new()
 	root.name = "View_" + id

@@ -1,9 +1,5 @@
 class_name Ep2DuckModifier
 extends SkeletonModifier3D
-## A BIG MAN DUCKING THROUGH A LOW DOORWAY (founder 2026-10-25 section 4.5: Inferno - 2.9 m - takes Lil Blunt into the saloon, whose
-## batwing door is 2.5 m). After the animation each frame, bend the spine forward and bow the head by `amount` (0 upright, 1 the full
-## duck), spread over the spine bones, around the character's own side axis (from the actor's facing, so the rig's bone axes do not
-## matter). The chamber eases `amount` in as he nears a low door and out once he is through. A child of the Skeleton3D (Godot 4.3).
 
 const SPINE := ["Spine02", "Spine01", "Spine"]       # the Meshy rig's spine, bottom-up (Inferno's rig, the townspeople's)
 const NECK := ["neck", "Head"]

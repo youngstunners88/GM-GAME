@@ -1,24 +1,8 @@
 class_name RunnerArmRest
 extends SkeletonModifier3D
-## Seats the founder's posed hero like the TARGET LOOK (references/founder_2026-09-29/REF_target-look.jpg):
-## seen from behind, sitting deep in the cart, hat on top of the leaf head, gun arm out on his right with
-## the gold revolver pointing down the track, pickaxe leaning up at his left side.
-## The Meshy hero is an airborne zipline figure (legs splayed, pickaxe hooked overhead, revolver out) and
-## every library clip hunched or floated him, so the skeleton keeps the bind pose and THIS modifier poses
-## him by direction. Axis-free: "up"/"forward" come from the WORLD (rider forward = +Z), "outward" from
-## hips -> limb root, so it survives a re-rig, the mirror and the body yaw. `influence` blends to the bind
-## pose (the zipline hang); `pick_raise` (0..1) swings the pickaxe overhead for the chop.
-##
-## Founder history this guards: 09-29 "creature from a failed lab" (clips), 09-30 "foot out of the cart,
-## arm spastic behind his back", 09-30 "still trash" -> seen with the orbit rig (skill see-it-yourself):
-## revolver pointing at the ceiling, pickaxe held up like a club, crouching with the belt over the rim,
-## back-of-head leaves sticking up through the hat brim.
 
 @export var pick_side: String = "Right"      # anatomical side holding the pickaxe (gun arm is the other)
 @export var pick_raise: float = 0.0
-## Founder 2026-11-22 "the axe actually cuts": 0..1 of the DOWNSTROKE. With pick_raise = 1 (the wind-up, head cocked back over
-## his shoulder) a rising pick_strike carries the arm and the head down and forward to a low finish in front of him: a
-## high-to-low slash, never the old symmetric up-and-back that read as a wrist flick.
 @export var pick_strike: float = 0.0
 ## Limb directions as (forward, up, outward) weights in the world frame.
 @export var gun_upper := Vector3(0.15, -0.55, 0.80)

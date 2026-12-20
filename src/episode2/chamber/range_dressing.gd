@@ -1,31 +1,9 @@
 class_name RangeDressing
 extends RefCounted
-## Inferno Bull's TARGET PRACTICE range inside the hideout (founder 2026-10-04, two rounds). Skill ep2-range-lesson.
-##
-## ROUND 2 (founder): "make the target practice area more practical. There is a lot of room in the back so lets
-## have it against the empty wall. And let's have the targets be the logos of the protocols in an interesting way
-## [glowing-ring plaques, ref 'Minotaur Mentors Leafy Sharpshooter'] ... One of the targets must also be a bear."
-## So the range now faces the EMPTY -Z wall (the entry hall, the open end of the room): a timber target wall holds
-## four protocol-logo plaques in glowing green rings, plus a standing bear, and the player shoots down a clear lane
-## from a firing bench. The furnace and Bull are off to the side, as in the reference.
-##
-## This file is the VISUAL owner of the range; `SmeltingFacilityChamber` owns the GAMEPLAY and talks to it only
-## through this contract, so the range can be restyled without touching the lesson logic:
-##   * `LINE`            where Lil Blunt stands to shoot (the firing line), facing -Z.
-##   * `BULL_LINE`       where Inferno stands for his demonstration, beside the line.
-##   * `LANE_X`          the lane's centre x (the player's firing column).
-##   * `TARGET_Z`        the wall the plaques mount on.
-##   * `TARGET_SPOTS`    the hit CENTRE of each target (same order as `TARGET_KINDS`); near..far by angle.
-##   * `TARGET_KINDS`    what each target is ("titanx" | "gold_mine" | "diamonds" | "blaze_diamonds" | "bear").
-##   * `PLATE_RADIUS`    the hittable radius used by the gameplay's ray test.
-##   * `build(parent, timber)` -> {"targets": Array[Node3D] (one per TARGET_SPOTS, origin AT the hit centre),
-##                                 "blockers": Array of [Vector2, radius], "line": Vector3}
-##   * `set_target_state(target, broken)` the hit/standing look; the gameplay calls it every time it syncs.
 
 const LANE_X := 0.0
-## The firing line faces -Z (into the open entry hall), the "lots of room in the back" the founder asked for.
 const LINE := Vector3(0.0, 0.0, -2.0)
-const BULL_LINE := Vector3(1.9, 0.0, -3.3)   # side by side with the player, a step ahead on the RIGHT (founder round 3: 'Bull being side by side with Lil Blunt'); clear of every line of fire
+const BULL_LINE := Vector3(1.9, 0.0, -3.3)
 const TARGET_Z := -9.3
 const WALL_GLB := "res://src/episode2/assets/hideout/range_wall.glb"
 const PLAQUE_GLB := "res://src/episode2/assets/hideout/range_plaque.glb"
@@ -292,8 +270,6 @@ static func set_target_state(target: Node3D, broken: bool) -> void:
 		holes.add_child(hole)
 
 
-## A LARGE taxidermy grizzly (the same Meshy taxidermist bear as the hideout), reared up on a plinth in front of the
-## wall (founder round 3: "The bear target must be a large actual bear from the taxidermist"). Origin = chest.
 static func _build_taxidermy_bear(parent: Node3D, centre: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.position = centre
@@ -349,9 +325,6 @@ static func _build_taxidermy_bear(parent: Node3D, centre: Vector3) -> Node3D:
 	return root
 
 
-## The wall is already SHOT UP when you arrive (founder round 3: "It's too fresh. Look at how my reference is
-## damaged with holes"): ~90 bullet holes with a pale splinter rim, clustered around the plaques and scattered over
-## the planks, deterministic so every run looks the same. One MultiMesh draw call.
 static func _build_damage(parent: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261004

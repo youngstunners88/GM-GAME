@@ -1,49 +1,4 @@
 extends Node
-## MobileLayoutManager (autoload) - the touch controls' single owner.
-##
-## It decides WHETHER the on-screen controls exist right now, WHICH layout they
-## use, and keeps them laid out for the current screen. Gameplay never talks to
-## it: virtual controls press ordinary InputMap actions (TouchActions), so
-## player.gd / combat / forges read `Input.*` exactly as they do for a keyboard.
-##
-## Visible only when ALL hold:
-##   * the device has a touchscreen (or was forced: `--touch-ui` / GM_TOUCH_UI=1)
-##   * the player is not driving with a keyboard right now (hybrid laptops/iPads)
-##   * the game is PLAYING (not menu / transition / victory). A death (GAME_OVER) or a
-##     pause keeps visible controls up SUSPENDED (dimmed, nothing injected, fingers
-##     still tracked, direction/run restored on resume). A scene that opted in via
-##     the group below may also keep them through LEVEL_COMPLETE (the skippable
-##     Stage 3 defeat film)
-##   * the scene holds a platformer `Player`, or opted in via the
-##     `touch_controls_wanted` group (the extension point for new chambers)
-##   * nothing has locked it (`set_locked`, e.g. a modal panel or a cutscene)
-##   * the scene's profile is not `none`
-## Whenever it hides it releases every held action, so a vanished finger can
-## never leave Lil Blunt running.
-##
-## PROFILES. A node in group `touch_controls_wanted` that has a method
-## `touch_profile() -> StringName` picks WHICH control set is up (the FIRST such node
-## wins; nodes in the group without the method keep the legacy platformer behaviour, which
-## is what the Stage 3 film and the study rooms rely on):
-##   platformer  stick + jump/attack/dash/run/grab + pause (the default)
-##   blaze       full-screen tap field + pause (Blaze Rush, one verb)
-##   ep2_runner  swipe pad + attack + pickaxe + pause (Episode 2 mine runner)
-##   ep2_foot    analog stick + look pad + fire/jump/aim/reload/interact/run + pause
-##   ep2_film    one SKIP button with a hold ring (the cliff film, the fallback film)
-##   ep2_end     retry + home (the run-over screen), armed after a beat
-##   ep2_rotate  a drawn "turn your phone" cue; swallows touches (portrait Episode 2)
-##   none        hide + release (a modal, a transition)
-## The same node may also define `touch_suspended() -> bool` (keep the controls up but
-## inert, e.g. the armory is open and the walking thumb must not be orphaned) and a signal
-## `touch_profile_changed` (the manager refreshes at once instead of at the next 5 Hz poll).
-## Layout scenes live in LAYOUT_SCENES (platformer) and PROFILE_SCENES (every other
-## profile), keyed `<profile>_<phone_landscape|tablet_landscape|phone_portrait>`; a missing
-## key falls back to that profile's landscape scene, then to the platformer layout.
-##
-## The layout for a changed profile / orientation is BUILT BEFORE the layer is shown (no
-## one-frame flash of the wrong layout) and a profile change releases everything once.
-##
-## (No `class_name`: a class_name equal to the autoload name is a parse error.)
 
 signal controls_visibility_changed(shown: bool)
 signal layout_changed(layout_key: StringName)
@@ -198,8 +153,6 @@ func refresh() -> void:
 	var was_visible: bool = controls_visible
 	var changed: bool = _adopt_profile(_req_profile)
 	if want:
-		# BUILD BEFORE SHOW: the layout for this profile + orientation exists (and the old one
-		# is gone) before the layer is made visible, so no frame ever draws the wrong one
 		_ensure_layout()
 		if changed and was_visible:
 			_maybe_flash_hints()
@@ -279,10 +232,6 @@ func debug_line() -> String:
 	return "touch shown=%d susp=%d profile=%s layout=%s held=%d" % [int(controls_visible), int(controls_suspended),
 			_profile, _layout_key, TouchActions.held_count()]
 
-## Ask for the NEXT hide to fade over `seconds` instead of snapping off (valid for 1.5 s).
-## Only the Blaze portal uses it: the level's touch controls dissolve while the dive wipe
-## starts. Every other hide stays instant (the vault's lock test depends on that). Held
-## actions are released at once and the controls ignore touches for the whole fade.
 func request_fade_hide(seconds: float = HIDE_FADE_SECONDS) -> void:
 	_fade_hide_seconds = maxf(seconds, 0.02)
 	_fade_hide_until_ms = Time.get_ticks_msec() + HIDE_FADE_REQUEST_MS
@@ -342,16 +291,8 @@ func _wants_controls(profile: StringName) -> bool:
 	var state: int = StateMachine.get_state_enum()
 	if state == StateMachine.State.PLAYING:
 		return opted_in or _platformer_player_present()
-	# LEVEL_COMPLETE is the boss-defeat film: it is skipped by HOLDING jump, which
-	# the old always-on overlay allowed. Only a scene that explicitly opted in keeps
-	# the controls through it; the victory / menu screens never opt in, so their
-	# buttons are never covered by the stick region.
 	if state == StateMachine.State.LEVEL_COMPLETE:
 		return opted_in
-	# A death (GAME_OVER) or a pause keeps already-visible controls up, SUSPENDED:
-	# they stop pressing actions but keep tracking the fingers. Hiding them instead
-	# made them flicker out and back on every death and ignored a thumb that touched
-	# during the ~1 s death animation until it was lifted and re-placed.
 	if controls_visible and _wants_suspended():
 		return opted_in or _platformer_player_present()
 	return false
@@ -460,10 +401,6 @@ func _kill_fade() -> void:
 		_layer.visible = controls_visible
 		_apply_inert()
 
-## Controls ignore touches (mouse_filter IGNORE) while a scoped hide fade runs, and - for the
-## profiles drawn ABOVE the film layers (blaze, ep2_film, ep2_end, ep2_rotate) - while
-## suspended: an overlay of the game's own (the Blaze pause card, a dialogue) sits on a lower
-## layer than 60 and must get every touch the dimmed controls would otherwise swallow.
 func _inert_wanted() -> bool:
 	return _hide_fading or (controls_suspended and PROFILES_OVER_FILMS.has(_layout_profile))
 
@@ -509,8 +446,6 @@ func _build_layout(key: StringName) -> void:
 	_release_everything()
 	_kill_fade()
 	if _layout != null:
-		# gone NOW (not at the end of the frame): the old layout can never be drawn or
-		# hit-tested next to the new one
 		_layer.remove_child(_layout)
 		_layout.queue_free()
 		_layout = null

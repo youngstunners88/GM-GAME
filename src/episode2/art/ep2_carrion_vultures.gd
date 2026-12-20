@@ -1,12 +1,5 @@
 class_name Ep2CarrionVultures
 extends Node3D
-## VULTURES AT THE CARCASSES (founder 2026-11-02): on the road to Logan's Lake what Lil Blunt leaves dead draws the birds, and not at once. A while
-## after a death, and only while he is well away from the body, one or two turkey vultures spiral down, land beside it and hop and peck. They lift
-## off if he rides close or fires near them, and come back later once he has gone. A bird can also be shot out of the air or off the carcass:
-## one hit leaves it labouring, the second folds it and drops it on the ground.
-##
-## The room reports the deaths (add_body), shots that pass near (notify_shot) and the actual shot ray (shoot); this node owns the birds.
-## Seeded, so tests can drive it.
 
 signal bird_hit(at: Vector3, killed: bool)
 signal bird_down(at: Vector3)

@@ -1,10 +1,6 @@
 extends Area2D
 
 @export var checkpoint_id: int = 0
-## Which level this checkpoint belongs to — set by EntitySpawner as a
-## pre-add_child prop (see level_base.gd) so it's correct before any touch.
-## Was hardcoded to 1 for every level; a Level 2/3 checkpoint silently
-## clobbered Level 1's save slot, and every level's respawn read slot 1 back.
 @export var level_index: int = 1
 
 @onready var sprite: ColorRect = $ColorRect
@@ -13,20 +9,9 @@ var activated: bool = false
 
 func _ready() -> void:
     body_entered.connect(_on_body_entered)
-    # Founder, 2026-08-20 (Block_Fixes_1): the floating blue/green block was
-    # never meant to be a visible object — it's a save trigger. Six screenshots
-    # showed it reading as an unexplained solid box in every level once the
-    # boss-launch fix (StandSurface below) made it physically solid too.
-    # Invisible now; save + audio + snapshot feedback are untouched. The
-    # StandSurface stays solid so the Auditor can still launch off it.
     sprite.color = Color(0.5, 0.5, 1.0, 0.0)
     sprite.size = Vector2(32, 48)
     $CollisionShape2D.position = Vector2(16, 24)
-    # The StandSurface is an INVISIBLE solid the Auditor used to launch off. With
-    # the wall-vault (auditor.gd) he no longer needs it as a staircase, and a boss
-    # winding up + vaulting an invisible box reads as random jumping — so tag it
-    # for a PERMANENT boss exception instead (like the secret_wall easter eggs).
-    # It stays solid for the player; the boss simply walks through it.
     var stand := get_node_or_null("StandSurface")
     if stand != null:
         stand.add_to_group("boss_phase_through")
@@ -38,10 +23,6 @@ func _on_body_entered(body: Node2D) -> void:
         AudioManager.play_sfx("powerup")
         _snapshot_moment()
 
-## Snapshot Moment (task #23, Movie-Layer marketing hook): a section-end beat.
-## Brief camera breath + a 5s "capture" hint; pressing F12 (or P — browsers
-## reserve F12 for devtools) opens a pre-filled X share for THIS section.
-## Skippable ambience: ignore it and it fades. One per checkpoint.
 var _snapshot_active: bool = false
 
 func _snapshot_moment() -> void:

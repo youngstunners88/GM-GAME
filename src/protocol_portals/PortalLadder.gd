@@ -1,68 +1,5 @@
 extends Node2D
 class_name PortalLadder
-## Protocol Portal: a TALL glowing climb shaft that drops through the floor
-## into the protocol's tour strip.
-##
-## CONTROL PATH (shaft rebuild, root-caused from the web-export Playwright run):
-##   * The EnterZone Area2D covers the mouth and the whole shaft. On
-##     body_entered it calls player.enter_ladder_zone(self); on body_exited it
-##     calls player.exit_ladder_zone(self). This is the same handshake
-##     src/level/ladder.gd uses, so the player sees an ordinary ladder zone.
-##   * This node exposes top_y(), bottom_y() and top_exit_position(), the
-##     three things player.gd calls back into on its active ladder.
-##
-## WHY THE OLD VERSION FAILED IN THE WEB EXPORT
-##   The old shaft only *reacted* to the player's own climb state
-##   (player._climbing, set by player.gd from its _ladder_zones refcount) and
-##   let player.gd's move_and_slide drive the descent. Three separate things
-##   broke that, one per stage:
-##   1. Stage 1 (never descends): holding move_down while standing still is
-##      "input held, no movement". After 1.4 s the player's ANTI-DEADLOCK
-##      HEARTBEAT (_force_unstick) fires and zeroes _ladder_zones and
-##      _climbing. The EnterZone never emits a second body_entered, because
-##      he never left it. So the refcount stays 0 and player.gd can never
-##      re-enter a climb.
-##   2. Stage 2 (stops mid-shaft): the descent depended on the same
-##      heartbeat / climb-flag churn. It also depended on the player's own
-##      exit rules. Once the flag dropped mid-shaft, the old guard only froze
-##      him in place, so he never reached the BottomTrigger.
-##   3. Stage 3 (dies): LevelBase's level-wide kill band reaches up to
-##      kill_zone_y - 25, and a 360 px shaft drops into it. Clearing only the
-##      collision MASK does not help. The kill zone detects the player by his
-##      collision LAYER (bit 2), so pit_death() fired.
-##
-## THE FIX (portal-side only; player.gd is untouched)
-##   * Pressing move_down at the mouth puts the player in SHAFT MODE, owned
-##     entirely by this node:
-##       - his own _physics_process is paused (no gravity, no heartbeat, no
-##         climb-flag churn);
-##       - his collision_mask AND collision_layer are cleared, so he passes
-##         through the ground and no kill zone / hazard / enemy can detect him;
-##       - his Hurtbox stops monitoring;
-##       - this node moves him down the rails at SHAFT_CLIMB_SPEED.
-##   * Reaching the foot of the shaft calls _descend() directly from a
-##     position check (360 px at 200 px/s ~= 1.8 s), so it never depends on an
-##     Area2D overlap event. The BottomTrigger Area2D is kept as a backup.
-##   * The Camera2D is a child of the player, so it follows him down; its
-##     bottom limit is lowered for the duration of the shaft.
-##   * Holding move_up climbs back. At the mouth he is stood on the floor at
-##     top_exit_position() and EVERYTHING is restored exactly as saved.
-##
-## Autoloads (StateMachine, GameManager) are resolved at RUNTIME through
-## /root, never referenced as bare identifiers. This script is compiled in
-## headless test contexts where autoload globals are not registered.
-##
-## It still has NO StaticBody2D and NO solid collision, so it can never block
-## the player or the boss chase.
-##
-## CHOSEN X POSITIONS (unchanged; the instances stay where they were in the
-## three stage scenes):
-##   Level 1 - x = 2100, clear of the Smoke Lounge door (2350), the Blaze
-##     Portal (1450) and the boss trigger (2700).
-##   Level 2 - x = 3300, 400px left of the boss trigger (3700), clear of the
-##     Diamond Vault door (2450) and the x=3468 secret wall.
-##   Level 3 - x = 3100, clear of the Gold Rush Reserve (3420), the Fort Knox
-##     door (2690), the Blaze Portal (2600) and the boss trigger (3700).
 
 const Travel := preload("res://src/protocol_portals/PortalTravel.gd")
 
@@ -520,9 +457,6 @@ func _make_radial_glow_texture() -> GradientTexture2D:
 	return tex
 
 
-## Bright ring around the mouth with a near-black outline ring drawn as a
-## plain sibling before it (no show_behind_parent: that was the Stage 2
-## black-frame root cause on web GL Compatibility).
 func _build_ring() -> void:
 	var pts := PackedVector2Array()
 	var segments: int = 40
