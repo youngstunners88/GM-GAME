@@ -1,15 +1,4 @@
 extends Node2D
-## The SMOKE whitepaper plate, drawn in code.
-##
-## The diamonds/gold rooms hang a founder JPEG on the wall; smoke has no art, so
-## this node renders the plate's `draw_spec` as a flat 512x512 disc design:
-## dark ground, neon rim circles, a burnt ash ring, the central sink hole, eight
-## inward burn arrows and the two word marks.
-##
-## Only three colours are used (background / rim / accent), read straight out of
-## the draw_spec dictionary so a copy tweak re-tints the plate.
-## SmokePlate draws with the fallback font (draw_string) — the design's text is
-## pure ASCII on purpose.
 
 const DESIGN_SIZE: float = 512.0
 const CENTRE: Vector2 = Vector2(256.0, 256.0)

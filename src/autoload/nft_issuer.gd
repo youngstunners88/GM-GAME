@@ -1,18 +1,4 @@
 extends Node
-## NFT issuer — the six soulbound NFTs (a boss NFT and a test NFT for each stage).
-##
-## Contract: docs/nft/NFT_CONTRACT.md (one source for the game, the ICP canister and smokegame.win).
-## Data: src/data/nft_collection.json — never hard-code ids, names or art here.
-##
-## FLOW (this order is deliberate):
-##   1. A real game event arrives (boss killed / protocol exam PASSED).
-##   2. We issue LOCALLY at once: instant congrats (card + jingle + short spoken line). Offline never blocks play.
-##   3. We POST /issue to the nft_ledger canister. The canister stamps the issuance with ITS OWN clock
-##      (Time.now() on the Internet Computer) — that is the on-chain date and time of issuance.
-##   4. Only when the canister answers do we show/store the chain time. We NEVER show a made-up chain time.
-##   5. Unconfirmed issuances are retried (next launch / next issuance). Idempotent on both sides.
-##
-## Phase 1 is client-reported and soulbound (cosmetic, no value) — see the contract's anti-cheat note.
 
 signal nft_issued(nft_id: String, record: Dictionary)
 signal nft_chain_confirmed(nft_id: String, record: Dictionary)
@@ -28,7 +14,6 @@ const REQUEST_TIMEOUT := 8.0
 const CARD_SECONDS := 5.5
 const VOICE_GAIN_DB := 8.0
 const JINGLE_GAIN_DB := 2.0
-## Canister time as the canister prints it: 2026-10-04T12:34:56Z. Anything else is rejected.
 const ISO_PATTERN := "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
 
 var _defs: Dictionary = {}            # nft_id -> definition
@@ -391,7 +376,6 @@ func _play_congrats(d: Dictionary) -> void:
 	if jingle is AudioStream:
 		_jingle_player.stream = jingle
 		_jingle_player.play()
-	# Boss rewards: display and jingle only (founder 2026-10-23).
 	if kind == "boss":
 		return
 	var voice: Variant = load(VOICE_PATH_FMT % str(d.get("id", "")))

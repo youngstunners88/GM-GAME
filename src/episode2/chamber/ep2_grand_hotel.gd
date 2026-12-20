@@ -1,20 +1,5 @@
 class_name Ep2GrandHotel
 extends Node3D
-## THE GRAND HOTEL (FIX THE SHIT 4 J4, founder 2026-12-14: "turn the reserve into a hotel"; skill ep2-reserve-hotel). Bldg_F, beside
-## AUCTIONS, used to be a shut RESERVE front. In the streamed town kit (town_kit2, tools/ep2_blender/build_town_kit.py) it now has:
-##   - a GRAND HOTEL board, an open front door into a lobby, and the three upper front windows with their lower sashes pushed up,
-##   - the kit's Hotel_Desk, Hotel_Stairs and Hotel_Lounge in the lobby, and GHotel_Upper: an upper floor at y 3.6 with a stairwell,
-##     a gallery rail and a wallpapered partition with two room doors (Ep2GoldTown._furnish places them),
-## and this node adds what lives in it:
-##   - three women at the three upper windows (the ones he circled): plumes, a fan, idle at the sill; within NOTICE_R of the windows, out
-##     front and looking up at the building, each one waves, whistles or blows a kiss (a cooldown each and one for the three, no spam),
-##     and their heads follow him (Ep2HeadTrack) while he is in range,
-##   - a doorman on the porch beside the open door (greets him once per approach) and a receptionist behind the desk,
-##   - the room: at the desk [E] takes Room 2 for ROOM_BTC (2 BTC) from GameManager's purse. Not taking it costs nothing and nothing is
-##     forced: there is no menu, he just walks on. Short of BTC she shakes her head and the toast says what a room costs and what he has.
-##     Paid, the room door swings open; at the bed [E] he sleeps the night: a full heal and a save (Q-J4 default), no fade, no wait.
-##   - the stairs and the upper floor as places he really walks: floor heights (floor_y) and walls per storey (collide).
-## Everything is in Bldg_F's own frame (front plane z = 0, +z toward the street; Ep2GoldTown.building_xform).
 
 const PIECE := "Bldg_F"
 const PROPS_GLB := "res://src/episode2/extras/town/grand_hotel_props.glb"
@@ -83,9 +68,6 @@ const NOTICE_CONE := deg_to_rad(55.0)
 const CALL_COOLDOWN := Vector2(9.0, 15.0)         # one woman's gap between calls (random in this range)
 const ANY_CALL_GAP := 2.6                         # at least this between any two women's calls
 const TRACK_R := 32.0
-## Their voices (2026-12-15 follow-up to J4: "the hotel women's spoken lines have no voice"). Recorded ElevenLabs takes in the town voice
-## bank (assets/town-audio.json, ids hotel_*): window 0 is the lady's voice, window 1 the dressmaker's, window 2 hotel_belle's own. A call
-## is a spoken line or a whistle/kiss; her first call is always a line. A line with no take yet falls back to the whistle (never silent).
 const WOMAN_LINES: Array = [
 	["hotel_w0_a", "hotel_w0_b", "hotel_w0_c"],
 	["hotel_w1_a", "hotel_w1_b", "hotel_w1_c"],
@@ -98,12 +80,6 @@ const CLERK_PAID := "hotel_clerk_paid"
 const CLERK_SHORT := "hotel_clerk_short"
 const DOORMAN_LINE := "hotel_doorman"
 
-## THE PARLOUR (founder 2026-12-15, his two Tripo models "hotel woman" / "Hotel woman 2", rigged onto the town skeleton by
-## tools/ep2_motion/rig_onto_town_skeleton.py). The upper side windows are 2.5 m over the floor and the back has none upstairs, so they
-## live, as he allowed, in "one of the rooms that can be accessed": Room 1 (behind DOOR_A, once the shut "taken" room). Its door stands
-## open. Scarlett (red satin) waits by the door, Daisy (blonde, the black robe) by the settee. In the doorway [E] pays COMPANY (0.5 BTC,
-## Ep2ArmoryState.make_company_deal) for their company till dawn: a night passes in place (a save, no heal: that is the 2 BTC room's).
-## Flirty, never explicit: nothing is shown and no line describes more than company. The secret it buys lives in Ep2ArmoryState.
 const PARLOUR_GIRLS: Array = [
 	# [model, name, height, local position, yaw]
 	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15],   # framed in the doorway, seen from the corridor

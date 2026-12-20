@@ -1,15 +1,5 @@
 class_name Ep2GroundObstacles
 extends RefCounted
-## Rocks and fallen logs as solid things with a top (founder 2026-11-29: "Lil Blunt must not walk through rocks. He may jump on or
-## over them. Same for fallen trees/logs."). Collision only: the bears' sight lines and bullets keep their own trunk test, so a boulder
-## the height of his knee never hides him or stops a round (skill ep2-world-common-sense, separation of collision from perception).
-##
-## Each obstacle is a capsule on the ground: a segment a->b (a == b for a rock) with a radius and a top height.
-## - resolve(): an obstacle whose top is above his feet + STEP_UP pushes him out sideways (he cannot walk through it);
-##   at or above its top he is not blocked at all (he jumped over or onto it).
-## - ground_at(): the top he can stand on where he is (0 when nothing is under him), so a jump lands on the log / rock and walking
-##   off its edge drops him back to the floor under gravity.
-## - crosses(): build-time question - would this footprint cut into a corridor (the quad road, the sneak trail)?
 
 const STEP_UP := 0.32         # a lip he walks up without a jump (a root, a flat stone)
 const FOOT_R := 0.28          # his body's half width against a rock or log side

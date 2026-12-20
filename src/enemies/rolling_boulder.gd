@@ -9,8 +9,6 @@ var direction: float = 1.0
 
 func _ready() -> void:
     add_to_group("hazard")
-    # Invisible adaptive difficulty (task #23): players who keep dying to
-    # boulders get a 1-second smoke-puff warning before it starts rolling.
     if DifficultyManager.boulder_warning:
         set_physics_process(false)
         _puff_warning()

@@ -1,12 +1,5 @@
 class_name Ep2JailFlies
 extends Node3D
-## THE FLIES OVER THE JAIL PRIVY (founder 2026-10-24: "the toilet with flies in the jail house"; skill ep2-jail-privy).
-##
-## A small swarm round the privy in cell A (tools/ep2_blender/build_jailhouse.py, Jail_Nav Spot_privy): most circle and dart over the
-## seat, a few land on the seat board and crawl, then lift off again. One MultiMesh for the bodies, one for the wing blur - two draw
-## calls whatever the count. The buzz is a seamless 2 s loop (tools/ep2_forge/make_fly_buzz.py) on a short-range 3D player, quiet
-## enough that the Sheriff's and the accomplice's lines stay on top. Nothing updates when the camera is more than FAR m away.
-## Deterministic: every fly's path is a function of its index and the elapsed time, no random state.
 
 const BUZZ := "res://src/episode2/extras/jail/fly_buzz.wav"
 const COUNT := 18

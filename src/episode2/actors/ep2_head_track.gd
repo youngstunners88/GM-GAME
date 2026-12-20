@@ -1,13 +1,5 @@
 class_name Ep2HeadTrack
 extends SkeletonModifier3D
-## Turns a townsperson's head (and a little of the neck) toward a point in the world, after the playing clip has posed the body, so a
-## person who has noticed Lil Blunt keeps looking at him while the clip goes on (FIX THE SHIT 4 J4, founder 2026-12-14: the Grand Hotel's
-## women at the windows "notice him ... heads track him"). The turn is limited to what a neck does (yaw +-70 deg, pitch +-35 deg) and
-## eased (LOOK_RATE), so it never snaps; with `tracking` off it eases back to the clip's own head.
-##
-## Applied in skeleton space like Ep2BearHeadDown: the rotation is built in WORLD space (yaw about world up, pitch about the head's
-## horizontal side axis), carried into the skeleton's frame and laid onto the head bone's global pose, then written back as the bone's
-## local rotation.
 
 ## Where to look (world space). Read every modification pass.
 var target_world: Vector3 = Vector3.ZERO

@@ -1,14 +1,5 @@
 class_name WeaponBase
 extends Node2D
-## Base contract for every Bong Blaster tier (GDD v1.2 §1.3 / §3.5).
-##
-## A weapon owns FIRING ONLY: rate, ammo cost, recoil, heat, and what leaves
-## the muzzle. It owns nothing about movement, cover, or aiming — the shooter
-## player passes an aim direction in and gets a recoil impulse back. That
-## boundary is what lets tiers 2–4 drop in later without touching the player.
-##
-## Per the systems architecture (§7.2), lower layers never import upper ones:
-## this file knows about projectiles and autoloads, never about ShooterPlayer.
 
 ## Emitted whenever ammo changes so the HUD never has to poll.
 signal ammo_changed(current: int, maximum: int)

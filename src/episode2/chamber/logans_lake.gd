@@ -1,7 +1,5 @@
 class_name LogansLakeChamber
 extends Ep2Interlude
-## Founder lock 2026-10-18: investigate / stage depth, player investigates; Logan may fish as background lake life.
-## The surface route continues here after Rich & Utah's gear. No currency writes or rewards.
 signal shipment_staged
 
 enum Beat { ARRIVE, INVESTIGATE, STAGE, HANDOFF, OVERLOOK, ROAD }
@@ -20,10 +18,6 @@ const CARGO_END_Z := 76.0
 const CARGO_SPLASH_X := 2.70
 const CARGO_HANDOFF_LINE := "LOGAN: Cargo checked. The depth holds. Follow the outflow to the high ground—the day-88 shipment leaves from here."   # = his recorded take logan_handoff (F2)
 const OVERLOOK := Vector3(-8, 6, 61)
-## The talk at the shore (FIX THE SHIT 3, H5, founder 2026-12-12: "Why isnt Lil Blunt saying anything to Logan. The ideas around Liquidity
-## providing should be inferred with the conversation."). A real two-way talk, both voiced: Lil Blunt asks and reacts in his own easy voice,
-## Logan answers in his own terms (deep still water, pouring his coins in, a fee off every trade, never emptying the lake), and the word
-## "liquidity" is said once, in the last line, after the player has already worked the idea out. Was three Logan-only lecture lines.
 const LINES := [
 	"LIL BLUNT: Hey, you must be Logan. Real quiet spot you got here.",
 	"LOGAN: Quiet on top. Folks trade across this water all day long. It only works because it's deep.",
@@ -36,7 +30,6 @@ const LINES := [
 	"LIL BLUNT: So the one rule is... never empty the lake.",
 	"LOGAN: Never. Keep it deep and it keeps paying. That's all liquidity is, kid. Now go check the cargo at that staging marker.",
 ]
-## Logan starts talking when he sees Lil Blunt come down to the shore - [E] is no longer how you meet him (founder 2026-11-15).
 const GREET_R := 6.5
 var _logan: Ep2TownFolk
 var _cargo: Node3D
@@ -55,8 +48,6 @@ var _marker_label: TextMesh
 var _stage_calls: int = 0
 var _landscape := Ep2LakeLandscape.new()
 var _skiff: Ep2LoganSkiff
-## THE HUGE FISH (founder 2026-11-28): once per visit, when Lil Blunt has Logan fishing in clear view, an absurd fish jumps his skiff.
-## Flavour only - the player never fishes, catches or carries a fish.
 const FISH_GAG_RANGE := 42.0                       # metres from the eye to the boat: close enough to read the gag
 const FISH_GAG_CONE := 0.86                        # cos of the half-angle (about 30 deg) the boat must sit inside the view
 const FISH_GAG_LOOK := 0.6                         # seconds of steady view before it jumps (the camera has settled, not a wiggle)
@@ -64,16 +55,7 @@ var _fish_gag: Ep2LakeFishGag
 var _fish_gag_seen: float = 0.0
 var fish_gag_fired: bool = false                   # one-shot per visit; _on_setup re-arms it
 var _cabin := Ep2LoganCabin.new()
-## DUDE'S HORSE AT THE LAKE (founder 2026-11-01: "the horse needs to go to the lake and drink this whole time while Lil Blunt speaks
-## with Logan ... Lil Blunt would be able to actually mount back on the horse ... as the horse just disappears at this point").
-## The trail room that carried the horse is parked off screen when the lake takes over, so the lake keeps its own horse: it walks from
-## where he dismounted to the water's edge, drinks through the whole of Logan's talk and after, and stays a mountable actor (E).
-## It is a child of the room, not of `_visuals`, so the trail's horizon preview never shows a second horse while he is still riding.
 const HORSE_MODEL := "res://src/episode2/assets/town/horse.glb"
-## Founder 2026-11-29 (B8, image14): "The horse needs to go in the fucking water to drink!!!" The drink spot is now IN the lake: both forefeet
-## stand in the shallows (the drawn bed is flat at y 0 to x ~2.5 and the water is at -0.18, so the forefeet at x 3.9 stand ~15 cm deep),
-## the hind feet at the water's edge (x 2.75), the body pitched to the
-## bed under them, and the muzzle lowered onto the surface (Ep2HorseDrinkNeck) with rings where hooves and muzzle meet the water.
 const HORSE_DRINK := Vector3(3.75, 0, 5.0)
 ## Hoof stations along the horse's own +Z (horse.glb, rotated to face +Z): forefeet 0.15 m ahead of its origin, hind feet 1.0 m behind.
 const HORSE_FORE_Z := 0.15
@@ -82,9 +64,6 @@ const HORSE_DRINK_YAW := PI * 0.5                 # facing +X: the water
 const LOGAN_DRAW_TIME := 0.55                      # gun up to the shot: too fast to answer, long enough to see the gold
 const LOGAN_DOWN_TIME := 1.15
 const HORSE_SHOT_LINE := "LOGAN: That horse is shot. It won't drink like that. I've farrier salve for half a Bitcoin - or Dude swaps it for a whole one."
-## AFTER DAY-88 (founder brief PROMPT_LAKE_HORSE_REPAIR_AUCTION_ROAD_2026-11-08): Utah has the Shipment, and the session comes back here with
-## his horse already at the water. Logan keeps working stock on the far shore, patches a shot horse for half a Bitcoin (Dude's whole-Bitcoin
-## swap stays the dear reset, back up the trail), and the signpost by the arrival path sends him on the short ride to the auction.
 const LOGAN_SALVE_BTC := 0.5                      # half a Bitcoin; paid through Ep2ArmoryState.pay_half_btc (whole faces + banked change)
 const SALVE_REACH := 4.2                          # beside the shot horse or beside Logan
 const SALVE_LINE := "LOGAN: Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
@@ -105,27 +84,16 @@ const WALK_ON_Z := 63.4                            # the top of the overlook pat
 const HORSE_WALK := 2.2                           # m/s, a brisk walk to the water (about 9 s from the shore end of the trail)
 const HORSE_CLIP_SPEED := 1.9                     # ground m/s of horse_walk at speed_scale 1 (same clip as the trail)
 const HORSE_REACH := 8.4                          # how close E mounts him: he drinks in the shallows (x 3.75), the bank path ends at x = -4.1
-## F7 (FIX THE SHIT, founder 2026-12-06: "the horse should gently walk to Lil Blunt and let him mount. Not fucking reverse!!!!"). E no
-## longer slides the horse backwards out of the shallows (the old HORSE_BACK_SPEED step-back): it turns and walks FORWARD to stand beside
-## him, side-on with the stirrup (its left flank) toward him, and he swings up from there.
 const HORSE_TURN_RATE := 1.6                      # rad/s: a calm walking turn
 const MOUNT_STAND_R := 1.15                       # where the horse stops: this far from him, on the side it came from
 const MOUNT_SWING := 0.7                          # seconds for him to swing up once it stands beside him
 const MOUNT_COME_MAX := 14.0                      # seconds: a horse that cannot reach him (blocked) lets him up where it stands
-## J12 (FIX THE SHIT 4, founder 2026-12-14: "Lil Blunt should whistle when pressing E to mount so that its clear why the horse stops
-## drinking"): [E] whistles; a horse with its muzzle in the water hears it and lifts its head out first (the "heed" step), standing,
-## before it takes a step toward him. The head comes up at HEED_LIFT_RATE (neck weight per second) and it waits at most HEED_MAX.
 const HEED_LIFT_RATE := 2.6
 const HEED_MAX := 1.0
 const MountWhistle := preload("res://src/episode2/art/ep2_mount_whistle.gd")
 const MOUNTED_EYE := 2.18
 const HORSE_HEAD_REACH := 1.25                    # m from the horse's origin to its muzzle along its heading (horse.glb, standing)
 const HORSE_PERSON_CLEAR := 1.1                   # its muzzle keeps this far from his eye while it walks itself to the water
-## H4 (FIX THE SHIT 3, founder 2026-12-12: "Theres a glitch when unmounting the horse and talking with Logan"). Filmed: getting down put him
-## 1.2 m to the side in ONE frame (the camera jumped sideways while the eye was still at saddle height), and nothing kept the horse out of
-## Logan - ridden up to him while he talks, its head and neck went through him, and the slide-off could land inside him. Now he slides off
-## over DISMOUNT_TIME (side step and eye drop as one motion, like the trail's shore dismount) and Logan is solid: a man on foot stops
-## LOGAN_CLEAR_FOOT from him, a rider keeps the horse's length (LOGAN_CLEAR_RIDING) off him.
 const DISMOUNT_TIME := 0.6
 const LOGAN_CLEAR_FOOT := 0.8
 const LOGAN_CLEAR_RIDING := 2.4
@@ -146,10 +114,6 @@ var _ripples: Ep2WaterRipples = null
 var _hoof_ripple_t: float = 0.0
 var _riding: bool = false
 var _mount_t: float = -1.0
-## FIX THE SHIT 7 M4 (founder 2026-12-18, "a pause when Lil Blunt mounts his horse again after the river battle"): back from the ridge,
-## Logan's Day-88 line holds the auction road's background build (J11), so its heavy steps (100-430 ms each, one per frame) landed on the
-## frames right after the line - his walk to the horse, the whistle, the swing up. Getting on is now quiet too: no build step runs from
-## [E] until he has sat MOUNT_SETTLE seconds in the saddle (prebuild_quiet).
 const MOUNT_SETTLE := 1.5
 var _seated_t: float = -1.0
 var _mount_from: Vector3 = Vector3.ZERO
@@ -209,8 +173,6 @@ func _land() -> void:
 func _water() -> void:
 	_landscape.build_water(_sun)
 
-## A signpost on the ground at (p.x, p.z): the words painted on both faces of its board (Ep2Signpost, founder 2026-11-22 "the words are
-## floating in mid air"). The readable side faces the arrival (-Z), as the old label did.
 func _sign(words: String, p: Vector3, width: float = 2.6) -> TextMesh:
 	var wood: Material = _tex(TIMBER_TEX, Color(0.50, 0.33, 0.18), 0.5)
 	var foot := Vector3(p.x, Ep2LakeLandform.drawn_height(p.x, p.z), p.z)
@@ -261,9 +223,6 @@ func _build_cargo_ramp() -> void:
 		_box(Vector3(0.29, 0.13, 1.70), CARGO_RAMP_TOP + Vector3(-1.65 + i * 0.30, -0.065, 0), timber)
 
 
-## LOGAN'S CAMP, READABLE FROM THE TRAIL (founder 2026-11-01: "we cant anticipate that Logan is in the distance"). A small fire on the
-## bank beside his landing, a tall pale smoke column and a lantern post at the dock: all under `_visuals`, so the trail copies them
-## onto its horizon while he is still riding and the column says "someone is camped by the water" long before Logan is a figure.
 const CAMP := Vector3(-2.3, 0, 13.2)
 func _build_logan_camp() -> void:
 	var camp := Node3D.new()
@@ -473,8 +432,6 @@ func _build_dialogue() -> void:
 	_dialogue_panel.add_child(_dialogue)
 	_dialogue_panel.hide()
 
-## A spoken lake line. With its take it is heard and never boxed on screen, and the next line follows the take by a breath
-## (founder 2026-11-01: no subtitles, no awkward delay). Without a take the old dialogue box carries the words for `seconds`.
 func _say(text: String, seconds: float) -> void:
 	_dialogue.text = text
 	var parts: PackedStringArray = text.split(": ",true,1)
@@ -492,8 +449,6 @@ func _say(text: String, seconds: float) -> void:
 	_talk_t = seconds
 	_talk_voiced = voiced
 
-## J11: true while one of the lake's recorded lines is being heard (to its last word and the breath after) - the session holds the next room's background build until it ends
-## (Logan's Day-88 line used to land on the frame the whole auction road began to build: a 1.6-1.9 s freeze mid-sentence).
 var _talk_voiced: bool = false
 
 ## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
@@ -526,7 +481,7 @@ func _on_beat_entered(b: int) -> void:
 			prebuild_requested.emit("river_cover")          # the ridge builds off screen while he walks the shore trail
 			_hud.objective = "Follow the shore trail to the river overlook."
 		Beat.OVERLOOK:
-			_hud.objective = RiverCoverChamber.CLIMB_OBJECTIVE   # the ridge goes on with the same words (no change on the swap frame); F2: the objective says it; the old unvoiced narration box is gone
+			_hud.objective = RiverCoverChamber.CLIMB_OBJECTIVE
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there
@@ -534,8 +489,6 @@ func _on_beat_entered(b: int) -> void:
 
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control() or armory_open(): return false
-	# NO [E] ARRIVALS (founder 2026-11-15: "it mustn't be something someone presses E to activate ... one world"): the ridge path and the road to
-	# the auction both carry on by walking (the walk-on checks in _tick); [E] is only for doing things here.
 	if _can_offer_salve():
 		_buy_salve()
 		return true
@@ -577,17 +530,6 @@ func _build_staged_shipment() -> void:
 	_cargo_push_back = bounds.end.z
 
 
-# --- THE SHIPMENT PUSH (H11 + H6, FIX THE SHIT 3; founder 2026-12-12: "I want Lil Blunt's arms to be proper when he ... pushes the shipment
-# into the river. The poles on his arms are unacceptable" and "no pause transitions") ----------------------------------------------------------
-# Before: [E] took the camera for 7.5 s - two gloves trailing 2 m straight sleeves (the poles) shoved the crate in a scripted near-eye shot,
-# then a cut-away to the outflow, with no control. Now it is all his own eye and his own legs:
-#  - [E] at the freight sign: he steps up to the crate's back (PUSH_STEP_IN) and both hands go onto its rope; his gun goes down out of the
-#    frame (the same gun comes back up after: no weapon change), look stays free the whole time;
-#  - he leans in (forward on the keys or the stick): the crate goes along the cradle and he walks behind it to the cradle's back posts; then
-#    his arms straighten (PUSH_REACH) and the last shove sends it on along the rollers by itself. Stepping back lets go early;
-#  - it tips over the slipway, slides into the lake and splashes, Logan says his line, the shore trail opens (HANDOFF), and the crate is
-#    taken by the lake's current to the outflow in the world, where he can watch it go (no cut-away).
-# The arms are Ep2PushArms: the Remington glove + an elbow + an upper arm to his shoulder, solved every frame (no straight sleeve anywhere).
 enum Push { NONE, STEP_IN, HANDS_ON, SHOVED, DRIFT }
 ## Chest to the crate's back face while his hands are on its rope (metres).
 const PUSH_STAND_GAP := 0.55
@@ -773,7 +715,6 @@ func _pose_push_arms() -> void:
 		_cargo_hands = null
 
 
-## Rolling on from his shove to the slipway's top, then the slide into the water (the old shot's own slide, now seen from where he stands).
 func _tick_shoved(delta: float) -> void:
 	if _slide_t < 0.0:
 		_cargo_v = maxf(_cargo_v, CARGO_ROLL_SPEED)
@@ -980,14 +921,10 @@ func _tick(delta: float) -> void:
 		_tick_fish_gag(delta)
 	if _beat == Beat.HANDOFF and _player_pos.z > 59:
 		_advance_to(Beat.OVERLOOK)
-	# walking on up the path is enough: the ridge continues from here, [E] only says so sooner. Never waits on a line (founder
-	# 2026-11-07 "no pause climbing the hill from the cargo check"): the ridge carries the caption on (RiverCoverChamber.adopt_lake)
 	if _beat == Beat.OVERLOOK and _staged and armory.river_gear and armory.day88_outflow_started and _player_pos.z >= WALK_ON_Z and not _resolved and has_player_control() and _handoff_ok():
 		if armory.sniper_owned:
 			_resolve({"next_chamber": "river_cover", "lake_complete": true, "river_ready": true, "companion": ""})
 		elif not _sharps_told:
-			# The ridge cannot be covered without the long rifle, and there is no way back down from it: he is turned round HERE, where the
-			# trail to Rich & Utah's counter is still open (audit 2026-11-17: the ridge's only answer was to end the run).
 			_sharps_told = true
 			_hud.objective = "The day-88 run needs the Sharps buffalo gun from Rich & Utah's counter. Ride back to town for it."
 			_hud.toast("NO SHARPS  -  BACK TO RICH & UTAH'S", 3.4)
@@ -1074,12 +1011,6 @@ func _collide_bank(p: Vector3) -> Vector3:
 		q.x = clampf(p.x, -11.5, 3.65)
 	if _beat < Beat.HANDOFF and q.z > 27:
 		q.z = 27
-	# the shore path's signposts are SOLID (founder 2026-12-10 "make sure": the walk up the bank went straight through both boards,
-	# tools/ep2_shots/ridge_swap_film): near each sign the bank's edge bends round its board, so he slides past it a few cm a frame.
-	# H8 (FIX THE SHIT 3, founder 2026-12-12 "Now I cant leave logan's lake after mounting"): the edge bends on the board's OWN side. The
-	# LOGAN'S LAKE board stands on the cabin (left) edge at z -4, between the shore and the trail mouth; the old bend treated every board as
-	# standing on the water edge and pushed him LEFT of it - off the path into the cabin yard, whose fence put him back at z 6. Nobody,
-	# mounted or on foot, could pass it going south: the lake had no way out to the trail (tests/ep2_lake_exits_test).
 	for sg in _signs:
 		var foot: Vector3 = sg[0]
 		var dz: float = absf(q.z - foot.z)
@@ -1132,7 +1063,7 @@ func _on_player_shot() -> void:
 		_wound_lake_horse()
 		return
 	if _player_pos.distance_to(LOGAN_MARK) < 35:
-		if _talk_t <= 0.0:   # heard, not toasted (founder 2026-11-22 "no subtitles"); never cut a lesson line short
+		if _talk_t <= 0.0:
 			_say("LOGAN: Easy. Keep the staging bank secure.", 2.5)
 
 
@@ -1187,9 +1118,6 @@ func _bullet_hits_logan() -> bool:
 	return WoodsQuadChamber._ray_capsule(eye, dir, feet + Vector3(0, 0.3, 0), feet + Vector3(0, 1.7, 0), 0.42) >= 0.0
 
 
-## FOUNDER'S RULE 2026-11-04: "if you try to shoot Logan. He pulls out a golden revolver, The same Remington that Lil Blunt has that Rich sells and shoots
-## you dead and you start all over from Dude on the horse." No fight and no second chance: the story takes the controls, he turns, the gold gun comes up
-## on the Point clip, one shot, and the session goes back to Dude's.
 func _logan_draws() -> void:
 	_logan_draw_t = 0.0
 	_logan_fired = false
@@ -1302,17 +1230,13 @@ func _build_horse() -> void:
 		var coat: StandardMaterial3D = _plain(Color(0.30, 0.16, 0.075), 0.92)
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), coat, _horse)
 		_box(Vector3(0.40, 0.42, 0.70), Vector3(0.0, 1.62, 1.0), coat, _horse)
-	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)     # founder 2026-11-17: the same horse he rode in on - same coat, no saddle appearing at the water
+	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
 	_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 	_set_horse_clip("horse_graze", 0.55)
 
 
 func _ground_at(p: Vector3) -> float:
 	var g: float = Ep2LoganCabin.walk_height(p) if p.x < -11.5 else path_height(p.z)
-	# ONE GROUND AT THE HAND-OVER (founder 2026-12-10 "glitching into reality"): from the ridge road's first point the road he sees and
-	# walks is the ridge's (its copy stands here, RidgeAhead) - it climbs while the shore path stays level, so on the hand-over frame the
-	# ground under him rose 12.6 cm and his eye came up after it over a sixth of a second (tools/ep2_shots/ridge_swap_probe). He walks on
-	# that road here as well: the same height on both sides of the swap.
 	var r: Vector3 = RiverCoverChamber.road_under(p + RiverCoverChamber.LAKE_OFFSET)
 	if r.z > 0.0 and r.y <= RiverCoverChamber.RIDGE_HALF:
 		g = maxf(g, r.x - RiverCoverChamber.LAKE_OFFSET.y)
@@ -1575,9 +1499,6 @@ func get_horse_clip() -> String:
 ## wherever he left it at the water.
 func arrive_from_trail(mounted: bool) -> void:
 	_clear_water()
-	# K8 (founder 2026-12-15: "why does the game glitch pause at Logan"): the ridge used to start building on Logan's greeting, so its
-	# 60-360 ms build steps landed inside the conversation. It starts here instead, as he rides in (its resources were read on the trail,
-	# Ep2RidgeWarm), and is done long before he reaches Logan. INVESTIGATE's own request is then a no-op.
 	_want_ridge_early()
 	if _logan_draw_t >= 0.0:                        # he rides back in after Logan shot him: Logan has put the gun away, and this is a new visit
 		_logan_draw_t = -1.0
@@ -1616,8 +1537,6 @@ func _clear_water() -> void:
 	if _landscape.water_material != null:
 		_landscape.water_material.set_shader_parameter("clarity", 1.0)
 
-
-# --- After day-88: Logan's stock, his salve, and the road on to the auction (founder brief 2026-11-08) ----------------------------
 
 ## Background stock on the far (east) shore: Logan's working horses, the same supplied horse, each on its own idle/drink loop.
 ## Placements only - no ride AI, no herd logic. Also builds the auction signpost (shown only after day-88).
@@ -1682,7 +1601,6 @@ func _on_road_band(_p: Vector3) -> bool:
 	return false                     # C7: no road leaves the lake any more (it forks off the trail)
 
 
-## C7: the road no longer leaves the lake (it forks off the trail, world_routes); nothing at the lake hands him onto it.
 func _on_road_start() -> bool:
 	return false
 
@@ -1712,10 +1630,6 @@ func preview_road(room: Node) -> void:
 		break
 
 
-## THE RIDGE AHEAD (founder 2026-12-10: the ridge "glitching into reality"). Once the ridge room is built behind the lake, its visuals are
-## copied here where they stand in the world (a ridge point = a lake point + RiverCoverChamber.LAKE_OFFSET), one root child per frame, and
-## the lake's own hills are cut where the ridge's valley begins (RiverCoverChamber.prepare_lake_preview). Walking up the shore path he sees
-## the real fence, rope, marker and valley long before the swap; the ridge frees this copy the frame it takes the lake's visuals.
 var _ridge_ahead: Node3D = null
 var _ridge_copied: Dictionary = {}
 func preview_ridge(room: Node) -> void:
@@ -1795,7 +1709,7 @@ func _tick_salve(delta: float) -> void:
 	if _salve_t >= 3.0:
 		_salve_t = -1.0
 		armory.treat_horse()
-		_horse_state = "lead"                       # F6: patched up, it WALKS to the water and drinks there (it used to lower its head where it stood)
+		_horse_state = "lead"
 		if _beat == Beat.ROAD:
 			_road_objective()
 
@@ -1804,11 +1718,6 @@ func salve_running() -> bool:
 	return _salve_t >= 0.0
 
 
-# --- K8 (FIX THE SHIT 5, founder 2026-12-15, image6): "The path mustnt change behind Lil Blunt ... Why are you altering the convention
-# of the world". Riding into the lake hid and parked the trail; this room drew nothing of it, so the road and the firs he had just ridden
-# past were gone when he turned round. The REAL trail's visuals (its road, firs, desert, the bodies he left) stand behind him here, in
-# the trail's own place (its lake_transform), exactly as the auction road already keeps the lake behind it. Its frozen copy of this lake
-# and the horse it rode (this room's horse carries him now) are hidden while lent; everything goes home when he leaves the lake.
 var _trail_lent_from: Node3D
 var _trail_lent_root: Node3D
 var _trail_lent_visuals: Node3D
@@ -1862,7 +1771,6 @@ func return_trail() -> void:
 ## True while the trail stands behind him here (tests).
 func has_trail_behind() -> bool:
 	return _trail_lent_root != null
-
 
 
 ## K8: once, on the first frame he is at the lake before Logan has greeted him (a ride in, a walk in, or the seamless hand-over).

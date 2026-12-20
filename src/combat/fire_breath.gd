@@ -1,10 +1,4 @@
 extends Area2D
-## ETH-flask fire breath — the purple-power channel. Lil Blunt swigs from the
-## icy ETH flask and exhales a short cone of flame in front of him. Spawned as a
-## child of the player so it tracks his position; it ticks damage to every enemy
-## caught in the cone and flings a burst of fire particles for feel.
-##
-## Monitors Enemies (mask bit 3). Lives ~0.9s then despawns.
 
 var direction: float = 1.0
 var lifetime: float = 0.9

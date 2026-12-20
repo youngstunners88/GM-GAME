@@ -1,8 +1,5 @@
 class_name Ep2WaterRipples
 extends Node3D
-## Rings spreading on still water where something touches it (founder 2026-11-29 B8: the horse walks INTO the lake to drink - "add ripples
-## where the hooves and muzzle meet the water"). Separate flat ring cards a hair above the surface, alpha-faded: the lake's own water shader
-## and its reflections are untouched (skill ep2-lake-water-build). A small fixed pool, no allocation per ring.
 
 const POOL := 10
 const LIFE := 1.8            # seconds a ring lives

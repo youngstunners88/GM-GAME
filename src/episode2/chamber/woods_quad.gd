@@ -1,38 +1,11 @@
 class_name WoodsQuadChamber
 extends Ep2Interlude
-## Interlude 2 - THE BEAR WOODS (founder 2026-10-09, reworked 2026-10-13). They step out of the mine lift into the wood. Inferno
-## Bull is a master of disguise: nothing he owns can be found, least of all his FLAME-DESIGNER QUAD, hidden under a hand-built pile
-## of leaves and branches in a thicket far from his door.
-##
-## Founder 2026-10-13: "the bears are not active ... not walking around, sleeping, reading magazines ... give them movements and
-## awareness. They should all have personality and individual character ... they need to drive for a while before they get to the
-## bear camp as they are shooting off bears on the road. Some bears fire back with their arrows ... I want the world to be much
-## larger - bears being able to smell [the forge] and being so close to Inferno Bull's hideout makes no sense." So:
-##   * THE NEAR WOOD (~230 m of trail): only the bears' SCOUTS roam here, each with a name, a routine and senses of his own
-##     (Ep2BearBrain: Twitch walks a beat with fox ears, Professor Barnaby reads Bear Monthly on a stump, Old Moss snores by a
-##     log, Mumbles roams and grumbles, Hattie keeps watch with her bow, Sniffer patrols by the quad). Inferno names each one as
-##     they pass. Walk behind Inferno and nobody notices; run, shoot or stray into a bear's view and he hears / sees you, comes
-##     to look, roars for help, charges or shoots. Inferno defends you (he fires on a charging bear). Three hearts.
-##   * THE OLD LOGGING ROAD (~750 m on the quad, ~70 s): bear pickets along the road wake to the engine - brawlers run at the
-##     bike and leap, archers draw and loose real arrows (a visible draw = the warning; arrows fly, miss or hit). Lil Blunt
-##     shoots from the back seat while Inferno drives. Dead bears stay where they fell.
-##   * OUT OF THE WOODS INTO GOLD-RUSH COUNTRY (founder lock 2026-10-14, PROMPT_EPISODE2_SURFACE_TO_TOWN_DRAW_SPEC.md): the pines thin,
-##     the light warms, the desert opens, the bears stop coming; the town and Fort Knox grow on the horizon (Ep2GoldTown). Bull drops
-##     Lil Blunt in the main street (his Blondie line), Lil Blunt hops off and Bull rides off on the quad. The town is the next room
-##     (GoldTownChamber), built behind this one during the ride and swapped in with one invisible cut.
-## Failing (out of hearts) restarts at the mine exit (checkpoint hideout_surface_exit, design/ep2/LIVING_WOODS_CONTRACT.md):
-## bears, quad, ammo and hearts are restored together; Inferno says one line and they go again.
-## Every hand-over inside the chamber is a move, never a blink: he climbs onto the quad (his view glides to the back seat while
-## Inferno swings onto the saddle) and hops off at the ridge the same way (skill ep2-no-blackouts).
-##
-## Beats: SNEAK -> REVEAL (leaves off) -> MOUNT -> RIDE (on rails, the road fight, then the desert) -> DROPOFF (the street) -> DONE.
-## Skills: ep2-interlude-chain, ep2-living-woods.
 
 enum Beat { SNEAK, REVEAL, MOUNT, RIDE, DROPOFF, DONE }
 
 const BLOOD_FX = preload("res://src/episode2/fx/ep2_blood_fx.gd")
 const MUSIC := "res://src/assets/music/ep2_deep_mining3_quad.ogg"
-const TOWN_MUSIC := "res://src/episode2/extras/music/ep2_theme_town.mp3"   # the founder's Episode 2 theme: fades in as the quad leaves the pines; STREAMED in ep2_extras.pck (keeps index.pck under its gate), absent = forest song just carries on
+const TOWN_MUSIC := "res://src/episode2/extras/music/ep2_theme_town.mp3"
 const QUAD_MUSIC_FADE := 5.0                       # the lift song -> Deep Mining 3 on mounting (equal power, Ep2SectionMusic)
 const TOWN_MUSIC_FADE := 12.0                     # a long equal-power blend (AudioManager.crossfade_music), done before the stables
 const TOWN_MUSIC_AFTER_TREES := 30.0              # metres past the last pines (FOREST_END_Z) before the town theme starts to come in
@@ -41,8 +14,6 @@ const QUAD_LOOP := "res://src/assets/sounds/ep2_quad_loop.mp3"
 # --- layout (metres; flat ground, +z is "deeper into the wood") ---
 const SPAWN := Vector3(0.0, 0.0, 2.0)
 const BULL_START := Vector3(0.35, 0.0, 4.0)           # on the boards, inside the rails (he stood at x 1.6 - outside the right rail)
-## The plank bridge out of the adit (_build_exit_bridge): rails at x +-1.12 from z 4 to 16. Founder 2026-10-27: "Inferno Bull walks
-## through the side beam that leads the walkway into the forest. The beam must prevent anyone from walking through it."
 const EXIT_BRIDGE_RAIL_X := 1.12
 const EXIT_BRIDGE_Z0 := 4.0
 const EXIT_BRIDGE_END_Z := 16.0
@@ -54,20 +25,15 @@ const SNEAK_TRAIL: Array = [Vector2(0.0, 4.0), Vector2(1.0, 17.0), Vector2(-2.5,
 	Vector2(4.0, 178.0), Vector2(2.0, 194.0), Vector2(-4.0, 206.0), Vector2(-7.0, 214.0)]
 const QUAD_POS := Vector3(-11.5, 0.0, 219.0)        # hidden in the thicket beside the end of the trail
 const QUAD_YAW := 0.0                              # nose toward +z
-## The ride (x, z): out of the thicket onto the old logging road and down it to the ridge over the bear camp (~750 m).
 const RIDE_TRAIL: Array = [Vector2(-11.5, 219.0), Vector2(-6.0, 229.0), Vector2(2.0, 243.0), Vector2(10.0, 263.0), Vector2(14.0, 290.0),
 	Vector2(8.0, 320.0), Vector2(-6.0, 348.0), Vector2(-16.0, 378.0), Vector2(-14.0, 410.0), Vector2(-2.0, 440.0), Vector2(12.0, 470.0),
 	Vector2(20.0, 505.0), Vector2(14.0, 540.0), Vector2(0.0, 570.0), Vector2(-14.0, 600.0), Vector2(-20.0, 635.0), Vector2(-12.0, 668.0),
 	Vector2(2.0, 698.0), Vector2(14.0, 730.0), Vector2(16.0, 765.0), Vector2(6.0, 798.0), Vector2(-8.0, 828.0), Vector2(-12.0, 860.0),
 	Vector2(-5.0, 890.0), Vector2(3.0, 918.0), Vector2(2.0, 942.0), Vector2(1.0, 957.0),
-	# out of the pines into gold-rush country (2026-10-14): a long easy road across the desert into the town's main street
 	Vector2(-4.0, 990.0), Vector2(-10.0, 1040.0), Vector2(-7.0, 1100.0), Vector2(3.0, 1160.0), Vector2(9.0, 1220.0), Vector2(6.0, 1285.0),
 	Vector2(1.0, 1345.0), Vector2(0.0, 1385.0), Vector2(0.0, 1403.0)]
 const RIDE_SPEED := 12.5                            # the straights
 const RIDE_BEND_SPEED := 7.5                        # Inferno brakes into the bends
-## The modelled quad: Tripo H3.1 multi-view image-to-3D (Muapi) from the GPT-Image-2 stills of the founder's flame-designer quad, cleaned up by
-## tools/ep2_forge/ai_vehicle_to_game.py: nose +Z, origin on the ground midway between the axles, tyre outer diameter 1.0 m, four Wheel_* nodes
-## (hub-centred, axle = local X). Landmarks measured on the mesh: seat top 1.37-1.42, rack deck ~1.43 (z -1.84..-1.05), grips x +-0.5 y 1.72 z 0.5.
 const QUAD_MODEL := "res://src/episode2/assets/vehicles/flame_quad_ai.glb"
 const QUAD_WHEEL_R := 0.5
 const SEAT_TOP := 1.43                              # the rack deck (Lil Blunt kneels on it)
@@ -87,7 +53,7 @@ const BACK_EYE := 1.95                              # elevated passenger stance 
 const BULL_LEAN := 0.55                             # Inferno leans onto the grips (the seated clip alone sits him upright against a chair back)
 const BULL_GRIPS_IK := false                      # Inferno's hands are NOT dragged to the grips: the skinned elbow cannot take the IK (tears / goes invisible)
 const PICKET_ROAD_LEN := 775.0                    # the road pickets' `at` is a fraction of the WOODS road (the desert part has no bears)
-const FOREST_END_Z := 960.0                        # the old growth thins out over the 100 m before this and stops
+const FOREST_END_Z := 960.0
 const DESERT_FULL_Z := 1080.0                      # the light is fully gold-rush country from here (graded by road distance)
 const WORLD_END_Z := 1760.0
 const HEARING := 19.0                              # a RUNNING Lil Blunt is heard inside this radius (x the bear's ears)
@@ -108,8 +74,6 @@ const BULL_QUIET := ["vo_bull_woods_quiet", "vo_bull_quiet2"]                   
 const BULL_COVER := ["vo_bull_cover1", "vo_bull_cover2", "vo_bull_cover3"]      # Lil Blunt is in trouble: Inferno fires
 const HEALTH_MAX := 3                              # the story's 3-heart cap (no second health system)
 const BEAR_ACTIVE_R := 180.0                       # bears further than this sleep in the engine (hidden, not processed). Past SHOT_REACH: a bear
-                                                   # the rifle can reach is always awake to take the round (G8, founder 2026-12-09)
-## G10 shot truth: the wood's boulders and fallen snags a round cannot pass (Ep2ShotLine); the trunks keep their own grid test.
 var shot_line := Ep2ShotLine.new()
 const SHOT_REACH := 170.0                          # a round's reach in the wood (and the HUD sight's)
 const BEAR_CRY_R := 200.0                          # a wounded bear's cry carries past the rifle's reach: a hit is heard wherever it lands
@@ -117,9 +81,6 @@ const ARROW_SPEED := 40.0
 const ARCHERS_AT_ONCE := 2                         # the active-attack budget: at most this many bows drawn on him at a time
 const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
 
-## THE SCOUTS of the near wood (founder: "they should all have personality and individual character"). Positions keep a walker on
-## Inferno's trail out of every bear's sight (sight x attention, field of view) - stealth is possible; straying, running and
-## shooting are not free. `intro_at` = the trail point where Inferno names him.
 const SCOUTS: Array = [
 	{"name": "Twitch", "role": "brawler", "routine": "patrol", "pos": Vector2(33.0, 50.0),
 		"route": [Vector2(33.0, 50.0), Vector2(34.0, 78.0), Vector2(30.0, 100.0)], "sight": 22.0, "fov": 120.0, "eyes": 1.0,
@@ -165,9 +126,6 @@ const TREE_JUMPERS_AT_ONCE := 1
 const TREE_WARNING_TIME := 1.2
 const TREE_FLIGHT_TIME := 1.15
 
-# --- the old-growth wood (founder target artifacts/episode2-gold-mine/references/founder_2026-10-10/woods_exterior_target.jpg:
-# "it looks like cartoon junk ... the realism edge as a standard ... birds flying randomly and trees moving with the wind";
-# skill ep2-set-piece-forge). Kit from tools/ep2_blender/build_forest_kit.py, textures from Muapi stills (fort_knox_refs.json woods_kit).
 const FOREST_KIT := "res://src/episode2/assets/woods/forest_kit.glb"
 const BARK_TEX := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
 const BARK_NORMAL := "res://src/episode2/assets/woods/tex_woods_bark_n.png"     # derived from the bark still (tools: see skill ep2-set-piece-forge)
@@ -175,14 +133,12 @@ const FLOOR_TEX := "res://src/episode2/assets/woods/tex_woods_floor.jpg"
 const BRANCH_TEX := "res://src/episode2/assets/woods/tex_woods_branch.png"
 const FERN_TEX := "res://src/episode2/assets/woods/tex_woods_fern.png"
 const ROCK_MODEL := "res://src/episode2/assets/woods/woods_rock.glb"
-const BEAR_ARCHER_MODEL := "res://src/episode2/assets/mine_bear_archer.glb"   # founder's Tripo bear archer (static, bow drawn)
+const BEAR_ARCHER_MODEL := "res://src/episode2/assets/mine_bear_archer.glb"
 const EXIT_KIT_MODEL := "res://src/episode2/assets/mine_lift/mine_lift_kit.glb"
 const EXIT_PLANK_TEX := "res://src/episode2/assets/mine_lift/tex_lift_planks.jpg"
 const EXIT_IRON_TEX := "res://src/episode2/assets/mine_lift/tex_lift_rust_iron.jpg"
 const FOLIAGE_SHADER := "res://src/episode2/art/ep2_foliage_wind.gdshader"
-const GIANT_SPACING := 10.5                          # metres between the old-growth giants (the target's trunks are 1-3 m across)
-## The wood is built in 60 m slices along the trail and the road (each slice its own MultiMeshes with a draw distance), so a
-## 1 km world costs the web build what the old 300 m one did: only the slices near the camera are drawn.
+const GIANT_SPACING := 10.5
 const CHUNK_Z := 60.0
 const FOREST_Z0 := -16.0
 ## The rock hill the adit is cut into (see _build_mine_hut): nothing is planted inside it.
@@ -213,8 +169,6 @@ var _stable_prompt_shown: bool = false
 signal stable_voice_requested(line_id: String, voice_id: String)
 signal stable_captioned(who: String, text: String)
 var _exit_kit: Node3D = null                          # the mine-lift walkway kit, for the mine exit + bridge
-## "golden" = golden hour (founder bear stills 2026-10-10b; Jev 0.54 / microsoft-decision-1 0.58 chose it on the closeness table),
-## "" = the old-growth daylight of the earlier forest target. Set before setup().
 var light_grade: String = "golden"
 var _ground_mat: StandardMaterial3D = null
 var _leaf_mats: Array = []
@@ -252,8 +206,8 @@ var _bull_wait_lock: float = 0.0                     # after a wait he strolls o
 var _bull_pace: float = 0.0
 var _line_idx: Dictionary = {}                       # pool key -> next line (rotates, never the same one twice running)
 var _sneak_arc: PackedFloat32Array = PackedFloat32Array()
-var _cart: Node3D = null                             # the farmer on his donkey cart (founder model), plodding down the desert road
-var _cart_external: bool = false                     # the session owns his continuing town trip after the pass
+var _cart: Node3D = null
+var _cart_external: bool = false
 var _cart_s: float = CART_S0
 var _cart_warned: bool = false
 var _cart_state: int = 0                             # 0 ahead, 1 approached (slowing), 2 greeted, 3 passed
@@ -277,8 +231,6 @@ var _spawned: int = 0
 var _sense_acc: float = 0.0
 var _engine_acc: float = 0.0
 var _step_acc: float = 0.0
-## UNDERGROWTH (founder 2026-11-29): walking through a fern rustles it - louder and further-carrying the faster he goes - and the
-## bears hear it like a footstep (a place to check). The fern shakes where he brushed it.
 const RUSTLE_WALK_M := 6.0                          # a walk through the ferns is heard this far (x the bear's ears)...
 const RUSTLE_RUN_M := 17.0                          # ...a run through them this far
 const RUSTLE_FERN_R := 0.5                          # the dense core of a fern card at scale 1 (forest_kit Fern: 1.4 x 1.2 m)
@@ -351,11 +303,7 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
-	# the town is three steps (geometry, the crowd's street graph, the crowd): this room builds behind the lift ride, one step a frame,
-	# and the single town step was the stall just after the facility doorway (founder 2026-11-01)
 	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
-	# H2: a wood the session builds for a world that already holds the real town (world_backdrop) leaves out its own copy of the town -
-	# 4.4 s of build in four steps (set 2.6 s, crowd 1.0 s, space 0.4 s, cart 0.4 s, measured): a stall in the street he is standing in.
 	if not world_backdrop:
 		steps.append_array([_build_town_set, _build_town_space, _build_town_crowd, _build_cart])
 	var n: int = SCOUTS.size() + ROAD_BEARS.size()
@@ -429,8 +377,6 @@ func _step_ground(z_start: float = -30.0) -> void:
 	_visuals.add_child(dg)
 
 
-## Old-growth daylight (founder target): a bright, pale sky glowing through the canopy, cool green-grey air between the trunks
-## (fog = depth), a warm high sun breaking through in shafts and dapples, deep but readable shade on the floor.
 func _apply_light() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
@@ -468,8 +414,6 @@ func _apply_light() -> void:
 	_sun.light_color = Color(1.0, 0.90, 0.74)
 	_sun.light_energy = 1.7
 	if light_grade == "golden":
-		# GOLDEN HOUR (founder bear stills founder_2026-10-10b/bear_scene_*.jpg): a low warm sun behind the trees, amber haze,
-		# deep cool-green shade - the light the bears are seen in
 		psm.sky_top_color = Color(0.46, 0.52, 0.62)
 		psm.sky_horizon_color = Color(0.92, 0.80, 0.62)
 		psm.ground_horizon_color = Color(0.40, 0.32, 0.22)
@@ -487,15 +431,11 @@ func _apply_light() -> void:
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 
 
-## The trodden trail and the logging road as two smooth ribbons (one mesh each) - the same needle-and-moss floor, darker and
-## browner (a grey gravel slab read as concrete in the old-growth wood). The road follows the quad's own curve exactly.
 func _build_trails() -> void:
 	var dirt: StandardMaterial3D = _tex(FLOOR_TEX, Color(0.58, 0.46, 0.36), 0.45) if ResourceLoader.exists(FLOOR_TEX) else _tex(GRAVEL_TEX, Color(0.34, 0.27, 0.20), 0.5)
 	dirt.uv1_world_triplanar = true
 	var trail_mi := _ribbon(_smooth(SNEAK_TRAIL, 1.5), 2.2, dirt, 0.021)
 	trail_mi.name = "SneakTrail"
-	# Founder 2026-11-22: the quad road to town read BLACK (needle-floor texture under a dark tint, lit by the desert sun) while the
-	# road back to the stables is brown dust. One road, one look: the same dirt-road material as Ep2LakeRoad's town-return road.
 	var road_mi := Ep2LakeRoad.ribbon(_visuals, _ride_pts, 4.6, Ep2LakeRoad.dirt_road_material(), 0.02)
 	road_mi.name = "LoggingRoad"
 	var spawn_pad := _box(Vector3(6.0, 0.04, 6.0), Vector3(0.0, 0.02, 2.0), dirt)
@@ -601,10 +541,10 @@ func _load_forest_kit() -> void:
 		_bark_mat.albedo_texture = load(BARK_TEX)
 		_bark_mat.uv1_triplanar = true
 		_bark_mat.uv1_world_triplanar = true
-		_bark_mat.uv1_scale = Vector3(0.42, 0.36, 0.42)          # ~2.4 m round, ~2.8 m tall per tile (0.22 stretched it into stripes - Astra pass 1)
+		_bark_mat.uv1_scale = Vector3(0.42, 0.36, 0.42)
 	if ResourceLoader.exists(BARK_NORMAL):
 		_bark_mat.normal_enabled = true
-		_bark_mat.normal_texture = load(BARK_NORMAL)                 # bark relief (decision models' top pick, 2026-10-10: "trunks")
+		_bark_mat.normal_texture = load(BARK_NORMAL)
 		_bark_mat.normal_scale = 1.4
 	_crown_mat = _foliage_mat(BRANCH_TEX, Color(1.05, 1.15, 0.98), 0.55, 1.0, 40.0, 0.05)
 	_fern_mat = _foliage_mat(FERN_TEX, Color(0.85, 0.95, 0.80), 0.06, 1.6, 1.0, 0.015)
@@ -631,9 +571,6 @@ func _forest_blocked(p: Vector2, margin: float, trees: bool = true, segs: Array 
 		return true
 	if p.distance_to(Vector2(QUAD_POS.x, QUAD_POS.z)) < 6.0 or p.y > FOREST_END_Z:
 		return true
-	# Inside the rock hill around the adit (_build_mine_hut: |x| < 9.1, z -12..2.6) nothing grows. In this room it was buried in rock;
-	# in the lift's surface vista, which has no hill and no floor behind the mouth, it hung over the open shaft - the fern the founder
-	# saw floating while the cage rose (2026-11-29). The same rule on both sides keeps the vista and the wood placement-identical.
 	if absf(p.x) < HILL_HALF_X and p.y < HILL_FACE_Z and p.y > -14.0:
 		return true
 	if trees:
@@ -673,10 +610,6 @@ func _chunk_x_span(z0: float, z1: float) -> Vector2:
 	return Vector2(lo - FOREST_HALF_W, hi + FOREST_HALF_W)
 
 
-## THE OLD-GROWTH WOOD (founder target), one 60 m slice: giant conifers 34-48 m tall and 1.4-2.8 m across with root flares and real
-## bark, their crowns of drooping fir-branch cards high overhead swaying in the wind; young firs between them; a fern understorey;
-## fallen snags and mossy rocks on a needle-and-moss floor. Every layer of a slice is one MultiMesh with a draw distance.
-## The grids are global (anchored at the old origins), so the wood by the mine is the one the founder approved.
 func _build_forest_chunk(ci: int) -> void:
 	if not _kit_meshes.has("Trunk") or not _kit_meshes.has("Crown"):
 		if ci == 0:
@@ -768,10 +701,6 @@ func _build_forest_chunk(ci: int) -> void:
 		mm_c.name = "ForestCrowns_%d" % ci
 
 
-## A fallen snag or a rock, measured from its mesh (forest_kit Snag: 6 m along local X, 1.1 m thick, 1 m high; woods_rock: 1.8 m
-## across, 1.2 m high), refused when its real footprint would cut into the quad road or the sneak trail - the old rule tested only
-## the centre against the trail's control points, so a 10 m snag could lie across the road and the quad drove through it (founder
-## 2026-11-29). Accepted ones are solid for Lil Blunt (Ep2GroundObstacles): he cannot walk through, he can jump onto or over.
 func _place_obstacle(xf: Transform3D, is_log: bool) -> bool:
 	var o := Vector2(xf.origin.x, xf.origin.z)
 	var top: float = xf.origin.y + (1.0 if is_log else 1.2) * xf.basis.get_scale().y
@@ -914,7 +843,6 @@ func _build_sun_shafts() -> void:
 		mm.name = "SunShafts"
 
 
-## The old primitive wood (cylinders and cones): kept only as the fallback if the forest kit is missing.
 func _build_forest_primitive() -> void:
 	var bark: StandardMaterial3D = _plain(Color(0.26, 0.18, 0.12), 0.95)
 	var xf_trunk: Array = []
@@ -970,10 +898,6 @@ func _multi(mesh: Mesh, xforms: Array, mat: Material, draw_dist: float = 0.0) ->
 
 ## The mine's surface mouth behind the spawn: a rocky mound with a plank door - the lift they just came up.
 func _build_mine_hut() -> void:
-	# THE MINE EXIT (founder reference founder_2026-10-10b/exiting_outside_mine_bull.jpg, "Head out into the woods"): Lil Blunt
-	# starts INSIDE a timbered adit and looks out through its frame onto a plank bridge with rope rails that runs into the
-	# old-growth wood, Inferno waiting on the boards. Built from the mine-lift walkway kit (tools/ep2_blender/build_lift_kit.py)
-	# so the lift's top walkway and this exit are the same carpentry.
 	var rock: StandardMaterial3D = _tex(ROCK_TEX, Color(0.40, 0.36, 0.31), 0.22)
 	var timber: StandardMaterial3D = _tex(TIMBER_TEX, Color(0.56, 0.42, 0.30), 0.6)
 	_box(Vector3(14.0, 7.0, 6.0), Vector3(0.0, 3.5, -9.0), rock)
@@ -1398,8 +1322,6 @@ func _on_setup() -> void:
 		_bull.facing = float(handoff.get("surface_bull_facing", 0.0))
 		_bull.rotation.y = _bull.facing
 	_engine = _loop_player(QUAD_LOOP, -7.0)
-	# life in the wood: birds on random flights (some swooping between the trunks), flocks flushing, and the ElevenLabs
-	# soundscape (ambience bed, canopy wind gusts, 3D bird calls) - founder 2026-10-10
 	_build_wildlife()
 	_wildlife.start_ambience()
 	if _hud:
@@ -1422,10 +1344,6 @@ func _on_setup() -> void:
 			_bull.anim.seek(float(handoff.get("surface_bull_walk_time", 0.0)), true)
 
 
-## H2 (FIX THE SHIT 3, founder 2026-12-12: "the world is one world and the path to the forest where Lil Blunt came from with Inferno must
-## still be accessible and visible after Lil Blunt mounts"). A wood the session built because the world had none (Continue into the town,
-## the dude preset): his story here is over, so it is the wood he walked out of - no Inferno, no opening scene, no ambience until he is
-## in it (Ep2WorldRoutes.travel). It runs as a revisit from the moment it is parked.
 var world_backdrop: bool = false
 
 
@@ -1466,9 +1384,6 @@ func _on_beat_entered(b: int) -> void:
 			_bull.stop()
 			if _hud:
 				_hud.objective = ""
-			# motion fix T6 (2026-11-21): he takes the camouflage net's edge in his LEFT fist (the right is sculpted into his flask pouch and
-			# tears when lifted) and drags it back; each clump comes away only when the pull reaches it, spreading from his hand through the
-			# net - not ninety pieces leaping off on their own the moment he lifts a hand.
 			_start_show([
 				{"do": "walk", "to": QUAD_POS + NET_STAND, "speed": 2.2},
 				{"do": "face", "at": QUAD_POS + NET_GRAB},
@@ -1482,8 +1397,6 @@ func _on_beat_entered(b: int) -> void:
 				{"do": "call", "fn": func() -> void: _begin_carry_line("vo_lb_quad_ok")}], true)
 			look_toward(QUAD_POS + Vector3(0.0, 1.3, 0.0), 2.2)
 		Beat.MOUNT:
-			# no blink (founder 2026-10-13 "the transitions are not smooth"): his eye climbs onto the back seat while Inferno
-			# swings onto the saddle, in one continuous move
 			_start_show([
 				{"do": "call", "fn": _approach_quad},
 				{"do": "until", "pred": func() -> bool: return not is_gliding() and not _bull.is_walking() and _hold <= 0.0,
@@ -1507,7 +1420,6 @@ func _show_finished() -> void:
 			_dropoff_done = true
 			if _hud:
 				_hud.objective = "Go to the CERTIFICATES office. Ask about a Miner's License."
-
 
 
 ## The net's edge on his side (QUAD_POS-relative) and where he stands to take it; the pull drags it back toward him.
@@ -1647,11 +1559,9 @@ func _seat_riders() -> void:
 	_bull.facing = _quad_yaw
 	_bull.rotation.y = _quad_yaw
 	if _quad_modelled:
-		if BULL_GRIPS_IK:      # off: arm IK + spine lean tore his sculpted elbow and torso (founder 2026-10-11: "elbow partially invisible"); the seated clip keeps his arms
+		if BULL_GRIPS_IK:
 			_bull.reach("Left", base + f * GRIP_F - r * GRIP_X + Vector3(0.0, GRIP_U, 0.0), 0.5, BULL_LEAN)
 			_bull.reach("Right", base + f * GRIP_F + r * GRIP_X + Vector3(0.0, GRIP_U, 0.0), 0.5, BULL_LEAN)
-		# B2 2026-12-01: both palms on the handlebar grips the whole ride (the quad's transform carries steering and sway). The old
-		# BULL_GRIPS_IK reach tore the sculpted Bull's elbow; the founder's new Inferno (2026-11-23) bends cleanly.
 		Ep2TownQuad.hands_on_bars(_bull, _quad)
 		eye_height = BACK_EYE
 	_player_pos = _seat_position()
@@ -1668,7 +1578,6 @@ func _bull_mount() -> void:
 	if _bull.anim != null and _bull.anim.has_animation(BULL_SIT_CLIP):
 		_bull.play(BULL_SIT_CLIP, 0.0, 0.0)
 		_bull.anim.seek(Ep2TownQuad.sit_at(quad_posture), true)       # M1: the fold while bears hold the road
-	# founder 2026-12-01: he sits down with the Winchester in both hands, takes the bars and puts it in its fender boot (Ep2BullHero)
 	Ep2TownQuad.hands_on_bars(_bull, _quad)
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
@@ -1814,10 +1723,6 @@ func _tick(delta: float) -> void:
 			_tick_dropoff(delta)
 
 
-## Inferno the grown-up (founder 2026-10-14: "mechanical ... repeats walk soft and follow me ... if Lil Blunt goes on ahead he should acknowledge it
-## as an adult and not wait for him to come back"). He walks the trail at his own pace. Lil Blunt scouting AHEAD: one easy word now and then and he
-## carries on. Lil Blunt LAGGING: he stops, looks back, waits a few seconds, then strolls on slowly (never rigid). Unprompted lines are rare, random
-## and rotate through a pool (skill ep2-bull-companion-pacing).
 func _tick_sneak(delta: float) -> void:
 	_bull_chat_cd = maxf(0.0, _bull_chat_cd - delta)
 	_bull_wait_lock = maxf(0.0, _bull_wait_lock - delta)
@@ -1842,9 +1747,6 @@ func _tick_sneak(delta: float) -> void:
 			_bull.face_point(_player_pos)
 			_bull_chat(BULL_WAIT, 12.0, 20.0)
 		else:
-			# Lil Blunt has caught up. `at_end` starts 1.6 m short of the last trail point and the wait above STOPS him there, so the
-			# arrival check below (within 0.35 m of the point) could never pass again: he stood and stared for good and the quad
-			# could not be mounted (a delayed arrival, mobile sprint 2026-11-10). The reveal walks him to the quad from wherever he is.
 			_bull_wait_t = 0.0
 			_bull_waiting = false
 			_advance_to(Beat.REVEAL)
@@ -2178,8 +2080,6 @@ func _tick_bull_defence(delta: float) -> void:
 	if _bull == null:
 		return
 	_bull_fire_cd = maxf(0.0, _bull_fire_cd - delta)
-	# "if he sees Lil Blunt struggling" (founder 2026-10-14): hurt, or a hostile bear closing on HIM - then Inferno does not wait for a bear to be
-	# coming at himself: he covers Lil Blunt, fires faster and straighter, and steps in for a clear line.
 	var threat: Ep2BearBrain = null
 	var best: float = 40.0
 	var near_player: bool = false
@@ -2236,14 +2136,6 @@ func _tick_bull_defence(delta: float) -> void:
 		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
-## Inferno on the quad covers Lil Blunt too (the road fight): when a bear is on the quad, or he is hurt, he lets off a round from the saddle.
-## Not a turret - one round every couple of seconds, and only when it matters.
-## Founder 2026-12-01: "one hand should aim and fire while he rides ... or where reasonable both hands can hold the rifle and fire ... the
-## quad bike slows down slightly until he grabs the handle again". He draws the Winchester from its boot on the right front fender
-## (Ep2BullHero.ride_shoot) and the round goes off only once the rifle is in his hand(s) and on the bear. One-handed by default (he keeps
-## driving); both hands for a far bear on a straight, or one off his left side that his right arm cannot swing across to - and then the
-## quad eases off (_tick_ride, RIDE_HANDS_OFF_EASE) until his left hand is back on the bar. A bear outside both arcs (behind him on the
-## left) is not shot at.
 const RIDE_TWO_HAND_RANGE := 11.0          # a bear further than this, on a straight, gets an aimed two-handed shot
 const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth with no hand on the bars ("slows down slightly")
 var _ride_bear: Ep2BearBrain = null
@@ -2294,7 +2186,7 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		_ride_bear = best
 		_ride_chance = (0.8 if two else (0.6 if hurt else 0.45))           # an aimed two-handed shot hits more often
 	else:
-		_bull_fire_at(best, 0.72 if hurt else 0.5)                        # a stripped build (box quad, no bars): the old instant round
+		_bull_fire_at(best, 0.72 if hurt else 0.5)
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
 	_bull_ride_shots += 1
 	if _health <= 1 and _bark_cd <= 0.0 and _hold <= 0.0:
@@ -2421,7 +2313,6 @@ func _tick_ride(delta: float) -> void:
 		_engine.pitch_scale = 0.85 + 0.35 * clampf(_ride_speed / RIDE_SPEED, 0.0, 1.0)
 	# out of the pines the light warms into gold-rush country (graded by distance, never a cut)
 	_grade_desert(_quad.position.z)
-	# Out of the trees, not as they thin (founder 2026-10-27: it "changes too soon"): the last pines stand at FOREST_END_Z.
 	if not _town_music_started and _quad.position.z >= FOREST_END_Z + TOWN_MUSIC_AFTER_TREES:
 		_town_music_started = true
 		var am: Node = get_node_or_null("/root/AudioManager")
@@ -2594,7 +2485,7 @@ func _on_player_shot() -> void:
 		var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
 		var origin: Vector3 = _vm.rifle.get_node("Nock").global_position
 		var direction: Vector3 = (eye + _fire_dir() * 50.0 - origin).normalized()
-		var arrow: Node3D = Ep2BowView.player_arrow()            # the founder's arrow where the streamed bow is mounted, else the bear arrow
+		var arrow: Node3D = Ep2BowView.player_arrow()
 		_visuals.add_child(arrow)
 		arrow.global_position = origin
 		_player_arrows.append({"node": arrow, "pos": origin, "v": direction * 38.0, "t": 0.0})
@@ -2624,7 +2515,6 @@ func _on_player_shot() -> void:
 				_sfx3d("donkey_cry", eye + dir * donkey_t, -2.0, 0.78, 50.0)
 			_noise(_player_pos, SHOT_HEARING, "shot")
 			return
-	# a songbird on the line takes the round (it no longer passes through); every other bird bursts away from the shot
 	if _wildlife != null:
 		var bird_t: float = _wildlife.ray_distance(eye, dir)
 		if bird_t >= 0.0 and bird_t < bear_t and not _ray_tree_blocked(eye, dir, bird_t, 0.0, 0.0):
@@ -2664,7 +2554,6 @@ func _on_pickaxe_hit() -> void:
 	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
 	var cp: float = cos(_look_pitch)
 	var dir := Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
-	# an arm's-length chop forgives aim a little: the crosshair first, then a small fan round it (founder 2026-11-22: "not effective")
 	var hit_info: Dictionary = {}
 	for off in Ep2Viewmodel.melee_fan():
 		var probe: Vector3 = Vector3(sin(_look_yaw + off.x) * cos(_look_pitch + off.y), sin(_look_pitch + off.y), cos(_look_yaw + off.x) * cos(_look_pitch + off.y))
@@ -2678,7 +2567,7 @@ func _on_pickaxe_hit() -> void:
 		return
 	var was_alive: bool = not hit.is_dead()
 	_bear_blood(hit, hit_info["point"], dir, hit_info["normal"])
-	var killed: bool = hit.take_pick_hit(eye, "player")      # founder 2026-11-22: four landed swings for a bear
+	var killed: bool = hit.take_pick_hit(eye, "player")
 	if was_alive:
 		_bear_hit_tally(killed)
 	if _hud:
@@ -3045,8 +2934,6 @@ func _tick_fail(delta: float) -> void:
 ## (alive, in their routines), arrows, the quad under its leaves, Inferno at the bridge, hearts, ammunition - and play resumes at
 ## the mine exit with one line from Inferno. Nothing before the checkpoint (the lesson, the lava, the lift) is replayed.
 func _retry_from_surface() -> void:
-	# Founder 2026-11-29: dying on the quad brings the wood's song back (not Deep Mining 3), takes back the BTC and tallies
-	# earned since the mine exit, and leaves no blood from the failed attempt.
 	_checkpoint_restore()
 	if not _armory_snapshot.is_empty():
 		armory.restore_keep_hands(_armory_snapshot)     # H6: his rounds come back, the gun in his hands stays his
@@ -3197,8 +3084,6 @@ static func _bridge_lane(from: Vector2, to: Vector2) -> Vector2:
 	return Vector2(clampf(to.x, -BULL_BRIDGE_LANE, BULL_BRIDGE_LANE), EXIT_BRIDGE_END_Z + 0.9)
 
 
-# --- the farmer and his donkey (founder 2026-10-14: "on the road they should drive past the man on the cart with the donkey - slow down, pass him and wave") ---
-
 func _build_cart() -> void:
 	var holder := Ep2RoadCart.new()
 	_visuals.add_child(holder)
@@ -3257,17 +3142,10 @@ func get_cart_state() -> int: return _cart_state
 func get_cart_node() -> Node3D: return _cart
 
 
-# --- out of the woods: the desert, the town, the drop-off (founder lock 2026-10-14) ------------------------------------------
-
-## Logan's Lake on the horizon (founder 2026-11-01 "Guns Buff" §6B): its far stand-in at the lake road's real end, east of the forest
-## exit - basin, water, a ring of pines and Logan's camp smoke rising over the forest edge.
 func _build_lake_glimpse() -> void:
 	Ep2LakeGlimpse.build(_visuals)
 
 
-## R2 (founder 2026-12-17): the Holsteins are already grazing on their patch of grass by the hay, west of the road past Dude's ranch,
-## while Inferno drives Lil Blunt into town - the same two cows the town room has (Ep2UfoAbduction, same places), so it is clear they
-## were always there before the UFO. This copy only grazes: the town's copy plays the abduction (and this one then drops her).
 var _grazing_cows: Ep2UfoAbduction = null
 
 
@@ -3293,9 +3171,6 @@ func _build_town() -> void:
 
 
 func _build_town_set() -> void:
-	# Founder 2026-11-04: "This bug where Lil Blunt walks to the office to make things appear". He stands in THIS copy of the town from the
-	# drop-off until Inferno has ridden out of sight, so its rooms have to be the real rooms: furniture, lamps, the license wall and the two
-	# men at their marks, already there through the open door (skill ep2-interior-visible-on-approach).
 	_town_col = Ep2GoldTown.build(_visuals, true)
 	GoldTownChamber.build_license_wall(_visuals)
 	GoldTownChamber.build_office_stand_ins(_visuals)
@@ -3308,8 +3183,6 @@ func _build_town_set() -> void:
 		if actor != null: _protected_trace._add_cast(row[0], actor, "story", actor.height_m)
 
 
-# It is THEIR town (founder 2026-10-22): the people are out in the street before Lil Blunt arrives, not spawned
-# after the drop-off. Their whole state is handed to the town chamber at the cut (get_handoff -> "town_people").
 func _build_town_space() -> void:
 	_people = Ep2TownPeople.new()
 	_people.configure_space(_town_col)
@@ -3403,9 +3276,6 @@ func _grade_desert(z: float) -> void:
 	Ep2GoldTown.apply_desert_grade(_env_node.environment, _sun, k)
 
 
-## THE DROP-OFF (founder 2026-10-14): in the main street Bull tells him about his blonde lady friend (a grin, nothing shown), sends him to
-## the certificate office and says he'll meet him at the bar; Lil Blunt hops off (his eye glides down, no cut) and Bull rides off on
-## the quad down the street and away. Then the town chamber takes over in one invisible cut.
 func _begin_dropoff() -> void:
 	_riding = false
 	_grade_desert(Ep2GoldTown.TOWN_Z)
@@ -3429,7 +3299,6 @@ func _begin_dropoff() -> void:
 ## Bull opens the throttle and rides away up the street, round the church and off - the engine fading with the distance.
 func _bull_ride_off() -> void:
 	var start: Vector3 = _quad.position
-	# New Fixes C5: Ep2TownBridge's road - round the Reserve and the church, over the bridge to Blondie's (it used to cut the Reserve)
 	_rideoff = {"pts": [start] + Ep2TownBridge.ROAD_OUT, "s": 0.0, "v": 0.0}
 	_sfx("ep2_quad_start")
 
@@ -3468,10 +3337,6 @@ func _tick_dropoff(delta: float) -> void:
 				_bull.visible = false
 				if _engine:
 					_engine.stop()
-	# he is out of sight and the town is built: hand over to the town chamber (one cut, same street). R3 (founder 2026-12-17, "Why is
-	# the Sheriff delayed again!!!!!"): this room's office holds stand-ins who cannot greet; Bull took ~11 s to get 110 m away, and
-	# Lil Blunt reaches the office door in ~4 s - so walking straight there he stood in front of a mute Sheriff until the cut. Now
-	# the cut also happens as he heads for the office, and the town room carries Bull's ride-off on from where the quad is.
 	if _dropoff_done and (_quad == null or not _quad.visible or heading_for_office()) and _handoff_ok() and not _resolved:
 		_resolve({"next_chamber": "gold_town"})
 

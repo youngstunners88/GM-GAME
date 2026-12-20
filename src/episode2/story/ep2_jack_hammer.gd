@@ -1,29 +1,17 @@
 class_name Ep2JackHammer
 extends RefCounted
-## JACK HAMMER (Jackson Mccree): the Episode 2 main antagonist's first thread - bounty -> horse -> auction (founder lock 2026-10-21,
-## design/ep2/jack_hammer/PROMPT_EPISODE2_JACK_HAMMER_BOUNTY_HORSE_AUCTION.md; skills ep2-jack-hammer-narrative, ep2-jack-hammer-dialogue).
-##
-## SINGLE SOURCE of the identity, the locked facts and every line of the thread. Rooms, HUD, voice passes and tests read it; nobody retypes a line.
-## Dialogue is timed text for now (no voice key on this box); `id` is the future voice file key (`vo_<id>`). Spoken lines say "coin", never "Bitcoin" /
-## "crypto" / tickers (the town's word; the tender shows on the panel). No whitepaper numbers, no yields, no addresses, no horse-as-protocol mechanic.
 
 const STREET_NAME := "Jack Hammer"
 const OFFICIAL_NAME := "Jackson Mccree"
 const BOUNTY_CURRENCY := "XAUt"                     # gold XAUt: the lock's own word; never a new token name, never a soft currency
 const HORSE_PRICE_BTC := 0.5                        # half a Bitcoin of Episode 1 crypto
 const HORSE_TENDER := "btc"
-## FOUNDER RULING 2026-10-21: one BTC coin face is one Bitcoin. The purse holds whole faces, so the stable takes ONE face and hands half a Bitcoin back as change.
 const BTC_FACE_VALUE := 1.0
 const HORSE_FACES_PAID := 1
 const HORSE_CHANGE_BTC := 0.5                       # BTC_FACE_VALUE * HORSE_FACES_PAID - HORSE_PRICE_BTC
-## FOUNDER RULING 2026-10-21: the auction is a SECOND SETTLEMENT in the next town (not an event hall): the trail ends at its edge. No full open world: a short trail + a bounded settlement.
 const AUCTION_PLACE := "next_town"
-## FOUNDER RULING 2026-10-21: mean, with an eye patch. Since 2026-10-27 the shipped model is the founder's OWN Jack Hammer (Drive
-## "Jack+Hammer.glb", Ep2Extras.JACK_HAMMER, 1.92 m), which wears no patch - his model is his call; EYE_PATCH_EYE records the 10-21 ruling.
 const HEIGHT_M := 1.92
 const EYE_PATCH_EYE := "left"                       # his left eye is covered; the right one is the cold one
-## The auction's people (founder 2026-10-27: "Renegade the charismatic auctioneer. He hosts the auction"; "Jack Hammer. He will be at the
-## auction"): both are the founder's own streamed models; the auction settlement places them from this list.
 const AUCTION_CAST: Array = [
 	{"id": "renegade", "who": "RENEGADE", "role": "host", "model": "res://src/episode2/extras/folk/renegade.glb", "height_m": 1.82},
 	{"id": "jack_hammer", "who": "JACK HAMMER", "role": "bidder", "model": "res://src/episode2/extras/people/jack_hammer.glb", "height_m": 1.92},

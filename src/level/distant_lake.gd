@@ -1,9 +1,5 @@
 class_name DistantLake
 extends ParallaxLayer
-## Far-distance lake behind the GoldMine rail line — still water under the
-## horizon with drifting sun-glint. Sits on ParallaxBackground layer -17 at
-## 0.10x (farther than the train at -15/0.18x), screen-pinned vertically.
-## All art is code-drawn and re-drawn every frame for the shimmer; no textures.
 
 @export var span: float = 3200.0
 @export var shore_y: float = 452.0

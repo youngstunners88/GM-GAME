@@ -1,27 +1,9 @@
 extends CanvasLayer
-## F3 truth overlay (merged 2026-08-26 residual, Phase 1). Toggle with F3 (also
-## '?debug=1' on web forces it on at boot). Shows the live player + boss state so
-## a founder screenshot during a freeze or a "boss parked" moment is hard
-## evidence of the actual flags — injected BEFORE trusting any logic claim.
-##
-## Read-only: it never touches game state, only reports it. Off by default so it
-## never covers normal play.
-##
-## HARNESS BEACON (2026-10-23, scripts/lib/pw.mjs + scripts/mobile-transition-probe.mjs): while the overlay is on
-## (?debug=1, F3, or '?debug=beacon' = beacon WITHOUT the on-screen label, so screenshots stay clean) the overlay also
-##   * adds SCENE / TOUCH / FRAME / MEM lines to the label, and
-##   * posts a SCALAR JSON object about 4 times a second to the embedding page: {type:"gm", value:{...}}, which a
-##     Playwright init script stores in window.__gm - so a probe asserts on data, not on pixels. Same fixed-template
-##     window.parent.postMessage(JSON.stringify(...)) form as state_machine.gd (sentinel INJ-003 safe; a no-op off web
-##     and for cross-origin embeds, e.g. the itch iframe, which also never has ?debug).
-##   * answers an ON-DEMAND request for the list of visible text nodes (window.__gmWordsReq is bumped by the page);
-##     the tree is only walked when asked, so the 4 Hz beacon stays cheap and does not perturb frame times.
 
 var _label: Label
 var _on: bool = false           # label + beacon (?debug=1 / F3)
 var _beacon_only: bool = false  # ?debug=beacon: beacon + verbose logging, no label
 
-## Founder playtest presets (Ep2Playtest), loaded only when asked for: the title screen never loads Episode 2 code.
 const PLAYTEST := "res://src/episode2/session/ep2_playtest.gd"
 ## The presets, in the order of the on-screen row: [name for Ep2Playtest.warp, button text, key (with the overlay on)].
 const PLAYTEST_ROW: Array = [["dude", "DUDE'S STABLES", KEY_F8], ["auction", "AUCTION", KEY_F9], ["day88_ridge", "DAY-88 RIDGE", KEY_F2]]
@@ -62,7 +44,6 @@ func _ready() -> void:
 	add_child(_label)
 	_label.visible = false
 	_build_playtest_row()
-	# Web: allow ?debug=1 to force the overlay on for a founder capture session.
 	if OS.has_feature("web"):
 		var q: String = str(JavaScriptBridge.eval(
 			"new URLSearchParams(window.location.search).get('debug') || ''", true))
@@ -73,7 +54,7 @@ func _ready() -> void:
 			_beacon_only = true
 		var asked: String = str(JavaScriptBridge.eval("new URLSearchParams(window.location.search).get('playtest') || ''", true))
 		if PLAYTEST_ROW.any(func(row: Array) -> bool: return row[0] == asked):
-			_warp.call_deferred(asked)      # ?playtest=dude | auction | day88_ridge: founder preset, straight into Episode 2
+			_warp.call_deferred(asked)
 	_frame_ms.resize(FRAME_RING)
 	# Synchronous console marks for the probe's timeline. The StateMachine postMessage beacon is queued as a browser task,
 	# so under a main-thread stall its page timestamp is LATE (exactly when it matters); a console line is stamped when it
@@ -100,7 +81,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		_label.visible = _on
 		_row.visible = _on
 	elif k != null and k.pressed and not k.echo and _on:
-		# F3 then F8 / F9 / F2: the founder playtest presets (works on the itch page, whose query never reaches the game)
 		for row in PLAYTEST_ROW:
 			if k.keycode == row[2]:
 				_warp(str(row[0]))

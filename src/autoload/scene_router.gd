@@ -6,12 +6,6 @@ extends Node
 
 signal load_progress(progress: float)
 signal load_finished(scene_path: String)
-## Emitted when the incoming scene is fully REVEALED: the wipe-in / fade-in that
-## follows a load_scene() has finished (immediately, for a transition with no
-## cover). A scene that must not start its action under a half-covered screen
-## (Blaze Rush's armed start) waits for this; it never fires for a load that a
-## newer load_scene() superseded. Callers of _play_in_transition do NOT await it,
-## so _abort_load keeps its order (reveal started, THEN recover_from_transition).
 signal revealed
 
 enum Transition { INSTANT, FADE, SLIDE, SMOKE, DIAMOND, GOLD }
@@ -62,13 +56,6 @@ func _recover_episode2_entry() -> void:
         print("[EP2] recovering password handoff")
         load_scene(GameManager.EPISODE2_SCENE)
 
-## Which wipe pattern matches a campaign realm's own palette. Shared by every
-## Blaze Rush entry/exit so the dissolve never clashes with the scene it's
-## covering (founder, 2026-09-17: the SMOKE pattern's green/purple tint,
-## hardcoded for all three realms, flashed over the cyan Crystal Caverns and
-## the amber Gold Rush canyon alike — read as a stray green/purple blemish
-## rather than a themed transition). L1 is the actual Smoke Realm, so SMOKE
-## is correct there, not a fallback.
 static func blaze_transition_for_level(level_index: int) -> Transition:
     match level_index:
         2:
@@ -78,10 +65,6 @@ static func blaze_transition_for_level(level_index: int) -> Transition:
         _:
             return Transition.SMOKE
 
-## How long a Blaze Rush wipe lasts (0.30 s each way instead of 0.45 s: the secret
-## mode is the FAST one and a phone player is in a short-session loop). Pass it as
-## load_scene()'s third argument NEXT TO blaze_transition_for_level(); nothing else
-## shortens a wipe.
 static func blaze_wipe_seconds() -> float:
     return BLAZE_WIPE_SECONDS
 
@@ -96,39 +79,10 @@ func load_scene(path: String, transition_type: Transition = Transition.FADE, wip
         push_warning("SceneRouter: load already in progress for %s" % _loading_path)
         return
 
-    # EPISODE 2 is staged by the TransitionDirector, never by a plain fade: the menu button and the ?ep2=1 boot used to
-    # fade to black, then compile ep2_entry + six chambers in ONE frame and start the fade-in on top of the first-draw
-    # stall (black, a freeze, a pop). The director gives it a dp-sized wordless card, a budgeted warm-up, a settle and a
-    # reveal, exactly like the boss-3 hand-off. Diverted BEFORE _loading_path is set, so this guard can never be left set.
     if _divert_to_director(path):
         return
 
-    # ALWAYS restore real time BEFORE a transition.
-    #
-    # Founder, 2026-08-23 (2nd occurrence): "After big mode on Stage 3 the game
-    # is completely frozen while the music continues." Root cause (measured):
-    # the hitstop juice in player.gd::_hitstop and axe.gd::_boss_hitstop sets the
-    # GLOBAL `Engine.time_scale = 0.05`, then `await`s a short timer and only
-    # restores 1.0 on the line AFTER the await. On Stage 3 any boss touch is
-    # `GameManager.boss_contact_restart()`, which reloads the level THROUGH this
-    # function — so if a hit lands (hitstop starts) and contact fires within the
-    # same ~0.06s window, the player/axe node is freed mid-await, its restore
-    # line never runs, and `Engine.time_scale` is left pinned at 0.05. It is a
-    # global on the Engine, so it SURVIVES the reload: the fresh scene then runs
-    # physics/_process at 5% while the audio server (unaffected) plays on —
-    # exactly "frozen, but the music continues". blaze_rush.gd already had to
-    # defend its own timers against "a stuck Engine.time_scale"; this is the
-    # root cause it was working around.
-    #
-    # Every transition, respawn and boss-restart passes through here, so
-    # resetting at the top makes a stranded hitstop self-heal on the next load
-    # and never persist into a new scene. It also stops the fade timer below
-    # (NOT ignore_time_scale) from running at 5% and stretching 0.3s into 6s.
     Engine.time_scale = 1.0
-    # And clear any stranded pause for the same reason (a modal panel freed by a
-    # mid-open reload would otherwise leave the tree paused). change_state below
-    # already sets paused=false for TRANSITIONING, but making it explicit here
-    # documents the invariant: NO global sim state survives a transition.
     get_tree().paused = false
 
     StateMachine.change_state(StateMachine.State.TRANSITIONING)
@@ -197,9 +151,6 @@ func _divert_to_director(path: String) -> bool:
     TransitionDirector.go(path)
     return true
 
-## A load failed and the scene did NOT change: lift the fade overlay and put
-## the StateMachine back where it was, otherwise the session soft-locks in
-## TRANSITIONING with the player frozen and no recovery UI.
 func _abort_load() -> void:
     _loading_path = ""
     set_process(false)

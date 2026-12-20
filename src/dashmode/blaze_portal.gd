@@ -1,8 +1,4 @@
 extends Area2D
-## Blaze Portal — hidden Geometry-Dash-style secret entrance.
-## Locked until the player's accumulated score crosses `unlock_threshold`;
-## then it brightens, pulses, and entering launches the Blaze Rush run
-## for `level_index`. Shows a ✓ ring once that run has been completed.
 
 @export var unlock_threshold: int = 1500
 @export var level_index: int = 1
@@ -26,9 +22,6 @@ var _hint: Label
 var _pulse_tween: Tween
 
 func _ready() -> void:
-	# One Blaze Rush run per stage — same rule the founder gave for the Smoke
-	# Lounge diamond. The portal is removed, not merely disabled, so it cannot
-	# be re-entered by accident mid-chase.
 	if GameManager.is_side_entrance_used("blaze", level_index):
 		queue_free()
 		return
@@ -68,10 +61,6 @@ func _setup_visual() -> void:
 	_hint.custom_minimum_size = Vector2(104, 0)
 	_hint.add_theme_font_size_override("font_size", HINT_FONT_PX)
 	if TouchUi.is_touch():
-		# 12 px is 6.5 dp tall on a phone: unreadable. Size the hint in dp (the
-		# camera of a platformer stage is unzoomed, so canvas units are world
-		# units), and widen + raise the label so the bigger text stays centred
-		# over the ring instead of growing off to the right.
 		var px: int = touch_hint_font_px(TouchUi.metrics().dp)
 		_hint.add_theme_font_size_override("font_size", px)
 		_hint.custom_minimum_size = Vector2(TOUCH_HINT_WIDTH, 0)
@@ -124,10 +113,6 @@ func _on_body_entered(body: Node2D) -> void:
 		"position": global_position,
 		"level_index": level_index,
 	}
-	# The level's on-screen controls dissolve with the dive wipe instead of snapping off:
-	# load_scene() moves the StateMachine to TRANSITIONING, which hides the touch layer, and
-	# this asks the manager to fade THAT one hide (0.12 s, controls inert meanwhile). Only
-	# when the controls are actually up - on a desktop nothing is shown and nothing is armed.
 	if MobileLayoutManager.controls_visible:
 		MobileLayoutManager.request_fade_hide()
 	# Match the wipe to THIS realm's palette, not a blanket green/purple smoke

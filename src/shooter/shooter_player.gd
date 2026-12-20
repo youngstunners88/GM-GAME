@@ -1,18 +1,4 @@
 extends CharacterBody2D
-## Shooter-mode Lil Blunt (v1.2 prototype).
-##
-## WHY THIS IS NOT "the platformer with a gun" (GDD pillar 1):
-##  - Aim is DECOUPLED from movement: the arm/muzzle tracks the mouse, so you
-##    strafe one way while firing the other. That single change is most of the
-##    genre difference.
-##  - Firing has weight: fire-rate cooldown, muzzle flash, recoil impulse,
-##    screen shake — you commit to a shot instead of spamming.
-##  - COVER is the verb: DOWN inside a crate's zone ducks you; while ducked the
-##    crate eats the bolts and the drone loses line of sight. Peek-fire (ATTACK)
-##    stands you up for a beat, then re-ducks.
-##
-## Deliberately standalone (composes only autoloads + LilBluntVisual) so the
-## v1.0 platformer player is untouched — roadmap anti-pattern rule.
 
 @export var move_speed: float = 250.0
 @export var accel: float = 2200.0

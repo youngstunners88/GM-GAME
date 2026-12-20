@@ -1,20 +1,6 @@
 class_name RunnerMotion
 extends RefCounted
-## Episode 2 runner — MOTION + EMOTION layer (layer 5 of the ep2-layered-production
-## workflow). Pure logic: given what the sim says is happening, which skeletal clip
-## a character should be in, at what speed, from what offset. No nodes are created
-## here, so every choice is headless-testable (tests/ep2_runner_motion_test.gd).
-##
-## The view owns the AnimationPlayers and calls pick_rider()/pick_archer() each
-## frame, then Anim.want() cross-fades to the answer.
-##
-## Clip timings were MEASURED from the Meshy rigs (bone-speed peaks), not guessed:
-##   Side_Shot trigger 0.86 s · Charged_Axe_Chop impact 2.02 s · Regular_Jump apex
-##   0.80 s · CrouchLookAroundBow head at 65 % height · Archery_Shot release 1.16 s.
-## Re-measure with the probe in .claude/skills/ep2-motion-emotion/SKILL.md after any re-rig.
 
-## RETIRED 2026-09-29: the founder's posed hero replaced the rigged rider (assets in .farm/retired,
-## regenerate with tools/meshy/meshy_rig.py). Kept so the fallback path and clip tables still compile.
 const RIDER_RIG := "res://src/episode2/assets/lil_blunt_rigged.glb"
 const BEAR_RIG := "res://src/episode2/assets/bear_rigged.glb"
 
@@ -25,8 +11,6 @@ const LOOPING := ["Combat_Stance", "CrouchLookAroundBow", "Chair_Sit_Idle_M", "S
 ## clip -> [start offset s, playback speed]. Offsets skip wind-up so the key
 ## moment lands right after the sim event (shot 0.08 s, chop 0.19 s, apex ~0.33 s).
 const RIDER_CLIPS := {
-	# SEATED in the cart, like the founder's "Lil Blunt in the cart" Meshy model
-	# (2026-09-28): Meshy library 33 / 361 / 300 baked onto the existing rig.
 	"idle": ["Chair_Sit_Idle_M", 0.0, 1.0],
 	"zip": ["Rope_Hang_Idle", 0.0, 1.0],
 	"duck": ["Sit_Dodge", 4.6, 1.4],        # dodge low point measured at 5.1 s
@@ -37,9 +21,6 @@ const RIDER_CLIPS := {
 	"swipe": ["Charged_Axe_Chop", 1.6, 2.2],
 	"cheer": ["Sit_Cheer_with_Left_Hand", 0.3, 1.2],
 }
-## NOTE (2026-09-29): the rigged hero plays NO clips. Seated clips hunched him over the cart and standing clips floated him
-## above it ("a creature from a failed lab"); every clip was tried from the game camera. He keeps the founder's bind pose,
-## RunnerArmRest lowers the pickaxe arm, RunnerAimModifier swings the gun arm, hero_pose() adds recoil/lean/hop/hit.
 const BEAR_CLIPS := {
 	"idle": ["Idle", 0.0, 1.0],
 	"aim": ["Archery_Aim_with_Lateral_Scan", 0.0, 1.0],
@@ -76,9 +57,6 @@ static func pick_rider(zipping: bool, ducking: bool, airborne: bool, reloading: 
 		return "jump"
 	if t_hop < HOP_HOLD:
 		return "hop"
-	# No full-body "shoot" clip: RunnerAimModifier points the gun arm at the
-	# reticle on top of the idle, so the body stays square in the cart with the
-	# revolver in one hand and the pickaxe in the other (founder 2026-09-27).
 	if reloading:
 		return "reload"
 	if t_cheer < CHEER_HOLD:
@@ -95,13 +73,6 @@ static func pick_archer(alive: bool, to_release: float, ahead: float) -> String:
 		return "aim"
 	return "idle"
 
-## PROCEDURAL body language for the founder's POSED hero (lil_blunt_hero.glb: pickaxe
-## raised, golden revolver aimed — both baked into the mesh, so a skeletal clip would
-## deform them; founder 2026-09-29: "he doesn't even have his golden revolver nor his
-## pick axe"). Returns {"pitch": rad forward-lean about the rider's feet (+ = forward),
-## "sink": metres down into the cart, "squash": vertical scale, "bob": metres}.
-## Every term is a short decaying/bell impulse from the event timers, so it is pure,
-## deterministic and headless-testable.
 static func hero_pose(t_hit: float, t_shot: float, t_swipe: float, t_hop: float, t_cheer: float,
 		ducking: bool, reloading: bool, airborne: bool, speed: float, time: float, panic: float = 0.0) -> Dictionary:
 	var pitch: float = 0.0
@@ -113,8 +84,6 @@ static func hero_pose(t_hit: float, t_shot: float, t_swipe: float, t_hop: float,
 	# Revolver recoil: the whole body kicks back and up.
 	pitch -= 0.15 * exp(-t_shot * 14.0)
 	bob += 0.035 * exp(-t_shot * 14.0)
-	# Pickaxe chop (founder 2026-11-22, high-to-low slash): rock back a touch on the wind-up, then drive the body down WITH the
-	# cut. Same phase split as RunnerView.chop_phase (wind-up 0..0.2, accelerating downstroke 0.2..0.42, recovery after).
 	if t_swipe < SWIPE_HOLD:
 		var u: float = t_swipe / SWIPE_HOLD
 		var wind: float = sin(clampf(u / 0.2, 0.0, 1.0) * PI * 0.5) if u < 0.42 else 0.0
@@ -133,8 +102,6 @@ static func hero_pose(t_hit: float, t_shot: float, t_swipe: float, t_hop: float,
 		bob += 0.13 * absf(sin(PI * 2.0 * t_cheer / CHEER_HOLD))
 	if reloading:
 		pitch += 0.10
-	# PANIC (the track is running out): he hunches over the cart rim, head down toward the missing track,
-	# both hands clamped on the side, and shakes. Founder 2026-10-02: "he must grab the cart and look down".
 	if panic > 0.0:
 		pitch += 0.55 * panic
 		sink += 0.38 * panic

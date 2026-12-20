@@ -1,11 +1,5 @@
 class_name Ep2LakeGlimpse
 extends RefCounted
-## LOGAN'S LAKE ON THE HORIZON from the woods (founder 2026-11-01 evening, "Guns Buff" §6B: "the same needs to occur regarding Logan's
-## Lake if the player looks to the side while exiting the forest. In the far distance we should have some semblance of the Lake being
-## there"). The real lake is its own chamber at the end of the lake road; the woods draw a far stand-in at the SAME world spot (the
-## end of Ep2LakeRoad, in the shared town/woods survey): a green basin, still water catching the sky, a dark ring of pines and Logan's
-## camp smoke - tall enough to rise over the forest edge, so "someone lives out there" reads from the forest exit. Placement only, no
-## fog: nothing here hides a mistake, it fills the empty spot where the lake really is.
 
 ## The lake road's last surveyed point in world space (Ep2LakeRoad.ORIGIN + its last POINT): the lake opens just past it.
 static func lake_world() -> Vector3:

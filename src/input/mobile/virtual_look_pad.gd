@@ -1,23 +1,5 @@
 class_name VirtualLookPad
 extends VirtualControl
-## First-person look by dragging a thumb (Episode 2 on foot).
-##
-## A real Control with per-finger ownership, drawn with a faint corner-bracket cue (so it
-## is a visible pad, not an invisible zone). It sits FIRST in the layout so every button
-## drawn after it wins its own touches. The first finger that presses it owns it; its
-## `InputEventScreenDrag.relative` becomes a look delta in `TouchActions.add_look()`, and
-## the first-person room drains that once a frame with `TouchActions.take_look()` and
-## feeds the very same `look(relative)` verb the mouse uses.
-##
-## Units: finger travel is measured in dp (a drag of the same physical length turns the
-## camera the same amount on a phone and on a tablet). `gain` is the spec's 1.6 canvas
-## units of mouse-look per canvas unit of drag at the reference phone density
-## (REFERENCE_UNITS_PER_DP); a 4 dp slop swallows a resting thumb's tremor, then the
-## accumulated travel is applied so the camera never lags the thumb by the slop.
-##
-## It never adopts a finger it did not press (orphan rule) and drops its finger on hide /
-## rotation / focus loss via release(). `TouchActions.add_look` itself ignores input
-## while injection is suspended, so a pause never banks a camera jump.
 
 ## Finger travel before it counts as a look, in dp.
 const SLOP_DP := 4.0

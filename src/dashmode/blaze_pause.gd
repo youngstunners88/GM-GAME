@@ -1,26 +1,5 @@
 class_name BlazePause
 extends CanvasLayer
-## Blaze Rush's WORDLESS pause card (touch): a dim, one big round PLAY triangle and a
-## smaller EXIT doorway. Nothing is written on it.
-##
-## Why it exists. The run has one verb (tap anywhere), so the on-screen controls are a
-## full-screen tap field plus one small pause button (src/input/mobile). A phone has no
-## Esc and no Q: this card is the touch player's way to stop, come back, or leave. It
-## also opens by itself when the app loses focus (a call, the notification shade, an app
-## switch), so a backgrounded tab never drops the player back into a moving cube.
-## `pause_menu.tscn` cannot be reused: its Restart and Quit call GameManager.reset_session().
-##
-## LAYERING. This card is canvas layer 40; the Blaze touch layer is 60. While the card is
-## up the run reports `touch_suspended()`, which makes the layer-60 controls inert
-## (MobileLayoutManager LAYERING RULE) so every touch lands here, not on the tap field.
-##
-## TOUCH TRAP 11. Godot only turns the FIRST finger down into a mouse click, so a second
-## finger would never reach an ordinary Button. The card therefore reacts to the raw
-## finger events itself and dedupes against the emulated click that arrives in the SAME
-## frame (the same one-activation-per-frame rule as PauseMenu._activate).
-##
-## The two discs are real VirtualButtons used as pure drawings (mouse_filter IGNORE, no
-## action): the card shares the touch layer's glyphs instead of copying them.
 
 signal resume_pressed
 signal exit_pressed

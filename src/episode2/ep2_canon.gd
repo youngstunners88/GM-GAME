@@ -1,13 +1,5 @@
 class_name Ep2Canon
 extends RefCounted
-## Episode 2 narrative-continuity MEMORY (founder 2026-10-04: "build a memory layer that helps with these kinds of
-## logical nuances. Don't let Inferno repeat that now's the best time to go bear hunt. It's already in the video").
-##
-## The game must not re-tell the player something a cutscene already showed. This static helper reads
-## `src/data/ep2_narrative_canon.json` - the single list of facts the cliff-to-hideout film establishes and the
-## dialogue lines that would redundantly repeat them - and answers one question the dialogue system asks before it
-## speaks: has the film already said this? If so, the line is dropped. Extend the JSON, not this code, as the
-## story grows. Skill: ep2-narrative-canon.
 
 const CANON_PATH := "res://src/data/ep2_narrative_canon.json"
 static var _redundant: Dictionary = {}

@@ -1,52 +1,12 @@
 class_name Ep2UfoAbduction
 extends Node3D
-## THE COW AND THE UFO (founder 2026-12-11): "I basically need for there to be a cow that gets taken up by a UFO when Lil Blunt is on
-## his way to Dude."
-##
-## A one-time ambient gag, never combat: nobody shoots the saucer and it is not an enemy. On his first walk from the Minister's office down
-## to Dude's stables (GoldTownChamber Beat.STABLES / GEARED) a Hereford grazes in the open desert west of the ranch road, ahead and to
-## the left of the way he is walking. The moment she is in his camera at a sensible distance:
-##   ARRIVE  a classic saucer drops out of the sky and stops over her, its hum rising,
-##   BEAM    the tractor beam opens (a translucent cone, green light on the sand and on her), she moos in alarm,
-##   LIFT    she rises slowly inside the beam, legs kicking, head tossing, turning, and is drawn up into the belly,
-##   CLOSE   the beam shuts behind her,
-##   ZIP     the saucer tilts and zips off up and away; the sky is empty again.
-## About 9 s in all. The player never stops: no input lock, no camera grab, no caption, no dialogue. The flag
-## GameManager.ep2_ufo_cow_done is written the moment it starts, so it plays once per save and the cow is never back on a revisit.
-##
-## Common sense (ep2-world-common-sense): she stands on the ground and grazes until the saucer comes; the beam really carries her (her
-## position is driven by it every frame - no pop-in, no pop-out: she shrinks into the emitter in the last half second); afterwards there
-## is no cow, no saucer and no beam left anywhere; her spot is outside the walkable yard, so he can never walk through her.
-##
-## Founder 2026-12-15 (K4): "I want the cow to moo as it gets taken and it needs to be the black and white dairy cow. Lets have one more
-## cow that looks up at the incident and keeps starring at the sky looking for his friend and moos for him to return." So: she is a
-## black-and-white dairy cow (ranch_cow.glb), she moos in fright over and over from the moment the beam hits her until she is inside
-## (recorded cow_moo_taken / cow_moo_taken2), and a second cow grazes a few metres from her (FRIEND_AT). The friend startles and turns
-## to the light when the saucer comes, then for the rest of the game keeps her head raised to the sky where her friend went, turning
-## slowly to search it, and calls a long mournful moo every so often (cow_moo_friend). She is still there on a revisit (the save flag
-## only removes the taken cow and the saucer).
-##
-## The cow is the rigged Meshy Holstein (tools/ep2_blender/rig_meshy_cow.py). The saucer (2026-12-18) is the founder's "URANUS" design built in Meshy
-## (artifacts/founder-art/references/ufo_uranus_design.png; provenance in src/episode2/assets/founder_meshy_sources.json),
-## normalized by tools/ep2_blender/normalize_meshy_ufo.py to the same contract: 9 m across, +Y up, beam axis at x=z=0, belly
-## at y=-0.62. Sounds from tools/ep2_audio/synth_ufo.py and scripts/generate-town-audio.mjs
-## (the recorded moos). The room drives `step()` from its _tick.
 
-## L3 (2026-12-18): the rigged Meshy Holstein lives in the streamed extras pack (the main pack had no room); the old box cow stays in
-## the main pack as the stand-in until the pack has mounted (Ep2Extras rule: never a missing cow).
 const COW_RIGGED := "res://src/episode2/extras/ufo/ranch_cow.glb"
 const COW_MODEL := "res://src/episode2/assets/ufo/ranch_cow.glb"
-## The founder's URANUS saucer (Meshy, 2026-12-18) is streamed in ep2_extras.pck (the main pack has no room for it); the old
-## procedural saucer stays in the main pack as the stand-in until the pack has mounted (same rule as the cow: never a missing saucer).
 const SAUCER_MODEL := "res://src/episode2/extras/ufo/flying_saucer.glb"
 const SAUCER_STANDIN := "res://src/episode2/assets/ufo/flying_saucer.glb"
 const SND := "res://src/episode2/assets/ufo/"
 
-## Where she grazes, in the town room's frame: on her pasture WEST of the road between Dude's ranch and the town, north of the paddock
-## (x -24..-4, z 1204..1240) and the ranch pines. R2 (founder 2026-12-17) moved her in from (-46, 1272): out there, 50 m off the road
-## and behind the pines, the ride in with Inferno showed her as a white speck. Here she is ~19 m from the road, in full view on the
-## ride in; walking south from the Certificates office she is ~45 degrees left of his line. She, her friend and the hay are solid
-## (pasture_solids()), so nobody walks through them.
 const COW_AT := Vector3(-15.0, 0.0, 1302.0)
 const COW_YAW := 0.3                        # head toward the road, side-on to his walk: the silhouette reads as a cow
 const SAUCER_SCALE := 1.4                   # flying_saucer.glb is 9 m across; 12.6 m reads as a saucer, not a hat, at 70 m
@@ -74,10 +34,6 @@ const TAKEN_MOO_GAP := 1.15                 # s between her frightened moos whil
 const FRIEND_CALL_GAP := Vector2(6.5, 10.5) # s between the friend's calls to the sky (varied)
 const ARRIVE_FROM := Vector3(-60.0, 70.0, -90.0)   # offset of the saucer's entry point from its hover point
 const LEAVE_TO := Vector3(-300.0, 150.0, -240.0)
-## R2 (founder 2026-12-17: "We need to see the original cows on the way past Dude's ranch with Inferno so that its clear that they were
-## always grazing there initially before the UFO. There should also be a patch of grass and some hay."). Their pasture: a patch of
-## green grass under both cows and a few hay bales at its edge, built with the cows in EVERY room that draws this spot (the quad ride in
-## with Inferno and the town), and left there for good - a normal pasture, not a prop for the abduction.
 const PASTURE_AT := Vector3(-18.0, 0.0, 1299.5)   # between her and her friend (room frame)
 const PASTURE_R := 9.0                            # the grass reaches past both cows by ~3 m
 const GRASS_TUFTS := 520
@@ -618,7 +574,6 @@ func _set_beam(open: float) -> void:
 	beam_light.light_energy = 2.2 * open
 
 
-## The rigged Holstein once the extras pack is mounted (always in the editor, tests and desktop), else the old cow.
 static func cow_model() -> String:
 	return COW_RIGGED if Ep2Extras.has(COW_RIGGED) else COW_MODEL
 

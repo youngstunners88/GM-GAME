@@ -1,13 +1,5 @@
 class_name AsteroidField
 extends Node2D
-## v1.3 — procedural asteroid hazard field.
-##
-## SCAFFOLD. Establishes the domain and the spawn/recycle contract; the real
-## level design lands with the v1.3 GDD.
-##
-## Recycles asteroids around the ship rather than spawning an unbounded field:
-## an endless spawner is an endless memory bill, and the v1.0 lesson about
-## bounded collections (leaderboard TOP_N) applies just as much here.
 
 @export var asteroid_count: int = 24
 @export var field_radius: float = 1400.0

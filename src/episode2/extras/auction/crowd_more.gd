@@ -1,16 +1,10 @@
 extends RefCounted
-## A FULL HOUSE (founder brief 2026-11-29: "more people at the auction - busy and attended, not sparse"). Twenty more townsfolk, in twos and
-## threes, the way people stand at an event: a knot of bidders on each side of the front floor, talkers in the standing room behind the rail,
-## a row on each set of bleachers and a few at the porch steps. They join the room's own crowd (Ep2AuctionHouse._crowd), so they answer
-## Renegade's calls in their own time, turn to Jack and scramble back when the pot is taken, and fall when shot (COMMON-SENSE RULE).
-## Every mark keeps clear of the centre aisle (|x| < 1.4), the servers' walks, the band pocket, the heist crew's marks and Hammer's way out
-## (tests/ep2_lake_auction_road_test checks the spacing). Streamed (extras/auction, loaded by path, no class_name).
 
 const FLOOR_Y := 0.12
 ## [model, house-local position (y = the floor or a bleacher tier), height, faces: "block" or a point]
 const PEOPLE := [
 	# front floor, right and left knots
-	["townsman_rancher", Vector3(2.4, FLOOR_Y, 14.2), 1.8, "block"],         # not the oldtimer: the oldtimer bidder stands 2.15 m off (twin within 3 m, 2026-12-01)
+	["townsman_rancher", Vector3(2.4, FLOOR_Y, 14.2), 1.8, "block"],
 	["townswoman_lady", Vector3(3.3, FLOOR_Y, 13.6), 1.64, "block"],
 	["townsman_grandfather", Vector3(-3.6, FLOOR_Y, 13.8), 1.72, "block"],     # not a clerk: the clerk bidder stands 2.2 m off (no twins within 3 m)
 	["townsgirl_braided", Vector3(-4.6, FLOOR_Y, 13.2), 1.6, "block"],
@@ -45,8 +39,6 @@ static func populate(house: Node3D) -> Array:
 	return made
 
 
-## J11 (founder 2026-12-14, the pause while Logan speaks): the same people in the same order with the same seeded draws, PER_STEP of them
-## per call, so the auction house can build them one slice a frame (twenty in one slice was ~0.4 s frozen). `made` fills as they run.
 const PER_STEP := 4
 
 static func populate_steps(house: Node3D, made: Array) -> Array:

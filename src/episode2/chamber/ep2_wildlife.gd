@@ -1,14 +1,5 @@
 class_name Ep2Wildlife
 extends Node3D
-## LIFE IN THE WOOD (founder 2026-10-10: "work towards birds flying randomly and trees moving with the wind ... the necessary soundscape
-## from ElevenLabs"; skill ep2-set-piece-forge). Drop one into any outdoor chamber:
-##   * BIRDS: a few dark songbirds wander on random waypoints above the canopy and, now and then, one swoops down between the trunks;
-##     every so often a small flock flushes from a tree with the flutter sound. Each bird is two flapping wing quads on a tiny body:
-##     cheap, and at 20-60 m that is all a bird is. Deterministic from `seed` so captures repeat.
-##   * SOUNDSCAPE (ElevenLabs sound-generation, assets/audio-manifest.json): a seamless 19 s forest-ambience loop under everything,
-##     a wind gust through the canopy every 14-30 s, and bird calls / a raven / a woodpecker placed in 3D round the listener.
-## The host calls `setup(listener, centre, half_extent, canopy_y)` once, then `step(delta)` from its own tick (so a chamber's
-## deterministic step() drives the birds in tests and captures too).
 
 const AMBIENCE := "res://src/assets/sounds/ep2_woods_ambience_loop.ogg"
 const GUST := "res://src/assets/sounds/ep2_woods_wind_gust.mp3"
@@ -34,7 +25,6 @@ var calls_played: int = 0
 var gusts_played: int = 0
 var flocks_flushed: int = 0
 var birds_shot: int = 0
-## A shot songbird drops out of the air and lies on the forest floor (founder 2026-11-05: bullets must not pass through animals).
 const HIT_RADIUS := 0.32                  # the body is 24 cm: a little generous, like every small target in the game
 var _fallen: Array = []                  # [node, wing_l, wing_r, velocity] - falling, then lying still
 

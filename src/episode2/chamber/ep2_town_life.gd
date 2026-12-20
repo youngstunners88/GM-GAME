@@ -1,12 +1,5 @@
 class_name Ep2TownLife
 extends Node3D
-## THE TOWN'S LIFE (founder 2026-10-18: the train, the river and the horses belong in EPISODE 2): horses tied at the street's hitch
-## rails, a river across the desert behind the church and a railway beyond it with a steam train that crosses the valley in front of
-## Fort Knox. Built by Ep2GoldTown.build, so the bear woods (the town grows out of the desert as the quad comes down the road) and the
-## walkable town chamber show the very same scene at the same world coordinates.
-##
-## Pack budget: the train is the Level 3 / Blender locomotive that already ships (src/assets/models/goldmine_train, 1:1 metres,
-## front toward -X); the horse is the AssetFurnace horse shrunk to 7k tris / one 1024 texture (tools/ep2_blender/horse_game.py).
 
 const HORSE := "res://src/episode2/assets/town/horse.glb"           # head toward +X, 3 clips: horse_stand / horse_graze / horse_walk
 const LOCO := "res://src/assets/models/goldmine_train/goldmine_train.glb"
@@ -22,10 +15,6 @@ const CARS := 3
 
 var _train: Node3D
 var _smoke: CPUParticles3D
-## THE TRAIN IS HEARD (founder 2026-10-25: "train inaudible when it passes" - it had no sound at all). A synthesized steam run (chuffs
-## at the 7 m/s wheel rate, rail-joint clacks of the loco + 3 cars; tools/ep2_audio/synth_train.py) rides on the locomotive as a 3D
-## sound that reaches across the river to the street (the track is ~106 m from mid-street), and a three-chime whistle blows as it
-## comes into view and again in front of the town. It dips under speech so it never buries a line.
 const TRAIN_RUN_SFX := "res://src/episode2/extras/audio/town/town_train_run.ogg"
 const TRAIN_WHISTLE_SFX := "res://src/episode2/extras/audio/town/town_train_whistle.ogg"
 const TRAIN_STEAM_SFX := "res://src/episode2/extras/audio/town/train_steam_loop.ogg"
@@ -76,7 +65,7 @@ var horse_effect_counts: Dictionary = {}
 ## [x, z, yaw, clip]: horses tied at the hitch rails (head to the rail), one grazing by the armory lane. Yaw 0 = head toward +X.
 const HORSES: Array = [
 	[-4.5, 1418.0, PI, "horse_stand"], [4.5, 1431.0, 0.0, "horse_graze"], [-4.5, 1441.0, PI, "horse_stand"],
-	[-27.0, 1462.5, 2.4, "horse_graze"],        # outside the Armory, west of its porch (founder 2026-10-19: no horse inside)
+	[-27.0, 1462.5, 2.4, "horse_graze"],
 ]
 const WALK_FROM := Vector3(8.0, 0.0, 1449.0)
 const WALK_TO := Vector3(8.0, 0.0, 1472.0)

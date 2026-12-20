@@ -1,13 +1,5 @@
 class_name FacilityShow
 extends RefCounted
-## The Smelting Facility's scripted performance as DATA: each beat is a list of steps (say a line, walk, reach,
-## grab, give, pay, wait...) that this tiny sequencer plays one after another. Founder 2026-10-02: Inferno Bull
-## introduces himself, walks to the gun wall, takes the Winchester off the rack, walks to Lil Blunt and hands it
-## over, does the same with the miner's helmet, takes one Bitcoin for the pair, tells him the bears have taken the
-## Gold Mine and asks him to hunt them together.
-##
-## Everything here is driven by step(delta) and Ep2Actor/IK timers, never by animation callbacks, so the headless
-## test can play the whole show without a frame clock. Skill: ep2-bull-handoff-walk.
 
 var f: Node = null                  # the SmeltingFacilityChamber
 var running: bool = false
@@ -125,8 +117,6 @@ func _tick(s: Dictionary, delta: float) -> bool:
 			# Wait for a condition (`pred`), repeating a nudge line every `every` seconds meanwhile.
 			if (s["pred"] as Callable).call():
 				return true
-			# `timeout` (seconds) is a deadlock guard: a wait on someone else's walk or glide must never be able to stop the story
-			# dead (founder 2026-11-10: "the game sometimes refuses to let Lil Blunt mount/proceed. Inferno just stares").
 			if s.has("timeout") and _t >= float(s["timeout"]):
 				return true
 			var every: float = float(s.get("every", 0.0))
@@ -191,9 +181,6 @@ static func _say(id: String, gap: float = 0.18) -> Dictionary:
 	return {"do": "say", "id": id, "gap": gap}
 
 
-## Steps for a beat (empty = no script). `f` supplies the marks. After the founder's film has played, any line the
-## film already established (Ep2Canon) is dropped - the memory layer that stops Inferno repeating the bear-hunt
-## invite (founder 2026-10-04). An otherwise-emptied dialogue beat keeps a short wait so it still advances.
 static func steps_for(f: Node, beat: int) -> Array:
 	var raw: Array = _steps_for_raw(f, beat)
 	if not (f.has_method("film_played") and f.film_played()):
@@ -262,16 +249,8 @@ static func _steps_for_raw(f: Node, beat: int) -> Array:
 		B.PROMISE:
 			return [_say("vo_bull_partner", 0.3), _say("vo_lb_partner_ok", 0.2)]
 		B.EXIT:
-			# THE LAVA RIVER (founder 2026-10-09): it really burns. Inferno walks to the bank, warns him, HOPS across,
-			# then tells Lil Blunt to hop over; he nags until it is done, then leads on to the lift.
-			# off to the side, so his body never blocks the landing. FIX THE SHIT 4 J2 (founder 2026-12-14: "Inferno is standing in the fire pot
-			# when he is about to hop over"): the old line, x -2.4, put his near mark 0.03 m from the brazier on the bank (he stood IN its bowl
-			# through the whole warning) and his landing in the ingot shelf and crucible. BULL_HOP_X is measured clear of every prop on both banks
-			# and of every brazier on his walk down from his rest mark (tools/ep2_shots/fire_bowl_probe.gd).
 			var near := Vector3(f.BULL_HOP_X, 0.0, f.CHANNEL_Z - f.LAVA_HALF - 1.2)
 			var far := Vector3(f.BULL_HOP_X, 0.0, f.CHANNEL_Z + f.LAVA_HALF + 1.2)
-			# Lil Blunt already over (he did not wait for the talk): Inferno drops the warning he no longer needs, hops over and leads
-			# on. Nobody stands at the open door waiting for a lecture about a river he has crossed.
 			var over: Callable = f._lava_crossed
 			return [
 				{"do": "call", "fn": f._lava_begin},
@@ -282,8 +261,6 @@ static func _steps_for_raw(f: Node, beat: int) -> Array:
 				{"do": "face", "at": near, "skip_if": over},
 				{"do": "say", "id": "vo_bull_lava2", "gap": 0.2, "skip_if": over},
 				{"do": "until", "pred": f._lava_crossed, "nudge": "vo_bull_lava_nudge", "every": 11.0},
-				# He praises it ON THE MOVE, leading on through the open door (founder 2026-10-25: "no arbitrary pause between the
-				# facility and the doorway"): the show ends here, so the door is open while the line still plays.
 				{"do": "call", "fn": f._exit_made_it}]
 		B.VERB_TEACH:
 			# He leads Lil Blunt to the range: the line plays while he walks (the player is free and follows).

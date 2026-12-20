@@ -8,16 +8,11 @@ extends CanvasLayer
 @onready var wbtc_label: Label = $MarginContainer/VBoxContainer/WbtcLabel
 @onready var xaut_label: Label = $MarginContainer/VBoxContainer/XautLabel
 @onready var diamond_label: Label = $MarginContainer/VBoxContainer/DiamondLabel
-## $TITANX — the 4th protocol token, grouped under the "TOKENS" header with
-## GOLD/DIAMONDS/wBTC/XAUT. Founder: "$TITANX, $DIAMONDS, AND $GOLD are
-## tokens and not coins."
 @onready var titanx_label: Label = $MarginContainer/VBoxContainer/TitanxLabel
 @onready var smoke_label: Label = $MarginContainer/VBoxContainer/SmokeLabel
 @onready var powerup_label: Label = $MarginContainer/VBoxContainer/PowerUpLabel
 @onready var powerup_bar: ProgressBar = $MarginContainer/VBoxContainer/PowerUpBar
 
-# Heart pips are ColorRects, not glyphs: the web export's default font has no
-# emoji, so ❤/🪙/💎 render as tofu boxes (see 2026-07-11 stress screenshots).
 const HEART_FULL_COLOR := Color(0.95, 0.25, 0.35, 1.0)
 const HEART_EMPTY_COLOR := Color(0.25, 0.22, 0.28, 0.9)
 
@@ -66,9 +61,6 @@ func _ready() -> void:
     add_child(_lives_label)
     _on_lives_changed(GameManager.lives)
 
-    # BUILD TAG — bottom-left corner, always visible (merged 2026-08-26 residual
-    # Phase 0). A founder hard-refresh must SEE this string; if it shows an older
-    # tag than the ship, they are on a stale cache and every other check is moot.
     var build_label := Label.new()
     build_label.text = "BUILD %s" % GameManager.BUILD_TAG
     build_label.add_theme_font_size_override("font_size", 13)
@@ -138,9 +130,6 @@ func _on_health_changed(new_health: int) -> void:
 ## Bottom-center controls reminder at level start — attacking was
 ## undiscoverable (no prompt that J / ATK throws). Fades out after 6s.
 func _show_control_hint() -> void:
-    # Touch players get NO written controls at all (founder, 2026-10-13: a phone
-    # game is played with finger movements, not key names): the on-screen stick
-    # and icon buttons speak for themselves. Only keyboard players see keys.
     var touch := OS.get_name() in ["Android", "iOS"] or DisplayServer.is_touchscreen_available()
     if touch:
         return
@@ -203,12 +192,6 @@ func _on_titanx_changed(new_count: int) -> void:
     titanx_label.text = "TITANX %d" % new_count
 
 func _on_smoke_changed(new_count: int) -> void:
-    # Founder: "The 'PUFFS' text needs to be changed to 'BLAZE DIAMONDS'."
-    # Same underlying counter (GameManager.smoke_collected) — this is the
-    # blue flaming diamond token from Blaze Rush plus the secret realm's
-    # smoke clouds. Distinct from `diamond_label` below, which is the
-    # GoldMine DIAMONDS protocol allocation; the "BLAZE" qualifier keeps the
-    # two readable as different things on the same HUD.
     smoke_label.text = "BLAZE DIAMONDS %d" % new_count
 
 func _on_power_up_changed(type: String, _duration: float) -> void:
@@ -225,9 +208,6 @@ func _on_player_died() -> void:
     var game_over := Label.new()
     game_over.text = "YOU DIED\nRespawning..."
     game_over.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    # get_visible_rect(), NOT get_viewport().size: with canvas_items+expand they
-    # disagree on every window that isn't exactly 1280x720 (i.e. every phone),
-    # which parked this and the two toasts below off-centre (Kimi font-audit #3).
     var _vs := get_viewport().get_visible_rect().size
     game_over.position = Vector2(_vs.x / 2 - 100, _vs.y / 2 - 50)
     game_over.add_theme_font_size_override("font_size", 48)
@@ -280,18 +260,6 @@ func _on_certificate_earned(count: int) -> void:
     tween.finished.connect(toast.queue_free)
 
 
-## Top-right EXPAND button — the discoverable half of FullscreenToggle.
-##
-## Founder, three separate passes: "I'm so sick of playing this game on such a
-## small payview screen." The blank area around the game is the itch.io page's
-## embed frame, which is a dashboard setting and not something this build can
-## resize. A fullscreen control makes that irrelevant: one click and the game
-## owns the whole monitor.
-##
-## It is a BUTTON, not just the F key, because browsers only grant fullscreen
-## from a genuine user gesture and because a keybind he has never been told
-## about does not exist as far as he is concerned. Anchored top-right so it
-## cannot cover the score/lives column on the left.
 func _build_fullscreen_button() -> void:
     var btn := Button.new()
     btn.name = "FullscreenButton"

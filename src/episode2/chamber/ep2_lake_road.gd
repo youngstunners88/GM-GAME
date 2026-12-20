@@ -2,19 +2,11 @@ class_name Ep2LakeRoad
 extends RefCounted
 ## The same surveyed road is visible at the ranch, during mounting and on the ride.
 const ORIGIN := Vector3(-13,0,1230)
-## New Fixes C7 (founder 2026-12-02: "the map is right, fix the world"): past the ranch yard's gate (the first four points, unchanged) the
-## surveyed road is turned 50.7 degrees about that gate, so the lake lies EAST of Dude's as the region map draws it (Dude's -> lake bearing
-## 87.9 deg, was 40; town -> lake 64.7 deg, map 71, was 27). Every point after the gate is the old survey rotated, so the ride, its
-## ambushes and its green band (all placed by distance along the road) are the same ride.
 const POINTS: Array = [
 	Vector2(0,0),Vector2(10,-9),Vector2(21,-9),Vector2(33,-10),
 	Vector2(73,-22),Vector2(112,-27),Vector2(161,-26),Vector2(207,-34),
 	Vector2(258,-24),Vector2(304,-13),Vector2(355,-15),Vector2(401,-18),
 	Vector2(450,-19),Vector2(496,-18)]
-## THE FORK TO THE AUCTION (New Fixes C7, founder 2026-12-02: the region map draws the auction road branching off the lake trail about a
-## third of the way from Dude's, heading south-east to the grounds; the world had it leaving Logan's Lake due west). The branch leaves the
-## trail at FORK_S along FORK_YAW (bearing 135 deg = AuctionRoadChamber.ROAD_YAW, so the road room is the trail's own axes, translated):
-## the trail and the town both draw it (build), the trail hands him onto the auction road from it (world_routes).
 const FORK_S := 172.0
 const FORK_YAW := PI * 0.25
 const FORK_DRAWN := 150.0             # metres of the branch drawn from the trail's rooms (the road room carries it on to the grounds)
@@ -70,8 +62,6 @@ static func smooth(points: Array,spacing: float) -> PackedVector3Array:
 	out.append(Vector3(last.x,0,last.y))
 	return out
 
-## The ONE brown dirt-road look (founder 2026-11-22: the Inferno -> town road was black, the road back to the stables brown).
-## The woods' logging road, the town-return road and the lake trail's dusty leg all use this material.
 static func dirt_road_material() -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader=load("res://src/episode2/art/lake_road.gdshader")
@@ -90,12 +80,7 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	var points: PackedVector3Array=smooth(POINTS,1.5)
 	var arc: Array[float]=[0.0]
 	for i in range(1,points.size()):arc.append(arc[-1]+points[i].distance_to(points[i-1]))
-	# J13 (founder 2026-12-14, "the path is not visible"): the road runs all the way to the lake's mouth. It used to stop 82 m short and
-	# leave the last stretch to the lake's ground path, which ran straight south while the trail bends west - riding out of the lake he
-	# was on grass within seconds. The lake's path south of its mouth now follows this centre line too (lake_ground.gdshader trail_cx).
 	var visible_points := points
-	# Founder 2026-11-04: "after Hammer's men the land must slowly transition into lush greenery". The road sheds its dust with the land, from the
-	# end of the first ambush (lake_trail BANDIT_SPECS) to the last of the second. The town's return road is the desert's: its own material.
 	var trail_mat: ShaderMaterial=mat.duplicate() as ShaderMaterial
 	var drawn: float=arc[-1]
 	trail_mat.set_shader_parameter("green_from",GREEN_FROM_S/drawn)
@@ -106,9 +91,6 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color=Color(0.36,0.25,0.15)
 	wood.roughness=0.9
-	# the post stands on the branch's outer verge, facing back up the trail: the board reads to a rider coming either way. F9 (2026-12-09):
-	# it stood IN the fork's angle (side +4.2), its 3.6 m board hanging 0.6 m over the branch and 0.4 m over the trail - head height for
-	# a rider. Out here the board's near end is SIGN_CLEAR m off the branch's centre and over 7 m off the trail.
 	Ep2Signpost.standard(root,"AUCTION GROUNDS  >",sign_foot(),FORK_YAW+PI,SIGN_W,wood)
 	return root
 

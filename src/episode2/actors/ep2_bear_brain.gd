@@ -1,19 +1,5 @@
 class_name Ep2BearBrain
 extends RefCounted
-## One bear's mind in the living wood (founder 2026-10-13: "the bears are not active, they have no awareness of their enemies ...
-## they should all have personality and individual character"). Three layers, kept apart (design/ep2/LIVING_WOODS_CONTRACT.md):
-##   ROUTINE   what he does when nothing is wrong: patrol a beat, roam and sniff, read a magazine on a stump, sleep it off by a
-##             log, keep watch on a rock (archers), or wait by the road (road ambushers).
-##   AWARENESS unaware -> suspicious (heard / half-saw something: "?") -> investigating (walks to where it came from) -> alert
-##             (saw Lil Blunt: "!") -> searching (lost him: looks around the last known spot, then gives up and goes back).
-##   COMBAT    brawlers run in and swipe (Leap_and_Punch: telegraphed wind-up, a hit only if still in reach at the strike);
-##             archers keep their distance, draw (Archery_Aim), loose a real arrow (warning, flight, miss or hit). Hit
-##             reaction, death (Shot_and_Fall_Backward) - the body stays where it fell.
-## Sight: range + field of view + dwell (a meter fills while he can see Lil Blunt; walking fills it slower than running, standing
-## still slower still) and trunks block the view. Hearing: an event at a position with a loudness radius; how much of it this bear
-## catches depends on his ears, his routine (asleep / nose in a magazine) and distance. An unconfirmed sound gives a PLACE to check,
-## never Lil Blunt's exact position. A bear who sees Lil Blunt roars, and only bears within earshot of the roar come to look.
-## Pure logic over an Ep2Actor; the woods chamber owns the world queries (`world` callbacks) and steps every brain.
 
 enum Aware { UNAWARE, SUSPICIOUS, INVESTIGATE, ALERT, SEARCH, DEAD }
 
@@ -44,10 +30,6 @@ var hp_max: int = 2
 ## Seconds the hit flinch holds before he carries on (charging, as a rule); and the wounds taken so far (probes and gates read it).
 const PLAYER_BODY_R := 0.35                     # K2: Lil Blunt's body (bears stop at contact)
 const HIT_FLINCH := 0.5
-## G9 (FIX THE SHIT 2, founder 2026-12-09: "the bears are still to stupid. The grass making noise should immediately alert them. They are
-## also still not vicious enough"): the noises that ALERT on the frame they are heard (no "?", no react delay, facing the sound); a sleeping
-## bear gets one wake beat (Ep2BearKit.WAKE_TIME) and comes up alert. Aggression: an alert bear charges at VICIOUS_RUN x its personality's
-## run, recovers SWIPE_COOL_MIN..+SWIPE_COOL_RAND between swipes (was 1.0..1.6 s), and hunts CHASE_FORGET_S before he gives up (was 9 s).
 const ALERT_NOISES := ["rustle"]
 const VICIOUS_RUN := 1.25
 const SWIPE_COOL_MIN := 0.45
@@ -67,7 +49,7 @@ var _t: float = 0.0                  # time in the current routine / awareness s
 var _react: float = -1.0             # >= 0: counting down to react to a sound
 var _pause: float = 0.0
 var _attack_t: float = -1.0          # >= 0: an attack is winding up / recovering
-var _attack_kind: String = "leap"    # which brawler attack is playing: swipe (rear up, claw slash), bite (lunge + shake) or the old leap
+var _attack_kind: String = "leap"
 var _strike_at: float = 0.55         # seconds into the attack at which the blow connects
 var _reach: float = 2.6              # how close the player must still be when it connects
 var _attack_end: float = 1.5         # seconds the whole attack takes (the heavier mocap blows run longer, motion fix T2)
@@ -247,11 +229,6 @@ func gaze_yaw() -> float:
 	return actor.facing
 
 
-## SIGHT (founder 2026-11-29: "peripheral / distant visual contact -> confused / investigate, not instant lock; see and lock only
-## when relatively close and more directly in front"). What he sees sets how SURE he is. Only a clear look - inside LOCK range
-## (half his sight, never under LOCK_MIN_M) and inside LOCK_CONE_DEG of where his eyes point, or right beside him - can fill the
-## meter to "!". From the side of his view or far off it stops at PERIPHERAL_CAP: "?", he turns toward it and walks over to look
-## (INVESTIGATE), and only the closer, straighter look on the way confirms it. Off-axis looks also fill the meter more slowly.
 const LOCK_CONE_DEG := 32.0
 const LOCK_MIN_M := 7.0
 const LOCK_BESIDE_M := 3.0
@@ -314,10 +291,6 @@ func look(pos: Vector3, exposure: float, blocked: bool, delta: float) -> void:
 		Ep2BearKit.set_mark(actor, "?" if q < 0.6 else "?!", Color(1.0, 0.8 - 0.4 * q, 0.2))
 
 
-## SMELL (founder 2026-11-29: "good hearing and good smell"). The breeze carries Lil Blunt's scent downwind. A bear downwind of him
-## and inside his nose's reach (SMELL_M x "nose", far shorter upwind, a little less asleep) fills a slow scent meter; when it is full
-## he knows something is near - the same blurred PLACE to check a sound gives, never his exact position and never a lock ("!").
-## `wind` = the direction the air moves (unit, y 0). Called with the sight ticks.
 const SMELL_M := 7.0
 const SMELL_FILL_S := 3.0
 
@@ -365,9 +338,6 @@ func alarm(pos: Vector3) -> void:
 
 # --- damage ----------------------------------------------------------------------------------------------------------
 
-## A bullet hit him. Returns true if it killed him.
-## One landed pickaxe swing. Founder 2026-11-22: four from full health to kill a bear; each earlier one wounds (hit pose, blood, alert).
-## A bear a round has already wounded needs proportionally fewer (never less than one). True when this swing killed it.
 func take_pick_hit(from: Vector3, source: String = "") -> bool:
 	if aware == Aware.DEAD:
 		return false
@@ -400,10 +370,6 @@ func take_hit(from: Vector3, source: String = "") -> bool:
 	return false
 
 
-## A wound that does not kill: he goes alert on the shooter AND visibly takes it - the hit flinch plays for HIT_FLINCH s before the
-## charge, at any range (founder 2026-12-09, G8: "If a bear is shot it should react period"). The alert roar used to be posed AFTER
-## the flinch, so on the first wound the stomp replaced it on the same frame: from 80 m a hit bear just stood and stomped, and it read
-## as a miss until he was close.
 func _flinch(from: Vector3) -> void:
 	if aware != Aware.ALERT:
 		_go_alert(from)
@@ -417,8 +383,6 @@ func _flinch(from: Vector3) -> void:
 ## `player` = Lil Blunt's feet. Returns nothing; attacks are signalled (the chamber resolves damage).
 func step(delta: float, player: Vector3) -> void:
 	_t += delta
-	# K2 (founder 2026-12-15: "the bears ... walked through Lil Blunt when attacking him"): Lil Blunt is a solid body to every bear; a
-	# charge stops at contact (Ep2Actor solid bodies) and the swipe or bite lands from there.
 	if actor != null:
 		actor.bodies = [[Vector2(player.x, player.z), PLAYER_BODY_R]]
 	Ep2BearKit.tick_pose(actor, delta)
@@ -603,12 +567,8 @@ func _step_combat(delta: float, player: Vector3) -> void:
 		actor.face_point(player)
 
 
-## Brawler attack choice. A bear at arm's length rears up and rakes with a claw swipe; one right on top of the player lunges
-## head-first and bites, shaking its head. Falls back to the old punch clip if the combat clips are not on this rig.
 func _pick_attack(d: float) -> void:
 	var has_clips: bool = actor != null and actor.anim != null and actor.anim.has_animation(Ep2BearKit.SWIPE)
-	# motion fix T2: about half the arm's-length attacks are the heavier slam from the founder's take when it is streamed in
-	# (deterministic per bear and moment: never consumes the seeded stream)
 	var slam: bool = actor != null and actor.anim != null and actor.anim.has_animation(Ep2BearKit.SLAM) \
 		and fmod(_t * 5.3 + float(get_instance_id() % 7) * 0.37, 1.0) < 0.5
 	_attack_end = 1.5

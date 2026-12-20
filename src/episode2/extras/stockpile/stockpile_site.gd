@@ -1,29 +1,8 @@
 extends RefCounted
-## THE TOWN STOCKPILE AND THE RESERVE (founder prompt STOCKPILE_RESERVE_PROMPT 2026-11-21 + his reference image of the open-front
-## depot). Atmosphere only: no numbers, fees, timers or currencies anywhere.
-##
-## THE STOCKPILE - the town's open depot in the east back lot, its own section behind Bldg_F, off Main Street and out of the duel lane.
-## Its open front faces west, into the gap after Bldg_F, so it reads from the street: gold bars stacked on pallets, crates heaped with
-## nuggets, the platform scale, two ore carts, the fire pit, the STOCKPILE sign. The founder's Tripo model, opened and dressed
-## (tools/ep2_blender/build_stockpile.py). The back-lot miners stay where they are, 20 m south; the wheelbarrows run between their
-## ore pile and this yard (stockpile_workers.gd).
-## THE RESERVE - a separate, sealed stone vault house at the town's south-east edge, under Fort Knox's hill on the lake side of the
-## river: closed iron double door, iron bands, one lantern, a plain placard (tools/ep2_blender/build_stockpile_kit.py). Not attached to
-## the Stockpile; nobody goes in.
-##
-## Called from Ep2GoldTown.build() (every room that draws the town: the same world coordinates, so the woods and the town agree). Both
-## are streamed (Ep2Extras): where the extras are not mounted nothing is drawn and nothing blocks.
 
 const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile.glb"
 const KIT := "res://src/episode2/extras/stockpile/stockpile_kit.glb"
-## New Fixes C4 (founder 2026-11-29, image10: "The Stockpile needs serious work"): the WORKINGS round the depot, CAD hard surfaces
-## (tools/ep2_cad/stockpile_works_cad.py -> tools/ep2_blender/build_stockpile_works.py). One GLB of pieces, instanced here.
 const WORKS := "res://src/episode2/extras/stockpile/stockpile_works.glb"
-## [piece, Stockpile-local position, yaw, solid half extents (x, z) in the piece's frame or Vector2.ZERO]. The works stand on the
-## building's +X side (local x 8..21): the wheelbarrow loop, the shovel heap, the scale and the fire pit keep the -X side and the front
-## (stockpile_workers.gd LOOP_LOCAL x -24..-3.8, z 4.2..8.4), the Reserve starts past x 23, Inferno's quad route passes beyond z 13.
-## The story of the yard: ore comes up the SHAFT under the headframe, is tipped into the elevated ORE BIN, runs down its CHUTE into a
-## CART on the RAILS, is graded onto the piles (rock, fines) and washed in the SLUICE, whose TAILINGS heap at its foot.
 const WORKS_LAYOUT := [
 	["Works_Headframe", Vector3(13.2, 0.0, -3.4), 0.0, Vector2(1.6, 1.3)],
 	["Works_OreBin", Vector3(13.2, 0.0, 1.8), 0.0, Vector2(1.35, 1.35)],
@@ -48,10 +27,6 @@ const DEPTH := 7.5
 ## Yard pieces of the model (its local frame), measured from the model's loose parts.
 const FIRE_PIT := Vector3(-6.05, 0.0, 3.97)
 const SCALE_POST := Vector3(-3.2, 0.0, 2.25)
-## The Reserve's frame: origin = middle of the front (the door), local +Z = out of the door.
-## Founder 2026-11-22 (image2): "turn this building 90 degrees so that the doorway faces the church". Yaw -PI/2 sends local +Z to world -X,
-## at the church (Ep2GoldTown LAYOUT "Church" (0, 1478)); the door moved 3.5 m so the turned block keeps its old plot
-## (x 34.1..41.9, z 1481.1..1489.9, was x 33.6..42.4, z 1481.6..1489.4). Inspect spot, lantern and walls are in this frame and turn with it.
 const RESERVE_FRONT := Vector3(34.5, 0.0, 1485.5)
 const RESERVE_YAW := -PI * 0.5
 const RESERVE_HALF := Vector2(4.4, 7.4)      # the plinth: x +-4.4, z 0.4 .. -7.4
@@ -126,10 +101,6 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 		kit.free()
 
 
-## THE HEADER (founder 2026-11-22: the sign "is not fitting it needs to be above the door and more prominent to showcase a high status and
-## importance"). The kit's small placard left of the door goes; a carved header board spans above the lintel and keystone, wider than the
-## door surround, under a stone cap moulding, with RESERVE in raised gold-leaf letters (real TextMesh geometry in the town's western serif,
-## not a floating label). Reserve-local: the wall face is z -0.2, the lintel/keystone top y 3.9, the cornice starts at y 4.6.
 const HEADER_FONT := "res://src/episode2/assets/weapons/armory/western_bookman.otf"
 const HEADER_SIZE := Vector3(4.6, 0.6, 0.32)
 const HEADER_CENTER := Vector3(0.0, 4.22, -0.04)
@@ -215,9 +186,6 @@ static func dress(n: Node) -> void:
 				m.set_surface_override_material(i, mat)
 
 
-## F5 (founder 2026-12-06 "the Stockpile looks trash next to the C4 works"): the Tripo shell keeps its shape and its painted colours,
-## but takes the works' own plank grain (PLANK_TEX, as SW_Planks; world triplanar on UV2, multiplied in) - its single soft baked atlas
-## read as a smeared dark box beside the crisp plank works - and is lifted to the works' exposure.
 const SHELL_LIFT := Color(1.95, 1.8, 1.65)
 const SHELL_GRAIN := 0.4                 # timber grain repeats per metre
 static func shell_mat(src: StandardMaterial3D) -> StandardMaterial3D:
@@ -250,8 +218,6 @@ static func _header(sp: Node3D) -> void:
 static var _dirt: StandardMaterial3D = null
 
 
-## The earth under the nugget heap (polish 2026-11-25): the town's own desert ground, a shade darker where it was dug - it read as a pale
-## flat plate under the gold (the kit's untextured SP_Dirt), so the gold looked served on a dish instead of heaped on the lot.
 static func heap_dirt() -> StandardMaterial3D:
 	if _dirt == null:
 		_dirt = Ep2GoldTown.desert_ground_mat().duplicate() as StandardMaterial3D

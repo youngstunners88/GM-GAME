@@ -11,7 +11,6 @@ const WAYSTONES := {"smoke": Vector2(1286, 1061), "diamonds": Vector2(505, 1060)
 const GROUND := {
 	"smoke": [
 		[Vector2(570, 301), Vector2(1220, 274), Vector2(1225, 236), Vector2(1581, 236), Vector2(1586, 274), Vector2(2280, 301), Vector2(2327, 388), Vector2(2321, 710), Vector2(2280, 827), Vector2(2104, 878), Vector2(1651, 885), Vector2(1605, 944), Vector2(1605, 1119), Vector2(1187, 1119), Vector2(1184, 944), Vector2(1154, 841), Vector2(818, 841), Vector2(614, 812), Vector2(529, 739), Vector2(504, 535), Vector2(526, 388)],
-		# the three lounges are walk-in (founder 2026-09-30): main doorway, west and east pergola lounges
 		[Vector2(1240, 262), Vector2(1575, 262), Vector2(1575, 70), Vector2(1240, 70)],
 		[Vector2(90, 230), Vector2(470, 200), Vector2(560, 300), Vector2(570, 520), Vector2(480, 520), Vector2(120, 470)],
 		[Vector2(2320, 380), Vector2(2520, 330), Vector2(2780, 330), Vector2(2780, 620), Vector2(2560, 640), Vector2(2320, 600)],
@@ -39,10 +38,6 @@ const PROP_WIDTH := {
 }
 const DEFAULT_PROP_WIDTH := 125.0
 
-## Atmosphere per room. haze = drifting fog shaders (far one behind the props, near one
-## in front for depth); sources = particle wisps. "kind": door = smoke blowing out of the
-## lounge, rise = a curling column, drift = wide horizontal breeze. Neutral colours only
-## (never green-dominant: the blotch rule).
 const ATMOSPHERE := {
 	"smoke": {
 		"haze": Color(0.86, 0.80, 0.94), "far": 0.36, "near": 0.10,

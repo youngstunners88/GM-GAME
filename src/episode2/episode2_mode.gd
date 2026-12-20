@@ -1,15 +1,5 @@
 class_name Episode2Mode
 extends RefCounted
-## The ONE answer to "what kind of Episode 2 are we in right now?" (founder 2026-10-02: damage, input and camera
-## must read the mode, and there is never a second input map). Episode 2 starts as a cart runner, plays out a
-## story hideout on foot, and from the Winchester hand-over on becomes a first-person shooter/RPG with Inferno
-## Bull as the companion.
-##
-##   RUNNER  - the minecart ride: chase camera, rail/cart health, mouse AIM, A/D hop rails.
-##   HIDEOUT - the Smelting Facility conversation: third-person follow camera, free roam on foot, no damage.
-##   FPS     - first person: eye camera, rifle viewmodel, mouse LOOK + LMB fire, the Bull walks beside you.
-##
-## The WASD / arrows / Space / mouse map is identical on foot (HIDEOUT and FPS) - skill ep2-free-roam-controls.
 
 enum Mode { RUNNER, HIDEOUT, FPS }
 

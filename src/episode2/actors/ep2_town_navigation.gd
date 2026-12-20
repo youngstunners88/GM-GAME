@@ -11,10 +11,6 @@ var walls: Array = []
 var props: Array = []
 var blocked_rects: Array[Rect2] = []
 var cells: Dictionary = {}
-## NEARBY GEOMETRY ONLY (founder 2026-11-01: "a glitch delay by the quad bike"). Building this graph tested ~130 000 sample points
-## against every wall and prop in town - 8.8 s of main-thread work inside one prebuild step, a frozen frame at the quad where the
-## town starts building. Each test now reads only the walls/props of its 4 m bucket (anything within reach of the bucket, in the
-## original order), which gives the same clear/blocked answer: a point is clear exactly when nothing within RADIUS of it pushes.
 const BUCKET := 4.0
 var _buckets: Dictionary = {}                      # Vector2i -> [walls, props] near that bucket
 

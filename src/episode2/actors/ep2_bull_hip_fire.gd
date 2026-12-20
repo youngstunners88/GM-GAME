@@ -1,24 +1,6 @@
 class_name Ep2BullHipFire
 extends SkeletonModifier3D
-## Inferno Bull's rifle hold: TWO HANDS on his Winchester (founder 2026-11-29 B1: "Inferno is absolutely trash. He isnt even holding the
-## gun correctly" - image01/02: the rifle loose at the hip, the hands not on it).
-##
-## Since 2026-11-23 Inferno is the founder's "Inferno New" model: both hands are free (no rifle sculpted in, no fist fused into a pouch),
-## so the rifle is a real prop and the arms hold it:
-##   * the rifle's frame is placed from his BODY (chest / right shoulder + facing), never from a hand: a low-ready carry across the
-##     body (butt by the right hip, muzzle forward-left-up) while he stands, walks and talks; shouldered at the target while he aims
-##     and fires, with recoil back along the stock and the muzzle climbing;
-##   * then each arm is solved (Ep2ArmIK.solve_two_bone) so its PALM lands on a grip marker measured on the rifle GLB
-##     (tools-side profile of winchester_1886.glb): the right hand round the wrist of the stock behind the lever, the left hand
-##     under the fore-end. The palm offset is re-read after each solve pass so the palm, not the wrist bone, meets the marker.
-##   * a hand that is busy elsewhere (an IK reach: the lift lever, a hand-over; or `right_busy` while he carries the reward rifle)
-##     lets go and the other hand carries the rifle upright at his side.
-## Runs LAST on his skeleton (after Ep2BullRestArm, Ep2MotionLayer and the reach IK), so it is the final word on the arms it holds.
-## The class keeps its old name: every chamber already adds it through Ep2BullHero.add_hip_fire().
 
-## Grip markers in the rifle GLB's own frame (1.2 m long, muzzle +Z, centred; metres before `rifle_scale`). Measured 2026-11-29 from the
-## mesh's height profile along its length: lever loop/trigger at z -0.30..-0.25 below the axis, the stock's narrow wrist behind it, the
-## fore-end wood + magazine tube under the barrel at z 0.0..0.2.
 const WRIST_GRIP := Vector3(0.0, 0.004, -0.335)
 const FORE_GRIP := Vector3(0.0, 0.040, 0.070)
 const BUTT := Vector3(0.0, -0.02, -0.585)
@@ -44,29 +26,16 @@ var rifle_scale: float = 1.36
 var right_busy: bool = false
 ## Kept for the lift lever (old API): the rifle stays upright while the left hand works. Now a busy left hand hands the rifle to the right.
 var rifle_up: float = 0.0
-## B2 2026-12-01 (founder image03: his hands are not on the quad's handlebars): while he rides, both PALMS on the handlebar grips. The
-## chamber refreshes `bar_left` / `bar_right` (world, Ep2TownQuad.grip_world) every frame, so steering lean and the quad's sway carry them.
 var bars: float = 0.0
 var bar_left: Vector3 = Vector3.INF
 var bar_right: Vector3 = Vector3.INF
-## Shooting from the quad (founder 2026-12-01: "one hand should aim and fire while he rides ... or where reasonable both hands ... the quad
-## bike slows down slightly until he grabs the handle again"). The Winchester rides in a boot on the quad's right front fender (`boot_xf`,
-## world, scaled; the chamber refreshes it with the bars). Ep2BullHero's ride-shot sequence drives three blends:
-##   ride_right  0 = right palm on its bar .. 1 = on the rifle's wrist (the rifle stays in the boot until this is 1: contact first),
-##   ride_draw   0 = rifle in the boot .. 1 = at the aim (the right hand carries it: its palm is solved onto the grip every frame),
-##   ride_left   0 = left palm on its bar .. 1 = under the fore-end (two-handed shots only).
 var boot_xf: Transform3D = Transform3D()
 var boot_valid: bool = false
-## G1 (FIX THE SHIT 2, founder 2026-12-09: "Inferno's gun stays behind when he leaves"): the quad whose bars and boot he holds. The bars and
-## the boot are re-read from it every modification, so a room that moves the quad without re-sending hands_on_bars (the woods drop-off did)
-## can never leave the rifle in a boot hanging where the quad stopped.
 var bar_quad: Node3D = null
 var ride_right: float = 0.0
 var ride_draw: float = 0.0
 var ride_left: float = 0.0
 var ride_two: bool = false
-## The drawn end of the draw is his standing port-arms carry (both hands, muzzle up past the left shoulder), not an aim: he puts the rifle
-## in the boot as he sits down and takes it out before he swings off (founder 2026-12-01).
 var ride_carry: bool = false
 ## Ride-shot aim arcs, radians from the quad's heading (+ = his left): one-handed the right arm swings from back past his right side to
 ## just across his chest; two-handed he twists on the saddle either way.
@@ -148,10 +117,6 @@ func _process_modification() -> void:
 		var fore_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.12 * h + left * 0.10 * h
 		grip = fore_at - axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
 	else:
-		# carry: low ready across the body - butt by the right hip, muzzle forward-left and up; aim: butt in the right shoulder pocket
-		# port arms (B1 2026-12-01): diagonal across his chest, muzzle up past his LEFT shoulder (dir.y 0.87) - the shoulder-carried,
-		# always-visible rifle of the 2026-10 hideout ruling (tests/ep2_hideout_corrections), now held in both hands. The earlier low-ready
-		# (muzzle forward, dir.y 0.46) pointed it at whoever stood in front of him.
 		var carry_axis: Vector3 = (fwd * 0.18 + left * 0.46 + up * 0.87).normalized()
 		var carry_grip: Vector3 = rsh - up * 0.66 * h + fwd * 0.34 * h + left * 0.16 * h
 		var w: float = clampf(weight, 0.0, 1.0)
@@ -162,8 +127,6 @@ func _process_modification() -> void:
 		if recoil > 0.001:
 			grip -= axis * 0.06 * h * recoil                                    # the stock drives back into him
 			axis = (axis + up * 0.22 * recoil).normalized()                     # and the muzzle climbs
-	# Keep both grips inside arm's reach: a rifle placed for a longer-armed man is slid toward the shoulder that cannot reach it
-	# (measured: the low-ready fore-end sat 22.7 cm beyond Inferno's left reach, 2026-11-29).
 	if not left_busy and not right_hand_busy:
 		var fore0: Vector3 = grip + axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
 		var lreach: float = _reach_m(sk, ids["Left"], xf) * 0.96
@@ -188,9 +151,6 @@ func _process_modification() -> void:
 		left_error = _hand_to(sk, ids["Left"], fore_world, Ep2BullHero.LEFT_PALM_M * h, inv, left, k)
 
 
-## Solve one arm so its palm (palm_m in the hand bone's frame, metres) lands on `target_w` (world). Eight passes: the palm offset depends
-## on the hand's orientation, which the solve changes (3 passes left the left palm 3-4.4 cm off the fore-end; 8 converge to < 0.2 cm,
-## measured in ep2_character_motion 2026-12-01). Returns the palm-to-target error in metres.
 func _hand_to(sk: Skeleton3D, b: Array, target_w: Vector3, palm_m: Vector3, inv: Transform3D, out_w: Vector3, k: float, pole_w: Vector3 = Vector3.ZERO) -> float:
 	var a: int = b[0]
 	var f: int = b[1]
@@ -224,9 +184,6 @@ func _hold_bars(sk: Skeleton3D) -> void:
 	if r.has(-1) or l.has(-1):
 		return
 	var k: float = clampf(bars, 0.0, 1.0)
-	# His left arm is 16 cm shorter than his right (rig: 0.80 vs 0.96 m shoulder to wrist) and the seated clip sets his left shoulder
-	# 0.83-0.90 m from its grip (measured 2026-12-01): like any rider he turns his chest toward the far grip - the upper spine swings
-	# (at most BARS_LEAN_MAX) until each shoulder is inside its arm's reach.
 	_lean_to_bars(sk, l, bar_left, k)
 	_lean_to_bars(sk, r, bar_right, k)
 	right_error = _hand_to(sk, r, bar_right, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, k)
@@ -264,8 +221,6 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 		var grip: Vector3
 		var carry_axis := Vector3.ZERO
 		if ride_carry:
-			# the standing carry's port arms (_process_modification), held higher: seated, the standing 0.66 h drop put the grip down in
-			# the seat (quad-local y 1.13 against the seat top's 1.38, measured 2026-12-01)
 			carry_axis = (front * 0.18 + left * 0.46 + up * 0.87).normalized()
 			grip = rsh - up * 0.42 * h + front * 0.42 * h + left * 0.12 * h
 			var fore_c: Vector3 = grip + carry_axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
@@ -273,8 +228,6 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 			if fore_c.distance_to(lsh) > lreach_c:
 				grip += (lsh - fore_c).normalized() * (fore_c.distance_to(lsh) - lreach_c)
 		elif ride_two:
-			# shouldered, turned with his chest; the butt sits a touch behind the standing pocket (RIDE_BUTT_FWD): seated, the standing
-			# 0.10 stretched his right arm skin 21.4 cm, 0.20 22.4 cm, -0.06 19.0 cm (measured 2026-12-01, gate 20)
 			var fwd: Vector3 = Basis(Vector3.UP, actor.facing + yaw) * Vector3.BACK
 			var lft: Vector3 = Basis(Vector3.UP, actor.facing + yaw) * Vector3.RIGHT
 			var butt_at: Vector3 = rsh + fwd * RIDE_BUTT_FWD * h + lft * 0.07 * h - up * 0.07 * h
@@ -297,9 +250,6 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 		lift = lift.normalized() if lift.length_squared() > 1e-6 else front
 		var rb := Basis(lift.cross(axis).normalized(), lift, axis)
 		var aim_xf := Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
-		# carried BY THE GRIP, swung round his shoulder: the wrist of the stock keeps its distance from the right shoulder between the boot's
-		# and the aim's (a straight line from the boot up to the shoulder pocket passed 18 cm from the joint, inside what the arm can fold to,
-		# and the palm fell 19 cm off the grip mid-draw - measured 2026-12-01) while the rifle turns about it.
 		var e: float = d * d * (3.0 - 2.0 * d)
 		var g0: Vector3 = boot_xf * WRIST_GRIP - rsh
 		var g1: Vector3 = aim_xf * WRIST_GRIP - rsh
@@ -311,8 +261,6 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 	rifle_valid = true
 	var kr: float = clampf(ride_right, 0.0, 1.0)
 	if kr > 0.001:
-		# stowing from the carry the grip passes straight down-and-out of the shoulder - along the usual out-and-down elbow pole, where
-		# the two-bone solve has no plane (palm 22 cm off for two frames, 2026-12-01): the elbow points out and BACK instead
 		var pole_r: Vector3 = (-left * 0.6 - front * 0.6 + Vector3.DOWN * 0.3) if ride_carry else Vector3.ZERO
 		right_error = _hand_to(sk, r, rifle * WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, kr, pole_r)
 	var kl: float = clampf(ride_left, 0.0, 1.0)

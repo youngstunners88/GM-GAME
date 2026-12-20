@@ -1,12 +1,5 @@
 class_name Ep2Signpost
 extends RefCounted
-## ONE SIGNPOST (founder 2026-11-22: "The signposts on the ridge and at logans lake are horrid as they are not well created. The words are
-## floating in mid air."). Before, each room hung a Label3D beside or in front of a box: the ridge sign had no board at all, and the lake,
-## trail and auction signs printed words wider than their boards, so the letters hung in the air past the plank's ends.
-## Here a sign is a post standing on the ground (its foot set into it), a real board, and the words PAINTED on the board's face: a thin
-## TextMesh in the town's western serif, fitted inside the board with a margin, its back on the face (within 1 cm), on both faces.
-##   var text: TextMesh = Ep2Signpost.standard(parent, "LOGAN'S LAKE", foot, yaw, 3.2, wood)    # foot = the ground point under the post
-##   Ep2Signpost.retext(text, "CARGO CHECKED")                                                  # re-fits on the same board
 const FONT := "res://src/episode2/assets/weapons/armory/western_bookman.otf"
 const PAINT_DEPTH := 0.004            # painted letters: a skin on the board, not a separate plate
 const BURY := 0.3                     # how far a post is set into the ground

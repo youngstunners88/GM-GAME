@@ -1,20 +1,5 @@
 class_name BossHealthBar
 extends CanvasLayer
-## Screen-anchored boss health bar, shared by every boss.
-##
-## WHY SCREEN-ANCHORED, not parented to the boss: the previous implementation
-## (BossBase._setup_health_bar) added a raw ProgressBar as a CHILD of the boss
-## body at world position (-100,-50). That bar moved with the boss, so it
-## jittered during patrol/charge, slid off-screen when the boss left frame,
-## and scaled with the boss-arena camera zoom (ScreenShake.zoom_to(0.85)).
-##
-## WHY DISCRETE PIPS, not a continuous fill: bosses have 6-7 max HP. A smooth
-## bar makes a single hit look like a rounding error; one pip winking out reads
-## as unmistakable progress. The pip count IS the max HP, so the player can
-## count exactly how many hits are left.
-##
-## Purely presentational — owns no game state, reads nothing on its own, and
-## is driven entirely by set_boss()/set_health()/set_phase() from the boss.
 
 const PIP_EMPTY := Color(0.16, 0.09, 0.28, 1.0)
 ## Phase colours escalate with the fight: lime -> amber -> hot pink.
@@ -133,33 +118,18 @@ func _rebuild_pips() -> void:
 			tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_pip_row.add_child(tick)
 
-## Repaint for the current HP. Pips beyond `current` go dark.
-##
-## Remaining health is anchored LEFT and drains right-to-left, matching the
-## near-universal health-bar convention. (An earlier version drained the other
-## way, leaving the surviving pips huddled on the right — technically
-## consistent but it reads as broken.)
 func set_health(current: int) -> void:
 	var lit := clampi(current, 0, _max_hp)
 	var color := _phase_color()
 	for i in range(_pips.size()):
 		_pips[i].color = color if i < lit else PIP_EMPTY
 
-## Damage punch: white-flash the pip that just died, plus a short frame shake.
-## Called after set_health(), so the flashed pip is already dark underneath.
-## `lost_index` is the pip index that just went out — with left-anchored
-## draining that is simply the new HP value (losing the 6th HP darkens pip 5).
 func flash_damage(lost_index: int) -> void:
 	if lost_index >= 0 and lost_index < _pips.size():
 		var pip := _pips[lost_index]
 		var t := create_tween()
 		t.tween_property(pip, "color", Color.WHITE, 0.04)
 		t.tween_property(pip, "color", PIP_EMPTY, 0.08)
-	# Shake via pivot rotation on the whole root, NOT by tweening _frame's
-	# position: _frame is a VBoxContainer child, so the container's layout sort
-	# fights a position tween and can strand the frame a few px off-centre if
-	# two hits land inside one shake (Kimi audit). A tiny rotation is not
-	# layout-managed, so nothing can snap it back mid-tween.
 	if _shake_tween and _shake_tween.is_valid():
 		_shake_tween.kill()
 	_frame.pivot_offset = _frame.size / 2.0

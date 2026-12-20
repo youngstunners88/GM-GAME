@@ -1,28 +1,5 @@
 class_name Ep2SessionRoot
 extends Node
-## Episode 2 — persistent session root. Owns the runner↔chamber loop.
-##
-## This is the "persistent session root + separate scenes + explicit transition
-## states" from architecture rail #5
-## (.claude/skills/gm-game-episode2-gold-mine-runner/SKILL.md). The runner and
-## runners are disposable; visited story chambers are isolated and retained for backtracking; everything that must survive a mode swap
-## — health, cumulative track distance, GOLD totals, which chambers are done —
-## lives here, above both of them.
-##
-## Rail #5 names five specific guards. Each is implemented and each has a
-## headless assertion in tests/ep2_session_root_test.gd:
-##
-##   1. Double-triggered rewards → `_rewarded_chambers`.
-##   2. Stale input → `_mode`. Input verbs are routed by mode and are hard
-##      no-ops during TRANSITION.
-##   3. Duplicate player → `_teardown_active()` frees and NULLS the outgoing
-##      scene before the incoming one is instantiated.
-##   4. Wrong resume position → `_completed_distance` accumulates the runner's
-##      distance at the moment the chamber was entered.
-##   5. Visited worlds use disabled isolated viewports; configure clears them for a new run.
-##
-## ECONOMY: the chamber computes its outcome and emits it; THIS is where it is
-## committed to GoldMineSystem (mine_gold / auction pool credit).
 
 signal mode_changed(mode: int)
 signal chamber_committed(index: int, result: Dictionary)
@@ -34,10 +11,6 @@ signal touch_profile_changed
 
 enum Mode { IDLE, RUNNER, CHAMBER, TRANSITION }
 
-# --- TOUCH (skill ep2-mobile-touch; DECISIONS section 4) -----------------------------------------------------------
-# This node IS the profile source for the on-screen controls. MobileLayoutManager reads `touch_profile()` from the first
-# node in the group below that has it; the profile names are the manager's. Joined in `_ready` (so there is no gap at the
-# hand-off reveal) and only AFTER the scene swap, so it never coexists with the Stage 3 film's legacy group node.
 const TOUCH_GROUP := &"touch_controls_wanted"
 const PROFILE_RUNNER := &"ep2_runner"
 const PROFILE_FOOT := &"ep2_foot"
@@ -55,16 +28,12 @@ const RUNNER_SCENE := preload("res://src/episode2/runner/runner_graybox.tscn")
 const CHAMBER_SCENES := {
 	"smelting_facility": preload("res://src/episode2/chamber/smelting_facility.tscn"),
 	"miner_shaft": preload("res://src/episode2/chamber/miner_shaft.tscn"),
-	# The INTERLUDE chain (founder 2026-10-09): after the hideout the runner is paused - a mine lift, then the bear woods.
 	"mine_lift": preload("res://src/episode2/chamber/mine_lift.tscn"),
 	"woods_quad": preload("res://src/episode2/chamber/woods_quad.tscn"),
-	# Out of the woods (founder 2026-10-14): Bull drops Lil Blunt in the GoldMine town - the sheriff, the saloon, the draw.
 	"gold_town": preload("res://src/episode2/chamber/gold_town.tscn"),
 	"lake_trail": preload("res://src/episode2/chamber/lake_trail.tscn"),
 	"logans_lake": preload("res://src/episode2/chamber/logans_lake.tscn"),
-	# Logan's overlook -> the day-88 ridge (founder lock 2026-11-04): cover the Shipment down the river to Utah's dock.
 	"river_cover": preload("res://src/episode2/chamber/river_cover.tscn"),
-	# Back at the lake after Utah's dock -> the short diagonal ride to the auction grounds (founder brief 2026-11-08).
 	"auction_road": preload("res://src/episode2/chamber/auction_road.tscn"),
 }
 const DEFAULT_CHAMBER := "miner_shaft"
@@ -148,7 +117,6 @@ func capture_section_checkpoint() -> void:
 	section_checkpoint = {"version": 1, "episode": 2, "label": "Episode 2 — " + (room.replace("_", " ").capitalize() if room != "" else "mine run %d" % (_segment + 1)), "state": state,
 		"section": {"segment": _segment, "mode": _mode, "room": room, "chain_n": _chain_n,
 		"distance": _completed_distance, "rewarded": _rewarded_chambers.keys(), "totals": _totals.duplicate(true),
-		# a save at the lake after Utah's dock resumes there, not at Logan's first meeting (founder brief 2026-11-08)
 		"after_day88": is_instance_valid(_active) and _active is LogansLakeChamber and bool(_active.after_day88)}}
 	if is_instance_valid(_active) and _active is GoldTownChamber and _active.handoff.has("playtest"):
 		section_checkpoint.section["playtest"] = Ep2Playtest.PRESET     # a save in the warped town resumes at Dude's (Ep2Playtest)
@@ -184,8 +152,6 @@ func restore_section(record: Dictionary) -> bool:
 		_resume_handoff = {}
 	return true
 
-## Founder playtest preset (Ep2Playtest): gear up, then the preset's room (Dude's stables, the lake after day-88, the day-88 ridge)
-## through the same room entry Continue uses, with the handoff a save of that moment would carry.
 func start_playtest(preset: String = Ep2Playtest.PRESET) -> void:
 	Ep2Playtest.grant(armory, preset)
 	_segment = 0
@@ -212,8 +178,6 @@ func _enter_runner() -> void:
 		manager.runner_btc_credited = 0
 	var seg: Dictionary = _plan[_segment]
 	if bool(seg.get("armed", false)):
-		# The cart leg is fought with the runner's own revolver hand (the Remington is the only gun the runner has). H6 (founder
-		# 2026-12-12 "no changing of weaponary"): whatever he held before the leg goes back into his hands when it ends.
 		_held_before_runner = armory.equipped if armory.can_select(armory.equipped) else ""
 		armory.acquire(Ep2ArmoryState.REM)
 		armory.select(Ep2ArmoryState.REM)
@@ -280,9 +244,6 @@ func _enter_chamber() -> void:
 	capture_section_checkpoint()
 	mode_changed.emit(_mode)
 
-## Load the next chamber of a chain in the same segment (no runner in between). If it was built in the background
-## (`_on_prebuild_requested`), the hand-over is ONE cut in the same frame: the player keeps his gaze and his held keys, there is no
-## freeze, no blackout, no title card (founder 2026-10-11: "one motion").
 func _enter_chamber_chained(segment: int) -> void:
 	_mode = Mode.TRANSITION
 	var gaze: Dictionary = {}
@@ -292,10 +253,6 @@ func _enter_chamber_chained(segment: int) -> void:
 	_chain_carry = {}
 	var c: Node = null
 	var seamless: bool = false
-	# The viewport the next room was built in. Held in a local, not `_pb_vp`: activating the room runs its setup(), and the lift's
-	# setup asks for the woods at once (a NEW `_pb_vp`). Freeing `_pb_vp` after activate used to free that new viewport and the woods
-	# being built inside it, so the woods were built from scratch at the lift's exit (a long freeze) and set up without the hand-over
-	# (back at their own entrance, Inferno's opening line again: founder 2026-10-25 "long painful delay ... the scene rewinds").
 	var built_vp: SubViewport = _pb_vp
 	_pb_vp = null
 	if _pb_node != null and is_instance_valid(_pb_node) and _pb_id == _chain_id:
@@ -312,10 +269,6 @@ func _enter_chamber_chained(segment: int) -> void:
 	_pb_id = ""
 	_portal_on = false
 	var old: Node = _active
-	# Mounting at Dude's (founder 2026-11-01: "the transition of the music when going to mount the horse ... is not smooth and there is
-	# a glitch"): the trail ADOPTS the town's own streets, cast and sounds. Parking the town first moved that whole street into a
-	# separate world and then straight back (two moves of the biggest scene in one frame, ~100 ms) and stopped every town sound
-	# mid-note. The town is parked AFTER the trail has taken its streets, so they move once and keep playing.
 	var adopt_town: bool = c is LakeTrailChamber and old is GoldTownChamber
 	if old != null:
 		if old.has_method("portal_detach"):old.portal_detach()
@@ -323,8 +276,6 @@ func _enter_chamber_chained(segment: int) -> void:
 		_persist_town()
 		if old.get_parent() == self and not adopt_town:
 			if seamless and old is LakeTrailChamber and c is LogansLakeChamber:
-				# Ridden straight into the lake (founder 2026-11-07 "no pause, no sudden swap"): the trail stops drawing in this frame and
-				# is put away in the next, so the hand-over frame carries only the lake's own start.
 				old.hide()
 				if old._hud_layer != null: old._hud_layer.hide()     # its HUD is a canvas layer: hiding the room does not reach it
 				old.process_mode = Node.PROCESS_MODE_DISABLED
@@ -348,7 +299,7 @@ func _enter_chamber_chained(segment: int) -> void:
 	if c is RiverCoverChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)                                  # the lake he just walked out of stays behind him
 	if c is AuctionRoadChamber and old is LogansLakeChamber:
-		c.adopt_lake(old)                                  # ...and behind him on the road to the auction (founder 2026-11-22: no teleport)
+		c.adopt_lake(old)
 	if c is LakeTrailChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)                                  # J13: ...and at the trail's lake end when the trail is built fresh from the shore
 	if c is AuctionRoadChamber and old is LakeTrailChamber:
@@ -377,9 +328,6 @@ func _enter_chamber_chained(segment: int) -> void:
 ## Millisecond budget per frame for the background build; raised while the player is already waiting at the hand-over door.
 const PREBUILD_MS := 7.0
 const PREBUILD_MS_WAITING := 40.0
-## A next room is usually requested AT a crossing (Lil Blunt walks into the lift and the woods are asked for in that frame). Its build
-## steps hold off this long so the crossing itself and his first strides never share a frame with one (founder 2026-11-01: "the
-## transition between the smelting facility and the elevator ... jams and glitches"). A room that is waiting on the build never holds off.
 const PREBUILD_SETTLE := 1.0
 var _pb_settle: float = 0.0
 var world_routes := Ep2WorldRoutes.new()
@@ -414,11 +362,6 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	_pb_settle = PREBUILD_SETTLE
 
 
-## THE OPEN DOOR (founder 2026-10-24: no transition at the hideout's elevator door - "the door should be open and we should be able to
-## see the elevator from within the smelting facility"). A chamber that wants to show the next room through a doorway answers
-## `portal_view_wanted()` with the view in the next room's frame (or {}). Once that room is fully built behind it, its off-screen
-## viewport matches the screen's aspect at bounded resolution, and its camera follows the player's view
-## every frame for the doorway composite. The hand-over itself is unchanged: the same instance is activated in the same frame.
 var _portal_on: bool = false
 const PortalMask := preload("res://src/episode2/art/portal_foreground_mask.gd")
 
@@ -456,12 +399,6 @@ func _drive_portal() -> void:
 	portal_node.call("portal_view", want)
 
 
-## H2 (FIX THE SHIT 3, founder 2026-12-12: "the path to the forest where Lil Blunt came from with Inferno must still be accessible and visible
-## after Lil Blunt mounts"). The wood is on the town's horizon and the road back into it is open only while the woods room is held in the
-## world (Ep2WorldRoutes.rooms). On a straight run it is (he rode out of it); entered any other way - Continue, the dude preset his laptop
-## needs - there was no wood at all: flat desert behind the stables, on foot and in the saddle, and riding north ended at nothing
-## (measured on the real session path). So whenever the town, or the trail that carries its streets, has no wood, one is built in the
-## background (its own off-screen world, its own few ms, never the story's prebuild slot), parked as a revisit, and drawn on the horizon.
 var _ww_node: Node = null
 var _ww_vp: SubViewport = null
 const WORLD_WOODS_MS := 3.0
@@ -516,10 +453,6 @@ func is_prebuilt(chamber_id: String) -> bool:
 	return _pb_node != null and is_instance_valid(_pb_node) and _pb_id == chamber_id and bool(_pb_node.call("is_prebuilt"))
 
 
-## J11 (founder 2026-12-14: "On the way back to Logan when he speaks the game is glitchy and pauses"): a build step runs whole inside one
-## frame (the next room's people, his body, its first-person rig: 0.15-0.4 s each on a desktop, more in a browser), and on the web a long
-## frame also stutters the voice. While the room says a recorded line is playing (`prebuild_quiet()`), the background build waits; it goes
-## on in the breath after the line. A room that is waiting on the build to let him through is never held.
 func prebuild_held_for_speech(waiting: bool) -> bool:
 	if waiting or _pb_node == null or not is_instance_valid(_pb_node):
 		return false
@@ -548,15 +481,10 @@ func _wire_chamber(c: Node) -> void:
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
 
-## The film is requested while Lil Blunt is still panicking on the cart, so the cut to it never waits on a read. The hideout's own
-## models used to be requested here too (every .glb in two folders); Ep2HideoutWarm now reads exactly the ones the room uses before
-## the cart starts, and on the non-threaded web build that request did its work on the game thread at the end of the runner.
 func _warm_chamber_assets(_level: int = 0) -> void:
 	if ResourceLoader.exists(SmeltingFacilityChamber.FILM_VIDEO):
 		ResourceLoader.load_threaded_request(SmeltingFacilityChamber.FILM_VIDEO)
 
-## Founder 2026-10-04: the mine music must phase out BEFORE Lil Blunt goes into the film (the film brings the stage
-## theme in itself). Panic level 2 is ~90 m before the mouth (~3.5 s at speed): a 3 s fade ends right at the cut.
 const RUNNER_MUSIC_FADE_LEVEL := 2
 const RUNNER_MUSIC_FADE_SECONDS := 3.0
 var _runner_music_faded: bool = false
@@ -583,10 +511,6 @@ func _teardown_active() -> void:
 func _on_chamber_reached() -> void:
 	if _mode != Mode.RUNNER:
 		return
-	# Tunnel BTC becomes purse BTC only when the leg FINISHES. Mark the amount
-	# before purse_add emits: even a re-entrant listener cannot pay this leg a
-	# second time. setup()/retry keeps the coins in the runner and reaches no
-	# handler, so failed attempts credit nothing.
 	var manager: Node = get_node_or_null("/root/GameManager")
 	if manager != null and _active != null and _active.has_method("get_gold"):
 		var run_btc: int = int(_active.get_gold())
@@ -681,12 +605,6 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 	_chamber_segment = -1
 	_advance_segment()
 
-## Logan shot him: back to the start of the ride, at Dude's, in the saddle. The trail he rode is usually parked and comes back as it was; if this run was
-## loaded at the lake, one is built. Either way the trail's own restart puts him at its first metre with the horse patched up.
-## G7/G6 (FIX THE SHIT 2, founder 2026-12-09: "when he mounts the horse changes to a brown horse"): the story keys a room's RESULT hands
-## to the next room in the chain. The hand-over gave the next room only the gaze (get_handoff), so the town's "horse_coat", "horse_index" and
-## "mount_at" never reached the prebuilt trail: it rode the default coat from the default rail spot, and the horse he mounted stayed in
-## the yard. Only these keys are carried (a whitelist: every other room's hand-off is unchanged).
 const CHAIN_CARRY_KEYS := ["horse_coat", "horse_index", "mount_at"]
 var _chain_carry: Dictionary = {}
 
@@ -851,15 +769,6 @@ func get_total_distance() -> float:
 		live = float(_active.get_distance())
 	return _completed_distance + live
 
-# --- Touch profile (the controls the phone shows right now) -------------------------------------------------------------
-#
-#   RUNNER, running                          -> ep2_runner   (swipe pad + attack + pickaxe + pause)
-#   CHAMBER, free roam, player in control    -> ep2_foot     (stick + look pad + fire/jump/aim/reload/interact/run + pause)
-#   CHAMBER, armory open                     -> ep2_foot, SUSPENDED (the walking thumb is not orphaned)
-#   CHAMBER, a skippable film is up          -> ep2_film     (one SKIP button; the film's own hold timer decides)
-#   TRANSITION, IDLE, a scripted beat, anything else -> none (the manager hides the controls and releases everything)
-#
-# The run-over screen (retry + home) is Ep2Entry's profile (`ep2_end`): this node is IDLE then.
 
 ## Which touch profile the scene asks for. Duck-typed: MobileLayoutManager reads it from the first group node that has it.
 func touch_profile() -> StringName:
@@ -928,18 +837,12 @@ func _touch_changed() -> void:
 func _on_mode_changed_touch(_mode_now: int) -> void:
 	_touch_changed()
 
-# --- Mouse cursor ---------------------------------------------------------------
-# The runner view draws its own reticle, so the OS cursor is hidden in RUNNER
-# mode and visible everywhere else (chambers, menus, after the session ends).
 
 func _process(_delta: float) -> void:
 	world_routes.tick(self,_delta)
 	if _mode==Mode.CHAMBER:farmer_trip.tick(self,_delta)
 	_town_save_due -= _delta
 	if _town_save_due <= 0.0 and _town_save_ok():
-		# Twenty seconds of town state (every body's pose and errand, the cart) plus a JSON write is ~1.5 ms measured, but it used to
-		# land on whatever frame it fell due on - mid-duel, mid-cutscene, mid-ride. It now waits for a frame where the player actually
-		# has control, and the next window is jittered so it cannot lock onto a beat boundary.
 		_town_save_due = 20.0 + randf() * 4.0
 		_persist_town()
 	if _armory_save_due >= 0.0:
@@ -987,7 +890,6 @@ func _drive_ridge_warm() -> void:
 		_ridge_warm = null
 
 
-## The next room's real scenery shown in the current one, a root per frame, once it is built (tests that clock the session call this too).
 func drive_previews() -> void:
 	if _active is LakeTrailChamber and _pb_id=="logans_lake" and is_prebuilt("logans_lake"):
 		_active.preview_lake(_pb_node)
@@ -998,7 +900,7 @@ func drive_previews() -> void:
 	elif _active is LogansLakeChamber:
 		var ridge: Node = ridge_behind_lake()
 		if ridge != null:
-			_active.preview_ridge(ridge)                  # the ridge's real scenery up the shore path, long before the swap (2026-12-10)
+			_active.preview_ridge(ridge)
 
 
 ## The ridge room standing behind the lake: built in the background, or parked after a visit (null when there is none yet).
@@ -1027,9 +929,6 @@ func _restore_foot_framing() -> void:
 		_portrait_foot_camera.keep_aspect = _foot_camera_aspect
 	_portrait_foot_camera = null
 
-## FULL AUTO (the Bergmann MP18 and the golden Thompson, founder 2026-11-01): while the trigger is HELD - the left mouse button with
-## the pointer captured, or the touch FIRE button (`attack`) - the room is asked for a shot every frame and the gun's own cycle time
-## decides the cadence. Lever, hammer and break-action guns still fire once per press.
 func _hold_trigger() -> void:
 	if _mode != Mode.CHAMBER or not input_enabled or not _free_roam() or not _active.has_method("get_viewmodel"):
 		return
@@ -1080,10 +979,6 @@ func _sync_mouse_mode() -> void:
 	if Input.mouse_mode != want:
 		Input.mouse_mode = want
 
-# --- Free roam (the Smelting Facility hideout) -------------------------------------------------------------
-# Founder 2026-10-01: Up / W = forward, Down / S = back, Left / A = left, Right / D = right, Space = jump,
-# mouse = look. Movement is polled (held keys), forwarded only when it changes so a test driving walk()
-# directly is never overwritten by an idle keyboard.
 var _last_move: Vector2 = Vector2.ZERO
 var _last_run: bool = false
 
@@ -1128,7 +1023,7 @@ func _route_free_roam(event: InputEvent) -> bool:
 				_active.select_weapon(Ep2ArmoryState.IDS[slot])
 				return true
 		if InputMap.has_action(Ep2ArmoryState.PICK_ACTION) and event.is_action_pressed(Ep2ArmoryState.PICK_ACTION):
-			_active.select_weapon(Ep2ArmoryState.PICK)       # his own pick, any time (founder 2026-11-14)
+			_active.select_weapon(Ep2ArmoryState.PICK)
 			return true
 		if event.is_action_pressed("ep2_weapon_previous"):
 			_active.select_previous_weapon()
@@ -1183,7 +1078,6 @@ func _route_free_roam(event: InputEvent) -> bool:
 		if k.pressed and not k.echo and k.physical_keycode in [KEY_ENTER, KEY_KP_ENTER] and _active.has_method("draw_weapon"):
 			if _active.draw_weapon():
 				return true
-		# C / Ctrl = duck behind the day-88 ridge barrack (founder 2026-11-08); only rooms with a barrack answer it.
 		if k.pressed and not k.echo and k.physical_keycode in [KEY_C, KEY_CTRL] and _active.has_method("toggle_cover"):
 			_active.toggle_cover()
 			return true
@@ -1191,10 +1085,6 @@ func _route_free_roam(event: InputEvent) -> bool:
 		if k.pressed and k.physical_keycode == KEY_R and _active.has_method("reload"):
 			_active.reload()
 			return true
-	# W / S / arrows are movement here, never "jump" or "take cover": swallow them so the shaft bindings
-	# (move_down = cover, move_left/right = walk) cannot fire on top of free roam. Hoisted out of the key branch (audit F5):
-	# the touch stick (and a gamepad D-pad) presses these as InputEventAction / joypad events, which are not keys, and used
-	# to fall through to chamber_walk / take_cover (a horizontal push walked FORWARD). _poll_free_roam reads the same axes.
 	if event.is_action("move_up") or event.is_action("move_down") or event.is_action("move_left") \
 			or event.is_action("move_right"):
 		return true
@@ -1208,18 +1098,6 @@ func _exit_tree() -> void:
 	farmer_trip.clear()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-# --- Live player input (guard #2 still applies) --------------------------------
-#
-#   Runner   move_left/move_right = switch rail · jump = jump · move_down = duck (hold)
-#            LMB = fire revolver at the reticle · RMB / X = pickaxe swipe (F toggled the browser's fullscreen/resized the screen)
-#            R = reload · attack (J/Enter) = auto-aim shot
-#   Hideout  Up/W forward · Down/S back · Left/A + Right/D strafe · Space jump (double) · Shift run
-#            mouse = look (click locks the pointer) · E talk / take · LMB fire
-#   Chamber  attack = shoot · interact = start the Miner Rig
-#            move_down = take cover (hold) · dash = pull the Early Claim lever
-#
-# The revolver/pickaxe/reload bindings read raw mouse buttons and physical keys
-# so no project.godot input-map edits are needed.
 
 @export var input_enabled: bool = true
 
@@ -1248,7 +1126,6 @@ func _unhandled_input(event: InputEvent) -> void:
 						runner_swipe()
 						return
 					if k.physical_keycode == KEY_UP:
-						# Founder 2026-10-03: Up arrow jumps in the cart, same as Space (lanes stay on A/D / Left/Right).
 						runner_jump()
 						return
 			if event.is_action_pressed("move_left"):

@@ -1,18 +1,5 @@
 class_name SpaceShip
 extends CharacterBody2D
-## v1.3 "Cosmic Blunt" — player ship chassis.
-##
-## SCAFFOLD, NOT SHIPPED CONTENT. v1.3 has no GDD yet, so this establishes the
-## domain boundary and the hull contract only. It is deliberately not wired to
-## any scene: per the roadmap stop conditions, v1.3 does not start until the
-## v1.2 shooter prototype is proven fun.
-##
-## Boundary rule (systems architecture §2.3): `space/` never references
-## `shooter/` or `level/`. Cross-mode state goes through GameManager.
-##
-## Newtonian-ish handling on purpose — the contrast with the platformer's
-## grounded, snappy feel is the point of a space mode. Hulls tune the numbers;
-## this file owns the integration.
 
 signal hull_changed(current: int, maximum: int)
 signal destroyed

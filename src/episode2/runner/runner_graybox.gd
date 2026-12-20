@@ -1,63 +1,5 @@
 class_name RunnerGraybox
 extends Node3D
-## Episode 2 — Gold Mine Runner: SIMULATION. (File/class keep the "graybox"
-## name so the session root, tests and scene uid don't churn; the art now lives
-## in runner_view.gd, the surfaces in src/episode2/art/ep2_palette.gd, and the
-## layout in tracks/*.json.)
-##
-## This script is pure gameplay logic: it contains NO rendering code at all.
-## Everything visible (tunnel, carts, props, hazards, telegraphs, camera,
-## environment/sun art pass, reticle/ammo HUD) is built by the child "View"
-## node, which only reads this sim through its accessors and signals. So every
-## rule here stays headless-testable with no renderer.
-##
-## Deliberately self-contained: it pulls in none of the Episode-1-specific
-## gameplay autoloads (StateMachine, GameManager, etc.) so the runner can be
-## reasoned about and headless-tested in isolation.
-## `AudioManager` is the one exception — it's a project-wide music/audio
-## singleton already used across every episode/level.
-##
-## Mode model: the runner is one of the two modes under the persistent session
-## root. It emits `chamber_reached` at the chamber entrance; it does NOT load
-## the chamber itself.
-##
-## Hazard model (docs/model-responses/2026-09-06-grok-ep2-runner-hazards.md):
-##   - "box"     (legacy/default): cleared by jump.
-##   - "arrow"   : only ducking (held DUCK_MIN_HOLD) or another lane clears it —
-##                 or shooting its archer first.
-##   - "boulder" : neither jump nor duck: hop to another rail's cart.
-##   - "boarder" : a bear leaps INTO the rider's cart. `"lane": -1` means
-##                 "whichever cart the rider is in". Only the pickaxe swipe
-##                 (swipe(), SWIPE_WINDOW) knocks it off; jump/duck/hop don't.
-##
-## Carts: one cart per rail, running as a convoy; a lane switch is Lil Blunt
-## HOPPING between carts. `$Cart` is the RIDER anchor.
-##
-## CART ATTRITION (founder, 2026-09-27 — "a smashed cart is no more available"):
-## a boulder SMASHES whatever cart is on its rail, rider or not. A wrecked rail is
-## dead: you cannot hop onto it, and a hop can only reach an ADJACENT live cart,
-## so a dead centre cart splits the convoy. A rail comes back only when the track
-## rolls a fresh cart in from a siding ("rail_events" type "spawn"); a rail can
-## also END at a buffer stop ("end"), wrecking any cart still on it. If the
-## rider's own cart is wrecked he takes a hit and is thrown to the nearest live
-## cart; with no live cart left he is DERAILED and the run fails.
-##
-## SPEED ramps from the leg's base to its max over SPEED_RAMP_DIST metres.
-## GOLD: "gold" obstacles are pickups, collected by passing through them.
-##
-## Zipline: earned by being airborne at a segment's start_z; chained cables
-## need a transfer jump near each end; a miss/drop costs ONE health per chain.
-## While hooked, lane-switching and duck are suspended and cart-phase hazards
-## don't apply.
-##
-## Archers + the GOLDEN REVOLVER (founder lock 2026-09-26): balaclava bears on
-## scaffolds beside the track. The sim OWNS their world placement
-## (archer_world_pos) so the mouse ray test and the drawn bear agree exactly.
-## The revolver holds CYLINDER rounds; empty auto-reloads over RELOAD_TIME, R
-## reloads manually. Two ways to fire:
-##   - fire_ray(origin, dir): mouse aim — ray-sphere against living archers.
-##   - shoot(): keyboard auto-aim at the nearest archer ahead (J/Enter).
-## Both obey the same cylinder/reload/cooldown rules and consume a round.
 
 ## Emitted once when the cart reaches the chamber entrance; the run halts.
 signal chamber_reached
@@ -66,7 +8,6 @@ signal chamber_reached
 signal cliff_panic(level: int)
 ## Emitted each time an obstacle is struck; carries remaining health.
 signal obstacle_hit(remaining_health: int)
-## A heart pickup was claimed (founder 2026-10-03): carries the new health. Three hearts on the Descent, each once.
 signal heart_collected(health: int)
 ## Emitted when health hits zero.
 signal run_failed
@@ -121,7 +62,6 @@ const OBSTACLE_HIT_Z := 1.0        # z-window for a hit
 const OBSTACLE_HIT_X := 0.8        # x-window (same-lane) for a hit
 const START_HEALTH := 3
 const DUCK_MIN_HOLD := 0.10        # seconds a duck must be held to block an arrow
-## Float-accumulation slack for the duck-hold comparison (Kimi audit #1).
 const DUCK_HOLD_EPSILON := 0.001
 const ZIP_HEIGHT := 2.5            # rider Y while ziplining (above jump-clear height)
 const ZIP_CATCH_MIN_Y := 0.6       # must be at least this high crossing start_z to hook the cable
@@ -197,18 +137,11 @@ var _reload_t: float = 0.0
 # --- Pickaxe ------------------------------------------------------------------
 var _swipe_t: float = 0.0
 
-## Runner-section music (founder direction 2026-09-09). Routed through
-## AudioManager so the Music bus and volume settings keep working.
 const RUNNER_MUSIC_PLAYLIST := [
 	"res://src/assets/music/runner_run.mp3",
 	"res://src/assets/music/runner_run_1.mp3",
 ]
 
-## HAND-OFF GATE (mobile transitions audit F06 + F15, 2026-10-22). A runner that is created while the TransitionDirector
-## is still holding the cover (the boss-3 -> Episode 2 hand-off or the menu route) is the FIRST leg of a session: it must
-## neither advance nor start its music under a half-opaque cover. It waits until the director is at REVEALING, then the
-## music fades in over HANDOFF_MUSIC_FADE_SECONDS (so it lines up with the dissolve, after the first-draw stall) and the
-## cart starts at distance 0. Later legs and retries are created with the director idle and are never held.
 const HANDOFF_MUSIC_FADE_SECONDS := 1.6
 var _reveal_hold: bool = false
 
@@ -236,13 +169,6 @@ func _end_reveal_hold() -> void:
 func is_reveal_holding() -> bool:
 	return _reveal_hold
 
-## Configure the segment before/at spawn. Also resets all run state — safe to
-## call again on a reused instance.
-##
-## `archers`: [{"id": String, "z": float, "side": -1|1}]. `can_shoot`: whether the
-## revolver is in hand for this leg.
-## `opts` (all optional): "rail_events" [{"z","lane","type":"spawn"|"end"}],
-## "carts_start" [bool,bool,bool], "start_lane" int, "speed" {"base","max"}.
 func setup(chamber_z: float, obstacles: Array = [], zip_segments: Array = [],
 		archers: Array = [], can_shoot: bool = false, opts: Dictionary = {}) -> void:
 	_chamber_z = chamber_z
@@ -340,7 +266,6 @@ func _advance(delta: float) -> void:
 	if not _running:
 		return  # a zip drop just cost the last health point
 
-	# Duck hold time does NOT accumulate while ziplining (Kimi audit #5b).
 	if _duck_held and not _ziplining:
 		_duck_hold_time += delta
 	else:
@@ -364,7 +289,6 @@ func _advance(delta: float) -> void:
 		_was_ziplining = true
 	else:
 		if _was_ziplining:
-			# Clean dismount: land back on the rail immediately (Kimi audit #5a).
 			_cart_y = 0.0
 			_vy = 0.0
 			_was_ziplining = false
@@ -399,8 +323,6 @@ func _advance(delta: float) -> void:
 		if lvl > _panic_level:
 			_panic_level = lvl
 			cliff_panic.emit(lvl)
-	# The cliff film's cart starts CLIFF_HANDOFF m short of the mouth at this same speed: cutting there is a
-	# match-cut, not a replay (founder 2026-10-02: "ridiculously delayed").
 	var trigger_z: float = _chamber_z - (CLIFF_HANDOFF if _ends_at_cliff else 0.0)
 	if _distance >= trigger_z:
 		_running = false
@@ -442,8 +364,6 @@ func _update_zipline() -> void:
 					_zip_index = -1
 					_zip_transfer_armed = false
 					_resolve_chain_from(nxt)
-					# NOT a hit (founder 2026-10-03: "he loses health on the zipline, that is wrong"). Letting go of a
-					# cable costs nothing by itself; if the pit is under him he falls into IT (a visible hazard).
 					zip_missed.emit(dropped)
 			else:
 				_zip_index = -1
@@ -461,9 +381,6 @@ func _update_zipline() -> void:
 			else:
 				if _is_chained(i, i + 1):
 					_resolve_chain_from(i + 1)
-				# NOT a hit (founder 2026-10-02: "even if he doesn't take the zipline he loses a life... I don't see
-				# the obstacle"). Skipping a cable used to cost health on its own with nothing in the way. The
-				# punish now lives in a VISIBLE hazard under the cable (shovel bears, or a "pit" gap).
 				zip_missed.emit(i)
 			break
 	_ziplining = _zip_index >= 0
@@ -597,29 +514,21 @@ func _check_obstacles(cur_x: float) -> void:
 			continue
 		var hazard_type: String = str(o.get("type", "box"))
 		if _ziplining:
-			continue    # the cable is the safe line (founder 2026-10-03): nothing on the rails touches him up there
+			continue
 		if hazard_type == "boarder":
 			if _swipe_t > 0.0:
 				o["repelled"] = true
 				boarder_repelled.emit()
 				continue
 		elif hazard_type == "shovels" and o.get("bear_dead", false):
-			continue                     # shot dead: his rail is open, keep going (founder 2026-10-01)
+			continue
 		elif _is_cleared(hazard_type):
 			continue
 		o["hit"] = true
 		_take_hit()
 		if not _running:
-			return  # don't double-emit after death (Kimi audit #5d)
+			return
 
-## Clear rules, one verb per hazard:
-## "box" — jump. "arrow" — duck (or shoot its archer first).
-## "boulder" — hop to another rail. "boarder" — pickaxe swipe.
-## "pit" — a collapsed stretch of trestle across every rail (drawn as a black gap with hazard stripes and a sign):
-## only the zipline over it is safe; on the rails you fall in and lose one health.
-## "shovels" — a ROW of bears across all three rails, shovels raised: nothing on the rails gets past
-## except the zipline (founder 2026-09-30) OR SHOOTING the bear on your rail (founder 2026-10-01: he dies
-## and you keep going, even if you never catch the zipline). One shot, one bear; the other rails still hit.
 func _is_cleared(hazard_type: String) -> bool:
 	match hazard_type:
 		"arrow":
@@ -654,11 +563,6 @@ func _try_hop(to: int) -> void:
 		return
 	_lane = to
 
-## Jump, only from the ground. While hooked on a chained cable it arms the swing to
-## the next cable at ANY point of the ride (founder 2026-10-01: "the 2nd zipline kills Lil Blunt").
-## It used to count only inside the last ZIP_TRANSFER_WINDOW m of the cable - about a quarter of
-## a second at speed - so nearly every human dropped, lost a health, and then met the box and the
-## arrow volley right after the landing.
 func jump() -> void:
 	if _ziplining:
 		if _zip_index >= 0 and _is_chained(_zip_index, _zip_index + 1):

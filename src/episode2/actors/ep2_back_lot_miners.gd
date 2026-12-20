@@ -1,17 +1,5 @@
 class_name Ep2BackLotMiners
 extends Node3D
-## THE BACK-LOT MINERS (founder prompt PROMPT_BACK_MINERS_2026-11-08 + his five reference images: a long-beard digger, a muscular man
-## resting on a pitchfork, two men talking gold, an old man sat on a crate beside a man with a pick and shovel).
-## Ambient local gold miners in the dirt lots BEHIND the false fronts - never on Main Street, never in front of a door, never in the duel lane.
-##
-## Efficient by the founder's rule: no new GLBs. Each miner reuses one of the streamed Meshy townsfolk bodies (Ep2TownPeople.ROSTER files),
-## work-dirtied by a material tint and set apart by build scale; the tools, dirt mounds, ore pile and crate are a few primitive meshes.
-## The tools are props only - no combat AI. They hold the tool in the hand the clip really has there: each frame the handle is laid from
-## the right hand bone to where the tool rests (blade in the mound, tines on the ground), so whatever the clip does the hand stays on it.
-##
-## Common sense (ep2-world-common-sense): every miner is solid (a collision circle in the town's props, the same list Lil Blunt collides
-## with), a seated man sits on a real crate sized from his own seated hips, and gunfire makes them stop work and look toward it (Alert)
-## before they go back to it - notify_danger(), called beside Ep2TownPeople.notify_danger.
 
 const BODY_R := 0.42                       # a working man's room: Lil Blunt walks round him, not through him
 const DANGER_HOLD := 7.0                   # seconds a miner stays alert after a shot before going back to work
@@ -19,12 +7,6 @@ const DIRT := Color(0.80, 0.72, 0.62)      # work dirt over the body's own albed
 const CLIPS_DIR := "res://src/episode2/extras/people/clips/"
 const TALK_REACH := 16.0                   # Lil Blunt this close to a lot: its miners talk (nobody chatters to an empty yard)
 const TALK_REST := [14.0, 24.0]            # seconds between one conversation and the next in the same lot
-## Their voices (F3, founder 2026-12-06: "subside the music slightly, then increase the volume of the vocals"). Speech over music at
-## Lil Blunt, from the measured takes (miners_*.ogg -20.4 LUFS mean, -2.9 dBTP loudest) and the town theme (ep2_theme_town.mp3
-## -16.7 LUFS) through Godot's inverse-distance law, min(max_db, 20 log10(unit_size / d)):
-##   before (-3 dB, unit 6, duck -12 dB within 12 m):   6 m +5.3 dB, 12 m -0.7 dB, 16 m -15.2 dB (under full music)
-##   now    ( 0 dB, unit 16, max +2.5, duck -10 to 16 m): 6 m +8.8 dB, 12 m +8.8 dB, 16 m +6.3 dB
-## The loudest take peaks at -0.4 dBTP at the max_db cap: louder, never clipped.
 const VOICE_DB := 0.0
 const VOICE_UNIT := 16.0
 const VOICE_MAX_DB := 2.5
@@ -32,16 +14,7 @@ const DUCK_DB := -10.0                     # a slight dip, the same reach as the
 const TAKE_LUFS := -20.4                   # measured (ffmpeg ebur128), for the gate's ratio check
 const THEME_LUFS := -16.7
 
-## The clusters (world x/z). Left lot: behind Bldg_A / Bldg_B (backs at x ~ -17/-18). Right lot: behind the Treasury (back x ~ 21) and
-## Bldg_D (back x ~ 18). Checked against the town's walls, doors and horses by tests/ep2_back_lot_miners_test.
-## body: the townsfolk GLB; voice: its town-audio speaker; h: height; bulk: x/z scale (the muscular one is broader); clip: what he does
-## (a "clip_res" is a Meshy library clip extracted by tools/meshy/extract_clip.gd for his own rig); face: the point he works toward;
-## tool: shovel | pitchfork | pick | ""; grip: "two" = held in both hands along the swing, otherwise the working end sits on "rest".
 const MINERS: Array = [
-	# the long-beard digger breaking ground at his heap with a pick (ref 1). MOTION FIX T3 (2026-11-21): a real overhead pick swing - the CC0
-	# Mesh2Motion "mining" clip retarget onto his own rig (tools/ep2_motion/clips_dig_m2m.json, m2m_to_bvh.py). It replaces the Meshy "Heavy
-	# Hammer Swing" stand-in (oldtimer_dig.res, kept as the fallback file). The founder's Flow dig takes lost the forward bend in MediaPipe
-	# (single-view depth: he digs toward the camera); a shovel loop was tried and held its shaft level, so no shovel dig ships yet.
 	{"id": "digger", "lot": "L", "body": "townsman_oldtimer.glb", "voice": "oldtimer", "h": 1.70, "bulk": 1.0, "at": Vector2(-21.4, 1424.2),
 		"face": Vector2(-22.4, 1424.9), "clip": "Dig", "clip_res": "oldtimer_dig_pick.res", "tool": "pick", "grip": "two",
 		"rest": Vector3(-21.84, 0.10, 1424.5), "mound": Vector3(-22.75, 0.0, 1425.1)},
@@ -55,15 +28,11 @@ const MINERS: Array = [
 		"face": Vector2(22.6, 1432.6), "clip": "Observe", "tool": "", "ore": Vector3(24.2, 0.0, 1431.9)},
 	{"id": "talker_b", "lot": "R", "body": "townsman_youth.glb", "voice": "youth", "h": 1.74, "bulk": 1.06, "at": Vector2(22.6, 1432.6),
 		"face": Vector2(22.6, 1431.0), "clip": "Idle", "tool": ""},
-	# the old man sat on a crate, done for the day, the pick and shovel stood by him (ref 4 / 5)
 	{"id": "sitter", "lot": "R", "body": "townsman_grandfather.glb", "voice": "grandfather", "h": 1.72, "bulk": 1.0, "at": Vector2(24.4, 1428.2),
 		"face": Vector2(22.6, 1431.8), "clip": "Rest", "tool": "", "seat": true,
 		"lean": [["pick", Vector3(24.05, 0.0, 1427.3)], ["shovel", Vector3(24.95, 0.0, 1427.5)]]},
 ]
 
-## What they talk about (founder 2026-11-08: "conversing with each other about the protocol in a way that's relevant to their lives as
-## miners in the town - day 88, certificates, auctions, Jack Hammer"). Voiced by the town cast's own ElevenLabs voices
-## (assets/town-audio.json "miners_*", Ep2TownVoiceBank). Each line: [miner id, line id]. A lot plays its talks in turn, one at a time.
 const TALKS: Dictionary = {
 	"L": [
 		[["digger", "miners_day88_1"], ["forkman", "miners_day88_2"], ["digger", "miners_day88_3"], ["forkman", "miners_day88_4"]],
@@ -91,7 +60,7 @@ class Miner:
 	var hand: int = -1                   # right hand bone index
 	var hand_l: int = -1
 	var palm_r := Vector3.ZERO           # the palm's centre in its hand bone's frame (its own skin, measured at build): the handle runs here,
-	var palm_l := Vector3.ZERO           # not through the wrist joint 10-13 cm behind it (F3, founder 2026-12-06: "the shaft floating")
+	var palm_l := Vector3.ZERO
 	var skel: Skeleton3D = null
 	var alert_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
@@ -410,7 +379,6 @@ func _orient(tool: Node3D, origin: Vector3, up: Vector3) -> void:
 	tool.global_transform = Transform3D(Basis(side, up, side.cross(up).normalized()), origin)
 
 
-## A seated clip on a crate: the crate's top meets his hips, measured from his own Rest pose (founder 2026-11-04: nobody sits on air).
 func _seat_crate(m: Miner) -> void:
 	var hips: int = _bone(m.skel, ["hips", "pelvis"])
 	var top: float = 0.45
@@ -533,10 +501,6 @@ func _leaning(kind: String, at: Vector3, toward: Vector3) -> Node3D:
 	return t
 
 
-## A heap of turned earth (F3, founder 2026-12-06: the old heaps were domes sunk to a 4 cm cap - "two flat dark discs" that read as
-## stains). Now a real pile a third of a metre high: loose soil a shade lighter and redder than the street, a few lumps on its flanks and
-## clods round its foot, so it has a lit side, a shadowed side and an edge. It grows with each strike (grow_heap) and goes back to this
-## size on a checkpoint rollback (reset_ground).
 const HEAP_GROW_STEP := 0.04               # per pick strike: 25 strikes to its full extra size
 const HEAP_GROW_XZ := 0.35                 # at full growth: 35 % wider, 80 % taller
 const HEAP_GROW_Y := 0.8

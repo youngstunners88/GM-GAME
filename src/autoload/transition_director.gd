@@ -1,39 +1,4 @@
 extends CanvasLayer
-## TransitionDirector: the ONE place a big hand-off between game modes is staged (autoload).
-##
-## Founder 2026-10-03: boss 3 -> Episode 2 "takes forever to load with the blue screen". Root cause (measured by
-## reading the path): the hand-off used SceneRouter.load_scene(EPISODE2, DIAMOND). On web that routes to a
-## SYNCHRONOUS change_scene_to_file after a dark-blue diamond wipe, so the whole of Episode 2 (scene + ~40 GLBs +
-## textures + audio) was read and built while the player stared at a frozen blue wipe.
-##
-## The fix is a small state machine plus a rule:  NOTHING HEAVY HAPPENS IN FRONT OF THE PLAYER.
-##
-##   IDLE -> WARMING -> READY -> COVERING -> LOADING -> SWAPPING -> REVEALING -> IDLE
-##
-##  * `prewarm(path)`  (call it as EARLY as the destination is known: the moment boss 3 dies, so the death tween and
-##    the 15 s victory film hide the work). Resources are loaded ONE AT A TIME inside a per-frame time budget
-##    (BUDGET_MS) and held in `_hold` (Godot's cache only keeps what is referenced), so the film never hitches and
-##    web needs no threads.
-##  * `go(path, card)` covers the screen with a dark loading CARD (title + progress bar, never the blue wipe),
-##    finishes any remaining warm-up while the progress bar moves, swaps the scene from the already-loaded
-##    PackedScene (instant), keeps the card up while the new scene's own _ready runs, then fades it away.
-##  * The global StateMachine follows: TRANSITIONING from the cover to the swap, PLAYING once revealed. A failure
-##    at any step recovers (StateMachine.recover_from_transition) instead of soft-locking on the card.
-##
-## PHONE RULES (mobile transitions audit, 2026-10-22; DECISIONS section 5):
-##  * The menu route (the EPISODE 2 button, ?ep2=1) is diverted here by SceneRouter.load_scene, so the same card, the
-##    same warm-up and the same reveal serve it. The card is sized in dp and WORDLESS on a touch device
-##    (TouchUi.keys_shown() == false): a drawn mine-cart glyph and ONE progress bar, no Labels. Desktop keeps its words.
-##  * The old scene is FROZEN (the tree is paused; the director and AudioManager are PROCESS_MODE_ALWAYS) from the cover
-##    until the reveal, so the dead level does not burn CPU under the cover and the new scene's physics (the runner) does
-##    not start under a half-opaque cover. The pause is re-asserted after every StateMachine change.
-##  * A cover that has been up longer than ALIVE_AFTER_SECONDS grows the same progress bar ("the game is alive").
-##  * A failed swap fades and frees the cover, recovers the StateMachine and routes to the menu (home glyph), never a
-##    frozen frame that eats every touch.
-##  * `[TD] <from>-><to> t=<ms>` is printed at every state change and `[TD] stall <ms> <path>` for any single warm /
-##    settle hitch over STALL_MS, so a phone session can be diagnosed from the console alone.
-##
-## Skill: .claude/skills/ep2-seamless-transition/SKILL.md. Test: tests/transition_director_test.gd.
 
 signal state_changed(from_state: String, to_state: String)
 signal progress(fraction: float)
@@ -71,10 +36,6 @@ const ABORT_ROUTE_WAIT_SECONDS := 3.0
 const TOUCH_BAR_DP := 10.0
 const TOUCH_GLYPH_DP := Vector2(88.0, 64.0)
 
-## Named warm-up lists: directories whose resources are loaded ahead of the swap, besides the scene's own
-## dependency tree. Episode 2 = every model/texture/sound of the runner, the hideout and the film.
-## The two runner tracks are listed explicitly: they live in src/assets/music/, outside the preset directories, and
-## the first runner leg plays them the moment the cover lifts (RunnerGraybox), so they must already be in memory.
 const PRESETS := {
 	"res://src/episode2/ep2_entry.tscn": {
 		"dirs": ["res://src/episode2/assets/textures/"],
@@ -141,10 +102,6 @@ var _bar_w: float = 440.0       # full width of the progress bar (set by _apply_
 ## Diagnostics: [ms, path] of every warm-up item that took long (a long item stalls one frame of the film).
 var slow_items: Array = []
 
-# --- GPU warm-up (measured 2026-10-03: after everything is loaded, the FIRST DRAW of Episode 2 still stalls for
-# 2.2-3.7 s (software GL; shader compiles + texture uploads run on the main thread). Loading cannot fix that, drawing
-# can: every warmed model is drawn once, one at a time with a gap, in a tiny hidden SubViewport while the film plays,
-# so the compile cost is paid as single-frame blips instead of one long freeze at the cut.)
 const RENDER_GAP_SECONDS := 0.3
 var _render_queue: Array = []   # PackedScenes (from .glb) still to be drawn once
 var _warm_vp: SubViewport = null
@@ -264,7 +221,6 @@ func _set_state(s: int) -> void:
 		return
 	var from: String = S.keys()[state]
 	state = s
-	# One short line per change: a phone session is diagnosed from the browser console (and ?debug=1 beacons).
 	print("[TD] %s->%s t=%d" % [from, S.keys()[state], Time.get_ticks_msec()])
 	state_changed.emit(from, S.keys()[state])
 
@@ -273,10 +229,6 @@ func is_busy() -> bool:
 	return state >= S.COVERING
 
 
-## True while a hand-off is holding the NEW scene under the cover: from the cover until the reveal begins (COVERING,
-## LOADING and SWAPPING, which includes the settle). The scene that has just been swapped in asks this in its _ready
-## and in its physics tick: the first runner leg does not move, and does not start its music, until it turns false
-## (the director is at REVEALING). Later legs, retries and a scene started without the director are never held.
 func handoff_holding() -> bool:
 	return _going and state >= S.COVERING and state < S.REVEALING
 
@@ -564,8 +516,6 @@ func go(path: String, card_title: String = "", card_subtitle: String = "", cover
 	_title.text = card_title if card_title != "" else str(preset.get("title", ""))
 	_subtitle.text = card_subtitle if card_subtitle != "" else str(preset.get("subtitle", ""))
 	StateMachine.change_state(StateMachine.State.TRANSITIONING)
-	# FREEZE the old scene under the cover (the tree is paused; the director and AudioManager are PROCESS_MODE_ALWAYS).
-	# change_state(TRANSITIONING) just unpaused the tree, so this comes AFTER it and is re-asserted on every state change.
 	_set_frozen(true)
 	_cover = cover
 	_alive_k = 0.0
@@ -574,9 +524,6 @@ func go(path: String, card_title: String = "", card_subtitle: String = "", cover
 	_glyph.kind = CardGlyph.CART
 	_apply_card_layout()
 	if _cover != null:
-		# SEAMLESS MODE: the film's own last frame (Lil Blunt in the cart) IS the cover. No card, no black: the
-		# frame stays on screen while Episode 2 loads, builds and draws for the first time behind it, then dissolves
-		# into the live runner. (Jev simulation 2026-10-03 ranked this above the black card: tools/ep2_sim.)
 		add_child(_cover)
 		_cover.modulate.a = 1.0
 	move_child(_prog, get_child_count() - 1)       # the progress bar is above the card AND the cover

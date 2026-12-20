@@ -1,25 +1,5 @@
 class_name VirtualButton
 extends VirtualControl
-## A large round thumb button that holds one InputMap action.
-##
-## HOLD  - the action is held exactly while a finger is on the button. Right for
-##         JUMP (variable jump height needs the release), ATK (fire-breath hold)
-##         and DASH (just_pressed on touch-down).
-## TOGGLE - a tap flips it on or off and it stays on with both thumbs free. Right
-##         for RUN: sprinting while still reaching JUMP with the same thumb was
-##         the one thing the old held RUN button could not do.
-##
-## A button with no `action` just emits `activated`.
-## Sliding the finger off does NOT release (the Kimi F4 lesson): the press ends
-## when the finger lifts, because the GUI keeps delivering that finger's release
-## to this control wherever it ends up.
-##
-## Glyphs are vector drawings (no text, no font, no art file). SKIP also draws a ring
-## that fills while the finger is down (`hold_seconds`): the film itself decides when a
-## held `jump` skips, the ring only shows how long that takes. `ring_progress` can also
-## be driven from outside (a cooldown). `arm_delay_s` makes a button ignore presses for
-## a moment after it appears (retry / home on a run-over screen: the thumb that was
-## mashing FIRE must not hit them by accident).
 
 signal activated
 signal pressed
@@ -211,7 +191,6 @@ func _draw() -> void:
 	if _is_on:
 		draw_arc(c, r + ring_w * 1.8, 0.0, TAU, 48, Color(col.r, col.g, col.b, alpha * 0.8), ring_w, true)
 	if cue_active:
-		# a second, brighter ring: "a verb is available here" without a word (audit 2026-10-29 P2-2)
 		draw_arc(c, r + ring_w * 2.1, 0.0, TAU, 48, Color(col.r, col.g, col.b, alpha * 0.9), ring_w * 1.2, true)
 	# a hold ring (SKIP): faint track, bright fill clockwise from 12 o'clock
 	if hold_seconds > 0.0 or ring_progress > 0.0:

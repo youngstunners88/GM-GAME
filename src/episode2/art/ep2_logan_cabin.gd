@@ -9,9 +9,6 @@ const BTC := "res://src/episode2/assets/textures/tex_btc_coin.png"
 const RH := "res://src/episode2/extras/town/posters/poster_rh.png"
 const JACK := "res://src/episode2/extras/town/posters/poster_jack_hammer.png"
 const SENTENCE := "Be a liquidity provider."
-## Founder River Assets 2026-11-15: the neighbour building stands flush beside Logan's cabin (shared yard, same lakeshore),
-## carrying the mine4gold.app board, a Uniswap tin on a branded crate and the liquidity provider's rods. Baked from
-## "River Assets/wooden cabin.glb" by tools/ep2_river_assets/bake_river_assets.py.
 const NEIGHBOR := "res://src/episode2/extras/river_assets/neighbor_cabin.glb"
 const MINE4GOLD := DIR + "mine4gold_board.png"
 const UNISWAP := DIR + "uniswap_tin.png"
@@ -96,7 +93,6 @@ func _picture_on(anchor: Node3D, label: String, path: String, size: Vector2, cut
 	image.set_meta("source_texture", path)
 	pictures[label] = image
 
-## The neighbour wing: the founder's cabin, graded like Logan's, with the brand surfaces as physical boards and props.
 func _build_neighbor(parent: Node3D) -> void:
 	if not Ep2Extras.has(NEIGHBOR): return
 	neighbor = Node3D.new()

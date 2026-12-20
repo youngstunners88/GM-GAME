@@ -1,20 +1,5 @@
 class_name Ep2VideoFilm
 extends CanvasLayer
-## A pre-rendered (Seedance 2) film that owns the screen: the cart-over-the-gap transition into Inferno Bull's
-## hideout (founder 2026-10-03; skill ep2-seedance-film).
-##
-## Why a class of its own: the film has to START THE FRAME IT IS ASKED TO. The in-engine cliff film built a whole
-## 3D set plus the hideout on the cut and the player stared at a frozen cart ("the delay is stupidly ridiculous").
-## This node is a letterboxed VideoStreamPlayer and nothing else; the stream is requested on a worker thread at the
-## first runner panic (Ep2SessionRoot._warm_chamber_assets) so `load()` here is a cache hit.
-##
-## Contract:
-##  * `start()` begins playback immediately. `finished` is emitted exactly once: when the video ends, when the
-##    player holds JUMP for SKIP_HOLD seconds, or when `step()` has advanced past `seconds + GRACE` (a stalled
-##    decode or a headless run must never hang the story).
-##  * The soundtrack is baked into the .ogv (dialogue + foley, NO MUSIC). The Music bus is muted while it plays
-##    so the runner's playlist cannot sit under it, and restored on finish / exit.
-##  * `step(delta)` is the deterministic clock (headless tests); the real player advances it from _process.
 
 signal finished
 
@@ -27,8 +12,6 @@ const SKIP_ACTION := "jump"
 const SKIP_SHOW_AT := 1.0
 
 var seconds: float = 30.0
-## Founder 2026-10-04: the film carries the stage theme from `song_video_offset` seconds in; when it ends (or is
-## skipped) the game must CONTINUE that song from the matching position. `continue_track` empty = no hand-off.
 var continue_track: String = ""
 var song_video_offset: float = 26.53
 ## The song position the last hand-off continued from (tests and the shot rig read it).
@@ -161,9 +144,6 @@ func step(delta: float) -> void:
 	if _done:
 		return
 	_t += delta
-	# Founder 2026-10-05 "the video isn't playing": Space is also JUMP, and the player is often still holding it (or
-	# mashing it) when the cart runs out - the film saw a held JUMP at frame 0 and skipped itself within 0.9 s. A skip now
-	# needs the key to have been released first (and the hint on screen), i.e. a deliberate NEW hold.
 	if Input.is_action_pressed(SKIP_ACTION):
 		if _skip_armed:
 			_skip_held += delta
@@ -192,7 +172,6 @@ func drive_externally() -> void:
 	_driven_externally = true
 
 
-## One line for the on-screen proof the founder can screenshot ("what did the film do?").
 func summary() -> String:
 	var pos: float = _video.stream_position if _video and is_instance_valid(_video) else -1.0
 	return "FILM %s | picture reached %.1f s of %.0f | real %.1f s | clock %.1f s" % [finish_reason if finish_reason != "" else "?", maxf(_last_pos, pos), seconds, float(Time.get_ticks_msec() - _real_start_ms) / 1000.0, _t]
@@ -214,12 +193,6 @@ func skip() -> void:
 	_finish()
 
 
-## The film ends on BLACK, never on a frozen frame: the picture is hidden first and `finished` is emitted two
-## rendered frames later (or three clock steps in a headless run), so whatever the owner builds in response (the
-## whole hideout, ~1 s on the web) happens behind black and cannot stutter the film's picture or sound. The film
-## itself NEVER does heavy work while it plays (the glitch the founder saw was the room being built mid-film).
-## The decoder says it is done. If that happens long before the film's length the picture ended EARLY (a corrupt
-## stream or a decoder fault) - say so in the console instead of silently jumping to the hideout.
 func _on_player_finished() -> void:
 	var real_s: float = float(Time.get_ticks_msec() - _real_start_ms) / 1000.0
 	var early: bool = _last_pos < seconds - 4.0
@@ -234,8 +207,6 @@ func _check_stall() -> void:
 	if _video == null or not is_instance_valid(_video) or _stall_at >= 0.0:
 		return
 	var real_s: float = float(Time.get_ticks_msec() - _real_start_ms) / 1000.0
-	# ...and the film's own clock has run too: one long freeze at the start (5 real seconds, a handful of frames) is not a decoder
-	# that never started, and used to end the film 2.6 s in.
 	if _real_start_ms > 0 and real_s >= 5.0 and _t >= 3.0 and _video.stream_position < 0.3:
 		_stall_at = _t
 		print("[VIDEO] Ep2 film: STALLED - clock %.1f s but the stream position is %.2f (playing=%s). Continuing." % [_t, _video.stream_position, str(_video.is_playing())])
@@ -252,9 +223,6 @@ func _finish() -> void:
 		return
 	_done = true
 	print("[VIDEO] Ep2 film: finished at clock %.1f s, stream pos %.1f s" % [_t, _video.stream_position if _video and is_instance_valid(_video) else -1.0])
-	# Read where the film IS before stopping it: VideoStreamPlayer.stop() rewinds the Theora clock to 0, and reading
-	# it afterwards restarted the stage theme from bar one (founder 2026-10-04: "supposed to continue and not start
-	# again"). `film_end_position()` is the single source of truth for the hand-off position.
 	var video_t: float = film_end_position()
 	if _video and is_instance_valid(_video):
 		_video.stop()

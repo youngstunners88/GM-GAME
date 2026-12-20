@@ -1,19 +1,5 @@
 class_name Ep2CowRig
 extends RefCounted
-## L3 (FIX THE SHIT 6, founder 2026-12-17): "The cow is trash. It doesnt move properly and it doesnt even look like a cow."
-##
-## The Holstein is now one Meshy mesh skinned to a real quadruped skeleton (tools/ep2_blender/rig_meshy_cow.py builds ranch_cow.glb).
-## This drives that skeleton from code, the way a cow actually moves, instead of swinging rigid boxes:
-##   graze   neck and head down to the grass, a bite and a tug every second or so while the muzzle sweeps across it, a pause every
-##           ~14 s to lift the head half up, chew and look round, a front or hind hoof shifted now and then, ears flicking at flies,
-##           the tail swishing in bursts with the lag of a real tail (each joint follows the one above it);
-##   alert   head up fast, ears forward (the light over her friend);
-##   sky     head and nose raised to the sky, slowly searching it, calls with the neck stretched;
-##   struggle  in the beam: legs kicking at nothing, head tossing, the tail thrashing.
-## Every pose is a target; `commit()` eases the bones toward it, so a change of mood is never a snap.
-##
-## Axes (Godot, the cow's frame: she faces +X, up +Y, her left +Z): a pitch is a rotation about +Z (positive lifts what points
-## forward, swings a hanging leg's hoof forward); a yaw is about +Y; the tail and ears swing side to side about +X.
 
 const PITCH := Vector3(0.0, 0.0, 1.0)
 const YAW := Vector3(0.0, 1.0, 0.0)

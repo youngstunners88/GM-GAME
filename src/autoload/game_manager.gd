@@ -10,11 +10,6 @@ signal blaze_celebration
 signal coins_changed(new_count: int)
 signal rings_changed(new_count: int)
 signal smoke_changed(new_count: int)
-## $TITANX — the 4th protocol token (founder: "TitanX is a fourth protocol,
-## not previously listed in CLAUDE.md's ecosystem section"). Lives here, not
-## in GoldMineSystem: it is not a GoldMine mechanic, it is a peer token the
-## same way DIAMONDS and GOLD are, so it gets its own counter rather than
-## being misfiled under a thematically unrelated system.
 signal titanx_changed(new_count: int)
 signal player_died
 signal lives_changed(new_lives: int)
@@ -24,34 +19,12 @@ signal crypto_price_updated(token: String, price: float)
 signal crypto_balance_updated(token: String, balance: float)
 signal wallet_address_changed(address: String)
 
-# Persistent player data only — no state booleans (those live in StateMachine).
-## Visible build identity — shown on the HUD (bottom-left) and printed once at
-## boot, so a founder hard-refresh can PROVE it is running the new build and not
-## a stale itch/browser cache (the merged 2026-08-26 residual's Phase 0:
-## "Without this, every other step is invalid").
-##
-## DO NOT hand-edit this to date a ship. CI rewrites it to "<UTC date>-<short
-## SHA>" in the "Stamp the build tag" step immediately before the export, so the
-## string on screen is always the commit that produced the running build.
-##
-## It used to be a hand-bumped constant, and it rotted exactly the way such
-## things do: it read "2026-08-26e" through a month of daily ships. On
-## 2026-09-22 the founder sent a screenshot of a defect stamped "BUILD
-## 2026-08-26e" — the stamp looked like proof of a month-old build and was
-## worth nothing, because it was the same string on every build ever shipped.
-## A freshness signal nobody updates is not a weak signal, it is a false one.
-## The value below is only the local-run fallback; CI overwrites it.
 const BUILD_TAG := "dev-local"
 
 var total_score: int = 0
 var coins_collected: int = 0
 var ethereum_rings_collected: int = 0
 var smoke_collected: int = 0
-## $TITANX collected. NOT reset by boss_contact_restart() — a protocol token
-## allocation, same persistence class as GoldMineSystem's gold/diamonds/wBTC/
-## XAUT (none of which a boss touch wipes either), unlike coins/rings/smoke
-## which ARE run currency and ARE forfeit on a boss kill. See
-## boss_contact_restart()'s own note on why that distinction exists.
 var titanx_collected: int = 0
 # Blaze Rush (secret dash mode) bookkeeping.
 var blaze_rush_completed: Dictionary = {}   # level_index -> true once one-time bonuses paid
@@ -71,9 +44,6 @@ var power_up_timer: float = 0.0
 var current_level: int = 1
 var level_checkpoints: Dictionary = {}
 var player_position: Vector2 = Vector2.ZERO
-## Analytics attribution (task #23): the last thing that hurt the player
-## ("tax", "boulder", "vine", "fly", "pit", boss ids). Written by enemies/
-## hazards on contact, read by player death reporting. Display-only data.
 var last_damage_source: String = ""
 
 const SAVE_PATH: String = "user://save.json"
@@ -147,27 +117,14 @@ func take_episode2_resume() -> Dictionary:
     return record
 
 
-## Level progression registry (brief correction G): the ordered campaign.
-## Beating a level's boss advances to the next; the last completes the game.
-## Single source of truth — bosses/victory screen route through here instead
-## of each hardcoding "back to menu" (which made L2/L3 unreachable).
 const LEVEL_SEQUENCE: Array[String] = [
     "res://src/level/level_01_smoke_realm.tscn",
     "res://src/level/level_02_crystal_caverns.tscn",
     "res://src/level/level_03_gold_rush.tscn",
 ]
 const MENU_SCENE := "res://src/ui/main_menu.tscn"
-## Set (in memory only, never saved) when the player EARNS Episode 2 by beating boss 3. Episode 2's access-code
-## screen is skipped for that session so the story hand-off is seamless; entering from the menu still asks for the
-## code. One switch to revert: EP2_STORY_BYPASSES_CODE.
 const EP2_STORY_BYPASSES_CODE := true
 var ep2_story_unlocked: bool = false
-## Episode 2 (3D Gold Mine runner + Protocol Chambers) — the destination after
-## the Episode 1 campaign is cleared. Deliberately NOT an entry in
-## LEVEL_SEQUENCE: that array means "the Episode 1 levels" and is also used for
-## highest_unlocked_level clamping and the campaign-complete check
-## (completed.size() >= LEVEL_SEQUENCE.size()), so appending to it would quietly
-## change all three. The hand-off is explicit instead.
 const EPISODE2_SCENE := "res://src/episode2/ep2_entry.tscn"
 
 ## Scene path to advance to after clearing `level_index` (1-based). Returns the
@@ -178,11 +135,6 @@ func next_level_scene(cleared_level_index: int) -> String:
         highest_unlocked_level = maxi(highest_unlocked_level, next_idx + 1)
         current_level = next_idx + 1
         return LEVEL_SEQUENCE[next_idx]
-    # Episode 1 campaign cleared (boss 3 down) -> hand off to Episode 2 rather
-    # than dumping the player back at the menu. Before this, Episode 2 existed
-    # in the build but NOTHING could reach it: LEVEL_SEQUENCE had three entries,
-    # this returned MENU_SCENE, and no other script referenced the Episode 2
-    # scenes at all — which is why it could not be playtested.
     if next_idx >= LEVEL_SEQUENCE.size():
         return EPISODE2_SCENE
     return MENU_SCENE
@@ -203,15 +155,6 @@ func level_scene(level_index: int) -> String:
 ## level-select can offer already-unlocked realms.
 var highest_unlocked_level: int = 1
 
-# ---------------------------------------------------------------------------
-# STRUCTURED STATE (systems architecture v3.0 §3.1)
-#
-# Two dictionaries with fixed key sets, mutated ONLY through the methods below
-# so every change emits a signal (§3.2: "Write global state — only via
-# GameManager methods with signals"). They are Dictionaries rather than typed
-# objects because they serialise straight to JSON with no adapter layer, which
-# is what the existing save file already is.
-# ---------------------------------------------------------------------------
 
 ## Campaign progress. `highest_unlocked_level` stays the authoritative int for
 ## level routing (LEVEL_SEQUENCE indexes it); this records the richer history
@@ -224,13 +167,6 @@ var progression_state: Dictionary = {
     "total_play_time": 0.0,
 }
 
-## Live market data + the player's balances.
-##
-## NOT PERSISTED, deliberately. Prices go stale in seconds, and a saved balance
-## is a stale balance that could make the game claim a player holds tokens they
-## have since sold. This is a runtime cache fed by Web3Bridge/IcpBackend, and
-## it must always be re-read from a live source. The one persisted crypto field
-## is `wallet_address`, below, because that IS stable identity.
 var crypto_state: Dictionary = {
     "smoke_balance": 0.0,
     "diamonds_balance": 0.0,
@@ -240,9 +176,6 @@ var crypto_state: Dictionary = {
     "titanx_price": 0.0,
 }
 
-## Connected wallet, or "" when not connected. Persisted so a returning player
-## keeps their identity without reconnecting. Never a key or seed — an address
-## is public data (see docs/security/GAME_SECURITY_CHECKLIST.md).
 var wallet_address: String = ""
 
 # ---- progression API ------------------------------------------------------
@@ -320,7 +253,6 @@ func set_wallet_address(address: String) -> void:
 func _ready() -> void:
     process_mode = Node.PROCESS_MODE_ALWAYS
     print("[BUILD] Lil Blunt Adventure — build %s" % BUILD_TAG)
-    # F1 (2026-12-06): no missing-glyph boxes ("numbers") on the web build.
     preload("res://src/ui/ui_glyph_fallback.gd").install()
     load_session()
     _resume_requested = false
@@ -334,11 +266,6 @@ func add_coin() -> void:
     coins_changed.emit(coins_collected)
     add_score(10)
 
-## Spend collected crypto coins (the Armory's tender: Episode 1 BTC/ETH/SOL coin faces).
-## Returns false and debits nothing when the purse cannot cover `count`, so a caller can
-## never go negative. Score is untouched - a purchase is not a scoring event, and the
-## Episode 2 Armory refuses to invent a soft currency (founder lock
-## PROMPT_EPISODE2_RICH_ARMORY_UTAH_RIVER.md).
 func spend_coins(count: int) -> bool:
     if count <= 0:
         return false
@@ -352,42 +279,13 @@ func add_ethereum_ring() -> void:
     ethereum_rings_collected += 1
     rings_changed.emit(ethereum_rings_collected)
     add_score(50)
-    purse_add("eth", 1)          # an Ethereum ring is ETH in the purse (founder 2026-10-24)
+    purse_add("eth", 1)
 
-## Credit $TITANX. Founder: "$TITANX... are tokens and not coins" — a
-## separate counter from add_coin() so a TitanX pickup is never counted, on
-## screen or in code, as a coin.
-##
-## NO bonus add_score() here (Fable-5 review caught an earlier version that
-## had one). Its sibling stage-branded pickups don't get a uniform bonus
-## either: GoldMineSystem.collect_diamonds() adds no extra GameManager score
-## at all, mine_gold() adds its own pre-existing +25 as part of a whitepaper
-## mechanic this function has no business touching. Inventing a THIRD, unrelated
-## number here (the previous version used 15) made three visually-parallel
-## pickups score three unrelated amounts for no reason a player could ever
-## learn. coin.gd's own ComboSystem.add_score(10), which fires for every
-## stage-branded pickup identically, is the uniform per-pickup signal; this
-## function should only ever touch the counter that's actually its job.
 func add_titanx(amount: int = 1) -> void:
     titanx_collected += amount
     titanx_changed.emit(titanx_collected)
     purse_changed.emit("titanx", titanx_collected)
 
-# ---- the crypto purse (founder 2026-10-24) ---------------------------------
-## "Throughout the game Lil Blunt has been collecting ETH, BTC, WBTC, Solana and
-## TitanX. These need to be reflected in the tab when he is selecting his
-## weapon so that when he is making a purchase at Rich or anywhere he can use
-## his coins and tokens."
-##
-## One purse, five tokens, each a whole-face count:
-##   eth / btc / sol - the Episode 1 crypto coins (and an Ethereum ring is ETH),
-##                     kept here in token_purse;
-##   wbtc            - GoldMineSystem.wbtc_balance (the protocol counter it
-##                     always was, so nothing reads two copies);
-##   titanx          - titanx_collected (likewise).
-## Like WBTC and TitanX, the purse is a holding, not run currency: a boss touch
-## does not empty it (see boss_contact_restart); only a new game does. The
-## plain coin tally (coins_collected) stays the Episode 1 HUD/score counter.
 const PURSE_TOKENS := ["eth", "btc", "wbtc", "sol", "titanx"]
 const PURSE_NAMES := {"eth": "ETH", "btc": "BTC", "wbtc": "WBTC", "sol": "SOL", "titanx": "TITANX"}
 signal purse_changed(token: String, balance: int)
@@ -489,17 +387,11 @@ func add_town_debt_btc(amount: int) -> void:
     town_debt_changed.emit(town_debt_btc)
     save_session()
 
-# ---- Lil Blunt's Episode 2 ledger ------------------------------------------
-## BTC banked from the runner leg most recently completed. This is a per-run
-## marker, not a balance and not persistent: the session root clears it when a
-## fresh leg starts, and a non-zero value prevents a re-entered completion
-## handler from paying that leg again.
 var runner_btc_credited: int = 0
 
 ## Every bear Lil Blunt personally put down, grouped by its role/kind.
 signal bear_tallied(kind: String, total: int)
 var bear_tally: Dictionary = {}
-## Hits Lil Blunt landed on a bear that did NOT kill it (founder 2026-11-08: "Bears wounded" on the Tabs). Bull's never count.
 signal bear_wounded(total: int)
 var bears_wounded: int = 0
 
@@ -510,14 +402,9 @@ var chill_buds: int = 0
 ## Dude's ranch ledger. The one-time welcome bud and any horse credit are
 ## persistent holdings, saved alongside the purse rather than run currency.
 var dude_free_bud_claimed: bool = false
-## Founder 2026-11-22: Chill Buds stay OUT of Tabs (no row, no locked preview) until
-## the first real grant from Dude (gift, ranch sale or his patch). Set once, saved.
 var chill_buds_unlocked: bool = false
-## The lake trail's buffalo stampede happens ONCE per save (founder 2026-11-01 "Guns Buff" §5): set when the herd has passed or fallen.
 var ep2_stampede_done: bool = false
-## The cow taken by the UFO on his first walk to Dude happens ONCE per save (founder 2026-12-11; Ep2UfoAbduction): set when it starts.
 var ep2_ufo_cow_done: bool = false
-## Town and stable-yard horses shot dead stay dead across a reload ("town:Horse2", "yard:StableHorse1"): STATUS 2026-11-05 open gap.
 var ep2_dead_horses: Array = []
 var dude_credit_btc: int = 0
 var has_region_map: bool = false
@@ -544,16 +431,6 @@ func tally_bear_wound() -> void:
     bears_wounded += 1
     bear_wounded.emit(bears_wounded)
 
-## ---- the checkpoint ledger (founder 2026-11-29, skill checkpoint-rollback) --------------------------------------
-## "Whatever points and BTC the player may have incurred needs to be revoked or reset to whatever it was when they were
-## at the check point initially. This is the case for any part of the game whether episode 2 or 1."
-## A death that sends Lil Blunt back to a checkpoint restores EVERYTHING he earned or spent since: score, coins, rings,
-## SMOKE, the BTC/ETH/SOL purse (BTC with its fractional kill rewards), bear tallies and wounds, and Chill Buds. The rooms
-## put their own bodies and blood back (attempt_fx_root, their encounter rebuild). Take it when the checkpoint is reached;
-## restore it on the retry. One shape for both episodes, so no room keeps its own partial copy.
-## NOT in it: the protocol holdings (WBTC, TITANX, GOLD, DIAMONDS, XAUT). They are holdings, not run currency (the same
-## rule as boss_contact_restart), and their lifetime counters may never decrease (goldmine-economy-invariants I4). Nor the
-## once-per-save world facts: a passed stampede never returns, a town horse shot dead stays dead (founder 2026-11-01/11-05).
 func checkpoint_ledger() -> Dictionary:
     return {
         "score": total_score, "coins": coins_collected, "rings": ethereum_rings_collected, "smoke": smoke_collected,
@@ -613,10 +490,6 @@ func claim_dude_free_bud() -> bool:
 func record_dude_credit(amount: int) -> void:
     dude_credit_btc = maxi(0, amount)
 
-## The purse from a save. A save written before the purse existed carries only
-## the shared coin pool that Rich used to take; that pool moves into the purse
-## ONCE, split evenly over ETH / BTC / SOL (remainder to BTC), so no player
-## loses buying power and no face is created or destroyed.
 func _load_purse(data: Dictionary) -> void:
     token_purse = {"eth": 0, "btc": 0, "sol": 0}
     if data.has("token_purse"):
@@ -701,34 +574,6 @@ func lose_life() -> bool:
     health_changed.emit(player_health)
     return false
 
-## FULL WIPE on running out of lives.
-##
-## Founder: "Lil Blunt should not be limited to 3 lives" AND, when they do run
-## out, the run must RESTART rather than dead-end on a Game Over screen.
-##
-## "Wipe" means the progress earned during the failed run is genuinely
-## discarded — the crucial part being the CHECKPOINTS. Refilling lives while
-## leaving a mid-level checkpoint standing would drop the player straight back
-## at the point they kept dying at, with a full life bar and no way to start
-## the stage over: a restart in name only, and a softer loop than the founder
-## asked for. The level is reloaded from its own start.
-##
-## Deliberately NOT a route to the menu: the whole point is that the player
-## keeps playing.
-## Pure run-state refill: restore lives + health and clear any active power-up,
-## then persist. Deliberately does NOT clear checkpoints and does NOT load a
-## scene — the CALLER owns the transition.
-##
-## This exists because player.gd's full-wipe path (_respawn_or_game_over, when
-## lives hit 0) called `GameManager.refill_run()` — a function that never
-## existed. On EVERY genuine out-of-lives wipe that line threw
-## "Invalid call. Nonexistent function 'refill_run'", aborting the rest of
-## _respawn_or_game_over so its own fade + SceneRouter.load_scene never ran: the
-## run neither refilled nor restarted. Isolated boss/headless tests never
-## exercised the real death path, so it stayed invisible until a real-level
-## chase sim drove the player out of lives (dual_real_level_boss_chase_test).
-## player.gd clears the checkpoint and drives its own fade+load around this
-## call, so refilling here must stay load-free or the two loads race.
 func refill_run() -> void:
     lives = max_lives
     lives_changed.emit(lives)
@@ -751,40 +596,12 @@ func full_wipe_restart() -> void:
     # SceneRouter owns transitions; reload the level the player is on.
     SceneRouter.load_scene(level_scene(current_level), SceneRouter.Transition.FADE)
 
-## BOSS CONTACT = BACK TO THE START OF THE LEVEL (founder's new stakes rule):
-## "In level one when Lil Blunt is touched by the tax auditor he gets hurt,
-##  but then the tax auditor dies. Lil Blunt is supposed to return to the
-##  beginning if the tax auditor touches him. The same is true for ALL the
-##  bosses REGARDLESS of his lives. This raises the stakes."
-##
-## So this is deliberately NOT a life loss and NOT ordinary damage — touching a
-## boss costs the whole run of that level. The checkpoint for the level is
-## cleared first, otherwise LevelBase would respawn him at the mid-level
-## checkpoint and "return to the beginning" would quietly mean "return to
-## wherever he last was", which is the softer outcome the rule exists to remove.
-##
-## Guarded because several bosses can land contact on the same frame as a
-## projectile or a second hitbox, and two concurrent scene loads would race.
 var _boss_restart_pending: bool = false
 
 func boss_contact_restart() -> void:
     if _boss_restart_pending:
         return
     _boss_restart_pending = true
-    # THIS IS A DEATH, NOT A SETBACK.
-    #
-    # Founder, repeatedly: "the moment he touches Lil Blunt the stage needs to
-    # restart as Lil Blunt has DIED and the player has LOST ALL OF THEIR
-    # POINTS." My previous version reloaded the level but carried the score,
-    # coins, rings and SMOKE straight through — so a boss touch cost the
-    # player nothing but a walk back, which is exactly the missing stakes he
-    # kept reporting. Everything earned in the run is now forfeit.
-    #
-    # titanx_collected is DELIBERATELY absent from this list, exactly like
-    # GoldMineSystem's gold/diamonds/wBTC/XAUT (also untouched here) — those
-    # are protocol token holdings, not run currency, and a boss touch does
-    # not liquidate a player's tokens any more than it liquidates their
-    # DIAMONDS or GOLD.
     total_score = 0
     score_changed.emit(total_score)
     coins_collected = 0
@@ -819,18 +636,6 @@ func boss_contact_restart() -> void:
 func reset_boss_restart_flag() -> void:
     _boss_restart_pending = false
 
-## ONE-SHOT SIDE ENTRANCES (founder, verbatim):
-## "a player should only be able to enter once and once entered in that
-##  particular stage they shouldn't be able to enter again as it interferes
-##  with the gameplay when the player is running away from the tax collector
-##  and entering the Smoke Lounge by accident. Therefore remove the big
-##  diamond of the smoke lounge once someone exits."
-##
-## Keyed by level index. This MUST live here rather than on the portal node:
-## the portals already had a `_used` bool, but it is per-INSTANCE, and coming
-## back from the Lounge reloads the level and builds a brand-new portal with
-## `_used` false again. That is precisely how he kept falling back in while
-## fleeing the Tax Collector.
 var secret_door_used: Dictionary = {}   # level_index -> true
 var blaze_portal_used: Dictionary = {}  # level_index -> true
 var vault_door_used: Dictionary = {}    # level_index -> true (Diamond Vault / Fort Knox)
@@ -851,24 +656,6 @@ func is_side_entrance_used(kind: String, level: int) -> bool:
         return bool(vault_door_used.get(level, false))
     return bool(blaze_portal_used.get(level, false))
 
-## Reopen a level's side entrances (Blaze portal + secret door) for a FRESH
-## ATTEMPT at that level.
-##
-## Founder: "player collects first diamond, then the game/section resets, but
-## the diamond stays already claimed... claim state must not persist across a
-## Blaze run restart."
-##
-## `blaze_portal_used` / `secret_door_used` were written by
-## mark_side_entrance_used() and then cleared NOWHERE in the entire codebase —
-## not on death, not on a full wipe, not even in reset_progress(). So the first
-## time a player took the Blaze entrance on a level it was consumed for good:
-## every later restart of that level rebuilt the portal, found the flag still
-## true, and queue_free()d it on the spot.
-##
-## The once-per-visit rule still holds — this does NOT let the portal be
-## re-entered inside a single attempt, which is what stopped the founder
-## falling back in while fleeing the Tax Collector. It only says that dying and
-## restarting the level is a NEW attempt, so the entrance is available again.
 func reopen_side_entrances(level: int) -> void:
     secret_door_used.erase(level)
     blaze_portal_used.erase(level)
@@ -885,21 +672,6 @@ func add_life(amount: int = 1) -> void:
 ## against stale expiry (brief correction A).
 var _blaze_music_token: int = -1
 
-## INDEPENDENT TIMER FOR THE BIG-AXE WEAPON MODIFIER.
-##
-## Founder: "when Lil Blunt colllects it it doesnt let him throw the huge axe,
-## its just the same sized axe as before."
-##
-## `current_power_up` is a SINGLE SLOT — activate_power_up overwrites it every
-## time. The big axe is a WEAPON modifier, not a body state, but it was sharing
-## that one slot with blaze / big / diamond / pickaxe / torch / bong / purple.
-## So picking up literally any other power-up after the axe — a mushroom, a
-## weed leaf, a shard — silently reverted the throw to a normal axe, which in a
-## stage as pickup-dense as the Gold Rush happens within seconds. The axe kept
-## its own 25s duration in name only.
-##
-## Tracked separately so the two cannot clobber each other. current_power_up is
-## still set as well, so the HUD's power-up bar behaves exactly as before.
 var big_axe_timer: float = 0.0
 
 func activate_power_up(type: String, duration: float) -> void:
@@ -908,28 +680,12 @@ func activate_power_up(type: String, duration: float) -> void:
     current_power_up = type
     power_up_timer = duration
     power_up_changed.emit(type, duration)
-    # Blaze / Purple Weed (the weed-leaf family) DELIBERATELY does not touch the
-    # music. A previous session made these pickups push a music override
-    # ("fresh_boost.ogg"), which re-broke a fix the founder had already asked
-    # for and signed off: "You corrected the music from not changing when Lil
-    # Blunt takes the weed leaf and now there's fucking music changes."
-    # The level track keeps playing straight through the pickup. Do not
-    # reintroduce a push_music_override here — the celebration below is what
-    # sells the pickup, not a track swap.
     if type == "blaze" or type == "purple":
         _celebrate_blaze()
     else:
         AudioManager.play_sfx("powerup")
-    # Analytics (task #23): which power-ups actually get used feeds the
-    # founder digest + future tuning. Fire-and-forget, no-op offline.
     Web3Bridge.report_metric("powerup_used", {"type": type})
 
-## Founder: "We need a really eccentric celebration from Lil Blunt for taking
-## this leaf and a unique sound that is stoner based."
-##
-## Audio half lives here so it fires no matter which scene the leaf sits in;
-## the visual half (spin + smoke burst + shout) is player-side, driven off the
-## power_up_changed signal already emitted above. Deliberately NO music change.
 func _celebrate_blaze() -> void:
     # Unique stoner-based pickup sound — a bong-rip/exhale swell, distinct from
     # the generic "powerup" chime every other pickup uses.
@@ -958,9 +714,6 @@ func has_power_up(type: String) -> bool:
     return current_power_up == type
 
 func _process(delta: float) -> void:
-    # This autoload is PROCESS_MODE_ALWAYS (it must keep the session alive across
-    # scene changes), so it kept ticking through the pause menu and drained Blaze /
-    # the Diamond shield / the big axe while the player was reading the menu.
     if get_tree().paused:
         return
     if power_up_timer > 0:
@@ -1031,8 +784,6 @@ func reset_session() -> void:
     level_checkpoints.clear()
     GoldMineSystem.reset_session()
 
-## Release a Blaze override if one is live (level reset / new session). The
-## AudioManager token guard makes a double-release harmless.
 func _clear_blaze_music_override() -> void:
     if _blaze_music_token != -1:
         AudioManager.release_music_override(_blaze_music_token)
@@ -1045,11 +796,6 @@ func save_checkpoint(level: int, checkpoint_id: int, pos: Vector2) -> void:
     _ep1_cp_ledger["level"] = level
     _forget_since_checkpoint()
 
-## ---- Episode 1 checkpoint rollback (founder 2026-11-29; skill checkpoint-rollback) --------------------------------
-## Respawning AT a checkpoint puts the ledger back as it was there (score, coins, rings, SMOKE, BTC/ETH/SOL) and puts back
-## every coin and ring collected since, so nothing is lost for good: the level is not reloaded on a respawn, the pickups
-## were freed, so each one leaves a copy here when it is collected after a checkpoint. A respawn near the death spot (no
-## checkpoint yet) rewinds nothing. Protocol pickups (GOLD, DIAMONDS, WBTC) never come back and are never taken back.
 var _ep1_cp_ledger: Dictionary = {}
 var _ep1_since_cp: Array = []   # [WeakRef parent, Node copy] per pickup collected since the checkpoint
 
@@ -1089,20 +835,6 @@ func get_checkpoint(level: int) -> Vector2:
         return level_checkpoints[level].pos
     return Vector2.ZERO
 
-## Forget `level`'s mid-level checkpoint so its next load starts at the level's
-## own spawn marker.
-##
-## THIS DID NOT EXIST, and player.gd called it anyway. The full-life-wipe path
-## (`_respawn_or_game_over`, lives == 0) is supposed to restart the CURRENT
-## level from its START — the founder's rule — and it opens by clearing the
-## checkpoint so `_spawn_player` falls back to the spawn marker. Instead the
-## call threw "Invalid call. Nonexistent function 'clear_checkpoint'", which
-## ABORTS the rest of that function: the health/lives refill never ran and the
-## `SceneRouter.load_scene` on the next line never ran either. A full wipe
-## therefore left the game sitting in GAME_OVER with no reload at all.
-##
-## Nothing caught it because a GDScript call to a missing method is a runtime
-## error, not a compile error — the script battery loads this file happily.
 func clear_checkpoint(level: int) -> void:
     level_checkpoints.erase(level)
     _ep1_cp_ledger = {}
@@ -1182,16 +914,10 @@ func load_session() -> bool:
     _resume_requested = not manual_resume.is_empty()
     if _resume_requested: data = manual_resume.state.duplicate(true)
     restore_session_data(data)
-    # Keep the existing, founder-locked menu's file-presence check working even
-    # when a browser restored the explicit record before its rolling IDB cache.
     if not browser_record.is_empty() and not FileAccess.file_exists(SAVE_PATH): save_session()
     return true
 
 func restore_session_data(data: Dictionary) -> void:
-    # Clamp everything from disk: user://save.json is player-editable, and
-    # unclamped values (9999 health, level 42) corrupt the session state.
-    # max_health loads FIRST so the health clamp uses the loaded ceiling
-    # (the old order clamped against the previous session's value).
     total_score = maxi(0, SaveSafe.to_int(data.get("total_score", 0), 0))
     coins_collected = maxi(0, SaveSafe.to_int(data.get("coins", 0), 0))
     ethereum_rings_collected = maxi(0, SaveSafe.to_int(data.get("rings", 0), 0))
@@ -1227,14 +953,6 @@ func restore_session_data(data: Dictionary) -> void:
     _deserialize_progression(data.get("progression_state", {}))
     wallet_address = SaveSafe.to_str(data.get("wallet_address", ""))
 
-## Merge saved progression over the defaults, key by key.
-##
-## BACKWARD COMPATIBILITY: a v1.0 save has no "progression_state" key at all,
-## so this receives {} and every field keeps its default — the save still
-## loads and the player keeps score, level, lives and checkpoints. Merging
-## key-by-key (rather than assigning the dictionary wholesale) also means a
-## save written by a NEWER build with extra keys degrades safely instead of
-## replacing our dictionary with a foreign shape.
 func _deserialize_progression(raw: Variant) -> void:
     if typeof(raw) != TYPE_DICTIONARY:
         return
@@ -1303,10 +1021,6 @@ func _deserialize_checkpoints(raw: Dictionary) -> void:
             "pos": Vector2(SaveSafe.to_float(entry.get("x", 0.0)), SaveSafe.to_float(entry.get("y", 0.0))),
         }
 
-# ---- Offline mode (task: offline-mode skill, Video-Game Layer) -------------
-# The game adapts to network state without breaking: a banner appears when the
-# backend is unreachable, disappears on silent reconnect+sync (Web3Bridge owns
-# probing, queueing, and cache; this owns the player-facing flag + banner).
 
 ## Global flag other systems may consult (oracle panel, menu wallet button).
 var offline_mode: bool = false
@@ -1354,11 +1068,6 @@ func _hide_offline_banner() -> void:
         _offline_banner.queue_free()
     _offline_banner = null
 
-# ---- Shareable taglines (content engine feeds this list weekly) ------------
-# Rotated into snapshot-moment X shares. PRIMARY source: the 50-seed
-# res://src/autoload/share_taglines.json (Kimi K3, human-reviewed, packed into
-# the export). The const below is the guaranteed fallback if the JSON is
-# missing/corrupt. Weekly refreshes: content_engine/score_card_taglines.js.
 
 var _loaded_taglines: Array = []
 

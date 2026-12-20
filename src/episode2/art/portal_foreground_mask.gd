@@ -1,6 +1,4 @@
 extends RefCounted
-## A gun-only alpha view. Distance cannot distinguish the rifle from nearby
-## walls or Inferno; protecting everything within1.6m exposed the old room.
 var viewport: SubViewport
 var camera: Camera3D
 var layer: int=0

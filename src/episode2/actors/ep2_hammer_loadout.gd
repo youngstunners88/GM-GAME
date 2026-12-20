@@ -1,13 +1,5 @@
 class_name Ep2HammerLoadout
 extends RefCounted
-## What Jack Hammer's men carry, per zone - the ONE table (New Shit 1122 P3-C, 2026-11-24) - and how a Winchester man lets go of his
-## rifle when he is shot.
-##
-## The riflemen are the founder's Hammer rifleman (river_assets/hammer_rifleman.glb, two baked poses: Idle = low ready, Draw = aimed),
-## both hands on the 1886 in both poses (rifle_pose decision: route a, reuse - it passes the contact check by construction). The rifle is
-## part of his mesh, so at death split_rifle() lifts the rifle's triangles out of the visible pose into their own node (no new asset in
-## the pack): the body keeps its empty gripping hands, the rifle becomes the Ep2WeaponDrop's gun lying in the dirt. The capsule that
-## selects the rifle was measured on the GLB (tools: p3/evidence/P3-C/cut.py, contact sheet cut9/sheet.png).
 
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
 ## Muzzle in the aimed pose as a fraction of his height (measured in the bake; RiverCoverChamber.RIFLE_MUZZLE is the same point).
@@ -20,11 +12,6 @@ const LAKE_TRAIL: Array = [
 	Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH,
 	Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN,
 ]
-## The day-88 ridge: Hammer's watchers at their lookouts above the river (RiverCoverChamber.WATCH_POSTS, by index). FIX THE SHIT 2 G10
-## (founder 2026-12-09: "Some of hammer's men on the top of the ridge should have winchesters in conjunction with those who have Sharps"):
-## the long guns (Sharps 1874) hold the far lookouts and reach out 160 m; the Winchester men hold the closer ones, quicker and deadlier
-## up close. Every pair of neighbouring posts mixes the two.
-## M3 (FIX THE SHIT 7, 2026-12-18: "more of hammer's men here on top that have winchesters"): posts 6-8 are three more Winchester men.
 const RIDGE: Array = [Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN,
 	Ep2ArmoryState.WIN, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN]
 ## What a dead man's gun holds: one magazine / one tube.
@@ -39,18 +26,10 @@ const RIFLE_RADIUS := 0.03          # a triangle whose three corners are all thi
 const RIFLE_BACK := 0.55            # the rifle runs this far behind its muzzle (butt plate)
 const RIFLE_PAST := 0.01
 
-## The Sharps a ridge Sharps man holds (G10, founder 2026-12-09): the founder's scoped Sharps, the one the armory shows and Lil Blunt holds
-## (Ep2Extras.SHARPS_SCOPED; the bare sharps_1874.glb draws with half its faces culled), muzzle +z, butt -z, in metres.
 const SHARPS_MODEL := Ep2Extras.SHARPS_SCOPED
 const SHARPS_MUZZLE_Z := 0.749
 const SHARPS_BUTT_Z := -0.459
 const HELD_SHARPS := "HammerSharps"
-## H13 (FIX THE SHIT 3, founder 2026-12-12: "some of hammers men on top of the ridge need to have winchesters. i stated this before so if
-## it didnt ship make sure!!!"). G10 shipped them, but holding the lever rifle baked into the rifleman mesh: a thin dark stick at low
-## ready that reads as a pistol or nothing at 20 m, even through the Sharps scope (docs/captures/fix-the-shit-3/h13/). A ridge Winchester
-## man now holds the real 1886 (the one Inferno carries, in the main pack: no stream needed), set in his hands the way the Sharps men's
-## Sharps is. Model frame (its root, the child node's own 1.2 scale and turn included, every surface measured): butt plate at z -0.600,
-## muzzle at z +0.742 (1.342 m), bore at y 0.072.
 const WIN_MODEL := "res://src/episode2/assets/winchester_1886.glb"
 const WIN_BUTT_Z := -0.600
 const WIN_MUZZLE_Z := 0.742
@@ -115,10 +94,6 @@ static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 	return rifle
 
 
-## A Sharps man (G10): the baked Winchester comes out of BOTH poses (the hands stay) and Rich's Sharps goes in along the same line, butt
-## on the Winchester's butt plate, so the longer barrel reaches past where the lever gun's ended. Each Sharps is a child of its pose's
-## mesh, so it shows exactly when that pose does. Returns his muzzle in his own (folk) frame for the glint, or Vector3.INF when the
-## Sharps is not in the pack (he then keeps the Winchester he was baked with).
 static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
 	return arm_long_gun(folk, Ep2ArmoryState.BUFF)
 
@@ -239,11 +214,6 @@ static func _take_held_sharps(folk: Ep2TownFolk) -> Node3D:
 	return out
 
 
-## M3 (FIX THE SHIT 7, founder 2026-12-18: "holding the rifles upside down"): the frame a long gun sits in, z along the barrel `d`
-## (toward the muzzle), y up. Built from UP: x = UP x d, y = d x x, so y has a positive world-up part for any barrel short of vertical.
-## The old frame took x = d x UP, which makes y = d x (d x UP) = -UP for a level barrel: every ridge gun was rolled 180 deg about its
-## bore, scope and sights underneath (measured: gun +Y . up = -1.00 aimed, -0.90 at low ready). Both gun GLBs are +Y up (Sharps scope
-## at +0.11 over the bore, the 1886's bore at +0.072 over its trigger guard). A roll about the bore: the muzzle point does not move.
 static func bore_basis(d: Vector3) -> Basis:
 	var x: Vector3 = Vector3.UP.cross(d).normalized()
 	if x.length() < 0.5:

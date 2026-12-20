@@ -1,12 +1,8 @@
 class_name Ep2RemingtonView
 extends RefCounted
-## Blender-authored founder-reference Remington. Muzzle +Z, up +Y, metres.
 const MODEL := preload("res://src/episode2/assets/weapons/armory/remington_1875_gold.glb")
 
-## The founder's own hand-and-gun model (Tripo, regraded + decimated in Blender: tools/ep2_blender/revolver_improve.py).
-## Gun and glove are one mesh, so the first-person viewmodel uses it whole; the third-person director uses make_held(); make() is the older separate-glove Remington.
 const FOUNDER_MODEL := preload("res://src/episode2/assets/weapons/armory/golden_revolver_founder.glb")
-## Model space: muzzle -X, up +Y, arm runs +X and down. Turn it to muzzle +Z and seat the bore on the old Remington's bore line.
 const FOUNDER_TURN := PI * 0.5
 const FOUNDER_OFFSET := Vector3(0.0, -0.45, -0.157)
 

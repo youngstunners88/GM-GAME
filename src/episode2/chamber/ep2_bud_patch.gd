@@ -1,22 +1,13 @@
 class_name Ep2BudPatch
 extends RefCounted
-## DUDE'S CHILL BUD PATCH (founder 2026-11-01: "some weed plant in a small patch so that if Lil Blunt wants more he can just go to it
-## and purchase it just like the way he purchases from the armory"). A small fenced bed of healthy, friendly plants just outside the
-## ranch fence (south of the gate road, never on Main Street). It is a SHOP, not farming: E opens a leather-and-brass panel like Rich &
-## Utah's, the purse pays, and the buds go into Tabs as the same Chill Bud Dude sells (GameManager.add_chill_buds; one bud = full
-## hearts when used). Nothing is free and nothing stacks without a payment.
 
 const POS := Vector3(-1.2, 0.0, 1210.6)         # outside the paddock's east fence (x = -4), 10 m south of the lake road
-const REACH := 3.6                               # E works within this many metres of the bed's centre (the bigger farm, 2026-11-22)
+const REACH := 3.6
 const BED := Vector2(2.9, 2.3)                   # half-extents (x, z) of the tilled farm; its west edge stays east of the paddock fence (x = -4)
-## The bed's centre sits east/south of POS so the bigger farm grows away from the paddock fence (founder 2026-11-22: "reads miniature").
 const BED_OFFSET := Vector3(0.7, 0.0, 0.3)
 const LEAF_GLOW := 0.55
 const BUSH_RANGE := 110.0                        # the bed's plants stop drawing here (the trees stand on the horizon, so they never do)
-## The founder's plants (Ep2Extras, streamed): the bed in front, the purple trees behind the back rail. Metres from the bed's centre.
 const PLANTS: Array = [
-	# The accepted source is already a grove of three rooted plants. Founder 2026-11-22 ("more buds / larger farm presence"): seven groves
-	# in two staggered rows across the bigger tilled bed, so it reads as a small farm from the stable approach, roots still in soil.
 	{"path": Ep2Extras.PATCH_GROVE, "at": Vector3(0.0, 0.015, 0.0), "yaw": 0.12, "scale": 1.0, "tree": false},
 	{"path": Ep2Extras.PATCH_GROVE, "at": Vector3(-1.5, 0.015, -0.7), "yaw": 1.9, "scale": 0.92, "tree": false},
 	{"path": Ep2Extras.PATCH_GROVE, "at": Vector3(1.5, 0.015, -0.8), "yaw": 3.4, "scale": 0.95, "tree": false},
@@ -88,7 +79,6 @@ static func build(parent: Node3D) -> Node3D:
 	bud_mat.albedo_color = Color(0.52, 0.70, 0.30)
 	bud_mat.roughness = 0.85
 	var leaf: ArrayMesh = _leaflet()
-	# the drawn stand-ins hold the bed until the streamed pack mounts; upgrade_step() swaps them for the founder's plants
 	var stand_ins := Node3D.new()
 	stand_ins.name = "StandInBed"
 	root.add_child(stand_ins)
@@ -134,8 +124,6 @@ static func _soil_mound() -> ArrayMesh:
 	return st.commit()
 
 
-## Place the next of the founder's plants once the streamed pack has it: one load per call, so a mounting pack never costs one long frame. The
-## stand-ins go when the last plant is in. True when the bed is finished. Without the pack it stays false and the stand-ins stay.
 static func upgrade_step(root: Node3D) -> bool:
 	var next: int = int(root.get_meta("plants_placed", 0))
 	if next >= PLANTS.size():

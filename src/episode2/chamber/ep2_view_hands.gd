@@ -1,17 +1,6 @@
 class_name Ep2ViewHands
 extends RefCounted
-## Lil Blunt's first-person HANDS and forearms on the Winchester (founder 2026-10-04, round 3: "What I don't like
-## currently is that we don't see Lil Blunt's hands on the gun like in true shooter game style. This is more like
-## it [IMG_3070: leafy green hands, leather bracers, one hand on the wrist of the stock, one under the fore-end]").
-## Skill ep2-fps-shooter-feel (hands section).
-##
-## The hands are children of the RIFLE node (rifle-local metres: muzzle +Z, stock -Z, +Y up; the rifle itself is
-## yawed PI toward the camera), so they inherit EVERY viewmodel motion for free: hip pose, ADS, sway, recoil, the
-## lever dip, the reload tilt. Stylised, procedural, no new textures: a leafy green mitten with leaf-shaped
-## fingers, a leather bracer with a brass band on each forearm.
 
-## The founder's rifle (his Tripo GLB, surgery + graded PBR baked by tools/ep2_blender/rifle_export_game.py): lever-action
-## Winchester with the GM logo on the receiver and Lil Blunt's gloved left hand + green forearm on the fore-end.
 const FOUNDER_GLB := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
 static var founder_ads_depth: float = -0.46
 ## Where the eye sits in the MODEL frame when shouldered (measured from the model: barrel top 0.15, receiver 0.195, comb 0.22,
@@ -19,7 +8,7 @@ static var founder_ads_depth: float = -0.46
 ## behind the camera and never block the target; skill ep2-fps-shooter-feel, placement sim).
 static var founder_ads_cam: Vector3 = Vector3(0.0, 0.345, -0.05)
 static var founder_drop: float = 0.17        # model sits a little lower than the forge sight line so the stock comb never blocks the view in ADS
-static var founder_z_shift: float = -0.03        # Lil Blunt's Tripo rifle (2026-10-10b): forward until the GM logo reads in the hip view
+static var founder_z_shift: float = -0.03
 const HANDS_GLB := "res://src/episode2/assets/fp_hands.glb"
 const GREEN := Color(0.30, 0.62, 0.17)
 const GREEN_DARK := Color(0.18, 0.42, 0.10)
@@ -35,8 +24,6 @@ static func attach(rifle: Node3D) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Hands"
 	rifle.add_child(root)
-	# Best: the founder's rifle (hand included). The forge rifle meshes are hidden and the model's top is matched to
-	# the forge rifle's so the ADS sight line still lands on the crosshair.
 	var founder: PackedScene = load(FOUNDER_GLB) as PackedScene if ResourceLoader.exists(FOUNDER_GLB) else null
 	if founder:
 		var forge_top: float = _top_y(rifle, rifle)
@@ -71,10 +58,6 @@ static func attach(rifle: Node3D) -> Node3D:
 	return root
 
 
-## The founder's rifle model ends Lil Blunt's forearm in a flat cut just below the bracer, and that cut showed at the bottom
-## of the hip view (founder 2026-10-11: "the arm is cut off and you can see that"). A tapered sleeve in the arm's own green
-## (median albedo of the arm texels, measured) continues the forearm along its axis out of frame. Model-frame numbers measured
-## from winchester_1886_founder.glb: cut centre (0.243, -0.004, -0.054), forearm axis (0.297, -0.935, 0.194).
 const SLEEVE_CUT := Vector3(0.243, 0.02, -0.054)
 const SLEEVE_AXIS := Vector3(0.297, -0.935, 0.194)
 const SLEEVE_GREEN := Color(0.218, 0.298, 0.133)

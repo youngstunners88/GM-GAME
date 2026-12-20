@@ -1,10 +1,5 @@
 class_name Ep2RanchPose
 extends RefCounted
-## Runtime ranch clips for the supplied Tripo/Mixamo townsfolk rigs.
-##
-## Poses are solved from each skeleton's own rest transforms. Bones are aimed
-## with shortest-arc rotations, the hands use a two-bone reach, and the results
-## are keyed as ordinary animations. Installing a clip never changes the model.
 
 const RIDE: String = "RanchRide"
 const BRUSH: String = "RanchBrush"
@@ -182,7 +177,6 @@ static func _install(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up
 
 static func _find(skel: Skeleton3D, n: String) -> int:
 	var want: String = n.to_lower()
-	# Rich retains the founder's UE skeleton; names are mapped, never rebound.
 	var ue: Dictionary = {"Hips": "pelvis", "Spine": "spine_01", "Head": "head",
 		"LeftArm": "upperarm_l", "LeftForeArm": "lowerarm_l", "LeftHand": "hand_l",
 		"RightArm": "upperarm_r", "RightForeArm": "lowerarm_r", "RightHand": "hand_r",
@@ -375,11 +369,6 @@ static func _two_bone(s: Vector3, t: Vector3, a: float, b: float, pole: Vector3)
 	return s + direction * a * cos_a + perpendicular * a * sqrt(maxf(0.0, 1.0 - cos_a * cos_a))
 
 
-## Carrying a two-handled load WITH THE LEGS STILL WALKING (the heist's strongbox and chest): each clip in `gaits` the rig has (its Walk,
-## Run, Idle) is copied to "Carry<clip>" with its spine and arm rotation tracks replaced by the carry solve for a load whose handles are
-## `half_width` m either side of the body's centre, `lift` m above the hips and `reach` m in front of them. Its legs, hips bob and head keep
-## the gait's own motion, so the man walks or runs with the load at his belly instead of arms floating over a swinging torso. Returns the
-## names installed.
 static func install_carry_load(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, gaits: Array,
 		half_width: float, lift: float = 0.15, reach: float = 0.36) -> PackedStringArray:
 	var made := PackedStringArray()
@@ -423,11 +412,6 @@ static func install_carry_load(player: AnimationPlayer, skel: Skeleton3D, fwd: V
 	return made
 
 
-## The seated passenger (`reins` false) or driver (`reins` true) on a bench whose boards are `drop` m under his hips: the thighs go forward,
-## knees together, the shins come down so the feet stand on the boards `foot_reach` m ahead of the hips (less on a cramped rear bench), and
-## the hands rest in the lap `half_width` m apart, `lift` m above the hips (on the loot he holds) - or forward on the reins. A slow 2.4 s
-## sway, the road under the wheels. Hips stay at their rest height in the skeleton, so the caller seats the root `rest hips` under the
-## cushion (read it back with hips_height).
 static func install_bench(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up: Vector3, unit: float, drop: float, foot_reach: float,
 		reins: bool, half_width: float = 0.14, lift: float = 0.1, clip_name: String = "") -> bool:
 	var idx: Dictionary = _indices(skel)

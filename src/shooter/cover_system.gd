@@ -1,8 +1,4 @@
 extends StaticBody2D
-## Destructible cover (v1.2 prototype). THE core shooter verb: it eats bolts
-## from either side, has HP, visibly degrades, and eventually dies — which is
-## the encounter's pacing clock (GDD §2.1). Press DOWN inside its duck zone to
-## crouch behind it; while ducked the crate takes the hits instead of you.
 
 signal destroyed
 

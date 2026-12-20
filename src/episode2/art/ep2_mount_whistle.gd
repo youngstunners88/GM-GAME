@@ -1,11 +1,4 @@
 extends RefCounted
-## FIX THE SHIT 4 J12 (founder 2026-12-14: "Lil Blunt should whistle when pressing E to mount so that its clear why the horse stops
-## drinking"): Lil Blunt's own short two-note call to his horse, heard the moment [E] mounts him, at every mount point (Logan's Lake,
-## the stable yard in town). It is his whistle, from his own mouth, so it plays flat (not placed in the world) on the SFX bus.
-## The sound is streamed with the Episode 2 extras; before they arrive the mount simply happens without it (never waits for it).
-## Made by tools/ep2_audio/synth_mount_whistle.py.
-##
-## Use: `preload("res://src/episode2/art/ep2_mount_whistle.gd").play(self)` - returns the player node (or null without the sound).
 
 const PATH := "res://src/episode2/extras/audio/horse/mount_whistle.ogg"
 const VOLUME_DB := -7.0

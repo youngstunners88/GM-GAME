@@ -1,33 +1,4 @@
 extends Node2D
-## PROTOCOL VAULT — a downward, in-level "complete section" the player drops
-## into through a floor mouth: a multi-tier chamber with a protocol-themed
-## hazard, two distinct interactables, a coin hoard, and a ladder back out.
-##
-## Founder, this session (after the first, single-tier version shipped):
-## "needs to be complete sections of their own; not just a hole in the ground
-## with a ladder and tokens." Required and delivered here: multiple platform
-## tiers (not one pit floor), a protocol-appropriate hazard, 2+ interactable
-## types beyond a coin pile, real founder-supplied art, and a real
-## enter -> explore -> interact -> reward -> exit loop. Still a downward drop
-## + upward ladder exit, still distinct from the scene-loading Blaze Rush /
-## Smoke Lounge / Secret Realm entrances (this is in-level, no scene load).
-##
-## Parametric by protocol so Stage 2's Diamond Vault (DIAMONDS) and Stage 3's
-## Fort Knox (GOLD MINE) share one implementation — same reuse pattern
-## `hall_of_blaze` (room_title) and `ladder` (exports) already use.
-##
-## Design + verification came from a mandated multi-model pass (logged in
-## docs/model-responses/2026-08-12-s3-*.md):
-##   Fable — multi-tier layout, kill-zone-gap depth argument, real-art placement
-##   Grok  — protocol identity / interactable readability / layering rules
-##   Kimi  — S2/S3 boss numbers (separate systems) + vault soft-lock invariants
-##
-## DEPTH: this vault registers an x-range gap in its level's kill zone (see
-## `level_base.gd::kill_zone_gaps` / `_register_kill_zone_gaps()`) so the
-## chamber can extend well past the old ~175px band without the level-wide
-## pit-death Area2D reaching into it. The vault's OWN solid floor is still the
-## real safety guard — same "the floor is the guard" proof the original
-## single-tier version was built on, just with more room underneath it.
 
 ## "diamonds" -> Diamond Vault (Stage 2). "gold" -> Fort Knox (Stage 3).
 @export var protocol: String = "diamonds"
@@ -47,11 +18,6 @@ const TIER2_Y: float = 230.0
 const TIER_THICK: float = 20.0
 const OUTER_MARGIN: float = 100.0     # interior room beyond the mouth half-width, each side
 
-## World x-range this vault's chamber occupies — used by the level script to
-## register the matching kill-zone gap BEFORE `_setup_kill_zone()` runs (see
-## `level_base.gd::_register_kill_zone_gaps()`), so it can't drift out of sync
-## with the actual built geometry. Read this AFTER setting `global_position`
-## and `mouth_width` but does not require the node to be added to the tree.
 func kill_zone_gap_range() -> Vector2:
 	var outer: float = mouth_width / 2.0 + OUTER_MARGIN
 	return Vector2(global_position.x - outer, global_position.x + outer)
@@ -60,11 +26,6 @@ var _diamonds: bool = true
 var _deposit_used: bool = false
 var _switch_used: bool = false
 var _hazard_timer: float = 0.0
-## The two interact props, tracked directly (not via a dynamically-attached
-## script/signal — Area2D.set_script() after add_child() does not reliably
-## re-run _ready(), so press-detection lives here instead, matching
-## melt_forge.gd's proven `player_in_forge` + Input.is_action_just_pressed
-## pattern).
 var _deposit_prop: Area2D
 var _switch_prop: Area2D
 var _player_at_deposit: bool = false
@@ -144,9 +105,6 @@ func _add_solid(center_local: Vector2, size: Vector2, color: Color) -> void:
 	vis.position = -size / 2.0
 	vis.color = color
 	body.add_child(vis)
-	# A thin bright lip on top so platform edges read clearly against the
-	# busier backdrop art (Grok: "1px dark outline... full saturation, protocol
-	# edge tint" for walkables vs the desaturated backdrop).
 	var lip := ColorRect.new()
 	lip.size = Vector2(size.x, 3.0)
 	lip.position = Vector2(-size.x / 2.0, -size.y / 2.0)
@@ -159,13 +117,7 @@ func _add_solid(center_local: Vector2, size: Vector2, color: Color) -> void:
 	body.add_child(cs)
 	add_child(body)
 
-# --- REAL FOUNDER ART --------------------------------------------------------
 
-## Sprite2D, clipped to the interior window, well behind all gameplay
-## geometry. NOT a ParallaxBackground (that's a viewport-global CanvasLayer
-## technique the boss arenas use because the whole screen IS the arena; a
-## vault chamber is a small local window, so a Sprite2D anchored to this node
-## is correct instead — Fable's correction from the first draft).
 func _build_backdrop(outer: float) -> void:
 	var clip := ColorRect.new()
 	clip.color = Color(0.02, 0.03, 0.05, 1.0)
@@ -218,7 +170,6 @@ func _build_mouth_frame(half: float) -> void:
 	bob.tween_property(chevron, "position:y", 4.0, 0.8).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(chevron, "position:y", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
 
-# --- INTERACTABLES (2 distinct types, per the founder's requirement) -------
 
 ## Both use the same "interact" action `melt_forge.gd` already established
 ## (keyboard + MobileInputHandler.touch_interact), so controls stay consistent
@@ -227,11 +178,6 @@ func _build_interactables(half: float, outer: float) -> void:
 	var tier_w: float = (outer - WALL_THICK) - half
 	var tier_cx: float = -(half + tier_w / 2.0)
 
-	# INTERACTABLE 1 — deposit pillar (Diamond) / melt forge (Fort Knox), on
-	# the deeper tier. Fort Knox reuses the real melt_forge entity (it already
-	# has a proven burn-GOLD-for-a-boost mechanic, press-E, mobile-parity);
-	# Diamond gets a bespoke deposit pillar since no equivalent DIAMONDS
-	# entity exists yet.
 	if _diamonds:
 		_deposit_prop = _make_interact_prop(
 			"res://src/assets/art/vaults/diamond_deposit_pillar.png",
@@ -241,20 +187,10 @@ func _build_interactables(half: float, outer: float) -> void:
 		forge.global_position = global_position + Vector2(tier_cx, TIER2_Y - TIER_THICK / 2.0 - 40.0)
 		get_parent().add_child.call_deferred(forge)
 
-	# INTERACTABLE 2 — a switch/lever on the shallow tier that triggers the
-	# vault-door reveal + the coin hoard. Distinct mechanic from #1 (a
-	# one-shot "open" trigger vs. #1's resource-producing prop), satisfying
-	# the founder's "2+ interactable types beyond a coin pile."
 	_switch_prop = _make_interact_prop(
 		"res://src/assets/art/vaults/fort_knox_vault_door.png" if not _diamonds else "",
 		Vector2(tier_cx, TIER1_Y - TIER_THICK / 2.0 - 20.0), false)
 
-## A minimal interactable prop: an Area2D with a sprite (or a plain glyph if
-## no texture path is given) and idle-vs-triggered visual states (Grok:
-## continuous idle motion marks it interactive; a "spent" state stops the
-## pulse so it can't misread as reusable). Press-detection is driven by the
-## VAULT's own _physics_process via `_player_at_deposit`/`_player_at_switch`
-## — see that function's header comment for why this isn't a per-prop script.
 func _make_interact_prop(texture_path: String, local_pos: Vector2, is_deposit: bool) -> Area2D:
 	var prop := Area2D.new()
 	prop.collision_layer = 0
@@ -284,8 +220,6 @@ func _make_interact_prop(texture_path: String, local_pos: Vector2, is_deposit: b
 	cs.shape = circ
 	prop.add_child(cs)
 
-	# Idle breathing glow — continuous motion marks "this is interactive"
-	# (Grok's readability rule) vs. static decoration nearby.
 	var glow := create_tween().set_loops()
 	glow.tween_property(visual, "modulate", Color(1.3, 1.3, 1.3, 1.0), 0.75).set_trans(Tween.TRANS_SINE)
 	glow.tween_property(visual, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.75).set_trans(Tween.TRANS_SINE)
@@ -346,7 +280,7 @@ func _freeze_prop(prop: Area2D) -> void:
 		glow.kill()
 	var visual: Node2D = prop.get_meta("visual")
 	if visual:
-		visual.modulate = Color(0.5, 0.5, 0.5, 1.0)  # spent = desaturated, no pulse (Grok's rule)
+		visual.modulate = Color(0.5, 0.5, 0.5, 1.0)
 	prop.monitoring = false
 
 # --- HAZARD ------------------------------------------------------------------
@@ -433,12 +367,6 @@ func _spawn_shaft_coins(half: float) -> void:
 	EntitySpawner.spawn(coin_id, global_position + Vector2(0.0, 55.0), lvl)
 	EntitySpawner.spawn(coin_id, global_position + Vector2(0.0, 95.0), lvl)
 
-## Geometry, in local space (origin = mouth centre on the surface line):
-##   ladder x  = half - LADDER_INSET       (hugs the east wall)
-##   landing x = half + LADDER_LAND_PAST   (past the mouth edge, onto ground)
-##   offset.x  = landing - ladder = LADDER_LAND_PAST + LADDER_INSET  (constant,
-##              independent of mouth_width, so a resize can never desync it —
-##              Kimi's proof from the single-tier version still holds).
 func _build_exit_ladder(half: float) -> void:
 	var ladder := preload("res://src/level/ladder.tscn").instantiate()
 	ladder.height = LADDER_HEIGHT

@@ -1,17 +1,5 @@
 class_name Ep2ArmoryBrain
 extends RefCounted
-## RICH & UTAH AT WORK (founder 2026-10-19: "move properly with detailed movements and good autonomy"; skill ep2-armory-npc-autonomy).
-##
-## Drives one Ep2TownFolk inside the two-storey Armory (Bldg_Armory2, tools/ep2_blender/build_armory2.py). The building's GLB carries
-## named waypoints (Spot_*) in its local frame; this brain walks a small graph between them (A*, deterministic), climbs the stair with
-## the StairsUp clip, and runs weighted work tasks with each man's character:
-##   Rich - the counter owner, measured and dry: mostly at the counter (lean, cigar), wipes a revolver at the case, shows the sniper,
-##          fetches from the back rack, goes up to the gallery now and then.
-##   Utah - the busy partner, river-linked: hauls crates on the gallery (pick up, carry, put down), cleans rifles at both benches,
-##          checks the window, tries a rifle's sight, and uses the stair often.
-## Reactions interrupt the task and then resume work: Lil Blunt stepping inside makes Rich turn and greet him (and go to the counter),
-## Utah glance and nod; standing at the counter keeps Rich there, facing him. Only one man is ever on the stair (a reservation).
-## Pure logic: `step(delta, player_world)` is called by the chamber; a fixed seed replays exactly (tests/ep2_armory_npc_test.gd).
 
 signal greeted(who: String)
 ## A directed walk reached its spot (the introduction beat, ep2-armory-guns).
@@ -201,8 +189,6 @@ func release() -> void:
 func _react(delta: float, player_world: Vector3) -> void:
 	var lp: Vector3 = local_of(player_world)
 	var inside: bool = lp.z < -0.3 and lp.z > -11.8 and absf(lp.x) < 4.9
-	# F4 (2026-12-07): not while he is directed - between two legs of a directed walk this played Greet for ONE frame and whipped him
-	# round to the player, then the walk turned him straight back (a 36 deg snap in a frame, measured)
 	if inside and not _player_inside and state != "walk" and not directed:
 		# he just came in: turn to him; Rich greets (and heads to his counter after), Utah nods if he is downstairs
 		folk.face_point(player_world)
@@ -275,10 +261,6 @@ func _walk_leg() -> void:
 	var locomotion_player: AnimationPlayer = folk.anim_player()
 	if locomotion_player != null and folk.walk_clip in ["Walk", "Carry"] and locomotion_player.has_animation("Grounded" + folk.walk_clip):
 		folk.walk_clip = "Grounded" + folk.walk_clip
-	# G2 (FIX THE SHIT 2, founder 2026-12-09 "Rich is still spastic"): between two legs the folk stands for ONE frame (it arrives, the
-	# brain sees it next frame) and plays the clip he last held standing - a Greet left over from the door, or the Counter - so he
-	# flashed into it mid-walk at every waypoint (measured: Greet at f1897 and f1952 for one frame each). While he walks a route the
-	# clip he holds standing IS the walk; _begin_work / the wait set the real one when he gets there.
 	folk.hold_clip(folk.walk_clip)
 	folk.walk_to(world(nxt), walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0))
 	state = "walk"

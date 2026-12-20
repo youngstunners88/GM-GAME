@@ -1,12 +1,4 @@
 class_name Ep2SeamLight
-## FIX THE SHIT 5 K5 (founder 2026-12-15, image5: "Dude's face is still fucked scarred"). Swaps each textured glTF material under
-## `root` for the same PBR surface drawn by src/episode2/art/ep2_seam_light.gdshader, whose back faces are lit as if they faced
-## the viewer. The undersides of Tripo hair strands and the inside of the head, seen through the open seams of the shell, stop
-## reading as black flecks and dark scratches across the face. Front faces keep their exact base colour and roughness; the Tripo
-## normal map is dropped (it drew the slash beside his mouth, see from_standard);
-## untextured surfaces (Dude's dark lens glass) are left as they are.
-## Measured with tools/ep2_shots/dude_face_k5_shot.tscn at the game camera; gated by tests/ep2_dude_face_k5_test.tscn.
-## Used for Dude only (Ep2StableYard._build_actor): change nothing else on any other character.
 
 const SHADER := preload("res://src/episode2/art/ep2_seam_light.gdshader")
 
@@ -47,11 +39,6 @@ static func from_standard(s: StandardMaterial3D) -> ShaderMaterial:
 	m.set_shader_parameter("roughness_tex", s.roughness_texture)
 	m.set_shader_parameter("use_roughness_tex", s.roughness_texture != null)
 	m.set_shader_parameter("roughness_channel", _channel(s.roughness_texture_channel))
-	# The Tripo normal map is NOT used. Measured 2026-12-16 at the game camera: with it, a dark slash runs from his left lens
-	# to the corner of his mouth (the founder's image5 circle) and scratches cross both cheeks; with it off, they are gone,
-	# and from 3 m the body is the same picture. The map was baked for a tangent frame this mesh does not have: the
-	# importer's generated tangents are degenerate over large patches of the face (nmdebug in the K5 shot). Shading comes
-	# from the geometry, the albedo and the roughness alone.
 	m.set_shader_parameter("normal_tex", s.normal_texture)
 	m.set_shader_parameter("use_normal_tex", false)
 	m.set_shader_parameter("normal_scale", s.normal_scale)

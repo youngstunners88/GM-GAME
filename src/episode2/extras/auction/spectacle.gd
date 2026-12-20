@@ -1,12 +1,4 @@
 extends Node3D
-## The Gold Rush Auction as a GRAND EVENT (founder 2026-11-17: "I want the auction to really be dazzling and for the GM logo to at
-## least be present on the stage or one or 2 of the walls ... This needs to be a grand marvel event. We need to show flames.").
-## Streamed with the Episode 2 extras and loaded by path from Ep2AuctionHouse (no class_name). Local space = the hall's.
-##   - The GM logo: a 3.2 m disc over the block on the back wall, a 2.2 m disc on each side wall, each in its own warm wash.
-##   - Fire: two iron braziers burning on the stage's front corners; four flame jets along the stage lip that erupt on every
-##     call (`burst`); a flame in every wall lantern.
-##   - Gold: dust drifting down through the stage light all night; a shower of gold leaf when the lot is called (`shower`).
-## Web build: CPU particles and unshaded additive quads only (the export is the Compatibility renderer); three lights in all.
 
 const LOGO := "res://src/episode2/extras/auction/gm_logo_disc.png"
 const BRAZIER_SOUND := "res://src/episode2/extras/audio/town/hall_braziers.ogg"

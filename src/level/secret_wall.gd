@@ -1,14 +1,4 @@
 extends StaticBody2D
-## Secret wall (task #23, Video-Game Layer bridge). Looks like normal terrain
-## but shimmers subtly; smash it (pickaxe, same interface as breakable_block)
-## to reveal one of:
-##   - a community-submitted lore snippet (backend /community-lore, marked
-##     served so explorers keep finding fresh ones),
-##   - a "Smoke Tip" (crypto education, local rotation),
-##   - a referral-code bonus (SMOKE-<pid> +50 pts).
-## Wallet connected → 20% of walls hide a Diamond Shard instead (teases the
-## Crystal Caverns). No wallet → lore/tips only, no penalty. Every discovery
-## fires the secret_found metric. Degrades fully offline (local tips only).
 
 const SMOKE_TIPS: Array[String] = [
 	"DYOR before aping into any token.",
@@ -32,23 +22,10 @@ func _ready() -> void:
 	add_to_group("secret_wall")
 	collision.position = Vector2(16, 16)
 	_variant = int(abs(global_position.x * 13.0 + global_position.y * 7.0))
-	# The tell: a slow faint shimmer — discoverable, not invisible, per the
-	# secret-door precedent. Normal terrain doesn't breathe.
-	# Held so break_block() can KILL it: the shimmer drives sprite.modulate on a
-	# loop, and the break fade now animates sprite.modulate:a — without stopping
-	# the loop first the shimmer would keep overwriting the fade.
 	_shimmer = create_tween().set_loops()
 	_shimmer.tween_property(sprite, "modulate", Color(1.12, 1.12, 1.2, 1.0), 1.6)
 	_shimmer.tween_property(sprite, "modulate", Color(0.94, 0.94, 0.98, 1.0), 1.6)
 
-## Same contract as breakable_block so the pickaxe smash path just works.
-##
-## Breaks ONCE. The collider goes down with set_deferred, so it stays live for
-## the rest of the frame and can be reported again by the next move_and_slide
-## before the disable lands. Unguarded, one smash paid the score bonus, fired
-## the secret_found metric and ran _reveal_payload() — which can start a
-## community-lore network request and spawn a Diamond Shard — once per frame
-## of contact.
 var _broken: bool = false
 
 func break_block() -> void:
@@ -60,12 +37,6 @@ func break_block() -> void:
 	Web3Bridge.report_metric("secret_found", {"kind": "wall"})
 	GameManager.add_score(20)
 	_reveal_payload()
-	# SAME ZERO-SCALE COLLIDER FREEZE as breakable_block (founder 2026-08-26,
-	# "jumps on the blue block, it disappears, then he freezes"). Tweening `self`
-	# scaled this StaticBody2D's CollisionShape2D to zero — a degenerate,
-	# non-invertible collider that traps whoever is standing on it. Disable the
-	# collider immediately (deferred: we can be inside a physics flush) and
-	# animate the SPRITE so the physics body's transform is never degenerate.
 	collision.set_deferred("disabled", true)
 	if _shimmer != null and _shimmer.is_valid():
 		_shimmer.kill()

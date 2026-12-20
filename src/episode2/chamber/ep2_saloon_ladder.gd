@@ -1,18 +1,4 @@
 extends Node3D
-## THE SALOON'S SIDE LADDER (founder 2026-11-21: the two old regulars - grandfather and oldtimer, Ep2TownPeople.BALCONY_REGULARS - stand
-## drinking OUTSIDE on the saloon's balcony and nobody could get up there; "a LADDER on the outside side wall, not an interior staircase";
-## skill ep2-saloon-roof-access).
-##
-## A weathered timber ladder at the saloon's free (south, desert-side) end, its rails hard against the front corner in line with the
-## side wall, iron stays bolted into the corner board, rails running 1 m above the balcony boards, a top step over the porch roof's edge
-## onto the balcony's end, and an end rail on the balcony with a gap where the ladder tops out (the far end gets a full end rail).
-## The detailed mesh streams with the extras (Ep2Extras.SALOON_LADDER, tools/ep2_blender/build_saloon_ladder.py); until the pack has
-## mounted the same ladder stands as rails, rungs and boards built here, and swaps in place when it does.
-##
-## Lil Blunt climbs it: "Climb [E]" at the foot (INTERACT on a phone) walks him onto the rungs and up them rung by rung, over the step
-## and onto the balcony, where he walks between its end rails, the front rail and the wall, round the chairs and the two old men (they
-## stay where they are). "Climb down [E]" at the gap takes him back the same way. The chamber (GoldTownChamber) drives its player from
-## step(); everything here is in the saloon's local frame (Ep2GoldTown: x along the front, z out to the street, y up).
 
 const BLDG := "Bldg_Saloon"
 const DECK_Y := 3.98                                   # Ep2GoldTown.BALCONY_Y: the balcony's plank top
@@ -74,7 +60,7 @@ static func build(root: Node3D, saloon: Node3D, props: Array) -> Node3D:
 	n._place_ladder()
 	n._end_rails(saloon)
 	props.append([n.to_world2(LADDER_AT), 0.32])
-	n.stats_board = STATS_BOARD.build(n, n._xf, n._wood, props)     # the Gold Mine stats board at the ladder's street side (2026-11-25)
+	n.stats_board = STATS_BOARD.build(n, n._xf, n._wood, props)
 	return n
 
 
@@ -381,7 +367,6 @@ func collide_deck(p: Vector3, bodies: Array) -> Vector3:
 	return to_world(Vector3(c.x, DECK_Y, c.y))
 
 
-## True when a world point is over the balcony's walkable boards (a teleport elsewhere means he is no longer up there).
 func over_deck(p: Vector3) -> bool:
 	var l: Vector3 = to_local_s(p)
 	return l.x > WALK_MIN.x - 0.2 and l.x < WALK_MAX.x + 0.2 and l.z > WALK_MIN.y - 0.2 and l.z < WALK_MAX.y + 0.2 and l.y > DECK_Y - 0.6

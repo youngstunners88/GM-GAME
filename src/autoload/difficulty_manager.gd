@@ -1,18 +1,4 @@
 extends Node
-## DifficultyManager (autoload) — invisible adaptive difficulty (Video-Game
-## Layer, task #23). Before a level starts it pulls this player's death heatmap
-## and pacing stats from the backend (/player-analytics via Web3Bridge) and
-## exposes TUNING FLAGS that levels/enemies consume. The player is never told:
-## no UI, no announcement — the level just "feels right".
-##
-## Tuning rules (design spec, LEVEL_DEPTH.md):
-##   died to Tax Collector > 3x  -> tax_speed_scale 0.85 (15% slower patrols)
-##   died to boulders      > 2x  -> boulder_warning true (smoke puff 1s early)
-##   avg completion  > 5 minutes -> extra_checkpoint true
-##   retries        > 10         -> hint_leaf true (optimal-path powerup)
-##
-## Degrades to neutral defaults with no backend / offline / new player — the
-## Book-Layer level is exactly the shipped design in that case.
 
 ## Neutral defaults — a fresh or offline player gets the authored level.
 var tax_speed_scale: float = 1.0

@@ -1,15 +1,5 @@
 class_name Ep2CreatureHealth
 extends Node
-## One small hit-point component for Episode 2 animals (vultures, bison, town and yard horses) - and for the few shootable things that
-## are not animals but break the same way: the day-88 river's rafts (river_cover.gd, RAFT_HP) use it as their timber's hit pool.
-##
-## The bear brain and the town's people keep their own story systems; this is the shared family for the creatures a bullet can
-## simply wound and put down. A room attaches it under the creature's root as `CreatureHealth`, calls `take_hit()` from its shot
-## ray, and answers the signals. Lil Blunt's own mount is the one horse outside it: its wounds travel with the save in
-## `Ep2ArmoryState.horse_wounds`, and a second counter here could only drift from that.
-##
-## Nothing here knows about the model, the room or the save. The owner decides how a wound looks and when a body is cleaned up, so
-## the same component can sit on a soaring bird and a hitch-rail horse without dragging either into the other's business.
 
 signal wounded(hp_left: int, max_hp: int, at: Vector3)
 signal died(at: Vector3)

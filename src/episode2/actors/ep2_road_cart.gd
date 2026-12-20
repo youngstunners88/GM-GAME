@@ -12,8 +12,6 @@ var distance_m: float = 0.0
 var greeting_time: float = -1.0
 var _time: float = 0.0
 var parked: bool = false
-## J5 (founder 2026-12-14, "the donkey should keep dunking its head in the trough to drink"): set by Ep2FarmerTrip while the cart
-## stands nose-to at the town trough. Parked anywhere else (the woods road) the donkey just stands.
 var drink_at_trough: bool = false
 var _fallback: Node3D
 var _donkey: Node3D
@@ -161,10 +159,6 @@ func _sample(ap: AnimationPlayer, clip: StringName, seconds: float) -> void:
 	ap.advance(0.0)
 
 
-## J5: the drink cycle at the trough, on the cart's own clock (_time: paused with the game, saved as "clock").
-## Head down over 1.1 s until the muzzle is in the water, drink 3.4 s with small sips, up over 1.0 s, stand and look about
-## (left, then right on the next cycle) for 3.0 s, and down again. NECK_DIP/HEAD_DIP are measured: with the cart at
-## Ep2FarmerTrip.PARK they put the muzzle tip 0.1 m under the water and 0.3 m inside the near rim, the jaw clear of the planks.
 const DRINK_CYCLE := 8.5
 const DRINK_DOWN := 1.1
 const DRINK_HOLD := 3.4

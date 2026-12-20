@@ -1,20 +1,5 @@
 class_name Ep2Viewmodel
 extends Node
-## Lil Blunt's first-person WINCHESTER as a drop-in component for any walk-around story room (founder 2026-10-09:
-## "What dont you understand about this being a 1st player shooter game!!! Why would Lil Blunt Not have the fucking rifle
-## that Inferno Bull gave him"). The mine lift and the bear woods had the rifle slung on his back in a third-person view;
-## this puts it where the hideout range has it: in his hands, on screen, every moment he has control.
-##
-## It is the hideout's viewmodel (smelting_facility.gd: VM_* poses, _animate_fps, muzzle flash, Winchester audio) lifted
-## into one reusable piece with the SAME numbers, so the rifle feels identical in every room: hip carry low and right,
-## ADS with the sight line on the screen centre, low ready, sprint carry, breathing + walk bob, mouse-lag sway, recoil,
-## the lever dip after each shot and the shell-by-shell reload tilt. The rifle is the forge Winchester with Lil Blunt's
-## leafy hands and the founder's GM rifle model on it (Ep2ViewHands), a child of the CAMERA, so it inherits every view move.
-##
-## The host (an Ep2Interlude) owns the camera and the HUD; it calls `step()` once per physics step, `fire()` / `set_aim()`
-## / `reload()` from the player's verbs, and reads `cam_kick` (radians to lift the view after a shot). Pure logic
-## (ammo, ADS blend, lever cycle) is Ep2Winchester, so a headless test drives it without a frame clock.
-## Skills: ep2-fps-shooter-feel, ep2-interlude-chain.
 
 ## A round left the barrel (the host decides what a shot means: noise in the woods, nothing in the shaft).
 signal fired
@@ -25,15 +10,13 @@ signal dry_fired
 signal blocked(reason: String)
 signal reload_finished
 
-## The forge rifle: its meshes are hidden and replaced by the founder's rifle (Ep2ViewHands.attach), but the forge frame
-## (muzzle +Z, +Y up) is what every viewmodel pose below is measured in.
 const RIFLE_BASE := "res://src/episode2/assets/winchester_1886.glb"
 const VM_SCALE := 0.8
 const VM_HIP_POS := Vector3(0.17, -0.16, -0.5)
 const VM_HIP_ROT := Vector3(0.03, PI + 0.07, 0.0)
 const VM_LOW_POS := Vector3(0.22, -0.64, -0.5)    # spyglass ONLY (woods): dropped below the frame so the rifle never lies across the spyglass view. The hideout carry pose lives in smelting_facility.gd and stays in frame.
 const VM_LOW_ROT := Vector3(-0.28, PI + 0.10, 0.0)
-const VM_SPRINT_POS := Vector3(0.19, -0.27, -0.48)    # sprint: still in frame (rifle must always be seen), angled less than the old across-the-view swing
+const VM_SPRINT_POS := Vector3(0.19, -0.27, -0.48)
 const VM_SPRINT_ROT := Vector3(-0.2, PI + 0.3, 0.12)
 const VM_ADS_DEPTH := -0.46
 const VM_ADS_SIGHT_DROP := 0.012
@@ -55,9 +38,6 @@ const PICK_SWING_TIME := 0.46
 const PICK_LAND_AT := 0.42
 const PICK_HOME_POS := Vector3(0.24, -0.30, -0.62)
 const PICK_HOME_ROT := Vector3(-0.25, PI + 0.10, -0.45)
-## The founder's Verdant War Pick in Lil Blunt's glove (the same model Rich's counter turns in its case): streamed with the extras, so it is his
-## first-person pick wherever the pack has mounted. Until the pack mounts (and in a build without it) the bare stand-in below is used, and it is
-## swapped for this the first time the pick is taken up afterwards.
 const PICK_HELD_MODEL := "res://src/episode2/extras/armory/showcase/war_pick_held.glb"
 ## The model's own shape (measured, slices up its height): the fist closes at PICK_FIST, the handle runs from there along PICK_HANDLE to the head
 ## (which lies in the model's XY plane), and the forearm leaves along PICK_ARM to a cut at PICK_ARM_CUT (radius PICK_ARM_R).
@@ -85,13 +65,6 @@ const PICK_CHOP := 0.6
 ## The overhand chop (radians about the elbow; + cocks the head back, - drives it down): cocked to PICK_CHOP_HIGH, cut through to PICK_CHOP_LOW.
 const PICK_CHOP_HIGH := 0.55
 const PICK_CHOP_LOW := 0.22
-## THE SWING SET (founder 2026-12-06: "swings both up down, diagonally and side to side"). Each press throws the next cut of a four-swing
-## combo; a press after the combo window (PICK_COMBO_WINDOW past the end of the last swing) starts again at the overhead. Every cut is the
-## SAME elbow chop (pick_chop_angle: anticipation, a fast whip, follow-through, recovery) laid over onto its own plane: `lay` rolls the whole
-## arm about the line of sight (0 = straight down, + = from the upper right, about PI/2 = flat), so the head always leads edge-first through
-## its cut and crosses the crosshair at PICK_LAND_AT, where the hit is tested. `amp` scales the travel and `bias` leans the whole arc toward
-## the follow-through (so a sweep visibly carries on past the crosshair to the far side), `from` and `to` carry the fist
-## across the frame (the cocked side to the follow-through side), `pitch` is the swing sound's pitch so four cuts never sound like one.
 const PICK_SWINGS: Array[Dictionary] = [
 	{"name": "overhead", "lay": 0.0, "amp": 1.0, "bias": 0.0, "from": Vector3(0.02, 0.06, 0.02), "to": Vector3(-0.07, 0.03, -0.10), "pitch": 1.00},
 	{"name": "diagonal", "lay": 0.78, "amp": 1.35, "bias": -0.15, "from": Vector3(-0.12, 0.04, 0.02), "to": Vector3(-0.16, -0.02, -0.08), "pitch": 1.07},
@@ -129,9 +102,6 @@ var hip_pos: Vector3 = VM_HIP_POS
 var shots_played: int = 0
 var levers_played: int = 0
 var pickaxe_swings: int = 0
-## Roll of the held war pick's GLOVE (fist + forearm) about the handle, radians. Founder 2026-11-22: "we should see his thumb over the axe
-## and his finger under the handle"; the supplied model's glove sat rolled over (back of the hand up, fingers over the top). Chosen from
-## tools/ep2_shots/pick_roll_probe frames; the head and handle are not turned, so the cutting edge still faces the target.
 var pick_grip_roll: float = PICK_GRIP_ROLL
 var _pick_swing: float = 0.0
 var _pick_land_due: bool = false
@@ -187,7 +157,7 @@ func attach(cam: Camera3D) -> void:
 	rifle.scale = Vector3.ONE * VM_SCALE
 	_build_muzzle_flash()
 	_rifle_sight_height()                           # measure the sights BEFORE the hands are added (they must not count)
-	Ep2ViewHands.attach(rifle)                      # Lil Blunt's hands + bracers + the founder's rifle on the forge frame
+	Ep2ViewHands.attach(rifle)
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(1.0, 0.8, 0.5)
 	_flash_light.light_energy = 0.0
@@ -213,8 +183,6 @@ func attach(cam: Camera3D) -> void:
 	pick.scale = Vector3.ONE * VM_SCALE
 	pick.visible = false
 	_weapon_views[Ep2ArmoryState.PICK] = pick
-	# Rich & Utah's new stock (founder 2026-11-01: coach gun, Bergmann MP18, golden Thompson) is built the first time it is equipped
-	# (_ensure_armory_gun), so every room's first-person build stays as light as before.
 	_sync_weapon()
 
 
@@ -269,11 +237,6 @@ var _key_max: float = 0.0
 var _sun_toward_yaw: float = NAN
 
 
-## OUTDOORS THE SUN LIGHTS THE GUN FROM WHEREVER IT HAPPENS TO BE: with the low golden-hour sun behind him the receiver turns
-## dark navy (measured 2026-10-13 at one spot: rifle region mean 0.35 facing east, 0.03 facing west). The founder will not accept
-## a darker gun, so outdoors the held rifle + hands get their OWN key light that moves with the view (the classic FPS viewmodel
-## light): a short-range omni just above and behind his left shoulder, masked to the viewmodel's layer (an omni's cull mask is
-## honoured by the Compatibility renderer; a directional one's is not - tested). Colours / materials are untouched.
 func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 	if rifle == null or camera == null:
 		return
@@ -308,9 +271,6 @@ func _update_key_light() -> void:
 	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
 
 
-## World shadows on the gun in your hands: OFF outdoors (the bear woods). The 40 m trees' sun shadows sweep over a camera-held
-## rifle as he walks and turn it dark navy in every patch of shade - the "gun is darker" the founder will not accept. The
-## colours are untouched: only the receive-shadows flag of the held rifle + hands materials changes (FPS viewmodel practice).
 var _shadows_set: bool = false
 var _shadows_on: bool = true
 
@@ -464,12 +424,10 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	# aimed: centred with the sight line on the screen centre
 	var ads_pos := Vector3(0.0, -(VM_ADS_SIGHT_DROP + _rifle_sight_height() * VM_SCALE), float(rifle.get_meta("ads_depth", VM_ADS_DEPTH)))
 	if rifle.has_meta("ads_cam"):
-		# the eye in the rifle's own frame (founder rifle): the node sits so that point lands on the camera; the rifle is yawed
-		# PI toward the player, so its +Z points forward and its +Y up: node = (-cam.y * s, +cam.z * s) in camera space.
 		var ec: Vector3 = rifle.get_meta("ads_cam")
 		ads_pos = Vector3(-ec.x * rifle.scale.x, -ec.y * rifle.scale.x - VM_ADS_SIGHT_DROP, ec.z * rifle.scale.x)
 	if rifle.has_meta("ads_pos"):
-		ads_pos = Vector3(rifle.get_meta("ads_pos"))                  # a view that is not squared up to the target (the founder bow, canted) places its node directly
+		ads_pos = Vector3(rifle.get_meta("ads_pos"))
 	pos = pos.lerp(ads_pos, ads_k)
 	rot = rot.lerp(Vector3(rifle.get_meta("ads_rotation", Vector3(0.0, PI, 0.0))), ads_k)
 	# breathing + walk bob (both nearly vanish aimed)
@@ -502,9 +460,6 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		rot.z += -0.55
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
-	# THE ARM IS THE PIVOT (founder 2026-10-13: "bring the arm closer so when the rifle kicks up we don't see that green extension"):
-	# the kick, the lever roll and the reload turn the rifle about Lil Blunt's forearm, so the arm stays tucked in where it is at the
-	# hip instead of swinging its end (and the sleeve behind it) up into the frame. The hip look itself is unchanged.
 	var piv: Vector3 = Vector3(rifle.get_meta("arm_pivot", Vector3.ZERO)) * rifle.scale.x
 	pos += Basis.from_euler(rot_hold) * piv - Basis.from_euler(rot) * piv
 	rifle.position = pos
@@ -514,8 +469,6 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	if rifle.get_meta("scoped", false):
 		set_shown(_shown)
 
-
-# --- the founder's bow: sound pairing and the late-mounted view --------------------------------------------------------------------
 
 const BOW_CREAK := "ep2_bow_creak.mp3"                  # 0.88 s: stretched to the 0.7 s draw (pitch 1.257) so the creak ends as the string reaches full draw
 var _creak: AudioStreamPlayer = null
@@ -541,7 +494,6 @@ func _tick_bow_sound(bow: Ep2Bow) -> void:
 	_was_drawing = bow.drawing
 
 
-## The bow view is built when the viewmodel attaches; if the streamed founder bow was not mounted yet then, swap it in the first time the bow is picked.
 func _ensure_founder_bow() -> void:
 	var view: Node3D = _weapon_views.get(Ep2ArmoryState.BOW)
 	if view == null or view.has_meta("fb") or not Ep2BowView.has_founder() or camera == null:
@@ -869,8 +821,6 @@ func _make_pickaxe_view() -> Node3D:
 	return root
 
 
-## The pick view is built when the viewmodel attaches; if the streamed war pick was not mounted yet then, swap it in the first time the pick is
-## taken up (the same late mount as the founder's bow).
 func _ensure_held_pick() -> void:
 	var view: Node3D = _weapon_views.get(Ep2ArmoryState.PICK)
 	if view == null or view.has_meta("held") or camera == null or not Ep2Extras.has(PICK_HELD_MODEL):
@@ -1072,11 +1022,6 @@ func _step_pickaxe(delta: float, moving: bool, walk_phase: float) -> void:
 		pos += Vector3(sin(walk_phase) * 0.009, -absf(sin(walk_phase)) * 0.011, 0.0)
 	var rot: Vector3 = Vector3.ZERO if held else PICK_HOME_ROT
 	if held:
-		# Founder 2026-11-22 "not effective to actually harm an enemy": a real overhand chop about the elbow (below the frame). The pick
-		# is cocked up and back, then driven HIGH TO LOW, a little right-to-left, so the head cuts down through the crosshair as the hit is
-		# tested (PICK_LAND_AT), then recovers. The hand rises with the wind-up and drives forward and down with the cut.
-		# 2026-12-06: the same chop, laid onto the plane of whichever cut of the combo this is (PICK_SWINGS), with the fist carried
-		# from the cocked side across to the follow-through side.
 		var u: float = 1.0 - _pick_swing / PICK_SWING_TIME if _pick_swing > 0.0 else 1.0
 		var sw: Dictionary = PICK_SWINGS[pick_combo]
 		var a: float = pick_swing_angle(pick_combo, u)

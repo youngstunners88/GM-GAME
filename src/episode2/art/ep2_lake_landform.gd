@@ -21,9 +21,6 @@ static func flow_center(z: float) -> float:
 static func flow_width(z: float) -> float:
 	return 4.1 + 0.5 * sin(z * 0.09)
 
-## THE AUCTION ROAD'S CUT (founder 2026-11-22: "I dont understand why we are teleporting to the fucking auction road"). The road to the
-## auction leaves the lake at its signpost and runs south-east, away from the water, through a flat open cut in the lake's own terrain:
-## the same ground the road room stands on (AuctionRoadChamber.lake_xform() maps this frame onto the road's), so riding out is one world.
 const ROAD_FROM := Vector3(-3.0, 0.0, -9.0)        # = LogansLakeChamber.AUCTION_SIGN: the road starts at the signpost
 const ROAD_YAW := PI * 0.75                       # south-east (yaw 0 = +Z): away from the water, the trail mouth and Logan's cabin
 const ROAD_FLAT := 26.0                           # flat either side of the road (the road room lets him roam 24 m off it)
@@ -34,9 +31,6 @@ static func road_frame(x: float, z: float) -> Vector2:
 	var rel := Vector2(x - ROAD_FROM.x, z - ROAD_FROM.z)
 	return Vector2(rel.dot(Vector2(sin(ROAD_YAW), cos(ROAD_YAW))), rel.dot(Vector2(cos(ROAD_YAW), -sin(ROAD_YAW))))
 
-## 1 on the cut's flat ground, 0 off it: never behind the signpost, never the water or its bank.
-## New Fixes C7 (founder 2026-12-02): the auction road no longer leaves the lake (it forks off the trail, Ep2LakeRoad.FORK_S), so the lake's
-## own terrain has no cut for it: the hills and the woods close over where it ran. ROAD_CUT_ON keeps the old cut one switch away.
 const ROAD_CUT_ON := false
 
 static func road_cut(x: float, z: float) -> float:
@@ -47,11 +41,6 @@ static func road_cut(x: float, z: float) -> float:
 		return 0.0
 	return (1.0 - smoothstep(ROAD_FLAT, ROAD_FLAT + ROAD_BANK, absf(f.y))) * smoothstep(-8.0, 0.0, f.x) * smoothstep(1.0, 1.12, lake_radius(x, z))
 
-## THE TRAIL'S CUT (F9, FIX THE SHIT 1, founder 2026-12-06: "the player is actually going through mountains to get there"). The lake's
-## own walking corridor (x -14..-0.5) runs straight south from the trail mouth, but the trail that leaves it bends west: from about 45 m out
-## it ran 0.2-0.8 m UNDER this ground with 1.5-2 m banks either side - a trench through the hill in the copy of the lake the trail and the
-## auction road carry (LakeTrailChamber.preview_lake). The ground now opens along the trail's real centre line (Ep2LakeRoad.route_in_lake):
-## flat for TRAIL_CUT_HALF either side, back up to the hill over TRAIL_CUT_BANK. North of the mouth nothing changes.
 const TRAIL_CUT_HALF := 5.0
 const TRAIL_CUT_BANK := 10.0
 const TRAIL_CUT_FROM_Z := -12.0                 # the trail mouth (LogansLakeChamber.SPAWN.z = -13): the cut is only south of it

@@ -1,23 +1,4 @@
 extends Area2D
-## VAULT DOOR — a walk-into entrance that loads a FULL SEPARATE vault
-## environment, exactly like the Blaze Portal / Smoke Lounge secret door take
-## the player to a different scene. Replaces the rejected in-level
-## `protocol_vault` pit (session 4).
-##
-## Founder: "supposed to take us into the next element of the Diamond Vault /
-## Fort Knox just as entering the Blaze Rush takes us to a different
-## environment completely. Hole in the ground = unacceptable."
-##
-## Reuses the PROVEN Smoke-Lounge plumbing: on contact it records
-## `GameManager.secret_return = {scene_path, position}` and
-## `SceneRouter.load_scene(realm_path)`; the vault scene ends with a
-## `return_portal` that loads `secret_return.scene_path`, and
-## `level_base._spawn_player()` drops the player back at the door. No new
-## resume code — the return-to-entry-position path is already shipped and
-## tested for the secret realm.
-##
-## One visit per stage via the "vault" side-entrance kind (its own flag dict,
-## distinct from "secret"/"blaze" so it can't collide with them).
 
 ## "diamonds" -> Diamond Vault. "gold" -> Fort Knox. Drives the visual only;
 ## the destination is `realm_path`.
@@ -52,7 +33,6 @@ func _build_visual() -> void:
 	add_child(frame)
 
 	if diamonds:
-		# Crystal geode arch — cyan/violet, from Grok's identity spec.
 		var glow := ColorRect.new()
 		glow.size = Vector2(120, 150)
 		glow.position = Vector2(-60, -150)
@@ -71,8 +51,6 @@ func _build_visual() -> void:
 			pillar.color = Color(0.5, 0.9, 1.0, 0.9)
 			frame.add_child(pillar)
 	else:
-		# Fort Knox blast door — the founder's own vault-door art as the
-		# centerpiece of the entrance.
 		_build_tunnel(frame, Color(1.0, 0.78, 0.35))
 		var door := Sprite2D.new()
 		if ResourceLoader.exists("res://src/assets/art/vaults/fort_knox_vault_door.png"):
@@ -86,8 +64,6 @@ func _build_visual() -> void:
 		glow.color = Color(1.0, 0.7, 0.25, 0.12)
 		frame.add_child(glow)
 
-	# "Enter" beckon chevron pointing INTO the door, bobbing — reads as a
-	# doorway to walk into, opposite of the old downward drop chevron.
 	var label := Label.new()
 	label.text = "ENTER VAULT"
 	label.position = Vector2(-54, -186)
@@ -109,18 +85,6 @@ func _make_peek(path: String) -> Sprite2D:
 	var spr := Sprite2D.new()
 	var tex: Texture2D = load(path)
 	spr.texture = tex
-	# CROP TO THE MOUTH — do not scale the whole painting down and let it spill.
-	#
-	# Founder (shot_3): the vault entrance "looks messy". Measured cause: this
-	# fitted the backdrop by HEIGHT only — 130 / 576 = 0.226, which renders the
-	# 1024px-wide painting at ~231px across a doorway whose mouth is ~104px.
-	# More than half the image hung outside the arch on both sides, behind the
-	# pillars, as an unframed rectangle of unrelated art. That reads as a
-	# stray panel pasted behind the door, which is exactly what he circled.
-	#
-	# region_rect takes the CENTRE slice of the source at the mouth's own aspect,
-	# so what shows through the doorway is a correctly-proportioned window into
-	# the vault rather than a squashed whole-painting thumbnail.
 	var tw: float = float(tex.get_width())
 	var th: float = float(tex.get_height())
 	var aspect: float = MOUTH.x / MOUTH.y
@@ -133,15 +97,6 @@ func _make_peek(path: String) -> Sprite2D:
 	spr.z_index = -1
 	return spr
 
-## Receding rings inside the mouth so the doorway reads as a TUNNEL going
-## down/in, not a flat panel on a wall.
-##
-## Founder (shot_3): "lets make it have like a chamber like effect that goes
-## downward like a tunnel chamber". Four nested frames, each smaller, darker and
-## nudged DOWNWARD, give a forced-perspective throat: the eye reads successive
-## edges as distance, and the downward drift sells "it goes down" rather than
-## "it goes back". Drawn behind the peek slice (z -2) so the view through the
-## door still sits at the far end of the throat.
 func _build_tunnel(frame: Node2D, tint: Color) -> void:
 	var rings := 4
 	for i in range(rings):

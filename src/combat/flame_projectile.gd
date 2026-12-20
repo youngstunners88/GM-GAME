@@ -1,17 +1,4 @@
 extends Area2D
-## Thrown flame — the torch power-up's tap attack. Replaces the base axe
-## throw for the attack's duration (CombatHandler branches on
-## GameManager.has_power_up("torch") before AXE_SCENE). Lobs in a shallow
-## arc rather than axe's flat throw, so the two moves read differently even
-## though both are simple thrown projectiles.
-##
-## Collision: same layer/mask as axe.gd — Projectiles layer (64), masking
-## Enemies (bit 3) + Hazards (bit 6) = 36. Deliberately not World, so a low
-## throw skims the ground instead of despawning on the first floor tile.
-##
-## Palette from the Grok 4.5 VFX dispatch (docs/model-responses/
-## 2026-07-29-grok-torch-vfx.md) — main-campaign neon-orange, deliberately
-## NOT the Smoke Lounge's purple-grey palette.
 
 const MID_COLOR := Color(1.0, 0.624, 0.11, 1.0)     # #FF9F1C main flame body
 const OUTER_COLOR := Color(1.0, 0.302, 0.0, 1.0)     # #FF4D00 edge/rim
@@ -53,8 +40,6 @@ func _physics_process(delta: float) -> void:
 		trail.direction = Vector2(-direction, 0.3)
 	_update_flicker()
 
-## Size ramps 16px -> 24px -> ~18px over the projectile's life (Grok spec),
-## plus a light scale pulse so it doesn't read as a static decal in flight.
 func _update_flicker() -> void:
 	if core == null:
 		return
@@ -99,10 +84,6 @@ func _impact() -> void:
 func _despawn() -> void:
 	if not is_instance_valid(self):
 		return
-	# Kimi audit: this used to key off `_age < lifetime`, which is true for
-	# almost every impact too (impacts happen mid-flight, well before the
-	# timer fires) — every hit was double-bursting AND double-playing
-	# impact + fizzle SFX. Fizzle is only for the no-hit timeout case.
 	if not _impacted:
 		AudioManager.play_sfx_at("torch_fizzle", global_position)
 		_spawn_burst(10)
@@ -112,10 +93,6 @@ func _despawn() -> void:
 ## because this node is about to be freed (rolling_boulder.gd's precedent for
 ## a burst that must outlive the object it came from).
 func _spawn_burst(count: int) -> void:
-	# Kimi audit: check current_scene BEFORE constructing the node, not after —
-	# building it first and returning on a null scene left an un-parented,
-	# never-freed CPUParticles2D orphaned (only reachable mid scene-transition,
-	# but a real one-off leak).
 	var root := get_tree().current_scene
 	if root == null:
 		return

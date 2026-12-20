@@ -1,14 +1,6 @@
 class_name Ep2BullRestArm
 extends SkeletonModifier3D
-## Keep the Tripo arms relaxed when the mismatched Meshy idle curls them into the coat.
-## Founder 2026-10-10: the left hand no longer carries a whiskey glass.
-## Imported local bone poses use the imported rest rotation, not an identity quaternion.
-## Enabled only at standing idle; walk, seated clips and hand-over IK retain their own poses.
 var resting: bool = false
-## Painted Bull (motion fix 2026-11-21): his Winchester is sculpted into the LEFT fist and is now rigid to it, so any clip
-## that swings the left arm (the crate Sit_and_Drink drinks with it) waves the whole rifle across his face. The left arm
-## stays at its rest pose relative to the torso whenever this is set; the hip fire (Ep2BullHipFire, runs later) and a
-## left IK reach (callers clear it) are the only things that move it.
 var hold_left: bool = false
 
 

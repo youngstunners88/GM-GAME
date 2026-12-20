@@ -1,9 +1,5 @@
 class_name Ep2BearHeadDown
 extends SkeletonModifier3D
-## A reading bear sits UP and looks DOWN into the magazine in his paws: straightens the spine (the library chair-sit clip
-## slumps forward on the bear's hunched body) and tilts the neck and head forward. Skeleton space, so it holds for every
-## yaw. `influence` blends it in (Ep2BearKit turns it on only in the sit_read pose).
-## Angles are radians about the skeleton's lateral axis (+X): positive tips forward / down, negative tips back.
 
 @export var spine_pitch: float = 0.0     # Bear_Read_Seat already keeps the torso upright
 @export var neck_pitch: float = 0.10

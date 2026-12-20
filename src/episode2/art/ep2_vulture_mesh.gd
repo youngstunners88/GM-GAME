@@ -1,12 +1,5 @@
 class_name Ep2VultureMesh
 extends RefCounted
-## The trail's turkey vulture, built from real bird proportions instead of a cross of flat triangles: a long body, a small bare red
-## head on a short neck, a fan tail, and two shoulder pivots carrying long fingered wings (about 2.5 m tip to tip at scale 1).
-##
-## The soaring flock and the birds at the carcasses share this one silhouette. The caller owns motion: `flap()` turns the wing
-## pivots, `fold()` lays them along the body for a landing or a fall, `slump()` drops them for a corpse, `spread()` restores them,
-## and the returned node keeps named pivots ("WingL", "WingR", "Neck") for the owner to pose. Meshes and materials are shared
-## between birds: only the transforms differ.
 
 const FEATHER_COLOR := Color(0.085, 0.070, 0.058)
 const FLIGHT_COLOR := Color(0.17, 0.155, 0.135)
@@ -16,16 +9,8 @@ const PERCH_PITCH := 0.45                 # chest up, tail down: how a bird stan
 const PERCH_HEIGHT := 0.27                # root height (at scale 1) that puts the perched bird's feet on the ground
 const LYING_HEIGHT := 0.09                # root height (at scale 1) of a body flat on the ground
 
-## Founder River Assets 2026-11-15: the improved vulture ("River Assets/vulture.glb", baked by tools/ep2_river_assets/bake_river_assets.py)
-## is the live bird whenever the Episode 2 extras are mounted. The bake cuts it into "Body", "WingL" and "WingR" with the wings hinged
-## at the shoulders and the feet at -PERCH_HEIGHT, so every pose below drives it unchanged. The drawn parts stay as named, hidden
-## nodes (the flock, the carcass birds and their gates address them) and are the fallback before the pack mounts.
 const FOUNDER_GLB := "res://src/episode2/extras/river_assets/vulture.glb"
 static var _founder: Dictionary = {}                 # "Body"/"WingL"/"WingR" -> [Mesh, pivot Vector3]; {} = not loaded yet
-## THE WINGBEAT (founder 2026-11-22: "they actually need to flap their wings"). The bake's wing is one rigid 1.07 m piece, so a stroke
-## swung a flat board. Each founder wing is cut once at load at its wrist (WRIST_OUT from the shoulder): the inner arm turns at the
-## shoulder (measured: the mean of the wing's root vertices, not the node origin) and the hand turns again at the wrist, lagging the
-## stroke - it trails up on the downbeat and folds down on the upbeat, like a real wing. "WingL"/"WingR" -> {"inner", "outer", "shoulder", "wrist"}.
 const WRIST_OUT := 0.45
 const HAND_FLEX := 0.55                   # rad of hand lag at a full beat
 const HAND_LAG := 1.0                     # rad of phase the hand trails the arm by
@@ -137,7 +122,6 @@ static func build(size: float = 1.0) -> Node3D:
 	return root
 
 
-## True when `node` (a `build()` bird) wears the founder's vulture.
 static func is_founder(node: Node3D) -> bool:
 	return node.get_node_or_null("FounderBody") != null
 

@@ -1,31 +1,5 @@
 class_name BlazeFraming
 extends RefCounted
-## Pure framing maths for Blaze Rush: where to point the Camera2D, how deep to
-## draw the ground band and how to lay the backdrop plate so the cube, the
-## candles and the floor read at ANY screen shape. No nodes, no autoloads: the
-## test feeds it phone / tablet / desktop numbers on a headless runner.
-##
-## WHY THIS EXISTS. The course was framed for 16:9 only (camera fixed at
-## (0, 360), a 220 u floor band that ends exactly at the 720 u viewport bottom,
-## a backdrop fill computed once). Under the project's canvas_items + expand
-## stretch that means (measured, docs/audit blaze):
-##   phone landscape 844x390@2  -> 1558x720  canvas, cube 15 dp   (fine)
-##   tablet 1024x768@1          -> 1280x960  canvas, 240 u of plate below the band
-##   phone portrait 390x844@2   -> 1280x2770 canvas, cube 8.5 dp, plate magnified 4.8x
-## Portrait is a real shape (the web shell allows both orientations), and a 5 dp
-## candle is unplayable. The fix is geometry, not a bigger cube:
-##   * ZOOM the camera so the cube is never smaller than MIN_PLAYER_DP,
-##   * keep the ground ~66% down the screen when the view is tall,
-##   * extend the floor band DOWNWARD (visual only, collision stays 220 u),
-##   * in portrait show a horizon band + gradient instead of a 4.8x blur.
-##
-## `TouchMetrics.dp` is CANVAS UNITS PER dp (touch_metrics.gd), so the cube is
-## PLAYER_SIZE / dp dp tall and the zoom that makes it MIN_PLAYER_DP is
-## MIN_PLAYER_DP * dp / PLAYER_SIZE (the audit wrote it inverted; a first
-## draft of this file would have clamped to 1.0 everywhere).
-##
-## DESKTOP IS UNCHANGED: at 1280x720 (any density) dp = 1 so zoom clamps to 1.0,
-## the camera stays at y = 360 and the band depth stays 220.
 
 ## Smallest the cube may ever be on screen, in dp (a thumb-sized readable cube).
 const MIN_PLAYER_DP: float = 14.0
@@ -64,10 +38,6 @@ const HORIZON_TUCK: float = 120.0
 ## Height of the soft fade that hides the seam between gradient and band.
 const HORIZON_FADE_H: float = 56.0
 
-## Sky gradient stops per realm, measured offline from the v2 plates (row 0
-## average = top, row at HORIZON_REGION_TOP average = bottom, where the band
-## starts). tests/blaze_framing_test.gd re-measures the shipped plates and fails
-## if these drift (a regenerated plate must update this table).
 const SKY_STOPS: Dictionary = {
 	1: [Color(0.200, 0.148, 0.349), Color(0.677, 0.220, 0.606)],
 	2: [Color(0.007, 0.148, 0.341), Color(0.031, 0.422, 0.649)],
@@ -104,16 +74,6 @@ static func compute(view: Vector2, m: TouchMetrics) -> Dictionary:
 static func is_portrait(view: Vector2) -> bool:
 	return view.y > view.x * PORTRAIT_RATIO
 
-## How to lay the backdrop plate of `tex_size` pixels on a `view` canvas whose
-## ground line is at screen y `ground_screen_y`. Returns
-##   {mode: &"cover"|&"horizon", fill, drawn_width, region: Rect2, pos_y,
-##    sky_height, fade_y}
-## `cover` is the classic plate (identical to the pre-framing behaviour at every
-## landscape shape). `horizon` (portrait) draws only the plate's lower rows,
-## width-fit (~1.25x, never the 4.8x blur) over a gradient that fills the sky.
-## The Sprite2D `scale` is `fill` and the ParallaxBackground must ignore the
-## camera zoom (blaze_rush.gd sets scroll_ignore_camera_zoom), so `fill` is the
-## true on-screen scale.
 static func backdrop_plan(view: Vector2, tex_size: Vector2, ground_screen_y: float) -> Dictionary:
 	var tw: float = maxf(tex_size.x, 1.0)
 	var th: float = maxf(tex_size.y, 1.0)

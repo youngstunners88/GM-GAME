@@ -1,21 +1,5 @@
 class_name VirtualTapField
 extends VirtualControl
-## A whole-screen "tap anywhere" field (Blaze Rush: the cube has ONE verb, jump).
-##
-## It is a real Control with per-finger ownership like the stick and the buttons, NOT an
-## invisible gesture zone bolted on beside the touch layer: it sits in the layout scene
-## (first child, so every button after it wins its own touches), it releases on hide /
-## rotation / focus loss, and it never adopts a finger it did not press itself.
-##
-## Every NEW finger down is a fresh `action` edge (`TouchActions.tap`): a thumb resting
-## anywhere must never swallow the next finger's tap (press() only pushes an event on
-## the not-held -> held edge, so a plain hold would). The action stays held while ANY
-## finger is down and is released when the last one lifts.
-##
-## It draws nothing at rest; a tap leaves a 0.18 s ring (the visible acknowledgement).
-## Emulated mouse events (device -1, the first finger echoed as a click) are swallowed
-## here; a REAL mouse click (a touch laptop with the layer up) counts as one finger so
-## it is never swallowed without effect.
 
 const RING_SECONDS := 0.18
 const RING_MIN_DP := 14.0
@@ -85,13 +69,6 @@ func _finger_up(key: int) -> void:
 func finger_count() -> int:
 	return _fingers.size()
 
-## BUG FIX (blaze_touch, flagged to the foundation owner). A suspension (the Blaze pause card
-## is up) makes this field inert, and a finger that lifts WHILE it is inert is delivered to
-## the overlay, never to the field - so `_fingers` kept a stale key and swallowed the next
-## real tap of that finger index (`_finger_down` returns early on a known key): after
-## PLAY the first tap of finger 0 did nothing. Forget every finger when the suspension
-## starts. TouchActions.set_suspended() has already released `action`; a finger that was
-## down before is never adopted again (the orphan rule).
 func on_suspended(on: bool) -> void:
 	if on:
 		_fingers.clear()

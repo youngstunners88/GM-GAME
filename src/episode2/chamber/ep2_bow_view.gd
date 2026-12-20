@@ -7,8 +7,6 @@ const ARROW := preload("res://src/episode2/assets/weapons/armory/bear_arrow.glb"
 static func arrow() -> Node3D:
 	return ARROW.instantiate()
 
-## The founder's bow (Drive "medieval bow", 2026-10-20; skill ep2-founder-bow) is a streamed extra: where it is mounted the PLAYER's bow is that bow, and
-## the bears keep the bear bow (`make(false)`). Everywhere else this file behaves exactly as before.
 static func has_founder() -> bool:
 	return Ep2Extras.has(Ep2Extras.BOW)
 
@@ -48,8 +46,6 @@ static func make(player: bool = false) -> Node3D:
 		line.material_override = material
 		root.add_child(line)
 	if player:
-		# Both authored hand meshes keep positive transforms; left glove is baked mirrored in Blender.
-		# (the separate Blender hand GLBs were retired with the founder bow; without the streamed bow this view is the bare bear bow, and the hands are simple stand-ins)
 		for side in ["Left", "Right"]:
 			var path: String = "res://src/episode2/assets/weapons/armory/bow_%s_hand.glb" % side.to_lower()
 			var hand: Node3D = (load(path) as PackedScene).instantiate() if ResourceLoader.exists(path) else Node3D.new()
@@ -87,12 +83,6 @@ static func update(root: Node3D, draw: float, nocked: bool) -> void:
 	if hand != null:
 		hand.position = nock.position
 
-
-# --- THE FOUNDER'S BOW ---------------------------------------------------------------------------------------------------------------
-# Bow frame (tools/ep2_blender/build_founder_bow.py): origin = the grip, +y up along the limbs, +z the way the arrow flies, +x the archer's LEFT (viewed
-# from behind the bow). Pieces under "Model": BowArm (riser, Lil Blunt's left arm, glove, bracer, sleeve), Limb_Up / Limb_Low (a `draw` blend shape
-# each), Emblem (the GM disc, both sides). Reparented to the root: NockedArrow, RightHand (both with their origin AT the nock, so a node position is a
-# string position). The string is two cylinders, tip to nock, never a baked rod.
 
 const FOUNDER_ARROW_LEN := 0.746              # nock (tail) to head, metres, as built by build_founder_bow.py (--pinch-z -0.31, head at +0.436)
 ## The string hand's forearm leaves the wrist along this axis in the model (printed by the build as hand_axis_game); in the viewmodel the hand is turned so the forearm runs
@@ -144,19 +134,11 @@ static func make_founder() -> Node3D:
 	root.get_node("Nock").position = nock_rest.position
 	# carry and aim in the camera (the viewmodel reads these): the bow arm low on the left of the frame; aimed, the eye sits behind the string hand on the arrow's line
 	root.set_meta("vm_scale", 0.75)                                      # J16: as close as his video (was 0.46: a small bow far off in the middle)                                      # the Tripo glove is the size of a real fist; the rifle's hands are smaller on screen
-	# CANTED, like the Winchester is held: seen square from behind, the arrow, the string hand and both sleeves all stack along the line of sight. Turned ~50 degrees
-	# the bow shows its face and emblem, the arrow runs across the frame and the string hand draws toward the lower right. (Negative cant puts the string hand on the left.)
-	# 2026-10-21 founder "the bow is trash": the old pose (scale 0.62, y -0.04) put everything below the grip off the bottom of the frame and the string hand over the middle.
-	# Smaller and raised, the whole bow, the bracer and the string hand read in one frame (probe p3 of tools/ep2_shots/bow_vm_shot).
-	# J16 (FIX THE SHIT 4; his 12-13 archery video supersedes the 2026-10-21 50-degree cant): ready, the bow is close, canted top-right, the grip
-	# low left of centre and the braced left arm entering from the bottom-left corner; drawn (ADS), near upright, grip just left of centre
 	root.set_meta("hip_offset", Vector3(-0.24, 0.0, 0.0))
 	root.set_meta("hip_rotation", Vector3(0.0, PI + 0.40, -0.42))
 	root.set_meta("ads_pos", Vector3(-0.02, -0.10, -0.55))
 	root.set_meta("ads_rotation", Vector3(0.0, PI + 0.32, -0.16))
 	var hip_view := Basis.from_euler(root.get_meta("hip_rotation"))      # the bow's frame -> the camera's, at the carry
-	# founder 2026-12-13: "He has fucking gloves that don't change" / "lil Blunt has never had sleeves ever": the bow GLB's own Tripo gloves,
-	# bracers and grown sleeves are not his. Both hands are now HIS glove (the guns' lil_blunt_gun_hand.glb) with his bare forearm grown on.
 	var bow_arm: MeshInstance3D = model.find_child("BowArm", true, false) as MeshInstance3D
 	if Ep2Extras.has(Ep2Extras.GUN_HAND):
 		_his_string_hand(root.get_node("RightHand") as MeshInstance3D, hip_view * Basis(fb_hand_q(root)))
@@ -166,22 +148,10 @@ static func make_founder() -> Node3D:
 	return root
 
 
-## THE STRING HAND'S FOREARM (founder 2026-11-07: it "looks like a plastic pole"). build_founder_bow.py grows a 0.9 m sleeve from the glove's
-## cut as a straight 14-sided frustum that widens slightly, every UV on one texel and a flat olive: at full draw it is a smooth even pole across the
-## lower right of the frame. Same pattern as Ep2ViewHands._add_sleeve: that surface is dropped here, and a forearm is grown from the same cut and axis:
-## a rolled leather cuff at the wrist, the sleeve swelling over the forearm and narrowing a little toward the elbow, soft folds that bunch near the cuff,
-## and a woven-cloth normal so the light breaks across it. The glove, the nock origin, the string and the limbs' shape keys are untouched.
 const FOREARM_LEN := 0.95                 # its far end must never reach the screen (0.62 showed its end at two-thirds draw)
-## The cloth mottles between these two olives, the bow arm's own sleeve shades (not one flat colour).
-## 2026-11-14 (founder: "the bow arm still looks terrible"): both arms now wear the same sleeve, in the leafy green of the bow arm's own
-## forearm (the old olive read as a different, plastic material next to it).
 const FOREARM_CLOTH := Color(0.085, 0.125, 0.05)
 const FOREARM_CLOTH_LIGHT := Color(0.19, 0.25, 0.095)
 const FOREARM_CUFF := Color(0.21, 0.135, 0.08)
-## THE BOW ARM'S SLEEVE. build_founder_bow.py grew its pole from the TIP of the Tripo forearm, which tapers to a ragged point over its last
-## 0.22 m (measured: radius 0.11 -> 0.03), so a 0.083 m pole started in mid-air beside it: a detached pipe with its open end in view. The
-## new sleeve starts this far back up the arm, where the forearm is still whole, and is this much wider than the old pole, so it closes over
-## the ragged end like a rolled cuff and runs out of the frame.
 const BOW_SLEEVE_BACK := 0.27
 ## Sleeve start to the end of the upper arm: long enough that the upper arm leaves the frame (its end must never be seen).
 const BOW_ARM_LEN := 1.70
@@ -205,13 +175,6 @@ static func _founder_bow_sleeve(arm: MeshInstance3D) -> void:
 	arm.set_meta("arm_cut", {"at": Vector3(cut["at"]) - axis * BOW_SLEEVE_BACK, "axis": axis, "r": float(cut["r"]) * BOW_SLEEVE_WIDEN})
 
 
-# --- H11 (founder 2026-12-12: "I want Lil Blunt's arms to be proper when he hold the bow and arrow ... The poles on his arms are unacceptable") ---
-# Each arm is now TWO segments that meet at an elbow, solved every frame in the camera: a forearm of a real forearm's length grown straight on
-# from the glove's own wrist (so the glove, the bracer and the sleeve stay one piece), an elbow, and an upper arm that runs from the elbow to
-# that side's SHOULDER, a fixed point beside and below the eye. The left (bow) arm therefore leaves the frame toward the bottom LEFT, the side
-# it belongs to (it used to run 0.45 m straight across to the bottom centre and right: "the pole"), and the string arm's elbow swings back
-# toward the right shoulder as he draws. Measured by tools/ep2_shots/bow_arm_probe; gated in tests/ep2_bow_test.
-
 ## Shoulders in camera space (metres from the eye: +x right, +y up, -z ahead). Below and a little behind the eye, a shoulder's width apart.
 const BOW_SHOULDER := Vector3(-0.21, -0.30, 0.04)
 const STRING_SHOULDER := Vector3(0.21, -0.30, 0.04)
@@ -230,8 +193,6 @@ const STRING_HAND_LOW := Vector3(0.12, -0.22, 0.08)
 const STRING_HAND_RISE := 0.3
 
 
-## Solve both arms of the founder bow for this frame. Called by the viewmodel after it has placed the bow in the camera (so the shoulders,
-## fixed to the eye, and the hands, fixed to the bow, are read from the same frame). Does nothing outside a camera (an icon, a preview).
 static func solve_arms(root: Node3D) -> void:
 	if root == null or not root.has_meta("fb") or not (root.get_parent() is Camera3D):
 		return
@@ -359,14 +320,10 @@ const STRING_ELBOW_AT := 0.27
 ## The drawing arm's forearm already runs out toward its shoulder; at full draw a real elbow is flexed about this far.
 const STRING_ELBOW_MIN_DEG := 90.0
 const BOW_ELBOW_AT := 0.34
-## HIS GLOVES ON THE BOW (founder 2026-12-13). The gun hand's model is a big fist (fist to forearm cut 0.40): at this size it is the old
-## Tripo bow fist's size in the bow's frame.
 const HIS_GLOVE_SIZE := 0.72
-## The bow's frame (build_founder_bow.py): the grip the old fist closed on, the riser's axis there, and the way the old forearm left it.
 const BOW_GRIP := Vector3(-0.007, -0.09, -0.07)
 const RISER_AXIS := Vector3(0.0, 1.0, -0.05)
 const BOW_FOREARM := Vector3(0.0, -0.79, -0.61)
-## The riser's cross-section below RISER_CLEAR_Y (the old fist's top): measured per 5 cm band of BowArm (tools: the riser probe in the H11 notes).
 const RISER_CLEAR_Y := 0.03
 const RISER_X := Vector2(-0.036, 0.022)
 const RISER_Z := Vector2(-0.15, 0.012)
@@ -376,9 +333,6 @@ const STRING_AXIS_BOW := Vector3(0.0, 1.0, 0.0)
 const STRING_UPPER_LEN := 1.3
 const BOW_UPPER_LEN := 1.1
 const ELBOW_TURN_R := 0.04
-## J16 (FIX THE SHIT 4, founder 2026-12-14 "you still gave him poles ... the bow and arrow"; the hold from his 12-13 video): the bow arm is
-## one straight braced arm (no elbow in view) from the glove to past the shoulder, and the string arm a straight forearm leaving the frame
-## behind the hand. Lengths in glove metres (long enough that the far end is always behind the eye, never on screen).
 const BOW_ARM_STRAIGHT := 3.2
 const STRING_FOREARM_STRAIGHT := 2.4
 ## Where the drawing forearm heads from the hand, in camera metres: back past his right cheek toward the elbow, which is behind his head at
@@ -404,9 +358,6 @@ static func fb_hand_q(root: Node3D) -> Quaternion:
 	return (root.get_meta("fb") as Dictionary)["hand_q"]
 
 
-## THE STRING HAND: his right glove closes on the string at the nock (RightHand's origin), its forearm along the old hand's
-## (FOUNDER_HAND_AXIS, which fb["hand_q"] turns to FOUNDER_FOREARM_DIR), then his bare arm bends at the elbow and the upper arm runs back past
-## his cheek (STRING_UPPER_ARM_VIEW). RightHand stays the node _pose_founder moves; only its Tripo mesh is gone.
 static func _his_string_hand(hand_node: MeshInstance3D, to_view: Basis) -> void:
 	hand_node.mesh = null
 	var g: Node3D = Ep2LilBluntArms.glove(false)
@@ -416,14 +367,9 @@ static func _his_string_hand(hand_node: MeshInstance3D, to_view: Basis) -> void:
 	var around: Vector3 = (Basis(Quaternion(FOUNDER_HAND_AXIS.normalized(), FOUNDER_FOREARM_DIR.normalized())).inverse() * STRING_AXIS_BOW).normalized()
 	Ep2ArmoryGunView._regrip(g, Vector3.ZERO, FOUNDER_HAND_AXIS, around, false)
 	hand_node.add_child(g)
-	# J16 (founder 2026-12-13: "the right arm extends backward out of frame"): a straight forearm on from the bracer, aimed every frame by
-	# solve_arms back past his cheek (STRING_ELBOW_BACK), long enough to leave the frame; no elbow and no upper arm ever in view
 	Ep2LilBluntArms.grow_straight(g, false, STRING_FOREARM_STRAIGHT)
 
 
-## THE BOW HAND (his left): the bow GLB fuses the riser with a Tripo glove, bracer and forearm in one mesh. Everything but the riser is cut
-## away (_riser_only) and his left glove closes on the grip, his bare forearm runs back and down the way the old one did, bends at the
-## elbow and the upper arm heads for his left shoulder (BOW_UPPER_ARM_VIEW).
 static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
 	if arm == null or arm.mesh == null:
 		return
@@ -434,13 +380,9 @@ static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
 	g.scale = Vector3.ONE * HIS_GLOVE_SIZE
 	Ep2ArmoryGunView._regrip(g, BOW_GRIP, BOW_FOREARM, RISER_AXIS, true)
 	arm.add_child(g)
-	# J16 (founder 2026-12-13: "straight up point with the left arm as it braces forward"): ONE straight braced arm, forearm and upper arm
-	# in line, from the glove to past his left shoulder; solve_arms turns the glove every frame so that line runs to the shoulder
 	Ep2LilBluntArms.grow_straight(g, true, BOW_ARM_STRAIGHT)
 
 
-## Keep only the riser of the bow GLB's BowArm (its wood, steel and pins): above the old fist every triangle is riser; at and below it only
-## the triangles inside the riser's own cross-section (measured per 5 cm band: x -0.035..0.02, z -0.15..0.01). The grown SleeveCloth goes.
 static func _riser_only(src: Mesh) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in src.get_surface_count():
@@ -595,10 +537,6 @@ static func sleeve_mesh(cut: Vector3, axis: Vector3, r0: float, cuff: Array, clo
 	return mesh
 
 
-## THE ELBOW (founder 2026-12-12, FIX THE SHIT 3 H11: "The poles on his arms are unacceptable"). Every grown sleeve used to be one straight
-## tube a metre or more long: from his eye that is a pole from the glove to the corner of the frame. A real arm is a forearm about a hand and a
-## half long, an elbow, then the upper arm going back to the shoulder, so it leaves the frame short and at an angle. `bend` is
-## {"at": the elbow's distance along the sleeve, "to": the upper arm's direction (same frame as `axis`), "r": the radius of the turn}.
 static func _elbow(cut: Vector3, axis: Vector3, bend: Dictionary) -> Dictionary:
 	if bend.is_empty():
 		return {}
@@ -703,8 +641,6 @@ static func _add_strings(root: Node3D) -> void:
 		root.add_child(line)
 
 
-## Pose the founder bow. `draw` 0..1 (string back), `renock` 0..1 (the arrow is slid onto the string; 0 = no arrow), `age` seconds since the loose (limb and string
-## shiver, damped), `limb` the limb blend value (draw plus the shiver).
 static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, limb_draw: float) -> void:
 	var fb: Dictionary = root.get_meta("fb")
 	var rest: Vector3 = fb["rest"]
@@ -735,12 +671,6 @@ static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, 
 	var hand: Node3D = root.get_node_or_null("RightHand")
 	if hand != null:
 		hand.position = nock_pos + Vector3(0.09, -0.26, -0.06) * slide
-		# 2026-10-21 founder "the bow is trash": at rest and while the arrow is slid on, the string hand's forearm ran toward the camera and was cut by the near plane
-		# in mid-screen (a green stump). The hand now only exists while the string is drawn: it closes on the string between 30 and 50 % of the draw (earlier its forearm is cut by the near plane) and is gone
-		# as the loose lands (the arrow rides up onto the string on its own).
-		# H11 (2026-12-13): the hand is on the string in every phase (it used to pop in at 30 % of the draw because its straight 0.95 m sleeve ran
-		# through the near plane at rest); its arm now bends at the elbow (solve_arms), so it can rest on the nock. After the loose it follows
-		# through and drops (the `slide` offset) and comes back up with the next arrow.
 		root.set_meta("draw_e", e)
 		# J16 (his 12-13 video, frames 8-10): ready, the right glove waits at the lower right by the string, its forearm leaving the frame; it
 		# closes on the nock over the first third of the draw (never an arm laid across the frame)
@@ -769,7 +699,6 @@ static func animate_founder(root: Node3D, bow: Ep2Bow) -> void:
 	model.position = Vector3(0.0, 0.0, 0.03 * e)                                   # the bow arm pushes out as the string comes back
 
 
-## The arrow that FLIES: the founder's own arrow, its origin at the HEAD (so the swept hit test starts at the point), +z along the flight like the bear arrow.
 static func player_arrow() -> Node3D:
 	if not has_founder():
 		return arrow()

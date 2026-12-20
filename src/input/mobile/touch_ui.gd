@@ -1,16 +1,5 @@
 class_name TouchUi
 extends RefCounted
-## One question, one answer: "is this a touch player, and what does the screen look like?"
-##
-## Game scripts (HUDs, hint labels, films, banners) call THIS instead of re-deriving
-## "touch" from `OS.get_name()` or poking `MobileLayoutManager` privates. Every
-## function is static and null-safe: the autoload may be absent (a unit test that
-## instantiates one script) and the answers then fall back to the platform report.
-##
-## The founder's rule behind it (2026-10-13, angry): mobile games do not have the
-## keys written on them. Anything that names a key ("SPACE", "[E]", "R - reload",
-## "HOLD Tab") must be gated on `TouchUi.keys_shown()` and replaced by a vector icon
-## or a pulse when it is false.
 
 const MANAGER_NODE := "MobileLayoutManager"
 

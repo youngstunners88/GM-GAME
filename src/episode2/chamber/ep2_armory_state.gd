@@ -1,33 +1,23 @@
 class_name Ep2ArmoryState
 extends RefCounted
-## One resource owner per session. Cameras project this state; they never award ammunition.
 signal changed
 signal firearms_returned
 
 const WIN := "winchester_1886"
 const REM := "remington_1875_gold"
 const BOW := "bear_longbow"
-## Lil Blunt's own miner's pick: never bought, never held by the Sheriff, never one of the eight gun slots (IDS). It is in his hands
-## while the Sheriff holds the irons, and since 2026-11-14 (founder: the native melee is always usable) he can take it up at any time
-## with `select(PICK)` (key 9, Tabs, or Q back to it); the guns stay owned and loaded while it is up.
 const PICK := "pickaxe"
 const PICK_NAME := "Pickaxe"
 const PICK_ACTION := "ep2_weapon_pick"
 ## How far a swing reaches from his eye, metres.
 const PICK_REACH := 2.8
-## Founder 2026-11-22: the pick is a real weapon but not a one-swing kill. Landed swings to put down a full-health bear / a person.
 const PICK_HITS_BEAR := 4
 const PICK_HITS_PERSON := 2
 ## A swing forgives aim a little (degrees off the crosshair) - it is an arm's-length chop, not a rifle shot.
 const PICK_AIM_SLACK_DEG := 7.0
-## Rich & Utah's new stock (founder 2026-11-01: "more weapons like a shotgun ... a bergmann mp18 submachine gun and a golden thompson
-## submachine gun"). Bought at the counter with Episode 1 crypto like the rest; once owned they join the quick-switch armory.
 const SHOT := "coach_shotgun"
 const MP18 := "bergmann_mp18"
 const TOMMY := "thompson_gold"
-## The founder's locked set (2026-11-01 evening, "Guns Buff"): the Borchardt C-93 toggle-lock pistol and the Sharps buffalo gun join
-## the quick-switch armory (keys 7 and 8), so all eight of his guns can be bought, carried and re-bought after jail.
-## `SHOT` keeps its save id but is now his Winchester 1887 LEVER shotgun (the double-barrel coach gun was replaced by his Meshy model).
 const BORCH := "borchardt_c93"
 const BUFF := "sharps_buffalo"
 const IDS := [WIN, REM, BOW, SHOT, MP18, TOMMY, BORCH, BUFF]
@@ -59,10 +49,7 @@ const SLOT_ACTIONS := ["ep2_weapon_1", "ep2_weapon_2", "ep2_weapon_3", "ep2_weap
 ## The Armory (Rich & Utah, off Main Street) is the one PAID acquisition source.
 ## It sells firearms and ammunition for Episode 1 crypto; it never awards anything
 ## for free and respects the same finite reserve cap as earned ammunition.
-const ARMORY_TENDER := ["btc", "eth", "wbtc", "sol", "titanx"]      # the whole purse pays (founder 2026-10-24)
-## Every price in `SHOP` (and the bud patch, and Dude's horse and buds) is written in BTC. Another token pays its own worth:
-## this many of it to one BTC. Fixed game rates, not a live price feed (founder 2026-11-29: "Since ETH is not equal in value to BTC
-## the weapons need to be priced adequately in ETH"). WBTC is wrapped BTC. TITANX stays 1 until the founder gives its rate.
+const ARMORY_TENDER := ["btc", "eth", "wbtc", "sol", "titanx"]
 const TOKENS_PER_BTC := {"btc": 1, "wbtc": 1, "eth": 30, "sol": 500, "titanx": 1}
 
 
@@ -73,14 +60,7 @@ const RESERVE_CAP := 2000
 ## The Armory's stock (single source of truth for the trade panel AND the chamber that debits it).
 ## Prices are feel-values in Episode 1 crypto coins (F - free to tune; never a protocol fact).
 const SHOP: Array = [
-	# FIRST ROW, ALWAYS (founder 2026-11-03): the Shipment - the water gear and sealed crates - is the priority buy. Without it Dude's lake
-	# ride used to bounce Lil Blunt back to this counter; now nothing else here is sold until it is in his hands (`unlocks_stock`). The row
-	# keeps its save id "river_gear", so a save that already holds it keeps it.
 	{"id": "river_gear", "name": "THE SHIPMENT", "note": "WATER - SKIFF - SEALED CRATES", "price": 2, "rounds": 0},
-	# SECOND, THE SHARPS AND ITS BOX (founder 2026-11-07): the Buffalo Gun is the counter's second buy and the one that opens the other guns,
-	# so it sits right under the Shipment with its cartridges under it. Then each gun with its own ammunition under it, in the order the story
-	# puts them in his hands: the Winchester (the hideout), the Remington (the armed runner), the bow (an archer in the woods), the Borchardt
-	# (the stranger at the draw), then the counter-only Lever Shotgun, Drum SMG and Golden Thompson. Ids never change; only the rows moved.
 	{"id": "sniper", "name": "SHARPS 1874", "note": "SHARPS 1874 - TELESCOPIC SIGHT", "price": 3, "rounds": 0},
 	{"id": "sniper_ammo", "name": "SHARPS CARTRIDGES", "note": "A BOX OF TEN", "price": 2, "rounds": 10},
 	{"id": WIN, "name": "WINCHESTER 1886", "note": "WINCHESTER 1886 - GM RECEIVER", "price": 3, "rounds": 0},
@@ -105,15 +85,10 @@ const SHOP_AMMO := {"rifle_ammo": WIN, "revolver_ammo": REM, "arrows": BOW, "bor
 	"mp18_ammo": MP18, "tommy_ammo": TOMMY}
 
 
-## The unlock chain (founder 2026-11-03): the Shipment opens the counter, and the Sharps opens the other guns.
 const GATE_ITEM := "river_gear"
 const SHARPS_ITEM := "sniper"
 
 
-## True when `id` may be sold to this state now: the Shipment always, everything else once he owns it, and the other guns only once he
-## owns the Sharps too. Ammunition for a gun he carries stays on sale, and a gun the Sheriff holds can be bought back, so the chain can
-## never leave him unable to reload or unarmed. Both links read `river_gear` and `sniper_owned`, which saves already carry.
-## The panel greys rows with it and the chamber's buy() refuses with it, so the rule lives once.
 static func unlocks_stock(armory_state: Ep2ArmoryState, id: String) -> bool:
 	return lock_note(armory_state, id) == ""
 
@@ -136,10 +111,6 @@ static func shop_item(id: String) -> Dictionary:
 	return {}
 
 
-## The long rifle Rich sells for the day-88 overlook: the Sharps Model 1874 "Buffalo Gun" (founder 2026-10-20; the Colt Gatling on the Armory's post is
-## NOT stock - it never appears in SHOP and nothing here can sell it). It is NOT one of the three
-## quick-switch slots (the personal armory system is preserved untouched); it is
-## carried into the river set-piece, so it is a separate acquisition.
 const SNIPER := "armory_sniper"
 var owned: Dictionary = {}
 var equipped: String = WIN
@@ -151,19 +122,9 @@ var sniper_owned: bool = false
 var sniper_rounds: int = 0
 var river_gear: bool = false
 var day88_outflow_started: bool = false
-## DUDE'S HORSE CARRIES ITS WOUNDS (founder 2026-11-04: "If the horse gets shot that must carry through so that Lil Blunt is unable to water it").
-## 0 = sound, 1-2 = wounded (it walks but will not drink and cannot be ridden on), HORSE_WOUNDS_MAX = down. Held here because this state goes into
-## every room hand-over and every save. Dude's care (treat_horse) is the one thing that clears it.
 const HORSE_WOUNDS_MAX := 3
 var horse_wounds: int = 0
-## Half a Bitcoin of change Logan owes back (founder brief 2026-11-08, lake salve). The purse holds whole BTC faces
-## (founder ruling 2026-10-21: one face is one Bitcoin), so a 0.5 BTC price takes a face and banks the other half here;
-## the next half-Bitcoin price spends this change first. Never minted from nothing, never negative.
 var btc_half_change: bool = false
-## THE GRAND HOTEL'S SECRET (founder 2026-12-15). Scarlett and Daisy, the girls in the hotel's parlour (Room 1), keep Lil Blunt company for a
-## night at COMPANY_BTC. The game never says what it buys: every gun he then buys at Rich & Utah's comes with one extra starting box (once
-## per gun). Who tells him depends on when he made the deal: before he had been to Rich's, Rich announces it at the counter; after, the
-## hotel's receptionist tells him on his way out (and the girls have already sent a box over for the guns he carries).
 const COMPANY_BTC := 0.5
 var company_deal: bool = false
 var company_after_rich: bool = false              # the deal was made after he had already been to Rich's
@@ -171,8 +132,6 @@ var company_revealed: bool = false                # Rich or the receptionist has
 var company_given: Dictionary = {}                # gun id -> true once its extra box was handed over
 ## Rounds the last purchase_firearm / purchase_sniper / grant_company_owned added as the girls' extra (0 when none): the room's toast reads it.
 var last_company_bonus: int = 0
-## Guns the Sheriff is holding (jail). Each one comes back when the story returns the irons, or the moment Lil Blunt buys it again
-## at Rich & Utah's (founder 2026-11-01: "upon release Lil Blunt needs to be able to acquire them").
 var held: Dictionary = {}
 var _guns: Dictionary = {}
 var _switch_t: float = 0.0
@@ -245,8 +204,6 @@ func acquire(id: String, source: Ep2Winchester = null) -> bool:
 		gun.reserve = int(START_RESERVE.get(id, 18))
 		gun.locked = false
 		gun.reload_locked = false
-	# H6 (FIX THE SHIT 3, founder 2026-12-12: "no changing of weaponary. The player has to make that decision on their own!!!"): a new gun
-	# goes into his hands only when his hands are empty. It used to take up every Winchester, and any gun while he held the pick by choice.
 	if not firearms_confiscated and not can_select(equipped):
 		equipped = id
 	changed.emit()
@@ -285,10 +242,6 @@ func take_found(id: String) -> void:
 	changed.emit()
 
 
-## The Armory's paid path (Rich & Utah, off Main Street). `tender` is the Episode 1
-## crypto currency ("btc" / "eth" / "sol"); the calling room owns the balance and
-## debits it before asking. A purchase never re-sells an owned gun and never marks
-## ammunition free (the finite reserve cap is unchanged).
 func purchase_firearm(id: String, tender: String) -> bool:
 	last_company_bonus = 0
 	if not IDS.has(id) or not ARMORY_TENDER.has(tender):

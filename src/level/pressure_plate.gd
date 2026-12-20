@@ -9,10 +9,6 @@ func _ready() -> void:
 	super()
 	_setup_visual()
 
-## Restyled 2026-08-04 — one of the flat orange rectangles the founder
-## red-circled in Level 3 as "trashy and cheap". Was a bare #cc6619 ColorRect.
-## Now a dark plate with a gold pressure pad, matching the Gold Rush palette
-## used by the level's real platforms.
 func _setup_visual() -> void:
 	var base := ColorRect.new()
 	base.color = Color(0.18, 0.09, 0.04, 1.0)      # L3 platform_body_color

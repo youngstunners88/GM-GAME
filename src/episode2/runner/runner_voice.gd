@@ -1,25 +1,10 @@
 class_name RunnerVoice
 extends Node
-## Lil Blunt's VOICE + the bears' voices in the Episode 2 runner (skill: ep2-voice-barks).
-## Founder, 2026-09-29: "Lil Blunt is not even reacting to anything vocally. A boulder
-## smashes a cart, that's life-threatening! Hopping over is something to celebrate ...
-## I want a variation in his vocabulary." Bears: "we should hear them in the distance
-## as we approach closer."
-##
-## Reads the sim (the parent RunnerGraybox), never writes to it. Lines come from
-## VoiceBank (generated from assets/ep2-voice-bank.json). A missing take = silent slot.
-##
-## Variety rules (all in the pure static Pick so tests run headless):
-##  - a category deals its lines from a shuffled BAG: no line repeats until every line
-##    has been said, and the first line of a new bag is never the last of the old one
-##  - one voice at a time; a higher-priority line cuts a lower one, never the reverse
-##  - per-category gap so "Bitcoin, baby!" is an occasion, not a tic
 
 const Bank := preload("res://src/episode2/runner/voice_bank.gd")
 
 const BEAR_DIR := "res://src/assets/sounds/"
 const BEAR_GROWLS := ["ep2_bear_growl_1", "ep2_bear_growl_2", "ep2_bear_growl_3"]
-## Founder 2026-09-30: bears "express their death groans when they get shot and their growls when they attack".
 const BEAR_DEATHS := ["ep2_bear_death_1", "ep2_bear_death_2", "ep2_bear_death_3"]
 const BEAR_ATTACKS := ["ep2_bear_attack_1", "ep2_bear_attack_2", "ep2_bear_attack_3"]
 const SHOVEL_ALERT_M := 34.0
@@ -84,8 +69,6 @@ static func bear_db(d: float) -> float:
 	if d >= BEAR_HEAR:
 		return -80.0
 	var t: float = clampf((BEAR_HEAR - d) / (BEAR_HEAR - BEAR_LOUD), 0.0, 1.0)
-	# Founder 2026-09-30 "I still don't hear the bears": was -30..0 dB on t^2, then 3D falloff on top and a
-	# -18 dB-mean growl file under the music. Now one gentle curve; the 3D player only pans (attenuation off).
 	return lerpf(-14.0, 4.0, t)
 
 ## ---- node ----------------------------------------------------------------------

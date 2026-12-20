@@ -1,44 +1,8 @@
 class_name MinerShaftChamber
 extends Node3D
-## Episode 2 — Chamber 1, Miner Shaft. GRAYBOX 3D shooter/RPG encounter
-## (engine primitives only), the chamber half of the runner↔chamber loop.
-##
-## Brief: artifacts/episode2-gold-mine/chambers/01_CHAMBER_MINER_SHAFT.md.
-## Layout rules: spec/CHAMBER_ARCHITECTURE_PLAN.md §3 (cover/sightlines) and
-## §4, which explicitly recommends building THIS chamber graybox-first
-## *without* Pascal — its identity is a rough mine shaft, not a building, and
-## it is story-critical, so it must not wait on an asset pipeline.
-##
-## Same graybox discipline as runner_graybox.gd: box meshes, deterministic
-## `step(delta)` so a headless test can drive the sim without a frame clock,
-## pure state + getters, and signals out to the session root. When real GLBs
-## arrive they drop into the same node slots without touching this logic.
-##
-## ECONOMY BOUNDARY (architecture rail #5 — "economy/progression live outside
-## disposable scenes"): this chamber NEVER writes to GoldMineSystem. It
-## computes the vest/claim outcome and emits it; `ep2_session_root.gd` owns
-## the commit. That is what makes the double-reward guard possible at all —
-## a scene that credits itself cannot be made idempotent by its caller.
-##
-## PROTOCOL NUMBERS (rail #1 — never invent them):
-##   - 100-day vest at 1%/day, and early claim forfeiting the unvested
-##     remainder into the auction pool, are the white paper's real mechanics
-##     (docs/whitepapers/GoldMine.md §Overview) and live as
-##     GoldMineSystem.MINER_VESTING_DAYS / forfeit_to_auction().
-##   - The 20% Diamond burn is GoldMineSystem.DIAMOND_BURN_PCT.
-##   - The miner's GOLD principal is NOT a constant anywhere in
-##     goldmine_system.gd or the white paper, so it is NOT invented here —
-##     it is a required `setup()` argument supplied by the caller.
-##   - VEST_SECONDS_FULL is the 100-day→encounter time compression. The
-##     chamber brief lists this ratio as an OPEN question ("needs
-##     playtesting, not a design-doc answer"), so it is a tunable graybox
-##     value, deliberately not presented as a protocol constant.
 
 ## Emitted once the rig is running; carries the chosen payment mode.
 signal rig_started(payment: String)
-## Emitted once, when the encounter resolves. `result` carries the full
-## outcome the session root needs to commit:
-##   {gold_awarded, gold_forfeited, diamonds_burned, vest_fraction, early}
 signal chamber_cleared(result: Dictionary)
 ## Emitted when the player's health hits zero. The run is over; no reward.
 signal chamber_failed
@@ -64,11 +28,6 @@ const BEAR_SABOTAGE_COOLDOWN := 2.0
 const COVER_DAMAGE_IMMUNITY := true  # in cover, bear contact damages the rig, not you
 const COVER_DEADZONE := 0.35        # stick pulled at least this far down = the keyboard's S / Move Down
 
-# --- Layout (metres; CHAMBER_ARCHITECTURE_PLAN §3 tiers) ----------------------
-## The rig sits at the far end so the fight pushes entrance→rig, and the Early
-## Claim lever sits BESIDE the rig: bailing out is always reachable from the
-## position you are already defending, never a separate trek (the brief calls
-## the lever "always available").
 const RIG_POSITION := Vector3(0.0, 0.0, 14.0)
 const ENTRY_APRON_Z := 0.0
 
@@ -86,16 +45,6 @@ var _running: bool = false
 
 @onready var _rig: Node3D = $Rig
 
-# --- Graybox visuals ----------------------------------------------------------
-#
-# Bears are pure DATA in `_bears` (z/hp/alive dictionaries). Nothing drew them,
-# so a player was shooting and being killed by enemies that were invisible.
-# One mesh per bear, advanced each frame to its live z, and dimmed on death.
-#
-# Surfaces come from `Ep2Palette` (traced to the founder reference art). The
-# bandits of ref 1 are black balaclavas over tan cloth — no weed theming on
-# enemies, per the global rule. `COL_BEAR_DEAD` stays a local constant because
-# it is a STATE tint, not a surface in the world's material vocabulary.
 const COL_BEAR_DEAD := Color(0.10, 0.10, 0.10)
 
 var _visuals: Node3D = null
@@ -127,12 +76,6 @@ func _build_visuals() -> void:
 		_visuals.add_child(mi)
 		_bear_meshes.append(mi)
 
-## Push the shared Episode 2 art direction onto this scene's static nodes.
-##
-## Done in code rather than as .tscn sub-resources so `Ep2Palette` stays the
-## ONE place a surface is defined. Two scenes with their own inline
-## StandardMaterial3D blocks is how "everything is grey" became a four-file
-## problem in the first place.
 func _apply_art() -> void:
 	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if we:
@@ -162,10 +105,6 @@ func _apply_art() -> void:
 		if mi2:
 			mi2.material_override = Ep2Palette.make("crate")
 
-	# Warm lanterns on the shaft walls. These are simultaneously on-model (every
-	# reference lights the mine with lamps on the timber) and the readability
-	# fix: at ambient 0.18 the room needs real light sources, not a brighter
-	# ambient, or the gold has nothing to be brighter than.
 	for spec in [Vector3(-5.2, 2.6, 2.0), Vector3(5.2, 2.6, 7.0), Vector3(-5.2, 2.6, 12.0)]:
 		var lamp := Ep2Palette.make_lantern_light()
 		lamp.position = spec
@@ -200,16 +139,6 @@ func _ready() -> void:
 	if _rig:
 		_rig.position = RIG_POSITION
 
-## Configure before the encounter runs. `gold_principal` is the miner's GOLD
-## yield at full vest — supplied by the caller because no such constant exists
-## in goldmine_system.gd or the white paper (see PROTOCOL NUMBERS above).
-## `bears` entries are {z: float} spawn positions; hp/alive/cooldown are filled
-## in here so a caller can't hand us a half-initialised enemy.
-##
-## Safe to call again on a reused instance — resets ALL state, including
-## `_resolved` and `_running`. (Same class of bug as the runner's Kimi audit
-## #5c: a stale terminal flag from a prior run makes every later step() a
-## silent no-op.)
 func setup(gold_principal: int, bears: Array = [], diamonds_paid: int = 0) -> void:
 	_gold_principal = max(0, gold_principal)
 	_diamonds_paid = max(0, diamonds_paid)
@@ -342,19 +271,12 @@ func early_claim() -> bool:
 	_resolve(true)
 	return true
 
-# --- The session root's free-roam contract (touch profile) ---------------------------------
-## The shaft is a fixed post: no walking and no camera look. It still answers the same
-## duck-typed contract as the free-roam chambers, because Ep2SessionRoot.touch_profile()
-## answers `none` without it - and a phone then gets no buttons at all: no FIRE, no
-## INTERACT, no PAUSE, no way out (audit 2026-10-29). The stick's vertical axis is the
-## cover verb, exactly the keyboard's S / Move Down, so both input paths stay one path.
 func set_move_input(direction: Vector2, _run: bool = false) -> void:
 	if direction.y < -COVER_DEADZONE:
 		take_cover()
 	else:
 		leave_cover()
 
-## True only while the room can take input; the session root shows the controls only then.
 func has_player_control() -> bool:
 	return _running and not _resolved
 
@@ -372,10 +294,6 @@ func look(_relative: Vector2) -> void:
 
 # --- Resolution ---------------------------------------------------------------
 
-## Computes the outcome and emits it. NEVER writes to GoldMineSystem — the
-## session root commits (see ECONOMY BOUNDARY above). Idempotent via
-## `_resolved`, so a full-vest tick landing on the same frame as a lever pull
-## cannot pay out twice.
 func _resolve(early: bool) -> void:
 	if _resolved:
 		return
@@ -398,16 +316,6 @@ func _resolve(early: bool) -> void:
 		"early": early,
 	})
 
-## Reads the burn rate from the real economy autoload when it is present, so
-## this can never drift from GoldMineSystem.DIAMOND_BURN_PCT. Falls back to
-## the white paper's documented 20% only when the autoload is absent (the
-## graybox is designed to be reasoned about in isolation).
-##
-## Deliberately NOT `if "DIAMOND_BURN_PCT" in gm`: in Godot 4 the `in` operator
-## on an Object tests the *property* list, and script constants are not
-## properties — that check returns false for a const that is perfectly
-## readable as `gm.DIAMOND_BURN_PCT`, so it would silently take the fallback
-## branch forever and defeat the whole point of reading the live value.
 func _diamond_burn_pct() -> float:
 	var gm: Node = get_node_or_null("/root/GoldMineSystem")
 	if gm == null:

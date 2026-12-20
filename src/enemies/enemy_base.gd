@@ -11,12 +11,6 @@ extends CharacterBody2D
 var is_dead: bool = false
 var is_flashing: bool = false
 
-## The flashing visual. Typed CanvasItem, not Sprite2D, so subclasses whose art
-## is a different node type (bosses use a BossSprite/Node2D) can point this at
-## their own visual instead of shadowing the member — redeclaring `sprite` in a
-## subclass is a HARD PARSE ERROR that silently leaves the whole script
-## unattached, which is exactly how bosses 2 and 3 lost their AI.
-## get_node_or_null because boss scenes have no "Sprite" child at all.
 @onready var sprite: CanvasItem = get_node_or_null("Sprite")
 
 func _ready() -> void:
@@ -54,11 +48,6 @@ func die() -> void:
     tween.finished.connect(queue_free)
 
 func deal_damage(target: Node2D) -> void:
-    # Kimi audit (2026-08-02): missing before the stomp mechanic existed,
-    # this corpse still dealt contact damage during its ~0.3s death tween
-    # (die() below) if the player re-touched it — invisible with normal
-    # contact, but a stomp deliberately bounces the player back down onto a
-    # freshly-killed enemy, which would otherwise re-trigger this every time.
     if is_dead:
         return
     if target.has_method("take_damage"):

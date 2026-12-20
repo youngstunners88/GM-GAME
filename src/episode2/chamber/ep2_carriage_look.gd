@@ -1,12 +1,5 @@
 class_name Ep2CarriageLook
 extends RefCounted
-## The visitor carriages' real materials and the teams' harness (founder brief 2026-11-23 "option 5": big and exuberant, but expensive and
-## hand-made, gold that is METAL reflecting the sunset, nothing glowing, horses hitched in proper harness, not fused into the carriage).
-##
-## The hand-built GLBs (tools/ep2_blender/build_visitor_carriages.py) carry material NAMES and a COLOR_0 of baked occlusion + red-ground
-## dust; `dress` gives every named surface its PBR look here, so no texture files ride in the pack. `hitch_team` puts the rigged town horse
-## on each Hitch_<i>_<kind> empty, coats it, pins the harness kit (build_visitor_harness.py) to its skeleton as ONE skinned mesh, and
-## starts a slow idle offset per horse so no two move together.
 
 const HARNESS_KIT := "res://src/episode2/extras/auction/visitors/visitor_harness.glb"
 ## Metals stay part-diffuse: the road room's dusk sky radiance (32 px, dark top) cannot light a fully metallic surface in the web
@@ -30,11 +23,6 @@ const LOOKS := {
 	"PlumeRed": [Color(0.66, 0.04, 0.05), 0.0, 1.0, "", 0.0],
 	"Rope": [Color(0.62, 0.52, 0.36), 0.0, 0.95, "grain", 0.4],
 }
-## Polished finishes reflect the SUNSET itself: a view-dependent reflection of the road room's dusk (red ground, orange horizon, blue
-## overhead) times the finish colour, darkened in the recesses by the baked occlusion. The web renderer's 32 px sky radiance blurs to a
-## dim brown and leaves metal near-black, which is why the reflection is computed here. Gilt/brass reflect at every angle (metal);
-## lacquer, paint, patent leather and glass only toward grazing angles (Fresnel).
-## name -> [reflect tint, strength, base reflectance (1 = metal), roughness, metallic, alpha]
 const POLISH := {
 	"Gilt": [Color(1.0, 0.76, 0.34), 0.95, 1.0, 0.28, 0.6, 1.0],
 	"Brass": [Color(0.95, 0.72, 0.4), 0.7, 1.0, 0.34, 0.55, 1.0],

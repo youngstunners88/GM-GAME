@@ -1,27 +1,4 @@
 extends CanvasLayer
-## In-run pause menu (Stages 1-3 and the Smoke Lounge).
-##
-## P / Escape / gamepad B (`ui_cancel`) or the touch pause button / gamepad Start
-## (`pause`) toggles PLAYING <-> PAUSED on the StateMachine, which owns
-## `get_tree().paused`. This node listens, shows itself, and wires its own four
-## buttons, so whichever scene instances it gets a working menu (the Smoke Lounge
-## used to forget Talk and shipped a dead button).
-##
-## Rules that keep it from fighting the other overlays in the game:
-##  * It never opens while something else already holds the tree paused (the
-##    oracle, lore and onboarding panels pause the tree but leave the
-##    StateMachine in PLAYING). Resuming from here would otherwise unpause the
-##    game underneath a panel that is still open.
-##  * While the Talk panel is up the menu is hidden but the state is still
-##    PAUSED. Escape belongs to the Talk panel then, so it must not resume the
-##    game from under it.
-##  * It sits ABOVE the touch layer (18) so a thumb on the dimmed joystick region
-##    can never swallow a tap on Resume, and below the how-to-play card (80),
-##    which owns Escape itself.
-##  * Touch: Godot turns only the FIRST finger down into a mouse click. A thumb
-##    still resting on the joystick owns that slot, so a second finger tapping
-##    Resume would do nothing. The buttons therefore also act on the raw finger
-##    events; the same-frame dedupe below stops the emulated click from firing twice.
 
 ## P / touch pause button / gamepad Start. Escape stays on the built-in `ui_cancel`.
 const PAUSE_ACTION := &"pause"
@@ -131,10 +108,6 @@ func _on_restart_pressed() -> void:
     GameManager.reset_session()
     SceneRouter.load_scene(get_tree().current_scene.scene_file_path, SceneRouter.Transition.FADE)
 
-## Companion chat, reachable mid-run from the pause menu. Opened here rather
-## than on a hotkey so it can never eat a gameplay input, and because the
-## pause menu is already PROCESS_MODE_ALWAYS. The panel pauses/unpauses the
-## tree itself, so hide this menu first to avoid two overlapping overlays.
 func _on_talk_pressed() -> void:
     var panel := preload("res://src/ui/companion_panel.tscn").instantiate()
     get_tree().current_scene.add_child(panel)

@@ -1,14 +1,4 @@
 extends CanvasLayer
-## Boss-victory / Level-Complete screen with the Movie + Video-Game Layer hooks:
-##   - CLAIM YOUR BADGE  (Movie Layer)   -> connect wallet + mint the "SmokeRing
-##     Survivor" ERC-721. Skippable; the level is already won without it.
-##   - SUBMIT SCORE       (Video-Game Layer) -> post score+wallet to the on-chain
-##     leaderboard proxy.
-##   - VIEW YOUR NFT      (Marketing funnel) -> open the badge on the block explorer.
-##   - CONTINUE           -> back to the hub.
-## The Book Layer (beating the boss) is complete before this screen appears; every
-## button here is purely additive and degrades to a friendly message with no
-## wallet/backend/contract configured. See LAYER_SHIFT.md.
 
 @onready var _title: Label = $Root/Title
 @onready var _status: Label = $Root/Status
@@ -45,9 +35,6 @@ func _on_claim() -> void:
 		return
 	_status.text = "Connecting wallet..."
 	if Web3Bridge.wallet_address == "":
-		# connect_wallet() is a coroutine that fully resolves (connected,
-		# declined, or 30s timeout) — await it directly. (Kimi audit: the old
-		# fixed 1.6s guess always lost the race against the wallet popup.)
 		await Web3Bridge.connect_wallet()
 	if Web3Bridge.wallet_address == "":
 		_status.text = "Wallet not connected.\n(Your victory still counts!)"

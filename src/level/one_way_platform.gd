@@ -1,9 +1,4 @@
 extends StaticBody2D
-## One-way platform (task #23, Movie Layer). Jump up through it from below
-## (one_way_collision on the shape), stand on top, press Down+Jump to drop
-## through (collision briefly disabled — single-player, so the global toggle
-## is safe). Placement intent: risk/reward path splits — the hard route pays
-## more coins, the safe route pays fewer (LEVEL_DEPTH.md).
 
 @export var width: float = 96.0
 
@@ -21,14 +16,6 @@ func _ready() -> void:
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(width, 10)
 	shape.shape = rect
-	# set_deferred, NOT a direct write: these platforms are add_child()ed from
-	# the level's _setup_depth_routes() during LevelBase._ready(), which can
-	# land inside a physics flush. A direct write there throws
-	# "Can't change this state while flushing queries" from
-	# body_set_shape_as_one_way_collision — real console spam, caught in the
-	# 2026-07-30 browser playtest. It matters beyond noise: verify-game.mjs
-	# fails its gate on non-benign console errors, so this was degrading the
-	# project's own verification.
 	shape.set_deferred("one_way_collision", true)
 	shape.set_deferred("one_way_collision_margin", 8.0)
 	deck.size = Vector2(width, 8)

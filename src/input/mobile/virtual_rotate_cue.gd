@@ -1,12 +1,5 @@
 class_name VirtualRotateCue
 extends VirtualControl
-## "Turn your phone sideways", with no words: a dimmed screen, a drawn phone outline that
-## swings from upright to sideways and a curved arrow round it. Shown by the `ep2_rotate`
-## profile when the Episode 2 runner / on-foot room is opened in portrait (they cannot be
-## framed upright); the room pauses until the screen is landscape.
-##
-## It swallows touches (STOP over the whole viewport) so a tap on the dim screen cannot
-## fall through to the paused room as an emulated click (a stray shot, a camera capture).
 
 ## Seconds for one swing cycle.
 const CYCLE_SECONDS := 2.8

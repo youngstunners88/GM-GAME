@@ -1,8 +1,4 @@
 extends RefCounted
-## THE MPFB2 BACKGROUND FOLK (founder prompt STOCKPILE_RESERVE_PROMPT 2026-11-21): the Stockpile's six workers and the auction hall's
-## five extra people. Made with MPFB2 from MakeHuman's CC0 assets (tools/ep2_blender/build_mpfb_folk.py), all on ONE skeleton, so a
-## single clip library (folk_clips.glb: Idle, Walk, Dig, Lift, Tend, Bid - CMU mocap, tools/ep2_motion/clips_stockpile.json) is
-## copied onto every figure here instead of being baked into eleven GLBs. Streamed (Ep2Extras); loaded by path, no class_name.
 
 const DIR := "res://src/episode2/extras/folk_mpfb/"
 const CLIPS := DIR + "folk_clips.glb"
@@ -127,8 +123,6 @@ static func skeleton(f: Ep2TownFolk) -> Skeleton3D:
 	return sks[0] as Skeleton3D if not sks.is_empty() else null
 
 
-## His own across axis in WORLD space, flat: from his right shoulder joint to his left, as the clip has him now (2026-11-25 arm-fold fix:
-## IK targets built from a node's local rotation.y or a prop's L/R names crossed the arms; the shoulders cannot be wrong).
 static func across(f: Ep2TownFolk) -> Vector3:
 	var sk: Skeleton3D = skeleton(f)
 	var l: int = bone(f, "LeftArm")

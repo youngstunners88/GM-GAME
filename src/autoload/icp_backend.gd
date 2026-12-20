@@ -1,19 +1,4 @@
 extends Node
-## Layer 4 — Internet Computer bridge.
-##
-## Reads the leaderboard from the ICP canister's HTTP gateway, and falls back
-## to the existing Cloudflare Worker when ICP is unconfigured, slow, or down.
-##
-## DESIGN RULES (these are the reason this file is small and boring):
-##  1. ICP is ADDITIVE. Nothing here is on the critical path to playing the
-##     game. Every method degrades to the Worker, and the Worker already
-##     degrades to offline mode. A dead canister must never cost a player a run.
-##  2. Canister IDs live in config.json, never in code — same rule the project
-##     already applies to contract addresses.
-##  3. READS ONLY over HTTP. Score submission is an authenticated Candid update
-##     call, which needs Internet Identity in the browser; until that ships,
-##     writes keep going to the Worker and we do not pretend otherwise.
-##     See docs/architecture/adr-icp-integration.md §"Write path".
 
 signal leaderboard_ready(entries: Array, source: String)
 ## Emitted after a price fetch resolves, whatever the source. `source` is
@@ -33,8 +18,6 @@ var port: int = 0
 ## false = https://<id>.icp0.io (mainnet). true = <gateway>/path?canisterId=<id>
 ## (local replica, and anywhere wildcard DNS for *.localhost is unavailable).
 var path_style: bool = false
-## Flipped false after a failed read so we stop paying the timeout on every
-## call; the Worker fallback takes over for the rest of the session.
 var icp_online: bool = true
 
 const REQUEST_TIMEOUT := 6.0
@@ -90,16 +73,6 @@ func base_url() -> String:
 func canister_url(id: String) -> String:
 	return endpoint(id, "", {})
 
-## Build a canister URL in whichever addressing style is configured.
-##
-## The IC gateway accepts two forms and a local replica is far more reliable on
-## the second, because `<id>.localhost` needs wildcard DNS that many machines
-## (and this CI sandbox) simply don't resolve:
-##   subdomain style — https://<id>.icp0.io/prices          (mainnet default)
-##   path style      — http://127.0.0.1:4943/prices?canisterId=<id>  (local)
-##
-## Supporting both is not over-engineering: without path style there is no way
-## to point the game at a local replica at all.
 func endpoint(id: String, path: String, query: Dictionary = {}) -> String:
 	var params := query.duplicate()
 	var host := ""
@@ -127,13 +100,6 @@ func has_nft_ledger() -> bool:
 func has_price_feed() -> bool:
 	return _is_valid_canister_id(price_feed_canister_id)
 
-## Fetch token prices from the price-feed canister, falling back to the
-## Cloudflare Worker's oracle and finally to whatever GameManager already
-## cached. Always emits `prices_ready` exactly once.
-##
-## Every price lands in GameManager via set_crypto_price(), which ignores
-## non-positive values — so a half-broken response can never blank a good
-## price that is already on screen.
 func fetch_prices() -> void:
 	if not has_price_feed() or not icp_online or GameManager.offline_mode:
 		_fallback_prices()
@@ -156,10 +122,6 @@ func fetch_prices() -> void:
 				return
 			var prices: Variant = (parsed as Dictionary).get("prices", {})
 			if typeof(prices) != TYPE_DICTIONARY:
-				# Latch like the other two failure branches. This one used to
-				# fall back WITHOUT latching, so a canister serving well-formed
-				# JSON of the wrong shape was re-queried — and re-timed-out —
-				# on every single call for the rest of the session.
 				icp_online = false
 				_fallback_prices()
 				return
@@ -177,14 +139,6 @@ func _publish_prices(prices: Dictionary, source: String) -> void:
 		GameManager.set_crypto_price(str(symbol).to_lower(), float(prices[symbol]))
 	prices_ready.emit(prices, source)
 
-## There is NO worker price fallback, and that is a fact about the project
-## rather than an omission here: the Cloudflare Worker exposes /health, /oracle,
-## /score, /leaderboard, /lore and /track — no price route. The price-feed
-## canister is the first price source this game has ever had.
-##
-## So the honest degradation is "serve the last known values and label them
-## offline", never a fabricated number. A HUD showing $0.00 for ETH reads as a
-## crashed market; showing the previous price with a stale marker does not.
 func _fallback_prices() -> void:
 	var cached := {
 		"eth": GameManager.get_crypto("eth_price"),
@@ -208,8 +162,6 @@ func fetch_leaderboard(level: int = 0, limit: int = 25) -> void:
 		func(_result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 			http.queue_free()
 			if code != 200:
-				# One strike and we stop trying for this session. A leaderboard
-				# is not worth a 6-second stall on every menu open.
 				icp_online = false
 				_fallback_leaderboard(level, limit)
 				return
@@ -255,20 +207,6 @@ func check_health(on_done: Callable) -> void:
 		http.queue_free()
 		on_done.call(false, "request failed")
 
-## Submit a run.
-##
-## Routes to the Cloudflare Worker, deliberately, and will keep doing so until
-## Internet Identity is wired through JavaScriptBridge.
-##
-## WHY NOT POST TO THE CANISTER: an HTTP request to a canister arrives as the
-## ANONYMOUS principal. The canister's submit() rejects anonymous callers by
-## design, because a score nobody can be attributed to makes the on-chain board
-## exactly as trustworthy as the Worker one — i.e. it would be theatre. Writing
-## an HTTP write path here would look like progress and deliver none.
-##
-## The real write path is a Candid update call signed by the player's II
-## identity. That needs agent-js in the browser; see
-## docs/architecture/adr-icp-integration.md §"Write path".
 func submit_score(score: int, level: int, on_done: Callable) -> void:
 	Web3Bridge.submit_score(score, level, on_done)
 

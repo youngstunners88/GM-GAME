@@ -1,13 +1,5 @@
 class_name LilBluntVisual
 extends Node2D
-## Lil Blunt rendered from the client's real pixel-art sprites
-## (src/assets/sprites/sprite_lil-blunt_*.png), replacing the old
-## procedurally-drawn placeholder. Keeps the same API the rest of the
-## code already uses:
-##   color        — power-up tint (WHITE = normal art colors)
-##   facing_right — mirrors the sprite toward travel direction
-##   visible      — damage flicker (inherited)
-##   set_outfit() — swaps cowboy / miner / crystal art per level theme
 
 const OUTFIT_TEXTURES := {
 	Player.Outfit.DEFAULT: "res://src/assets/sprites/sprite_lil-blunt_cowboy.png",
@@ -19,10 +11,6 @@ const FEET_LOCAL_Y: float = 16.0
 
 var _spr: Sprite2D
 
-## Ambient pace scale (e.g. Smoke Lounge's chill walk cycle). Applies to the
-## procedural leg-bob today (no AnimatedSprite2D frame sheet ships yet — see
-## OUTFIT_FRAMES below) and to _anim.speed_scale once one does, so the effect
-## isn't silently lost when real frame sheets land.
 var _anim_speed_scale: float = 1.0
 
 ## Power-up tint applied over the art (cyan/green/red glows). WHITE = normal.
@@ -53,66 +41,16 @@ var moving: bool = false
 const TOOL_HAND_X: float = 14.0
 var _tool: Sprite2D
 var _tool_path: String = ""
-## Grip-anchored Y computed once in set_tool(); _process() re-applies the
-## same per-frame walk bob/lean to _tool from this base so the held tool
-## doesn't drift relative to the hand while walking (_tool is a sibling of
-## _spr, not a child, so it gets none of _spr's bob for free).
 var _tool_base_y: float = 0.0
-## Tilt applied to the held tool (radians, mirrored by facing). 0.35 (~20deg)
-## suits a tall pole; a wide sidearm uses a much shallower angle — see
-## set_tool()'s is_sidearm branch. Read by the facing_right setter and by
-## _process()'s walk-bob so a re-flip or a walk cycle never reverts to the
-## pole angle on a held gun.
 var _tool_hold_angle: float = 0.35
-## Unsigned X offset from node centre to where the tool is anchored, mirrored
-## by facing. TOOL_HAND_X for a pole gripped at the hand; a sidearm adds a
-## forward offset so its grip (not its geometric centre) sits at the hand —
-## see set_tool(). Read by the facing_right setter so a re-flip preserves it.
 var _tool_x_offset: float = TOOL_HAND_X
-## Local-Y of the TOP and the FEET of the sprite's actual opaque pixels,
-## measured from the real texture in set_outfit(). Everything that has to sit
-## "on the character" (the held tool) is derived from these, never from an
-## assumed sprite size. The cowboy art is 49x72 with its opaque box at
-## y 9..58, so its visible feet are at local y=+2 while FEET_LOCAL_Y (the
-## COLLISION floor) is +16 — a 14px gap. Hardcoding against the collision
-## line is exactly what put the torch at the feet across several "fixes".
 var _art_top_local: float = 0.0
 var _art_feet_local: float = 0.0
-## HOW FAR THE ART MUST DROP SO HIS VISIBLE FEET TOUCH THE GROUND.
-##
-## Founder, twice in one message: "Lil Blunt must not be standing above
-## surfaces like he currently is, he must stand directly on the surface" and
-## "the skateboard is so far from his feet... he wombles above the skateboard".
-##
-## Those are ONE bug. The sprite was anchored so the TEXTURE'S BOTTOM EDGE
-## lands on the collision floor — but the character art has transparent
-## padding under its feet (the cowboy sheet is 49x72 with opaque rows only
-## 9..58), so the last PAINTED row sits ~14px higher. He therefore hovers a
-## constant 14px above every floor, and anything anchored to the collision
-## floor — the skateboard deck — appears that far BELOW his soles.
-##
-## Measured per outfit from the real texture, never hardcoded: different
-## outfits have different padding.
 var _art_offset_y: float = 0.0
-## Cosmetic flame glow, torch only. The project has no 2D lighting pipeline
-## (no PointLight2D used anywhere) and Stage 2 has no darkness mechanic to
-## illuminate — a raw light node here would render as an unconfigured bright
-## circle over an already fully-lit painted background, doing nothing useful.
-## A soft additive glow at the flame tip is the "simple light effect" the
-## corrections brief allows as the minimum-viable option; it reads as "lit"
-## without requiring gameplay that doesn't exist yet. Damage-to-enemies
-## already works independently via Player._on_aura_body_entered — the torch
-## was never mechanically inert, it just wasn't visibly telegraphed as lit.
 var _glow: Sprite2D
 var _glow_tween: Tween
 var _bob_time: float = 0.0
 
-## Frame-animation layer. When a SpriteFrames resource ships for an outfit
-## (res://src/assets/sprites/frames_lil-blunt_<outfit>.tres — see
-## ASSET_MANIFEST.md for exact sheet specs), it drives an AnimatedSprite2D and
-## the static sprite hides. Until then, play_animation() records state and the
-## existing procedural moves (run-bob, jump stretch, damage flicker) carry the
-## read — so wiring is live today with zero art regression.
 const OUTFIT_FRAMES := {
 	Player.Outfit.DEFAULT: "res://src/assets/sprites/frames_lil-blunt_cowboy.tres",
 	Player.Outfit.MINER: "res://src/assets/sprites/frames_lil-blunt_miner.tres",
@@ -123,12 +61,6 @@ const ONESHOT_ANIMS := ["attack", "hurt", "death"]
 var _anim: AnimatedSprite2D
 var _current_anim: String = ""
 
-## NOTE: the procedural leg ColorRects were REMOVED (2026-08-07). They were a
-## leftover from when Lil Blunt was a drawn rectangle with no legs of his own.
-## The shipped art already has legs, so these two dark rects rendered as a
-## solid black block 6px BELOW the art's feet — the "shadow block beneath his
-## feet" the founder screenshotted. Do not reintroduce them; if a walk cycle
-## is wanted, it belongs in a SpriteFrames sheet (see OUTFIT_FRAMES).
 
 func _ready() -> void:
 	_spr = Sprite2D.new()
@@ -196,17 +128,6 @@ func set_tool(path: String, tool_scale: float = 1.0) -> void:
 	if _tool == null:
 		_tool = Sprite2D.new()
 		add_child(_tool)
-	# Sidearms (the golden revolver) are wide/landscape art — 56x31, WIDER
-	# than tall — meant to be held roughly level at hip height with the grip
-	# near the hand and the barrel pointing outward. The pole math below
-	# (built for a 56x tall, ~34-36px pickaxe/torch) anchors the sprite's
-	# vertical CENTER at 55%-down-the-art ("hand_y", near the neck/chest
-	# line) and tilts it 20deg — fine for a pole whose short axis is what's
-	# centered there, but for an image whose LONG axis is horizontal, half
-	# its width swings up and over on that tilt and visually swallows the
-	# head. That was the literal "his entire head is the gun" defect
-	# (founder, 2026-09-16, screenshotted). Detected by filename, same
-	# pattern as the torch glow special-case below.
 	var is_sidearm := path.contains("revolver")
 	_tool_hold_angle = 0.12 if is_sidearm else 0.35
 	_tool.rotation = _tool_hold_angle if facing_right else -_tool_hold_angle
@@ -216,32 +137,12 @@ func set_tool(path: String, tool_scale: float = 1.0) -> void:
 	var tex_height := float(_tool.texture.get_height()) if _tool.texture else 0.0
 	var tex_width := float(_tool.texture.get_width()) if _tool.texture else 0.0
 	if is_sidearm:
-		# Anchor near hip height (78% down the visible art — well below the
-		# pole's chest-height anchor) and shift the sprite forward along X so
-		# its GRIP (the rear third of the image, away from the muzzle) sits
-		# at the hand instead of the image's geometric center — otherwise
-		# half the barrel's width sits back over the body/head instead of
-		# pointing forward and away from it.
 		var hip_y := _art_top_local + (_art_feet_local - _art_top_local) * 0.78
 		_tool_base_y = hip_y
 		var forward_offset := tex_width * tool_scale * 0.3
 		_tool_x_offset = TOOL_HAND_X + forward_offset
 	else:
-		# Tool sprites (pickaxe, torch) are tall thin poles (~34-36px) drawn
-		# CENTERED on this node's position by default. Anchoring the geometric
-		# CENTER at hand height put ~18px of sprite BELOW the hand — on a 32px-tall
-		# player whose feet sit at local y=+16, that dragged the far end of the
-		# torch (and its flame-topped silhouette) right down onto the ground,
-		# reading as "carried at the feet" instead of held up. Anchor the GRIP
-		# instead: about a quarter of the way up from the sprite's bottom edge,
-		# which puts most of a held pole above the hand (flame above the head)
-		# and only a short handle stub below it — how you'd actually grip one.
 		var grip_from_bottom := tex_height * 0.25
-		# Hand height = 55% down the VISIBLE art, measured from the real texture
-		# (see _art_top_local/_art_feet_local). The old code used a hardcoded
-		# +2.0 that assumed a 32px sprite whose feet were at the collision line;
-		# against the real 49x72 art that put the torch's lower half BELOW his
-		# feet, which is the "torch at the feet" defect that survived two fixes.
 		var hand_y := _art_top_local + (_art_feet_local - _art_top_local) * 0.55
 		_tool_base_y = hand_y - (tex_height / 2.0 - grip_from_bottom)
 		_tool_x_offset = TOOL_HAND_X
@@ -268,10 +169,6 @@ func _show_glow(tool_tex_height: float) -> void:
 			.set_trans(Tween.TRANS_SINE)
 		_glow_tween.tween_property(_glow, "scale", Vector2(0.9, 0.9), 0.5) \
 			.set_trans(Tween.TRANS_SINE)
-	# Flame sits at the sprite's TOP edge (grip is near the bottom quarter,
-	# per _tool's anchor above), so the glow parents onto _tool at local
-	# (0, -tex_height/2) — the top of the torch texture, whichever way it
-	# ends up flipped, since _glow is a child of _tool and inherits flip_h.
 	_glow.position = Vector2(0, -tool_tex_height / 2.0 + 4.0)
 
 func _clear_glow() -> void:
@@ -299,13 +196,6 @@ func _make_glow_texture() -> ImageTexture:
 	_glow_tex = ImageTexture.create_from_image(img)
 	return _glow_tex
 
-## Swap outfit art (cowboy for Forest/Gold Rush, miner/crystal for Caves).
-## Modest visual scale-up (founder session 7: "Lil Blunt is too miniature — make
-## him slightly bigger"). Applied to the RENDER only — the 32px collision box on
-## the Player is untouched, so movement/hitboxes are unchanged and he stays
-## playable. The foot-anchor math below multiplies every offset by this factor
-## so his visible feet still land exactly on the floor (the past "hovers above
-## the surface" bug does NOT return — proven by the render-scale gate).
 const RENDER_SCALE: float = 1.25
 
 func set_outfit(outfit: int) -> void:
@@ -328,11 +218,6 @@ func set_outfit(outfit: int) -> void:
 		set_tool(reapply)
 	_setup_frames_for_outfit(outfit)
 
-## Measure where the sprite's OPAQUE pixels actually start and end, in this
-## node's local space. Run once per outfit swap (never per frame — it reads
-## the image back from the GPU-side texture). Falls back to the full texture
-## rect if the image can't be read, which is still better than a hardcoded
-## guess.
 func _measure_art_bounds() -> void:
 	var tex := _spr.texture
 	if tex == null:
