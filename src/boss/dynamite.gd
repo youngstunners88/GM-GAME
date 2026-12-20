@@ -1,19 +1,9 @@
 extends Area2D
-## Telegraphed blast zone. Previously this had NO visual at all — an invisible
-## Area2D that silently sat for `explosion_delay` seconds before detonating.
-## That made the Claim Jumper's signature attack unreadable: there was
-## nothing on screen to plan a dodge around, which is the opposite of what a
-## "final boss" telegraph should do. Now it draws a lit fuse dot plus an
-## expanding warning ring that brightens and pulses faster as detonation
-## nears, sized to the actual blast radius so "stand here = you get hit" is
-## legible at a glance.
+## Telegraphed blast: fuse dot plus a warning ring sized to the blast radius.
 
 @export var explosion_delay: float = 2.0
-## 120, not 100: the blast is aimed at player_pos + (0,-80), so its centre
-## floats 80px above the standing player. At radius 100 the circle's lower edge
-## only reaches ~player_pos.y+20 — a hair over the 32px body, so a small
-## mis-aim or a step read as "no damage". 120 makes standing on the telegraphed
-## marker an unambiguous hit while staying dodgeable by actually moving away.
+## The blast centre sits 80px above the aimed player; the radius must still
+## reach the feet.
 @export var explosion_radius: float = 120.0
 
 var _elapsed: float = 0.0
@@ -62,17 +52,7 @@ func _explode() -> void:
 	_exploded = true
 	queue_redraw()
 
-	# SYNCHRONOUS shape query — the blast damages whoever is in radius RIGHT NOW,
-	# with no frame delay. Founder (session 4, twice): "the boss tried to blow
-	# me up but it didnt do any damage!" Root cause (Kimi K3, confirmed): the
-	# old code spawned a temporary Area2D then `await get_tree().physics_frame`
-	# before `get_overlapping_bodies()`. `physics_frame` fires at the START of
-	# the next physics tick, BEFORE that tick computes the new Area2D's overlaps
-	# — so the query read pre-registration state and returned empty EVERY time.
-	# The blast looked and sounded real and dealt zero damage. A direct
-	# `intersect_shape` against the space state needs no registration frame and
-	# works identically whether _explode() was called by the fuse timer or by a
-	# player walking into the dynamite.
+	# Synchronous shape query: a fresh Area2D reports no overlaps until a tick later.
 	var space := get_world_2d().direct_space_state
 	var circle := CircleShape2D.new()
 	circle.radius = explosion_radius
