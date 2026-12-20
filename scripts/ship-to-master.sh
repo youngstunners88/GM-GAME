@@ -99,6 +99,14 @@ merge_ref() {
   exit 3
 }
 
+# Who else is shipping? (skill ship-traffic-control) Informational: it prints stranded
+# branches, collisions with this branch and stale STATUS lines, and never blocks a ship.
+if [ -x scripts/ship-radar.sh ]; then
+  echo "--- ship radar (other sessions / Codex) ---"
+  bash scripts/ship-radar.sh --quiet --hours 48 || echo "  ↑ read these before shipping (skill ship-traffic-control)"
+  echo "-------------------------------------------"
+fi
+
 for attempt in 1 2 3; do
   git fetch -q origin master 2>/dev/null
   git fetch -q origin "$BR" 2>/dev/null || true

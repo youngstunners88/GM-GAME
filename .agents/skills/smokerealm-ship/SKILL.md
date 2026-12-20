@@ -12,6 +12,8 @@ Repository: https://github.com/youngstunners88/GM-GAME. Production branch is `ma
 Read repository instructions, current STATUS.md, `.claude/skills/always-ship-live/SKILL.md`, and `scripts/ship-to-master.sh`. Use the existing release pipeline; do not create competing deployment automation.
 
 - Work from current master and preserve concurrent changes. Use a `codex/` branch; never force-push production.
+- Claude sessions (cloud and laptop) ship here at the same time. Run `bash scripts/ship-radar.sh` before editing and again before publishing (`.claude/skills/ship-traffic-control/SKILL.md`): merge any STRANDED branch in your area first, and coordinate any COLLISION file. Push the WIP `codex/` branch as soon as you start editing; laptop-only work is invisible to the radar and to every other session.
+- When the deploy lands, change your STATUS lines from "release candidate / verifying" to "LIVE on itch (master <sha>, deployed <UTC>)". Stale candidate lines made shipped work look unshipped on 2026-12-19.
 - Complete appropriate runtime, visual, and regression verification. Preserve the title-screen lock, existing access controls, and non-threaded Compatibility web export. The current PCK gate is 190 MiB; re-read the workflow for the actual limit.
 - Update STATUS.md with specific changes and checked/unchecked behavior, then commit and push the scoped work.
 - Run the repository shipping script, or preserve its merge, verification, and non-forced fast-forward semantics when platform tooling differs. Re-fetch master before updating it. Resolve conflicts by integrating both sessions' intended behavior.

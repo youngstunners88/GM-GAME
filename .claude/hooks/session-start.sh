@@ -86,6 +86,7 @@ if [ -n "$BR_NOW" ] && [ "$BR_NOW" != "master" ] && [ "$BR_NOW" != "main" ]; the
         echo "  $BR_NOW is $BEHIND behind master, $AHEAD commit(s) not on master."
         [ "${BEHIND:-0}" -gt 0 ] && echo "  → Merge first: git merge origin/master   (other sessions shipped work)"
         [ "${AHEAD:-0}" -gt 0 ] && echo "  → Not live until shipped: scripts/ship-to-master.sh"
+        echo "  → Other sessions / Codex shipping? bash scripts/ship-radar.sh   (skill ship-traffic-control)"
     fi
 fi
 

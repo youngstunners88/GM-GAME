@@ -4,6 +4,8 @@ For Logan's Lake or the installed Blender toolkit, start with `.claude/skills/ep
 
 On startup and after rate-limit gaps, use `.agents/skills/smokerealm-resume/SKILL.md` and `.agents/resume-checkpoint.json` to inspect intervening Claude/Codex commits before editing. Preserve concurrent work, load only relevant deltas, and save compact evidence with exact SHAs. Refresh master again before publishing.
 
+Several builders push here at once (Claude in the cloud, Claude on the laptop, Codex). Before editing and again before publishing, run `bash scripts/ship-radar.sh` (read-only; see `.claude/skills/ship-traffic-control/SKILL.md`): it shows what itch serves, branches holding work missing from master, file collisions with your branch, and stale STATUS lines. Push a WIP `codex/<topic>` branch as soon as you start editing and at every milestone: laptop-only work is invisible to every other session. When a deploy lands, change your STATUS lines from "release candidate/verifying" to "LIVE on itch (master <sha>, deployed <UTC>)".
+
 Read `CLAUDE.md` and `.claude/context-manifests/default.md` before changing this game. Preserve its existing gameplay contracts, title-screen lock, access controls and nonthreaded Godot 4.3 web export.
 
 The owner reaffirmed standing push/master/deployment permission directly on 2026-10-23; do not ask again for normal GM-GAME releases. Platform approval review must still be respected and may be retried with that explicit authorization.
