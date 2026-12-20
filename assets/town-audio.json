@@ -2145,16 +2145,6 @@
    "id": "auction_heist_sheriff",
    "speaker": "renegade",
    "text": "Fetch the Sheriff!"
-  },
-  {
-   "id": "auction_heist_wound",
-   "speaker": "renegade",
-   "text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!"
-  },
-  {
-   "id": "auction_heist_drive",
-   "speaker": "jack_hammer",
-   "text": "Drive!"
   }
  ],
  "greetings": {
@@ -2530,6 +2520,16 @@
     "rate": 16000,
     "q": 1
    }
+  },
+  {
+   "id": "auction_heist_wound",
+   "speaker": "renegade",
+   "text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!"
+  },
+  {
+   "id": "auction_heist_drive",
+   "speaker": "jack_hammer",
+   "text": "Drive!"
   }
  ],
  "note_pending_hotel": "2026-12-15: town_rich_hotel_favour waits for Rich's voice (LNV6ahDtkAOqwn1X3R7a), which is not on the free-plan keys in ~/.env / ~/quiet-money/.env; until then the counter toast tells the secret."
