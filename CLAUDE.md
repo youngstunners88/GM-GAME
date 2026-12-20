@@ -148,7 +148,7 @@ Episode 2 feature work follows `ep2-layered-production` (illustration → wire s
 - Never hardcode real wallet addresses or contract addresses in game code. Use `config.json` if needed.
 - All weed-related content must be positive, chill, and symbiotic to Lil Blunt. No aggressive or stereotypical drug imagery.
 - Enemies must NOT be weed-themed. Approved enemy types: Tax Collectors, Fly swarms, Rolling boulders, Hostile vines.
-- Code must be well-commented, modular, and follow Godot 4.3 best practices.
+- Code must be modular, clearly named, and follow Godot 4.3 best practices. Comments state current intent only (see the NO-COMMENT-POISONING rule).
 - The game must feel fun, polished, and true to Lil Blunt's chill personality.
 
 
@@ -170,6 +170,12 @@ For the founder's sheriff-office/ranch-road pop-in, continuing farmer journey an
   in iframes, and on some mobile browsers. This was the root cause of the
   "game sometimes doesn't play" bug — never regress it.
 - Full pipeline, page setup, and verification gates: `/itch-deploy` skill.
+
+## ⭐ NO-COMMENT-POISONING RULE
+Code comments say what the code does NOW, in 1-3 lines. Never write history, justification, dates, founder residuals,
+model names, PR/task/session numbers, or what was tried and reverted: later agents copy those stories as "how things are
+done here". The story goes in the commit message, STATUS.md or the vault log. Gate: `scripts/check-comment-poison.py`
+(CI enforces `src/boss/`; `--diff origin/master` checks every new comment line). Skill: `.claude/skills/no-comment-poisoning/SKILL.md`.
 
 ## ⭐ COMMON-SENSE RULE (founder, 2026-11-05)
 A brief describes what is special; everything it leaves out still behaves as in the real world. People do not walk through each other, doors open, nobody walks away and straight back, and a shot man falls off his raft. **Before building or calling done any character, route, door, vehicle, enemy, hit reaction or cutscene, apply `.claude/skills/ep2-world-common-sense/SKILL.md`.** Never ask the founder to spell out common sense.

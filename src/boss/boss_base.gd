@@ -15,17 +15,8 @@ var _anim_sprite: AnimatedSprite2D
 ## Player-facing boss name for the health bar. Overridden per boss.
 var boss_display_name: String = "BOSS"
 
-## SPAWN GRACE — shared by every BossBase subclass (Distributor, Claim
-## Jumper). A real-browser capture caught a boss killing the player via
-## body contact within ~2s of a fight starting, before any scripted attack,
-## from the opening close-the-gap sweep — indistinguishable, from the
-## founder's side, from "the boss won't let me past this point" (the level
-## just restarts near the boss over and over). Neither subclass calls
-## `super()` in its own `_ready()`, so this can't be set there; `_enter_tree`
-## runs unconditionally on every instance regardless of subclass `_ready`
-## chains. Each subclass's own `_on_hitbox_body_entered` must check
-## `is_spawn_grace_active()` before calling `GameManager.boss_contact_restart()`
-## — this base class only tracks the timer, it does not intercept the signal.
+## Subclasses check is_spawn_grace_active() before a contact restart. Set in
+## _enter_tree because subclasses do not call super() in _ready().
 const SPAWN_GRACE_SEC: float = 1.2
 var _spawn_grace_until_msec: int = 0
 
@@ -42,16 +33,8 @@ func _ready() -> void:
 	super()
 
 func _setup_health_bar() -> void:
-	# Screen-anchored CanvasLayer, NOT a child ProgressBar parented to the boss
-	# body. The old version rode along with the boss, so it jittered during
-	# patrol, slid off-screen when the boss did, and scaled with the boss-arena
-	# camera zoom. See src/ui/boss_health_bar.gd for the full reasoning.
+	# Screen-anchored bar; add_child runs its _ready() synchronously.
 	health_bar = BossHealthBar.new()
-	# add_child() on a node already inside the tree runs the child's _ready()
-	# SYNCHRONOUSLY, so BossHealthBar._build() has completed by the time this
-	# returns and the bar can be configured immediately. An earlier version
-	# deferred these two calls on the incorrect assumption that _ready() had
-	# not run yet — which cost a one-frame blank bar at fight start.
 	add_child(health_bar)
 	health_bar.set_boss(boss_display_name, max_health, phase_thresholds)
 	health_bar.set_health(health)
@@ -59,11 +42,7 @@ func _setup_health_bar() -> void:
 func take_damage(amount: int) -> void:
 	var before := health
 	super(amount)
-	# super() routes through EnemyBase.take_damage, which calls die() on the
-	# killing blow — and die() frees the health bar. Touching the bar after
-	# that is a call on a freed instance, so bail out once we're dead. (Kimi
-	# audit finding, confirmed by reading EnemyBase.take_damage: it really
-	# does call die() inline.)
+	# super() can call die(), which frees the bar.
 	if is_dead:
 		return
 	_update_health_bar(before)
@@ -97,10 +76,7 @@ func _check_phase_change() -> void:
 func _on_phase_changed() -> void:
 	pass  # Override in subclasses for phase-specific behavior
 
-## Plays a named animation once boss art ships as SpriteFrames on an
-## AnimatedSprite2D child named "AnimSprite" (specs in ASSET_MANIFEST.md).
-## No-ops gracefully on today's single-pose sprites, so callers can wire
-## idle/walk/attack/hurt/death states now.
+## Plays on an optional AnimatedSprite2D child "AnimSprite"; no-op without one.
 func play_animation(anim: String) -> void:
 	if _anim_sprite == null:
 		_anim_sprite = get_node_or_null("AnimSprite") as AnimatedSprite2D

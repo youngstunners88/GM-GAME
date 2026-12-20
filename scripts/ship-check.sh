@@ -23,5 +23,9 @@ for s in $RETIRED_SLUGS; do
   hits=$(git grep -l "itch.io/${s}|youngstunners88/${s}" -- . ':!docs/founder-prompts' ':!docs/model-responses' ':!CLAUDE.md' ':!scripts/ship-check.sh' ':!.claude/skills/always-ship-live' ':!RELEASE_READY.md' 2>/dev/null)
   if [ -n "$hits" ]; then echo "✗ retired itch slug '${s}' still in:"; echo "$hits" | sed 's/^/    /'; fail=1; fi
 done
+if ! python3 scripts/check-comment-poison.py >/tmp/comment-poison.log 2>&1 \
+   || ! python3 scripts/check-comment-poison.py --diff origin/master >>/tmp/comment-poison.log 2>&1; then
+  echo "✗ narrative/history comments (skill no-comment-poisoning):"; grep -v '^$' /tmp/comment-poison.log | head -15 | sed 's/^/    /'; fail=1
+fi
 [ $fail = 0 ] && echo "✓ ship-check clean. Next: scripts/ship-to-master.sh, then PROVE the CI deploy (skill step 5)." || echo "✗ fix the above, then ship."
 exit $fail

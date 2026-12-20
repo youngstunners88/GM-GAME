@@ -30,19 +30,7 @@ func _ready() -> void:
 	hitbox_shape.shape = collision.shape
 	hitbox.body_entered.connect(_on_hitbox_body_entered)
 	hitbox.area_entered.connect(_on_hitbox_area_entered)
-	# CONTACT DETECTION STAYS ON FOR THE WHOLE FIGHT.
-	#
-	# Founder, several times over: "the moment he touches Lil Blunt the stage
-	# needs to restart as Lil Blunt has died." This boss gated `monitoring`
-	# to its vulnerable window, which turns this Area2D OFF for roughly 80%
-	# of the fight — `body_entered` never fires, so the player walks straight
-	# through the boss and nothing happens. That is the whole reported bug:
-	# the restart logic was correct, it was simply never reached.
-	#
-	# Incoming DAMAGE is gated by `monitorable` instead (player attacks detect
-	# the boss, not the reverse) plus take_damage()'s own vulnerable-state
-	# check, so leaving detection on costs nothing and is what makes contact
-	# actually end the run.
+	# Contact detection stays on all fight; incoming damage is gated by monitorable.
 	hitbox.monitoring = true
 	hitbox.monitorable = false
 	boss_display_name = "The Bandit King"
@@ -136,23 +124,12 @@ func die() -> void:
 	GameManager.save_session()
 	if is_instance_valid(health_bar):
 		health_bar.queue_free()
-	# Null it: queue_free() leaves a dangling non-null reference that
-	# still passes a truthy check (Kimi audit).
 	health_bar = null
 	var tween := create_tween()
 	tween.tween_property(self, "scale", Vector2.ZERO, 1.0)
 	tween.parallel().tween_property(self, "rotation", PI * 4, 1.0)
 	tween.parallel().tween_property(self, "modulate:a", 0.0, 1.0)
 	await tween.finished
-	# Episode 1 close: dynamite resistance -> outthink the rail switch ->
-	# Bitcoin-token detonation -> a separate cart deeper into the mine.
-	# Purely presentational — StateMachine has been LEVEL_COMPLETE since near
-	# the top of this function, so player input has already been frozen for
-	# the whole sequence; this only extends that already-safe window, same
-	# as the tween above. Replaces the plain "GAME COMPLETE!" Label + 3s
-	# wait that used to sit here. See src/level/stage3_boss_defeat_cutscene.gd
-	# and the design brief + multi-model review at
-	# docs/model-responses/2026-09-05-*-stage3-defeat-cutscene.md.
 	var cutscene := preload("res://src/level/stage3_boss_defeat_cutscene.gd").new()
 	get_tree().current_scene.add_child(cutscene)
 	cutscene.keep_cover = true        # its last frame (Lil Blunt in the cart) covers the cut into Episode 2
@@ -160,8 +137,6 @@ func die() -> void:
 	await cutscene.finished
 	var cover: Control = cutscene.make_cover()
 	cutscene.queue_free()
-	# Founder 2026-10-03: Episode 2 BEGINS after the 3rd boss. Win -> the defeat film -> straight into Episode 2
-	# (GameManager.next_level_scene(3) is EPISODE2_SCENE; it used to dump the player at the menu).
 	GameManager.ep2_story_unlocked = true    # earned by beating the boss: no code screen in the middle of the hand-off
 	TransitionDirector.go(GameManager.next_level_scene(3), "", "", cover)
 	queue_free()
@@ -169,9 +144,7 @@ func die() -> void:
 func _on_hitbox_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") and body.has_method("take_damage"):
 		GameManager.last_damage_source = "bandit_king"
-		# Founder stakes rule: ANY boss touch returns Lil Blunt to the START of
-		# the level, regardless of remaining lives — not hurt-and-continue.
-		# See GameManager.boss_contact_restart().
+		# Any boss touch restarts the level, whatever lives remain.
 		GameManager.boss_contact_restart()
 
 func _on_hitbox_area_entered(area: Area2D) -> void:

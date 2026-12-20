@@ -112,6 +112,11 @@ jobs:
       - name: Front-page lock (founder-approved title screen)
         run: bash scripts/front-page-lock.sh check
 
+      # Code comments state current intent only; no history, dates, model names
+      # or residual stories. Skill: .claude/skills/no-comment-poisoning.
+      - name: Comment-poison gate
+        run: python3 scripts/check-comment-poison.py
+
       # Background art gate (founder 2026-09-16, "blemishes throughout different
       # stages"). Nearly every shipped backdrop carried a horizontally-smeared
       # band along its right edge, and because the backdrops TILE, that band
