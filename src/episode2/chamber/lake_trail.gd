@@ -2113,7 +2113,20 @@ func preview_road(room: Node) -> void:
 	for child in visuals.get_children():
 		if child.name in ["Desert", "LakeBehind", "DesertBeyond", "Player"] or _road_copied.has(child.get_instance_id()):
 			continue
-		var copy: Node = child.duplicate(0)            # visual hierarchy only; never run duplicated constructors
+		var copy: Node
+		if child is Ep2AuctionHouse:
+			# The porch is 395 m down the road. Keep its silhouette without
+			# cloning the crowd, skeletons, lights and audio into the trail.
+			var shell: Node3D = child.get_node_or_null("Auc_Building")
+			if shell == null:
+				continue
+			var hall := Node3D.new()
+			hall.name = child.name
+			hall.transform = child.transform
+			hall.add_child(shell.duplicate(0))
+			copy = hall
+		else:
+			copy = child.duplicate(0)
 		copy.process_mode = Node.PROCESS_MODE_DISABLED
 		_road_ahead.add_child(copy)
 		_road_copied[child.get_instance_id()] = copy

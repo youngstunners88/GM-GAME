@@ -339,6 +339,10 @@ var _pb_vp: SubViewport = null
 
 ## A chamber asked for the next one to be built behind it: instantiate it hidden and let `_process` build it a few ms per frame.
 func _on_prebuild_requested(chamber_id: String) -> void:
+	# The trail asks repeatedly near the fork. A return ride uses the parked
+	# road directly, so a second hall would occupy the build slot indefinitely.
+	if chamber_id == "auction_road" and world_routes.rooms.has(chamber_id):
+		return
 	if not CHAMBER_SCENES.has(chamber_id) or (_pb_node != null and is_instance_valid(_pb_node)):
 		return
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
