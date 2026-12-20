@@ -73,3 +73,7 @@ extract a function, or add a test that encodes the constraint.
 - Never "fix" the checker by widening an allow-list or weakening a pattern to let a
   story through.
 - Never write a comment whose audience is "a future agent who needs the backstory".
+
+## The founder-locked title screen
+
+The files in `scripts/front-page-lock.sh list` are never edited, not even to strip comments: the gate skips them. If a sweep touched one, restore it from the commit whose hash matches `.claude/locks/front-page.lock`.

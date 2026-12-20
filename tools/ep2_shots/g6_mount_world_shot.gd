@@ -46,7 +46,8 @@ func _process(delta: float) -> void:
 				_t = 0.0
 		"geared":
 			var town := r as GoldTownChamber
-			if town._beat == GoldTownChamber.Beat.GEARED and str(_s.get("_pb_id")) != "" and _s.is_prebuilt(str(_s.get("_pb_id"))) and _t > 3.0:
+			var woods_in: bool = not ("woods=1" in OS.get_cmdline_user_args()) or _s.world_routes.rooms.has("woods_quad")
+			if woods_in and town._beat == GoldTownChamber.Beat.GEARED and str(_s.get("_pb_id")) != "" and _s.is_prebuilt(str(_s.get("_pb_id"))) and _t > 3.0:
 				var yard: Ep2StableYard = town._stable_yard
 				town._player_pos = Ep2ShotLine.relative(yard.horses[_horse], town).origin + Vector3(1.4, 0, 0)
 				_note("beside horse %d (%s) prebuild=%s" % [_horse, Ep2HorseCoat.coat_of(yard.horses[_horse]), str(_s.get("_pb_id"))])
@@ -72,6 +73,8 @@ func _process(delta: float) -> void:
 				if "list=1" in OS.get_cmdline_user_args():
 					var rk: Node3D = (r.get("_visuals") as Node).get_node_or_null("AmbushRock0")
 					if rk: print("G6_ROCK trail ", rk.global_position)
+					for wh in (r.get("_visuals") as Node).find_children("ExistingWoodsHorizon", "", true, false):
+						print("G6_WOODS ", wh.get_path(), " kids ", wh.get_child_count(), " at ", (wh as Node3D).global_position)
 				get_tree().quit(0)
 			elif r is GoldTownChamber:
 				# freeze the gaze: the mount keeps the look he had
