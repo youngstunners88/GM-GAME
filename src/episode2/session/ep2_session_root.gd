@@ -445,7 +445,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 	if _active is GoldTownChamber:
 		_active.open_woods_return(woods)
 	elif _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town):
-		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # K3: what the town draws
+		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # the same pieces the town draws
 
 
 ## True once the chamber named `chamber_id` is fully built in the background (the active chamber holds its exit until then).
@@ -896,7 +896,7 @@ func drive_previews() -> void:
 	elif _active is LakeTrailChamber and _pb_id=="auction_road" and is_prebuilt("auction_road"):
 		_active.preview_road(_pb_node)                    # the road ahead from the fork (C7), before he turns onto it
 	elif _active is GoldTownChamber and _pb_id=="lake_trail" and is_prebuilt("lake_trail"):
-		_active.preview_trail_rocks(_pb_node)            # K3: the trail's rocks stand in the desert before he mounts, not after
+		_active.preview_trail_rocks(_pb_node)            # the trail's rocks stand in the desert before he mounts, not after
 	elif _active is LogansLakeChamber:
 		var ridge: Node = ridge_behind_lake()
 		if ridge != null:
