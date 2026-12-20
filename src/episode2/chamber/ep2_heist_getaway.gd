@@ -1,9 +1,8 @@
 class_name Ep2HeistGetaway
 extends Node3D
-## Hammer's gang leaves the auction grounds in the two royal carriages that stood out front: they climb aboard, the palace carriage pulls
-## out first and the state coach follows, each forward along its own track up the hall's east side and away north-east, wheels turning
-## by the distance driven, the team walking on the track ahead of the carriage, braking for anyone standing in the way.
-## House-local throughout (a child of Ep2AuctionHouse).
+## Hammer's gang leaves in the two royal carriages from out front, each driving forward on its own track.
+## Wheels turn with distance, the team walks ahead, and a carriage brakes for anyone on its track.
+## A child of Ep2AuctionHouse.
 
 const ROUTES := {
 	"visitor_royal_palace": [Vector3(17.9, 0, 5.0), Vector3(18.2, 0, 20.0), Vector3(18.4, 0, 33.0), Vector3(21.5, 0, 45.0),

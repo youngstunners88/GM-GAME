@@ -1,10 +1,8 @@
 class_name Ep2HeistAftermath
 extends Node3D
-## The hall as the heist film leaves it, set up behind the film the moment it starts, so play resumes inside the same moment:
-## the pot gone with Hammer's gang, Renegade standing wounded at the block where the film shows him, everyone else still down and
-## shaking, bullet holes round the stage, gunsmoke under the roof, the band silent. Outside, the gang (Jack, his driver, the crew and
-## the three "guards" who were his men) are aboard or running for the two royal carriages, which then leave (Ep2HeistGetaway).
-## House-local (a child of Ep2AuctionHouse). The film's facts this must keep are listed in FILM_FACTS; the gate reads them.
+## The hall as the heist film leaves it, staged behind the film so play resumes in the same moment.
+## Renegade wounded at the block, the crowd and band down and silent, the stage shot up, the gang outside.
+## A child of Ep2AuctionHouse; FILM_FACTS lists what the gate checks.
 
 const FILM_FACTS := {
 	"pot_gone": "the gold box, the Bitcoin chest and the sack left with the gang",
