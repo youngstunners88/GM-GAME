@@ -118,15 +118,26 @@ def scan_text(path, lines, only_lines=None):
     return [(path, n, why, txt) for n, why, txt in hits]
 
 
+def locked_files():
+    # Founder-locked title-screen files change only with the founder's say-so (scripts/front-page-lock.sh).
+    out = subprocess.run(['bash', 'scripts/front-page-lock.sh', 'list'], cwd=ROOT,
+                         capture_output=True, text=True).stdout
+    return set(out.split())
+
+
 def gd_files(paths):
+    skip = locked_files()
     for p in paths:
+        if p in skip:
+            continue
         ap = os.path.join(ROOT, p)
         if os.path.isfile(ap):
             yield p
         for dp, _, fs in os.walk(ap):
             for f in sorted(fs):
-                if f.endswith('.gd'):
-                    yield os.path.relpath(os.path.join(dp, f), ROOT)
+                rel = os.path.relpath(os.path.join(dp, f), ROOT)
+                if f.endswith('.gd') and rel not in skip:
+                    yield rel
 
 
 def added_lines(base):
@@ -149,7 +160,10 @@ def main(argv):
     hits = []
     if argv and argv[0] == '--diff':
         base = argv[1] if len(argv) > 1 else 'origin/master'
+        skip = locked_files()
         for path, nums in added_lines(base).items():
+            if path in skip:
+                continue
             ap = os.path.join(ROOT, path)
             if os.path.exists(ap):
                 with open(ap, encoding='utf-8', errors='replace') as f:
