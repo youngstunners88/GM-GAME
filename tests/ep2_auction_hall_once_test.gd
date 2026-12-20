@@ -163,6 +163,8 @@ func _run() -> void:
 	check("back up the road onto the same trail", s.get_active() == trail)
 	if s.get_active() != trail:
 		return
+	s._on_prebuild_requested("auction_road")
+	check("a parked road does not start a second hall build", s._pb_node == null)
 	var again: AuctionRoadChamber = await _to_fork(s, trail, "revisit")
 	if again != null:
 		await _hall_once(s, "revisit at the hall")

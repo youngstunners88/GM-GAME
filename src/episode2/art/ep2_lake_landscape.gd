@@ -16,8 +16,15 @@ var _dock: Node3D
 var _dock_dressed: bool = false
 var _rocks_dressed: bool = false
 
-func build_ground(parent: Node3D) -> void:
-	root = parent
+# The first lake still stands behind the ridge during the return build.
+# Share only geometry and let it go when the last lake leaves the tree.
+static var _ground_ref: WeakRef
+
+func _ground_mesh() -> ArrayMesh:
+	if _ground_ref != null:
+		var existing := _ground_ref.get_ref() as ArrayMesh
+		if existing != null:
+			return existing
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ix in 150:
@@ -33,9 +40,16 @@ func build_ground(parent: Node3D) -> void:
 	st.index()
 	st.generate_normals()
 	st.generate_tangents()
+	var ground := st.commit()
+	_ground_ref = weakref(ground)
+	return ground
+
+
+func build_ground(parent: Node3D) -> void:
+	root = parent
 	var mi := MeshInstance3D.new()
 	mi.name = "ShoreAndMountain"
-	mi.mesh = st.commit()
+	mi.mesh = _ground_mesh()
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/episode2/art/lake_ground.gdshader")
 	m.set_shader_parameter("forest_floor", load(FLOOR))
