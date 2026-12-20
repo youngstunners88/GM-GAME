@@ -1062,7 +1062,7 @@ func _on_player_shot() -> void:
 	if _horse != null and _horse.visible and _horse_state != "dead" and _bullet_hits_horse():
 		_wound_lake_horse()
 		return
-	if _player_pos.distance_to(LOGAN_MARK) < 35:
+	if _beat != Beat.ROAD and _player_pos.distance_to(LOGAN_MARK) < 35:
 		if _talk_t <= 0.0:
 			_say("LOGAN: Easy. Keep the staging bank secure.", 2.5)
 

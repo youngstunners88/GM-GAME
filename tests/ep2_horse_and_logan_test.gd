@@ -13,9 +13,9 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 		failures += 1
 
 
-func _lake(st: Ep2ArmoryState, mounted: bool = true) -> LogansLakeChamber:
+func _lake(st: Ep2ArmoryState, mounted: bool = true, returning: bool = false) -> LogansLakeChamber:
 	var c: LogansLakeChamber = LAKE.instantiate() as LogansLakeChamber
-	c.handoff = {"arrived_mounted": mounted}
+	c.handoff = {"arrived_mounted": mounted, "after_day88": returning}
 	add_child(c)
 	c.set_physics_process(false)
 	c.bind_armory(st)
@@ -41,6 +41,7 @@ func _ready() -> void:
 	_test_barks()
 	_test_trail()
 	_test_lake_water()
+	_test_return_shots()
 	_test_logan_rule()
 	await _test_session_respawn()
 	print("HORSE_LOGAN: %s" % ("ALL PASS" if failures == 0 else "%d FAIL" % failures))
@@ -133,6 +134,25 @@ func _test_lake_water() -> void:
 	gone._advance_to(LogansLakeChamber.Beat.STAGE)
 	check("Logan knows he walked in", gone._dialogue.text == LogansLakeChamber.HORSE_GONE_LINE, gone._dialogue.text)
 	gone.free()
+
+
+func _test_return_shots() -> void:
+	var st := Ep2ArmoryState.post_hideout()
+	var c := _lake(st, false, true)
+	check("Logan still gives auction directions", "auction" in c._dialogue.text)
+	c._talk_t = 0.0
+	c._player_pos = LogansLakeChamber.LOGAN_MARK + Vector3(4, 0, 0)
+	c._look_pitch = 1.2
+	c._on_player_shot()
+	check("a shot into the sky on the auction return leaves Logan quiet", c._talk_t <= 0.0 and not c.prebuild_quiet())
+	c._talk_t = 0.0
+	c._player_pos = c._horse.global_position + Vector3(4, 0, 0)
+	var aim := c._horse.global_position + Vector3.UP * 1.05 - (c._player_pos + Vector3.UP * c.eye_height)
+	c._look_yaw = atan2(aim.x, aim.z)
+	c._look_pitch = atan2(aim.y, Vector2(aim.x, aim.z).length())
+	c._on_player_shot()
+	check("shooting the horse still wounds it without Logan speaking", st.horse_wounds == 1 and c._talk_t <= 0.0)
+	c.free()
 
 
 func _test_logan_rule() -> void:
