@@ -37,6 +37,7 @@ func _ready() -> void:
 		AudioManager.play_voice("secret_ambient"))
 
 func _process(delta: float) -> void:
+	_tick_hd_video()
 	# Performance budget (spec 1.2): dynamic emission reduction below 45 FPS
 	# rather than a fixed cap that never adapts to a slower device.
 	if _smoke == null or not is_instance_valid(_smoke):
@@ -95,6 +96,38 @@ func _setup_lounge_video() -> void:
 	layer.add_child(vid)
 	_video = vid
 	vid.play()
+	LoungeVideoHD.start_fetch()
+	_tick_hd_video()
+
+## Crossfade from the packed clip to the HD file as soon as the HD file can be read.
+func _tick_hd_video() -> void:
+	if _hd_done or not is_instance_valid(_video):
+		return
+	LoungeVideoHD.poll()
+	var hd: VideoStreamTheora = LoungeVideoHD.stream()
+	if hd == null:
+		return
+	_hd_done = true
+	var old: VideoStreamPlayer = _video
+	var vid := VideoStreamPlayer.new()
+	vid.name = "BrandVideoHD"
+	vid.stream = hd
+	vid.expand = true
+	vid.loop = true
+	vid.volume_db = -80.0
+	vid.position = old.position
+	vid.size = old.size
+	vid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vid.modulate.a = 0.0
+	old.get_parent().add_child(vid)
+	_video = vid
+	vid.play()
+	var tw := create_tween()
+	tw.tween_property(vid, "modulate:a", 1.0, HD_FADE_S)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(old):
+			old.stop()
+			old.queue_free())
 
 func _exit_tree() -> void:
 	if is_instance_valid(_video):
@@ -102,6 +135,9 @@ func _exit_tree() -> void:
 
 ## The lounge's brand-video player, or null when the asset is absent.
 var _video: VideoStreamPlayer = null
+## True once the HD clip has replaced the packed one.
+var _hd_done: bool = false
+const HD_FADE_S := 0.6
 
 func _add_layer(pbg: ParallaxBackground, path: String, speed: float, mod: Color) -> void:
 	var tex: Texture2D = load(path)

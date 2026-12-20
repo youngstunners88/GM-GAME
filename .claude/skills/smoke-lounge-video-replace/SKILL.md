@@ -18,31 +18,20 @@ Playback in `src/level/secret_realm.gd` is already correct:
 - Stop on `_exit_tree`
 - Gate `tests/s11_lounge_video_test.gd`
 
-**Only replace the file at `src/assets/video/smoke_lounge.ogv`.** Do not invent a second path or switch to mp4/webm for HTML5.
+**Replace the three files above, nothing else.** Do not switch to mp4/webm for HTML5.
 
 ## Encode recipe
 
-Founder source is often HEVC/MOV/MP4. Godot 4.3 HTML5 needs **Ogg Theora**:
+Use the `video-upscale` skill. Three files come from one founder original:
 
 ```bash
-ffmpeg -y -i SOURCE \
-  -an \
-  -c:v libtheora -q:v 7 \
-  -vf "scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720" \
-  -r 24 \
-  src/assets/video/smoke_lounge.ogv
+tools/video_upscale/upscale_video.sh SRC film/smoke_lounge_hd.ogv hd1080          # streamed, desktop
+tools/video_upscale/upscale_video.sh SRC film/smoke_lounge_hd720.ogv hd720        # streamed, touch
+tools/video_upscale/upscale_video.sh SRC src/assets/video/smoke_lounge.ogv packed # packed fallback, <= 6.5 MB
 ```
 
-Verify:
-
-```bash
-ffprobe -show_entries stream=codec_name,width,height -show_entries format=duration \
-  -of default=noprint_wrappers=1 src/assets/video/smoke_lounge.ogv
-```
-
-Expect: `theora`, 1280, 720, no audio stream.
-
-If CI/build size blows up, retry with `-q:v 5` or `6`. Do not regress the export pipeline (comment-free preset, untracked pck, exclude_filter).
+The packed clip plays at once; `src/level/lounge_video_hd.gd` fetches the HD file (copied next to the game by
+`export-game.yml`) and `secret_realm.gd` crossfades to it. index.pck has no room for a bigger packed clip.
 
 ## Gates before FIXED
 
