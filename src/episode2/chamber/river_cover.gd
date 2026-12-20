@@ -230,7 +230,7 @@ func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_marker, _build_dock,
-	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut]     # G10: the ridge Sharps paid off-frame
+	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew]     # G10: the ridge Sharps paid off-frame
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
 
@@ -1707,14 +1707,42 @@ func _tick_run(delta: float) -> void:
 		_utah_arrives()
 
 ## The gate's far-bank archers and Hammer's rafts turn up with it; the swimmers still come a few seconds apart.
+# The first bear loads the shared rig and merges its animation libraries.
+# Do this during the ridge build, before the player starts tracking the crate.
+var _ready_archer: Ep2Actor
+
+func _prepare_archer() -> void:
+	_ensure_bears_root()
+	_ready_archer = Ep2BearKit.make_bear(_bears_root, Vector3.ZERO, BEAR_HEIGHT)
+	_ready_archer.hide()
+	_ready_archer.process_mode = Node.PROCESS_MODE_DISABLED
+
+# Keep the pistol crew's scene resident alongside the rifleman until launch.
+var _raft_cowboy: PackedScene
+
+func _prepare_raft_crew() -> void:
+	_raft_cowboy = load(GoldTownChamber.COWBOY_MODEL) as PackedScene
+
+func _prepare_bow() -> void:
+	Ep2BearKit.add_bow(_ready_archer)
+
 func _spawn_far_bank_and_rafts(g: int) -> void:
 	_ensure_bears_root()
 	var start: float = _crate_s
 	for i in int(ARCHERS[g]):
 		var s: float = start + 26.0 + 22.0 * float(i)
-		var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, river_point(s) - river_right(s) * (RIVER_HALF + 8.0 + 3.0 * float(i)) + Vector3(0, 0.25, 0), BEAR_HEIGHT)
+		var pos := river_point(s) - river_right(s) * (RIVER_HALF + 8.0 + 3.0 * float(i)) + Vector3(0, 0.25, 0)
+		var a: Ep2Actor = _ready_archer
+		if is_instance_valid(a):
+			_ready_archer = null
+			a.position = pos
+			a.process_mode = Node.PROCESS_MODE_INHERIT
+			a.show()
+		else:
+			a = Ep2BearKit.make_bear(_bears_root, pos, BEAR_HEIGHT)
 		a.name = "ArcherBear%d_%d" % [g, i]
-		Ep2BearKit.add_bow(a)
+		if not a.has_meta("bow"):
+			Ep2BearKit.add_bow(a)
 		Ep2BearKit.pose(a, "idle")
 		_bears.append({"actor": a, "state": "archer", "hp": 1, "side": -1.0, "s": s, "swipe_t": 1.0 + 1.5 * float(i), "ridge": false, "dead_t": 0.0, "draw": -1.0})
 	for i in (RAFT_CREWS[g] as Array).size():

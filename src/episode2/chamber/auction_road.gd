@@ -174,6 +174,8 @@ func _build_steps() -> Array:
 	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_spook, _build_gate, _build_horse]
 	for i in Ep2AuctionHouse.BUILD_CALLS:
 		steps.append(_build_house)
+	for i in GATE_GUARDS.size() + 3:
+		steps.append(_build_people)
 	return steps
 
 
@@ -788,11 +790,15 @@ func _tick_cart(delta: float) -> void:
 
 
 func _build_people() -> void:
-	if guards.is_empty() and Ep2Extras.has(Ep2AuctionHouse.PEOPLE + str(GATE_GUARDS[0][1]) + ".glb"):
+	if guards.size() < GATE_GUARDS.size() + 1:
+		var before := guards.size()
 		_build_guards()
+		if guards.size() > before:
+			return
 	var clerk_model: String = clerk_model_path()
 	if _clerk == null and Ep2Extras.has(clerk_model):
 		_clerk = _person("ClaimClerk", clerk_model, at(CLAIM_S - 2.6, -2.2))
+		return
 	if _claimant == null and Ep2Extras.has(officer_model_path()):
 		_claimant = _person("CertificateOfficer", officer_model_path(), at(CLAIM_S + 0.5, OFFICER_D))
 		_claimant.hold_clip("Idle")
@@ -817,7 +823,7 @@ func _build_guards() -> void:
 	for row in GATE_GUARDS:
 		spots.append([str(row[0]), str(row[1]), at(GATE_GUARD_S, float(row[2])), at(GATE_TALK_S)])
 	spots.append([str(DOOR_GUARD[0]), str(DOOR_GUARD[1]), from_house(DOOR_GUARD[2]), from_house(Vector3(0, 0, -20))])
-	for sp in spots:
+	for sp in spots.slice(guards.size(), guards.size() + 1):
 		var path: String = Ep2AuctionHouse.PEOPLE + str(sp[1]) + ".glb"
 		if not Ep2Extras.has(path):
 			continue
@@ -902,7 +908,7 @@ func _tick_guards(delta: float, s: float) -> void:
 	_gate_prev_s = s
 	if gate_talk == GateTalk.RELEASED:
 		return
-	if guards.is_empty():
+	if guards.size() < GATE_GUARDS.size():
 		return                                         # the guards are not built yet (their GLBs stream): nothing to hold for
 	if not _gate_any_standing():
 		_gate_release()
