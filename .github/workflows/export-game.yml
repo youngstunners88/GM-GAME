@@ -698,7 +698,7 @@ jobs:
           # after Lil Blunt mounts"): entered without riding out of the wood (Continue, the dude preset), the wood is still in the world, on
           # the horizon on foot and in the saddle, and he rides the quad road from Dude's back into it and out again
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_one_world_forest_test.tscn > one-world-forest-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-world-forest-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -40; tail -12 one-world-forest-tests.log; exit 1; }
-          grep -q 'EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL' one-world-forest-tests.log || { echo "GATE_MISSING one-world-forest-tests.log: EP2_ONE_WORLD_FOREST: 10 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -30; tail -8 one-world-forest-tests.log; exit 1; }
+          grep -q 'EP2_ONE_WORLD_FOREST: 11 checks, 0 FAIL' one-world-forest-tests.log || { echo "GATE_MISSING one-world-forest-tests.log: EP2_ONE_WORLD_FOREST: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-world-forest-tests.log | head -30; tail -8 one-world-forest-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' one-world-forest-tests.log; then exit 1; fi
           # H7 FIX THE SHIT 3 (founder 2026-12-12, image h4 "Remove thios from the rifle"): nothing of the old ladder sight stands on the scoped
           # Sharps' barrel ahead of the scope; the scope, its mounts and the rest of the rifle unchanged
