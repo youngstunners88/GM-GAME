@@ -21,7 +21,14 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
 # Paths held fully clean. Add a directory here once it has been swept.
-ENFORCED = ['src/boss']
+ENFORCED = [
+    'src/boss',
+    'src/episode2/actors/ep2_sharps_case.gd',
+    'src/episode2/actors/ep2_arm_ik.gd',
+    'src/episode2/chamber/gold_town.gd',
+    'src/episode2/chamber/lake_trail.gd',
+    'src/episode2/chamber/river_cover.gd',
+]
 
 MAX_BLOCK = 3
 

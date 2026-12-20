@@ -1,29 +1,11 @@
 class_name RiverCoverChamber
 extends Ep2Interlude
-## THE DAY-88 RIVER COVER (founder lock 2026-11-04, docs/founder-feedback/2026-11-04_day88_river_cover.md).
-## Out of Logan's Lake Lil Blunt climbs to a ridge over the river. Crossing the DAY-88 marker and looking down from the first overlook
-## puts THE SHIPMENT he bought from Rich & Utah into the water - the same crate Tabs spins (Ep2ShipmentCrate) - and it drifts
-## downstream through exactly three gates: the LAUNCH POOL, the BEND / RAPIDS and the DOCK APPROACH. Bears come off the banks, swim at
-## it and try to board and tip it; he covers it from the ridge with the Armory's Sharps (any gun he carries works, the Sharps drops a
-## bear in one). Between gates the crate waits in an eddy while he drops to the next ledge (one bear on the path each time - the short
-## ground scrapes). Rich and Utah meet it at the lower dock (never at the lake): Utah works the crane, Rich stands on the deck from the last gate, watches the
-## shoot end, then lifts the crate and carries it into the warehouse (founder 2026-11-15: "Rich is supposed to collect the shipment!!!").
-## Prerequisites: the Sharps AND the Shipment from the Armory. Missing either, the run does not start and no crate is spawned.
-## Failure (the crate tipped, or Lil Blunt downed): back to the CURRENT gate's overlook, the crate back at that gate, the gate's wave
-## again and the guns' ammunition as it was when the gate began. Never a repurchase.
-
 enum Beat { APPROACH, OVERLOOK, RUN, DOCK, DONE, BLOCKED }
 
-## THE RIDGE CONTINUES THE WALK (founder 2026-11-04: "must literally continue from when Lil Blunt is walking forward up the ridge so that
-## while Logan is behind him Lil Blunt proceeds forward ... Right now the stage inverts after pressing E"). This room is laid out in the
-## lake's own axes, moved by LAKE_OFFSET: he leaves Logan's overlook walking +z with the outflow on his LEFT (+x), and here he goes on
-## walking +z with that same river on his left. Logan's Lake itself comes along behind him (adopt_lake), so nothing cuts.
 const LAKE_OFFSET := Vector3(-21.0, 0.5, -240.0)     # a point of the lake room + this = the same point here
 const RIDGE_SHADOW_DISTANCE := 160.0                 # m: how far the ridge's sun draws shadows (its long cliff views)
 const RIDGE_SHADOW_EASE_S := 6.0                     # s: after the lake hands over, its 90 m shadows ease out to the ridge's
 const LAKE_CLIP_Z := 188.0                           # the lake's far hills stop here (lake axes): the run's river valley begins past them
-## The river (x, z), water at y = 0; it runs down +z. The three gates and the two eddies are points on it. It comes down the lake's own
-## outflow channel, and past the dock it curves to the RIGHT (the founder's geography: on that way it comes round to run beside the railway).
 const RIVER_POINTS: Array = [Vector2(0, -94), Vector2(2, -70), Vector2(5, -50), Vector2(6, -30), Vector2(0, 0), Vector2(-4, 40), Vector2(-13, 80),
 	Vector2(-10, 100), Vector2(4, 124), Vector2(5, 150), Vector2(-2, 180), Vector2(-6, 205), Vector2(-8, 236), Vector2(-6, 262),
 	Vector2(-14, 300), Vector2(-38, 340), Vector2(-84, 372), Vector2(-150, 392), Vector2(-240, 400)]
@@ -44,8 +26,6 @@ const RIDGE_POINTS: Array = [Vector3(-29, 6.5, -179), Vector3(-30, 8.5, -140), V
 const RIDGE_HALF := 3.0
 ## Walking home after the dock: this close to the ridge's first point (Logan's path) he is back on the lake's own ground.
 const HOME_S := 1.5
-## F8 (founder 2026-12-06, image4 - "the road", asked for many times): across the ridge trail, two cart ruts either side of a trampled
-## centre (offsets from the path centre toward the river, m) and the road's shade at each column, back edge first, lip last.
 const RIDGE_RUT_OFFS: Array = [-1.3, -0.8, 0.0, 0.8, 1.3]
 const RIDGE_RUT_SHADE: Array = [1.0, 1.0, 0.72, 0.9, 0.72, 1.0, 1.0]
 const RIDGE_STEP := 2.0                      # the ridge skin's cross-sections along the path (m)
@@ -57,30 +37,11 @@ const OVERLOOK_R := 4.5
 const SPAWN := Vector3(-29, 6.5, -179)
 ## Pacing: the crate's drift (m/s) per gate while bears are on it / once its wave is down; the rapids are the slowest and most exposed.
 const DRIFT := [[1.1, 2.4], [0.7, 1.8], [0.9, 2.0]]
-## Founder 2026-11-04: "what's really needed is more bears. The stakes are way too low. Some bears are archers ... some of hammer's men on
-## rafts to assist the bears. They are trying to drain the liquidity. Some of his men must even fire at Lil Blunt."
 const WAVES := [4, 7, 6]                     # swimmers per gate
-## H12 (FIX THE SHIT 3, founder 2026-12-12: "the fight at the ridge is to cyclic. It needs to persist throughout. Its too easy for them to
-## only occur at the checkpoints"). Between the gates' waves the ridge went quiet: with a scripted player, 30 s and 45 s with no live
-## threat (round 1's bot log). The pressure director keeps something coming at him for the whole run: whenever fewer than DIRECTOR_FLOOR
-## things have been after him or the Shipment for DIRECTOR_GAP seconds, a bear comes off the bank for the crate (far enough ahead that it
-## has to swim in) or an archer bear takes the far bank. They harass (`harass`): a gate still clears on its own wave, so the run always
-## moves on; a harasser that reaches the crate still tips it. (Waiting for NO threat before sending one, a quick shot cleared each at
-## once and the ridge was quiet 49 s in a minute, measured.)
 const DIRECTOR_GAP := 1.0
 const DIRECTOR_FLOOR := 2
 const DIRECTOR_MAX := 3                       # never more than this many of the director's on the river at once
 const DIRECTOR_AHEAD := 60.0                  # m ahead of the crate a director's bear comes off the bank: it has to swim in
-## J10 (FIX THE SHIT 4, founder 2026-12-14: "It needs to be continuous. Right now the bears are activated by the player arriving at the
-## check point!!! NO!!!! They and hammer's men need to persist while the shipment moving. Lets actually have it that the rocks that are
-## in the river actually block the shipment from flowing so that the player must shoot them to brake them and we can have one point
-## where wood has been placed across the river ... and needs to be broken by being shot.")
-## The Shipment is the one clock: a gate's wave comes off the banks when the CRATE reaches that stretch of river (GATE_AT), never when
-## he reaches an overlook, and nothing holds the crate for him. What stops it is the river: a bear or a raft on it, or one of these.
-## Each is a boulder in mid-channel (two fixed rocks either side close the gap) or the log jam at the bend; the crate drifts up against
-## it and sits there, turning in the current, while the banks keep coming. Shots crack a boulder (chips, stages, then it splits and the
-## halves roll under) or splinter the timbers (the jam lets go and the current takes them); the Sharps counts double. Each sits where
-## an overlook has it in plain view. [kind, river z, hits to break (a Sharps hit counts 2)]
 const OBSTACLES: Array = [["rock", 50.0, 6], ["jam", 107.0, 8], ["rock", 166.0, 6], ["rock", 221.0, 6]]
 const GATE_AT: Array = [Vector2(0, 0), Vector2(-11, 96), Vector2(-4, 196)]     # where the crate starts each gate (LAUNCH_POINT, EDDY_1, EDDY_2)
 const CRATE_HALF_LEN := 1.0                   # from the crate's middle to its bow, along the current
@@ -88,16 +49,10 @@ const ROCK_SIZE := Vector3(5.8, 3.4, 3.6)     # the breakable boulder: across, h
 const JAM_HALF := Vector3(8.0, 0.75, 1.3)     # the jam's hit volume: across (bank to bank), high, along the river
 const PINNED_SWAY := 0.22                     # rad: how far the pinned crate swings round in the current
 const ARCHERS := [1, 2, 2]                   # bow bears on the far bank per gate: they have the reach to hit the ridge
-## Founder River Assets 2026-11-15: "not one cloned face/body; some carry rifles; some travel alone on a raft". Men per raft, per gate:
-## solo and paired rafts are mixed so the river is not copy-pasted.
 const RAFT_CREWS := [[2], [1, 2], [2, 1]]
 const RAFT_MEN := 2                          # the most men one raft carries
-## The founder's Hammer rifleman ("River Assets/westerncowboy.glb", raft cut away, baked Idle = low ready / Draw = aimed by
-## tools/ep2_river_assets/bake_river_assets.py). His own red hatband is the Hammer mark; the pistol men keep the trail's band.
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
-const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)   # muzzle in the aimed pose, as a fraction of his height (measured in the bake)
-## Each man down the river takes the next look: body ("rifle" = founder rifleman, "pistol" = the town cowboy), height, build (x/z
-## girth) and a cloth tint, so no two men on the water are the same. Solo rafts always carry a rifleman.
+const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
 const HAMMER_LOOKS: Array = [
 	{"body": "rifle", "height": 1.86, "build": 1.00, "tint": Color(1.0, 1.0, 1.0)},
 	{"body": "pistol", "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
@@ -110,7 +65,7 @@ const HAMMER_LOOKS: Array = [
 ]
 const ARCHER_DRAW := 1.3                     # the visible draw is the warning: step aside and the arrow misses
 const ARCHER_RELOAD := 4.6
-const ARROW_HIT_CHANCE := 0.3                # even a man standing still is not hit by every arrow: he stands on an overlook to shoot, this has to be survivable
+const ARROW_HIT_CHANCE := 0.3
 const ARROW_SPEED := 34.0
 const ARROW_HIT_RADIUS := 1.0                # the arrow goes where he stood when it was loosed
 const MAN_TELL := 1.1                        # a raft man's raised revolver and glint
@@ -121,17 +76,12 @@ const SHOOTERS_AT_ONCE := 1                  # one gun on him at a time: he can 
 ## G10: guns allowed on him at once, by gate (index 0 = before the run, then gates 0, 1, 2). Gate 1 matches F10's single gun.
 const SHOOTERS_BY_GATE: Array = [1, 1, 2, 3]
 const RAFT_SPEED := 2.6
-## A raft is a thing in the world, not scenery (ep2-world-common-sense, founder 2026-11-05: "bullets do nothing to the raft"). Its logs
-## take hits like a creature takes wounds (Ep2CreatureHealth): each hit splinters and scars the timber; at half it lists and rides low
-## with an end log working loose; at none the lashings go, the logs drift apart and whoever is still aboard goes into the river. Six
-## hits (the Sharps counts two) is more than its two men take, so shooting the men stays the better answer, and a missed man that hits
-## the raft still counts for something.
 const RAFT_HP := 6
 const RAFT_BOX := AABB(Vector3(-1.25, -0.2, -2.2), Vector3(2.5, 0.42, 4.4))   # the five lashed logs, raft frame
 const WATER_Y := 0.32                        # the water's surface over the river line (the RiverWater ribbon's lift)
 const RIVER_AUDIO := "res://src/episode2/extras/audio/river/"   # tools/ep2_audio/synth_river_hits.py (streamed)
 const RAFT_DRAIN := 0.45                     # a raft's hook on the crate counts this many bears aboard while his men live
-const BOARD_TIME := 9.0                      # bear-seconds aboard that tip the crate (up from 5 with the bigger waves: more bears, the same seconds to answer)
+const BOARD_TIME := 9.0
 const BEAR_HEIGHT := 2.2
 const SWIM_SPEED := 1.6
 const BANK_SPEED := 3.6
@@ -144,8 +94,6 @@ const FLAG_SIZE := Vector2(1.8, 1.2)         # F10: the GM logo flag on the Ship
 const FLAG_POLE := 3.2
 const DOCK_DECK := Vector3(-13, 1.2, 262)
 const UTAH_LINE := "river_utah_dock"
-## RICH COLLECTS THE SHIPMENT (founder 2026-11-15). Offsets from DOCK_DECK. He walks out of the warehouse doorway when gate 3 begins, stands where the
-## ridge is in view (he witnesses the end of the shoot), and once the crane has set the crate down he lifts it and carries it back through the doorway.
 const RICH_LINE := "I'll take it from here, Lil Blunt. Fine shooting up there."
 const RICH_START := Vector3(-9.0, 0.0, -0.6)
 const RICH_WATCH := Vector3(-0.75, 0.0, 1.05)    # F10: beside Utah at the crane, the two of them waiting together (was across the deck)
@@ -154,11 +102,6 @@ const RICH_SPEED := 1.25
 const RICH_LIFT_S := 0.9
 const RICH_CARRY_UP := 0.34
 const RICH_COLLECT_MAX := 46.0               # the dock beat never waits longer than this for the two of them
-## RICH AND UTAH FETCH THE SHIPMENT TOGETHER (founder 2026-11-22: "We need both Rich and Utah to fetch the shipment"). Utah works the crane:
-## the hook runs out to the boom's end and down until it TOUCHES the crate's ring (nothing moves before), lifts it out of the water, trolleys
-## in along the boom and sets it on the landing pad; the crate rides the hook's grip frame the whole way. Then both men walk to its two ends,
-## close a hand on each end's handle (arm IK) and only when both hands are measured on it do they lift it and carry it between them,
-## walking, through the warehouse door. Deck-local offsets (from DOCK_DECK).
 const HOOK_TIP := Vector3(8.4, 5.78, 0.0)     # the boom's end (the sheave): where the hook comes down over the water
 const HOOK_REST_Y := 3.35                    # the hook's height over the deck at rest
 const HOOK_PAD := Vector3(4.8, 0.10, 0.0)    # the landing pad under the boom
@@ -171,16 +114,10 @@ const HAND_CONTACT := 0.07                   # a hand is ON its handle within th
 const CARRY_ANGLE := -0.46                  # stagger their shoulders so both carriers read from the overlook
 const UTAH_CRANE_SPEED := 1.6
 const UTAH_CRANE := Vector3(0.5, 0.0, 1.8)   # where he stands to work the crane
-## THE DOCK BEAT, COHERENT (founder 2026-12-06 F10: "Rich and Utah both on the dock, waiting together from the start ... each faces the
-## shipment ... they carry it together, two hands each ... THEN they say their lines ... Rich's walk isn't spastic"). They come out of
-## the warehouse together when the last gate begins and wait side by side at the crane, watching the Shipment come down. Set on the pad
-## with its long side along the way to the door, it is carried the way two men carry a long crate: Rich at the front end, Utah at the
-## back, both facing the door, each with BOTH hands on his end's bail bar (the palms on it, measured). At the door it goes inside; then
-## they turn to Lil Blunt and speak: Rich, then Utah.
 const CARRY_GAP := 0.24                      # from a carrier's centre to his end's bail bar, along the way
 const GRIP_ACROSS := 0.19                    # each hand from the middle of the bar
 const BAR_HALF := 0.27                       # the bail bar's half length (hands inside it)
-const PALM_CONTACT := 0.02                   # a palm is ON the bar within this (the spatial-fit bar, founder F10)
+const PALM_CONTACT := 0.02
 const LINE_GAP := 0.45                       # between Rich's line and Utah's
 var _river_pts := PackedVector3Array()
 var _river_arc := PackedFloat32Array()
@@ -249,8 +186,6 @@ var _palm_local: Dictionary = {}               # "<who>:<side>" -> the palm's ce
 var palm_worst: float = 0.0                    # evidence (tests): the worst palm-to-bar gap carried, metres
 var palm_on_at_lift: float = INF
 var line_after_carry: bool = false             # (F10, superseded by G4) Rich spoke only after the crate went in
-## G4 (FIX THE SHIT 2, founder 2026-12-09: "Rich and Utah start speaking as soon as they hold the Shipment"): the lines' clock starts on the
-## frame every palm is on its bar. Rich speaks then, Utah LINE_GAP after Rich's line; neither waits for the door, the let-go or the turn.
 var _voice_t: float = -1.0
 var voice_contact_at: float = -1.0              # evidence: the dock clock when both men's palms were on the bars
 var voice_rich_at: float = -1.0                 # ...when Rich's first word began
@@ -264,10 +199,6 @@ var _dock_view: bool = false
 var _blocked_reason: String = ""
 var _water_loop: AudioStreamPlayer
 var _rng := RandomNumberGenerator.new()
-## The headless gates drive the bears and the crate on their own; the far-bank archers' and raft men's fire has its own test.
-## J10: the river's blocks (dictionaries: kind, s, stop_s, hp, max_hp, root, parts [[node, rest transform]], cracks, foam, broken,
-## break_t, hits), the per-second attack record (bears on or swimming at the Shipment, hooked rafts, every arrow and round loosed at
-## him, every swipe), and the moments each gate began (gate, crate s, where he stood): the gate reads all three.
 var _obstacles: Array = []
 var attack_log: PackedInt32Array = PackedInt32Array()
 var _attacks_now: int = 0
@@ -288,13 +219,11 @@ var _ridge_sections: Array = []              # [centre, mitred offset toward the
 var _rock_mesh: Mesh                         # the Tripo sandstone (Ep2Extras.RIVER_ROCK), loaded once
 var _rock_mat: StandardMaterial3D
 
-
 func _init() -> void:
 	title_card = "DAY-88 RIVER"
 	viewmodel_exposure = 0.85
 	camera_min = Vector3(-300, -5, -420)
 	camera_max = Vector3(260, 150, 460)
-
 
 func _chamber_id() -> String: return "river_cover"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
@@ -302,7 +231,6 @@ func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() 
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_marker, _build_dock,
 	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut]     # G10: the ridge Sharps paid off-frame
-
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
 
@@ -331,19 +259,16 @@ func _light() -> void:
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = RIDGE_SHADOW_DISTANCE
 
-
 func _mat(color: Color, roughness: float = 0.9) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.roughness = roughness
 	return m
 
-
 ## A photo-scanned set (Ep2Pbr) in `color`, or the flat colour while the streamed pack is not mounted.
 func _pbr(set_id: String, color: Color, tile_m: float, roughness: float = 0.9) -> StandardMaterial3D:
 	var m: StandardMaterial3D = Ep2Pbr.make(set_id, color, tile_m) if Ep2Pbr.available() else null
 	return m if m != null else _mat(color, roughness)
-
 
 ## The Tripo sandstone (one 1 m piece, shared by the overlooks, the cliff, the banks, the rapids and the cairn). False before the pack mounts.
 func _rock_ready() -> bool:
@@ -359,7 +284,6 @@ func _rock_ready() -> bool:
 	_rock_mat.vertex_color_use_as_albedo = true         # each placement's own tone (a MultiMesh instance colour)
 	scene.free()
 	return true
-
 
 ## One sandstone at `at` (its base; sink it yourself), `size` metres. Nothing before the pack mounts.
 func _rock(parent: Node3D, at: Vector3, size: Vector3, yaw: float, label: String, tone: Color = Color.WHITE) -> MeshInstance3D:
@@ -379,12 +303,10 @@ func _rock(parent: Node3D, at: Vector3, size: Vector3, yaw: float, label: String
 	_solid_rock(Ep2ShotLine.relative(mi, self), label)
 	return mi
 
-
 ## G10 shot truth: a sandstone stops a round - the ellipsoid inside its mesh's box (a rounded rock does not fill its corners).
 func _solid_rock(xf: Transform3D, label: String) -> void:
 	var box: AABB = _rock_mesh.get_aabb()
 	shot_line.add_ellipsoid(xf * Transform3D(Basis.from_scale(box.size * 0.5 * 0.9), box.get_center()), 1.0, label)
-
 
 ## Many sandstones in one draw: [position (base), size, yaw] each, a gentle tone spread so no two read alike.
 func _rocks(parent: Node3D, placements: Array, label: String) -> void:
@@ -414,7 +336,6 @@ func _rocks(parent: Node3D, placements: Array, label: String) -> void:
 	for i in xfs.size():
 		_solid_rock(frame * (xfs[i] as Transform3D), "%s%d" % [label, i])
 
-
 ## Ground everywhere (the banks), a long reach of the river valley.
 func _build_land() -> void:
 	var plane := MeshInstance3D.new()
@@ -441,7 +362,6 @@ func _build_land() -> void:
 	_build_treeline(at)
 	_build_railway()
 
-
 ## The lake's own firs, once the streamed kit is here; cones hold their places until then.
 func _build_treeline(at: Array) -> void:
 	if Ep2Extras.has(Ep2LakeLandscape.KIT):
@@ -459,7 +379,6 @@ func _build_treeline(at: Array) -> void:
 	var leaf_mat := _mat(Color(0.16, 0.30, 0.17))
 	for i in at.size():
 		_pine(at[i], 7.0 + float(i % 4), trunk_mat, leaf_mat)
-
 
 func _pine(at: Vector3, h: float, trunk_mat: Material, leaf_mat: Material) -> void:
 	var t := MeshInstance3D.new()
@@ -481,8 +400,6 @@ func _pine(at: Vector3, h: float, trunk_mat: Material, leaf_mat: Material) -> vo
 	c.position = at + Vector3(0, h * 0.6, 0)
 	_visuals.add_child(c)
 
-
-## The founder's map made real: past the dock the river swings right and the railway comes in alongside it, far down the valley.
 func _build_railway() -> void:
 	var rail: Array = [Vector2(36, 300), Vector2(-4, 372), Vector2(-64, 414), Vector2(-150, 436), Vector2(-260, 444)]
 	var pts: PackedVector3Array = Ep2LakeRoad.smooth(rail, 3.0)
@@ -500,14 +417,12 @@ func _build_railway() -> void:
 		_box(Vector3(0.16, 5.0, 0.16), pts[i] + Vector3(4.0, 2.6, 0), tie)
 		_box(Vector3(1.3, 0.1, 0.1), pts[i] + Vector3(4.0, 4.8, 0), tie)
 
-
 func _offset_line(pts: PackedVector3Array, side: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for i in pts.size():
 		var d: Vector3 = (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		out.append(pts[i] + Vector3(d.z, 0, -d.x) * side)
 	return out
-
 
 ## The river: a riverbed ribbon, the water over it, white water at the bend.
 func _build_river() -> void:
@@ -558,7 +473,6 @@ func _build_river() -> void:
 		_visuals.add_child(rock)
 	_rocks(_visuals, rapids, "RapidsRocks")
 	_build_obstacles()                                     # J10: the boulders and the log jam the crate fetches up against
-
 
 ## The banks, as the sniper sees them along the three gates: a dark wet line where the water meets the ground, a dry stony bank above
 ## it, both falling away under the valley grass so there is no edge. Only past the lake's own ground (that part is the lake's outflow).
@@ -631,11 +545,6 @@ func _build_banks() -> void:
 			scatter.append([at, Vector3(k * 1.2, k, k), float(i) * 2.3 + float(s0)])
 	_rocks(_visuals, scatter, "BankRocks")
 
-
-## The ridge: the walkable path at the path's heights, the layered cliff down to the river and the grassy back slope. One continuous skin
-## (founder 2026-11-06: "texturing on the level going up the ridge looks very cheap"; "no sellotape ridges"): at every path point a
-## mitred cross-section, so neighbouring segments share their edges instead of overlapping at the bends, sampled every RIDGE_STEP metres.
-## Three surfaces: the worn trail he walks, the grassy shoulder and back slope, and the cliff in ledges with a wandering face.
 func _build_ridge() -> void:
 	_ridge_arc.resize(RIDGE_POINTS.size())
 	var total: float = 0.0
@@ -701,7 +610,7 @@ func _build_ridge() -> void:
 	node.name = "Ridge"
 	_visuals.add_child(node)
 	var mats: Array = [Ep2LakeShorePath.road_material(Vector3.ZERO, false), _ridge_grass(), Ep2Pbr.natural("cliff_layered", 7.0, 1.3)]
-	node.set_surface_override_material(0, mats[0])     # F8: the SAME road as the lake's shore trail (gravel, or the lake's earth), never the green plain set
+	node.set_surface_override_material(0, mats[0])
 	for i in range(1, 3):
 		var m: StandardMaterial3D = mats[i]
 		if m == null:
@@ -713,10 +622,6 @@ func _build_ridge() -> void:
 			m.metallic_specular = 0.08
 		node.set_surface_override_material(i, m)
 
-
-## J9 (founder 2026-12-14, "the dead ... must be level with the ground"): the ridge skin's own height under `p` (this room's frame), read off
-## the same triangles _build_ridge draws - the road, the back shoulder and the cliff down to the bank - so a body that falls on the lip
-## lies on the lip and one that would hang over the cliff is found out. NAN off the ridge skin. The 4 m cell index is built on first use.
 var _ridge_rows: Array = []
 var _ridge_cells: Dictionary = {}
 const RIDGE_CELL := 4.0
@@ -744,11 +649,9 @@ func ground_at(p: Vector3) -> float:
 			best = (hit as Vector3).y
 	return best
 
-
 ## The scanned grass-and-rock ground in the lake's green (left in its own colour it reads as straw on a big sunlit slope).
 func _ridge_grass() -> StandardMaterial3D:
 	return Ep2Pbr.make("slope_grass", Color(0.33, 0.42, 0.21), 5.0) if Ep2Pbr.available() else null
-
 
 ## The plain set (the streamed pack not mounted yet): the lake's own ground over the vertex colours, as before.
 func _plain_ridge_mat() -> StandardMaterial3D:
@@ -762,7 +665,6 @@ func _plain_ridge_mat() -> StandardMaterial3D:
 		m.uv1_scale = Vector3(0.24, 0.24, 0.24)
 		m.albedo_color = Color(1.9, 1.9, 1.9)
 	return m
-
 
 ## [centre, mitred offset toward the river, arc length] every RIDGE_STEP along the path, then the ridge's end: a slope down to the bank,
 ## so nothing stands between the last overlook and Utah's dock.
@@ -793,12 +695,10 @@ func _ridge_cross_sections() -> Array:
 	out.append([end, mitre[-1], _ridge_arc[-1] + 12.0])
 	return out
 
-
 func _ridge_v(c: Vector3, r: Vector3, off: float, y: float) -> Vector3:
 	var v: Vector3 = c + r * off
 	v.y = y
 	return v
-
 
 ## Each overlook: a timber stand on the lip, a sandbag flank on the upstream side (never in the view down), a sandstone landmark on the
 ## back shoulder and a stake behind him. The plain set keeps the flat rock and the stake.
@@ -828,24 +728,16 @@ func _build_overlooks() -> void:
 		_box(Vector3(0.12, 1.3, 0.12), o + back * 1.4 - fwd * 1.5 + Vector3(0, 0.65, 0), _pbr("wood_dark", Color(0.42, 0.28, 0.16), 0.9), root)
 		_rock(root, c + back * (RIDGE_HALF + 2.2) - fwd * 0.6 + Vector3(0, -0.55, 0), Vector3(2.4, 1.7, 2.1), yaw + 0.7 * float(i), "OverlookRock%d" % i)
 
-
-## THE RIDGE BARRACKS (founder 2026-11-22: "totally trash and do not work. It needs to be clear how to use them and they need to be large
-## enough to make sense"). Each overlook gets a real breastwork built here (no stream needed): a man-height wall of sandbag rows on a timber
-## sill along the cliff lip, two short wings, four posts and a plank roof, the back open to the path. The wings stop him and the bears
-## (_collide), the wall stops arrows and bullets whose line to his eye passes through it (_wall_blocks), a yellow chalk frame on the boards
-## marks where to stand, and the HUD says TAKE COVER [C] while he is inside. Local frame per barrack: x along the path, z from the path's
-## centre toward the river (the lip is at RIDGE_HALF), y up from the path.
 const BARRACK_X := 1.9                       # half the wall's length along the path
 const BARRACK_FRONT := Vector2(3.05, 3.35)   # the front wall's z span (just past the path's edge: he stands right against it)
 const BARRACK_WING := Vector2(1.55, 3.45)    # the wings' z span (the path keeps 4.5 m clear behind them)
 const BARRACK_WING_T := 0.32                 # wing thickness (x)
-const BARRACK_H := 0.95                      # front wall top: chest high, so standing he fires over it and still sees the river below; ducked
+const BARRACK_H := 0.95
 											 # (eye 0.82) the bags are over his head. A taller front would hide the water from him too.
 const BARRACK_WING_H := 1.4                  # the wings shoulder high: they do not face the river
 const BARRACK_ROOF := 2.45
 var _barracks: Array = []                    # [centre, fwd, river] per overlook
 var blocked_shots: int = 0                   # evidence: hits the wall took for him
-
 
 func _build_barrack(i: int, c: Vector3, fwd: Vector3, river: Vector3, root: Node3D) -> void:
 	_barracks.append([c, fwd, river])
@@ -909,12 +801,10 @@ func _build_barrack(i: int, c: Vector3, fwd: Vector3, river: Vector3, root: Node
 	for side in [-1.0, 1.0]:
 		put.call(Vector3(0.06, 0.02, zi.y - zi.x), L.call(side * BARRACK_X * 0.8, 0.13, (zi.x + zi.y) * 0.5), chalk, "CoverMark")
 
-
 ## A point in barrack `b`'s local frame (x along the path, y up, z toward the river from the path's centre).
 func _barrack_local(b: Array, p: Vector3) -> Vector3:
 	var d: Vector3 = p - (b[0] as Vector3)
 	return Vector3(d.dot(b[1]), d.y, d.dot(b[2]))
-
 
 ## Inside the stand area of a barrack (behind its wall, between its wings): the only place cover works.
 func in_barrack() -> bool:
@@ -923,7 +813,6 @@ func in_barrack() -> bool:
 		if absf(l.x) < BARRACK_X and l.z > BARRACK_WING.x and absf(l.y) < 1.6:
 			return true
 	return false
-
 
 ## True when the straight line from `from` to `to` passes through a barrack's front wall or a wing (below its top).
 func _wall_blocks(from: Vector3, to: Vector3) -> bool:
@@ -937,7 +826,6 @@ func _wall_blocks(from: Vector3, to: Vector3) -> bool:
 			if (box as AABB).intersects_segment(a, e):
 				return true
 	return false
-
 
 ## His wings are solid: a body inside one is pushed out the short way (along the path, or back toward its centre).
 func _barrack_push(p: Vector3) -> Vector3:
@@ -957,7 +845,6 @@ func _barrack_push(p: Vector3) -> Vector3:
 					l.z = out_z
 				return (b[0] as Vector3) + (b[1] as Vector3) * l.x + (b[2] as Vector3) * l.z + Vector3(0, l.y, 0)
 	return p
-
 
 ## The ridge reads as a built way, not scaffolding: a post-and-rope rail along the drop, trail stakes on the back of the path, a plank
 ## step-down at each ledge and a crate of rounds on every overlook.
@@ -994,7 +881,6 @@ func _dress_ridge() -> void:
 	for i in OVERLOOKS.size():
 		var box := _box(Vector3(0.9, 0.55, 0.6), OVERLOOKS[i] + Vector3(-3.0, 0.28, 1.6), plank, root)
 		box.name = "AmmoBox%d" % i
-	# founder 2026-11-22 ("the signposts on the ridge ... the words are floating in mid air"): this one was a label in the air beside a post.
 	Ep2Signpost.standard(root, "RIDGE TRAIL  >", (RIDGE_POINTS[1] as Vector3) + Vector3(-3.2, 0.0, 0.0), PI, 1.9, post, 1.8, 0.5, 2.1,
 		Color(0.97, 0.86, 0.60))
 	# sandstone shoulders breaking the lower cliff, set into the face (half buried) and never under an overlook's view down
@@ -1010,23 +896,19 @@ func _dress_ridge() -> void:
 		cliff.append([at, Vector3(size * 1.1, size * 0.9, size), float(i) * 1.7])
 	_rocks(root, cliff, "CliffRocks")
 
-
 func _near_overlook(p: Vector3) -> bool:
 	for o in OVERLOOKS:
 		if _flat(p).distance_to(_flat(o)) < 7.0:
 			return true
 	return false
 
-
 func _flat(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
-
 
 func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	for v in [a, b, c, a, c, d]:
 		st.set_color(col)
 		st.add_vertex(v)
-
 
 ## The DAY-88 marker: a cairn of river stones, a painted post and its plank - Western readable, not a billboard.
 func _build_marker() -> void:
@@ -1072,11 +954,6 @@ func _build_marker() -> void:
 	root.add_child(plank)
 	Ep2Signpost.board(plank, Vector3(1.9, 0.8, 0.2), Vector3(0.0, 2.2, 0.0), wood, "DAY 88\nRIVER RUN", Color(0.97, 0.86, 0.60))
 
-
-## THE RECEIVING END (founder 2026-11-06: "the facility the shipment goes to ... must look like a dock", "not grey boxes"): the lower
-## dock on the west bank in boards on stringers and braced piles with a waterline stain, iron cleats and rope, a landing pad under the
-## timber-and-iron crane, and Rich & Utah's receiving warehouse (Tripo) on a stone footing - Utah walks out of its doors to take the crate.
-## The deck top, the crane's rope and Utah's walk are where they always were. Before the streamed pack mounts: the plain dock below.
 const WAREHOUSE_AT := Vector3(-10.8, -0.05, 2.3)     # from DOCK_DECK: its ramp meets the deck, its doorway frames Utah's start
 func _build_dock() -> void:
 	if not Ep2Pbr.available():
@@ -1178,8 +1055,6 @@ func _build_dock() -> void:
 		sign_at = DOCK_DECK + Vector3(-6.42, 2.65, RICH_DOOR.z)
 	_wall_sign(root, "DAY-88 DOCK", sign_at + Vector3(-0.06, 0, 0), Vector2(2.5, 0.62), sign_board)
 
-
-## A board on a wall facing +X with its words painted on it (Ep2Signpost; founder 2026-11-22: no words in mid air).
 func _wall_sign(root: Node3D, words: String, at: Vector3, size: Vector2, wood: Material) -> void:
 	var holder := Node3D.new()
 	holder.name = "WallSign_" + words.replace(" ", "_")
@@ -1187,7 +1062,6 @@ func _wall_sign(root: Node3D, words: String, at: Vector3, size: Vector2, wood: M
 	holder.rotation.y = PI * 0.5                            # the board's +Z face looks down +X, out over the dock
 	root.add_child(holder)
 	Ep2Signpost.board(holder, Vector3(size.x, size.y, 0.08), Vector3.ZERO, wood, words, Color(0.97, 0.86, 0.60), false)
-
 
 ## The plain dock (the streamed pack not mounted): deck, piles, a shed, and the A-frame crane that lifts the crate out.
 func _build_dock_plain() -> void:
@@ -1213,7 +1087,6 @@ func _build_dock_plain() -> void:
 	_box(Vector3(2.2, HOOK_PAD.y, 2.0), DOCK_DECK + Vector3(HOOK_PAD.x, HOOK_PAD.y / 2.0, 0), dark, root)
 	_wall_sign(root, "DAY-88 DOCK", DOCK_DECK + Vector3(-6.42, 2.65, RICH_DOOR.z), Vector2(2.6, 0.6), wood)
 
-
 func _build_open_shed(root: Node3D, boards: Material, frame: Material) -> void:
 	var at: Vector3 = DOCK_DECK + Vector3(-9.0, 0.0, RICH_DOOR.z)
 	_box(Vector3(6.0, 0.22, 4.4), at + Vector3(0.50, -0.11, 0), boards, root)
@@ -1223,7 +1096,6 @@ func _build_open_shed(root: Node3D, boards: Material, frame: Material) -> void:
 	for side in [-1.0, 1.0]:
 		_box(Vector3(5.0, 3.2, 0.16), at + Vector3(0, 1.60, side * 2.0), boards, root)
 		_box(Vector3(0.22, 2.25, 0.52), at + Vector3(2.45, 1.125, side * 1.84), boards, root)
-
 
 func _build_crane_hook(root: Node3D, metal: Material) -> void:
 	_crane_hook = Node3D.new()
@@ -1242,7 +1114,6 @@ func _build_crane_hook(root: Node3D, metal: Material) -> void:
 	_hook_at = DOCK_DECK + Vector3(HOOK_TIP.x, HOOK_REST_Y, HOOK_TIP.z)
 	_sync_crane()
 
-
 ## The lake's crate is reused on a continuous handoff. A section restore uses the same mesh.
 func _build_crate(staged: Node3D = null) -> void:
 	if _crate != null or not armory.river_gear or not armory.day88_outflow_started:
@@ -1253,8 +1124,6 @@ func _build_crate(staged: Node3D = null) -> void:
 		_crate.reparent(_visuals, false)
 	else:
 		_visuals.add_child(_crate)
-	# the GM logo flag on a pole lashed to it (founder 2026-12-06 F10, was a plain red pennant): his package reads from the ridge at a
-	# glance, and the logo through the Sharps scope
 	var pole := _box(Vector3(0.07, FLAG_POLE, 0.07), Vector3(0, 0.6 + FLAG_POLE * 0.5, 0), _mat(Color(0.35, 0.24, 0.14)), _crate)
 	pole.name = "PennantPole"
 	var flag: MeshInstance3D = Ep2GmFlag.build(FLAG_SIZE.x, FLAG_SIZE.y)
@@ -1264,7 +1133,6 @@ func _build_crate(staged: Node3D = null) -> void:
 	_crate.add_child(flag)
 	_crate_s = river_s_of(LAUNCH_POINT)
 	_place_crate(0.0)
-
 
 ## Utah, at the lower dock only (never at Logan's Lake). Hidden until the dock approach is clear. Rich is built beside him (_build_rich).
 func _build_utah(allow_streamed: bool = true) -> void:
@@ -1279,11 +1147,10 @@ func _build_utah(allow_streamed: bool = true) -> void:
 	# Match the Armory’s planted gait: the raw walk clip jerks the left arm around frame 43.
 	if path == Ep2Extras.UTAH:
 		Ep2GroundedWalk.install(_utah)
-	_utah.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
+	_utah.max_turn_deg_s = 240.0
 	_utah.use_height = true                           # on the deck's boards, like Rich (never settled 1.2 m under them)
 	_utah.place(DOCK_DECK + Vector3(-9, 0, 3.2))
 	_utah.visible = false
-
 
 func _build_rich(allow_streamed: bool = true) -> void:
 	_rich = Ep2TownFolk.new()
@@ -1292,17 +1159,14 @@ func _build_rich(allow_streamed: bool = true) -> void:
 	_visuals.add_child(_rich)
 	var has_v2: bool = allow_streamed and Ep2Extras.has(Ep2Extras.RICH)
 	_rich.setup(Ep2Extras.RICH if has_v2 else GoldTownChamber.RICH_MODEL, GoldTownChamber.RICH2_HEIGHT if has_v2 else GoldTownChamber.RICH_HEIGHT, Color(0.30, 0.20, 0.13))
-	# he walks on the dock's deck (DOCK_DECK.y), not on the ground under it: a plain `position` let his step() settle him to y 0, 1.2 m into the
-	# boards with the crate he carried (touch-ups 2026-11-16)
 	_rich.clip_blend = 0.45
 	_rich.walk_clip_speed = 1.4
 	if has_v2:
 		Ep2GroundedWalk.install(_rich)
-	_rich.max_turn_deg_s = 240.0                    # F10: 8 deg a frame at 30 fps, never a whip round on the dock
+	_rich.max_turn_deg_s = 240.0
 	_rich.use_height = true
 	_rich.place(DOCK_DECK + RICH_START)
 	_rich.visible = false
-
 
 ## A cold Continue can prebuild the dock before the extras pack mounts.
 ## Refresh only hidden fallback actors; never replace anyone once they have walked out.
@@ -1318,7 +1182,6 @@ func _refresh_hidden_dock_cast() -> void:
 		_utah.queue_free()
 		_build_utah()
 
-
 ## Gate 3 begins: Rich comes out of the warehouse to watch the last stretch.
 func _rich_to_dock() -> void:
 	if _rich == null or _rich_state != "":
@@ -1329,7 +1192,6 @@ func _rich_to_dock() -> void:
 	_rich.play_clip(_rich.walk_clip)
 	_utah_out()                                       # F10: the two of them come out together
 
-
 ## Utah walks out with Rich (once): to the crane, where they wait side by side.
 func _utah_out() -> void:
 	if _utah == null or _utah.visible:
@@ -1338,7 +1200,6 @@ func _utah_out() -> void:
 	_utah_t = 0.0
 	_utah_state = "arrive"
 	_utah.play_clip(_utah.walk_clip)
-
 
 func _tick_rich(delta: float) -> void:
 	if _rich == null or _rich_state in ["", "gone"]:
@@ -1363,7 +1224,6 @@ func _tick_rich(delta: float) -> void:
 			_tick_lines(delta)
 	_rich.step(delta)
 
-
 func _rich_says() -> void:
 	if _hud == null:
 		return
@@ -1372,24 +1232,17 @@ func _rich_says() -> void:
 	if id != "":
 		_speak(id)
 
-
 ## Where the Shipment is right now (on the water, on the hook, on the pad): what Rich and Utah watch.
 func _shipment_at() -> Vector3:
 	if _crate != null and _crate.is_inside_tree() and _crate.visible:
 		return _crate.global_position
 	return DOCK_DECK + HOOK_TIP
 
-
 func is_rich_collecting() -> bool: return _rich_state in ["to_crate", "lift", "carry"]
 func rich_state() -> String: return _rich_state
 func crate_collected() -> bool: return _rich_state == "gone"
 func get_rich() -> Ep2TownFolk: return _rich
 
-
-## LOGAN'S LAKE STAYS BEHIND HIM. Called in the frame the session swaps the rooms: the lake's own terrain, water, trees, camp and Logan move
-## here at LAKE_OFFSET, with its light, so the frame after [E] is the frame before it and the lake is really at his back on the climb.
-## Walked back up from the lake after day-88 (one world): the LIVE lake stands behind the ridge - its horse, its Logan - not the
-## copy kept from the first climb. Handed back by `return_lake` when he walks down again.
 func lend_lake(lake: Node3D) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root == null:
@@ -1407,14 +1260,12 @@ func lend_lake(lake: Node3D) -> void:
 		horse.reparent(visuals, false)
 		_lent_horse = horse
 
-
 ## The lake's shore road as seen on past the overlook (Ep2LakeShorePath "ShoreTrailAhead") lies on the lake's own hills: behind the
 ## ridge it would run under the ridge's road, so it is hidden while the lake stands here and shown again when it goes home.
 func _ahead_road(visuals: Node, on: bool) -> void:
 	var ahead: Node3D = visuals.find_child("ShoreTrailAhead", false, false) as Node3D
 	if ahead != null:
 		ahead.visible = on
-
 
 func return_lake() -> void:
 	if not is_instance_valid(_lent_from):
@@ -1429,12 +1280,6 @@ func return_lake() -> void:
 	_lent_from = null
 	_lent_horse = null
 
-
-## THE LAKE AS SEEN FROM HERE, DONE BEFORE HE GETS HERE (founder 2026-12-10: "is the path going up to the ridge not just appearing randomly
-## anymore ... already in the scene without the scene glitching into reality?"). The lake's own hills stop at LAKE_CLIP_Z, its trees past
-## that line are put away, its stand-in road past the overlook is hidden and the closing slope stands at the cut - all on the LAKE's visuals,
-## in lake axes, from the moment this room is built behind it (LogansLakeChamber.preview_ridge), so the swap changes none of it.
-## Idempotent: adopt_lake / lend_lake call it again.
 func prepare_lake_preview(visuals: Node3D) -> void:
 	var ground: MeshInstance3D = visuals.get_node_or_null("ShoreAndMountain") as MeshInstance3D
 	if ground != null and ground.material_override is ShaderMaterial:
@@ -1446,7 +1291,6 @@ func prepare_lake_preview(visuals: Node3D) -> void:
 	_trim_lake_flora(visuals)
 	_close_lake_hills(visuals)
 
-
 ## The lake's copy of this room (LogansLakeChamber.preview_ridge, "RidgeAhead") goes the frame the lake's visuals come here: this room's
 ## own visuals stand where the copy stood, so nothing on screen changes.
 func drop_lake_preview(visuals: Node3D) -> void:
@@ -1455,7 +1299,6 @@ func drop_lake_preview(visuals: Node3D) -> void:
 		visuals.remove_child(copy)
 		copy.free()
 
-
 ## The held gun's own key light and no world shadows on it, as at the lake, on the trail and on the auction road.
 func _gun_light() -> void:
 	if _vm == null:
@@ -1463,10 +1306,8 @@ func _gun_light() -> void:
 	_vm.set_world_shadows(false)
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 
-
 ## The climb's objective, the same words on both sides of the lake -> ridge swap (it changed ON the swap frame: one more tell of the seam).
 const CLIMB_OBJECTIVE := "Climb to the ridge: follow the river to the DAY-88 marker."
-
 
 func adopt_lake(lake: LogansLakeChamber) -> void:
 	var visuals: Node3D = lake.get("_visuals")
@@ -1491,9 +1332,6 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 	_sun.light_color = sun.light_color
 	_sun.light_energy = sun.light_energy
 	_sun.shadow_enabled = sun.shadow_enabled
-	# ... and its SHADOWS exactly (founder 2026-12-10 "glitching into reality", tools/ep2_shots/ridge_swap_film): the lake draws them out to
-	# 90 m, this room to 160 m, so on the swap frame every near shadow was redrawn at another resolution and the ground at his feet
-	# changed. The ridge's own reach comes back gradually while he walks on (RIDGE_SHADOW_EASE_S).
 	_sun.directional_shadow_max_distance = sun.directional_shadow_max_distance
 	_sun.directional_shadow_mode = sun.directional_shadow_mode
 	_sun.directional_shadow_split_1 = sun.directional_shadow_split_1
@@ -1511,10 +1349,7 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 	# lake's copy of this room goes: the real one stands exactly where the copy stood
 	prepare_lake_preview(visuals)
 	drop_lake_preview(visuals)
-	# the held gun keeps the lake's key light (founder 2026-12-10 "glitching into reality": without it the gun turned dark navy on the
-	# swap frame, measured with tools/ep2_shots/ridge_swap_film)
 	_gun_light()
-	# a lake line still on screen goes on over the climb for the rest of its time: the walk never waited for it (founder 2026-11-07)
 	var box: Control = lake.get("_dialogue_panel")
 	var left: float = float(lake.get("_talk_t"))
 	if box != null and box.visible and left > 0.0 and _hud_layer != null:
@@ -1525,7 +1360,6 @@ func adopt_lake(lake: LogansLakeChamber) -> void:
 	if _valley != null:
 		_valley.position.z = LAKE_OFFSET.z + LAKE_CLIP_Z + 1200.0 - 2.0
 
-
 func _trim_lake_flora(visuals: Node3D) -> void:
 	for node in visuals.find_children("*", "MultiMeshInstance3D", true, false):
 		var mm: MultiMesh = (node as MultiMeshInstance3D).multimesh
@@ -1535,7 +1369,6 @@ func _trim_lake_flora(visuals: Node3D) -> void:
 			var xf: Transform3D = mm.get_instance_transform(i)
 			if xf.origin.z > LAKE_CLIP_Z:
 				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ZERO), xf.origin))
-
 
 ## The cut face where the lake's terrain stops, as a slope of the same ground down to the valley floor.
 func _close_lake_hills(parent: Node3D) -> void:
@@ -1565,7 +1398,6 @@ func _close_lake_hills(parent: Node3D) -> void:
 	mesh.material_override = m
 	parent.add_child(mesh)
 
-
 # --- geometry helpers --------------------------------------------------------------------------------------------------------
 
 func river_point(s: float) -> Vector3:
@@ -1578,16 +1410,13 @@ func river_point(s: float) -> Vector3:
 	var seg: float = maxf(_river_arc[i] - _river_arc[i - 1], 0.0001)
 	return _river_pts[i - 1].lerp(_river_pts[i], clampf((d - _river_arc[i - 1]) / seg, 0.0, 1.0))
 
-
 func river_dir(s: float) -> Vector3:
 	var d: Vector3 = river_point(s + 1.0) - river_point(s - 1.0)
 	return d.normalized() if d.length_squared() > 0.0001 else Vector3(0, 0, 1)
 
-
 func river_right(s: float) -> Vector3:
 	var d: Vector3 = river_dir(s)
 	return Vector3(-d.z, 0, d.x)
-
 
 func river_s_of(p: Vector2) -> float:
 	var best: float = INF
@@ -1599,7 +1428,6 @@ func river_s_of(p: Vector2) -> float:
 			at = _river_arc[i]
 	return at
 
-
 func _river_x(z: float) -> float:
 	for i in RIVER_POINTS.size() - 1:
 		var a: Vector2 = RIVER_POINTS[i]
@@ -1607,7 +1435,6 @@ func _river_x(z: float) -> float:
 		if z <= b.y:
 			return lerpf(a.x, b.x, clampf((z - a.y) / maxf(b.y - a.y, 0.001), 0.0, 1.0))
 	return (RIVER_POINTS[-1] as Vector2).x
-
 
 ## The nearest point on the ridge path to `p` (x/z): [point on the centre line with its height, arc length, unit right].
 func ridge_nearest(p: Vector3) -> Array:
@@ -1626,10 +1453,6 @@ func ridge_nearest(p: Vector3) -> Array:
 			best = [q, lerpf(_ridge_arc[i], _ridge_arc[i + 1], t), Vector3(-dir.y, 0, dir.x)]
 	return best
 
-
-## The ridge road where it passes a point (ridge axes): Vector3(the centre's height there - what he stands on, as ridge_nearest's own
-## point -, how far the point is off the centre line, how far past the road's first point it lies along the first leg). Static: the lake
-## walks him on this same road from its first point (LogansLakeChamber._ground_at), so the hand-over changes no ground under him.
 static func road_under(p: Vector3) -> Vector3:
 	var best_d: float = INF
 	var best_y: float = float((RIDGE_POINTS[0] as Vector3).y)
@@ -1648,15 +1471,12 @@ static func road_under(p: Vector3) -> Vector3:
 	var along: float = Vector2(p.x - a0.x, p.z - a0.z).dot(Vector2(b0.x - a0.x, b0.z - a0.z).normalized())
 	return Vector3(best_y, sqrt(best_d), along)
 
-
 func ridge_s(p: Vector3) -> float:
 	return float(ridge_nearest(p)[1])
-
 
 ## How far along the ridge he has come, 0..1 (the region map's marker).
 func ridge_progress() -> float:
 	return ridge_s(_player_pos) / maxf(_ridge_arc[_ridge_arc.size() - 1], 1.0) if not _ridge_arc.is_empty() else 0.0
-
 
 ## The ridge keeps him on its path: within RIDGE_HALF of the centre line, standing on its height.
 func _collide(p: Vector3) -> Vector3:
@@ -1667,7 +1487,6 @@ func _collide(p: Vector3) -> Vector3:
 	var out: Vector3 = c + right * off
 	out.y = p.y
 	return _barrack_push(out) if not _barracks.is_empty() else out
-
 
 # --- setup ---------------------------------------------------------------------------------------------------------------------
 
@@ -1686,9 +1505,6 @@ func _on_setup() -> void:
 	_gun_light()
 	if _hud != null:
 		_hud.show_health = true
-	# H6 (FIX THE SHIT 3, founder 2026-12-12: "no changing of weaponary. The player has to make that decision on their own!!!"): the ridge
-	# no longer puts the Sharps up on arrival (the 2026-11 "mountain cover weapon" lock is overridden). He keeps whatever he holds; the
-	# Sharps is one key away and still drops a bear in one (`_on_player_shot`).
 	_blocked_reason = ""
 	if not armory.river_gear:
 		_blocked_reason = "shipment"
@@ -1704,7 +1520,6 @@ func _on_setup() -> void:
 	if Ep2Extras.has("res://src/episode2/extras/audio/lake/water.ogg"):
 		_water_loop = _loop_player("res://src/episode2/extras/audio/lake/water.ogg", -14.0)
 		_water_loop.play()
-
 
 func _on_beat_entered(b: int) -> void:
 	if _hud == null:
@@ -1724,21 +1539,17 @@ func _on_beat_entered(b: int) -> void:
 		Beat.DOCK:
 			_hud.objective = "DAY-88 RUN · Watch for Rich & Utah at the lower dock."
 
-
 func _shows_health() -> bool:
 	return true
 
-
 func get_health() -> int:
 	return _health
-
 
 func _heal_full() -> bool:
 	if _health >= 3:
 		return false
 	_health = 3
 	return true
-
 
 # --- the run -------------------------------------------------------------------------------------------------------------------
 
@@ -1786,7 +1597,6 @@ func _tick(delta: float) -> void:
 	_step_arrows(delta)
 	_step_obstacles(delta)
 
-
 ## Option A: on the first overlook, looking squarely at the launch pool for half a second, the current takes the crate.
 func _tick_activation(delta: float) -> void:
 	if _crate == null:
@@ -1802,11 +1612,9 @@ func _tick_activation(delta: float) -> void:
 	else:
 		_look_t = 0.0
 
-
 func _look_dir() -> Vector3:
 	var cp: float = cos(_look_pitch)
 	return Vector3(sin(_look_yaw) * cp, sin(_look_pitch), cos(_look_yaw) * cp)
-
 
 func _launch() -> void:
 	if _launched or _crate == null or not armory.river_gear or not armory.day88_outflow_started:
@@ -1817,7 +1625,6 @@ func _launch() -> void:
 		_hud.toast("DAY-88 RUN LIVE", 2.4)
 	_advance_to(Beat.RUN)
 	_begin_gate(0)
-
 
 func _begin_gate(g: int) -> void:
 	assert(g >= _gate, "day-88 gates only advance")
@@ -1843,9 +1650,6 @@ func _begin_gate(g: int) -> void:
 		_hud.objective = "DAY-88 RUN · GATE %d/3 · %s · cover the shipment from the ridge." % [g + 1, GATE_NAMES[g]]
 		_hud.toast("GATE %d/3 · %s" % [g + 1, GATE_NAMES[g]], 2.0)
 
-
-## Where the river stops the crate next: against the first block still standing ahead of it (J10), else at the dock. It never waits
-## for him (J10: the old eddy waits were the "checkpoint activates" the founder rejected).
 func _hold_s() -> float:
 	var dock: float = river_s_of(DOCK_POINT)
 	for o in _obstacles:
@@ -1853,11 +1657,9 @@ func _hold_s() -> float:
 			return minf(float(o["stop_s"]), dock)
 	return dock
 
-
 ## The river s where gate `g` begins: the crate reaching it brings that gate's wave (J10).
 func _gate_start_s(g: int) -> float:
 	return river_s_of(GATE_AT[clampi(g, 0, GATE_AT.size() - 1)])
-
 
 func _tick_run(delta: float) -> void:
 	_launch_delay = maxf(0.0, _launch_delay - delta)
@@ -1904,7 +1706,6 @@ func _tick_run(delta: float) -> void:
 		_dock_t = 0.0
 		_utah_arrives()
 
-
 ## The gate's far-bank archers and Hammer's rafts turn up with it; the swimmers still come a few seconds apart.
 func _spawn_far_bank_and_rafts(g: int) -> void:
 	_ensure_bears_root()
@@ -1918,7 +1719,6 @@ func _spawn_far_bank_and_rafts(g: int) -> void:
 		_bears.append({"actor": a, "state": "archer", "hp": 1, "side": -1.0, "s": s, "swipe_t": 1.0 + 1.5 * float(i), "ridge": false, "dead_t": 0.0, "draw": -1.0})
 	for i in (RAFT_CREWS[g] as Array).size():
 		_spawn_raft(g, i, start)
-
 
 ## Hammer's men come down the river behind the crate on a raft to hook it and drain it, and they fire at the ridge as they come.
 func _spawn_raft(g: int, i: int, start: float) -> void:
@@ -1969,16 +1769,13 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		_raiders.append(man)
 	_rafts.append(raft)
 
-
 func _crew_total(g: int) -> int:
 	var n: int = 0
 	for c in RAFT_CREWS[g]:
 		n += int(c)
 	return n
 
-
 var _hammer_used: Array = []
-## The next unused look from HAMMER_LOOKS (all used: start over); a man alone on a raft is always one of the founder's riflemen.
 func _next_hammer_look(solo: bool) -> Dictionary:
 	if _hammer_used.size() >= HAMMER_LOOKS.size():
 		_hammer_used.clear()
@@ -1990,18 +1787,8 @@ func _next_hammer_look(solo: bool) -> Dictionary:
 	_hammer_used.clear()
 	return HAMMER_LOOKS[0]
 
-
-# --- HAMMER'S RIDGE WATCHERS (New Shit 1122 P3-C, 2026-11-24) ---------------------------------------------------------------------
-## Three of Hammer's riflemen stand at lookouts on the ridge path's river side, watching the Shipment go down (low ready, facing the
-## water, no wandering). When Lil Blunt comes within WATCH_RANGE they turn, raise the 1886 to the shoulder (Draw + a glint on the
-## muzzle: the same tell as the raft men) and fire; killed, his own rifle drops on the path (Ep2WeaponDrop: an owned Winchester is ammo).
-## Their guns: Ep2HammerLoadout.RIDGE. They are not part of a gate's count: the river's waves decide the run, as before.
-## G10 (2026-12-09): six posts, Sharps and Winchester men in turn (Ep2HammerLoadout.RIDGE) - the first three are the F10 posts. M3 adds
-## three Winchester posts on top (nine).
 const WATCH_POSTS: Array = [Vector3(-36.0, 21.7, 60.0), Vector3(-31.0, 15.0, 168.0), Vector3(-29.0, 14.0, 203.0),
 	Vector3(-34.0, 22.0, -60.0), Vector3(-35.0, 22.0, 15.0), Vector3(-32.0, 17.0, 110.0),
-	# M3 (FIX THE SHIT 7, founder 2026-12-18: "more of hammer's men here on top that have winchesters"): three more Winchester men on
-	# the ridge top round the first overlook (OVERLOOKS[0], z 4), each 20+ m from every other post and 13+ m from the overlook spot.
 	Vector3(-34.0, 22.0, -26.0), Vector3(-35.0, 22.0, 37.0), Vector3(-33.0, 20.0, 85.0)]
 ## A Winchester man on the ridge (G10): no scope, so he only engages inside WIN_SPOT, holds a short aim, works the lever quickly and is
 ## the more dangerous one close in. The Sharps men keep the F10 long-gun numbers below (WATCH_*).
@@ -2015,21 +1802,16 @@ const WATCH_RANGE := 34.0                    # inside this: the close-range hit 
 const WATCH_TELL := 1.0
 const WATCH_RELOAD := 3.8
 const WATCH_HIT_CHANCE := 0.3
-## F10 (founder 2026-12-06: "The men who have Sharps rifles aren't shooting Lil Blunt in the distance!!!"): the long guns engage at
-## long range. They spot him within WATCH_SPOT, aim longer the farther he is (the glint grows so it reads at range), and the chance a
-## round finds him falls off with distance to WATCH_HIT_FAR; the bags still stop it (_wall_blocks). Every shot is heard FROM the
-## muzzle (a 3D crack), shows a muzzle flash and smoke there, and a miss throws a dust puff beside him: where it came from is obvious.
 const WATCH_SPOT := 160.0
 const WATCH_HIT_FAR := 0.08
 const WATCH_TELL_PER_M := 0.008              # +0.8 s of aim at 100 m
 const WATCH_RELOAD_FAR := 1.6                # extra seconds between rounds at the far end
 const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.mp3"
-const WATCH_GAP := 5.0                       # seconds after any watcher's round before the next one starts to aim (three men, one rhythm)
+const WATCH_GAP := 5.0
 var _watch_gap: float = 0.0
 var _watchers: Array = []
 var _watchers_spawned: bool = false
 var _drops_root: Node3D = null
-
 
 func _spawn_watchers() -> void:
 	if _watchers_spawned or not Ep2HammerLoadout.rifle_available() or _visuals == null:
@@ -2081,11 +1863,8 @@ func _spawn_watchers() -> void:
 		_watchers.append({"folk": folk, "id": id, "gun": Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i), "state": "watch",
 			"tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint, "aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO})
 
-
 func _step_watchers(delta: float) -> void:
 	_watch_gap = maxf(0.0, _watch_gap - delta)
-	# H13 (FIX THE SHIT 3): the man who has waited longest with a round ready takes the next turn. Before, the slot went to whoever came
-	# first in the list, so ridge:0 (a Sharps man) took every turn and the Winchester men - and a Sharps man 6 m from him - never fired.
 	var next_up: Dictionary = {}
 	for w in _watchers:
 		if str(w["state"]) in ["watch", "cool"] and bool(w.get("near", false)) and float(w["cool"]) <= 0.0:
@@ -2152,13 +1931,11 @@ func _step_watchers(delta: float) -> void:
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
 
-
 ## The chance one of his rounds finds Lil Blunt at `d` metres (he must also still be where it was aimed, and in the open).
 static func watcher_hit_chance(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
 	if gun == Ep2ArmoryState.WIN:
 		return 0.0 if d > WIN_SPOT else lerpf(WIN_HIT_CLOSE, WIN_HIT_FAR, clampf((d - WIN_CLOSE_M) / (WIN_SPOT - WIN_CLOSE_M), 0.0, 1.0))
 	return lerpf(WATCH_HIT_CHANCE, WATCH_HIT_FAR, clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0))
-
 
 ## How long he holds the aim (the glint) before the round goes, at `d` metres.
 static func watcher_tell(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
@@ -2166,17 +1943,12 @@ static func watcher_tell(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
 		return WIN_TELL
 	return WATCH_TELL + WATCH_TELL_PER_M * maxf(0.0, d - WATCH_RANGE)
 
-
 ## How far out a watcher with `gun` engages Lil Blunt.
 static func watcher_spot(gun: String) -> float:
 	return WIN_SPOT if gun == Ep2ArmoryState.WIN else WATCH_SPOT
 
-
-## G10 (founder 2026-12-09: "The pursuit for the day 88 shipment must occur rigorously"): how many guns may be on him at once. Before the
-## run (the overlook) one, so he can answer it; then the pressure rises gate by gate.
 static func shooters_at_once(gate: int) -> int:
 	return SHOOTERS_BY_GATE[clampi(gate, -1, SHOOTERS_BY_GATE.size() - 2) + 1]
-
 
 ## Where the shot came from, made obvious: the crack is heard from his muzzle (3D, carries 400 m), a flash and a smoke puff hang at
 ## the muzzle, and a round that missed kicks up dust beside Lil Blunt (between him and the shooter's line, never on him).
@@ -2218,7 +1990,6 @@ func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
 		_fx_at(dust, at, 2.0)
 		w["fx_dust"] = at
 
-
 func _shot_puff(color: Color, size: float) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -2256,7 +2027,6 @@ func _shot_puff(color: Color, size: float) -> CPUParticles3D:
 	p.emitting = true
 	return p
 
-
 ## Puts a one-off effect at a world point under the room and frees it after `life` seconds (kept for tests when out of the tree).
 func _fx_at(n: Node3D, at: Vector3, life: float) -> void:
 	var root: Node3D = _visuals if _visuals != null else self
@@ -2266,7 +2036,6 @@ func _fx_at(n: Node3D, at: Vector3, life: float) -> void:
 		return
 	n.global_position = at
 	get_tree().create_timer(life).timeout.connect(n.queue_free)
-
 
 func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	var best: Dictionary = {}
@@ -2281,7 +2050,6 @@ func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 			best = w
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
-
 
 ## One round drops a watcher: he falls back from the lip, his rifle leaves his hands and lies on the path with his rounds.
 func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
@@ -2302,9 +2070,7 @@ func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
 		var local: Vector3 = _drops_root.to_local(at) if _drops_root.is_inside_tree() else at
 		Ep2WeaponDrop.place(_drops_root, armory, str(w["id"]), str(w["gun"]), Ep2HammerLoadout.rounds_for(str(w["gun"])), local, folk.facing, rifle)
 
-
 func get_watchers() -> Array: return _watchers
-
 
 ## Walking over a dead watcher's rifle takes it (the trail's rule): HUD "+6 Winchester 1886 rounds" or the gun itself.
 func _tick_ridge_drops() -> void:
@@ -2317,7 +2083,6 @@ func _tick_ridge_drops() -> void:
 	var got: Dictionary = drop.take(armory)
 	if not got.is_empty() and _hud != null:
 		_hud.toast(Ep2WeaponDrop.taken_text(got), 1.8)
-
 
 ## Build and cloth tint on his own copies of the materials (the shared GLB is never recoloured for the town).
 func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
@@ -2337,15 +2102,12 @@ func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
 				own.albedo_color = own.albedo_color * tint
 				(mi as MeshInstance3D).set_surface_override_material(i, own)
 
-
 ## Every gate starts with what it takes to finish it: Utah left rounds at the overlook. The Armory's stock stays his; this only tops up what
 ## the wave needs, so a long run can never strand him on the ridge with an empty gun.
 func _resupply(g: int) -> void:
 	if not armory.sniper_owned:
 		return
 	var need: int = int(WAVES[g]) + int(ARCHERS[g]) + _crew_total(g) + 4
-	# what he can actually still fire: the Sharps' loaded round + its reserve. (`sniper_rounds` only counts boxes bought and never
-	# drops when he shoots, so testing it left the reserve at 0 mid-run and R did nothing - founder 2026-11-06.)
 	need += 20                                         # H12: the director's bears between the waves
 	var sharps: Ep2Winchester = armory.firearm(Ep2ArmoryState.BUFF)
 	var left: bool = false
@@ -2361,14 +2123,12 @@ func _resupply(g: int) -> void:
 	if left and _hud != null:
 		_hud.toast("UTAH LEFT ROUNDS AT THE OVERLOOK", 2.2)
 
-
 func _raiders_alive() -> int:
 	var n: int = 0
 	for m in _raiders:
 		if str(m["state"]) != "dead":
 			n += 1
 	return n
-
 
 func _hooked_rafts() -> int:
 	var n: int = 0
@@ -2377,13 +2137,11 @@ func _hooked_rafts() -> int:
 			n += 1
 	return n
 
-
 func _raft_has_men(raft: Dictionary) -> bool:
 	for m in raft["men"]:
 		if str(m["state"]) != "dead":
 			return true
 	return false
-
 
 func _river_bears_alive() -> int:
 	var n: int = 0
@@ -2391,7 +2149,6 @@ func _river_bears_alive() -> int:
 		if not bool(b["ridge"]) and not bool(b.get("harass", false)) and str(b["state"]) != "dead":
 			n += 1
 	return n
-
 
 ## H12: everything that is after him or the Shipment right now: live bears (river, bank, archers, ridge), Hammer's men on the water,
 ## and the ridge watchers who have him in reach.
@@ -2406,14 +2163,12 @@ func live_threats() -> int:
 			n += 1
 	return n
 
-
 func _director_alive() -> int:
 	var n: int = 0
 	for b in _bears:
 		if bool(b.get("harass", false)) and str(b["state"]) != "dead":
 			n += 1
 	return n
-
 
 ## H12: keep the pressure on between and within the gates (see DIRECTOR_GAP).
 func _tick_director(delta: float) -> void:
@@ -2447,7 +2202,6 @@ func _tick_director(delta: float) -> void:
 			return
 		_director_send()
 
-
 func _director_send() -> void:
 	_director_n += 1
 	_ensure_bears_root()
@@ -2471,14 +2225,12 @@ func _director_send() -> void:
 		Ep2BearKit.pose(b, "run")
 		_sfx("ep2_bear_attack_%d" % (1 + _director_n % 3))
 
-
 func _bears_aboard() -> int:
 	var n: int = 0
 	for b in _bears:
 		if str(b["state"]) == "board":
 			n += 1
 	return n
-
 
 ## The crate on the water: bobbing, turning with the current, heeling over as bears haul on it.
 func _place_crate(_delta: float) -> void:
@@ -2493,12 +2245,6 @@ func _place_crate(_delta: float) -> void:
 	_crate.position.y += 0.05 * _bump
 	_crate.rotation = Vector3(0.03 * sin(_anim_t * 1.7) - 0.12 * _bump, atan2(d.x, d.z) + sway, 0.04 * sin(_anim_t * 1.3) + heel)
 
-
-# --- J10: the river's blocks ---------------------------------------------------------------------------------------------------
-
-## Build the boulders and the log jam (OBSTACLES) on the river line. Each is a thing in the world: it stops the crate, takes rounds,
-## shows each hit and comes apart when it has had enough. Not registered in `shot_line` (that list is permanent): `_obstacle_on_ray`
-## tests them while they stand, so a round goes through the gap once one is gone.
 func _build_obstacles() -> void:
 	_obstacles.clear()
 	var root := Node3D.new()
@@ -2542,7 +2288,6 @@ func _build_obstacles() -> void:
 			(p as Array).append((p[0] as Node3D).transform)        # [node, rest transform]
 		_obstacles.append(o)
 
-
 func _stone_mesh_instance(parent: Node3D, size: Vector3, pos: Vector3, yaw: float, label: String, tone: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = label
@@ -2566,7 +2311,6 @@ func _stone_mesh_instance(parent: Node3D, size: Vector3, pos: Vector3, yaw: floa
 	mi.rotation.y = yaw
 	parent.add_child(mi)
 	return mi
-
 
 ## A boulder in mid-channel, its base on the bed, standing well out of the water; a fixed rock either side closes the gap the crate
 ## would need (they stop rounds like every other river rock).
@@ -2595,7 +2339,6 @@ func _build_boulder(o: Dictionary) -> void:
 		c.visible = false
 		o["cracks"].append(c)
 
-
 ## The log jam: timbers wedged bank to bank across the bend's head, two layers deep, a couple of snags angled into them.
 func _build_jam(o: Dictionary) -> void:
 	var node: Node3D = o["root"]
@@ -2621,7 +2364,6 @@ func _build_jam(o: Dictionary) -> void:
 	o["half"] = JAM_HALF
 	o["center"] = Vector3(0, WATER_Y + 0.35, 0)
 
-
 ## The block that holds the crate right now (its index), or -1.
 func pinned_obstacle() -> int:
 	for o in _obstacles:
@@ -2629,10 +2371,8 @@ func pinned_obstacle() -> int:
 			return int(o["index"])
 	return -1
 
-
 func get_obstacles() -> Array:
 	return _obstacles
-
 
 ## Hung up on a block: a jolt when it fetches up, the objective says why it stopped (the existing style), and the broken ones drift.
 func _tick_pinned(delta: float) -> void:
@@ -2648,7 +2388,6 @@ func _tick_pinned(delta: float) -> void:
 			_hud.objective = "DAY-88 RUN · GATE %d/3 · %s · cover the shipment from the ridge." % [_gate + 1, GATE_NAMES[_gate]]
 		_pinned_on = now
 	_bump = maxf(0.0, _bump - delta * 1.6)
-
 
 func _step_obstacles(delta: float) -> void:
 	for o in _obstacles:
@@ -2677,7 +2416,6 @@ func _step_obstacles(delta: float) -> void:
 				n2.position.y = move_toward(n2.position.y, WATER_Y - 0.12, delta * 0.2)
 				n2.visible = bt < 26.0
 
-
 ## A round into a block: true when that broke it. `dmg` is 2 for the Sharps. Public so the gate can drive it.
 func damage_obstacle(o: Dictionary, dmg: int, at: Vector3 = Vector3.INF) -> bool:
 	if bool(o["broken"]):
@@ -2705,7 +2443,6 @@ func damage_obstacle(o: Dictionary, dmg: int, at: Vector3 = Vector3.INF) -> bool
 		return true
 	return false
 
-
 ## What the block shows for the hits it has had: the boulder's cracks open in two stages and it settles; a timber of the jam gives.
 func _obstacle_stage(o: Dictionary) -> void:
 	var frac: float = float(o["hp"]) / float(o["max_hp"])
@@ -2726,7 +2463,6 @@ func _obstacle_stage(o: Dictionary) -> void:
 			top.transform = (parts[2][1] as Transform3D)
 			top.rotation.y += 0.28
 			top.position.y -= 0.18
-
 
 func _break_obstacle(o: Dictionary) -> void:
 	o["broken"] = true
@@ -2764,7 +2500,6 @@ func _break_obstacle(o: Dictionary) -> void:
 		if _hud != null:
 			_hud.toast("THE JAM BREAKS · THE CURRENT TAKES THE TIMBER", 2.2)
 
-
 ## A retry replays its gate: every block at or past `s` stands again as it was built (`_retry_gate`).
 func _restore_obstacles_after(s: float) -> void:
 	for o in _obstacles:
@@ -2791,7 +2526,6 @@ func _restore_obstacles_after(s: float) -> void:
 		for ch in node.get_children():
 			if ch.name.begins_with("Chip") or ch.name.begins_with("Scar"):
 				ch.queue_free()
-
 
 ## The nearest standing block on the line (ellipsoid boulder, box jam), with its distance in `_ray_t`, or {}.
 func _obstacle_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
@@ -2822,7 +2556,6 @@ func _obstacle_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
 
-
 ## Stone dust and chips off a struck boulder. World space; frees itself.
 func _rock_dust(at: Vector3, size: float) -> void:
 	var p := CPUParticles3D.new()
@@ -2849,11 +2582,9 @@ func _rock_dust(at: Vector3, size: float) -> void:
 	if is_inside_tree():
 		get_tree().create_timer(1.8).timeout.connect(p.queue_free)
 
-
 ## J10: one attack on him or the Shipment happened this second (an arrow or a round loosed at him, a swipe).
 func _note_attack() -> void:
 	_attacks_now += 1
-
 
 ## Bears on or swimming at the crate and rafts hooked to it: attacks under way on the Shipment this second.
 func _shipment_attackers() -> int:
@@ -2863,7 +2594,6 @@ func _shipment_attackers() -> int:
 			n += 1
 	return n
 
-
 # --- bears ---------------------------------------------------------------------------------------------------------------------
 
 func _ensure_bears_root() -> void:
@@ -2871,7 +2601,6 @@ func _ensure_bears_root() -> void:
 		_bears_root = Node3D.new()
 		_bears_root.name = "Bears"
 		_visuals.add_child(_bears_root)
-
 
 ## A river bear: comes out of the trees on a bank downstream of the crate, wades in and swims at it.
 func _spawn_river_bear(i: int) -> void:
@@ -2885,7 +2614,6 @@ func _spawn_river_bear(i: int) -> void:
 	Ep2BearKit.pose(a, "run")
 	_sfx("ep2_bear_attack_%d" % (1 + i % 3))
 
-
 ## A ridge bear on the path down to the next ledge (the short scrape on foot).
 func _spawn_ridge_bear(g: int) -> void:
 	_ensure_bears_root()
@@ -2895,7 +2623,6 @@ func _spawn_ridge_bear(g: int) -> void:
 	a.name = "RidgeBear%d" % g
 	_bears.append({"actor": a, "state": "ridge", "hp": 2, "side": 0.0, "s": 0.0, "swipe_t": 1.0, "ridge": true, "dead_t": 0.0})
 	Ep2BearKit.pose(a, "walk")
-
 
 func _step_bears(delta: float) -> void:
 	for b in _bears:
@@ -2960,7 +2687,6 @@ func _step_bears(delta: float) -> void:
 					if float(b["dead_t"]) > 4.0:
 						a.visible = false
 
-
 ## A bow bear: turns on him, draws in plain view (the warning), looses at where he stands. Step aside and it misses.
 func _step_archer(b: Dictionary, a: Ep2Actor, delta: float) -> void:
 	a.rotation.y = atan2(_player_pos.x - a.position.x, _player_pos.z - a.position.z)
@@ -2979,7 +2705,6 @@ func _step_archer(b: Dictionary, a: Ep2Actor, delta: float) -> void:
 		b["draw"] = 0.0
 		Ep2BearKit.pose(a, "aim")
 
-
 func _shooters_drawing() -> int:
 	var n: int = 0
 	for b in _bears:
@@ -2993,7 +2718,6 @@ func _shooters_drawing() -> int:
 			n += 1
 	return n
 
-
 func _loose_arrow(a: Ep2Actor) -> void:
 	var from: Vector3 = Ep2BearKit.arrow_origin(a)
 	var to: Vector3 = _player_pos + Vector3(0, eye_height - 0.4, 0)
@@ -3006,7 +2730,6 @@ func _loose_arrow(a: Ep2Actor) -> void:
 	_arrows.append({"node": node, "from": from, "to": to, "t": 0.0, "flight": from.distance_to(to) / ARROW_SPEED, "true": _rng.randf() < ARROW_HIT_CHANCE})
 	_note_attack()
 	_sfx("ep2_bow_loose")
-
 
 func _step_arrows(delta: float) -> void:
 	for i in range(_arrows.size() - 1, -1, -1):
@@ -3023,7 +2746,6 @@ func _step_arrows(delta: float) -> void:
 				_hurt_player(ar["from"], "arrow")
 			node.queue_free()
 			_arrows.remove_at(i)
-
 
 func _step_rafts(delta: float) -> void:
 	for r in _rafts:
@@ -3054,7 +2776,6 @@ func _step_rafts(delta: float) -> void:
 		node.rotation = Vector3(0.05 * float(r["jolt"]) * sin(_anim_t * 31.0), atan2(d.x, d.z), float(r["list"]) + 0.06 * float(r["jolt"]))
 	for m in _raiders:
 		_step_raider(m, delta)
-
 
 ## Hammer's man on a raft: a raised revolver and a glint first (the same tell as the trail's bandits), then a shot at where he stood. He
 ## only hits if Lil Blunt stayed put, so moving is always an answer.
@@ -3094,10 +2815,8 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				if _flat(_player_pos).distance_to(_flat(m["aim"])) <= 1.1 and _rng.randf() < MAN_HIT_CHANCE:
 					_hurt_player(folk.global_position + Vector3(0, 1.4, 0), "bullet")
 
-
 func _flat3(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
-
 
 func _walk_to(a: Ep2Actor, target: Vector3, speed: float, delta: float) -> bool:
 	var to: Vector3 = target - a.position
@@ -3110,17 +2829,14 @@ func _walk_to(a: Ep2Actor, target: Vector3, speed: float, delta: float) -> bool:
 	a.rotation.y = atan2(step.x, step.z)
 	return false
 
-
 ## A bear's body for a bullet: one capsule along him (he is upright on the bank, chest-deep swimming).
 const FLINCH_S := 0.5
 ## G10 shot truth: every sandstone of the river valley and the ridge (Ep2ShotLine), filled as the rocks are placed.
 var shot_line := Ep2ShotLine.new()                         # a wounded bear's hit flinch (G8)
 
-
 func _bear_capsule(a: Ep2Actor) -> Array:
 	var k: float = a.height_m / 2.2
 	return [a.position + Vector3(0, 0.45 * k, 0), a.position + Vector3(0, 1.85 * k, 0), 0.62 * k]
-
 
 func _bear_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	var best: Dictionary = {}
@@ -3139,7 +2855,6 @@ func _bear_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
 
-
 func _raider_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	var best: Dictionary = {}
 	var best_t: float = 260.0
@@ -3153,7 +2868,6 @@ func _raider_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 			best = m
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
-
 
 ## The raft a bullet meets first (its lashed logs as one box in the raft's frame), or {}. Sets _ray_t; a broken raft is driftwood.
 func _raft_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
@@ -3170,7 +2884,6 @@ func _raft_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 			best = r
 	_ray_t = best_t if not best.is_empty() else INF
 	return best
-
 
 ## Slab test: the distance along a unit ray to where it enters `box`, or -1.
 static func _ray_box(o: Vector3, d: Vector3, box: AABB) -> float:
@@ -3191,11 +2904,9 @@ static func _ray_box(o: Vector3, d: Vector3, box: AABB) -> float:
 			return -1.0
 	return t0
 
-
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
 	return not _bear_on_ray(eye, dir).is_empty() or not _raider_on_ray(eye, dir).is_empty() or not _raft_on_ray(eye, dir).is_empty() \
 		or not _obstacle_on_ray(eye, dir).is_empty()
-
 
 ## The line one round takes right now: the reticle's direction with the held gun's aim error (spread) applied.
 func shot_dir() -> Vector3:
@@ -3207,7 +2918,6 @@ func shot_dir() -> Vector3:
 			var pitch: float = _look_pitch + deg_to_rad(_rng.randfn(0.0, sigma))
 			dir = Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
 	return dir
-
 
 func _on_player_shot() -> void:
 	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
@@ -3286,15 +2996,12 @@ func _on_player_shot() -> void:
 	if _hud != null:
 		_hud.hit_marker(killed)
 
-
 ## Wound a bear; true when that killed him. Public so the headless gate can drive the waves without aiming.
 func damage_bear(b: Dictionary, dmg: int) -> bool:
 	if str(b["state"]) == "dead":
 		return false
 	b["hp"] = int(b["hp"]) - dmg
 	if int(b["hp"]) > 0:
-		# G8 (founder 2026-12-09: "If a bear is shot it should react period"): a wound that does not kill still shows on the same frame,
-		# at any range - the hit flinch holds his body for FLINCH_S, then he carries on with what he was doing; and he cries out.
 		var wa: Ep2Actor = b["actor"]
 		if not b.has("flinch_pose"):
 			b["flinch_pose"] = Ep2BearKit.pose_name(wa)
@@ -3317,7 +3024,6 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 	_sfx("ep2_bear_death_%d" % (1 + _rng.randi() % 2))
 	return true
 
-
 ## One of Hammer's men goes down (any gun): he goes over the side into the river and the raft carries on without him - no more shots,
 ## no more hold on the crate. Public so the headless gate can drive the rafts without aiming.
 func damage_raider(m: Dictionary, player_caused: bool = false, kick: float = 1.0) -> void:
@@ -3330,7 +3036,6 @@ func damage_raider(m: Dictionary, player_caused: bool = false, kick: float = 1.0
 		var folk: Ep2TownFolk = m["folk"]
 		var at: Vector3 = folk.global_position + Vector3.UP if is_instance_valid(folk) else _player_pos
 		_pay_combat_kill(false, at)
-
 
 ## A man off his raft: out of the raft's frame and into the world where he stood, then over the nearer side edge (pitched by `kick`:
 ## shot, or thrown when the raft breaks up), into the water, carried off by the current and under. He lies as the dead lie.
@@ -3355,7 +3060,6 @@ func _overboard(m: Dictionary, kick: float) -> void:
 	var current: Vector3 = river_dir(float(raft["s"])) * (RAFT_SPEED if _raft_has_men(raft) else 1.4)
 	m["fall"] = {"p": world_xf.origin, "v": out * (1.6 + 0.8 * kick) + Vector3(0.0, 1.5 + 0.6 * kick, 0.0) + current * 0.6,
 		"wet": false, "t": 0.0}
-
 
 func _step_overboard(m: Dictionary, folk: Ep2TownFolk, delta: float) -> void:
 	var f: Dictionary = m["fall"]
@@ -3384,11 +3088,9 @@ func _step_overboard(m: Dictionary, folk: Ep2TownFolk, delta: float) -> void:
 	folk.step(delta)                          # the dead fall (his body laid over), then put back where the water has him
 	folk.position = p
 
-
 ## True once a man is off his raft and in the water (the gate's evidence for "he falls off").
 func raider_overboard(m: Dictionary) -> bool:
 	return m.has("fall") and bool((m["fall"] as Dictionary)["wet"])
-
 
 ## A bullet into a raft's logs: splinters and a pale scar where it struck, the raft jolts; at half it lists and rides low with an end
 ## log working loose; at none it breaks up (_break_raft). True when that hit broke it. Public so the gate can drive it without aiming.
@@ -3421,7 +3123,6 @@ func damage_raft(r: Dictionary, dmg: int, at: Vector3, player_caused: bool = fal
 		_break_raft(r, player_caused)
 	return broke
 
-
 ## The lashings give: the hook comes off the crate, whoever is still aboard goes into the river, and the logs drift apart with the
 ## current and settle low in the water.
 func _break_raft(r: Dictionary, player_caused: bool = false) -> void:
@@ -3438,7 +3139,6 @@ func _break_raft(r: Dictionary, player_caused: bool = false) -> void:
 	for m in r["men"]:
 		damage_raider(m, player_caused, 0.6)
 
-
 func _drift_wreck(r: Dictionary, delta: float) -> void:
 	r["break_t"] = float(r["break_t"]) + delta
 	# loose logs float awash (wood floats) and drift; only long after, well downstream, do they go under and are gone
@@ -3454,7 +3154,6 @@ func _drift_wreck(r: Dictionary, delta: float) -> void:
 		log.rotation.z = 0.15 * sin(_anim_t * 0.9 + float(k))
 	if bt > 16.0 and is_instance_valid(r["node"]):
 		(r["node"] as Node3D).visible = false
-
 
 ## One-shot chips of wood off a struck log (or a burst of them as a raft comes apart). World space; frees itself.
 func _splinters(at: Vector3, size: float) -> void:
@@ -3481,7 +3180,6 @@ func _splinters(at: Vector3, size: float) -> void:
 	p.emitting = true
 	if is_inside_tree():
 		get_tree().create_timer(1.6).timeout.connect(p.queue_free)
-
 
 ## White water where a body or a broken raft hits the river.
 func _splash(at: Vector3, size: float) -> void:
@@ -3517,7 +3215,6 @@ func _splash(at: Vector3, size: float) -> void:
 	if is_inside_tree():
 		get_tree().create_timer(1.8).timeout.connect(p.queue_free)
 
-
 ## A river one-shot (tools/ep2_audio/synth_river_hits.py, streamed) heard from where it happened; silent before the pack mounts.
 func _river_sound(name: String, at: Vector3) -> void:
 	var path: String = RIVER_AUDIO + name + ".ogg"
@@ -3537,8 +3234,6 @@ func _river_sound(name: String, at: Vector3) -> void:
 	else:
 		a.queue_free()
 
-
-## `cause` is what struck him (Ep2HitReaction: "bullet", "arrow", "claw"); every heart lost plays his reaction (founder 2026-12-13).
 func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void:
 	if _resolved:
 		return
@@ -3563,7 +3258,6 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 	elif _health <= 0:
 		_downed()
 
-
 # --- failure: back to the current gate -----------------------------------------------------------------------------------------
 
 func _package_lost() -> void:
@@ -3572,7 +3266,6 @@ func _package_lost() -> void:
 	if _hud != null:
 		_hud.toast("THE SHIPMENT TIPPED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
 	_retry_gate()
-
 
 func _downed() -> void:
 	_log_rewind("downed")
@@ -3584,16 +3277,10 @@ func _downed() -> void:
 		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
 	_retry_gate()
 
-
-## Dev-only trace for every intentional rewind (founder 2026-11-06: no unexplained jump upstream).
 func _log_rewind(reason: String) -> void:
 	if OS.is_debug_build():
 		print("[day88] rewind gate=%d crate_s=%.1f cleared=%s reason=%s" % [_gate, _crate_s, _gate_cleared, reason])
 
-
-## Downed after the gate's wave is down (on the way to the next ledge): the crate stays where the river has it (J10: it no longer waits
-## in an eddy - the next block downstream holds it), nothing respawns; he is back on this gate's overlook with full hearts and the
-## ammunition he has. The gate he won is never replayed.
 func _recover_in_eddy() -> void:
 	if _hud != null:
 		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
@@ -3604,7 +3291,6 @@ func _recover_in_eddy() -> void:
 	_ground_y = o.y
 	_ready_guns()
 
-
 ## After any restore the guns are fireable: no half-finished reload or breech cycle carried over.
 func _ready_guns() -> void:
 	_set_cover(false)
@@ -3613,11 +3299,10 @@ func _ready_guns() -> void:
 		gun.cancel_reload()
 		gun._cycle = 0.0
 
-
 ## The one retry rule: the current gate again - the crate back where the gate began, its wave again, him on its overlook with full
 ## hearts and the ammunition he had then. The Shipment stays his; nothing is bought again.
 func _retry_gate() -> void:
-	_checkpoint_restore()                    # bounties from the failed gate are taken back (founder 2026-11-29)
+	_checkpoint_restore()
 	for b in _bears:
 		var a: Ep2Actor = b["actor"]
 		if is_instance_valid(a):
@@ -3650,7 +3335,6 @@ func _retry_gate() -> void:
 		_ridge_scrapes[_gate] = false                  # the ledge bear on the way down comes again with the gate
 	_begin_gate(_gate)
 
-
 # --- the dock --------------------------------------------------------------------------------------------------------------------
 
 func _utah_arrives() -> void:
@@ -3659,7 +3343,6 @@ func _utah_arrives() -> void:
 	if _utah.visible:
 		return                                         # already out with Rich since the last gate began (F10)
 	_utah_out()
-
 
 func _tick_dock(delta: float) -> void:
 	_tick_utah(delta)
@@ -3682,13 +3365,9 @@ func _tick_dock(delta: float) -> void:
 		if _rich_state == "gone" and _lines_said < 2:
 			_hand_off_line()                              # (only if the after-carry lines never ran)
 		_advance_to(Beat.DONE)
-		# founder brief 2026-11-08: Utah has it - back to Logan's Lake, where his horse is already drinking, then the road to the auction.
-		# ONE WORLD (founder 2026-11-17 "not a series of realities ... teleporting the player"): no cut from the dock to the lake. He walks
-		# back along this same ridge; it ends on Logan's own path (RIDGE_POINTS[0] is that path), and the lake takes over there (_tick).
 		prebuild_requested.emit("logans_lake")          # built off screen during the walk: the lake's first frame never waits on a build
 		if _hud != null:
 			_hud.objective = "Utah has the Shipment. Walk back up the ridge to Logan's Lake: your horse is at the water."
-
 
 # --- the crane: the hook takes hold before anything moves ------------------------------------------------------------------------
 
@@ -3747,7 +3426,6 @@ func _begin_hoist() -> void:
 		_dock_view = true
 	_hud.objective = "Rich & Utah's dock · Utah is hooking the Day-88 Shipment."
 
-
 func _tick_dock_view() -> void:
 	if not _move_input.is_zero_approx() or _beat != Beat.DOCK or not _crate.visible:
 		_stop_dock_view()
@@ -3761,24 +3439,20 @@ func _tick_dock_view() -> void:
 	var fov: float = maxf(50.0, rad_to_deg(2.0 * atan(tan(PI / 6.0) / maxf(0.4, aspect))))
 	set_camera_shot(eye, at + Vector3(0, 0.7, 0), fov, not _cam_goal_active)
 
-
 func _stop_dock_view() -> void:
 	if _dock_view:
 		_dock_view = false
 		release_camera()
-
 
 func look(relative: Vector2) -> void:
 	if relative.length_squared() > 4.0:
 		_stop_dock_view()
 	super.look(relative)
 
-
 func set_aim(on: bool) -> void:
 	if on:
 		_stop_dock_view()
 	super.set_aim(on)
-
 
 func _tick_hoist(delta: float) -> void:
 	if _hoist == "" or _crate == null:
@@ -3827,7 +3501,6 @@ func _tick_hoist(delta: float) -> void:
 		crate_moved_early = crate_moved_early or not (_crate.transform * _ring_off).is_equal_approx(ring)
 	_sync_crane()
 
-
 func _sync_crane() -> void:
 	if _crane_hook != null:
 		_crane_hook.position = _hook_at
@@ -3839,9 +3512,7 @@ func _sync_crane() -> void:
 	if _crane_trolley != null:
 		_crane_trolley.position.x = _hook_at.x
 
-
 func hoist_state() -> String: return _hoist
-
 
 # --- Utah: out of the warehouse, to the crane, then to his end of the crate ------------------------------------------------------
 
@@ -3874,7 +3545,6 @@ func _tick_utah(delta: float) -> void:
 				_utah.face_point(OVERLOOKS[2])
 	_utah.step(delta)
 
-
 ## Walk `folk` toward `target` on the deck (his own walk clip, at walking pace): true when he is there.
 func _folk_walk(folk: Ep2TownFolk, target: Vector3, speed: float = RICH_SPEED) -> bool:
 	var flat := Vector3(target.x - folk.position.x, 0.0, target.z - folk.position.z)
@@ -3885,7 +3555,6 @@ func _folk_walk(folk: Ep2TownFolk, target: Vector3, speed: float = RICH_SPEED) -
 	folk.walk_to(target, speed)
 	return false
 
-
 ## Where each man stands to carry (F10): Rich (-1) just ahead of the front end's bar, Utah (+1) just behind the back one, both facing the door.
 func _carry_spot(side: float) -> Vector3:
 	var reach: float = maxf(_crate_half.x, _crate_half.z) + 0.14 + CARRY_GAP
@@ -3893,18 +3562,14 @@ func _carry_spot(side: float) -> Vector3:
 	at.y = DOCK_DECK.y
 	return at
 
-
 ## The bail bar's middle at one end of the crate (-1 Rich's front end, +1 Utah's back end), world.
 func _handle(side: float) -> Vector3:
 	return _crate.to_global(_handles[0 if side < 0.0 else 1])
-
 
 ## One hand's grip on its carrier's bar (world).
 func _grip(side: float, hand: String) -> Vector3:
 	return _crate.to_global((_grips[0 if side < 0.0 else 1] as Dictionary)[hand])
 
-
-## The palm's centre in a hand bone's frame (measured once from his skin), for the arm IK to put on the bar.
 func _palm_of(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
 	var key: String = who + ":" + hand
 	if _palm_local.has(key):
@@ -3920,7 +3585,6 @@ func _palm_of(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
 	_palm_local[key] = c
 	return c
 
-
 ## The palm's centre now, as drawn (world).
 func palm_world(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
 	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk.model) if folk != null and folk.model != null else null
@@ -3928,7 +3592,6 @@ func palm_world(folk: Ep2TownFolk, who: String, hand: String) -> Vector3:
 		return Vector3.INF
 	var b: int = Ep2SpatialFit.hand_bone(sk, hand)
 	return sk.global_transform * sk.get_bone_global_pose(b) * _palm_of(folk, who, hand) if b >= 0 else Vector3.INF
-
 
 func _carry_ik(folk: Ep2TownFolk, key: String, hand_side: String) -> Ep2ArmIK:
 	if _ik_carry.has(key):
@@ -3958,7 +3621,6 @@ func _carry_ik(folk: Ep2TownFolk, key: String, hand_side: String) -> Ep2ArmIK:
 	_ik_carry[key] = ik
 	return ik
 
-
 ## Distance beyond the posed shoulder's reach, using the two rest bone lengths in metres, plus the palm's own reach past the wrist when the
 ## target is a palm point (`palm`, the hand bone's frame, skeleton units - F10: the grips are palm targets, 8 cm past the wrist).
 func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3, palm: Vector3 = Vector3.ZERO) -> float:
@@ -3980,9 +3642,6 @@ func _reach_short(folk: Ep2TownFolk, side: String, target: Vector3, palm: Vector
 	var shoulder: Vector3 = g * sk.get_bone_global_pose(a).origin
 	return maxf(0.0, shoulder.distance_to(target) - arm_len)
 
-
-## Both men at their ends, facing the door: both hands to their bar (the palms, arm IK); the crate rises only once all four palms are
-## measured on the bars; then they carry it, one before the other at the same pace, to the warehouse door (F10).
 func _tick_carry(delta: float) -> void:
 	if _crate == null or _rich == null or _utah == null:
 		return
@@ -3999,8 +3658,6 @@ func _tick_carry(delta: float) -> void:
 				ik.palm_local = _palm_of(man[0], str(man[1]), hand)
 				hands.append([ik, man[0], man[1], hand, man[2]])
 	if _rich_state == "lift":
-		# every hand within its arm's reach of its grip and the reach fully in (the arm IK then puts the palm on the bar: palm_worst is that
-		# contact, measured on drawn frames by tests/ep2_day88_dock_test)
 		var worst: float = 0.0
 		var palm: float = 0.0
 		var reached: bool = true
@@ -4041,7 +3698,6 @@ func _tick_carry(delta: float) -> void:
 			reach = maxf(reach, _reach_short(hd[1], hd[3], _grip(float(hd[4]), hd[3]), (hd[0] as Ep2ArmIK).palm_local))
 		carry_worst_hand = maxf(carry_worst_hand, reach)
 
-
 func _tick_carry_walk(delta: float) -> void:
 	var door: Vector3 = DOCK_DECK + RICH_DOOR + Vector3.UP * HOOK_PAD.y
 	var remaining: float = _flat(door - _carry_c).length()
@@ -4070,7 +3726,6 @@ func _tick_carry_walk(delta: float) -> void:
 		_rich.play_clip("Idle")
 		_utah.play_clip("Idle")
 
-
 ## After the carry: both turn to Lil Blunt; Rich speaks, then Utah; then Rich goes in and Utah steps back out on the deck.
 func _tick_lines(delta: float) -> void:
 	if _talk_t < 0.0:
@@ -4094,10 +3749,6 @@ func _tick_lines(delta: float) -> void:
 		_utah.walk_to(DOCK_DECK + Vector3(-5.75, 0.0, 1.2), RICH_SPEED)
 		_talk_t = -1.0
 
-
-## They let go of the bars: each palm first slides, at full reach, from its bar to where the clip draws it (RELEASE_SLIDE_S), and only then
-## does the reach fade out. Fading the reach straight from the bar handed the arm back to the Idle clip with a wide twist gap: Rich's wrist
-## turned 24-30 deg a frame as he let go (F10 dock gate, measured).
 const RELEASE_SLIDE_S := 0.7
 func _release_carry(delta: float) -> bool:
 	var done: bool = true
@@ -4117,16 +3768,12 @@ func _release_carry(delta: float) -> bool:
 		done = done and not ik.reaching
 	return done
 
-
-## The reach eases in and out over REACH_EASE_S on a smoothstep: a linear 0.33 s ramp turned Rich's wrist 43 deg in one frame at a fifth of
-## the reach (the arm's twist return is strongest at a light weight; measured by the dock gate).
 const REACH_EASE_S := 1.3
 func _ease_reach(ik: Ep2ArmIK, to: float, delta: float) -> void:
 	var lin: float = move_toward(float(ik.get_meta("reach_lin", 0.0)), to, delta / REACH_EASE_S)
 	ik.set_meta("reach_lin", lin)
 	ik.reach_weight = smoothstep(0.0, 1.0, lin)
 	ik.reaching = ik.reach_weight > 0.001
-
 
 ## Degrees between where a man faces and the point (flat).
 func _facing_off(folk: Ep2TownFolk, at: Vector3) -> float:
@@ -4135,7 +3782,6 @@ func _facing_off(folk: Ep2TownFolk, at: Vector3) -> float:
 	if Vector2(to.x, to.z).length() < 0.2:
 		return 0.0
 	return absf(rad_to_deg(Vector2(f.x, f.z).angle_to(Vector2(to.x, to.z))))
-
 
 ## G4: the lines start the frame both men hold the Shipment (voice_contact_at); Rich first, Utah LINE_GAP after Rich's line ends.
 func _start_voice() -> void:
@@ -4149,7 +3795,6 @@ func _start_voice() -> void:
 	if _rich_state in ["lift", "carry"]:
 		lines_while_carrying += 1
 
-
 func _tick_voice(delta: float) -> void:
 	if _voice_t < 0.0:
 		return
@@ -4161,10 +3806,8 @@ func _tick_voice(delta: float) -> void:
 		if _rich_state in ["lift", "carry"]:
 			lines_while_carrying += 1
 
-
 func _rich_len() -> float:
 	return maxf(2.4, Ep2TownVoiceBank.seconds(RICH_LINE) + 0.3) if Ep2TownVoiceBank.LINES.has(RICH_LINE) else 3.4
-
 
 func _hand_off_line(talk_clip: bool = true) -> void:
 	var text: String = "Got her! Day-eighty-eight's in, Lil Blunt. Clean shooting up there."
@@ -4176,16 +3819,13 @@ func _hand_off_line(talk_clip: bool = true) -> void:
 	if _utah != null and talk_clip:
 		_utah.play_clip("Talk")
 
-
 func _line_len() -> float:
 	return maxf(2.5, Ep2TownVoiceBank.seconds(UTAH_LINE) + 0.4) if Ep2TownVoiceBank.LINES.has(UTAH_LINE) else 3.0
-
 
 func _set_tabs_live(on: bool) -> void:
 	var panel: Variant = _hud.get("_panel") if _hud != null else null
 	if panel is Ep2WeaponSelector:
 		(panel as Ep2WeaponSelector).shipment_live = on
-
 
 ## E at the marker when the run cannot start: the slice ends here and says what to bring (no free crate is ever spawned).
 func start_rig(_payment: String = "") -> bool:
@@ -4193,7 +3833,6 @@ func start_rig(_payment: String = "") -> bool:
 		_resolve({"end_session": true, "river_blocked": _blocked_reason, "companion": ""})
 		return true
 	return false
-
 
 # --- read-outs (tests, the HUD, capture tools) --------------------------------------------------------------------------------
 
@@ -4212,17 +3851,11 @@ func utah_visible() -> bool: return _utah != null and _utah.visible
 func blocked_reason() -> String: return _blocked_reason
 func board_progress() -> float: return _crate_board / BOARD_TIME
 
-
-# --- ridge cover (founder 2026-11-08) -------------------------------------------------------------------------------------------
-## At an overlook's sandbag barrack, C (or Ctrl) drops him behind the bags: the bears, archers and Hammer's men out front cannot hurt
-## him there, and R still reloads. C again (or a click) pops him back up over the bags to aim and fire. Walking off the overlook
-## stands him up. The day-88 retry/rewind rules are untouched.
 const COVER_EYE := 0.82                      # eye below the sandbag berm's crest
 const COVER_EYE_RATE := 4.5                  # m/s the eye drops/rises
 var _in_cover: bool = false
 var _cover_rising: bool = false
 var _cover_button: VirtualButton
-
 
 # One ridge-only thumb verb, using the standard virtual control and the SAME C/Ctrl cover toggle.
 # Above the look pad (60), hidden immediately on pause/transition and when away from sandbags.
@@ -4245,10 +3878,8 @@ func _build_cover_touch() -> void:
 	_cover_button.activated.connect(toggle_cover)
 	StateMachine.state_changed.connect(_on_cover_state_changed)
 
-
 func _on_cover_state_changed(_from: String, _to: String) -> void:
 	_sync_cover_touch()
-
 
 func _sync_cover_touch() -> void:
 	if _cover_button == null: return
@@ -4257,10 +3888,8 @@ func _sync_cover_touch() -> void:
 		_cover_button.apply_layout(TouchUi.metrics(), 1.0)
 		_cover_button.set_cue(_in_cover)
 
-
 func in_cover() -> bool:
 	return _in_cover
-
 
 ## True when he stands on one of the overlooks (the only places with a barrack to get behind).
 func at_barrack() -> bool:
@@ -4271,23 +3900,19 @@ func at_barrack() -> bool:
 			return true
 	return false
 
-
-## The session root's C / Ctrl. Returns the new cover state.
+## Ep2SessionRoot's C / Ctrl. Returns the new cover state.
 func toggle_cover() -> bool:
 	if not _in_cover and (not has_player_control() or not at_barrack()):
 		return false
 	_set_cover(not _in_cover)
 	return _in_cover
 
-
 func take_cover() -> void:
 	if has_player_control() and at_barrack():
 		_set_cover(true)
 
-
 func leave_cover() -> void:
 	_set_cover(false)
-
 
 func _set_cover(on: bool) -> void:
 	if on == _in_cover:
@@ -4297,14 +3922,12 @@ func _set_cover(on: bool) -> void:
 	if _hud != null:
 		_hud.toast(("IN COVER · R TO RELOAD · C TO AIM OVER THE BAGS" if TouchUi.keys_shown() else "IN COVER") if on else "UP OVER THE BAGS", 1.4)
 
-
 ## R in cover: the reload is heard close, under the sandbags (P3-D).
 func reload() -> bool:
 	var ok: bool = super.reload()
 	if ok and _in_cover:
 		AudioManager.sfx_at(&"rifle_reload_close", _player_pos + Vector3(0, 0.5, 0), self)
 	return ok
-
 
 ## A click while ducked stands him up instead of firing into the sandbags.
 func shoot() -> bool:
@@ -4313,7 +3936,6 @@ func shoot() -> bool:
 		_set_cover(false)
 		return false
 	return super.shoot()
-
 
 func _tick_cover(delta: float) -> void:
 	_sync_cover_touch()
@@ -4327,9 +3949,7 @@ func _tick_cover(delta: float) -> void:
 		eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, COVER_EYE_RATE * delta)
 		_cover_rising = eye_height < FPS_EYE_HEIGHT
 
-
 var _cover_prompt_on: bool = false
-
 
 ## TAKE COVER [C] while he stands inside a barrack (the phone lights its COVER button instead); UP [C] while ducked.
 func _sync_cover_prompt() -> void:
@@ -4342,8 +3962,6 @@ func _sync_cover_prompt() -> void:
 		_hud.set_search_prompt(text)
 	_cover_prompt_on = text != ""
 
-
-## After Utah's dock the lake comes back (founder brief 2026-11-08): it reads this flag and puts the horse at the water.
 func get_handoff() -> Dictionary:
 	var result: Dictionary = super.get_handoff()
 	if _beat == Beat.DONE:
