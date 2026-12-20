@@ -886,15 +886,17 @@ func save_session() -> bool:
     return write_session(data)
 
 func write_session(data: Dictionary, path: String = SAVE_PATH) -> bool:
-    var temporary: String = path + ".tmp"
-    var f := FileAccess.open(temporary, FileAccess.WRITE)
+    # Saves stay inside the game's user:// folder.
+    if not path.begins_with("user://") or path.contains(".."): return false
+    var relative: String = path.trim_prefix("user://")
+    var f := FileAccess.open("user://" + relative + ".tmp", FileAccess.WRITE)
     if f == null: return false
     f.store_string(JSON.stringify(data))
     f.flush()
     var result: Error = f.get_error()
     f.close()
     if result != OK: return false
-    return DirAccess.rename_absolute(temporary, path) == OK
+    return DirAccess.rename_absolute("user://" + relative + ".tmp", path) == OK
 
 func load_session() -> bool:
     var data: Dictionary = {}
