@@ -656,6 +656,10 @@ func _ready() -> void:
 		absf(la.get_player_position().z - (MineLiftChamber.PORTAL_Z + 0.02)) < 0.05 and absf(la.get_player_position().x - 0.3) < 0.01,
 		str(la.get_player_position()))
 	_check("...with Inferno still ahead of him on the bridge", la._bull.visible and la._bull.position.z > la.get_player_position().z)
+	_check("the woods stay queued while he walks to the lift", root3.prebuild_held_for_speech(false))
+	_check("an exit waiting for its destination always advances", not root3.prebuild_held_for_speech(true))
+	la._beat = MineLiftChamber.Beat.RISE
+	_check("the ascent releases the woods build", not root3.prebuild_held_for_speech(false))
 	root3.queue_free()
 
 	# ---- NO BLACKOUTS (founder 2026-10-11): the wood is built BEHIND the lift, in an off-screen viewport, and the hand-over is one cut

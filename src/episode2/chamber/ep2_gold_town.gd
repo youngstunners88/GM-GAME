@@ -334,16 +334,60 @@ static func door_world(piece: String, out: float = 1.0) -> Vector3:
 ## Build the town into `parent`. `interiors` = furnish the certificate office and the saloon (the town chamber); the woods only needs the
 ## street seen from the road. Returns {"walls": [[Vector2 a, Vector2 b], ...], "props": [[Vector2 p, radius], ...]} for collision.
 static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Dictionary:
+	var result := {}
+	for step in build_steps(parent, interiors, lake_road, result):
+		step.call()
+	return result
+
+
+## Detached kit instances belong to the build, including when a pending room is cancelled.
+class TownKit extends RefCounted:
+	var root: Node3D
+	var kit: Node3D
+	var armory: Node3D
+	var saloon: Node3D
+
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_PREDELETE:
+			if is_instance_valid(kit): kit.free()
+			if is_instance_valid(armory): armory.free()
+
+
+static func build_steps(parent: Node3D, interiors: bool, lake_road: bool, result: Dictionary) -> Array[Callable]:
 	var walls: Array = []
 	var props: Array = []
 	var doors: Array = []                      # Ep2SwingDoor: the room steps them with every body near a doorway
-	var root := Node3D.new()
-	root.name = "GoldTown"
-	parent.add_child(root)
+	result.merge({"walls": walls, "props": props}, true)
+	var steps: Array[Callable] = []
+	var parts := TownKit.new()
+	steps.append(func():
+		parts.root = Node3D.new()
+		parts.root.name = "GoldTown"
+		parent.add_child(parts.root))
 	if lake_road:
-		Ep2LakeRoad.build(root,Ep2LakeRoad.ORIGIN)
+		steps.append(func(): Ep2LakeRoad.build(parts.root, Ep2LakeRoad.ORIGIN))
 	if not ResourceLoader.exists(KIT):
-		return {"walls": walls, "props": props}
+		return steps
+	steps.append(func(): _build_street(parts.root, walls, props, doors, parts))
+	steps.append(func(): Ep2TownLife.build(parts.root, props))
+	steps.append(func(): Ep2StableYard.build(parts.root, props, walls))
+	steps.append(func():
+		if Ep2Extras.has(Ep2Extras.STOCKPILE_SITE):
+			load(Ep2Extras.STOCKPILE_SITE).build_site(parts.root, walls, props))
+	steps.append(func(): Ep2TownBridge.build(parts.root))
+	steps.append(func(): Ep2TownPosters.build(parts.root, props))
+	steps.append(func():
+		_balcony_furniture(parts.root, parts.kit)
+		result["ladder"] = SALOON_LADDER.build(parts.root, parts.saloon, props))
+	if interiors:
+		steps.append(func(): _furnish(parts.root, parts.kit, parts.armory, props))
+	steps.append(func():
+		result["doors"] = doors
+		result["hotel"] = Ep2GrandHotel.build(parts.root, parts.kit, props) if interiors and kit_v2 else null)
+	return steps
+
+
+static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array, parts: TownKit) -> void:
 	# the kit with real openings is streamed (Ep2Extras); until it is mounted the shipped kit is drawn
 	var kit_path: String = Ep2Extras.TOWN_KIT if Ep2Extras.has(Ep2Extras.TOWN_KIT) else KIT
 	kit_v2 = kit_path == Ep2Extras.TOWN_KIT
@@ -441,25 +485,11 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 		_hang_signs(fort)
 		for fa in fort.find_children("FlagAnchor*", "", true, false):
 			_flag(fort, (fa as Node3D).position)
-	Ep2TownLife.build(root, props)                      # horses at the rails, the river, the railway and the train
-	Ep2StableYard.build(root, props, walls)              # original surface stable, shared by the quad approach and town
-	if Ep2Extras.has(Ep2Extras.STOCKPILE_SITE):         # the Stockpile (east back lot) and the Reserve: streamed, same coordinates in every room
-		load(Ep2Extras.STOCKPILE_SITE).build_site(root, walls, props)
-	Ep2TownBridge.build(root)                            # Inferno's bridge over the river and the railway (New Fixes C5; streamed kit)
-	Ep2TownPosters.build(root, props)                   # the wanted posters: notice board, shop fronts, the jail (streamed images)
-	_balcony_furniture(root, kit)                       # two chairs and a little table on the saloon's balcony (its drinkers sit there)
-	var ladder: Node3D = SALOON_LADDER.build(root, saloon_copy, props)
-	var hotel: Ep2GrandHotel = null
-	if interiors:
-		_furnish(root, kit, a2, props)
-		if kit_v2:
-			hotel = Ep2GrandHotel.build(root, kit, props)      # FIX THE SHIT 4 J4: the Grand Hotel's room, doors and lamps
-	kit.free()
-	if a2 != null:
-		a2.free()
+	parts.kit = kit
+	parts.armory = a2
+	parts.saloon = saloon_copy
 	if jl != null:
 		jl.free()
-	return {"walls": walls, "props": props, "doors": doors, "ladder": ladder, "hotel": hotel}
 
 
 static func _hang_batwings(saloon: Node3D, kit: Node3D) -> Ep2SwingDoor:
