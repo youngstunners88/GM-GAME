@@ -65,6 +65,8 @@ extract a function, or add a test that encodes the constraint.
    source text (`grep -rn "get_file_as_string" tests/`) still find what they look for;
    tests must assert on code, never on comments.
 5. Add the directory to `ENFORCED` in the same commit.
+6. Never touch founder-locked files (`scripts/front-page-lock.sh list`), not even their comments:
+   the checker skips them, and `bash scripts/front-page-lock.sh check` must still pass.
 
 # Never
 

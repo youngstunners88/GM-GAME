@@ -119,24 +119,22 @@ def scan_text(path, lines, only_lines=None):
 
 
 def locked_files():
-    """The founder-locked title-screen files (scripts/front-page-lock.sh list): they never change, so they are not scanned."""
-    out = subprocess.run(['bash', 'scripts/front-page-lock.sh', 'list'], cwd=ROOT, capture_output=True, text=True).stdout
-    return {l.strip() for l in out.splitlines() if l.strip()}
-
-
-LOCKED = locked_files()
+    """Founder-locked files (scripts/front-page-lock.sh list) are never edited, so never scanned."""
+    out = subprocess.run(['bash', 'scripts/front-page-lock.sh', 'list'], cwd=ROOT,
+                         capture_output=True, text=True).stdout
+    return set(out.split())
 
 
 def gd_files(paths):
+    locked = locked_files()
     for p in paths:
         ap = os.path.join(ROOT, p)
         if os.path.isfile(ap):
-            if p not in LOCKED:
-                yield p
+            yield p
         for dp, _, fs in os.walk(ap):
             for f in sorted(fs):
                 rel = os.path.relpath(os.path.join(dp, f), ROOT)
-                if f.endswith('.gd') and rel not in LOCKED:
+                if f.endswith('.gd') and rel not in locked:
                     yield rel
 
 
@@ -160,9 +158,12 @@ def main(argv):
     hits = []
     if argv and argv[0] == '--diff':
         base = argv[1] if len(argv) > 1 else 'origin/master'
+        locked = locked_files()
         for path, nums in added_lines(base).items():
+            if path in locked:
+                continue
             ap = os.path.join(ROOT, path)
-            if os.path.exists(ap) and path not in LOCKED:
+            if os.path.exists(ap):
                 with open(ap, encoding='utf-8', errors='replace') as f:
                     hits += scan_text(path, f.read().splitlines(), nums)
     else:
