@@ -63,8 +63,6 @@ func _ready() -> void:
  destination.add_theme_font_size_override("font_size",24)
  destination.mouse_filter = Control.MOUSE_FILTER_IGNORE
  paper.add_child(destination)
- # The shared close carries raw-finger handling; _process still sizes it in dp because the
- # map panel is not scaled like the other panels (audit 2026-10-29 P2-1). Desktop stays 48x48.
  close_btn = preload("res://src/ui/panel_close.gd").install(panel, toggle)
  panel.hide()
 

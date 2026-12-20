@@ -1,14 +1,5 @@
 class_name Ep2ShotLine
 extends RefCounted
-## SHOT TRUTH (founder 2026-12-09, FIX THE SHIT 2 G10: "You shouldnt be able to shoot them through the rock. What would be the point of
-## hiding there."). Episode 2's hits are analytic (a ray against capsules, per room): nothing solid stops a round unless the room asks.
-## This is the one list of a room's solids a round cannot pass - rocks, cover, ledges - and the one test every hit function in that room
-## calls before it lets a target take the round: the nearest of the target and the solids wins. The same line answers for a shot AT him,
-## so a rock he hides behind covers him too.
-##
-## Solids are cheap shapes, never mesh triangles (web frame time): an ellipsoid is a unit sphere under a transform (any scale and turn, so
-## a squashed, scaled SphereMesh rock is exact), a box is an AABB under a transform. Coordinates are the room's own frame (the frame its
-## `_player_pos` and its targets' capsules are in).
 
 ## [inverse transform, radius] per ellipsoid; [inverse transform, AABB] per box.
 var _ellipsoids: Array = []

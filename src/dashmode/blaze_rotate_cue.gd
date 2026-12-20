@@ -1,20 +1,10 @@
 class_name BlazeRotateCue
 extends Control
-## One-time, WORDLESS "turn the phone sideways" hint for Blaze Rush in portrait.
-##
-## The founder's rule (2026-10-13, angry): a phone UI is icons and finger
-## movement, never words. This is a drawn phone outline, a faint landscape ghost
-## and a curved arrow between them, pulsing for ~2.6 s, once per session. It is
-## NON-BLOCKING (mouse_filter IGNORE, the run keeps going): portrait stays
-## playable through the framing zoom; the cue only suggests the better shape.
-## A web orientation lock is not available on iOS, so it can never be a gate.
 
 const DURATION: float = 2.6
 const CREAM := Color(1.0, 0.95, 0.75, 1.0)
 const DARK := Color(0.06, 0.0, 0.12, 0.95)
 
-## Shown at most once per session (a static survives scene reloads, so a Blaze
-## re-entry does not nag).
 static var _shown_once: bool = false
 
 static func was_shown() -> bool:

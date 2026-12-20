@@ -1,14 +1,5 @@
 class_name Ep2BearKit
 extends RefCounted
-## The founder's Tripo bear, dressed for a LIVING wood (founder 2026-10-13: "they are not walking around, sleeping, reading
-## magazines ... let's activate them and give them movements and awareness"). One place that builds a bear actor with every
-## motion it needs and switches between them:
-##   * its own archer clips (Idle, Archery_Aim_with_Lateral_Scan, Archery_Shot, Hit_Reaction_with_Bow, Angry_Ground_Stomp,
-##     Leap_and_Punch, Shot_and_Fall_Backward),
-##   * the Meshy library walk / run (Inferno's heavy-man gait) and the seated idle - the same 24-bone skeleton, so they drive the
-##     bear directly (Ep2Actor drops their bone translations so the bear keeps its own proportions),
-##   * props on bone holders: a magazine (reading), a longbow (archers), a "z z" above a sleeper, a "?" / "!" awareness mark.
-## Poses are named states; Ep2BearBrain picks them. Every motion is driven by step(delta) (headless tests run it).
 
 const RIG := "res://src/episode2/assets/bear_rigged.glb"
 const WALK_CLIP := "res://src/episode2/assets/inferno_bull_walking_clip.glb"
@@ -24,9 +15,6 @@ const SWIPE := "Bear_Swipe"
 const BITE := "Bear_Bite"
 ## Seconds into each attack clip at which the blow connects (swipe: paw lands at frame 15; bite: jaws close at frame 12, 30 fps).
 const SWIPE_IMPACT := 0.5
-## MOTION FIX T2 (2026-11-21): a heavier brawler blow and a real archer's draw from the founder's Flow takes (bear_enraged.mp4, bear_archer.mp4 ->
-## MediaPipe -> this 24-joint rig, tools/meshy/extract_clip.gd). STREAMED (ep2_extras.pck): without them the bear keeps swipe/bite and the idle
-## stand-in for the draw. Strike/release seconds are measured in the takes (wrist speed peaks) and scaled by each clip's play speed.
 const MOCAP_DIR := "res://src/episode2/extras/bears/"
 const SLAM := "Bear_Slam"                  # rears up, both paws high, crashes them down (take 1.0-3.6 s). The take's lunge/maul was dropped: it runs toward the camera and MediaPipe lost it
 const ARCHER := "Bear_Archer"              # nock, draw to the anchor, hold, release, follow-through, lower (take 2.3-6.6 s)
@@ -212,7 +200,7 @@ static func pose(b: Ep2Actor, state: String) -> void:
 			if b.anim and b.anim.has_animation(ARCHER):
 				b.play(ARCHER, ARCHER_SPEED, 0.2)
 			else:
-				b.play(IDLE, 1.0, 0.3)   # authored contact draw; the old scan clip throws the body outside bow reach
+				b.play(IDLE, 1.0, 0.3)
 		"shot":
 			# the same clip carries on through the release and follow-through (never restarted at the loose)
 			if b.current_clip() != ARCHER:

@@ -175,7 +175,7 @@ For the founder's sheriff-office/ranch-road pop-in, continuing farmer journey an
 Code comments say what the code does NOW, in 1-3 lines. Never write history, justification, dates, founder residuals,
 model names, PR/task/session numbers, or what was tried and reverted: later agents copy those stories as "how things are
 done here". The story goes in the commit message, STATUS.md or the vault log. Gate: `scripts/check-comment-poison.py`
-(CI enforces `src/boss/`; `--diff origin/master` checks every new comment line). Skill: `.claude/skills/no-comment-poisoning/SKILL.md`.
+(CI enforces all of `src/`; `--diff origin/master` checks only new comment lines). Skill: `.claude/skills/no-comment-poisoning/SKILL.md`.
 
 ## ⭐ COMMON-SENSE RULE (founder, 2026-11-05)
 A brief describes what is special; everything it leaves out still behaves as in the real world. People do not walk through each other, doors open, nobody walks away and straight back, and a shot man falls off his raft. **Before building or calling done any character, route, door, vehicle, enemy, hit reaction or cutscene, apply `.claude/skills/ep2-world-common-sense/SKILL.md`.** Never ask the founder to spell out common sense.

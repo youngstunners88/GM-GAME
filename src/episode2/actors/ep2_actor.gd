@@ -1,13 +1,5 @@
 class_name Ep2Actor
 extends Node3D
-## A rigged Episode 2 character that moves like a person (founder 2026-10-02: "he doesn't move around as a real
-## GTA player"): walks to a point on a real walk cycle (speed-matched so the feet do not skate), turns smoothly
-## toward where he is going, stops, faces what he is talking to, reaches with two-bone arm IK, and carries props on
-## bone attachments. One class for Inferno Bull, the FPS companion and any later NPC - the choreography lives
-## in the owner (e.g. the Smelting Facility), never in here.
-##
-## Conventions: the node's origin is at the FEET; `facing` is a yaw where 0 looks down +Z (a model that faces +Z in
-## its glTF needs no offset). Everything is driven by `step(delta)` so headless tests can run it without a frame clock.
 
 signal arrived
 
@@ -34,14 +26,6 @@ func apply_skeletal_pose(pose: Array) -> void:
 	skeleton.force_update_all_bone_transforms()
 var facing: float = 0.0
 var height_m: float = 2.4
-## SOLID BODIES (founder 2026-12-15, K2: "Set the fucking convention that none of the character can walk through each other ... the
-## bears ... walked through Lil Blunt when attacking him"). Every walking actor is a body of `body_radius` that never overlaps:
-##   `obstacles`     the room's solid things - [Vector2 centre (x, z) in this actor's PARENT frame, radius] - crates, fire bowls, tables,
-##                   stuffed bears, hitched horses. Owners hand over their blocker list (it may be the same Array the player collides with).
-##   `bodies`        other living bodies this frame (the player, a horse, another person) - the same format, refreshed by the owner/brain.
-## A walk steers round them (looks ahead along its line and bends off the near side), is pushed back out if it would end a step inside
-## one, and a walk whose goal is inside a body (walk_to the player) stops at contact instead of walking into him.
-## A circle centred on the actor itself (its own blocker in the room's list) is ignored.
 var body_radius: float = 0.4
 var obstacles: Array = []
 var bodies: Array = []
@@ -117,11 +101,7 @@ func setup(scene_path: String, native_height: float, height: float, clips: Dicti
 	return true
 
 
-## The Meshy clips are baked with a translation key on EVERY bone (the old skeleton's bone lengths). A character rigged
-## on different proportions (the founder's Tripo Bull) must keep its own bone lengths, so only the Hips keeps moving.
 static func _drop_bone_translations(a: Animation) -> void:
-	# Some imported idles bake the old rig's height multiplier into both Hips
-	# scale and height. Removing only scale leaves the shorter legs above ground.
 	var hips_scale: float = 1.0
 	for track in a.get_track_count():
 		if a.track_get_type(track) == Animation.TYPE_SCALE_3D and str(a.track_get_path(track)).ends_with(":Hips") and a.track_get_key_count(track) > 0:

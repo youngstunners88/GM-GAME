@@ -1,13 +1,5 @@
 extends RefCounted
 class_name PortalTravel
-## Static travel bookkeeping for the Protocol Portals loop.
-##
-## The ladder asks this class to descend; the study room asks it to ascend.
-## Nothing here draws, mints or networks: it only remembers where the player
-## came from, hands the study room its PortalSession and calls SceneRouter.
-##
-## SceneRouter is an autoload, so it is reached through Engine.get_main_loop()
-## instead of a direct node path (static functions have no scene tree).
 
 const SignalsScript := preload("res://src/protocol_portals/PortalSignals.gd")
 const PortalSessionScript := preload("res://src/protocol_portals/PortalSession.gd")
@@ -46,9 +38,6 @@ static func room_scene_for(protocol_id: String) -> String:
             return ROOM_SMOKE
 
 
-## Called by the ladder when the player presses "interact" inside the shaft.
-## Stores the return point, opens the session, walks WORLD -> DESCENT and loads
-## the matching study room with a fade.
 static func descend(protocol_id: String, new_stage_id: int, from_scene_path: String, world_x: float) -> void:
     protocol = protocol_id.to_lower()
     stage_id = new_stage_id
@@ -64,10 +53,6 @@ static func descend(protocol_id: String, new_stage_id: int, from_scene_path: Str
     _load(room_scene_for(protocol))
 
 
-## Called by the study room (ascent shaft / "CLIMB BACK").
-## Walks the session up to WORLD when that edge is legal — a player leaving
-## early from STUDY_CHOICE simply does not get the state change, they still
-## get to go home.
 static func ascend() -> void:
     if session != null:
         # ASCENT is only reachable from RESULT; anything else just leaves.

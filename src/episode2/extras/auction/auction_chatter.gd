@@ -1,15 +1,4 @@
 extends Node3D
-## RICH-CROWD AMBIENT CHATTER (founder prompt 2026-12-16, workstream E): the new auction-rich crowd murmurs in pairs/trios.
-## One ambient line at a time, positional AudioStreamPlayer3D on each new person (bus SFX, TALK_REACH 16 m, DUCK_DB -10 dB),
-## through Ep2Speech.play_3d; only READY takes from Ep2TownVoiceBank; no captions and no subtitles, never the room's scripted speech call.
-##
-## Scheduling: per-knot timers (6-14 s rest), deterministic seeded RNG, shuffle bags per slot+bucket, a 30 % goldmine bucket deck
-## with at least two generic lines between any two goldmine lines, speaker repeat guard 18 s, and the prompt's timing:
-## after a line the next line waits take.length + Ep2Speech.GAP + 0.3-0.8 s; after an exchange the scheduler holds
-## take.length + Ep2Speech.GAP + 2.0-5.0 s before the next exchange. While a scripted line is playing (house._talk_left > 0.05)
-## an exchange may only START (and each line only plays) from far-from-stage speakers (> 6 m from the stage footprint) at -6 dB
-## (VOICE_FAR_DB) so the ambient talk sits under the auctioneer instead of burying him (documented in REPORT.md).
-## Streamed (extras/auction, loaded by path, no class_name); the hall calls tick(delta, player_pos) from its own tick.
 
 const TALK_REACH := 16.0
 const DUCK_DB := -10.0

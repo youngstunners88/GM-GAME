@@ -1,14 +1,5 @@
 class_name LakeTrailChamber
 extends Ep2Interlude
-## THE RIDE TO LOGAN'S LAKE (founder lock 2026-10-27). Dude's horse is transport, not a protocol: Lil Blunt waters it at
-## Logan's Lake before Logan teaches him about liquidity and the day-88 river shipment. The room is one continuous first-person
-## trail: desert, two bandit ambushes, a chasing rider, then trees and the glint of the lake. The lake room is built behind this
-## one from the first moment of the ride, and the arrival waits for that build rather than freezing at the cut.
-##
-## Mounted: W/S ride forward/back relative to the view, A/D choose a lane inside +/-2.2 m, and the mouse looks
-## freely through 360 degrees. Bandits always rise, draw, bark and show a gun glint for 0.8-1.2 seconds before firing.
-## Three hearts belong to Lil Blunt; the horse has three separate wounds. Losing the horse is a playable UNHORSE event, not a game
-## over: the camera stumbles down and rolls, then the trail continues on foot. Losing all hearts restores the whole attempt.
 
 enum Beat { RIDE, SHORE, DONE }
 
@@ -39,9 +30,6 @@ const TAKE_HORSE_SECONDS := 0.7
 const HAND_FALLS_TO := Vector3(-0.45, 0.0, -1.0)
 ## The open ranch ground hands the horse to the trail once he is on the visible road (5.8 m wide: +-2.9, plus the horse) past 65 m...
 const DEPART_CAPTURE_R := 3.6
-## ...or, wherever the departure bounds would stop him, within this far of the road: the bound is the trail's way in, never a wall
-## (founder 2026-11-03 "an invisible wall prevents the horse from moving forward": the old 2 m capture let a rider on the road's edge
-## ride into the z = -80 bound and stop dead).
 const DEPART_EDGE_CAPTURE_R := 16.0
 const LANE_SETTLE := 3.0                       # m/s: a hand-off from beside the road eases onto the trail lane, never a snap
 const LANE_RATE := 3.2
@@ -60,10 +48,6 @@ const AMBUSH_AHEAD := 48.0
 const AMBUSH_BEHIND := 14.0
 const RIDER_START_S := 215.0
 const RIDER_END_S := 294.0
-## FIX THE SHIT 2 G10 (founder 2026-12-09: "We need more men appearing on horses. Why would there only be one"): Hammer's riders, each
-## released at `start` on the route, chasing `lag` m behind Lil Blunt in the lane `side` m off the trail's centre, outrun at `end`.
-## Two in each ambush; the first chaser (RIDER_START_S..RIDER_END_S) stays LAST in the list (tests read it as "the chasing rider").
-## None is out while the stampede can run (STAMPEDE_S .. RIDER_START_S - 20).
 const RIDER_SPECS: Array = [
 	{"start": 200.0, "end": 262.0, "side": -1.55, "lag": 13.0, "ambush": 0},
 	{"start": 318.0, "end": 400.0, "side": 1.55, "lag": 9.0, "ambush": 1},
@@ -71,13 +55,12 @@ const RIDER_SPECS: Array = [
 	{"start": RIDER_START_S, "end": RIDER_END_S, "side": 1.55, "lag": 8.5, "ambush": 0},
 ]
 const UNHORSE_SECONDS := 1.4
-## The last metres are one motion (founder 2026-11-07; was an 8 s stop, then a cut): over SHORE_RUN m he eases to a walk and slides off.
 const SHORE_RUN := 7.0
 const DISMOUNT_SIDE := 1.3                     # the lake room expects the horse 1.3 m to his left (LogansLakeChamber._on_setup)
 ## Water clarity by metres from Logan: dusty far out, clear inside CLEAR_NEAR (the whole lake room), so the hand-over draws it the same.
 const CLEAR_NEAR := 40.0
 const CLEAR_FAR := 240.0
-const LAKE_REVEAL_DISTANCE := 130.0     # founder 2026-11-01: a longer, readable shore approach (was 80 m)
+const LAKE_REVEAL_DISTANCE := 130.0
 
 ## Catmull-Rom control points (x, z). The sampled route is about 560 m long.
 const TRAIL_POINTS: Array = Ep2LakeRoad.POINTS
@@ -98,18 +81,12 @@ const BANDIT_SPECS: Array = [
 	{"s": 405.0, "lat": -10.0, "ambush": 1}, {"s": 421.0, "lat": 9.0, "ambush": 1}, {"s": 339.0, "lat": 12.0, "ambush": 1},
 ]
 const BANDIT_BARKS: Array = ["jh_bandit_1", "jh_bandit_2", "jh_bandit_3"]
-## TWO KINDS OF AMBUSHER (founder 2026-11-01: "some of the bandits actually run towards Lil Blunt while some hide behind the rocks").
-## Holdouts stay crouched below their rock's crest and only rise to telegraph and fire. Rushers break cover when he comes in range and
-## run at him across the open ground, stopping at the trail's edge or a few metres short of him, then fight standing in the open.
-## Both keep the full rise / Draw / glint tell before every shot - nothing fires from stealth.
 const RUSHER_SLOTS: Array = [1, 3]           # bandit index % 5 in these slots is a rusher (7 of the 18)
 const RUSH_SPEED := 4.6
 const RUSH_STANDOFF := 7.0
 const RUSH_TRAIL_EDGE := 2.8
 const RUSH_MAX_SECONDS := 6.0
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
-## The chasing rider SITS the saddle (founder: mounted bandits "are actually standing on the horse. They need to be riding"): a rigged
-## townsman with the ranch's solved RanchRide pose (Ep2RanchPose, the same seat Dude rides), hips placed on the saddle.
 const RIDER_MODELS: Array = ["res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
 const RIDER_HIP_LIFT := 0.1
 const LB_LINES: Dictionary = {
@@ -173,7 +150,6 @@ var _drops_root: Node3D = null
 var _bandits: Array = []
 var _bandits_down: int = 0
 var _first_ambush_said: bool = false
-## THE BUFFALO STAMPEDE (Ep2Stampede, founder 2026-11-01 "Guns Buff" §5): once per save, between the first ambush and the chasing rider.
 const STAMPEDE_S := 165.0
 const STAMPEDE_MUSIC_DB := -8.0
 var _stampede: Ep2Stampede = null
@@ -226,8 +202,6 @@ func _build_steps() -> Array:
 	return [_step_light, _step_path, _step_ground, _step_trail, _step_desert, _step_lake, _step_horse, _step_departure_yard, _step_departure_space, _step_departure_crowd, _step_bandits, _build_vultures, _step_warm_music]
 
 
-## The ride song (2.5 MB) is read here, in a budgeted build step, not in the frame he swings into the saddle: that read used to land in
-## the hand-over frame on top of the swap (founder 2026-11-01: the music "is not smooth ... a glitch" when mounting).
 func _step_warm_music() -> void:
 	Ep2DrawMusic.warm_trail()
 
@@ -308,9 +282,6 @@ func _mark_ridden_in_copy(index: int) -> void:
 			_ridden_solid = entry
 
 
-## G7 (founder 2026-12-09: "when he mounts the fucking horse changes to a brown horse"). The trail is prebuilt while he is in town, so its
-## horse was coated from Ep2HorseCoat.ridden's default ("brown") before he had mounted anything, and nothing put his pick on it when the
-## hand-off came. Now the hand-off's coat and index are applied here, on the mount frame, to the horse under him and to the yard copy.
 func _ride_handoff_horse() -> void:
 	if handoff.has("horse_coat"):
 		Ep2HorseCoat.ridden = str(handoff["horse_coat"])
@@ -320,7 +291,6 @@ func _ride_handoff_horse() -> void:
 		_mark_ridden_in_copy(int(handoff["horse_index"]))
 
 
-## The town crowd behind the departure is its own two steps (graph, people), not part of the town step (founder 2026-11-01: no stalls).
 var _departure_survey: Dictionary = {}
 var _departure_parent: Node3D = null
 func _step_departure_space() -> void:
@@ -332,11 +302,6 @@ func _step_departure_crowd() -> void:
 	if _return_crowd != null and _departure_parent != null:
 		_return_crowd.build(_departure_parent)
 
-## The trail's own floor. Founder 2026-11-22 (images 1 and 3, "sand on the green trail", asked again): the town rides along with him
-## (adopt_departure reparents its _visuals), and its 1400 x 1300 m DesertFloor sat at the SAME height as this floor and reached to trail
-## z -430, beside the lake. Where this floor greens toward the lake the two z-fought, and inside the lake rect (where this floor and the
-## ecotone discard for the lake's own ground) the town's sand showed whole. The town's floor is now hidden while it rides here, so this
-## floor covers the town's whole extent too: x -710..890, z -810..890 (the town's floor: x -687..713, z -430..870 in this frame).
 const FLOOR_SIZE := Vector2(1600.0, 1700.0)
 const FLOOR_CENTER := Vector3(90.0, -0.012, 40.0)
 const TOWN_FLOOR := "DesertFloor"
@@ -381,8 +346,6 @@ func _step_trail() -> void:
 	_build_lake_signpost()
 
 
-## A trail sign well before the shore (founder 2026-11-01: "we cant anticipate that Logan is in the distance"): it names the lake and
-## Logan's camp and points at the smoke column the lake room raises beside his landing.
 const SIGNPOST_BEFORE_END := 175.0
 func _build_lake_signpost() -> void:
 	var sample: Array = _route_sample(_route_total - SIGNPOST_BEFORE_END)
@@ -394,8 +357,6 @@ func _build_lake_signpost() -> void:
 	root.position = (sample[0] as Vector3) - right * 3.4
 	root.rotation.y = yaw + PI            # the board faces the oncoming rider
 	var wood: Material = _plain(Color(0.42, 0.27, 0.14), 0.9)
-	# founder 2026-11-22 ("the words are floating in mid air"): the post stands in the ground behind the boards and the words are painted
-	# on the boards (Ep2Signpost), fitted inside them; they used to run past the planks' ends.
 	_box(Vector3(0.16, 2.9, 0.16), Vector3(0, 1.15, -0.13), wood, root)
 	Ep2Signpost.board(root, Vector3(2.5, 0.62, 0.1), Vector3(0, 2.05, 0), wood, "LOGAN'S LAKE", Color(0.97, 0.84, 0.56))   # root +Z faces the rider
 	Ep2Signpost.board(root, Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, "LOGAN'S CAMP AHEAD", Color(0.97, 0.84, 0.56))
@@ -461,7 +422,6 @@ func _step_horse() -> void:
 	Ep2HorseCoat.ridden = str(handoff.get("horse_coat", Ep2HorseCoat.ridden))     # the horse Lil Blunt picked at Dude's yard
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
 	_horse_anim = _find_horse_anim(_horse)
-	# Founder 2026-11-17: no saddle. Ridden bareback, the horse reads the same on the trail, at the water and on the road.
 	_set_horse_clip("horse_stand", 1.0)
 
 
@@ -552,9 +512,6 @@ func _build_ambush_cover() -> void:
 		toward.y = 0.0
 		toward = toward.normalized()
 		var cover := _sphere(1.0, home + toward * 1.15 + Vector3(0.0, 0.42, 0.0), rock, _visuals, 0.68)
-		# FIX THE SHIT 2 G10 (2026-12-09): the rock lies ACROSS his front (long axis side to side, 0.8 m deep), so its back face stays
-		# ~0.35 m in front of him. Spun at i * 1.17 rad, its 1.65-2.0 m long axis ran back through him: he was drawn half inside the
-		# stone and, with rock now stopping rounds (Ep2ShotLine), could not be hit from any side.
 		cover.scale = Vector3(1.65 + float(i % 2) * 0.35, 1.0, 0.8)
 		cover.rotation.y = atan2(toward.x, toward.z) + (float(i % 3) - 1.0) * 0.18
 		cover.name = "AmbushRock%d" % i
@@ -627,8 +584,6 @@ func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BAN
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents}
 
 
-## A Hammer rifleman (P3-C): the founder's two-handed rifleman, Idle = low ready behind his rock, Draw = aimed; his own red hatband is
-## the Hammer mark. "gun" is an empty marker (the rifle is in his hands); the glint sits on his rifle's muzzle.
 func _make_rifleman(root: Node3D, height: float, tint: Color) -> Dictionary:
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
@@ -655,7 +610,6 @@ func _make_rifleman(root: Node3D, height: float, tint: Color) -> Dictionary:
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": []}
 
 
-## Hammer's men carry the town-draw stranger's gun, the Borchardt C93 since 2026-11-02 (Colt kit stand-in without the extras); it drops when he dies.
 func _arm_bandit(gun: Node3D) -> void:
 	if Ep2Extras.has(Ep2Extras.BORCHARDT_GUN):
 		var real: Node3D = (load(Ep2Extras.BORCHARDT_GUN) as PackedScene).instantiate() as Node3D
@@ -677,7 +631,6 @@ func _spawn_rider(spec: Dictionary) -> void:
 	root.visible = false
 	var horse: Node3D = _horse_instance(root)
 	horse.name = "BanditHorse"
-	# a horse like any other (founder 2026-11-05 wildlife combat): rounds land in it instead of passing through
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)
 	var height: float = 1.86
@@ -1049,14 +1002,10 @@ func _on_setup() -> void:
 		_player_pos = (handoff["mount_at"] as Vector3) - GoldTownChamber.DEPART_HORSE
 		_player_pos.y = 0.0
 		_in_departure_area = true
-	# Founder 2026-11-29 ("the horse snaps ~180 degrees on mount"): he swings up onto the horse as it stands at Dude's rail, so the
-	# ride starts from THAT horse's heading (it faces the yard; the road leaves the other way). It turns only when he rides it.
 	var rail_yaw: float = mount_yaw()
 	_travel_yaw = rail_yaw
 	_previous_travel_yaw = rail_yaw
 	_speed = 0.0
-	# the gaze he mounted with, whole (founder 2026-11-01: the old +-0.65 rad clamp swung his view round to the road the moment the
-	# trail took over - "forces the player to turn around"). Free look is the trail's normal state while riding.
 	_apply_handoff_gaze(_travel_yaw, -0.075, PI)
 	_clamp_look()
 	_player_yaw = _travel_yaw
@@ -1112,11 +1061,6 @@ func _move_player(delta: float) -> void:
 	if _ending or _failing or _unhorse_active or _taking_horse >= 0:
 		_moving = false
 		return
-	# K7 (founder 2026-12-15: "the controls of the horse dont work well on the trail"). Before: the horse's direction came from where he
-	# LOOKED (forward only while the view was within ~80 deg of the trail), so turning his head to shoot a man on the flank stopped the
-	# horse dead, and A/D steered by the trail's right even with his back turned (inverted). Now the riding direction latches: it only
-	# flips when he clearly looks back down the trail (past REVERSE_LOOK), side looks keep the horse going, and A/D always move toward
-	# HIS right/left. The horse also eases sideways a little quicker than a man on foot.
 	var facing: float = cos(_look_yaw - _travel_yaw)
 	if facing < -REVERSE_LOOK:
 		_ride_dir = -1.0
@@ -1170,8 +1114,6 @@ func _move_departure_area(delta: float) -> void:
 	_moving = wish.length() > 0.05 and _speed > 0.05
 	if _moving:
 		var direction: Vector3 = wish.normalized()
-		# A horse turns at a horse's pace and walks the way it faces (no snap to the stick, no sideways slide): pressing back turns
-		# her round first. Founder 2026-11-29 (the mount snap).
 		_travel_yaw = wrapf(_travel_yaw + clampf(angle_difference(_travel_yaw, atan2(direction.x,direction.z)), -HORSE_TURN_RATE * delta, HORSE_TURN_RATE * delta), -PI, PI)
 		_previous_travel_yaw = _travel_yaw
 		var heading := Vector3(sin(_travel_yaw),0,cos(_travel_yaw))
@@ -1237,8 +1179,6 @@ func _place_at_distance(distance: float) -> void:
 	_sync_route_pose(0.0)
 
 
-## J13 (founder 2026-12-14, "we teleport"): out of the lake he goes on from exactly where he is - the lake position (lake frame) is put
-## through lake_transform() and laid onto the trail's last stretch (distance along it + his lane), instead of a fixed 2 m from the end.
 func place_from_lake(lake_pos: Vector3) -> void:
 	_place_on_route(lake_transform() * lake_pos, _route_total - 40.0, _route_total)
 
@@ -1313,9 +1253,6 @@ func _tick(delta: float) -> void:
 	_blend_lake_light()
 	_clear_lake_water()
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
-		# FOUNDER 2026-11-10 (horse music): this asked for a track EVERY FRAME, so a ride that crossed the lake boundary more than once
-		# (reining back over it, a retry) restarted an eight-second blend on top of the one already running - heard as the music pumping
-		# and jumping. Latched: one equal-power blend per stage, and the ride song is never re-triggered mid-blend.
 		if not _lake_music:
 			_lake_music = true
 			Ep2DrawMusic.begin_lake(self)
@@ -1373,8 +1310,6 @@ func _tick_stampede(delta: float) -> void:
 		_camera.v_offset = sin(_trail_time * 41.0) * 0.016 * shake * shake     # the ground itself, felt through the saddle
 
 
-## The herd aims at where he WILL be if he keeps riding as he is: holding his pace runs him into it, so he must rein back, push on
-## harder, or shoot (founder: "the option of shooting them or getting out the way").
 func _begin_stampede() -> void:
 	_stampede = Ep2Stampede.new()
 	_stampede.name = "Stampede"
@@ -1392,9 +1327,6 @@ func _begin_stampede() -> void:
 	_stampede.finished.connect(func(_killed: int) -> void:
 		GameManager.ep2_stampede_done = true
 		AudioManager.duck_for_speech(0.6, STAMPEDE_MUSIC_DB))      # the herd is gone: bring the music back now, not on the clock
-	# No toast, no objective, no banner: the rumble and the dust wall are the only warning (founder: a surprise).
-	# The music steps back under the herd instead of cutting out. The duck carries its own timer, so even a herd that is torn down
-	# mid-charge (a failed attempt, leaving the room) can never leave the music muted.
 	AudioManager.duck_for_speech(Ep2Stampede.expected_seconds() + 2.0, STAMPEDE_MUSIC_DB)
 
 
@@ -1464,9 +1396,6 @@ func _begin_shore() -> void:
 	_shore_side = lake_transform().basis.x * DISMOUNT_SIDE if _mounted and not _world_revisit else Vector3.ZERO
 	_shore_dismount = 0.0
 	_advance_to(Beat.SHORE)
-	# K8 (founder 2026-12-15: "If Lil Blunt arrives without the horse he mustnt stupidly tell it to drink!!!!!!"): what he says on
-	# arrival is decided by what is under him - a sound horse is told to drink, a shot horse is soothed, and on foot he talks only
-	# about walking in (Ep2WorldFacts-style: never a line about something that is not there).
 	_say_trail_line(arrival_line_id())
 	# J13: the arrival text is for the FIRST ride in. Riding back into a lake already in the world (Logan out fishing after day-88), the
 	# lake's own objective carries on across the line instead of "Logan waits at the shore".
@@ -1509,7 +1438,6 @@ func _wants_handoff() -> bool:
 	return _ending
 
 
-## The lake this trail was walked out of, still parked in the world (Ep2WorldRoutes keeps visited rooms; the session root is our parent).
 func _lake_still_parked() -> bool:
 	var root: Node = get_parent()
 	var routes: Variant = root.get("world_routes") if root != null else null
@@ -1548,7 +1476,6 @@ func _on_pickaxe_hit() -> void:
 		return
 	var eye: Vector3 = _camera.global_position
 	var basis: Basis = _camera.global_transform.basis
-	# an arm's-length chop forgives aim a little: the crosshair first, then a small fan round it (founder 2026-11-22: "not effective")
 	for off in Ep2Viewmodel.melee_fan():
 		var dir: Vector3 = (basis * Basis(Vector3.UP, off.x) * Basis(Vector3.RIGHT, off.y) * Vector3.FORWARD).normalized()
 		if _melee_target_on(eye, dir):
@@ -1573,7 +1500,6 @@ func _melee_target_on(eye: Vector3, dir: Vector3) -> bool:
 func _hit_along(eye: Vector3, direction: Vector3) -> void:
 	var best: int = -1
 	var best_t: float = shot_reach(181.0)
-	# G10 (founder 2026-12-09): a rock or ledge on the line takes the round before anything behind it. Nothing past it is hit.
 	var solid_t: float = shot_line.first_solid(eye, direction, best_t)
 	if solid_t < INF:
 		best_t = solid_t
@@ -1602,7 +1528,6 @@ func _hit_along(eye: Vector3, direction: Vector3) -> void:
 	if best >= 0:
 		var hit_folk: Ep2TownFolk = (_bandits[best] as Dictionary)["folk"]
 		if _melee:
-			# founder 2026-11-22: two landed pick swings put a man down; the first wounds him and spoils the shot he was lining up
 			var bb: Dictionary = _bandits[best]
 			bb["pick_hits"] = int(bb.get("pick_hits", 0)) + 1
 			if int(bb["pick_hits"]) < Ep2ArmoryState.PICK_HITS_PERSON:
@@ -1879,9 +1804,6 @@ func _tick_drops() -> void:
 	if drop != null and Vector2(drop.position.x - _player_pos.x, drop.position.z - _player_pos.z).length() <= Ep2WeaponDrop.WALK_OVER:
 		_take_drop(drop)
 		drop = Ep2WeaponDrop.nearest(_drops_root, _player_pos)
-	# K7 (founder 2026-12-15: "we dont have to press E to collect the weapons. It must be a case of just walking past the weapons that
-	# automatically lets you get them"): riding or walking past a fallen man's gun takes it - abreast of it (within PASS_ALONG along the
-	# trail) and within PASS_REACH to the side. No key, no stop, no detour onto the rocks.
 	if has_player_control() and _drops_root != null:
 		for child in _drops_root.get_children():
 			var d: Ep2WeaponDrop = child as Ep2WeaponDrop
@@ -1914,12 +1836,6 @@ func start_rig(_payment: String = "") -> bool:
 	var drop: Ep2WeaponDrop = Ep2WeaponDrop.nearest(_drops_root, _player_pos)
 	return drop != null and _take_drop(drop)
 
-
-# --- K7: Hammer's men's horses are horses like his: lose yours, take theirs ------------------------------------------------------
-## Founder 2026-12-15: "Hammer's men's horses should be mountable so that if Lil Blunt loses his horse he can still ride."
-## A rider shot out of the saddle leaves his horse standing where he fell (_drop_bandit plays horse_stand). On foot, walking up to it
-## shows "Mount" and [E] mounts it; walking into it on a phone (INTERACT) does the same. That horse is then THE horse: the one he rides
-## on, waters at the lake and rides to the auction (one horse, one world) - Dude's horse stays lying where it went down.
 
 ## Index (into _bandits) of a dead rider whose living horse stands within reach of him on foot, else -1.
 func _spare_horse_in_reach() -> int:
@@ -2018,7 +1934,6 @@ func is_taking_horse() -> bool:
 	return _taking_horse >= 0
 
 
-## `from` / `cause` drive his reaction (Ep2HitReaction, founder 2026-12-13); the damage rules are unchanged.
 func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void:
 	if _invuln > 0.0 or _failing or _resolved or debug_invulnerable:
 		return
@@ -2111,7 +2026,7 @@ func _tick_fail(delta: float) -> void:
 
 
 func _retry_trail() -> void:
-	_checkpoint_restore()                    # bandit bounties earned on the failed run are taken back (founder 2026-11-29)
+	_checkpoint_restore()
 	if not _armory_snapshot.is_empty():
 		armory.restore_keep_hands(_armory_snapshot)     # H6: his rounds come back, the gun in his hands stays his
 	armory.treat_horse()                             # back at Dude's: he patches the horse up or swaps it, "fresh horse, fresh attempt"
@@ -2200,7 +2115,7 @@ func _say_trail_line(id: String) -> void:
 		if not line.is_empty():
 			caption = Ep2JackHammer.toast_text(line)
 	if _hud != null and caption != "":
-		_hud.speech(caption, Ep2Speech.pace(id, caption), Ep2Speech.voiced(id))   # heard, not subtitled (founder 2026-11-01)
+		_hud.speech(caption, Ep2Speech.pace(id, caption), Ep2Speech.voiced(id))
 	_speak(id)
 
 
@@ -2294,9 +2209,6 @@ func on_auction_fork() -> bool:
 	return _at_fork() and _lane * _fork_side() > FORK_TAKE and has_player_control()
 
 
-## The road builds behind the trail as he rides back towards the fork (the first time; after that it is a parked world room).
-## Asked again every second while he is near (the session ignores a repeat, and a request made while another room's build is still being
-## freed would otherwise be lost for good - a run loaded at the lake frees the road the lake built when it builds this trail).
 var _fork_ask_t: float = 0.0
 func _tick_fork() -> void:
 	_fork_ask_t -= 1.0 / 30.0
@@ -2306,8 +2218,6 @@ func _tick_fork() -> void:
 		prebuild_requested.emit("auction_road")
 
 
-## THE ROAD AHEAD from the fork (C7, as the lake used to show it): once the road room is built behind the trail its visuals are copied here
-## where they stand in the world (the branch, the claim wagon, the auction grounds far off), one root child per frame.
 var _road_ahead: Node3D = null
 var _road_copied: Dictionary = {}
 func preview_road(room: Node) -> void:
@@ -2334,8 +2244,6 @@ func preview_road(room: Node) -> void:
 ## Back off the auction road onto the trail at the fork (world_routes, after travel()): on the branch's side of the lane where he came off
 ## the road, not at Dude's departure area where travel() puts a rider by default.
 func from_auction_fork(p: Vector3) -> void:
-	# J13 (one world): exactly where he stands, laid onto the trail around the fork - it used to snap him to the fork's centre line
-	# (FORK_S, lane clamped to FORK_LANE): 4.85 m in one frame, measured (tests/ep2_world_is_one_place_test).
 	_place_on_route(Vector3(p.x, 0.0, p.z), Ep2LakeRoad.FORK_S - 25.0, Ep2LakeRoad.FORK_S + 25.0)
 	_in_departure_area = false
 
@@ -2397,8 +2305,6 @@ func is_mounted() -> bool:
 	return _mounted
 
 
-## Logan shot him: "you start all over from Dude on the horse" (founder 2026-11-04). The whole ride again from Dude's end of the trail, the horse
-## patched up (Dude's care is what clears a wound), hearts full. The trail's own retry does exactly that.
 func respawn_at_dude() -> void:
 	_failing = false
 	_resolved = false
@@ -2540,11 +2446,6 @@ func preview_lake(room: Node3D) -> void:
 			_ecotone_material.set_shader_parameter("lake_visible",true)
 		break # one new root per frame; late streamed children are not lost
 
-## J13 (founder 2026-12-14, "the path is not visible ... Logan is standing when we turn around"): the REAL lake he rode out of stands
-## at the trail's lake end, not a copy taken earlier and not nothing. Ep2SessionRoot / Ep2WorldRoutes lend its visuals here whenever this
-## trail is the live room and the lake is parked (as the ridge and the auction road already do), so the shore, its path, the cabin, the
-## horse he left drinking and Logan himself - sitting in his skiff, fishing, whatever the lake's own Ep2LoganSkiff says - are the very
-## nodes he just saw. The approach copy (preview_lake) steps aside while the real one is here. One owner for Logan: the lake room.
 var _lake_lent_from: Node3D
 var _lake_lent_root: Node3D
 var _lake_lent_visuals: Node3D
@@ -2596,9 +2497,6 @@ func return_lake() -> void:
 		_ecotone_material.set_shader_parameter("lake_visible", false)
 
 
-## L5 (FIX THE SHIT 6, founder 2026-12-17, "the lake and the grass at Logan's lake is back to the sand"): while this trail's visuals
-## stand behind him at the REAL lake (LogansLakeChamber.adopt_trail, K8) the lake's own ground is right there, so this floor and the
-## grass approach step out of the lake's rect exactly as they do when a lake is drawn here. Restored when the visuals come home.
 var _lake_visible_before: bool = false
 func set_standing_at_lake(on: bool) -> void:
 	if _sand_material == null:
@@ -2621,18 +2519,11 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	var copy: Node = _visuals.get_node_or_null("DepartureTown")
 	if copy != null: copy.free()
 	_adopted_town=town
-	# The saloon piano and the street chatter ride with the streets (founder 2026-11-01: the music/sound "is not smooth" on mounting):
-	# they fade with distance as he rides out instead of stopping dead when the town is parked.
 	if is_instance_valid(town._town_audio) and town._town_audio.get_parent()==town: town._town_audio.reparent(town._visuals)
 	if town._visuals.get_parent()!=_visuals: town._visuals.reparent(_visuals)
 	town._visuals.position=-GoldTownChamber.DEPART_HORSE
-	# One floor under the ride (founder 2026-11-22, images 1 and 3): the town's desert floor would z-fight this one and show as sand
-	# patches on the green stretch and at the lake. This floor already covers the town's ground, in the same sand.
 	_hidden_town_floor=town._visuals.get_node_or_null(TOWN_FLOOR) as Node3D
 	if _hidden_town_floor != null: _hidden_town_floor.hide()
-	# K3 (FIX THE SHIT 5, founder 2026-12-15, image8: "after speaking with Dude and mounting the horse the scene changes"): the town's own
-	# horizon (its mesas and rock hills) rides along with its streets, and this trail ALSO drew its own set in its own frame, so a second
-	# ring of mesas popped onto the horizon the moment he mounted. One horizon: the town's stays, this trail's copy steps aside.
 	_hidden_rock_copy=town._visuals.get_node_or_null(GoldTownChamber.TRAIL_ROCKS_NAME) as Node3D
 	if _hidden_rock_copy != null: _hidden_rock_copy.hide()      # the real rocks are this trail's own, in the same places
 	_hidden_trail_mesas=_visuals.get_node_or_null("Mesas") as Node3D
@@ -2645,7 +2536,7 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 	_departure_yard=town._stable_yard
 	_return_crowd=town._people
 	if _departure_yard != null:
-		_departure_yard.rail_horse().hide()          # the horse at the rail is the one he picked (founder 2026-11-22)
+		_departure_yard.rail_horse().hide()
 		for entry in _departure_yard._solids.duplicate():
 			if entry[0]==_departure_yard.rail_horse():
 				_town_props.erase(entry[1]);_departure_yard._solids.erase(entry)
@@ -2688,13 +2579,6 @@ func _blend_lake_light() -> void:
 		env.set(prop,(_desert_env.get(prop) as Color).lerp(target.get(prop),blend))
 	for prop in ["ambient_light_energy","fog_density","fog_sun_scatter","fog_sky_affect"]:
 		env.set(prop,lerpf(float(_desert_env.get(prop)),float(target.get(prop)),blend))
-	# FIX THE SHIT 4 J7 (founder 2026-12-14: "The transition at arriving at Logan's lake it glitchy"): the desert grade renders through the
-	# post pass (glow + a colour adjustment); the lake has both OFF. The old blend lerped their values but left them on to the last metre,
-	# so the hand-over frame switched renderer path and the whole screen brightened ~22% at once. Measured in the GL compatibility renderer
-	# (the web build's): turning the post pass off brightens the frame even at neutral values; at the lake's white point the no-post frame
-	# matches the post frame at POST_PATH_MATCH x the exposure. So: glow, the adjustment and the white point reach the lake's values by
-	# POST_OFF_AT of the blend; there the post pass goes off with the exposure held at that match, and the exposure then eases up to the
-	# lake's own over the last stretch of road (~18 s at a canter) - nothing steps, at the switch or at the hand-over.
 	var early: float=clampf(blend/POST_OFF_AT,0.0,1.0)
 	var glow_to: float=float(target.glow_intensity) if target.glow_enabled else 0.0
 	env.glow_intensity=lerpf(float(_desert_env.glow_intensity),glow_to,early)

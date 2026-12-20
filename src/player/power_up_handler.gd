@@ -67,12 +67,6 @@ func _update_scale() -> void:
 		var growing := new_scale.x > current_scale.x
 		current_scale = new_scale
 		player.scale = current_scale
-		# GROW-WEDGE GUARD (founder shot_2, Stage-3 "frozen but music playing").
-		# Scaling the player node scales its CollisionShape2D too: growing to 48px
-		# under a low ceiling / in a canyon constriction leaves the body embedded
-		# in solids with no free axis, and a grounded CharacterBody2D cannot
-		# depenetrate — Lil Blunt is wedged and unmovable while music/enemies run.
-		# Push him back out the moment he grows. See player.resolve_grow_overlap().
 		if growing and player.has_method("resolve_grow_overlap"):
 			player.resolve_grow_overlap()
 

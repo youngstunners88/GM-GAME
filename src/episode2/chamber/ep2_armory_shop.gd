@@ -1,11 +1,5 @@
 class_name Ep2ArmoryShop
 extends Control
-## RICH & UTAH - ARMS: the Armory's trade counter (founder lock PROMPT_EPISODE2_RICH_ARMORY_UTAH_RIVER.md).
-## Leather-and-brass, the same cabinet as the personal armory selector (ep2_weapon_selector.gd) so the two
-## read as one world. The panel never awards anything: it only raises `buy_requested`, and the host chamber
-## debits the Episode 1 crypto purse and asks `Ep2ArmoryState`. The tender is Episode 1 crypto only
-## (BTC / ETH / WBTC / SOL / TITANX coin faces) - no soft currency, no protocol number, no address.
-## Stock and prices live once, in `Ep2ArmoryState.SHOP`.
 
 signal buy_requested(item_id: String, price: int, tender: String)
 signal closed
@@ -16,11 +10,8 @@ const PAPER := Color("eddbb2")
 const LEATHER := Color("38261b")
 const LEATHER_DIM := Color("231b15")
 const CLOSED := Color("5d4a38")
-## Every token in Lil Blunt's purse pays (founder 2026-10-24: ETH, BTC, WBTC, Solana and TitanX, "at Rich or anywhere").
 const TENDER_NAMES := {"btc": "BTC", "eth": "ETH", "wbtc": "WBTC", "sol": "SOL", "titanx": "TITANX"}
 const TENDERS := ["btc", "eth", "wbtc", "sol", "titanx"]
-## Founder 2026-11-22 "Rich takes WBTC, visibly, either/or": BTC and WBTC are two pay buttons that are always on the counter, each
-## showing what he holds; the other tokens sit behind MORE. The counter opens on the first of these he can pay with.
 const PAY_BUTTONS := ["btc", "wbtc"]
 const MORE_TENDERS := ["eth", "sol", "titanx"]
 const OPEN_ORDER := ["btc", "wbtc", "eth", "sol", "titanx"]
@@ -35,7 +26,7 @@ var grace: float = 0.25
 var flash: String = ""
 var _flash_t: float = 0.0
 var _rows: Array[Button] = []
-var _tender_btn: Button = null                # the MORE pay button (ETH / SOL / TITANX); keeps the old "Tender" node name
+var _tender_btn: Button = null
 var _pay_btns: Dictionary = {}                 # "btc" / "wbtc" -> Button
 ## The panel's words (the Chill Bud patch reuses this cabinet with its own).
 var heading_small: String = "RICH & UTAH"
@@ -43,10 +34,6 @@ var heading: String = "ARMS"
 var footer_a: String = "RICH KEEPS THE BOOK  ·  UTAH HAULS THE CRATES"
 var footer_b: String = "NO FREE IRON IN THIS TOWN"
 
-## THE SHOWCASE (founder 2026-11-01: "I want the weapons ... to appear and spin slowly in the form of a showcase when it is
-## highlighted"). The highlighted row's gun turns slowly in a lit display case beside the list (above it on a phone): its own
-## SubViewport world, a warm case light, one revolution about every eleven seconds with a slight tilt. It swaps the moment the
-## highlight moves, and stops rendering while the panel is closed.
 const SHOWCASE_SPEED := 0.55                 # rad/s
 const SHOWCASE_TILT := 0.16
 const WINCHESTER_MODEL := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"   # his GM lever rifle
@@ -59,9 +46,6 @@ var _case_turn: Node3D = null
 var _case_piece: Node3D = null
 var _case_cam: Camera3D = null
 var _case_min_z: float = 0.72                # the nearest the camera may come and still show the whole piece
-## THE WEAPON TABS (founder 2026-11-03): one tab per gun model he supplied, across the top of the counter. A tab puts its model in the case
-## and moves the highlight to the row that sells that gun; it never buys. Two tabs are the same guns held in Lil Blunt's hands, so they share
-## a row with their gun-only tab. `yaw` lays the model along the barrel axis the case expects.
 const TAB_DIR := Ep2Extras.SHOWCASE_DIR
 const WEAPON_TABS: Array = [
 	{"key": Ep2ArmoryState.BUFF, "label": "SHARPS", "row": Ep2ArmoryState.SHARPS_ITEM, "model": Ep2Extras.SHARPS_SCOPED, "yaw": 0.0},
@@ -73,11 +57,8 @@ const WEAPON_TABS: Array = [
 	{"key": Ep2ArmoryState.MP18, "label": "MP18", "row": Ep2ArmoryState.MP18, "model": TAB_DIR + "machine_gun.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.TOMMY, "label": "GOLD TOMMY", "row": Ep2ArmoryState.TOMMY, "model": TAB_DIR + "golden_tommy.glb", "yaw": PI * 0.5},
 	{"key": Ep2ArmoryState.TOMMY + "_held", "label": "HELD TOMMY", "row": Ep2ArmoryState.TOMMY, "model": TAB_DIR + "golden_tommy_held.glb", "yaw": PI * 0.5},
-	# His own miner's pick in his glove (founder's Verdant War Pick). Nobody sells it, so it has no row: the tab only fills the case.
 	{"key": Ep2ArmoryState.PICK, "label": "PICKAXE", "row": "", "model": TAB_DIR + "war_pick_held.glb", "yaw": 0.0},
 ]
-## THE MYSTERY RULE (founder 2026-11-07): a tab shows only what Lil Blunt has in hand now. A gun he never bought, or one the Sheriff holds,
-## has no tab, and nothing names it; buying it (or buying it back) reveals the tab. A tab whose model is not loadable never shows as a blank.
 const TAB_WIDE_MIN := 600.0                  # from this width the tabs are one strip; narrower they stack three across
 const TAB_GAP := 4.0
 var _tab_btns: Array[Button] = []
@@ -108,9 +89,6 @@ func _tabs() -> Array:
 	return out
 
 
-## Founder 2026-11-22 "everything slows after trading with Rich" (measured, tools/ep2_perf/shop_trade_probe.tscn): the layout asks for
-## the tabs ~6 times per row per frame and each asked ResourceLoader.exists() for every tab model - 24 ms a frame. A model that exists
-## stays existing (the streamed pack only ever adds files), so a "yes" is remembered; a "no" is asked again until the pack arrives.
 static var _models_seen: Dictionary = {}
 static func _model_ready(path: String) -> bool:
 	if _models_seen.has(path):
@@ -207,7 +185,7 @@ func _showcase_model(key: String) -> Node3D:
 		Ep2ArmoryState.WIN:
 			path = WINCHESTER_MODEL
 		Ep2ArmoryState.REM:
-			return Ep2RemingtonView.make_held()          # the founder's golden BTC revolver, gun only
+			return Ep2RemingtonView.make_held()
 		Ep2ArmoryState.BOW:
 			path = Ep2ArmoryGunView.MESHY_BOW if Ep2Extras.has(Ep2ArmoryGunView.MESHY_BOW) else (Ep2Extras.BOW if Ep2Extras.has(Ep2Extras.BOW) else "")
 		"sniper":
@@ -285,10 +263,6 @@ func _ready() -> void:
 		row.pressed.connect(func() -> void: _choose(i))
 		add_child(row)
 		_rows.append(row)
-	# The purse strip is the tender control on a phone: ui_left/ui_right have no touch button, so
-	# a player holding ETH/SOL/WBTC read NOT ENOUGH CRYPTO on every row and could not fix it
-	# (audit 2026-10-29 P1-1). A tap cycles the same `tender` variable the keys cycle.
-	# 2026-11-22: the strip is now three finger-sized pay buttons - BTC, WBTC (always there, with balances) and MORE.
 	for t in PAY_BUTTONS:
 		var pay := _pay_button("Pay" + str(t).to_upper())
 		pay.pressed.connect(func() -> void: pick_tender(str(t)))
@@ -298,9 +272,6 @@ func _ready() -> void:
 	_ensure_tab_buttons()
 	_up_btn = _arrow_button("ScrollUp", -1)
 	_down_btn = _arrow_button("ScrollDown", 1)
-	# Wordless way out for a finger: the trade pauses the tree, so Esc / ui_cancel is not
-	# reachable on a phone and the counter used to be a softlock (audit 2026-10-29).
-	# The shared close keeps raw-finger handling and the panel's own pause owner.
 	preload("res://src/ui/panel_close.gd").install(self, func() -> void: closed.emit())
 	_build_showcase()
 	set_process(visible)                         # the counter only lays itself out while it is up (see close_shop)
@@ -311,8 +282,6 @@ func _notification(what: int) -> void:
 		set_process(visible)
 
 
-## Put the counter away for real (founder 2026-11-22, measured): hide it, stop its per-frame layout, stop the lit case's own 3D world
-## from rendering and drop the gun in it. The next open_shop() rebuilds the case piece from the cached model.
 func close_shop() -> void:
 	hide()
 	set_process(false)
@@ -459,7 +428,7 @@ func _sync_showcase() -> void:
 	var piece: Node3D = _showcase_model(key) if key != "" else null
 	if piece == null:
 		return
-	Ep2ArmoryRacks.make_solid(piece)             # 2026-12-14: as it turns, the far side of a single-sided Tripo gun showed through
+	Ep2ArmoryRacks.make_solid(piece)
 	var holder := Node3D.new()
 	holder.add_child(piece)
 	var bb: AABB = _bounds(piece)
@@ -597,7 +566,7 @@ func _available(item: Dictionary) -> bool:
 	if _owned(item):
 		return false
 	if _lock_note(id) != "":
-		return false                                       # the Shipment, then the Sharps (founder 2026-11-03)
+		return false
 	if id == "sniper_ammo" and not state.sniper_owned:
 		return false
 	if Ep2ArmoryState.SHOP_AMMO.has(id) and not state.owns(str(Ep2ArmoryState.SHOP_AMMO[id])):

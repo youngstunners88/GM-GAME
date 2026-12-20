@@ -23,11 +23,8 @@ var _greet_cd := 0.0
 var _foot_cd := 0.0
 var _queued: Array[String] = []
 var _queued_at: Array[float] = []            # _clock when each queued line was asked for
-var _said: Dictionary = {}                   # lines asked for with `once` that have already been spoken this town session
+var _said: Dictionary = {}
 var _clock := 0.0
-## A queued reaction belongs to its moment: one that cannot be spoken within this many seconds is dropped, never replayed later.
-## (Founder 2026-11-29: Rich repeated "It never comes cheap" when Lil Blunt stepped off the Gatling - the purchase lines had waited
-## in the queue through the whole Gatling intro.)
 const LINE_TTL := 6.0
 var bell_count := 0
 ## How far the music dips under a passing greeting (a story line ducks it further, to AudioManager.VOICE_DUCK_DB).
@@ -45,8 +42,6 @@ func _ready() -> void:
 	_people_bed = _spatial("town_people_loop", -25.0, 46.0, true)
 	_people_bed.position = Vector3(0.0, 1.4, 1425.0)
 	_people_bed.unit_size = 13.0                       # a quiet street bed, never a wall of chatter over a line
-	# A greeting must read over the town theme (founder 2026-10-25: "people VO overshadowed by music"): unity gain, a wider
-	# unit size (full level within 8 m instead of 5), heard to 18 m, and the music dips under it while it plays (greet()).
 	_greeting = _spatial("", 0.0, 18.0)
 	_greeting.unit_size = 8.0
 	_bell = _spatial("town_draw_bell", 5.0, 180.0)
@@ -177,8 +172,6 @@ func greet(person_id: String, actor: Ep2TownFolk, count: int) -> bool:
 func silence_greeting() -> void:
 	if _greeting != null and _greeting.playing: _greeting.stop()
 
-## Ask for a story/trade line. A line already waiting is never queued twice; with `once` it is spoken at most once per town
-## session (a reaction nobody wants to hear again, like Rich's "never comes cheap").
 func queue_line(id: String, once: bool = false) -> void:
 	if not Ep2TownVoiceBank.LINES.has(id): return
 	if once and _said.has(id): return
@@ -197,7 +190,6 @@ func take_line() -> String:
 	_queued_at.pop_front()
 	return _queued.pop_front()
 
-## True once `id` (queued with `once`) has been asked for this session.
 func was_said(id: String) -> bool:
 	return _said.has(id)
 

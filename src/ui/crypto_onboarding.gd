@@ -1,12 +1,4 @@
 extends CanvasLayer
-## "New to Crypto?" onboarding (Movie Layer, crypto-onboarding skill).
-## Plain-language, zero-jargon explainer for players who've never touched a
-## wallet. Lil Blunt gives a thumbs-up; nothing here is required to play.
-## The privacy paragraph is the client-mandated exact copy and is kept TRUE
-## by architecture: balance checks go through the stateless /balances read
-## (no address stored); the one opt-in exception (leaderboard submit) is
-## disclosed in the Learn More modal. Tracks onboarding_viewed (from the menu
-## button), onboarding_wallet_clicked, onboarding_dismissed.
 
 @onready var _close: Button = $Panel/VBox/Row/CloseBtn
 @onready var _rabby: Button = $Panel/VBox/Row/RabbyBtn

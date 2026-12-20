@@ -1,14 +1,11 @@
 class_name Ep2WeaponDrop
 extends Node3D
-## What a dead gunman leaves (founder 2026-11-07, docs/architecture/adr-ep2-weapon-drops.md): his own gun and its rounds where he fell,
-## taken once by walking over it or interact. The record is Ep2ArmoryState.record_drop/claim_drop (saved; no timer, no second inventory).
 
 const WALK_OVER := 0.9      # m: walking or riding over it takes it
 const REACH := 2.4          # m: prompt + interact
 
 var drop_id: String = ""
 var gun_id: String = ""
-## The armory it is claimed into: a gun he already owns is only ammo to him (founder 2026-11-23), and the prompt says so.
 var armory_ref: WeakRef = null
 
 

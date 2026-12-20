@@ -1,11 +1,5 @@
 class_name Ep2BearArmsDown
 extends SkeletonModifier3D
-## The founder's Tripo bear (2026-10-10: "those bears are from Meshy! I want my Tripo bears ... hyper realism") rides the old
-## Meshy bear skeleton and its clips. Those clips were made for an ARCHER holding a bow: in Idle the arms stay out sideways,
-## and on the bow-less Tripo body that reads as a T-pose. This modifier, applied after the clip, swings each arm down and a
-## little forward - the menacing claws-out stance of the founder's reference still (bear standing in the pines, arms low).
-## Axis-free: "down"/"forward" come from the bear's own frame (skeleton space: +Y up, +Z forward), "outward" from hips ->
-## shoulder, so it holds for every bear yaw. `influence` (SkeletonModifier3D) blends it in or out.
 
 ## Upper arm and forearm directions as (forward, up, outward) weights in the bear's frame.
 @export var upper_dir := Vector3(0.12, -0.93, 0.34)

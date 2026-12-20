@@ -1,24 +1,4 @@
 extends Area2D
-## Tax Collector ARROW — a self-drawn shaft, steel head and fletching, rotated
-## to its travel direction.
-##
-## FOUNDER: "arrows must look like arrows, not circular boss orbs."
-##
-## He was describing a real bug, not a preference. The gnomes' shot reused
-## boss_projectile.tscn, whose art is `fx_dot.png` — a spinning CIRCLE. So the
-## "bow and arrow" enemy fired the exact same round pellet the bosses throw,
-## tinted a slightly different colour. Nothing on screen said archery, and the
-## shot was indistinguishable from a boss attack in a stage where both are on
-## screen at once. Reusing the orb was a shortcut taken because it "already
-## flies, damages the player and despawns"; that is a behaviour argument, and
-## the complaint was about the picture.
-##
-## Drawn in code rather than as a PNG so it is always crisp at any angle, and
-## so no new texture has to be --import-ed before it can be preloaded.
-##
-## Deliberately has NO `class_name`: a brand-new global class is not in Godot's
-## class cache until the editor re-imports, which makes a headless export fail
-## with "Could not find type". Loaded by path instead — see tax_collector.gd.
 
 ## Set by the firer before it enters the tree.
 var direction: Vector2 = Vector2.RIGHT
@@ -35,10 +15,6 @@ func _ready() -> void:
 	# Rotating the NODE (not a child sprite) is what makes an arrow read as an
 	# arrow: it always points where it is going, which a spinning orb never did.
 	rotation = direction.angle()
-	# Same layer/mask pair boss_projectile.tscn uses: layer 64 is the shared
-	# projectile layer, mask 3 = world (bit 1) + player body (bit 2, the
-	# player's collision_layer). Copied deliberately rather than guessed — an
-	# arrow that only collided with walls would be decorative.
 	collision_layer = 64
 	collision_mask = 3
 	var shape := CollisionShape2D.new()

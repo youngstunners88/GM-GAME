@@ -1,16 +1,5 @@
 class_name Ep2GoldTown
 extends RefCounted
-## THE GOLDMINE TOWN (founder lock 2026-10-14, PROMPT_EPISODE2_SURFACE_TO_TOWN_DRAW_SPEC.md; look: skill ep2-gold-rush-town, target
-## artifacts/episode2-gold-mine/references/founder_2026-10-13_town/goldmine_town_target.jpg + the Muapi street still
-## artifacts/episode2-gold-mine/references/fort_knox_prep/town_street/hero.jpg).
-##
-## ONE layout, built by BOTH the bear woods (you see the town and Fort Knox grow out of the desert as the quad comes down the road, and
-## Bull drops you in its street) and the town chamber (where you walk in), at the SAME world coordinates - so the hand-over between the
-## two rooms is a single invisible cut (skill ep2-no-blackouts).
-##
-## The street runs along +z from TOWN_Z, centred on x = 0, fronts at x = +-STREET_HALF. Buildings come from the Blender town kit
-## (tools/ep2_blender/build_town_kit.py); their origin is the middle of the front edge, the front faces local +Z. Signs are painted
-## textures (tools/ep2_forge/paint_town_signs.py) hung on each building's SignAnchor_<WORD>. No sign for the protocol Episode 2 bans (ep2-fort-knox-arc rule 4).
 
 const KIT := "res://src/episode2/assets/town/town_kit.glb"
 const TEX_DIR := "res://src/episode2/assets/town/"
@@ -25,17 +14,11 @@ const STREET_HALF := 9.0
 const DROP_POINT := Vector3(0.0, 0.0, 1403.0)        # where the quad stops and Lil Blunt hops off
 const FORT_POS := Vector3(34.0, 0.0, 1610.0)          # Fort Knox on its rock hill beyond the town (FORT_HILL_H up)
 const FORT_HILL_H := 20.0
-## L6 (FIX THE SHIT 6, founder 2026-12-17: "Fort Knox is leaning over the edge of its foundation"): the kit's fort (gate at its origin,
-## turned PI) covers x -26.5..26.5, z -3.5..34.5 round FORT_POS, centre z +15.5, but the plateau was a 30 m-top cylinder centred at
-## z -6: its back towers and side walls hung 10-18 m out over the slope. The plateau now stands under the fort's footprint, its top
-## (a 14-sided polygon: inner radius 0.975 R) at least 2 m beyond every wall corner. tests/ep2_fix6_test.gd measures the corners.
 const FORT_FOOTPRINT := Rect2(-26.5, -3.5, 53.0, 38.0)          # x, z round FORT_POS, the turned kit's towers included
 const FORT_PLATEAU_OFFSET := Vector3(0.0, 0.0, 15.5)            # the footprint's centre
 const FORT_PLATEAU_TOP_R := 37.0
 const FORT_PLATEAU_BOTTOM_R := 53.0
 const FORT_PLATEAU_SIDES := 14
-## The river and the railway behind the town (founder 2026-10-18; Ep2TownLife): both run along x between the church (z 1478) and
-## the foot of Fort Knox's hill (z ~1558). The walkable town ends at z 1495, so they are scenery, never an obstacle.
 const RIVER_Z := 1522.0
 const RIVER_W := 22.0
 const TRACK_Z := 1546.0
@@ -48,8 +31,6 @@ const LAYOUT: Array = [
 	["Bldg_F", STREET_HALF, 1447.0, -1],
 	["Church", 0.0, 1478.0, 0],
 	["Bldg_Armory", -20.0, 1468.0, 0],   # Rich & Utah's shop: down a side lane off the left row, set back off the Main Street sightline
-	# the jailhouse (founder lock 2026-10-20): Sheriff / Certificates side, out at the south edge of town west of the road - ~26 m from
-	# Main Street, not on it. Streamed (Ep2Extras.JAIL); where the extras are not mounted nothing is drawn and the story skips it.
 	["Bldg_Jail", -26.0, 1399.0, 1],
 ]
 ## Kit piece -> [width, depth, door half-width (0 = shut), door open]
@@ -62,18 +43,11 @@ const FOOTPRINT: Dictionary = {
 	"Bldg_Jail": [7.4, 8.6, 0.75],          # the jailhouse (streamed extras): 1.5 m plank door
 }
 
-## THE WALK-IN SHOPS (founder 2026-10-24: "the interiors of the buildings in the town ... aren't detailed enough ... people ... entering the
-## stores and leaving. buying things"). The general store, the hotel and the assay office open their doors and are furnished
-## (tools/ep2_blender/build_town_kit.py Gen_* / Hotel_* / Assay_*) - in the STREAMED kit only: the shipped fallback kit still has their
-## doors shut, so their walls stay closed until town_kit2 is drawn (kit_v2).
-## shop -> its kit piece; [trade name, counter offset in the building's local frame (the customer stands at the counter's CustomerSpot)]
 const WALKIN_SHOPS: Dictionary = {"Bldg_A": ["general", Vector3(1.2, 0.0, -4.0)], "Bldg_B": ["hotel", Vector3(-1.4, 0.0, -5.4)],
 	"Bldg_C": ["assay", Vector3(0.0, 0.0, -3.8)], "Bldg_Saloon": ["saloon", Vector3(-1.0, 0.0, -9.0)]}
 ## The shops that only open with the streamed kit (the saloon is always open: the story walks in through its batwings).
 ## FIX THE SHIT 4 J4: Bldg_F is the Grand Hotel (Ep2GrandHotel) - open, like these, only in the streamed kit (the fallback is the shut RESERVE).
 const KIT2_SHOPS := ["Bldg_A", "Bldg_B", "Bldg_C", "Bldg_F"]
-## THE SALOON'S DRINKERS (founder 2026-10-24: "sitting and drinking in the saloon as well as the balcony above"). Table chairs (the same
-## three tables _furnish sets, three chairs each) and two chairs on the balcony; skill ep2-saloon-drinkers. Saloon-local positions.
 const SALOON_TABLES: Array = [Vector3(-3.2, 0.0, -3.6), Vector3(3.6, 0.0, -3.0), Vector3(3.8, 0.0, -6.8)]
 const BALCONY_Y := 3.98                      # the balcony's plank top (build_town_kit.py building(balcony=True))
 ## The regulars STAND at the rail (a seated head is below the 1.3 m rail: from the street you would see nobody); chairs behind them.
@@ -82,11 +56,6 @@ const BALCONY_CHAIRS: Array = [Vector3(-2.6, 0.0, 0.45), Vector3(-0.7, 0.0, 0.45
 const BALCONY_TABLE := Vector3(-1.65, 0.0, 0.45)
 
 
-## Every place a drinker can take: [{"kind": "table" | "bar" | "balcony", "pos": world floor point (the chair / the spot at the bar),
-## "face": world point to look at, "y": floor height, "approach": where the walk in ends (a step behind the chair), "route": world
-## points from just inside the door to "approach" (down the aisle, never through a table or a neighbour)}]. Only the aisle-side chair
-## of each table is used, so whoever walks in or out passes nobody seated; the bar places are 1.4 m apart, walked to along a row 0.75 m
-## in front of them. Empty when the saloon is not in the layout.
 const BAR_SPOTS := [-3.6, -2.2, -0.8, 0.6]         # saloon-local x of the places at the bar
 const BAR_Z := -8.15                               # standing at the bar (its front is at z -8.6)
 const BAR_ROW_Z := -7.4                            # the walking row in front of the drinkers there
@@ -286,8 +255,6 @@ const PORCH_STEP_DEPTH := 0.8
 const PORCH_STEP_HALF := 0.9
 
 
-## What a pair of boots stands on at this world point (founder 2026-11-04: "the way the sheriff stands on the actual platform"): the porch
-## boards, the two steps up to them, a room's plank floor, else the street. Everyone in the town stands on this.
 static func ground_y(world: Vector3) -> float:
 	for piece in PORCH_PIECES:
 		var e: Array = entry(str(piece))
@@ -307,19 +274,13 @@ static func ground_y(world: Vector3) -> float:
 	return 0.0
 
 
-## The Colt Gatling's post in the Armory's front yard (founder 2026-10-20, skill ep2-armory-guns), in Bldg_Armory's LOCAL frame (x along the front, +z out
-## into the yard). The Armory faces -z (yaw PI), so local +x is world -x: at rest the bore points west over open ground, away from the street. The gun
-## is NOT FOR SALE; the plates and bales are the firing yard it is demonstrated on.
-const GATLING_POST := Vector3(9.6, 0.0, 1.6)         # beyond the porch's right end and clear of the grazing horse (-27, 1462.5): founder, "dont replace the horses"
+const GATLING_POST := Vector3(9.6, 0.0, 1.6)
 const GATLING_BILLBOARD := Vector3(42.0, 3.5, 1.6)  # 4 m square; bottom 1.5 m, behind all existing targets
 const GATLING_BILLBOARD_SIZE := Vector2(4.0, 4.0)
 const GATLING_STAND_BACK := 1.0
 const GATLING_PLATES: Array = [Vector3(17.0, 0.0, 0.4), Vector3(20.5, 0.0, 3.6), Vector3(24.0, 0.0, -0.9), Vector3(27.5, 0.0, 2.4), Vector3(31.0, 0.0, 0.2)]
 const GATLING_BALES: Array = [Vector3(36.0, 0.0, 1.6), Vector3(19.0, 0.0, 5.6)]
 
-## The two-storey Armory (founder 2026-10-19, skill ep2-armory-two-story). When the streamed extras are loadable (Ep2Extras), the
-## "Bldg_Armory" LAYOUT row draws Bldg_Armory2 + its fit-out instead of the kit's one-storey shop, at the SAME transform - so wherever
-## the row is moved, the new building follows. Its GLB also carries the NPC waypoints and walk blockers, read here once per build.
 static var armory_v2: bool = false
 static var kit_v2: bool = false                # the streamed town kit with real openings is the one drawn
 static var armory_spots: Dictionary = {}       # Spot_<name> -> local Vector3 (x along the front, -z inside, y = floor)
@@ -388,7 +349,7 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	kit_v2 = kit_path == Ep2Extras.TOWN_KIT
 	var kit: Node3D = (load(kit_path) as PackedScene).instantiate() as Node3D
 	_apply_mats(kit)
-	Ep2Pbr.dress(kit)            # the founder's 2026-10-25 pass: the kit's still-flat brass, iron, dark wood, leather, brick, burlap
+	Ep2Pbr.dress(kit)
 	var a2: Node3D = _load_armory2()
 	var jl: Node3D = _load_jail()
 	var trims: Dictionary = {}                 # TrimAnchor kind -> [world Transform3D] (the streamed kit's CAD trim places)
@@ -487,7 +448,6 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	Ep2TownBridge.build(root)                            # Inferno's bridge over the river and the railway (New Fixes C5; streamed kit)
 	Ep2TownPosters.build(root, props)                   # the wanted posters: notice board, shop fronts, the jail (streamed images)
 	_balcony_furniture(root, kit)                       # two chairs and a little table on the saloon's balcony (its drinkers sit there)
-	# the side ladder up to that balcony (founder 2026-11-21: a ladder on the outside, not an interior stair; skill ep2-saloon-roof-access)
 	var ladder: Node3D = SALOON_LADDER.build(root, saloon_copy, props)
 	var hotel: Ep2GrandHotel = null
 	if interiors:
@@ -502,9 +462,6 @@ static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Di
 	return {"walls": walls, "props": props, "doors": doors, "ladder": ladder, "hotel": hotel}
 
 
-## The saloon's batwings as real hinged leaves (Ep2SwingDoor, founder 2026-11-05: "saloon doors don't swing; characters walk straight
-## through them"). The streamed kit baked its pair into the building mesh standing half open, so those triangles are taken out of this
-## copy first; the shipped kit drew an open doorway, and gets the same pair. Same boards, same dark wood and brass as the kit's.
 static func _hang_batwings(saloon: Node3D, kit: Node3D) -> Ep2SwingDoor:
 	var wood: Material = Ep2SwingDoor.find_material(saloon, "DarkWood")
 	var brass: Material = Ep2SwingDoor.find_material(saloon, "Brass")
@@ -657,9 +614,6 @@ static func _apply_mats(kit: Node) -> void:
 				m.mesh.surface_set_material(si, mats[key])
 
 
-## The jail's furniture (desk, chair, cots, the privy box, the rifle rack) came out of the glTF as flat brown "DarkWood"; give it real
-## grain - the timber texture, darkened - so it stops reading as painted cardboard (founder 2026-10-24: interiors look low quality).
-## The jail and the walk-in shops only: the kit's other rooms and the Armory's DarkWood stay exactly as approved.
 static func _texture_dark_wood(n: Node) -> void:
 	var dw: StandardMaterial3D = _tex_mat("", Color(0.50, 0.36, 0.26), 0.9, TIMBER_TEX)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -670,15 +624,7 @@ static func _texture_dark_wood(n: Node) -> void:
 				m.mesh.surface_set_material(si, dw)
 
 
-## THE STREET'S CAD TRIM (founder 2026-10-25: "Town exterior - better facades/openings"). The streamed kit (build_town_kit.py
-## --cad-trim) leaves an empty where its box porch posts, cornice brackets, window heads and balcony balusters were; the CAD pieces
-## (tools/ep2_cad/town_interior_cad.py: a chamfered post with its plinth, capital and two sawn scroll brackets; a scrolled corbel; an
-## Italianate window hood; a turned baluster) hang there - one MultiMesh per piece for the whole street, in the kit's own Trim and
-## PaintWhite materials. The shipped fallback kit keeps its boxes and has no anchors.
 const TRIM := {"PostAnchor": "Twn_PorchPost", "CorbelAnchor": "Twn_Corbel", "HoodAnchor": "Twn_WindowHood", "BalusterAnchor": "Twn_Baluster"}
-## The old box each trim replaced, for a stand-in if the CAD piece cannot be loaded: [size, centre offset in the anchor's frame].
-## The last build's trim placements (kind -> [Transform3D in the town root's frame]), for tests: a headless run's dummy renderer does not
-## keep MultiMesh transforms.
 static var trim_placed: Dictionary = {}
 const TRIM_BOX := {"PostAnchor": [Vector3(0.18, 2.9, 0.18), Vector3(0.0, 1.45, 0.0)], "CorbelAnchor": [Vector3(0.14, 0.24, 0.3), Vector3(0.0, -0.08, 0.06)],
 	"HoodAnchor": [Vector3(1.19, 0.10, 0.12), Vector3(0.0, 0.05, 0.04)], "BalusterAnchor": [Vector3(0.06, 0.9, 0.06), Vector3(0.0, 0.45, 0.0)]}
@@ -699,7 +645,6 @@ static func _collect_trim(b: Node3D, into: Dictionary) -> void:
 			(into[kind] as Array).append(b.transform * xf)
 
 
-## One MultiMesh per trim kind under `root` (the CAD piece, or the old box as a stand-in).
 static func _build_trim(root: Node3D, trims: Dictionary) -> void:
 	trim_placed = trims
 	if trims.is_empty():
@@ -861,23 +806,9 @@ static func _flag(parent: Node3D, pos: Vector3) -> void:
 	parent.add_child(q)
 
 
-## THE TOWN'S CAD FURNITURE (founder 2026-10-25: "Town interiors - more furnished furniture and subtle details (Certificate, Saloon,
-## Armory, Jail as touched)"; "do not ship grey boxes or low-poly placeholders where CAD can replace them"). The kit pieces it replaces
-## (Ep2Extras.TOWN_FURNITURE, tools/ep2_cad/town_interior_cad.py) keep the same origin, footprint and heights, so every seat, drinker's
-## place, counter wall and story mark stays where it was. Until the streamed pack is mounted the old piece stands in (Ep2KitProps.place)
-## and turns into the CAD one when it is.
 const CAD_FURNITURE := {"Int_Counter": "Twn_Counter", "Int_Shelves": "Twn_Pigeonholes", "Int_Desk": "Twn_Desk", "Int_Stove": "Twn_Stove",
 	"Bar_Counter": "Twn_Bar", "Bar_BackShelf": "Twn_BackBar", "Bar_Piano": "Twn_Piano", "Bar_Table": "Twn_Table", "Bar_Chair": "Twn_Chair"}
-## The rooms keep the tone they had (measured in tools/ep2_shots/interiors_shot captures, before vs after). Every room's kit furniture
-## shows the Ep2Pbr dark wood (the kit is dressed in build() before _furnish, and the dressing is a surface override, so the saloon's
-## old _texture_dark_wood grain never showed): the CAD bodies, the saloon's tables and the bentwood chairs are that same DarkWood,
-## untoned. The walnut panels, tops and turned parts (GunWood, authored 0.62 / 0.45 / 0.29 shown) are toned to the old fronts'
-## measured brightness - the office's counter front was 56 / 20 / 2 on screen (CAD: 61 / 23 / 2), the saloon bar's 82 / 34 / 8.
 const TOWN_TONE := {"GunWood": ["wood_walnut", 0.40, 0.0, 0.85, Color(0.38, 0.24, 0.12)]}
-## What the rooms never had (CAD only: nothing stands in while the pack is not mounted). In each building's local frame:
-## [building, prop, position, yaw, floor footprint (Vector2 across x / along z of the prop, for the walk; ZERO = on a wall, a table
-## top, overhead or too small to walk into), lean (radians about the prop's own z; optional)]. Every one is clear of the story's marks
-## and the townspeople's routes (tests/ep2_town_furniture_test).
 const ROOM_DETAIL: Array = [
 	# the saloon: cuspidors at the bar rail between the drinkers' places, the hall tree by the door, the regulator on the left wall, the
 	# piano's stool, a poker spread and two rounds of drinks on the tables
@@ -908,10 +839,6 @@ const ROOM_DETAIL: Array = [
 	["Bldg_Jail", "Twn_TinPlate", Vector3(-1.15, 0.0, -5.3), 0.4, Vector2.ZERO],
 	["Bldg_Jail", "Twn_Broom", Vector3(3.15, 0.0, -0.32), -0.4, Vector2.ZERO, -0.21],
 	["Bldg_Jail", "Twn_Spittoon", Vector3(2.75, 0.0, -3.25), 0.5, Vector2.ZERO],
-	# Rich & Utah's two-storey Armory (only when it is drawn; founder: "more furniture, cases, racks, subtle detail; denser but readable"):
-	# a gunsmith's bench with its vise and a barrel in the jaws under the back gallery (its lamp hangs over it), a crate with an ammo box
-	# and a powder keg under the stair, a lantern on the cleaning bench, a hall tree by the door (the open floor in front of the counter
-	# is Rich and Utah's: nothing stands on the lines between their waypoints - tests/ep2_town_furniture_test)
 	["Bldg_Armory", "Twn_Workbench", Vector3(2.6, 0.0, -10.35), 0.0, Vector2(1.8, 0.65)],
 	["Bldg_Armory", "Kit_Crate", Vector3(4.12, 0.0, -7.35), 0.15, Vector2(1.0, 1.0)],
 	["Bldg_Armory", "Kit_AmmoBox", Vector3(4.1, 1.05, -7.3), -0.3, Vector2.ZERO],
@@ -944,10 +871,6 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		["Bldg_Saloon", "Bar_Piano", Vector3(4.9, 0.0, -10.6), -PI * 0.5],
 		["Bldg_Saloon", "Bar_Table", Vector3(-3.2, 0.0, -3.6), 0.0], ["Bldg_Saloon", "Bar_Table", Vector3(3.6, 0.0, -3.0), 0.0],
 		["Bldg_Saloon", "Bar_Table", Vector3(3.8, 0.0, -6.8), 0.0],
-		# the armory: counter, wall racks, a revolver case, the lit long-rifle case, a powder keg
-		# the walk-in shops (streamed kit only: these pieces exist in town_kit2): general store, hotel, assay office
-		# (New Fixes C2: the back-wall fittings and the General store's floor goods sat flush with or proud of the outside wall faces -
-		# their plank backs read as boarded windows in image09; moved in to the inner faces, tests/ep2_town_roofs_test)
 		["Bldg_A", "Gen_Counter", Vector3(1.2, 0.0, -4.0), 0.0], ["Bldg_A", "Gen_Shelves", Vector3(0.0, 0.0, -7.42), 0.0],
 		["Bldg_A", "Gen_FloorGoods", Vector3(-1.88, 0.0, -2.0), 0.0],
 		["Bldg_B", "Hotel_Desk", Vector3(-1.4, 0.0, -5.4), 0.0], ["Bldg_B", "Hotel_Stairs", Vector3(2.95, 0.0, -2.0), 0.0],
@@ -999,7 +922,7 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 			f.transform = building_xform(entry("Bldg_Armory"))
 			f.name = "Arm2_Fit_Bldg_Armory"
 			root.add_child(f)
-		Ep2ArmoryRacks.fill(root, a2, building_xform(entry("Bldg_Armory")))      # the founder's own guns on every rack, case and board
+		Ep2ArmoryRacks.fill(root, a2, building_xform(entry("Bldg_Armory")))
 		var shp: Node3D = a2.find_child("Arm2_Sharps", true, false) as Node3D        # the Sharps in the lit case: its own node, Rich lifts it out
 		if shp != null:
 			var sn: Node3D = shp.duplicate() as Node3D
@@ -1017,7 +940,7 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 	if jail_v1:
 		for i in mini(jail_lights.size(), 2):
 			lamps.append(["Bldg_Jail", jail_lights[i], 4.0])
-		if jail_spots.has("privy"):                      # the flies over the cell's privy, and their buzz (founder 2026-10-24)
+		if jail_spots.has("privy"):
 			var flies := Ep2JailFlies.new()
 			flies.name = "JailFlies"
 			flies.position = local_to_world("Bldg_Jail", jail_spots["privy"])
@@ -1143,14 +1066,6 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), rock_mat, 0.0).name = "Mesas"
 
 
-## MESAS NEVER STAND ON A ROAD (FIX THE SHIT 4 J14, founder 2026-12-14: "I told you not to put the fucking mountain in the road and if
-## you do make it a tunnel"). The desert's mesas are scatter, not a landform the map draws, so the founder's rule is "misplaced -> move
-## it", never a tunnel. Mesa 3 of the old layout (town (281, 1281), 16.5 m tall, 86 x 69 m) stood across the auction road 100-150 m past
-## the fork: the trail carries the town's own visuals from Dude's (LakeTrailChamber.adopt_departure) and the auction road carries the
-## trail's (AuctionRoadChamber.adopt_trail), so in a continuous run it rose out of the road beside him. A playtest preset builds the trail
-## without the town, so the F9 sweep never saw it. Now every mesa is pushed off every road in the town's frame - the woods ride, the lake
-## trail, and the whole auction road out to the porch with the 24 m either side he may roam - until its footprint is ROAD_CLEAR_M clear.
-## Deterministic (the town and the woods build the very same desert). The gate is tests/ep2_mountain_off_road_test.
 const MESA_ROAD_CLEAR_M := 30.0
 static func mesa_transforms(rock_box: AABB) -> Array:
 	var mesas: Array = []
@@ -1240,7 +1155,6 @@ static func _multi(parent: Node3D, mesh: Mesh, xforms: Array, mat: Material, dra
 	return mmi
 
 
-## The desert scrub: the founder's sage card (Muapi, keyed) on the wind shader, else the woods' fern card tinted dry.
 static func scrub_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/episode2/art/ep2_foliage_wind.gdshader")
@@ -1260,10 +1174,6 @@ static func scrub_mat() -> ShaderMaterial:
 	return m
 
 
-## K6 (founder 2026-12-15, image3: "Make the mountain an actual mountain. Not bricked. Remove the bricks."): the mesas, rocks and the
-## plateau wore tex_sandstone.jpg, which is a photo of a laid brick wall (mortar and all). They now wear tex_desert_rock.jpg, a natural
-## weathered sandstone (tools/ep2_forge/make_desert_rock_tex.py). tex_sandstone stays only on real masonry ("Sandstone" kit walls).
-## Gate: tests/ep2_fix5_world_sense_test (no natural rock uses the brick photo).
 const DESERT_ROCK_TEX := "tex_desert_rock.jpg"
 static func desert_rock_mat() -> StandardMaterial3D:
 	return _tex_mat(DESERT_ROCK_TEX, Color(0.96, 0.82, 0.66), 0.06, "res://src/episode2/assets/woods/tex_woods_floor.jpg")

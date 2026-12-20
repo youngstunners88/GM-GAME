@@ -1,6 +1,5 @@
 class_name Ep2DrawMusic
 extends RefCounted
-## Founder-supplied draw/road recording. Token pairing restores the actual prior song/position.
 const TRACK := "res://src/episode2/extras/audio/music/06_28_remastered.mp3"
 const LAKE_TRACK := "res://src/episode2/extras/audio/music/gm_laker2.mp3"
 static var token: int = -1

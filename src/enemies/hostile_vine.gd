@@ -4,19 +4,6 @@ extends Node2D
 @export var retract_time: float = 2.0
 @export var damage: int = 1
 
-## VENOM SPIT. Founder: "I also want all of the snakes to spit venom in all the
-## stages... to increase the difficulty."
-##
-## These striking vines are the snakes. They were a purely PASSIVE hazard —
-## extend, retract, hurt only what walked into them — so anything that kept its
-## distance was never threatened by one. The spit gives them reach without
-## turning them into a second Tax Collector: it only fires while the vine is
-## EXTENDED (so the tell still telegraphs the danger), only when the player is
-## in range, and on its own cooldown.
-##
-## Reuses boss_projectile.tscn rather than inventing a projectile: it already
-## flies in a set direction, damages the player on contact, despawns on world
-## geometry, and takes a tint.
 const VENOM := preload("res://src/boss/boss_projectile.tscn")
 @export var venom_range: float = 420.0
 @export var venom_cooldown: float = 1.9
@@ -46,12 +33,6 @@ func _process(delta: float) -> void:
     elif not is_extended and timer >= retract_time:
         extend()
 
-## Physics state is written with set_deferred throughout. retract() is called
-## from _ready() (during level build) and both are called from _process(),
-## either of which can coincide with a physics flush — a direct write then
-## throws "Can't change this state while flushing queries" from
-## area_set_shape_disabled. Caught in the 2026-07-30 browser playtest; it was
-## spamming the console on every level containing a vine.
 func extend() -> void:
     is_extended = true
     timer = 0.0

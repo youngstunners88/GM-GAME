@@ -1,42 +1,9 @@
 class_name SmeltingFacilityChamber
 extends Node3D
-## Chamber 0 — THE SMELTING FACILITY. The Inferno Bull meeting and the
-## Winchester 1886 hand-off.
-##
-## Spec: artifacts/episode2-gold-mine/chambers/00_SMELTING_FACILITY.md
-## Character: artifacts/episode2-gold-mine/spec/INFERNO_BULL_CHARACTER_PROFILE.md
-## Staging reference: references/inferno_bull_smelting.jpeg — the Bull seated
-## among molten gold, whiskey in hand, cigar lit, pour-crucibles working behind
-## him. That image is the blocking for this scene, not a mood board.
-##
-## THIS IS NOT A PROTOCOL CHAMBER. It mints, stakes and claims nothing; the
-## economy starts at Fort Knox. It is a story set-piece that turns the episode
-## from a runner into a Wild West shooter, and it is deliberately the warmest,
-## brightest, safest space the player has been in since entering the mine —
-## a breather placed between two high-intensity stretches.
-##
-## WHY IT IMPLEMENTS THE MINER-SHAFT INTERFACE
-## `ep2_session_root.gd` instantiates a chamber, calls
-## `setup(gold_principal, bears, diamonds_paid)`, connects `chamber_cleared` /
-## `chamber_failed`, drives it with `step(delta)`, and routes player verbs
-## through `start_rig` / `shoot` / `take_cover` / `leave_cover` /
-## `early_claim`. This scene answers that whole interface so it is a drop-in
-## sibling of MinerShaftChamber — the session root's guards, idempotency and
-## commit boundary keep working untouched. Where a verb has no meaning here it
-## says so in one line rather than silently doing nothing.
 
-## Emitted once when the beat sheet completes. Carries zero economy — the
-## session root's commit path handles a 0/0 result as a no-op, which is exactly
-## what a story chamber should contribute.
 signal chamber_cleared(result: Dictionary)
-## Asks the session root to build the next chamber (the mine lift) in the background while the range lesson and the lava river play,
-## so leaving the hideout is one motion with no blackout (founder 2026-10-11).
 signal prebuild_requested(chamber_id: String)
-## Set by the session root: true once the next chamber is built. Null (tests, a lone room) = always ready.
 var handoff_ready: Callable = Callable()
-## Never emitted. There is no fail state in Chamber 0 — no enemies, no timer,
-## no resource. Declared because the session root connects it unconditionally,
-## and a missing signal is a hard error at connect time.
 signal chamber_failed
 ## Beat transitions, for the HUD and for tests.
 signal beat_changed(beat: int)
@@ -44,17 +11,14 @@ signal beat_changed(beat: int)
 signal line_spoken(line_id: String)
 ## The Winchester changed hands. The permanent unlock for chamber sections.
 signal weapon_granted(weapon_id: String)
-## Gear handed over (the miner's helmet, founder 2026-09-30: "this is where Lil Blunt now gets his Gun and helmet").
 signal gear_granted(gear_id: String)
-## Lil Blunt paid for the gear: ONE Bitcoin for the Winchester and the helmet together (founder 2026-10-02).
 signal payment_made(amount: int)
 ## The scene flipped to first person (the shooter/RPG mode starts here; see Episode2Mode).
 signal fps_started
-## The lava river burned Lil Blunt (founder 2026-10-09: it must really hurt); carries the health left.
 signal burned(health_left: int)
 
 enum Beat {
-	CINEMATIC,    # the cliff-jump film (founder 2026-09-30): the cart flies, he jumps, rolls, hits his head
+	CINEMATIC,
 	WAKE,         # he comes to on the Bull's floor; the Bull nurses him with whiskey
 	ARRIVAL,      # cart brakes into heat and light; control hands to walking
 	APPROACH,     # cross the floor to the Bull
@@ -77,10 +41,6 @@ const BULL_POSITION := Vector3(1.6, 0.0, 6.0)
 const BULL_REST := Vector3(2.6, 0.0, 6.3)
 const MOLD_RACK_POSITION := Vector3(RangeDressing.LANE_X, 2.85, -9.3)   # the middle plaque, for aim rigs/tests
 const EXIT_POSITION := Vector3(0.0, 0.0, 15.0)
-## THE OPEN DOOR (founder 2026-10-24: "improve the design of the door that leads to the elevator. i dont want a transition at that point.
-## he needs to literally just walk through into the section [with] the elevator. Thus the door should be open and we should be able to see
-## the elevator from within the smelting facility"). The doorway plane in the stone arch, and the fixed shift that puts the mine lift's
-## tunnel mouth on it (MineLiftChamber.PORTAL_Z = -13.6): every point past the doorway IS a point of the lift room, z - 30 m.
 const PORTAL_Z := 16.4
 const PORTAL_SIZE := Vector2(4.3, 4.4)
 ## The image stays beyond the eye's near clip until the physical threshold is crossed.
@@ -94,8 +54,6 @@ const PORTAL_GAIN := 1.0
 const TALK_RANGE := 3.2
 const WALK_SPEED := 3.4
 
-# --- Free roam (founder 2026-10-01: "up = forward, back = backwards, left = left, right = right, space = jump,
-# the mouse lets him view different directions"). Movement is relative to where the camera looks.
 const RUN_SPEED := 5.6
 const JUMP_VELOCITY := 5.4
 const GRAVITY := 15.0
@@ -124,24 +82,15 @@ const HELMET_IN_HAND_POS := Vector3(0.0, 0.18, 0.1)
 ## Room bounds for walking, inside the timber alcove walls.
 const ROOM_X := 6.3
 
-# --- Verb teach ---------------------------------------------------------------
-## Empty casting molds on a rack. A SAFE target: per the spec's open question,
-## Chamber 0 has no live enemies — the gun's first real use should have stakes,
-## and those stakes belong on the approach to Fort Knox.
-const MOLD_TARGETS := 5   # four protocol-logo plaques + one bear, on the back wall (founder 2026-10-04 round 2)
+const MOLD_TARGETS := 5
 const WINCHESTER_ID := "winchester_1886"
 const HELMET_ID := "miner_helmet"
 ## The wake-up exchange: Lil Blunt's groggy line, then the Bull's whiskey line (measured clip lengths).
 const WAKE_LINES := ["vo_lb_wake", "vo_bull_wake"]
 ## Where he comes to: on the floor at the Bull's boots (inside TALK_RANGE, so the meeting follows).
 const WAKE_POSITION := Vector3(0.4, 0.0, 3.6)
-## The Seedance 2 transition film (founder 2026-10-03, skill ep2-seedance-film): the cart leaves the mine, flies the
-## gap, Lil Blunt is knocked out, Inferno Bull patches him up, sells him the Winchester + helmet for a Bitcoin and
-## starts target practice. NO MUSIC in it (the founder scores it later). Built by tools/ep2_film/compose_film.sh.
 const FILM_VIDEO := "res://src/assets/video/cutscenes/ep2_cliff_to_hideout.ogv"
 const FILM_SECONDS := 60.9
-## The stage theme ("Deep mining 2"). The founder's film carries it from FILM_SONG_OFFSET seconds in; the game continues it
-## from the matching position when the film ends (measured by chroma correlation: video 26.53 s == song 0 s).
 const STAGE_THEME := "res://src/assets/music/ep2_deep_mining_theme.mp3"
 const FILM_SONG_OFFSET := 26.53
 ## Build the hideout this many seconds into the film (hidden behind it), so the film->range cut is instant.
@@ -149,9 +98,6 @@ const PREBUILD_AT := 3.0
 const FILM_OFFSET := Vector3(4000.0, 0.0, 0.0)   # the film set lives far from the room: no shared light, no overlap
 const COMPANION_ID := "inferno_bull"
 
-# --- THE LAVA RIVER (founder 2026-10-09: "make sure the lava river actually hurts so that Inferno Bull hops over and
-# tells Lil Blunt to hop over"). The molten channel across the room is real: from the EXIT beat on, standing in it
-# burns (a heart, a kick back to the bank, a flash, a yelp). The plank bridge is gone; the way out is a HOP.
 const LAVA_HALF := 0.85              # burn zone is |z - CHANNEL_Z| < LAVA_HALF (the trench is 2.2 m; a little forgiveness)
 const LAVA_SAFE_Y := 0.35            # feet this high clear the lava
 const MAX_HEALTH := 3
@@ -195,7 +141,7 @@ var _room_built: bool = false
 var _room_ready: bool = false       # the room is COMPLETELY built (a sliced pre-build sets _room_built first)
 var _build_slice: bool = false       # spread _build_visuals over frames (only while the film covers the screen)
 signal room_ready
-var _film_played: bool = false   # the founder's cliff-to-hideout film actually ran this session (Ep2Canon gating)
+var _film_played: bool = false
 var _wake_i: int = 0
 var _has_helmet: bool = false
 var _helmet_node: Node3D = null
@@ -241,11 +187,6 @@ var _off_seat: bool = false                    # K2: he has stepped clear of his
 var _fps: bool = false
 var _fps_hud: CanvasLayer = null
 var _hud_ctl: Ep2FpsHud = null
-# --- the target-practice lesson (skill ep2-range-lesson) ---
-## Inferno leads Lil Blunt to the range (LEAD), DEMONSTRATES load / aim / fire (DEMO), then the player does each
-## step in turn: LOAD (R), AIM (hold RMB), FIRE (LMB) and PRACTICE on all three plates. The rifle is locked until
-## he has taught it (founder 2026-10-04: "the rifle doesn't fire until Inferno teaches Lil Blunt to load it, aim
-## and fire").
 enum Lesson { OFF, LEAD, DEMO, LOAD, AIM, FIRE, PRACTICE, DONE }
 const BULL_DEMO := RangeDressing.BULL_LINE         # beside the firing line, facing the target wall (range_dressing owns the spot)
 const LESSON_ARRIVE_RADIUS := 2.6                   # how close to the firing line starts the demo
@@ -281,20 +222,6 @@ var _mold_broken: Array = []
 var _hero_anim: AnimationPlayer = null
 var _hero_clip: String = ""
 
-## Camera framing per beat. A browser capture of the first build showed the
-## whole encounter playing at postage-stamp scale from the wide establishing
-## shot: the Bull was two horns in the middle distance and the rifle hand-off
-## was invisible. This is a CONVERSATION, so the camera pushes in for it and
-## pulls back out for the verb teach, which needs the room again.
-##
-## Each entry is [position, pitch degrees].
-## z = -11.0, not -14.0. The floor and side walls span z = -11.5 to 18.5
-## (30 m centred at 3.5), so the establishing camera used to sit 2.5 m BEYOND
-## the back edge of the room, hanging in the runner tunnel with no shell behind
-## it. Caught by the DeepSeek scene-kit pass reading the real code and confirmed
-## by arithmetic — see deepseek-scenes/01_smelting_facility/_VERIFICATION.md.
-## It survived a browser capture because "the wide shot looks empty" reads as
-## graybox rather than as a camera outside the room.
 const CAM_WIDE := [Vector3(0.0, 4.2, -11.0), -14.0, 180.0]
 ## Coming to: high and to the side, so he is IN frame on the floor with the Bull standing over him.
 const CAM_WAKE := [Vector3(2.1, 2.7, 0.4), -26.0, 180.0]
@@ -307,7 +234,7 @@ const CAM_LERP := 1.8          # units/sec — a push-in, not a snap
 
 var _visuals: Node3D = null
 var _portal_quad: MeshInstance3D = null
-var _portal_live: bool = false          # the doorway is showing the built lift room (the session root drives it)
+var _portal_live: bool = false
 var _exit_line_end: float = 0.0          # when Inferno's "made it" ends (he says it walking on; the lift waits for it)
 var _line_end: float = 0.0               # when the line he is saying now ends (any line: lava2, a nudge, "made it")
 var _camera: Camera3D = null
@@ -319,7 +246,6 @@ var _mold_nodes: Array = []
 var _range_blockers: Array = []
 var _rifle_node: Node3D = null
 
-## The same model rigged on Meshy (2026-10-01) with four library clips; origin at his feet, 2.4 m tall.
 const BULL_RIG_MODEL := "res://src/episode2/assets/inferno_bull_rigged.glb"
 const BULL_RIG_H := 2.4
 ## Lil Blunt's free walk / run cycles from his Meshy rig (armature-only GLBs, same track paths as the hero).
@@ -350,15 +276,6 @@ const LANTERN_MODEL := "res://src/episode2/assets/lantern.glb"
 const PLAYER_MODEL := "res://src/episode2/assets/lil_blunt_placeholder.glb"
 
 
-# --- Session-root interface -----------------------------------------------------
-
-## Called by ep2_session_root with the segment's economy parameters.
-##
-## All three are ACCEPTED AND IGNORED, on purpose. Chamber 0 carries no
-## white-paper mechanic: no GOLD principal to vest, no bears to fight, no
-## Diamonds to burn. Taking the arguments keeps this a drop-in sibling of the
-## Miner Shaft so the session root needs no special case; ignoring them is
-## enforced by `chamber_cleared` reporting a hard 0/0 below.
 func setup(_gold_principal: int = 0, _bears: Array = [], _diamonds_paid: int = 0) -> void:
 	_beat = Beat.CINEMATIC if intro_film else Beat.ARRIVAL
 	_wake_i = 0
@@ -447,8 +364,6 @@ func _start_video_film() -> bool:
 	return true
 
 
-## Build the hideout BEHIND the film, one slice per frame (the room used to be one ~0.8 s synchronous build, which froze
-## and stuttered the film picture and sound - founder 2026-10-05 "the video glitches"; skill ep2-seamless-transition).
 func _prebuild_room() -> void:
 	if _room_built:
 		return
@@ -518,8 +433,6 @@ func _on_video_film_finished() -> void:
 	_return_bull_glass()
 	if _bull:
 		_bull.position = BULL_REST
-		# He faces Lil Blunt, not the wall: in profile his Winchester and his whiskey were hidden behind his own
-		# body (founder 2026-10-04 "we still can't see his rifle or the whiskey glass"; skill ep2-bull-props-visible).
 		var to_hero: float = atan2(HAND_MARK.x - BULL_REST.x, HAND_MARK.z - BULL_REST.z)
 		_bull.facing = to_hero
 		_bull.rotation.y = to_hero
@@ -542,10 +455,6 @@ func _on_video_film_finished() -> void:
 		Ep2Extras.mount_now()
 		if Ep2KitProps.pending_count() > 0:
 			Ep2KitProps.upgrade_pending()
-		# The room's FIRST drawn frame after a minute of film compiles its shaders and uploads its buffers: about a second on a
-		# desktop, four at a phone-class CPU (measured, scripts/ep2-mobile-film-probe.mjs). It used to land after the stage theme had
-		# already started and Inferno had begun to speak, so the song and the line stalled with the picture. Now it happens here,
-		# behind the film's black with nothing playing; only then does the theme come back in, the black lift and the lesson begin.
 		await get_tree().process_frame
 		await get_tree().process_frame
 		if not is_inside_tree() or _resolved:
@@ -584,8 +493,6 @@ func _on_film_finished() -> void:
 
 
 func _ready() -> void:
-	# Instantiated without setup() — still show the room rather than a void. Deferred: the session root calls
-	# setup() in the same frame as add_child, and setup() decides when the room is built (after the film starts).
 	_ready_fallback.call_deferred()
 
 
@@ -618,11 +525,6 @@ func step(delta: float) -> void:
 	if _beat == Beat.CINEMATIC:
 		if _vfilm and is_instance_valid(_vfilm):
 			_vfilm.step(delta)      # the facility owns the film's clock (physics time), never both
-			# Build the hideout WHILE the film plays over it, not after. The room (walls, furnace, the rigged
-			# Bull, the five-target range, all the dressing) used to be built only when the film ended, on black
-			# - a 1-2 s frozen blank screen at the cut (founder 2026-10-04: "a long period of blank screen that
-			# delays for no reason"). The film is a full-screen CanvasLayer, so building the 3D behind it is
-			# invisible; a brief hitch a few seconds into a 60 s film is unnoticeable next to a freeze at the cut.
 			if not _room_built and _vfilm.elapsed() >= PREBUILD_AT:
 				_prebuild_room()
 				# The lesson requests the lift. Its separate 3D viewport must not
@@ -687,15 +589,6 @@ func step(delta: float) -> void:
 	_sync_visuals()
 	_animate(delta)
 
-
-# --- Player verbs ----------------------------------------------------------------
-#
-# Mapped from the session root's existing chamber verbs so the controls the
-# player already learned in the Miner Shaft carry over unchanged:
-#   interact (E)  -> start_rig()      -> advance the beat / take the rifle
-#   attack (LMB)  -> shoot()          -> fire at a mold during the verb teach
-#   move_down (S) -> take_cover()     -> duck behind a crucible
-#   dash          -> early_claim()    -> nothing to claim here; refuses loudly
 
 ## `interact` (E). The whole performance is scripted and plays by itself (Inferno Bull talks at a natural pace,
 ## walks, hands things over), so E never skips a line; it only nudges a stalled conversation along once he has
@@ -830,8 +723,6 @@ func walk_stop() -> void:
 	set_move_input(Vector2.ZERO)
 
 
-## Free-roam movement from the session root: x = strafe right (+) / left (-), y = forward (+) / back (-),
-## relative to where the camera is looking. `run` = Shift held.
 func set_move_input(v: Vector2, run: bool = false) -> void:
 	_move_input = v.limit_length(1.0)
 	_run_input = run
@@ -876,7 +767,6 @@ func _in_scripted_handover() -> bool:
 	return _show_active
 
 
-## The session root captures the mouse for look only while the player has control.
 func wants_mouse_capture() -> bool:
 	return has_player_control()
 
@@ -1009,8 +899,6 @@ func _item_delivered(item: String) -> void:
 		_has_winchester = true
 		_rifle_in_hands = true
 		weapon_granted.emit(WINCHESTER_ID)
-		# His first rifle goes into empty hands (nothing is in them in the hideout until now): the one take-up the story does for him.
-		# H6 (founder 2026-12-12): Ep2ArmoryState.acquire no longer takes up a Winchester on its own, so this hand-over says it here.
 		if armory != null and _armory_view == null:
 			armory.hand_back(Ep2ArmoryState.WIN)
 	else:
@@ -1033,7 +921,6 @@ func item_target(item: String) -> Vector3:
 func _begin_payment() -> void:
 	_pay_t = 0.0
 	if _coin == null or not is_instance_valid(_coin):
-		# The founder's Bitcoin (Meshy oLKt9Y): unit-diameter GLB, face normal +Z, scaled to 0.34 m.
 		_coin = Node3D.new()
 		_coin.name = "BitcoinCoin"
 		var cm: Node3D = (load(COIN_MODEL) as PackedScene).instantiate()
@@ -1068,12 +955,6 @@ func _animate_payment(delta: float) -> void:
 			am.play_sfx("coin")
 
 
-## Play one of the Bull's committed ElevenLabs lines.
-##
-## The voice is an ORIGINAL voice designed and owned by this project
-## (`uWE48TmsTuIjyh2ifoNL`), not a stock pick, and all five clips are already
-## on disk under src/assets/sounds/voice/. AudioManager is looked up rather
-## than assumed so a headless gate can drive this scene with no autoloads.
 func _speak(line_id: String) -> void:
 	line_spoken.emit(line_id)
 	_line_end = _elapsed + _vo_len(line_id)          # whatever he is saying when they walk through the door plays to its end
@@ -1089,9 +970,6 @@ func _resolve() -> void:
 	_running = false
 	_beat = Beat.DONE
 	beat_changed.emit(_beat)
-	# HARD ZERO on both economy fields. Chamber 0 is a story beat; the white paper's economy begins at Fort Knox.
-	# The session root runs its commit path over this result and correctly moves nothing. `btc_paid` is the
-	# narrative price of the gear (a ledger line, not a GoldMine movement).
 	chamber_cleared.emit({
 		"story": true,
 		"chamber": "smelting_facility",
@@ -1189,8 +1067,6 @@ func _update_camera(delta: float) -> void:
 	_camera.basis = Basis(_camera.basis.orthonormalized().get_rotation_quaternion().slerp(goal.get_rotation_quaternion(), t))
 
 
-## Keeps Bull and Lil Blunt in frame from the room side (-Z), low and close like the founder's target image; follows
-## the Bull alone while he is off at the gun wall.
 func _two_shot_camera(delta: float) -> void:
 	var b: Vector3 = _bull.position
 	var p: Vector3 = _player_pos
@@ -1269,8 +1145,6 @@ func has_helmet() -> bool: return _has_helmet
 func get_film() -> CliffJumpCinematic: return _film if _film and is_instance_valid(_film) else null
 func get_video_film() -> Ep2VideoFilm: return _vfilm if _vfilm and is_instance_valid(_vfilm) else null
 
-## True while the cliff film (the Seedance video, or the in-engine fallback) is up AND a deliberate skip is possible. The
-## session root maps it to the touch profile `ep2_film` (one SKIP button on `jump`); each film keeps its own hold timer.
 func is_film_skippable() -> bool:
 	if _beat != Beat.CINEMATIC:
 		return false
@@ -1290,9 +1164,6 @@ func get_player_position() -> Vector3: return _player_pos
 func get_look_yaw() -> float: return _look_yaw
 
 
-## The player's gaze for the next chamber's first frame (yaw 0 = +Z in every chamber), and whether the next chamber is built.
-## The view the doorway needs this frame, in the lift room's frame (the session root renders it there), or {} when the doorway is not
-## worth drawing: before the lesson builds the lift, or while the camera faces away from the door (no second room drawn for nothing).
 func portal_view_wanted() -> Dictionary:
 	if _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree() or _beat < Beat.VERB_TEACH:
 		return {}
@@ -1314,7 +1185,6 @@ func portal_view_wanted() -> Dictionary:
 	return d
 
 
-## The session root hands over the lift room's image: put it in the doorway (and take away the dark plate that stood for the passage).
 var _portal_weapon_mask=preload("res://src/episode2/art/portal_foreground_mask.gd").new()
 func portal_attach(tex: Texture2D) -> void:
 	if _portal_quad == null:
@@ -1372,10 +1242,6 @@ func _try_exit() -> void:
 		_resolve()
 
 
-## May Lil Blunt leave? The moment he is over the lava and Inferno (already across) has STARTED "made it" - the frame after he lands.
-## NOT "once Inferno's last line has ended": that held him at an invisible wall in front of the open door for the whole "made it" line
-## (~4.7 s; founder 2026-10-25 "there must be no arbitrary pause / interval between the facility and the doorway"). Inferno now says it
-## while he leads on, and the lift waits for whatever he is saying to end before his next line (`voice_left`), so nobody is cut off.
 func _exit_open() -> bool:
 	if _world_revisit: return true
 	if _beat != Beat.EXIT or not _lava_crossed():
@@ -1389,9 +1255,6 @@ func _exit_made_it() -> void:
 	_hold = 0.0              # nothing holds his lead to the door
 	var left: float = _line_end - _elapsed
 	if left > 0.05:
-		# He is still finishing a warning or a nudge Lil Blunt did not wait for (he hopped over mid-sentence): the door is open NOW,
-		# the line plays to its end and the praise follows it. Cutting him off mid-word was the old behaviour for a nudge; holding
-		# Lil Blunt at the open door until he had finished was the forced wait (mobile sprint 2026-11-10).
 		_exit_line_end = _line_end
 		_later(left + 0.15, _say_made_it)
 		return
@@ -1407,10 +1270,6 @@ func _say_made_it() -> void:
 
 func get_handoff() -> Dictionary:
 	var d: Dictionary = {"yaw": _look_yaw, "pitch": _look_pitch}
-	# The held walk, the run and the stride/bob phase go through the doorway too (founder 2026-10-27: the facility -> elevator
-	# transition "still glitches slightly"): the router re-sends held keys only when they CHANGE, so without "move" the lift started
-	# him at a standstill with W still held, and the head bob and the gun's sway restarted from zero. Same fields the lift hands the
-	# woods (Ep2Interlude.get_handoff); same bob formulas on both sides.
 	d.merge({"move": _move_input, "run": _run_input, "moving": _moving, "walk_phase": _walk_phase, "anim_t": _anim_t})
 	# Seconds of Inferno's line still to play when the cut happens: the next room starts his next line only after it.
 	d["voice_left"] = maxf(0.0, _line_end - _elapsed)
@@ -1436,7 +1295,6 @@ func is_waiting_for_handoff() -> bool:
 	return _beat == Beat.EXIT and _player_pos.z >= EXIT_POSITION.z - 1.0 and not _handoff_ok()
 func is_moving() -> bool: return _moving
 func is_fps() -> bool: return _fps
-## Whether the founder's film ran this session (the narrative-canon memory uses it to drop lines the film covered).
 func film_played() -> bool: return _film_played
 func get_btc_paid() -> int: return btc_paid
 func get_bull() -> Ep2Actor: return _bull
@@ -1453,13 +1311,6 @@ func get_live_bear_count() -> int: return 0
 func get_vest() -> float: return 0.0
 func is_rig_started() -> bool: return _has_winchester
 
-
-# --- Visuals -----------------------------------------------------------------------
-#
-# Built in code from Ep2Palette + the headless-built GLB props, same as the
-# runner. Every prop has a primitive fallback: a GLB that fails to load must
-# degrade to a VISIBLE box, never to nothing. That rule exists because Episode 2
-# has already shipped a build where hazards were pure data with no mesh.
 
 func _prop(path: String, pos: Vector3, scale: float = 1.0, yaw: float = 0.0) -> Node3D:
 	if _visuals == null or not ResourceLoader.exists(path):
@@ -1501,11 +1352,6 @@ func _build_visuals() -> void:
 	_rifle_node = null
 	_helmet_node = null
 	_apply_art()
-	# Founder 2026-09-30: Inferno Bull's environment "is currently shit" - it was grey primitive boxes. Rebuilt
-	# as a working cave smelter in the Western-Modern-Warfare grade: textured rock and timber, boulders at the
-	# wall base, a channel of molten gold behind the Bull (the room's main light), crucible pours with steam
-	# and embers, a furnace mouth, ingot racks and gold, chains from the beams. Same layout constants, so the
-	# beat sheet, cameras and tests are untouched.
 	var rock: StandardMaterial3D = _tex(ROCK_TEX, Color(0.58, 0.48, 0.40), 0.22)
 	var rock_dark: StandardMaterial3D = _tex(ROCK_TEX, Color(0.30, 0.25, 0.21), 0.16)
 	var gravel: StandardMaterial3D = _tex(GRAVEL_TEX, Color(0.55, 0.47, 0.40), 0.45)
@@ -1591,7 +1437,6 @@ func _build_visuals() -> void:
 		ladle.position = spec + Vector3(0.55, 4.6, 0.0)
 		ladle.rotation.z = deg_to_rad(32.0)
 		_visuals.add_child(ladle)
-		# the ladle hangs from a real chain on its hook (CAD kit); the old iron bar stands in until the streamed kit is mounted
 		Ep2KitProps.chain(_visuals, spec + Vector3(0.7, 6.4, 0.0), 1.6, 1.8, func(h: Node3D) -> void:
 			_box(Vector3(0.06, 1.6, 0.06), Vector3(0.0, -0.8, 0.0), ladle_iron).reparent(h, false))
 		var glow := Ep2Palette.make_forge_light()
@@ -1632,7 +1477,6 @@ func _build_visuals() -> void:
 			_mesh(rm, Ep2Palette.make("gold"), spec2 + Vector3(0, 0.75, 0))
 	for gp in [Vector3(7.2, 0.0, 9.5), Vector3(-7.6, 0.0, 1.0), Vector3(4.6, 0.0, 12.6)]:
 		_prop(GOLD_PILE_MODEL, gp, 1.3)
-	# the CAD kit's planked crates in the hideout's timber (the old plain box stands in until the streamed kit is mounted)
 	for k in 3:
 		var cp: Vector3 = [Vector3(-7.0, 0.0, -4.5), Vector3(7.4, 0.0, -2.8), Vector3(-6.2, 0.0, 12.8)][k]
 		Ep2KitProps.place(_visuals, "Kit_Crate", Transform3D(Basis(Vector3.UP, 0.35 * float(k) - 0.2), cp),
@@ -1654,7 +1498,6 @@ func _build_visuals() -> void:
 		_camera.position = CAM_WIDE[0]
 		_camera.rotation_degrees = Vector3(float(CAM_WIDE[1]), 180.0, 0.0)
 
-	# --- INFERNO BULL: the founder's "Bull Mine Gunslinger" (Drive, 2026-09-30), standing by his whiskey.
 	var bull_key := Ep2Palette.make_forge_light()
 	bull_key.light_energy = 3.2
 	bull_key.omni_range = 6.0
@@ -1674,7 +1517,6 @@ func _build_visuals() -> void:
 		_mold_nodes.append(plate)
 	_range_blockers = (range_parts["blockers"] as Array).duplicate()
 
-	# --- LIL BLUNT: the real hero (not the old primitive), standing in the room, lying when he comes to.
 	_player_node = _build_player()
 	if _build_slice: await get_tree().process_frame
 	# The helmet hangs on its peg at the end of the gun wall; the Winchester is the middle rifle on the rack.
@@ -1690,18 +1532,13 @@ func _build_visuals() -> void:
 	_rifle_node = _dressing.get("rack_rifle") as Node3D
 	_bull_blocker_i = _blockers.size()
 	_blockers.append([Vector2(BULL_POSITION.x, BULL_POSITION.z), 1.5])
-	# K2 (founder 2026-12-15, image1: "Inferno walks through the fucking box"): his seat crate is a solid like every other
-	# crate. Before this only his MOVING blocker covered it, so once he stood up the crate had no body at all.
 	_seat_blocker_i = _blockers.size()
 	_blockers.append([Vector2(SEAT_CENTRE.x, SEAT_CENTRE.y), SEAT_R])
 	for cs in _cauldron_spots:
 		_blockers.append([Vector2(cs.x, cs.z), 1.1])
 	for rb in _range_blockers:
 		_blockers.append(rb)
-	# (The plank bridge is gone, founder 2026-10-09: the lava burns and the way across is a hop.)
 
-	# The Blender stone arch frames this exit; keep its opening unobstructed.
-	# A brass plate, not the old bright-green bar (it hung across the furnace like a UI element).
 	_box(Vector3(3.2, 0.6, 0.15), Vector3(0.0, 5.9, EXIT_POSITION.z + 0.7), Ep2Palette.make("brass"))
 	var sign := Label3D.new()
 	sign.text = "FORT KNOX"
@@ -1796,7 +1633,6 @@ func _add_hero_clip(clip_name: String, path: String) -> void:
 const HELMET_MODEL := "res://src/episode2/assets/miner_helmet.glb"
 
 
-## The founder's own helmet (Meshy tVC8jD), baked by tools/ep2_forge/install_founder_props.py.
 func _build_helmet() -> Node3D:
 	var h := Node3D.new()
 	h.name = "MinerHelmet"
@@ -1810,7 +1646,6 @@ func _build_helmet() -> Node3D:
 	beam.rotation = Vector3(0.0, PI, 0.0)
 	h.add_child(beam)
 	return h
-
 
 
 ## Godot 4.3 exposes the MODIFIED pose only inside skeleton_updated: sit the helmet on the real head bone.
@@ -1893,12 +1728,10 @@ func _apply_art() -> void:
 	var we := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if we:
 		we.environment = Ep2Palette.make_forge_environment()
-		# The hangout is the warmest, brightest room in the episode (founder target image): lift the fill and bloom.
 		we.environment.ambient_light_energy = 0.52
 		we.environment.ambient_light_color = Color(0.74, 0.72, 0.68)
 		we.environment.glow_intensity = 0.85
 		we.environment.glow_hdr_threshold = 0.95
-		# Founder 2026-10-01: "I don't like the greyscale" - push the grade toward the target's saturated gold.
 		we.environment.adjustment_enabled = true
 		we.environment.adjustment_saturation = 1.0
 		we.environment.adjustment_contrast = 1.08
@@ -1934,7 +1767,6 @@ func _sync_visuals() -> void:
 		RangeDressing.set_target_state(_mold_nodes[i] as Node3D, broken)
 
 
-# --- Inferno Bull: rigged, walks, reaches, drinks (founder 2026-10-02) -------------------------------------
 const BULL_IDLE := "Idle_02"
 const BULL_SIT_CLIPS := "res://src/episode2/assets/inferno_bull_sit_clips.glb"
 const BULL_WALK_CLIP := "res://src/episode2/assets/inferno_bull_walking_clip.glb"
@@ -1988,8 +1820,6 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	if _build_slice: await get_tree().process_frame
 	# His seat: a sturdy crate under the Sit_and_Drink hips (0.70 rig units -> 0.85 m), behind him.
 	var seat := _box(Vector3(1.0, 0.66, 0.9), Vector3.ZERO, timber)
-	# Parented to the ROOM, never to the rig: a seat on the actor walked across the hideout behind him
-	# (founder 2026-10-02 "a box follows Inferno Bull"). It stays where he sat.
 	seat.reparent(_visuals, false)
 	seat.position = BULL_POSITION + Vector3(0.0, 0.33, 0.18)
 	seat.name = "BullSeat"
@@ -2007,7 +1837,6 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 		_bull_motion.aim_weight = move_toward(_bull_motion.aim_weight, 1.0 if _bull_rifle_ready else 0.0, dt * 4.0)
 		_bull_motion.recoil = exp(-maxf(0.0, _bull.motion_time - _bull_shot_time) * 14.0) if _bull.motion_time - _bull_shot_time < 0.5 else 0.0
 		if _bull_hip:
-			# Both hands on his Winchester (B1 2026-11-29): carried at low ready, shouldered at the plate he breaks.
 			_bull_hip.rifle_scale = BULL_RIFLE_SCALE
 			_bull_hip.hold = move_toward(_bull_hip.hold, 1.0 if (_bull_guard_rifle != null and _bull_guard_want) else 0.0, dt * 5.0)
 			_bull_hip.weight = _bull_motion.aim_weight
@@ -2017,9 +1846,6 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull.skeleton.skeleton_updated.connect(_sync_bull_hand_props)
 
 
-## "He looks like an oil patch melting" (founder 2026-10-02): Meshy's rig drops the metallic-roughness texture, so
-## glTF's default metallic = 1.0 made every surface a black mirror in a renderer with no reflections. Matte,
-## non-metal leather and fur, a warm rim from the forge, and a little self-light so shadows are never pure black.
 func _fix_bull_materials(root: Node, restored_bull: bool = false) -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
@@ -2027,9 +1853,6 @@ func _fix_bull_materials(root: Node, restored_bull: bool = false) -> void:
 			var src: Material = m.mesh.surface_get_material(i)
 			if src is StandardMaterial3D:
 				var d: StandardMaterial3D = (src as StandardMaterial3D).duplicate()
-				# SOLID from every side (founder 2026-10-05 "Inferno Bull is see-through at various occasions"): the Tripo/Meshy
-				# head, hat and mask are single-sided shells that are open at the back, so with back-face culling the camera looked
-				# through the head to whatever stood behind it (the whiskey glass). Double-sided + opaque + depth-writing closes it.
 				d.cull_mode = BaseMaterial3D.CULL_DISABLED
 				d.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
 				d.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
@@ -2077,8 +1900,6 @@ func _begin_stand_up() -> void:
 	_set_glass_on_table()
 
 
-## Founder 2026-10-10: keep the whiskey on the table throughout the encounter.
-## Both hands stay free of the glass during seating, walking and equipment hand-over.
 func _set_glass_on_table() -> void:
 	if _glass_node == null or not is_instance_valid(_glass_node):
 		return
@@ -2102,8 +1923,6 @@ func _sync_bull_hand_props() -> void:
 	var sk: Skeleton3D = _bull.skeleton
 	var carrying_trade: bool = _rifle_node != null and _rifle_node.get_parent() == _bull.holder("RightHand")
 	if _bull_guard_rifle:
-		# A sculpted-rifle Bull already holds his rifle (prop kept for the aim code, never drawn); the new Inferno's hands are his own.
-		# B1 2026-12-01: drawn only once both hands are on it (the hands come to it over 0.2 s, then it shows in them).
 		_bull_guard_want = (_stand_t < 0.0 or _has_helmet) and not carrying_trade and not Ep2BullHero.RIFLE_IN_MESH
 		_bull_guard_rifle.visible = _bull_guard_want and (_bull_hip == null or _bull_hip.hold >= 0.999)
 	var gun: Node3D = _rifle_node if carrying_trade else _bull_guard_rifle
@@ -2210,9 +2029,6 @@ func _build_bull_props() -> void:
 	var gm: Node3D = (load(GLASS_MODEL) as PackedScene).instantiate()
 	gm.scale = Vector3.ONE * GLASS_HEIGHT
 	gm.position = Vector3(0.0, -GLASS_HEIGHT * 0.5, 0.0)
-	# The founder's tumbler SHAPE stays; its baked texture (opaque white with orange flecks) read as a beer mug at
-	# room distance (founder 2026-10-04 "we still can't see ... the whiskey glass"). It becomes clear glass with
-	# real whiskey inside: an amber liquid that glows in the dim room, an ice cube and a bright rim.
 	var glass_mat := StandardMaterial3D.new()
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.albedo_color = Color(0.86, 0.93, 1.0, 0.22)
@@ -2363,8 +2179,6 @@ func _animate_bull(delta: float) -> void:
 		_cigar_tip.scale = Vector3.ONE * (1.0 + 0.6 * puff)
 
 
-## He stays at his rest mark in the hideout and only moves for the show beats. The companion walk starts on the
-## EXIT beat (founder 2026-10-02: "he follows Lil Blunt too much; no companion leash in the hideout").
 func _follow_player_in_fps(_delta: float) -> void:
 	if not _fps or (_show and _show.running) or _bull == null:
 		return
@@ -2373,9 +2187,6 @@ func _follow_player_in_fps(_delta: float) -> void:
 		return
 	var spot: Vector3 = companion_spot()
 	var d: float = Vector2(_bull.position.x - spot.x, _bull.position.z - spot.z).length()
-	# K2 (founder 2026-12-15, image1: "Now Inferno walks through the fucking box"): leading the way out he walks ROUND the room's solid
-	# things - the same blockers Lil Blunt collides with (crates, fire bowls, stuffed bears, the ore cart, gold stacks) - and round
-	# Lil Blunt himself, never through them (Ep2Actor solid bodies).
 	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
 	var bp := Vector2(_bull.position.x, _bull.position.z)
 	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
@@ -2493,7 +2304,7 @@ func _enter_fps() -> void:
 		_rifle_node.scale = Vector3.ONE * VM_SCALE
 		_build_muzzle_flash()
 		_rifle_sight_height()                 # measure the sights BEFORE the hands are added (they must not count)
-		Ep2ViewHands.attach(_rifle_node)      # Lil Blunt's hands + bracers on the rifle (founder round 3)
+		Ep2ViewHands.attach(_rifle_node)
 	if _fps_hud == null:
 		_fps_hud = CanvasLayer.new()
 		_fps_hud.layer = 12
@@ -2517,17 +2328,12 @@ func _enter_fps() -> void:
 	fps_started.emit()
 
 
-## --- the first-person VIEWMODEL (skill ep2-fps-shooter-feel) --------------------------------------------------
-## Camera space: -Z is forward, the rifle's muzzle is +Z in its own frame so a yaw of PI points it forward.
-## Hip: low and right, the muzzle angled in toward the centre (the Modern Warfare carry), the stock near the
-## shoulder and off-screen. ADS: centred, the sight line on the screen centre. Low ready: down and away while
-## Inferno is still talking.
 var VM_SCALE := 0.8
 var VM_HIP_POS := Vector3(0.17, -0.16, -0.5)
 var VM_HIP_ROT := Vector3(0.03, PI + 0.07, 0.0)
-const VM_LOW_POS := Vector3(0.2, -0.26, -0.5)    # carry (hideout walk to the firing line): rifle IN FRAME lower right, muzzle forward-left, never across the view (founder 2026-10-11: dropping it out of frame here made the rifle "invisible")
+const VM_LOW_POS := Vector3(0.2, -0.26, -0.5)
 const VM_LOW_ROT := Vector3(-0.14, PI + 0.24, -0.08)
-const VM_SPRINT_POS := Vector3(0.19, -0.27, -0.48)    # sprint: still in frame (rifle must always be seen), angled less than the old across-the-view swing
+const VM_SPRINT_POS := Vector3(0.19, -0.27, -0.48)
 const VM_SPRINT_ROT := Vector3(-0.2, PI + 0.3, 0.12)
 var VM_ADS_DEPTH := -0.46
 var VM_ADS_SIGHT_DROP := 0.012            # the front post sits a hair below the centre so the target stays visible
@@ -2581,10 +2387,6 @@ func _rifle_sight_height() -> float:
 	_sight_h = clampf(top, 0.03, 0.2) if top > 0.0 else 0.06
 	return _sight_h
 
-## The Winchester report (skill ep2-winchester-sound). Founder 2026-10-04: "horrid ... needs to sound dangerous,
-## not like a toy". It used the runner's 1.2 s revolver samples through play_sfx at 0 dB. Now: three layered rifle
-## samples (crack + heavy body + 2.4 s cavern echo, tools/ep2_audio/build_winchester.py) round-robin on their own
-## pool so a quick follow-up shot never cuts the previous echo, then the lever cycle racks after each shot.
 const WINCHESTER_SHOTS := ["ep2_winchester_shot_1.mp3", "ep2_winchester_shot_2.mp3", "ep2_winchester_shot_3.mp3"]
 const WINCHESTER_LEVER := "ep2_winchester_lever.mp3"
 const WINCHESTER_DB := 4.0
@@ -2674,8 +2476,6 @@ func _animate_fps(delta: float) -> void:
 	# aimed: centred with the sight line on the screen centre
 	var ads_pos := Vector3(0.0, -(VM_ADS_SIGHT_DROP + _rifle_sight_height() * VM_SCALE), float(_rifle_node.get_meta("ads_depth", VM_ADS_DEPTH)))
 	if _rifle_node.has_meta("ads_cam"):
-		# the eye in the rifle's own frame (founder rifle): the node sits so that point lands on the camera; the rifle is yawed
-		# PI toward the player, so its +Z points forward and its +Y up: node = (-cam.y * s, +cam.z * s) in camera space.
 		var ec: Vector3 = _rifle_node.get_meta("ads_cam")
 		ads_pos = Vector3(0.0, -ec.y * VM_SCALE - VM_ADS_SIGHT_DROP, ec.z * VM_SCALE)
 	pos = pos.lerp(ads_pos, ads_k)
@@ -2707,9 +2507,6 @@ func _animate_fps(delta: float) -> void:
 		rot.z += -0.55
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
-	# THE ARM IS THE PIVOT (founder 2026-10-13: "bring the arm closer so when the rifle kicks up we don't see that green extension"):
-	# the kick, the lever roll and the reload turn the rifle about Lil Blunt's forearm, so the arm stays tucked in where it is at the
-	# hip instead of swinging its end (and the sleeve behind it) up into the frame. The hip look itself is unchanged.
 	var piv: Vector3 = Vector3(_rifle_node.get_meta("arm_pivot", Vector3.ZERO)) * _rifle_node.scale.x
 	pos += Basis.from_euler(rot_hold) * piv - Basis.from_euler(rot) * piv
 	_rifle_node.position = pos
@@ -2738,7 +2535,6 @@ func _push_hud(_delta: float) -> void:
 
 # --- The weapon's public verbs + the target-practice lesson (skill ep2-range-lesson) -------------------------------
 
-## RMB held: aim down the sights. (The session root maps the mouse button; the gun clamps it while sprinting.)
 func set_aim(on: bool) -> void:
 	if not _fps or _show_blocks_control or armory_open():
 		_gun.set_aim(false)
@@ -3013,8 +2809,6 @@ func _frame_demo(delta: float) -> void:
 	var to_bull: Vector3 = _bull.position + Vector3(0.0, 1.6, 0.0) - eye
 	var yaw: float = lerp_angle(atan2(to_plate.x, to_plate.z), atan2(to_bull.x, to_bull.z), 0.55)
 	_look_yaw = lerp_angle(_look_yaw, yaw, 1.0 - exp(-delta * 3.0))
-	# Step up beside him: ease onto the firing line so the two stand side by side (founder round 3: "why am I not
-	# standing closer forward next to him").
 	var k: float = 1.0 - exp(-delta * 2.5)
 	_player_pos.x = lerpf(_player_pos.x, RangeDressing.LINE.x, k)
 	_player_pos.z = lerpf(_player_pos.z, RangeDressing.LINE.z, k)
@@ -3039,9 +2833,6 @@ func _demo_raise() -> void:
 	if _bull == null:
 		return
 	_set_bull_rifle_mode("ready")
-	# No shoulder-height IK raise: bending his arms that far webbed and melted the elbow on the founder's Tripo body
-	# (founder 2026-10-11, red circle on the range demo). He fires from the hip: arms stay in the rest pose and the
-	# rifle in his hand turns level toward the targets ("ready" mode in _sync_bull_hand_props).
 
 
 func _demo_fire() -> void:
@@ -3121,7 +2912,6 @@ func _soft_blob() -> GradientTexture2D:
 		_blob_tex.width = 64
 		_blob_tex.height = 64
 	return _blob_tex
-
 
 
 func bind_armory(state: Ep2ArmoryState) -> void:

@@ -1,10 +1,5 @@
 class_name Ep2PaintedSign
 extends RefCounted
-## FIX THE SHIT F5 + F12 (founder 2026-12-06, image5: the auction signs read as "plastic" game text floating on the facade).
-## Every sign in the town's own style: a weathered painted board (tools/ep2_forge/paint_town_signs.py, sign_<KEY>.png, the same painter
-## as SALOON / ASSAY / AUCTIONS) on a timber backing with an iron edge, lit by the scene like any other wood - never an unlit Label3D.
-## `hang` adds two chains up to an iron bracket rod (a board hung from a porch beam or a gate's cross-timber).
-## Built facing +Z (the painted face looks down +Z); rotate the returned node to face the street.
 
 const TEX_DIR := "res://src/episode2/assets/town/"
 const DEPTH := 0.07                          # the backing board's thickness

@@ -1,13 +1,4 @@
 extends RefCounted
-## Untyped (no class_name, no class-cache step): preload it - `const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")`.
-## WHERE A ROUND OR A SWING LANDS, THE WORLD SHOWS IT (founder 2026-11-29: "the ground needs to reflect damage when shot period no
-## matter the weapon especially the gatling and this is the case for any weapon or item that is shot in episode 2").
-##
-## One call per landed round or swing: a short puff of what was struck (sand, dirt, grass, wood splinters, stone chips) and a lasting
-## mark on it (a scuffed crater in the ground, a gouge in timber, a pale chip in stone). Marks stand MARK_LIFT off the surface so they
-## never z-fight with it, and each parent keeps at most MAX_MARKS (the oldest goes) so a Gatling drum cannot cost the web build a frame.
-## Parent them to the room's attempt_fx_root() so a death retry clears them with the attempt (skill checkpoint-rollback).
-## Which surface reacts how lives in the hit-reaction table: .claude/skills/ep2-hit-reaction-logic/SKILL.md.
 
 const MAX_MARKS := 64
 const MARK_LIFT := 0.012            # metres off the struck surface: clear of depth precision at street distances

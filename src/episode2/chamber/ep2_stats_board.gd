@@ -1,17 +1,7 @@
 extends Node3D
-## THE GOLD MINE STATS BOARD (founder 2026-11-25, PROMPT_EPISODE2_STOCKPILE_CAD_WHEELBARROW_RIG_STOREFRONT_STATS_2026-11-25 section 6):
-## a Western notice board at the street side of the saloon's side ladder. Its labels name the protocol's blocks (supply, locked,
-## liquidity) and point at the live page - no numbers, rates or fees are painted on it (those live on the site and change).
-## "View live stats [E]" in reach opens the real site. mine4gold.app is a single-page app with its live figures (ROI, day count, the
-## Diamond ratio) on the root page and no separate stats route (checked 2026-11-25), so the board links the root.
-## Untyped like the ladder (no class_name, no class-cache step): built by ep2_saloon_ladder.gd, reached through GoldTownChamber.
 const URL := "https://mine4gold.app/"
 const PROMPT := "View live stats"
-## Founder 2026-11-29 (image04): "I want the stats page to be placed against the wall of the building. It is also looking too cheap
-## and not consistent with the design of the world ... The stats board should have the same material design as the wanted board."
-## It now hangs flat on the saloon's left side wall, ~1.9 m back from the ladder (clear of the climb), built like the wanted board:
-## a plank face in a timber frame under a shingle cap (Ep2TownPosters.board_materials), its painted boards on that face.
-const WALL_X := -6.09                        # saloon local: the side wall's outer face (measured from the kit mesh, 2026-11-29)
+const WALL_X := -6.09
 const BACK_CLEAR := 0.02                     # the backing stands this far off the wall: never coplanar with the siding
 const BACK_D := 0.04                         # backing panel depth
 const AT := Vector3(WALL_X - BACK_CLEAR - BACK_D - 0.02, 0.0, -1.6)   # board-local z = 0 is the backing's front face + 0.02
@@ -29,8 +19,6 @@ var opener: Callable = Callable()
 var _xf: Transform3D                         # saloon local -> world
 
 
-## Hang the board on the saloon's side wall. `xf` is the saloon's transform; `_wood` (the ladder's timber) is no longer used: the board
-## takes the wanted board's materials. `props` gets nothing: it is flush on the wall, there is nothing to walk round.
 static func build(parent: Node3D, xf: Transform3D, _wood: Material, _props: Array) -> Node3D:
 	var n = (load("res://src/episode2/chamber/ep2_stats_board.gd") as GDScript).new()
 	n.name = "StatsBoard"

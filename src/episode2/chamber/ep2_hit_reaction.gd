@@ -1,18 +1,5 @@
 class_name Ep2HitReaction
 extends RefCounted
-## LIL BLUNT ANSWERS A HIT (founder 2026-12-13: "Lil Blunt needs to respond to getting shot whether it is by bears or anyone").
-##
-## Before this every hurt path was a red flash, a "damage" sound and one heart: a rifle round from the ridge, a bear's arrow and a
-## bear's claw all looked the same and nothing moved. This is the one shared reaction every room calls (`Ep2Interlude.react_to_hit`):
-##   - the VIEW is knocked away from whoever hit him (pitch / yaw / roll on a critically damped spring, back in ~0.35 s; it is laid
-##     on top of his look, it never steals the aim for longer than the spring),
-##   - the HELD WEAPON jolts and twists, then settles (it never leaves his hands),
-##   - the HUD shows WHICH WAY it came from (`hud_angle`, radians from straight ahead, + to his left),
-##   - he GRUNTS (vo_hurt / _2 / _3 in turn, never the same take twice running, one per GRUNT_GAP),
-##   - a bullet or a claw STAGGERS him for a moment (speed scale) and a claw SHOVES him away from the bear.
-## Damage, invulnerability windows, hit chances and the fail / revive rules are NOT touched here: the rooms keep them.
-##
-## Pure logic, stepped by the room (`step(delta)`), so headless tests drive it deterministically.
 
 ## Per cause: peak kick (radians), weapon jolt scale, stagger seconds, shove metres, whether a bow draw is spoiled, and the impact sound.
 const CAUSES := {

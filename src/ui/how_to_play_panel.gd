@@ -1,43 +1,13 @@
 extends CanvasLayer
-## "How you roll" — the control-instruction surface (keyboard AND touch).
-##
-## NOTE: intentionally NO `class_name`. main_menu / pause_menu reach the static
-## already_shown()/mark_shown() via load-by-path (same pattern as
-## email_signup_panel), which is independent of Godot's global class cache —
-## that cache is stale in the headless compile/export gates and a class_name
-## reference from another script fails to resolve there.
-##
-## Shown once automatically on the first ever run (from the main menu, before
-## play — no gameplay pause needed), and always re-openable from the menu's
-## HOW TO PLAY button and the pause menu. Dismiss with GOT IT or by tapping
-## the dimmed backdrop.
-##
-## Copy + layout: Grok 4.5 onboarding brief 2026-08-01
-## (docs/model-responses/2026-08-01-grok-titles-onboarding.md), with the key
-## labels corrected to the project's ACTUAL InputMap bindings (Grok's draft
-## used placeholder keys; these are read from project.godot):
-##   move A/D ←/→ · jump Space/W · attack J · dash K · sprint Shift ·
-##   climb W/S ↑/↓ · interact E.
-## One row per action, keyboard and touch as two short columns so the panel
-## never doubles into a wall of text.
 
 signal closed
 
 const SHOWN_FLAG := "user://how_to_play_shown.txt"
 
-## action name, keyboard hint, touch hint.
-## ASCII ONLY in the hints — the pixel font renders arrow glyphs as tofu.
-## A FUNCTION, not a const, since 2026-09-14: the attack hint now names the
-## stage's actual weapon, and a `const` array cannot call anything at
-## initialisation time. Everything else about the table is unchanged.
 func _rows() -> Array:
 	return [
 	["Move", "A / D  or  Arrows", "thumb stick (push harder = faster)"],
 	["Jump", "Space / W", "tap JUMP  (again midair = double)"],
-	# Stage-aware: the Stage 1 weapon is a thrown SMOKE BOMB, not an axe — Lil
-	# Blunt does not own the pickaxe until he beats the Stage 1 Tax Collector
-	# (founder lock, 2026-09-14). Telling a Stage 1 player to "throw an axe"
-	# would describe a weapon the game will not give them.
 	["Attack", "J", "tap ATK  %s  (hold w/ Purple = fire breath)" % _weapon_word()],
 	["Dash", "K", "tap  DASH"],
 	["Run", "Shift  (hold)", "tap  RUN  (stays on, tap again to stop)"],
@@ -70,10 +40,6 @@ func _build() -> void:
 	dim.gui_input.connect(_on_backdrop_input)
 	add_child(dim)
 
-	# Full-rect margin frame so the card never exceeds the viewport — on a
-	# short landscape phone (e.g. 844x390) a fixed-height centre card ran off
-	# the bottom and hid the GOT IT button. A ScrollContainer inside guarantees
-	# every row is reachable at any size.
 	var frame := MarginContainer.new()
 	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	frame.add_theme_constant_override("margin_left", 24)

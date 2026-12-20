@@ -1,39 +1,4 @@
 extends Node
-## Sentry error reporting for the WEB export.
-##
-## Built to the same rules as `analytics.gd` (PostHog), for the same reasons:
-##
-##   1. MIRROR WHAT EXISTS, don't invent a parallel system. The project already
-##      marks its real failures with `push_error()`. The highest-value of those
-##      sites now also call `ErrorReporter.report()`. There is no new error
-##      taxonomy to keep in sync.
-##   2. HUNT THE SILENT DROP. Sentry ingest is a cross-origin POST, so
-##      `connect-src` in the Content-Security-Policy has to allow it or every
-##      report vanishes while the code looks healthy. That is the exact trap
-##      PostHog hit. vercel.json, netlify.toml and web/_headers were all
-##      updated; `script-src` also needs the CDN host for the SDK itself.
-##   3. NEVER CRASH THE GAME. Missing DSN, non-web platform, blocked CDN,
-##      ad-blocker, Sentry down — every path is a silent no-op.
-##
-## WHAT IT CAPTURES
-##   - Uncaught JS exceptions and unhandled promise rejections from the export
-##     shell (this is where engine/WASM failures surface).
-##   - Explicit GDScript failures worth waking up for: scene-load failure and
-##     save failure. A failed save silently loses a player's campaign, which is
-##     the single worst non-crash outcome this game has.
-##
-## PRIVACY — matches or exceeds the PostHog bar
-##   - `sendDefaultPii: false`.
-##   - The id attached is an INDEPENDENT random UUID (user://error_id.txt), not
-##     `player_id()` and not a hash of it. A hash with a client-visible salt
-##     would still be re-computable by anyone holding the backend's player_id
-##     list, which sits beside the wallet address — see _scoped_id().
-##   - No wallet, no email, no name — enforced in code, by key AND by value,
-##     through dictionaries and arrays. Not by caller discipline.
-##   - The SDK's own URL/query-string and fetch-XHR breadcrumbs are scrubbed;
-##     `sendDefaultPii: false` alone does not stop those.
-##   - The SDK bundle is version-pinned AND integrity-checked (SRI), because
-##     this page can prompt a wallet signature.
 
 const _SAFE_NAME := "^[a-z0-9_.:-]+$"
 
@@ -73,12 +38,6 @@ func _load_config() -> void:
 	_release = str(s.get("release", "dev"))
 	_enabled = bool(s.get("enabled", false)) and _dsn != "" and OS.has_feature("web")
 
-## Loads the Sentry browser SDK and installs the global handlers.
-##
-## `environment` is derived from the HOSTNAME at runtime rather than baked in,
-## so one build reports correctly from itch.io, Vercel, Netlify and localhost
-## without a per-mirror export. Without this every mirror's errors land in one
-## undifferentiated pile and "is this only broken on itch?" is unanswerable.
 func _boot() -> void:
 	if _loaded:
 		return
@@ -183,17 +142,6 @@ func _looks_like_dsn(d: String) -> bool:
 	re.compile("^https://[A-Za-z0-9]+@[A-Za-z0-9.\\-]+/[0-9]+$")
 	return re.search(d) != null
 
-## An INDEPENDENT random id, not derived from player_id() at all.
-##
-## The first version hashed player_id() with a fixed salt and the header claimed
-## that made it un-joinable. Kimi correctly pointed out that is false: the salt
-## ships in the client, so anyone holding the backend's player_id list (which
-## sits beside the wallet address, via submit_lore) can recompute the hash for
-## every row and re-link every Sentry profile to a wallet. A distinct salt only
-## stops Sentry<->PostHog correlation; it does nothing against the backend.
-##
-## A separately generated UUID breaks that join outright — there is no function
-## from player_id to this value.
 const ERROR_ID_PATH := "user://error_id.txt"
 
 func _scoped_id() -> String:
@@ -217,11 +165,6 @@ func _random_hex32() -> String:
 		out += "0123456789abcdef"[randi() % 16]
 	return out
 
-# ---- JS interpolation sanitizers -------------------------------------------
-#
-# Same contract as analytics.gd: every hole in an eval'd string goes through a
-# named sanitizer so both a reader and the INJ-003 check in
-# scripts/security-sentinel.sh can see the boundary.
 
 ## Whitelist to [a-z0-9_.:-] — no quotes, backslashes, semicolons or brackets,
 ## so it is safe inside '...'.
@@ -239,14 +182,6 @@ func _js_json(d: Dictionary) -> String:
 	var out := JSON.stringify(_strip_identifiers(d))
 	return out.replace(String.chr(0x2028), "").replace(String.chr(0x2029), "")
 
-## Strips identifying data by KEY and by VALUE, through dictionaries AND
-## arrays.
-##
-## The first version only recursed dictionaries and matched keys exactly, so
-## `{"items": [{"walletAddress": "0x..."}]}` sailed straight through on two
-## counts (array, camelCase). It also never looked at values, and this game's
-## error context carries URLs and RPC endpoints that can embed keys or
-## addresses. Kimi finding; all three closed here.
 const _MAX_VALUE_LEN := 256
 
 func _norm_key(k: String) -> String:
@@ -293,11 +228,6 @@ func _scrub_string(s_in: String) -> String:
 		out = out.substr(0, _MAX_VALUE_LEN) + "…"
 	return out
 
-## Report an explicit game-side failure.
-##
-## `where` is a short stable identifier ("scene_load_failed", "save_failed") —
-## it becomes the Sentry issue title, so it must be a constant, never
-## interpolated with a path or id. Put the variable part in `context`.
 func report(where: String, context: Dictionary = {}, level: String = "error") -> void:
 	if not _enabled or not _loaded:
 		return

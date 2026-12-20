@@ -1,33 +1,10 @@
 extends Node2D
-## v1.2 "Blunt Force" — PROTOTYPE ROOM (GDD §3.6 step 1).
-##
-## One room, built to answer exactly one question: *does this feel like a
-## shooter, or like the platformer with a gun bolted on?* Everything here is
-## procedural geometry so the feel test doesn't wait on art.
-##
-## The room is deliberately WIDE and FLAT. There is no platforming challenge in
-## it, because platforming would let the player answer the encounter with a
-## jump. The only answers available are: aim, shoot, take cover, reposition.
-##
-## Contents (per roadmap STEP 5):
-##  - Lil Blunt with the Bong Blaster (mouse-aimed, single shot)
-##  - one Tax Drone (patrol → alert → telegraph → fire → reposition)
-##  - two destructible cover crates
-##  - ammo leaves, so the cross-mode economy is visible from day one
-##
-## Nothing in this file touches the v1.0 platformer scenes or autoload state
-## beyond the shared read-only systems (roadmap anti-pattern rule).
 
 const PLAYER := preload("res://src/shooter/shooter_player.tscn")
 const DRONE := preload("res://src/shooter/enemy_drone.tscn")
 const CRATE := preload("res://src/shooter/cover_system.tscn")
 
 const ROOM_WIDTH: float = 1800.0
-## Room height is deliberately ONE viewport (720). With camera limits set to
-## match, the camera never scrolls vertically — the arena is always fully in
-## frame. That's a shooter framing decision: you must be able to read every
-## threat and every piece of cover at once. Scrolling up/down to find the
-## drone would make the encounter unfair rather than hard.
 const FLOOR_Y: float = 600.0
 const ROOM_HEIGHT: float = 720.0
 
@@ -60,11 +37,6 @@ func _unhandled_input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- geometry --
 
 func _build_room() -> void:
-	# Backdrop: occupied-planet dusk. Dark enough that smoke bolts and the
-	# drone's telegraph flare are the brightest things on screen — readability
-	# is a combat mechanic, not a style choice.
-	# Generously oversized so no camera position can ever show the void past
-	# its edges (the first pass had grey bands at the room boundaries).
 	var bg := ColorRect.new()
 	bg.size = Vector2(ROOM_WIDTH + 1400.0, 2000.0)
 	bg.position = Vector2(-700, -700)

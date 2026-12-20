@@ -1,13 +1,5 @@
 class_name Ep2HeistFilm
 extends RefCounted
-## THE AUCTION THEFT AS A FILM (New Fixes C12, founder-approved shot list 2026-12-02; skill ep2-seedance-film).
-##
-## The film (Seedance 2.5 on Muapi, five shots made from clean frames of the real hall - tools/ep2_film/heist_film.json) is too big for
-## either pack (index.pck ~188 of its 190 MB, ep2_extras.pck within ~0.4 MB of its gate), so it ships as ONE plain file next to the game:
-## CI copies film/ep2_heist_film.ogv (a .gdignore'd folder: never imported, never in a pack) to web/game/. On the road to the auction
-## the game fetches it in the background and writes it into the engine's file system at LOCAL; the hall plays it when Hammer's crew
-## takes the pot (AuctionRoadChamber._tick_film). Not there (offline, still downloading, a desktop build without the file): the theft
-## plays in the engine exactly as before - nothing waits for it.
 const FILE := "ep2_heist_film.ogv"
 const LOCAL := "/tmp/ep2_heist_film.ogv"
 const DEV_REL := "film/ep2_heist_film.ogv"        # the source copy beside the project (desktop / editor runs)

@@ -1,7 +1,5 @@
 class_name Ep2LakeLandscape
 extends RefCounted
-## Lake-only authored forest, shore and reflection data. Existing world assets
-## outside this chamber and the founder Logan model are never changed here.
 const KIT := "res://src/episode2/extras/lake/landscape/shore_kit.glb"
 const FLOOR := "res://src/episode2/assets/woods/tex_woods_floor.jpg"
 const BARK := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
@@ -41,18 +39,12 @@ func build_ground(parent: Node3D) -> void:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/episode2/art/lake_ground.gdshader")
 	m.set_shader_parameter("forest_floor", load(FLOOR))
-	# Founder 2026-11-04: "There mustn't be desert sand by the edge of the water". This was the desert's own texture, on every wet edge and slope.
 	m.set_shader_parameter("gravel_tex", load("res://src/episode2/assets/textures/tex_gravel.jpg"))
 	m.set_shader_parameter("gravel_normal", load(BARK_N))
 	m.set_shader_parameter("trail_cx", Ep2LakeLandform.trail_cx_table())   # J13: the path south of the mouth is the trail's own line
 	mi.material_override = m
 	root.add_child(mi)
 
-## THE HILLS' FOOT (F9, FIX THE SHIT 1, founder image6). The heightfield above was made to be seen from inside the lake's bowl and stopped
-## dead at its grid edge: 22-46 m sheer cut walls on the west and north. The lake trail and the auction road carry a copy of this lake into
-## the open desert (LakeTrailChamber.preview_lake), and from the road those walls stood beside the auction grounds as cut-off mountains.
-## Past the edge the ground now falls away to the desert floor as a hillside (slope ~1:FOOT_RUN, eased), in the same mesh and material: no
-## vertex of the grid moves, so the lake seen from inside is unchanged; only the outer faces that used to be missing exist now.
 const FOOT_RUN := 2.6
 const FOOT_RINGS := 6
 const FOOT_FLOOR := -0.35                             # tucked just under the desert floor (y 0) the trail and the road lie on
@@ -216,7 +208,6 @@ func build_vegetation(parent: Node3D) -> void:
 		var authored_h: float = [12.0, 14.0, 7.0][kind]
 		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(-PI, PI)).scaled(Vector3.ONE * h / authored_h), Vector3(x, y - 0.04, z))
 		var shade: float = rng.randf_range(0.82, 1.08)
-		# the auction road's open cut (founder 2026-11-22: one world); tested after this tree's draws so every other tree stays as it was
 		if Ep2LakeLandform.road_cut(x, z) > 0.05: continue
 		layouts[kind].append(xf)
 		tones[kind].append(Color(shade, shade, shade * 0.96))

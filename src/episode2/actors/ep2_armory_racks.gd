@@ -1,16 +1,9 @@
 class_name Ep2ArmoryRacks
 extends RefCounted
-## THE ARMORY'S STOCK IS THE FOUNDER'S OWN GUNS (founder 2026-11-08: "no placeholder sticks on either floor").
-##
-## armory2.glb carries Arm2_Guns: one empty per gun, Gun_<Rack|Near>_<family>_<n> (tools/ep2_blender/build_armory2.py). rack_guns.glb holds
-## each family's founder model cut to a rack budget (tools/ep2_blender/build_rack_guns.py; the web renderer has no mesh LODs) with no
-## images. Here each piece gets its SOURCE GLB's materials back, so the racks, cases, counter and gallery wear the same textures as the
-## Tabs showcase and the guns in his hands. One mesh per piece is shared by every instance; nothing is drawn beyond GUN_DRAW_M.
 
-## Each family's founder GLB (the one rack_guns.glb was cut from): its materials go on the cut piece.
 const SOURCES := {
 	"winchester": Ep2Extras.SHOWCASE_DIR + "winchester_1886.glb",
-	"sharps": Ep2Extras.SHARPS_SCOPED,                  # 2026-11-23: the one Sharps file (case, hands, racks)
+	"sharps": Ep2Extras.SHARPS_SCOPED,
 	"coach": Ep2Extras.SHOWCASE_DIR + "coach_shotgun.glb",
 	"tommy": Ep2Extras.SHOWCASE_DIR + "golden_tommy.glb",
 	"mp18": Ep2Extras.SHOWCASE_DIR + "machine_gun.glb",
@@ -24,14 +17,9 @@ const SOURCES := {
 }
 const GUN_DRAW_M := 45.0          # the guns are only drawn within this of the camera (the room is 12 m deep)
 
-## Extra 2026-12-14 (founder: "Rich and Utah's weapons in the armory are looking transparent"): the founder's Tripo guns are single-sided
-## shells (the Sharps is open along thousands of edges by construction) and their materials cull back faces, so through every gap the
-## camera saw the wall behind. Every Armory gun wears a double-sided copy of its own material (ep2-solid-models rule 1): same textures,
-## same colour, the inside of the shell drawn instead of skipped. One copy per source material, shared by every instance.
 static var _solid: Dictionary = {}
 
 
-## Puts a founder gun on every Arm2_Guns slot of `a2`, at the building transform `xf`, under one node in `root`. Returns the count.
 static func fill(root: Node3D, a2: Node3D, xf: Transform3D) -> int:
 	var slots: Node3D = a2.find_child("Arm2_Guns", true, false) as Node3D
 	if slots == null or not Ep2Extras.has(Ep2Extras.RACK_GUNS):

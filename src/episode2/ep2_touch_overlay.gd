@@ -1,24 +1,5 @@
 class_name Ep2TouchOverlay
 extends CanvasLayer
-## Episode 2's WORDLESS touch overlay: the pause card with PLAY and HOME, and the scripted-beat pause pad.
-## Nothing is written on it (founder 2026-10-13: a phone has no keys, no words).
-##
-## Why it exists. Escape is Episode 2's only exit and a phone has no Escape. The runner and on-foot
-## layouts carry a small PAUSE button that presses the `pause` action; Ep2Entry opens this card for
-## it, pauses the sim (StateMachine PAUSED), and returns to the menu through the very path Escape
-## uses. `pause_menu.tscn` is NOT reused: its Restart / Quit call GameManager.reset_session().
-##
-## LAYERING. The card is canvas layer 70, above the touch layer (18, or 60 for the film / end /
-## rotate profiles) and the film / weapon-selector layers (40). While the card is up the sim is
-## PAUSED, so the runner / foot controls underneath are SUSPENDED (dimmed, nothing injected) and
-## every touch lands here.
-##
-## TOUCH TRAP 11. Godot only turns the FIRST finger down into a mouse click, so a second finger
-## would never reach an ordinary Button. Each pad therefore reacts to the raw finger events and
-## dedupes against the emulated click arriving in the SAME frame (one activation per frame).
-##
-## The pad glyphs are real VirtualButtons used as pure drawings (mouse_filter IGNORE, no action):
-## the card shares the touch layer's PLAY / HOME vectors instead of copying them.
 
 signal resume_pressed
 signal home_pressed
@@ -31,8 +12,6 @@ const DIM_ALPHA: float = 0.58
 ## PLAY 108 dp, HOME 88 dp - both above the 72 dp the brief asks of a pause card.
 const PLAY_RADIUS_DP: float = 44.0
 const HOME_RADIUS_DP: float = 34.0
-## The wordless PAUSE pad that stays reachable while a scripted beat hides the touch layer
-## (audit 2026-10-29 P1-2). 26 dp visible + 10 dp hit = 72 dp target, same target as PLAY.
 const MINI_RADIUS_DP: float = 26.0
 const PAD_HIT_DP: float = 10.0
 ## Centre-to-centre distance of PLAY and HOME (dp) so a thumb aimed at PLAY cannot leave the run.

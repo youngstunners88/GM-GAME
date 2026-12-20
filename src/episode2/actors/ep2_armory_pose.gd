@@ -1,5 +1,4 @@
 extends RefCounted
-## Instance-local armory mannerisms. Preserve the founder skins and leg tracks.
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
 
 static func install(folk: Ep2TownFolk) -> bool:
@@ -60,8 +59,6 @@ static func install(folk: Ep2TownFolk) -> bool:
 	return true
 
 
-## 2026-11-23: THE one Sharps file (the founder's Sharps Improved, tools/ep2_forge/bake_sharps_master.py): the lit case, Rich's hand and Lil Blunt's
-## first-person rifle load the same GLB, so they cannot drift apart. Real size (1.21 m), muzzle +Z, bore on y = 0, origin at the trigger.
 const SHARPS := Ep2Extras.SHARPS_SCOPED
 ## Measured on that mesh (the bake's ANCHOR lines): the trigger hand's palm round the wrist, the support palm under the fore-end, the muzzle.
 const GUN_GRIP := Vector3(0.0, -0.062, -0.11)
@@ -69,15 +66,10 @@ const GUN_SUPPORT := Vector3(0.0, -0.040, 0.15)
 const GUN_MUZZLE := Vector3(0.0, 0.0, 0.7502)
 const GUN_SCALE := 1.0
 const RIFLE_YAW := 0.70
-## The HELD Sharps (founder 2026-12-10: "fix the way he holds the rifle", asked more than four times): port arms, in front of him -
-## the trigger hand round the wrist of the stock at his belt on his right, the barrel rising across his chest to his left shoulder,
-## the scope out toward whoever he talks to, the butt by his right thigh and clear of his body. In his own frame (+Z his front,
-## +X his left), as fractions of his height where they scale with him.
 const HOLD_GRIP := Vector3(-0.13, 0.565, 0.27)          # x, z metres; y x height: the trigger hand's palm
 const HOLD_AXIS := Vector3(0.62, 0.70, 0.10)            # the muzzle's way: up and to his left, a little out
 const HOLD_SIGHT_OUT := Vector3(0.0, 0.0, 1.0)          # the scope faces out, away from his chest
 
-## The rifle in his hands (folk space). `aim` = the old shouldered frame, kept for Ep2ProtectedRetaliation's aimed shot (RIFLE_YAW).
 static func rifle_frame(folk: Ep2TownFolk, aim: bool = false) -> Transform3D:
 	if aim:
 		return Transform3D(Basis(Vector3.UP, RIFLE_YAW) * Basis(Vector3.RIGHT, -0.05), Vector3(-0.20, folk.height_m * 0.70, 0.08))
@@ -148,8 +140,6 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 		var wrist: Vector3 = palm + gun.basis * (Vector3(0, -0.065, -0.03) if side == "Left" else Vector3(0, -0.015, -0.055))
 		var pole: Vector3 = Vector3(0.39 if side == "Left" else -0.43, folk.height_m * 0.56, 0.12)
 		SOLVE._reach_arm(sk, idx, rot, G, side, local * wrist, local * pole, (local.basis * gun.basis * Vector3(0, 0.3, 0.95)).normalized())
-	# the fingers close round the wood (founder 2026-12-10, "fix the way he holds the rifle": from the side his left hand lay flat and
-	# open against the barrel)
 	var axis: Vector3 = (local.basis * gun.basis * Vector3.FORWARD * -1.0).normalized()
 	_roll_support_palm(sk, rot, G, idx.LeftHand, local * support, axis)
 	_close_fingers(sk, rot, G, "Left", local * support, axis, 0.022)
@@ -211,7 +201,7 @@ static func make_rifle() -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Sharps"
 	var model: Node3D = (load(SHARPS) as PackedScene).instantiate()
-	Ep2ArmoryRacks.make_solid(model)          # 2026-12-14: an open shell that culled its back faces read see-through in Rich's hands
+	Ep2ArmoryRacks.make_solid(model)
 	holder.add_child(model)
 	model.transform = Transform3D(Basis().scaled(Vector3.ONE * GUN_SCALE), -GUN_GRIP * GUN_SCALE)
 	var muzzle := Marker3D.new()
@@ -230,7 +220,6 @@ static func attach_rifle(folk: Ep2TownFolk) -> Node3D:
 	if not folk.has_meta("sharps_hand_transform"): return null
 	var holder: Node3D = make_rifle()
 	if holder == null: return null
-	# the right hand by the rig's own name: "hand_r" on the old UE Rich, "mixamorig:RightHand" on New Rich (2026-11-21)
 	var sks: Array = folk.model.find_children("*", "Skeleton3D", true, false) if folk.model != null else []
 	var rh: int = SOLVE._find(sks[0], "RightHand") if not sks.is_empty() else -1
 	if rh < 0 or not folk.attach_prop(holder, (sks[0] as Skeleton3D).get_bone_name(rh)):
@@ -264,9 +253,6 @@ static func track_support(folk: Ep2TownFolk, weapon: Node3D) -> void:
 	sk.force_update_all_bone_transforms()
 
 
-## The rifle pivots in the right hand, by the least turn, until its fore-end contact is within the left arm's reach (founder 2026-12-10,
-## "fix the way he holds the rifle"): his draw from port-arms to the aim swung the fore-end 6 cm past his left arm's length for a few
-## frames and the left hand let go of it (measured). A rifle already in reach is left as it is.
 static func _support_in_reach(sk: Skeleton3D, hand: int, idx: Dictionary, weapon: Node3D) -> void:
 	sk.force_update_all_bone_transforms()
 	var sh: Vector3 = sk.get_bone_global_pose(idx.LeftArm).origin

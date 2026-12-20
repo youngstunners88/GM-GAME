@@ -1,19 +1,6 @@
 class_name HideoutDressing
 extends RefCounted
-## Inferno Bull's HANGOUT, as the founder's target image shows it (design/ep2/inferno_bull_hideout_target.jpg,
-## design/ep2/INFERNO_BULL_HIDEOUT_design.md): a timber-panelled alcove off the smelter, 1800s Western
-## dressing, heat and flame everywhere. All of it is code-built from primitives + the committed GLBs so it
-## costs almost nothing in package size and every prop has a visible primitive fallback.
-##
-## Built into the facility's `Visuals` node by `build()`. Returns the handles the facility animates:
-##   flames   - OmniLight3D list (the facility flickers them)
-##   gatling  - the Colt Gatling (its barrels spin lazily)
-##   poster   - the pin-up poster mesh
-## Dressing is pure set decoration: nothing here is collidable or part of the beat sheet.
 
-## Meshy image-to-3d props (2026-10-01, concepts from tools/ep2_forge/hideout_concepts.py, provenance in
-## assets/hideout/sources.json). Meshy normalises each to a unit box centred on the origin; NATIVE holds the
-## measured [height, lowest y] so a prop can be sized and stood on the floor without a runtime AABB.
 const PROP_DIR := "res://src/episode2/assets/hideout/"
 const NATIVE := {
 	"gatling": [0.670, -0.338], "bear_standing": [1.0, -0.5], "bear_head": [1.0, -0.5],
@@ -25,7 +12,6 @@ const FURNACE_MOUNT := Vector3(-6.3, 0.0, 16.05)
 const BELLOWS_AT := Vector3(-7.6, 0.0, 14.4)
 const FIRE_TOOLS_AT := Vector3(-4.2, 0.0, 15.62)
 const RIFLE := "res://src/episode2/assets/winchester_1886.glb"
-## The Armory Gatling's barrels run along its local +x (Ep2GoldTown.GATLING_POST): turn it so they point the way the old prop did.
 const GATLING_YAW_FIX := -PI * 0.5
 const POSTER_TEX := "res://src/episode2/assets/textures/tex_pinup_poster.jpg"
 const HIDE_TEX := "res://src/episode2/assets/textures/tex_cowhide.png"
@@ -33,8 +19,6 @@ const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
 const LANTERN := "res://src/episode2/assets/lantern.glb"
 const WHISKEY_TABLE_POS := Vector3(4.8, 0.0, 4.4)
 const INGOT_RACK := "res://src/episode2/assets/ingot_rack.glb"
-## The CAD kit's crates and kegs keep the hideout's own timber (the measured mean of tex_timber x its tints: the old crates' colour), not the
-## kit's greyer weathered planks - the founder's room palette stays as approved, the props only gain their joinery.
 const CRATE_TONE := {"Planks": ["planks_weathered", 1.4, 0.0, 1.0, Color(0.22, 0.10, 0.03)], "Trim": ["planks_raw", 1.1, 0.0, 1.0, Color(0.105, 0.031, 0.008)]}
 const KEG_TONE := {"Trim": ["planks_raw", 0.9, 0.0, 1.0, Color(0.26, 0.13, 0.05)], "Planks": ["planks_weathered", 0.9, 0.0, 1.0, Color(0.20, 0.10, 0.04)]}
 
@@ -56,8 +40,6 @@ var _blockers: Array = []
 var _rack_rifle: Node3D = null
 
 
-## `slice` = spread the build over several frames (one `await process_frame` between groups) so it can run
-## BEHIND the founder's film without freezing the video (skill ep2-seamless-transition). Callers `await` it.
 static func build(visuals: Node3D, slice: bool = false) -> Dictionary:
 	var d := HideoutDressing.new()
 	d._slice = slice
@@ -78,10 +60,6 @@ func _build(visuals: Node3D) -> Dictionary:
 	_dark_wood = _tex_mat(TIMBER_TEX, Color(0.36, 0.21, 0.11), 0.5)
 	_iron = _plain(Color(0.18, 0.17, 0.16), 0.45, 0.35)
 	_brass = Ep2Palette.make("brass")
-	# Gold stays albedo-bright with a small emission: in the Compatibility backend a
-	# high-metallic bar has no reflection source and renders near black (the palette's
-	# own iron/rail note). Metallic held at 0.4; the warm fills in _fill_lights do the
-	# glinting, not the metal.
 	_gold = _plain(Color(1.0, 0.80, 0.33), 0.26, 0.40)
 	_gold.emission_enabled = true
 	_gold.emission = Color(1.0, 0.72, 0.24)
@@ -128,9 +106,6 @@ func _build(visuals: Node3D) -> Dictionary:
 	return {"flames": _flames, "gatling": gat, "poster": poster, "blockers": _blockers, "rack_rifle": _rack_rifle}
 
 
-## The founder's quality pass (2026-10-25: "hyperreal props ... tools, surfaces - not grey primitives"): the flat iron, brass and leather
-## every code-built prop shares (chains, straps, hoops, tool heads, the ammo boxes' fittings, the saddle-leather) become the photo-scanned
-## sets, keeping their colours (Ep2Pbr). The timber already has its grain texture. Streamed: without the extras the old flats stay.
 func _dress_palette() -> void:
 	var iron: StandardMaterial3D = Ep2Pbr.replace(_iron, "iron_painted", 0.5, 0.3)
 	if iron != null:
@@ -242,12 +217,6 @@ static func finish_materials(root: Node3D) -> void:
 			mi.set_surface_override_material(i, mat)
 
 
-## A lantern that reads as a LIT lantern, not a flat white disc. The committed
-## lantern.glb bakes its glass globe at full-white emission; in the Compatibility
-## backend that clips to a pure-white octagon that, from across the room, reads as
-## a pale plastic plate floating on the wall (see docs/episode2-quality/hideout-env).
-## We keep the brass cage and recolour only the blown-out glass to a warm amber that
-## crosses the glow threshold without losing its hue, then self-light it.
 func _lantern(pos: Vector3, scale: float, parent: Node3D = null) -> Node3D:
 	var lp: Node3D = _glb(LANTERN, pos, scale, 0.0, parent)
 	if lp == null:
@@ -408,11 +377,6 @@ func _finish_forge() -> void:
 	var forge := _glb(PROP_DIR + "furnace_stonework.glb", FURNACE_MOUNT, 1.0, 0.0)
 	if forge:
 		forge.name = "BlenderFurnaceStonework"
-	# THE CAD FURNACE FRONT (founder 2026-10-25: "Inferno hideout smelting facility - hyperreal props, furnace, kegs, tools ... not grey
-	# primitives"; tools/ep2_cad/smelter_kit_cad.py): cast-iron doors hung on the stone jambs and swung open into the room, a riveted
-	# sheet-iron hood with its flue climbing into the rock roof, the great bellows feeding the left jamb, the fire tools against the face.
-	# The doors and hood are built in the stonework's own frame at hideout size; the bellows and tools are real size. Streamed: until the
-	# kit is mounted the furnace is as it was (nothing stands in), then Ep2KitProps.upgrade_pending() fills them in.
 	var mount := Transform3D(Basis.IDENTITY, FURNACE_MOUNT)
 	Ep2KitProps.place(_v, "Kit_FurnaceDoors", mount)
 	Ep2KitProps.place(_v, "Kit_FurnaceHood", mount)
@@ -423,9 +387,6 @@ func _finish_forge() -> void:
 	_blockers.append([Vector2(FIRE_TOOLS_AT.x, FIRE_TOOLS_AT.z), 0.35])
 
 
-## Arrival-side rock face. Looking back previously exposed only the flat forge
-## background colour. The framed old mine remains beyond the walk boundary;
-## dressing adds no collision, exit or change to the film/entry beat.
 func _entry_wall() -> void:
 	var rock: StandardMaterial3D = _tex_mat(
 		"res://src/episode2/assets/textures/tex_rock_wall.jpg", Color(0.48, 0.38, 0.31), 0.25)
@@ -505,10 +466,6 @@ func _trophies() -> void:
 func _gun_wall() -> void:
 	var wx: float = -(WALL_X - 0.12)
 	_box(Vector3(0.14, 3.0, 7.4), Vector3(wx - 0.05, 2.5, 7.4), _dark_wood)
-	# Winchester 1886 rack: the committed GLB lying along the wall at a REACHABLE height (Inferno Bull takes the
-	# middle one down: rows y = 2.9 / 2.45 / 2.0). Real size for a 2.9 m Bull: ~1.3 m.
-	# Three columns of three (9 rifles) so the wall reads as an armory from the doorway; the middle column's middle
-	# rifle is the one Inferno Bull takes down.
 	for z0 in [5.3, 6.8, 8.7]:
 		for row in 3:
 			var y: float = 2.9 - 0.45 * float(row)
@@ -521,8 +478,6 @@ func _gun_wall() -> void:
 				_box(Vector3(0.08, 0.08, 1.3), Vector3(wx + 0.08, y, z0), _leather)
 			for pz in [-0.5, 0.5]:
 				_box(Vector3(0.12, 0.12, 0.12), Vector3(wx + 0.02, y - 0.1, z0 + pz * 1.0), _iron)
-	# Colt Single Action revolvers on pegs, two rows of three, below the rifles: the CAD Colt (fluted cylinder, ejector housing, case-hardened
-	# frame, walnut grip; Ep2KitProps) at Inferno's scale, the old code-built one standing in until the streamed kit is mounted.
 	for r in 2:
 		for i in 3:
 			var rp := Vector3(wx + 0.1, 1.55 - 0.45 * float(r), 4.9 + float(i) * 1.5 + 0.2 * float(r))
@@ -535,7 +490,6 @@ func _gun_wall() -> void:
 	_cyl(0.03, 0.03, 0.3, Vector3(wx + 0.12, 2.2, 10.2), _iron, Vector3(0, 0, 90))
 
 
-## The old code-built revolver (barrel, cylinder, frame, grip) in `root`'s frame: the stand-in until the CAD Colt is mounted.
 func _revolver(root: Node3D) -> void:
 	_cyl(0.025, 0.025, 0.42, Vector3(0.0, 0.0, 0.2), _iron, Vector3(90, 0, 0), root)            # barrel
 	_cyl(0.055, 0.055, 0.1, Vector3(0.0, 0.0, -0.04), _iron, Vector3(90, 0, 0), root)            # cylinder
@@ -545,8 +499,6 @@ func _revolver(root: Node3D) -> void:
 
 ## The Colt Gatling (Meshy): brass breech, six barrels, wooden tripod. Its muzzle is model -X; `yaw` turns it.
 func _gatling(pos: Vector3, yaw: float) -> Node3D:
-	# The Armory's Colt Gatling (founder 2026-10-24: Inferno's items "look crass and trash" - the old Meshy gun stood on a stick
-	# tripod): the same detailed post-mounted gun Rich keeps (streamed, extras/armory/gatling_post.glb), without its NOT FOR SALE sign.
 	if Ep2Extras.has(Ep2Extras.GATLING):
 		var src: Node = (load(Ep2Extras.GATLING) as PackedScene).instantiate()
 		var post: Node3D = src.find_child("Gatling_Post", true, false) as Node3D
@@ -589,7 +541,6 @@ func _whiskey_table(pos: Vector3) -> void:
 	_cyl(0.05, 0.1, 0.22, pos + Vector3(-0.5, 1.48, -0.05), amber)                        # neck
 	_cyl(0.07, 0.07, 0.07, pos + Vector3(-0.5, 1.63, -0.05), amber)                       # stopper
 	for gx in [0.1, 0.42]:
-		# the founder's tumblers (Meshy LKhotS), unit-height GLB on the cloth
 		if _glb("res://src/episode2/assets/whiskey_glass.glb", pos + Vector3(gx, 1.03, 0.12), 0.16, 0.0) == null:
 			_cyl(0.075, 0.06, 0.15, pos + Vector3(gx, 1.1, 0.12), amber)
 	_cyl(0.12, 0.12, 0.04, pos + Vector3(0.72, 1.04, -0.12), _iron)                       # ashtray
@@ -648,8 +599,6 @@ func _bull_skull(pos: Vector3) -> void:
 			prev = nxt
 
 
-## Braziers either side of the Bull's seat: heat and flame in the frame, as the brief asks.
-## J2 (founder 2026-12-14): an iron fire bowl is solid - nobody stands in it or walks through it (it is a blocker, as the crates are).
 const BRAZIERS := [Vector3(3.6, 0.0, 8.6), Vector3(-2.2, 0.0, 8.4), Vector3(-5.6, 0.0, 1.8)]
 const BRAZIER_R := 0.42
 func _braziers() -> void:
@@ -734,8 +683,6 @@ func _dark_iron() -> StandardMaterial3D:
 
 
 func _hanging_chains() -> void:
-	# Iron chains with hooks from the ceiling beams, heavier on the Bull's side.
-	# Real oval links on a hook (the CAD kit, one MultiMesh per chain); the old rod + ring stands in until the kit is mounted.
 	var dark: StandardMaterial3D = _dark_iron()
 	for cx in [-5.2, -2.6, 4.6, 6.2]:
 		for cz in [2.0, 8.0]:
@@ -745,11 +692,6 @@ func _hanging_chains() -> void:
 				_cyl(0.09, 0.09, 0.08, Vector3(0.0, -length, 0.0), _iron, Vector3(90, 0, 0), h))
 
 
-# --- crates, ammo boxes, brass cartridges (foreground + wall clusters) ----------------------------
-## The reference foreground is crates and open ammo boxes spilling brass. These sit along the walls and
-## in the arrival corners so the room reads full the instant Lil Blunt walks in, without crowding the
-## central walk lane (player runs x within +/-6.3, z -8..15; Bull works at x~1.6 z~8). Every solid stack
-## gets a blocker.
 func _crates_and_ammo() -> void:
 	var root := Node3D.new()
 	root.name = "HideoutCrates"
@@ -779,14 +721,11 @@ func _crates_and_ammo() -> void:
 	_spilled_brass(Vector3(4.2, 0.03, 5.4), root, 6)
 
 
-## A crate of `size` centred on `centre`: the CAD kit's planked crate (battens, braces, iron corner plates, bolt heads) in the hideout's own
-## warm timber (CRATE_TONE), the old banded box standing in until the streamed kit is mounted.
 func _crate(centre: Vector3, size: Vector3, parent: Node3D) -> void:
 	Ep2KitProps.place(parent, "Kit_Crate", Transform3D(Basis.IDENTITY, centre), Transform3D(Basis.IDENTITY.scaled(size), Vector3(0.0, -size.y * 0.5, 0.0)),
 		func(h: Node3D) -> void: _crate_box(Vector3.ZERO, size, h), false, CRATE_TONE)
 
 
-## The old banded timber crate: plank body, darker plank grooves, brass corner straps and bolt heads.
 func _crate_box(centre: Vector3, size: Vector3, parent: Node3D) -> void:
 	_box(size, centre, _timber, Vector3.ZERO, parent)
 	# plank grooves on the four sides
@@ -803,15 +742,11 @@ func _crate_box(centre: Vector3, size: Vector3, parent: Node3D) -> void:
 			_box(Vector3(0.06, size.y * 0.96, 0.06), centre + Vector3(size.x * bx, 0.0, size.z * bz), _brass, Vector3.ZERO, parent)
 
 
-## An open box of ammunition on a crate: the CAD kit's planked box with 25 standing .45-70 rounds and two spilled on the lid, in the
-## hideout's timber; the old box stands in until the streamed kit is mounted.
 func _ammo_box(centre: Vector3, parent: Node3D) -> void:
 	Ep2KitProps.place(parent, "Kit_AmmoBox", Transform3D(Basis.IDENTITY, centre), Transform3D(Basis(Vector3.UP, 0.3).scaled(Vector3.ONE * 2.07),
 		Vector3(0.0, -0.13, 0.0)), func(h: Node3D) -> void: _ammo_box_open(Vector3.ZERO, h), false, CRATE_TONE)
 
 
-## The old open crate of ammunition: four low walls, a floor, packed rows of standing brass cartridges, a
-## couple knocked over on the rim.
 func _ammo_box_open(centre: Vector3, parent: Node3D) -> void:
 	var w := 0.62
 	var h := 0.26
@@ -840,7 +775,6 @@ func _spilled_brass(centre: Vector3, parent: Node3D, n: int) -> void:
 		var a: float = float(i) * 2.4
 		var off := Vector3(cos(a) * 0.28 * float(i % 3 + 1) * 0.3, 0.035, sin(a * 1.7) * 0.26 * float(i % 2 + 1) * 0.3)
 		var rp: Vector3 = centre + off
-		# the CAD .45-70 lying the same way the old round did, centred on its spot, its side on the planks
 		var turn := Basis.from_euler(Vector3(PI * 0.5, a, 0.0))
 		var local := Transform3D(turn.scaled(Vector3.ONE * 3.0), Vector3(0.0, -0.012, 0.0) + turn * Vector3(0.0, -0.1155, 0.0))
 		Ep2KitProps.place(parent, "Kit_Cartridge", Transform3D(Basis.IDENTITY, rp), local, func(h: Node3D) -> void:
@@ -895,11 +829,6 @@ func _wall_props() -> void:
 	_wanted_poster(Vector3((WALL_X - 0.1), 4.3, 6.4), 1.0, root)
 
 
-# --- the smelter's working floor: kegs, the anvil, ingot moulds, a pick ------------------------------------------------------------------
-## Founder 2026-10-25 ("furnace, kegs, tools ... not grey primitives"): new CAD pieces from the kit (Ep2KitProps) - two oak kegs with a small
-## one on top by the trophy wall, a keg lying on its chocks below the gun wall, the anvil on its banded stump with the tongs on its face and
-## two ingot moulds before the furnace, a pick leaning on the trophy wall. They are new, so without the streamed kit they simply arrive with
-## it (no primitive stand-ins). Spots keep clear of the walk lane, Inferno's route to the door, the cauldrons and every existing prop.
 func _smithy() -> void:
 	var root := Node3D.new()
 	root.name = "HideoutSmithy"
@@ -934,8 +863,6 @@ func _kit_at(parent: Node3D, prop: String, pos: Vector3, yaw: float, s: float, t
 		Callable(), false, tone)
 
 
-## A tool leaning on the wall, tilted like the old one: the CAD kit's coal shovel (D-grip, blade down) or octagonal sledge (head up); the
-## old handle-and-box stands in until the streamed kit is mounted. Kit tools lie along -z from their working end (real 1.27 m / 0.95 m).
 func _lean_tool(base: Vector3, length: float, parent: Node3D, shovel: bool) -> void:
 	var turn := Basis(Vector3.RIGHT, deg_to_rad(106.0 if shovel else -74.0))
 	var s: float = length / (1.27 if shovel else 0.95)
@@ -943,7 +870,6 @@ func _lean_tool(base: Vector3, length: float, parent: Node3D, shovel: bool) -> v
 		Vector3.ZERO), func(h: Node3D) -> void: _lean_tool_old(Vector3.ZERO, length, h, shovel), true)
 
 
-## The old leaning tool: handle + head.
 func _lean_tool_old(base: Vector3, length: float, parent: Node3D, shovel: bool) -> void:
 	var handle := _plain(Color(0.5, 0.33, 0.18), 0.75, 0.0)
 	var tilt := 16.0
@@ -957,8 +883,6 @@ func _lean_tool_old(base: Vector3, length: float, parent: Node3D, shovel: bool) 
 
 func _wanted_poster(pos: Vector3, sx: float, parent: Node3D) -> void:
 	_box(Vector3(0.06, 1.15, 0.9), pos, _dark_wood, Vector3.ZERO, parent)
-	# The real hand-bills (founder 2026-10-24: the posters looked like blank boards): the same canonical posters the town hangs
-	# (Ep2TownPosters, streamed). Jack Hammer on the left wall, the masked stage robbers on the right. Bars below are the fallback.
 	var bill: String = Ep2TownPosters.DIR + ("poster_jack_hammer.png" if sx < 0.0 else "poster_masked_riders.jpg")
 	if Ep2Extras.has(bill):
 		var m := StandardMaterial3D.new()
@@ -1007,11 +931,6 @@ func _bottle_shelf() -> void:
 			_cyl(0.028, 0.05, 0.14, Vector3(wx, sy + 0.44, bz), gm, Vector3.ZERO, root)
 
 
-# --- warm fill / rim lighting so the dressing reads against the dark timber -----------------------
-## The forge environment is deliberately dark (Ep2Palette.make_environment); the furnace is on +X
-## (screen-left) and the room falls off to near-black between its lanterns. These steady warm fills
-## lift the gold, the gun wall, the trophies and the arrival floor so every prop reads, and push the
-## molten-gold spill the reference leads with. They carry no flicker (not appended to `_flames`).
 func _fill_lights() -> void:
 	# [pos, energy, range, color]
 	var fills := [
@@ -1190,11 +1109,6 @@ func _joinery_and_lanterns() -> void:
 				_add(link, _iron, Vector3(x, 5.8 - float(i) * 0.10, z), Vector3(90, float(i % 2) * 90, 0), root)
 			_lantern(Vector3(x, 4.3, z), 0.65, root)
 			_fire(Vector3(x, 4.6, z), 1.2, 5.0)
-	# THE ELEVATOR DOOR, OPEN (founder 2026-10-24: "improve the design of the door that leads to the elevator ... the door should be open and
-	# we should be able to see the elevator from within the smelting facility"). Two heavy plank leaves swung right back toward the room on
-	# strap hinges, so the arch is clear and the doorway shows the mine lift beyond it (SmeltingFacilityChamber.portal_attach; the session
-	# root draws the built lift room in it). Each leaf: six boards with gaps and a little warp, three riveted iron straps, a clinched-nail
-	# brace, a ring pull. The leaves swing into the ROOM - into the passage they would stand behind the doorway image and vanish.
 	var plank_tones: Array = [0.92, 1.0, 0.86, 0.97, 0.9, 1.04]
 	for side in [-1.0, 1.0]:
 		var door := Node3D.new()

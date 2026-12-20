@@ -157,7 +157,6 @@ func _generate_recommendations(system_name: String, findings: Dictionary) -> Arr
 
 	return recs
 
-## Get all analyses performed this session
 func get_analysis_history() -> Dictionary:
 	return analysis_history.duplicate()
 

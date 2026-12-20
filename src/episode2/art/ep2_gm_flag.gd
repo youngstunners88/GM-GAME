@@ -1,7 +1,5 @@
 class_name Ep2GmFlag
 extends RefCounted
-## The GM logo flag (founder 2026-12-06, F10): a cloth on a pole, the founder's GM logo on a dark-green field, legible from both
-## sides and fluttering at the free edge (ep2_gm_flag.gdshader). It replaces the plain red pennant on the Day-88 Shipment.
 
 const LOGO := "res://src/episode2/assets/textures/logos/logo_gold_mine.png"   # in the pack (Logan's cabin uses the same art)
 const SHADER := "res://src/episode2/art/ep2_gm_flag.gdshader"

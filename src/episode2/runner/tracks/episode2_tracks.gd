@@ -1,43 +1,6 @@
 class_name Episode2Tracks
 extends RefCounted
-## Episode 2 runner LAYOUT — pure data, no logic.
-##
-## Each leg is one runner stretch that ends at a chamber's entrance. The session
-## root plays leg N, then the chamber, then leg N+1: "once he completes a chamber
-## stage he gets back into the miner cart to survive enough to go to the next
-## chamber" (founder, 2026-09-23).
-##
-## Why a .gd and not a .json: the web export's include_filter ships only two
-## named JSON files (.github/workflows/export-game.yml). A track .json would be
-## silently MISSING from the live build while every headless test stayed green —
-## exactly the "works in tests, broken live" class this repo keeps documenting.
-## A const in a script always ships. Edit the numbers here; no logic lives in it.
-##
-## Units: z is metres along the track. Speed ramps 20 → 30 m/s over 900 m, so
-## early on 20 m ≈ 1 s and late in a leg 30 m ≈ 1 s. Leave >= 40 m (~1.5 s) between
-## a telegraphed hazard and the one that punishes the answer to it.
-## Lanes: 0 = left rail, 1 = centre, 2 = right; -1 = "whichever cart the rider
-## is in" (boarders only). Archer side: -1 left, +1 right.
-## Hazard verbs: box = JUMP, arrow = DUCK (or SHOOT its archer once armed),
-## boulder = HOP to another cart, boarder = SWIPE (pickaxe: X / right-click).
-## Zipline = JUMP to hook it; chained cables need a second JUMP near the end of
-## each to swing to the next.
-##
-## CART ATTRITION (founder, 2026-09-27): a boulder SMASHES the cart on its rail
-## whether you are in it or not; a smashed rail stays dead until a "spawn" rail
-## event rolls a fresh cart in from a siding. An "end" rail event is a buffer
-## stop: that rail's cart is destroyed there. Hops only reach an ADJACENT live
-## cart, so losing the centre cart splits the convoy. No live cart = derailed.
-## Design rule: every boulder/end must leave at least one live cart the rider
-## can REACH in time; ep2_track_solvability_test plays every leg to prove it.
-## "gold" = pickup (collected by passing through), used as bait toward risk.
 
-## Leg 1 — THE DESCENT (~1800 m, ~70 s). Teaches attrition: first you WATCH a
-## cart die, then you lose your own, then the convoy splits and a rail ends.
-## Founder 2026-09-30: "it needs to be longer ... the end of it must lead to a cliff that has a gap to the
-## other side where Inferno Bull is situated". 960-1800 m adds the Gallery, a second shovel line, a chain
-## and THE RUNAWAY, and the tracks run out at the cliff edge (chamber_z): the cliff-jump film takes over
-## (src/episode2/cinematic/cliff_jump_cinematic.gd, played by the Smelting Facility).
 const LEG_DESCENT := {
 	"name": "The Descent",
 	"armed": true,
@@ -98,7 +61,6 @@ const LEG_DESCENT := {
 		{"z": 500.0, "lane": 1, "type": "boulder"},
 		{"z": 500.0, "lane": 2, "type": "boulder"},
 		{"z": 535.0, "lane": 0, "type": "gold"},
-		# HEART 1 of 3 (founder 2026-10-03): a visible red heart on the left rail, clear of every hazard around it.
 		{"z": 600.0, "lane": 0, "type": "heart"},
 		{"z": 543.0, "lane": 0, "type": "gold"},
 		{"z": 560.0, "lane": 0, "type": "arrow", "archer": "d_a2"},
@@ -109,14 +71,9 @@ const LEG_DESCENT := {
 		# Then a boulder down the right: stay centre — it's the only cart left.
 		{"z": 720.0, "lane": 2, "type": "boulder"},
 		{"z": 745.0, "lane": 1, "type": "gold"},
-		# THE PIT under the first chain (790-836): the trestle is gone across all three rails (a black gap with
-		# hazard stripes and a sign). Rails = fall in, -1 health. The cable = safe. Nothing else is hidden:
-		# skipping a cable on its own costs nothing any more (founder 2026-10-02).
 		{"z": 800.0, "lane": 0, "type": "pit"},
 		{"z": 800.0, "lane": 1, "type": "pit"},
 		{"z": 800.0, "lane": 2, "type": "pit"},
-		# The chain (790-836) lands you in the centre: nothing for 50 m (founder 2026-10-01: the 2nd
-		# zipline "kills Lil Blunt" - the landing used to be a box 24 m on and a volley 20 m after it).
 		{"z": 885.0, "lane": 1, "type": "box"},
 		# Last volley covers left + centre only: hop right, or duck, or shoot.
 		{"z": 930.0, "lane": 0, "type": "arrow", "archer": "d_a3"},
@@ -220,7 +177,6 @@ const LEG_DEEPER := {
 		{"z": 60.0, "lane": 2, "type": "arrow", "archer": "r_a1"},
 		# Centre smashed with the right rail still empty: left is the only way.
 		{"z": 110.0, "lane": 1, "type": "boulder"},
-		# Bait: gold on the right rail you can no longer cross to.
 		{"z": 170.0, "lane": 2, "type": "gold"},
 		{"z": 178.0, "lane": 2, "type": "gold"},
 		# Left dies at 240; the centre is back since 200.
@@ -285,5 +241,4 @@ const LEG_DEEPER := {
 	"bears": [{"z": 4.0}, {"z": -6.0}],
 }
 
-## Play order. Each leg ends at a chamber; after the last chamber the session ends.
 const LEGS: Array = [LEG_DESCENT, LEG_DEEPER]

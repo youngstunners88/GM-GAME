@@ -1,17 +1,5 @@
 class_name Ep2TrailVultures
 extends Node3D
-## The five turkey vultures over the lake approach. They share ONE thermal: a single slow turn with each bird holding its slot in
-## it, the column drifting over the desert, flapping in short bursts and gliding between them. The old flock was scenery with no
-## body: a cross of flat triangles that could not be hit. These birds share `Ep2VultureMesh`, carry `Ep2CreatureHealth`, and answer
-## the room's shot ray.
-##
-## A hit makes the bird sag out of the thermal - lower, wider, falling behind its slot, one wing working harder. A second hit (or one
-## buffalo-gun round) puts it down: the wings fold, it falls on with the speed it had, hits the ground and lies there a while before
-## the body is retired. Shooting does not remove the rest of the flock, and a trail retry calls `reset_flock()` and puts all five
-## back in the air.
-##
-## The room sets `listener` each tick; the faint wind-over-feathers loop and the rare hiss only play while it does and he is under
-## them, so a room still being prebuilt behind the current one stays silent.
 
 signal bird_hit(at: Vector3, killed: bool)
 signal bird_down(at: Vector3)
@@ -139,8 +127,6 @@ func _fly(st: Dictionary, delta: float) -> void:
 	Ep2VultureMesh.flap(node, float(st["flap_t"]), flap_amount)
 
 
-## How hard it is beating now. Founder 2026-11-17: "we don't see their wings flapping" - bursts of full wingbeats most of
-## the time and a working beat between them, never a frozen cut-out gliding round the thermal. Wounded, it fights the air.
 func _flap_amount(st: Dictionary) -> float:
 	var t: float = float(st["t"])
 	if bool(st["wounded"]):
@@ -188,8 +174,6 @@ func _fall(st: Dictionary, delta: float) -> void:
 		node.visible = false                # the body stops drawing so a long ride costs nothing
 
 
-## THE WINGBEATS ARE HEARD (founder 2026-11-22: "The vultures need sound"): the wing loop used to hum at a flat -11 dB whatever the birds
-## did. It now swells on each downbeat of the bird nearest him (louder the harder it beats) and drops to a whisper in a glide, from that bird.
 const WINGS_GLIDE_DB := -24.0
 const WINGS_BEAT_DB := -1.0
 var wing_plays: int = 0                   # how many times the wing sound started (gates read these)

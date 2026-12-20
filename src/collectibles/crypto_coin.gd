@@ -1,26 +1,9 @@
 extends Area2D
-## Crypto-logo collectible (ETH / BTC / SOL). Same collect flow as a plain
-## coin but worth more score, and it still counts toward the coin tally so
-## the HUD counter and any coin-gated logic keep working. The logo is set per
-## scene (coin_eth/coin_btc/coin_sol.tscn); value is data-driven via @export.
 
 @export var score_value: int = 25
 
-## Optional protocol counter this token credits, ON TOP of the coin tally and
-## score. "" = none (the plain ETH/BTC/SOL coins behave exactly as before).
-##
-## Founder: "This is the Diamonds token for the 2nd stage. Now that doesnt
-## replace the current Solana coins in stage 2. Therefore the game must include
-## Tokens in the scoring system."
-##
-## The HUD has always had DIAMONDS and GOLD rows fed by GoldMineSystem, but
-## until now NO collectible in any campaign level incremented them — they were
-## permanently pinned at 0 no matter how you played. Routing the per-stage
-## protocol tokens through them is what makes those rows mean something.
 @export var protocol_credit: String = ""
 @export var protocol_amount: int = 1
-## Which purse token this coin face is (founder 2026-10-24: Lil Blunt has been collecting ETH, BTC and Solana all game, and pays
-## Rich with them): "eth" / "btc" / "sol", set per scene (coin_eth / coin_btc / coin_sol.tscn). "" = a coin that is not a token.
 @export var purse_token: String = ""
 
 func _credit_protocol() -> void:

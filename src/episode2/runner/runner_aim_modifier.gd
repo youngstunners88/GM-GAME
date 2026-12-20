@@ -1,16 +1,5 @@
 class_name RunnerAimModifier
 extends SkeletonModifier3D
-## Points Lil Blunt's GUN ARM at the reticle, on top of whatever clip is playing
-## (Godot 4.3 runs SkeletonModifier3D after the AnimationPlayer). Founder,
-## 2026-09-27: "when Lil Blunt shoots it looks weird — he has his gold revolver in
-## one hand and his pickaxe in the other". Before this, the body played a
-## full-body Side_Shot clip and the gun floated on the hand pointing elsewhere.
-##
-## Method (axis-convention free, so it survives a re-rig): straighten the elbow
-## to its rest bend, measure shoulder→hand in skeleton space, rotate the upper arm
-## by the shortest arc onto shoulder→target, write it back as a LOCAL pose.
-## `influence` (built in) blends it with the clip: the view eases it to 0 for
-## the reload, the pickaxe swipe, ducking and the zipline.
 
 @export var arm_bone: String = "RightArm"
 @export var fore_bone: String = "RightForeArm"
@@ -20,9 +9,6 @@ extends SkeletonModifier3D
 @export var follow: float = 1.0
 ## Straighten the elbow to its rest bend first (library rig). Off for a hero posed by RunnerArmRest.
 @export var reset_fore: bool = true
-## Non-zero: the held gun's barrel axis in the HAND frame; the hand is turned so the barrel points at
-## the target (otherwise the barrel points wherever the wrist happens to face - the founder saw it
-## pointing at the ceiling).
 @export var barrel_local: Vector3 = Vector3.ZERO
 ## Aim target in WORLD space; the view writes it every frame.
 var target: Vector3 = Vector3.ZERO

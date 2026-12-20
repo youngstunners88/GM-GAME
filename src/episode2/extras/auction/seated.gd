@@ -1,15 +1,4 @@
 extends RefCounted
-## New Fixes C11 (founder 2026-11-29: "fill the hall and seat people"). The hall's eight floor benches and its two banks of bleachers
-## stood empty while everybody stood. This seats an audience on them: twelve townsfolk, sitting the way people sit at an event, facing
-## the block, hands in their laps, each on their own breath (the clip starts at their own point in its loop).
-##
-## The seated pose is the same one the heist's surrey passengers use (Ep2RanchPose.install_bench, built from each person's own skeleton):
-## thighs forward, knees together, feet on the boards in front, hands in the lap. Nothing about a model changes.
-##
-## Every seat is checked when the room is built, against everyone already in the hall: nobody sits within reach of a standing person,
-## a server's walk, Jack's way in or out, or a twin of their own body (tests/ep2_lake_auction_road_test keeps those rules).
-## When Jack takes the pot the audience stands up where it sat (the bleachers watch on their feet, the floor steps out in front of its
-## bench) and turns to him. Streamed (extras/auction, loaded by path, no class_name).
 
 const FLOOR_Y := 0.12
 ## Twn_Bench (tools/ep2_cad/town_interior_cad.py): seat 0.45 high, 0.42 deep, 1.6 long, the sitter faces +z. Placed on the 0.12 floor.
@@ -49,9 +38,6 @@ static func populate(house: Node3D) -> Array:
 	return out
 
 
-## J11 (founder 2026-12-14, the pause while Logan speaks): the same seating, one seat spot per call, so the auction house can build the
-## audience a person a frame (all of them in one frame was ~0.25 s). The state - who is in the hall already, the walks, the draws and
-## the pool's turn - is carried from call to call in `st`, so the hall comes out the same. `out` gets [person, seat, stand] rows at the end.
 static func populate_steps(house: Node3D, out: Array) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1202

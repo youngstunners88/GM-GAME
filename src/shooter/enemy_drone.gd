@@ -1,14 +1,4 @@
 extends CharacterBody2D
-## Tax Drone (v1.2 prototype) — the roster's baseline FSM:
-##   PATROL → (line of sight) → ALERT → TELEGRAPH → FIRE → REPOSITION → PATROL
-## Architecture referenced from shooter-AI patterns (state machine + LOS
-## raycast); no third-party code copied (roadmap rule).
-##
-## Fairness rules baked in (from the v1.0 corrections brief):
-##  - it never shoots what it cannot SEE (raycast, cover blocks LOS),
-##  - every shot has a ≥0.8s readable telegraph (flash + audio),
-##  - it hovers to a firing altitude instead of rushing, so the player always
-##    has time to reach cover.
 
 const BOLT := preload("res://src/shooter/smoke_projectile.tscn")
 

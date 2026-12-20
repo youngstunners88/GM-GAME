@@ -1,11 +1,5 @@
 class_name Ep2JackHammerArc
 extends RefCounted
-## The Jack Hammer thread as PURE LOGIC (no nodes): which beat he is on, what he has learned, whether he may buy the horse, how he arrived. A room drives it
-## and shows `Ep2JackHammer.lines(...)`; this class decides what is allowed and carries the state into the next room (founder lock 2026-10-21).
-##
-## Order is locked: JOB_ASK (asks the Sheriff for work) -> BOUNTY (the notice + the Sheriff) -> JAIL_WORD (the cell / jailor places Jack Hammer at the auction)
-## -> STABLE (half a Bitcoin buys the horse) -> TRAIL (ride-and-shoot) -> AUCTION. Nothing is skippable and nothing is free: no horse without the tender,
-## no stable before the auction is known, no auction without the trail. The trail's outcome (mounted or on foot, late or not) is data for the auction scene.
 
 signal beat_changed(beat: String)
 signal horse_bought(price_btc: float)
@@ -77,9 +71,6 @@ func buy_horse(btc_balance: float, tender: String = Ep2JackHammer.HORSE_TENDER) 
 	return maxf(0.0, btc_balance - Ep2JackHammer.HORSE_PRICE_BTC)
 
 
-## The purse way (founder ruling 2026-10-21): one BTC coin face IS one Bitcoin, the horse takes a whole face and half a Bitcoin comes back as change.
-## `faces` = whole BTC coin faces in the purse. Returns {"faces_left": int, "change_btc": float}, or {} when refused (wrong beat, owned, no face, wrong tender).
-## The CALLER debits `faces_paid` faces and credits `change_btc` to its fractional-BTC balance; this class never invents money.
 func buy_horse_with_face(faces: int, tender: String = Ep2JackHammer.HORSE_TENDER) -> Dictionary:
 	if tender != Ep2JackHammer.HORSE_TENDER or beat != "STABLE" or horse_owned or faces < Ep2JackHammer.HORSE_FACES_PAID:
 		return {}

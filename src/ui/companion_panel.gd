@@ -1,30 +1,5 @@
 extends CanvasLayer
-## "Talk to Lil Blunt" — the Episode 1 companion chat MVP.
-##
-## Distinct from the Smoke Oracle (src/ui/oracle_panel.gd): the Oracle is a
-## cryptic third-party sage who answers lore questions. THIS is Lil Blunt
-## himself, the character the player is controlling, talking to them mid-run
-## with awareness of what is actually happening — which level, how many lives
-## are left, whether a boss is active, whether they're in Blaze Rush, what
-## power-ups are live. That state awareness is the whole point: a generic
-## chatbot bolted onto a game is the "book layer" trap this project explicitly
-## avoids (docs/roadmap/episode-strategy-and-voice-system.md).
-##
-## Architecture: same hardened proxy path as the Oracle — the Godot client
-## NEVER holds an API key. Game state is POSTed to the backend's /companion
-## endpoint, which owns the Mistral key, whitelists/clamps every state field,
-## rate-limits per IP, and caps daily spend.
-##
-## Degradation ladder (the game must never depend on this working):
-##   backend absent   -> in-character "no signal" line
-##   offline mode     -> STATE-AWARE canned lines (still reacts to the run)
-##   request fails    -> in-character retry line
-## Core platforming is never blocked by any of these.
 
-## Offline/no-backend replies. These are deliberately state-conditioned rather
-## than one generic fallback: even with zero connectivity Lil Blunt should say
-## something that matches the run, because "aware of the run" is the feature.
-## Tone from the Grok 4.5 brief (docs/model-responses/2026-08-05-grok-vo-lines-companion.md).
 const OFFLINE_LINES := {
 	"boss_death": "Oof. That boss caught us slippin'. We got next — no sweat.",
 	"low_lives": "Last life, huh. Slow is smooth — I'm right here with you.",
@@ -35,11 +10,6 @@ const OFFLINE_LINES := {
 	"default": "Signal's hazy so I'm keepin' it short — but I'm here. Keep goin'.",
 }
 
-## Extra variants for the two states a struggling player hits most often.
-## Without these, dying to the Auditor repeatedly replays one identical
-## sentence, which reads as canned exactly when the player most needs it not
-## to. Lines from the Grok 4.5 pass
-## (docs/model-responses/2026-08-06-grok-companion-extra-lines.md).
 const OFFLINE_VARIANTS := {
 	"low_lives": [
 		"One left. Breathe with me — we still got this.",
@@ -58,7 +28,7 @@ const OFFLINE_VARIANTS := {
 ## visibly often at these small pool sizes.
 var _variant_turn: Dictionary = {}
 
-var _cache: Dictionary = {}   # question -> answer, this session
+var _cache: Dictionary = {}
 
 @onready var _panel: Control = $Panel
 @onready var _question_edit: LineEdit = $Panel/VBox/Input
@@ -83,36 +53,16 @@ func open() -> void:
 	_question_edit.grab_focus()
 	Web3Bridge.track("companion_opened")
 
-## Escape backs out of the panel (keyboard parity with the Close button) and lands
-## on the pause menu it was opened from. `_input`, not `_unhandled_input`: the
-## focused LineEdit would take the key first. Marked handled so the pause menu never
-## also reads the same press as "resume". (The LineEdit member is `_question_edit`
-## because a member named `_input` cannot coexist with this engine hook.)
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed(&"ui_cancel") and not event.is_echo():
 		get_viewport().set_input_as_handled()
 		close()
 
-## Kimi audit (2026-08-06): this MUST free the panel, not just hide it.
-## The pause-menu opener re-shows itself on this node's `tree_exited`. A
-## hidden-but-alive panel never fires that signal, which left the pause menu
-## hidden while StateMachine was still PAUSED and the tree was unpaused —
-## gameplay stays gated off (player.gd early-returns when not PLAYING) with
-## no visible menu, i.e. a soft-lock recoverable only via the pause key. It
-## also leaked one invisible panel per Talk-button press.
 func close() -> void:
 	visible = false
-	# Hand the tree back to gameplay ONLY if we are not returning to a paused
-	# menu. Opened from the main menu (not PAUSED) -> unpause. Opened from the
-	# pause menu (PAUSED) -> stay paused so the re-shown menu isn't sitting
-	# over a running game.
 	get_tree().paused = StateMachine.is_paused()
 	queue_free()
 
-## Read-only snapshot of the run. Every field here is safe to show the player
-## — nothing secret, no wallet keys, no unearned spoilers. The backend
-## re-validates and clamps all of it; this is a convenience, not a trust
-## boundary.
 func _build_state() -> Dictionary:
 	var level_names := {
 		1: "The Smoke Realm", 2: "Crystal Caverns", 3: "GoldMine Rush",
@@ -142,11 +92,6 @@ func _build_state() -> Dictionary:
 		"first_run": GameManager.total_score == 0 and GameManager.current_level == 1,
 	}
 
-## Picks the offline line that best matches the live run — checked most
-## specific first so "last life during a boss fight" reads as the boss line,
-## not the generic one.
-## Returns the base line for `key`, rotating through OFFLINE_VARIANTS when
-## that state has extras. Falls back to OFFLINE_LINES for states with none.
 func _line_for(key: String) -> String:
 	if OFFLINE_VARIANTS.has(key):
 		var pool: Array = OFFLINE_VARIANTS[key]

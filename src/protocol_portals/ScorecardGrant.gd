@@ -1,21 +1,11 @@
 extends RefCounted
 class_name ScorecardGrant
-## Local scorecard bookkeeping for the protocol portals.
-##
-## This class NEVER mints, never networks and never calls Meshy or any wallet:
-## it only records that a completed run earned a scorecard slot, in
-## user://portal_scorecards.json, keyed by the protocol token id.
-## A later, human-run step may read load_all() and mint out of band.
 
 const SignalsScript := preload("res://src/protocol_portals/PortalSignals.gd")
 
 const SAVE_PATH: String = "user://portal_scorecards.json"
 
 
-## Marks a finished session eligible. Returns the record that was written, or an
-## empty dictionary when the session is not (or no longer) eligible.
-## The parameter is typed RefCounted so this file does not depend on the global
-## PortalSession class name being registered in headless runs.
 static func mark_eligible(session: RefCounted) -> Dictionary:
     if session == null:
         return {}

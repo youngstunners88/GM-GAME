@@ -1,36 +1,5 @@
 class_name RunnerView
 extends Node3D
-## Episode 2 runner — PRESENTATION layer.
-##
-## Draws the gold-mine descent: parallel rails on timber trestles over a pit, one
-## ore cart per rail rolling as a convoy, Lil Blunt riding with his GOLDEN
-## REVOLVER in one hand (mouse-aimed) and his pickaxe in the other, bear archers
-## on scaffolds, boarders leaping into the cart, boulders, ziplines, and a
-## textured rock tunnel with glowing gold veins.
-##
-## Separation of concerns: this node only READS the simulation (the parent
-## RunnerGraybox) and listens to its signals. Archer placement comes from the
-## sim's ARCHER_* consts / archer_world_pos() so the drawn bear and the mouse
-## ray test can never disagree.
-##
-## Art: every surface's mood comes from the Episode 2 palette (resolved at
-## runtime by path). The founder called the flat-palette stage "shit and grey",
-## so the tunnel, timber and track bed now use seamless textures with world
-## triplanar mapping, TINTED by the palette albedo so the palette still governs
-## the mood. Every asset load is guarded: a missing texture falls back to the
-## palette colour; a missing model falls back to a primitive — never to nothing.
-##
-## HUD: the view owns a CanvasLayer with the reticle (gold; red over a bear),
-## six bullet pips, the reload bar and hints. Mouse cursor visibility is the
-## session root's job.
-##
-## MOTION + EMOTION (2026-09-27): Lil Blunt and the bears are Meshy-RIGGED
-## skeletal characters. RunnerMotion (runner_motion.gd) decides the clip from the
-## sim; this view only plays it. The revolver and pickaxe follow the real hand
-## bones. Carts are drawn per rail with a life cycle — rolling, WRECKED (tumbles
-## into the pit where the boulder hit), dead (gone), and SPAWNING (rolls in on a
-## siding / drops from a chute). Gold nuggets, buffer stops, speed streaks and a
-## HUD cart strip make the attrition rules readable at 20-30 m/s.
 
 const Sim := preload("res://src/episode2/runner/runner_graybox.gd")
 const PALETTE_PATH := "res://src/episode2/art/ep2_palette.gd"
@@ -46,7 +15,6 @@ const BOULDER_MODEL := "res://src/episode2/assets/boulder.glb"
 const GOLD_PILE_MODEL := "res://src/episode2/assets/gold_pile.glb"
 const ROCK_CHUNK_MODEL := "res://src/episode2/assets/rock_chunk.glb"
 const TEX_DIR := "res://src/episode2/assets/textures/"
-# Founder-made Meshy models (2026-09-28; src/episode2/assets/founder_meshy_sources.json).
 const TUNNEL_SHELL_MODEL := "res://src/episode2/assets/mine_tunnel_shell.glb"
 const LEAF_CART_MODEL := "res://src/episode2/assets/leaf_cart.glb"
 const WRECK_A_MODEL := "res://src/episode2/assets/leaf_cart_wreck_a.glb"
@@ -87,9 +55,9 @@ const BOULDER_R := 1.35
 const BOULDER_MODEL_R := 0.75      # boulder.glb's native radius
 const BOULDER_ROCK_NATIVE := 1.2   # boulder_rock.glb's widest native extent
 const TELEGRAPH_RANGE := 42.0
-const RIDER_HEIGHT := 2.0            # founder: "I can't see Lil Blunt" — bigger + hero-lit
+const RIDER_HEIGHT := 2.0
 const RIDER_NATIVE_H := 0.9        # lil_blunt.glb if its AABB can't be measured
-const RIDER_FLOOR := 0.62           # seated: head + hat clear the leaf cart rim (founder model)
+const RIDER_FLOOR := 0.62
 const RIDER_YAW := 0.0             # Meshy faces +Z == away from camera
 const HOP_ARC := 1.1
 const CABLE_CLEARANCE := 1.55
@@ -109,11 +77,7 @@ const SHELL_STEP := 15.2            # slight overlap of the 15.5 m module
 const SHELL_WALL_X := 5.5
 const RAIL_TOP := -0.31
 const LEAF_CART_LEN := 1.85
-# Founder's posed Lil Blunt (2026-09-29): pickaxe up, golden revolver out, both baked in.
-# Native size 1.18 x 1.90 x 1.03, origin at the chest; gun barrel tip / pickaxe top measured.
-## Camera framing (skill ep2-runner-camera-light): the hero sits in the LOWER THIRD of the frame and
-## the camera looks far down the track, so the vanishing point and the rails ahead stay clear.
-const CAM_HEIGHT := 2.7            # closer + lower (founder target: Lil Blunt big in frame)
+const CAM_HEIGHT := 2.7
 const CAM_BACK := 3.4
 # A narrower screen needs more room around the outer rails near the cart.
 const PORTRAIT_CAM_BACK := 2.6
@@ -129,18 +93,16 @@ const SHOVEL_SWING := 7.0          # m before the row: the smack comes down
 const HERO_SCALE := 1.45
 const HERO_H := 1.9
 const HERO_MUZZLE := Vector3(0.45, 0.05, 0.48)     # a little behind the barrel tip (0.59)
-# Body yaw toward the aim. Small now: RunnerArmRest/RunnerAimModifier aim the revolver BARREL, so the
-# body no longer has to twist to point the baked gun (the twist hid the gun arm behind his back).
 const HERO_YAW_BASE := -0.2       # turned a little left: his gun arm swings out where the camera sees it
 const HERO_YAW_GAIN := 0.35
 const HERO_YAW_MIN := -0.6
 const HERO_YAW_MAX := 0.3
 const HERO_SEAT_DROP := 0.0         # extra floor offset (tuned by eye)
 const HERO_HIP_H := 0.773           # bind-pose hip height of lil_blunt_hero.glb (model units, feet at 0)
-const HERO_HIP_OVER_RIM := -0.05    # founder target: belt AT the rim, only chest/arms/hat above it
+const HERO_HIP_OVER_RIM := -0.05
 const COIN_SPIN := 3.2
 const ARCHER_STATUE_H := 2.5          # drawn-bow bear incl. bow, standing on the ledge
-const ARCHER_HEIGHT := 2.9           # founder: bears need to read at 20-30 m/s
+const ARCHER_HEIGHT := 2.9
 const BOARDER_HEIGHT := 1.9
 const BOARDER_LEAP_LEAD := 14.0    # the leap starts this far before the cart reaches z
 const BOARDER_ARC := 1.6
@@ -210,10 +172,6 @@ const C_DANGER := Color(1.0, 0.25, 0.15)
 const C_GOLD_HUD := Color(1.0, 0.84, 0.3)
 const FALLBACK_EMISSIVE := {"lantern": 1.1, "spark": 2.2, "gate": 0.9, "gold": 0.5, "gold_vein": 0.12}
 
-## TEST-ONLY render bisection switches, filled from ?ep2off= by ep2_entry.gd.
-## Keys: boulders, shadows, streaks, rig, strips, gold, halo, stress, hero,
-## detail, dust, nospin. Always
-## empty in normal play.
 static var debug_off: Dictionary = {}
 ## TEST-ONLY (tools/ep2_shots): when set, [pos, look_at] replaces the gameplay camera, so a
 ## capture can look straight at one prop (a bear on its ledge, a coin) from any angle.
@@ -271,11 +229,6 @@ var _aim_dir: Vector3 = Vector3.BACK
 var _aim_point: Vector3 = Vector3.ZERO
 var _aim_hit: String = ""
 
-# TOUCH aiming (DECISIONS section 4 item 4). The mouse position is meaningless on a phone: before any tap it is (0, 0) - a
-# reticle stuck in the top-left corner and a gun arm aimed at it - and only finger 0 ever moves it. On touch the view uses the
-# point of the last tap that reached the game (an emulated left press outside every pad; the session root fires through it)
-# for TOUCH_AIM_FRESH_S, then the gun arm falls back to its forward default; the reticle is a brief ring there, never a
-# resting crosshair.
 const TOUCH_AIM_FRESH_S := 0.6
 const TOUCH_RING_S := 0.45
 var _touch_press_pos: Vector2 = Vector2.ZERO
@@ -313,7 +266,7 @@ var _shell_tiles: Array[Transform3D] = []    # each shell tile's transform (crys
 var _zip_model: Node3D = null        # unused since the hero is one model (kept for fallbacks)
 var _zip_top: float = 0.0
 var _zip_scale: float = 1.0
-var _hero_mode: bool = false         # the posed founder hero is the rider
+var _hero_mode: bool = false
 var _hero_body: Node3D = null
 var hero_yaw_base: float = HERO_YAW_BASE   # vars (not consts) so the eyes rig can A/B them live
 var cam_height: float = CAM_HEIGHT
@@ -746,10 +699,6 @@ func _rel_xform(ancestor: Node, n: Node) -> Transform3D:
 		cur = cur.get_parent()
 	return t
 
-## Height box of a Meshy-RIGGED character. A skinned mesh's own AABB is already
-## in metres; its Armature node can carry a 0.01 scale (the bear's does, Lil
-## Blunt's doesn't), so _measure()'s node-chain transform made the bear read
-## 100x too small and drew it 130x too big — off-screen above the scaffold.
 func _measure_rig(root: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
@@ -787,12 +736,6 @@ func _lane_xs() -> Array:
 func _side_x(side: float, dist_from_centre: float) -> float:
 	return -side * dist_from_centre
 
-## A bear (bear_archer.glb scaled to `height`) under a plain root node, so the
-## fall/leap animation and the headlamp work regardless of model scale.
-## The founder's "Mine Bear Archer" (2026-09-29): a fully drawn bow, nocked arrow,
-## snarling face, helmet and lamp. A STATIC pose whose arrow points along model +X;
-## the sim's archers stand on ledges and turn (yaw only) to track the rider, and
-## fall over procedurally when shot. Boarders keep the rigged bear (leap/stomp clips).
 func _bear_statue(height: float) -> Node3D:
 	var root := Node3D.new()
 	var m: Node3D = _inst(BEAR_STATUE_MODEL)
@@ -804,7 +747,7 @@ func _bear_statue(height: float) -> Node3D:
 	m.position = Vector3(-(bb.position.x + bb.size.x * 0.5) * sc, -bb.position.y * sc,
 		-(bb.position.z + bb.size.z * 0.5) * sc)
 	root.add_child(m)
-	self_light(m, 0.22, Color(1.0, 0.8, 0.6))     # near-black fur otherwise (founder: bears need improvement)
+	self_light(m, 0.22, Color(1.0, 0.8, 0.6))
 	root.set_meta("statue", true)
 	return root
 
@@ -853,8 +796,6 @@ func _apply_art() -> void:
 		var env_v: Variant = _palette_call("make_environment", [])
 		if env_v is Environment:
 			var env: Environment = env_v
-			# Founder target look 2026-09-29: warm amber glow, bright enough to read. The palette
-			# keeps ambient ENERGY (a gate pins it); colour + exposure are the view's to warm.
 			env.ambient_light_color = Color(0.72, 0.60, 0.50)
 			env.tonemap_exposure = 1.0
 			env.adjustment_enabled = true
@@ -898,7 +839,6 @@ func _build_track(length: float) -> void:
 		for side in [-0.55, 0.55]:
 			rails.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, 1.0, length + 20.0)),
 				Vector3(x + float(side), -0.38, (length - 20.0) * 0.5)))
-			# Jev 2026-09-30 (0.81): rails read dull. A bright steel line along the head of each rail...
 			shines.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, 1.0, length + 20.0)),
 				Vector3(x + float(side), -0.295, (length - 20.0) * 0.5)))
 		z = -20.0
@@ -921,9 +861,6 @@ func _build_track(length: float) -> void:
 	_multi(_box(Vector3(0.26, PIT_DEPTH, 0.26)), _timber_mat(), posts)
 	_multi(_box(Vector3(7.8, 0.22, 0.28)), _timber_mat(), beams)
 
-## Rails as in the founder's target: warm copper-steel that catches the lantern light
-## (matte grey iron read as dull in the reference grade). Mildly metallic only — without
-## a reflection probe a fully metallic surface renders black in the web build.
 func _rail_mat() -> StandardMaterial3D:
 	if _mats.has("rail"):
 		var cached: StandardMaterial3D = _mats["rail"]
@@ -1021,10 +958,6 @@ func _build_tunnel(length: float) -> void:
 func _light_shell_rock(n: Node3D) -> void:
 	self_light(n, SHELL_EMISSION, Color(1.0, 0.72, 0.42))
 
-## Founder 2026-09-30: "his revolver is GOLDEN" and "he is looking too dark". The Meshy hero ships a
-## metallic map: in the web Compatibility renderer metals with no reflection source draw BLACK, which
-## turned the golden revolver and the brass buckles dark. Drop the metallic map (the gold is in the
-## albedo) and lift the albedo so leather, leaves and gold read in the dim tunnel.
 static func brighten_hero(n: Node3D) -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		var m3 := mi as MeshInstance3D
@@ -1036,9 +969,6 @@ static func brighten_hero(n: Node3D) -> void:
 				continue
 			mat.metallic_texture = null
 			mat.metallic = 0.12
-			# Glossier leather + leaves (was roughness 0.7: flat, "plastic"); the brightness comes from the
-			# lights more than from self-glow so the shading survives. Tuned on the hero pixel mask (skill
-			# see-it-yourself, Jev pick W2): lum 92 (old 82-93), contrast 0.535 (old 0.41-0.55), gold px 1401.
 			mat.roughness = 0.45
 			mat.metallic_specular = 0.6
 			mat.albedo_color = Color(1.6, 1.58, 1.5)
@@ -1062,9 +992,6 @@ static func self_light(n: Node3D, energy: float, tint: Color) -> void:
 			mat.emission_energy_multiplier = energy
 			m3.set_surface_override_material(i, mat)
 
-## The founder's Meshy tunnel ("Three Track Gold Mine Stage") with its dead end
-## and floor cut away, tiled down the whole run over our 3-rail trestle and pit.
-## Returns false (procedural tunnel instead) if the model can't load.
 func _build_tunnel_shell(length: float, bottom: float) -> bool:
 	var probe: Node3D = _inst(TUNNEL_SHELL_MODEL)
 	if probe == null:
@@ -1173,7 +1100,7 @@ func _build_lanterns(length: float) -> void:
 		_lantern_pos.append(p)
 		var lprop: Node3D = _prop(LANTERN_MODEL, p - Vector3(0.0, 0.42, 0.0), 1.15)
 		if lprop != null:
-			self_light(lprop, 1.1, Color(1.0, 0.72, 0.38))     # Jev 0.91: lanterns read unlit
+			self_light(lprop, 1.1, Color(1.0, 0.72, 0.38))
 		if lprop == null:
 			var sm := SphereMesh.new()
 			sm.radius = 0.2
@@ -1264,20 +1191,11 @@ func _build_rider() -> void:
 	_world.add_child(_rider)
 	var hero: Node3D = _inst(HERO_MODEL) if not debug_off.has("herom") else null
 	if hero:
-		# The founder's posed Lil Blunt. The pivot's origin is at his FEET so the
-		# existing rider maths (feet at _rider.position) still holds.
 		_hero_mode = true
 		_rider_model = Node3D.new()
 		hero.scale = Vector3(-HERO_SCALE, HERO_SCALE, HERO_SCALE)   # mirrored: revolver in his RIGHT hand, pickaxe in his left
-		# (founder lock 2026-09-29, gated in ep2_runner_motion_test. The 2026-11-22 pack asks for the axe in the right hand too:
-		# un-mirroring this line swaps the hands - open question to the founder, not changed silently.)
-		# The hero is now RIGGED (Meshy rig, 10 library clips, weapons baked into the mesh). The
-		# rig's origin is at his FEET; the old static model was centred on his chest.
 		hero.position = Vector3.ZERO
 		_rider_model.add_child(hero)
-		# NO clips: the seated/standing clips hunch him over the cart (see runner_motion HERO_CLIPS). He
-		# keeps the founder's bind pose; only the pickaxe arm is posed (RunnerArmRest) and the gun arm
-		# aims (RunnerAimModifier, his anatomical LEFT arm; the model is mirrored so it reads as his right).
 		var hsk: Array = hero.find_children("*", "Skeleton3D", true, false)
 		if not hsk.is_empty():
 			var sk: Skeleton3D = hsk[0]
@@ -1376,9 +1294,6 @@ func _build_rider() -> void:
 	rim.position = Vector3(-0.4, RIDER_HEIGHT + 0.4, 1.4)
 	_rider.add_child(rim)
 	if _hero_mode:
-		# Founder hero: the fill becomes a SIDE key grazing his back from his right (screen right) and the
-		# rim a warm lantern from ahead-left, so the hat, arm and leaves get edges instead of a flat
-		# camera-flash look. The tunnel has almost no ambient: keep a light on the camera side (HeroKey).
 		key.position = Vector3(-1.6, 2.6, 0.2)
 		key.light_energy = 2.8
 		rim.position = Vector3(1.0, 3.0, 1.2)
@@ -1615,9 +1530,6 @@ func _build_hazards() -> void:
 			_tag_cue(lbl, "shoot")
 			_labels.append({"node": lbl, "z": float(a["z"]), "strip": null, "archer": str(a["id"])})
 
-## THE PIT: the trestle is gone across all three rails. A black gap you can SEE from far off (it hides the
-## rails and ties), hazard-striped edges, broken rail stubs and flashing lamps. Safe only on the cable above it.
-## Replaces the old invisible penalty for skipping a cable (founder 2026-10-02). Skill ep2-zipline-choice-damage.
 func _build_pit(z: float) -> void:
 	var xs: Array = _lane_xs()
 	var half_w: float = absf(float(xs[0])) + 1.6
@@ -1686,9 +1598,6 @@ func _build_boarders() -> void:
 		_multi(_box(Vector3(0.24, Sim.ARCHER_Y + PIT_DEPTH, 0.24)), _timber_mat(), posts)
 		_multi(_box(Vector3(2.8, 0.22, 2.6)), _timber_mat(), decks)
 
-## THE SHOVEL LINE (founder 2026-09-30: "the bears should have shovels ready to smack Lil Blunt", and the
-## zipline must be the only solution): one bear per rail, standing on the ties, shovel raised. The sim hit
-## check is `_is_cleared("shovels")` = "are you on the zipline". Skill: ep2-bear-design.
 func _build_shovel_bears() -> void:
 	var obs_all: Array = _sim.get_obstacles()
 	for oi in obs_all.size():
@@ -1917,21 +1826,7 @@ func _build_ziplines() -> void:
 		_tag_cue(lbl, "up")
 		_labels.append({"node": lbl, "z": s0, "strip": null, "archer": "", "near": 9.0})
 
-## Gold nuggets: glowing, spinning pickups on their rail (bait toward risk).
-##
-## UNSHADED on purpose. The first version reused gold_pile.glb (metallic 0.85,
-## roughness 0.22, emissive) at pickup scale, spinning on the rail — and in the
-## web build (Compatibility / WebGL2) every frame with one in view rendered NO 3D
-## AT ALL: HUD only, for ~3 s per gold cluster. Bisected in Chromium with
-## ?ep2off=: gold off → zero blank frames; halo off → still blank. Unshaded
-## pickups have no lighting maths to go wrong; they read as gold from colour,
-## silhouette, spin and the halo.
 func _build_gold() -> void:
-	# BITCOIN coins (founder 2026-09-27; 09-29: "masked with a stupid filter" — the
-	# first version was an alpha-cut quad wrapped in a translucent halo shell). Now a
-	# REAL coin: a lit metallic cylinder, the Bitcoin face on both caps, a plain gold
-	# milled rim, no halo, no transparency. It spins about the vertical so the face
-	# flashes as it turns.
 	var obs_all: Array = _sim.get_obstacles()
 	var face_mat := StandardMaterial3D.new()
 	# NOT very metallic: with no sky/reflection probe (web Compatibility renderer) a metallic
@@ -1968,7 +1863,6 @@ func _build_gold() -> void:
 	for oi in obs_all.size():
 		var o: Dictionary = obs_all[oi]
 		if str(o.get("type", "")) == "heart":
-			# A HEART (founder 2026-10-03): big, red, glowing and spinning, in the rider's lane, impossible to miss.
 			var hl: int = clampi(int(o["lane"]), 0, _lane_xs().size() - 1)
 			var hn := _heart_pickup_node()
 			hn.position = Vector3(float(_lane_xs()[hl]), GOLD_Y + 0.3, float(o["z"]))
@@ -2064,17 +1958,9 @@ func _disc_mesh(radius: float, segs: int) -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
-## Gold-mine dressing from the founder key art: gold ore glinting in the walls,
-## wall lanterns, timber walkways with lanterns high on the walls, and glowing
-## gold heaps + parked, gold-filled ore carts on the ledges. MultiMesh-heavy so
-## the web build stays cheap (and well clear of research/001).
 func _build_mine_detail(length: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7701
-	# 1. GLOWING GOLD CRYSTALS (founder target 2026-09-29: dark faceted rock, amber crystals lit
-	# from inside). In shell mode they are planted ON the measured wall surface
-	# (ShellCrystals, generated from the mesh) — the first pass scattered them at a guessed wall
-	# x and they hung in mid-air. Elongated 4-sided shards, 3 per point, fanned around the normal.
 	var ore: Array[Transform3D] = []
 	var z: float = 3.0
 	if _shell_mode and not _shell_tiles.is_empty():
@@ -2122,9 +2008,6 @@ func _build_mine_detail(length: float) -> void:
 	orb.height = 2.0
 	orb.radial_segments = 8
 	orb.rings = 4
-	# 2. Lantern flame glows — ONLY on the real lantern props (`_lantern_pos`). A light needs a visible
-	# emitter (skill ep2-runner-camera-light): the old glows floated between the lanterns on stub
-	# brackets and read as white orbs hanging in the air.
 	var glows: Array[Transform3D] = []
 	for lp in _lantern_pos:
 		glows.append(Transform3D(Basis.IDENTITY.scaled(Vector3(0.11, 0.16, 0.11)), lp))
@@ -2333,10 +2216,6 @@ func _build_portal(z: float) -> void:
 	plate.visible = true
 	plate.no_depth_test = false
 
-## THE END OF THE LINE (founder 2026-09-30): "the end of it must lead to a cliff that has a gap to the other
-## side where Inferno Bull is situated". From ~150 m out the player sees light at the end of the tunnel: the
-## gorge glowing orange from the molten gold below, the far ledge, and the Smelting Facility's furnace
-## doorway where the Bull waits. Warning boards say the track ends. The cliff-jump film takes over at z.
 func _build_cliff_mouth(z: float) -> void:
 	var sky := StandardMaterial3D.new()
 	sky.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -2350,8 +2229,6 @@ func _build_cliff_mouth(z: float) -> void:
 	gt.fill_from = Vector2(0.5, 0.0)
 	gt.fill_to = Vector2(0.5, 1.0)
 	sky.albedo_texture = gt
-	# Distant golden-hour woods link the playable approach to the founder's film.
-	# This plate is scenery only; the gorge, warnings and rail end remain 3D.
 	if ResourceLoader.exists(CLIFF_WOODS_TEX):
 		sky.albedo_texture = load(CLIFF_WOODS_TEX) as Texture2D
 	var q := QuadMesh.new()
@@ -2362,11 +2239,6 @@ func _build_cliff_mouth(z: float) -> void:
 	# The far ledge (1 m lower than the rails) and the facility's rock face behind it.
 	var far_mat: StandardMaterial3D = _rock_deep_mat()
 	_mesh_node(_box(Vector3(80.0, 40.0, 40.0)), far_mat, Vector3(0.0, -21.3, z + 16.0 + 20.0))
-	# Low back wall: the glowing cavern shows above it (a tall wall read as "the tunnel ends at a wall").
-	# Keep the skyline open. The previous solid wall + orange square filled the
-	# opening and made the mine exit read as a furnace/UI rectangle. The existing
-	# boulders below provide the far lip without rectangular skyline blockers.
-	# THE GAP must read from the cart: molten light far below, embers rising out of it.
 	var melt := StandardMaterial3D.new()
 	melt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	melt.disable_fog = true
@@ -2381,8 +2253,6 @@ func _build_cliff_mouth(z: float) -> void:
 	melt.albedo_texture = mgt
 	var pool := QuadMesh.new()
 	pool.size = Vector2(70.0, 16.0)
-	# THE RAILS VISIBLY RUN OUT (founder 2026-10-02): the last 3 m of track is gone - a glowing fissure where the
-	# rails stop - with red warning lamps and chevron posts leading up to it. Readable from 100 m.
 	var fissure := StandardMaterial3D.new()
 	fissure.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fissure.albedo_color = Color(0.85, 0.22, 0.04)
@@ -2733,10 +2603,6 @@ func _update_hud() -> void:
 		_cart_strip.position = Vector2(vs.x * 0.5 - _cart_strip.size.x * 0.5, vs.y - 84.0)
 		_cart_strip.queue_redraw()
 
-## Bottom-centre convoy readout, laid out like the screen (lane 0 = left):
-## live carts gold, wrecked carts dark with a red X, your cart outlined, a green
-## "+" over a dead rail whose replacement is coming, a red "!" over a rail about
-## to be destroyed, and a red flash when a hop is refused.
 func _draw_cart_strip() -> void:
 	if _cart_strip == null or _sim == null or not _sim.has_method("is_cart_alive"):
 		return
@@ -3330,9 +3196,6 @@ func _update_gun(delta: float) -> void:
 	if _gun_spin_node:
 		_gun_spin_node.basis = Basis(Vector3.BACK, _gun_spin)
 
-## The chop as (wind-up, downstroke) weights over the swipe's 0..1 (founder 2026-11-22: "high-to-low slash, weighty").
-## A quick cock overhead (0 .. 0.2), an ACCELERATING cut down to a low finish (0.2 .. 0.42), a slower recovery to the rest
-## hold. Continuous at every seam: the wind-up drops to 0 only once the downstroke is fully on (which then owns the pose).
 static func chop_phase(u: float) -> Vector2:
 	u = clampf(u, 0.0, 1.0)
 	if u < 0.2:
@@ -3350,8 +3213,6 @@ func _update_axe(delta: float) -> void:
 		_axe_pivot.visible = false      # the pickaxe is baked into the hero (chop = body lean)
 		return
 	var swinging: bool = _axe_t < AXE_SWING_TIME + 0.08
-	# The pickaxe is always in his other hand (founder: revolver in one, axe in
-	# the other); it only sweeps on a swipe.
 	_axe_pivot.visible = _sim == null or not bool(_sim.is_ziplining())
 	if swinging:
 		# High-to-low: cocked back over the shoulder (head behind, -X tip), then cut forward and DOWN past level (+X tip).
@@ -3474,8 +3335,6 @@ func _on_cart_wrecked(lane: int, cause: String) -> void:
 	_popup("CART SMASHED" if cause == "boulder" else "RAIL ENDS", C_DANGER,
 		Vector3(lx, 2.6, float(_sim.get_distance()) + 3.0))
 
-## The founder's cart scene shipped two broken halves; a smashed cart becomes those
-## halves flying apart (the whole-cart tumble stays as the fallback).
 func _spawn_wreck_halves(lane: int, lx: float) -> void:
 	if not ResourceLoader.exists(WRECK_A_MODEL) or lane >= _carts.size():
 		return
@@ -3533,7 +3392,6 @@ func _on_rider_bailed(_from: int, _to: int) -> void:
 	_t_hit = 0.0
 	_shake = maxf(_shake, 1.4)
 
-## Every BTC is a fist-pump (founder 2026-10-02: "make Lil Blunt react to collecting the BTC").
 func _on_gold_collected(_total: int) -> void:
 	_t_cheer = 0.0
 

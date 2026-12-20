@@ -1,9 +1,5 @@
 class_name Ep2TownFolk
 extends Node3D
-## A townsperson built from a static Tripo model (the sheriff, the stranger, the barman): human, never a bear (founder 2026-10-14: "the cowboy is a man,
-## the town has no bears"). The model is scaled to `height_m`, stands on its feet, and is animated the way a statue can be: it walks with a stride bob and
-## sway, turns toward what it looks at, breathes, and swaps between baked arm poses ("Idle" arms down, "Draw" gun arm out) - child meshes of the GLB named
-## after the pose. No rig, so no tearing and a few KB of pack.
 signal arrived
 
 var height_m: float = 1.8
@@ -35,8 +31,6 @@ var clip_blend: float = 0.0
 ## Explicit opt-in for ambient cyclic motion; story/prop performance keeps authored one-shots.
 var looping_clips: Array[String] = []
 var use_height: bool = false
-## Stride matching for library walk clips (Meshy cast, 2026-10-22): the walk clip's own ground speed in m/s. When set,
-## the walk plays at (ground speed / this) so the feet keep pace with the body; 0 keeps the clip at its authored speed.
 var walk_clip_speed: float = 0.0
 ## The procedural stride lift on top of rigged clips; mocap walks carry their own bob, so the Meshy cast turns it off.
 var procedural_bob: bool = true
@@ -44,9 +38,6 @@ var _floor_y: float = 0.0
 ## What the boots stand on where this person is (Ep2GoldTown.ground_y in the town). Off when `use_height` flies an authored route.
 var ground_fn: Callable = Callable()
 const GROUND_FOLLOW := 3.0                           # m/s: boards and steps are taken as a step up, never a snap
-## FEET ON THE FLOOR (founder 2026-11-29 B5, image13: "Why are they floating and not making contact with the ground"). The model is stood on
-## its REST-pose box at setup, but every clip carries the body at its own height: measured with Ep2SpatialFit the town's people stood 4-11 cm
-## above or below the street. Each frame the lowest sole (foot/toe bones minus the sole's measured depth under them) is eased onto the floor.
 const SOLE_SNAP_RATE := 1.5                          # m/s (<= 2.5 cm a frame at 60 fps): keeps up with a walk starting, never visibly pops
 var _sole_fix: float = 0.0
 var _feet: PackedInt32Array = PackedInt32Array()
@@ -54,16 +45,10 @@ var _sole_off: float = -1.0
 var _skel: Skeleton3D = null
 var _rest_box: AABB = AABB()
 var _rest_scale: float = 1.0
-## How fast the body swings into the travel heading while walking (per second, a lerp rate). Standing keeps the old 7.
 const WALK_TURN_RATE := 14.0
-## > 0: the body never turns faster than this (deg/s), walking or standing, and a walker slows while his heading is far off, so the cap
-## cannot become a sideways glide. Off (-1) by default; Rich in the Armory sets 270 (F4, founder 2026-12-06: a 90 deg path corner whipped
-## him round 36 deg in one 30 fps frame).
 var max_turn_deg_s: float = -1.0
 
 
-## GLBs exported facing +X (a person faces +Z): the seven 2026-11-16 auction Tripo people, measured 89-99 degrees off on 2026-11-17.
-## The replacement Rich is authored facing +Z like Utah; the old Rich +X correction is no longer needed.
 const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
 	"auction_band_harmonica.glb", "auction_checker_a.glb", "auction_checker_b.glb"]
 ## Load `path` (a GLB), scale it to `height`, put its feet on the origin. Falls back to a plain figure so a build without the art still plays.
@@ -122,8 +107,6 @@ func play_clip(name: String, speed: float = 1.0) -> bool:
 	if held_prop("Sharps") != null and has_meta("sharps_clip_map"):
 		want = str((get_meta("sharps_clip_map") as Dictionary).get(requested, requested)).to_lower()
 	elif has_meta("clip_map"):
-		# F11 (2026-12-08): a model whose own clip is broken in a room (an Idle holding one arm out straight: the hall's "invisible cane")
-		# plays a clean one of its own in its place. Lower-case names, this person only; nothing else changes.
 		want = str((get_meta("clip_map") as Dictionary).get(requested, requested)).to_lower()
 	for a in _anim.get_animation_list():
 		var an: String = str(a).to_lower()
@@ -138,9 +121,6 @@ func play_clip(name: String, speed: float = 1.0) -> bool:
 	return false
 
 
-## A one-shot gesture (a greeting, a point, a cheer, a clap): plays `name` through once, held for its own length, then eases back to the
-## clip he holds standing (blend `back` s). New Fixes C10 (2026-12-02): play_clip() alone was replaced by the stand-still clip on the very
-## next step, so every gesture showed for ONE frame - the auctioneer's "erratic" pops and the crowd's one-frame claps. Walking cancels it.
 func gesture(name: String, speed: float = 1.0, blend_in: float = 0.18) -> bool:
 	if not _rigged:
 		return false
@@ -174,8 +154,6 @@ func attach_prop(prop_node: Node3D, bone: String, pos: Vector3 = Vector3.ZERO, r
 				att.name = "Hold_" + str(prop_node.name)
 				skel.add_child(att)
 				att.bone_name = skel.get_bone_name(i)
-				# F4 (2026-12-07): the attachment only finds its bone on the next skeleton pass, so the prop drew one frame at the skeleton's
-				# origin (the Sharps at Rich's feet, 89 cm from his hand, measured). It shows from that pass on.
 				var shown: bool = prop_node.visible
 				prop_node.visible = false
 				skel.skeleton_updated.connect(func() -> void:
@@ -215,11 +193,6 @@ func anim_player() -> AnimationPlayer:
 	return _anim
 
 
-## `player`'s default animation library, made this player's own before a runtime clip (Ep2RanchPose, Ep2DrinkPose) is written
-## into it. Every instance of one imported model SHARES that library, so a clip installed or replaced on one copy lands on - and
-## can be pulled out from under - every other copy: a second stable yard re-installing Dude's ranch clips crashed the CI run
-## (2026-10-28), and two drinkers of one model shared the first one's sip. The copy is shallow (the imported clips stay shared,
-## only the list is this player's), it is made once, and the clip that is playing carries on from where it was.
 static func own_default_library(player: AnimationPlayer) -> AnimationLibrary:
 	if player.has_meta(&"own_default_library") and player.has_animation_library(""):
 		return player.get_animation_library("")
@@ -388,9 +361,6 @@ func fall_dead() -> void:
 	_path = []
 
 
-# --- J9 (founder 2026-12-14, FIX THE SHIT 4): the dead lie on the real ground, flat, with blood ----------------------------------------
-## What the ground is under a body, in this node's parent frame (a point in, a height out; NAN = no ground there). Set by a room whose
-## ground ground_fn does not describe (the ridge: RiverCoverChamber.ground_at). Without it ground_fn is used, else the floor he died on.
 var corpse_ground_fn: Callable = Callable()
 ## A pool spreads under him once he is down (off where the room already pours its own: the draw, the town law).
 var corpse_pool: bool = true
@@ -402,9 +372,6 @@ var _drop_v: float = 0.0
 var _bled: bool = false
 
 
-## Down flat on his back (a quarter turn about his feet), his back - the model's rear face - on the ground (B5, 2026-11-29), and since J9:
-## laid on the ground under the WHOLE body, tilted with its slope (Ep2CorpseSettle.lie), dropped to it if he died above it, a statue's
-## stride and held-out hands pressed flat (Ep2CorpseSettle.flat_mesh), then a pool under him and a stain on the wound.
 func _settle_dead(delta: float) -> void:
 	if _lie.is_empty():
 		_lay_out()
@@ -528,9 +495,6 @@ func step(delta: float) -> void:
 				arrived.emit()
 		else:
 			moving = true
-			# The body faces where the feet go. The crowd (Ep2TownPeople) moves a walker one tick at a time - about 1.7 cm a frame at
-			# 60 fps - so the old 2 cm floor never turned anyone slower than ~1.2 m/s: they glided on facing their last heading, the
-			# founder's "townspeople walk backwards" (2026-10-27). Any real heading now sets the facing; the body turns to it quickly.
 			if flat.length() > 0.0005:
 				facing = atan2(d.x, d.z)
 			# speed is ground speed: on a stair the rise rides along with the run
@@ -582,7 +546,6 @@ func step(delta: float) -> void:
 		if walk_clip_speed > 0.0:
 			_anim.speed_scale = clampf(_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0
 		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, 0.04 * flinch)
-		# mocap clips carry their own bob; the procedural stride lift is only for the old authored figures
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()

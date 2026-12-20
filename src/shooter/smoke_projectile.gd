@@ -1,8 +1,4 @@
 extends Area2D
-## Bong Blaster smoke bolt (v1.2 prototype). Travels in a fixed direction,
-## damages the first valid target, and is absorbed by cover. Player bolts and
-## enemy bolts share this script — `hostile` decides who it can hurt, which
-## keeps the projectile rules in ONE place instead of two near-copies.
 
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 900.0
@@ -16,11 +12,6 @@ var _life: float = 0.0
 
 func _ready() -> void:
 	add_to_group("smoke_projectile")
-	# Bolts collide with world (1) + player (2) + enemies (4). The enemy bit is
-	# NOT optional: without it a player bolt never reaches the `enemy` branch
-	# in _on_body_entered, drones cannot be damaged, and the room is
-	# unwinnable. Friendly fire is prevented by the `hostile` checks below,
-	# not by the mask — one bolt script serves both sides.
 	collision_layer = 0
 	collision_mask = 1 | 2 | 4
 	_build_visual()
@@ -28,10 +19,6 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 
 func _build_visual() -> void:
-	# A soft smoke slug: bright core + trailing puff. No art dependency.
-	# Sized/brightened deliberately — in the first browser pass the bolts were
-	# 14×6 and read as dark specks against the arena. In a shooter the thing
-	# you are shooting has to be the most legible object on screen.
 	var glow := ColorRect.new()
 	glow.size = Vector2(30, 16)
 	glow.position = Vector2(-15, -8)

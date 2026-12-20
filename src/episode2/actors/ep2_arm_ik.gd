@@ -1,12 +1,5 @@
 class_name Ep2ArmIK
 extends SkeletonModifier3D
-## Analytic two-bone arm IK for the Meshy humanoid rig (Arm -> ForeArm -> Hand), plus an optional forward lean of
-## the spine so a short-armed character can still reach. Used by Ep2Actor so Inferno Bull really reaches for the
-## rifle on the wall, the helmet on the crate and Lil Blunt's hands (founder 2026-10-02: "he needs to walk and
-## grab the Winchester off the wall and hand it to him" - the old open-hands pose made items float).
-##
-## `influence` (SkeletonModifier3D) is the blend 0..1 between the playing clip's arm and the solved arm, so the
-## reach eases in and out. Everything is solved in skeleton space; targets are given in WORLD space.
 
 ## Anatomical side of the arm this modifier drives: "Left" or "Right".
 @export var side: String = "Right"
@@ -24,28 +17,13 @@ var pole_out: float = 0.6
 ## Forward lean (radians) of Spine + Spine01 toward `lean_toward` (world point), for reaching farther.
 var spine_lean: float = 0.0
 var lean_toward: Vector3 = Vector3.ZERO
-## AUTO LEAN (radians, 0 = off): the spine leans further than `spine_lean`, up to this, by exactly as much as the arm needs to bring its
-## (blended) target inside an easy reach (0.9 of the arm) - a man bends at the waist for a thing low in a case and stands straight for
-## the rest. Founder 2026-12-10 ("fix the way he holds the rifle"): in the low Sharps case the grip lay 18.5 cm past Rich's straight
-## arm. (The fixed lean above never reached him at all: his mixamorig: bones are not "Hips"/"Spine"/"Spine01", see _spine_bones.)
 var lean_max: float = 0.0
 ## The lean drawn on the last solve (spine_lean + the auto part), radians.
 var lean_used: float = 0.0
-## The AUTO lean follows what the reach needs on a critically damped spring (natural frequency LEAN_SPRING, 1/s). The lean a reach needs
-## can fall from 0.5 rad to nothing in two frames as the target comes in (the Sharps lid closing: his head came up 25 cm in two frames,
-## measured by ep2_rich_jitter), and it vanished in one frame when the reach ended. Rate limits instead of the spring kinked where a
-## falling lean met a rising need (his shoulder stepped 4.6 cm at the reach for the grip). A lean held a moment longer than needed only
-## bends the elbow more.
 const LEAN_SPRING := 30.0
 ## The price of bending (per rad^2) against the target staying past the easy reach (per m^2): the reach is bought with lean where a
 ## radian of lean brings the shoulder 20+ cm nearer, and mostly left to the straightening arm where it brings it a few cm.
 const LEAN_COST := 0.01
-## HEAD KEEP-OUT (founder 2026-12-10, "fix the way he holds the rifle"): slabs the head must stay `keep_out_clear` metres clear of - each
-## a segment (world; `keep_out_segs` holds them in pairs a, b) swept along `keep_out_axis`, e.g. a glass lid from its hinge to its near
-## edge, where it stands now and where it will stand a moment later (so he draws his head back as it comes, not when it arrives). The
-## auto lean is capped (and the drawn lean with it) so the head bone, and a point `keep_out_crown` metres up the head (his hat), keep
-## that gap: bent into the Sharps case for the grip his hat went through the open lid, and as he drew the lid shut its edge swept through
-## his head (0.0 cm, measured: tools/ep2_shots/rich_sharps_hold_views head_lid_cm). 0 = off. `head_bone` names the rig's head bone.
 var keep_out_clear: float = 0.0
 var keep_out_segs: PackedVector3Array = PackedVector3Array()
 var keep_out_axis: Vector3 = Vector3.ZERO
@@ -65,33 +43,19 @@ var _lean_v: float = 0.0
 var _lean_frame: int = -1
 ## Last solve: how far (metres) the hand fell short of the target (0 = reached).
 var shortfall: float = 0.0
-## A rig with other bone names (Rich keeps the founder's UE skeleton: upperarm_r, lowerarm_r, hand_r, pelvis) names its
-## [arm, forearm, hand, hips] here; empty = the Meshy names built from `side`.
 var bone_names: PackedStringArray = PackedStringArray()
-## F10 (founder 2026-12-06, the dock carry): the point of the hand to put ON the target, in the hand bone's own frame (skeleton units) -
-## the palm's measured centre (Ep2SpatialFit.bone_local_points), not the wrist joint 10 cm short of it. ZERO = the wrist, as before.
 var palm_local: Vector3 = Vector3.ZERO
 var _palm_b: Basis = Basis.IDENTITY             # the hand's drawn basis (skeleton space) from the last solve
 var _palm_frame: int = -100
 
 
-## The hand as the clip drew it this frame, before this solve touched it (world). A prop that will go onto the hand reads this, never the
-## solved hand: placing it from the solved hand would chase the solve's own target (B6 2026-11-30, the Sharps at Rich's chest).
 var clip_hand_world: Transform3D = Transform3D.IDENTITY
 var has_clip_hand: bool = false
-## F4 (2026-12-07): aim each bone from the pose IT DREW LAST FRAME instead of from the clip. The shortest arc from the clip's bone to the
-## target flips its axis when the two point nearly opposite ways (Rich's scrubbed lift take vs the case: forearm, hand and the Sharps on
-## it rolled 150 deg in a frame, measured); from last frame's solve the arc is always small. The twist eases back to the clip's by
-## COHERENT_RETURN a frame, so it never drifts and hands back cleanly when the solve lets go. Off by default (other callers unchanged).
 var coherent: bool = false
 ## F4: the HAND's own orientation (world basis) while it holds something, by `hand_weight` (0 = the clip's hand). The two-bone solve places
 ## the wrist only; Rich's scrubbed lift take turned his hand 100-150 deg away from how he holds the Sharps, so the rifle carried in it
 ## turned that far when his held clip took over (34-62 deg a frame, measured).
 var hand_basis: Basis = Basis.IDENTITY
-## F4: the reach's OWN blend in coherent mode (-1 = use `influence`). Godot 4.3's SkeletonModifier3D blends every modifier's result with
-## the pose before it by `influence`, AFTER the solve: a coherent reach already blended by `influence` was blended twice, and as the
-## reach let go the twice-blended hand turned 59-157 deg in a frame (two local rotations far apart, measured). A caller that sets this
-## keeps `influence` at 1 while the solve (or the hand's held turn) is on, and 0 when it is off.
 var reach_weight: float = -1.0
 var hand_weight: float = 0.0
 const HAND_MAX_STEP_DEG := 14.0         # the held turn's most per frame (see _turn_hand)
@@ -169,9 +133,6 @@ func _process_modification() -> void:
 		# the wrist goes where the palm then lands on the target: the hand's turn from the last solve (it changes little a frame), else the clip's
 		var hb: Basis = _palm_b if Engine.get_process_frames() - _palm_frame <= 2 else sk.get_bone_global_pose(h).basis
 		t -= hb * palm_local
-	# Coherent mode blends the TARGET, not the bones: the hand goes in a straight line from where the clip drew it to the target and the
-	# arm is solved fully on the way. Blending the two arms' rotations by `influence` swept Rich's hand across his chest 14-15 cm a frame
-	# as the reach eased in (the half-way arm is neither arm, measured 2026-12-07).
 	var w: float = rw
 	if coherent:
 		t = h0.lerp(t, rw)
@@ -179,9 +140,6 @@ func _process_modification() -> void:
 	var d_full: float = s.distance_to(t)
 	var lmax: float = l1 + l2 - 0.005
 	if coherent:
-		# a clip arm drawn straighter than the solve's limit keeps its own stretch while the reach is light: the hard limit bent Rich's
-		# straight port-arms arm 12 deg at the elbow in the FIRST frame of a 0.5% reach - his arm snapped 6 deg as the put-back began
-		# (founder 2026-12-10, "fix the way he holds the rifle", measured)
 		lmax = lerpf(maxf(lmax, minf(s.distance_to(h0), l1 + l2 - 0.0001)), lmax, clampf(rw, 0.0, 1.0))
 	var d: float = clampf(d_full, absf(l1 - l2) + 0.01, lmax)
 	if coherent:
@@ -247,10 +205,6 @@ func _turn_hand(sk: Skeleton3D, f: int, h: int, inv_xf: Transform3D) -> void:
 	var q: Quaternion = hg.orthonormalized().get_rotation_quaternion().slerp(want_q, clampf(hand_weight, 0.0, 1.0))
 	var pb: Basis = sk.get_bone_global_pose(f).basis.orthonormalized()
 	var local: Quaternion = (pb.get_rotation_quaternion().inverse() * q).normalized()
-	# FIX THE SHIT 2 round 2: the held turn moves the hand at most HAND_MAX_STEP_DEG a frame against its forearm. While the forearm wrings
-	# back to the clip, the drawn hand and the held turn pass 180 deg apart and the short way round flips sides: the hand (and the Sharps on
-	# it) spun 32-46 deg in one frame and back (tests/ep2_spatial_fit_test B6, at an uneven frame rate). Every pass of a frame starts from
-	# the hand the frame started with.
 	var now: int = Engine.get_process_frames()
 	if now - _hand_frame <= 2:
 		var from: Quaternion = _hand_prev if now != _hand_frame else _hand_start
@@ -294,8 +248,6 @@ func _aim(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> void:
 		# (the offset shrinks with influence/its value last frame: 1 - influence per frame closed half the gap at once, 18 deg a frame)
 		var w_prev: float = (float(rec[3]) if int(rec[0]) == now else float(rec[4])) if rec.size() > 4 else _rw()
 		var fade: float = 1.0 - clampf(_rw() / maxf(w_prev, 0.001), 0.0, 1.0) if _rw() < w_prev else 0.0
-		# (and a light reach follows the clip's twist: at 0.5% weight a clip re-sought mid-frame left both arms 23 deg on the old clip's twist,
-		# measured; the hold only matters once the solve carries the arm)
 		var ret: float = maxf(maxf(deg_to_rad(COHERENT_RETURN_DEG) / gap, fade), pow(1.0 - clampf(_rw(), 0.0, 1.0), 4.0)) if gap >= 0.0001 else 1.0
 		var q: Quaternion = q_coh if gap < 0.0001 else q_coh.slerp(q_clip, minf(1.0, ret))
 		# keep the bone exactly on `dir` after the twist return (the slerp may tip it a hair)
@@ -434,10 +386,6 @@ func _spine_bones(sk: Skeleton3D) -> PackedInt32Array:
 	return _spine_cache
 
 
-## The least lean (from spine_lean up to lean_max) that brings the arm's blended target within 0.9 of its length (the solve's soft knee),
-## from the pose as the clip drew it: the two spine turns are applied to the shoulder and the clip's hand analytically (they turn about
-## the two spine bones, see _lean). Continuous in the target and the pose (the first crossing of the reach, interpolated), so it eases as
-## the reach does. If no lean gets there, the lean that comes nearest.
 func _auto_lean(sk: Skeleton3D, inv_xf: Transform3D, a: int, f: int, h: int, rw: float) -> float:
 	var ax: Array = _lean_axis(sk, inv_xf)
 	var sp: PackedInt32Array = _spine_bones(sk)
@@ -450,11 +398,6 @@ func _auto_lean(sk: Skeleton3D, inv_xf: Transform3D, a: int, f: int, h: int, rw:
 	var h0: Vector3 = sk.get_bone_global_pose(h).origin
 	var reach: float = (s0.distance_to(sk.get_bone_global_pose(f).origin) + sk.get_bone_global_pose(f).origin.distance_to(h0) - 0.005) * 0.9
 	var t: Vector3 = inv_xf * target_world
-	# the lean that balances reach against bending: the least of (how far the target stays past an easy reach)^2 + LEAN_COST * lean^2,
-	# with the reach a lean buys taken as straight between upright and lean_max (`g`, metres a radian). The old rule took the FIRST lean
-	# that brought the target inside the easy reach: where leaning barely helps (the Sharps lid closing toward him) that was 0.6 rad for
-	# the last 2 cm, and it fell to nothing in two frames (his head came up 25 cm). This moves smoothly with the target and spends a big
-	# lean only where it buys real reach (the grip low in the case, 18 cm past his arm). Closed form: a searched minimum shook (measured).
 	var unit: float = sk.global_transform.basis.get_scale().y     # skeleton units -> metres (Rich's rig is scaled)
 	var span: float = lean_max - spine_lean
 	var d0: float = _past_reach(axis, p1, p2, s0, h0, t, rw, reach, spine_lean) * unit

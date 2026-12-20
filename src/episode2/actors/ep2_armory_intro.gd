@@ -1,15 +1,5 @@
 class_name Ep2ArmoryIntro
 extends RefCounted
-## RICH AND UTAH INTRODUCE LIL BLUNT TO THE SHARPS 1874 BUFFALO GUN AND THE COLT GATLING GUN (founder 2026-10-20; skill ep2-armory-guns).
-##
-## One story beat inside the Armory, run by the two shopkeepers' Ep2ArmoryBrains (they are DIRECTED for its length, then released back to their work):
-##   1. SHARPS  - Rich walks to the lit case, opens its glass lid, lifts the rifle out into his hands and introduces it (the buffalo hunters' gun, falling block, 30 in octagon
-##                barrel, set triggers, tang sight), holds it out for Lil Blunt to look at, then locks it back. It is the long rifle on his counter: the
-##                price is the shop's own (Ep2ArmoryState.SHOP "sniper"), paid in Episode 1 crypto, nothing handed over free.
-##   2. GATLING - Utah takes him out the door to the yard, where the Colt Gatling stands on its post. It is NOT FOR SALE (never in the shop): Utah lays it
-##                on the iron plates and cranks a burst, then steps aside and offers Lil Blunt the crank. The chamber's mounted mode does the rest.
-## Dialogue is timed text (no voice key exists on this box; voice later reads design/ep2/armory/RICH_UTAH_LINES.md section 4 verbatim).
-## Pure logic: `step(delta, player_world)` is called by the chamber, a fixed seed and fixed timings replay exactly (tests/ep2_armory_guns_test.gd).
 
 signal said(who: String, text: String, seconds: float)
 signal objective_changed(text: String)
@@ -20,32 +10,17 @@ enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_
 
 const LINE_S := 4.2                              # a line stays up this long
 const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
-## THE HAND-OVER AT THE CASE (founder 2026-11-07: "improve the way Rich takes it out the glass so that it's not tacky"). Stage seconds; Ep2SharpsCase
-## animates the lid, the rifle and his arms from the same clock. Out: his hand lifts the lid, takes the grip, raises the rifle clear of the glass and
-## brings it to his chest, where the support hand takes the fore-end. Back: the reverse, and he shuts the lid by hand.
-## HANDS FREE FIRST (founder 2026-11-15: "let him put down his gold that is in his hand so his hands are free and then let him turn around and reveal the weapon
-## as opposed to his body just inverting into position"). SHARPS_SETDOWN: both hands go down to the counter, whatever he holds is set on it (SETDOWN_RELEASE_AT),
-## the hands come away empty, and only then does he turn - slowly, about TURN_RATE rad/s - to face the case. The old step snapped his facing to the case on the
-## first frame of the reach, so the body whipped round while the arms were already reaching.
 const SETDOWN_S := 2.1                           # SHARPS_SETDOWN length
 const SETDOWN_RELEASE_AT := 0.75                 # the held thing leaves his hand here (hand on the counter)
 const SETDOWN_TURN_AT := 1.15                    # ...hands are free; from here he turns to the case
 const TURN_RATE := 2.8                           # the unhurried turn (the folk default of 7 is a spin)
-## G2 round 2 (founder 2026-12-09, "the Sharps lesson was never fixed"): his walk to the case ends in the Counter stance over this crossfade.
-## At his usual 0.25 s every bone moved more than 4 deg a frame off its own path for 8 frames; Rich's pose-inertia layer (Ep2PoseInertia)
-## holds such a bone and lets it go when the fade ends, so his spine built a 27 deg lag and snapped back in one frame - the 4.6 cm shoulder
-## step at SHARPS_SETDOWN (measured with tests/ep2_rich_everywhere_test). Over 0.8 s each frame's change stays under the hold, and nothing
-## snaps. Only the arrival: the talk and the put-back keep their own fades (0.8 there swung his arm 18 deg a frame at the put-back).
 const ARRIVE_BLEND := 0.8
-const REACH_S := 3.9                             # SHARPS_REACH length (+0.15 s: the slower carry out, founder 2026-12-10; +0.15 s again 2026-12-11, the low swing)
+const REACH_S := 3.9
 const IN_HAND_AT := 3.5                          # the rifle is his (on his hand bone) from here
 const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
-const BACK_S := 4.75                             # SHARPS_BACK length (3.8 -> 4.75, founder 2026-12-10: the lift-then-turn put-back)
+const BACK_S := 4.75
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
 const FACE_CASE_BACK := 4.2                       # 3.25 + the put-back's extra 0.95 s
-## Founder 2026-12-10 (low case): he faces Lil Blunt until his hand has let go (OUT_OF_HAND_AT), then turns square to the case on one even
-## S-curve that ends here. Turning from the stage's first frame at the folk's own rate put him square to the case while the rifle was still
-## at his chest: he stands 18 cm from the near pane, so its butt went 10 cm into the glass (measured). Lift first, turn after.
 const BACK_TURN_TO := 1.6
 ## The lift's turn from the case to Lil Blunt, scheduled from FACE_CASE_OUT to here on one S-curve (the carry to his chest ends at OUT to_chest, 3.2).
 const OUT_TURN_TO := 3.2
@@ -56,7 +31,7 @@ const SHARPS_LINES: Array = [
 	["UTAH", "Falling block. One shot, then you earn the next one."],
 	["RICH", "Thirty-inch octagon barrel, double set triggers, a tang sight you can read at six hundred yards."],
 	["RICH", "Set the back trigger and the front one breaks at a whisper. Take a look. Don't take her home yet."],
-	["RICH", "{price} BTC or WBTC and she's yours, cartridges by the box. Coin, never credit."],   # founder 2026-11-22: either coin, said out loud
+	["RICH", "{price} BTC or WBTC and she's yours, cartridges by the box. Coin, never credit."],
 ]
 ## Utah at the post.
 const GATLING_CALL: Array = [["UTAH", "Now the one that is not for sale. Follow me out front."]]
@@ -139,9 +114,6 @@ func begin() -> void:
 	_blend_keep = rich.folk.clip_blend
 	rich.folk.clip_blend = ARRIVE_BLEND
 	rich.folk.turn_rate = TURN_RATE                # F4: the unhurried turn for the WHOLE beat (the put-back spun him at the folk's 7/s)
-	# G2 round 2 (founder 2026-12-09 "the Sharps lesson was never fixed"): he arrives straight into the Counter stance SHARPS_SETDOWN holds.
-	# Arriving in "Idle" and cutting to "Counter" a frame later made two crossfades in two frames; the pose-inertia layer read them as cuts,
-	# carried his spine on at the walk's turn (26 deg offset) and let it go in one frame: the 4.6 cm shoulder step at the set-down (measured).
 	rich.direct(reach_spot, "Counter", Vector3(0.4, 1.5, -3.1))
 	utah.direct("front_mid", "Idle", Vector3(0.4, 1.5, -3.1))
 	objective_changed.emit("Rich is calling you over to the lit case.")
@@ -184,7 +156,7 @@ func step(delta: float, player_world: Vector3) -> void:
 		Stage.RICH_WALK:
 			if _rich_arrived:
 				_restore_blend()                                   # the arrival's fade has begun at ARRIVE_BLEND; the beat's own fades follow
-				stage = Stage.SHARPS_SETDOWN                      # hands free first (founder 2026-11-15); the reach follows
+				stage = Stage.SHARPS_SETDOWN
 				_t = 0.0
 				rich.direct_here("Counter", player_world, true)    # he stands at the case; Ep2SharpsCase solves his arms (the Reach clip bent him double over it)
 		Stage.SHARPS_SETDOWN:
@@ -198,9 +170,6 @@ func step(delta: float, player_world: Vector3) -> void:
 				_t = 0.0
 		Stage.SHARPS_REACH:
 			if case_point.is_finite() and _t >= FACE_CASE_OUT and _t < OUT_TURN_TO:
-				# founder 2026-12-11 ("upright in front of his face"): the rifle now holds its bearing in the room while he turns under it
-				# (Ep2SharpsCase._low_turn), so the turn is scheduled like the put-back's - the folk's own chase swung him 90 deg in 0.4 s
-				# and his hands had to race round his body to keep the rifle still (spine 9.6 deg, arm 5.5 cm a frame, ep2_rich_jitter)
 				if not _out_turning:
 					_out_turning = true
 					_out_yaw0 = rich.folk.rotation.y
@@ -229,10 +198,6 @@ func step(delta: float, player_world: Vector3) -> void:
 					_back_yaw0 = rich.folk.rotation.y
 					rich.direct_here("Counter", player_world, true)  # standing, not the floor-level PutDown: the case is waist high
 				else:
-					# the rifle held up while he describes it, then offered, then back to rest
-					# G2 round 2 (founder 2026-12-09, "the Sharps lesson was never fixed"): the price is said at rest in the Counter stance, so the
-					# put-back starts from a still body with his hand on the grip. From the "Talk" gesture the put-back's Counter fade turned his
-					# body 3.5 deg a frame and was cut off 0.28 s in by the lift take: a 4.3 cm shoulder step and his head turning back (measured).
 					_say_next(SHARPS_LINES, "InspectRifle" if _i == 1 or _i == 3 else ("Reach" if _i == 4 else ("Counter" if _i == SHARPS_LINES.size() - 1 else "Talk")))
 		Stage.SHARPS_BACK:
 			if case_point.is_finite() and _t < BACK_TURN_TO:
@@ -345,8 +310,6 @@ func _close() -> void:
 	finished.emit()
 
 
-## F4 (founder 2026-12-06, image2): while he presents the rifle he LOOKS at Lil Blunt (his head turned over his shoulder before), eased
-## in and out by Rich's Ep2PoseInertia layer.
 const LOOK_EYE := 0.95                           # Lil Blunt's face above his feet (he is small)
 func _look(player_world: Vector3) -> void:
 	if rich == null or rich.folk == null or rich.folk.model == null:
@@ -386,8 +349,6 @@ func _say_next(lines: Array, clip: String) -> void:
 	_say(str(ln[0]), str(ln[1]).replace("{price}", _price_words()))
 	var who: Ep2ArmoryBrain = rich if str(ln[0]) == "RICH" else utah
 	if clip != "" and who != null and who.directed:
-		# a held-rifle gesture changes over a longer crossfade: at his normal 0.25 s the cut into InspectRifle flicked his rifle hand
-		# 21 degrees out and back in two frames (B6 2026-11-29, measured with the spatial-fit probe)
 		var keep: float = who.folk.clip_blend
 		who.folk.clip_blend = maxf(keep, GESTURE_FADE)
 		who.folk.hold_clip(clip)
@@ -398,7 +359,6 @@ func _say(who: String, text: String) -> void:
 	shown_lines.append([who, text])
 	_line_t = LINE_S
 	if not voice_seconds.is_null():
-		# the recorded take decides (founder 2026-11-01: no awkward pause); LINE_S is only the standalone/no-voice default
 		var voiced_t: float = float(voice_seconds.call(who, text))
 		_line_t = voiced_t if voiced_t > 0.0 else LINE_S
 	said.emit(who, text, _line_t - 0.15)
@@ -409,9 +369,6 @@ func _price_words() -> String:
 	return words[sharps_price] if sharps_price >= 0 and sharps_price < words.size() else str(sharps_price)
 
 
-## MOTION FIX T5 (2026-11-21): the crank turns under Utah's hand. While he demonstrates, his right hand rides the crank handle's grip (the crank
-## is driven by the same angle as the barrels, so hand, crank and barrels can never drift apart) and his left hand braces the frame; his
-## "Crank" clip keeps only the body. In over 0.35 s once he is at the gun, out over 0.35 s when he steps back to offer it.
 func _utah_hands_on_gun(delta: float) -> void:
 	var want: float = 1.0 if stage == Stage.GATLING_DEMO and gatling != null and utah != null and utah.folk != null else 0.0
 	_gat_w = move_toward(_gat_w, want, delta / 0.35)

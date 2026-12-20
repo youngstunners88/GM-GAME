@@ -1,12 +1,5 @@
 class_name Ep2CorpseSettle
 extends RefCounted
-## J9 (founder 2026-12-14, FIX THE SHIT 4, a repeat): "the dead ... must not be floating. They must have blood on them and they must be level
-## with the ground!!!" One helper every death uses (skill ep2-corpses-lie-down):
-##  - flat_mesh(): a static (unrigged) man is a statue posed mid-stride with his gun held out - laid on his back, a boot and his hands stood a
-##    metre off the ground (the founder's ridge image, measured 0.97 m). His front-to-back depth is pressed flat, so he lies ~0.3 m deep.
-##  - lie(): where the body goes - his fall line first, turned only as far as needed so the ground under the WHOLE body is even (a man on the
-##    ridge lip no longer lies with his head out over the cliff), tilted with the slope it lies on.
-##  - the blood is the game's own (Ep2BloodFx): a pool that spreads under him and a stain on the wound. No gore models: the game's tone.
 
 ## How much of a static body's front-to-back depth is kept when it lies down.
 const LIE_FLAT := 0.3
@@ -65,10 +58,6 @@ static func flat_mesh(mesh: Mesh) -> Mesh:
 	return out
 
 
-## Where a body `length` m long lies when it falls from `feet` with its head going towards `fall_yaw` (all in the frame `ground` reads):
-## {"yaw": the head's heading, "pitch": the rise from feet to head, "roll": the turn about that line that lays his
-## shoulders on a cross slope (radians), "y": the height of his feet on the ground (lifted over any hump under him), "even": true when the ground under
-## the whole body is even}. `ground` takes a point and returns the ground height there (NAN = no ground: that way is refused).
 static func lie(feet: Vector3, fall_yaw: float, length: float, ground: Callable) -> Dictionary:
 	var best: Dictionary = {}
 	var best_score: float = INF

@@ -1,28 +1,4 @@
 extends Node
-## PostHog product analytics for the WEB export.
-##
-## WHY A MIRROR AND NOT NEW CALL SITES: this game already had a complete,
-## well-shaped telemetry layer in `Web3Bridge` — `report_event()`,
-## `report_metric()` and `track()`, all keyed by a random pseudonymous UUID,
-## all offline-queued, all free of PII. Adding a second set of capture calls
-## across the codebase would have produced two taxonomies that drift apart.
-## Instead Web3Bridge forwards what it already emits to `capture()` here, so
-## there is exactly ONE list of events and PostHog sees the same thing the
-## backend does.
-##
-## PRIVACY POSTURE (deliberate, do not loosen without asking):
-##   - The only identifier sent is `Web3Bridge.player_id()`, a locally
-##     generated random UUID. No email, no IP-derived identity, no wallet
-##     address — a wallet address is a real financial identifier and is
-##     NEVER forwarded here even though the game knows it.
-##   - `person_profiles: "identified_only"` + we never call identify(), so
-##     PostHog does not build person profiles from anonymous traffic.
-##   - Autocapture and session recording are OFF. We send only the explicit
-##     game events listed in docs/analytics/EVENT_SCHEMA.md.
-##
-## FAILS QUIET, NEVER LOUD: no token, non-web platform, blocked by CSP or an
-## ad-blocker — every path degrades to a no-op. Analytics must never be able
-## to break the game.
 
 ## Event names are whitelisted to this shape before they reach JS. See
 ## _capture_js() for why this matters.
@@ -59,14 +35,6 @@ func _load_config() -> void:
 	# the web export (JavaScriptBridge only exists there).
 	_enabled = bool(a.get("enabled", false)) and _token != "" and OS.has_feature("web")
 
-## Loads posthog-js from the configured host.
-##
-## NOTE FOR WHOEVER DEBUGS THIS LATER: this needs BOTH `script-src` (to fetch
-## the library) and `connect-src` (to POST events) to allow the PostHog host
-## in the Content-Security-Policy. The shipped CSP was `connect-src 'self'`,
-## which would have swallowed every event silently while the code looked
-## perfectly healthy. vercel.json, netlify.toml and web/_headers were all
-## updated alongside this file — if you add another host, update all three.
 func _boot() -> void:
 	if _loaded:
 		return
@@ -124,14 +92,6 @@ func _looks_like_host(h: String) -> bool:
 	return re.search(h) != null
 
 
-## Keys that must never reach a third-party analytics service, stripped
-## recursively regardless of what a caller passes.
-##
-## Kimi audit finding: before this existed, the "no wallet, no email" promise
-## in the header comment was enforced by NOTHING — `props` went straight to
-## JSON.stringify, so the guarantee rested entirely on every current and
-## future caller remembering the rule. No call site violates it today; this is
-## defence in depth so that a future one cannot.
 const _DENY_KEYS := [
 	"wallet", "wallet_address", "address", "email", "name", "username",
 	"player_name", "signature", "private_key", "seed", "ip",
@@ -147,57 +107,25 @@ func _strip_identifiers(d: Dictionary) -> Dictionary:
 		out[key] = _strip_identifiers(v) if typeof(v) == TYPE_DICTIONARY else v
 	return out
 
-## A PostHog-scoped id derived from — but not equal to — the backend's
-## player_id.
-##
-## Kimi audit finding: sending the raw player_id meant the PostHog profile was
-## a single backend JOIN away from being re-identified, because the backend
-## also receives the wallet address (see submit_lore). Hashing with a fixed
-## salt keeps the id stable per player (so funnels and retention still work)
-## while making it useless for correlating the two datasets.
 func _analytics_id() -> String:
 	var raw := "lil-blunt-posthog-v1|" + Web3Bridge.player_id()
 	return raw.sha256_text().substr(0, 32)
 
-
-# ---- JS interpolation sanitizers -------------------------------------------
-#
-# Every value that reaches a JavaScriptBridge.eval string goes through one of
-# these three, by name, so that both a reader and the INJ-003 static check in
-# scripts/security-sentinel.sh can see the boundary. They are the analytics
-# equivalent of web3_bridge.gd's _hex(): each one either returns a value that
-# provably cannot carry JS syntax, or returns empty.
 
 ## Whitelist an identifier to [a-z0-9_]. Cannot contain a quote, backslash,
 ## semicolon, angle bracket, or whitespace, so it is safe inside '...'.
 func _js_ident(name: String) -> String:
 	return name if _name_re.search(name) != null else ""
 
-## Serialise a payload to a JSON literal. JSON is a subset of JS expression
-## syntax, so the result is a valid literal; the two Unicode line terminators
-## that are legal in JSON but act as line breaks in JS SOURCE are stripped
-## (built with String.chr so an editor normalising the file cannot silently
-## turn them back into real characters).
 func _js_json(d: Dictionary) -> String:
 	var out := JSON.stringify(d)
 	return out.replace(String.chr(0x2028), "").replace(String.chr(0x2029), "")
 
-## Re-validate a config value at the point of interpolation. _boot() already
-## refuses to run on a bad token/host; this is the second gate so the eval
-## string itself has a sanitizer on every hole rather than relying on a check
-## several lines above it.
 func _js_config(v: String) -> String:
 	if _looks_like_token(v) or _looks_like_host(v):
 		return v
 	return ""
 
-## Send one event. `props` must be plain JSON-encodable data.
-##
-## INJECTION NOTE (project rule INJ-003): the event name is whitelisted to
-## [a-z0-9_] and the properties are passed as a JSON literal produced by
-## JSON.stringify, with the two Unicode line terminators that are legal in
-## JSON but ILLEGAL in JS source stripped. Nothing else from gameplay reaches
-## the JS string.
 func capture(event_name: String, props: Dictionary = {}) -> void:
 	if not _enabled or not _loaded:
 		return

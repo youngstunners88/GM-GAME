@@ -20,8 +20,8 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 
-# Paths held fully clean. Add a directory here once it has been swept.
-ENFORCED = ['src/boss']
+# Paths held fully clean.
+ENFORCED = ['src']
 
 MAX_BLOCK = 3
 
@@ -40,24 +40,46 @@ POISON = [
 POISON_RE = [(re.compile(p, 0 if 'PROMPT_' in p else re.IGNORECASE), why) for p, why in POISON]
 
 
-def comment_part(line):
-    """Return the text after the first '#' that is outside a string, or None."""
-    quote = None
-    i = 0
-    while i < len(line):
-        c = line[i]
-        if quote:
-            if c == '\\':
-                i += 2
+def comment_columns(lines):
+    """Per line: (column where a comment starts or None, line starts inside a string)."""
+    out = []
+    quote = None  # '"', "'", '"""' or "'''"
+    for line in lines:
+        starts_in_string = quote is not None
+        col = None
+        i = 0
+        if quote in ('"', "'"):
+            quote = None  # single-quoted strings do not span lines
+        while i < len(line):
+            if quote:
+                if line[i] == '\\':
+                    i += 2
+                    continue
+                if line.startswith(quote, i):
+                    i += len(quote)
+                    quote = None
+                    continue
+                i += 1
                 continue
-            if c == quote:
-                quote = None
-        elif c in '"\'':
-            quote = c
-        elif c == '#':
-            return line[i:]
-        i += 1
-    return None
+            if line.startswith('"""', i) or line.startswith("'''", i):
+                quote = line[i:i + 3]
+                i += 3
+                continue
+            c = line[i]
+            if c in '"\'':
+                quote = c
+            elif c == '#':
+                col = i
+                break
+            i += 1
+        out.append((col, starts_in_string))
+    return out
+
+
+def comment_part(line):
+    """Comment text of a single line (no multi-line string context), or None."""
+    col = comment_columns([line])[0][0]
+    return None if col is None else line[col:]
 
 
 def poison_reasons(text):
@@ -76,10 +98,12 @@ def scan_text(path, lines, only_lines=None):
                 hits.append((first, '%d-line comment block' % len(block), block[0][1].strip()))
         block.clear()
 
+    cols = comment_columns(lines)
     for n, line in enumerate(lines, 1):
+        col, in_string = cols[n - 1]
         stripped = line.strip()
-        full = stripped.startswith('#')
-        c = stripped if full else comment_part(line)
+        full = col is not None and not in_string and not line[:col].strip()
+        c = None if col is None else line[col:].strip()
         if full:
             block.append((n, stripped))
         else:

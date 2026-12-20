@@ -1,19 +1,5 @@
 class_name BlazeTapCue
 extends Control
-## The wordless "tap to go" hand for Blaze Rush's armed start (touch devices only).
-##
-## The founder's rule (2026-10-13, angry): mobile games do not have words or key names on
-## them; a player learns by looking at a picture and moving a finger. Before the first tap
-## the cube holds at the start line and this drawn pointing hand taps the air above the
-## floor with a ripple at its fingertip. It is shown when the scene is revealed, hides on
-## the first tap, and comes back when the player resumes from the pause card.
-##
-## Everything is `_draw` vectors (no art file, the web pack has no room) in the same
-## cream-on-dark-outline style as the rotate cue, so it reads on all three stage plates.
-##
-## It must NEVER eat a tap: mouse_filter IGNORE (tests/blaze_hud_mouse_filter_test.gd walks
-## every Control under the run and fails on a STOP). The real tap is taken by the touch
-## layer's tap field above it, or by the run's own fallback when that layer is not up yet.
 
 const CREAM := Color(1.0, 0.95, 0.75, 1.0)
 const DARK := Color(0.06, 0.0, 0.12, 0.95)

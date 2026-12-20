@@ -1,31 +1,5 @@
 class_name Destructible
 extends Node2D
-## Progressive structural damage for level furniture (ladders, platforms, crates).
-##
-## Founder, verbatim: "it should also do heavier damage even to the extent where
-## the ladder breaks and the platforms etc. They mustn't break completely as in
-## disappear, but there needs to be structural damage and if the player persists
-## then we see that the damage increases until the object is completely wrecked
-## so that the novelty of the tool is worthwhile."
-##
-## So: a hit must be VISIBLE and CUMULATIVE, and the prop only disappears at the
-## end of a chain of hits — never on the first one. Before this, a big axe
-## fade-and-freed a ladder instantly, which is exactly the "disappear" he ruled
-## out.
-##
-## Rendered PROCEDURALLY. Every damageable prop in this project is built from
-## ColorRects in GDScript at runtime (ladder.gd draws its own rungs; platforms
-## come from level_base._create_platform) — there is no authored art per prop,
-## so a 4-sprites-per-stage art pipeline would be unbuildable. Cracks are drawn
-## from a per-instance deterministic seed so they are stable frame to frame and
-## different prop to prop.
-##
-## Usage:
-##   var d := Destructible.new()
-##   d.configure(Vector2(w, h), 3)          # size + hits to wreck
-##   d.wrecked.connect(_my_cleanup)
-##   add_child(d)
-## then route damage in with d.take_structural_damage(1).
 
 signal damaged(stage: int)
 signal wrecked
@@ -115,12 +89,6 @@ func _spit_debris() -> void:
 		if is_instance_valid(burst):
 			burst.queue_free())
 
-## Progressive cracks over an arbitrary-sized rect, no per-prop art.
-##
-## Stage 1: a couple of hairline fractures.
-## Stage 2: more + wider fractures, plus punched-out chunks (holes drawn in
-##          near-black) so material is visibly MISSING, not just scratched.
-## Stage 3: only briefly visible before the owner removes the prop.
 func _draw() -> void:
 	if damage_stage <= 0:
 		return

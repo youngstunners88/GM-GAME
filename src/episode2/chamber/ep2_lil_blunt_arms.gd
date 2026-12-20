@@ -1,14 +1,5 @@
 class_name Ep2LilBluntArms
 extends RefCounted
-## LIL BLUNT'S HANDS AND ARMS, the one source (founder lock 2026-12-13, design/ep2/lil_blunt/HANDS_AND_ARMS_design.md,
-## skill ep2-lil-blunt-hands-arms):
-##   "He has fucking gloves that don't change."  -> every first-person pose wears the SAME glove + bracer: lil_blunt_gun_hand.glb
-##                                                  (Ep2Extras.GUN_HAND), the left one its mirror (Ep2ArmoryGunView.left_hand).
-##   "lil Blunt has never had sleeves ever!!"     -> past the bracer he is bare forearm. No cloth, no cuff, no sleeve.
-##   "So just extend that text he already has"    -> the arm past the glove's cut is grown from HIS forearm skin
-##                                                  (lil_blunt_forearm_skin_*.png, baked from the gun hand's own atlas by
-##                                                  tools/ep2_forge/bake_forearm_skin.gd), at the glove's own thickness, in the glove's own material.
-##   "The poles on his arms are unacceptable."    -> the forearm runs a hand and a half, bends at the elbow, the upper arm heads for the shoulder.
 
 const SKIN_ALBEDO := "res://src/episode2/assets/lil_blunt_forearm_skin_albedo.png"
 const SKIN_NORMAL := "res://src/episode2/assets/lil_blunt_forearm_skin_normal.png"
@@ -124,9 +115,6 @@ static func arm_mesh(cut: Vector3, axis: Vector3, r: float, fore: float, upper: 
 	return st.commit()
 
 
-## A STRAIGHT arm (FIX THE SHIT 4 J16, founder 2026-12-13: "straight up point with the left arm as it braces forward while the right arm
-## extends backward out of frame"): his bare forearm on from the glove's cut along the glove's own forearm line, no elbow in view, `length`
-## glove metres long. Aim it by turning the glove (Ep2ArmoryGunView._regrip): the arm turns with it.
 static func grow_straight(hand: Node3D, left: bool, length: float, arm_name: String = "ForearmSkin") -> MeshInstance3D:
 	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left).normalized()
 	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * OVERLAP

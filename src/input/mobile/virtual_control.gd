@@ -1,37 +1,5 @@
 class_name VirtualControl
 extends Control
-## Base for every on-screen touch control (button, stick).
-##
-## Controls are real `Control` nodes living in the touch CanvasLayer, NOT
-## `TouchScreenButton`s and NOT a hand-rolled `_input` router. Verified on the
-## shipped engine (Godot 4.3, tests/mobile_touch_controls_test.gd): the GUI hands
-## `InputEventScreenTouch` / `InputEventScreenDrag` to the Control under each
-## finger, keeps delivering that finger's drag + release to the SAME control even
-## after it slides off, and tracks fingers independently by `index`. That gives:
-##   * true multi-touch (stick + jump + attack at once) with no bookkeeping,
-##   * correct z-order for free: a modal panel on a HIGHER canvas layer wins the
-##     touch where it has a stop-filter Control, so quiz buttons stay tappable,
-##   * `_has_point` for round hit areas bigger than what is drawn.
-##
-## Subclasses only implement `_gui_input` (their own finger) and `_draw`.
-## They talk to gameplay exclusively through `TouchActions` -> InputMap.
-##
-## Placement is data: each control names a screen corner, an offset in dp measured
-## INWARD from that corner and a radius in dp. The layout scene sets those; the
-## `TouchLayout` calls `apply_layout()` whenever the screen changes.
-##
-## NO TEXT, EVER: controls draw vector shapes only (founder, 2026-10-13: a phone UI has
-## no written words). There is deliberately no text-drawing helper here; the wordless
-## scan tests walk every layout scene and fail on any Label / Button / text property.
-##
-## Rules every subclass follows (the stick set them, the pads/field reuse them):
-##   * per-finger ownership: a control acts only on a finger it PRESSED itself
-##   * the orphan rule: never adopt a finger it did not press (after a hide the GUI
-##     still routes that finger's drags, and a finger that pressed while hidden never
-##     delivers a release)
-##   * release() on hide / rotation / focus loss drops every finger and action
-##   * a faint visible resting cue (these are not invisible zones). The one exception is the
-##     whole-screen tap field (Blaze), which acknowledges each tap with a ring instead.
 
 enum ScreenAnchor { BOTTOM_LEFT, BOTTOM_RIGHT, BOTTOM_CENTER, TOP_LEFT, TOP_RIGHT, TOP_CENTER }
 

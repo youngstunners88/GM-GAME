@@ -1,30 +1,5 @@
 class_name VirtualJoystick
 extends VirtualControl
-## Analog thumb stick for the left hand.
-##
-## Output goes ONLY to InputMap actions through TouchActions:
-##   * `move_left` / `move_right` are pressed with an ANALOG strength, so
-##     `Input.get_axis("move_left", "move_right")` - which player.gd already uses
-##     as `direction * walk_speed` - gives a gentle walk at a light tilt and full
-##     speed at a firm one. Precise platforming without touching player.gd.
-##   * `move_up` / `move_down` are DIGITAL (ladders, drop-through, ground pound):
-##     they only engage on a deliberate, mostly-vertical push, with hysteresis, so
-##     a thumb drifting upward while running never grabs a ladder.
-##
-## Modes
-##   FIXED      the base stays at its rest spot; only touches near it count.
-##   DYNAMIC    the base appears under the first touch anywhere in the region and
-##              the stick measures from there (default: no hunting for the stick).
-##   FOLLOWING  like DYNAMIC, and when the finger is dragged past the rim the base
-##              chases it, so the neutral point never drifts away from the thumb.
-##
-## The region is a fraction of the safe area so it adapts to any aspect ratio.
-##
-## `analog_vertical` (first-person rooms): forward/back become ANALOG like left/right
-## (a light push is a slow walk, `Input.get_axis(move_down, move_up)` reads the tilt),
-## and the platformer's "vertical intent beats sidestep" suppression, climb cone and
-## hysteresis are bypassed so strafing while walking works. Default false: the
-## platformer's outputs are byte-identical (tests/touch_controls_profiles_test.gd).
 
 signal value_changed(value: Vector2)
 
@@ -117,7 +92,7 @@ func _gui_input(event: InputEvent) -> void:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
 			if touch.index == _orphan:
-				_orphan = -1   # a fresh press with that index: the old finger is long gone
+				_orphan = -1
 			if _finger == -1 and _accepts(touch.position):
 				_finger = touch.index
 				_begin(touch.position)
@@ -135,19 +110,6 @@ func _gui_input(event: InputEvent) -> void:
 		if drag.index == _finger:
 			_move(drag.position)
 		elif _finger == -1 and drag.index == _orphan and is_visible_in_tree() and _accepts(drag.position):
-			# RESUME A THUMB THIS STICK OWNED. The GUI keeps routing a finger's drags
-			# (and its release) to the control it pressed even while that control is
-			# hidden (verified on 4.3), so a thumb still down across a death/respawn
-			# or a pause arrives as drags with no press. Without this the stick stayed
-			# dead after every death until the player lifted and re-touched (seen in
-			# the real-browser playtest).
-			# ONLY a finger recorded in _orphan may be adopted. A finger that pressed
-			# while the controls were hidden also produces drags here but its RELEASE
-			# is never delivered (measured), so adopting it would leave the hero
-			# running forever. Hidden controls never adopt either.
-			# Resume with the ORIGINAL base: the thumb has not moved, so its output
-			# must come straight back (a held key resumes after a respawn too). A
-			# fresh neutral at the thumb would leave the hero idle until it moved.
 			_finger = _orphan
 			_orphan = -1
 			_origin = _orphan_origin
@@ -191,10 +153,6 @@ func _apply(n: Vector2) -> void:
 		queue_redraw()
 		return
 	_v_state = vertical_state(n, _v_state)
-	# A mostly-vertical push is a climb / drop, not a sidestep: on a ladder
-	# player.gd turns any horizontal axis into drift (0.6 x climb speed) and a
-	# thumb a few degrees off vertical walked the hero out of the 44px ladder
-	# zone. Only a deliberate diagonal (|x| >= |y|) keeps horizontal output.
 	if _v_state != 0 and absf(n.x) < absf(n.y):
 		hx = 0.0
 	TouchActions.set_axis(&"move_left", &"move_right", hx)

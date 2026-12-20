@@ -1,16 +1,5 @@
 class_name Ep2PushArms
 extends Node3D
-## LIL BLUNT'S TWO ARMS ON SOMETHING HE PUSHES (H11, founder 2026-12-12: "I want Lil Blunt's arms to be proper when he ... pushes the
-## shipment into the river. The poles on his arms are unacceptable").
-##
-## The old push hung two gloves in front of a scripted camera, each trailing a straight 2 m sleeve to the bottom of the frame: two poles.
-## These arms are solved every frame in the WORLD, from his own shoulders (beside and below his eye, turned with his body) to his two fists
-## on the crate's rope, with the same parts as every other first-person arm of his:
-##  - HIS glove and bracer (`Ep2LilBluntArms.glove`: the guns' `Ep2Extras.GUN_HAND`, the left one its true mirror image, never re-tinted);
-##  - NO SLEEVE (founder lock 2026-12-13, "he never has sleeves", repeated as FIX THE SHIT 4 J16): past the bracer his bare leafy forearm is
-##    grown from his own skin tile at the glove's own cut radius (`Ep2LilBluntArms.arm_mesh`), it bends at the elbow and the upper arm
-##    ends at his shoulder, behind and below the eye, so the end of an arm is never on screen and nothing reads as a pole.
-## World units are metres; the arms node sits at the origin of the room's visuals (the same space as the crate and the player).
 
 ## Shoulders from the eye, in his body's frame (x right, y up, z ahead), metres: the same points the bow's arms run to.
 const SHOULDER := Vector3(0.21, -0.30, -0.04)
@@ -24,10 +13,6 @@ var _hands: Array[Node3D] = []
 var _glb: bool = false
 
 
-## Build both arms. Without the streamed glove (an early web frame) two plain short procedural forearms stand in (never a long sleeve).
-## FIX THE SHIT 4 J16 (founder 2026-12-14: "he never has sleeves and you still gave him poles when pushing the shipment"): the gloves are HIS
-## (Ep2LilBluntArms.glove, the guns' glove, never re-tinted) and past the bracer his bare leafy forearm is grown from his own skin
-## (Ep2LilBluntArms, the 2026-12-13 lock), bent at the elbow, the upper arm ending at his shoulder behind and below the eye.
 func build() -> void:
 	name = "LilBluntLoadingHands"
 	_glb = Ep2Extras.has(Ep2Extras.GUN_HAND)

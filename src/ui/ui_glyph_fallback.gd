@@ -1,16 +1,4 @@
 extends RefCounted
-## FIX THE SHIT F1 (founder 2026-12-06, image3): "these numbers keep appearing".
-## They were missing-glyph boxes: Godot draws a box with the hex code inside for
-## any character the font lacks. On desktop the OS font filled the gap
-## (allow_system_fallback); in the browser there is no system fallback, so on
-## itch every curly apostrophe, ellipsis, arrow or tick became "numbers".
-##
-## Layer 1 (this file): every UI font the game draws with gets a fallback face
-## that carries the symbols our text uses (DejaVu Sans subset, licence in
-## src/assets/fonts/UI_GLYPH_FALLBACK_LICENSE.txt). Installed once from
-## GameManager._ready(), before any HUD is built.
-## Layer 2: HUD strings use straight ASCII ' and ... where meaning is unchanged.
-## Gate: tests/ep2_ui_glyph_coverage_test.gd.
 
 const FALLBACK_PATH := "res://src/assets/fonts/ui_glyph_fallback.ttf"
 

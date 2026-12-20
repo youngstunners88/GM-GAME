@@ -1,32 +1,5 @@
 class_name VirtualSwipePad
 extends VirtualControl
-## Finger-movement steering for the Episode 2 mine runner (no buttons, no words).
-##
-## A real, VISIBLE control (a faint ring with four chevrons under the left thumb, the ring
-## jumps under wherever the thumb lands: DYNAMIC origin) with per-finger ownership like the
-## stick. It turns finger travel into the runner's ordinary InputMap verbs, so the runner
-## reads `move_left` / `move_right` / `jump` / `move_down` exactly as it does from the keyboard:
-##
-##   * HOP   a sideways swipe of HOP_DP (and clearly more sideways than vertical) pulses
-##           move_left / move_right and re-anchors x, so another HOP_DP hops again without
-##           lifting the thumb.
-##   * JUMP  an upward swipe of JUMP_DP (clearly more vertical than sideways) pulses `jump`,
-##           then a JUMP_LOCKOUT_MS lockout, and the finger must come back down JUMP_REARM_DP
-##           or lift before the next jump (one long swipe never jumps twice). Coming back down
-##           re-anchors y at the finger: the next jump is a fresh JUMP_DP upward from there.
-##   * DUCK  a downward swipe of DUCK_DP presses `move_down` and HOLDS it while the finger
-##           stays below the anchor + DUCK_RELEASE_DP (hysteresis), for at least
-##           DUCK_MIN_HOLD_MS even if the finger lifts early (a flick ducks an arrow volley).
-##
-## All distances are DP of finger travel (constants below, tune on a real device). The
-## decision logic is the pure inner `Classifier` (explicit clock, dp coordinates) so a test
-## can feed synthetic point streams; the Control only converts events and applies results.
-##
-## Suspension (death / pause): `on_suspended` drops a held duck ITSELF (`move_down` is in
-## TouchActions.RESUME_ACTIONS, so leaving it wanted would bring it back at respawn) and the
-## finger that was down is ignored until it lifts (never adopted). Hide / rotation /
-## focus loss: release() drops everything. The pad's left edge stays EDGE_INBOARD_DP in from
-## the screen edge so the OS back-swipe gesture is not triggered by a hop.
 
 # --- the numbers (dp of finger travel unless named otherwise) -------------------
 const SLOP_DP := 8.0
@@ -280,8 +253,6 @@ func on_suspended(on: bool) -> void:
 		_finger_dead = _finger != -1
 		_animate_active(0.0)
 
-## Let go of everything from OUTSIDE (hide, rotation, focus loss). The finger is NOT
-## remembered for adoption: a pad never takes over a finger it no longer owns.
 func release() -> void:
 	_finger = -1
 	_finger_dead = false

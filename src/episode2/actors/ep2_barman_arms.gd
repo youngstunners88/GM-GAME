@@ -1,19 +1,5 @@
 class_name Ep2BarmanArms
 extends RefCounted
-## THE BARTENDER'S ARMS (founder New Fixes B7, 2026-11-29: "I want the bartender to be able to move his arms").
-##
-## The barman's rig (tools/ep2_motion/add_protected_arms.py: Hips, Spine, Head, Left/Right Arm, ForeArm, Hand) shipped with one
-## clip, a standing Idle, so he stood behind the bar with his arms at his sides while glasses appeared on it. His work clips are
-## BUILT IN THE ENGINE from his own skeleton and the bar he stands at (the Ep2DrinkPose method: a spine lean, a two-bone reach of
-## each arm to a measured point, the hand aimed and turned so the palm faces what it touches), so every hand target is a point ON
-## the bar top or ON the glass, not a guess:
-##   Wipe  - a rag in the right hand circles on the bar top, the left palm flat on the bar (loop)
-##   Lean  - both palms on the bar, weight forward, breathing (loop)
-##   Pour  - the left hand brings a glass up by its rim and sets it on the bar, then rests beside it; the right hand lifts the bottle
-##           over it, tips it, rights it and puts it back down; the left hand takes the rim again
-##   Slide - the left hand pushes the glass across the bar and lets go; the glass slides on to the customer and stops
-## The glass moves only while his hand is on it (carried up, pushed) or after his push (the slide). Measured by
-## tests/ep2_spatial_fit_test.gd (_bar_arms) on his CPU-skinned hand vertices: palms on the bar top, fingers on the glass.
 
 const PALM := 0.06                 # m from the wrist to the palm's centre along the hand (fallback: calibrate_hands measures it)
 const PALM_SKIN := 0.025           # m from the palm's centre to its skin (fallback: calibrate_hands measures it)
@@ -406,12 +392,6 @@ func _place_in_hand(node: Node3D, side: String, out: float, axis_up: Vector3) ->
 
 # --- solving ----------------------------------------------------------------------------------------------------------
 
-## His Tripo body was generated with the arms pressed to his flanks and the hands on his thighs, and the mesh joins them: triangles
-## run from arm, forearm and hand vertices to body vertices. While his arms hung at his sides (the one Idle) they never stretched; lifted to the bar they pull into
-## webbed fans 60-80 cm long (Ep2SpatialFit.skin_stretch). This drops exactly those bridges from the mesh he is DRAWN with: a
-## triangle with one corner carried mostly by an arm bone and another mostly by the torso, below mid upper-arm (vertices there are
-## made wholly arm or wholly body first). The thigh side they open is behind the bar (its body stands to 1.2 m, his hips are at
-## 0.9 m); the flank is under his arm. The GLB on disk is untouched.
 func _cut_webs() -> int:
 	var arm_bones := {}
 	var body_bones := {}
@@ -508,7 +488,6 @@ func _cut_webs() -> int:
 				t += 3
 			arr[Mesh.ARRAY_INDEX] = keep
 			arr[Mesh.ARRAY_WEIGHTS] = w
-			# the importer's LODs index the old triangle list: rebuilt without them (one body, seen from a few metres)
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS if per == 8 else 0)
 			out.surface_set_material(out.get_surface_count() - 1, mat)
 		if any:
@@ -516,13 +495,6 @@ func _cut_webs() -> int:
 	return cut
 
 
-## His rig's arm weights are noisy and hard: neighbouring skin on the outer upper arm carries 0.07 and 0.73 of the arm, and the elbow is
-## split between upper arm and forearm by nearest bone, so bent to pour the back of his elbow stretched 20+ cm
-## (Ep2SpatialFit.skin_stretch_cm). Two repairs, both on the arrays in place, above `fixed_below` (below it _cut_webs has already made
-## each vertex wholly arm or wholly body):
-##   1. each vertex's ARM SHARE (per side) is smoothed over the mesh's own neighbours (welded across UV seams) - the standard cure
-##      for noisy weights; the body keeps the rest, in its original proportions
-##   2. that share is spread along the arm (shoulder -> elbow -> wrist -> fingertips), blending over a band round elbow and wrist
 const ELBOW_BAND := 0.045          # skeleton units each side of the elbow (~8 cm on him)
 const WRIST_BAND := 0.02
 const SMOOTH_PASSES := 12

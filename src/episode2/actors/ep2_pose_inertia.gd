@@ -1,33 +1,11 @@
 class_name Ep2PoseInertia
 extends SkeletonModifier3D
-## FIX THE SHIT F4 (founder 2026-12-06, image2: Rich "spastic as fuck"; B6 had already tried deterministic blending).
-## Measured with tests/ep2_rich_jitter_test (skill ep2-bone-jitter-probe): his upper body is written by several systems in turn - the
-## held clips (instant cuts), the lit case's arm IK (Ep2ArmIK), a SharpsOut take SCRUBBED at speed 0 (which cannot crossfade at all) -
-## and every hand-over between two writers snapped a hand 10-16 cm and up to 45 deg in a single frame.
-##
-## This is the FIRST modifier on his skeleton (before the arm IK, which keeps the last word on hand contact: an offset after it took his
-## hand 38-50 cm off the Sharps' grip, measured) and does INERTIALIZATION, the standard game-animation answer to writer hand-overs:
-##   * each upper-body bone's skeleton-space orientation is followed frame to frame;
-##   * a CUT is a frame whose orientation is far from where the bone's own last turn predicted it (a smooth reach, however fast, changes
-##     its turn a little each frame; a cut does not - a speed or ratio test either froze fast reaches or let small cuts through, measured);
-##     a SPIKE (off by twice what it was off last frame) holds the whole skeleton, a steady deviation holds only its own bone (F4 2026-12-07);
-##   * at a cut the bone keeps the orientation it was drawn with and remembers the difference as an OFFSET, which a critically damped
-##     spring (OMEGA) then takes to nothing starting from rest, so a cut becomes an ease-in-ease-out instead of a pop (an exponential decay
-##     starts at full speed: that first frame still read as a pop, measured);
-##   * all other motion passes through exactly, however fast (a speed cap lagged Rich's reach and let it catch up in one frame, measured).
-## Orientations are compared in SKELETON space, parent first: a per-bone local limit added up down the chain (spine + shoulder + arm +
-## forearm turned the hand 30 deg in one frame, measured).
-##
-## It also carries his HEAD LOOK: while `look_weight` > 0 the head (and a share on the neck) turns toward `look_target` (world), limited
-## to LOOK_MAX_DEG, so he looks at Lil Blunt while he presents the rifle instead of over his shoulder.
 
 ## The bones it follows, by bone-name key.
 const KEYS: PackedStringArray = ["hand", "forearm", "arm", "shoulder", "head", "neck", "spine", "hips"]
 const OMEGA := 8.0                    # the offset spring's natural frequency (1/s): a 30 deg cut eases out in about 0.5 s, at most ~90 deg/s (10: a re-keyed offset pulled his forearm 7 deg in a frame, measured)
 const CUT_DEG_S := 120.0              # a frame off its predicted orientation by more than this (deg/s x the frame) is a cut
 const CUT_MIN_DEG := 4.0              # ... and never under this: at a fast frame rate a walk's own 2-3.5 deg wobble counted as a cut every
-                                      # frame for a second, each cut carried the old turn on, and his leaning body lagged 18 cm short of the
-                                      # Sharps (measured)
 const CUT_TURN_KEEP := 0.5            # once a bone has been cut LATCH_FRAMES frames running, the turn it carries on with halves each frame
 const LATCH_FRAMES := 3               # (a real clip cut is one frame; a bone cut frame after frame is a latch, see _process_modification)
 const LOOK_MAX_DEG := 55.0
@@ -40,11 +18,6 @@ var _force_cut: bool = false
 var _omega: float = OMEGA               # the spring of the offsets now running (a writer's cut may ask for a slower one)
 
 
-## A writer that CUTS (a clip switch it cannot crossfade, such as the speed-0 scrub of a take) says so: the next pass carries every bone on
-## from where it was drawn and eases the difference out, however small each bone's share of it is. Round 2 (founder 2026-12-09, "the Sharps
-## lesson was never fixed"): the put-back's cut into the scrubbed lift take moved each bone 3-4 deg - under the cut test's 4 deg floor - and
-## added up to a 3.6 cm jump of his head and shoulders in one frame (measured, tools/ep2_shots/sharps_lesson_frames).
-## `omega` (1/s) eases this cut slower than OMEGA when it is a big one, such as a whole-body change of pose; it holds until every offset is out.
 func mark_cut(omega: float = OMEGA) -> void:
 	_force_cut = true
 	_omega = minf(omega, OMEGA)
@@ -64,10 +37,6 @@ var _turn0: Array[Quaternion] = []
 var _run: PackedInt32Array = PackedInt32Array()     # frames in a row each bone has been cut (LATCH_FRAMES)
 var _run0: PackedInt32Array = PackedInt32Array()
 var _frame: int = -1
-## Each bone's deviation from its prediction last frame (and at this frame's start). A cut keeps the bone's old turn for its prediction,
-## so a slow change of speed read the same 5-7 deg off it frame after frame - a "cut" every frame for 20 frames, and his hips carried a
-## stale 19 deg offset (measured). A cut is a SPIKE: off by the threshold AND by twice what the bone was off last frame; a steady
-## deviation is the bone's new motion and passes (and re-learns its turn).
 var _dev: PackedFloat32Array = PackedFloat32Array()
 var _dev0: PackedFloat32Array = PackedFloat32Array()
 const SETTLE_FRAMES := 3
@@ -192,10 +161,6 @@ func _process_modification() -> void:
 			# every bone carries on from where it was drawn, at its own last turn; the difference to what came in goes into its offset
 			var keep: Quaternion = (_turn0[i] * _rotq(off) * _in0[i]).normalized()
 			off = _rotv(keep * cur.inverse())
-			# the cut does not count as the bone's own turn, and the turn it carries on with DIES AWAY (founder 2026-12-10, measured): kept
-			# whole, a bone cut while it was turning was predicted to go on turning forever, so once it stopped every frame was another cut,
-			# the offset was re-locked each frame and never eased out - Rich's right hand stayed 33.5 deg off his clip (the Sharps 26 deg
-			# muzzle-down) for the whole 22 s lesson talk (tools/ep2_shots/rich_sharps_hold_views)
 			_run[i] = _run0[i] + 1
 			_turn[i] = _turn0[i] if _run[i] < LATCH_FRAMES else Quaternion.IDENTITY.slerp(_turn0[i], CUT_TURN_KEEP)
 		else:
@@ -274,8 +239,6 @@ func _apply_look(sk: Skeleton3D) -> void:
 	var axis: Vector3 = face.cross(want).normalized()
 	if axis.length() < 0.5:
 		return
-	# eased in and out (round 2, founder 2026-12-09 "the Sharps lesson was never fixed"): a linear weight turned his head at full speed to the
-	# last frame and stopped dead as the look let go, while his body turned to the case - a head jolt at the put-back, measured
 	var w: float = look_weight * look_weight * (3.0 - 2.0 * look_weight)
 	var turn: float = minf(ang, deg_to_rad(LOOK_MAX_DEG)) * w
 	var shares: Array = [[_neck, 0.35], [_head, 0.65]] if _neck >= 0 else [[_head, 1.0]]

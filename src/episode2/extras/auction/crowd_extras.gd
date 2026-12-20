@@ -1,11 +1,4 @@
 extends Node3D
-## FIVE MORE PEOPLE IN THE AUCTION HALL (founder prompt STOCKPILE_RESERVE_PROMPT 2026-11-21): background extras of different age and
-## build in their Sunday best (suits, vests, hats), made with MPFB2 from MakeHuman's CC0 assets (mpfb_folk.gd). Added by
-## Ep2AuctionHouse as a child (one const + one load line there); streamed, loaded by path, no class_name.
-##   - they stand on open floor: off the centre aisle, clear of the bidders, the band, the servers' walks, the porch and the road,
-##   - they face the block; when the room swells at a call they clap (both hands by Ep2ArmIK, no clip needed) and the heavy man
-##     lifts his hand to bid; when Jack Hammer is in the room they stop and turn to him,
-##   - each is solid to Lil Blunt (the hall's own blocker rectangles).
 
 const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 const FLOOR_Y := 0.12
@@ -85,9 +78,6 @@ func _process(delta: float) -> void:
 		e.folk.step(delta)
 
 
-## Both hands meet and part in front of his chest, a little over twice a second. His sides and front come from his own shoulders in
-## world space (2026-11-25: they came from his LOCAL rotation.y, but the hall is turned to the road, so each hand was sent to the other
-## side and the forearms crossed - tools/ep2_shots/arm_fold_probe: 3 clappers folded in ~45% of frames).
 func _clap(e: Extra) -> void:
 	var f: Ep2TownFolk = e.folk
 	var side: Vector3 = FOLK.across(f)                    # toward his left

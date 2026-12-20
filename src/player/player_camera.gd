@@ -1,11 +1,6 @@
 class_name PlayerCamera
 extends Camera2D
 
-## Leads the view in the direction of travel and peeks down during fast falls,
-## so the screen shows where Lil Blunt is going instead of where he's been.
-## The lookahead is applied through `position` (the smoothed follow target),
-## leaving `offset` untouched — ScreenShake owns `offset` and would otherwise
-## zero our lookahead every time a shake ends.
 
 ## Max horizontal lead in px; reached at full sprint speed.
 const LOOKAHEAD_MAX: float = 56.0

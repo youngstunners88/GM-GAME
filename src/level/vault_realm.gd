@@ -1,20 +1,4 @@
 extends Node2D
-## VAULT REALM — a full, separate Blaze-class environment the vault door loads
-## into. Parametric by protocol: the Diamond Vault (DIAMONDS staking) and Fort
-## Knox (GOLD staking) share this one scene, differing by palette, backdrop
-## art, and which GoldMineSystem stake primitive the altars call.
-##
-## Founder (session 4): the vaults must be "a different environment completely"
-## like Blaze Rush, "where the player can decide to stake their diamonds ... as
-## a gamified example of the real application." This is that: enter -> walk a
-## real space -> stake at an altar (commit collected diamonds/gold for shares)
-## -> return to the stage.
-##
-## Modeled on secret_realm.gd (the proven separate-scene bonus environment):
-## parallax backdrop, own floor + camera limits, a `return_portal` that resumes
-## the origin stage via GameManager.secret_return, which vault_door set on entry.
-## The RETURN-to-entry-position is handled entirely by level_base._spawn_player()
-## reading secret_return — no resume code lives here.
 
 ## Set by the two .tscn variants. "diamonds" -> Diamond Vault, "gold" -> Fort Knox.
 @export var protocol: String = "diamonds"
@@ -32,16 +16,6 @@ var _staked_long := false
 var _staked_assay := false
 var _readout: Label = null
 
-# --- Vault clerk (session 6, T1) --------------------------------------------
-## Founder: the vault must "speak to a character that asks how many diamond
-## tokens to store in the vault and how many blaze diamonds he wants to crush
-## according to stack limit from collections." The clerk (Mira "Ledger" Voss,
-## Grok s6) is the real diamond utility: a stake-then-crush dialogue flow that
-## moves REAL GoldMineSystem balances. Diamond Vault only.
-##
-## The flow is a small state machine so it is headlessly testable WITHOUT the
-## UI: clerk_open() -> step "stake" -> clerk_adjust()/clerk_confirm_step() ->
-## step "crush" -> ... -> step "done" applies via GoldMineSystem primitives.
 const CLERK_TERM_DAYS: int = 2888   # clerk stakes at the long (2x) commitment
 var _at_clerk: bool = false
 var _clerk_open: bool = false       # is the big-button panel showing?
@@ -54,12 +28,6 @@ var _clerk_stake_val: Label = null
 var _clerk_crush_val: Label = null
 var _clerk_msg: Label = null
 
-# --- Stepped dialogue (T1/T6) -----------------------------------------------
-## Founder (session 8): pressing E "must not snap the full conversation
-## instantly — the player must have time to read and decide." This reveals ONE
-## line per E press; only after the last intro line do the stake/crush/confirm
-## buttons appear. Reusable by BOTH Mira and Gideon (Fable-5 s8). UI-free so a
-## headless gate can drive it without the panel.
 class SteppedDialogue extends RefCounted:
 	var lines: Array = []
 	var farewell: String = ""
@@ -89,16 +57,7 @@ var _gideon_sprite: Sprite2D = null
 var _gideon_x: float = 0.0
 var _gideon_panel: CanvasLayer = null
 var _gideon_line: Label = null
-## The bottom prompt line. Stored so gideon_step can keep it HONEST: on a mid
-## line E advances ("[E] next"), on the last line E dismisses ("[E] close").
-## A static "[E] next   [ESC] leave" was the founder's "I press E to go next
-## but it also cancels" — on the final line E closed the panel while the hint
-## still promised another line, so a normal advance read as a cancel.
 var _gideon_hint: Label = null
-## On-screen controls for Gideon's panel (touch + mouse). NEXT advances a line,
-## CONFIRM STAKE is the ONLY on-screen path to the stake, LEAVE is Escape.
-## Each is a real Button on the layer-30 panel: the touch layer (layer 18) is
-## underneath the panel, so the panel has to carry its own buttons.
 var _gideon_next_btn: Button = null
 var _gideon_confirm_btn: Button = null
 var _gideon_leave_btn: Button = null
@@ -107,29 +66,8 @@ var _gideon_leave_btn: Button = null
 ## the BUTTON only: the keyboard's terminal E is deliberately untouched.
 const GIDEON_CONFIRM_ARM_SEC: float = 0.6
 var _gideon_confirm_armed_msec: int = 0
-## Key this scene uses with MobileLayoutManager.set_locked while a dialogue
-## panel is up. Hides the touch layer so GRAB (the `interact` action) cannot
-## also drive the keyboard path underneath a panel: a stray GRAB tap would
-## otherwise reach the terminal stake / the clerk's confirm.
 const TOUCH_LOCK_KEY: StringName = &"vault_panel"
 
-## Play a vault character's VO clip (Mira / Gideon). Fire-and-forget: builds a
-## throwaway AudioStreamPlayer that frees itself when the line finishes.
-## Voices generated via ElevenLabs (see docs/model-responses + STATUS voice note).
-## Gain for vault NPC dialogue.
-##
-## Founder: "Make Gideon's voice louder". Root cause found by comparing every
-## voice path in the game rather than by guessing at the mp3s: this function
-## built a bare AudioStreamPlayer and never set `volume_db`, so Gideon and Mira
-## played at the Godot default of 0 dB — while AudioManager.play_voice (the
-## announcer) and play_bark (Lil Blunt) both run at +6 dB and BossVoiceSystem
-## runs at +9 dB. The vault NPCs were the QUIETEST voices in the game by 6-9 dB,
-## which is why he could not make Gideon out.
-##
-## Deliberately per-source, not a global mix change: the founder simultaneously
-## reports the Stage 2 BOSS is too loud, so raising the whole mix would make
-## that complaint worse. +9 puts these NPCs level with boss dialogue, which is
-## the right tier for a character who is speaking directly to the player.
 const NPC_VOICE_DB := 9.0
 
 func _play_vo(path: String, gain_db: float = NPC_VOICE_DB) -> void:
@@ -145,7 +83,6 @@ func _play_vo(path: String, gain_db: float = NPC_VOICE_DB) -> void:
 
 func _make_mira_dialogue() -> SteppedDialogue:
 	var d := SteppedDialogue.new()
-	# Grok 4.5 s8 copy — chill, positive.
 	d.lines = [
 		"Hey Lil Blunt — welcome to the Diamond Vault. What can I get you?",
 		"Ready to stake? Hit STAKE and lock those diamonds in.",
@@ -157,7 +94,6 @@ func _make_mira_dialogue() -> SteppedDialogue:
 
 func _make_gideon_dialogue() -> SteppedDialogue:
 	var d := SteppedDialogue.new()
-	# Grok 4.5 s8 copy — thick western cowboy accent.
 	d.lines = [
 		"Howdy, partner! Name's Goldwater Vale — Fort Knox's your gold rush stop.",
 		"Step up to the assay scale, friend — let's weigh that glitter proper.",
@@ -167,11 +103,6 @@ func _make_gideon_dialogue() -> SteppedDialogue:
 	d.farewell = "Ride safe now — come back when yer pockets need fillin' again."
 	return d
 
-# --- Readability (T1): every vault label/button is big + black-outlined -------
-## Founder (session 7), repeated: vault text is "way too small" and unreadable
-## on the busy backdrops — a ship-blocker. One helper styles every label so a
-## new label can't ship un-outlined, and 24px is the hard mobile-web minimum
-## (Fable/Kimi s7). Colours: cyan for the Diamond Vault, gold for Fort Knox.
 const MIN_LABEL_SIZE: int = 24
 func _fg() -> Color:
 	return Color(0.85, 1.0, 1.0, 1.0) if _diamonds else Color(1.0, 0.9, 0.55, 1.0)
@@ -202,34 +133,14 @@ func _ready() -> void:
 	_setup_altar("long", 1720.0)   # 2888-day pool: 2x shares, behind a hazard
 	if _diamonds:
 		_setup_clerk(430.0)        # the stake/crush attendant, near spawn
-		# S10 T1: the gold-themed "Diamond Scale" instrument was REMOVED from the
-		# Diamond Vault — it read as a golden machine that does not belong in a
-		# cyan/diamond space (founder). The Gold Scale is Fort Knox's Assay Scale
-		# only, where it is on-theme.
 	else:
 		_setup_fort_knox_depth()   # second chamber: the GOLD Rush Assay Hall (T4)
 	_setup_protocol_branding_strip()
-	# S10 T1/T2: ONE readable, threatening Security Sentinel per vault — it
-	# replaces BOTH the oversized faint background "emblem" AND the abstract
-	# sweeping "triangle" hazard the founder called useless. It patrols the
-	# crossing to the primary pool and deals contact damage: a real guardian.
 	_setup_security_sentinel()
 	_setup_return_portal()
 	_setup_hud()
 	_setup_title_card()
 	AudioManager.set_reverb_profile("cave")
-	# EXCLUSIVE VAULT MUSIC (founder directive, critical). The vaults previously
-	# (wrongly) played their PARENT STAGE themes (level02/level03) — the founder
-	# was explicit that each vault must play its OWN exclusive track, NEVER the
-	# stage theme. A single-track playlist loops that one track; play_playlist
-	# supersedes/ducks whatever was playing (stop-previous), and on exit the
-	# stage scene reloads and re-establishes its own music, so "restore on exit"
-	# and "never plays outside the vault" both hold for free (separate scene).
-	#   Diamond Vault -> diamonds_are_forever.mp3 (exclusive)
-	#   Fort Knox     -> goldmine.mp3            (exclusive)
-	# NOTE: the founder-supplied MP3s were NOT present in the repo / uploads /
-	# Drive at wiring time — see STATUS. play_playlist degrades to SILENCE (never
-	# the wrong parent theme) until the files are dropped at these exact paths.
 	if _diamonds:
 		AudioManager.play_playlist(["res://src/assets/music/diamonds_are_forever.mp3"])
 	else:
@@ -261,10 +172,6 @@ func _physics_process(_delta: float) -> void:
 		gideon_open()
 		return
 
-	# Clerk panel. STEPPED first (T1/T6): while the intro dialogue is still
-	# running, E advances ONE line and the stake/crush/confirm buttons stay
-	# hidden — no instant dump. Once the dialogue reaches its last line the
-	# action controls appear and the keyboard accelerators take over.
 	if _clerk_open:
 		if _mira_dlg != null and not _mira_dlg.at_end():
 			if Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept"):
@@ -308,27 +215,15 @@ func _exit_tree() -> void:
 			(l[0] as Signal).disconnect(l[1])
 	_links.clear()
 
-## Connect an autoload signal to a lambda of this scene and remember it. The
-## autoload outlives the scene and a lambda connection is NOT dropped when its
-## scene is freed, so every vault visit used to leave listeners whose captured
-## nodes were gone ("Lambda capture ... was freed" on every later gold change).
 var _links: Array = []
 func _link(sig: Signal, handler: Callable) -> void:
 	sig.connect(handler)
 	_links.append([sig, handler])
 
-## Hide the touch layer while a dialogue panel owns the screen (and give it back
-## after). The panels carry their own buttons; what this prevents is GRAB, which
-## injects the same `interact` action as E, reaching the keyboard path under a
-## panel and confirming a stake without the explicit CONFIRM button.
 func _touch_modal(open: bool) -> void:
 	if MobileLayoutManager and MobileLayoutManager.is_inside_tree():
 		MobileLayoutManager.set_locked(TOUCH_LOCK_KEY, open)
 
-## Whether to print KEY NAMES ("[E]", "[ESC]", "press E") on screen. Founder rule
-## (2026-10-13, touch skill): no key names and no keyboard hint lines on a touch
-## device - phones are played with icons and fingers. The words on a panel's own
-## BUTTONS (NEXT, CONFIRM STAKE, LEAVE) are not key names and stay.
 func _keys_shown() -> bool:
 	return not (MobileLayoutManager and MobileLayoutManager.is_touch_device)
 
@@ -348,48 +243,13 @@ func _setup_backdrop() -> void:
 		var layer := ParallaxLayer.new()
 		var tex: Texture2D = load(path)
 		layer.motion_scale = Vector2(0.4, 0.0)  # horizontal parallax, vertically screen-locked
-		# THE "DIVIDING LINE" DOWN THE VAULT (founder 2026-09-16: "there is a
-		# dividing line as if the scene was cutoff and a new background pasted
-		# from a different design").
-		#
-		# It was exactly that, and the cause is one missing multiply. The
-		# backdrop is 1024x576 scaled by `s` (=1.25 at 720p) so it RENDERS
-		# 1280px wide, but the mirroring repeated every 1024px — the UNSCALED
-		# width. Each repeat therefore restarted 256px before the previous copy
-		# had finished, slicing the painting mid-image and butting an unrelated
-		# part of it against the cut. Mirroring must be the SCALED width, which
-		# is what level_base._setup_background() already does correctly.
 		var view_h: float = get_viewport_rect().size.y
-		# And fill from the LIVE viewport height, never a hardcoded 720:
-		# project.godot stretches with aspect="expand", so a window taller than
-		# 16:9 gives a viewport taller than 720 and the art stops short, leaving
-		# the flat uncovered strip along the bottom of the founder's screenshot.
-		# Same lesson, same fix as the level backdrop.
-		# WIDTH MATTERS TOO (founder 2026-09-20: "There's a dividing line in the
-		# diamond vault. It's very subtle"). Scaling from height alone leaves the
-		# drawn plate exactly viewport-wide (1024 * 720/576 = 1280) with zero
-		# margin, so float rounding in the parallax scroll exposes the clear
-		# colour as a near-black bar down the edge. The seam-smudge gate measured
-		# it on the live build: void_frac 0.56 at x=4. Same knife-edge, same fix
-		# as level_base/blaze_rush — satisfy the WIDTH too, pad it, and round the
-		# drawn width up to a whole pixel so the repeat period can never disagree
-		# with the drawn tile by a fraction.
 		var view_w: float = get_viewport_rect().size.x
 		var s: float = maxf(
 			(view_h + 2.0) / float(tex.get_height()),
 			(view_w + 2.0) / float(tex.get_width()))
 		var drawn_w: float = ceilf(tex.get_width() * s)
 		s = drawn_w / float(tex.get_width())
-		# TILE-WRAP SEAM (founder 2026-09-18, Fable 5.1 diagnosis). The vault
-		# plates are ~viewport-wide, so `motion_mirroring = width*scale` puts the
-		# repeat join on screen at every camera position. On the DIAMOND plate the
-		# two edges meet in dark crystal and read fine, but the FORT KNOX (gold)
-		# plate's right edge is dense machinery and its left edge is the bright
-		# cave-mouth sky — bright-next-to-dark can never be edge-healed, so the
-		# join always showed as a hard vertical line. Fix: the gold plate is now
-		# widened (1480px, machinery-only extension fading into shadow so no mirror
-		# reads) to cover the whole camera travel, and tiling is turned OFF for it
-		# — no repeat, no join. Diamond keeps its working mirrored parallax.
 		if _diamonds:
 			# drawn_w, not width*s recomputed — the period must equal the drawn
 			# tile EXACTLY, to the pixel.
@@ -453,8 +313,6 @@ func _setup_floor() -> void:
 	add_child(kz)
 
 func _setup_protocol_branding_strip() -> void:
-	# Founder-provided artwork, isolated from the lounge's existing signs.
-	# Runtime regions remove transparent padding only; the original PNGs retain their alpha.
 	var logo_path := "res://src/assets/logos/vault/diamonds.png" if _diamonds else "res://src/assets/logos/vault/goldmine.png"
 	if not ResourceLoader.exists(logo_path):
 		push_error("Vault floor branding logo missing: " + logo_path)
@@ -547,15 +405,11 @@ func _setup_altar(kind: String, x: float) -> void:
 	cs.position = Vector2(0, -30)
 	altar.add_child(cs)
 
-	# Prop: the founder's deposit-pillar / melt-forge art marks the altar.
 	var prop_path := ""
 	if _diamonds:
 		prop_path = "res://src/assets/art/vaults/diamond_deposit_pillar.png"
 	else:
 		prop_path = "res://src/assets/art/vaults/goldmine_melt_forge.png"
-	# The 2888-day "long" pool is the PRIMARY pool — larger & visually distinct
-	# from the 288-day pool (founder T4: "primary pool larger and visually
-	# distinct; labels clear").
 	var primary: bool = kind == "long"
 	if ResourceLoader.exists(prop_path):
 		var spr := Sprite2D.new()
@@ -658,24 +512,15 @@ func _float_text(text: String) -> void:
 
 # --- Vault clerk: the real diamond utility (T1) -----------------------------
 
-## Build Mira "Ledger" Voss from the FOUNDER'S art (session 7 — do not invent a
-## clerk when founder art exists): her standing sprite, a big outlined name
-## plate, and the Area2D that opens her big-button dialogue on interact.
 const MIRA_ART := "res://src/assets/art/vaults/mira_voss.png"
 func _setup_clerk(x: float) -> void:
 	var clerk := Node2D.new()
 	clerk.name = "VaultClerk"
-	# ON THE FLOOR, not floating (founder session 8: "same floor level as Lil
-	# Blunt"). The clerk node sits on the floor surface (FLOOR_Y); her sprite is
-	# bottom-anchored so her feet land exactly there.
 	clerk.position = Vector2(x, FLOOR_Y)
 	_clerk_x = x
 	_mira_dlg = _make_mira_dialogue()
 	add_child(clerk)
 
-	# Founder Mira Voss art. Sprite 602x903, feet at the bottom; centre-anchored
-	# with position.y = -target_h/2 so the bottom edge (her feet) is at the clerk
-	# node's y == the floor surface.
 	var spr := Sprite2D.new()
 	var target_h := 210.0
 	if ResourceLoader.exists(MIRA_ART):
@@ -727,10 +572,6 @@ func _setup_clerk(x: float) -> void:
 			if _clerk_open:
 				clerk_close())
 
-## Open the clerk's big-button panel. BOTH the stake and crush rows are visible
-## at once (founder session 7: "I don't seem to have the options to utilise the
-## diamond tokens" — the old sequential text flow hid them). Amounts default to
-## everything held, clamped. Public + logic-only so a headless test drives it.
 func clerk_open() -> void:
 	if not _diamonds:
 		return
@@ -762,21 +603,7 @@ func _clerk_advance_dialogue() -> void:
 		if is_instance_valid(c):
 			c.visible = show_actions
 
-## THE VAULT SECURITY SENTINEL (S10 T1/T2).
-##
-## Founder, with screenshots: the giant faint "emblem" (300px tall, z_index -6,
-## behind everything) read as an OVERSIZED USELESS PROP, and the sweeping damage
-## hazard was drawn as an abstract "useless triangle". This folds both into ONE
-## thing that actually earns its place: the founder's own sentinel art at a
-## MODEST, readable size (SENTINEL_H — deliberately well under the old 300px),
-## standing on the vault floor between the two pools, slowly patrolling and
-## dealing contact damage. A real security presence you time your crossing to
-## the richer 2888 pool around — not a decal, not a screen-eater.
-##
-## Protocol-aware: diamond_sentinel.png in the Diamond Vault, fortknox_sentinel
-## in Fort Knox. No collision LAYER (it never blocks walking — T4 stays clear);
-## collision MASK 2 so it detects the player and damages on contact.
-const SENTINEL_H: float = 172.0    # < the old 300px oversized emblem, still a clear threat
+const SENTINEL_H: float = 172.0
 func _setup_security_sentinel() -> void:
 	var art := "res://src/assets/art/vaults/diamond_sentinel.png" if _diamonds \
 		else "res://src/assets/art/vaults/fortknox_sentinel.png"
@@ -799,7 +626,6 @@ func _setup_security_sentinel() -> void:
 	cs.position = Vector2(0.0, -SENTINEL_H * 0.5)
 	guard.add_child(cs)
 
-	# The founder's sentinel art, bottom-anchored so its feet meet the floor.
 	var spr := Sprite2D.new()
 	if ResourceLoader.exists(art):
 		var tex: Texture2D = load(art)
@@ -859,9 +685,6 @@ func clerk_adjust_crush(dir: int) -> void:
 	_clerk_crush_amt = clampi(_clerk_crush_amt + dir, 0, _crush_cap())
 	_refresh_clerk_panel()
 
-## CONFIRM: apply BOTH the stake and the crush through the clamped GoldMineSystem
-## primitives (the UI never mutates balances directly — Fable/DeepSeek s6/s7), so
-## this one method is the single source of truth the headless gate exercises.
 func clerk_confirm() -> void:
 	if not _clerk_open:
 		return
@@ -945,17 +768,6 @@ func gideon_open() -> void:
 func gideon_step() -> void:
 	if _gideon_dlg == null:
 		return
-	# S10 T3 — "E again does nothing" fix. The OLD code let advance() clamp at
-	# the last line and just RE-SHOW it forever, so a second E on the final line
-	# was dead input (only ESC could leave). Now: if we are already at the end,
-	# this E is the continue/close action — it dismisses the dialogue. Pacing is
-	# unchanged (still one line per E up to the last); only the terminal press
-	# now resolves instead of doing nothing.
-	# TERMINAL E = A REAL CONFIRM (founder: "staking never completes — there's
-	# nowhere to confirm!"). Gideon's last line promises CONFIRM; that promise is
-	# now TRUE — the E that lands on the end-of-dialogue actually stakes 25% of the
-	# player's GOLD into Fort Knox (real GoldMineSystem mutation), floats the
-	# result, then closes. Copy never advertises a control that doesn't act.
 	if _gideon_dlg.at_end():
 		_gideon_confirm_stake()
 		gideon_close()
@@ -968,10 +780,6 @@ func gideon_step() -> void:
 	# same state: NEXT on a mid line, CONFIRM STAKE on the last (never both).
 	_gideon_sync_controls()
 
-## Show the buttons and the hint that match the current line. Called after every
-## advance. When the LAST line has just appeared CONFIRM STAKE is armed late (see
-## GIDEON_CONFIRM_ARM_SEC); an already-made stake shows a disabled button, so the
-## panel never offers a control that cannot act.
 func _gideon_sync_controls() -> void:
 	if _gideon_dlg == null:
 		return
@@ -1010,11 +818,6 @@ func _gideon_arm_confirm_button() -> void:
 		if is_instance_valid(btn):
 			btn.disabled = false)
 
-# --- Gideon's on-screen controls -------------------------------------------
-## These are what the buttons call. Each routes into the SAME function the
-## keyboard reaches (gideon_step / gideon_close) behind a guard that makes it a
-## no-op unless that button is the legitimate one for the current line, so a
-## NEXT press can never confirm and CONFIRM can never skip a line.
 
 ## NEXT: advance one line. Only on a line that is NOT the last: on the last line
 ## gideon_step() is the confirm, and NEXT is not allowed to be that.
@@ -1032,10 +835,6 @@ func gideon_press_confirm() -> void:
 		return
 	gideon_step()
 
-## Gideon's confirm: stake 25% of held GOLD into Fort Knox via the real
-## GoldMineSystem primitive, with an honest success/empty float. One-shot per
-## visit so a mash can't drain the balance. HUD + scale update off the
-## GoldMineSystem `gold_changed` signal they already listen to (Kimi s-res).
 var _gideon_staked := false
 func _gideon_confirm_stake() -> void:
 	if _gideon_staked:
@@ -1086,11 +885,6 @@ func _build_gideon_panel() -> void:
 	panel.custom_minimum_size = Vector2(780, 300)
 	panel.size = Vector2(780, 300)
 	panel.position = Vector2(-260, -110)
-	# STOP, deliberately, and NO gui_input handler. A tap on the panel background
-	# must do nothing: this dialogue's last step moves GOLD, so only the explicit
-	# buttons below may advance it. (The Diamond Vault clerk lets a tap advance
-	# its intro lines; her stake/crush are separate buttons. Gideon has no such
-	# split, so he gets no tap-anywhere shortcut at all.)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(panel)
 	var border := ColorRect.new()
@@ -1106,11 +900,6 @@ func _build_gideon_panel() -> void:
 	style_label(_gideon_line, 28)
 	root.add_child(_gideon_line)
 
-	# On-screen controls. >=96px tall like every other vault button (style_button
-	# also floors the font at 24). Three DIFFERENT places: NEXT and CONFIRM STAKE
-	# never share a spot, so a double tap on NEXT cannot land on CONFIRM when the
-	# last line swaps them, and LEAVE sits well away from CONFIRM STAKE so
-	# reaching for the harmless one cannot press the value-moving one.
 	_gideon_leave_btn = _gideon_button(root, "LEAVE", Vector2(-236, 36), Vector2(190, 96), 32)
 	_gideon_leave_btn.pressed.connect(gideon_close)               # == Escape
 	_gideon_confirm_btn = _gideon_button(root, "CONFIRM STAKE", Vector2(20, 36), Vector2(300, 96), 30)
@@ -1127,10 +916,6 @@ func _build_gideon_panel() -> void:
 	# Stored so gideon_step can keep it truthful line by line.
 	_gideon_hint = hint
 
-## One of Gideon's panel buttons. FOCUS_NONE on purpose: a focused Button also
-## answers `ui_accept` (Enter / Space), and _physics_process reads that same
-## action for the dialogue, so a focused NEXT would fire twice on one Enter and
-## the second firing could land on the last line and confirm the stake.
 func _gideon_button(parent: Control, text: String, pos: Vector2, min_size: Vector2, font: int) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -1142,8 +927,6 @@ func _gideon_button(parent: Control, text: String, pos: Vector2, min_size: Vecto
 	parent.add_child(b)
 	return b
 
-## A big +/- control row: a large label, a "-" Button, a big value Label, a "+"
-## Button. Buttons are >=96px tall touch targets (Fable/Kimi s7).
 func _clerk_row_ui(parent: Control, y: float, title: String, minus: Callable, plus: Callable) -> Label:
 	var title_l := Label.new()
 	title_l.position = Vector2(-236, y)
@@ -1188,7 +971,6 @@ func _build_clerk_panel() -> void:
 	root.set_anchors_preset(Control.PRESET_CENTER)
 	layer.add_child(root)
 
-	# Mira Voss portrait beside the panel (founder art).
 	if ResourceLoader.exists(MIRA_ART):
 		var portrait := TextureRect.new()
 		portrait.texture = load(MIRA_ART)
@@ -1203,10 +985,6 @@ func _build_clerk_panel() -> void:
 	panel.custom_minimum_size = Vector2(780, 400)
 	panel.position = Vector2(-260, -200)
 	root.add_child(panel)
-	# TOUCH: this panel (layer 30) sits over the on-screen GRAB button, and the intro
-	# is stepped one line per `interact`. A tap on the panel advances the INTRO lines
-	# only (never a stake/confirm: those stay real buttons). Mouse events cover both a
-	# desktop click and a touch tap (emulate_mouse_from_touch), so exactly one fires.
 	panel.gui_input.connect(func(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
 		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT \
@@ -1278,7 +1056,6 @@ func _refresh_clerk_panel() -> void:
 		GoldMineSystem.diamonds_balance, GoldMineSystem.blaze_diamonds, GoldMineSystem.BLAZE_DIAMOND_STACK_LIMIT]
 	_clerk_stake_val.text = str(_clerk_stake_amt)
 	_clerk_crush_val.text = "%d  (+%d)" % [_clerk_crush_amt, _clerk_crush_amt * GoldMineSystem.BLAZE_DIAMOND_CRUSH_YIELD]
-	# Mira's line reacts to what's in the pocket (Grok s7 copy).
 	if GoldMineSystem.diamonds_balance <= 0 and _crush_cap() <= 0:
 		_clerk_msg.text = "MIRA: Empty pockets, full vibes. Grab some $DIAMONDS first."
 	else:
@@ -1289,81 +1066,14 @@ func _refresh_clerk_panel() -> void:
 
 # --- Fort Knox second chamber: the GOLD Rush Assay Hall (T4) -----------------
 
-## Founder (session 6): "Fort Knox needs more development" — deeper than one
-## gold room. This adds a real second beat to the GOLD side only: a climb up to
-## an elevated ASSAY HALL mezzanine (Grok s6 identity — frontier bank-mine, NOT
-## a diamond desk), reached by platforming, holding a new interactable beyond
-## coins: the ASSAY SCALE, where Lil Blunt weighs GOLD into a Fort Knox stake.
-## Distinct from the Diamond Vault's clerk so it never reads as a reskin.
 func _setup_fort_knox_depth() -> void:
-	# S10 T2: the Fort Knox Security Sentinel is now the shared, correctly-sized
-	# _setup_security_sentinel() guardian (called from _ready) — no more oversized
-	# faint background emblem here.
-	# GIDEON "GOLDWATER" VALE — Fort Knox speaker on the entrance floor (T5), the
-	# first face the player meets (Grok s8 hierarchy).
 	_setup_gideon(360.0, FLOOR_Y)
-	# Timber-and-iron signage announcing the hall (Grok copy).
-	#
-	# Founder ("Almost_Better" residual, 2026-08-18): "The only problem here is
-	# that the text is behind the image. Just put it below the 'FORT KNOX
-	# ASSAY' text!!!" Root cause: this single-line, unwrapped Label at font 26
-	# renders wide enough (~60 characters) to reach past x=2190, INTO the
-	# Assay Scale's own panel footprint (HALL_CX=2380, panel spans roughly
-	# 2190..2570) — the scale's art/panel are added to the tree AFTER this
-	# sign, so in Godot's same-z_index draw order they paint on top of it.
-	# Wrapped to a fixed width well clear of that footprint (three short
-	# lines instead of one very long one) so it can never physically reach
-	# the scale's panel again, rather than fighting z-order.
 	var sign := Label.new()
 	sign.text = "FORT KNOX ASSAY —\nWEIGH IT. STAKE IT.\n100-DAY MINERS ONLY."
-	# Shifted left from 1960 -> 1780 too: even wrapped, the longest line
-	# ("100-DAY MINERS ONLY.", ~20 chars at font 26) still runs ~300-340px,
-	# and starting at the old 1960 would still just clip the scale panel's
-	# left edge (~2190). 1780 keeps every line's right edge comfortably
-	# short of it.
-	# FIX-07 (founder, 2026-08-19, ANGRY REPEAT ASK): "Raise the 'FORT KNOX
-	# ASSAY - WEIGH IT. STAKE IT. 100-DAY MINERS ONLY' TEXT ... no text should
-	# mask other text!!!"
-	#
-	# The 2026-08-18 attempt above (x 1960 -> 1780 + wrap to 3 lines) fixed the
-	# collision with the Assay Scale's PANEL and then collided with something
-	# else instead — which is why he is asking again. The real conflict is
-	# VERTICAL, against the 2888-day pool plate, and moving sideways could never
-	# have solved it. Measured from the actual node placements:
-	#
-	#   this sign      x 1780..~2070, at y = SURFACE_Y - 300 = 300
-	#                  font 26 outlined -> real line height ~35px, 3 lines
-	#                  => occupied band y 300..~405
-	#   2888 pool plate  _setup_altar("long", 1720) places its plate at
-	#                  altar-local (-160, -200) => world x 1560..~2160,
-	#                  y = SURFACE_Y - 200 = 400, font 34 => band y 400..~443
-	#
-	# Bands 300..405 and 400..443 INTERSECT, and the x ranges overlap almost
-	# completely (1780..2070 sits inside 1560..2160). That is exactly the
-	# "FORT KNOX ASSAY / WEIGH IT. STAKE IT. / 100-DAY MINERS ONLY" block
-	# printing through "2888-DAY POOL - PRIMARY (2x)" in his screenshot.
-	#
-	# Raised to SURFACE_Y - 430 = 170, so the sign occupies y 170..~275 and
-	# clears the pool plate's top edge (400) by ~125px. Cross-checked against
-	# the other two labels that share this hall:
-	#   Assay Scale title  x ~2200..2560 (HALL_CX 2380 +/- 180) -> no x overlap
-	#   Security Sentinel  x ~1150..1450 (guard at 1300)        -> no x overlap
-	# so raising it cannot introduce a new collision the way the sideways move did.
 	sign.position = Vector2(1780.0, SURFACE_Y - 430.0)
 	style_label(sign, 26)
 	add_child(sign)
 
-	# Climb up to the mezzanine: three stepped platforms (jump-legal — each rise
-	# is <= the player's ~92px single-jump apex, checked not eyeballed).
-	#
-	# S-DUAL: the whole hall shifted LEFT. It used to centre the mezzanine at
-	# x=2560 and the Assay Scale on top of it — but the camera pins its right
-	# edge at limit_right=BOUNDS(2600), and the scale's art, its RETURN label
-	# (+150px) and its "[E] WEIGH GOLD" tag all reach ~2710, well past 2600. That
-	# is the founder's "this is off too far off screen": half the instrument sat
-	# outside the visible window. HALL_CX centres it so the entire scale — art,
-	# both pan labels and the tag — stays inside the camera's right limit with
-	# margin. The climb is re-spaced to land on the new deck; rises unchanged.
 	const HALL_CX: float = 2380.0
 	var steps: Array = [
 		Vector2(2020.0, SURFACE_Y - 70.0),
@@ -1392,10 +1102,6 @@ func _setup_fort_knox_depth() -> void:
 	scs.shape = srect
 	scs.position = Vector2(0, -30)
 	scale.add_child(scs)
-	# The founder's Gold Scale instrument — self-contained, non-overlapping,
-	# larger, with the title + [E] WEIGH GOLD hint built IN (no separate `tag`
-	# label stacked on top of the STAKED/RETURN values — that was the overlap the
-	# founder circled). `interactive` = true draws the weigh prompt.
 	_build_gold_scale(scale, false, true)
 	scale.body_entered.connect(func(b: Node2D) -> void:
 		if b.is_in_group("player"):
@@ -1404,17 +1110,6 @@ func _setup_fort_knox_depth() -> void:
 		if b.is_in_group("player") and _at_altar == "assay":
 			_at_altar = "")
 
-## The founder Gold Scale instrument, shared by both realms. REBUILT session
-## "live-residuals" (founder: "the text is masking each other! the scale is not
-## visibly clear — make it distinct and larger"). The old version stacked the
-## title, [E] hint, STAKED and RETURN labels all around y=-120..-150 so they
-## overlapped each other and the busy backdrop. Now it is a single self-contained
-## instrument with a dark backing panel and a strict vertical hierarchy, NO two
-## elements sharing a band:
-##   title  ->  larger scale art  ->  STAKED value | RETURN value  ->  [E] hint
-## Larger art + outlined >=24px value text; `interactive` adds the weigh prompt.
-## Points of a regular polygon approximating a circle of `radius`, centred on
-## the origin — used for the soft halo behind the Assay Scale instrument.
 func _circle_points(radius: float, segments: int) -> PackedVector2Array:
 	var pts := PackedVector2Array()
 	for i in range(segments):
@@ -1423,33 +1118,6 @@ func _circle_points(radius: float, segments: int) -> PackedVector2Array:
 	return pts
 
 func _build_gold_scale(parent: Node2D, diamonds: bool, interactive: bool = false) -> void:
-	# Dark backing panel so every label reads on the busy gold/crystal backdrop
-	# (founder: labels "fight the environment art"). Behind everything (z -3).
-	#
-	# LAYOUT NOTE (founder live-fail #2: "text is masking each other"): styled +
-	# black-outlined Labels report a real minimum height of ~72-90px in-tree
-	# (NOT ~font_size). Every vertical gap below therefore clears ~95px so no two
-	# label rects can ever intersect. Bands, top -> bottom:
-	#   title   y -310  (span -310..-220)
-	#   scale   centre y -100, 230 tall (span -215..15)
-	#   labels  y  40   (span   40..~130)
-	#   values  y 140   (span  140..~230)
-	#   hint    y 245   (span  245..~335)
-	# FIX-08 (founder, 2026-08-19): "Remove the vertical rectangle shading box.
-	# Just keep the circular shade by the scale as it will suffice in creating
-	# the necessary colour contrast."
-	#
-	# The removed nodes were a 380x680 ColorRect at (-190,-330) plus its 360x6
-	# top trim — that tall dark slab IS the "vertical rectangle" in his
-	# screenshot. It was added to stop labels fighting the busy gold backdrop,
-	# and he is explicitly accepting that trade: the circular halo below (a
-	# Polygon2D disc behind the scale art) is the contrast device he wants kept.
-	#
-	# Readability is preserved without the slab because every label in this
-	# instrument goes through style_label(), which applies a black outline —
-	# the panel was belt-and-braces on top of that, not the only thing making
-	# the text legible. The halo is strengthened (see below) to keep anchoring
-	# the instrument now that it is the only backing element.
 
 	# 1) Title (top band, y -310).
 	var title := Label.new()
@@ -1460,16 +1128,8 @@ func _build_gold_scale(parent: Node2D, diamonds: bool, interactive: bool = false
 	style_label(title, 34)
 	parent.add_child(title)
 
-	# 2) The scale art — LARGER + distinct (founder: "make it distinct and
-	#    larger"). 230px tall, centred, with a bright ring so it reads as the
-	#    instrument, not backdrop clutter. Well clear of title above / labels below.
 	var art := "res://src/assets/art/vaults/gold_scale.png"
 	if ResourceLoader.exists(art):
-		# THE circular shade the founder chose to keep (FIX-08). Now that the
-		# rectangular backing panel is gone this is the instrument's only
-		# contrast device, so it is bigger (140 -> 175) and less transparent
-		# (0.16 -> 0.34) — still a soft disc, not a second box, and still
-		# comfortably inside the 380px-wide footprint the panel used to occupy.
 		var halo := Polygon2D.new()
 		halo.polygon = _circle_points(175.0, 32)
 		halo.color = Color(_fg().r * 0.25, _fg().g * 0.22, _fg().b * 0.18, 0.34)
@@ -1491,10 +1151,6 @@ func _build_gold_scale(parent: Node2D, diamonds: bool, interactive: bool = false
 	needle.position = Vector2(0, -100)
 	parent.add_child(needle)
 
-	# 3) Value row — STAKED on the left, RETURN on the right, each its own column
-	#    with a live number under the label. Labels y 40, values y 140: a 100px
-	#    gap that clears the real ~72-90px outlined-label height, so nothing
-	#    masks anything (founder live-fail #2). Whole row sits below the scale.
 	var staked_lbl := Label.new()
 	staked_lbl.text = "STAKED"
 	staked_lbl.position = Vector2(-170, 40)
@@ -1544,9 +1200,6 @@ func _build_gold_scale(parent: Node2D, diamonds: bool, interactive: bool = false
 	else:
 		_link(GoldMineSystem.gold_changed, func(_s: int) -> void: updater.call())
 
-## A one-way-safe solid platform used by the Assay Hall climb. `golden` makes it
-## a bright, obviously-highlighted route (founder T5: "highlighted platforms →
-## golden") with a glowing gold deck + bright lip.
 func _build_platform(centre: Vector2, size: Vector2, golden: bool = false) -> void:
 	var body := StaticBody2D.new()
 	body.collision_layer = 1

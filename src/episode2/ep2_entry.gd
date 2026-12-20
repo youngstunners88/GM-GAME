@@ -1,28 +1,8 @@
 extends Node
-## Episode 2 — playable entry point. THIS is the scene the game loads after the
-## Episode 1 campaign is cleared; everything under src/episode2/ was previously
-## reachable only by instantiating it from a headless test.
-##
-## Why this file exists: the runner↔chamber loop was built, and 8 headless gates
-## covering it were green (2000-cycle soak, 4000-op economy fuzz), but nothing in
-## the game ever loaded it and no script in Episode 2 read a single input action.
-## Green gates proved the LOGIC; they could never prove REACHABILITY, because
-## they instantiate the scenes directly and drive them with step(delta). A human
-## pressing keys had no path in.
-##
-## Responsibilities kept deliberately thin — this is a host, not a system:
-##   1. build the track plan and hand it to Ep2SessionRoot
-##   2. draw a debug HUD so the mode/vest/health are legible while testing
-##   3. always offer a visible exit back to the menu (never trap the player)
-## All loop logic, all guards and every economy commit stay in the session root.
 
 const SESSION_ROOT := preload("res://src/episode2/session/ep2_session_root.tscn")
 const MENU_SCENE := "res://src/ui/main_menu.tscn"
 
-## Track layout lives in src/episode2/runner/tracks/episode2_tracks.gd (pure data).
-## `gold_principal` there is NOT a protocol constant (none exists in
-## goldmine_system.gd or the white paper) — it is a caller-supplied placeholder,
-## same as everywhere else Episode 2 needs one.
 const TRACK_PLAN: Array = Episode2Tracks.LEGS
 
 var _root: Node = null
@@ -30,8 +10,6 @@ var _root: Node = null
 ## metre so a browser harness can time inputs by track position, not wall-clock
 ## (software-rendered CI browsers run the sim well below real time). Off otherwise.
 var _probe: bool = false
-## TEST-ONLY. ?ep2leg=N on web starts the session at leg N (e.g. the armed leg)
-## without replaying earlier legs and chambers. 0 in normal play.
 var _leg_offset: int = 0
 var _probe_last: int = -1
 var _probe_chamber_t: float = 0.0
@@ -43,17 +21,11 @@ var _lake_complete: bool = false
 var _hud: Label = null
 var _hint: Label = null
 var _banner: Label = null
-## Founder 2026-10-02: no always-on banner or key strip. K shows the controls for 3 seconds; the facility gets a
-## film-title card that fades away (skill ep2-hud-title-card).
 const KEYS_SHOW_SECONDS := 3.0
 var _keys_t: float = 0.0
 var _title: Label = null
 var _title_done_for: int = 0
 
-# --- TOUCH (skill ep2-mobile-touch; DECISIONS section 4) -------------------------------------------------------------
-## The profile for the run-over screen is THIS node's: the session root is IDLE then and answers `none`. MobileLayoutManager reads
-## the first node (tree order = this node before the session root) of the group that has `touch_profile()`, so this node is a
-## member ONLY while the run is over - otherwise its `none` would hide the session root's controls.
 signal touch_profile_changed
 const TOUCH_GROUP := &"touch_controls_wanted"
 const PROFILE_END := &"ep2_end"
@@ -68,11 +40,6 @@ var _saved_offset: int = 0
 ## The dimmed last frame behind the run-over buttons (touch): the screen is never plain black.
 var _scrim_layer: CanvasLayer = null
 
-## Founder 2026-09-30: Episode 2 is behind an access code ("I want to still access it simply but restrict
-## others"). Only the SHA-256 of the code is stored - the plaintext is not in the repo or the build. This is
-## a casual lock for a client-only static web game: anyone who reverse-engineers the web pack can skip it.
-## A correct code is remembered on that device (user://), so the founder types it once.
-## base64 of the SHA-256 (not hex: a 64-hex literal is exactly what the sentinel's SEC-005 private-key check flags)
 const ACCESS_SHA256 := "oNnp3gYj9AxoCW/G7jmhAtt4RK0pxyT2xg4gDl8Eajs="
 const UNLOCK_FILE := "user://ep2_unlock.cfg"
 const HarnessHooks := preload("res://src/debug/harness_hooks.gd")   # test-harness hooks, compiled out unless the gm_harness feature tag is set
@@ -110,7 +77,7 @@ static func code_ok(code: String) -> bool:
 func _is_unlocked() -> bool:
 	HarnessHooks.apply_ep2_gate_skip()   # harness-only access-gate skip: a web build tagged gm_harness, never the shipped one
 	if GameManager.EP2_STORY_BYPASSES_CODE and GameManager.ep2_story_unlocked:
-		return true         # earned: boss 3 was just beaten (founder 2026-10-03: the hand-off must be seamless)
+		return true
 	if OS.has_feature("web"):
 		var saved: Variant = JavaScriptBridge.eval(
 			"(function(){try{return window.localStorage.getItem('smokerealm_ep2_unlock_v1');}catch(e){return null;}})();", true)
@@ -131,10 +98,6 @@ func _write_unlock() -> void:
 		JavaScriptBridge.eval(
 			"(function(){try{window.localStorage.setItem('smokerealm_ep2_unlock_v1',window.__gmEp2Unlock);}catch(e){}finally{delete window.__gmEp2Unlock;}})();", true)
 
-## Founder 2026-11-08: the code could not be entered on a phone (no keyboard came up - the field was focused
-## without a tap, and the 440 px box ran off a narrow screen). On any touch device the gate now brings its OWN
-## on-screen keypad (digits, letters with Shift, a symbols page), shows what was typed, and fits the viewport.
-## The LineEdit stays the single source of truth, so a physical keyboard and the desktop path are unchanged.
 const KEY_ROWS_ALPHA: Array[String] = ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 const KEY_ROWS_SYMBOL: Array[String] = ["@#$%&*()_+", "-=!?.,:;/\\", "~^[]{}<>|'"]
 var _kp_shift := false
@@ -447,7 +410,7 @@ func _begin() -> void:
 			if not is_inside_tree():
 				return                          # he left for the menu while the pack was still streaming
 		Ep2HideoutWarm.release()            # no hideout on this path
-		_root.start_playtest(playtest)      # founder preset: Dude's stables / the lake after day-88 / the ridge, every gun (no pending Continue overrides it)
+		_root.start_playtest(playtest)
 	elif not record.is_empty():
 		Ep2HideoutWarm.release()            # a Continue lands past the film (or builds its room without one)
 		_saved_offset = clampi(SaveSafe.to_int(record.get("offset"), 0), 0, TRACK_PLAN.size()-1)
@@ -473,10 +436,6 @@ func _can_pause_scripted() -> bool:
 	if _ended or _gate != null or _root == null: return false
 	return _root.is_scripted_beat() and StateMachine.is_playing() and not get_tree().paused
 
-## The menu / ?ep2=1 route enters Episode 2 through SceneRouter, which leaves the StateMachine in TRANSITIONING, and nothing on
-## this side ever set PLAYING - so the touch layer (which needs PLAYING) stayed hidden for the whole run. The Stage 3 story
-## hand-off gets PLAYING from TransitionDirector at its reveal: while the director is still busy it owns the change. Called
-## from _begin(), i.e. AFTER the access gate, so the code screen never sits in PLAYING.
 func _enter_playing() -> void:
 	if not StateMachine.is_state(StateMachine.State.TRANSITIONING):
 		return
@@ -491,10 +450,6 @@ func _start_session() -> void:
 	_saved_offset = _leg_offset
 	_set_ended(false)
 	_banner.text = ""
-	# A run that starts from the cliff is a NEW run: Lil Blunt begins with a fresh armory (full rounds, rifle lesson not yet taught).
-	# Without this the saved armory from an earlier play-through came back - 8 rounds left and "training_complete", so the target
-	# practice vanished and the runner felt starved (founder 2026-10-15). Mid-run retries still conserve rounds via the session
-	# root's own checkpoint. A test warp (?ep2leg=N) keeps whatever the save holds.
 	if _leg_offset == 0:
 		var gm: Node = get_node_or_null("/root/GameManager")
 		if gm != null:
@@ -507,14 +462,6 @@ func _start_session() -> void:
 	_root.start()
 
 
-## TEST-ONLY warp. `?ep2chamber=1` on web shortens the first runner stretch to a
-## few metres so the Smelting Facility is reachable in about a second.
-##
-## Matches the existing `?stage=N` / `?boss=N` / `?ep2=1` warp convention rather
-## than inventing a new one. It exists because a browser capture of Chamber 0
-## otherwise has to survive 180 m of hazards first — which makes the screenshot
-## a test of the runner, not of the chamber, and makes a failed capture
-## ambiguous. Story content is unchanged; only the distance to it shrinks.
 func _plan() -> Array:
 	var warp: bool = false
 	var lake_probe: bool = false
@@ -636,10 +583,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("ui_cancel"): _go_home() # retain the existing exit during films/scripted contexts
 		get_viewport().set_input_as_handled()
 		return
-	# RETRY. When a run ends, the session root tears the active scene down —
-	# which also removes the only Camera3D, so the screen goes BLACK. A browser
-	# playtest hit exactly that: fail at ~13s, then stare at nothing. An ended
-	# run must always offer a way back in.
 	if _ended and (event.is_action_pressed("jump") or event.is_action_pressed("ui_accept")
 			or (event is InputEventKey and event.pressed and event.keycode == KEY_R)):
 		_restart()
@@ -710,11 +653,6 @@ func _refresh_hud() -> void:
 				+ "A / D hop carts   SPACE jump / grab zipline   S duck   "
 				+ "P  pause")
 		Ep2SessionRoot.Mode.CHAMBER:
-			# Chamber 0 is a story beat with a completely different HUD from a
-			# protocol chamber: no vest, no ammo, no bear count — just where you
-			# are in the meeting and what you can do about it. Branched on
-			# capability, not on a chamber id, so a future chamber picks the
-			# right HUD by what it actually is.
 			if a and a.has_method("get_film") and a.get_beat_name() == "CINEMATIC":
 				# The cliff-jump film owns the screen (it draws its own skip hint).
 				_hud.text = ""
@@ -742,12 +680,6 @@ func _refresh_hud() -> void:
 						"   IN COVER" if a.is_in_cover() else ""]
 				else:
 					lines += "rig idle — press E to start a Miner" if TouchUi.keys_shown() else "rig idle"
-				# INSIDE the elif, not after it. When this assignment sat at the
-				# end of the CHAMBER branch it ran unconditionally and stamped
-				# the Miner Shaft's controls over the Smelting Facility's — the
-				# first browser capture of Chamber 0 showed a story beat telling
-				# the player to "start Miner" and "EARLY CLAIM", neither of
-				# which exists in that room.
 				_hint.text = "E  start Miner (hold SHIFT to pay ETH+Diamonds)\nJ / ENTER  shoot     S  cover (hold)\nSHIFT+X / dash  EARLY CLAIM (take partial GOLD now)\nP  pause"
 		Ep2SessionRoot.Mode.TRANSITION:
 			lines += "loading..."
@@ -764,7 +696,6 @@ func _bar(f: float) -> String:
 	var filled := int(clampf(f, 0.0, 1.0) * 20.0)
 	return "[" + "=".repeat(filled) + " ".repeat(20 - filled) + "]"
 
-# --- Session events -----------------------------------------------------------
 
 func _on_mode_changed(mode: int) -> void:
 	_banner.text = ""
@@ -843,8 +774,6 @@ func _set_ended(on: bool) -> void:
 func is_ended() -> bool:
 	return _ended
 
-## A dim copy of the last frame behind the retry / home buttons, so the run-over screen is never plain black (the session
-## root has freed the only Camera3D). Touch only. The headless renderer has no viewport texture: a dark warm plate then.
 func _show_scrim() -> void:
 	_clear_scrim()
 	_scrim_layer = CanvasLayer.new()
@@ -895,10 +824,6 @@ func get_overlay() -> Ep2TouchOverlay:
 func is_pause_open() -> bool:
 	return _pause_open
 
-## The PAUSE button: freeze the sim (StateMachine PAUSED - the controls underneath go dim and inert) and raise the card.
-## Allowed for the runner / on-foot controls, and (through `_can_pause_scripted`) for the overlay's mini
-## pad during a scripted beat, when no touch layout is up. Films keep their own skip; the armory, a
-## transition already own the pause.
 func _open_pause() -> void:
 	if _pause_open or not (_can_pause() or _can_pause_scripted()): return
 	if not StateMachine.change_state(StateMachine.State.PAUSED):
@@ -929,9 +854,6 @@ func _clear_entry_recovery() -> void:
 		SceneRouter.clear_episode2_entry()
 	_entry_recovery_armed = false
 
-## Keep exactly one wordless PAUSE pad reachable while a scripted beat has hidden the touch
-## layer (audit 2026-10-29 P1-2). The overlay is created lazily and never during the access
-## gate, the pause card, or a transition.
 func _sync_mini_pause() -> void:
 	if _root == null or not is_instance_valid(_root):
 		if _overlay != null: _overlay.hide_mini_pause()

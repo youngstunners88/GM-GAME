@@ -1,24 +1,5 @@
 class_name Ep2KitProps
 extends RefCounted
-## THE SMELTER'S CAD PROP KIT (founder 2026-10-25: "Inferno hideout smelting facility - hyperreal props, furnace, kegs, tools, surfaces -
-## not grey primitives"; "weapons in facility ... match founder Winchester / revolver quality bar").
-##
-## One streamed GLB (Ep2Extras.SMELTER_KIT, built by tools/ep2_cad/smelter_kit_cad.py -> tools/ep2_blender/build_smelter_kit.py) holds one
-## root per prop, all at REAL size on their own origin: Kit_Revolver (a Colt Single Action Army, barrel +z, origin on the bore at the
-## cylinder's front face), Kit_Keg / Kit_KegSmall / Kit_Chock, Kit_Anvil (on its stump), Kit_Tongs, Kit_Ladle, Kit_Mould (a three-bar
-## ingot mould), Kit_Shovel / Kit_Sledge / Kit_Pick (working end at the origin, handle along -z), Kit_ChainLink, Kit_Hook, Kit_Cartridge
-## (a .45-70, base at the origin, +y), Kit_Crate (a 1 m planked crate, base centre) and Kit_AmmoBox. Instances are dressed by Ep2Pbr.
-##
-## THE TOWN'S CAD FURNITURE (founder 2026-10-25: "Town interiors - more furnished furniture and subtle details") is a second kit of the
-## same kind: Ep2Extras.TOWN_FURNITURE (tools/ep2_cad/town_interior_cad.py -> tools/ep2_blender/build_town_interior_kit.py), roots named
-## Twn_* (Twn_Bar, Twn_BackBar, Twn_Chair, Twn_Piano, Twn_Counter, Twn_Stove, Twn_Safe, Twn_Clock ...; Ep2GoldTown._furnish places them).
-## Its colours are the town kit's own, written the way the town kit wrote them, so a Twn_ piece is dressed AS SHOWN (no kit tone) and
-## reads exactly as bright as the box it replaces - only the hideout's Kit_ props take their intended (sRGB) colour.
-##
-## The hideout is built behind the opening film while the web build is still downloading the streamed pack, so a room never waits for
-## it: `place()` builds the room's OLD primitive (the room's own builder, in the holder's frame) when the kit is not mounted yet, and
-## `upgrade_pending()` - polled by the room - swaps every such holder to the CAD prop the moment the pack mounts. Desktop, tests and the
-## editor have the kit at once.
 
 const SCALE_HIDEOUT := 2.15          # the hideout is built to Inferno Bull's 2.9 m: its hand props read at about twice real size
 const LINK_PITCH := 0.052            # the oval link's inner length (real metres): consecutive links thread through each other
@@ -126,11 +107,6 @@ static func place(parent: Node3D, prop: String, at: Transform3D, local: Transfor
 	return holder
 
 
-## Swap every fallback holder to its CAD prop once the kit is mounted. Returns how many were upgraded (0 while still waiting).
-## FOUNDER 2026-11-10: "moments of not smooth". When the streamed pack finished mounting, the next poll rebuilt EVERY stand-in
-## in the room in one frame - dozens of GLB instantiations and mesh uploads landing on a random gameplay frame, right after
-## entering a town or the smelter. The swap is now budgeted per call: a few milliseconds of pieces, the rest on the next poll
-## (the chambers poll four times a second, so the room still resolves in well under a second of wall time).
 const UPGRADE_US := 4000
 
 static func upgrade_pending() -> int:

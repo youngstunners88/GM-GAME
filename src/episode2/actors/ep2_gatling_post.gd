@@ -1,19 +1,6 @@
 class_name Ep2GatlingPost
 extends Node3D
 const IMPACTS := preload("res://src/episode2/fx/ep2_impacts.gd")
-## THE COLT GATLING ON ITS POST (founder 2026-10-20: "Utah demonstrates it on its carriage, then Lil Blunt can take the crank and fire it from the
-## mount. But this Gun is outside the armory store"; skill ep2-armory-guns).
-##
-## A six-barrel Colt Gatling on an iron pintle post in the Armory's front yard. NOT FOR SALE and never in `Ep2ArmoryState.SHOP`: it is a
-## showpiece Utah demonstrates, and Lil Blunt may take the crank. It is a fixed emplacement, not a loadout slot - he never carries it away - and its
-## drum is finite (never refilled for free, never minted).
-##
-## The model (tools/ep2_blender/build_sharps_gatling.py -> Ep2Extras.GATLING) is Gatling_Post -> Gat_Yaw -> Gat_Pitch -> {Gat_Barrels, Gat_Crank} with
-## Gat_Muzzle / Gat_Eye / Gat_Eject empties and a Range_Plate (swinging plate) and Range_Bale for the firing yard. This node owns the aim (clamped arc),
-## the crank / barrel spin, bursts (rounds per second, one round each), hitscan against the yard's plates, tracers, flash, casings and dust.
-## Pure logic + light visuals: `step(delta)` is called by the chamber, so a test can drive it headless.
-##
-## Conventions: yaws are LOOK yaws (the chamber's `_look_yaw`: forward = (sin y, 0, cos y)); the bore at rest points along `heading`.
 
 signal burst_started
 signal round_fired
@@ -39,9 +26,6 @@ const BALE_TARGET := Vector3(0.0, 0.85, 0.0)         # the paper target on the b
 const FLASH_T := 0.05
 const SPREAD := 0.010                                # radians of random scatter, hot barrels or not
 const BURST_MAX := 2.6
-## The Gatling's own bronze (founder 2026-10-25 "full quality pass - readable, period"): the kit's shared Brass (0.72, 0.55, 0.25) read as
-## pale cream on the Colt's big drum and jacket in desert sun. Period gun bronze is deeper; outdoors the metal can stay high (the desert sky
-## is in every reflection), indoors it is held lower so the hideout's fire-lit display gun does not go black (no reflection probes on the web).
 const BRONZE := Color(0.56, 0.41, 0.21)
 const DRESS_YARD := {"Brass": ["brass_worn", 0.45, 0.82, 0.8, BRONZE]}
 const DRESS_INDOORS := {"Brass": ["brass_worn", 0.45, 0.66, 0.85, BRONZE]}
@@ -128,7 +112,7 @@ func build(path: String, look_yaw: float, seed: int = 1874) -> bool:
 	aim_yaw = look_yaw
 	_post.rotation.y = look_yaw - PI * 0.5          # the model's bore is +x; look yaw is measured from +z
 	add_child(_post)
-	Ep2Pbr.dress(_post, DRESS_YARD)                 # photo-scanned bronze, blued steel, walnut, iron (founder 2026-10-25 quality pass)
+	Ep2Pbr.dress(_post, DRESS_YARD)
 	_yaw_n = _post.find_child("Gat_Yaw", true, false) as Node3D
 	_pitch_n = _post.find_child("Gat_Pitch", true, false) as Node3D
 	_barrels = _post.find_child("Gat_Barrels", true, false) as Node3D
@@ -283,9 +267,6 @@ func clear_sight_ray() -> void:
 	_sight_ray_set = false
 
 
-## Motion fix T5 (2026-11-21): where the gunner's hands go, in the gun's own frames. The crank handle's wooden grip (Gat_Crank local, measured
-## from gatling_post.glb: 0.265 m out from the hub, 0.12 m off the side; the crank turns with the barrels, so a hand on it is phase-locked to
-## them by construction) and a bracing point on the frame's left side plate near the breech (Gat_Pitch local).
 const CRANK_GRIP_LOCAL := Vector3(0.0, 0.265, 0.125)
 const BRACE_LOCAL := Vector3(-0.30, 0.10, -0.20)
 
@@ -377,7 +358,7 @@ func _shoot_one() -> void:
 		_hit_target(int(hit["index"]), hit["point"])
 	elif hit.has("ground"):
 		_puff(end)
-		IMPACTS.hit(get_parent() as Node3D, end, Vector3.UP, "sand", 1.25)   # the yard keeps every scar (founder 2026-11-29)
+		IMPACTS.hit(get_parent() as Node3D, end, Vector3.UP, "sand", 1.25)
 	_tracer(o, end)
 	_flash_t = FLASH_T
 	_play_shot()

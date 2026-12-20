@@ -1,11 +1,5 @@
 class_name WeaponBongBlaster
 extends WeaponBase
-## Tier 1 — "Single Toke" (GDD v1.2 §1.3).
-##
-## One smoke bolt, fast recovery, cheap. Deliberately the most RELIABLE tier
-## rather than the weakest: every later tier is a trade against it, not a
-## strict upgrade. That rule exists because of the v1.0 Big Mode bug, where a
-## "power-up" removed an ability and became a downgrade.
 
 const BOLT := preload("res://src/shooter/smoke_projectile.tscn")
 

@@ -1,19 +1,5 @@
 class_name MineCart
 extends AnimatableBody2D
-## Two-pool mine cart system — represents Fort Knox short (day 88) vs long (day 288) pool choice.
-## Fast cart: 150 speed, 5s departure, 10 wBTC reward (day 88 short pool — 60%).
-## Slow cart: 80 speed, 12s departure, 50 wBTC reward (day 288 long pool — 40%).
-## Player can only take one cart per fork; choice matters for Fort Knox strategy.
-##
-## FOUNDER, about this object (two separate complaints on the same bug):
-##   "Whatever these 2 floating boxers are they need to better defined..."
-##   "You still havent addressed this random box that loads something...
-##    It's very unclear as it has no impact on Lil Blunt or the game points!!!"
-## It was a bare untextured ColorRect (no boarding trigger ever called
-## board_player/unboard_player — zero call sites anywhere in the codebase, so
-## walking into it genuinely did nothing). Now a real wooden/gold-armor cart
-## sprite with an Area2D boarding trigger that grants wBTC with visible
-## floating-text + sparkle + HUD feedback the moment the player reaches it.
 
 enum CartType { FAST, SLOW }
 
@@ -36,17 +22,6 @@ var _visual_size: Vector2
 var _is_flashing: bool = false
 var player_aboard: bool = false
 var _reward_on_cooldown: bool = false
-## Real bug, found via a live Playwright playtest capture (founder directive
-## PROMPT_VERIFY_PR41_HARD_REFRESH.md — "no FIXED without a capture frame").
-## The old `_physics_process` wrote `position.x = cycle_position *
-## move_distance` directly, which is LOCAL position relative to the level
-## root — so on the very first physics tick every cart snapped from its
-## authored track position (fast=150, slow=1070) to somewhere between 0 and
-## move_distance, clustering both carts together right next to the level
-## origin/HUD instead of shuttling along their own track segment. This is
-## almost certainly why they read as "random" — they were LITERALLY in the
-## wrong place, not just badly drawn. Captured before `_ready()` runs, so it
-## reflects wherever EntitySpawner.spawn() actually placed this instance.
 var _origin_x: float = 0.0
 
 func _ready() -> void:

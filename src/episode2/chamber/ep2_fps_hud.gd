@@ -1,20 +1,8 @@
 class_name Ep2FpsHud
 extends Control
-## The first-person HUD of the hideout/range (founder 2026-10-04: "nothing like Modern Warfare"). One full-rect
-## Control that draws everything itself so it works in the web build with no theme and no extra textures:
-##  * a dynamic crosshair whose gap widens with the weapon's spread (ticks while hip, a small dot when aimed down
-##    the sights, as in Call of Duty),
-##  * a hit marker (white X; red when a target went down),
-##  * the ammo counter (magazine / reserve, big, bottom right) with a RELOAD flag when empty,
-##  * an objective strip (top left): the lesson step, with the key to press highlighted,
-##  * a toast line (centre, lower) for short messages ("RELOAD - R"),
-##  * an ADS vignette that darkens the screen edges when aimed.
-## State is pushed in by the facility each frame; nothing here reads gameplay nodes. Skill: ep2-fps-shooter-feel.
 
 const GOLD := Color(1.0, 0.86, 0.45)
 const WHITE := Color(1, 1, 1, 0.95)
-## WORDLESS icons for a touch device (founder 2026-10-13: a phone has no keys and no written words). Drawn with primitives, so they
-## exist in the web build with no texture and no font: a step of the range lesson, a toast. A desktop keeps its words.
 enum Token { NONE, BOOT, EYE, CYLINDER, SCOPE, BURST, TARGETS, EMPTY, HEAT, RETRY }
 ## The range lesson as a path of icons, in the order it is taught: walk to the line, watch, load, aim, fire, clear the plates.
 const LESSON_PATH: Array[int] = [Token.BOOT, Token.EYE, Token.CYLINDER, Token.SCOPE, Token.BURST, Token.TARGETS]
@@ -42,9 +30,6 @@ var _selector_layer: CanvasLayer
 
 var spread_deg: float = 2.6
 var ads: float = 0.0
-## THE SIGHT ON A TARGET (founder 2026-11-01: "right now it's just a dot making it difficult to aim accurately ... once we view a target
-## the crosshair sight must turn red with expression when it lands on targets"). The room pushes `on_target` each frame from its own hit
-## test (a living hostile under the centre of the view); `_lock_k` eases it in and out so the change reads as a reaction, not a flicker.
 var on_target: bool = false
 ## 0..1: the Sharps' telescopic sight is up (Ep2Viewmodel.scope_k). The normal sight goes and the lens is drawn.
 var scope: float = 0.0
@@ -81,7 +66,7 @@ var show_crosshair: bool = true
 var health: int = 3
 var health_max: int = 3
 var show_health: bool = false
-var _health_a: float = 0.0             # the hearts fade in/out over HEALTH_FADE_S (they popped on with the ridge's first frame, founder 2026-12-10)
+var _health_a: float = 0.0
 const HEALTH_FADE_S := 0.6
 var _hurt_t: float = 0.0
 ## The direction a hit came from (set by the room from Ep2HitReaction): seconds left on the cue and the angle from straight ahead
@@ -104,8 +89,6 @@ func _ready() -> void:
 	position = Vector2.ZERO
 	_fit()
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Founder 2026-11-29 (image11): "the text needs to actually be readable and fit the screen and ... have a Western feel theme font".
-	# Bookman, the armory's Western face (licence: design/ep2/armory/blender/FONT-LICENSE.txt), for every line the HUD writes.
 	_font = Ep2WeaponSelector.FONT if Ep2WeaponSelector.FONT != null else ThemeDB.fallback_font
 	# the ADS vignette: transparent centre -> dark edge, shown at `ads` strength
 	var g := Gradient.new()
@@ -269,8 +252,6 @@ func set_search_prompt(text: String) -> void:
 		var live: bool = text != "" and not armory_open
 		# "Search bear [E]" names a key and its button sits under the look pad: a phone has the INTERACT button instead
 		_search.visible = live and TouchUi.keys_shown()
-		# On a phone there is no prompt text, so the INTERACT button itself lights while a verb is in
-		# range (audit 2026-10-29 P2-2). set_cue() no-ops when unchanged.
 		TouchUi.cue(&"interact", live and not TouchUi.keys_shown())
 
 
@@ -379,7 +360,7 @@ func _input(event: InputEvent) -> void:
 	# open ledger and never becomes a gameplay binding in project.godot.
 	if event is InputEventKey and event.pressed and not event.is_echo() and event.physical_keycode == KEY_H:
 		if not GameManager.chill_buds_unlocked:
-			return                                      # no Chill Bud in Tabs before Dude (2026-11-22)
+			return
 		_panel.select_bud()
 		chill_bud_requested.emit()
 		get_viewport().set_input_as_handled()
@@ -435,9 +416,6 @@ func toast(text: String, seconds: float = 1.6, token: int = Token.NONE, always_v
 ## Every spoken line the rooms handed to `speech()` ("WHO: words"), newest last (tests read it; nothing draws it).
 var speech_log: Array[String] = []
 
-## A character's spoken line (founder 2026-11-01, 2026-11-22 and FIX THE SHIT F2 2026-12-06: no subtitles). It is heard, never read:
-## logged for tests and NEVER drawn. A line with no take is a test failure (tests/ep2_no_subtitles_test), not a caption; only the dev
-## switch Ep2Speech.captions_for_missing_takes (off in every build) brings the old toast back for a missing take.
 func speech(text: String, seconds: float, voiced: bool) -> void:
 	speech_log.append(text)
 	if speech_log.size() > 64:
@@ -604,10 +582,6 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, fade))
 
 
-## The range lesson on a phone: six icons in teaching order (walk, watch, load, aim, fire, clear the plates). Taught steps fade,
-## the current one is bright with a pulsing ring, the rest wait dim. Only a plain NUMBER is ever written (rounds loaded, plates
-## left): numbers are the stat labels the rule allows.
-## Nothing the HUD writes comes closer to a screen edge than this (pixels).
 const SAFE_MARGIN := 16.0
 ## The smallest size a wrapped line steps down to before it accepts another line.
 const MIN_TEXT_PX := 14
@@ -753,10 +727,6 @@ func _draw_token(kind: int, at: Vector2, s: float, col: Color) -> void:
 			pass
 
 
-## A heart from two circles and a triangle (no font glyph needed, so it also draws in the web build).
-## The aiming sight. Hip: four ticks whose gap is the weapon's spread. Aimed: a readable frontier sight - four longer ticks around an open
-## centre, a thin ring and a centre point - sized to the screen so it reads on a phone. On a target it turns red and tightens: the ticks
-## close in, corner brackets snap round the centre and pulse once ("expression"), then hold while the sight stays on.
 func _draw_sight(c: Vector2, gap: float) -> void:
 	var u: float = clampf(minf(size.x, size.y) / 720.0, 0.8, 1.8)
 	var k: float = _lock_k * _lock_k * (3.0 - 2.0 * _lock_k)

@@ -1,13 +1,6 @@
 extends RefCounted
 class_name PortalSession
 
-## Pure run state for one protocol portal attempt.
-## - Draws nothing.
-## - Grades only by comparing recorded answers to a supplied answer key.
-## - Never mints and never talks to ICP; ScorecardGrant.gd handles that.
-##
-## The room loop is enforced by transition(); every other method only mutates
-## data and never changes the state machine on its own.
 
 const Signals := preload("res://src/protocol_portals/PortalSignals.gd")
 
@@ -32,7 +25,6 @@ var pending_icp: bool = false
 var state: int = Signals.State.WORLD
 
 
-## Creates a fresh session at the top of the loop.
 static func begin(stage_id: int, protocol: String) -> PortalSession:
     var session := PortalSession.new()
     session.stage_id = stage_id
@@ -57,12 +49,6 @@ static func _blank_answers() -> Array[int]:
     return blank
 
 
-## Returns true only for the legal edges of the room loop.
-## WORLD -> DESCENT -> STUDY_CHOICE
-## STUDY_CHOICE -> WHITEPAPER | VIDEO | EXAMINER_INTRO
-## WHITEPAPER | VIDEO -> STUDY_CHOICE  (return from the overlay)
-## EXAMINER_INTRO -> QUIZ -> RESULT
-## RESULT -> QUIZ (retry) | RESULT -> ASCENT -> WORLD
 static func _is_legal_edge(from_state: int, to_state: int) -> bool:
     match from_state:
         Signals.State.WORLD:
@@ -86,8 +72,6 @@ static func _is_legal_edge(from_state: int, to_state: int) -> bool:
     return false
 
 
-## Moves the session to `to` when that edge is legal. Returns false otherwise.
-## A RESULT -> QUIZ retry wipes the previous answers, score and pass flag.
 func transition(to: int) -> bool:
     if not _is_legal_edge(state, to):
         return false

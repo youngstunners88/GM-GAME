@@ -1,14 +1,5 @@
 class_name Ep2Winchester
 extends RefCounted
-## The first-person Winchester 1886 as pure, deterministic game logic: ammo, the tube magazine, shell-by-shell
-## reload, the lever cycle, aim-down-sights and spread. No nodes, no audio, no rendering: the facility turns the
-## events into sound, viewmodel motion and HUD, and the headless tests drive `step()` directly.
-##
-## Founder 2026-10-04: "The gameplay of the rifle is nothing like Modern Warfare ... the rifle doesn't fire until
-## Inferno teaches Lil Blunt to load it, aim and fire." Numbers come from the seeded bot simulation in
-## tools/ep2_sim/fps_feel_sim.mjs (docs/ep2_fps_feel_simulation.json; Jev picked the `cod_lever` profile):
-## loose hip fire, tight ADS, a 0.65 s lever cycle, shell-by-shell reload, view kick that recovers.
-## Skill: ep2-fps-shooter-feel.
 
 signal fired
 signal dry_fired
@@ -26,7 +17,7 @@ const CYCLE := 0.65                # the lever cycle: no second shot until it is
 const LEVER_SOUND_AT := 0.34       # how far into the cycle the lever clack lands (the facility's lever sound delay)
 const RELOAD_PER_SHELL := 0.5
 const HIP_SPREAD_DEG := 2.6        # one-sigma aim error from the hip
-const ADS_SPREAD_DEG := 0.16       # ... and down the sights (F10 2026-12-06: was 0.62, a 1.1 m sigma at 100 m - aimed rounds missed the man the post sat on)
+const ADS_SPREAD_DEG := 0.16
 const MOVE_SPREAD_MULT := 1.6      # walking widens it; standing still is the tight case
 const AIR_SPREAD_MULT := 2.5
 const KICK_DEG := 2.0              # view kick per shot (ADS keeps 65 %)
@@ -44,8 +35,6 @@ var ads: float = 0.0               # 0 = hip, 1 = fully aimed
 var scope_fov: float = 0.0          # above 0 this gun wears a telescopic sight (Ep2ArmoryState.PROFILES)
 var wants_ads: bool = false
 var reloading: bool = false
-## R pressed while the action was still cycling (the Sharps' 1.1 s breech): remembered and started the moment the cycle ends,
-## instead of silently dropped - the day-88 ridge "reload is glitched" report (founder 2026-11-06).
 var reload_queued: bool = false
 var shots_fired: int = 0
 var dry_fires: int = 0

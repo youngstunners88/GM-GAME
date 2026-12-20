@@ -1,21 +1,5 @@
 class_name TouchMetrics
 extends RefCounted
-## Device + screen metrics for the on-screen touch controls.
-##
-## ONE place that answers "what kind of screen is this and how big is a thumb
-## on it?" so the layout code never guesses from an OS name. Everything that
-## needs a live DisplayServer lives in `from_environment()`; every other
-## function is pure so the test scene can feed it phone / tablet / notch
-## numbers on a desktop CI runner.
-##
-## Units, because mixing them is how touch layouts go wrong:
-##   * px      physical (backing-store) pixels of the window
-##   * dp      density-independent pixel. 1dp ~ 1/160 inch on Android, ~1 CSS
-##             pixel in a mobile browser. Thumb sizes are designed in dp.
-##   * canvas  the game's own coordinate space (project stretch mode
-##             canvas_items + aspect expand => the viewport is 1280x720 or
-##             larger). Everything drawn on the CanvasLayer is in canvas units.
-## `dp` below is "canvas units per dp"; multiply a dp size by it to draw it.
 
 ## Android's own rule of thumb: smallest width >= 600dp is a tablet.
 const PHONE_MAX_SHORT_DP := 600.0
@@ -50,10 +34,6 @@ var safe_rect: Rect2 = Rect2(0, 0, 1280, 720)
 
 # --- detection ---------------------------------------------------------------
 
-## True on a device that has a touchscreen. The Web export reports
-## `OS.get_name() == "Web"` even inside a phone browser, so a mobile browser only
-## reveals itself through `is_touchscreen_available()` (the 2026-08-01 audit
-## root cause for "mobile web got no controls at all").
 static func is_touch_capable() -> bool:
 	return OS.get_name() in ["Android", "iOS"] or DisplayServer.is_touchscreen_available()
 
@@ -77,11 +57,6 @@ static func layout_key(device: StringName, orient: StringName) -> StringName:
 		return &"tablet_landscape"
 	return &"phone_landscape"
 
-## Registry key for a PROFILE ("blaze", "ep2_runner", ...) on this screen. `available`
-## is the registry's key list. Fallback chain: the exact `<profile>_<layout key>` scene,
-## then that profile's landscape scene (tablet landscape first on a tablet), then the
-## platformer layout for this screen. The platformer profile (or an empty name) is just
-## `layout_key()`, so every existing key keeps meaning exactly what it did.
 static func profile_layout_key(profile: StringName, device: StringName, orient: StringName,
 		available: Array) -> StringName:
 	var base: StringName = layout_key(device, orient)
