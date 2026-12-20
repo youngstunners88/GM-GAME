@@ -138,6 +138,12 @@ func configure_space(info: Dictionary) -> void:
 	_configured = true
 
 func build(parent: Node3D, seed_value: int = 4101) -> int:
+	begin_build(parent, seed_value)
+	add_roster(parent, 0, ROSTER.size())
+	return finish_build()
+
+
+func begin_build(parent: Node3D, seed_value: int = 4101) -> void:
 	# Safe repeated build: retire only this controller's instances.
 	for p in people:
 		if is_instance_valid(p.folk):
@@ -154,12 +160,16 @@ func build(parent: Node3D, seed_value: int = 4101) -> int:
 		configure_space(Ep2GoldTown.build(geometry, true))
 		parent.remove_child(geometry)
 		geometry.queue_free()
-	for row in ROSTER:
+
+
+func add_roster(parent: Node3D, first: int, end: int) -> void:
+	for index in range(first, end):
+		var row: Dictionary = ROSTER[index]
 		var path: String = Ep2Extras.PEOPLE_DIR + str(row["file"])
 		if not Ep2Extras.has(path): continue
 		var p := Person.new()
 		p.id = str(row["id"])
-		p.rng.seed = seed_value + int(p.id.hash())
+		p.rng.seed = _seed + int(p.id.hash())
 		p.drink_seed = absi(int(p.id.hash())) % 100003 + 7919
 		p.profile = PROFILES[p.id].duplicate(true)
 		p.folk = Ep2TownFolk.new()
@@ -188,6 +198,9 @@ func build(parent: Node3D, seed_value: int = 4101) -> int:
 		p.timer = p.rng.randf_range(0.5, 8.0)
 		p.social_cd = p.rng.randf_range(5, 20)
 		people.append(p)
+
+
+func finish_build() -> int:
 	_seat_regulars()
 	return people.size()
 

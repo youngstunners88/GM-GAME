@@ -305,10 +305,15 @@ func _build_steps() -> Array:
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
 	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
 	if not world_backdrop:
-		steps.append_array([_build_town_set, _build_town_space, _build_town_crowd, _build_cart])
+		_town_col = {}
+		steps.append_array(Ep2GoldTown.build_steps(_visuals, true, true, _town_col))
+		steps.append_array([_build_town_set, _build_town_space, _begin_crowd])
+		for index in Ep2TownPeople.ROSTER.size():
+			steps.append(_add_town_person.bind(index))
+		steps.append_array([_finish_crowd, _build_cart])
 	var n: int = SCOUTS.size() + ROAD_BEARS.size()
-	for k in int(ceil(float(n) / 3.0)):
-		steps.append(Callable(self, "_spawn_batch").bind(k, 3))
+	for k in n:
+		steps.append(Callable(self, "_spawn_batch").bind(k, 1))
 	steps.append(_step_bull)
 	steps.append(_build_wildlife)
 	return steps
@@ -3165,13 +3170,13 @@ func _build_grazing_cows() -> void:
 
 ## The town and Fort Knox (Ep2GoldTown - the SAME build the town chamber makes, at the same coordinates).
 func _build_town() -> void:
+	_town_col = Ep2GoldTown.build(_visuals, true)
 	_build_town_set()
 	_build_town_space()
 	_build_town_crowd()
 
 
 func _build_town_set() -> void:
-	_town_col = Ep2GoldTown.build(_visuals, true)
 	GoldTownChamber.build_license_wall(_visuals)
 	GoldTownChamber.build_office_stand_ins(_visuals)
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
@@ -3186,6 +3191,19 @@ func _build_town_set() -> void:
 func _build_town_space() -> void:
 	_people = Ep2TownPeople.new()
 	_people.configure_space(_town_col)
+
+
+func _begin_crowd() -> void:
+	_people.begin_build(_visuals)
+
+
+func _add_town_person(index: int) -> void:
+	_people.add_roster(_visuals, index, index + 1)
+
+
+func _finish_crowd() -> void:
+	_people.finish_build()
+	_people.player_clearance = 1.6
 
 
 func _build_town_crowd() -> void:

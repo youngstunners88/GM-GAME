@@ -782,6 +782,11 @@ func get_handoff() -> Dictionary:
 	return data
 
 
+## Keep the walkway and boarding clear of woods construction. The ascent lasts at least 22 seconds.
+func prebuild_quiet() -> bool:
+	return not _world_revisit and _beat < Beat.LEVER
+
+
 func _on_setup() -> void:
 	_arrive_hurried = false
 	prebuild_requested.emit(NEXT_CHAMBER)      # the bear woods build behind the shaft while the cage is boarded and rises
