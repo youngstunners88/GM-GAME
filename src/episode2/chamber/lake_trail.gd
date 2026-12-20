@@ -2649,16 +2649,28 @@ func adopt_departure(town: Node3D, woods: Node3D = null) -> void:
 		for entry in _departure_yard._solids.duplicate():
 			if entry[0]==_departure_yard.rail_horse():
 				_town_props.erase(entry[1]);_departure_yard._solids.erase(entry)
-	# The town drew the wood on its own horizon (GoldTownChamber.open_woods_return); its streets now ride under the trail, so that copy
-	# goes and the trail's own (with the forest floor, as before) stands in the same place. The town draws it again on a revisit.
-	var town_copy: Node = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)
-	if town_copy != null: town_copy.free()
-	if woods != null:
-		Ep2WoodsHorizon.adopt(_visuals, woods, -GoldTownChamber.DEPART_HORSE)
+	# The town drew the wood on its own horizon (GoldTownChamber.open_woods_return). K3 (FIX THE SHIT 5, founder 2026-12-15, image8: "the
+	# scene changes" at the mount): this used to free the town's copy and build the trail's own WITH the forest floor, so a strip of forest
+	# ground appeared on the far-left horizon the moment he mounted. Now the town's very copy moves under the trail, in the same place
+	# (the trail's frame is the town's shifted by DEPART_HORSE): nothing on the horizon changes. It goes back to the town on a return.
+	var town_copy: Node3D = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME) as Node3D
+	if town_copy != null and _visuals.get_node_or_null(Ep2WoodsHorizon.NAME) == null:
+		town_copy.reparent(_visuals, false)
+		town_copy.position=-GoldTownChamber.DEPART_HORSE
+		_lent_woods_horizon=town_copy
+	elif woods != null:
+		Ep2WoodsHorizon.adopt(_visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # the same pieces the town draws
+
+## The town's woods horizon, lent to the trail while the town rides under it (K3); restore_departure gives it back.
+var _lent_woods_horizon: Node3D
 
 var _hidden_trail_mesas: Node3D
 var _hidden_rock_copy: Node3D
 func restore_departure() -> void:
+	if is_instance_valid(_lent_woods_horizon) and is_instance_valid(_adopted_town) and _adopted_town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME) == null:
+		_lent_woods_horizon.reparent(_adopted_town._visuals, false)
+		_lent_woods_horizon.position=Vector3.ZERO
+	_lent_woods_horizon=null
 	if is_instance_valid(_hidden_rock_copy): _hidden_rock_copy.show()
 	_hidden_rock_copy=null
 	if is_instance_valid(_hidden_trail_mesas): _hidden_trail_mesas.show()

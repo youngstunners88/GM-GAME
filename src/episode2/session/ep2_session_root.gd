@@ -508,7 +508,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 	if _active is GoldTownChamber:
 		_active.open_woods_return(woods)
 	elif _active is LakeTrailChamber and is_instance_valid((_active as LakeTrailChamber)._adopted_town):
-		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE)
+		Ep2WoodsHorizon.adopt(_active._visuals, woods, -GoldTownChamber.DEPART_HORSE, ["ForestFloor"])   # K3: what the town draws
 
 
 ## True once the chamber named `chamber_id` is fully built in the background (the active chamber holds its exit until then).

@@ -68,6 +68,7 @@ func _ready() -> void:
 	town._player_pos = at + Vector3(1.4, 0, 0)
 	await _frame(s)
 	check("Dude's rail offers the mount", town.can_mount_departure())
+	var town_wood: Node = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)
 	town.start_rig()
 	var t: float = 0.0
 	while t < 20.0 and s.get_active() == town:
@@ -81,6 +82,10 @@ func _ready() -> void:
 		_done()
 		return
 	var road: MeshInstance3D = Ep2WoodsHorizon.road(trail._visuals)
+	# K3 (founder 2026-12-15, "the scene changes" at the mount): the forest he saw from Dude's IS the one he rides under, not a second copy with more in it
+	var trail_wood: Node = trail._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)
+	check("K3: the trail keeps the town's own forest across the mount (same node, no forest floor added)", town_wood != null and trail_wood == town_wood
+		and trail_wood.get_node_or_null("ForestFloor") == null, "town %s trail %s" % [town_wood, trail_wood])
 	check("in the saddle the wood and its road are still on the horizon, where they stood", road != null and road.is_visible_in_tree()
 		and trail._visuals.get_node(Ep2WoodsHorizon.NAME).position.is_equal_approx(-GoldTownChamber.DEPART_HORSE))
 	# the wood's edge that faces the town is 270 m from Dude's rail: its slices must not be culled at that distance (they were, at 240 m)
