@@ -110,6 +110,8 @@ const OPP_DRAW_S := 0.3                                    # the Draw clip: hove
 const BARTENDER_HEIGHT := 1.76
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
 const COIN_MODEL := "res://src/episode2/assets/btc_coin.glb"
+const COIN_FLICK_FROM := Vector3(0.12, -0.22, -0.35)          # camera space: the coin on his thumb, low right
+const COIN_FLICK_TURNS := 5.0                                 # end-over-end turns in flight
 const SHERIFF_HEIGHT := 1.78
 const DUDE_TREATS_WITHIN := 7.0
 const ACCOMPLICE_HEIGHT := 1.74
@@ -193,6 +195,7 @@ var _opp_hold: Transform3D = Transform3D()
 var _retaliation_entry: Dictionary = {}
 var _glass: Node3D = null
 var _coin: Node3D = null
+var _coin_flicks: int = 0                             # coins Lil Blunt has flicked at the barman
 var _rng := RandomNumberGenerator.new()
 var _player_drawn: bool = false
 var _draw_state: String = ""                          # "" | "wait" | "go" | "won" | "lost" | "foul"
@@ -1433,8 +1436,8 @@ func _on_beat_entered(b: int) -> void:
 				FacilityShow._say("vo_lb_bar1", 0.2),
 				{"do": "call", "fn": func() -> void: _serve(_glass, bar_top)},
 				{"do": "wait", "t": 0.6},
+				{"do": "call", "fn": func() -> void: _flick_coin(_coin, bar_top + Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.35, 0, 0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO))},
 				FacilityShow._say("vo_lb_bar2", 0.2),
-				{"do": "call", "fn": func() -> void: _place(_coin, bar_top + Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.35, 0, 0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO))},
 				FacilityShow._say("vo_bar_2", 0.3),
 				{"do": "call", "fn": func() -> void: look_toward(_opp.position + Vector3(0.0, 1.9, 0.0), 2.4)},
 				{"do": "call", "fn": func() -> void: _face_folk(_opp, _player_pos)},
@@ -2486,6 +2489,36 @@ func _place(n: Node3D, p: Vector3) -> void:
 	n.position = p
 	n.visible = true
 
+## Lil Blunt flicks the coin off his thumb at the barman: it leaves from low right of the camera, tumbles end over end in an arc
+## and drops onto the bar at `p` with a ring and a few bounces. Without a camera it is just placed.
+func _flick_coin(n: Node3D, p: Vector3) -> void:
+	if _camera == null or not is_inside_tree():
+		_place(n, p)
+		return
+	var from: Vector3 = _camera.global_transform * COIN_FLICK_FROM
+	var parent: Node3D = n.get_parent() as Node3D
+	if parent != null:
+		from = parent.global_transform.affine_inverse() * from
+	n.position = from
+	n.rotation = Vector3.ZERO
+	n.visible = true
+	_coin_flicks += 1
+	_town_sfx("coin_flick")
+	var dist: float = from.distance_to(p)
+	var dur: float = clampf(dist / 3.2, 0.45, 0.9)
+	var peak: float = maxf(0.35, dist * 0.35)
+	var axis: Vector3 = (p - from).cross(Vector3.UP).normalized()
+	if axis.length_squared() < 0.5:
+		axis = Vector3.RIGHT
+	var tw: Tween = create_tween()
+	tw.tween_method(func(k: float) -> void:
+		n.position = from.lerp(p, k) + Vector3.UP * (4.0 * peak * k * (1.0 - k))
+		n.basis = Basis(axis, k * COIN_FLICK_TURNS * TAU), 0.0, 1.0, dur)
+	tw.tween_callback(func() -> void:
+		_place(n, p)
+		n.rotation = Vector3.ZERO
+		_town_sfx("coin_land"))
+
 ## B7: a fresh whiskey goes on the bar the way a barman puts one there - up from under the bar, poured, slid along to `p`. A glass
 ## already standing on the bar is just set in its place; without his rig every glass is placed at once as before.
 func _serve(glass: Node3D, p: Vector3) -> void:
@@ -3284,6 +3317,7 @@ func minister_task() -> String: return _minister_task
 func is_armory_return() -> bool: return _armory_return
 func max_duck() -> float: return _max_duck
 func is_second_glass_on_bar() -> bool: return _glass2 != null and _glass2.visible
+func coin_flicks() -> int: return _coin_flicks
 func is_coin_on_bar() -> bool: return _coin != null and _coin.visible
 func is_glass_on_bar() -> bool: return _glass != null and _glass.visible
 

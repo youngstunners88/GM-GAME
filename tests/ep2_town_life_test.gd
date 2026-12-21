@@ -22,6 +22,22 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 	var horses: Array = life.find_children("Horse?", "Node3D", false, false)
+	var benches: int = 0
+	var framed: int = 0
+	var on_hotel_porch: int = 0
+	var hotel_inv: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_F")).affine_inverse()
+	for g in world.find_children("Bench_geo", "Node3D", true, false):
+		var b := (g as Node3D).get_parent() as Node3D
+		benches += 1
+		if b.find_child("BenchFrame0", false, false) != null and b.find_child("BenchFrame2", false, false) != null:
+			framed += 1
+		var lp: Vector3 = hotel_inv * b.global_position
+		if absf(lp.x) < 4.4 and lp.z > -0.2 and lp.z < Ep2GoldTown.PORCH_DEPTH + 0.8:
+			on_hotel_porch += 1
+	check("every street bench's backrest stands on rear posts with a back rail (no floating backrest)", benches > 0 and framed == benches, "%d/%d framed" % [framed, benches])
+	check("no bench blocks the Grand Hotel porch or its door", on_hotel_porch == 0, "%d on the porch" % on_hotel_porch)
+	var side: Vector3 = hotel_inv * Ep2GoldTown.HOTEL_SIDE_BENCH
+	check("the hotel's bench is outside on its church-side wall", absf(side.x) > 4.0 and absf(side.x) < 4.8 and side.z < 0.0 and Ep2GoldTown.HOTEL_SIDE_BENCH.z < 1478.0, str(side))
 	check("four horses stand in the street and by the armory lane", horses.size() == 4, "got %d" % horses.size())
 	var animated: int = 0
 	for h in horses:
@@ -31,6 +47,10 @@ func _ready() -> void:
 	check("every horse is playing a real clip (stand / graze)", animated == 4, "%d animated" % animated)
 	var roaming: Node3D = life.find_child("HorseRoaming", true, false) as Node3D
 	check("a horse roams the street's edge", roaming != null)
+	var porch_end: float = Ep2GoldTown.local_to_world("Bldg_F", Vector3(-4.2, 0.0, 0.0)).z
+	check("the roaming horse never walks on the Grand Hotel porch (its route starts past the porch end, body length clear)",
+		minf(Ep2TownLife.WALK_FROM.z, Ep2TownLife.WALK_TO.z) - 1.2 > maxf(porch_end, Ep2GoldTown.local_to_world("Bldg_F", Vector3(4.2, 0.0, 0.0)).z),
+		"route from z %.2f, porch ends z %.2f" % [Ep2TownLife.WALK_FROM.z, porch_end])
 	var solid: int = 0
 	for p in info["props"]:
 		var q: Vector2 = p[0]
