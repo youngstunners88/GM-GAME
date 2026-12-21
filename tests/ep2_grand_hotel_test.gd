@@ -218,9 +218,13 @@ func _dialogue_priority() -> void:
 
 
 func _door_post() -> void:
-	var poster: Node3D = h.get_node_or_null("LexyRates")
-	var words: Array = [] if poster == null else poster.get_children().map(func(label): return label.text)
-	check("the lobby advertises Lexy and both actual game prices", "LEXY" in words and "0.5 BTC  ·  ROOM 1" in words and "2 BTC  ·  ASK AT THE DESK" in words, str(words))
+	var poster := h.get_node_or_null("LexyRates") as MeshInstance3D
+	var mat := poster.material_override as StandardMaterial3D if poster else null
+	var page := poster.mesh as QuadMesh if poster else null
+	check("Lexy artwork includes both prices without overlay labels",
+		mat != null and mat.albedo_texture != null and mat.albedo_texture.resource_path == Ep2GrandHotel.POSTER_ART
+		and page != null and is_equal_approx(page.size.aspect(), mat.albedo_texture.get_size().aspect())
+		and poster.get_child_count() == 0 and Ep2ArmoryState.COMPANY_BTC == 0.5 and Ep2GrandHotel.ROOM_BTC == 2)
 	var f: Ep2TownFolk = h.doorman
 	var settled := Vector2(f.position.x, f.position.z)
 	var library: AnimationLibrary = f._anim.get_animation_library("hotel") if f._anim != null and f._anim.has_animation_library("hotel") else null
