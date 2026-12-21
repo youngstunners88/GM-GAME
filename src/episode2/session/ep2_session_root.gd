@@ -346,6 +346,9 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	if not CHAMBER_SCENES.has(chamber_id) or (_pb_node != null and is_instance_valid(_pb_node)):
 		return
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
+	# _enter_chamber_chained moves this exact town into the trail at mount.
+	if n is LakeTrailChamber and _active is GoldTownChamber:
+		n.reuse_departure_town = true
 	if n.has_method("bind_armory"):
 		n.bind_armory(armory.detached_copy())
 	if n.has_method("prebuild_begin"):
