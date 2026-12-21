@@ -828,8 +828,20 @@ func _move_player(delta: float) -> void:
 	_walk_phase += delta * (13.0 if _run_input else 9.5)
 
 
+## Shift on horseback pushes the horse into a gallop: its own pace times this.
+const HORSE_SPRINT := 1.75
+const HORSE_TOP := 13.0                    # m/s: a flat-out gallop
+
+
+## True while he rides (rooms with a horse override it): the horse's pace is walk_speed, and Shift gallops it.
+func _on_horseback() -> bool:
+	return false
+
+
 func _current_speed() -> float:
 	var base: float = RUN_SPEED if _run_input else walk_speed
+	if _on_horseback():
+		base = minf(walk_speed * HORSE_SPRINT, maxf(walk_speed, HORSE_TOP)) if _run_input else walk_speed
 	return base * lerpf(1.0, ADS_MOVE_SCALE, _vm.gun.ads if _vm != null else 0.0) * hit_reaction.speed_scale()
 
 

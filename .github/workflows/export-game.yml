@@ -456,6 +456,12 @@ jobs:
           # FIX THE SHIT F7+F6 (founder 2026-12-06): the horse walks FORWARD to be mounted (never reverses); patched, it walks to the water and drinks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_comes_to_mount_test.tscn 2>&1 | tee horse-mount-tests.log
           grep -q 'EP2_HORSE_COMES_TO_MOUNT: ALL PASS' horse-mount-tests.log || { echo "GATE_MISSING horse-mount-tests.log: EP2_HORSE_COMES_TO_MOUNT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-mount-tests.log | head -30; tail -8 horse-mount-tests.log; exit 1; }
+          # Every hoof stays on the drawn ground on the horse's first walk to the lake.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_lead_ground_test.tscn 2>&1 | tee horse-lead-ground-tests.log
+          grep -q 'EP2_HORSE_LEAD_GROUND: ALL PASS' horse-lead-ground-tests.log || { echo "GATE_MISSING horse-lead-ground-tests.log: EP2_HORSE_LEAD_GROUND: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' horse-lead-ground-tests.log | head -30; tail -8 horse-lead-ground-tests.log; exit 1; }
+          # The ride theme then the town rotation, Shift gallops the horse, single uneven hoof falls and wingbeats, a staggered celebration.
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_ride_song_sprint_celebration_test.tscn 2>&1 | tee ride-song-tests.log
+          grep -q 'EP2_RIDE_SONG_SPRINT_CELEBRATION: 29 checks, 0 failed' ride-song-tests.log || { echo "GATE_MISSING ride-song-tests.log: EP2_RIDE_SONG_SPRINT_CELEBRATION: 29 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ride-song-tests.log | head -30; tail -8 ride-song-tests.log; exit 1; }
           # FIX THE SHIT F5 + F12 (founder 2026-12-06): every auction sign and the Stockpile header are painted boards (never Label3D text);
           # the Stockpile shell takes the works' plank grain; the grounds' tents are tents.
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_painted_signs_test.tscn 2>&1 | tee painted-signs-tests.log

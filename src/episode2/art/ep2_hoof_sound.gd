@@ -12,6 +12,7 @@ const MAX_DB := -4.0
 const FADE := 6.0                           # per second: volume follows the pace quickly but never clicks
 
 var _players: Array = []
+var _falls: Ep2HoofFalls = null
 var _retry: float = 0.0
 var _level: PackedFloat32Array = PackedFloat32Array([0.0, 0.0, 0.0])
 
@@ -56,6 +57,21 @@ static func weights(speed: float) -> PackedFloat32Array:
 ## Drive it: `speed` is the horse's ground speed in m/s (0 when he is not riding).
 func step(delta: float, speed: float) -> void:
 	var want: PackedFloat32Array = weights(speed)
+	if Ep2HoofFalls.available():
+		# single hoof falls with uneven timing; the gait levels still follow the pace for gait()
+		if _falls == null:
+			_falls = Ep2HoofFalls.new()
+			_falls.positional = false
+			_falls.set_process(false)
+			add_child(_falls)
+			for p in _players:
+				(p as AudioStreamPlayer).stop()
+		for i in _level.size():
+			_level[i] = move_toward(_level[i], want[i], FADE * delta)
+		_falls.step(delta, speed)
+		if speed >= Ep2HoofFalls.MOVING:
+			Ep2HoofFalls.rider_flat_until = Time.get_ticks_msec() + 250
+		return
 	for i in _players.size():
 		var p: AudioStreamPlayer = _players[i]
 		_level[i] = move_toward(_level[i], want[i], FADE * delta)
@@ -93,6 +109,8 @@ func gait() -> String:
 ## Silent at once: the room he rode is parked (process disabled), left, or freed. A non-positional loop would otherwise go on drumming
 ## under the next room (parking only stops 3D players).
 func silence() -> void:
+	if _falls != null:
+		_falls.silence()
 	for i in _players.size():
 		_level[i] = 0.0
 		var p: AudioStreamPlayer = _players[i]

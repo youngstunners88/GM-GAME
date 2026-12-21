@@ -75,6 +75,7 @@ func _ready() -> void:
 		TouchActions.ensure_action(action)
 	add_to_group(TOUCH_GROUP)
 	mode_changed.connect(_on_mode_changed_touch)
+	Ep2HoofFalls.watch(self)
 
 func configure(plan: Array, commit_to_economy: bool = true) -> void:
 	_persist_town()

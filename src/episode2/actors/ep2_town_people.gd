@@ -116,6 +116,14 @@ class Person:
 	var drink_beats: int = 0
 	var laugh_t: float = 0.0           # seconds left of a laugh before the sip comes back
 	var drink_events: Array[Dictionary] = []   # {"kind": "laugh" | "clink", "at", "female", "variant"} for the soundscape
+	var cel_wait: float = 0.0           # celebration: seconds before they move, the next move, the next shout, the dance
+	var cel_beat_t: float = 0.0
+	var cel_voice_t: float = 0.0
+	var cel_dance_at: float = -1.0
+	var cel_dance_left: float = 0.0
+	var cel_dancer: bool = false
+	var cel_leave: float = 0.0
+	var cel_face: Vector3 = Vector3.ZERO
 
 var people: Array = []
 var navigation := Ep2TownNavigation.new()
@@ -393,39 +401,82 @@ func celebrate(centre: Vector3, avoid: Vector3, cheer_s: float = CHEER_S, dance_
 	var c2 := Vector2(centre.x, centre.z)
 	var joined: Array = people.filter(func(p: Person) -> bool:
 		return p.external_owner=="" and p.state not in SHOP_STATES and not p.folk.use_height and _pos(p).distance_to(c2) < CEL_REACH)
-	# neighbours on the ring are neighbours in the list: partners are planned now (k, k+1) and given ADJACENT ring spots, so a couple
-	# dances at arm's length; the odd one out claps
+	# grown-up neighbours round him are partners (k, k+1) on adjacent loose spots, the children after them; only some couples dance,
+	# and each person keeps their own clock
 	joined.sort_custom(func(a: Person, b: Person) -> bool:
+		var ka: bool = _is_child(a)
+		var kb: bool = _is_child(b)
+		if ka != kb:
+			return kb
 		return (_pos(a) - c2).angle() < (_pos(b) - c2).angle())
+	var grown: int = joined.filter(func(q: Person) -> bool: return not _is_child(q)).size()
 	var avoid2 := Vector2(avoid.x, avoid.z)
 	var n: int = joined.size()
 	var mates: Dictionary = {}
-	for k in range(0, n - 1, 2):
+	var pairs: int = 0
+	for k in range(0, grown - 1, 2):
 		mates[joined[k].id] = joined[k + 1].id
 		mates[joined[k + 1].id] = joined[k].id
+		pairs += 1
 	var slots: int = maxi(1, int(ceil(float(n) / 2.0)))
 	var base: float = (_pos(joined[0]) - c2).angle() if n > 0 else 0.0
+	var dancing_pairs: int = 0
 	for k in n:
 		var p: Person = joined[k]
-		var ang: float = base + TAU * float(k >> 1) / float(slots)
+		var r: RandomNumberGenerator = p.rng
+		var ang: float = base + TAU * float(k >> 1) / float(slots) + r.randf_range(-0.22, 0.22)
 		var tangent := Vector2(-sin(ang), cos(ang))
 		var side: float = (-0.5 if k % 2 == 0 else 0.5) if mates.has(p.id) else 0.0
-		var spot: Vector2 = navigation.closest(c2 + Vector2(cos(ang), sin(ang)) * CEL_R + tangent * side * CEL_PAIR_GAP)
+		var radius: float = CEL_R + r.randf_range(-1.3, 2.6)
+		var spot: Vector2 = c2 + Vector2(cos(ang), sin(ang)) * radius + tangent * side * CEL_PAIR_GAP
+		if mates.has(p.id) and k % 2 == 1:
+			var lead: Person = joined[k - 1]
+			spot = lead.safety + tangent * CEL_PAIR_GAP                        # beside the partner, whatever their radius
+		spot = navigation.closest(spot)
 		if spot.distance_to(avoid2) < CEL_AVOID:
 			spot = navigation.closest(avoid2 + (spot - avoid2).normalized() * CEL_AVOID)
 		_release(p)
 		p.partner = ""
 		p.fear = 0.0
+		p.cel_dancer = false
+		if mates.has(p.id) and k % 2 == 0:
+			p.cel_dancer = dancing_pairs < 2 or r.randf() < 0.55
+			if p.cel_dancer:
+				dancing_pairs += 1
+		elif mates.has(p.id):
+			p.cel_dancer = joined[k - 1].cel_dancer
+		var stays: bool = not p.cel_dancer and _pos(p).distance_to(c2) > CEL_R + 3.0 and r.randf() < 0.3
+		if stays:
+			spot = _pos(p)                                                    # cheers from where they stand
 		p.safety = spot                                    # (the ring spot; restored as a plain pause - see snapshot())
-		var path: Array[Vector2] = navigation.path(_pos(p), spot)
-		p.waypoints = path
+		if stays:
+			p.waypoints.clear()
+		else:
+			p.waypoints = navigation.path(_pos(p), spot)
 		p.state = "cel_go"
-		p.timer = cheer_s + dance_s + CEL_GRACE
-		p.folk.hold_clip("Observe")
-		if path.is_empty():
-			_join_cheer(p)
-	_cel = {"centre": c2, "t": 0.0, "cheer": cheer_s, "dance": dance_s, "phase": "cheer", "mates": mates}
+		p.cel_wait = r.randf_range(0.15, 2.3)              # a beat to take in what just happened, each their own
+		p.cel_beat_t = 0.0
+		p.cel_voice_t = r.randf_range(0.4, 4.5)
+		p.cel_dance_left = 0.0
+		p.cel_dance_at = cheer_s + r.randf_range(-2.0, 3.0)
+		p.cel_leave = cheer_s + dance_s * r.randf_range(0.55, 1.15) + r.randf_range(-3.0, 7.0) + CEL_GRACE * 0.5
+		p.timer = p.cel_leave + CEL_GRACE
+		p.folk.hold_clip("Alert" if _has_clip(p, "Alert") else "Observe")
+		p.folk.face_point(Vector3(avoid.x, 0.0, avoid.z))
+	# partners share a dance start and a leaving time, so a couple begins and ends together
+	for id in mates.keys():
+		var q: Person = person(id)
+		var m: Person = person(str(mates[id]))
+		if q != null and m != null and q.id < m.id:
+			m.cel_dance_at = q.cel_dance_at
+			m.cel_leave = q.cel_leave
+			m.timer = q.timer
+	_cel = {"centre": c2, "avoid": avoid2, "t": 0.0, "cheer": cheer_s, "dance": dance_s, "phase": "cheer", "mates": mates}
 	return n
+
+
+func _is_child(p: Person) -> bool:
+	return p.id in PLAYERS and p.id != "youth"
 
 
 func is_celebrating() -> bool:
@@ -446,13 +497,74 @@ func _join_cheer(p: Person) -> void:
 	p.folk.stop()
 	p.waypoints.clear()
 	p.state = "cel_cheer"
+	p.cel_beat_t = 0.0
+	_next_cel_move(p, Vector3.INF)
+
+
+## Plays a looping clip at this person's own speed and from a random point in it, so no two people move in step.
+func _cel_clip(p: Person, clip: String, speed: float) -> void:
+	p.folk.hold_clip(clip)
+	var anim: AnimationPlayer = p.folk.anim_player()
+	if anim != null and anim.current_animation != "":
+		anim.speed_scale = speed
+		anim.seek(p.rng.randf() * maxf(anim.current_animation_length - 0.05, 0.0), true)
+
+
+## The next thing this person does while the street celebrates: cheer, clap, wave at him, turn and talk to a neighbour, look at the
+## body, a little jig, the children play. Each lasts its own time.
+func _next_cel_move(p: Person, player: Vector3) -> void:
+	var r: RandomNumberGenerator = p.rng
+	var kid: bool = _is_child(p)
+	var roll: float = r.randf()
+	var clip: String
+	var look: String = "him"
+	if kid and _has_clip(p, "Play") and roll < 0.4:
+		clip = "Play"
+		look = "free"
+	elif roll < 0.38:
+		clip = "Cheer"
+	elif roll < 0.68:
+		clip = "Clap"
+	elif roll < 0.77:
+		clip = "Greet"
+	elif roll < 0.87:
+		clip = "Talk"
+		look = "neighbour"
+	elif roll < 0.93:
+		clip = "Observe"
+		look = "body"
+	elif str(_cel.get("phase", "")) == "dance" or kid:
+		clip = "DanceA" if r.randf() < 0.5 else "DanceB"
+		look = "free"
+	else:
+		clip = "Cheer"
+	if not _has_clip(p, clip):
+		clip = "Cheer" if _has_clip(p, "Cheer") else ("Clap" if _has_clip(p, "Clap") else "Greet")
+	_cel_clip(p, clip, r.randf_range(0.82, 1.22))
+	p.cel_beat_t = r.randf_range(1.3, 4.2) if clip in ["Cheer", "Clap"] else r.randf_range(1.8, 3.6)
 	var c2: Vector2 = _cel.get("centre", _pos(p))
-	p.folk.face_point(Vector3(c2.x, 0.0, c2.y))
-	# half cheer with arms up, half clap - their own clips; a cast member without them keeps the greeting wave
-	var want: String = "Cheer" if int(p.id.hash()) % 2 == 0 else "Clap"
-	p.folk.hold_clip(want if _has_clip(p, want) else ("Cheer" if _has_clip(p, "Cheer") else "Greet"))
-	if str(_cel.get("phase", "cheer")) == "dance":
-		_start_dance(p)                                    # a late arrival: dances if the partner is waiting, else claps along
+	var target := Vector3(c2.x, 0.0, c2.y)
+	match look:
+		"body":
+			var a2: Vector2 = _cel.get("avoid", c2)
+			target = Vector3(a2.x, 0.0, a2.y)
+		"neighbour":
+			var best: Person = null
+			var bd: float = 4.5
+			for q in people:
+				if q != p and q.state in CEL_STATES and _pos(q).distance_to(_pos(p)) < bd:
+					bd = _pos(q).distance_to(_pos(p))
+					best = q
+			if best != null:
+				target = best.folk.position
+		"free":
+			var yaw: float = p.folk.rotation.y + r.randf_range(-1.2, 1.2)
+			target = p.folk.position + Vector3(sin(yaw), 0.0, cos(yaw)) * 3.0
+		_:
+			if player != Vector3.INF and r.randf() < 0.7:
+				target = Vector3(player.x, 0.0, player.z)
+	p.cel_face = target
+	p.folk.face_point(target)
 
 
 ## A couple starts together, on the same frame (the two partners of one CMU salsa take stay in step), facing each other: the lower id
@@ -461,6 +573,9 @@ func _start_dance(p: Person) -> bool:
 	var mate: Person = person(celebration_mate(p.id))
 	if mate == null or mate.state not in ["cel_cheer", "cel_dance"] or p.state not in ["cel_cheer", "cel_dance"]:
 		return false
+	var speed: float = p.rng.randf_range(0.9, 1.12)
+	var length: float = p.rng.randf_range(8.0, 15.0)
+	var offset: float = -1.0
 	for pair in [[p, mate], [mate, p]]:
 		var a: Person = pair[0]
 		var b: Person = pair[1]
@@ -468,8 +583,15 @@ func _start_dance(p: Person) -> bool:
 			continue
 		a.state = "cel_dance"
 		a.partner = b.id
+		a.cel_dance_left = length
 		var clip: String = "DanceA" if a.id < b.id else "DanceB"
 		a.folk.hold_clip(clip if _has_clip(a, clip) else ("Clap" if _has_clip(a, "Clap") else "Greet"))
+		var anim: AnimationPlayer = a.folk.anim_player()
+		if anim != null and anim.current_animation != "":
+			anim.speed_scale = speed
+			if offset < 0.0:
+				offset = p.rng.randf() * maxf(anim.current_animation_length - 0.05, 0.0)
+			anim.seek(minf(offset, anim.current_animation_length - 0.05), true)
 		a.folk.face_point(b.folk.position)
 	return true
 
@@ -477,18 +599,74 @@ func _start_dance(p: Person) -> bool:
 func _step_celebration(p: Person, dt: float, player: Vector3) -> void:
 	match p.state:
 		"cel_go":
+			if p.cel_wait > 0.0:
+				p.cel_wait -= dt
+				return
+			if p.waypoints.is_empty() and not p.folk.is_walking():
+				_join_cheer(p)
+				return
 			_move(p, dt, player)
 			if p.state == "pause":                       # boxed in on the way: cheer where they stand
 				_join_cheer(p)
 		"cel_cheer":
-			var c2: Vector2 = _cel.get("centre", _pos(p))
-			p.folk.face_point(Vector3(c2.x, 0.0, c2.y))
+			p.cel_beat_t -= dt
+			if p.cel_beat_t <= 0.0:
+				_next_cel_move(p, player)
+			if p.cel_dancer and float(_cel.get("t", 0.0)) >= p.cel_dance_at and p.cel_dance_at > 0.0:
+				if _start_dance(p):
+					p.cel_dance_at = -1.0
+			_cel_voice(p, dt)
 		"cel_dance":
 			var mate: Person = person(p.partner) if p.partner != "" else null
 			if mate != null:
 				p.folk.face_point(mate.folk.position)
-	if p.timer <= 0.0 or _cel.is_empty():
+			p.cel_dance_left -= dt
+			if p.cel_dance_left <= 0.0:
+				p.state = "cel_cheer"                    # the couple laughs it off and goes back to cheering
+				p.partner = ""
+				_next_cel_move(p, player)
+			_cel_voice(p, dt * 0.5)
+	if _cel.is_empty() or float(_cel.get("t", 0.0)) >= p.cel_leave:
 		_end_celebration_for(p)
+
+
+const CEL_VOICE_DIR := "res://src/episode2/extras/audio/town/celebration/"
+const CEL_VOICE_M := ["cel_yeehaw_m_1", "cel_yeehaw_m_2", "cel_yeehaw_m_3", "cel_whoo_m_1", "cel_whoo_m_2", "cel_whistle_1", "cel_whistle_2",
+	"cel_whistle_3", "cel_laugh_m_1", "cel_laugh_m_2", "cel_hat_clap_1"]
+const CEL_VOICE_F := ["cel_whoo_f_1", "cel_whoo_f_2", "cel_whoo_f_3", "cel_laugh_f_1", "cel_laugh_f_2", "cel_whistle_2", "cel_hat_clap_2"]
+const CEL_VOICE_KID := ["cel_kid_1", "cel_kid_2", "cel_whoo_f_3"]
+var cel_voices: int = 0
+var _cel_last_voice_ms: int = 0
+
+
+## Now and then one of them shouts, whistles or laughs, from where they stand; never two on the same instant.
+func _cel_voice(p: Person, dt: float) -> void:
+	p.cel_voice_t -= dt
+	if p.cel_voice_t > 0.0:
+		return
+	p.cel_voice_t = p.rng.randf_range(3.5, 11.0)
+	if Time.get_ticks_msec() - _cel_last_voice_ms < 450 or not p.folk.is_inside_tree():
+		p.cel_voice_t = p.rng.randf_range(0.5, 1.6)
+		return
+	var pool: Array = CEL_VOICE_KID if _is_child(p) else (CEL_VOICE_F if sex_of(p.id) == "f" else CEL_VOICE_M)
+	var path: String = CEL_VOICE_DIR + str(pool[p.rng.randi_range(0, pool.size() - 1)]) + ".ogg"
+	if not ResourceLoader.exists(path):
+		return
+	var sp: AudioStreamPlayer3D = p.folk.get_node_or_null("CelVoice") as AudioStreamPlayer3D
+	if sp == null:
+		sp = AudioStreamPlayer3D.new()
+		sp.name = "CelVoice"
+		sp.bus = "SFX"
+		sp.unit_size = 7.0
+		sp.max_distance = 60.0
+		sp.position = Vector3(0, 1.6, 0)
+		p.folk.add_child(sp)
+	sp.stream = load(path)
+	sp.volume_db = p.rng.randf_range(-8.0, -2.0)
+	sp.pitch_scale = p.rng.randf_range(0.93, 1.07)
+	sp.play()
+	_cel_last_voice_ms = Time.get_ticks_msec()
+	cel_voices += 1
 
 
 func _end_celebration_for(p: Person) -> void:
@@ -496,6 +674,9 @@ func _end_celebration_for(p: Person) -> void:
 	p.partner = ""
 	p.waypoints.clear()
 	p.timer = p.rng.randf_range(1.0, 4.0)
+	var anim: AnimationPlayer = p.folk.anim_player()
+	if anim != null:
+		anim.speed_scale = 1.0
 	p.folk.hold_clip("Observe")
 
 
@@ -506,14 +687,18 @@ func _tick_celebration(dt: float) -> void:
 	var t: float = _cel["t"]
 	if str(_cel["phase"]) == "cheer" and t >= float(_cel["cheer"]):
 		_cel["phase"] = "dance"
-		for p in people:
-			if p.state == "cel_cheer":
-				_start_dance(p)
-	elif str(_cel["phase"]) == "dance" and t >= float(_cel["cheer"]) + float(_cel["dance"]):
-		_cel = {}
+	elif str(_cel["phase"]) == "dance":
+		# people drift back to their day one by one (their own timers); the moment is over when the last has gone
+		var left: bool = false
 		for p in people:
 			if p.state in CEL_STATES:
-				_end_celebration_for(p)
+				left = true
+				break
+		if not left or t >= float(_cel["cheer"]) + float(_cel["dance"]) * 1.3 + CEL_GRACE * 2.0:
+			_cel = {}
+			for p in people:
+				if p.state in CEL_STATES:
+					_end_celebration_for(p)
 
 func _step_one(p: Person, dt: float, player: Vector3) -> void:
 	if p.folk.dead:

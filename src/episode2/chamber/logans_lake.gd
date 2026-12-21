@@ -1243,10 +1243,10 @@ func _ground_at(p: Vector3) -> float:
 	return g
 
 
-## What a hoof stands on: the bank path, or past its edge the drawn lake bed (under the water where the horse wades in).
+## What a hoof stands on: the drawn terrain from the path's edge to the water (the bank, then the lake bed where the horse wades in).
 func _hoof_ground(p: Vector3) -> float:
 	if p.x > -2.0:
-		return minf(Ep2LakeLandform.drawn_height(p.x, p.z), path_height(p.z))
+		return Ep2LakeLandform.drawn_height(p.x, p.z)
 	return _ground_at(p)
 
 
@@ -1387,6 +1387,10 @@ func can_mount_horse() -> bool:
 	return Vector2(_player_pos.x - _horse.position.x, _player_pos.z - _horse.position.z).length() < HORSE_REACH
 
 
+func _on_horseback() -> bool:
+	return _riding
+
+
 func _mount() -> void:
 	_riding = true
 	_horse_state = "ridden"
@@ -1403,6 +1407,8 @@ func _mount() -> void:
 		_mount_to = Vector3(_horse.position.x, 0, _horse.position.z)
 	# J12: he whistles for it; a horse with its head down at the water lifts it first (it hears him), then does the rest
 	MountWhistle.play(self)
+	if after_day88:
+		Ep2DrawMusic.begin_auction_ride(self)
 	if _horse_neck != null and _horse_neck.weight > 0.05:
 		_mount_next = _mount_phase
 		_mount_phase = "heed"
