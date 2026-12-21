@@ -33,7 +33,7 @@ tb.CAST = [
     {"id": "bidder", "ref": "", "file": "auction_guest_bidder.glb", "h": 1.76, "clips": {"Idle": 251, "Talk": 56, "Bid": 306, "Cheer": 298}},
     {"id": "lady", "ref": "", "file": "auction_guest_lady.glb", "h": 1.64, "clips": {"Idle": 252, "Talk": 309, "Bid": 306, "Cheer": 303}},
     {"id": "youth", "ref": "", "file": "auction_guest_youth.glb", "h": 1.80, "clips": {"Idle": 253, "Talk": 313, "Bid": 306, "Cheer": 59}},
-    {"id": "matron", "ref": "", "file": "auction_guest_matron.glb", "h": 1.60, "clips": {"Idle": 254, "Talk": 310, "Bid": 306, "Cheer": 301}},
+    {"id": "matron", "ref": "", "file": "auction_guest_matron.glb", "h": 1.60, "clips": {"Idle": 251, "Talk": 310, "Bid": 306, "Cheer": 301}},
     {"id": "elder", "ref": "", "file": "auction_guest_elder.glb", "h": 1.66, "clips": {"Idle": 599, "Talk": 314, "Bid": 306, "Cheer": 298}},
 ]
 

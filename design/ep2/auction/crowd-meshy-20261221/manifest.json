@@ -138,7 +138,13 @@
       "pbr_grafted": true,
       "armature_scale_baked": 0.009999999776482582,
       "walk_speed": 0.0,
-      "bytes": 1945220
+      "bytes": 2011916,
+      "reidle": [
+        {
+          "action": 251,
+          "anim_task": "01a2977a-5fee-7784-99e6-b1da505da95d"
+        }
+      ]
     },
     "elder": {
       "file": "auction_guest_elder.glb",

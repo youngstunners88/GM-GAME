@@ -522,8 +522,8 @@ func _test_reserve(town: GoldTownChamber, sp: Node) -> void:
 	check("the prompt goes when he walks away", town._hud == null or town._hud._search.text == "")
 
 
-## The auction hall's MPFB2 clappers (crowd_extras.gd, same arm IK as the pushers): in a hall turned like the road's (not along +z), each
-## hand's clap target is on ITS OWN side of him - before 2026-11-25 the targets came from his local rotation.y and crossed his arms.
+## The auction hall's clappers: an arm-IK clapper's hands land on their own sides in a hall turned like the road's (not along +z);
+## a Meshy guest cheers with its own Cheer clip.
 func _test_auction_clap() -> void:
 	var hall := Node3D.new()
 	hall.name = "HallStub"
@@ -535,8 +535,13 @@ func _test_auction_clap() -> void:
 	crowd.set_process(false)
 	var folk_s = load("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 	var clappers: int = 0
+	var cheerers: int = 0
 	var wrong: int = 0
 	for e in crowd.extras:
+		if e.meshy and e.on_swell == "clap":
+			if e.folk.play_clip("Cheer"):
+				cheerers += 1
+			continue
 		if e.ik.is_empty():
 			continue
 		clappers += 1
@@ -547,6 +552,6 @@ func _test_auction_clap() -> void:
 			var d: Vector3 = (e.ik["Left"] as Ep2ArmIK).target_world - (e.ik["Right"] as Ep2ArmIK).target_world
 			if d.dot(folk_s.across(e.folk)) <= 0.0:
 				wrong += 1
-	check("the auction's clappers clap with each hand on its own side, in a hall turned to the road (%d clappers)" % clappers,
-		clappers >= 3 and wrong == 0, "%d wrong of %d" % [wrong, clappers * 12])
+	check("the auction's clappers clap with each hand on its own side, in a hall turned to the road (%d IK clappers, %d cheering guests)" % [clappers, cheerers],
+		clappers + cheerers >= 3 and wrong == 0, "%d wrong of %d" % [wrong, clappers * 12])
 	hall.free()
