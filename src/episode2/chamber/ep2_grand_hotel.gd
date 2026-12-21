@@ -9,7 +9,7 @@ const PEOPLE := "res://src/episode2/extras/people/"
 const ROOM_BTC := 2
 ## Shared with the dedicated --hotel-refit geometry. 14 going treads, then the 15th riser to the landing.
 const REFIT_GLB := "res://src/episode2/extras/town/grand_hotel_refit.glb"
-const POSTER_ART := "res://src/episode2/extras/town/grand_hotel_lexy.svg"
+const POSTER_ART := "res://src/episode2/extras/town/grand_hotel_lexy.jpg"
 const FLOOR_UP := 3.6
 const STAIR_AT := Vector3(2.95, 0.0, -1.10)
 const STAIR_X := Vector2(2.10, 3.86)
@@ -267,7 +267,7 @@ func _hang_lexy() -> void:
 	poster.name = "LexyRates"
 	poster.position = Vector3(0.91, 1.88, -8.805)
 	var page := QuadMesh.new()
-	page.size = Vector2(1.33, 1.63)
+	page.size = Vector2(1.63 * 2.0 / 3.0, 1.63)
 	poster.mesh = page
 	var paper := StandardMaterial3D.new()
 	paper.albedo_texture = load(POSTER_ART) as Texture2D
@@ -275,23 +275,6 @@ func _hang_lexy() -> void:
 	poster.material_override = paper
 	poster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(poster)
-	_poster_line(poster, "THE GRAND HOTEL", 0.659, 36)
-	_poster_line(poster, "LEXY", 0.524, 93)
-	_poster_line(poster, "PARLOUR COMPANY", -0.275, 34)
-	_poster_line(poster, "%s BTC  ·  ROOM 1" % str(Ep2ArmoryState.COMPANY_BTC), -0.383, 44)
-	_poster_line(poster, "OVERNIGHT ADMISSION", -0.520, 32)
-	_poster_line(poster, "%d BTC  ·  ASK AT THE DESK" % ROOM_BTC, -0.631, 35)
-
-
-func _poster_line(poster: Node3D, words: String, y: float, size: int) -> void:
-	var label := Label3D.new()
-	label.text = words
-	label.position = Vector3(0, y, 0.003)
-	label.font_size = size
-	label.pixel_size = 0.00158
-	label.modulate = Color(0.21, 0.105, 0.084)
-	label.outline_size = 0
-	poster.add_child(label)
 
 
 func _window_steps() -> void:
