@@ -1,7 +1,7 @@
 class_name Ep2BullHero
 extends Node
 
-const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
+const RIFLE_MODEL := "res://src/episode2/assets/inferno_gm_winchester.glb"
 const RIFLE_FALLBACK := "res://src/episode2/assets/winchester_1886.glb"
 ## Rifle GLB: 1.2 m, muzzle +Z, centred (skill ep2-handoff-props). The fist holds it just below the receiver.
 const GRIP_ALONG := 0.10

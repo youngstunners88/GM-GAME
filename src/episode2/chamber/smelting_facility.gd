@@ -265,7 +265,7 @@ const MOLTEN_SURFACE_ENERGY := 1.3   # broad flowing gold keeps colour variation
 const ROCK_TEX := "res://src/episode2/assets/textures/tex_rock_wall.jpg"
 const GRAVEL_TEX := "res://src/episode2/assets/textures/tex_gravel.jpg"
 const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
-const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
+const RIFLE_MODEL := "res://src/episode2/assets/inferno_gm_winchester.glb"
 const CRUCIBLE_MODEL := "res://src/episode2/assets/crucible.glb"
 const INGOT_RACK_MODEL := "res://src/episode2/assets/ingot_rack.glb"
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
@@ -2171,12 +2171,31 @@ func _animate_bull(delta: float) -> void:
 	_follow_player_in_fps(delta)
 	if _bull_blocker_i >= 0 and _bull_blocker_i < _blockers.size():
 		_blockers[_bull_blocker_i] = [Vector2(_bull.position.x, _bull.position.z), 1.5]
+	_update_bull_solids()
 	_bull.step(delta)
 	if _cigar_tip:
 		var pp: float = fmod(_anim_t + 4.5, 9.0)
 		var puff: float = _smooth(pp / 0.6) - _smooth((pp - 1.4) / 0.9)
 		(_cigar_tip.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.42, 0.1).lerp(Color(1.0, 0.85, 0.45), puff)
 		_cigar_tip.scale = Vector3.ONE * (1.0 + 0.6 * puff)
+
+
+## His solids, every frame including the scripted show: the room's blockers (his seat crate once he is off it) and Lil Blunt.
+func _update_bull_solids() -> void:
+	if _bull == null:
+		return
+	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
+	var bp := Vector2(_bull.position.x, _bull.position.z)
+	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
+		_off_seat = true
+	if _off_seat:
+		_bull.obstacles = _blockers
+		return
+	var others: Array = []
+	for i in _blockers.size():
+		if i != _seat_blocker_i:
+			others.append(_blockers[i])
+	_bull.obstacles = others
 
 
 func _follow_player_in_fps(_delta: float) -> void:
@@ -2187,20 +2206,10 @@ func _follow_player_in_fps(_delta: float) -> void:
 		return
 	var spot: Vector3 = companion_spot()
 	var d: float = Vector2(_bull.position.x - spot.x, _bull.position.z - spot.z).length()
-	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
 	var bp := Vector2(_bull.position.x, _bull.position.z)
-	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
-		_off_seat = true
-	if _off_seat:
-		_bull.obstacles = _blockers        # beside the crate or anywhere else: it is solid, he walks ROUND it
-	else:
+	if not _off_seat:
 		# Standing ON the crate's footprint (he only just got up off it): leave it the way he faces, away from its middle,
 		# never backward through it.
-		var others: Array = []
-		for i in _blockers.size():
-			if i != _seat_blocker_i:
-				others.append(_blockers[i])
-		_bull.obstacles = others
 		if _beat == Beat.EXIT and _hold <= 0.0:
 			var away: Vector2 = (bp - SEAT_CENTRE)
 			away = away.normalized() if away.length() > 0.05 else Vector2(0.0, -1.0)
