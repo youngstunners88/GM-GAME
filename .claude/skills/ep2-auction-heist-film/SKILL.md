@@ -63,6 +63,5 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   back to the MPFB figures only when a file is missing. The aftermath cowers them too (`Ep2HeistAftermath._guests()`).
 
 ## Open
-- Renegade's wound line and Jack's "Drive!" have no recorded take until
-  `node scripts/generate-town-audio.mjs --generate --speakers renegade,jack_hammer` runs with a working ElevenLabs key.
+- Lines added to `assets/town-audio.json` must go in `lines`, not `lines_pending_rerecord`: the generator only records `lines`.
 - The chase ends at the platform: what happens at the train (boarding, the train pulling out) is the next piece.

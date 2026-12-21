@@ -4137,5 +4137,29 @@
     "model_id": "eleven_v4",
     "seconds": 1.771792,
     "start_seconds": 0
+  },
+  "auction_heist_wound": {
+    "source_hash": "0b6dd06e79d3773d020321e4275e119249e015c4ad45d10a5b279dcd7ad4368c",
+    "processing_version": 2,
+    "sha256": "ca212806112041028f3c328f7f0bf6b4f0c600cc55c184eb13f31c96e3e7c9e1",
+    "bytes": 40594,
+    "text": "They shot up my hall and took the week's pot - and they're stealing the royal carriages out front! Somebody stop them!",
+    "speaker": "renegade",
+    "voice_id": "X0KF3ROqwE8cLCsWuhs6",
+    "model_id": "eleven_v4",
+    "seconds": 7.605,
+    "start_seconds": 0
+  },
+  "auction_heist_drive": {
+    "source_hash": "ba45602e26bbe443e6defd8c7726c8bc61725393027065cf8eb29d8b82dd7802",
+    "processing_version": 2,
+    "sha256": "f69f9a5058695c8e401e2dd93523408a92bce99ec63d0a25182ea11d87c971aa",
+    "bytes": 7889,
+    "text": "Drive!",
+    "speaker": "jack_hammer",
+    "voice_id": "N2lVS1w4EtoT3dr4eOWO",
+    "model_id": "eleven_v4",
+    "seconds": 1.058333,
+    "start_seconds": 0
   }
 }
