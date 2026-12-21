@@ -7,13 +7,16 @@ const AUDIO := "res://src/episode2/extras/audio/town/"
 const PEOPLE := "res://src/episode2/extras/people/"
 ## The price of a night (BTC) - Q-J4 default.
 const ROOM_BTC := 2
+const HOST_BTC := 1
+const ALL_HOSTS := 3
+const HOST_NAMES := ["Garnet", "Peacock", "Violet"]
 ## Shared with the dedicated --hotel-refit geometry. 14 going treads, then the 15th riser to the landing.
 const REFIT_GLB := "res://src/episode2/extras/town/grand_hotel_refit.glb"
 const POSTER_ART := "res://src/episode2/extras/town/grand_hotel_lexy.svg"
 const FLOOR_UP := 3.6
-const STAIR_AT := Vector3(2.95, 0.0, -1.10)
+const STAIR_AT := Vector3(2.95, 0.0, -1.25)
 const STAIR_X := Vector2(2.10, 3.86)
-const STAIR_Z := Vector2(-4.85, STAIR_AT.z)
+const STAIR_Z := Vector2(-4.64, STAIR_AT.z)
 const STAIR_RISERS := 15
 const STAIR_GOING := (STAIR_Z.y - STAIR_Z.x) / float(STAIR_RISERS - 1)
 const WELL_FRONT_Z := -2.24
@@ -107,6 +110,7 @@ var clerk: Ep2TownFolk = null
 var door_b: Node3D = null
 var door_a: Node3D = null
 ## Nights paid and not yet slept (a night is ROOM_BTC); the room's door stands open while one is paid or he is inside.
+var invited: Array[int] = []
 var nights_paid: int = 0
 var nights_slept: int = 0
 var calls_made: int = 0
@@ -132,7 +136,7 @@ var _audio: AudioStreamPlayer3D = null
 var _bell: AudioStreamPlayer3D = null
 var _desk_voice: AudioStreamPlayer3D = null
 var _door_voice: AudioStreamPlayer3D = null
-var _up_called: bool = false                      # the upstairs line was said this visit to the upper floor
+var _up_called: Array[int] = []  # each host gets one call per visit
 ## Ids of the spoken lines played so far, oldest first (tests and captures read it).
 var lines_said: Array = []
 ## Scarlett and Daisy ([{folk, name, voice}]), the armory state the deal is written to (set by the town), their queued lines.
@@ -184,6 +188,17 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 			var mat: Material = mesh_node.mesh.surface_get_material(i)
 			if mat != null and mat.resource_name == "Planks":
 				mesh_node.set_surface_override_material(i, planks)
+	if not h._old_stairs:
+		h._runners()
+		for x in [DOOR_A_X, DOOR_B_X]:
+			var plaque := Label3D.new()
+			plaque.text = "1  PARLOUR" if x == DOOR_A_X else "2  GUEST ROOM"
+			plaque.position = Vector3(x, FLOOR_UP + 2.365, -5.872)
+			plaque.font_size = 62
+			plaque.pixel_size = 0.00165
+			plaque.outline_size = 0
+			plaque.modulate = Color("301a12")
+			h.add_child(plaque)
 	h._hang_lexy()
 	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
 	if door_src != null:
@@ -294,6 +309,30 @@ func _poster_line(poster: Node3D, words: String, y: float, size: int) -> void:
 	poster.add_child(label)
 
 
+func _runners() -> void:
+	# Continue the stair carpet across the landing and along the gallery.
+	var velvet := StandardMaterial3D.new()
+	velvet.albedo_color = Color("782236")
+	var braid := StandardMaterial3D.new()
+	braid.albedo_color = Color("d5aa59")
+	for strip in [Rect2(-2.4, -5.87, 5.82, 0.96), Rect2(-0.48, -4.91, 0.96, 3.04), Rect2(-3.42, -1.87, 6.84, 0.84)]:
+		var center: Vector2 = strip.get_center()
+		var horizontal: bool = strip.size.x > strip.size.y
+		for side in [0, -1, 1]:
+			var panel := MeshInstance3D.new()
+			var cloth := PlaneMesh.new()
+			cloth.size = strip.size
+			panel.position = Vector3(center.x, FLOOR_UP + 0.009, center.y)
+			if side != 0:
+				var width: float = minf(strip.size.x, strip.size.y)
+				var offset: float = side * (width * 0.5 - 0.045)
+				cloth.size = Vector2(strip.size.x, 0.025) if horizontal else Vector2(0.025, strip.size.y)
+				panel.position += Vector3(0, 0.004, offset) if horizontal else Vector3(offset, 0.004, 0)
+			panel.mesh = cloth
+			panel.material_override = velvet if side == 0 else braid
+			add_child(panel)
+
+
 func _window_steps() -> void:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color(0.42, 0.13, 0.10)
@@ -356,6 +395,8 @@ func world_of(local: Vector3) -> Vector3:
 ## On the stair's strip (either storey): x between the gallery side and the outer wall, z between the first tread and the landing.
 func on_stair(world: Vector3) -> bool:
 	var l: Vector3 = _inv * world
+	if level == 1 and l.z > _well_front:
+		return false  # solid gallery above the low treads
 	return l.x > _stair_x and l.x < IW and l.z < _stair_span.y and l.z > _stair_span.x
 
 
@@ -395,9 +436,6 @@ func upstairs() -> bool:
 
 ## Push a body of radius r out of the upper storey's walls and furniture (the town's ground walls do not reach up here).
 func collide_up(p: Vector3, r: float = 0.3) -> Vector3:
-	# Coming downstairs, keep the climber on the flight through the lowest treads as well.
-	if on_stair(p) and local_of(p).z > _well_front:
-		return collide_ground(p, r)
 	var walls: Array = _upper_walls.duplicate()
 	if _door_open < 0.6:
 		walls.append(_seg(Vector2(DOOR_B_X - DOOR_HALF, PARTITION_Z), Vector2(DOOR_B_X + DOOR_HALF, PARTITION_Z)))
@@ -692,7 +730,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
 	if not (level == 1 and inside(player)):
-		_up_called = false
+		_up_called.clear()
 	for wm in women:
 		var f: Ep2TownFolk = wm.folk
 		var win: Vector3 = _xf * Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.0)
@@ -713,8 +751,10 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
 		var may_call: bool = not story_busy and _any_call <= 0.0 and _call_voice_left <= 0.0
 		var parlour_near: bool = up_here and Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length() < PARLOUR_HELLO_R
-		if up_here and not parlour_near and not _up_called and may_call:
-			_up_called = true
+		if (up_here and not parlour_near and l.z > PARTITION_Z and may_call
+				and _say_t <= 0.0 and _say_queue.is_empty()
+				and not invited.has(wm.window) and not _up_called.has(wm.window)):
+			_up_called.append(wm.window)
 			_any_call = ANY_CALL_GAP
 			f.gesture("Greet")
 			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
@@ -810,12 +850,61 @@ func at_bed(player: Vector3) -> bool:
 	return level == 1 and (_inv * player).distance_to(BED_SPOT) < 1.25
 
 
+func _host_choice(player: Vector3) -> int:
+	var l := local_of(player)
+	if level != 1 or not inside(player) or on_stair(player):
+		return -1
+	for wm in women:
+		var i := int(wm.window)
+		if Vector2(l.x - WINDOWS[i], l.z - CAST_Z).length() < 1.4:
+			return i
+	if women.size() == ALL_HOSTS and Vector2(l.x, l.z + 2.85).length() < 1.0:
+		return ALL_HOSTS
+	return -1
+
+
+func guest_names() -> String:
+	if invited.size() == ALL_HOSTS:
+		return "all three"
+	var names := PackedStringArray()
+	for i in invited:
+		names.append(HOST_NAMES[i])
+	return " & ".join(names)
+
+
+func try_invite(player: Vector3) -> String:
+	var choice := _host_choice(player)
+	if choice < 0:
+		return ""
+	if nights_paid == 0:
+		return "Book Room 2 downstairs first"
+	if invited.has(choice) or invited.size() == ALL_HOSTS:
+		return "Spend the night with %s in Room 2" % guest_names()
+	if invited.is_empty() and not GameManager.purse_spend("btc", HOST_BTC):
+		return "You need %d BTC for company tonight" % HOST_BTC
+	for wm in women:
+		if (choice == ALL_HOSTS or choice == wm.window) and not invited.has(wm.window):
+			invited.append(wm.window)
+			wm.folk.gesture("Greet")
+	return "Tonight with %s • Room 2 • %d BTC total" % [guest_names(), HOST_BTC]
+
+
 ## The prompt for where he stands ("" when there is nothing to do here).
 func prompt(player: Vector3) -> String:
 	if at_desk(player):
-		return "Room 2 is yours - upstairs" if nights_paid > 0 else "Take a room - %d BTC a night [E]" % ROOM_BTC
+		return "Room 2 is yours - upstairs" if nights_paid > 0 else "Book Room 2 • %d BTC a night [E]" % ROOM_BTC
 	if at_bed(player) and nights_paid > 0:
-		return "Sleep the night [E]"
+		return "Sleep the night [E]" if invited.is_empty() else "Spend the night with %s [E]" % guest_names()
+	var choice := _host_choice(player)
+	if choice >= 0:
+		if nights_paid == 0:
+			return "Book Room 2 at the desk downstairs first"
+		if invited.has(choice) or invited.size() == ALL_HOSTS:
+			return "Tonight with %s • Use the bed in Room 2" % guest_names()
+		var who: String = "all three" if choice == ALL_HOSTS else HOST_NAMES[choice]
+		return "Invite %s • %s [E]" % [who, "%d BTC tonight" % HOST_BTC if invited.is_empty() else "included"]
+	if level == 1 and inside(player) and not on_stair(player) and local_of(player).z > -5.15 and invited.is_empty():
+		return "Approach one host or invite all three from the gallery" if nights_paid > 0 else "Book Room 2 downstairs for company"
 	if at_parlour(player) and armory != null and not armory.company_deal:
 		return "Scarlett & Daisy's company till dawn - 0.5 BTC [E]"
 	return ""
@@ -847,8 +936,14 @@ func try_rent(player: Vector3) -> String:
 func try_sleep(player: Vector3) -> bool:
 	if not at_bed(player) or nights_paid <= 0:
 		return false
+	if not invited.is_empty() and _audio != null and ResourceLoader.exists(AUDIO + "hotel_kiss.ogg"):
+		_audio.position = BED_SPOT + Vector3.UP
+		_audio.stream = load(AUDIO + "hotel_kiss.ogg")
+		_hold_street_dialogue(_audio.stream.get_length())
+		_audio.play()
 	nights_paid -= 1
 	nights_slept += 1
+	invited.clear()
 	return true
 
 

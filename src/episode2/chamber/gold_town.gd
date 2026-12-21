@@ -3358,6 +3358,11 @@ func _hotel_try() -> bool:
 			return true
 		"already":
 			return true
+	var invitation := _hotel.try_invite(_player_pos)
+	if invitation != "":
+		if _hud != null:
+			_hud.toast(invitation, 2.4)
+		return true
 	match _hotel.try_company(_player_pos, _armory_visited):
 		"paid":
 			_hotel_company_night()
@@ -3368,8 +3373,9 @@ func _hotel_try() -> bool:
 			return true
 		"done":
 			return true
+	var guests := _hotel.guest_names()
 	if _hotel.try_sleep(_player_pos):
-		_hotel_rest()
+		_hotel_rest(guests)
 		return true
 	return false
 
@@ -3392,7 +3398,7 @@ func _on_company_revealed(rounds: int) -> void:
 		_hud.toast("+%d ROUNDS - THE GRAND HOTEL GIRLS' FAVOUR" % rounds, 3.0)
 
 ## A night in the Grand Hotel (Q-J4 default): a full heal and a save, at once - no fade and no wait.
-func _hotel_rest() -> void:
+func _hotel_rest(guests: String) -> void:
 	GameManager.heal(GameManager.max_health)
 	var saved: bool = false
 	var n: Node = self
@@ -3406,7 +3412,8 @@ func _hotel_rest() -> void:
 	if not saved:
 		saved = GameManager.save_session()
 	if _hud != null:
-		_hud.toast("A GOOD NIGHT'S SLEEP - HEALTH FULL" + (", GAME SAVED" if saved else ""), 2.6)
+		var morning := "A GOOD NIGHT'S SLEEP" if guests.is_empty() else "DAWN IN ROOM 2 WITH " + guests.to_upper()
+		_hud.toast(morning + " - HEALTH FULL" + (", GAME SAVED" if saved else ""), 2.6)
 
 func _climbing() -> bool:
 	return _ladder != null and _ladder.busy()

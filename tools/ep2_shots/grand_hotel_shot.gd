@@ -79,10 +79,10 @@ func _ready() -> void:
 		await shot("01_welcome", Vector3(-0.50, 0.44, 1.75), Vector3(0.95, 1.92, 0.32), 0.16)
 		await shot("02_stairs_from_lobby", Vector3(0.1, 0, -0.36), Vector3(2.63, 1.57, -3.15))
 		await shot("03_lexy_by_the_desk", Vector3(0.78, 0, -6.86), Vector3(0.91, 1.83, -8.80))
-		await shot("04_both_rooms_from_landing", Vector3(2.96, Ep2GrandHotel.FLOOR_UP, -4.88), Vector3(0.45, Ep2GrandHotel.FLOOR_UP + 1.14, -6.0))
+		await shot("04_both_rooms_from_landing", Vector3(0.48, Ep2GrandHotel.FLOOR_UP, -2.65), Vector3(0.48, Ep2GrandHotel.FLOOR_UP + 1.36, -6.0))
 		await shot("05_stairs_looking_down", Vector3(2.96, Ep2GrandHotel.FLOOR_UP, -5.35), Vector3(2.9, 0.57, -1.05))
 		await shot("06_window_cast_from_street", Vector3(-0.2, 0, 7.9), Vector3(0.0, Ep2GrandHotel.WINDOW_Y, 0.0))
-		await shot("07_window_cast_at_gallery", Vector3(0.0, Ep2GrandHotel.FLOOR_UP, -3.18), Vector3(0.0, Ep2GrandHotel.FLOOR_UP + 1.25, -0.38), 0.32)
+		await shot("07_window_cast_at_gallery", Vector3(0.0, Ep2GrandHotel.FLOOR_UP, -3.18), Vector3(0.0, Ep2GrandHotel.FLOOR_UP + 1.25, -0.38), 2.8)
 		print("GRAND_HOTEL_REFIT shots: ", out)
 		get_tree().quit()
 		return

@@ -369,6 +369,13 @@ func _walk_and_room() -> void:
 	check("he cannot step off the gallery into the stairwell", _loc().x < Ep2GrandHotel.STAIR_X.x - 0.25 and h.upstairs(), str(_loc()))
 	_walk(Vector3(0.6, 0.0, 1.0), 4.0)
 	check("the upstairs front wall holds him (no stepping out over the porch)", _loc().z < -0.3 and h.upstairs(), str(_loc()))
+	_walk(Vector3(0, 0, -1.42))
+	_walk(Vector3(2.95, 0, -1.42))
+	check("the right window is above the stairs and reachable on foot", _loc().x > 2.7 and h.upstairs() and absf(_loc().y - Ep2GrandHotel.FLOOR_UP) < 0.05, str(_loc()))
+	GameManager.token_purse["btc"] = 1
+	check("no booking, no invitation or charge", h.prompt(c._player_pos).contains("downstairs") and c._hotel_try() and h.invited.is_empty() and GameManager.purse_btc_balance() == 1.0)
+	_walk(Vector3(0, 0, -1.42))
+	_walk(Vector3(0, 0, -5.4))
 	# Room 2 before paying: shut
 	_walk(Vector3(2.95, 0.0, -5.6))
 	_walk(Vector3(2.95, 0.0, -7.2), 3.0)
@@ -385,14 +392,24 @@ func _walk_and_room() -> void:
 	_walk(Vector3(2.95, 0.0, -0.4))
 	_walk(Vector3(2.95, 0.0, -5.6), 10.0)
 	check("Room 2's door has swung open", h.door_b_open() > 0.95, "%.2f" % h.door_b_open())
+	_walk(Vector3(0, 0, -5.4))
+	_walk(Vector3(0, 0, -1.42))
+	GameManager.token_purse["btc"] = 0
+	check("insufficient BTC leaves the booking untouched", c._hotel_try() and h.invited.is_empty() and h.nights_paid == 1)
+	GameManager.token_purse["btc"] = 1
+	check("invite Peacock alone for 1 BTC", h.prompt(c._player_pos).contains("Peacock") and c._hotel_try() and h.guest_names() == "Peacock" and GameManager.purse_btc_balance() == 0.0)
+	_walk(Vector3(0, 0, -2.85))
+	check("extend the invite to all three for the same fee", h.prompt(c._player_pos).contains("all three") and c._hotel_try() and c._hotel_try() and h.invited.size() == 3 and GameManager.purse_btc_balance() == 0.0)
+	_walk(Vector3(0, 0, -5.4))
+	_walk(Vector3(2.95, 0, -5.4))
 	_walk(Vector3(2.95, 0.0, -6.45), 3.0)
 	_walk(Vector3(1.45, 0.0, -6.45), 3.0)
 	_walk(Ep2GrandHotel.BED_SPOT, 3.0)
 	check("he walks into his room to the bed", _loc().z < Ep2GrandHotel.PARTITION_Z - 0.5 and h.at_bed(c._player_pos), str(_loc()))
 	GameManager.player_health = 1
-	check("at the bed he is offered the night's sleep", h.prompt(c._player_pos).begins_with("Sleep"), h.prompt(c._player_pos))
+	check("at the bed he is offered the night's sleep", h.prompt(c._player_pos).contains("all three"), h.prompt(c._player_pos))
 	var slept: bool = c._hotel_try()
-	check("[E] sleeps the night: health full, the night used, at once (no fade, he keeps control)", slept and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0 and c.has_player_control(),
+	check("[E] sleeps the night: health full, the night used, at once (no fade, he keeps control)", slept and h.invited.is_empty() and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0 and c.has_player_control(),
 		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
 	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
 	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
