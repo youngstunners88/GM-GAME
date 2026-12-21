@@ -1389,6 +1389,13 @@ jobs:
             cp film/ep2_heist_film.ogv web/game/ep2_heist_film.ogv
             echo "✓ ep2_heist_film.ogv = $(stat -c%s web/game/ep2_heist_film.ogv) bytes, next to the game"
           fi
+          # The Smoke Lounge's HD brand video ships as plain files next to the game (index.pck has no room); the lounge
+          # fetches one when it opens (src/level/lounge_video_hd.gd). film/ is .gdignore'd: never imported or packed.
+          for f in smoke_lounge_hd.ogv smoke_lounge_hd720.ogv; do
+            [ -f "film/$f" ] || { echo "::error::film/$f missing (Smoke Lounge HD video)"; exit 1; }
+            cp "film/$f" "web/game/$f"
+            echo "✓ $f = $(stat -c%s "web/game/$f") bytes, next to the game"
+          done
           # head_include proved unreliable (the 4a920fa export shipped WITHOUT
           # the tag — PR #5 review finding #1, confirmed empirically). Inject
           # deterministically: place the script tag right before </head> if the
@@ -1481,6 +1488,7 @@ jobs:
           git reset -q -- web/game/index.pck || true
           git reset -q -- web/game/ep2_extras.pck || true   # build artifact too (streamed Episode 2 extras)
           git reset -q -- web/game/ep2_heist_film.ogv || true   # a copy of film/ep2_heist_film.ogv (C12), already in the tree
+          git reset -q -- web/game/smoke_lounge_hd.ogv web/game/smoke_lounge_hd720.ogv || true   # copies of film/, already in the tree
           if ! git diff --cached --quiet; then
             git commit -m "build: export Godot 4.3 game to web (automated CI)"
             # Rebase-and-push with RETRIES.

@@ -68,8 +68,43 @@ func _ready() -> void:
 
 	realm.queue_free()
 	await get_tree().process_frame
+	await _check_hd_swap()
 	print("S11_LOUNGE_VIDEO: %s" % ("ALL PASS" if _fail == 0 else "%d FAILURE(S)" % _fail))
 	get_tree().quit(_fail)
+
+## 6. The streamed HD file replaces the packed clip with a crossfade, keeps the COVER rect, and stays muted + looping.
+func _check_hd_swap() -> void:
+	var packed: VideoStream = load(VIDEO_PATH)
+	_check("packed fallback clip stays small (<= 6.5 MB) to fit index.pck",
+		packed != null and FileAccess.get_file_as_bytes(VIDEO_PATH).size() <= 6815744,
+		"packed clip too big for the index.pck budget")
+	var dev: String = ProjectSettings.globalize_path("res://").path_join("film")
+	for f in [LoungeVideoHD.FILE_1080, LoungeVideoHD.FILE_720]:
+		_check("HD source %s exists beside the project (CI copies it next to the game)" % f,
+			FileAccess.file_exists(dev.path_join(f)), "missing film/%s" % f)
+	LoungeVideoHD.force_path = dev.path_join(LoungeVideoHD.FILE_1080)
+	var realm: Node = LOUNGE.instantiate()
+	add_child(realm)
+	for _i in range(4):
+		await get_tree().process_frame
+	await get_tree().create_timer(0.9).timeout
+	var vids: Array = []
+	_collect(realm, vids)
+	var hd: VideoStreamPlayer = null
+	for v in vids:
+		if (v as VideoStreamPlayer).name == "BrandVideoHD":
+			hd = v
+	_check("HD clip swapped in and the packed player was freed",
+		hd != null and vids.size() == 1, "players=%d hd=%s" % [vids.size(), str(hd != null)])
+	if hd != null:
+		var vp: Vector2 = realm.get_viewport().get_visible_rect().size
+		_check("HD clip covers the screen, fully faded in, muted and looping",
+			hd.size.x >= vp.x - 0.5 and hd.size.y >= vp.y - 0.5 and hd.modulate.a >= 0.99 \
+				and hd.volume_db <= -40.0 and hd.loop and (hd.stream as VideoStreamTheora).file == LoungeVideoHD.force_path,
+			"size=%s a=%.2f vol=%.1f" % [str(hd.size), hd.modulate.a, hd.volume_db])
+	LoungeVideoHD.force_path = ""
+	realm.queue_free()
+	await get_tree().process_frame
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
 	if ok:
