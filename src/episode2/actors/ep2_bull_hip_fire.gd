@@ -117,8 +117,8 @@ func _process_modification() -> void:
 		var fore_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.12 * h + left * 0.10 * h
 		grip = fore_at - axis * ((FORE_GRIP.z - WRIST_GRIP.z) * s)
 	else:
-		var carry_axis: Vector3 = (fwd * 0.88 + left * 0.28 + up * 0.20).normalized()    # low ready: muzzle forward and a touch up, stock at his hip
-		var carry_grip: Vector3 = rsh - up * 0.62 * h + fwd * 0.30 * h + left * 0.12 * h
+		var carry_axis: Vector3 = (fwd * 0.18 + left * 0.46 + up * 0.87).normalized()
+		var carry_grip: Vector3 = rsh - up * 0.66 * h + fwd * 0.34 * h + left * 0.16 * h
 		var w: float = clampf(weight, 0.0, 1.0)
 		axis = carry_axis.slerp(aim_dir, w).normalized()
 		var butt_aim: Vector3 = rsh + fwd * 0.10 * h + left * 0.07 * h - up * 0.07 * h
