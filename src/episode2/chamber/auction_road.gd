@@ -917,7 +917,6 @@ func _remount() -> void:
 	eye_height = MOUNTED_EYE
 	_horse.visible = true
 	_place_horse(_player_pos, _look_yaw)
-	_caption("LIL BLUNT: Come on, girl - after them!", 2.4)
 	_hud.objective = "Chase Jack Hammer's carriages to the train!"
 
 
