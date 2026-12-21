@@ -122,7 +122,8 @@ func _test_authored_route_never_under_porch() -> void:
 	f.use_height = true
 	f.ground_fn = func(p: Vector3) -> float: return 0.44 if p.z < 2.6 else 0.0     # a porch deck, then the street
 	f.place(Vector3(0.0, 0.0, 0.0))
-	check("an authored point on the deck is raised onto the boards", is_equal_approx(f.floor_y(), 0.44), "%.3f" % f.floor_y())
+	f.step(1.0 / 30.0)
+	check("an authored point on the deck is raised onto the boards on his first step", is_equal_approx(f.floor_y(), 0.44), "%.3f" % f.floor_y())
 	f.walk_to(Vector3(0.0, 0.0, 5.0), 1.4)
 	var worst: float = 0.0
 	for i in 150:

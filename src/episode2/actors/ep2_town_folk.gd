@@ -323,9 +323,10 @@ func stop() -> void:
 	_path = []
 
 
-## Put him at `p` at once (with its height when `use_height` is on: the Armory gallery is 3.8 m up).
+## Put him at `p` at once (with its exact height when `use_height` is on, so a restore lands where it was saved; his next step
+## lifts him onto the floor if `p` is under it).
 func place(p: Vector3) -> void:
-	_floor_y = _not_under_floor(p) if use_height else (float(ground_fn.call(p)) if ground_fn.is_valid() else 0.0)
+	_floor_y = p.y if use_height else (float(ground_fn.call(p)) if ground_fn.is_valid() else 0.0)
 	position = Vector3(p.x, _floor_y, p.z)
 	_walking = false
 	_path = []
