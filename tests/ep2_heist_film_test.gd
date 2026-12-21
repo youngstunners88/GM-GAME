@@ -34,6 +34,12 @@ func _file() -> void:
 		size > 2000000 and size <= 12 * 1024 * 1024, "%d bytes" % size)
 	check("the film runs its full length (~65 s)", absf(Ep2HeistFilm.SECONDS - 65.1) < 0.5, str(Ep2HeistFilm.SECONDS))
 	check("headless gates never wait on the film", Ep2HeistFilm.path() == "")
+	check("Hammer's Men, the film's song, is in the pack", ResourceLoader.exists(AuctionRoadChamber.HEIST_SONG))
+	var vf := Ep2VideoFilm.new()
+	vf.song_video_offset = Ep2HeistFilm.SONG_AT
+	check("...and carries on from where the film's last frame leaves it (53.96 s into the song)",
+		absf(vf.song_position_for(Ep2HeistFilm.SECONDS) - 53.97) < 0.1, "%.2f s" % vf.song_position_for(Ep2HeistFilm.SECONDS))
+	vf.free()
 
 
 func _flow() -> void:
@@ -106,6 +112,35 @@ func _flow() -> void:
 	for i in 10:
 		road.step(DT)
 	check("then the hall goes to its aftermath", house.phase in ["after", "left"], house.phase)
+	var station: Vector3 = Ep2HeistGetaway.STATION
+	check("the train stands at the platform with steam up", getaway.train != null and getaway.train.visible
+		and getaway.train.find_child("Steam", true, false) != null)
+	var parked := true
+	for c in getaway.carriages:
+		parked = parked and (c.rig as Node3D).visible and (c.rig as Node3D).position.distance_to(station) < 45.0
+	check("the carriages pull up at the train (never vanish)", parked)
+	check("the front doors do not end the room while the gang runs", house.phase != "left", house.phase)
+	check("the chase is open: the ground along their track", road.chase_open()
+		and getaway.in_chase_lane(getaway.carriages[0].path.sample_baked(150.0)) and not getaway.in_chase_lane(Vector3(-150, 0, 150)))
+	var extras: Array = []
+	for n in house.get_children():
+		if "extras" in n:
+			extras = n.get("extras")
+	var meshy: int = extras.filter(func(e): return e.meshy).size()
+	check("the hall's five standing extras are the new Meshy guests", meshy == 5, "%d of %d" % [meshy, extras.size()])
+	road._hitched = true
+	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
+	road._player_pos = road.from_house(Vector3(-6.5, 0, -14.0))
+	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
+	check("outside, he can mount up at the rail", road._can_remount())
+	road.start_rig()
+	check("...and rides after them at a gallop", road.is_mounted() and not road.is_hitched() and road.walk_speed >= 10.0, str(road.walk_speed))
+	road._player_pos = road.from_house(station + Vector3(-10.0, 0, -6.0))
+	var ended: Array = [false]
+	road.chamber_cleared.connect(func(r: Dictionary) -> void: ended[0] = bool(r.get("chased_to_train", false)), CONNECT_ONE_SHOT)
+	for i in 5:
+		road.step(DT)
+	check("reaching the train ends the room on the chase", ended[0])
 	house.reset()
 	check("a reset clears Renegade's wounds", ren != null and Ep2BulletWounds.count(ren) == 0)
 	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)

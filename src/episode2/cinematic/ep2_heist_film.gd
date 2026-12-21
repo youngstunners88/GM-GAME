@@ -4,6 +4,8 @@ const FILE := "ep2_heist_film.ogv"
 const LOCAL := "/tmp/ep2_heist_film.ogv"
 const DEV_REL := "film/ep2_heist_film.ogv"        # the source copy beside the project (desktop / editor runs)
 const SECONDS := 65.1
+## Where "Hammer's Men" starts in the film (film seconds): measured by cross-correlating the song against the film's soundtrack.
+const SONG_AT := 11.13
 ## The film starts once he is this far past the hall's front wall (metres): his first step through the doors.
 const STEP_IN := 0.6
 ## How long the hall holds still for a film still downloading when he steps in, before the visit plays without it (seconds).

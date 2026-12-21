@@ -90,11 +90,11 @@ const AFTER_LINES := [
 const DOOR_LINE := "DOORMAN: Evening. License? ...Mike Dean's seal - you're good. Take a number inside, they're calling the week's lot."
 const BIDDERS := [["townsman_clerk", -3.0, 16.0], ["townsman_oldtimer", 3.4, 16.1], ["townsman_grandfather", -4.8, 19.6],
 	["townsman_bald_worker", 4.4, 19.5], ["townsman_rancher", -5.6, 15.9], ["townsman_youth", 5.6, 19.4]]
-const WATCHERS := [["townsman_oldtimer", -5.0, 11.2, 0.0], ["townsman_clerk", 4.6, 11.3, 0.0], ["townswoman_grandma", 9.4, 9.5, 0.9],
+const WATCHERS := [["townsman_oldtimer", -5.0, 11.2, 0.0], ["townsman_clerk", 4.6, 11.3, 0.0], ["auction_guest_lady", 9.4, 9.5, 0.9],
 	["townsman_grandfather", -10.2, 14.0, 1.35], ["townsman_bald_worker", 10.2, 15.5, 1.35]]
 const SERVERS := [
 	["townsgirl_bob", [Vector3(-2, 0, 4), Vector3(0, 0, 11), Vector3(-1.4, 0, 16.6), Vector3(-3.9, 0, 17.7), Vector3(-1.4, 0, 16.6), Vector3(0, 0, 11)], "Talk"],
-	["townswoman_grandma", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
+	["townsgirl_braided", [Vector3(5, 0, 8), Vector3(0.8, 0, 12.6), Vector3(1.9, 0, 18.0), Vector3(3.6, 0, 21.0), Vector3(7.4, 0, 22.6), Vector3(3.6, 0, 21.0),
 		Vector3(1.9, 0, 18.0), Vector3(0.8, 0, 12.6)], "Talk"],
 	["townswoman_lady", [Vector3(-7.4, 0, 23.0), Vector3(-9.3, 0, 23.7)], "Observe"],
 	["townswoman_dressmaker", [Vector3(-4.2, 0.12, 0.55), Vector3(4.2, 0.12, 0.55)], "Greet"],
@@ -1427,7 +1427,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 				if _gallop.stream != null: _gallop.play()
 				_set_phase("after")
 		"robbed":
-			if aftermath.getaway.gone:
+			if aftermath.getaway.left_yard:
 				_set_phase("after")
 		"after":
 			_side_door.rotation.y = lerpf(_side_door.rotation.y, -0.2, clampf(delta, 0.0, 1.0))
@@ -1447,7 +1447,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 						renegade.gesture("Cheer")
 						_react()
 						if grand != null: grand.shower()
-			if p.z < Z0 - 0.6 and _t > 1.0:
+			if p.z < Z0 - 0.6 and _t > 1.0 and not (aftermath != null and aftermath.staged):
 				_set_phase("left")
 	# the new rich crowd's ambient chatter runs on the hall's own clock after the scripted lines for the frame
 	if _chatter != null:

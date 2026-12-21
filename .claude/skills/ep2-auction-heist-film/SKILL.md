@@ -27,6 +27,21 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 - **Gang:** Jack, his driver, the crew and the three men who stood guard outside board the royal palace coach and the state
   coach (`_board_gang`). Two crew run out of the hall to the coach so the player sees them go.
 
+## The music: "Hammer's Men" carries on
+- The film's song is `extras/music/ep2_hammers_men.ogg` (the founder's `Hammer's Men.mp3`, cashmoney, 113 s). It starts
+  `Ep2HeistFilm.SONG_AT` = 11.13 s into the film (measured by cross-correlating the song against the film's soundtrack, r 0.6-0.87).
+- `_tick_film` sets `continue_track` + `song_video_offset` on the film, so `Ep2VideoFilm` resumes the song where the film's picture
+  stopped (53.96 s into the song at the end, earlier on a skip). `_heist_song_on` keeps the hall score from fading it out.
+
+## The chase to the train
+- The gang drives for a rail stop north-east of the hall (`Ep2HeistGetaway.STATION`, rail along X at `RAIL_Z`); the train stands
+  at the platform with steam up from the start, visible from the porch. Carriages stop there; they never vanish.
+- Pace on open ground follows him: 9.5 m/s when he is within 30 m, easing to 5 m/s when he is 110 m back.
+- After the film he walks out, mounts at the hitching rail (`Mount up [E]`, `CHASE_RIDE_SPEED` 10.5) and rides the lane
+  (`in_chase_lane`: 30 m either side of the palace track, 45 m round the station). Reaching the station (`at_train`, 30 m)
+  ends the room with `chased_to_train`. The front doors no longer end the session while the aftermath is staged.
+- Hall phase `robbed` -> `after` once both carriages are past the grounds (`left_yard`), so the after-lines play while he chases.
+
 ## The getaway (`Ep2HeistGetaway`)
 - Routes (house-local) go forward up the hall's east side and away north-east; no U-turns (lamp posts, tents and the porch).
 - Each fused carriage mesh has its wheels split into pivots at release (`_split`), and they turn by distance / radius.
@@ -42,6 +57,12 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 - Captures: `auction_house_shot.tscn -- out=<dir> aftermath` (the hall before, the film's first frame, Renegade's wounds,
   the crowd and band down, the stage, then the carriages leaving from the porch and the yard).
 
+## The hall's five standing extras
+- `crowd_extras.gd` loads `extras/people/auction_guest_{bidder,lady,youth,matron,elder}.glb` (Meshy, built by
+  `tools/meshy/auction_crowd_batch.py`, each with its own Idle/Talk/Bid/Cheer from the Meshy library on its own rig) and falls
+  back to the MPFB figures only when a file is missing. The aftermath cowers them too (`Ep2HeistAftermath._guests()`).
+
 ## Open
-- Renegade's wound line and Jack's "Drive!" have no recorded take yet (the ElevenLabs keys in this environment were refused);
-  they are silent until `node scripts/generate-town-audio.mjs --generate --speakers renegade,jack_hammer` runs with a working key.
+- Renegade's wound line and Jack's "Drive!" have no recorded take until
+  `node scripts/generate-town-audio.mjs --generate --speakers renegade,jack_hammer` runs with a working ElevenLabs key.
+- The chase ends at the platform: what happens at the train (boarding, the train pulling out) is the next piece.

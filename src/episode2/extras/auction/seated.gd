@@ -19,10 +19,10 @@ const CLEAR := 0.75                                  # seat and knees from anybo
 const TWIN := 3.05                                   # the same Tripo body never within 3 m of itself (the hall's twin rule)
 const BLOCK := Vector3(0.0, 0.0, 26.0)
 ## Who comes and sits (models only: the seat decides the place). Sunday best, the same townsfolk as the rest of the room.
-const POOL := ["townswoman_grandma", "townsman_clerk", "townswoman_lady", "townsman_oldtimer", "townsgirl_bob", "townsman_grandfather",
-	"townswoman_dressmaker", "townsman_rancher", "townsgirl_braided", "townsman_bald_worker", "townswoman_grandmother", "townsman_youth"]
+const POOL := ["auction_guest_bidder", "townsman_clerk", "townswoman_lady", "townsman_oldtimer", "townsgirl_bob", "townsman_grandfather",
+	"townswoman_dressmaker", "townsman_rancher", "townsgirl_braided", "townsman_bald_worker", "auction_guest_matron", "townsman_youth"]
 const HEIGHTS := {"townsgirl_bob": 1.62, "townsgirl_braided": 1.6, "townswoman_lady": 1.64, "townswoman_dressmaker": 1.62,
-	"townswoman_grandma": 1.58, "townswoman_grandmother": 1.6, "townsman_youth": 1.78, "townsman_grandfather": 1.72}
+	"auction_guest_bidder": 1.76, "auction_guest_matron": 1.6, "townsman_youth": 1.78, "townsman_grandfather": 1.72}
 ## Ways people walk that a sitter's knees must not reach (house-local): Jack's way in and out (extras/auction/heist.gd JACK_WAY / OUT_WAY).
 const KEEP_OFF := [[Vector3(-7.9, 0, 20.3), Vector3(-6.5, 0, 20.0)], [Vector3(-6.5, 0, 20.0), Vector3(-4.6, 0, 20.45)],
 	[Vector3(-4.6, 0, 20.45), Vector3(-3.6, 0, 22.3)], [Vector3(-6.95, 0, 23.55), Vector3(-9.8, 0, 25.45)]]

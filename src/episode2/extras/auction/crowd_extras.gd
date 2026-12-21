@@ -2,6 +2,10 @@ extends Node3D
 
 const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
 const FLOOR_Y := 0.12
+## The Meshy guest for each slot: rigged with its own clips (Idle, Talk, Bid, Cheer). The MPFB figure stands in when it is absent.
+const GUESTS := {"au_bidder": "auction_guest_bidder", "au_lady": "auction_guest_lady", "au_youth": "auction_guest_youth",
+	"au_matron": "auction_guest_matron", "au_elder": "auction_guest_elder"}
+const GUEST_DIR := "res://src/episode2/extras/people/"
 const BLOCK := Vector3(0.0, 0.0, 26.0)
 const JACK := Vector3(-8.4, 0.0, 21.4)
 ## [id, height, house-local x, z, base clip, on a swell: "clap" | "bid" | ""]
@@ -21,6 +25,8 @@ class Extra:
 	var clap: float = 0.0          # 0..1 how much the hands are on the clap
 	var phase: float = 0.0
 	var bid_t: float = 0.0
+	var meshy: bool = false
+	var cheer_t: float = 0.0
 
 var extras: Array = []
 var _house: Node = null
@@ -31,7 +37,10 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1124
 	for row in EXTRAS:
-		var f: Ep2TownFolk = FOLK.make(self, str(row[0]), float(row[1]))
+		var f: Ep2TownFolk = _guest(str(row[0]), float(row[1]))
+		var meshy: bool = f != null
+		if f == null:
+			f = FOLK.make(self, str(row[0]), float(row[1]))
 		if f == null:
 			continue
 		f.use_height = true
@@ -41,6 +50,7 @@ func _ready() -> void:
 		f.rotation.y = f.facing
 		var e := Extra.new()
 		e.folk = f
+		e.meshy = meshy
 		e.clip = str(row[4])
 		e.on_swell = str(row[5])
 		e.phase = rng.randf_range(0.0, TAU)
@@ -48,7 +58,7 @@ func _ready() -> void:
 		var ap: AnimationPlayer = f.anim_player()
 		if ap != null and ap.current_animation != "":
 			ap.seek(rng.randf_range(0.0, maxf(ap.current_animation_length - 0.1, 0.0)), true)
-		if e.on_swell == "clap":
+		if e.on_swell == "clap" and not meshy:
 			e.ik = FOLK.arm_iks(f)
 		if _house != null and _house.has_method("_solid"):
 			_house.call("_solid", float(row[2]), float(row[3]), 0.3, 0.3)
@@ -60,7 +70,10 @@ func _process(delta: float) -> void:
 	var phase: String = str(_house.get("phase")) if _house != null and "phase" in _house else ""
 	var jack_here: bool = phase in ["jack", "steal"]
 	for e in extras:
-		if not is_instance_valid(e.folk):
+		if not is_instance_valid(e.folk) or e.folk.dead:
+			continue
+		if e.folk.has_meta("cowering"):
+			e.folk.step(delta)
 			continue
 		e.folk.face_point(JACK if jack_here else BLOCK)
 		var want_clap: bool = e.on_swell == "clap" and swell > 0.35 and not jack_here
@@ -68,6 +81,13 @@ func _process(delta: float) -> void:
 		e.phase += delta * TAU * 2.3
 		if not e.ik.is_empty():
 			_clap(e)
+		if e.meshy and e.on_swell == "clap":
+			if want_clap and e.cheer_t <= 0.0 and e.folk.play_clip("Cheer"):
+				e.cheer_t = 3.0
+			if e.cheer_t > 0.0:
+				e.cheer_t -= delta
+				if e.cheer_t <= 0.0:
+					e.folk.hold_clip(e.clip)
 		if e.on_swell == "bid":
 			if swell > 0.9 and e.bid_t <= 0.0 and not jack_here and e.folk.play_clip("Bid"):
 				e.bid_t = 2.4
@@ -89,3 +109,17 @@ func _clap(e: Extra) -> void:
 		ik.reaching = e.clap > 0.01
 		ik.influence = e.clap
 		ik.target_world = centre + side * (gap if s == "Left" else -gap)
+
+
+func _guest(id: String, height: float) -> Ep2TownFolk:
+	var path: String = GUEST_DIR + str(GUESTS.get(id, "")) + ".glb"
+	if not GUESTS.has(id) or not ResourceLoader.exists(path):
+		return null
+	var f := Ep2TownFolk.new()
+	f.name = id
+	f.looping_clips.assign(["Idle", "Talk"])
+	add_child(f)
+	if not f.setup(path, height):
+		f.queue_free()
+		return null
+	return f

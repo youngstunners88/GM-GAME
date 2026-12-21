@@ -6,11 +6,28 @@ extends Node3D
 
 const ROUTES := {
 	"visitor_royal_palace": [Vector3(17.9, 0, 5.0), Vector3(18.2, 0, 20.0), Vector3(18.4, 0, 33.0), Vector3(21.5, 0, 45.0),
-		Vector3(30.0, 0, 61.0), Vector3(46.0, 0, 80.0), Vector3(68.0, 0, 104.0), Vector3(95.0, 0, 134.0)],
+		Vector3(30.0, 0, 61.0), Vector3(46.0, 0, 80.0), Vector3(68.0, 0, 104.0), Vector3(95.0, 0, 134.0), Vector3(118.0, 0, 160.0),
+		Vector3(137.0, 0, 182.0), Vector3(152.0, 0, 196.0)],
 	"visitor_royal_coach": [Vector3(9.8, 0, -12.5), Vector3(13.3, 0, -6.5), Vector3(15.4, 0, 0.0), Vector3(15.7, 0, 10.0),
 		Vector3(15.9, 0, 22.0), Vector3(16.6, 0, 34.0), Vector3(20.0, 0, 46.5), Vector3(28.0, 0, 62.5), Vector3(44.0, 0, 82.0),
-		Vector3(66.0, 0, 106.0), Vector3(93.0, 0, 136.0)],
+		Vector3(66.0, 0, 106.0), Vector3(93.0, 0, 136.0), Vector3(112.0, 0, 156.0), Vector3(128.0, 0, 172.0)],
 }
+## The rail stop the gang drives for (house-local): the line runs along X, the train stands at the platform, nose to -X.
+const RAIL_Z := 205.0
+const RAIL_X := Vector2(20.0, 320.0)
+const STATION := Vector3(150.0, 0.0, 201.0)
+const LOCO := "res://src/assets/models/goldmine_train/goldmine_train.glb"
+const TRAIN_AT := Vector3(140.0, 0.6, RAIL_Z)
+## The chase: open ground this far either side of the gang's track, and the train's yard round the station.
+const CHASE_HALF := 30.0
+const STATION_YARD := 45.0
+const AT_TRAIN := 30.0
+## Pace on open ground: they gallop when he closes in and ease off when he falls behind, so the chase stays in sight.
+const CHASE_NEAR := 30.0
+const CHASE_FAR := 110.0
+const CHASE_FAST := 9.5
+const CHASE_SLOW := 5.0
+const LEFT_YARD_AT := 120.0
 ## Rig-local (x, height, forward) numbers from build_visitor_carriages.py: wheels [x, hub height = radius, forward], the coachman's box
 ## (hip points), the seats inside (hip points), the footmen's platform (where a standing man's soles go), the body's half footprint.
 const RIGS := {
@@ -27,7 +44,6 @@ const TEAM_REACH := 7.6                             # the leaders' noses ahead o
 const ACCEL := 1.1
 const BRAKE := 5.0
 const YARD_SPEED := 3.2                             # past the hall and the people out front
-const OPEN_SPEED := 7.0                             # out on open ground
 const OPEN_AT := 45.0                               # metres along the track where the yard ends
 const CLEAR := 0.7                                  # nobody standing closer than this to the carriage's sides on the track ahead
 const FOLLOW_GAP := 9.0                             # the coach's team keeps this far behind the palace's tail
@@ -61,7 +77,9 @@ var house: Node3D
 var carriages: Array = []                           # Carriage: [0] palace, [1] state coach
 var riders: Array = []                              # Dictionary per rider (see board())
 var released: bool = false
-var gone: bool = false
+var gone: bool = false                              # both carriages have reached the train
+var left_yard: bool = false                         # both carriages are out past the grounds
+var train: Node3D
 var events: Array = []                                 # gate-readable: [seconds, event]
 var min_clearance: float = INF                      # gate-readable: closest any standing person came to a moving carriage's side
 var max_slip_deg: float = 0.0                       # gate-readable: worst angle between a carriage's heading and its motion
@@ -91,6 +109,103 @@ func setup(owner_house: Node3D, rigs: Array) -> void:
 				c.players.append_array(h.find_children("*", "AnimationPlayer", true, false))
 		carriages.append(c)
 	carriages.sort_custom(func(a: Carriage, b: Carriage) -> bool: return a.kind == "visitor_royal_palace" and b.kind != a.kind)
+	_build_station()
+
+
+## The rail line, the platform and the train standing at it with steam up: visible from the porch so he knows where they run.
+func _build_station() -> void:
+	train = Node3D.new()
+	train.name = "HeistTrain"
+	add_child(train)
+	var dark := StandardMaterial3D.new()
+	dark.albedo_color = Color(0.22, 0.2, 0.2)
+	dark.roughness = 0.7
+	var bed := StandardMaterial3D.new()
+	bed.albedo_color = Color(0.36, 0.33, 0.30)
+	bed.roughness = 1.0
+	var length: float = RAIL_X.y - RAIL_X.x
+	var mid: float = (RAIL_X.x + RAIL_X.y) * 0.5
+	_box(train, Vector3(length, 0.36, 3.6), Vector3(mid, 0.18, RAIL_Z), bed)
+	for side in [-0.78, 0.78]:
+		_box(train, Vector3(length, 0.14, 0.14), Vector3(mid, 0.48, RAIL_Z + float(side)), dark)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.40, 0.27, 0.16)
+	wood.roughness = 0.95
+	_box(train, Vector3(26.0, 0.55, 4.2), STATION + Vector3(0, 0.275, 0), wood)
+	_box(train, Vector3(6.0, 3.0, 3.0), STATION + Vector3(-8.0, 1.5, -3.6), wood)
+	_box(train, Vector3(6.6, 0.25, 3.6), STATION + Vector3(-8.0, 3.1, -3.6), dark)
+	var engine := Node3D.new()
+	engine.name = "Train"
+	engine.position = TRAIN_AT
+	train.add_child(engine)
+	if ResourceLoader.exists(LOCO):
+		engine.add_child((load(LOCO) as PackedScene).instantiate() as Node3D)
+	var cars := [Color(0.42, 0.17, 0.12), Color(0.30, 0.22, 0.14), Color(0.36, 0.14, 0.10)]
+	for i in cars.size():
+		var m := StandardMaterial3D.new()
+		m.albedo_color = cars[i]
+		m.roughness = 0.95
+		_box(engine, Vector3(8.8, 2.6, 2.4), Vector3(12.4 + float(i) * 9.6, 1.95, 0.0), m)
+		_box(engine, Vector3(9.1, 0.2, 2.7), Vector3(12.4 + float(i) * 9.6, 3.35, 0.0), dark)
+		_box(engine, Vector3(9.0, 0.3, 2.2), Vector3(12.4 + float(i) * 9.6, 0.62, 0.0), dark)
+	var steam := CPUParticles3D.new()
+	steam.name = "Steam"
+	var puff := SphereMesh.new()
+	puff.radius = 0.6
+	puff.height = 1.2
+	puff.radial_segments = 8
+	puff.rings = 4
+	var pm := StandardMaterial3D.new()
+	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pm.vertex_color_use_as_albedo = true
+	puff.material = pm
+	steam.mesh = puff
+	steam.amount = 40
+	steam.lifetime = 7.0
+	steam.direction = Vector3.UP
+	steam.spread = 10.0
+	steam.initial_velocity_min = 2.0
+	steam.initial_velocity_max = 3.2
+	steam.gravity = Vector3(0.8, 0.6, 0.0)
+	var grow := Curve.new()
+	grow.add_point(Vector2(0.0, 0.6))
+	grow.add_point(Vector2(1.0, 3.4))
+	steam.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(0.85, 0.84, 0.82, 0.8))
+	fade.set_color(1, Color(0.95, 0.94, 0.92, 0.0))
+	steam.color_ramp = fade
+	steam.position = Vector3(-4.85, 3.95, 0.0)
+	engine.add_child(steam)
+
+
+func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.material_override = mat
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+
+
+## True where he may ride during the chase (house-local): along the gang's track and round the station.
+func in_chase_lane(l: Vector3) -> bool:
+	var flat := Vector3(l.x, 0.0, l.z)
+	if flat.distance_to(STATION) < STATION_YARD:
+		return true
+	if carriages.is_empty():
+		return false
+	var c: Carriage = carriages[0]
+	var near: Vector3 = c.path.get_closest_point(flat)
+	return Vector2(near.x - flat.x, near.z - flat.z).length() < CHASE_HALF
+
+
+## He has caught up with them at the train (house-local).
+func at_train(l: Vector3) -> bool:
+	return Vector2(l.x - STATION.x, l.z - STATION.z).length() < AT_TRAIN
 
 
 static func _kind_of(rig: Node3D) -> String:
@@ -292,7 +407,9 @@ func tick(delta: float, p: Vector3) -> void:
 				_fall(r, c)
 			else:
 				_place(r, c)
-				(r["folk"] as Ep2TownFolk).visible = not c.gone
+	if not left_yard and carriages.all(func(c: Carriage) -> bool: return c.gone or c.s >= LEFT_YARD_AT):
+		left_yard = true
+		events.append([_t, "left the yard"])
 	if not gone and carriages.all(func(c: Carriage) -> bool: return c.gone):
 		gone = true
 		events.append([_t, "gone"])
@@ -310,7 +427,10 @@ func _ready_to_go(i: int) -> bool:
 
 
 func _drive(c: Carriage, i: int, delta: float, p: Vector3) -> void:
-	var top: float = YARD_SPEED if c.s < OPEN_AT else OPEN_SPEED
+	var top: float = YARD_SPEED
+	if c.s >= OPEN_AT:
+		var lead: float = Vector2(c.rig.position.x - p.x, c.rig.position.z - p.z).length()
+		top = lerpf(CHASE_FAST, CHASE_SLOW, clampf(inverse_lerp(CHASE_NEAR, CHASE_FAR, lead), 0.0, 1.0))
 	var blocked: bool = _blocked(c, i, p)
 	if blocked:
 		c.speed = maxf(0.0, c.speed - BRAKE * delta)
@@ -333,18 +453,20 @@ func _drive(c: Carriage, i: int, delta: float, p: Vector3) -> void:
 			c.hooves.play()
 		elif c.speed <= 0.2 and c.hooves.playing:
 			c.hooves.stop()
-		c.hooves.pitch_scale = clampf(0.7 + c.speed / 7.0, 0.7, 1.6)
+		c.hooves.pitch_scale = clampf(0.7 + c.speed / 7.0, 0.7, 1.8)
 	for d in c.dust:
 		(d as CPUParticles3D).emitting = c.speed > 1.5
 	_track_clearance(c, p)
 	if c.s >= c.length:
 		c.gone = true
 		c.moving = false
-		c.rig.visible = false
+		c.speed = 0.0
 		if c.hooves != null:
 			c.hooves.stop()
-		_set_rects(c, [])
-		events.append([_t, "%s away" % c.kind])
+		for d in c.dust:
+			(d as CPUParticles3D).emitting = false
+		_set_team(c)
+		events.append([_t, "%s at the train" % c.kind])
 
 
 ## Rig and team on the track: the carriage at `s`, each horse at its own point further along (the team leads, the carriage follows).
@@ -711,6 +833,7 @@ func reset() -> void:
 	riders.clear()
 	released = false
 	gone = false
+	left_yard = false
 	_split_done = false
 	_t = 0.0
 	events.clear()

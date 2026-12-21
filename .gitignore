@@ -253,3 +253,6 @@ graphify-out/
 # Godot --import extracts these from horse_finished.glb / horse_rigged.glb; byproducts, not source assets
 src/assets/models/horse/assetfurnace/horse_*_detail_*.jpg
 src/assets/models/horse/assetfurnace/horse_*_retopo_albedo.jpg
+
+# Meshy pipeline downloads (raw models, clips, library cache)
+design/ep2/auction/crowd-meshy-20261221/raw/

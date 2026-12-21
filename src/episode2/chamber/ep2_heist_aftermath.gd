@@ -94,7 +94,7 @@ func stage(outside_men: Array) -> void:
 func _crowd_down() -> void:
 	cowering.clear()
 	_before.clear()
-	for f in house.get("_folk"):
+	for f in _guests():
 		var folk: Ep2TownFolk = f
 		if folk != null and not folk.dead:
 			_before.append([folk, folk.position, folk.rotation.y, folk.current_clip()])
@@ -106,7 +106,7 @@ func _crowd_down() -> void:
 	if heist != null:
 		gang = heist.call("people")
 	var renegade: Ep2TownFolk = house.get("renegade")
-	for f in house.get("_folk"):
+	for f in _guests():
 		var folk: Ep2TownFolk = f
 		if folk == null or folk.dead or gang.has(folk) or folk == renegade:
 			continue
@@ -307,7 +307,7 @@ func facts() -> Dictionary:
 	var down := 0
 	var guests := 0
 	var gang: Array = heist.call("people") if heist != null else []
-	for f in house.get("_folk"):
+	for f in _guests():
 		var folk: Ep2TownFolk = f
 		if folk.dead or gang.has(folk) or folk == house.get("renegade") or not bool(house.call("inside", folk.position)):
 			continue
@@ -331,6 +331,17 @@ func facts() -> Dictionary:
 			outside = false
 	out["gang_outside"] = outside and not getaway.riders.is_empty()
 	return out
+
+
+## Everyone in the hall's crowd: the house's own people and the standing extras.
+func _guests() -> Array:
+	var all: Array = (house.get("_folk") as Array).duplicate()
+	for n in house.get_children():
+		if "extras" in n:
+			for e in n.get("extras"):
+				if e != null and is_instance_valid(e.folk) and not all.has(e.folk):
+					all.append(e.folk)
+	return all
 
 
 ## Back to before the visit (a retry).

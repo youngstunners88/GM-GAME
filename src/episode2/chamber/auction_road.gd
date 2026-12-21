@@ -27,6 +27,8 @@ const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 const ROAD_SONG := "res://src/episode2/extras/music/ep2_gm_og_smoke.ogg"
 const HALL_SCORE := "res://src/episode2/extras/music/ep2_auction_hall.ogg"
+## The heist film's song; the game carries it on from the film's last frame through the getaway and the chase.
+const HEIST_SONG := "res://src/episode2/extras/music/ep2_hammers_men.ogg"
 const HALL_SCORE_IN := 3.0
 const HALL_SCORE_OUT := 2.5
 const SONG_FADE_IN := 2.5
@@ -36,6 +38,8 @@ const ARRIVE_S := 345.0                            # the auction grounds' gate
 const PORCH_S := 395.0                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
+const CHASE_RIDE_SPEED := 10.5                     # at a gallop after the gang: faster than their pace when he presses
+const REMOUNT_REACH := 3.2
 const MOUNTED_EYE := 2.18
 const BOLT_SPEED := 11.5
 const BOLT_SECONDS := 3.6
@@ -154,6 +158,8 @@ var _dismount_t: float = -1.0
 var _song_on: bool = false                       # GM OG Smoke has been started (once per ride, never restarted)
 var _song_faded: bool = false
 var _hall_score_on: bool = false
+var _chase_done: bool = false
+var _heist_song_on: bool = false                 # Hammer's Men carries on from the film; the hall score stays out of it
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
 var _light_s: float = -999.0
@@ -857,6 +863,9 @@ func _tick_film(delta: float) -> void:
 	if not f.prepare_file(fp, Ep2HeistFilm.SECONDS):
 		f.free()
 		return
+	if Ep2Extras.has(HEIST_SONG):
+		f.continue_track = HEIST_SONG
+		f.song_video_offset = Ep2HeistFilm.SONG_AT
 	add_child(f)
 	f.finished.connect(_on_heist_film_done)
 	f.start()
@@ -884,10 +893,47 @@ func _on_heist_film_done() -> void:
 	_look_pitch = atan2(t.y - 1.6, Vector2(t.x - e.x, t.z - e.z).length())
 	_film_fade = FILM_FADE
 	if _film != null:
+		_heist_song_on = _film.continue_track != ""
+		if _heist_song_on:
+			_hall_score_on = false
 		_film.release(FILM_FADE)
 	_film = null
 	_house.film_done()
 	print("[EP2] heist film done: resumed in front of the block, the gang boarding the royal carriages")
+
+
+## The gang has driven off for the train after the film: the ground along their track is open for the chase.
+func chase_open() -> bool:
+	return _house != null and _house.built and _house.aftermath != null and _house.aftermath.staged \
+		and _house.aftermath.getaway != null and _house.aftermath.getaway.released
+
+
+## Back in the saddle at the hitching rail for the chase.
+func _remount() -> void:
+	_hitched = false
+	_mounted = true
+	_dismount_t = -1.0
+	walk_speed = CHASE_RIDE_SPEED
+	eye_height = MOUNTED_EYE
+	_horse.visible = true
+	_place_horse(_player_pos, _look_yaw)
+	_caption("LIL BLUNT: Come on, girl - after them!", 2.4)
+	_hud.objective = "Chase Jack Hammer's carriages to the train!"
+
+
+func _can_remount() -> bool:
+	return chase_open() and _hitched and _horse != null and not _house.inside(to_house(_player_pos)) \
+		and Vector2(_horse.position.x - _player_pos.x, _horse.position.z - _player_pos.z).length() < REMOUNT_REACH
+
+
+func _tick_chase() -> void:
+	if not chase_open() or _chase_done:
+		return
+	if _house.aftermath.getaway.at_train(to_house(_player_pos)):
+		_chase_done = true
+		_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "chased_to_train": true,
+			"road_mounted": _mounted, "claim_talked": _claim_line >= CLAIM_LINES.size() and not _down.has("clerk"),
+			"spooked": _spooked, "companion": ""})
 
 
 func has_player_control() -> bool:
@@ -1171,6 +1217,8 @@ func _on_setup() -> void:
 	_set_ground(0)
 	_hitched = false
 	_dismount_t = -1.0
+	_chase_done = false
+	_heist_song_on = false
 	_light_s = -999.0
 	if _house != null and _house.built:
 		_house.reset()
@@ -1230,12 +1278,15 @@ func _on_beat_entered(b: int) -> void:
 		Beat.FLEE: _hud.objective = "Jack Hammer is running for the side door!"
 		Beat.AFTER: _hud.objective = ("Jack Hammer's gang drove off in the royal carriages with the pot." if _house != null and _house.aftermath != null
 			and _house.aftermath.staged else "Jack Hammer's crew drove off for the rail line with the pot." if _house != null and _house.heist != null
-			else "Jack Hammer rode for the rail line.") + " Leave by the front doors when you're ready."
+			else "Jack Hammer rode for the rail line.") + (" They're riding for the train - get to your horse at the rail and chase them!" if chase_open() else " Leave by the front doors when you're ready.")
 
 
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control():
 		return false
+	if _can_remount():
+		_remount()
+		return true
 	if _house != null and _house.built and _house.use_loot(to_house(_player_pos)):
 		return true                                     # a dropped piece of the pot: picked up, or handed back to Renegade
 	if _can_reach_xaut():
@@ -1351,12 +1402,15 @@ func _tick(delta: float) -> void:
 		_tick_hall_score(_house.inside(to_house(_player_pos)) and not robbed and not (_house.heist != null and _house.phase in ["steal", "flee"]))
 		if _house.phase == "left":
 			return
+		_tick_chase()
 	var prompt := ""
 	var loot: String = _house.loot_prompt(to_house(_player_pos)) if _house != null and _house.built and has_player_control() else ""
 	if loot != "":
 		prompt = loot + " [E]"
 	elif has_player_control() and _can_reach_xaut():
 		prompt = "XAUT — Gold Mine protocol [E]"
+	elif _can_remount():
+		prompt = "Mount up [E]"
 	elif _beat == Beat.CLAIM and _claim_line < 0 and _can_talk():
 		prompt = "Show your papers [E]"
 	if prompt != "" and not TouchUi.keys_shown():
@@ -1421,6 +1475,11 @@ func _tick_horse(delta: float) -> void:
 
 ## Open ground either side of the road; the claim wagon holds the road until the talk is done.
 func _collide(p: Vector3) -> Vector3:
+	if chase_open():
+		var l: Vector3 = to_house(p)
+		if _house.aftermath.getaway.in_chase_lane(l):
+			var c: Vector3 = _house.collide(Vector3(l.x, p.y, l.z), _vel_y <= 0.0 and p.y <= _ground_y + 0.001)
+			return from_house(Vector3(c.x, 0.0, c.z)) + Vector3(0, p.y, 0)
 	var s: float = clampf(p.dot(_forward), START_S - 2.0, PORCH_S + 38.0)
 	var half: float = lerpf(NEAR_LAKE_HALF, CORRIDOR, smoothstep(START_S + 6.0, START_S + 40.0, s))   # the road's width at the lake end
 	var d: float = clampf(p.dot(_right), -half, half)
@@ -1456,7 +1515,7 @@ func _caption(text: String, seconds: float) -> float:
 		push_warning("[EP2] spoken line with no take: " + text)
 	if _hud != null:
 		_hud.speech(text, seconds, take != null)
-	if (_song_on and not _song_faded) or _hall_score_on:
+	if (_song_on and not _song_faded) or _hall_score_on or _heist_song_on:
 		AudioManager.duck_for_speech(seconds)
 	return seconds
 
@@ -1473,6 +1532,8 @@ func _tick_song(s: float) -> void:
 
 ## The hall score follows him through the doors. Without the file in the pack the hall keeps its night bed and nothing else changes.
 func _tick_hall_score(in_hall: bool) -> void:
+	if _heist_song_on:
+		return
 	if in_hall and not _hall_score_on and Ep2Extras.has(HALL_SCORE):
 		_hall_score_on = true
 		AudioManager.crossfade_music(HALL_SCORE, HALL_SCORE_IN)
@@ -1485,13 +1546,17 @@ func hall_score_on() -> bool:
 	return _hall_score_on
 
 
+func heist_song_on() -> bool:
+	return _heist_song_on
+
+
 func _on_house_phase(phase: String) -> void:
 	match phase:
 		"calls": _advance_to(Beat.HALL)
 		"jack": _advance_to(Beat.JACK)
 		"robbed":
 			_advance_to(Beat.FLEE)
-			_hud.objective = "Hammer's gang shot up the hall and took the pot - they're stealing the royal carriages out front!"
+			_hud.objective = "Hammer's gang shot up the hall and took the pot - they're running for the train in the royal carriages! Get to your horse!"
 		"steal":
 			_advance_to(Beat.FLEE)
 			_hud.objective = "Jack Hammer and his crew are robbing the pot - the GOLD and the Bitcoin!"

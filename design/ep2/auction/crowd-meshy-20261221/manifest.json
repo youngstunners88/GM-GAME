@@ -1,0 +1,179 @@
+{
+  "people": {
+    "bidder": {
+      "file": "auction_guest_bidder.glb",
+      "ref": "",
+      "h": 1.76,
+      "model_task": "01a296f9-c93f-703a-95e9-1615caa41493",
+      "model_ok": true,
+      "rig_task": "01a296fb-6b5c-73da-aae9-3c572f481a63",
+      "clips": {
+        "Idle": 251,
+        "Talk": 56,
+        "Bid": 306,
+        "Cheer": 298
+      },
+      "rig_ok": true,
+      "actions": [
+        251,
+        56,
+        306,
+        298
+      ],
+      "anim_task": "01a296fd-026b-70a0-9201-10ecd20aafbb",
+      "anim_url": "https://assets.meshy.ai/b592c7e6-086e-4d9f-852a-2cf9143e6179/tasks/01a296fd-026b-70a0-9201-10ecd20aafbb/output/merged_animations.glb",
+      "clip_names": [
+        "Idle",
+        "Talk",
+        "Bid",
+        "Cheer"
+      ],
+      "stage": "failed",
+      "error": "Meshy GET /text-to-3d/01a296f9-c93f-703a-95e9-1615caa41493 -> HTTP 404: b'{\"message\":\"NoMatchingRoute: Please double check the path and method\"}'",
+      "pbr_grafted": true,
+      "armature_scale_baked": 0.009999999776482582,
+      "walk_speed": 0.0,
+      "bytes": 1870440
+    },
+    "lady": {
+      "file": "auction_guest_lady.glb",
+      "ref": "",
+      "h": 1.64,
+      "model_task": "01a296f9-d232-73d7-bff5-2413ff1303ce",
+      "model_ok": true,
+      "rig_task": "01a296fb-7c7b-76ef-86af-9608d0c76f3c",
+      "clips": {
+        "Idle": 252,
+        "Talk": 309,
+        "Bid": 306,
+        "Cheer": 303
+      },
+      "rig_ok": true,
+      "actions": [
+        252,
+        309,
+        306,
+        303
+      ],
+      "anim_task": "01a296fd-04b1-73cc-b19a-c7f7c0e9771b",
+      "anim_url": "https://assets.meshy.ai/b592c7e6-086e-4d9f-852a-2cf9143e6179/tasks/01a296fd-04b1-73cc-b19a-c7f7c0e9771b/output/merged_animations.glb",
+      "clip_names": [
+        "Idle",
+        "Talk",
+        "Bid",
+        "Cheer"
+      ],
+      "stage": "failed",
+      "error": "Meshy GET /text-to-3d/01a296f9-d232-73d7-bff5-2413ff1303ce -> HTTP 404: b'{\"message\":\"NoMatchingRoute: Please double check the path and method\"}'",
+      "pbr_grafted": false,
+      "armature_scale_baked": 0.009999999776482582,
+      "walk_speed": 0.0,
+      "bytes": 2259284
+    },
+    "youth": {
+      "file": "auction_guest_youth.glb",
+      "ref": "",
+      "h": 1.8,
+      "model_task": "01a296f9-e03f-77de-b96d-4ce00cdccca7",
+      "model_ok": true,
+      "rig_task": "01a296fb-90c2-74d5-98e9-ac7b5774f27f",
+      "clips": {
+        "Idle": 253,
+        "Talk": 313,
+        "Bid": 306,
+        "Cheer": 59
+      },
+      "rig_ok": true,
+      "actions": [
+        253,
+        313,
+        306,
+        59
+      ],
+      "anim_task": "01a296fd-0773-71bf-907b-58174e7d3953",
+      "anim_url": "https://assets.meshy.ai/b592c7e6-086e-4d9f-852a-2cf9143e6179/tasks/01a296fd-0773-71bf-907b-58174e7d3953/output/merged_animations.glb",
+      "clip_names": [
+        "Idle",
+        "Talk",
+        "Bid",
+        "Cheer"
+      ],
+      "stage": "failed",
+      "error": "Meshy GET /text-to-3d/01a296f9-e03f-77de-b96d-4ce00cdccca7 -> HTTP 404: b'{\"message\":\"NoMatchingRoute: Please double check the path and method\"}'",
+      "pbr_grafted": true,
+      "armature_scale_baked": 0.009999999776482582,
+      "walk_speed": 0.0,
+      "bytes": 2226796
+    },
+    "matron": {
+      "file": "auction_guest_matron.glb",
+      "ref": "",
+      "h": 1.6,
+      "model_task": "01a296f9-ea67-7591-bac2-dd7694816631",
+      "model_ok": true,
+      "rig_task": "01a296fb-a436-733b-a09d-f320652fe0ad",
+      "clips": {
+        "Idle": 254,
+        "Talk": 310,
+        "Bid": 306,
+        "Cheer": 301
+      },
+      "rig_ok": true,
+      "actions": [
+        254,
+        310,
+        306,
+        301
+      ],
+      "anim_task": "01a296fd-09bc-72b4-9723-d25d43f10dc9",
+      "anim_url": "https://assets.meshy.ai/b592c7e6-086e-4d9f-852a-2cf9143e6179/tasks/01a296fd-09bc-72b4-9723-d25d43f10dc9/output/merged_animations.glb",
+      "clip_names": [
+        "Idle",
+        "Talk",
+        "Bid",
+        "Cheer"
+      ],
+      "stage": "failed",
+      "error": "Meshy GET /text-to-3d/01a296f9-ea67-7591-bac2-dd7694816631 -> HTTP 404: b'{\"message\":\"NoMatchingRoute: Please double check the path and method\"}'",
+      "pbr_grafted": true,
+      "armature_scale_baked": 0.009999999776482582,
+      "walk_speed": 0.0,
+      "bytes": 1945220
+    },
+    "elder": {
+      "file": "auction_guest_elder.glb",
+      "ref": "",
+      "h": 1.66,
+      "model_task": "01a296f9-f220-74ca-87da-b9be6d1da625",
+      "model_ok": true,
+      "rig_task": "01a296fb-c021-7153-bfda-e5074189118c",
+      "clips": {
+        "Idle": 599,
+        "Talk": 314,
+        "Bid": 306,
+        "Cheer": 298
+      },
+      "rig_ok": true,
+      "actions": [
+        599,
+        314,
+        306,
+        298
+      ],
+      "anim_task": "01a296fd-0c5d-77d8-8474-f99f75dfc6ea",
+      "anim_url": "https://assets.meshy.ai/b592c7e6-086e-4d9f-852a-2cf9143e6179/tasks/01a296fd-0c5d-77d8-8474-f99f75dfc6ea/output/merged_animations.glb",
+      "clip_names": [
+        "Idle",
+        "Talk",
+        "Bid",
+        "Cheer"
+      ],
+      "stage": "failed",
+      "error": "Meshy GET /text-to-3d/01a296f9-f220-74ca-87da-b9be6d1da625 -> HTTP 404: b'{\"message\":\"NoMatchingRoute: Please double check the path and method\"}'",
+      "pbr_grafted": true,
+      "armature_scale_baked": 0.009999999776482582,
+      "walk_speed": 0.0,
+      "bytes": 1995124
+    }
+  }
+}

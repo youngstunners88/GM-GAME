@@ -12,12 +12,12 @@ const PEOPLE := [
 	["townswoman_dressmaker", Vector3(7.7, FLOOR_Y, 20.7), 1.62, "block"],
 	# standing room behind the rail
 	["townsman_youth", Vector3(3.6, FLOOR_Y, 5.0), 1.8, Vector3(4.5, 0, 4.4)],
-	["townswoman_grandmother", Vector3(4.5, FLOOR_Y, 4.4), 1.6, Vector3(3.6, 0, 5.0)],
+	["auction_guest_elder", Vector3(4.5, FLOOR_Y, 4.4), 1.66, Vector3(3.6, 0, 5.0)],
 	["townsman_rancher", Vector3(5.3, FLOOR_Y, 5.3), 1.82, "block"],
 	["townsgirl_bob", Vector3(-4.4, FLOOR_Y, 5.0), 1.62, Vector3(-5.3, 0, 5.6)],
 	["townsman_bald_worker", Vector3(-5.3, FLOOR_Y, 5.6), 1.78, Vector3(-4.4, 0, 5.0)],
 	# the bleachers (tiers at x 9.4 / 0.9 m and 10.2 / 1.35 m)
-	["townswoman_grandmother", Vector3(9.4, 0.9, 7.0), 1.6, "block"],    # the grandma watcher is 2.5 m along the same tier
+	["auction_guest_matron", Vector3(9.4, 0.9, 7.0), 1.6, "block"],
 	["townsman_oldtimer", Vector3(9.4, 0.9, 12.6), 1.74, "block"],
 	["townsman_youth", Vector3(10.2, 1.35, 17.6), 1.78, "block"],
 	["townswoman_lady", Vector3(-9.4, 0.9, 8.0), 1.64, "block"],
