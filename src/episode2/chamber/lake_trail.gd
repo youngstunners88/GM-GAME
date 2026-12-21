@@ -193,8 +193,22 @@ func _beat_label(b: int) -> String:
 
 # --- set -------------------------------------------------------------------------------------------------------------
 
+# Only the live town handoff supplies the street, yard and crowd. A direct
+# start on the trail still needs its own complete departure area.
+var reuse_departure_town := false
+
 func _build_steps() -> Array:
-	return [_step_light, _step_path, _step_ground, _step_trail, _step_desert, _step_lake, _step_horse, _step_departure_yard, _step_departure_space, _step_departure_crowd, _step_bandits, _build_vultures, _step_warm_music]
+	var steps := [_step_light, _step_path, _step_ground, _step_trail, _step_grass,
+		_build_lake_signpost, _build_camp_board, _step_desert, _step_lake, _step_horse]
+	if not reuse_departure_town:
+		steps.append_array([_step_departure_yard, _step_departure_space, _step_departure_crowd])
+	steps.append(_step_bandits)
+	for i in BANDIT_SPECS.size():
+		steps.append(_spawn_foot_bandit.bind(i))
+	for spec in RIDER_SPECS:
+		steps.append(_spawn_rider.bind(spec))
+	steps.append_array([_build_vultures, _step_warm_music])
+	return steps
 
 func _step_warm_music() -> void:
 	Ep2DrawMusic.warm_trail()
@@ -319,6 +333,7 @@ func _step_ground() -> void:
 func _step_trail() -> void:
 	_road_survey=Ep2LakeRoad.build(_visuals)
 
+func _step_grass() -> void:
 	var ecotone := ShaderMaterial.new()
 	_ecotone_material=ecotone
 	ecotone.shader=load("res://src/episode2/art/trail_ecotone.gdshader")
@@ -328,14 +343,16 @@ func _step_trail() -> void:
 	var field: MeshInstance3D = _ribbon(_route_pts,190.0,ecotone,0.006)
 	field.name="GradualGrassApproach"
 	ecotone.set_shader_parameter("node_to_trail",Projection(field.transform))          # L5: the lake test in the trail's own frame
-	_build_lake_signpost()
 
+# Each two-sided TextMesh is generated synchronously. Budget the two boards separately.
+var _lake_signpost: Node3D
 const SIGNPOST_BEFORE_END := 175.0
 func _build_lake_signpost() -> void:
 	var sample: Array = _route_sample(_route_total - SIGNPOST_BEFORE_END)
 	var yaw: float = float(sample[1])
 	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
 	var root := Node3D.new()
+	_lake_signpost = root
 	root.name = "LogansLakeSignpost"
 	_visuals.add_child(root)
 	root.position = (sample[0] as Vector3) - right * 3.4
@@ -343,7 +360,10 @@ func _build_lake_signpost() -> void:
 	var wood: Material = _plain(Color(0.42, 0.27, 0.14), 0.9)
 	_box(Vector3(0.16, 2.9, 0.16), Vector3(0, 1.15, -0.13), wood, root)
 	Ep2Signpost.board(root, Vector3(2.5, 0.62, 0.1), Vector3(0, 2.05, 0), wood, "LOGAN'S LAKE", Color(0.97, 0.84, 0.56))   # root +Z faces the rider
-	Ep2Signpost.board(root, Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, "LOGAN'S CAMP AHEAD", Color(0.97, 0.84, 0.56))
+
+func _build_camp_board() -> void:
+	var wood: Material = _plain(Color(0.42, 0.27, 0.14), 0.9)
+	Ep2Signpost.board(_lake_signpost, Vector3(1.9, 0.42, 0.1), Vector3(0.18, 1.42, 0), wood, "LOGAN'S CAMP AHEAD", Color(0.97, 0.84, 0.56))
 
 func _step_desert() -> void:
 	var meshes: Array = Ep2GoldTown.desert_meshes()
@@ -472,7 +492,7 @@ func _update_horse(_delta: float) -> void:
 func _step_bandits() -> void:
 	_ride_rock_solids.clear()
 	_build_ambush_cover()
-	_spawn_bandits()
+	_begin_bandits()
 
 func _build_ambush_cover() -> void:
 	var rock: StandardMaterial3D = _tex(ROCK_TEX, Color(0.43, 0.35, 0.27), 0.32)
@@ -500,37 +520,43 @@ func _build_ambush_cover() -> void:
 			shot_line.add_sphere_mesh(ridge, self)
 
 func _spawn_bandits() -> void:
+	_begin_bandits()
+	for i in BANDIT_SPECS.size():
+		_spawn_foot_bandit(i)
+	for spec in RIDER_SPECS:
+		_spawn_rider(spec)
+
+func _begin_bandits() -> void:
 	_bandits.clear()
 	_bandits_root = Node3D.new()
 	_bandits_root.name = "TrailBandits"
 	_visuals.add_child(_bandits_root)
-	for i in BANDIT_SPECS.size():
-		var spec: Dictionary = BANDIT_SPECS[i]
-		var sample: Array = _route_sample(float(spec["s"]))
-		var yaw: float = float(sample[1])
-		var right := Vector3(-cos(yaw), 0.0, sin(yaw))
-		var home: Vector3 = (sample[0] as Vector3) + right * float(spec["lat"])
-		home.y = 0.42 if i % 3 == 2 else 0.0
-		var root := Node3D.new()
-		root.name = "Ambusher%d" % i
-		_bandits_root.add_child(root)
-		var role: String = "rush" if RUSHER_SLOTS.has(i % 5) else "hold"
-		root.position = home + Vector3(0.0, -HOLDOUT_HIDE, 0.0)
-		var height: float = 1.74 + float(i % 3) * 0.055
-		# P3-C: the zone's loadout table says which men carry the 1886 (two-handed Hammer riflemen) and which the Borchardt
-		var gun_id: String = Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i)
-		if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
-			gun_id = BANDIT_GUN
-		var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
-		var folk: Ep2TownFolk = parts["folk"]
-		folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
-		_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
-			"state": "cover", "cool": 0.25 + float(i % 3) * 0.42, "tell": 0.0, "tell_need": 1.0,
-			"last_tell": 0.0, "shots": 0, "rider": false, "released": true, "chase_s": 0.0,
-			"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
-			"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
-	for spec in RIDER_SPECS:
-		_spawn_rider(spec)
+
+func _spawn_foot_bandit(i: int) -> void:
+	var spec: Dictionary = BANDIT_SPECS[i]
+	var sample: Array = _route_sample(float(spec["s"]))
+	var yaw: float = float(sample[1])
+	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
+	var home: Vector3 = (sample[0] as Vector3) + right * float(spec["lat"])
+	home.y = 0.42 if i % 3 == 2 else 0.0
+	var root := Node3D.new()
+	root.name = "Ambusher%d" % i
+	_bandits_root.add_child(root)
+	var role: String = "rush" if RUSHER_SLOTS.has(i % 5) else "hold"
+	root.position = home + Vector3(0.0, -HOLDOUT_HIDE, 0.0)
+	var height: float = 1.74 + float(i % 3) * 0.055
+	# P3-C: the zone's loadout table says which men carry the 1886 (two-handed Hammer riflemen) and which the Borchardt
+	var gun_id: String = Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i)
+	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
+		gun_id = BANDIT_GUN
+	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
+	var folk: Ep2TownFolk = parts["folk"]
+	folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
+	_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
+		"state": "cover", "cool": 0.25 + float(i % 3) * 0.42, "tell": 0.0, "tell_need": 1.0,
+		"last_tell": 0.0, "shots": 0, "rider": false, "released": true, "chase_s": 0.0,
+		"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
+		"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
 
 func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
@@ -1090,7 +1116,9 @@ func _move_departure_area(delta: float) -> void:
 ## The heading (trail yaw: forward = (sin, 0, cos)) of the horse at Dude's rail when he mounts - its nose, not the road's direction.
 const HORSE_TURN_RATE := 2.6
 func mount_yaw() -> float:
-	var rail_local: float = float(Ep2StableYard.HORSES[Ep2StableYard.RAIL][1])
+	# Activation sets the heading just before adopt_departure supplies the live yard.
+	var index := clampi(int(handoff.get("horse_index", Ep2StableYard.RAIL)), 0, Ep2StableYard.HORSES.size() - 1)
+	var rail_local: float = float(Ep2StableYard.HORSES[index][1])
 	if _departure_yard != null and is_instance_valid(_departure_yard.rail_horse()):
 		rail_local = _departure_yard.rail_horse().rotation.y
 	# the supplied horse's nose is its +X (Ep2StableYard.HORSE_FORWARD_YAW); the yard sits in the town unrotated, the trail is the
