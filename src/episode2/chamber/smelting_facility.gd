@@ -2171,7 +2171,7 @@ func _animate_bull(delta: float) -> void:
 	_follow_player_in_fps(delta)
 	if _bull_blocker_i >= 0 and _bull_blocker_i < _blockers.size():
 		_blockers[_bull_blocker_i] = [Vector2(_bull.position.x, _bull.position.z), 1.5]
-	_update_bull_solids()
+	_update_show_solids()
 	_bull.step(delta)
 	if _cigar_tip:
 		var pp: float = fmod(_anim_t + 4.5, 9.0)
@@ -2180,22 +2180,14 @@ func _animate_bull(delta: float) -> void:
 		_cigar_tip.scale = Vector3.ONE * (1.0 + 0.6 * puff)
 
 
-## His solids, every frame including the scripted show: the room's blockers (his seat crate once he is off it) and Lil Blunt.
-func _update_bull_solids() -> void:
-	if _bull == null:
+## During the scripted show his only solid is his own seat crate, once he is off it: the show's other walks end beside people and props on purpose.
+func _update_show_solids() -> void:
+	if _bull == null or _show == null or not _show.running:
 		return
-	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
-	var bp := Vector2(_bull.position.x, _bull.position.z)
-	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
+	_bull.bodies = []
+	if not _off_seat and Vector2(_bull.position.x, _bull.position.z).distance_to(SEAT_CENTRE) > SEAT_R:
 		_off_seat = true
-	if _off_seat:
-		_bull.obstacles = _blockers
-		return
-	var others: Array = []
-	for i in _blockers.size():
-		if i != _seat_blocker_i:
-			others.append(_blockers[i])
-	_bull.obstacles = others
+	_bull.obstacles = [_blockers[_seat_blocker_i]] if _off_seat and _seat_blocker_i >= 0 and _seat_blocker_i < _blockers.size() else []
 
 
 func _follow_player_in_fps(_delta: float) -> void:
@@ -2206,10 +2198,20 @@ func _follow_player_in_fps(_delta: float) -> void:
 		return
 	var spot: Vector3 = companion_spot()
 	var d: float = Vector2(_bull.position.x - spot.x, _bull.position.z - spot.z).length()
+	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), PLAYER_BODY_R]]
 	var bp := Vector2(_bull.position.x, _bull.position.z)
-	if not _off_seat:
+	if not _off_seat and bp.distance_to(SEAT_CENTRE) > SEAT_R:
+		_off_seat = true
+	if _off_seat:
+		_bull.obstacles = _blockers        # beside the crate or anywhere else: it is solid, he walks ROUND it
+	else:
 		# Standing ON the crate's footprint (he only just got up off it): leave it the way he faces, away from its middle,
 		# never backward through it.
+		var others: Array = []
+		for i in _blockers.size():
+			if i != _seat_blocker_i:
+				others.append(_blockers[i])
+		_bull.obstacles = others
 		if _beat == Beat.EXIT and _hold <= 0.0:
 			var away: Vector2 = (bp - SEAT_CENTRE)
 			away = away.normalized() if away.length() > 0.05 else Vector2(0.0, -1.0)
