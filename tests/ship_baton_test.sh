@@ -8,7 +8,7 @@ unset CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ACCOUNT_UUID CLAUDE_PROJECT_DIR SHIP_AC
 git config --global user.name t; git config --global user.email t@example.invalid; git config --global init.defaultBranch master
 git init -q --bare "$T/origin.git"; git init -q "$T/seed"
 mkdir -p "$T/seed/scripts" "$T/seed/.claude/hooks"
-cp "$ROOT/scripts/ship-baton.py" "$T/seed/scripts/"; cp "$ROOT/.claude/hooks/ship-baton.sh" "$T/seed/.claude/hooks/"
+cp "$ROOT"/scripts/{ship,ship-baton,ship-train}.py "$T/seed/scripts/"; cp "$ROOT/.claude/hooks/ship-baton.sh" "$T/seed/.claude/hooks/"
 git -C "$T/seed" add -A; git -C "$T/seed" commit -qm seed; git -C "$T/seed" push -q "$T/origin.git" master
 git clone -q "$T/origin.git" "$T/a"; git clone -q "$T/origin.git" "$T/b"
 as() { local w=$1; shift; (cd "$T/$w" && SHIP_ACCOUNT="acct-$w" SHIP_SESSION="session-$w" "$@"); }
@@ -52,6 +52,20 @@ ok "a patch with a credential is not published" '[ "$(field patch)" = False ] &&
 baton a take > "$T/ra" 2>&1 & X=$!; baton b take > "$T/rb" 2>&1 & Y=$!
 wait $X; x=$?; wait $Y; y=$?
 ok "two simultaneous takes leave one winner" '[ $((x == 0)) -ne $((y == 0)) ]'
+ship() { local w=$1; shift; as "$w" python3 scripts/ship.py "$@"; }
+[ "$(field holder)" = acct-a ] && { S=a; O=b; } || { S=b; O=a; }
+ok "go names each session's role" 'ship $S go | grep -q "YOU ARE THE SHIPPER" && ship $O go | grep -q "You are a builder"'
+ship $S tell "watch the lake branch" >/dev/null
+ok "the other side gets a message once" 'ship $O go | grep -q "watch the lake branch" && ! ship $O go | grep -q "watch the lake branch"'
+ok "a credential in a message is refused" '! ship $S tell "ghp_abcdefghijklmnopqrstuvwxyz" >/dev/null 2>&1'
+ship $O takeover > "$T/swap.log" 2>&1 & W=$!
+for _ in $(seq 40); do [ "$(field wanted)" != None ] && break; sleep 0.25; done
+ok "a live shipper keeps the job until its next step" '[ "$(field holder)" = acct-$S ]'
+as $S python3 scripts/ship-train.py tick > "$T/step.log" 2>&1
+ok "its next step hands over" 'grep -q "HANDED OVER to acct-$O" "$T/step.log"'
+ok "and the asker becomes the shipper" 'wait $W && grep -q "The job is yours" "$T/swap.log" && [ "$(field holder)" = acct-$O ] && [ "$(field wanted)" = None ]'
+ok "the state page is written for people" 'git -C "$T/origin.git" show claude/ship-baton:STATE.md | grep -q "holder: acct-$O"'
+ok "the log tells the story" 'ship a log | grep -q "hands over to acct-$O"'
 mv "$T/origin.git" "$T/gone.git"
 ok "an unreachable remote is an error, never a free baton" '! baton a take >/dev/null 2>&1'
 mv "$T/gone.git" "$T/origin.git"

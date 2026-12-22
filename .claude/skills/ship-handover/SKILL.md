@@ -8,8 +8,13 @@ description: Pass the merge-train conductor job between Claude accounts (cloud o
 `ship-conductor` says how to run a train. This says **who** runs it. Every account reaches the same GitHub repo, so the baton lives there, not on a laptop or in a chat.
 
 ```bash
-python3 scripts/ship-baton.py status
+python3 scripts/ship.py go          # whose job is it, and what now?
+python3 scripts/ship.py takeover    # get the job; a working shipper hands over between two steps
+python3 scripts/ship.py watch       # do the job, in the background
 ```
+Map of everything: `ops/shipping/README.md`. The commands below are the parts these are made of.
+
+`takeover` only when the user asked for it in this chat. `watch` returning with `HANDED OVER` means the other account asked: tell the user, become a builder, do not take it straight back.
 
 ## Conducting
 1. `take --train <branch> --note "<next step>"` before the first merge. Refused means someone is working: stand by instead.

@@ -5,26 +5,28 @@ description: Builder and shipper lanes for GM-GAME. Builders mark a finished bra
 
 # Ship lanes
 
+Not sure what this session should do? `python3 scripts/ship.py go`. Map of everything: `ops/shipping/README.md`.
+
 ## Builder
 1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying").
 2. Commit, then:
    ```bash
-   python3 scripts/ship-train.py ready
+   python3 scripts/ship.py ready
    ```
 3. Start the next build now, on a **new branch**. If it needs the work you just marked, branch from your own branch, not from master.
 
 More commits on a marked branch take it out of the queue until you mark it again, so half-finished work never ships. `hold` takes the mark off. No finished work without a mark: an unmarked branch is never picked up.
 
-**HELD branch:** its checks failed or it conflicts, and its builder fixes it. Read the run named in `python3 scripts/ship-train.py list`, or merge `origin/master` and keep both features. Then `ready` again. The other branches have shipped meanwhile.
+**HELD branch:** its checks failed or it conflicts, and its builder fixes it. Read the run named in `python3 scripts/ship.py list`, or merge `origin/master` and keep both features. Then `ready` again. The other branches have shipped meanwhile.
 
 ## Shipper (a session)
 ```bash
-python3 scripts/ship-train.py watch
+python3 scripts/ship.py watch
 ```
 Run it with `run_in_background`. It uses no tokens. It returns when something is live, held or stuck: deal with that, tell the user, start it again. For a held branch, repair it only if its builder is not around; otherwise tell the user which session should.
 
 ## Overnight
-Nothing to start. When no session has held the baton for 10 minutes, `.github/workflows/ship-train.yml` does the same steps every 20 minutes and after each finished check. To hand over at once: `python3 scripts/ship-baton.py pass`. In the morning: `ship-train.py list`.
+Nothing to start. When no session has held the baton for 10 minutes, `.github/workflows/ship-train.yml` does the same steps every 20 minutes and after each finished check. To hand over at once: `python3 scripts/ship.py pass`. In the morning: `ship.py list`.
 
 The robot has no judgement. It does not fix code or solve conflicts. It pushes with the deploy key in the `SHIP_DEPLOY_KEY` secret; if that key is removed it falls back to GitHub's own token and leaves branches that change `.github/workflows/` for a session. To revoke the key: repo Settings, Deploy keys, "gm-game-ship-robot". A red "Ship train" run means a branch was held or a deploy failed.
 

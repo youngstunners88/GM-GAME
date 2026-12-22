@@ -10,11 +10,15 @@ sessions reach for it at once git accepts exactly one. Nothing here touches the 
   pass   [--note]             give it up on purpose, with the next step in the note
   limited                     same as pass, called by the rate-limit hook
   wait   [--max MIN]          standby: block without using tokens until the baton can be taken, then exit 0
+  ask                         ask a working conductor for the job; its next step hands it over. Then `wait`
+  tell "TEXT"                 leave a message for the other sessions; `status` shows it to them until they `ack`
+  log                         what happened, newest first
   rescue DIR                  write the last holder's unpushed commits to DIR/unpushed.patch
   job    start|done|failed    recorded by ship-to-master.sh; never renews the lease
 """
-import argparse, hashlib, json, os, re, subprocess, sys, time
+import argparse, contextlib, hashlib, io, json, os, re, subprocess, sys, time
 
+os.environ["TZ"] = "UTC"
 REF = "refs/heads/" + os.environ.get("SHIP_BATON_BRANCH", "claude/ship-baton")
 REMOTE = os.environ.get("SHIP_BATON_REMOTE", "origin")
 LEASE_MIN = 20
@@ -34,12 +38,13 @@ def git(*args, data=None, check=True):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
-def me():
+def me(required=True):
     account = os.environ.get("CLAUDE_CODE_ACCOUNT_UUID", "")
     label = os.environ.get("SHIP_ACCOUNT") or (
         "acct-" + hashlib.sha256(account.encode()).hexdigest()[:6] if account else "acct-unknown")
-    session = os.environ.get("SHIP_SESSION") or os.environ.get("CLAUDE_CODE_SESSION_ID")
-    if not session:
+    session = (os.environ.get("SHIP_SESSION") or os.environ.get("CLAUDE_CODE_SESSION_ID")
+               or os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID"))
+    if not session and required:
         sys.exit("no session id: set SHIP_SESSION to a name that is unique to this session")
     return label, session
 
@@ -62,6 +67,8 @@ def write(tip, rec, subject, patch=None):
     if patch:
         blob = subprocess.run(["git", "hash-object", "-w", "--stdin"], input=patch, capture_output=True, check=True)
         entries += f"100644 blob {blob.stdout.decode().strip()}\tunpushed.patch\n"
+    page = "# Shipping, right now\n\nWritten by `scripts/ship.py`; do not edit.\n\n```\n" + render(rec) + "```\n"
+    entries += f"100644 blob {git('hash-object', '-w', '--stdin', data=page)}\tSTATE.md\n"
     tree = git("mktree", data=entries)
     parent = ["-p", tip] if tip else []
     commit = git("commit-tree", tree, *parent, "-m", f"baton: {subject} [skip ci]")
@@ -75,7 +82,8 @@ def write(tip, rec, subject, patch=None):
 
 
 def mine(rec):
-    return rec["state"] == "held" and rec.get("session") == me()[1]
+    session = me(required=False)[1]
+    return bool(session) and rec["state"] == "held" and rec.get("session") == session
 
 
 def mark(held):
@@ -100,11 +108,24 @@ def clock(t):
     return time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime(t))
 
 
-def show(rec):
+def render(rec):
+    """The state as text for anyone, not from one session's point of view."""
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        show(rec, reader=False)
+    return out.getvalue()
+
+
+def unread(rec):
+    session = me(required=False)[1]
+    return [m for m in rec.get("messages") or [] if m["session"] != session and session not in m["read"]]
+
+
+def show(rec, reader=True):
     s = rec["state"]
     if s == "held" and abandoned(rec):
         s = "EXPIRED (holder went quiet)"
-    print(f"baton:  {s}" + ("  <- this session" if rec["state"] == "held" and mine(rec) else ""))
+    print(f"baton:  {s}" + ("  <- this session" if reader and mine(rec) else ""))
     if rec.get("holder"):
         print(f"holder: {rec['holder']} session {rec['session'][:8]}, last seen {clock(rec['seen'])}")
     if rec["state"] == "held":
@@ -112,11 +133,18 @@ def show(rec):
     for key in ("train", "head", "note"):
         if rec.get(key):
             print(f"{key + ':':7} {rec[key]}")
+    if rec.get("wanted"):
+        print(f"asked:  {rec['wanted']['holder']} wants the job; the conductor's next step hands it over")
     auto = rec.get("auto") or {}
     if auto.get("train"):
         print("aboard: " + ", ".join(b for b, _ in auto["train"]["aboard"]))
     for b, h in (auto.get("held") or {}).items():
         print(f"HELD:   {b} ({h['why']}). Its builder fixes it, then runs ship-train.py ready")
+    if auto.get("landed"):
+        done = auto["landed"]
+        print(f"landed: {done['sha'][:8]} {', '.join(done['branches'])}" + (" (live)" if done.get("live") else " (deploy not proven yet)"))
+    for m in unread(rec) if reader else rec.get("messages") or []:
+        print(f"message from {m['holder']}, {clock(m['at'])}: {m['text']}")
     if rec.get("job"):
         j = rec["job"]
         print(f"gates:  {j['state']} on {j['branch']} @ {j['sha'][:8]}, since {clock(j['at'])} ({j['holder']})")
@@ -128,7 +156,7 @@ def show(rec):
             print("   ", line)
         if rec.get("patch"):
             print("    get them: python3 scripts/ship-baton.py rescue <empty dir>, read the patch, then git am")
-    if takeable(rec):
+    if reader and takeable(rec):
         print("next:   free to take -> python3 scripts/ship-baton.py take, then skill ship-handover")
 
 
@@ -178,9 +206,17 @@ def update(change, subject):
     sys.exit("baton kept moving; run status and try again")
 
 
+def transfer(rec):
+    """Give the baton to the session that asked for it, with a fresh lease."""
+    to = rec.pop("wanted")
+    now = time.time()
+    rec["previous"] = {k: rec.get(k) for k in ("holder", "session", "state", "seen", "note")}
+    rec.update(state="held", holder=to["holder"], session=to["session"], seen=now, lease_until=now + LEASE_MIN * 60)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="status take beat pass limited wait rescue job".split())
+    p.add_argument("cmd", choices="status take beat pass limited wait ask tell ack log rescue job".split())
     p.add_argument("arg", nargs="?")
     p.add_argument("--train")
     p.add_argument("--note")
@@ -194,6 +230,11 @@ def main():
     if a.cmd == "status":
         _, rec = read()
         print(json.dumps(rec, indent=2)) if a.json else show(rec)
+        return
+    if a.cmd == "log":
+        tip, _ = read()
+        if tip:
+            print(git("log", "-25", "--date=format-local:%m-%d %H:%M", "--format=%cd %s", tip).replace("baton: ", "").replace(" [skip ci]", ""))
         return
     if a.cmd == "rescue":
         tip, rec = read()
@@ -210,7 +251,7 @@ def main():
         while time.time() < end:
             try:
                 _, rec = read()
-                if abandoned(rec) and rec.get("holder"):
+                if mine(rec) or abandoned(rec) and rec.get("holder"):
                     show(rec)
                     return
             except (RuntimeError, subprocess.TimeoutExpired) as e:
@@ -221,7 +262,34 @@ def main():
     label, session = me()
     now = time.time()
 
-    if a.cmd == "take":
+    if a.cmd == "ask":
+        def change(rec):
+            if mine(rec):
+                print("this session already conducts")
+                return False
+            if takeable(rec):
+                print("nobody has to be asked; run take")
+                return False
+            rec["wanted"] = {"holder": label, "session": session, "at": now}
+        if update(change, f"{label} asks for the job"):
+            print("asked. Run wait in the background; it returns when the job is yours")
+    elif a.cmd == "tell":
+        text = (a.arg or a.note or "").strip()
+        if not text or len(text) > 2000 or SECRET.search(text.encode()):
+            sys.exit("a message needs 1 to 2000 characters and no credentials; the repo is public")
+        def change(rec):
+            rec["messages"] = (rec.get("messages") or [])[-19:] + [
+                {"at": now, "holder": label, "session": session, "text": text, "read": []}]
+        update(change, f"{label} leaves a message")
+        print("message left")
+    elif a.cmd == "ack":
+        def change(rec):
+            new = unread(rec)
+            for m in new:
+                m["read"].append(session)
+            return None if new else False
+        update(change, f"{label} read the messages")
+    elif a.cmd == "take":
         def change(rec):
             if not takeable(rec) and not mine(rec) and not a.founder_said:
                 show(rec)
@@ -229,6 +297,7 @@ def main():
             if not mine(rec) and rec.get("holder"):
                 rec["previous"] = {k: rec.get(k) for k in ("holder", "session", "state", "seen", "note")}
             rec.update(state="held", holder=label, session=session, seen=now, lease_until=now + LEASE_MIN * 60)
+            rec.pop("wanted", None)
             rec["train"] = a.train or rec.get("train")
             rec["note"] = a.note or rec.get("note")
         rec = update(change, f"{label} takes")
@@ -258,6 +327,8 @@ def main():
             rec.update(state="free" if a.cmd == "pass" else "limited", seen=now, unpushed=subjects, patch=bool(patch))
             rec["head"] = f"{branch} @ {git('rev-parse', '--short', 'HEAD')}"
             rec["note"] = a.note or rec.get("note")
+            if rec.get("wanted"):
+                transfer(rec)
             return patch
         if update(change, f"{label} {a.cmd}"):
             mark(False)

@@ -223,7 +223,7 @@ class Step:
             if self.auto.get("train"):
                 rec["train"] = self.auto["train"]["branch"]
 
-        baton.update(change, "train step")
+        baton.update(change, "; ".join(self.lines)[:300] or "train step")
         self.before = copy.deepcopy(self.auto)
 
 
@@ -388,6 +388,12 @@ def tick():
     if busy:
         print(busy)
         return 0
+    if rec.get("wanted"):
+        to = rec["wanted"]["holder"]
+        baton.update(lambda r: baton.transfer(r) if baton.mine(r) and r.get("wanted") else False, f"{rec['holder']} hands over to {to}")
+        baton.mark(False)
+        print(f"HANDED OVER to {to}, which asked for the job. This session is on standby now")
+        return 3
     step = Step(rec)
     check_live(step)
     if finish_train(step):
