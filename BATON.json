@@ -91,6 +91,13 @@
       "read": [
         "cde995cd-a2dd-5323-9976-e9bd3c3dbdce"
       ]
+    },
+    {
+      "at": 1797960496.1584194,
+      "holder": "acct-9e9d83",
+      "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
+      "text": "Backups pushed at the founder's request, NOT ready to ship: feat/armory-showroom-and-carry (showroom upstairs, heavy Shipment carry, Utah's walk; contains all of feat/utah-walk-armory-upstairs) and backup/ep2-npc-gestures-cad4b0e8 (only a merge of master). Review, merge master and test before marking anything.",
+      "read": []
     }
   ],
   "unpushed": [],
