@@ -21,7 +21,7 @@ const TORN := [
 	"res://src/episode2/extras/people/shopkeeper_hotel.glb", "res://src/episode2/extras/people/auction_attendee.glb", "res://src/episode2/extras/stockpile/crew/crew_breaker.glb",
 	"res://src/episode2/extras/stockpile/crew/crew_hauler.glb", "res://src/episode2/extras/people/shopkeeper_general.glb", "res://src/episode2/extras/people/townswoman_grandma.glb",
 	"res://src/episode2/extras/stockpile/crew/crew_carrier.glb", "res://src/episode2/extras/people/hammer_tommy_b.glb", "res://src/episode2/extras/people/auction_goldwaistcoat.glb",
-	"res://src/episode2/extras/folk_mpfb/au_elder.glb", "res://src/episode2/extras/people/auction_tophat.glb", "res://src/episode2/extras/stockpile/crew/crew_weighmaster.glb",
+	"res://src/episode2/extras/folk_mpfb/au_elder.glb", "res://src/episode2/extras/people/auction_tophat.glb", "res://src/episode2/extras/stockpile/crew/crew_weighmaster.glb", "res://src/episode2/extras/people/auction_guest_youth.glb",
 	"res://src/episode2/extras/folk_mpfb/au_bidder.glb", "res://src/episode2/extras/people/townsgirl_braided.glb",
 	"res://src/episode2/extras/folk_mpfb/au_youth.glb", "res://src/episode2/extras/people/auction_greywatch.glb", "res://src/episode2/extras/people/townswoman_lady.glb",
 	"res://src/episode2/extras/people/hammer_tommy_a.glb", "res://src/episode2/extras/people/auction_frock.glb", "res://src/episode2/extras/people/auction_greysuit.glb",
