@@ -403,6 +403,13 @@ func _walk_and_room() -> void:
 	GameManager.token_purse["btc"] = 1
 	check("invite Peacock alone for 1 BTC", h.prompt(c._player_pos).contains("Peacock") and c._hotel_try() and h.guest_names() == "Peacock" and GameManager.purse_btc_balance() == 0.0)
 	_walk(Vector3(0, 0, -2.85))
+	for frame in 90:
+		h.tick(DT, c._player_pos, c._look_yaw)
+	check("each host turns from the window toward Lil Blunt", h.women.size() == 3 and h.women.all(func(wm):
+		var host := wm.folk as Node3D
+		var toward: Vector3 = c._player_pos - host.global_position
+		toward.y = 0.0
+		return host.global_basis.z.normalized().dot(toward.normalized()) > 0.98))
 	check("extend the invite to all three for the same fee", h.prompt(c._player_pos).contains("all three") and c._hotel_try() and c._hotel_try() and h.invited.size() == 3 and GameManager.purse_btc_balance() == 0.0)
 	_walk(Vector3(0, 0, -5.4))
 	_walk(Vector3(2.95, 0, -5.4))
