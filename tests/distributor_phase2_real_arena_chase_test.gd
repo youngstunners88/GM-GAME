@@ -81,7 +81,7 @@ func _run() -> void:
 	add_child(boss)
 	await get_tree().physics_frame
 
-	# Drive him into Phase 2 (health <= 9 of 14) via the SAME real damage path
+	# Drive him into Phase 2 (health <= 11 of 16) via the SAME real damage path
 	# the player's attacks use — not a hand-set current_phase.
 	for i in range(5):
 		boss.call("_begin_vulnerable")

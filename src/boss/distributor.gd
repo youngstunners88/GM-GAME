@@ -5,7 +5,7 @@ const ORB := preload("res://src/boss/boss_projectile.tscn")
 ## On-screen body size. Mirrored by distributor.tscn's RectangleShape2D.
 const BODY := 240.0
 
-enum Phase { PATROL, GRAVITY_TELL, HOARD_GRAVITY, SHARD_THROW, VULNERABLE }
+enum Phase { PATROL, GRAVITY_TELL, HOARD_GRAVITY, SHARD_THROW, VULNERABLE, SWOOP_TELL, SWOOP }
 
 ## Hurt shape in local space (origin top-left). The Hitbox node stays at the
 ## origin; only its shape is offset.
@@ -14,7 +14,7 @@ const HURTBOX_CENTER := Vector2(119.0, 116.0)
 
 @export var patrol_speed: float = 80.0
 @export var throw_cooldown: float = 1.5
-@export var vulnerable_time: float = 1.6
+@export var vulnerable_time: float = 1.2
 
 @export var pull_speed: float = 130.0
 @export var pull_radius: float = 420.0
@@ -56,9 +56,9 @@ var _disc: Polygon2D
 @onready var hitbox_shape: CollisionShape2D = $Hitbox/CollisionShape2D
 
 func _ready() -> void:
-	max_health = 14
-	health = 14
-	phase_thresholds = [9, 4]
+	max_health = 16
+	health = 16
+	phase_thresholds = [11, 5]
 	add_to_group("enemy")
 	add_to_group("boss")
 	boss_sprite.color = Color(0.3, 0.2, 0.6, 1.0)
@@ -100,10 +100,12 @@ func _physics_process(delta: float) -> void:
 		Phase.PATROL:
 			_hover_pursue(delta, 1.0)
 			if throw_timer <= 0.0:
-				match _cycles % 3:
+				match _cycles % 4:
 					0:
 						_throw_crystal_shards()
 					1:
+						_begin_swoop_tell()
+					2:
 						_begin_gravity_tell()
 					_:
 						_throw_shards()
@@ -135,6 +137,20 @@ func _physics_process(delta: float) -> void:
 			if state_timer <= 0.0:
 				_begin_vulnerable()
 
+		Phase.SWOOP_TELL:
+			_hover_brake(delta)
+			_aim_swoop()
+			boss_sprite.modulate = (Color(2.2, 0.7, 0.7, 1.0)
+				if fmod(state_timer, 0.16) < 0.08 else _phase_tint)
+			queue_redraw()
+			if state_timer <= 0.0:
+				_begin_swoop()
+
+		Phase.SWOOP:
+			_swoop_step(delta)
+			if state_timer <= 0.0:
+				_end_swoop()
+
 		Phase.VULNERABLE:
 			_hover_pursue(delta, 0.0, VULNERABLE_DRIFT)
 			boss_sprite.modulate = (Color(0.75, 1.15, 1.35, 1.0)
@@ -154,14 +170,14 @@ const STALK_WEAVE_RATE: float = 1.35
 var _stalk_t: float = 0.0
 var _standoff_side: float = 0.0
 const STANDOFF_FLIP_DEADZONE: float = 24.0
-const SURGE_INTERVAL: float = 2.4
+const SURGE_INTERVAL: float = 1.8
 const SURGE_DURATION: float = 0.65
 const SURGE_CLOSE_FACTOR: float = 0.0  ## he lunges to the player's own x during a surge
 const SURGE_SPEED_MULT: float = 1.6
 const SURGE_DIVE_ABOVE: float = 150.0
 var _surge_t: float = 0.0
 var _surge_active: bool = false
-const HOVER_MAX: float = 330.0
+const HOVER_MAX: float = 380.0
 const HOVER_CLEARANCE: float = 55.0
 ## Ride height measured from the player to the body's CENTRE, so the drawn gap
 ## under his board is the same 60px regardless of where this node's origin is.
@@ -172,7 +188,7 @@ const CLIMB_CLEAR_MARGIN: float = 60.0
 const CLIMB_SPEED: float = 400.0
 const PULL_FLOOR_MARGIN: float = 72.0
 
-const MIN_PURSUE_SPEED: float = 345.0
+const MIN_PURSUE_SPEED: float = 380.0
 
 var arena_min: Vector2 = Vector2.ZERO
 var arena_max: Vector2 = Vector2.ZERO
@@ -186,9 +202,9 @@ func hit_centre() -> Vector2:
 func _cadence() -> float:
 	return maxf(1.2, throw_cooldown - 0.4 * (current_phase - 1))
 
-## Speed he keeps while vulnerable — half a sprint, so he closes slowly rather
-## than handing over a free window. See the VULNERABLE case in _physics_process.
-const VULNERABLE_DRIFT: float = 120.0
+## Speed he keeps while vulnerable: under a sprint, so he keeps closing in
+## but a running player can still hold distance and shoot.
+const VULNERABLE_DRIFT: float = 200.0
 
 func _hover_pursue(delta: float, speed_scale: float = 1.0,
 		min_speed: float = MIN_PURSUE_SPEED) -> void:
@@ -322,6 +338,87 @@ func _build_diamond_surfboard() -> void:
 	var bob := board.create_tween().set_loops()
 	bob.tween_property(board, "position:y", BODY - 12.0, 1.1).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(board, "position:y", BODY - 6.0, 1.1).set_trans(Tween.TRANS_SINE)
+
+# --- SWOOP ---------------------------------------------------------------
+
+## Telegraph, then a steering dive straight at Lil Blunt's live position.
+## Contact during the dive costs a heart (not a restart); a dodged dive
+## leaves him open for a short window.
+const SWOOP_TELL_TIME: float = 0.6
+const SWOOP_TIME: float = 0.75
+const SWOOP_SPEED: float = 700.0
+const SWOOP_SPEED_PER_PHASE: float = 90.0
+## Max steering toward the live player, radians per second.
+const SWOOP_TURN_RATE: float = 2.6
+const SWOOP_OPEN_TIME: float = 0.9
+var _swoop_aim: Vector2 = Vector2.DOWN
+var _swoop_hit: bool = false
+
+func _player_point() -> Vector2:
+	var p := get_tree().get_first_node_in_group("player") as Node2D
+	if p == null:
+		return hit_centre() + Vector2.DOWN * 100.0
+	return p.global_position + Vector2(16.0, 16.0)
+
+func _aim_swoop() -> void:
+	_swoop_aim = hit_centre().direction_to(_player_point())
+	boss_sprite.set_facing(_swoop_aim.x > 0.0)
+
+func _begin_swoop_tell() -> void:
+	current_phase_state = Phase.SWOOP_TELL
+	state_timer = maxf(0.45, SWOOP_TELL_TIME - 0.05 * (current_phase - 1))
+	_aim_swoop()
+	BossVoiceSystem.say(self, BOSS_ID, "taunt")
+	AudioManager.play_sfx("tax_alert")
+
+func _begin_swoop() -> void:
+	current_phase_state = Phase.SWOOP
+	state_timer = SWOOP_TIME
+	_swoop_hit = false
+	set_collision_mask_value(PLAYER_LAYER, false)
+	_aim_swoop()
+	velocity = _swoop_aim * (SWOOP_SPEED + SWOOP_SPEED_PER_PHASE * (current_phase - 1))
+	boss_sprite.modulate = _phase_tint
+	ScreenShake.shake(0.2, 4.0)
+	AudioManager.play_sfx("dash")
+	queue_redraw()
+
+## Physics layer of the player body; ignored during a dive so the body cannot
+## stop short of him before the hurt-box reaches.
+const PLAYER_LAYER: int = 2
+
+func _swoop_step(delta: float) -> void:
+	var want: Vector2 = hit_centre().direction_to(_player_point())
+	var dir: Vector2 = velocity.normalized() if velocity.length() > 1.0 else want
+	var turn: float = clampf(dir.angle_to(want), -SWOOP_TURN_RATE * delta, SWOOP_TURN_RATE * delta)
+	velocity = dir.rotated(turn) * velocity.length()
+	boss_sprite.set_facing(velocity.x > 0.0)
+	move_and_slide()
+	_clamp_to_arena()
+	if not _swoop_hit:
+		var p := get_tree().get_first_node_in_group("player") as Node2D
+		if p != null and p.has_method("take_damage") and hitbox.overlaps_body(p):
+			_swoop_strike(p)
+
+func _end_swoop() -> void:
+	set_collision_mask_value(PLAYER_LAYER, true)
+	queue_redraw()
+	if _swoop_hit:
+		current_phase_state = Phase.PATROL
+		throw_timer = _cadence()
+		return
+	_begin_vulnerable()
+	state_timer = minf(state_timer, SWOOP_OPEN_TIME)
+
+func _swoop_strike(body: Node2D) -> void:
+	_swoop_hit = true
+	GameManager.last_damage_source = BOSS_ID
+	BossVoiceSystem.say(self, BOSS_ID, "mock")
+	body.take_damage(1)
+	if body is CharacterBody2D:
+		(body as CharacterBody2D).velocity = Vector2(signf(velocity.x) * 420.0, -320.0)
+	velocity = Vector2(-velocity.x * 0.3, -260.0)
+	state_timer = minf(state_timer, 0.25)
 
 # --- HOARD GRAVITY -------------------------------------------------------
 
@@ -493,7 +590,7 @@ func _pool_drain() -> void:
 func _begin_vulnerable() -> void:
 	current_phase_state = Phase.VULNERABLE
 	# Shrinks per phase.
-	state_timer = maxf(0.8, vulnerable_time - 0.35 * (current_phase - 1))
+	state_timer = maxf(0.7, vulnerable_time - 0.25 * (current_phase - 1))
 	boss_sprite.color = Color.WHITE
 	# `monitoring` is already true for the whole fight (see _ready); only
 	# expose the boss to INCOMING damage here.
@@ -515,6 +612,11 @@ func _draw() -> void:
 	if is_dead:
 		return
 	var centre := Vector2(BODY / 2.0, BODY / 2.0)
+	if current_phase_state == Phase.SWOOP_TELL:
+		var lane: Vector2 = centre + _swoop_aim * 520.0
+		draw_line(centre, lane, Color(1.0, 0.35, 0.35, 0.55), 6.0)
+		draw_circle(lane, 14.0, Color(1.0, 0.35, 0.35, 0.45))
+		return
 	if current_phase_state == Phase.GRAVITY_TELL:
 		var t: float = 1.0 - clampf(state_timer / maxf(_tell_duration, 0.01), 0.0, 1.0)
 		for ring in 2:
@@ -638,6 +740,10 @@ func die() -> void:
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") and body.has_method("take_damage"):
+		if current_phase_state == Phase.SWOOP:
+			if not _swoop_hit:
+				_swoop_strike(body)
+			return
 		# During spawn grace, contact only counts if it still overlaps when grace ends.
 		if is_spawn_grace_active():
 			var remaining: float = float(_spawn_grace_until_msec - Time.get_ticks_msec()) / 1000.0
