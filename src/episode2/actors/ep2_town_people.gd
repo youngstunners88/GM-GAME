@@ -124,6 +124,7 @@ class Person:
 	var cel_dancer: bool = false
 	var cel_leave: float = 0.0
 	var cel_face: Vector3 = Vector3.ZERO
+	var cel_fetched: bool = false
 
 var people: Array = []
 var navigation := Ep2TownNavigation.new()
@@ -458,7 +459,8 @@ func celebrate(centre: Vector3, avoid: Vector3, cheer_s: float = CHEER_S, dance_
 		p.cel_beat_t = 0.0
 		p.cel_voice_t = r.randf_range(0.4, 4.5)
 		p.cel_dance_left = 0.0
-		p.cel_dance_at = cheer_s + r.randf_range(-2.0, 3.0)
+		p.cel_fetched = false
+		p.cel_dance_at = cheer_s + r.randf_range(0.2, 1.4)
 		p.cel_leave = cheer_s + dance_s * r.randf_range(0.55, 1.15) + r.randf_range(-3.0, 7.0) + CEL_GRACE * 0.5
 		p.timer = p.cel_leave + CEL_GRACE
 		p.folk.hold_clip("Alert" if _has_clip(p, "Alert") else "Observe")
@@ -498,7 +500,7 @@ func _join_cheer(p: Person) -> void:
 	p.waypoints.clear()
 	p.state = "cel_cheer"
 	p.cel_beat_t = 0.0
-	_next_cel_move(p, Vector3.INF)
+	_next_cel_move(p, Vector3.INF, true)
 
 
 ## Plays a looping clip at this person's own speed and from a random point in it, so no two people move in step.
@@ -512,25 +514,28 @@ func _cel_clip(p: Person, clip: String, speed: float) -> void:
 
 ## The next thing this person does while the street celebrates: cheer, clap, wave at him, turn and talk to a neighbour, look at the
 ## body, a little jig, the children play. Each lasts its own time.
-func _next_cel_move(p: Person, player: Vector3) -> void:
+func _next_cel_move(p: Person, player: Vector3, first: bool = false) -> void:
 	var r: RandomNumberGenerator = p.rng
 	var kid: bool = _is_child(p)
-	var roll: float = r.randf()
+	var cheering: bool = str(_cel.get("phase", "")) != "dance"
+	var roll: float = r.randf() * (0.68 if first else 1.0)
 	var clip: String
 	var look: String = "him"
-	if kid and _has_clip(p, "Play") and roll < 0.4:
+	# Cheer, clap, wave, talk, look at the body: the cheer phase is mostly cheering and clapping.
+	var w: Array = [0.5, 0.84, 0.91, 0.96] if cheering else [0.38, 0.68, 0.77, 0.87]
+	if kid and not first and _has_clip(p, "Play") and roll < 0.4:
 		clip = "Play"
 		look = "free"
-	elif roll < 0.38:
+	elif roll < w[0]:
 		clip = "Cheer"
-	elif roll < 0.68:
+	elif roll < w[1]:
 		clip = "Clap"
-	elif roll < 0.77:
+	elif roll < w[2]:
 		clip = "Greet"
-	elif roll < 0.87:
+	elif roll < w[3]:
 		clip = "Talk"
 		look = "neighbour"
-	elif roll < 0.93:
+	elif roll < 0.93 or cheering:
 		clip = "Observe"
 		look = "body"
 	elif str(_cel.get("phase", "")) == "dance" or kid:
@@ -573,6 +578,17 @@ func _start_dance(p: Person) -> bool:
 	var mate: Person = person(celebration_mate(p.id))
 	if mate == null or mate.state not in ["cel_cheer", "cel_dance"] or p.state not in ["cel_cheer", "cel_dance"]:
 		return false
+	if mate.state != "cel_dance" and _pos(p).distance_to(_pos(mate)) > CEL_PAIR_GAP + 0.6:
+		if mate.cel_fetched:                             # could not reach each other: they stay apart and cheer
+			p.cel_dancer = false
+			mate.cel_dancer = false
+			return true
+		var away: Vector2 = (_pos(mate) - _pos(p)).normalized() if _pos(mate) != _pos(p) else Vector2.RIGHT
+		mate.cel_fetched = true                          # the partner walks over to the lead before they dance
+		mate.state = "cel_go"
+		mate.cel_wait = 0.0
+		mate.waypoints = navigation.path(_pos(mate), _pos(p) + away * CEL_PAIR_GAP)
+		return false
 	var speed: float = p.rng.randf_range(0.9, 1.12)
 	var length: float = p.rng.randf_range(8.0, 15.0)
 	var offset: float = -1.0
@@ -596,13 +612,17 @@ func _start_dance(p: Person) -> bool:
 	return true
 
 
+const CEL_WALK_MAX := 6.0
+
+
 func _step_celebration(p: Person, dt: float, player: Vector3) -> void:
 	match p.state:
 		"cel_go":
 			if p.cel_wait > 0.0:
 				p.cel_wait -= dt
 				return
-			if p.waypoints.is_empty() and not p.folk.is_walking():
+			p.cel_wait -= dt                             # below zero it counts the walk; past CEL_WALK_MAX they cheer where they are
+			if (p.waypoints.is_empty() and not p.folk.is_walking()) or p.cel_wait < -CEL_WALK_MAX:
 				_join_cheer(p)
 				return
 			_move(p, dt, player)
@@ -1567,7 +1587,7 @@ func make_way(from: Vector3, heading: Vector2, reach: float = 14.0, half_width: 
 	var side: Vector2 = Vector2(-fwd.y, fwd.x)
 	var origin := Vector2(from.x, from.z)
 	for p in people:
-		if p.state in ["flee", "shelter"]: continue
+		if p.state == "flee": continue                # someone crouched in cover scoots aside too
 		var rel: Vector2 = _pos(p) - origin
 		var ahead: float = rel.dot(fwd)
 		var lateral: float = rel.dot(side)
