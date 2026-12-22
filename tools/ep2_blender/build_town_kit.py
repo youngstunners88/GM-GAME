@@ -846,13 +846,13 @@ p.build()
 # are GHotel_Door, hung in Godot so the rented room's can swing open.
 GH_FLOOR = 3.6
 iw = 4.0 - T
-stair_side, well_front, well_end = (2.10, -2.24, -4.85) if HOTEL_REFIT else (2.35, -1.89, -5.3)
+stair_side, well_front, well_end = (2.10, -2.24, -4.64) if HOTEL_REFIT else (2.35, -1.89, -5.3)
 
 if HOTEL_REFIT:
-    # z= -1.10 to -4.85; 14 going treads and the 15th riser flush with the landing. World/collision dimensions:
+    # z= -1.25 to -4.64; 14 going treads and the 15th riser flush with the landing. World/collision dimensions:
     # src/episode2/chamber/ep2_grand_hotel.gd. The railing is one continuous slope over the tread nosings.
     s = Piece("GHotel_Stairs")
-    bottom, n, rise = -1.10, 15, GH_FLOOR / 15
+    bottom, n, rise = -1.25, 15, GH_FLOOR / 15
     going = (bottom - well_end) / (n - 1)
     left, right = stair_side + .065, iw - .035
     w, x = right - left, (left + right) / 2
@@ -881,8 +881,35 @@ if HOTEL_REFIT:
         s.cyl("Trim", .023, .030, h, (stair_side, top + h / 2 - .009, z))
         if i % 3 == 0:
             s.box("Trim", (.12, .085, .047), (iw - .055, rail - .05, z))
-    s.box("DarkWood", (.14, 1.12, .14), (stair_side, .56, z0))
-    s.box("Trim", (.18, .062, .18), (stair_side, 1.15, z0))
+    # FreeCAD solids share one mesh with the stair, including the gallery newels.
+    import json
+    import os
+    import subprocess
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = tmp + "/newel.json"
+        subprocess.run([os.getenv("FREECAD_PYTHON", "/usr/bin/python3"), "tools/ep2_cad/grand_stair.py", path],
+                       env=dict(os.environ, PYTHONPATH=os.getenv("FREECAD_LIB", "/usr/lib/freecad-python3/lib")), check=True)
+        with open(path) as src:
+            newel = json.load(src)
+
+    def post(piece, center):
+        for material, points, triangles in newel:
+            bm = piece._bm(material)
+            vs = [bm.verts.new(Vector(G(center)) + Vector(v)) for v in points]
+            for tri in triangles:
+                bm.faces.new([vs[k] for k in tri])
+        for y, r in ((.18, .091), (.88, .074), (1.06, .085)):
+            piece.cyl("Brass", r, r, .018, (center[0], center[1]+y, center[2]), seg=16)
+
+    post(s, (stair_side, 0, z0))
+    # Inset panels on the lobby face of the closed stair string.
+    for i in range(1, 7):
+        h = rise * (2*i) - .14
+        z = bottom - going * (2*i + 1)
+        for dx, mat, inset in ((.059, "Trim", .04), (.047, "DarkWood", .105)):
+            s.box(mat, (.016, h-inset, 2*going-inset), (stair_side+dx, .06+h/2, z))
+        s.cyl("Brass", .034, .034, .017, (stair_side+.035, .06+h/2, z), axis="x")
     s.build()
 
 p = Piece("GHotel_Upper")
@@ -902,7 +929,10 @@ for (a, b) in (((stair_side, well_front), (iw, well_front)), ((stair_side, well_
         t = k / n_b
         p.box("Trim", (0.035, 0.8, 0.035), (a[0] + (b[0] - a[0]) * t, GH_FLOOR + 0.53, a[1] + (b[1] - a[1]) * t))
 for (x, z) in ((stair_side, well_front), (iw - 0.05, well_front), (stair_side, well_end)):
-    p.box("DarkWood" if HOTEL_REFIT else "Trim", (0.12, 1.15, 0.12), (x, GH_FLOOR + 0.57, z))
+    if HOTEL_REFIT:
+        post(p, (x, GH_FLOOR, z))
+        continue
+    p.box("Trim", (0.12, 1.15, 0.12), (x, GH_FLOOR + 0.57, z))
     p.box("Trim", (0.16, 0.06, 0.16), (x, GH_FLOOR + 1.17, z))
 # the partition (z -6.0, both faces wallpapered over a wainscot) with the two room doors, and the wall between the rooms (x 0)
 GH_DOORS = (-1.9, 2.95)
@@ -922,7 +952,11 @@ for x in GH_DOORS:
         for sx in (-1, 1):
             p.box("PaintWhite", (0.08, 2.18, 0.04), (x + sx * 0.5, GH_FLOOR + 1.09, -6.0 + sz * 0.08))
         p.box("PaintWhite", (1.08, 0.1, 0.04), (x, GH_FLOOR + 2.15, -6.0 + sz * 0.08))
-    p.box("Brass", (0.18, 0.1, 0.01), (x, GH_FLOOR + 1.7, -5.93))                                       # the room number plate
+    if HOTEL_REFIT:
+        p.box("DarkWood", (.88, .26, .055), (x, GH_FLOOR + 2.365, -5.917))
+        p.box("Brass", (.82, .20, .018), (x, GH_FLOOR + 2.365, -5.887))
+    else:
+        p.box("Brass", (.18, .1, .01), (x, GH_FLOOR + 1.7, -5.93))
 p.anchor("RoomDoor_A", (GH_DOORS[0] - 0.45, GH_FLOOR, -6.0))
 p.anchor("RoomDoor_B", (GH_DOORS[1] - 0.45, GH_FLOOR, -6.0))
 p.box("Wallpaper", (0.12, ph, 9.0 - T - 6.06), (0.0, GH_FLOOR + ph / 2, (-6.06 - 9.0 + T) / 2))
