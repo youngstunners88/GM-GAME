@@ -5,15 +5,16 @@ const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.
 ## Muzzle in the aimed pose as a fraction of his height (measured in the bake; RiverCoverChamber.RIFLE_MUZZLE is the same point).
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
 
-## Lake trail: the gun each ambusher carries, by BANDIT_SPECS index (18 men; the chasing rider keeps his revolver). Riflemen are
-## holdouts (they fight from their rock); the rushers (index % 5 in 1, 3) stay pistol men. Crew totals are unchanged.
+## Lake trail: the gun each ambusher carries, by BANDIT_SPECS index. A Borchardt man charges; an 1886 man holds his rock.
 const LAKE_TRAIL: Array = [
-	Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN,
-	Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH,
+	Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN,
+	Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH,
 	Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN, Ep2ArmoryState.BORCH, Ep2ArmoryState.BORCH, Ep2ArmoryState.WIN,
 ]
+## The ridge top, by RiverCoverChamber.WATCH_POSTS index.
 const RIDGE: Array = [Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN,
-	Ep2ArmoryState.WIN, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN]
+	Ep2ArmoryState.WIN, Ep2ArmoryState.WIN, Ep2ArmoryState.WIN,
+	Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF, Ep2ArmoryState.WIN, Ep2ArmoryState.BUFF]
 ## What a dead man's gun holds: one magazine / one tube.
 const ROUNDS: Dictionary = {Ep2ArmoryState.BORCH: 8, Ep2ArmoryState.WIN: 6, Ep2ArmoryState.BUFF: 4}
 
