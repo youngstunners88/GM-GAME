@@ -18,7 +18,7 @@ const OCHE := 2.37                               # m from the playing face to th
 const REACH_Z := Vector2(1.2, 3.6)               # how far out from the wall, and how far to either side, he can step up from
 const REACH_X := 0.95
 
-## Rings in artwork pixels (measured on the founder's picture); PX is one of those pixels in metres.
+## Rings in artwork pixels (measured on the board picture); PX is one of those pixels in metres.
 const PX := 0.55 / 619.0
 const R_BULL := 192.0
 const R_TRIPLE := Vector2(280.0, 303.0)
