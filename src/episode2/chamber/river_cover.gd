@@ -2178,6 +2178,10 @@ func _river_bears_alive() -> int:
 			n += 1
 	return n
 
+func _is_calm() -> bool:
+	return live_threats() == 0
+
+
 ## H12: everything that is after him or the Shipment right now: live bears (river, bank, archers, ridge), Hammer's men on the water,
 ## and the ridge watchers who have him in reach.
 func live_threats() -> int:

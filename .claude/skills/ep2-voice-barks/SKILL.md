@@ -73,3 +73,13 @@ through a static shuffle bag (every line once per round, never twice in a row, c
 never a toast (F2). Gate `tests/ep2_kill_bark_variety_test.tscn`. To add a context-specific set (a raft rifleman,
 the Shipment), add a category and pick it at the call site; do not mix context lines into the shared pool.
 Traps for new takes are in `ep2-ship-gate-traps` §4-5 (old gates pin exact ids; the generator fills other missing ids).
+
+## Feet and breath (on foot)
+
+`Ep2Stride` (`src/episode2/audio/ep2_stride.gd`), one per walkable room, ticked by `_tick_stride` in `interlude_base.gd` and
+`smelting_facility.gd`. Footfalls follow his real ground speed (a wall stops them), with separate walk and run takes on leaf / dirt /
+wood / stone. Running time drives the breath: heard at 12 s, heavy at 24 s, one spoken remark at 36 s, a sigh when he stops. It carries
+through doorways and resets on a checkpoint retry. A new room overrides `_foot_surface()`, `_on_foot()` (vehicles, ladders) and
+`_is_calm()` (no sigh with something after him). Takes: `tools/ep2_audio/build_stride.py <raw_dir>`; they live in the streamed extras
+because the main pack is within 1 MB of its gate. To hear the real mix without speakers: `--headless --fixed-fps 30 --write-movie
+out.avi <scene>` records the game's audio; measure or send that. Gate `tests/ep2_stride_test.tscn`.

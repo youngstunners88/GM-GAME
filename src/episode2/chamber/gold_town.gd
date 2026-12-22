@@ -885,6 +885,12 @@ func _move_player(delta: float) -> void:
 func _can_jump() -> bool:
 	return not _mounted and not _climbing()
 
+func _on_foot() -> bool:
+	return not _mounted and not _depart_mounted and not _climbing()
+
+func _foot_surface() -> String:
+	return "wood" if _ground_y > 0.03 or Ep2GoldTown.ground_y(_player_pos) > 0.03 else "dirt"
+
 func set_aim(on: bool) -> void:
 	if _mounted or (on and _climbing()):
 		return
