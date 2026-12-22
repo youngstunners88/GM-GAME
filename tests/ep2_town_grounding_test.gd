@@ -109,7 +109,7 @@ func _test_floor_function() -> void:
 	check("ground_y: the Armory deck's far corner", is_equal_approx(aw.call(5.0, 2.5), Ep2GoldTown.PORCH_Y))
 	check("ground_y: the Armory's first step is below the deck and above the street", aw.call(0.0, 3.3) > 0.2 and aw.call(0.0, 3.3) < 0.4, str(aw.call(0.0, 3.3)))
 	check("ground_y: the Armory's lane is the street", aw.call(0.0, 4.5) == 0.0)
-	check("ground_y: the Armory's shop floor", is_equal_approx(aw.call(0.0, -3.0), Ep2GoldTown.ARMORY_FLOOR_Y))
+	check("ground_y: the Armory's shop is at the height its spots and the gun lesson are set at", is_equal_approx(aw.call(0.0, -3.0), Ep2GoldTown.ARMORY_SHOP_Y))
 	Ep2GoldTown.armory_v2 = was
 
 

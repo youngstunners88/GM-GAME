@@ -278,8 +278,9 @@ static func ground_y(world: Vector3) -> float:
 	return 0.0
 
 
-## The two-storey Armory's boards, measured off armory2.glb (local frame): shop floor, porch deck, the centre landing and its steps.
-const ARMORY_FLOOR_Y := 0.05
+## The two-storey Armory's boards, measured off armory2.glb (local frame): porch deck, the centre landing and its steps.
+## Inside, the height the shop's spots and the gun lesson are set at (the case and rack are placed for a man standing there).
+const ARMORY_SHOP_Y := 0.0
 const ARMORY_DECK_HALF := 5.3
 const ARMORY_DECK_DEPTH := 2.85
 const ARMORY_LANDING := [2.0, 3.15]            # half width, front edge (0.45 m up)
@@ -295,7 +296,7 @@ static func armory_ground_y(world: Vector3) -> float:
 	if absf(l.x) > ARMORY_DECK_HALF or l.z < -12.0 or l.z > 4.0:
 		return NAN
 	if l.z < 0.0:
-		return ARMORY_FLOOR_Y
+		return ARMORY_SHOP_Y
 	if l.z <= ARMORY_DECK_DEPTH:
 		return PORCH_Y
 	if absf(l.x) > float(ARMORY_LANDING[0]):

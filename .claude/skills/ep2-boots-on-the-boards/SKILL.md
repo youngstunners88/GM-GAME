@@ -60,10 +60,13 @@ So the whole fix for a new place is: **give the walker a `ground_fn` that knows 
 | Place | Walkers | Floor function |
 |---|---|---|
 | Gold town porches (Certificates, Saloon, A-F) | town crowd, back-lot miners, stockpile workers, Sheriff, opponent, shopkeepers | `Ep2GoldTown.ground_y` |
-| Two-storey Armory (porch 0.44, steps 0.30 / 0.15, shop floor 0.05) | Rich, Utah | `Ep2GoldTown.ground_y` -> `armory_ground_y` |
+| Two-storey Armory (porch 0.44, steps 0.30 / 0.15; shop 0.0, the height the gun lesson is set at) | Rich, Utah | `Ep2GoldTown.ground_y` -> `armory_ground_y` |
 | Auction hall stage and treads | the hall cast (`_person`) | `Ep2AuctionHouse.stage_floor` |
 | Day-88 dock | Rich, Utah | authored deck height (`DOCK_DECK`), no crossing |
 | Grand Hotel | the parlour women | authored (player-storey floor function is unsafe) |
 | Auction door guard | static | ray to the porch deck (L9) |
 
 Add a row when you add a raised surface or a walker route.
+
+## Inside a room with a scripted scene
+The floor function must return the height the scene's spots were set at, not a freshly measured plank height. Raising Rich 5 cm inside the Armory put his hand 5 cm off the Sharps in its case, and the rifle jumped at the pick-up and the put-back (`tests/ep2_rich_jitter_test.tscn`, which only reaches the lesson on CI).
