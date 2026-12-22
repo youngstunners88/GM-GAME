@@ -28,6 +28,7 @@ EXPORT_SUBJECT = "build: export Godot"
 SKIP = ("claude/ship-baton", "claude/train-")
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
 ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
+NO_WORKFLOW_PUSH = ROBOT and not os.environ.get("SHIP_CAN_EDIT_WORKFLOWS")
 
 
 def repo():
@@ -347,7 +348,7 @@ def build(step):
     for b, state, sha in candidates():
         if state != "ready" or held.get(b, {}).get("mark") == sha:
             continue
-        if ROBOT and git("diff", "--name-only", f"{ref('master')}...{ref(b)}", "--", ".github/workflows"):
+        if NO_WORKFLOW_PUSH and git("diff", "--name-only", f"{ref('master')}...{ref(b)}", "--", ".github/workflows"):
             step.say(f"waiting for a session: {b} changes a GitHub workflow, which the robot may not push")
             continue
         waiting.append((b, sha))
@@ -371,7 +372,7 @@ def build(step):
     if not aboard:
         step.say("no branch is waiting to ship")
         return
-    branch = "claude/train-" + time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+    branch = "claude/train-" + time.strftime("%Y%m%d-%H%M-", time.gmtime()) + tip[:8]
     if not push(tip, branch):
         step.say("could not push the new train; trying again next step")
         return

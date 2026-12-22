@@ -28,12 +28,15 @@ jobs:
           ref: master
           fetch-depth: 0
           filter: blob:none
+          # A deploy key may push changes to .github/workflows, which the built-in token may not. Empty: the token is used.
+          ssh-key: ${{ secrets.SHIP_DEPLOY_KEY }}
       - name: One conductor step
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           SHIP_ACCOUNT: github-robot
           SHIP_SESSION: github-robot
+          SHIP_CAN_EDIT_WORKFLOWS: ${{ secrets.SHIP_DEPLOY_KEY != '' && '1' || '' }}
         run: |
           git config user.name "GM ship robot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

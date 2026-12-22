@@ -26,7 +26,7 @@ Run it with `run_in_background`. It uses no tokens. It returns when something is
 ## Overnight
 Nothing to start. When no session has held the baton for 10 minutes, `.github/workflows/ship-train.yml` does the same steps every 20 minutes and after each finished check. To hand over at once: `python3 scripts/ship-baton.py pass`. In the morning: `ship-train.py list`.
 
-The robot has no judgement. It does not fix code or solve conflicts, and it leaves branches that change `.github/workflows/` for a session, because GitHub does not let its token push those. A red "Ship train" run means a branch was held or a deploy failed.
+The robot has no judgement. It does not fix code or solve conflicts. It pushes with the deploy key in the `SHIP_DEPLOY_KEY` secret; if that key is removed it falls back to GitHub's own token and leaves branches that change `.github/workflows/` for a session. To revoke the key: repo Settings, Deploy keys, "gm-game-ship-robot". A red "Ship train" run means a branch was held or a deploy failed.
 
 ## What decides that a train lands
 - The `export` job is `success` on the train's exact commit. It includes the compile, texture, security, front-page and pack-size checks.

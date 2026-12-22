@@ -93,12 +93,18 @@ build claude/x src/shared.txt left; build claude/y src/shared.txt right; ready c
 build claude/flow .github/workflows/export-game.yml changed; ready claude/flow
 out=$(robot tick)
 ok "a code conflict holds one branch and ships the other" 'grep -q "HELD claude/y: conflicts in src/shared.txt" <<<"$out" && grep -q "NEW TRAIN.*claude/x$" <<<"$out"'
-ok "the robot leaves workflow changes to a session" 'grep -q "waiting for a session: claude/flow" <<<"$out"'
+ok "without the deploy key the robot leaves workflow changes to a session" 'grep -q "waiting for a session: claude/flow" <<<"$out"'
 out=$(session tick)
 ok "a session takes the running train back from the robot" 'grep -q "checking claude/train-.*claude/x" <<<"$out"'
 finish success; out=$(session tick)
 ok "and ships what the robot could not" 'grep -q "NEW TRAIN.*claude/flow" <<<"$out"'
-(cd "$T/b" && git checkout -q claude/flow && python3 scripts/ship-train.py hold >/dev/null)
-ok "hold takes the mark off" 'session list | grep -q "hold   claude/flow"'
+finish success; session tick >/dev/null; finish success; session tick >/dev/null; pass
+build claude/flow2 .github/workflows/export-game.yml again; ready claude/flow2
+out=$(SHIP_CAN_EDIT_WORKFLOWS=1 robot tick)
+ok "with the deploy key the robot boards them" 'grep -q "NEW TRAIN.*claude/flow2" <<<"$out"'
+session tick >/dev/null
+build claude/later src/later.txt later; ready claude/later
+(cd "$T/b" && git checkout -q claude/later && python3 scripts/ship-train.py hold >/dev/null)
+ok "hold takes the mark off" 'session list | grep -q "hold   claude/later"'
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]
