@@ -541,8 +541,8 @@ func step(delta: float) -> void:
 			var g: float = float(ground_fn.call(position))
 			if not is_nan(g):
 				_floor_y = g if g > _floor_y else move_toward(_floor_y, g, GROUND_FOLLOW * delta)   # up a step at once, down it eased
-		elif under > _floor_y:
-			_floor_y = under
+		elif under > _floor_y and not ("sit" in _clip or "ride" in _clip or "play" in _clip):
+			_floor_y = under                         # a seated pose rests on its seat, not the floor
 	if model == null:
 		position.y = _floor_y
 		return
