@@ -32,6 +32,9 @@ description: Physical, continuous work by the people at Dude's stables and anywh
 - The ankle sits above the toe joint: pass `foot()` the direction of the SOLE; it adds the drop itself.
 - Fingers curl toward `palm_normal`. A hand that looks open while "gripping" is curling backward: check the sign before the pose.
 - A horse is steered (heading, capped turn, slower in the bend), backs off a rail before it turns, and stops for people.
+- Trough drinkers (`Ep2HorseTroughNeck`, yard `DRINKERS`): the horse stands nose-on, body middle 0.95 m from the trough's, in `horse_stand`.
+  Do not use `horse_graze` at a trough: it drops the nose between the forefeet. The neck angles, the 0.95 m and the rim height go together;
+  change one and rerun the physicality test, which measures the skin against the planks and the water.
 
 ## Adding a job
 1. Give it a clock and a pose function; a stand position and a facing in `post()`.
@@ -41,9 +44,9 @@ description: Physical, continuous work by the people at Dude's stables and anywh
 5. Add its contact and its speed limit to `tests/ep2_stable_physicality_test.gd`.
 
 ## Prove it
-- `tests/ep2_stable_physicality_test.tscn` (30 checks, about 35 s): joint jumps, boots on treads, seat, hoof speed, bristles on hair,
+- `tests/ep2_stable_physicality_test.tscn` (38 checks, about 35 s): joint jumps, boots on treads, seat, hoof speed, bristles on hair,
   brush in hand, palms on the bale, hay conserved, clearance, a hand-over in the middle of every action.
-- Look: `tools/ep2_shots/stable_hands_shot.tscn` with `mode=mount | ride | hand | close | behind`. The yard alone builds in seconds.
+- Look: `tools/ep2_shots/stable_hands_shot.tscn` with `mode=mount | ride | hand | close | behind | trough`. The yard alone builds in seconds.
   Always crop in on hands and feet: a wide shot hid an open rein hand and a boot 8 cm above its stirrup.
 - Numbers for a rider's joints: `mode=rider`.
 
