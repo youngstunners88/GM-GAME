@@ -42,6 +42,8 @@ ambience). Afterwards `git status`, and delete the takes you did not mean to mak
 cost in the vault log.
 
 ## 6. Shipping on CI when only the container is the problem
+The usual route is now `python3 scripts/ship-train.py ready`: the train lands on GitHub's checks and needs no local gates. The rest of this section is for `ship-to-master.sh`.
+
 `ship-to-master.sh --gates '<cmd>'` replaces the local battery. Use it only when the PR's CI `export` check is green on
 your exact head and the only local failure is §3. The gate command must prove that:
 

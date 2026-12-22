@@ -286,6 +286,7 @@ var _bull_sip_t: float = -1.0                         # >= 0 while Inferno drink
 var _drinks_done: int = 0                             # drinks taken at the bar (test evidence)
 var _license_talk: bool = false                       # the second visit's license / bond close has been heard (no paper changes hands)
 var _minister2_said: bool = false
+var _gestures: Dictionary = {}                          # speaker -> Ep2NpcGesture
 var _horse_bought: bool = false
 var _depart_mounted: bool = false
 var _depart_from := Vector3.ZERO
@@ -391,6 +392,8 @@ func _speak(id: String) -> void:
 		return
 	_give_dialogue_the_floor()
 	line_spoken.emit(id)
+	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
+	if gesture != null: gesture.play_line(id)
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
@@ -1235,6 +1238,7 @@ func _build_sheriff() -> void:
 	step.position = _minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
 	_visuals.add_child(step)
 	_face_folk(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
+	_build_gestures()
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1765,12 +1769,38 @@ func _minister_runs_out() -> void:
 		_minister.walk_clip_speed = MINISTER_RUN_STRIDE
 	_minister.walk_path(pts, MINISTER_RUN)
 
+## What the Sheriff and Mike Dean point at while they talk (Ep2NpcGesture.CUES): real places, read from the town's own layout.
+func _build_gestures() -> void:
+	var at: Dictionary = {
+		"AcrossStreet": Ep2GoldTown.door_world("Bldg_Saloon", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Armory": Ep2GoldTown.door_world("Bldg_Armory", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Jail": Ep2GoldTown.door_world("Bldg_Jail", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Stables": Ep2StableYard.STABLE_POS + Vector3(0.0, 1.8, 0.0)}
+	for tier in LICENSE_TIERS.size():                  # the lowest license hangs furthest back
+		at["License%d" % tier] = Ep2GoldTown.local_to_world("Bldg_Certificates",
+			LICENSE_WALL_AT - Vector3(0.0, LICENSE_WALL_RISE, LICENSE_WALL_STEP) * (LICENSE_TIERS.size() - 1 - tier))
+	var aims: Dictionary = {}
+	for aim in at:
+		aims[aim] = Ep2NpcGesture.marker(_visuals, aim, at[aim])
+	for row in [["sheriff", _sheriff], ["minister", _minister]]:
+		var gesture: Ep2NpcGesture = Ep2NpcGesture.install(row[1], aims)
+		if gesture != null: _gestures[row[0]] = gesture
+
+## Out of his office and there is a dead man in the street: both hands to his head until his first words are out (the line's own cue
+## carries the hold on), then the walk over and the prayer.
+func _minister_shock() -> void:
+	var gesture: Ep2NpcGesture = _gestures.get("minister")
+	if gesture == null or _opp == null: return
+	gesture.aims["Fallen"] = _opp
+	if not gesture.is_gesturing(): gesture.play_gesture("head", _opp, 6.0)
+
 func _tick_minister(delta: float) -> void:
 	if _minister == null or _minister_task == "":
 		return
 	_minister_t += delta
 	match _minister_task:
 		"panic":
+			if not _minister.is_walking(): _minister_shock()
 			if not _minister.is_walking() and not _show_active and _beat != Beat.WON:
 				_minister_task = "asking"
 				if _minister_rigged:

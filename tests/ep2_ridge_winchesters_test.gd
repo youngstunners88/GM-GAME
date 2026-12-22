@@ -96,7 +96,7 @@ func _first_visit() -> void:
 	for i in 20:
 		await _frame(s)
 	var men: Array = c.get_watchers()
-	check("nine of Hammer's men stand on the ridge top (M3: three more Winchester men)", men.size() == RiverCoverChamber.WATCH_POSTS.size() and men.size() == 9, "%d (rifleman in pack %s, corpses %s)" % [men.size(), Ep2HammerLoadout.rifle_available(), s.armory.corpses.keys()])
+	check("fourteen of Hammer's men stand on the ridge top", men.size() == RiverCoverChamber.WATCH_POSTS.size() and men.size() == 14, "%d (rifleman in pack %s, corpses %s)" % [men.size(), Ep2HammerLoadout.rifle_available(), s.armory.corpses.keys()])
 	var wins: int = 0
 	var sharps: int = 0
 	var bad: Array = []
@@ -162,7 +162,7 @@ func _late_rifleman() -> void:
 	c._watchers.clear()
 	c._watchers_spawned = false                      # as if the rifleman had not been in the pack when the ridge was built
 	await _frame(s)
-	check("a ridge built before the rifleman was there gets all its men (nine) on the next step", c.get_watchers().size() == RiverCoverChamber.WATCH_POSTS.size(),
+	check("a ridge built before the rifleman was there gets all its men on the next step", c.get_watchers().size() == RiverCoverChamber.WATCH_POSTS.size(),
 		"%d" % c.get_watchers().size())
 	s.queue_free()
 	await get_tree().process_frame
