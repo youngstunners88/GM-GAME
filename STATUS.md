@@ -7,6 +7,7 @@
   - **Known:** the sounds were checked for wiring, not by ear. Two wolves leaping together can overlap for a moment.
   - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (33 checks)`, plus every other test that uses the woods, the lift or the session.
 - 2026-12-22 (newest): **BONDS dart board in the saloon, playable** (pushed / deploying; not founder-verified, hard-refresh). The bond artwork hangs on the right wall with a score slate beside it.
+- 2026-12-22 (newest): **BONDS dart board in the saloon, playable** — LIVE on itch (master 0f6a5a10, build 2026-12-22-0f6a5a1, butler upload succeeded 2026-12-22 20:43 UTC; hard-refresh, not founder-verified; public page not opened from the cloud session). The bond artwork hangs on the right wall with a score slate beside it.
   - **Buy:** the bartender sells three darts for 0.25 ETH, once. He slides the box along the bar. If Lil Blunt is short he says so and takes nothing.
   - **Play:** press E at the brass line, aim, click to throw, hold aim to steady the arm. A bond is 10, a star 25, the BONDS bullseye 50; the double ring x2, the triple ring x3. The slate keeps the turn, the best score and how many of the 16 bonds he has hit. Playing pays no crypto.
   - **ETH:** the purse now keeps fractions of an ETH, in the save too.
