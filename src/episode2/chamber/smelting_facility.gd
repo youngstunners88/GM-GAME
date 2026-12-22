@@ -156,6 +156,7 @@ var _show: FacilityShow = null        # the scripted performance (data-driven se
 var _show_active: bool = false        # a scripted beat owns Lil Blunt and the camera
 var _show_blocks_control: bool = false
 var _glass_node: Node3D = null
+var _guard_rifle_path: String = ""
 var _bull_guard_rifle: Node3D = null # Bull's own gun, separate from the traded reward
 var _bull_rest_arm: Ep2BullRestArm = null
 var _bull_rifle_ready: bool = false
@@ -265,7 +266,7 @@ const MOLTEN_SURFACE_ENERGY := 1.3   # broad flowing gold keeps colour variation
 const ROCK_TEX := "res://src/episode2/assets/textures/tex_rock_wall.jpg"
 const GRAVEL_TEX := "res://src/episode2/assets/textures/tex_gravel.jpg"
 const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
-const RIFLE_MODEL := "res://src/episode2/assets/inferno_gm_winchester.glb"
+const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.glb"
 const CRUCIBLE_MODEL := "res://src/episode2/assets/crucible.glb"
 const INGOT_RACK_MODEL := "res://src/episode2/assets/ingot_rack.glb"
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
@@ -501,6 +502,21 @@ func _ready_fallback() -> void:
 		_ensure_room()
 
 
+## Inferno's own Winchester: the GM model once the streamed extras pack has mounted, the stock Winchester until then
+## (this room can build before the pack finishes); step() swaps it in the moment the pack is there.
+func _make_guard_rifle() -> void:
+	var path: String = RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else "res://src/episode2/assets/winchester_1886.glb"
+	if _bull_guard_rifle != null:
+		_bull_guard_rifle.queue_free()
+	_guard_rifle_path = path
+	_bull_guard_rifle = (load(path) as PackedScene).instantiate()
+	_bull_guard_rifle.name = "BullPersonalWinchester"
+	_bull.holder("LeftHand").add_child(_bull_guard_rifle)
+	_bull_guard_rifle.top_level = true
+	RunnerView.self_light(_bull_guard_rifle, 0.12, Color(1.0, 0.88, 0.72))
+	_fix_bull_materials(_bull_guard_rifle)
+
+
 func _physics_process(delta: float) -> void:
 	if _running:
 		step(delta)
@@ -511,6 +527,8 @@ func _physics_process(delta: float) -> void:
 func step(delta: float) -> void:
 	if not _running or _resolved:
 		return
+	if _bull_guard_rifle != null and _guard_rifle_path != RIFLE_MODEL and ResourceLoader.exists(RIFLE_MODEL):
+		_make_guard_rifle()
 	_elapsed += delta
 	if _hold > 0.0:
 		_hold = maxf(0.0, _hold - delta)
@@ -2045,12 +2063,7 @@ func _build_bull_props() -> void:
 	_add_whiskey_inside(_glass_node, _glass_radius(gm))
 	_visuals.add_child(_glass_node)
 	_set_glass_on_table()
-	_bull_guard_rifle = (load(RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else "res://src/episode2/assets/winchester_1886.glb") as PackedScene).instantiate()
-	_bull_guard_rifle.name = "BullPersonalWinchester"
-	_bull.holder("LeftHand").add_child(_bull_guard_rifle)
-	_bull_guard_rifle.top_level = true
-	RunnerView.self_light(_bull_guard_rifle, 0.12, Color(1.0, 0.88, 0.72))
-	_fix_bull_materials(_bull_guard_rifle)
+	_make_guard_rifle()
 	# The cigar the model already holds in his teeth: add the ember glow and the smoke at the bone `headfront`.
 	var tip := SphereMesh.new()
 	tip.radius = 0.028

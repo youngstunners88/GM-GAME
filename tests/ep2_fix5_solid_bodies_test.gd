@@ -90,6 +90,6 @@ func _ready() -> void:
 	check("Inferno's walk to the door never puts his legs into his seat crate", seat_in <= 0.0, "%.2f m into it" % seat_in)
 	check("nor into any crate, fire bowl, bear, cart or gold stack (<= 5 cm)", deepest <= 0.05, "%.2f m into %s" % [deepest, where])
 	check("and he still gets to the door", c._bull.position.z > 13.0, str(c._bull.position))
-	check("the hideout rifle is in the MAIN pack, not the streamed extras", not c.RIFLE_MODEL.contains("/extras/") and ResourceLoader.exists(c.RIFLE_MODEL), c.RIFLE_MODEL)
+	check("his own rifle is the GM Winchester once the extras are present (it swaps in when they mount)", c._guard_rifle_path == c.RIFLE_MODEL, c._guard_rifle_path)
 	print("EP2 FIX5 SOLID BODIES: %s (%d failed)" % ["ALL PASS" if failures == 0 else "FAILED", failures])
 	get_tree().quit(1 if failures else 0)
