@@ -249,6 +249,14 @@ static func shop_floor_y(piece: String, world: Vector3) -> float:
 ## The trough the road farmer's donkey drinks at: behind the left row, below the Armory yard - clear of the Armory door, the lane Inferno
 ## and the quad use, the grazing horse, the skiff and the Gatling post. Long side across the cart's line (the donkey comes up to it head on).
 const DONKEY_TROUGH := Vector3(-25.5, 0.0, 1456.4)
+## The Grand Hotel's bench: outside, against its side wall that faces the church, clear of the porch and the door.
+const HOTEL_SIDE_BENCH := Vector3(13.5, 0.0, 1451.55)
+## The bench frame the kit piece lacks: rear posts from the ground up past the backrest, and a back rail from the seat to the backrest.
+const BENCH_POSTS_X := 0.8
+const BENCH_BACK_Z := -0.2
+const BENCH_TOP_Y := 1.07
+const BENCH_RAIL := Vector3(1.66, 0.16, 0.045)
+const BENCH_RAIL_Y := 0.58
 const REST_BENCHES: Array = [Vector2(-5.2, 1401.0), Vector2(5.2, 1444.2)]
 const PORCH_PIECES: Array = ["Bldg_Certificates", "Bldg_Saloon", "Bldg_A", "Bldg_B", "Bldg_C", "Bldg_D", "Bldg_E", "Bldg_F"]
 const PORCH_STEP_DEPTH := 0.8
@@ -464,7 +472,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		["HitchRail", Vector3(-6.4, 0.0, 1441.0), PI * 0.5], ["Trough", Vector3(-6.0, 0.0, 1425.0), PI * 0.5],
 		["Trough", Vector3(6.2, 0.0, 1420.5), PI * 0.5], ["Wagon", Vector3(4.2, 0.0, 1452.0), 0.2], ["Wagon", Vector3(-3.6, 0.0, 1463.0), -2.9],
 		["LampPost", Vector3(-6.8, 0.0, 1409.0), 0.0], ["LampPost", Vector3(6.8, 0.0, 1424.0), PI], ["LampPost", Vector3(-6.8, 0.0, 1434.0), 0.0],
-		["Bench", Vector3(-7.6, 0.44, 1423.0), PI * 0.5], ["Bench", Vector3(7.6, 0.44, 1446.0), -PI * 0.5],
+		["Bench", Vector3(-7.6, 0.44, 1423.0), PI * 0.5], ["Bench", HOTEL_SIDE_BENCH, 0.0],
 		# the street benches the elders sit on (Ep2TownPeople REST_SITTERS, PLACES bench_south / bench_north)
 		["Bench", Vector3(REST_BENCHES[0].x, 0.0, REST_BENCHES[0].y), PI * 0.5], ["Bench", Vector3(REST_BENCHES[1].x, 0.0, REST_BENCHES[1].y), -PI * 0.5],
 		# the armory lane, off the left row past the STATS block: a lamp, and river gear staged at the lean-to
@@ -483,6 +491,8 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		var n: Node3D = s.duplicate() as Node3D
 		n.transform = Transform3D(Basis(Vector3.UP, float(d[2])), d[1])
 		root.add_child(n)
+		if str(d[0]) == "Bench":
+			_bench_frame(n)
 		if Vector2((d[1] as Vector3).x, (d[1] as Vector3).z) in REST_BENCHES:
 			continue                                     # someone sits ON these: a walk-around footprint would push the seat off the street graph
 		props.append([Vector2((d[1] as Vector3).x, (d[1] as Vector3).z), 1.6 if str(d[0]) == "Wagon" else 0.7])
@@ -525,6 +535,28 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	parts.saloon = saloon_copy
 	if jl != null:
 		jl.free()
+
+
+static func _bench_frame(bench: Node3D) -> void:
+	var wood: Material = null
+	for mi in bench.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh != null and m.mesh.get_surface_count() > 0:
+			wood = m.get_active_material(m.mesh.get_surface_count() - 1)
+			break
+	var parts: Array = [[Vector3(0.08, BENCH_TOP_Y, 0.08), Vector3(-BENCH_POSTS_X, BENCH_TOP_Y * 0.5, BENCH_BACK_Z)],
+		[Vector3(0.08, BENCH_TOP_Y, 0.08), Vector3(BENCH_POSTS_X, BENCH_TOP_Y * 0.5, BENCH_BACK_Z)],
+		[BENCH_RAIL, Vector3(0.0, BENCH_RAIL_Y, BENCH_BACK_Z)]]
+	for i in parts.size():
+		var bm := BoxMesh.new()
+		bm.size = parts[i][0]
+		var mi := MeshInstance3D.new()
+		mi.name = "BenchFrame%d" % i
+		mi.mesh = bm
+		mi.position = parts[i][1]
+		if wood != null:
+			mi.material_override = wood
+		bench.add_child(mi)
 
 
 static func _hang_batwings(saloon: Node3D, kit: Node3D) -> Ep2SwingDoor:

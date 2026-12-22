@@ -236,12 +236,6 @@ def gatling_post_geo(p):
         p.box("Trim", (0.64, 0.04, 0.42), (x, 0.36, z), yaw=yw)
         p.cyl("Brass", 0.17, 0.17, 0.09, (x, 0.44, z), "y", 12)
         p.cyl("Iron", 0.04, 0.04, 0.11, (x, 0.45, z), "y", 8)
-    # a signboard on two stakes behind the gunner, facing the porch: "NOT FOR SALE" is drawn by the game (Label3D) on its -x face
-    for sz in (-0.75, 0.75):
-        p.box("DarkWood", (0.06, 1.15, 0.06), (-2.4, 0.575, sz))
-    p.box("Planks", (0.06, 0.55, 1.70), (-2.4, 0.98, 0.0))
-    p.box("Trim", (0.07, 0.04, 1.74), (-2.4, 1.27, 0.0))
-    p.box("Trim", (0.07, 0.04, 1.74), (-2.4, 0.69, 0.0))
     p.empty("Gat_Sign", (-2.44, 0.98, 0.0))
 
 

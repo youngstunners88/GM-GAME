@@ -8,6 +8,11 @@ signal fine_charged(amount: int, paid: int, debt: int)
 const CELL_SECONDS := 120.0
 const FINE_QUIET_SECONDS := 3.0
 const HORSE_FINE_BTC := 1
+const COW_FINE_BTC := 7
+const COW_FINE_GAP := 8.0                    # s: one bill per cow per burst
+const COW_LINE := "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!"
+const BACKSHOT_LINE := "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!"
+const PATCHED_LINE := "Doc patched him up. He still wants his draw, and this time you face him like a man."
 const BLOOD_SCRIPT := "res://src/episode2/fx/ep2_blood_fx.gd"
 const SOUND_DIR := "res://src/episode2/extras/audio/town/"
 const BAM_MODEL := "res://src/episode2/extras/jail/bam_bankman_free.glb"
@@ -55,6 +60,12 @@ var law_state: String = "idle"
 var facade_holes: int = 0
 var broken_windows: int = 0
 var horse_hits: int = 0
+var cow_hits: int = 0
+var cow_fines: int = 0
+var sentences: int = 0
+var last_fine_tender: String = "btc"
+var _cow_billed: Dictionary = {}             # cow instance id -> time of the last bill
+var _sentenced: bool = false                 # serving for the back-shot: the release hands the duel back
 var person_hits: int = 0
 var damage_marks: int = 0
 var fines_charged: int = 0
@@ -319,6 +330,17 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 		if donkey_t >= 0.0 and donkey_t < best_t:
 			best_t = donkey_t
 			best = {"kind": "donkey", "node": cart, "t": donkey_t, "point": eye + direction * donkey_t}
+	if is_inside_tree():
+		for node in get_tree().get_nodes_in_group(Ep2UfoAbduction.COW_GROUP):
+			var cow: Node3D = node as Node3D
+			if not cow.is_visible_in_tree() or not _visuals.is_ancestor_of(cow):
+				continue
+			var mid: Vector3 = cow.global_position + Vector3(0.0, 1.0, 0.0)
+			var along: Vector3 = cow.global_transform.basis.x.normalized() * 0.8
+			var t: float = _ray_capsule(eye, direction, mid - along, mid + along, 0.55)
+			if t < best_t:
+				best_t = t
+				best = {"kind": "cow", "node": cow, "t": t, "point": eye + direction * t}
 	var structural: Dictionary = _trace_buildings(eye, direction, best_t)
 	if not structural.is_empty():
 		best = structural
@@ -365,7 +387,12 @@ func _resolve_hit(hit: Dictionary, direction: Vector3) -> void:
 	if retaliation.active: return
 	if str(hit.get("kind", "")) == "story" and retaliation.begin(_host, str(hit.get("id", "")), hit.get("folk")):
 		return
+	if str(hit.get("id", "")) == "opponent" and str(hit.get("kind", "")) == "person" and bool(_host.call("_duel_pending")):
+		_sentence(hit, direction)
+		return
 	match str(hit.get("kind", "miss")):
+		"cow":
+			_hit_cow(hit, direction)
 		"corpse":
 			_blood_spurt(hit["point"],direction,1.0)
 			_blood_stain(hit["folk"],hit["point"],-direction,0.8)
@@ -434,6 +461,69 @@ func _hit_horse(hit: Dictionary, direction: Vector3) -> void:
 	_blood_spurt(hit["point"], direction, 0.72 if killed else 0.52)
 	_blood_stain(horse, hit["point"], -direction, 0.46 if killed else 0.40)
 	_note_offence()
+
+
+func _hit_cow(hit: Dictionary, direction: Vector3) -> void:
+	var cow: Node3D = hit["node"]
+	cow_hits += 1
+	_blood_spurt(hit["point"], direction, 0.4)
+	_blood_stain(cow, hit["point"], -direction, 0.25)
+	(cow.get_parent() as Ep2UfoAbduction).hit_cow(cow)
+	if _people != null:
+		_people.notify_danger(hit["point"], 24.0)
+	if _time - float(_cow_billed.get(cow.get_instance_id(), -INF)) < COW_FINE_GAP:
+		return
+	_cow_billed[cow.get_instance_id()] = _time
+	_charge_cow()
+
+
+## 7 BTC, or the same in ETH when the BTC purse is short and the ETH purse covers it; otherwise BTC on the books.
+func _charge_cow() -> void:
+	var tender: String = "btc"
+	var in_eth: int = Ep2ArmoryState.price_in(COW_FINE_BTC, "eth")
+	if GameManager.purse_balance("btc") < COW_FINE_BTC and GameManager.purse_balance("eth") >= in_eth:
+		tender = "eth"
+	var amount: int = in_eth if tender == "eth" else COW_FINE_BTC
+	var paid: int = mini(amount, maxi(0, GameManager.purse_balance(tender)))
+	if paid > 0:
+		GameManager.purse_spend(tender, paid)
+	var debt: int = amount - paid
+	if debt > 0:
+		GameManager.add_town_debt_btc(debt)
+	cow_fines += 1
+	last_fine = amount
+	last_debt = debt
+	last_fine_tender = tender
+	_line("SHERIFF", COW_LINE)
+	_host.call("_law_cow_fine", amount, tender, debt)
+	fine_charged.emit(amount, paid, debt)
+
+
+## A round in the stranger before the draw: no walk to the jail, he is in the cell at once.
+func _sentence(hit: Dictionary, direction: Vector3) -> void:
+	var folk: Ep2TownFolk = hit["folk"]
+	if folk == null or folk.dead or law_state != "idle":
+		return
+	person_hits += 1
+	sentences += 1
+	_sentenced = true
+	_blood_spurt(hit["point"], direction, 0.72)
+	_blood_stain(folk, hit["point"], -direction, 0.46)
+	folk.corpse_pool = false
+	folk.fall_dead()
+	if _people != null:
+		_people.notify_danger(folk.global_position, 32.0, "kill")
+	GameManager.set_town_standing("cold")
+	_host.call("_law_arrest_started")
+	_line("SHERIFF", BACKSHOT_LINE)
+	_host.call("_law_sentenced")
+	if _bam != null:
+		_bam.visible = true
+	_host.set("_player_pos", _world(CELL_PLAYER_LOCAL))
+	if _sheriff != null:
+		_sheriff.place(_world(CELL_GUARD_LOCAL))
+		_sheriff.face_point(_world(CELL_PLAYER_LOCAL))
+	_enter_cell()
 
 
 func _hit_facade(hit: Dictionary, _direction: Vector3) -> void:
@@ -706,7 +796,7 @@ func _open_release() -> void:
 	if _gate != null:
 		_gate.visible = false
 	_release_stage = 0
-	_line("SHERIFF", RELEASE_LINE)
+	_line("SHERIFF", PATCHED_LINE if _sentenced else RELEASE_LINE)
 	if _sheriff != null:
 		_sheriff.walk_to(_world(CELL_GUARD_LOCAL), 1.4)
 	_set_state("release")
@@ -728,6 +818,9 @@ func _step_release(delta: float) -> void:
 		if player.distance_to(outside) < 0.25:
 			_cold_cd = 8.0
 			_set_state("idle")
+			if _sentenced:
+				_sentenced = false
+				_host.call("_law_sentence_served")
 
 
 func _move_player(target: Vector3, speed: float, delta: float) -> void:

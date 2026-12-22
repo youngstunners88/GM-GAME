@@ -2,14 +2,16 @@ extends Node
 ## Founder prompt STOCKPILE_RESERVE_PROMPT 2026-11-21: the town Stockpile (open depot, workers, wheelbarrows) in the east back lot and
 ## the Reserve under Fort Knox's hill. Checks, in the real town chamber, what a player would see and bump into: both are drawn off
 ## Main Street, clear of every building, door and the back-lot miners (who are all still there); the depot's open front is seen from
-## the street; every worker stands clear of walls and props; the wheelbarrow loop never touches a wall, a prop or a worker; the barrows
-## roll (wheel turning, hands on the grips), load at the ore pile and tip in the yard, stop for Lil Blunt, and gunfire stops everyone;
+## the street; the five men work one line (break, load, wheel, weigh, bank) in which every piece of ore is tracked from the split to the
+## bin and never jumps; nobody walks through a man, the scale or a prop; hands stay on what they hold; the beam swings and is levelled;
+## the barrow's wheel turns with the ground and it stops for Lil Blunt; gunfire stops everyone with nothing dropped;
 ## the Reserve is its own place, reachable on foot from the drop point, walkable all the way round (C3), its door reads one line, and
 ## it blocks nothing on the way to
 ## the river, the railway and Fort Knox's hill.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
-const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
+const HZ := 30.0
+const SHIFT_S := 150.0                                     # one boulder all the way from the heap to the strong bin, and more
 var failures: int = 0
 
 
@@ -71,26 +73,11 @@ func _ready() -> void:
 	if sp == null or sp.workers.is_empty():
 		_done(town)
 		return
-	var receipt: Node = sp.find_child("ReceivingTray", true, false)
-	check("a marked receiving tray replaces the disconnected decorative heap", receipt != null and sp.receiving.get_parent() == receipt
-		and sp.find_child("NuggetHeap", true, false) == null)
-	var deliveries: Dictionary = {}
-	for w in sp.workers:
-		if w.load_node != null:
-			for batch in w.load_node.get_children():
-				deliveries[batch.get_meta("ore_batch")] = ["cart"]
-	var jumps: Dictionary = {}
-	sp.flow.handoff.connect(func(id: int, stage: String, distance: float) -> void:
-		if not deliveries.has(id): deliveries[id] = []
-		(deliveries[id] as Array).append(stage)
-		jumps[stage] = maxf(jumps.get(stage, 0.), distance))
 	sp.set_process(false)                                   # the test steps it, at a fixed 30 fps
-	_test_wardrobe_and_clip_seams(sp)
+	_test_crew(sp)
 	_test_placement(town)
-	_test_clearances(town, sp)
-	await _test_barrows(town, sp)
-	await _test_work_contact(sp)
-	_test_ore_flow(sp, deliveries, jumps)
+	await _test_shift(town, sp)
+	_test_in_the_way(town, sp)
 	await _test_danger(sp)
 	_test_reserve(town, sp)
 	_test_walk_round(town)
@@ -98,116 +85,204 @@ func _ready() -> void:
 	_done(town)
 
 
-## These are not variants of the modern suits: each role has the appropriate
-## layered silhouette, and all five must still animate on the shared rig.
-func _test_wardrobe_and_clip_seams(sp: Node) -> void:
-	for w in sp.workers:
-		var model: Node3D = w.folk.model
-		var hat: Node = model.find_child("Frontier_*_hat", true, false)
-		var layer: String = "Collarless_waistcoat*" if w.id == "sp_weigher" else ("Split_work_apron*" if w.id == "sp_fire" else "Buttoned_suspenders*")
-		check("%s has frontier workwear by role" % w.id, hat != null and model.find_child(layer, true, false) != null
-			and model.find_child("Dusty_leather_work_boots*", true, false) != null and model.find_child("Neckerchief_fold*", true, false) != null)
-		var ap: AnimationPlayer = w.folk.anim_player()
-		var clip: String = w.folk.walk_clip if w.barrow != null else w.clip
-		var anim: Animation = ap.get_animation(clip)
-		if anim == null:
-			check("%s has its own continuous work loop" % w.id, false)
-			continue
-		var worst: float = 0.0
-		for track in anim.get_track_count():
-			var last: int = anim.track_get_key_count(track) - 1
-			if last <= 0:
-				continue
-			if anim.track_get_type(track) == Animation.TYPE_ROTATION_3D:
-				var start: Quaternion = anim.track_get_key_value(track, 0)
-				worst = maxf(worst, start.angle_to(anim.track_get_key_value(track, last)))
-			elif anim.track_get_type(track) == Animation.TYPE_POSITION_3D:
-				var start: Vector3 = anim.track_get_key_value(track, 0)
-				worst = maxf(worst, start.distance_to(anim.track_get_key_value(track, last)))
-		check("%s: animated loop returns to its exact start pose" % w.id, worst < .002 and anim.loop_mode == Animation.LOOP_LINEAR
-			and (w.barrow == null or clip == "GroundedWalk"), "%.4f seam" % worst)
+## The five miners: Meshy bodies with their own clips, one job each, standing where their job is.
+func _test_crew(sp: Node) -> void:
+	for id in ["breaker", "loader", "hauler", "weighmaster", "carrier"]:
+		var m = sp.by_id[id].folk
+		check("%s: a rigged miner with the crew's working clips" % id, m.skel != null and m.skel.get_bone_count() >= 22
+			and m.ap.has_animation("Strain") and m.ap.has_animation("Stoop") and m.ap.has_animation("Sledge"))
+		var h: float = m.skel.global_transform.basis.get_scale().y * m.skel.get_bone_global_rest(m.skel.find_bone("Head")).origin.y
+		check("%s: a grown man's height" % id, h > 1.4 and h < 1.8, "head joint at %.2f m" % h)
 
 
-## Sample the real SkeletonModifier result; get_bone_global_pose outside it
-## returns the FK animation and can't tell whether a tool meets the hands.
-func _test_work_contact(sp: Node) -> void:
-	var readings: Dictionary = {}
-	var callbacks: Array = []
+## The moments each man has a thing in his hands: state -> seconds into it from which it counts.
+const HOLDING := {"breaker": {"lift": 1.4, "to_block": 0.0, "swing": 0.0}, "loader": {"turn": 0.0}, "hauler": {"push": 0.2, "tip": 0.0, "back": 0.0, "round": 0.0, "home": 0.0},
+	"weighmaster": {"weigh": 1.0, "zero": 1.0, "write": 1.2}, "carrier": {"heave": 2.4, "lug": 0.0, "empty": 0.0, "return": 0.0, "square": 0.0}}
+
+
+## A whole shift, stepped at 30 Hz with every frame's solved arms read back.
+func _test_shift(town: GoldTownChamber, sp: Node) -> void:
+	town._player_pos = Vector3(0.0, 0.0, 1405.0)
+	var steps: Dictionary = {}                               # ore id -> stages in order
+	sp.ore.handoff.connect(func(id: int, stage: String) -> void:
+		if not steps.has(id): steps[id] = []
+		(steps[id] as Array).append(stage))
+	var gap: Dictionary = {}
+	var gap_at: Dictionary = {}
+	var cbs: Array = []
+	var grip: Dictionary = {}                                # worker -> [furthest finger off the handle, thumb's angle to it], every reading
 	for w in sp.workers:
-		if w.barrow != null or w.ik.size() != 2:
-			continue
-		var data := {"gap": 0.0, "swept": 0.0, "axis": 0.0, "last": Transform3D.IDENTITY, "frames": 0}
-		readings[w.id] = data
+		gap[w.id] = 0.0
+		gap_at[w.id] = ""
 		var cb := func() -> void:
-			if w.work_weight < .999:
-				data.last = Transform3D.IDENTITY
-				return
-			for key in w.ik:
-				var ik: Ep2ArmIK = w.ik[key]
-				if not ik.reaching:
-					continue
-				var hand: int = w.hand_l if key == "Left" else w.hand_r
-				var palm: Vector3 = w.skel.global_transform * w.skel.get_bone_global_pose(hand) * ik.palm_local
-				var miss: float = palm.distance_to(ik.target_world)
-				if miss > data.gap:
-					data.gap = miss
-					data.side = key
-					data.phase = w.phase
-					data.shortfall = ik.shortfall
-			if w.tool != null and data.last != Transform3D.IDENTITY:
-				var now: Transform3D = w.tool.global_transform
-				var last: Transform3D = data.last
-				data.axis = maxf(data.axis, rad_to_deg(now.basis.y.angle_to(last.basis.y)))
-				data.swept = maxf(data.swept, now.origin.distance_to(last.origin))
-			if w.tool != null:
-				data.last = w.tool.global_transform
-			data.frames += 1
-		(w.ik["Right"] as Ep2ArmIK).modification_processed.connect(cb)
-		callbacks.append([w, cb])
-	var poses: Array = []
-	for pair in callbacks:
-		var ap: AnimationPlayer = pair[0].folk.anim_player()
-		poses.append([ap, ap.callback_mode_process])
-		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	# Supply one real batch when the cart is still coming around the lane,
-	# then sample the whole physical handoff instead of counting idle frames.
-	if sp.flow.waiting("receiving") == 0 and sp.flow.can_receive():
-		sp.flow.seed(sp.receiving)
-	for tick in 1020:
-		for pair in poses:
-			(pair[0] as AnimationPlayer).advance(1.0 / 60.0)
-		sp._process(1.0 / 60.0)
+			for side in w.folk.ik:
+				var k: Ep2ArmIK = w.folk.ik[side]
+				if k.reach_weight < 0.999 or w.t < float((HOLDING[w.id] as Dictionary).get(w.state, 999.0)): continue
+				var sk: Skeleton3D = w.folk.skel
+				var palm: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Hand")) * k.palm_local
+				var d: float = palm.distance_to(k.target_world)
+				if d > gap[w.id]:
+					gap[w.id] = d
+					gap_at[w.id] = "%s %s %.1fs" % [side, w.state, w.t]
+				if k.grip_axis != Vector3.ZERO:
+					_read_grip(grip, w, side, k, sk)
+		(w.folk.ik["Right"] as Ep2ArmIK).modification_processed.connect(cb)
+		cbs.append([w, cb])
+	var last: Dictionary = {}
+	var jump := 0.0
+	var jump_at := ""
+	var man_jump := 0.0
+	var axle_jump := 0.0
+	var axle_at := ""
+	var man_turn := 0.0
+	var close := INF
+	var close_at := ""
+	var solid := INF
+	var solid_at := ""
+	var slip := 0.0
+	var rolled := 0.0
+	var swung := 0.0
+	var weighings := 0
+	var level_at_write := 0.0
+	var was: Dictionary = {}
+	var jobs: Dictionary = {}
+	var vanished := false
+	var bodies: Array = [sp.box, sp.barrow, sp.sledge]
+	var axle: Vector3 = sp.barrow.position
+	var spin: float = sp._spin
+	for i in int(SHIFT_S * HZ):
+		sp.tick(1.0 / HZ)
 		await get_tree().process_frame
-	for pair in poses:
-		(pair[0] as AnimationPlayer).callback_mode_process = pair[1]
-	for pair in callbacks:
-		var w = pair[0]
-		(w.ik["Right"] as Ep2ArmIK).modification_processed.disconnect(pair[1])
-		var d: Dictionary = readings[w.id]
-		check("%s: unbroken smooth work over a full loop" % w.id,
-			d.frames > 260 and d.axis < 4.0 and d.swept < .06, "%d frames; max %.1f° and %.1f cm per step" % [d.frames, d.axis, d.swept * 100.])
-		check("%s: reaches the work/tool with no big gap" % w.id, d.gap < .095, "max %.1f cm (%s, phase %.2f, %.1f cm short)" % [d.gap * 100., d.get("side", ""), d.get("phase", 0.), d.get("shortfall", 0.) * 100.])
+		vanished = vanished or not sp.ore.accounted_for()
+		for p in sp.ore.pieces:
+			var at: Vector3 = p.node.global_position
+			if last.has(p.id) and at.distance_to(last[p.id]) > jump:
+				jump = at.distance_to(last[p.id])
+				jump_at = "ore %d into %s" % [p.id, p.stage]
+			last[p.id] = at
+		for n in bodies:
+			if last.has(n) and n.global_position.distance_to(last[n]) > jump:
+				jump = n.global_position.distance_to(last[n])
+				jump_at = "%s (%s)" % [n.name, sp.by_id["breaker"].state if n == sp.sledge else sp.by_id["carrier"].state]
+			last[n] = n.global_position
+		for w in sp.workers:
+			var q := Vector2(w.folk.position.x, w.folk.position.z)
+			jobs[w.id + ":" + w.state] = true
+			if last.has(w.id):
+				man_jump = maxf(man_jump, q.distance_to(last[w.id][0]))
+				man_turn = maxf(man_turn, absf(wrapf(w.folk.rotation.y - last[w.id][1], -PI, PI)))
+			last[w.id] = [q, w.folk.rotation.y]
+			for o in sp.workers:
+				if o != w and q.distance_to(Vector2(o.folk.position.x, o.folk.position.z)) < close:
+					close = q.distance_to(Vector2(o.folk.position.x, o.folk.position.z))
+					close_at = "%s (%s) and %s (%s)" % [w.id, w.state, o.id, o.state]
+			var c: float = _clear_of(q, 0.0, town, sp.circles)
+			if c < solid:
+				solid = c
+				solid_at = "%s (%s)" % [w.id, w.state]
+		var fwd: float = (sp.barrow.position - axle).dot(sp.barrow.global_basis.z)
+		if sp.by_id["hauler"].state in ["push", "home"]:
+			slip = maxf(slip, absf((spin - sp._spin) * sp.WHEEL_R - fwd))
+			rolled += absf(fwd)
+		if sp.barrow.position.distance_to(axle) > axle_jump:
+			axle_jump = sp.barrow.position.distance_to(axle)
+			axle_at = "%s %.2fs" % [sp.by_id["hauler"].state, sp.by_id["hauler"].t]
+		axle = sp.barrow.position
+		spin = sp._spin
+		swung = maxf(swung, absf(sp.tilt))
+		var now: String = sp.by_id["weighmaster"].state
+		if now == "to_book" and was.get("w", "") == "weigh":
+			weighings += 1
+			level_at_write = maxf(level_at_write, absf(sp.tilt))
+		was["w"] = now
+	for c in cbs:
+		(c[0].folk.ik["Right"] as Ep2ArmIK).modification_processed.disconnect(c[1])
+	var order: Array = sp.ore.STAGES
+	var full := 0
+	var broken := 0
+	for id in steps:
+		if steps[id] == order: full += 1
+		for k in range(1, (steps[id] as Array).size()):
+			if order.find(steps[id][k]) != order.find(steps[id][k - 1]) + 1: broken += 1
+	check("the same ore goes ground, hands, barrow, scale box, strong bin - in that order, no step skipped", full >= 2 and broken == 0, "%d pieces all the way, %d out of order" % [full, broken])
+	check("no piece of ore appears or vanishes", not vanished, "%d split, %d on show, %d settled in the bin" % [sp.ore.made, sp.ore.pieces.size(), sp.ore.settled])
+	check("ore, box, barrow and sledge never jump (furthest in 1/30 s)", jump < 0.30, "%.2f m, %s" % [jump, jump_at])
+	check("...nor does the wheel", axle_jump < 0.09, "%.2f m, %s" % [axle_jump, axle_at])
+	check("no man slides or snaps round", man_jump < 0.05 and man_turn < 0.13, "%.3f m, %.1f deg a step" % [man_jump, rad_to_deg(man_turn)])
+	check("no man walks through another", close > 0.62, "closest %.2f m: %s" % [close, close_at])
+	check("no man stands in the scale, a prop or a wall", solid > 0.12, "tightest %.2f m: %s" % [solid, solid_at])
+	for id in gap:
+		check("%s: his hands are on what he holds" % id, gap[id] < 0.12, "worst %.3f m, %s" % [gap[id], gap_at[id]])
+	for w in sp.workers:
+		check("%s has finger bones" % w.id, w.folk.skel.find_bone("LeftHandIndex1") >= 0 and w.folk.skel.find_bone("RightHandPinky3") >= 0)
+	for id in ["breaker", "hauler", "carrier"]:
+		var g: Array = grip.get(id, [[INF], [INF]])
+		for v in g: v.sort()
+		check("%s: his fingers stay closed round the handle" % id, _pct(g[0], 0.5) < 0.075 and _pct(g[0], 0.95) < 0.10,
+			"%d readings, furthest finger %.3f m off its middle (95th %.3f)" % [g[0].size(), _pct(g[0], 0.5), _pct(g[0], 0.95)])
+		check("%s: the handle runs across his palm" % id, _pct(g[1], 0.5) < 30.0 and _pct(g[1], 0.95) < 45.0, "%.0f deg (95th %.0f)" % [_pct(g[1], 0.5), _pct(g[1], 0.95)])
+	for j in ["breaker:lift", "breaker:swing", "loader:pick", "loader:drop", "hauler:push", "hauler:tip", "weighmaster:weigh", "weighmaster:write", "carrier:heave", "carrier:lug", "carrier:empty"]:
+		check("the work is seen: %s" % j, jobs.has(j))
+	check("the beam swings under the load and is level when the weight is written", swung > 0.05 and weighings >= 1 and level_at_write < 0.02,
+		"swing %.3f rad, %d weighings, %.3f rad at the book" % [swung, weighings, level_at_write])
+	check("the barrow rolls and its wheel turns with the ground", rolled > 12.0 and slip < 0.05, "%.1f m, slip %.3f m a step" % [rolled, slip])
 
 
-func _test_ore_flow(sp: Node, deliveries: Dictionary, jumps: Dictionary) -> void:
-	var full: int = 0
-	var repeated: int = 0
-	var order: Array = sp.flow.STAGES
-	for id in deliveries:
-		var steps: Array = deliveries[id]
-		if steps == order:
-			full += 1
-		for i in range(1, steps.size()):
-			if order.find(steps[i]) != order.find(steps[i-1]) + 1:
-				repeated += 1
-	check("the SAME ore batch arrives by cart and goes through tray, shovel, pan and storage", full >= 1 and repeated == 0,
-		"%d full cart batches; %d repeated or skipped steps" % [full, repeated])
-	check("visible ore takes short, local handoffs", jumps.get("receiving", 9.) < .95 and jumps.get("blade", 9.) < .70
-		and jumps.get("pan", 9.) < 1.32 and jumps.get("stored", 9.) < .52, str(jumps))
-	check("the storage box visibly contains weighed ore", sp.storage.get_child_count() > 0 and sp.flow.stored >= 1, str(sp.flow.totals))
-	check("no ore batch vanishes or duplicates between stations", sp.flow.accounted_for())
-	var scale: Node = sp.scale_beam
-	check("the balance and its load are physical props, not a UI prompt", scale is Node3D and scale.get_child_count() >= 4)
+func _pct(sorted: Array, q: float) -> float:
+	return sorted[int((sorted.size() - 1) * q)]
+
+
+## The end joints of the four fingers against the handle's line (the furthest one), and the thumb's line against it.
+func _read_grip(grip: Dictionary, w, side: String, k: Ep2ArmIK, sk: Skeleton3D) -> void:
+	if not grip.has(w.id): grip[w.id] = [[], []]
+	var axis: Vector3 = k.grip_axis.normalized()
+	var far := 0.0
+	for f in ["Index", "Middle", "Ring", "Pinky"]:
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Hand" + f + "3")).origin
+		far = maxf(far, (at - k.target_world).slide(axis).length())
+	var hand: Basis = (sk.global_transform.basis * sk.get_bone_global_pose(sk.find_bone(side + "Hand")).basis).orthonormalized()
+	grip[w.id][0].append(far)
+	grip[w.id][1].append(rad_to_deg((hand * k.palm_thumb).angle_to(axis)))
+
+
+## Lil Blunt in front of the wheel: the hauler holds the load where it is until he moves.
+func _test_in_the_way(town: GoldTownChamber, sp: Node) -> void:
+	var w = sp.by_id["hauler"]
+	for i in int(120 * HZ):
+		if w.state == "push" and sp._s > 0.6: break
+		sp.tick(1.0 / HZ)
+	check("the hauler is on his way with a load", w.state == "push")
+	for i in 90:
+		town._player_pos = w.folk.global_position + w.folk.global_basis.z * 2.6
+		sp.tick(1.0 / HZ)
+	var held: float = sp._s
+	for i in 30: sp.tick(1.0 / HZ)
+	check("a barrow stops for Lil Blunt in its way", absf(sp._s - held) < 0.02, "moved %.2f m" % absf(sp._s - held))
+	town._player_pos = Vector3(0.0, 0.0, 1405.0)
+	for i in 60: sp.tick(1.0 / HZ)
+	check("...and goes on when he has moved", sp._s > held + 0.3)
+
+
+func _test_danger(sp: Node) -> void:
+	var shot: Vector3 = SITE.xform() * Vector3(0.0, 0.0, 14.0)
+	var ore_before: int = sp.ore.at_stage("barrow").size()
+	sp.notify_danger(shot)
+	for i in 100:
+		sp.tick(1.0 / HZ)
+		await get_tree().process_frame
+	var facing := 1.0
+	var stopped := true
+	for w in sp.workers:
+		stopped = stopped and w.alert_t > 0.0
+		var to: Vector3 = (Vector3(shot.x - w.folk.position.x, 0.0, shot.z - w.folk.position.z)).normalized()
+		facing = minf(facing, w.folk.global_basis.z.dot(to))
+	check("a shot stops every worker", stopped)
+	check("they all turn toward the gunfire", facing > 0.7, "worst dot %.2f" % facing)
+	check("the hauler sets the barrow on its legs and lets go, load and all", sp.lift < 0.02 and sp.by_id["hauler"].folk.held() < 0.05
+		and sp.ore.at_stage("barrow").size() == ore_before)
+	var tray: Vector3 = sp.barrow.global_position
+	for i in int(20 * HZ): sp.tick(1.0 / HZ)
+	check("...and takes the same barrow on afterwards", sp.barrow.global_position.distance_to(tray) > 0.5)
 
 
 ## New Fixes C3 (founder 2026-11-29: "We need to be able to walk around the entire Reserve building"). Lil Blunt walks a closed loop
@@ -331,168 +406,6 @@ func _clear_of(p: Vector2, r: float, town: GoldTownChamber, skip: Array) -> floa
 		if pr in skip or (pr as Array).is_empty(): continue
 		worst = minf(worst, p.distance_to(pr[0]) - float(pr[1]) - r)
 	return worst
-
-
-func _test_clearances(town: GoldTownChamber, sp: Node) -> void:
-	var moving: Array = []
-	for w in sp.workers:
-		moving.append(w.circle)
-		if not w.barrow_circle.is_empty(): moving.append(w.barrow_circle)
-	for w in sp.workers:
-		if w.barrow != null: continue
-		var p := Vector2(w.folk.position.x, w.folk.position.z)
-		check("%s stands clear of walls and props" % w.id, _clear_of(p, 0.38, town, moving + [w.circle]) > -0.02,
-			"%.2f m" % _clear_of(p, 0.38, town, moving + [w.circle]))
-	# the loop: the pusher (0.42) and his barrow (0.5, 1.8 m ahead) - every 25 cm of it
-	var pts: PackedVector3Array = sp.loop_points()
-	var worst: float = INF
-	var at: Vector2 = Vector2.ZERO
-	var stations: Array = []
-	for w in sp.workers:
-		if w.barrow == null: stations.append(w.circle)
-	var static_moving: Array = []
-	for m in moving:
-		if not (m in stations): static_moving.append(m)
-	var n: int = int(sp._loop_len / 0.25)
-	for i in n:
-		var q: Vector3 = sp._at(float(i) * 0.25)
-		var c: float = _clear_of(Vector2(q.x, q.z), 0.5, town, static_moving)
-		if c < worst:
-			worst = c
-			at = Vector2(q.x, q.z)
-	check("the wheelbarrow loop touches no wall, prop or worker", worst > 0.0, "tightest %.2f m at (%.1f, %.1f)" % [worst, at.x, at.y])
-
-
-func _test_barrows(town: GoldTownChamber, sp: Node) -> void:
-	town._player_pos = Vector3(0.0, 0.0, 1405.0)
-	var w = null
-	for o in sp.workers:
-		if o.barrow != null:
-			w = o
-			break
-	check("a wheelbarrow is pushed", w != null)
-	if w == null: return
-	var start: Vector3 = w.barrow.position
-	var spin0: float = w.spin
-	var rolled: float = 0.0
-	var last: Vector3 = start
-	var saw_loaded: bool = false
-	var saw_empty: bool = false
-	var max_tip: float = 0.0
-	var moving_turn: float = 0.0
-	var prior_yaw: float = w.folk.rotation.y
-	var prior_spin: float = w.spin
-	var prior_s: float = w.s
-	var roll_error: float = 0.0
-	var grip_gap: float = 0.0
-	var sk: Skeleton3D = w.skel
-	var gaps: Array = []
-	var fold := {}                                          # per pusher: min forearm gap, max midline cross, frames, wrong-side frames
-	var probe := func() -> void:
-		if w.hold <= 0.0 and w.alert_t <= 0.0 and (w.ik["Right"] as Ep2ArmIK).influence > 0.95:
-			var r: Vector3 = (sk.global_transform * sk.get_bone_global_pose(w.hand_r)).origin
-			gaps.append(r.distance_to((sp._grips_by_side(w)["Right"] as Node3D).global_position))
-			if gaps.size() == 20:
-				var sh: Vector3 = (sk.global_transform * sk.get_bone_global_pose(FOLK_RA(w))).origin
-				print("    DBG feet %s hand %s shoulder %s grip %s axle %s skel_scale %s" % [w.folk.global_position, r, sh, (w.grips[1] as Node3D).global_position, w.barrow.global_position, sk.global_transform.basis.get_scale()])
-	(w.ik["Right"] as Ep2ArmIK).modification_processed.connect(probe)
-	var folds: Array = []                                   # [worker, Callable] for both pushers (arm-fold pin, 2026-11-25)
-	for o in sp.workers:
-		if o.barrow != null and o.ik.size() == 2:
-			fold[o.id] = {"ff": INF, "cross": 0.0, "frames": 0, "wrong": 0, "reaching": 0}
-			var cb := func() -> void: _arm_fold(o, sp, fold[o.id])
-			(o.ik["Right"] as Ep2ArmIK).modification_processed.connect(cb)
-			folds.append([o, cb])
-	for i in 1200:
-		sp._process(1.0 / 30.0)
-		await get_tree().process_frame
-		if w.hold > 0.0 and w.unloading:
-			max_tip = maxf(max_tip, w.lift - sp._lift_for(w))
-		moving_turn = maxf(moving_turn, absf(rad_to_deg(wrapf(w.folk.rotation.y - prior_yaw, -PI, PI))))
-		var ground_step: float = fposmod(w.s - prior_s, sp._loop_len)
-		roll_error = maxf(roll_error, absf((prior_spin - w.spin) * sp.WHEEL_R - ground_step))
-		prior_s = w.s
-		prior_spin = w.spin
-		prior_yaw = w.folk.rotation.y
-		rolled += w.barrow.position.distance_to(last)
-		last = w.barrow.position
-		saw_loaded = saw_loaded or w.load_node.visible
-		saw_empty = saw_empty or not w.load_node.visible
-	(w.ik["Right"] as Ep2ArmIK).modification_processed.disconnect(probe)
-	for r in folds:
-		(r[0].ik["Right"] as Ep2ArmIK).modification_processed.disconnect(r[1])
-	# THE ARM FOLD (founder 2026-11-25): each hand took the grip named for the other side, the forearms crossed over his belly
-	# (before: hands 7 cm apart, a forearm 9 cm through the other, 393 of 451 frames). Every frame of the 40 s loop, both pushers:
-	for id in fold:
-		var f: Dictionary = fold[id]
-		check("%s: each hand reaches for the grip on its own side, every frame he holds the barrow (%d frames)" % [id, f["reaching"]],
-			f["reaching"] > 300 and f["wrong"] == 0, "%d wrong" % f["wrong"])
-		check("%s: no arm through arm - forearms (elbow to 70%% of the wrist) always > 4 cm apart (min %.3f m)" % [id, f["ff"]], f["ff"] > 0.04)
-		check("%s: no hand crosses his midline by more than 6 cm (max %.3f m)" % [id, f["cross"]], f["cross"] < 0.06)
-	gaps.sort()
-	grip_gap = gaps[gaps.size() / 2] if not gaps.is_empty() else 9.0
-	check("it rolls along its loop", rolled > 16.0, "%.1f m in 40 s" % rolled)
-	check("the wheel turns with the distance", absf(w.spin - spin0) > 20.0, "%.1f rad" % absf(w.spin - spin0))
-	check("it is loaded at the ore pile and tips its ore in the yard", saw_loaded and saw_empty and max_tip > .08, "peak tip +%.1f°" % rad_to_deg(max_tip))
-	check("the wheel stops turning whenever the cart stops", roll_error < .001, "max step error %.4f m" % roll_error)
-	check("the worker eases through the yard turns", moving_turn <= 5.6, "max %.1f° / 30 Hz step" % moving_turn)
-	check("his right hand is on the grip", grip_gap < 0.12, "%.2f m (IK shortfall %.2f)" % [grip_gap, (w.ik["Right"] as Ep2ArmIK).shortfall])
-	# Lil Blunt steps in front of the wheel: the barrow stops
-	var s_before: float = w.s
-	w.hold = 0.0
-	town._player_pos = sp._at(w.s + 2.7)
-	for i in 30:
-		sp._process(1.0 / 30.0)
-	check("a barrow stops for Lil Blunt in its way", absf(w.s - s_before) < 0.05, "moved %.2f m" % absf(w.s - s_before))
-	town._player_pos = Vector3(0.0, 0.0, 1405.0)
-
-
-## One frame of a pusher's arms AFTER his arm IK ran (the Right solver is added last, so both have run).
-func _arm_fold(o, sp: Node, f: Dictionary) -> void:
-	var sk: Skeleton3D = o.skel
-	var folk_s = load("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
-	var P := func(part: String) -> Vector3: return (sk.global_transform * sk.get_bone_global_pose(folk_s.bone(o.folk, part))).origin
-	var sl: Vector3 = P.call("LeftArm")
-	var sr: Vector3 = P.call("RightArm")
-	var el: Vector3 = P.call("LeftForeArm")
-	var er: Vector3 = P.call("RightForeArm")
-	var hl: Vector3 = P.call("LeftHand")
-	var hr: Vector3 = P.call("RightHand")
-	var c: PackedVector3Array = Geometry3D.get_closest_points_between_segments(el, el.lerp(hl, 0.7), er, er.lerp(hr, 0.7))
-	f["ff"] = minf(f["ff"], c[0].distance_to(c[1]) - 0.09)
-	var across: Vector3 = folk_s.across(o.folk)
-	var mid: Vector3 = (sl + sr) * 0.5
-	f["cross"] = maxf(f["cross"], maxf(-(hl - mid).dot(across), (hr - mid).dot(across)))
-	f["frames"] += 1
-	if (o.ik["Left"] as Ep2ArmIK).reaching:
-		f["reaching"] += 1
-		var tl: Vector3 = (o.ik["Left"] as Ep2ArmIK).target_world
-		var tr: Vector3 = (o.ik["Right"] as Ep2ArmIK).target_world
-		if (tl - tr).dot(across) <= 0.0:
-			f["wrong"] += 1
-
-
-func FOLK_RA(w) -> int:
-	return load("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd").bone(w.folk, "RightArm")
-
-
-func _test_danger(sp: Node) -> void:
-	var shot: Vector3 = SITE.xform() * Vector3(0.0, 0.0, 12.0)
-	sp.notify_danger(shot)
-	for i in 42:
-		sp._process(1.0 / 30.0)
-		await get_tree().process_frame
-	var all_stopped: bool = true
-	var facing: float = 1.0
-	for w in sp.workers:
-		all_stopped = all_stopped and w.alert_t > 0.0
-		var to_shot: Vector3 = Vector3(shot.x - w.folk.position.x, 0.0, shot.z - w.folk.position.z).normalized()
-		facing = minf(facing, Vector3(sin(w.folk.rotation.y), 0.0, cos(w.folk.rotation.y)).dot(to_shot))
-		if w.barrow != null:
-			for side in w.ik:
-				check("%s lets go of the barrow on a shot" % w.id, (w.ik[side] as Ep2ArmIK).influence < 0.1)
-	check("a shot stops every worker", all_stopped)
-	check("they all turn toward the gunfire", facing > 0.7, "worst dot %.2f" % facing)
 
 
 func _test_reserve(town: GoldTownChamber, sp: Node) -> void:
