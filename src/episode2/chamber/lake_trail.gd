@@ -19,6 +19,8 @@ var _ride_rock_solids: Array[Vector4] = []     # x, z, visual radius, route stat
 var _side_speed := 0.0
 ## A dead bandit's drop (Ep2WeaponDrop): his Borchardt + one magazine; the lane widens toward one lying within DROP_DETOUR m of trail.
 const BANDIT_GUN := Ep2ArmoryState.BORCH
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
+const GUNMAN := preload("res://src/episode2/actors/ep2_gunman_pose.gd")
 const BANDIT_ROUNDS := 8
 const DROP_DETOUR := 7.0
 const PASS_ALONG := 3.0                         # K7: abreast of a fallen man's gun (m along the trail) ...
@@ -80,14 +82,24 @@ const BANDIT_SPECS: Array = [
 	{"s": 405.0, "lat": -10.0, "ambush": 1}, {"s": 421.0, "lat": 9.0, "ambush": 1}, {"s": 339.0, "lat": 12.0, "ambush": 1},
 ]
 const BANDIT_BARKS: Array = ["jh_bandit_1", "jh_bandit_2", "jh_bandit_3"]
-const RUSHER_SLOTS: Array = [1, 3]           # bandit index % 5 in these slots is a rusher (7 of the 18)
 const RUSH_SPEED := 4.6
-const RUSH_STANDOFF := 7.0
-const RUSH_TRAIL_EDGE := 2.8
-const RUSH_MAX_SECONDS := 6.0
+const RUSH_AIM_SPEED := 2.6                  # he keeps coming, slower, while his gun is up
+const RUSH_STANDOFF := 6.0
+const RUSH_AGAIN := 4.0                      # further than this past his standoff, he comes on again
+const RUSH_TRAIL_EDGE := 2.8                 # he runs at Lil Blunt's side of the trail, never under his horse
+const RUSH_FIRE_AFTER := 0.55
+const RIFLE_RANGE := 78.0                    # the 1886 men fight from their rocks, from further out than a Borchardt reaches
+const RIFLE_AHEAD := 70.0
+const AIMS_AT_ONCE := 3                      # guns up on him at once, along the whole trail ...
+const POINT_BLANK := 13.0                    # ... but a man this close never waits his turn
+const GIVE_UP_RANGE := 40.0                  # a man he has ridden past fights on until he is this far away
+const RIDER_ACCEL := 5.5
+const RIDER_MAX := 11.5
+const LOOSE_BRAKE := 1.9                     # m/s^2: a riderless horse runs itself out
+const LOOSE_LANE := 5.2                      # and drifts off the trail to this far from its middle
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
 const RIDER_MODELS: Array = ["res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
-const RIDER_HIP_LIFT := 0.1
+const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
 	"trail_lb_ambush": "Hammer's men on the ridge! Keep moving.",
@@ -150,6 +162,7 @@ var _bandits: Array = []
 var _bandits_down: int = 0
 var _first_ambush_said: bool = false
 const STAMPEDE_S := 165.0
+const BISON_BTC := 2.0
 const STAMPEDE_MUSIC_DB := -8.0
 var _stampede: Ep2Stampede = null
 var _carrion: Ep2CarrionVultures = null
@@ -372,6 +385,15 @@ func _step_desert() -> void:
 	Ep2GoldTown.build_desert(_visuals, TRAIL_POINTS, -650.0, 300.0, meshes[0], meshes[1],
 		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), 365.0, [branch])
 
+func _on_a_bandit(at: Vector3) -> bool:
+	for spec in BANDIT_SPECS:
+		var sample: Array = _route_sample(float(spec["s"]))
+		var yaw: float = float(sample[1])
+		var spot: Vector3 = (sample[0] as Vector3) + Vector3(-cos(yaw), 0.0, sin(yaw)) * float(spec["lat"])
+		if Vector2(at.x - spot.x, at.z - spot.z).length() < 5.0:
+			return true
+	return false
+
 func _step_lake() -> void:
 	# Use the lake's authored firs on the approach, rather than primitive tree stand-ins.
 	if not Ep2Extras.has(Ep2LakeLandscape.KIT): return
@@ -385,6 +407,9 @@ func _step_lake() -> void:
 		var yaw: float=float(sample[1])
 		var side:=Vector3(-cos(yaw),0,sin(yaw))
 		var at: Vector3=(sample[0] as Vector3)+side*(11.0+float((i*7)%15))*(1.0 if i%2==0 else -1.0)
+		for _try in 4:
+			if not _on_a_bandit(at): break
+			at+=side*(3.0 if i%2==0 else -3.0)                # a man's rock stands clear of the branches
 		if Ep2LakeRoad.branch_dist(at)<8.0:continue      # C7: no tree stands on the auction fork's road
 		var local: Vector3=lake_transform().affine_inverse()*at
 		if local.x>=-130 and local.x<=170 and local.z>=-100 and local.z<=210:
@@ -392,8 +417,89 @@ func _step_lake() -> void:
 		placements.append(Transform3D(Basis(Vector3.UP,float(i)*2.4).scaled(Vector3.ONE*(0.55+progress*.55)),at))
 	for piece in ["Wood","Needles"]:
 		var template: MeshInstance3D=kit.find_child("FirA_"+piece,true,false)
-		landscape._instances(_visuals,template.mesh,placements,landscape._bark() if piece=="Wood" else landscape._foliage(Ep2LakeLandscape.BRANCH,12.0,.1),"ApproachFir_"+piece)
+		_firs.append(landscape._instances(_visuals,template.mesh,placements,landscape._bark() if piece=="Wood" else landscape._foliage(Ep2LakeLandscape.BRANCH,12.0,.1),"ApproachFir_"+piece))
+	_fir_places = placements
 	kit.free()
+
+var _firs: Array = []                          # the approach firs' wood and needles, one instance per place
+var _fir_places: Array = []
+var _fir_wrecks: Array = []                    # [{node, axis, angle, goal, v, broke}]
+
+## The trees the herd can run into, in its own order: (x, z, trunk radius).
+func _herd_trees() -> Array:
+	var out: Array = []
+	for t in _fir_places:
+		var at: Transform3D = t
+		out.append(Vector3(at.origin.x, at.origin.z, 0.26 * at.basis.get_scale().y))
+	return out
+
+## A buffalo hit this tree: a glancing blow leaves it leaning, a square one snaps the trunk and it goes down the way the herd runs.
+func _on_tree_struck(index: int, along: Vector3, broke: bool) -> void:
+	var place: Transform3D = _fir_places[index]
+	var wreck: Dictionary = {}
+	for w in _fir_wrecks:
+		if int(w["index"]) == index:
+			wreck = w
+	if wreck.is_empty():
+		var tree := Node3D.new()
+		tree.name = "StruckFir%d" % index
+		_visuals.add_child(tree)
+		tree.position = place.origin
+		for mmi in _firs:
+			var src: MultiMeshInstance3D = mmi
+			src.multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 0.0001), place.origin - Vector3(0, 4, 0)))
+			var part := MeshInstance3D.new()
+			part.mesh = src.multimesh.mesh
+			part.material_override = src.material_override
+			part.basis = place.basis
+			tree.add_child(part)
+		wreck = {"index": index, "node": tree, "angle": 0.0, "v": 0.0, "broke": false, "stump": null}
+		_fir_wrecks.append(wreck)
+	wreck["axis"] = Vector3.UP.cross(along).normalized()
+	wreck["goal"] = 0.16 if not broke else 1.50
+	if broke and not bool(wreck["broke"]):
+		wreck["broke"] = true
+		var size: float = place.basis.get_scale().y
+		var stump := MeshInstance3D.new()
+		stump.name = "Stump"
+		var trunk := CylinderMesh.new()
+		trunk.bottom_radius = 0.24 * size
+		trunk.top_radius = 0.17 * size
+		trunk.height = 0.75
+		trunk.radial_segments = 9
+		stump.mesh = trunk
+		stump.material_override = (_firs[0] as MultiMeshInstance3D).material_override
+		_visuals.add_child(stump)
+		stump.position = place.origin + Vector3(0.0, 0.34, 0.0)
+		wreck["stump"] = stump
+	for k in (5 if broke else 2):
+		IMPACTS.hit(attempt_fx_root(), _visuals.to_global(place.origin + Vector3(0, 0.5 + 0.35 * float(k), 0)), -along, "wood", 2.4)
+
+func _tick_fir_wrecks(delta: float) -> void:
+	for w in _fir_wrecks:
+		var goal: float = float(w["goal"])
+		var angle: float = float(w["angle"])
+		if angle >= goal:
+			continue
+		var v: float = float(w["v"]) + delta * ((1.1 + 5.2 * sin(angle)) if bool(w["broke"]) else 3.0)
+		angle = minf(goal, angle + v * delta)
+		if angle >= goal and bool(w["broke"]) and v > 0.5:
+			_flat_dust((w["node"] as Node3D).position + (w["axis"] as Vector3).cross(Vector3.UP) * 3.0)
+			v = 0.0
+		w["v"] = v
+		w["angle"] = angle
+		var node: Node3D = w["node"]
+		node.basis = Basis(w["axis"], angle)
+		node.position.y = (_fir_places[int(w["index"])] as Transform3D).origin.y + (0.45 * sin(angle) if bool(w["broke"]) else 0.0)
+
+func _restore_firs() -> void:
+	for w in _fir_wrecks:
+		(w["node"] as Node3D).queue_free()
+		if w["stump"] != null:
+			(w["stump"] as Node3D).queue_free()
+		for mmi in _firs:
+			(mmi as MultiMeshInstance3D).multimesh.set_instance_transform(int(w["index"]), _fir_places[int(w["index"])])
+	_fir_wrecks.clear()
 
 func _smooth(points: Array, spacing: float) -> PackedVector3Array:
 	return Ep2LakeRoad.smooth(points,spacing)
@@ -437,6 +543,7 @@ func _horse_instance(parent: Node3D) -> Node3D:
 		if anim != null:
 			for clip in anim.get_animation_list():
 				anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			HORSE_GAIT.install(anim)
 	else:
 		var coat: StandardMaterial3D = _plain(Color(0.30, 0.16, 0.075), 0.92)
 		var dark: StandardMaterial3D = _plain(Color(0.09, 0.055, 0.03), 0.95)
@@ -532,6 +639,10 @@ func _begin_bandits() -> void:
 	_bandits_root.name = "TrailBandits"
 	_visuals.add_child(_bandits_root)
 
+## The Borchardt men run at him; the 1886 men stay behind their rocks and shoot from there.
+static func is_rusher(i: int) -> bool:
+	return Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i) == Ep2ArmoryState.BORCH
+
 func _spawn_foot_bandit(i: int) -> void:
 	var spec: Dictionary = BANDIT_SPECS[i]
 	var sample: Array = _route_sample(float(spec["s"]))
@@ -542,11 +653,11 @@ func _spawn_foot_bandit(i: int) -> void:
 	var root := Node3D.new()
 	root.name = "Ambusher%d" % i
 	_bandits_root.add_child(root)
-	var role: String = "rush" if RUSHER_SLOTS.has(i % 5) else "hold"
 	root.position = home + Vector3(0.0, -HOLDOUT_HIDE, 0.0)
 	var height: float = 1.74 + float(i % 3) * 0.055
 	# P3-C: the zone's loadout table says which men carry the 1886 (two-handed Hammer riflemen) and which the Borchardt
 	var gun_id: String = Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i)
+	var role: String = "rush" if is_rusher(i) else "hold"
 	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
 		gun_id = BANDIT_GUN
 	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
@@ -556,11 +667,14 @@ func _spawn_foot_bandit(i: int) -> void:
 		"state": "cover", "cool": 0.25 + float(i % 3) * 0.42, "tell": 0.0, "tell_need": 1.0,
 		"last_tell": 0.0, "shots": 0, "rider": false, "released": true, "chase_s": 0.0,
 		"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
-		"accents": parts["accents"], "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
+		"accents": parts["accents"], "rigged": bool(parts.get("rigged", false)), "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
 
 func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
 		return _make_rifleman(root, height, tint)
+	var charger: Dictionary = _make_charger(root, height, tint)
+	if not charger.is_empty():
+		return charger
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
 	folk.setup(COWBOY_MODEL, height, Color(0.22, 0.16, 0.11), false)
@@ -581,21 +695,54 @@ func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BAN
 	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents}
 
+## A rigged Borchardt man: he runs on real legs with the gun in his hand. {} when no rigged townsman is in the build.
+func _make_charger(root: Node3D, height: float, tint: Color) -> Dictionary:
+	var path: String = str(RIDER_MODELS[0])
+	if not Ep2Extras.has(path):
+		return {}
+	var folk := Ep2TownFolk.new()
+	root.add_child(folk)
+	var rig: Dictionary = GUNMAN.install(folk) if folk.setup(path, height) else {}
+	if rig.is_empty():
+		folk.free()
+		return {}
+	folk.walk_clip = GUNMAN.RUN
+	folk.walk_clip_speed = GUNMAN.RUN_SPEED
+	folk.clip_blend = 0.14
+	folk.procedural_bob = false
+	_tint_folk(folk, tint, 0.34)
+	var gun := Node3D.new()
+	gun.name = "BanditRevolver"
+	_arm_bandit(gun)
+	GUNMAN.hold_gun(folk, rig, gun)
+	folk.hold_clip("Idle")
+	return {"folk": folk, "gun": gun, "glint": _gun_glint(gun), "accents": [], "rigged": true}
+
+func _gun_glint(gun: Node3D) -> MeshInstance3D:
+	var glint := _sphere(0.055, Vector3(0.0, 0.0, 0.23), _glow(Color(1.0, 0.91, 0.60), 5.0), gun)
+	glint.name = "TelegraphGlint"
+	glint.visible = false
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return glint
+
+func _tint_folk(folk: Ep2TownFolk, tint: Color, amount: float) -> void:
+	var shade: Color = Color(1, 1, 1).lerp(tint, amount)
+	for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
+		var mesh: Mesh = (mi as MeshInstance3D).mesh
+		for k in (mesh.get_surface_count() if mesh != null else 0):
+			var m := mesh.surface_get_material(k) as StandardMaterial3D
+			if m != null:
+				var own := m.duplicate() as StandardMaterial3D
+				own.albedo_color = own.albedo_color * shade
+				(mi as MeshInstance3D).set_surface_override_material(k, own)
+
 func _make_rifleman(root: Node3D, height: float, tint: Color) -> Dictionary:
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
 	folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
 	folk.set_pose("idle")
 	if folk.model != null:
-		var shade: Color = Color(1, 1, 1).lerp(tint, 0.18)
-		for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
-			var mesh: Mesh = (mi as MeshInstance3D).mesh
-			for k in (mesh.get_surface_count() if mesh != null else 0):
-				var m := mesh.surface_get_material(k) as StandardMaterial3D
-				if m != null:
-					var own := m.duplicate() as StandardMaterial3D
-					own.albedo_color = own.albedo_color * shade
-					(mi as MeshInstance3D).set_surface_override_material(k, own)
+		_tint_folk(folk, tint, 0.18)
 	var gun := Node3D.new()
 	gun.name = "BanditRifle"
 	folk.add_child(gun)
@@ -641,7 +788,8 @@ func _spawn_rider(spec: Dictionary) -> void:
 		"cool": 0.5, "tell": 0.0, "tell_need": 1.0, "last_tell": 0.0, "shots": 0, "rider": true,
 		"released": false, "chase_s": 0.0, "horse_anim": anim, "horse": horse, "height": height, "folk": folk,
 		"gun": parts["gun"], "glint": parts["glint"], "accents": parts["accents"], "role": "ride",
-		"exposed": true, "rush_t": 0.0, "seat_y": float(parts["seat_y"]), "seated": bool(parts.get("seated", false)), "spec": spec})
+		"exposed": true, "rush_t": 0.0, "seat_y": float(parts["seat_y"]), "seated": bool(parts.get("seated", false)), "spec": spec,
+		"rigged": bool(parts.get("rigged", false)), "hips": parts.get("hips", Vector3(0.0, 0.95, 0.0)), "pace": 0.0, "lane": float(spec["side"])})
 
 ## A rigged rider in the RanchRide pose with his hips on the saddle, or {} when no rigged townsman is in the build.
 func _make_rider(root: Node3D, tint: Color) -> Dictionary:
@@ -673,6 +821,8 @@ func _make_rider(root: Node3D, tint: Color) -> Dictionary:
 	if not Ep2RanchPose.install_ride(ap, skel, (inverse * Vector3.BACK).normalized(), (inverse * Vector3.UP).normalized(), unit):
 		folk.queue_free()
 		return {}
+	var rig: Dictionary = GUNMAN.install(folk)
+	folk.clip_blend = 0.16
 	folk.hold_clip(Ep2RanchPose.RIDE)
 	ap.seek(0.0, true)
 	var hips: int = -1
@@ -685,20 +835,21 @@ func _make_rider(root: Node3D, tint: Color) -> Dictionary:
 		hip_local = (folk.model.transform * relative) * skel.get_bone_global_pose(hips).origin
 	var seat_y: float = SADDLE_HEIGHT + RIDER_HIP_LIFT - hip_local.y
 	folk.position = Vector3(-hip_local.x, seat_y, -0.15 - hip_local.z)
+	_tint_folk(folk, tint, 0.34)
 	var accent_mat: StandardMaterial3D = _plain(tint, 0.9)
 	var accents: Array = []
 	accents.append(_box(Vector3(0.30, 0.13, 0.045), hip_local + Vector3(0.0, 0.42, 0.13), accent_mat, folk))   # bandana
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
-	folk.add_child(gun)
 	_arm_bandit(gun)
-	gun.position = hip_local + Vector3(0.24, 0.42, 0.38)       # gun hand out over the horse's shoulder
-	gun.visible = false
-	var glint := _sphere(0.055, Vector3(0.0, 0.0, 0.23), _glow(Color(1.0, 0.91, 0.60), 5.0), gun)
-	glint.name = "TelegraphGlint"
-	glint.visible = false
-	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents, "seat_y": seat_y, "seated": true}
+	if rig.is_empty():
+		folk.add_child(gun)
+		gun.position = hip_local + Vector3(0.24, 0.42, 0.38)
+	else:
+		GUNMAN.hold_gun(folk, rig, gun)
+		folk.play_clip(Ep2RanchPose.RIDE)
+	return {"folk": folk, "gun": gun, "glint": _gun_glint(gun), "accents": accents, "seat_y": seat_y, "seated": true,
+		"rigged": not rig.is_empty(), "hips": hip_local}
 
 func _relative_to(node: Node3D, top: Node3D) -> Transform3D:
 	var t := Transform3D.IDENTITY
@@ -714,121 +865,160 @@ func _bandit_rest(b: Dictionary) -> void:
 	var folk: Ep2TownFolk = b["folk"]
 	if bool(b.get("seated", false)):
 		folk.pose_name = "idle"
-		folk.play_clip(Ep2RanchPose.RIDE)
+		folk.hold_clip(Ep2RanchPose.RIDE)
+	elif bool(b.get("rigged", false)):
+		folk.pose_name = "idle"
+		folk.walk_clip = GUNMAN.RUN
+		folk.walk_clip_speed = GUNMAN.RUN_SPEED
+		folk.hold_clip("Idle")
 	else:
 		folk.set_pose("idle")
 
+## Gun up: standing, running or in the saddle.
+func _bandit_aim(b: Dictionary) -> void:
+	var folk: Ep2TownFolk = b["folk"]
+	if not bool(b.get("rigged", false)):
+		folk.set_pose("draw")
+		return
+	folk.pose_name = "draw"
+	if bool(b.get("seated", false)):
+		folk.hold_clip(GUNMAN.RIDE_AIM)
+		return
+	folk.walk_clip = GUNMAN.RUN_AIM
+	folk.walk_clip_speed = GUNMAN.RUN_AIM_SPEED
+	folk.hold_clip(GUNMAN.AIM)
+
+func _bandit_range(b: Dictionary) -> float:
+	return RIFLE_RANGE if str(b.get("gun_id", BANDIT_GUN)) == Ep2ArmoryState.WIN else SHOT_RANGE
+
 func _tick_bandits(delta: float) -> void:
-	var telegraphs: int = 0
-	for i in _bandits.size():
-		if str((_bandits[i] as Dictionary)["state"]) == "telegraph":
-			telegraphs += 1
+	var aiming: int = 0
+	for b in _bandits:
+		if str(b["state"]) == "telegraph":
+			aiming += 1
 	for i in _bandits.size():
 		var b: Dictionary = _bandits[i]
 		var root: Node3D = b["root"]
 		var folk: Ep2TownFolk = b["folk"]
-		if str(b["state"]) == "dead":
-			folk.step(delta)
-			if bool(b["rider"]):
-				# shot out of the saddle: he slides off the horse's side to the ground
-				folk.position.y = move_toward(folk.position.y, 0.0, delta * 2.6)
-				folk.position.x = move_toward(folk.position.x, 1.1, delta * 1.6)
-			continue
 		var rider: bool = bool(b["rider"])
+		if str(b["state"]) == "dead":
+			if rider:
+				_tick_loose_horse(b, delta)
+				_tick_rider_fall(b, delta)
+			else:
+				folk.step(delta)
+			continue
+		var distance: float = _bandit_world_position(b).distance_to(_player_pos)
 		var active: bool = false
 		if rider:
 			active = _tick_rider(b, delta)
 		else:
 			var spec_s: float = float(b["s"])
-			if _route_s > spec_s + AMBUSH_BEHIND:
+			if _route_s > spec_s + AMBUSH_BEHIND and distance > GIVE_UP_RANGE:
 				_outrun_bandit(b)
-			active = str(b["state"]) != "outrun" and _route_s > spec_s - AMBUSH_AHEAD and _route_s <= spec_s + AMBUSH_BEHIND
+			active = str(b["state"]) != "outrun" and _route_s > spec_s - (RIFLE_AHEAD if str(b["role"]) == "hold" else AMBUSH_AHEAD)
 		if not active:
 			if str(b["state"]) == "telegraph":
 				_cancel_telegraph(b)
-			folk.step(delta)
-			if rider:
-				folk.position.y = float(b["seat_y"])
+			_step_bandit(b, delta)
 			continue
-		if str(b["state"]) == "rush":
-			if _tick_rush(i, delta, telegraphs < 2):
-				telegraphs += 1
-			continue
-		if str(b["state"]) == "cover" and str(b.get("role", "")) == "rush" and not bool(b["exposed"]) \
-				and _bandit_world_position(b).distance_to(_player_pos) <= SHOT_RANGE:
+		var reach: float = _bandit_range(b)
+		var may_aim: bool = aiming < AIMS_AT_ONCE or distance <= POINT_BLANK
+		if str(b["role"]) == "rush" and str(b["state"]) in ["cover", "recover"] and distance <= reach \
+				and (not bool(b["exposed"]) or distance > RUSH_STANDOFF + RUSH_AGAIN):
 			_begin_rush(b)
+		if str(b["state"]) == "rush":
+			if _tick_rush(i, delta, may_aim):
+				aiming += 1
 			continue
 		_bandit_face_player(b)
-		var distance: float = _bandit_world_position(b).distance_to(_player_pos)
-		var state: String = str(b["state"])
-		if state != "telegraph":
-			b["cool"] = maxf(0.0, float(b["cool"]) - delta)
-		if state == "telegraph":
+		if str(b["state"]) == "telegraph":
 			b["tell"] = float(b["tell"]) + delta
 			var tell: float = float(b["tell"])
 			if not rider and not bool(b["exposed"]):
 				var home: Vector3 = b["home"]
-				var rise: float = clampf(tell / 0.28, 0.0, 1.0)
-				root.position.y = home.y - HOLDOUT_HIDE * (1.0 - rise)
+				root.position.y = home.y - HOLDOUT_HIDE * (1.0 - clampf(tell / 0.28, 0.0, 1.0))
+			if bool(b.get("resume_approach", false)):
+				_run_at_player(b, RUSH_AIM_SPEED)
 			var glint: MeshInstance3D = b["glint"]
 			glint.scale = Vector3.ONE * (1.0 + 0.35 * sin(tell * 25.0))
 			if tell >= float(b["tell_need"]):
-				if distance <= SHOT_RANGE + 4.0:
+				if distance <= reach + 4.0:
 					_fire_bandit(i)
 				else:
 					_cancel_telegraph(b)
 				if bool(b.get("resume_approach", false)):
 					b["resume_approach"] = false
 					b["state"] = "rush"
-		elif float(b["cool"]) <= 0.0 and distance <= SHOT_RANGE and telegraphs < 2:
-			_begin_telegraph(i)
-			telegraphs += 1
-		folk.step(delta)
-		if rider:
-			folk.position.y = float(b["seat_y"])
+		else:
+			b["cool"] = maxf(0.0, float(b["cool"]) - delta)
+			if float(b["cool"]) <= 0.0 and distance <= reach and may_aim:
+				_begin_telegraph(i)
+				aiming += 1
+		_step_bandit(b, delta)
+
+func _step_bandit(b: Dictionary, delta: float) -> void:
+	var folk: Ep2TownFolk = b["folk"]
+	folk.step(delta)
+	if bool(b["rider"]):
+		_seat_rider(b)
 
 ## A rusher leaves his rock: he stands, draws nothing yet, and runs at Lil Blunt.
 func _begin_rush(b: Dictionary) -> void:
 	b["state"] = "rush"
+	if not bool(b["exposed"]):
+		b["rush_t"] = 0.0
 	b["exposed"] = true
-	b["rush_t"] = 0.0
 	b["resume_approach"] = false
-	var root: Node3D = b["root"]
-	var home: Vector3 = b["home"]
-	root.position.y = home.y
+	(b["root"] as Node3D).position.y = (b["home"] as Vector3).y
 	_bandit_rest(b)
 
 ## The approach can include a brief plant-and-fire beat rather than a silent
 ## sprint. It uses the same visible warning and shared scene budget as the holdouts.
-func _tick_rush(index: int, delta: float, can_telegraph: bool) -> bool:
+func _tick_rush(index: int, delta: float, may_aim: bool) -> bool:
 	var b: Dictionary = _bandits[index]
 	var folk: Ep2TownFolk = b["folk"]
 	b["rush_t"] = float(b["rush_t"]) + delta
 	b["cool"] = maxf(0.0, float(b["cool"]) - delta)
-	var at: Vector3 = _bandit_world_position(b)
-	var to: Vector3 = _player_pos - at
-	to.y = 0.0
-	var sample: Array = _route_sample(float(b["s"]))
-	var yaw: float = float(sample[1])
-	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
-	var lateral: float = absf((at - (sample[0] as Vector3)).dot(right))
-	if to.length() <= RUSH_STANDOFF or lateral <= RUSH_TRAIL_EDGE or float(b["rush_t"]) >= RUSH_MAX_SECONDS:
-		folk.stop()
+	var aims: bool = may_aim and float(b["rush_t"]) >= RUSH_FIRE_AFTER and float(b["cool"]) <= 0.0
+	if not _run_at_player(b, RUSH_SPEED):
 		b["state"] = "cover"
-		b["cool"] = minf(float(b["cool"]), 0.35)
+		b["cool"] = minf(float(b["cool"]), 0.25)
 		_bandit_face_player(b)
-		folk.step(delta)
-		return false
-	if can_telegraph and float(b["rush_t"]) >= 0.55 and float(b["cool"]) <= 0.0 and to.length() <= SHOT_RANGE:
-		folk.stop()
-		_bandit_face_player(b)
+	elif aims:
 		_begin_telegraph(index)
 		b["resume_approach"] = true
-		folk.step(delta)
-		return true
-	folk.walk_to(folk.position + to.normalized() * 2.0, RUSH_SPEED)
 	folk.step(delta)
-	return false
+	return aims and str(b["state"]) == "telegraph"
+
+## One frame of his run at Lil Blunt's side of the trail, round the rocks in between. False once he is as close as he comes.
+func _run_at_player(b: Dictionary, speed: float) -> bool:
+	var folk: Ep2TownFolk = b["folk"]
+	var at: Vector3 = _bandit_world_position(b)
+	var yaw: float = float(_route_sample(_route_s)[1])
+	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
+	var side: float = signf((at - _player_pos).dot(right))
+	var goal: Vector3 = _player_pos + right * (RUSH_TRAIL_EDGE * (side if side != 0.0 else 1.0))
+	var to: Vector3 = goal - at
+	to.y = 0.0
+	if Vector2(at.x - _player_pos.x, at.z - _player_pos.z).length() <= RUSH_STANDOFF or to.length() < 0.4:
+		folk.stop()
+		return false
+	folk.walk_to(folk.position + _round_rocks(at, to.normalized()) * 2.0, speed)
+	return true
+
+func _round_rocks(at: Vector3, dir: Vector3) -> Vector3:
+	for rock in _ride_rock_solids:
+		var off := Vector3(at.x - rock.x, 0.0, at.z - rock.y)
+		var clear: float = rock.z + 0.45
+		if off.length() > clear or off.dot(dir) >= 0.0:
+			continue
+		var out: Vector3 = off.normalized() if off.length() > 0.01 else -dir
+		var along := Vector3(-out.z, 0.0, out.x)
+		if along.dot(dir) < 0.0:
+			along = -along
+		return (along + out * clampf((clear - off.length()) * 2.0, 0.0, 1.0)).normalized()
+	return dir
 
 func _tick_rider(b: Dictionary, delta: float) -> bool:
 	var root: Node3D = b["root"]
@@ -839,45 +1029,171 @@ func _tick_rider(b: Dictionary, delta: float) -> bool:
 			return false
 		b["released"] = true
 		b["chase_s"] = maxf(0.0, _route_s - lag - 11.5)
+		b["pace"] = maxf(6.4, _speed)
 		root.visible = true
 	if _route_s >= float(spec.get("end", RIDER_END_S)):
 		_outrun_bandit(b)
-		return false
-	if str(b["state"]) == "outrun":
-		return false
-	var chase_speed: float = maxf(6.4, _speed + 0.45)
-	b["chase_s"] = minf(_route_s - lag, float(b["chase_s"]) + chase_speed * delta)
+	var chasing: bool = str(b["state"]) != "outrun"
+	# he rides for the gap he wants behind Lil Blunt: the horse gathers and checks its pace, it is never slid into place
+	var want: float = clampf(_speed + (_route_s - lag - float(b["chase_s"])) * 0.9, 0.0, RIDER_MAX) if chasing else 0.0
+	b["pace"] = move_toward(float(b["pace"]), want, RIDER_ACCEL * delta)
+	_ride_on(b, delta)
+	return chasing
+
+## Moves a bandit's horse along the trail at its own pace, turning into the bends, its gait set by that pace.
+func _ride_on(b: Dictionary, delta: float) -> void:
+	var root: Node3D = b["root"]
+	b["chase_s"] = clampf(float(b["chase_s"]) + float(b["pace"]) * delta, 0.0, _route_total)
 	var sample: Array = _route_sample(float(b["chase_s"]))
 	var yaw: float = float(sample[1])
 	var right := Vector3(-cos(yaw), 0.0, sin(yaw))
-	root.position = (sample[0] as Vector3) + right * float(spec.get("side", 1.55))
-	root.rotation.y = yaw
+	root.position = (sample[0] as Vector3) + right * float(b["lane"])
+	root.rotation.y = rotate_toward(root.rotation.y, yaw, HORSE_TURN_RATE * delta) if bool(b.get("ridden", false)) else yaw
+	b["ridden"] = true
 	b["home"] = root.position
-	var anim: AnimationPlayer = b["horse_anim"] as AnimationPlayer
-	if anim != null:
-		if anim.current_animation != "horse_walk" or not anim.is_playing():
-			anim.play("horse_walk", 0.15)
-		anim.speed_scale = chase_speed / HORSE_CLIP_SPEED
-	return true
+	b["stride"] = HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, float(b["pace"]), HORSE_CLIP_SPEED)
+
+## His hips stay on the saddle while he rises and rocks with the gallop.
+func _seat_rider(b: Dictionary) -> void:
+	var folk: Ep2TownFolk = b["folk"]
+	if not bool(b.get("seated", false)):
+		folk.position.y = float(b["seat_y"])
+		return
+	var move := Vector2.ZERO
+	if HORSE_GAIT.is_galloping(b["horse_anim"] as AnimationPlayer):
+		move = HORSE_GAIT.seat(float(b.get("stride", 0.0)))
+	b["lean"] = lerpf(float(b.get("lean", 0.0)), move.y, 0.25)
+	folk.rotation.x = float(b["lean"])
+	var hips: Vector3 = b["hips"]
+	var on_saddle := Vector3(0.0, SADDLE_HEIGHT + RIDER_HIP_LIFT + move.x, -0.15)
+	folk.position = on_saddle - folk.basis * hips
+
+## The horse whose rider is down runs on, eases off the trail and stops.
+func _tick_loose_horse(b: Dictionary, delta: float) -> void:
+	var horse: Node3D = b.get("horse", null)
+	if horse == null or bool(b.get("horse_down", false)) or not bool(b["released"]):
+		return
+	b["pace"] = move_toward(float(b["pace"]), 0.0, LOOSE_BRAKE * delta)
+	if float(b["pace"]) > 0.0:
+		b["lane"] = move_toward(float(b["lane"]), LOOSE_LANE * signf(float(b["lane"])), 1.6 * delta)
+		_ride_on(b, delta)
+	elif b["horse_anim"] != null:
+		HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, 0.0, HORSE_CLIP_SPEED)
+
+## Shot out of the saddle: he is carried on by the horse's speed, goes over backwards to its side, strikes the ground, rolls and lies.
+func _begin_rider_fall(b: Dictionary, thrown: bool) -> void:
+	var folk: Ep2TownFolk = b["folk"]
+	if not bool(b.get("seated", false)) or folk.model == null:
+		return
+	var root: Node3D = b["root"]
+	var ahead: Vector3 = root.basis.z.normalized()
+	var out: Vector3 = root.basis.x.normalized() * (1.0 if folk.basis.x.dot(root.basis.x) * _fall_side(b) > 0.0 else -1.0)
+	var hips: Vector3 = root.transform * (folk.transform * (b["hips"] as Vector3))
+	folk.get_parent().remove_child(folk)
+	_bandits_root.add_child(folk)
+	folk.rotation = Vector3(0.0, root.rotation.y, 0.0)
+	folk.facing = root.rotation.y
+	folk.clip_blend = 0.32
+	folk.play_clip("Idle")
+	folk._lay_out()
+	folk.facing = root.rotation.y
+	b["fall"] = {"hips": hips, "v": ahead * float(b["pace"]) * (0.95 if thrown else 0.62) + out * 2.3 + Vector3.UP * (2.2 if thrown else 1.5),
+		"tip": 0.0, "roll": 0.0, "spin": 0.0, "turn": signf(out.dot(root.basis.x)), "down": false, "done": false,
+		"low": folk._lie_lift, "hip_h": (b["hips"] as Vector3).y}
+
+## Away from the middle of the trail.
+func _fall_side(b: Dictionary) -> float:
+	return -1.0 if float(b["lane"]) > 0.0 else 1.0
+
+func _tick_rider_fall(b: Dictionary, delta: float) -> void:
+	var folk: Ep2TownFolk = b["folk"]
+	if not b.has("fall"):
+		folk.step(delta)
+		folk.position.y = move_toward(folk.position.y, 0.0, delta * 2.6)
+		return
+	var f: Dictionary = b["fall"]
+	if bool(f["done"]):
+		folk.step(delta)
+		return
+	var v: Vector3 = f["v"]
+	var hips: Vector3 = f["hips"]
+	v.y -= 9.8 * delta
+	hips += v * delta
+	f["tip"] = minf(1.0, float(f["tip"]) + delta * 1.9)
+	if hips.y <= float(f["low"]) + 0.02 and v.y < 0.0:
+		if not bool(f["down"]):
+			f["down"] = true
+			f["spin"] = clampf(Vector2(v.x, v.z).length() * 1.5, 2.0, 9.0)
+			_sfx_body_fall(hips)
+			_flat_dust(hips)
+			v.y = -v.y * 0.22
+		else:
+			v.y = 0.0
+		hips.y = float(f["low"]) + 0.02
+	if bool(f["down"]):
+		var slide: float = maxf(0.0, 1.0 - 3.4 * delta)
+		v.x *= slide
+		v.z *= slide
+		f["spin"] = float(f["spin"]) * slide
+		f["roll"] = float(f["roll"]) + float(f["spin"]) * delta
+		if float(f["spin"]) < 1.2:
+			# the last of the roll puts him flat on his back
+			var rest: float = roundf(float(f["roll"]) / TAU) * TAU
+			f["roll"] = move_toward(float(f["roll"]), rest, 3.6 * delta)
+			f["done"] = is_equal_approx(float(f["roll"]), rest) and float(f["tip"]) >= 1.0 and hips.y <= float(f["low"]) + 0.03
+	f["v"] = v
+	f["hips"] = hips
+	var tip: float = float(f["tip"])
+	var k: float = tip * tip * (3.0 - 2.0 * tip)
+	var lay := Basis(Vector3.RIGHT, -PI * 0.5 * k)
+	var roll := Basis((lay * Vector3.UP).normalized(), float(f["roll"]) * float(f["turn"]))
+	var turned: Basis = roll * lay
+	folk.model.quaternion = turned.get_rotation_quaternion()
+	folk.model.position.y = 0.0
+	folk.position = hips - folk.basis * (turned * Vector3(0.0, float(f["hip_h"]), 0.0))
+	if bool(f["done"]):
+		folk.place(Vector3(folk.position.x, 0.0, folk.position.z))
+		folk._fall = 1.0
+		folk.fall_dead()
+		folk.step(0.0)
+
+func _sfx_body_fall(at: Vector3) -> void:
+	var path: String = Ep2Stampede.HIT_FALLBACK
+	if not ResourceLoader.exists(path):
+		return
+	var thud := AudioStreamPlayer3D.new()
+	thud.stream = load(path)
+	thud.bus = "SFX"
+	thud.unit_size = 14.0
+	_visuals.add_child(thud)
+	thud.position = at
+	thud.finished.connect(thud.queue_free)
+	if thud.is_inside_tree():
+		thud.play()
+
+func _flat_dust(at: Vector3) -> void:
+	IMPACTS.hit(attempt_fx_root(), _visuals.global_transform * Vector3(at.x, 0.02, at.z) if _visuals.is_inside_tree() else at, Vector3.UP, "dirt", 2.6)
 
 func _outrun_bandit(b: Dictionary) -> void:
-	if str(b["state"]) == "dead":
+	if str(b["state"]) in ["dead", "outrun"]:
 		return
 	_cancel_telegraph(b)
 	b["state"] = "outrun"
-	var root: Node3D = b["root"]
-	if not bool(b["rider"]):
-		var home: Vector3 = b["home"]
-		root.position = home
+	(b["folk"] as Ep2TownFolk).stop()
+	if str(b["role"]) == "hold":
+		(b["root"] as Node3D).position = b["home"]
+
+## A man with real hands keeps his gun in them; the baked man only shows his in the draw pose.
+func _show_gun(b: Dictionary, up: bool) -> void:
+	(b["gun"] as Node3D).visible = up or bool(b.get("rigged", false))
 
 func _begin_telegraph(index: int) -> void:
 	var b: Dictionary = _bandits[index]
-	var folk: Ep2TownFolk = b["folk"]
 	b["state"] = "telegraph"
 	b["tell"] = 0.0
 	b["tell_need"] = _rng.randf_range(0.85, 1.2)
-	folk.set_pose("draw")
-	(b["gun"] as Node3D).visible = true
+	_bandit_aim(b)
+	_show_gun(b, true)
 	var glint: MeshInstance3D = b["glint"]
 	glint.visible = true
 	glint.scale = Vector3.ONE
@@ -887,7 +1203,7 @@ func _cancel_telegraph(b: Dictionary) -> void:
 	if str(b["state"]) == "telegraph":
 		b["state"] = "cover"
 		b["cool"] = maxf(float(b["cool"]), 0.45)
-	(b["gun"] as Node3D).visible = false
+	_show_gun(b, false)
 	(b["glint"] as MeshInstance3D).visible = false
 	_bandit_rest(b)
 	if not bool(b["rider"]) and not bool(b["exposed"]):
@@ -902,7 +1218,7 @@ func _fire_bandit(index: int) -> void:
 	b["shots"] = int(b["shots"]) + 1
 	b["state"] = "recover"
 	b["cool"] = _rng.randf_range(1.35, 2.15)
-	(b["gun"] as Node3D).visible = false
+	_show_gun(b, false)
 	(b["glint"] as MeshInstance3D).visible = false
 	_bandit_rest(b)
 	folk.kick()
@@ -914,6 +1230,8 @@ func _fire_bandit(index: int) -> void:
 		muzzle = (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(b["height"]))
 		b["muzzle"] = muzzle
 		_bandit_rest(b)
+	elif bool(b.get("rigged", false)) and (b["gun"] as Node3D).is_inside_tree():
+		muzzle = _to_trail((b["gun"] as Node3D).to_global(Vector3(0.0, 0.0, 0.24)))
 	_flash(muzzle)
 	_sfx("ep2_winchester_shot_1" if rifle else "ep2_revolver_blast_1")
 	if not bool(b["rider"]) and not bool(b["exposed"]):
@@ -942,7 +1260,12 @@ func _fire_bandit(index: int) -> void:
 func _bandit_face_player(b: Dictionary) -> void:
 	var folk: Ep2TownFolk = b["folk"]
 	var at: Vector3 = _bandit_world_position(b)
-	folk.face_yaw(atan2(_player_pos.x - at.x, _player_pos.z - at.z))
+	var bearing: float = atan2(_player_pos.x - at.x, _player_pos.z - at.z)
+	if bool(b["rider"]):
+		# he sits square on his horse and only turns a little in the saddle
+		folk.face_yaw(clampf(wrapf(bearing - (b["root"] as Node3D).rotation.y, -PI, PI), -0.28, 0.28))
+		return
+	folk.face_yaw(bearing)
 
 func _bandit_world_position(b: Dictionary) -> Vector3:
 	var root: Node3D = b["root"]
@@ -1276,6 +1599,7 @@ func _tick_stampede(delta: float) -> void:
 			return
 		_begin_stampede()
 	_stampede.step(delta, _player_pos)
+	_tick_fir_wrecks(delta)
 	if _camera != null:
 		var shake: float = _stampede.ground_shake()
 		_camera.v_offset = sin(_trail_time * 41.0) * 0.016 * shake * shake     # the ground itself, felt through the saddle
@@ -1289,6 +1613,8 @@ func _begin_stampede() -> void:
 	var sample: Array = _route_sample(ahead)
 	var target: Vector3 = sample[0]
 	var dir: Vector3 = Vector3(sin(float(sample[1])), 0.0, cos(float(sample[1])))
+	_stampede.trees = _herd_trees()
+	_stampede.tree_struck.connect(_on_tree_struck)
 	_stampede.begin(target, dir, -1.0)          # out of the open desert (the pine line stands on the other side)
 	_stampede.trampled.connect(_on_trampled)
 	_stampede.bison_down.connect(func(at: Vector3) -> void:
@@ -1560,6 +1886,8 @@ func _hit_creature(hit: Dictionary, eye: Vector3, dir: Vector3) -> void:
 			var before: int = _stampede.killed
 			_stampede.shoot(eye, dir, buffalo_gun)
 			killed = _stampede.killed > before
+			if killed:
+				_pay_combat_kill(true, eye + dir * float(hit["t"]), BISON_BTC, false)
 		"mount":
 			_wound_mount()
 			killed = _horse_hp <= 0
@@ -1589,8 +1917,8 @@ func _bandit_horse_down(horse: Node3D, player_caused: bool = false) -> void:
 		if anim != null:
 			anim.stop()
 		Ep2CreatureHealth.topple(horse, horse.rotation.x, LogansLakeChamber.DEAD_ROLL, horse.position.y + LogansLakeChamber.DEAD_LYING_Y)
-		_drop_bandit(i, player_caused)
 		b["horse_down"] = true
+		_drop_bandit(i, player_caused)
 		return
 
 func _horse_ray(horse: Node3D, long_axis: Vector3, eye: Vector3, dir: Vector3) -> float:
@@ -1636,7 +1964,9 @@ func _drop_bandit(index: int, player_caused: bool = false) -> void:
 	_cancel_telegraph(b)
 	b["state"] = "dead"
 	var folk: Ep2TownFolk = b["folk"]
-	folk.fall_dead()
+	folk.stop()
+	if not bool(b.get("seated", false)):
+		folk.fall_dead()
 	if not bool(b["rider"]):
 		# shot crouched, he still falls on the ground, not half under it
 		(b["root"] as Node3D).position.y = (b["home"] as Vector3).y
@@ -1650,11 +1980,10 @@ func _drop_bandit(index: int, player_caused: bool = false) -> void:
 	_bandits_down += 1
 	if player_caused:
 		_pay_combat_kill(false, body_at + Vector3.UP)
-	var anim: AnimationPlayer = b["horse_anim"] as AnimationPlayer
-	var mount: Node3D = b.get("horse", null)
-	var mount_alive: bool = mount == null or Ep2CreatureHealth.of(mount) == null or Ep2CreatureHealth.of(mount).is_alive()
-	if anim != null and mount_alive and anim.has_animation("horse_stand"):
-		anim.play("horse_stand", 0.2)
+	if bool(b["rider"]):
+		var mount: Node3D = b.get("horse", null)
+		var shot_down: bool = mount != null and Ep2CreatureHealth.of(mount) != null and not Ep2CreatureHealth.of(mount).is_alive()
+		_begin_rider_fall(b, shot_down)
 
 ## The gun he held and his rounds land by his hand (a rider's beside his horse).
 func _drop_gun(index: int, b: Dictionary, body_at: Vector3) -> void:
@@ -1990,6 +2319,7 @@ func _retry_trail() -> void:
 	if _stampede != null and is_instance_valid(_stampede) and not _stampede.done:
 		_stampede.queue_free()            # a failed attempt meets the herd again; a passed herd never returns
 		_stampede = null
+		_restore_firs()
 	if _camera != null:
 		_camera.v_offset = 0.0
 	_rng.seed = 1886 + _attempt * 31
