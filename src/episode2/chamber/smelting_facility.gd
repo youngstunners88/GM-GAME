@@ -156,6 +156,7 @@ var _show: FacilityShow = null        # the scripted performance (data-driven se
 var _show_active: bool = false        # a scripted beat owns Lil Blunt and the camera
 var _show_blocks_control: bool = false
 var _glass_node: Node3D = null
+var _guard_rifle_path: String = ""
 var _bull_guard_rifle: Node3D = null # Bull's own gun, separate from the traded reward
 var _bull_rest_arm: Ep2BullRestArm = null
 var _bull_rifle_ready: bool = false
@@ -449,6 +450,7 @@ func _on_video_film_finished() -> void:
 		sun.visible = true
 	if _camera and is_instance_valid(_camera):
 		_camera.make_current()
+		_fps_camera(0.0)
 	if _vfilm and is_instance_valid(_vfilm) and _vfilm.is_inside_tree() and DisplayServer.get_name() != "headless":
 		# A streamed pack that finished downloading under the film was held back (Ep2Extras.mount_gate): it is mounted here, and the
 		# stand-ins built without it are swapped for its pieces, in the same black.
@@ -501,6 +503,42 @@ func _ready_fallback() -> void:
 		_ensure_room()
 
 
+## Inferno's own Winchester: the GM model once the streamed extras pack has mounted, the stock Winchester until then
+## (this room can build before the pack finishes); step() swaps it in the moment the pack is there.
+func _make_guard_rifle() -> void:
+	var path: String = RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else "res://src/episode2/assets/winchester_1886.glb"
+	if _bull_guard_rifle != null:
+		_bull_guard_rifle.queue_free()
+	_guard_rifle_path = path
+	_bull_guard_rifle = (load(path) as PackedScene).instantiate()
+	_bull_guard_rifle.name = "BullPersonalWinchester"
+	_bull.holder("LeftHand").add_child(_bull_guard_rifle)
+	_bull_guard_rifle.top_level = true
+	RunnerView.self_light(_bull_guard_rifle, 0.12, Color(1.0, 0.88, 0.72))
+	_fix_bull_materials(_bull_guard_rifle)
+
+
+var _range_key: OmniLight3D
+var _slow_range_frames := 0
+
+
+func _process(delta: float) -> void:
+	if OS.has_feature("web") and _running and _beat == Beat.VERB_TEACH:
+		_track_range_frames(delta)
+
+
+func _track_range_frames(delta: float) -> void:
+	if _range_key == null or not _range_key.shadow_enabled:
+		return
+	_slow_range_frames = _slow_range_frames + 1 if delta > 0.05 else 0
+	if _slow_range_frames < 6:
+		return
+	_range_key.shadow_enabled = false
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_enabled = false
+
+
 func _physics_process(delta: float) -> void:
 	if _running:
 		step(delta)
@@ -511,6 +549,8 @@ func _physics_process(delta: float) -> void:
 func step(delta: float) -> void:
 	if not _running or _resolved:
 		return
+	if _bull_guard_rifle != null and _guard_rifle_path != RIFLE_MODEL and ResourceLoader.exists(RIFLE_MODEL):
+		_make_guard_rifle()
 	_elapsed += delta
 	if _hold > 0.0:
 		_hold = maxf(0.0, _hold - delta)
@@ -1165,6 +1205,8 @@ func get_look_yaw() -> float: return _look_yaw
 
 
 func portal_view_wanted() -> Dictionary:
+	if not _world_revisit and _beat == Beat.VERB_TEACH and _lesson != Lesson.DONE:
+		return {}
 	if _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree() or _beat < Beat.VERB_TEACH:
 		return {}
 	var cam: Transform3D = _camera.global_transform
@@ -1499,6 +1541,7 @@ func _build_visuals() -> void:
 		_camera.rotation_degrees = Vector3(float(CAM_WIDE[1]), 180.0, 0.0)
 
 	var bull_key := Ep2Palette.make_forge_light()
+	_range_key = bull_key
 	bull_key.light_energy = 3.2
 	bull_key.omni_range = 6.0
 	bull_key.light_color = Color(1.0, 0.87, 0.70)
@@ -2045,12 +2088,7 @@ func _build_bull_props() -> void:
 	_add_whiskey_inside(_glass_node, _glass_radius(gm))
 	_visuals.add_child(_glass_node)
 	_set_glass_on_table()
-	_bull_guard_rifle = (load(RIFLE_MODEL if ResourceLoader.exists(RIFLE_MODEL) else "res://src/episode2/assets/winchester_1886.glb") as PackedScene).instantiate()
-	_bull_guard_rifle.name = "BullPersonalWinchester"
-	_bull.holder("LeftHand").add_child(_bull_guard_rifle)
-	_bull_guard_rifle.top_level = true
-	RunnerView.self_light(_bull_guard_rifle, 0.12, Color(1.0, 0.88, 0.72))
-	_fix_bull_materials(_bull_guard_rifle)
+	_make_guard_rifle()
 	# The cigar the model already holds in his teeth: add the ember glow and the smoke at the bone `headfront`.
 	var tip := SphereMesh.new()
 	tip.radius = 0.028
@@ -2171,12 +2209,23 @@ func _animate_bull(delta: float) -> void:
 	_follow_player_in_fps(delta)
 	if _bull_blocker_i >= 0 and _bull_blocker_i < _blockers.size():
 		_blockers[_bull_blocker_i] = [Vector2(_bull.position.x, _bull.position.z), 1.5]
+	_update_show_solids()
 	_bull.step(delta)
 	if _cigar_tip:
 		var pp: float = fmod(_anim_t + 4.5, 9.0)
 		var puff: float = _smooth(pp / 0.6) - _smooth((pp - 1.4) / 0.9)
 		(_cigar_tip.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.42, 0.1).lerp(Color(1.0, 0.85, 0.45), puff)
 		_cigar_tip.scale = Vector3.ONE * (1.0 + 0.6 * puff)
+
+
+## During the scripted show his only solid is his own seat crate, once he is off it: the show's other walks end beside people and props on purpose.
+func _update_show_solids() -> void:
+	if _bull == null or _show == null or not _show.running:
+		return
+	_bull.bodies = []
+	if not _off_seat and Vector2(_bull.position.x, _bull.position.z).distance_to(SEAT_CENTRE) > SEAT_R:
+		_off_seat = true
+	_bull.obstacles = [_blockers[_seat_blocker_i]] if _off_seat and _seat_blocker_i >= 0 and _seat_blocker_i < _blockers.size() else []
 
 
 func _follow_player_in_fps(_delta: float) -> void:
