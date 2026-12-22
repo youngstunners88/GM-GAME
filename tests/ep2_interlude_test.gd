@@ -675,11 +675,15 @@ func _ready() -> void:
 	root._on_chamber_cleared({"story": true, "chamber": "mine_lift", "gold_awarded": 0, "gold_forfeited": 0, "next_chamber": "woods_quad"})
 	_check("the hand-over is the SAME instance that was built behind the lift, in the main tree, its camera current",
 		root.get_active() == woods_node and woods_node.get_parent() == root and (woods_node as Ep2Interlude).get_camera().current)
-	_check("the visited lift is retained in an isolated disabled world, with no camera/sky/light leaking into the wood", lift_node.get_viewport()!=root.get_viewport() and lift_node.process_mode==Node.PROCESS_MODE_DISABLED and root.world_routes.rooms.has("mine_lift"))
+	_check("at the crossing the lift is hidden and stopped, and its camera is not the one drawn",
+		not lift_node.visible and lift_node.process_mode == Node.PROCESS_MODE_DISABLED and not lift_node.get_camera().current)
 	_check("one motion: the gaze carries over (yaw 0.5, pitch 0.1) and no title card is shown",
 		absf((woods_node as Ep2Interlude).get_look_yaw() - 0.5) < 0.01 and (woods_node as Ep2Interlude).handoff_seamless)
 	await get_tree().process_frame
 	_check("the lift chains to the WOODS", root.get_active() is WoodsQuadChamber and commits.size() == 2)
+	for i in 2:
+		await get_tree().physics_frame          # the lift is parked on the physics tick after the crossing
+	_check("the visited lift is retained in an isolated disabled world, with no camera/sky/light leaking into the wood", lift_node.get_viewport()!=root.get_viewport() and lift_node.process_mode==Node.PROCESS_MODE_DISABLED and root.world_routes.rooms.has("mine_lift"))
 	var swallowed: int = commits.size()
 	root._on_chamber_cleared({"story": true, "chamber": "woods_quad", "gold_awarded": 0, "gold_forfeited": 0, "end_session": true, "to_be_continued": true})
 	_check("the woods end the session (TO BE CONTINUED)", done.size() == 1 and commits.size() == swallowed + 1 and root.get_mode() == Ep2SessionRoot.Mode.IDLE)
