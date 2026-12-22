@@ -1,0 +1,174 @@
+extends Node
+## The road to the auction as a carriage road to a prestigious place: no boxes in the open ground, whitewashed kerbs, lamp-lined
+## approach, clear mountain ranges either side; two small shade trees over the claim wagon's certificate men; the men's open hand
+## when they ask for papers; Lil Blunt's certificate held up at the wagon and at the hall door, the rifle lowered meanwhile.
+## Headless: tests plain meshes, counts and placement functions, never MultiMesh instance transforms (the dummy renderer has none).
+##   godot --headless --path . res://tests/ep2_road_prestige_test.tscn      ->  EP2_ROAD_PRESTIGE: N checks, 0 FAIL
+const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
+var checks: int = 0
+var failures: int = 0
+
+
+func check(label: String, ok: bool, detail: String = "") -> void:
+	checks += 1
+	print("  [%s] %s %s" % ["PASS" if ok else "FAIL", label, detail])
+	if not ok:
+		failures += 1
+
+
+func _ready() -> void:
+	print("EP2_ROAD_PRESTIGE gate")
+	Ep2Extras.start(self)
+	var road: AuctionRoadChamber = ROAD.instantiate() as AuctionRoadChamber
+	add_child(road)
+	road.set_physics_process(false)
+	road.setup(0, [], 0)
+	road.set_process(false)
+	await get_tree().process_frame
+	_dressing(road)
+	_ranges(road)
+	_trees(road)
+	await _claim(road)
+	_door(road)
+	print("EP2_ROAD_PRESTIGE: %d checks, %d FAIL" % [checks, failures])
+	if failures == 0:
+		print("ALL PASS")
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _sd(road: AuctionRoadChamber, p: Vector3) -> Vector2:
+	return Vector2(road.road_s(p), p.dot(Vector3(cos(AuctionRoadChamber.ROAD_YAW), 0.0, -sin(AuctionRoadChamber.ROAD_YAW))))
+
+
+func _dressing(road: AuctionRoadChamber) -> void:
+	var vis: Node3D = road.get("_visuals")
+	var boxes: int = 0
+	for c in vis.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is BoxMesh:
+			boxes += 1
+	check("no blocks lying about the open ground (the field stones are rounded)", boxes == 0, "%d box meshes" % boxes)
+	var field := vis.get_node_or_null("FieldStones") as MultiMeshInstance3D
+	check("the field stones are one rounded multimesh", field != null and field.multimesh.mesh is SphereMesh and field.multimesh.instance_count > 20,
+		str(field.multimesh.instance_count) if field != null else "missing")
+	var kerb := vis.get_node_or_null("KerbStones") as MultiMeshInstance3D
+	var want: int = int((AuctionRoadChamber.ARRIVE_S - 10.0) / AuctionRoadChamber.KERB_EVERY * 2.0 * 0.8)
+	check("whitewashed kerb stones line both edges of the carriage way", kerb != null and kerb.multimesh.instance_count >= want,
+		"%d (want >= %d)" % [kerb.multimesh.instance_count if kerb != null else 0, want])
+	var lamps: Array = vis.get_node("RoadLamps").find_children("LampPost*", "MeshInstance3D", true, false) if vis.has_node("RoadLamps") else []
+	var placed: bool = lamps.size() >= 8
+	for l in lamps:
+		var sd: Vector2 = _sd(road, (l as Node3D).global_position)
+		placed = placed and absf(absf(sd.y) - AuctionRoadChamber.LAMP_D) < 0.05 and sd.x >= AuctionRoadChamber.LAMP_FROM_S - 0.1 \
+			and sd.x <= AuctionRoadChamber.ARRIVE_S
+	check("lamp posts line the last stretch to the gate, both sides, just off the kerb", placed, "%d posts" % lamps.size())
+	check("milestones stand at the roadside", vis.find_children("Milestone*", "MeshInstance3D", false, false).size() == 4)
+
+
+func _ranges(road: AuctionRoadChamber) -> void:
+	var vis: Node3D = road.get("_visuals")
+	for row in AuctionRoadChamber.RANGES:
+		var mi := vis.get_node_or_null(str(row["name"])) as MeshInstance3D
+		if mi == null:
+			check("%s built" % row["name"], false)
+			continue
+		var arrays: Array = mi.mesh.surface_get_arrays(0)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var near: float = INF
+		var top: float = 0.0
+		var sides: Dictionary = {}
+		for v in verts:
+			var sd: Vector2 = _sd(road, mi.global_transform * v)
+			near = minf(near, absf(sd.y))
+			top = maxf(top, v.y)
+			sides[signf(sd.y)] = true
+		var side_ok: bool = sides.size() == 1 and sides.has(signf((row["d"] as Vector2).x))
+		check("%s: a real mountain range (peaks over 150 m), wholly on its own side, never nearer the road than 950 m" % row["name"],
+			top > 150.0 and near > 950.0 and side_ok, "top %.0f m, nearest %.0f m" % [top, near])
+		var sh: Shader = (mi.material_override as ShaderMaterial).shader if mi.material_override is ShaderMaterial else null
+		check("%s carries its own light haze (fog_disabled): clear at 1-2 km, not a pale smear" % row["name"],
+			sh != null and sh.code.contains("fog_disabled"))
+	var left: Dictionary = AuctionRoadChamber.RANGES[0]
+	check("the left range stands behind Logan's lake hills (its front foot past the lake ground, ~720 m)", (left["d"] as Vector2).x - 160.0 > 750.0)
+
+
+func _trees(road: AuctionRoadChamber) -> void:
+	var trees: Array = road.shade_trees
+	if not Ep2Extras.has(Ep2AuctionHouse.OAK):
+		check("the oak builder is in the build (streamed pack)", false)
+		return
+	check("two shade trees at the claim wagon", trees.size() == 2, str(trees.size()))
+	if trees.size() != 2:
+		return
+	var men: Array = [road.at(AuctionRoadChamber.CLAIM_S - 2.6, -2.2), road.at(AuctionRoadChamber.CLAIM_S + 0.5, AuctionRoadChamber.OFFICER_D)]
+	for i in 2:
+		var t: Node3D = trees[i]
+		var man: Vector3 = men[i]
+		var reach: float = float(t.get("canopy_radius")) if float(t.get("canopy_radius")) > 0.0 else 9.4 * AuctionRoadChamber.SHADE_TREE_SIZE
+		var flat: float = Vector2(t.global_position.x - man.x, t.global_position.z - man.z).length()
+		var sd_t: Vector2 = _sd(road, t.global_position)
+		var sd_m: Vector2 = _sd(road, man)
+		check("shade tree %d stands over its certificate man (he is under the crown), on his side, off the carriage way" % i,
+			flat < reach - 0.3 and signf(sd_t.y) == signf(sd_m.y) and absf(sd_t.y) > AuctionRoadChamber.ROAD_HALF + 1.5,
+			"%.1f m from him, crown reach %.1f m, d %.1f" % [flat, reach, sd_t.y])
+		var h: float = float(t.get("height"))
+		check("shade tree %d is small: a sign of standing, not a landmark (5-10 m tall)" % i, h > 5.0 and h < 10.0, "%.1f m" % h)
+		check("shade tree %d bears no apples (an ornamental tree, not the grounds' orchard oaks)" % i, (t.get("apples") as Array).is_empty())
+		check("shade tree %d sits in a dressed stone bed" % i, t.get_node_or_null("Bed") != null)
+		var spot: Vector2 = Vector2(float(AuctionRoadChamber.SHADE_TREES[i][0]), float(AuctionRoadChamber.SHADE_TREES[i][1]))
+		var pushed: Vector2 = road._tree_push(spot.x + 0.2, spot.y + 0.1)
+		check("shade tree %d is solid: the horse is kept off its trunk and bed" % i, pushed.distance_to(spot) >= 1.25 + AuctionRoadChamber.SHADE_TRUNK_PAD - 0.01)
+		var clear: float = INF
+		var m: float = 0.0
+		while m <= road.cart_path_length():
+			var pose: Array = road.cart_pose(m)
+			var mid: Vector3 = (pose[0] as Vector3) + (pose[1] as Vector3) * AuctionRoadChamber.CART_MID_Z
+			clear = minf(clear, Vector2(mid.x - t.global_position.x, mid.z - t.global_position.z).length())
+			m += 0.25
+		check("shade tree %d is clear of the claim cart's pull-out" % i, clear > AuctionRoadChamber.CART_HALF.x + 1.4, "%.1f m" % clear)
+
+
+func _claim(road: AuctionRoadChamber) -> void:
+	for i in 8:
+		road.call("_build_people")
+	var clerk: Ep2TownFolk = road.get("_clerk")
+	var officer: Ep2TownFolk = road.get("_claimant")
+	check("both certificate men are built", clerk != null and officer != null)
+	if clerk == null or officer == null:
+		return
+	for f in [clerk, officer]:
+		var sks: Array = (f as Node).find_children("*", "Skeleton3D", true, false)
+		check("%s has a right arm to hold out" % (f as Node).name, not sks.is_empty() and Ep2AskHand.find_arm(sks[0]).size() == 3)
+	var cert: Ep2CertificateShow = road.cert
+	check("his certificate rides on the first-person camera", cert != null and cert.get_parent() == road.get("_camera"))
+	check("the certificate is the drawn licence to bid, in the streamed pack", Ep2Extras.has(Ep2CertificateShow.TEXTURE)
+		and Ep2CertificateShow.TEXTURE.begins_with("res://src/episode2/extras/"))
+	road.set("_player_pos", road.at(AuctionRoadChamber.CLAIM_S - 5.0))
+	road.call("_advance_to", AuctionRoadChamber.Beat.CLAIM)
+	check("the rifle is up before anyone asks", not road._viewmodel_lowered())
+	check("he can show his papers at the wagon", road.start_rig())
+	check("line 1: the clerk asks with his open hand out", road.asking(clerk.name))
+	check("the rifle goes down for the papers talk", road._viewmodel_lowered())
+	road.call("_next_claim_line")
+	check("line 2: Lil Blunt holds his certificate up to them", cert != null and cert.is_out())
+	for i in 40:
+		cert.step(0.05)
+	check("it comes all the way up, readable", cert.is_held(), "amount %.2f" % cert.amount)
+	road.call("_next_claim_line")
+	check("line 3: the officer reaches for it too, while the certificate is still up", road.asking(officer.name) and cert.is_out())
+	road.call("_next_claim_line")
+	road.call("_next_claim_line")
+	for i in 200:
+		cert.step(0.05)
+	check("once they wave him on the certificate is put away and the rifle comes back", not cert.is_out() and not road._viewmodel_lowered())
+
+
+func _door(road: AuctionRoadChamber) -> void:
+	var house: Ep2AuctionHouse = road.house()
+	check("the hall's doorman says when he asks for the licence", house != null and house.has_signal("door_asked"))
+	if house == null:
+		return
+	check("the road room answers the doorman", house.door_asked.is_connected(road._on_door_asked))
+	house.door_asked.emit(3.0)
+	check("at the door the certificate comes out", road.cert != null and road.cert.is_out() and road._viewmodel_lowered())
+	var src: String = FileAccess.get_file_as_string("res://src/episode2/chamber/ep2_auction_house.gd")
+	check("the doorman's own hand goes out, palm up, as he asks", src.contains("door_hand.ask(") and src.contains("door_asked.emit("))

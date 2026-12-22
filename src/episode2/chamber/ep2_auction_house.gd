@@ -2,6 +2,8 @@ class_name Ep2AuctionHouse
 extends Node3D
 
 signal phase_changed(phase: String)
+## The doorman has asked for the licence: the road room holds the certificate up for this many seconds.
+signal door_asked(seconds: float)
 
 const KIT := "res://src/episode2/extras/town/auction_house.glb"
 const RENEGADE := Ep2Extras.RENEGADE
@@ -144,6 +146,7 @@ var _crowd: Array = []                              # bidders + watchers (react 
 var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
 var _doorman: Ep2TownFolk
+var door_hand: Ep2AskHand = null
 var _band: Array = []                               # the players (BAND: the trio; empty until all their GLBs are in the pack)
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
@@ -1372,6 +1375,11 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		_doorman.face_point(p)
 		_doorman.play_clip("Talk")
 		_say(DOOR_LINE, 4.5)
+		if door_hand == null:
+			door_hand = Ep2AskHand.add_to(_doorman)
+		if door_hand != null:
+			door_hand.ask(2.2)                       # "License?": his open hand, palm up
+		door_asked.emit(4.0)
 	match phase:
 		"":
 			if inside(p) and p.z > Z0 + 1.0:
