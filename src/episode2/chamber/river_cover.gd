@@ -1515,7 +1515,8 @@ func _on_setup() -> void:
 	elif not handoff.has("ridge_from") and Ep2Extras.state() != "loading":
 		_build_crate()
 	_build_cover_touch()
-	_spawn_watchers()
+	if not handoff.has("ridge_from"):
+		_spawn_watchers()                                 # walking in from the lake, _tick adds them a frame after the crossing
 	_advance_to(Beat.APPROACH)
 	if Ep2Extras.has("res://src/episode2/extras/audio/lake/water.ogg"):
 		_water_loop = _loop_player("res://src/episode2/extras/audio/lake/water.ogg", -14.0)
