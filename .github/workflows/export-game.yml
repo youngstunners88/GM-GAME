@@ -1045,6 +1045,10 @@ jobs:
           # boots stay put; stair boots meet the treads; Utah walks at 1.3 m/s.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_true_knees_test.tscn > true-knees-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc true-knees-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_TRUE' true-knees-tests.log | head -40; tail -12 true-knees-tests.log; exit 1; }
           grep -q 'EP2_TRUE_KNEES: ALL PASS' true-knees-tests.log || { echo "GATE_MISSING true-knees-tests.log: EP2_TRUE_KNEES: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' true-knees-tests.log | head -30; tail -8 true-knees-tests.log; exit 1; }
+          # The Armory: in at the door, up the stair, past a display of every weapon in the SHOP list, down and out on real movement input;
+          # nothing upstairs drops him, holds him or lets him through.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_armory_showroom_test.tscn > armory-showroom-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-showroom-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_ARMORY' armory-showroom-tests.log | head -40; tail -12 armory-showroom-tests.log; exit 1; }
+          grep -q 'EP2_ARMORY_SHOWROOM: ALL PASS' armory-showroom-tests.log || { echo "GATE_MISSING armory-showroom-tests.log: EP2_ARMORY_SHOWROOM: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' armory-showroom-tests.log | head -30; tail -8 armory-showroom-tests.log; exit 1; }
           # FIX THE SHIT F13 (founder 2026-12-06): the gate guards hold the golden Thompsons - each PALM CENTRE on its grip (right on the pistol
           # grip, left on the fore grip, never the drum) within 2 cm at every drawn frame of the Idle and the Talk gesture; stock at the body.
           timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_tommy_grip_test.tscn > tommy-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc tommy-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_TOMMY' tommy-grip-tests.log | head -40; tail -12 tommy-grip-tests.log; exit 1; }
