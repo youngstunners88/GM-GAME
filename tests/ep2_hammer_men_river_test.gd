@@ -37,6 +37,7 @@ func _river() -> RiverCoverChamber:
 	var st := Ep2ArmoryState.post_hideout()
 	st.purchase_river_gear("btc")
 	st.mark_day88_outflow_started()
+	st.purchase_sniper("btc")
 	var c: RiverCoverChamber = load("res://src/episode2/chamber/river_cover.tscn").instantiate()
 	add_child(c)
 	c.set_physics_process(false)
@@ -287,7 +288,12 @@ func _test_raft() -> void:
 				var barrel := Vector3.ZERO
 				var from: Vector3 = c._raider_muzzle(m)
 				if str(m["gun"]) == "pistol" and m["held"] != null:
-					barrel = (m["held"] as Node3D).global_basis.z.normalized()
+					var gun: Node3D = m["held"]
+					var hold: BoneAttachment3D = gun.get_parent()
+					var skel: Skeleton3D = hold.get_parent()
+					var held: Transform3D = skel.global_transform * skel.get_bone_global_pose(skel.find_bone(hold.bone_name)) * gun.transform
+					barrel = held.basis.z.normalized()
+					from = held.origin
 				else:
 					for wrap in (m["folk"] as Ep2TownFolk).model.find_children(Ep2HammerLoadout.HELD_WIN, "Node3D", true, false):
 						if String(wrap.get_parent().name).to_lower() == "draw":
@@ -300,7 +306,7 @@ func _test_raft() -> void:
 		if fired.size() == 2 and k > 60 * 20:
 			break
 	_check("both the rifle men and the Borchardt men on the rafts fire", fired.has("rifle") and fired.has("pistol"), str(fired.keys()))
-	_check("their barrels point at Lil Blunt, not past him", worst.size() == 2 and float(worst.get("rifle", 99.0)) < 12.0 and float(worst.get("pistol", 99.0)) < 12.0, str(worst))
+	_check("their barrels point at Lil Blunt, not past him", worst.size() == 2 and float(worst.get("rifle", 99.0)) < 10.0 and float(worst.get("pistol", 99.0)) < 12.0, str(worst))
 	_check("...which from the water is upward", least_pitch > 4.0 and least_pitch < 80.0, "%.0f degrees" % least_pitch)
 	c.free()
 

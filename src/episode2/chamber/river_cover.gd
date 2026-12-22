@@ -1849,9 +1849,18 @@ func _prepare_archer() -> void:
 
 # Keep the pistol crew's scene resident alongside the rifleman until launch.
 var _raft_cowboy: PackedScene
+var _raft_gunman: PackedScene
 
 func _prepare_raft_crew() -> void:
 	_raft_cowboy = load(GoldTownChamber.COWBOY_MODEL) as PackedScene
+	if Ep2Extras.has(RAFT_GUNMAN):
+		_raft_gunman = load(RAFT_GUNMAN) as PackedScene
+		var probe := Ep2TownFolk.new()
+		add_child(probe)
+		if probe.setup(RAFT_GUNMAN, 1.8):
+			GUNMAN.install(probe, true)                    # solves the crew's clips once, here
+		probe.free()
+	_borchardt().free()
 
 func _prepare_bow() -> void:
 	Ep2BearKit.add_bow(_ready_archer)

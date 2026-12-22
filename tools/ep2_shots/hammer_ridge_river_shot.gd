@@ -50,6 +50,7 @@ func _river() -> RiverCoverChamber:
 	var st := Ep2ArmoryState.post_hideout()
 	st.purchase_river_gear("btc")
 	st.mark_day88_outflow_started()
+	st.purchase_sniper("btc")
 	var c: RiverCoverChamber = load("res://src/episode2/chamber/river_cover.tscn").instantiate()
 	vp.add_child(c)
 	c.set_physics_process(false)

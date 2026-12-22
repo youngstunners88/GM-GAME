@@ -7,7 +7,7 @@ const RUN_AIM := "GunmanRunAim"
 const AIM := "GunmanAim"
 const RIDE_AIM := "GunmanRideAim"
 const AIM_UP := "GunmanAimUp%d"             # degrees, in AIM_UP_STEP steps
-const AIM_UP_STEP := 12
+const AIM_UP_STEP := 8
 const AIM_UP_MAX := 48
 const RUN_SPEED := 4.6                       # m/s the run covers at speed_scale 1
 const RUN_AIM_SPEED := 2.6
@@ -20,7 +20,7 @@ const TRACKS: Array = ["Hips", "Spine", "Head", "LeftArm", "LeftForeArm", "LeftH
 
 
 ## Installs every clip on `folk`. {} when his rig is incomplete, else {"skel", "relative", "hand"} for holding a gun.
-## `uphill` adds the raised aims (`aim_clip`). The solved clips are shared by every man with the same body and size.
+## `uphill` adds the raised aims (`aim_clip`). The solved clips are shared by every man with the same body.
 static var _solved: Dictionary = {}
 
 static func install(folk: Ep2TownFolk, uphill: bool = false) -> Dictionary:
@@ -47,7 +47,7 @@ static func install(folk: Ep2TownFolk, uphill: bool = false) -> Dictionary:
 	var unit: float = maxf(0.0001, folk.model.scale.y * relative.basis.get_scale().y)
 	var player: AnimationPlayer = folk.anim_player()
 	var out: Dictionary = {"skel": skel, "relative": relative, "hand": idx["RightHand"]}
-	var key: String = "%s|%.5f|%s" % [folk.model.scene_file_path, unit, player.get_node(player.root_node).get_path_to(skel)]
+	var key: String = "%s|%s" % [folk.model.scene_file_path, player.get_node(player.root_node).get_path_to(skel)]
 	var have: Dictionary = _solved.get(key, {})
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
 	for clip in have:
