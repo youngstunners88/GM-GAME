@@ -106,6 +106,7 @@ func play_region_score(paths: Array, seconds: float = 8.0) -> void:
         crossfade_music(str(found[0]), seconds)
     _region_tracks = found
     _region_mix_seconds = maxf(seconds, 0.5)
+    _region_intro_mix = 0.0
 
 var _clock_id: int = 0
 var _clock_seconds: float = 0.0
@@ -133,14 +134,43 @@ func _process(delta: float) -> void:
     var deck: AudioStreamPlayer = current_music_player
     if not deck.playing or deck.stream_paused or deck.stream == null: return
     var length: float = deck.stream.get_length()
-    if length > _region_mix_seconds * 2.0 and length - _clock_seconds <= _region_mix_seconds:
+    var tail: float = _region_tail_seconds()
+    if length > tail * 2.0 and length - _clock_seconds <= tail:
         advance_region_score()
+
+## Plays `intro` once, then goes straight into the `paths` rotation (an `intro_mix`-second blend at the intro's tail).
+func play_region_intro(intro: String, paths: Array, intro_mix: float = 1.5, seconds: float = 8.0) -> void:
+    var found: Array = paths.filter(func(p): return ResourceLoader.exists(p))
+    if not ResourceLoader.exists(intro):
+        play_region_score(found, seconds)
+        return
+    if _override_active and is_instance_valid(_override_player):
+        _stop_music()
+        current_music_player = _override_player
+        _last_track = current_music_player.stream.resource_path
+        _override_player = null
+        _override_active = false
+        _override_token += 1
+        _saved_stream = null
+        _saved_playlist = []
+    crossfade_music(intro, 2.0)
+    _region_tracks = found
+    _region_mix_seconds = maxf(seconds, 0.5)
+    _region_intro_mix = maxf(intro_mix, 0.3)
+
+var _region_intro_mix: float = 0.0
+
+func _region_tail_seconds() -> float:
+    if _region_intro_mix > 0.0 and not _region_tracks.has(_last_track):
+        return _region_intro_mix
+    return _region_mix_seconds
 
 func advance_region_score() -> void:
     if _region_tracks.is_empty() or _override_active: return
     var tracks: Array = _region_tracks.duplicate()
     var next: String = str(tracks[(tracks.find(_last_track) + 1) % tracks.size()])
-    var seconds: float = _region_mix_seconds
+    var seconds: float = _region_tail_seconds()
+    _region_intro_mix = 0.0
     crossfade_music(next, seconds)
     _region_tracks = tracks
 

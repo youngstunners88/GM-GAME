@@ -33,6 +33,7 @@ var _rng := RandomNumberGenerator.new()
 var _wings: AudioStreamPlayer3D = null
 var _cry: AudioStreamPlayer3D = null
 var _cry_t: float = 2.5
+var _beats: Ep2Wingbeats = null
 var _heard_t: float = 0.0
 
 
@@ -76,6 +77,9 @@ func _build_audio() -> void:
 	if _wings.stream is AudioStreamOggVorbis:
 		(_wings.stream as AudioStreamOggVorbis).loop = true
 	_cry = _voice("VultureCry", 30.0, 190.0, -5.0, _stream(CRY, CRY_FALLBACK))
+	_beats = Ep2Wingbeats.new()
+	_beats.name = "Wingbeats"
+	add_child(_beats)
 
 
 func _voice(label: String, unit: float, reach: float, db: float, stream: AudioStream) -> AudioStreamPlayer3D:
@@ -122,7 +126,12 @@ func _fly(st: Dictionary, delta: float) -> void:
 	var node: Node3D = st["node"]
 	var seed_v: float = float(st["seed"])
 	var flap_amount: float = _flap_amount(st)
-	st["flap_t"] = float(st["flap_t"]) + delta * (11.0 if wounded else 8.2)
+	var before: float = cos(float(st["flap_t"]))
+	# each bird keeps its own uneven tempo: it labours, eases, and beats again
+	var tempo: float = 1.0 + 0.2 * sin(t * 0.83 + seed_v) + 0.09 * sin(t * 2.71 + seed_v * 1.7)
+	st["flap_t"] = float(st["flap_t"]) + delta * (11.0 if wounded else 8.2) * tempo
+	if before > 0.0 and cos(float(st["flap_t"])) <= 0.0 and flap_amount > 0.45 and _beats != null and _heard_t > 0.0:
+		_beats.beat(node.global_position if node.is_inside_tree() else node.position, flap_amount)
 	node.rotation.z = -0.24 + (0.16 * sin(t * 3.1) if wounded else 0.03 * sin(t * 0.7 + seed_v))   # the inside wing dropped into the turn
 	Ep2VultureMesh.flap(node, float(st["flap_t"]), flap_amount)
 
@@ -198,7 +207,7 @@ func _tick_audio(alive: int, delta: float) -> void:
 			if near: wing_peak_db = maxf(wing_peak_db, _wings.volume_db)
 	_cry_t -= delta
 	if _cry_t <= 0.0:
-		_cry_t = _rng.randf_range(4.5, 9.5)
+		_cry_t = _rng.randf_range(3.0, 13.0) if _rng.randf() < 0.75 else _rng.randf_range(0.6, 1.6)   # now and then one answers another
 		if near and listener.distance_to(global_position) < _cry.max_distance:
 			var pick: int = _rng.randi_range(0, birds.size() - 1)
 			if not bool(_states[pick]["dead"]):
@@ -234,7 +243,11 @@ func _nearest_bird_local() -> Vector3:
 
 
 func _call_from(bird: Node3D) -> void:
+	if _beats != null and _rng.randf() < 0.55 and _beats.call_out(bird.global_position):
+		cry_plays += 1
+		return
 	if _cry != null and _cry.stream != null and is_inside_tree():
+		_cry.pitch_scale = _rng.randf_range(0.9, 1.1)
 		_cry.global_position = bird.global_position
 		_cry.play()
 		cry_plays += 1
