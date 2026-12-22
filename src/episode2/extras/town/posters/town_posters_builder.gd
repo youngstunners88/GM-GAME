@@ -1,7 +1,7 @@
 extends RefCounted
 ## Optional poster construction streams with its art; census/layout constants remain in core.
-## Hang every loadable poster into `root`; append the notice board's posts to `props` (collision circles). Returns how many were hung.
-static func build(root: Node3D, props: Array) -> int:
+## Hang every loadable poster into `root`, on walls only. Returns how many were hung.
+static func build(root: Node3D, _props: Array) -> int:
 	var mats: Dictionary = {}
 	for id in Ep2TownPosters.IDS:
 		for ext in (["png"] if id == "jack_hammer" else ["jpg", "png"]):
@@ -37,35 +37,7 @@ static func build(root: Node3D, props: Array) -> int:
 			var face := Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.FORWARD, float(b[2]))     # quad +z -> local -x (into the room)
 			node.add_child(_bill(mats[str(b[1])], jxf * Transform3D(face, b[0]), 0.26))
 			hung += 1
-	if Ep2TownPosters.NOTICE_BOARD:
-		hung += _notice_board(node, mats, props)
 	return hung
-
-
-## The free-standing board at the drop-off: two posts, a plank board under a little shingle cap, its bills.
-static func _notice_board(parent: Node3D, mats: Dictionary, props: Array) -> int:
-	var board := Node3D.new()
-	board.name = "NoticeBoard"
-	board.transform = Transform3D(Basis(Vector3.UP, Ep2TownPosters.BOARD_YAW), Ep2TownPosters.BOARD_POS)
-	parent.add_child(board)
-	var looks: Dictionary = Ep2TownPosters.board_materials()       # the same timber / plank / shingle as the stats board
-	var wood: StandardMaterial3D = looks["wood"]
-	var plank: StandardMaterial3D = looks["plank"]
-	var roof: StandardMaterial3D = looks["roof"]
-	for sx in [-1.0, 1.0]:
-		_box(board, Vector3(0.13, 2.75, 0.13), Vector3(sx * 0.98, 1.375, 0.0), wood)
-		props.append([Vector2((board.transform * Vector3(sx * 0.98, 0, 0)).x, (board.transform * Vector3(sx * 0.98, 0, 0)).z), 0.25])
-	_box(board, Vector3(1.86, 1.40, 0.06), Vector3(0.0, 1.66, 0.04), plank)                     # the board
-	_box(board, Vector3(2.0, 0.08, 0.10), Vector3(0.0, 2.40, 0.06), wood)                        # head rail
-	_box(board, Vector3(2.0, 0.08, 0.10), Vector3(0.0, 0.92, 0.06), wood)                        # foot rail
-	var cap := _box(board, Vector3(2.3, 0.05, 0.62), Vector3(0.0, 2.80, 0.12), roof)              # shingle cap, tipped forward
-	cap.rotation.x = 0.28
-	var n := 0
-	for b in Ep2TownPosters.BOARD_BILLS:
-		if mats.has(str(b[2])):
-			board.add_child(_bill(mats[str(b[2])], Transform3D(Basis(Vector3.FORWARD, float(b[3])), b[0]), float(b[1])))
-			n += 1
-	return n
 
 
 static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
