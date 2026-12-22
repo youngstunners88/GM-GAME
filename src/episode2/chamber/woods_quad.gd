@@ -2524,11 +2524,11 @@ func _on_player_shot() -> void:
 	if armory.equipped == Ep2ArmoryState.BOW:
 		var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
 		var origin: Vector3 = _vm.rifle.get_node("Nock").global_position
-		var direction: Vector3 = (eye + _fire_dir() * 50.0 - origin).normalized()
+		var line: Vector3 = _fire_dir()
 		var arrow: Node3D = Ep2BowView.player_arrow()
 		_visuals.add_child(arrow)
 		arrow.global_position = origin
-		_player_arrows.append({"node": arrow, "pos": origin, "v": direction * 38.0, "t": 0.0})
+		_player_arrows.append({"node": arrow, "pos": origin, "v": Ep2Bow.launch(origin, eye + line * _arrow_range(eye, line)), "t": 0.0})
 		_noise(_player_pos, 14.0, "bow")
 		return
 	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
@@ -2614,6 +2614,19 @@ func _on_pickaxe_hit() -> void:
 		_hud.hit_marker(killed)
 	_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), BEAR_CRY_R)
 	_noise(_player_pos, 8.0, "bow")
+
+
+## How far down his aim the arrow has to meet it: the nearest living bear standing within a stride of the line, else the bow's sighted range.
+func _arrow_range(eye: Vector3, line: Vector3) -> float:
+	var best: float = INF
+	for br: Ep2BearBrain in _bears:
+		if br.is_dead() or not br.actor.visible:
+			continue
+		var to: Vector3 = br.actor.position + Vector3(0.0, 1.0, 0.0) - eye
+		var along: float = to.dot(line)
+		if along > 2.0 and (to - line * along).length() < 1.6:
+			best = minf(best, along)
+	return best if best < INF else Ep2Bow.ZERO
 
 
 ## The camera's aim with the Winchester's current spread (a gaussian cone: wide from the hip, tight down the sights).
@@ -2831,8 +2844,8 @@ func _tick_player_arrows(delta: float) -> void:
 		var item: Dictionary = _player_arrows[i]
 		var before: Vector3 = item["pos"]
 		var velocity: Vector3 = item["v"]
-		velocity.y -= 9.8 * delta
-		var travel: Vector3 = velocity * delta
+		var travel: Vector3 = velocity * delta + Vector3.DOWN * 0.5 * Ep2Bow.GRAVITY * delta * delta
+		velocity.y -= Ep2Bow.GRAVITY * delta
 		var hit_info: Dictionary = _bear_hit_on_ray(before, travel.normalized(), travel.length())
 		var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 		var stopped: bool = hit != null or _ray_tree_blocked(before, travel.normalized(), travel.length(), 0.0, 0.0)

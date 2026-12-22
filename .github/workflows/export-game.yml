@@ -526,6 +526,11 @@ jobs:
           cat bow-tests.log
           grep -q 'EP2_BOW: ALL PASS' bow-tests.log || { echo "GATE_MISSING bow-tests.log: EP2_BOW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' bow-tests.log | head -30; tail -8 bow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' bow-tests.log; then exit 1; fi
+          # the guns, the glove and the bow he holds are closed skins (no holes, no one-sided faces, no torn distance copies)
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_held_solid_test.tscn > held-solid-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc held-solid-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' held-solid-tests.log | head -40; tail -12 held-solid-tests.log; exit 1; }
+          cat held-solid-tests.log
+          grep -q 'EP2_HELD_SOLID: ALL PASS' held-solid-tests.log || { echo "GATE_MISSING held-solid-tests.log: EP2_HELD_SOLID: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' held-solid-tests.log | head -30; tail -8 held-solid-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' held-solid-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J16: his one pair of gloves and bare forearms (no sleeve) on the bow and the Shipment push
           timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
           grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }

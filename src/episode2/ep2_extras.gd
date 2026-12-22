@@ -10,7 +10,6 @@ const SHIPMENT := "res://src/episode2/extras/armory/showcase/shipment.glb"
 const RACK_GUNS := "res://src/episode2/extras/armory/rack_guns.glb"
 const GUN_HAND := "res://src/episode2/extras/armory/lil_blunt_gun_hand.glb"   # the Golden Remington's glove, bracer and arm with the gun taken away (tools/ep2_forge/founder_gun_hand.py)
 const SHARPS_SCOPED := "res://src/episode2/extras/armory/sharps_scoped.glb"
-const SHARPS_HANDS := "res://src/episode2/extras/armory/sharps_hands.glb"
 const SHARPS := "res://src/episode2/extras/armory/sharps_1874.glb"        # Rich's Sharps Model 1874 Buffalo Gun (case, hand, the long rifle he sells)
 const GATLING := "res://src/episode2/extras/armory/gatling_post.glb"      # the Colt Gatling on its post (NOT FOR SALE) + the firing yard's plates and bale
 const SMELTER_KIT := "res://src/episode2/extras/hideout/smelter_kit.glb"
