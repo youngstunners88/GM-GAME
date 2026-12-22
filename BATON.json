@@ -9,51 +9,19 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261222-1802-38c64db9",
-      "sha": "38c64db9b952c96127e96426c57e18b6a912860e",
-      "aboard": [
-        [
-          "claude/fervent-ride-qondw0",
-          "561dd6872da3fd0b6c2e6ce5591e92d9670d490f"
-        ],
-        [
-          "claude/laughing-ramanujan-uq7j7t",
-          "dda9c0f67d1a79ee4c177f3e5f36e28fda2caebe"
-        ],
-        [
-          "claude/ship-one-route",
-          "ef3f535079057633a8573aa4f60c2f814bd11a4c"
-        ],
-        [
-          "claude/gifted-ritchie-l3ug7n",
-          "d85a9c37f0f9b10e3523010f25a8545019d3374c"
-        ],
-        [
-          "claude/upbeat-galileo-dol6gq",
-          "0af7ff64ce1849b7d8270c9b6da72fc652560969"
-        ],
-        [
-          "claude/affectionate-bell-jkdjdt",
-          "5e323d8fa92414bae918c5115aa1bf9a78c40867"
-        ],
-        [
-          "claude/clever-goodall-5uir9x",
-          "df9e705a7d406632628d4150cfe3b09533141ac9"
-        ],
-        [
-          "claude/laughing-euler-sq6uwe",
-          "9135655dfc36bc9cb8d6e6cdc9e01ebac715213d"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "6ef67f5147feea62f62b6eb22edbada3e63b1452",
+      "sha": "0f6a5a1074601e2129f950b3f4e749ef237faae3",
       "branches": [
-        "claude/gitleaks-ep2-hash",
-        "claude/train1-live-status"
-      ],
-      "live": true
+        "claude/fervent-ride-qondw0",
+        "claude/laughing-ramanujan-uq7j7t",
+        "claude/ship-one-route",
+        "claude/gifted-ritchie-l3ug7n",
+        "claude/upbeat-galileo-dol6gq",
+        "claude/affectionate-bell-jkdjdt",
+        "claude/clever-goodall-5uir9x",
+        "claude/laughing-euler-sq6uwe"
+      ]
     }
   },
   "messages": [
