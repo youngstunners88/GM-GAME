@@ -482,6 +482,7 @@ func startle_amount() -> float:
 func step(delta: float) -> void:
 	_t += delta
 	var moving: bool = false
+	var pace: float = _speed
 	if _walking and not dead and _startle_wait < 0.0 and _startle <= 0.0:      # a startled man is rooted for the flinch, then runs
 		var d: Vector3 = _goal - Vector3(position.x, _floor_y, position.z)
 		if not use_height:
@@ -491,6 +492,7 @@ func step(delta: float) -> void:
 			_walking = false
 			if not _path.is_empty():
 				walk_to(_path.pop_front(), _speed)
+				moving = true                          # through a corner without breaking step
 			else:
 				arrived.emit()
 		else:
@@ -498,7 +500,6 @@ func step(delta: float) -> void:
 			if flat.length() > 0.0005:
 				facing = atan2(d.x, d.z)
 			# speed is ground speed: on a stair the rise rides along with the run
-			var pace: float = _speed
 			if max_turn_deg_s > 0.0 and flat.length() > 0.0005:
 				# a capped turn: walk on slower while the body still faces away from the way he goes (never a sideways glide)
 				pace *= clampf(cos(wrapf(atan2(d.x, d.z) - rotation.y, -PI, PI)), 0.15, 1.0)
@@ -544,7 +545,7 @@ func step(delta: float) -> void:
 		elif _clip != want.to_lower():
 			play_clip(want)
 		if walk_clip_speed > 0.0:
-			_anim.speed_scale = clampf(_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0
+			_anim.speed_scale = clampf(pace / walk_clip_speed, 0.45, 1.8) if moving else 1.0
 		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, 0.04 * flinch)
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip

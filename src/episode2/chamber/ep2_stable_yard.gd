@@ -35,37 +35,49 @@ const HORSES: Array = [
 	[Vector3(-6.5, 0, 1231.0), -0.5, "horse_graze"],
 	[Vector3(-9.0, 0, 1234.0), -PI * 0.5, "horse_walk"],
 	[Vector3(-21.3, 0, 1216.2), PI * 0.5, "horse_stand"],
-	[Vector3(-18.4, 0, 1214.6), -0.4, "horse_graze"],
-	[Vector3(-11.4, 0, 1206.8), 0.1, "horse_graze"],
+	[Vector3(-17.7, 0, 1213.4), -0.3, "horse_graze"],
+	[Vector3(-11.5, 0, 1207.14), -PI * 0.5, "horse_graze"],
 ]
 const DUDE_PATH: Array = [Vector3(-13.4, 0, 1221.0), Vector3(-13.4, 0, 1224.0)]
 const ASSISTANT_PATH: Array = [Vector3(-7.5, 0, 1216.8), Vector3(-7.5, 0, 1220.0), Vector3(-10.0, 0, 1220.0), Vector3(-10.0, 0, 1216.8)]
 const WALKING_HORSE := "PaddockWalker"
-const RIDE_MOUNT := Vector3(-11.8, 0.0, 1213.5)
-const RIDE_ENTRY := Vector3(-12.0, 0.0, 1219.0)
-const RIDE_LOOP: Array = [Vector3(-12.0, 0, 1222.0), Vector3(-6.0, 0, 1222.0),
-	Vector3(-6.0, 0, 1226.0), Vector3(-12.0, 0, 1226.0), Vector3(-12.0, 0, 1222.0)]
-const RIDE_ROOT_Y := 0.72
-const RIDE_SPEED := 0.85
+const WALKER_SPEED := 0.65
+const WALKER_TURN := 3.2                      # seconds it takes to come about at each end of its 4 m lane
+## At the left side of Dude's horse (it stands facing the rail, so its left is north).
+const RIDE_MOUNT := Vector3(-12.78, 0.0, 1214.12)
+## He backs the horse off the rail to BACKED_TO, then rides this line (x, z) round the yard and home onto the rail again.
+const BACKED_TO := -11.5
+const RIDE_LINE: Array = [Vector2(-11.5, 1213.5), Vector2(-11.0, 1216.0), Vector2(-11.7, 1219.5), Vector2(-11.4, 1223.0), Vector2(-9.6, 1226.0),
+	Vector2(-7.2, 1226.6), Vector2(-5.9, 1224.6), Vector2(-6.0, 1221.6), Vector2(-7.6, 1219.0), Vector2(-7.8, 1216.6), Vector2(-7.7, 1214.6),
+	Vector2(-9.0, 1213.5), Vector2(-11.0, 1213.5), Vector2(-13.0, 1213.5)]
+const RIDE_AHEAD := 1.0                       # metres of line he looks along
+const RIDE_TURN := deg_to_rad(60.0)
+const RIDE_ROOT := Vector3(-0.17, 1.12, 0.05) # his own origin in the horse's space while he is up
+const RIDE_SPEED := 0.80
+const CLIP_BLEND := 0.25
+const BACK_SPEED := 0.45
+const DUDE_WALK := 0.95
+const DUDE_STRIDE := 1.14                     # ground speed of his walk clip at speed_scale 1
 ## The supplied horse's nose is +X; people face +Z.
 const HORSE_FORWARD_YAW := PI * 0.5
-const MOUNT_SECONDS := 2.2
 const TROUGH_POS := Vector3(-20.0, 0.0, 1216.4)
-const BRUSH_SPOT := Vector3(-8.5, 0.0, 1210.2)
-const HAY_STACK := Vector3(-5.5, 0.0, 1206.5)
-const HAY_DROP := Vector3(-10.8, 0.0, 1208.6)
+const HAY_STACK := Vector3(-5.6, 0.0, 1205.2)
+const MANGER := Vector3(-11.5, 0.0, 1208.0)
+## The BuilDeFi shelter stands behind the stables, open toward them; a gap in the west fence leads to it.
+const SHELTER := Vector3(-28.8, 0.0, 1222.0)
+const SHELTER_GATE := Vector2(1207.4, 1210.6)
 const FOREST_KIT := "res://src/episode2/assets/woods/forest_kit.glb"
 const BARK_TEX := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
 const BRANCH_TEX := "res://src/episode2/assets/woods/tex_woods_branch.png"
 const FOLIAGE_SHADER := "res://src/episode2/art/ep2_foliage_wind.gdshader"
 const TROUGH_SHADER := "res://src/episode2/art/water_river.gdshader"
 const TREE_SPOTS: Array = [
-	Vector2(-30, 1207), Vector2(-32, 1215), Vector2(-31, 1224), Vector2(-33, 1233),
-	Vector2(-29, 1243), Vector2(-37, 1210), Vector2(-38, 1222), Vector2(-36, 1236),
+	Vector2(-31, 1205), Vector2(-41, 1215), Vector2(-42, 1227), Vector2(-33, 1234),
+	Vector2(-29, 1243), Vector2(-39, 1208), Vector2(-39, 1221), Vector2(-37, 1238),
 	Vector2(-23, 1198), Vector2(-16, 1196), Vector2(-9, 1198), Vector2(-2, 1196),
 	Vector2(-22, 1245), Vector2(-15, 1247), Vector2(-8, 1245), Vector2(-1, 1244),
 	Vector2(-4, 1186), Vector2(2, 1237), Vector2(-12, 1186), Vector2(1, 1249),
-	Vector2(-27, 1211), Vector2(-28, 1230), Vector2(-34, 1201), Vector2(-35, 1245),
+	Vector2(-28, 1199), Vector2(-26, 1237), Vector2(-36, 1200), Vector2(-36, 1246),
 ]
 const CONV_LINES: Dictionary = {
 	"dude_ranch_01": ["DUDE", "Easy there, friend. Name's Dude."],
@@ -102,8 +114,9 @@ var _distant_dt: float = 0.0
 var ranch_trees: Array = []
 var brush_strokes: int = 0
 var hay_bales_moved: int = 0
-var _brush_prop: Node3D = null
-var _hay_prop: Node3D = null
+var obstacles: Array = []                     # what stands still in the yard, for finding a way round it: [from, to, thickness]
+var rider: Ep2DudeRider = null
+var hand: Ep2StableHand = null
 var _sounds: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _referred: bool = false
@@ -129,16 +142,17 @@ var _conv_current: Dictionary = {}
 var _conv_wait: float = 0.0
 var _ride_state: String = ""
 var _ride_next: float = 62.0
-var _ride_path: Array = []
-var _ride_index: int = 0
-var _ride_mount_t: float = 0.0
+var _ride_line: PackedVector2Array = PackedVector2Array()
+var _ride_along: float = -1.0                 # metres of the line covered; below 0 he is still backing off the rail
+var _ride_mount_t: float = 0.0                # Ep2DudeRider's clock
+var _ride_sway: float = 0.0
+var _ride_turning: float = 0.0
+var _dude_waited: float = 0.0
+var _taken: int = -1                          # the horse Lil Blunt rode away on
+var _far_for: float = 0.0
 var _ride_from_yaw: float = 0.0
 var _ride_from: Vector3 = Vector3.ZERO
 var _ride_distance: float = 0.0
-var _assistant_task: String = ""
-var _assistant_timer: float = 0.0
-var _assistant_sound: float = 0.0
-var _assistant_stroke: float = 0.0
 var _drink_next: float = 16.0
 var _drink_left: float = 0.0
 var _drink_horse: int = 5
@@ -151,12 +165,18 @@ static func build(parent: Node3D, props: Array, walls: Array) -> Ep2StableYard:
 	parent.add_child(yard)
 	yard._rng.seed = 771027
 	yard._build_set(walls)
-	yard._build_ranch_props(props)
+	yard._build_ranch_props(props, walls)
 	yard._build_trees(props)
 	yard._build_horses(props)
 	if ResourceLoader.exists(DUDE) and ResourceLoader.exists(ASSISTANT):
-		yard._build_actor("Dude", DUDE, 1.84, DUDE_PATH, 0.75, 9.0, props)
+		yard._build_actor("Dude", DUDE, 1.84, DUDE_PATH, DUDE_WALK, 9.0, props)
 		yard._build_actor("StableAssistant", ASSISTANT, 1.72, ASSISTANT_PATH, 0.8, 3.0, props)
+	if yard.actors.size() == 2 and not yard.horses.is_empty():
+		for f in yard.actors: f.clip_blend = CLIP_BLEND
+		yard.actors[0].walk_clip_speed = DUDE_STRIDE
+		yard.actors[0].max_turn_deg_s = 240.0
+		yard.rider = Ep2DudeRider.saddle_up(yard, yard.actors[0], yard.horses[0])
+		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
 	return yard
 
 
@@ -172,7 +192,7 @@ func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Mater
 	return n
 
 
-func _build_ranch_props(props: Array) -> void:
+func _build_ranch_props(props: Array, walls: Array) -> void:
 	var wood: StandardMaterial3D = _wood()
 	var trough := Node3D.new()
 	trough.name = "WaterTrough"
@@ -200,28 +220,40 @@ func _build_ranch_props(props: Array) -> void:
 		water.material_override = water_mat
 	trough.add_child(water)
 	_solid(trough, 1.0, 0.8, props)
+	obstacles.append([Vector2(TROUGH_POS.x, TROUGH_POS.z - 1.3), Vector2(TROUGH_POS.x, TROUGH_POS.z + 1.3), 0.48])
 	var stack := Node3D.new()
 	stack.name = "HayStack"
 	stack.position = HAY_STACK
 	add_child(stack)
-	var hay := StandardMaterial3D.new()
-	hay.albedo_color = Color(0.62, 0.49, 0.19)
-	hay.roughness = 0.98
-	for i in 4:
-		_part(stack, "StackBale", Vector3((i % 2) * 0.62 - 0.31, 0.23 + floori(i / 2.0) * 0.43, 0),
-			Vector3(0.58, 0.42, 0.72), hay)
-	_solid(stack, 0.72, 0.9, props)
-	var feeder := Node3D.new()
-	feeder.name = "HayFeeder"
-	feeder.position = Vector3(-11.5, 0, 1208.0)
-	add_child(feeder)
-	_part(feeder, "FeederFloor", Vector3(0, 0.35, 0), Vector3(1.5, 0.12, 0.65), wood)
-	for sx in [-1.0, 1.0]:
-		_part(feeder, "FeederLeg", Vector3(sx * 0.58, 0.18, 0), Vector3(0.12, 0.36, 0.55), wood)
-	_solid(feeder, 0.72, 0.55, props)
+	_solid(stack, 0.62, 0.9, props)
+	obstacles.append([Vector2(HAY_STACK.x - 0.6, HAY_STACK.z), Vector2(HAY_STACK.x + 0.6, HAY_STACK.z), 0.2])
+	if Ep2StableKit.ready():
+		var feeder: MeshInstance3D = Ep2StableKit.piece("Feeder")
+		feeder.name = "HayFeeder"
+		feeder.position = MANGER
+		add_child(feeder)
+	_block_line(Vector2(MANGER.x - 1.0, MANGER.z), Vector2(MANGER.x + 1.0, MANGER.z), 0.36, 0.6, walls)
 	_patch_root = Ep2BudPatch.build(self)
 	_ranch_props = props
 	_solid(_patch_root, 1.25, 0.6, props)
+
+
+## Something long and low he cannot walk through: a wall down each side of the line `a`-`b`, `thick` either way.
+func _block_line(a: Vector2, b: Vector2, thick: float, height: float, walls: Array) -> void:
+	obstacles.append([a, b, thick])
+	var off: Vector2 = (b - a).normalized().orthogonal() * thick * 0.6
+	for side in [-1.0, 1.0]: walls.append([a + off * side, b + off * side])
+	var body := StaticBody3D.new()
+	body.name = "YardBlock"
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(a.distance_to(b) + thick, height, thick * 2.0)
+	shape.shape = box
+	body.add_child(shape)
+	var mid: Vector2 = (a + b) * 0.5
+	body.position = Vector3(mid.x, height * 0.5, mid.y)
+	body.rotation.y = -atan2(b.y - a.y, b.x - a.x)
+	add_child(body)
 
 
 func _build_trees(props: Array) -> void:
@@ -290,6 +322,7 @@ func _build_trees(props: Array) -> void:
 			crowns.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(2.3, 5.5, 2.3)), Vector3(p.x, h * 0.72, p.y)))
 		ranch_trees.append({"pos": p, "radius": radius + 0.25, "height": h})
 		props.append([p, radius + 0.25])
+		obstacles.append([p, p, radius + 0.1])
 	_tree_multi(trunk, trunks, bark, "RanchTrunks")
 	_tree_multi(crown, crowns, leaves, "RanchCrowns")
 
@@ -327,6 +360,7 @@ func _box(label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInsta
 
 func _wall(a: Vector2, b: Vector2, walls: Array, visual: bool = true) -> void:
 	walls.append([a, b])
+	obstacles.append([a, b, 0.09])
 	var mid: Vector2 = (a + b) * 0.5
 	var body := StaticBody3D.new()
 	body.name = "StableFenceCollision"
@@ -350,23 +384,28 @@ func _wall(a: Vector2, b: Vector2, walls: Array, visual: bool = true) -> void:
 
 
 func _build_set(walls: Array) -> void:
-	# Original facade, not the unrelated Level1–3 stable. No new large texture.
-	var barn := Sprite3D.new()
-	barn.name = "OriginalStableFacade"
-	barn.texture = load("res://src/assets/sprites/sprite_prop_stable.png")
-	barn.pixel_size = 20.0 / 1348.0
-	barn.position = STABLE_POS + Vector3(0, 131.0 * barn.pixel_size, 0)
-	barn.rotation.y = PI * 0.5
-	barn.shaded = true
-	barn.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	add_child(barn)
-	# Solid barn footprint behind the facade; the owner works outside its doors.
+	if Ep2StableKit.ready():
+		var barn: MeshInstance3D = Ep2StableKit.piece("Barn")
+		barn.position = STABLE_POS + Vector3(-3.5, 0, 0)
+		add_child(barn)
+		_build_shelter(walls)
+	else:
+		var facade := Sprite3D.new()
+		facade.name = "StableFacade"
+		facade.texture = load("res://src/assets/sprites/sprite_prop_stable.png")
+		facade.pixel_size = 20.0 / 1348.0
+		facade.position = STABLE_POS + Vector3(0, 131.0 * facade.pixel_size, 0)
+		facade.rotation.y = PI * 0.5
+		facade.shaded = true
+		facade.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		add_child(facade)
+	# The barn is solid; its owner works outside the doors.
 	for edge in [[Vector2(-23, 1218.8), Vector2(-16, 1218.8)], [Vector2(-16, 1218.8), Vector2(-16, 1225.2)],
 		[Vector2(-16, 1225.2), Vector2(-23, 1225.2)], [Vector2(-23, 1225.2), Vector2(-23, 1218.8)]]:
 		_wall(edge[0], edge[1], walls, false)
 	# East gate is six metres wide and thirteen metres off the quad's approach road.
 	for edge in [[Vector2(-24, 1204), Vector2(-4, 1204)], [Vector2(-24, 1240), Vector2(-4, 1240)],
-		[Vector2(-24, 1204), Vector2(-24, 1240)], [Vector2(-4, 1204), Vector2(-4, 1218)], [Vector2(-4, 1224), Vector2(-4, 1240)],
+		[Vector2(-24, 1204), Vector2(-24, SHELTER_GATE.x)], [Vector2(-24, SHELTER_GATE.y), Vector2(-24, 1240)], [Vector2(-4, 1204), Vector2(-4, 1218)], [Vector2(-4, 1224), Vector2(-4, 1240)],
 		[Vector2(-14.6, 1212), Vector2(-14.6, 1215)], [Vector2(-14.6, 1228.5), Vector2(-14.6, 1231.5)]]:
 		_wall(edge[0], edge[1], walls)
 	var sign := Label3D.new()
@@ -374,9 +413,27 @@ func _build_set(walls: Array) -> void:
 	sign.text = "STABLES"
 	sign.font_size = 44
 	sign.pixel_size = 0.014
-	sign.position = STABLE_POS + Vector3(0.1, 3.45, 0)
+	sign.position = STABLE_POS + (Vector3(0.53, 3.86, 0) if Ep2StableKit.ready() else Vector3(0.1, 3.45, 0))
+	sign.modulate = Color(0.96, 0.88, 0.70)
+	sign.outline_modulate = Color(0.16, 0.09, 0.05)
+	sign.outline_size = 10
 	sign.rotation.y = PI * 0.5
 	add_child(sign)
+
+
+## The BuilDeFi shelter: solid walls, posts and rails; its open bays can be walked into.
+func _build_shelter(walls: Array) -> void:
+	var shed: MeshInstance3D = Ep2StableKit.piece("Shelter")
+	shed.name = "BuilDeFiShelter"
+	shed.position = SHELTER
+	add_child(shed)
+	var c := Vector2(SHELTER.x, SHELTER.z)
+	for line in [[Vector2(-2.4, -5.0), Vector2(-2.4, 5.0), 0.12, 2.8], [Vector2(-2.4, -5.0), Vector2(2.5, -5.0), 0.12, 2.8],
+		[Vector2(-2.4, 5.0), Vector2(2.5, 5.0), 0.12, 2.8], [Vector2(-2.4, -1.67), Vector2(1.1, -1.67), 0.10, 1.5],
+		[Vector2(2.5, -1.75), Vector2(2.5, -1.58), 0.16, 3.0], [Vector2(2.5, 1.58), Vector2(2.5, 1.75), 0.16, 3.0],
+		[Vector2(-1.75, -4.1), Vector2(-1.75, -2.6), 0.20, 1.1], [Vector2(-1.88, 0.98), Vector2(-1.88, 1.12), 0.30, 0.9],
+		[Vector2(-2.0, 2.0), Vector2(-2.0, 4.1), 0.22, 0.95]]:
+		_block_line(c + (line[0] as Vector2), c + (line[1] as Vector2), line[2], line[3], walls)
 
 
 func _solid(node: Node3D, radius: float, height: float, props: Array) -> void:
@@ -425,7 +482,6 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	actors.append(folk)
 	_brains.append({"route": route, "index": 0, "wait": wait, "rest": wait, "speed": speed})
 	_solid(folk, 0.37, height, props)
-	if label != "Dude": _make_chore_props(folk)
 
 
 func _install_poses(folk: Ep2TownFolk) -> void:
@@ -439,37 +495,9 @@ func _install_poses(folk: Ep2TownFolk) -> void:
 		var up: Vector3 = (inverse * Vector3.UP).normalized()
 		var unit: float = maxf(0.0001, folk.model.global_transform.basis.get_scale().y * relative.basis.get_scale().y)
 		RANCH_POSE.install_ride(ap, skel, fwd, up, unit)
-		RANCH_POSE.install_mount(ap, skel, fwd, up, unit)
 		RANCH_POSE.install_brush(ap, skel, fwd, up, unit)
 		RANCH_POSE.install_carry(ap, skel, fwd, up, unit)
 		return
-
-
-func _make_chore_props(folk: Ep2TownFolk) -> void:
-	_brush_prop = Node3D.new()
-	_brush_prop.name = "HorseBrush"
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.30, 0.16, 0.07)
-	var bristle := StandardMaterial3D.new()
-	bristle.albedo_color = Color(0.12, 0.10, 0.07)
-	_part(_brush_prop, "BrushBack", Vector3.ZERO, Vector3(0.12, 0.025, 0.065), wood)
-	_part(_brush_prop, "BrushBristles", Vector3(0, -0.025, 0), Vector3(0.105, 0.035, 0.055), bristle)
-	if not folk.attach_prop(_brush_prop, "RightHand", Vector3(0, 0.03, 0.02), Vector3(0, 0, 90)):
-		folk.add_child(_brush_prop)
-		_brush_prop.position = Vector3(0.25, 1.0, 0.25)
-	_brush_prop.visible = false
-	_hay_prop = Node3D.new()
-	_hay_prop.name = "CarriedHay"
-	folk.add_child(_hay_prop)
-	var hay := StandardMaterial3D.new()
-	hay.albedo_color = Color(0.65, 0.51, 0.20)
-	hay.roughness = 0.98
-	_part(_hay_prop, "Bale", Vector3(0, 1.02, 0.38), Vector3(0.64, 0.38, 0.42), hay)
-	var twine := StandardMaterial3D.new()
-	twine.albedo_color = Color(0.20, 0.15, 0.08)
-	for sx in [-0.19, 0.19]:
-		_part(_hay_prop, "BaleTwine", Vector3(sx, 1.02, 0.38), Vector3(0.018, 0.39, 0.43), twine)
-	_hay_prop.visible = false
 
 
 func _build_horses(props: Array) -> void:
@@ -490,7 +518,7 @@ func _build_horses(props: Array) -> void:
 		var clip: String = HORSES[i][2]
 		ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 		ap.play(clip)
-		ap.speed_scale = 0.68 if clip == "horse_walk" else 1.0
+		ap.speed_scale = WALKER_SPEED / Ep2HorseFrame.WALK_MPS if clip == "horse_walk" else 1.0
 		var phase: float = rng.randf_range(0.0, ap.get_animation(clip).length)
 		ap.seek(phase, true)
 		_horse_anims.append(ap)
@@ -743,6 +771,7 @@ func mount_here(i: int) -> void:
 	_leads.clear()
 	_chosen_horse = i
 	_rail_horse = i
+	_taken = i
 	if i == _drink_horse and _drink_left > 0.0:
 		_drink_left = 0.0
 		_drink_next = _time + 22.0
@@ -757,6 +786,12 @@ func mark_ridden(i: int) -> void:
 	_leads.clear()
 	_chosen_horse = i
 	_rail_horse = i
+	_taken = i
+
+
+## Lil Blunt has ridden this one away (or is on it now).
+func is_taken(i: int) -> bool:
+	return i == _taken
 
 
 func rail_horse() -> Node3D:
@@ -784,7 +819,7 @@ func _lead_to(index: int, to: Vector3, yaw: float, clip: String, instant: bool) 
 		return
 	_leads[index] = {"from": h.position, "to": to, "yaw": yaw, "t": 0.0, "dur": flat.length() / LEAD_SPEED, "clip": clip}
 	h.rotation.y = atan2(-flat.z, flat.x)          # the yard horse model faces its local +X
-	_play_horse(index, "horse_walk", 0.85)
+	_play_horse(index, "horse_walk", LEAD_SPEED / Ep2HorseFrame.WALK_MPS)
 
 
 func _tick_leads(delta: float) -> void:
@@ -840,7 +875,6 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 		_check_walked_off(player)
 	_tick_conversation(dt, quiet)
 	_tick_dude(dt, player, quiet)
-	_tick_assistant(dt, quiet)
 	if not quiet: _tick_walking_horse()
 	if not _leads.is_empty(): _tick_leads(dt)
 	_tick_drink(dt, quiet)
@@ -858,6 +892,14 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 			_horse_sound_left = 9.0 + float((_horse_sound_index * 7) % 8)
 	for ap in _horse_anims:
 		(ap as AnimationPlayer).advance(dt if not quiet else 0.0)
+	# hands, feet and seat go on last, over where the horses have moved to
+	var seen: bool = player.distance_to(STABLE_POS) < 90.0
+	if hand != null:
+		hand.step(dt, player, quiet, seen)
+		_far_for = 0.0 if player.distance_to(STABLE_POS) < 140.0 else _far_for + dt
+		if _far_for > 60.0: hand.resupply()
+	elif actors.size() > 1: _tick_routine(1, 0.0 if quiet else dt)
+	_seat_dude(dt if not quiet else 0.0, seen)
 	for entry in _solids:
 		var p: Vector3 = (entry[0] as Node3D).position
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)
@@ -896,8 +938,9 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 	if actors.is_empty(): return
 	var dude: Ep2TownFolk = actors[0]
 	if quiet:
-		if _ride_state in ["", "to_horse"]: dude.stop()
-		_advance_folk(dude, 0.0)
+		if _ride_state in ["", "to_horse"]:
+			dude.stop()
+			_advance_folk(dude, delta)
 		return
 	if _ride_state in ["", "to_horse"] and (_conv_active or player.distance_to(dude.position) < 3.0):
 		if _ride_state == "to_horse":
@@ -909,104 +952,188 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 		return
 	match _ride_state:
 		"":
-			if _time >= _ride_next and _horse_alive(0) and player.distance_to(dude.position) > 5.0:
+			if _time >= _ride_next and rider != null and _horse_alive(0) and player.distance_to(dude.position) > 5.0:
 				_ride_state = "to_horse"
 				dude.hold_clip("idle")
-				dude.walk_to(RIDE_MOUNT, 0.75)
+				_walk_dude(rider.stand())
 				_advance_folk(dude, delta)
 			else:
 				_tick_routine(0, delta)
 		"to_horse":
-			if not dude.is_walking(): _begin_mount()
-			_advance_folk(dude, delta)
-		"mount":
-			_tick_mount(dude, delta)
+			if dude.position.distance_to(rider.stand()) < 0.12: _begin_mount()
+			elif not dude.is_walking():
+				_dude_waited += delta
+				if _dude_waited > 1.2: _walk_dude(rider.stand())
+				_advance_folk(dude, delta)
+			else:
+				if hand != null and hand.crosses(dude, hand.folk.position, 0.55):
+					dude.stop()
+					_dude_waited = 0.0
+				_advance_folk(dude, delta)
+		"mount", "dismount":
+			_tick_mount(dude, delta, player)
 		"ride":
-			_tick_ride(dude, delta, player)
-		"dismount":
-			_tick_dismount(dude, delta, player)
+			_tick_ride(delta, player)
+			dude.anim_player().advance(delta)
+
+
+## Dude to `to`, round whatever stands in between.
+func _walk_dude(to: Vector3) -> void:
+	_dude_waited = 0.0
+	var points: Array = hand.plan(actors[0].position, to, Vector3.INF, 0) if hand != null else [to]
+	actors[0].walk_path(points, DUDE_WALK)
 
 
 func _begin_mount() -> void:
-	if not _horse_alive(0):
+	if not _horse_alive(0) or rider == null:
 		_ride_state = ""
 		return
 	var dude: Ep2TownFolk = actors[0]
 	dude.stop()
 	_ride_state = "mount"
-	_ride_mount_t = 0.0
+	_ride_mount_t = -Ep2DudeRider.CHECK
 	_ride_from = dude.position
 	_ride_from_yaw = dude.rotation.y
-	dude.hold_clip(RANCH_POSE.MOUNT)
+	dude.hold_clip("idle")
+	dude.play_clip("idle")
 	_play_horse(0, "horse_stand", 1.0)
 
 
 func _seat_position() -> Vector3:
-	var horse: Node3D = horses[0]
-	return horse.position + Basis(Vector3.UP, horse.rotation.y) * Vector3(-0.08, RIDE_ROOT_Y, 0)
+	return horses[0].position + Basis(Vector3.UP, horses[0].rotation.y) * RIDE_ROOT
 
 
-func _tick_mount(dude: Ep2TownFolk, delta: float) -> void:
-	_ride_mount_t += delta
-	var k: float = clampf(_ride_mount_t / MOUNT_SECONDS, 0.0, 1.0)
-	# Plant and turn first; step up, swing across, then settle on the horse.
-	var rise: float = smoothstep(0.22, 0.66, k)
-	var across: float = smoothstep(0.48, 0.90, k)
-	var seat: Vector3 = _seat_position()
-	dude.position = _ride_from.lerp(seat, across)
-	dude.position.y = lerpf(_ride_from.y, seat.y, rise) + 0.12 * sin(PI * across)
-	dude.facing = horses[0].rotation.y + HORSE_FORWARD_YAW
-	dude.rotation.y = lerp_angle(_ride_from_yaw, dude.facing, smoothstep(0.0, 0.22, k))
+## Up into the saddle, or the same movement run backward to get down: one clock, so every hand and foot is where the last frame left it.
+func _tick_mount(dude: Ep2TownFolk, delta: float, player: Vector3) -> void:
+	var up: bool = _ride_state == "mount"
+	# He waits with a foot in the stirrup rather than step down onto somebody.
+	var landing: bool = not up and _ride_mount_t > 1.4 and _ride_mount_t - delta <= 1.4
+	if not (landing and player.distance_to(RIDE_MOUNT) < 1.6):
+		_ride_mount_t += delta if up else -delta
+	dude._t += delta
 	dude.anim_player().advance(delta)
-	if k < 1.0: return
-	dude.hold_clip(RANCH_POSE.RIDE)
-	_ride_state = "ride"
-	_ride_path = [RIDE_ENTRY]
-	_ride_path.append_array(RIDE_LOOP)
-	_ride_path.append(RIDE_ENTRY)
-	_ride_path.append(HORSES[0][0])
-	_ride_index = 0
-	_ride_distance = 0.0
-	_play_horse(0, "horse_walk", RIDE_SPEED / 1.25)
-
-
-func _tick_ride(dude: Ep2TownFolk, delta: float, player: Vector3) -> void:
-	if _ride_index >= _ride_path.size():
-		var home_yaw: float = float(HORSES[0][1])
-		horses[0].rotation.y = lerp_angle(horses[0].rotation.y, home_yaw, minf(1.0, delta * 3.0))
-		dude.rotation.y = horses[0].rotation.y + HORSE_FORWARD_YAW
+	if up and _ride_mount_t >= Ep2DudeRider.SECONDS:
+		_ride_mount_t = Ep2DudeRider.SECONDS
+		dude.hold_clip(RANCH_POSE.RIDE)
+		dude.play_clip(RANCH_POSE.RIDE)
+		_ride_state = "ride"
+		_ride_along = -1.0
+		_ride_distance = 0.0
+	elif not up and _ride_mount_t <= -Ep2DudeRider.LET_GO:
+		var at: Vector3 = dude.position
+		dude.place(at)
+		dude.position.y = dude.sole_fix()
 		dude.facing = dude.rotation.y
-		dude.position = _seat_position()
-		dude.anim_player().advance(delta)
-		if absf(wrapf(horses[0].rotation.y - home_yaw, -PI, PI)) > 0.01: return
-		_begin_dismount()
-		return
+		_ride_state = ""
+		_ride_next = _time + _rng.randf_range(60.0, 90.0)
+		_brains[0]["wait"] = 2.0
+
+
+## Everything of Dude's that touches the horse, after the horse has moved.
+func _seat_dude(delta: float, seen: bool) -> void:
+	if rider == null: return
+	var dude: Ep2TownFolk = actors[0]
+	var clock: float = _ride_mount_t
+	var weight: float = 1.0
+	match _ride_state:
+		"mount":
+			weight = smoothstep(-Ep2DudeRider.CHECK, -Ep2DudeRider.CHECK + 0.55, clock)
+			var root: Vector3 = rider.root_at(clock, _seat_position())
+			dude.position = _ride_from.lerp(root, weight) if clock < 0.0 else root
+			if clock < 1.32: dude.position.y = _ride_from.y
+			dude.rotation.y = lerp_angle(_ride_from_yaw, rider.yaw_at(clock), weight)
+		"dismount":
+			weight = smoothstep(-Ep2DudeRider.LET_GO, 0.0, clock)
+			clock = maxf(clock, 0.0)
+			dude.position = rider.root_at(clock, _seat_position())
+			dude.position.y = maxf(dude.position.y, dude.sole_fix())
+			dude.rotation.y = rider.yaw_at(clock)
+		"ride":
+			dude.position = _seat_position()
+			dude.rotation.y = rider.yaw_at(clock)
+		_:
+			weight = 0.0
+	var walking: bool = _ride_state == "ride" and (_horse_anims[0] as AnimationPlayer).current_animation == "horse_walk"
+	_ride_sway = move_toward(_ride_sway, 1.0 if walking else 0.0, delta * 1.6)
+	if weight > 0.0:
+		dude.facing = dude.rotation.y
+		if seen and delta > 0.0:
+			var ap: AnimationPlayer = _horse_anims[0]
+			rider.pose(clock, weight, TAU * ap.current_animation_position / maxf(ap.current_animation_length, 0.01), _ride_sway, _ride_turning)
+	if seen: rider.draw_reins(smoothstep(2.6, 3.05, clock) if weight > 0.0 else 0.0)
+
+
+func _ride_course() -> PackedVector2Array:
+	if _ride_line.is_empty():
+		var curve := Curve2D.new()
+		for i in RIDE_LINE.size():
+			var before: Vector2 = RIDE_LINE[maxi(i - 1, 0)]
+			var after: Vector2 = RIDE_LINE[mini(i + 1, RIDE_LINE.size() - 1)]
+			var pull: Vector2 = (after - before) / 6.0
+			curve.add_point(RIDE_LINE[i], -pull, pull)
+		curve.bake_interval = 0.1
+		_ride_line = curve.get_baked_points()
+	return _ride_line
+
+
+## The horse is steered: it walks where it faces and turns no faster than a horse does. It backs off the rail, follows the line round
+## the yard, and stops where it started.
+func _tick_ride(delta: float, player: Vector3) -> void:
 	var horse: Node3D = horses[0]
-	var target: Vector3 = _ride_path[_ride_index]
-	var offset: Vector3 = target - horse.position
-	offset.y = 0.0
-	if offset.length() < 0.001:
-		_ride_index += 1
+	var home: Vector3 = HORSES[0][0]
+	var home_yaw: float = float(HORSES[0][1])
+	var nose: Vector3 = Basis(Vector3.UP, horse.rotation.y).x
+	var line: PackedVector2Array = _ride_course()
+	var length: float = (line.size() - 1) * 0.1
+	var at: Vector3 = horse.position
+	var yaw: float = horse.rotation.y
+	var speed: float = 0.0
+	if _ride_along < 0.0:
+		at -= nose * BACK_SPEED * delta
+		speed = -BACK_SPEED
+		if at.x >= BACKED_TO: _ride_along = 0.0
+	elif _ride_along >= length - 0.12:
+		# on his mark: the last hand's breadth and degrees come square with the final steps
+		at = horse.position.move_toward(home, 0.25 * delta)
+		yaw = rotate_toward(yaw, home_yaw, deg_to_rad(20.0) * delta)
+		if at.distance_to(home) < 0.004 and absf(wrapf(yaw - home_yaw, -PI, PI)) < 0.004:
+			horse.position = home
+			horse.rotation.y = home_yaw
+			_begin_dismount()
+			return
+		speed = 0.35
+	else:
+		var here := Vector2(at.x, at.z)
+		var i: int = int(_ride_along / 0.1)
+		while i < line.size() - 1 and line[i + 1].distance_to(here) <= line[i].distance_to(here): i += 1
+		_ride_along = maxf(_ride_along, i * 0.1)
+		var ahead: int = i + int(RIDE_AHEAD / 0.1)
+		var carrot: Vector2 = line[mini(ahead, line.size() - 1)]
+		if ahead >= line.size(): carrot += (line[-1] - line[-2]).normalized() * (ahead - line.size() + 1) * 0.1
+		var want: float = atan2(-(carrot.y - here.y), carrot.x - here.x)
+		var err: float = wrapf(want - yaw, -PI, PI)
+		var turn: float = clampf(err * 2.4, -RIDE_TURN, RIDE_TURN)
+		_ride_turning = lerpf(_ride_turning, turn, minf(1.0, delta * 4.0))
+		yaw += clampf(turn * delta, -absf(err), absf(err))
+		speed = RIDE_SPEED * clampf(cos(err), 0.35, 1.0)
+		at += Basis(Vector3.UP, yaw).x * speed * delta
+	if _ride_blocked(at, player):
+		_play_horse(0, "horse_stand", 1.0)
+		_ride_turning = move_toward(_ride_turning, 0.0, delta)
 		return
-	var direction: Vector3 = offset.normalized()
-	var candidate: Vector3 = horse.position + direction * minf(RIDE_SPEED * delta, offset.length())
-	var blocked: bool = _ride_blocked(candidate, player)
-	_play_horse(0, "horse_walk", 0.0 if blocked else RIDE_SPEED / 1.25)
-	if not blocked:
-		horse.position = candidate
-		_ride_distance += RIDE_SPEED * delta
-		horse.rotation.y = lerp_angle(horse.rotation.y, atan2(direction.x, direction.z) - HORSE_FORWARD_YAW, clampf(4.0 * delta, 0.0, 1.0))
-	dude.position = _seat_position()
-	dude.facing = horse.rotation.y + HORSE_FORWARD_YAW
-	dude.rotation.y = dude.facing
-	dude.anim_player().advance(delta)
+	_play_horse(0, "horse_walk", speed / Ep2HorseFrame.WALK_MPS)
+	_ride_distance += at.distance_to(horse.position)
+	horse.position = at
+	horse.rotation.y = yaw
 
 
 func _ride_blocked(candidate: Vector3, player: Vector3) -> bool:
 	if player.distance_to(candidate) < 2.6 or player.distance_to(horses[0].position) < 2.2: return true
-	if actors.size() > 1 and actors[1].position.distance_to(candidate) < 2.2: return true
+	if actors.size() > 1 and actors[1].position.distance_to(candidate) < 2.0:
+		# only for a man in front of him or beside: he does not wait for one he has passed
+		if (actors[1].position - candidate).dot(Basis(Vector3.UP, horses[0].rotation.y).x) > -0.4: return true
 	for i in range(1, horses.size()):
-		if horses[i].position.distance_to(candidate) < 1.85: return true
+		if horses[i].visible and horses[i].position.distance_to(candidate) < 1.85: return true
 	if candidate.x < -22.9 or candidate.x > -5.1 or candidate.z < 1205.1 or candidate.z > 1238.9: return true
 	# The barn footprint, expanded by the horse's shoulder.
 	if candidate.x > -23.7 and candidate.x < -15.3 and candidate.z > 1218.1 and candidate.z < 1225.9: return true
@@ -1014,47 +1141,21 @@ func _ride_blocked(candidate: Vector3, player: Vector3) -> bool:
 
 
 func _begin_dismount() -> void:
-	var dude: Ep2TownFolk = actors[0]
-	var horse: Node3D = horses[0]
-	horse.position = HORSES[0][0]
 	_play_horse(0, "horse_stand", 1.0)
 	_ride_state = "dismount"
-	_ride_mount_t = 0.0
-	_ride_from = dude.position
-	_ride_from_yaw = dude.rotation.y
-	dude.anim_player().play(RANCH_POSE.MOUNT, 0.15, -1.0, true)
+	_ride_mount_t = Ep2DudeRider.SECONDS
+	_ride_turning = 0.0
+	actors[0].hold_clip("idle")
+	actors[0].play_clip("idle")
 
 
-func _tick_dismount(dude: Ep2TownFolk, delta: float, player: Vector3) -> void:
-	if player.distance_to(RIDE_MOUNT) < 1.6:
-		# Keep pose and root on the same clock while the landing space is occupied.
-		return
-	_ride_mount_t += delta
-	var k: float = clampf(_ride_mount_t / MOUNT_SECONDS, 0.0, 1.0)
-	var reverse: float = 1.0 - k
-	var across: float = smoothstep(0.48, 0.90, reverse)
-	dude.position = RIDE_MOUNT.lerp(_ride_from, across)
-	dude.position.y = lerpf(RIDE_MOUNT.y, _ride_from.y, smoothstep(0.22, 0.66, reverse)) + 0.12 * sin(PI * across)
-	dude.anim_player().advance(delta)
-	if k < 1.0: return
-	dude.place(RIDE_MOUNT)
-	dude.hold_clip("idle")
-	dude.face_yaw(PI * 0.5)
-	# Leave rotation interpolation to the normal standing controller.
-	_ride_state = ""
-	_ride_path.clear()
-	_ride_index = 0
-	_ride_next = _time + _rng.randf_range(60.0, 90.0)
-	_brains[0]["wait"] = 2.0
-
-
-func _play_horse(index: int, clip: String, speed: float) -> void:
+func _play_horse(index: int, clip: String, speed: float, blend: float = 0.3) -> void:
 	if index < 0 or index >= _horse_anims.size(): return
 	if not _horse_alive(index): return
 	var ap: AnimationPlayer = _horse_anims[index]
 	if not ap.has_animation(clip): return
 	ap.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	if ap.current_animation != clip or not ap.is_playing(): ap.play(clip)
+	if ap.current_animation != clip or not ap.is_playing(): ap.play(clip, blend if ap.is_playing() and blend > 0.0 else -1.0)
 	ap.speed_scale = speed
 
 
@@ -1071,82 +1172,16 @@ func _tick_walking_horse() -> void:
 		if _dead_horses.has(horse.get_instance_id()): return
 		var walker: int = horses.find(horse)
 		if walker == _rail_horse or _leads.has(walker) or walker == _chosen_horse: return     # led to the rail: it stands there now
-		var travel: float = fposmod(_time * 0.65, 8.0)
-		horse.position.z = 1233.0 + (travel if travel < 4.0 else 8.0 - travel)
-		horse.rotation.y = -PI * 0.5 if travel < 4.0 else PI * 0.5
+		# up the lane, about, down the lane, about
+		var leg: float = 4.0 / WALKER_SPEED + WALKER_TURN
+		var t: float = fposmod(_time, leg * 2.0)
+		var out: bool = t < leg
+		var into: float = fposmod(t, leg)
+		var k: float = minf(into * WALKER_SPEED / 4.0, 1.0)
+		horse.position.z = 1233.0 + 4.0 * (k if out else 1.0 - k)
+		var about: float = smoothstep(0.0, 1.0, (into - 4.0 / WALKER_SPEED) / WALKER_TURN)
+		horse.rotation.y = (-PI * 0.5 if out else PI * 0.5) + PI * about
 		return
-
-
-func _assistant_travel(task: String, points: Array) -> void:
-	var assistant: Ep2TownFolk = actors[1]
-	_assistant_task = task
-	assistant.walk_clip = RANCH_POSE.CARRY if task == "carry" else "walk"
-	assistant.walk_path(points, 0.85)
-
-
-func _start_brush() -> void:
-	var assistant: Ep2TownFolk = actors[1]
-	_assistant_task = "brush"
-	_assistant_timer = 8.0
-	_assistant_sound = 0.0
-	_assistant_stroke = 0.0
-	assistant.stop()
-	assistant.walk_clip = "walk"
-	assistant.face_point(HORSES[2][0])
-	assistant.hold_clip(RANCH_POSE.BRUSH)
-	_brush_prop.visible = true
-
-
-func _tick_assistant(delta: float, quiet: bool) -> void:
-	if actors.size() < 2: return
-	var assistant: Ep2TownFolk = actors[1]
-	if quiet:
-		assistant.stop()
-		_advance_folk(assistant, 0.0)
-		return
-	if _assistant_task == "":
-		_assistant_travel("to_brush", [BRUSH_SPOT])
-	elif _assistant_task in ["to_brush", "to_stack", "carry"] and not assistant.is_walking():
-		match _assistant_task:
-			"to_brush":
-				_start_brush()
-			"to_stack":
-				_assistant_task = "pickup"
-				_assistant_timer = 0.7
-				assistant.hold_clip(RANCH_POSE.CARRY)
-			"carry":
-				_assistant_task = "drop"
-				_assistant_timer = 0.7
-				assistant.hold_clip(RANCH_POSE.CARRY)
-	elif _assistant_task == "brush":
-		_assistant_timer -= delta
-		_assistant_sound -= delta
-		_assistant_stroke += delta
-		if _assistant_sound <= 0.0:
-			_assistant_sound = 2.6
-			_sfx3d("hay_rustle", assistant.position + Vector3(0, 1.0, 0), -20.0, 18.0)
-		if _assistant_stroke >= 1.6:
-			_assistant_stroke -= 1.6
-			brush_strokes += 1
-		if _assistant_timer <= 0.0:
-			_brush_prop.visible = false
-			assistant.hold_clip("idle")
-			_assistant_travel("to_stack", [Vector3(-9.5, 0, 1212.0), Vector3(-5.5, 0, 1212.0), HAY_STACK])
-	elif _assistant_task == "pickup":
-		_assistant_timer -= delta
-		if _assistant_timer <= 0.0:
-			_hay_prop.visible = true
-			_sfx3d("hay_rustle", assistant.position + Vector3(0, 0.8, 0), -18.0, 18.0)
-			_assistant_travel("carry", [Vector3(-5.5, 0, 1212.0), Vector3(-10.5, 0, 1212.0), HAY_DROP])
-	elif _assistant_task == "drop":
-		_assistant_timer -= delta
-		if _assistant_timer <= 0.0:
-			_hay_prop.visible = false
-			hay_bales_moved += 1
-			_sfx3d("hay_rustle", assistant.position + Vector3(0, 0.8, 0), -18.0, 18.0)
-			assistant.hold_clip("idle")
-			_assistant_travel("to_brush", [Vector3(-10.5, 0, 1212.0), BRUSH_SPOT])
-	_advance_folk(assistant, delta)
 
 
 func _tick_drink(_delta: float, quiet: bool) -> void:
@@ -1222,10 +1257,9 @@ func snapshot() -> Dictionary:
 		"deal_paid": _deal_paid, "deal_credit": _deal_credit, "horse_followup": _horse_followup_said,
 		"bud_packs_sold": _bud_packs_sold, "chosen_horse": _chosen_horse, "rail_horse": _rail_horse, "auto_armed": _auto_armed,
 		"conversation": {"active": _conv_active, "queue": _conv_queue.duplicate(true), "current": _conv_current.duplicate(true), "wait": _conv_wait},
-		"ride": {"state": _ride_state, "next": _ride_next, "path": _ride_path.duplicate(), "index": _ride_index,
-			"mount_t": _ride_mount_t, "from": _ride_from, "distance": _ride_distance},
-		"chore": {"task": _assistant_task, "timer": _assistant_timer, "sound": _assistant_sound, "stroke": _assistant_stroke,
-			"brush_strokes": brush_strokes, "bales": hay_bales_moved},
+		"ride": {"state": _ride_state, "next": _ride_next, "along": _ride_along, "sway": _ride_sway, "turning": _ride_turning,
+			"mount_t": _ride_mount_t, "from": _ride_from, "from_yaw": _ride_from_yaw, "distance": _ride_distance},
+		"chore": {"hand": hand.snapshot() if hand != null else {}, "brush_strokes": brush_strokes, "bales": hay_bales_moved}, "taken": _taken,
 		"drink": {"next": _drink_next, "left": _drink_left, "horse": _drink_horse, "cycle": _drink_cycle}, "rng_state": _rng.state}
 
 
@@ -1245,6 +1279,7 @@ func restore(data: Dictionary) -> void:
 	_chosen_horse = int(data.get("chosen_horse", RAIL))
 	if _chosen_horse <= 0: _chosen_horse = RAIL
 	_rail_horse = int(data.get("rail_horse", RAIL))
+	_taken = int(data.get("taken", -1))
 	_leads.clear()
 	_auto_armed = bool(data.get("auto_armed", true))
 	_rng.state = int(data.get("rng_state", _rng.state))
@@ -1265,6 +1300,7 @@ func restore(data: Dictionary) -> void:
 		_brains[i]["wait"] = float(row.get("wait", 0.0))
 		if row.get("walking", false): f.walk_to(row["goal"], float(_brains[i]["speed"]))
 		f.step(0.0)
+		f.clip_blend = 0.0
 		f.play_clip(str(row.get("clip", "idle")))
 		f.anim_player().seek(float(row.get("phase", 0.0)), true)
 	var horse_state: Array = data.get("horse_state", [])
@@ -1272,7 +1308,7 @@ func restore(data: Dictionary) -> void:
 		var row: Dictionary = horse_state[i]
 		horses[i].position = row.get("pos", HORSES[i][0])
 		horses[i].rotation.y = float(row.get("yaw", float(HORSES[i][1])))
-		_play_horse(i, str(row.get("clip", str(HORSES[i][2]))), float(row.get("speed", 1.0)))
+		_play_horse(i, str(row.get("clip", str(HORSES[i][2]))), float(row.get("speed", 1.0)), 0.0)
 		_move_solid(horses[i])
 	var phases: Array = data.get("horse_phases", [])
 	for i in mini(phases.size(), _horse_anims.size()):
@@ -1282,43 +1318,27 @@ func restore(data: Dictionary) -> void:
 	var ride: Dictionary = data.get("ride", {})
 	_ride_state = str(ride.get("state", ""))
 	_ride_next = float(ride.get("next", 62.0))
-	_ride_path = (ride.get("path", []) as Array).duplicate()
-	_ride_index = int(ride.get("index", 0))
+	_ride_along = float(ride.get("along", -1.0))
+	_ride_sway = float(ride.get("sway", 0.0))
+	_ride_turning = float(ride.get("turning", 0.0))
 	_ride_mount_t = float(ride.get("mount_t", 0.0))
 	_ride_from = ride.get("from", Vector3.ZERO)
+	_ride_from_yaw = float(ride.get("from_yaw", 0.0))
 	_ride_distance = float(ride.get("distance", 0.0))
-	if _ride_state != "" and actors.size() == 2 and not horses.is_empty():
+	if _ride_state != "" and (rider == null or not _horse_alive(0)): _ride_state = ""
+	if _ride_state != "":
 		var dude: Ep2TownFolk = actors[0]
 		dude.stop()
-		dude.hold_clip(RANCH_POSE.RIDE)
-		if _ride_state == "to_horse":
-			dude.hold_clip("idle")
-			dude.walk_to(RIDE_MOUNT, 0.75)
-		elif _ride_state == "ride":
-			dude.position = _seat_position()
-			dude.facing = horses[0].rotation.y
-			dude.rotation.y = dude.facing
-			_play_horse(0, "horse_walk", RIDE_SPEED / 1.25)
+		dude.hold_clip(RANCH_POSE.RIDE if _ride_state == "ride" else "idle")
+		dude.play_clip(RANCH_POSE.RIDE if _ride_state == "ride" else "idle")
+		dude.anim_player().seek(float((people[0] as Dictionary).get("phase", 0.0)) if not people.is_empty() else 0.0, true)
+		if _ride_state == "to_horse": _walk_dude(rider.stand())
+		_seat_dude(0.0001, true)
 	var chore: Dictionary = data.get("chore", {})
-	_assistant_task = str(chore.get("task", ""))
-	_assistant_timer = float(chore.get("timer", 0.0))
-	_assistant_sound = float(chore.get("sound", 0.0))
-	_assistant_stroke = float(chore.get("stroke", 0.0))
 	brush_strokes = int(chore.get("brush_strokes", 0))
 	hay_bales_moved = int(chore.get("bales", 0))
-	if actors.size() == 2:
-		if _assistant_task == "brush":
-			actors[1].hold_clip(RANCH_POSE.BRUSH)
-		elif _assistant_task in ["pickup", "drop"]:
-			actors[1].hold_clip(RANCH_POSE.CARRY)
-		elif _assistant_task == "to_brush":
-			_assistant_travel("to_brush", [BRUSH_SPOT])
-		elif _assistant_task == "to_stack":
-			_assistant_travel("to_stack", [HAY_STACK])
-		elif _assistant_task == "carry":
-			_assistant_travel("carry", [HAY_DROP])
-	if _brush_prop != null: _brush_prop.visible = _assistant_task == "brush"
-	if _hay_prop != null: _hay_prop.visible = _assistant_task in ["carry", "drop"]
+	if hand != null: hand.restore(chore.get("hand", {}))
+	for f in actors: f.clip_blend = CLIP_BLEND
 	var drink: Dictionary = data.get("drink", {})
 	_drink_next = float(drink.get("next", 16.0))
 	_drink_left = float(drink.get("left", 0.0))
