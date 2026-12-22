@@ -36,7 +36,7 @@ A repeat complaint has exactly one of five causes. Name which, with evidence, be
 
 ## Merging a STRANDED branch
 - Merge it into your working branch (never straight to master), keep **both** sides on conflicts (`CLAUDE.md` parallel rule),
-  re-run its own gates and the gates of every file it touched, capture again, then ship with `scripts/ship-to-master.sh`.
+  re-run its own gates and the gates of every file it touched, capture again, then ship with `python3 scripts/ship.py ready`.
 - Two stranded branches that edit the same file (e.g. `logans_lake.gd`): merge the older first, gate, then the second.
 - After shipping, mark the branch's work in STATUS with the master SHA, and tell the founder which earlier fix just went live.
 

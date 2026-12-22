@@ -108,6 +108,14 @@ func serve(glass: Node3D, target: Vector3) -> void:
 	_queue.append([glass, target])
 
 
+## Bring `prop` (as tall as a whiskey glass) up from under the bar and slide it along to `target`. Nothing is poured.
+func hand_over(prop: Node3D, target: Vector3) -> void:
+	if prop == null or _is_job(prop):
+		return
+	prop.visible = false
+	_queue.append([prop, target, true])
+
+
 func _is_job(glass: Node3D) -> bool:
 	if not _job.is_empty() and _job[0] == glass:
 		return true
@@ -161,6 +169,7 @@ func step(delta: float) -> void:
 		bottle.visible = false
 		stream.visible = false
 		return
+	var dry: bool = _job.size() > 2
 	match _phase:
 		"pour":
 			if _t < FETCH_T:
@@ -169,12 +178,12 @@ func step(delta: float) -> void:
 				if not _shown:
 					_shown = true
 					glass.visible = true
-					bottle.visible = true
+					bottle.visible = not dry
 				glass.transform = _seat_on_skin(_hand_frame("L") * _rim_carry)
 			else:
 				glass.transform = Transform3D(Basis(), pour_spot())
-			_tick_stream(glass, _t >= POUR_FLOW[0] and _t < POUR_FLOW[1])
-			if _t >= POUR_LEN:
+			_tick_stream(glass, not dry and _t >= POUR_FLOW[0] and _t < POUR_FLOW[1])
+			if _t >= (SET_T + 0.15 if dry else POUR_LEN):
 				bottle.visible = false
 				stream.visible = false
 				_phase = "slide"

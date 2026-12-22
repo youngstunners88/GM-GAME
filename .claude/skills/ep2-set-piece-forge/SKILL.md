@@ -116,4 +116,4 @@ An outdoor set is a FOREST KIT + materials + life, not hero props:
   too warm (warmth 2.8-3.4 vs the stills' 1.7-1.8): measure warmth before showing anyone. `grade=` on the capture rig switches it.
 
 ## 8. Ship
-Tests (`ep2_interlude_test`, `ep2_fort_knox_arc_test`), STATUS.md, `scripts/ship-to-master.sh`, prove the master deploy.
+Tests (`ep2_interlude_test`, `ep2_fort_knox_arc_test`), STATUS.md, `python3 scripts/ship.py ready`, prove the master deploy.

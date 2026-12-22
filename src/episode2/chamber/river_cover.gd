@@ -63,7 +63,9 @@ const HAMMER_LOOKS: Array = [
 	{"body": "rifle", "height": 1.83, "build": 1.06, "tint": Color(0.95, 0.86, 0.80)},
 	{"body": "rifle", "height": 1.76, "build": 1.16, "tint": Color(0.80, 0.76, 0.72)},
 ]
-const ARCHER_DRAW := 1.3                     # the visible draw is the warning: step aside and the arrow misses
+const ARCHER_DRAW := Ep2BearKit.LOOSE_AT     # the visible draw is the warning: step aside and the arrow misses
+const ARCHER_POST := 7.9                     # m from the river's centre line: he shoots from in front of the brush, in plain view
+const ARCHER_SHIFT := Vector2(7.0, 12.0)     # m along the bank he runs between two shots
 const ARCHER_RELOAD := 4.6
 const ARROW_HIT_CHANCE := 0.3
 const ARROW_SPEED := 34.0
@@ -100,7 +102,16 @@ const HEAVE_GAP := 0.42                      # s between heaves
 const HIP_ASSIST_DEG := 1.3                  # from the hip a man this close to the reticle is hit where the reticle is
 const BEAR_HEIGHT := 2.2
 const SWIM_SPEED := 1.6
-const BANK_SPEED := 3.6
+const LURK_SPEED := 2.6                      # through the wood towards the water, the trees shaking over him
+const LURK_WAIT := Vector2(0.45, 1.0)        # s he holds in the brush at the wood's edge before he breaks out of it
+const CHARGE_SPEED := 4.9
+const FLANK_AT := 13.0                       # m along the river to the Shipment beyond which he runs the bank before he goes in
+const FLANK_MAX := 14.0
+const LEAP_S := 0.85
+const LEAP_IN := 4.6                         # m inside the water's edge a leaping bear comes down
+const SWIM_Y := -0.95
+const BOARD_Y := -0.75
+const WOOD_EDGE := 13.3                      # m from the river's centre line: the last cover, behind the brush
 const RIDGE_BEAR_SPEED := 3.2
 const RIDGE_BEAR_AGGRO := 28.0               # the ledge bear holds its ground until he comes down within this range
 const LOOK_DOT := 0.93                       # how squarely he must look at the launch pool
@@ -246,7 +257,7 @@ func _chamber_id() -> String: return "river_cover"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
-func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_marker, _build_dock,
+func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
 	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew,
 	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40)]     # G10: the ridge Sharps paid off-frame
 
@@ -370,15 +381,26 @@ func _build_land() -> void:
 	plane.name = "Valley"
 	_visuals.add_child(plane)
 	_valley = plane
-	# a treeline along the far bank and behind the ridge: readable, not a forest to hide bears in
+	# a treeline behind the ridge; both banks have their own dense wood (_build_far_wood, _build_near_wood)
 	var at: Array = []
 	for i in 34:
 		var z: float = -30.0 + i * 9.0
-		at.append(Vector3(_river_x(z) + RIVER_HALF + 14.0 + float(i % 3) * 5.0, 0.25, z))
 		if i % 2 == 0:
 			at.append(Vector3(-58.0 - float(i % 5) * 4.0, 0.25, z + 3.0))
 	_build_treeline(at)
 	_build_railway()
+
+## The wood the bears come out of: the far bank, then the strip between the ridge's foot and the water.
+var _wood: Ep2RiverWood
+
+func _build_far_wood() -> void:
+	_wood = Ep2RiverWood.new()
+	_visuals.add_child(_wood)
+	_wood.setup(river_point, river_right, _river_total, ridge_nearest)
+	_wood.grow(-1.0)
+
+func _build_near_wood() -> void:
+	_wood.grow(1.0)
 
 ## The lake's own firs, once the streamed kit is here; cones hold their places until then.
 func _build_treeline(at: Array) -> void:
@@ -490,7 +512,19 @@ func _build_river() -> void:
 		rock.name = "Rapids%d" % i
 		_visuals.add_child(rock)
 	_rocks(_visuals, rapids, "RapidsRocks")
+	_river_rocks.append_array(_rock_bodies(rapids))
 	_build_obstacles()                                     # J10: the boulders and the log jam the crate fetches up against
+
+var _river_rocks: Array = []                 # [Vector2, radius]: stones a bear goes round, on the banks and in the rapids
+
+## The stones of a placement list big enough to be in a bear's way.
+func _rock_bodies(placements: Array) -> Array:
+	var out: Array = []
+	for r in placements:
+		var size: Vector3 = r[1]
+		if size.y >= 0.5:
+			out.append([Vector2((r[0] as Vector3).x, (r[0] as Vector3).z), maxf(size.x, size.z) * 0.42])
+	return out
 
 ## The banks, as the sniper sees them along the three gates: a dark wet line where the water meets the ground, a dry stony bank above
 ## it, both falling away under the valley grass so there is no edge. Only past the lake's own ground (that part is the lake's outflow).
@@ -562,6 +596,7 @@ func _build_banks() -> void:
 				continue                                         # the dock's pilings stand there
 			scatter.append([at, Vector3(k * 1.2, k, k), float(i) * 2.3 + float(s0)])
 	_rocks(_visuals, scatter, "BankRocks")
+	_river_rocks.append_array(_rock_bodies(scatter))
 
 func _build_ridge() -> void:
 	_ridge_arc.resize(RIDGE_POINTS.size())
@@ -1620,6 +1655,8 @@ func _tick(delta: float) -> void:
 		_place_crate(delta)
 	_tick_cover(delta)
 	_step_bears(delta)
+	if _wood != null:
+		_wood.tick(delta)
 	_step_rafts(delta)
 	_step_watchers(delta)
 	_step_arrows(delta)
@@ -1873,21 +1910,10 @@ func _spawn_far_bank_and_rafts(g: int) -> void:
 	_ensure_bears_root()
 	var start: float = _crate_s
 	for i in int(ARCHERS[g]):
-		var s: float = start + 26.0 + 22.0 * float(i)
-		var pos := river_point(s) - river_right(s) * (RIVER_HALF + 8.0 + 3.0 * float(i)) + Vector3(0, 0.25, 0)
-		var a: Ep2Actor = _ready_archer
-		if is_instance_valid(a):
-			_ready_archer = null
-			a.position = pos
-			a.process_mode = Node.PROCESS_MODE_INHERIT
-			a.show()
-		else:
-			a = Ep2BearKit.make_bear(_bears_root, pos, BEAR_HEIGHT)
-		a.name = "ArcherBear%d_%d" % [g, i]
-		if not a.has_meta("bow"):
-			Ep2BearKit.add_bow(a)
-		Ep2BearKit.pose(a, "idle")
-		_bears.append({"actor": a, "state": "archer", "hp": 1, "side": -1.0, "s": s, "swipe_t": 1.0 + 1.5 * float(i), "ridge": false, "dead_t": 0.0, "draw": -1.0})
+		var ready: Ep2Actor = _ready_archer if is_instance_valid(_ready_archer) else null
+		_ready_archer = null
+		var b: Dictionary = _bear_from_wood("ArcherBear%d_%d" % [g, i], -1.0, start + 26.0 + 22.0 * float(i), true, ready)
+		b["swipe_t"] = 1.0 + 1.5 * float(i)
 	for i in (RAFT_CREWS[g] as Array).size():
 		_spawn_raft(g, i, start)
 
@@ -2421,23 +2447,13 @@ func _director_send() -> void:
 	_ensure_bears_root()
 	if _director_n % 3 == 0:
 		# an archer on the far bank, level with where he is looking down at the crate
-		var sa: float = minf(_crate_s + 30.0, _river_total - 8.0)
-		var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, river_point(sa) - river_right(sa) * (RIVER_HALF + 9.0) + Vector3(0, 0.25, 0), BEAR_HEIGHT)
-		a.name = "DirectorArcher%d" % _director_n
-		Ep2BearKit.add_bow(a)
-		Ep2BearKit.pose(a, "idle")
-		_bears.append({"actor": a, "state": "archer", "hp": 1, "side": -1.0, "s": sa, "swipe_t": 1.2, "ridge": false, "dead_t": 0.0, "draw": -1.0,
-			"harass": true})
+		var a: Dictionary = _bear_from_wood("DirectorArcher%d" % _director_n, -1.0, _crate_s + 30.0, true)
+		a["harass"] = true
 	else:
 		# a bear off the bank for the crate, a little ahead of it, the side alternating
 		var side: float = -1.0 if _director_n % 2 == 0 else 1.0
-		var s: float = minf(_crate_s + DIRECTOR_AHEAD + 6.0 * float(_director_n % 3), _river_total - 8.0)
-		var bank: Vector3 = river_point(s) + river_right(s) * side * (RIVER_HALF + 7.0)
-		var b: Ep2Actor = Ep2BearKit.make_bear(_bears_root, bank + Vector3(0, 0.25, 0), BEAR_HEIGHT)
-		b.name = "DirectorBear%d" % _director_n
-		_bears.append({"actor": b, "state": "bank", "hp": 2, "side": side, "s": s, "swipe_t": 0.0, "ridge": false, "dead_t": 0.0, "harass": true})
-		Ep2BearKit.pose(b, "run")
-		_sfx("ep2_bear_attack_%d" % (1 + _director_n % 3))
+		var b: Dictionary = _bear_from_wood("DirectorBear%d" % _director_n, side, _crate_s + DIRECTOR_AHEAD + 6.0 * float(_director_n % 3), false)
+		b["harass"] = true
 
 func _bears_aboard() -> int:
 	var n: int = 0
@@ -2820,33 +2836,122 @@ func _ensure_bears_root() -> void:
 		_bears_root.name = "Bears"
 		_visuals.add_child(_bears_root)
 
-## A river bear: comes out of the trees on a bank downstream of the crate, wades in and swims at it.
-func _spawn_river_bear(i: int) -> void:
+## A bear for the river. He starts under the trees of `side`'s bank (the far one where the near bank is too narrow to hide him) by river
+## `s`, never past the block the Shipment will fetch up against, and works his way out from there (_step_bank / _step_archer).
+func _bear_from_wood(label: String, side: float, s: float, archer: bool, ready: Ep2Actor = null) -> Dictionary:
 	_ensure_bears_root()
-	var side: float = -1.0 if i % 2 == 0 else 1.0
-	var s: float = minf(_crate_s + 22.0 + 7.0 * float(i), _hold_s() + 6.0)
-	var bank: Vector3 = river_point(s) + river_right(s) * side * (RIVER_HALF + 7.0)
-	var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, bank + Vector3(0, 0.25, 0), BEAR_HEIGHT)
-	a.name = "RiverBear%d_%d" % [_gate, i]
-	_bears.append({"actor": a, "state": "bank", "hp": 2, "side": side, "s": s, "swipe_t": 0.0, "ridge": false, "dead_t": 0.0})
-	Ep2BearKit.pose(a, "run")
-	_sfx("ep2_bear_attack_%d" % (1 + i % 3))
+	var last: float = minf(_hold_s() - 3.0, _river_total - 12.0) if not archer else _river_total - 12.0
+	if s > last:
+		s = last - fmod(s, 11.0)
+	if not _wood.can_hide(side, s):
+		side = -1.0
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+	var at: Vector3 = _wood.hide_spot(s, side, eye)
+	if side > 0.0 and _wood.cover_at(eye, at) < 1:         # he can look straight down into the near trees here: the far bank hides him
+		side = -1.0
+		at = _wood.hide_spot(s, side, eye)
+	for i in 4:
+		if not _bears.any(func(o: Dictionary) -> bool: return str(o["state"]) != "dead" and is_instance_valid(o["actor"]) and _flat((o["actor"] as Node3D).position).distance_to(_flat(at)) < 2.2):
+			break
+		s -= 5.0
+		at = _wood.hide_spot(s, side, eye)
+	at.y = _bank_y(at)
+	var a: Ep2Actor = ready
+	if a != null:
+		a.position = at
+		a.process_mode = Node.PROCESS_MODE_INHERIT
+		a.show()
+	else:
+		a = Ep2BearKit.make_bear(_bears_root, at, BEAR_HEIGHT)
+	a.name = label
+	var in_way: Vector3 = river_right(s) * -side
+	a.facing = atan2(in_way.x, in_way.z)
+	a.rotation.y = a.facing
+	if archer and not a.has_meta("bow"):
+		Ep2BearKit.add_bow(a)
+	a.obstacles = _wood.trunks_near(at, 24.0)
+	for r in _river_rocks:
+		if (r[0] as Vector2).distance_to(_flat(at)) < 34.0:
+			a.obstacles.append(r)
+	var b: Dictionary = {"actor": a, "state": "archer" if archer else "bank", "go": "lurk", "hp": 1 if archer else 2, "side": side, "s": s, "swipe_t": 0.0,
+		"ridge": false, "dead_t": 0.0, "draw": -1.0, "wait": _rng.randf_range(LURK_WAIT.x, LURK_WAIT.y), "rustle": 0.0,
+		"from": at, "cover": _wood.cover_at(eye, at)}
+	_bears.append(b)
+	Ep2BearKit.pose(a, "walk")
+	return b
 
-## A ridge bear on the path down to the next ledge (the short scrape on foot).
+## A river bear: down through the wood to a bank downstream of the crate, into the water and at it.
+func _spawn_river_bear(i: int) -> void:
+	_bear_from_wood("RiverBear%d_%d" % [_gate, i], -1.0 if i % 2 == 0 else 1.0, _crate_s + 22.0 + 7.0 * float(i), false)
+
+## A ridge bear for the path down to the next ledge (the short scrape on foot): he scrambles up the ridge's back slope onto it.
 func _spawn_ridge_bear(g: int) -> void:
 	_ensure_bears_root()
-	var at: Vector3 = OVERLOOKS[g + 1]
-	var near: Array = ridge_nearest(at + Vector3(0, 0, -10.0))
-	var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, near[0], BEAR_HEIGHT)
+	var near: Array = ridge_nearest((OVERLOOKS[g + 1] as Vector3) + Vector3(0, 0, -10.0))
+	var post: Vector3 = near[0]
+	var at: Vector3 = post
+	for d in [16.0, 13.0, 10.0, 8.0, 6.5]:
+		var p: Vector3 = post + (near[2] as Vector3) * d
+		var y: float = ground_at(p)
+		if not is_nan(y):
+			at = Vector3(p.x, y, p.z)
+			break
+	var a: Ep2Actor = Ep2BearKit.make_bear(_bears_root, at, BEAR_HEIGHT)
 	a.name = "RidgeBear%d" % g
-	_bears.append({"actor": a, "state": "ridge", "hp": 2, "side": 0.0, "s": 0.0, "swipe_t": 1.0, "ridge": true, "dead_t": 0.0})
-	Ep2BearKit.pose(a, "walk")
+	_bears.append({"actor": a, "state": "ridge", "go": "scramble", "hp": 2, "side": 0.0, "s": 0.0, "swipe_t": 0.0, "ridge": true, "dead_t": 0.0, "draw": -1.0, "post": post})
+	Ep2BearKit.pose(a, "run")
+
+## The ground on either bank, by how far it is from the river's centre line (the banks' own profile over the valley floor).
+func _bank_y(p: Vector3) -> float:
+	var c: Vector3 = river_point(river_s_of(_flat(p)))
+	var d: float = _flat(p).distance_to(_flat(c))
+	const PROFILE: Array = [[6.0, 0.2], [7.9, 0.4], [9.6, 0.5], [12.0, 0.62], [17.0, 0.42], [21.0, 0.12]]
+	var y: float = 0.2 if d < 6.0 else 0.12
+	for i in PROFILE.size() - 1:
+		if d >= float(PROFILE[i][0]) and d < float(PROFILE[i + 1][0]):
+			y = remap(d, float(PROFILE[i][0]), float(PROFILE[i + 1][0]), float(PROFILE[i][1]), float(PROFILE[i + 1][1]))
+	return maxf(y, 0.25)
+
+## Send him to `target` at `speed` on his own feet, round what is in the way. True once he is there (or can get no nearer).
+func _go(b: Dictionary, a: Ep2Actor, target: Vector3, speed: float) -> bool:
+	var g: Vector2 = _flat(target)
+	if _flat(a.position).distance_to(g) <= 0.4:
+		a.stop()
+		b.erase("goal")
+		return true
+	if not b.has("goal") or (b["goal"] as Vector2).distance_to(g) > 0.7 or not is_equal_approx(float(b.get("pace", 0.0)), speed):
+		b["goal"] = g
+		b["pace"] = speed
+		a.walk_to(target, speed)
+	elif not a.is_walking():
+		b.erase("goal")
+		return true
+	return false
+
+func _off_river(s: float, side: float, off: float) -> Vector3:
+	return river_point(s) + river_right(s) * side * off
+
+## The trees and brush over him move while he is in them: how far off he is heard and seen before he is.
+func _stir_wood(b: Dictionary, a: Ep2Actor, strength: float, delta: float) -> void:
+	_wood.stir(a.get_instance_id(), a.position, strength)
+	b["rustle"] = float(b["rustle"]) - delta
+	if float(b["rustle"]) <= 0.0:
+		b["rustle"] = 2.1
+		_river_sound("brush_rustle", a.position)
+		_wood.flush_birds(a.position, river_right(float(b["s"])) * float(b["side"]))
 
 func _step_bears(delta: float) -> void:
 	for b in _bears:
 		var a: Ep2Actor = b["actor"]
 		if not is_instance_valid(a):
 			continue
+		if not b.has("go"):
+			b["go"] = {"bank": "charge", "archer": "stand", "ridge": "hold"}.get(str(b["state"]), "")
+		a.bodies.clear()
+		if str(b["state"]) in ["bank", "archer", "swim"]:
+			for o in _bears:
+				if o != b and str(o["state"]) != "dead" and is_instance_valid(o["actor"]) and _flat((o["actor"] as Node3D).position).distance_to(_flat(a.position)) < 5.0:
+					a.bodies.append([_flat((o["actor"] as Node3D).position), (o["actor"] as Ep2Actor).body_radius])
 		a.step(delta)
 		Ep2BearKit.tick_pose(a, delta)
 		if float(b.get("flinch", 0.0)) > 0.0 and str(b["state"]) != "dead":
@@ -2855,51 +2960,32 @@ func _step_bears(delta: float) -> void:
 				Ep2BearKit.pose(a, str(b.get("flinch_pose", "idle")))
 				b.erase("flinch_pose")
 			continue
+		b["dip"] = maxf(0.0, float(b.get("dip", 0.0)) - delta * 1.6)
 		match str(b["state"]):
 			"archer":
 				_step_archer(b, a, delta)
 			"bank":
-				var s: float = float(b["s"])
-				var edge: Vector3 = river_point(s) + river_right(s) * float(b["side"]) * (RIVER_HALF - 0.5)
-				if _walk_to(a, edge + Vector3(0, 0.25, 0), BANK_SPEED, delta):
-					b["state"] = "swim"
-					Ep2BearKit.pose(a, "walk")
+				_step_bank(b, a, delta)
 			"swim":
-				var target: Vector3 = _crate.position if _crate != null else a.position
-				var flat_d: float = _flat(a.position).distance_to(_flat(target))
-				a.position.y = move_toward(a.position.y, _bear_ground(a.position), delta * 2.4)
-				if flat_d <= 1.6:
-					b["state"] = "board"
-				else:
-					var dry: bool = a.position.y > -0.2
-					Ep2BearKit.pose(a, "run" if dry else "walk")
-					_walk_to(a, Vector3(target.x, a.position.y, target.z), BANK_SPEED if dry else SWIM_SPEED, delta)
+				_step_swim(b, a, delta)
 			"board":
-				if _crate != null:
-					_haul_bear(b, a, delta)
+				_step_board(b, a, delta)
 			"ridge":
-				var to_player: float = _flat(a.position).distance_to(_flat(_player_pos))
-				if to_player > RIDGE_BEAR_AGGRO:
-					Ep2BearKit.pose(a, "stomp")             # on the ledge, waiting across his way down
-				elif to_player > 2.2:
-					var next: Vector3 = _player_pos
-					var step: Vector3 = (_flat3(next) - _flat3(a.position)).normalized() * RIDGE_BEAR_SPEED * delta
-					var moved: Vector3 = _collide(a.position + step)
-					moved.y = (ridge_nearest(moved)[0] as Vector3).y
-					a.position = moved
-					a.rotation.y = atan2(step.x, step.z)
-					Ep2BearKit.pose(a, "run")
-				else:
-					Ep2BearKit.pose(a, "swipe")
-					b["swipe_t"] = float(b["swipe_t"]) - delta
-					if float(b["swipe_t"]) <= 0.0:
-						b["swipe_t"] = 1.4
-						_note_attack()
-						_hurt_player(a.position + Vector3(0, 1.2, 0), "claw")
+				_step_ridge_bear(b, a, delta)
 			"dead":
 				b["dead_t"] = float(b["dead_t"]) + delta
-				if a.position.y < 0.0:
+				if b.has("wake"):
+					var w: MeshInstance3D = b["wake"]
+					w.transparency = move_toward(w.transparency, 1.0, delta * 0.5)
+				if b.has("fall_v"):
+					b["fall_v"] = float(b["fall_v"]) - 9.8 * delta      # shot out of the air: he drops in
+					a.position.y += float(b["fall_v"]) * delta
+					if a.position.y <= -0.6:
+						b.erase("fall_v")
+						_hit_water(a.position)
+				elif bool(b.get("wet", false)) or a.position.y < 0.0:
 					a.position.y -= delta * 0.4          # a river bear sinks out of the way
+					a.position += river_dir(float(b["s"])) * 0.7 * delta
 					if float(b["dead_t"]) > 4.0:
 						a.visible = false
 
@@ -2909,40 +2995,336 @@ func _bear_ground(p: Vector3) -> float:
 	var off: float = absf((p - river_point(s)).dot(river_right(s)))
 	return lerpf(-0.95, BANK_Y, smoothstep(RIVER_HALF - 1.4, RIVER_HALF + 0.4, off))
 
-## A bear with hold of the Shipment: the far-side ones pull it and the near-side ones push it, all of them walking for the trees.
-func _haul_bear(b: Dictionary, a: Ep2Actor, delta: float) -> void:
-	var out: Vector3 = -river_right(_crate_s)
-	var along: Vector3 = river_dir(_crate_s)
-	var row: int = 0
-	for other in _bears:
-		if is_same(other, b):
-			break
-		if str(other["state"]) == "board" and float(other["side"]) == float(b["side"]):
-			row += 1
-	var lane: float = 0.0 if row == 0 else (0.95 if row % 2 == 1 else -0.95) * ceilf(float(row) * 0.5)
-	var hold: Vector3 = _crate.position - out * float(b["side"]) * 1.25 + along * lane
-	hold.y = _bear_ground(hold) + 0.2 * (1.0 - smoothstep(-0.95, BANK_Y, _bear_ground(hold)))
-	a.position = a.position.move_toward(hold, 4.0 * delta)
-	a.rotation.y = rotate_toward(a.rotation.y, atan2(out.x, out.z), 5.0 * delta)
-	Ep2BearKit.pose(a, "walk")
+func _hit_water(p: Vector3) -> void:
+	var at := Vector3(p.x, WATER_Y, p.z)
+	_plunge(at)
+	_river_sound("body_splash", at)
 
-## A bow bear: turns on him, draws in plain view (the warning), looses at where he stands. Step aside and it misses.
+var _foam_mat: StandardMaterial3D
+
+## White water lying on the river: a soft disc `size` metres across, laid at `at`.
+func _foam(at: Vector3, size: Vector2, alpha: float) -> MeshInstance3D:
+	if _foam_mat == null:
+		var fade := Gradient.new()
+		fade.offsets = PackedFloat32Array([0.0, 0.42, 0.72, 1.0])
+		fade.colors = PackedColorArray([Color(1, 1, 1, 0.35), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = fade
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		_foam_mat = _mat(Color(0.90, 0.95, 0.95), 0.6)
+		_foam_mat.albedo_texture = tex
+		_foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var mi := MeshInstance3D.new()
+	mi.name = "Foam"
+	var q := PlaneMesh.new()
+	q.size = size
+	mi.mesh = q
+	mi.material_override = _foam_mat
+	mi.transparency = 1.0 - alpha
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_visuals.add_child(mi)
+	mi.position = Vector3(at.x, WATER_Y + 0.02, at.z)
+	return mi
+
+## A bear going in: a crown of water thrown up round him and a ring of foam that spreads and dies.
+func _plunge(at: Vector3) -> void:
+	_splash(at, 1.9)
+	if not is_inside_tree():
+		return
+	var ring: MeshInstance3D = _foam(at, Vector2(2.4, 2.4), 0.95)
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector3(2.4, 1.0, 2.4), 1.5).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(ring, "transparency", 1.0, 1.5)
+	tw.chain().tween_callback(ring.queue_free)
+	var crown := CPUParticles3D.new()
+	crown.name = "Plunge"
+	crown.one_shot = true
+	crown.amount = 34
+	crown.lifetime = 1.1
+	crown.explosiveness = 0.94
+	crown.direction = Vector3.UP
+	crown.spread = 32.0
+	crown.initial_velocity_min = 3.0
+	crown.initial_velocity_max = 7.0
+	crown.gravity = Vector3(0, -9.8, 0)
+	crown.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	crown.emission_sphere_radius = 0.6
+	crown.scale_amount_min = 0.5
+	crown.scale_amount_max = 1.6
+	var blob := SphereMesh.new()
+	blob.radius = 0.10
+	blob.height = 0.26
+	blob.radial_segments = 6
+	blob.rings = 3
+	crown.mesh = blob
+	var m := _mat(Color(0.93, 0.97, 0.98, 0.7), 0.3)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	crown.material_override = m
+	_visuals.add_child(crown)
+	crown.position = at
+	crown.emitting = true
+	get_tree().create_timer(1.6).timeout.connect(crown.queue_free)
+
+## The white water a swimming bear pushes along with him.
+func _tick_wake(b: Dictionary, a: Ep2Actor) -> void:
+	if not b.has("wake"):
+		b["wake"] = _foam(a.position, Vector2(1.9, 2.9), 0.7)
+		a.tree_exiting.connect((b["wake"] as Node).queue_free)
+	var w: MeshInstance3D = b["wake"]
+	var f := Vector3(sin(a.facing), 0.0, cos(a.facing))
+	w.position = Vector3(a.position.x, WATER_Y + 0.02, a.position.z) + f * 0.35
+	w.rotation.y = a.facing
+	var beat: float = 1.0 + 0.08 * sin(_anim_t * 5.5 + a.position.x)
+	w.scale = Vector3(beat, 1.0, beat)
+
+## On land: through the wood with the trees shaking over him, a held breath in the brush at its edge, then out of it with a roar - along
+## the bank first if the Shipment is far off - and off the bank into the water.
+func _step_bank(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	var s: float = float(b["s"])
+	var side: float = float(b["side"])
+	if str(b["go"]) != "leap":
+		a.position.y = _bank_y(a.position)
+	match str(b["go"]):
+		"lurk":
+			_stir_wood(b, a, 0.75, delta)
+			Ep2BearKit.pose(a, "walk")
+			if _go(b, a, _off_river(s, side, WOOD_EDGE), LURK_SPEED):
+				b["go"] = "wait"
+				a.face_point(_crate.position if _crate != null else river_point(s))
+				Ep2BearKit.pose(a, "idle")
+		"wait":
+			_wood.stir(a.get_instance_id(), a.position + river_right(s) * -side * 1.6, 1.0)
+			b["wait"] = float(b["wait"]) - delta
+			if float(b["wait"]) <= 0.0:
+				b["go"] = "charge"
+				_sfx("ep2_bear_attack_%d" % _rng.randi_range(1, 3))
+				Ep2BearKit.pose(a, "run")
+		"charge":
+			_wood.stir(a.get_instance_id(), a.position, 1.0)
+			if crate_ashore() and side < 0.0:                # it is on his own bank: straight at it
+				b["state"] = "swim"
+				b["go"] = ""
+				b["dry"] = true
+				return
+			if _go(b, a, _off_river(s, side, RIVER_HALF + 1.5), CHARGE_SPEED):
+				var ahead: float = _crate_s - s
+				if absf(ahead) > FLANK_AT and s + signf(ahead) * 6.0 < _hold_s():
+					b["go"] = "flank"
+					b["s"] = s + signf(ahead) * minf(absf(ahead) - 8.0, FLANK_MAX)
+				else:
+					b["go"] = "leap"
+			elif not b.has("out") and _flat(a.position).distance_to(_flat(river_point(s))) < 11.2:
+				b["out"] = true
+				_wood.burst(a.position)
+		"flank":
+			# along the water's edge in short legs, so he follows the river's bend
+			var here: float = river_s_of(_flat(a.position))
+			var to_s: float = move_toward(here, s, 4.0)
+			if _go(b, a, _off_river(to_s, side, RIVER_HALF + 1.3), CHARGE_SPEED) and absf(here - s) < 2.5:
+				b["go"] = "leap"
+		"leap":
+			if not b.has("leap_t"):
+				b["leap_t"] = 0.0
+				a.stop()
+				b["leap_from"] = a.position
+				var ls: float = river_s_of(_flat(a.position))
+				b["s"] = ls
+				var land: Vector3 = _off_river(ls + clampf(_crate_s - ls, -1.8, 1.8), side, RIVER_HALF - LEAP_IN)
+				b["leap_to"] = Vector3(land.x, -1.5, land.z)
+				a.face_yaw(atan2(land.x - a.position.x, land.z - a.position.z))
+				Ep2BearKit.pose(a, "dive")
+			b["leap_t"] = float(b["leap_t"]) + delta
+			var k: float = clampf(float(b["leap_t"]) / LEAP_S, 0.0, 1.0)
+			var was_y: float = a.position.y
+			a.position = (b["leap_from"] as Vector3).lerp(b["leap_to"], k) + Vector3(0, 5.2 * k * (1.0 - k), 0)
+			b["leap_v"] = (a.position.y - was_y) / maxf(delta, 0.0001)
+			if k >= 1.0:
+				_hit_water(a.position)
+				b["state"] = "swim"
+				b["go"] = ""
+				Ep2BearKit.set_swimming(a, true, SWIM_SPEED)
+				Ep2BearKit.pose(a, "swim")
+
+## Where the bears take hold of the crate: two to a side.
+const HOLDS: Array = [Vector2(1.0, -0.55), Vector2(1.0, 0.55), Vector2(-1.0, -0.55), Vector2(-1.0, 0.55)]
+
+func _hold_at(b: Dictionary) -> Vector3:
+	if not b.has("hold"):
+		var best: int = -1
+		for i in HOLDS.size():
+			var spot: Vector2 = HOLDS[i]
+			if _bears.any(func(o: Dictionary) -> bool: return str(o["state"]) in ["swim", "board"] and int(o.get("hold", -1)) == i):
+				continue
+			if best < 0 or (spot.x == float(b["side"]) and (HOLDS[best] as Vector2).x != float(b["side"])):
+				best = i
+		b["hold"] = best if best >= 0 else _rng.randi_range(0, HOLDS.size() - 1)
+	var h: Vector2 = HOLDS[int(b["hold"])]
+	return _crate.position + river_right(_crate_s) * h.x * 1.2 + river_dir(_crate_s) * h.y
+
+## Swimming in the river, on his own feet on the bank: which of the two he is, changed as he crosses the water's edge.
+func _wade(b: Dictionary, a: Ep2Actor) -> bool:
+	var dry: bool = _bear_ground(a.position) > -0.2
+	if dry != bool(b.get("dry", false)):
+		b["dry"] = dry
+		b.erase("goal")
+		Ep2BearKit.set_swimming(a, not dry, SWIM_SPEED)
+	if b.has("wake"):
+		(b["wake"] as MeshInstance3D).visible = not dry
+	if not dry:
+		_tick_wake(b, a)
+	return dry
+
+## To the Shipment wherever it is: through the water, or up the bank after it.
+func _step_swim(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	var dry: bool = _wade(b, a)
+	a.position.y = move_toward(a.position.y, _bank_y(a.position) if dry else SWIM_Y - 0.45 * float(b["dip"]), delta * 2.4)
+	b["s"] = river_s_of(_flat(a.position))
+	if _crate == null:
+		return
+	var hold: Vector3 = _hold_at(b)
+	if _flat(a.position).distance_to(_flat(hold)) <= 0.9 or _flat(a.position).distance_to(_flat(_crate.position)) <= 1.6:
+		b["state"] = "board"
+		a.stop()
+		b.erase("goal")
+		return
+	Ep2BearKit.pose(a, "run" if dry else "swim")
+	_go(b, a, hold, CHARGE_SPEED if dry else SWIM_SPEED)
+
+## With hold of the Shipment: hauling at it in the water, then walking it over the bank to the trees.
+func _step_board(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	if _crate == null:
+		return
+	var dry: bool = _wade(b, a)
+	var hold: Vector3 = _hold_at(b)
+	var goal := Vector3(hold.x, _bank_y(hold) if dry else BOARD_Y - 0.4 * float(b["dip"]), hold.z)
+	a.position = a.position.move_toward(goal, delta * (1.2 + 2.5 * a.position.distance_to(goal)))
+	b["s"] = river_s_of(_flat(a.position))
+	var way: Vector3 = -river_right(_crate_s) if dry else _crate.position - a.position
+	a.face_yaw(atan2(way.x, way.z))
+	Ep2BearKit.pose(a, "walk" if dry else "haul")
+	if dry and _wood != null:
+		_wood.stir(a.get_instance_id(), a.position, 0.8)
+
+## The ledge bear: up the back slope onto the path, stamping across his way down, then at him.
+func _step_ridge_bear(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	var g: float = ground_at(a.position)
+	var to_player: float = _flat(a.position).distance_to(_flat(_player_pos))
+	if str(b["go"]) == "scramble":
+		if not is_nan(g):
+			a.position.y = g
+		if _go(b, a, b["post"], RIDGE_BEAR_SPEED):
+			b["go"] = "hold"
+			_sfx("ep2_bear_roar")
+		return
+	if to_player > RIDGE_BEAR_AGGRO:
+		a.face_point(_player_pos)
+		b["swipe_t"] = float(b["swipe_t"]) - delta         # he stamps, looks, stamps again
+		if float(b["swipe_t"]) <= 0.0:
+			var stamp: bool = Ep2BearKit.pose_name(a) != "stomp"
+			Ep2BearKit.pose(a, "stomp" if stamp else "idle")
+			b["swipe_t"] = Ep2BearKit.clip_len(a, Ep2BearKit.STOMP) if stamp else 1.3
+	elif to_player > 2.2 and float(b.get("swing", -1.0)) < 0.0:
+		var step: Vector3 = (_flat3(_player_pos) - _flat3(a.position)).normalized() * RIDGE_BEAR_SPEED * delta
+		var moved: Vector3 = _collide(a.position + step)
+		moved.y = (ridge_nearest(moved)[0] as Vector3).y
+		a.position = moved
+		a.face_yaw(atan2(step.x, step.z))
+		Ep2BearKit.pose(a, "run")
+		b["swipe_t"] = 0.0
+	else:
+		_swing(b, a, delta)
+
+## One claw swing, over and over: the paw lands SWIPE_IMPACT into the clip, and only if he is still in reach of it.
+func _swing(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	var t: float = float(b.get("swing", -1.0))
+	a.face_point(_player_pos)
+	if t < 0.0:
+		b["swipe_t"] = float(b["swipe_t"]) - delta
+		if float(b["swipe_t"]) > 0.0:
+			return
+		b["swing"] = 0.0
+		Ep2BearKit.pose(a, "idle")
+		Ep2BearKit.pose(a, "swipe")
+		return
+	b["swing"] = t + delta
+	if t < Ep2BearKit.SWIPE_IMPACT and t + delta >= Ep2BearKit.SWIPE_IMPACT:
+		_note_attack()
+		if _flat(a.position).distance_to(_flat(_player_pos)) <= 2.8:
+			_hurt_player(a.position + Vector3(0, 1.2, 0), "claw")
+	if t + delta >= Ep2BearKit.clip_len(a, Ep2BearKit.SWIPE):
+		b["swing"] = -1.0
+		b["swipe_t"] = 0.35
+		Ep2BearKit.pose(a, "idle")
+
+## A bow bear: out of the wood to a post in front of the brush, side-on to him, a draw in plain view (the warning), a loose at where he
+## stands; then he runs down the bank with the Shipment and does it again. Step aside and it misses.
 func _step_archer(b: Dictionary, a: Ep2Actor, delta: float) -> void:
-	a.rotation.y = atan2(_player_pos.x - a.position.x, _player_pos.z - a.position.z)
-	if _beat != Beat.RUN or debug_no_ranged:
-		return
-	if float(b["draw"]) >= 0.0:
-		b["draw"] = float(b["draw"]) + delta
-		if float(b["draw"]) >= ARCHER_DRAW:
-			b["draw"] = -1.0
-			b["swipe_t"] = ARCHER_RELOAD
-			Ep2BearKit.pose(a, "idle")
-			_loose_arrow(a)
-		return
+	var s: float = float(b["s"])
+	var side: float = float(b["side"])
+	a.position.y = _bank_y(a.position)
 	b["swipe_t"] = float(b["swipe_t"]) - delta
-	if float(b["swipe_t"]) <= 0.0 and _shooters_drawing() < shooters_at_once(_gate):
-		b["draw"] = 0.0
-		Ep2BearKit.pose(a, "aim")
+	match str(b["go"]):
+		"lurk":
+			_stir_wood(b, a, 0.75, delta)
+			Ep2BearKit.pose(a, "walk")
+			if _go(b, a, _off_river(s, side, WOOD_EDGE), LURK_SPEED):
+				b["go"] = "shift"
+		"shift":
+			if _flat(a.position).distance_to(_flat(river_point(river_s_of(_flat(a.position))))) > 9.4:
+				_wood.stir(a.get_instance_id(), a.position, 0.9)
+			Ep2BearKit.pose(a, "run")
+			var here: float = river_s_of(_flat(a.position))
+			var to_s: float = move_toward(here, s, 4.0)
+			if _go(b, a, _off_river(to_s, side, ARCHER_POST), CHARGE_SPEED * 0.8) and absf(here - s) < 2.5:
+				b["go"] = "stand"
+				Ep2BearKit.pose(a, "idle")
+		"stand":
+			var to: Vector3 = _player_pos + Vector3(0, eye_height, 0) - (a.position + Vector3(0, 1.4, 0))
+			var square: float = atan2(to.x, to.z) - PI * 0.5            # the bow comes up off his left side
+			a.face_yaw(square)
+			a.set_meta("aim_pitch", atan2(to.y, Vector2(to.x, to.z).length()))
+			if float(b.get("after", 0.0)) > 0.0:
+				b["after"] = float(b["after"]) - delta                      # the follow-through, then away
+				if float(b["after"]) <= 0.0:
+					_shift_archer(b)
+				return
+			if _beat != Beat.RUN or debug_no_ranged:
+				return
+			if float(b["draw"]) >= 0.0:
+				b["draw"] = float(b["draw"]) + delta
+				if float(b["draw"]) >= ARCHER_DRAW:
+					b["draw"] = -1.0
+					b["swipe_t"] = ARCHER_RELOAD
+					b["after"] = Ep2BearKit.SHOT_END
+					_loose_arrow(a)
+					Ep2BearKit.pose(a, "shot")
+				return
+			if float(b["swipe_t"]) <= 0.0 and absf(angle_difference(a.facing, square)) < 0.25 and _shooters_drawing() < shooters_at_once(_gate):
+				b["draw"] = 0.0
+				Ep2BearKit.pose(a, "aim")
+				_river_sound_at("res://src/assets/sounds/ep2_bow_creak.mp3", a.position)
+
+## His next post: a run along the bank, towards where the Shipment is going.
+func _shift_archer(b: Dictionary) -> void:
+	var s: float = float(b["s"])
+	var want: float = _crate_s + 14.0 - s
+	var dir: float = signf(want) if absf(want) > 9.0 else (-1.0 if _rng.randf() < 0.5 else 1.0)
+	b["s"] = clampf(s + dir * _rng.randf_range(ARCHER_SHIFT.x, ARCHER_SHIFT.y), 8.0, _river_total - 12.0)
+	b["go"] = "shift"
+	b["draw"] = -1.0
+
+## A round that cracks past a bow bear moves him: he drops the draw and runs for another post.
+func _spook_archers(eye: Vector3, dir: Vector3) -> void:
+	for b in _bears:
+		if str(b["state"]) != "archer" or str(b["go"]) != "stand" or not is_instance_valid(b["actor"]):
+			continue
+		var to: Vector3 = (b["actor"] as Node3D).position + Vector3(0, 1.2, 0) - eye
+		if to.dot(dir) > 0.0 and to.cross(dir).length() < 2.6:
+			b["after"] = 0.0
+			b["swipe_t"] = maxf(float(b["swipe_t"]), 1.2)
+			_shift_archer(b)
 
 func _shooters_drawing() -> int:
 	var n: int = 0
@@ -2957,16 +3339,24 @@ func _shooters_drawing() -> int:
 			n += 1
 	return n
 
+const ARROW_STUCK_S := 9.0                   # a miss stands where it hit this long
+
 func _loose_arrow(a: Ep2Actor) -> void:
 	var from: Vector3 = Ep2BearKit.arrow_origin(a)
+	var true_shot: bool = _rng.randf() < ARROW_HIT_CHANCE
 	var to: Vector3 = _player_pos + Vector3(0, eye_height - 0.4, 0)
-	var node := Node3D.new()
+	if not true_shot:
+		# a miss goes past his shoulder and into the path behind him, where he can see how close it was
+		var past: Vector3 = _flat3(to - from).normalized()
+		var wide := Vector3(past.z, 0, -past.x) * (0.8 + 0.7 * _rng.randf()) * (-1.0 if _rng.randf() < 0.5 else 1.0)
+		to = _player_pos + wide + past * 1.2
+		var g: float = ground_at(to)
+		to.y = (g if not is_nan(g) else _player_pos.y) + 0.12
+	var node: Node3D = Ep2BowView.arrow()
 	node.name = "BearArrow"
 	_visuals.add_child(node)
-	_box(Vector3(0.04, 0.04, 0.95), Vector3.ZERO, _mat(Color(0.42, 0.28, 0.14)), node)
-	_box(Vector3(0.16, 0.02, 0.2), Vector3(0, 0, -0.42), _mat(Color(0.82, 0.78, 0.68)), node)
 	node.position = from
-	_arrows.append({"node": node, "from": from, "to": to, "t": 0.0, "flight": from.distance_to(to) / ARROW_SPEED, "true": _rng.randf() < ARROW_HIT_CHANCE})
+	_arrows.append({"node": node, "from": from, "to": to, "at": _player_pos, "t": 0.0, "flight": from.distance_to(to) / ARROW_SPEED, "true": true_shot})
 	_note_attack()
 	_sfx("ep2_bow_loose")
 
@@ -2978,13 +3368,18 @@ func _step_arrows(delta: float) -> void:
 		var node: Node3D = ar["node"]
 		var at: Vector3 = (ar["from"] as Vector3).lerp(ar["to"], k) + Vector3(0, 5.0 * k * (1.0 - k), 0)
 		if at.distance_squared_to(node.position) > 0.0001:
-			node.look_at_from_position(node.position, at, Vector3.UP)
+			node.look_at_from_position(node.position, at, Vector3.UP, true)      # the arrow model points down +Z
 		node.position = at
 		if k >= 1.0:
-			if bool(ar["true"]) and _flat(_player_pos).distance_to(_flat(ar["to"])) <= ARROW_HIT_RADIUS:
-				_hurt_player(ar["from"], "arrow")
-			node.queue_free()
 			_arrows.remove_at(i)
+			if bool(ar["true"]) and _flat(_player_pos).distance_to(_flat(ar["at"])) <= ARROW_HIT_RADIUS:
+				_hurt_player(ar["from"], "arrow")
+				node.queue_free()
+			elif bool(ar["true"]) or not is_inside_tree():
+				node.queue_free()
+			else:
+				IMPACTS.hit(attempt_fx_root(), at, Vector3.UP, "dirt", 0.6)
+				get_tree().create_timer(ARROW_STUCK_S).timeout.connect(node.queue_free)
 
 func _step_rafts(delta: float) -> void:
 	for r in _rafts:
@@ -3100,17 +3495,6 @@ func _raider_muzzle(m: Dictionary) -> Vector3:
 func _flat3(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
-func _walk_to(a: Ep2Actor, target: Vector3, speed: float, delta: float) -> bool:
-	var to: Vector3 = target - a.position
-	var flat := Vector3(to.x, 0, to.z)
-	if flat.length() <= speed * delta + 0.05:
-		a.position = Vector3(target.x, a.position.y, target.z)
-		return true
-	var step: Vector3 = flat.normalized() * speed * delta
-	a.position += step
-	a.rotation.y = atan2(step.x, step.z)
-	return false
-
 ## A bear's body for a bullet: one capsule along him (he is upright on the bank, chest-deep swimming).
 const FLINCH_S := 0.5
 ## G10 shot truth: every sandstone of the river valley and the ridge (Ep2ShotLine), filled as the rocks are placed.
@@ -3118,6 +3502,14 @@ var shot_line := Ep2ShotLine.new()                         # a wounded bear's hi
 
 func _bear_capsule(a: Ep2Actor) -> Array:
 	var k: float = a.height_m / 2.2
+	if Ep2BearKit.pose_name(a) in ["swim", "dive"] and a.skeleton != null:
+		# stretched out along the water: from his hips to his head
+		var f := Vector3(sin(a.facing), 0.0, cos(a.facing))
+		var ends: Array = []
+		for bone in ["Hips", "Head"]:
+			ends.append((a.skeleton.global_transform * a.skeleton.get_bone_global_pose(a.skeleton.find_bone(bone))).origin if a.is_inside_tree() \
+				else a.position + Vector3(0, 1.2 * k, 0) + f * (0.6 if bone == "Head" else 0.0))
+		return [ends[0], ends[1], 0.55 * k]
 	return [a.position + Vector3(0, 0.45 * k, 0), a.position + Vector3(0, 1.85 * k, 0), 0.62 * k]
 
 func _bear_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
@@ -3294,6 +3686,7 @@ func _on_player_shot() -> void:
 			_hud.hit_marker(broke)
 		return
 	if hit.is_empty():
+		_spook_archers(eye, dir)
 		return
 	var was_alive: bool = str(hit["state"]) != "dead"
 	var bear_kind: String = "archer" if str(hit["state"]) == "archer" else ("ridge" if bool(hit["ridge"]) else "river")
@@ -3310,9 +3703,18 @@ func _on_player_shot() -> void:
 func damage_bear(b: Dictionary, dmg: int) -> bool:
 	if str(b["state"]) == "dead":
 		return false
+	var wet: bool = (str(b["state"]) in ["swim", "board"] and not bool(b.get("dry", false))) or str(b.get("go", "")) == "leap"
 	b["hp"] = int(b["hp"]) - dmg
 	if int(b["hp"]) > 0:
 		var wa: Ep2Actor = b["actor"]
+		if wet:
+			b["dip"] = 1.0                                   # in the water a round puts him under for a moment; in the air he comes down with it
+			b["wounds"] = int(b.get("wounds", 0)) + 1
+			_splash(Vector3(wa.position.x, WATER_Y, wa.position.z), 0.7)
+			_sfx("ep2_bear_hit")
+			return false
+		wa.stop()
+		b.erase("goal")
 		if not b.has("flinch_pose"):
 			b["flinch_pose"] = Ep2BearKit.pose_name(wa)
 		b["flinch"] = FLINCH_S
@@ -3320,15 +3722,19 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 		Ep2BearKit.pose(wa, "hit")
 		_sfx("ep2_bear_hit")
 		return false
+	b["wet"] = wet
+	if str(b.get("go", "")) == "leap":
+		b["fall_v"] = float(b.get("leap_v", 0.0))
 	b["state"] = "dead"
 	var a: Ep2Actor = b["actor"]
+	a.stop()
 	Ep2BearKit.pose(a, "dead")
 	# J9: a bear shot on the ridge skin lies on it (never on the height he stood at above a ledge), and bleeds where he lies (a river
 	# bear sinks: no pool on the water)
 	var g: float = ground_at(a.position) if a.position.y >= 0.0 else NAN
 	if not is_nan(g):
 		a.position.y = g
-	if a.position.y >= -0.05:
+	if a.position.y >= -0.05 and not wet:
 		var under: Vector3 = a.global_position if a.is_inside_tree() else a.position
 		Ep2BloodFx.pool(a, under, 0.85, 2.5)
 	_sfx("ep2_bear_death_%d" % (1 + _rng.randi() % 2))
@@ -3527,7 +3933,9 @@ func _splash(at: Vector3, size: float) -> void:
 
 ## A river one-shot (tools/ep2_audio/synth_river_hits.py, streamed) heard from where it happened; silent before the pack mounts.
 func _river_sound(name: String, at: Vector3) -> void:
-	var path: String = RIVER_AUDIO + name + ".ogg"
+	_river_sound_at(RIVER_AUDIO + name + ".ogg", at)
+
+func _river_sound_at(path: String, at: Vector3) -> void:
 	if not ResourceLoader.exists(path):
 		return
 	var a := AudioStreamPlayer3D.new()
