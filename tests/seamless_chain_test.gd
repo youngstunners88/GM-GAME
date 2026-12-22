@@ -131,6 +131,8 @@ func _ready() -> void:
 		if pl.get_beat_name() in ["ARRIVE", "BOARD"] and not pl.is_show_active():
 			pl._player_pos = Vector3(0.0, pl.get_cage_y(), 0.0)          # he steps onto the cage
 		pl.step(1.0 / 60.0)
+		if not root.prebuild_held_for_speech(false):
+			root._drive_prebuild(Ep2SessionRoot.PREBUILD_MS)
 		t += 1.0 / 60.0
 		if float(ride["top"]) < 0.0 and pl.get_cage_y() >= MineLiftChamber.TOP_Y - 0.001:
 			ride["top"] = t
@@ -148,8 +150,11 @@ func _ready() -> void:
 
 	# ---- 1.3 walk out: the SAME woods, at the mapped spot, no intro again
 	print("-- 1.3 walk out")
-	root._drive_prebuild(1.0e9)
 	check("the woods finished building behind the lift", woods != null and root.is_prebuilt("woods_quad"))
+	if woods != null and Ep2Extras.has(Ep2Extras.PATCH_GROVE) and Ep2Extras.has(Ep2Extras.PATCH_TREE):
+		check("the distant stable plants are ready before the first forest tick", woods._stable_yard != null and woods._stable_yard._patch_ready)
+	if woods != null:
+		check("the quad engine is prepared before crossing", woods._engine != null)
 	pl._look_yaw = 0.0
 	pl._look_pitch = -0.04
 	pl.set_move_input(Vector2(0.0, 1.0))
@@ -158,7 +163,10 @@ func _ready() -> void:
 		if root.get_active() != pl:
 			break
 		mapped = pl._player_pos - MineLiftChamber.SURFACE_OFFSET
+		var start := Time.get_ticks_usec()
 		pl.step(1.0 / 60.0)
+		if root.get_active() != pl:
+			print("SURFACE crossing %.2f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
 	var wood: WoodsQuadChamber = root.get_active() as WoodsQuadChamber
 	check("walking out of the cage enters THE woods that were built behind it (one cut, no rebuild)", wood != null and wood == woods and wood.handoff_seamless)
 	if wood != null:
@@ -166,6 +174,17 @@ func _ready() -> void:
 		check("...where he stood, not back at the woods' own entrance (no rewind)", wood._player_pos.distance_to(mapped) < 0.2 and wood._player_pos.z > WoodsQuadChamber.SPAWN.z + 1.0,
 			"%s vs mapped %s" % [wood._player_pos, mapped])
 		check("...and Inferno's woods introduction is not replayed", not w_said.has("vo_bull_woods_sneak"), str(w_said))
+		var uninterrupted := true
+		for i in 60:
+			var before := wood._player_pos.z
+			var start := Time.get_ticks_usec()
+			wood.step(1.0 / 60.0)
+			if i == 0:
+				print("SURFACE first tick %.2f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
+				await get_tree().physics_frame
+			uninterrupted = uninterrupted and wood._player_pos.z > before
+		check("held forward advances on every forest tick", uninterrupted)
+		check("the lift is retained for backtracking", root.world_routes.rooms.get("mine_lift", {}).get("node") == pl)
 	_done()
 
 
