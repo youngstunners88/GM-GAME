@@ -218,6 +218,11 @@ func _haul() -> void:
 	var c: RiverCoverChamber = _river()
 	_launch(c)
 	var o: Vector3 = c._player_pos
+	var barrack: Array = c._barracks[0]
+	var stand: Vector3 = (barrack[0] as Vector3) + (barrack[2] as Vector3) * 2.3 + Vector3(0, 1.6, 0)
+	await _snap("barrack_outside", stand - (barrack[2] as Vector3) * 6.0 - (barrack[1] as Vector3) * 5.0 + Vector3(0, 1.5, 0), stand, 55.0)
+	await _snap("barrack_view", stand, stand + (barrack[2] as Vector3) * 10.0 - Vector3(0, 3.0, 0), 70.0)
+	await _snap("barrack_wing", stand - (barrack[1] as Vector3) * 0.6, stand + (barrack[1] as Vector3) * 3.0 - Vector3(0, 0.6, 0), 70.0)
 	await _snap("coil", c._rope_coils[0].global_position + (c._barracks[0][1] as Vector3) * -1.5 + Vector3(0, 0.3, 0), c._rope_coils[0].global_position + Vector3(0, -0.15, 0), 45.0)
 	var marks: Array = [0.15, 0.38, 0.62]
 	for k in 60 * 70:

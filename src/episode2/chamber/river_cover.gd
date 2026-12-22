@@ -765,13 +765,14 @@ func _build_barrack(i: int, c: Vector3, fwd: Vector3, river: Vector3, root: Node
 	var timber := _pbr("wood_dark", Color(0.36, 0.25, 0.15), 0.9)
 	var plank := _pbr("planks_weathered", Color(0.42, 0.31, 0.20), 1.2)
 	var yaw: float = atan2(fwd.x, fwd.z)
+	var along: float = atan2(-fwd.z, fwd.x)                # a box's own x runs along the path, as its collision box does
 	var holder := Node3D.new()
 	holder.name = "Barrack%d" % i
 	root.add_child(holder)
 	var L := func(x: float, y: float, z: float) -> Vector3: return c + fwd * x + river * z + Vector3(0, y, 0)
 	var put := func(size: Vector3, at: Vector3, mat: Material, name: String) -> MeshInstance3D:
 		var m := _box(size, at, mat, holder)
-		m.rotation.y = yaw
+		m.rotation.y = along
 		m.name = name
 		return m
 	var zf: float = (BARRACK_FRONT.x + BARRACK_FRONT.y) * 0.5
@@ -807,7 +808,7 @@ func _build_barrack(i: int, c: Vector3, fwd: Vector3, river: Vector3, root: Node
 		for zp in [BARRACK_WING.x + 0.1, BARRACK_FRONT.y - 0.1]:
 			put.call(Vector3(0.16, BARRACK_ROOF + 0.1, 0.16), L.call(side * (BARRACK_X + 0.1), (BARRACK_ROOF + 0.1) * 0.5, zp), timber, "Post")
 	var roof: MeshInstance3D = put.call(Vector3(BARRACK_X * 2.0 + 0.7, 0.08, BARRACK_WING.y - BARRACK_WING.x + 0.6), L.call(0.0, BARRACK_ROOF + 0.12, (BARRACK_WING.x + BARRACK_WING.y) * 0.5), plank, "Roof")
-	roof.rotation = Vector3(0.0, yaw, 0.0)
+	roof.rotation = Vector3(0.0, along, 0.0)
 	# the rope: coiled on a peg on the downstream wing's inner face
 	var coil: Node3D = ROPE.make_coil()
 	holder.add_child(coil)

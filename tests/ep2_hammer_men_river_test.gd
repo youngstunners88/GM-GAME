@@ -357,6 +357,14 @@ func _test_haul() -> void:
 	c._player_pos = RiverCoverChamber.OVERLOOKS[0]
 	c._ground_y = c._player_pos.y
 	_check("every barrack has a coil of rope", c._rope_coils.size() == 3)
+	var squared: bool = true
+	for b in c._barracks:
+		for wing in c.find_children("Wing*", "MeshInstance3D", true, false):
+			var at: Vector3 = (wing as Node3D).global_position
+			if at.distance_to(b[0]) < 6.0:
+				var long_side: Vector3 = (wing as Node3D).global_basis.z.normalized()
+				squared = squared and absf(long_side.dot(b[2])) > 0.99
+	_check("a barrack's side walls stand where they stop a round", squared)
 	_check("in the barrack he throws it", c.can_throw_rope() and c.start_rig() and c.rope_out())
 	for k in 60 * 3:
 		c._quiet_t = 0.0
