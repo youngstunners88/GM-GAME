@@ -32,6 +32,7 @@ static func open_town(parent: Node) -> GoldTownChamber:
 	c._show_active = false
 	c._show_blocks_control = false
 	c._intro_asked = true
+	c.release_look()
 	return c
 
 
@@ -106,8 +107,10 @@ func _look_at_bay(c: GoldTownChamber, xf: Transform3D, row: Dictionary, seen: Di
 	c.step(DT)
 	await get_tree().process_frame
 	var words := ""
-	for l in bay.find_children("*", "Label3D", true, false): words += (l as Label3D).text + "|"
 	var out: Array = []
+	for l in bay.find_children("*", "Label3D", true, false):
+		words += (l as Label3D).text + "|"
+		if (l as Label3D).global_position.y < eye.y: out.append("its plate hangs behind his own gun")
 	if not gun.is_visible_in_tree(): out.append("hidden")
 	if absf(d.y) > 0.35: out.append("%.2f m off eye height" % d.y)
 	if Vector2(d.x, d.z).length() > 2.4: out.append("%.1f m away" % Vector2(d.x, d.z).length())

@@ -18,12 +18,12 @@ func _ready() -> void:
 			var there := Vector3(leg[0].x, 0, leg[0].y)
 			var look: Vector3 = there - Vector3(here.x, 0, here.z)
 			if int(leg[1]) > 0 and look.length() < 1.0:
-				var bay: Vector3 = (Ep2GoldTown.armory_shows[int(leg[1]) - 1] as Transform3D).origin if "armory_shows" in Ep2GoldTown else there
+				var bay: Vector3 = (Ep2GoldTown.armory_shows[int(leg[1]) - 1] as Transform3D).origin
 				look = bay - Vector3(here.x, 0, here.z)
 			if look.length() > 0.15:
 				var w: Vector3 = xf.basis * look
-				c._look_yaw = lerp_angle(c._look_yaw, atan2(w.x, w.z), 0.11)
-			c._look_pitch = lerpf(c._look_pitch, -0.12 if int(leg[1]) > 0 else (-0.05), 0.1)
+				c._look_yaw = lerp_angle(c._look_yaw, atan2(w.x, w.z), 0.09)
+			c._look_pitch = lerpf(c._look_pitch, -0.07 if int(leg[1]) > 0 else (-0.05), 0.1)
 			var done: bool = WALK.stride(c, xf, leg[0])
 			done = WALK.stride(c, xf, leg[0]) and done
 			await get_tree().process_frame

@@ -9,7 +9,8 @@ const RISERS := 24
 const STEP := Vector2((STAIR_Z.y - STAIR_Z.x) / float(RISERS), FLOOR_UP / float(RISERS))      # going, rise
 const RAIL_X := -2.6                                 # the left gallery's rail
 const BOW := "res://src/episode2/extras/bow/display_bow.glb"
-const HANG_Y := 1.62                                 # a gun's middle over the boards: his eye is at 1.55
+const HANG_Y := 1.55                                 # a gun's middle over the boards, at his eye; a tall one hangs lower, under its plate
+const UNDER_PLATE := 1.93
 const LENGTH := Vector2(0.55, 1.24)                  # the least and the most a gun measures in its bay
 const LAMPS := [Vector3(-0.9, 6.3, -9.7), Vector3(-3.3, 6.3, -3.9)]
 
@@ -83,17 +84,17 @@ func _hang(row: Dictionary, at: Transform3D) -> void:
 		var holder := Node3D.new()
 		holder.name = "Gun"
 		holder.scale = Vector3.ONE * k
-		holder.position = Vector3(0, HANG_Y, 0.12 + box.size.z * k * 0.5)
+		holder.position = Vector3(0, minf(HANG_Y, UNDER_PLATE - box.size.y * k * 0.5), 0.12 + box.size.z * k * 0.5)
 		gun.position = -box.get_center()
 		holder.add_child(gun)
 		bay.add_child(holder)
 		for mi in holder.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).visibility_range_end = 26.0
 			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var plate: Label3D = _text(str(row.name), 0.90, 0.115, Vector3(0, 0.76, 0.092))
+	var plate: Label3D = _text(str(row.name), 0.90, 0.115, Vector3(0, 2.25, 0.092))
 	plate.name = "Plate"
 	bay.add_child(plate)
-	var price: Label3D = _text("%d BTC" % int(row.price), 0.90, 0.10, Vector3(0, 0.625, 0.092))
+	var price: Label3D = _text("%d BTC" % int(row.price), 0.90, 0.10, Vector3(0, 2.11, 0.092))
 	price.name = "Price"
 	price.modulate = Color("7a2413")
 	bay.add_child(price)
