@@ -547,6 +547,7 @@ func _build_shopkeepers() -> void:
 			continue
 		k.procedural_bob = false
 		k.use_height = true                            # the shop's plank floor
+		k.ground_fn = Ep2GoldTown.ground_y
 		var at: Vector3 = spots["face"]
 		k.place(Vector3(at.x, Ep2GoldTown.shop_floor_y(piece, at), at.z))
 		k.face_point(spots["counter"])
@@ -657,6 +658,8 @@ func _build_armory_folk_v2() -> void:
 	Ep2GroundedWalk.install(_utah)
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install_rifle(_rich)
 	_rich_joint = Ep2RichJoint.light(_rich)
+	_rich.ground_fn = Ep2GoldTown.ground_y          # boots on the porch boards, the steps and the shop floor
+	_utah.ground_fn = Ep2GoldTown.ground_y
 	_rich_brain = Ep2ArmoryBrain.new()
 	_rich_brain.walk_speed = RICH2_WALK
 	_rich_brain.setup("rich", _rich, xf, _brain_spots(), "counter_rich", 7101)

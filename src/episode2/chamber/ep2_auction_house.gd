@@ -623,6 +623,7 @@ func _person(model: String, pos: Vector3, height: float = 1.74) -> Ep2TownFolk:
 	var f := Ep2TownFolk.new()
 	f.looping_clips.assign(["Idle", "Walk", "Talk", "Observe", "Run", "Alert"])
 	f.use_height = true
+	f.ground_fn = stage_floor                       # never under the stage boards or its treads
 	if STAND_FIX.has(model):
 		f.set_meta("clip_map", STAND_FIX[model])      # before setup(): its first clip is already the clean one
 	add_child(f)
