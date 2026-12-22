@@ -9,24 +9,14 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/utah-face-rebuild-476b39",
-      "sha": "416d1a6947a46397a6604e6b7b5f6421bc9bd49d",
-      "aboard": [
-        [
-          "claude/utah-face-rebuild-476b39",
-          "416d1a6947a46397a6604e6b7b5f6421bc9bd49d"
-        ],
-        [
-          "claude/ship-robot-key",
-          "8b7018bccec22ef81ef37f5030dea6d147878353"
-        ],
-        [
-          "claude/cool-ride-klwszf",
-          "2d5383db623bc55c6d66247168bc9ed29aafd8ff"
-        ]
-      ],
-      "retried": false
+    "train": null,
+    "landed": {
+      "sha": "b444cbac3b02fb047868788b612b8da54357f1b3",
+      "branches": [
+        "claude/utah-face-rebuild-476b39",
+        "claude/ship-robot-key",
+        "claude/cool-ride-klwszf"
+      ]
     }
   },
   "messages": [
