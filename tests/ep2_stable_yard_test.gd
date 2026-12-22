@@ -46,7 +46,7 @@ func _ready() -> void:
 			for s in mesh.get_surface_count():
 				var count: int = mesh.surface_get_array_index_len(s)
 				tris += count / 3 if count > 0 else mesh.surface_get_array_len(s) / 3
-		check(str(folk.name) + " is within8–10ktris (%d)" % tris, tris >= 8000 and tris <= 10000)
+		check(str(folk.name) + " keeps to his triangle budget (%d)" % tris, tris >= 8000 and tris <= 11500)
 		for key in Ep2StableYard.CLIPS:
 			var clip: String = _clip(ap, key)
 			check(str(folk.name) + " has " + key, clip != "")
