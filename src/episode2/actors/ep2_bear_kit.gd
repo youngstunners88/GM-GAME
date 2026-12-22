@@ -22,9 +22,19 @@ const SLAM_SPEED := 1.6
 const SLAM_IMPACT := 2.0 / SLAM_SPEED      # paws hit at 3.0 s of the take
 const ARCHER_RELEASE := 2.6                # seconds into Bear_Archer the string is loosed (4.9 s of the take)
 const LOOSE_AT := 1.7                      # seconds from the start of a draw to the loose: nock, draw, a held aim
+const SNAP_LOOSE_AT := 1.15                # the hurried draw at a target racing past
+const SNAP_END := 0.75
 const SHOT_END := 0.9                      # seconds of follow-through after the loose before he moves again
-## The archer's clip is played so its release lands on LOOSE_AT.
-const ARCHER_SPEED := ARCHER_RELEASE / LOOSE_AT
+
+## Seconds this bear's current draw takes to the loose: LOOSE_AT, or what set_draw gave him.
+static func loose_s(b: Ep2Actor) -> float:
+	return float(b.get_meta("loose_s", LOOSE_AT))
+
+
+## Choose his next draw: a held aim, or a snap shot. Call before pose(b, "aim").
+static func set_draw(b: Ep2Actor, snap: bool) -> void:
+	b.set_meta("loose_s", SNAP_LOOSE_AT if snap else LOOSE_AT)
+
 const RIVER_CLIPS := "res://src/episode2/extras/bears/bear_river_clips.glb"   # streamed: swim, dive, haul on this same rig
 const SWIM := "Bear_Swim"
 const DIVE := "Bear_Dive"
@@ -222,7 +232,7 @@ static func pose(b: Ep2Actor, state: String) -> void:
 		"aim":
 			# the archer's whole body draws (shoulders back, bow arm out, anchor at the jaw); the paws stay on grip and nock by contact
 			if b.anim and b.anim.has_animation(ARCHER):
-				b.play(ARCHER, ARCHER_SPEED, 0.2)
+				b.play(ARCHER, ARCHER_RELEASE / loose_s(b), 0.2)      # the clip's release lands on the loose
 			else:
 				b.play(IDLE, 1.0, 0.3)
 		"shot":
@@ -472,7 +482,7 @@ static func add_bow(b: Ep2Actor) -> Node3D:
 static func _tick_bow(b: Ep2Actor, t: float, state: String, delta: float = 1.0 / 60.0) -> void:
 	var bow: Node3D = b.get_meta("bow")
 	bow.visible = state not in ["dead", "sleep", "sit_read"]
-	var draw: float = draw_at(t) if state == "aim" else maxf(0.0, 1.0 - t / 0.06) if state == "shot" else 0.0
+	var draw: float = draw_at(t * LOOSE_AT / loose_s(b)) if state == "aim" else maxf(0.0, 1.0 - t / 0.06) if state == "shot" else 0.0
 	Ep2BowView.update(bow, draw, state == "aim")
 	var contacts: Ep2HandContacts = b.get_meta("contacts")
 	var frame: Transform3D = b.get_meta("bow_aim_frame" if state in ["aim", "shot"] else "bow_carry_frame")

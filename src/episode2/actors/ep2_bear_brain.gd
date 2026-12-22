@@ -57,6 +57,7 @@ var _cool: float = 0.0
 const ARCHER_SHIFT_M := 5.0                  # how far a bow bear moves between two arrows
 const ARCHER_CLOSE_M := 9.0                  # nearer than this he backs off as he moves
 var _shifting: bool = false
+var _snap: bool = false                       # this draw is the hurried one at a target racing past
 var _shift_side: float = 1.0
 var _rng := RandomNumberGenerator.new()
 var _sense_t: float = 0.0
@@ -531,17 +532,22 @@ func _step_combat(delta: float, player: Vector3) -> void:
 		actor.face_yaw(atan2(to_player.x, to_player.z) - PI * 0.5)
 		if _attack_t >= 0.0:
 			_attack_t += delta
-			if _attack_t >= Ep2BearKit.LOOSE_AT and Ep2BearKit.pose_name(actor) == "aim":
+			if _attack_t >= Ep2BearKit.loose_s(actor) and Ep2BearKit.pose_name(actor) == "aim":
 				Ep2BearKit.pose(actor, "shot")
 				arrows -= 1
 				var lead: Vector3 = player + Vector3(0.0, 1.0, 0.0)
 				arrow_loosed.emit(self, Ep2BearKit.arrow_origin(actor), lead)
-			if _attack_t >= Ep2BearKit.LOOSE_AT + Ep2BearKit.SHOT_END:
+			if _attack_t >= Ep2BearKit.loose_s(actor) + (Ep2BearKit.SNAP_END if _snap else Ep2BearKit.SHOT_END):
 				_attack_t = -1.0
 				_cool = float(p.get("reload", 2.2)) + _rng.randf() * 0.8
-				_shift_ground(to_player)
+				if _snap:
+					Ep2BearKit.pose(actor, "idle")             # no time to change ground while the quad goes by
+				else:
+					_shift_ground(to_player)
 		elif _cool <= 0.0 and arrows > 0 and d < float(p.get("range", 45.0)) and may_attack and has_los:
 			_attack_t = 0.0
+			_snap = self.lead.length() > 2.0
+			Ep2BearKit.set_draw(actor, _snap)
 			Ep2BearKit.pose(actor, "aim")                                     # the draw: the visible warning
 		elif arrows <= 0 and d > 2.4:
 			actor.walk_to(player, float(p.get("run", 3.6)))                   # out of arrows: comes at you
