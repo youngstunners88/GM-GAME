@@ -85,20 +85,21 @@ func _town() -> void:
 	var yard: Ep2StableYard = c._stable_yard
 	var drinker := 5
 	yard._drink_horse = drinker
-	yard._drink_left = 5.5
-	yard._play_horse(drinker, "horse_graze", 0.55)
+	yard._drink_left = Ep2StableYard.DRINK_SECONDS
+	for i in 60: yard.step(1.0 / 30.0, yard.horses[drinker].global_position)
+	check("it has its head down in the trough", yard._necks[drinker].weight >= 1.0)
 	c._horse_bought = true
 	c._advance_to(c.Beat.GEARED)
 	c._show_active = false
-	c._player_pos = yard.horses[drinker].global_position + Vector3(1.0, 0.0, 0.0)
+	c._player_pos = yard.horses[drinker].to_global(Vector3(0.0, 0.0, -1.0))
 	var before := int(c.get_meta(WHISTLE, 0))
 	check("he can mount the horse at the trough", c.can_mount_departure() and yard.mount_candidate(c._player_pos) == drinker, str(yard.mount_candidate(c._player_pos)))
 	check("[E] mounts him", c.start_rig("") and c._depart_mounted)
 	check("[E] whistles once", int(c.get_meta(WHISTLE, 0)) == before + 1, "%d whistles" % (int(c.get_meta(WHISTLE, 0)) - before))
 	check("the horse he mounts is the one at the trough", yard.rail_index() == drinker, str(yard.rail_index()))
 	var ap: AnimationPlayer = yard._horse_anims[drinker]
-	check("it stops drinking and lifts its head (no longer grazing)", yard._drink_left <= 0.0 and ap.current_animation != "horse_graze", "%s, drink left %.1f" % [ap.current_animation, yard._drink_left])
+	check("it stops drinking", yard._drink_left <= 0.0, "drink left %.1f" % yard._drink_left)
 	for i in 60:
 		c.step(DT)
-	check("...and it does not go back to drinking under him", ap.current_animation != "horse_graze", ap.current_animation)
+	check("...lifts its head, and does not go back to drinking under him", yard._necks[drinker].weight == 0.0 and ap.current_animation == "horse_stand", "%s, neck %.2f" % [ap.current_animation, yard._necks[drinker].weight])
 	c.queue_free()
