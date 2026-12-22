@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-22 (newest): **BONDS dart board in the saloon, playable** (pushed / deploying; not founder-verified, hard-refresh). The bond artwork hangs on the right wall with a score slate beside it.
+  - **Buy:** the bartender sells three darts for 0.25 ETH, once. He slides the box along the bar. If Lil Blunt is short he says so and takes nothing.
+  - **Play:** press E at the brass line, aim, click to throw, hold aim to steady the arm. A bond is 10, a star 25, the BONDS bullseye 50; the double ring x2, the triple ring x3. The slate keeps the turn, the best score and how many of the 16 bonds he has hit. Playing pays no crypto.
+  - **ETH:** the purse now keeps fractions of an ETH, in the save too.
+  - **Pictures:** `docs/captures/saloon-darts/`. Gate `ep2_saloon_darts_test` (36 checks).
+  - **Not done:** the building renames (Certificates to Bond Market, Auctions to Trading Post, Reserve to Bank) and the third stats tab.
 - 2026-12-22 (newest): **The Sheriff, Mike Dean and Dude talk with their hands** (pushed / deploying; not founder-verified, hard-refresh).
   - **Sheriff:** points across the street to the saloon, to the jailhouse, and to Rich and Utah's Armory when he sends Lil Blunt there. His model's hands were partly attached to his hips, so they could never lift; re-skinned, same model and texture.
   - **Mike Dean:** out of the office after the draw he puts both hands to his head, then prays as before. At the counter he shows each license on the wall as he names it, and points to the stables when he sends Lil Blunt to Dude.
