@@ -181,7 +181,6 @@ func _ready() -> void:
 			wood.step(1.0 / 60.0)
 			if i == 0:
 				print("SURFACE first tick %.2f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
-				await get_tree().physics_frame
 			uninterrupted = uninterrupted and wood._player_pos.z > before
 		check("held forward advances on every forest tick", uninterrupted)
 		check("the lift is retained for backtracking", root.world_routes.rooms.get("mine_lift", {}).get("node") == pl)
