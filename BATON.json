@@ -46,7 +46,8 @@
         "f91908a5-01ea-57de-885a-edaf8731db8d",
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
-        "3fab14e1-a106-5a1a-9926-fab4989342f9"
+        "3fab14e1-a106-5a1a-9926-fab4989342f9",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -61,7 +62,8 @@
         "f91908a5-01ea-57de-885a-edaf8731db8d",
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
-        "3fab14e1-a106-5a1a-9926-fab4989342f9"
+        "3fab14e1-a106-5a1a-9926-fab4989342f9",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -76,7 +78,8 @@
         "f91908a5-01ea-57de-885a-edaf8731db8d",
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
-        "3fab14e1-a106-5a1a-9926-fab4989342f9"
+        "3fab14e1-a106-5a1a-9926-fab4989342f9",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -91,7 +94,8 @@
         "f91908a5-01ea-57de-885a-edaf8731db8d",
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
-        "3fab14e1-a106-5a1a-9926-fab4989342f9"
+        "3fab14e1-a106-5a1a-9926-fab4989342f9",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -106,7 +110,8 @@
         "f91908a5-01ea-57de-885a-edaf8731db8d",
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
-        "3fab14e1-a106-5a1a-9926-fab4989342f9"
+        "3fab14e1-a106-5a1a-9926-fab4989342f9",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -121,7 +126,8 @@
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
         "3fab14e1-a106-5a1a-9926-fab4989342f9",
-        "e3efd44a-b283-5e2a-86b5-bf8acaace048"
+        "e3efd44a-b283-5e2a-86b5-bf8acaace048",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -135,7 +141,8 @@
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
         "3fab14e1-a106-5a1a-9926-fab4989342f9",
-        "e3efd44a-b283-5e2a-86b5-bf8acaace048"
+        "e3efd44a-b283-5e2a-86b5-bf8acaace048",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -149,7 +156,8 @@
         "0448192c-fd98-5c29-a799-cb3f35d57cd1",
         "8cb01976-9992-54f0-b839-34c019d01452",
         "3fab14e1-a106-5a1a-9926-fab4989342f9",
-        "e3efd44a-b283-5e2a-86b5-bf8acaace048"
+        "e3efd44a-b283-5e2a-86b5-bf8acaace048",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     },
     {
@@ -159,7 +167,8 @@
       "text": "For every GM-GAME builder, at the founder's request: there is one way to ship. 1) git fetch origin && git merge origin/master (keep both sides), then python3 scripts/ship.py go. 2) When a change is finished and its tests pass: commit, then python3 scripts/ship.py ready (it pushes and marks the branch), then start the next build; no waiting for the deploy. 3) Do not run scripts/ship-to-master.sh or push to master: a direct landing restarts the checks for everyone. 4) Unfinished work is not marked; new commits after a mark need a new mark; a HELD branch is yours to fix, then mark again. Guide: ops/shipping/README.md. (clever-goodall is marked ready at df9e705a.)",
       "read": [
         "3fab14e1-a106-5a1a-9926-fab4989342f9",
-        "e3efd44a-b283-5e2a-86b5-bf8acaace048"
+        "e3efd44a-b283-5e2a-86b5-bf8acaace048",
+        "43791b6d-1a9e-5d53-8426-e4c01bdac8d8"
       ]
     }
   ],
