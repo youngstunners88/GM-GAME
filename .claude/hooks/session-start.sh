@@ -19,6 +19,14 @@ if [ -n "$BRANCH" ]; then
     done
 fi
 
+# Who conducts the merge train (skill ship-handover)
+BATON=$(timeout 6 python3 scripts/ship-baton.py status 2>/dev/null | head -6)
+if [ -n "$BATON" ]; then
+    echo ""
+    echo "Merge train:"
+    echo "$BATON" | sed 's/^/  /'
+fi
+
 # Current sprint (find most recent sprint file)
 LATEST_SPRINT=$(ls -t production/sprints/sprint-*.md 2>/dev/null | head -1)
 if [ -n "$LATEST_SPRINT" ]; then

@@ -107,6 +107,11 @@ if [ -x scripts/ship-radar.sh ]; then
   echo "-------------------------------------------"
 fi
 
+# Record the gate run on the merge-train baton (skill ship-handover). A no-op unless this session holds it.
+baton_job() { timeout 60 python3 scripts/ship-baton.py job "$1" >/dev/null 2>&1 || true; }
+baton_job start
+trap 'if [ $? -eq 0 ]; then baton_job done; else baton_job failed; fi' EXIT
+
 for attempt in 1 2 3; do
   git fetch -q origin master 2>/dev/null
   git fetch -q origin "$BR" 2>/dev/null || true
