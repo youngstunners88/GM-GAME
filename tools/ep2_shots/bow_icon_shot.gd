@@ -61,6 +61,13 @@ func _ready() -> void:
 	cam.current = true
 	for i in 6:
 		await RenderingServer.frame_post_draw
+	var px: float = cam.size / float(vp.size.y)                        # then fitted to the pixels really drawn
+	var used: Rect2i = vp.get_texture().get_image().get_used_rect()
+	var off: Vector2 = Vector2(used.get_center()) - Vector2(vp.size) * 0.5
+	cam.global_position += (cam.global_basis.x * off.x - cam.global_basis.y * off.y) * px
+	cam.size = maxf(used.size.y, used.size.x * 0.5) * px * 1.03
+	for i in 6:
+		await RenderingServer.frame_post_draw
 	var img: Image = vp.get_texture().get_image()
 	img.resize(640, 320, Image.INTERPOLATE_LANCZOS)
 	img.save_png(out)
