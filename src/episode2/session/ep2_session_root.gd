@@ -290,11 +290,15 @@ func _enter_chamber_chained(segment: int) -> void:
 		if old is LogansLakeChamber: old.return_trail()   # K8: the lent trail goes home before the lake goes anywhere
 		_persist_town()
 		if old.get_parent() == self and not adopt_town:
-			if seamless and old is LakeTrailChamber and c is LogansLakeChamber:
+			var leaving_lift := old is MineLiftChamber and c is WoodsQuadChamber
+			if seamless and (leaving_lift or (old is LakeTrailChamber and c is LogansLakeChamber)):
 				old.hide()
 				if old._hud_layer != null: old._hud_layer.hide()     # its HUD is a canvas layer: hiding the room does not reach it
 				old.process_mode = Node.PROCESS_MODE_DISABLED
-				get_tree().process_frame.connect(_park_next_frame.bind(old), CONNECT_ONE_SHOT)
+				# The lift resolves during physics. process_frame can still fire before
+				# that frame draws, so park the lift on the following physics tick.
+				var park_frame := get_tree().physics_frame if leaving_lift else get_tree().process_frame
+				park_frame.connect(_park_next_frame.bind(old), CONNECT_ONE_SHOT)
 			else:
 				world_routes.park(self,old)
 			# Isolated viewport retains the visited world without leaking its camera, sky or lights.
@@ -568,7 +572,8 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 	var manager: Node = get_node_or_null("/root/GameManager")
 	# The handoff runs this same frame. The save timer armed above writes after
 	# the crossing, rather than putting a synchronous save in the doorway.
-	var lift_crossing: bool = _active is SmeltingFacilityChamber and str(result.get("next_chamber", "")) == "mine_lift"
+	var destination := str(result.get("next_chamber", ""))
+	var lift_crossing := (_active is SmeltingFacilityChamber and destination == "mine_lift") or (_active is MineLiftChamber and destination == "woods_quad")
 	if manager != null and not lift_crossing:
 		manager.save_session()
 	var owner_segment: int = _chamber_segment
