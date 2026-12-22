@@ -1,10 +1,10 @@
 {
   "state": "held",
-  "note": "Conductor by day: ship-train.py watch is running on the laptop. Train = Stockpile, cows/meadow, saloon, Gatling sign, Utah's face, gestures, Hammer ridge/river, ship lanes. The overnight robot starts working once this train is on master. Not aboard: 9370e9b9 (upbeat-galileo, CLAUDE.md wording) and the first conductor's unpushed ROUTING.md commit.",
+  "note": "Train 2 = Stockpile follow-ups, Utah's face, gestures, Hammer ridge/river, ship lanes + robot key + front door, cool-ride. Train 1 landed on master at e27a4a54; its deploy run is 51087966354. The overnight robot starts once train 2 is on master.",
   "holder": "acct-9e9d83",
   "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
-  "seen": 1797950158.418087,
-  "lease_until": 1797960958.418087,
+  "seen": 1797951460.0055544,
+  "lease_until": 1797962260.0055544,
   "train": "claude/utah-face-rebuild-476b39",
   "auto": {
     "held": {},
