@@ -731,6 +731,10 @@ jobs:
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_sharps_no_stray_sight_test.tscn > sharps-stray-sight-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-stray-sight-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; tail -8 sharps-stray-sight-tests.log; exit 1; }
           grep -q 'EP2_SHARPS_NO_STRAY_SIGHT: 8 checks, 0 FAIL' sharps-stray-sight-tests.log || { echo "GATE_MISSING sharps-stray-sight-tests.log: EP2_SHARPS_NO_STRAY_SIGHT: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' sharps-stray-sight-tests.log; then exit 1; fi
+          # The ridge bears come out of the wood: first in the world under cover, the trees shaking over them, no position jumps, bows pointing at him
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_ridge_emerge_test.tscn > ridge-emerge-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-emerge-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-emerge-tests.log | head -20; tail -8 ridge-emerge-tests.log; exit 1; }
+          grep -q 'EP2_RIDGE_EMERGE: 11 checks, 0 FAIL' ridge-emerge-tests.log || { echo "GATE_MISSING ridge-emerge-tests.log: EP2_RIDGE_EMERGE: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-emerge-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-emerge-tests.log; then exit 1; fi
           # H12 FIX THE SHIT 3 (founder 2026-12-12 "the fight at the ridge is to cyclic. It needs to persist throughout"): with a scripted shooter
           # the run still reaches the dock, never more than 8 s of quiet in any 60 s from the launch to the dock, the idle player loses
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_ridge_persists_test.tscn > ridge-persists-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-persists-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|run:' ridge-persists-tests.log | head -20; tail -8 ridge-persists-tests.log; exit 1; }
@@ -951,6 +955,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # The road to the auction as a carriage road: kerbs, lamps, clear ranges, shade trees over the certificate men, their open hand, the certificate shown.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_road_prestige_test.tscn > road-prestige-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc road-prestige-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' road-prestige-tests.log | head -40; tail -12 road-prestige-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' road-prestige-tests.log; then exit 1; fi
+          grep -qF 'EP2_ROAD_PRESTIGE: 40 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
           # FIX THE SHIT 7 M8: the arch guards hold him until the last take finished; music ducked, voices near-field
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
           grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }

@@ -32,7 +32,7 @@ If (3) fails, the answer is "pushed, not live" and the probe's own output is the
   "extras ready" with a local server proved nothing about itch.
 - `butler` needs `~/.local/bin/butler` (15.28.0, sha256 746de1eb...) and a login (`butler login`, run by the founder in a terminal).
   `butler status youngstunners88/smokerealm:html5` shows processing/ready.
-- I cannot run `scripts/ship-to-master.sh` myself (permission classifier). Say so and give the founder the exact command.
+- Shipping is `python3 scripts/ship.py ready`; GitHub lands it. The founder runs nothing.
 - Do not re-ship an unchanged master. Check master first.
 
 For Logan releases, `--logan` also requires the delivered skin (65 bones) and four clips to load. It uses `ep2lakeprobe=1`, a read-only diagnostic behind the access prompt; it does not unlock gameplay or claim a public playthrough.

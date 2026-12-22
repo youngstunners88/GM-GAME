@@ -63,9 +63,11 @@ bash scripts/front-page-lock.sh check; python3 scripts/check-comment-poison.py; 
 Push the train branch. That starts CI on the combined build while the local gates run. In a cloud container do the Godot setup in `ep2-ship-gate-traps` §1 first.
 ```bash
 git push -u origin <train branch>
-bash scripts/ship-to-master.sh        # run in the background; it gates, then fast-forwards master
+bash scripts/ship-to-master.sh --github-actions-is-down        # only then; run in the background; it gates, then fast-forwards master
 ```
 A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
+
+If `ship-to-master.sh` passes every gate and then stops with `! [rejected] ... (non-fast-forward)`, CI's `build: export` commit reached the train branch or master during the gates. Merge both, confirm `git diff --name-only <gated sha> HEAD` lists only `web/game/`, rerun the front-page lock and the security sentinel, then push the branch and fast-forward master. If any other file changed, run the gates again.
 
 ## 5. Something broke: fix it
 First find out whose it is. Run the ONE failing test, not the battery.

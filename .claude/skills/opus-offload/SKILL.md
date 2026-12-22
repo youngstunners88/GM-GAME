@@ -22,7 +22,7 @@ async). The session only writes a brief and reviews the result.
    Each round: the model returns WHOLE files → they are written → your verify command
    runs → on failure, the relevant error lines go back to the model for another round.
 4. Review `git diff`, run the real gates yourself, then commit and
-   `scripts/ship-to-master.sh`. **Nothing is committed by the offload.**
+   `python3 scripts/ship.py ready`. **Nothing is committed by the offload.**
 
 ## Writing a brief that works first time
 
