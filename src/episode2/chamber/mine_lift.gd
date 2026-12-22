@@ -1081,6 +1081,10 @@ func _on_cage_xz(p: Vector3) -> bool:
 	return absf(p.x) < CAGE_HALF - 0.15 and absf(p.z) < CAGE_HALF - 0.15
 
 
+func _foot_surface() -> String:
+	return "wood"
+
+
 func _player_on_cage() -> bool:
 	return _on_cage_xz(_player_pos) and absf(_player_pos.y - _cage_y) < 0.6
 
