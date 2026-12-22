@@ -1165,6 +1165,8 @@ func get_look_yaw() -> float: return _look_yaw
 
 
 func portal_view_wanted() -> Dictionary:
+	if not _world_revisit and _beat == Beat.VERB_TEACH and _lesson != Lesson.DONE:
+		return {}
 	if _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree() or _beat < Beat.VERB_TEACH:
 		return {}
 	var cam: Transform3D = _camera.global_transform
