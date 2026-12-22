@@ -43,4 +43,4 @@ It is read-only. It never merges, pushes or closes anything.
 4. **When the founder or another model says "X isn't shipped":** run the radar, then answer with what it shows: the commit, the deploy time and the branch. That's the `ship-gap-diagnosis` skill's first step too.
 
 ## Related
-`parallel-session-build` (how to split work), `ship-gap-diagnosis` (code on master but not visible in game: pack gates, extras), `always-ship-live` (end-of-turn gate), `ep2-stranded-fix-audit` (founder says "I told you").
+`ship-conductor` (two or more STRANDED branches: ship them together as one train), `parallel-session-build` (how to split work), `ship-gap-diagnosis` (code on master but not visible in game: pack gates, extras), `always-ship-live` (end-of-turn gate), `ep2-stranded-fix-audit` (founder says "I told you").

@@ -53,7 +53,7 @@ When in doubt, start light. If the task grows beyond a single file or you hit an
 
 Never load the full repo. At 100+ source files that burns the context window before any work happens. Read in this order, stopping as soon as you can answer "where am I and what's the next task":
 
-1. `CLAUDE.md` — the root entry file. Identity, routing table, non-negotiables.
+1. `CLAUDE.md` — the root entry file. Identity, non-negotiables; the task routing table is `.claude/ROUTING.md` (search it).
 2. `.claude/context-manifests/default.md` — the always-load set + on-demand table. This is the authoritative routing system. If a manifest path 404s, fix the manifest in the same commit.
 3. The domain manifest if the task matches one: `.claude/context-manifests/shooter.md` (v1.2 Blunt Force) or `.claude/context-manifests/icp.md` (canister layer).
 4. The target track's four files: `00-context.md` → `01-current-state.md` → `02-next-task.md` → `03-decisions.md`. These live in `godot-client/`, `backend/`, `marketing/`, or `docs/`.

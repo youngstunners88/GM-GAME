@@ -67,7 +67,7 @@ const HORSES: Array = [
 	[-4.5, 1418.0, PI, "horse_stand"], [4.5, 1431.0, 0.0, "horse_graze"], [-4.5, 1441.0, PI, "horse_stand"],
 	[-27.0, 1462.5, 2.4, "horse_graze"],
 ]
-const WALK_FROM := Vector3(8.0, 0.0, 1449.0)
+const WALK_FROM := Vector3(8.0, 0.0, 1453.5)                          # past the Grand Hotel porch end (z 1451.2): his whole length stays off the boards
 const WALK_TO := Vector3(8.0, 0.0, 1472.0)
 
 

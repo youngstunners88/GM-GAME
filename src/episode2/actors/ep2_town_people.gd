@@ -77,6 +77,7 @@ const DRINK_VARIANTS := {"SitIdle": "SitDrink", "SitLaugh": "SitDrink", "SitSmok
 const GLASS := "res://src/episode2/assets/whiskey_glass.glb"
 const SHOP_CHANCE := 0.55                # share of errands that become a shop visit when a counter is free
 const PARCEL_SECONDS := 40.0
+const SHOP_GROUND_SLACK := 0.05   # a shop floor sampled a few mm below zero is still the floor
 
 class Person:
 	var external_owner: String = ""
@@ -1691,7 +1692,7 @@ func restore(data: Dictionary, replan_paths: bool = false) -> bool:
 			var l: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry(shop)).affine_inverse() * Vector3(point.x, 0, point.y)
 			var fp: Array = Ep2GoldTown.FOOTPRINT[shop]
 			if absf(l.x) > float(fp[0]) * 0.5 or l.z < -float(fp[1]) or l.z > Ep2GoldTown.PORCH_DEPTH + 1.5: return false
-			if not _number(row.get("height", 0.0), 0, Ep2GoldTown.BALCONY_Y + 0.1 if shop == "Bldg_Saloon" else 0.5): return false
+			if not _number(row.get("height", 0.0), -SHOP_GROUND_SLACK, Ep2GoldTown.BALCONY_Y + 0.1 if shop == "Bldg_Saloon" else 0.5): return false
 			if not row.get("shop_legs") is Array or row["shop_legs"].size() > 3: return false
 			for leg in row["shop_legs"]:
 				if not leg is Array or leg.size() != 3: return false

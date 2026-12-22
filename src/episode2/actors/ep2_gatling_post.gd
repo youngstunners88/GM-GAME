@@ -59,7 +59,6 @@ var _crank: Node3D = null
 var _muzzle: Node3D = null
 var _eye: Node3D = null
 var _eject: Node3D = null
-var _sign_anchor: Node3D = null
 var _plate_tpl: Node3D = null
 var _bale_tpl: Node3D = null
 var _burst_t: float = 0.0
@@ -120,30 +119,11 @@ func build(path: String, look_yaw: float, seed: int = 1874) -> bool:
 	_muzzle = _post.find_child("Gat_Muzzle", true, false) as Node3D
 	_eye = _post.find_child("Gat_Eye", true, false) as Node3D
 	_eject = _post.find_child("Gat_Eject", true, false) as Node3D
-	_sign_anchor = _post.find_child("Gat_Sign", true, false) as Node3D
 	if _yaw_n == null or _pitch_n == null or _muzzle == null or _eye == null:
 		return false
 	_build_fx()
 	_apply_aim()
 	return true
-
-
-## The board's "NOT FOR SALE" lettering, drawn on its back face (the game paints it; the GLB has only the plank). Rotates to read from the porch.
-func hang_sign(text: String) -> void:
-	if _sign_anchor == null:
-		return
-	var l := Label3D.new()
-	l.name = "GatlingSign"
-	l.text = text
-	l.font_size = 64
-	l.pixel_size = 0.0042
-	l.modulate = Color(0.93, 0.86, 0.66)
-	l.outline_size = 10
-	l.outline_modulate = Color(0.30, 0.10, 0.05)
-	l.double_sided = false
-	l.no_depth_test = false
-	l.rotation = Vector3(0.0, PI * 0.5, 0.0)           # faces -x in the model frame, toward the porch
-	_sign_anchor.add_child(l)
 
 
 # --- the yard ------------------------------------------------------------------------------------------------------------
