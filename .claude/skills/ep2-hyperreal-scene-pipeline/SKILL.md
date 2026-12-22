@@ -26,7 +26,7 @@ picture. This skill is the loop that makes the picture the gate. It sits INSIDE 
             python3 tools/ep2_forge/ref_metrics.py <ref.jpg> <capture.png> --state         (numbers)
             node scripts/jev.mjs --state "<that paragraph>" --bool "close=Is the capture's overall look close to the reference?" ...
 7 REVIEW   ONE Astra pass on a board of the 3-4 best captures when the set piece is done (~$0.15)       [section Models]
-8 SHIP     tests + pck gate + STATUS.md + scripts/ship-to-master.sh + live-build-proof
+8 SHIP     tests + pck gate + STATUS.md + python3 scripts/ship.py ready + live-build-proof
 ```
 Claude owns every verdict: a DeepSeek / Astra / Jev answer is a LEAD or a number. Say "matches" only after looking at the board yourself.
 

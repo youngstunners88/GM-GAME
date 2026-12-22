@@ -21,7 +21,7 @@ It reads the shared state and says what this session's job is. It changes nothin
 | The other account has to know something | `ship.py tell "..."`; it sees this at session start and in `go` | below |
 | A branch without a ready mark has to ship, or a train needs repair by hand | Manual steps | skill `ship-conductor` |
 | "It is on master but I do not see it" | Compare master with itch | skills `ship-traffic-control`, `ship-gap-diagnosis` |
-| GitHub Actions is down | `scripts/ship-to-master.sh` | skill `ep2-ship-gate-traps` |
+| GitHub Actions is down, and the user agrees | `scripts/ship-to-master.sh --github-actions-is-down` | skill `ep2-ship-gate-traps` |
 | What happened, and when? | `ship.py log` | below |
 
 ## Roles
