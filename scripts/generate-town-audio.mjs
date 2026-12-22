@@ -65,7 +65,7 @@ if (args.includes('--generate')) {
     // A voice may carry its own model and settings (Inferno keeps the model and delivery of his Episode 2 lines); the rest use the
     // manifest's model and the house settings, so their source hashes - and recordings - are unchanged.
     const model = voice.model_id || config.model_id;
-    const vs = voice.voice_settings || {};
+    const vs = row.voice_settings || voice.voice_settings || {};
     const source = { text: row.text, speaker: row.speaker, voice_id: voice.voice_id, model_id: model };
     if (receipts[row.id]?.source_hash === hash(source)) {
       if (receipts[row.id]?.processing_version === processingVersion && existsSync(`${outFor(row.speaker, row.id)}/${row.id}.ogg`)) continue;

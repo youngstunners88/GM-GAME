@@ -45,8 +45,8 @@ function fetchClient(key) {
       const text = (await r.text()).slice(0, 300);
       last = `ElevenLabs ${r.status} on ${new URL(url).pathname}: ${text}`;
       const spent = r.status === 429 || /quota|credits|character|limit/i.test(text);
-      const elsewhere = /voice_not_found|missing_permissions|payment_required|paid_plan_required/i.test(text);   // that voice, function or paid plan is on another account's key
-      if (!spent && !elsewhere) break;         // a bad key or a bad request: no point trying the other keys
+      const elsewhere = /voice_not_found|missing_permissions|payment_required|paid_plan_required|invalid_api_key/i.test(text);   // that voice, function or paid plan is on another account's key
+      if (!spent && !elsewhere) break;         // a bad request: no point trying the other keys
       console.warn(`ElevenLabs key ${keys.indexOf(k) + 1} of ${keys.length}: ${elsewhere ? 'this voice or function is not on that account' : 'out of characters or rate-limited'}; trying the next`);
     }
     throw new Error(last);

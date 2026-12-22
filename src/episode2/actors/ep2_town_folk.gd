@@ -369,11 +369,26 @@ var _lie_lift: float = NAN
 var _lie_chest := Vector3.ZERO
 var _lie_mesh: MeshInstance3D = null
 var _drop_v: float = 0.0
+var _stand_xf := Transform3D.IDENTITY
 var _bled: bool = false
+
+
+## Stands a fallen man back up where he is (patched up after being shot).
+func revive() -> void:
+	dead = false
+	if model != null and _fall > 0.0:
+		model.transform = _stand_xf
+	_lie = {}
+	_lie_lift = NAN
+	_drop_v = 0.0
+	_fall = 0.0
+	_bled = false
 
 
 func _settle_dead(delta: float) -> void:
 	if _lie.is_empty():
+		if model != null:
+			_stand_xf = model.transform
 		_lay_out()
 	_fall = minf(1.0, _fall + delta * 2.6)
 	var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
