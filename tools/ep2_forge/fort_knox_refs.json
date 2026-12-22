@@ -554,6 +554,73 @@
           "prompt": "The same horse and rider, three-quarter back view, identical outfit, horse and tack."
         }
       ]
+    },
+    {
+      "id": "timber_wolf",
+      "title": "The woods' timber wolf (the flanks of the bear woods)",
+      "constraints": [
+        "a real adult grey wolf, not a dog",
+        "standing square, all four legs separate and visible, tail hanging clear of the hind legs",
+        "mouth closed",
+        "full body in frame"
+      ],
+      "views": [
+        {
+          "name": "side",
+          "kind": "t2i",
+          "lock": "object",
+          "aspect": "4:3",
+          "prompt": "A wild adult male grey timber wolf, wildlife-photograph realism, seen in exact left side profile, facing left, standing square and still with all four legs straight, vertical and clearly separated (near and far legs both visible with gaps between them), head level looking straight ahead, mouth closed, ears erect, bushy tail hanging down behind clear of the hind legs. Lean deep narrow chest, long legs, big paws, thick winter ruff around the neck, coarse grizzled grey, black-tipped and cream guard hairs, dark saddle on the back, tan on the muzzle and legs, amber eyes, a scar across the muzzle. Full body in frame, orthographic telephoto view, no ground."
+        },
+        {
+          "name": "front",
+          "kind": "i2i",
+          "from": "side",
+          "lock": "object",
+          "aspect": "4:3",
+          "prompt": "The SAME wolf in the same square standing pose, now seen exactly from the FRONT at chest height, orthographic telephoto view, symmetrical, head level facing the camera, mouth closed, ears erect, front legs straight and parallel with a gap between them. Full body in frame."
+        },
+        {
+          "name": "back",
+          "kind": "i2i",
+          "from": "side",
+          "lock": "object",
+          "aspect": "4:3",
+          "prompt": "The SAME wolf in the same square standing pose, now seen exactly from BEHIND at hip height, orthographic telephoto view, tail hanging straight down in the middle, hind legs straight and parallel with a gap either side of the tail. Full body in frame."
+        },
+        {
+          "name": "right",
+          "kind": "i2i",
+          "from": "side",
+          "lock": "object",
+          "aspect": "4:3",
+          "prompt": "The SAME wolf in the same square standing pose, now seen in exact RIGHT side profile, facing right, all four legs straight and clearly separated, head level, mouth closed, tail hanging down clear of the hind legs. Full body in frame, orthographic telephoto view."
+        }
+      ]
+    },
+    {
+      "id": "shaft_graffiti",
+      "title": "The two spray-paint pieces on the lift-shaft building (white background: the alpha comes from the ink)",
+      "constraints": [
+        "exact wording",
+        "ink on pure white only"
+      ],
+      "views": [
+        {
+          "name": "always_good",
+          "kind": "t2i",
+          "lock": "none",
+          "aspect": "16:9",
+          "prompt": "Real aerosol spray-paint graffiti handwriting, one line, pure black paint on a perfectly plain pure white background (no wall, no texture, no shadow). It reads exactly: \"28 is always good ∞\" - the last character is a large hand-sprayed infinity symbol. Confident loose street handwriting with one fat cap, soft overspray halo at the stroke edges, a few thin paint drips running down, speckles of paint. Nothing else in the picture, generous margin."
+        },
+        {
+          "name": "cut_noise",
+          "kind": "t2i",
+          "lock": "none",
+          "aspect": "4:3",
+          "prompt": "Real aerosol spray-paint graffiti handwriting, pure black paint on a perfectly plain pure white background (no wall, no texture, no shadow). Four lines, left aligned, reading exactly:\n\"Cut out all the noise.\nImprovise, adapt\n& overcome.\nGrand rising continues.\"\nConfident loose street handwriting with one fat cap, slightly uneven baseline, soft overspray halo at the stroke edges, a few thin paint drips running down, speckles of paint. Nothing else in the picture, generous margin."
+        }
+      ]
     }
   ],
   "style_lock_scene": "Photorealistic cinematic concept still for a first-person western shooter, 'western Modern Warfare' art direction: warm low sun key light with teal-blue shadow fill, thin atmospheric haze, physically based materials (weathered timber, rusted riveted steel, packed dirt, gravel, bark, dust), natural film grain, 35mm lens at human eye height (1.6 m), high dynamic range, sharp detail, believable scale. The named characters in the brief are the only characters. No text, no lettering, no watermark, no logos, no user interface."

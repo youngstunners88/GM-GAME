@@ -1,0 +1,17 @@
+{
+ "request_id": "1a007d06-a98b-4033-a668-e55c9bd166ac",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": "Photorealistic product-style reference for 3D modelling: the single subject centred with generous margin on a seamless plain mid-grey studio backdrop, soft even key light with a gentle rim light, sharp focus, true materials (lacquer, chrome, leather, rubber, rust, scale, steel), no text, no logos, no people, only a soft contact shadow. A wild adult male grey timber wolf, wildlife-photograph realism, seen in exact left side profile, facing left, standing square and still with all four legs straight, vertical and clearly separated (near and far legs both visible with gaps between them), head level looking straight ahead, mouth closed, ears erect, bushy tail hanging down behind clear of the hind legs. Lean deep narrow chest, long legs, big paws, thick winter ruff around the neck, coarse grizzled grey, black-tipped and cream guard hairs, dark saddle on the back, tan on the muzzle and legs, amber eyes, a scar across the muzzle. Full body in frame, orthographic telephoto view, no ground.",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/1a007d06-a98b-4033-a668-e55c9bd166ac_10000288.png",
+ "cost_usd": 0.18,
+ "size": [
+  1600,
+  1200
+ ],
+ "made": "2026-12-22"
+}

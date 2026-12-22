@@ -59,7 +59,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  room.reparent(session)
  entry.viewport.queue_free()
  room.process_mode = Node.PROCESS_MODE_INHERIT
- var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber
+ var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber or (room is WoodsQuadChamber and room.story_open)
  room._world_revisit = not continuing_story
  if room is RiverCoverChamber and previous is LogansLakeChamber:
   mounted=previous.is_riding_horse();horse=previous._horse if mounted else null
@@ -75,6 +75,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  if not continuing_story and room.has_method("release_look"): room.release_look()
  if room is WoodsQuadChamber:
   room._riding=false;room._beat=room.Beat.SNEAK;room.camera_max.z=1760.0
+  if room.story_open: room.resume_story()
  elif room is GoldTownChamber:
   room._depart_mounted=false
   # An unfinished errand belongs to this instance, including its referral and objective.
@@ -244,7 +245,7 @@ func tick(session: Node, delta: float) -> void:
    # the same ground from the south: the trail's when it exists, else the town that has not been left yet
    if rooms.has("lake_trail"):travel(session,"lake_trail",p-GoldTownChamber.DEPART_HORSE)
    else:travel(session,"gold_town",p)
-  elif p.z<6.2:travel(session,"mine_lift",p+MineLiftChamber.SURFACE_OFFSET)
+  elif p.z<6.2 and absf(p.x)<Ep2WoodsRim.HILL_IN_X:travel(session,"mine_lift",p+MineLiftChamber.SURFACE_OFFSET)
  elif id=="mine_lift" and c._world_revisit:
   if c._cage_y<0.1 and p.z<MineLiftChamber.PORTAL_Z:
    travel(session,"smelting_facility",p+Vector3(0,0,30))
