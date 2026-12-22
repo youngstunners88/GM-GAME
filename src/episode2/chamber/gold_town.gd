@@ -190,6 +190,12 @@ var _rich_joint: Ep2RichJoint = null
 var _bartender: Ep2TownFolk = null
 var _opp: Ep2TownFolk = null
 var _revolver: Node3D = null
+var _darts: Ep2SaloonDarts = null                     # the BONDS dart board on the saloon's right wall
+var _darts_box: Node3D = null                         # his new darts, on their way along the bar to him
+var _darts_prompt: String = ""
+var _darts_view_k: float = 0.0                        # 0 = his own view, 1 = the throwing view
+var _darts_view: Transform3D = Transform3D()
+var _darts_fov: float = 40.0
 var _barman: Ep2BarmanArms = null                     # B7: the bartender's wipe / lean / pour / slide
 var _opp_hand: BoneAttachment3D = null                # B7: the stranger's gun hand (RightHand); the Borchardt rides it from the grip on
 var _opp_hold: Transform3D = Transform3D()
@@ -422,6 +428,9 @@ func _step_town() -> void:
 	_town_col = Ep2GoldTown.build(_visuals, true)
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	_darts = Ep2SaloonDarts.build(_visuals)
+	_darts.sfx = _town_sfx
+	_darts.landed.connect(_on_dart_landed)
 	if _hotel != null:
 		_hotel.start_people()                          # made one a frame by _tick_hotel
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
@@ -875,16 +884,27 @@ func look(relative: Vector2) -> void:
 		# on the rungs he faces the ladder (the climb turns him); the mouse still tilts his head up the ladder or down at the street
 		_look_pitch = clampf(_look_pitch - relative.y * LOOK_SENSITIVITY, FPS_PITCH_MIN, FPS_PITCH_MAX)
 		return
+	if _at_darts():
+		if has_player_control():
+			_darts.aim_by(relative, LOOK_SENSITIVITY * 0.4)
+		return
 	super(relative)
 
 func _move_player(delta: float) -> void:
 	if _mounted or _depart_mounted or _climbing():
 		_moving = false
 		return
+	if _at_darts():
+		var at: Vector3 = _darts.stand_at()
+		_player_pos = Vector3(at.x, _player_pos.y, at.z)
+		_moving = _darts.walking()
+		if _move_input.length() > 0.5 and _darts.phase == Ep2SaloonDarts.Phase.AIM:
+			_darts.leave()                                 # walking off ends the game
+		return
 	super(delta)
 
 func _can_jump() -> bool:
-	return not _mounted and not _climbing()
+	return not _mounted and not _climbing() and not _at_darts()
 
 func _on_foot() -> bool:
 	return not _mounted and not _depart_mounted and not _climbing()
@@ -895,10 +915,13 @@ func _foot_surface() -> String:
 func set_aim(on: bool) -> void:
 	if _mounted or (on and _climbing()):
 		return
+	if _at_darts():
+		_darts.hold_steady(on)
+		return
 	super(on)
 
 func reload() -> bool:
-	if _climbing():
+	if _climbing() or _at_darts():
 		return false
 	if _mounted:
 		if _hud != null:
@@ -907,7 +930,7 @@ func reload() -> bool:
 	return super()
 
 func select_weapon(id: String) -> bool:
-	if _mounted or _climbing():
+	if _mounted or _climbing() or _at_darts():
 		return false
 	return super(id)
 
@@ -925,6 +948,7 @@ func _fps_camera(delta: float) -> void:
 		_gatling.set_sight_ray(_camera.global_position, -_camera.global_transform.basis.z)
 		return
 	super(delta)
+	_darts_camera(delta)
 
 ## One round left the Colt. Utah's demonstration has no camera kick; only the mounted player feels it.
 func _on_gatling_round() -> void:
@@ -937,7 +961,7 @@ func _on_gatling_trace(origin: Vector3, direction: Vector3, hit: Dictionary) -> 
 
 func _set_eye_view(on: bool) -> void:
 	super(on)
-	if (_mounted or _climbing() or (_beat == Beat.DRAW and not _player_drawn)) and _vm != null:
+	if (_mounted or _climbing() or _at_darts() or (_beat == Beat.DRAW and not _player_drawn)) and _vm != null:
 		_vm.set_shown(false)                                 # the Winchester stays out of the picture while his hands are on the crank
 
 func _tick_viewmodel(delta: float) -> void:
@@ -945,6 +969,10 @@ func _tick_viewmodel(delta: float) -> void:
 	if _mounted and _gatling != null and _hud != null:
 		_hud.set_ammo(_gatling.rounds, 0, Ep2GatlingPost.DRUM)
 		_hud.spread_deg = 1.4
+	if _at_darts() and _hud != null:
+		_hud.spread_deg = lerpf(1.6, 0.3, _darts.steady)
+		_hud.ads = 0.0
+		_hud.on_target = false
 
 func start_rig(_payment: String = "") -> bool:
 	if can_mount_departure():
@@ -963,6 +991,8 @@ func start_rig(_payment: String = "") -> bool:
 		return true
 	if _can_loot():
 		_loot()
+		return true
+	if _darts_try():
 		return true
 	if _ladder_try():
 		return true
@@ -2584,6 +2614,7 @@ func _sheriff_look_at_player() -> void:
 
 func _tick(delta: float) -> void:
 	_tick_ladder(delta)
+	_tick_darts(delta)
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
 	_tick_hotel(delta, indoors_or_script)
 	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
@@ -2984,6 +3015,8 @@ func draw_weapon() -> bool:
 func shoot() -> bool:
 	if _climbing():
 		return false                                   # both hands are on the rungs (no shot, reload or swap until he is off the ladder)
+	if _at_darts():
+		return has_player_control() and _darts.throw_dart()
 	if _beat == Beat.DRAW and _draw_state == "go" and not _player_drawn:
 		if not TouchUi.is_touch():
 			return false
@@ -3374,7 +3407,7 @@ func coins_spent() -> int: return _spent
 ## The personal armory's key stays out of the trade: while Rich has the counter up, the loadout
 ## selector (and the trade's own E) must not fight over the same key.
 func toggle_armory() -> void:
-	if _shop_open or _mounted or not _running or _resolved or _show_blocks_control:
+	if _shop_open or _mounted or _at_darts() or not _running or _resolved or _show_blocks_control:
 		return
 	super()
 func armory_open() -> bool:
@@ -3529,7 +3562,10 @@ func _on_balcony() -> bool:
 
 ## Not while a story beat has him (the draw, a show, a held line, the shop or the trade, the crank, the law): then [E] means that.
 func _ladder_allowed() -> bool:
-	if _ladder == null or not has_player_control() or _show_active or _hold > 0.0 or _shop_open or _mounted or _depart_mounted:
+	return _ladder != null and not _at_darts() and _free_to_act()
+
+func _free_to_act() -> bool:
+	if not has_player_control() or _show_active or _hold > 0.0 or _shop_open or _mounted or _depart_mounted:
 		return false
 	if _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]:
 		return false
@@ -3546,6 +3582,148 @@ func _ladder_try() -> bool:
 		set_aim(false)                                 # no sights up on a ladder
 		return true
 	return false
+
+# --- the BONDS dart board in the saloon -----------------------------------------------------------------------------------------------
+
+func _at_darts() -> bool:
+	return _darts != null and _darts.active()
+
+## He may buy at the bar when the barman is free and no whiskey is owed there.
+func _can_buy_darts() -> bool:
+	return _darts != null and _darts.is_ready() and not GameManager.darts_owned and _free_to_act() and not _at_darts() \
+		and not _beat in [Beat.TO_BAR, Beat.DRINKS] and _bartender != null and not _bartender.dead \
+		and (_barman == null or not _barman.is_serving()) \
+		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT)) < DARTS_BUY_R
+
+const DARTS_BUY_R := 1.7
+const DARTS_TAKE_R := 2.6
+const DARTS_BAR_AT := Vector3(-0.35, BAR_TOP_Y, -8.72)   # where the box of darts stops on the bar
+
+func _darts_try() -> bool:
+	if _at_darts():
+		_darts.leave()
+		return true
+	if _can_buy_darts():
+		_buy_darts()
+		return true
+	return _can_play_darts() and _darts.step_up(_player_pos) and _start_darts()
+
+func _can_play_darts() -> bool:
+	return GameManager.darts_owned and _darts_box == null and _darts != null and _free_to_act() and _darts.in_reach(_player_pos) \
+		and _player_pos.y <= _ground_y + 0.05
+
+func _start_darts() -> bool:
+	if _vm != null:
+		_vm.set_aim(false)
+	_moving = false
+	if _hud != null:
+		_hud.toast("", 0.0)
+	return true
+
+func _buy_darts() -> void:
+	if not GameManager.buy_darts(Ep2SaloonDarts.PRICE_ETH):
+		_begin_carry_line("town_darts_short")
+		if _hud != null:
+			_hud.toast("DARTS ARE %s ETH - YOU HAVE %s ETH" % [str(Ep2SaloonDarts.PRICE_ETH), str(GameManager.purse_eth_balance())], 2.6)
+		return
+	GameManager.save_session()
+	_town_sfx("coin_land")
+	_begin_carry_line("town_darts_sold")
+	_darts_box = Ep2SaloonDarts.box_model()
+	_darts_box.name = "BoxOfDarts"
+	_visuals.add_child(_darts_box)
+	var at: Vector3 = Ep2GoldTown.local_to_world("Bldg_Saloon", DARTS_BAR_AT)
+	if _barman != null:
+		_barman.hand_over(_darts_box, at)
+	else:
+		_darts_box.position = at
+
+## His box of darts is picked up once it has stopped in front of him.
+func _tick_darts_box() -> void:
+	if _darts_box == null or (_barman != null and _barman.is_serving()) \
+			or _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT)) > DARTS_TAKE_R:
+		return
+	_darts_box.queue_free()
+	_darts_box = null
+	_town_sfx("dart_pull")
+	if _hud != null:
+		_hud.toast("THREE DARTS - THE BONDS BOARD IS ON THE RIGHT WALL", 3.0)
+
+func _darts_prompt_text() -> String:
+	var text: String = ""
+	if _at_darts():
+		text = "Put the darts down" if _darts.phase == Ep2SaloonDarts.Phase.AIM else ""
+	elif _can_buy_darts():
+		text = "Buy darts - %s ETH" % str(Ep2SaloonDarts.PRICE_ETH)
+	elif _can_play_darts():
+		text = "Throw darts"
+	elif _darts != null and not GameManager.darts_owned and _free_to_act() and _darts.in_reach(_player_pos):
+		if _hud != null and TouchUi.keys_shown():
+			return "The barman sells darts"
+	return text + (" [E]" if text != "" and TouchUi.keys_shown() else "")
+
+func _tick_darts(delta: float) -> void:
+	if _darts == null:
+		return
+	if _at_darts() and (not has_player_control() or (_law != null and (_law.cell_locked() or _law.retaliation.active)) or _beat == Beat.DRAW):
+		_darts.abort()
+	var was: bool = _at_darts()
+	_darts.step(delta, _camera)
+	if was and not _at_darts():
+		GameManager.save_session()
+	_tick_darts_box()
+	if _hud == null:
+		return
+	_hud.clear_view = _at_darts()
+	if _at_darts():
+		_hud.show_ammo = false
+	elif not _hud.show_ammo and _darts_view_k > 0.0:
+		_hud.show_ammo = true
+	var text: String = _darts_prompt_text()
+	if text != "" or _darts_prompt != "":
+		_hud.set_search_prompt(text)
+	_darts_prompt = text
+
+## The throwing view: eased into from wherever he was looking, and back out to his own view facing the board.
+func _darts_camera(delta: float) -> void:
+	if _at_darts():
+		var eye := Vector3(_player_pos.x, _player_pos.y + eye_height, _player_pos.z)
+		if _darts.walking():
+			eye.y += sin(_walk_phase) * 0.012
+		_walk_phase += delta * (7.0 if _darts.walking() else 0.0)
+		_darts_view = _darts.view_xform(eye)
+		var size: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
+		_darts_fov = _darts.fov_now(size.x / maxf(size.y, 1.0))
+		_darts_view_k = maxf(_darts_view_k, _darts.view_k()) if _darts.phase == Ep2SaloonDarts.Phase.STEP_UP else 1.0
+		if _darts_view_k >= 1.0:
+			var d: Vector3 = -_darts_view.basis.z
+			_look_yaw = atan2(d.x, d.z)
+			_player_yaw = _look_yaw
+			_look_pitch = clampf(asin(clampf(d.y, -1.0, 1.0)), FPS_PITCH_MIN, FPS_PITCH_MAX)
+	elif _darts_view_k > 0.0:
+		_darts_view_k = maxf(0.0, _darts_view_k - delta / 0.35)
+	if _darts_view_k <= 0.0:
+		return
+	var k: float = smoothstep(0.0, 1.0, _darts_view_k) if not _at_darts() else _darts_view_k
+	if _at_darts():
+		_camera.transform = Transform3D(Basis(_camera.basis.get_rotation_quaternion().slerp(_darts_view.basis.get_rotation_quaternion(), k)), _darts_view.origin)
+	_camera.fov = lerpf(_camera.fov, _darts_fov, k)
+
+func _on_dart_landed(hit: Dictionary) -> void:
+	if _hud != null:
+		_hud.toast(Ep2SaloonDarts.call_out(hit), 1.6, Ep2FpsHud.Token.NONE, true)
+	if hit["new_bond"] and GameManager.darts_bonds.size() == Ep2SaloonDarts.BOND_COUNT:
+		_town_sfx("crowd_cheer")
+		if _hud != null:
+			_hud.toast("EVERY BOND ON THE BOARD!", 3.4, Ep2FpsHud.Token.NONE, true)
+	elif hit["kind"] == "bull" and _hold <= 0.0 and _free_to_act() and not _bartender.dead:
+		_begin_carry_line("town_darts_bull")
+
+func get_darts() -> Ep2SaloonDarts:
+	return _darts
+
+func get_darts_box() -> Node3D:
+	return _darts_box
 
 ## Every frame: drive a climb (his feet on the rungs, his eye with them, facing the ladder), keep him on the balcony's boards while
 ## he is up there, and offer "Climb [E]" / "Climb down [E]" in reach.
