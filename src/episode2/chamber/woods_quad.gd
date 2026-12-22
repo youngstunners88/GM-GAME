@@ -168,6 +168,17 @@ var _stable_yard: Ep2StableYard = null
 var _stable_prompt_shown: bool = false
 signal stable_voice_requested(line_id: String, voice_id: String)
 signal stable_captioned(who: String, text: String)
+## The cliff or the wolves ended the attempt on foot: he starts again at the bottom of the mine elevator.
+signal lift_restart_requested
+var rim: Ep2WoodsRim = null
+var wolves: Ep2WolfPack = null
+const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
+const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
+const CLIFF_YELL_Y := -2.0
+const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
+var story_open: bool = false                        # the walk is under way: coming back up the elevator goes on with it
+var _restart_at_lift: bool = false
+var _falling: bool = false
 var _exit_kit: Node3D = null                          # the mine-lift walkway kit, for the mine exit + bridge
 var light_grade: String = "golden"
 var _ground_mat: StandardMaterial3D = null
@@ -303,7 +314,7 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
-	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
+	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_rim, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
 	if not world_backdrop:
 		_town_col = {}
 		steps.append_array(Ep2GoldTown.build_steps(_visuals, true, true, _town_col))
@@ -369,7 +380,7 @@ func _step_light_mats() -> void:
 		_plain(Color(0.27, 0.42, 0.12), 0.95)]
 
 
-func _step_ground(z_start: float = -30.0) -> void:
+func _step_ground(z_start: float = Ep2WoodsRim.FLOOR_Z) -> void:
 	# the forest floor: moss, needles and twigs (Muapi seamless still), world-tiled every 3.5 m - now under a 1 km wood
 	_ground_mat = _tex(FLOOR_TEX, Color(0.82, 0.84, 0.76), 0.28) if ResourceLoader.exists(FLOOR_TEX) else _tex(GRAVEL_TEX, Color(0.38, 0.42, 0.25), 0.35)
 	_ground_mat.uv1_world_triplanar = true
@@ -582,7 +593,7 @@ func _forest_blocked(p: Vector2, margin: float, trees: bool = true, segs: Array 
 		return true
 	if p.distance_to(Vector2(QUAD_POS.x, QUAD_POS.z)) < 6.0 or p.y > FOREST_END_Z:
 		return true
-	if absf(p.x) < HILL_HALF_X and p.y < HILL_FACE_Z and p.y > -14.0:
+	if absf(p.x) < HILL_HALF_X + 0.8 and p.y < HILL_FACE_Z and (trees or p.y > -12.8):      # no trunk stands before the painted walls
 		return true
 	if trees:
 		if absf(p.x) < 7.0 and p.y < 8.0 and p.y > -14.0:
@@ -913,7 +924,7 @@ func _build_mine_hut() -> void:
 	var timber: StandardMaterial3D = _tex(TIMBER_TEX, Color(0.56, 0.42, 0.30), 0.6)
 	_box(Vector3(14.0, 7.0, 6.0), Vector3(0.0, 3.5, -9.0), rock)
 	for sx in [-1.0, 1.0]:
-		_box(Vector3(7.0, 6.0, 8.6), Vector3(sx * 5.6, 3.0, -1.7), rock)          # the hillside either side of the adit
+		_box(Vector3(6.0, 5.4, 7.6), Vector3(sx * 5.1, 2.7, -1.9), rock)          # the hillside either side of the adit
 	_box(Vector3(4.6, 3.0, 8.6), Vector3(0.0, 4.9, -1.7), rock)                    # over the adit roof
 	if _kit_part("Deck2m") == null:
 		_box(Vector3(3.4, 3.6, 0.5), Vector3(0.0, 1.8, -5.9), timber)
@@ -937,6 +948,15 @@ func _build_mine_hut() -> void:
 	for zi in 11:
 		for sx in [-1.0, 1.0]:
 			_add_tree(Vector2(sx * 2.25, -4.0 + float(zi) * 0.8), 0.55, 3.5)
+
+
+func _build_rim() -> void:
+	rim = Ep2WoodsRim.new()
+	_visuals.add_child(rim)
+	rim.build(self)
+	wolves = Ep2WolfPack.new()
+	_visuals.add_child(wolves)
+	wolves.setup(self)
 
 
 func _build_exit_bridge() -> void:
@@ -1717,12 +1737,17 @@ func _tick(delta: float) -> void:
 			_hud.set_search_prompt("Search %s [E]" % body.display_name() if body != null else "")
 		_stable_prompt_shown = dude_prompt
 	if _failing:
+		if wolves != null:
+			wolves.tick(delta)                     # the pack does not freeze over him while the screen goes down
 		_tick_fail(delta)
 		return
 	_tick_glide(delta)
 	_tick_bull_swing(delta)
 	_tick_cover(delta)
 	_tick_bears(delta)
+	if rim != null:
+		rim.tick(delta)
+		wolves.tick(delta)
 	_tick_arrows(delta)
 	_tick_player_arrows(delta)
 	_tick_footsteps(delta)
@@ -2476,8 +2501,21 @@ func _update_vertical(delta: float) -> void:
 	if _riding or not _glide.is_empty():
 		return
 	if _player_pos.z < FOREST_END_Z + 30.0:
-		_ground_y = _obstacles.ground_at(_player_pos)     # on a rock or a log he jumped onto; the forest floor (0) everywhere else
+		_ground_y = -200.0 if Ep2WoodsRim.over_edge(_player_pos) else _obstacles.ground_at(_player_pos)     # on a rock or a log he jumped onto; the forest floor (0) everywhere else
 	super._update_vertical(delta)
+	if _ground_y < -100.0:
+		_tick_cliff_fall(delta)
+
+
+## Off the cliff: he drops clear of the face, yells, and the attempt ends before the valley floor.
+func _tick_cliff_fall(delta: float) -> void:
+	_player_pos.z = minf(_player_pos.z - 1.6 * delta, Ep2WoodsRim.resolve(_player_pos).z)
+	if _player_pos.y < CLIFF_YELL_Y and not _falling:
+		_falling = true
+		_sfx3d("fall_yell", _player_pos + Vector3(0.0, 1.4, 0.0), 4.0, 1.0, 60.0)
+	if _player_pos.y < Ep2WoodsRim.LETHAL_Y and not _failing:
+		_restart_at_lift = true
+		_fail("cliff")
 
 
 func _can_jump() -> bool:
@@ -2500,7 +2538,7 @@ func _is_calm() -> bool:
 	for b: Ep2BearBrain in _bears:
 		if b.is_alert():
 			return false
-	return true
+	return wolves == null or not wolves.is_hunting()
 
 
 func _can_be_shoved() -> bool:
@@ -2508,7 +2546,7 @@ func _can_be_shoved() -> bool:
 
 
 func has_player_control() -> bool:
-	return _running and not _resolved and not _show_blocks_control and _beat != Beat.DONE and not _failing and not armory_open()
+	return _running and not _resolved and not _show_blocks_control and _beat != Beat.DONE and not _failing and not _falling and not armory_open()
 
 
 ## The woods have no spyglass any more (the ride ends in town): the rifle never drops to low ready here.
@@ -2564,6 +2602,9 @@ func _on_player_shot() -> void:
 			_noise(_player_pos, SHOT_HEARING, "shot")
 			return
 		_wildlife.scare(eye + dir * 20.0)
+	if wolves != null and wolves.shoot(eye, dir, 170.0, bear_t):
+		_noise(_player_pos, SHOT_HEARING, "shot")
+		return
 	var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 	if hit != null:
 		var was_alive: bool = not hit.is_dead()
@@ -2601,6 +2642,9 @@ func _on_pickaxe_hit() -> void:
 		if hit_info.get("bear", null) != null:
 			dir = probe
 			break
+		if wolves != null and wolves.shoot(eye, probe, shot_reach(170.0), INF):
+			_noise(_player_pos, 8.0, "bow")
+			return
 	var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 	if hit == null:
 		_mark_floor(eye, dir, shot_reach(170.0))     # a swing at the ground gouges it
@@ -2633,7 +2677,7 @@ func _bear_on_ray(eye: Vector3, dir: Vector3, max_distance: float = 170.0) -> Ep
 
 ## The same ray test, with the near-side capsule contact and its outward normal for the wound.
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
-	return _bear_hit_on_ray(eye, dir, 170.0, false).get("bear", null) != null
+	return _bear_hit_on_ray(eye, dir, 170.0, false).get("bear", null) != null or (wolves != null and wolves.wolf_on_ray(eye, dir, 170.0))
 
 
 func _bear_hit_on_ray(eye: Vector3, dir: Vector3, max_distance: float = 170.0, include_dead: bool = false) -> Dictionary:
@@ -2835,7 +2879,8 @@ func _tick_player_arrows(delta: float) -> void:
 		var travel: Vector3 = velocity * delta
 		var hit_info: Dictionary = _bear_hit_on_ray(before, travel.normalized(), travel.length())
 		var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
-		var stopped: bool = hit != null or _ray_tree_blocked(before, travel.normalized(), travel.length(), 0.0, 0.0)
+		var wolf_hit: bool = hit == null and wolves != null and wolves.shoot(before, travel.normalized(), travel.length(), INF)
+		var stopped: bool = hit != null or wolf_hit or _ray_tree_blocked(before, travel.normalized(), travel.length(), 0.0, 0.0)
 		if hit != null:
 			var was_alive: bool = not hit.is_dead()
 			var wound: Vector3 = hit_info["point"]
@@ -2930,6 +2975,13 @@ func _hurt(cause: String, from: Vector3 = Vector3.INF) -> void:
 		_begin_carry_line("vo_bull_road_hurt")
 
 
+## A wolf's jaws met him. If it is his last heart, he starts again at the elevator's bottom.
+func wolf_bite(from: Vector3) -> void:
+	_restart_at_lift = _health <= 1
+	_hurt("bite", from)
+	_restart_at_lift = _failing
+
+
 func get_health() -> int:
 	return _health
 
@@ -2961,13 +3013,64 @@ func _fail(cause: String) -> void:
 		_vm.set_aim(false)
 	_fade(1.0, 0.55)
 	if _hud:
-		_hud.toast("MAULED!" if cause == "claw" else "STRUCK BY AN ARROW!", 1.8)
+		_hud.toast(str({"claw": "MAULED!", "bite": "THE WOLVES GOT YOU!", "cliff": "OVER THE EDGE!"}.get(cause, "STRUCK BY AN ARROW!")), 1.8)
 
 
 func _tick_fail(delta: float) -> void:
 	_fail_t += delta
 	if _fail_t >= 0.9:
+		if _restart_at_lift:
+			_retry_from_lift()
+		else:
+			_retry_from_surface()
+
+
+## The cliff and the wolves cost him the whole way back: the elevator's bottom when a lift can be reached, else the mine exit.
+func _retry_from_lift() -> void:
+	_restart_at_lift = false
+	var by_session: bool = not lift_restart_requested.get_connections().is_empty() and not _mounted_transport
+	if _world_revisit:
+		_retry_light()
+	else:
+		story_open = by_session
 		_retry_from_surface()
+	if by_session:
+		lift_restart_requested.emit()
+
+
+## A visit after the story: he is whole again at the mine exit; what he did in the wood stays done.
+func _retry_light() -> void:
+	_attempt += 1
+	clear_attempt_fx()
+	hit_reaction.reset()
+	wolves.reset()
+	_falling = false
+	_failing = false
+	_player_pos = SPAWN + Vector3(0.0, 0.0, 5.0)
+	_prev_player = _player_pos
+	_player_vel = Vector3.ZERO
+	_ground_y = 0.0
+	_vel_y = 0.0
+	_health = HEALTH_MAX
+	_invuln = 1.5
+	_fade(0.0, 0.8)
+	if _hud:
+		_hud.toast("BACK AT THE MINE EXIT", 2.0)
+
+
+## Up the elevator again after a restart: Inferno is waiting on the boards and the walk goes on from him.
+func resume_story() -> void:
+	story_open = false
+	_bull.show()
+	_bull.position = BULL_RESUME
+	_bull.facing = 0.0
+	_bull.rotation.y = 0.0
+	_prev_player = _player_pos
+	_invuln = 1.5
+	_retry_line_pending = true
+	_advance_to(Beat.SNEAK)
+	while _sneak_i < SNEAK_TRAIL.size() - 1 and _trail_s(SNEAK_TRAIL[_sneak_i]) <= _trail_s(Vector2(BULL_RESUME.x, BULL_RESUME.z)) + 0.1:
+		_sneak_i += 1
 
 
 ## CHECKPOINT hideout_surface_exit (design/ep2/LIVING_WOODS_CONTRACT.md): everything of this attempt rolls back together - bears
@@ -3062,10 +3165,16 @@ func _retry_from_surface() -> void:
 		_show.running = false
 	release_look()
 	_failing = false
-	_retry_line_pending = true
-	_advance_to(Beat.SNEAK)
+	_falling = false
+	if wolves != null:
+		wolves.reset()
+	_retry_line_pending = not story_open             # coming back by the elevator he hears it at the top (resume_story)
+	if story_open:
+		_beat = Beat.SNEAK
+	else:
+		_advance_to(Beat.SNEAK)
 	_fade(0.0, 0.8)
-	if _hud:
+	if _hud and not story_open:
 		_hud.toast("BACK AT THE MINE EXIT", 2.0)
 
 
@@ -3084,7 +3193,12 @@ func _collide(p: Vector3) -> Vector3:
 		var ranch: Vector2 = Ep2GoldTown.collide(Vector2(q.x, q.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
 		return Vector3(clampf(ranch.x, -40.0, 40.0), p.y, clampf(ranch.y, -5.0 if _world_revisit else FOREST_END_Z, 1760.0 if _world_revisit else Ep2GoldTown.TOWN_Z - 30.0))
 	q.x = clampf(q.x, -110.0, 110.0)
-	q.z = clampf(q.z, -5.0, 1760.0 if _world_revisit else QUAD_POS.z + 40.0)
+	q.z = clampf(q.z, -80.0, 1760.0 if _world_revisit else QUAD_POS.z + 40.0)
+	if _player_pos.y < -0.4:
+		return Ep2WoodsRim.resolve(Vector3(q.x, _player_pos.y, q.z))
+	if _mounted_transport:
+		q.z = maxf(q.z, Ep2WoodsRim.edge_z(q.x) + 2.5)      # a horse does not walk off a cliff
+	q = Ep2WoodsRim.resolve(Vector3(q.x, 0.0, q.z), BODY_R_WALL)
 	for t in _trees_near(Vector2(q.x, q.z), 1):
 		var tp: Vector2 = t[0]
 		var d := Vector2(q.x - tp.x, q.z - tp.y)
@@ -3481,6 +3595,10 @@ func _sound(id: String) -> AudioStream:
 		if ResourceLoader.exists(path):
 			st = load(path)
 			break
+	if st == null and Ep2Extras.has(WOLF_AUDIO % id):
+		st = load(WOLF_AUDIO % id)
+	if st == null and Ep2WolfPack.SOUNDS.has(id):
+		return null                                   # streamed pack still on its way: asked again next time
 	_sounds[id] = st
 	return st
 

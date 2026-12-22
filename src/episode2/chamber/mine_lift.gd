@@ -973,6 +973,7 @@ func _tick(delta: float) -> void:
 		_gate_in_k=1.0
 		if _gate: _gate.position.x=2.3
 		if _gate_in: _gate_in.position.y=4.2
+		_surface_light()
 		return
 	if _mouth_open and _running and _player_pos.z > CAVE_Z0 + 1.6 and (_bull == null or _bull.position.z > CAVE_Z0 + 1.6):
 		_set_mouth_open(false)          # both are in: the tunnel behind them is the dark tunnel again (never close it on Inferno)
@@ -1093,6 +1094,8 @@ func _player_on_cage() -> bool:
 
 func _collide(p: Vector3) -> Vector3:
 	var q := _cage_bars(_player_pos, p)
+	if _world_revisit:
+		return _collide_revisit(q)
 	if _beat >= Beat.LEVER and _beat < Beat.SURFACE:
 		# on the rising cage: the railings (the surface side is the gate, shut until the top)
 		q.x = clampf(q.x, -(CAGE_HALF - 0.45), CAGE_HALF - 0.45)      # keep the eye off the cage's plank panels and bars
@@ -1114,6 +1117,56 @@ func _collide(p: Vector3) -> Vector3:
 		q.x = clampf(q.x, -(SHAFT_HALF - 0.5), SHAFT_HALF - 0.5)
 		q.z = clampf(q.z, -SHAFT_HALF - 5.0, SHAFT_HALF - 0.6)
 	return q
+
+
+## A visit after the ride: the limits follow the height he is at, because the cage goes both ways.
+func _collide_revisit(q: Vector3) -> Vector3:
+	var lim: float = CAGE_HALF - 0.45
+	if _player_on_cage() and _cage_y > 0.3 and _cage_y < TOP_Y - 0.3:
+		return Vector3(clampf(q.x, -lim, lim), q.y, clampf(q.z, -lim, lim))
+	if _player_pos.y > TOP_Y * 0.5:
+		q.x = clampf(q.x, -1.2, 1.2) if q.z > CAGE_HALF else clampf(q.x, -(CAGE_HALF - 0.3), CAGE_HALF - 0.3)
+		q.z = clampf(q.z, -(CAGE_HALF - 0.3), 14.0)
+		return q
+	if q.z < -SHAFT_HALF:
+		q.x = clampf(q.x, -1.2, 1.2)
+		q.z = maxf(q.z, MOUTH_MIN_Z if _mouth_open else CAVE_Z0 + 0.6)
+	else:
+		q.x = clampf(q.x, -(SHAFT_HALF - 0.5), SHAFT_HALF - 0.5)
+		q.z = clampf(q.z, -SHAFT_HALF - 5.0, SHAFT_HALF - 0.6)
+	return q
+
+
+## The attempt in the wood failed: he starts again on the walkway with the cage down, and Inferno waits outside at the top.
+func restart_at_bottom(bull_waits: bool) -> void:
+	_cage_y = 0.0
+	_return_down = false
+	_player_pos = START_POS
+	_ground_y = 0.0
+	_vel_y = 0.0
+	_look_yaw = 0.0
+	_look_pitch = 0.0
+	_player_yaw = 0.0
+	eye_height = FPS_EYE_HEIGHT
+	hit_reaction.reset()
+	if _cage != null:
+		_cage.position.y = 0.0
+	if _bull != null:
+		_bull.visible = bull_waits
+		if bull_waits:
+			_bull_on_cage = false
+			_bull.stop()
+			_bull.position = WoodsQuadChamber.BULL_RESUME + SURFACE_OFFSET
+			_bull.facing = PI
+			_bull.rotation.y = PI
+	_surface_light()
+	if _hud != null:
+		_hud.objective = "Ride the elevator back up to the woods."
+		_hud.fade = 1.0
+		_hud.fade_to(0.0, 0.9)
+		_hud.toast("BACK AT THE BOTTOM OF THE ELEVATOR", 2.2)
+	_update_camera(0.0)
+	_sync_visuals()
 
 
 const BULL_KEEP_OFF := 0.75      ## his body (0.45) + Lil Blunt's (0.3), centre to centre on the ground
