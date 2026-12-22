@@ -473,6 +473,9 @@ jobs:
           # both hands each on the bars (palm within 2 cm), one pace, THEN the lines facing Lil Blunt, no bone jump past the F4 ceilings.
           timeout 900 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_day88_dock_test.tscn 2>&1 | tee day88-dock-tests.log
           grep -q 'EP2_DAY88_DOCK: ALL PASS' day88-dock-tests.log || { echo "GATE_MISSING day88-dock-tests.log: EP2_DAY88_DOCK: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' day88-dock-tests.log | head -30; tail -8 day88-dock-tests.log; exit 1; }
+          # Lil Blunt's own feet and breath: walk and run footfalls differ, panting after a long run, one remark, a sigh when he stops.
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_stride_test.tscn 2>&1 | tee stride-tests.log
+          grep -q 'EP2_STRIDE: ALL PASS' stride-tests.log || { echo "GATE_MISSING stride-tests.log: EP2_STRIDE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stride-tests.log | head -30; tail -8 stride-tests.log; exit 1; }
           # FIX THE SHIT F8 (founder 2026-12-06, image4, asked many times): one road from Logan's mark along the ridge to the cover; no 10 m of grass.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_ridge_road_test.tscn 2>&1 | tee ridge-road-tests.log
           grep -q 'EP2_RIDGE_ROAD: ALL PASS' ridge-road-tests.log || { echo "GATE_MISSING ridge-road-tests.log: EP2_RIDGE_ROAD: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ridge-road-tests.log | head -30; tail -8 ridge-road-tests.log; exit 1; }
@@ -750,14 +753,10 @@ jobs:
           # seams drew black flecks, his albedo shipped unmipmapped, a pale bar crossed his grin; each check fails on the old asset
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_dude_face_k5_test.tscn > dude-face-k5-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc dude-face-k5-tests.log"; grep -E '\[FAIL\]|FAIL |SCRIPT ERROR|Parse Error|checks,' dude-face-k5-tests.log | head -20; tail -8 dude-face-k5-tests.log; exit 1; }
           grep -q 'EP2_DUDE_FACE_K5: 10 checks, 0 FAIL' dude-face-k5-tests.log || { echo "GATE_MISSING dude-face-k5-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks,' dude-face-k5-tests.log | head -20; exit 1; }
-          # FIX THE SHIT 6 L4 (founder 12-17, 3rd report): the pale sliver on his cheek by the hair + the white chip at the mouth corner
-          # (Tripo atlas bleed on those triangles); fails on the old asset (227 + 199 pale texels, the corner hole dark)
-          python3 -m pip install --quiet --disable-pip-version-check pillow numpy
-          python3 tools/ep2_forge/dude_face_l4_cheek.py --check src/episode2/assets/town/dude_stable_owner.glb src/episode2/assets/town/dude_stable_owner_tripo_rgb_1b1bf3e8-d91b-4db0-accb-798bcb95f686.png | tee dude-face-l4.log
-          grep -q ': PASS' dude-face-l4.log || { echo "GATE_MISSING dude-face-l4.log"; exit 1; }
-          # ... and the crack in his face shell beside that corner (rays went 9 cm into the head: the dark drip), closed by a skinned patch
-          python3 tools/ep2_forge/dude_face_l4_patch.py --check src/episode2/assets/town/dude_stable_owner.glb | tee dude-face-l4-crack.log
-          grep -q ': PASS' dude-face-l4-crack.log || { echo "GATE_MISSING dude-face-l4-crack.log"; exit 1; }
+          # Dude's rebuilt face: one closed skin (the eye and mouth borders only), no torn or doubled triangles showing from the front
+          python3 -m pip install --quiet --disable-pip-version-check pillow numpy scipy opencv-python-headless
+          python3 tools/ep2_forge/dude_face_rebuild.py --check src/episode2/assets/town/dude_stable_owner.glb | tee dude-face-rebuild.log
+          { grep -q '^PASS none of the old torn face' dude-face-rebuild.log && ! grep -q '^FAIL' dude-face-rebuild.log; } || { echo "GATE_MISSING dude-face-rebuild.log"; exit 1; }
           # FIX THE SHIT 6 L1 (founder 12-17, "these women are totally deformed"): Scarlett's arm rest above her head (forearm through her
           # face in every clip), Daisy's coat panels skinned to her arms (spikes); fails on the 12-15 rigs
           python3 tools/ep2_forge/hotel_women_rig_check.py src/episode2/extras/people/hotel_scarlett.glb src/episode2/extras/people/hotel_daisy.glb | tee hotel-women-rig.log
@@ -887,6 +886,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_ranch_test.tscn 2>&1 | tee ranch-tests.log
           grep -q 'EP2_RANCH: ALL PASS' ranch-tests.log || { echo "GATE_MISSING ranch-tests.log: EP2_RANCH: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ranch-tests.log | head -30; tail -8 ranch-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ranch-tests.log; then exit 1; fi
+          # Dude and his stable hand touch what they appear to touch: stirrups, reins, brush on the coat, hands on bales; hay is never lost
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stable_physicality_test.tscn > stable-physicality-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; tail -8 stable-physicality-tests.log; exit 1; }
+          grep -q 'EP2_STABLE_PHYSICALITY: 30 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
           # The town has consequences (fix pack 2026-10-27): a civilian shot -> jail with Bam Bankman Free, guns taken; damage -> BTC fines.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_law_test.tscn 2>&1 | tee town-law-tests.log
           grep -q 'EP2_TOWN_LAW: ALL PASS' town-law-tests.log || { echo "GATE_MISSING town-law-tests.log: EP2_TOWN_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-law-tests.log | head -30; tail -8 town-law-tests.log; exit 1; }
@@ -1003,6 +1006,9 @@ jobs:
           # pops, shakes or exceeds a per-frame ceiling; he faces Lil Blunt while he talks; his body never whips round.
           timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_jitter_test.tscn > rich-jitter-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-jitter-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_RICH' rich-jitter-tests.log | head -40; tail -12 rich-jitter-tests.log; exit 1; }
           grep -q 'EP2_RICH_JITTER: ALL PASS' rich-jitter-tests.log || { echo "GATE_MISSING rich-jitter-tests.log: EP2_RICH_JITTER: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' rich-jitter-tests.log | head -30; tail -8 rich-jitter-tests.log; exit 1; }
+          # Rich at the Sharps case: one bend per trip, the lid moves only under his hand, the rifle only in his right hand (--fixed-fps 30).
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_case_take_test.tscn > rich-case-take-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-case-take-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|RICH_CASE' rich-case-take-tests.log | head -40; tail -12 rich-case-take-tests.log; exit 1; }
+          grep -q 'RICH_CASE_TAKE_TEST PASS' rich-case-take-tests.log || { echo "GATE_MISSING rich-case-take-tests.log: RICH_CASE_TAKE_TEST PASS"; tail -12 rich-case-take-tests.log; exit 1; }
           # FIX THE SHIT F13 (founder 2026-12-06): the gate guards hold the golden Thompsons - each PALM CENTRE on its grip (right on the pistol
           # grip, left on the fore grip, never the drum) within 2 cm at every drawn frame of the Idle and the Talk gesture; stock at the body.
           timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_tommy_grip_test.tscn > tommy-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc tommy-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_TOMMY' tommy-grip-tests.log | head -40; tail -12 tommy-grip-tests.log; exit 1; }

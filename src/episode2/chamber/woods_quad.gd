@@ -2484,6 +2484,25 @@ func _can_jump() -> bool:
 	return not _riding and _glide.is_empty()
 
 
+func _on_foot() -> bool:
+	return not _riding and _glide.is_empty()
+
+
+func _foot_surface() -> String:
+	if _player_pos.z < EXIT_BRIDGE_END_Z:
+		return "wood"
+	if _player_pos.z < FOREST_END_Z:
+		return "leaf"
+	return "wood" if Ep2GoldTown.ground_y(_player_pos) > 0.03 else "dirt"
+
+
+func _is_calm() -> bool:
+	for b: Ep2BearBrain in _bears:
+		if b.is_alert():
+			return false
+	return true
+
+
 func _can_be_shoved() -> bool:
 	return not _riding and _glide.is_empty()
 

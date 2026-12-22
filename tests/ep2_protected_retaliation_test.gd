@@ -38,11 +38,13 @@ func _ready() -> void:
 			print("ENCOUNTER ", id, " ", encounter)
 			if id == "dude" and encounter == 1:
 				var yard: Ep2StableYard = c._stable_yard
-				f.place(Ep2StableYard.RIDE_MOUNT)
+				# shot with one leg over the horse
+				var off := Vector3(6, 0, 1222)
+				f.place(yard.rider.stand())
 				yard._begin_mount()
-				for frame in 133: yard._tick_mount(f, 1.0 / 60.0)
+				while yard._ride_state == "mount": yard.step(1.0 / 60.0, off)
 				yard._begin_dismount()
-				yard._tick_dismount(f, 0.5, Vector3.ZERO)
+				for frame in 30: yard.step(1.0 / 60.0, off)
 			var saved_animation: String = f.anim_player().assigned_animation
 			var saved_height: float = f.position.y
 			var saved_speed: float = f.anim_player().get_playing_speed()

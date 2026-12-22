@@ -585,6 +585,7 @@ func step(delta: float) -> void:
 
 	if _show and _show.running:
 		_show.step(delta)
+	_tick_stride(delta)
 	_tick_lava(delta)
 	_gun.sprinting = _run_input and _moving
 	if _armory_view != null:
@@ -826,6 +827,24 @@ func _move_player(delta: float) -> void:
 	_player_pos.z = next.z
 	_player_yaw = lerp_angle(_player_yaw, atan2(wish.x, wish.z), clampf(12.0 * delta, 0.0, 1.0))
 	_walk_phase += delta * (13.0 if _run_input else 9.5)
+
+
+var stride: Ep2Stride = null
+
+
+func _tick_stride(delta: float) -> void:
+	if stride == null:
+		stride = Ep2Stride.new()
+		stride.name = "Stride"
+		add_child(stride)
+	var control: bool = has_player_control()
+	var line: String = stride.step(delta, _player_pos, _player_pos.y, control, _run_input, "stone", control or _show_active,
+		control and not _show_active and _hold <= 0.0 and _elapsed >= _line_end)
+	if line != "":
+		_hold = Ep2Stride.stream(line).get_length()
+		_line_end = _elapsed + _hold
+		line_spoken.emit(line)
+		AudioManager.play_voice(line, Ep2Stride.stream(line))
 
 
 func _update_vertical(delta: float) -> void:

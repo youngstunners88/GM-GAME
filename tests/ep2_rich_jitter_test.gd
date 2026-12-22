@@ -116,14 +116,14 @@ func _ready() -> void:
 			var worst: float = 0.0
 			for o in offs: worst = maxf(worst, rad_to_deg(o.length()))
 			rec["clip"] += " inertia=%.1fdeg/w%.2f" % [worst, float(pin.get("_omega"))]
-		# the put-back's body is the lift take scrubbed at speed 0: what the skeleton holds must BE that take (a crossfade at speed 0 never
+		# the put-back's body is its own take (CaseBack; it was the lift take scrubbed at speed 0): what the skeleton holds must BE that take (a crossfade at speed 0 never
 		# moved, and his body stood frozen in the held counter pose through the whole put-back, 3-6 deg off the take: measured 2026-12-10)
 		if intro.stage == S.SHARPS_BACK:
 			var apx: AnimationPlayer = rich.anim_player()
 			var an: Animation = apx.get_animation(apx.current_animation) if apx.current_animation != "" else null
 			var sbi: int = sk.find_bone("mixamorig_Spine1")
 			if sbi < 0: sbi = sk.find_bone("mixamorig:Spine1")
-			if an != null and sbi >= 0 and str(apx.current_animation).to_lower().ends_with("sharpsout"):
+			if an != null and sbi >= 0 and str(apx.current_animation) == "CaseBack" and intro.stage_time() > 0.5:      # past the fade-in
 				for ti in an.get_track_count():
 					if an.track_get_type(ti) == Animation.TYPE_ROTATION_3D and str(an.track_get_path(ti)).ends_with("Spine1"):
 						var off: float = rad_to_deg(an.rotation_track_interpolate(ti, apx.current_animation_position).angle_to(sk.get_bone_pose_rotation(sbi)))
@@ -163,7 +163,7 @@ func _ready() -> void:
 	check("the intro ran on real frames from the counter to the put-back", frames.size() > 30 * 8, "%d frames" % frames.size())
 	check("his head and hat (their skin) stay clear of the open glass lid (>= %.1f cm, lift and put-back)" % LID_GAP_MIN_CM, lid_frames > 20 and lid_gap_min >= LID_GAP_MIN_CM,
 		"%d frames with the lid open, nearest %.1f cm (%s)" % [lid_frames, lid_gap_min, lid_gap_at])
-	check("the put-back body follows its take (the lift scrubbed backwards, not a frozen pose)", back_take_n > 30 and back_take_worst < 1.0, "%d frames, worst %.2f deg off the take" % [back_take_n, back_take_worst])
+	check("the put-back body follows its take (CaseBack, not a frozen pose)", back_take_n > 30 and back_take_worst < 1.0, "%d frames, worst %.2f deg off the take" % [back_take_n, back_take_worst])
 	# ---- per-frame deltas, per bone (and the rifle in world space), then POPS: a frame whose turn or move is several times its
 	# neighbours' (the skill's definition - a snap, a flip, a cut), over a small floor; and a hard ceiling no motion of his may pass
 	var series := {}                    # key -> {"deg": [], "cm": []} indexed by frame (index 0 unused)
