@@ -9,28 +9,13 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261222-1630-76738e82",
-      "sha": "76738e82ed91cc1c8a38bfca6bc4c2ba27eb2b50",
-      "aboard": [
-        [
-          "claude/gitleaks-ep2-hash",
-          "9fbc6efcd843180c8455a1156fd9c556c6bcb8ff"
-        ],
-        [
-          "claude/train1-live-status",
-          "25fd2f7c6289380d5895cb243854e11bc2a7b1c9"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "b444cbac3b02fb047868788b612b8da54357f1b3",
+      "sha": "6ef67f5147feea62f62b6eb22edbada3e63b1452",
       "branches": [
-        "claude/utah-face-rebuild-476b39",
-        "claude/ship-robot-key",
-        "claude/cool-ride-klwszf"
-      ],
-      "live": true
+        "claude/gitleaks-ep2-hash",
+        "claude/train1-live-status"
+      ]
     }
   },
   "messages": [
