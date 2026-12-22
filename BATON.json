@@ -9,28 +9,13 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261222-2212-d0488bb1",
-      "sha": "d0488bb1a90f2f5605bd1d65134c2721ba360da8",
-      "aboard": [
-        [
-          "claude/fervent-ride-qondw0",
-          "14f0a9789db86aa14b16f07325de11787083b94e"
-        ],
-        [
-          "claude/auction-road-live-1797974220",
-          "5a99509607180ad4ac16b97ea644a0b105fd7255"
-        ],
-        [
-          "claude/laughing-ramanujan-uq7j7t",
-          "3c1383256f434550131c48b0cd72c82bd0fd0b54"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "8d538af55007e82532e6d306e904f12dddf04db2",
+      "sha": "d14c9a0bda583446e5e7e6065e947e60ef04e5f3",
       "branches": [
-        "claude/happy-dirac-rgrn9n"
+        "claude/fervent-ride-qondw0",
+        "claude/auction-road-live-1797974220",
+        "claude/laughing-ramanujan-uq7j7t"
       ]
     }
   },
