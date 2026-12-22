@@ -412,12 +412,23 @@ func _begin() -> void:
 		Ep2HideoutWarm.release()            # no hideout on this path
 		_root.start_playtest(playtest)
 	elif not record.is_empty():
-		Ep2HideoutWarm.release()            # a Continue lands past the film (or builds its room without one)
-		_saved_offset = clampi(SaveSafe.to_int(record.get("offset"), 0), 0, TRACK_PLAN.size()-1)
-		_root.configure(TRACK_PLAN.slice(_saved_offset), true)
-		if not _root.restore_section(record): _start_session()
+		_resume_session(record)
 	else:
 		_start_session()
+
+
+func _resume_session(record: Dictionary) -> void:
+	_saved_offset = clampi(SaveSafe.to_int(record.get("offset"), 0), 0, TRACK_PLAN.size()-1)
+	_root.configure(TRACK_PLAN.slice(_saved_offset), true)
+	var section := SaveSafe.to_dict(record.get("section", {}))
+	var opening: bool = section.get("mode") == Ep2SessionRoot.Mode.RUNNER or section.get("room") == "smelting_facility"
+	if Ep2HideoutWarm.wanted() and _saved_offset == 0 and section.get("segment") == 0 and opening:
+		_hold_opening(record)
+		return
+	Ep2HideoutWarm.release()
+	if not _root.restore_section(record):
+		_start_session()
+
 
 func _save_checkpoint() -> bool:
 	if _root == null or _root.section_checkpoint.is_empty(): return false
@@ -455,11 +466,20 @@ func _start_session() -> void:
 		if gm != null:
 			gm.personal_armory = {}
 	_root.configure(_plan().slice(_leg_offset), true)   # commit_to_economy: real GOLD in play
-	if _leg_offset == 0 and Ep2HideoutWarm.wanted() and not Ep2HideoutWarm.done():
-		_warm_hold = true          # the film is ahead on this run: _tick_hideout_warm starts the cart when the hideout is read
-		_warm_hold_ms = Time.get_ticks_msec()
-		return
-	_root.start()
+	if _leg_offset == 0 and Ep2HideoutWarm.wanted():
+		_hold_opening({})
+	else:
+		_root.start()
+
+
+var _opening_resume: Dictionary = {}
+
+
+func _hold_opening(record: Dictionary) -> void:
+	_opening_resume = record
+	_warm_hold = true
+	_warm_hold_ms = Time.get_ticks_msec()
+	_banner.text = _bar(0.0)
 
 
 func _plan() -> Array:
@@ -527,14 +547,22 @@ func _tick_hideout_warm() -> void:
 			Ep2HideoutWarm.extras_arrived()
 	if not Ep2HideoutWarm.wanted() or Ep2HideoutWarm.done():
 		if _warm_hold:
+			if not _root.opening_lift_ready():
+				_banner.text = _bar(0.95)
+				return
 			_warm_hold = false
 			_banner.text = ""
 			print("[EP2] hideout warm: %d resources held, the cart waited %d ms" % [Ep2HideoutWarm.held_count(), Time.get_ticks_msec() - _warm_hold_ms])
-			_root.start()
+			var record := _opening_resume
+			_opening_resume = {}
+			if record.is_empty():
+				_root.start()
+			elif not _root.restore_section(record):
+				_start_session()
 		return
 	if _warm_hold:
 		Ep2HideoutWarm.step(WARM_WAIT_MS)
-		_banner.text = _bar(Ep2HideoutWarm.progress())      # a bar, no words (touch rule)
+		_banner.text = _bar(0.95 * Ep2HideoutWarm.progress())      # a bar, no words (touch rule)
 	elif _gate != null and GameManager.pending_episode2_resume.is_empty() and Ep2Playtest.preset == "":
 		Ep2HideoutWarm.step(WARM_WAIT_MS if _gate_accepted else WARM_GATE_MS)
 
