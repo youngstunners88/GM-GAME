@@ -24,6 +24,9 @@ const T_LIFT := 5.0
 const T_CLOSE := 0.5
 const T_ZIP := 1.2
 const TOTAL := T_ARRIVE + T_BEAM + T_LIFT + T_CLOSE + T_ZIP
+const COW_GROUP := &"ep2_cow"
+const TURN_RATE := 0.45                      # rad/s: slow enough for her steps to keep up
+const SHY_S := 1.6                           # how long she kicks and tosses after a round
 const SHRINK_S := 0.55                      # the last part of the lift: drawn into the emitter
 const COW_TALL := 1.60                      # hooves to horn tips (ranch_cow.glb, the Meshy Holstein: rig_meshy_cow.py TALL)
 const COW_SOLID_R := 1.2                    # her footprint for the room's walk collision while she stands there
@@ -35,8 +38,7 @@ const FRIEND_CALL_GAP := Vector2(6.5, 10.5) # s between the friend's calls to th
 const ARRIVE_FROM := Vector3(-60.0, 70.0, -90.0)   # offset of the saucer's entry point from its hover point
 const LEAVE_TO := Vector3(-300.0, 150.0, -240.0)
 const PASTURE_AT := Vector3(-18.0, 0.0, 1299.5)   # between her and her friend (room frame)
-const PASTURE_R := 9.0                            # the grass reaches past both cows by ~3 m
-const GRASS_TUFTS := 520
+const PASTURE_R := 7.5                            # the grass reaches past both cows
 const HAY_BALES: Array = [                          # [room-frame position, yaw]: at the road side of the patch, seen from the ride in
 	[Vector3(-10.4, 0.0, 1294.6), 0.35], [Vector3(-11.2, 0.0, 1296.7), 0.2], [Vector3(-10.7, 0.66, 1295.6), 0.28]]
 const HAY_PILE_AT := Vector3(-12.6, 0.0, 1299.0)    # loose hay the cows have pulled from the bales
@@ -78,6 +80,10 @@ var _taken_moos: Array = []                 # her frightened moos (alternated)
 var _taken_moo_cd: float = 0.0
 var taken_moo_count: int = 0                # read by the gate: how many times she mooed while being taken
 var friend_call_count: int = 0
+var shot_count: int = 0                     # rounds taken by either cow
+var _shy: Dictionary = {}                   # cow instance id -> seconds of flinch left
+var _friend_yaw_goal: float = FRIEND_YAW
+var _friend_turn_t: float = 6.0
 ## Tests drive `step()` themselves; in the game the show runs on _process once begun, so it always finishes - even if the room hands
 ## the player on (mounting at Dude's) mid-show and stops ticking it.
 var manual: bool = false
@@ -195,8 +201,12 @@ func step(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 func _tick_graze(delta: float, listener_pos: Vector3) -> void:
 	_graze_t += delta
 	if _rig != null:
-		_rig.graze(_graze_t)                # L3: head down cropping, bites, ear flicks, tail swishes, a hoof shifted now and then
-		_rig.commit(delta)
+		var shy: float = _shy_left(cow, delta)
+		if shy > 0.0:
+			_rig.struggle(_graze_t, 0.45 * shy)
+		else:
+			_rig.graze(_graze_t)            # L3: head down cropping, bites, ear flicks, tail swishes, a hoof shifted now and then
+		_rig.commit(delta, shy <= 0.0)
 	else:
 		_legacy_pose(cow, -0.55 + 0.12 * sin(_graze_t * 1.3), 0.35 * sin(_graze_t * 2.2))
 	_moo_cd -= delta
@@ -250,7 +260,7 @@ func _tick_show(delta: float) -> void:
 				_struggle(t, 0.35)                                       # the light hits her: she startles on the spot
 			elif _rig != null:
 				_rig.alert(t, clampf(t / 0.8, 0.0, 1.0))                 # the hum and the shadow: her head comes up from the grass
-				_rig.commit(delta)
+				_rig.commit(delta, true)
 		elif t < t_close:
 			var u: float = (t - t_lift) / T_LIFT
 			var rise: float = (BELLY_Y - COW_TALL) * _ease_in_out(u)      # her back just under the belly at the top
@@ -354,60 +364,13 @@ func build_pasture() -> Node3D:
 	root.name = "Pasture"
 	add_child(root)
 	var centre: Vector3 = PASTURE_AT - COW_AT
-	# the ground: three overlapping low discs of grass-green turf, so the patch has a ragged, natural edge, just above the sand
-	var turf := StandardMaterial3D.new()
-	turf.albedo_color = Color(0.29, 0.33, 0.14)         # sun-dried pasture green, darker than the sand round it
-	turf.roughness = 1.0
-	var discs: Array = [[Vector3(0.0, 0.0, 0.0), PASTURE_R], [Vector3(3.6, 0.0, -2.4), PASTURE_R * 0.62], [Vector3(-3.2, 0.0, 2.8), PASTURE_R * 0.66]]
-	for i in discs.size():
-		var d := MeshInstance3D.new()
-		d.name = "Turf%d" % i
-		var m := CylinderMesh.new()
-		m.top_radius = float(discs[i][1])
-		m.bottom_radius = float(discs[i][1]) + 0.3
-		m.height = 0.04
-		m.radial_segments = 28
-		m.rings = 1
-		d.mesh = m
-		d.material_override = turf
-		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		d.position = centre + (discs[i][0] as Vector3) + Vector3(0.0, 0.02 + 0.004 * float(i), 0.0)
-		root.add_child(d)
-	# the grass itself: tufts of blades (a crossed pair of thin tapering prisms), scattered over the patch, varied height and tint
-	var blade := PrismMesh.new()
-	blade.size = Vector3(0.24, 0.56, 0.02)          # knee-high to a cow: it reads as grass from the road, not a green line
-	var grass := StandardMaterial3D.new()
-	grass.albedo_color = Color(1, 1, 1)
-	grass.vertex_color_use_as_albedo = true
-	grass.roughness = 1.0
-	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	blade.material = grass
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = blade
-	mm.instance_count = GRASS_TUFTS * 2
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1272
-	for i in GRASS_TUFTS:
-		var a: float = rng.randf() * TAU
-		var r: float = PASTURE_R * sqrt(rng.randf()) * 0.95
-		var at: Vector3 = centre + Vector3(cos(a) * r, 0.0, sin(a) * r)
-		var h: float = rng.randf_range(0.7, 1.5)
-		var yaw: float = rng.randf() * PI
-		var tint := Color(0.27, 0.38, 0.12).lerp(Color(0.46, 0.47, 0.20), rng.randf())
-		for k in 2:
-			var b := Basis(Vector3.UP, yaw + float(k) * PI * 0.5).scaled(Vector3(1.0, h, 1.0))
-			mm.set_instance_transform(i * 2 + k, Transform3D(b, at + Vector3(0.0, 0.28 * h, 0.0)))
-			mm.set_instance_color(i * 2 + k, tint)
-	var tufts := MultiMeshInstance3D.new()
-	tufts.name = "Grass"
-	tufts.multimesh = mm
-	tufts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(tufts)
+	Ep2Meadow.build(root, [[centre, PASTURE_R], [centre + Vector3(3.6, 0.0, -2.4), PASTURE_R * 0.62],
+		[centre + Vector3(-3.2, 0.0, 2.8), PASTURE_R * 0.66]], 1272)
 	# the hay: the stable yard's bales (same straw, same twine), two on the ground and one on top, and a loose heap the cows pull at
 	var hay := StandardMaterial3D.new()
-	hay.albedo_color = Color(0.50, 0.40, 0.19)            # weathered straw under the desert sun (the yard's bales sit in shade)
+	hay.albedo_texture = Ep2Meadow.texture("meadow_straw")
+	hay.uv1_triplanar = true
+	hay.uv1_scale = Vector3.ONE * 1.6
 	hay.roughness = 1.0
 	var twine := StandardMaterial3D.new()
 	twine.albedo_color = Color(0.36, 0.27, 0.13)
@@ -472,6 +435,7 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 	_friend_t += delta
 	var ft: float = _friend_t
 	_friend_call_t += delta
+	var goal: float = friend.rotation.y
 	match friend_state:
 		"grazing":
 			if friend_rig != null:
@@ -479,20 +443,27 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 		"startled":
 			if friend_rig != null:
 				friend_rig.alert(ft, clampf(ft / 0.8, 0.0, 1.0))
-			# she turns toward the light over her friend
-			var to_light: float = atan2(COW_AT.x - FRIEND_AT.x, COW_AT.z - FRIEND_AT.z) - PI * 0.5
-			friend.rotation.y = lerp_angle(friend.rotation.y, to_light, clampf(delta * 1.5, 0.0, 1.0))
+			goal = atan2(COW_AT.x - FRIEND_AT.x, COW_AT.z - FRIEND_AT.z) - PI * 0.5      # she steps round toward the light
 			if state == "done":
 				friend_state = "watching"
 				_friend_t = 0.0
 				_friend_call_cd = 1.5
+				_friend_yaw_goal = friend.rotation.y
 		_:
 			if friend_rig != null:
 				# nose to the sky, slowly searching it; the neck stretches up as she calls
 				friend_rig.sky(ft, Ep2CowRig._pulse(_friend_call_t, 0.0, 1.6))
-			friend.rotation.y += delta * 0.12 * sin(ft * 0.21)      # slowly turning to search it
+			_friend_turn_t -= delta
+			if _friend_turn_t <= 0.0:                                           # now and then she steps round to search another way
+				_friend_turn_t = 7.0 + 4.0 * absf(sin(ft))
+				_friend_yaw_goal = FRIEND_YAW + 0.6 * sin(ft * 1.3)
+			goal = _friend_yaw_goal
+	var shy: float = _shy_left(friend, delta)
+	friend.rotation.y = rotate_toward(friend.rotation.y, goal, TURN_RATE * delta)
 	if friend_rig != null:
-		friend_rig.commit(delta)
+		if shy > 0.0:
+			friend_rig.struggle(ft, 0.45 * shy)
+		friend_rig.commit(delta, shy <= 0.0)
 	else:
 		var hz: float = 0.62 if friend_state == "watching" else (0.0 if friend_state == "startled" else -0.55 + 0.1 * sin(ft * 1.1))
 		_legacy_pose(friend, hz, 0.3 * sin(ft * 2.6))
@@ -505,6 +476,23 @@ func step_friend(delta: float, listener_pos: Vector3 = Vector3.INF) -> void:
 				_friend_moo.play()
 				friend_call_count += 1
 				_friend_call_t = 0.0
+
+
+## A round in one of the cows: she bawls, kicks and tosses her head. She is not killed.
+func hit_cow(animal: Node3D) -> void:
+	shot_count += 1
+	_shy[animal.get_instance_id()] = SHY_S
+	var voice: AudioStreamPlayer3D = _friend_moo if animal == friend else _moo
+	if voice != null:
+		voice.pitch_scale = 1.15
+		voice.play()
+
+
+## 1..0 of the flinch left on `animal`.
+func _shy_left(animal: Node3D, delta: float) -> float:
+	var left: float = maxf(0.0, float(_shy.get(animal.get_instance_id(), 0.0)) - delta)
+	_shy[animal.get_instance_id()] = left
+	return left / SHY_S
 
 
 # --- building -------------------------------------------------------------------------------------------------------------------------
@@ -599,6 +587,8 @@ func _instance(path: String, label: String) -> Node3D:
 	var n: Node3D = scene.instantiate() as Node3D
 	n.name = label
 	add_child(n)
+	if label.ends_with("Cow"):
+		n.add_to_group(COW_GROUP)
 	return n
 
 

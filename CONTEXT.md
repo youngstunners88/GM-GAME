@@ -17,6 +17,8 @@ canister layer). Those manifests are actively maintained — a manifest whose
 path 404s gets fixed in the same commit that found the problem, per their own
 stated rule — so they don't drift the way this file did.
 
+`.claude/ROUTING.md` maps a task, in the founder's words, to its files and skills. Search it, do not read it whole.
+
 ## Live project state
 
 `STATUS.md` at repo root is the client-facing living report: what shipped,

@@ -180,14 +180,6 @@ def build_post():
             becket.translate(v(x, 0.22, z) + v(sx * 0.32 * math.cos(yw), 0, -sx * 0.32 * math.sin(yw)))
             add(P, "Rope", becket)
         add(P, "Brass", drum_shape((x, 0.44, z), 0.17, 0.09))
-    # the NOT FOR SALE board on two stakes behind the gunner (the game draws the words on its -x face, Gat_Sign)
-    for sz in (-0.75, 0.75):
-        add(P, "DarkWood", chamfer(box((0.06, 1.15, 0.06), (-2.4, 0.575, sz)), 0.006))
-    for j in range(3):
-        add(P, "Planks", chamfer(box((0.05, 0.175, 1.70), (-2.4, 0.80 + j * 0.18, 0.0)), 0.004))
-    add(P, "Trim", chamfer(box((0.07, 0.04, 1.74), (-2.4, 1.27, 0.0)), 0.006))
-    add(P, "Trim", chamfer(box((0.07, 0.04, 1.74), (-2.4, 0.69, 0.0)), 0.006))
-
 
 def drum_shape(centre, r, h):
     """A Broadwell drum: a brass drum with a raised rim and a hub (used on the gun and as the spares on the boxes)."""

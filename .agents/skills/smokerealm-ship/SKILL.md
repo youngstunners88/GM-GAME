@@ -13,6 +13,7 @@ Read repository instructions, current STATUS.md, `.claude/skills/always-ship-liv
 
 - Work from current master and preserve concurrent changes. Use a `codex/` branch; never force-push production.
 - Claude sessions (cloud and laptop) ship here at the same time. Run `bash scripts/ship-radar.sh` before editing and again before publishing (`.claude/skills/ship-traffic-control/SKILL.md`): merge any STRANDED branch in your area first, and coordinate any COLLISION file. Push the WIP `codex/` branch as soon as you start editing; laptop-only work is invisible to the radar and to every other session.
+- If a merge train is carrying your branch (`.claude/skills/ship-conductor/SKILL.md`), the conductor ships it: do not start your own ship run. Put `WIP` in the commit subject of work that must not be boarded.
 - When the deploy lands, change your STATUS lines from "release candidate / verifying" to "LIVE on itch (master <sha>, deployed <UTC>)". Stale candidate lines made shipped work look unshipped on 2026-12-19.
 - Complete appropriate runtime, visual, and regression verification. Preserve the title-screen lock, existing access controls, and non-threaded Compatibility web export. The current PCK gate is 190 MiB; re-read the workflow for the actual limit.
 - Update STATUS.md with specific changes and checked/unchecked behavior, then commit and push the scoped work.
