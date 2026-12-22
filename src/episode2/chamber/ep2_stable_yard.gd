@@ -34,8 +34,8 @@ const HORSES: Array = [
 	[Vector3(-7.0, 0, 1209.0), 0.3, "horse_graze"],
 	[Vector3(-6.5, 0, 1231.0), -0.5, "horse_graze"],
 	[Vector3(-9.0, 0, 1234.0), -PI * 0.5, "horse_walk"],
-	[Vector3(-21.3, 0, 1216.2), PI * 0.5, "horse_stand"],
-	[Vector3(-17.7, 0, 1213.4), -0.3, "horse_graze"],
+	[Vector3(-20.95, 0, 1215.5), 0.0, "horse_stand"],
+	[Vector3(-19.05, 0, 1216.4), PI, "horse_stand"],
 	[Vector3(-11.5, 0, 1207.14), -PI * 0.5, "horse_graze"],
 ]
 const DUDE_PATH: Array = [Vector3(-13.4, 0, 1221.0), Vector3(-13.4, 0, 1224.0)]
@@ -61,6 +61,14 @@ const DUDE_STRIDE := 1.14                     # ground speed of his walk clip at
 ## The supplied horse's nose is +X; people face +Z.
 const HORSE_FORWARD_YAW := PI * 0.5
 const TROUGH_POS := Vector3(-20.0, 0.0, 1216.4)
+const TROUGH_WATER := 0.55
+## The two horses that stand nose-on to the trough, one each side, and take turns to drink.
+const DRINKERS: Array = [5, 6]
+const DRINK_SECONDS := 10.0
+const NECK_DOWN := 1.7                        # seconds to lower the head to the water
+const NECK_UP := 0.95                         # and to bring it up again: inside the 1.2 s a mount takes
+const SIP_EVERY := 1.8
+const DRINK_REACH := 0.92                     # from the middle of the horse to its muzzle in the water
 const HAY_STACK := Vector3(-5.6, 0.0, 1205.2)
 const MANGER := Vector3(-11.5, 0.0, 1208.0)
 ## The BuilDeFi shelter stands behind the stables, open toward them; a gap in the west fence leads to it.
@@ -158,6 +166,8 @@ var _drink_next: float = 16.0
 var _drink_left: float = 0.0
 var _drink_horse: int = 5
 var _drink_cycle: int = 0
+var _necks: Dictionary = {}                   # drinker index -> Ep2HorseTroughNeck
+var _ripples: Ep2WaterRipples
 
 
 static func build(parent: Node3D, props: Array, walls: Array) -> Ep2StableYard:
@@ -208,7 +218,7 @@ func _build_ranch_props(props: Array, walls: Array) -> void:
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(0.76, 2.74)
 	water.mesh = plane
-	water.position.y = 0.55
+	water.position.y = TROUGH_WATER
 	if ResourceLoader.exists(TROUGH_SHADER):
 		var shader_mat := ShaderMaterial.new()
 		shader_mat.shader = load(TROUGH_SHADER)
@@ -220,6 +230,9 @@ func _build_ranch_props(props: Array, walls: Array) -> void:
 		water_mat.roughness = 0.22
 		water.material_override = water_mat
 	trough.add_child(water)
+	_ripples = Ep2WaterRipples.new()
+	_ripples.name = "TroughRipples"
+	add_child(_ripples)
 	_solid(trough, 1.0, 0.8, props)
 	obstacles.append([Vector2(TROUGH_POS.x, TROUGH_POS.z - 1.3), Vector2(TROUGH_POS.x, TROUGH_POS.z + 1.3), 0.48])
 	var stack := Node3D.new()
@@ -518,6 +531,9 @@ func _build_horses(props: Array) -> void:
 		horse.rotation.y = float(HORSES[i][1])
 		add_child(horse)
 		horses.append(horse)
+		if i in DRINKERS:
+			var neck: Ep2HorseTroughNeck = Ep2HorseTroughNeck.fit(horse)
+			if neck != null: _necks[i] = neck
 		var ap: AnimationPlayer = horse.find_children("*", "AnimationPlayer", true, false)[0]
 		ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 		var clip: String = HORSES[i][2]
@@ -1192,25 +1208,44 @@ func _tick_walking_horse() -> void:
 		return
 
 
-func _tick_drink(_delta: float, quiet: bool) -> void:
+func _tick_drink(delta: float, quiet: bool) -> void:
 	if quiet or horses.size() < 8: return
+	for i in _necks: _tick_neck(int(i), delta)
 	if _drink_left > 0.0:
-		_drink_left -= _delta
+		_drink_left -= delta
 		if _drink_left <= 0.0:
-			_play_horse(_drink_horse, str(HORSES[_drink_horse][2]), 1.0)
-			_drink_next = _time + 22.0 + float(_drink_cycle % 3) * 4.0
+			_drink_next = _time + 9.0 + float(_drink_cycle % 3) * 3.0
 		return
 	if _time < _drink_next: return
 	_drink_cycle += 1
-	var pick: int = 5 + _drink_cycle % 2
-	if not _horse_alive(pick):
-		pick = 5 if _horse_alive(5) else (6 if _horse_alive(6) else -1)
-	if pick < 0 or pick == _rail_horse or _leads.has(pick):
+	var pick: int = DRINKERS[_drink_cycle % 2]
+	if not _can_drink(pick):
+		pick = DRINKERS[(_drink_cycle + 1) % 2]
+	if not _can_drink(pick):
 		return
 	_drink_horse = pick
-	_drink_left = 5.5
-	_play_horse(_drink_horse, "horse_graze", 0.55)
-	_sfx3d("water_trough", TROUGH_POS + Vector3(0, 0.6, 0), -19.0, 20.0)
+	_drink_left = DRINK_SECONDS
+
+
+func _can_drink(i: int) -> bool:
+	return _horse_alive(i) and i != _rail_horse and not is_taken(i) and not _leads.has(i)
+
+
+## Head down while it is this horse's turn, up when it is over, mounted or shot; each swallow rings the water.
+func _tick_neck(i: int, delta: float) -> void:
+	var neck: Ep2HorseTroughNeck = _necks[i]
+	var drinking: bool = i == _drink_horse and _drink_left > NECK_UP and _can_drink(i)
+	neck.weight = move_toward(neck.weight, 1.0 if drinking else 0.0, delta / (NECK_DOWN if drinking else NECK_UP))
+	if neck.weight < 1.0:
+		neck.clock = 0.0
+		return
+	var before: int = int(neck.clock / SIP_EVERY)
+	var first: bool = neck.clock == 0.0
+	neck.clock += delta
+	if first: _sfx3d("water_trough", TROUGH_POS + Vector3(0, 0.6, 0), -19.0, 20.0)
+	if first or int(neck.clock / SIP_EVERY) != before:
+		_ripples.water_y = to_global(TROUGH_POS).y + TROUGH_WATER
+		_ripples.touch(horses[i].to_global(Vector3(DRINK_REACH, 0.0, 0.0)), 0.3)
 
 
 func _sound(id: String) -> AudioStream:
@@ -1268,7 +1303,8 @@ func snapshot() -> Dictionary:
 		"ride": {"state": _ride_state, "next": _ride_next, "along": _ride_along, "sway": _ride_sway, "turning": _ride_turning,
 			"mount_t": _ride_mount_t, "from": _ride_from, "from_yaw": _ride_from_yaw, "distance": _ride_distance},
 		"chore": {"hand": hand.snapshot() if hand != null else {}, "brush_strokes": brush_strokes, "bales": hay_bales_moved}, "taken": _taken,
-		"drink": {"next": _drink_next, "left": _drink_left, "horse": _drink_horse, "cycle": _drink_cycle}, "rng_state": _rng.state}
+		"drink": {"next": _drink_next, "left": _drink_left, "horse": _drink_horse, "cycle": _drink_cycle,
+			"necks": DRINKERS.map(func(i): return [_necks[i].weight, _necks[i].clock] if _necks.has(i) else [0.0, 0.0])}, "rng_state": _rng.state}
 
 
 ## Restore a same-build yard without replaying captions or repeating a grant or
@@ -1352,6 +1388,11 @@ func restore(data: Dictionary) -> void:
 	_drink_left = float(drink.get("left", 0.0))
 	_drink_horse = int(drink.get("horse", 5))
 	_drink_cycle = int(drink.get("cycle", 0))
+	var bent: Array = drink.get("necks", [])
+	for k in mini(bent.size(), DRINKERS.size()):
+		if not _necks.has(DRINKERS[k]): continue
+		_necks[DRINKERS[k]].weight = float(bent[k][0])
+		_necks[DRINKERS[k]].clock = float(bent[k][1])
 	for entry in _solids:
 		var p: Vector3 = (entry[0] as Node3D).position
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)

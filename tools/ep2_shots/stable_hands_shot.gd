@@ -1,7 +1,7 @@
 extends Node3D
 ## The stable yard alone (sun, sky, ground), so its people can be looked at in seconds instead of building the whole town.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" <godot> --rendering-method gl_compatibility --resolution 960x540 --path . \
-##     res://tools/ep2_shots/stable_hands_shot.tscn -- out=.farm/y mode=<probe|behind|mount|ride|hand|close|rider|town>
+##     res://tools/ep2_shots/stable_hands_shot.tscn -- out=.farm/y mode=<probe|behind|mount|ride|hand|close|rider|town|trough>
 var yard: Ep2StableYard
 var cam: Camera3D
 var out := ".farm/y"
@@ -261,4 +261,22 @@ func _mode_town() -> void:
 		while hand.task != "set" or hand.clock < want: _run(1.0 / 60.0, FAR, 1.0 / 60.0)
 		q = yard.actors[1].transform
 		await _shot("09_set%.1f" % want, q * Vector3(2.0, 1.5, 0.4), q * Vector3(0, 0.9, 0.4), 52)
+	get_tree().quit()
+
+## The two horses at the water trough: heads up, then each one's turn, from both sides, close and from above.
+func _mode_trough() -> void:
+	var t: Vector3 = Ep2StableYard.TROUGH_POS
+	yard._drink_next = 9999.0
+	_run(0.5)
+	await _shot("up", t + Vector3(4.0, 1.9, -4.2), t + Vector3(0, 0.9, -0.3), 50)
+	for n in 2:
+		yard._drink_next = 0.0
+		_run(1.0)
+		var who: int = yard._drink_horse
+		await _shot("half%d" % who, t + Vector3(2.6, 1.7, -4.2), t + Vector3(0, 0.9, -0.3), 45)
+		_run(3.0)
+		await _shot("drink%d" % who, t + Vector3(2.6, 1.7, -4.2), t + Vector3(0, 0.9, -0.3), 45)
+		await _shot("close%d" % who, t + Vector3(0.2, 1.8, -2.8), t + Vector3(0, 0.7, -0.4), 45)
+		await _shot("over%d" % who, t + Vector3(0.05, 5.0, 0), t, 50)
+		_run(7.0)
 	get_tree().quit()
