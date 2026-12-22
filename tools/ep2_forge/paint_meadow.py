@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Paints the pasture's meadow cards (grass and wildflower clumps, alpha cut-outs) and its tiling ground.
 
-python3 tools/ep2_forge/paint_meadow.py  ->  src/episode2/assets/ufo/meadow_*.png
+python3 tools/ep2_forge/paint_meadow.py  ->  src/episode2/extras/ufo/meadow_*.png
 """
 import math
 import random
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).resolve().parents[2] / "src/episode2/assets/ufo"
+OUT = Path(__file__).resolve().parents[2] / "src/episode2/extras/ufo"
 S = 2            # supersample
 W = H = 512
 BLADES = [(52, 84, 24), (70, 108, 30), (92, 130, 36), (118, 150, 46), (142, 164, 62), (168, 170, 88)]

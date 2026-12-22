@@ -368,7 +368,7 @@ func build_pasture() -> Node3D:
 		[centre + Vector3(-3.2, 0.0, 2.8), PASTURE_R * 0.66]], 1272)
 	# the hay: the stable yard's bales (same straw, same twine), two on the ground and one on top, and a loose heap the cows pull at
 	var hay := StandardMaterial3D.new()
-	hay.albedo_texture = load(Ep2Meadow.DIR + "meadow_straw.png")
+	hay.albedo_texture = Ep2Meadow.texture("meadow_straw")
 	hay.uv1_triplanar = true
 	hay.uv1_scale = Vector3.ONE * 1.6
 	hay.roughness = 1.0

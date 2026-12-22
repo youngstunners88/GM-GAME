@@ -2,7 +2,7 @@ class_name Ep2Meadow
 extends RefCounted
 ## A wildflower meadow patch: ragged grass ground and alpha-cut clumps of grass and flowers.
 
-const DIR := "res://src/episode2/assets/ufo/"
+const DIR := "res://src/episode2/extras/ufo/"
 ## [card, share of the clumps, height min, height max] (m). Plain grass dominates; flowers drift in patches.
 const CARDS: Array = [["meadow_grass", 0.55, 0.34, 0.66], ["meadow_buttercup", 0.19, 0.38, 0.6],
 	["meadow_poppy", 0.14, 0.36, 0.56], ["meadow_vetch", 0.12, 0.34, 0.54]]
@@ -28,6 +28,12 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
 """
+
+
+## A meadow texture from the streamed pack, or null while the pack is missing.
+static func texture(card: String) -> Texture2D:
+	var path: String = DIR + card + ".png"
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
 
 
 ## Builds the patch under `parent`: `lobes` = [[centre, radius], ...] in the parent's frame, on flat ground at y 0.
@@ -85,7 +91,7 @@ static func _clumps(parent: Node3D, card: String, rows: Array, rng: RandomNumber
 	var shader := Shader.new()
 	shader.code = CARD_SHADER
 	mat.shader = shader
-	mat.set_shader_parameter("card", load(DIR + card + ".png"))
+	mat.set_shader_parameter("card", texture(card))
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
@@ -100,6 +106,7 @@ static func _clumps(parent: Node3D, card: String, rows: Array, rng: RandomNumber
 	var node := MultiMeshInstance3D.new()
 	node.name = "Grass" if card == "meadow_grass" else "Flowers_" + card.trim_prefix("meadow_")
 	node.multimesh = mm
+	node.visible = mat.get_shader_parameter("card") != null      # no cut-out, no white squares
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(node)
 
@@ -150,7 +157,7 @@ static func _ground(parent: Node3D, centre: Vector3, radius: float, y: float, rn
 		point.call(outer[j], 0.0)
 		point.call(inner[j], 1.0)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load(DIR + "meadow_ground.png")
+	mat.albedo_texture = texture("meadow_ground")
 	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
