@@ -565,12 +565,15 @@ func _bear_hit_tally(killed: bool) -> void:
 
 var _kill_react_at: int = -100000
 
-func _pay_combat_kill(bear: bool, at: Vector3) -> void:
-	var amount: float = 0.5 if bear else 0.25
+## Pays for a kill. `btc` sets the amount (default: a bear a half, a man a quarter); `remark` lets Lil Blunt say his line.
+func _pay_combat_kill(bear: bool, at: Vector3, btc: float = -1.0, remark: bool = true) -> void:
+	var amount: float = btc if btc > 0.0 else (0.5 if bear else 0.25)
 	GameManager.purse_add_btc(amount)
 	if _hud != null:
 		_hud.show_btc_reward(_camera, at, amount)
 	_sfx("coin")
+	if not remark:
+		return
 	var now: int = Time.get_ticks_msec()
 	if now - _kill_react_at < 1500:
 		return
