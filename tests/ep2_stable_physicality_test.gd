@@ -26,6 +26,7 @@ func _ready() -> void:
 	_helper_shift()
 	_hand_over_mid_job()
 	_shelter()
+	_trough()
 	_finish()
 
 
@@ -237,3 +238,95 @@ func _shelter() -> void:
 func _finish() -> void:
 	print("EP2_STABLE_PHYSICALITY: %d checks, %d FAIL" % [checks, failures])
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+## Every point of the horse's own skin in the yard's space, in the pose it has now with its neck laid on.
+func _skin(i: int) -> PackedVector3Array:
+	var horse: Node3D = yard.horses[i]
+	var sk: Skeleton3D = horse.find_children("*", "Skeleton3D", true, false)[0]
+	var ap: AnimationPlayer = yard._horse_anims[i]
+	ap.seek(ap.current_animation_position, true)
+	(yard._necks[i] as Ep2HorseTroughNeck)._process_modification()
+	var mi: MeshInstance3D = horse.find_children("*", "MeshInstance3D", true, false)[0]
+	var arr: Array = mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var per: int = bones.size() / verts.size()
+	var binds: Array = []
+	for k in mi.skin.get_bind_count():
+		var b: int = mi.skin.get_bind_bone(k)
+		if b < 0: b = sk.find_bone(mi.skin.get_bind_name(k))
+		binds.append(sk.global_transform * sk.get_bone_global_pose(b) * mi.skin.get_bind_pose(k))
+	var out := PackedVector3Array()
+	for v in verts.size():
+		var at := Vector3.ZERO
+		for k in per:
+			var w: float = weights[v * per + k]
+			if w > 0.0: at += (binds[bones[v * per + k]] * verts[v]) * w
+		out.append(yard.to_local(at))
+	return out
+
+
+## Skin points inside the trough's planks (3 mm of grace), and the lowest point of the horse over the water.
+func _against_trough(skin: PackedVector3Array) -> Array:
+	var walls: Array = []
+	for part in yard.get_node("WaterTrough").get_children():
+		if not part is MeshInstance3D or part.name == "TroughWater": continue
+		var box: AABB = (part as MeshInstance3D).get_aabb()
+		walls.append(AABB(Ep2StableYard.TROUGH_POS + (part as Node3D).position + box.position, box.size).grow(-0.003))
+	var hits := 0
+	var low := INF
+	var wet := 0
+	for p in skin:
+		for wall in walls:
+			if (wall as AABB).has_point(p): hits += 1
+		var off: Vector3 = p - Ep2StableYard.TROUGH_POS
+		if absf(off.x) < 0.37 and absf(off.z) < 1.38:
+			low = minf(low, off.y)
+			if off.y < Ep2StableYard.TROUGH_WATER: wet += 1
+	return [hits, low, wet]
+
+
+func _trough() -> void:
+	yard.free()
+	yard = Ep2StableYard.build(self, [], [])
+	yard._drink_next = 0.0
+	var drank: Dictionary = {}
+	var hits := 0
+	var dry := ""
+	var jerk := 0.0
+	var both := false
+	var was: Array = [0.0, 0.0]
+	for frame in 1100:
+		yard.step(1.0 / 30.0, FAR)
+		var w: Array = Ep2StableYard.DRINKERS.map(func(i): return yard._necks[i].weight)
+		both = both or (w[0] > 0.0 and w[1] > 0.0)
+		for k in 2:
+			jerk = maxf(jerk, absf(w[k] - was[k]))
+			var i: int = Ep2StableYard.DRINKERS[k]
+			if w[k] > 0.0 and frame % 9 == 0:
+				var touch: Array = _against_trough(_skin(i))
+				hits += int(touch[0])
+				if w[k] >= 1.0:
+					drank[i] = true
+					var deep: float = Ep2StableYard.TROUGH_WATER - float(touch[1])
+					if deep < 0.02 or deep > 0.14: dry += " %d:%.3f" % [i, deep]
+		was = w
+	check("both trough horses take their turn to drink", drank.size() == 2 and not both)
+	check("drinking, the muzzle is in the trough's water, 2 to 14 cm deep (%s)" % dry, dry == "")
+	check("no part of the horse goes through the planks on the way down, drinking or on the way up (%d points)" % hits, hits == 0)
+	check("the head never snaps (%.3f of the way in one frame)" % jerk, jerk < 0.05)
+	for i in Ep2StableYard.DRINKERS:
+		check("horse %d stands clear of the trough with its head up" % i, int(_against_trough(_skin(i))[0]) == 0)
+	yard._drink_next = 0.0
+	for frame in 90: yard.step(1.0 / 30.0, FAR)
+	var who: int = yard._drink_horse
+	var kept: Dictionary = yard.snapshot()
+	var other: Ep2StableYard = Ep2StableYard.build(self, [], [])
+	other.restore(kept)
+	check("a hand-over mid-drink keeps its head in the water", yard._necks[who].weight >= 1.0 and is_equal_approx(other._necks[who].weight, 1.0))
+	other.free()
+	yard.mount_here(who)
+	for frame in 36: yard.step(1.0 / 30.0, FAR)
+	check("mounted, its head is up before the 1.2 s mount is over", yard._necks[who].weight == 0.0)
