@@ -95,6 +95,121 @@ static func split_rifle(folk: Ep2TownFolk) -> Node3D:
 	return rifle
 
 
+## The barrel's turn off his own facing in the aimed pose: he stands bladed, so his body faces this much away from what he aims at.
+static func aim_yaw_offset() -> float:
+	var d: Vector3 = RIFLE_LINE["draw"][1]
+	return -atan2(d.x, d.z)
+
+
+const BEND_STEP := 10
+const BEND_MAX := 40
+const BEND_WAIST := Vector3(0.0, 0.54, 0.0)
+const BEND_CHEST := Vector3(0.0, 0.77, 0.0)
+const BEND_SHARE := 0.4                      # of the lift taken at the waist; the shoulders and arms take the rest
+static var _bend_cache: Dictionary = {}      # level mesh id -> {step: ArrayMesh}
+
+
+## Lifts an aiming rifleman's barrel `pitch` radians above level: he leans back from the waist and raises the rifle, feet planted.
+static func aim_up(folk: Ep2TownFolk, pitch: float) -> void:
+	if folk == null or folk.model == null:
+		return
+	var deg: int = clampi(roundi(rad_to_deg(pitch) / float(BEND_STEP)) * BEND_STEP, 0, BEND_MAX)
+	for node in folk.model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if String(mi.name).to_lower() != "draw" or mi.mesh == null:
+			continue
+		if int(mi.get_meta("aim_deg", 0)) == deg:
+			return
+		if not mi.has_meta("level_mesh"):
+			mi.set_meta("level_mesh", mi.mesh)
+		var level: Mesh = mi.get_meta("level_mesh")
+		mi.mesh = level if deg == 0 else bent_mesh(level, deg)
+		mi.set_meta("aim_deg", deg)
+		for held_name in [HELD_WIN, HELD_SHARPS]:
+			var wrap: Node3D = mi.get_node_or_null(held_name)
+			if wrap != null:
+				if not wrap.has_meta("level_xf"):
+					wrap.set_meta("level_xf", wrap.transform)
+				wrap.transform = _bend_whole(deg_to_rad(float(deg))) * (wrap.get_meta("level_xf") as Transform3D)
+		return
+
+
+## The muzzle of the long gun in his aimed hands, in the world; INF when he holds none.
+static func held_muzzle(folk: Ep2TownFolk) -> Vector3:
+	if folk == null or folk.model == null:
+		return Vector3.INF
+	for held_name in [HELD_WIN, HELD_SHARPS]:
+		for node in folk.model.find_children(held_name, "Node3D", true, false):
+			var wrap: Node3D = node
+			if String(wrap.get_parent().name).to_lower() == "draw" and wrap.has_meta("length") and wrap.is_inside_tree():
+				return wrap.to_global(Vector3(0.0, 0.0, float(wrap.get_meta("length"))))
+	return Vector3.INF
+
+
+static func _bend_axis() -> Vector3:
+	return (RIFLE_LINE["draw"][1] as Vector3).cross(Vector3.UP).normalized()
+
+
+static func _about(pivot: Vector3, axis: Vector3, angle: float) -> Transform3D:
+	var b := Basis(axis, angle)
+	return Transform3D(b, pivot - b * pivot)
+
+
+static func _bend_whole(pitch: float) -> Transform3D:
+	var axis: Vector3 = _bend_axis()
+	return _about(BEND_WAIST, axis, pitch * BEND_SHARE) * _about(BEND_CHEST, axis, pitch * (1.0 - BEND_SHARE))
+
+
+## `level` with everything above the waist bent `deg` upward, built once per mesh and step.
+static func bent_mesh(level: Mesh, deg: int) -> Mesh:
+	var id: String = str(level.get_rid().get_id())
+	var steps: Dictionary = _bend_cache.get(id, {})
+	if steps.has(deg):
+		return steps[deg]
+	var axis: Vector3 = _bend_axis()
+	var ahead: Vector3 = Vector3.UP.cross(axis).normalized()
+	if ahead.dot(RIFLE_LINE["draw"][1]) < 0.0:
+		ahead = -ahead
+	var pitch: float = deg_to_rad(float(deg))
+	var out := ArrayMesh.new()
+	for si in level.get_surface_count():
+		var arrays: Array = level.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL] if arrays[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		for i in verts.size():
+			var v: Vector3 = verts[i]
+			if v.y < 0.46:
+				continue
+			var waist: float = smoothstep(0.46, 0.62, v.y)
+			var arms: float = smoothstep(0.07, 0.15, v.dot(ahead)) * smoothstep(0.52, 0.62, v.y)
+			var chest: float = maxf(smoothstep(0.68, 0.82, v.y), arms)
+			var turn: Transform3D = _about(BEND_WAIST, axis, pitch * BEND_SHARE * waist) * _about(BEND_CHEST, axis, pitch * (1.0 - BEND_SHARE) * chest)
+			verts[i] = turn * v
+			if not normals.is_empty():
+				normals[i] = turn.basis * normals[i]
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		if not normals.is_empty():
+			arrays[Mesh.ARRAY_NORMAL] = normals
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(si, level.surface_get_material(si))
+	steps[deg] = out
+	_bend_cache[id] = steps
+	return out
+
+
+## Background build step: bends the rifleman's aimed pose to one step, so a raft man costs nothing to raise in play.
+static func warm_bend(deg: int) -> void:
+	if _rifleman_scene == null:
+		return
+	var probe: Node = _rifleman_scene.instantiate()
+	for node in probe.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		if String(mi.name).to_lower() == "draw" and mi.mesh != null:
+			var parts: Array = _split_cache.get(str(mi.mesh.get_rid().get_id()), [])
+			bent_mesh(parts[0] if not parts.is_empty() else mi.mesh, deg)
+	probe.free()
+
+
 static func arm_sharps(folk: Ep2TownFolk) -> Vector3:
 	return arm_long_gun(folk, Ep2ArmoryState.BUFF)
 
@@ -151,6 +266,7 @@ static func arm_long_gun(folk: Ep2TownFolk, gun: String) -> Vector3:
 			g.position = Vector3(0.0, 0.0, -SHARPS_BUTT_Z)          # his butt on the butt plate
 			length = SHARPS_MUZZLE_Z - SHARPS_BUTT_Z
 		wrap.add_child(g)
+		wrap.set_meta("length", length)
 		if key == "draw" and folk.is_inside_tree() and wrap.is_inside_tree():
 			muzzle_at = folk.to_local(wrap.to_global(Vector3(0.0, 0.0, length)))
 	return muzzle_at

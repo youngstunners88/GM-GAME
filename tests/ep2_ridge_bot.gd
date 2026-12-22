@@ -48,7 +48,10 @@ func step(c: RiverCoverChamber, delta: float) -> void:
 				shots += 1
 	# walk (strafing in the look's own frame, so he can aim and walk at once); on his overlook he stands still to shoot (a steadier gun)
 	var d: Vector3 = Vector3(goal.x - p.x, 0, goal.z - p.z)
-	var holding: bool = kind in ["bear", "man", "watcher", "block"] and d.length() < RiverCoverChamber.OVERLOOK_R
+	var holding: bool = kind in ["bear", "man", "watcher", "block"] and d.length() < RiverCoverChamber.OVERLOOK_R \
+		and (not _needs_rope(c) or c.barrack_index() >= 0)
+	if not idle and (c.rope_fast() or (_needs_rope(c) and c.can_throw_rope())):
+		c.start_rig()                                                # the rope: throw it, then heave
 	if look_at_pool or d.length() < 0.6 or holding:
 		c.set_move_input(Vector2.ZERO)
 		if aim == Vector3.INF:
@@ -75,7 +78,17 @@ func _goal(c: RiverCoverChamber) -> Vector3:
 	return ridge_point(c, s_now + signf(s_want - s_now) * AHEAD)
 
 
+func _needs_rope(c: RiverCoverChamber) -> bool:
+	return c._beat == RiverCoverChamber.Beat.RUN and (c.rope_out() or c.haul_m() > 4.0)
+
+
 func _wanted(c: RiverCoverChamber) -> Vector3:
+	if not idle and _needs_rope(c):
+		var best: Vector3 = RiverCoverChamber.OVERLOOKS[0]
+		for o in RiverCoverChamber.OVERLOOKS:
+			if (o as Vector3).distance_to(c._crate.position) < best.distance_to(c._crate.position):
+				best = o
+		return best
 	match c._beat:
 		RiverCoverChamber.Beat.APPROACH, RiverCoverChamber.Beat.OVERLOOK:
 			return RiverCoverChamber.OVERLOOKS[0]

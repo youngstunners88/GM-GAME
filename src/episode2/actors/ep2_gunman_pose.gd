@@ -6,6 +6,9 @@ const RUN := "GunmanRun"
 const RUN_AIM := "GunmanRunAim"
 const AIM := "GunmanAim"
 const RIDE_AIM := "GunmanRideAim"
+const AIM_UP := "GunmanAimUp%d"             # degrees, in AIM_UP_STEP steps
+const AIM_UP_STEP := 12
+const AIM_UP_MAX := 48
 const RUN_SPEED := 4.6                       # m/s the run covers at speed_scale 1
 const RUN_AIM_SPEED := 2.6
 const RUN_CYCLE := 0.64
@@ -17,7 +20,10 @@ const TRACKS: Array = ["Hips", "Spine", "Head", "LeftArm", "LeftForeArm", "LeftH
 
 
 ## Installs every clip on `folk`. {} when his rig is incomplete, else {"skel", "relative", "hand"} for holding a gun.
-static func install(folk: Ep2TownFolk) -> Dictionary:
+## `uphill` adds the raised aims (`aim_clip`). The solved clips are shared by every man with the same body and size.
+static var _solved: Dictionary = {}
+
+static func install(folk: Ep2TownFolk, uphill: bool = false) -> Dictionary:
 	if folk == null or folk.model == null or not folk.has_clips():
 		return {}
 	var skel: Skeleton3D = null
@@ -40,6 +46,20 @@ static func install(folk: Ep2TownFolk) -> Dictionary:
 	var right: Vector3 = fwd.cross(up).normalized()
 	var unit: float = maxf(0.0001, folk.model.scale.y * relative.basis.get_scale().y)
 	var player: AnimationPlayer = folk.anim_player()
+	var out: Dictionary = {"skel": skel, "relative": relative, "hand": idx["RightHand"]}
+	var key: String = "%s|%.5f|%s" % [folk.model.scene_file_path, unit, player.get_node(player.root_node).get_path_to(skel)]
+	var have: Dictionary = _solved.get(key, {})
+	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
+	for clip in have:
+		if not lib.has_animation(clip):
+			lib.add_animation(clip, have[clip])
+	if uphill and not lib.has_animation(AIM_UP % AIM_UP_STEP):
+		for deg in range(AIM_UP_STEP, AIM_UP_MAX + 1, AIM_UP_STEP):
+			_add(player, skel, idx, fwd, up, right, unit, AIM_UP % deg, 1.6, 0.0, true, deg_to_rad(float(deg)))
+			have[AIM_UP % deg] = lib.get_animation(AIM_UP % deg)
+	if lib.has_animation(RUN):
+		_solved[key] = have
+		return out
 	_add(player, skel, idx, fwd, up, right, unit, RUN, RUN_CYCLE, RUN_SPEED, false)
 	_add(player, skel, idx, fwd, up, right, unit, RUN_AIM, RUN_AIM_CYCLE, RUN_AIM_SPEED, true)
 	_add(player, skel, idx, fwd, up, right, unit, AIM, 1.6, 0.0, true)
@@ -48,7 +68,16 @@ static func install(folk: Ep2TownFolk) -> Dictionary:
 	for b in beats:
 		seat.append(_ride_aim(skel, idx, fwd, up, right, unit, TAU * float(b) / 1.6))
 	POSE._key(player, skel, seat, beats, 1.6, RIDE_AIM, true)
-	return {"skel": skel, "relative": relative, "hand": idx["RightHand"]}
+	for clip in [RUN, RUN_AIM, AIM, RIDE_AIM]:
+		have[clip] = lib.get_animation(clip)
+	_solved[key] = have
+	return out
+
+
+## The standing aim nearest to `pitch` (radians above level).
+static func aim_clip(pitch: float) -> String:
+	var deg: int = clampi(roundi(rad_to_deg(pitch) / float(AIM_UP_STEP)) * AIM_UP_STEP, 0, AIM_UP_MAX)
+	return AIM if deg == 0 else AIM_UP % deg
 
 
 ## Puts `gun` (its own +z the barrel, origin the grip) in his right hand, square to his aim. The gun then follows the hand.
@@ -83,12 +112,12 @@ static func relative_to(node: Node3D, top: Node3D) -> Transform3D:
 
 
 static func _add(player: AnimationPlayer, skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3, right: Vector3, unit: float,
-		clip: String, cycle: float, speed: float, aim: bool) -> void:
+		clip: String, cycle: float, speed: float, aim: bool, pitch: float = 0.0) -> void:
 	var poses: Array = []
 	var beats: Array = []
 	for k in KEYS + 1:
 		beats.append(cycle * float(k) / float(KEYS))
-		poses.append(_stride(skel, idx, fwd, up, right, unit, float(k % KEYS) / float(KEYS), cycle, speed, aim))
+		poses.append(_stride(skel, idx, fwd, up, right, unit, float(k % KEYS) / float(KEYS), cycle, speed, aim, pitch))
 	POSE._key(player, skel, poses, beats, cycle, clip, true)
 
 
@@ -105,7 +134,7 @@ static func _foot(p: float, reach: float, stance: float, running: bool) -> Vecto
 
 
 static func _stride(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3, right: Vector3, unit: float, u: float,
-		cycle: float, speed: float, aim: bool) -> Dictionary:
+		cycle: float, speed: float, aim: bool, pitch: float = 0.0) -> Dictionary:
 	var rot: Dictionary = POSE._rest_rotations(skel)
 	var hips: int = idx["Hips"]
 	var running: bool = speed > 0.0
@@ -120,8 +149,10 @@ static func _stride(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3
 	var hips_pos: Vector3 = rest_hips - up * (drop - bob / unit)
 	var G: Callable = func(i: int) -> Transform3D: return POSE._global(skel, i, rot, hips_pos, hips)
 	var swing: float = sin(TAU * u)
-	POSE._tilt(skel, idx["Spine"], rot, G, right, (0.20 if speed > 4.0 else 0.10) if running else 0.03)
+	POSE._tilt(skel, idx["Spine"], rot, G, right, (0.20 if speed > 4.0 else 0.10) if running else 0.03 - pitch * 0.38)
 	POSE._rotate_global(skel, idx["Spine"], rot, G, up, (0.05 if aim else 0.16) * swing if running else 0.0)
+	if pitch > 0.0:
+		POSE._tilt(skel, idx["Head"], rot, G, right, -pitch * 0.5)
 	for side in ["Left", "Right"]:
 		var sgn: float = -1.0 if side == "Left" else 1.0
 		var phase: float = fposmod(u + (0.0 if side == "Left" else 0.5), 1.0)
@@ -141,7 +172,7 @@ static func _stride(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3
 		POSE._aim(skel, idx[side + "Foot"], rot, G, toe)
 		var shoulder: Vector3 = (G.call(idx[side + "Arm"]) as Transform3D).origin
 		if aim and side == "Right":
-			_point(skel, idx, rot, G, shoulder, fwd, up, right, unit)
+			_point(skel, idx, rot, G, shoulder, fwd * cos(pitch) + up * sin(pitch), up * cos(pitch) - fwd * sin(pitch), right, unit)
 			continue
 		var pump: float = (swing if side == "Left" else -swing) if running else 0.0
 		var hand: Vector3 = shoulder - up * ((0.36 - 0.07 * absf(pump)) / unit) + fwd * ((0.16 - 0.26 * pump) / unit) + right * (sgn * 0.05 / unit)

@@ -4,7 +4,7 @@ extends Node
 ##    glint) and fire from long range; the hit chance falls with distance; the crack comes from the muzzle (3D), with smoke there and
 ##    a dust puff beside him on a miss, so the shot's origin is obvious; one gun on him at a time keeps it survivable.
 ##  - "Lil Blunt is hardly able to shoot them until he is up front": scoped Sharps shots at 50 / 100 / 150 m hit a standing man at
-##    least 90 % of the time; aimed iron sights hit what the reticle covers at 100 m; hip fire stays honestly wide.
+##    least 90 % of the time; aimed iron sights hit what the reticle covers at 100 m; so does hip fire.
 ##  - "the red flag should rather be the GM logo flag": the Shipment carries the GM logo flag, legible through the Sharps scope.
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
 var failures: int = 0
@@ -101,7 +101,7 @@ func _test_player_hits_at_range() -> void:
 		check("...and at 50 m (>= 85 %)", aimed50 >= 0.85, "%.1f %%" % (aimed50 * 100.0))
 		win.ads = 0.0
 		var hip: float = _hit_rate(c, w, 400)
-		check("hip fire stays honestly wide at 50 m (a long shot needs the sights)", hip < aimed50 * 0.6, "%.1f %%" % (hip * 100.0))
+		check("from the hip, a round on him at 50 m hits him just as well", hip >= 0.99, "%.1f %%" % (hip * 100.0))
 	# the real trigger: one scoped round at 150 m drops him
 	c._vm.gun = sharps
 	sharps.ads = 1.0
