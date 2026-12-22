@@ -1391,6 +1391,11 @@ func _on_horseback() -> bool:
 	return _riding
 
 
+## The boards of Logan's porch and its steps; the shore everywhere else.
+func _foot_surface() -> String:
+	return "wood" if _player_pos.x < -16.0 and _ground_at(_player_pos) > Ep2LakeLandform.drawn_height(_player_pos.x, _player_pos.z) + 0.1 else "dirt"
+
+
 func _mount() -> void:
 	_riding = true
 	_horse_state = "ridden"
