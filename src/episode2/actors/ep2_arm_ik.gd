@@ -49,6 +49,18 @@ var coherent: bool = false
 var hand_basis: Basis = Basis.IDENTITY
 var reach_weight: float = -1.0
 var hand_weight: float = 0.0
+## Grip (needs hand_weight): the fingers carry on from the forearm, square to `grip_axis` (world, the way the thumb points along a
+## handle) or, with no axis, flat against `grip_face` (world, where the palm looks). The forearm takes half the twist. ZERO = not asked.
+var grip_axis: Vector3 = Vector3.ZERO
+var grip_face: Vector3 = Vector3.ZERO
+var palm_thumb: Vector3 = Vector3.ZERO          # hand-bone frame
+var palm_normal: Vector3 = Vector3.ZERO
+var palm_line: Vector3 = Vector3.ZERO           # toward the middle knuckle
+const WRIST_BEND_MAX := 0.75                    # rad between the forearm and the fingers' line
+const TWIST_SHARE := 0.5
+var _twist: float = 0.0                         # the forearm's share as drawn
+var _twist_start: float = 0.0
+var _twist_frame: int = -100
 const HAND_MAX_STEP_DEG := 14.0         # the held turn's most per frame (see _turn_hand)
 var _hand_prev: Quaternion = Quaternion.IDENTITY
 var _hand_start: Quaternion = Quaternion.IDENTITY
@@ -181,6 +193,10 @@ func _process_modification() -> void:
 ## The hand turned to `hand_basis` (world) by `hand_weight`, under its forearm as drawn.
 func _turn_hand(sk: Skeleton3D, f: int, h: int, inv_xf: Transform3D) -> void:
 	var hg: Basis = sk.get_bone_global_pose(h).basis
+	if grip_axis != Vector3.ZERO or grip_face != Vector3.ZERO:
+		var g: Basis = _grip_basis(sk, f, h, inv_xf.basis)
+		hand_basis = sk.global_transform.basis.orthonormalized() * g
+		_twist_forearm(sk, f, h, g)
 	var want_q: Quaternion = (inv_xf.basis * hand_basis).orthonormalized().get_rotation_quaternion()
 	var q: Quaternion = hg.orthonormalized().get_rotation_quaternion().slerp(want_q, clampf(hand_weight, 0.0, 1.0))
 	var pb: Basis = sk.get_bone_global_pose(f).basis.orthonormalized()
@@ -197,6 +213,40 @@ func _turn_hand(sk: Skeleton3D, f: int, h: int, inv_xf: Transform3D) -> void:
 	_hand_prev = local
 	_hand_frame = now
 	sk.set_bone_pose_rotation(h, local)
+
+## The gripping hand's basis (skeleton space).
+func _grip_basis(sk: Skeleton3D, f: int, h: int, inv: Basis) -> Basis:
+	var arm: Vector3 = (sk.get_bone_global_pose(h).origin - sk.get_bone_global_pose(f).origin).normalized()
+	var on_handle: bool = grip_axis != Vector3.ZERO
+	var key: Vector3 = (inv * (grip_axis if on_handle else grip_face)).normalized()
+	var key_local: Vector3 = palm_thumb if on_handle else palm_normal
+	var line: Vector3 = arm.slide(key)
+	if line.length_squared() < 0.01:
+		line = (sk.get_bone_global_pose(h).basis.orthonormalized() * palm_line).slide(key)
+	line = line.normalized()
+	var b: Basis = Basis(key, line, key.cross(line)) * Basis(key_local, palm_line, key_local.cross(palm_line)).transposed()
+	var bend: float = line.angle_to(arm)
+	if bend > WRIST_BEND_MAX:
+		b = Basis(line.cross(arm).normalized(), bend - WRIST_BEND_MAX) * b
+	return b
+
+
+## The forearm rolled about its own line by its share of the hand's twist, at most HAND_MAX_STEP_DEG a frame. The hand stays put.
+func _twist_forearm(sk: Skeleton3D, f: int, h: int, hand: Basis) -> void:
+	var fb: Basis = sk.get_bone_global_pose(f).basis.orthonormalized()
+	var arm: Vector3 = (sk.get_bone_global_pose(h).origin - sk.get_bone_global_pose(f).origin).normalized()
+	var off: Quaternion = (hand * (fb * sk.get_bone_rest(h).basis.orthonormalized()).inverse()).get_rotation_quaternion()
+	var want: float = wrapf(2.0 * atan2(Vector3(off.x, off.y, off.z).dot(arm), off.w), -PI, PI) * TWIST_SHARE * clampf(hand_weight, 0.0, 1.0)
+	var now: int = Engine.get_process_frames()
+	if now != _twist_frame:
+		_twist_start = _twist if now - _twist_frame <= 2 else want
+	_twist = move_toward(_twist_start, want, deg_to_rad(HAND_MAX_STEP_DEG))
+	_twist_frame = now
+	var nb: Basis = Basis(arm, _twist) * fb
+	var parent: int = sk.get_bone_parent(f)
+	var pb: Basis = sk.get_bone_global_pose(parent).basis.orthonormalized() if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(f, (pb.inverse() * nb).get_rotation_quaternion())
+
 
 func _aim(sk: Skeleton3D, bone: int, child: int, dir: Vector3) -> void:
 	if not coherent:

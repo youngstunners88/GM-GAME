@@ -3,7 +3,7 @@ extends Node
 ##  F12: every auction sign (the hall's header, the second sign under it, the stage header, the posted terms, the XAUT crate, the gate,
 ##       the claim wagon, the week's pot) is a painted board (Ep2PaintedSign: timber backing, the town painter's board, LIT material),
 ##       never floating Label3D text. The grounds' tents are tents and the gate is timber, not flat boxes.
-##  F5:  the Stockpile header is the town's painted board, and the Tripo shell takes the works' plank grain (its baked atlas read smeared).
+##  F5:  the Stockpile header is the town's painted board, and its shed is boarded in the town's own siding grain.
 const ROAD := preload("res://src/episode2/chamber/auction_road.tscn")
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SIGN_WORDS := ["AUCTION", "CLAIM", "POT", "XAUT", "NUMBERS", "STOCKPILE", "LICENSES"]
@@ -100,14 +100,12 @@ func _ready() -> void:
 		return
 	check("the Stockpile's header is the town's painted board", _boards(sp).has("STOCKPILE"))
 	var grained: bool = false
-	for mi in sp.find_children("*", "MeshInstance3D", true, false):
-		var m: MeshInstance3D = mi
-		if m.name != "Stockpile_Shell" or m.mesh == null:
-			continue
-		var o := m.get_surface_override_material(0) as StandardMaterial3D
-		grained = o != null and o.detail_enabled and o.detail_albedo != null and o.detail_albedo.resource_path == Ep2GoldTown.PLANK_TEX \
-			and o.uv2_triplanar
-	check("the Tripo shell takes the works' plank grain (PLANK_TEX, triplanar)", grained)
+	var depot: MeshInstance3D = sp.find_child("Depot", true, false) as MeshInstance3D
+	for i in depot.mesh.get_surface_count() if depot != null else 0:
+		if depot.mesh.surface_get_material(i).resource_name == "SD_Plank":
+			var o := depot.get_surface_override_material(i) as StandardMaterial3D
+			grained = o != null and o.albedo_texture != null and o.vertex_color_use_as_albedo
+	check("the shed's boards carry the town's siding grain, each board its own tint", grained)
 	check("...and no floating sign text at the Stockpile", _sign_labels(sp).is_empty(), str(_sign_labels(sp)))
 	_end()
 

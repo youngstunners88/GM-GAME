@@ -10,6 +10,10 @@ const BONES := ["Hips", "Spine", "Neck", "Head", "Ear_L", "Ear_R", "Tail1", "Tai
 const GRAZE_CYCLE := 14.0                   # s: crop ~10 s, lift the head and look round, crop again
 const EASE := 6.0                           # 1/s: how fast the bones follow a new target
 const EASE_FAST := 16.0                     # struggling
+const LEGS := ["FL", "FR", "BL", "BR"]
+const STEP_AT := 0.12                       # m a hoof may be left behind before she picks it up
+const STEP_S := 0.32
+const STEP_LIFT := 0.13
 
 var skeleton: Skeleton3D = null
 ## The neck + head pitch as it is now (rad; < 0 head down to the grass, > 0 nose raised). The gate reads it.
@@ -21,6 +25,10 @@ var _target: Dictionary = {}                # bone -> Vector3(pitch, yaw, side) 
 var _now: Dictionary = {}                   # bone -> Vector3 as it is
 var _seed: float = 0.0
 var _fast: bool = false
+var _cow: Node3D = null
+var _planted: Dictionary = {}               # leg -> hoof position in the cow's parent frame
+var _swing: Dictionary = {}                 # leg -> [lift-off position, 0..1]
+var steps_taken: int = 0
 
 
 ## The rig of an instanced ranch_cow.glb, or null when the model has no skeleton (then nothing moves: never a broken pose).
@@ -35,6 +43,7 @@ static func attach(cow: Node3D, seed: float = 0.0) -> Ep2CowRig:
 		return null
 	var r := Ep2CowRig.new()
 	r.skeleton = sk
+	r._cow = cow
 	r._seed = seed
 	for b in BONES:
 		var i: int = sk.find_bone(b)
@@ -162,7 +171,7 @@ func _tail(t: float, base: float) -> void:
 
 
 ## Eases every bone toward its target and writes the pose. Call once a frame after one of the poses above.
-func commit(delta: float) -> void:
+func commit(delta: float, hooves_down: bool = false) -> void:
 	if skeleton == null or not is_instance_valid(skeleton):
 		return
 	var k: float = 1.0 - exp(-(EASE_FAST if _fast else EASE) * delta)
@@ -173,3 +182,71 @@ func commit(delta: float) -> void:
 		var q := Quaternion(ax[0] as Vector3, now.x) * Quaternion(ax[1] as Vector3, now.y) * Quaternion(ax[2] as Vector3, now.z)
 		skeleton.set_bone_pose_rotation(_idx[b], (_rest[b] as Quaternion) * q)
 	head_pitch = (_now["Neck"] as Vector3).x + (_now["Head"] as Vector3).x
+	if hooves_down:
+		_keep_hooves(delta)
+	else:
+		_planted.clear()
+		_swing.clear()
+
+
+## Skeleton space -> the cow's parent frame.
+func _to_ground() -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var n: Node = skeleton
+	while n is Node3D:
+		xf = (n as Node3D).transform * xf
+		if n == _cow:
+			break
+		n = n.get_parent()
+	return xf
+
+
+## Hooves stay where they stand while her body turns over them; one left behind is lifted and set down again, one leg at a time.
+func _keep_hooves(delta: float) -> void:
+	var to_ground: Transform3D = _to_ground()
+	var back: Transform3D = to_ground.affine_inverse()
+	for leg in LEGS:
+		var upper: int = _idx.get("Leg_%s_Upper" % leg, -1)
+		var lower: int = _idx.get("Leg_%s_Lower" % leg, -1)
+		var hoof: int = _idx.get("Leg_%s_Hoof" % leg, -1)
+		if upper < 0 or lower < 0 or hoof < 0:
+			continue
+		var home: Vector3 = to_ground * skeleton.get_bone_global_rest(hoof).origin
+		if not _planted.has(leg):
+			_planted[leg] = home
+		var at: Vector3 = _planted[leg]
+		if not _swing.has(leg) and _swing.is_empty() and at.distance_to(home) > STEP_AT:
+			_swing[leg] = [at, 0.0]
+			steps_taken += 1
+		if _swing.has(leg):
+			var row: Array = _swing[leg]
+			var u: float = minf(1.0, float(row[1]) + delta / STEP_S)
+			row[1] = u
+			at = (row[0] as Vector3).lerp(home, smoothstep(0.0, 1.0, u)) + Vector3.UP * STEP_LIFT * sin(u * PI)
+			if u >= 1.0:
+				_planted[leg] = home
+				_swing.erase(leg)
+		_reach(upper, lower, hoof, back * at)
+		_set_global_basis(hoof, skeleton.get_bone_global_rest(hoof).basis)
+
+
+## The hoof position in the cow's parent frame as posed now (the gate reads it).
+func hoof_at(leg: String) -> Vector3:
+	return _to_ground() * skeleton.get_bone_global_pose(_idx["Leg_%s_Hoof" % leg]).origin
+
+
+func _reach(upper: int, lower: int, hoof: int, target: Vector3) -> void:
+	for pass_i in 8:
+		for bone in [lower, upper]:
+			var pose: Transform3D = skeleton.get_bone_global_pose(bone)
+			var tip: Vector3 = skeleton.get_bone_global_pose(hoof).origin - pose.origin
+			var want: Vector3 = target - pose.origin
+			if tip.length() < 0.001 or want.length() < 0.001 or tip.normalized().dot(want.normalized()) > 0.999999:
+				continue
+			_set_global_basis(bone, Basis(Quaternion(tip.normalized(), want.normalized())) * pose.basis)
+
+
+func _set_global_basis(bone: int, basis: Basis) -> void:
+	var parent: int = skeleton.get_bone_parent(bone)
+	var up: Basis = skeleton.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	skeleton.set_bone_pose_rotation(bone, (up.orthonormalized().inverse() * basis.orthonormalized()).get_rotation_quaternion())

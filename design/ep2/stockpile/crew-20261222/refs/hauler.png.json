@@ -1,0 +1,11 @@
+{
+ "request_id": "060aabe2-fd5e-4beb-9867-f922e58c1788",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": "Photorealistic full-body character reference for a 3D game model. He stands perfectly upright in a strict T-pose: both arms straight out horizontally at shoulder height, palms facing down, empty open hands with separated fingers, legs straight and slightly apart, feet flat pointing forward. Exact front view, whole body head to boots in frame with margin, face fully visible and sharp with natural human features, eyes open. Plain light grey seamless background, soft even shadowless light. No tools, no props, no text, no logos. 1880s American West gold mine labourer, historically accurate hard-worn work clothes, dust and sweat. Wheelbarrow hauler: stocky barrel-chested white man aged 35 with a thick ginger beard and sunburnt face, sweat-stained cream collarless linen shirt with sleeves rolled up, brown suspenders, patched dark brown wool trousers tucked into muddy knee boots, crushed brown felt slouch hat pushed back off his face, faded blue neckerchief.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/060aabe2-fd5e-4beb-9867-f922e58c1788_8929433e.png"
+}
