@@ -316,6 +316,12 @@ func _build_steps() -> Array:
 		steps.append(Callable(self, "_spawn_batch").bind(k, 1))
 	steps.append(_step_bull)
 	steps.append(_build_wildlife)
+	steps.append(_prepare_engine)
+	# StableYard.step runs even at the mine exit. Build its distant garden one plant
+	# per budgeted step here so the first footsteps never load the grove and trees.
+	if not world_backdrop:
+		for i in Ep2BudPatch.PLANTS.size():
+			steps.append(_prepare_stable_plant)
 	return steps
 
 
@@ -1326,7 +1332,7 @@ func _on_setup() -> void:
 		_bull.position = handoff["surface_bull"]
 		_bull.facing = float(handoff.get("surface_bull_facing", 0.0))
 		_bull.rotation.y = _bull.facing
-	_engine = _loop_player(QUAD_LOOP, -7.0)
+	_prepare_engine()
 	_build_wildlife()
 	_wildlife.start_ambience()
 	if _hud:
@@ -1365,6 +1371,16 @@ func world_backdrop_ready() -> void:
 
 
 ## Build the birds and ambience during prebuild, not on the doorway's activation frame.
+func _prepare_engine() -> void:
+	if _engine == null:
+		_engine = _loop_player(QUAD_LOOP, -7.0)
+
+
+func _prepare_stable_plant() -> void:
+	if _stable_yard != null:
+		_stable_yard.prepare_patch_step()
+
+
 func _build_wildlife() -> void:
 	if _wildlife != null:
 		return

@@ -828,8 +828,7 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 	if delta <= 0.0: return
 	_quiet = quiet
 	_talk_cd = maxf(0, _talk_cd - delta)
-	if not _patch_ready and _patch_root != null:
-		_step_patch()
+	prepare_patch_step()
 	# Offscreen routines tick at2Hz; nearby people and animals retain full rate.
 	_distant_dt += delta
 	if player.distance_to(STABLE_POS) > 150.0 and _distant_dt < 0.5: return
@@ -863,7 +862,10 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 		(entry[1] as Array)[0] = Vector2(p.x, p.z)
 
 
-func _step_patch() -> void:
+## The woods can spend prebuild steps here. Live ticks retry if the extras pack arrives late.
+func prepare_patch_step() -> void:
+	if _patch_ready or _patch_root == null:
+		return
 	if not Ep2BudPatch.upgrade_step(_patch_root):
 		return
 	_patch_ready = true
