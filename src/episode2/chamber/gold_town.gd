@@ -152,7 +152,8 @@ const UTAH_HEIGHT := 1.74
 const RICH2_HEIGHT := 1.80
 const UTAH2_HEIGHT := 1.85
 const RICH2_WALK := 0.76
-const UTAH2_WALK := 0.86
+const UTAH2_WALK := 1.3
+const ARMORY_STEP := Vector2(5.6 / 21.0, 3.8 / 21.0)      # going, rise of the Armory's treads (build_armory2.py)
 ## In the Armory's local frame (x along the front, -z inside). Rich behind the counter (the sales side), Utah
 ## working the crates and racks behind him.
 const RICH_AT := Vector3(-0.7, 0.0, -5.7)
@@ -671,8 +672,10 @@ func _build_armory_folk_v2() -> void:
 	_utah.setup(Ep2Extras.UTAH, UTAH2_HEIGHT, Color(0.28, 0.33, 0.34))
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_rich)
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_utah)
-	Ep2GroundedWalk.install(_rich)
-	Ep2GroundedWalk.install(_utah)
+	Ep2StrideWalk.install(_rich, RICH2_WALK, ARMORY_STEP)
+	Ep2StrideWalk.install(_utah, UTAH2_WALK, ARMORY_STEP)
+	for man in [_rich, _utah]: man.ease_m = 0.35
+	_utah.max_turn_deg_s = 300.0
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install_rifle(_rich)
 	_rich_joint = Ep2RichJoint.light(_rich)
 	_rich.ground_fn = Ep2GoldTown.ground_y          # boots on the porch boards, the steps and the shop floor
