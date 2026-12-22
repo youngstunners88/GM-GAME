@@ -1,6 +1,7 @@
 extends Node
 ## The Stockpile and its crew alone (no town), stepped at a fixed 30 Hz and captured at chosen seconds: a quick look at the work.
-## xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/stockpile_crew_shot.tscn -- <out_dir> <view,view> <s,s,s> [w]
+## xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/stockpile_crew_shot.tscn -- <out_dir> <view,view> <s,s,s>
+## A view "breaker-Left" is a close-up of that man's hand.
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const CREW := preload("res://src/episode2/extras/stockpile/stockpile_workers.gd")
 const VIEWS := {                          # local eye, local target, fov
@@ -42,6 +43,10 @@ func _ready() -> void:
 	var cam := Camera3D.new()
 	vp.add_child(cam)
 	cam.make_current()
+	if a.size() > 3:
+		await _by_job(crew, vp, cam, a[0], a[3].split(","))
+		get_tree().quit()
+		return
 	var t: float = 0.0
 	for s in a[2].split(","):
 		while t < float(s):
@@ -50,7 +55,7 @@ func _ready() -> void:
 			if t > float(s) - 0.35:
 				await get_tree().process_frame                      # the arm solvers run once a drawn frame
 		for v in a[1].split(","):
-			var at: Array = VIEWS[v]
+			var at: Array = _hand_view(crew, v) if v.contains("-") else VIEWS[v]
 			cam.fov = at[2]
 			cam.global_position = SITE.to_world(at[0])
 			cam.look_at(SITE.to_world(at[1]))
@@ -60,3 +65,39 @@ func _ready() -> void:
 			vp.get_texture().get_image().save_jpg(a[0].path_join("%s_%05.1f.jpg" % [v, float(s)]), 0.88)
 		print("t %.1f " % t, crew.workers.map(func(w) -> String: return "%s:%s" % [w.id, w.state]))
 	get_tree().quit()
+
+
+## With a 4th argument "breaker:swing:0.1,hauler:push:2": each man's hands the first time he is that many seconds into that job.
+func _by_job(crew: Node3D, vp: SubViewport, cam: Camera3D, out: String, jobs: PackedStringArray) -> void:
+	var left: Array = Array(jobs)
+	for i in 30 * 170:
+		crew.tick(1.0 / 30.0)
+		await get_tree().process_frame
+		for j in left.duplicate():
+			var w = crew.by_id[j.get_slice(":", 0)]
+			if w.state != j.get_slice(":", 1) or w.t < float(j.get_slice(":", 2)): continue
+			left.erase(j)
+			for side in ["Left", "Right"]:
+				var at: Array = _hand_view(crew, "%s-%s" % [w.id, side])
+				cam.fov = at[2]
+				cam.global_position = SITE.to_world(at[0])
+				cam.look_at(SITE.to_world(at[1]))
+				vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+				await get_tree().process_frame
+				await RenderingServer.frame_post_draw
+				vp.get_texture().get_image().save_jpg(out.path_join("%s_%s_%s.jpg" % [w.id, w.state, side]), 0.9)
+		if left.is_empty(): break
+	print("not seen: ", left)
+
+
+## "breaker-Left": close on that man's hand, from outside and a little in front of it.
+func _hand_view(crew: Node3D, v: String) -> Array:
+	var w = crew.by_id[v.get_slice("-", 0)]
+	var side: String = v.get_slice("-", 1)
+	var sk: Skeleton3D = w.folk.skel
+	var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "HandMiddle1")).origin
+	if w.folk.ik[side].reach_weight > 0.5: at = w.folk.ik[side].target_world              # the posed hand is there; the bone reads the clip
+	var out: Vector3 = w.folk.global_basis.x.normalized() * (1.0 if side == "Left" else -1.0)
+	var eye: Vector3 = at + out * 0.62 + w.folk.global_basis.z.normalized() * 0.42 + Vector3.UP * 0.30
+	var inv: Transform3D = SITE.xform().affine_inverse()
+	return [inv * eye, inv * at, 32.0]

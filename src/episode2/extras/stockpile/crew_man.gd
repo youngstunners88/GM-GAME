@@ -11,6 +11,11 @@ const TURN := 2.6                       # rad/s, standing or walking
 const BLEND := 0.35
 const PALM := 0.075                     # m from the wrist joint to the middle of the palm
 const SIDES := ["Left", "Right"]
+const FINGERS := ["Thumb", "Index", "Middle", "Ring", "Pinky"]
+const FIST := [[0.45, 0.55, 0.75], [1.30, 1.50, 1.0], [1.35, 1.50, 1.0], [1.35, 1.50, 1.0], [1.35, 1.45, 1.0]]   # rad per joint, closed
+const RELAXED := [0.15, 0.17, 0.21, 0.25, 0.29]      # how far each finger hangs closed in an idle hand
+const SKIN := 0.020                     # m from the hand bone down to the skin of the palm
+const CLOSE := 3.2                      # fists per second
 
 var id: String = ""
 var body: Node3D = null
@@ -23,6 +28,9 @@ var clip: String = ""
 var speed: float = 0.0                   # m/s along the ground now
 var circle: Array = [Vector2.ZERO, 0.42]
 var _want: Dictionary = {}               # side -> [world point, weight wanted]
+var _hold: Dictionary = {}               # side -> how far the fingers are to close on it (0 flat .. 1 fist)
+var _curl: Dictionary = {}               # side -> [finger's closing now]
+var _finger: Dictionary = {}             # side -> [[bone, rest rotation] x 3] x 5; empty for a body without fingers
 var _scrub: float = -1.0
 
 
@@ -73,12 +81,43 @@ func setup(who: String, path: String, height: float, ground: Callable) -> bool:
 		s.influence = 1.0
 		var h: int = skel.find_bone(side + "Hand")
 		s.palm_local = skel.get_bone_rest(h).basis.inverse() * skel.get_bone_rest(h).origin.normalized() * PALM
+		_find_fingers(side, s, h)
 		skel.add_child(s)
 		ik[side] = s
 		_want[side] = [Vector3.ZERO, 0.0]
+		_hold[side] = 0.0
 	play("Observe")
 	ap.advance(0.0)
 	return true
+
+
+## The fingers' joints, and from them the palm's middle, the way it faces and the way the thumb points (the rest pose is palms down,
+## thumbs forward).
+func _find_fingers(side: String, s: Ep2ArmIK, h: int) -> void:
+	_curl[side] = RELAXED.duplicate()
+	_finger[side] = []
+	if skel.find_bone(side + "HandIndex1") < 0:
+		return
+	for f in FINGERS:
+		var joints: Array = []
+		for k in 3:
+			var b: int = skel.find_bone("%sHand%s%d" % [side, f, k + 1])
+			joints.append([b, skel.get_bone_rest(b).basis.get_rotation_quaternion()])
+		(_finger[side] as Array).append(joints)
+	var inv: Basis = skel.get_bone_global_rest(h).basis.orthonormalized().inverse()
+	var line: Vector3 = skel.get_bone_rest(skel.find_bone(side + "HandMiddle1")).origin
+	s.palm_normal = (inv * Vector3.DOWN).slide(line.normalized()).normalized()
+	s.palm_thumb = (inv * Vector3.BACK).slide(line.normalized()).slide(s.palm_normal).normalized()
+	s.palm_line = line.normalized()
+	s.palm_local = line * 0.80 + s.palm_normal * SKIN / body.scale.x
+	_bend(side)
+
+
+func _bend(side: String) -> void:
+	for i in (_finger[side] as Array).size():
+		for k in 3:
+			var j: Array = _finger[side][i][k]
+			skel.set_bone_pose_rotation(j[0], (j[1] as Quaternion) * Quaternion(Vector3.RIGHT, float(FIST[i][k]) * float(_curl[side][i])))
 
 
 func shoulder_height() -> float:
@@ -134,8 +173,13 @@ func scrub(c: String, k: float, blend: float = BLEND) -> void:
 
 
 ## His hand on `at` (world) with weight `w`; the weight eases, so a hand is never snatched to or from a thing.
-func reach(side: String, at: Vector3, w: float = 1.0) -> void:
+## `hold` is how far the fingers close on it, `thumb` (world) the way the thumb points along a handle, `face` (world) where the palm looks.
+func reach(side: String, at: Vector3, w: float = 1.0, hold: float = 0.5, thumb := Vector3.ZERO, face := Vector3.ZERO) -> void:
 	_want[side] = [at, w]
+	_hold[side] = hold
+	var s: Ep2ArmIK = ik[side]
+	s.grip_axis = thumb
+	s.grip_face = face
 
 
 func release() -> void:
@@ -189,6 +233,13 @@ func step(delta: float) -> void:
 		s.reaching = s.reach_weight > 0.001
 		if s.reaching:
 			s.target_world = w[0]
+		if (_finger[side] as Array).is_empty():
+			continue
+		s.hand_weight = s.reach_weight if s.grip_axis != Vector3.ZERO or s.grip_face != Vector3.ZERO else 0.0
+		var on: float = smoothstep(0.55, 1.0, s.reach_weight)            # the fingers close as the palm arrives
+		for i in FINGERS.size():
+			_curl[side][i] = move_toward(_curl[side][i], lerpf(RELAXED[i], _hold[side], on), delta * CLOSE)
+		_bend(side)
 	if _scrub >= 0.0:
 		var at: float = minf(_scrub * ap.get_animation(clip).length, ap.get_animation(clip).length - 0.01)
 		ap.seek(maxf(at - delta, 0.0), false)

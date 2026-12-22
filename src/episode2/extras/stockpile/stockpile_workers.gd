@@ -40,6 +40,8 @@ const BACK_MPS := 0.42
 const LEAD := 1.65
 const WHEEL_R := 0.22
 const BARROW_R := 0.5
+const FIRM := 0.86                       # fingers closed round a handle
+const CUPPED := 0.34                     # and round a rock
 const HAND_AHEAD := 0.30                 # the grips ahead of his feet
 const TRAY_SLOTS := [Vector3(-0.13, 0.31, -0.42), Vector3(0.13, 0.31, -0.47), Vector3(-0.13, 0.32, -0.70), Vector3(0.13, 0.32, -0.75)]
 const BOX_SLOTS := [Vector3(-0.11, 0.18, -0.17), Vector3(0.11, 0.18, -0.13), Vector3(-0.11, 0.18, 0.13), Vector3(0.11, 0.19, 0.17)]
@@ -292,7 +294,7 @@ func _breaker(w: Worker, m, delta: float) -> void:
 			m.turn_to(w.home_yaw, delta)
 			m.play("Observe")
 			m.reach("Left", _sledge_rest.origin, 0.0)
-			m.reach("Right", _sledge_rest.origin, 1.0 if w.t > 0.4 else 0.0)
+			m.reach("Right", _sledge_rest.origin, 1.0 if w.t > 0.4 else 0.0, 0.55, Vector3.ZERO, Vector3.DOWN)
 			if w.t > 1.2 and ore.at_stage("floor").size() + ore.at_stage("hands").size() <= 2 and ore.still("floor"):
 				m.release()
 				_go(w, "to_heap")
@@ -404,8 +406,8 @@ func _grip_sledge(m, k: float) -> void:
 	sledge.global_transform = _sledge_rest.interpolate_with(held, _sledge_held)
 	var up: Vector3 = sledge.global_basis.y
 	var r: float = clampf((m.global_transform * _hand_at(k, 1) - held.origin).dot(held.basis.y), 0.24, 0.66)
-	m.reach("Left", sledge.global_position + up * 0.08)
-	m.reach("Right", sledge.global_position + up * lerpf(0.22, r, _sledge_held), smoothstep(0.6, 1.0, _sledge_held))
+	m.reach("Left", sledge.global_position + up * 0.08, 1.0, FIRM, up)
+	m.reach("Right", sledge.global_position + up * lerpf(0.22, r, _sledge_held), smoothstep(0.6, 1.0, _sledge_held), FIRM, up)
 
 
 func _hand_at(k: float, side: int) -> Vector3:
@@ -579,7 +581,7 @@ func _roll(m, path: Curve3D, mps: float, delta: float, gait: String) -> bool:
 
 func _grip_barrow(m, w: float = 1.0) -> void:
 	for side in _grips:
-		m.reach(side, (_grips[side] as Node3D).global_position, w)
+		m.reach(side, (_grips[side] as Node3D).global_position, w, FIRM, barrow.global_basis.z)
 
 
 ## The barrow follows his hands: grips ahead of his hips, wheel on the ground, the lift about the axle. Set down it stays where it stands.
@@ -657,8 +659,8 @@ func _weighmaster(w: Worker, m, delta: float) -> void:
 			m.turn_to(w.home_yaw, delta)
 			m.play("Observe")
 			var poise_at: Vector3 = poise.global_position + Vector3.UP * 0.05
-			m.reach("Right", poise_at)
-			m.reach("Left", beam.global_transform * Vector3(0.54, 0.0, 0.0), 1.0 if w.state == "weigh" else 0.0)
+			m.reach("Right", poise_at, 1.0, 0.62, Vector3.ZERO, Vector3.DOWN)
+			m.reach("Left", beam.global_transform * Vector3(0.54, 0.0, 0.0), 1.0 if w.state == "weigh" else 0.0, 0.7, Vector3.ZERO, Vector3.DOWN)
 			if w.t > 0.9:
 				var ease_in: float = 0.55 + 0.45 * sin(w.t * 5.0)
 				_poise_x = move_toward(_poise_x, _balance(), delta * 0.13 * ease_in)
@@ -677,8 +679,8 @@ func _weighmaster(w: Worker, m, delta: float) -> void:
 			var pen: float = (w.t - 0.6) * 5.5
 			var line := Vector3(0.10 - 0.05 * absf(sin(pen * 0.35)) + 0.012 * sin(pen * 3.0), 1.10 + 0.006 * sin(pen * 4.0), 0.06)
 			var stand := Transform3D(Basis(Vector3.UP, SITE.YAW + SITE.LECTERN_YAW), book)
-			m.reach("Right", stand * line)
-			m.reach("Left", stand * Vector3(-0.14, 1.03, 0.17))
+			m.reach("Right", stand * line, 1.0, 0.66, Vector3.ZERO, Vector3.DOWN)
+			m.reach("Left", stand * Vector3(-0.14, 1.03, 0.17), 1.0, 0.08, Vector3.ZERO, Vector3.DOWN)
 			if w.t > 3.6:
 				weighed = weighed or (_box_on and ore.at_stage("box").size() >= ORE.PER_BOULDER and ore.still("box") and absf(_poise_x - _balance()) < 0.002)
 				m.release()
@@ -847,7 +849,7 @@ func _carry_box(m, up: float, over: float) -> void:
 func _grip_box(m, w: float = 1.0) -> void:
 	for s in [1.0, -1.0]:
 		var at: Vector3 = box.global_transform * Vector3(0.0, 0.19, 0.405 * s)
-		m.reach("Left" if (at - m.global_position).dot(m.global_basis.x) > 0.0 else "Right", at, w)
+		m.reach("Left" if (at - m.global_position).dot(m.global_basis.x) > 0.0 else "Right", at, w, 0.8, -box.global_basis.x)
 
 
 # ---------------------------------------------------------------- a shot
@@ -904,8 +906,8 @@ func _keep_hold(w: Worker, m) -> void:
 	match w.id:
 		"breaker":
 			if _sledge_held > 0.5:
-				m.reach("Left", sledge.global_position + sledge.global_basis.y * 0.08)
-				m.reach("Right", sledge.global_position + sledge.global_basis.y * 0.5)
+				m.reach("Left", sledge.global_position + sledge.global_basis.y * 0.08, 1.0, FIRM, sledge.global_basis.y)
+				m.reach("Right", sledge.global_position + sledge.global_basis.y * 0.5, 1.0, FIRM, sledge.global_basis.y)
 				sledge.global_transform = m.global_transform * Transform3D(Basis(Vector3.BACK, 0.9), Vector3(0.42, 0.86, 0.30))
 			else:
 				boulder.global_position = _carry(m, 0.0, Vector3.ZERO)
@@ -936,8 +938,9 @@ static func _carry(m, k: float, down: Vector3) -> Vector3:
 
 ## Both palms on the sides of a round thing, a little under it.
 func _grip_round(m, at: Vector3, r: float, w: float = 1.0) -> void:
-	m.reach("Left", at + m.global_basis.x * r - Vector3.UP * r * 0.25, w)
-	m.reach("Right", at - m.global_basis.x * r - Vector3.UP * r * 0.25, w)
+	for s in [1.0, -1.0]:
+		var side: Vector3 = m.global_basis.x.normalized() * s - Vector3.UP * 0.25
+		m.reach("Left" if s > 0.0 else "Right", at + side * r, w, CUPPED, Vector3.ZERO, -side)
 
 
 ## Steps straight to `p` without turning from `yaw` (negative `mps` walks backwards). True on arrival.

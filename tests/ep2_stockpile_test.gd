@@ -110,6 +110,7 @@ func _test_shift(town: GoldTownChamber, sp: Node) -> void:
 	var gap: Dictionary = {}
 	var gap_at: Dictionary = {}
 	var cbs: Array = []
+	var grip: Dictionary = {}                                # worker -> [furthest finger off the handle, thumb's angle to it], every reading
 	for w in sp.workers:
 		gap[w.id] = 0.0
 		gap_at[w.id] = ""
@@ -123,6 +124,8 @@ func _test_shift(town: GoldTownChamber, sp: Node) -> void:
 				if d > gap[w.id]:
 					gap[w.id] = d
 					gap_at[w.id] = "%s %s %.1fs" % [side, w.state, w.t]
+				if k.grip_axis != Vector3.ZERO:
+					_read_grip(grip, w, side, k, sk)
 		(w.folk.ik["Right"] as Ep2ArmIK).modification_processed.connect(cb)
 		cbs.append([w, cb])
 	var last: Dictionary = {}
@@ -210,11 +213,36 @@ func _test_shift(town: GoldTownChamber, sp: Node) -> void:
 	check("no man stands in the scale, a prop or a wall", solid > 0.12, "tightest %.2f m: %s" % [solid, solid_at])
 	for id in gap:
 		check("%s: his hands are on what he holds" % id, gap[id] < 0.12, "worst %.3f m, %s" % [gap[id], gap_at[id]])
+	for w in sp.workers:
+		check("%s has finger bones" % w.id, w.folk.skel.find_bone("LeftHandIndex1") >= 0 and w.folk.skel.find_bone("RightHandPinky3") >= 0)
+	for id in ["breaker", "hauler", "carrier"]:
+		var g: Array = grip.get(id, [[INF], [INF]])
+		for v in g: v.sort()
+		check("%s: his fingers stay closed round the handle" % id, _pct(g[0], 0.5) < 0.075 and _pct(g[0], 0.95) < 0.10,
+			"%d readings, furthest finger %.3f m off its middle (95th %.3f)" % [g[0].size(), _pct(g[0], 0.5), _pct(g[0], 0.95)])
+		check("%s: the handle runs across his palm" % id, _pct(g[1], 0.5) < 30.0 and _pct(g[1], 0.95) < 45.0, "%.0f deg (95th %.0f)" % [_pct(g[1], 0.5), _pct(g[1], 0.95)])
 	for j in ["breaker:lift", "breaker:swing", "loader:pick", "loader:drop", "hauler:push", "hauler:tip", "weighmaster:weigh", "weighmaster:write", "carrier:heave", "carrier:lug", "carrier:empty"]:
 		check("the work is seen: %s" % j, jobs.has(j))
 	check("the beam swings under the load and is level when the weight is written", swung > 0.05 and weighings >= 1 and level_at_write < 0.02,
 		"swing %.3f rad, %d weighings, %.3f rad at the book" % [swung, weighings, level_at_write])
 	check("the barrow rolls and its wheel turns with the ground", rolled > 12.0 and slip < 0.05, "%.1f m, slip %.3f m a step" % [rolled, slip])
+
+
+func _pct(sorted: Array, q: float) -> float:
+	return sorted[int((sorted.size() - 1) * q)]
+
+
+## The end joints of the four fingers against the handle's line (the furthest one), and the thumb's line against it.
+func _read_grip(grip: Dictionary, w, side: String, k: Ep2ArmIK, sk: Skeleton3D) -> void:
+	if not grip.has(w.id): grip[w.id] = [[], []]
+	var axis: Vector3 = k.grip_axis.normalized()
+	var far := 0.0
+	for f in ["Index", "Middle", "Ring", "Pinky"]:
+		var at: Vector3 = sk.global_transform * sk.get_bone_global_pose(sk.find_bone(side + "Hand" + f + "3")).origin
+		far = maxf(far, (at - k.target_world).slide(axis).length())
+	var hand: Basis = (sk.global_transform.basis * sk.get_bone_global_pose(sk.find_bone(side + "Hand")).basis).orthonormalized()
+	grip[w.id][0].append(far)
+	grip[w.id][1].append(rad_to_deg((hand * k.palm_thumb).angle_to(axis)))
 
 
 ## Lil Blunt in front of the wheel: the hauler holds the load where it is until he moves.
