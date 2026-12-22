@@ -50,6 +50,7 @@ var _since: float = 0.0
 var _ramp: float = 0.0
 var _dir := Vector3.ZERO                        # the arm's drawn direction (world), eased between aims
 var _look: float = 0.0
+var _pray: float = 0.0                          # his palms together while the kneeling clip plays
 var _rig: Dictionary = {}
 
 
@@ -126,6 +127,8 @@ func tick(delta: float) -> void:
 	_clock += delta
 	_since += delta
 	var free: bool = is_instance_valid(folk) and not folk.dead and not folk.is_walking() and folk.current_clip() in STANDING
+	var kneeling: bool = is_instance_valid(folk) and not folk.dead and folk.current_clip() in ["kneel", "kneeldown"]
+	_pray = move_toward(_pray, 1.0 if kneeling else 0.0, delta / (1.9 if kneeling else 0.5))
 	if not free:
 		cancel()
 	elif not _pending.is_empty() and _clock >= float(_pending[0][0]):
@@ -234,7 +237,7 @@ func _read_rig() -> bool:
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
-	if sk == null or _rig.is_empty() or not is_instance_valid(folk) or (_ramp <= 0.0 and absf(_look) < 0.002):
+	if sk == null or _rig.is_empty() or not is_instance_valid(folk) or (_ramp <= 0.0 and _pray <= 0.0 and absf(_look) < 0.002):
 		return
 	var w: float = raised()
 	var inv: Basis = sk.global_transform.basis.orthonormalized().inverse()
@@ -242,6 +245,9 @@ func _process_modification() -> void:
 	var fwd: Vector3 = inv * folk.global_transform.basis.z.normalized()
 	var left: Vector3 = up.cross(fwd).normalized()
 	_turn_head(sk, up, left, w)
+	if _pray > 0.0:
+		for on_left in [true, false]:
+			_fold_hands(sk, on_left, up, fwd, left if on_left else -left, smoothstep(0.35, 1.0, _pray))
 	if w <= 0.0:
 		return
 	match _kind:
@@ -315,9 +321,19 @@ func _hand_to_head(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out
 		-out, [], w)
 
 ## The wrist beside his head, from the head joint, in body heights (measured on Mike Dean's mesh).
-const HEAD_UP := 0.045
-const HEAD_OUT := 0.085
-const HEAD_FWD := 0.02
+const HEAD_UP := 0.055
+const HEAD_OUT := 0.158
+const HEAD_FWD := 0.03
+
+
+## Palms together in front of his breast, fingers up.
+func _fold_hands(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var arm: Dictionary = _rig["left" if on_left else "right"]
+	var unit: float = folk.height_m / maxf(sk.global_transform.basis.get_scale().y, 1e-4)
+	var s: Vector3 = sk.get_bone_global_pose(arm.a).origin
+	var breast: Vector3 = (s + sk.get_bone_global_pose(_rig["right" if on_left else "left"].a).origin) * 0.5
+	var wrist: Vector3 = breast + (fwd * 0.17 - up * 0.07 + out * 0.022) * unit
+	_pose_arm(sk, arm, (wrist - s) / _length(sk, arm), out * 0.7 - up, (up + fwd * 0.35).normalized(), -out, [], w)
 
 
 func _length(sk: Skeleton3D, arm: Dictionary) -> float:

@@ -11,7 +11,10 @@ description: World-aware speaking gestures for Episode 2 story NPCs (Sheriff, Mi
 - `Ep2TownFolk.gesture_yaw` turns the body when the aim is past the arm's arc. Walking, kneeling, riding or drawing drops the arm.
 - Rigs: Sheriff 15 bones and Mike Dean 20 (no fingers); Dude 65 (fingers curl). An unrigged fallback body gets no gesture.
 
-## Status 2026-12-22: WIP, NOT visually checked, NOT shipped
-1. Render every cue under xvfb (see `tools/ep2_shots/town_beats_shot.gd`, `stable_yard_shot.gd`): palm direction, HEAD_* offsets, walls (Sheriff in the jail).
-2. Add a test: each cue's words exist in its line, the drawn arm is within ~10 degrees of its marker, arms return, shock precedes kneel. Pin it in export-game.yml.
-3. Run `ep2_stable_yard_test`, `ep2_gold_town_test`, `ep2_town_law_test`, then `scripts/ship-to-master.sh`; update STATUS.md; confirm the itch BUILD.
+## Prove it
+- `tests/ep2_npc_gesture_test.tscn` (pinned in CI): words, places, aim error, return to rest, shock before prayer.
+- `tools/ep2_shots/npc_gesture_shot.tscn -- out=.farm/gestures only=<line id>` under xvfb: look at every picture. The aim test reads bones; only a picture (or a weight check) shows a mesh that does not follow them.
+- An arm that stretches into a sheet is a skin fault: see `tools/ep2_motion/free_sheriff_arms.py` (weights) and `fit_minister_rig.py` (joints and weights).
+
+## Add a gesture
+Add a row to `CUES`, a marker if the place is new, re-run both. For a new speaker: `Ep2NpcGesture.install(folk, aims)` and call `play_line(id)` where his line starts.
