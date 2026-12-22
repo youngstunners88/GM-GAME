@@ -3,23 +3,26 @@ extends Node3D
 const POSE := preload("res://src/episode2/actors/ep2_armory_pose.gd")
 const SOLVE := preload("res://src/episode2/actors/ep2_ranch_pose.gd")
 const Stage := Ep2ArmoryIntro.Stage
-## Building-local frame of the Armory (tools/ep2_blender/build_armory2.py): the case is a LOW FLAT display case, 0.5 x 0.195 x 1.7 m centred on
-## (2.6, -5.2), felt top y 0.92, glass top CASE_TOP.
+## Rich opens the lit case, takes the Sharps out and locks it back. ONE authored take owns the whole performance (CaseOut, CaseBack:
+## tools/ep2_blender/author_rich_case.py, built into rich_case.res): his body, the lid and the rifle are samples of the same frame, so nothing
+## runs on a clock of its own. No reach solver, lean spring or head keep-out runs while a take plays; change the motion in the take.
+const TAKES := "res://src/episode2/extras/people/clips/rich_case.res"
+## Building-local frame of the Armory (tools/ep2_blender/build_armory2.py): a low flat case, 0.5 x 0.195 x 1.7 m centred on (2.6, -5.2).
 const FELT_Y := 0.925
 const CASE_CENTRE := Vector3(2.6, 0.0, -5.2)
 const CASE_TOP := 1.10                   # the glass top (kept in step with build_armory2.py CASE_TOP)
-const NEAR_PANE := 2.362                 # x of the inner face of the case's glass on Rich's side
-const REST_ROLL := -PI / 2.0
-const NEAR_GAP := 0.015                  # m between the rifle and the near pane
-const LIFT := 0.22
-const LID_OPEN := 1.45
+const LID_NEAR_X := 2.35
+const LID_OPEN := 1.2
 const PULL := Vector3(2.36, CASE_TOP + 0.005, -5.45)
-const REACH_SPOT := Vector3(2.20, 0.0, -5.40)
-const LEAN_MAX := 0.75
-## Seconds in SHARPS_REACH (out) and SHARPS_BACK (back). Ep2ArmoryIntro owns the stage lengths and the moments the rifle changes hands.
-const OUT := {"to_pull": 0.7, "lid": 1.15, "to_grip": 1.6, "lift": 2.1, "to_chest": 3.2}
-const BACK := {"to_case": 1.95, "down": 2.55, "to_pull": 3.15, "lid": 3.75, "let_go": 4.73}
-const BODY_OUT := "SharpsOut"
+const REACH_SPOT := Vector3(2.12, 0.0, -5.20)     # the take is authored from exactly here, square to the case
+const SETDOWN_LEAN := 0.2
+## The takes' beats (seconds into SHARPS_REACH / SHARPS_BACK): his left hand has the pull, the lid stops, the rifle leaves / meets the felt.
+const OUT := {"to_pull": 0.82, "lid": 1.66, "lift": 2.36}
+const BACK := {"down": 2.36, "to_pull": 3.34, "lid": 4.12}
+const SEAT_S := 0.06                     # the rifle passes between the felt and his drawn hand over this (they agree to a few mm)
+const HANDOVER_S := 0.1
+const CLOCK_SLACK_S := 0.12             # the clip starts a frame or two behind the stage; only a real gap (stepped without frames) is seeked
+const SUPPORT_OFF_S := 0.22             # the talk's support-hand grip lets the take have the left arm over this
 
 var rifle: Node3D = null                 # the rifle while it is not in his hand (in the case, or moving)
 var lid: Node3D = null
@@ -28,37 +31,31 @@ var _xf: Transform3D = Transform3D.IDENTITY      # building -> world
 var _hinge: Vector3 = Vector3(2.85, CASE_TOP, -5.2)
 var _rest: Transform3D = Transform3D.IDENTITY    # the rifle's grip frame in the case (world)
 var _rich: Ep2TownFolk = null
-var _stage_t: float = -1.0
-var _stage_back: bool = false
 var _ik: Dictionary = {}                 # "Right"/"Left" -> Ep2ArmIK
-var _from_hand: Transform3D = Transform3D.IDENTITY   # where the rifle was when he let go of it (the put-back starts there)
-var _played: String = ""
-## The lift take's position per second of the lift as it actually played (the folk keeps a standing man's clips at speed 1, so the take ran
-## 1:1 and not at its length / REACH_S): the put-back scrubs it at the same rate, so each put-back moment shows the lift's matching pose.
-var _take_rate: float = 1.0
-enum { SEAT_NONE, SEAT_SLIDE, SEAT_HAND }
+enum { SEAT_NONE, SEAT_SLIDE, SEAT_HAND }     # SLIDE: carried in his drawn hand by `_seat_w`, the rest by the plan
 var _seat: int = SEAT_NONE
 var _seat_w: float = 0.0
-var _seat_u: float = 0.0                 # SEAT_HAND: 0 = the offset it had at the chest, 1 = the held clip's offset
-var _seat_from: Transform3D = Transform3D.IDENTITY   # SEAT_HAND: the rifle in the hand's frame when the hand-over began
-var _seat_started: bool = false
 var _planned: Transform3D = Transform3D.IDENTITY
-var _drawn_fix: Transform3D = Transform3D.IDENTITY
+var _in_hand: Transform3D = Transform3D.IDENTITY   # the rifle in his right hand at this frame of the take
+var _takes: AnimationLibrary = null
+var _playing: String = ""                # the take now on his body
 var _sk: Skeleton3D = null
 var _drawn_hand: Vector3 = Vector3.INF   # his right wrist on the last drawn pose
 var _drawn_hand_xf: Transform3D = Transform3D.IDENTITY   # ... and its whole frame
 var _drawn_hand_ok: bool = false
 var _ticks_since_drawn: int = 99
-var _let_go_at: Vector3 = Vector3.INF    # after the hand-over: where the wrist was when the rifle went onto the bone
 var _hand: int = -1
 
 ## Lay the rifle in the case and find the lid; `kit_rifle` (the building's procedural rifle) is hidden. False when the streamed rifle is
-## missing: the room then keeps the kit rifle.
+## missing (or his takes are): the room then keeps the kit rifle.
 func setup(building: Transform3D, rich: Ep2TownFolk, lid_node: Node3D, kit_rifle: Node3D) -> bool:
 	_xf = building
 	_rich = rich
 	rifle = POSE.make_rifle()
-	if rifle == null:
+	_takes = load(TAKES) as AnimationLibrary if ResourceLoader.exists(TAKES) else null
+	if rifle == null or _takes == null:
+		if rifle != null: rifle.free()
+		rifle = null
 		return false
 	add_child(rifle)
 	if kit_rifle != null:
@@ -68,27 +65,31 @@ func setup(building: Transform3D, rich: Ep2TownFolk, lid_node: Node3D, kit_rifle
 		var hinge: Node3D = lid.find_child("Hinge_case", true, false) as Node3D
 		if hinge != null:
 			_hinge = hinge.position
-	# it lies ON ITS SIDE (REST_ROLL) along the case, muzzle to the shop front, just inside the near pane: its grip in his reach as he bends
-	# over (Ep2ArmIK.lean_max), the low lid closed over it
-	var roll := Basis(Vector3(0, 0, 1), REST_ROLL)
-	var bb: AABB = Transform3D(roll, Vector3.ZERO) * Ep2ArmoryShop._bounds(rifle)
-	var grip := Vector3(NEAR_PANE + NEAR_GAP - bb.position.x, FELT_Y - bb.position.y, CASE_CENTRE.z - bb.get_center().z)
-	_rest = _xf * Transform3D(roll, grip)
-	_butt = Vector3(0.0, 0.0, Ep2ArmoryShop._bounds(rifle).position.z)
+	# it lies on its side, scope away from him, muzzle to the BACK wall: the way he will hold it, so it never has to be turned end for end
+	_rest = _xf * _unflat(_takes.get_meta("rest"), 0)
 	rifle.global_transform = _rest
 	if rich != null:
 		_install_ik(rich)
 	return true
 
-## Where the rifle's grip lies in the case (world): the intro has Rich look at it while he works there.
+## Where the rifle's grip lies in the case (world): the grip he reaches for.
 func rest_point() -> Vector3:
 	return _rest.origin
+
+## Straight ahead of him as he stands at the case (world): facing this he is square to it, as the takes are authored.
+func face_point() -> Vector3:
+	return _xf * (REACH_SPOT + Vector3(1.0, 0.0, 0.0))
 
 func _install_ik(rich: Ep2TownFolk) -> void:
 	var ap: AnimationPlayer = rich.anim_player()
 	if ap != null:
 		ap.deterministic = true
 		_give_takes_hands(ap)
+		var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
+		for walk in ["GroundedWalk", "GroundedCarry"]:
+			if lib.has_animation(walk): _soften_hips(lib.get_animation(walk))
+		for take in _takes.get_animation_list():
+			if not lib.has_animation(take): lib.add_animation(take, _takes.get_animation(take))
 	var found: Array = rich.model.find_children("*", "Skeleton3D", true, false) if rich.model != null else []
 	if found.is_empty():
 		return
@@ -105,10 +106,6 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 				return
 			names.append(sk.get_bone_name(b))
 		ik.bone_names = names
-		var head: int = SOLVE._find(sk, "Head")
-		if head >= 0:
-			ik.head_bone = sk.get_bone_name(head)
-			ik.keep_out_points = PackedVector3Array(HAT_HULL)
 		ik.influence = 0.0
 		ik.reach_weight = 0.0
 		ik.coherent = true
@@ -121,7 +118,7 @@ func _install_ik(rich: Ep2TownFolk) -> void:
 	if not sk.skeleton_updated.is_connected(_on_drawn):
 		sk.skeleton_updated.connect(_on_drawn)
 
-## The final drawn pose (after both arm solves): seat the free rifle on the right hand as `_seat` says (see `_seat`).
+## The final drawn pose: the free rifle goes where his right hand has it.
 func _on_drawn() -> void:
 	if _sk == null or _hand < 0:
 		return
@@ -135,23 +132,8 @@ func _on_drawn() -> void:
 	_apply_seat(hand)
 
 func _apply_seat(hand: Transform3D) -> void:
-	var at: Transform3D = _planned
-	if _seat == SEAT_SLIDE:
-		at = _planned.translated(( hand.origin - _planned * POSE.wrist_on_rifle("Right")) * _seat_w)
-	else:
-		if not _seat_started:
-			_seat_started = true
-			_seat_from = hand.affine_inverse() * _drawn_fix * _planned
-		var held: Transform3D = _rich.get_meta("sharps_hand_transform") if _rich != null and _rich.has_meta("sharps_hand_transform") else _seat_from
-		var end: Transform3D = hand * held
-		var b: Basis = _planned.basis.orthonormalized().slerp(end.basis.orthonormalized(), _seat_u)
-		var sc: Vector3 = end.basis.get_scale()
-		b = b * Basis.from_scale(sc) if absf(sc.x - 1.0) > 1e-4 else b
-		var grip_end: Vector3 = end * POSE.wrist_on_rifle("Right")
-		var tmp := Transform3D(b, Vector3.ZERO)
-		at = Transform3D(b, grip_end - tmp * POSE.wrist_on_rifle("Right"))
-	rifle.global_transform = at
-	_drawn_fix = at * _planned.affine_inverse()
+	var held := Transform3D(hand.basis.orthonormalized(), hand.origin) * _in_hand
+	rifle.global_transform = _planned.interpolate_with(held, _seat_w) if _seat_w < 0.999 else held
 
 ## The rifle is his now (the intro's sharps_lifted): onto the hand bone, out of the world.
 func give_to_hand() -> Node3D:
@@ -170,25 +152,23 @@ func give_to_hand() -> Node3D:
 				if is_instance_valid(rifle) and _rich.held_prop("Sharps") != null: rifle.visible = false, CONNECT_ONE_SHOT)
 	return held
 
-## He lets go (the intro's sharps_lifted(false)): the rifle stays exactly where his hand had it, then this node moves it home.
+## He lets go (the intro's sharps_lifted(false)): the case's rifle takes over exactly where his hand has it, and the take carries it home.
 func take_from_hand() -> void:
+	var at: Transform3D = _rest
 	if _rich != null:
 		var held: Node3D = _rich.held_prop("Sharps")
-		_from_hand = held.global_transform if held != null else _chest()
 		var att: BoneAttachment3D = held.get_parent() as BoneAttachment3D if held != null else null
 		if att != null and _sk != null and _sk.find_bone(att.bone_name) >= 0:
-			_from_hand = _sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(att.bone_name)) * held.transform
+			at = _sk.global_transform * _sk.get_bone_global_pose(_sk.find_bone(att.bone_name)) * held.transform
+		elif held != null:
+			at = held.global_transform
 		_rich.drop_prop("Sharps")
-	else:
-		_from_hand = _rest
 	if rifle != null:
 		rifle.visible = true
-		rifle.global_transform = _from_hand
+		rifle.global_transform = at.orthonormalized()
 
 ## Everything home at once: rifle on the felt, lid shut, arms his own (the beat was cancelled, or a room is being left).
 func settle() -> void:
-	_carry_from_set = false
-	_back_from_set = false
 	if rifle != null:
 		rifle.visible = true
 		rifle.global_transform = _rest
@@ -198,7 +178,7 @@ func settle() -> void:
 		(ik as Ep2ArmIK).reach_weight = 0.0
 		(ik as Ep2ArmIK).hand_weight = 0.0
 		(ik as Ep2ArmIK).reaching = false
-	_played = ""
+	_playing = ""
 
 ## Pose everything for `stage` at `t` seconds into it (called after the intro has stepped).
 func update(stage: int, t: float) -> void:
@@ -208,20 +188,20 @@ func update(stage: int, t: float) -> void:
 	# stepped without skeleton passes)
 	if rifle.visible and _rich != null and _rich.held_prop("Sharps") != null:
 		rifle.visible = false
-	var was_hand: bool = _seat == SEAT_HAND
 	_seat = SEAT_NONE
 	_update_stage(stage, t)
-	if _seat != SEAT_HAND or not was_hand:
-		_seat_started = false              # a new hand-over reads the rifle's place in the hand afresh
-	if _seat == SEAT_NONE:
-		_drawn_fix = Transform3D.IDENTITY
-	elif rifle.visible and _drawn_hand_ok and _ticks_since_drawn <= 2:
+	if _seat != SEAT_NONE and rifle.visible and _drawn_hand_ok and _ticks_since_drawn <= 2:
 		_apply_seat(_drawn_hand_xf)
 	_ticks_since_drawn += 1
 
 func _update_stage(stage: int, t: float) -> void:
-	_stage_t = -1.0
 	_follow_held(false)
+	var in_take: bool = stage == Stage.SHARPS_REACH or stage == Stage.SHARPS_BACK
+	if not in_take:
+		_playing = ""
+	var inertia: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
+	if inertia != null:
+		inertia.authored = in_take and t > HANDOVER_S      # it still eases the change INTO the take
 	match stage:
 		Stage.SHARPS_SETDOWN:
 			_setdown(t)
@@ -244,7 +224,7 @@ func _setdown(t: float) -> void:
 		return
 	var fwd: Vector3 = Vector3(_rich.global_transform.basis.z.x, 0.0, _rich.global_transform.basis.z.z).normalized()
 	var side: Vector3 = Vector3(fwd.z, 0.0, -fwd.x)
-	var base: Vector3 = _rich.global_position + fwd * 0.42
+	var base: Vector3 = _rich.global_position + fwd * 0.30
 	var surface: float = (_xf * Vector3(0.0, FELT_Y, 0.0)).y + 0.05
 	var right_at: Vector3 = Vector3(base.x, surface, base.z) + side * 0.16
 	var left_at: Vector3 = Vector3(base.x, surface, base.z) - side * 0.16
@@ -256,6 +236,106 @@ func _setdown(t: float) -> void:
 		w = 1.0 - _ease((t - rel) / maxf(Ep2ArmoryIntro.SETDOWN_S - 0.25 - rel, 0.01))
 		_release_held(right_at)
 	_arms(w, right_at, w, left_at)
+	# the takes start from exactly REACH_SPOT: he walked to within a few cm of it, the turn to the case takes up the rest
+	if t >= Ep2ArmoryIntro.SETDOWN_TURN_AT:
+		_stand_on_spot(_ease((t - Ep2ArmoryIntro.SETDOWN_TURN_AT) / (Ep2ArmoryIntro.SETDOWN_S - Ep2ArmoryIntro.SETDOWN_TURN_AT)))
+
+func _stand_on_spot(k: float) -> void:
+	if _rich == null:
+		return
+	var spot: Vector3 = _xf * REACH_SPOT
+	_rich.position.x = lerpf(_rich.position.x, spot.x, k)
+	_rich.position.z = lerpf(_rich.position.z, spot.z, k)
+
+func _out(t: float) -> void:
+	var stage_t: float = t
+	t = _play_take("CaseOut", t)
+	# once the rifle is his, the support hand eases onto it for the talk that follows
+	var hold: float = _ease((stage_t - Ep2ArmoryIntro.IN_HAND_AT) / maxf(Ep2ArmoryIntro.REACH_S - Ep2ArmoryIntro.IN_HAND_AT - 0.05, 0.01))
+	_arms(0.0, Vector3.ZERO, hold, _held_fore_end() if hold > 0.0 else Vector3.ZERO)
+	if t < OUT["lift"]:
+		rifle.global_transform = _rest
+	elif stage_t < Ep2ArmoryIntro.IN_HAND_AT:
+		_carry("CaseOut", t, (t - OUT["lift"]) / SEAT_S)
+	else:
+		_follow_held(true)
+
+func _back(t: float) -> void:
+	var stage_t: float = t
+	t = _play_take("CaseBack", t)
+	# he was talking with it in both hands: the support hand stays on while the take fades in
+	var keep: float = 1.0 - _ease(t / SUPPORT_OFF_S)
+	_arms(0.0, Vector3.ZERO, keep, _held_fore_end() if keep > 0.0 else Vector3.ZERO)
+	_follow_held(keep > 0.0)
+	if stage_t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
+		return
+	if t < BACK["down"]:
+		_carry("CaseBack", t, (BACK["down"] - t) / SEAT_S)
+	else:
+		rifle.global_transform = _rest
+
+## The free rifle at second `t` of `take`: in his drawn hand as the take has it there.
+func _carry(take: String, t: float, w: float) -> void:
+	rifle.visible = true
+	_planned = _body() * _sample_xf(take, "gun", t)
+	_in_hand = _sample_xf(take, "gun_in_hand", t)
+	_seat = SEAT_SLIDE
+	_seat_w = clampf(w, 0.0, 1.0)
+	rifle.global_transform = _planned
+
+## `take` on his body at second `t`, and the lid where the same frame has it. The player runs the take itself (the change into it is eased by Ep2PoseInertia); it is
+## only put right when the stage clock and the engine clock have parted. Returns the second of the take he is at.
+func _play_take(take: String, t: float) -> float:
+	if _rich == null:
+		_set_lid(_sample(take, "lid", t))
+		return t
+	_stand_on_spot(1.0)
+	var ap: AnimationPlayer = _rich.anim_player()
+	if ap == null:
+		_set_lid(_sample(take, "lid", t))
+		return t
+	if _playing != take:
+		_playing = take
+		var inertia: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
+		if inertia != null:
+			inertia.wake()
+		var keep: float = _rich.clip_blend
+		var keep_default: float = ap.playback_default_blend_time
+		_rich.clip_blend = 0.0                    # a clean cut, eased by Ep2PoseInertia: any engine crossfade here (even 1 ms) draws one frame
+		ap.playback_default_blend_time = 0.0      # ~100 deg off, which the inertia then carries (measured)
+		_rich.hold_clip(take)
+		_rich.play_clip(take)
+		ap.playback_default_blend_time = keep_default
+		_rich.clip_blend = keep
+	# ONE clock: the lid and the rifle read the clip that is on his body (a nudge to the stage's clock is a jump in every joint: 13 cm, measured)
+	if str(ap.current_animation) == take:
+		if absf(ap.current_animation_position - minf(t, ap.current_animation_length)) > CLOCK_SLACK_S:
+			ap.seek(minf(t, ap.current_animation_length), true)
+		t = ap.current_animation_position
+	_set_lid(_sample(take, "lid", t))
+	return t
+
+func _sample(take: String, what: String, t: float) -> float:
+	var an: Animation = _takes.get_animation(take)
+	var v: PackedFloat32Array = an.get_meta(what)
+	var f: float = clampf(t * float(an.get_meta("fps")), 0.0, v.size() - 1.0)
+	return lerpf(v[int(f)], v[mini(int(f) + 1, v.size() - 1)], f - floorf(f))
+
+func _sample_xf(take: String, what: String, t: float) -> Transform3D:
+	var an: Animation = _takes.get_animation(take)
+	var v: PackedFloat32Array = an.get_meta(what)
+	var last: int = v.size() / 12 - 1
+	var f: float = clampf(t * float(an.get_meta("fps")), 0.0, last)
+	return _unflat(v, int(f)).interpolate_with(_unflat(v, mini(int(f) + 1, last)), f - floorf(f))
+
+static func _unflat(v: PackedFloat32Array, i: int) -> Transform3D:
+	var o: int = i * 12
+	return Transform3D(Basis(Vector3(v[o], v[o + 1], v[o + 2]), Vector3(v[o + 3], v[o + 4], v[o + 5]), Vector3(v[o + 6], v[o + 7], v[o + 8])).orthonormalized(),
+		Vector3(v[o + 9], v[o + 10], v[o + 11]))
+
+## Rich's body as a rigid frame (his position, his turn).
+func _body() -> Transform3D:
+	return Transform3D(_rich.global_basis.orthonormalized(), _rich.global_position) if _rich != null else _xf
 
 ## Set everything in his hands except the rifle on the counter (kept where it lands: it is the shop's stock, not a prop of this beat).
 func _release_held(at: Vector3) -> void:
@@ -274,166 +354,6 @@ func _release_held(at: Vector3) -> void:
 		prop.global_rotation = Vector3.ZERO
 		prop.set_meta("set_down", true)
 
-## The lid's angle at stage second `t` of the stage now playing (the lift or the put-back), as _out / _back set it.
-func _lid_planned(t: float) -> float:
-	if _stage_back:
-		if t < BACK["to_pull"]:
-			return LID_OPEN
-		if t < BACK["lid"]:
-			# even lid speed over the window so the arm following the pull never whips
-			return LID_OPEN * (1.0 - _lid_close_progress((t - BACK["to_pull"]) / (BACK["lid"] - BACK["to_pull"])))
-		return 0.0
-	if t < OUT["to_pull"]:
-		return 0.0
-	if t < OUT["lid"]:
-		return LID_HAND * _ease((t - OUT["to_pull"]) / (OUT["lid"] - OUT["to_pull"]))
-	var u: float = clampf((t - OUT["lid"]) / LID_SWING_S, 0.0, 1.0)
-	return lerpf(LID_HAND, LID_OPEN, 1.0 - (1.0 - u) * (1.0 - u))     # swinging on by itself, slowing to its rest
-
-## Integrate a smooth speed ramp, a plateau, and a smooth stop. Same zero-speed
-## endpoints and duration as before, with a lower maximum angular speed.
-static func _lid_close_progress(t: float) -> float:
-	const ACCEL := 0.16
-	const DECEL := 0.16
-	const AREA := 1.0 - (ACCEL + DECEL) * 0.5
-	var x: float = clampf(t, 0.0, 1.0)
-	if x < ACCEL:
-		var u: float = x / ACCEL
-		return ACCEL * u * u * u * (1.0 - 0.5 * u) / AREA
-	if x > 1.0 - DECEL:
-		var v: float = (1.0 - x) / DECEL
-		return 1.0 - DECEL * v * v * v * (1.0 - 0.5 * v) / AREA
-	return (x - ACCEL * 0.5) / AREA
-
-func _out(t: float) -> void:
-	_stage_t = t
-	_stage_back = false
-	var grip_wrist: Vector3 = _rest * POSE.wrist_on_rifle("Right")
-	if t < OUT["lift"]:
-		_play_body(BODY_OUT, Ep2ArmoryIntro.REACH_S)
-		var ap: AnimationPlayer = _rich.anim_player() if _rich != null else null
-		if t > 0.5 and ap != null and str(ap.current_animation).to_lower().ends_with(BODY_OUT.to_lower()):
-			_take_rate = clampf(ap.current_animation_position / t, 0.5, 2.0)
-	else:
-		_play("SharpsCounter")
-	if t < OUT["lift"]:
-		_carry_from_set = false
-	if t < OUT["to_pull"]:
-		_set_lid(0.0)
-		_arms(_ease(t / OUT["to_pull"]), _pull_wrist(0.0), 0.0, Vector3.ZERO)
-	elif t < OUT["lid"]:
-		_set_lid(_lid_planned(t))
-		_arms(1.0, _pull_wrist(lid_angle), 0.0, Vector3.ZERO)
-	elif t < OUT["to_grip"]:
-		_set_lid(_lid_planned(t))                       # let go at LID_HAND, it swings on to rest at LID_OPEN
-		var k: float = _ease((t - OUT["lid"]) / (OUT["to_grip"] - OUT["lid"]))
-		_arms(1.0, _pull_wrist(LID_HAND).lerp(grip_wrist, k), 0.0, Vector3.ZERO, k, _rest)
-	elif t < OUT["lift"]:
-		_set_lid(_lid_planned(t))
-		var u: float = (t - OUT["to_grip"]) / (OUT["lift"] - OUT["to_grip"])
-		var k: float = _ease(u)
-		_carry_from_set = false
-		_place(Transform3D(_rest.basis, _rest.origin.lerp(_raised().origin, k)), 0.0, 1.0)
-	elif t < OUT["to_chest"]:
-		_set_lid(LID_OPEN)
-		var k: float = _ease((t - OUT["lift"]) / (OUT["to_chest"] - OUT["lift"]))
-		_place(_carry(k), k, 1.0)
-	else:
-		_set_lid(LID_OPEN)
-		_play("SharpsCounter")
-		var chest: Transform3D = _chest()
-		var in_hand: Transform3D = chest
-		if t < Ep2ArmoryIntro.IN_HAND_AT:
-			_let_go_at = Vector3.INF
-			var u: float = _ease((t - OUT["to_chest"]) / (Ep2ArmoryIntro.IN_HAND_AT - OUT["to_chest"]))
-			var at: Transform3D = chest.interpolate_with(in_hand, u)
-			rifle.visible = true
-			rifle.global_transform = at
-			_planned = at
-			_seat = SEAT_HAND
-			_seat_u = u
-			var a: float = 1.0 - _arm_fade(t)
-			_arms(a, at * POSE.wrist_on_rifle("Right"), 1.0, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), 1.0, at)
-		else:
-			# the rifle is on his hand bone and the arms are his clip's; the hand lets go of the held turn over the rest of the stage, so the
-			# clip's (still easing) hand takes it over gradually
-			var hold: float = 1.0 - _ease((t - Ep2ArmoryIntro.IN_HAND_AT) / maxf(Ep2ArmoryIntro.REACH_S - Ep2ArmoryIntro.IN_HAND_AT, 0.01))
-			var a: float = 1.0 - _arm_fade(t)
-			var on: Transform3D = _drawn_hand_xf * (_rich.get_meta("sharps_hand_transform") as Transform3D) if _drawn_hand_ok and _rich != null and _rich.has_meta("sharps_hand_transform") else chest
-			_arms(a, chest * POSE.wrist_on_rifle("Right"), 1.0, on * POSE.wrist_on_rifle("Left"), hold, chest)      # H10: left stays on
-			_follow_held(true)
-
-static func _arm_fade(t: float) -> float:
-	return _ease((t - OUT["to_chest"]) / maxf(Ep2ArmoryIntro.REACH_S - OUT["to_chest"], 0.01))
-
-## Where the rifle will sit once it is on his hand bone (Ep2ArmoryPose.attach_rifle's offset on the clip's right hand, read before the
-## solve); `fallback` when the rig or the offset is missing.
-func _in_hand(fallback: Transform3D) -> Transform3D:
-	if _rich == null or not _rich.has_meta("sharps_hand_transform") or not _ik.has("Right"):
-		return fallback
-	var ik: Ep2ArmIK = _ik["Right"]
-	if not ik.has_clip_hand:
-		return fallback
-	# the clip's own hand (before the solve), so the rifle goes to where the held clip grips it and not after the solved hand
-	return ik.clip_hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
-
-const HEAD_CLEAR := 0.03
-## Head and hat support samples from the replacement mesh in Head-bone space, from the skin's
-## inverse bind matrix and vertices with at least 50% Head weight. Not the former Rich hull.
-const HAT_HULL: Array = [
-	Vector3(-0.0942, -0.0716, -0.1528), Vector3(-0.1229, -0.1053, -0.0779), Vector3(-0.0610, -0.1057, 0.1571),
-	Vector3(-0.0462, 0.2189, -0.0565), Vector3(-0.0596, 0.2268, 0.0078), Vector3(-0.0356, 0.2111, 0.0644),
-	Vector3(-0.0195, -0.0639, -0.1763), Vector3(-0.1114, -0.1131, -0.0118), Vector3(-0.0351, -0.0789, 0.1735),
-	Vector3(0.1192, 0.2548, -0.0617), Vector3(0.0890, 0.2649, -0.0360), Vector3(0.0094, 0.2316, 0.0547),
-	Vector3(0.1848, 0.0278, -0.1037), Vector3(0.1170, -0.0589, 0.0560), Vector3(0.0847, -0.0787, 0.1390),
-	Vector3(0.1891, 0.0420, -0.1085), Vector3(0.1941, 0.0348, -0.1007), Vector3(0.1293, 0.2417, -0.0673),
-	Vector3(0.1275, 0.2605, -0.0251), Vector3(0.1427, 0.2396, -0.0021)
-]
-const HEAD_AHEAD_S := 0.36               # preview the lid early enough to ease the whole shoulder back
-const HEAD_AHEAD_N := 9
-const LID_HAND := 1.0
-const LID_SWING_S := 0.35
-const LID_THICK := 0.014                # the lid slab's thickness (build_armory2.py)
-const LID_NEAR_X := 2.35
-const PULL_ARC := 0.18                   # m: how far out in front of him the hand's way up to the lid bows
-
-func _back(t: float) -> void:
-	_stage_t = t
-	_stage_back = true
-	_set_lid(LID_OPEN if t < BACK["to_pull"] else lid_angle)
-	var out_t: float = _back_to_out_time(t)
-	if t >= BACK["lid"]:
-		_play("Counter")
-	elif out_t <= OUT["lift"] and not _scrub_body(BODY_OUT, out_t):
-		_play("Counter")
-	if t < Ep2ArmoryIntro.OUT_OF_HAND_AT:
-		_back_from_set = false
-		_arms(0.0, Vector3.ZERO, 1.0, _held_fore_end())          # H10: still holding it with both hands until he lets go
-		_follow_held(true)
-		return
-	if t < BACK["to_case"]:
-		var k: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / (BACK["to_case"] - Ep2ArmoryIntro.OUT_OF_HAND_AT))
-		var r: float = _ease((t - Ep2ArmoryIntro.OUT_OF_HAND_AT) / BACK_TAKE_S)
-		_place(_carry_back(k), 1.0 - k, 1.0, r)
-	elif t < BACK["down"]:
-		var k: float = _ease((t - BACK["to_case"]) / (BACK["down"] - BACK["to_case"]))
-		# straight down into the case, level (the lift in reverse)
-		_place(Transform3D(_rest.basis, _raised().origin.lerp(_rest.origin, k)), 0.0, 1.0 - k)
-	elif t < BACK["to_pull"]:
-		rifle.global_transform = _rest
-		var k: float = _ease((t - BACK["down"]) / (BACK["to_pull"] - BACK["down"]))
-		var fwd: Vector3 = Vector3(_rich.global_basis.z.x, 0.0, _rich.global_basis.z.z).normalized() if _rich != null else Vector3.ZERO
-		var path: Vector3 = (_rest * POSE.wrist_on_rifle("Right")).lerp(_pull_wrist(LID_OPEN), k) + fwd * (PULL_ARC * sin(PI * k))
-		_arms(1.0, path, 0.0, Vector3.ZERO, 1.0 - k, _rest)
-	elif t < BACK["lid"]:
-		rifle.global_transform = _rest
-		_set_lid(_lid_planned(t))
-		_arms(1.0, _pull_wrist(lid_angle), 0.0, Vector3.ZERO)
-	else:
-		rifle.global_transform = _rest
-		_set_lid(0.0)
-		var k: float = 1.0 - _ease((t - BACK["lid"]) / (BACK["let_go"] - BACK["lid"]))
-		_arms(k, _pull_wrist(0.0), 0.0, Vector3.ZERO)
 
 func _follow_held(on: bool) -> void:
 	var ik: Ep2ArmIK = _ik.get("Left")
@@ -452,150 +372,18 @@ func _follow_held(on: bool) -> void:
 	ik.follow_bone = bone
 	ik.follow_local = held.transform * POSE.wrist_on_rifle("Left")
 
-## H10: where his left wrist goes on the rifle in his right hand (the drawn hand bone's copy); his chest point when he holds none.
+## H10: where his left wrist goes on the rifle in his right hand (the drawn hand bone's copy) (ZERO when he holds none).
 func _held_fore_end() -> Vector3:
 	var held: Node3D = _rich.held_prop("Sharps") if _rich != null else null
 	if held != null and held.is_inside_tree():
 		return held.global_transform * POSE.wrist_on_rifle("Left")
-	return _chest() * POSE.wrist_on_rifle("Left")
+	return Vector3.ZERO
 
-func _place(at: Transform3D, left: float = 0.0, seat: float = 0.0, reach: float = 1.0, hold: float = 1.0) -> void:
-	rifle.visible = true
-	rifle.global_transform = at
-	_planned = at
-	_seat = SEAT_SLIDE
-	_seat_w = clampf(seat, 0.0, 1.0)
-	_arms(reach, at * POSE.wrist_on_rifle("Right"), left, (_drawn_fix * at) * POSE.wrist_on_rifle("Left"), hold * reach, at)
-
-func _carry(k: float) -> Transform3D:
-	var body: Transform3D = _body()
-	if not _carry_from_set:
-		_carry_from_set = true
-		_carry_from = body.affine_inverse() * _raised()
-	var to: Transform3D = body.affine_inverse() * _chest()
-	var r: Basis = _low_turn(_raised().basis, _chest().basis, k, clampf((k - OUT_RISE_FROM) / (1.0 - OUT_RISE_FROM), 0.0, 1.0), k, true)   # k is eased already: a second ease doubled the peak turn
-	return body * _butt_path(_carry_from, to, 0.0, k, smoothstep(BUTT_HOLD, 1.0, k), body.basis.orthonormalized().inverse() * r)
-
-func _carry_back(k: float) -> Transform3D:
-	var body: Transform3D = _body()
-	if not _back_from_set:
-		_back_from_set = true
-		_back_from = body.affine_inverse() * _from_hand
-	var to: Transform3D = _case_body().affine_inverse() * _raised()
-	var r: Basis = _low_turn(_from_hand.basis, _raised().basis, smoothstep(BACK_SWING_FROM, BACK_FLAT_AT, k), smoothstep(0.0, BACK_LOWER_END, k), smoothstep(0.1, BACK_FLAT_AT, k), true)
-	var at: Transform3D = body * _butt_path(_back_from, to, 0.0, smoothstep(BACK_ACROSS_FROM, 1.0, k), smoothstep(0.0, BACK_RISE_END, k), body.basis.orthonormalized().inverse() * r)
-	return at.interpolate_with(_raised(), smoothstep(BACK_SEAT_FROM, 1.0, k))
-
-## His frame square to the case, where he stands: where the put-back's raised rifle is planned (the intro turns him to rest_point()).
-func _case_body() -> Transform3D:
-	var p: Vector3 = _rich.global_position if _rich != null else _xf.origin
-	var d: Vector3 = rest_point() - p
-	return Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), p)
-
-## From `a` to `b` (both in his frame): turned by `kr`, the butt moved `kh` of the way across and `kv` of the way down (or up).
-## `turn` (his frame), when given, is the rifle's turn instead of the slerp by `kr` (_low_turn).
-func _butt_path(a: Transform3D, b: Transform3D, kr: float, kh: float, kv: float, turn: Variant = null) -> Transform3D:
-	var r: Basis = Basis(_q(a).slerp(_q(b), kr)) if turn == null else (turn as Basis)
-	var b0: Vector3 = a.origin + Basis(_q(a)) * _butt
-	var b1: Vector3 = b.origin + Basis(_q(b)) * _butt
-	var at: Vector3 = b0.lerp(b1, kh)
-	at.y = lerpf(b0.y, b1.y, kv)
-	return Transform3D(r, at - r * _butt)
-
-static func _low_turn(a: Basis, b: Basis, ka: float, ke: float, kr: float, room: bool = false) -> Basis:
-	a = a.orthonormalized()
-	b = b.orthonormalized()
-	var ma: Vector3 = a.z
-	var mb: Vector3 = b.z
-	var fa: float = atan2(ma.x, ma.z)        # bearing round him: +z his front, +x his left
-	var fb: float = atan2(mb.x, mb.z)
-	var ea: float = asin(clampf(ma.y, -1.0, 1.0))
-	var eb: float = asin(clampf(mb.y, -1.0, 1.0))
-	# never the long way round behind him: the bearing goes through his front (|bearing| < 180 deg both ends, no wrap)
-	var span: float = wrapf(fb - fa, -PI, PI) if room else fb - fa
-	var yaw: float = span * ka
-	var lev: Basis = _level(a, ma, ea)       # a with its muzzle laid level
-	var h: Vector3 = Vector3(ma.x, 0.0, ma.z).normalized().rotated(Vector3.UP, yaw)
-	var turned: Basis = Basis(Vector3.UP, yaw) * lev
-	var rise: float = lerpf(ea, eb, ke)
-	var carried: Basis = Basis(h.cross(Vector3.UP).normalized(), rise) * turned
-	# the roll that is left at the end (b about its own barrel), eased in by kr
-	var hb: Vector3 = Vector3(ma.x, 0.0, ma.z).normalized().rotated(Vector3.UP, span)
-	var end: Basis = Basis(hb.cross(Vector3.UP).normalized(), eb) * (Basis(Vector3.UP, span) * lev)
-	var y0: Vector3 = (end.y - mb * end.y.dot(mb)).normalized()
-	var y1: Vector3 = (b.y - mb * b.y.dot(mb)).normalized()
-	var twist: float = y0.signed_angle_to(y1, mb)
-	return Basis(carried.z.normalized(), twist * kr) * carried
-
-## `x` with its muzzle (z, at elevation `e`) pitched down to level about the horizontal axis across it.
-static func _level(x: Basis, m: Vector3, e: float) -> Basis:
-	var h: Vector3 = Vector3(m.x, 0.0, m.z)
-	if h.length() < 0.001:
-		return x
-	return Basis(h.normalized().cross(Vector3.UP).normalized(), -e) * x
-
-const OUT_RISE_FROM := 0.1              # it starts up to port arms
-const BACK_LOWER_END := 0.5             # of the put-back's carry: the muzzle is down level from port arms
-const BACK_SWING_FROM := 0.25           # it starts round, low, through his front to his right
-const BACK_FLAT_AT := 0.85              # of the put-back's carry: the rifle has turned flat
-const BACK_ACROSS_FROM := 0.2           # it starts across over the case
-const BACK_RISE_END := 0.6
-const BACK_SEAT_FROM := 0.75            # it settles into the world's raised place
-const BUTT_HOLD := 0.3
-var _butt: Vector3 = Vector3.ZERO        # the butt's end (its middle) in the rifle's own frame
-
-## Rich's body as a rigid frame (his position, his turn).
-func _body() -> Transform3D:
-	if _rich == null:
-		return _xf
-	return Transform3D(_rich.global_basis.orthonormalized(), _rich.global_position)
-
-static func _q(x: Transform3D) -> Quaternion:
-	return x.basis.orthonormalized().get_rotation_quaternion()
-
-var _carry_from: Transform3D = Transform3D.IDENTITY   # the raised rifle in his frame as the carry began
-var _carry_from_set: bool = false
-var _back_from: Transform3D = Transform3D.IDENTITY    # the rifle in his frame where his hand let go of it
-var _back_from_set: bool = false
-
-func _raised() -> Transform3D:
-	return _rest.translated(Vector3.UP * LIFT)
-
-func _chest() -> Transform3D:
-	if _rich == null:
-		return _raised()
-	if not _held_local_ok:
-		_held_local_ok = true
-		_held_local = _clip_held_local("SharpsCounter")
-	return _rich.global_transform * _held_local
-
-var _held_local: Transform3D = Transform3D.IDENTITY
-var _held_local_ok: bool = false
-
-## The held rifle in Rich's own frame when `clip` (a held clip: constant keys) plays; POSE.rifle_frame if anything is missing.
-func _clip_held_local(clip: String) -> Transform3D:
-	var fallback: Transform3D = POSE.rifle_frame(_rich)
-	var ap: AnimationPlayer = _rich.anim_player()
-	if ap == null or _sk == null or _hand < 0 or not ap.has_animation(clip) or not _rich.has_meta("sharps_hand_transform"):
-		return fallback
-	var anim: Animation = ap.get_animation(clip)
-	var path: String = str(ap.get_node(ap.root_node).get_path_to(_sk))
-	var hips: int = SOLVE._find(_sk, "Hips")
-	var rot: Dictionary = {}
-	for b in _sk.get_bone_count():
-		var tr: int = anim.find_track(NodePath("%s:%s" % [path, _sk.get_bone_name(b)]), Animation.TYPE_ROTATION_3D)
-		rot[b] = anim.rotation_track_interpolate(tr, 0.0) if tr >= 0 else _sk.get_bone_rest(b).basis.get_rotation_quaternion()
-	var hp: Vector3 = _sk.get_bone_rest(hips).origin if hips >= 0 else Vector3.ZERO
-	if hips >= 0:
-		var pt: int = anim.find_track(NodePath("%s:%s" % [path, _sk.get_bone_name(hips)]), Animation.TYPE_POSITION_3D)
-		if pt >= 0: hp = anim.position_track_interpolate(pt, 0.0)
-	var hand_world: Transform3D = _sk.global_transform * SOLVE._global(_sk, _hand, rot, hp, hips)
-	return _rich.global_transform.affine_inverse() * hand_world * (_rich.get_meta("sharps_hand_transform") as Transform3D)
-
-## His wrist on the lid's pull, with the lid at `angle`.
+## Where the wrist of the hand on the lid's pull is, with the lid at `angle` (world; the take's own offset): tools measure the contact.
 func _pull_wrist(angle: float) -> Vector3:
 	var pull: Vector3 = _hinge + Basis(Vector3(0, 0, 1), -angle) * (PULL - _hinge)
-	return _xf * (pull + Vector3(-0.07, 0.05, 0.0))
+	var a: float = deg_to_rad(-10.0 + 56.0 * angle / LID_OPEN)
+	return _xf * (pull - Vector3(cos(a), sin(a), 0.0) * 0.092 - Vector3(sin(a), -cos(a), 0.0) * 0.018)
 
 func _set_lid(angle: float) -> void:
 	lid_angle = angle
@@ -603,7 +391,7 @@ func _set_lid(angle: float) -> void:
 		return
 	lid.transform = _xf * Transform3D(Basis(Vector3(0, 0, 1), -angle), _hinge) * Transform3D(Basis.IDENTITY, -_hinge)
 
-func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold: float = 0.0, held_at: Transform3D = Transform3D.IDENTITY) -> void:
+func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3) -> void:
 	for side in _ik:
 		var ik: Ep2ArmIK = _ik[side]
 		var w: float = right if side == "Right" else left
@@ -614,111 +402,31 @@ func _arms(right: float, right_at: Vector3, left: float, left_at: Vector3, hold:
 			if ik.reaching:
 				ik.lean_toward = right_at                          # kept while a lean straightens after the reach (never toward ZERO)
 			ik.spine_lean = 0.0
-			ik.lean_max = LEAN_MAX * ik.reach_weight
-			# Once the prop clears the case, ease out of the lean while turning back to Lil Blunt.
-			# Waiting for the new hat to approach the fixed lid let the keep-out clamp the torso in one frame.
-			if not _stage_back and _stage_t >= OUT["lift"]:
-				ik.lean_max *= 1.0 - smoothstep(OUT["lift"], OUT["to_chest"] - 0.18, _stage_t)
-			ik.keep_out_clear = HEAD_CLEAR
-			var segs := PackedVector3Array()
-			for i in HEAD_AHEAD_N + 1:
-				var ang: float = _lid_planned(_stage_t + HEAD_AHEAD_S * float(i) / float(HEAD_AHEAD_N)) if _stage_t >= 0.0 else lid_angle
-				var rot := Basis(Vector3(0, 0, 1), -ang)       # the slab's inner face (toward him once it is open), LID_THICK under its top
-				segs.append(_xf * (_hinge + rot * Vector3(0.0, -LID_THICK, 0.0)))
-				segs.append(_xf * (_hinge + rot * (Vector3(LID_NEAR_X, _hinge.y - LID_THICK, _hinge.z) - _hinge)))
-			ik.keep_out_segs = segs
-			ik.keep_out_axis = _xf.basis * Vector3(0, 0, 1)
-			ik.hand_weight = hold if _rich != null and _rich.has_meta("sharps_hand_transform") else 0.0
-			if ik.hand_weight > 0.0:
-				ik.hand_basis = (held_at * (_rich.get_meta("sharps_hand_transform") as Transform3D).affine_inverse()).basis
-		ik.influence = 1.0 if ik.reaching or ik.hand_weight > 0.001 or ik.lean_used > 0.001 else 0.0
-
-## BACK seconds -> the matching SharpsOut moment (OUT seconds), piecewise linear over the two stage tables.
-static func _back_to_out_time(t: float) -> float:
-	var b: Array = [Ep2ArmoryIntro.OUT_OF_HAND_AT, BACK["to_case"], BACK["down"], BACK["to_pull"], BACK["lid"], BACK["let_go"]]
-	var o: Array = [OUT["to_chest"], OUT["lift"], OUT["to_grip"], OUT["lid"], OUT["to_pull"], 0.0]
-	if t <= b[0]: return o[0]
-	for i in range(1, b.size()):
-		if t <= b[i]:
-			return lerpf(o[i - 1], o[i], (t - b[i - 1]) / maxf(b[i] - b[i - 1], 0.001))
-	return 0.0
-
-## Hold `clip` at the moment of the lift that is `out_t` seconds into SHARPS_REACH (at the rate the lift played it, `_take_rate`).
-func _scrub_body(clip: String, out_t: float) -> bool:
-	if _rich == null:
-		return false
-	var ap: AnimationPlayer = _rich.anim_player()
-	if ap == null:
-		return false
-	var name: String = ""
-	for a in ap.get_animation_list():
-		if str(a).to_lower().ends_with(clip.to_lower()):
-			name = str(a)
-	if name == "":
-		return false
-	if _played != clip + "@scrub":
-		_played = clip + "@scrub"
-		var keep: float = _rich.clip_blend
-		_rich.clip_blend = 0.0
-		_rich.hold_clip(clip)
-		_rich.play_clip(clip, 1.0)
-		_rich.clip_blend = keep
-		# the TAKE stands still between seeks (its own playback speed 0), not the player: at the end of the put-back he crossfades out of
-		# it, and a player at speed 0 never fades (the same stuck blend as above)
-		ap.play(name, 0.0, 0.0)
-		var pi: Ep2PoseInertia = _sk.get_node_or_null("PoseInertia") as Ep2PoseInertia if _sk != null else null
-		if pi != null:
-			pi.mark_cut(CUT_EASE)
-	ap.seek(clampf(out_t * _take_rate, 0.0, ap.get_animation(name).length), true)
-	return true
-
-## Play `clip` once over `seconds` (its own length scaled to fit). False when this Rich has no such clip (the v1 fallback model).
-func _play_body(clip: String, seconds: float) -> bool:
-	if _rich == null:
-		return false
-	if _played == clip:
-		return true
-	var ap: AnimationPlayer = _rich.anim_player()
-	var len: float = 0.0
-	if ap != null:
-		for a in ap.get_animation_list():
-			if str(a).to_lower().ends_with(clip.to_lower()):
-				len = ap.get_animation(a).length
-	if len <= 0.0:
-		return false
-	_played = clip
-	# his base clip too, or the folk's idle return takes it straight back to Counter (hold_clip plays it: inside the crossfade)
-	_crossfade(func() -> void:
-		_rich.hold_clip(clip)
-		_rich.play_clip(clip, len / maxf(seconds, 0.1)))
-	return true
-
-func _play(clip: String) -> void:
-	if _rich == null or _played == clip:
-		return
-	_played = clip
-	_crossfade(func() -> void:
-		_rich.hold_clip(clip)
-		_rich.play_clip(clip))
-
-const CLIP_FADE := 0.85
-const CUT_EASE := 4.5
-const BACK_TAKE_S := 0.25
-func _crossfade(play: Callable) -> void:
-	var keep: float = _rich.clip_blend
-	_rich.clip_blend = CLIP_FADE
-	play.call()
-	_rich.clip_blend = keep
+			ik.lean_max = SETDOWN_LEAN * ik.reach_weight
+		ik.influence = 1.0 if ik.reaching or ik.lean_used > 0.001 else 0.0
 
 static func _ease(x: float) -> float:
 	var c: float = clampf(x, 0.0, 1.0)
 	return c * c * (3.0 - 2.0 * c)
 
+## The grounded walk drops his hips up to 1.6 cm in a frame at a footfall; it plays on under the arrival's fade and bobbed him where he stood.
+static func _soften_hips(an: Animation) -> void:
+	for t in an.get_track_count():
+		if an.track_get_type(t) != Animation.TYPE_POSITION_3D or an.track_get_key_count(t) < 8: continue
+		var n: int = int(round(an.length * 30.0))
+		var raw: PackedVector3Array = []
+		for f in n: raw.append(an.position_track_interpolate(t, f / 30.0))
+		for k in range(an.track_get_key_count(t) - 1, -1, -1): an.track_remove_key(t, k)
+		for f in n + 1:
+			var p := Vector3.ZERO
+			for d in range(-3, 4): p += raw[posmod(f + d, n)] * (4 - absi(d)) / 16.0
+			an.position_track_insert_key(t, minf(f / 30.0, an.length), p)
+
 func _give_takes_hands(ap: AnimationPlayer) -> void:
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
 	var hand_paths: Array = []
 	var source: Dictionary = {}                  # clip -> {path: Quaternion}
-	for src in ["SharpsCounter", "Idle"]:
+	for src in ["Idle"]:
 		if not lib.has_animation(src): continue
 		var a: Animation = lib.get_animation(src)
 		source[src] = {}
@@ -737,7 +445,7 @@ func _give_takes_hands(ap: AnimationPlayer) -> void:
 		for tp in hand_paths:
 			if anim.find_track(NodePath(tp), Animation.TYPE_ROTATION_3D) < 0: add.append(tp)
 		if add.is_empty(): continue
-		var from: Dictionary = source.get("SharpsCounter" if str(clip) == "SharpsOut" and source.has("SharpsCounter") else "Idle", {})
+		var from: Dictionary = source.get("Idle", {})
 		if from.is_empty(): continue
 		var own: Animation = anim.duplicate(true)
 		for tp in add:
