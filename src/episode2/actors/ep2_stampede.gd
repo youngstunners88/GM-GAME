@@ -8,6 +8,11 @@ const HOOVES := AUDIO_DIR + "stampede_hooves.ogg"
 const PASS_BY := AUDIO_DIR + "stampede_pass.ogg"
 const HIT_SOUND := AUDIO_DIR + "bison_hit.ogg"
 const RUMBLE_FALLBACK := "res://src/episode2/extras/audio/town/horse_hooves_loop.ogg"
+const BELLOWS: Array = [AUDIO_DIR + "bison_bellow_1.ogg", AUDIO_DIR + "bison_bellow_2.ogg"]
+const GRUNTS: Array = [AUDIO_DIR + "bison_grunt_1.ogg", AUDIO_DIR + "bison_grunt_2.ogg"]
+const TREE_HITS: Array = [AUDIO_DIR + "tree_crack.ogg"]
+const GRUNT_EVERY := Vector2(0.28, 0.62)  # s between grunts while they run
+const SQUARE_HIT := 0.75                  # m off the trunk's middle: closer than this snaps it
 const HIT_FALLBACK := "res://src/episode2/extras/audio/town/body_thud.ogg"
 const COUNT := 12
 const SPEED := 10.5                       # m/s at the charge
@@ -32,9 +37,16 @@ const RUN_OUT_PAST := 135.0               # ... and the survivors stop drawing h
 signal trampled
 signal finished(killed: int)
 signal bison_down(at: Vector3)
+signal tree_struck(index: int, along: Vector3, broke: bool)
 signal bison_hit(at: Vector3, killed: bool)
 
 var active: bool = false
+var trees: Array = []                     # [Vector3(x, z, trunk radius)] standing in the herd's way, in its parent's frame
+var trees_broken: int = 0
+var trees_damaged: int = 0
+var _tree_state: Dictionary = {}          # index -> 1 leaning, 2 down
+var _calls: Array = []
+var _call_in: float = 0.25
 var done: bool = false
 var killed: int = 0
 var trample_count: int = 0
@@ -117,6 +129,10 @@ func _build_audio(origin: Vector3) -> void:
 		_hooves.global_position = origin
 		_hooves.play()
 	_pass = _voice("PassBy", _stream(PASS_BY, "", false), 30.0, 3.0)
+	for i in 3:
+		var p: AudioStreamPlayer3D = _voice("BisonCall%d" % i, _stream(BELLOWS[0], "", false), 30.0, 5.0)
+		if p != null:
+			_calls.append(p)
 	_hit_voice = _voice("BisonHit", _stream(HIT_SOUND, HIT_FALLBACK, false), 70.0, 2.0)
 	if _hit_voice != null:
 		_hit_voice.max_polyphony = 3         # two hits close together must not cut each other off
@@ -178,6 +194,7 @@ func step(delta: float, player: Vector3) -> void:
 		alive += 1
 		if charging:
 			_advance(b, delta)
+			_meet_trees(b)
 			var flat: Vector3 = (b["pos"] as Vector3) - player
 			flat.y = 0.0
 			var gap: float = flat.length()
@@ -195,6 +212,7 @@ func step(delta: float, player: Vector3) -> void:
 	if alive > 0:
 		centre /= float(alive)
 		_tick_audio(centre, closest)
+		_tick_calls(delta, charging)
 	for i in _dust.size():
 		var d: CPUParticles3D = _dust[i]
 		if alive > 0:
@@ -216,6 +234,7 @@ func _aftermath(delta: float) -> void:
 			_fall(b, delta)
 		elif (b["node"] as Node3D).visible:
 			_advance(b, delta)
+			_meet_trees(b)
 			_place(b)
 			if ((b["pos"] as Vector3) - _target).dot(heading) > RUN_OUT_PAST:
 				(b["node"] as Node3D).visible = false
@@ -243,6 +262,65 @@ func _advance(b: Dictionary, delta: float) -> void:
 	b["pos"] = (b["pos"] as Vector3) + heading * float(b["speed"]) * pace * delta
 	if anim != null:
 		anim.speed_scale = pace              # the hooves stay on the ground: the clip's stride is authored for SPEED
+
+
+## A running animal against the trunks: a square hit breaks the tree, a glancing one bends it, a second one finishes it. He pays in pace.
+func _meet_trees(b: Dictionary) -> void:
+	if not bool(b["running"]):
+		return
+	var pos: Vector3 = b["pos"]
+	for i in trees.size():
+		if int(_tree_state.get(i, 0)) == 2 or int(b.get("last_tree", -1)) == i:
+			continue
+		var t: Vector3 = trees[i]
+		var off := Vector2(t.x - pos.x, t.y - pos.z)
+		if off.length() > BODY_HALF + t.z:
+			continue
+		var wide: float = absf(off.x * heading.z - off.y * heading.x)
+		if wide > BODY_R * 0.85 + t.z:
+			continue
+		b["last_tree"] = i
+		b["stagger"] = STAGGER_S
+		var broke: bool = wide <= SQUARE_HIT or int(_tree_state.get(i, 0)) == 1
+		if broke:
+			trees_broken += 1
+			_tree_state[i] = 2
+		else:
+			trees_damaged += 1
+			_tree_state[i] = 1
+		tree_struck.emit(i, heading, broke)
+		_call(TREE_HITS, pos, 1.0 if broke else 1.35)
+
+
+## Before the charge they bellow across the desert; running, they grunt with every few strides, from wherever they are in the herd.
+func _tick_calls(delta: float, charging: bool) -> void:
+	_call_in -= delta
+	if _call_in > 0.0:
+		return
+	var living: Array = herd.filter(func(b: Dictionary) -> bool: return not bool(b["dead"]))
+	if living.is_empty():
+		return
+	var b: Dictionary = living[_rng.randi() % living.size()]
+	var low: float = 0.9 + 0.22 * _rng.randf()
+	if charging:
+		_call(GRUNTS if _rng.randf() < 0.8 else BELLOWS, b["pos"], low)
+		_call_in = _rng.randf_range(GRUNT_EVERY.x, GRUNT_EVERY.y)
+	else:
+		_call(BELLOWS, b["pos"], low)
+		_call_in = _rng.randf_range(0.7, 1.1)
+
+
+func _call(from: Array, at: Vector3, pitch: float) -> void:
+	var path: String = str(from[_rng.randi() % from.size()])
+	if _calls.is_empty() or not ResourceLoader.exists(path):
+		return
+	var p: AudioStreamPlayer3D = _calls.pop_front()
+	_calls.append(p)
+	p.stream = load(path)
+	p.position = at + Vector3(0.0, 1.4, 0.0)
+	p.pitch_scale = pitch
+	if p.is_inside_tree():
+		p.play()
 
 
 func _tick_audio(centre: Vector3, closest: Dictionary) -> void:
@@ -359,6 +437,7 @@ func shoot(eye: Vector3, dir: Vector3, sharps: bool) -> float:
 		b["dead"] = true
 		killed += 1
 		bison_down.emit(at)
+		_call(BELLOWS, at, 0.74)
 	else:
 		# Wounded but still on its feet: it breaks stride, ducks its head and loses ground for a moment.
 		b["stagger"] = STAGGER_S

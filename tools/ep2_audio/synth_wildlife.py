@@ -212,6 +212,59 @@ def bison_hit() -> np.ndarray:
     return out
 
 
+def _bison_voice(seconds: float, f0: float, fall: float, rough: float, seed: int) -> np.ndarray:
+    """A bull's throat: slow glottal pulses, uneven from one to the next, through a long vocal tract, with breath over the top."""
+    rng = np.random.default_rng(seed)
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    k = t / seconds
+    pitch = f0 * (1.0 + 0.22 * np.sin(np.pi * np.clip(k * 1.3, 0.0, 1.0))) * (1.0 - fall * k)
+    jitter = np.interp(t, np.linspace(0.0, seconds, int(seconds * 34) + 2), rng.normal(0.0, rough, int(seconds * 34) + 2))
+    phase = np.cumsum(pitch * (1.0 + jitter)) / SR
+    pulse = np.exp(-(phase % 1.0) * 7.0) - 0.14
+    growl = 0.62 + 0.38 * np.sin(2.0 * np.pi * phase * 0.5)
+    src = pulse * growl + _noise(n, rng) * 0.10
+    out = np.zeros(n)
+    # The tract's resonances sit where a small speaker can still play them.
+    for f, q, g in ((190.0, 3.0, 1.0), (430.0, 4.0, 0.75), (820.0, 5.0, 0.34), (1500.0, 5.0, 0.12)):
+        out += _biquad_bp(src, f, q) * g
+    out /= np.max(np.abs(out)) + 1e-9
+    breath = _biquad_bp(_noise(n, rng), 620.0, 0.8)
+    breath /= np.max(np.abs(breath)) + 1e-9
+    return out + breath * 0.16
+
+
+def _bellow(seconds: float, f0: float, seed: int) -> np.ndarray:
+    x = _bison_voice(seconds, f0, 0.34, 0.05, seed)
+    t = np.arange(x.size) / SR
+    return x * np.clip(t / 0.16, 0.0, 1.0) * np.clip((seconds - t) / 0.55, 0.0, 1.0) ** 1.4
+
+
+def _grunt(f0: float, seed: int) -> np.ndarray:
+    x = _bison_voice(0.42, f0, 0.45, 0.09, seed)
+    t = np.arange(x.size) / SR
+    return x * np.clip(t / 0.018, 0.0, 1.0) * np.exp(-np.clip(t - 0.10, 0.0, None) / 0.09)
+
+
+def tree_crack() -> np.ndarray:
+    rng = np.random.default_rng(1943)
+    n = int(1.9 * SR)
+    t = np.arange(n) / SR
+    out = _onepole_lp(_noise(n, rng), 420.0) * np.exp(-t / 0.09) * 1.3
+    # Fibres letting go: a dense burst of snaps that thins out, then the crown comes down through its own branches.
+    for _ in range(46):
+        at = rng.exponential(0.16)
+        ln = int(rng.uniform(0.008, 0.04) * SR)
+        i0 = int(at * SR)
+        if i0 + ln >= n:
+            continue
+        tt = np.arange(ln) / SR
+        out[i0:i0 + ln] += _biquad_bp(_noise(ln, rng), rng.uniform(700.0, 3200.0), 2.2) * np.exp(-tt / (ln / SR * 0.3)) * rng.uniform(0.5, 1.5)
+    rustle = _biquad_bp(_noise(n, rng), 2600.0, 0.6)
+    out += rustle * np.exp(-((t - 0.95) / 0.38) ** 2) * 0.30
+    return out
+
+
 def _measure(path: Path) -> tuple[float, float]:
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
                        capture_output=True, text=True)
@@ -256,8 +309,16 @@ def main() -> int:
         ("stampede_hooves", stampede_hooves, -17.0, 1.6),
         ("stampede_pass", stampede_pass, -15.0, 1.2),
         ("bison_hit", bison_hit, -13.0, 1.4),
+        ("bison_bellow_1", lambda: _bellow(1.9, 62.0, 1937), -15.0, 1.5),
+        ("bison_bellow_2", lambda: _bellow(1.5, 74.0, 1938), -15.0, 1.5),
+        ("bison_grunt_1", lambda: _grunt(58.0, 1939), -15.0, 1.6),
+        ("bison_grunt_2", lambda: _grunt(70.0, 1940), -15.0, 1.6),
+        ("tree_crack", tree_crack, -15.0, 1.3),
     )
+    only = set(sys.argv[1:])                   # names on the command line limit the run to those sounds
     for name, fn, target, drive in jobs:
+        if only and name not in only:
+            continue
         p = _write(name, fn(), target, drive)
         print(f"{p.relative_to(ROOT)}  {p.stat().st_size} B")
     return 0
