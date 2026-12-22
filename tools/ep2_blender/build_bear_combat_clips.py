@@ -1,12 +1,17 @@
 """Author bear-specific combat + locomotion clips on the shipping bear rig (headless Blender).
 
-blender -b --python tools/ep2_blender/build_bear_combat_clips.py -- <bear_rigged.glb> <out_clips.glb> [stills_dir]
+blender -b --python tools/ep2_blender/build_bear_combat_clips.py -- <bear_rigged.glb> <out_clips.glb> [stills_dir] [--river]
 
 Clips (30 fps, armature-only GLB, same bone names + rest as bear_rigged.glb so Ep2Actor.add_all_clips merges them):
   Bear_Walk   loop 1.2 s  lumbering shuffle: hips sway, heavy stride, counter-swinging arms, head roll
   Bear_Run    loop 0.7 s  charge: two long strides, legs alternate, planted foot sweeps back at the played speed, head low
   Bear_Swipe  one-shot    rear up, cock the striking paw high, then a fast diagonal claw slash with a body twist
   Bear_Bite   one-shot    draw back, lunge head-first with paws grabbing, shake the head side to side, release
+
+With --river the file holds the river set instead (src/episode2/extras/bears/bear_river_clips.glb):
+  Bear_Swim   loop 1.1 s  prone paddle: forelimbs pull in turn, head held out of the water, hind legs kick
+  Bear_Dive   one-shot    crouch, spring off the bank stretched out, over into the water head and paws first
+  Bear_Haul   loop 1.3 s  chest-deep, both forelimbs hooked over an edge ahead, throwing his weight back on it
 
 Authoring frame (world axes of the armature, character faces -Y, up +Z, character left = +X, T-pose rest):
 every bone gets an extra world-axes rotation `d` (Euler ZYX degrees: Z first, then Y, then X) on top of its parent's
@@ -20,6 +25,8 @@ import bpy
 from mathutils import Euler, Matrix, Vector
 
 args = sys.argv[sys.argv.index("--") + 1:]
+RIVER = "--river" in args
+args = [a for a in args if a != "--river"]
 SRC, OUT = args[0], args[1]
 STILLS = args[2] if len(args) > 2 else ""
 FPS = 30
@@ -275,8 +282,87 @@ def bite(f):
     return blend(lunge, base, t), (0, lerp(-17, 0, t), lerp(-7, 0, t))
 
 
+
+# ---- the river set ---------------------------------------------------------------------------------------------------
+SWIM_FRAMES = 33
+
+
+def swim(f):
+    t = f / float(SWIM_FRAMES)
+    s2 = math.sin(4 * math.pi * t)
+    roll = 9.0 * math.sin(2 * math.pi * t)
+    p = {"Hips": (64, 0, 0), "Spine02": (-7, 0, 0), "Spine01": (-8, 0, 0), "Spine": (-8, 0, 0),
+         "neck": (-20, 0, 0), "Head": (-24, 0, 0)}
+    add(p, "Spine01", (0, roll * 0.5, 0))
+    add(p, "Spine", (0, roll * 0.5, 0))
+    add(p, "Head", (2.0 * s2, -roll * 0.8, 0))
+    for side, ph, sg in (("Left", 0.0, 1.0), ("Right", 0.5, -1.0)):
+        u = (t + ph) % 1.0
+        if u < 0.58:                                       # the pull: from full reach down and back under the chest
+            k = smooth(u / 0.58)
+            rx, rz, el = lerp(4, 112, k), lerp(84, 70, k), lerp(-4, 26, math.sin(math.pi * k))
+        else:                                              # the recovery: paw comes forward high and wide
+            k = smooth((u - 0.58) / 0.42)
+            rx, rz, el = lerp(112, 4, k) - 34 * math.sin(math.pi * k), lerp(70, 84, k) - 34 * math.sin(math.pi * k), 0
+        p[side + "Arm"] = (rx, 0, -sg * rz)
+        p[side + "ForeArm"] = (el, 0, 0)
+        kick = 20.0 * math.sin(4 * math.pi * t + (0 if sg > 0 else math.pi))
+        p[side + "UpLeg"] = (kick, 0, sg * 5)
+        p[side + "Leg"] = (16 + 12 * math.sin(4 * math.pi * t + (0 if sg > 0 else math.pi) - 1.1), 0, 0)
+        p[side + "Foot"] = (34, 0, 0)
+    return p, (0.0, 2.0 * s2, 2.0 * s2)
+
+
+def dive(f):
+    base = stand()
+    crouch = {"Hips": (22, 0, 0), "Spine02": (12, 0, 0), "Spine01": (12, 0, 0), "Spine": (10, 0, 0), "neck": (-26, 0, 0), "Head": (-16, 0, 0),
+              "LeftArm": (118, 0, -62), "RightArm": (118, 0, 62), "LeftForeArm": (14, 0, 0), "RightForeArm": (14, 0, 0),
+              "LeftUpLeg": (-86, 0, 0), "RightUpLeg": (-78, 0, 0), "LeftLeg": (92, 0, 0), "RightLeg": (86, 0, 0),
+              "LeftFoot": (-28, 0, 0), "RightFoot": (-30, 0, 0)}
+    spring = {"Hips": (34, 0, 0), "Spine02": (2, 0, 0), "Spine01": (0, 0, 0), "Spine": (-2, 0, 0), "neck": (-14, 0, 0), "Head": (-12, 0, 0),
+              "LeftArm": (-22, 0, -78), "RightArm": (-14, 0, 78), "LeftForeArm": (-6, 0, 0), "RightForeArm": (-10, 0, 0),
+              "LeftUpLeg": (10, 0, 4), "RightUpLeg": (-26, 0, -4), "LeftLeg": (12, 0, 0), "RightLeg": (52, 0, 0),
+              "LeftFoot": (30, 0, 0), "RightFoot": (20, 0, 0)}
+    over = {"Hips": (84, 0, 0), "Spine02": (6, 0, 0), "Spine01": (6, 0, 0), "Spine": (4, 0, 0), "neck": (-16, 0, 0), "Head": (-10, 0, 0),
+            "LeftArm": (30, 0, -84), "RightArm": (34, 0, 84), "LeftForeArm": (4, 0, 0), "RightForeArm": (4, 0, 0),
+            "LeftUpLeg": (10, 0, 7), "RightUpLeg": (-6, 0, -7), "LeftLeg": (14, 0, 0), "RightLeg": (26, 0, 0),
+            "LeftFoot": (36, 0, 0), "RightFoot": (32, 0, 0)}
+    if f <= 6:
+        k = smooth(f / 6.0)
+        return blend(base, crouch, k), (0, 0, -34 * k)
+    if f <= 12:
+        k = smooth((f - 6) / 6.0)
+        return blend(crouch, spring, k), (0, 0, lerp(-34, 0, k))
+    k = smooth((f - 12) / 14.0)
+    return blend(spring, over, k), (0, 0, 0)
+
+
+HAUL_FRAMES = 39
+
+
+def haul(f):
+    t = f / float(HAUL_FRAMES)
+    # the heave: gather slowly, then throw the weight back fast
+    pull = smooth(t / 0.55) if t < 0.55 else 1.0 - smooth((t - 0.55) / 0.45)
+    yaw = 9.0 * math.sin(2 * math.pi * t)
+    p = {"Hips": (24 - 16 * pull, 0, 0), "Spine02": (12 - 15 * pull, 0, yaw * 0.4), "Spine01": (12 - 15 * pull, 0, yaw * 0.4),
+         "Spine": (10 - 12 * pull, 0, 0), "neck": (-10 + 16 * pull, 0, yaw), "Head": (-14 + 20 * pull, 0, yaw * 1.2),
+         "LeftArm": (14 + 16 * pull, 0, -78), "RightArm": (18 + 16 * pull, 0, 78),
+         "LeftForeArm": (24 - 30 * pull, 0, 14), "RightForeArm": (24 - 30 * pull, 0, -14),
+         "LeftHand": (34, 0, 0), "RightHand": (34, 0, 0)}
+    for side, sg in (("Left", 1.0), ("Right", -1.0)):
+        k = 16.0 * math.sin(4 * math.pi * t + (0 if sg > 0 else math.pi))
+        p[side + "UpLeg"] = (-24 + k, 0, 5 * sg)
+        p[side + "Leg"] = (44 - k, 0, 0)
+        p[side + "Foot"] = (18, 0, 0)
+    return p, (0.0, 9.0 * pull, 5.0 * pull)
+
+
 CLIPS = [("Bear_Walk", range(0, 37), walk, True), ("Bear_Run", range(0, RUN_FRAMES + 1), run, True),
          ("Bear_Swipe", range(0, 37), swipe, False), ("Bear_Bite", range(0, 37), bite, False)]
+if RIVER:
+    CLIPS = [("Bear_Swim", range(0, SWIM_FRAMES + 1), swim, True), ("Bear_Dive", range(0, 27), dive, False),
+             ("Bear_Haul", range(0, HAUL_FRAMES + 1), haul, True)]
 for name, frames, fn, loop in CLIPS:
     make_action(name, frames, fn, loop)
     print("clip", name, len(frames))
@@ -299,6 +385,8 @@ if STILLS:
     sc.camera = cam
     shots = [("Bear_Swipe", [0, 9, 13, 17, 28]), ("Bear_Bite", [0, 9, 13, 18, 22]),
              ("Bear_Walk", [0, 9, 18, 27]), ("Bear_Run", [0, 5, 10, 15])]
+    if RIVER:
+        shots = [("Bear_Swim", [0, 6, 12, 18, 24, 30]), ("Bear_Dive", [0, 4, 9, 14, 20, 26]), ("Bear_Haul", [0, 8, 16, 24, 32])]
     for clip, fr in shots:
         arm.animation_data.action = bpy.data.actions[clip]
         for f in fr:

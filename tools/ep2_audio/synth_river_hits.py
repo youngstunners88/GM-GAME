@@ -14,6 +14,7 @@ No timber-hit or splash recording ships in the repo and no text-to-audio key is 
                     thud and grit falling into the water.
   rock_break.ogg    2.0 s one-shot (J10): the boulder splits - a deep crack, the halves grinding over, rubble and the water
                     rushing through the gap it held.
+  brush_rustle.ogg  1.9 s one-shot: a heavy body shouldering through fir brush - leaf hiss in three pushes, twigs snapping.
   `python3 tools/ep2_audio/synth_river_hits.py rock_hit rock_break` writes only the named sounds (the others stay byte-for-byte).
 
 Streamed with the Episode 2 extras (src/episode2/extras/audio/river/): the main pack has no margin. The river plays each only when the
@@ -150,6 +151,24 @@ def rock_break() -> np.ndarray:
     return buf
 
 
+def brush_rustle() -> np.ndarray:
+    rng = np.random.default_rng(8806)
+    length = 1.9
+    n = int(SR * length)
+    buf = np.zeros(n)
+    t = np.arange(n) / SR
+    # a heavy body shouldering through: three pushes of leaf hiss, each with its own swell
+    for start, dur, gain in ((0.0, 0.75, 0.8), (0.5, 0.8, 1.0), (1.1, 0.75, 0.7)):
+        m = int(SR * dur)
+        swell = np.sin(np.pi * np.arange(m) / m) ** 1.5
+        hiss = _onepole_lp(_hp(rng.standard_normal(m), 1500.0), 6500.0) * swell
+        _place(buf, hiss, start, 0.55 * gain)
+    _place(buf, _crackle(rng, 1.7, 260, 1800.0), 0.05, 0.5)                                 # twigs and needles
+    for at in (0.18, 0.62, 0.93, 1.32):
+        _place(buf, _knock(rng, rng.uniform(140.0, 260.0), 0.014), at, 0.5)                 # a branch giving under him
+    return buf * np.minimum(1.0, (length - t) / 0.25)
+
+
 def _measure(path: Path) -> tuple[float, float]:
     r = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path), "-af", "ebur128=peak=true", "-f", "null", "-"],
                        capture_output=True, text=True)
@@ -186,7 +205,8 @@ def main() -> int:
     OUT.mkdir(parents=True, exist_ok=True)
     only = set(sys.argv[1:])
     for name, fn, target in (("raft_hit", raft_hit, -16.0), ("raft_break", raft_break, -15.0), ("body_splash", body_splash, -16.0),
-                             ("rock_hit", rock_hit, -16.0), ("rock_break", rock_break, -15.0)):
+                             ("rock_hit", rock_hit, -16.0), ("rock_break", rock_break, -15.0),
+                             ("brush_rustle", brush_rustle, -17.0)):
         if only and name not in only:
             continue
         p = _write(name, fn(), target)
