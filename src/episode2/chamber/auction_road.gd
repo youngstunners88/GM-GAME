@@ -1616,5 +1616,14 @@ func is_mounted() -> bool: return _mounted
 
 func _on_horseback() -> bool:
 	return _mounted and not _hitched
+
+
+func _foot_surface() -> String:
+	if _house == null or not _house.built:
+		return "dirt"
+	var p: Vector3 = to_house(_player_pos)
+	return "wood" if _house.inside(p) or _house.stage_floor(p) > 0.03 else "dirt"
+
+
 func is_hitched() -> bool: return _hitched
 func house() -> Ep2AuctionHouse: return _house

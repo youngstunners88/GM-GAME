@@ -1186,6 +1186,9 @@ func _update_vertical(_delta: float) -> void:
 func _can_jump() -> bool:
 	return false
 
+func _on_foot() -> bool:
+	return not _mounted and not _unhorse_active
+
 func look(relative: Vector2) -> void:
 	super.look(relative)
 	_clamp_look()

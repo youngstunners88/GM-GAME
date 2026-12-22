@@ -4,9 +4,9 @@
     {
       "role": "dude",
       "file": "src/episode2/assets/town/dude_stable_owner.glb",
-      "bytes": 1426396,
-      "sha512": "158cefe7f38e9a58a13558e9f33518733e60f1a9c763f3a22f495b1ad87324f5f5bf9eccba90b62a0a5ffe70914a6e7f94ad7351538ac3ce9ade1241f71c97fa",
-      "triangles": 9243,
+      "bytes": 3696948,
+      "sha512": "30e16b908c9c785ee0902a8d6163cad27b9f6ad4dc70ff48b228d9d196b7a9b491d0602fde73b0751f731a182681fe0953d9fddb95ca2c54fd6508604aa0ee96",
+      "triangles": 11269,
       "joints": 65,
       "clips": [
         "idle.001",
@@ -85,7 +85,8 @@
             3.0812864303588867
           ]
         }
-      }
+      },
+      "face_rebuilt_by": "tools/ep2_forge/dude_face_rebuild.py"
     },
     {
       "role": "assistant",

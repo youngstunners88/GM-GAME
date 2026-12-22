@@ -350,6 +350,7 @@ func step(delta: float) -> void:
 	if _show_active and _show != null:
 		_show.step(delta)
 	_tick(delta)
+	_tick_stride(delta)
 	if _bull != null and is_instance_valid(_bull):
 		_bull.step(delta)
 	_tick_viewmodel(delta)
@@ -459,6 +460,7 @@ func _checkpoint_restore() -> void:
 		Ep2SectionMusic.enter(self, _cp_music, RETRY_MUSIC_FADE)
 	clear_attempt_fx()
 	hit_reaction.reset()
+	Ep2Stride.rest_fully()
 
 
 func _impact_ground(eye: Vector3, dir: Vector3, reach: float, surface: String, floor_y: float = 0.0) -> bool:
@@ -843,6 +845,38 @@ func _current_speed() -> float:
 	if _on_horseback():
 		base = minf(walk_speed * HORSE_SPRINT, maxf(walk_speed, HORSE_TOP)) if _run_input else walk_speed
 	return base * lerpf(1.0, ADS_MOVE_SCALE, _vm.gun.ads if _vm != null else 0.0) * hit_reaction.speed_scale()
+
+
+## His own legs are carrying him (not a horse, a quad, a ladder or a mounted gun).
+func _on_foot() -> bool:
+	return not _on_horseback()
+
+
+## What is under his boots, for the sound of them: "leaf", "dirt", "wood" or "stone".
+func _foot_surface() -> String:
+	return "dirt"
+
+
+## Nothing is after him: he can afford to stop and sigh.
+func _is_calm() -> bool:
+	return true
+
+
+var stride: Ep2Stride = null
+
+
+func _tick_stride(delta: float) -> void:
+	if stride == null:
+		stride = Ep2Stride.new()
+		stride.name = "Stride"
+		add_child(stride)
+	var control: bool = has_player_control()
+	var line: String = stride.step(delta, _player_pos, _player_pos.y - _ground_y, control and _on_foot(), _run_input, _foot_surface(),
+		control or _show_active, control and not _show_active and _hold <= 0.0 and _queued_line == "", _is_calm())
+	if line != "":
+		_hold = Ep2Stride.stream(line).get_length()
+		line_spoken.emit(line)
+		AudioManager.play_voice(line, Ep2Stride.stream(line))
 
 
 func _update_vertical(delta: float) -> void:
