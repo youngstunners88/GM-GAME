@@ -48,6 +48,15 @@ func _ready() -> void:
 			video.skip()
 		while room.get_beat_name() == "CINEMATIC":
 			await get_tree().process_frame
+		var sun := room.get_node("Sun") as DirectionalLight3D
+		for frame in 5:
+			room._track_range_frames(0.08)
+		room._track_range_frames(0.016)
+		for frame in 5:
+			room._track_range_frames(0.08)
+		ok = ok and sun.shadow_enabled and room._range_key.shadow_enabled
+		room._track_range_frames(0.08)
+		ok = ok and not sun.shadow_enabled and not room._range_key.shadow_enabled
 		var pos := room.get_player_position()
 		Input.action_press(&"move_up")
 		var last := Time.get_ticks_usec()

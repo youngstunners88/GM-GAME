@@ -449,6 +449,7 @@ func _on_video_film_finished() -> void:
 		sun.visible = true
 	if _camera and is_instance_valid(_camera):
 		_camera.make_current()
+		_fps_camera(0.0)
 	if _vfilm and is_instance_valid(_vfilm) and _vfilm.is_inside_tree() and DisplayServer.get_name() != "headless":
 		# A streamed pack that finished downloading under the film was held back (Ep2Extras.mount_gate): it is mounted here, and the
 		# stand-ins built without it are swapped for its pieces, in the same black.
@@ -499,6 +500,27 @@ func _ready() -> void:
 func _ready_fallback() -> void:
 	if not _running and not _room_built:
 		_ensure_room()
+
+
+var _range_key: OmniLight3D
+var _slow_range_frames := 0
+
+
+func _process(delta: float) -> void:
+	if OS.has_feature("web") and _running and _beat == Beat.VERB_TEACH:
+		_track_range_frames(delta)
+
+
+func _track_range_frames(delta: float) -> void:
+	if _range_key == null or not _range_key.shadow_enabled:
+		return
+	_slow_range_frames = _slow_range_frames + 1 if delta > 0.05 else 0
+	if _slow_range_frames < 6:
+		return
+	_range_key.shadow_enabled = false
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_enabled = false
 
 
 func _physics_process(delta: float) -> void:
@@ -1501,6 +1523,7 @@ func _build_visuals() -> void:
 		_camera.rotation_degrees = Vector3(float(CAM_WIDE[1]), 180.0, 0.0)
 
 	var bull_key := Ep2Palette.make_forge_light()
+	_range_key = bull_key
 	bull_key.light_energy = 3.2
 	bull_key.omni_range = 6.0
 	bull_key.light_color = Color(1.0, 0.87, 0.70)
