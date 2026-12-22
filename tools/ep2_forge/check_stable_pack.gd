@@ -41,10 +41,14 @@ func _initialize() -> void:
 				var material: StandardMaterial3D = mesh.surface_get_material(s) as StandardMaterial3D
 				check(id + " material is present", material != null)
 				if material == null: continue
-				# Dude's sunglass lenses (H1, 2026-12-13, tools/ep2_blender/dude_real_lenses.py) are plain dark glass: a colour, no textures.
-				# Only that one named material may be untextured; every skin/cloth surface still needs its three imported maps.
-				if material.resource_name == "dude_lens_glass":
-					check(id + " lens glass is dark", material.albedo_texture == null and material.albedo_color.v < 0.2)   # 0.015 linear glTF base colour reads 0.15 in sRGB
+				# Dude's sunglasses are plain dark colours; his face keeps its relief in the mesh and carries a colour map only.
+				# Every other surface needs its three imported maps.
+				if material.resource_name in ["dude_lens_glass", "dude_frame"]:
+					check(id + " " + material.resource_name + " is dark", material.albedo_texture == null and material.albedo_color.v < 0.2)
+					continue
+				if material.resource_name == "dude_face":
+					var face: Texture2D = material.albedo_texture
+					check(id + " face colour map is present and <=1024", face != null and face.get_width() > 0 and face.get_width() <= 1024 and face.get_height() <= 1024)
 					continue
 				for texture in [material.albedo_texture, material.normal_texture, material.metallic_texture]:
 					check(id + " imported texture is present and <=1024", texture != null and (texture as Texture2D).get_width() > 0 and (texture as Texture2D).get_width() <= 1024 and (texture as Texture2D).get_height() <= 1024)

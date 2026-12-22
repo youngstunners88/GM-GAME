@@ -17,6 +17,13 @@ static func install(folk: Ep2TownFolk) -> bool:
 	var unit: float = sk.global_basis.get_scale().y
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
 	ap.stop()
+	# a counter lean recorded for a rig that faced another way tips this man over SIDEWAYS (Rich: 33 deg), and every change to an upright
+	# clip then lurches him: he stands at the counter as he idles instead
+	if lib.has_animation("Counter") and lib.has_animation("Idle"):
+		var tip: float = _side_lean_deg(ap, sk, lib.get_animation("Counter"), right, up)
+		if tip > SIDE_LEAN_MAX_DEG:
+			lib.remove_animation("Counter")
+			lib.add_animation("Counter", _calm(lib.get_animation("Idle")))
 	for clip in ["Idle", "Counter", "Greet", "Talk", "Walk", "StairsUp", "Carry"]:
 		if not lib.has_animation(clip): continue
 		var old: Animation = lib.get_animation(clip)
@@ -57,6 +64,43 @@ static func install(folk: Ep2TownFolk) -> bool:
 		lib.add_animation(clip, anim)
 	folk.procedural_bob = false
 	return true
+
+
+const SIDE_LEAN_MAX_DEG := 10.0
+const CALM_S := 0.4                      # each frame of a calmed clip is the mean of this much time either side
+
+## A copy of a standing clip with the recording's shiver averaged out (the raw idle threw his head 1 cm back and forth in 0.1 s, measured).
+static func _calm(src: Animation) -> Animation:
+	var out: Animation = src.duplicate(true)
+	var n: int = maxi(int(round(src.length * 30.0)), 1)
+	var half: int = int(CALM_S * 30.0)
+	for t in src.get_track_count():
+		if src.track_get_type(t) != Animation.TYPE_ROTATION_3D or src.track_get_key_count(t) < 3: continue
+		var raw: Array[Quaternion] = []
+		for f in n + 1: raw.append(src.rotation_track_interpolate(t, minf(f / 30.0, src.length)))
+		for k in range(out.track_get_key_count(t) - 1, -1, -1): out.track_remove_key(t, k)
+		for f in n + 1:
+			var sum := Vector4.ZERO
+			for d in range(-half, half + 1):
+				var q: Quaternion = raw[posmod(f + d, n) if src.loop_mode != Animation.LOOP_NONE else clampi(f + d, 0, n)]
+				if q.dot(raw[f]) < 0.0: q = -q
+				sum += Vector4(q.x, q.y, q.z, q.w) * (1.0 + cos(PI * d / float(half + 1)))
+			out.rotation_track_insert_key(t, minf(f / 30.0, src.length), Quaternion(sum.x, sum.y, sum.z, sum.w).normalized())
+	return out
+
+## How far (degrees) `anim`'s first frame tips the trunk (hips to upper spine) to either side of upright.
+static func _side_lean_deg(ap: AnimationPlayer, sk: Skeleton3D, anim: Animation, right: Vector3, up: Vector3) -> float:
+	var hips: int = SOLVE._find(sk, "Hips")
+	var chest: int = SOLVE._find(sk, "Spine2")
+	if hips < 0 or chest < 0: return 0.0
+	var path: String = str(ap.get_node(ap.root_node).get_path_to(sk))
+	var rot: Dictionary = SOLVE._rest_rotations(sk)
+	for b in sk.get_bone_count():
+		var t: int = anim.find_track(NodePath("%s:%s" % [path, sk.get_bone_name(b)]), Animation.TYPE_ROTATION_3D)
+		if t >= 0: rot[b] = anim.rotation_track_interpolate(t, 0.0)
+	var hp: Vector3 = sk.get_bone_rest(hips).origin
+	var trunk: Vector3 = SOLVE._global(sk, chest, rot, hp, hips).origin - SOLVE._global(sk, hips, rot, hp, hips).origin
+	return rad_to_deg(absf(atan2(trunk.dot(right), trunk.dot(up))))
 
 
 const SHARPS := Ep2Extras.SHARPS_SCOPED
