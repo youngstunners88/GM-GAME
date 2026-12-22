@@ -2,7 +2,7 @@ class_name Ep2NpcGesture
 extends SkeletonModifier3D
 ## Speaking gestures for the story cast (Sheriff, Mike Dean, Dude), laid over whatever clip is playing. The arm aims at a real place
 ## (a GestureAim_* marker), so it stays right when the layout moves. One modifier serves all three rigs: every axis comes from the
-## rig's own rest pose. Skill: .claude/skills/ep2-npc-gestures/SKILL.md.
+## rig's own rest pose.
 
 const EASE_IN := 0.38
 const EASE_OUT := 0.5
@@ -332,7 +332,7 @@ func _fold_hands(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: 
 	var unit: float = folk.height_m / maxf(sk.global_transform.basis.get_scale().y, 1e-4)
 	var s: Vector3 = sk.get_bone_global_pose(arm.a).origin
 	var breast: Vector3 = (s + sk.get_bone_global_pose(_rig["right" if on_left else "left"].a).origin) * 0.5
-	var wrist: Vector3 = breast + (fwd * 0.17 - up * 0.07 + out * 0.022) * unit
+	var wrist: Vector3 = breast + (fwd * 0.21 - up * 0.13 + out * 0.022) * unit
 	_pose_arm(sk, arm, (wrist - s) / _length(sk, arm), out * 0.7 - up, (up + fwd * 0.35).normalized(), -out, [], w)
 
 
