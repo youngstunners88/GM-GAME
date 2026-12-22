@@ -17,6 +17,9 @@ description: How Hammer's men fight Lil Blunt on the lake trail, the day-88 ridg
 6. **His bullets go where the reticle is.** `RiverCoverChamber._hip_line`: a live target on the look line is hit from the hip as from the
    shoulder. The gun's spread only applies when nothing is there.
 
+7. **Landed rounds are spaced** (`SHOT_MERCY`): he can be shot at by many guns, but not hit three times in a breath.
+8. **A rigged man never hides his gun** (`_show_gun`), and no fir stands on a man's rock (`_on_a_bandit`).
+
 ## Where things live
 | What | File |
 |---|---|
