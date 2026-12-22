@@ -9,7 +9,7 @@ description: Spend fewer tokens on this repo without losing quality - what actua
 | Culprit | Size | Rule |
 |---|---|---|
 | `STATUS.md` was **1.3 MB** (~320k tokens) and the manifest said "always load" | split 2026-10-14: 100 KB current + `docs/status-archive/` | `sed -n 1,40p STATUS.md` ONLY. Add new entries at the top; when it passes ~120 KB move the oldest to the archive. |
-| `CLAUDE.md` 29 KB loaded every turn | cannot shrink the routing table | do not paste skill bodies into it; add one routing row, put detail in a skill |
+| `CLAUDE.md` loaded every turn | the routing table lives in `.claude/ROUTING.md`, searched and never read whole | do not paste skill bodies into CLAUDE.md; add one row to `.claude/ROUTING.md`, put detail in a skill |
 | Big skills (`design-system`, `setup-engine`, `ux-design`: 30-40 KB each) | | load only the skill the task names, never browse the skill folder |
 | `export.log`, `gate_*.log`, Godot headless output (hundreds of KB, `meta values` spam) | | never `cat`/Read a log: `grep -E "FAIL|ALL PASS|SCRIPT ERROR|Parse" log \| head`; `tail -n 20`; Godot: add `2>&1 \| grep -vE "meta' values"` |
 | Whole-file reads of `woods_quad.gd` (2.5k lines), `smelting_facility.gd`, `interlude_base.gd` | | `Grep -n` for the symbol, then `Read` with `offset`/`limit` (60-120 lines) |

@@ -8,7 +8,7 @@ Several builders push here at once (Claude in the cloud, Claude on the laptop, C
 
 When several branches are ready together, one session acts as conductor and ships them as a single merge train (`.claude/skills/ship-conductor/SKILL.md`). If the owner or the conductor says a train is carrying your branch, do not run `scripts/ship-to-master.sh` for it: keep building, push to your own branch, and newer commits board the next train. Write `WIP` in the commit subject of anything that must not be boarded.
 
-Read `CLAUDE.md` and `.claude/context-manifests/default.md` before changing this game. Preserve its existing gameplay contracts, title-screen lock, access controls and nonthreaded Godot 4.3 web export.
+Read `CLAUDE.md` and `.claude/context-manifests/default.md` before changing this game, and find the task's row in `.claude/ROUTING.md` (search it with words from the request; new rows go there, not in `CLAUDE.md`). Preserve its existing gameplay contracts, title-screen lock, access controls and nonthreaded Godot 4.3 web export.
 
 The owner reaffirmed standing push/master/deployment permission directly on 2026-10-23; do not ask again for normal GM-GAME releases. Platform approval review must still be respected and may be retried with that explicit authorization.
 

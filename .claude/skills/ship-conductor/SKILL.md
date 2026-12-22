@@ -47,6 +47,7 @@ One merge commit per branch: that is what makes step 5 possible. Conflicts:
 
 - `STATUS.md`: keep both sides' entries. `web/game/*`: take master's side, CI regenerates it.
 - Anything else: read both sides and keep BOTH features (CLAUDE.md, parallel-session rule). If you cannot tell what a side intends, ask its session. Never settle code with a blanket `--ours`/`--theirs`.
+- `CLAUDE.md` routing rows: the table lives in `.claude/ROUTING.md`. If a branch still adds or edits a row in `CLAUDE.md`, move that row over and keep only the pointer.
 - A conflict you cannot settle in about 15 minutes: `git merge --abort`, leave that branch for the next train, tell its owner which files clash. The others leave on time.
 
 A clean text merge can still be wrong: where two branches touched the same file, read the combined diff.
