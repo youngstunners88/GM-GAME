@@ -290,15 +290,11 @@ func _enter_chamber_chained(segment: int) -> void:
 		if old is LogansLakeChamber: old.return_trail()   # K8: the lent trail goes home before the lake goes anywhere
 		_persist_town()
 		if old.get_parent() == self and not adopt_town:
-			var leaving_lift := old is MineLiftChamber and c is WoodsQuadChamber
-			if seamless and (leaving_lift or (old is LakeTrailChamber and c is LogansLakeChamber)):
+			if seamless and old is LakeTrailChamber and c is LogansLakeChamber:
 				old.hide()
 				if old._hud_layer != null: old._hud_layer.hide()     # its HUD is a canvas layer: hiding the room does not reach it
 				old.process_mode = Node.PROCESS_MODE_DISABLED
-				# The lift resolves during physics. process_frame can still fire before
-				# that frame draws, so park the lift on the following physics tick.
-				var park_frame := get_tree().physics_frame if leaving_lift else get_tree().process_frame
-				park_frame.connect(_park_next_frame.bind(old), CONNECT_ONE_SHOT)
+				get_tree().process_frame.connect(_park_next_frame.bind(old), CONNECT_ONE_SHOT)
 			else:
 				world_routes.park(self,old)
 			# Isolated viewport retains the visited world without leaking its camera, sky or lights.
