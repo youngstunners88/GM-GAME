@@ -10,7 +10,7 @@
 
 - 2026-12-22 (newest): **The miners' hands really grip, and room freed for the train** (pushed / deploying; not founder-verified, hard-refresh).
   - **Fingers:** each of the five Stockpile men now has 30 finger bones. Fists close round the sledge, the barrow handles and the box handles; hands cup the rocks; fingertips slide the scale weight. The hand turns to the tool and the forearm shares the twist. Close-ups: `design/ep2/stockpile/crew-20261222/finger_grips.jpg`.
-  - **Space:** 64 large Episode 2 skins were stored uncompressed. They now use the same storage as the rest of the game, at the same resolution. Before / after: `docs/episode2-quality/2026-12-22-space/before_after.jpg`. CI now fails if a large one comes back.
+  - **Space:** 62 large Episode 2 skins were stored uncompressed. They now use the same storage as the rest of the game, at the same resolution. Before / after: `docs/episode2-quality/2026-12-22-space/before_after.jpg`. CI now fails if a large one comes back.
   - **Gates:** `STOCKPILE: ALL PASS`, now also measuring every finger against the handle through a 150 s shift.
 - 2026-12-22: **The Stockpile, rebuilt: a bright working depot and five real miners doing one connected job** (pushed / deploying; not founder-verified, hard-refresh).
   - **The work:** one man breaks boulders with a sledge, one loads the pieces by hand, one strains a barrow to the scale, one levels the beam and writes the weight, one lugs the box to the strong bin. The same gold is followed the whole way, so none appears in a barrow and nobody stands in the scale.
