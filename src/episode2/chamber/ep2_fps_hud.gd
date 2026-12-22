@@ -574,7 +574,10 @@ func _draw() -> void:
 		var tw: float = minf(size.x * 0.86, size.x - 2.0 * SAFE_MARGIN)
 		var fs2: int = _fit_font_size(toast_text, tw, int(h * 0.04), 3)
 		var lines: int = _line_count(toast_text, tw, fs2)
-		var p := Vector2(c.x - tw * 0.5, size.y * 0.74 - float(lines - 1) * _font.get_height(fs2))
+		var low: float = size.y * 0.74
+		if _search != null and _search.visible:
+			low = minf(low, _search.position.y - _font.get_height(fs2) * 0.5)      # above the key prompt, never over it
+		var p := Vector2(c.x - tw * 0.5, low - float(lines - 1) * _font.get_height(fs2))
 		var a2: float = clampf(_toast_t / 0.4, 0.0, 1.0)
 		drawn_texts.append(toast_text)
 		_wrapped_text(toast_text, p, tw, fs2, HORIZONTAL_ALIGNMENT_CENTER, Color(1.0, 0.85, 0.5, a2), Color(0, 0, 0, 0.85 * a2))

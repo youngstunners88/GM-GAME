@@ -139,8 +139,11 @@ Several sessions build different parts of the game at once, each on its own bran
 players — this stranded the title screen, the smoke bombs and the Episode 2 runner.
 1. **Start of session:** `git merge origin/master` into your branch before building
    (the SessionStart hook prints how far behind you are).
-2. **End of every verified change:** `scripts/ship-to-master.sh` — merges master in,
-   runs the gates, then fast-forwards master. Never force-push master.
+2. **End of every verified change:** `python3 scripts/ship.py ready`, then start the next build. Do not wait
+   for the deploy and do not run `scripts/ship-to-master.sh`: the conductor (a session, or GitHub overnight) puts ready
+   branches on one train, lands it when GitHub's checks pass on that exact commit, and proves the deploy. Wherever
+   this file says to ship with `ship-to-master.sh`, a builder does this instead (skill `ship-lanes`; founder,
+   2026-12-22). `ship-to-master.sh` is the fallback when GitHub Actions is down. Never force-push master.
 3. **On a merge conflict, keep BOTH sessions' features.** Another session's work is not
    yours to drop; if two implementations of the same thing collide, integrate them.
 4. Say "live" only after master's CI deploy lands and the BUILD tag matches.

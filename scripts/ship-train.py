@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+"""Merge train: builders mark a branch ready, the conductor picks it up, GitHub checks it, master gets it.
+
+Builder (any account, any machine):
+  ready            push this branch and mark it ready to ship; then start the next build
+  hold             take the mark off again
+Conductor:
+  list             every marked branch and whether it would board
+  tick             one step: land a train that passed, then build the next one. Exits 3 when someone has to act, 4 on good news
+  watch            tick every few minutes without using tokens; returns when something needs a decision or went live
+  adopt BRANCH     make a hand-built, pushed train the current one
+
+A train lands only when the export job passed on that exact commit. Merges happen in the object store, so the working
+tree is never touched. scripts/ship-baton.py decides who conducts; github-robot steps in when nobody holds the baton.
+"""
+import argparse, copy, importlib.util, json, os, re, subprocess, sys, tempfile, time
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+_spec = importlib.util.spec_from_file_location("ship_baton", os.path.join(HERE, "ship-baton.py"))
+baton = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(baton)
+git = baton.git
+
+WORKFLOW = "export-game.yml"
+DEPLOY_STEP = "Deploy to itch.io via butler"
+EXPORT_SUBJECT = "build: export Godot"
+SKIP = ("claude/ship-baton", "claude/train-")
+GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
+ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
+NO_WORKFLOW_PUSH = ROBOT and not os.environ.get("SHIP_CAN_EDIT_WORKFLOWS")
+
+
+def repo():
+    return os.environ.get("GITHUB_REPOSITORY") or re.sub(r".*github\.com[:/]|\.git$", "", git("remote", "get-url", baton.REMOTE))
+
+
+def gh(*args):
+    r = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=90)
+    if r.returncode:
+        raise RuntimeError(f"gh {args[0]} {args[1]}: {r.stderr.strip()[:300]}")
+    return r.stdout
+
+
+def fetch():
+    git("fetch", "-q", "--prune", baton.REMOTE, f"+refs/heads/*:refs/remotes/{baton.REMOTE}/*")
+
+
+def ref(branch):
+    return f"{baton.REMOTE}/{branch}"
+
+
+def is_ancestor(a, b):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], capture_output=True).returncode == 0
+
+
+def outside_export(files):
+    return [f for f in files.splitlines() if f and not f.startswith("web/game/")]
+
+
+def source_changes(a, b):
+    """Files that differ between two commits, leaving out the export CI regenerates."""
+    return outside_export(git("diff", "--name-only", "--no-renames", a, b))
+
+
+# ---------- the ready mark ----------
+def mark_state(branch):
+    """(state, mark sha): ready, hold, stale (work after the mark) or none."""
+    for line in git("log", "--topo-order", "--format=%H %s", ref(branch), "--not", ref("master")).splitlines():
+        sha, _, subject = line.partition(" ")
+        if subject == f"ship: hold {branch}":
+            return "hold", sha
+        if subject == f"ship: ready {branch}":
+            later = git("log", "--no-merges", "--format=%s", f"{sha}..{ref(branch)}", "--not", ref("master")).splitlines()
+            return ("ready" if all(s.startswith(EXPORT_SUBJECT) for s in later) else "stale"), sha
+    return "none", None
+
+
+def mark(kind):
+    branch = git("rev-parse", "--abbrev-ref", "HEAD")
+    if branch in ("master", "main", "HEAD") or branch.startswith(SKIP):
+        sys.exit(f"{branch} cannot be marked; use a working branch")
+    dirty = [l for l in git("status", "--porcelain").splitlines() if not l.rstrip('"').endswith(".import")]
+    if dirty and kind == "ready":
+        sys.exit("commit these first:\n" + "\n".join(dirty[:15]))
+    fetch()
+    if git("rev-parse", "-q", "--verify", ref(branch), check=False) and not is_ancestor(ref(branch), "HEAD"):
+        export_only = not outside_export(git("diff", "--name-only", f"HEAD...{ref(branch)}"))
+        option = ["-X", "theirs"] if export_only else []
+        if subprocess.run(["git", "merge", "-q", "--no-edit", *option, ref(branch)], capture_output=True).returncode:
+            subprocess.run(["git", "merge", "--abort"], capture_output=True)
+            sys.exit(f"{ref(branch)} has other work that conflicts; merge it, then run this again")
+    if kind == "ready" and not source_changes(ref("master"), "HEAD"):
+        sys.exit("nothing to ship: master already has this")
+    git("commit", "-q", "--allow-empty", "--only", "-m", f"ship: {kind} {branch}")
+    git("push", "-q", "-u", baton.REMOTE, f"HEAD:refs/heads/{branch}")
+    print(f"{branch} marked {kind} at {git('rev-parse', '--short', 'HEAD')}.")
+    if kind == "ready":
+        print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
+
+
+def candidates():
+    """[(branch, state, mark sha)], oldest mark first."""
+    out = []
+    names = git("for-each-ref", "--format=%(refname:lstrip=3)", f"--no-merged={ref('master')}",
+                f"refs/remotes/{baton.REMOTE}").splitlines()
+    marks = set(git("log", "--all", "--since=30 days ago", "--grep=^ship: ", "--format=%s").splitlines())
+    for b in names:
+        if b in ("", "HEAD", "master", "main", "gh-pages") or b.startswith(SKIP):
+            continue
+        if not {f"ship: ready {b}", f"ship: hold {b}"} & marks:
+            continue
+        state, sha = mark_state(b)
+        if state != "none":
+            out.append((int(git("log", "-1", "--format=%ct", sha)), b, state, sha))
+    return [c[1:] for c in sorted(out)]
+
+
+# ---------- merging without a checkout ----------
+def blob(commit, path):
+    return git("rev-parse", "-q", "--verify", f"{commit}:{path}", check=False)
+
+
+def union(ours, theirs, path, tmp):
+    """Both sides' lines of a log-like file, as a blob."""
+    sides = []
+    for i, c in enumerate((ours, git("merge-base", ours, theirs), theirs)):
+        sides.append(os.path.join(tmp, f"side{i}"))
+        with open(sides[-1], "wb") as out:
+            if blob(c, path):
+                out.write(subprocess.run(["git", "show", f"{c}:{path}"], capture_output=True, check=True).stdout)
+    both = subprocess.run(["git", "merge-file", "--union", "-p", *sides], capture_output=True).stdout
+    return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=both, capture_output=True,
+                          check=True).stdout.decode().strip()
+
+
+def merge(ours, theirs, message):
+    """(commit, []) or (None, conflicting files). STATUS.md keeps both sides; web/game keeps ours."""
+    r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs],
+                       capture_output=True, text=True)
+    if r.returncode not in (0, 1):
+        raise RuntimeError(f"merge-tree: {r.stderr.strip()[:300]}")
+    parts = [p for p in r.stdout.split("\0") if p]
+    tree, files = parts[0], sorted(set(parts[1:]))
+    hard = [f for f in files if f != "STATUS.md" and not f.startswith("web/game/")]
+    if hard:
+        return None, hard
+    if files:
+        with tempfile.TemporaryDirectory() as tmp:
+            env = {**os.environ, "GIT_INDEX_FILE": os.path.join(tmp, "index")}
+
+            def run(*a):
+                return subprocess.run(["git", *a], env=env, check=True, capture_output=True, text=True).stdout.strip()
+
+            run("read-tree", tree)
+            for f in files:
+                keep = union(ours, theirs, f, tmp) if f == "STATUS.md" else blob(ours, f)
+                if keep:
+                    run("update-index", "--add", "--cacheinfo", f"100644,{keep},{f}")
+                else:
+                    run("update-index", "--force-remove", f)
+            tree = run("write-tree")
+    return git("commit-tree", tree, "-p", ours, "-p", theirs, "-m", message), []
+
+
+# ---------- GitHub ----------
+def push(commit, branch):
+    """Fast-forward push. False when the branch moved; raises on anything else."""
+    r = subprocess.run(["git", "push", "-q", baton.REMOTE, f"{commit}:refs/heads/{branch}"],
+                       capture_output=True, text=True, timeout=300)
+    if r.returncode == 0:
+        git("update-ref", f"refs/remotes/{ref(branch)}", commit)
+        return True
+    if any(s in r.stderr for s in ("fetch first", "non-fast-forward", "cannot lock ref")):
+        return False
+    raise RuntimeError(f"push to {branch}: {r.stderr.strip()[:300]}")
+
+
+def recent_runs(branch):
+    return json.loads(gh("run", "list", "-R", repo(), "--workflow", WORKFLOW, "--branch", branch, "--limit", "20",
+                         "--json", "databaseId,headSha,status,conclusion"))
+
+
+def runs(branch, sha):
+    return [r for r in recent_runs(branch) if r["headSha"] == sha]
+
+
+def ensure_run(branch, sha):
+    """A docs-only push, or a push with the robot's own token, starts nothing. Ask for the run then."""
+    for _ in range(int(os.environ.get("SHIP_RUN_POLLS", "4"))):
+        if runs(branch, sha):
+            return
+        time.sleep(5)
+    gh("workflow", "run", WORKFLOW, "-R", repo(), "--ref", branch)
+
+
+def deployed(run_id):
+    jobs = json.loads(gh("run", "view", str(run_id), "-R", repo(), "--json", "jobs"))["jobs"]
+    return any(s["name"] == DEPLOY_STEP and s["conclusion"] == "success" for j in jobs for s in j["steps"])
+
+
+# ---------- the conductor ----------
+class Step:
+    def __init__(self, rec):
+        self.before = rec.get("auto")
+        self.auto = copy.deepcopy(self.before) or {}
+        self.auto.setdefault("held", {})
+        self.auto.setdefault("suspects", [])
+        self.lines, self.code = [], 0
+
+    def say(self, text, act=False, live=False):
+        self.lines.append(text)
+        self.code = 3 if act or self.code == 3 else 4 if live else self.code
+
+    def save(self):
+        if self.auto == self.before:
+            return
+
+        def change(rec):
+            if not baton.mine(rec):
+                sys.exit("LOST: another conductor took over during this step")
+            rec["auto"] = self.auto
+            if self.auto.get("train"):
+                rec["train"] = self.auto["train"]["branch"]
+
+        baton.update(change, "; ".join(self.lines)[:300] or "train step")
+        self.before = copy.deepcopy(self.auto)
+
+
+def conduct():
+    """(record, None) with the baton held for this step, or (None, who has it)."""
+    _, rec = baton.read()
+    if not baton.mine(rec):
+        if not baton.takeable(rec):
+            return None, f"{rec['holder']} is conducting"
+        freed = rec.get("lease_until", 0) if rec["state"] == "held" else rec.get("seen", 0)
+        if ROBOT and time.time() < freed + GRACE_MIN * 60:
+            return None, "the baton was freed a moment ago; leaving time for the other account"
+    if not baton.mine(rec) or rec["lease_until"] < time.time() + 15 * 60:
+        rec = baton.hold(wait=75 if ROBOT else 30)
+    return rec, None
+
+
+def check_live(step):
+    landed = step.auto.get("landed")
+    if not landed or landed.get("live"):
+        return
+    since = [r for r in recent_runs("master") if is_ancestor(landed["sha"], r["headSha"])]
+    for r in since:
+        if r["status"] == "completed" and r["conclusion"] == "success" and deployed(r["databaseId"]):
+            landed["live"] = True
+            step.say(f"LIVE on itch: master {landed['sha'][:8]} ({', '.join(landed['branches'])})", live=True)
+            return
+    if not since:
+        ensure_run("master", git("rev-parse", ref("master")))
+        step.say("master had no deploy run; asked for one")
+    elif any(r["status"] != "completed" for r in since):
+        step.say(f"deploying: master {landed['sha'][:8]}")
+    elif not landed.get("alarm"):
+        landed["alarm"] = True
+        step.say(f"ON MASTER BUT NOT LIVE: run {since[0]['databaseId']} ended {since[0]['conclusion']}", True)
+
+
+def finish_train(step):
+    """Advance the current train. True when the track is free for the next one."""
+    t = step.auto.get("train")
+    if not t:
+        return True
+    found = runs(t["branch"], t["sha"])
+    names = ", ".join(b for b, _ in t["aboard"])
+    if any(r["status"] == "completed" and r["conclusion"] == "success" for r in found):
+        return land(step, t)
+    if not found:
+        ensure_run(t["branch"], t["sha"])
+        step.say(f"started the checks on {t['branch']}")
+        return False
+    if any(r["status"] != "completed" for r in found):
+        step.say(f"checking {t['branch']} @ {t['sha'][:8]}: {names}")
+        return False
+    run = found[0]
+    if run["conclusion"] != "failure" and not t.get("retried"):
+        t["retried"] = True
+        gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+        step.say(f"run {run['databaseId']} ended {run['conclusion']}; running it again")
+        return False
+    if len(t["aboard"]) > 1:
+        step.auto["suspects"] = [b for b, _ in t["aboard"]]
+        step.say(f"{t['branch']} failed, run {run['databaseId']}. Its branches now go one at a time to find the cause", True)
+    else:
+        b, sha = t["aboard"][0]
+        step.auto["held"][b] = {"mark": sha, "why": f"checks failed, run {run['databaseId']}"}
+        step.auto["suspects"] = [s for s in step.auto["suspects"] if s != b]
+        step.say(f"HELD {b}: checks failed, run {run['databaseId']}. Fix it there and mark it ready again", True)
+    step.auto["train"] = None
+    return True
+
+
+def land(step, t):
+    master, commit = ref("master"), t["sha"]
+    if not is_ancestor(master, commit):
+        commit, clash = merge(master, t["sha"], f"Merge {t['branch']} into master")
+        if clash:
+            step.auto["train"] = None
+            step.say(f"master moved and clashes with {t['branch']} in {', '.join(clash[:5])}; building a new train", True)
+            return True
+        if source_changes(t["sha"], commit):
+            again, _ = merge(t["sha"], master, "Merge master into the train")
+            if push_train(step, t, again):
+                step.say(f"master moved with new work; {t['branch']} is being checked again on top of it")
+            return False
+    try:
+        if not push(commit, "master"):
+            step.say("master moved while landing; trying again next step")
+            return False
+    except RuntimeError as e:
+        step.say(f"NOT LANDED, a session has to push this one: {e}", True)
+        return False
+    names = [b for b, _ in t["aboard"]]
+    before = step.auto.get("landed") or {}
+    unproven = [] if before.get("live") else [b for b in before.get("branches", []) if b not in names]
+    step.auto["landed"] = {"sha": commit, "branches": unproven + names}
+    step.auto["suspects"] = [s for s in step.auto["suspects"] if s not in names]
+    step.auto["train"] = None
+    step.save()
+    ensure_run("master", commit)
+    step.say(f"LANDED on master {commit[:8]}: {', '.join(names)}. Deploying")
+    return True
+
+
+def push_train(step, t, commit):
+    """Bring in CI's own export commit first, so the push stays a fast-forward."""
+    tip = ref(t["branch"])
+    if not is_ancestor(tip, commit):
+        if source_changes(t["sha"], tip):
+            step.say(f"{t['branch']} has commits its conductor did not record; a session should look", True)
+            return False
+        commit, _ = merge(commit, tip, "Keep the train's generated export")
+    if not push(commit, t["branch"]):
+        return False
+    t.update(sha=commit, retried=False)
+    step.save()
+    ensure_run(t["branch"], commit)
+    return True
+
+
+def build(step):
+    held, waiting = step.auto["held"], []
+    for b, state, sha in candidates():
+        if state != "ready" or held.get(b, {}).get("mark") == sha:
+            continue
+        if NO_WORKFLOW_PUSH and git("diff", "--name-only", f"{ref('master')}...{ref(b)}", "--", ".github/workflows"):
+            step.say(f"waiting for a session: {b} changes a GitHub workflow, which the robot may not push")
+            continue
+        waiting.append((b, sha))
+    names = [b for b, _ in waiting]
+    suspects = [s for s in step.auto["suspects"] if s in names]
+    if suspects:
+        waiting = [w for w in waiting if w[0] == suspects[0]]
+    else:
+        step.auto["suspects"] = []
+    tip, aboard = git("rev-parse", ref("master")), []
+    for b, sha in waiting:
+        merged, clash = merge(tip, ref(b), f"train: board {b} @ {git('rev-parse', '--short', ref(b))}")
+        if clash:
+            held[b] = {"mark": sha, "why": "conflicts in " + ", ".join(clash[:6])}
+            step.auto["suspects"] = [s for s in step.auto["suspects"] if s != b]
+            step.say(f"HELD {b}: conflicts in {', '.join(clash[:6])}. Merge master into it, then mark it ready again", True)
+            continue
+        held.pop(b, None)
+        tip = merged
+        aboard.append([b, sha])
+    if not aboard:
+        step.say("no branch is waiting to ship")
+        return
+    branch = "claude/train-" + time.strftime("%Y%m%d-%H%M-", time.gmtime()) + tip[:8]
+    if not push(tip, branch):
+        step.say("could not push the new train; trying again next step")
+        return
+    step.auto["train"] = {"branch": branch, "sha": tip, "aboard": aboard}
+    step.save()
+    ensure_run(branch, tip)
+    step.say(f"NEW TRAIN {branch}: {', '.join(b for b, _ in aboard)}")
+
+
+def tick():
+    fetch()
+    rec, busy = conduct()
+    if busy:
+        print(busy)
+        return 0
+    if rec.get("wanted"):
+        to = rec["wanted"]["holder"]
+        baton.update(lambda r: baton.transfer(r) if baton.mine(r) and r.get("wanted") else False, f"{rec['holder']} hands over to {to}")
+        baton.mark(False)
+        print(f"HANDED OVER to {to}, which asked for the job. This session is on standby now")
+        return 3
+    step = Step(rec)
+    check_live(step)
+    if finish_train(step):
+        build(step)
+    step.save()
+    print("\n".join(step.lines), flush=True)
+    return step.code
+
+
+def watch(minutes, every):
+    end, last = time.time() + minutes * 60, None
+    while time.time() < end:
+        try:
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), "tick"], capture_output=True, text=True, timeout=600)
+            out = (r.stdout + r.stderr).strip()
+            if out != last:
+                print(time.strftime("%H:%M ", time.gmtime()) + out, flush=True)
+            last = out
+            if r.returncode in (3, 4) or "LOST" in out or "is conducting" in out:
+                return
+        except subprocess.TimeoutExpired:
+            print("a step took too long; trying again", flush=True)
+        time.sleep(every)
+    print("watch ended; run it again to keep conducting")
+
+
+def adopt(branch):
+    fetch()
+    rec, busy = conduct()
+    if busy:
+        sys.exit(busy)
+    step = Step(rec)
+    if step.auto.get("train"):
+        sys.exit(f"{step.auto['train']['branch']} is already running")
+    head = git("rev-parse", ref(branch))
+    step.auto["train"] = {"branch": branch, "sha": head, "aboard": [[branch, head]]}
+    step.save()
+    ensure_run(branch, head)
+    print(f"adopted {branch} @ {head[:8]}")
+
+
+def listing():
+    fetch()
+    _, rec = baton.read()
+    auto = rec.get("auto") or {}
+    t, held, landed = auto.get("train"), auto.get("held") or {}, auto.get("landed")
+    print(f"train: {t['branch']} @ {t['sha'][:8]} with {', '.join(b for b, _ in t['aboard'])}" if t else "train: none")
+    for b, state, sha in candidates():
+        if held.get(b, {}).get("mark") == sha:
+            print(f"held   {b}  ({held[b]['why']})")
+        else:
+            print(f"{state:6} {b}")
+    if landed:
+        print(f"last landed: {landed['sha'][:8]} {', '.join(landed['branches'])}"
+              + (" LIVE" if landed.get("live") else " (not proven live yet)"))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices="ready hold list tick watch adopt".split())
+    p.add_argument("branch", nargs="?")
+    p.add_argument("--minutes", type=int, default=600)
+    p.add_argument("--every", type=int, default=240, help="seconds between steps")
+    a = p.parse_args()
+    os.chdir(git("rev-parse", "--show-toplevel"))
+    if a.cmd in ("ready", "hold"):
+        mark(a.cmd)
+    elif a.cmd == "list":
+        listing()
+    elif a.cmd == "tick":
+        sys.exit(tick())
+    elif a.cmd == "watch":
+        watch(a.minutes, a.every)
+    elif a.branch:
+        adopt(a.branch)
+    else:
+        sys.exit("adopt needs a branch")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (RuntimeError, subprocess.CalledProcessError) as e:
+        sys.exit(f"ship-train: {e}")
