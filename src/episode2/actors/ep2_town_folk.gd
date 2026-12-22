@@ -39,6 +39,8 @@ var _floor_y: float = 0.0
 ## may go: an authored route can lift him (stairs, a gallery, a seat) but never carry him through porch boards or steps.
 var ground_fn: Callable = Callable()
 var _follow_ground: bool = false                     # this authored leg runs floor to floor: the boots take the boards and steps between
+const SMALL_RISE := 0.1                             # m: above this a rise is a step
+const SMALL_RISE_RATE := 0.25                       # m/s: how fast a smaller gap closes
 const GROUND_FOLLOW := 3.0                           # m/s: boards and steps are taken as a step up, never a snap
 const SOLE_SNAP_RATE := 1.5                          # m/s (<= 2.5 cm a frame at 60 fps): keeps up with a walk starting, never visibly pops
 var _sole_fix: float = 0.0
@@ -338,6 +340,11 @@ func _on_floor(p: Vector3) -> bool:
 	return not is_nan(g) and absf(p.y - g) < 0.02
 
 
+## For a man standing still: a tread-high rise is taken at once, a smaller gap under the boards closes smoothly so nothing he holds jumps.
+func _rise_to(g: float, delta: float) -> float:
+	return g if g - _floor_y > SMALL_RISE else move_toward(_floor_y, g, SMALL_RISE_RATE * delta)
+
+
 ## An authored height at `p`, raised to the walkable floor there when `ground_fn` knows it.
 func _not_under_floor(p: Vector3) -> float:
 	if not ground_fn.is_valid():
@@ -540,9 +547,9 @@ func step(delta: float) -> void:
 		if _follow_ground and _walking:
 			var g: float = float(ground_fn.call(position))
 			if not is_nan(g):
-				_floor_y = g if g > _floor_y else move_toward(_floor_y, g, GROUND_FOLLOW * delta)   # up a step at once, down it eased
+				_floor_y = g if g > _floor_y else move_toward(_floor_y, g, GROUND_FOLLOW * delta)
 		elif under > _floor_y and not ("sit" in _clip or "ride" in _clip or "play" in _clip):
-			_floor_y = under                         # a seated pose rests on its seat, not the floor
+			_floor_y = under if _walking else _rise_to(under, delta)   # a seated pose rests on its seat, not the floor
 	if model == null:
 		position.y = _floor_y
 		return
