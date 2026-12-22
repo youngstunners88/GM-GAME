@@ -10,7 +10,7 @@ One session is the conductor. It ships everybody's finished work together and re
 ## Why a train
 A gate run takes over an hour, and master deploys one build at a time (about 80 minutes each). When five sessions each run the gates against the same master, one wins and four must merge and start again. A train gates all five once.
 
-Only one conductor at a time. Before starting, look for another: `list_sessions` (a session titled as orchestrator/conductor) and `git log --all --since='6 hours ago' --grep='^train: '`.
+Only one conductor at a time, across every account: `python3 scripts/ship-baton.py take` before you start, and follow `ship-handover` when a rate limit hits. Refused means stand by. Sessions that do not have the baton yet are found another way: `list_sessions` (a session titled as orchestrator/conductor) and `git log --all --since='6 hours ago' --grep='^train: '`.
 
 ## 1. Survey (read-only)
 ```bash
