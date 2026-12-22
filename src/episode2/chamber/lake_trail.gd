@@ -1168,7 +1168,7 @@ func _outrun_bandit(b: Dictionary) -> void:
 	_cancel_telegraph(b)
 	b["state"] = "outrun"
 	(b["folk"] as Ep2TownFolk).stop()
-	if not bool(b["rider"]):
+	if str(b["role"]) == "hold":
 		(b["root"] as Node3D).position = b["home"]
 
 func _begin_telegraph(index: int) -> void:

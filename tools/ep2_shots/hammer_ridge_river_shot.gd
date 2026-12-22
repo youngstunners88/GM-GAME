@@ -93,8 +93,8 @@ func _charge() -> void:
 			break
 	c._place_at_distance(float(b["s"]) - 34.0)
 	c._speed = 0.0
-	for k in 14:
-		_sim(0.22)
+	for k in 7:
+		_sim(0.6)
 		var at: Vector3 = c._bandit_world_position(b)
 		if k % 2 == 0:
 			await _snap("player_%s" % b["state"], _eye(c), at + Vector3(0, 1, 0), 40.0)
@@ -123,7 +123,7 @@ func _rider() -> void:
 			b = x
 			break
 	c._place_at_distance(float(b["spec"]["start"]) + 1.0)
-	c.set_move_input(Vector2(0, 1))
+	c.set_move_input(Vector2(0, -1))
 	_sim(5.0)
 	var root: Node3D = b["root"]
 	for k in 8:
@@ -163,9 +163,12 @@ func _herd() -> void:
 			seen = now
 			var w: Dictionary = c._fir_wrecks.back()
 			var at: Vector3 = (w["node"] as Node3D).position
-			for j in 5:
-				await _snap("tree%d_%d" % [seen, j], at + Vector3(9.0, 4.0, 10.0), at + Vector3(0, 2.5, 0), 55.0)
-				_sim(0.35)
+			for j in 4:
+				await _snap("tree%d_%d" % [seen, j], at + Vector3(12.0, 9.0, -9.0), at + Vector3(0, 2.0, 0), 50.0)
+				_sim(0.4)
+	for i in mini(c._fir_wrecks.size(), 4):                    # the dust has settled
+		var left: Vector3 = (c._fir_wrecks[i]["node"] as Node3D).position
+		await _snap("after_%s" % ("broken" if bool(c._fir_wrecks[i]["broke"]) else "bent"), left + Vector3(8.0, 3.0, -8.0), left + Vector3(0, 1.2, 0), 60.0)
 	print("HAMMER_SHOT herd broke %d bent %d of %d" % [c._stampede.trees_broken if c._stampede else -1, c._stampede.trees_damaged if c._stampede else -1, c._fir_places.size()])
 
 

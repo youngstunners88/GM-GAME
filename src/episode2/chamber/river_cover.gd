@@ -2110,9 +2110,11 @@ func _step_watchers(delta: float) -> void:
 					folk.set_pose("draw")
 					var glint: Node3D = w["glint"]
 					glint.visible = true
+					_glint_to_muzzle(w)
 					glint.scale = Vector3.ONE * clampf(d / 25.0, 1.0, 6.0)       # a pin of light at 30 m, still a spark at 150
 			"tell":
 				w["tell"] = float(w["tell"]) + delta
+				_glint_to_muzzle(w)
 				if float(w["tell"]) >= watcher_tell(d, gun):
 					var held: Vector3 = Ep2HammerLoadout.held_muzzle(folk)
 					w["muzzle"] = held if held != Vector3.INF else (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
@@ -3074,6 +3076,14 @@ func _raider_aim(m: Dictionary, up: bool) -> void:
 	folk.set_pose("draw" if up else "idle")
 	if up:
 		Ep2HammerLoadout.aim_up(folk, float(m["pitch"]))
+		_glint_to_muzzle(m)
+
+## The aiming glint sits on the real end of the barrel in his hands.
+func _glint_to_muzzle(m: Dictionary) -> void:
+	var glint: Node3D = m["glint"]
+	var tip: Vector3 = Ep2HammerLoadout.held_muzzle(m["folk"])
+	if tip != Vector3.INF and glint.is_inside_tree():
+		glint.global_position = tip
 
 func _raider_muzzle(m: Dictionary) -> Vector3:
 	var held: Node3D = m.get("held", null)

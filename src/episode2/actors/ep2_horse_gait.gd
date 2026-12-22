@@ -1,26 +1,30 @@
 extends RefCounted
 ## Builds the ranch horse's gallop (`horse_run`) from its own standing pose and paces stand / walk / gallop by real ground speed.
-## The body height is solved from the hooves at every key: the lowest hoof is on the ground except in the suspension.
+## The body keeps a gentle rise and fall, set at the height where the hardest-planted hoof just meets the ground.
 ## Preloaded by its users (no class_name), so a stale class cache never matters.
 const CLIP := "horse_run"
 const CYCLE := 0.54                          # s: one stride
 const RUN_SPEED := 8.4                       # m/s the stride covers at speed_scale 1
 const RUN_FROM := 4.2                        # m/s: under this a horse walks (its own clip), over it it gallops
 const KEYS := 18
-const HOP := 0.10                            # m off the ground at the height of the suspension
+const BODY_RISE := 0.045                     # m the body rises and falls either side of its middle height
+const HOOF_SINK := 0.03                      # m a hoof may press into the ground at full weight
+const SADDLE_AT := Vector3(-0.15, 1.28, 0.0) # the seat on the standing horse, in the rig's own axes (it faces +X)
 const PHASE: Dictionary = {"HL": 0.0, "HR": 0.13, "FR": 0.52, "FL": 0.65}
 const SUSPEND_AT := 0.30                     # where in the stride all four are gathered under him
 
 ## Built once per source scene's skeleton layout, shared by every horse.
 static var _clip: Animation = null
 static var _clip_path: String = ""
+## (rise, pitch) of the saddle at each key of the stride, read off the horse's own back.
+static var _saddle: Array[Vector2] = []
 
 
 ## Adds `horse_run` to this horse's player. True when the clip is there afterwards.
 static func install(anim: AnimationPlayer) -> bool:
 	if anim == null:
 		return false
-	if anim.has_animation(CLIP):
+	if anim.has_animation("gait/" + CLIP):
 		return true
 	var root: Node = anim.get_node_or_null(anim.root_node)
 	if root == null or not anim.has_animation("horse_stand"):
@@ -78,10 +82,15 @@ static func is_galloping(anim: AnimationPlayer) -> bool:
 	return anim != null and anim.is_playing() and anim.current_animation == "gait/" + CLIP
 
 
-## How far the saddle rises (m) and how far the rider rocks forward (rad) at this phase of the gallop: he moves WITH the horse.
+## How far the saddle has risen (m) and how far the rider rocks forward (rad) at this phase of the gallop: he moves WITH the horse.
 static func seat(at_phase: float) -> Vector2:
 	var t: float = TAU * (at_phase - SUSPEND_AT)
-	return Vector2(0.055 * cos(t), 0.17 + 0.075 * sin(t + 0.5))
+	var rock: float = 0.14 + 0.06 * sin(t + 0.5)
+	if _saddle.is_empty():
+		return Vector2(0.0, rock)
+	var k: float = fposmod(at_phase, 1.0) * float(KEYS)
+	var now: Vector2 = _saddle[int(k) % KEYS].lerp(_saddle[(int(k) + 1) % KEYS], k - floorf(k))
+	return Vector2(now.x, rock + now.y)
 
 
 static func _build(stand: Animation, skel: Skeleton3D, path: String) -> Animation:
@@ -117,8 +126,10 @@ static func _build(stand: Animation, skel: Skeleton3D, path: String) -> Animatio
 		tracks.append(t)
 	var root_pos: int = out.add_track(Animation.TYPE_POSITION_3D)
 	out.track_set_path(root_pos, NodePath("%s:root" % path))
-	for k in KEYS + 1:
-		var u: float = float(k % KEYS) / float(KEYS)
+	var poses: Array = []
+	var height: float = -INF
+	for k in KEYS:
+		var u: float = float(k) / float(KEYS)
 		var pose: Array[Transform3D] = base.duplicate()
 		var bend: Dictionary = _angles(u)
 		for name in bend:
@@ -127,15 +138,28 @@ static func _build(stand: Animation, skel: Skeleton3D, path: String) -> Animatio
 				# turn about the horse's own left-right axis (the rig faces +X, so that is Z), in the bone's standing frame
 				var axis: Vector3 = (_global(skel, base, i).basis.inverse() * Vector3(0, 0, -1)).normalized()
 				pose[i] = Transform3D(base[i].basis * Basis(axis, float(bend[name])), base[i].origin)
-		var hop: float = HOP * pow(maxf(0.0, cos(TAU * (u - SUSPEND_AT))), 2.0)
-		var lift: float = ground - _lowest(skel, pose, hooves) + hop
+		poses.append(pose)
+		height = maxf(height, ground - _lowest(skel, pose, hooves) - _rise(u))
+	var parent: int = skel.get_bone_parent(root)
+	var up: Vector3 = Vector3.UP if parent < 0 else _global(skel, base, parent).basis.inverse() * Vector3.UP
+	var spine: int = maxi(skel.find_bone("spine"), root)
+	var stood: Transform3D = _global(skel, base, spine)
+	_saddle.clear()
+	for k in KEYS + 1:
+		var pose: Array[Transform3D] = poses[k % KEYS]
+		var lift: float = height - HOOF_SINK + _rise(float(k % KEYS) / float(KEYS))
 		var at: float = CYCLE * float(k) / float(KEYS)
 		for b in skel.get_bone_count():
 			out.rotation_track_insert_key(tracks[b], at, pose[b].basis.get_rotation_quaternion())
-		var parent: int = skel.get_bone_parent(root)
-		var up: Vector3 = Vector3.UP if parent < 0 else _global(skel, base, parent).basis.inverse() * Vector3.UP
 		out.position_track_insert_key(root_pos, at, base[root].origin + up * lift)
+		if k < KEYS:
+			var moved: Transform3D = _global(skel, pose, spine) * stood.affine_inverse()
+			_saddle.append(Vector2((moved * SADDLE_AT).y + lift - SADDLE_AT.y, -moved.basis.get_euler().z))
 	return out
+
+
+static func _rise(u: float) -> float:
+	return BODY_RISE * cos(TAU * (u - SUSPEND_AT))
 
 
 ## The gallop's bends (rad) at `u` of the stride. + swings a leg back, - reaches it forward.
@@ -154,8 +178,8 @@ static func _angles(u: float) -> Dictionary:
 	a["neck1"] = 0.20 + 0.085 * sin(t + 3.4)                  # he stretches out his neck and works it with the stride
 	a["neck2"] = 0.05 * sin(t + 3.9)
 	a["head"] = -0.10 + 0.05 * sin(t + 4.4)
-	a["tail1"] = -0.45 + 0.12 * sin(t)
-	a["tail2"] = -0.20 + 0.18 * sin(t - 0.9)
+	a["tail1"] = 0.55 + 0.12 * sin(t)              # the tail streams out behind
+	a["tail2"] = 0.20 + 0.18 * sin(t - 0.9)
 	return a
 
 
