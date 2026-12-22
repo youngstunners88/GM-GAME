@@ -745,7 +745,7 @@ func _build_guns() -> void:
 	_intro.gatling = _gatling
 	_intro.sharps_price = int(Ep2ArmoryState.shop_item("sniper").get("price", PRICE_SNIPER))
 	if _case != null:
-		_intro.case_point = _case.rest_point()
+		_intro.case_point = _case.face_point()
 		_intro.reach_spot = "case_reach"
 	_intro.voice_seconds = func(who: String, text: String) -> float: return Ep2Speech.pace(Ep2TownVoiceBank.id_for(_town_speaker(who), text), text)
 	if _gatling != null and _gatling.plate_count() > 0:
