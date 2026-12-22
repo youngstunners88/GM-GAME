@@ -1,0 +1,37 @@
+---
+name: ship-lanes
+description: Builder and shipper lanes for GM-GAME. Builders mark a finished branch ready and start the next build; one conductor (a Claude session by day, GitHub Actions overnight) merges all ready branches into one train, lands it on GitHub's checks and proves the itch deploy. TRIGGER when a change is finished and verified, on "ship it", "ready to ship", "going to bed", "ship overnight", "waiting for things to ship", "automatic pickup", "HELD", or when starting a session as builder or as shipper.
+---
+
+# Ship lanes
+
+## Builder
+1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying").
+2. Commit, then:
+   ```bash
+   python3 scripts/ship-train.py ready
+   ```
+3. Start the next build now, on a **new branch**. If it needs the work you just marked, branch from your own branch, not from master.
+
+More commits on a marked branch take it out of the queue until you mark it again, so half-finished work never ships. `hold` takes the mark off. No finished work without a mark: an unmarked branch is never picked up.
+
+**HELD branch:** its checks failed or it conflicts, and its builder fixes it. Read the run named in `python3 scripts/ship-train.py list`, or merge `origin/master` and keep both features. Then `ready` again. The other branches have shipped meanwhile.
+
+## Shipper (a session)
+```bash
+python3 scripts/ship-train.py watch
+```
+Run it with `run_in_background`. It uses no tokens. It returns when something is live, held or stuck: deal with that, tell the user, start it again. For a held branch, repair it only if its builder is not around; otherwise tell the user which session should.
+
+## Overnight
+Nothing to start. When no session has held the baton for 10 minutes, `.github/workflows/ship-train.yml` does the same steps every 20 minutes and after each finished check. To hand over at once: `python3 scripts/ship-baton.py pass`. In the morning: `ship-train.py list`.
+
+The robot has no judgement. It does not fix code or solve conflicts, and it leaves branches that change `.github/workflows/` for a session, because GitHub does not let its token push those. A red "Ship train" run means a branch was held or a deploy failed.
+
+## What decides that a train lands
+- The `export` job is `success` on the train's exact commit. It includes the compile, texture, security, front-page and pack-size checks.
+- If master gained other work meanwhile, the train is merged and checked again first.
+- A failed train is split and its branches go one at a time, so one bad branch cannot block the rest.
+- Never force-pushed, never landed on red. "Live" means the butler step succeeded.
+
+Tests: `bash tests/ship_train_test.sh` and `bash tests/ship_baton_test.sh` (under a minute, throwaway remotes).

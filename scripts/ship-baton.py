@@ -19,6 +19,7 @@ REF = "refs/heads/" + os.environ.get("SHIP_BATON_BRANCH", "claude/ship-baton")
 REMOTE = os.environ.get("SHIP_BATON_REMOTE", "origin")
 LEASE_MIN = 20
 MAX_WAIT_MIN = 180
+ROBOT = "github-robot"  # .github/workflows/ship-train.yml; any session may take over from it at any time
 PATCH_CAP = 400_000
 # The repo is public: a patch that looks like it carries a credential is listed by commit name only.
 SECRET = re.compile(rb"PRIVATE KEY-----|\b(sk|rk|pk)[-_][A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{16}"
@@ -87,6 +88,11 @@ def mark(held):
 
 
 def takeable(rec):
+    return abandoned(rec) or rec.get("session") == ROBOT
+
+
+def abandoned(rec):
+    """Nobody is conducting. The robot counts as somebody, so a standby session sleeps through the night."""
     return rec["state"] != "held" or time.time() > rec["lease_until"]
 
 
@@ -96,7 +102,7 @@ def clock(t):
 
 def show(rec):
     s = rec["state"]
-    if s == "held" and takeable(rec):
+    if s == "held" and abandoned(rec):
         s = "EXPIRED (holder went quiet)"
     print(f"baton:  {s}" + ("  <- this session" if rec["state"] == "held" and mine(rec) else ""))
     if rec.get("holder"):
@@ -106,6 +112,11 @@ def show(rec):
     for key in ("train", "head", "note"):
         if rec.get(key):
             print(f"{key + ':':7} {rec[key]}")
+    auto = rec.get("auto") or {}
+    if auto.get("train"):
+        print("aboard: " + ", ".join(b for b, _ in auto["train"]["aboard"]))
+    for b, h in (auto.get("held") or {}).items():
+        print(f"HELD:   {b} ({h['why']}). Its builder fixes it, then runs ship-train.py ready")
     if rec.get("job"):
         j = rec["job"]
         print(f"gates:  {j['state']} on {j['branch']} @ {j['sha'][:8]}, since {clock(j['at'])} ({j['holder']})")
@@ -132,6 +143,26 @@ def local_work():
                             ".", ":!web/game"], capture_output=True, timeout=120).stdout
     safe = len(patch) <= PATCH_CAP and not SECRET.search(patch)
     return branch, subjects[:40], patch if safe else None
+
+
+def hold(wait=0):
+    """Take or renew the baton for an automatic step. Exits when another session has it."""
+    label, session = me()
+
+    def change(rec):
+        now = time.time()
+        until = now + max(wait, LEASE_MIN) * 60
+        if mine(rec):
+            until = max(until, rec["lease_until"])
+        elif not takeable(rec):
+            sys.exit("LOST: another session took the baton")
+        elif rec.get("holder"):
+            rec["previous"] = {k: rec.get(k) for k in ("holder", "session", "state", "seen", "note")}
+        rec.update(state="held", holder=label, session=session, seen=now, lease_until=until)
+
+    rec = update(change, f"{label} conducts")
+    mark(True)
+    return rec
 
 
 def update(change, subject):
@@ -179,7 +210,7 @@ def main():
         while time.time() < end:
             try:
                 _, rec = read()
-                if takeable(rec) and rec.get("holder"):
+                if abandoned(rec) and rec.get("holder"):
                     show(rec)
                     return
             except (RuntimeError, subprocess.TimeoutExpired) as e:

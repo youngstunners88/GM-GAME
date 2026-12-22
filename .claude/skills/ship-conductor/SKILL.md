@@ -5,6 +5,8 @@ description: Orchestrator that gets EVERY session's finished work (Claude cloud,
 
 # Ship conductor
 
+**Normal running is automatic: skill `ship-lanes`.** Builders run `python3 scripts/ship-train.py ready`; the conductor runs `ship-train.py watch` in the background, and GitHub's robot does the same at night. Use the manual steps below only for branches without a ready mark, and to repair what the tool holds.
+
 One session is the conductor. It ships everybody's finished work together and repairs what breaks. Builders keep building.
 
 ## Why a train
@@ -62,7 +64,7 @@ Push the train branch. That starts CI on the combined build while the local gate
 git push -u origin <train branch>
 bash scripts/ship-to-master.sh        # run in the background; it gates, then fast-forwards master
 ```
-Use the script as it is. Its `--gates` override is allowed only in the one case `ep2-ship-gate-traps` §6 describes. A train is not an exception.
+A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
 
 ## 5. Something broke: fix it
 First find out whose it is. Run the ONE failing test, not the battery.

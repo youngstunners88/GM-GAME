@@ -344,6 +344,13 @@ jobs:
             exit 1
           fi
 
+      # Trains land on this job alone, so it carries the two checks that only ship-to-master.sh used to run.
+      - name: Script compile and excluded-texture checks
+        run: |
+          set -euo pipefail
+          timeout 400 "$GODOT_BIN" --headless res://tests/script_compile_test.tscn 2>&1 | tail -20
+          timeout 600 "$GODOT_BIN" --headless --path . --script tools/ep2_forge/texture_ref_probe.gd 2>&1 | tail -20
+
       - name: Portal room gameplay and rendered visibility
         run: |
           set -euo pipefail

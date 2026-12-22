@@ -65,6 +65,7 @@ Logan's Lake and the supplied Logan model: `.claude/skills/ep2-logans-lake/SKILL
 | **Walks IN the floor / sinks into a porch, deck, step or stage / legs cut off at the boards (Utah on the Armory porch, shop porches); any new walker route over a raised surface or any new porch** | `src/episode2/actors/ep2_town_folk.gd` (`ground_fn` is the floor under `use_height` routes), `src/episode2/chamber/ep2_gold_town.gd` (`ground_y`, `armory_ground_y`) | `.claude/skills/ep2-boots-on-the-boards/SKILL.md`, `tests/ep2_town_grounding_test.tscn` | `ep2-boots-on-the-boards`, `ep2-spatial-fit-proof`, `ep2-world-common-sense` |
 | **"This is stupid" / walks through people or doors / a shot thing does not react / pointless back-and-forth / a character does something no person would** | the system at fault, then its whole family | `.claude/skills/ep2-world-common-sense/SKILL.md` | `ep2-world-common-sense`, `ep2-npc-reality-awareness`, `see-it-yourself` |
 | **Logan fishing / rowing at the lake: oars teleport or vanish, rod pops in, "goldfish mode", Logan fishing on the return from the ridge, the huge fish that jumps over Logan + splash (founder 2026-11-28)** | `src/episode2/actors/ep2_logan_skiff.gd`, `src/episode2/art/ep2_lake_fish_gag.gd`, `logans_lake.gd` (`_reset_skiff`, `_tick_fish_gag`) | `tests/ep2_logan_fishing_test.gd`, `tools/ep2_shots/logan_fishing_shot.tscn` | `ep2-logan-fishing-process`, `ep2-lake-fish-gag`, `ep2-logans-lake` |
+| **Builder / shipper split, "ship while I build", "I am going to bed", overnight shipping, ready mark, a HELD branch, automatic pickup** | `scripts/ship-train.py` (`ready`, `list`, `watch`) | `.claude/skills/ship-lanes/SKILL.md`, `tests/ship_train_test.sh` | `ship-lanes`, `ship-handover`, `ship-conductor` |
 | **Rate limit hit while shipping / "take over the orchestration" / two Claude accounts / switch accounts and back / stand by / who is the conductor** | `scripts/ship-baton.py status` | `.claude/skills/ship-handover/SKILL.md`, `tests/ship_baton_test.sh` | `ship-handover`, `ship-conductor`, `ship-traffic-control` |
 | **Orchestrate the sessions: "make sure all sessions ship", merge train, "master keeps moving", several sessions stuck shipping, fix whatever breaks on the way** | `scripts/ship-radar.sh`, then one train branch | `.claude/skills/ship-conductor/SKILL.md` | `ship-conductor`, `ship-traffic-control`, `ep2-ship-gate-traps`, `always-ship-live` |
 | **Several sessions or Codex shipping at once / "not shipped", "pending", "stuck on a branch" / STATUS says deploying but is it live / open PR maybe already merged / two sessions in the same file** | `scripts/ship-radar.sh` (read-only) | `.claude/skills/ship-traffic-control/SKILL.md` | `ship-traffic-control`, `parallel-session-build`, `ship-gap-diagnosis` |
@@ -195,8 +196,11 @@ Several sessions build different parts of the game at once, each on its own bran
 players — this stranded the title screen, the smoke bombs and the Episode 2 runner.
 1. **Start of session:** `git merge origin/master` into your branch before building
    (the SessionStart hook prints how far behind you are).
-2. **End of every verified change:** `scripts/ship-to-master.sh` — merges master in,
-   runs the gates, then fast-forwards master. Never force-push master.
+2. **End of every verified change:** `python3 scripts/ship-train.py ready`, then start the next build. Do not wait
+   for the deploy and do not run `scripts/ship-to-master.sh`: the conductor (a session, or GitHub overnight) puts ready
+   branches on one train, lands it when GitHub's checks pass on that exact commit, and proves the deploy. Wherever
+   this file says to ship with `ship-to-master.sh`, a builder does this instead (skill `ship-lanes`; founder,
+   2026-12-22). `ship-to-master.sh` is the fallback when GitHub Actions is down. Never force-push master.
 3. **On a merge conflict, keep BOTH sessions' features.** Another session's work is not
    yours to drop; if two implementations of the same thing collide, integrate them.
 4. Say "live" only after master's CI deploy lands and the BUILD tag matches.
