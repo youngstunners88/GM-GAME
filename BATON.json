@@ -1,0 +1,9 @@
+{
+  "state": "held",
+  "note": "Founder asked this account to take over. This train = claude/cool-ride-klwszf (PR 165: Stockpile, cows/meadow, saloon, Gatling sign) + claude/utah-face-rebuild + ship-handover. Next: local gates on the laptop once npc-gestures' own ship run there ends, then ship-to-master. If the cloud run of cool-ride lands first, just merge master in. Not aboard: ep2-npc-gestures (shipping itself), ep2-hammer-ridge-river and 9370e9b9 on upbeat-galileo (next train). First conductor: push your ROUTING.md commit.",
+  "holder": "acct-9e9d83",
+  "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
+  "seen": 1797948942.7369332,
+  "lease_until": 1797950142.7369332,
+  "train": "claude/utah-face-rebuild-476b39"
+}
