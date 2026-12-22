@@ -11,6 +11,10 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 Founder 2026-11-15: "The song that should be playing on the way to the auction, once Lil Blunt is on the road to the auction, should be GM OG Smoke."
 Source file (founder's, Drive): "GM OG Smoke (Remastered x3).mp3", file id `15sgElxQRJG89rZweIl4k6UzzS-Ko1VYh`, ~2.3 MB. The game currently has `src/assets/music/smoke_lounge.mp3` among others; do **not** substitute a similar track.
 
+Current rule: when he whistles for his horse at the lake after Day 88, the ride theme (`ep2_auction_ride_theme.ogg`) plays once and goes
+straight into the town rotation (`Ep2DrawMusic.begin_auction_ride`); while `Ep2DrawMusic.auction_ride` is true the road does not start
+GM OG Smoke.
+
 ## Steps
 1. **Get the file**: download via the Drive connector into an empty directory in the scratchpad, then copy into the repo. Verify with `ffprobe` (duration, codec, bitrate) and listen to the first 10 s. Keep the original untouched.
 2. **Convert and size**: Godot web builds prefer Ogg Vorbis; encode at a modest bitrate (about 96-128 kbps) and loop-check the tail. ~2 MB mp3 is already a pack-margin risk: put it in **streamed extras**, not the main pack, and run `scripts/pack-gate-fresh.sh`. Memory: the extras pck and main pack margins are tight on this branch.

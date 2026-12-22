@@ -1049,7 +1049,7 @@ func _move_player(delta: float) -> void:
 	var lane_wish: float = clampf(_lane + steer * side_rate * delta, float(bounds[0]), float(bounds[1]))
 	if _lane < float(bounds[0]) or _lane > float(bounds[1]):
 		lane_wish = move_toward(_lane, lane_wish, LANE_SETTLE * delta)
-	var wanted: float = _move_input.y * direction * (MAX_RIDE_SPEED if _mounted else FOOT_SPEED)
+	var wanted: float = _move_input.y * direction * (_ride_top_speed() if _mounted else FOOT_SPEED)
 	var checking: bool = absf(wanted) < absf(_speed) or signf(wanted) != signf(_speed)
 	_speed = move_toward(_speed, wanted, ((RIDE_BRAKE if checking else RIDE_ACCEL) if _mounted else 6.0) * delta)
 	var station: float = clampf(_route_s + _speed * delta, 0.0, _route_total)
@@ -1074,6 +1074,11 @@ func _move_player(delta: float) -> void:
 	if _route_s < 60.0:
 		_in_departure_area = true
 
+## The horse's top speed: Shift gallops it.
+func _ride_top_speed() -> float:
+	return MAX_RIDE_SPEED * (HORSE_SPRINT if _run_input else 1.0)
+
+
 func _move_departure_area(delta: float) -> void:
 	# The ranch and town remain freely traversable in the saddle. Looking behind never
 	# turns the horse unless the player actually asks it to move that way.
@@ -1081,7 +1086,7 @@ func _move_departure_area(delta: float) -> void:
 	var right := Vector3(-cos(_look_yaw),0,sin(_look_yaw))
 	var wish: Vector3 = forward * _move_input.y + right * _move_input.x
 	var at_bound: bool = false
-	var target_speed: float = (MAX_RIDE_SPEED if _mounted else FOOT_SPEED) * minf(1.0,wish.length())
+	var target_speed: float = (_ride_top_speed() if _mounted else FOOT_SPEED) * minf(1.0,wish.length())
 	_speed = move_toward(absf(_speed),target_speed,6.0*delta)
 	_moving = wish.length() > 0.05 and _speed > 0.05
 	if _moving:

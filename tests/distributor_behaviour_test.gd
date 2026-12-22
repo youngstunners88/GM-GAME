@@ -91,7 +91,7 @@ func _test_script_actually_attached() -> void:
 	var scr: Variant = _boss.get_script()
 	_check("boss script attached", scr != null, "(parse error would leave this null)")
 	_check("boss exposes its state machine", "current_phase_state" in _boss)
-	_check("boss health initialised to 14", _boss.health == 14, str(_boss.health))
+	_check("boss health initialised to 16", _boss.health == 16, str(_boss.health))
 
 ## Drive the boss through a full cycle and record which states are actually
 ## entered by REAL physics — not by grepping for assignments.
@@ -122,8 +122,10 @@ func _test_states_reachable_at_runtime() -> void:
 		await get_tree().physics_frame
 	hb.set_deferred("monitoring", true)
 	await get_tree().physics_frame
-	# Phase enum: 0 PATROL, 1 GRAVITY_TELL, 2 HOARD_GRAVITY, 3 SHARD_THROW, 4 VULNERABLE
-	var names := ["PATROL", "GRAVITY_TELL", "HOARD_GRAVITY", "SHARD_THROW", "VULNERABLE"]
+	# Phase enum: 0 PATROL, 1 GRAVITY_TELL, 2 HOARD_GRAVITY, 3 SHARD_THROW, 4 VULNERABLE,
+	# 5 SWOOP_TELL, 6 SWOOP
+	var names := ["PATROL", "GRAVITY_TELL", "HOARD_GRAVITY", "SHARD_THROW", "VULNERABLE",
+		"SWOOP_TELL", "SWOOP"]
 	for i in names.size():
 		_check("state %s entered at runtime" % names[i], seen.has(i),
 			"(never reached in 15s of real physics)")
@@ -393,7 +395,7 @@ func _test_full_damage_cycle_and_death() -> void:
 	_boss.global_position = Vector2(0, 280)
 	for i in 10:
 		await get_tree().physics_frame
-	_check("fresh boss starts at full health", int(_boss.get("health")) == 14,
+	_check("fresh boss starts at full health", int(_boss.get("health")) == 16,
 		str(_boss.get("health")))
 
 	# Drive down to 1 HP first — stop short of the kill so we can assert the
