@@ -1521,6 +1521,8 @@ func _caption(text: String, seconds: float) -> float:
 
 ## GM OG Smoke: on from the first frame on the road (the moment the extras have it), off at the porch, never twice.
 func _tick_song(s: float) -> void:
+	if Ep2DrawMusic.auction_ride:
+		return                                      # the ride theme and the town rotation own the road
 	if not _song_on and not _song_faded and Ep2Extras.has(ROAD_SONG):
 		_song_on = true
 		AudioManager.crossfade_music(ROAD_SONG, SONG_FADE_IN)
@@ -1610,5 +1612,9 @@ func claim_done() -> bool: return _claim_done
 func spooked() -> bool: return _spooked
 func is_bolting() -> bool: return _bolt_t >= 0.0
 func is_mounted() -> bool: return _mounted
+
+
+func _on_horseback() -> bool:
+	return _mounted and not _hitched
 func is_hitched() -> bool: return _hitched
 func house() -> Ep2AuctionHouse: return _house

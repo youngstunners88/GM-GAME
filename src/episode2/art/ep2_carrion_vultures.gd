@@ -25,6 +25,8 @@ var bodies: Array = []                    # [{pos, radius, wait, birds}]
 var birds: Array = []                     # [{node, model, neck, body, health, state, t, phase, spot, centre, from, wounded, down_t}]
 var _rng := RandomNumberGenerator.new()
 var _cry: AudioStreamPlayer3D = null
+var _beats: Ep2Wingbeats = null
+var _listener: Vector3 = Vector3(0, -1000, 0)
 
 
 func _init() -> void:
@@ -146,12 +148,16 @@ func _call_from(at: Vector3) -> void:
 		add_child(_cry)
 		var path: String = CRY if ResourceLoader.exists(CRY) else CRY_FALLBACK
 		_cry.stream = load(path) as AudioStream if ResourceLoader.exists(path) else null
+	if _beats != null and _rng.randf() < 0.5 and _beats.call_out(at):
+		return
 	if _cry.stream != null:
 		_cry.global_position = at
+		_cry.pitch_scale = _rng.randf_range(0.9, 1.1)
 		_cry.play()
 
 
 func step(delta: float, player: Vector3) -> void:
+	_listener = player
 	for i in bodies.size():
 		var body: Dictionary = bodies[i]
 		var flat: Vector3 = (body["pos"] as Vector3) - player
@@ -289,7 +295,18 @@ func _ray_sphere(eye: Vector3, dir: Vector3, centre: Vector3, radius: float) -> 
 
 
 func _flap(b: Dictionary, amount: float) -> void:
-	Ep2VultureMesh.flap(b["model"], float(b["t"]) * 7.0 + float(b["phase"]), amount * 0.62)
+	var t: float = float(b["t"])
+	var ang: float = t * 7.0 + float(b["phase"]) + 0.9 * sin(t * 1.3 + float(b["phase"]))     # an uneven tempo, still always forward
+	Ep2VultureMesh.flap(b["model"], ang, amount * 0.62)
+	var c: float = cos(ang)
+	var node: Node3D = b["node"]
+	if float(b.get("prev_cos", -1.0)) > 0.0 and c <= 0.0 and node.is_inside_tree() and node.global_position.distance_to(_listener) < 90.0:
+		if _beats == null:
+			_beats = Ep2Wingbeats.new()
+			_beats.name = "Wingbeats"
+			add_child(_beats)
+		_beats.beat(node.global_position, amount)
+	b["prev_cos"] = c
 
 
 ## Spread and level for the air; on the ground it stands chest up with its wings folded back along the body.
