@@ -29,6 +29,13 @@ var height_m: float = 2.4
 var body_radius: float = 0.4
 var obstacles: Array = []
 var bodies: Array = []
+var walls: Array = []                    # wall segments the route planner goes round
+var _route: Array[Vector2] = []          # planned waypoints ahead of _goal
+var _best_left: float = INF
+var _stall: float = 0.0
+var _replans: int = 0
+const STALL_S := 1.5                      # s without getting closer before he re-plans
+const STALL_REPLANS := 3                  # re-plans before he ends the walk where he is
 const AVOID_LOOK := 2.6                  # m ahead a walk starts to bend round something in its way
 const KEEP_CLEAR_MAX := 0.03               # m a frame beyond its own stride a body is eased out of what it touches
 const CONTACT_GAP := 0.05                # m kept between two bodies
@@ -249,10 +256,51 @@ func walk_to(p: Vector3, speed: float = -1.0) -> void:
 	_speed = speed if speed > 0.0 else natural_mps
 	_walking = true
 	_face_goal = NAN
+	_replans = 0
+	_plan()
 
 
 func stop() -> void:
 	_walking = false
+
+
+## The point the walk is heading for right now.
+func next_point() -> Vector3:
+	return _goal if _route.is_empty() else Vector3(_route[0].x, position.y, _route[0].y)
+
+
+## Routes round anything solid on the straight line to _goal.
+func _plan() -> void:
+	_route.clear()
+	_best_left = INF
+	_stall = 0.0
+	if obstacles.is_empty() and walls.is_empty():
+		return
+	var me := Vector2(position.x, position.z)
+	var g := Vector2(_goal.x, _goal.z)
+	var solids: Array = _solids()
+	if Ep2LocalPath.clear(me, g, solids, walls, body_radius):
+		return
+	_route = Ep2LocalPath.find(me, g, solids, walls, body_radius)
+	if not _route.is_empty():
+		_route.remove_at(_route.size() - 1)          # the last point is _goal itself
+
+
+## A walk that stops getting closer is re-planned, and ends where he stands if no plan helps.
+func _watch_stall(left: float, delta: float) -> void:
+	if left < _best_left - 0.15:
+		_best_left = left
+		_stall = 0.0
+		return
+	_stall += delta
+	if _stall < STALL_S:
+		return
+	_replans += 1
+	if _replans > STALL_REPLANS:
+		_walking = false
+		arrived.emit()
+		return
+	_plan()
 
 
 ## Pick the pace up on the walk he is already on (never slows him): a companion who has fallen behind runs to catch up instead of
@@ -362,10 +410,13 @@ func step(delta: float) -> void:
 		return
 	var heading: float = facing
 	if _walking:
-		var to: Vector3 = _goal - position
+		if not _route.is_empty() and Vector2(position.x, position.z).distance_to(_route[0]) <= 0.3:
+			_route.remove_at(0)
+			_best_left = INF
+		var to: Vector3 = next_point() - position
 		to.y = 0.0
 		var dist: float = to.length()
-		if dist <= ARRIVE_DIST:
+		if dist <= ARRIVE_DIST and _route.is_empty():
 			position.x = _goal.x
 			position.z = _goal.z
 			_walking = false
@@ -376,6 +427,7 @@ func step(delta: float) -> void:
 			# turn first, walk once roughly facing the goal (a person pivots, then strides)
 			var off: float = absf(angle_difference(facing, heading))
 			var go: float = clampf(1.0 - off / 1.2, 0.0, 1.0)
+			_watch_stall(dist, delta)
 			var stride: float = minf(_speed * go * delta, dist)
 			position += dir * stride
 			_keep_clear(stride + KEEP_CLEAR_MAX)
