@@ -150,7 +150,7 @@ const RICH2_HEIGHT := 1.80
 const UTAH2_HEIGHT := 1.85
 const RICH2_WALK := 0.76
 const UTAH2_WALK := 1.3
-const ARMORY_STEP := Vector2(5.6 / 21.0, 3.8 / 21.0)      # going, rise of the Armory's treads (build_armory2.py)
+const ARMORY_STEP := Ep2ArmoryUpstairs.STEP               # going, rise of the Armory's treads
 ## In the Armory's local frame (x along the front, -z inside). Rich behind the counter (the sales side), Utah
 ## working the crates and racks behind him.
 const RICH_AT := Vector3(-0.7, 0.0, -5.7)
@@ -179,6 +179,8 @@ var _ladder_prompt: String = ""
 var _hotel: Ep2GrandHotel = null
 var _hotel_prompt: String = ""
 var _hotel_owns_ground: bool = false
+var _upstairs: Ep2ArmoryUpstairs = null               # the Armory's stair and showroom
+var _upstairs_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
 var _minister: Ep2TownFolk = null
 var _sheriff_delay: float = 0.0
@@ -419,6 +421,7 @@ func _step_town() -> void:
 	_town_col = Ep2GoldTown.build(_visuals, true)
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
 		_hotel.start_people()                          # made one a frame by _tick_hotel
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
@@ -2527,6 +2530,7 @@ func _tick(delta: float) -> void:
 	_tick_ladder(delta)
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
 	_tick_hotel(delta, indoors_or_script)
+	_tick_upstairs()
 	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
 	if _miners != null:
 		_miners.set_foreground_speech(indoors_or_script or hotel_focus or _shop_open or
@@ -3308,7 +3312,12 @@ func _collide(p: Vector3) -> Vector3:
 		return _ladder.collide_deck(p, up)
 	if _hotel != null and _hotel.upstairs():
 		return _hotel.collide_up(p)                    # the Grand Hotel's upper floor: its own walls, rail, rooms and furniture
+	if _upstairs != null and _upstairs.owns(p):
+		return _upstairs.collide(p)
 	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+	if _upstairs != null and _upstairs.inside(p):
+		var ug: Vector3 = _upstairs.collide(Vector3(c.x, p.y, c.y))
+		c = Vector2(ug.x, ug.z)
 	if _hotel != null:
 		var hg: Vector3 = _hotel.collide_ground(Vector3(c.x, p.y, c.y))
 		c = Vector2(hg.x, hg.z)
@@ -3346,6 +3355,18 @@ func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 	if text != "" or _hotel_prompt != "":
 		_hud.set_search_prompt(text)
 	_hotel_prompt = text
+
+## The Armory's stair and upper floor under his boots.
+func _tick_upstairs() -> void:
+	if _upstairs == null or _climbing() or _on_balcony() or _mounted or _depart_mounted:
+		return
+	var there: bool = _upstairs.inside(_player_pos)
+	if there or _upstairs_owns_ground:
+		var y: float = _upstairs.floor_y(_player_pos) if there else 0.0
+		if not there: _upstairs.level = 0
+		if absf(y - _ground_y) > 0.0005:
+			_set_ground(y)
+		_upstairs_owns_ground = there
 
 func _hotel_try() -> bool:
 	if _hotel == null or not has_player_control() or _mounted or _show_active or _hold > 0.0 or _shop_open:

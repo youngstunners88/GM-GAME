@@ -142,7 +142,7 @@ func _work(c: GoldTownChamber, men: Array, _sk: Skeleton3D) -> void:
 				var w: Vector3 = sk.global_transform * sk.get_bone_global_pose(points[k][0]) * (points[k][1] as Vector3)
 				var l: Vector3 = inv * w
 				var ground: float = man.floor_y()      # on a tread; a centimetre of its edge is no tread yet
-				if stair and l.z < -2.4 and l.z > -8.0: ground = clampf(ceilf((-2.41 - l.z) / GoldTownChamber.ARMORY_STEP.x), 0.0, 21.0) * GoldTownChamber.ARMORY_STEP.y
+				if stair and l.z < Ep2ArmoryUpstairs.STAIR_Z.y and l.z > Ep2ArmoryUpstairs.STAIR_Z.x: ground = clampf(ceilf((Ep2ArmoryUpstairs.STAIR_Z.y - 0.01 - l.z) / GoldTownChamber.ARMORY_STEP.x), 0.0, float(Ep2ArmoryUpstairs.RISERS)) * GoldTownChamber.ARMORY_STEP.y
 				elif stair: ground = 0.0 if l.z > -5.0 else 3.8
 				var down: bool = absf(w.y - ground) < 0.006
 				lowest = minf(lowest, absf(w.y - ground))
