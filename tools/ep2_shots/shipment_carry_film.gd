@@ -30,8 +30,12 @@ func _ready() -> void:
 		for man in men: man.anim_player().advance(1.0 / 30.0)
 		if c.hoist_state() != "done": continue            # the crane's part is not filmed
 		var at: Vector3 = c._carry_c
-		var side: float = 1.0 if c._carry_distance < 5.0 else -0.55
-		cam.look_at_from_position(at + c._carry_side * 4.6 * side + c._carry_dir * (0.4 if side > 0.0 else 3.4) + Vector3(0, 1.0, 0), at + Vector3(0, 0.75, 0))
+		if c._carry_distance < 5.0:                       # side-on along the deck, then in line ahead of them through the doorway
+			cam.look_at_from_position(at + c._carry_side * 4.6 + c._carry_dir * 0.4 + Vector3(0, 1.0, 0), at + Vector3(0, 0.75, 0))
+		else:
+			cam.fov = 58.0
+			var near: float = smoothstep(10.0, 12.6, c._carry_distance)      # closer in for the set-down, clear of the back wall
+			cam.look_at_from_position(at + c._carry_side * lerpf(-1.5, -2.3, near) + c._carry_dir * lerpf(3.3, 2.3, near) + Vector3(0, 1.25 + near * 0.3, 0), at + c._carry_dir * 0.6 + Vector3(0, 0.6, 0))
 		if OS.has_environment("CLOSE"):                   # on one man's hand: "rich" or "utah"
 			var hand: Vector3 = c._grip(-1.0 if OS.get_environment("CLOSE") == "rich" else 1.0, "Right")
 			cam.look_at_from_position(hand + c._carry_side * 1.5 + c._carry_dir * 0.5 + Vector3(0, 0.35, 0), hand + Vector3(0, 0.12, 0))
@@ -39,5 +43,5 @@ func _ready() -> void:
 		await get_tree().process_frame
 		if c.rich_state() in ["talk", "gone"]: after += 1
 		if after > 60: break
-	print("SHIPMENT_FILM crate half %s grips %s" % [c._crate_half, c._grips])
+	print("SHIPMENT_FILM walked %.1f m, crate half %s grips %s" % [c._carry_distance, c._crate_half, c._grips])
 	get_tree().quit()
