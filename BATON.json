@@ -11,13 +11,14 @@
     "suspects": [],
     "train": {
       "branch": "claude/utah-face-rebuild-476b39",
-      "sha": "3d2dc25bb653f70d4114509d699a75922fdcd87f",
+      "sha": "330aa32ef7992fc22fcbd984aec6bba418912034",
       "aboard": [
         [
           "claude/utah-face-rebuild-476b39",
-          "3d2dc25bb653f70d4114509d699a75922fdcd87f"
+          "330aa32ef7992fc22fcbd984aec6bba418912034"
         ]
-      ]
+      ],
+      "retried": false
     }
   },
   "messages": [
