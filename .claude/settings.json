@@ -104,6 +104,17 @@
             "statusMessage": "Running code quality checks..."
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/ship-baton.sh beat",
+            "timeout": 30,
+            "async": true
+          }
+        ]
       }
     ],
     "Notification": [
@@ -174,6 +185,18 @@
             "type": "command",
             "command": "bash .claude/hooks/log-agent-stop.sh",
             "timeout": 5
+          }
+        ]
+      }
+    ],
+    "StopFailure": [
+      {
+        "matcher": "rate_limit|billing_error",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/ship-baton.sh limit",
+            "timeout": 120
           }
         ]
       }

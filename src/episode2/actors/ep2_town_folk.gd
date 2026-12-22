@@ -51,6 +51,8 @@ var _rest_box: AABB = AABB()
 var _rest_scale: float = 1.0
 const WALK_TURN_RATE := 14.0
 var max_turn_deg_s: float = -1.0
+## A gesture turning him part-way to what he points at (Ep2NpcGesture); NAN = he stands to `facing`.
+var gesture_yaw: float = NAN
 
 
 const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
@@ -551,7 +553,7 @@ func step(delta: float) -> void:
 				_floor_y += stepv.y
 			_phase += delta * _speed * 4.6
 	# walking: a quick turn into the travel heading (time constant ~0.07 s, a pivot rather than a moonwalk); standing: the gentle settle
-	var turned: float = lerp_angle(rotation.y, facing, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
+	var turned: float = lerp_angle(rotation.y, facing if moving or is_nan(gesture_yaw) else gesture_yaw, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
 	if max_turn_deg_s > 0.0:
 		var cap: float = deg_to_rad(max_turn_deg_s) * delta
 		turned = rotation.y + clampf(wrapf(turned - rotation.y, -PI, PI), -cap, cap)
