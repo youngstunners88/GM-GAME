@@ -52,7 +52,8 @@
       "branches": [
         "claude/gitleaks-ep2-hash",
         "claude/train1-live-status"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
