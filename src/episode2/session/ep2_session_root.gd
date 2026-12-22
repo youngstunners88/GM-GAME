@@ -168,9 +168,23 @@ func start() -> void:
 
 # --- Mode entry ---------------------------------------------------------------
 
+func opening_lift_ready() -> bool:
+	if _plan.is_empty() or _plan[_segment].get("chamber", "") != "smelting_facility":
+		return true
+	if _pb_node == null:
+		_on_prebuild_requested("mine_lift")
+		_pb_settle = 0.0
+		_pb_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_pb_vp.size = Vector2i(80, 45)
+	var lift := _pb_node as MineLiftChamber
+	if lift != null and lift.is_prebuilding() and lift._pb_warm_i == 1:
+		_pb_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	return is_prebuilt("mine_lift")
+
+
 func _enter_runner() -> void:
 	_mode = Mode.TRANSITION
-	_teardown_active()
+	_teardown_active(is_prebuilt("mine_lift"))
 	# A fresh leg gets a fresh completion marker. Coins stay in the runner's
 	# `_gold` until the leg actually finishes; a retry or a failed leg therefore
 	# cannot spend an earlier attempt's tunnel BTC at Rich's.
@@ -220,7 +234,7 @@ func _enter_chamber() -> void:
 	_sync_mouse_mode()
 	if _active and _active.has_method("get_distance"):
 		_completed_distance += float(_active.get_distance())
-	_teardown_active()
+	_teardown_active(is_prebuilt("mine_lift") and _plan[_segment].get("chamber", "") == "smelting_facility")
 	var seg: Dictionary = _plan[_segment]
 	var chamber_id: String = _chain_id if _chain_id != "" else str(seg.get("chamber", DEFAULT_CHAMBER))
 	if not CHAMBER_SCENES.has(chamber_id):
@@ -501,12 +515,12 @@ func _on_cliff_panic_music(level: int) -> void:
 		_runner_music_faded = true
 		get_node("/root/AudioManager").fade_out_music(RUNNER_MUSIC_FADE_SECONDS)
 
-func _teardown_active() -> void:
+func _teardown_active(keep_prebuild: bool = false) -> void:
 	if _active:
 		_persist_town()
 		_active.queue_free()
 		_active = null
-	if _pb_node != null and is_instance_valid(_pb_node) and _chain_id == "":
+	if not keep_prebuild and _pb_node != null and is_instance_valid(_pb_node) and _chain_id == "":
 		_pb_node.queue_free()
 		_pb_node = null
 		_pb_id = ""
