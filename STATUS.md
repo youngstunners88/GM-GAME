@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-22 (newest): **The ridge bears come out of the forest** (pushed / deploying; not founder-verified, hard-refresh). They used to appear on open sand.
+- 2026-12-22 (newest): **The ridge bears come out of the forest** (on PR 170, not on master yet; not founder-verified, hard-refresh). They used to appear on open sand.
   - **Forest:** both river banks now have a dense wood, firs behind a hedge of brush. Trees and shrubs thrash over a bear moving inside, birds fly up and you hear the branches.
   - **Bears:** each one creeps through the trees, waits in the brush, then breaks out roaring. He dives in, or runs the bank first if the Shipment is far off. New swim, dive and hauling animations, with splashes and foam. No snapping onto the crate. The bear on the path climbs up from behind the ridge.
   - **Bow and arrow (river and woods):** they stand side-on, pull slower, hold, and point the arrow at him. Real arrow model. They move after every shot, and a near miss at the river makes them run. River misses stick in the path.
