@@ -63,7 +63,7 @@ bash scripts/front-page-lock.sh check; python3 scripts/check-comment-poison.py; 
 Push the train branch. That starts CI on the combined build while the local gates run. In a cloud container do the Godot setup in `ep2-ship-gate-traps` §1 first.
 ```bash
 git push -u origin <train branch>
-bash scripts/ship-to-master.sh        # run in the background; it gates, then fast-forwards master
+bash scripts/ship-to-master.sh --github-actions-is-down        # only then; run in the background; it gates, then fast-forwards master
 ```
 A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
 

@@ -467,6 +467,7 @@ func test_river_raft_health_falls_and_breaks() -> void:
 	var aim_at: Vector3 = node.global_transform * Vector3(0.0, 0.1, 1.85)
 	_aim(c, aim_at)
 	var on: bool = c.aim_on_target(c._player_pos + Vector3(0, c.eye_height, 0), c._look_dir())
+	c._vm.gun.ads = 1.0                                    # down the sights: a hip shot's spread can miss a raft at 50 m
 	c._on_player_shot()
 	var hp1: int = health.hp if health != null else -1
 	var scars: int = node.find_children("BulletScar*", "", true, false).size()

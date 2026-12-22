@@ -61,4 +61,4 @@ Retiring the old `rich_armory.glb` + `utah_armory.glb` frees ~0.46 MB.
 - Captures from the **Episode 2 camera** only (`ep2-design-verify`): the lane approach (entry, windows, sign), the
   door from inside, the counter with Rich, the gallery with Utah, light from the windows at the lane. Put them in
   `docs/episode2-quality/armory-two-story-<date>/` and compare against the founder's reference image.
-- Ship through `scripts/ship-to-master.sh`, then CI + butler + itch, then the founder's hard refresh.
+- Ship through `python3 scripts/ship.py ready`, then CI + butler + itch, then the founder's hard refresh.

@@ -674,6 +674,30 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_drinks_00.ogg"
 	},
+	"town_darts_sold": {
+		"speaker": "bartender",
+		"text": "Three darts, a quarter Ether. Board's on the wall by the window. Mind the glass.",
+		"seconds": 5.205042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_darts_sold.ogg"
+	},
+	"town_darts_short": {
+		"speaker": "bartender",
+		"text": "Darts are a quarter Ether, friend. Come back when you've got it.",
+		"seconds": 3.56125,
+		"start_seconds": 0.04375,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_darts_short.ogg"
+	},
+	"town_darts_bull": {
+		"speaker": "bartender",
+		"text": "Ha! Dead centre! Somebody buy that nugget a drink.",
+		"seconds": 4.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_darts_bull.ogg"
+	},
 	"town_drinks_01": {
 		"speaker": "inferno",
 		"text": "To the quickest little hand in GoldMine.",
