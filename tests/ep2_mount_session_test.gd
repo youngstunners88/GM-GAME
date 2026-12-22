@@ -53,7 +53,7 @@ func _one(i: int) -> void:
 	if yard == null or i >= yard.horses.size():
 		check("horse %d: the yard has it" % i, false); return
 	var coat: String = Ep2HorseCoat.coat_of(yard.horses[i])
-	town._player_pos = Ep2ShotLine.relative(yard.horses[i], town).origin + Vector3(1.4, 0, 0)
+	town._player_pos = Ep2ShotLine.relative(yard.horses[i], town) * Vector3(0, 0, -1.4)     # at its left side
 	await _frames(3)
 	var vis: Node3D = town._visuals
 	var cam: Camera3D = get_viewport().get_camera_3d()
