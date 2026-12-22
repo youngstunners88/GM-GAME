@@ -35,7 +35,7 @@ func begin(chamber: Node, id: String, target: Ep2TownFolk) -> bool:
 		"actual_animation": folk.anim_player().assigned_animation, "playing": folk.anim_player().is_playing(),
 		"speed_scale": folk.anim_player().speed_scale, "playing_speed": folk.anim_player().get_playing_speed(),
 		"show_active": host.get("_show_active"), "show_blocks": host.get("_show_blocks_control"), "hold": host.get("_hold"), "case_rifle": null, "chore_props": []}
-	for prop_name in ["HorseBrush", "CarriedHay"]:
+	for prop_name in ["GroomingBrush", "CarriedHay"]:
 		var prop: Node3D = folk.find_child(prop_name, true, false) as Node3D
 		if prop != null:
 			saved.chore_props.append([prop, prop.visible])
