@@ -12,7 +12,7 @@ The brief is `docs/founder-feedback/2026-10-27_fix_pack.md`. Read it first; this
 2. P1 Dude's ranch, town life and audio, consequences.
 3. P2 characters and assets, Gatling and Tabs, audio polish.
 
-Ship each P0 slice on its own (`scripts/ship-to-master.sh`) so the founder can hard-refresh it. Do not batch the whole pack into one ship.
+Ship each P0 slice on its own (`python3 scripts/ship.py ready`) so the founder can hard-refresh it. Do not batch the whole pack into one ship.
 
 ## Dispatch to Kimi K3.1 Pro
 - Model: `moonshotai/kimi-k3.1-pro` through `scripts/or-call.mjs` (1M context; the brief plus the files it touches fit).

@@ -4,6 +4,7 @@
 Builder (any account, any machine):
   ready            push this branch and mark it ready to ship; then start the next build
   hold             take the mark off again
+  remind           Stop hook: point out finished work without a mark
 Conductor:
   list             every marked branch and whether it would board
   tick             one step: land a train that passed, then build the next one. Exits 3 when someone has to act, 4 on good news
@@ -27,6 +28,7 @@ DEPLOY_STEP = "Deploy to itch.io via butler"
 SECRET_STEP = "Secret scan"
 EXPORT_SUBJECT = "build: export Godot"
 SKIP = ("claude/ship-baton", "claude/train-")
+REMIND_HOURS = 12
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
 ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
 NO_WORKFLOW_PUSH = ROBOT and not os.environ.get("SHIP_CAN_EDIT_WORKFLOWS")
@@ -65,14 +67,15 @@ def source_changes(a, b):
 
 
 # ---------- the ready mark ----------
-def mark_state(branch):
+def mark_state(branch, tip=None):
     """(state, mark sha): ready, hold, stale (work after the mark) or none."""
-    for line in git("log", "--topo-order", "--format=%H %s", ref(branch), "--not", ref("master")).splitlines():
+    tip = tip or ref(branch)
+    for line in git("log", "--topo-order", "--format=%H %s", tip, "--not", ref("master")).splitlines():
         sha, _, subject = line.partition(" ")
         if subject == f"ship: hold {branch}":
             return "hold", sha
         if subject == f"ship: ready {branch}":
-            later = git("log", "--no-merges", "--format=%s", f"{sha}..{ref(branch)}", "--not", ref("master")).splitlines()
+            later = git("log", "--no-merges", "--format=%s", f"{sha}..{tip}", "--not", ref("master")).splitlines()
             return ("ready" if all(s.startswith(EXPORT_SUBJECT) for s in later) else "stale"), sha
     return "none", None
 
@@ -98,6 +101,32 @@ def mark(kind):
     print(f"{branch} marked {kind} at {git('rev-parse', '--short', 'HEAD')}.")
     if kind == "ready":
         print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
+
+
+def remind():
+    """Stop hook: ask once per commit about recent work that carries no ready or hold mark. Works offline."""
+    try:
+        if json.load(sys.stdin).get("stop_hook_active"):
+            return
+    except ValueError:
+        pass
+    branch, head = git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "HEAD")
+    if branch in ("master", "main", "HEAD") or branch.startswith(SKIP + ("backup/",)):
+        return
+    when, _, subject = git("log", "-1", "--format=%ct %s").partition(" ")
+    if time.time() - int(when) > REMIND_HOURS * 3600 or re.search(r"\bWIP\b", subject):
+        return
+    if not source_changes(git("merge-base", ref("master"), head), head) or mark_state(branch, head)[0] in ("ready", "hold"):
+        return
+    seen = os.path.join(git("rev-parse", "--absolute-git-dir"), "ship-reminded")
+    if os.path.exists(seen) and open(seen).read() == head:
+        return
+    with open(seen, "w") as f:
+        f.write(head)
+    print(json.dumps({"decision": "block", "reason":
+        f"{branch} has commits that are not marked ready, so nothing will ship them. If the work is finished and tested, run "
+        "python3 scripts/ship.py ready now, without asking. If it is not finished, or the user wants it held, "
+        "do not mark it: end the turn and say in one line what is left."}))
 
 
 def candidates():
@@ -466,7 +495,7 @@ def listing():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="ready hold list tick watch adopt".split())
+    p.add_argument("cmd", choices="ready hold remind list tick watch adopt".split())
     p.add_argument("branch", nargs="?")
     p.add_argument("--minutes", type=int, default=600)
     p.add_argument("--every", type=int, default=240, help="seconds between steps")
@@ -474,6 +503,8 @@ def main():
     os.chdir(git("rev-parse", "--show-toplevel"))
     if a.cmd in ("ready", "hold"):
         mark(a.cmd)
+    elif a.cmd == "remind":
+        remind()
     elif a.cmd == "list":
         listing()
     elif a.cmd == "tick":

@@ -161,6 +161,11 @@
             "type": "command",
             "command": "bash .claude/hooks/session-stop.sh",
             "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 scripts/ship-train.py remind 2>/dev/null || true",
+            "timeout": 10
           }
         ]
       }

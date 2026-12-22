@@ -33,7 +33,7 @@ He is the culprit principal of the bears / early-claims thread the jailhouse alr
 3. A new town beat updates `ep2_gold_town_test` and `ep2_fort_knox_arc_test` (it lists the town beats exactly) in the SAME commit.
 4. The horse purchase debits the Episode 1 purse the way the Armory does (`ep2_armory_shop.gd`, `GameManager.spend_coins`); `buy_horse()` only decides and returns what is left.
 5. Jack Hammer's model / voice: the Doc leaves his look OPEN - get the founder's reference art first (`ep2-founder-intake`); never invent his face.
-6. STATUS.md, vault `GM Game/Projects/Jack Hammer.md` + Work Log, commit, `ship-to-master.sh`, live probe.
+6. STATUS.md, vault `GM Game/Projects/Jack Hammer.md` + Work Log, commit, `python3 scripts/ship.py ready`, live probe.
 
 ## Open decisions (ask the founder; the code's defaults are proposals, not canon)
 Purse unit for "half a Bitcoin" (the purse is whole coin faces); auction = second settlement or event hall; horse-shot-out cost; bounty paid on sighting / capture / Fort Knox; the XAUt handoff presentation; Jack Hammer's look and voice. Listed in `JACK_HAMMER_LINES.md`.
