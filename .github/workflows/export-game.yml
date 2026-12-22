@@ -433,7 +433,7 @@ jobs:
           grep -q 'EP2_DONKEY_DRINKS: 11 checks, 0 failed' donkey-drinks-tests.log || { echo "GATE_MISSING donkey-drinks-tests.log: EP2_DONKEY_DRINKS: 11 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' donkey-drinks-tests.log | head -30; tail -8 donkey-drinks-tests.log; exit 1; }
           # FIX THE SHIT 4 J12 (founder 2026-12-14): [E] whistles at every mount; a drinking horse lifts its head before it moves.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mount_whistle_test.tscn > mount-whistle-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-whistle-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' mount-whistle-tests.log | head -40; tail -12 mount-whistle-tests.log; exit 1; }
-          grep -q 'EP2_MOUNT_WHISTLE: 12 checks, 0 failed' mount-whistle-tests.log || { echo "GATE_MISSING mount-whistle-tests.log: EP2_MOUNT_WHISTLE: 12 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' mount-whistle-tests.log | head -30; tail -8 mount-whistle-tests.log; exit 1; }
+          grep -q 'EP2_MOUNT_WHISTLE: 13 checks, 0 failed' mount-whistle-tests.log || { echo "GATE_MISSING mount-whistle-tests.log: EP2_MOUNT_WHISTLE: 13 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' mount-whistle-tests.log | head -30; tail -8 mount-whistle-tests.log; exit 1; }
           # FIX THE SHIT 4 J2 (founder 2026-12-14): Inferno never stands in a fire bowl on his way over the lava; the bowls are solid.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_fire_bowl_test.tscn > fire-bowl-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fire-bowl-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' fire-bowl-tests.log | head -40; tail -12 fire-bowl-tests.log; exit 1; }
           grep -q 'EP2_FIRE_BOWL: 11 checks, 0 FAIL' fire-bowl-tests.log || { echo "GATE_MISSING fire-bowl-tests.log: EP2_FIRE_BOWL: 11 checks, 0 FAIL"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' fire-bowl-tests.log | head -30; tail -8 fire-bowl-tests.log; exit 1; }
@@ -888,7 +888,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ranch-tests.log; then exit 1; fi
           # Dude and his stable hand touch what they appear to touch: stirrups, reins, brush on the coat, hands on bales; hay is never lost
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stable_physicality_test.tscn > stable-physicality-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; tail -8 stable-physicality-tests.log; exit 1; }
-          grep -q 'EP2_STABLE_PHYSICALITY: 30 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
+          grep -q 'EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
           # The town has consequences (fix pack 2026-10-27): a civilian shot -> jail with Bam Bankman Free, guns taken; damage -> BTC fines.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_law_test.tscn 2>&1 | tee town-law-tests.log
