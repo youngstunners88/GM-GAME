@@ -67,3 +67,5 @@ Capture a board: the Shipment against a rock, the rock breaking, the log jam bef
 - The wind is kept low on purpose so a shake reads; `ridge_bears_film.tscn -- parts=stir` measures it. Firs cast no shadow on the bank (a
   bear in it could not be seen). Never spawn past an unbroken block: a swimmer cannot get through it.
 - Gate `tests/ep2_ridge_emerge_test`.
+- With the haul (`ep2-shipment-haul-rope`): `_wade` switches a bear between swimming and his own feet at the water's edge, so he hauls in the
+  river, walks the crate up the bank, and one killed on land lies there instead of sinking.

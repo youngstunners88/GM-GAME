@@ -36,6 +36,14 @@ Use the installed Blender skills (Blender 5.2.1 headless; never the GUI, see `bl
    (`~/tools-src/venv`) or `tools/ep2_forge/gltfpack_safe.sh` (never default gltfpack: Godot 4.3 refuses
    `KHR_mesh_quantization`). Protect the face, hands and hat brim. Bake 4K -> 1K (rgb + normal; metal-rough only if it
    reads) on the Runpod GPU (`ep2-cloud-gpu-runpod`), and track the `.import` files as lossy (`compress/mode=1`).
+4b. **Face density and face weights** (Utah's face, rebuild in `tools/ep2_blender/rebuild_utah_face.py` +
+   `tools/ep2_forge/utah_face_splice.py`): an even decimate leaves the face a few dozen flat triangles. Decimate from the
+   founder's full mesh with the head kept dense (~7-8k of ~23k tris), bake the face onto its own 1K albedo + normal,
+   and splice onto the shipped skeleton and clips unchanged. **Tripo auto-weights put the jaw, beard and lower nose on
+   Neck/Shoulders/Spine2**: at rest it looks fine, but any head turn tears the face apart. The jaw, beard and nose must be
+   rigid to Head, faded into the neck behind and below, the collar left on the body.
+   Gate: `utah_face_splice.py --check out.glb` poses every clip and fails if any face edge changes length by more than
+   1 cm (the torn shipped model measured 17 cm; the rebuild 1 cm). Capture in Godot: `tools/ep2_shots/utah_face_shot.tscn`.
 5. **Face**: both wear sunglasses, so expression comes from the head, jaw (cigar bob), brows above the glasses and
    body language. Add jaw + brow bones or a few shape keys (`blender-facial-shapekeys`: jawOpen, browDown/Up L/R,
    mouthSmile) only if the mesh has the loops for it; never deform the glasses.

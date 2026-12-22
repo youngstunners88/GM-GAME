@@ -287,8 +287,8 @@ func _test_tipped_and_downed() -> void:
 	var c := _room(st)
 	_arm_and_launch(c)
 	var rounds_before: int = st.sniper_rounds
-	_advance(c, 60.0)                                 # nobody shoots: the bears board and tip it
-	check("bears that board the crate tip it: a soft fail", c.get_losses() >= 1, str(c.get_losses()))
+	_advance(c, 60.0)                                 # nobody shoots: the bears board and haul it off
+	check("bears that board the crate haul it away: a soft fail", c.get_losses() >= 1, str(c.get_losses()))
 	check("...retry is the CURRENT gate: crate back in the launch pool, him on the first overlook, gate 1 again", c.get_gate() == 0
 		and c.crate_s() <= c.river_s_of(RiverCoverChamber.LAUNCH_POINT) + 40.0
 		and c._player_pos.distance_to(RiverCoverChamber.OVERLOOKS[0]) < 0.5 or c.get_losses() >= 2)
@@ -609,7 +609,9 @@ func _test_hammer_crews() -> void:
 		if str(m["gun"]) == "rifle":
 			rifles += 1
 			founder_body = founder_body and folk.model.scene_file_path == RiverCoverChamber.RIFLEMAN_MODEL
-			muzzle_ok = muzzle_ok and absf((m["glint"] as Node3D).position.y - RiverCoverChamber.RIFLE_MUZZLE.y * folk.height_m) < 0.01
+			c._raider_aim(m, true)
+			muzzle_ok = muzzle_ok and (m["glint"] as Node3D).global_position.distance_to(Ep2HammerLoadout.held_muzzle(folk)) < 0.02
+			c._raider_aim(m, false)
 		else:
 			pistols += 1
 	check("some men carry the founder's rifleman and his long gun, others keep sidearms", rifles >= 2 and pistols >= 2, "%d rifles, %d pistols" % [rifles, pistols])
