@@ -716,7 +716,6 @@ func _build_guns() -> void:
 		if _gatling.build(Ep2Extras.GATLING, atan2(fwd.x, fwd.z)):
 			_gatling.round_fired.connect(_on_gatling_round)
 			_gatling.round_traced.connect(_on_gatling_trace)
-			_gatling.hang_sign("NOT FOR SALE")
 			var face: Vector3 = post_w + Vector3(0.0, 1.2, 0.0)
 			for pl in Ep2GoldTown.GATLING_PLATES:
 				_gatling.add_plate(xf * (pl as Vector3), face)

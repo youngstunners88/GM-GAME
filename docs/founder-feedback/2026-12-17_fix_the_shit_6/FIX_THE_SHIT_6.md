@@ -62,8 +62,8 @@ thing, or a later commit broke it:
 | L3 | LIVE (itch 2026-12-18 14:08 UTC), not founder-verified | `e6dbc59f`, `f840316c` (extras pack), master `c8b30a0c` | Founder OK'd the Meshy spend. Meshy text-to-3d Holstein (preview `01a28881-e654-7766-b375-68a2b5ac1e48`, refine `01a28883-7712-7365-8870-7c7a1c5158b3`, 60 credits; a first take with the head baked 90 deg to the camera was rejected). `tools/ep2_blender/rig_meshy_cow.py`: +X facing, 1.60 m, 22-bone skeleton, region-gated weights (stress poses clean: no hoof slivers, brisket flap or torn tuft). `Ep2CowRig` drives it: graze (bites, sweep, head-up chew, hoof shifts, ear flicks, tail bursts), alert, sky, struggle. Boards `L3_cow_board.jpg`, `L3_cow_rig_poses.jpg`; shot `tools/ep2_shots/cow_l3_shot.tscn`. Gate `ep2_ufo_cow_test` 53/0. |
 | L10 | LIVE (itch 2026-12-18 16:25 UTC), not founder-verified | `1a4e3c62`, master `a7307538` | Founder said fix it (2026-12-18). Cause: `tools/ep2_blender/horse_game.py` collapse-decimated the glTF import with its UV-seam verts unwelded, so `src/episode2/assets/town/horse.glb` shipped torn (7,668 open edges, 361 pieces; source `horse_rigged.glb` is closed). Weld before decimate; rebuilt 7k tris, 0 open edges, 579 KB. Board `L10_horse_head_board.jpg`, shot `tools/ep2_shots/horse_head_l10_shot.tscn`. Gate `ep2_one_horse_one_world_test` 23/0 (new closed-mesh check). |
 
-## L2 reopened (2026-12-22)
+## L2 reopened and fixed (2026-12-22)
 
-The founder circled the same board again. Its top sits below his eye line (1.55 m) and it has no shingle cap; the removed NoticeBoard
-topped out at 2.8 m. So L2 most likely removed the wrong object. A geometry scan of `gold_town` and `woods_quad` at setup found no
-free-standing two-post plank board. Next: get the spot from him (a wider shot), or scan the rooms reached later in a run.
+The founder circled the same board again and placed it at the Gatling. It is the "NOT FOR SALE" sign that was baked into
+`gatling_post.glb` (two stakes, three planks, two trims). The NoticeBoard removed on 2026-12-17 was the wrong object. The sign is cut
+from the model, its lettering code and its builder geometry are deleted. Before/after: `docs/captures/gatling-sign/`.
