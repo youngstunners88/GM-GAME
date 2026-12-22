@@ -11,11 +11,19 @@
     "suspects": [],
     "train": {
       "branch": "claude/utah-face-rebuild-476b39",
-      "sha": "330aa32ef7992fc22fcbd984aec6bba418912034",
+      "sha": "49b8ffb3ca43f80faa9558c6a81c4d9d223886b3",
       "aboard": [
         [
           "claude/utah-face-rebuild-476b39",
-          "330aa32ef7992fc22fcbd984aec6bba418912034"
+          "49b8ffb3ca43f80faa9558c6a81c4d9d223886b3"
+        ],
+        [
+          "claude/ship-robot-key",
+          "8b7018bccec22ef81ef37f5030dea6d147878353"
+        ],
+        [
+          "claude/cool-ride-klwszf",
+          "2d5383db623bc55c6d66247168bc9ed29aafd8ff"
         ]
       ],
       "retried": false
