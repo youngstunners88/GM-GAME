@@ -6,6 +6,13 @@
   - **ETH:** the purse now keeps fractions of an ETH, in the save too.
   - **Pictures:** `docs/captures/saloon-darts/`. Gate `ep2_saloon_darts_test` (36 checks).
   - **Not done:** the building renames (Certificates to Bond Market, Auctions to Trading Post, Reserve to Bank) and the third stats tab.
+- 2026-12-22 (newest): **The ridge bears come out of the forest** (on PR 170, not on master yet; not founder-verified, hard-refresh). They used to appear on open sand.
+  - **Forest:** both river banks now have a dense wood, firs behind a hedge of brush. Trees and shrubs thrash over a bear moving inside, birds fly up and you hear the branches.
+  - **Bears:** each one creeps through the trees, waits in the brush, then breaks out roaring. He dives in, or runs the bank first if the Shipment is far off. New swim, dive and hauling animations, with splashes and foam. No snapping onto the crate. The bear on the path climbs up from behind the ridge.
+  - **Bow and arrow (river and woods):** they stand side-on, pull slower, hold, and point the arrow at him. Real arrow model. They move after every shot, and a near miss at the river makes them run. River misses stick in the path.
+  - **With the new haul and rope:** bears swim out, haul the Shipment in the water, then come up on their feet and walk it to the trees. The rope still brings it back.
+  - **Unchanged:** the bear model and its texture.
+  - **Gates:** new `EP2_RIDGE_EMERGE: 11 checks, 0 FAIL`; scripted player still wins in 241 s, an idle player still loses. Extras pack 176.4 MB, 22.8 MB left. Board: `docs/captures/ridge-bears-2026-12-22/before_after.jpg`. Frame rate on a real browser or phone not measured.
 - 2026-12-22 (newest): **The Sheriff, Mike Dean and Dude talk with their hands** (pushed / deploying; not founder-verified, hard-refresh).
   - **Sheriff:** points across the street to the saloon, to the jailhouse, and to Rich and Utah's Armory when he sends Lil Blunt there. His model's hands were partly attached to his hips, so they could never lift; re-skinned, same model and texture.
   - **Mike Dean:** out of the office after the draw he puts both hands to his head, then prays as before. At the counter he shows each license on the wall as he names it, and points to the stables when he sends Lil Blunt to Dude.
