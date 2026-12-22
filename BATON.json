@@ -1,10 +1,10 @@
 {
-  "state": "free",
+  "state": "held",
   "note": "The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.",
-  "holder": "acct-9e9d83",
-  "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
-  "seen": 1797958218.9811497,
-  "lease_until": 1797962260.0055544,
+  "holder": "github-robot",
+  "session": "github-robot",
+  "seen": 1797958932.7299306,
+  "lease_until": 1797963432.7299306,
   "train": "claude/train-20261222-1630-76738e82",
   "auto": {
     "held": {},
@@ -88,5 +88,12 @@
   ],
   "unpushed": [],
   "patch": false,
-  "head": "claude/gitleaks-ep2-hash @ 9fbc6efc"
+  "head": "claude/gitleaks-ep2-hash @ 9fbc6efc",
+  "previous": {
+    "holder": "acct-9e9d83",
+    "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
+    "state": "free",
+    "seen": 1797958218.9811497,
+    "note": "The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch."
+  }
 }
