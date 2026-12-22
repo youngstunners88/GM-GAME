@@ -450,6 +450,7 @@ func _on_video_film_finished() -> void:
 		sun.visible = true
 	if _camera and is_instance_valid(_camera):
 		_camera.make_current()
+		_fps_camera(0.0)
 	if _vfilm and is_instance_valid(_vfilm) and _vfilm.is_inside_tree() and DisplayServer.get_name() != "headless":
 		# A streamed pack that finished downloading under the film was held back (Ep2Extras.mount_gate): it is mounted here, and the
 		# stand-ins built without it are swapped for its pieces, in the same black.
@@ -515,6 +516,27 @@ func _make_guard_rifle() -> void:
 	_bull_guard_rifle.top_level = true
 	RunnerView.self_light(_bull_guard_rifle, 0.12, Color(1.0, 0.88, 0.72))
 	_fix_bull_materials(_bull_guard_rifle)
+
+
+var _range_key: OmniLight3D
+var _slow_range_frames := 0
+
+
+func _process(delta: float) -> void:
+	if OS.has_feature("web") and _running and _beat == Beat.VERB_TEACH:
+		_track_range_frames(delta)
+
+
+func _track_range_frames(delta: float) -> void:
+	if _range_key == null or not _range_key.shadow_enabled:
+		return
+	_slow_range_frames = _slow_range_frames + 1 if delta > 0.05 else 0
+	if _slow_range_frames < 6:
+		return
+	_range_key.shadow_enabled = false
+	var sun := get_node_or_null("Sun") as DirectionalLight3D
+	if sun:
+		sun.shadow_enabled = false
 
 
 func _physics_process(delta: float) -> void:
@@ -1183,6 +1205,8 @@ func get_look_yaw() -> float: return _look_yaw
 
 
 func portal_view_wanted() -> Dictionary:
+	if not _world_revisit and _beat == Beat.VERB_TEACH and _lesson != Lesson.DONE:
+		return {}
 	if _camera == null or not is_instance_valid(_camera) or not _camera.is_inside_tree() or _beat < Beat.VERB_TEACH:
 		return {}
 	var cam: Transform3D = _camera.global_transform
@@ -1517,6 +1541,7 @@ func _build_visuals() -> void:
 		_camera.rotation_degrees = Vector3(float(CAM_WIDE[1]), 180.0, 0.0)
 
 	var bull_key := Ep2Palette.make_forge_light()
+	_range_key = bull_key
 	bull_key.light_energy = 3.2
 	bull_key.omni_range = 6.0
 	bull_key.light_color = Color(1.0, 0.87, 0.70)
