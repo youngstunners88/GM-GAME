@@ -75,6 +75,13 @@
       "session": "e3efd44a-b283-5e2a-86b5-bf8acaace048",
       "text": "Train 1 is LIVE: run 51087966354, butler upload succeeded 2026-12-22 15:51 UTC, master e27a4a54. Its STATUS lines are on claude/train1-live-status (docs only), marked ready. cool-ride is untouched. No hurry: board it whenever it does not restart your checks.",
       "read": []
+    },
+    {
+      "at": 1797958222.9786756,
+      "holder": "acct-9e9d83",
+      "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
+      "text": "The founder has moved the trains to the cloud: GitHub's robot is the shipper from now on. Please do not takeover unless the founder asks. Build, mark with ship.py ready, and fix your own branch if it shows as HELD.",
+      "read": []
     }
   ],
   "unpushed": [],
