@@ -37,6 +37,20 @@ func _ready() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
+## A generated mesh (a tree's limbs and leaves) is judged by its own vertices, not its box: true when any lies over the strip at a
+## rider's head or chest height. Primitive meshes keep their box.
+func _verts_in_way(m: MeshInstance3D, road: AuctionRoadChamber) -> bool:
+	if not (m.mesh is ArrayMesh):
+		return true
+	var right: Vector3 = road.get("_right")
+	for si in m.mesh.get_surface_count():
+		for v in (m.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var w: Vector3 = m.global_transform * v
+			if absf(w.dot(right)) <= AuctionRoadChamber.ROAD_HALF and w.y > 1.2 and w.y < AuctionRoadChamber.MOUNTED_EYE + 0.8:
+				return true
+	return false
+
+
 # --- the mountain: the trail through the lake's ground -------------------------------------------------------------------
 
 func _mountain() -> void:
@@ -311,7 +325,7 @@ func _road() -> void:
 			continue
 		if d1 < -AuctionRoadChamber.ROAD_HALF or d0 > AuctionRoadChamber.ROAD_HALF:
 			continue
-		if box.end.y > 1.2 and box.position.y < AuctionRoadChamber.MOUNTED_EYE + 0.8 and box.size.x < 60.0:
+		if box.end.y > 1.2 and box.position.y < AuctionRoadChamber.MOUNTED_EYE + 0.8 and box.size.x < 60.0 and _verts_in_way(m, road):
 			hits.append("%s s %.0f..%.0f d %.1f..%.1f y %.1f..%.1f" % [road.get_path_to(m), s0, s1, d0, d1, box.position.y, box.end.y])
 	check("nothing at a rider's head or chest height stands on the road from the fork to the gate", hits.is_empty(), str(hits))
 	road.queue_free()
