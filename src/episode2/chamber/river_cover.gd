@@ -1146,7 +1146,7 @@ func _build_utah(allow_streamed: bool = true) -> void:
 	_utah.walk_clip_speed = 1.4
 	# Match the Armory’s planted gait: the raw walk clip jerks the left arm around frame 43.
 	if path == Ep2Extras.UTAH:
-		Ep2GroundedWalk.install(_utah)
+		Ep2StrideWalk.install(_utah, RICH_SPEED)
 	_utah.max_turn_deg_s = 240.0
 	_utah.use_height = true                           # on the deck's boards, like Rich (never settled 1.2 m under them)
 	_utah.place(DOCK_DECK + Vector3(-9, 0, 3.2))
@@ -1162,7 +1162,7 @@ func _build_rich(allow_streamed: bool = true) -> void:
 	_rich.clip_blend = 0.45
 	_rich.walk_clip_speed = 1.4
 	if has_v2:
-		Ep2GroundedWalk.install(_rich)
+		Ep2StrideWalk.install(_rich, RICH_SPEED)
 	_rich.max_turn_deg_s = 240.0
 	_rich.use_height = true
 	_rich.place(DOCK_DECK + RICH_START)

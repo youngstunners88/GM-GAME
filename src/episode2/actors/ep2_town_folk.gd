@@ -32,6 +32,12 @@ var clip_blend: float = 0.0
 var looping_clips: Array[String] = []
 var use_height: bool = false
 var walk_clip_speed: float = 0.0
+## Clips (lowercase) whose boots are already placed on the floor or the treads: the sole-on-floor fix leaves them alone.
+var floor_true_clips: Array[String] = []
+## > 0: he gathers pace over this many metres from a stand, and slows over the same before `settle_at_goal` stops him.
+var ease_m: float = 0.0
+var settle_at_goal: bool = true
+var _gathered: float = 0.0
 ## The procedural stride lift on top of rigged clips; mocap walks carry their own bob, so the Meshy cast turns it off.
 var procedural_bob: bool = true
 var _floor_y: float = 0.0
@@ -316,6 +322,7 @@ func walk_path(points: Array, speed: float = 1.4) -> void:
 
 func stop() -> void:
 	_walking = false
+	_gathered = 0.0
 	_path = []
 
 
@@ -482,6 +489,7 @@ func startle_amount() -> float:
 func step(delta: float) -> void:
 	_t += delta
 	var moving: bool = false
+	var ground_speed: float = _speed
 	if _walking and not dead and _startle_wait < 0.0 and _startle <= 0.0:      # a startled man is rooted for the flinch, then runs
 		var d: Vector3 = _goal - Vector3(position.x, _floor_y, position.z)
 		if not use_height:
@@ -502,6 +510,11 @@ func step(delta: float) -> void:
 			if max_turn_deg_s > 0.0 and flat.length() > 0.0005:
 				# a capped turn: walk on slower while the body still faces away from the way he goes (never a sideways glide)
 				pace *= clampf(cos(wrapf(atan2(d.x, d.z) - rotation.y, -PI, PI)), 0.15, 1.0)
+			if ease_m > 0.0:
+				var left: float = flat.length() if settle_at_goal and _path.is_empty() else ease_m
+				pace *= lerpf(0.45, 1.0, smoothstep(0.0, 1.0, minf(_gathered, left) / ease_m))
+				_gathered += pace * delta
+				ground_speed = pace
 			var stepv: Vector3 = d * minf(1.0, (pace * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
 			position.x += stepv.x
 			position.z += stepv.z
@@ -544,12 +557,12 @@ func step(delta: float) -> void:
 		elif _clip != want.to_lower():
 			play_clip(want)
 		if walk_clip_speed > 0.0:
-			_anim.speed_scale = clampf(_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0
+			_anim.speed_scale = clampf(ground_speed / walk_clip_speed, 0.45, 1.8) if moving else 1.0
 		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, 0.04 * flinch)
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()
-		var want_fix: float = 0.0 if (seated or is_nan(rel)) else -rel     # rel is measured from this node's origin: the fix is its negative
+		var want_fix: float = 0.0 if (seated or is_nan(rel) or _clip in floor_true_clips) else -rel     # rel is measured from this node's origin: the fix is its negative
 		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
 		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return

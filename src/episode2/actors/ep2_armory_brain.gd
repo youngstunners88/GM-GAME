@@ -255,14 +255,23 @@ func _walk_leg() -> void:
 			_wait_t = 1.0 + rng.randf() * 1.5
 			return
 		_stair_owner = self
-		folk.walk_clip = "StairsUp" if nxt == "stair_head" else "Walk"
+		folk.walk_clip = "StairsUp" if nxt == "stair_head" else "StairsDown"
 	else:
 		folk.walk_clip = _step_walk if _step_walk != "" else "Walk"
 	var locomotion_player: AnimationPlayer = folk.anim_player()
-	if locomotion_player != null and folk.walk_clip in ["Walk", "Carry"] and locomotion_player.has_animation("Grounded" + folk.walk_clip):
+	if locomotion_player != null and locomotion_player.has_animation("Grounded" + folk.walk_clip):
 		folk.walk_clip = "Grounded" + folk.walk_clip
+	elif folk.walk_clip == "StairsDown":
+		folk.walk_clip = "Walk"
 	folk.hold_clip(folk.walk_clip)
-	folk.walk_to(world(nxt), walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0))
+	var built_for: Dictionary = folk.get_meta("clip_speed", {})
+	var pace: float = walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0)
+	if built_for.has(folk.walk_clip):
+		folk.walk_clip_speed = float(built_for[folk.walk_clip])
+		if "Stairs" in folk.walk_clip: pace = folk.walk_clip_speed
+	folk.arrival_radius = 0.005 if nxt in STAIR_EDGE else 0.06      # a flight starts and ends on its mark: the stair stride is laid out from there
+	folk.settle_at_goal = _route.size() == 1
+	folk.walk_to(world(nxt), pace)
 	state = "walk"
 
 
