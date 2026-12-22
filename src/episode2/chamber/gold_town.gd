@@ -111,6 +111,8 @@ const OPP_DRAW_S := 0.3                                    # the Draw clip: hove
 const BARTENDER_HEIGHT := 1.76
 const WHISKEY_MODEL := "res://src/episode2/assets/whiskey_glass.glb"
 const COIN_MODEL := "res://src/episode2/assets/btc_coin.glb"
+const COIN_FLICK_FROM := Vector3(0.12, -0.22, -0.35)          # camera space: the coin on his thumb, low right
+const COIN_FLICK_TURNS := 5.0                                 # end-over-end turns in flight
 const SHERIFF_HEIGHT := 1.78
 const DUDE_TREATS_WITHIN := 7.0
 const ACCOMPLICE_HEIGHT := 1.74
@@ -194,6 +196,7 @@ var _opp_hold: Transform3D = Transform3D()
 var _retaliation_entry: Dictionary = {}
 var _glass: Node3D = null
 var _coin: Node3D = null
+var _coin_flicks: int = 0                             # coins Lil Blunt has flicked at the barman
 var _rng := RandomNumberGenerator.new()
 var _player_drawn: bool = false
 var _draw_state: String = ""                          # "" | "wait" | "go" | "won" | "lost" | "foul"
@@ -283,6 +286,7 @@ var _bull_sip_t: float = -1.0                         # >= 0 while Inferno drink
 var _drinks_done: int = 0                             # drinks taken at the bar (test evidence)
 var _license_talk: bool = false                       # the second visit's license / bond close has been heard (no paper changes hands)
 var _minister2_said: bool = false
+var _gestures: Dictionary = {}                          # speaker -> Ep2NpcGesture
 var _horse_bought: bool = false
 var _depart_mounted: bool = false
 var _depart_from := Vector3.ZERO
@@ -388,6 +392,8 @@ func _speak(id: String) -> void:
 		return
 	_give_dialogue_the_floor()
 	line_spoken.emit(id)
+	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
+	if gesture != null: gesture.play_line(id)
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
@@ -721,7 +727,6 @@ func _build_guns() -> void:
 		if _gatling.build(Ep2Extras.GATLING, atan2(fwd.x, fwd.z)):
 			_gatling.round_fired.connect(_on_gatling_round)
 			_gatling.round_traced.connect(_on_gatling_trace)
-			_gatling.hang_sign("NOT FOR SALE")
 			var face: Vector3 = post_w + Vector3(0.0, 1.2, 0.0)
 			for pl in Ep2GoldTown.GATLING_PLATES:
 				_gatling.add_plate(xf * (pl as Vector3), face)
@@ -1233,6 +1238,7 @@ func _build_sheriff() -> void:
 	step.position = _minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
 	_visuals.add_child(step)
 	_face_folk(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
+	_build_gestures()
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1444,8 +1450,8 @@ func _on_beat_entered(b: int) -> void:
 				FacilityShow._say("vo_lb_bar1", 0.2),
 				{"do": "call", "fn": func() -> void: _serve(_glass, bar_top)},
 				{"do": "wait", "t": 0.6},
+				{"do": "call", "fn": func() -> void: _flick_coin(_coin, bar_top + Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.35, 0, 0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO))},
 				FacilityShow._say("vo_lb_bar2", 0.2),
-				{"do": "call", "fn": func() -> void: _place(_coin, bar_top + Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.35, 0, 0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO))},
 				FacilityShow._say("vo_bar_2", 0.3),
 				{"do": "call", "fn": func() -> void: look_toward(_opp.position + Vector3(0.0, 1.9, 0.0), 2.4)},
 				{"do": "call", "fn": func() -> void: _face_folk(_opp, _player_pos)},
@@ -1763,12 +1769,38 @@ func _minister_runs_out() -> void:
 		_minister.walk_clip_speed = MINISTER_RUN_STRIDE
 	_minister.walk_path(pts, MINISTER_RUN)
 
+## What the Sheriff and Mike Dean point at while they talk (Ep2NpcGesture.CUES): real places, read from the town's own layout.
+func _build_gestures() -> void:
+	var at: Dictionary = {
+		"AcrossStreet": Ep2GoldTown.door_world("Bldg_Saloon", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Armory": Ep2GoldTown.door_world("Bldg_Armory", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Jail": Ep2GoldTown.door_world("Bldg_Jail", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Stables": Ep2StableYard.STABLE_POS + Vector3(0.0, 1.8, 0.0)}
+	for tier in LICENSE_TIERS.size():                  # the lowest license hangs furthest back
+		at["License%d" % tier] = Ep2GoldTown.local_to_world("Bldg_Certificates",
+			LICENSE_WALL_AT - Vector3(0.0, LICENSE_WALL_RISE, LICENSE_WALL_STEP) * (LICENSE_TIERS.size() - 1 - tier))
+	var aims: Dictionary = {}
+	for aim in at:
+		aims[aim] = Ep2NpcGesture.marker(_visuals, aim, at[aim])
+	for row in [["sheriff", _sheriff], ["minister", _minister]]:
+		var gesture: Ep2NpcGesture = Ep2NpcGesture.install(row[1], aims)
+		if gesture != null: _gestures[row[0]] = gesture
+
+## Out of his office and there is a dead man in the street: both hands to his head until his first words are out (the line's own cue
+## carries the hold on), then the walk over and the prayer.
+func _minister_shock() -> void:
+	var gesture: Ep2NpcGesture = _gestures.get("minister")
+	if gesture == null or _opp == null: return
+	gesture.aims["Fallen"] = _opp
+	if not gesture.is_gesturing(): gesture.play_gesture("head", _opp, 6.0)
+
 func _tick_minister(delta: float) -> void:
 	if _minister == null or _minister_task == "":
 		return
 	_minister_t += delta
 	match _minister_task:
 		"panic":
+			if not _minister.is_walking(): _minister_shock()
 			if not _minister.is_walking() and not _show_active and _beat != Beat.WON:
 				_minister_task = "asking"
 				if _minister_rigged:
@@ -2516,6 +2548,36 @@ func _place(n: Node3D, p: Vector3) -> void:
 	n.position = p
 	n.visible = true
 
+## Lil Blunt flicks the coin off his thumb at the barman: it leaves from low right of the camera, tumbles end over end in an arc
+## and drops onto the bar at `p` with a ring and a few bounces. Without a camera it is just placed.
+func _flick_coin(n: Node3D, p: Vector3) -> void:
+	if _camera == null or not is_inside_tree():
+		_place(n, p)
+		return
+	var from: Vector3 = _camera.global_transform * COIN_FLICK_FROM
+	var parent: Node3D = n.get_parent() as Node3D
+	if parent != null:
+		from = parent.global_transform.affine_inverse() * from
+	n.position = from
+	n.rotation = Vector3.ZERO
+	n.visible = true
+	_coin_flicks += 1
+	_town_sfx("coin_flick")
+	var dist: float = from.distance_to(p)
+	var dur: float = clampf(dist / 3.2, 0.45, 0.9)
+	var peak: float = maxf(0.35, dist * 0.35)
+	var axis: Vector3 = (p - from).cross(Vector3.UP).normalized()
+	if axis.length_squared() < 0.5:
+		axis = Vector3.RIGHT
+	var tw: Tween = create_tween()
+	tw.tween_method(func(k: float) -> void:
+		n.position = from.lerp(p, k) + Vector3.UP * (4.0 * peak * k * (1.0 - k))
+		n.basis = Basis(axis, k * COIN_FLICK_TURNS * TAU), 0.0, 1.0, dur)
+	tw.tween_callback(func() -> void:
+		_place(n, p)
+		n.rotation = Vector3.ZERO
+		_town_sfx("coin_land"))
+
 ## B7: a fresh whiskey goes on the bar the way a barman puts one there - up from under the bar, poured, slid along to `p`. A glass
 ## already standing on the bar is just set in its place; without his rig every glass is placed at once as before.
 func _serve(glass: Node3D, p: Vector3) -> void:
@@ -3249,6 +3311,49 @@ func _law_fine(amount: int, debt: int) -> void:
 		_fine_toast_text += " - %d BTC ON THE BOOKS" % debt
 	_fine_toast_t = 2.0
 
+func _law_cow_fine(amount: int, tender: String, debt: int) -> void:
+	var bill: String = "7 BTC" if tender == "btc" else "%d ETH" % amount
+	if debt > 0:
+		bill += " (%d BTC ON THE BOOKS)" % debt
+	_law_shout(Ep2TownLaw.COW_LINE, Ep2TownLaw.FINE_LINE, "SHERIFF: HEY!! YOU SHOT A COW! FINE: %s" % bill)
+
+## A line with no recording yet: a banner carries the words and the Sheriff's nearest recorded take carries his voice.
+func _law_shout(line: String, stand_in: String, banner: String) -> void:
+	if Ep2TownVoiceBank.id_for("sheriff", line) != "":
+		return
+	if stand_in != "":
+		_speak(Ep2TownVoiceBank.id_for("sheriff", stand_in))
+	if _hud != null:
+		_hud.toast(banner, 4.0)
+
+## True until the bell: shooting the stranger now is a crime, not a duel.
+func _duel_pending() -> bool:
+	return _beat < Beat.DRAW
+
+func _law_sentenced() -> void:
+	_opp.stop()
+	_law_shout(Ep2TownLaw.BACKSHOT_LINE, Ep2TownLaw.ARREST_LINE, "SHERIFF: IN THE BACK?! YOU'RE GOING TO JAIL!")
+	_show_active = false
+	_show_blocks_control = false
+	_hold = 0.0
+	if _hud:
+		_hud.objective = "Serve your time."
+		_hud.fade = 1.0
+		_hud.fade_to(0.0, 1.6)
+
+## Time served: the stranger is patched up, the irons come back for the draw and the story picks up where it was.
+func _law_sentence_served() -> void:
+	return_firearms()
+	_law_shout(Ep2TownLaw.PATCHED_LINE, "", "SHERIFF: DOC PATCHED HIM UP. FACE HIM LIKE A MAN.")
+	_opp.revive()
+	_opp.place(Ep2GoldTown.local_to_world("Bldg_Saloon", OPP_AT_BAR))
+	_opp.set_pose("idle")
+	_opp.hold_clip("Idle")
+	if _beat in [Beat.BAR, Beat.SQUARE_UP]:
+		_advance_to(Beat.SQUARE_UP)
+	else:
+		_advance_to(_beat)
+
 func _law_cold_cast(who: String, lines: Array) -> void:
 	if not _show_active:
 		_start_show(_caption_steps(lines), false)
@@ -3314,6 +3419,7 @@ func minister_task() -> String: return _minister_task
 func is_armory_return() -> bool: return _armory_return
 func max_duck() -> float: return _max_duck
 func is_second_glass_on_bar() -> bool: return _glass2 != null and _glass2.visible
+func coin_flicks() -> int: return _coin_flicks
 func is_coin_on_bar() -> bool: return _coin != null and _coin.visible
 func is_glass_on_bar() -> bool: return _glass != null and _glass.visible
 

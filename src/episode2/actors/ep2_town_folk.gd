@@ -51,6 +51,8 @@ var _rest_box: AABB = AABB()
 var _rest_scale: float = 1.0
 const WALK_TURN_RATE := 14.0
 var max_turn_deg_s: float = -1.0
+## A gesture turning him part-way to what he points at (Ep2NpcGesture); NAN = he stands to `facing`.
+var gesture_yaw: float = NAN
 
 
 const SIDEWAYS_EXPORTS := ["auction_band_lead.glb", "auction_band_fiddle.glb", "auction_band_guitar.glb", "auction_band_bass.glb",
@@ -395,11 +397,26 @@ var _lie_lift: float = NAN
 var _lie_chest := Vector3.ZERO
 var _lie_mesh: MeshInstance3D = null
 var _drop_v: float = 0.0
+var _stand_xf := Transform3D.IDENTITY
 var _bled: bool = false
+
+
+## Stands a fallen man back up where he is (patched up after being shot).
+func revive() -> void:
+	dead = false
+	if model != null and _fall > 0.0:
+		model.transform = _stand_xf
+	_lie = {}
+	_lie_lift = NAN
+	_drop_v = 0.0
+	_fall = 0.0
+	_bled = false
 
 
 func _settle_dead(delta: float) -> void:
 	if _lie.is_empty():
+		if model != null:
+			_stand_xf = model.transform
 		_lay_out()
 	_fall = minf(1.0, _fall + delta * 2.6)
 	var k: float = _fall * _fall * (3.0 - 2.0 * _fall)
@@ -536,7 +553,7 @@ func step(delta: float) -> void:
 				_floor_y += stepv.y
 			_phase += delta * _speed * 4.6
 	# walking: a quick turn into the travel heading (time constant ~0.07 s, a pivot rather than a moonwalk); standing: the gentle settle
-	var turned: float = lerp_angle(rotation.y, facing, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
+	var turned: float = lerp_angle(rotation.y, facing if moving or is_nan(gesture_yaw) else gesture_yaw, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
 	if max_turn_deg_s > 0.0:
 		var cap: float = deg_to_rad(max_turn_deg_s) * delta
 		turned = rotation.y + clampf(wrapf(turned - rotation.y, -PI, PI), -cap, cap)

@@ -602,7 +602,7 @@ func _bandit_horse_takes_rounds() -> void:
 	_check("one round wounds it and he rides on", Ep2CreatureHealth.of(horse).is_alive() and str(rider["state"]) != "dead")
 	t._on_player_shot()
 	_check("the second brings the horse down and throws him", not Ep2CreatureHealth.of(horse).is_alive() and str(rider["state"]) == "dead")
-	for i in 60:
+	for i in 150:                                      # thrown, he rolls before he lies still
 		t._tick_bandits(1.0 / 60.0)
 	await get_tree().create_timer(0.8).timeout          # the fall is a real tween over frames
 	_check("the horse lies on its side and the rider is on the ground", absf(horse.rotation.z) > 0.9 and (rider["folk"] as Node3D).position.y < 0.2, "%s %s" % [horse.rotation.z, (rider["folk"] as Node3D).position.y])

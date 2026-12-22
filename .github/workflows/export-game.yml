@@ -344,6 +344,13 @@ jobs:
             exit 1
           fi
 
+      # Trains land on this job alone, so it carries the two checks that only ship-to-master.sh used to run.
+      - name: Script compile and excluded-texture checks
+        run: |
+          set -euo pipefail
+          timeout 400 "$GODOT_BIN" --headless res://tests/script_compile_test.tscn 2>&1 | tail -20
+          timeout 600 "$GODOT_BIN" --headless --path . --script tools/ep2_forge/texture_ref_probe.gd 2>&1 | tail -20
+
       - name: Portal room gameplay and rendered visibility
         run: |
           set -euo pipefail
@@ -353,6 +360,8 @@ jobs:
             tail -40 import-second-pass.log
             exit 1
           }
+          # Big Episode 2 skins must be stored lossy: lossless ones filled both download packs.
+          python3 tools/ep2_forge/lossy_textures.py --check
           timeout 90 "$GODOT_BIN" --headless --script res://tests/portal_room_test.gd 2>&1 | tee portal-tests.log
           grep -q 'PORTAL ROOMS: ALL PASS' portal-tests.log || { echo "GATE_MISSING portal-tests.log: PORTAL ROOMS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' portal-tests.log | head -30; tail -8 portal-tests.log; exit 1; }
           timeout 60 "$GODOT_BIN" --headless --script res://tests/quiz_protocol_only_test.gd 2>&1 | tee quiz-tests.log
@@ -890,10 +899,18 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stable_physicality_test.tscn > stable-physicality-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; tail -8 stable-physicality-tests.log; exit 1; }
           grep -q 'EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
+          # The Sheriff, Mike Dean and Dude gesture at real places on the right words; shock before the prayer
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_npc_gesture_test.tscn > npc-gesture-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; tail -8 npc-gesture-tests.log; exit 1; }
+          grep -q 'EP2_NPC_GESTURE: 41 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' npc-gesture-tests.log; then exit 1; fi
           # The town has consequences (fix pack 2026-10-27): a civilian shot -> jail with Bam Bankman Free, guns taken; damage -> BTC fines.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_law_test.tscn 2>&1 | tee town-law-tests.log
           grep -q 'EP2_TOWN_LAW: ALL PASS' town-law-tests.log || { echo "GATE_MISSING town-law-tests.log: EP2_TOWN_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-law-tests.log | head -30; tail -8 town-law-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-law-tests.log; then exit 1; fi
+          # Cow fine (7 BTC or ETH), back-shot sentence, the cows' planted hooves.
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_cow_backshot_law_test.tscn 2>&1 | tee cow-backshot-tests.log
+          grep -q 'EP2_COW_BACKSHOT_LAW: ALL PASS' cow-backshot-tests.log || { echo "GATE_MISSING cow-backshot-tests.log: EP2_COW_BACKSHOT_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' cow-backshot-tests.log | head -30; tail -8 cow-backshot-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' cow-backshot-tests.log; then exit 1; fi
           # Protected founder cast: registered hits, muzzle direction, debounce, and checkpoint retries.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_protected_retaliation_test.tscn 2>&1 | tee protected-npc-tests.log
           grep -q 'EP2_PROTECTED_RETALIATION: ALL PASS' protected-npc-tests.log || { echo "GATE_MISSING protected-npc-tests.log: EP2_PROTECTED_RETALIATION: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' protected-npc-tests.log | head -30; tail -8 protected-npc-tests.log; exit 1; }
@@ -973,6 +990,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hammer_pursuit_test.tscn > hammer-pursuit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-pursuit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' hammer-pursuit-tests.log | head -40; tail -12 hammer-pursuit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hammer-pursuit-tests.log; then exit 1; fi
           grep -qF 'EP2_HAMMER_PURSUIT: 20 checks, 0 FAIL' hammer-pursuit-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_HAMMER' hammer-pursuit-tests.log | head -30; exit 1; }
+          # Hammer's men charge or hold by gun, riders gallop and are thrown, buffalo pay 2 BTC and break trees, hip fire hits, raft crews aim uphill, the Shipment is hauled off and roped back.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_hammer_men_river_test.tscn > hammer-men-river-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hammer-men-river-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hammer-men-river-tests.log | head -40; tail -12 hammer-men-river-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hammer-men-river-tests.log; then exit 1; fi
+          grep -qF 'EP2_HAMMER_MEN_RIVER: ALL PASS' hammer-men-river-tests.log || { tail -12 hammer-men-river-tests.log; exit 1; }
           # FIX THE SHIT 2 G7 (founder 2026-12-09): the horse he walks up to is the horse he rides, in its own coat, through the prebuilt trail's hand-off.
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_one_horse_one_world_test.tscn > one-horse-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc one-horse-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' one-horse-tests.log | head -40; tail -12 one-horse-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' one-horse-tests.log; then exit 1; fi
