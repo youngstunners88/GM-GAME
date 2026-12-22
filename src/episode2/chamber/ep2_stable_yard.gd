@@ -121,6 +121,7 @@ var _sounds: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _referred: bool = false
 var _greeted: bool = false
+var _dude_gesture: Ep2NpcGesture = null
 var _horse_deal_done: bool = false
 var _deal_paid: int = 0
 var _deal_credit: int = 0
@@ -477,6 +478,10 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	folk.rotation.y = PI * 0.5
 	configure_clips(folk.anim_player())
 	_install_poses(folk)
+	if label == "Dude":
+		_dude_gesture = Ep2NpcGesture.install(folk, {
+			"ChillBuds": Ep2NpcGesture.marker(self, "ChillBuds", Ep2BudPatch.POS + Vector3(0.0, 0.8, 0.0)),
+			"LogansLake": Ep2NpcGesture.marker(self, "LogansLake", Ep2LakeRoad.ORIGIN + Vector3(73.0, 1.8, -22.0))})
 	folk.hold_clip("idle")
 	folk.anim_player().seek(0.7 + actors.size() * 2.1, true)
 	actors.append(folk)
@@ -677,6 +682,7 @@ func _emit_next_line() -> void:
 	_conv_current = (_conv_queue.pop_front() as Dictionary).duplicate(true)
 	_perform_conversation_action(str(_conv_current.get("action", "")))
 	_conv_wait = _line_seconds(str(_conv_current["id"]), str(_conv_current["text"]))
+	if _dude_gesture != null and str(_conv_current["who"]) == "DUDE": _dude_gesture.play_line(str(_conv_current["id"]))
 	conversation_line.emit(str(_conv_current["who"]), str(_conv_current["text"]), str(_conv_current["id"]), str(_conv_current["voice"]))
 	voice_line_requested.emit(str(_conv_current["id"]), str(_conv_current["voice"]))
 

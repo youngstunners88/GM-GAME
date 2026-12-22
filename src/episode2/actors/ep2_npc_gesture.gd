@@ -1,0 +1,357 @@
+class_name Ep2NpcGesture
+extends SkeletonModifier3D
+## Speaking gestures for the story cast (Sheriff, Mike Dean, Dude), laid over whatever clip is playing. The arm aims at a real place
+## (a GestureAim_* marker), so it stays right when the layout moves. One modifier serves all three rigs: every axis comes from the
+## rig's own rest pose. Skill: .claude/skills/ep2-npc-gestures/SKILL.md.
+
+const EASE_IN := 0.38
+const EASE_OUT := 0.5
+const DROP := 0.18                              # he walks off, kneels, draws or mounts: the arm is down at once
+const HOLD := 1.3
+## Clips a gesture may ride on. Any other clip (kneeling, riding, drawing) owns the arms.
+const STANDING := ["", "idle", "talk", "counter", "greet"]
+## How far off his chest the arm may aim (degrees); past it his body turns the rest of the way.
+const ARC := {"point": 62.0, "point_quirky": 62.0, "present": 62.0, "explain": 25.0, "head": 30.0}
+const LOOK_MAX := deg_to_rad(52.0)
+
+## Line id -> [gesture, aim, the words it lands on (its peak), seconds held]. Timed off the line's own length, so a re-recorded take
+## keeps its gestures. Hold -1 = to the end of the line.
+const CUES: Dictionary = {
+	"vo_sheriff_3": [["point", "AcrossStreet", "saloon across", 1.5]],
+	"town_job_02": [["point", "Jail", "jailhouse", 1.3]],
+	"town_job_03": [["point", "Armory", "Rich and Utah", 1.5]],
+	"town_panic_00": [["head", "Fallen", "Lord", -1.0]],
+	"town_cert1_1": [["present", "License1", "What you're looking", 1.5]],
+	"town_cert1_2": [["present", "License0", "Prospector's", 1.0], ["present", "License1", "Miner's", 0.8],
+		["present", "License2", "Goldsmith's", 1.2], ["explain", "", "better perks", 1.4]],
+	"town_cert1_3": [["present", "License0", "Prospector's", 1.2], ["explain", "", "Flip bond", 1.5]],
+	"town_minister2_11": [["present", "License1", "The license", 1.2]],
+	"town_minister2_12": [["present", "License0", "Prospector's", 1.0], ["present", "License2", "Higher licenses", 1.4],
+		["explain", "", "Everything is backed", 1.5]],
+	"town_minister2_13": [["explain", "", "Builder bond", 1.4]],
+	"town_minister2_14": [["point", "Stables", "Dude at the stables", 1.5]],
+	"dude_ranch_03": [["point_quirky", "ChillBuds", "grown right here", 1.5]],
+	"dude_ranch_04": [["point_quirky", "ChillBuds", "Two Chill Buds", 1.2]],
+	"dude_ranch_13": [["point_quirky", "LogansLake", "Logan's Lake", 1.5]],
+	"dude_ranch_15": [["point_quirky", "LogansLake", "Logan's Lake", 1.5]],
+	"dude_ranch_16": [["point_quirky", "LogansLake", "Logan's Lake", 1.0], ["point_quirky", "ChillBuds", "just outside", 1.5]],
+}
+
+var folk: Ep2TownFolk = null
+## Aim name -> Node3D (its global position is read every frame).
+var aims: Dictionary = {}
+var _pending: Array = []                        # [begin time, kind, aim, hold], soonest first
+var _clock: float = 0.0
+var _kind: String = ""
+var _aim: Variant = null                        # Node3D | Vector3 | null
+var _left: bool = false
+var _ends: float = -1.0                         # < _clock: nothing held
+var _since: float = 0.0
+var _ramp: float = 0.0
+var _dir := Vector3.ZERO                        # the arm's drawn direction (world), eased between aims
+var _look: float = 0.0
+var _rig: Dictionary = {}
+
+
+static func install(who: Ep2TownFolk, aim_nodes: Dictionary) -> Ep2NpcGesture:
+	if who == null or not who.has_clips() or who.model == null:
+		return null
+	var skels: Array = who.model.find_children("*", "Skeleton3D", true, false)
+	if skels.is_empty():
+		return null
+	var g := Ep2NpcGesture.new()
+	g.name = "NpcGesture"
+	g.folk = who
+	g.aims = aim_nodes
+	(skels[0] as Skeleton3D).add_child(g)
+	if not g._read_rig():
+		g.queue_free()
+		return null
+	return g
+
+
+static func marker(parent: Node3D, aim: String, at: Vector3) -> Marker3D:
+	var m := Marker3D.new()
+	m.name = "GestureAim_" + aim
+	parent.add_child(m)
+	m.position = at
+	return m
+
+
+## Seconds into the line at which `words` are said.
+static func said_at(id: String, words: String) -> float:
+	var row: Dictionary = Ep2TownVoiceBank.LINES.get(id, {})
+	var text: String = str(row.get("text", ""))
+	return float(row.get("seconds", 0.0)) * float(maxi(0, text.find(words))) / float(maxi(1, text.length()))
+
+
+## The gestures of a spoken line; a line without any lets the last gesture finish.
+func play_line(id: String) -> void:
+	_pending.clear()
+	for cue in CUES.get(id, []):
+		var at: float = said_at(id, cue[2])
+		var hold: float = float(cue[3])
+		if hold < 0.0:
+			hold = maxf(HOLD, float(Ep2TownVoiceBank.LINES[id]["seconds"]) - at - EASE_OUT)
+		_pending.append([_clock + maxf(0.0, at - EASE_IN), cue[0], aims.get(cue[1]), hold])
+
+
+func play_gesture(kind: String, aim: Variant = null, hold: float = HOLD) -> void:
+	_pending = [[_clock, kind, aim, hold]]
+
+
+func cancel() -> void:
+	_pending.clear()
+	_ends = -1.0
+
+
+func is_gesturing() -> bool:
+	return _ends > _clock or _ramp > 0.0
+
+
+## "" when his arms are his clip's own.
+func drawn() -> String:
+	return _kind if _ramp > 0.0 else ""
+
+
+func raised() -> float:
+	return smoothstep(0.0, 1.0, _ramp)
+
+
+func _process(delta: float) -> void:
+	tick(delta)
+
+
+func tick(delta: float) -> void:
+	_clock += delta
+	_since += delta
+	var free: bool = is_instance_valid(folk) and not folk.dead and not folk.is_walking() and folk.current_clip() in STANDING
+	if not free:
+		cancel()
+	elif not _pending.is_empty() and _clock >= float(_pending[0][0]):
+		var next: Array = _pending[0]
+		if _ramp <= 0.0 or _same_arm(next):
+			_begin(_pending.pop_front())
+		else:
+			_ends = -1.0                         # the other arm comes down first
+	var held: bool = _ends > _clock
+	_ramp = move_toward(_ramp, 1.0 if held else 0.0, delta / (EASE_IN if held else (EASE_OUT if free else DROP)))
+	if not held and is_instance_valid(folk):
+		folk.gesture_yaw = NAN
+	if _ramp <= 0.0:
+		_dir = Vector3.ZERO
+	elif held and _aim_dir() != Vector3.ZERO:
+		var want: Vector3 = _aim_dir()
+		_dir = want if _dir == Vector3.ZERO else _dir.slerp(want, 1.0 - exp(-7.0 * delta)).normalized()
+
+
+func _begin(cue: Array) -> void:
+	var carried: bool = _ramp > 0.0 and _kind == cue[1]
+	_kind = cue[1]
+	_aim = cue[2]
+	_ends = _clock + EASE_IN + float(cue[3])
+	if carried and _kind == "head":
+		return
+	_since = 0.0
+	var off: float = _off_chest(_aim)
+	if not carried:
+		_left = off > deg_to_rad(8.0)
+	var arc: float = deg_to_rad(float(ARC[_kind]))
+	folk.gesture_yaw = folk.facing + off - clampf(off, -arc, arc)
+
+
+func _same_arm(cue: Array) -> bool:
+	return cue[1] == _kind and (_kind in ["head", "explain"] or (_off_chest(cue[2]) > deg_to_rad(8.0)) == _left)
+
+
+## The aim's angle off the way he stands to talk (+ = his left).
+func _off_chest(aim: Variant) -> float:
+	var to: Vector3 = _aim_point(aim) - folk.global_position
+	if Vector2(to.x, to.z).length() < 0.05:
+		return 0.0
+	return wrapf(atan2(to.x, to.z) - folk.facing, -PI, PI)
+
+
+func _aim_point(aim: Variant) -> Vector3:
+	if aim is Vector3:
+		return aim
+	if is_instance_valid(aim) and aim is Node3D:
+		return (aim as Node3D).global_position
+	return folk.global_position
+
+
+func _aim_dir() -> Vector3:
+	var from: Vector3 = folk.global_position + Vector3.UP * folk.height_m * 0.78
+	var to: Vector3 = _aim_point(_aim) - from
+	var flat := Vector3(to.x, 0.0, to.z)
+	if flat.length() < 0.05:
+		return Vector3.ZERO
+	return (flat.normalized() + Vector3.UP * clampf(to.y / flat.length(), -0.4, 0.45)).normalized()
+
+
+# ---------------------------------------------------------------- the rig
+
+func _bone(sk: Skeleton3D, names: Array) -> int:
+	for i in sk.get_bone_count():
+		var n: String = Ep2TownFolk._bone_key(sk.get_bone_name(i)).trim_prefix("mixamorig_")
+		if n in names:
+			return i
+	return -1
+
+
+func _read_rig() -> bool:
+	var sk: Skeleton3D = get_skeleton()
+	if sk == null:
+		sk = get_parent() as Skeleton3D
+	_rig = {"head": _bone(sk, ["head"]), "neck": _bone(sk, ["neck"])}
+	if int(_rig.head) < 0:
+		return false
+	var hips: Vector3 = sk.get_bone_global_rest(_bone(sk, ["hips"])).origin
+	var up: Vector3 = (sk.get_bone_global_rest(_rig.head).origin - hips).normalized()
+	for s in [["left", "l"], ["right", "r"]]:
+		var a: int = _bone(sk, [s[0] + "arm", "upperarm_" + s[1]])
+		var f: int = _bone(sk, [s[0] + "forearm", "forearm_" + s[1]])
+		var h: int = _bone(sk, [s[0] + "hand", "hand_" + s[1]])
+		if a < 0 or f < 0 or h < 0:
+			return false
+		var hand: Transform3D = sk.get_bone_global_rest(h)
+		var along: Vector3 = (hand.origin - sk.get_bone_global_rest(f).origin).normalized()
+		var out: Vector3 = sk.get_bone_global_rest(a).origin - hips
+		out = (out - up * out.dot(up)).normalized()
+		# a palm at rest looks down (arms out) or at the thigh (arms hanging)
+		var palm: Vector3 = -up - out * 0.5
+		palm = (palm - along * palm.dot(along)).normalized()
+		var inv: Basis = hand.basis.orthonormalized().inverse()
+		var fingers: Array = []
+		for finger in ["index", "middle", "ring", "pinky"]:
+			for joint in ["1", "2", "3"]:
+				var b: int = _bone(sk, [s[0] + "hand" + finger + joint])
+				if b >= 0:
+					fingers.append([finger, b, (sk.get_bone_global_rest(b).basis.orthonormalized().inverse() * along.cross(palm)).normalized()])
+		_rig[s[0]] = {"a": a, "f": f, "h": h, "along": inv * along, "palm": inv * palm, "fingers": fingers}
+	return true
+
+
+func _process_modification() -> void:
+	var sk: Skeleton3D = get_skeleton()
+	if sk == null or _rig.is_empty() or not is_instance_valid(folk) or (_ramp <= 0.0 and absf(_look) < 0.002):
+		return
+	var w: float = raised()
+	var inv: Basis = sk.global_transform.basis.orthonormalized().inverse()
+	var up: Vector3 = inv * Vector3.UP
+	var fwd: Vector3 = inv * folk.global_transform.basis.z.normalized()
+	var left: Vector3 = up.cross(fwd).normalized()
+	_turn_head(sk, up, left, w)
+	if w <= 0.0:
+		return
+	match _kind:
+		"head":
+			for on_left in [true, false]:
+				_hand_to_head(sk, on_left, up, fwd, left if on_left else -left, w)
+		"explain":
+			for on_left in [true, false]:
+				_explain(sk, on_left, up, fwd, left if on_left else -left, w)
+		_:
+			if _dir != Vector3.ZERO:
+				_reach_out(sk, up, left if _left else -left, inv * _dir, w)
+
+
+## He looks where he points, then back at whoever he is talking to while the arm stays out.
+func _turn_head(sk: Skeleton3D, up: Vector3, left: Vector3, w: float) -> void:
+	var want: float = 0.0
+	if w > 0.0 and _kind != "explain":
+		var at_aim: bool = _kind == "head" or _since < EASE_IN + 0.75
+		var to: float = folk.facing + (_off_chest(_aim) if at_aim else 0.0)
+		want = clampf(wrapf(to - folk.rotation.y, -PI, PI), -LOOK_MAX, LOOK_MAX) * w
+	_look = lerpf(_look, want, 1.0 - exp(-6.0 * minf(get_process_delta_time(), 0.1)))
+	var pitch: float = 0.0
+	var yaw: float = _look
+	if _kind == "head":
+		pitch = 0.16 * w                             # down at the man on the ground, shaking his head slowly
+		yaw += sin(_since * 3.4) * 0.09 * w
+	var neck: int = _rig.neck
+	if neck >= 0:
+		_spin(sk, neck, Basis(left, pitch * 0.4) * Basis(up, yaw * 0.4))
+	var rest: float = 0.6 if neck >= 0 else 1.0
+	_spin(sk, _rig.head, Basis(left, pitch * rest) * Basis(up, yaw * rest))
+
+
+func _spin(sk: Skeleton3D, b: int, turn: Basis) -> void:
+	_set_global(sk, b, turn * sk.get_bone_global_pose(b).basis.orthonormalized())
+
+
+func _reach_out(sk: Skeleton3D, up: Vector3, out: Vector3, dir: Vector3, w: float) -> void:
+	var arm: Dictionary = _rig["left" if _left else "right"]
+	var side: Vector3 = up.cross(dir).normalized()
+	if side.dot(out) < 0.0:
+		side = -side
+	match _kind:
+		"point":
+			_pose_arm(sk, arm, dir * 0.97, out * 0.5 - up, dir, (-up * 0.8 - side * 0.6), ["middle", "ring", "pinky"], w)
+		"point_quirky":
+			# a loose two-finger point: soft elbow, the wrist flicks out and settles, the arm bobs once with it
+			var flick: float = sin(_since * 10.0) * exp(-_since * 2.0)
+			var d: Vector3 = (dir + up * (0.10 + 0.10 * flick)).normalized()
+			_pose_arm(sk, arm, d * 0.88, out * 0.9 - up * 0.7, (dir + up * (0.42 * flick - 0.05)).normalized(),
+				(-up * 0.55 - side * 0.85), ["ring", "pinky"], w)
+		"present":
+			_pose_arm(sk, arm, dir * 0.80 - up * 0.26, out * 0.4 - up, (dir + up * 0.12).normalized(), (up * 0.85 - side * 0.5), [], w)
+
+
+func _explain(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var beat: float = sin(_since * 4.2 + (0.5 if on_left else 0.0)) * 0.035
+	_pose_arm(sk, _rig["left" if on_left else "right"], fwd * 0.56 - up * (0.52 - beat) + out * 0.14, out * 0.5 - up,
+		(fwd * 0.85 + out * 0.42 + up * 0.18).normalized(), (up - out * 0.15), [], w)
+
+
+func _hand_to_head(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var arm: Dictionary = _rig["left" if on_left else "right"]
+	var unit: float = folk.height_m / maxf(sk.global_transform.basis.get_scale().y, 1e-4)
+	var head: Transform3D = sk.get_bone_global_pose(_rig.head)
+	var temple: Vector3 = head.origin + (up * HEAD_UP + out * HEAD_OUT + fwd * HEAD_FWD) * unit
+	var s: Vector3 = sk.get_bone_global_pose(arm.a).origin
+	var reach: float = _length(sk, arm)
+	_pose_arm(sk, arm, (temple - s) / reach, out + fwd * 0.35 - up * 0.1, (up * 0.9 - out * 0.42 - fwd * 0.1).normalized(),
+		-out, [], w)
+
+## The wrist beside his head, from the head joint, in body heights (measured on Mike Dean's mesh).
+const HEAD_UP := 0.045
+const HEAD_OUT := 0.085
+const HEAD_FWD := 0.02
+
+
+func _length(sk: Skeleton3D, arm: Dictionary) -> float:
+	var e: Vector3 = sk.get_bone_global_pose(arm.f).origin
+	return sk.get_bone_global_pose(arm.a).origin.distance_to(e) + e.distance_to(sk.get_bone_global_pose(arm.h).origin)
+
+
+## The wrist to `reach` (arm lengths from the shoulder), the hand along `along` with its palm to `palm`, blended over the clip by `w`.
+func _pose_arm(sk: Skeleton3D, arm: Dictionary, reach: Vector3, pole: Vector3, along: Vector3, palm: Vector3, curl: Array, w: float) -> void:
+	var a: int = arm.a
+	var f: int = arm.f
+	var h: int = arm.h
+	var was: Array = [sk.get_bone_pose_rotation(a), sk.get_bone_pose_rotation(f), sk.get_bone_pose_rotation(h)]
+	Ep2ArmIK.solve_two_bone(sk, a, f, h, sk.get_bone_global_pose(a).origin + reach * _length(sk, arm), pole.normalized())
+	palm = (palm - along * palm.dot(along)).normalized()
+	var from := Basis(arm.along, arm.palm, (arm.along as Vector3).cross(arm.palm))
+	var want: Basis = Basis(along, palm, along.cross(palm)) * from.inverse()
+	# half of the wrist's roll belongs to the forearm
+	var bone: Vector3 = (sk.get_bone_global_pose(h).origin - sk.get_bone_global_pose(f).origin).normalized()
+	var q: Quaternion = (want * sk.get_bone_global_pose(h).basis.orthonormalized().inverse()).get_rotation_quaternion()
+	var roll: float = wrapf(2.0 * atan2(Vector3(q.x, q.y, q.z).dot(bone), q.w), -PI, PI)
+	_set_global(sk, f, Basis(bone, roll * 0.5) * sk.get_bone_global_pose(f).basis.orthonormalized())
+	_set_global(sk, h, want)
+	var i: int = 0
+	for b in [a, f, h]:
+		sk.set_bone_pose_rotation(b, (was[i] as Quaternion).slerp(sk.get_bone_pose_rotation(b), w))
+		i += 1
+	for row in arm.fingers:
+		var bend: float = deg_to_rad(72.0 if row[0] in curl else 6.0)
+		var rest: Quaternion = sk.get_bone_rest(row[1]).basis.get_rotation_quaternion()
+		sk.set_bone_pose_rotation(row[1], sk.get_bone_pose_rotation(row[1]).slerp(rest * Quaternion(row[2], bend), w))
+
+
+func _set_global(sk: Skeleton3D, b: int, basis_now: Basis) -> void:
+	var p: int = sk.get_bone_parent(b)
+	var pb: Basis = sk.get_bone_global_pose(p).basis.orthonormalized() if p >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(b, (pb.inverse() * basis_now).get_rotation_quaternion())
