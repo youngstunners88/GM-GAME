@@ -5,12 +5,14 @@ description: Orchestrator that gets EVERY session's finished work (Claude cloud,
 
 # Ship conductor
 
+**Normal running is automatic: skill `ship-lanes`.** Builders run `python3 scripts/ship-train.py ready`; the conductor runs `ship-train.py watch` in the background, and GitHub's robot does the same at night. Use the manual steps below only for branches without a ready mark, and to repair what the tool holds.
+
 One session is the conductor. It ships everybody's finished work together and repairs what breaks. Builders keep building.
 
 ## Why a train
 A gate run takes over an hour, and master deploys one build at a time (about 80 minutes each). When five sessions each run the gates against the same master, one wins and four must merge and start again. A train gates all five once.
 
-Only one conductor at a time. Before starting, look for another: `list_sessions` (a session titled as orchestrator/conductor) and `git log --all --since='6 hours ago' --grep='^train: '`.
+Only one conductor at a time, across every account: `python3 scripts/ship-baton.py take` before you start, and follow `ship-handover` when a rate limit hits. Refused means stand by. Sessions that do not have the baton yet are found another way: `list_sessions` (a session titled as orchestrator/conductor) and `git log --all --since='6 hours ago' --grep='^train: '`.
 
 ## 1. Survey (read-only)
 ```bash
@@ -63,7 +65,7 @@ Push the train branch. That starts CI on the combined build while the local gate
 git push -u origin <train branch>
 bash scripts/ship-to-master.sh        # run in the background; it gates, then fast-forwards master
 ```
-Use the script as it is. Its `--gates` override is allowed only in the one case `ep2-ship-gate-traps` §6 describes. A train is not an exception.
+A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
 
 ## 5. Something broke: fix it
 First find out whose it is. Run the ONE failing test, not the battery.
