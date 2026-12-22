@@ -14,6 +14,8 @@ const LOOK_EASE_S := 0.45             # look weight eases in/out over this
 var look_target: Vector3 = Vector3.INF
 var look_on: bool = false
 var look_weight: float = 0.0
+## An authored take is on the body: its quick moves are meant, so nothing in it counts as a cut (an offset already running still eases out).
+var authored: bool = false
 var _force_cut: bool = false
 var _omega: float = OMEGA               # the spring of the offsets now running (a writer's cut may ask for a slower one)
 
@@ -66,6 +68,18 @@ static func install(sk: Skeleton3D, forward_skeleton: Vector3) -> Ep2PoseInertia
 	sk.move_child(m, 0)
 	m._setup(sk, forward_skeleton)
 	return m
+
+
+## He stood dead still (a finished clip draws no new pose, so no pass ran) and a new clip starts now: carry on from the pose he holds. Without
+## this the gap reads as a teleport and the new clip's first frame is taken raw (his hand jumped 6 cm, measured).
+func wake() -> void:
+	if not _primed or _in.size() != _bones.size() or Engine.get_process_frames() - _frame <= 2:
+		return
+	_frame = Engine.get_process_frames() - 1
+	_settle = 0
+	_vel.fill(Vector3.ZERO)
+	_turn.fill(Quaternion.IDENTITY)
+	_dev.fill(0.0)
 
 
 ## Forget the last drawn pose (a teleport, a new scene): the next frame is taken as it comes.
@@ -147,7 +161,7 @@ func _process_modification() -> void:
 		# makes the frame a cut for the whole skeleton
 		var dev: float = (_turn0[i] * _in0[i]).normalized().angle_to(incoming[i])
 		_dev[i] = dev
-		if dev > deg_to_rad(maxf(CUT_DEG_S * dt, CUT_MIN_DEG)):
+		if not authored and dev > deg_to_rad(maxf(CUT_DEG_S * dt, CUT_MIN_DEG)):
 			own_cut[i] = true
 			if dev > 2.0 * _dev0[i]:
 				cut = true
