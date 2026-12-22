@@ -568,7 +568,8 @@ func _on_chamber_cleared(result: Dictionary) -> void:
 	var manager: Node = get_node_or_null("/root/GameManager")
 	# The handoff runs this same frame. The save timer armed above writes after
 	# the crossing, rather than putting a synchronous save in the doorway.
-	var lift_crossing: bool = _active is SmeltingFacilityChamber and str(result.get("next_chamber", "")) == "mine_lift"
+	var destination := str(result.get("next_chamber", ""))
+	var lift_crossing := (_active is SmeltingFacilityChamber and destination == "mine_lift") or (_active is MineLiftChamber and destination == "woods_quad")
 	if manager != null and not lift_crossing:
 		manager.save_session()
 	var owner_segment: int = _chamber_segment
