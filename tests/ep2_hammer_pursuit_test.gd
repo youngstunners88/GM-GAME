@@ -43,9 +43,9 @@ func _ridge_loadout() -> void:
 			mixed = false
 	check("every pair of G10's neighbouring posts holds one of each", mixed, str(ridge))
 	var top_wins: bool = ridge.size() >= 9
-	for i in range(6, ridge.size()):
+	for i in range(6, mini(9, ridge.size())):
 		top_wins = top_wins and ridge[i] == Ep2ArmoryState.WIN
-	check("M3: three more Winchester men on the ridge top (posts 6-8)", top_wins and posts.size() == 9, str(ridge))
+	check("the ridge top holds fourteen men, posts 6-8 with Winchesters", top_wins and posts.size() == 14, str(ridge))
 	check("a dead Sharps man's gun holds Sharps rounds", Ep2HammerLoadout.rounds_for(Ep2ArmoryState.BUFF) > 0)
 
 
