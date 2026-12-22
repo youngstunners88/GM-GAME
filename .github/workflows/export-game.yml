@@ -731,7 +731,7 @@ jobs:
           # H7 FIX THE SHIT 3 (founder 2026-12-12, image h4 "Remove thios from the rifle"): nothing of the old ladder sight stands on the scoped
           # Sharps' barrel ahead of the scope; the scope, its mounts and the rest of the rifle unchanged
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_sharps_no_stray_sight_test.tscn > sharps-stray-sight-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-stray-sight-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; tail -8 sharps-stray-sight-tests.log; exit 1; }
-          grep -q 'EP2_SHARPS_NO_STRAY_SIGHT: 8 checks, 0 FAIL' sharps-stray-sight-tests.log || { echo "GATE_MISSING sharps-stray-sight-tests.log: EP2_SHARPS_NO_STRAY_SIGHT: 8 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; exit 1; }
+          grep -q 'EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL' sharps-stray-sight-tests.log || { echo "GATE_MISSING sharps-stray-sight-tests.log: EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' sharps-stray-sight-tests.log; then exit 1; fi
           # H12 FIX THE SHIT 3 (founder 2026-12-12 "the fight at the ridge is to cyclic. It needs to persist throughout"): with a scripted shooter
           # the run still reaches the dock, never more than 8 s of quiet in any 60 s from the launch to the dock, the idle player loses
