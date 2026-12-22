@@ -94,6 +94,7 @@ func _ready() -> void:
 	var face_worst: Dictionary = {"rich": 0.0, "utah": 0.0}
 	var palm_worst: float = 0.0
 	var palm_frames: int = 0
+	var palm_note: String = ""
 	var rich_walked: float = 0.0
 	var utah_walked: float = 0.0
 	var prev_r: Vector3 = rich.global_position
@@ -129,7 +130,8 @@ func _ready() -> void:
 				face_worst["rich"] = maxf(face_worst["rich"], _facing_err(rich, crate.global_position))
 				face_worst["utah"] = maxf(face_worst["utah"], _facing_err(utah, crate.global_position))
 		# 3: on the bars, both hands each, one pace
-		if c.rich_state() == "carry" and tap.captures > 0 and utap.captures > 0:
+		var holding: bool = c.rich_state() == "carry" or (c.rich_state() == "lift" and c._carry_lift > 0.0) or (c.rich_state() == "set" and c._squat_t < float(Ep2LitterCarry.config.set.down_s))
+		if holding and tap.captures > 0 and utap.captures > 0:
 			palm_frames += 1
 			for key in hand_bones:
 				var who: String = str(key).get_slice(":", 0)
@@ -137,7 +139,9 @@ func _ready() -> void:
 				var tp: Ep2SpatialTap = tap if who == "rich" else utap
 				var folk: Ep2TownFolk = rich if who == "rich" else utah
 				var palm: Vector3 = tp.world(int(hand_bones[key])) * c._palm_of(folk, who, hand)
-				palm_worst = maxf(palm_worst, palm.distance_to(c._grip(-1.0 if who == "rich" else 1.0, hand)))
+				var miss: float = palm.distance_to(c._grip(-1.0 if who == "rich" else 1.0, hand))
+				if miss > palm_worst: palm_note = "%s %s, %s %.2f s, %.1f m walked" % [who, hand, c.rich_state(), c._squat_t, c._carry_distance]
+				palm_worst = maxf(palm_worst, miss)
 			var dr: float = rich.global_position.distance_to(prev_r)
 			var du: float = utah.global_position.distance_to(prev_u)
 			rich_walked += dr
@@ -179,8 +183,8 @@ func _ready() -> void:
 	check("they wait side by side at the crane (within 2 m, %d frames)" % waited, waited > 30 and together_worst <= 2.0, "%.2f m apart" % together_worst)
 	check("each faces the Shipment as it comes (within %d deg)" % int(FACE_TOL_DEG), face_worst["rich"] <= FACE_TOL_DEG and face_worst["utah"] <= FACE_TOL_DEG,
 		"Rich %.1f, Utah %.1f deg" % [face_worst["rich"], face_worst["utah"]])
-	check("they carry it with BOTH hands each: every palm on its bar within 2 cm, the whole carry (%d frames)" % palm_frames,
-		palm_frames > 60 and palm_worst <= RiverCoverChamber.PALM_CONTACT, "worst %.1f cm" % (palm_worst * 100.0))
+	check("they carry it with BOTH hands each: every palm on its bar within 2 cm, from the lift to the set-down (%d frames)" % palm_frames,
+		palm_frames > 60 and palm_worst <= RiverCoverChamber.PALM_CONTACT, "worst %.1f cm (%s)" % [palm_worst * 100.0, palm_note])
 	check("...at one pace (same distance walked, per frame within 2 cm)", absf(rich_walked - utah_walked) < 0.15 and carry_pace_worst < 0.02,
 		"Rich %.2f m, Utah %.2f m, worst frame %.1f cm" % [rich_walked, utah_walked, carry_pace_worst * 100.0])
 	var first_word: float = c.voice_rich_at - c.voice_contact_at

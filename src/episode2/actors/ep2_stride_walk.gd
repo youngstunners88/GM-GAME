@@ -62,6 +62,18 @@ static func _measure(folk: Ep2TownFolk, sk: Skeleton3D) -> Dictionary:
 
 
 static func _build(ap: AnimationPlayer, man: Dictionary, base: String, gait: Dictionary) -> Animation:
+	var pose: Dictionary = _base_pose(ap, man, base)
+	var g: Dictionary = gait.duplicate()
+	_set_hip_height(man, g)
+	var n: int = int(g.samples)
+	var anim: Animation = _record(ap, man, float(g.seconds), n, func(i: int) -> Dictionary:
+		return solve(man, pose, g, float(i % n) / n, base == "Carry" or bool(g.get("arms_hang", false))))
+	anim.loop_mode = Animation.LOOP_LINEAR
+	return anim
+
+
+## The upper body of `base` early in the clip over the model's own standing legs.
+static func _base_pose(ap: AnimationPlayer, man: Dictionary, base: String) -> Dictionary:
 	var sk: Skeleton3D = man.sk
 	ap.play(base, 0.0)
 	ap.seek(0.3, true)
@@ -70,21 +82,23 @@ static func _build(ap: AnimationPlayer, man: Dictionary, base: String, gait: Dic
 	for b in sk.get_bone_count(): pose[b] = sk.get_bone_pose_rotation(b)
 	for n in man.b:
 		if "Leg" in n or "Foot" in n or "Toe" in n or n == "Hips": pose[man.b[n]] = sk.get_bone_rest(man.b[n]).basis.get_rotation_quaternion()
-	var g: Dictionary = gait.duplicate()
-	_set_hip_height(man, g)
+	return pose
+
+
+## A clip of `seconds` from `steps` + 1 solved poses ({"rot": bone -> quaternion, "hips": position}).
+static func _record(ap: AnimationPlayer, man: Dictionary, seconds: float, steps: int, solved_at: Callable) -> Animation:
+	var sk: Skeleton3D = man.sk
 	var anim := Animation.new()
-	anim.length = float(g.seconds)
-	anim.loop_mode = Animation.LOOP_LINEAR
+	anim.length = seconds
 	var path: String = str(ap.get_node(ap.root_node).get_path_to(sk))
 	for b in sk.get_bone_count():
 		anim.track_set_path(anim.add_track(Animation.TYPE_ROTATION_3D), NodePath("%s:%s" % [path, sk.get_bone_name(b)]))
 	var travel: int = anim.add_track(Animation.TYPE_POSITION_3D)
 	anim.track_set_path(travel, NodePath("%s:%s" % [path, sk.get_bone_name(man.b.Hips)]))
-	var n: int = int(g.samples)
-	for i in n + 1:
-		var solved: Dictionary = solve(man, pose, g, float(i % n) / n, base == "Carry")
-		for b in sk.get_bone_count(): anim.rotation_track_insert_key(b, anim.length * i / n, solved.rot[b])
-		anim.position_track_insert_key(travel, anim.length * i / n, solved.hips)
+	for i in steps + 1:
+		var solved: Dictionary = solved_at.call(i)
+		for b in sk.get_bone_count(): anim.rotation_track_insert_key(b, seconds * i / steps, solved.rot[b])
+		anim.position_track_insert_key(travel, seconds * i / steps, solved.hips)
 	return anim
 
 

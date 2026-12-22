@@ -1,0 +1,9 @@
+{
+  "speed": 0.95,
+  "stride": 1.06,
+  "lift": {"down_s": 0.9, "hold_s": 0.4, "up_s": 1.0, "drop_m": 0.30, "back_m": 0.13, "lean_deg": 27.0},
+  "set": {"down_s": 1.0, "hold_s": 0.45, "up_s": 0.9, "drop_m": 0.47, "back_m": 0.16, "lean_deg": 33.0},
+  "walk": {"stance": 0.64, "step_width": 0.85, "least_knee_deg": 15.0, "strike_deg": 11.0, "toe_off_deg": 38.0, "swing_lift_m": 0.04,
+    "hip_bob_m": 0.012, "hip_sway_m": 0.022, "pelvis_turn_deg": 4.0, "chest_turn_deg": 3.0, "lean_deg": 6.0},
+  "crate": {"bob_m": 0.010, "yaw_deg": 0.7, "roll_deg": 1.1, "pitch_deg": 0.5}
+}

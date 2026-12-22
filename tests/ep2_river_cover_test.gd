@@ -55,6 +55,7 @@ func _room(st: Ep2ArmoryState) -> RiverCoverChamber:
 func _advance(c: RiverCoverChamber, seconds: float) -> void:
 	for i in maxi(1, roundi(seconds * 30.0)):
 		c.step(1.0 / 30.0)
+		_play_carriers(c, 1.0 / 30.0)
 		for b in c.get_bears():
 			if bool(b.get("harass", false)) and str(b["state"]) != "dead":
 				c.damage_bear(b, 99)
@@ -267,7 +268,9 @@ func _test_full_run() -> void:
 	var hand: Dictionary = c.get_handoff()
 	check("the lake goes on from where he stands on its path (same point, same heading)", hand.has("lake_player")
 		and ((hand["lake_player"] as Vector3) + RiverCoverChamber.LAKE_OFFSET).distance_to(c._player_pos) < 0.01 and is_equal_approx(float(hand.get("lake_yaw", 99.0)), c._look_yaw), str(hand))
-	check("Rich collected the shipment: he lifted the crate and carried it off the dock (a visible beat, not a line)", c.crate_collected() and c.get_crate() != null and not c.get_crate().visible)
+	check("Rich collected the shipment: he lifted the crate and carried it off the dock (a visible beat, not a line)", c.crate_collected() and c.get_crate() != null)
+	check("...and it stands on the boards inside the door where they set it down (it never vanishes in their hands)", c.get_crate().visible
+		and absf(c.get_crate().position.y - RiverCoverChamber.DOCK_DECK.y) < 0.02, str(c.get_crate().position))
 	# founder 2026-11-22 "We need both Rich and Utah to fetch the shipment": the hook takes hold before anything moves, then both carry it
 	check("the crane's hook was ON the crate's ring before the crate moved (%.3f m), and nothing moved it earlier" % c.hook_contact_d,
 		c.hook_contact_d <= RiverCoverChamber.HOOK_CONTACT and not c.crate_moved_early and c.hoist_state() == "done")
@@ -622,3 +625,10 @@ func _test_hammer_crews() -> void:
 		_advance(c, 2.0)
 		check("...shot, he still goes overboard into the river", c.raider_overboard(lone))
 	c.queue_free()
+
+
+## No frames are drawn between steps here, so the two men's clips are played by hand: the lift waits for their hands to reach the poles.
+func _play_carriers(c: RiverCoverChamber, delta: float) -> void:
+	if c.get_beat_name() != "DOCK": return
+	for man in [c._rich, c._utah]:
+		if man != null and man.visible and man.anim_player() != null: man.anim_player().advance(delta)
