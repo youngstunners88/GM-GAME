@@ -67,6 +67,8 @@ bash scripts/ship-to-master.sh        # run in the background; it gates, then fa
 ```
 A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
 
+If `ship-to-master.sh` passes every gate and then stops with `! [rejected] ... (non-fast-forward)`, CI's `build: export` commit reached the train branch or master during the gates. Merge both, confirm `git diff --name-only <gated sha> HEAD` lists only `web/game/`, rerun the front-page lock and the security sentinel, then push the branch and fast-forward master. If any other file changed, run the gates again.
+
 ## 5. Something broke: fix it
 First find out whose it is. Run the ONE failing test, not the battery.
 
