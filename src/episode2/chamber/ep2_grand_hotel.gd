@@ -724,7 +724,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 		look.target_world = eye
 		look.body_forward = f.global_transform.basis.z
 		if up_here:
-			f.face_point(player)                       # he came up: she turns round from the window to him
+			f.face_point(l)                       # he came up: she turns round from the window to him
 		else:
 			f.face_yaw(0.0)
 		wm.cd = maxf(0.0, float(wm.cd) - delta)
@@ -750,7 +750,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	if clerk != null:
 		var in_lobby: bool = level == 0 and inside(player)
 		if in_lobby:
-			clerk.face_point(player)
+			clerk.face_point(l)
 		else:
 			clerk.face_yaw(0.0)
 		if in_lobby and not _clerk_greeted:
@@ -981,7 +981,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 		look.target_world = player + Vector3(0, 1.6, 0)
 		look.body_forward = f.global_transform.basis.z
 		if upstairs_here and door_d < PARLOUR_HELLO_R + 1.0:
-			f.face_point(player)
+			f.face_point(l)
 		f.step(delta)
 	if not upstairs_here:
 		_parlour_hello = false
@@ -1012,7 +1012,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 			armory.company_revealed = true
 			var rounds: int = armory.grant_company_owned()
 			if clerk != null:
-				clerk.face_point(player)
+				clerk.face_point(l)
 				clerk.gesture("Talk")
 			_speak(_desk_voice, CLERK_SECRET)          # the desk has its own voice: at once, never behind the girls' queue
 			company_revealed_here.emit(rounds)
