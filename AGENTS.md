@@ -23,3 +23,6 @@ For stiff/static Bull or bear movement, mismatched clips, rifle/bow/book/quad gr
 For Jev / TypeSafe / Jev 1.14 image reviews and efficient decision routing, use `.agents/skills/smokerealm-jev/SKILL.md`. The user-selected default is direct TypeSafe with its configured key; OpenRouter remains an explicit compatibility route with its own credential. Historical 1.13 text-only tests do not define newer capabilities. Preserve explicit transport/control evidence boundaries.
 
 Owner reaffirmation (2026-10-28): always commit, push and ship completed game changes in the same session, then verify the public BUILD. This supersedes the earlier draft-only publishing hold in this chat. A future explicit hold still takes precedence.
+
+## Shipping (Codex, Claude and opencode alike)
+When a change is finished and verified: commit, then `python3 scripts/ship.py ready`. That pushes your branch and marks it. Start the next build straight away; do not run `scripts/ship-to-master.sh`. New commits on the branch need a new mark, `hold` takes the mark off, and a HELD branch is yours to fix. Unsure what to do: `python3 scripts/ship.py go`. Map: `ops/shipping/README.md`.
