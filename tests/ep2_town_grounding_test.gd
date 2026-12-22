@@ -80,6 +80,8 @@ func _ready() -> void:
 	town.set_physics_process(false)
 	town.setup(0, [], 0)
 	_test_sheriff_on_the_boards(town)
+	_test_authored_route_never_under_porch()
+	_test_armory_pair_on_the_porch(town)
 	_test_seats(town)
 	await _sweep(town)
 	await _test_rest_stances(town)
@@ -98,6 +100,62 @@ func _test_floor_function() -> void:
 	check("ground_y: the middle of the street is the street", Ep2GoldTown.ground_y(Vector3(0.0, 0.0, 1420.0)) == 0.0)
 	var room: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.0, 0.0, -3.0))
 	check("ground_y: the office's plank floor", is_equal_approx(Ep2GoldTown.ground_y(room), 0.06))
+	if Ep2GoldTown.entry("Bldg_Armory").is_empty():
+		return
+	var was: bool = Ep2GoldTown.armory_v2
+	Ep2GoldTown.armory_v2 = true
+	var aw := func(x: float, z: float) -> float: return Ep2GoldTown.ground_y(Ep2GoldTown.local_to_world("Bldg_Armory", Vector3(x, 0.0, z)))
+	check("ground_y: the Armory's porch deck (measured 0.44 m off armory2.glb)", is_equal_approx(aw.call(0.0, 1.6), Ep2GoldTown.PORCH_Y))
+	check("ground_y: the Armory deck's far corner", is_equal_approx(aw.call(5.0, 2.5), Ep2GoldTown.PORCH_Y))
+	check("ground_y: the Armory's first step is below the deck and above the street", aw.call(0.0, 3.3) > 0.2 and aw.call(0.0, 3.3) < 0.4, str(aw.call(0.0, 3.3)))
+	check("ground_y: the Armory's lane is the street", aw.call(0.0, 4.5) == 0.0)
+	check("ground_y: the Armory's shop is at the height its spots and the gun lesson are set at", is_equal_approx(aw.call(0.0, -3.0), Ep2GoldTown.ARMORY_SHOP_Y))
+	Ep2GoldTown.armory_v2 = was
+
+
+## A walker on authored heights (use_height) whose route says y = 0 on a porch still walks ON the boards: the bug that sank Utah 0.44 m
+## into the Armory's deck and townspeople into every porch edge on their way into a shop.
+func _test_authored_route_never_under_porch() -> void:
+	var f := Ep2TownFolk.new()
+	add_child(f)
+	f.setup("res://missing_on_purpose.glb", 1.8)
+	f.use_height = true
+	f.ground_fn = func(p: Vector3) -> float: return 0.44 if p.z < 2.6 else 0.0     # a porch deck, then the street
+	f.place(Vector3(0.0, 0.0, 0.0))
+	f.step(1.0 / 30.0)
+	check("an authored point on the deck is raised onto the boards on his first step", is_equal_approx(f.floor_y(), 0.44), "%.3f" % f.floor_y())
+	f.walk_to(Vector3(0.0, 0.0, 5.0), 1.4)
+	var worst: float = 0.0
+	for i in 150:
+		f.step(1.0 / 30.0)
+		var under: float = float(f.ground_fn.call(f.position)) - f.floor_y()
+		worst = maxf(worst, under)
+	check("walking off a porch on an authored route never goes under the boards (> 2 cm)", worst <= 0.02, "deepest %.3f m" % worst)
+	check("...and he arrives in the street", not f.is_walking() and absf(f.floor_y()) < 0.01, "y %.3f walking %s" % [f.floor_y(), f.is_walking()])
+	f.free()
+
+
+## Rich and Utah walk the Armory's door -> porch -> lane route on their real brains; their floor never drops under the boards.
+func _test_armory_pair_on_the_porch(town: GoldTownChamber) -> void:
+	var u: Ep2TownFolk = town.get_utah()
+	if u == null or not Ep2GoldTown.armory_v2:
+		check("the two-storey Armory and Utah are built (needs the streamed extras)", false)
+		return
+	check("Utah's boots know the town's floor", u.ground_fn.is_valid())
+	var xf: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Armory"))
+	var spots: Dictionary = Ep2GoldTown.armory_spots
+	u.place(xf * (spots["door"] as Vector3))
+	u.walk_path([xf * (spots["porch"] as Vector3), xf * (spots["lane"] as Vector3)], 0.8)
+	var worst: float = 0.0
+	var on_deck: int = 0
+	for i in 400:
+		u.step(1.0 / 30.0)
+		var g: float = Ep2GoldTown.ground_y(u.position)
+		worst = maxf(worst, g - u.floor_y())
+		if g > 0.4:
+			on_deck += 1
+	check("Utah crossing the Armory porch stays on its boards (never > 2 cm under)", worst <= 0.02, "deepest %.3f m" % worst)
+	check("...the walk really crossed the deck", on_deck > 20, str(on_deck))
 
 
 func _test_sheriff_on_the_boards(town: GoldTownChamber) -> void:
@@ -161,6 +219,7 @@ func _sweep(town: GoldTownChamber) -> void:
 	var bad_floor: Dictionary = {}
 	var bad_foot: Dictionary = {}
 	var bad_seat: Dictionary = {}
+	var bad_under: Dictionary = {}
 	var samples: int = 0
 	var seated_seen: int = 0
 	var t: float = 0.0
@@ -185,6 +244,8 @@ func _sweep(town: GoldTownChamber) -> void:
 					row = [minf(row[0], fy), maxf(row[1], fy), minf(row[2], hy), maxf(row[3], hy), int(row[4]) + 1, f.position, f.height_m]
 					_dump[key] = row
 				var floor_y: float = Ep2GoldTown.ground_y(f.position)
+				if f.floor_y() < floor_y - 0.02 and not sitting:
+					bad_under[str(p.id)] = "%s floor %.2f under boards %.2f at %s (walking %s, authored %s)" % [clip, f.floor_y(), floor_y, f.position, f.is_walking(), f.use_height]
 				# B5 (founder 2026-11-29, image13: "Why are they floating and not making contact with the ground"): what touches the floor is the
 				# SOLE, not the node's origin - every clip carries the body at its own height, so the origin sits wherever puts the soles down.
 				# Measured: the lowest foot/toe bone minus the sole's depth under it (Ep2SpatialFit), within 3 cm of the floor under him.
@@ -208,6 +269,7 @@ func _sweep(town: GoldTownChamber) -> void:
 		var r: Array = _dump[k]
 		print("DUMP %-34s foot %.2f..%.2f hip %.2f..%.2f h %.2f n %d at %s" % [k, r[0], r[1], r[2], r[3], r[6], r[4], r[5]])
 	check("nobody hovers or sinks: every standing sole is on the floor under them (within 3 cm)", bad_floor.is_empty(), str(bad_floor))
+	check("nobody, walking or on an authored route, is ever under the floor's boards (2 cm)", bad_under.is_empty(), str(bad_under))
 	check("nobody sits on the air: a seated clip always has a chair or bench", bad_seat.is_empty(), str(bad_seat))
 	check("standing boots are on the floor (measured at the foot bones)", bad_foot.is_empty(), str(bad_foot))
 	check("the sweep really saw people sitting", seated_seen > 0, str(seated_seen))
