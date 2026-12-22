@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1797972293.3474915,
   "lease_until": 1797976793.3474915,
-  "train": "claude/train-20261222-1802-38c64db9",
+  "train": "claude/train-20261222-2044-8d538af5",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261222-2044-8d538af5",
+      "sha": "8d538af55007e82532e6d306e904f12dddf04db2",
+      "aboard": [
+        [
+          "claude/happy-dirac-rgrn9n",
+          "aa1466074a3bf1fff70490fe2472dc29212e3bbc"
+        ]
+      ]
+    },
     "landed": {
       "sha": "0f6a5a1074601e2129f950b3f4e749ef237faae3",
       "branches": [
@@ -21,7 +30,8 @@
         "claude/affectionate-bell-jkdjdt",
         "claude/clever-goodall-5uir9x",
         "claude/laughing-euler-sq6uwe"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
