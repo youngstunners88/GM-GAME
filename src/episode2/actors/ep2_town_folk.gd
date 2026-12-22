@@ -35,8 +35,12 @@ var walk_clip_speed: float = 0.0
 ## The procedural stride lift on top of rigged clips; mocap walks carry their own bob, so the Meshy cast turns it off.
 var procedural_bob: bool = true
 var _floor_y: float = 0.0
-## What the boots stand on where this person is (Ep2GoldTown.ground_y in the town). Off when `use_height` flies an authored route.
+## What the boots stand on where this person is (Ep2GoldTown.ground_y in the town). With `use_height` it is the lowest the boots
+## may go: an authored route can lift him (stairs, a gallery, a seat) but never carry him through porch boards or steps.
 var ground_fn: Callable = Callable()
+var _follow_ground: bool = false                     # this authored leg runs floor to floor: the boots take the boards and steps between
+const SMALL_RISE := 0.1                             # m: above this a rise is a step
+const SMALL_RISE_RATE := 0.25                       # m/s: how fast a smaller gap closes
 const GROUND_FOLLOW := 3.0                           # m/s: boards and steps are taken as a step up, never a snap
 const SOLE_SNAP_RATE := 1.5                          # m/s (<= 2.5 cm a frame at 60 fps): keeps up with a walk starting, never visibly pops
 var _sole_fix: float = 0.0
@@ -302,7 +306,9 @@ func _under_mesh(node: Node) -> bool:
 
 
 func walk_to(p: Vector3, speed: float = 1.4) -> void:
-	_goal = Vector3(p.x, p.y if use_height else 0.0, p.z)
+	_goal = Vector3(p.x, _not_under_floor(p) if use_height else 0.0, p.z)
+	_follow_ground = use_height and ground_fn.is_valid() and _on_floor(_goal) \
+		and _on_floor(Vector3(position.x, _floor_y, position.z))
 	_speed = speed
 	_walking = true
 
@@ -319,12 +325,32 @@ func stop() -> void:
 	_path = []
 
 
-## Put him at `p` at once (with its height when `use_height` is on: the Armory gallery is 3.8 m up).
+## Put him at `p` at once (with its exact height when `use_height` is on, so a restore lands where it was saved; his next step
+## lifts him onto the floor if `p` is under it).
 func place(p: Vector3) -> void:
 	_floor_y = p.y if use_height else (float(ground_fn.call(p)) if ground_fn.is_valid() else 0.0)
 	position = Vector3(p.x, _floor_y, p.z)
 	_walking = false
 	_path = []
+
+
+## True when `p` stands on the walkable floor (not a stair, gallery or seat above it).
+func _on_floor(p: Vector3) -> bool:
+	var g: float = float(ground_fn.call(p))
+	return not is_nan(g) and absf(p.y - g) < 0.02
+
+
+## For a man standing still: a tread-high rise is taken at once, a smaller gap under the boards closes smoothly so nothing he holds jumps.
+func _rise_to(g: float, delta: float) -> float:
+	return g if g - _floor_y > SMALL_RISE else move_toward(_floor_y, g, SMALL_RISE_RATE * delta)
+
+
+## An authored height at `p`, raised to the walkable floor there when `ground_fn` knows it.
+func _not_under_floor(p: Vector3) -> float:
+	if not ground_fn.is_valid():
+		return p.y
+	var g: float = float(ground_fn.call(p))
+	return p.y if is_nan(g) else maxf(p.y, g)
 
 
 ## The sole-on-floor offset he carries (B5): a hand-off to a twin room keeps it, so he does not step up or down by it at the swap.
@@ -505,7 +531,8 @@ func step(delta: float) -> void:
 			var stepv: Vector3 = d * minf(1.0, (pace * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
 			position.x += stepv.x
 			position.z += stepv.z
-			_floor_y += stepv.y
+			if not _follow_ground:
+				_floor_y += stepv.y
 			_phase += delta * _speed * 4.6
 	# walking: a quick turn into the travel heading (time constant ~0.07 s, a pivot rather than a moonwalk); standing: the gentle settle
 	var turned: float = lerp_angle(rotation.y, facing, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
@@ -515,6 +542,14 @@ func step(delta: float) -> void:
 	rotation.y = turned
 	if ground_fn.is_valid() and not use_height:
 		_floor_y = move_toward(_floor_y, float(ground_fn.call(position)), GROUND_FOLLOW * delta)
+	elif ground_fn.is_valid() and not dead:
+		var under: float = _not_under_floor(Vector3(position.x, _floor_y, position.z))
+		if _follow_ground and _walking:
+			var g: float = float(ground_fn.call(position))
+			if not is_nan(g):
+				_floor_y = g if g > _floor_y else move_toward(_floor_y, g, GROUND_FOLLOW * delta)
+		elif under > _floor_y and not ("sit" in _clip or "ride" in _clip or "play" in _clip):
+			_floor_y = under if _walking else _rise_to(under, delta)   # a seated pose rests on its seat, not the floor
 	if model == null:
 		position.y = _floor_y
 		return

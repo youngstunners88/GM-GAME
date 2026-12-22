@@ -264,6 +264,10 @@ const PORCH_STEP_HALF := 0.9
 
 
 static func ground_y(world: Vector3) -> float:
+	if armory_v2:
+		var ay: float = armory_ground_y(world)
+		if not is_nan(ay):
+			return ay
 	for piece in PORCH_PIECES:
 		var e: Array = entry(str(piece))
 		if e.is_empty():
@@ -280,6 +284,37 @@ static func ground_y(world: Vector3) -> float:
 		if absf(l.x) <= PORCH_STEP_HALF:
 			return PORCH_Y * (1.0 - (l.z - PORCH_DEPTH) / PORCH_STEP_DEPTH)
 	return 0.0
+
+
+## The two-storey Armory's boards, measured off armory2.glb (local frame): porch deck, the centre landing and its steps.
+## Inside, the height the shop's spots and the gun lesson are set at (the case and rack are placed for a man standing there).
+const ARMORY_SHOP_Y := 0.0
+const ARMORY_DECK_HALF := 5.3
+const ARMORY_DECK_DEPTH := 2.85
+const ARMORY_LANDING := [2.0, 3.15]            # half width, front edge (0.45 m up)
+const ARMORY_STEPS := [[3.45, 0.30], [3.75, 0.15]]   # [front edge, tread height], street beyond
+
+
+## Floor under `world` at the two-storey Armory, NAN away from it.
+static func armory_ground_y(world: Vector3) -> float:
+	var e: Array = entry("Bldg_Armory")
+	if e.is_empty():
+		return NAN
+	var l: Vector3 = building_xform(e).affine_inverse() * world
+	if absf(l.x) > ARMORY_DECK_HALF or l.z < -12.0 or l.z > 4.0:
+		return NAN
+	if l.z < 0.0:
+		return ARMORY_SHOP_Y
+	if l.z <= ARMORY_DECK_DEPTH:
+		return PORCH_Y
+	if absf(l.x) > float(ARMORY_LANDING[0]):
+		return NAN
+	if l.z <= float(ARMORY_LANDING[1]):
+		return PORCH_Y
+	for st in ARMORY_STEPS:
+		if l.z <= float(st[0]):
+			return float(st[1])
+	return NAN
 
 
 const GATLING_POST := Vector3(9.6, 0.0, 1.6)
