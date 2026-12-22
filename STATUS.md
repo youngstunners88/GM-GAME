@@ -13,7 +13,7 @@
   - **With the new haul and rope:** bears swim out, haul the Shipment in the water, then come up on their feet and walk it to the trees. The rope still brings it back.
   - **Unchanged:** the bear model and its texture.
   - **Gates:** new `EP2_RIDGE_EMERGE: 11 checks, 0 FAIL`; scripted player still wins in 241 s, an idle player still loses. Extras pack 176.4 MB, 22.8 MB left. Board: `docs/captures/ridge-bears-2026-12-22/before_after.jpg`. Frame rate on a real browser or phone not measured.
-- 2026-12-22 (newest): **The road to the auction is a carriage road now, and the papers are shown** (pushed / deploying; not founder-verified, hard-refresh).
+- 2026-12-22 (newest): **The road to the auction is a carriage road now, and the papers are shown** (LIVE on itch: master 0f6a5a10, BUILD 2026-12-22-0f6a5a1, butler push 2026-12-22 20:43 UTC; not founder-verified, hard-refresh).
   - **Road:** the loose cube "rocks" are gone (weathered round stones, kept well off the way). Whitewashed kerb stones line both edges to the gate, iron lamp posts line the last 145 m, stone milestones stand at the roadside.
   - **Mountains:** a clear sandstone range now stands on each side, about 1.2-2.3 km out: on the left behind Logan's lake hills, on the right behind the town. They carry their own light haze, so they no longer wash out to a pale smear.
   - **Certificate men:** each stands under a small oak in a dressed stone bed (about 9 m tall, no apples, nothing hanging into a rider's face over the road). Between riders they talk to each other with their hands. When the clerk asks for papers his right hand comes out palm up, then the officer's does when he reads the seal, and Lil Blunt's view turns to the man asking for 1.2 s.
