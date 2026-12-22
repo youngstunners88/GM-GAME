@@ -894,6 +894,10 @@ jobs:
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_town_law_test.tscn 2>&1 | tee town-law-tests.log
           grep -q 'EP2_TOWN_LAW: ALL PASS' town-law-tests.log || { echo "GATE_MISSING town-law-tests.log: EP2_TOWN_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-law-tests.log | head -30; tail -8 town-law-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' town-law-tests.log; then exit 1; fi
+          # Cow fine (7 BTC or ETH), back-shot sentence, the cows' planted hooves.
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_cow_backshot_law_test.tscn 2>&1 | tee cow-backshot-tests.log
+          grep -q 'EP2_COW_BACKSHOT_LAW: ALL PASS' cow-backshot-tests.log || { echo "GATE_MISSING cow-backshot-tests.log: EP2_COW_BACKSHOT_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' cow-backshot-tests.log | head -30; tail -8 cow-backshot-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' cow-backshot-tests.log; then exit 1; fi
           # Protected founder cast: registered hits, muzzle direction, debounce, and checkpoint retries.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_protected_retaliation_test.tscn 2>&1 | tee protected-npc-tests.log
           grep -q 'EP2_PROTECTED_RETALIATION: ALL PASS' protected-npc-tests.log || { echo "GATE_MISSING protected-npc-tests.log: EP2_PROTECTED_RETALIATION: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' protected-npc-tests.log | head -30; tail -8 protected-npc-tests.log; exit 1; }

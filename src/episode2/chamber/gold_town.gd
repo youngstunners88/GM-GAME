@@ -3248,6 +3248,49 @@ func _law_fine(amount: int, debt: int) -> void:
 		_fine_toast_text += " - %d BTC ON THE BOOKS" % debt
 	_fine_toast_t = 2.0
 
+func _law_cow_fine(amount: int, tender: String, debt: int) -> void:
+	var bill: String = "7 BTC" if tender == "btc" else "%d ETH" % amount
+	if debt > 0:
+		bill += " (%d BTC ON THE BOOKS)" % debt
+	_law_shout(Ep2TownLaw.COW_LINE, Ep2TownLaw.FINE_LINE, "SHERIFF: HEY!! YOU SHOT A COW! FINE: %s" % bill)
+
+## A line with no recording yet: a banner carries the words and the Sheriff's nearest recorded take carries his voice.
+func _law_shout(line: String, stand_in: String, banner: String) -> void:
+	if Ep2TownVoiceBank.id_for("sheriff", line) != "":
+		return
+	if stand_in != "":
+		_speak(Ep2TownVoiceBank.id_for("sheriff", stand_in))
+	if _hud != null:
+		_hud.toast(banner, 4.0)
+
+## True until the bell: shooting the stranger now is a crime, not a duel.
+func _duel_pending() -> bool:
+	return _beat < Beat.DRAW
+
+func _law_sentenced() -> void:
+	_opp.stop()
+	_law_shout(Ep2TownLaw.BACKSHOT_LINE, Ep2TownLaw.ARREST_LINE, "SHERIFF: IN THE BACK?! YOU'RE GOING TO JAIL!")
+	_show_active = false
+	_show_blocks_control = false
+	_hold = 0.0
+	if _hud:
+		_hud.objective = "Serve your time."
+		_hud.fade = 1.0
+		_hud.fade_to(0.0, 1.6)
+
+## Time served: the stranger is patched up, the irons come back for the draw and the story picks up where it was.
+func _law_sentence_served() -> void:
+	return_firearms()
+	_law_shout(Ep2TownLaw.PATCHED_LINE, "", "SHERIFF: DOC PATCHED HIM UP. FACE HIM LIKE A MAN.")
+	_opp.revive()
+	_opp.place(Ep2GoldTown.local_to_world("Bldg_Saloon", OPP_AT_BAR))
+	_opp.set_pose("idle")
+	_opp.hold_clip("Idle")
+	if _beat in [Beat.BAR, Beat.SQUARE_UP]:
+		_advance_to(Beat.SQUARE_UP)
+	else:
+		_advance_to(_beat)
+
 func _law_cold_cast(who: String, lines: Array) -> void:
 	if not _show_active:
 		_start_show(_caption_steps(lines), false)
