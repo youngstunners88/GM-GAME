@@ -353,6 +353,8 @@ jobs:
             tail -40 import-second-pass.log
             exit 1
           }
+          # Big Episode 2 skins must be stored lossy: lossless ones filled both download packs.
+          python3 tools/ep2_forge/lossy_textures.py --check
           timeout 90 "$GODOT_BIN" --headless --script res://tests/portal_room_test.gd 2>&1 | tee portal-tests.log
           grep -q 'PORTAL ROOMS: ALL PASS' portal-tests.log || { echo "GATE_MISSING portal-tests.log: PORTAL ROOMS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' portal-tests.log | head -30; tail -8 portal-tests.log; exit 1; }
           timeout 60 "$GODOT_BIN" --headless --script res://tests/quiz_protocol_only_test.gd 2>&1 | tee quiz-tests.log

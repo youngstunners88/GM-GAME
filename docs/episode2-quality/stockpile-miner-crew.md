@@ -1,60 +1,28 @@
-# Stockpile crew | 2026-12-18
+# Stockpile crew and depot | 2026-12-22
 
-The Stockpile has five hands, separate from the back-lot miners and the
-auction hall. The redesigned crew keep their routes, station jobs and roles
-in the town, including pausing and reacting to danger. This is a local
-candidate, not a published or founder-accepted build.
+Before / after in the real town: `design/ep2/stockpile/crew-20261222/before_after_depot.jpg`.
 
-- **Shoveler:** rust canvas, rolled cuffs, suspenders and a slouch hat. A
-  shovel-led scoop and turn replace the hand-height switch that could flip
-  the entire shovel. The support hand can slide along the same shaft.
-- **Two cart hands:** sand-and-indigo under broad felt, and moss/brown under a
-  soft work cap. A grounded stride, slower turns, acceleration up to the
-  working pace and wheel rotation tied to actual distance replace the raw
-  walk. The pusher tips the barrow before the load disappears.
-- **Scale worker:** a collarless waistcoat, brass buttons, felt and a small
-  ore sample pan. The worker plants his feet outside the balance base.
-- **Fire tender:** an apron and faded red neckerchief. He uses an iron poker
-  to stir the existing fire; the fire, its blocking and the route are unchanged.
+Five miners work one line, each waiting on the man before him:
 
-## Sources and constraints
+1. **Breaker** squats, lifts a boulder off the heap, sets it on the iron block and splits it with five sledge blows.
+2. **Loader** picks each of the four pieces off the ground and drops it in the barrow.
+3. **Hauler** heaves the shafts up (the first pull does not take), leans the load across the yard and tips it into the box on the scale.
+4. **Weighmaster** slides the poise until the beam floats level, then writes the weight in his book.
+5. **Carrier** rocks the box, lifts it, lugs it into the shed with a stop to hitch it higher, pours it into the strong bin and brings it back.
 
-The five `sp_*.glb` models are built with
-`tools/ep2_blender/build_mpfb_folk.py` and the companion
-`stockpile_workwear.py`. The fitted MakeHuman/MPFB2 body, suit substrate,
-shoes, and skin are CC0 assets from the existing project pipeline. The
-wardrobe script authors the new headwear, neckerchiefs, leather fittings,
-cuffs, waistcoat and apron locally. Each model keeps the MPFB2 Mixamo rig
-used in the project (52 bones). No external generation or paid service.
-Stockpile poses live in `stockpile_motion.gd`; the shared library and other
-people are unchanged. All five GLBs together are about 1.6 MiB on disk.
+Every piece of ore is one tracked node from the split to the bin (`stockpile_ore.gd`): it cannot appear in the barrow or vanish.
+The crew stop and turn on a shot, keep hold of what they carry, and the barrow stops for Lil Blunt.
 
-## Verification
+## Sources
 
-Run `godot --headless --path . --fixed-fps 30 res://tests/ep2_stockpile_test.tscn`
-with the pinned 4.3 editor and a fresh save directory. The gate checks the
-role silhouettes, exact loop seams, the actual post-IK hand positions,
-cart braking, yaw, wheel travel, tip, route clearance, Reserve access, and
-independent auction arm contact. The visual check uses the live town scene
-at player eye height, not standalone model renders.
+- Bodies: four Meshy 7 models (`tools/meshy/stockpile_crew.py`, stills and receipts in `design/ep2/stockpile/crew-20261222/`), plus the
+  existing Meshy prospector `auction_guest_youth.glb` as the loader.
+- Clips: `tools/meshy/stockpile_crew_clips.gd` -> `crew/crew_clips.res`. Hands are solved onto tools and loads by `Ep2ArmIK`.
+- Depot: `tools/ep2_blender/build_stockpile_depot.py` -> `stockpile_depot.glb`. The front faces away from the sun, so it is lit by
+  lanterns, canvas roof lights and a small bounce fill (`BOUNCE` in `stockpile_site.gd`).
 
-## Follow-up: one visible job chain
+## Checks
 
-The first pass improved individual poses, but each worker still acted out
-an isolated loop. Now the cart stops facing a marked receiving tray. The
-same ore sample slides out, lands, rides the shovel, lands in the waiting
-pan, presses the beam balance down, and tips into the marked storage box.
-The ore is depicted as a small sample load for assay, not refinery output;
-this is ambient set dressing and does not award gameplay gold.
-The receiving tray and bench sit inside the same small working area,
-between the existing turn and fence. The old scale housing, fire tender,
-barrow route, Reserve and back-lot workers are retained. An arriving cart
-waits on its legs if the tray is full; the shovel and scale hands only
-work when their input container has ore. No new tutorial or player action.
-
-`stockpile_ore_flow.gd` owns the few shared rock meshes and tracks each batch
-against one container or flight at a time. The regression echoes the
-per-stage distances and follows one actual batch from cart to storage;
-existing collision and pose checks remain in the gate. For visual review,
-run `res://tools/ep2_shots/stockpile_ore_flow_shot.tscn` at fixed 30 fps
-with an output directory after `--` in the Compatibility renderer.
+- `tests/ep2_stockpile_test.tscn`: a 150 s shift in the real town (order of work, no jumps, hands on loads, nobody inside a man or prop,
+  beam levelled, wheel slip, danger, the Reserve).
+- Looks: `tools/ep2_shots/stockpile_crew_shot.tscn` (yard alone, any second) and `stockpile_shot.tscn` (in the town).

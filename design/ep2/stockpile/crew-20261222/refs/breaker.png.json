@@ -1,0 +1,11 @@
+{
+ "request_id": "9b8139ba-21d2-4fec-b795-e4142e55c7a0",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": "Photorealistic full-body character reference for a 3D game model. He stands perfectly upright in a strict T-pose: both arms straight out horizontally at shoulder height, palms facing down, empty open hands with separated fingers, legs straight and slightly apart, feet flat pointing forward. Exact front view, whole body head to boots in frame with margin, face fully visible and sharp with natural human features, eyes open. Plain light grey seamless background, soft even shadowless light. No tools, no props, no text, no logos. 1880s American West gold mine labourer, historically accurate hard-worn work clothes, dust and sweat. Ore breaker: big powerfully muscled Black man aged 40 with a short beard, sweat and rock dust on his skin, faded brick-red henley undershirt with sleeves rolled above the elbows, wide leather suspenders, heavy scarred brown leather work apron to the knee, dirty canvas trousers, worn hobnail boots, brown bandana tied on his head.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/9b8139ba-21d2-4fec-b795-e4142e55c7a0_43bab372.png"
+}

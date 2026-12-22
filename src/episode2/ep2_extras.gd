@@ -24,7 +24,7 @@ const SALOON_LADDER := "res://src/episode2/extras/town/saloon_ladder.glb"   # th
 const TOWN_FURNITURE := "res://src/episode2/extras/town/town_furniture.glb"
 ## The townspeople (Ep2TownPeople), one rigged GLB each.
 const PEOPLE_DIR := "res://src/episode2/extras/people/"
-const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile.glb"
+const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile_depot.glb"
 const RESERVE := "res://src/episode2/extras/stockpile/stockpile_kit.glb"      # its "Reserve" node
 const STOCKPILE_SITE := "res://src/episode2/extras/stockpile/stockpile_site.gd"
 const STOCKPILE_WORKERS := "res://src/episode2/extras/stockpile/stockpile_workers.gd"
