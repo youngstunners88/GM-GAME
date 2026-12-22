@@ -1,6 +1,6 @@
 extends RefCounted
 
-const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile.glb"
+const STOCKPILE := "res://src/episode2/extras/stockpile/stockpile_depot.glb"
 const KIT := "res://src/episode2/extras/stockpile/stockpile_kit.glb"
 const WORKS := "res://src/episode2/extras/stockpile/stockpile_works.glb"
 const WORKS_LAYOUT := [
@@ -24,9 +24,25 @@ const FRONT := Vector3(29.0, 0.0, 1458.0)
 const YAW := -PI * 0.5
 const HALF_W := 6.86                 # the building (the yard in front of it reaches 6.8 m out)
 const DEPTH := 7.5
-## Yard pieces of the model (its local frame), measured from the model's loose parts.
-const FIRE_PIT := Vector3(-6.05, 0.0, 3.97)
-const SCALE_POST := Vector3(-3.2, 0.0, 2.25)
+const DECK_Y := 0.05                 # the shed's plank floor
+## The working line, left to right as the street sees it: unbroken ore, breaking block, platform scale and its weigh book, strong bin.
+const HEAP := Vector3(-7.55, 0.0, 2.1)
+const BLOCK := Vector3(-4.95, 0.0, 2.1)
+const SCALE := Vector3(2.6, 0.0, 2.6)
+const LECTERN := Vector3(1.92, 0.0, 1.46)
+const LECTERN_YAW := 1.45           # its slope toward the man at the scale
+const BIN := Vector3(4.6, DECK_Y, -4.6)
+## [piece, place, yaw, half extents of its blocker]
+const GEAR := [["OreHeap", HEAP, 0.0, Vector2(0.95, 0.95)], ["Block", BLOCK, 0.0, Vector2(0.38, 0.38)], ["Scale", SCALE, 0.0, Vector2(0.5, 0.5)],
+	["Lectern", LECTERN, LECTERN_YAW, Vector2(0.26, 0.2)], ["OreBin", BIN, 0.0, Vector2(1.02, 0.66)]]
+## Solid pieces standing inside the shed: centre, half extents.
+const INDOORS := [[Vector2(-4.35, -6.65), Vector2(1.9, 0.45)], [Vector2(-0.35, -6.65), Vector2(1.9, 0.45)], [Vector2(2.2, -6.65), Vector2(0.4, 0.3)],
+	[Vector2(-5.7, -3.6), Vector2(0.55, 1.25)], [Vector2(-5.8, -0.9), Vector2(0.6, 0.45)], [Vector2(-3.3, -5.45), Vector2(0.75, 0.35)],
+	[Vector2(6.1, -1.1), Vector2(0.33, 0.33)], [Vector2(-2.45, 0.0), Vector2(0.2, 0.2)], [Vector2(2.45, 0.0), Vector2(0.2, 0.2)],
+	[Vector2(-6.7, 0.0), Vector2(0.2, 0.2)], [Vector2(6.7, 0.0), Vector2(0.2, 0.2)]]
+const LANTERNS := [Vector3(-3.4, 3.7, -0.35), Vector3(3.4, 3.7, -0.35), Vector3(-3.2, 3.7, -4.0), Vector3(3.2, 3.7, -4.0)]
+const LAMP_ENERGY := 1.9
+const LAMP_RANGE := 8.5
 const RESERVE_FRONT := Vector3(34.5, 0.0, 1485.5)
 const RESERVE_YAW := -PI * 0.5
 const RESERVE_HALF := Vector2(4.4, 7.4)      # the plinth: x +-4.4, z 0.4 .. -7.4
@@ -51,12 +67,18 @@ static func to_world(local: Vector3) -> Vector3:
 	return xform() * local
 
 
+## The ground under a man at the depot: the shed's deck inside, the town's own ground outside.
+static func ground(world: Vector3) -> float:
+	var l: Vector3 = xform().affine_inverse() * world
+	return DECK_Y if absf(l.x) < HALF_W and l.z < 0.4 and l.z > -DEPTH else Ep2GoldTown.ground_y(world)
+
+
 ## Draw both into `root` and add their walls (segments [Vector2, Vector2]) and blockers to the town's lists.
 static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 	stockpile_drawn = false
 	reserve_drawn = false
 	if ResourceLoader.exists(STOCKPILE):
-		var sp: Node3D = (load(STOCKPILE) as PackedScene).instantiate() as Node3D
+		var sp := Node3D.new()
 		sp.name = "Stockpile"
 		sp.transform = xform()
 		root.add_child(sp)
@@ -65,16 +87,12 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 		for seg in [[Vector3(-HALF_W, 0, 0), Vector3(-HALF_W, 0, -DEPTH)], [Vector3(HALF_W, 0, 0), Vector3(HALF_W, 0, -DEPTH)],
 				[Vector3(-HALF_W, 0, -DEPTH), Vector3(HALF_W, 0, -DEPTH)]]:
 			walls.append([_xz(xf * (seg[0] as Vector3)), _xz(xf * (seg[1] as Vector3))])
-		# every solid prop, yard and inside (the model's Stockpile_Nav/Block_* rectangles)
-		var nav: Node = sp.find_child("Stockpile_Nav", true, false)
-		if nav != null:
-			for c in nav.get_children():
-				var b := c as Node3D
-				if b != null and String(b.name).begins_with("Block_"):
-					walls.append_array(_rect_walls(Vector2(b.position.x, b.position.z), Vector2(absf(b.scale.x), absf(b.scale.z)), xf))
+		for r in INDOORS:
+			walls.append_array(_rect_walls(r[0], r[1], xf))
+		_stand_gear(sp, walls, xf)
 		dress(sp)
 		_header(sp)
-		_embers(sp)
+		_lanterns(sp)
 		stockpile_drawn = true
 		if ResourceLoader.exists(WORKS):
 			_build_works(root, walls, xf)
@@ -99,6 +117,48 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 				reserve_xform()))
 			reserve_drawn = true
 		kit.free()
+
+
+## The shed and its fixed gear, copied out of the depot kit into the Stockpile's frame.
+static func _stand_gear(sp: Node3D, walls: Array, xf: Transform3D) -> void:
+	var kit: Node3D = (load(STOCKPILE) as PackedScene).instantiate() as Node3D
+	take(kit, "Depot", sp)
+	for g in GEAR:
+		var n: Node3D = take(kit, str(g[0]), sp)
+		if n == null:
+			continue
+		n.transform = Transform3D(Basis(Vector3.UP, float(g[2])), g[1])
+		walls.append_array(_rect_walls(Vector2((g[1] as Vector3).x, (g[1] as Vector3).z), g[3], xf))
+	kit.free()
+
+
+## A copy of one named piece of a kit under `parent`, at its origin, dressed.
+static func take(kit: Node, piece: String, parent: Node3D) -> Node3D:
+	var src: Node3D = kit.find_child(piece, true, false) as Node3D
+	if src == null:
+		return null
+	var n: Node3D = src.duplicate() as Node3D
+	n.name = piece
+	n.transform = Transform3D.IDENTITY
+	parent.add_child(n)
+	dress(n)
+	return n
+
+
+static func _lanterns(sp: Node3D) -> void:
+	var kit: Node3D = (load(STOCKPILE) as PackedScene).instantiate() as Node3D
+	for i in LANTERNS.size():
+		var l: Node3D = take(kit, "Lantern", sp)
+		l.name = "Lantern%d" % i
+		l.position = LANTERNS[i]
+		var o := OmniLight3D.new()
+		o.light_color = Color(1.0, 0.80, 0.55)
+		o.light_energy = LAMP_ENERGY
+		o.omni_range = LAMP_RANGE
+		o.omni_attenuation = 0.8
+		o.position = Vector3(0.0, -0.62, 0.0)
+		l.add_child(o)
+	kit.free()
 
 
 const HEADER_FONT := "res://src/episode2/assets/weapons/armory/western_bookman.otf"
@@ -153,18 +213,18 @@ static func _piece(parent: Node3D, n: String, size: Vector3, at: Vector3, mat: M
 ## The kit's flat named materials get the town's own textures (no texture bytes in the kit): fort stone, timber; iron and gold keep
 ## their imported metal.
 static func dress(n: Node) -> void:
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 		var m := mi as MeshInstance3D
 		if m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
 			var src: Material = m.mesh.surface_get_material(i)
 			var nm: String = src.resource_name if src != null else ""
-			var mat: Material = null
+			var mat: Material = depot_mat(nm) if nm.begins_with("SD_") else null
 			if nm == "RS_Stone":
 				mat = Ep2GoldTown._tex_mat("tex_fortstone.jpg", Color(0.86, 0.82, 0.76), 0.35)
 			elif nm == "SP_Wood":
-				mat = Ep2GoldTown._tex_mat("", Color(0.78, 0.66, 0.52), 0.9, Ep2GoldTown.TIMBER_TEX)
+				mat = Ep2GoldTown._tex_mat("", Color(1.55, 1.30, 1.04), 0.9, Ep2GoldTown.TIMBER_TEX)
 			elif nm == "RS_Wood":
 				var board := StandardMaterial3D.new()                   # the placard: plain pale boards, so its word reads
 				board.albedo_color = Color(0.78, 0.66, 0.48)
@@ -176,9 +236,7 @@ static func dress(n: Node) -> void:
 				ink.roughness = 0.95
 				ink.cull_mode = BaseMaterial3D.CULL_DISABLED              # a flat painted word: seen from the front whatever its winding
 				mat = ink
-			elif nm.begins_with("tripo_") and src is StandardMaterial3D:
-				mat = shell_mat(src as StandardMaterial3D)
-			elif nm in ["SP_Gold", "Stockpile_Gold"]:
+			elif nm == "SP_Gold":
 				mat = gold()
 			elif nm == "SP_Dirt":
 				mat = heap_dirt()
@@ -186,27 +244,61 @@ static func dress(n: Node) -> void:
 				m.set_surface_override_material(i, mat)
 
 
-const SHELL_LIFT := Color(1.95, 1.8, 1.65)
-const SHELL_GRAIN := 0.4                 # timber grain repeats per metre
-static func shell_mat(src: StandardMaterial3D) -> StandardMaterial3D:
-	var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
-	m.albedo_color = src.albedo_color * SHELL_LIFT
-	m.roughness = 0.9
-	m.metallic = 0.0
-	if ResourceLoader.exists(Ep2GoldTown.PLANK_TEX):
-		m.detail_enabled = true
-		m.detail_albedo = load(Ep2GoldTown.PLANK_TEX)          # the works' own planks (SW_Planks)
-		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
-		m.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
-		m.uv2_triplanar = true
-		m.uv2_world_triplanar = true
-		m.uv2_scale = Vector3.ONE * SHELL_GRAIN
+const ROCK_TEX := "res://src/episode2/assets/town/tex_desert_rock.jpg"
+const BOUNCE := 0.16                     # the depot's front stands with its back to the sun: the lit sand's light on it, as a share of its own colour
+## SD_* name -> [texture ("" = plain), tint, texture repeats per metre, metallic, roughness]
+const DEPOT_MATS := {
+	"SD_Plank": ["res://src/episode2/assets/town/tex_siding.jpg", Color(1.12, 0.90, 0.66), 0.8, 0.0, 0.9],
+	"SD_Beam": [Ep2GoldTown.TIMBER_TEX, Color(1.75, 1.45, 1.15), 0.9, 0.0, 0.85],
+	"SD_Roof": ["res://src/episode2/assets/town/tex_roof.jpg", Color(1.0, 0.92, 0.84), 0.9, 0.2, 0.7],
+	"SD_Rock": [ROCK_TEX, Color(0.66, 0.58, 0.54), 1.6, 0.0, 0.95],
+	"SD_Iron": ["", Color(0.20, 0.18, 0.165), 1.0, 0.45, 0.55],
+	"SD_Steel": ["", Color(0.42, 0.41, 0.40), 1.0, 0.6, 0.42],
+	"SD_Brass": ["", Color(0.74, 0.52, 0.22), 1.0, 0.6, 0.38],
+	"SD_Canvas": ["", Color(0.74, 0.62, 0.44), 1.0, 0.0, 1.0],
+	"SD_Paper": ["", Color(0.93, 0.88, 0.74), 1.0, 0.0, 1.0],
+}
+static var _depot: Dictionary = {}
+
+
+static func depot_mat(nm: String) -> Material:
+	if nm == "SD_Gold" or nm == "SD_Vein":
+		return gold()
+	if _depot.has(nm):
+		return _depot[nm]
+	var m := StandardMaterial3D.new()
+	if DEPOT_MATS.has(nm):
+		var d: Array = DEPOT_MATS[nm]
+		m.albedo_color = d[1]
+		m.metallic = d[3]
+		m.roughness = d[4]
+		m.vertex_color_use_as_albedo = true
+		m.emission_enabled = true
+		m.emission = (d[1] as Color) if d[0] == "" else Color.BLACK
+		m.emission_energy_multiplier = BOUNCE
+		if d[0] != "" and ResourceLoader.exists(d[0]):
+			m.albedo_texture = load(d[0])
+			m.emission_texture = m.albedo_texture
+			m.emission = Color(1.0, 0.86, 0.68)
+			m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			m.uv1_scale = Vector3.ONE * float(d[2])
+	elif nm == "SD_Pane":                                            # oiled canvas over the roof lights: the sky's glow through it
+		m.albedo_color = Color(0.95, 0.88, 0.70)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.88, 0.64)
+		m.emission_energy_multiplier = 0.65
+	elif nm == "SD_Glass":
+		m.albedo_color = Color(1.0, 0.82, 0.5)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.70, 0.32)
+		m.emission_energy_multiplier = 1.8
+	_depot[nm] = m
 	return m
 
 
-## F5: the STOCKPILE header as the town's painted board (Ep2PaintedSign), over the shell's blurred baked one, a little proud of it.
-const HEADER_AT := Vector3(-0.3, 5.1, 0.05)
-const HEADER_W := 7.4
+## The STOCKPILE header: the town's painted board (Ep2PaintedSign) on the gable's tie beam.
+const HEADER_AT := Vector3(0.0, 4.72, 0.42)
+const HEADER_W := 6.4
 static func _header(sp: Node3D) -> void:
 	var b: Node3D = Ep2PaintedSign.board("STOCKPILE", HEADER_W)
 	if b != null:
@@ -240,33 +332,6 @@ static func gold() -> StandardMaterial3D:
 		_gold.emission = Color(0.55, 0.36, 0.06)
 		_gold.emission_energy_multiplier = 0.25          # a little of its own warmth in the depot's shade
 	return _gold
-
-
-## Embers in the fire pit: a glowing bed and a low flickering light (the fire tender keeps it going, stockpile_workers.gd).
-static func _embers(sp: Node3D) -> void:
-	var bed := MeshInstance3D.new()
-	bed.name = "Embers"
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.55
-	cm.bottom_radius = 0.6
-	cm.height = 0.08
-	cm.radial_segments = 10
-	bed.mesh = cm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.25, 0.08, 0.02)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.36, 0.08)
-	mat.emission_energy_multiplier = 1.6
-	bed.material_override = mat
-	bed.position = FIRE_PIT + Vector3(0.0, 0.12, 0.0)
-	sp.add_child(bed)
-	var glow := OmniLight3D.new()
-	glow.name = "FireGlow"
-	glow.light_color = Color(1.0, 0.55, 0.22)
-	glow.light_energy = 0.9
-	glow.omni_range = 5.0
-	glow.position = FIRE_PIT + Vector3(0.0, 0.6, 0.0)
-	sp.add_child(glow)
 
 
 ## The workings (C4): each piece copied out of the one works GLB, placed in the Stockpile's frame, dressed, and made solid.
@@ -324,7 +389,7 @@ static func dress_works(n: Node) -> void:
 			var mat: Material = null
 			match nm:
 				"SW_Planks":
-					mat = Ep2GoldTown._tex_mat("", Color(0.74, 0.64, 0.52), 0.85, Ep2GoldTown.PLANK_TEX)
+					mat = Ep2GoldTown._tex_mat("", Color(1.45, 1.22, 0.98), 0.85, Ep2GoldTown.PLANK_TEX)
 				"SW_Roof":
 					mat = Ep2GoldTown._tex_mat("tex_roof.jpg", Color(0.8, 0.77, 0.73), 0.4, "")
 					(mat as StandardMaterial3D).metallic = 0.35

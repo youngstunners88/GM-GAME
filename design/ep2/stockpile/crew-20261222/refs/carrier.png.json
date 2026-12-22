@@ -1,0 +1,11 @@
+{
+ "request_id": "d9797c7b-d9d7-40aa-a6d8-546d1ce19abe",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": "Photorealistic full-body character reference for a 3D game model. He stands perfectly upright in a strict T-pose: both arms straight out horizontally at shoulder height, palms facing down, empty open hands with separated fingers, legs straight and slightly apart, feet flat pointing forward. Exact front view, whole body head to boots in frame with margin, face fully visible and sharp with natural human features, eyes open. Plain light grey seamless background, soft even shadowless light. No tools, no props, no text, no logos. 1880s American West gold mine labourer, historically accurate hard-worn work clothes, dust and sweat. Ore sack carrier: tall strong Mexican man aged 28, short dark hair, moustache and stubble, smudged face, grimy grey wool undershirt with sleeves pushed up, thick leather shoulder pad strapped across his chest, mustard brown canvas overalls with one worn knee, thick leather belt, heavy mud-caked boots, old hard leather miner's cap.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/d9797c7b-d9d7-40aa-a6d8-546d1ce19abe_df417374.png"
+}

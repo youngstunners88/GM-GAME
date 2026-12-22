@@ -1,611 +1,1071 @@
 extends Node3D
-## Five members of the stockpile crew: one shovels, one works the scale, one
-## tends the fire, and two move ore. They keep the town's live collision circles
-## and the Reserve's one inspect. Their wardrobe and work clips are depot-only.
+## The Stockpile's crew, one line of work, each man waiting on the one before him: breaker (heap to block, sledge), loader (pieces to
+## barrow), hauler (barrow to scale), weighmaster (poise and book), carrier (box to strong bin and back).
+## Also the live collision circles, the stop on a shot, and the Reserve's one inspect.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
-const FOLK := preload("res://src/episode2/extras/folk_mpfb/mpfb_folk.gd")
-const MOTION := preload("res://src/episode2/extras/stockpile/stockpile_motion.gd")
+const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
+const ORE := preload("res://src/episode2/extras/stockpile/stockpile_ore.gd")
+const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
+const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
-const FLOW := preload("res://src/episode2/extras/stockpile/stockpile_ore_flow.gd")
-
-const BODY_R := 0.42
-const BARROW_R := 0.5
 const DANGER_HOLD := 7.0
-const PUSH_SPEED := 0.9                  # m/s on a straight, reduced at corners and stops
-const LEAD := 1.65                       # from his feet to the barrow's axle along the path: the grips just ahead of his hips
-const WHEEL_R := 0.22
-const LOAD_HOLD := 4.0
-const TIP_HOLD := 3.0
+const ASLEEP_AT := 120.0                 # m from Lil Blunt: nobody works out of sight
 const RESERVE_REACH := 1.9
 const RESERVE_LINE := "THE RESERVE. Stone and iron, sealed shut - what the town puts by is kept back here until it is needed."
 
-const LOOP_LOCAL: Array = [Vector2(-23.6, 4.2), Vector2(-16.0, 5.8), Vector2(-8.0, 5.8), Vector2(-4.4, 5.8), Vector2(-3.8, 7.0),
-	Vector2(-6.0, 8.4), Vector2(-16.0, 8.4), Vector2(-23.0, 6.6)]
-const LOAD_AT := 0
-const TIP_AT := 3
-## [id, height, station (local x, z), work point (local), clip, tool]
-const STATIONS: Array = [
-	["sp_shovel_a", 1.78, Vector2(-2.04, 4.53), Vector2(-2.48, 5.72), "DepotShovel", "shovel"],
-	["sp_weigher", 1.70, Vector2(-1.18, 4.60), Vector2(-1.26, 5.65), "DepotScale", "scale"],
-	["sp_fire", 1.68, Vector2(-7.2, 2.75), Vector2(-6.05, 3.97), "DepotFire", "poker"],
+## [id, body, height, local place (x, z), local yaw]
+const CREW := [
+	["breaker", CREW_DIR % "breaker", 1.86, Vector2(-5.95, 2.1), PI * 0.5],
+	["loader", PROSPECTOR, 1.74, Vector2(-3.25, 3.85), -PI * 0.75],
+	["hauler", CREW_DIR % "hauler", 1.78, Vector2(-4.0, 4.85), PI * 0.5],
+	["weighmaster", CREW_DIR % "weighmaster", 1.74, Vector2(2.6, 1.42), 0.0],
+	["carrier", CREW_DIR % "carrier", 1.83, Vector2(4.1, 2.95), -PI * 0.5],
 ]
-const BARROWS: Array = [["sp_barrow_a", 1.80, 0.0], ["sp_barrow_b", 1.76, 0.5]]      # [id, height, start phase along the loop]
-const INBOUND := Vector2(-2.48, 5.72)
-const CRATES: Array = [Vector2(4.95, 5.0), Vector2(2.35, 7.0)]
+const TRAY_STAND := Vector2(-2.95, 4.24)      # the loader's place beside the barrow
+const CHUNK_SPOTS := [Vector2(-3.92, 3.40), Vector2(-4.02, 3.72), Vector2(-3.68, 3.22), Vector2(-4.16, 3.36)]
+const BLOCK_TOP := 0.165
+const BOULDER_R := 0.19
+const HEAP_PICK := Vector2(-6.27, 2.0)
+const SWINGS := 5
+const SWING_TOP := 0.63                 # the Sledge clip's overhead pose, as a fraction of the clip
+
+## The barrow: out with the load, back a step, round and home.
+const OUT_PATH := [Vector2(-4.0, 4.85), Vector2(-2.9, 4.85), Vector2(-1.75, 4.25), Vector2(-0.95, 3.2), Vector2(-0.35, 2.66), Vector2(0.26, 2.6)]
+const HOME_PATH := [Vector2(-0.95, 2.72), Vector2(-0.95, 3.9), Vector2(-1.25, 5.3), Vector2(-2.2, 6.4), Vector2(-3.8, 6.85), Vector2(-5.5, 6.75), Vector2(-6.5, 6.0),
+	Vector2(-6.1, 5.1), Vector2(-5.1, 4.85), Vector2(-4.0, 4.85)]
+const LOADED_MPS := 0.62
+const EMPTY_MPS := 0.95
+const BACK_MPS := 0.42
+const LEAD := 1.65
+const WHEEL_R := 0.22
+const BARROW_R := 0.5
+const HAND_AHEAD := 0.30                 # the grips ahead of his feet
+const TRAY_SLOTS := [Vector3(-0.13, 0.31, -0.42), Vector3(0.13, 0.31, -0.47), Vector3(-0.13, 0.32, -0.70), Vector3(0.13, 0.32, -0.75)]
+const BOX_SLOTS := [Vector3(-0.11, 0.18, -0.17), Vector3(0.11, 0.18, -0.13), Vector3(-0.11, 0.18, 0.13), Vector3(0.11, 0.19, 0.17)]
+
+const GRIP_AT := Vector2(3.33, 2.6)      # the carrier's place at the scale
+const WAIT_AT := Vector2(4.1, 2.95)
+const BIN_AT := Vector2(4.6, -3.42)
+const CARRY_OUT := [Vector2(3.95, 2.3), Vector2(4.5, 1.2), Vector2(4.6, -0.6), Vector2(4.6, -3.42)]
+const CARRY_BACK := [Vector2(4.6, -0.6), Vector2(4.5, 1.2), Vector2(4.0, 2.4), Vector2(3.33, 2.6)]
+const CARRY_MPS := 0.60
+const BOX_HOME := Vector3(2.80, 0.13, 2.6)
+const BEAM_AT := Vector3(-0.24, 1.21, -0.66)     # the beam's bearing, in the scale's frame
+const POISE_FROM := 0.02                 # where the poise balances the bare plate, along the beam
+const POISE_STEP := 0.058                # ...and how much further for the box, and for each piece
+const BOX_WEIGHT := 2.0
+
+const DUST := Color(0.72, 0.60, 0.45, 0.55)
+const SOUNDS := {
+	"strike": ["res://src/episode2/extras/audio/river/rock_hit.ogg", "res://src/episode2/extras/audio/town/miners_hammer_1.ogg", "res://src/episode2/extras/audio/town/miners_hammer_3.ogg"],
+	"split": ["res://src/episode2/extras/audio/river/rock_break.ogg"],
+	"drop": ["res://src/episode2/extras/audio/town/body_thud.ogg"],
+	"tip": ["res://src/episode2/extras/audio/river/rock_break.ogg"],
+}
+const SOUND_DB := {"strike": -9.0, "split": -9.0, "drop": -14.0, "tip": -13.0}
+
 
 class Worker:
-	var folk: Ep2TownFolk
 	var id: String = ""
-	var clip: String = "Idle"
-	var work: Vector3 = Vector3.ZERO
-	var tool: Node3D = null
-	var stowed: Transform3D = Transform3D.IDENTITY
-	var job_frame: Transform3D = Transform3D.IDENTITY
-	var work_weight: float = 0.0
-	var phase: float = 0.0
-	var shift: bool = false
-	var beat: int = 0
-	var pace: float = 0.0
-	var grip_side: Dictionary = {}
-	var support: float = 1.28
-	var circle: Array = []                       # the live [Vector2, r] entry in the town's props list
+	var folk: Node3D = null              # his crew_man
+	var home: Vector3 = Vector3.ZERO
+	var home_yaw: float = 0.0
+	var state: String = "wait"
+	var t: float = 0.0                   # seconds in this state
+	var n: int = 0
+	var leg: int = 0
+	var circle: Array = []
 	var alert_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
-	var skel: Skeleton3D = null
-	var hand_l: int = -1
-	var hand_r: int = -1
-	# a barrow pusher
-	var barrow: Node3D = null
-	var wheel: Node3D = null
-	var load_node: Node3D = null
-	var grips: Array = []
-	var ik: Dictionary = {}
-	var s: float = 0.0
-	var hold: float = 0.0
-	var loaded: bool = false
-	var unloading: bool = false
-	var lift: float = 0.0
-	var spin: float = 0.0
-	var barrow_circle: Array = []
-	var axle: Vector3 = Vector3.ZERO             # where the wheel stands (kept while the barrow rests on its legs)
-	var grip_mid: Vector3 = Vector3.ZERO         # the grips' midpoint in the barrow's frame, standing on its legs
-	var shoulder_h: float = 1.4                  # his shoulder joint above his feet, and his arm's reach (from his own rest pose)
-	var reach: float = 0.55
+	var from: Vector3 = Vector3.ZERO     # where he picked the thing in his hands up
 
-var flow: Node3D
-var receiving: Node3D
-var blade_pocket: Node3D
-var pan_pocket: Node3D
-var storage: Node3D
-var feed_pos: Vector3
-var weigh_pos: Vector3
-var crate_pos: Vector3
-var scale_beam: Node3D
+
 var workers: Array = []
-var circles: Array = []                          # every live circle this node owns (all also in the town's props list)
-var _loop: PackedVector3Array = PackedVector3Array()
-var _cum: PackedFloat32Array = PackedFloat32Array()
-var _loop_len: float = 0.0
+var by_id: Dictionary = {}
+var circles: Array = []                  # every live circle this node owns (all also in the town's props list)
+var ore: Node3D = null
+var barrow: Node3D = null
+var box: Node3D = null
+var beam: Node3D = null
+var poise: Node3D = null
+var sledge: Node3D = null
+var boulder: Node3D = null
+var next_boulder: Node3D = null
+var lift: float = 0.0                    # the barrow's shafts off their legs (radians)
+var barrow_circle: Array = []
+var weighed: bool = false
+var tilt: float = 0.0                    # the beam's angle now
+var inspected: int = 0
+var last_shout: String = ""
+var _tilt_v: float = 0.0
+var _poise_x: float = POISE_FROM
+var _box_on: bool = true
+var _wheel: Node3D = null
+var _bin: Node3D = null
+var _grips: Dictionary = {}
+var _grip_mid := Vector3.ZERO
+var _axle := Vector3.INF
+var _spin: float = 0.0
+var _ahead: float = HAND_AHEAD             # the grips ahead of his feet now
+var _out := Curve3D.new()
+var _back := Curve3D.new()
+var _s: float = 0.0
+var _swing: Array = []                   # [hands' low point, hands' high point] in his frame, along the Sledge clip
+var _swing_hit: float = 0.9
+var _sledge_rest := Transform3D.IDENTITY
+var _sledge_held: float = 0.0
+var _shake: float = 0.0
 var _town: Node = null
 var _prompt_shown: bool = false
-var inspected: int = 0
+var _shouted: Dictionary = {}
+var _voice: Dictionary = {}
+var _dust: CPUParticles3D = null
+var _chips: CPUParticles3D = null
+var _rng := RandomNumberGenerator.new()
 
 
-## Build the workers into this node (already in the tree). `props` is the town's collision list; `town` the chamber (player position,
-## HUD, player control) or null in a test. Returns how many workers stand.
+## Build the crew into this node (already in the tree). `props` is the town's collision list; `town` the chamber (player position, HUD,
+## player control) or null in a test. Returns how many men stand.
 func build(props: Array, town: Node = null) -> int:
 	_town = town
-	for c in get_children():
-		c.queue_free()
-	workers.clear()
-	circles.clear()
+	_rng.seed = 1222
 	if not SITE.stockpile_drawn:
 		return 0
-	_build_loop()
-	var kit: Node3D = (load(SITE.KIT) as PackedScene).instantiate() as Node3D if ResourceLoader.exists(SITE.KIT) else null
-	_build_ore_stations(props)
-	for c in CRATES:
-		var cr: Node3D = Ep2GoldTown._glb(self, Ep2GoldTown.CRATE, _w(c), float(c.x), 1.0)
-		if cr != null:
-			props.append([_xz(_w(c)), 0.5])
-	props.append([_xz(_w(Vector2(SITE.FIRE_PIT.x, SITE.FIRE_PIT.z))), 1.05])      # the pit ring is too low to be in the model's blockers
-	for row in STATIONS:
-		var w := _make(str(row[0]), float(row[1]), _w(row[2]), props)
-		if w == null:
+	for row in CREW:
+		var m: Node3D = MAN.new()
+		add_child(m)
+		if not m.setup(str(row[0]), str(row[1]), float(row[2]), SITE.ground):
+			m.queue_free()
 			continue
-		w.work = _w(row[3])
-		w.folk.face_point(w.work)
-		w.folk.rotation.y = w.folk.facing
-		w.clip = str(row[4])
-		MOTION.install(w.folk, w.clip)
-		w.folk.hold_clip(w.clip)
-		w.phase = .24 if w.clip == "DepotFire" else 0.0
-		w.folk.anim_player().seek(w.phase * float(MOTION.CLIPS[w.clip]), true)
-		w.job_frame = Transform3D(Basis(Vector3.UP, w.folk.facing), w.folk.position)
-		w.ik = _working_arms(w.folk)
-		if str(row[5]) == "shovel" and kit != null:
-			w.tool = _copy(kit, "Shovel")
-		elif str(row[5]) == "poker":
-			w.tool = _poker()
-		elif str(row[5]) == "scale":
-			w.tool = _assay_pan()
-		if w.tool != null:
-			add_child(w.tool)
-			w.stowed = _tool_pose(w.job_frame * Vector3(-.38, .02, .40), (w.job_frame.basis * Vector3(.16, 1, -.08)).normalized(), w.job_frame.basis.x)
-			if w.clip == "DepotScale":
-				w.stowed = Transform3D(w.job_frame.basis, feed_pos)
-				pan_pocket = flow.make_pocket("PanPocket", w.tool, Vector3(0., .018, 0.))
-			elif w.clip == "DepotShovel":
-				blade_pocket = flow.make_pocket("BladePocket", w.tool, Vector3(0., .16, .046))
-			w.tool.global_transform = w.stowed
-
-	for row in BARROWS:
-		var start: float = float(row[2]) * _loop_len
-		var w := _make(str(row[0]), float(row[1]), _at(start), props)
-		if w == null:
-			continue
-		w.s = start
-		w.loaded = start < _tip_s()
-		if kit != null:
-			w.barrow = _copy(kit, "Wheelbarrow")
-		if w.barrow != null:
-			add_child(w.barrow)
-			w.wheel = w.barrow.find_child("Wheel", true, false) as Node3D
-			var rubble: Node3D = w.barrow.find_child("Load", true, false) as Node3D
-			if rubble != null:
-				rubble.hide()
-			w.load_node = flow.make_pocket("CartPocket", w.barrow, Vector3(0., .15, -.57))
-			if w.loaded:
-				flow.load_cart(w.load_node)
-			for g in ["Grip_L", "Grip_R"]:
-				w.grips.append(w.barrow.find_child(g, true, false))
-			w.ik = _working_arms(w.folk)
-			if w.grips.size() == 2 and w.grips[0] != null and w.grips[1] != null:
-				w.grip_mid = ((w.grips[0] as Node3D).position + (w.grips[1] as Node3D).position) * 0.5
-			_measure_arm(w)
-			w.barrow_circle = [Vector2.ZERO, BARROW_R]
-			props.append(w.barrow_circle)
-			circles.append(w.barrow_circle)
-		Ep2GroundedWalk.install(w.folk)
-		MOTION.install(w.folk, "")
-		w.folk.face_point(_at(start + LEAD))
-		w.folk.rotation.y = w.folk.facing
-		w.folk.hold_clip("DepotRest")
-		_place_barrow(w, true)
-		w.grip_side = _grips_by_side(w)
-	if kit != null:
-		kit.free()
+		_light(m)
+		var w := Worker.new()
+		w.id = str(row[0])
+		w.folk = m
+		w.home = _w(row[3])
+		w.home_yaw = SITE.YAW + float(row[4])
+		m.stand_at(w.home, w.home_yaw)
+		w.circle = m.circle
+		m.step(0.0)
+		props.append(w.circle)
+		circles.append(w.circle)
+		workers.append(w)
+		by_id[w.id] = w
+	if by_id.size() < CREW.size():
+		return workers.size()
+	ore = ORE.new()
+	ore.name = "Ore"
+	add_child(ore)
+	ore.setup()
+	_build_gear(props)
+	_build_paths()
+	_measure_swing()
+	_build_fx()
+	_place_barrow(true)
+	for i in ORE.PER_BOULDER:
+		ore.seed_in(box, Transform3D(Basis(Vector3.UP, i * 1.9), BOX_SLOTS[i]), "box")
+	for i in 2:
+		ore.seed_in(barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow")
+	_poise_x = _balance() - 0.09
 	return workers.size()
 
 
-func _make(id: String, h: float, at: Vector3, props: Array) -> Worker:
-	var f: Ep2TownFolk = FOLK.make(self, id, h, Ep2GoldTown.ground_y)
-	if f == null:
-		return null
-	f.clip_blend = 0.46
-	f.max_turn_deg_s = 165.0
-	f.procedural_bob = false
-	f.place(at)
-	var w := Worker.new()
-	w.id = id
-	w.folk = f
-	w.skel = FOLK.skeleton(f)
-	w.hand_l = FOLK.bone(f, "LeftHand")
-	w.hand_r = FOLK.bone(f, "RightHand")
-	w.circle = [_xz(at), BODY_R]
-	props.append(w.circle)
-	circles.append(w.circle)
-	workers.append(w)
-	return w
+func _build_gear(props: Array) -> void:
+	var kit: Node3D = (load(SITE.STOCKPILE) as PackedScene).instantiate() as Node3D
+	var scale_n := Node3D.new()
+	scale_n.name = "ScaleHead"
+	add_child(scale_n)
+	scale_n.transform = SITE.xform() * Transform3D(Basis.IDENTITY, SITE.SCALE)
+	beam = SITE.take(kit, "ScaleBeam", scale_n)
+	beam.position = BEAM_AT
+	poise = SITE.take(kit, "ScalePoise", beam)
+	box = SITE.take(kit, "GoldBox", self)
+	box.global_transform = _box_home()
+	sledge = SITE.take(kit, "Sledge", self)
+	boulder = SITE.take(kit, "Boulder", self)
+	next_boulder = SITE.take(kit, "Boulder", self)
+	boulder.visible = false
+	next_boulder.global_position = _heap_pick()
+	kit.free()
+	var yard: Node3D = (load(SITE.KIT) as PackedScene).instantiate() as Node3D
+	barrow = SITE.take(yard, "Wheelbarrow", self)
+	yard.free()
+	_wheel = barrow.find_child("Wheel", true, false) as Node3D
+	var rubble: Node3D = barrow.find_child("Load", true, false) as Node3D
+	if rubble != null:
+		rubble.hide()
+	var a: Node3D = barrow.find_child("Grip_L", true, false) as Node3D
+	var b: Node3D = barrow.find_child("Grip_R", true, false) as Node3D
+	_grip_mid = (a.position + b.position) * 0.5
+	_grips = {"Left": a, "Right": b} if a.position.x > b.position.x else {"Left": b, "Right": a}      # his left is the barrow's +x
+	barrow_circle = [Vector2.ZERO, BARROW_R]
+	props.append(barrow_circle)
+	circles.append(barrow_circle)
 
 
-var _shouted: Dictionary = {}
-var last_shout: String = ""
-## A shot or a fight near the depot: everyone stops, sets down what he carries and looks toward it, then goes back to work.
-func notify_danger(where: Vector3, radius: float = 40.0) -> void:
-	for w in workers:
-		if Vector2(w.folk.position.x - where.x, w.folk.position.z - where.z).length() > radius:
-			continue
-		w.alert_t = DANGER_HOLD
-		w.danger = where
-	last_shout = Ep2TownPeople.shout_from(workers.map(func(w) -> Node3D: return w.folk), where, "shot", _shouted)   # P3-E
+func _build_paths() -> void:
+	for pair in [[_out, OUT_PATH], [_back, HOME_PATH]]:
+		var c: Curve3D = pair[0]
+		var pts: Array = pair[1]
+		c.bake_interval = 0.05
+		for i in pts.size():
+			var tan: Vector3 = (_w(pts[mini(i + 1, pts.size() - 1)]) - _w(pts[maxi(i - 1, 0)])) / 6.0
+			c.add_point(_w(pts[i]), -tan, tan)
+
+
+## The sledge goes where the clip's own hands take it: both palms sampled along the swing, in the breaker's frame. The blow lands at the
+## first moment on the way down that the head is as low as the boulder's crown, and he stands so that it lands there.
+func _measure_swing() -> void:
+	var w: Worker = by_id["breaker"]
+	var m = w.folk
+	var len: float = m.ap.get_animation("Sledge").length
+	m.play("Sledge", 1.0, 0.0)
+	for i in 61:
+		m.ap.seek(len * i / 60.0 * 0.999, true)
+		m.skel.force_update_all_bone_transforms()
+		var inv: Transform3D = m.global_transform.affine_inverse()
+		_swing.append([inv * m.hand("Left"), inv * m.hand("Right")])
+	for i in range(38, 61):
+		if _sledge_at(i / 60.0).origin.y + _sledge_at(i / 60.0).basis.y.y * 0.93 <= BLOCK_TOP + BOULDER_R * 1.75:
+			_swing_hit = i / 60.0
+			break
+	var pose: Transform3D = _sledge_at(_swing_hit)
+	var head: Vector3 = pose * Vector3(0.0, 0.93, 0.0)
+	var face := Basis(Vector3.UP, w.home_yaw)
+	w.home = _w(Vector2(SITE.BLOCK.x, SITE.BLOCK.z)) - face * Vector3(head.x, 0.0, head.z)
+	m.stand_at(w.home, w.home_yaw)
+	m.play("Observe", 1.0, 0.0)
+	m.ap.advance(0.0)
+	var foot: Vector3 = w.home + face * Vector3(-0.38, 0.0, 0.24)
+	var up: Vector3 = Vector3(0.0, 1.0, 0.0).rotated(face.x, 0.22)
+	_sledge_rest = _upright(foot + up * 0.98, -up, face.x)              # it stands on its head beside him, the butt by his hand
+	sledge.global_transform = _sledge_rest
+
+
+## The sledge in his frame at fraction `k` of the swing: butt at the origin, shaft along +y.
+func _sledge_at(k: float) -> Transform3D:
+	var f: float = clampf(k, 0.0, 1.0) * (_swing.size() - 1)
+	var i: int = mini(int(f), _swing.size() - 2)
+	var l: Vector3 = (_swing[i][0] as Vector3).lerp(_swing[i + 1][0], f - i)
+	var r: Vector3 = (_swing[i][1] as Vector3).lerp(_swing[i + 1][1], f - i)
+	var up: Vector3 = (r - l).normalized()
+	return _upright(l - up * 0.08, up, Vector3.UP.cross(up) if absf(up.y) < 0.98 else Vector3.RIGHT)
 
 
 func _process(delta: float) -> void:
-	for w in workers:
-		if not is_instance_valid(w.folk):
-			continue
-		if w.barrow != null:
-			_step_barrow(w, delta)
-		else:
-			_step_station(w, delta)
-		w.circle[0] = Vector2(w.folk.position.x, w.folk.position.z)
-	if flow != null:
-		flow.step(delta)
 	_step_reserve()
-
-
-## Pushing: progress along the loop unless someone (Lil Blunt, another worker or barrow) stands in the way of the wheel; dwell at the
-## ore pile (loaded) and in the yard (tipped). On alert he stops where he is, sets the barrow down, lets go and looks.
-func _step_barrow(w: Worker, delta: float) -> void:
-	var available: bool = w.alert_t <= 0.0 and w.hold <= 0.0
-	var before: float = w.s
-	var next_stop: float = minf(fposmod(_load_s() - w.s, _loop_len), fposmod(_tip_s() - w.s, _loop_len))
-	if next_stop < .001:
-		next_stop = _tip_s() if w.s < .001 else _loop_len - _tip_s()
-	if w.alert_t > 0.0:
-		w.alert_t -= delta
-		# Lower the handles before looking away from the cart.
-		if w.lift < .29:
-			w.folk.face_point(w.danger)
-	elif w.hold > 0.0:
-		# Rest the shafts on their legs if the tray is backed up. Resume the
-		# same load when the shoveler clears a pocket, rather than dumping twice.
-		var backed_up: bool = w.unloading and w.loaded and not flow.can_receive()
-		if not backed_up:
-			w.hold = maxf(0.0, w.hold - delta)
-		if w.unloading and w.loaded and w.hold < TIP_HOLD - .71:
-			var lip: Transform3D = w.barrow.global_transform * Transform3D(Basis.IDENTITY, Vector3(0., .32, .035))
-			if flow.cart_to_tray(w.load_node, lip, receiving):
-				w.loaded = false
-			else:
-				w.hold = TIP_HOLD - .71
-		elif not w.unloading and not w.loaded and w.hold < LOAD_HOLD * .55:
-			flow.load_cart(w.load_node)
-			w.loaded = true
-	else:
-		# Approach the receiving tray straight. Only look through the bend once
-		# the cart has emptied and pulled away.
-		var look: float = minf(LEAD, maxf(.03, _tip_s() - w.s)) if w.s < _tip_s() - .001 else LEAD
-		w.folk.face_point(_at(w.s + look))
-	var heading_error: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
-	var blocked: bool = _blocked(w, _at(w.s + LEAD + .9))
-	var goal: float = 0.0
-	if available and not blocked and w.lift >= _lift_for(w) * .88:
-		goal = minf(PUSH_SPEED, maxf(.19, sqrt(2.0 * 1.45 * next_stop))) * maxf(.28, cos(heading_error))
-	w.pace = move_toward(w.pace, goal, delta * (1.05 if goal > w.pace else 1.75))
-	if not available or blocked:
-		w.pace = 0.0
-	var advance: float = minf(w.pace * delta, next_stop)
-	w.s = fposmod(w.s + advance, _loop_len)
-	if advance > 0.0 and next_stop - advance < .0001:
-		var loading: bool = _crossed(before, before + advance + .0001, _load_s())
-		w.hold = LOAD_HOLD if loading else TIP_HOLD
-		w.unloading = not loading
-		w.pace = 0.0
-	w.spin -= advance / WHEEL_R
-	var holding: bool = w.alert_t <= 0.0 and w.hold <= 0.0
-	var desired_lift: float = _lift_for(w)
-	var want_lift: float = desired_lift if holding else 0.0
-	if w.alert_t <= 0.0 and w.unloading and w.hold > 0.0 and (not w.loaded or flow.can_receive()):
-		var elapsed: float = TIP_HOLD - w.hold
-		var tip: float = smoothstep(0., .64, elapsed) * (1.0 - smoothstep(.79, 1.60, elapsed))
-		want_lift = desired_lift * (1.0 - smoothstep(.88, 1.82, elapsed)) + tip * .19
-	w.lift = move_toward(w.lift, want_lift, delta * .56)
-	var at: Vector3 = _at(w.s)
-	w.folk.position.x = at.x
-	w.folk.position.z = at.z
-	w.folk.hold_clip(w.folk.walk_clip if advance > 0.0001 else "DepotRest")
-	w.folk.step(delta)
-	if advance > .0001:
-		w.folk.anim_player().speed_scale = advance / (delta * maxf(.01, w.folk.walk_clip_speed))
-	_place_barrow(w, advance > .0001 or (holding and heading_error < .11 and w.lift >= desired_lift * .99))
-	var grip_weight: float = smoothstep(0.03, 0.79, w.lift / maxf(desired_lift, .05))
-	for side in w.ik:
-		var g: Node3D = w.grip_side.get(side)
-		if g != null:
-			_reach(w.ik[side], g.global_position, grip_weight)
-	w.barrow_circle[0] = _xz(w.barrow.position)
-
-
-## THE BARROW FOLLOWS HIS HANDS: its grips go where his arms naturally hold them (a little ahead of him, arms angled down), the wheel
-## stays on the ground, so the lift angle and the axle's place follow from that. Set down, it rests on its legs where it stopped.
-func _place_barrow(w: Worker, follow: bool) -> void:
-	if w.barrow == null:
+	if ore == null:
 		return
-	var dir: Vector3 = w.folk.global_basis.z if follow or w.axle == Vector3.ZERO else w.barrow.global_basis.z
-	dir.y = 0.0
-	dir = dir.normalized()
-	if follow or w.axle == Vector3.ZERO:
-		var hold_at: Vector3 = w.folk.global_position + dir * (w.reach * .51)
-		var back: float = w.grip_mid.y * sin(w.lift) + w.grip_mid.z * cos(w.lift)
-		w.axle = hold_at - dir * back
-
-	var yaw: float = atan2(dir.x, dir.z)
-	var y: float = Ep2GoldTown.ground_y(w.axle) + WHEEL_R
-	w.barrow.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, w.lift), Vector3(w.axle.x, y, w.axle.z))
-	if w.wheel != null:
-		w.wheel.rotation.x = w.spin
-	if w.load_node != null:
-		w.load_node.visible = w.loaded
+	if _town != null and "_player_pos" in _town and (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) > ASLEEP_AT:
+		return
+	var left: float = minf(delta, 0.25)
+	while left > 0.0:                                              # a slow frame is walked through in short steps
+		var dt: float = minf(left, 0.05)
+		tick(dt)
+		left -= dt
 
 
-func _grips_by_side(w: Worker) -> Dictionary:
-	if w.grips.size() != 2 or w.grips[0] == null or w.grips[1] == null:
-		return {}
-	var a: Node3D = w.grips[0]
-	var b: Node3D = w.grips[1]
-	var across: Vector3 = FOLK.across(w.folk)
-	if (a.global_position - b.global_position).dot(across) >= 0.0:
-		return {"Left": a, "Right": b}
-	return {"Left": b, "Right": a}
+func tick(delta: float) -> void:
+	for w: Worker in workers:
+		w.t += delta
+		if w.alert_t > 0.0:
+			_step_alert(w, delta)
+		else:
+			call("_" + w.id, w, w.folk, delta)
+		w.folk.step(delta)
+	_step_scale(delta)
+	_step_barrow_rest(delta)
+	_hold_things()
+	ore.step(delta)
 
 
-## The lift angle that puts the grips at his hands' natural height (shoulder less 0.78 of his reach), wheel on the ground.
-func _lift_for(w: Worker) -> float:
-	var want: float = w.shoulder_h - w.reach * 0.78 - WHEEL_R
+func _go(w: Worker, state: String) -> void:
+	w.state = state
+	w.t = 0.0
+	w.leg = 0
+
+
+# ---------------------------------------------------------------- the breaker
+func _breaker(w: Worker, m, delta: float) -> void:
+	match w.state:
+		"wait":                                                       # leaning on his sledge until the ground is clear for more
+			m.turn_to(w.home_yaw, delta)
+			m.play("Observe")
+			m.reach("Left", _sledge_rest.origin, 0.0)
+			m.reach("Right", _sledge_rest.origin, 1.0 if w.t > 0.4 else 0.0)
+			if w.t > 1.2 and ore.at_stage("floor").size() + ore.at_stage("hands").size() <= 2 and ore.still("floor"):
+				m.release()
+				_go(w, "to_heap")
+		"to_heap":
+			m.stride(0.0)
+			if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.04:
+				_go(w, "lift")
+		"lift":
+			var k: float = _dip(w.t, 1.1, 0.35, 1.5)
+			m.scrub("Stoop", k)
+			var at: Vector3 = _heap_pick() if w.t < 1.3 else _carry(m, k, _heap_pick())
+			_grip_round(m, at, BOULDER_R * 0.92, 1.0 if w.t >= 1.1 else smoothstep(0.2, 0.7, k))
+			if w.t >= 1.3:
+				boulder.visible = true
+				next_boulder.visible = false
+				boulder.global_position = at
+			if w.t > 2.95:
+				_go(w, "to_block")
+		"to_block":
+			m.stride(0.0)
+			boulder.global_position = _carry(m, 0.0, Vector3.ZERO)
+			_grip_round(m, boulder.global_position, BOULDER_R * 0.92)
+			if m.turn_to(w.home_yaw, delta) < 0.03:
+				_go(w, "set")
+		"set":                                                        # he walks it up to the block, lowers it on, and steps back to his mark
+			var near: Vector3 = _block_top() - (Basis(Vector3.UP, w.home_yaw) * Vector3(0.0, 0.0, 0.53))
+			if w.leg == 0:
+				boulder.global_position = _carry(m, 0.0, Vector3.ZERO)
+				_grip_round(m, boulder.global_position, BOULDER_R * 0.92)
+				if _shuffle(m, near, w.home_yaw, 0.6, delta):
+					w.leg = 1
+					w.t = 0.0
+			elif w.leg == 1:
+				var k: float = _dip(w.t, 1.0, 0.25, 0.9)
+				m.scrub("Stoop", k)
+				boulder.global_position = _carry(m, k, _block_top()) if w.t < 1.05 else _block_top()
+				if w.t < 1.15:
+					_grip_round(m, boulder.global_position, BOULDER_R * 0.92)
+				else:
+					m.release()
+				if w.t > 2.1:
+					w.leg = 2
+			elif _shuffle(m, w.home, w.home_yaw, -0.6, delta):
+				w.n = 0
+				_go(w, "take")
+		"take":                                                       # both hands to the sledge
+			var h: float = smoothstep(0.5, 1.7, w.t)
+			_sledge_held = h
+			m.scrub("Sledge", lerpf(_swing_hit, SWING_TOP, smoothstep(0.6, 1.9, w.t)), 0.6)
+			_grip_sledge(m, SWING_TOP if h >= 1.0 else m._scrub)
+			if w.t > 2.0:
+				_go(w, "swing")
+		"swing":                                                      # up slow, a held breath at the top, down hard, and the shock of it
+			var k: float = 0.0
+			if w.t < 0.14:
+				k = SWING_TOP
+			elif w.t < 0.74:
+				k = lerpf(SWING_TOP, _swing_hit, pow((w.t - 0.14) / 0.60, 1.4))
+			elif w.t < 1.05:
+				k = _swing_hit - 0.02 * sin((w.t - 0.74) / 0.31 * PI)
+			else:
+				k = lerpf(_swing_hit, SWING_TOP, smoothstep(1.05, 2.2, w.t))
+			m.scrub("Sledge", k)
+			_grip_sledge(m, k)
+			if w.leg == 0 and w.t >= 0.74:
+				w.leg = 1
+				w.n += 1
+				_blow(w)
+			if w.t >= 2.2 and w.n < SWINGS:
+				_go(w, "swing")
+			elif w.t >= 1.05 and w.n >= SWINGS:
+				_go(w, "stow")
+		"stow":
+			_sledge_held = 1.0 - smoothstep(0.1, 1.2, w.t)
+			m.scrub("Sledge", _swing_hit)
+			_grip_sledge(m, _swing_hit)
+			if w.t > 1.3:
+				m.release()
+				m.play("Rest" if w.t > 1.6 else "Observe")
+			if w.t > 4.0:
+				_go(w, "wait")
+
+
+func _blow(w: Worker) -> void:
+	var at: Vector3 = _block_top() + Vector3.UP * BOULDER_R
+	_shake = 1.0
+	_puff(_chips, at)
+	if w.n < SWINGS:
+		_sound("strike", at)
+		return
+	_puff(_dust, at)
+	_sound("split", at)
+	boulder.visible = false
+	var spots: Array = []
+	var lying: Array = ore.at_stage("floor").map(func(o) -> Vector2: return _xz(o.node.global_position))
+	for s in CHUNK_SPOTS:
+		var p: Vector3 = _w(s)
+		for q in lying:
+			if (q as Vector2).distance_to(_xz(p)) < 0.16:
+				p += _w_dir(Vector3(-0.20, 0.0, -0.10))
+		p.y = SITE.ground(p)
+		spots.append(p)
+	ore.split(_block_top(), spots)
+
+
+## His palms on the sledge as it lies between its resting place and the swing (`_sledge_held` 0..1).
+func _grip_sledge(m, k: float) -> void:
+	var held: Transform3D = m.global_transform * _sledge_at(k)
+	sledge.global_transform = _sledge_rest.interpolate_with(held, _sledge_held)
+	var up: Vector3 = sledge.global_basis.y
+	var r: float = clampf((m.global_transform * _hand_at(k, 1) - held.origin).dot(held.basis.y), 0.24, 0.66)
+	m.reach("Left", sledge.global_position + up * 0.08)
+	m.reach("Right", sledge.global_position + up * lerpf(0.22, r, _sledge_held), smoothstep(0.6, 1.0, _sledge_held))
+
+
+func _hand_at(k: float, side: int) -> Vector3:
+	return _swing[clampi(roundi(k * (_swing.size() - 1)), 0, _swing.size() - 1)][side]
+
+
+# ---------------------------------------------------------------- the loader
+func _loader(w: Worker, m, delta: float) -> void:
+	var tray: Vector3 = barrow.global_transform * Vector3(0.10, 0.46, -0.58)
+	var held: Array = ore.at_stage("hands")
+	match w.state:
+		"wait":
+			m.release()
+			if not m.walk_to(w.home, 0.8, delta):
+				return
+			m.turn_to(m.yaw_to(_block_top()), delta)
+			m.play("Observe")
+			if w.t > 0.5 and _barrow_waiting() and ore.at_stage("barrow").size() < ORE.PER_BOULDER and not ore.at_stage("floor").is_empty() and ore.still("floor"):
+				_go(w, "face")
+		"face":                                                       # over to the nearest piece, toes just short of it
+			var at: Vector3 = _nearest_piece(m).node.global_position
+			var off := Vector3(m.position.x - at.x, 0.0, m.position.z - at.z)
+			var there: bool = off.length() < 0.50 or m.walk_to(at + off.normalized() * 0.44, 0.85, delta)
+			if there:
+				m.stride(0.0)
+				if m.turn_to(m.yaw_to(at), delta) < 0.05:
+					_go(w, "pick")
+		"pick":
+			var k: float = _dip(w.t, 0.95, 0.25, 1.15)
+			m.scrub("Stoop", k)
+			if held.is_empty():
+				var p = _nearest_piece(m)
+				_grip_round(m, p.node.global_position, 0.11, smoothstep(0.2, 0.7, k))
+				if w.t > 1.15:
+					w.from = p.node.global_position
+					ore.pass_to(p, m, Transform3D(p.node.global_basis.orthonormalized(), m.to_local(p.node.global_position)), "hands", 0.02, 0.0)
+			else:
+				held[0].slot.origin = m.to_local(_carry(m, k, w.from))
+				_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
+			if w.t > 2.35:
+				_go(w, "turn")
+		"turn":                                                       # to the barrow's side with it
+			held[0].slot.origin = m.to_local(_carry(m, 0.0, Vector3.ZERO))
+			if m.walk_to(_w(TRAY_STAND), 0.7, delta):
+				m.stride(0.0)
+				if m.turn_to(m.yaw_to(tray), delta) < 0.05:
+					_go(w, "drop")
+			_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
+		"drop":                                                       # out over the tray, and let go
+			var k: float = _dip(w.t, 0.55, 0.15, 0.7)
+			m.scrub("Stoop", k * 0.62)
+			if not held.is_empty():
+				held[0].slot.origin = m.to_local(_carry(m, k, tray))
+				_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
+				if w.t > 0.62:
+					var i: int = ore.at_stage("barrow").size()
+					ore.pass_to(held[0], barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow", 0.22, 0.02)
+					_sound("drop", tray)
+			else:
+				m.release()
+			if w.t > 1.3:
+				_go(w, "wait" if ore.at_stage("barrow").size() >= ORE.PER_BOULDER or ore.at_stage("floor").is_empty() else "face")
+
+
+func _nearest_piece(m) -> Object:
+	var best: Object = null
+	for p in ore.at_stage("floor"):
+		if best == null or m.position.distance_to(p.node.global_position) < m.position.distance_to(best.node.global_position) - 0.02:
+			best = p
+	return best
+
+
+func _barrow_waiting() -> bool:
+	return (by_id["hauler"] as Worker).state == "park" and lift < 0.02
+
+
+# ---------------------------------------------------------------- the hauler
+func _hauler(w: Worker, m, delta: float) -> void:
+	var up: float = _lift_for(m)
+	match w.state:
+		"wait":
+			_go(w, "park")
+		"park":                                                       # the barrow on its legs; he gets his wind back
+			m.release()
+			m.turn_to(w.home_yaw, delta)
+			m.play("Rest" if w.t > 0.6 else "Observe")
+			if ore.at_stage("barrow").size() >= ORE.PER_BOULDER and ore.still("barrow") and _box_empty() and (by_id["loader"] as Worker).state == "wait" and (by_id["loader"] as Worker).t > 1.0:
+				_go(w, "grip")
+		"grip":                                                       # down to the shafts, a heave that does not quite take, then up
+			var heave: float = smoothstep(0.75, 1.0, w.t) * 0.35 - smoothstep(1.1, 1.3, w.t) * 0.3 + smoothstep(1.55, 2.3, w.t) * 0.95
+			lift = up * clampf(heave, 0.0, 1.0)
+			_grip_barrow(m, smoothstep(0.25, 0.7, w.t))
+			m.scrub("Stoop", 0.70 * smoothstep(0.0, 0.7, w.t) * (1.0 - smoothstep(1.7, 2.6, w.t)))
+			if w.t > 2.6:
+				_s = 0.0
+				_go(w, "push")
+		"push":
+			_grip_barrow(m)
+			var surge: float = 0.72 + 0.28 * sin(_s * 5.2)               # he drives it in surges, a shove to each stride
+			if _roll(m, _out, LOADED_MPS * surge, delta, "Strain"):
+				_go(w, "tip")
+		"tip":
+			_grip_barrow(m)
+			var k: float = smoothstep(0.1, 0.95, w.t) - smoothstep(1.9, 2.8, w.t)
+			lift = up + 0.42 * k
+			m.scrub("Stoop", 0.16 * (1.0 - k))
+			if w.leg == 0 and w.t > 0.7:
+				w.leg = 1
+				var load: Array = ore.at_stage("barrow")
+				for i in load.size():
+					ore.pass_to(load[i], box, Transform3D(Basis(Vector3.UP, i * 1.9), BOX_SLOTS[i]), "box", 0.42, 0.16, 0.13 * i)
+				_sound("tip", box.global_position)
+			if w.t > 2.9:
+				_go(w, "back")
+		"back":                                                       # a few steps straight back, clear of the scale
+			_grip_barrow(m)
+			var to: Vector3 = _w(HOME_PATH[0])
+			if _shuffle(m, to, m.rotation.y, -BACK_MPS, delta):
+				_s = 0.0
+				_go(w, "round")
+			_place_barrow(true)
+		"round":
+			_grip_barrow(m)
+			m.stride(0.0)
+			var ahead: Vector3 = _back.sample_baked(LEAD)
+			if not _blocked(m):
+				if m.turn_to(m.yaw_to(ahead), delta, 1.1) < 0.05:
+					_go(w, "home")
+			_place_barrow(true)
+		"home":
+			_grip_barrow(m)
+			if _roll(m, _back, EMPTY_MPS, delta, "Walk"):
+				_go(w, "lower")
+		"lower":
+			_grip_barrow(m)
+			m.scrub("Stoop", 0.70 * (smoothstep(0.2, 1.0, w.t) - smoothstep(1.2, 1.9, w.t)))
+			m.turn_to(w.home_yaw, delta)
+			_place_barrow(true)
+			lift = up * (1.0 - smoothstep(0.3, 1.1, w.t))
+			if w.t > 1.2:
+				m.release()
+			if w.t > 1.9:
+				_go(w, "park")
+
+
+## Along `path` behind the wheel; true at its end. He steers by looking a barrow's length ahead and stops for anyone in the way.
+func _roll(m, path: Curve3D, mps: float, delta: float, gait: String) -> bool:
+	var len: float = path.get_baked_length()
+	var end_dir: Vector3 = (path.sample_baked(len) - path.sample_baked(len - 0.2)).normalized()
+	var ahead: Vector3 = path.sample_baked(minf(_s + LEAD, len)) + end_dir * maxf(0.0, _s + LEAD - len)
+	var off: float = m.turn_to(m.yaw_to(ahead), delta, 1.5)
+	var goal: float = 0.0 if _blocked(m) else mps * maxf(0.25, cos(minf(off * 1.6, 1.4))) * clampf((len - _s) / 0.5, 0.3, 1.0)
+	m.speed = move_toward(m.speed, goal, delta * 1.3)
+	var ds: float = minf(m.speed * delta, len - _s)
+	_s += ds
+	_ahead = move_toward(_ahead, HAND_AHEAD, ds * 0.2)
+	var p: Vector3 = path.sample_baked(_s)
+	m.position.x = p.x
+	m.position.z = p.z
+	if m.speed > 0.03:
+		m.stride(m.speed, gait)
+	else:
+		m.play("Observe")
+	lift = _lift_for(m) + 0.012 * sin(_s * 9.0) * float(ore.at_stage("barrow").size() > 0)
+	_place_barrow(true)
+	if _s >= len - 0.002:
+		m.speed = 0.0
+		return true
+	return false
+
+
+func _grip_barrow(m, w: float = 1.0) -> void:
+	for side in _grips:
+		m.reach(side, (_grips[side] as Node3D).global_position, w)
+
+
+## The barrow follows his hands: grips ahead of his hips, wheel on the ground, the lift about the axle. Set down it stays where it stands.
+func _place_barrow(follow: bool) -> void:
+	var m = (by_id["hauler"] as Worker).folk
+	var dir: Vector3 = m.global_basis.z if follow else barrow.global_basis.z
+	dir = (dir * Vector3(1, 0, 1)).normalized()
+	if follow or _axle == Vector3.INF:
+		var back: float = _grip_mid.y * sin(lift) + _grip_mid.z * cos(lift)
+		var at: Vector3 = m.global_position + dir * (_ahead - back)
+		if _axle != Vector3.INF:
+			_spin -= (at - _axle).dot(dir) / WHEEL_R
+		_axle = at
+	else:
+		_ahead = (_axle - m.global_position).dot(dir) + _grip_mid.y * sin(lift) + _grip_mid.z * cos(lift)
+	var y: float = SITE.ground(_axle) + WHEEL_R
+	barrow.global_transform = Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)) * Basis(Vector3.RIGHT, lift), Vector3(_axle.x, y, _axle.z))
+	_wheel.rotation.x = _spin
+	barrow_circle[0] = _xz(barrow.global_transform * Vector3(0.0, 0.0, -0.45))
+
+
+
+func _step_barrow_rest(_delta: float) -> void:
+	var w: Worker = by_id["hauler"]
+	if w.alert_t > 0.0 or w.state in ["grip", "tip", "park"]:
+		_place_barrow(false)
+
+
+## The lift that brings the grips to where his arms hang, wheel on the ground.
+func _lift_for(m) -> float:
+	var want: float = m.shoulder_height() - m.arm_length() * 1.0 - WHEEL_R - 0.03
 	var lo: float = -0.1
-	var hi: float = 0.7
-	for i in 18:
+	var hi: float = 0.6
+	for i in 14:
 		var mid: float = (lo + hi) * 0.5
-		if w.grip_mid.y * cos(mid) - w.grip_mid.z * sin(mid) < want:
+		if _grip_mid.y * cos(mid) - _grip_mid.z * sin(mid) < want:
 			lo = mid
 		else:
 			hi = mid
 	return (lo + hi) * 0.5
 
 
-## His shoulder height and arm reach, from his own rest pose (the MPFB figures differ in build).
-func _measure_arm(w: Worker) -> void:
-	var sk: Skeleton3D = w.skel
-	var arm: int = FOLK.bone(w.folk, "RightArm")
-	if sk == null or arm < 0 or w.hand_r < 0:
-		return
-	var a: Vector3 = (sk.global_transform * sk.get_bone_global_rest(arm)).origin
-	var h: Vector3 = (sk.global_transform * sk.get_bone_global_rest(w.hand_r)).origin
-	w.shoulder_h = a.y - w.folk.global_position.y
-	w.reach = a.distance_to(h) * 0.97
-
-
-## Someone in the way of the wheel: Lil Blunt, any other worker, any other barrow.
-func _blocked(w: Worker, nose: Vector3) -> bool:
-	var p := Vector2(nose.x, nose.z)
-	if _town != null and "_player_pos" in _town:
-		var pp: Vector3 = _town.get("_player_pos")
-		if Vector2(pp.x, pp.z).distance_to(p) < 1.1:
-			return true
-	for o in workers:
-		if o == w:
-			continue
-		if Vector2(o.folk.position.x, o.folk.position.z).distance_to(p) < 1.2:
-			return true
-		if o.barrow != null and _xz(o.barrow.position).distance_to(p) < 1.3:
+## Someone in front of the wheel: Lil Blunt, or a man who is not at the barrow.
+func _blocked(m) -> bool:
+	var nose: Vector2 = _xz(m.global_position + m.global_basis.z * (LEAD + 0.75))
+	var mid: Vector2 = _xz(m.global_position + m.global_basis.z * 1.1)
+	var pp: Vector2 = _player()
+	if pp.distance_to(nose) < 1.0 or pp.distance_to(mid) < 0.8:
+		return true
+	for w: Worker in workers:
+		if w.folk != m and w.id == "carrier" and _xz(w.folk.position).distance_to(nose) < 0.7:
 			return true
 	return false
 
 
-## Frozen neutral feet, eased weight shifts, and fixed physical contacts.
-func _step_station(w: Worker, delta: float) -> void:
-	var alarm: bool = w.alert_t > 0.0
-	var ap: AnimationPlayer = w.folk.anim_player()
-	if not alarm and not w.shift:
-		if w.clip == "DepotShovel":
-			w.shift = flow.waiting("receiving") > 0 and flow.waiting("pan") == 0 and flow.inbound("pan") == 0
-		elif w.clip == "DepotScale":
-			w.shift = flow.waiting("pan") > 0
-		if w.shift:
-			w.phase = 0.0
-			w.beat = 0
-	var active: bool = w.shift or w.clip == "DepotFire"
-	if alarm:
-		w.alert_t -= delta
-		if w.work_weight < .62:
-			w.folk.face_point(w.danger)
-			w.folk.hold_clip("DepotRest")
-	else:
-		w.folk.face_point(w.work)
-		if active and ap.current_animation != w.clip:
-			w.folk.hold_clip(w.clip)
-			ap.seek(w.phase * float(MOTION.CLIPS[w.clip]), true)
-		elif not active:
-			w.folk.hold_clip("DepotRest")
-	var heading: float = absf(wrapf(w.folk.facing - w.folk.rotation.y, -PI, PI))
-	w.work_weight = move_toward(w.work_weight, 0.0 if alarm or heading > .35 or not active else 1.0, delta * 1.55)
-	w.folk.step(delta)
-	if ap.current_animation == w.clip and not alarm:
-		var prev: float = w.phase
-		w.phase = fposmod(ap.current_animation_position / float(MOTION.CLIPS[w.clip]), 1.0)
-		if w.shift and prev > .90 and w.phase < .10:
-			w.shift = false
-			w.phase = 0.0
-			w.folk.hold_clip("DepotRest")
-	var p: float = w.phase
-	var weight: float = smoothstep(0.0, 1.0, w.work_weight)
-	var frame: Transform3D = w.job_frame
-	match w.clip:
-		"DepotShovel":
-			if w.tool == null:
+func _player() -> Vector2:
+	return _xz(_town.get("_player_pos")) if _town != null and "_player_pos" in _town else Vector2.INF
+
+
+# ---------------------------------------------------------------- the weighmaster
+func _weighmaster(w: Worker, m, delta: float) -> void:
+	var book: Vector3 = _w(Vector2(SITE.LECTERN.x, SITE.LECTERN.z))
+	match w.state:
+		"wait":
+			m.turn_to(w.home_yaw, delta)
+			m.play("Observe")
+			m.release()
+			if not weighed and _box_on and ore.at_stage("box").size() >= ORE.PER_BOULDER and ore.still("box") and w.t > 0.8:
+				_go(w, "weigh")
+			elif absf(_poise_x - _balance()) > 0.02 and w.t > 1.5:
+				_go(w, "zero")
+			elif w.t > 9.0:                                            # nothing on the plate: he adds up the page
+				_go(w, "to_book")
+		"weigh", "zero":                                              # his right hand walks the poise along until the beam floats
+			m.turn_to(w.home_yaw, delta)
+			m.play("Observe")
+			var poise_at: Vector3 = poise.global_position + Vector3.UP * 0.05
+			m.reach("Right", poise_at)
+			m.reach("Left", beam.global_transform * Vector3(0.54, 0.0, 0.0), 1.0 if w.state == "weigh" else 0.0)
+			if w.t > 0.9:
+				var ease_in: float = 0.55 + 0.45 * sin(w.t * 5.0)
+				_poise_x = move_toward(_poise_x, _balance(), delta * 0.13 * ease_in)
+			if w.t > 1.2 and absf(_poise_x - _balance()) < 0.001 and absf(tilt) < 0.012 and absf(_tilt_v) < 0.05:
+				w.n += 1
+				if w.n > 12:
+					w.n = 0
+					_go(w, "to_book" if w.state == "weigh" else "wait")
+		"to_book":
+			m.release()
+			m.stride(0.0)
+			if m.turn_to(m.yaw_to(book), delta) < 0.05:
+				_go(w, "write")
+		"write":
+			m.play("Observe")
+			var pen: float = (w.t - 0.6) * 5.5
+			var line := Vector3(0.10 - 0.05 * absf(sin(pen * 0.35)) + 0.012 * sin(pen * 3.0), 1.10 + 0.006 * sin(pen * 4.0), 0.06)
+			var stand := Transform3D(Basis(Vector3.UP, SITE.YAW + SITE.LECTERN_YAW), book)
+			m.reach("Right", stand * line)
+			m.reach("Left", stand * Vector3(-0.14, 1.03, 0.17))
+			if w.t > 3.6:
+				weighed = weighed or (_box_on and ore.at_stage("box").size() >= ORE.PER_BOULDER and ore.still("box") and absf(_poise_x - _balance()) < 0.002)
+				m.release()
+				_go(w, "turn_back")
+		"turn_back":
+			m.stride(0.0)
+			if m.turn_to(w.home_yaw, delta) < 0.05:
+				_go(w, "wait")
+
+
+## Where the poise balances what is on the plate now.
+func _balance() -> float:
+	var load: float = 0.0
+	if _box_on:
+		load = BOX_WEIGHT + ore.pieces.filter(func(p) -> bool: return p.stage == "box" and p.t >= 1.0).size()
+	return POISE_FROM + POISE_STEP * load
+
+
+## The beam is a damped balance: it swings toward the heavier side and settles level only when the poise is right.
+func _step_scale(delta: float) -> void:
+	var goal: float = clampf((_balance() - _poise_x) * 1.5, -0.15, 0.15)
+	_tilt_v += ((goal - tilt) * 46.0 - _tilt_v * 3.4) * delta
+	tilt = clampf(tilt + _tilt_v * delta, -0.17, 0.17)
+	beam.rotation.z = tilt
+	poise.position = Vector3(_poise_x, 0.0, 0.0)
+
+
+# ---------------------------------------------------------------- the carrier
+func _carrier(w: Worker, m, delta: float) -> void:
+	match w.state:
+		"wait":
+			m.release()
+			if not m.walk_to(_w(WAIT_AT), 0.8, delta):
 				return
-			var cue: Array = MOTION.scoop(p)
-			var right: Vector3 = frame * (cue[0] as Vector3)
-			var axis: Vector3 = (frame.basis * (cue[1] as Vector3)).normalized()
-			var toss: float = smoothstep(.49, .61, p) * (1.0 - smoothstep(.67, .88, p))
-			var work_pose: Transform3D = _tool_pose(right - axis * 1.54, axis, frame.basis.x.rotated(axis, toss * 1.05))
-			w.tool.global_transform = w.stowed.interpolate_with(work_pose, weight)
-			_reach(w.ik.get("Right"), w.tool.global_transform * Vector3(0, 1.54, 0), weight)
-			# The support hand slides up the same shaft on the return, as a real
-			# grip does, rather than stretching a short arm to a fixed mark.
-			var shoulder: int = FOLK.bone(w.folk, "LeftArm")
-			var left: Vector3 = w.skel.global_transform * w.skel.get_bone_global_pose(shoulder).origin
-			var on_shaft: float = (left - work_pose.origin).dot(work_pose.basis.y)
-			w.support = move_toward(w.support, clampf(on_shaft, 1.16, 1.39), delta * .26)
-			_reach(w.ik.get("Left"), w.tool.global_transform * Vector3(0, w.support, 0), weight)
-			if not alarm and w.shift and weight > .94:
-				if w.beat == 0 and p >= .31 and flow.pickup(blade_pocket):
-					w.beat = 1
-				if w.beat == 1 and p >= .64 and flow.to_pan(pan_pocket):
-					w.beat = 2
-		"DepotScale":
-			# Take the pan from the loading shelf, hold it on the balance,
-			# then tip the weighed sample into the open box on his other side.
-			var onto: float = smoothstep(.08, .32, p)
-			var off: float = smoothstep(.54, .70, p)
-			var home: float = smoothstep(.82, .99, p)
-			var carry: Vector3 = feed_pos.lerp(weigh_pos, onto).lerp(crate_pos, off).lerp(feed_pos, home)
-			var on_balance: float = smoothstep(.27, .36, p) * (1.0 - smoothstep(.51, .64, p)) * weight
-			if scale_beam != null:
-				scale_beam.rotation.z = lerpf(scale_beam.rotation.z, .14 * on_balance, 1.0 - exp(-delta * 10.))
-				carry.y -= .02 * on_balance
-			carry.y += .15 * sin(onto * PI) + .17 * sin(off * PI) + .14 * sin(home * PI)
-			var tip_pan: float = smoothstep(.64, .74, p) * (1.0 - smoothstep(.79, .91, p))
-			var pose: Transform3D = Transform3D(frame.basis * Basis(Vector3.BACK, -tip_pan * .58), carry)
-			w.tool.global_transform = w.stowed.interpolate_with(pose, weight)
-			for side in ["Left", "Right"]:
-				var x: float = .165 if side == "Left" else -.165
-				_reach(w.ik.get(side), w.tool.global_transform * Vector3(x, .01, -.02), weight)
-			if not alarm and w.shift and w.beat == 0 and p >= .75 and weight > .94 and flow.to_storage(storage):
-				w.beat = 1
-		"DepotFire":
-			var stir: float = smoothstep(.12, .28, p) * (1.0 - smoothstep(.56, .83, p))
-			var hand: Vector3 = frame * Vector3(-.18 - .03 * stir, 1.16 - .07 * stir, .25 + .095 * stir)
-			var tip: Vector3 = frame * Vector3(.01 + .29 * sin(p * TAU) * stir, .31 - .10 * stir, 1.40 + .13 * stir)
-			var axis: Vector3 = (hand - tip).normalized()
-			var work_pose: Transform3D = _tool_pose(hand - axis * 1.38, axis, frame.basis.x)
-			w.tool.global_transform = w.stowed.interpolate_with(work_pose, weight)
-			_reach(w.ik.get("Right"), w.tool.global_transform * Vector3(0, 1.38, 0), weight)
+			m.turn_to(m.yaw_to(_w(Vector2(SITE.SCALE.x, SITE.SCALE.z))), delta)
+			m.play("Rest" if w.t > 2.5 and w.t < 9.0 else "Observe")
+			if weighed and (by_id["hauler"] as Worker).state in ["home", "lower", "park", "round"]:
+				_go(w, "step_in")
+		"step_in":
+			if m.walk_to(_w(GRIP_AT), 0.8, delta) and m.turn_to(SITE.YAW - PI * 0.5, delta) < 0.03:
+				_go(w, "heave")
+		"heave":                                                      # the first pull only rocks it; the second brings it up
+			var k: float = smoothstep(0.0, 1.0, w.t) - 0.16 * _bump(w.t, 1.25, 1.95) - smoothstep(2.2, 3.9, w.t)
+			m.scrub("Stoop", k)
+			var up: float = 0.10 * _bump(w.t, 1.35, 1.95) + smoothstep(2.3, 3.9, w.t)
+			if w.t > 1.3:
+				_box_on = w.t < 2.35
+				_carry_box(m, up, 0.0)
+			_grip_box(m, 1.0 if w.t > 1.0 else smoothstep(0.2, 0.7, k))
+			if w.t > 4.0:
+				_box_on = false
+				_go(w, "lug")
+		"lug":
+			if w.leg == 1 and w.t < 1.3:                               # halfway he stops and hitches it higher
+				m.speed = 0.0
+				m.scrub("Stoop", 0.24 - 0.16 * _bump(w.t, 0.3, 1.1))
+				_carry_box(m, 1.0 + 0.16 * _bump(w.t, 0.35, 1.0), 0.0)
+				_grip_box(m)
+				return
+			if w.leg >= 2 or not _in_way(m):
+				if m.walk_to(_w(CARRY_OUT[_carry_leg(w)]), CARRY_MPS * (0.8 + 0.2 * sin(w.t * 5.0)), delta, "Strain"):
+					w.n += 1
+					if w.n == 2:
+						w.leg = 1
+						w.t = 0.0
+					elif w.n >= CARRY_OUT.size():
+						w.n = 0
+						_go(w, "empty")
+			else:
+				m.speed = 0.0
+				m.scrub("Stoop", 0.2)
+			_carry_box(m, 1.0 + 0.02 * sin(w.t * 7.0), 0.0)
+			_grip_box(m)
+		"empty":                                                      # up to the rim, over, and let it pour
+			m.turn_to(SITE.YAW + PI, delta)
+			var up: float = smoothstep(0.1, 1.2, w.t) - smoothstep(3.0, 3.9, w.t)
+			var over: float = smoothstep(1.2, 1.9, w.t) - smoothstep(2.6, 3.2, w.t)
+			m.scrub("Stoop", 0.2 * (1.0 - up) + 0.12 * over)
+			_carry_box(m, 1.0 + up, over)
+			_grip_box(m)
+			if w.leg == 0 and w.t > 1.6:
+				w.leg = 1
+				var load: Array = ore.at_stage("box")
+				var bin := (_stockpile_bin() as Node3D)
+				for i in load.size():
+					var spot := Vector3(-0.32 + 0.2 * i + _rng.randf_range(-0.12, 0.12), 0.90, _rng.randf_range(-0.12, 0.3))
+					ore.pass_to(load[i], bin, Transform3D(Basis(Vector3.UP, _rng.randf() * TAU), spot), "bin", 0.36, 0.06, 0.12 * i)
+				_sound("tip", bin.global_position)
+				weighed = false
+			if w.t > 4.0:
+				_go(w, "return")
+		"return":
+			_carry_box(m, 1.0, 0.0)
+			_grip_box(m)
+			if _in_way(m):
+				m.speed = 0.0
+				m.play("Observe")
+			elif m.walk_to(_w(CARRY_BACK[mini(w.n, CARRY_BACK.size() - 1)]), 0.92, delta):
+				w.n += 1
+				if w.n >= CARRY_BACK.size():
+					w.n = 0
+					_go(w, "square")
+		"square":
+			m.stride(0.0)
+			_carry_box(m, 1.0, 0.0)
+			_grip_box(m)
+			if m.turn_to(SITE.YAW - PI * 0.5, delta) < 0.02:
+				_go(w, "set_down")
+		"set_down":
+			var k: float = smoothstep(0.0, 1.2, w.t) - smoothstep(1.5, 2.4, w.t)
+			m.scrub("Stoop", k)
+			if w.t < 1.25:
+				_carry_box(m, 1.0 - smoothstep(0.0, 1.2, w.t), 0.0)
+			else:
+				box.global_transform = _box_home()
+				_box_on = true
+			if w.t < 1.4:
+				_grip_box(m)
+			else:
+				m.release()
+			if w.t > 2.5:
+				_go(w, "wait")
 
-func _working_arms(f: Ep2TownFolk) -> Dictionary:
-	var arms: Dictionary = FOLK.arm_iks(f)
-	for ik: Ep2ArmIK in arms.values():
-		ik.coherent = true
-	return arms
 
-func _reach(ik: Ep2ArmIK, target: Vector3, weight: float) -> void:
-	if ik == null:
-		return
-	ik.target_world = target
-	ik.reach_weight = weight
-	ik.reaching = weight > .001
-	ik.influence = 1.0 if ik.reaching else 0.0
+func _carry_leg(w: Worker) -> int:
+	return mini(w.n, CARRY_OUT.size() - 1)
 
-func _tool_pose(origin: Vector3, up: Vector3, across: Vector3) -> Transform3D:
-	var x: Vector3 = (across - up * up.dot(across)).normalized()
-	return Transform3D(Basis(x, up, x.cross(up)), origin)
 
-func _build_ore_stations(props: Array) -> void:
-	flow = FLOW.new()
-	flow.name = "TrackedOreBatches"
-	add_child(flow)
-	var wood := Ep2GoldTown._tex_mat("", Color("#bb9871"), .86, Ep2GoldTown.PLANK_TEX)
-	wood.uv1_triplanar = true
-	wood.uv1_scale = Vector3.ONE * 1.55
-	var iron := _work_material("#484038")
-	var bronze := _work_material("#8e693d")
-	var source := Node3D.new()
-	source.name = "ReceivingTray"
-	add_child(source)
-	source.global_transform = Transform3D(SITE.xform().basis, _w(INBOUND))
-	_tray(source, Vector3(0., .13, 0.), Vector3(.64, .16, .51), wood, iron)
-	receiving = flow.make_pocket("ReceivingPocket", source, Vector3(0., .18, 0.))
-	flow.seed(receiving)
-	props.append([_xz(source.global_position), .28])
-	var stand := Node3D.new()
-	stand.name = "AssayBench"
-	add_child(stand)
-	var facing: Vector3 = (_w(Vector2(-1.26, 5.65)) - _w(Vector2(-1.18, 4.60))).normalized()
-	var basis := Basis(Vector3.UP, atan2(facing.x, facing.z))
-	var origin: Vector3 = _w(Vector2(-1.18, 4.60))
-	stand.global_transform = Transform3D(basis, origin)
-	var feed := Vector3(-.16, 1.055, .28)
-	var weigh := Vector3(.015, 1.075, .39)
-	var bin := Vector3(.22, 1.075, .27)
-	feed_pos = stand.global_transform * feed
-	weigh_pos = stand.global_transform * weigh
-	crate_pos = stand.global_transform * bin
-	_box_piece(stand, Vector3(.00, .91, .45), Vector3(.84, .08, .45), wood)
-	for x in [-.37, .37]:
-		_box_piece(stand, Vector3(x, .45, .61), Vector3(.085, .85, .15), wood)
-	_box_piece(stand, Vector3(-.16, 1.00, .28), Vector3(.38, .075, .27), wood)
-	# Old-style beam and scale pan under the assay pan, not a UI prompt.
-	_box_piece(stand, Vector3(.17, 1.12, .51), Vector3(.048, .34, .052), iron)
-	scale_beam = flow.make_pocket("BalanceBeam", stand, Vector3(.17, 1.28, .44))
-	_box_piece(scale_beam, Vector3.ZERO, Vector3(.39, .035, .041), bronze)
-	_box_piece(scale_beam, Vector3(-.155, -.102, -.050), Vector3(.024, .20, .023), bronze)
-	_box_piece(scale_beam, Vector3(.155, -.084, 0.), Vector3(.021, .16, .023), bronze)
-	_box_piece(scale_beam, Vector3(.155, -.16, 0.), Vector3(.088, .089, .087), iron)
-	_box_piece(scale_beam, Vector3(-.155, -.231, -.05), Vector3(.32, .025, .21), iron)
-	_tray(stand, Vector3(.27, .91, .24), Vector3(.35, .14, .30), wood, iron)
-	storage = flow.make_pocket("StoragePocket", stand, Vector3(.27, .96, .24))
-	_tag(source, "ORE IN", Vector3(0., .25, .272), wood)
-	_tag(stand, "WEIGHED", Vector3(.27, .948, .393), wood)
+func _in_way(m) -> bool:
+	return _player().distance_to(_xz(m.global_position + m.global_basis.z * 0.9)) < 0.75
 
-func _work_material(tint: String) -> StandardMaterial3D:
+
+func _box_home() -> Transform3D:
+	return SITE.xform() * Transform3D(Basis.IDENTITY, BOX_HOME)
+
+
+func _box_empty() -> bool:
+	return _box_on and not weighed and ore.at_stage("box").is_empty()
+
+
+func _stockpile_bin() -> Node3D:
+	if _bin == null or not is_instance_valid(_bin):
+		_bin = Node3D.new()
+		_bin.name = "BinHeap"
+		add_child(_bin)
+		_bin.global_transform = SITE.xform() * Transform3D(Basis.IDENTITY, SITE.BIN)
+	return _bin
+
+
+## The box between the plate (up 0), his thighs (1) and the bin's rim (2); `over` pours it away from him.
+func _carry_box(m, up: float, over: float) -> void:
+	var held := Vector3(0.0, 0.76, 0.46)
+	var high := Vector3(0.0, 1.06, 0.50)
+	var low: Vector3 = m.global_transform.affine_inverse() * _box_home().origin
+	var at: Vector3 = low.lerp(held, clampf(up, 0.0, 1.0)) if up <= 1.0 else held.lerp(high, up - 1.0)
+	if (by_id["carrier"] as Worker).state not in ["heave", "set_down"] and up <= 1.0:
+		at = held
+	var b: Basis = Basis(Vector3.RIGHT, over * 1.95) * Basis(Vector3.UP, PI * 0.5)
+	var handle := Vector3(0.0, 0.19, 0.0)                         # he turns it over by its handles, and it hangs from his hands
+	var hold: Vector3 = m.global_transform * (at + handle)
+	if up > 0.05:
+		hold = hold.lerp(m.within_reach(hold, 0.405), clampf(up * 2.0, 0.0, 1.0))
+	box.global_transform = Transform3D(m.global_basis.orthonormalized() * b, hold - m.global_basis.orthonormalized() * b * handle)
+
+
+func _grip_box(m, w: float = 1.0) -> void:
+	for s in [1.0, -1.0]:
+		var at: Vector3 = box.global_transform * Vector3(0.0, 0.19, 0.405 * s)
+		m.reach("Left" if (at - m.global_position).dot(m.global_basis.x) > 0.0 else "Right", at, w)
+
+
+# ---------------------------------------------------------------- a shot
+## A shot or a fight near the depot: everyone stops, sets down what he can and looks toward it, then goes back to what he was doing.
+func notify_danger(where: Vector3, radius: float = 40.0) -> void:
+	for w: Worker in workers:
+		if _xz(w.folk.position).distance_to(_xz(where)) > radius:
+			continue
+		w.alert_t = DANGER_HOLD
+		w.danger = where
+	last_shout = Ep2TownPeople.shout_from(workers.map(func(w: Worker) -> Node3D: return w.folk), where, "shot", _shouted)
+
+
+## The barrow goes down on its legs before the hauler turns; what is in a man's arms stays there and turns with him.
+func _step_alert(w: Worker, delta: float) -> void:
+	w.alert_t -= delta
+	w.t -= delta
+	var m = w.folk
+	m.speed = 0.0
+	if w.id == "hauler":
+		lift = move_toward(lift, 0.0, delta * 0.7)
+		_grip_barrow(m)
+		if lift > 0.01:
+			return
+		m.release()
+		if m.held() > 0.05:
+			m.play("Observe")
+			return
+	var arms_full: bool = _hands_full(w)
+	if not arms_full:
+		m.release()
+	var yaw: float = m.yaw_to(w.danger) if w.alert_t > 1.6 else w.get_meta("yaw", m.rotation.y)
+	if w.alert_t > DANGER_HOLD - 0.05 or not w.has_meta("yaw"):
+		w.set_meta("yaw", m.rotation.y)
+	if m.turn_to(yaw, delta, 3.4) > 0.08:
+		m.stride(0.0)
+	else:
+		m.play("Observe")
+	if w.alert_t <= 0.0:
+		w.remove_meta("yaw")
+	if arms_full:
+		_keep_hold(w, m)
+
+
+func _hands_full(w: Worker) -> bool:
+	match w.id:
+		"breaker": return _sledge_held > 0.5 or (boulder.visible and w.state in ["lift", "to_block", "set"] and boulder.global_position.distance_to(_block_top()) > 0.05)
+		"loader": return not ore.at_stage("hands").is_empty()
+		"carrier": return not _box_on
+	return false
+
+
+func _keep_hold(w: Worker, m) -> void:
+	match w.id:
+		"breaker":
+			if _sledge_held > 0.5:
+				m.reach("Left", sledge.global_position + sledge.global_basis.y * 0.08)
+				m.reach("Right", sledge.global_position + sledge.global_basis.y * 0.5)
+				sledge.global_transform = m.global_transform * Transform3D(Basis(Vector3.BACK, 0.9), Vector3(0.42, 0.86, 0.30))
+			else:
+				boulder.global_position = _carry(m, 0.0, Vector3.ZERO)
+				_grip_round(m, boulder.global_position, BOULDER_R * 0.92)
+		"loader":
+			ore.at_stage("hands")[0].slot.origin = m.to_local(_carry(m, 0.0, Vector3.ZERO))
+			_grip_round(m, ore.at_stage("hands")[0].node.global_position, 0.11)
+		"carrier":
+			_carry_box(m, 1.0, 0.0)
+			_grip_box(m)
+
+
+# ---------------------------------------------------------------- shared pieces of motion
+## 0 -> 1 in `down` s, held for `hold`, back to 0 in `up` s.
+static func _dip(t: float, down: float, hold: float, up: float) -> float:
+	return smoothstep(0.0, down, t) - smoothstep(down + hold, down + hold + up, t)
+
+
+static func _bump(t: float, a: float, b: float) -> float:
+	return sin(clampf((t - a) / (b - a), 0.0, 1.0) * PI)
+
+
+## Where a thing in his arms is: at `down` (world) when `k` is 1, against his belt at 0.
+static func _carry(m, k: float, down: Vector3) -> Vector3:
+	var belt: Vector3 = m.global_transform * Vector3(0.0, 0.96, 0.32)
+	return m.within_reach(belt if k <= 0.0 else belt.lerp(down, smoothstep(0.0, 1.0, k)), BOULDER_R)
+
+
+## Both palms on the sides of a round thing, a little under it.
+func _grip_round(m, at: Vector3, r: float, w: float = 1.0) -> void:
+	m.reach("Left", at + m.global_basis.x * r - Vector3.UP * r * 0.25, w)
+	m.reach("Right", at - m.global_basis.x * r - Vector3.UP * r * 0.25, w)
+
+
+## Steps straight to `p` without turning from `yaw` (negative `mps` walks backwards). True on arrival.
+func _shuffle(m, p: Vector3, yaw: float, mps: float, delta: float) -> bool:
+	m.turn_to(yaw, delta)
+	var d := Vector3(p.x - m.position.x, 0.0, p.z - m.position.z)
+	if d.length() < 0.02:
+		return true
+	m.position += d.normalized() * minf(absf(mps) * delta, d.length())
+	m.stride(mps)
+	return false
+
+
+func _heap_pick() -> Vector3:
+	var p: Vector3 = _w(HEAP_PICK)
+	return Vector3(p.x, SITE.ground(p) + BOULDER_R, p.z)
+
+
+func _block_top() -> Vector3:
+	var p: Vector3 = _w(Vector2(SITE.BLOCK.x, SITE.BLOCK.z))
+	return Vector3(p.x, SITE.ground(p) + BLOCK_TOP + BOULDER_R * 0.8, p.z)
+
+
+## The struck boulder jumps on the block; the heap's next boulder rolls down into the taken one's place.
+func _hold_things() -> void:
+	if boulder.visible and (by_id["breaker"] as Worker).state == "swing":
+		_shake = maxf(0.0, _shake - 0.09)
+		boulder.global_position = _block_top() + Vector3(0.0, 0.025, 0.0) * sin(_shake * PI)
+	if not next_boulder.visible and (by_id["breaker"] as Worker).state == "swing":
+		next_boulder.visible = true
+		next_boulder.global_position = _heap_pick() + _w_dir(Vector3(-0.45, 0.38, 0.0))
+	if next_boulder.visible:
+		next_boulder.global_position = next_boulder.global_position.move_toward(_heap_pick(), 0.012)
+
+
+# ---------------------------------------------------------------- dust, chips, sound, light
+func _build_fx() -> void:
+	_dust = _burst(26, 1.1, Vector2(0.5, 1.3), Vector3(0, 0.25, 0), 0.34, DUST, true)
+	_chips = _burst(16, 0.6, Vector2(1.6, 3.2), Vector3(0, -9.0, 0), 0.035, Color(0.62, 0.50, 0.34), false)
+
+
+func _burst(n: int, life: float, v: Vector2, g: Vector3, size: float, c: Color, soft: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.emitting = false
+	p.one_shot = true
+	p.explosiveness = 0.95
+	p.amount = n
+	p.lifetime = life
+	p.direction = Vector3.UP
+	p.spread = 75.0
+	p.initial_velocity_min = v.x
+	p.initial_velocity_max = v.y
+	p.gravity = g
+	p.damping_min = 1.2 if soft else 0.0
+	p.damping_max = 1.8 if soft else 0.0
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(tint)
-	mat.roughness = .83
-	return mat
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = c
+	if soft:
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var g2 := GradientTexture2D.new()
+		g2.fill = GradientTexture2D.FILL_RADIAL
+		g2.fill_from = Vector2(0.5, 0.5)
+		g2.fill_to = Vector2(0.5, 0.0)
+		g2.gradient = Gradient.new()
+		g2.gradient.set_color(0, Color(1, 1, 1, 0.8))
+		g2.gradient.set_color(1, Color(1, 1, 1, 0))
+		mat.albedo_texture = g2
+		var ramp := Gradient.new()
+		ramp.set_color(0, Color.WHITE)
+		ramp.set_color(1, Color(1, 1, 1, 0))
+		p.color_ramp = ramp
+	var q: PrimitiveMesh = QuadMesh.new() if soft else BoxMesh.new()
+	q.set("size", Vector2.ONE * size if soft else Vector3.ONE * size)
+	q.material = mat
+	p.mesh = q
+	p.scale_amount_min = 0.6
+	p.scale_amount_max = 1.4
+	add_child(p)
+	return p
 
-func _tray(root: Node3D, p: Vector3, size: Vector3, wood: Material, iron: Material) -> void:
-	_box_piece(root, p, Vector3(size.x, .038, size.z), wood)
-	for side in [-1., 1.]:
-		_box_piece(root, p + Vector3(side * size.x * .5, size.y * .5, 0.), Vector3(.030, size.y, size.z), wood)
-		_box_piece(root, p + Vector3(0., size.y * .5, side * size.z * .5), Vector3(size.x, size.y, .030), wood)
-		_box_piece(root, p + Vector3(side * size.x * .43, .031, 0.), Vector3(.037, .052, size.z), iron)
 
-func _tag(root: Node3D, words: String, at: Vector3, wood: Material) -> void:
-	_box_piece(root, at, Vector3(.31, .095, .014), wood)
-	var label := Label3D.new()
-	label.text = words
-	label.font = load(SITE.HEADER_FONT)
-	label.font_size = 24
-	label.pixel_size = .0018
-	label.outline_size = 2
-	label.modulate = Color("#eedab2")
-	label.double_sided = false
-	root.add_child(label)
-	label.position = at + Vector3(0., 0., .007)
+func _puff(p: CPUParticles3D, at: Vector3) -> void:
+	p.global_position = at
+	p.restart()
 
-func _assay_pan() -> Node3D:
-	var root := Node3D.new()
-	root.name = "OreAssayPan"
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color("#695142")
-	iron.roughness = .75
-	_box_piece(root, Vector3.ZERO, Vector3(.31, .024, .21), iron)
-	for side in [-1.0, 1.0]:
-		_box_piece(root, Vector3(side * .159, .028, 0), Vector3(.026, .05, .23), iron)
-		_box_piece(root, Vector3(side * .179, .009, -.02), Vector3(.048, .020, .078), iron)
-		_box_piece(root, Vector3(0, .028, side * .112), Vector3(.32, .05, .021), iron)
-	return root
 
-func _box_piece(root: Node3D, at: Vector3, dimensions: Vector3, material: Material) -> MeshInstance3D:
-	var mesh := BoxMesh.new()
-	mesh.size = dimensions
-	mesh.material = material
-	var piece := MeshInstance3D.new()
-	piece.mesh = mesh
-	piece.position = at
-	root.add_child(piece)
-	return piece
+func _sound(kind: String, at: Vector3) -> void:
+	var path: String = (SOUNDS[kind] as Array)[_rng.randi() % (SOUNDS[kind] as Array).size()]
+	if not ResourceLoader.exists(path):
+		return
+	var a: AudioStreamPlayer3D = _voice.get(kind)
+	if a == null:
+		a = AudioStreamPlayer3D.new()
+		a.bus = "SFX"
+		a.unit_size = 5.0
+		a.max_distance = 45.0
+		add_child(a)
+		_voice[kind] = a
+	a.stream = load(path)
+	a.volume_db = SOUND_DB[kind]
+	a.pitch_scale = _rng.randf_range(0.92, 1.08)
+	a.global_position = at
+	a.play()
 
-func _poker() -> Node3D:
-	var root := Node3D.new()
-	root.name = "FirePoker"
-	var iron := StandardMaterial3D.new()
-	iron.albedo_color = Color("#392e29")
-	iron.roughness = .83
-	var shaft := CylinderMesh.new()
-	shaft.height = 1.40
-	shaft.top_radius = .014
-	shaft.bottom_radius = .011
-	shaft.radial_segments = 7
-	shaft.material = iron
-	var handle := MeshInstance3D.new()
-	handle.mesh = shaft
-	handle.position.y = .705
-	root.add_child(handle)
-	var hook := BoxMesh.new()
-	hook.size = Vector3(.105, .024, .023)
-	hook.material = iron
-	var tooth := MeshInstance3D.new()
-	tooth.mesh = hook
-	tooth.position = Vector3(.041, .012, 0)
-	root.add_child(tooth)
-	return root
 
-## THE RESERVE'S ONE INSPECT: standing at its door, [E] reads the placard (one line, no numbers). The prompt is only set and cleared
-## on the way in and out, so it never fights a story beat's own prompt.
+## The lit sand's light on the men, whose fronts are turned from the sun like the depot's.
+func _light(m: Node3D) -> void:
+	for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src == null:
+				continue
+			var mat := src.duplicate() as StandardMaterial3D
+			mat.metallic = 0.0
+			mat.emission_enabled = true
+			mat.emission_texture = mat.albedo_texture
+			mat.emission = Color(1.0, 0.88, 0.72)
+			mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			mat.emission_energy_multiplier = SITE.BOUNCE
+			mi.set_surface_override_material(i, mat)
+
+
+# ---------------------------------------------------------------- the Reserve
+## Standing at its door, [E] reads the placard (one line, no numbers). The prompt is only set and cleared on the way in and out, so it
+## never fights a story beat's own prompt.
 func _step_reserve() -> void:
 	if _town == null or not SITE.reserve_drawn or not ("_player_pos" in _town):
 		return
@@ -629,62 +1089,19 @@ func inspect() -> void:
 		hud.toast(RESERVE_LINE, 4.5)
 
 
-# ---------------------------------------------------------------- the loop as a closed polyline in world space
-func _build_loop() -> void:
-	_loop = PackedVector3Array()
-	_cum = PackedFloat32Array()
-	for p in LOOP_LOCAL:
-		_loop.append(_w(p))
-	_loop_len = 0.0
-	for i in _loop.size():
-		_cum.append(_loop_len)
-		_loop_len += _loop[i].distance_to(_loop[(i + 1) % _loop.size()])
+# ---------------------------------------------------------------- frames
+static func _upright(origin: Vector3, up: Vector3, across: Vector3) -> Transform3D:
+	var x: Vector3 = (across - up * up.dot(across)).normalized()
+	return Transform3D(Basis(x, up, x.cross(up)), origin)
 
 
-func _at(s: float) -> Vector3:
-	s = fposmod(s, _loop_len)
-	for i in _loop.size():
-		var a: Vector3 = _loop[i]
-		var b: Vector3 = _loop[(i + 1) % _loop.size()]
-		var l: float = a.distance_to(b)
-		if s <= _cum[i] + l or i == _loop.size() - 1:
-			var p: Vector3 = a.lerp(b, clampf((s - _cum[i]) / maxf(l, 0.001), 0.0, 1.0))
-			p.y = Ep2GoldTown.ground_y(p)
-			return p
-	return _loop[0]
+static func _w(p: Vector2) -> Vector3:
+	return SITE.xform() * Vector3(p.x, 0.0, p.y)
 
 
-func _load_s() -> float:
-	return _cum[LOAD_AT]
-
-
-func _tip_s() -> float:
-	return _cum[TIP_AT]
-
-
-func loop_points() -> PackedVector3Array:
-	return _loop
-
-
-func _crossed(a: float, b: float, at: float) -> bool:
-	var stop: float = at if at > a else _loop_len + at
-	return b >= stop
-
-
-static func _w(p) -> Vector3:
-	var v: Vector3 = Vector3(p.x, 0.0, p.y) if p is Vector2 else p
-	return SITE.xform() * v
+static func _w_dir(v: Vector3) -> Vector3:
+	return SITE.xform().basis * v
 
 
 static func _xz(v: Vector3) -> Vector2:
 	return Vector2(v.x, v.z)
-
-
-func _copy(kit: Node3D, piece: String) -> Node3D:
-	var src: Node3D = kit.find_child(piece, true, false) as Node3D
-	if src == null:
-		return null
-	var n: Node3D = src.duplicate() as Node3D
-	n.transform = Transform3D.IDENTITY
-	SITE.dress(n)
-	return n
