@@ -5,9 +5,8 @@ const DIR := "res://src/episode2/extras/town/posters/"
 ## The painted hand-bills are 640 x 880 (height / width), for callers that size a frame before the image is loaded.
 const ASPECT_PAINTED := 880.0 / 640.0
 const IDS := ["crypto_queen", "rh", "jack_hammer", "accomplice", "masked_riders", "horse_thieves"]
-const NOTICE_BOARD := false
+## The spot in the town street that stays clear of any free-standing board (tests and shots look here).
 const BOARD_POS := Vector3(-7.0, 0.0, 1405.6)
-const BOARD_YAW := PI * 0.5             # its face looks across the street (+x)
 
 ## [building, local position of the poster centre, width (m), poster id, roll (rad)]. Kit fronts: wall face z = 0, porch floor y = 0.44,
 ## ground windows centred at x = +-(w/2 - 1.3), y = 1.6 (0.95 wide) - every poster sits on bare boards between door and window.
@@ -41,14 +40,6 @@ const JAIL_BOARD: Array = [
 	[Vector3(3.425, 2.15, -2.35), "masked_riders", 0.10], [Vector3(3.425, 1.70, -2.35), "horse_thieves", 0.15],
 ]
 const BILL_CLEAR := 0.02
-## The notice board's plank face (board-local +z): the plank box is centred at z = 0.04 and 0.06 deep (town_posters_builder.gd).
-const BOARD_FACE_Z := 0.07
-## The street notice board's four bills (board-local: x across its face, y up, +z out of the face). None overlap each other.
-const BOARD_BILLS: Array = [
-	[Vector3(-0.56, 1.95, BOARD_FACE_Z + BILL_CLEAR), 0.56, "crypto_queen", -0.02], [Vector3(0.02, 1.86, BOARD_FACE_Z + BILL_CLEAR), 0.40, "rh", 0.03],
-	[Vector3(0.58, 1.95, BOARD_FACE_Z + BILL_CLEAR), 0.56, "jack_hammer", -0.03],
-	[Vector3(-0.30, 1.38, BOARD_FACE_Z + BILL_CLEAR), 0.26, "masked_riders", 0.06], [Vector3(0.32, 1.37, BOARD_FACE_Z + BILL_CLEAR), 0.26, "horse_thieves", -0.05],
-]
 
 
 static func board_materials() -> Dictionary:
