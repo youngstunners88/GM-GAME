@@ -29,7 +29,8 @@
         "claude/utah-face-rebuild-476b39",
         "claude/ship-robot-key",
         "claude/cool-ride-klwszf"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
