@@ -161,6 +161,7 @@ var _bears_root: Node3D
 var _ridge_scrapes: Array = [false, false]
 var _health: int = 3
 var _invuln: float = 0.0
+var _shot_mercy: float = 0.0                  # after a round lands, the next ones crack past him until this runs out
 var _losses: int = 0
 var _downs: int = 0
 var _gate_ammo: Dictionary = {}
@@ -1587,6 +1588,7 @@ func _tick(delta: float) -> void:
 	if not _watchers_spawned and _visuals != null and Ep2HammerLoadout.rifle_available():
 		_spawn_watchers()
 	_invuln = maxf(0.0, _invuln - delta)
+	_shot_mercy = maxf(0.0, _shot_mercy - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
 	var near: Array = ridge_nearest(_player_pos)
 	_ground_y = (near[0] as Vector3).y
@@ -2010,6 +2012,7 @@ const WATCH_RELOAD_FAR := 1.6                # extra seconds between rounds at t
 const PISTOL_SHOT := "res://src/assets/sounds/ep2_revolver_blast_%d.mp3"
 const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.mp3"
 const WATCH_GAP := 3.2
+const SHOT_MERCY := 4.5                      # s between rounds that land: many guns, never three hits in a breath
 var _watch_gap: float = 0.0
 var _watchers: Array = []
 var _watchers_spawned: bool = false
@@ -3552,9 +3555,14 @@ func _hurt_player(from: Vector3 = Vector3.INF, cause: String = "bullet") -> void
 		blocked_shots += 1                      # the bags took it: he is behind the wall
 		react_near_miss(from)
 		return
+	if cause != "claw" and _shot_mercy > 0.0:
+		react_near_miss(from)
+		return
 	_stop_dock_view()
 	_health = maxi(0, _health - 1)
 	_invuln = 1.0
+	if cause != "claw":
+		_shot_mercy = SHOT_MERCY
 	react_to_hit(cause, from)
 	_sfx("damage")
 	if _health <= 0 and _auto_bud_revive():

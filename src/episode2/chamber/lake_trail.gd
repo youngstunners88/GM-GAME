@@ -99,7 +99,7 @@ const LOOSE_BRAKE := 1.9                     # m/s^2: a riderless horse runs its
 const LOOSE_LANE := 5.2                      # and drifts off the trail to this far from its middle
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
 const RIDER_MODELS: Array = ["res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
-const RIDER_HIP_LIFT := 0.1
+const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
 	"trail_lb_ambush": "Hammer's men on the ridge! Keep moving.",
@@ -385,6 +385,15 @@ func _step_desert() -> void:
 	Ep2GoldTown.build_desert(_visuals, TRAIL_POINTS, -650.0, 300.0, meshes[0], meshes[1],
 		Ep2GoldTown.scrub_mat(), Ep2GoldTown.desert_rock_mat(), 365.0, [branch])
 
+func _on_a_bandit(at: Vector3) -> bool:
+	for spec in BANDIT_SPECS:
+		var sample: Array = _route_sample(float(spec["s"]))
+		var yaw: float = float(sample[1])
+		var spot: Vector3 = (sample[0] as Vector3) + Vector3(-cos(yaw), 0.0, sin(yaw)) * float(spec["lat"])
+		if Vector2(at.x - spot.x, at.z - spot.z).length() < 5.0:
+			return true
+	return false
+
 func _step_lake() -> void:
 	# Use the lake's authored firs on the approach, rather than primitive tree stand-ins.
 	if not Ep2Extras.has(Ep2LakeLandscape.KIT): return
@@ -398,6 +407,9 @@ func _step_lake() -> void:
 		var yaw: float=float(sample[1])
 		var side:=Vector3(-cos(yaw),0,sin(yaw))
 		var at: Vector3=(sample[0] as Vector3)+side*(11.0+float((i*7)%15))*(1.0 if i%2==0 else -1.0)
+		for _try in 4:
+			if not _on_a_bandit(at): break
+			at+=side*(3.0 if i%2==0 else -3.0)                # a man's rock stands clear of the branches
 		if Ep2LakeRoad.branch_dist(at)<8.0:continue      # C7: no tree stands on the auction fork's road
 		var local: Vector3=lake_transform().affine_inverse()*at
 		if local.x>=-130 and local.x<=170 and local.z>=-100 and local.z<=210:
@@ -1171,13 +1183,17 @@ func _outrun_bandit(b: Dictionary) -> void:
 	if str(b["role"]) == "hold":
 		(b["root"] as Node3D).position = b["home"]
 
+## A man with real hands keeps his gun in them; the baked man only shows his in the draw pose.
+func _show_gun(b: Dictionary, up: bool) -> void:
+	(b["gun"] as Node3D).visible = up or bool(b.get("rigged", false))
+
 func _begin_telegraph(index: int) -> void:
 	var b: Dictionary = _bandits[index]
 	b["state"] = "telegraph"
 	b["tell"] = 0.0
 	b["tell_need"] = _rng.randf_range(0.85, 1.2)
 	_bandit_aim(b)
-	(b["gun"] as Node3D).visible = true
+	_show_gun(b, true)
 	var glint: MeshInstance3D = b["glint"]
 	glint.visible = true
 	glint.scale = Vector3.ONE
@@ -1187,7 +1203,7 @@ func _cancel_telegraph(b: Dictionary) -> void:
 	if str(b["state"]) == "telegraph":
 		b["state"] = "cover"
 		b["cool"] = maxf(float(b["cool"]), 0.45)
-	(b["gun"] as Node3D).visible = false
+	_show_gun(b, false)
 	(b["glint"] as MeshInstance3D).visible = false
 	_bandit_rest(b)
 	if not bool(b["rider"]) and not bool(b["exposed"]):
@@ -1202,7 +1218,7 @@ func _fire_bandit(index: int) -> void:
 	b["shots"] = int(b["shots"]) + 1
 	b["state"] = "recover"
 	b["cool"] = _rng.randf_range(1.35, 2.15)
-	(b["gun"] as Node3D).visible = false
+	_show_gun(b, false)
 	(b["glint"] as MeshInstance3D).visible = false
 	_bandit_rest(b)
 	folk.kick()

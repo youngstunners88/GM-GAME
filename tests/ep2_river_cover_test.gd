@@ -609,7 +609,9 @@ func _test_hammer_crews() -> void:
 		if str(m["gun"]) == "rifle":
 			rifles += 1
 			founder_body = founder_body and folk.model.scene_file_path == RiverCoverChamber.RIFLEMAN_MODEL
-			muzzle_ok = muzzle_ok and absf((m["glint"] as Node3D).position.y - RiverCoverChamber.RIFLE_MUZZLE.y * folk.height_m) < 0.01
+			c._raider_aim(m, true)
+			muzzle_ok = muzzle_ok and (m["glint"] as Node3D).global_position.distance_to(Ep2HammerLoadout.held_muzzle(folk)) < 0.02
+			c._raider_aim(m, false)
 		else:
 			pistols += 1
 	check("some men carry the founder's rifleman and his long gun, others keep sidearms", rifles >= 2 and pistols >= 2, "%d rifles, %d pistols" % [rifles, pistols])

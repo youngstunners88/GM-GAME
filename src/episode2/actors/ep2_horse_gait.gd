@@ -178,8 +178,8 @@ static func _angles(u: float) -> Dictionary:
 	a["neck1"] = 0.20 + 0.085 * sin(t + 3.4)                  # he stretches out his neck and works it with the stride
 	a["neck2"] = 0.05 * sin(t + 3.9)
 	a["head"] = -0.10 + 0.05 * sin(t + 4.4)
-	a["tail1"] = 0.55 + 0.12 * sin(t)              # the tail streams out behind
-	a["tail2"] = 0.20 + 0.18 * sin(t - 0.9)
+	a["tail1"] = 0.24 + 0.08 * sin(t)              # the tail streams out behind
+	a["tail2"] = 0.10 + 0.12 * sin(t - 0.9)
 	return a
 
 
