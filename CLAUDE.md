@@ -2,6 +2,21 @@
 
 I am building a complete Godot 4.3 2D platformer for my client **Rich**, founder of three interconnected crypto projects: **SmokeRing** (SMOKE token / Lil Blunt mascot), **DIAMONDS** (ETH rewards protocol), and **GoldMine** (gamified DeFi mining). The game stars **Lil Blunt**, an anthropomorphic chill weed nugget character, in a retro 16-bit pixel art style inspired by classic Super Mario / GBA side-scrollers with light RPG progression.
 
+## ⭐ RULE ONE: COMMIT, PUSH AND SHIP, EVERY TIME (founder, 2026-12-22)
+Every verified change is committed, pushed and shipped to master in the same session, without asking. Ship with
+`scripts/ship-to-master.sh`. If a ship-conductor session is already carrying your branch, push and let it land the work instead.
+The gates, the front-page lock and the security sentinel still have to pass, and master is never force-pushed. Say "live" only after the
+itch deploy is proven. Details: ALWAYS-SHIP, FOUNDER SHIP RULE and ALWAYS-SHIP-LIVE GATE below.
+
+## ⭐ SPACE RULE: KEEP ROOM FOR THE NEXT CHAPTER (founder, 2026-12-22)
+The game is far from finished (next: the train, Jack Hammer and his men after the heist), so every new asset pays for its space.
+- `index.pck` and `ep2_extras.pck` must each stay under 199,229,440 bytes. New Episode 2 art and audio goes in `src/episode2/extras/`
+  (the streamed pack), not the main pack.
+- Large textures are stored lossy: run `python3 tools/ep2_forge/lossy_textures.py --check` after adding a model (`--apply` fixes the storage).
+  It also fails when a tracked `.import` has no tracked picture, which breaks clean builds.
+- Report the room left in both packs when you add models, films or songs. Free space before a pack is full, and prove any
+  trim is invisible with before/after captures (`ship-visual-proof`).
+
 ## Client Ecosystem Context
 - **SmokeRing**: OFT token on BASE, ETH, BSC, PulseChain. Lil Blunt is the brand mascot (muscular green weed character, FOMO rocket imagery). "Blaze Mode" is a core game mechanic.
 - **DIAMONDS**: ETH rewards protocol with three payout pools. Diamond imagery. Diamond Shards = invincibility shield power-up. Ethereum rings = collectible nod to ETH rewards.
