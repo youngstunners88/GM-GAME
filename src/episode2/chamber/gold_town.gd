@@ -88,6 +88,7 @@ const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.
 	Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0), Vector3(-12.0, 0.0, 1453.2)]
 const QUAD_PARK_LOCAL := Vector3(-7.8, 0.0, 6.2)           # in the Armory's frame (x along the front, +z out of the door) = world (-12.2, 1461.8)
 const MEET_DETOUR := 1.3
+const MEET_NEAR := 3.6                                      # m: walking up, this close to Lil Blunt is arrived
 const CALL_RANGE := 20.0                                   # the Gatling stand is ~19 m from where he swings off: he calls across the yard
 const MINISTER_RUN := 3.1                                  # m/s: his panic run (the CMU run's own stride, 2.44 m/s, plays a little quick)
 const MINISTER_RUN_STRIDE := 2.44
@@ -506,6 +507,7 @@ func _step_people_after() -> void:
 		_bull.visible = false
 	if _bull != null and _town_col.get("props") is Array:
 		_bull.obstacles = _town_col["props"]
+		_bull.walls = _town_col.get("walls", [])
 	_law = Ep2TownLaw.new()
 	_law.name = "TownLaw"
 	add_child(_law)
@@ -1854,6 +1856,11 @@ func _tick_bull_back(delta: float) -> void:
 						return
 				_bull_route(_bull_way_to(meet), 1.5)
 		"to_lb":
+			if _meets_on_the_way():
+				_bull_path.clear()
+				_bull_wait_t = 0.0
+				_bull.stop()
+				_bull.play(BULL_IDLE, 1.0, 0.25)
 			if not _bull.is_walking() and _bull_path.is_empty() and not _show_active:
 				var by_body: bool = _opp != null and _bull.position.distance_to(_opp.position) < 4.5
 				# stopped by the fallen stranger, he waits for Lil Blunt to come to the body; anywhere else, to come to him
@@ -1901,6 +1908,15 @@ func _tick_bull_back(delta: float) -> void:
 				_advance_to(Beat.BODY)
 
 var _bull_calls: bool = false                        # Inferno waits by his quad and calls Lil Blunt over instead of walking there and back
+
+## Lil Blunt is right beside Inferno as he walks: he stops and speaks there, never walks on past him.
+func _meets_on_the_way() -> bool:
+	if _show_active or _lb_at_body() or not (_bull.is_walking() or not _bull_path.is_empty()):
+		return false
+	if _player_pos.distance_to(_bull.position) > MEET_NEAR or _in_room("Bldg_Armory", -0.5) or _in_room("Bldg_Saloon", -0.5):
+		return false
+	return Ep2LocalPath.clear(Vector2(_bull.position.x, _bull.position.z), Vector2(_player_pos.x, _player_pos.z),
+		[], _bull.walls, _bull.body_radius)
 
 ## Would walking from `from` to `meet` and then on to where he goes next (the body, else the saloon) turn him back on himself?
 func _meet_turns_back(from: Vector3, meet: Vector3) -> bool:
@@ -2012,8 +2028,10 @@ func _tick_bull_route() -> void:
 		return
 	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), 0.35]]     # K2: never through Lil Blunt either
 	_duck_bull()
+	_bull_round_t = maxf(0.0, _bull_round_t - get_process_delta_time())
 	if _bull.is_walking() or _bull_wait_t > 0.0:
-		_bull_mind_the_way()
+		if _bull_round_t <= 0.0:
+			_bull_mind_the_way()
 		return
 	if not _bull_path.is_empty():
 		_bull_walk(_bull_path.pop_front())
@@ -2044,6 +2062,8 @@ var _quad_points_behind: int = QUAD_RETURN.size()    # QUAD_RETURN points behind
 
 var _bull_goal: Vector3 = Vector3.ZERO
 var _bull_wait_t: float = 0.0
+var _bull_round_t: float = 0.0
+const BULL_ROUND_GRACE := 2.5      # s after stepping round someone before he stops for anyone again
 
 ## Every body in town that can stand in someone's way: Lil Blunt, the townspeople and the story cast (ep2-world-common-sense), minus `skip`.
 func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
@@ -2074,7 +2094,7 @@ static func _first_ahead(bodies: Array, from: Vector3, fwd: Vector3, reach: floa
 	return best
 
 func _bull_mind_the_way() -> void:
-	var to_goal: Vector3 = _bull_goal - _bull.position
+	var to_goal: Vector3 = (_bull.next_point() if _bull.is_walking() else _bull_goal) - _bull.position
 	to_goal.y = 0.0
 	var dist: float = to_goal.length()
 	if dist < 0.35:
@@ -2103,6 +2123,7 @@ func _bull_mind_the_way() -> void:
 		_bull_path.push_front(_bull_goal)
 		_bull_wait_t = 0.0
 		_bull_walk(around)
+		_bull_round_t = BULL_ROUND_GRACE
 
 func _quad_step_minding(delta: float) -> void:
 	var fwd := Vector3(sin(_quad.yaw), 0.0, cos(_quad.yaw))
