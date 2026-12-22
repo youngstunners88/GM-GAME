@@ -10,20 +10,20 @@ enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_
 
 const LINE_S := 4.2                              # a line stays up this long
 const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
-const SETDOWN_S := 2.1                           # SHARPS_SETDOWN length
+const SETDOWN_S := 2.4                           # SHARPS_SETDOWN length
 const SETDOWN_RELEASE_AT := 0.75                 # the held thing leaves his hand here (hand on the counter)
-const SETDOWN_TURN_AT := 1.15                    # ...hands are free; from here he turns to the case
+const SETDOWN_TURN_AT := 1.0                     # ...hands are free; from here he turns to the case
 const TURN_RATE := 2.8                           # the unhurried turn (the folk default of 7 is a spin)
 const ARRIVE_BLEND := 0.8
-const REACH_S := 3.9
-const IN_HAND_AT := 3.5                          # the rifle is his (on his hand bone) from here
-const FACE_CASE_OUT := 2.1                       # he looks at the case until the rifle is clear of it
-const BACK_S := 4.75
+const REACH_S := 4.6                             # CaseOut, whole (Ep2SharpsCase: the takes are authored to these)
+const IN_HAND_AT := 4.2                          # the rifle is his (on his hand bone) from here
+const FACE_CASE_OUT := 2.75                       # he looks at the case until the rifle is clear of it
+const BACK_S := 5.0                              # CaseBack, whole
 const OUT_OF_HAND_AT := 0.25                     # he lets go of the hand-held rifle here, and lowers it into the case
-const FACE_CASE_BACK := 4.2                       # 3.25 + the put-back's extra 0.95 s
-const BACK_TURN_TO := 1.6
+const FACE_CASE_BACK := 4.7                       # his hand is off the lid
+const BACK_TURN_TO := 1.55
 ## The lift's turn from the case to Lil Blunt, scheduled from FACE_CASE_OUT to here on one S-curve (the carry to his chest ends at OUT to_chest, 3.2).
-const OUT_TURN_TO := 3.2
+const OUT_TURN_TO := 4.05
 ## Rich at the lit case. {price} is filled from the shop's own price list.
 const SHARPS_LINES: Array = [
 	["RICH", "Lil Blunt. Come in off the street. Mind the glass. This is what the river wants."],
@@ -59,6 +59,7 @@ var demo_target: Vector3 = Vector3.ZERO          # a world point on the first pl
 var mounted: bool = false                        # set by the chamber
 var player_bursts: int = 0                       # bursts Lil Blunt has fired from the post
 var shown_lines: Array = []                      # every [who, text] said, in order (the test reads it)
+var _case_turning: bool = false
 var voice_seconds: Callable = Callable()         # the chamber supplies actual recorded duration; standalone logic keeps LINE_S
 var case_point: Vector3 = Vector3.INF            # the rifle in the case (world): Rich looks at it while he works there (INF = he faces Lil Blunt)
 var reach_spot: String = "sniper_case"           # where he stands to reach in (the chamber names "case_reach" beside the case when it has one)
@@ -162,8 +163,12 @@ func step(delta: float, player_world: Vector3) -> void:
 		Stage.SHARPS_SETDOWN:
 			# his hands go to the counter facing Lil Blunt; only once they are empty does he turn, slowly, to the case
 			if _t >= SETDOWN_TURN_AT:
-				rich.folk.face_point(case_point if case_point.is_finite() else player_world)
+				if not _case_turning:
+					_case_turning = true
+					_out_yaw0 = rich.folk.rotation.y
+				_turn_to(_out_yaw0, case_point if case_point.is_finite() else player_world, smoothstep(SETDOWN_TURN_AT, SETDOWN_S, _t))
 			else:
+				_case_turning = false
 				rich.folk.face_point(player_world)
 			if _t >= SETDOWN_S:
 				stage = Stage.SHARPS_REACH
@@ -300,6 +305,13 @@ func _step_demo(delta: float) -> void:
 					_t = 0.0
 					utah.direct("gatling_look", "Idle", demo_target, true)
 					objective_changed.emit("Take the crank [E]." if TouchUi.keys_shown() else "Take the crank.")
+
+
+## The scheduled turn: set, not chased, so he is square to the case when his take begins.
+func _turn_to(from: float, at: Vector3, k: float) -> void:
+	var y: float = lerp_angle(from, atan2(at.x - rich.folk.position.x, at.z - rich.folk.position.z), k)
+	rich.folk.face_yaw(y)
+	rich.folk.rotation.y = y
 
 
 func _close() -> void:
