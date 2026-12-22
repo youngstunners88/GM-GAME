@@ -18,17 +18,19 @@ if a[:2] == ["run", "list"]:
     print(json.dumps([r for r in reversed(runs) if r["branch"] == opt("--branch")]))
 elif a[:2] == ["workflow", "run"]:
     b = opt("--ref"); sha = subprocess.check_output(["git", "-C", f"{T}/origin.git", "rev-parse", b], text=True).strip()
-    runs.append({"databaseId": len(runs) + 1, "branch": b, "headSha": sha, "status": "in_progress", "conclusion": ""})
+    runs.append({"databaseId": len(runs) + 1, "branch": b, "headSha": sha, "status": "in_progress", "conclusion": "", "event": "workflow_dispatch"})
     json.dump(runs, open(path, "w"))
 elif a[:2] == ["run", "view"]:
-    print(json.dumps({"jobs": [{"steps": [{"name": "Deploy to itch.io via butler", "conclusion": "success"}]}]}))
+    run = next(r for r in runs if str(r["databaseId"]) == a[2])
+    steps = [{"name": run["failed"], "conclusion": "failure"}] if run.get("failed") else [{"name": "Deploy to itch.io via butler", "conclusion": "success"}]
+    print(json.dumps({"jobs": [{"steps": steps}]}))
 elif a[:2] == ["run", "rerun"]:
     for r in runs:
         if str(r["databaseId"]) == a[2]: r.update(status="in_progress", conclusion="")
     json.dump(runs, open(path, "w"))
 PY
 chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
-finish() { python3 -c "import json,os; p=os.environ['T']+'/gh/runs.json'; r=json.load(open(p)); r[-1].update(status='completed',conclusion='$1'); json.dump(r,open(p,'w'))"; }
+finish() { python3 -c "import json,os; p=os.environ['T']+'/gh/runs.json'; r=json.load(open(p)); r[-1].update(status='completed',conclusion='$1',failed='${2:-}'); json.dump(r,open(p,'w'))"; }
 git init -q --bare "$T/origin.git"; git init -q "$T/seed"; cd "$T/seed"
 mkdir -p scripts web/game src .github/workflows
 cp "$ROOT"/scripts/ship-{baton,train}.py scripts/
@@ -54,6 +56,9 @@ ok "one train carries both ready branches" 'grep -q "NEW TRAIN.*claude/one, clau
 ok "unmarked work is not picked up" '! grep -q claude/wip <<<"$out"'
 ok "master does not move before the checks pass" '[ -z "$(on src/one.txt)" ]'
 ok "the robot stays out while a session conducts" 'robot tick | grep -q "acct-a is conducting"'
+finish failure "Secret scan (gitleaks)"; out=$(session tick); code=$?
+ok "a full-history secret finding stops the train and blames no branch" '[ $code = 3 ] && grep -q "no branch is blamed" <<<"$out" && [ -z "$(on src/one.txt)" ] && ! session list | grep -qi held'
+ok "and is raised once" 'session tick >/dev/null; [ $? != 3 ]'
 finish success; out=$(session tick)
 ok "it lands on green" '[ "$(on src/one.txt)$(on src/two.txt)" = onetwo ]'
 ok "STATUS keeps both entries and no conflict markers" '[ "$(on STATUS.md | grep -c entry)" = 2 ] && ! on STATUS.md | grep -q "<<<<"'

@@ -24,6 +24,7 @@ git = baton.git
 
 WORKFLOW = "export-game.yml"
 DEPLOY_STEP = "Deploy to itch.io via butler"
+SECRET_STEP = "Secret scan"
 EXPORT_SUBJECT = "build: export Godot"
 SKIP = ("claude/ship-baton", "claude/train-")
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
@@ -178,7 +179,7 @@ def push(commit, branch):
 
 def recent_runs(branch):
     return json.loads(gh("run", "list", "-R", repo(), "--workflow", WORKFLOW, "--branch", branch, "--limit", "20",
-                         "--json", "databaseId,headSha,status,conclusion"))
+                         "--json", "databaseId,headSha,status,conclusion,event"))
 
 
 def runs(branch, sha):
@@ -194,9 +195,13 @@ def ensure_run(branch, sha):
     gh("workflow", "run", WORKFLOW, "-R", repo(), "--ref", branch)
 
 
-def deployed(run_id):
+def steps_of(run_id, conclusion):
     jobs = json.loads(gh("run", "view", str(run_id), "-R", repo(), "--json", "jobs"))["jobs"]
-    return any(s["name"] == DEPLOY_STEP and s["conclusion"] == "success" for j in jobs for s in j["steps"])
+    return [s["name"] for j in jobs for s in j["steps"] if s["conclusion"] == conclusion]
+
+
+def deployed(run_id):
+    return DEPLOY_STEP in steps_of(run_id, "success")
 
 
 # ---------- the conductor ----------
@@ -283,14 +288,22 @@ def finish_train(step):
         gh("run", "rerun", str(run["databaseId"]), "-R", repo())
         step.say(f"run {run['databaseId']} ended {run['conclusion']}; running it again")
         return False
+    failed = ", ".join(steps_of(run["databaseId"], "failure")[:3]) or "unknown step"
+    if run.get("event") == "workflow_dispatch" and SECRET_STEP in failed:
+        # A requested run scans every branch's full history, so its findings say nothing about who is aboard.
+        first = t.get("scan") != run["databaseId"]
+        t["scan"] = run["databaseId"]
+        step.say(f"NOT LANDED: the secret scan of the full history stopped {t['branch']}, run {run['databaseId']}. "
+                 "A session has to read the findings; no branch is blamed", first)
+        return False
     if len(t["aboard"]) > 1:
         step.auto["suspects"] = [b for b, _ in t["aboard"]]
-        step.say(f"{t['branch']} failed, run {run['databaseId']}. Its branches now go one at a time to find the cause", True)
+        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Its branches now go one at a time to find the cause", True)
     else:
         b, sha = t["aboard"][0]
-        step.auto["held"][b] = {"mark": sha, "why": f"checks failed, run {run['databaseId']}"}
+        step.auto["held"][b] = {"mark": sha, "why": f"checks failed at {failed}, run {run['databaseId']}"}
         step.auto["suspects"] = [s for s in step.auto["suspects"] if s != b]
-        step.say(f"HELD {b}: checks failed, run {run['databaseId']}. Fix it there and mark it ready again", True)
+        step.say(f"HELD {b}: checks failed at {failed}, run {run['databaseId']}. Fix it there and mark it ready again", True)
     step.auto["train"] = None
     return True
 
