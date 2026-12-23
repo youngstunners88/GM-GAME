@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Rich and Utah really carry the Shipment, and the bears leave their marks on it** (ready for the next train; not founder-verified). Pictures: `docs/captures/shipment-2026-12-23/`.
+  - **Carry:** Utah walks round the crate instead of through it. Both bend at the knees to a pair of carrying bars, lift together, walk it in with short loaded steps, step up the ramp, bend again and set it on the warehouse floor, where it stays in sight. New walk for both: heel first, toe off, arms swinging opposite the legs.
+  - **Flag:** the staff stands at the back of the crate and the cloth streams downwind, not into it. It ripples from the staff outward, gusts, trails when the crate moves and drops in the shelter of the warehouse.
+  - **Damage:** every bear that takes hold leaves one more set of claw marks on the crate and a worse flag: slits, then a frayed edge, then holes. Playing a gate again gives back the Shipment as it was when that gate opened.
+  - **Gates:** new `EP2_SHIPMENT_WEAR` (14 checks) in CI; `EP2_DAY88_DOCK` palms within 1.4 cm of the bars for the whole carry. No new models, songs or films.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
