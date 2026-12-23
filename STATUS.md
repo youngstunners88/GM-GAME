@@ -17,6 +17,12 @@
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
   - **Open:** which mountains on the auction road he meant.
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
+- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
+  - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
+  - **Voice:** a new elderly voice, recorded about 4 dB louder. The music and town sound drop 16 dB while she or the doorman speaks; the hotel was the one place in Episode 2 where that was missing.
+  - **Doorman:** he welcomes Lil Blunt on the way in and says goodbye on the way out, with different words on a second visit. He and the receptionist never talk over each other.
+  - **Known:** loudness was measured, the takes were not listened to. Townspeople do not visit this hotel yet, so he only greets Lil Blunt.
+  - **Gates:** `ep2_grand_hotel_test`, `ep2_voice_duck_test` (now fails if any Episode 2 speaker skips the music drop), `ep2_m5_solid_bodies_test`, `ep2_town_audio_test`: 0 fails. Room left: main pack 4.5 MB, streamed pack 18.1 MB.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
