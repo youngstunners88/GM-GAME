@@ -663,6 +663,38 @@
    "text": "Rich and Utah. I'm on it, Sheriff."
   },
   {
+   "id": "woods_bull_shot_winchester",
+   "speaker": "inferno",
+   "text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "master": {
+    "lufs": -15,
+    "tp": -2.5,
+    "limit": 0.72
+   }
+  },
+  {
+   "id": "woods_bull_shot_remington",
+   "speaker": "inferno",
+   "text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "master": {
+    "lufs": -15,
+    "tp": -2.5,
+    "limit": 0.72
+   }
+  },
+  {
    "id": "town_bullback_00",
    "speaker": "inferno",
    "text": "Heard that Gatling clear across town. Figured it had to be you, little man."
