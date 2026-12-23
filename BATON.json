@@ -74,7 +74,8 @@
         "claude/festive-curie-gefx96",
         "claude/wizardly-archimedes-q6cjoz",
         "claude/live-playtest"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963
