@@ -168,3 +168,178 @@ static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) 
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			out.surface_set_material(i, mi.mesh.surface_get_material(i))
 		mi.mesh = out
+
+
+# --- the muscled forearm --------------------------------------------------------------------------------------------------
+
+const ARM_MAPS := "res://src/episode2/extras/armory/lil_blunt_forearm_%s.png"
+## The bracer's mouth on the glove (right hand, glove metres): its centre and the way it opens. The glove's own arm is cut off here.
+const MOUTH := Vector3(0.262, 0.175, 0.0)
+const MOUTH_OUT := Vector3(0.946, -0.324, 0.0)
+const MOUTH_CUT := -0.012
+## The arm starts this far inside the bracer and runs ARM_LEN to past the elbow.
+const ARM_INSIDE := 0.07
+const ARM_LEN := 0.9
+const WRIST_R := 0.107
+const BELLY_R := 0.165
+## The outline wrist to elbow, printed by tools/ep2_forge/bake_forearm.py: half width and middle, in widest half widths.
+const PROFILE := [Vector2(0.570, 0.000), Vector2(0.563, 0.010), Vector2(0.603, 0.016), Vector2(0.641, 0.018), Vector2(0.726, 0.039), Vector2(0.829, 0.073), Vector2(0.907, 0.089), Vector2(0.973, 0.096), Vector2(1.000, 0.098), Vector2(0.982, 0.098), Vector2(0.919, 0.096), Vector2(0.830, 0.091), Vector2(0.780, 0.115), Vector2(0.751, 0.127), Vector2(0.787, 0.121), Vector2(0.808, 0.123), Vector2(0.792, 0.117)]
+## How far veins, leaves and muscle stand out of the skin (glove metres), and the arm's depth against its width.
+const RELIEF := 0.009
+const DEPTH := 0.92
+## The skin picture is studio-lit: this brings it to the picture's depth of green under the game's sun.
+const FOREARM_TONE := Color(0.62, 0.66, 0.60)
+const ARM_AROUND := 72
+const ARM_ALONG := 110
+
+static var _muscle_skin: StandardMaterial3D = null
+
+
+static func forearm_material() -> StandardMaterial3D:
+	if _muscle_skin == null:
+		_muscle_skin = skin_material().duplicate() as StandardMaterial3D
+		_muscle_skin.albedo_texture = load(ARM_MAPS % "albedo") as Texture2D
+		_muscle_skin.normal_texture = load(ARM_MAPS % "normal") as Texture2D
+		_muscle_skin.texture_repeat = false
+		_muscle_skin.roughness_texture = null
+		_muscle_skin.metallic_texture = null
+		_muscle_skin.metallic = 0.0
+		_muscle_skin.roughness = 0.82
+		_muscle_skin.metallic_specular = 0.3
+		_muscle_skin.albedo_color = FOREARM_TONE
+	return _muscle_skin
+
+
+static func mouth(left: bool) -> Vector3:
+	return Ep2ArmoryGunView._side(MOUTH, left)
+
+
+## His half width (x) and sideways middle (y) at `k` (0 wrist .. 1 past the elbow), in glove metres.
+static func arm_outline(k: float) -> Vector2:
+	var f: float = clampf(k, 0.0, 1.0) * float(PROFILE.size() - 1)
+	var i: int = mini(int(f), PROFILE.size() - 2)
+	var p: Vector2 = (PROFILE[i] as Vector2).lerp(PROFILE[i + 1], f - float(i))
+	var thin: float = (PROFILE[0] as Vector2).x
+	return Vector2(lerpf(WRIST_R, BELLY_R, (p.x - thin) / (1.0 - thin)), p.y * BELLY_R)
+
+
+## Cut the glove's own arm off at the bracer's mouth and grow his muscled forearm out of it. `front` (glove frame) is the side with the
+## veins and leaves: turn it to his eye.
+static func grow_forearm(hand: Node3D, left: bool, front: Vector3) -> MeshInstance3D:
+	var out: Vector3 = Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized()
+	var from: Vector3 = mouth(left)
+	_cut_at_bracer(hand, from, out)
+	var arm := MeshInstance3D.new()
+	arm.name = "ForearmSkin"
+	arm.mesh = _forearm_mesh()
+	var face: Vector3 = (front - out * front.dot(out)).normalized()
+	arm.transform = Transform3D(Basis(out.cross(face), out, face), from - out * ARM_INSIDE)
+	arm.set_meta("his_own", true)
+	arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ARM_LEN, "r": WRIST_R, "r_max": BELLY_R, "len": ARM_LEN})
+	hand.add_child(arm)
+	return arm
+
+
+static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null:
+			continue
+		var to_hand := Transform3D()
+		var up: Node = mi
+		while up != hand:
+			to_hand = (up as Node3D).transform * to_hand
+			up = up.get_parent()
+		var trimmed := ArrayMesh.new()
+		for s in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx := PackedInt32Array()
+			if a[Mesh.ARRAY_INDEX] != null:
+				idx = a[Mesh.ARRAY_INDEX]
+			else:
+				idx.resize(v.size())
+				for i in v.size():
+					idx[i] = i
+			var past := PackedByteArray()
+			past.resize(v.size())
+			var here: Vector3 = to_hand.affine_inverse() * (from + out * MOUTH_CUT)
+			var dir: Vector3 = to_hand.basis.transposed() * out
+			var edge: float = here.dot(dir)
+			for i in v.size():
+				if v[i].dot(dir) > edge:
+					past[i] = 1
+			var kept := PackedInt32Array()
+			for t in range(0, idx.size() - 2, 3):
+				if past[idx[t]] + past[idx[t + 1]] + past[idx[t + 2]] == 0:
+					kept.append(idx[t])
+					kept.append(idx[t + 1])
+					kept.append(idx[t + 2])
+			a[Mesh.ARRAY_INDEX] = kept
+			trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			trimmed.surface_set_material(s, mi.mesh.surface_get_material(s))
+		mi.mesh = trimmed
+
+
+static var _forearm: ArrayMesh = null
+
+
+## One arm shared by both sides, in its own frame: the wrist at the origin, the elbow up +y, the veined front +z.
+static func _forearm_mesh() -> ArrayMesh:
+	if _forearm != null:
+		return _forearm
+	var relief: Image = (load(ARM_MAPS % "height") as Texture2D).get_image()
+	if relief.is_compressed():
+		relief.decompress()
+	relief.convert(Image.FORMAT_L8)
+	var bytes: PackedByteArray = relief.get_data()
+	var w: int = relief.get_width()
+	var tall: int = relief.get_height()
+	var row: int = ARM_AROUND + 1
+	var ring := PackedVector3Array()
+	var column := PackedInt32Array()
+	var across := PackedFloat32Array()
+	for i in row:
+		var turn: float = TAU * float(i) / float(ARM_AROUND)
+		ring.append(Vector3(-cos(turn), 0.0, sin(turn) * DEPTH))
+		# the back of the arm wears the front's skin mirrored, so it closes with no seam
+		across.append(1.0 - turn / PI if turn <= PI else turn / PI - 1.0)
+		column.append(roundi(across[i] * (w - 1)))
+	var points := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for k in ARM_ALONG + 1:
+		var t: float = float(k) / float(ARM_ALONG)
+		var o: Vector2 = arm_outline(t)
+		var centre := Vector3(-o.y, t * ARM_LEN, 0.0)
+		var line: int = roundi(t * (tall - 1)) * w
+		for i in row:
+			points.append(centre + ring[i] * (o.x + (float(bytes[line + column[i]]) / 255.0 - 0.5) * 2.0 * RELIEF))
+			uvs.append(Vector2(across[i], t))
+	var normals := PackedVector3Array()
+	var tangents := PackedFloat32Array()
+	var idx := PackedInt32Array()
+	for k in ARM_ALONG + 1:
+		var above: int = mini(k + 1, ARM_ALONG) * row
+		var below: int = maxi(k - 1, 0) * row
+		for i in row:
+			var round_it: Vector3 = points[k * row + (i + 1 if i < ARM_AROUND else 1)] - points[k * row + (i - 1 if i > 0 else ARM_AROUND - 1)]
+			var n: Vector3 = (points[above + i] - points[below + i]).cross(round_it).normalized()
+			normals.append(n)
+			# u falls round the front half and rises round the back; v runs up the arm on both
+			var front: bool = i * 2 < ARM_AROUND
+			var tan: Vector3 = (round_it - n * round_it.dot(n)).normalized() * (-1.0 if front else 1.0)
+			tangents.append_array([tan.x, tan.y, tan.z, 1.0 if n.cross(tan).y < 0.0 else -1.0])
+			if k < ARM_ALONG and i < ARM_AROUND:
+				var a0: int = k * row + i
+				idx.append_array([a0, a0 + row + 1, a0 + row, a0, a0 + 1, a0 + row + 1])
+	var a: Array = []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = points
+	a[Mesh.ARRAY_NORMAL] = normals
+	a[Mesh.ARRAY_TANGENT] = tangents
+	a[Mesh.ARRAY_TEX_UV] = uvs
+	a[Mesh.ARRAY_INDEX] = idx
+	_forearm = ArrayMesh.new()
+	_forearm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_forearm.surface_set_material(0, forearm_material())
+	return _forearm

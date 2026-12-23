@@ -38,6 +38,23 @@ func _held(id: String) -> Node3D:
 	return view
 
 
+## A strong forearm, not a pole: it swells well past the wrist's thickness and draws in again at the elbow, and its veins stand out of it.
+func _muscle(side: String, arm: MeshInstance3D, meta: Dictionary) -> void:
+	var at: Vector3 = meta["at"]
+	var axis: Vector3 = Vector3(meta["axis"]).normalized()
+	var wide := PackedFloat32Array()
+	wide.resize(18)
+	for v in arm.mesh.get_faces():
+		var along: float = (v - at).dot(axis)
+		var k: int = clampi(int(along / float(meta["len"]) * 18.0), 0, 17)
+		wide[k] = maxf(wide[k], (v - at - axis * along).length())
+	var belly := 0.0
+	for w in wide:
+		belly = maxf(belly, w)
+	check("the %s forearm swells from the wrist to the muscle and in again to the elbow" % side, belly >= wide[1] * 1.45 and wide[13] <= belly * 0.93,
+		"wrist %.3f, muscle %.3f, elbow %.3f" % [wide[1], belly, wide[13]])
+
+
 func _screen(p: Vector3) -> Vector2:
 	var t: float = tan(deg_to_rad(FOV * 0.5))
 	return Vector2(p.x / -p.z / t / ASPECT, p.y / -p.z / t)
@@ -68,16 +85,17 @@ func _ready() -> void:
 		var turned: float = rad_to_deg(face.angle_to(-leaf))
 		var at: Vector2 = _screen(leaf)
 		check("the %s bracer shows him its leaf medallion" % side, turned <= 65.0 and absf(at.x) < 0.97 and absf(at.y) < 0.97, "turned %.0f degrees from his eye, on screen at %s" % [turned, at])
-		var cut: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left)
+		var arm := hand.get_node("ForearmSkin") as MeshInstance3D
+		var meta: Dictionary = arm.get_meta("arm_cut")
+		var cut: Vector3 = arm.global_transform * (Vector3(meta["at"]) + Vector3(meta["axis"]).normalized() * 0.25)
 		var a: Vector2 = _screen(fist)
 		var run: Vector2 = (_screen(cut) - a) * Vector2(ASPECT, 1.0)
 		var slant: float = rad_to_deg(atan2(-run.x if left else run.x, -run.y))
 		check("the %s arm slants to its own side, no upright column" % side, slant >= 30.0 and slant <= 100.0, "%.0f degrees from upright" % slant)
-		var arm := hand.get_node("ForearmSkin") as MeshInstance3D
-		var meta: Dictionary = arm.get_meta("arm_cut")
 		var end: Vector3 = arm.global_transform * (Vector3(meta["at"]) + Vector3(meta["axis"]).normalized() * float(meta["len"]))
 		var seen: bool = end.z < -0.05 and absf(_screen(end).x) < 1.0 and absf(_screen(end).y) < 1.0
 		check("the %s arm has no end in view" % side, not seen)
+		_muscle(side, arm, meta)
 		if not left:
 			var near_far: float = (his.global_transform * Ep2ArmoryGunView.HAND_FIST).length() / fist.length() * ratio
 			check("the right glove looks the Borchardt's size from his eye", absf(near_far - 1.0) <= 0.12, "%.2f of it" % near_far)
@@ -86,7 +104,7 @@ func _ready() -> void:
 	# Ep2Viewmodel tilts the gun this much while it loads: the right arm must stay below the level
 	sharps.rotation += Vector3(0.28, 0.0, float(sharps.get_meta("reload_roll", -0.55)))
 	var right: Node3D = sharps.get_node("Hands/GunHand")
-	var down: Vector3 = right.global_basis * (Ep2ArmoryGunView.HAND_CUT - Ep2ArmoryGunView.HAND_FIST)
+	var down: Vector3 = right.global_basis * Vector3((right.get_node("ForearmSkin") as MeshInstance3D).get_meta("arm_cut")["axis"])
 	check("reloading, the right arm still runs down to its corner", down.y < 0.0, "%.0f degrees below level" % rad_to_deg(atan2(-down.y, absf(down.x))))
 	_done()
 

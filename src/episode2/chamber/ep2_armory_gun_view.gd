@@ -41,10 +41,10 @@ const HELD := {
 		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
 	Ep2ArmoryState.BUFF: {"view_scale": 1.4, "gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
-		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "sleeve": true, "open": 0.03,
+		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "forearm_grown": true, "open": 0.03,
 				"grip": Vector3(-0.02, -0.115, -0.24), "forearm": Vector3(-0.82, -0.2, -0.54), "around": Vector3(0.12, 0.31, 0.94)},
-			{"at": Vector3.ZERO, "size": 1.0, "mirror": true, "sleeve": true,
-				"grip": Vector3(0.0, -0.057, 0.179), "forearm": Vector3(0.8, -0.45, -0.4), "around": Vector3(0.2, 0.3, 0.93)}],
+			{"at": Vector3.ZERO, "size": 1.0, "mirror": true, "forearm_grown": true,
+				"grip": Vector3(0.0, -0.057, 0.165), "forearm": Vector3(0.88, -0.26, -0.40), "around": Vector3(0.3, 0.45, 0.84)}],
 		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.02, -0.2), "arm_pivot": Vector3(0.0, -0.075, -0.11),
 		"reload_roll": 0.06},
 }
@@ -172,8 +172,11 @@ static func _make_held(id: String) -> Node3D:
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
 		if spec.has("open"):
 			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
-		if spec.get("sleeve", false):
-			Ep2LilBluntArms.grow_straight(hand, left, HAND_SLEEVE_LEN)
+		if spec.get("forearm_grown", false):
+			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
+			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
+			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
+			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
 	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))
@@ -198,7 +201,6 @@ const HAND_AROUND := Vector3(0.0, 1.0, 0.0)
 const HAND_FOREARM := Vector3(0.988, -0.15, 0.03)
 const HAND_CUT := Vector3(0.40, 0.165, 0.03)
 const HAND_CUT_R := 0.112
-const HAND_SLEEVE_LEN := 1.5
 ## A fist opened round thick wood moves only this near its grip axis (glove metres): fingers and thumb, never the bracer.
 const OPEN_REACH := 0.2
 
