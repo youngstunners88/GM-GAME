@@ -55,6 +55,25 @@ func _muscle(side: String, arm: MeshInstance3D, meta: Dictionary) -> void:
 		"wrist %.3f, muscle %.3f, elbow %.3f" % [wide[1], belly, wide[13]])
 
 
+## The glove's own arm stub is gone and nothing but it: the bracer's leather rim is still there all the way round.
+func _bracer_whole(side: String, hand: Node3D, left: bool) -> void:
+	var source := (load(Ep2Extras.GUN_HAND) as PackedScene).instantiate()
+	var before: int = (source.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh.get_faces().size() / 3
+	source.free()
+	var after: int = 0
+	var past: float = -INF
+	var out: Vector3 = Ep2ArmoryGunView._side(Ep2LilBluntArms.MOUTH_OUT, left).normalized()
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		if n.name == &"ForearmSkin":
+			continue
+		var faces: PackedVector3Array = (n as MeshInstance3D).mesh.get_faces()
+		after += faces.size() / 3
+		for v in faces:
+			past = maxf(past, (v - Ep2LilBluntArms.mouth(left)).dot(out))
+	check("the %s bracer keeps its rim and loses the old arm stub" % side, before - after >= 1400 and before - after <= 1750 and past < 0.08,
+		"%d of %d triangles cut, the farthest left is %.3f past the mouth" % [before - after, before, past])
+
+
 func _screen(p: Vector3) -> Vector2:
 	var t: float = tan(deg_to_rad(FOV * 0.5))
 	return Vector2(p.x / -p.z / t / ASPECT, p.y / -p.z / t)
@@ -96,6 +115,7 @@ func _ready() -> void:
 		var seen: bool = end.z < -0.05 and absf(_screen(end).x) < 1.0 and absf(_screen(end).y) < 1.0
 		check("the %s arm has no end in view" % side, not seen)
 		_muscle(side, arm, meta)
+		_bracer_whole(side, hand, left)
 		if not left:
 			var near_far: float = (his.global_transform * Ep2ArmoryGunView.HAND_FIST).length() / fist.length() * ratio
 			check("the right glove looks the Borchardt's size from his eye", absf(near_far - 1.0) <= 0.12, "%.2f of it" % near_far)

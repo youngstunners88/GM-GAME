@@ -3,10 +3,11 @@
 - 2026-12-23 (newest): **The Sharps is held in Lil Blunt's own hands, like the Borchardt and the Remington** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/sharps_grip_before_after.jpg`.
   - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
   - **Forearms (the founder's correction, same day: "i dont like that you have made his arms poles"):** the Sharps now has a new muscled forearm made from his two Sharps pictures: narrow at the bracer, swelling into muscle, thick forked veins, a mossy strip and a few leaves. It leaves by the bottom-left corner as in his picture, and the torn step at the bracer is cut away. The gloves and bracers are the same files.
+  - **Certificate:** the hand that holds up his licence to bid wears the same forearm and the same full-size glove; it looks the same size on screen as before.
   - **Not yet:** the bow and the Shipment push still have the old even-thickness arm.
   - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
   - **Unchanged:** the scope view, damage, aim and every other weapon.
-  - **Gate:** `EP2_SHARPS_GRIP` (15 checks).
+  - **Gate:** `EP2_SHARPS_GRIP` (17 checks).
   - **For the founder to decide, nothing changed:** the Winchester 1886, 1887 and MP18 gloves are grey-brown and the Thompson's near black, not his olive; their forearms are smooth, not leafy; the aimed Winchester 1886 shows a dark open hole on top at the rear.
 - 2026-12-23 (tooling, no game change): **The playtest now checks the looks the founder fixed, not only the goals** (ready, ships on the next train). The last playtest passed "no holes, one pair of gloves" while the Sharps was held in small hands on an upright green arm. Board: `docs/captures/held-weapons/live_c489fef0_grips.jpg`.
   - **Fixed looks:** Lil Blunt's hands and grips, his bow hold and Inferno's rifle hold each have the founder's picture, a plan and yes/no questions (`ops/playtest/STANDARDS.json`, skill `founder-eye`). A train that changed one of their files cannot be recorded without an answer to every question.

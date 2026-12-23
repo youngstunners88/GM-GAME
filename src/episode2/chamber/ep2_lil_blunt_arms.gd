@@ -176,7 +176,11 @@ const ARM_MAPS := "res://src/episode2/extras/armory/lil_blunt_forearm_%s.png"
 ## The bracer's mouth on the glove (right hand, glove metres): its centre and the way it opens. The glove's own arm is cut off here.
 const MOUTH := Vector3(0.262, 0.175, 0.0)
 const MOUTH_OUT := Vector3(0.946, -0.324, 0.0)
-const MOUTH_CUT := -0.012
+## White where the glove's texture is its own short arm (tools/ep2_forge/bake_glove_arm_mask.py); no arm skin lies deeper in than STUB_FROM.
+const STUB_MASK := "res://src/episode2/extras/armory/lil_blunt_glove_arm_mask.png"
+const STUB_FROM := -0.07
+## Past here there is no leather left: everything goes.
+const STUB_ALL := 0.045
 ## The arm starts this far inside the bracer and runs ARM_LEN to past the elbow.
 const ARM_INSIDE := 0.07
 const ARM_LEN := 0.9
@@ -240,10 +244,24 @@ static func grow_forearm(hand: Node3D, left: bool, front: Vector3) -> MeshInstan
 	return arm
 
 
+static var _cuts: Dictionary = {}
+
+
+## The cut glove is one shared mesh for every hand of that side.
 static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
+	var stub: Image = (load(STUB_MASK) as Texture2D).get_image()
+	if stub.is_compressed():
+		stub.decompress()
+	stub.convert(Image.FORMAT_L8)
+	var mask: PackedByteArray = stub.get_data()
+	var w: int = stub.get_width()
+	var tall: int = stub.get_height()
 	for n in hand.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		if mi.mesh == null:
+			continue
+		if _cuts.has(mi.mesh):
+			mi.mesh = _cuts[mi.mesh]
 			continue
 		var to_hand := Transform3D()
 		var up: Node = mi
@@ -261,23 +279,27 @@ static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
 				idx.resize(v.size())
 				for i in v.size():
 					idx[i] = i
-			var past := PackedByteArray()
-			past.resize(v.size())
-			var here: Vector3 = to_hand.affine_inverse() * (from + out * MOUTH_CUT)
+			var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
 			var dir: Vector3 = to_hand.basis.transposed() * out
-			var edge: float = here.dot(dir)
-			for i in v.size():
-				if v[i].dot(dir) > edge:
-					past[i] = 1
+			var edge: float = (to_hand.affine_inverse() * (from + out * STUB_FROM)).dot(dir)
+			var clear: float = (to_hand.affine_inverse() * (from + out * STUB_ALL)).dot(dir)
 			var kept := PackedInt32Array()
 			for t in range(0, idx.size() - 2, 3):
-				if past[idx[t]] + past[idx[t + 1]] + past[idx[t + 2]] == 0:
-					kept.append(idx[t])
-					kept.append(idx[t + 1])
-					kept.append(idx[t + 2])
+				var i0: int = idx[t]
+				var deep: float = v[i0].dot(dir)
+				if deep > clear:
+					continue
+				if deep > edge:
+					var c: Vector2 = (uv[i0] + uv[idx[t + 1]] + uv[idx[t + 2]]) / 3.0
+					if mask[int(fposmod(c.y, 1.0) * tall) * w + int(fposmod(c.x, 1.0) * w)] > 127:
+						continue
+				kept.append(i0)
+				kept.append(idx[t + 1])
+				kept.append(idx[t + 2])
 			a[Mesh.ARRAY_INDEX] = kept
 			trimmed.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			trimmed.surface_set_material(s, mi.mesh.surface_get_material(s))
+		_cuts[mi.mesh] = trimmed
 		mi.mesh = trimmed
 
 

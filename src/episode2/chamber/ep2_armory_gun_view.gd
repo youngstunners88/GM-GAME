@@ -170,13 +170,13 @@ static func _make_held(id: String) -> Node3D:
 		hand.scale = Vector3.ONE * size
 		if spec.has("grip"):
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
-		if spec.has("open"):
-			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
 		if spec.get("forearm_grown", false):
 			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
 			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
 			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
 			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
+		if spec.has("open"):
+			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
 	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))
