@@ -12,6 +12,8 @@ const SENTENCE := "Be a liquidity provider."
 const NEIGHBOR := "res://src/episode2/extras/river_assets/neighbor_cabin.glb"
 const MINE4GOLD := DIR + "mine4gold_board.png"
 const UNISWAP := DIR + "uniswap_tin.png"
+## Everything build() reads, for a room that reads one file a frame before it builds.
+const ART := [HOUSE, DETAILS, NEIGHBOR, GM, BTC, RH, JACK, MINE4GOLD, UNISWAP, DIR + "liquidity_sign.png", DIR + "goldmine_wordmark.png", DIR + "btc_reserves.png"]
 const BRAND_TEXT := "mine4gold.app"
 const NEIGHBOR_POSITION := Vector3(-21.9, 1, 19.6)    # its front wall lines up with Logan's (world x -20.1), 0.5 m north of his gable
 const NEIGHBOR_BODY := Rect2(-24.6, 17.0, 5.1, 5.2)    # its walls, porch and steps (world x/z)

@@ -827,7 +827,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 318 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 318 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 321 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 321 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -1024,6 +1024,10 @@ jobs:
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_mount_session_test.tscn > mount-session-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-session-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mount-session-tests.log | head -40; tail -12 mount-session-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-session-tests.log; then exit 1; fi
           grep -qF 'EP2_MOUNT_SESSION: 18 checks, 0 FAIL' mount-session-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_MOUNT_SESSION' mount-session-tests.log | head -30; exit 1; }
+          # Mounting at Dude's never freezes the game: real frames from [E] until the lake stands on the horizon, and the baked lake ground is current.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mount_frames_test.tscn > mount-frames-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-frames-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|MOUNT|checks,' mount-frames-tests.log | head -40; tail -12 mount-frames-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-frames-tests.log; then exit 1; fi
+          grep -qF 'EP2_MOUNT_FRAMES: 9 checks, 0 FAIL' mount-frames-tests.log || { grep -E 'FAIL|SCRIPT ERROR|MOUNT' mount-frames-tests.log | head -30; exit 1; }
           # FIX THE SHIT F11 (founder 2026-12-06): nobody in the hall stands or walks with an arm held out; Jack walks in, bids, the auctioneer turns to him.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hall_people_test.tscn > hall-people-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-people-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hall-people-tests.log | head -40; tail -12 hall-people-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-people-tests.log; then exit 1; fi
