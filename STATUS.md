@@ -36,7 +36,7 @@
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
   - **Open:** which mountains on the auction road he meant.
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
-- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
+- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (LIVE on itch, master 04aeb418, deployed 2026-12-23 19:26 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
   - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
   - **Voice:** a new elderly voice, recorded about 4 dB louder. The music and town sound drop 16 dB while she or the doorman speaks; the hotel was the one place in Episode 2 where that was missing.
   - **Doorman:** he welcomes Lil Blunt on the way in and says goodbye on the way out, with different words on a second visit. He and the receptionist never talk over each other.
