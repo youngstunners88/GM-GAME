@@ -1,11 +1,12 @@
 extends Node3D
 ## The Stockpile's crew, one line of work, each man waiting on the one before him: breaker (heap to block, sledge), loader (pieces to
 ## barrow), hauler (barrow to scale), weighmaster (poise and book), carrier (box to strong bin and back).
-## Also the live collision circles, the stop on a shot, and the Reserve's one inspect.
+## Round them works a second team (stockpile_hands.gd). Also the live collision circles, the stop on a shot, and the Reserve's one inspect.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
 const ORE := preload("res://src/episode2/extras/stockpile/stockpile_ore.gd")
+const HANDS := preload("res://src/episode2/extras/stockpile/stockpile_hands.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
@@ -81,12 +82,14 @@ class Worker:
 	var alert_t: float = 0.0
 	var danger: Vector3 = Vector3.ZERO
 	var from: Vector3 = Vector3.ZERO     # where he picked the thing in his hands up
+	var talk: RefCounted = null          # the yard_talk he is in
 
 
 var workers: Array = []
 var by_id: Dictionary = {}
 var circles: Array = []                  # every live circle this node owns (all also in the town's props list)
 var ore: Node3D = null
+var hands: Node3D = null                 # the second team
 var barrow: Node3D = null
 var box: Node3D = null
 var beam: Node3D = null
@@ -182,6 +185,11 @@ func build_sliced(props: Array, town: Node = null) -> void:
 	for i in 2:
 		ore.seed_in(barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow")
 	_poise_x = _balance() - 0.09
+	hands = HANDS.new()
+	hands.name = "Hands"
+	add_child(hands)
+	await hands.build(props, self, town)
+	circles.append_array(hands.circles)
 
 
 func _build_gear(props: Array) -> void:
@@ -271,6 +279,7 @@ func _process(delta: float) -> void:
 	if ore == null:
 		return
 	if _town != null and "_player_pos" in _town and (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) > ASLEEP_AT:
+		hands.tick_away(minf(delta, 0.25))
 		return
 	var left: float = minf(delta, 0.25)
 	while left > 0.0:                                              # a slow frame is walked through in short steps
@@ -284,6 +293,11 @@ func tick(delta: float) -> void:
 		w.t += delta
 		if w.alert_t > 0.0:
 			_step_alert(w, delta)
+		elif w.talk != null:
+			w.t -= delta
+			w.talk.act(w.folk, delta)
+			if w.talk.over:
+				w.talk = null
 		else:
 			call("_" + w.id, w, w.folk, delta)
 		w.folk.step(delta)
@@ -291,6 +305,8 @@ func tick(delta: float) -> void:
 	_step_barrow_rest(delta)
 	_hold_things()
 	ore.step(delta)
+	if hands != null and hands.barrow != null:
+		hands.tick(delta)
 
 
 func _go(w: Worker, state: String) -> void:
@@ -646,7 +662,12 @@ func _blocked(m) -> bool:
 	for w: Worker in workers:
 		if w.folk != m and w.id == "carrier" and _xz(w.folk.position).distance_to(nose) < 0.7:
 			return true
-	return false
+	return _hand_near(_xz(m.global_position + m.global_basis.z * 1.95), 0.65) or _hand_near(mid, 0.7)
+
+
+## One of the second team within `r` of a ground point.
+func _hand_near(p: Vector2, r: float) -> bool:
+	return hands != null and hands.hands.any(func(h) -> bool: return _xz(h.m.global_position).distance_to(p) < r)
 
 
 func _player() -> Vector2:
@@ -822,7 +843,8 @@ func _carry_leg(w: Worker) -> int:
 
 
 func _in_way(m) -> bool:
-	return _player().distance_to(_xz(m.global_position + m.global_basis.z * 0.9)) < 0.75
+	var next: Vector2 = _xz(m.global_position + m.global_basis.z * 0.9)
+	return _player().distance_to(next) < 0.75 or _hand_near(next, 0.65)
 
 
 func _box_home() -> Transform3D:
@@ -872,6 +894,11 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 			continue
 		w.alert_t = DANGER_HOLD
 		w.danger = where
+		if w.talk != null:
+			w.talk.close()
+			w.talk = null
+	if hands != null:
+		hands.notify_danger(where, radius)
 	last_shout = Ep2TownPeople.shout_from(workers.map(func(w: Worker) -> Node3D: return w.folk), where, "shot", _shouted)
 
 

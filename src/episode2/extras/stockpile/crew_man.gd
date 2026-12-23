@@ -32,6 +32,10 @@ var _hold: Dictionary = {}               # side -> how far the fingers are to cl
 var _curl: Dictionary = {}               # side -> [finger's closing now]
 var _finger: Dictionary = {}             # side -> [[bone, rest rotation] x 3] x 5; empty for a body without fingers
 var _scrub: float = -1.0
+var twist: float = 0.0                   # rad his chest is turned from his hips (+ to his left), shared over the spine
+var look: float = 0.0                    # rad his head is turned from his chest
+var nod: float = 0.0                     # rad his head is bent forward
+var _turned: Dictionary = {}             # bone -> its pose before twist, look or nod: a clip need not key every bone
 
 
 ## `path` a body GLB, `height` in metres. False when the body or the clips are not in the pack.
@@ -225,7 +229,11 @@ func stride(mps: float, gait: String = "Walk") -> void:
 	play(gait, signf(mps if mps != 0.0 else 1.0) * maxf(absf(mps) / own, 0.45))
 
 
-func step(delta: float) -> void:
+## `seen` false: nobody is near enough to see him, so he only moves.
+func step(delta: float, seen: bool = true) -> void:
+	if not seen:
+		_ground(delta)
+		return
 	for side in SIDES:
 		var s: Ep2ArmIK = ik[side]
 		var w: Array = _want[side]
@@ -240,12 +248,37 @@ func step(delta: float) -> void:
 		for i in FINGERS.size():
 			_curl[side][i] = move_toward(_curl[side][i], lerpf(RELAXED[i], _hold[side], on), delta * CLOSE)
 		_bend(side)
+	for b in _turned:
+		skel.set_bone_pose_rotation(b, _turned[b])
+	_turned.clear()
 	if _scrub >= 0.0:
 		var at: float = minf(_scrub * ap.get_animation(clip).length, ap.get_animation(clip).length - 0.01)
 		ap.seek(maxf(at - delta, 0.0), false)
 		ap.advance(delta)                                          # lands on `at`, and carries the cross-fade on
 	else:
 		ap.advance(delta)
+	if absf(twist) > 0.001:
+		for b in ["Spine02", "Spine01", "Spine"]:                    # the rig's chain runs Hips, Spine02, Spine01, Spine
+			_turn_bone(b, Vector3.UP, twist / 3.0)
+	if absf(look) > 0.001:
+		_turn_bone("Head", Vector3.UP, look)
+	if absf(nod) > 0.001:
+		_turn_bone("Head", Vector3.RIGHT, nod)
+	_ground(delta)
+
+
+## Turn a posed bone about an axis of the whole body.
+func _turn_bone(bone: String, axis: Vector3, angle: float) -> void:
+	var b: int = skel.find_bone(bone)
+	if b < 0:
+		return
+	if not _turned.has(b):
+		_turned[b] = skel.get_bone_pose_rotation(b)
+	var up: Quaternion = skel.get_bone_global_pose(skel.get_bone_parent(b)).basis.get_rotation_quaternion()
+	skel.set_bone_pose_rotation(b, (up.inverse() * Quaternion(axis, angle) * up * skel.get_bone_pose_rotation(b)).normalized())
+
+
+func _ground(delta: float) -> void:
 	var y: float = float(ground_fn.call(position))
 	position.y = move_toward(position.y, y, delta * 0.8)
 	circle[0] = Vector2(position.x, position.z)
