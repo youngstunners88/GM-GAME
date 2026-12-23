@@ -143,7 +143,7 @@ func restore_section(record: Dictionary) -> bool:
 	else:
 		_chain_id = str(section.room)
 		if not CHAMBER_SCENES.has(_chain_id): return false
-		_resume_handoff = _section_handoff(section)
+		_resume_handoff = section_handoff(section)
 		# Legacy saves already at the ridge had passed Logan's staging beat.
 		if _chain_id == "river_cover" and not SaveSafe.to_dict(record.state.get("personal_armory", {})).has("day88_outflow_started"):
 			armory.mark_day88_outflow_started()
@@ -151,7 +151,8 @@ func restore_section(record: Dictionary) -> bool:
 		_resume_handoff = {}
 	return true
 
-func _section_handoff(section: Dictionary) -> Dictionary:
+## What a saved section hands to the room it resumes in.
+static func section_handoff(section: Dictionary) -> Dictionary:
 	if section.get("playtest") == Ep2Playtest.PRESET and str(section.get("room")) == "gold_town":
 		return Ep2Playtest.town_handoff()      # a save in the warped town resumes at Dude's
 	return {"after_day88": true} if bool(section.get("after_day88", false)) else {}
@@ -163,7 +164,7 @@ func begin_section_build(record: Dictionary) -> bool:
 	var section: Dictionary = record.section
 	var room: String = str(section.get("room", ""))
 	if int(section.get("mode", Mode.IDLE)) == Mode.RUNNER or room == "smelting_facility" or not CHAMBER_SCENES.has(room): return false
-	return _begin_entry_build(room, _section_handoff(section))
+	return _begin_entry_build(room, section_handoff(section))
 
 func begin_playtest_build(preset: String) -> bool:
 	Ep2Playtest.grant(armory, preset)

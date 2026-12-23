@@ -554,7 +554,7 @@ func _spawn_next() -> void:
 		"woman":
 			_spawn_woman(int(job[1]))
 		"doorman":
-			var source: String = Ep2AuctionHouse.doorman_model()
+			var source: String = Ep2Extras.doorman_model()
 			var fallback: bool = not source.begins_with("res://")
 			doorman = _person(PEOPLE + source + ".glb" if fallback else source, DOORMAN_AT, 1.82)
 			doorman.name = "Doorman"

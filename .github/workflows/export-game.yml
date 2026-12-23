@@ -117,6 +117,9 @@ jobs:
       - name: Comment-poison gate
         run: python3 scripts/check-comment-poison.py
 
+      - name: Episode 2 script load steps
+        run: python3 tools/freeze_sweep/script_order.py --check
+
       # Background art gate (founder 2026-09-16, "blemishes throughout different
       # stages"). Nearly every shipped backdrop carried a horizontally-smeared
       # band along its right edge, and because the backdrops TILE, that band
