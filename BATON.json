@@ -596,7 +596,7 @@
       "until": 1798056000.0
     },
     "acct-dc90a8": {
-      "seen": 1798053311.400742,
+      "seen": 1798053353.75056,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -619,16 +619,12 @@
     },
     "claude/keen-pasteur-ddidql": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: docs: give the founder every time in KST only",
-      "holder": "acct-9e9d83",
-      "session": "ca6bf851-adec-5ac3-98b2-595fccda19c8",
-      "state": "paused",
-      "at": 1798048306.163441,
+      "holder": "acct-dc90a8",
+      "session": "2429e3b0-816e-5060-bd6d-da549cfbee5d",
+      "state": "working",
+      "at": 1798053353.750564,
       "resets": 1798056000.0,
-      "saved": "claude/relay-save-claude-keen-pasteur-ddidql-12231752",
-      "offered": {
-        "to": "acct-dc90a8",
-        "at": 1798053200.2143557
-      }
+      "saved": "claude/relay-save-claude-keen-pasteur-ddidql-12231752"
     }
   }
 }
