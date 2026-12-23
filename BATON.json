@@ -596,11 +596,10 @@
       "until": 1798056000.0
     },
     "acct-dc90a8": {
-      "seen": 1798052732.417031,
+      "seen": 1798053311.400742,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
-      "used_until": 1798053000.0,
-      "until": 1798053000.0
+      "used_until": 1798053000.0
     }
   },
   "jobs": {
@@ -620,16 +619,12 @@
     },
     "claude/stockpile-wounds-voices": {
       "brief": "Task: Episode 2 Stockpile - all eleven men can be wounded or killed (rifle, revolver, Gatling, pickaxe, at the depot or on an errand), either leads to the EXISTING arrest and cell; then record their voices (rows, errands, hurt/dying cries) with ElevenLabs. Context: branch claude/stockpile-wounds-voices from PR 201; bodies are crew_man.gd, roles are Worker (stockpile_workers.gd) and Hand (stockpile_hands.gd); law is ep2_town_law.gd. Plan: body gets down ''/hurt/dead + shot_line; law trace gets kind 'hand' read live from the chamber; held gear drops; while Lil Blunt sits in the cell the yard is tidied: dead gone, wounded bandaged and resting, remaining men take over the vacant jobs (foreman first). Constraints: no second jail, duel/cast rules unchanged, no new voices for Mike Dean/Rich/Dude/Lil Blunt, new audio in extras pack under 199,229,440 bytes, back-lot miners only reported. Done: tests/ep2_stockpile_wounds_test.tscn in CI (fails without the fix), existing stockpile/law/common-sense/minister/slice gates pass, captures looked at, STATUS.md, draft PR, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "bb06e873-1387-5fde-a271-74d9cef9bd1e",
-      "state": "paused",
-      "at": 1798046832.1167119,
+      "holder": "acct-dc90a8",
+      "session": "7cd8718d-1a3d-50f7-aae1-9b0d407daed1",
+      "state": "working",
+      "at": 1798053311.4007463,
       "resets": 1798056000.0,
-      "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727",
-      "offered": {
-        "to": "acct-dc90a8",
-        "at": 1798053200.2143557
-      }
+      "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727"
     },
     "claude/keen-pasteur-ddidql": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: docs: give the founder every time in KST only",
