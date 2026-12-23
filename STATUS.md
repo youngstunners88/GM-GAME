@@ -14,6 +14,11 @@
   - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
   - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
   - **Gate:** `ep2_quad_hide_test`, now in CI.
+- 2026-12-23 (newest): **Getting on the horse no longer freezes the game** (pushed / waiting for the merge train; not founder-verified).
+  - **Cause:** about two seconds after he mounts at Dude's, the game built Logan's Lake in the background in large lumps. One frame took 925 ms on a test machine, and a browser is slower. Resuming a run in town also built the woods during the swing into the saddle (up to 298 ms).
+  - **Fix:** the lake's ground is stored ready-made, the lake, his body and his guns load in small pieces with rests between, and nothing extra is built while he swings up.
+  - **Measured (test machine, no graphics card):** worst frame 925 ms before, about 150 ms after; the swing itself 298 ms before, 55 ms after. Not measured in a real browser or phone. A total lock-up was not reproduced.
+  - **Gate:** new `EP2_MOUNT_FRAMES: 9 checks, 0 FAIL`, in CI; it fails if the stored ground is removed or goes out of date. One 0.6 MB file added to the streamed pack.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).
