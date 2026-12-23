@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
+  - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
+  - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.
+  - **Front delts:** the pink leather patch and white flecks were strap paint on bare shoulder. They are gone.
+  - **Known:** the stock is too thick for his right hand to close all the way round, so it clasps both sides.
+  - **Gates:** `EP2_INFERNO_GRIP: 16 checks`, `EP2_FRONT_DELT`, `EP2_FINGER_BONES`, plus the existing Inferno, quad and hideout tests.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.

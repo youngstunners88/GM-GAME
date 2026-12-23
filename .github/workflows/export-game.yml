@@ -979,6 +979,11 @@ jobs:
           # FIX THE SHIT 7 M2: Inferno's shoulder caps sample his fur, not the strap / brass (gold), no smear across the sheet, and round
           python3 tools/ep2_forge/fix_inferno_shoulder_m2.py --check > ep2-m2-shoulder.log 2>&1 || { echo "GATE_FAIL ep2-m2-shoulder.log"; cat ep2-m2-shoulder.log; exit 1; }
           grep -q 'EP2_M2_SHOULDER: 4 checks, 0 FAIL' ep2-m2-shoulder.log || { echo "GATE_MISSING ep2-m2-shoulder.log: EP2_M2_SHOULDER: 4 checks, 0 FAIL"; cat ep2-m2-shoulder.log; exit 1; }
+          # Inferno's front delts carry only his fur, his hands have finger bones, and the drawn hands are closed round the drawn rifle
+          python3 tools/ep2_forge/fix_inferno_front_delt.py --check > ep2-front-delt.log 2>&1 || { echo "GATE_FAIL ep2-front-delt.log"; cat ep2-front-delt.log; exit 1; }
+          python3 tools/ep2_forge/inferno_finger_bones.py --check > ep2-finger-bones.log 2>&1 || { echo "GATE_FAIL ep2-finger-bones.log"; cat ep2-finger-bones.log; exit 1; }
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_grip_test.tscn > inferno-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-grip-tests.log | head -20; exit 1; }
+          grep -q 'EP2_INFERNO_GRIP: 16 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }
           # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
           # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }
