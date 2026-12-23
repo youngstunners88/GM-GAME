@@ -18,26 +18,15 @@
       }
     },
     "suspects": [
-      "claude/live-playtest",
       "claude/laughing-archimedes-4jurlx",
       "claude/amazing-carson-48lnt6"
     ],
-    "train": {
-      "branch": "claude/train-20261223-0632-87f33b5a",
-      "sha": "87f33b5a045cd5c86128528971b39854e8ba288e",
-      "aboard": [
-        [
-          "claude/live-playtest",
-          "cfb94d39cc4d32c0d25057b8f56da88dd4b6a304"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "9f0d4cf6663aaa4b72455e468c770d5414fdca4c",
+      "sha": "0aed2ff8754598722d470102b6ce99ba226c1bbd",
       "branches": [
-        "claude/laughing-mendel-8rxw7o"
-      ],
-      "live": true
+        "claude/live-playtest"
+      ]
     }
   },
   "messages": [
