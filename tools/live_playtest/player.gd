@@ -239,8 +239,11 @@ func _spy(at: Dictionary, name_: String) -> void:
 	cam.fov = float(at.get("fov", 50))
 	if own: cam.environment = own.environment
 	add_child(cam)
-	var held: Array = own.get_children().filter(func(n: Node) -> bool: return n is Node3D and n.visible) if own else []
-	for n in held: n.visible = false                  # what he holds hangs on his own camera
+	var held: Dictionary = {}                         # what he holds hangs on his own camera: this camera does not draw that layer
+	for n in (own.find_children("*", "VisualInstance3D", true, false) if own else []):
+		held[n] = n.layers
+		n.layers = 1 << 19
+	cam.cull_mask &= ~(1 << 19)
 	cam.look_at_from_position(_target(at.from), _target(at.at))
 	RenderingServer.render_loop_enabled = true
 	for i in 2:
@@ -248,7 +251,8 @@ func _spy(at: Dictionary, name_: String) -> void:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name_], 0.88)
 	RenderingServer.render_loop_enabled = draw_all
-	for n in held: n.visible = true
+	for n in held:
+		if is_instance_valid(n): n.layers = held[n]
 	if own and is_instance_valid(own): own.make_current()
 	cam.queue_free()
 	print("[LIVE] SPY shot ", name_, " beat ", _beat(), " at ", _pos())
