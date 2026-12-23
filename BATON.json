@@ -414,7 +414,7 @@
       "until": 1798038000.0
     },
     "acct-dc90a8": {
-      "seen": 1798037731.6083333
+      "seen": 1798037809.4211702
     }
   },
   "jobs": {
@@ -431,6 +431,13 @@
       "session": "92020d9e-fdf0-5f15-8584-6a718fac2465",
       "state": "working",
       "at": 1798037731.6083362
+    },
+    "claude/auction-road-corrections": {
+      "brief": "Task: three founder corrections on the auction road (Google Doc 1htRLcJSNnL_VqNkURLMy7dg6TwRZ4MkuOHipFdeqnyQ). (1) remove the two added ranges (RANGES/_ranges/auction_range.gdshader) and make the mountains that were already there (Mesas multimesh, lake ShoreAndMountain) read clearly; (2) find and fix the mic-feedback squeal before the ride to the auction; (3) greener, fuller, layered apple oaks with better trunks. Context: branch claude/auction-road-corrections from master c489fef0; Hammer's outlaw and the heist film are done in PR 189, do not redo; freeze fixes live in vibrant-bohr-y0ha0t and freeze-continue-and-load. Constraints: no new mountains, mesas clear of roads (ep2_mountain_off_road_test), new art in src/episode2/extras, no rewritten .import files, front page locked. Done: before/after pictures at rider eye height, related gates pass, STATUS.md updated, draft PR, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "3075b992-6c6f-5151-bced-7daa5ab83e49",
+      "state": "working",
+      "at": 1798037809.4211733
     }
   }
 }
