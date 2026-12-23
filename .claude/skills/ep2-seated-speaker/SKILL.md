@@ -5,6 +5,11 @@ description: An Episode 2 character who sits on a chair by default, stands up to
 
 # Seated, stands to speak
 
+**Built 2026-12-23** for Mike Dean: `src/episode2/actors/ep2_seat_pose.gd` (clips posed from his own stand; any rig with hips, spine, legs and arms),
+`ep2_seated_speaker.gd` (the state machine: `speak(seconds)`, `leave(then)`, `arrive()`), `gold_town.gd` `_build_minister_corner` (one builder for both rooms),
+gate `tests/ep2_minister_chair_test.tscn`, pictures `touches_shot.tscn -- mode=office eye=side|player visit=1|2`. Trap: a clip that ends before the next one starts
+drops him to his rest pose for a frame, so StandUp and SitDown hold their last pose for a second.
+
 ## The place (certificates office, building-local metres)
 `MINISTER_DESK` (0.6, 0, -5.7), facing the counter (+z). Platform `MinisterStep`: 1.1 wide, 0.5 high, 0.9 deep, so only 0.45 m behind his mark.
 The counter top is 1.125. The shelves stand at z -8.42.

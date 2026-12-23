@@ -18,7 +18,9 @@ func _ground() -> void:
 	check("the lake's ground is baked", Ep2Extras.has(Ep2LakeLandscape.GROUND))
 	if not Ep2Extras.has(Ep2LakeLandscape.GROUND): return
 	var baked: Array = (load(Ep2LakeLandscape.GROUND) as ArrayMesh).surface_get_arrays(0)
-	var made: Array = Ep2LakeLandscape.new()._compute_ground().surface_get_arrays(0)
+	var land := Ep2LakeLandscape.new()
+	land._compute_ground()
+	var made: Array = land._ground.surface_get_arrays(0)
 	for part in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]:
 		check("baked ground part %d is what Ep2LakeLandform gives now (else run tools/ep2_lake/bake_ground.tscn)" % part, baked[part] == made[part])
 
