@@ -1,8 +1,10 @@
 # The scheduled playtest
 
-Every run is a new session on a fresh checkout. It checks every four hours, and plays only when `pending` says PLAY NOW: three branches went
+Every pass is a new session on a fresh checkout. The task checks every four hours, and plays only when `pending` says PLAY NOW: three branches went
 live, a fixed look is at risk, a fix is waiting to be retested, or twelve hours have passed with game changes.
-To change the timing, edit `ENOUGH_BRANCHES` and `ENOUGH_HOURS` in `scripts/live-playtest.py`. To change the job, edit the prompt here and in the task.
+A task that starts new sessions by itself gives them no repository. So the task wakes one starter session, which runs `pending` and, when a pass
+is due, opens the fresh session with the prompt below and the repository attached. The starter never plays.
+To change the timing, edit `ENOUGH_BRANCHES` and `ENOUGH_HOURS` in `scripts/live-playtest.py`. To change the job, edit the prompt here.
 
 ```text
 IDENTITY

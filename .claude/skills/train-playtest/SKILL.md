@@ -6,6 +6,8 @@ description: After a merge train is live on itch, play the shipped build once, c
 
 One pass per live train. Each train contains all earlier ones, so skipping a train and playing the next loses nothing.
 
+0. **Fresh session only.** If this session has already played a pass, or has built or fixed anything, do not play here. Run step 1; if a pass is
+   due, open one new session (repository attached) with the prompt in `ops/playtest/ROUTINE.md`, say so in one line, and stop.
 1. `python3 scripts/live-playtest.py pending`. NOTHING TO PLAY or WAIT: stop, unless the founder asked for a pass.
 2. List the goals. Read the commits and the new STATUS.md lines it prints, and the founder's words in the brief they point to. A goal is what
    the player sees or can do, not "the test passes".
