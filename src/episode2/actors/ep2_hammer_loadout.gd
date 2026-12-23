@@ -1,6 +1,10 @@
 class_name Ep2HammerLoadout
 extends RefCounted
 
+## The pistol man (rigged), and the coats that keep the gang from looking like copies: "" is the cloth baked into the model.
+const OUTLAW_MODEL := "res://src/episode2/extras/people/hammer_outlaw.glb"
+const PISTOL_MODELS: Array = [OUTLAW_MODEL, "res://src/episode2/extras/people/townsman_rancher.glb"]
+const OUTLAW_COATS: Array = ["", "res://src/episode2/extras/people/hammer_outlaw_coat_b.jpg", "res://src/episode2/extras/people/hammer_outlaw_coat_c.jpg"]
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
 ## Muzzle in the aimed pose as a fraction of his height (measured in the bake; RiverCoverChamber.RIFLE_MUZZLE is the same point).
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
@@ -39,10 +43,42 @@ const WIN_BORE_Y := 0.072
 const HELD_WIN := "HammerWinchesterHeld"
 
 static var _split_cache: Dictionary = {}
+static var _coat_mats: Dictionary = {}           # coat index -> the one material every man in that coat shares
 ## Held so the room's background build pays the loads, never the frame he walks in on (cargo hill gate: one frame <= 60 ms).
 static var _sharps_scene: PackedScene = null
 static var _win_scene: PackedScene = null
 static var _rifleman_scene: PackedScene = null       # "<mesh rid>" -> [body ArrayMesh, rifle ArrayMesh, rifle centre, basis]
+
+
+## The pistol man's model in this build, "" when neither is streamed in.
+static func pistol_model() -> String:
+	for path in PISTOL_MODELS:
+		if Ep2Extras.has(str(path)):
+			return str(path)
+	return ""
+
+
+## Puts coat `coat` on an outlaw. False when `folk` is another body (the caller tints that one).
+static func wear_coat(folk: Ep2TownFolk, coat: int) -> bool:
+	if folk == null or folk.model == null or folk.model.scene_file_path != OUTLAW_MODEL:
+		return false
+	var index: int = posmod(coat, OUTLAW_COATS.size())
+	folk.set_meta("coat", index)
+	var path: String = str(OUTLAW_COATS[index])
+	if path == "" or not Ep2Extras.has(path):
+		return true
+	for node in folk.model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = node
+		for k in (mi.mesh.get_surface_count() if mi.mesh != null else 0):
+			var base := mi.mesh.surface_get_material(k) as BaseMaterial3D
+			if base == null:
+				continue
+			if not _coat_mats.has(index):
+				var mat := base.duplicate() as BaseMaterial3D
+				mat.albedo_texture = load(path) as Texture2D
+				_coat_mats[index] = mat
+			mi.set_surface_override_material(k, _coat_mats[index])
+	return true
 
 
 static func gun_for(zone: Array, index: int) -> String:
