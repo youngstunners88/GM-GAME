@@ -1,6 +1,7 @@
 extends Node3D
 ## Dude on his feet at the yard: waiting, talking and pointing he stands on nearly straight legs with his arms hanging, he is never
-## frozen, and his boots stay where they are. ep2_stable_yard_test runs this too. Knees and elbows are the angle between the two bones of the limb, 0 = straight.
+## frozen, and his boots stay where they are.
+## ep2_stable_yard_test runs this too. Knees and elbows are the angle between the two bones of the limb, 0 = straight.
 const DT := 1.0 / 60.0
 const FAR := Vector3(6, 0, 1222)
 const JOINTS: Array = ["Hips", "Spine2", "Head", "LeftHand", "RightHand"]

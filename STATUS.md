@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Dude stands like a relaxed person** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/dude-stance/before_after.jpg`.
+  - **Cause:** the idle clip that came with his model is a fighting crouch: both knees bent 60 to 65 degrees, hips and boots frozen. His model stands upright without it.
+  - **Now:** weight on his feet, knees 5 to 17 degrees, arms hanging, boots planted to about 1 mm. He breathes, shifts his weight from leg to leg and looks about a little, while he waits, talks and points.
+  - **Unchanged:** his face, his two-finger pointing, and his mount and ride (every hand, boot and seat contact; joints within about 3 cm of before). Getting on now starts, and getting off now ends, from the upright stand.
+  - **Gates:** `EP2_DUDE_STANCE: ALL PASS` (new, failed on the old clip; runs inside `ep2_stable_yard_test`), `EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL`, `EP2_NPC_GESTURE: 41 checks, 0 failed`.
+
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).
