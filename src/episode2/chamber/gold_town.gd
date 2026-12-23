@@ -1812,14 +1812,13 @@ func _minister_runs_out() -> void:
 	if _minister == null:
 		_panic_done = true
 		return
-	_minister_task = "getting_up"
+	_minister_task = "panic"
 	if _minister_seat != null:
 		_minister_seat.leave(_minister_runs)
 	else:
 		_minister_runs()
 
 func _minister_runs() -> void:
-	_minister_task = "panic"
 	_minister_t = 0.0
 	var stop: Vector3 = _stand_off(Ep2GoldTown.door_world("Bldg_Certificates", 2.0), _player_pos, 2.3)
 	var pts: Array = [Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -5.4)),
@@ -1863,8 +1862,10 @@ func _minister_faces_him() -> void:
 		_minister.face_point(_player_pos)
 
 func _tick_minister(delta: float) -> void:
-	if _minister != null and _minister_seat != null and _minister_task in ["", "getting_up", "at_desk"]:
+	if _minister != null and _minister_seat != null and not _minister_seat.is_away() and _minister_task in ["", "panic", "at_desk"]:
 		_minister_seat.tick(delta, _player_pos)
+		if not _minister_seat.is_away() and _minister_task == "panic":
+			return                                      # still getting up off his chair
 	if _minister == null or _minister_task == "":
 		return
 	_minister_t += delta
