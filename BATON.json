@@ -5,11 +5,41 @@
   "session": "github-robot",
   "seen": 1798000222.1226254,
   "lease_until": 1798004722.1226254,
-  "train": "claude/train-20261223-0313-6040d0b2",
+  "train": "claude/train-20261223-0430-15004506",
   "auto": {
-    "held": {},
+    "held": {
+      "claude/serene-hopper-noxbor": {
+        "mark": "6c5e8c4387d30bd154ed706e2649bd3c36420df8",
+        "why": "conflicts in .claude/ROUTING.md, tools/ep2_motion/rig_onto_town_skeleton.py"
+      }
+    },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-0430-15004506",
+      "sha": "15004506c59a6536c3eabda795d48e85d4a6b517",
+      "aboard": [
+        [
+          "claude/laughing-mendel-8rxw7o",
+          "f8a5710b75eafd15fc1a05ce7e388bca5e858945"
+        ],
+        [
+          "claude/modest-albattani-e3ma9y",
+          "67efc7af9297100cd68a917ec7734979af78fcc1"
+        ],
+        [
+          "claude/live-playtest",
+          "cfb94d39cc4d32c0d25057b8f56da88dd4b6a304"
+        ],
+        [
+          "claude/laughing-archimedes-4jurlx",
+          "0b6fce1bfda008a5c9dcf67ec18caf02a95e81a4"
+        ],
+        [
+          "claude/amazing-carson-48lnt6",
+          "43a95e84f731910c6103a8fae82734a95f4af49a"
+        ]
+      ]
+    },
     "landed": {
       "sha": "21061f71fd82a4d4ad1df183bd147a4a7eceb133",
       "branches": [
