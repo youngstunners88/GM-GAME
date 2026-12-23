@@ -9,12 +9,11 @@ lease:  until 2026-12-23 16:14 UTC
 train:  claude/train-20261223-1413-6152d115
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/vibrant-bohr-y0ha0t
 HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
-landed: c489fef0 claude/relay-and-guidelines (deploy not proven yet)
+landed: 6152d115 claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working; cannot be woken yet (ship.py setup)
 build:  claude/freeze-continue-and-load (acct-dc90a8, 2026-12-23 14:55 UTC): Task: repair claude/freeze-continue-and-load so GitHub's check passes (run 51348954662 failed on manual-checkpoint-tests: the workflow expects 69 checks, the te
