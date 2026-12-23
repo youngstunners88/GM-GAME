@@ -3,7 +3,8 @@
   "note": "never taken",
   "accounts": {
     "acct-testa": {
-      "seen": 1798024300.9117732
+      "seen": 1798024303.3867204,
+      "until": 1798070340.0
     }
   },
   "jobs": {
@@ -11,8 +12,9 @@
       "brief": "Task: throwaway relay test. Context: no real work. Constraints: never mark ready. Done: the three text files are on one branch.",
       "holder": "acct-testa",
       "session": "session-testa",
-      "state": "working",
-      "at": 1798024300.9117758
+      "state": "paused",
+      "at": 1798024303.386728,
+      "resets": 1798070340.0
     }
   }
 }
