@@ -17,24 +17,14 @@
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51263497333"
       }
     },
-    "suspects": [
-      "claude/amazing-carson-48lnt6"
-    ],
-    "train": {
-      "branch": "claude/train-20261223-0849-fc94f015",
-      "sha": "fc94f0152d04651577b067aa27f207bfa8222f44",
-      "aboard": [
-        [
-          "claude/amazing-carson-48lnt6",
-          "43a95e84f731910c6103a8fae82734a95f4af49a"
-        ]
-      ]
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "6f1de5f90a6123ec895742e9a1636cf2c778d9e6",
+      "sha": "29c8f76e66ea3887a51b0fee97bf9f6cdf3a4077",
       "branches": [
         "claude/live-playtest",
-        "claude/laughing-archimedes-4jurlx"
+        "claude/laughing-archimedes-4jurlx",
+        "claude/amazing-carson-48lnt6"
       ]
     }
   },
