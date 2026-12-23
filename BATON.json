@@ -591,7 +591,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798048043.8190958,
+      "seen": 1798048306.1609151,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "until": 1798056000.0
     },
@@ -626,6 +626,14 @@
       "at": 1798046832.1167119,
       "resets": 1798056000.0,
       "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727"
+    },
+    "claude/keen-pasteur-ddidql": {
+      "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: docs: give the founder every time in KST only",
+      "holder": "acct-9e9d83",
+      "session": "ca6bf851-adec-5ac3-98b2-595fccda19c8",
+      "state": "paused",
+      "at": 1798048306.163441,
+      "resets": 1798056000.0
     }
   }
 }
