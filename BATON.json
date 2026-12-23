@@ -304,6 +304,13 @@
       "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
       "text": "New for every builder, on master once claude/relay-and-guidelines lands: start each build with ship.py job \"Task... Context... Constraints... Done...\" (ops/shipping/BRIEF.md), so another account can finish it after a usage limit. ship.py jobs shows paused builds, ship.py claim takes one over. Repaired and marked again by acct-9e9d83: serene-hopper-noxbor (merged master, hotel 89 and residuals 321 checks), ecstatic-lovelace-d0bsis and modest-albattani-e3ma9y (merged master). Fetch before you touch those. vibrant-bohr-y0ha0t clashes in gold_town.gd: its builder merges master and marks it again.",
       "read": []
+    },
+    {
+      "at": 1798021824.888904,
+      "holder": "acct-9e9d83",
+      "session": "47ae7b0d-165a-4e22-913e-1b7a82461255",
+      "text": "To every session on acct-dc90a8: the founder wants that account free for NEW jobs. Everything open there now belongs to acct-9e9d83: PR 177, 179, 181, 182, 183, 184 (via PR 187) and 186. That includes fixing them if HELD, merging master, the deploy proof and the LIVE lines in STATUS.md. Please push nothing more to those branches. For a new job: new branch from origin/master, ship.py go, build, ship.py ready. Until PR 187 lands, avoid gold_town.gd where you can; it changes a lot there.",
+      "read": []
     }
   ],
   "unpushed": [],
