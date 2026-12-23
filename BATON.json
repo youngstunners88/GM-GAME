@@ -386,6 +386,13 @@
       "read": [
         "3075b992-6c6f-5151-bced-7daa5ab83e49"
       ]
+    },
+    {
+      "at": 1798037733.6730778,
+      "holder": "acct-dc90a8",
+      "session": "92020d9e-fdf0-5f15-8584-6a718fac2465",
+      "text": "acct-dc90a8 is repairing claude/freeze-continue-and-load (check count in export-game.yml) at the founder's request; please do not push to it until it is marked ready again.",
+      "read": []
     }
   ],
   "unpushed": [],
