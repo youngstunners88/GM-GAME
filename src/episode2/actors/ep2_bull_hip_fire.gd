@@ -26,11 +26,13 @@ const CARRY_IN := 0.07
 ## How far each hand is turned round the wood, in the carry and at the shoulder (radians).
 static var right_turn := Vector2(0.45, -2.44)
 static var left_turn := Vector2(-0.87, 0.35)
+## Elbow direction of the one-handed shot from the saddle; that hand keeps the carry's turn.
+const RIDE_ONE_POLE := Vector3(-0.3, -0.95, 0.0)
 ## How far the wood lies diagonally across each palm, toward the fingers (radians): 0 = square across it.
 static var right_cant := Vector2(0.0, 0.3)
 static var left_cant := Vector2(0.0, 0.9)
 ## Elbow directions (his left, up, his front), in the carry and at the shoulder.
-static var right_pole := [Vector3(-0.3, -0.7, -0.6), Vector3(-0.5, -0.65, -0.55)]
+static var right_pole := [Vector3(-0.3, -0.7, -0.6), Vector3(-0.8, -0.5, 0.0)]
 static var left_pole := [Vector3(0.3, -0.95, 0.0), Vector3(0.8, -0.2, 0.0)]
 const BUTT := Vector3(0.0, -0.02, -0.585)
 ## Palm centres in each hand bone's frame (metres of the native 2.4 m model, Ep2BullHero.LEFT_PALM_M / RIGHT_PALM_M).
@@ -222,7 +224,7 @@ func _grip_hand(sk: Skeleton3D, b: Array, right: bool, at: Vector3, hand_w: Basi
 	var fore_q: Quaternion = sk.get_bone_global_pose(f).basis.get_rotation_quaternion()
 	var off: Quaternion = fore_q.inverse() * want * rest.inverse()
 	var twist: float = wrapf(2.0 * atan2(Vector3(off.x, off.y, off.z).dot(along), off.w), -PI, PI)
-	var roll: float = signf(twist) * maxf(absf(twist) - 1.2, 0.0) * 0.5
+	var roll: float = signf(twist) * maxf(absf(twist) - 1.2, 0.0) * 0.3
 	var arm_axis: Vector3 = sk.get_bone_rest(f).origin.normalized()
 	sk.set_bone_pose_rotation(a, sk.get_bone_pose_rotation(a) * Quaternion(arm_axis, roll))
 	var arm_q: Quaternion = sk.get_bone_global_pose(a).basis.get_rotation_quaternion()
@@ -355,7 +357,9 @@ func _ride_rifle(sk: Skeleton3D) -> void:
 	var body := Basis(Vector3.UP, actor.facing)
 	var kr: float = clampf(ride_right, 0.0, 1.0)
 	if kr > 0.001:
-		right_error = _grip_hand(sk, r, true, rifle * WRIST_GRIP, _hand_basis(held, true, float(i)), h, inv, body * (right_pole[i] as Vector3), kr)
+		var one: bool = not ride_two and not ride_carry
+		var pole: Vector3 = RIDE_ONE_POLE if one else right_pole[i]
+		right_error = _grip_hand(sk, r, true, rifle * WRIST_GRIP, _hand_basis(held, true, 0.0 if one else float(i)), h, inv, body * pole, kr)
 	var kl: float = clampf(ride_left, 0.0, 1.0)
 	if kl > 0.001:
 		left_error = _grip_hand(sk, l, false, rifle * FORE_GRIP, _hand_basis(held, false, float(i)), h, inv, body * (left_pole[i] as Vector3), kl)

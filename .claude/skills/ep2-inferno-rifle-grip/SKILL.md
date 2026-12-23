@@ -26,10 +26,13 @@ Board: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
 1. New gun? Compare its bounding box with the old one FIRST. Put the offset in the GLB's node, not in the markers.
 2. `godot --headless --path . res://tools/ep2_shots/inferno_grip_probe.tscn` (about 4 s): best turn / elbow / cant per hand.
    The lowest score is a start, not the answer: elbows out to the side scored best and left a ragged left shoulder. Elbow tucked = round.
+   Keep the forearm twist well away from 180 degrees: past it the arm flips to the other side and folds or flickers. The one-handed saddle
+   shot keeps the carry's turn (`RIDE_ONE_POLE`) for that reason.
 3. Capture `tools/ep2_shots/inferno_grip_shot.tscn` with `scene=hideout`, `scene=lift` and `scene=ride`, and LOOK at every picture.
    The two-handed saddle shot is the pose that breaks first (it twists his left sleeve like a sweet wrapper).
 4. Gate: `tests/ep2_inferno_grip_test.tscn` -> `EP2_INFERNO_GRIP: 16 checks, 0 FAIL`. It skins the hand on the CPU and measures it round the
-   gun's own vertices. Then `ep2_character_motion_test`, `ep2_spatial_fit_test`, `ep2_hideout_corrections_test`.
+   gun's own vertices. Then `ep2_character_motion_test`, `ep2_spatial_fit_test`
+   (slow, but it is the one that measures arm-skin stretch in the saddle: tune the pose, never the 20 cm limit), `ep2_hideout_corrections_test`.
 
 # Limits
 - The stock behind the lever is 16 cm deep at his scale, so the right fist clasps it from both sides (180 degrees) and cannot close fully.
