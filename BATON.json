@@ -26,24 +26,14 @@
       }
     },
     "suspects": [
-      "claude/relay-and-guidelines",
       "claude/vibrant-bohr-y0ha0t",
       "claude/blissful-carson-m0ngrm"
     ],
-    "train": {
-      "branch": "claude/train-20261223-1300-9601949f",
-      "sha": "9601949f0ada718e1f3ffc9142729cce8b66e915",
-      "aboard": [
-        [
-          "claude/relay-and-guidelines",
-          "040ed6f0b8d98582a910e0d76a01f372be01c4f2"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "1b54033e85f6f73ccba31c366931504c98dfae23",
+      "sha": "c489fef0db3d0cd85cd39211cb38d9ef1b2363ed",
       "branches": [
-        "claude/modest-albattani-e3ma9y"
+        "claude/relay-and-guidelines"
       ]
     }
   },
