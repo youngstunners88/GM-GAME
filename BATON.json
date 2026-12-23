@@ -464,7 +464,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798038664.9890075,
+      "seen": 1798039663.1342053,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -485,6 +485,13 @@
       "session": "636fc779-aab9-5ddb-b09f-9330195b24b9",
       "state": "working",
       "at": 1798038664.989011
+    },
+    "claude/dreamy-wozniak-s9ob1h": {
+      "brief": "Task: make every Episode 2 character who speaks move his or her mouth in time with the recorded line. Context: models are single AI meshes without mouths; plan = tools/ep2_lips (GLB surgery: jaw + lip bones, a cut lip line, a mouth interior; offline mouth-shape tracks from the takes) and one runtime driver hooked at AudioManager.play_voice and Ep2Speech.play_3d. Also: record the tools in Google Doc 12WRYowOIiBASCuNnwqzJ0TVGvRvbnaaz9Pqo_sCiM3E for future use and for the review skill. Constraints: no change to body rigs, clips, faces at rest or voices; both packs under 199,229,440 bytes; front page locked. Done: a gate test covering each speaker, before/after pictures and a film with sound.",
+      "holder": "acct-9e9d83",
+      "session": "13f6e3e1-f161-52c5-bb9e-8de7a4aaf93b",
+      "state": "working",
+      "at": 1798039663.134209
     }
   }
 }
