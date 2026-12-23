@@ -1092,6 +1092,19 @@ func _on_gatling_round() -> void:
 func _on_gatling_trace(origin: Vector3, direction: Vector3, hit: Dictionary) -> void:
 	if _law != null:
 		_law.gatling_round(origin, direction, hit)
+	if _mounted and not hit.has("index"):
+		shoot_train(origin, direction.normalized())
+
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	if _law == null:
+		return false
+	var first: Dictionary = _law.trace(eye, dir)
+	return first.has("protected") or (str(first.get("kind", "miss")) != "miss" and float(first.get("t", INF)) < t)
+
+## The Sheriff calls the train's fine with his recorded purse line; the banner carries the sum and what is left or owed.
+func _train_fined() -> void:
+	super()
+	_speak(Ep2TownVoiceBank.id_for("sheriff", Ep2TownLaw.FINE_LINE))
 
 func _set_eye_view(on: bool) -> void:
 	super(on)

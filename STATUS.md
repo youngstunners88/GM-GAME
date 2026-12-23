@@ -54,6 +54,15 @@
   - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before; see the entry above), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
   - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
 
+- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
+  - **Engine:** the black-and-brass engine and GOLD MINE tender from his picture. The wheels, side rods and main rods really work as it rolls, and the smoke is a proper plume.
+  - **Longer:** six cars instead of three plain boxes: two iron vault cars lettered HOLD (DAY 288) LONGER, a flatcar chaining down a 3.4 m DAY 288 coin, two lamplit parlour cars and an ore car heaped with gold.
+  - **DAY 288 symbol:** new, a sister to the GM medallion (same chain ring, a closed padlock). It is on the engine's nose, the tender and every car, and reads from the town side of the river. No official 288 symbol was found in the Drive or the repo.
+  - **Shooting it costs 10 BTC**, with any gun or the mounted Gatling, wherever the train is drawn. One bill per burst (8 seconds). Short purses go below zero, the debt is saved, shows red in Tabs, and later BTC pays it off first. The bow and Utah's own rounds are not billed.
+  - **Sound (ElevenLabs):** new engine run with a real low thump under each chuff, new whistle, and for the first time a bell, the cars' clatter, bullets clanging off iron, and steam while it stands at the station.
+  - **Known:** the Sheriff's voice is not on the ElevenLabs accounts this session can reach, so he uses his recorded fine line and the banner says the sum. The sound was measured, not heard. Not tried in a browser or on a phone.
+  - **Gates:** new `EP2_GOLD_TRAIN` in CI, plus the town, law, purse, heist, lake, bridge, sound and frame-budget tests.
+  - **Packs:** streamed pack 182.8 MB, 16.4 MB left; no new art in the main pack.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **The wolf pack has four kinds: gray, white, timber and black** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/wolf-coats/pack_in_the_woods.jpg`.
   - **Who he meets:** the first three wolves are a gray, a white and a timber; the black wolf joins in the next wave. The pack runs in the new wolf wood, coming in from the distance with shining eyes. Speed, bites and health are unchanged.

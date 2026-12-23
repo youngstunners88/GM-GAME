@@ -953,6 +953,10 @@ jobs:
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_cow_backshot_law_test.tscn 2>&1 | tee cow-backshot-tests.log
           grep -q 'EP2_COW_BACKSHOT_LAW: ALL PASS' cow-backshot-tests.log || { echo "GATE_MISSING cow-backshot-tests.log: EP2_COW_BACKSHOT_LAW: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' cow-backshot-tests.log | head -30; tail -8 cow-backshot-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' cow-backshot-tests.log; then exit 1; fi
+          # The GoldMine train: DAY 288 plates, working rods, 10 BTC for shooting it (rifle or Gatling), into a deficit.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_gold_train_test.tscn > gold-train-tests.log 2>&1 || { echo "GODOT_EXIT gold-train-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' gold-train-tests.log | head -30; tail -8 gold-train-tests.log; exit 1; }
+          grep -q 'EP2_GOLD_TRAIN: ALL PASS' gold-train-tests.log || { echo "GATE_MISSING gold-train-tests.log: EP2_GOLD_TRAIN: ALL PASS"; tail -8 gold-train-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' gold-train-tests.log; then exit 1; fi
           # Protected founder cast: registered hits, muzzle direction, debounce, and checkpoint retries.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_protected_retaliation_test.tscn 2>&1 | tee protected-npc-tests.log
           grep -q 'EP2_PROTECTED_RETALIATION: ALL PASS' protected-npc-tests.log || { echo "GATE_MISSING protected-npc-tests.log: EP2_PROTECTED_RETALIATION: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' protected-npc-tests.log | head -30; tail -8 protected-npc-tests.log; exit 1; }

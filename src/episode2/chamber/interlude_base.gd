@@ -523,6 +523,46 @@ func _on_player_shot() -> void:
 	pass
 
 
+## A round from the gun in his hands, tried against the GoldMine train wherever a room draws it.
+func _round_at_train() -> void:
+	if _camera == null or armory.equipped == Ep2ArmoryState.BOW:
+		return
+	shoot_train(_camera.global_position, -_camera.global_transform.basis.z)
+
+
+## One round along a line at any train this room draws. True when it hit; a new bill is announced by `_train_fined()`.
+func shoot_train(eye: Vector3, dir: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group(Ep2GoldTrain.GROUP):
+		var train: Ep2GoldTrain = node as Ep2GoldTrain
+		if not is_ancestor_of(train):
+			continue
+		var t: float = train.ray_distance(eye, dir)
+		if t == INF or _train_covered(eye, dir, t):
+			continue
+		if train.take_round(eye + dir * t, dir):
+			_train_fined()
+		if _hud != null:
+			_hud.hit_marker(false)
+		return true
+	return false
+
+
+## True when something in the room stops the round before `t` metres: the town's buildings here; a room with people on the line answers
+## from its own hit test.
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	for node in find_children("TownLife", "Node3D", true, false):
+		if node is Ep2TownLife and (node as Ep2TownLife).building_on_line(eye, dir, t):
+			return true
+	return false
+
+
+func _train_fined() -> void:
+	if _hud != null:
+		_hud.toast(Ep2GoldTrain.fine_text(), 4.5, 0, true)
+
+
 ## The pickaxe lands part-way through its swing (Ep2Viewmodel.pickaxe_landed). A room with something to hit answers `_on_pickaxe_hit()`;
 ## `shot_reach()` is the pick's reach while that runs, so a room can put the swing through the same hit test as a round, limited to arm's length.
 var _melee: bool = false
@@ -1221,6 +1261,7 @@ func _build_fps_hud() -> void:
 		return
 	_vm.set_exposure(viewmodel_exposure)
 	_vm.fired.connect(_on_player_shot)
+	_vm.fired.connect(_round_at_train)
 	_vm.pickaxe_landed.connect(_pickaxe_landed)
 	_vm.dry_fired.connect(func() -> void:
 		if _hud != null:
