@@ -8,6 +8,7 @@ description: Turn a founder request into goals a player can see and a plan that 
 2. Write each as one sentence about what the player sees or can do: "He pays and the coin flies to the bar", not "coin tween added".
 3. Give each goal a plan in `tools/live_playtest/plans/<place>_<thing>.json`: `goal`, `room`, `preset` and `steps` (step list at the top of
    `tools/live_playtest/player.gd`). End with an `expect` where a number can prove it, and a `shot` or `film` where only eyes can.
+   To see a hand, a face or something far off, use `spy` (a free camera that hides his own gun); for a freeze, use `perf` (longest frame).
 4. Point the camera at the thing. Film movement with frames about half a second apart; a single picture cannot show it.
 5. Add what common sense expects around it (`ep2-world-common-sense`) as steps, not as new promises.
 6. If a goal cannot be tested this way (sound, phone speed, the itch page), say so to the founder and name what would test it.
