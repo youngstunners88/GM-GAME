@@ -263,7 +263,10 @@ func _step_departure_yard() -> void:
 	parent.name = "DepartureTown"
 	_visuals.add_child(parent)
 	parent.position = -GoldTownChamber.DEPART_HORSE
-	var survey: Dictionary = Ep2GoldTown.build(parent, true, false)
+	var survey: Dictionary = {}
+	for step in Ep2GoldTown.build_steps(parent, true, false, survey):
+		await step.call()
+		if Ep2Slice.due(): await Ep2Slice.next()
 	_town_walls = survey.get("walls", [])
 	_town_props = survey.get("props", [])
 	_departure_yard = parent.find_child("StableYard", true, false) as Ep2StableYard
@@ -309,11 +312,13 @@ var _departure_survey: Dictionary = {}
 var _departure_parent: Node3D = null
 func _step_departure_space() -> void:
 	_return_crowd = Ep2TownPeople.new()
-	_return_crowd.configure_space(_departure_survey)
+	await _return_crowd.configure_space(_departure_survey)
 
 func _step_departure_crowd() -> void:
 	if _return_crowd != null and _departure_parent != null:
-		_return_crowd.build(_departure_parent)
+		_return_crowd.begin_build(_departure_parent)
+		await _return_crowd.add_roster(_departure_parent, 0, Ep2TownPeople.ROSTER.size())
+		_return_crowd.finish_build()
 
 const FLOOR_SIZE := Vector2(1600.0, 1700.0)
 const FLOOR_CENTER := Vector3(90.0, -0.012, 40.0)
@@ -344,7 +349,8 @@ func _step_ground() -> void:
 	_visuals.add_child(ground)
 
 func _step_trail() -> void:
-	_road_survey=Ep2LakeRoad.build(_visuals)
+	_road_survey=Node3D.new()
+	await Ep2LakeRoad.build_sliced(_visuals,Vector3.ZERO,_road_survey)
 
 func _step_grass() -> void:
 	var ecotone := ShaderMaterial.new()
@@ -397,6 +403,7 @@ func _on_a_bandit(at: Vector3) -> bool:
 func _step_lake() -> void:
 	# Use the lake's authored firs on the approach, rather than primitive tree stand-ins.
 	if not Ep2Extras.has(Ep2LakeLandscape.KIT): return
+	await Ep2Slice.warm(Ep2LakeLandscape.KIT)
 	var kit: Node3D=(load(Ep2LakeLandscape.KIT) as PackedScene).instantiate()
 	var landscape:=Ep2LakeLandscape.new()
 	var placements: Array=[]
@@ -416,6 +423,7 @@ func _step_lake() -> void:
 			at.y=Ep2LakeLandform.terrain_height(local.x,local.z)
 		placements.append(Transform3D(Basis(Vector3.UP,float(i)*2.4).scaled(Vector3.ONE*(0.55+progress*.55)),at))
 	for piece in ["Wood","Needles"]:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var template: MeshInstance3D=kit.find_child("FirA_"+piece,true,false)
 		_firs.append(landscape._instances(_visuals,template.mesh,placements,landscape._bark() if piece=="Wood" else landscape._foliage(Ep2LakeLandscape.BRANCH,12.0,.1),"ApproachFir_"+piece))
 	_fir_places = placements
@@ -644,6 +652,7 @@ static func is_rusher(i: int) -> bool:
 	return Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i) == Ep2ArmoryState.BORCH
 
 func _spawn_foot_bandit(i: int) -> void:
+	await Ep2Slice.warm(str(RIDER_MODELS[0]))
 	var spec: Dictionary = BANDIT_SPECS[i]
 	var sample: Array = _route_sample(float(spec["s"]))
 	var yaw: float = float(sample[1])

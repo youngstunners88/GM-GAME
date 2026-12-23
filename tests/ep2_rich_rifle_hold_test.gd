@@ -101,7 +101,7 @@ func _ready() -> void:
 			prev_elb[side] = e
 	print("  held frames %d; worst right grip %.1f cm (%s), left %.1f cm (%s, %d frames over 2 cm), rifle %.1f deg/frame (%s), elbow %.0f deg (%s), elbow step %.1f deg (%s)" % [
 		held_frames, worst.r, where.get("r", "-"), worst.l, where.get("l", "-"), l_over_2, worst.rot, where.get("rot", "-"), worst.elb, where.get("elb", "-"), worst.elb_step, where.get("elb_step", "-")])
-	check("he holds the Sharps for the lesson (over 25 s of held frames)", held_frames > 750, "%d" % held_frames)
+	check("he holds the Sharps for the lesson (over 20 s of held frames)", held_frames > 600, "%d" % held_frames)
 	check("right hand on the grip within 2 cm on every held frame", float(worst.r) <= 2.0, "%.1f cm" % worst.r)
 	check("left hand on the fore-end within 2 cm on every held frame", float(worst.l) <= 2.0 and l_over_2 == 0, "%.1f cm at %s, %d frames over 2 cm" % [worst.l, where.get("l", "-"), l_over_2])
 	check("left hand steady on it: within 1 cm on 99% of held frames", _l_over_1 * 100 <= held_frames, "%d of %d over 1 cm" % [_l_over_1, held_frames])

@@ -172,7 +172,7 @@ static func terrain_height(x: float, z: float) -> float:
 	return Ep2LakeLandform.terrain_height(x, z)
 
 func _land() -> void:
-	_landscape.build_ground(_visuals)
+	await _landscape.build_ground(_visuals)
 
 func _water() -> void:
 	_landscape.build_water(_sun)
@@ -272,12 +272,13 @@ func _build_logan_camp() -> void:
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _vegetation() -> void:
-	_landscape.build_vegetation(_visuals)
+	await _landscape.build_vegetation(_visuals)
 
 func _people() -> void:
 	# Keep the supplied skin intact in the existing streamed pack. A slow download
 	# leaves the shore playable and offers retry; never substitute a generic person.
 	if _logan != null or not Ep2Extras.has(LOGAN): return
+	await Ep2Slice.warm(LOGAN)
 	_logan = Ep2TownFolk.new()
 	_logan.name = "Logan"
 	_visuals.add_child(_logan)
@@ -292,10 +293,12 @@ func _people() -> void:
 				ap.get_animation(name).loop_mode = Animation.LOOP_LINEAR
 
 func _build_skiff() -> void:
+	await Ep2Slice.warm(Ep2LoganSkiff.MODEL)
 	if _skiff == null and _logan != null and Ep2Extras.has(Ep2LoganSkiff.MODEL):
 		_skiff = Ep2LoganSkiff.new()
 		_skiff.build(_visuals, _logan, _landscape.water_material)
 		_reset_skiff()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if _fish_gag == null and _skiff != null and _skiff.ready_art:
 		_fish_gag = Ep2LakeFishGag.new()
 		_skiff.boat.add_child(_fish_gag)
@@ -307,7 +310,7 @@ func _reset_skiff() -> void:
 	else: _skiff.reset_routine()
 
 func _build_cabin() -> void:
-	_cabin.build(_visuals)
+	await _cabin.build(_visuals)
 
 ## Hidden rooms do not tick; finish streamed destination art before copying it to the approach.
 func prepare_approach() -> void:
@@ -1562,6 +1565,7 @@ func _build_stock() -> void:
 		return
 	var scene: PackedScene = load(HORSE_MODEL) if ResourceLoader.exists(HORSE_MODEL) else null
 	for i in STOCK_ANGLES.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var a: float = float(STOCK_ANGLES[i])
 		var r: float = 1.07 * Ep2LakeLandform.rim_radius(a)
 		var x: float = Ep2LakeLandform.CENTER_X + Ep2LakeLandform.RADIUS_X * r * cos(a)
@@ -1591,6 +1595,7 @@ func _build_stock() -> void:
 		else:
 			_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), _plain(Color(0.33, 0.2, 0.11)), actor)
 		_stock.append(actor)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_auction_sign = Node3D.new()
 	_auction_sign.name = "AuctionSign"
 	_visuals.add_child(_auction_sign)
