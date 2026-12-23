@@ -1,9 +1,17 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **Rich & Utah's shop shows the bow Lil Blunt really holds** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/shop-new-bow/before_after.jpg`.
+- 2026-12-23 (newest): **Rich & Utah's shop shows the bow Lil Blunt really holds** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/shop-new-bow/before_after.jpg`.
   - **The display:** the bow and the arrows rows show his new recurve, strung, with no arrow, hand or arm. It lies lengthways like the guns, GM medallion towards the customer, and stays whole in the case as it turns, on desktop and phone. Edges in the display case are smoothed, so the thin string does not break up (this applies to every piece in the case).
   - **Unchanged:** the bow in his hands, the bears' bow, and the founder's older bow model file (kept, no longer shown).
   - **Gates:** new bow checks in `EP2_ARMORY_CHAIN: ALL PASS`; armory guns, weapon consistency, bow, weapons, residuals and script compile pass.
+- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+  - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
+  - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
+  - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.
+  - **You:** Lil Blunt steps up beside the quad to watch, instead of standing behind Inferno's back.
+  - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
+  - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
+  - **Gate:** `ep2_quad_hide_test`, now in CI.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).

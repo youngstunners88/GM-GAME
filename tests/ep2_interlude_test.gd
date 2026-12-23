@@ -202,7 +202,7 @@ func _ready() -> void:
 		w.is_fps() and w.get_episode_mode() == Episode2Mode.Mode.FPS and wvm != null and wvm.rifle.get_parent() == w.get_camera()
 		and wvm.rifle.get_node_or_null("Hands/HandsModel") != null and not w._player_node.visible and w.get_hud().show_ammo and w.get_ammo() == Ep2Winchester.MAG)
 	_check("the woods can hurt him, so his 3 hearts are on the HUD", w.get_hud().show_health and w.get_health() == 3 and w.get_hud().health == 3)
-	_check("the quad is hidden under leaves and branches (a real pile of them)", w.is_quad_hidden() and w.get_cover_bit_count() >= 80, str(w.get_cover_bit_count()))
+	_check("the quad is hidden under a net of cut boughs with firs leaning on it", w.is_quad_hidden() and w.get_hide().bough_count() >= 60 and w.get_hide().fir_count() == 2, str(w.get_hide().bough_count()))
 	# the old-growth wood (founder 2026-10-10: "cartoon junk" -> realism; trees in the wind; birds; ElevenLabs soundscape), now ~1 km long
 	var trunk_n: int = 0
 	var trunk_layers: int = 0
