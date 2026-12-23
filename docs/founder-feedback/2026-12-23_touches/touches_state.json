@@ -25,13 +25,13 @@
   },
   "N3": {
    "title": "The bartender's hands",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Seen in the engine 2026-12-23: short fused mitts with no finger bones. Two faults the lead did not have: his elbow and wrist joints lay 9 cm in front of his arms, and half of each forearm, cuff and hand was weighted to his hips, so the arms came apart when they lifted.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_barman_hands_test.tscn",
+   "board": "docs/captures/touches-1223/n3_barman_hands.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "He was right that it was touched before: the 12-22 work thickened the arms, not the hands. New hands grafted from the stockpile crew's weighmaster, 15 finger bones each, skin toned to his forearm. bartender.glb 813 -> 884 KB plus one 512 px texture. His sleeves now follow his arms; worst skin edge in his clips 12.9 cm (gate limit 13). The Remington he draws sits where it did."
   },
   "N4": {
    "title": "The whiskey glass tips toward the drinker",

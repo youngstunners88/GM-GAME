@@ -184,3 +184,38 @@ func _mode_gestures() -> void:
 				last = key
 				await _cap("%02d_%s_%s" % [n, id.trim_prefix("town_"), g.drawn()], _office, Vector3(1.0, 1.95, -3.5), Vector3(0.62, 1.55, -5.7), 44.0)
 				n += 1
+
+
+## The barman at his bar: wipe, lean, pour, slide, close up on his hands. view=founder|close|hands.
+func _mode_barman() -> void:
+	c.skip_armory_intro()
+	c.get_opponent().visible = false
+	c._player_pos = _saloon(Vector3(1.2, 0.0, -7.4))
+	c._beat = GoldTownChamber.Beat.STABLES
+	await _run(2.0)
+	var marks: Array = [["1_wipe", 0.0], ["2_lean", 6.5], ["3_rim", 1.1], ["4_pour", 1.2], ["5_slide", 1.7]]
+	for m in marks:
+		if m[0] == "3_rim":
+			c._serve(c._glass, _saloon(Vector3(-0.6, 1.2, -8.7)))
+		await _run(float(m[1]))
+		if _args.get("view", "close") == "founder":
+			await _cap(m[0], _saloon, Vector3(1.25, 1.62, -7.35), Vector3(-0.55, 1.12, -9.25), 50.0)
+		elif _args.get("view", "close") == "hands":
+			await _cap(m[0], _saloon, Vector3(-0.55, 1.75, -8.55), Vector3(-0.78, 1.2, -9.35), 50.0)
+		else:
+			await _cap(m[0], _saloon, Vector3(-0.35, 1.75, -8.1), Vector3(-0.78, 1.3, -9.45), 46.0)
+
+
+## The barman shot at: the Remington in his hand.
+func _mode_barman_gun() -> void:
+	c.skip_armory_intro()
+	c.get_opponent().visible = false
+	c._player_pos = _saloon(Vector3(-0.6, 0.0, -6.9))
+	c._beat = GoldTownChamber.Beat.STABLES
+	await _run(1.0)
+	c._law.retaliation.begin(c, "bartender", c._bartender)
+	for i in 40:
+		c._law.retaliation.step(1.0 / 60.0)
+		c._bartender.step(1.0 / 60.0)
+		await get_tree().process_frame
+	await _cap("gun", _saloon, Vector3(-1.55, 1.75, -8.6), Vector3(-0.95, 1.4, -9.35), 45.0)

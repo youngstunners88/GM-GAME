@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Touches N3: the bartender has real hands** (pushed / deploying; not founder-verified, hard-refresh). You were right that it was touched before: on 22 December his arms were thickened, but the hands stayed mittens.
+  - Each hand now has four fingers and a thumb that bend: flat on the bar when he leans, on the rag when he wipes, closed round the bottle when he pours.
+  - His arms no longer come apart at the wrist and cuff when he lifts them. That was a fault in his model that the mittens hid.
+  - Picture (your screenshot, the old build, the new build, then close-ups): `docs/captures/touches-1223/n3_barman_hands.jpg`.
+  - **Gate:** `EP2_BARMAN_HANDS: 10 checks, 0 FAIL`.
 - 2026-12-23 (newest): **Touches N7 and N6: Mike Dean has a chair, and more to say with his hands** (pushed / deploying; not founder-verified, hard-refresh).
   - **Chair:** a wooden captain's chair on his platform, behind him, as in your sketch. He sits by default with his hands on his knees and his eyes on you, stands up as his first word starts, stays up for all his lines, and sits back down after the last one. He gets off the chair before he runs out after the draw. The platform looks the same from the front; only its back is 18 cm deeper so all four chair legs stand on it. Picture (your sketch first): `docs/captures/touches-1223/n7_chair.jpg`.
   - **Gestures:** six new ones: hand on his heart, weighing two things, a flat "no", hands together, counting off on his palm, leaning in. He used three kinds across both visits; now it is seven in the first and eight in the second, and his hands rest about half the time. The license wall gestures are kept. Picture: `docs/captures/touches-1223/n6_gestures_both_visits.jpg`.

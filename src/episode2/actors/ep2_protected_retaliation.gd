@@ -190,6 +190,9 @@ func _draw_remington() -> bool:
 			sk.set_bone_pose_rotation(b, stand[b])
 		hp = stand["hips"]
 		sk.set_bone_pose_position(idx.Hips, hp)
+	if folk.has_meta("right_palm"):
+		var grip: Dictionary = Ep2HandCurl.pose(sk, "Right", Ep2HandCurl.GRIP, folk.get_meta("right_palm"))
+		for b in grip: rot[b] = grip[b]
 	var local: Transform3D = sk.global_transform.affine_inverse() * folk.global_transform
 	sk.force_update_all_bone_transforms()
 	var shoulder: Vector3 = folk.global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(idx.RightArm).origin)
