@@ -1,5 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
+  - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
+  - **What he held** falls to the ground beside him: shovel, gold bar, ore box, boulder, sledge, tally sheet, spare hammer. A barrow drops on its legs.
+  - **After the cell (our choice):** a dead man's body is gone and his place is empty. A wounded man sits bandaged against the shed and does no more work that visit. The others share out the jobs, the foreman first; with fewer than five men the ore line stops. It stays that way until Lil Blunt leaves town.
+  - **Voices:** 124 recorded lines in eleven different voices: 21 short rows and talks, the errands to Mike Dean, Rich and Dude, and a hurt cry and a dying breath for each man. Heard only close by, never over a story scene or the draw; the music dips under them. A man who has taken over another's job makes his point with his hands, not in the other man's voice.
+  - **Board:** `design/ep2/stockpile/wounds-20261223/wounds_board.jpg`.
+  - **Gates:** new `ep2_stockpile_wounds_test` in ten parts: each man wounded and killed, the arrest, what he held, shot on an errand, ten minutes of work after each one, all eleven shot one after another, the voices. It fails with the fix removed. Streamed pack 184,484,448 of 199,229,440 bytes (14.7 MB free).
+  - **Not done:** the five miners behind the shops still cannot be hit (the same gap, not touched here). Nobody has listened to the takes by ear; a speech-to-text check read the right words in all of them.
 - 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
   - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
   - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
