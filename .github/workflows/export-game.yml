@@ -431,7 +431,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' logan-return-stall-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE is the Grand Hotel - three women at the upper windows, a doorman, a receptionist, stairs, Room 2 at 2 BTC a night.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_grand_hotel_test.tscn > grand-hotel-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc grand-hotel-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' grand-hotel-tests.log | head -40; tail -12 grand-hotel-tests.log; exit 1; }
-          grep -q 'EP2_GRAND_HOTEL: 79 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 79 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
+          grep -q 'EP2_GRAND_HOTEL: 89 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 89 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' grand-hotel-tests.log; then exit 1; fi
           # Founder 2026-12-14 (extra to FIX THE SHIT 4): Rich & Utah's Armory guns no longer look transparent (closed cuts, drawn from both sides, ray audit from his eye).
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_armory_solid_test.tscn > armory-solid-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-solid-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' armory-solid-tests.log | head -40; tail -12 armory-solid-tests.log; exit 1; }
@@ -793,6 +793,8 @@ jobs:
           # face in every clip), Daisy's coat panels skinned to her arms (spikes); fails on the 12-15 rigs
           python3 tools/ep2_forge/hotel_women_rig_check.py src/episode2/extras/people/hotel_scarlett.glb src/episode2/extras/people/hotel_daisy.glb | tee hotel-women-rig.log
           grep -q 'HOTEL_WOMEN_RIG: PASS' hotel-women-rig.log || { echo "GATE_MISSING hotel-women-rig.log"; exit 1; }
+          # Utah's head bone moves only his head and neck: weight on his hands draws his fingers out as spikes in every clip
+          python3 tools/ep2_forge/utah_face_splice.py --check src/episode2/extras/folk/utah_armory2.glb || { echo "GATE_FAILED utah_face_splice --check"; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' dude-face-k5-tests.log; then exit 1; fi
           # 2026-11-19 audit: Episode 2 gates that existed but never ran in CI (two had already rotted unseen)
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_art_direction_test.tscn > ep2-art-direction-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-art-direction-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-art-direction-tests.log | head -40; tail -12 ep2-art-direction-tests.log; exit 1; }
@@ -836,7 +838,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 318 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 318 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 321 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 321 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -991,7 +993,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m6-cart-move.log; then exit 1; fi
           # FIX THE SHIT 7 M5: every torn horse/donkey/person GLB imports double-sided (no see-through spots; the guns' fix)
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m5_solid_bodies_test.tscn > ep2-m5-solid-bodies.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m5-solid-bodies.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m5-solid-bodies.log | head -40; tail -12 ep2-m5-solid-bodies.log; exit 1; }
-          grep -q 'EP2_M5_SOLID_BODIES: 62 checks, 0 FAIL' ep2-m5-solid-bodies.log || { echo "GATE_MISSING ep2-m5-solid-bodies.log: EP2_M5_SOLID_BODIES: 62 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m5-solid-bodies.log | head -30; tail -8 ep2-m5-solid-bodies.log; exit 1; }
+          grep -q 'EP2_M5_SOLID_BODIES: 63 checks, 0 FAIL' ep2-m5-solid-bodies.log || { echo "GATE_MISSING ep2-m5-solid-bodies.log: EP2_M5_SOLID_BODIES: 63 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m5-solid-bodies.log | head -30; tail -8 ep2-m5-solid-bodies.log; exit 1; }
           # FIX THE SHIT 7 M4: no long frame from [E] at the horse to 1.4 s in the saddle after day 88 (the road's build waits for the mount)
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_m4_remount_frames_test.tscn > ep2-m4-remount.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m4-remount.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks|M4 ' ep2-m4-remount.log | head -40; tail -12 ep2-m4-remount.log; exit 1; }
           grep -q 'EP2_M4_REMOUNT: 4 checks, 0 FAIL' ep2-m4-remount.log || { echo "GATE_MISSING ep2-m4-remount.log: EP2_M4_REMOUNT: 4 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|M4 ' ep2-m4-remount.log | head -30; tail -8 ep2-m4-remount.log; exit 1; }
