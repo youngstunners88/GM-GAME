@@ -1,6 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
+- 2026-12-23 (newest): **The wolf pack has three coats: timber, gray and white** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/wolf-coats/pack_in_the_woods.jpg`.
+  - **Who he meets:** the first three wolves are one of each; the bigger waves mix all three. Speed, bites and health are unchanged.
+  - **The founder's two models:** reduced from about 5 million to 22 thousand triangles with the fur detail baked back on. Both were sculpted looking over a shoulder, so their necks are straightened. Same bones, clips and opening jaws as the timber wolf.
+  - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (37 checks)`, with new checks for one of each coat and for the same clips on all.
+  - **Packs:** about 4.9 MB more in the streamed pack (19.4 MB was left at the last export), main pack unchanged. Full export and browser / phone frame rate not measured.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.

@@ -117,7 +117,8 @@ func _ready() -> void:
 
 	# --- the wolves ---------------------------------------------------------------------------------------------------------------
 	var pack: Ep2WolfPack = w.wolves
-	check("the wolf model and every voice are in the streamed pack", Ep2Extras.has(Ep2Wolf.MODEL) and Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
+	check("the three wolf coats are in the streamed pack", Ep2Wolf.COATS.values().all(func(c: Dictionary) -> bool: return Ep2Extras.has(c["model"])))
+	check("every voice is in the streamed pack", Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
 	put(w, Vector3(-30, 0, 60))
 	for i in 20:
 		w.step(DT)
@@ -134,6 +135,10 @@ func _ready() -> void:
 	for i in 90:
 		w.step(DT)
 	check("further: they bark and show themselves (%d)" % pack.living().size(), pack.stage == Ep2WolfPack.Stage.WARN and pack.living().size() == Ep2WolfPack.FIRST_PACK)
+	var coats: Array = pack.living().map(func(v: Ep2Wolf) -> String: return v.coat)
+	check("one timber, one gray, one white (%s)" % ", ".join(coats), coats.has("timber") and coats.has("gray") and coats.has("white"))
+	var clips := ["idle", "alert", "walk", "trot", "gallop", "howl", "bark", "lunge", "hit", "death"]
+	check("every coat has the same bones and clips", pack.living().all(func(v: Ep2Wolf) -> bool: return v._head >= 0 and v._neck >= 0 and clips.all(func(c: String) -> bool: return v.anim.has_animation(c))))
 	var nearest := 1e9
 	for v: Ep2Wolf in pack.living():
 		nearest = minf(nearest, v.position.distance_to(w._player_pos))

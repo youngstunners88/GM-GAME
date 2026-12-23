@@ -1,6 +1,9 @@
-"""Rig and animate the bear woods' timber wolf (Muapi stills -> multiview 3D -> this).
+"""Rig and animate the bear woods' wolves: one skeleton and one set of clips, a body per coat.
 
-    blender -b --python tools/ep2_blender/rig_timber_wolf.py -- <model.glb> <out.glb> [--yaw deg] [--sheet <dir>] [--tris 22000]
+    blender -b --python tools/ep2_blender/rig_timber_wolf.py -- <model.glb> <out.glb> [--wolf timber|gray|white] [--yaw deg] [--sheet <dir>] [--tris 22000]
+
+gray and white start from prep_sculpted_wolf.py's output; their own landmarks are in BODIES, a `_L` / `_R` key where the sculpted legs
+stand apart. Every body walks with the timber wolf's foot placement, whatever stance it was sculpted in.
 
 Frame: the wolf faces Blender -Y (Godot +Z), paws on z = 0, withers about 0.86 m. `f` below is metres forward (= -y).
 Skeleton: Root > Hips > Spine > Chest > Neck > Head > (Jaw, Ear_L/R); Chest > Scap > Hum > Rad > Paw (each side);
@@ -40,11 +43,55 @@ J = {
 }
 W = {"scap": 0.08, "hum": 0.10, "rad": 0.095, "paw": 0.105, "toe_f": 0.112, "fem": 0.10, "tib": 0.11, "met": 0.10, "toe": 0.10, "toe_t": 0.105,
      "ear": 0.09, "ear_t": 0.115}
+REST_F, REST_FZ = J["toe_f"]
+REST_H, REST_HZ = J["toe"]
+MET_REST = math.atan2(J["met"][1] - J["toe"][1], J["met"][0] - J["toe"][0])     # the hind pastern's angle standing square
+TAIL_LINE = [-0.62, -0.555, -0.515, -0.505, -0.52]
+
+BODIES = {
+    "timber": {},
+    "gray": {
+        "J": {"hips": (-0.31, 0.79), "spine": (-0.04, 0.80), "chest": (0.20, 0.775), "neck": (0.37, 0.86), "head": (0.61, 0.965), "nose": (0.873, 0.826),
+              "ear": (0.665, 1.06), "ear_t": (0.69, 1.16), "scap": (0.32, 0.87),
+              "hum_L": (0.40, 0.60), "rad_L": (0.27, 0.52), "paw_L": (0.335, 0.15), "toe_f_L": (0.42, 0.023),
+              "hum_R": (0.36, 0.60), "rad_R": (0.215, 0.52), "paw_R": (0.255, 0.15), "toe_f_R": (0.335, 0.023),
+              "fem_L": (-0.36, 0.755), "tib_L": (-0.25, 0.51), "met_L": (-0.455, 0.27), "toe_L": (-0.345, 0.045), "toe_t_L": (-0.285, 0.018),
+              "fem_R": (-0.38, 0.755), "tib_R": (-0.29, 0.51), "met_R": (-0.54, 0.26), "toe_R": (-0.44, 0.045), "toe_t_R": (-0.38, 0.018),
+              "tail1": (-0.555, 0.87), "tail2": (-0.625, 0.62), "tail3": (-0.68, 0.41), "tail_t": (-0.745, 0.21)},
+        "tail": [-0.64, -0.575, -0.55, -0.57, -0.585], "lip": ((0.845, 0.777), (0.735, 0.828))},
+    "white": {
+        "J": {"hips": (-0.31, 0.79), "spine": (-0.04, 0.80), "chest": (0.20, 0.775), "neck": (0.37, 0.86), "head": (0.61, 0.965), "nose": (0.881, 0.84),
+              "ear": (0.655, 1.06), "ear_t": (0.68, 1.16), "scap": (0.31, 0.87),
+              "hum": (0.37, 0.60), "rad": (0.225, 0.52), "paw": (0.275, 0.15), "toe_f": (0.375, 0.023),
+              "fem_L": (-0.36, 0.755), "tib_L": (-0.25, 0.51), "met_L": (-0.46, 0.26), "toe_L": (-0.335, 0.045), "toe_t_L": (-0.275, 0.018),
+              "fem_R": (-0.39, 0.755), "tib_R": (-0.31, 0.51), "met_R": (-0.565, 0.26), "toe_R": (-0.475, 0.045), "toe_t_R": (-0.42, 0.018),
+              "tail1": (-0.55, 0.84), "tail2": (-0.64, 0.62), "tail3": (-0.715, 0.41), "tail_t": (-0.785, 0.20)},
+        "tail": [-0.66, -0.595, -0.565, -0.565, -0.58], "lip": ((0.838, 0.782), (0.740, 0.828))},
+}
+WOLF = opt("--wolf", "timber")
+BODY = BODIES[WOLF]
+J.update(BODY.get("J", {}))
+TAIL_LINE = BODY.get("tail", TAIL_LINE)
 
 
 def pt(k, side=0.0, x=None):
-    f, z = J[k]
-    return Vector((side * W.get(k, 0.0) if x is None else x, -f, z))
+    own = k + ("_L" if side > 0 else "_R")
+    f, z = J.get(own, J[k])
+    return Vector((side * W.get(own, W.get(k, 0.0)) if x is None else x, -f, z))
+
+
+def measure_legs(ob):
+    """How far out each leg joint is, read off the body (a sculpted stance is not symmetrical)."""
+    P = np.array([v.co for v in ob.data.vertices])
+    for side, tag in ((1.0, "_L"), (-1.0, "_R")):
+        for k in ("rad", "paw", "toe_f", "tib", "met", "toe", "toe_t"):
+            f, z = J.get(k + tag, J[k])
+            q = P[(np.abs(P[:, 2] - z) < 0.03) & (np.abs(-P[:, 1] - f) < 0.05) & (P[:, 0] * side > 0.015)]
+            if k not in ("rad", "tib") and len(q) > 4:
+                W[k + tag] = float((np.abs(q[:, 0]).min() + np.abs(q[:, 0]).max()) / 2)
+        W["rad" + tag] = 0.5 * (W["hum"] + W["paw" + tag])
+        W["tib" + tag] = 0.5 * (W["fem"] + W["met" + tag])
+    print("LEGS", {k: round(v, 3) for k, v in W.items() if k[-2:] in ("_L", "_R")})
 
 
 def coat(ob):
@@ -84,8 +131,8 @@ def open_mouth(ob):
     bm.from_mesh(ob.data)
     nose = min(bm.verts, key=lambda v: v.co.y).co.copy()
     nf, nz = -nose.y, nose.z
-    front, corner = (nf - 0.060, nz - 0.041), (nf - 0.190, nz + 0.002)
-    J["jaw"], J["jaw_t"] = (nf - 0.245, nz + 0.012), (nf - 0.068, nz - 0.055)
+    front, corner = BODY.get("lip", ((nf - 0.060, nz - 0.041), (nf - 0.190, nz + 0.002)))
+    J["jaw"], J["jaw_t"] = (corner[0] - 0.055, corner[1] + 0.010), (front[0] - 0.008, front[1] - 0.014)
     slope = (corner[1] - front[1]) / (corner[0] - front[0])
 
     def over(co):
@@ -170,7 +217,7 @@ def open_mouth(ob):
     ring = []
     for a in range(6):                                   # the tongue
         t = a / 5
-        y = -front[0] + 0.020 + t * 0.10
+        y = -front[0] + 0.020 + t * 0.77 * (front[0] - corner[0])
         w = 0.013 * math.sin(math.pi * (0.25 + 0.6 * t))
         z = front[1] + (-y - front[0]) * slope + 0.002
         ring.append([bm.verts.new((sx * w, y, z + (0.003 if sx == 0 else 0))) for sx in (-1, 0, 1)])
@@ -239,7 +286,8 @@ def load():
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.join()
     ob.data.transform(Matrix.Rotation(math.radians(YAW), 4, "Z"))
-    drop_slab(ob)
+    if WOLF == "timber":
+        drop_slab(ob)
     co = np.array([v.co for v in ob.data.vertices])
     mn, mx = co.min(0), co.max(0)
     s = TALL / (mx[2] - mn[2])
@@ -254,8 +302,11 @@ def load():
     # nose-to-tail placement: the fore paws' middle under J["toe_f"]
     low = co[co[:, 2] < 0.05]
     fore = low[low[:, 1] < np.median(co[:, 1])]
-    ob.data.transform(Matrix.Translation(Vector((0, -J["toe_f"][0] + 0.02 - fore[:, 1].mean(), 0))))
-    ob.name = ob.data.name = "TimberWolf"
+    if WOLF == "timber":
+        ob.data.transform(Matrix.Translation(Vector((0, -J["toe_f"][0] + 0.02 - fore[:, 1].mean(), 0))))
+    else:
+        measure_legs(ob)
+    ob.name = ob.data.name = WOLF.capitalize() + "Wolf"
     coat(ob)
     open_mouth(ob)
     for p in ob.data.polygons:
@@ -328,6 +379,8 @@ def weights(ob, arm):
     lip = np.array([a.value for a in ob.data.attributes["lip"].data])
     names = [n for n in BONES if n != "Root"]
     M = np.zeros((len(P), len(names)))
+    # the long belly fur hangs below the elbows: between the legs it belongs to the trunk
+    belly = np.zeros(len(P)) if WOLF == "timber" else smooth01(-f, -0.17, -0.11) * smooth01(f, -0.22, -0.16) * smooth01(z, 0.38, 0.42)
     for i, n in enumerate(names):
         h, t, _ = BONES[n]
         base = n.split("_")[0]
@@ -341,7 +394,9 @@ def weights(ob, arm):
         if base in ("Tib", "Met", "Toe"):
             w *= smooth01(-z, -0.60, -0.50)
         if base in ("Hips", "Spine", "Chest", "Neck"):
-            w *= smooth01(z, 0.44, 0.55)
+            w *= np.maximum(smooth01(z, 0.44, 0.55), belly)
+        if base in ("Rad", "Paw", "Tib", "Met", "Toe"):
+            w *= 1 - belly
         if base in ("Scap", "Hum"):
             w *= smooth01(f, 0.10, 0.22) * smooth01(-z, -0.90, -0.70)
         if base == "Fem":
@@ -384,6 +439,14 @@ def weights(ob, arm):
             np.add.at(S, e[:, a], A[e[:, b]])
             np.add.at(k, e[:, a], 1)
         A = 0.5 * A + 0.5 * S / np.maximum(k, 1)[:, None]
+    if WOLF != "timber":                                 # a longer blend where the brush leaves the croup
+        near = np.zeros(n)
+        near[weld] = smooth01(-f, 0.42, 0.50) * smooth01(z, 0.60, 0.72)
+        for _ in range(14):
+            S = np.zeros_like(A)
+            for a, b in ((0, 1), (1, 0)):
+                np.add.at(S, e[:, a], A[e[:, b]])
+            A += (near * 0.5)[:, None] * (S / np.maximum(k, 1)[:, None] - A)
     M = A[weld]
     k = smooth01(f, MOUTH["corner"] - 0.005, MOUTH["corner"] + 0.03) * (lip > 0)
     for tag, bone in ((1, "Head"), (2, "Jaw")):          # past the corner of the mouth the lips do not pull on each other
@@ -410,9 +473,6 @@ def tail_mask(P):
     f, z, x = -P[:, 1], P[:, 2], P[:, 0]
     line = np.interp(z, [0.21, 0.40, 0.60, 0.77, 0.86], TAIL_LINE)
     return (f < line) & (np.abs(x) < 0.12)
-
-
-TAIL_LINE = [-0.62, -0.555, -0.515, -0.505, -0.52]
 
 
 # --- the pose solver ----------------------------------------------------------------------------------------------------------------
@@ -503,18 +563,13 @@ def fore(pose, s, foot_f, foot_z, lean, scap):
 def hind(pose, s, foot_f, foot_z, lean, toe_flex=0.0):
     hp = pose.at("Fem_" + s)
     toe = Vector((hp.x, -foot_f, foot_z))
-    rest = BONES["Met_" + s][0] - BONES["Met_" + s][1]
-    a = ang(rest) + lean
+    a = MET_REST + lean
     hock = toe + Vector((0, -math.cos(a), math.sin(a))) * seglen("Met_" + s)
     st, hk = two_bone(hp, hock, seglen("Fem_" + s), seglen("Tib_" + s), 1)
     aim(pose, "Fem_" + s, st - hp)
     aim(pose, "Tib_" + s, hk - st)
     aim(pose, "Met_" + s, toe - hock)
     pose.D["Toe_" + s] = Rx(toe_flex) @ pose.sway
-
-
-REST_F, REST_FZ = J["toe_f"][0], J["toe_f"][1]
-REST_H, REST_HZ = J["toe"][0], J["toe"][1]
 
 
 def paw_path(ph, duty, travel, centre, ground, lift, late=0.5):

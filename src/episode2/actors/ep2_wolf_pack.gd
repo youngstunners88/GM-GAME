@@ -18,6 +18,7 @@ const HOWL_PATIENCE := 14.0
 const WARN_PATIENCE := 10.0
 const FIRST_PACK := 3
 const POOL := 7
+const POOL_COATS := ["timber", "gray", "white", "gray", "timber", "white", "gray"]      # the first three he meets are one of each
 const AT_ONCE := 2                        # how many may be coming in at him at the same moment
 const WAVE_EVERY := 11.0
 const CIRCLE_R := 7.5
@@ -30,7 +31,8 @@ var bites: int = 0
 var kills: int = 0
 var wolves: Array = []                    # Ep2Wolf, living and dead (bodies lie until the attempt is over)
 var _woods: WoodsQuadChamber = null
-var _scene: PackedScene = null
+var _scene: PackedScene = null            # the timber wolf; set once every coat that is coming has loaded
+var _scenes: Dictionary = {}              # coat name -> PackedScene
 var _loading: bool = false
 var _to_spawn: Array = []                 # [Vector3 place, health] one body a tick
 var _trail_d: float = 0.0
@@ -188,12 +190,25 @@ func _load_model() -> bool:
 		return false                              # the streamed pack is still on its way: no wolves without bodies
 	if not _loading:
 		_loading = ResourceLoader.load_threaded_request(Ep2Wolf.MODEL) == OK
+		for c: String in Ep2Wolf.COATS:
+			var path: String = Ep2Wolf.COATS[c]["model"]
+			if path != Ep2Wolf.MODEL and Ep2Extras.has(path):
+				ResourceLoader.load_threaded_request(path)
 	return true
 
 
 func _poll_model() -> void:
-	if ResourceLoader.load_threaded_get_status(Ep2Wolf.MODEL) == ResourceLoader.THREAD_LOAD_LOADED:
-		_scene = ResourceLoader.load_threaded_get(Ep2Wolf.MODEL)
+	for c: String in Ep2Wolf.COATS:
+		var path: String = Ep2Wolf.COATS[c]["model"]
+		if _scenes.has(c):
+			continue
+		var status: int = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_scenes[c] = ResourceLoader.load_threaded_get(path)
+	if _scenes.has("timber"):
+		_scene = _scenes["timber"]
 		_loading = false
 
 
@@ -233,7 +248,10 @@ func _spawn_one() -> void:
 			break
 	if w == null and wolves.size() < POOL:
 		w = Ep2Wolf.new()
-		w.build(_scene, [1.0, 1.08, 0.95, 1.03, 0.98, 1.05, 0.93][wolves.size()])
+		var c: String = POOL_COATS[wolves.size()]
+		if not _scenes.has(c):
+			c = "timber"
+		w.build(_scenes[c], [1.0, 1.08, 0.95, 1.03, 0.98, 1.05, 0.93][wolves.size()], c)
 		add_child(w)
 		wolves.append(w)
 	if w == null:

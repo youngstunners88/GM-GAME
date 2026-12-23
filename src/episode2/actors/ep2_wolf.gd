@@ -1,11 +1,17 @@
 class_name Ep2Wolf
 extends Node3D
-## One timber wolf: a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
+## One wolf of the pack, timber, gray or white: a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
 ## Ep2WolfPack decides where it wants to go; the wolf decides how a wolf gets there.
 
 enum Mode { HIDDEN, PACE, CIRCLE, CHARGE, LUNGE, RECOVER, FLEE, DEAD }
 
 const MODEL := "res://src/episode2/extras/wolves/timber_wolf.glb"
+## Every coat has the same skeleton and clips. `shade`: how much of the strong low sun the fur takes; `glow`: its own colour in the shade.
+const COATS := {
+	"timber": {"model": MODEL, "shade": 0.42, "glow": 0.4},
+	"gray": {"model": "res://src/episode2/extras/wolves/gray_wolf.glb", "shade": 0.46, "glow": 0.55},
+	"white": {"model": "res://src/episode2/extras/wolves/white_wolf.glb", "shade": 0.40, "glow": 0.46},
+}
 ## Ground speed each gait was authored at (m/s): playback is scaled to the real speed, so the paws hold the ground.
 const GAIT := {"walk": 1.35, "trot": 3.4, "gallop": 9.0}
 const TOP_SPEED := 9.2
@@ -31,7 +37,8 @@ var bit: bool = false
 var voice_cd: float = 0.0
 var stance: String = "alert"              # what it does with its feet still: alert, bark, howl, idle
 
-static var _coat: BaseMaterial3D = null
+static var _coats: Dictionary = {}         # coat name -> its lit material, shared by every wolf that wears it
+var coat: String = "timber"
 var anim: AnimationPlayer = null
 var skeleton: Skeleton3D = null
 var _head: int = -1
@@ -44,7 +51,8 @@ var _head_yaw: float = 0.0
 var _head_pitch: float = 0.0
 
 
-func build(scene: PackedScene, scale_k: float) -> void:
+func build(scene: PackedScene, scale_k: float, coat_name: String = "timber") -> void:
+	coat = coat_name
 	var m: Node3D = scene.instantiate()
 	m.scale = Vector3.ONE * scale_k
 	add_child(m)
@@ -70,17 +78,19 @@ func _light_coat(mi: MeshInstance3D) -> void:
 		var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
 		if src == null or src.albedo_texture == null:
 			continue
-		if _coat == null:
-			_coat = src.duplicate()
-			_coat.emission_enabled = true
-			_coat.emission = Color.BLACK
-			_coat.emission_texture = src.albedo_texture
-			_coat.emission_energy_multiplier = 0.4
-			_coat.albedo_color = Color(0.42, 0.42, 0.42)       # the low sun is strong here: the pale belly fur must keep its detail
-			_coat.rim_enabled = true
-			_coat.rim = 0.15
-			_coat.rim_tint = 0.6
-		mi.set_surface_override_material(i, _coat)
+		if not _coats.has(coat):
+			var k: float = COATS[coat]["shade"]
+			var m: BaseMaterial3D = src.duplicate()
+			m.emission_enabled = true
+			m.emission = Color.BLACK
+			m.emission_texture = src.albedo_texture
+			m.emission_energy_multiplier = COATS[coat]["glow"]
+			m.albedo_color = Color(k, k, k)
+			m.rim_enabled = true
+			m.rim = 0.15
+			m.rim_tint = 0.6
+			_coats[coat] = m
+		mi.set_surface_override_material(i, _coats[coat])
 
 
 func is_alive() -> bool:

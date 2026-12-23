@@ -14,5 +14,9 @@ What stops a player wandering off the trail, and what he finds there.
 **Restart:** cliff and wolves put him at the bottom of the mine elevator with full health; the cage takes him up and the story goes on where the
 woods begin. Bear fights keep their own surface checkpoint.
 
+**Coats:** timber, gray and white (`Ep2Wolf.COATS`); the first three he meets are one of each, `Ep2WolfPack.POOL_COATS` sets the rest. Same
+skeleton, clips, speed and health. Gray and white are the founder's sculpts (about 5M triangles, heads turned):
+`tools/ep2_blender/prep_sculpted_wolf.py` reduces, bakes and straightens them, then the rig tool takes them with `--wolf gray|white`.
+
 **Wolf model:** `tools/ep2_blender/rig_timber_wolf.py` cuts the slab, opens the mouth (palate, tongue, teeth), skins and writes ten clips. Coat light in
 `Ep2Wolf._light_coat`: check it in sun AND shade, the woods' sun is strong. The model is in the streamed pack: no pack, no wolves.
