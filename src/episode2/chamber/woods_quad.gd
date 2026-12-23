@@ -31,25 +31,19 @@ const HIDE_FIRS: Array = [Vector3(-3.3, 0.9, 5.4), Vector3(-3.6, -1.6, 6.6), Vec
 const HIDE_FERNS: Array = [Vector3(-2.3, -2.4, 1.0), Vector3(-2.2, 2.2, 1.2), Vector3(-1.9, 0.2, 0.9), Vector3(-3.4, -3.2, 1.3),
 	Vector3(-0.9, 3.1, 1.1), Vector3(0.5, 3.9, 0.9), Vector3(7.6, 1.6, 1.1), Vector3(7.7, -2.6, 1.3), Vector3(-5.8, -2.4, 1.4),
 	Vector3(-4.2, 4.6, 1.3), Vector3(7.4, 6.2, 1.2), Vector3(-1.9, -3.8, 0.8), Vector3(-6.4, 1.6, 1.2)]
-const RIDE_TRAIL: Array = [Vector2(-11.5, 219.0), Vector2(-6.0, 229.0), Vector2(2.0, 243.0), Vector2(10.0, 263.0), Vector2(14.0, 290.0),
-	Vector2(8.0, 320.0), Vector2(-6.0, 348.0), Vector2(-16.0, 378.0), Vector2(-14.0, 410.0), Vector2(-2.0, 440.0), Vector2(12.0, 470.0),
-	Vector2(20.0, 505.0), Vector2(14.0, 540.0), Vector2(0.0, 570.0), Vector2(-14.0, 600.0), Vector2(-20.0, 635.0), Vector2(-12.0, 668.0),
-	Vector2(2.0, 698.0), Vector2(14.0, 730.0), Vector2(16.0, 765.0), Vector2(6.0, 798.0), Vector2(-8.0, 828.0), Vector2(-12.0, 860.0),
-	Vector2(-5.0, 890.0), Vector2(3.0, 918.0), Vector2(2.0, 942.0), Vector2(1.0, 957.0),
-	Vector2(-4.0, 990.0), Vector2(-10.0, 1040.0), Vector2(-7.0, 1100.0), Vector2(3.0, 1160.0), Vector2(9.0, 1220.0), Vector2(6.0, 1285.0),
-	Vector2(1.0, 1345.0), Vector2(0.0, 1385.0), Vector2(0.0, 1403.0)]
+const RIDE_TRAIL := Ep2SharedFacts.RIDE_TRAIL
 const RIDE_SPEED := 12.5                            # the straights
 const RIDE_BEND_SPEED := 7.5                        # Inferno brakes into the bends
-const QUAD_MODEL := "res://src/episode2/assets/vehicles/flame_quad_ai.glb"
-const QUAD_WHEEL_R := 0.5
+const QUAD_MODEL := Ep2SharedFacts.QUAD_MODEL
+const QUAD_WHEEL_R := Ep2SharedFacts.QUAD_WHEEL_R
 const SEAT_TOP := 1.43                              # the rack deck (Lil Blunt kneels on it)
-const SEAT_TOP_DRIVER := 1.38                       # the bench Inferno sits on, at his hips
+const SEAT_TOP_DRIVER := Ep2SharedFacts.SEAT_TOP_DRIVER
 ## Inferno rides SEATED (his Chair_Sit_Idle_M clip frozen at 4 s); Lil Blunt kneels on the rear of the seat / rack, eye just above
 ## Inferno's head, so he sees the road over him and the rack hoop is his rest (tools/ep2_shots/rider_probe.gd printed these numbers).
-const BULL_SIT_CLIP := "Chair_Sit_Idle_M"
+const BULL_SIT_CLIP := Ep2SharedFacts.BULL_SIT_CLIP
 const BULL_SIT_AT := 4.0
-const BULL_HIPS := Vector3(0.35, 1.10, -0.49)       # his hips in actor space in that pose
-const BULL_SEAT_F := -0.50                          # his hips along the seat (+ = toward the nose)
+const BULL_HIPS := Ep2SharedFacts.BULL_HIPS
+const BULL_SEAT_F := Ep2SharedFacts.BULL_SEAT_F
 const GRIP_F := 0.52
 const GRIP_U := 1.74
 const GRIP_X := 0.56
@@ -85,7 +79,7 @@ const SHOT_REACH := 170.0                          # a round's reach in the wood
 const BEAR_CRY_R := 200.0                          # a wounded bear's cry carries past the rifle's reach: a hit is heard wherever it lands
 const ARROW_SPEED := 40.0
 const ARCHERS_AT_ONCE := 2                         # the active-attack budget: at most this many bows drawn on him at a time
-const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
+const VM_KEY_ENERGY := Ep2SharedFacts.VM_KEY_ENERGY
 
 const SCOUTS: Array = [
 	{"name": "Twitch", "role": "brawler", "routine": "patrol", "pos": Vector2(33.0, 50.0),
@@ -182,7 +176,7 @@ var wolf_wood: Ep2WolfWood = null
 const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
 const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
 const CLIFF_YELL_Y := -2.0
-const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
+const BULL_RESUME := Ep2SharedFacts.BULL_RESUME
 var story_open: bool = false                        # the walk is under way: coming back up the elevator goes on with it
 var _restart_at_lift: bool = false
 var _falling: bool = false
@@ -3418,11 +3412,12 @@ func _build_town() -> void:
 
 
 func _build_town_set() -> void:
-	GoldTownChamber.build_license_wall(_visuals)
+	var town: GDScript = load("res://src/episode2/chamber/gold_town.gd")      # by path: naming its class would load the town with the wood
+	town.build_license_wall(_visuals)
 	if Ep2Slice.due(): await Ep2Slice.next()
-	await Ep2Slice.warm(GoldTownChamber.SHERIFF_MODEL)
-	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else GoldTownChamber.MINISTER_MODEL)
-	GoldTownChamber.build_office_stand_ins(_visuals)
+	await Ep2Slice.warm(town.SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else town.MINISTER_MODEL)
+	town.build_office_stand_ins(_visuals)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	_wire_stable_yard()

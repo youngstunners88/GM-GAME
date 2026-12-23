@@ -384,7 +384,47 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _step_desert, _step_people_core, _step_people_armory, _step_people_space,
-		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _step_ufo_cow]
+		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
+		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
+
+var _opening_song: AudioStream = null
+
+## A browser decodes a whole recording the first time it is played: the song and the loops he arrives to are decoded here, one a step.
+func _decode_opening_sound(i: int) -> void:
+	if not OS.has_feature("web"):
+		return
+	if i == 0 and ResourceLoader.exists(WoodsQuadChamber.TOWN_MUSIC):
+		_opening_song = load(WoodsQuadChamber.TOWN_MUSIC)
+	var sounds: Array = [_opening_song] + _town_audio.opening_loops()
+	var sound: AudioStream = sounds[i] if i < sounds.size() else null
+	if sound != null and not AudioServer.is_stream_registered_as_sample(sound):
+		AudioServer.register_stream_as_sample(sound)
+
+## Set when he starts in the town, with no ride in to bring the farmer's cart: it is built and warmed with the room.
+var wants_entry_cart: bool = false
+var _entry_cart: Ep2RoadCart = null
+
+func _step_entry_cart() -> void:
+	if not wants_entry_cart:
+		return
+	_entry_cart = Ep2RoadCart.new()
+	_visuals.add_child(_entry_cart)
+	await _entry_cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+
+## Hands that cart to the farmer's trip; null when the room built none.
+func take_entry_cart() -> Ep2RoadCart:
+	var cart: Ep2RoadCart = _entry_cart
+	_entry_cart = null
+	return cart
+
+func _first_person_steps() -> Array:
+	return super._first_person_steps() + [_light_viewmodel]
+
+## The held gun takes no world shadows and has its own light in the open.
+func _light_viewmodel() -> void:
+	if _vm != null:
+		_vm.set_world_shadows(false)
+		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
@@ -450,7 +490,11 @@ func _speak(id: String) -> void:
 
 func _warm_views() -> Array:
 	var eye: Vector3 = Ep2GoldTown.DROP_POINT + Vector3(-2.0, 1.55, 0.0)
-	return [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
+	var first: Array = []
+	if handoff.has("playtest"):
+		first = [{"eye": Ep2StableYard.DUDE_PATH[0] + PLAYTEST_AT_DUDE + Vector3(0.0, eye_height, 0.0),
+			"yaw": atan2(-PLAYTEST_AT_DUDE.x, -PLAYTEST_AT_DUDE.z), "pitch": -0.03}]
+	return first + [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
 		{"eye": eye, "yaw": PI, "pitch": -0.03}, {"eye": Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.6, 1.55, -2.0)), "yaw": -PI * 0.5, "pitch": 0.0},
 		{"eye": Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.0, 1.55, -3.0)), "yaw": PI * 0.5, "pitch": 0.0}]
 
@@ -483,7 +527,9 @@ func _step_town() -> void:
 	_darts.landed.connect(_on_dart_landed)
 	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
-		_hotel.start_people()                          # made one a frame by _tick_hotel
+		_hotel.start_people()
+		while _hotel.spawn_pending():
+			if Ep2Slice.due(): await Ep2Slice.next()
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])
@@ -1519,9 +1565,6 @@ func _on_setup() -> void:
 	_rng.seed = 1886
 	if _hud:
 		_hud.show_health = false
-	if _vm != null:
-		_vm.set_world_shadows(false)
-		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 	if _town_audio != null: _town_audio.start()
 	var town_life: Ep2TownLife = _visuals.find_child("TownLife", true, false) as Ep2TownLife
 	if town_life != null:

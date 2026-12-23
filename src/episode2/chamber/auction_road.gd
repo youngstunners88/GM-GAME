@@ -3,7 +3,7 @@ extends Ep2Interlude
 
 enum Beat { QUIET, CLAIM, SPOOK, ARRIVE, HALL, JACK, FLEE, AFTER }
 const ROAD_YAW := PI * 0.25                        # bearing 135 deg (south-east): off the lake trail at its fork (Ep2LakeRoad.FORK_YAW)
-const ROAD_HALF := 3.0
+const ROAD_HALF := Ep2SharedFacts.ROAD_HALF
 const CORRIDOR := 24.0                             # how far either side of the road he may roam (open ground, not a canyon)
 const START_S := -4.0
 const ROAD_FROM_S := -12.0                         # the drawn road: from just behind the fork (the trail's lane covers the join) ...
