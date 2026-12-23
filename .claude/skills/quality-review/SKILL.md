@@ -11,8 +11,9 @@ Read only. Findings go to the builder; nothing is edited here.
    - **Asked:** is every part of the request there? Is there anything nobody asked for?
    - **Works:** follow the new code from the player's input to the result. Name an input that breaks it. Check save and reload, dying, and
      coming back to the place.
-   - **Neighbours:** search for every other user of what changed. Does another branch marked ready touch the same file (`ship.py list`)?
+   - **Neighbours:** search for every other user of what changed. Does another branch marked ready touch the same file (`ship.py queue`)?
    - **Proof:** is there a test that fails without the change, and a picture for anything visible? A claim without either is a finding.
+     `python3 scripts/founder_eye.py touched` names the founder's fixed looks at risk; no board beside his picture is a finding.
 3. Confirm each finding in the code or by running it. Drop what you cannot confirm, or label it a question.
 4. Report, worst first: `file:line`, what happens to the player, how to see it. Mark each **must fix** or **could be better**.
 5. End with one line: ready, or not ready because of which finding.

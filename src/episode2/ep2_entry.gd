@@ -411,7 +411,8 @@ func _begin() -> void:
 			if not is_inside_tree():
 				return                          # he left for the menu while the pack was still streaming
 		Ep2HideoutWarm.release()            # no hideout on this path
-		_root.start_playtest(playtest)
+		if _root.begin_playtest_build(playtest): _wait_for_room(_root.start_playtest.bind(playtest))
+		else: _root.start_playtest(playtest)
 	elif not record.is_empty():
 		_resume_session(record)
 	else:
@@ -427,8 +428,30 @@ func _resume_session(record: Dictionary) -> void:
 		_hold_opening(record)
 		return
 	Ep2HideoutWarm.release()
-	if not _root.restore_section(record):
-		_start_session()
+	var enter := func() -> void:
+		if not _root.restore_section(record): _start_session()
+	if _root.begin_section_build(record): _wait_for_room(enter)
+	else: enter.call()
+
+
+const SECTION_BUILD_MS := 40.0
+var _enter_room := Callable()             # enters the room being built behind the bar, once it is ready
+
+func _wait_for_room(enter: Callable) -> void:
+	_enter_room = enter
+	_banner.text = _bar(0.0)
+
+func _tick_room_wait() -> void:
+	if not _enter_room.is_valid():
+		return
+	var done: float = _root.advance_section_build(SECTION_BUILD_MS)
+	_banner.text = _bar(done)
+	if done < 1.0:
+		return
+	var enter := _enter_room
+	_enter_room = Callable()
+	_banner.text = ""
+	enter.call()
 
 
 func _save_checkpoint() -> bool:
@@ -570,6 +593,7 @@ func _tick_hideout_warm() -> void:
 
 func _process(delta: float) -> void:
 	_tick_hideout_warm()
+	_tick_room_wait()
 	_advance_gate()
 	if _entry_recovery_armed and _root != null and is_instance_valid(_root.get_active()):
 		# Leave the marker through the first rendered frames, when a mobile browser can recreate its canvas.

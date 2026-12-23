@@ -651,7 +651,7 @@ func _surface_light() -> void:
 		if daylight != _surface_daylight:
 			_surface_daylight = daylight
 			_vm.set_world_shadows(not daylight)
-			if daylight: _vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _surface_sun)
+			if daylight: _vm.set_own_light(Ep2SharedFacts.VM_KEY_ENERGY, _surface_sun)
 
 
 func _build_cage(timber: StandardMaterial3D, iron: StandardMaterial3D) -> void:
@@ -1158,7 +1158,7 @@ func restart_at_bottom(bull_waits: bool) -> void:
 		if bull_waits:
 			_bull_on_cage = false
 			_bull.stop()
-			_bull.position = WoodsQuadChamber.BULL_RESUME + SURFACE_OFFSET
+			_bull.position = Ep2SharedFacts.BULL_RESUME + SURFACE_OFFSET
 			_bull.facing = PI
 			_bull.rotation.y = PI
 	_surface_light()

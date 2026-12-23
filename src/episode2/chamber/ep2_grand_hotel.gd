@@ -564,13 +564,21 @@ func spawn_all() -> void:
 		_spawn_next()
 
 
+## Makes one waiting person; false when everyone stands.
+func spawn_pending() -> bool:
+	if _pending.is_empty():
+		return false
+	_spawn_next()
+	return true
+
+
 func _spawn_next() -> void:
 	var job: Array = _pending.pop_front()
 	match str(job[0]):
 		"woman":
 			_spawn_woman(int(job[1]))
 		"doorman":
-			var source: String = Ep2AuctionHouse.doorman_model()
+			var source: String = Ep2Extras.doorman_model()
 			var fallback: bool = not source.begins_with("res://")
 			doorman = _person(PEOPLE + source + ".glb" if fallback else source, DOORMAN_AT, 1.82)
 			doorman.name = "Doorman"
@@ -776,8 +784,7 @@ static func _tint(n: Node3D, c: Color) -> void:
 
 ## Every frame (the town chamber): one queued person made, the women watch and call, the doorman and the clerk greet, the door swings.
 func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = false) -> void:
-	if not _pending.is_empty():
-		_spawn_next()
+	spawn_pending()
 	_any_call = maxf(0.0, _any_call - delta)
 	_call_voice_left = maxf(0.0, _call_voice_left - delta)
 	_listener = player + Vector3(0, 1.6, 0)

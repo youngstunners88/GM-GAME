@@ -13,6 +13,8 @@ description: Turn a founder request into goals a player can see and a plan that 
 4. Point the camera at the thing. Film movement with frames about half a second apart; a single picture cannot show it.
 5. Add what common sense expects around it (`ep2-world-common-sense`) as steps, not as new promises.
 6. If a goal cannot be tested this way (sound, phone speed, the itch page), say so to the founder and name what would test it.
-7. `python3 scripts/quality-lane.py check goals`, then commit the plans with the build.
+7. A look he has fixed (hands, a hold, a character's face): give the plan its `"standard"`, or add the look first (`founder-eye`).
+   "No holes" is not a goal for a hand; "he grips it as in the picture" is.
+8. `python3 scripts/quality-lane.py check goals`, then commit the plans with the build.
 
 If the founder changes their mind, change the goal here. Nobody rewords a goal because the build missed it.

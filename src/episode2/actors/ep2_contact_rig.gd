@@ -65,6 +65,12 @@ func turn(bone: String, axis: Vector3, angle: float) -> void:
 	if absf(angle) > 1e-5: _turn(_b[bone], Quaternion(axis.normalized(), angle))
 
 
+## Bones set to fixed local rotations (bone name -> Quaternion), blended by `w` from the clip's.
+func carry(turns: Dictionary, w: float = 1.0) -> void:
+	for bone in turns:
+		skel.set_bone_pose_rotation(_b[bone], skel.get_bone_pose_rotation(_b[bone]).slerp((turns[bone] as Quaternion).normalized(), w))
+
+
 ## The pelvis at `point`, blended by `w` from where the clip has it.
 func seat(point: Vector3, w: float = 1.0) -> void:
 	var hips: int = _b["Hips"]

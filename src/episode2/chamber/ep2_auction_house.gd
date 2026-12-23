@@ -842,7 +842,7 @@ func exit_cue_shown() -> bool:
 
 
 static func doorman_model() -> String:
-	return Ep2Extras.CHECKER_B if ResourceLoader.exists(Ep2Extras.CHECKER_B) else "townsman_rancher"
+	return Ep2Extras.doorman_model()
 
 
 ## True when every player's model is in the pack. A part-band (or stand-in faces) is never shown.

@@ -2,12 +2,13 @@
 
 The supplied cowboy.glb is two STATIC meshes with the same topology - "Idle" (arms down) and "Draw" (right arm aimed).
 It cannot hover a hand over the holster, draw, take a recoil or throw its arms out when shot. This script:
-  1. builds a small rig on the Idle mesh (Hips, Spine, Head, Left/Right Arm, ForeArm, Hand),
+  1. builds a small rig on the Idle mesh (Hips, Spine, Neck, Head, Left/Right Arm, ForeArm, Hand, UpLeg, Leg, Foot),
   2. fits the right arm's three segments to the Draw mesh by Kabsch (vertex for vertex - same topology), so the baked
      aimed pose is reproduced by the rig, then blends each arm vertex between its two nearest bones by least squares
      against that pose (the left arm mirrors the right),
-  3. keys the clips: Idle, Walk, Hover (hand over the holster), Draw (hover -> grip ON the holstered gun -> clear -> aim),
-     Recoil, Fall,
+  3. keys the clips: Idle, Hover (hand over the holster), Draw (hover -> grip ON the holstered gun -> clear -> aim),
+     Recoil, Fall, and his comedy: Strut (the walk to his mark), NeckStretch (loosening up before the bell) and Gloat (he won:
+     doubled up laughing, then a jig with the Bitcoin held high),
   4. exports cowboy_duel.glb (one mesh, no images: Ep2TownFolk keeps cowboy.glb's own material on it, so the pack carries
      the textures once). cowboy.glb is untouched: the river and lake bandits keep
      their baked two-mesh swap.
@@ -65,7 +66,10 @@ J = {
 J["L"] = [Vector((-p.x, p.y, p.z)) for p in J["R"]]
 HIPS = (Vector((0, 0, 0.40)), Vector((0, 0, 0.55)))
 SPINE = (Vector((0, 0, 0.55)), Vector((0, 0, 0.78)))
-HEAD = (Vector((0, 0, 0.80)), Vector((0, 0, 0.97)))
+NECK = (Vector((0, 0.012, 0.795)), Vector((0, 0.008, 0.845)))
+HEAD = (Vector((0, 0.008, 0.845)), Vector((0, 0.008, 0.97)))
+LEG = {"R": [Vector((-0.060, 0.012, 0.490)), Vector((-0.070, 0.020, 0.275)), Vector((-0.083, 0.024, 0.075)), Vector((-0.092, -0.070, 0.020))]}
+LEG["L"] = [Vector((-p.x, p.y, p.z)) for p in LEG["R"]]
 
 # --- Kabsch: best rigid transform taking points P to Q ---------------------------------------------------------------
 def kabsch(P, Q):
@@ -139,6 +143,23 @@ for it in range(3):
 R = J["R"]
 segs_r, fit = fit_segments(R)
 J["L"] = [Vector((-p.x, p.y, p.z)) for p in J["R"]]
+
+
+def arm_offset(p, r=0.075):
+    """How far the left arm's own cloth and skin sit from the mirrored right arm's, round one joint (the supplied mesh is not symmetric)."""
+    off = Vector()
+    for _ in range(8):
+        there = [v for v in vi if v.x < -0.16 and (v - p).length < r]
+        q = Vector((-p.x, p.y, p.z)) + off
+        here = [v for v in vi if v.x > 0.16 and (v - q).length < r]
+        a = sum(there, Vector()) / len(there) - p
+        b = sum(here, Vector()) / len(here) - q
+        off += b - Vector((-a.x, a.y, a.z))
+    return off
+
+
+J["L"] = [J["L"][0]] + [q + arm_offset(p) for p, q in zip(J["R"][1:], J["L"][1:])]
+print("left joints", [tuple(round(x, 3) for x in p) for p in J["L"]])
 for n in ("RightArm", "RightForeArm", "RightHand"):
     print("fit %s: %d verts, worst %.4f" % (n, *fit.pop(n + "#")))
 print("joints", [tuple(round(x, 3) for x in p) for p in J["R"]])
@@ -161,13 +182,18 @@ def eb(name, h, t, parent=None):
 
 eb("Hips", *HIPS)
 eb("Spine", *SPINE, "Hips")
-eb("Head", *HEAD, "Spine")
+eb("Neck", *NECK, "Spine")
+eb("Head", *HEAD, "Neck")
 SIDE = {"R": "Right", "L": "Left"}
 for k, side in SIDE.items():
     p = J[k]
     eb(side + "Arm", p[0], p[1], "Spine")
     eb(side + "ForeArm", p[1], p[2], side + "Arm")
     eb(side + "Hand", p[2], p[3], side + "ForeArm")
+    p = LEG[k]
+    eb(side + "UpLeg", p[0], p[1], "Hips")
+    eb(side + "Leg", p[1], p[2], side + "UpLeg")
+    eb(side + "Foot", p[2], p[3], side + "Leg")
 bpy.ops.object.mode_set(mode="OBJECT")
 REST = {b.name: b.matrix_local.copy() for b in arm_data.bones}
 
@@ -175,18 +201,42 @@ REST = {b.name: b.matrix_local.copy() for b in arm_data.bones}
 idle.parent = rig
 mod = idle.modifiers.new("Skin", "ARMATURE")
 mod.object = rig
+mod.show_viewport = False                    # the skin is evaluated only for the measurements at the end
 groups = {b.name: idle.vertex_groups.new(name=b.name) for b in arm_data.bones}
 W = [dict() for _ in vi]
-for vx, v in enumerate(vi):
-    W[vx]["Head" if v.z > 0.80 else ("Spine" if v.z > 0.53 else "Hips")] = 1.0
-# Arm weights run SMOOTHLY along the arm (shoulder -> elbow -> wrist): each arm vertex is placed on the S-E-W-T polyline and
-# blends between neighbouring bones over a band round each joint. (A least-squares fit to the Draw pose gave hard upper-arm /
-# forearm boundaries that tore the elbow crease open by 25 cm as soon as the elbow bent - measured by Ep2SpatialFit.skin_stretch.)
+
+
 def smooth01(k):
     k = max(0.0, min(1.0, k))
     return k * k * (3 - 2 * k)
 
 
+def body_weights(v):
+    """Head, neck, trunk and legs: each joint blends over a band, the two legs share the crotch, and the holster hangs on the right thigh."""
+    if v.z > 0.60:
+        neck = smooth01((v.z - 0.775) / 0.045)
+        head = smooth01((v.z - 0.825) / 0.035)
+        return {"Spine": 1 - neck, "Neck": neck * (1 - head), "Head": neck * head}
+    spine = smooth01((v.z - 0.50) / 0.08)
+    thigh = smooth01((0.525 - v.z) / 0.11)
+    if v.x < -0.108 and 0.30 < v.z < 0.54:
+        thigh = max(thigh, smooth01((0.54 - v.z) / 0.05))
+    out = {"Spine": spine * (1 - thigh), "Hips": (1 - spine) * (1 - thigh)}
+    right = 1.0 - smooth01((v.x + 0.03) / 0.06) if v.z > 0.40 else float(v.x < 0)
+    shin = smooth01((0.275 + 0.035 - v.z) / 0.07)
+    foot = smooth01((0.075 + 0.018 - v.z) / 0.03)
+    for side, share in (("Right", right), ("Left", 1.0 - right)):
+        out[side + "UpLeg"] = thigh * share * (1 - shin)
+        out[side + "Leg"] = thigh * share * shin * (1 - foot)
+        out[side + "Foot"] = thigh * share * shin * foot
+    return out
+
+
+for vx, v in enumerate(vi):
+    W[vx] = {n: x for n, x in body_weights(v).items() if x > 1e-4}
+# Arm weights run SMOOTHLY along the arm (shoulder -> elbow -> wrist): each arm vertex is placed on the S-E-W-T polyline and
+# blends between neighbouring bones over a band round each joint. (A least-squares fit to the Draw pose gave hard upper-arm /
+# forearm boundaries that tore the elbow crease open by 25 cm as soon as the elbow bent - measured by Ep2SpatialFit.skin_stretch.)
 BANDS = [(0.035, 0.035), (0.06, 0.06), (0.02, 0.025)]   # half-widths (model units) round shoulder, elbow, wrist
 
 
@@ -251,22 +301,32 @@ print("arm verts: right %d, left %d" % (len(arm_set), mirrored))
 # the Draw mesh moved - a hard line round the back of the shoulder that stretched 14-17 cm when the arm came up. Then re-spread
 # the share along the arm with chain_weights; the torso keeps the rest.
 SMOOTH_PASSES = 14
-weld = {}
-gid = []
-for v in vi:
-    key = (round(v.x * 2000), round(v.y * 2000), round(v.z * 2000))
-    gid.append(weld.setdefault(key, len(weld)))
+# Vertices closer than WELD are one point of the cloth: weighted apart, the supplied mesh's hairline cracks gape when the arm lifts.
+WELD = 0.004
+near = kdtree.KDTree(len(vi))
+for vx, v in enumerate(vi):
+    near.insert(v, vx)
+near.balance()
+gid = [-1] * len(vi)
+weld = []
+for vx, v in enumerate(vi):
+    if gid[vx] < 0:
+        for _, other, _ in near.find_range(v, WELD):
+            if gid[other] < 0:
+                gid[other] = len(weld)
+        weld.append(v)
 nbrs = [set() for _ in range(len(weld))]
 for e in idle.data.edges:
     a_, b_ = gid[e.vertices[0]], gid[e.vertices[1]]
     if a_ != b_:
         nbrs[a_].add(b_)
         nbrs[b_].add(a_)
+ARM_BONES = tuple(side + n for side in ("Right", "Left") for n in ("Arm", "ForeArm", "Hand"))
 for side in ("Right", "Left"):
     share = [0.0] * len(weld)
     cnt = [0] * len(weld)
     for vx, ws in enumerate(W):
-        share[gid[vx]] += sum(x for n, x in ws.items() if n.startswith(side))
+        share[gid[vx]] += sum(x for n, x in ws.items() if n in ARM_BONES and n.startswith(side))
         cnt[gid[vx]] += 1
     share = [s_ / max(1, c_) for s_, c_ in zip(share, cnt)]
     for _ in range(SMOOTH_PASSES):
@@ -278,13 +338,13 @@ for side in ("Right", "Left"):
             continue
         if (side == "Right" and v.x > 0.02) or (side == "Left" and v.x < -0.02):
             continue
-        cw = chain_weights(v, J[k])
+        cw = chain_weights(weld[gid[vx]], J[k])
         arm_part = {n: x for n, x in cw.items() if n != "Spine"}
         tot = sum(arm_part.values())
         if tot < 1e-4:
             arm_part = {"Arm": 1.0}
             tot = 1.0
-        body = {n: x for n, x in W[vx].items() if not n.startswith(("Right", "Left"))}
+        body = {n: x for n, x in W[vx].items() if n not in ARM_BONES}
         btot = sum(body.values())
         out = {side + n: a_ * x / tot for n, x in arm_part.items()}
         if 1.0 - a_ > 1e-4:
@@ -338,6 +398,9 @@ def two_bone(k, wrist, pole, spine=Matrix.Identity(4)):
     return r_arm, r_fore
 
 
+LEG_BONES = ("RightUpLeg", "RightLeg", "RightFoot", "LeftUpLeg", "LeftLeg", "LeftFoot")
+
+
 def pose(**bones):
     """bones: name -> armature-space matrix. Missing bones stay at rest (riding their parents)."""
     full = {}
@@ -345,7 +408,11 @@ def pose(**bones):
     full["Hips"] = bones.get("Hips", REST["Hips"])
     full["Spine"] = sp
     spine_m = sp @ REST["Spine"].inverted()
-    full["Head"] = bones.get("Head", spine_m @ REST["Head"])
+    full["Neck"] = bones.get("Neck", spine_m @ REST["Neck"])
+    full["Head"] = bones.get("Head", full["Neck"] @ REST["Neck"].inverted() @ REST["Head"])
+    hips_m = full["Hips"] @ REST["Hips"].inverted()
+    for n in LEG_BONES:
+        full[n] = bones.get(n, hips_m @ REST[n])
     for n in ("RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"):
         full[n] = bones.get(n, spine_m @ REST[n])
     return full
@@ -422,17 +489,6 @@ def fall_pose(k):
     return r
 
 
-def swing(k, deg):
-    """Walking arm swing from the relaxed hang: right forward when k > 0, left back."""
-    out = {}
-    for side, sgn in (("R", 1), ("L", -1)):
-        inward = Quaternion((0, 1, 0), math.radians((-1.0 if side == "R" else 1.0) * 19.0))
-        a = Quaternion(Vector((1, 0, 0)), math.radians(-deg * k * sgn)) @ inward
-        f = Quaternion(Vector((1, 0, 0)), math.radians(-(deg * 0.6 + 8) * max(0.0, k * sgn) - 6)) @ a
-        out.update(arm_chain(side, a, f, f))
-    return out
-
-
 # --- clips -----------------------------------------------------------------------------------------------------------
 rig.animation_data_create()
 bpy.context.view_layer.objects.active = rig
@@ -445,7 +501,7 @@ def key(frame, mats):
     frame -= 1                                # clips start at frame 0 = 0 s in the engine (the Draw grip key lands at 0.1 s)
     bpy.context.scene.frame_set(frame)        # the evaluated action must not pull a parent back to another frame's key
     full = pose(**mats)
-    for n in ("Hips", "Spine", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"):
+    for n in ("Hips", "Spine", "Neck", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand") + LEG_BONES:
         pb = rig.pose.bones[n]
         pb.matrix = full[n]
         bpy.context.view_layer.update()
@@ -467,12 +523,250 @@ def clip(name, frames):
     print("clip", name, frames[-1][0] / FPS, "s")
 
 
+# --- whole-body acting ------------------------------------------------------------------------------------------------
+X, Y, Z = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+
+
+def turn(x=0.0, y=0.0, z=0.0):
+    """Degrees: x leans him forward, y leans him to his left, z turns him to his left (a hanging limb swings back for x > 0)."""
+    return Quaternion(Z, math.radians(z)) @ Quaternion(Y, math.radians(y)) @ Quaternion(X, math.radians(x))
+
+
+def ease(t, a, b):
+    return smooth01((t - a) / (b - a))
+
+
+def bump(t, a, b, c, d):
+    """0 -> 1 over a..b, held, 1 -> 0 over c..d."""
+    return ease(t, a, b) * (1.0 - ease(t, c, d))
+
+
+SOLE_TOE, SOLE_HEEL = 0.085, -0.045                         # from the ankle, along the boot: where it rolls off and where it lands
+
+
+def leg_to(k, hips, ground, yaw=0.0, pitch=0.0, bow=0.35):
+    """One leg with its boot at `ground` (the ankle's x, y and the sole's height). `pitch` > 0 lifts the heel (rolling on the toe), < 0 lifts
+    the toe (on the heel). `bow` pushes the knee outward: a rider's legs."""
+    side = SIDE[k]
+    p = LEG[k]
+    sgn = -1.0 if k == "R" else 1.0
+    rf = turn(z=sgn * yaw) @ turn(x=pitch)
+    pivot = Vector((0.0, -(SOLE_TOE if pitch > 0 else SOLE_HEEL), -p[2].z))
+    flat = turn(z=sgn * yaw)
+    ankle = Vector((ground.x, ground.y, ground.z + p[2].z)) + flat @ pivot - rf @ pivot
+    hip = hips @ p[0]
+    l1, l2 = (p[1] - p[0]).length, (p[2] - p[1]).length
+    d = ankle - hip
+    over = d.length - (l1 + l2) * 0.995
+    if over > 0.0:
+        REACH[0] = max(REACH[0], over)
+    dl = min(d.length, (l1 + l2) * 0.995)
+    dn = d.normalized()
+    pole = Vector((sgn * bow, -1.0, 0.0)).normalized()
+    a = math.acos(max(-1.0, min(1.0, (l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl))))
+    up = (pole - dn * pole.dot(dn)).normalized()
+    knee = hip + (dn * math.cos(a) + up * math.sin(a)) * l1
+    end = hip + dn * dl
+    ru = (p[1] - p[0]).rotation_difference(knee - hip)
+    rl = (p[2] - p[1]).rotation_difference(end - knee)
+    out = {}
+    for n, r, at, frm in (("UpLeg", ru, hip, p[0]), ("Leg", rl, knee, p[1]), ("Foot", rf, end, p[2])):
+        out[side + n] = Matrix.Translation(at) @ r.to_matrix().to_4x4() @ Matrix.Translation(-frm) @ REST[side + n]
+    return out
+
+
+REACH = [0.0]
+
+
+def body(shift=Vector((0, 0, 0)), hips=I4, spine=I4, neck=I4, head=I4, neck_up=Vector((0, 0, 0))):
+    """Hips moved by `shift` and turned; spine, neck and head turned on top. Returns (bone matrices, hips delta, spine delta)."""
+    hd = Matrix.Translation(shift) @ rot_about(Vector((0, 0, 0.49)), hips.to_matrix())
+    sd = hd @ rot_about(SPINE[0], spine.to_matrix())
+    nd = sd @ Matrix.Translation(neck_up * 0.6) @ rot_about(NECK[0], neck.to_matrix())
+    hh = nd @ Matrix.Translation(neck_up * 0.4) @ rot_about(HEAD[0], head.to_matrix())
+    return {"Hips": hd @ REST["Hips"], "Spine": sd @ REST["Spine"], "Neck": nd @ REST["Neck"], "Head": hh @ REST["Head"]}, hd, sd
+
+
+def arm_rel(k, sd, upper, fore, hand=None):
+    """An arm from turns relative to his chest (upper arm, forearm on top of it, hand on top of that)."""
+    f = upper @ fore
+    return arm_chain(k, upper, f, f @ (hand or I4), sd)
+
+
+def arm_at(k, sd, wrist, pole, hand=None):
+    """An arm with its wrist at a point in the room; `hand` is the hand's own turn in the room (default: along the forearm)."""
+    ra, rf = two_bone(k, wrist, pole, sd)
+    if k == "L":                                          # the forearm bends straight off the upper arm: no twist wrung out of the elbow
+        fore = J[k][2] - J[k][1]
+        rf = (ra @ fore).rotation_difference(rf @ fore) @ ra
+    qi = sd.to_quaternion().inverted()
+    return arm_chain(k, qi @ ra, qi @ rf, qi @ (hand if hand is not None else rf), sd)
+
+
+def mix(a, b, w):
+    """Blend two sets of bone matrices."""
+    if w <= 0.0:
+        return a
+    if w >= 1.0:
+        return b
+    return {n: Matrix.Translation(a[n].to_translation().lerp(b[n].to_translation(), w)) @ a[n].to_quaternion().slerp(b[n].to_quaternion(), w).to_matrix().to_4x4() for n in a}
+
+
+STAND = {k: Vector((LEG[k][2].x, LEG[k][2].y, 0.0)) for k in "RL"}
+
+# Strut: 0.9 s for two steps at 1.5 m/s (gold_town.gd OPP_STRUT_SPEED). Chest out, bow-legged, knees thrown high, a rolling rump, elbows
+# out as if he carried a barrel under each arm, and a head that pecks forward on every step.
+STRUT_T, STRUT_SPEED, STANCE = 0.9, 1.5, 0.56
+
+
+def strut(ph):
+    stride = STRUT_SPEED / S * STRUT_T * STANCE              # how far a planted boot travels back under him
+    step = math.sin(2 * math.pi * ph)                      # +1: mid-stance of the right leg
+    dip = math.cos(4 * math.pi * ph)
+    mats, hd, sd = body(Vector((-0.030 * step, 0.0, -0.040 - 0.012 * dip)),
+                        turn(x=-4, y=-8 * step, z=-11 * math.cos(2 * math.pi * ph)),
+                        turn(x=-9 + 2 * dip, y=13 * step, z=24 * math.cos(2 * math.pi * ph)),
+                        turn(x=10 + 9 * math.cos(4 * math.pi * ph + 0.9), z=-6 * math.cos(2 * math.pi * ph)),
+                        turn(x=-4, y=-9 * step, z=-6 * math.cos(2 * math.pi * ph)),
+                        Vector((0, -0.016 * math.cos(4 * math.pi * ph + 0.9), 0.006)))
+    for k, off in (("R", 0.0), ("L", 0.5)):
+        u = (ph + off) % 1.0
+        sgn = -1.0 if k == "R" else 1.0
+        x = sgn * 0.105
+        if u < STANCE:
+            v = u / STANCE
+            y = -stride * 0.5 + stride * v
+            pitch = -16 * (1 - ease(v, 0.0, 0.16)) + 30 * ease(v, 0.62, 1.0)
+            z = 0.0
+        else:
+            v = (u - STANCE) / (1 - STANCE)
+            y = stride * 0.5 - (stride + 0.03 * math.sin(math.pi * v)) * smooth01(v)
+            z = 0.150 * math.sin(math.pi * v) ** 1.3
+            pitch = 30 * (1 - ease(v, 0.0, 0.45)) - 30 * bump(v, 0.45, 0.72, 0.80, 1.0) - 16 * ease(v, 0.80, 1.0)
+            x += sgn * 0.028 * math.sin(math.pi * v)
+        mats.update(leg_to(k, hd, Vector((x, y, z)), 24.0, pitch, 0.75))
+    c = math.cos(2 * math.pi * ph)
+    for k, sgn, fwd in (("R", -1.0, c), ("L", 1.0, -c)):    # each arm swings against its own leg
+        mats.update(arm_rel(k, sd, turn(x=24 * fwd, y=sgn * -6), turn(x=-34 + 12 * fwd, y=sgn * -30)))
+    return pose(**mats)
+
+
+# NeckStretch: from Hover back to Hover. Up on his neck like a tortoise, far over to one ear and shaking with it, a hand hauling the jaw round to
+# the other side until it cracks, a chin-first roll, and a shiver to put it all back.
+NECK_S = 3.6
+CRACK_S = 1.95                                              # gold_town.gd OPP_CRACK_S
+
+
+def neck_stretch(t):
+    tall = bump(t, 0.05, 0.40, 1.95, 2.10)
+    ear = bump(t, 0.40, 0.80, 1.15, 1.45)
+    haul = bump(t, 1.20, 1.60, 2.15, 2.45)
+    crack = ease(t, 1.90, 1.95) * (1.0 - ease(t, 2.10, 2.40))
+    turtle = bump(t, 2.35, 2.65, 2.90, 3.20)
+    shiver = bump(t, 3.02, 3.10, 3.25, 3.50) * math.sin(t * 2 * math.pi * 9)
+    strain = (ear + haul * (1 - crack)) * math.sin(t * 2 * math.pi * 7) * 1.6
+    neck = turn(x=-8 * tall + 30 * turtle, y=20 * ear - 18 * haul - 4 * crack + strain * 0.5, z=-8 * ear + 20 * haul + 10 * crack + 6 * shiver)
+    head = turn(x=-8 * tall - 34 * turtle, y=22 * ear - 20 * haul - 5 * crack + strain + 5 * shiver,
+                z=-10 * ear + 24 * haul + 14 * crack + 26 * turtle * math.sin((t - 2.35) / 0.85 * 2 * math.pi) + 8 * shiver)
+    mats, hd, sd = body(Vector((0.012 * ear - 0.012 * haul, 0.0, -0.004 - 0.010 * turtle)), I4,
+                        turn(x=-5 * tall + 9 * turtle, y=-9 * ear + 9 * haul, z=4 * shiver), neck, head,
+                        Vector((0, -0.030 * turtle, 0.026 * tall + 0.008 * crack)))
+    for k in "RL":
+        mats.update(leg_to(k, hd, STAND[k], 0.0, 0.0, 0.1))
+    # the gun hand never leaves its place over the holster
+    grip_w = HOVER["RightHand"] @ REST["RightHand"].inverted() @ J["R"][2]
+    mats.update(arm_at("R", sd, grip_w, POLE_OUT_BACK, hand_grip.to_quaternion()))
+    # the free hand comes up under the jaw and hauls it round
+    ready_w = LEFT_READY["LeftHand"] @ REST["LeftHand"].inverted() @ J["L"][2]
+    jaw = mats["Head"] @ REST["Head"].inverted() @ Vector((0.040, -0.062, 0.838))
+    at_jaw = jaw + Vector((0.62, -0.30, -0.72)).normalized() * 0.082
+    reach_k = bump(t, 1.00, 1.45, 2.15, 2.75)
+    w = ready_w.lerp(at_jaw, reach_k) + Vector((0.06, -0.16, -0.02)) * math.sin(math.pi * reach_k)
+    up = arm_at("L", sd, w, Vector((0.9, 0.2, -0.5)).normalized())
+    along = (up["LeftForeArm"] @ REST["LeftForeArm"].inverted()).to_quaternion()
+    onto = (along @ (J["L"][3] - J["L"][2])).rotation_difference(jaw - w) @ along      # the palm turns onto the jaw as it gets there
+    up = arm_at("L", sd, w, Vector((0.9, 0.2, -0.5)).normalized(), along.slerp(onto, ease(reach_k, 0.6, 1.0)))
+    low = {n: sd @ LEFT_READY[n] for n in ("LeftArm", "LeftForeArm", "LeftHand")}
+    mats.update(joined("L", mix(low, up, ease(reach_k, 0.0, 0.35)), sd))
+    full = pose(**mats)
+    hover = pose(**HOVER, **LEFT_READY)
+    return mix(hover, full, ease(t, 0.0, 0.12) * (1.0 - ease(t, NECK_S - 0.25, NECK_S)))
+
+
+# Gloat: from the aim. The gun comes down, he folds over slapping his thigh, throws himself back roaring, digs the Bitcoin out of his waistcoat
+# and jigs with it held up.
+GLOAT_S = 6.4
+COIN_S = 2.95                                               # gold_town.gd OPP_COIN_S: his hand is at the waistcoat pocket
+JIG_S, HOP_T = 3.45, 0.44
+
+
+def gloat(t):
+    fold = bump(t, 0.30, 0.65, 1.55, 1.95)
+    back = bump(t, 1.65, 2.00, 2.55, 2.95)
+    jig = ease(t, JIG_S - 0.15, JIG_S + 0.15)
+    laugh = max(fold, back, 0.45 * jig)
+    ha = math.sin(t * 2 * math.pi * 5.2)
+    slap = max(0.0, math.sin((t - 0.62) * 2 * math.pi * 2.8)) * bump(t, 0.62, 0.68, 1.50, 1.6)
+    beat = (t - JIG_S) / HOP_T
+    hop = abs(math.sin(math.pi * beat)) * jig
+    sway = -math.sin(math.pi * beat) * jig      # over the leg he is hopping on
+    mats, hd, sd = body(Vector((0.030 * sway, 0.030 * fold - 0.030 * back, -0.055 * fold - 0.035 * back - 0.030 * jig + 0.050 * hop + 0.006 * ha * laugh)),
+                        turn(x=14 * fold - 8 * back, y=6 * sway, z=10 * sway),
+                        turn(x=36 * fold - 20 * back - 4 * jig + 3.0 * ha * laugh, y=-8 * sway, z=-14 * sway),
+                        turn(x=6 * fold - 12 * back - 5 * jig + 2.5 * ha * laugh, y=7 * sway),
+                        turn(x=4 * fold - 14 * back - 7 * jig + 5 * ha * laugh, y=10 * math.sin(t * 2 * math.pi * 1.3) * laugh + 8 * sway),
+                        Vector((0, 0, 0.004 * ha * laugh)))
+    for k in "RL":
+        sgn = -1.0 if k == "R" else 1.0
+        free = max(0.0, sway * sgn * -1.0)                    # the leg off the ground kicks out in front
+        g = STAND[k] + Vector((sgn * 0.022 * jig, 0.0, 0.0)) + Vector((sgn * 0.05, -0.13, 0.115)) * free + Vector((0, 0, 0.022)) * hop * (1 - free)
+        mats.update(leg_to(k, hd, g, 14.0 * jig, -24.0 * free, 0.5))
+    # the gun hand: down out of the aim, then pumped straight up at the sky
+    aim = AIM_CHAIN
+    hang = arm_rel("R", sd, turn(x=-16 - 14 * fold, y=-14), turn(x=-26))
+    high = arm_rel("R", sd, turn(x=-20, y=92 + 10 * hop), turn(x=0, y=42 + 10 * hop))
+    # the free hand: thigh slaps, belly, waistcoat pocket, then the coin at the end of a straight arm
+    thigh = Vector((0.075, -0.075, 0.445)) + Vector((0.03, -0.09, 0.10)) * (1.0 - slap)
+    belly = sd @ Vector((0.105, -0.120, 0.625 + 0.006 * ha))
+    pocket = sd @ Vector((0.100, -0.120, 0.640))
+    knee = arm_at("L", sd, hd @ thigh, Vector((0.9, 0.5, 0.1)).normalized())
+    hold = arm_at("L", sd, belly.lerp(pocket, ease(t, 2.60, 2.90)), Vector((1.0, 0.8, 0.0)).normalized(), sd.to_quaternion() @ turn(z=-55) @ turn(x=-85))
+    coin = arm_rel("L", sd, turn(x=-24, y=-(94 + 10 * hop)), turn(x=-6, y=-(40 + 10 * hop)))
+    r = mix({n: aim[n] for n in hang}, hang, ease(t, 0.0, 0.42))
+    r = mix(r, high, ease(t, JIG_S - 0.30, JIG_S + 0.10))
+    ready = {n: sd @ LEFT_READY[n] for n in knee}
+    l = mix(ready, knee, ease(t, 0.30, 0.70))
+    l = mix(l, hold, ease(t, 1.55, 1.95))
+    l = mix(l, coin, ease(t, COIN_S, COIN_S + 0.45))
+    mats.update(joined("R", r, sd))
+    mats.update(joined("L", l, sd))
+    return mix(pose(**AIM_CHAIN, **LEFT_READY), pose(**mats), ease(t, 0.0, 0.14))
+
+
+def joined(k, mats, sd):
+    """A blended arm put back together joint to joint (blending matrices lets the elbow drift off the upper arm)."""
+    side = SIDE[k]
+    q = {n: (mats[side + n] @ REST[side + n].inverted()).to_quaternion() for n in ("Arm", "ForeArm", "Hand")}
+    qi = sd.to_quaternion().inverted()
+    return arm_chain(k, qi @ q["Arm"], qi @ q["ForeArm"], qi @ q["Hand"], sd)
+
+
 def breath(k):
     return {"Spine": spine_rot(Quaternion(Vector((1, 0, 0)), math.radians(1.2 * k))), **RELAX}
 
 
 clip("Idle", [(1, breath(0)), (31, breath(1)), (61, breath(0))])
-clip("Walk", [(1, swing(1, 16)), (16, swing(-1, 16)), (31, swing(1, 16))])
+
+
+def acted(name, fn, seconds, start=0.0):
+    n = round(seconds * FPS)
+    clip(name, [(i + 1, fn(start + seconds * i / n)) for i in range(n + 1)])
+
+
+acted("Strut", lambda t: strut(t / STRUT_T), STRUT_T)
+acted("NeckStretch", neck_stretch, NECK_S)
+acted("Gloat", gloat, GLOAT_S)
+print("leg over-reach %.1f cm" % (REACH[0] * S * 100))
 clip("Hover", [(1, {**HOVER, **LEFT_READY}),
                (16, {**grip_pose(Vector((-0.014, 0.0, 0.050))), **LEFT_READY}),
                (31, {**HOVER, **LEFT_READY})])
@@ -483,6 +777,7 @@ clip("Recoil", [(1, {**AIM_CHAIN, **LEFT_READY}), (3, {**recoil_pose(17), **LEFT
 clip("Fall", [(1, {**AIM_CHAIN, **LEFT_READY}), (6, fall_pose(0.8)), (12, fall_pose(1.0)), (18, fall_pose(0.9))])
 bpy.ops.object.mode_set(mode="OBJECT")
 
+mod.show_viewport = True
 # rig fidelity: the fitted chain must reproduce the baked Draw mesh
 dg = bpy.context.evaluated_depsgraph_get()
 rig.animation_data.action = bpy.data.actions["Draw"]
@@ -498,15 +793,17 @@ rest_me = idle.data
 rest_len = [((rest_me.vertices[e.vertices[0]].co - rest_me.vertices[e.vertices[1]].co).length, e.vertices[0], e.vertices[1]) for e in rest_me.edges]
 for act in bpy.data.actions:
     rig.animation_data.action = act
-    worst = 0.0
+    worst, worst_f, worst_at = 0.0, 0, None
     for f in range(int(act.frame_range[0]), int(act.frame_range[1]) + 1, 2):
         bpy.context.scene.frame_set(f)
         ev2 = idle.evaluated_get(bpy.context.evaluated_depsgraph_get())
         m2 = ev2.to_mesh()
         for l0, a0, b0 in rest_len:
-            worst = max(worst, ((m2.vertices[a0].co - m2.vertices[b0].co).length - l0) * S * 100)
+            grown = ((m2.vertices[a0].co - m2.vertices[b0].co).length - l0) * S * 100
+            if grown > worst:
+                worst, worst_f, worst_at = grown, f, vi[a0]
         ev2.to_mesh_clear()
-    print("stretch %-7s worst edge growth %.1f cm" % (act.name, worst))
+    print("stretch %-7s worst edge growth %.1f cm at %.2f s, rest %s" % (act.name, worst, worst_f / FPS, tuple(round(x, 2) for x in worst_at)))
 rig.animation_data.action = None
 bpy.context.scene.frame_set(1)
 
