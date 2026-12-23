@@ -55,11 +55,11 @@ const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
 const HAMMER_LOOKS: Array = [
 	{"body": "rifle", "height": 1.86, "build": 1.00, "tint": Color(1.0, 1.0, 1.0)},
-	{"body": "pistol", "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
+	{"body": "pistol", "coat": 0, "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
 	{"body": "rifle", "height": 1.79, "build": 1.12, "tint": Color(0.86, 0.80, 0.70)},
-	{"body": "pistol", "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
+	{"body": "pistol", "coat": 1, "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
 	{"body": "rifle", "height": 1.92, "build": 0.95, "tint": Color(0.74, 0.80, 0.76)},
-	{"body": "pistol", "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
+	{"body": "pistol", "coat": 2, "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
 	{"body": "rifle", "height": 1.83, "build": 1.06, "tint": Color(0.95, 0.86, 0.80)},
 	{"body": "rifle", "height": 1.76, "build": 1.16, "tint": Color(0.80, 0.76, 0.72)},
 ]
@@ -264,7 +264,7 @@ func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() 
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
-	_build_utah, _build_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew,
+	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew,
 	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40)]     # G10: the ridge Sharps paid off-frame
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
@@ -492,7 +492,9 @@ func _build_river() -> void:
 	water_mat.metallic = 0.25
 	var water := Ep2LakeRoad.ribbon(_visuals, _river_pts, RIVER_HALF * 2.0, water_mat, 0.32)
 	water.name = "RiverWater"
-	_build_banks()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_banks()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var foam := _mat(Color(0.86, 0.90, 0.88), 0.5)
 	var rapids: Array = []
 	for i in 14:
@@ -547,6 +549,7 @@ func _build_banks() -> void:
 		[RIVER_HALF + 10.0, 0.42], [RIVER_HALF + 14.0, 0.12]]
 	var start_z: float = LAKE_OFFSET.z + LAKE_CLIP_Z + 4.0
 	for side in [-1.0, 1.0]:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var sts: Array = [SurfaceTool.new(), SurfaceTool.new()]
 		for st in sts:
 			(st as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -578,6 +581,7 @@ func _build_banks() -> void:
 			prev = row
 		var mesh := ArrayMesh.new()
 		for st in sts:
+			if Ep2Slice.due(): await Ep2Slice.next()
 			(st as SurfaceTool).index()
 			(st as SurfaceTool).generate_normals()
 			(st as SurfaceTool).commit(mesh)
@@ -588,6 +592,7 @@ func _build_banks() -> void:
 		node.set_surface_override_material(1, dry)
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_visuals.add_child(node)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	# stones along the wet line of the three gate stretches - what the scope rests on while the crate drifts by
 	var scatter: Array = []
 	for g in [LAUNCH_POINT, BEND_POINT, DOCK_APPROACH]:
@@ -622,6 +627,7 @@ func _build_ridge() -> void:
 		(st as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows: Array = []
 	for sec in _ridge_sections:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var c: Vector3 = sec[0]
 		var r: Vector3 = sec[1]
 		var s_m: float = sec[2]
@@ -661,7 +667,9 @@ func _build_ridge() -> void:
 				_quad(surfaces[surf], a[k + 1], a[k], b[k], b[k + 1], cols[surf])
 	var mesh := ArrayMesh.new()
 	for st in surfaces:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		(st as SurfaceTool).index()
+		if Ep2Slice.due(): await Ep2Slice.next()
 		(st as SurfaceTool).generate_normals()
 		(st as SurfaceTool).commit(mesh)
 	var node := MeshInstance3D.new()
@@ -1110,6 +1118,7 @@ func _build_dock() -> void:
 	var sign_at: Vector3 = DOCK_DECK + Vector3(-6.4, 2.6, 0)
 	var sign_board: Material = timber
 	if Ep2Extras.has(Ep2Extras.RIVER_WAREHOUSE):
+		await Ep2Slice.warm(Ep2Extras.RIVER_WAREHOUSE)
 		var house: Node3D = (load(Ep2Extras.RIVER_WAREHOUSE) as PackedScene).instantiate()
 		house.name = "ReceivingWarehouse"
 		house.position = DOCK_DECK + WAREHOUSE_AT
@@ -1197,6 +1206,14 @@ func _build_crate(staged: Node3D = null) -> void:
 	_place_crate(0.0)
 
 ## Utah, at the lower dock only (never at Logan's Lake). Hidden until the dock approach is clear. Rich is built beside him (_build_rich).
+func _step_utah() -> void:
+	await Ep2Slice.warm(Ep2Extras.UTAH)
+	_build_utah()
+
+func _step_rich() -> void:
+	await Ep2Slice.warm(Ep2Extras.RICH)
+	_build_rich()
+
 func _build_utah(allow_streamed: bool = true) -> void:
 	_utah = Ep2TownFolk.new()
 	_utah.name = "Utah"
@@ -1900,6 +1917,8 @@ var _raft_cowboy: PackedScene
 var _raft_gunman: PackedScene
 
 func _prepare_raft_crew() -> void:
+	await Ep2Slice.warm(GoldTownChamber.COWBOY_MODEL)
+	await Ep2Slice.warm(RAFT_GUNMAN)
 	_raft_cowboy = load(GoldTownChamber.COWBOY_MODEL) as PackedScene
 	if Ep2Extras.has(RAFT_GUNMAN):
 		_raft_gunman = load(RAFT_GUNMAN) as PackedScene
@@ -1907,6 +1926,8 @@ func _prepare_raft_crew() -> void:
 		add_child(probe)
 		if probe.setup(RAFT_GUNMAN, 1.8):
 			GUNMAN.install(probe, true)                    # solves the crew's clips once, here
+			for c in Ep2HammerLoadout.OUTLAW_COATS.size():
+				Ep2HammerLoadout.wear_coat(probe, c)
 		probe.free()
 	_borchardt().free()
 
@@ -1991,7 +2012,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		_raiders.append(man)
 	_rafts.append(raft)
 
-const RAFT_GUNMAN := "res://src/episode2/extras/people/townsman_rancher.glb"
+const RAFT_GUNMAN := Ep2HammerLoadout.OUTLAW_MODEL
 const PISTOL_MUZZLE_Z := 0.23
 
 ## A Borchardt C93, its muzzle along +z and its grip at the origin.
@@ -2333,6 +2354,8 @@ func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
 		return
 	var b: float = float(look["build"])
 	folk.model.scale = Vector3(folk.model.scale.x * b, folk.model.scale.y, folk.model.scale.z * b)
+	if Ep2HammerLoadout.wear_coat(folk, int(look.get("coat", 0))):
+		return
 	var tint: Color = look["tint"]
 	for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh

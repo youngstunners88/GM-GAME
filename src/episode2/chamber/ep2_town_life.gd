@@ -84,8 +84,11 @@ static func build(root: Node3D, props: Array) -> void:
 	life.name = "TownLife"
 	root.add_child(life)
 	life._build_river()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	life._build_railway()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	life._build_train()
+	await Ep2Slice.warm(HORSE)
 	life._build_horses(props)
 
 
