@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798065867.2063725,
   "lease_until": 1798070367.2063725,
-  "train": "claude/train-20261223-2138-88de2772",
+  "train": "claude/train-20261223-2256-8564d089",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -25,7 +25,16 @@
       "claude/stockpile-wounds-voices",
       "claude/sharps-grip"
     ],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-2256-8564d089",
+      "sha": "8564d089b0d008a4f86f3c99334cc10eb2636a1e",
+      "aboard": [
+        [
+          "claude/stockpile-wounds-voices",
+          "006a8a4b3fc43c46dc2091e0ea304eb3f0b08099"
+        ]
+      ]
+    },
     "landed": {
       "sha": "4bda7ea4eed0e785700f2640db0eda4951423302",
       "branches": [
