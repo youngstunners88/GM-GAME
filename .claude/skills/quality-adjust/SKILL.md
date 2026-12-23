@@ -4,7 +4,8 @@ description: Fix or tune one thing in GM-GAME that fell short - a goal that fail
 ---
 # Quality adjust
 
-One goal per branch.
+One goal, one new session, one new branch from `origin/master`. If this session planned, built, reviewed or playtested the work, it does not
+fix it: hand the correction to `quality-dispatch`, however small. Already in a session opened for this correction? Carry on.
 
 1. **Before.** Show the fault yourself first: play its plan, or capture the same place and moment. If you cannot make it happen, stop and
    say so. Do not guess a fix.

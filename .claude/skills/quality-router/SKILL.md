@@ -18,6 +18,7 @@ The loop: goals -> build -> review -> train (`ship-lanes`) -> playtest -> dispat
 
 ## Keeping the jobs apart
 - One lane at a time. Finish and commit before changing lane.
+- A correction always runs in its own new session with a fresh checkout (founder rule), never in the one that found the fault.
 - Whoever changes the game never writes its verdict and never rewords its goal. Whoever judges never fixes.
 - `python3 scripts/quality-lane.py check <lane> --since <ref>` fails on files outside the lane. Run it before the commit. If it fails, the
   work belongs to another lane: hand it over. Do not widen the lane to get past it.
