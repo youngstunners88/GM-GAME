@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798057509.2448788,
   "lease_until": 1798062009.2448788,
-  "train": "claude/train-20261223-1923-4fea04e5",
+  "train": "claude/train-20261223-2052-d066afb1",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -15,10 +15,35 @@
       "claude/gracious-dijkstra-n5nagy": {
         "mark": "3c81fe585a5de43a993326c58a61e34d8046bfe6",
         "why": "conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs"
+      },
+      "claude/blissful-carson-m0ngrm": {
+        "mark": "8fb5a11200d77c2c81ee9ab520d61e2992583e05",
+        "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-2052-d066afb1",
+      "sha": "d066afb1d0e18136e63821d6ef2e5ce1b5a2bddb",
+      "aboard": [
+        [
+          "claude/keen-pasteur-ddidql",
+          "1a3911aef791b09c04ec6fdd1daadf3d2ea1cfa3"
+        ],
+        [
+          "claude/serene-hopper-noxbor",
+          "d3009d50859c038941eb338f545ae24596f4f07b"
+        ],
+        [
+          "claude/stockpile-wounds-voices",
+          "f354fae2c3aac1c2c41dfc8d738ab4ba73d93839"
+        ],
+        [
+          "claude/sharps-grip",
+          "6bb00d565e50b2d1c71ec2064152eb505da32669"
+        ]
+      ]
+    },
     "landed": {
       "sha": "bbff13845d789a7ee1a2beff364a32bbe991303e",
       "branches": [
