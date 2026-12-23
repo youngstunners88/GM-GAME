@@ -51,7 +51,8 @@
         "claude/hopeful-goldberg-vsa5ry",
         "claude/shop-new-bow-k7m2",
         "claude/wizardly-keller-ivh55x"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
