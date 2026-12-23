@@ -185,6 +185,16 @@ func _ready() -> void:
 	target.facing = PI * 0.5
 	var aim: Vector3 = (target.position + Vector3(0, 0.67, 0) - eye).normalized()
 	check("the sight finds a wolf", w.aim_on_target(eye, aim))
+	# an arrow is lifted for the wolf's own range, so it meets him instead of sailing over his back
+	var bow_eye: Vector3 = target.position + Vector3(-15.0, 1.6, 0.0)
+	var bow_line: Vector3 = (target.position + Vector3(0, 0.6, 0) - bow_eye).normalized()
+	var reach: float = w._arrow_range(bow_eye, bow_line)
+	var v: Vector3 = Ep2Bow.launch(bow_eye, bow_eye + bow_line * reach)
+	var arrow: Vector3 = bow_eye
+	while arrow.x < target.position.x:
+		arrow += v * 0.002
+		v.y -= Ep2Bow.GRAVITY * 0.002
+	check("an arrow at a wolf 15 m off is ranged on him (%.1f m) and arrives at his body (%.2f m up)" % [reach, arrow.y - target.position.y], reach < 18.0 and absf(arrow.y - target.position.y - 0.6) < 0.15)
 	var hp: int = target.hp
 	for i in hp:
 		check("a round hits", pack.shoot(eye, aim, 170.0, INF))

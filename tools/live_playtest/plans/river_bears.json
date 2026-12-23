@@ -1,0 +1,140 @@
+{
+ "goal": "Bears come out of the wood into the river and haul the Shipment to the bank",
+ "shipped": "0f6a5a10",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "stop": "c.is_launched()"
+  },
+  {
+   "until": "c.get_bears().size()>0",
+   "max": 40
+  },
+  {
+   "log": "[c.get_bears()[0].state, c.get_bears()[0].actor.global_position, c.get_crate().global_position, p]"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 50,
+   "stop": "c.haul_m()>1.0"
+  },
+  {
+   "log": "[c.haul_m(), c.get_bears()[0].state, c.get_bears()[-1].state]"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_0"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_1"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_2"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_3"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_4"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "crate_5"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "end"
+  }
+ ]
+}

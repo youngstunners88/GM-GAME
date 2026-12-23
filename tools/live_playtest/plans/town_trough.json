@@ -1,0 +1,59 @@
+{
+ "goal": "Horses really drink at Dude's trough: head down, muzzle in the water, by turns",
+ "shipped": "1fad2840",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    -17.6,
+    1213.6
+   ]
+  },
+  {
+   "face": [
+    -20,
+    0.8,
+    1216.4
+   ]
+  },
+  {
+   "shot": "waiting"
+  },
+  {
+   "until": "c._stable_yard._drink_left>0",
+   "max": 40
+  },
+  {
+   "expect": "a horse takes its turn",
+   "is": "c._stable_yard._drink_left>0"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "film": "drink",
+   "frames": 4,
+   "every": 25
+  },
+  {
+   "until": "c._stable_yard._drink_left<=0",
+   "max": 20
+  },
+  {
+   "until": "c._stable_yard._drink_left>0",
+   "max": 40
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "film": "other",
+   "frames": 3,
+   "every": 25
+  }
+ ]
+}

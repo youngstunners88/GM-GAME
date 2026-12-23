@@ -40,7 +40,6 @@ const HELD := {
 		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
 	Ep2ArmoryState.BUFF: {"gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
-		"hands_glb": Ep2Extras.SHARPS_HANDS,
 		"hands": [{"at": Vector3(0.0, -0.277, -0.128), "size": 0.6, "mirror": false, "sleeve": true},
 			{"at": Vector3(0.0, -0.29, 0.229), "size": 0.6, "mirror": true, "sleeve": true,
 				"grip": Vector3(0.0, -0.062, 0.23), "forearm": Vector3(0.38, -0.55, -0.74), "around": Vector3(0.0, 0.0, 1.0)}],
@@ -156,14 +155,8 @@ static func _make_held(id: String) -> Node3D:
 	var hands := Node3D.new()
 	hands.name = "Hands"
 	root.add_child(hands)
-	if a.has("hands_glb") and Ep2Extras.has(str(a["hands_glb"])):
-		var own := (load(str(a["hands_glb"])) as PackedScene).instantiate() as Node3D
-		own.name = "OwnHands"
-		own.scale = Vector3.ONE * float(a["gun_scale"])
-		own.position = a["gun_at"]
-		hands.add_child(own, true)
 	var packed: PackedScene = load(Ep2Extras.GUN_HAND) as PackedScene
-	for spec in ([] if hands.get_child_count() > 0 else a["hands"]):
+	for spec in a["hands"]:
 		var left: bool = spec["mirror"]
 		# turned a quarter, the model's z is the view's x: the left hand is the glove mirrored in z, built as real geometry (no negative scale)
 		var hand: Node3D = left_hand(packed) if left else packed.instantiate() as Node3D
@@ -175,7 +168,7 @@ static func _make_held(id: String) -> Node3D:
 		if spec.has("grip"):
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
 		if spec.get("sleeve", false):
-			_add_sleeve(hand, left)
+			Ep2LilBluntArms.grow_straight(hand, left, HAND_SLEEVE_LEN)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
 	root.set_meta("hip_offset", a["hip_offset"])
@@ -212,45 +205,6 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 	var turn: Basis = Basis(f1, a1, f1.cross(a1)) * Basis(f0, a0, f0.cross(a0)).inverse()
 	hand.transform.basis = turn * placed
 	hand.position = grip - hand.transform.basis * _side(HAND_FIST, left)
-
-
-## The arm model ends in a cut a hand's length behind the bracer; a sleeve in his own leafy green (the bow arms' sleeve) carries it out of the frame.
-## `shoulder` (optional, in the hand's PARENT frame, the hand already placed): the sleeve bends at an elbow ELBOW_AT along it and the upper arm
-## heads for that shoulder (FIX THE SHIT 3 H11: "the poles on his arms are unacceptable" - a straight 2 m sleeve from a hand is a pole).
-static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN, shoulder: Variant = null) -> void:
-	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
-	if shoulder is Vector3:
-		var elbow_local: Vector3 = _side(HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP + axis * (Ep2LilBluntArms.ELBOW_AT + Ep2LilBluntArms.OVERLAP)
-		var dir_parent: Vector3 = Vector3(shoulder) - hand.transform * elbow_local
-		Ep2LilBluntArms.grow_arm(hand, left, dir_parent, (hand.transform.basis.inverse() * dir_parent).length())
-		return
-	var hem: Array = [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]]
-	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [length, 0.97, 0.03]]
-	var cut: Vector3 = _side(HAND_CUT, left) - axis * 0.05
-	var bend := {}
-	if shoulder is Vector3:
-		var elbow_local: Vector3 = cut + axis * ELBOW_AT
-		var to_parent: Transform3D = hand.transform
-		var dir_parent: Vector3 = Vector3(shoulder) - to_parent * elbow_local
-		var dir_local: Vector3 = to_parent.basis.inverse() * dir_parent
-		bend = {"at": ELBOW_AT, "to": dir_local.normalized(), "r": 0.06}
-		# the upper arm ends AT the shoulder (out of frame, under the eye): run on past it and it sweeps across the lens as a green sheet
-		var upper: float = dir_local.length()
-		# the same rings as every other arm of his (the convention: same cloth, same thickness), cut where the upper arm reaches the shoulder
-		var end: float = ELBOW_AT + upper
-		var kept: Array = cloth.filter(func(ring): return float(ring[0]) < end)
-		kept.append([end, 0.97, 0.03])
-		cloth = kept
-	var sleeve := MeshInstance3D.new()
-	sleeve.name = "ArmSleeve"
-	sleeve.mesh = Ep2BowView.sleeve_mesh(cut, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH, bend)
-	sleeve.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT if not bend.is_empty() else length, "to": bend.get("to", axis),
-		"bend": bend, "r_max": HAND_CUT_R * 1.14 * 1.02, "len": float(cloth[cloth.size() - 1][0])})
-	hand.add_child(sleeve)
-
-
-## Glove cut to elbow, in the glove's frame: with the glove's own forearm, about a forearm and a half of a fist (his proportions, not a pole).
-const ELBOW_AT := 0.30
 
 
 ## A model-frame point or axis of the gun hand, for the right hand or its mirror image (the left hand is the glove mirrored in z).
