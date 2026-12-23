@@ -7,23 +7,19 @@
       "until": 1798070340.0
     },
     "acct-testb": {
-      "seen": 1798024314.744886,
+      "seen": 1798024321.269741,
       "task": "trig_FAKE_TEST"
     }
   },
   "jobs": {
     "claude/relay-handover-test": {
       "brief": "Task: throwaway relay test. Context: no real work. Constraints: never mark ready. Done: the three text files are on one branch.",
-      "holder": "acct-testa",
-      "session": "session-testa",
-      "state": "paused",
-      "at": 1798024303.386728,
+      "holder": "acct-testb",
+      "session": "session-testb",
+      "state": "working",
+      "at": 1798024321.2697423,
       "resets": 1798070340.0,
-      "saved": "claude/relay-save-claude-relay-handover-test-12231111",
-      "offered": {
-        "to": "acct-testb",
-        "at": 1798024316.2352052
-      }
+      "saved": "claude/relay-save-claude-relay-handover-test-12231111"
     }
   }
 }
