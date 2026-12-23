@@ -126,6 +126,7 @@ var _horse: Node3D
 var _horse_anim: AnimationPlayer
 var _wagon: Node3D
 var _cart: Ep2RoadCart                             # M6: the same node as _wagon once built
+var _farmer: Ep2RoadCart = null                     # waiting for the wagon step to stand him here
 var _cart_t: float = 0.0
 var _cart_path: float = 0.0                        # metres driven along the planned path
 var _clerk: Ep2TownFolk
@@ -890,10 +891,27 @@ func _tree_push(s: float, d: float) -> Vector2:
 	return Vector2(s, d)
 
 
+## The farmer Inferno drove past, with his own donkey and cart, before this room is built. Without him (a save loaded here) the wagon step
+## builds the same man.
+func receive_farmer(cart: Ep2RoadCart) -> void:
+	if cart != null:
+		_farmer = cart
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_farmer) and _farmer.get_parent() == null:
+		_farmer.free()
+
+
 func _build_wagon() -> void:
-	_cart = Ep2RoadCart.new()
-	_visuals.add_child(_cart)
-	await _cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+	if is_instance_valid(_farmer):
+		_cart = _farmer
+		_farmer = null
+		_visuals.add_child(_cart)
+	else:
+		_cart = Ep2RoadCart.new()
+		_visuals.add_child(_cart)
+		await _cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
 	_cart.name = "ClaimWagon"
 	_wagon = _cart
 	_cart.set_parked(true)

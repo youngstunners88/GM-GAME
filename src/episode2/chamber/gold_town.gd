@@ -1902,9 +1902,12 @@ func _minister_faces_him() -> void:
 	if _minister != null and _minister_task != "kneeling" and (_minister_seat == null or _minister_seat.is_away()):
 		_minister.face_point(_player_pos)
 
+## Somebody of the town at his counter (world), INF when nobody is: Mike Dean looks to them while Lil Blunt has no business with him.
+var minister_caller: Vector3 = Vector3.INF
+
 func _tick_minister(delta: float) -> void:
 	if _minister != null and _minister_seat != null and not _minister_seat.is_away() and _minister_task in ["", "panic", "at_desk"]:
-		_minister_seat.tick(delta, _player_pos)
+		_minister_seat.tick(delta, minister_caller if minister_caller != Vector3.INF and not _show_active else _player_pos)
 		if not _minister_seat.is_away() and _minister_task == "panic":
 			return                                      # still getting up off his chair
 	if _minister == null or _minister_task == "":
@@ -2233,6 +2236,8 @@ func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
 	for who in [_minister, _sheriff, _bull, _bartender, _accomplice, _rich, _utah, _opp]:
 		if who != null and who != skip and (who as Node3D).visible:
 			out.append((who as Node3D).position)
+	if _stockpile != null and _stockpile.hands != null:
+		out.append_array(_stockpile.hands.out_and_about())       # the depot's men on an errand in town
 	return out
 
 ## The nearest body in a box `reach` long and `half` wide either side, ahead of `from` along unit `fwd`; Vector3.INF when clear.

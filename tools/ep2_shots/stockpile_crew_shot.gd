@@ -10,7 +10,8 @@ const VIEWS := {                          # local eye, local target, fov
 	"scale": [Vector3(1.6, 1.7, 5.9), Vector3(2.6, 0.95, 2.2), 50.0], "carry": [Vector3(1.6, 1.6, -1.0), Vector3(4.6, 1.0, -2.6), 60.0],
 	"beam": [Vector3(1.9, 1.75, 4.1), Vector3(2.7, 1.2, 1.8), 45.0], "pour": [Vector3(3.0, 1.8, -2.6), Vector3(4.6, 1.0, -4.0), 60.0],
 	"heap": [Vector3(-5.6, 1.5, 5.0), Vector3(-5.6, 0.7, 2.0), 50.0], "lift": [Vector3(1.4, 1.4, 4.4), Vector3(2.9, 0.7, 2.6), 50.0],
-	"inside": [Vector3(0.2, 1.7, 1.6), Vector3(-1.2, 1.3, -6.0), 68.0], "high": [Vector3(-1.0, 8.0, 9.5), Vector3(-1.0, 0.0, 1.5), 60.0],
+	"inside": [Vector3(0.2, 1.7, 1.6), Vector3(-1.2, 1.3, -6.0), 68.0], "dig": [Vector3(6.6, 1.7, 7.4), Vector3(9.2, 0.8, 3.9), 50.0], "tip": [Vector3(-6.4, 1.7, 7.6), Vector3(-9.4, 0.8, 4.2), 55.0],
+	"count": [Vector3(0.9, 1.7, 0.2), Vector3(-0.8, 0.9, -3.4), 62.0], "yard": [Vector3(0.0, 6.5, 17.5), Vector3(0.0, 0.0, 2.5), 62.0], "high": [Vector3(-1.0, 8.0, 9.5), Vector3(-1.0, 0.0, 1.5), 60.0],
 }
 
 
