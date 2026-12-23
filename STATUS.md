@@ -6,6 +6,47 @@
   - **Unchanged:** his face, his two-finger pointing, and his mount and ride (every hand, boot and seat contact; joints within about 3 cm of before). Getting on now starts, and getting off now ends, from the upright stand.
   - **Gates:** `EP2_DUDE_STANCE: ALL PASS` (new, failed on the old clip; runs inside `ep2_stable_yard_test`), `EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL`, `EP2_NPC_GESTURE: 41 checks, 0 failed`.
 
+- 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
+  - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
+  - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
+  - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
+  - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
+  - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
+- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (pushed / deploying; the founder approved it 2026-12-23, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
+  - **Walk:** Utah walks at 1.3 m/s (was 0.86), heel first, on nearly straight legs. His and Rich's knees no longer bend backwards in any clip. Rich's glass-case scene is rebuilt on the repaired legs.
+  - **Utah's hands:** yesterday's new face had broken them (fingers drawn as shards, live in the game now). Whole again on this branch, with the new face kept.
+  - **Upstairs:** a 1.6 m stair with a sign facing the door; the chain is gone. Each of the eight weapons Rich sells has its own lit bay with name and price from the shop list. Looking is free, buying stays at Rich's counter.
+  - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
+  - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
+  - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
+- 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
+  - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
+  - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.
+  - **Front delts:** the pink leather patch and white flecks were strap paint on bare shoulder. They are gone.
+  - **Known:** the stock is too thick for his right hand to close all the way round, so it clasps both sides.
+  - **Gates:** `EP2_INFERNO_GRIP: 16 checks`, `EP2_FRONT_DELT`, `EP2_FINGER_BONES`, plus the existing Inferno, quad and hideout tests.
+- 2026-12-23 (newest): **Rich & Utah's shop shows the bow Lil Blunt really holds** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/shop-new-bow/before_after.jpg`.
+  - **The display:** the bow and the arrows rows show his new recurve, strung, with no arrow, hand or arm. It lies lengthways like the guns, GM medallion towards the customer, and stays whole in the case as it turns, on desktop and phone. Edges in the display case are smoothed, so the thin string does not break up (this applies to every piece in the case).
+  - **Unchanged:** the bow in his hands, the bears' bow, and the founder's older bow model file (kept, no longer shown).
+  - **Gates:** new bow checks in `EP2_ARMORY_CHAIN: ALL PASS`; armory guns, weapon consistency, bow, weapons, residuals and script compile pass.
+- 2026-12-23 (newest): **Rich and Utah really carry the Shipment, and the bears leave their marks on it** (ready for the next train; not founder-verified). Pictures: `docs/captures/shipment-2026-12-23/`.
+  - **Carry:** Utah walks round the crate instead of through it. Both bend at the knees to a pair of carrying bars, lift together, walk it in with short loaded steps, step up the ramp, bend again and set it on the warehouse floor, where it stays in sight. New walk for both: heel first, toe off, arms swinging opposite the legs.
+  - **Flag:** the staff stands at the back of the crate and the cloth streams downwind, not into it. It ripples from the staff outward, gusts, trails when the crate moves and drops in the shelter of the warehouse.
+  - **Damage:** every bear that takes hold leaves one more set of claw marks on the crate and a worse flag: slits, then a frayed edge, then holes. Playing a gate again gives back the Shipment as it was when that gate opened.
+  - **Gates:** new `EP2_SHIPMENT_WEAR` (14 checks) in CI; `EP2_DAY88_DOCK` palms within 1.4 cm of the bars for the whole carry. No new models, songs or films.
+- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+  - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
+  - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
+  - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.
+  - **You:** Lil Blunt steps up beside the quad to watch, instead of standing behind Inferno's back.
+  - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
+  - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
+  - **Gate:** `ep2_quad_hide_test`, now in CI.
+- 2026-12-23 (newest): **Getting on the horse no longer freezes the game** (pushed / waiting for the merge train; not founder-verified).
+  - **Cause:** about two seconds after he mounts at Dude's, the game built Logan's Lake in the background in large lumps. One frame took 925 ms on a test machine, and a browser is slower. Resuming a run in town also built the woods during the swing into the saddle (up to 298 ms).
+  - **Fix:** the lake's ground is stored ready-made, the lake, his body and his guns load in small pieces with rests between, and nothing extra is built while he swings up.
+  - **Measured (test machine, no graphics card):** worst frame 925 ms before, about 150 ms after; the swing itself 298 ms before, 55 ms after. Not measured in a real browser or phone. A total lock-up was not reproduced.
+  - **Gate:** new `EP2_MOUNT_FRAMES: 9 checks, 0 FAIL`, in CI; it fails if the stored ground is removed or goes out of date. One 0.6 MB file added to the streamed pack.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).

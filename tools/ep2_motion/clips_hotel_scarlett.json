@@ -1,0 +1,10 @@
+{
+ "note": "Scarlett, Grand Hotel parlour. CMU mocap (tools/ep2_motion/fetch_cmu.sh): hands-on-hips lady wait and walk, wave.",
+ "clips": [
+  {"name": "Idle", "bvh": "137_37", "start": 27.6, "end": 32.0, "autoloop": [3.0, 5.0], "loop": true, "loop_blend": 16, "planted": true, "grounded": true, "heeled": true},
+  {"name": "Idle2", "bvh": "137_37", "start": 0.2, "end": 3.8, "planted": true, "grounded": true, "heeled": true},
+  {"name": "Talk", "bvh": "137_37", "start": 24.8, "end": 29.2, "loop": true, "loop_blend": 18, "planted": true, "grounded": true, "heeled": true},
+  {"name": "Greet", "bvh": "113_27", "start": 0.1, "end": 2.8, "planted": true, "grounded": true, "heeled": true},
+  {"name": "Walk", "bvh": "137_38", "start": 4.2, "end": 8.0, "autoloop": [0.9, 1.7], "loop": true, "loop_blend": 6, "grounded": true, "heeled": true}
+ ]
+}
