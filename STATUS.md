@@ -3,6 +3,7 @@
 - 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
   - **Winchester:** "Whoa, easy with that Winchester!" **Remington:** "Whoa, holster that Remington!" Both go on: "A shot carries a mile out here. Keep it quiet, little fella." Before, one clip said "easy with that rifle" for every gun.
   - **Any other gun**, or if the new clips are still streaming: "Whoa, hold your fire!", which names no gun.
+  - **On the quad:** "hold that rifle steady" is now "Hop on the back and keep your aim steady", which is right for any weapon.
   - **Gate:** `ep2_interlude_test` fires each gun in the woods and checks what he says. The clips were checked by speech-to-text and loudness, not by ear.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.

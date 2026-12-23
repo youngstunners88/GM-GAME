@@ -737,6 +737,9 @@ func _ready() -> void:
 	_check("all %d new voice lines are generated and in the manifest" % ids.size(), all_ok)
 	_check("Inferno speaks at a natural pace (speed >= 1.0) on every new line", natural)
 	_check("no Diamonds mechanic is stapled into the interlude speech", clean)
+	var mount: String = _manifest_text("vo_bull_quad_mount").to_lower()
+	_check("the call onto the quad fits whatever he is holding (it names no gun)", mount != "" and not "rifle" in mount and not "winchester" in mount
+		and not "remington" in mount, mount)
 	var plan_text: String = _manifest_text("vo_bull_plan1") + _manifest_text("vo_bull_plan2") + _manifest_text("vo_bull_plan3")
 	_check("the plan is the founder's: sneak through the wood, the quad (I drive, you shoot), spy on the bears",
 		"sneak" in plan_text and "quad" in plan_text and "drive" in plan_text and "shoot" in plan_text and "spy" in plan_text, plan_text)
