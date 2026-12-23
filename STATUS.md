@@ -19,6 +19,12 @@
   - **Known:** the pickaxe arm still has an old cloth sleeve (not changed here).
   - **Gates:** `EP2_FARMER_TRIP: 45 checks, 0 failed`, `EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL`, plus 10 related tests.
 - 2026-12-23 (newest): **Live playtest of build `04410daa`: 32 goals checked, 29 met, 2 not met, 1 could not be told** (nothing changes in the game). Not met, each in its own new session: a bear follows the Shipment through the dock's planks, and Dude stands stuck in a half-squat. Could not be told: the closing card of Episode 2. Verdict per goal: `ops/playtest/LEDGER.json`.
+- 2026-12-23 (newest): **Dude stands like a relaxed person** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/dude-stance/before_after.jpg`.
+  - **Cause:** the idle clip that came with his model is a fighting crouch: both knees bent 60 to 65 degrees, hips and boots frozen. His model stands upright without it.
+  - **Now:** weight on his feet, knees 5 to 17 degrees, arms hanging, boots planted to about 1 mm. He breathes, shifts his weight from leg to leg and looks about a little, while he waits, talks and points.
+  - **Unchanged:** his face, his two-finger pointing, and his mount and ride (every hand, boot and seat contact; joints within about 3 cm of before). Getting on now starts, and getting off now ends, from the upright stand.
+  - **Gates:** `EP2_DUDE_STANCE: ALL PASS` (new, failed on the old clip; runs inside `ep2_stable_yard_test`), `EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL`, `EP2_NPC_GESTURE: 41 checks, 0 failed`.
+
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
