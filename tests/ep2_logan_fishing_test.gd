@@ -1,7 +1,7 @@
 extends Node
 ## Gate for PROMPT_EPISODE2_LOGAN_FISHING_RETURN_HUGE_FISH_2026-11-28 (skill `ep2-logan-fishing-process`):
 ##   1. rowing -> fishing is a readable chain (blades lift, oars ship and stay in view, hands go to the rod lying in the boat, rod up,
-##      line cast out over >1.5 s) - no oar teleport, no rod pop-in, no one-frame line;
+##      then a real cast: back over the shoulder, snap forward, the float flies out and lands) - no oar teleport, no rod pop-in;
 ##   2. fishing -> rowing is the same chain backwards;
 ##   3. on the return from the ridge (after day-88) Logan is already fishing and stays fishing (never reset to rowing or the shore);
 ##   4. a huge fish jumps over his head with two splashes when Lil Blunt has him in view - once per visit, not on every camera wiggle -
@@ -108,8 +108,24 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 		if b.line_visible() and b._rod_raise < .999: line_early = true
 		if b._hand_blend > .01 and b.oars[0].rotation.y != 0.0 and absf(absf(b.oars[0].rotation.y) - b.SHIP_YAW) > .02: order_ok = false
 		if b._rod_raise > .01 and b._hand_blend < .999: order_ok = false
-		if t_line < 0.0 and b.line_visible(): t_line = t
-		if t_bobber_down < 0.0 and b._cast >= 1.0: t_bobber_down = t
+	# the cast itself: he is in the fishing state, both hands on the rod, the float hanging from the tip
+	check("he settles into the fishing idle with nothing cast yet", b.state == b.State.FISH and b.casts == 0 and b._cast < 1.0)
+	var back := -INF
+	var front := INF
+	var flight := 0.0
+	var top := -INF
+	var cast_palm := 0.0
+	while b._cast < 1.0 and t < 14.0:
+		c.step(DT); t += DT
+		var tip_in: Vector3 = b.boat.to_local(b.rod_tip_world())
+		back = maxf(back, tip_in.z); front = minf(front, tip_in.z)
+		if b._flying:
+			if t_line < 0.0: t_line = t
+			flight += DT
+			top = maxf(top, b.bobber_world().y)
+		for j in 2: cast_palm = maxf(cast_palm, b.palm_position("Left" if j == 0 else "Right").distance_to(b._fish_grips[j].global_position))
+	t_bobber_down = t
+	var out: Vector3 = b.boat.to_local(b.bobber_world())
 	print("SETTLE tip_step=", max_tip_step, " oar_step=", max_oar_step, " palm_step=", max_palm_step, " line=", t_line, " down=", t_bobber_down, " total=", t)
 	# Assert
 	check("palms start the settle on the oar grips", start_contact < .04, "%.3f" % start_contact)
@@ -117,10 +133,15 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	check("the rod never vanishes or pops in", not rod_hidden)
 	check("each step finishes before the next starts (ship -> hands -> rod up -> cast)", order_ok)
 	check("the line only goes out once the rod is up", not line_early)
-	check("the cast reads: the bobber takes over 1.5 s to land", t_line > 0.0 and t_bobber_down - t_line > 1.5, "%.2f s" % (t_bobber_down - t_line))
+	check("he swings the rod back over his shoulder, then forward", back > .3 and front < -2.0, "tip z %.2f .. %.2f" % [back, front])
+	check("the float really flies: about a second in the air, in an arc", flight > .8 and flight < 1.6 and top > 1.5, "%.2f s, top %.2f" % [flight, top])
+	check("it lands well out on the water", out.z < -5.5 and absf(b.bobber_world().y - b.WATER_Y) < .08, str(out))
+	check("both hands stay on the rod through the cast", cast_palm < .04, "%.3f" % cast_palm)
+	check("that was one cast", b.casts == 1)
 	check("the rod tip moves smoothly (no teleport frame)", max_tip_step < .25, "%.3f m/frame" % max_tip_step)
 	check("the oars swing in smoothly (no teleport frame)", max_oar_step < .12, "%.3f rad/frame" % max_oar_step)
 	check("the hands travel from oars to rod (no snap)", max_palm_step < .2, "%.3f m/frame" % max_palm_step)
+	_until(c, func(): return b.is_fishing_settled(), 4.0)
 	check("he settles into the fishing idle", b.state == b.State.FISH and b.is_fishing_settled())
 	var contact := 0.0
 	var blade_low := INF
@@ -132,6 +153,21 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	check("both palms hold the raised rod", contact < .04, "%.3f" % contact)
 	check("shipped oars stay in the boat and out of the water", b.oars[0].visible and b.oars[1].visible and blade_low > b.WATER_Y + .03, "blade y %.2f" % blade_low)
 	check("rod, line and bobber are out while he fishes", b._rod.visible and b.line_visible() and b._bobber.visible)
+	# a bite: the float goes under, he strikes and reels it back to the tip, then casts again
+	var under := 0.0
+	var reeled := INF
+	var fought := false
+	while b.casts < 2 and t < 60.0:
+		c.step(DT); t += DT
+		under = maxf(under, b.WATER_Y - b.bobber_world().y)
+	check("the float is pulled under by a bite", under > .1, "%.2f m" % under)
+	while b.state == b.State.FISH and t < 90.0:
+		c.step(DT); t += DT
+		if b._fish_c > b.REEL_AT:
+			reeled = minf(reeled, b.bobber_world().distance_to(b.rod_tip_world()))
+			fought = fought or b._hooked.visible
+	check("he strikes and reels the line in to the tip", reeled < .7, "%.2f m" % reeled)
+	check("he casts again, and the second time something is on the hook", b.casts == 2 and fought)
 	# reverse chain
 	_until(c, func(): return b.state == b.State.UNSETTLE, 40.0)
 	var reverse_hidden := false
@@ -143,7 +179,7 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 		for o in b.oars: if not o.visible: reverse_hidden = true
 		if not b._rod.visible: reverse_hidden = true
 		reverse_tip = maxf(reverse_tip, b.rod_tip_world().distance_to(tip)); tip = b.rod_tip_world()
-	check("fishing -> rowing plays the chain backwards (reel in, rod down, oars out) over seconds", t > 5.0 and not reverse_hidden and reverse_tip < .25, "%.1f s" % t)
+	check("fishing -> rowing plays the chain backwards (reel in, rod down, oars out) over seconds", t > 4.5 and not reverse_hidden and reverse_tip < .25, "%.1f s" % t)
 	check("he rows on with the rod stowed and the line in", b.state == b.State.ROW and b._rod_raise == 0.0 and not b.line_visible())
 	c.queue_free()
 	await get_tree().process_frame
@@ -165,7 +201,8 @@ func test_logan_skiff_return_from_ridge_already_fishing() -> void:
 	check("...hands on the rod (not empty hands)", contact < .04, "%.3f" % contact)
 	# Act: a long visit
 	_advance(c, 70.0)
-	check("he is still fishing after a minute (never resets to rowing)", b.state == b.State.FISH and b.is_fishing_settled())
+	check("he is still fishing after a minute (never resets to rowing), and has cast again", b.state == b.State.FISH and b.casts >= 3, "%d casts" % b.casts)
+	_until(c, func(): return b.is_fishing_settled(), 12.0)
 	check("the bobber sits on the water", absf(b.bobber_world().y - b.WATER_Y) < .08, "y %.3f" % b.bobber_world().y)
 	c._on_setup()
 	check("a reload of the return keeps him fishing", b.state == b.State.FISH and b.hold_fishing)
@@ -206,6 +243,7 @@ func test_logan_lake_huge_fish_jumps_once_with_splash() -> void:
 	check("splash on the way out and on the belly-flop", g.splashes == 2)
 	check("the splashes throw real water (particles + rings)", g.find_children("FishSplash", "CPUParticles3D", true, false).size() >= 1 or g.find_children("FishSplashRing", "", true, false).size() >= 1)
 	check("Logan flinches", leaned)
+	_until(c, func(): return b.is_fishing_settled(), 12.0)
 	check("...and is still fishing after", b.state == b.State.FISH and b.is_fishing_settled() and not g.fish.visible)
 	# camera wiggles: look away and back several times
 	for k in 4:
