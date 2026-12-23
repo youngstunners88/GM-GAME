@@ -1,0 +1,93 @@
+{
+ "goal": "From Dude's yard he mounts up and rides; Hammer's men rush and shoot, riders gallop on their saddles",
+ "shipped": "b444cbac",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "face": "c._stable_yard.dude_position()+Vector3(0,1.2,0)"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "c.can_mount_departure() or c._beat==c.Beat.GEARED",
+   "max": 40
+  },
+  {
+   "walk": "cls('GoldTownChamber').DEPART_HORSE",
+   "within": 1.6,
+   "max": 20
+  },
+  {
+   "face": "cls('GoldTownChamber').DEPART_HORSE+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "horse"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "s._chain_id=='lake_trail'",
+   "max": 15
+  },
+  {
+   "expect": "he mounts and the ride begins",
+   "is": "s._chain_id=='lake_trail'"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "walk": "c._route_pts[8]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[20]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[35]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[50]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "shot": "road"
+  },
+  {
+   "log": "c.get_route_distance()"
+  },
+  {
+   "ride": 22,
+   "film": "ride",
+   "every": 1.5
+  },
+  {
+   "log": "c.get_route_distance()"
+  },
+  {
+   "log": "c.get_health()"
+  },
+  {
+   "log": "c.get_bandits_down()"
+  },
+  {
+   "expect": "he rode up the trail",
+   "is": "c.get_route_distance()>90"
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+[
+ {
+  "master": "d14c9a0bda583446e5e7e6065e947e60ef04e5f3",
+  "run": 51197563086,
+  "live": "2026-12-23T00:45:25Z",
+  "played": "2026-12-23 02:09 UTC",
+  "verdicts": {
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell, with the line on screen."
+   ],
+   "town_cow": [
+    "unclear",
+    "Wildflowers, the shot and the 7 BTC fine seen. Her stepping round as she turns was not caught."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought for 0.25 ETH, three darts, 30 on the slate."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, arm bent."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Turns to the wall and opens his hands; palms and hat hold together."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "The coin flies up and lands on the bar, the glass is served. In the air the coin reads as a thin grey sliver."
+   ],
+   "town_stockpile": [
+    "unclear",
+    "Bright depot, sign, gold, men working and moving. Their grip on the tools was not seen close up."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay drinks, then the grey, muzzle in the water."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, shades, white beard. Filmed close, standing."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts from Dude's yard, rides 238 m, men run at him and shoot. Riders seen in trail_riders."
+   ],
+   "trail_riders": [
+    "unclear",
+    "Riders sit their horses and shoot. Of the herd only its dust was seen; trees hid it."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "woods_building": [
+    "pass",
+    "Walked right round; both walls carry their lines."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell, and restarted at the elevator."
+   ],
+   "woods_wolves": [
+    "pass",
+    "Three wolves came, bit, and ended the attempt."
+   ],
+   "river_ridge": [
+    "unclear",
+    "The run launches, men fight on the ridge, gate 2 reached. Haul and rope never happened while the scripted player was shooting."
+   ],
+   "river_bears": [
+    "unclear",
+    "Bears are there, but too far off to see and shot before they could haul."
+   ],
+   "auction_road": [
+    "pass",
+    "Papers shown, let through, lamps and mountains seen. Kerb stones are faint at dusk."
+   ]
+  }
+ }
+]

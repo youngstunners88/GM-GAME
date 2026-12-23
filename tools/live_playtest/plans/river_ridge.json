@@ -1,0 +1,36 @@
+{
+ "goal": "The Shipment run: bears come out of the wood, haul it, the rope brings it back",
+ "shipped": "0f6a5a10",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "shot": "arrive"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "stop": "c.is_launched()"
+  },
+  {
+   "expect": "the run launches",
+   "is": "c.is_launched()"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "film": "fight",
+   "every": 3
+  },
+  {
+   "log": "c.get_bears().size()"
+  },
+  {
+   "log": "c.get_health()"
+  },
+  {
+   "log": "c.get_gate()"
+  }
+ ]
+}

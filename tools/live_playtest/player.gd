@@ -1,14 +1,15 @@
 extends Node
 ## Plays one plan in the shipped game: {"room": id, "handoff": {}, "steps": [...]}. Input goes in as key and mouse events, the way a
 ## player's does. A step that places him somewhere is logged as PLACED, so a report never calls it walked.
-## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] | face [x,z] or [x,y,z] | click | aim s | place [x,z] |
-##        shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
+## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | aim s | place [x,z] |
+##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
 
 const TICK := 1.0 / 30.0
 var args: Dictionary = {}
 var s: Node
 var passed := 0
 var failed := 0
+var draw_all := false
 var t := 0.0
 
 
@@ -29,6 +30,8 @@ func _ready() -> void:
 	s._resume_handoff = {}
 	for i in 10: await get_tree().process_frame
 	print("[LIVE] room %s beat %s at %s" % [plan.room, _beat(), _pos()])
+	draw_all = bool(plan.get("draw_all", false))
+	RenderingServer.render_loop_enabled = draw_all   # only the photographed frames are drawn; the game itself runs every frame
 	for step: Dictionary in plan.steps:
 		await _do(step)
 	print("LIVE_PLAY: %d passed, %d failed, %.0f s of game time" % [passed, failed, t])
@@ -62,6 +65,18 @@ func _eval(text: String) -> Variant:
 		print("[LIVE] EXPRESSION FAILED ", text, " ", e.get_error_text())
 		return null
 	return v
+
+
+## A class of the shipped game by name, for its constants and static functions.
+func cls(name_: String) -> Variant:
+	for c in ProjectSettings.get_global_class_list():
+		if c["class"] == name_: return load(c.path)
+	return null
+
+
+## A place inside a town building, in the room's frame.
+func town(piece: String, x: float, z: float, y: float = 0.0) -> Vector3:
+	return cls("Ep2GoldTown").local_to_world(piece, Vector3(x, y, z))
 
 
 func _key(name_: String, down: bool) -> void:
@@ -125,7 +140,7 @@ func _do(step: Dictionary) -> void:
 		var from: Vector3 = _pos()
 		_key("W", true)
 		if step.get("run", false): _key("Shift", true)
-		while t < end and Vector2(to.x - _pos().x, to.z - _pos().z).length() > stop:
+		while t < end and not (step.has("stop") and _eval(step.stop) == true) and Vector2(to.x - _pos().x, to.z - _pos().z).length() > stop:
 			await _turn(Vector3(to.x, 0, to.z), false)
 			await _tick()
 		_key("W", false)
@@ -152,6 +167,21 @@ func _do(step: Dictionary) -> void:
 		if "_prev_player" in _c(): _c()._prev_player = _c()._player_pos
 		print("[LIVE] PLACED at ", _c()._player_pos)
 		for i in 10: await _tick()
+	elif step.has("beat"):
+		_c()._advance_to(int(_c().Beat[step.beat]))
+		print("[LIVE] SKIPPED to beat ", step.beat)
+		for i in 5: await _tick()
+	elif step.has("bot"):
+		await _bot(step)
+	elif step.has("ride"):
+		var until: float = t + float(step.ride)
+		var n: int = 0
+		_key("W", true)
+		while t < until:
+			await _shot("%s_%02d" % [step.film, n])
+			n += 1
+			for k in int(float(step.get("every", 1.5)) / TICK): await _tick()
+		_key("W", false)
 	elif step.has("shot"):
 		await _shot(step.shot)
 	elif step.has("film"):
@@ -159,7 +189,7 @@ func _do(step: Dictionary) -> void:
 			await _shot("%s_%02d" % [step.film, i])
 			for k in int(step.get("every", 6)): await _tick()
 	elif step.has("expect"):
-		var ok: bool = bool(_eval(step.is))
+		var ok: bool = _eval(step.is) == true
 		if ok: passed += 1
 		else: failed += 1
 		print("[LIVE] [%s] %s  (beat %s, at %s)" % ["PASS" if ok else "FAIL", step.expect, _beat(), _pos()])
@@ -167,7 +197,26 @@ func _do(step: Dictionary) -> void:
 		print("[LIVE] %s = %s" % [step.log, _eval(step.log)])
 
 
+## A scripted player's hands from the repo (`step(room, delta)`), until its time or its stop condition.
+func _bot(step: Dictionary) -> void:
+	var bot: RefCounted = (load("%s/%s" % [args.repo, step.bot]) as GDScript).new()
+	var room: Node = _c()
+	var end: float = t + float(step.get("max", 60))
+	var next: float = t
+	var n: int = 0
+	while t < end and _c() == room and not (step.has("stop") and _eval(step.stop)):
+		bot.step(room, TICK)
+		if step.has("film") and t >= next:
+			await _shot("%s_%02d" % [step.film, n])
+			n += 1
+			next = t + float(step.get("every", 8))
+		await _tick()
+	if _c() == room: room.set_move_input(Vector2.ZERO)
+
+
 func _shot(name_: String) -> void:
-	await RenderingServer.frame_post_draw
+	RenderingServer.render_loop_enabled = true
+	for i in 2: await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name_], 0.88)
+	RenderingServer.render_loop_enabled = draw_all
 	print("[LIVE] shot ", name_, " beat ", _beat(), " at ", _pos())
