@@ -112,6 +112,11 @@ var _hud: Ep2FpsHud = null
 var _look_goal_on: bool = false               # a scripted beat turns his view toward `_look_goal` (he keeps the rifle in his hands)
 var _look_goal: Vector3 = Vector3.ZERO
 var _look_goal_rate: float = 2.4
+var _look_goal_t: float = 0.0
+var _look_goal_input: float = 0.0
+const GLANCE_S := 1.4                             # with the controls free, a scripted glance lets go after this at the latest
+const GLANCE_ARRIVED := 0.052                     # ... or once the view is this close to the goal (3 degrees)
+const GLANCE_YIELD_PX := 2.0                      # ... or once this much look input has come in since it began
 var _scope_k: float = 0.0                     # 0..1 blend toward `_scope_fov` (the woods' spyglass)
 var _scope_fov: float = 16.0
 var _fps_view_on: bool = false                # whether the eye camera (not a director shot) is showing right now
@@ -658,6 +663,7 @@ func walk_stop() -> void:
 func look(relative: Vector2) -> void:
 	if not has_player_control():
 		return
+	_yield_glance(relative)
 	var ads: float = _vm.gun.ads if _vm != null else 0.0
 	var k: float = LOOK_SENSITIVITY * lerpf(1.0, ADS_LOOK_SCALE, ads) * lerpf(1.0, 0.22, _scope_k) * Ep2ArmoryState.aimed_look_scale(armory, ads, FPS_ADS_FOV)
 	_look_yaw -= relative.x * k
@@ -927,17 +933,32 @@ func _update_camera(delta: float) -> void:
 	_follow_camera(delta)
 
 
-## SCRIPTED BEATS STAY IN FIRST PERSON: instead of cutting away to a cinema camera (the rifle would vanish), the eye is
-## turned toward the action - Inferno at the hidden lever, the leaves coming off the quad - while the controls are held.
-## Call `release_look()` when the beat ends. Only use it while `_show_blocks_control` is on (the mouse would fight it).
+## Turn the player's eye toward `p` (first person, the rifle stays in view). While a show blocks the controls it holds until
+## `release_look()`; while he has the controls it is a glance that his own look input, arrival or GLANCE_S ends.
 func look_toward(p: Vector3, rate: float = 2.4) -> void:
 	_look_goal_on = true
+	_look_goal_t = 0.0
+	_look_goal_input = 0.0
 	_look_goal = p
 	_look_goal_rate = rate
 
 
 func release_look() -> void:
 	_look_goal_on = false
+
+
+## True while a scripted look goal is turning the eye (the gates read it).
+func look_goal_on() -> bool:
+	return _look_goal_on
+
+
+## The player's own look input takes the view back from a glance. Rooms that override `look()` without calling the base call this.
+func _yield_glance(relative: Vector2) -> void:
+	if not _look_goal_on:
+		return
+	_look_goal_input += relative.length()
+	if _look_goal_input >= GLANCE_YIELD_PX:
+		release_look()
 
 
 func _apply_look_goal(delta: float) -> void:
@@ -949,7 +970,13 @@ func _apply_look_goal(delta: float) -> void:
 		return
 	var k: float = 1.0 - exp(-_look_goal_rate * delta)
 	_look_yaw = lerp_angle(_look_yaw, atan2(d.x, d.z), k)
-	_look_pitch = lerpf(_look_pitch, clampf(atan2(d.y, Vector2(d.x, d.z).length()), FPS_PITCH_MIN, FPS_PITCH_MAX), k)
+	var pitch: float = clampf(atan2(d.y, Vector2(d.x, d.z).length()), FPS_PITCH_MIN, FPS_PITCH_MAX)
+	_look_pitch = lerpf(_look_pitch, pitch, k)
+	if has_player_control():
+		_look_goal_t += delta
+		var off: float = maxf(absf(angle_difference(_look_yaw, atan2(d.x, d.z))), absf(pitch - _look_pitch))
+		if _look_goal_t >= GLANCE_S or off <= GLANCE_ARRIVED:
+			release_look()
 
 
 ## FIRST PERSON: the camera IS Lil Blunt's eye (mouse look, the kick lifts the view, a little walk bob), fov 78, ADS ~1.3x.
