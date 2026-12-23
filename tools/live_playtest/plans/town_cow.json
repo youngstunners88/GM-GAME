@@ -1,0 +1,69 @@
+{
+ "goal": "The meadow is wildflowers, the cow steps to turn, shooting her costs 7 BTC",
+ "shipped": "e27a4a54",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    -10,
+    1308
+   ]
+  },
+  {
+   "face": [
+    -20,
+    1.0,
+    1297
+   ]
+  },
+  {
+   "shot": "meadow"
+  },
+  {
+   "walk": [
+    -13.5,
+    1302
+   ],
+   "max": 10
+  },
+  {
+   "face": "cls('Ep2UfoAbduction').FRIEND_AT+Vector3(0,1.0,0)"
+  },
+  {
+   "film": "cow",
+   "frames": 3,
+   "every": 30
+  },
+  {
+   "face": "c._ufo.friend.global_position+Vector3(0,1.0,0)"
+  },
+  {
+   "log": "gm.purse_balance('btc')"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "shot": "fined"
+  },
+  {
+   "expect": "one shot at the cow is a hit",
+   "is": "c.get_town_law().cow_hits==1"
+  },
+  {
+   "expect": "the fine is 7 BTC",
+   "is": "c.get_town_law().last_fine==7"
+  },
+  {
+   "expect": "she lives and he is not arrested",
+   "is": "c.get_town_law().law_state=='idle'"
+  }
+ ]
+}

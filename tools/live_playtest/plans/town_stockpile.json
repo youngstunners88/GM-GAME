@@ -1,0 +1,70 @@
+{
+ "goal": "The Stockpile is a bright working depot with five miners doing one job, their hands on their tools",
+ "shipped": "e27a4a54",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    12,
+    1458
+   ]
+  },
+  {
+   "walk": [
+    17.5,
+    1458
+   ],
+   "max": 10
+  },
+  {
+   "face": [
+    28,
+    1.2,
+    1458
+   ]
+  },
+  {
+   "shot": "depot"
+  },
+  {
+   "place": [
+    23.0,
+    1449.6
+   ]
+  },
+  {
+   "face": [
+    26.6,
+    1.0,
+    1452.6
+   ]
+  },
+  {
+   "film": "breaking",
+   "frames": 12,
+   "every": 30
+  },
+  {
+   "place": [
+    25.2,
+    1458.4
+   ]
+  },
+  {
+   "face": [
+    26.8,
+    1.0,
+    1461.0
+   ]
+  },
+  {
+   "film": "scale",
+   "frames": 4,
+   "every": 30
+  }
+ ]
+}
