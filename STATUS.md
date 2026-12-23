@@ -6,6 +6,7 @@
   - **If he wins:** Lil Blunt goes down in the dust and watches him double up laughing, roar at the sky, then jig on both legs with the Bitcoin held high. 5.5 seconds the first time, about 4 after that, then the Sheriff restarts the draw as before. No Bitcoin is taken from the purse.
   - **Known:** the laugh is built from recordings already in the game, not a new take in his own voice. His face does not move.
   - **Gates:** new `EP2_STRANGER_COMEDY` in CI; gold town, spatial fit, town law, town audio, blood and solid bodies pass.
+- 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
