@@ -15,6 +15,13 @@
   - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
   - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
   - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
+- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (pushed / deploying; the founder approved it 2026-12-23, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
+  - **Walk:** Utah walks at 1.3 m/s (was 0.86), heel first, on nearly straight legs. His and Rich's knees no longer bend backwards in any clip. Rich's glass-case scene is rebuilt on the repaired legs.
+  - **Utah's hands:** yesterday's new face had broken them (fingers drawn as shards, live in the game now). Whole again on this branch, with the new face kept.
+  - **Upstairs:** a 1.6 m stair with a sign facing the door; the chain is gone. Each of the eight weapons Rich sells has its own lit bay with name and price from the shop list. Looking is free, buying stays at Rich's counter.
+  - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
+  - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
+  - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
