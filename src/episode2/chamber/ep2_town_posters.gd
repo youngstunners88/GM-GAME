@@ -57,3 +57,10 @@ static func build(root: Node3D, props: Array) -> int:
 		return 0
 	var builder: RefCounted = load(path).new()
 	return builder.build(root, props)
+
+
+static func build_sliced(root: Node3D) -> void:
+	var path: String = DIR + "town_posters_builder.gd"
+	if Ep2Extras.has(path):
+		var builder: RefCounted = load(path).new()
+		await builder.build_sliced(root)

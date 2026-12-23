@@ -8,14 +8,20 @@ const MARGIN := 7.0          # m of room round the start-goal box to go the long
 
 ## True when a body of `radius` can walk the straight line a -> b. A circle or wall already holding an end point is not counted.
 static func clear(a: Vector2, b: Vector2, circles: Array, walls: Array, radius: float) -> bool:
+	var line := Rect2(a, Vector2.ZERO).expand(b)
+	var reach: Rect2 = line.grow(radius)
 	for c in circles:
 		var p: Vector2 = c[0]
 		var r: float = float(c[1]) - 0.02
+		if r <= 0.0 or not line.grow(r).has_point(p):
+			continue
 		if a.distance_to(p) < r or b.distance_to(p) < r:
 			continue
 		if Geometry2D.get_closest_point_to_segment(p, a, b).distance_to(p) < r:
 			return false
 	for w in walls:
+		if not reach.intersects(Rect2(w[0], Vector2.ZERO).expand(w[1]), true):
+			continue
 		if Geometry2D.segment_intersects_segment(a, b, w[0], w[1]) != null:
 			return false
 		var near: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, w[0], w[1])
@@ -28,6 +34,10 @@ static func clear(a: Vector2, b: Vector2, circles: Array, walls: Array, radius: 
 static func find(a: Vector2, b: Vector2, circles: Array, walls: Array, radius: float) -> Array[Vector2]:
 	var result: Array[Vector2] = []
 	var box := Rect2(a, Vector2.ZERO).expand(b).grow(MARGIN)
+	# Every step of the way lies in this box: what cannot reach into it is left out.
+	circles = circles.filter(func(c: Array) -> bool: return box.grow(float(c[1]) + CELL).has_point(c[0]))
+	var reach: Rect2 = box.grow(radius + CELL)
+	walls = walls.filter(func(w: Array) -> bool: return reach.intersects(Rect2(w[0], Vector2.ZERO).expand(w[1]), true))
 	var size := Vector2i(ceili(box.size.x / CELL) + 1, ceili(box.size.y / CELL) + 1)
 	var grid := AStarGrid2D.new()
 	grid.region = Rect2i(Vector2i.ZERO, size)
