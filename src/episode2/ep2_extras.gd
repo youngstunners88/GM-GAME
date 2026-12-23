@@ -80,6 +80,11 @@ static var _state: String = ""            # "" never started, "loading", "ready"
 
 
 ## True when `path` can be loaded now (on disk in the editor/desktop, or after the web pack mounted).
+## The auction doorman: the streamed checker, or a townsman (a file name in the town's people folder) without the pack.
+static func doorman_model() -> String:
+	return CHECKER_B if ResourceLoader.exists(CHECKER_B) else "townsman_rancher"
+
+
 static func has(path: String) -> bool:
 	return ResourceLoader.exists(path)
 

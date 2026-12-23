@@ -34,9 +34,22 @@ void fragment(){
  earthy*=mix(.66,.90,noise(p*.041));
  vec3 grass=floor_col*vec3(.46,.92,.30);
  float growth=(1.0-path)*(1.0-wet)*(.80+.20*noise(p*.11+vec2(3.,7.)));
- ALBEDO=mix(earthy,grass,growth)*mix(1.0,0.55,wet);
+ vec3 ground=mix(earthy,grass,growth);
+ float h=world_pos.y;
+ float big=noise(p*.045),fine=noise(p*.31);
+ float up=smoothstep(4.0,11.0,h+(big-.5)*4.0);
+ float crag=up*smoothstep(9.0,20.0,h+(big-.5)*8.0)*smoothstep(.045,.12,slope+(fine-.5)*.07+(big-.5)*.05+smoothstep(18.0,40.0,h)*.05);
+ float bed=.5+.5*sin(h*.62+big*7.0+noise(p*.016)*9.0+fine*1.6);
+ vec3 rock=mix(vec3(.36,.30,.245),vec3(.62,.54,.43),smoothstep(.25,.75,bed));
+ rock*=mix(.36,1.0,smoothstep(.22,.55,noise(vec2((p.x+p.y)*.23,h*.10+big*2.0))))*(.78+.4*fine);
+ rock=mix(rock,rock*stone*2.2,.35);
+ float scrub=smoothstep(.52,.66,noise(p*.21+7.0))*(1.0-smoothstep(30.0,46.0,h));
+ vec3 slope_green=mix(floor_col*vec3(.48,.80,.30),floor_col*vec3(.17,.33,.12),scrub);
+ ground=mix(ground,slope_green*(.8+.4*big),up);
+ ground=mix(ground,rock,crag);
+ ALBEDO=ground*mix(1.0,0.55,wet);
  SPECULAR=0.06;
  ROUGHNESS=mix(0.94,0.65,wet);
- NORMAL_MAP=texture(gravel_normal,p*0.35).rgb;
- NORMAL_MAP_DEPTH=mix(.05,.38,path);
+ NORMAL_MAP=mix(texture(gravel_normal,p*0.35).rgb,texture(gravel_normal,p*.028).rgb,up);
+ NORMAL_MAP_DEPTH=mix(mix(.05,.38,path),.35+.75*crag,up);
 }

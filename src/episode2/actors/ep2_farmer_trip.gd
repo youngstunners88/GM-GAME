@@ -28,9 +28,11 @@ func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 		woods._cart_external=true
 		cart.reparent(town._visuals,false)
 	else:
-		cart=Ep2RoadCart.new()
-		town._visuals.add_child(cart)
-		cart.build(WoodsQuadChamber.CART_MODEL,WoodsQuadChamber.CART_SCALE)
+		cart=town.take_entry_cart()
+		if cart==null:
+			cart=Ep2RoadCart.new()
+			town._visuals.add_child(cart)
+			cart.build(WoodsQuadChamber.CART_MODEL,WoodsQuadChamber.CART_SCALE)
 		var road: PackedVector3Array=Ep2LakeRoad.smooth(WoodsQuadChamber.RIDE_TRAIL,1.5)
 		var start: Array=_sample(road,_lengths(road),WoodsQuadChamber.CART_S0)
 		cart.position=start[0]+Vector3(-cos(start[1]),0,sin(start[1]))*WoodsQuadChamber.CART_LATERAL

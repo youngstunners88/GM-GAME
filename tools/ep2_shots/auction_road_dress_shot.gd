@@ -3,12 +3,12 @@ extends Node
 ## the papers shown at the wagon, the road's dressing and the left-hand skyline. One PNG per shot.
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" .godot-cache/Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility \
-##       --path . res://tools/ep2_shots/auction_road_dress_shot.tscn -- out=.farm/road_dress [only=claim|road|door] [noranges]
+##       --path . res://tools/ep2_shots/auction_road_dress_shot.tscn -- out=.farm/road_dress [only=claim|road|skyline|door] [at=220:110,110:-62]
 ## NOTE: needs a real renderer (xvfb + gl_compatibility); --headless renders nothing.
 
 var _out := ".farm/road_dress"
 var _only := ""
-var _ranges := true          # noranges: the same views with LeftRange and RightRange hidden
+var _at: Array = [[5.0, 0.0], [5.0, 62.0], [5.0, -62.0], [110.0, 85.0], [110.0, -62.0], [220.0, 110.0], [220.0, 0.0], [290.0, 0.0], [318.0, 22.0]]   # skyline views: [road s, yaw off the road]
 var road: AuctionRoadChamber
 
 
@@ -41,8 +41,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): _out = a.substr(4)
 		elif a.begins_with("only="): _only = a.substr(5)
-		elif a == "noranges": _ranges = false
+		elif a.begins_with("at="):
+			_at = []
+			for v in a.substr(3).split(","): _at.append([float(v.get_slice(":", 0)), float(v.get_slice(":", 1))])
 	DirAccess.make_dir_recursive_absolute(_out)
+	get_viewport().disable_3d = true                  # nothing is drawn while the rooms build: a software renderer spends seconds a frame
 	road = load("res://src/episode2/chamber/auction_road.tscn").instantiate() as AuctionRoadChamber
 	add_child(road)
 	road.setup(0, [], 0)
@@ -83,9 +86,7 @@ func _ready() -> void:
 	# let the room finish its build slices and stream its people in
 	await _wait(6.0)
 	road.set("walk_speed", 0.0)
-	for row in AuctionRoadChamber.RANGES:
-		for n in get_tree().root.find_children(str(row["name"]) + "*", "MeshInstance3D", true, false):
-			(n as MeshInstance3D).visible = _ranges
+	get_viewport().disable_3d = false
 	if _only == "" or _only == "road":
 		for row in [[20.0, 0.0, 0.0, "road_020"], [60.0, 0.0, 0.0, "road_060"], [60.0, 0.0, 70.0, "road_060_left"], [60.0, 0.0, -70.0, "road_060_right"],
 				[200.0, 0.0, 0.0, "road_200"], [200.0, 0.0, 70.0, "road_200_left"], [200.0, 0.0, -70.0, "road_200_right"], [120.0, 0.0, 35.0, "road_120_halfleft"], [290.0, 0.0, 0.0, "road_290"],
@@ -93,6 +94,12 @@ func _ready() -> void:
 			_place(row[0], row[1], row[2])
 			await _wait(0.6)
 			await _shot(row[3])
+	# the mountains that stand beside the road and the grounds' oaks, from the saddle: ahead, left (the lake's hills), right (the town's mesas)
+	if _only == "skyline":
+		for row in _at:
+			_place(row[0], 0.0, row[1], 0.06)
+			await _wait(0.4)
+			await _shot("sky_%03d_%+04d" % [int(row[0]), int(row[1])])
 	if _only == "" or _only == "claim":
 		_place(AuctionRoadChamber.CLAIM_S - 22.0, 0.0, 0.0)
 		await _wait(1.0)

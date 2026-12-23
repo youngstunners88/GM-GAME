@@ -112,6 +112,25 @@ const COWBOY_DUEL_MODEL := "res://src/episode2/assets/town/cowboy_duel.glb"
 const OPP_GRIP_T := 0.1                                    # s into Draw: his hand closes on the holstered gun; from then it carries it
 const BARTENDER_MODEL := "res://src/episode2/assets/town/bartender.glb"  # the barman: a human too - the town has no bears
 const COWBOY_HEIGHT := 1.84
+## His comedy (clips and times from tools/ep2_motion/rig_duel_cowboy.py): the strut to his mark, the neck stretch before the first bell,
+## and the gloat when he wins - doubled up laughing, then a jig with the Bitcoin held high.
+const OPP_STRUT_SPEED := 1.5
+const OPP_STRETCH_S := 3.6
+const OPP_CRACK_S := 1.95
+const OPP_COIN_S := 2.95                                   # s into Gloat: the Bitcoin comes out of his waistcoat
+const OPP_COIN_SIZE := 0.13
+const OPP_COIN_AT := Vector3(0.0, 0.066, 0.0)              # in his left hand bone's frame (model units): held in the fingers
+const GLOAT_S := 5.5                                       # what Lil Blunt sees of it before the screen fades
+const GLOAT_AGAIN_FROM := 1.65                             # a later loss starts here: the roar, then the Bitcoin
+const OPP_CLOSE_FOV := 15.0                                # the look at him across the street while he stretches or gloats
+const FALLEN_EYE := 0.6                                    # Lil Blunt's eye, knocked down in the dust
+const OPP_CRACK := ["res://src/assets/sounds/ep2_film_trestle_snap.mp3", 1.7, -8.0]
+const OPP_LAUGHS := [                                      # [s into Gloat, recording, pitch, dB]
+	[0.30, "res://src/episode2/extras/audio/town/man_laugh_a.ogg", 1.04, 2.0],
+	[1.65, "res://src/episode2/extras/audio/town/man_laugh_b.ogg", 1.12, 2.0],
+	[3.40, "res://src/episode2/extras/audio/town/celebration/cel_yeehaw_m_1.ogg", 1.0, 0.0],
+	[4.35, "res://src/episode2/extras/audio/town/man_laugh_a.ogg", 1.14, 2.0],
+]
 const COWBOY_HAND_DRAW := Vector3(-0.122, 0.734, 0.315)
 const OPP_GUN_GRIP := Vector3(0.0, -0.095, -0.012)
 const OPP_DRAW_S := 0.3                                    # the Draw clip: hover -> grip (OPP_GRIP_T) -> clear -> aimed
@@ -211,6 +230,13 @@ var _darts_fov: float = 40.0
 var _barman: Ep2BarmanArms = null                     # B7: the bartender's wipe / lean / pour / slide
 var _opp_hand: BoneAttachment3D = null                # B7: the stranger's gun hand (RightHand); the Borchardt rides it from the grip on
 var _opp_hold: Transform3D = Transform3D()
+var _opp_thigh: int = -1                              # the bone his holster hangs on: the holstered Borchardt rides it
+var _opp_thigh_hold: Transform3D = Transform3D()
+var _stretch_left: float = 0.0                        # seconds of the neck stretch still to go; the bell waits for it
+var _stretched: bool = false                          # once: a redone round goes straight to the wait for the bell
+var _gloat_t: float = -1.0                            # seconds into Gloat; below 0 when he is not gloating
+var _won_coin: Node3D = null                          # the Bitcoin he holds up
+var _opp_voice: AudioStreamPlayer3D = null
 var _retaliation_entry: Dictionary = {}
 var _glass: Node3D = null
 var _coin: Node3D = null
@@ -358,7 +384,47 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _step_desert, _step_people_core, _step_people_armory, _step_people_space,
-		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _step_ufo_cow]
+		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
+		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
+
+var _opening_song: AudioStream = null
+
+## A browser decodes a whole recording the first time it is played: the song and the loops he arrives to are decoded here, one a step.
+func _decode_opening_sound(i: int) -> void:
+	if not OS.has_feature("web"):
+		return
+	if i == 0 and ResourceLoader.exists(WoodsQuadChamber.TOWN_MUSIC):
+		_opening_song = load(WoodsQuadChamber.TOWN_MUSIC)
+	var sounds: Array = [_opening_song] + _town_audio.opening_loops()
+	var sound: AudioStream = sounds[i] if i < sounds.size() else null
+	if sound != null and not AudioServer.is_stream_registered_as_sample(sound):
+		AudioServer.register_stream_as_sample(sound)
+
+## Set when he starts in the town, with no ride in to bring the farmer's cart: it is built and warmed with the room.
+var wants_entry_cart: bool = false
+var _entry_cart: Ep2RoadCart = null
+
+func _step_entry_cart() -> void:
+	if not wants_entry_cart:
+		return
+	_entry_cart = Ep2RoadCart.new()
+	_visuals.add_child(_entry_cart)
+	await _entry_cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+
+## Hands that cart to the farmer's trip; null when the room built none.
+func take_entry_cart() -> Ep2RoadCart:
+	var cart: Ep2RoadCart = _entry_cart
+	_entry_cart = null
+	return cart
+
+func _first_person_steps() -> Array:
+	return super._first_person_steps() + [_light_viewmodel]
+
+## The held gun takes no world shadows and has its own light in the open.
+func _light_viewmodel() -> void:
+	if _vm != null:
+		_vm.set_world_shadows(false)
+		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
@@ -424,7 +490,11 @@ func _speak(id: String) -> void:
 
 func _warm_views() -> Array:
 	var eye: Vector3 = Ep2GoldTown.DROP_POINT + Vector3(-2.0, 1.55, 0.0)
-	return [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
+	var first: Array = []
+	if handoff.has("playtest"):
+		first = [{"eye": Ep2StableYard.DUDE_PATH[0] + PLAYTEST_AT_DUDE + Vector3(0.0, eye_height, 0.0),
+			"yaw": atan2(-PLAYTEST_AT_DUDE.x, -PLAYTEST_AT_DUDE.z), "pitch": -0.03}]
+	return first + [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
 		{"eye": eye, "yaw": PI, "pitch": -0.03}, {"eye": Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.6, 1.55, -2.0)), "yaw": -PI * 0.5, "pitch": 0.0},
 		{"eye": Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.0, 1.55, -3.0)), "yaw": PI * 0.5, "pitch": 0.0}]
 
@@ -457,7 +527,9 @@ func _step_town() -> void:
 	_darts.landed.connect(_on_dart_landed)
 	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
-		_hotel.start_people()                          # made one a frame by _tick_hotel
+		_hotel.start_people()
+		while _hotel.spawn_pending():
+			if Ep2Slice.due(): await Ep2Slice.next()
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])
@@ -509,8 +581,11 @@ func _step_people_core() -> void:
 	_opp.name = "Stranger"
 	_visuals.add_child(_opp)
 	_opp.ground_fn = Ep2GoldTown.ground_y
-	_opp.looping_clips = ["Idle", "Walk", "Hover"]
-	_opp.walk_clip = "Walk"
+	_opp.looping_clips = ["Idle", "Strut", "Hover"]
+	_opp.walk_clip = "Strut"
+	_opp.walk_clip_speed = OPP_STRUT_SPEED
+	_opp.procedural_bob = false
+	_opp.floor_true_clips = ["strut", "neckstretch", "gloat"]
 	_opp.clip_blend = 0.12
 	_opp.setup(COWBOY_DUEL_MODEL if ResourceLoader.exists(COWBOY_DUEL_MODEL) else COWBOY_MODEL, COWBOY_HEIGHT, Color(0.2, 0.17, 0.15), false)
 	_dress_duel_cowboy()
@@ -1017,6 +1092,19 @@ func _on_gatling_round() -> void:
 func _on_gatling_trace(origin: Vector3, direction: Vector3, hit: Dictionary) -> void:
 	if _law != null:
 		_law.gatling_round(origin, direction, hit)
+	if _mounted and not hit.has("index"):
+		shoot_train(origin, direction.normalized())
+
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	if _law == null:
+		return false
+	var first: Dictionary = _law.trace(eye, dir)
+	return first.has("protected") or (str(first.get("kind", "miss")) != "miss" and float(first.get("t", INF)) < t)
+
+## The Sheriff calls the train's fine with his recorded purse line; the banner carries the sum and what is left or owed.
+func _train_fined() -> void:
+	super()
+	_speak(Ep2TownVoiceBank.id_for("sheriff", Ep2TownLaw.FINE_LINE))
 
 func _set_eye_view(on: bool) -> void:
 	super(on)
@@ -1490,9 +1578,6 @@ func _on_setup() -> void:
 	_rng.seed = 1886
 	if _hud:
 		_hud.show_health = false
-	if _vm != null:
-		_vm.set_world_shadows(false)
-		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 	if _town_audio != null: _town_audio.start()
 	var town_life: Ep2TownLife = _visuals.find_child("TownLife", true, false) as Ep2TownLife
 	if town_life != null:
@@ -1561,7 +1646,7 @@ func _on_beat_entered(b: int) -> void:
 			if _hud:
 				_hud.objective = "Step out into the street and face him."
 			var sd: Vector3 = Ep2GoldTown.door_world("Bldg_Saloon", 1.5)
-			_opp.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -1.0), sd, Vector3(3.0, 0.0, 1426.0), OPP_MARK], 1.5)
+			_opp.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -1.0), sd, Vector3(3.0, 0.0, 1426.0), OPP_MARK], OPP_STRUT_SPEED)
 			_sheriff.walk_path([sd + Vector3(0.0, 0.0, 1.0), WITNESS_MARK], 1.4)
 		Beat.DRAW:
 			if _hud:
@@ -3140,6 +3225,7 @@ func _tick_people(delta: float) -> void:
 	_minister.step(delta)
 	_opp.step(delta)
 	_tick_opp_draw(delta)
+	_tick_opp_close_look(delta)
 	if not _opp_gun_real and _revolver != null and Ep2Extras.state() == "ready":
 		_arm_stranger()
 	_bartender.step(delta)
@@ -3161,6 +3247,9 @@ func _start_round() -> void:
 	_opp.dead = false
 	_opp.rotation = Vector3(0.0, _opp.rotation.y, 0.0)
 	_holster_revolver()
+	_end_gloat()
+	if not _stretched:
+		_begin_stretch()
 	_sheriff.position = WITNESS_MARK
 	look_toward(OPP_MARK + Vector3(0.0, 1.6, 0.0), 3.0)
 
@@ -3172,6 +3261,10 @@ func _tick_draw(delta: float) -> void:
 	_draw_t += delta
 	match _draw_state:
 		"wait":
+			if _stretch_left > 0.0:
+				_draw_t = 0.0
+				_tick_stretch(delta)
+				return
 			if _draw_t > 0.6:
 				release_look()
 			if _draw_t >= _draw_wait and _hold <= 0.0:
@@ -3194,12 +3287,15 @@ func _tick_draw(delta: float) -> void:
 			if _draw_t > 0.8 and not _show_active:
 				_advance_to(Beat.WON)
 		"lost":
+			_tick_gloat(delta)
+			var shown: float = _gloat_shown_s()
 			if _hud:
-				_hud.fade = clampf(_draw_t / 0.5, 0.0, 1.0) if _draw_t < 1.6 else clampf(1.0 - (_draw_t - 1.6) / 0.7, 0.0, 1.0)
-			if _draw_t > 1.6 and _draw_state == "lost" and not _show_active and _hold <= 0.0:
+				_hud.fade = clampf((_draw_t - shown) / 0.5, 0.0, 1.0)
+			if _draw_t > shown + 0.6 and not _show_active and _hold <= 0.0:
 				_restage()
 				_begin_carry_line("vo_sheriff_lose")
 				_draw_state = "relost"
+				_draw_t = 1.6
 		"relost", "foul":
 			if _hud and _draw_state == "relost":
 				_hud.fade = clampf(1.0 - (_draw_t - 1.6) / 0.7, 0.0, 1.0)
@@ -3213,6 +3309,102 @@ func _restage() -> void:
 	_player_pos = DUEL_MARK
 	_look_yaw = _yaw_to(DUEL_MARK, OPP_MARK)
 	_look_pitch = -0.02
+	eye_height = FPS_EYE_HEIGHT
+	release_look()
+	_end_gloat()
+	_holster_revolver()
+	_opp_cut_to("Hover")
+
+## He loosens up on his mark: the neck stretch once, the eye drawn in on him, and the wait for the bell starts when he is done.
+func _begin_stretch() -> void:
+	if not _opp_has("NeckStretch"):
+		return
+	_stretched = true
+	_stretch_left = OPP_STRETCH_S
+	_opp_cut_to("NeckStretch")
+
+func _tick_stretch(delta: float) -> void:
+	var was: float = OPP_STRETCH_S - _stretch_left
+	_stretch_left = maxf(0.0, _stretch_left - delta)
+	if was < OPP_CRACK_S and OPP_STRETCH_S - _stretch_left >= OPP_CRACK_S:
+		_opp_sound(OPP_CRACK[0], OPP_CRACK[1], OPP_CRACK[2])
+	if _stretch_left <= 0.0:
+		_end_stretch()
+
+func _end_stretch() -> void:
+	_stretch_left = 0.0
+	if _opp.current_clip() == "neckstretch":
+		_opp.hold_clip("Hover")
+
+func is_opp_stretching() -> bool:
+	return _stretch_left > 0.0
+
+## How long this loss shows him gloating before the fade: all of it the first time, the roar and the Bitcoin after that.
+func _gloat_shown_s() -> float:
+	return GLOAT_S if _losses <= 1 else GLOAT_S - GLOAT_AGAIN_FROM
+
+## He won: once his gun is back down from the shot he laughs himself silly, and Lil Blunt watches it from the dust.
+func _tick_gloat(delta: float) -> void:
+	eye_height = lerpf(FPS_EYE_HEIGHT, FALLEN_EYE, smoothstep(0.0, 0.5, _draw_t))
+	look_toward(_opp.position + Vector3(0.0, 1.05, 0.0), 4.0)
+	if not _opp_has("Gloat"):
+		return
+	var from: float = _gloat_t
+	if _gloat_t < 0.0:
+		if _draw_t < 0.35:
+			return
+		from = 0.0 if _losses <= 1 else GLOAT_AGAIN_FROM
+		_gloat_t = from
+		_opp.hold_clip("Gloat")
+		_opp.anim_player().seek(from, false)
+	_gloat_t += delta
+	for cue in OPP_LAUGHS:
+		if float(cue[0]) >= from and float(cue[0]) < _gloat_t:
+			_opp_sound(cue[1], cue[2], cue[3])
+	if _won_coin != null:
+		_won_coin.visible = _gloat_t >= OPP_COIN_S
+
+func _end_gloat() -> void:
+	_gloat_t = -1.0
+	if _won_coin != null:
+		_won_coin.visible = false
+
+func is_opp_gloating() -> bool:
+	return _gloat_t >= 0.0
+
+func won_coin() -> Node3D:
+	return _won_coin
+
+func _opp_has(clip: String) -> bool:
+	return _opp != null and _opp.anim_player() != null and _opp.anim_player().has_animation(clip)
+
+## His own voice and bones, heard clearly across the street.
+func _opp_sound(path: String, pitch: float, db: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	if _opp_voice == null:
+		_opp_voice = AudioStreamPlayer3D.new()
+		_opp_voice.name = "StrangerVoice"
+		_opp_voice.bus = "SFX"
+		_opp_voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		_opp_voice.position = Vector3(0.0, 1.6, 0.0)
+		_opp.add_child(_opp_voice)
+	_opp_voice.stream = load(path)
+	_opp_voice.pitch_scale = pitch
+	_opp_voice.volume_db = db
+	_opp_voice.play()
+
+## The eye drawn in on him while he stretches or gloats, and let out again in time for the bell.
+func _tick_opp_close_look(delta: float) -> void:
+	var on: bool = _beat == Beat.DRAW and ((_draw_state == "wait" and _stretch_left > 0.45) or (_draw_state == "lost" and _gloat_t >= 0.0))
+	if not on and _scope_k <= 0.0:
+		return
+	_scope_fov = OPP_CLOSE_FOV
+	_scope_k = move_toward(_scope_k, 1.0 if on else 0.0, delta / 0.45)
+	if _draw_state in ["relost", "won"]:
+		_scope_k = 0.0
+	if _hud != null:
+		_hud.show_crosshair = _scope_k <= 0.0          # never drawn over his face
 
 ## The weapon stays completely out of frame until the player draws after the bell.
 func _viewmodel_lowered() -> bool:
@@ -3253,6 +3445,7 @@ func shoot() -> bool:
 		return false
 	if _beat == Beat.DRAW and _draw_state == "wait" and has_player_control():
 		_fouls += 1
+		_end_stretch()
 		_draw_state = "foul"
 		_draw_t = 0.0
 		_begin_carry_line("vo_sheriff_foul")
@@ -3412,6 +3605,24 @@ func _dress_duel_cowboy() -> void:
 	_opp_hand.name = "Hold_Revolver"
 	sk.add_child(_opp_hand)
 	_opp_hand.bone_name = "RightHand"
+	_opp_thigh = sk.find_bone("RightUpLeg")
+	if _opp_thigh >= 0:
+		_opp_thigh_hold = (rel * sk.get_bone_global_rest(_opp_thigh)).affine_inverse() * Transform3D(Basis.from_euler(OPP_HOLSTER_ROT), OPP_HOLSTER)
+		sk.skeleton_updated.connect(_carry_holstered.bind(sk))
+	_won_coin = _prop(COIN_MODEL, OPP_COIN_SIZE / _opp.model.scale.x)
+	var palm := BoneAttachment3D.new()
+	palm.name = "Hold_Bitcoin"
+	sk.add_child(palm)
+	palm.bone_name = "LeftHand"
+	_won_coin.name = "WonBitcoin"
+	_won_coin.reparent(palm, false)
+	_won_coin.position = OPP_COIN_AT
+
+## The holstered Borchardt moves with the leather on his thigh (the strut, the jig); drawn or dropped, it is left alone.
+func _carry_holstered(sk: Skeleton3D) -> void:
+	if _revolver == null or _revolver.get_parent() != _opp or _opp_draw_k >= 0.0:
+		return
+	_revolver.transform = Ep2SpatialFit.to_actor(sk, _opp) * sk.get_bone_global_pose(_opp_thigh) * _opp_thigh_hold
 
 ## Hold `clip` on the stranger from its first frame, without a cross-fade: Draw opens on the Hover pose and Recoil on the aim, so the
 ## arm carries on from exactly where it is.
@@ -3469,6 +3680,7 @@ func _opp_fires() -> void:
 	else:
 		_opp.kick()
 	_losses += 1
+	_player_drawn = false                         # knocked down: the gun is out of the fight
 	_draw_state = "lost"
 	_draw_t = 0.0
 	_sfx("ep2_revolver_blast_1")

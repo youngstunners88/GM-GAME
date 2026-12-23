@@ -36,7 +36,7 @@ finish() { python3 -c "import json,os; p=os.environ['T']+'/gh/runs.json'; r=json
 git init -q --bare "$T/origin.git"; git init -q "$T/seed"; cd "$T/seed"
 mkdir -p scripts web/game src .github/workflows
 cp "$ROOT"/scripts/ship-{baton,train}.py scripts/
-echo 'log' > STATUS.md; echo v0 > web/game/index.html; seq 9 > src/shared.txt; echo w > .github/workflows/export-game.yml
+echo 'log' > STATUS.md; echo v0 > web/game/index.html; seq 9 > src/shared.txt; echo w > .github/workflows/export-game.yml; mkdir assets; printf '{\n  "wind": {\n    "v": "0"\n  }\n}\n' > assets/town-audio-generated.json
 git add -A; git commit -qm seed; git push -q "$T/origin.git" master
 for w in a b night; do git clone -q "$T/origin.git" "$T/$w"; done
 session() { (cd "$T/a" && SHIP_ACCOUNT=acct-a SHIP_SESSION=session-a python3 scripts/ship-train.py "$@" 2>&1); }
@@ -50,8 +50,15 @@ on() { git -C "$T/origin.git" show "master:$1" 2>/dev/null; }
 N=0; BAD=0
 ok() { N=$((N+1)); if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; echo "${out:-}" | sed 's/^/       /'; BAD=$((BAD+1)); fi; }
 
+sounds() { (cd "$T/b" && git checkout -q "$1" && python3 - "$2" "$3" <<'PY'
+import json, sys
+p = "assets/town-audio-generated.json"; d = json.load(open(p)); d[sys.argv[1]] = {"v": sys.argv[2]}
+open(p, "w").write(json.dumps(d, indent=2) + "\n")
+PY
+git commit -qam sound); }
 build claude/one src/one.txt one; ready claude/one
-build claude/two src/two.txt two; ready claude/two
+sounds claude/one bell a; ready claude/one
+build claude/two src/two.txt two; sounds claude/two horn b; ready claude/two
 build claude/wip src/wip.txt wip; (cd "$T/b" && git push -q origin claude/wip)
 out=$(session tick)
 ok "one train carries both ready branches" 'grep -q "NEW TRAIN.*claude/one, claude/two" <<<"$out"'
@@ -59,6 +66,9 @@ build claude/rival src/one.txt rival; sleep 1.1
 warn=$(cd "$T/b" && python3 scripts/ship-train.py ready 2>&1)
 ok "ready names the waiting branch it clashes with" 'grep -q "WILL BE HELD claude/rival: clashes with claude/one in src/one.txt" <<<"$warn"'
 out=$(session queue)
+build claude/rival src/other.txt x; sounds claude/rival bell z
+warn=$(cd "$T/b" && git checkout -q claude/rival && python3 scripts/ship-train.py ready 2>&1)
+ok "one sound changed two ways is still a clash" 'grep -q "WILL BE HELD claude/rival.*town-audio-generated.json" <<<"$warn"'
 ok "queue counts what fits" 'grep -q "2 ready branches fit together, 1 will be held" <<<"$out"'
 (cd "$T/b" && git push -q origin :claude/rival && git checkout -q origin/master && git branch -qD claude/rival)
 ok "unmarked work is not picked up" '! grep -q claude/wip <<<"$out"'
@@ -69,6 +79,7 @@ ok "a full-history secret finding stops the train and blames no branch" '[ $code
 ok "and is raised once" 'session tick >/dev/null; [ $? != 3 ]'
 finish success; out=$(session tick)
 ok "it lands on green" '[ "$(on src/one.txt)$(on src/two.txt)" = onetwo ]'
+ok "two branches that each add a sound keep both" 'on assets/town-audio-generated.json | python3 -c "import json,sys; assert list(json.load(sys.stdin)) == [\"wind\", \"bell\", \"horn\"]"'
 ok "STATUS keeps both entries and no conflict markers" '[ "$(on STATUS.md | grep -c entry)" = 2 ] && ! on STATUS.md | grep -q "<<<<"'
 finish success; out=$(session tick); code=$?
 ok "live is reported only after the deploy step" '[ $code = 4 ] && grep -q "LIVE on itch" <<<"$out"'
@@ -114,6 +125,9 @@ ok "a session takes the running train back from the robot" 'grep -q "checking cl
 finish success; out=$(session tick)
 ok "and ships what the robot could not" 'grep -q "NEW TRAIN.*claude/flow" <<<"$out"'
 finish success; session tick >/dev/null; finish success; session tick >/dev/null; pass
+ok "a clash stays held while it still clashes" '! session queue | grep -q "WILL BE HELD claude/y" && session queue | grep -q "^0 ready"'
+(cd "$T/seed" && git pull -q "$T/origin.git" master && seq 9 > src/shared.txt && git commit -qam back && git push -q "$T/origin.git" HEAD:master); (cd "$T/a" && git fetch -q)
+ok "and is free again once it fits master" 'session queue | grep -q "^1 ready"'
 build claude/flow2 .github/workflows/export-game.yml again; ready claude/flow2
 out=$(SHIP_CAN_EDIT_WORKFLOWS=1 robot tick)
 ok "with the deploy key the robot boards them" 'grep -q "NEW TRAIN.*claude/flow2" <<<"$out"'

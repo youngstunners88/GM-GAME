@@ -1391,7 +1391,7 @@ func _gun_light() -> void:
 ## The climb's objective, the same words on both sides of the lake -> ridge swap (it changed ON the swap frame: one more tell of the seam).
 const CLIMB_OBJECTIVE := "Climb to the ridge: follow the river to the DAY-88 marker."
 
-func adopt_lake(lake: LogansLakeChamber) -> void:
+func adopt_lake(lake: Ep2Interlude) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root != null:
 		return

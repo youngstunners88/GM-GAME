@@ -8,6 +8,7 @@ const SIM_SECONDS := 240.0
 const STEP := 1.0 / 20.0
 const FOOT_TOLERANCE := 0.14                  # a planted boot's sole bone against the floor under it (a stride lifts one foot, the lower one counts)
 const SOLE_TOLERANCE := 0.03                  # B5: a standing sole against the floor under it
+const LANDING_S := 0.25                       # a child coming down from a play hop is in the air for a step or two
 const SEAT_REACH := 0.75                      # a seated clip needs a chair this close
 var failures: int = 0
 var _dump: Dictionary = {}
@@ -224,9 +225,13 @@ func _sweep(town: GoldTownChamber) -> void:
 	var seated_seen: int = 0
 	var t: float = 0.0
 	var next_sample: float = 2.0
+	var last_play: Dictionary = {}
 	while t < SIM_SECONDS:
 		town._tick_people(STEP)
 		t += STEP
+		for p in town._people.people:
+			if is_instance_valid(p.folk) and "play" in p.folk.current_clip().to_lower():
+				last_play[p.id] = t
 		if t >= next_sample:
 			next_sample += 0.5
 			for p in town._people.people:
@@ -249,7 +254,7 @@ func _sweep(town: GoldTownChamber) -> void:
 				# B5 (founder 2026-11-29, image13: "Why are they floating and not making contact with the ground"): what touches the floor is the
 				# SOLE, not the node's origin - every clip carries the body at its own height, so the origin sits wherever puts the soles down.
 				# Measured: the lowest foot/toe bone minus the sole's depth under it (Ep2SpatialFit), within 3 cm of the floor under him.
-				if not f.use_height and not sitting and not f.is_walking() and not "play" in clip:
+				if not f.use_height and not sitting and not f.is_walking() and t - float(last_play.get(p.id, -INF)) > LANDING_S:
 					var sole: float = _sole_y(f)
 					if sole != INF and absf(sole - floor_y) > SOLE_TOLERANCE:
 						bad_floor[str(p.id)] = "%s %s sole %.3f floor %.2f" % [clip, f.position, sole, floor_y]
