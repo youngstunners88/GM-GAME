@@ -633,7 +633,8 @@
       "session": "ca6bf851-adec-5ac3-98b2-595fccda19c8",
       "state": "paused",
       "at": 1798048306.163441,
-      "resets": 1798056000.0
+      "resets": 1798056000.0,
+      "saved": "claude/relay-save-claude-keen-pasteur-ddidql-12231752"
     }
   }
 }
