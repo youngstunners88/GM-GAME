@@ -1,9 +1,12 @@
 class_name Ep2LakeLandscape
 extends RefCounted
 const KIT := "res://src/episode2/extras/lake/landscape/shore_kit.glb"
+## `_compute_ground()` saved by tools/ep2_lake/bake_ground.gd. Re-bake after any change to Ep2LakeLandform's heights or the grid below.
+const GROUND := "res://src/episode2/extras/lake/landscape/shore_ground.res"
 const FLOOR := "res://src/episode2/assets/woods/tex_woods_floor.jpg"
 const BARK := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
 const BARK_N := "res://src/episode2/assets/woods/tex_woods_bark_n.png"
+const GROUND_ART := [GROUND, FLOOR, BARK_N, "res://src/episode2/assets/textures/tex_gravel.jpg", "res://src/episode2/art/lake_ground.gdshader"]
 const BRANCH := "res://src/episode2/assets/woods/tex_woods_branch.png"
 var root: Node3D
 var flora: Node3D
@@ -25,6 +28,14 @@ func _ground_mesh() -> ArrayMesh:
 		var existing := _ground_ref.get_ref() as ArrayMesh
 		if existing != null:
 			return existing
+	var ground: ArrayMesh = load(GROUND) as ArrayMesh if Ep2Extras.has(GROUND) else null
+	if ground == null:
+		ground = _compute_ground()
+	_ground_ref = weakref(ground)
+	return ground
+
+
+func _compute_ground() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ix in 150:
@@ -40,9 +51,7 @@ func _ground_mesh() -> ArrayMesh:
 	st.index()
 	st.generate_normals()
 	st.generate_tangents()
-	var ground := st.commit()
-	_ground_ref = weakref(ground)
-	return ground
+	return st.commit()
 
 
 func build_ground(parent: Node3D) -> void:

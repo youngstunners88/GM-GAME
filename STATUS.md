@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Getting on the horse no longer freezes the game** (pushed / waiting for the merge train; not founder-verified).
+  - **Cause:** about two seconds after he mounts at Dude's, the game built Logan's Lake in the background in large lumps. One frame took 925 ms on a test machine, and a browser is slower. Resuming a run in town also built the woods during the swing into the saddle (up to 298 ms).
+  - **Fix:** the lake's ground is stored ready-made, the lake, his body and his guns load in small pieces with rests between, and nothing extra is built while he swings up.
+  - **Measured (test machine, no graphics card):** worst frame 925 ms before, about 150 ms after; the swing itself 298 ms before, 55 ms after. Not measured in a real browser or phone. A total lock-up was not reproduced.
+  - **Gate:** new `EP2_MOUNT_FRAMES: 9 checks, 0 FAIL`, in CI; it fails if the stored ground is removed or goes out of date. One 0.6 MB file added to the streamed pack.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.

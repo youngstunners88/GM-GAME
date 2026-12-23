@@ -136,6 +136,43 @@ var _exp_mats: Array = []                       # [StandardMaterial3D copy, its 
 func attach(cam: Camera3D) -> void:
 	if rifle != null or cam == null:
 		return
+	for i in ATTACH_STEPS:
+		attach_step(cam, i)
+
+
+## What the steps below instance; a room built in the background reads each on a frame of its own first.
+const MODELS := [RIFLE_BASE, Ep2Extras.BOW, PICK_HELD_MODEL]
+const ATTACH_STEPS := 6
+var _pending_views: Dictionary = {}                 # the views built so far: no weapon can be selected until all are there
+## Attach in parts, one per frame in a background build: call with i = 0 .. ATTACH_STEPS - 1, in order.
+func attach_step(cam: Camera3D, i: int) -> void:
+	if cam == null or not _weapon_views.is_empty():
+		return
+	match i:
+		0: _attach_rifle(cam)
+		1: Ep2ViewHands.attach(rifle)
+		2: _attach_flash(cam)
+		3: _add_view(cam, Ep2ArmoryState.REM, Ep2RemingtonView.make_founder())
+		4:
+			var bow := Ep2BowView.make(true)
+			_add_view(cam, Ep2ArmoryState.BOW, bow, float(bow.get_meta("vm_scale", 1.0)))
+		5:
+			_add_view(cam, Ep2ArmoryState.PICK, _make_pickaxe_view())
+			_pending_views[Ep2ArmoryState.WIN] = rifle
+			_active_id = Ep2ArmoryState.WIN
+			_weapon_views = _pending_views
+			_pending_views = {}
+			_sync_weapon()
+
+
+func _add_view(cam: Camera3D, id: String, view: Node3D, size: float = 1.0) -> void:
+	cam.add_child(view)
+	view.scale = Vector3.ONE * VM_SCALE * size
+	view.visible = false
+	_pending_views[id] = view
+
+
+func _attach_rifle(cam: Camera3D) -> void:
 	camera = cam
 	# Rendering never awards ownership or refills a gun. The host binds story state.
 	_connect_active_gun()
@@ -157,7 +194,9 @@ func attach(cam: Camera3D) -> void:
 	rifle.scale = Vector3.ONE * VM_SCALE
 	_build_muzzle_flash()
 	_rifle_sight_height()                           # measure the sights BEFORE the hands are added (they must not count)
-	Ep2ViewHands.attach(rifle)
+
+
+func _attach_flash(cam: Camera3D) -> void:
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(1.0, 0.8, 0.5)
 	_flash_light.light_energy = 0.0
@@ -166,24 +205,6 @@ func attach(cam: Camera3D) -> void:
 	_flash_light.position = Vector3(0.2, -0.15, -1.0)
 	_build_audio()
 	_apply_exposure()
-	_weapon_views[Ep2ArmoryState.WIN] = rifle
-	_active_id = Ep2ArmoryState.WIN
-	var revolver := Ep2RemingtonView.make_founder()
-	cam.add_child(revolver)
-	revolver.scale = Vector3.ONE * VM_SCALE
-	revolver.visible = false
-	_weapon_views[Ep2ArmoryState.REM] = revolver
-	var bow := Ep2BowView.make(true)
-	cam.add_child(bow)
-	bow.scale = Vector3.ONE * VM_SCALE * float(bow.get_meta("vm_scale", 1.0))
-	bow.visible = false
-	_weapon_views[Ep2ArmoryState.BOW] = bow
-	var pick: Node3D = _make_pickaxe_view()
-	cam.add_child(pick)
-	pick.scale = Vector3.ONE * VM_SCALE
-	pick.visible = false
-	_weapon_views[Ep2ArmoryState.PICK] = pick
-	_sync_weapon()
 
 
 ## The first-person view of a new-stock gun, made on first use and kept.
