@@ -55,23 +55,23 @@
   },
   "N6": {
    "title": "More variety in Mike Dean's gestures",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Counted by the gate 2026-12-23: 3 kinds over both visits (present, explain, point), three lines with none, hands busy 25 and 22 % of his talk.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_npc_gesture_test.tscn",
+   "board": "docs/captures/touches-1223/n6_gestures_both_visits.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "Six new kinds: heart, weigh, refuse, steeple, tally, lean_in. Seven kinds in the first visit, eight in the second. tap_book from the skill was not built: his arm cannot reach the counter from his mark, so he tallies on his own palm instead."
   },
   "N7": {
    "title": "Mike Dean's chair: seated, stands only to speak",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Seen in the engine 2026-12-23: he stood on MinisterStep the whole time (hip joints 0.85 m over it); no chair, no sitting clip on his rig.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_minister_chair_test.tscn",
+   "board": "docs/captures/touches-1223/n7_chair.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "Ep2SeatPose poses SitIdle/StandUp/SitDown from his own standing pose; Ep2SeatedSpeaker runs the seat. Platform height, wood, width and front edge unchanged; its back edge is 18 cm deeper to carry the chair. He gets up before the panic run; shot at on his chair he rises as he draws. The town and the woods' copy share one builder."
   }
  }
 }

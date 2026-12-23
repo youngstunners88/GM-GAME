@@ -126,6 +126,7 @@ const ACCOMPLICE_HEIGHT := 1.74
 const MINISTER_HEIGHT := 1.65
 const MINISTER_STEP := 0.5                               # the low wooden step he stands on behind the counter, so the counter does not hide him
 const SHERIFF_MOUTH := Vector3(0.03, 0.855, 0.095)
+const MINISTER_STEP_SIZE := Vector2(1.1, 1.08)          # its front edge 0.45 in front of his mark; the back carries his chair
 const LICENSE_WALL_AT := Vector3(3.86, 1.55, -6.9)       # the FRONT-most frame (the top tier); lower tiers step towards the back
 const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
@@ -190,6 +191,7 @@ var _hotel_prompt: String = ""
 var _hotel_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
 var _minister: Ep2TownFolk = null
+var _minister_seat: Ep2SeatedSpeaker = null          # his chair behind the counter; null when his rig cannot sit
 var _sheriff_delay: float = 0.0
 var _sheriff_goes: Array = []                            # where the Sheriff walks once his delay has run out
 var _sheriff_smoke: CPUParticles3D = null
@@ -410,6 +412,8 @@ func _speak(id: String) -> void:
 	line_spoken.emit(id)
 	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
 	if gesture != null: gesture.play_line(id)
+	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
+		_minister_seat.speak(Ep2TownVoiceBank.seconds(id))
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
@@ -1254,33 +1258,54 @@ func _build_sheriff() -> void:
 	_sheriff.add_child(_sheriff_smoke)
 	_sheriff.position = Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT)
 	_face_folk(_sheriff, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
-	_minister = Ep2TownFolk.new()
-	_minister.name = "MinisterMikeDean"
-	_minister.looping_clips.assign(["Idle", "Walk", "Run", "Kneel"])
-	_minister.clip_blend = 0.2
-	_visuals.add_child(_minister)
-	_minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
+	_minister = _build_minister_corner(_visuals, "MinisterMikeDean", "MinisterStep")
 	_minister_rigged = _minister.has_clips()
-	if _minister_rigged:
-		_minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
-		_minister.procedural_bob = false
-		_minister.place(Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0))
-		_minister.hold_clip("Idle")
+	_build_gestures()
+	_minister_seat = Ep2SeatedSpeaker.new()
+	if _minister_seat.setup(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0))):
+		_minister_seat.gesture = _gestures.get("minister")
 	else:
-		_minister.position = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0)
+		_minister_seat = null
+	if _town_col.get("props") is Array:
+		var chair: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK - Vector3(0.0, 0.0, Ep2SeatPose.CHAIR_BACK))
+		(_town_col["props"] as Array).append([Vector2(chair.x, chair.z), 0.28])
+
+## Minister Mike Dean's place behind the certificates counter: his step, his chair on it, and him in front of the chair. Every copy of
+## the town builds it here, so the hand-over between rooms changes nothing Lil Blunt can see.
+static func _build_minister_corner(parent: Node3D, who: String, step_name: String) -> Ep2TownFolk:
+	var at: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0)
+	var minister := Ep2TownFolk.new()
+	minister.name = who
+	minister.looping_clips.assign(["Idle", "Walk", "Run", "Kneel"])
+	minister.clip_blend = 0.2
+	parent.add_child(minister)
+	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
+	if minister.has_clips():
+		minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
+		minister.procedural_bob = false
+		minister.place(at)
+		minister.hold_clip("Idle")
+	else:
+		minister.position = at
+	minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT) if not minister.has_clips()
+		else Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0)))
+	minister.rotation.y = minister.facing
+	var office: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates"))
 	var step := MeshInstance3D.new()
-	step.name = "MinisterStep"
+	step.name = step_name
 	var box := BoxMesh.new()
-	box.size = Vector3(1.1, MINISTER_STEP, 0.9)
+	box.size = Vector3(MINISTER_STEP_SIZE.x, MINISTER_STEP, MINISTER_STEP_SIZE.y)
 	step.mesh = box
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.32, 0.2, 0.11)
 	wood.roughness = 0.9
 	step.material_override = wood
-	step.position = _minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
-	_visuals.add_child(step)
-	_face_folk(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
-	_build_gestures()
+	step.transform = office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP * 0.5, 0.45 - MINISTER_STEP_SIZE.y * 0.5))
+	parent.add_child(step)
+	var chair: Node3D = Ep2KitProps.place(parent, "Twn_DeskChair",
+		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
+	chair.name = step_name.replace("Step", "Chair")
+	return minister
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1296,28 +1321,11 @@ static func build_office_stand_ins(parent: Node3D) -> Array:
 	sheriff.place(Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT))
 	sheriff.hold_clip("Idle")
 	out.append(sheriff)
-	var minister := Ep2TownFolk.new()
-	minister.name = "OfficeMikeDean"
-	minister.use_height = true
-	parent.add_child(minister)
-	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
-	minister.place(Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0))
-	minister.hold_clip("Idle")
+	var minister: Ep2TownFolk = _build_minister_corner(parent, "OfficeMikeDean", "OfficeMinisterStep")
+	sheriff.face_point(spot)
+	sheriff.rotation.y = sheriff.facing
+	Ep2SeatedSpeaker.new().setup(minister, Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0)))
 	out.append(minister)
-	var box := BoxMesh.new()
-	box.size = Vector3(1.1, MINISTER_STEP, 0.9)
-	var step := MeshInstance3D.new()
-	step.name = "OfficeMinisterStep"
-	step.mesh = box
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.32, 0.2, 0.11)
-	wood.roughness = 0.9
-	step.material_override = wood
-	step.position = minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
-	parent.add_child(step)
-	for folk in out:
-		(folk as Ep2TownFolk).face_point(spot)
-		(folk as Ep2TownFolk).rotation.y = (folk as Ep2TownFolk).facing
 	return out
 
 func _whiskey_look(holder: Node3D) -> void:
@@ -1724,7 +1732,7 @@ func _caption_line(who: String, text: String) -> void:
 				_sheriff.face_point(_player_pos)
 				_talk_clip(_sheriff, _caption_seconds(who, text))
 		"MIKE DEAN":
-			if _minister != null and _minister_task != "kneeling": _minister.face_point(_player_pos)
+			_minister_faces_him()
 		"INFERNO":
 			if _bull != null and _bull_task not in ["riding", "leaving", "at_bar"]: _bull.face_point(_player_pos)
 		"BARTENDER":
@@ -1804,6 +1812,13 @@ func _minister_runs_out() -> void:
 	if _minister == null:
 		_panic_done = true
 		return
+	_minister_task = "getting_up"
+	if _minister_seat != null:
+		_minister_seat.leave(_minister_runs)
+	else:
+		_minister_runs()
+
+func _minister_runs() -> void:
 	_minister_task = "panic"
 	_minister_t = 0.0
 	var stop: Vector3 = _stand_off(Ep2GoldTown.door_world("Bldg_Certificates", 2.0), _player_pos, 2.3)
@@ -1821,6 +1836,8 @@ func _build_gestures() -> void:
 		"AcrossStreet": Ep2GoldTown.door_world("Bldg_Saloon", 0.0) + Vector3(0.0, 1.8, 0.0),
 		"Armory": Ep2GoldTown.door_world("Bldg_Armory", 0.0) + Vector3(0.0, 1.8, 0.0),
 		"Jail": Ep2GoldTown.door_world("Bldg_Jail", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Street": Ep2GoldTown.door_world("Bldg_Certificates", 3.0) + Vector3(0.0, 1.6, 0.0),
+		"SheriffDesk": Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT) + Vector3(0.0, 1.4, 0.0),
 		"Stables": Ep2StableYard.STABLE_POS + Vector3(0.0, 1.8, 0.0)}
 	for tier in LICENSE_TIERS.size():                  # the lowest license hangs furthest back
 		at["License%d" % tier] = Ep2GoldTown.local_to_world("Bldg_Certificates",
@@ -1840,7 +1857,14 @@ func _minister_shock() -> void:
 	gesture.aims["Fallen"] = _opp
 	if not gesture.is_gesturing(): gesture.play_gesture("head", _opp, 6.0)
 
+## He turns to Lil Blunt to speak - unless he is praying, or still on his chair (Ep2SeatedSpeaker turns him once he is up).
+func _minister_faces_him() -> void:
+	if _minister != null and _minister_task != "kneeling" and (_minister_seat == null or _minister_seat.is_away()):
+		_minister.face_point(_player_pos)
+
 func _tick_minister(delta: float) -> void:
+	if _minister != null and _minister_seat != null and _minister_task in ["", "getting_up", "at_desk"]:
+		_minister_seat.tick(delta, _player_pos)
 	if _minister == null or _minister_task == "":
 		return
 	_minister_t += delta
@@ -1870,7 +1894,10 @@ func _tick_minister(delta: float) -> void:
 			# back behind his counter for the second visit (DRINKS): facing the door, his book open
 			if not _minister.is_walking():
 				_minister_task = "at_desk"
-				_minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
+				if _minister_seat != null:
+					_minister_seat.arrive()
+				else:
+					_minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
 
 func _after_panic() -> void:
 	release_look()
@@ -2377,8 +2404,8 @@ func _loot() -> void:
 
 ## After the body (BODY) Mike Dean walks back to his counter, so the second visit finds him there.
 func _minister_goes_home() -> void:
-	if _minister == null:
-		return
+	if _minister == null or (_minister_seat != null and not _minister_seat.is_away() and _minister_task != "kneeling"):
+		return                                          # he never left his office
 	_minister_task = "home"
 	if _minister_rigged:
 		_minister.hold_clip("Idle")
@@ -2933,7 +2960,7 @@ func _tick(delta: float) -> void:
 					and (_minister == null or not _minister.is_walking()):
 				_minister2_said = true
 				if _minister != null:
-					_minister.face_point(_player_pos)
+					_minister_faces_him()
 					look_toward(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)
 				_start_show(_minister_steps(MINISTER2_LINES, MINISTER_WALL_LINE) + [{"do": "call", "fn": _hear_license_talk},
 					{"do": "call", "fn": release_look}], false)

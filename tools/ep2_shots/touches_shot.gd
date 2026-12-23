@@ -129,3 +129,58 @@ func _mode_sharps() -> void:
 			await _run(0.6)
 			print("line %d at %.1f lid %.2f stage %s" % [seen - 1, _t, c._case.lid_angle, Ep2ArmoryIntro.Stage.keys()[intro.stage]])
 			await _cap("line%d" % (seen - 1), func(p: Vector3) -> Vector3: return Ep2GoldTown.local_to_world("Bldg_Armory", p), Vector3(0.9, 1.75, -3.0), Vector3(2.3, 1.15, -5.3), 55.0)
+
+
+## Mike Dean behind his counter: a run of his lines from sitting down to sitting down again. eye=player|side; visit=1|2.
+func _mode_office() -> void:
+	c.skip_armory_intro()
+	c._player_pos = _office(GoldTownChamber.OFFICE_SPOT)
+	c._look_yaw = atan2((_office(GoldTownChamber.MINISTER_DESK) - c._player_pos).x, (_office(GoldTownChamber.MINISTER_DESK) - c._player_pos).z)
+	c._look_pitch = 0.05
+	c._beat = GoldTownChamber.Beat.STABLES
+	await _run(1.0)
+	await _office_cap("000_before")
+	_t = 0.0
+	var lines: Array = GoldTownChamber.MINISTER1_LINES if str(_args.get("visit", "1")) == "1" else GoldTownChamber.MINISTER2_LINES
+	c._start_show(c._minister_steps(lines, GoldTownChamber.MINISTER_WALL_LINE), false)
+	while _t < float(_args.to):
+		await _run(float(_args.every))
+		if _t >= float(_args.from):
+			await _office_cap("t%06.2f_%s" % [_t, c.get_minister().current_clip()])
+
+
+func _office_cap(n: String) -> void:
+	if _args.eye == "side":
+		await _cap(n, _office, Vector3(-1.75, 1.75, -6.6), Vector3(0.65, 1.15, -5.85), 50.0)
+	else:
+		await _cap(n)
+
+
+## Every gesture of Mike Dean's visit at its height, from Lil Blunt's place at the counter, closer in.
+func _mode_gestures() -> void:
+	c.skip_armory_intro()
+	c._player_pos = _office(GoldTownChamber.OFFICE_SPOT)
+	c._beat = GoldTownChamber.Beat.STABLES
+	await _run(0.5)
+	var g: Ep2NpcGesture = c._gestures["minister"]
+	g.set_process(false)
+	var n: int = 0
+	for ln in (GoldTownChamber.MINISTER1_LINES if str(_args.get("visit", "1")) == "1" else GoldTownChamber.MINISTER2_LINES):
+		if ln[0] != "MIKE DEAN":
+			continue
+		var id: String = Ep2TownVoiceBank.id_for("minister", ln[1])
+		c._speak(id)
+		var at: float = 0.0
+		var last: String = ""
+		while at < float(Ep2TownVoiceBank.LINES[id]["seconds"]):
+			RenderingServer.render_loop_enabled = false
+			for i in 3:
+				c.step(1.0 / 60.0)
+				g.tick(1.0 / 60.0)
+			at += 0.05
+			await get_tree().process_frame
+			var key: String = "%s%s" % [g.drawn(), str(g._aim)]
+			if g.raised() > 0.99 and key != last and g._since > 0.75:
+				last = key
+				await _cap("%02d_%s_%s" % [n, id.trim_prefix("town_"), g.drawn()], _office, Vector3(1.0, 1.95, -3.5), Vector3(0.62, 1.55, -5.7), 44.0)
+				n += 1
