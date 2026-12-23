@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798061910.172994,
   "lease_until": 1798066410.172994,
-  "train": "claude/train-20261223-2052-d066afb1",
+  "train": "claude/train-20261223-2138-88de2772",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -21,10 +21,15 @@
         "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/keen-pasteur-ddidql",
+      "claude/serene-hopper-noxbor",
+      "claude/stockpile-wounds-voices",
+      "claude/sharps-grip"
+    ],
     "train": {
-      "branch": "claude/train-20261223-2052-d066afb1",
-      "sha": "d066afb1d0e18136e63821d6ef2e5ce1b5a2bddb",
+      "branch": "claude/train-20261223-2138-88de2772",
+      "sha": "88de2772cd5366e0ffd7bc403de954cc8caefd56",
       "aboard": [
         [
           "claude/keen-pasteur-ddidql",
@@ -33,14 +38,6 @@
         [
           "claude/serene-hopper-noxbor",
           "d3009d50859c038941eb338f545ae24596f4f07b"
-        ],
-        [
-          "claude/stockpile-wounds-voices",
-          "f354fae2c3aac1c2c41dfc8d738ab4ba73d93839"
-        ],
-        [
-          "claude/sharps-grip",
-          "6bb00d565e50b2d1c71ec2064152eb505da32669"
         ]
       ]
     },
