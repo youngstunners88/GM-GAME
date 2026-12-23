@@ -363,8 +363,10 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798021742.4283965,
-      "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
+      "seen": 1798036528.3966482,
+      "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
+      "until": 1798038000.0
     }
-  }
+  },
+  "jobs": {}
 }
