@@ -6,13 +6,14 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-23 16:04 UTC
 lease:  until 2026-12-23 17:19 UTC
-train:  claude/train-20261223-1520-32f9dd2b
+train:  claude/train-20261223-1635-cd7f3644
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
+aboard: claude/serene-hopper-noxbor, claude/armory-live-status, claude/focused-rubin-n3vclb, claude/keen-pasteur-ddidql, claude/dock-no-bears
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
-HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
+HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in src/episode2/chamber/woods_quad.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
+HELD:   claude/affectionate-feynman-s40q3y (conflicts in assets/town-audio-generated.json). Its builder fixes it, then runs ship-train.py ready
 landed: 05fa48fb claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t, claude/blissful-carson-m0ngrm (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
