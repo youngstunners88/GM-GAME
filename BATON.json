@@ -14,7 +14,8 @@
       "session": "session-testa",
       "state": "paused",
       "at": 1798024303.386728,
-      "resets": 1798070340.0
+      "resets": 1798070340.0,
+      "saved": "claude/relay-save-claude-relay-handover-test-12231111"
     }
   }
 }
