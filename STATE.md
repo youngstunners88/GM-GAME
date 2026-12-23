@@ -15,7 +15,7 @@ HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in src/episode2/chamber/woods
 HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/affectionate-feynman-s40q3y (conflicts in assets/town-audio-generated.json). Its builder fixes it, then runs ship-train.py ready
 landed: 05fa48fb claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t, claude/blissful-carson-m0ngrm (deploy not proven yet)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-23 20:00 UTC
 account: acct-dc90a8 93% used
 build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk
 build:  claude/dreamy-wozniak-s9ob1h (acct-9e9d83, 2026-12-23 15:27 UTC): Task: make every Episode 2 character who speaks move his or her mouth in time with the recorded line. Context: models are single AI meshes without mouths; plan 
