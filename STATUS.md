@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
+  - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
+  - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
+  - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
+  - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
+  - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
