@@ -31,6 +31,14 @@
   - **If he wins:** Lil Blunt goes down in the dust and watches him double up laughing, roar at the sky, then jig on both legs with the Bitcoin held high. 5.5 seconds the first time, about 4 after that, then the Sheriff restarts the draw as before. No Bitcoin is taken from the purse.
   - **Known:** the laugh is built from recordings already in the game, not a new take in his own voice. His face does not move.
   - **Gates:** new `EP2_STRANGER_COMEDY` in CI; gold town, spatial fit, town law, town audio, blood and solid bodies pass.
+- 2026-12-23 (newest): **A second kind of wolf, real wolf country, and wolves that come from the distance** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/wolf-wood/wolf_wood.jpg`.
+  - **New wolf:** your black-and-white wolf runs with the timber wolves. Its neck is straightened and it has the same ten movements. Seven coats and sizes, so no two in a pack match.
+  - **Their ground:** left and right of the trail the wood is now old fir forest that closes in the deeper he goes, with dead trees, fallen logs, boulders, brush and four dens with old bones. A cold mist thickens on the way in and lifts on the way back.
+  - **No more teleporting:** a wolf sets out 36 to 62 m away where he cannot see it, then comes in on its own feet: eyes in the mist first, then the shape. They leave the same way.
+  - **Bug fixed on the way:** wolves could run head-on into a rock or log and stay there. They go round now.
+  - **Room left:** streamed pack 182.9 of 199.2 MB. The new wood uses pictures the game already had.
+  - **Known:** the new wood adds about 130 to 210 draw calls in most views; the frame rate on a real phone or browser is not measured. Sounds are unchanged.
+  - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (41 checks)`, plus the other tests that use the woods, the lift or the session.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.

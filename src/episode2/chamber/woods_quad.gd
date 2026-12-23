@@ -178,6 +178,7 @@ signal stable_captioned(who: String, text: String)
 signal lift_restart_requested
 var rim: Ep2WoodsRim = null
 var wolves: Ep2WolfPack = null
+var wolf_wood: Ep2WolfWood = null
 const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
 const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
 const CLIFF_YELL_Y := -2.0
@@ -319,6 +320,8 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
+	for i in Ep2WolfWood.slices():
+		steps.append(Callable(self, "_grow_wolf_wood").bind(i))
 	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_rim, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
 	if not world_backdrop:
 		_town_col = {}
@@ -378,6 +381,9 @@ func grow_surface_vista() -> void:
 	for i in 3:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		_build_forest_chunk(i)
+	for i in 8:                               # as far down the trail as the mine mouth shows
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_grow_wolf_wood(i)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_exit_bridge()
 	if _exit_kit != null:
@@ -962,6 +968,15 @@ func _build_mine_hut() -> void:
 	for zi in 11:
 		for sx in [-1.0, 1.0]:
 			_add_tree(Vector2(sx * 2.25, -4.0 + float(zi) * 0.8), 0.55, 3.5)
+
+
+## The wolves' ground either side of the wood, a slice at a time.
+func _grow_wolf_wood(i: int) -> void:
+	if wolf_wood == null:
+		wolf_wood = Ep2WolfWood.new()
+		wolf_wood.setup(self)
+		_visuals.add_child(wolf_wood)
+	wolf_wood.grow(i)
 
 
 func _build_rim() -> void:
