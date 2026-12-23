@@ -8,7 +8,7 @@ unset CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ACCOUNT_UUID CLAUDE_PROJECT_DIR SHIP_AC
 git config --global user.name t; git config --global user.email t@example.invalid; git config --global init.defaultBranch master
 git init -q --bare "$T/origin.git"; git init -q "$T/seed"
 mkdir -p "$T/seed/scripts" "$T/seed/.claude/hooks"
-cp "$ROOT"/scripts/{ship,ship-baton,ship-train}.py "$T/seed/scripts/"; cp "$ROOT/.claude/hooks/ship-baton.sh" "$T/seed/.claude/hooks/"
+cp "$ROOT"/scripts/{ship,ship-baton,ship-train,ship-relay}.py "$T/seed/scripts/"; cp "$ROOT/.claude/hooks/ship-baton.sh" "$T/seed/.claude/hooks/"
 git -C "$T/seed" add -A; git -C "$T/seed" commit -qm seed; git -C "$T/seed" push -q "$T/origin.git" master
 git clone -q "$T/origin.git" "$T/a"; git clone -q "$T/origin.git" "$T/b"
 as() { local w=$1; shift; (cd "$T/$w" && SHIP_ACCOUNT="acct-$w" SHIP_SESSION="session-$w" "$@"); }

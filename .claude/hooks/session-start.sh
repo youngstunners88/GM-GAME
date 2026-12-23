@@ -20,7 +20,7 @@ if [ -n "$BRANCH" ]; then
 fi
 
 # Who conducts the merge train (skill ship-handover)
-BATON=$(timeout 6 python3 scripts/ship-baton.py status 2>/dev/null | head -12)
+BATON=$(timeout 6 python3 scripts/ship-baton.py status 2>/dev/null | cut -c1-300 | head -24)
 if [ -n "$BATON" ]; then
     echo ""
     echo "Merge train:"
