@@ -39,6 +39,7 @@ PY
 ok "reads every reset wording, and a server slowdown is no limit" '[ "$out" = "times ok" ]'
 
 ship a setup trig_a >/dev/null; ship b setup trig_b >/dev/null
+ok "a branch may be called relay-something" "as a git checkout -q -b claude/relay-race && ship a job \"Task: a branch name that starts like the reserved ones, nothing more.\" >/dev/null && ship a done"
 as a git checkout -q -b claude/bar
 out=$(ship a job "Task: rebuild the saloon bar counter. Done: the drink test passes and STATUS.md has a line.")
 ok "a build is noted" '[ "$(state "d[\"jobs\"][\"claude/bar\"][\"state\"]")" = working ]'

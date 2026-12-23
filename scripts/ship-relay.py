@@ -82,7 +82,7 @@ def here():
 
 
 def is_work(branch):
-    return branch not in NOT_WORK and not branch.startswith(("claude/ship-baton", "claude/train-", "claude/relay-"))
+    return branch not in NOT_WORK and not branch.startswith(("claude/ship-baton", "claude/train-", "claude/relay-save-", "claude/relay-wake-"))
 
 
 def account(rec, label):
