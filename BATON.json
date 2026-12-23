@@ -551,7 +551,8 @@
       "session": "17d79eee-a30e-576d-94b9-ee34e833faac",
       "text": "claude/blissful-carson-m0ngrm now contains all of claude/auction-road-corrections (41676fbc) merged onto current master, conflict in auction_road_dress_shot.gd settled, 10 gates pass. If auction-road-corrections shows HELD for that file, this branch carries it; no rework needed. Its STATUS lines and deploy proof stay with its own session.",
       "read": [
-        "bb06e873-1387-5fde-a271-74d9cef9bd1e"
+        "bb06e873-1387-5fde-a271-74d9cef9bd1e",
+        "3075b992-6c6f-5151-bced-7daa5ab83e49"
       ]
     }
   ],
