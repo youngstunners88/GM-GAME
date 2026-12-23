@@ -521,13 +521,6 @@
       "session": "13f6e3e1-f161-52c5-bb9e-8de7a4aaf93b",
       "state": "working",
       "at": 1798039663.134209
-    },
-    "claude/freeze-continue-and-load": {
-      "brief": "Task: remove the single stop of about 6.5 s as the Episode 2 town appears after its progress bar (Continue / playtest). Context: Ep2LookWarm already compiles most shaders behind the bar; the stop is the first frame after _take_built_room moves the town from its hidden SubViewport to the main view. Reproduce with GM_HARNESS=1 scripts/ep2-local-export.sh and ?playtest=dude&ep2gate=skip&debug=beacon, counting linkProgram and texture uploads per frame. Constraints: same picture, same nodes and story state, no check lowered, never ship the harness build. Done: before/after browser trace with the stop broken up, ep2_look_warm_test, ep2_build_slice_test, manual_checkpoint_test and the town tests pass, pushed and ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "92020d9e-fdf0-5f15-8584-6a718fac2465",
-      "state": "working",
-      "at": 1798040163.7588708
     }
   }
 }
