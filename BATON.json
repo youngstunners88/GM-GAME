@@ -5,27 +5,30 @@
   "session": "github-robot",
   "seen": 1798004107.2266622,
   "lease_until": 1798008607.2266622,
-  "train": "claude/train-20261223-0612-0650fbc8",
+  "train": "claude/train-20261223-0632-87f33b5a",
   "auto": {
     "held": {
       "claude/serene-hopper-noxbor": {
         "mark": "6c5e8c4387d30bd154ed706e2649bd3c36420df8",
         "why": "conflicts in .claude/ROUTING.md, tools/ep2_motion/rig_onto_town_skeleton.py"
+      },
+      "claude/modest-albattani-e3ma9y": {
+        "mark": "67efc7af9297100cd68a917ec7734979af78fcc1",
+        "why": "checks failed at Portal room gameplay and rendered visibility, run 51263497333"
       }
     },
     "suspects": [
-      "claude/modest-albattani-e3ma9y",
       "claude/live-playtest",
       "claude/laughing-archimedes-4jurlx",
       "claude/amazing-carson-48lnt6"
     ],
     "train": {
-      "branch": "claude/train-20261223-0612-0650fbc8",
-      "sha": "0650fbc86dec2b9a77242c161df2627c9c55c897",
+      "branch": "claude/train-20261223-0632-87f33b5a",
+      "sha": "87f33b5a045cd5c86128528971b39854e8ba288e",
       "aboard": [
         [
-          "claude/modest-albattani-e3ma9y",
-          "67efc7af9297100cd68a917ec7734979af78fcc1"
+          "claude/live-playtest",
+          "cfb94d39cc4d32c0d25057b8f56da88dd4b6a304"
         ]
       ]
     },
