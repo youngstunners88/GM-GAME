@@ -7,6 +7,12 @@
   - **Sharps:** now held in his one pair of gloves. The old gloves file carried torn scraps of a second rifle.
   - **Bow:** new model with a straight arrow resting on his fist and a string that never stretches. The pull gets heavier, holds at the cheek, then snaps with a kick. Draw to next draw is 1.25 s (was 1.05 s).
   - **Bow aim:** the arrow lands where he points out to 40 m, on bears and the new wolves alike, with a small wander; long shots still drop.
+- 2026-12-22 (newest): **Episode 2 now ends as Lil Blunt rides after Jack Hammer; the train chapter is postponed** (pushed / deploying; not founder-verified, hard-refresh).
+  - **The ending:** outside the auction he presses E at his horse ("Mount up"), the horse gallops off after the royal carriages for 2.5 seconds, and the episode ends. The card says "TO BE CONTINUED... Lil Blunt rides after Jack Hammer." over the last picture (it used to talk about the bear hunt).
+  - **Bug fixed on the way:** the moment he mounted, the game put him back on foot, so the ride after the carriages never really worked. He now stays in the saddle.
+  - **Postponed:** boarding the train and the fight with Hammer's men. The station and train stay in the world.
+  - **Gates:** `EP2_HEIST_FILM: 42 checks, 0 failed`, plus the auction fork, hall once, new people, road F9, lake road, interlude and touch tests.
+
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
