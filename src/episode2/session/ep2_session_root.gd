@@ -908,25 +908,43 @@ func _process(_delta: float) -> void:
 	_touch_changed()
 	_update_foot_framing()
 	var waiting: bool = _active != null and _active.has_method("is_waiting_for_handoff") and bool(_active.call("is_waiting_for_handoff"))
+	var resting: bool = _ride_rest > 0.0 and not waiting
+	_ride_rest = maxf(0.0, _ride_rest - minf(_delta, 1.0 / 30.0))     # the heavy frame's own length is not rest
+	var work_from: int = Time.get_ticks_usec()
 	if _pb_settle > 0.0 and not waiting:
 		_pb_settle -= _delta
+	elif resting:
+		pass
 	elif prebuild_held_for_speech(waiting):
 		pass
 	else:
 		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
-	var town_scene: bool = _active is GoldTownChamber and _active.armory_approach_in_progress()
-	if not town_scene and (_pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding"))):
+	var town_scene: bool = _active is GoldTownChamber and (_active.armory_approach_in_progress() or _active.is_mounting_departure())
+	if not town_scene and not resting and (_pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding"))):
 		_drive_world_woods(WORLD_WOODS_MS)
 	_drive_portal()
 	_hold_trigger()
-	drive_previews()
-	_drive_ridge_warm()
+	if not resting:
+		drive_previews()
+		if is_prebuilt("logans_lake") and _active is LakeTrailChamber and not (_active as LakeTrailChamber).lake_preview_done():
+			pass                                         # the lake on the horizon first, then the ridge's files: never both in one frame
+		else:
+			_drive_ridge_warm()
+	if _active is LakeTrailChamber:
+		_ride_rest += float(Time.get_ticks_usec() - work_from) / 1.0e6 * RIDE_REST
+		if _ride_rest < RIDE_REST_MIN:
+			_ride_rest = 0.0
 
 
 ## K8 (FIX THE SHIT 5): the ridge's models and textures are read on the ride down the lake trail, once the lake itself is built, a
 ## resource a frame - so building the ridge behind the lake later costs construction only, never a cold read (Ep2RidgeWarm).
 const RIDGE_WARM_MS := 2.0
+## In the saddle on the trail, background work that took a while is followed by this many times as long without any, so the ride
+## never gets several heavy frames in a row. A room he is already waiting for is not held back.
+const RIDE_REST := 2.0
+const RIDE_REST_MIN := 0.016
+var _ride_rest: float = 0.0
 var _ridge_warm: Ep2RidgeWarm
 func _drive_ridge_warm() -> void:
 	if _active is LakeTrailChamber and _pb_id == "logans_lake" and is_prebuilt("logans_lake"):
@@ -1153,6 +1171,7 @@ func _exit_tree() -> void:
 	Ep2DrawMusic.finish(self)
 	_persist_town()
 	farmer_trip.clear()
+	Ep2Interlude.release_shared_art()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 

@@ -126,7 +126,7 @@ var _horse: Node3D
 var _horse_anim: AnimationPlayer
 var _wagon: Node3D
 var _cart: Ep2RoadCart                             # M6: the same node as _wagon once built
-var _farmer: Ep2RoadCart = null                     # handed over by the session until the wagon step stands him here
+var _farmer: Ep2RoadCart = null                     # waiting for the wagon step to stand him here
 var _cart_t: float = 0.0
 var _cart_path: float = 0.0                        # metres driven along the planned path
 var _clerk: Ep2TownFolk

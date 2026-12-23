@@ -52,7 +52,7 @@ func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 	_update_collision()
 
 ## He leaves town for the claim office checkpoint. Returns his own cart, out of the tree, for the road room to stand there (null when the
-## town was never built this session); the town keeps no farmer, donkey or footprint, and his delivery is on the store counter.
+## town room does not exist); the town keeps no farmer, donkey or footprint, and his delivery is on the store counter.
 func leave_for_auction() -> Ep2RoadCart:
 	if phase==AWAY:return null
 	var leaving: Ep2RoadCart=cart if is_instance_valid(cart) else null
@@ -68,7 +68,7 @@ func leave_for_auction() -> Ep2RoadCart:
 		if leaving.get_parent()!=null:leaving.get_parent().remove_child(leaving)
 	var home: GoldTownChamber=town
 	clear()
-	town=home                                          # the session still saves this town's people through the trip
+	town=home                                          # the root saves the crowd through this reference
 	phase=AWAY
 	return leaving
 
