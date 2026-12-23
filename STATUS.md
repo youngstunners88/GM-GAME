@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (pushed / deploying; not founder-verified, hard-refresh). Every section was played by a script before and after; times are from the laptop, not a browser.
+- 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
   - **Longest freeze, before / after:** elevator ride 1.6 s / 0.3 s; Logan's Lake road 1.7 s / 0.3 s; quad ride into town 0.5 s in the last sweep, before the stockpile crew's build was split too.
   - **Inferno's walks:** working out his way through town stopped the game for 0.3 s each time he set off; now about half that.
@@ -9,6 +9,14 @@
   - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
+- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+  - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
+  - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
+  - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.
+  - **You:** Lil Blunt steps up beside the quad to watch, instead of standing behind Inferno's back.
+  - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
+  - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
+  - **Gate:** `ep2_quad_hide_test`, now in CI.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).
