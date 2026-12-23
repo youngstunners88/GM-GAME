@@ -21,7 +21,7 @@
   - **Three coats:** his own rust shirt, a blue shirt with a brown waistcoat, and a tan shirt with a grey waistcoat. The face, the red bandana and the red hat band stay the same on all of them.
   - **Unchanged:** the Winchester and Sharps men and the three auction guards keep their own models.
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
-  - **Open:** which mountains on the auction road he meant.
+  - **Mountains:** the founder chose "remove A", the dark range behind Fort Knox (2026-12-23). It is gone, and so is the tan range on the left (see `docs/captures/auction-road-mountains/before_after.jpg`; ships on the next train).
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
