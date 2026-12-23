@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-22 (newest): **Episode 2 now ends as Lil Blunt rides after Jack Hammer; the train chapter is postponed** (pushed / deploying; not founder-verified, hard-refresh).
+  - **The ending:** outside the auction he presses E at his horse ("Mount up"), the horse gallops off after the royal carriages for 2.5 seconds, and the episode ends. The card says "TO BE CONTINUED... Lil Blunt rides after Jack Hammer." over the last picture (it used to talk about the bear hunt).
+  - **Bug fixed on the way:** the moment he mounted, the game put him back on foot, so the ride after the carriages never really worked. He now stays in the saddle.
+  - **Postponed:** boarding the train and the fight with Hammer's men. The station and train stay in the world.
+  - **Gates:** `EP2_HEIST_FILM: 42 checks, 0 failed`, plus the auction fork, hall once, new people, road F9, lake road, interlude and touch tests.
+
 - 2026-12-22 (newest): **The Sheriff, Mike Dean and Dude talk with their hands** (pushed / deploying; not founder-verified, hard-refresh).
   - **Sheriff:** points across the street to the saloon, to the jailhouse, and to Rich and Utah's Armory when he sends Lil Blunt there. His model's hands were partly attached to his hips, so they could never lift; re-skinned, same model and texture.
   - **Mike Dean:** out of the office after the draw he puts both hands to his head, then prays as before. At the counter he shows each license on the wall as he names it, and points to the stables when he sends Lil Blunt to Dude.
