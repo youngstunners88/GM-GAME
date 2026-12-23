@@ -431,7 +431,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' logan-return-stall-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE is the Grand Hotel - three women at the upper windows, a doorman, a receptionist, stairs, Room 2 at 2 BTC a night.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_grand_hotel_test.tscn > grand-hotel-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc grand-hotel-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' grand-hotel-tests.log | head -40; tail -12 grand-hotel-tests.log; exit 1; }
-          grep -q 'EP2_GRAND_HOTEL: 72 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 72 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
+          grep -q 'EP2_GRAND_HOTEL: 79 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 79 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' grand-hotel-tests.log; then exit 1; fi
           # Founder 2026-12-14 (extra to FIX THE SHIT 4): Rich & Utah's Armory guns no longer look transparent (closed cuts, drawn from both sides, ray audit from his eye).
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_armory_solid_test.tscn > armory-solid-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-solid-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' armory-solid-tests.log | head -40; tail -12 armory-solid-tests.log; exit 1; }
@@ -1024,6 +1024,10 @@ jobs:
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_mount_session_test.tscn > mount-session-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-session-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mount-session-tests.log | head -40; tail -12 mount-session-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-session-tests.log; then exit 1; fi
           grep -qF 'EP2_MOUNT_SESSION: 18 checks, 0 FAIL' mount-session-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_MOUNT_SESSION' mount-session-tests.log | head -30; exit 1; }
+          # Mounting at Dude's never freezes the game: real frames from [E] until the lake stands on the horizon, and the baked lake ground is current.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mount_frames_test.tscn > mount-frames-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-frames-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|MOUNT|checks,' mount-frames-tests.log | head -40; tail -12 mount-frames-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-frames-tests.log; then exit 1; fi
+          grep -qF 'EP2_MOUNT_FRAMES: 9 checks, 0 FAIL' mount-frames-tests.log || { grep -E 'FAIL|SCRIPT ERROR|MOUNT' mount-frames-tests.log | head -30; exit 1; }
           # FIX THE SHIT F11 (founder 2026-12-06): nobody in the hall stands or walks with an arm held out; Jack walks in, bids, the auctioneer turns to him.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hall_people_test.tscn > hall-people-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-people-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hall-people-tests.log | head -40; tail -12 hall-people-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-people-tests.log; then exit 1; fi
