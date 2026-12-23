@@ -17,7 +17,6 @@ HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its
 landed: c489fef0 claude/relay-and-guidelines (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working; cannot be woken yet (ship.py setup)
-build:  claude/peaceful-noether-3390ml (acct-dc90a8, 2026-12-23 14:53 UTC): Task: add the founder's gray wolf and white wolf (Drive GLBs) to the bear woods' wolf pack so the pack is mixed: timber, gray, white. Context: existing wolf is 
 build:  claude/freeze-continue-and-load (acct-dc90a8, 2026-12-23 14:55 UTC): Task: repair claude/freeze-continue-and-load so GitHub's check passes (run 51348954662 failed on manual-checkpoint-tests: the workflow expects 69 checks, the te
 build:  claude/auction-road-corrections (acct-dc90a8, 2026-12-23 14:56 UTC): Task: three founder corrections on the auction road (Google Doc 1htRLcJSNnL_VqNkURLMy7dg6TwRZ4MkuOHipFdeqnyQ). (1) remove the two added ranges (RANGES/_ranges/a
 build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk

@@ -453,13 +453,6 @@
     }
   },
   "jobs": {
-    "claude/peaceful-noether-3390ml": {
-      "brief": "Task: add the founder's gray wolf and white wolf (Drive GLBs) to the bear woods' wolf pack so the pack is mixed: timber, gray, white. Context: existing wolf is rigged by tools/ep2_blender/rig_timber_wolf.py; Ep2Wolf/Ep2WolfPack drive it; the new models are about 5M triangles each and need reducing, the same skeleton and clips. Constraints: models go in src/episode2/extras/wolves (streamed pack), both packs under 199229440 bytes, lossy textures, pack behaviour unchanged. Done: ep2_woods_rim_wolves_test passes, pictures of all three coats in the woods from the player's camera, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "526ce5b1-b606-580b-b838-21852a8fd647",
-      "state": "working",
-      "at": 1798037593.9150407
-    },
     "claude/freeze-continue-and-load": {
       "brief": "Task: repair claude/freeze-continue-and-load so GitHub's check passes (run 51348954662 failed on manual-checkpoint-tests: the workflow expects 69 checks, the test now has more). Context: the feature code is finished; the owner's account hit its limit; the branch contains claude/vibrant-bohr-y0ha0t, which is on the train. origin/master is merged in. The gate step stops at its first failure, so every test this branch changed is compared with the count in .github/workflows/export-game.yml. Constraints: no new features, never lower or remove a check, no force-push. Done: every changed test passes with the number the workflow expects, pushed, draft PR open, ship.py ready.",
       "holder": "acct-dc90a8",
