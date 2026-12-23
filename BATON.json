@@ -25,24 +25,14 @@
         "why": "conflicts in .claude/ROUTING.md"
       }
     },
-    "suspects": [
-      "claude/blissful-carson-m0ngrm"
-    ],
-    "train": {
-      "branch": "claude/train-20261223-1520-32f9dd2b",
-      "sha": "32f9dd2b70d48264a1e6b7780243fee642149cb5",
-      "aboard": [
-        [
-          "claude/blissful-carson-m0ngrm",
-          "4bb3e75fed956691e5ec6b85139119b5004ce660"
-        ]
-      ]
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "6152d115b8cdb7a6cdffcc0f2632b105ae4f84c6",
+      "sha": "05fa48fb3bc5d64d9f8dd9e4fef9f99b371845b5",
       "branches": [
         "claude/relay-and-guidelines",
-        "claude/vibrant-bohr-y0ha0t"
+        "claude/vibrant-bohr-y0ha0t",
+        "claude/blissful-carson-m0ngrm"
       ]
     }
   },

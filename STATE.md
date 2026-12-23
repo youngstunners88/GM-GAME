@@ -9,12 +9,11 @@ lease:  until 2026-12-23 17:19 UTC
 train:  claude/train-20261223-1520-32f9dd2b
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/blissful-carson-m0ngrm
 HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
-landed: 6152d115 claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t (deploy not proven yet)
+landed: 05fa48fb claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t, claude/blissful-carson-m0ngrm (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk
