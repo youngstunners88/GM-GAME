@@ -41,9 +41,14 @@ func pick(topic: String, men: Array, rng: RandomNumberGenerator) -> Array:
 	return out
 
 
+## The name `m`'s recordings go under.
+static func voice_of(m: Node3D) -> String:
+	return "boss" if m.id == "foreman" else str(m.id)
+
+
 ## Seconds `m` takes to say `id`, 0 when it is not his to say or there is no recording.
 func length(m: Node3D, id: String) -> float:
-	if str(Ep2TownVoiceBank.LINES.get(id, {}).get("speaker", "")) != "yard_" + m.id:
+	if str(Ep2TownVoiceBank.LINES.get(id, {}).get("speaker", "")) != "yard_" + voice_of(m):
 		return 0.0
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	return take.get_length() + Ep2Speech.GAP if take != null else 0.0
@@ -59,7 +64,7 @@ func say(m: Node3D, id: String) -> float:
 
 ## He has been shot. "" when he has no such cry.
 func cry(m: Node3D, killed: bool) -> String:
-	var id: String = "yard_%s_%s" % ["dying" if killed else "hurt", m.id]
+	var id: String = "yard_%s_%s" % ["dying" if killed else "hurt", voice_of(m)]
 	if length(m, id) <= 0.0:
 		return ""
 	_play(m, id, CRY)

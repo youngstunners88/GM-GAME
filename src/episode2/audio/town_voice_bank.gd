@@ -2443,7 +2443,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/auction_heist_drive.ogg"
 	},
 	"yard_chase_digger_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Did that shovel up and die on you?",
 		"seconds": 2.143875,
 		"start_seconds": 0,
@@ -2459,7 +2459,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_1.ogg"
 	},
 	"yard_chase_digger_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Then you hold it up while it digs.",
 		"seconds": 2.280542,
 		"start_seconds": 0,
@@ -2475,7 +2475,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_3.ogg"
 	},
 	"yard_chase_digger_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I pay for dirt moved, not dirt admired.",
 		"seconds": 3.476125,
 		"start_seconds": 0.028875,
@@ -2491,7 +2491,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_1.ogg"
 	},
 	"yard_chase_digger_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Read it out loud, then. With the blade.",
 		"seconds": 2.5095,
 		"start_seconds": 0,
@@ -2507,7 +2507,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_3.ogg"
 	},
 	"yard_chase_digger_2_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "That barrow's been waiting on you so long it's grown roots.",
 		"seconds": 3.626708,
 		"start_seconds": 0.078292,
@@ -2523,7 +2523,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_1.ogg"
 	},
 	"yard_chase_digger_2_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Your back can catch up on Sunday.",
 		"seconds": 1.940875,
 		"start_seconds": 0,
@@ -2539,7 +2539,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_3.ogg"
 	},
 	"yard_chase_stacker_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "That heap's meant to be over there. It's mostly over here.",
 		"seconds": 3.718958,
 		"start_seconds": 0.086042,
@@ -2555,7 +2555,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_1.ogg"
 	},
 	"yard_chase_stacker_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Then keep looking. And keep shovelling.",
 		"seconds": 2.820792,
 		"start_seconds": 0,
@@ -2571,7 +2571,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_3.ogg"
 	},
 	"yard_chase_stacker_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I've seen molehills with more ambition than that pile.",
 		"seconds": 3.194208,
 		"start_seconds": 0.010792,
@@ -2587,7 +2587,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_1.ogg"
 	},
 	"yard_chase_stacker_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "She'll come up before dinner, or you'll go without.",
 		"seconds": 3.149542,
 		"start_seconds": 0.0555,
@@ -2603,7 +2603,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_3.ogg"
 	},
 	"yard_chase_stacker_2_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Tip's filling up faster than you're clearing it.",
 		"seconds": 2.485333,
 		"start_seconds": 0,
@@ -2619,7 +2619,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_1.ogg"
 	},
 	"yard_chase_stacker_2_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Tell your arms to go quicker.",
 		"seconds": 1.942667,
 		"start_seconds": 0,
@@ -2635,7 +2635,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_3.ogg"
 	},
 	"yard_chase_breaker_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Rock won't break itself out of pity.",
 		"seconds": 2.419,
 		"start_seconds": 0,
@@ -2651,7 +2651,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_1.ogg"
 	},
 	"yard_chase_breaker_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "It's a rock. It's done thinking.",
 		"seconds": 2.570167,
 		"start_seconds": 0,
@@ -2667,7 +2667,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_3.ogg"
 	},
 	"yard_chase_breaker_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "You leaning on that hammer, or is it leaning on you?",
 		"seconds": 3.412042,
 		"start_seconds": 0.093,
@@ -2683,7 +2683,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_1.ogg"
 	},
 	"yard_chase_breaker_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Well, it's the rock's turn now.",
 		"seconds": 2.237583,
 		"start_seconds": 0,
@@ -2699,7 +2699,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_3.ogg"
 	},
 	"yard_chase_breaker_2_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I don't hear any hammering.",
 		"seconds": 1.706125,
 		"start_seconds": 0,
@@ -2715,7 +2715,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_1.ogg"
 	},
 	"yard_chase_breaker_2_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Say that again?",
 		"seconds": 0.962042,
 		"start_seconds": 0,
@@ -2731,7 +2731,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_3.ogg"
 	},
 	"yard_row_scale_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "That scale's reading light again.",
 		"seconds": 2.04625,
 		"start_seconds": 0,
@@ -2747,7 +2747,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_1.ogg"
 	},
 	"yard_row_scale_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Every box comes up short of my count.",
 		"seconds": 2.59625,
 		"start_seconds": 0,
@@ -2763,7 +2763,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_3.ogg"
 	},
 	"yard_row_scale_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I say that beam's bent.",
 		"seconds": 1.954167,
 		"start_seconds": 0,
@@ -2779,7 +2779,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_1.ogg"
 	},
 	"yard_row_scale_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I am not. Well. Not with both feet.",
 		"seconds": 3.473458,
 		"start_seconds": 0.031542,
@@ -2795,7 +2795,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_3.ogg"
 	},
 	"yard_row_scale_2_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "You've had your thumb on that beam all day.",
 		"seconds": 2.730542,
 		"start_seconds": 0,
@@ -2811,7 +2811,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_row_scale_2_1.ogg"
 	},
 	"yard_row_scale_2_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Show me, then. From nothing.",
 		"seconds": 2.232875,
 		"start_seconds": 0,
@@ -2923,7 +2923,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_light_bar_2_3.ogg"
 	},
 	"yard_book_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "What's the page say?",
 		"seconds": 1.228583,
 		"start_seconds": 0,
@@ -2939,7 +2939,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_book_0_1.ogg"
 	},
 	"yard_book_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "And what did you see?",
 		"seconds": 1.479375,
 		"start_seconds": 0,
@@ -2955,7 +2955,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_book_0_3.ogg"
 	},
 	"yard_book_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Is that a seven or a one?",
 		"seconds": 2.248917,
 		"start_seconds": 0,
@@ -2971,7 +2971,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_book_1_1.ogg"
 	},
 	"yard_book_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Looks like a one that's been drinking.",
 		"seconds": 2.076,
 		"start_seconds": 0,
@@ -2987,7 +2987,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_book_1_3.ogg"
 	},
 	"yard_book_2_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "We're behind. Aren't we?",
 		"seconds": 2.023208,
 		"start_seconds": 0,
@@ -3003,7 +3003,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_book_2_1.ogg"
 	},
 	"yard_book_2_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "So who's behind?",
 		"seconds": 1.547542,
 		"start_seconds": 0,
@@ -3148,8 +3148,8 @@ const LINES: Dictionary = {
 	},
 	"yard_errand_minister_1_1": {
 		"speaker": "yard_clerk",
-		"text": "The foreman reads my sevens as ones. You might mark them.",
-		"seconds": 4.105,
+		"text": "The boss reads my sevens as ones. You might mark them.",
+		"seconds": 4.005,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_1_1.ogg"
@@ -3163,7 +3163,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_1_2.ogg"
 	},
 	"yard_errand_rich_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Rich, this hammer's lost its head twice today.",
 		"seconds": 3.158083,
 		"start_seconds": 0.046958,
@@ -3171,7 +3171,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_0.ogg"
 	},
 	"yard_errand_rich_0_1": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "It nearly found the breaker's foot the second time.",
 		"seconds": 2.912208,
 		"start_seconds": 0,
@@ -3179,7 +3179,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_1.ogg"
 	},
 	"yard_errand_rich_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Something with a proper wedge in it. And don't tell me it's a collector's piece.",
 		"seconds": 4.705,
 		"start_seconds": 0,
@@ -3187,7 +3187,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_2.ogg"
 	},
 	"yard_errand_rich_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "I need this hammer seen to before somebody wears it.",
 		"seconds": 3.158625,
 		"start_seconds": 0.046375,
@@ -3195,7 +3195,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_0.ogg"
 	},
 	"yard_errand_rich_1_1": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "No, I don't want a rifle. You can't break rock with a rifle.",
 		"seconds": 4.605,
 		"start_seconds": 0,
@@ -3203,7 +3203,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_1.ogg"
 	},
 	"yard_errand_rich_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "All right, one fellow tried. We don't talk about him.",
 		"seconds": 3.777667,
 		"start_seconds": 0.027333,
@@ -3211,7 +3211,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_2.ogg"
 	},
 	"yard_errand_dude_0_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Dude, I need something with four legs that can pull a barrow.",
 		"seconds": 3.724583,
 		"start_seconds": 0.080417,
@@ -3219,7 +3219,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_0.ogg"
 	},
 	"yard_errand_dude_0_1": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "My men have got two each, and they complain about both.",
 		"seconds": 3.480208,
 		"start_seconds": 0.024833,
@@ -3227,7 +3227,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_1.ogg"
 	},
 	"yard_errand_dude_0_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "No, not that one. That one looked at me funny.",
 		"seconds": 3.32375,
 		"start_seconds": 0.08125,
@@ -3235,7 +3235,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_2.ogg"
 	},
 	"yard_errand_dude_1_0": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "What would you want for a mule? A patient one.",
 		"seconds": 3.360875,
 		"start_seconds": 0.044125,
@@ -3243,7 +3243,7 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_0.ogg"
 	},
 	"yard_errand_dude_1_1": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "It'd be working with my crew. So a very patient one.",
 		"seconds": 4.105,
 		"start_seconds": 0,
@@ -3251,28 +3251,28 @@ const LINES: Dictionary = {
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_1.ogg"
 	},
 	"yard_errand_dude_1_2": {
-		"speaker": "yard_foreman",
+		"speaker": "yard_boss",
 		"text": "Think on it. I'll be back when the barrowman's knees give out.",
 		"seconds": 3.441458,
 		"start_seconds": 0.063583,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_2.ogg"
 	},
-	"yard_hurt_foreman": {
-		"speaker": "yard_foreman",
+	"yard_hurt_boss": {
+		"speaker": "yard_boss",
 		"text": "Agh! I'm hit! I'm hit!",
 		"seconds": 2.424417,
 		"start_seconds": 0,
 		"ready": true,
-		"path": "res://src/episode2/extras/audio/town/yard_hurt_foreman.ogg"
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_boss.ogg"
 	},
-	"yard_dying_foreman": {
-		"speaker": "yard_foreman",
+	"yard_dying_boss": {
+		"speaker": "yard_boss",
 		"text": "Ahh... tell them... keep digging...",
 		"seconds": 3.126042,
 		"start_seconds": 0.078958,
 		"ready": true,
-		"path": "res://src/episode2/extras/audio/town/yard_dying_foreman.ogg"
+		"path": "res://src/episode2/extras/audio/town/yard_dying_boss.ogg"
 	},
 	"yard_hurt_clerk": {
 		"speaker": "yard_clerk",

@@ -141,7 +141,7 @@ func _hits() -> void:
 		check("...and wounded, not killed", m.down == "hurt", "%s, in the %s" % [m.down, m.wound.get("part", "-")])
 		check("...he bleeds where it landed", law.blood_events > marks and not m.wound.is_empty() and m.wound_at().distance_to(hit.point) < 0.16,
 			"%.2f m from the round" % (m.wound_at().distance_to(hit.point) if not m.wound.is_empty() else INF))
-		check("...he cries out in his own voice", sp.loss.last_cry == "yard_hurt_" + m.id, sp.loss.last_cry)
+		check("...he cries out in his own voice", sp.loss.last_cry == "yard_hurt_" + sp.voice.voice_of(m), sp.loss.last_cry)
 		check("...the Sheriff comes for Lil Blunt", law.law_state != "idle", law.law_state)
 		var state: String = _job(id).state
 		_run(6.0)
@@ -151,7 +151,7 @@ func _hits() -> void:
 		hit = _shoot(m, "Spine01")
 		check("%s: a second round kills him" % id, m.down == "dead", m.down)
 		check("...and that is the cell too", law.law_state != "idle")
-		check("...he has a dying breath", sp.loss.last_cry == "yard_dying_" + m.id, sp.loss.last_cry)
+		check("...he has a dying breath", sp.loss.last_cry == "yard_dying_" + sp.voice.voice_of(m), sp.loss.last_cry)
 		_run(6.0)
 		_lies(id, m)
 	_fresh()
