@@ -64,6 +64,7 @@ var _room_built: bool = false
 ## Background build (see prebuild_begin): the room is built hidden, a few steps per frame, while the previous chamber is still played.
 var _pb_steps: Array = []
 var _pb_i: int = 0
+var _pb_slice := Ep2Slice.new()
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
 var handoff: Dictionary = {}
@@ -194,22 +195,28 @@ func prebuild_begin(_hidden: bool = true) -> void:
 		_sun.name = "Sun"
 		add_child(_sun)
 	_pb_steps = _build_steps()
-	_pb_steps.append(func() -> void: _player_node = _build_player())
+	_pb_steps.append(func() -> void:
+		await Ep2Slice.warm(RunnerView.HERO_MODEL)
+		await Ep2Slice.warm(HELD_RIFLE_MODEL)
+		_player_node = _build_player())
 	_pb_steps.append(func() -> void:
 		if fps_mode:
-			_build_first_person())
+			await Ep2Viewmodel.warm()
+			await _build_first_person())
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
 
 
-## Run build steps until `budget_ms` is spent (at least one). Returns true when the room is built AND warmed (one view per call).
+## Run build steps until `budget_ms` is spent; a long step pauses at its Ep2Slice points and resumes on the next call.
+## Returns true when the room is built AND warmed (one view per call).
 func prebuild_step(budget_ms: float) -> bool:
 	if not _pb_active:
 		return true
 	var t0: int = Time.get_ticks_usec()
 	while _pb_i < _pb_steps.size():
-		(_pb_steps[_pb_i] as Callable).call()
+		if not _pb_slice.advance(_pb_steps[_pb_i], budget_ms - float(Time.get_ticks_usec() - t0) / 1000.0):
+			return false
 		_pb_i += 1
 		if float(Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			return false
@@ -1067,7 +1074,8 @@ func _build_first_person() -> void:
 	_vm.name = "Viewmodel"
 	add_child(_vm)
 	_vm.bind_armory(armory)
-	_vm.attach(_camera)
+	await _vm.attach(_camera)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_vm.set_exposure(viewmodel_exposure)
 	_vm.fired.connect(_on_player_shot)
 	_vm.pickaxe_landed.connect(_pickaxe_landed)
@@ -1235,11 +1243,12 @@ func _build_player() -> Node3D:
 	return root
 
 
+const HELD_RIFLE_MODEL := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
+
 func _hold_rifle(root: Node3D) -> void:
-	var path: String = "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
-	if not ResourceLoader.exists(path):
+	if not ResourceLoader.exists(HELD_RIFLE_MODEL):
 		return
-	var rifle: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	var rifle: Node3D = (load(HELD_RIFLE_MODEL) as PackedScene).instantiate() as Node3D
 	if rifle == null:
 		return
 	rifle.name = "HeldRifle"

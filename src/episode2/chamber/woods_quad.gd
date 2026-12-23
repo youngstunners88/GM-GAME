@@ -353,25 +353,36 @@ func _warm_views() -> Array:
 ## Build just the mine-facing landscape using exactly the gameplay builders.
 ## Used by the lift so its window is the place the player walks into.
 func build_surface_vista() -> Node3D:
+	Ep2Slice.hold()
+	grow_surface_vista()
+	Ep2Slice.release()
+	return _visuals
+
+
+## `build_surface_vista`, pausing between its parts; the finished landscape is `_visuals`.
+func grow_surface_vista() -> void:
 	_visuals = Node3D.new()
 	_env_node = WorldEnvironment.new()
 	add_child(_env_node)
 	_sun = DirectionalLight3D.new()
 	add_child(_sun)
 	_step_light_mats()
+	await Ep2Slice.warm(FOREST_KIT)
 	_load_forest_kit()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_step_ground(4.0)  # The surface floor begins outside the mine mouth, never across the lift shaft.
 	_build_ride_path()
 	_resolve_specs()
 	_build_trails()
 	_visuals.get_node("LiftPad").free()  # This gameplay spawn pad would overlap the cage in the preview.
 	for i in 3:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_build_forest_chunk(i)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_exit_bridge()
 	if _exit_kit != null:
 		_exit_kit.free()
 		_exit_kit = null
-	return _visuals
 
 
 func _step_bull() -> void:
@@ -956,7 +967,8 @@ func _build_mine_hut() -> void:
 func _build_rim() -> void:
 	rim = Ep2WoodsRim.new()
 	_visuals.add_child(rim)
-	rim.build(self)
+	await rim.build(self)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	wolves = Ep2WolfPack.new()
 	_visuals.add_child(wolves)
 	wolves.setup(self)
@@ -1022,6 +1034,7 @@ func _build_quad() -> void:
 	_quad.rotation.y = QUAD_YAW
 	_quad_yaw = QUAD_YAW
 	_visuals.add_child(_quad)
+	await Ep2Slice.warm(QUAD_MODEL)
 	var model: Node3D = null
 	if ResourceLoader.exists(QUAD_MODEL):
 		model = (load(QUAD_MODEL) as PackedScene).instantiate() as Node3D
@@ -1212,6 +1225,8 @@ func _resolve_specs() -> void:
 func _spawn_batch(k: int, count: int) -> void:
 	if _specs.is_empty():
 		_resolve_specs()
+	for clip in [Ep2BearKit.RIG, Ep2BearKit.WALK_CLIP, Ep2BearKit.RUN_CLIP, Ep2BearKit.SIT_CLIPS, Ep2BearKit.COMBAT_CLIPS, Ep2BearKit.RIVER_CLIPS]:
+		await Ep2Slice.warm(clip)
 	for i in range(k * count, mini((k + 1) * count, _specs.size())):
 		if i >= _spawned:
 			_spawn_bear(_specs[i], i)
@@ -1384,6 +1399,8 @@ func _prepare_engine() -> void:
 
 func _prepare_stable_plant() -> void:
 	if _stable_yard != null:
+		for row in Ep2BudPatch.PLANTS:
+			await Ep2Slice.warm(str(row["path"]))
 		_stable_yard.prepare_patch_step()
 
 
@@ -3294,7 +3311,7 @@ static func _bridge_lane(from: Vector2, to: Vector2) -> Vector2:
 func _build_cart() -> void:
 	var holder := Ep2RoadCart.new()
 	_visuals.add_child(holder)
-	holder.build(CART_MODEL, CART_SCALE)
+	await holder.build(CART_MODEL, CART_SCALE)
 	_cart = holder
 	line_spoken.connect(func(id: String):
 		if id == "vo_cart_man" and is_instance_valid(holder):
@@ -3360,7 +3377,7 @@ func _build_grazing_cows() -> void:
 	_grazing_cows = Ep2UfoAbduction.new()
 	_grazing_cows.preview = true
 	_visuals.add_child(_grazing_cows)
-	_grazing_cows.build()
+	await _grazing_cows.build()
 	if _town_col.get("props") is Array:
 		var props: Array = _town_col["props"]
 		props.append_array(Ep2UfoAbduction.pasture_solids())
@@ -3380,11 +3397,17 @@ func _build_town() -> void:
 
 func _build_town_set() -> void:
 	GoldTownChamber.build_license_wall(_visuals)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await Ep2Slice.warm(GoldTownChamber.SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else GoldTownChamber.MINISTER_MODEL)
 	GoldTownChamber.build_office_stand_ins(_visuals)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	_wire_stable_yard()
-	_build_grazing_cows()
-	_protected_trace._build_building_tests()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_grazing_cows()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _protected_trace._build_building_tests()
 	for row in [["dude", "Dude"], ["stable_assistant", "StableAssistant"], ["sheriff", "OfficeSheriff"], ["minister", "OfficeMikeDean"]]:
 		var actor: Ep2TownFolk = _visuals.find_child(row[1], true, false) as Ep2TownFolk
 		if actor != null: _protected_trace._add_cast(row[0], actor, "story", actor.height_m)
@@ -3392,7 +3415,7 @@ func _build_town_set() -> void:
 
 func _build_town_space() -> void:
 	_people = Ep2TownPeople.new()
-	_people.configure_space(_town_col)
+	await _people.configure_space(_town_col)
 
 
 func _begin_crowd() -> void:
@@ -3400,7 +3423,7 @@ func _begin_crowd() -> void:
 
 
 func _add_town_person(index: int) -> void:
-	_people.add_roster(_visuals, index, index + 1)
+	await _people.add_roster(_visuals, index, index + 1)
 
 
 func _finish_crowd() -> void:
@@ -3444,6 +3467,7 @@ func _on_stable_horse_bought(_paid: int, _credit: int) -> void:
 ## builds, so the drop-off cut is invisible), then the distant riders.
 func _build_desert() -> void:
 	Ep2GoldTown.build_desert(_visuals, RIDE_TRAIL, FOREST_END_Z, WORLD_END_Z, _kit_meshes.get("Fern", null), _rock_mesh, _dry_scrub_mat(), _desert_rock_mat())
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_riders()
 
 

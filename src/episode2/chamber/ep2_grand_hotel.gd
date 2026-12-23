@@ -153,10 +153,22 @@ var _ground_walls: Array = []
 
 ## Add the hotel's room furniture, room doors and lamps to `parent`; null when the streamed kit is not the one drawn (the fallback kit's
 ## Bldg_F is still the shut RESERVE front). `props_out` gets the lobby's collision circles (the street's prop list).
+static func can_build(kit: Node3D) -> bool:
+	return kit != null and kit.find_child("GHotel_Upper", true, false) != null and not Ep2GoldTown.entry(PIECE).is_empty()
+
+
 static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHotel:
-	if kit == null or kit.find_child("GHotel_Upper", true, false) == null or Ep2GoldTown.entry(PIECE).is_empty():
+	if not can_build(kit):
 		return null
 	var h := Ep2GrandHotel.new()
+	Ep2Slice.hold()
+	build_sliced(parent, kit, props_out, h)
+	Ep2Slice.release()
+	return h
+
+
+## The same build into `h`, pausing between its parts.
+static func build_sliced(parent: Node3D, kit: Node3D, props_out: Array, h: Ep2GrandHotel) -> void:
 	h.name = "GrandHotel"
 	h._xf = Ep2GoldTown.building_xform(Ep2GoldTown.entry(PIECE))
 	h._inv = h._xf.affine_inverse()
@@ -164,6 +176,7 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 	h.transform = h._xf
 	h._rng.seed = 1214
 	var fit: Node3D
+	await Ep2Slice.warm(REFIT_GLB)
 	if ResourceLoader.exists(REFIT_GLB):
 		fit = (load(REFIT_GLB) as PackedScene).instantiate() as Node3D
 	else:
@@ -199,15 +212,21 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 			plaque.outline_size = 0
 			plaque.modulate = Color("301a12")
 			h.add_child(plaque)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	h._hang_lexy()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var door_src: Node3D = kit.find_child("GHotel_Door", true, false) as Node3D
 	if door_src != null:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		h.door_a = h._hinge(door_src, DOOR_A_X, false)
 		h.door_a.rotation.y = PI                          # the parlour's door stands wide open, folded flat against the corridor face
 		h.door_a.position.z += 0.1
 		h.door_b = h._hinge(door_src, DOOR_B_X, true)
+	await Ep2Slice.warm(PROPS_GLB)
 	h._furnish_room()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	h._furnish_parlour(kit)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	h._window_steps()
 	h._lamps()
 	h._build_walls()
@@ -215,7 +234,6 @@ static func build(parent: Node3D, kit: Node3D, props_out: Array) -> Ep2GrandHote
 			[LOUNGE_AT, 0.85], [DOORMAN_AT, 0.36], [CLERK_AT, 0.36]]:
 		var w: Vector3 = h._xf * (c[0] as Vector3)
 		props_out.append([Vector2(w.x, w.z), float(c[1])])
-	return h
 
 
 ## A room door leaf on its hinge. `right_hinge`: hung on the +x jamb (Room 2's, beside the outer wall), so it swings into the room flat
