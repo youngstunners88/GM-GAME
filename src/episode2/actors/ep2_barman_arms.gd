@@ -33,6 +33,8 @@ var _home: Vector3 = Vector3.ZERO
 var palm_along: Dictionary = {"L": PALM, "R": PALM}      # m: wrist -> the palm's centre along the hand, measured on his skin
 var palm_skin: Dictionary = {"L": PALM_SKIN, "R": PALM_SKIN}   # m: the palm's centre (on the bone axis) -> the palm's skin
 var hand_low: Dictionary = {"L": PALM_SKIN, "R": PALM_SKIN}    # m: ...-> the furthest skin of the whole hand that way (curled fingers)
+var palm_side: Dictionary = {"L": 0.0, "R": 0.0}               # m: the palm's centre off the hand bone's line, toward the thumb
+var _fingers: Dictionary = {"L": [], "R": []}                # his finger bones, thumb first
 var _hand_pts: Dictionary = {}                               # "L"/"R" -> his hand's vertices in the hand bone's frame (bind pose)
 var _hand_recs: Dictionary = {}                              # "L"/"R" -> Ep2SpatialFit.skin_records of that hand (for contact)
 ## How close (m) a solved hand's real skin must come to what it touches; the solver re-aims until it does.
@@ -54,6 +56,16 @@ var webs_cut: int = 0                          # triangles that fused his hands 
 ## Build the clips for `who` standing `near` metres short of the bar's back edge, the bar top `top` metres over his floor.
 ## Call after he is placed and turned to face the bar. False when the rig lacks an arm bone (he keeps his Idle).
 func install(who: Ep2TownFolk, near: float, top: float) -> bool:
+	Ep2Slice.hold()
+	install_sliced(who, near, top)
+	Ep2Slice.release()
+	return installed
+
+
+var installed: bool = false
+
+## `install`, pausing between the clips it bakes; `installed` says whether his rig took them.
+func install_sliced(who: Ep2TownFolk, near: float, top: float) -> void:
 	folk = who
 	bar_near = near
 	bar_top = top
@@ -61,22 +73,29 @@ func install(who: Ep2TownFolk, near: float, top: float) -> bool:
 	var player: AnimationPlayer = who.anim_player()
 	_skel = Ep2SpatialFit.skeleton_of(who)
 	if player == null or _skel == null:
-		return false
+		return
 	for n in ["Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]:
 		var i: int = _skel.find_bone(n)
 		if i < 0:
-			return false
+			return
 		_idx[n] = i
 	# skeleton -> the actor's own frame (no scene tree needed: the transforms up to the actor)
 	_rel = Ep2SpatialFit.to_actor(_skel, who)
 	_unit = _rel.basis.get_scale().x
+	if Ep2Slice.due(): await Ep2Slice.next()
 	webs_cut = _cut_webs()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rest_frames()
+	for side in ["L", "R"]:
+		_fingers[side] = Ep2HandCurl.bones(_skel, "Left" if side == "L" else "Right")
+	who.set_meta("right_palm", _n_local["R"])
 	_calibrate_hands()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
 	var root: Node = player.get_node(player.root_node)
 	var path: String = str(root.get_path_to(_skel))
 	for clip in CLIPS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var anim: Animation = _bake(clip, path)
 		if lib.has_animation(clip):
 			lib.remove_animation(clip)
@@ -90,7 +109,7 @@ func install(who: Ep2TownFolk, near: float, top: float) -> bool:
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_make_props()
 	who.hold_clip("Wipe")
-	return true
+	installed = true
 
 
 ## Pour a whiskey into `glass` and slide it along the bar to `target` (the glass's base, in the same space as glass.position).
@@ -305,7 +324,7 @@ func _hide_props() -> void:
 func _palm(side: String) -> Vector3:
 	var h: int = _idx[("Left" if side == "L" else "Right") + "Hand"]
 	var xf: Transform3D = _rel * _skel.get_bone_global_pose(h)
-	var p: Vector3 = xf * (Vector3.UP * (float(palm_along[side]) / _unit))
+	var p: Vector3 = xf * ((Vector3.UP * float(palm_along[side]) + (_thumb_local[side] as Vector3) * float(palm_side[side])) / _unit)
 	return folk.transform * p
 
 
@@ -396,7 +415,7 @@ func _place_in_hand(node: Node3D, side: String, out: float, axis_up: Vector3) ->
 	var x_axis: Vector3 = along.cross(y_axis).normalized() if absf(along.dot(y_axis)) < 0.99 else n.cross(y_axis).normalized()
 	var z_axis: Vector3 = x_axis.cross(y_axis).normalized()
 	var b := Basis(x_axis, y_axis, z_axis).orthonormalized()
-	node.transform = Transform3D(b.scaled(Vector3.ONE / _unit), (along * float(palm_along[side]) + n * out) / _unit)
+	node.transform = Transform3D(b.scaled(Vector3.ONE / _unit), (along * float(palm_along[side]) + (_thumb_local[side] as Vector3) * float(palm_side[side]) + n * out) / _unit)
 
 
 # --- solving ----------------------------------------------------------------------------------------------------------
@@ -406,6 +425,9 @@ func _cut_webs() -> int:
 	var body_bones := {}
 	for n in ["LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]:
 		arm_bones[_skel.find_bone(n)] = true
+	for b in _skel.get_bone_count():
+		if _skel.get_bone_name(b).begins_with("LeftHand") or _skel.get_bone_name(b).begins_with("RightHand"):
+			arm_bones[b] = true                             # his fingers
 	for n in ["Hips", "Spine", "Head"]:
 		var b: int = _skel.find_bone(n)
 		if b >= 0:
@@ -692,6 +714,8 @@ func _calibrate_hands() -> void:
 			continue
 		_hand_pts[side] = pts
 		_hand_recs[side] = Ep2SpatialFit.skin_records(folk, ("Left" if side == "L" else "Right") + "Hand", 0.5)
+		for f in _fingers[side]:
+			(_hand_recs[side] as Array).append_array(Ep2SpatialFit.skin_records(folk, _skel.get_bone_name(f), 0.5))
 		var n: Vector3 = _n_local[side]
 		var along: float = 0.0
 		var out: float = -INF
@@ -699,6 +723,11 @@ func _calibrate_hands() -> void:
 		for p in pts:
 			along += p.y
 		along /= float(pts.size())
+		var thumb: Vector3 = _thumb_local[side]
+		var aside: float = 0.0
+		for p in pts:
+			aside += p.dot(thumb)
+		palm_side[side] = aside / float(pts.size()) * _unit
 		for p in pts:
 			low = maxf(low, p.dot(n))
 			if absf(p.y - along) < 0.6 * absf(along):        # the palm's band, not the fingertips or the wrist
@@ -847,6 +876,9 @@ func _solve(spec: Dictionary) -> Dictionary:
 			continue
 		var tgt: Array = (spec[side] as Array).duplicate()
 		var contact: Dictionary = tgt[3] if tgt.size() > 3 else {}
+		var curl: Dictionary = Ep2HandCurl.pose(_skel, "Left" if side == "L" else "Right", _grip_of(tgt, contact), _n_local[side])
+		for f in curl:
+			local_rot[f] = curl[f]
 		for it in 4:
 			_solve_arm(side, tgt, local_rot, G)
 			if contact.is_empty() or not _hand_recs.has(side):
@@ -860,7 +892,17 @@ func _solve(spec: Dictionary) -> Dictionary:
 	var rot: Dictionary = {}
 	for n in ["Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]:
 		rot[_idx[n]] = local_rot[_idx[n]]
+	for side in ["L", "R"]:
+		for f in _fingers[side]:
+			rot[f] = local_rot[f]
 	return rot
+
+
+## What his fingers do with this target: closed on the bottle, round the rim of a glass, or flat on the bar.
+func _grip_of(tgt: Array, contact: Dictionary) -> float:
+	if contact.has("r"):
+		return Ep2HandCurl.RIM
+	return Ep2HandCurl.FLAT if (tgt[2] as Vector3).dot(-UP) > 0.99 else Ep2HandCurl.GRIP
 
 
 ## The height (m, actor-local) of the lowest skin of `side`'s hand above what it should rest on: over the whole hand for the bar,
@@ -895,7 +937,9 @@ func _solve_arm(side: String, tgt: Array, local_rot: Dictionary, G: Callable) ->
 	var nm: String = "Left" if side == "L" else "Right"
 	var hand_dir: Vector3 = (to_s.basis * (tgt[1] as Vector3)).normalized()
 	var palm: Vector3 = to_s * (tgt[0] as Vector3)
-	var wrist: Vector3 = palm - hand_dir * (float(palm_along[side]) / _unit)
+	var facing: Vector3 = (to_s.basis * (tgt[2] as Vector3)).normalized()
+	var thumb: Vector3 = facing.cross(hand_dir).normalized() if side == "L" else hand_dir.cross(facing).normalized()
+	var wrist: Vector3 = palm - (hand_dir * float(palm_along[side]) + thumb * float(palm_side[side])) / _unit
 	var arm: int = _idx[nm + "Arm"]
 	var fore: int = _idx[nm + "ForeArm"]
 	var hand: int = _idx[nm + "Hand"]

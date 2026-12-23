@@ -556,6 +556,10 @@ func _resolve_audio(base: String) -> String:
             return path
     return ""
 
+## The recorded line's file, or "" when it is not in this build.
+func voice_path(name: String) -> String:
+    return _resolve_audio("res://src/assets/sounds/voice/" + name)
+
 func play_sfx(name: String) -> void:
     var path := _resolve_audio("res://src/assets/sounds/" + name)
     if path == "":

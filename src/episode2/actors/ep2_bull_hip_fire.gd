@@ -51,6 +51,8 @@ var aim_target: Vector3 = Vector3.ZERO
 var has_target: bool = false
 ## 0..1 how much the hold drives the arms (0 while he sits on the quad / a crate with the rifle away).
 var hold: float = 1.0
+## Work out the carry (`rifle_xf`) even while `hold` is 0: Ep2BullBar moves the rifle between it and the bar.
+var solve_carry: bool = false
 ## The rifle prop's scale (the chamber's own: Ep2BullHero._scale, SmeltingFacilityChamber.BULL_RIFLE_SCALE).
 var rifle_scale: float = 1.36
 ## The right hand carries something else (the reward Winchester on the walk to the counter): the left hand carries his rifle alone.
@@ -99,7 +101,7 @@ func _process_modification() -> void:
 		if boot_valid:
 			_ride_rifle(sk)
 		return
-	if hold <= 0.001:
+	if hold <= 0.001 and not solve_carry:
 		return
 	var ids: Dictionary = {}
 	for side in ["Left", "Right"]:
