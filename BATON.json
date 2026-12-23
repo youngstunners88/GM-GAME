@@ -388,7 +388,18 @@
       "seen": 1798037106.1243513,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "until": 1798038000.0
+    },
+    "acct-dc90a8": {
+      "seen": 1798037593.9150383
     }
   },
-  "jobs": {}
+  "jobs": {
+    "claude/peaceful-noether-3390ml": {
+      "brief": "Task: add the founder's gray wolf and white wolf (Drive GLBs) to the bear woods' wolf pack so the pack is mixed: timber, gray, white. Context: existing wolf is rigged by tools/ep2_blender/rig_timber_wolf.py; Ep2Wolf/Ep2WolfPack drive it; the new models are about 5M triangles each and need reducing, the same skeleton and clips. Constraints: models go in src/episode2/extras/wolves (streamed pack), both packs under 199229440 bytes, lossy textures, pack behaviour unchanged. Done: ep2_woods_rim_wolves_test passes, pictures of all three coats in the woods from the player's camera, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "526ce5b1-b606-580b-b838-21852a8fd647",
+      "state": "working",
+      "at": 1798037593.9150407
+    }
+  }
 }
