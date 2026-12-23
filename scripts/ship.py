@@ -12,6 +12,8 @@
   job "..."   builder: what this branch is building, so the other account could finish it (do this first)
   claim       take over a build that a usage limit paused
   jobs        each account's limit and every open build
+  shift PCT   before the limit: record usage and list what is not safe to hand over yet (skill account-shift)
+  handover    give this branch to another account now: ship.py handover "BRIEF"
   usage PCT   record this account's usage, --resets TIME
   setup       let this account be woken when the other one runs out
   tell "..."  leave a message for the other sessions
@@ -31,7 +33,7 @@ _spec.loader.exec_module(baton)
 
 TRAIN = ("ready", "hold", "list", "queue", "watch")
 BATON = ("pass", "tell", "log")
-RELAY = ("job", "claim", "jobs", "usage", "setup", "done")
+RELAY = ("job", "claim", "jobs", "usage", "shift", "handover", "setup", "done")
 
 
 def call(script, *args):

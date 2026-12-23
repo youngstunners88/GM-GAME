@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (tooling, no game change): **Planned change of shift between the two accounts** (ready, ships on the next train). `ship.py shift <percent>` lists what another account could not finish yet, and `ship.py handover "BRIEF"` saves a build and wakes the other account before the limit, not after. Skill `account-shift`.
 - 2026-12-23 (tooling, no game change): **The playtest now checks the looks the founder fixed, not only the goals** (ready, ships on the next train). The last playtest passed "no holes, one pair of gloves" while the Sharps was held in small hands on an upright green arm. Board: `docs/captures/held-weapons/live_c489fef0_grips.jpg`.
   - **Fixed looks:** Lil Blunt's hands and grips, his bow hold and Inferno's rifle hold each have the founder's picture, a plan and yes/no questions (`ops/playtest/STANDARDS.json`, skill `founder-eye`). A train that changed one of their files cannot be recorded without an answer to every question.
   - **His "no" counts:** it is kept in his words and becomes a question every later pass must answer. The Sharps is the first.
