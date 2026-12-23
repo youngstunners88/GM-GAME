@@ -1,0 +1,18 @@
+{
+  "state": "free",
+  "note": "never taken",
+  "accounts": {
+    "acct-testa": {
+      "seen": 1798024300.9117732
+    }
+  },
+  "jobs": {
+    "claude/relay-handover-test": {
+      "brief": "Task: throwaway relay test. Context: no real work. Constraints: never mark ready. Done: the three text files are on one branch.",
+      "holder": "acct-testa",
+      "session": "session-testa",
+      "state": "working",
+      "at": 1798024300.9117758
+    }
+  }
+}
