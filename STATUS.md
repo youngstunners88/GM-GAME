@@ -29,13 +29,13 @@
   - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
   - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
   - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
-- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (pushed / deploying; the founder approved it 2026-12-23, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
+- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (LIVE on itch: master `04410daa`, uploaded 2026-12-23 12:52 UTC; both playtests passed on that build; approved by the founder from the pictures, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
   - **Walk:** Utah walks at 1.3 m/s (was 0.86), heel first, on nearly straight legs. His and Rich's knees no longer bend backwards in any clip. Rich's glass-case scene is rebuilt on the repaired legs.
   - **Utah's hands:** yesterday's new face had broken them (fingers drawn as shards, live in the game now). Whole again on this branch, with the new face kept.
   - **Upstairs:** a 1.6 m stair with a sign facing the door; the chain is gone. Each of the eight weapons Rich sells has its own lit bay with name and price from the shop list. Looking is free, buying stays at Rich's counter.
   - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
   - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
-  - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
+  - **Packs:** main 195.7 MB, 3.6 MB left; streamed 180.4 MB, 18.8 MB left (live build). Frame rate in a browser or on a phone not measured.
 - 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
   - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
   - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.
