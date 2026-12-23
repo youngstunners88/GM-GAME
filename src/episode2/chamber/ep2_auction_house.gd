@@ -219,12 +219,22 @@ var _people_jobs: Array = []
 var _people_started: bool = false
 
 func build_next() -> bool:
+	Ep2Slice.hold()
+	build_sliced()
+	Ep2Slice.release()
+	return built
+
+
+## One slice of the hall, pausing partway when it runs over the frame's share.
+func build_sliced() -> void:
 	if built or not Ep2Extras.has(KIT):
-		return built
+		return
 	if _step < SET_SLICES.size():
-		call(SET_SLICES[_step])
+		if _step == 0: await Ep2Slice.warm(KIT)
+		await call(SET_SLICES[_step])
 	else:
 		if not _people_started:
+			await _warm_cast()
 			_people_started = true
 			_people_jobs = _people_job_list()
 		# cheap jobs (a seat spot that is skipped) share a call; one that makes a person ends it
@@ -237,8 +247,23 @@ func build_next() -> bool:
 	_step += 1
 	built = _step >= SET_SLICES.size() and _people_started and _people_jobs.is_empty()
 	if built:
+		_cast_scenes.clear()
 		reset()
-	return built
+
+
+## The cast's scenes, read one at a time and held until everyone who shares them stands in the hall.
+var _cast_scenes: Array = []
+
+func _warm_cast() -> void:
+	var models: Array = [RENEGADE, JACK, DUDE, doorman_model(), "townsman_youth"]
+	for row in BIDDERS + WATCHERS + SERVERS + BAND:
+		models.append(row[0])
+	for model in models:
+		var path: String = model if str(model).begins_with("res://") else PEOPLE + str(model) + ".glb"
+		if ResourceLoader.has_cached(path) or not ResourceLoader.exists(path):
+			continue
+		await Ep2Slice.warm(path)
+		_cast_scenes.append(load(path))
 
 
 ## Back to the start of the visit (a retry / a resumed road): Jack at the claim board, Renegade at the block, the floor at work.
@@ -413,7 +438,9 @@ func _shell() -> void:
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
 	_sign("XAUT", 0.5, XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_dress_c11()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_sign_lamps(_sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), 7.0, 3.0)     # under the false front's cornice, clear of it
 	_sign_lamps(_sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45), 6.0, 1.6)
 	_sign("THISWEEK", 4.4, Vector3(0, 6.5, STAGE_Z0 - 0.4), PI)
@@ -553,6 +580,7 @@ func _furnish_grounds() -> void:
 		_light(Vector3(side * 4.0, 2.5, z), 1.5, 7.0)
 		_solid(side * 4.6, z, 0.12, 0.12)
 	_kit_piece("Auc_HitchRail", HITCH, PI * 0.5)
+	await Ep2Slice.warm(LogansLakeChamber.HORSE_MODEL)
 	_solid(HITCH.x, HITCH.z, 0.12, 2.3)
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	var coat_i: int = 0
@@ -580,6 +608,7 @@ func _oaks() -> void:
 	if not Ep2Extras.has(OAK):
 		return
 	for row in OAKS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var oak: Node3D = load(OAK).new()
 		oak.name = "LandmarkOak%d" % oaks.size()
 		add_child(oak)
@@ -595,7 +624,9 @@ func _visitors() -> void:
 	var lit := false
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	for v in VISITORS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var path: String = VISITOR_DIR + str(v[0]) + ".glb"
+		await Ep2Slice.warm(path)
 		if not ResourceLoader.exists(path):
 			continue
 		var scene: PackedScene = load(path)

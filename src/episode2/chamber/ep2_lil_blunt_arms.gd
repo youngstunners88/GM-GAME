@@ -71,9 +71,19 @@ static func grow_arm(hand: Node3D, left: bool, upper_parent: Vector3, upper_len:
 	return arm
 
 
+static var _arms: Dictionary = {}
+
 ## One tube of constant radius `r` (no flare, no folds): `fore` along `axis` to the elbow, round the elbow, `upper` along the upper arm.
 ## UVs run continuously round and along it (u: TILES_AROUND tiles per turn; v at the tile's own aspect), so the leaf pattern is one skin.
+## The same arm is one shared mesh, however many rooms and weapons wear it.
 static func arm_mesh(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
+	var key: Array = [cut, axis, r, fore, upper, bend]
+	if not _arms.has(key):
+		_arms[key] = _grow_arm(cut, axis, r, fore, upper, bend)
+	return _arms[key]
+
+
+static func _grow_arm(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
 	var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
 	var total: float = fore + (float(e["arc"]) if not e.is_empty() else 0.0) + upper
 	var stations: Array = []
@@ -126,3 +136,35 @@ static func grow_straight(hand: Node3D, left: bool, length: float, arm_name: Str
 		"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": length})
 	hand.add_child(arm)
 	return arm
+
+
+## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
+## direction from the axis and moves out just enough to clear it, fading to nothing at `reach`. Skin, colour and texture stay his own.
+static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) -> void:
+	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
+	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
+	for n in hand.find_children("*", "MeshInstance3D", true, false) + ([hand] if hand is MeshInstance3D else []):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or mi.name == "ForearmSkin":
+			continue
+		var to_hand := Transform3D()
+		var up: Node = mi
+		while up != hand:
+			to_hand = (up as Node3D).transform * to_hand
+			up = up.get_parent()
+		var back: Transform3D = to_hand.affine_inverse()
+		var out := ArrayMesh.new()
+		for i in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for k in v.size():
+				var p: Vector3 = to_hand * v[k] - fist
+				var along: Vector3 = axis * p.dot(axis)
+				var off: Vector3 = p - along
+				var d: float = off.length()
+				if d < reach and d > 1e-5:
+					v[k] = back * (fist + along + off / d * (r + d * (reach - r) / reach))
+			a[Mesh.ARRAY_VERTEX] = v
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(i, mi.mesh.surface_get_material(i))
+		mi.mesh = out

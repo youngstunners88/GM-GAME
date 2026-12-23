@@ -73,6 +73,13 @@ static func dirt_road_material() -> ShaderMaterial:
 
 static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	var root := Node3D.new()
+	Ep2Slice.hold()
+	build_sliced(parent,origin,root)
+	Ep2Slice.release()
+	return root
+
+
+static func build_sliced(parent: Node3D,origin: Vector3,root: Node3D) -> void:
 	root.name="LakeRoadSurvey"
 	root.position=origin
 	parent.add_child(root)
@@ -86,13 +93,15 @@ static func build(parent: Node3D,origin: Vector3=Vector3.ZERO) -> Node3D:
 	trail_mat.set_shader_parameter("green_from",GREEN_FROM_S/drawn)
 	trail_mat.set_shader_parameter("green_to",GREEN_TO_S/drawn)
 	ribbon(root,visible_points,5.8,trail_mat,.022).name="LakeTrail"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	ribbon(root,PackedVector3Array(RETURN_POINTS),5.8,mat,.022).name="TownReturnRoad"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	ribbon(root,branch_points(),BRANCH_W,mat,.021).name="AuctionFork"
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color=Color(0.36,0.25,0.15)
 	wood.roughness=0.9
 	Ep2Signpost.standard(root,"AUCTION GROUNDS  >",sign_foot(),FORK_YAW+PI,SIGN_W,wood)
-	return root
 
 
 const BRANCH_W := 5.4                  # the auction branch's drawn width (AuctionRoadChamber draws the same road on to the grounds)

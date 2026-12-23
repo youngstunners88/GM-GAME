@@ -5,8 +5,9 @@ description: Find and remove frame stalls in Episode 2 transitions ("jams", "gli
 
 # Prebuild frame budget
 
-**Why stalls happen.** `Ep2SessionRoot._drive_prebuild` advances the next room's `prebuild_step(7 ms)` every frame, but a step is
-never cut in half: **one build step = one frame**. A 0.3 s step is a visible jam; a 9 s step is a freeze. Rooms are requested at
+**Why stalls happen.** `Ep2SessionRoot._drive_prebuild` advances the next room's `prebuild_step(7 ms)` every frame. A step can stop
+only at its `Ep2Slice` pause points (`if Ep2Slice.due(): await Ep2Slice.next()`, skill `gm-game-freeze`); the work between two of
+them is **one frame**. A 0.3 s stretch is a visible jam; a 9 s stretch is a freeze. Rooms are requested at
 story moments (the woods at the lift doorway, the town at the quad's REVEAL, the trail at GEARED), so a heavy step lands right
 where the founder is looking.
 
@@ -30,7 +31,7 @@ Warm rows (second build) separate disk loading from build work. To look inside o
 ## Rules
 1. **Fix the cost, keep the answer.** The nav fix buckets walls/props in 4 m cells; the graph is identical (points, edges) and
    `tests/ep2_founder_residuals_1101_test` proves equivalence on random points. Never "speed up" by changing what is built.
-2. **Split heavy steps** into several entries of `_build_steps()` (each must be callable on its own frame). Keep the old one-shot
+2. **Add pause points to heavy steps** (`gm-game-freeze` section 3), or split them into several entries of `_build_steps()` (each must be callable on its own frame). Keep the old one-shot
    function as a wrapper that calls the parts, for any direct caller.
 3. **Don't move a request a test pins** (seamless_chain/interlude pin the woods request at the lift doorway). Instead,
    `PREBUILD_SETTLE` (1 s) holds steps off just after a request so the crossing frames stay clean; a room waiting on the build

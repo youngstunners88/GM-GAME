@@ -22,7 +22,8 @@ func _ready() -> void:
 	DifficultyManager.tuning_ready.connect(_on_difficulty_ready, CONNECT_ONE_SHOT)
 	DifficultyManager.refresh()
 	if boss_trigger:
-		boss_trigger.body_entered.connect(_on_boss_trigger)
+		# deferred: the engine refuses hitbox and shape changes while it is reporting contacts
+		boss_trigger.body_entered.connect(_on_boss_trigger, CONNECT_DEFERRED)
 	if level_data and level_data.level_index >= 1:
 		GameManager.current_level = level_data.level_index
 	_setup_background()
@@ -369,9 +370,24 @@ func _setup_entities() -> void:
 		EntitySpawner.spawn("mine_cart", cart_data.get("pos", Vector2.ZERO), self,
 			{"cart_type": MineCart.CartType.SLOW})
 
+## The arena's backdrop, music and first line, read while the level loads: stepping into the arena then reads nothing.
+var _boss_media: Array[Resource] = []
+
+func _keep_boss_media() -> void:
+	var n: int = level_data.level_index
+	var paths: Array[String] = [level_data.boss_background_path]
+	for track in ["theme", "theme_alt"]:
+		paths.append("res://src/assets/music/boss%02d_%s.ogg" % [n, track])
+	paths.append(AudioManager.voice_path("boss%d_intro" % n))
+	paths.append_array(BossVoiceSystem.line_paths(["tax", "crystal", "bandit"][clampi(n - 1, 0, 2)], "intro"))
+	for path in paths:
+		if path != "" and ResourceLoader.exists(path):
+			_boss_media.append(load(path))
+
 func _setup_boss_arena() -> void:
 	if level_data.boss_arena.is_empty():
 		return
+	_keep_boss_media()
 	var end_x: float = level_data.boss_arena.get("end_x", 0.0)
 	if end_x > 0:
 		_create_wall(end_x, 400, 20, 600, true)
