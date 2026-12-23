@@ -34,6 +34,7 @@ static func attach(rifle: Node3D) -> Node3D:
 		fm.name = "HandsModel"
 		root.add_child(fm)
 		fm.position = Vector3(0.0, forge_top - _top_y(fm, rifle) - founder_drop, founder_z_shift)
+		_lit_steel(fm)
 		_add_sleeve(fm)
 		rifle.set_meta("arm_pivot", fm.position + SLEEVE_CUT)      # the forearm end, rifle frame: the kick turns about it
 		rifle.set_meta("ads_cam", fm.position + founder_ads_cam)
@@ -60,29 +61,32 @@ static func attach(rifle: Node3D) -> Node3D:
 
 const SLEEVE_CUT := Vector3(0.243, 0.02, -0.054)
 const SLEEVE_AXIS := Vector3(0.297, -0.935, 0.194)
+const SLEEVE_R := 0.092
 const SLEEVE_GREEN := Color(0.218, 0.298, 0.133)
 
 
+## His bare forearm carried on out of the frame from the rifle glove's cut: the same leafy skin as every other arm of his.
 static func _add_sleeve(fm: Node3D) -> void:
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.075
-	cm.bottom_radius = 0.11
-	cm.height = 1.6                                         # long: its far end must never reach the screen, even ultra-wide
-	cm.radial_segments = 12
-	cm.rings = 1
+	var ax: Vector3 = SLEEVE_AXIS.normalized()
 	var mi := MeshInstance3D.new()
 	mi.name = "ArmSleeve"
-	mi.mesh = cm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = SLEEVE_GREEN
-	m.roughness = 0.88
-	mi.material_override = m
-	var ax: Vector3 = SLEEVE_AXIS.normalized()
-	var up: Vector3 = -ax                                   # the cylinder's +Y runs back up the arm to the cut
-	var side: Vector3 = up.cross(Vector3.FORWARD).normalized()
-	var fwd: Vector3 = side.cross(up).normalized()
-	mi.transform = Transform3D(Basis(side, up, fwd), SLEEVE_CUT + ax * (cm.height * 0.5))
+	mi.mesh = Ep2LilBluntArms.arm_mesh(SLEEVE_CUT, ax, SLEEVE_R, 1.6, 0.0, {})      # long: its far end must never reach the screen, even ultra-wide
 	fm.add_child(mi)
+
+
+## Bare metal shows only what it reflects, and most rooms give it nothing: part of the receiver's own colour is lit directly, so the blued
+## steel reads as steel instead of a black hole round the emblem.
+static func _lit_steel(fm: Node3D) -> void:
+	for n in fm.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src == null:
+				continue
+			var m := src.duplicate() as StandardMaterial3D
+			m.metallic = 0.45
+			m.metallic_specular = 0.65
+			mi.set_surface_override_material(i, m)
 
 
 static func _mat(c: Color, rough: float, emit: float) -> StandardMaterial3D:

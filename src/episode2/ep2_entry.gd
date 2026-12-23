@@ -18,6 +18,7 @@ var _probe_chamber_t: float = 0.0
 var _bot: bool = false
 var _ended: bool = false
 var _lake_complete: bool = false
+var _chase_begun: bool = false          # the last room ended with him riding after Jack Hammer
 var _hud: Label = null
 var _hint: Label = null
 var _banner: Label = null
@@ -734,6 +735,7 @@ func _on_mode_changed(mode: int) -> void:
 
 func _on_chamber_committed(_index: int, result: Dictionary) -> void:
 	_lake_complete = bool(result.get("lake_complete", false))
+	_chase_begun = bool(result.get("chase_begun", false))
 	if bool(result.get("story", false)) and int(result.get("gold_awarded", 0)) == 0 and int(result.get("gold_forfeited", 0)) == 0:
 		_banner.text = ""      # a story chamber moves nothing: no "CLAIMED 0 GOLD" banner over the next scene
 		return
@@ -749,6 +751,10 @@ func _on_session_complete() -> void:
 		return
 	if _lake_complete:
 		_banner.text = "LOGAN'S LAKE COMPLETE\nThe depth is staged. The day-88 river run lies ahead.\nSPACE / R  play again        ESC  menu"
+		return
+	if _chase_begun:
+		_show_scrim()
+		_banner.text = "TO BE CONTINUED...\nLil Blunt rides after Jack Hammer.\nSPACE / R  play it again        ESC  menu"
 		return
 	_banner.text = "TO BE CONTINUED...\nInferno rides, Lil Blunt shoots: the bear hunt is next.\nSPACE / R  play it again        ESC  menu"
 
