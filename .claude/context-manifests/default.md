@@ -21,6 +21,7 @@ the next agent hunting for files that were renamed.
 | Task | Load |
 |---|---|
 | Stall / jam / "glitch delay" at a room hand-over (quad, elevator door, lake ride); armory showcase or new guns; subtitles / dialogue delay; Chill Bud patch; bandit roles / seated rider; lake horse | `docs/founder-feedback/2026-11-01_residuals.md`; skills `ep2-prebuild-frame-budget` (probe `tools/ep2_perf/prebuild_steps.tscn`), `ep2-armory-new-stock`, `ep2-speech-no-subtitles`, `ep2-lake-trail-residuals`; gate `tests/ep2_founder_residuals_1101_test.tscn` |
+| TOUCHES (2026-12-23, N1-N7: Rich, the saloon bar, Mike Dean) | `.claude/skills/ep2-touches-1223/SKILL.md`, `docs/founder-feedback/2026-12-23_touches/TOUCHES.md`; then only the item's row and its component skill |
 | FIX THE SHIT 7 (2026-12-18, M1-M8) | `prompts/PROMPT_FIX_THE_SHIT_7_2026-12-18_CLOUD_SESSION.md`, `docs/founder-feedback/2026-12-18_fix_the_shit_7/FIX_THE_SHIT_7.md`, `fix7_state.json` (same folder), `.claude/skills/ep2-fix-the-shit-7-1218/SKILL.md`; then only the item's row and its component skill |
 | FIX THE SHIT 6 (2026-12-17, L1-L9) | `prompts/PROMPT_FIX_THE_SHIT_6_2026-12-17_CLOUD_SESSION.md`, `docs/founder-feedback/2026-12-17_fix_the_shit_6/FIX_THE_SHIT_6.md`, `.claude/skills/ep2-fix-the-shit-6-1217/SKILL.md`; then only the item's row |
 | FIX THE SHIT 4 (2026-12-14, J1-J16) | `prompts/PROMPT_FIX_THE_SHIT_4_2026-12-14_CLOUD_SESSION.md`, `docs/founder-feedback/2026-12-14_fix_the_shit_4/FIX_THE_SHIT_4.md`, `.claude/skills/ep2-fix-the-shit-4-1214/SKILL.md`; then only the item's skill |
