@@ -1064,9 +1064,21 @@ func _tick_film(delta: float) -> void:
 		f.song_video_offset = Ep2HeistFilm.SONG_AT
 	add_child(f)
 	f.finished.connect(_on_heist_film_done)
+	draw_world(false)
 	f.start()
 	_film = f
 	_house.film_heist(hammer_men())
+
+
+## The film covers the whole screen, so the 3D world behind it is not drawn while it plays: the video decoder gets that time.
+func draw_world(on: bool) -> void:
+	if is_inside_tree():
+		get_viewport().disable_3d = not on
+
+
+func _exit_tree() -> void:
+	if _film != null:
+		draw_world(true)
 
 
 ## The hall holds still while the film, still downloading, is about to take the screen.
@@ -1082,6 +1094,7 @@ func hammer_men() -> Array:
 ## The film is over (or skipped) and black is on screen: he stands on the aisle in front of the block looking at Renegade, as the film's
 ## last shot does; the black lets go and the gang's carriages pull out.
 func _on_heist_film_done() -> void:
+	draw_world(true)
 	var e: Vector3 = from_house(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1))
 	var t: Vector3 = from_house(Ep2AuctionHouse.RENEGADE_MARK + Vector3(0, 1.45, 0))
 	_player_pos = e
