@@ -26,6 +26,7 @@
 - 2026-12-23 (newest): **Utah's fingers at the Gatling: spikes gone, and a build check so they cannot come back** (the repaired hands are on master 04410daa, deploying; not founder-verified, hard-refresh). Picture: `docs/captures/utah-hands/gatling_before_after.jpg` (top: the old game, bottom: now).
   - **Cause:** the 12-22 face rebuild tied part of his fingertips to his head, so they stretched up to 24 cm in the crank clip. The repaired model stretches 0.0 cm in all 16 clips.
   - **New:** the build fails if his head ever pulls on his hands again (it fails on the old model). Camera tool: `tools/ep2_shots/utah_gatling_hands_shot.tscn`.
+- 2026-12-23: **Times are given in KST only** (founder rule, in `CLAUDE.md`). No game change.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
