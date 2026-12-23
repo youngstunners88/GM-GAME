@@ -1,6 +1,6 @@
 extends Node
 ## The road to the auction as a carriage road to a prestigious place: no boxes in the open ground, whitewashed kerbs, lamp-lined
-## approach, clear mountain ranges either side; two small shade trees over the claim wagon's certificate men; the men's open hand
+## approach, the lake's hill and the desert's mesas standing clear beside it; two small shade trees over the claim wagon's certificate men; the men's open hand
 ## when they ask for papers; Lil Blunt's certificate held up at the wagon and at the hall door, the rifle lowered meanwhile.
 ## Headless: tests plain meshes, counts and placement functions, never MultiMesh instance transforms (the dummy renderer has none).
 ##   godot --headless --path . res://tests/ep2_road_prestige_test.tscn      ->  EP2_ROAD_PRESTIGE: N checks, 0 FAIL
@@ -26,7 +26,7 @@ func _ready() -> void:
 	road.set_process(false)
 	await get_tree().process_frame
 	_dressing(road)
-	_ranges(road)
+	_mountains(road)
 	_trees(road)
 	await _claim(road)
 	_door(road)
@@ -64,31 +64,46 @@ func _dressing(road: AuctionRoadChamber) -> void:
 	check("milestones stand at the roadside", vis.find_children("Milestone*", "MeshInstance3D", false, false).size() == 4)
 
 
-func _ranges(road: AuctionRoadChamber) -> void:
-	var vis: Node3D = road.get("_visuals")
-	for row in AuctionRoadChamber.RANGES:
-		var mi := vis.get_node_or_null(str(row["name"])) as MeshInstance3D
-		if mi == null:
-			check("%s built" % row["name"], false)
-			continue
-		var arrays: Array = mi.mesh.surface_get_arrays(0)
-		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var near: float = INF
-		var top: float = 0.0
-		var sides: Dictionary = {}
-		for v in verts:
-			var sd: Vector2 = _sd(road, mi.global_transform * v)
-			near = minf(near, absf(sd.y))
-			top = maxf(top, v.y)
-			sides[signf(sd.y)] = true
-		var side_ok: bool = sides.size() == 1 and sides.has(signf((row["d"] as Vector2).x))
-		check("%s: a real mountain range (peaks over 150 m), wholly on its own side, never nearer the road than 950 m" % row["name"],
-			top > 150.0 and near > 950.0 and side_ok, "top %.0f m, nearest %.0f m" % [top, near])
-		var sh: Shader = (mi.material_override as ShaderMaterial).shader if mi.material_override is ShaderMaterial else null
-		check("%s carries its own light haze (fog_disabled): clear at 1-2 km, not a pale smear" % row["name"],
-			sh != null and sh.code.contains("fog_disabled"))
-	var left: Dictionary = AuctionRoadChamber.RANGES[0]
-	check("the left range stands behind Logan's lake hills (its front foot past the lake ground, ~720 m)", (left["d"] as Vector2).x - 160.0 > 750.0)
+func _mountains(road: AuctionRoadChamber) -> void:
+	var far: Array = []
+	for mi in (road.get("_visuals") as Node3D).find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh != null and m.mesh.get_aabb().size.y > 60.0:
+			far.append(m.name)
+	check("the road room adds no mountain of its own: only the lake's hill and the desert's mesas stand there", far.is_empty(), str(far))
+	# the lake's hill west of the water, along its high ground: crests and gullies, not one smooth mound
+	var turns: int = 0
+	var low: float = INF
+	var top: float = -INF
+	var last: float = Ep2LakeLandform.terrain_height(-100.0, 0.0)
+	var from: float = last
+	var up: bool = true
+	for z in range(0, 201, 2):
+		var h: float = Ep2LakeLandform.terrain_height(-100.0, float(z))
+		top = maxf(top, h)
+		low = minf(low, h)
+		if (h > last) != up:
+			if absf(last - from) >= 2.5:
+				turns += 1
+				from = last
+			up = h > last
+		last = h
+	check("the lake's hill has crests and gullies (%d turns of 2.5 m or more, %.0f-%.0f m high)" % [turns, low, top], turns >= 4 and top > 35.0)
+	var flat: bool = true
+	for ridge in [0.0, 2.0, 4.0]:
+		flat = flat and is_equal_approx(Ep2LakeLandform._crags(-40.0, 30.0, ridge), 1.0)
+	check("the low ground he walks at the lake keeps its shape", flat)
+	var env := Environment.new()
+	env.fog_density = 0.0031
+	env.fog_light_color = Color(0.2, 0.4, 0.6)
+	Ep2GoldTown.mesa_air(env, 1.0)
+	var mat: ShaderMaterial = Ep2GoldTown.mesa_mat()
+	check("the mesas carry their own thin haze, so the fog does not fade them out", mat.shader.code.contains("fog_disabled")
+		and is_equal_approx(float(mat.get_shader_parameter("air_density")), 0.0031) and float(mat.get_shader_parameter("clarity")) == 1.0)
+	road.set("_light_s", -999.0)
+	road.call("_tick_light", 200.0)
+	check("the road's light keeps the mesas' haze in step with its fog",
+		is_equal_approx(float(mat.get_shader_parameter("air_density")), (road.get("_env") as Environment).fog_density))
 
 
 func _trees(road: AuctionRoadChamber) -> void:

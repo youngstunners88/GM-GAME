@@ -34,14 +34,6 @@ const LAMP_FROM_S := 200.0
 const LAMP_EVERY := 30.0
 const LAMP_D := ROAD_HALF + 1.6
 const ROCK_CLEAR := ROAD_HALF + 7.0                # loose stones lie well off the carriage way
-## The mountain ranges either side of the road (+d is the rider's left): name, road d of the front foot and the back, the peaks' height
-## range, noise seed. The left one stands behind Logan's lake hills, the right one behind the town.
-const RANGES := [
-	{"name": "LeftRange", "d": Vector2(1150.0, 2050.0), "peak": Vector2(170.0, 360.0), "seed": 2207, "phase": 1.9},
-	{"name": "RightRange", "d": Vector2(-1450.0, -2350.0), "peak": Vector2(150.0, 330.0), "seed": 5150, "phase": 0.7},
-]
-const RANGE_S := Vector2(-900.0, 2600.0)
-const RANGE_GRID := Vector2i(220, 30)
 const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 const ROAD_SONG := "res://src/episode2/extras/music/ep2_gm_og_smoke.ogg"
@@ -208,7 +200,7 @@ func _chamber_id() -> String: return "auction_road"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
 ## J11: the house takes one call per slice (shell, furniture, then its people one small job a frame), so it gets BUILD_CALLS steps.
 func _build_steps() -> Array:
-	var steps: Array = [_light, _ground, _road_props, _ranges, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
+	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
 	for i in Ep2AuctionHouse.BUILD_CALLS:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
@@ -332,6 +324,7 @@ func _tick_light(s: float) -> void:
 	_env.ambient_light_energy = lerpf(float(from.ambient_e), 0.42, k)
 	_env.fog_light_color = (from.fog as Color).lerp(DUSK_FOG, k)
 	_env.fog_density = lerpf(float(from.fog_d), 0.0026, k)
+	Ep2GoldTown.mesa_air(_env, 1.0)
 	var dusk_q: Quaternion = Basis.from_euler(Vector3(deg_to_rad(-7.0), deg_to_rad(-20.0), 0)).get_rotation_quaternion()
 	_sun.basis = Basis((from.sun_q as Quaternion).slerp(dusk_q, k))
 	_sun.light_color = (from.sun as Color).lerp(DUSK_SUN, k)
@@ -771,71 +764,6 @@ func _lamps() -> void:
 			lamp.position = base + Vector3(0, 3.5, 0)
 			root.add_child(lamp)
 		s += LAMP_EVERY
-
-
-## A range's height at road (s, depth 0..1 from its front foot to its back), metres.
-static func range_height(s: float, t: float, noise: FastNoiseLite, peak: Vector2, phase: float) -> float:
-	var u: float = (s - RANGE_S.x) / (RANGE_S.y - RANGE_S.x)
-	var peaks: float = 0.5 + 0.5 * (0.55 * sin(u * 19.0 + phase) + 0.3 * sin(u * 47.0 + 2.1 * phase) + 0.15 * sin(u * 97.0 + phase))
-	var crest: float = lerpf(peak.x, peak.y, clampf(peaks, 0.0, 1.0))
-	var body: float = pow(sin(clampf(t, 0.0, 1.0) * PI), 0.75)
-	var ends: float = smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.92, u)
-	var rock: float = noise.get_noise_2d(s * 0.6, t * 600.0) * 0.18 + noise.get_noise_2d(s * 2.2, t * 2200.0) * 0.06
-	return maxf(0.0, crest * body * ends * (1.0 + rock))
-
-
-## Clear mountain ranges along both sides of the road: banded sandstone cliffs and slopes, lit by the sun, with their own light aerial
-## haze (the desert fog would wash them to a pale smear at this distance).
-func _ranges() -> void:
-	for row in RANGES:
-		_range(row)
-
-
-func _range(row: Dictionary) -> void:
-	var front_back: Vector2 = row["d"]
-	var peak: Vector2 = row["peak"]
-	var phase: float = float(row["phase"])
-	var noise := FastNoiseLite.new()
-	noise.seed = int(row["seed"])
-	noise.frequency = 0.004
-	noise.fractal_octaves = 4
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx: int = RANGE_GRID.x
-	var nz: int = RANGE_GRID.y
-	var grid: Array = []
-	for i in nx + 1:
-		var s: float = lerpf(RANGE_S.x, RANGE_S.y, float(i) / float(nx))
-		var col: Array = []
-		for j in nz + 1:
-			var t: float = float(j) / float(nz)
-			var d: float = lerpf(front_back.x, front_back.y, t) + noise.get_noise_2d(s * 0.3, 40.0) * 160.0
-			col.append(at(s, d) + Vector3(0.0, range_height(s, t, noise, peak, phase) - 2.0, 0.0))
-		grid.append(col)
-	for i in nx:
-		for j in nz:
-			var a: Vector3 = grid[i][j]
-			var b: Vector3 = grid[i + 1][j]
-			var c: Vector3 = grid[i + 1][j + 1]
-			var e: Vector3 = grid[i][j + 1]
-			for tri in [[a, b, c], [a, c, e]]:
-				var n: Vector3 = ((tri[1] as Vector3) - (tri[0] as Vector3)).cross((tri[2] as Vector3) - (tri[0] as Vector3)).normalized()
-				if n.y < 0.0:
-					n = -n
-					tri = [tri[0], tri[2], tri[1]]
-				for v in tri:
-					st.set_normal(n)
-					st.add_vertex(v)
-	var mesh: ArrayMesh = st.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://src/episode2/art/auction_range.gdshader")
-	var range_mi := MeshInstance3D.new()
-	range_mi.name = str(row["name"])
-	range_mi.mesh = mesh
-	range_mi.material_override = mat
-	range_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	range_mi.extra_cull_margin = 200.0
-	_visuals.add_child(range_mi)
 
 
 ## Two small oaks in dressed stone beds, one over each certificate man at the claim wagon: shade that marks their standing.

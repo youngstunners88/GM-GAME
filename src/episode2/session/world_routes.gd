@@ -205,7 +205,9 @@ func tick(session: Node, delta: float) -> void:
  if id=="logans_lake" and p.z<LogansLakeChamber.SPAWN.z-0.7:
   if not travel(session,"lake_trail",Vector3.ZERO) and c._beat==LogansLakeChamber.Beat.ROAD:
    # C7: a run loaded at the lake has no trail in the world yet, and the auction road forks off the trail: build it and start him at
-   # its lake end (LakeTrailChamber._on_setup "lake_end"), so the way to the auction is never a dead end
+   # its lake end (LakeTrailChamber._on_setup "lake_end"), so the way to the auction is never a dead end. While the trail still builds
+   # behind the lake he waits at the mouth and it finishes in small pieces, instead of all at once in one long frame.
+   if c.is_waiting_for_handoff(): return
    c.set_meta("to_trail_end",true)                 # read by the lake's get_handoff: the trail starts at its lake end, not at Dude's
    c._resolve({"next_chamber":"lake_trail","companion":""})
   return

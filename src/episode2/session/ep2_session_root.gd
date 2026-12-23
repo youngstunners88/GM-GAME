@@ -410,6 +410,9 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	# road directly, so a second hall would occupy the build slot indefinitely.
 	if chamber_id == "auction_road" and world_routes.rooms.has(chamber_id):
 		return
+	# A run resumed at the lake has no trail in the world: the trail is the room he rides into next, and it asks for the road at the fork.
+	if chamber_id == "auction_road" and _active is LogansLakeChamber and not world_routes.rooms.has("lake_trail"):
+		chamber_id = "lake_trail"
 	if not CHAMBER_SCENES.has(chamber_id) or (_pb_node != null and is_instance_valid(_pb_node)):
 		return
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
