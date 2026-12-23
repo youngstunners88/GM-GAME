@@ -2,14 +2,17 @@
 """Play what itch is serving. One pass per merge train, not per branch: every train contains all earlier ones.
 
   pending            is there a live train nobody has played yet, and what did it bring?
+  brief PLAN         the prompt for the fresh session that fixes a failed plan (five parts, stands alone)
   fetch              download the exact zip CI uploaded to itch for the newest live master (into --dir)
   play [plan ...]    play the plans in tools/live_playtest/plans against those files, three at a time
   record VERDICTS    append a finished pass to ops/playtest/LEDGER.json (a JSON file: {"plan": ["pass|fail|unclear", "note"], ...})
+                     a plan with a fixed look also needs {"question": ["yes|no|unclear", "what the picture shows"]} to pass
 
 The itch page answers cloud machines with a bot check, so the proof chain is: master's run succeeded, its butler step succeeded, and the
 zip from that same run is what is played here.
 """
 import argparse
+import calendar
 import concurrent.futures as cf
 import glob
 import json
@@ -21,11 +24,15 @@ import tempfile
 import time
 import zipfile
 
+import founder_eye
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "youngstunners88/gm-game"
 LEDGER = os.path.join(ROOT, "ops/playtest/LEDGER.json")
 KIT = os.path.join(ROOT, "tools/live_playtest")
 GODOT = os.path.join(ROOT, ".godot-cache/Godot_v4.3-stable_linux.x86_64")
+DISPATCH = os.path.join(ROOT, "ops/playtest/DISPATCH.json")
+ENOUGH_BRANCHES, ENOUGH_HOURS = 3, 12  # play once this many branches went live, or this long after the last pass
 DEPLOY = "Deploy to itch.io via butler"
 
 
@@ -50,11 +57,61 @@ def live():
     sys.exit("no live build found")
 
 
-def ledger():
-    if not os.path.exists(LEDGER):
+def ledger(path=LEDGER):
+    if not os.path.exists(path):
         return []
-    with open(LEDGER) as f:
+    with open(path) as f:
         return json.load(f)
+
+
+def verdict(cond, carried, risk, retest, hours):
+    """PLAY or WAIT, and why, for a live build nobody has played."""
+    if not cond:
+        return "NOTHING TO PLAY: no game files changed"
+    why = [f"{len(carried)} branches went live"] * (len(carried) >= ENOUGH_BRANCHES) + [f"fixed look at risk: {n}" for n in risk] \
+        + [f"fix to retest: {g}" for g in retest] + [f"{hours:.0f} h since the last pass"] * (hours >= ENOUGH_HOURS)
+    return "PLAY NOW: " + "; ".join(why) if why else f"WAIT: only {len(carried)} branch(es) since the last pass, {hours:.0f} h ago"
+
+
+def retests(last, sha):
+    """Goals whose fix branch went live after the last pass."""
+    out = []
+    for d in ledger(DISPATCH):
+        ref = f"origin/{d.get('branch')}"
+        inside = lambda c: subprocess.run(["git", "merge-base", "--is-ancestor", ref, c], cwd=ROOT, capture_output=True).returncode == 0
+        if d.get("branch") and inside(sha) and not inside(last):
+            out.append(d["goal"])
+    return out
+
+
+def brief(a):
+    print(brief_text(a.plan, ledger()))
+
+
+def brief_text(plan, passes):
+    """The five parts of a fix session's prompt, from the newest failed verdict."""
+    entry = next((e for e in reversed(passes) if plan in e["verdicts"]), None)
+    if not entry or entry["verdicts"][plan][0] != "fail":
+        sys.exit(f"{plan}: its newest verdict is not a fail, so there is nothing to hand out")
+    v = entry["verdicts"][plan]
+    with open(f"{KIT}/plans/{plan}.json") as f:
+        goal = json.load(f)["goal"]
+    look, asked = founder_eye.plan_look(plan), founder_eye.questions(plan)
+    seen = [f"- No to \"{asked.get(q, q)}\" {x[1]}" for q, x in (v[2] if len(v) > 2 else {}).items() if x[0] != "yes"]
+    said = [f'- The founder said: "{s["said"]}"' for s in founder_eye.load(founder_eye.FOUNDER, []) if s["plan"] == plan]
+    fixed = [f"- This is the fixed look `{look}` in ops/playtest/STANDARDS.json. Use `founder-eye`; open his pictures first: "
+             + ", ".join(founder_eye.looks()[look]["pictures"])] if look else []
+    branch = f"claude/fix-{plan.replace('_', '-')}-{entry['master'][:4]}"
+    return "\n".join([
+        "IDENTITY", "You are the GM-GAME builder for this one correction. You did not build it and did not judge it.", "",
+        "TASK", f"Make this true in the game: {goal}.", f"Work on a new branch `{branch}` from origin/master.", "",
+        "CONTEXT", f"- The playtest of live build {entry['master'][:8]} saw: {v[1]}", *seen, *said, *fixed,
+        f"- See it first: `python3 scripts/live-playtest.py fetch`, then `play {plan}`. [START FILES: add them if known]",
+        "- Read ops/playtest/FIX.md, then use `quality-adjust`.", "",
+        "CONSTRAINTS", "- Fix this one goal. Report other faults; do not fix them.",
+        "- Do not edit the plan, the goal or a verdict. The front page is locked. Never push to master.", "[MUST NOT CHANGE: add what is special here]", "",
+        "OUTPUT", "- A before and after of the same moment, and a test with a number that fails on master.",
+        "- `python3 scripts/ship.py ready` has run. Report \"changed, waiting for the playtest\", what you could not check, and other faults seen."])
 
 
 def pending(_):
@@ -72,10 +129,21 @@ def pending(_):
     print("\n".join(l for l in log if not re.search(r"build: export|ship: (ready|hold)", l)))
     changed = sh("git", "diff", "--name-only", span, "--", "src").splitlines()
     print(f"\n{len(changed)} game files changed" + ("" if changed else ": tooling or notes only, nothing to play"))
+    at_risk = looks_at_risk(last, sha)
+    founder_eye.show(at_risk, founder_eye.looks(), at_risk if last else None)
+    carried = sorted(set(re.findall(r"train: board (\S+)", sh("git", "log", "--format=%s", span))))
+    hours = (time.time() - calendar.timegm(time.strptime(done[-1]["played"], "%Y-%m-%d %H:%M UTC"))) / 3600 if last else ENOUGH_HOURS
+    print("\n" + verdict(changed, carried, at_risk, retests(last, sha) if last else [], hours))
     if last:
         print("\nWhat STATUS.md promises (new lines):")
         diff = sh("git", "diff", "-U0", span, "--", "STATUS.md").splitlines()
         print("\n".join(l[1:400] for l in diff if l.startswith("+- ")))
+
+
+def looks_at_risk(last, sha):
+    """Fixed looks whose files changed since the last pass; all of them before the first pass."""
+    table = founder_eye.looks()
+    return founder_eye.touched(sh("git", "diff", "--name-only", f"{last}..{sha}").splitlines(), table) if last else {n: [] for n in table}
 
 
 def fetch(a):
@@ -148,7 +216,14 @@ def record(a):
         sys.exit(f"the files played were {played[:8]} but {sha[:8]} is live now: fetch and play that one")
     with open(a.verdicts) as f:
         verdicts = json.load(f)
-    done = ledger() + [{"master": sha, "run": run, "live": at, "played": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+    before = ledger()
+    sh("git", "fetch", "-q", "origin")
+    table = founder_eye.looks()
+    must = [p for n in looks_at_risk(before[-1]["master"] if before else None, sha) for p in table[n]["plans"]]
+    bad = founder_eye.refusals(verdicts, must)
+    if bad:
+        sys.exit("not recorded:\n" + "\n".join(bad))
+    done = before + [{"master": sha, "run": run, "live": at, "played": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                         "verdicts": verdicts}]
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
     with open(LEDGER, "w") as f:
@@ -160,6 +235,9 @@ p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 p.add_argument("--dir", default=os.path.join(tempfile.gettempdir(), "gm-live"))
 sub = p.add_subparsers(dest="cmd", required=True)
 sub.add_parser("pending").set_defaults(run=pending)
+q = sub.add_parser("brief")
+q.add_argument("plan")
+q.set_defaults(run=brief)
 sub.add_parser("fetch").set_defaults(run=fetch)
 q = sub.add_parser("play")
 q.add_argument("plans", nargs="*")
@@ -170,5 +248,6 @@ q.set_defaults(run=play)
 q = sub.add_parser("record")
 q.add_argument("verdicts")
 q.set_defaults(run=record)
-args = p.parse_args()
-args.run(args)
+if __name__ == "__main__":
+    args = p.parse_args()
+    args.run(args)
