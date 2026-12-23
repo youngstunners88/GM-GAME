@@ -564,13 +564,6 @@
       "state": "working",
       "at": 1798039663.134209
     },
-    "claude/gifted-ritchie-curdrb": {
-      "brief": "Task: make the per-train playtest judge the looks the founder fixed (hands and grips first), let his 'no' overturn a pass, and warn about clashing branches before the train holds them. Context: skill founder-eye, scripts/founder_eye.py, ops/playtest/STANDARDS.json and FOUNDER.json, ship.py queue. Constraints: tooling only, no game files; the Sharps fix is its own session. Done: founder_eye, quality_lane and ship tests pass, branch marked ready.",
-      "holder": "acct-dc90a8",
-      "session": "2a387b54-0929-51a7-a8ef-91ec053e71b8",
-      "state": "working",
-      "at": 1798043709.2792773
-    },
     "claude/sharps-grip": {
       "brief": "Task: make Lil Blunt's hold of the Sharps match the Borchardt/Remington hands (glove size, right hand round the wrist with first finger at the trigger, left palm under the fore-end, bracer medallion readable, dark leafy forearm leaving by a bottom corner). Context: founder 2026-12-23, live c489fef0 board docs/captures/held-weapons/live_c489fef0_grips.jpg; HELD[BUFF] in src/episode2/chamber/ep2_armory_gun_view.gd has both hands at size 0.6. Look = lil-blunt-hands in ops/playtest/STANDARDS.json, skill founder-eye. Constraints: gloves/bracer/skin, Borchardt and Remington holds, scope view, damage, aim, title screen unchanged; no sleeves; other weapons only reported. Done: every question yes at hip, scope-up, fired, reload; test with glove-size ratio and palm-to-wood cm failing on master; before/after board in docs/captures/held-weapons; STATUS line; ship.py ready.",
       "holder": "acct-dc90a8",
