@@ -12,6 +12,12 @@
   - **Board:** `design/ep2/stockpile/life-20261223/life_board.jpg`.
   - **Gates:** new `ep2_stockpile_life_test` (ten minutes of work watched for men in walls, in each other or stuck, tried on 20 different random days; every errand interrupted by Lil Blunt); `STOCKPILE: ALL PASS`. Streamed pack 180,630,240 of 199,229,440 bytes (18.6 MB free); the main pack gets no new assets.
   - **Not done:** the arguments have gestures but no recorded voices yet; a round that hits one of these men makes them all stop and look, but does not wound him (the same as the first five).
+- 2026-12-23 (newest): **One farmer, and Lil Blunt's own hand on his certificate** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/certificate-hand-2026-12-23/before_after.jpg`.
+  - **Farmer:** the man with the donkey at the checkpoint before the auction is the same man Inferno drove past, with the same donkey and cart. Once he is at the checkpoint he has left town: ride back to Rich and he, the donkey and the cart are not there.
+  - **Hand:** the certificate is held by the hand that holds the guns: same glove, bracer, leafy forearm, size and light. The stand-in hand is gone.
+  - **Skill:** `ep2-held-prop-hand`, so anything he holds up later uses that same hand.
+  - **Known:** the pickaxe arm still has an old cloth sleeve (not changed here).
+  - **Gates:** `EP2_FARMER_TRIP: 45 checks, 0 failed`, `EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL`, plus 10 related tests.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
