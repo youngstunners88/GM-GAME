@@ -787,6 +787,8 @@ jobs:
           # face in every clip), Daisy's coat panels skinned to her arms (spikes); fails on the 12-15 rigs
           python3 tools/ep2_forge/hotel_women_rig_check.py src/episode2/extras/people/hotel_scarlett.glb src/episode2/extras/people/hotel_daisy.glb | tee hotel-women-rig.log
           grep -q 'HOTEL_WOMEN_RIG: PASS' hotel-women-rig.log || { echo "GATE_MISSING hotel-women-rig.log"; exit 1; }
+          # Utah's head bone moves only his head and neck: weight on his hands draws his fingers out as spikes in every clip
+          python3 tools/ep2_forge/utah_face_splice.py --check src/episode2/extras/folk/utah_armory2.glb || { echo "GATE_FAILED utah_face_splice --check"; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' dude-face-k5-tests.log; then exit 1; fi
           # 2026-11-19 audit: Episode 2 gates that existed but never ran in CI (two had already rotted unseen)
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_art_direction_test.tscn > ep2-art-direction-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-art-direction-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-art-direction-tests.log | head -40; tail -12 ep2-art-direction-tests.log; exit 1; }
