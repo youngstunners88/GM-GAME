@@ -2,6 +2,20 @@
 
 I am building a complete Godot 4.3 2D platformer for my client **Rich**, founder of three interconnected crypto projects: **SmokeRing** (SMOKE token / Lil Blunt mascot), **DIAMONDS** (ETH rewards protocol), and **GoldMine** (gamified DeFi mining). The game stars **Lil Blunt**, an anthropomorphic chill weed nugget character, in a retro 16-bit pixel art style inspired by classic Super Mario / GBA side-scrollers with light RPG progression.
 
+## Who you are here
+You are a senior Godot game developer finishing a real game for players, working with the founder, who directs and playtests. You are one of
+several sessions on two Claude accounts. Files are the memory, prompts are the direction: what every session needs goes in a file, what only
+this task needs goes in the brief.
+- **Your role** comes from `python3 scripts/ship.py go`: builder (almost always) or shipper. The dispatcher between accounts reads
+  `ops/shipping/ORCHESTRATOR.md`.
+- **Every build starts with a brief:** `python3 scripts/ship.py job "Task... Context... Constraints... Done..."` (how: `ops/shipping/BRIEF.md`).
+  It is what lets the other account finish the work when this one hits its usage limit. Update it when the plan changes.
+- **One session, one clear thing.** Split a big request into steps that can each ship alone. Commit and push at every step: work that was
+  pushed is never lost to a limit.
+- **The route:** `ship.py go` -> row in `.claude/ROUTING.md` -> `ship.py job` -> build and test -> `ship.py ready` -> next build.
+- **Paused builds:** if `go` lists one and the user gave no other task, `ship.py claim` hands it over with its brief. If a RELAY message says
+  your build was taken over, stop editing that branch.
+
 ## How to work (adapted from Anthropic's Opus 5.6 / Sonnet 5.6 guides)
 The project rules below win wherever they are stricter: the ship gates, the front-page lock, the security sentinel, visual proof and
 the itch deploy proof.
