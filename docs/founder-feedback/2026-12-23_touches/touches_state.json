@@ -1,0 +1,77 @@
+{
+ "_doc": "TOUCHES item states, the only place a state changes: OPEN -> CAUSE_FOUND -> IN_CODE -> GATED -> SHIPPED -> LIVE -> FOUNDER_VERIFIED. A step back is REOPENED with a reason in notes. Rules: .claude/skills/ep2-touches-1223/SKILL.md.",
+ "founder_doc": "15IS2BagP1oA2tZzJ_B8xJBXAOnSVB15_WN1Tr7Nbog8",
+ "played_build": "unknown",
+ "items": {
+  "N1": {
+   "title": "The player can look around while Rich speaks",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N2": {
+   "title": "Rich talks about the Sharps before the glass opens",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N3": {
+   "title": "The bartender's hands",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N4": {
+   "title": "The whiskey glass tips toward the drinker",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N5": {
+   "title": "Inferno lays his rifle on the bar (with its sound) and drinks",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N6": {
+   "title": "More variety in Mike Dean's gestures",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  },
+  "N7": {
+   "title": "Mike Dean's chair: seated, stands only to speak",
+   "state": "OPEN",
+   "cause": "",
+   "commits": [],
+   "gate": "",
+   "board": "",
+   "deploy_run": "",
+   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+  }
+ }
+}
