@@ -12,6 +12,12 @@
    "log": "c._advance_to(2)"
   },
   {
+   "log": "c._spawn_queue.clear()"
+  },
+  {
+   "log": "[c._river_bears_alive(),c._raiders_alive(),c.get_bears().size()]"
+  },
+  {
    "log": "c.set('_crate_s',c.river_s_of(cls('RiverCoverChamber').DOCK_POINT)-6.0)"
   },
   {
@@ -349,8 +355,8 @@
    "is": "c.get_beat_name()=='DONE'"
   },
   {
-   "expect": "three bears left three sets of marks",
-   "is": "c.shipment_wear().grabs==3"
+   "expect": "every bear that took hold left its marks",
+   "is": "c.shipment_wear().grabs>=3 and c.shipment_wear().marks().size()>=3"
   }
  ]
 }

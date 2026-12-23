@@ -9,68 +9,124 @@
    "log": "c.set('debug_invulnerable',true)"
   },
   {
-   "wait": 2
+   "place": [
+    -8,
+    205
+   ]
+  },
+  {
+   "log": "c._bull.set_position(Vector3(-9,0,201))"
+  },
+  {
+   "wait": 0.6
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.2,1.75,2.6)",
-    "at": "c._bull.global_position+Vector3(0,1.7,0)",
-    "fov": 56
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "front"
+   "shot": "front_0"
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-2,1.7,1.3)",
-    "at": "c._bull.global_position+Vector3(0,1.7,0)",
-    "fov": 52
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "his_right"
+   "shot": "left_0"
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(2,1.7,1.3)",
-    "at": "c._bull.global_position+Vector3(0,1.7,0)",
-    "fov": 52
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "his_left"
+   "shot": "right_0"
+  },
+  {
+   "wait": 0.5
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.1,1.5,1.7)",
-    "at": "c._bull.global_position+Vector3(0,1.55,0)",
-    "fov": 44
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "hands"
-  },
-  {
-   "face": "c._bull.global_position+Vector3(0,1.6,0)"
-  },
-  {
-   "shot": "eye"
-  },
-  {
-   "walk": [
-    -6,
-    30
-   ],
-   "max": 8
+   "shot": "front_1"
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.6,1.7,2.8)",
-    "at": "c._bull.global_position+Vector3(0,1.6,0)",
-    "fov": 56
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "walk_front"
+   "shot": "left_1"
   },
   {
    "spy": {
-    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(2.4,1.7,1)",
-    "at": "c._bull.global_position+Vector3(0,1.6,0)",
-    "fov": 56
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
    },
-   "shot": "walk_left"
+   "shot": "right_1"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_2"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_2"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_2"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_3"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_3"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_3"
+  },
+  {
+   "wait": 0.5
   }
  ]
 }
