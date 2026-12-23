@@ -2891,6 +2891,10 @@ func can_mount_departure() -> bool:
 		return _player_pos.distance_to(DEPART_HORSE) < 3.0
 	return _stable_yard.mount_candidate(_player_pos) >= 0
 
+## He is swinging up onto the horse at Dude's, or up and waiting for the trail.
+func is_mounting_departure() -> bool:
+	return _depart_mounted
+
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active
 
