@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+  - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
+  - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
+  - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.
+  - **You:** Lil Blunt steps up beside the quad to watch, instead of standing behind Inferno's back.
+  - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
+  - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
+  - **Gate:** `ep2_quad_hide_test`, now in CI.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.

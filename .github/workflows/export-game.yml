@@ -452,6 +452,8 @@ jobs:
           grep -q 'EP2_ARMORY_APPROACH: 7 checks, 0 failed' armory-approach-tests.log || { echo "GATE_MISSING armory-approach-tests.log"; tail -30 armory-approach-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_exit_bridge_test.tscn 2>&1 | tee exit-bridge-tests.log
           grep -q 'EP2_EXIT_BRIDGE: ALL PASS' exit-bridge-tests.log || { echo "GATE_MISSING exit-bridge-tests.log: EP2_EXIT_BRIDGE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' exit-bridge-tests.log | head -30; tail -8 exit-bridge-tests.log; exit 1; }
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_hide_test.tscn 2>&1 | tee quad-hide-tests.log
+          grep -q 'QUAD HIDE: ALL PASS' quad-hide-tests.log || { echo "GATE_MISSING quad-hide-tests.log: QUAD HIDE: ALL PASS"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' quad-hide-tests.log | head -30; tail -8 quad-hide-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lift_landing_test.tscn 2>&1 | tee lift-landing-tests.log
           grep -q 'EP2_LIFT_LANDING: ALL PASS' lift-landing-tests.log || { echo "GATE_MISSING lift-landing-tests.log: EP2_LIFT_LANDING: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-landing-tests.log | head -30; tail -8 lift-landing-tests.log; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_signposts_test.tscn 2>&1 | tee signposts-tests.log
