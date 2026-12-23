@@ -1,5 +1,15 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Logan walks, boards and fishes for real, the huge fish is a real bass, and Logan patches the shot horse himself** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/logan-2026-12-23/`.
+  - **Walk:** heel first, toe off, arms swinging, palms to his thighs. When he stopped, his legs used to freeze mid-stride with one boot in the air; fixed.
+  - **Boat:** he steps in over the stern one boot at a time, turns round, puts his hands on the sides, sits and takes the oars. The boat dips and rocks under him.
+  - **Rod:** he lays the oars in, leans down, looks at the rod, closes his hand on it and brings it up. New rod with cork handle, brass reel and a tip that bends.
+  - **Fishing:** he swings back over his shoulder and casts, and the float flies out and lands. It gets nibbles and is pulled under; he strikes, reels in and casts again. Every second cast has a fish on that throws the hook. Lil Blunt still never fishes.
+  - **Huge fish:** a scaled largemouth bass, 2.9 m, mouth open, body bending, water pouring off it. The splash now bursts where the fish is (it used to burst at the boat). Logan ducks under it and the boat rocks.
+  - **Shot horse:** Lil Blunt gets down and walks it on the reins to Logan at a slow pace, with the wound showing. [E] pays 0.5 BTC, or WBTC if he has no BTC (the other half of a whole coin is kept as change). Logan walks round to the wound, calms the horse, works the salve in and puts on a dressing. Then the horse walks to the water and drinks, and the talk with Logan starts.
+  - **If Logan is out on the lake,** he stows the rod, rows in, backs up to the dock, steps out and walks over. After the ridge with a shot horse he is already waiting ashore.
+  - **Known:** the dressing shows at the lake only; the trail draws its own copy of the horse, without it. Dude's 1 BTC swap is unchanged. New model about 1 MB in the streamed pack; pack size, browser and phone frame rate not measured.
+  - **Gates:** new `EP2_HORSE_PATCH` (36 checks) in CI; `LOGAN_FISHING`, `LAKE_ART`, `EP2_LAKE_AUCTION_ROAD` extended.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.

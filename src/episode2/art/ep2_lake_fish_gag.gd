@@ -153,6 +153,7 @@ func _age_water(delta: float) -> void:
 	for fx in _drops.duplicate():
 		var fx_age: float = float(fx.get_meta("age")) + delta
 		fx.set_meta("age", fx_age)
+		if fx is CPUParticles3D and fx_age > (fx as CPUParticles3D).lifetime * .94: fx.hide()   # its last frame redraws one puff at full size
 		if fx_age > 2.5:                                  # particle life plus a margin, then gone (no orphan nodes on the lake)
 			_drops.erase(fx)
 			fx.queue_free()
