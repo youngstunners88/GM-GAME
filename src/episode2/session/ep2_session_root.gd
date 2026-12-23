@@ -500,8 +500,29 @@ func _wire_chamber(c: Node) -> void:
 		c.prebuild_requested.connect(_on_prebuild_requested)
 	if c is LogansLakeChamber and not c.shipment_staged.is_connected(capture_section_checkpoint):
 		c.shipment_staged.connect(capture_section_checkpoint)
+	if c is WoodsQuadChamber and not c.lift_restart_requested.is_connected(_restart_at_elevator):
+		c.lift_restart_requested.connect(_restart_at_elevator, CONNECT_DEFERRED)
 	if "handoff_ready" in c:
 		c.set("handoff_ready", func() -> bool: return _pb_node == null or not is_instance_valid(_pb_node) or bool(_pb_node.call("is_prebuilt")))
+
+## The cliff or the wolves in the bear woods: he starts again at the bottom of the mine elevator, and the wood waits as it was reset.
+func _restart_at_elevator() -> void:
+	var woods: WoodsQuadChamber = _active as WoodsQuadChamber
+	if woods == null:
+		return
+	if not world_routes.rooms.has("mine_lift"):
+		var lift: MineLiftChamber = CHAMBER_SCENES["mine_lift"].instantiate()      # a run resumed in the woods has no elevator yet
+		lift.bind_armory(armory)
+		add_child(lift)
+		lift.setup(0, [], 0)
+		if lift._show != null:
+			lift._show.running = false
+		lift._beat = MineLiftChamber.Beat.DONE
+		world_routes.park(self, lift)
+	var story: bool = woods.story_open
+	if world_routes.travel(self, "mine_lift", MineLiftChamber.START_POS):
+		(_active as MineLiftChamber).restart_at_bottom(story)
+
 
 func _warm_chamber_assets(_level: int = 0) -> void:
 	if ResourceLoader.exists(SmeltingFacilityChamber.FILM_VIDEO):

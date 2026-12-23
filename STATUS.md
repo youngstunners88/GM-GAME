@@ -6,19 +6,28 @@
   - **Sharps:** now held in his one pair of gloves. The old gloves file carried torn scraps of a second rifle.
   - **Bow:** new model with a straight arrow resting on his fist and a string that never stretches. The pull gets heavier, holds at the cheek, then snaps with a kick. Draw to next draw is 1.25 s (was 1.05 s).
   - **Bow aim:** the arrow lands where he points out to 40 m, with a small wander; long shots still drop.
+- 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
+  - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
+  - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
+  - **Wolves:** far left or right they howl, then bark between the trees, then attack. They run faster than he can, one bite costs one heart, and more come from behind the longer he stays. Run back at once and he gets out; stand still and he is down in about 17 seconds, back at the elevator.
+  - **Known:** the sounds were checked for wiring, not by ear. Two wolves leaping together can overlap for a moment.
+  - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (33 checks)`, plus every other test that uses the woods, the lift or the session.
 - 2026-12-22 (newest): **BONDS dart board in the saloon, playable** (pushed / deploying; not founder-verified, hard-refresh). The bond artwork hangs on the right wall with a score slate beside it.
+- 2026-12-22 (newest): **BONDS dart board in the saloon, playable** — LIVE on itch (master 0f6a5a10, build 2026-12-22-0f6a5a1, butler upload succeeded 2026-12-22 20:43 UTC; hard-refresh, not founder-verified; public page not opened from the cloud session). The bond artwork hangs on the right wall with a score slate beside it.
   - **Buy:** the bartender sells three darts for 0.25 ETH, once. He slides the box along the bar. If Lil Blunt is short he says so and takes nothing.
   - **Play:** press E at the brass line, aim, click to throw, hold aim to steady the arm. A bond is 10, a star 25, the BONDS bullseye 50; the double ring x2, the triple ring x3. The slate keeps the turn, the best score and how many of the 16 bonds he has hit. Playing pays no crypto.
   - **ETH:** the purse now keeps fractions of an ETH, in the save too.
   - **Pictures:** `docs/captures/saloon-darts/`. Gate `ep2_saloon_darts_test` (36 checks).
   - **Not done:** the building renames (Certificates to Bond Market, Auctions to Trading Post, Reserve to Bank) and the third stats tab.
-- 2026-12-22 (newest): **The ridge bears come out of the forest** (on PR 170, not on master yet; not founder-verified, hard-refresh). They used to appear on open sand.
+- 2026-12-22 (newest): **The ridge bears come out of the forest** (LIVE on itch (master 0f6a5a10, deployed 2026-12-22 20:43 UTC); not founder-verified, hard-refresh). They used to appear on open sand.
   - **Forest:** both river banks now have a dense wood, firs behind a hedge of brush. Trees and shrubs thrash over a bear moving inside, birds fly up and you hear the branches.
   - **Bears:** each one creeps through the trees, waits in the brush, then breaks out roaring. He dives in, or runs the bank first if the Shipment is far off. New swim, dive and hauling animations, with splashes and foam. No snapping onto the crate. The bear on the path climbs up from behind the ridge.
   - **Bow and arrow (river and woods):** they stand side-on, pull slower, hold, and point the arrow at him. Real arrow model. They move after every shot, and a near miss at the river makes them run. River misses stick in the path.
   - **With the new haul and rope:** bears swim out, haul the Shipment in the water, then come up on their feet and walk it to the trees. The rope still brings it back.
   - **Unchanged:** the bear model and its texture.
   - **Gates:** new `EP2_RIDGE_EMERGE: 11 checks, 0 FAIL`; scripted player still wins in 241 s, an idle player still loses. Extras pack 176.4 MB, 22.8 MB left. Board: `docs/captures/ridge-bears-2026-12-22/before_after.jpg`. Frame rate on a real browser or phone not measured.
+- 2026-12-22 (newest): **The road to the auction is a carriage road now, and the papers are shown** (LIVE on itch: master 0f6a5a10, BUILD 2026-12-22-0f6a5a1, butler push 2026-12-22 20:43 UTC; not founder-verified, hard-refresh).
+  - **Gates:** new `EP2_RIDGE_EMERGE: 11 checks, 0 FAIL`; scripted player still wins in 241 s, an idle player still loses. Extras pack 177.4 MB, 21.8 MB left. Board: `docs/captures/ridge-bears-2026-12-22/before_after.jpg`. Frame rate on a real browser or phone not measured.
 - 2026-12-22 (newest): **The road to the auction is a carriage road now, and the papers are shown** (pushed / deploying; not founder-verified, hard-refresh).
   - **Road:** the loose cube "rocks" are gone (weathered round stones, kept well off the way). Whitewashed kerb stones line both edges to the gate, iron lamp posts line the last 145 m, stone milestones stand at the roadside.
   - **Mountains:** a clear sandstone range now stands on each side, about 1.2-2.3 km out: on the left behind Logan's lake hills, on the right behind the town. They carry their own light haze, so they no longer wash out to a pale smear.

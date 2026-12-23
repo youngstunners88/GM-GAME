@@ -1,0 +1,17 @@
+{
+ "request_id": "65c8f5ff-a37c-4502-b026-1f3e5363a59e",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": " Real aerosol spray-paint graffiti handwriting, one line, pure black paint on a perfectly plain pure white background (no wall, no texture, no shadow). It reads exactly: \"28 is always good \u221e\" - the last character is a large hand-sprayed infinity symbol. Confident loose street handwriting with one fat cap, soft overspray halo at the stroke edges, a few thin paint drips running down, speckles of paint. Nothing else in the picture, generous margin.",
+  "aspect_ratio": "16:9",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/65c8f5ff-a37c-4502-b026-1f3e5363a59e_7e1077d2.png",
+ "cost_usd": 0.27,
+ "size": [
+  1600,
+  900
+ ],
+ "made": "2026-12-22"
+}
