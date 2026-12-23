@@ -1,6 +1,8 @@
-"""Rig and animate the bear woods' timber wolf (Muapi stills -> multiview 3D -> this).
+"""Rig and animate the bear woods' wolves (Muapi stills -> multiview 3D -> this).
 
-    blender -b --python tools/ep2_blender/rig_timber_wolf.py -- <model.glb> <out.glb> [--yaw deg] [--sheet <dir>] [--tris 22000]
+    blender -b --python tools/ep2_blender/rig_timber_wolf.py -- <model.glb> <out.glb> [--yaw deg] [--sheet <dir>] [--tris 22000] [--wolf timber|shadow]
+
+`--wolf shadow` takes the mesh prep_shadow_wolf.py made: no slab to cut, its own landmarks, the same skeleton and clips.
 
 Frame: the wolf faces Blender -Y (Godot +Z), paws on z = 0, withers about 0.86 m. `f` below is metres forward (= -y).
 Skeleton: Root > Hips > Spine > Chest > Neck > Head > (Jaw, Ear_L/R); Chest > Scap > Hum > Rad > Paw (each side);
@@ -38,8 +40,28 @@ J = {
     "fem": (-0.363, 0.754), "tib": (-0.249, 0.51), "met": (-0.498, 0.295), "toe": (-0.464, 0.057), "toe_t": (-0.392, 0.018),
     "tail1": (-0.521, 0.826), "tail2": (-0.578, 0.597), "tail3": (-0.65, 0.396), "tail_t": (-0.728, 0.21),
 }
+SHADOW = opt("--wolf", "timber") == "shadow"
+LIPS = ((0.060, 0.041), (0.190, -0.002), (0.245, -0.012), (0.068, 0.055))      # front of the mouth, its corner, jaw hinge, jaw tip: behind and below the nose
+TAIL_W, TAIL_TOP, TAIL_UP, THIGH = 0.12, 9.0, 1.0, 9.0      # the brush's half width, root and share of the lift; how high the thigh may swing (its angle on the side view)
+FALL, BACK = 0.0, 0.0                # how much lower / further back this body's elbows, belly and shoulders sit than the timber wolf's
 W = {"scap": 0.08, "hum": 0.10, "rad": 0.095, "paw": 0.105, "toe_f": 0.112, "fem": 0.10, "tib": 0.11, "met": 0.10, "toe": 0.10, "toe_t": 0.105,
      "ear": 0.09, "ear_t": 0.115}
+TAIL_AT, TAIL_LINE = [0.21, 0.40, 0.60, 0.77, 0.86], [-0.62, -0.555, -0.515, -0.505, -0.52]
+if SHADOW:                           # measured on the prepared mesh (its own units), then brought to size
+    TALL = 1.10
+    K, SHIFT = TALL / 0.8038, -0.045
+    J = {k: (f * K + SHIFT, z * K) for k, (f, z) in {
+        "hips": (-0.200, 0.585), "spine": (-0.040, 0.590), "chest": (0.130, 0.570), "neck": (0.265, 0.585), "head": (0.440, 0.655), "nose": (0.6235, 0.5675),
+        "jaw": (0.48, 0.58), "jaw_t": (0.60, 0.53), "ear": (0.462, 0.730), "ear_t": (0.476, 0.798),
+        "scap": (0.187, 0.625), "hum": (0.236, 0.455), "rad": (0.170, 0.375), "paw": (0.222, 0.115), "toe_f": (0.282, 0.018),
+        "fem": (-0.243, 0.545), "tib": (-0.172, 0.385), "met": (-0.322, 0.190), "toe": (-0.268, 0.040), "toe_t": (-0.205, 0.014),
+        "tail1": (-0.370, 0.600), "tail2": (-0.420, 0.433), "tail3": (-0.466, 0.289), "tail_t": (-0.513, 0.155)}.items()}
+    W = {k: x * K for k, x in {"scap": 0.060, "hum": 0.074, "rad": 0.078, "paw": 0.098, "toe_f": 0.107, "fem": 0.072, "tib": 0.088, "met": 0.086, "toe": 0.100,
+                               "toe_t": 0.105, "ear": 0.055, "ear_t": 0.080}.items()}
+    LIPS = ((0.036, 0.041), (0.138, -0.003), (0.200, -0.020), (0.045, 0.055))
+    FALL, BACK = 0.045, 0.055
+    TAIL_AT, TAIL_LINE = [z * K for z in (0.15, 0.216, 0.32, 0.433, 0.53, 0.60)], [f * K + SHIFT for f in (-0.415, -0.408, -0.386, -0.377, -0.372, -0.362)]
+    TAIL_W, TAIL_TOP, TAIL_UP, THIGH = 0.078, 0.615 * K, 0.5, math.radians(-38)
 
 
 def pt(k, side=0.0, x=None):
@@ -57,10 +79,11 @@ def coat(ob):
             m.node_tree.links.remove(l)
         b.inputs[k].default_value = v
     n = b.inputs["Base Color"].links[0].from_node
+    name = "shadow_coat" if SHADOW else "wolf_coat"
     if n.type != "TEX_IMAGE":
         n = next(q for q in m.node_tree.nodes if q.type == "TEX_IMAGE" and q.image.name == "Image_0")
         m.node_tree.links.new(n.outputs["Color"], b.inputs["Base Color"])
-    n.image.name = "wolf_coat"
+    n.image.name = name
     for k in ("Emission Color", "Emission Strength"):    # the generator's glow map is black
         for l in list(b.inputs[k].links):
             m.node_tree.links.remove(l)
@@ -69,7 +92,7 @@ def coat(ob):
     for q in m.node_tree.nodes:
         if q.type == "NORMAL_MAP" and q.inputs["Color"].links:
             im = q.inputs["Color"].links[0].from_node.image
-            im.name = "wolf_coat_normal"
+            im.name = name + "_normal"
             im.scale(1024, 1024)
 
 
@@ -84,8 +107,7 @@ def open_mouth(ob):
     bm.from_mesh(ob.data)
     nose = min(bm.verts, key=lambda v: v.co.y).co.copy()
     nf, nz = -nose.y, nose.z
-    front, corner = (nf - 0.060, nz - 0.041), (nf - 0.190, nz + 0.002)
-    J["jaw"], J["jaw_t"] = (nf - 0.245, nz + 0.012), (nf - 0.068, nz - 0.055)
+    front, corner, J["jaw"], J["jaw_t"] = ((nf - back, nz - low) for back, low in LIPS)
     slope = (corner[1] - front[1]) / (corner[0] - front[0])
 
     def over(co):
@@ -239,11 +261,12 @@ def load():
         bpy.context.view_layer.objects.active = ob
         bpy.ops.object.join()
     ob.data.transform(Matrix.Rotation(math.radians(YAW), 4, "Z"))
-    drop_slab(ob)
+    if not SHADOW:
+        drop_slab(ob)
     co = np.array([v.co for v in ob.data.vertices])
     mn, mx = co.min(0), co.max(0)
     s = TALL / (mx[2] - mn[2])
-    ob.data.transform(Matrix.Scale(s, 4) @ Matrix.Translation(Vector((-(mn[0] + mx[0]) / 2, 0, -mn[2]))))
+    ob.data.transform(Matrix.Scale(s, 4) @ Matrix.Translation(Vector((0 if SHADOW else -(mn[0] + mx[0]) / 2, 0, -mn[2]))))
     n = len(ob.data.loop_triangles) or sum(len(p.vertices) - 2 for p in ob.data.polygons)
     if n > TRIS * 1.05:
         m = ob.modifiers.new("d", "DECIMATE")
@@ -254,8 +277,8 @@ def load():
     # nose-to-tail placement: the fore paws' middle under J["toe_f"]
     low = co[co[:, 2] < 0.05]
     fore = low[low[:, 1] < np.median(co[:, 1])]
-    ob.data.transform(Matrix.Translation(Vector((0, -J["toe_f"][0] + 0.02 - fore[:, 1].mean(), 0))))
-    ob.name = ob.data.name = "TimberWolf"
+    ob.data.transform(Matrix.Translation(Vector((0, -SHIFT if SHADOW else -J["toe_f"][0] + 0.02 - fore[:, 1].mean(), 0))))
+    ob.name = ob.data.name = "ShadowWolf" if SHADOW else "TimberWolf"
     coat(ob)
     open_mouth(ob)
     for p in ob.data.polygons:
@@ -337,15 +360,15 @@ def weights(ob, arm):
             sx = 1.0 if n.endswith("L") else -1.0
             w *= smooth01(sx * x, -0.012, 0.03 if base in ("Scap", "Hum", "Fem") else 0.012)
         if base in ("Rad", "Paw"):
-            w *= smooth01(-z, -0.60, -0.49)
+            w *= smooth01(-z, -0.60 + FALL, -0.49 + FALL)
         if base in ("Tib", "Met", "Toe"):
-            w *= smooth01(-z, -0.60, -0.50)
+            w *= smooth01(-z, -0.60 + FALL, -0.50 + FALL)
         if base in ("Hips", "Spine", "Chest", "Neck"):
-            w *= smooth01(z, 0.44, 0.55)
+            w *= smooth01(z, 0.44 - FALL, 0.55 - FALL)
         if base in ("Scap", "Hum"):
-            w *= smooth01(f, 0.10, 0.22) * smooth01(-z, -0.90, -0.70)
+            w *= smooth01(f, 0.10 - BACK, 0.22 - BACK) * smooth01(-z, -0.90, -0.70)
         if base == "Fem":
-            w *= smooth01(-f, 0.08, 0.21) * smooth01(-z, -0.84, -0.66)
+            w *= smooth01(-f, 0.08 - BACK / 2, 0.21 - BACK / 2) * smooth01(-z, -0.84, -0.66)
         if base.startswith("Tail"):
             w *= np.where(tail_mask(P), 1.0, 0.0)
         elif f.min() < -0.55:
@@ -408,11 +431,8 @@ def weights(ob, arm):
 def tail_mask(P):
     """The brush hangs behind the thighs: behind the line from the croup down past the hock."""
     f, z, x = -P[:, 1], P[:, 2], P[:, 0]
-    line = np.interp(z, [0.21, 0.40, 0.60, 0.77, 0.86], TAIL_LINE)
-    return (f < line) & (np.abs(x) < 0.12)
-
-
-TAIL_LINE = [-0.62, -0.555, -0.515, -0.505, -0.52]
+    line = np.interp(z, TAIL_AT, TAIL_LINE)
+    return (f < line) & (np.abs(x) < TAIL_W) & (z < TAIL_TOP)
 
 
 # --- the pose solver ----------------------------------------------------------------------------------------------------------------
@@ -507,9 +527,13 @@ def hind(pose, s, foot_f, foot_z, lean, toe_flex=0.0):
     a = ang(rest) + lean
     hock = toe + Vector((0, -math.cos(a), math.sin(a))) * seglen("Met_" + s)
     st, hk = two_bone(hp, hock, seglen("Fem_" + s), seglen("Tib_" + s), 1)
+    if ang(st - hp) > THIGH:                 # the knee stays under the flank: the shin takes up the rest
+        st = hp + Vector((0, -math.cos(THIGH), math.sin(THIGH))) * seglen("Fem_" + s)
+        hk = st + (hock - st).normalized() * seglen("Tib_" + s)
     aim(pose, "Fem_" + s, st - hp)
     aim(pose, "Tib_" + s, hk - st)
-    aim(pose, "Met_" + s, toe - hock)
+    down = min(math.sin(a), max(hk.z - foot_z, 0.0) / seglen("Met_" + s))      # never through the ground
+    aim(pose, "Met_" + s, Vector((0, math.copysign(math.sqrt(1 - down * down), math.cos(a)), -down)) if SHADOW else toe - hock)
     pose.D["Toe_" + s] = Rx(toe_flex) @ pose.sway
 
 
@@ -555,7 +579,7 @@ def body(pose, z=0.0, fwd=0.0, pitch=0.0, flex=0.0, yaw=0.0, roll=0.0, neck=0.0,
     pose.add("Neck", Rx(neck) @ Rz(neck_yaw * 0.5))
     pose.add("Head", Rx(head) @ Rz(neck_yaw * 0.5))
     pose.add("Jaw", Rx(-jaw))
-    pose.add("Tail1", Rx(tail) @ Rz(tail_side))
+    pose.add("Tail1", Rx(tail * TAIL_UP) @ Rz(tail_side))
     pose.add("Tail2", Rx(tail_curl) @ Rz(tail_side))
     pose.add("Tail3", Rx(tail_curl) @ Rz(tail_side))
     for s in "LR":

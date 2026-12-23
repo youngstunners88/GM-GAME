@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **A second kind of wolf, real wolf country, and wolves that come from the distance** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/wolf-wood/wolf_wood.jpg`.
+  - **New wolf:** your black-and-white wolf runs with the timber wolves. Its neck is straightened and it has the same ten movements. Seven coats and sizes, so no two in a pack match.
+  - **Their ground:** left and right of the trail the wood is now old fir forest that closes in the deeper he goes, with dead trees, fallen logs, boulders, brush and four dens with old bones. A cold mist thickens on the way in and lifts on the way back.
+  - **No more teleporting:** a wolf sets out 36 to 62 m away where he cannot see it, then comes in on its own feet: eyes in the mist first, then the shape. They leave the same way.
+  - **Bug fixed on the way:** wolves could run head-on into a rock or log and stay there. They go round now.
+  - **Room left:** streamed pack 182.9 of 199.2 MB. The new wood uses pictures the game already had.
+  - **Known:** the new wood adds about 130 to 210 draw calls in most views; the frame rate on a real phone or browser is not measured. Sounds are unchanged.
+  - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (41 checks)`, plus the other tests that use the woods, the lift or the session.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).
