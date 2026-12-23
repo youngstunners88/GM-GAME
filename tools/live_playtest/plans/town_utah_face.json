@@ -1,0 +1,41 @@
+{
+ "goal": "Utah has a human face that holds together when he moves",
+ "shipped": "b444cbac",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "town('Bldg_Armory',0.4,3.5)"
+  },
+  {
+   "beat": "ARMORY"
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_Armory',cls('GoldTownChamber').ARMORY_SPOT)",
+   "within": 0.8,
+   "max": 14
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,1.6,0)"
+  },
+  {
+   "film": "utah",
+   "frames": 5,
+   "every": 30
+  },
+  {
+   "place": "c.get_utah().global_position+c.get_utah().global_basis.z*1.5"
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,1.62,0)"
+  },
+  {
+   "film": "utah_close",
+   "frames": 4,
+   "every": 20
+  }
+ ]
+}

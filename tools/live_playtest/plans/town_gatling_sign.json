@@ -1,0 +1,29 @@
+{
+ "goal": "No NOT FOR SALE board behind the Gatling",
+ "shipped": "e27a4a54",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "town('Bldg_Armory',6.5,1.6)"
+  },
+  {
+   "face": "town('Bldg_Armory',9.6,1.6,1.3)"
+  },
+  {
+   "shot": "gatling_behind"
+  },
+  {
+   "place": "town('Bldg_Armory',9.6,5.5)"
+  },
+  {
+   "face": "town('Bldg_Armory',9.6,1.6,1.3)"
+  },
+  {
+   "shot": "gatling_side"
+  }
+ ]
+}

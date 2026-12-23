@@ -1,0 +1,54 @@
+{
+ "goal": "A carriage road with kerbs, lamps and mountains; the certificate men ask, he shows his papers",
+ "shipped": "0f6a5a10",
+ "room": "auction_road",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "shot": "start"
+  },
+  {
+   "place": "c.at(100)"
+  },
+  {
+   "face": "c.at(131)+Vector3(0,1.6,0)"
+  },
+  {
+   "shot": "wagon"
+  },
+  {
+   "walk": "c.at(126)",
+   "within": 1.5,
+   "max": 14
+  },
+  {
+   "face": "c.at(129)+Vector3(0,1.5,0)"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "papers",
+   "frames": 10,
+   "every": 30
+  },
+  {
+   "until": "c.claim_done()",
+   "max": 30
+  },
+  {
+   "expect": "the claim men let him through",
+   "is": "c.claim_done()"
+  },
+  {
+   "place": "c.at(300)"
+  },
+  {
+   "face": "c.at(345)+Vector3(0,3,0)"
+  },
+  {
+   "shot": "lamps"
+  }
+ ]
+}

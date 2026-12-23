@@ -445,6 +445,8 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	pos += hit_offset
 	rot += hit_twist
 	# recoil: the rifle jumps back and its muzzle lifts, then settles
+	if rifle.has_meta("push"):
+		pos += Vector3(0.0, 0.0, -float(rifle.get_meta("push")))          # the bow arm: locking out under the draw, jumping forward at the loose
 	pos += Vector3(0.0, 0.016, 0.085) * _recoil * lerpf(1.0, 0.55, ads_k)
 	rot.x += 0.12 * _recoil * lerpf(1.0, 0.6, ads_k)
 	# the lever cycle: after each shot the rifle dips and rolls as the lever is racked
@@ -470,7 +472,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		set_shown(_shown)
 
 
-const BOW_CREAK := "ep2_bow_creak.mp3"                  # 0.88 s: stretched to the 0.7 s draw (pitch 1.257) so the creak ends as the string reaches full draw
+const BOW_CREAK := "ep2_bow_creak.mp3"                  # 0.88 s: pitched to the draw's length so the creak ends as the string reaches full draw
 var _creak: AudioStreamPlayer = null
 var _was_drawing: bool = false
 
@@ -518,7 +520,8 @@ func _ensure_founder_bow() -> void:
 
 func _on_fired() -> void:
 	if gun is Ep2Bow:
-		_recoil = 0.12
+		_recoil = 0.35
+		cam_kick += gun.kick_rad()
 		_sfx("ep2_bow_loose")
 		fired.emit()
 		return
