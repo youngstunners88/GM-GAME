@@ -1,6 +1,7 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - 2026-12-23 (newest): **Live playtest of build `04410daa`: 32 goals checked, 29 met, 2 not met, 1 could not be told** (nothing changes in the game). Not met, each in its own new session: a bear follows the Shipment through the dock's planks, and Dude stands stuck in a half-squat. Could not be told: the closing card of Episode 2. Verdict per goal: `ops/playtest/LEDGER.json`.
+- 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
