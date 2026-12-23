@@ -132,6 +132,12 @@ var _exposure: float = 1.0
 var _exp_mats: Array = []                       # [StandardMaterial3D copy, its original albedo]
 
 
+## Read the models `attach` stands on the camera, a slice at a time.
+static func warm() -> void:
+	for path in [RIFLE_BASE, Ep2ViewHands.FOUNDER_GLB, Ep2ViewHands.HANDS_GLB, PICKAXE_MODEL, PICK_HELD_MODEL, Ep2Extras.BOW]:
+		await Ep2Slice.warm(path)
+
+
 ## Build the rifle on `cam` (it must already be in the scene tree). Safe to call once; a second call is a no-op.
 func attach(cam: Camera3D) -> void:
 	if rifle != null or cam == null:
@@ -157,7 +163,9 @@ func attach(cam: Camera3D) -> void:
 	rifle.scale = Vector3.ONE * VM_SCALE
 	_build_muzzle_flash()
 	_rifle_sight_height()                           # measure the sights BEFORE the hands are added (they must not count)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2ViewHands.attach(rifle)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(1.0, 0.8, 0.5)
 	_flash_light.light_energy = 0.0
@@ -168,16 +176,19 @@ func attach(cam: Camera3D) -> void:
 	_apply_exposure()
 	_weapon_views[Ep2ArmoryState.WIN] = rifle
 	_active_id = Ep2ArmoryState.WIN
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var revolver := Ep2RemingtonView.make_founder()
 	cam.add_child(revolver)
 	revolver.scale = Vector3.ONE * VM_SCALE
 	revolver.visible = false
 	_weapon_views[Ep2ArmoryState.REM] = revolver
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var bow := Ep2BowView.make(true)
 	cam.add_child(bow)
 	bow.scale = Vector3.ONE * VM_SCALE * float(bow.get_meta("vm_scale", 1.0))
 	bow.visible = false
 	_weapon_views[Ep2ArmoryState.BOW] = bow
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var pick: Node3D = _make_pickaxe_view()
 	cam.add_child(pick)
 	pick.scale = Vector3.ONE * VM_SCALE

@@ -2,16 +2,28 @@ extends RefCounted
 ## Optional poster construction streams with its art; census/layout constants remain in core.
 ## Hang every loadable poster into `root`, on walls only. Returns how many were hung.
 static func build(root: Node3D, _props: Array) -> int:
+	hung = 0
+	Ep2Slice.hold()
+	build_sliced(root)
+	Ep2Slice.release()
+	return hung
+
+
+static var hung: int = 0
+
+static func build_sliced(root: Node3D) -> void:
+	hung = 0
 	var mats: Dictionary = {}
 	for id in Ep2TownPosters.IDS:
 		for ext in (["png"] if id == "jack_hammer" else ["jpg", "png"]):
 			var p: String = Ep2TownPosters.DIR + "poster_%s.%s" % [id, ext]
 			if Ep2Extras.has(p):
+				if Ep2Slice.due(): await Ep2Slice.next()
 				mats[id] = _mat(load(p) as Texture2D, ext == "png")
 				break
 	if mats.is_empty():
-		return 0
-	var hung := 0
+		return
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var node := Node3D.new()
 	node.name = "WantedPosters"
 	root.add_child(node)
@@ -37,7 +49,6 @@ static func build(root: Node3D, _props: Array) -> int:
 			var face := Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.FORWARD, float(b[2]))     # quad +z -> local -x (into the room)
 			node.add_child(_bill(mats[str(b[1])], jxf * Transform3D(face, b[0]), 0.26))
 			hung += 1
-	return hung
 
 
 static func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:

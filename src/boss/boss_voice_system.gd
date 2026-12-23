@@ -71,6 +71,12 @@ func clear_active() -> void:
 
 ## Play a random line of `category` for `boss_id`, positioned at `source`.
 ## `force` bypasses the cooldown (use for intro/death/phase — story beats).
+func line_paths(boss_id: String, category: String) -> Array[String]:
+	var out: Array[String] = []
+	for idx in int(BossVoiceData.COUNTS.get(boss_id, {}).get(category, 0)):
+		out.append("%s%s_%s_%d.mp3" % [VOICE_DIR, boss_id, category, idx])
+	return out
+
 func say(source: Node2D, boss_id: String, category: String, force: bool = false) -> void:
 	if not force and _cooldown > 0.0:
 		return

@@ -89,14 +89,19 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 			walls.append([_xz(xf * (seg[0] as Vector3)), _xz(xf * (seg[1] as Vector3))])
 		for r in INDOORS:
 			walls.append_array(_rect_walls(r[0], r[1], xf))
+		await Ep2Slice.warm(STOCKPILE)
 		_stand_gear(sp, walls, xf)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		dress(sp)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_header(sp)
 		_lanterns(sp)
 		stockpile_drawn = true
 		if ResourceLoader.exists(WORKS):
+			await Ep2Slice.warm(WORKS)
 			_build_works(root, walls, xf)
 	if ResourceLoader.exists(KIT):
+		await Ep2Slice.warm(KIT)
 		var kit: Node3D = (load(KIT) as PackedScene).instantiate() as Node3D
 		var src: Node3D = kit.find_child("Reserve", true, false) as Node3D
 		if src != null:
@@ -104,7 +109,9 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 			r.name = "Reserve"
 			r.transform = reserve_xform()
 			root.add_child(r)
+			if Ep2Slice.due(): await Ep2Slice.next()
 			dress(r)
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var lamp := OmniLight3D.new()
 			lamp.name = "ReserveLantern"
 			lamp.light_color = Color(1.0, 0.72, 0.4)
@@ -191,6 +198,7 @@ static func _reserve_header(r: Node3D) -> void:
 	word.font_size = 64
 	word.pixel_size = 0.0072
 	word.depth = 0.025
+	word.curve_step = 2.0
 	word.material = gold()
 	var letters := MeshInstance3D.new()
 	letters.name = "Word"

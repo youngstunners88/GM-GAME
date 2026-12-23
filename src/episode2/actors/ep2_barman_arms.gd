@@ -54,6 +54,16 @@ var webs_cut: int = 0                          # triangles that fused his hands 
 ## Build the clips for `who` standing `near` metres short of the bar's back edge, the bar top `top` metres over his floor.
 ## Call after he is placed and turned to face the bar. False when the rig lacks an arm bone (he keeps his Idle).
 func install(who: Ep2TownFolk, near: float, top: float) -> bool:
+	Ep2Slice.hold()
+	install_sliced(who, near, top)
+	Ep2Slice.release()
+	return installed
+
+
+var installed: bool = false
+
+## `install`, pausing between the clips it bakes; `installed` says whether his rig took them.
+func install_sliced(who: Ep2TownFolk, near: float, top: float) -> void:
 	folk = who
 	bar_near = near
 	bar_top = top
@@ -61,22 +71,26 @@ func install(who: Ep2TownFolk, near: float, top: float) -> bool:
 	var player: AnimationPlayer = who.anim_player()
 	_skel = Ep2SpatialFit.skeleton_of(who)
 	if player == null or _skel == null:
-		return false
+		return
 	for n in ["Spine", "LeftArm", "LeftForeArm", "LeftHand", "RightArm", "RightForeArm", "RightHand"]:
 		var i: int = _skel.find_bone(n)
 		if i < 0:
-			return false
+			return
 		_idx[n] = i
 	# skeleton -> the actor's own frame (no scene tree needed: the transforms up to the actor)
 	_rel = Ep2SpatialFit.to_actor(_skel, who)
 	_unit = _rel.basis.get_scale().x
+	if Ep2Slice.due(): await Ep2Slice.next()
 	webs_cut = _cut_webs()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rest_frames()
 	_calibrate_hands()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
 	var root: Node = player.get_node(player.root_node)
 	var path: String = str(root.get_path_to(_skel))
 	for clip in CLIPS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var anim: Animation = _bake(clip, path)
 		if lib.has_animation(clip):
 			lib.remove_animation(clip)
@@ -90,7 +104,7 @@ func install(who: Ep2TownFolk, near: float, top: float) -> bool:
 	player.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_make_props()
 	who.hold_clip("Wipe")
-	return true
+	installed = true
 
 
 ## Pour a whiskey into `glass` and slide it along the bar to `target` (the glass's base, in the same space as glass.position).

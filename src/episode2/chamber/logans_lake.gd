@@ -167,8 +167,9 @@ static func terrain_height(x: float, z: float) -> float:
 	return Ep2LakeLandform.terrain_height(x, z)
 
 func _land() -> void:
-	_landscape.build_ground(_visuals)
-	Ep2LakeShorePath.build(_visuals)            # New Fixes C6: the shore trail worn into the ground, Logan to the overlook
+	await _landscape.build_ground(_visuals)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await Ep2LakeShorePath.build_sliced(_visuals)            # New Fixes C6: the shore trail worn into the ground, Logan to the overlook
 
 func _water() -> void:
 	_landscape.build_water(_sun)
@@ -186,16 +187,23 @@ const SIGN_CLEAR := 0.35                  # his body's half width off the board'
 const PATH_MID_X := -7.8                  # the bank path's middle (its edges: x -11.5 cabin side, -4.1 water side): which edge a board is on
 
 func _shore() -> void:
+	await Ep2Slice.warm(DOCK)
 	var dock: Node3D = (load(DOCK) as PackedScene).instantiate()
 	dock.name = "StagingDock"
 	dock.position = Vector3(0, 0, 10)
 	_visuals.add_child(dock)
 	_landscape.register_dock(dock)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_sign("LOGAN'S LAKE", ARRIVAL_SIGN, 3.2)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_sign("RIVER OVERLOOK  >", Vector3(-4, path_height(34), 34), 3.3)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_marker_label = _sign("RICH & UTAH FREIGHT", STAGING_MARK + Vector3(0.35, 0, 1.72), 2.7)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_sign("DAY-88 RIVER", Vector3(-4.5, path_height(56), 56), 2.9)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_cargo_ramp()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_logan_camp()
 
 
@@ -266,12 +274,13 @@ func _build_logan_camp() -> void:
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _vegetation() -> void:
-	_landscape.build_vegetation(_visuals)
+	await _landscape.build_vegetation(_visuals)
 
 func _people() -> void:
 	# Keep the supplied skin intact in the existing streamed pack. A slow download
 	# leaves the shore playable and offers retry; never substitute a generic person.
 	if _logan != null or not Ep2Extras.has(LOGAN): return
+	await Ep2Slice.warm(LOGAN)
 	_logan = Ep2TownFolk.new()
 	_logan.name = "Logan"
 	_visuals.add_child(_logan)
@@ -286,10 +295,12 @@ func _people() -> void:
 				ap.get_animation(name).loop_mode = Animation.LOOP_LINEAR
 
 func _build_skiff() -> void:
+	await Ep2Slice.warm(Ep2LoganSkiff.MODEL)
 	if _skiff == null and _logan != null and Ep2Extras.has(Ep2LoganSkiff.MODEL):
 		_skiff = Ep2LoganSkiff.new()
 		_skiff.build(_visuals, _logan, _landscape.water_material)
 		_reset_skiff()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if _fish_gag == null and _skiff != null and _skiff.ready_art:
 		_fish_gag = Ep2LakeFishGag.new()
 		_skiff.boat.add_child(_fish_gag)
@@ -301,7 +312,7 @@ func _reset_skiff() -> void:
 	else: _skiff.reset_routine()
 
 func _build_cabin() -> void:
-	_cabin.build(_visuals)
+	await _cabin.build(_visuals)
 
 ## Hidden rooms do not tick; finish streamed destination art before copying it to the approach.
 func prepare_approach() -> void:
@@ -1556,6 +1567,7 @@ func _build_stock() -> void:
 		return
 	var scene: PackedScene = load(HORSE_MODEL) if ResourceLoader.exists(HORSE_MODEL) else null
 	for i in STOCK_ANGLES.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var a: float = float(STOCK_ANGLES[i])
 		var r: float = 1.07 * Ep2LakeLandform.rim_radius(a)
 		var x: float = Ep2LakeLandform.CENTER_X + Ep2LakeLandform.RADIUS_X * r * cos(a)
@@ -1585,6 +1597,7 @@ func _build_stock() -> void:
 		else:
 			_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), _plain(Color(0.33, 0.2, 0.11)), actor)
 		_stock.append(actor)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_auction_sign = Node3D.new()
 	_auction_sign.name = "AuctionSign"
 	_visuals.add_child(_auction_sign)

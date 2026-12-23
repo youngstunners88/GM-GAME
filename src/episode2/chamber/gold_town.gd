@@ -356,7 +356,7 @@ func _step_town_audio() -> void:
 func _step_ufo_cow() -> void:
 	_ufo = Ep2UfoAbduction.new()
 	_visuals.add_child(_ufo)
-	_ufo.build()
+	await _ufo.build()
 	if _town_col.get("props") is Array:
 		(_town_col["props"] as Array).append_array(Ep2UfoAbduction.pasture_solids())   # R2: the friend and the hay, solid for good
 	if _ufo.cow == null or not (_town_col.get("props") is Array):
@@ -428,9 +428,13 @@ func _step_ground() -> void:
 	_visuals.add_child(dg)
 
 func _step_town() -> void:
-	_town_col = Ep2GoldTown.build(_visuals, true)
+	_town_col = {}
+	for step in Ep2GoldTown.build_steps(_visuals, true, true, _town_col):
+		await step.call()
+		if Ep2Slice.due(): await Ep2Slice.next()
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_darts = Ep2SaloonDarts.build(_visuals)
 	_darts.sfx = _town_sfx
 	_darts.landed.connect(_on_dart_landed)
@@ -464,8 +468,12 @@ func _step_people() -> void:
 
 ## The draw's cast: the Sheriff, the barman, the stranger with his Borchardt, the glass, the coin and the muzzle light.
 func _step_people_core() -> void:
-	_build_sheriff()
+	await Ep2Slice.warm(SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL)
+	await _build_sheriff()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_license_wall()
+	await Ep2Slice.warm(BARTENDER_MODEL)
 	_bartender = Ep2TownFolk.new()
 	_bartender.name = "Bartender"
 	_visuals.add_child(_bartender)
@@ -475,8 +483,10 @@ func _step_people_core() -> void:
 	# he faces straight across the bar
 	_face_folk(_bartender, Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(BARTENDER_AT.x, 0.0, BAR_SPOT.z)))
 	_barman = Ep2BarmanArms.new()
-	if not _barman.install(_bartender, BAR_BACK_Z - BARTENDER_AT.z, BAR_TOP_Y):
+	await _barman.install_sliced(_bartender, BAR_BACK_Z - BARTENDER_AT.z, BAR_TOP_Y)
+	if not _barman.installed:
 		_barman = null
+	await Ep2Slice.warm(COWBOY_DUEL_MODEL if ResourceLoader.exists(COWBOY_DUEL_MODEL) else COWBOY_MODEL)
 	_opp = Ep2TownFolk.new()
 	_opp.name = "Stranger"
 	_visuals.add_child(_opp)
@@ -493,6 +503,7 @@ func _step_people_core() -> void:
 	_opp.add_child(_revolver)
 	_arm_stranger()
 	_holster_revolver()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_glass = _prop(WHISKEY_MODEL, 0.11)
 	_whiskey_look(_glass)
 	_coin = _prop(COIN_MODEL, 0.06)
@@ -503,37 +514,48 @@ func _step_people_core() -> void:
 	_visuals.add_child(_flash)
 
 func _step_people_armory() -> void:
-	_build_armory_folk()
+	await Ep2Slice.warm(Ep2Extras.RICH)
+	await Ep2Slice.warm(Ep2Extras.UTAH)
+	await Ep2Slice.warm(Ep2Extras.GATLING)
+	await _build_armory_folk()
 
 ## The townspeople's street graph (Ep2TownNavigation, now bucketed: ~0.3 s instead of ~9 s).
 func _step_people_space() -> void:
 	_people = Ep2TownPeople.new()
-	_people.configure_space(_town_col)
+	await _people.configure_space(_town_col)
 
 func _step_people_crowd() -> void:
-	_people.build(_visuals)
+	_people.begin_build(_visuals)
+	await _people.add_roster(_visuals, 0, Ep2TownPeople.ROSTER.size())
+	_people.finish_build()
 
 ## The jail, the shopkeepers, Inferno (hidden until he rides back) and the town law.
 func _step_people_after() -> void:
+	await Ep2Slice.warm(Ep2Extras.PRISONER)
 	_build_jail_folk()
-	_build_shopkeepers()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_shopkeepers()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if _bull == null:
 		_bull = _build_bull(Ep2GoldTown.door_world("Bldg_B", 0.8), PI * 0.5)
 		_bull.visible = false
 	if _bull != null and _town_col.get("props") is Array:
 		_bull.obstacles = _town_col["props"]
 		_bull.walls = _town_col.get("walls", [])
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_law = Ep2TownLaw.new()
 	_law.name = "TownLaw"
 	add_child(_law)
-	_law.setup(self)
+	await _law.setup(self)
 
 func _build_back_lot_miners() -> void:
 	if _miners != null and is_instance_valid(_miners): _miners.queue_free()
 	_miners = Ep2BackLotMiners.new()
 	_miners.name = "BackLotMiners"
 	_visuals.add_child(_miners)
-	_miners.build()
+	_miners.set_process(false)          # nobody works before the whole crew stands
+	await _miners.build_sliced()
+	_miners.set_process(true)
 	if _town_col.has("props"):
 		(_town_col["props"] as Array).append_array(_miners.circles)
 	if _stockpile != null and is_instance_valid(_stockpile): _stockpile.queue_free()
@@ -542,7 +564,9 @@ func _build_back_lot_miners() -> void:
 		_stockpile = load(Ep2Extras.STOCKPILE_WORKERS).new()
 		_stockpile.name = "StockpileWorkers"
 		_visuals.add_child(_stockpile)
-		_stockpile.build(_town_col["props"], self)
+		_stockpile.set_process(false)          # nobody works before the whole crew stands
+		await _stockpile.build_sliced(_town_col["props"], self)
+		_stockpile.set_process(true)
 
 const SHOPKEEPERS: Array = [["Bldg_A", Ep2Extras.SHOPKEEPER_GENERAL, 1.66], ["Bldg_B", Ep2Extras.SHOPKEEPER_HOTEL, 1.68]]
 var _shopkeepers: Array = []                          # [piece, Ep2TownFolk]
@@ -554,6 +578,7 @@ func _build_shopkeepers() -> void:
 		var spots: Dictionary = Ep2GoldTown.shop_spots(piece)
 		if spots.is_empty() or not Ep2Extras.has(str(row[1])):
 			continue
+		await Ep2Slice.warm(str(row[1]))
 		var k := Ep2TownFolk.new()
 		k.name = "Shopkeeper_" + piece
 		k.looping_clips.assign(["Idle"])
@@ -640,7 +665,7 @@ func get_shopkeepers() -> Array:
 
 func _build_armory_folk() -> void:
 	if Ep2GoldTown.armory_v2 and Ep2Extras.has(Ep2Extras.RICH) and Ep2Extras.has(Ep2Extras.UTAH):
-		_build_armory_folk_v2()
+		await _build_armory_folk_v2()
 		return
 	_rich = Ep2TownFolk.new()
 	_rich.name = "Rich"
@@ -665,15 +690,22 @@ func _build_armory_folk_v2() -> void:
 	_rich.name = "Rich"
 	_visuals.add_child(_rich)
 	_rich.setup(Ep2Extras.RICH, RICH2_HEIGHT, Color(0.30, 0.20, 0.13))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_utah = Ep2TownFolk.new()
 	_utah.name = "Utah"
 	_visuals.add_child(_utah)
 	_utah.setup(Ep2Extras.UTAH, UTAH2_HEIGHT, Color(0.28, 0.33, 0.34))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_rich)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_utah)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2GroundedWalk.install(_rich)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2GroundedWalk.install(_utah)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install_rifle(_rich)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rich_joint = Ep2RichJoint.light(_rich)
 	_rich.ground_fn = Ep2GoldTown.ground_y          # boots on the porch boards, the steps and the shop floor
 	_utah.ground_fn = Ep2GoldTown.ground_y
@@ -683,7 +715,9 @@ func _build_armory_folk_v2() -> void:
 	_utah_brain = Ep2ArmoryBrain.new()
 	_utah_brain.walk_speed = UTAH2_WALK
 	_utah_brain.setup("utah", _utah, xf, _brain_spots(), "bench", 7202)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_shop()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_guns()
 
 ## The trade counter itself: hidden until [E] at the counter (or a touch of BUY). Leather and brass,
@@ -1242,6 +1276,7 @@ func _build_sheriff() -> void:
 	_sheriff.add_child(_sheriff_smoke)
 	_sheriff.position = Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT)
 	_face_folk(_sheriff, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_minister = Ep2TownFolk.new()
 	_minister.name = "MinisterMikeDean"
 	_minister.looping_clips.assign(["Idle", "Walk", "Run", "Kneel"])

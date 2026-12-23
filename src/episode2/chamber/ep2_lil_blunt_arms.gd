@@ -71,9 +71,19 @@ static func grow_arm(hand: Node3D, left: bool, upper_parent: Vector3, upper_len:
 	return arm
 
 
+static var _arms: Dictionary = {}
+
 ## One tube of constant radius `r` (no flare, no folds): `fore` along `axis` to the elbow, round the elbow, `upper` along the upper arm.
 ## UVs run continuously round and along it (u: TILES_AROUND tiles per turn; v at the tile's own aspect), so the leaf pattern is one skin.
+## The same arm is one shared mesh, however many rooms and weapons wear it.
 static func arm_mesh(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
+	var key: Array = [cut, axis, r, fore, upper, bend]
+	if not _arms.has(key):
+		_arms[key] = _grow_arm(cut, axis, r, fore, upper, bend)
+	return _arms[key]
+
+
+static func _grow_arm(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
 	var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
 	var total: float = fore + (float(e["arc"]) if not e.is_empty() else 0.0) + upper
 	var stations: Array = []
