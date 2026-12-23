@@ -22,26 +22,9 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261223-1751-99bc0171",
-      "sha": "99bc017182573039ae4ce4e3cdb9aef27cc3b858",
-      "aboard": [
-        [
-          "claude/festive-curie-gefx96",
-          "7d291bada329677407c9c884b90b8a422b4cb596"
-        ],
-        [
-          "claude/wizardly-archimedes-q6cjoz",
-          "516f8ae12babb98422f64adfb583d0b455b9e808"
-        ],
-        [
-          "claude/live-playtest",
-          "e5b2e20e1fc39e9a874d843813754cbc5146f9bf"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "04aeb4189c8ba2100e4da67fe52463f0846e3080",
+      "sha": "99fc211526db94093b9d316b2d96929271a07174",
       "branches": [
         "claude/relay-and-guidelines",
         "claude/vibrant-bohr-y0ha0t",
@@ -50,7 +33,10 @@
         "claude/armory-live-status",
         "claude/focused-rubin-n3vclb",
         "claude/keen-pasteur-ddidql",
-        "claude/dock-no-bears"
+        "claude/dock-no-bears",
+        "claude/festive-curie-gefx96",
+        "claude/wizardly-archimedes-q6cjoz",
+        "claude/live-playtest"
       ]
     },
     "reran": {}
