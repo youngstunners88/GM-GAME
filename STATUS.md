@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
+  - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
+  - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
+  - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
+  - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
