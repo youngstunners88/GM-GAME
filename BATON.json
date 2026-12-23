@@ -598,7 +598,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798046755.0038052,
+      "seen": 1798046832.116676,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "until": 1798056000.0
     },
@@ -628,8 +628,9 @@
       "brief": "Task: Episode 2 Stockpile - all eleven men can be wounded or killed (rifle, revolver, Gatling, pickaxe, at the depot or on an errand), either leads to the EXISTING arrest and cell; then record their voices (rows, errands, hurt/dying cries) with ElevenLabs. Context: branch claude/stockpile-wounds-voices from PR 201; bodies are crew_man.gd, roles are Worker (stockpile_workers.gd) and Hand (stockpile_hands.gd); law is ep2_town_law.gd. Plan: body gets down ''/hurt/dead + shot_line; law trace gets kind 'hand' read live from the chamber; held gear drops; while Lil Blunt sits in the cell the yard is tidied: dead gone, wounded bandaged and resting, remaining men take over the vacant jobs (foreman first). Constraints: no second jail, duel/cast rules unchanged, no new voices for Mike Dean/Rich/Dude/Lil Blunt, new audio in extras pack under 199,229,440 bytes, back-lot miners only reported. Done: tests/ep2_stockpile_wounds_test.tscn in CI (fails without the fix), existing stockpile/law/common-sense/minister/slice gates pass, captures looked at, STATUS.md, draft PR, ship.py ready.",
       "holder": "acct-9e9d83",
       "session": "bb06e873-1387-5fde-a271-74d9cef9bd1e",
-      "state": "working",
-      "at": 1798044639.8859382
+      "state": "paused",
+      "at": 1798046832.1167119,
+      "resets": 1798056000.0
     }
   }
 }
