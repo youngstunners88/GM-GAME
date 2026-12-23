@@ -140,8 +140,11 @@ the wagon and at the hall door.
 - **Sides:** road `+d` (`_right`) is the RIDER'S LEFT on screen (`_look_yaw` grows to the left). The town is on the right (-d, 260-310 m);
   the "unclear mountain" on the left was the lake copy's smooth green `ShoreAndMountain`. A capture harness must run `_lake_preview`
   or it never sees the left side, and must pin the road's camera (the lake brings its own current camera).
-- **Ranges:** `RANGES` / `_range()` + `art/auction_range.gdshader` (fog_disabled, own haze). Left front foot >= ~990 m (behind the lake
-  ground, ~720 m), right behind the town. They are `_visuals` children, so the trail's `preview_road` copies them (no pop at the fork).
+- **Mountains (2026-12-23):** the founder rejected two added ranges ("appeared out of no where"). Never add a mountain here: he means the two
+  that were always there, and "unclear" means their look. Left = the lake's hill (`Ep2LakeLandform._crags` gives crests and gullies, rock in
+  `lake_ground.gdshader` from ~9 m up, slopes stay lush green; re-bake with `tools/ep2_lake/bake_ground.tscn` after a height change).
+  Right = the town's `Mesas` (`Ep2GoldTown.mesa_mat()` / `mesa_air()`, own thin haze). Captures: `auction_road_dress_shot -- only=skyline
+  [at=220:68,290:0]`, from the lake `lake_hills_shot`. Board `docs/captures/auction-road-corrections/mountains_before_after.jpg`.
 - **Dressing:** `_road_props` (rounded `FieldStones` multimesh, `_kerbs`, `_lamps`, milestones). Name generated siblings uniquely:
   duplicate names are auto-renamed and a name search finds one.
 - **Shade trees:** `SHADE_TREES`, size 0.42, `with_apples = false` on `auction_oak.gd`. The oak's low leaves reach ~3.2 m from the
