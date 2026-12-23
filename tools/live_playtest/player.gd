@@ -2,6 +2,7 @@ extends Node
 ## Plays one plan in the shipped game: {"room": id, "handoff": {}, "steps": [...]}. Input goes in as key and mouse events, the way a
 ## player's does. A step that places him somewhere is logged as PLACED, so a report never calls it walked.
 ## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | aim s | place [x,z] |
+##        spy {from, at, [fov]} shot name [frames] [every] (a free camera, for what his own eyes cannot frame) | perf s label [max_ms] |
 ##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
 
 const TICK := 1.0 / 30.0
@@ -182,6 +183,12 @@ func _do(step: Dictionary) -> void:
 			n += 1
 			for k in int(float(step.get("every", 1.5)) / TICK): await _tick()
 		_key("W", false)
+	elif step.has("spy"):
+		for i in int(step.get("frames", 1)):
+			await _spy(step.spy, step.shot if not step.has("frames") else "%s_%02d" % [step.shot, i])
+			for k in int(step.get("every", 6)) if step.has("frames") else 0: await _tick()
+	elif step.has("perf"):
+		await _perf(step)
 	elif step.has("shot"):
 		await _shot(step.shot)
 	elif step.has("film"):
@@ -200,6 +207,7 @@ func _do(step: Dictionary) -> void:
 ## A scripted player's hands from the repo (`step(room, delta)`), until its time or its stop condition.
 func _bot(step: Dictionary) -> void:
 	var bot: RefCounted = (load("%s/%s" % [args.repo, step.bot]) as GDScript).new()
+	if step.get("idle", false): bot.set("idle", true)
 	var room: Node = _c()
 	var end: float = t + float(step.get("max", 60))
 	var next: float = t
@@ -220,3 +228,47 @@ func _shot(name_: String) -> void:
 	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name_], 0.88)
 	RenderingServer.render_loop_enabled = draw_all
 	print("[LIVE] shot ", name_, " beat ", _beat(), " at ", _pos())
+
+
+## A picture from a camera of the test player's own, never the player's view.
+func _spy(at: Dictionary, name_: String) -> void:
+	var own: Camera3D = get_viewport().get_camera_3d()
+	var cam := Camera3D.new()
+	cam.near = 0.05
+	cam.far = own.far if own else 600.0
+	cam.fov = float(at.get("fov", 50))
+	if own: cam.environment = own.environment
+	add_child(cam)
+	var held: Dictionary = {}                         # what he holds hangs on his own camera: this camera does not draw that layer
+	for n in (own.find_children("*", "VisualInstance3D", true, false) if own else []):
+		held[n] = n.layers
+		n.layers = 1 << 19
+	cam.cull_mask &= ~(1 << 19)
+	cam.look_at_from_position(_target(at.from), _target(at.at))
+	RenderingServer.render_loop_enabled = true
+	for i in 2:
+		cam.make_current()
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_jpg("%s/%s.jpg" % [args.out, name_], 0.88)
+	RenderingServer.render_loop_enabled = draw_all
+	for n in held:
+		if is_instance_valid(n): n.layers = held[n]
+	if own and is_instance_valid(own): own.make_current()
+	cam.queue_free()
+	print("[LIVE] SPY shot ", name_, " beat ", _beat(), " at ", _pos())
+
+
+## The longest single frame over a stretch of play, nothing drawn: a freeze shows here, the phone's frame rate does not.
+func _perf(step: Dictionary) -> void:
+	var end: int = Time.get_ticks_msec() + int(float(step.perf) * 1000.0)
+	var last: int = Time.get_ticks_usec()
+	var worst: float = 0.0
+	while Time.get_ticks_msec() < end:
+		await get_tree().process_frame
+		var now: int = Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+	var ok: bool = worst <= float(step.get("max_ms", 350))
+	if ok: passed += 1
+	else: failed += 1
+	print("[LIVE] [%s] %s: longest frame %.0f ms (room %s, beat %s)" % ["PASS" if ok else "FAIL", step.label, worst, s._chain_id, _beat()])

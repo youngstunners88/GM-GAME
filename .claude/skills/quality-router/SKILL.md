@@ -27,6 +27,7 @@ The loop: goals -> build -> review -> train (`ship-lanes`) -> playtest -> dispat
 ## Specialists (one, by what is wrong)
 | Subject | Skill |
 |---|---|
+| Lil Blunt's hands and grips, or any look the founder fixed | `founder-eye` |
 | Looks different from the founder's picture | `ep2-reference-match-loop` |
 | Need to see one thing from every side | `see-it-yourself` |
 | Movement, a hold, a hand-over, a film | `game-film-proof` |

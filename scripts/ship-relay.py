@@ -297,6 +297,7 @@ def claim(branch):
         print(f"  note: {got['warn']}")
     print("  git merge origin/master      # keep both sides\n\nTHEN\n"
           "  Finish what the brief asks, nothing more. Run the tests for it. Update STATUS.md and the brief if the plan changes.\n"
+          "  Anything a player sees: python3 scripts/founder_eye.py touched, then skill founder-eye. Compare a picture with the founder's before saying done.\n"
           f"  Finished and tested: commit, then python3 scripts/ship.py ready. Not finished: commit, push, and say what is left.")
 
 

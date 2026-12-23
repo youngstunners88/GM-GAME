@@ -1,0 +1,113 @@
+{
+ "goal": "Outside the auction he mounts up, the horse gallops after the royal carriages, and the episode ends",
+ "shipped": "719e82d8",
+ "room": "auction_road",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('_claim_done',true)"
+  },
+  {
+   "log": "c.set('_spooked',true)"
+  },
+  {
+   "place": "c.from_house(Vector3(1.5,0,-3))"
+  },
+  {
+   "until": "c.house()!=null and c.house().built",
+   "max": 120
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.from_house(Vector3(1.5,1.6,6))"
+  },
+  {
+   "shot": "doors"
+  },
+  {
+   "log": "c.set('film_played',true)"
+  },
+  {
+   "log": "c.house().film_heist(c.hammer_men())"
+  },
+  {
+   "log": "c._on_heist_film_done()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "robbed"
+  },
+  {
+   "until": "c.chase_open()",
+   "max": 60
+  },
+  {
+   "expect": "the gang drives off and the chase opens",
+   "is": "c.chase_open()"
+  },
+  {
+   "log": "c.set('_hitched',true)"
+  },
+  {
+   "place": "c.from_house(Vector3(-6.5,0,-14))"
+  },
+  {
+   "log": "c._horse.set_position(p+Vector3(1.4,0,0))"
+  },
+  {
+   "face": "p+Vector3(1.4,1.4,0.6)"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "mount_prompt"
+  },
+  {
+   "expect": "he can mount up",
+   "is": "c._can_remount()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "gallop_0"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "gallop_1"
+  },
+  {
+   "expect": "he is in the saddle",
+   "is": "c.is_mounted()"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "gallop_2"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "gallop_3"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "shot": "end"
+  }
+ ]
+}

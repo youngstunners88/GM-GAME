@@ -5,6 +5,7 @@
   fetch              download the exact zip CI uploaded to itch for the newest live master (into --dir)
   play [plan ...]    play the plans in tools/live_playtest/plans against those files, three at a time
   record VERDICTS    append a finished pass to ops/playtest/LEDGER.json (a JSON file: {"plan": ["pass|fail|unclear", "note"], ...})
+                     a plan with a fixed look also needs {"question": ["yes|no|unclear", "what the picture shows"]} to pass
 
 The itch page answers cloud machines with a bot check, so the proof chain is: master's run succeeded, its butler step succeeded, and the
 zip from that same run is what is played here.
@@ -20,6 +21,8 @@ import sys
 import tempfile
 import time
 import zipfile
+
+import founder_eye
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "youngstunners88/gm-game"
@@ -72,10 +75,18 @@ def pending(_):
     print("\n".join(l for l in log if not re.search(r"build: export|ship: (ready|hold)", l)))
     changed = sh("git", "diff", "--name-only", span, "--", "src").splitlines()
     print(f"\n{len(changed)} game files changed" + ("" if changed else ": tooling or notes only, nothing to play"))
+    at_risk = looks_at_risk(last, sha)
+    founder_eye.show(at_risk, founder_eye.looks(), at_risk if last else None)
     if last:
         print("\nWhat STATUS.md promises (new lines):")
         diff = sh("git", "diff", "-U0", span, "--", "STATUS.md").splitlines()
         print("\n".join(l[1:400] for l in diff if l.startswith("+- ")))
+
+
+def looks_at_risk(last, sha):
+    """Fixed looks whose files changed since the last pass; all of them before the first pass."""
+    table = founder_eye.looks()
+    return founder_eye.touched(sh("git", "diff", "--name-only", f"{last}..{sha}").splitlines(), table) if last else {n: [] for n in table}
 
 
 def fetch(a):
@@ -148,7 +159,14 @@ def record(a):
         sys.exit(f"the files played were {played[:8]} but {sha[:8]} is live now: fetch and play that one")
     with open(a.verdicts) as f:
         verdicts = json.load(f)
-    done = ledger() + [{"master": sha, "run": run, "live": at, "played": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+    before = ledger()
+    sh("git", "fetch", "-q", "origin")
+    table = founder_eye.looks()
+    must = [p for n in looks_at_risk(before[-1]["master"] if before else None, sha) for p in table[n]["plans"]]
+    bad = founder_eye.refusals(verdicts, must)
+    if bad:
+        sys.exit("not recorded:\n" + "\n".join(bad))
+    done = before + [{"master": sha, "run": run, "live": at, "played": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                         "verdicts": verdicts}]
     os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
     with open(LEDGER, "w") as f:

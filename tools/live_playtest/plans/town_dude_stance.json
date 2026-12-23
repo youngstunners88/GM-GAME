@@ -1,0 +1,245 @@
+{
+ "goal": "Dude stands upright while he waits, talks and points",
+ "shipped": "b444cbac",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_a0"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_b0"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_a1"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_b1"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_a2"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_b2"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_a3"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "wait_b3"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a0"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b0"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a1"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b1"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a2"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b2"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a3"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b3"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a4"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b4"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a5"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b5"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a6"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b6"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_a7"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.dude_position()+Vector3(1.8,1.3,-2.0)",
+    "at": "c._stable_yard.dude_position()+Vector3(0,0.9,0)",
+    "fov": 50
+   },
+   "shot": "talk_b7"
+  }
+ ]
+}

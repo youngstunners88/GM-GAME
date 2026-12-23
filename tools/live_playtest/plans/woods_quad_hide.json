@@ -1,0 +1,281 @@
+{
+ "goal": "The quad hides under a net and cut fir with nothing floating; Inferno pulls each piece off with his own hands",
+ "shipped": "a47155fc",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "place": [
+    -6.5,
+    200
+   ]
+  },
+  {
+   "face": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0,1.1,0)"
+  },
+  {
+   "shot": "hide_from_trail"
+  },
+  {
+   "place": [
+    -6,
+    209
+   ]
+  },
+  {
+   "face": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0,1.1,0)"
+  },
+  {
+   "shot": "hide_near"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(-6,1.8,-2)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0,1,0)",
+    "fov": 55
+   },
+   "shot": "hide_left"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(4,2,-6)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0,1,0)",
+    "fov": 55
+   },
+   "shot": "hide_back"
+  },
+  {
+   "expect": "the quad is hidden",
+   "is": "c.is_quad_hidden()"
+  },
+  {
+   "place": [
+    -6,
+    210.2
+   ]
+  },
+  {
+   "log": "c._bull.set_position(Vector3(-7,0,213.6))"
+  },
+  {
+   "beat": "REVEAL"
+  },
+  {
+   "shot": "eye_00"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_00"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_01"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_01"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_02"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_02"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_03"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_03"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_04"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_04"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_05"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_05"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_06"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_06"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_07"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_07"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_08"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_08"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_09"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_09"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_10"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_10"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_11"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_11"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_12"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_12"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "eye_13"
+  },
+  {
+   "spy": {
+    "from": "cls('WoodsQuadChamber').QUAD_POS+Vector3(5.2,2.3,-5.4)",
+    "at": "cls('WoodsQuadChamber').QUAD_POS+Vector3(0.9,0.9,-0.3)",
+    "fov": 55
+   },
+   "shot": "side_13"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "until": "c.get_beat_name()=='RIDE'",
+   "max": 25
+  },
+  {
+   "shot": "ride"
+  },
+  {
+   "expect": "they ride off on it",
+   "is": "c.get_beat_name()=='RIDE'"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "shot": "ride_2"
+  }
+ ]
+}

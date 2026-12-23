@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (tooling, no game change): **The playtest now checks the looks the founder fixed, not only the goals** (ready, ships on the next train). The last playtest passed "no holes, one pair of gloves" while the Sharps was held in small hands on an upright green arm. Board: `docs/captures/held-weapons/live_c489fef0_grips.jpg`.
+  - **Fixed looks:** Lil Blunt's hands and grips, his bow hold and Inferno's rifle hold each have the founder's picture, a plan and yes/no questions (`ops/playtest/STANDARDS.json`, skill `founder-eye`). A train that changed one of their files cannot be recorded without an answer to every question.
+  - **His "no" counts:** it is kept in his words and becomes a question every later pass must answer. The Sharps is the first.
+  - **Relay and builders:** `ship.py claim` and `ship.py ready` name the looks a branch puts at risk.
+  - **Queue:** `ship.py queue`, and `ready` itself, name waiting branches that will clash before the train holds one.
+  - **Open:** the Sharps itself is being fixed in its own session.
+- 2026-12-23 (newest): **Live playtest of build `04410daa`: 32 goals checked, 29 met, 2 not met, 1 could not be told** (nothing changes in the game). Not met, each in its own new session: a bear follows the Shipment through the dock's planks, and Dude stands stuck in a half-squat. Could not be told: the closing card of Episode 2. Verdict per goal: `ops/playtest/LEDGER.json`.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.

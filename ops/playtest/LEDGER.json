@@ -82,5 +82,141 @@
     "Papers shown, let through, lamps and mountains seen. Kerb stones are faint at dusk."
    ]
   }
+ },
+ {
+  "master": "04410daabfff9766257031a121003dafdb41d16d",
+  "run": 51317630312,
+  "live": "2026-12-23T12:52:38Z",
+  "played": "2026-12-23 13:12 UTC",
+  "verdicts": {
+   "auction_ending": [
+    "unclear",
+    "He mounts and gallops after the royal carriages, then the episode ends. The closing 'To be continued' card is drawn outside the test player and was not seen."
+   ],
+   "auction_road": [
+    "pass",
+    "Papers shown, let through, on to the grounds at dusk."
+   ],
+   "held_bow": [
+    "pass",
+    "Straight arrow on the fist, taut string, shoots and takes the next arrow."
+   ],
+   "held_weapons": [
+    "pass",
+    "No holes, one pair of gloves, all four guns whole. The Winchester's steel reads blue-grey in shade and nearly silver in full sun."
+   ],
+   "river_bears": [
+    "pass",
+    "Bears haul the Shipment to the bank; from the barrack the rope hooks it and six heaves bring it from 7.2 m to 3.4 m."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Rich and Utah bend, lift and walk it through the warehouse door; the flag streams. The bear on the dock is river_dock_clear."
+   ],
+   "river_dock_clear": [
+    "fail",
+    "The dock scene began by itself with 2 bears of the endless wave alive. One took hold and slid through the planks beside the crate all the way to the warehouse."
+   ],
+   "river_ridge": [
+    "pass",
+    "The run launches and he fights along the ridge. Haul and rope are judged in river_bears."
+   ],
+   "town_armory_showroom": [
+    "pass",
+    "Climbed the stair, eight weapons each in a bay with name and price, back down."
+   ],
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell."
+   ],
+   "town_cow": [
+    "pass",
+    "She steps round as she turns; one shot, 7 BTC fine, not arrested."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought, three darts, 30 on the slate."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, arm bent. How he stands is town_dude_stance."
+   ],
+   "town_dude_stance": [
+    "fail",
+    "He is stuck in a deep half-squat, knees bent and arms out, while he waits, talks and points. It was already so on d14c9a0b and was missed then."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "Robe gone; both gesture, turn and stroll."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Turns to the wall and opens his hands."
+   ],
+   "town_mount": [
+    "pass",
+    "Longest frame while mounting and riding off under a quarter of a second; lake on the horizon."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "Coin on the bar, glass served."
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The shop shows the rebuilt bow and its arrows."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Breaker, loader, weighmaster and carrier have their hands on rock, scale and crate. The barrow man was not seen lifting his barrow."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay drinks, then the grey."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, shades, white beard."
+   ],
+   "town_utah_walk": [
+    "pass",
+    "Whole hands, level head, long stride at 1.3 m/s."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts and rides; men run at him and shoot."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "trail_riders": [
+    "pass",
+    "The herd runs across in its dust, then riders come up on their saddles."
+   ],
+   "woods_building": [
+    "pass",
+    "Both walls carry their lines."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell and restarted at the elevator."
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Both hands closed on the rifle while he walks; shoulders clean."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Covered, nothing floating; he pulls net and branches off by hand, then they ride."
+   ],
+   "woods_wolves": [
+    "pass",
+    "They came, bit, and ended the attempt."
+   ]
+  }
  }
 ]
