@@ -9,6 +9,11 @@
   - **Board:** `design/ep2/stockpile/wounds-20261223/wounds_board.jpg`.
   - **Gates:** new `ep2_stockpile_wounds_test` in ten parts: each man wounded and killed, the arrest, what he held, shot on an errand, ten minutes of work after each one, all eleven shot one after another, the voices. It fails with the fix removed. Streamed pack 185,581,664 of 199,229,440 bytes (13.6 MB free). The bandage was finished after the close-up captures: turns of cloth and blood over the wound, where it was a flat white band.
   - **Not done:** the five miners behind the shops still cannot be hit (the same gap, not touched here). Nobody has listened to the takes by ear; a speech-to-text check read the right words in all of them.
+- 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
+  - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
+  - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
+  - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
+  - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
 - 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
   - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
   - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
@@ -21,6 +26,13 @@
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
   - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
   - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
+- 2026-12-23 (newest): **One farmer, and Lil Blunt's own hand on his certificate** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/certificate-hand-2026-12-23/before_after.jpg`.
+  - **Farmer:** the man with the donkey at the checkpoint before the auction is the same man Inferno drove past, with the same donkey and cart. Once he is at the checkpoint he has left town: ride back to Rich and he, the donkey and the cart are not there.
+  - **Hand:** the certificate is held by the hand that holds the guns: same glove, bracer, leafy forearm, size and light. The stand-in hand is gone.
+  - **Skill:** `ep2-held-prop-hand`, so anything he holds up later uses that same hand.
+  - **Known:** the pickaxe arm still has an old cloth sleeve (not changed here).
+  - **Gates:** `EP2_FARMER_TRIP: 45 checks, 0 failed`, `EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL`, plus 10 related tests.
+- 2026-12-23 (newest): **Live playtest of build `04410daa`: 32 goals checked, 29 met, 2 not met, 1 could not be told** (nothing changes in the game). Not met, each in its own new session: a bear follows the Shipment through the dock's planks, and Dude stands stuck in a half-squat. Could not be told: the closing card of Episode 2. Verdict per goal: `ops/playtest/LEDGER.json`.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.

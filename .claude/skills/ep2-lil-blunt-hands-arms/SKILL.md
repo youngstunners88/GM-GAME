@@ -38,4 +38,4 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 
 ## Related
 
-`ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.
+`ep2-held-prop-hand` (anything he holds that is not a gun), `ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.
