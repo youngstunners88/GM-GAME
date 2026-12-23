@@ -2,10 +2,10 @@
 
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
-  - **Longest freeze, before / after:** elevator ride 1.6 s / 0.3 s; Logan's Lake road 1.7 s / 0.3 s; quad ride into town 0.5 s in the last sweep, before the stockpile crew's build was split too.
+  - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.
   - **Inferno's walks:** working out his way through town stopped the game for 0.3 s each time he set off; now about half that.
   - **Lake ground:** the same land, built in small pieces.
-  - **Episode 1 bosses:** walking into an arena read the backdrop, song and voice on the spot (0.1-0.2 s). They are read with the level now. No long frames left in levels 1-3. Hitbox changes the engine refused at boss entry, on a stomp and at a boss's death now go through.
+  - **Episode 1 bosses:** walking into an arena read the backdrop, song and voice on the spot (0.1-0.2 s). They are read with the level now. No long frames left in levels 1-3 or the study rooms. Hitbox changes the engine refused at boss entry, on a stomp and at a boss's death now go through.
   - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
