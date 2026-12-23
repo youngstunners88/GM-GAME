@@ -5,6 +5,12 @@ description: Give an Episode 2 townsperson real hands - five separate fingers, a
 
 # Rebuild an NPC's hands
 
+**Built 2026-12-23** for the barman: `tools/ep2_motion/graft_bartender_hands.py` (numpy, no Blender needed; donor = the stockpile weighmaster, whose bare forearm
+and finger bones fit any townsman), finger poses `src/episode2/actors/ep2_hand_curl.gd`, gate `tests/ep2_barman_hands_test.tscn`, pictures
+`touches_shot.tscn -- mode=barman view=founder|close|hands`. Run it on the GLB from before the graft (`git show 72afe57f:src/episode2/assets/town/bartender.glb`).
+Facts it took a picture to find: his elbow and wrist joints lay 9 cm in front of his arms, and half of each forearm, sleeve and mitt was weighted to his hips.
+Skin picked by weight misses half the hand; skin picked by colour does not.
+
 ## Is it shape, size, weights or pose? (decide by measuring)
 - Shape: count triangles and look at a close render of the bare mesh. Under about 400 triangles a hand there are no separate fingers.
 - Size: hand length is about 0.108 of body height (19 cm on 1.76 m); forearm width at the wrist about 0.6 of palm width.

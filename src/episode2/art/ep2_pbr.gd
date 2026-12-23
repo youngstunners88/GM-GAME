@@ -120,6 +120,20 @@ static func make(set_id: String, authored: Color, tile_m: float, metal_cap: floa
 	return m
 
 
+## Read the texture sets that kit materials name, one map per slice.
+static func warm_named() -> void:
+	if not available():
+		return
+	for spec in BY_NAME.values():
+		await warm_set(str(spec[0]))
+
+
+static func warm_set(set_id: String) -> void:
+	for map in ["albedo", "normal", "orm"]:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_load(set_id, map)
+
+
 static func dress(root: Node, extra: Dictionary = {}, skip: Array = [], kit_tone: bool = false) -> int:
 	if root == null or not available():
 		return 0
