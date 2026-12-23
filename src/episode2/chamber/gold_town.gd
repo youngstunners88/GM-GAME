@@ -457,7 +457,9 @@ func _step_town() -> void:
 	_darts.landed.connect(_on_dart_landed)
 	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
-		_hotel.start_people()                          # made one a frame by _tick_hotel
+		_hotel.start_people()
+		while _hotel.spawn_pending():
+			if Ep2Slice.due(): await Ep2Slice.next()
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])

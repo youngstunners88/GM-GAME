@@ -143,15 +143,45 @@ func restore_section(record: Dictionary) -> bool:
 	else:
 		_chain_id = str(section.room)
 		if not CHAMBER_SCENES.has(_chain_id): return false
-		_resume_handoff = {"after_day88": true} if bool(section.get("after_day88", false)) else {}
-		if section.get("playtest") == Ep2Playtest.PRESET and _chain_id == "gold_town":
-			_resume_handoff = Ep2Playtest.town_handoff()      # a save in the warped town resumes at Dude's
+		_resume_handoff = _section_handoff(section)
 		# Legacy saves already at the ridge had passed Logan's staging beat.
 		if _chain_id == "river_cover" and not SaveSafe.to_dict(record.state.get("personal_armory", {})).has("day88_outflow_started"):
 			armory.mark_day88_outflow_started()
 		_enter_chamber()
 		_resume_handoff = {}
 	return true
+
+func _section_handoff(section: Dictionary) -> Dictionary:
+	if section.get("playtest") == Ep2Playtest.PRESET and str(section.get("room")) == "gold_town":
+		return Ep2Playtest.town_handoff()      # a save in the warped town resumes at Dude's
+	return {"after_day88": true} if bool(section.get("after_day88", false)) else {}
+
+## Starts building the room a save stands in, so the wait can show progress; `restore_section` then enters the finished room.
+## False when the save opens on a cart run or in the hideout, which have no background build.
+func begin_section_build(record: Dictionary) -> bool:
+	if not GameManager.valid_resume(record) or int(record.episode) != 2: return false
+	var section: Dictionary = record.section
+	var room: String = str(section.get("room", ""))
+	if int(section.get("mode", Mode.IDLE)) == Mode.RUNNER or room == "smelting_facility" or not CHAMBER_SCENES.has(room): return false
+	return _begin_entry_build(room, _section_handoff(section))
+
+func begin_playtest_build(preset: String) -> bool:
+	Ep2Playtest.grant(armory, preset)
+	return _begin_entry_build(Ep2Playtest.room(preset), Ep2Playtest.handoff(preset))
+
+func _begin_entry_build(room: String, room_handoff: Dictionary) -> bool:
+	_on_prebuild_requested(room)
+	if _pb_id != room or not _pb_node is Ep2Interlude: return false
+	(_pb_node as Ep2Interlude).handoff = room_handoff.duplicate()
+	_pb_settle = 0.0
+	return true
+
+## Spends `budget_ms` on that build. Returns 0..1, 1 when the room is ready to enter.
+func advance_section_build(budget_ms: float) -> float:
+	var room := _pb_node as Ep2Interlude
+	if room == null or room.is_prebuilt(): return 1.0
+	_drive_prebuild(budget_ms)
+	return room.build_progress()
 
 func start_playtest(preset: String = Ep2Playtest.PRESET) -> void:
 	Ep2Playtest.grant(armory, preset)
@@ -240,10 +270,14 @@ func _enter_chamber() -> void:
 	if not CHAMBER_SCENES.has(chamber_id):
 		push_error("Ep2SessionRoot: unknown chamber id \"%s\"; falling back to %s" % [chamber_id, DEFAULT_CHAMBER])
 		chamber_id = DEFAULT_CHAMBER
-	var c: Node = CHAMBER_SCENES[chamber_id].instantiate()
+	var c: Node = _take_built_room(chamber_id)
+	if c == null:
+		c = CHAMBER_SCENES[chamber_id].instantiate()
 	if not _resume_handoff.is_empty() and "handoff" in c:
 		c.handoff = _resume_handoff.duplicate()
 	add_child(c)
+	if c is Ep2Interlude and c._camera != null:
+		c._camera.current = true
 	_active = c
 	_wire_chamber(c)
 	c.setup(
@@ -258,6 +292,19 @@ func _enter_chamber() -> void:
 	_mode = Mode.CHAMBER
 	capture_section_checkpoint()
 	mode_changed.emit(_mode)
+
+## The background-built room for `id`, finished and out of its build viewport; null when there is none.
+func _take_built_room(id: String) -> Node:
+	if _pb_id != id or not _pb_node is Ep2Interlude or not is_instance_valid(_pb_node):
+		return null
+	var room: Ep2Interlude = _pb_node
+	room.prebuild_finish()
+	room.get_parent().remove_child(room)
+	if is_instance_valid(_pb_vp): _pb_vp.queue_free()
+	_pb_vp = null
+	_pb_node = null
+	_pb_id = ""
+	return room
 
 func _enter_chamber_chained(segment: int) -> void:
 	_mode = Mode.TRANSITION

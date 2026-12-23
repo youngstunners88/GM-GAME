@@ -266,6 +266,13 @@ func prebuild_finish() -> void:
 		pass
 
 
+## 0..1 through the background build, 1 only when it is finished.
+func build_progress() -> float:
+	if is_prebuilt():
+		return 1.0
+	return 0.95 if _pb_steps.is_empty() else 0.95 * float(_pb_i) / float(_pb_steps.size())
+
+
 func is_prebuilt() -> bool:
 	return _room_built and not _pb_active
 
