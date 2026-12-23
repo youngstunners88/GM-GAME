@@ -14,6 +14,7 @@ description: The front door for quality work on GM-GAME. Sends a request to exac
 | dispatch | `quality-dispatch` | the fails | one session per unowned goal | the dispatch list |
 | adjust | `quality-adjust` | one unmet goal | a branch marked ready | the game |
 
+The whole pass, on a schedule: `playtest-cycle` (playtest, then dispatch, in one fresh session).
 The loop: goals -> build -> review -> train (`ship-lanes`) -> playtest -> dispatch -> adjust -> review again.
 
 ## Keeping the jobs apart

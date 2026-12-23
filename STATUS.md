@@ -5,6 +5,8 @@
   - **His "no" counts:** it is kept in his words and becomes a question every later pass must answer. The Sharps is the first.
   - **Relay and builders:** `ship.py claim` and `ship.py ready` name the looks a branch puts at risk.
   - **Queue:** `ship.py queue`, and `ready` itself, name waiting branches that will clash before the train holds one.
+  - **Playtest cycle:** every pass is a fresh session that plays, judges, hands out and ends; every fix is another fresh session with a five-part brief (`ops/playtest/CONTEXT.md`, `ROUTINE.md`, `FIX.md`, skill `playtest-cycle`). It plays when three branches went live, a fixed look is at risk, a fix waits for a retest, or twelve hours have passed.
+  - **Held branches:** two branches that each add sounds no longer clash, and a branch held for a clash boards by itself once it fits again.
   - **Open:** the Sharps itself is being fixed in its own session.
 - 2026-12-23 (newest): **Live playtest of build `04410daa`: 32 goals checked, 29 met, 2 not met, 1 could not be told** (nothing changes in the game). Not met, each in its own new session: a bear follows the Shipment through the dock's planks, and Dude stands stuck in a half-squat. Could not be told: the closing card of Episode 2. Verdict per goal: `ops/playtest/LEDGER.json`.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.

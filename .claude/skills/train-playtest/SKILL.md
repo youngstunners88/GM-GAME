@@ -6,7 +6,7 @@ description: After a merge train is live on itch, play the shipped build once, c
 
 One pass per live train. Each train contains all earlier ones, so skipping a train and playing the next loses nothing.
 
-1. `python3 scripts/live-playtest.py pending`. "NOTHING TO PLAY" or no game files changed: stop.
+1. `python3 scripts/live-playtest.py pending`. NOTHING TO PLAY or WAIT: stop, unless the founder asked for a pass.
 2. List the goals. Read the commits and the new STATUS.md lines it prints, and the founder's words in the brief they point to. A goal is what
    the player sees or can do, not "the test passes".
 3. Each goal needs a plan in `tools/live_playtest/plans/`. Reuse one, or write one with `quality-goals`.

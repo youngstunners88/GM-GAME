@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """python3 tests/founder_eye_test.py"""
 import glob
+import importlib.util
 import json
 import os
 import sys
@@ -9,6 +10,10 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import founder_eye as eye  # noqa: E402
+
+spec = importlib.util.spec_from_file_location("live_playtest", os.path.join(ROOT, "scripts/live-playtest.py"))
+live = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(live)
 
 SEEN = "sharps_1_hip: fingers closed round the wrist of the stock"
 ASK = {"grip": {"wrapped": "Closed?", "size": "Same size?"}}
@@ -55,6 +60,21 @@ class Eye(unittest.TestCase):
     def test_a_board_holds_one_moment_of_every_weapon(self):
         self.assertEqual(eye.moments(["a_1_hip.jpg", "a_2_aim.jpg", "b_1_hip.jpg", "b_2_aim.jpg"]), [["a_1_hip.jpg", "b_1_hip.jpg"], ["a_2_aim.jpg", "b_2_aim.jpg"]])
         self.assertEqual(eye.moments(["draw_0.jpg", "draw_1.jpg"]), [["draw_0.jpg", "draw_1.jpg"]])
+
+    def test_when_a_pass_is_due(self):
+        due = live.verdict
+        self.assertTrue(due(["a"], ["x"], {}, [], 2).startswith("WAIT"))
+        self.assertTrue(due([], ["x", "y", "z"], {}, [], 99).startswith("NOTHING"))
+        for args in ((["a"], ["x", "y", "z"], {}, [], 1), (["a"], ["x"], {"look": ["f"]}, [], 1), (["a"], ["x"], {}, ["held_grip"], 1), (["a"], ["x"], {}, [], 12)):
+            self.assertTrue(due(*args).startswith("PLAY NOW"), args)
+
+    def test_a_brief_has_five_parts_and_the_founders_words(self):
+        fail = {"master": "c489fef0aa", "verdicts": {"held_grip": ["fail", "small hands on the Sharps", {"size": ["no", "half the size of the Borchardt's"]}]}}
+        text = live.brief_text("held_grip", [fail])
+        for part in ("IDENTITY", "TASK", "CONTEXT", "CONSTRAINTS", "OUTPUT", "half the size", "The founder said", "founder-eye", "claude/fix-held-grip-c489"):
+            self.assertIn(part, text)
+        with self.assertRaises(SystemExit):
+            live.brief_text("held_grip", [fail, {"master": "x", "verdicts": {"held_grip": ["pass", "ok"]}}])
 
     def test_what_the_founder_said_becomes_a_question(self):
         said = [{"plan": "held_grip", "look": "lil-blunt-hands", "said": "no", "ask": "Is it his hand?"}]
