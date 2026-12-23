@@ -39,6 +39,7 @@ func _ready() -> void:
 func _step() -> void:
 	sp.tick(DT)
 	town._tick_people(DT)
+	town._tick_minister(DT)
 	town._stable_yard.step(DT, town._player_pos)
 
 

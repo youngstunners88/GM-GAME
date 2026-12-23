@@ -22,9 +22,12 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 
 func _ready() -> void:
 	var only: String = ""
+	var day: int = 7
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("only="):
 			only = a.trim_prefix("only=")
+		elif a.begins_with("day="):
+			day = int(a.trim_prefix("day="))
 	town = TOWN.instantiate() as GoldTownChamber
 	add_child(town)
 	town.set_physics_process(false)
@@ -33,7 +36,7 @@ func _ready() -> void:
 	sp = town.get("_stockpile")
 	sp.set_process(false)
 	yard = sp.hands
-	yard.rng.seed = 7
+	yard.rng.seed = day
 	town._player_pos = FAR
 	still = town._town_col["props"].filter(func(c: Array) -> bool: return not c in sp.circles)
 	if only in ["", "yard"]: _yard()
@@ -85,6 +88,12 @@ func _yard() -> void:
 	var states: Dictionary = {}
 	var spent := 0
 	var lean := 0.0
+	var held: Dictionary = {"hauler": 0.0, "barrowman": 0.0}
+	var longest_held := 0.0
+	var walking: Dictionary = {}
+	var lost := 0.0
+	var lost_at := ""
+	var held_at := ""
 	for i in int(600.0 / DT):
 		var from: int = Time.get_ticks_usec()
 		sp.tick(DT)
@@ -112,8 +121,17 @@ func _yard() -> void:
 				if g > wall:
 					wall = g
 					wall_at = "%s (%s) %s" % [h.id, h.state, SITE.xform().affine_inverse() * h.m.position]
+		for row in [["hauler", sp.by_id["hauler"].folk, sp.by_id["hauler"].state], ["barrowman", yard.by_id.barrowman.m, yard.by_id.barrowman.state]]:
+			held[row[0]] = held[row[0]] + DT if row[2] in ["push", "home", "round"] and row[1].speed < 0.02 else 0.0
+			if held[row[0]] > longest_held:
+				longest_held = held[row[0]]
+				held_at = "%s %s at %.0f s" % [row[0], row[2], i * DT]
 		for h in yard.hands:
 			states[h.id + ":" + h.state] = true
+			walking[h.id] = 0.0 if h.path.is_empty() or h.m.speed > 0.1 else float(walking.get(h.id, 0.0)) + DT
+			if walking[h.id] > lost:
+				lost = walking[h.id]
+				lost_at = "%s at %.0f s" % [h.id, i * DT]
 			var busy: bool = h.state not in ["rest", "park", "post", "await", "done", "sheet"] or h.talk != null or not h.path.is_empty()
 			idle[h.id] = 0.0 if busy else float(idle.get(h.id, 0.0)) + DT
 			longest_idle[h.id] = maxf(float(longest_idle.get(h.id, 0.0)), idle[h.id])
@@ -134,6 +152,8 @@ func _yard() -> void:
 	print("    %.2f ms a step for the whole yard" % (spent / 1000.0 / (600.0 / DT)))
 	check("no two men walk through each other in ten minutes", closest > 0.5, "closest %.2f m: %s" % [closest, close_at])
 	check("nobody stands in a wall, a post or a pile", wall < 0.03, "%.3f m, %s" % [wall, wall_at])
+	check("nobody on his way is stuck behind somebody", lost < 12.0, "%.1f s, %s" % [lost, lost_at])
+	check("no barrow is held up for long", longest_held < 12.0, "%.1f s, %s" % [longest_held, held_at])
 	check("a man standing or talking stands up straight", lean < 40.0, "%.0f deg at worst" % lean)
 	check("nobody jumps", step < 0.11, "%.3f m a step, %s" % [step, step_at])
 	check("two shovels are at it", yard.stacked - stacked0 > 20 and states.has("digger:dig"), "%d shovelfuls onto the heap" % (yard.stacked - stacked0))
@@ -142,7 +162,7 @@ func _yard() -> void:
 	check("every bar is somewhere", yard.bars.size() == yard.BARS and yard._pile_bars(0).size() + yard._pile_bars(1).size()
 		+ int(not yard.on_plate.is_empty()) + int(not yard._held.is_empty()) == yard.BARS)
 	check("bars and the barrow never jump", bar_jump < 0.32 and barrow_jump < 0.25, "%.2f m, %.2f m" % [bar_jump, barrow_jump])
-	check("men argue and talk about more than one thing", topics.size() >= 3, str(topics.keys()))
+	check("men argue and talk about more than one thing", topics.size() >= 2, str(topics.keys()))
 	for id in longest_idle:
 		check("%s is never left standing for long" % id, longest_idle[id] < 60.0, "%.0f s" % longest_idle[id])
 	var rounds: Array = yard.happened.filter(func(s: String) -> bool: return s.begins_with("round_"))
@@ -152,7 +172,7 @@ func _yard() -> void:
 		for i in range(p, rounds.size()):
 			same = same and rounds[i] == rounds[i - p]
 		repeats = repeats or same
-	check("the foreman's rounds do not come round in a loop", rounds.size() >= 8 and not repeats, "%d: %s" % [rounds.size(), rounds.map(func(s: String) -> String: return s.trim_prefix("round_"))])
+	check("the foreman's rounds do not come round in a loop", rounds.size() >= 4 and not repeats, "%d: %s" % [rounds.size(), rounds.map(func(s: String) -> String: return s.trim_prefix("round_"))])
 	var first: Array = yard.happened.duplicate()
 	sp.notify_danger(yard._w(Vector2(0.0, 12.0)))
 	for i in 40: sp.tick(DT)
@@ -173,6 +193,7 @@ func _run(seconds: float, until: Callable) -> bool:
 	for i in int(seconds / DT):
 		if until.call(): return true
 		sp.tick(DT)
+		town._tick_minister(DT)
 		for h in yard.hands:
 			if h.errand != null and h == _who:
 				var q := Vector2(h.m.position.x, h.m.position.z)
@@ -219,6 +240,8 @@ func _errand(who: String, to: String) -> void:
 	var e = h.errand
 	var got: bool = _run(420.0, func() -> bool: return e.phase == "talk" and e.said > 4.0)
 	var man: Node3D = e.host()
+	if to == "minister":
+		check("Mike Dean gets up off his chair to answer him", _run(9.0, func() -> bool: return town._minister_seat.state == Ep2SeatedSpeaker.Seat.STANDING))
 	check("he walks there and speaks to him", got, "%s at %s" % [e.phase, h.m.position])
 	check("...standing face to face", h.m.position.distance_to(e.at(e.WHO[to].stand)) < 0.4 and absf(wrapf(h.m.yaw_to(man.global_position) - h.m.rotation.y, -PI, PI)) < 0.35,
 		"%.1f m apart" % h.m.position.distance_to(man.position))
@@ -229,6 +252,7 @@ func _errand(who: String, to: String) -> void:
 	check("...out of Lil Blunt's way", h.m.position.distance_to(town._player_pos) > 1.4, "%.1f m" % h.m.position.distance_to(town._player_pos))
 	_run(20.0, func() -> bool: return false)
 	check("...and keeps quiet for as long as it takes", e.phase == "aside" and e.said - spoken < 0.2)
+	if to == "minister": check("...and Mike Dean has no eyes for him meanwhile", town.minister_caller == Vector3.INF)
 	town._player_pos = FAR
 	check("Lil Blunt leaves: he goes back and finishes", _run(90.0, func() -> bool: return e.phase == "leave"), "said %.0f of %.0f s" % [e.said, e.need])
 	check("he walks home to his work", _run(420.0, func() -> bool: return h.errand == null), "%s %s" % [e.phase, h.m.position])

@@ -133,11 +133,19 @@ var _rng := RandomNumberGenerator.new()
 ## Build the crew into this node (already in the tree). `props` is the town's collision list; `town` the chamber (player position, HUD,
 ## player control) or null in a test. Returns how many men stand.
 func build(props: Array, town: Node = null) -> int:
+	Ep2Slice.hold()
+	build_sliced(props, town)
+	Ep2Slice.release()
+	return workers.size()
+
+
+func build_sliced(props: Array, town: Node = null) -> void:
 	_town = town
 	_rng.seed = 1222
 	if not SITE.stockpile_drawn:
-		return 0
+		return
 	for row in CREW:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var m: Node3D = MAN.new()
 		add_child(m)
 		if not m.setup(str(row[0]), str(row[1]), float(row[2]), SITE.ground):
@@ -157,14 +165,19 @@ func build(props: Array, town: Node = null) -> int:
 		workers.append(w)
 		by_id[w.id] = w
 	if by_id.size() < CREW.size():
-		return workers.size()
+		return
+	if Ep2Slice.due(): await Ep2Slice.next()
 	ore = ORE.new()
 	ore.name = "Ore"
 	add_child(ore)
 	ore.setup()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_gear(props)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_paths()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_measure_swing()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_fx()
 	_place_barrow(true)
 	for i in ORE.PER_BOULDER:
@@ -175,9 +188,8 @@ func build(props: Array, town: Node = null) -> int:
 	hands = HANDS.new()
 	hands.name = "Hands"
 	add_child(hands)
-	hands.build(props, self, town)
+	await hands.build(props, self, town)
 	circles.append_array(hands.circles)
-	return workers.size()
 
 
 func _build_gear(props: Array) -> void:
@@ -650,7 +662,7 @@ func _blocked(m) -> bool:
 	for w: Worker in workers:
 		if w.folk != m and w.id == "carrier" and _xz(w.folk.position).distance_to(nose) < 0.7:
 			return true
-	return _hand_near(nose, 0.8) or _hand_near(mid, 0.7)
+	return _hand_near(_xz(m.global_position + m.global_basis.z * 1.95), 0.65) or _hand_near(mid, 0.7)
 
 
 ## One of the second team within `r` of a ground point.

@@ -27,6 +27,7 @@ func _ready() -> void:
 	add_child(town)
 	town.set_physics_process(false)
 	town.setup(0, [], 0)
+	if town.get("_stockpile") != null: town.get("_stockpile").hands.rng.seed = 7          # the same day every time
 	check("the Stockpile is drawn in the town", SITE.stockpile_drawn and town.find_child("Stockpile", true, false) != null)
 	# New Fixes C4 (founder 2026-11-29, image10: "The Stockpile needs serious work"): a working yard round the depot, not one shed in the sand.
 	var works: Node = town.find_child("StockpileWorks", true, false)
@@ -260,7 +261,8 @@ func _test_in_the_way(town: GoldTownChamber, sp: Node) -> void:
 	check("a barrow stops for Lil Blunt in its way", absf(sp._s - held) < 0.02, "moved %.2f m" % absf(sp._s - held))
 	town._player_pos = Vector3(0.0, 0.0, 1405.0)
 	for i in 60: sp.tick(1.0 / HZ)
-	check("...and goes on when he has moved", sp._s > held + 0.3)
+	check("...and goes on when he has moved", sp._s > held + 0.3, "%.2f m, %s, men near: %s" % [sp._s - held, w.state,
+		sp.hands.hands.filter(func(h) -> bool: return h.m.position.distance_to(w.folk.position) < 4.0).map(func(h) -> String: return "%s %s" % [h.id, SITE.xform().affine_inverse() * h.m.position])])
 
 
 func _test_danger(sp: Node) -> void:

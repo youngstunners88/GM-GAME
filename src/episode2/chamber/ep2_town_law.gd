@@ -117,9 +117,12 @@ static var _crack_tex: ImageTexture = null
 func setup(chamber: Node) -> void:
 	_host = chamber
 	_visuals = _host.get("_visuals") as Node3D
-	_build_building_tests()
+	await _build_building_tests()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	refresh_targets()
+	await Ep2Slice.warm(BAM_MODEL)
 	_build_cell_folk()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_cell_gate()
 
 
@@ -937,6 +940,7 @@ func _build_building_tests() -> void:
 		glass = Ep2TownGlass.new()
 		add_child(glass)
 	for entry in Ep2GoldTown.LAYOUT:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var piece: String = str(entry[0])
 		if piece == "Bldg_Jail" and not Ep2GoldTown.jail_v1:
 			continue

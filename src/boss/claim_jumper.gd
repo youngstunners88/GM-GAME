@@ -349,8 +349,8 @@ func die() -> void:
 	set_physics_process(false)
 	GameManager.add_score(750)
 	ScreenShake.shake(0.6, 10.0)
-	hitbox.monitorable = false
-	hitbox.monitoring = false
+	hitbox.set_deferred("monitorable", false)
+	hitbox.set_deferred("monitoring", false)
 	StateMachine.change_state(StateMachine.State.LEVEL_COMPLETE)
 	ScreenShake.zoom_to(1.0, 0.6)
 	AudioManager.play_voice("game_complete")

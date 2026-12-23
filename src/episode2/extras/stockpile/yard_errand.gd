@@ -13,6 +13,7 @@ const WHO := {
 }
 const ROAD := [Vector2(1.6, 1400.0), Vector2(2.2, 1385.0), Vector2(3.3, 1345.0), Vector2(8.2, 1285.0), Vector2(8.4, 1240.0), Vector2(1.5, 1226.0)]
 const TOWN_END := Vector2(5.0, 1457.6)       # where the depot's lane meets the street
+const ANSWERS := ["explain", "refuse", "weigh", "tally", "lean_in", "steeple"]      # Mike Dean's own gestures
 const PATIENCE := 70.0                      # s he waits for a man who is busy with something else
 const CLEAR_FOR := 1.4                      # s Lil Blunt's business must be over before he starts again
 const NEAR := 2.3                           # Lil Blunt this close to the counter spot is being served
@@ -30,7 +31,8 @@ var gave_way: int = 0                     # times he made room for Lil Blunt
 var met: bool = false
 var _clear: float = 0.0
 var _greeted: bool = false
-var _host_t: float = 6.0
+var _host_t: float = 0.0
+var _answered: String = ""
 var _rng: RandomNumberGenerator = null
 
 
@@ -85,7 +87,7 @@ func in_place() -> bool:
 	if h == null or not h.visible or bool(h.get("dead")):
 		return false
 	match to:
-		"minister": return town._minister_task in ["", "at_desk"] and not h.is_walking()
+		"minister": return town._minister_task in ["", "at_desk"] and not h.is_walking() and (town._minister_seat == null or not town._minister_seat.is_away())
 		"rich":
 			var b = town._rich_brain
 			return b == null or (not b.directed and b.state in ["work", "react"] and b.spot in ["counter_rich", "counter_till", "case_revolvers"])
@@ -134,10 +136,22 @@ func clear_for(delta: float) -> float:
 
 
 ## The man he came to see hears him out: turns to him, greets him once, and answers with a hand now and then.
-func host_hears(m: Node3D, delta: float) -> void:
+func host_hears(m: Node3D, delta: float, mine: bool) -> void:
 	var h: Node3D = host()
 	if to == "dude":
 		town._stable_yard.caller = m.global_position
+		return
+	if to == "minister" and town._minister_seat != null:
+		town.minister_caller = m.global_position
+		if not mine:                                              # on his feet to answer, and down again when he has
+			town._minister_seat.speak(0.4)
+			_host_t -= delta
+			var hands_of_his = town._gestures.get("minister")
+			if hands_of_his != null and _host_t <= 0.0 and town._minister_seat.state == Ep2SeatedSpeaker.Seat.STANDING:
+				_host_t = _rng.randf_range(3.0, 5.0)
+				var kinds: Array = ANSWERS.filter(func(k: String) -> bool: return k != _answered)
+				_answered = kinds[_rng.randi() % kinds.size()]
+				hands_of_his.play_gesture(_answered)
 		return
 	h.face_point(m.global_position)
 	if to == "rich" and town._rich_brain != null and town._rich_brain.state != "work":
@@ -156,5 +170,9 @@ func host_free() -> void:
 	if to == "dude":
 		if town._stable_yard != null:
 			town._stable_yard.caller = Vector3.INF
+	elif to == "minister" and town._minister_seat != null:
+		if town.minister_caller != Vector3.INF and not town._show_active and town._gestures.get("minister") != null:
+			town._gestures.minister.cancel()
+		town.minister_caller = Vector3.INF
 	elif to == "minister" and not town._show_active and town._minister_task in ["", "at_desk"]:
 		host().face_point(at(Vector3(0.6, 0.0, -3.4)))

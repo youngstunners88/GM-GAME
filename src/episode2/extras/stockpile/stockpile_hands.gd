@@ -22,11 +22,11 @@ const HANDS := [
 	["stacker", CREW + "crew_carrier.glb", 1.75, Vector2(-9.9, 3.3), 1.15, Color(1.0, 0.86, 0.72)],
 ]
 const NODES := {
-	"post": Vector2(-0.6, -4.38), "aisle": Vector2(0.62, -4.3), "mid": Vector2(0.65, -1.3), "scale2": Vector2(-0.4, -2.18), "pile0": Vector2(-3.0, -2.2),
+	"post": Vector2(-0.6, -4.38), "aisle": Vector2(0.86, -4.3), "mid": Vector2(0.72, -1.3), "scale2": Vector2(-0.4, -2.18), "pile0": Vector2(-3.0, -2.2),
 	"pile1": Vector2(1.9, -2.2), "bay": Vector2(3.0, -1.2), "side": Vector2(5.5, -0.25), "post_right": Vector2(5.85, 1.3), "yard": Vector2(5.6, 5.0),
 	"digger": Vector2(7.1, 3.1), "lane": Vector2(4.6, 7.6), "over": Vector2(1.2, 6.3), "scale": Vector2(2.4, 4.2), "lane_mid": Vector2(-2.0, 7.7),
-	"lane_left": Vector2(-7.6, 7.7), "west": Vector2(-7.75, 4.8), "breaker": Vector2(-6.45, 3.75), "stacker": Vector2(-8.6, 3.9),
-	"back": Vector2(0.6, -5.35), "racks": Vector2(-1.8, -5.5), "bin": Vector2(3.1, -3.3), "gate": Vector2(0.8, 11.8),
+	"lane_left": Vector2(-7.6, 7.7), "west": Vector2(-7.75, 4.8), "breaker": Vector2(-6.9, 3.7), "stacker": Vector2(-8.6, 3.9),
+	"back": Vector2(0.8, -5.4), "racks": Vector2(-1.8, -5.5), "bin": Vector2(3.1, -3.3), "gate": Vector2(0.8, 11.8),
 }
 const EDGES := [["post", "aisle"], ["aisle", "mid"], ["aisle", "back"], ["back", "racks"], ["mid", "scale2"], ["scale2", "pile0"], ["scale2", "pile1"],
 	["mid", "pile1"], ["mid", "bay"], ["bay", "bin"], ["bay", "side"], ["side", "post_right"], ["post_right", "yard"], ["post_right", "digger"],
@@ -79,6 +79,10 @@ class Hand:
 	var alert_t: float = 0.0
 	var danger := Vector3.ZERO
 	var stuck: float = 0.0
+	var waited: float = 0.0               # s he has stood for the same man
+	var fuss: float = 0.0                 # how often he has stepped round somebody lately
+	var slim: float = 0.0                 # s he squeezes by instead
+	var round_him: bool = false           # the first point of his path is a step round somebody
 	var after: String = ""                # the job he set out for, done where he arrives
 
 
@@ -127,12 +131,14 @@ var _last_light: bool = false
 var _links: Dictionary = {}
 
 
-## Returns how many men stand. `props` is the town's collision list; `crew_node` the ore line's crew.
-func build(props: Array, crew_node: Node, p_town: Node = null) -> int:
+## `props` is the town's collision list; `crew_node` the ore line's crew.
+func build(props: Array, crew_node: Node, p_town: Node = null) -> void:
 	crew = crew_node
 	town = p_town
 	rng.seed = 23 if p_town == null else randi()
 	for row in HANDS:
+		await Ep2Slice.warm(str(row[1]))
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var m: Node3D = MAN.new()
 		add_child(m)
 		if not m.setup(str(row[0]), str(row[1]), float(row[2]), SITE.ground):
@@ -149,7 +155,8 @@ func build(props: Array, crew_node: Node, p_town: Node = null) -> int:
 		hands.append(h)
 		by_id[h.id] = h
 	if by_id.size() < HANDS.size():
-		return hands.size()
+		return
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for e in EDGES:
 		_links.get_or_add(e[0], []).append(e[1])
 		_links.get_or_add(e[1], []).append(e[0])
@@ -164,7 +171,6 @@ func build(props: Array, crew_node: Node, p_town: Node = null) -> int:
 	page = BARS - 3
 	loaded = 2
 	barrow.full = 0.25
-	return hands.size()
 
 
 func _build_gear() -> void:
@@ -962,7 +968,7 @@ func _on_errand(h: Hand, delta: float) -> void:
 				e.met = true
 				e.t = 0.0
 				e.said += delta
-				e.host_hears(m, delta)
+				e.host_hears(m, delta, _has_floor(e))
 				_say_piece(h, e, delta)
 				if e.said > e.need:
 					e.host_free()
@@ -1042,6 +1048,11 @@ func _stand(m, see: Vector3, delta: float) -> void:
 		m.play("Rest")
 
 
+## Whose turn it is across the counter: his, then the answer.
+func _has_floor(e) -> bool:
+	return fmod(e.said, 8.5) < 4.6
+
+
 ## He makes his case, and listens to the answer.
 func _say_piece(h: Hand, e, delta: float) -> void:
 	var m = h.m
@@ -1049,7 +1060,7 @@ func _say_piece(h: Hand, e, delta: float) -> void:
 	if m.turn_to(m.yaw_to(e.host().global_position), delta) > 0.2:
 		m.stride(0.0)
 		return
-	var mine: bool = fmod(e.said, 7.5) < 4.6
+	var mine: bool = _has_floor(e)
 	m.play("Talk" if mine else "Observe")
 	m.nod = 0.0 if mine else 0.10 * maxf(0.0, sin(e.said * 4.0))
 	if mine:
@@ -1079,8 +1090,9 @@ func _follow(h: Hand, mps: float, delta: float) -> void:
 	var m = h.m
 	var goal: Vector3 = h.path[0]
 	var d := Vector2(goal.x - m.position.x, goal.z - m.position.z)
-	if h.path.size() > 1 and d.length() < 0.42:
+	if h.path.size() > 1 and d.length() < (0.15 if h.fuss > 0.5 else 0.42):
 		h.path.pop_front()
+		h.round_him = false
 		return
 	if h.id == "porter":
 		_hold_bar(m, 0.0, Vector3.ZERO)
@@ -1094,46 +1106,94 @@ func _follow(h: Hand, mps: float, delta: float) -> void:
 		m.speed = move_toward(m.speed, 0.0, delta * 3.0)
 		m.play("Observe")
 		h.stuck += delta
+		h.waited += delta
 		if h.stuck > 1.3:
 			h.stuck = 0.0
 			_step_round(h, ahead)
 		return
 	h.stuck = maxf(0.0, h.stuck - delta)
+	h.waited = maxf(0.0, h.waited - delta * 0.5)
+	h.fuss = maxf(0.0, h.fuss - delta * 0.1)
+	h.slim = maxf(0.0, h.slim - delta)
 	if m.walk_to(goal, mps, delta):
 		h.path.pop_front()
+		h.round_him = false
 
 
 ## The nearest body in his next metre, INF when his way is clear.
 func _ahead_of(h: Hand, d: Vector2) -> Vector3:
-	var reach: float = minf(1.15, d.length() + (0.0 if h.path.size() == 1 else 0.5))
+	var reach: float = minf(0.75 if h.round_him else 1.15, d.length() + (0.0 if h.path.size() == 1 else 0.5))
 	var fwd := Vector3(d.x, 0.0, d.y).normalized()
 	var best := Vector3.INF
+	var wide: float = 0.46 if h.round_him or h.slim > 0.0 else 0.58
 	for b in _bodies(h):
 		var o: Vector3 = ((b as Vector3) - h.m.global_position) * Vector3(1, 0, 1)
 		var along: float = o.dot(fwd)
-		if along > 0.02 and along < reach and (o - fwd * along).length() < 0.62:
+		if along > 0.02 and along < reach and (o - fwd * along).length() < wide:
 			reach = along
 			best = b
 	return best
 
 
+## Round him on the right, else the left, else back out of the gap to let him by. When two of the yard's men meet, one makes room and the
+## other gives him time to.
 func _step_round(h: Hand, who: Vector3) -> void:
+	var other: Hand = null
+	for o: Hand in hands:
+		if o != h and o.m.global_position.distance_to(who) < 0.05 and not o.path.is_empty():
+			other = o
+	if other != null and h.waited < 6.0 and _goes_first(h, other):
+		return
+	if h.round_him:
+		h.path.pop_front()
+		h.round_him = false
 	var here: Vector3 = h.m.global_position
 	var fwd: Vector3 = ((who - here) * Vector3(1, 0, 1)).normalized()
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
-	for side in [1.0, -1.0]:
-		var by: Vector3 = who + right * 1.0 * side - fwd * 0.25
-		var q := Vector2(by.x, by.z)
-		if _open_ground(q, h):
-			h.path.push_front(Vector3(by.x, 0.0, by.z))
+	var solid: Array = _solid_near(here, h)
+	for by: Vector3 in [who + right - fwd * 0.25, who - right - fwd * 0.25]:
+		if _open_way(here, by, solid) and _open_way(by, by + (h.path[0] - by).limit_length(3.0), solid):
+			_go_round(h, [by])
+			return
+	for by: Vector3 in [here + right * 0.9 - fwd * 0.5, here - right * 0.9 - fwd * 0.5, here + right - fwd * 1.4, here - right - fwd * 1.4, here - fwd * 1.8]:
+		if _open_way(here, by, solid):
+			_go_round(h, [by, here])
 			return
 
 
-func _open_ground(q: Vector2, h: Hand) -> bool:
+func _go_round(h: Hand, by: Array) -> void:
+	h.fuss += 1.0
+	if h.fuss >= 3.0:
+		h.fuss = 0.0
+		h.slim = 4.0
+		return
+	h.path = by.map(func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z)) + h.path
+	h.round_him = true
+
+
+## A man on an errand before one who is not, a man with his arms full before one with them free.
+func _goes_first(a: Hand, b: Hand) -> bool:
+	var rank := func(h: Hand) -> int: return (100 if h.errand != null else 0) + (50 if h.id == "porter" and not _held.is_empty() else 0) + hands.find(h)
+	return rank.call(a) > rank.call(b)
+
+
+## [walls, props] within a few steps of `at`.
+func _solid_near(at: Vector3, h: Hand) -> Array:
 	if town == null:
-		return true
-	var props: Array = town._town_col["props"].filter(func(c: Array) -> bool: return c != h.m.circle and not c.is_empty())
-	return Ep2GoldTown.collide(q, 0.34, town._town_col["walls"], props).distance_to(q) < 0.02
+		return [[], []]
+	var q := Vector2(at.x, at.z)
+	return [town._town_col["walls"].filter(func(w: Array) -> bool: return Geometry2D.get_closest_point_to_segment(q, w[0], w[1]).distance_to(q) < 5.0),
+		town._town_col["props"].filter(func(c: Array) -> bool: return not c.is_empty() and c != h.m.circle and q.distance_to(c[0]) < 5.0)]
+
+
+func _open_way(a: Vector3, b: Vector3, solid: Array) -> bool:
+	var n: int = maxi(1, ceili(a.distance_to(b) / 0.25))
+	for i in range(1, n + 1):
+		var p: Vector3 = a.lerp(b, float(i) / n)
+		var q := Vector2(p.x, p.z)
+		if Ep2GoldTown.collide(q, 0.28, solid[0], solid[1]).distance_to(q) > 0.02:
+			return false
+	return true
 
 
 ## Everyone a man of the yard must not walk into.
