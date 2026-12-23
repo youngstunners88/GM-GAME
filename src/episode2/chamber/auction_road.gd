@@ -57,6 +57,9 @@ const ARRIVE_S := 345.0                            # the auction grounds' gate
 const PORCH_S := 395.0                             # the auction house's porch edge (Ep2AuctionHouse's origin)
 const DISMOUNT_S := PORCH_S - 26.0                 # level with the hitching rail: he gets down and walks the last stretch
 const MOUNTED_SPEED := 7.0
+## Mounting up to go after the gang ends the episode, this long after he is in the saddle.
+const CHASE_END_S := 2.5
+const CHASE_LEAD := 7.0                            # metres up the gang's track the horse steers for
 const CHASE_RIDE_SPEED := 10.5                     # at a gallop after the gang: faster than their pace when he presses
 const REMOUNT_REACH := 3.2
 const MOUNTED_EYE := 2.18
@@ -185,6 +188,7 @@ var _song_on: bool = false                       # GM OG Smoke has been started 
 var _song_faded: bool = false
 var _hall_score_on: bool = false
 var _chase_done: bool = false
+var _chase_t: float = -1.0                         # seconds in the saddle after the gang; < 0 until he mounts up
 var _heist_song_on: bool = false                 # Hammer's Men carries on from the film; the hall score stays out of it
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
@@ -1181,7 +1185,32 @@ func _remount() -> void:
 	eye_height = MOUNTED_EYE
 	_horse.visible = true
 	_place_horse(_player_pos, _look_yaw)
-	_hud.objective = "Chase Jack Hammer's carriages to the train!"
+	_hud.objective = "After Jack Hammer!"
+	_chase_t = 0.0
+
+
+## The horse sets off along the gang's track by itself, round the hall, and holds back from a carriage still in front of it.
+func _ride_after_gang(delta: float) -> void:
+	var gang: Ep2HeistGetaway = _house.aftermath.getaway
+	var here: Vector3 = to_house(_player_pos) * Vector3(1, 0, 1)
+	var track: Curve3D = gang.carriages[0].path
+	var to: Vector3 = from_house(track.sample_baked(track.get_closest_offset(here) + CHASE_LEAD)) - _player_pos
+	_look_yaw = lerp_angle(_look_yaw, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
+	_look_pitch = lerpf(_look_pitch, 0.0, clampf(delta * 3.0, 0.0, 1.0))
+	var gap: float = INF
+	for c in gang.carriages:
+		gap = minf(gap, _player_pos.distance_to((c.rig as Node3D).global_position))
+	var pace: float = CHASE_RIDE_SPEED * smoothstep(0.0, 0.8, _chase_t) * smoothstep(6.0, 12.0, gap)
+	var next: Vector3 = _collide(_player_pos + Vector3(sin(_look_yaw), 0.0, cos(_look_yaw)) * pace * delta)
+	_player_pos.x = next.x
+	_player_pos.z = next.z
+	eye_height = MOUNTED_EYE + 0.05 * sin(_chase_t * 19.0)
+
+
+## In the saddle after the gang the horse has the lead: his own steps are off.
+func _move_player(delta: float) -> void:
+	if _chase_t < 0.0:
+		super(delta)
 
 
 func _can_remount() -> bool:
@@ -1189,12 +1218,15 @@ func _can_remount() -> bool:
 		and Vector2(_horse.position.x - _player_pos.x, _horse.position.z - _player_pos.z).length() < REMOUNT_REACH
 
 
-func _tick_chase() -> void:
+## The episode ends as he sets off after the gang; without a horse to mount, it ends when he reaches their train on foot.
+func _tick_chase(delta: float) -> void:
 	if not chase_open() or _chase_done:
 		return
-	if _house.aftermath.getaway.at_train(to_house(_player_pos)):
+	if _chase_t >= 0.0:
+		_chase_t += delta
+	if _chase_t >= CHASE_END_S or _house.aftermath.getaway.at_train(to_house(_player_pos)):
 		_chase_done = true
-		_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "chased_to_train": true,
+		_resolve({"end_session": true, "auction_arrived": true, "auction_seen": true, "jack_fled": true, "chase_begun": true,
 			"road_mounted": _mounted, "claim_talked": _claim_line >= CLAIM_LINES.size() and not _down.has("clerk"),
 			"spooked": _spooked, "companion": ""})
 
@@ -1481,6 +1513,7 @@ func _on_setup() -> void:
 	_hitched = false
 	_dismount_t = -1.0
 	_chase_done = false
+	_chase_t = -1.0
 	_heist_song_on = false
 	_light_s = -999.0
 	if _house != null and _house.built:
@@ -1726,12 +1759,14 @@ func _tick(delta: float) -> void:
 		if _bolt_t >= BOLT_SECONDS:
 			_bolt_t = -1.0
 			eye_height = MOUNTED_EYE
+	if _chase_t >= 0.0 and not _chase_done:
+		_ride_after_gang(delta)
 	_tick_horse(delta)
 	# ARRIVE: the gate is only a sign now - the grounds and the hall go on in this same room
 	if not _arrived and s >= ARRIVE_S:
 		_arrived = true
 		_advance_to(Beat.ARRIVE)
-	if _mounted and not _hitched and s >= DISMOUNT_S:
+	if _mounted and not _hitched and s >= DISMOUNT_S and _chase_t < 0.0:
 		_hitched = true                               # he gets down by the rail; the horse walks over and stands with the others
 		_dismount_t = 0.0
 		walk_speed = _foot_speed
@@ -1757,7 +1792,7 @@ func _tick(delta: float) -> void:
 		_tick_hall_score(_house.inside(to_house(_player_pos)) and not robbed and not (_house.heist != null and _house.phase in ["steal", "flee"]))
 		if _house.phase == "left":
 			return
-		_tick_chase()
+		_tick_chase(delta)
 	var prompt := ""
 	var loot: String = _house.loot_prompt(to_house(_player_pos)) if _house != null and _house.built and has_player_control() else ""
 	if loot != "":

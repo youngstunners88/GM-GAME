@@ -37,9 +37,12 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 - The gang drives for a rail stop north-east of the hall (`Ep2HeistGetaway.STATION`, rail along X at `RAIL_Z`); the train stands
   at the platform with steam up from the start, visible from the porch. Carriages stop there; they never vanish.
 - Pace on open ground follows him: 9.5 m/s when he is within 30 m, easing to 5 m/s when he is 110 m back.
-- After the film he walks out, mounts at the hitching rail (`Mount up [E]`, `CHASE_RIDE_SPEED` 10.5) and rides the lane
-  (`in_chase_lane`: 30 m either side of the palace track, 45 m round the station). Reaching the station (`at_train`, 30 m)
-  ends the room with `chased_to_train`. The front doors no longer end the session while the aftermath is staged.
+- After the film he walks out and mounts at the hitching rail (`Mount up [E]`). **That ends the episode** (founder, 2026-12-22): the
+  horse gallops off along the gang's track by itself, round the hall (`_ride_after_gang`), for `CHASE_END_S` (2.5 s), then the room resolves with
+  `chase_begun` and the card reads "TO BE CONTINUED... Lil Blunt rides after Jack Hammer." over the last frame.
+- The arrival rule "get down at the rail" is off while `_chase_t` >= 0, or he is put back on foot the frame after he mounts.
+- If he runs to the train on foot instead (`at_train`, 30 m), the episode ends there the same way.
+- Capture: `auction_house_shot.tscn -- out=<dir> chase` (in the saddle, then the ending card).
 - Hall phase `robbed` -> `after` once both carriages are past the grounds (`left_yard`), so the after-lines play while he chases.
 
 ## The getaway (`Ep2HeistGetaway`)
@@ -64,4 +67,5 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
 
 ## Open
 - Lines added to `assets/town-audio.json` must go in `lines`, not `lines_pending_rerecord`: the generator only records `lines`.
-- The chase ends at the platform: what happens at the train (boarding, the train pulling out) is the next piece.
+- **The train chapter is postponed (founder, 2026-12-22).** Still his to decide: who attacks the train, Jack Hammer's fate, where the
+  stolen gold and Bitcoin end up. Do not build it until he reopens it.
