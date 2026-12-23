@@ -3186,15 +3186,45 @@
   },
   {
    "id": "train_steam_loop",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "prompt": "Authentic steam locomotive rolling steadily outdoors on railway track. Distinct rhythmic piston chuffs and crisp steel wheels clacking over rail joints, light steam hiss and freight wagon rumble. Natural recording, clear mechanical rhythm, no low synthetic drone, no voices, no music, no bell, no whistle. Seamless loop."
+   "prompt": "Heavy 1880s American steam locomotive working hard at steady moderate speed, recorded close beside the track: deep powerful rhythmic exhaust chuffs with real punch, clanking side rods, hissing cylinder steam, iron wheels clicking over rail joints. Constant distance, constant speed, seamless loop, no whistle, no bell. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_cars_loop",
+   "seconds": 16,
+   "loop": true,
+   "prompt": "Long heavy freight and passenger cars rolling past on old jointed iron rails, close trackside: double clickety-clack of bogie wheels over each rail joint, creaking wood and iron couplings, low rumble of heavy load. Constant speed, seamless loop, no engine, no whistle. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_bell",
+   "seconds": 8,
+   "loop": false,
+   "prompt": "Brass steam locomotive bell swinging by hand, bright heavy clang, steady slow ding ding ding ding, outdoors. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_steam_idle",
+   "seconds": 14,
+   "loop": true,
+   "prompt": "Large steam locomotive standing at a station with steam up: soft breathing hiss, slow air pump thump-pant, occasional drip and valve sizzle, simmering boiler. Constant, seamless loop, no whistle, no bell. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_hit_a",
+   "seconds": 2,
+   "loop": false,
+   "prompt": "Loud bullet ricochet off thick metal, PING CLANG, heavy iron plate impact"
+  },
+  {
+   "id": "train_hit_b",
+   "seconds": 2,
+   "loop": false,
+   "prompt": "Loud heavy hammer blow on a hollow steel tank, metallic CLANG with ringing resonance"
   },
   {
    "id": "train_whistle_steam",
-   "seconds": 5,
+   "seconds": 7,
    "loop": false,
-   "prompt": "One authentic 1880s American steam locomotive chime whistle heard across an open desert valley: two long mellow blasts with a natural distant echo. Realistic, no music, no voices, no engine noise."
+   "prompt": "1880s American steam locomotive three-chime whistle, loud and close, rich mellow chord with breathy steam attack: long blast, long blast, short blast, long final blast that bends down in pitch, echoing across a desert valley. Realistic field recording, no music, no voices."
   },
   {
    "id": "man_laugh_a",

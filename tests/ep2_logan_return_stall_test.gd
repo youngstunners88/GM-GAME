@@ -91,7 +91,7 @@ func _real_frames_at_the_line() -> void:
 	await get_tree().process_frame
 	# Back from the ridge: the ROAD beat's own entry - the road request and Logan's Day-88 line, on one frame.
 	lake.call("_on_beat_entered", LogansLakeChamber.Beat.ROAD)
-	check("Logan's Day-88 line is heard (his recorded take) and the road is requested on it", str(s._pb_id) == "auction_road" and lake._talk_t > 5.0)
+	check("Logan's Day-88 line is heard (his recorded take) and the room he rides into next (the trail: this run is resumed at the lake) is requested on it", str(s._pb_id) == "lake_trail" and lake._talk_t > 5.0)
 	var line_ms: float = 0.0
 	var line_frames: int = 0
 	var worst_during: float = 0.0
@@ -112,10 +112,10 @@ func _real_frames_at_the_line() -> void:
 			fa.store_string("\n".join(log_rows) + "\n")
 	check("no frame longer than 150 ms while Logan speaks (worst %.0f ms)" % worst_during, worst_during < 150.0 and line_frames > 30)
 	var after: int = 0
-	while after < 6000 and not s.is_prebuilt("auction_road"):
+	while after < 6000 and not s.is_prebuilt("lake_trail"):
 		await get_tree().process_frame
 		after += 1
 	print("ROAD built %d frames after the line" % after)
-	check("the auction road is still built behind him, after the line (%d frames)" % after, s.is_prebuilt("auction_road"))
+	check("the trail is still built behind him, after the line (%d frames)" % after, s.is_prebuilt("lake_trail"))
 	s.queue_free()
 	await get_tree().process_frame

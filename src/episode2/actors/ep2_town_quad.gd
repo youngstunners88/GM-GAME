@@ -36,7 +36,7 @@ static func sit_at(p: int) -> float:
 ## Move Inferno's frozen seated clip toward posture `p` (call every frame he rides). ALERT drops straight into the fold (a threat:
 ## he gets down); CRUISE plays the clip's own sit-back-up at real speed from RELAX_FROM, so he straightens in about a second.
 static func settle_posture(bull: Ep2Actor, p: int, delta: float) -> void:
-	if bull == null or bull.anim == null or bull.anim.assigned_animation != WoodsQuadChamber.BULL_SIT_CLIP:
+	if bull == null or bull.anim == null or bull.anim.assigned_animation != Ep2SharedFacts.BULL_SIT_CLIP:
 		return
 	var at: float = bull.anim.current_animation_position
 	var goal: float = sit_at(p)
@@ -88,8 +88,8 @@ static func hands_on_bars(bull: Ep2Actor, quad: Node3D, w: float = 1.0) -> void:
 
 ## Load the quad (the woods ride's model; a plain stand-in body only guards a stripped build) and its engine.
 func build() -> void:
-	if ResourceLoader.exists(WoodsQuadChamber.QUAD_MODEL):
-		var m: Node3D = (load(WoodsQuadChamber.QUAD_MODEL) as PackedScene).instantiate() as Node3D
+	if ResourceLoader.exists(Ep2SharedFacts.QUAD_MODEL):
+		var m: Node3D = (load(Ep2SharedFacts.QUAD_MODEL) as PackedScene).instantiate() as Node3D
 		m.name = "QuadModel"
 		add_child(m)
 		_modelled = true
@@ -159,7 +159,7 @@ func step(delta: float) -> void:
 	yaw = lerp_angle(yaw, atan2(b.x - a.x, b.z - a.z), clampf(4.0 * delta, 0.0, 1.0))
 	rotation = Vector3(-atan2(b.y - a.y, Vector2(b.x - a.x, b.z - a.z).length()), yaw, 0.0)    # nose up / down on the bridge's ramps (C5)
 	for w in _wheels:
-		(w as Node3D).rotation.x += speed * delta / WoodsQuadChamber.QUAD_WHEEL_R
+		(w as Node3D).rotation.x += speed * delta / Ep2SharedFacts.QUAD_WHEEL_R
 	if _engine != null:
 		_engine.pitch_scale = 0.85 + 0.35 * clampf(speed / CRUISE, 0.0, 1.0)
 	if _s >= _len - 0.01:
@@ -194,8 +194,8 @@ func seat_position() -> Vector3:
 		return position + f * 0.55 + Vector3(0.0, 0.62, 0.0)
 	# the quad's whole orientation (yaw, and its pitch on the bridge ramps - C5), so the rider tilts with the saddle and the bars
 	var b: Basis = Basis.from_euler(Vector3(rotation.x, yaw, 0.0))
-	var hips_at: Vector3 = position + b * Vector3(0.0, WoodsQuadChamber.SEAT_TOP_DRIVER + 0.10, WoodsQuadChamber.BULL_SEAT_F)
-	return hips_at - b * WoodsQuadChamber.BULL_HIPS
+	var hips_at: Vector3 = position + b * Vector3(0.0, Ep2SharedFacts.SEAT_TOP_DRIVER + 0.10, Ep2SharedFacts.BULL_SEAT_F)
+	return hips_at - b * Ep2SharedFacts.BULL_HIPS
 
 
 ## Where Inferno stands when he swings off: beside the saddle on his left, a little behind it.

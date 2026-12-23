@@ -4,6 +4,7 @@
  "room": "woods_quad",
  "preset": "dude",
  "handoff": {},
+ "standard": "inferno-rifle",
  "steps": [
   {
    "log": "c.set('debug_invulnerable',true)"

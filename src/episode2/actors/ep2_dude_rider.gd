@@ -46,6 +46,13 @@ const YAW: Array = [[1.1, 0.585], [2.0, 0.85], [2.65, 1.42], [3.1, PI * 0.5]]
 const EYES: Array = [[-2.8, Vector3(-0.05, 1.05, -0.2)], [-0.7, Vector3(-0.05, 1.05, -0.2)], [0.1, Vector3(-0.1, 1.65, 0.0)],
 	[1.8, Vector3(0.4, 1.6, 0.1)], [2.7, Vector3(3.0, 1.7, 0.1)]]
 
+## How he carries his upper back, shoulders and neck around the horse (bone rotations). The seat and the hands are laid over it, so it
+## is the same whatever clip he came from.
+const CARRIAGE: Dictionary = {
+	"Spine1": Quaternion(0.0036, 0.07256, -0.13032, 0.98881), "Spine2": Quaternion(-0.01086, 0.00211, -0.20005, 0.97972),
+	"LeftShoulder": Quaternion(-0.83495, 0.11106, 0.04849, 0.53682), "RightShoulder": Quaternion(0.15473, -0.62542, -0.7481, 0.15894),
+	"Neck": Quaternion(-0.03372, -0.07491, -0.17535, 0.98107), "Head": Quaternion(-0.03009, 0.10724, 0.21143, 0.97103)}
+
 var folk: Ep2TownFolk
 var rig: Ep2ContactRig
 var frame: Ep2HorseFrame
@@ -103,6 +110,7 @@ func pose(clock: float, w: float, gait: float = 0.0, sway: float = 0.0, turning:
 	var give: float = sin(gait * 2.0) * sway
 	var roll: float = sin(gait) * sway
 	rig.begin()
+	rig.carry(CARRIAGE, w)
 	rig.seat((on if clock > 1.3 else ground) * (TRACK.at(HIPS, clock) as Vector3) + fwd * 0.012 * give, w)
 	rig.square(left, w)
 	var lean: Vector3 = TRACK.at(LEAN, clock)
