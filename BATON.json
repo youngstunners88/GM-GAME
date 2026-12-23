@@ -36,7 +36,8 @@
       "sha": "9f0d4cf6663aaa4b72455e468c770d5414fdca4c",
       "branches": [
         "claude/laughing-mendel-8rxw7o"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
