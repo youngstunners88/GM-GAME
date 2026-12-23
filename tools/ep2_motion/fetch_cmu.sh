@@ -43,6 +43,12 @@ CLIPS="
 60_01 salsa dance, lead (DanceA - partners dance together)
 61_01 salsa dance, follow (DanceB)
 16_35 run/jog (Run - Minister Mike Dean's panic, clips_minister.json)
+137_23 graceful lady wait (Daisy Idle/Idle2/Talk, clips_hotel_daisy.json)
+137_24 graceful lady walk (Daisy Walk)
+113_03 curtsey (Daisy Greet)
+137_37 lady wait, hands on hips (Scarlett Idle/Idle2/Talk, clips_hotel_scarlett.json)
+137_38 lady walk, hips (Scarlett Walk)
+113_27 wave (Scarlett Greet)
 23_03 B kneels, comforts A (KneelDown / Kneel - the Minister praying by the body; hands joined by pray_arms.py)
 "
 echo "$CLIPS" | while read -r c rest; do

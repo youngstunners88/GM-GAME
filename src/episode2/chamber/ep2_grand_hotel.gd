@@ -88,6 +88,16 @@ const PARLOUR_GIRLS: Array = [
 	["hotel_scarlett", "Scarlett", 1.68, Vector3(-1.55, FLOOR_UP, -7.45), -0.15],   # framed in the doorway, seen from the corridor
 	["hotel_daisy", "Daisy", 1.64, Vector3(-3.1, FLOOR_UP, -7.25), 0.7],
 ]
+## Per girl: the spot she strolls to and back from, the ground speed her walk clip was captured at, and the speed she strolls at.
+const GIRL_STROLL: Array = [
+	[Vector3(-0.95, FLOOR_UP, -7.0), 0.7, 0.6],
+	[Vector3(-2.75, FLOOR_UP, -6.8), 1.28, 0.8],
+]
+const GIRL_IDLE_GAP := Vector2(6.0, 11.0)               # s between one girl's idle variations
+const GIRL_STROLL_GAP := Vector2(11.0, 19.0)            # s between her strolls
+const GIRL_ROOM := 0.95                                 # m kept between a stroll's end and Lil Blunt
+const GIRL_TURN_START := deg_to_rad(38.0)               # further round than a turned head: she steps
+const GIRL_TURN_DONE := deg_to_rad(6.0)
 const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
 const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
 const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
@@ -640,13 +650,24 @@ func _spawn_girl(i: int) -> void:
 	var f: Ep2TownFolk = _person(PEOPLE + str(row[0]) + ".glb", row[3], float(row[2]))
 	f.name = str(row[1])
 	f.face_yaw(float(row[4]))
-	f.play_clip("Idle", 0.8 if i == 0 else 1.0)       # the parlour models carry Idle, Talk and Greet only (streamed-pack budget)
+	f.clip_blend = 0.35
+	f.procedural_bob = false
+	f.turn_rate = 3.5
+	f.max_turn_deg_s = 100.0
+	f.walk_clip_speed = float(GIRL_STROLL[i][1])
+	f.play_clip("Idle")
+	var player: AnimationPlayer = f.anim_player()
+	if player != null and player.current_animation != "":
+		player.seek(player.current_animation_length * 0.45 * float(i), true)      # the two never move in step
 	var look := Ep2HeadTrack.new()
 	look.name = "HeadTrack"
+	look.steady = 0.75
 	for sk in f.find_children("*", "Skeleton3D", true, false):
 		(sk as Skeleton3D).add_child(look)
 		break
-	girls.append({"folk": f, "name": str(row[1]), "look": look, "voice": _voice_player((row[3] as Vector3) + Vector3(0, 1.5, 0), 4.0)})
+	girls.append({"folk": f, "name": str(row[1]), "look": look, "voice": _voice_player((row[3] as Vector3) + Vector3(0, 1.5, 0), 4.0),
+		"spots": [row[3], GIRL_STROLL[i][0]], "at": 0, "pace": float(GIRL_STROLL[i][2]), "home_yaw": float(row[4]), "turning": false, "talk_left": 0.0,
+		"idle_in": 3.0 + 3.5 * float(i), "stroll_in": 8.0 + 6.0 * float(i)})
 
 
 func _person(path: String, at: Vector3, height: float) -> Ep2TownFolk:
@@ -933,8 +954,8 @@ func try_sleep(player: Vector3) -> bool:
 # --- the parlour -------------------------------------------------------------------------------------------------------------------
 
 ## Queue a girl's (or the desk's) line; one voice at a time, a breath between.
-func _queue_line(player: AudioStreamPlayer3D, id: String) -> void:
-	_say_queue.append([player, id])
+func _queue_line(player: AudioStreamPlayer3D, id: String, folk: Ep2TownFolk = null, gesture: String = "") -> void:
+	_say_queue.append([player, id, folk, gesture])
 
 
 func _girl(name: String) -> Dictionary:
@@ -948,8 +969,7 @@ func _girl_says(name: String, id: String, gesture: String = "Talk") -> void:
 	var g: Dictionary = _girl(name)
 	if g.is_empty():
 		return
-	(g.folk as Ep2TownFolk).gesture(gesture)
-	_queue_line(g.voice, id)
+	_queue_line(g.voice, id, g.folk, gesture)
 
 
 func in_parlour(player: Vector3) -> bool:
@@ -973,6 +993,12 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 		var take: AudioStream = Ep2TownVoiceBank.stream(str(job[1]))
 		_speak(job[0], str(job[1]))
 		_say_t = (take.get_length() + 0.35) if take != null else 2.2
+		if job[2] != null:
+			for g in girls:
+				if g.folk == job[2]:
+					g.talk_left = _say_t - 0.35
+			(job[2] as Ep2TownFolk).stop()
+			(job[2] as Ep2TownFolk).gesture(str(job[3]), 1.0, 0.35)      # her hands move with her own line, not while the other one speaks
 	var door_d: float = Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length()
 	for g in girls:
 		var f: Ep2TownFolk = g.folk
@@ -980,8 +1006,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 		look.tracking = upstairs_here and door_d < 6.0
 		look.target_world = player + Vector3(0, 1.6, 0)
 		look.body_forward = f.global_transform.basis.z
-		if upstairs_here and door_d < PARLOUR_HELLO_R + 1.0:
-			f.face_point(l)
+		_girl_life(g, delta, l, upstairs_here and door_d < PARLOUR_HELLO_R + 1.0)
 		f.step(delta)
 	if not upstairs_here:
 		_parlour_hello = false
@@ -990,6 +1015,7 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 		_say_t = 0.0
 		for g in girls:
 			var voice: AudioStreamPlayer3D = g.voice
+			g.talk_left = 0.0
 			if voice.playing:
 				voice.stop()
 	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
@@ -1016,6 +1042,49 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 				clerk.gesture("Talk")
 			_speak(_desk_voice, CLERK_SECRET)          # the desk has its own voice: at once, never behind the girls' queue
 			company_revealed_here.emit(rounds)
+
+
+## One girl between lines: she steps round to face him, talks with her hands while her line plays, varies her stand, and strolls to her
+## other spot when nobody is in the way.
+func _girl_life(g: Dictionary, delta: float, l: Vector3, near: bool) -> void:
+	var f: Ep2TownFolk = g.folk
+	(g.voice as Node3D).position = f.position + Vector3(0, 1.5, 0)
+	g.talk_left = maxf(0.0, float(g.talk_left) - delta)
+	if f.is_walking():
+		if Vector2(l.x - f.position.x, l.z - f.position.z).length() < GIRL_ROOM * 0.8 and near:
+			f.stop()                                   # he stepped into her way
+		return
+	var speaking: bool = float(g.talk_left) > 0.0
+	var free: bool = f._gesture_left <= 0.0
+	var want: float = atan2(l.x - f.position.x, l.z - f.position.z) if near else float(g.home_yaw)
+	var off: float = absf(wrapf(want - f.rotation.y, -PI, PI))
+	if g.turning:
+		f.face_yaw(want)
+		if off < GIRL_TURN_DONE:
+			g.turning = false
+			f.hold_clip("Idle")
+	elif off > GIRL_TURN_START and free:
+		g.turning = true
+		f.hold_clip("Walk")
+	else:
+		f.face_yaw(f.rotation.y)
+	if speaking and free and not g.turning:
+		f.gesture("Talk", 1.0, 0.35)
+	g.idle_in = float(g.idle_in) - delta
+	g.stroll_in = float(g.stroll_in) - delta
+	if speaking or not free or g.turning or not _say_queue.is_empty():
+		return
+	if float(g.stroll_in) <= 0.0:
+		g.stroll_in = _rng.randf_range(GIRL_STROLL_GAP.x, GIRL_STROLL_GAP.y)
+		var next: int = 1 - int(g.at)
+		var to: Vector3 = g.spots[next]
+		if Vector2(l.x - to.x, l.z - to.z).length() > GIRL_ROOM and Vector2(l.x - f.position.x, l.z - f.position.z).length() > GIRL_ROOM:
+			g.at = next
+			g.idle_in = maxf(float(g.idle_in), 3.0)
+			f.walk_to(to, float(g.pace))
+	elif float(g.idle_in) <= 0.0:
+		g.idle_in = _rng.randf_range(GIRL_IDLE_GAP.x, GIRL_IDLE_GAP.y)
+		f.gesture("Idle2", 1.0, 0.45)
 
 
 ## [E] in the parlour's doorway: pay the girls for their company till dawn. `seen_rich`: he has already been to Rich & Utah's.
