@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.

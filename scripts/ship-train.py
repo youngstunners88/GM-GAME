@@ -27,8 +27,9 @@ WORKFLOW = "export-game.yml"
 DEPLOY_STEP = "Deploy to itch.io via butler"
 SECRET_STEP = "Secret scan"
 EXPORT_SUBJECT = "build: export Godot"
-SKIP = ("claude/ship-baton", "claude/train-")
+SKIP = ("claude/ship-baton", "claude/train-", "claude/relay-")
 REMIND_HOURS = 12
+KEEP_BOTH = ("STATUS.md", ".claude/ROUTING.md")  # lists every session adds to: a merge keeps all lines
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
 ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
 NO_WORKFLOW_PUSH = ROBOT and not os.environ.get("SHIP_CAN_EDIT_WORKFLOWS")
@@ -165,14 +166,14 @@ def union(ours, theirs, path, tmp):
 
 
 def merge(ours, theirs, message):
-    """(commit, []) or (None, conflicting files). STATUS.md keeps both sides; web/game keeps ours."""
+    """(commit, []) or (None, conflicting files). KEEP_BOTH files keep both sides; web/game keeps ours."""
     r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs],
                        capture_output=True, text=True)
     if r.returncode not in (0, 1):
         raise RuntimeError(f"merge-tree: {r.stderr.strip()[:300]}")
     parts = [p for p in r.stdout.split("\0") if p]
     tree, files = parts[0], sorted(set(parts[1:]))
-    hard = [f for f in files if f != "STATUS.md" and not f.startswith("web/game/")]
+    hard = [f for f in files if f not in KEEP_BOTH and not f.startswith("web/game/")]
     if hard:
         return None, hard
     if files:
@@ -184,7 +185,7 @@ def merge(ours, theirs, message):
 
             run("read-tree", tree)
             for f in files:
-                keep = union(ours, theirs, f, tmp) if f == "STATUS.md" else blob(ours, f)
+                keep = union(ours, theirs, f, tmp) if f in KEEP_BOTH else blob(ours, f)
                 if keep:
                     run("update-index", "--add", "--cacheinfo", f"100644,{keep},{f}")
                 else:
@@ -231,6 +232,18 @@ def steps_of(run_id, conclusion):
 
 def deployed(run_id):
     return DEPLOY_STEP in steps_of(run_id, "success")
+
+
+def own_checks(branch):
+    """(passed | failed | running | none, run) for the newest check of exactly this branch's work."""
+    for r in recent_runs(branch):
+        if git("cat-file", "-t", r["headSha"], check=False) != "commit" or source_changes(r["headSha"], ref(branch)):
+            continue
+        if r["status"] != "completed":
+            return "running", r
+        if r["conclusion"] in ("success", "failure"):
+            return {"success": "passed", "failure": "failed"}[r["conclusion"]], r
+    return "none", None
 
 
 # ---------- the conductor ----------
@@ -327,7 +340,13 @@ def finish_train(step):
         return False
     if len(t["aboard"]) > 1:
         step.auto["suspects"] = [b for b, _ in t["aboard"]]
-        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Its branches now go one at a time to find the cause", True)
+        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Half of its branches go next, to find the cause", True)
+    elif not t.get("retried") and own_checks(t["aboard"][0][0])[0] != "failed":
+        # Its own checks did not fail, so a single failure here may be a slow machine.
+        t["retried"] = True
+        gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+        step.say(f"{names} failed at {failed}, but not in its own checks; running the train once more")
+        return False
     else:
         b, sha = t["aboard"][0]
         step.auto["held"][b] = {"mark": sha, "why": f"checks failed at {failed}, run {run['databaseId']}"}
@@ -385,6 +404,27 @@ def push_train(step, t, commit):
     return True
 
 
+def proven(step, waiting):
+    """Leave out branches whose own checks failed, and those still running while others are ready to go."""
+    good, running = [], []
+    reran = step.auto.setdefault("reran", {})
+    for b, sha in waiting:
+        state, run = own_checks(b)
+        if state == "failed" and reran.get(b) != run["databaseId"]:
+            reran[b] = run["databaseId"]
+            gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+            step.say(f"{b}: its own checks failed, run {run['databaseId']}; running them once more while the others go")
+        elif state == "failed":
+            failed = ", ".join(steps_of(run["databaseId"], "failure")[:3]) or "unknown step"
+            step.auto["held"][b] = {"mark": sha, "why": f"its own checks failed at {failed}, run {run['databaseId']}"}
+            step.say(f"HELD {b}: its own checks failed twice at {failed}, run {run['databaseId']}. Fix it there and mark it ready again", True)
+        else:
+            (running if state == "running" else good).append((b, sha))
+    if good and running:
+        step.say("next train, their own checks are still running: " + ", ".join(b for b, _ in running))
+    return good or running
+
+
 def build(step):
     held, waiting = step.auto["held"], []
     for b, state, sha in candidates():
@@ -397,9 +437,11 @@ def build(step):
     names = [b for b, _ in waiting]
     suspects = [s for s in step.auto["suspects"] if s in names]
     if suspects:
-        waiting = [w for w in waiting if w[0] == suspects[0]]
+        half = suspects[:(len(suspects) + 1) // 2]
+        waiting = [w for w in waiting if w[0] in half]
     else:
         step.auto["suspects"] = []
+        waiting = proven(step, waiting)
     tip, aboard = git("rev-parse", ref("master")), []
     for b, sha in waiting:
         merged, clash = merge(tip, ref(b), f"train: board {b} @ {git('rev-parse', '--short', ref(b))}")
