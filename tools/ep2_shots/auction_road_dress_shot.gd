@@ -3,12 +3,11 @@ extends Node
 ## the papers shown at the wagon, the road's dressing and the left-hand skyline. One PNG per shot.
 ##
 ##   xvfb-run -a -s "-screen 0 1280x720x24" .godot-cache/Godot_v4.3-stable_linux.x86_64 --rendering-method gl_compatibility \
-##       --path . res://tools/ep2_shots/auction_road_dress_shot.tscn -- out=.farm/road_dress [only=claim|road|door] [noranges]
+##       --path . res://tools/ep2_shots/auction_road_dress_shot.tscn -- out=.farm/road_dress [only=claim|road|door]
 ## NOTE: needs a real renderer (xvfb + gl_compatibility); --headless renders nothing.
 
 var _out := ".farm/road_dress"
 var _only := ""
-var _ranges := true          # noranges: the same views with LeftRange and RightRange hidden
 var road: AuctionRoadChamber
 
 
@@ -41,7 +40,6 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): _out = a.substr(4)
 		elif a.begins_with("only="): _only = a.substr(5)
-		elif a == "noranges": _ranges = false
 	DirAccess.make_dir_recursive_absolute(_out)
 	road = load("res://src/episode2/chamber/auction_road.tscn").instantiate() as AuctionRoadChamber
 	add_child(road)
@@ -83,9 +81,6 @@ func _ready() -> void:
 	# let the room finish its build slices and stream its people in
 	await _wait(6.0)
 	road.set("walk_speed", 0.0)
-	for row in AuctionRoadChamber.RANGES:
-		for n in get_tree().root.find_children(str(row["name"]) + "*", "MeshInstance3D", true, false):
-			(n as MeshInstance3D).visible = _ranges
 	if _only == "" or _only == "road":
 		for row in [[20.0, 0.0, 0.0, "road_020"], [60.0, 0.0, 0.0, "road_060"], [60.0, 0.0, 70.0, "road_060_left"], [60.0, 0.0, -70.0, "road_060_right"],
 				[200.0, 0.0, 0.0, "road_200"], [200.0, 0.0, 70.0, "road_200_left"], [200.0, 0.0, -70.0, "road_200_right"], [120.0, 0.0, 35.0, "road_120_halfleft"], [290.0, 0.0, 0.0, "road_290"],
