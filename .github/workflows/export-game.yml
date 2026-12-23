@@ -419,7 +419,7 @@ jobs:
           grep -q 'EP2_HEALING_TABS: 14 checks, 0 failed' healing-tabs-tests.log || { echo "GATE_MISSING healing-tabs-tests.log: EP2_HEALING_TABS: 14 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' healing-tabs-tests.log | head -30; tail -8 healing-tabs-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' healing-tabs-tests.log; then exit 1; fi
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_farmer_trip_test.tscn > farmer-trip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc farmer-trip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' farmer-trip-tests.log | head -40; tail -12 farmer-trip-tests.log; exit 1; }
-          grep -qF 'EP2_FARMER_TRIP: 36 checks, 0 failed' farmer-trip-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_FARMER' farmer-trip-tests.log | head -30; exit 1; }
+          grep -qF 'EP2_FARMER_TRIP: 45 checks, 0 failed' farmer-trip-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_FARMER' farmer-trip-tests.log | head -30; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' farmer-trip-tests.log; then exit 1; fi
           timeout 90 "$GODOT_BIN" --headless res://tests/ep2_lake_theme_test.tscn > lake-theme-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lake-theme-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' lake-theme-tests.log | head -40; tail -12 lake-theme-tests.log; exit 1; }
           grep -q 'EP2_LAKE_THEME: 8 checks, 0 failed' lake-theme-tests.log || { echo "GATE_MISSING lake-theme-tests.log: EP2_LAKE_THEME: 8 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lake-theme-tests.log | head -30; tail -8 lake-theme-tests.log; exit 1; }
@@ -662,6 +662,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_test.tscn > stockpile-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' stockpile-tests.log | head -40; tail -12 stockpile-tests.log; exit 1; }
           grep -q 'STOCKPILE: ALL PASS' stockpile-tests.log || { echo "GATE_MISSING stockpile-tests.log: STOCKPILE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stockpile-tests.log | head -30; tail -8 stockpile-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-tests.log; then exit 1; fi
+          # The Stockpile's second team: shovels, dirt barrow, bar count, rows, and errands to Mike Dean, Rich and Dude that give way to Lil Blunt.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_life_test.tscn > stockpile-life-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-life-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-life-tests.log | head -40; tail -12 stockpile-life-tests.log; exit 1; }
+          grep -q 'STOCKPILE LIFE: ALL PASS' stockpile-life-tests.log || { echo "GATE_MISSING stockpile-life-tests.log: STOCKPILE LIFE: ALL PASS"; tail -8 stockpile-life-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-life-tests.log; then exit 1; fi
           # New Fixes C1 (founder 2026-11-29): every town roof closed - ray audit from inside (no sky through roofs or gables) and the
           # roof falls from the ridge to both eaves (the Armory's mirrored slab), on the streamed kit and armory GLBs.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_roofs_test.tscn > town-roofs-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc town-roofs-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -40; tail -12 town-roofs-tests.log; exit 1; }
@@ -982,7 +986,7 @@ jobs:
           # The road to the auction as a carriage road: kerbs, lamps, clear ranges, shade trees over the certificate men, their open hand, the certificate shown.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_road_prestige_test.tscn > road-prestige-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc road-prestige-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' road-prestige-tests.log | head -40; tail -12 road-prestige-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' road-prestige-tests.log; then exit 1; fi
-          grep -qF 'EP2_ROAD_PRESTIGE: 40 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
+          grep -qF 'EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
           # FIX THE SHIT 7 M8: the arch guards hold him until the last take finished; music ducked, voices near-field
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
           grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }
