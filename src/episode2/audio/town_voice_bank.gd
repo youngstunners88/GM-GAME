@@ -2417,6 +2417,998 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/auction_heist_drive.ogg"
+	},
+	"yard_chase_digger_0_0": {
+		"speaker": "yard_foreman",
+		"text": "Did that shovel up and die on you?",
+		"seconds": 2.143875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_0.ogg"
+	},
+	"yard_chase_digger_0_1": {
+		"speaker": "yard_digger",
+		"text": "It's resting. It had a hard morning.",
+		"seconds": 2.639375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_1.ogg"
+	},
+	"yard_chase_digger_0_2": {
+		"speaker": "yard_foreman",
+		"text": "Then you hold it up while it digs.",
+		"seconds": 2.280542,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_2.ogg"
+	},
+	"yard_chase_digger_0_3": {
+		"speaker": "yard_digger",
+		"text": "Fine. But it digs slower when you watch.",
+		"seconds": 3.068042,
+		"start_seconds": 0.037,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_0_3.ogg"
+	},
+	"yard_chase_digger_1_0": {
+		"speaker": "yard_foreman",
+		"text": "I pay for dirt moved, not dirt admired.",
+		"seconds": 3.476125,
+		"start_seconds": 0.028875,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_0.ogg"
+	},
+	"yard_chase_digger_1_1": {
+		"speaker": "yard_digger",
+		"text": "A man's got to read the ground first.",
+		"seconds": 2.33025,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_1.ogg"
+	},
+	"yard_chase_digger_1_2": {
+		"speaker": "yard_foreman",
+		"text": "Read it out loud, then. With the blade.",
+		"seconds": 2.5095,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_2.ogg"
+	},
+	"yard_chase_digger_1_3": {
+		"speaker": "yard_digger",
+		"text": "All right, all right. Page one.",
+		"seconds": 2.635167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_1_3.ogg"
+	},
+	"yard_chase_digger_2_0": {
+		"speaker": "yard_foreman",
+		"text": "That barrow's been waiting on you so long it's grown roots.",
+		"seconds": 3.626708,
+		"start_seconds": 0.078292,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_0.ogg"
+	},
+	"yard_chase_digger_2_1": {
+		"speaker": "yard_digger",
+		"text": "I was letting my back catch up.",
+		"seconds": 1.980375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_1.ogg"
+	},
+	"yard_chase_digger_2_2": {
+		"speaker": "yard_foreman",
+		"text": "Your back can catch up on Sunday.",
+		"seconds": 1.940875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_2.ogg"
+	},
+	"yard_chase_digger_2_3": {
+		"speaker": "yard_digger",
+		"text": "My back don't get Sundays neither.",
+		"seconds": 2.014292,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_digger_2_3.ogg"
+	},
+	"yard_chase_stacker_0_0": {
+		"speaker": "yard_foreman",
+		"text": "That heap's meant to be over there. It's mostly over here.",
+		"seconds": 3.718958,
+		"start_seconds": 0.086042,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_0.ogg"
+	},
+	"yard_chase_stacker_0_1": {
+		"speaker": "yard_stacker",
+		"text": "It creeps back when I'm not looking.",
+		"seconds": 2.426292,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_1.ogg"
+	},
+	"yard_chase_stacker_0_2": {
+		"speaker": "yard_foreman",
+		"text": "Then keep looking. And keep shovelling.",
+		"seconds": 2.820792,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_2.ogg"
+	},
+	"yard_chase_stacker_0_3": {
+		"speaker": "yard_stacker",
+		"text": "I've only the two eyes and the one shovel.",
+		"seconds": 2.926333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_3.ogg"
+	},
+	"yard_chase_stacker_1_0": {
+		"speaker": "yard_foreman",
+		"text": "I've seen molehills with more ambition than that pile.",
+		"seconds": 3.194208,
+		"start_seconds": 0.010792,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_0.ogg"
+	},
+	"yard_chase_stacker_1_1": {
+		"speaker": "yard_stacker",
+		"text": "Ah, she's a shy pile. She'll come up.",
+		"seconds": 3.376083,
+		"start_seconds": 0.028917,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_1.ogg"
+	},
+	"yard_chase_stacker_1_2": {
+		"speaker": "yard_foreman",
+		"text": "She'll come up before dinner, or you'll go without.",
+		"seconds": 3.149542,
+		"start_seconds": 0.0555,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_2.ogg"
+	},
+	"yard_chase_stacker_1_3": {
+		"speaker": "yard_stacker",
+		"text": "Now that is a wicked thing to say to a hungry man.",
+		"seconds": 3.859875,
+		"start_seconds": 0.045125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_3.ogg"
+	},
+	"yard_chase_stacker_2_0": {
+		"speaker": "yard_foreman",
+		"text": "Tip's filling up faster than you're clearing it.",
+		"seconds": 2.485333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_0.ogg"
+	},
+	"yard_chase_stacker_2_1": {
+		"speaker": "yard_stacker",
+		"text": "Tell your man to spill it slower, so.",
+		"seconds": 3.069583,
+		"start_seconds": 0.035417,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_1.ogg"
+	},
+	"yard_chase_stacker_2_2": {
+		"speaker": "yard_foreman",
+		"text": "Tell your arms to go quicker.",
+		"seconds": 1.942667,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_2.ogg"
+	},
+	"yard_chase_stacker_2_3": {
+		"speaker": "yard_stacker",
+		"text": "I did. They sent back a complaint.",
+		"seconds": 2.721333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_3.ogg"
+	},
+	"yard_chase_breaker_0_0": {
+		"speaker": "yard_foreman",
+		"text": "Rock won't break itself out of pity.",
+		"seconds": 2.419,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_0.ogg"
+	},
+	"yard_chase_breaker_0_1": {
+		"speaker": "yard_breaker",
+		"text": "I'm just giving it time to think it over.",
+		"seconds": 2.516208,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_1.ogg"
+	},
+	"yard_chase_breaker_0_2": {
+		"speaker": "yard_foreman",
+		"text": "It's a rock. It's done thinking.",
+		"seconds": 2.570167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_2.ogg"
+	},
+	"yard_chase_breaker_0_3": {
+		"speaker": "yard_breaker",
+		"text": "So's my shoulder, boss. Give us a minute.",
+		"seconds": 2.587167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_0_3.ogg"
+	},
+	"yard_chase_breaker_1_0": {
+		"speaker": "yard_foreman",
+		"text": "You leaning on that hammer, or is it leaning on you?",
+		"seconds": 3.412042,
+		"start_seconds": 0.093,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_0.ogg"
+	},
+	"yard_chase_breaker_1_1": {
+		"speaker": "yard_breaker",
+		"text": "We take it in turns.",
+		"seconds": 1.45975,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_1.ogg"
+	},
+	"yard_chase_breaker_1_2": {
+		"speaker": "yard_foreman",
+		"text": "Well, it's the rock's turn now.",
+		"seconds": 2.237583,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_2.ogg"
+	},
+	"yard_chase_breaker_1_3": {
+		"speaker": "yard_breaker",
+		"text": "Stand back, then. I don't aim, I just swing.",
+		"seconds": 3.472,
+		"start_seconds": 0.033042,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_1_3.ogg"
+	},
+	"yard_chase_breaker_2_0": {
+		"speaker": "yard_foreman",
+		"text": "I don't hear any hammering.",
+		"seconds": 1.706125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_0.ogg"
+	},
+	"yard_chase_breaker_2_1": {
+		"speaker": "yard_breaker",
+		"text": "That's 'cause you're talking.",
+		"seconds": 1.480625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_1.ogg"
+	},
+	"yard_chase_breaker_2_2": {
+		"speaker": "yard_foreman",
+		"text": "Say that again?",
+		"seconds": 0.962042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_2.ogg"
+	},
+	"yard_chase_breaker_2_3": {
+		"speaker": "yard_breaker",
+		"text": "I said here comes another big one, boss.",
+		"seconds": 2.688167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chase_breaker_2_3.ogg"
+	},
+	"yard_row_scale_0_0": {
+		"speaker": "yard_foreman",
+		"text": "That scale's reading light again.",
+		"seconds": 2.04625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_0.ogg"
+	},
+	"yard_row_scale_0_1": {
+		"speaker": "yard_weighmaster",
+		"text": "The scale is honest. It's the rock that lies.",
+		"seconds": 3.664792,
+		"start_seconds": 0.040208,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_1.ogg"
+	},
+	"yard_row_scale_0_2": {
+		"speaker": "yard_foreman",
+		"text": "Every box comes up short of my count.",
+		"seconds": 2.59625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_2.ogg"
+	},
+	"yard_row_scale_0_3": {
+		"speaker": "yard_weighmaster",
+		"text": "Then learn to count, sir. Watch. I'll level it.",
+		"seconds": 3.484458,
+		"start_seconds": 0.020583,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_0_3.ogg"
+	},
+	"yard_row_scale_1_0": {
+		"speaker": "yard_foreman",
+		"text": "I say that beam's bent.",
+		"seconds": 1.954167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_0.ogg"
+	},
+	"yard_row_scale_1_1": {
+		"speaker": "yard_weighmaster",
+		"text": "And I say you're standing on the plate.",
+		"seconds": 2.650125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_1.ogg"
+	},
+	"yard_row_scale_1_2": {
+		"speaker": "yard_foreman",
+		"text": "I am not. Well. Not with both feet.",
+		"seconds": 3.473458,
+		"start_seconds": 0.031542,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_2.ogg"
+	},
+	"yard_row_scale_1_3": {
+		"speaker": "yard_weighmaster",
+		"text": "Kindly take your boot away, and watch it settle.",
+		"seconds": 3.156458,
+		"start_seconds": 0.048542,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_1_3.ogg"
+	},
+	"yard_row_scale_2_0": {
+		"speaker": "yard_foreman",
+		"text": "You've had your thumb on that beam all day.",
+		"seconds": 2.730542,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_2_0.ogg"
+	},
+	"yard_row_scale_2_1": {
+		"speaker": "yard_weighmaster",
+		"text": "My thumb, sir, is the straightest thing in this yard.",
+		"seconds": 3.716083,
+		"start_seconds": 0.088917,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_2_1.ogg"
+	},
+	"yard_row_scale_2_2": {
+		"speaker": "yard_foreman",
+		"text": "Show me, then. From nothing.",
+		"seconds": 2.232875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_2_2.ogg"
+	},
+	"yard_row_scale_2_3": {
+		"speaker": "yard_weighmaster",
+		"text": "From nothing. As I do every morning, for free.",
+		"seconds": 3.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_row_scale_2_3.ogg"
+	},
+	"yard_light_bar_0_0": {
+		"speaker": "yard_clerk",
+		"text": "This bar's light. Lighter than the book says.",
+		"seconds": 3.2285,
+		"start_seconds": 0.0765,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_0_0.ogg"
+	},
+	"yard_light_bar_0_1": {
+		"speaker": "yard_porter",
+		"text": "Felt heavy enough to my arms.",
+		"seconds": 1.998583,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_0_1.ogg"
+	},
+	"yard_light_bar_0_2": {
+		"speaker": "yard_clerk",
+		"text": "Your arms aren't in the book.",
+		"seconds": 2.079417,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_0_2.ogg"
+	},
+	"yard_light_bar_0_3": {
+		"speaker": "yard_porter",
+		"text": "Weigh it again. I ain't been nibbling on it.",
+		"seconds": 2.5585,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_0_3.ogg"
+	},
+	"yard_light_bar_1_0": {
+		"speaker": "yard_clerk",
+		"text": "Now hold on. This one comes up short.",
+		"seconds": 2.958333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_1_0.ogg"
+	},
+	"yard_light_bar_1_1": {
+		"speaker": "yard_porter",
+		"text": "It's the same bar. I just carried it.",
+		"seconds": 2.428417,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_1_1.ogg"
+	},
+	"yard_light_bar_1_2": {
+		"speaker": "yard_clerk",
+		"text": "You didn't stop anywhere with it?",
+		"seconds": 1.919875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_1_2.ogg"
+	},
+	"yard_light_bar_1_3": {
+		"speaker": "yard_porter",
+		"text": "From there to there? Where would I go?",
+		"seconds": 2.902917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_1_3.ogg"
+	},
+	"yard_light_bar_2_0": {
+		"speaker": "yard_clerk",
+		"text": "That's not right. That's not right at all.",
+		"seconds": 2.823375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_2_0.ogg"
+	},
+	"yard_light_bar_2_1": {
+		"speaker": "yard_porter",
+		"text": "Which? Me, or the bar?",
+		"seconds": 2.179792,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_2_1.ogg"
+	},
+	"yard_light_bar_2_2": {
+		"speaker": "yard_clerk",
+		"text": "The bar. We'll come to you later.",
+		"seconds": 2.494917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_2_2.ogg"
+	},
+	"yard_light_bar_2_3": {
+		"speaker": "yard_porter",
+		"text": "Go on, then. Once more, and gently.",
+		"seconds": 3.07025,
+		"start_seconds": 0.034792,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_light_bar_2_3.ogg"
+	},
+	"yard_book_0_0": {
+		"speaker": "yard_foreman",
+		"text": "What's the page say?",
+		"seconds": 1.228583,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_0_0.ogg"
+	},
+	"yard_book_0_1": {
+		"speaker": "yard_clerk",
+		"text": "It says what I wrote, and I wrote what I saw.",
+		"seconds": 3.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_0_1.ogg"
+	},
+	"yard_book_0_2": {
+		"speaker": "yard_foreman",
+		"text": "And what did you see?",
+		"seconds": 1.479375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_0_2.ogg"
+	},
+	"yard_book_0_3": {
+		"speaker": "yard_clerk",
+		"text": "Seven bars, one fly, and you, twice.",
+		"seconds": 3.729042,
+		"start_seconds": 0.076,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_0_3.ogg"
+	},
+	"yard_book_1_0": {
+		"speaker": "yard_foreman",
+		"text": "Is that a seven or a one?",
+		"seconds": 2.248917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_1_0.ogg"
+	},
+	"yard_book_1_1": {
+		"speaker": "yard_clerk",
+		"text": "It's a seven. It has its hat on.",
+		"seconds": 2.4175,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_1_1.ogg"
+	},
+	"yard_book_1_2": {
+		"speaker": "yard_foreman",
+		"text": "Looks like a one that's been drinking.",
+		"seconds": 2.076,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_1_2.ogg"
+	},
+	"yard_book_1_3": {
+		"speaker": "yard_clerk",
+		"text": "Everything in this town looks that way by noon.",
+		"seconds": 2.591917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_1_3.ogg"
+	},
+	"yard_book_2_0": {
+		"speaker": "yard_foreman",
+		"text": "We're behind. Aren't we?",
+		"seconds": 2.023208,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_2_0.ogg"
+	},
+	"yard_book_2_1": {
+		"speaker": "yard_clerk",
+		"text": "The book's not behind. The book is exact.",
+		"seconds": 3.381,
+		"start_seconds": 0.024,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_2_1.ogg"
+	},
+	"yard_book_2_2": {
+		"speaker": "yard_foreman",
+		"text": "So who's behind?",
+		"seconds": 1.547542,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_2_2.ogg"
+	},
+	"yard_book_2_3": {
+		"speaker": "yard_clerk",
+		"text": "I'd have to turn the page to tell you, and I'm out of ink.",
+		"seconds": 3.633875,
+		"start_seconds": 0.071125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_book_2_3.ogg"
+	},
+	"yard_chat_dirt_0_0": {
+		"speaker": "yard_digger",
+		"text": "Ever think we just move the same dirt round and round?",
+		"seconds": 3.185875,
+		"start_seconds": 0.019167,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_0_0.ogg"
+	},
+	"yard_chat_dirt_0_1": {
+		"speaker": "yard_barrowman",
+		"text": "Don't say it loud. They'll cotton on.",
+		"seconds": 2.410917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_0_1.ogg"
+	},
+	"yard_chat_dirt_0_2": {
+		"speaker": "yard_digger",
+		"text": "I swear I dug that stone last week.",
+		"seconds": 2.730042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_0_2.ogg"
+	},
+	"yard_chat_dirt_0_3": {
+		"speaker": "yard_barrowman",
+		"text": "Yeah, he says g'day to me every trip.",
+		"seconds": 2.584458,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_0_3.ogg"
+	},
+	"yard_chat_dirt_1_0": {
+		"speaker": "yard_digger",
+		"text": "What'll you do if you strike it rich?",
+		"seconds": 2.080292,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_1_0.ogg"
+	},
+	"yard_chat_dirt_1_1": {
+		"speaker": "yard_barrowman",
+		"text": "Buy a barrow with a better wheel.",
+		"seconds": 2.199167,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_1_1.ogg"
+	},
+	"yard_chat_dirt_1_2": {
+		"speaker": "yard_digger",
+		"text": "That's it?",
+		"seconds": 0.712917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_1_2.ogg"
+	},
+	"yard_chat_dirt_1_3": {
+		"speaker": "yard_barrowman",
+		"text": "And hire some other poor bloke to push it.",
+		"seconds": 2.184792,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_1_3.ogg"
+	},
+	"yard_chat_dirt_2_0": {
+		"speaker": "yard_digger",
+		"text": "Wheel's squeaking again.",
+		"seconds": 1.870333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_2_0.ogg"
+	},
+	"yard_chat_dirt_2_1": {
+		"speaker": "yard_barrowman",
+		"text": "That's not the wheel, mate. That's me knees.",
+		"seconds": 2.707333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_2_1.ogg"
+	},
+	"yard_chat_dirt_2_2": {
+		"speaker": "yard_digger",
+		"text": "You want some grease?",
+		"seconds": 1.13975,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_2_2.ogg"
+	},
+	"yard_chat_dirt_2_3": {
+		"speaker": "yard_barrowman",
+		"text": "If you've got any that comes in a glass.",
+		"seconds": 2.028333,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_chat_dirt_2_3.ogg"
+	},
+	"yard_errand_minister_0_0": {
+		"speaker": "yard_clerk",
+		"text": "Morning, Minister. Another full sheet, wanting your stamp.",
+		"seconds": 3.623625,
+		"start_seconds": 0.081375,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_0_0.ogg"
+	},
+	"yard_errand_minister_0_1": {
+		"speaker": "yard_clerk",
+		"text": "Every bar's on it. The light one too, I'm ashamed to say.",
+		"seconds": 3.805042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_0_1.ogg"
+	},
+	"yard_errand_minister_0_2": {
+		"speaker": "yard_clerk",
+		"text": "I'll take the ink wet or dry, sir. The boys are waiting.",
+		"seconds": 3.6165,
+		"start_seconds": 0.0885,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_0_2.ogg"
+	},
+	"yard_errand_minister_1_0": {
+		"speaker": "yard_clerk",
+		"text": "Sorry to trouble you. It's the Stockpile's tally again.",
+		"seconds": 3.539375,
+		"start_seconds": 0.065625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_1_0.ogg"
+	},
+	"yard_errand_minister_1_1": {
+		"speaker": "yard_clerk",
+		"text": "The foreman reads my sevens as ones. You might mark them.",
+		"seconds": 4.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_1_1.ogg"
+	},
+	"yard_errand_minister_1_2": {
+		"speaker": "yard_clerk",
+		"text": "Much obliged, Minister. I'll walk it back before it creases.",
+		"seconds": 3.630583,
+		"start_seconds": 0.074417,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_minister_1_2.ogg"
+	},
+	"yard_errand_rich_0_0": {
+		"speaker": "yard_foreman",
+		"text": "Rich, this hammer's lost its head twice today.",
+		"seconds": 3.158083,
+		"start_seconds": 0.046958,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_0.ogg"
+	},
+	"yard_errand_rich_0_1": {
+		"speaker": "yard_foreman",
+		"text": "It nearly found the breaker's foot the second time.",
+		"seconds": 2.912208,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_1.ogg"
+	},
+	"yard_errand_rich_0_2": {
+		"speaker": "yard_foreman",
+		"text": "Something with a proper wedge in it. And don't tell me it's a collector's piece.",
+		"seconds": 4.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_0_2.ogg"
+	},
+	"yard_errand_rich_1_0": {
+		"speaker": "yard_foreman",
+		"text": "I need this hammer seen to before somebody wears it.",
+		"seconds": 3.158625,
+		"start_seconds": 0.046375,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_0.ogg"
+	},
+	"yard_errand_rich_1_1": {
+		"speaker": "yard_foreman",
+		"text": "No, I don't want a rifle. You can't break rock with a rifle.",
+		"seconds": 4.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_1.ogg"
+	},
+	"yard_errand_rich_1_2": {
+		"speaker": "yard_foreman",
+		"text": "All right, one fellow tried. We don't talk about him.",
+		"seconds": 3.777667,
+		"start_seconds": 0.027333,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_rich_1_2.ogg"
+	},
+	"yard_errand_dude_0_0": {
+		"speaker": "yard_foreman",
+		"text": "Dude, I need something with four legs that can pull a barrow.",
+		"seconds": 3.724583,
+		"start_seconds": 0.080417,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_0.ogg"
+	},
+	"yard_errand_dude_0_1": {
+		"speaker": "yard_foreman",
+		"text": "My men have got two each, and they complain about both.",
+		"seconds": 3.480208,
+		"start_seconds": 0.024833,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_1.ogg"
+	},
+	"yard_errand_dude_0_2": {
+		"speaker": "yard_foreman",
+		"text": "No, not that one. That one looked at me funny.",
+		"seconds": 3.32375,
+		"start_seconds": 0.08125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_0_2.ogg"
+	},
+	"yard_errand_dude_1_0": {
+		"speaker": "yard_foreman",
+		"text": "What would you want for a mule? A patient one.",
+		"seconds": 3.360875,
+		"start_seconds": 0.044125,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_0.ogg"
+	},
+	"yard_errand_dude_1_1": {
+		"speaker": "yard_foreman",
+		"text": "It'd be working with my crew. So a very patient one.",
+		"seconds": 4.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_1.ogg"
+	},
+	"yard_errand_dude_1_2": {
+		"speaker": "yard_foreman",
+		"text": "Think on it. I'll be back when the barrowman's knees give out.",
+		"seconds": 3.441458,
+		"start_seconds": 0.063583,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_errand_dude_1_2.ogg"
+	},
+	"yard_hurt_foreman": {
+		"speaker": "yard_foreman",
+		"text": "Agh! I'm hit! I'm hit!",
+		"seconds": 2.424417,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_foreman.ogg"
+	},
+	"yard_dying_foreman": {
+		"speaker": "yard_foreman",
+		"text": "Ahh... tell them... keep digging...",
+		"seconds": 3.126042,
+		"start_seconds": 0.078958,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_foreman.ogg"
+	},
+	"yard_hurt_clerk": {
+		"speaker": "yard_clerk",
+		"text": "Oh! Oh, Lord, I'm shot!",
+		"seconds": 2.900958,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_clerk.ogg"
+	},
+	"yard_dying_clerk": {
+		"speaker": "yard_clerk",
+		"text": "Ohh... mind... the book...",
+		"seconds": 3.17325,
+		"start_seconds": 0.03175,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_clerk.ogg"
+	},
+	"yard_hurt_porter": {
+		"speaker": "yard_porter",
+		"text": "Aaagh! What'd I do?",
+		"seconds": 2.104,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_porter.ogg"
+	},
+	"yard_dying_porter": {
+		"speaker": "yard_porter",
+		"text": "Aah... so... heavy...",
+		"seconds": 2.881583,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_porter.ogg"
+	},
+	"yard_hurt_digger": {
+		"speaker": "yard_digger",
+		"text": "Argh! He shot me!",
+		"seconds": 2.00775,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_digger.ogg"
+	},
+	"yard_dying_digger": {
+		"speaker": "yard_digger",
+		"text": "Agh... aw, hell...",
+		"seconds": 2.068583,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_digger.ogg"
+	},
+	"yard_hurt_barrowman": {
+		"speaker": "yard_barrowman",
+		"text": "Aargh! Ya mongrel!",
+		"seconds": 1.965917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_barrowman.ogg"
+	},
+	"yard_dying_barrowman": {
+		"speaker": "yard_barrowman",
+		"text": "Ohh... that's me done... mate...",
+		"seconds": 3.17675,
+		"start_seconds": 0.02825,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_barrowman.ogg"
+	},
+	"yard_hurt_stacker": {
+		"speaker": "yard_stacker",
+		"text": "Aaah! Mother of God!",
+		"seconds": 2.564625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_stacker.ogg"
+	},
+	"yard_dying_stacker": {
+		"speaker": "yard_stacker",
+		"text": "Ahh... would you... look at that...",
+		"seconds": 3.415375,
+		"start_seconds": 0.089667,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_stacker.ogg"
+	},
+	"yard_hurt_breaker": {
+		"speaker": "yard_breaker",
+		"text": "Aargh! Bloody hell!",
+		"seconds": 2.250083,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_breaker.ogg"
+	},
+	"yard_dying_breaker": {
+		"speaker": "yard_breaker",
+		"text": "Urgh... put me... down easy...",
+		"seconds": 2.944125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_breaker.ogg"
+	},
+	"yard_hurt_weighmaster": {
+		"speaker": "yard_weighmaster",
+		"text": "Aagh! Good God, man!",
+		"seconds": 2.42575,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_weighmaster.ogg"
+	},
+	"yard_dying_weighmaster": {
+		"speaker": "yard_weighmaster",
+		"text": "Ohh... most... irregular...",
+		"seconds": 3.38325,
+		"start_seconds": 0.02175,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_weighmaster.ogg"
+	},
+	"yard_hurt_loader": {
+		"speaker": "yard_loader",
+		"text": "Ow! Ow, he got me!",
+		"seconds": 2.3625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_loader.ogg"
+	},
+	"yard_dying_loader": {
+		"speaker": "yard_loader",
+		"text": "Agh... Mama...",
+		"seconds": 1.813375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_loader.ogg"
+	},
+	"yard_hurt_hauler": {
+		"speaker": "yard_hauler",
+		"text": "Aah! I'm shot! Somebody!",
+		"seconds": 2.569292,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_hauler.ogg"
+	},
+	"yard_dying_hauler": {
+		"speaker": "yard_hauler",
+		"text": "Ohh... I can't... get up...",
+		"seconds": 2.906042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_hauler.ogg"
+	},
+	"yard_hurt_carrier": {
+		"speaker": "yard_carrier",
+		"text": "Raagh! My... aagh!",
+		"seconds": 2.587917,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_hurt_carrier.ogg"
+	},
+	"yard_dying_carrier": {
+		"speaker": "yard_carrier",
+		"text": "Uhh... take... the box...",
+		"seconds": 2.864875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_dying_carrier.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

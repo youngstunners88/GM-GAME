@@ -73,6 +73,13 @@ func keep(m: Node3D) -> void:
 	_pose(m)
 
 
+## Out of his hands and back at the first pose of a spell of leaning.
+func reset() -> void:
+	t = 0.0
+	held = 0.0
+	clod.visible = false
+
+
 func _pose(m: Node3D, hands_only: bool = false) -> void:
 	var i: int = 0
 	while i < KEYS.size() - 2 and t >= float(KEYS[i + 1][0]):
