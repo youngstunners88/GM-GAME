@@ -1584,9 +1584,9 @@ func _on_beat_entered(b: int) -> void:
 				if _rich != null:
 					_rich.face_point(_player_pos)
 					look_toward(_rich.position + Vector3(0.0, RICH_HEIGHT * 0.85, 0.0), 2.2)
-				_start_show([FacilityShow._say("town_trade_00"), FacilityShow._say("town_trade_01"),
-					FacilityShow._say("town_trade_02"), FacilityShow._say("town_trade_03"),
-					{"do": "call", "fn": release_look}], false)
+				# once he is at the counter the line being said is the last of the welcome: the Sharps talk takes over
+				_start_show([FacilityShow._say("town_trade_00")] + ["town_trade_01", "town_trade_02", "town_trade_03"].map(func(id: String) -> Dictionary:
+					return {"do": "say", "id": id, "gap": 0.18, "skip_if": _at_armory_counter}) + [{"do": "call", "fn": release_look}], false)
 		Beat.BULL_BACK:
 			# section 4.3: after the Gatling, Inferno rides back in on his quad and parks outside Rich's
 			_end_guns()

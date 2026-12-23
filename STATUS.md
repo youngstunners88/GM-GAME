@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Touches N2: Rich talks about the Sharps first** (pushed / deploying; not founder-verified, hard-refresh). At the counter he now starts within one line (it took 25 seconds), names the rifle while the glass is still shut, and keeps talking while he takes it out. "Take a look" still waits until it is in his hands. If you go straight to the counter, the rest of his general welcome is dropped. Picture (old above, new below, his first four lines): `docs/captures/touches-1223/n2_talk_first_before_after.jpg`. Gate `EP2_SHARPS_TALK: 6 checks, 0 FAIL`; 3 fail on the old build.
 - 2026-12-23 (newest): **Touches N4 and N5: the whiskey at the bar** (pushed / deploying; not founder-verified, hard-refresh). Picture (old build on top): `docs/captures/touches-1223/n4_n5_bar_before_after.jpg`.
   - **Lil Blunt:** the glass now comes up to his lips and tips toward him, in his own gloved hand, and the whiskey goes down. Before, it floated and poured away from him.
   - **Inferno:** he bends over the bar, lays his rifle flat on it with a heavy wooden clunk, takes his glass, drinks with it at his mouth, puts it back, and picks the rifle up before he leaves. They drink at the same moment.

@@ -112,3 +112,20 @@ func _mode_look() -> void:
 	await _cap("2_turned_away")
 	await _run(1.5)
 	await _cap("3_later")
+
+
+## Rich fetches the Sharps: a picture at each of his lines.
+func _mode_sharps() -> void:
+	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Armory", GoldTownChamber.ARMORY_SPOT)
+	c._advance_to(GoldTownChamber.Beat.ARMORY)
+	var intro: Ep2ArmoryIntro = c.get_intro()
+	var seen: int = 0
+	while intro.stage < Ep2ArmoryIntro.Stage.SHARPS_BACK and _t < 60.0:
+		await _run(0.1)
+		var s: Vector3 = Ep2GoldTown.local_to_world("Bldg_Armory", Vector3(2.2, 1.2, -5.2)) - c._player_pos
+		c._look_yaw = atan2(s.x, s.z)
+		if intro.shown_lines.size() > seen:
+			seen = intro.shown_lines.size()
+			await _run(0.6)
+			print("line %d at %.1f lid %.2f stage %s" % [seen - 1, _t, c._case.lid_angle, Ep2ArmoryIntro.Stage.keys()[intro.stage]])
+			await _cap("line%d" % (seen - 1), func(p: Vector3) -> Vector3: return Ep2GoldTown.local_to_world("Bldg_Armory", p), Vector3(0.9, 1.75, -3.0), Vector3(2.3, 1.15, -5.3), 55.0)

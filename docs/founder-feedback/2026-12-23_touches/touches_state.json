@@ -15,13 +15,13 @@
   },
   "N2": {
    "title": "Rich talks about the Sharps before the glass opens",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Measured in the engine 2026-12-23: with Lil Blunt at the counter one second into the welcome, the first Sharps word came 25.1 s later and the glass had opened 10 s before he named the rifle.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_sharps_talk_first_test.tscn",
+   "board": "docs/captures/touches-1223/n2_talk_first_before_after.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "The words run on their own clock from the walk to the case; the welcome ends with the line being said once Lil Blunt is at the counter, so up to three welcome lines are not heard by a player who goes straight there. Case takes and recordings untouched. ep2_rich_rifle_hold_test's frame floor went from 750 to 600: the rifle is now held 24.9 s, not longer."
   },
   "N3": {
    "title": "The bartender's hands",
