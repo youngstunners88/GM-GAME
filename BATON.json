@@ -545,7 +545,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798043709.2792737,
+      "seen": 1798043882.2147129,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC"
     }
   },
@@ -570,6 +570,13 @@
       "session": "2a387b54-0929-51a7-a8ef-91ec053e71b8",
       "state": "working",
       "at": 1798043709.2792773
+    },
+    "claude/sharps-grip": {
+      "brief": "Task: make Lil Blunt's hold of the Sharps match the Borchardt/Remington hands (glove size, right hand round the wrist with first finger at the trigger, left palm under the fore-end, bracer medallion readable, dark leafy forearm leaving by a bottom corner). Context: founder 2026-12-23, live c489fef0 board docs/captures/held-weapons/live_c489fef0_grips.jpg; HELD[BUFF] in src/episode2/chamber/ep2_armory_gun_view.gd has both hands at size 0.6. Look = lil-blunt-hands in ops/playtest/STANDARDS.json, skill founder-eye. Constraints: gloves/bracer/skin, Borchardt and Remington holds, scope view, damage, aim, title screen unchanged; no sleeves; other weapons only reported. Done: every question yes at hip, scope-up, fired, reload; test with glove-size ratio and palm-to-wood cm failing on master; before/after board in docs/captures/held-weapons; STATUS line; ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
+      "state": "working",
+      "at": 1798043882.2147152
     }
   }
 }
