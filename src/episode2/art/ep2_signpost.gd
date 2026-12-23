@@ -1,6 +1,8 @@
 class_name Ep2Signpost
 extends RefCounted
 const FONT := "res://src/episode2/assets/weapons/armory/western_bookman.otf"
+## Outline step in font pixels: under a tenth of a pixel off the true curve, and a third of the default's vertices.
+const CURVE_STEP := 2.0
 const PAINT_DEPTH := 0.004            # painted letters: a skin on the board, not a separate plate
 const BURY := 0.3                     # how far a post is set into the ground
 const MARGIN := 0.08                  # clear board around the words
@@ -46,6 +48,7 @@ static func board(parent: Node3D, size: Vector3, center: Vector3, wood: Material
 		tm.font = load(FONT)
 	tm.font_size = 64
 	tm.depth = PAINT_DEPTH
+	tm.curve_step = CURVE_STEP
 	var paint := StandardMaterial3D.new()
 	paint.albedo_color = ink
 	paint.roughness = 0.85

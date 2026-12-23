@@ -47,17 +47,23 @@ static func over_edge(p: Vector3) -> bool:
 func build(woods: WoodsQuadChamber) -> void:
 	name = "WoodsRim"
 	_build_plateau(woods)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_cliff(woods)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_valley(woods)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_headhouse(woods)
 	for side in [-1.0, 1.0]:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_build_hill(side)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_dress_edge(woods)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for r in solids():
 		var box: Rect2 = r
 		var h: float = HOUSE_H if box.position.y < -10.0 else 6.0
 		woods.shot_line.add_box(Transform3D.IDENTITY, AABB(Vector3(box.position.x, 0.0, box.position.y), Vector3(box.size.x, h, box.size.y)), "Headhouse")
-	dress()
+	await dress()
 
 
 ## The footprints (x, z) nobody walks through.
@@ -365,6 +371,7 @@ func tick(delta: float) -> void:
 func dress() -> void:
 	if Ep2Pbr.available():
 		for f in _faces:
+			await Ep2Pbr.warm_set(str(f[1]))
 			var tone: Color = f[3]
 			var m: StandardMaterial3D = Ep2Pbr.make(str(f[1]), tone.linear_to_srgb(), float(f[2]), 0.0, 1.0)
 			if m == null:
@@ -375,6 +382,7 @@ func dress() -> void:
 			(f[0] as MeshInstance3D).material_override = m
 		_faces.clear()
 	for i in range(_sprays.size() - 1, -1, -1):
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var path: String = _sprays[i][1]
 		if not Ep2Extras.has(path):
 			continue
