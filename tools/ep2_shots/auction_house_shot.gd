@@ -262,6 +262,10 @@ func _ready() -> void:
 			print("CONTACT %s max %.1f cm mean %.1f cm" % [key, gaps[key][0] * 100.0, gaps[key][1] / maxf(1, gaps[key][2]) * 100.0])
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("chase"):      # he mounts up after the gang, the last moment of the episode, and its card
+		await _chase(road)
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("aftermath"):  # the hall as the heist film leaves it, and the gang leaving in the royal carriages
 		await _aftermath(road)
 		get_tree().quit()
@@ -740,3 +744,39 @@ func _aftermath(road: Node) -> void:
 			at = road.to_house(rig.global_position) + Vector3(0, 1.6, 0)
 		look.call(row[2], at)
 		await snap.call(row[1])
+
+
+func _chase(road: AuctionRoadChamber) -> void:
+	var house: Node = road.house()
+	var vp: SubViewport = get_child(0) as SubViewport
+	road._player_pos = road.from_house(Vector3(0.0, 0, -2.0))
+	road.film_played = true
+	while not house.built:
+		road.step(1.0 / 30.0)
+	house.film_heist(road.hammer_men())
+	road._on_heist_film_done()
+	road._hitched = true
+	road._mounted = false
+	for i in 420:
+		road._player_pos = road.from_house(Vector3(-6.5, 0, -14.0))
+		road.step(1.0 / 30.0)
+	road._horse.position = road._player_pos + Vector3(1.0, 0, 0)
+	var at: Vector3 = house.aftermath.getaway.carriages[0].rig.global_position - road._player_pos
+	road._look_yaw = atan2(at.x, at.z)
+	road._look_pitch = 0.0
+	road.start_rig()
+	for i in 66:
+		road.step(1.0 / 30.0)
+		await get_tree().process_frame
+		if i % 16 == 15:
+			vp.get_texture().get_image().save_png("%s/b00_ride_%d.png" % [_out, i])
+	vp.get_texture().get_image().save_png("%s/b01_mounted.png" % _out)
+	var entry: Node = (load("res://src/episode2/ep2_entry.gd") as GDScript).new()
+	vp.add_child(entry)
+	if entry._gate != null:
+		entry._gate.hide()
+	entry._chase_begun = true
+	entry._on_session_complete()
+	for i in 4:
+		await get_tree().process_frame
+	vp.get_texture().get_image().save_png("%s/b02_ending_card.png" % _out)
