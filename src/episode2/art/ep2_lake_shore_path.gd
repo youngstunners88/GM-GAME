@@ -74,19 +74,14 @@ static func road_material(local_to_ridge: Vector3, soft: bool) -> StandardMateri
 
 ## The walked road (Logan's mark to the overlook top) and, as its own node, the same road seen on past the top ("ShoreTrailAhead":
 ## the river room hides it when the lake moves in behind the ridge, whose own road takes over there).
-static func build(parent: Node3D) -> MeshInstance3D:
-	Ep2Slice.hold()
-	build_sliced(parent)
-	Ep2Slice.release()
-	return parent.get_node("ShoreTrail") as MeshInstance3D
+static func art() -> Array:
+	var set_dir: String = Ep2Pbr.DIR + ROAD_SET
+	return [set_dir + "/albedo.jpg", set_dir + "/normal.jpg", set_dir + "/orm.jpg", EARTH]
 
 
-static func build_sliced(parent: Node3D) -> void:
-	await _ribbon(parent, "ShoreTrail", Z_FROM, Z_TO, false)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	await _ribbon(parent, "ShoreTrailAhead", Z_TO - 1.0, AHEAD_TO, true)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_stones(parent)
+static func steps(parent: Node3D) -> Array:
+	return [road_material.bind(RiverCoverChamber.LAKE_OFFSET, true), _ribbon.bind(parent, "ShoreTrail", Z_FROM, Z_TO, false),
+		_ribbon.bind(parent, "ShoreTrailAhead", Z_TO - 1.0, AHEAD_TO, true), _stones.bind(parent)]
 
 
 static func _ribbon(parent: Node3D, label: String, z0: float, z1: float, ahead: bool) -> void:

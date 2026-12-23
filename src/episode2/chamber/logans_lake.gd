@@ -132,7 +132,12 @@ func _init() -> void:
 
 func _chamber_id() -> String: return "logans_lake"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
-func _build_steps() -> Array: return [_light, _land, _water, _shore, _vegetation, _people, _build_skiff, _build_cabin, _build_ambience, _build_horse, _build_stock]
+func _build_steps() -> Array:
+	return [_light] + _hold_steps(Ep2LakeLandscape.GROUND_ART) + [_land] + _hold_steps(Ep2LakeShorePath.art()) + Ep2LakeShorePath.steps(_visuals) + [_water] \
+		+ _hold_steps([DOCK]) + [_dock, _shore_sign.bind(0), _shore_sign.bind(1), _shore_sign.bind(2), _shore_sign.bind(3), _build_cargo_ramp, _build_logan_camp] \
+		+ _hold_steps([Ep2LakeLandscape.KIT, Ep2LakeLandscape.BRANCH, Ep2LakeLandscape.BARK]) + [_vegetation] \
+		+ _hold_steps([LOGAN]) + [_people] + _hold_steps([Ep2LoganSkiff.MODEL]) + [_build_skiff] \
+		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock]
 
 func _light() -> void:
 	var env := Environment.new()
@@ -168,8 +173,6 @@ static func terrain_height(x: float, z: float) -> float:
 
 func _land() -> void:
 	await _landscape.build_ground(_visuals)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	await Ep2LakeShorePath.build_sliced(_visuals)            # New Fixes C6: the shore trail worn into the ground, Logan to the overlook
 
 func _water() -> void:
 	_landscape.build_water(_sun)
@@ -186,25 +189,20 @@ const SIGN_HOLD := 0.5                    # m either side of the board where the
 const SIGN_CLEAR := 0.35                  # his body's half width off the board's end
 const PATH_MID_X := -7.8                  # the bank path's middle (its edges: x -11.5 cabin side, -4.1 water side): which edge a board is on
 
-func _shore() -> void:
-	await Ep2Slice.warm(DOCK)
+func _dock() -> void:
 	var dock: Node3D = (load(DOCK) as PackedScene).instantiate()
 	dock.name = "StagingDock"
 	dock.position = Vector3(0, 0, 10)
 	_visuals.add_child(dock)
 	_landscape.register_dock(dock)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_sign("LOGAN'S LAKE", ARRIVAL_SIGN, 3.2)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_sign("RIVER OVERLOOK  >", Vector3(-4, path_height(34), 34), 3.3)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_marker_label = _sign("RICH & UTAH FREIGHT", STAGING_MARK + Vector3(0.35, 0, 1.72), 2.7)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_sign("DAY-88 RIVER", Vector3(-4.5, path_height(56), 56), 2.9)
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_build_cargo_ramp()
-	if Ep2Slice.due(): await Ep2Slice.next()
-	_build_logan_camp()
+
+
+func _shore_sign(i: int) -> void:
+	match i:
+		0: _sign("LOGAN'S LAKE", ARRIVAL_SIGN, 3.2)
+		1: _sign("RIVER OVERLOOK  >", Vector3(-4, path_height(34), 34), 3.3)
+		2: _marker_label = _sign("RICH & UTAH FREIGHT", STAGING_MARK + Vector3(0.35, 0, 1.72), 2.7)
+		3: _sign("DAY-88 RIVER", Vector3(-4.5, path_height(56), 56), 2.9)
 
 
 ## The freight cradle meets the bank path and the timber slipway dips below the waterline.

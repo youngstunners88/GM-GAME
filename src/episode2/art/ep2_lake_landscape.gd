@@ -1,9 +1,12 @@
 class_name Ep2LakeLandscape
 extends RefCounted
 const KIT := "res://src/episode2/extras/lake/landscape/shore_kit.glb"
+## `_compute_ground()` saved by tools/ep2_lake/bake_ground.gd. Re-bake after any change to Ep2LakeLandform's heights or the grid below.
+const GROUND := "res://src/episode2/extras/lake/landscape/shore_ground.res"
 const FLOOR := "res://src/episode2/assets/woods/tex_woods_floor.jpg"
 const BARK := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
 const BARK_N := "res://src/episode2/assets/woods/tex_woods_bark_n.png"
+const GROUND_ART := [GROUND, FLOOR, BARK_N, "res://src/episode2/assets/textures/tex_gravel.jpg", "res://src/episode2/art/lake_ground.gdshader"]
 const BRANCH := "res://src/episode2/assets/woods/tex_woods_branch.png"
 var root: Node3D
 var flora: Node3D
@@ -33,6 +36,14 @@ func _grow_ground() -> void:
 	_ground = _ground_ref.get_ref() as ArrayMesh if _ground_ref != null else null
 	if _ground != null:
 		return
+	if Ep2Extras.has(GROUND):
+		_ground = load(GROUND) as ArrayMesh
+	if _ground == null:
+		await _compute_ground()
+	_ground_ref = weakref(_ground)
+
+
+func _compute_ground() -> void:
 	# Shared corners and their smoothed normals are worked out here, a little per frame: SurfaceTool does each in one long call.
 	var points := PackedVector3Array()
 	for ix in 151:
@@ -71,7 +82,6 @@ func _grow_ground() -> void:
 	st.generate_tangents()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_ground = st.commit()
-	_ground_ref = weakref(_ground)
 
 
 func build_ground(parent: Node3D) -> void:

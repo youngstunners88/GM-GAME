@@ -74,11 +74,11 @@ func _freed_half_way() -> void:
 
 func _ground() -> void:
 	var sliced := Ep2LakeLandscape.new()
-	var turns: int = _drive(Ep2Slice.new(), sliced._grow_ground, 5.0)
+	var turns: int = _drive(Ep2Slice.new(), sliced._compute_ground, 5.0)
 	var a: Array = sliced._ground.surface_get_arrays(0)
-	sliced._ground = null
-	Ep2LakeLandscape._ground_ref = null
-	var b: Array = Ep2LakeLandscape.new()._ground_mesh().surface_get_arrays(0)
+	var whole := Ep2LakeLandscape.new()
+	whole._compute_ground()
+	var b: Array = whole._ground.surface_get_arrays(0)
 	check("the lake ground is built over many frames", turns > 10, "turns=%d" % turns)
 	check("and is the same mesh", a == b, "corners=%d" % (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 

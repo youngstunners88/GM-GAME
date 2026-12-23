@@ -8,6 +8,7 @@ const LIST := "H4sIAAAAAAAAA61YybKrNhDd5yveD3AZPJJtFqlXlaHqZZFll0BiiIVESeJy79+nZ
 static var _paths: PackedStringArray = PackedStringArray()
 var _held: Array = []
 var _next: int = 0
+var _files: PackedStringArray = PackedStringArray()       # still to read for the current path: a model's textures, then the model
 
 
 static func paths() -> PackedStringArray:
@@ -19,7 +20,7 @@ static func paths() -> PackedStringArray:
 
 
 func done() -> bool:
-	return _next >= paths().size()
+	return _next >= paths().size() and _files.is_empty()
 
 
 ## Read the next resource(s): at least one, then more until `budget_ms` of this frame is spent. A path not in this build (a streamed
@@ -27,8 +28,16 @@ func done() -> bool:
 func step(budget_ms: float) -> void:
 	var t0: int = Time.get_ticks_usec()
 	while not done():
-		var path: String = paths()[_next]
-		_next += 1
+		if _files.is_empty():
+			var model: String = paths()[_next]
+			_next += 1
+			if not ResourceLoader.exists(model):
+				continue
+			for dep in ResourceLoader.get_dependencies(model):
+				_files.append(dep.get_slice("::", 2) if dep.contains("::") else dep)
+			_files.append(model)
+		var path: String = _files[0]
+		_files.remove_at(0)
 		if ResourceLoader.exists(path):
 			var res: Resource = load(path)
 			if res != null:
