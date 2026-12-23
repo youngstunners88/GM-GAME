@@ -519,7 +519,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798041437.829613,
+      "seen": 1798043709.2792737,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC"
     }
   },
@@ -537,6 +537,13 @@
       "session": "13f6e3e1-f161-52c5-bb9e-8de7a4aaf93b",
       "state": "working",
       "at": 1798039663.134209
+    },
+    "claude/gifted-ritchie-curdrb": {
+      "brief": "Task: make the per-train playtest judge the looks the founder fixed (hands and grips first), let his 'no' overturn a pass, and warn about clashing branches before the train holds them. Context: skill founder-eye, scripts/founder_eye.py, ops/playtest/STANDARDS.json and FOUNDER.json, ship.py queue. Constraints: tooling only, no game files; the Sharps fix is its own session. Done: founder_eye, quality_lane and ship tests pass, branch marked ready.",
+      "holder": "acct-dc90a8",
+      "session": "2a387b54-0929-51a7-a8ef-91ec053e71b8",
+      "state": "working",
+      "at": 1798043709.2792773
     }
   }
 }
