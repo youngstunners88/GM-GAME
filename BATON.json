@@ -5,6 +5,10 @@
     "acct-testa": {
       "seen": 1798024303.3867204,
       "until": 1798070340.0
+    },
+    "acct-testb": {
+      "seen": 1798024314.744886,
+      "task": "trig_FAKE_TEST"
     }
   },
   "jobs": {
