@@ -8,6 +8,12 @@
   - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
   - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
   - **Gate:** `ep2_quad_hide_test`, now in CI.
+- 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
+  - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
+  - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
+  - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
+  - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
+  - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).
