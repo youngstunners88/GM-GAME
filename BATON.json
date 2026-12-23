@@ -489,13 +489,6 @@
     }
   },
   "jobs": {
-    "claude/auction-road-corrections": {
-      "brief": "Task: three founder corrections on the auction road (Google Doc 1htRLcJSNnL_VqNkURLMy7dg6TwRZ4MkuOHipFdeqnyQ). (1) remove the two added ranges (RANGES/_ranges/auction_range.gdshader) and make the mountains that were already there (Mesas multimesh, lake ShoreAndMountain) read clearly; (2) find and fix the mic-feedback squeal before the ride to the auction; (3) greener, fuller, layered apple oaks with better trunks. Context: branch claude/auction-road-corrections from master c489fef0; Hammer's outlaw and the heist film are done in PR 189, do not redo; freeze fixes live in vibrant-bohr-y0ha0t and freeze-continue-and-load. Constraints: no new mountains, mesas clear of roads (ep2_mountain_off_road_test), new art in src/episode2/extras, no rewritten .import files, front page locked. Done: before/after pictures at rider eye height, related gates pass, STATUS.md updated, draft PR, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "3075b992-6c6f-5151-bced-7daa5ab83e49",
-      "state": "working",
-      "at": 1798037809.4211733
-    },
     "claude/youthful-knuth-wjeu1q": {
       "brief": "Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walked by Lil Blunt to Logan, who is paid 0.5 BTC/WBTC and patches it himself with his hands, then the horse walks to the water and drinks. Context: ep2_logan_skiff.gd (routine), ep2_lake_fish_gag.gd, logans_lake.gd (_horse_state hurt, _buy_salve, _tick_salve). Constraints: no pops (hand contact measured), Logan returns to his routine by walking, saves keep working, after-day-88 return has Logan in the boat. Done: ep2_logan_fishing, ep2_horse_and_logan, ep2_lake_auction_road tests pass plus captures.",
       "holder": "acct-9e9d83",
