@@ -113,7 +113,7 @@ func _ready() -> void:
 	var utah_up: int = 0
 	var clips_seen: Dictionary = {}
 	var foot_ok: bool = true
-	var stair_rect := Rect2(3.55, -8.0, 1.15, 5.6)          # x, z, w, d of the stair run (local)
+	var stair_rect := Rect2(3.15, -8.0, 1.69, 6.7)          # x, z, w, d of the stair run (local)
 	var dt: float = 1.0 / 60.0
 	for i in 6000:
 		rb.step(dt, outside)
