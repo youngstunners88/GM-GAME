@@ -271,9 +271,11 @@ var _pb_looks: Ep2LookWarm = null
 var _pb_look_calls: int = 0
 var _pb_look_changed: bool = false
 var _pb_overhead: bool = false
+var _pb_whole: bool = false
 var _pb_camera_was: Array = []           # [transform, far] before the view from above
 
-## Draw the finished room look by look: from each warm-up view, then everything left from above. True when all of it was shown.
+## Draw the finished room look by look: from each warm-up view, then everything left from above, then the whole room once from the
+## first view, where he comes in. True when all of it was shown.
 func _warm_looks(budget_ms: float) -> bool:
 	if _pb_looks == null:
 		_pb_looks = Ep2LookWarm.new()
@@ -304,6 +306,13 @@ func _warm_looks(budget_ms: float) -> bool:
 			_camera.look_at_from_position(box.get_center() + Vector3.UP * up, box.get_center(), Vector3.FORWARD)
 		_pb_looks.aim(null)
 		return false
+	if not _pb_whole:
+		_pb_whole = true
+		_pb_looks.finish()
+		_restore_warm_camera()
+		if not views.is_empty():
+			_apply_warm_view(views[0] as Dictionary)
+			return false
 	_end_looks()
 	return true
 
@@ -313,9 +322,13 @@ func _end_looks() -> void:
 		return
 	_pb_looks.finish()
 	_pb_looks = null
+	_restore_warm_camera()
+
+func _restore_warm_camera() -> void:
 	if not _pb_camera_was.is_empty():
 		_camera.transform = _pb_camera_was[0]
 		_camera.far = _pb_camera_was[1]
+		_pb_camera_was = []
 
 ## True once after each change to what the warm-up shows: the hidden view needs one draw.
 func take_look_change() -> bool:

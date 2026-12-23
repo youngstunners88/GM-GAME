@@ -31,6 +31,8 @@ For a player's report also record the served BUILD, device, browser, last input,
 | Long frame on the first entry, shot or boss line only | First read of a texture, song or scene | Read it during the level load, or `Ep2Slice.warm(path)` in the background build |
 | Long frame before Episode 2 appears, `[TD] stall <ms> <script>` in the console | One load compiles every script that needs each other | Load steps (section 4) |
 | Seconds-long frame in a browser when a room is first drawn; headless shows nothing | Every shader compiles in that draw | `Ep2LookWarm`; count `linkProgram` calls per frame (section 5) |
+| Long frame as he enters a built room, with `linkProgram` calls in it | The first view needs shaders the warm-up never drew: materials changed in `_on_setup`, or lamps near him | Change materials in a build step; put his entry spot first in `_warm_views` (`GoldTownChamber._light_viewmodel`) |
+| Long frame in a browser when a sound starts; headless shows nothing | The browser decodes the whole recording on its first play | `AudioServer.register_stream_as_sample` in a build step (`GoldTownChamber._decode_opening_sound`) |
 | Slow frames all through a background build | The hidden viewport draws every frame | `_draw_hidden_room` in the session root |
 | Same mesh computed in every room | Repeated work | A static cache keyed by its inputs (`Ep2LilBluntArms.arm_mesh`) |
 | `SurfaceTool.index()` / `generate_normals()` on a large mesh | One long engine call | Share the corners and sum the normals in script, a slice at a time (`Ep2LakeLandscape._grow_ground`) |

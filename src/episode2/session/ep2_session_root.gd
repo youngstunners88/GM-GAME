@@ -174,6 +174,7 @@ func _begin_entry_build(room: String, room_handoff: Dictionary) -> bool:
 	_on_prebuild_requested(room)
 	if _pb_id != room or not _pb_node is Ep2Interlude: return false
 	(_pb_node as Ep2Interlude).handoff = room_handoff.duplicate()
+	if _pb_node is GoldTownChamber: (_pb_node as GoldTownChamber).wants_entry_cart = true
 	_pb_settle = 0.0
 	return true
 

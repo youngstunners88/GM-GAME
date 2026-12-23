@@ -1,11 +1,18 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The stop as the town appears is broken up** (ready, ships on the next train; not founder-verified). Measured in a browser on a cloud machine without a graphics card, before and after on the same route (straight to Dude's).
+  - **The moment he enters:** one frame of 1.87 s is now 0.19 s. On the laptop that same stop was about 6.5 s; it has not been measured there again.
+  - **Causes:** the farmer's donkey cart was built in that frame; the town song and three street loops were decoded in it; the gun in his hands and everything near a lamp needed 17 graphics programs that the progress bar had missed. All of it now happens behind the bar.
+  - **The lamp part helps every Episode 2 room** that is prepared in the background, not only the town.
+  - **Still there:** a hitch of about 0.5 s some 10 s after he arrives, when the next place is first drawn off screen.
+  - **Gate:** `EP2_LOOK_WARM` (15 checks).
+
 - 2026-12-23 (newest): **The long browser freezes, found and broken up** (ready, ships on the next train; not founder-verified). First measurements in a real browser, on the laptop's Intel graphics.
   - **Opening Episode 2:** the page froze for 7 s while every script loaded at once. Longest stop now 1.0 s; the total is the same 9-10 s. The Stage 3 boss's killing blow set off the same load in one go: his death now plays first, then a progress bar runs before the film.
   - **First sight of the town (Continue, playtest):** the browser froze for 19-22 s preparing 226 graphics programs in one frame. They are now prepared a few at a time behind the bar; longest stop there 2-3 s. The whole wait is still about a minute on this laptop.
   - **Walking on into a new room:** the same change spreads this work over play instead of one stop. Not yet measured in a browser.
   - **In town:** the next room is no longer drawn off screen on every frame while it is built. Standing at Dude's went from about 118 ms to 85 ms a frame.
-  - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
+  - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before; see the entry above), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
   - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
 
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.

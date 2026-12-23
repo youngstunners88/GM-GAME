@@ -20,7 +20,7 @@ func _box(parent: Node, at: Vector3, m: Material, mask: int = 1) -> MeshInstance
 	return n
 
 func _shown(pieces: Array) -> int:
-	return pieces.filter(func(p: MeshInstance3D) -> bool: return p.layers != 0).size()
+	return pieces.filter(func(p: MeshInstance3D) -> bool: return p.layers != Ep2LookWarm.HIDDEN_LAYER).size()
 
 func _layers(room: Node) -> Array:
 	return room.find_children("*", "GeometryInstance3D", true, false).map(func(p: GeometryInstance3D) -> int: return p.layers)
@@ -51,6 +51,49 @@ func _build(looks: bool) -> Dictionary:
 	await get_tree().process_frame
 	return out
 
+## Two pieces of one material, one of them in reach of a lamp, need two shaders: two looks, not one.
+func _lamps() -> void:
+	var stage := Node3D.new()
+	add_child(stage)
+	var plain := StandardMaterial3D.new()
+	var near := _box(stage, Vector3(0, 0, -5), plain)
+	var far := _box(stage, Vector3(0, 0, -40), plain)
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 3.0
+	stage.add_child(lamp)
+	lamp.global_position = Vector3(0, 0, -4)
+	var cam := Camera3D.new()
+	stage.add_child(cam)
+	var warm := Ep2LookWarm.new()
+	warm.begin(stage)
+	warm.aim(cam)
+	warm.reveal()
+	check("a piece a lamp reaches is a look of its own", _shown([near, far]) == 1)
+	warm.reveal()
+	check("...and both are shown after two looks", _shown([near, far]) == 2)
+	warm.finish()
+	stage.queue_free()
+
+## What he sees first in the town is made behind the bar, not in the frame he enters.
+func _town_entry() -> void:
+	var s := Ep2SessionRoot.new()
+	add_child(s)
+	s.configure(Episode2Tracks.LEGS, false)
+	s.begin_playtest_build(Ep2Playtest.PRESET)
+	var calls: int = 0
+	while s.advance_section_build(40.0) < 1.0 and calls < 4000:
+		calls += 1
+		await get_tree().process_frame
+	var town := s._pb_node as GoldTownChamber
+	var cart: Ep2RoadCart = town._entry_cart
+	check("the farmer's cart is built before he enters the town", town.is_prebuilt() and is_instance_valid(cart) and cart.get_child_count() > 0)
+	check("...and the gun in his hands already has its light", town._vm._shadows_set and not town._vm._shadows_on and is_instance_valid(town._vm._key_light))
+	s.start_playtest(Ep2Playtest.PRESET)
+	check("...he enters that town and the farmer drives that cart", s.get_active() == town and s.farmer_trip.cart == cart and town._entry_cart == null)
+	check("...the only one there", town.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Ep2RoadCart).size() == 1)
+	s.queue_free()
+	await get_tree().process_frame
+
 func _ready() -> void:
 	print("EP2_LOOK_WARM")
 	var stage := Node3D.new()
@@ -75,10 +118,16 @@ func _ready() -> void:
 	while warm.reveal():
 		steps.append(_shown(all))
 	check("one new look a step; a colour alone is not a new look", steps.size() == 2 and steps[0] in [1, 2] and steps[1] == 3, str(steps))
-	check("a piece behind the camera waits", behind.layers == 0)
+	var probe := OmniLight3D.new()
+	var lamp_mask: int = probe.light_cull_mask
+	probe.free()
+	check("no camera draws the hidden layer, every lamp reaches it", (cam.cull_mask & Ep2LookWarm.HIDDEN_LAYER) == 0 and (lamp_mask & Ep2LookWarm.HIDDEN_LAYER) != 0)
+	check("a piece behind the camera waits", behind.layers == Ep2LookWarm.HIDDEN_LAYER)
 	warm.finish()
 	check("each piece gets its own layers back", a.layers == 1 and b.layers == 5 and c.layers == 1 and behind.layers == 1)
 	stage.queue_free()
+	_lamps()
+	await _town_entry()
 	var straight: Dictionary = await _build(false)
 	var sliced: Dictionary = await _build(true)
 	Ep2LookWarm.forced = false

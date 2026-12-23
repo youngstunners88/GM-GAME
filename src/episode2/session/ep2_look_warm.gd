@@ -1,15 +1,20 @@
 class_name Ep2LookWarm
 extends RefCounted
-## Shows a hidden room one new look (material features and mesh kind) at a time, so the browser compiles its shaders over many frames.
+## Shows a hidden room one new look (material features, mesh kind and whether a lamp reaches it) at a time, so the browser compiles its shaders over many frames.
 ## `begin` hides every drawn piece, `aim` picks the pieces a camera sees, `reveal` shows the next look, `finish` shows the rest.
 
 ## Tests set this: without a renderer there is nothing to compile, so the warm-up is skipped.
 static var forced: bool = false
 
+## A hidden piece waits on this layer: no camera draws it (their masks hold 20 layers), but the lamps still find it. The engine joins a
+## lamp to a piece only if their masks meet when they first touch, so on layer 0 the piece would stay unlit once shown.
+const HIDDEN_LAYER := 1 << 24
+
 var _hidden: Dictionary = {}      # GeometryInstance3D -> its own layers
 var _keys: Dictionary = {}        # GeometryInstance3D -> look
 var _material_keys: Dictionary = {}
 var _seen: Dictionary = {}
+var _lamps: Array = []            # every omni and spot light of the room
 var _queue: Array = []            # [[look, pieces], ...] in the aimed view
 var _total: int = 0
 
@@ -30,7 +35,8 @@ func begin(root: Node) -> void:
 			continue
 		_hidden[piece] = piece.layers
 		_keys[piece] = _look_of(piece)
-		piece.layers = 0
+		piece.layers = HIDDEN_LAYER
+	_lamps = root.find_children("*", "OmniLight3D", true, false) + root.find_children("*", "SpotLight3D", true, false)
 	var looks: Dictionary = {}
 	for k in _keys.values():
 		looks[k] = true
@@ -42,13 +48,14 @@ func aim(camera: Camera3D) -> void:
 	_queue.clear()
 	var planes: Array = camera.get_frustum() if camera != null else []
 	var groups: Dictionary = {}
+	var lit: Array = _lamp_boxes()
 	for piece in _hidden.keys():
 		if not is_instance_valid(piece):
 			_hidden.erase(piece)
 			continue
 		if not planes.is_empty() and not _in_view(planes, piece):
 			continue
-		var k: String = _keys[piece]
+		var k: String = _keys[piece] + _lamp_look(lit, piece)
 		if _seen.has(k):
 			_show(piece)
 		else:
@@ -103,9 +110,30 @@ func hidden_bounds() -> AABB:
 
 
 func _show(piece: GeometryInstance3D) -> void:
-	if piece.layers == 0:
+	if piece.layers == HIDDEN_LAYER:
 		piece.layers = _hidden[piece]
 	_hidden.erase(piece)
+
+
+## [world box, cull mask, kind] of each lamp that is on, where it stands now: some ride on the camera.
+func _lamp_boxes() -> Array:
+	var out: Array = []
+	for l in _lamps:
+		if is_instance_valid(l) and (l as Light3D).is_visible_in_tree():
+			out.append([(l as Light3D).global_transform * (l as Light3D).get_aabb(), (l as Light3D).light_cull_mask, "o" if l is OmniLight3D else "p"])
+	return out
+
+
+## A piece within a lamp's reach is drawn by another shader than the same piece out of it.
+func _lamp_look(lit: Array, piece: GeometryInstance3D) -> String:
+	if lit.is_empty() or not piece.is_inside_tree():
+		return ""
+	var box: AABB = piece.global_transform * piece.get_aabb()
+	var look: String = ""
+	for l in lit:
+		if not look.contains(l[2]) and (int(l[1]) & int(_hidden[piece])) != 0 and (l[0] as AABB).intersects(box):
+			look += l[2]
+	return "+" + look if look != "" else ""
 
 
 static func _in_view(planes: Array, piece: GeometryInstance3D) -> bool:
