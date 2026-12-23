@@ -630,7 +630,8 @@
       "session": "bb06e873-1387-5fde-a271-74d9cef9bd1e",
       "state": "paused",
       "at": 1798046832.1167119,
-      "resets": 1798056000.0
+      "resets": 1798056000.0,
+      "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727"
     }
   }
 }
