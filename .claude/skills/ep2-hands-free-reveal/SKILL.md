@@ -30,3 +30,15 @@ Fix by: interpolating yaw with `lerp_angle`/shortest-arc over 0.5-0.9 s; blendin
 - Assert: gold prop has a valid parent and non-teleporting transform across release; hands empty at the case-open frame.
 - Confirm the check fails on the old code. Report timing (seconds) of each beat.
 - Do not change Rich's look, the case art or the rifle model (`feedback-no-unrequested-visual-changes`).
+
+## Talk first (founder 2026-12-23: "rich should start talking about the Sharps before opening the glass so dont delay it")
+Today `SHARPS_LINES` starts only when `SHARPS_REACH` ends. Before it come the four welcome lines (12.8 s of voice, because `_tick_armory_guns` returns while
+`_show_active`), his walk, `SETDOWN_S` 2.4 s and `REACH_S` 4.6 s.
+- Speech gets its own index and clock in `Ep2ArmoryIntro`, running from `RICH_WALK` on. The stages keep their own times: the case takes are authored to them.
+- Line 0 ("Come in off the street. Mind the glass.") starts as he sets off to the case. Line 1 ("A Sharps, Model 1874...") starts before the lid moves
+  (`Ep2SharpsCase.OUT.to_pull`, 0.82 s into the reach). Lines carry on while he lifts it.
+- `SHARPS_BACK` still waits for both: the rifle shown and the last line over.
+- Gestures by line index (`InspectRifle`, `Reach`, `Counter`) may play only in `SHARPS_TALK`; during a take they would tear his arms off it. Line 4 ("Take a look") needs the rifle in his hand.
+- Welcome lines: when Lil Blunt reaches the counter, the line being said finishes and the Sharps talk begins; the rest are dropped. Never two lines at once.
+- Check: at the counter with the welcome still running, the first Sharps word comes within one line's length; line 1 starts before `lid_angle` leaves 0; no silence over 1.5 s from
+  there to the last line. `ep2_rich_case_take_test`, `ep2_rich_rifle_hold_test`, `ep2_rich_jitter_test`, `ep2_rich_everywhere_test` stay green.
