@@ -1,0 +1,104 @@
+extends Node
+## Real-render views of the "touches" items (rooms stepped by hand, so every picture is the same on any machine).
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --rendering-method gl_compatibility \
+##       --resolution 960x540 --path . res://tools/ep2_shots/touches_shot.tscn -- out=.farm/touches mode=drink every=0.2
+const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
+var _args := {"out": ".farm/touches", "mode": "drink", "every": "0.2", "from": "0", "to": "99", "eye": "player"}
+var c: GoldTownChamber = null
+var cam: Camera3D = null
+var _t := 0.0
+
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv: PackedStringArray = a.split("=", true, 1)
+		if kv.size() == 2:
+			_args[kv[0]] = kv[1]
+	DirAccess.make_dir_recursive_absolute(_args.out)
+	GameManager.personal_armory = {}
+	c = TOWN.instantiate()
+	add_child(c)
+	c.setup(0, [], 0)
+	c.set_physics_process(false)
+	c.set_process(false)
+	cam = Camera3D.new()
+	cam.fov = 60.0
+	add_child(cam)
+	await get_tree().process_frame
+	await call("_mode_" + str(_args.mode))
+	get_tree().quit()
+
+
+func _saloon(p: Vector3) -> Vector3:
+	return Ep2GoldTown.local_to_world("Bldg_Saloon", p)
+
+
+func _office(p: Vector3) -> Vector3:
+	return Ep2GoldTown.local_to_world("Bldg_Certificates", p)
+
+
+func _run(seconds: float) -> void:
+	for i in roundi(seconds * 60.0):
+		c.step(1.0 / 60.0)
+		_t += 1.0 / 60.0
+
+
+## A free camera (building-local by `f`), or the player's own eye when `f` is not given.
+func _cap(shot: String, f: Callable = Callable(), at: Vector3 = Vector3.ZERO, look: Vector3 = Vector3.ZERO, fov: float = 60.0) -> void:
+	if f.is_valid():
+		cam.fov = fov
+		cam.global_position = f.call(at)
+		cam.look_at(f.call(look), Vector3.UP)
+		cam.make_current()
+	else:
+		c.get_camera().make_current()
+	for i in 2:
+		await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_args.out, shot])
+	print("shot ", shot)
+
+
+## Inferno and Lil Blunt at the bar, from the moment Inferno reaches it.
+func _mode_drink() -> void:
+	c.skip_armory_intro()
+	c.get_bull().visible = true
+	c._minister_task = ""
+	c.get_opponent().visible = false
+	c._opp.position = Ep2GoldTown.DROP_POINT
+	c.get_bull().position = _saloon(Vector3(0.6, 0.0, -5.0))
+	c._player_pos = _saloon(GoldTownChamber.BAR_SPOT)
+	c._advance_to(GoldTownChamber.Beat.DRINKS)
+	c._bull_path.clear()
+	c._bull.position = _saloon(Vector3(0.9, 0.0, -7.0))
+	print("bull ", c._bull.visible, " ", c._bull_task, " ", c._bull.position)
+	while c._bull_task != "at_bar" and _t < 20.0:
+		_run(0.1)
+	_t = 0.0
+	var step: float = float(_args.every)
+	while c.get_beat_name() == "DRINKS" and _t < float(_args.to):
+		_run(step)
+		await get_tree().process_frame
+		if _t < float(_args.from):
+			continue
+		var n: String = "%05.2f" % _t
+		if _args.eye == "player":
+			await _cap("eye_" + n)
+		elif _args.eye == "side":
+			await _cap("side_" + n, _saloon, Vector3(-1.6, 2.2, -9.2), Vector3(1.3, 1.8, -8.4), 50.0)
+		elif _args.eye == "front":
+			await _cap("front_" + n, _saloon, Vector3(1.2, 2.3, -11.2), Vector3(1.2, 1.7, -8.2), 50.0)
+
+
+## Rich's welcome: the player turns away while he speaks.
+func _mode_look() -> void:
+	c.skip_armory_intro()
+	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Armory", GoldTownChamber.ARMORY_SPOT)
+	c._advance_to(GoldTownChamber.Beat.ARMORY)
+	_run(1.6)
+	await _cap("1_at_rich")
+	for i in 30:
+		c.look(Vector2(12.0, 0.0))
+		_run(1.0 / 60.0)
+	await _cap("2_turned_away")
+	_run(1.5)
+	await _cap("3_later")
