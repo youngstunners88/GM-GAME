@@ -6,6 +6,7 @@
   - **Unchanged:** his face, his two-finger pointing, and his mount and ride (every hand, boot and seat contact; joints within about 3 cm of before). Getting on now starts, and getting off now ends, from the upright stand.
   - **Gates:** `EP2_DUDE_STANCE: ALL PASS` (new, failed on the old clip; runs inside `ep2_stable_yard_test`), `EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL`, `EP2_NPC_GESTURE: 41 checks, 0 failed`.
 
+- 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.

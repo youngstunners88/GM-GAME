@@ -30,6 +30,8 @@ elif a[:2] == ["run", "rerun"]:
     json.dump(runs, open(path, "w"))
 PY
 chmod +x "$T/bin/gh"; export PATH="$T/bin:$PATH"
+own() { # branch status conclusion: a check run of the branch itself
+  B=$1 S=$2 C=${3:-} python3 -c "import json,os,subprocess as s; p=os.environ['T']+'/gh/runs.json'; r=json.load(open(p)); e=os.environ; h=s.check_output(['git','-C',e['T']+'/origin.git','rev-parse',e['B']],text=True).strip(); r.append(dict(databaseId=len(r)+1,branch=e['B'],headSha=h,status=e['S'],conclusion=e['C'],event='push')); json.dump(r,open(p,'w'))"; }
 finish() { python3 -c "import json,os; p=os.environ['T']+'/gh/runs.json'; r=json.load(open(p)); r[-1].update(status='completed',conclusion='$1',failed='${2:-}'); json.dump(r,open(p,'w'))"; }
 git init -q --bare "$T/origin.git"; git init -q "$T/seed"; cd "$T/seed"
 mkdir -p scripts web/game src .github/workflows
@@ -86,6 +88,8 @@ ok "a failed train splits up and asks for attention" '[ $code = 3 ] && grep -q "
 finish success; robot tick >/dev/null
 ok "the good branch still ships" '[ "$(on src/good.txt)" = good ]'
 finish failure; out=$(robot tick)
+ok "a lone branch gets one more run before it is blamed" 'grep -q "running the train once more" <<<"$out" && ! grep -q HELD <<<"$out"'
+finish failure; out=$(robot tick)
 ok "the bad branch is held, never landed" 'grep -q "HELD claude/bad" <<<"$out" && [ -z "$(on src/bad.txt)" ]'
 out=$(robot tick)
 ok "a held branch does not come back by itself" '! grep -q "NEW TRAIN" <<<"$out"'
@@ -127,5 +131,11 @@ ok "and a branch without work" '[ -z "$(stop)" ]'
 cp "$ROOT/scripts/ship-to-master.sh" "$T/direct.sh"; before=$(git -C "$T/origin.git" rev-parse master)
 out=$(cd "$T/b" && git checkout -q claude/quiet && bash "$T/direct.sh" 2>&1); code=$?
 ok "landing directly is refused and names the way" '[ $code = 6 ] && grep -q "ship.py ready" <<<"$out" && [ "$(git -C "$T/origin.git" rev-parse master)" = "$before" ]'
+finish success; session tick >/dev/null; finish success; session tick >/dev/null
+for n in green red slow; do build claude/$n src/$n.txt $n; ready claude/$n; done
+own claude/green completed success; own claude/red completed failure; own claude/slow in_progress
+out=$(session tick)
+ok "a branch whose own checks passed goes without the failed and the unfinished one" 'grep -q "NEW TRAIN" <<<"$out" && grep "NEW TRAIN" <<<"$out" | grep -q claude/green && ! grep "NEW TRAIN" <<<"$out" | grep -qE "claude/(red|slow)"'
+ok "the failed one is checked once more" 'grep -q "claude/red: its own checks failed.*once more" <<<"$out"'
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]
