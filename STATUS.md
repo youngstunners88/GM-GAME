@@ -1,6 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
+  - **Outlaw:** the model from Drive ("Hammer men.glb") is rigged and in the game: on foot and on horseback on the lake trail, and on the rafts in the river battle. He runs, aims, rides, falls and lies dead with the gun in a closed hand. Before, these men were a tinted town rancher.
+  - **Three coats:** his own rust shirt, a blue shirt with a brown waistcoat, and a tan shirt with a grey waistcoat. The face, the red bandana and the red hat band stay the same on all of them.
+  - **Unchanged:** the Winchester and Sharps men and the three auction guards keep their own models.
+  - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
+  - **Open:** which mountains on the auction road he meant.
+- 2026-12-23 (earlier): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
   - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.

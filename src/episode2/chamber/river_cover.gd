@@ -55,11 +55,11 @@ const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
 const HAMMER_LOOKS: Array = [
 	{"body": "rifle", "height": 1.86, "build": 1.00, "tint": Color(1.0, 1.0, 1.0)},
-	{"body": "pistol", "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
+	{"body": "pistol", "coat": 0, "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
 	{"body": "rifle", "height": 1.79, "build": 1.12, "tint": Color(0.86, 0.80, 0.70)},
-	{"body": "pistol", "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
+	{"body": "pistol", "coat": 1, "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
 	{"body": "rifle", "height": 1.92, "build": 0.95, "tint": Color(0.74, 0.80, 0.76)},
-	{"body": "pistol", "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
+	{"body": "pistol", "coat": 2, "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
 	{"body": "rifle", "height": 1.83, "build": 1.06, "tint": Color(0.95, 0.86, 0.80)},
 	{"body": "rifle", "height": 1.76, "build": 1.16, "tint": Color(0.80, 0.76, 0.72)},
 ]
@@ -1900,6 +1900,8 @@ func _prepare_raft_crew() -> void:
 		add_child(probe)
 		if probe.setup(RAFT_GUNMAN, 1.8):
 			GUNMAN.install(probe, true)                    # solves the crew's clips once, here
+			for c in Ep2HammerLoadout.OUTLAW_COATS.size():
+				Ep2HammerLoadout.wear_coat(probe, c)
 		probe.free()
 	_borchardt().free()
 
@@ -1984,7 +1986,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		_raiders.append(man)
 	_rafts.append(raft)
 
-const RAFT_GUNMAN := "res://src/episode2/extras/people/townsman_rancher.glb"
+const RAFT_GUNMAN := Ep2HammerLoadout.OUTLAW_MODEL
 const PISTOL_MUZZLE_Z := 0.23
 
 ## A Borchardt C93, its muzzle along +z and its grip at the origin.
@@ -2326,6 +2328,8 @@ func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
 		return
 	var b: float = float(look["build"])
 	folk.model.scale = Vector3(folk.model.scale.x * b, folk.model.scale.y, folk.model.scale.z * b)
+	if Ep2HammerLoadout.wear_coat(folk, int(look.get("coat", 0))):
+		return
 	var tint: Color = look["tint"]
 	for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
