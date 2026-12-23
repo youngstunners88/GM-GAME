@@ -240,7 +240,7 @@ func _test_gm_flag() -> void:
 class Ep2GmFlagCheck:
 	static func half_h(pole: Node3D) -> float:
 		var mi := pole as MeshInstance3D
-		return (mi.mesh as BoxMesh).size.y * 0.5 if mi != null and mi.mesh is BoxMesh else 0.0
+		return mi.get_aabb().size.y * 0.5 if mi != null else 0.0
 
 
 # Dynamic calls so this gate still compiles on the pre-F10 code (the mutation check runs it there).

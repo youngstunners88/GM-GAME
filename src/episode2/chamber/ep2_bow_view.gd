@@ -152,6 +152,33 @@ static func make_founder() -> Node3D:
 	return root
 
 
+## The player's bow as a display piece: braced, its string straight from tip to tip, with no arrow and no hands (null without the streamed bow).
+static func make_display() -> Node3D:
+	if not has_founder():
+		return null
+	var model: Node3D = (load(Ep2Extras.BOW) as PackedScene).instantiate() as Node3D
+	var tip_up: Node3D = model.find_child("Tip_Up", true, false) as Node3D
+	var tip_low: Node3D = model.find_child("Tip_Low", true, false) as Node3D
+	if tip_up == null or tip_low == null:
+		model.free()
+		return null
+	var root := Node3D.new()
+	root.name = "DisplayBow"
+	model.name = "Model"
+	root.add_child(model)
+	for part in ["Arrow", "RightHand"]:
+		var n: Node = model.find_child(part, true, false)
+		if n != null:
+			n.get_parent().remove_child(n)
+			n.free()
+	_add_strings(root)
+	var middle: Vector3 = (tip_up.position + tip_low.position) * 0.5
+	_stretch_string(root, 0, tip_up.position, middle)
+	_stretch_string(root, 1, tip_low.position, middle)
+	_tone_founder(root)
+	return root
+
+
 const FOREARM_LEN := 0.95                 # its far end must never reach the screen (0.62 showed its end at two-thirds draw)
 const FOREARM_CLOTH := Color(0.085, 0.125, 0.05)
 const FOREARM_CLOTH_LIGHT := Color(0.19, 0.25, 0.095)
@@ -621,6 +648,14 @@ static func _add_strings(root: Node3D) -> void:
 		root.add_child(line)
 
 
+## Lay string half `i` from a limb tip to the nock.
+static func _stretch_string(root: Node3D, i: int, tip: Vector3, nock: Vector3) -> void:
+	var line: MeshInstance3D = root.get_node("String%d" % i)
+	(line.mesh as CylinderMesh).height = maxf(tip.distance_to(nock), 0.01)
+	line.position = (tip + nock) * 0.5
+	line.basis = Basis.looking_at(tip - nock, Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
+
+
 ## How far a limb bends (the `draw` key) for its half of the string to reach `nock` at the length it has braced: the string never stretches or slackens.
 static func _limb_for(tip: Vector3, inward: float, rest: Vector3, nock: Vector3) -> float:
 	var length: float = tip.distance_to(rest)
@@ -657,10 +692,7 @@ static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, 
 		if mi.get_blend_shape_count() > 0:
 			mi.set_blend_shape_value(0, limb)
 		var end: Vector3 = tip + Vector3(0.0, inward * SHORTEN * limb, -BEND * limb)
-		var line: MeshInstance3D = root.get_node("String%d" % i)
-		(line.mesh as CylinderMesh).height = maxf(end.distance_to(nock_pos), 0.01)
-		line.position = (end + nock_pos) * 0.5
-		line.basis = Basis.looking_at(end - nock_pos, Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
+		_stretch_string(root, i, end, nock_pos)
 	var on_string: bool = renock > 0.99
 	var hand_pos: Vector3 = nock_pos
 	if not on_string:

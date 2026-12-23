@@ -328,6 +328,9 @@ static var armory_v2: bool = false
 static var kit_v2: bool = false                # the streamed town kit with real openings is the one drawn
 static var armory_spots: Dictionary = {}       # Spot_<name> -> local Vector3 (x along the front, -z inside, y = floor)
 static var armory_blocks: Array = []           # [local centre Vector2(x, z), half extents Vector2] of the shop-floor blockers
+static var armory_up_blocks: Array = []        # the same for the upstairs showroom
+static var armory_shows: Array = []            # each showroom bay's local Transform3D, first to last
+static var armory_way_up: Array = []           # the "upstairs" boards' local Transform3Ds
 static var armory_lights: Array = []           # local Vector3 lamp positions
 ## The jailhouse (streamed extras): drawn when jailhouse.glb is loadable; its Jail_Nav empties give the stand points and the
 ## cell-block blockers, the same way the Armory's do.
@@ -595,6 +598,9 @@ static func _load_armory2() -> Node3D:
 	armory_v2 = false
 	armory_spots = {}
 	armory_blocks = []
+	armory_up_blocks = []
+	armory_shows = []
+	armory_way_up = []
 	armory_lights = []
 	if not Ep2Extras.has(Ep2Extras.ARMORY):
 		return null
@@ -618,6 +624,12 @@ static func _load_armory2() -> Node3D:
 				armory_spots[nm.trim_prefix("Spot_")] = n3.position
 			elif nm.begins_with("Block_"):
 				armory_blocks.append([Vector2(n3.position.x, n3.position.z), Vector2(absf(n3.scale.x), absf(n3.scale.z))])
+			elif nm.begins_with("Up_"):
+				armory_up_blocks.append([Vector2(n3.position.x, n3.position.z), Vector2(absf(n3.scale.x), absf(n3.scale.z))])
+			elif nm.begins_with("Show_"):
+				armory_shows.append(n3.transform)
+			elif nm.begins_with("WayUp_"):
+				armory_way_up.append(n3.transform)
 	var bld: Node = a2.find_child("Bldg_Armory2", true, false)
 	for c in bld.find_children("LightAnchor_*", "", true, false):
 		armory_lights.append((c as Node3D).position)

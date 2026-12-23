@@ -267,7 +267,7 @@ func _test_full_run() -> void:
 	var hand: Dictionary = c.get_handoff()
 	check("the lake goes on from where he stands on its path (same point, same heading)", hand.has("lake_player")
 		and ((hand["lake_player"] as Vector3) + RiverCoverChamber.LAKE_OFFSET).distance_to(c._player_pos) < 0.01 and is_equal_approx(float(hand.get("lake_yaw", 99.0)), c._look_yaw), str(hand))
-	check("Rich collected the shipment: he lifted the crate and carried it off the dock (a visible beat, not a line)", c.crate_collected() and c.get_crate() != null and not c.get_crate().visible)
+	check("Rich collected the shipment: he lifted the crate and carried it off the dock (a visible beat, not a line)", c.crate_collected() and c.get_crate() != null and c.get_crate().visible)
 	# founder 2026-11-22 "We need both Rich and Utah to fetch the shipment": the hook takes hold before anything moves, then both carry it
 	check("the crane's hook was ON the crate's ring before the crate moved (%.3f m), and nothing moved it earlier" % c.hook_contact_d,
 		c.hook_contact_d <= RiverCoverChamber.HOOK_CONTACT and not c.crate_moved_early and c.hoist_state() == "done")

@@ -10,7 +10,6 @@ const MESHY_MODELS := {
 	Ep2ArmoryState.BORCH: Ep2Extras.BORCHARDT_GUN,
 	Ep2ArmoryState.BUFF: Ep2Extras.SHARPS_SCOPED,
 }
-const MESHY_BOW := MESHY + "gm_bow.glb"
 const MODELS := {
 	Ep2ArmoryState.SHOT: DIR + "coach_shotgun.glb",
 	Ep2ArmoryState.MP18: DIR + "bergmann_mp18.glb",
