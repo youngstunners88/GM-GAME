@@ -878,6 +878,8 @@ func mount_bursts() -> int: return _mount_bursts
 # --- mounted mode: the crank is his view, his mouse and his trigger; everything else about walking and the rifle waits -------------
 
 func look(relative: Vector2) -> void:
+	if has_player_control():
+		_yield_glance(relative)
 	if _mounted and has_player_control() and _gatling != null:
 		_gatling.aim_delta(relative)
 		_look_yaw = _gatling.aim_yaw
@@ -1452,15 +1454,15 @@ func _on_beat_entered(b: int) -> void:
 		Beat.OFFICE:
 			if _hud:
 				_hud.objective = ""
-			_glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
+			look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
 			_sheriff_look_at_player()
 			_start_show([
 				FacilityShow._say("vo_sheriff_1", 0.35),
 				FacilityShow._say("vo_lb_cert1", 0.25),
 				FacilityShow._say("vo_sheriff_2", 0.3),
-				{"do": "call", "fn": func() -> void: _glance(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: look_toward(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
 			] + _minister_steps(MINISTER1_LINES, MINISTER_WALL_LINE) + [
-				{"do": "call", "fn": func() -> void: _glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
 				FacilityShow._say("vo_sheriff_3", 0.3),
 				{"do": "call", "fn": release_look}], false)   # K4: he greets him in the doorway and Lil Blunt walks on in while he talks
 		Beat.TO_BAR:
@@ -2623,21 +2625,6 @@ func _sheriff_enters_saloon() -> void:
 	if _sheriff.position.distance_to(outside) > 4.0:
 		_sheriff.position = outside
 	_sheriff.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -0.6), Ep2GoldTown.local_to_world("Bldg_Saloon", SHERIFF_SALOON)], 1.4)
-
-const GLANCE_S := 1.1
-var _glance_gen: int = 0
-
-func _glance(p: Vector3, rate: float) -> void:
-	look_toward(p, rate)
-	_glance_gen += 1
-	var gen: int = _glance_gen
-	get_tree().create_timer(GLANCE_S).timeout.connect(func() -> void:
-		if gen == _glance_gen and is_instance_valid(self) and _beat == Beat.OFFICE:
-			release_look())
-
-## True while a scripted look goal is turning the eye (the gates read it).
-func look_goal_on() -> bool:
-	return _look_goal_on
 
 func _sheriff_look_at_player() -> void:
 	_sheriff.face_point(_player_pos)
