@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
+  - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
+  - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
+  - **Errands:** the clerk walks the tally sheet to Minister Mike Dean, the foreman carries the worn hammer to Rich, and he walks out to Dude and the horses. If Lil Blunt has business with that person, the man waits outside, or breaks off, steps aside and finishes afterwards. In a gunfight he gets off the street.
+  - **Board:** `design/ep2/stockpile/life-20261223/life_board.jpg`.
+  - **Gates:** new `ep2_stockpile_life_test` (ten minutes of work watched for men in walls or each other; every errand interrupted by Lil Blunt); `STOCKPILE: ALL PASS`. Streamed pack 180,653,184 of 199,229,440 bytes (18.6 MB free); the main pack gets no new assets.
+  - **Not done:** the arguments have gestures but no recorded voices yet; a round that hits one of these men makes them all stop and look, but does not wound him (the same as the first five).
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.

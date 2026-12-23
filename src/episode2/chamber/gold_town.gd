@@ -2154,6 +2154,8 @@ func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
 	for who in [_minister, _sheriff, _bull, _bartender, _accomplice, _rich, _utah, _opp]:
 		if who != null and who != skip and (who as Node3D).visible:
 			out.append((who as Node3D).position)
+	if _stockpile != null and _stockpile.hands != null:
+		out.append_array(_stockpile.hands.out_and_about())       # the depot's men on an errand in town
 	return out
 
 ## The nearest body in a box `reach` long and `half` wide either side, ahead of `from` along unit `fwd`; Vector3.INF when clear.

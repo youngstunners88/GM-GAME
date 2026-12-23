@@ -958,6 +958,10 @@ func _tick_routine(index: int, delta: float) -> void:
 	_advance_folk(folk, delta)
 
 
+## Somebody of the town talking to Dude (world), INF when nobody is: he stands and faces them. Lil Blunt always comes first.
+var caller: Vector3 = Vector3.INF
+
+
 func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 	if actors.is_empty(): return
 	var dude: Ep2TownFolk = actors[0]
@@ -972,6 +976,11 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 			_ride_next = _time + 12.0
 		dude.stop()
 		dude.face_point(player)
+		_advance_folk(dude, delta)
+		return
+	if _ride_state == "" and caller != Vector3.INF:
+		dude.stop()
+		dude.face_point(caller)
 		_advance_folk(dude, delta)
 		return
 	match _ride_state:
