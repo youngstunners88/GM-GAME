@@ -55,6 +55,17 @@
         ]
       }
     ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/ship-baton.sh back",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",
@@ -84,6 +95,16 @@
       }
     ],
     "PostToolUse": [
+      {
+        "matcher": "Bash|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/hooks/ship-baton.sh back",
+            "timeout": 30
+          }
+        ]
+      },
       {
         "matcher": "Write|Edit",
         "hooks": [
@@ -201,7 +222,7 @@
           {
             "type": "command",
             "command": "bash .claude/hooks/ship-baton.sh limit",
-            "timeout": 120
+            "timeout": 400
           }
         ]
       }
