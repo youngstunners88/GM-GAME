@@ -23,6 +23,11 @@
   - **The display:** the bow and the arrows rows show his new recurve, strung, with no arrow, hand or arm. It lies lengthways like the guns, GM medallion towards the customer, and stays whole in the case as it turns, on desktop and phone. Edges in the display case are smoothed, so the thin string does not break up (this applies to every piece in the case).
   - **Unchanged:** the bow in his hands, the bears' bow, and the founder's older bow model file (kept, no longer shown).
   - **Gates:** new bow checks in `EP2_ARMORY_CHAIN: ALL PASS`; armory guns, weapon consistency, bow, weapons, residuals and script compile pass.
+- 2026-12-23 (newest): **Rich and Utah really carry the Shipment, and the bears leave their marks on it** (ready for the next train; not founder-verified). Pictures: `docs/captures/shipment-2026-12-23/`.
+  - **Carry:** Utah walks round the crate instead of through it. Both bend at the knees to a pair of carrying bars, lift together, walk it in with short loaded steps, step up the ramp, bend again and set it on the warehouse floor, where it stays in sight. New walk for both: heel first, toe off, arms swinging opposite the legs.
+  - **Flag:** the staff stands at the back of the crate and the cloth streams downwind, not into it. It ripples from the staff outward, gusts, trails when the crate moves and drops in the shelter of the warehouse.
+  - **Damage:** every bear that takes hold leaves one more set of claw marks on the crate and a worse flag: slits, then a frayed edge, then holes. Playing a gate again gives back the Shipment as it was when that gate opened.
+  - **Gates:** new `EP2_SHIPMENT_WEAR` (14 checks) in CI; `EP2_DAY88_DOCK` palms within 1.4 cm of the bars for the whole carry. No new models, songs or films.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
