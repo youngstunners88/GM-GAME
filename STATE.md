@@ -6,9 +6,10 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-23 12:42 UTC
 lease:  until 2026-12-23 13:57 UTC
-train:  claude/train-20261223-1144-dfd1ba5f
+train:  claude/train-20261223-1300-9601949f
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/relay-and-guidelines
 HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready

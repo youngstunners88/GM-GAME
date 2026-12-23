@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798029773.4613054,
   "lease_until": 1798034273.4613054,
-  "train": "claude/train-20261223-1144-dfd1ba5f",
+  "train": "claude/train-20261223-1300-9601949f",
   "auto": {
     "held": {
       "claude/serene-hopper-noxbor": {
@@ -30,7 +30,16 @@
       "claude/vibrant-bohr-y0ha0t",
       "claude/blissful-carson-m0ngrm"
     ],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-1300-9601949f",
+      "sha": "9601949f0ada718e1f3ffc9142729cce8b66e915",
+      "aboard": [
+        [
+          "claude/relay-and-guidelines",
+          "040ed6f0b8d98582a910e0d76a01f372be01c4f2"
+        ]
+      ]
+    },
     "landed": {
       "sha": "1b54033e85f6f73ccba31c366931504c98dfae23",
       "branches": [
