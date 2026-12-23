@@ -600,13 +600,6 @@
       "state": "working",
       "at": 1798039663.134209
     },
-    "claude/sharps-grip": {
-      "brief": "Task: make Lil Blunt's hold of the Sharps match the Borchardt/Remington hands (glove size, right hand round the wrist with first finger at the trigger, left palm under the fore-end, bracer medallion readable, dark leafy forearm leaving by a bottom corner). Context: founder 2026-12-23, live c489fef0 board docs/captures/held-weapons/live_c489fef0_grips.jpg; HELD[BUFF] in src/episode2/chamber/ep2_armory_gun_view.gd has both hands at size 0.6. Look = lil-blunt-hands in ops/playtest/STANDARDS.json, skill founder-eye. Constraints: gloves/bracer/skin, Borchardt and Remington holds, scope view, damage, aim, title screen unchanged; no sleeves; other weapons only reported. Done: every question yes at hip, scope-up, fired, reload; test with glove-size ratio and palm-to-wood cm failing on master; before/after board in docs/captures/held-weapons; STATUS line; ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
-      "state": "working",
-      "at": 1798043882.2147152
-    },
     "claude/stockpile-wounds-voices": {
       "brief": "Task: Episode 2 Stockpile - all eleven men can be wounded or killed (rifle, revolver, Gatling, pickaxe, at the depot or on an errand), either leads to the EXISTING arrest and cell; then record their voices (rows, errands, hurt/dying cries) with ElevenLabs. Context: branch claude/stockpile-wounds-voices from PR 201; bodies are crew_man.gd, roles are Worker (stockpile_workers.gd) and Hand (stockpile_hands.gd); law is ep2_town_law.gd. Plan: body gets down ''/hurt/dead + shot_line; law trace gets kind 'hand' read live from the chamber; held gear drops; while Lil Blunt sits in the cell the yard is tidied: dead gone, wounded bandaged and resting, remaining men take over the vacant jobs (foreman first). Constraints: no second jail, duel/cast rules unchanged, no new voices for Mike Dean/Rich/Dude/Lil Blunt, new audio in extras pack under 199,229,440 bytes, back-lot miners only reported. Done: tests/ep2_stockpile_wounds_test.tscn in CI (fails without the fix), existing stockpile/law/common-sense/minister/slice gates pass, captures looked at, STATUS.md, draft PR, ship.py ready.",
       "holder": "acct-9e9d83",
