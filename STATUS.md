@@ -1,9 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
+  - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
+  - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
+  - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
+  - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
-<<<<<<< HEAD
-- 2026-12-23: **Times are given in KST only** (founder rule, in `CLAUDE.md`). No game change.
-=======
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
   - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.
@@ -13,20 +15,45 @@
   - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
->>>>>>> origin/master
+- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
+  - **Outlaw:** the model from Drive ("Hammer men.glb") is rigged and in the game: on foot and on horseback on the lake trail, and on the rafts in the river battle. He runs, aims, rides, falls and lies dead with the gun in a closed hand. Before, these men were a tinted town rancher.
+  - **Three coats:** his own rust shirt, a blue shirt with a brown waistcoat, and a tan shirt with a grey waistcoat. The face, the red bandana and the red hat band stay the same on all of them.
+  - **Unchanged:** the Winchester and Sharps men and the three auction guards keep their own models.
+  - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
+  - **Open:** which mountains on the auction road he meant.
+  - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
+- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
+  - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
+  - **Voice:** a new elderly voice, recorded about 4 dB louder. The music and town sound drop 16 dB while she or the doorman speaks; the hotel was the one place in Episode 2 where that was missing.
+  - **Doorman:** he welcomes Lil Blunt on the way in and says goodbye on the way out, with different words on a second visit. He and the receptionist never talk over each other.
+  - **Known:** loudness was measured, the takes were not listened to. Townspeople do not visit this hotel yet, so he only greets Lil Blunt.
+  - **Gates:** `ep2_grand_hotel_test`, `ep2_voice_duck_test` (now fails if any Episode 2 speaker skips the music drop), `ep2_m5_solid_bodies_test`, `ep2_town_audio_test`: 0 fails. Room left: main pack 4.5 MB, streamed pack 18.1 MB.
+- 2026-12-23 (newest): **Utah's fingers at the Gatling: spikes gone, and a build check so they cannot come back** (the repaired hands are on master 04410daa, deploying; not founder-verified, hard-refresh). Picture: `docs/captures/utah-hands/gatling_before_after.jpg` (top: the old game, bottom: now).
+  - **Cause:** the 12-22 face rebuild tied part of his fingertips to his head, so they stretched up to 24 cm in the crank clip. The repaired model stretches 0.0 cm in all 16 clips.
+  - **New:** the build fails if his head ever pulls on his hands again (it fails on the old model). Camera tool: `tools/ep2_shots/utah_gatling_hands_shot.tscn`.
+- 2026-12-23: **Times are given in KST only** (founder rule, in `CLAUDE.md`). No game change.
+- 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
+  - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
+  - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.
+  - **Inferno's walks:** working out his way through town stopped the game for 0.3 s each time he set off; now about half that.
+  - **Lake ground:** the same land, built in small pieces.
+  - **Episode 1 bosses:** walking into an arena read the backdrop, song and voice on the spot (0.1-0.2 s). They are read with the level now. No long frames left in levels 1-3 or the study rooms. Hitbox changes the engine refused at boss entry, on a stomp and at a boss's death now go through.
+  - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
+  - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
+
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
   - **Cause of the stiffness:** the knee joints sat 19-25 cm in front of their legs. Both are re-rigged with the joints inside the legs and the heeled boots on the boards.
   - **Gates:** `ep2_grand_hotel_test` (new parlour motion checks), `hotel_women_rig_check.py` (new knee and waist checks), solid bodies 62/0, script compile.
   - **Known:** Daisy's face is still soft very close up (unchanged model). The two models are about 0.6 MB larger; pack size not re-measured locally.
-- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (pushed / deploying; the founder approved it 2026-12-23, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
+- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (LIVE on itch: master `04410daa`, uploaded 2026-12-23 12:52 UTC; both playtests passed on that build; approved by the founder from the pictures, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
   - **Walk:** Utah walks at 1.3 m/s (was 0.86), heel first, on nearly straight legs. His and Rich's knees no longer bend backwards in any clip. Rich's glass-case scene is rebuilt on the repaired legs.
   - **Utah's hands:** yesterday's new face had broken them (fingers drawn as shards, live in the game now). Whole again on this branch, with the new face kept.
   - **Upstairs:** a 1.6 m stair with a sign facing the door; the chain is gone. Each of the eight weapons Rich sells has its own lit bay with name and price from the shop list. Looking is free, buying stays at Rich's counter.
   - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
   - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
-  - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
+  - **Packs:** main 195.7 MB, 3.6 MB left; streamed 180.4 MB, 18.8 MB left (live build). Frame rate in a browser or on a phone not measured.
 - 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
   - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
   - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.

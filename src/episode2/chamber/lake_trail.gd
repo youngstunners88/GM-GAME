@@ -98,7 +98,7 @@ const RIDER_MAX := 11.5
 const LOOSE_BRAKE := 1.9                     # m/s^2: a riderless horse runs itself out
 const LOOSE_LANE := 5.2                      # and drifts off the trail to this far from its middle
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
-const RIDER_MODELS: Array = ["res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
+const RIDER_MODELS: Array = [Ep2HammerLoadout.OUTLAW_MODEL, "res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
 const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
@@ -669,7 +669,7 @@ func _spawn_foot_bandit(i: int) -> void:
 	var role: String = "rush" if is_rusher(i) else "hold"
 	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
 		gun_id = BANDIT_GUN
-	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
+	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
 	_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
@@ -678,10 +678,10 @@ func _spawn_foot_bandit(i: int) -> void:
 		"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
 		"accents": parts["accents"], "rigged": bool(parts.get("rigged", false)), "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
 
-func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
+func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN, coat: int = 0) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
 		return _make_rifleman(root, height, tint)
-	var charger: Dictionary = _make_charger(root, height, tint)
+	var charger: Dictionary = _make_charger(root, height, tint, coat)
 	if not charger.is_empty():
 		return charger
 	var folk := Ep2TownFolk.new()
@@ -705,9 +705,9 @@ func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BAN
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents}
 
 ## A rigged Borchardt man: he runs on real legs with the gun in his hand. {} when no rigged townsman is in the build.
-func _make_charger(root: Node3D, height: float, tint: Color) -> Dictionary:
-	var path: String = str(RIDER_MODELS[0])
-	if not Ep2Extras.has(path):
+func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> Dictionary:
+	var path: String = Ep2HammerLoadout.pistol_model()
+	if path == "":
 		return {}
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
@@ -719,7 +719,8 @@ func _make_charger(root: Node3D, height: float, tint: Color) -> Dictionary:
 	folk.walk_clip_speed = GUNMAN.RUN_SPEED
 	folk.clip_blend = 0.14
 	folk.procedural_bob = false
-	_tint_folk(folk, tint, 0.34)
+	if not Ep2HammerLoadout.wear_coat(folk, coat):
+		_tint_folk(folk, tint, 0.34)
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
@@ -785,7 +786,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)
 	var height: float = 1.86
-	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025))
+	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025), RIDER_SPECS.find(spec))
 	if parts.is_empty():
 		parts = _make_bandit(root, height, Color(0.24, 0.035, 0.025))
 		parts["seat_y"] = SADDLE_HEIGHT
@@ -801,7 +802,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 		"rigged": bool(parts.get("rigged", false)), "hips": parts.get("hips", Vector3(0.0, 0.95, 0.0)), "pace": 0.0, "lane": float(spec["side"])})
 
 ## A rigged rider in the RanchRide pose with his hips on the saddle, or {} when no rigged townsman is in the build.
-func _make_rider(root: Node3D, tint: Color) -> Dictionary:
+func _make_rider(root: Node3D, tint: Color, coat: int = 0) -> Dictionary:
 	var path: String = ""
 	for candidate in RIDER_MODELS:
 		if (str(candidate).begins_with(Ep2Extras.PEOPLE_DIR) and Ep2Extras.has(str(candidate))) or (not str(candidate).begins_with(Ep2Extras.PEOPLE_DIR) and ResourceLoader.exists(str(candidate))):
@@ -844,10 +845,10 @@ func _make_rider(root: Node3D, tint: Color) -> Dictionary:
 		hip_local = (folk.model.transform * relative) * skel.get_bone_global_pose(hips).origin
 	var seat_y: float = SADDLE_HEIGHT + RIDER_HIP_LIFT - hip_local.y
 	folk.position = Vector3(-hip_local.x, seat_y, -0.15 - hip_local.z)
-	_tint_folk(folk, tint, 0.34)
-	var accent_mat: StandardMaterial3D = _plain(tint, 0.9)
 	var accents: Array = []
-	accents.append(_box(Vector3(0.30, 0.13, 0.045), hip_local + Vector3(0.0, 0.42, 0.13), accent_mat, folk))   # bandana
+	if not Ep2HammerLoadout.wear_coat(folk, coat):
+		_tint_folk(folk, tint, 0.34)
+		accents.append(_box(Vector3(0.30, 0.13, 0.045), hip_local + Vector3(0.0, 0.42, 0.13), _plain(tint, 0.9), folk))   # bandana
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
