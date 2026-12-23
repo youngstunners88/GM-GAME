@@ -1,0 +1,30 @@
+{
+ "goal": "Dude points loosely at the places he talks about",
+ "shipped": "b444cbac",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "face": "c._stable_yard.dude_position()+Vector3(1.0,1.2,-0.8)"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "c._stable_yard._dude_gesture._kind!=''",
+   "max": 30
+  },
+  {
+   "expect": "he makes a gesture as he talks",
+   "is": "c._stable_yard._dude_gesture._kind!=''"
+  },
+  {
+   "film": "dude",
+   "frames": 6,
+   "every": 8
+  }
+ ]
+}
