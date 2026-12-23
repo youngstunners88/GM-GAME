@@ -17,6 +17,8 @@ var _hand: int = -1
 var _scale: float = 1.5
 var motion: Ep2MotionLayer = null
 var hip: Ep2BullHipFire = null
+## The saloon bar (rifle down, glass, rifle up), once the chamber has asked for it with at_bar().
+var bar: Ep2BullBar = null
 ## The fist's world position on the FINAL drawn pose (after every modifier), refreshed on skeleton_updated. Godot 4.3 restores modified bone
 ## poses after the pass, so anything measuring contact outside it (the lever's gate, proofs) must read this, not the bones.
 var final_grip: Vector3 = Vector3.INF
@@ -46,6 +48,17 @@ static func dress(b: Ep2Actor, with_rifle: bool = true) -> Ep2BullHero:
 	b.add_child(h)
 	h._setup(with_rifle)
 	return h
+
+
+func at_bar() -> Ep2BullBar:
+	if bar == null:
+		bar = Ep2BullBar.install(self)
+	return bar
+
+
+## True while the rifle lies on the bar or is on its way there or back: Ep2BullBar owns it then.
+func rifle_at_bar() -> bool:
+	return bar != null and bar.rifle_state != Ep2BullBar.BarRifle.HELD
 
 
 const PAINTED_GLB := true
@@ -157,7 +170,12 @@ func _step(dt: float) -> void:
 		if seated and hip != null and hip.boot_valid and hip.bars >= 0.999 and not RIFLE_IN_MESH and bull.is_visible_in_tree():
 			rifle.visible = true
 		_want_rifle = want
-	var aiming: bool = bull.motion_time < aim_until and not seated
+		var was_at_bar: bool = rifle_at_bar()
+		if bar != null:
+			bar.tick(dt)
+		if was_at_bar or rifle_at_bar():
+			rifle.visible = bull.is_visible_in_tree()
+	var aiming: bool = bull.motion_time < aim_until and not seated and not rifle_at_bar()
 	motion.aim_weight = move_toward(motion.aim_weight, 1.0 if aiming else 0.0, dt * 4.0)
 	motion.recoil = exp(-maxf(0.0, bull.motion_time - shot_time) * 14.0) if bull.motion_time - shot_time < 0.5 else 0.0
 	if hip:
@@ -166,7 +184,8 @@ func _step(dt: float) -> void:
 		hip.has_target = aiming
 		hip.aim_target = aim_target
 		hip.rifle_scale = _scale
-		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
+		if not rifle_at_bar():
+			hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
 		_tick_ride_shot(dt)
 
 

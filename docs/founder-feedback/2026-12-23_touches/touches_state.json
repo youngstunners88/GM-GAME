@@ -35,23 +35,23 @@
   },
   "N4": {
    "title": "The whiskey glass tips toward the drinker",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Seen in the engine 2026-12-23: the glass turned to camera-space up.z -0.87, open end away from the eye, no hand on it, and the gulp played at the start of the lift.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_bar_drink_test.tscn",
+   "board": "docs/captures/touches-1223/n4_n5_bar_before_after.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "The glass turns about its rim at his lips, base lifting away, in his own glove opened to the glass's radius; the drink sinks; the gulp plays at his lips."
   },
   "N5": {
    "title": "Inferno lays his rifle on the bar (with its sound) and drinks",
-   "state": "OPEN",
-   "cause": "",
+   "state": "GATED",
+   "cause": "Seen in the engine 2026-12-23: both hands stayed on the rifle and the glass hung in the air by his hip. The lead named the rifle hold only; Ep2BullRestArm also pins both arms to rest, so the Stand_and_Drink clip never moved his arms at all.",
    "commits": [],
-   "gate": "",
-   "board": "",
+   "gate": "tests/ep2_bar_drink_test.tscn",
+   "board": "docs/captures/touches-1223/n4_n5_bar_before_after.jpg",
    "deploy_run": "",
-   "notes": "Lead in TOUCHES.md, read from code; confirm it in the engine."
+   "notes": "New Ep2BullBar: rifle flat on the bar with rifle_on_bar.ogg at contact, glass in his LEFT hand (Lil Blunt's side; the rifle lies to his right), rim at his mouth, glass back on the bar, rifle up during his last line. Sound synthesized (tools/ep2_audio/synth_bar_props.py), levels measured, not heard."
   },
   "N6": {
    "title": "More variety in Mike Dean's gestures",

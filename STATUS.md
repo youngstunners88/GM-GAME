@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Touches N4 and N5: the whiskey at the bar** (pushed / deploying; not founder-verified, hard-refresh). Picture (old build on top): `docs/captures/touches-1223/n4_n5_bar_before_after.jpg`.
+  - **Lil Blunt:** the glass now comes up to his lips and tips toward him, in his own gloved hand, and the whiskey goes down. Before, it floated and poured away from him.
+  - **Inferno:** he bends over the bar, lays his rifle flat on it with a heavy wooden clunk, takes his glass, drinks with it at his mouth, puts it back, and picks the rifle up before he leaves. They drink at the same moment.
+  - **Known:** the two set-down sounds were made by script and checked for level, not by ear. When his left arm lifts, a plain brown patch shows on the inside of Inferno's sleeve; that is in his model and was there before.
+  - **Gate:** `EP2_BAR_DRINK: 15 checks, 0 FAIL`; 13 of them fail on the old build.
 - 2026-12-23 (newest): **Touches N1: you can look around while Rich talks** (pushed / deploying; not founder-verified, hard-refresh). The game turned your view to the speaker and kept pulling it back. Now it is one glance, and your mouse or finger takes the view back at once, for every speaking scene where you are free to move. Picture (old above, new below): `docs/captures/touches-1223/n1_look_before_after.jpg`. Gate `EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL`; 11 of them fail on the old build.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.

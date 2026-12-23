@@ -126,3 +126,35 @@ static func grow_straight(hand: Node3D, left: bool, length: float, arm_name: Str
 		"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": length})
 	hand.add_child(arm)
 	return arm
+
+
+## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
+## direction from the axis and moves out just enough to clear it, fading to nothing at `reach`. Skin, colour and texture stay his own.
+static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) -> void:
+	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
+	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
+	for n in hand.find_children("*", "MeshInstance3D", true, false) + ([hand] if hand is MeshInstance3D else []):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null or mi.name == "ForearmSkin":
+			continue
+		var to_hand := Transform3D()
+		var up: Node = mi
+		while up != hand:
+			to_hand = (up as Node3D).transform * to_hand
+			up = up.get_parent()
+		var back: Transform3D = to_hand.affine_inverse()
+		var out := ArrayMesh.new()
+		for i in mi.mesh.get_surface_count():
+			var a: Array = mi.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for k in v.size():
+				var p: Vector3 = to_hand * v[k] - fist
+				var along: Vector3 = axis * p.dot(axis)
+				var off: Vector3 = p - along
+				var d: float = off.length()
+				if d < reach and d > 1e-5:
+					v[k] = back * (fist + along + off / d * (r + d * (reach - r) / reach))
+			a[Mesh.ARRAY_VERTEX] = v
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			out.surface_set_material(i, mi.mesh.surface_get_material(i))
+		mi.mesh = out

@@ -38,9 +38,12 @@ func _office(p: Vector3) -> Vector3:
 
 
 func _run(seconds: float) -> void:
+	RenderingServer.render_loop_enabled = false
 	for i in roundi(seconds * 60.0):
 		c.step(1.0 / 60.0)
 		_t += 1.0 / 60.0
+		if i % 6 == 5:
+			await get_tree().process_frame
 
 
 ## A free camera (building-local by `f`), or the player's own eye when `f` is not given.
@@ -52,6 +55,7 @@ func _cap(shot: String, f: Callable = Callable(), at: Vector3 = Vector3.ZERO, lo
 		cam.make_current()
 	else:
 		c.get_camera().make_current()
+	RenderingServer.render_loop_enabled = true
 	for i in 2:
 		await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_args.out, shot])
@@ -67,16 +71,20 @@ func _mode_drink() -> void:
 	c._opp.position = Ep2GoldTown.DROP_POINT
 	c.get_bull().position = _saloon(Vector3(0.6, 0.0, -5.0))
 	c._player_pos = _saloon(GoldTownChamber.BAR_SPOT)
+	c._pour_two()
+	await _run(11.0)
+	c._glass2.visible = false
 	c._advance_to(GoldTownChamber.Beat.DRINKS)
-	c._bull_path.clear()
+	c._bull_route([_saloon(Vector3(1.3, 0.0, -7.8))], 1.4)
 	c._bull.position = _saloon(Vector3(0.9, 0.0, -7.0))
 	print("bull ", c._bull.visible, " ", c._bull_task, " ", c._bull.position)
 	while c._bull_task != "at_bar" and _t < 20.0:
-		_run(0.1)
+		await _run(0.1)
 	_t = 0.0
+	print("bull ", c._bull.visible, " ", c._bull_task, " ", c._bull.position, " walls ", c._bull.is_walking(), " t ", _t, " ", c.get_beat_name())
 	var step: float = float(_args.every)
 	while c.get_beat_name() == "DRINKS" and _t < float(_args.to):
-		_run(step)
+		await _run(step)
 		await get_tree().process_frame
 		if _t < float(_args.from):
 			continue
@@ -84,9 +92,11 @@ func _mode_drink() -> void:
 		if _args.eye == "player":
 			await _cap("eye_" + n)
 		elif _args.eye == "side":
-			await _cap("side_" + n, _saloon, Vector3(-1.6, 2.2, -9.2), Vector3(1.3, 1.8, -8.4), 50.0)
+			await _cap("side_" + n, _saloon, Vector3(-1.3, 2.1, -9.6), Vector3(1.1, 1.75, -8.3), 52.0)
+		elif _args.eye == "face":
+			await _cap("face_" + n, _saloon, Vector3(0.1, 2.3, -9.7), Vector3(1.15, 2.2, -8.25), 42.0)
 		elif _args.eye == "front":
-			await _cap("front_" + n, _saloon, Vector3(1.2, 2.3, -11.2), Vector3(1.2, 1.7, -8.2), 50.0)
+			await _cap("front_" + n, _saloon, Vector3(1.6, 2.4, -11.0), Vector3(1.3, 1.7, -8.2), 52.0)
 
 
 ## Rich's welcome: the player turns away while he speaks.
@@ -94,11 +104,11 @@ func _mode_look() -> void:
 	c.skip_armory_intro()
 	c._player_pos = Ep2GoldTown.local_to_world("Bldg_Armory", GoldTownChamber.ARMORY_SPOT)
 	c._advance_to(GoldTownChamber.Beat.ARMORY)
-	_run(1.6)
+	await _run(1.6)
 	await _cap("1_at_rich")
 	for i in 30:
 		c.look(Vector2(12.0, 0.0))
-		_run(1.0 / 60.0)
+		await _run(1.0 / 60.0)
 	await _cap("2_turned_away")
-	_run(1.5)
+	await _run(1.5)
 	await _cap("3_later")

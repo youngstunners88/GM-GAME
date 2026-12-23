@@ -76,8 +76,15 @@ const LICENSE_TIERS: Array = [
 ]
 ## The drink itself: Inferno's Stand_and_Drink (the hideout's clip) and Lil Blunt's glass up to the camera, then down.
 const FP_DRINK_S := 2.4
-const FP_GLASS_DOWN := Vector3(0.13, -0.30, -0.42)          # camera space: the glass held low at the bar
-const FP_GLASS_LIP := Vector3(0.03, -0.12, -0.24)          # ...at his lips, tipped
+const FP_GLASS_DOWN := Vector3(0.16, -0.34, -0.46)          # camera space: the middle of the glass's rim, held low at the bar
+const FP_GLASS_LIP := Vector3(0.02, -0.150, -0.290)        # ...at his lips, the lower edge of the view
+const FP_GLASS_TILT := deg_to_rad(56.0)                    # the most it tips toward him while he swallows (the base lifts away)
+const FP_GLASS_H := 0.10
+const FP_SWALLOW_AT := 0.34                                # of FP_DRINK_S: the rim is at his lips
+const FP_GLOVE_SIZE := 0.40
+const BULL_AT_BAR := Vector3(1.3, 0.0, -7.8)               # Inferno's place at the bar, Lil Blunt on his left (saloon-local)
+const BULL_RIFLE_ON_BAR := Vector3(1.75, BAR_TOP_Y, -8.55)
+const BULL_GLASS_AT := Vector3(0.62, BAR_TOP_Y, -8.62)
 const LOOT_R := 2.4                                         # how close to the body [E] takes the gun and the map
 ## The stranger's Borchardt: in its holster on his gun-hand hip until the bell (his own frame, metres; the gun side is -x, as in
 ## COWBOY_HAND_DRAW), barrel down.
@@ -288,7 +295,10 @@ var _loot_prompt: bool = false
 var _jail_sent: bool = false                          # the Sheriff has sent him on to Rich & Utah after the jail
 var _fp_glass: Node3D = null                          # Lil Blunt's own glass, on the camera while he drinks
 var _fp_drink_t: float = -1.0                         # >= 0 while that glass is up
-var _bull_sip_t: float = -1.0                         # >= 0 while Inferno drinks
+signal bar_sound_played(id: String, at: Vector3)
+var _bull_laid: bool = false                          # Inferno has laid his rifle on the bar this visit
+var _bull_drank: bool = false
+var _fp_gulped: bool = false
 var _drinks_done: int = 0                             # drinks taken at the bar (test evidence)
 var _license_talk: bool = false                       # the second visit's license / bond close has been heard (no paper changes hands)
 var _minister2_said: bool = false
@@ -1447,6 +1457,8 @@ func _on_setup() -> void:
 	_advance_to(Beat.STABLES if handoff.has("playtest") else Beat.STREET)
 
 func _on_beat_entered(b: int) -> void:
+	if b != Beat.DRINKS and not _bull_has_rifle():
+		_bull_bar().reset()
 	match b:
 		Beat.STREET:
 			if _hud:
@@ -1601,9 +1613,11 @@ func _on_beat_entered(b: int) -> void:
 			if _hud:
 				_hud.objective = "Inferno's buying. Into the saloon, up to the bar."
 			_drinks_said = false
+			_bull_laid = false
+			_bull_drank = false
 			_bull_task = "to_bar"
 			_bull_route([Ep2GoldTown.door_world("Bldg_Saloon", 2.4), Ep2GoldTown.door_world("Bldg_Saloon", -1.0),
-				Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT + Vector3(1.4, 0.0, -0.1))], 1.4)
+				Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)], 1.4)
 		Beat.MINISTER2:
 			_minister2_said = false
 			if _hud:
@@ -1712,7 +1726,7 @@ func _caption_line(who: String, text: String) -> void:
 		"MIKE DEAN":
 			if _minister != null and _minister_task != "kneeling": _minister.face_point(_player_pos)
 		"INFERNO":
-			if _bull != null and _bull_task not in ["riding", "leaving"]: _bull.face_point(_player_pos)
+			if _bull != null and _bull_task not in ["riding", "leaving", "at_bar"]: _bull.face_point(_player_pos)
 		"BARTENDER":
 			if _bartender != null: _bartender.face_point(_player_pos)
 		"BAM":
@@ -2115,7 +2129,7 @@ func _tick_bull_route() -> void:
 			_bull.face_point(_minister.position if _minister != null else _opp.position)
 		"to_bar":
 			_bull_task = "at_bar"
-			_bull.face_point(_player_pos)
+			_bull.face_point(_bull_bar_front())
 		"leaving":
 			_set_duck(0.0)
 			_ensure_quad_parked()
@@ -2326,7 +2340,7 @@ func _pour_two() -> void:
 	if _glass2 == null:
 		_glass2 = _prop(WHISKEY_MODEL, 0.11)
 		_whiskey_look(_glass2)
-	_serve(_glass2, bar_top + (Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(1.1, 0.0, 0.0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO)))
+	_serve(_glass2, Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_GLASS_AT))
 
 func _after_story() -> void:
 	if armory.river_gear:
@@ -2373,57 +2387,161 @@ func _minister_goes_home() -> void:
 		Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.6, 0.0, -2.0)), Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -3.4)),
 		Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -5.4)), desk], MINISTER_WALK)
 
+func _bull_bar_front() -> Vector3:
+	return Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR + Vector3(0.0, 0.0, -3.0))
+
+## Inferno's bar scene (Ep2BullBar), or null when he has no rig or no rifle.
+func _bull_bar() -> Ep2BullBar:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero == null:
+		return null
+	if hero.bar == null and hero.at_bar() != null:
+		hero.bar.rifle_set_down.connect(func() -> void: _bar_sound("rifle_on_bar", hero.rifle.global_position))
+		hero.bar.glass_set_down.connect(func() -> void: _bar_sound("glass_on_bar", _glass2.global_position))
+		hero.bar.swallowed.connect(func() -> void: _whiskey_level(_glass2, 0.25))
+	return hero.bar
+
+func _bull_has_rifle() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar == null or bar.rifle_state == Ep2BullBar.BarRifle.HELD
+
+## The rifle goes down as soon as he stands square to the bar; his hand goes to the glass once the barman has let it go.
+func _tick_bull_at_bar() -> void:
+	var bar: Ep2BullBar = _bull_bar() if _bull_task == "at_bar" else null
+	if bar == null:
+		return
+	bar.look_at_point = _player_pos
+	var front: Vector3 = (_bull_bar_front() - Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)).normalized()
+	if not _bull_laid and _bull.is_facing(_bull_bar_front(), 0.06):
+		_bull_laid = bar.lay(bar.rest_on(Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_RIFLE_ON_BAR), front))
+	if _drinks_said and not _bull_drank and _glass2 != null and _glass2.visible and (_barman == null or not _barman.is_serving()):
+		_bull_drank = bar.take_glass(_glass2, _aabb_of(_glass2).size.y)
+		if _bull_drank and _drinks_done > 0:
+			bar.sip()
+
+## Inferno has his glass raised (or there is nothing to wait for): they drink together.
+func _bull_glass_up() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar == null or not _bull_laid or bar.glass_state == Ep2BullBar.Glass.TOAST
+
+func _bull_lifts_rifle() -> void:
+	var bar: Ep2BullBar = _bull_bar()
+	if bar != null:
+		bar.lift()
+
 func _drink_together() -> void:
 	_drinks_done += 1
-	_fp_drink_t = 0.0
-	_town_sfx("whiskey_gulp")
-	if _glass != null:
-		_glass.visible = false                         # it is in his hand now
-	if _fp_glass == null and _camera != null:
-		_fp_glass = _prop(WHISKEY_MODEL, 0.085)
-		_whiskey_look(_fp_glass)
-		_fp_glass.reparent(_camera, false)
-		_fp_glass.name = "LilBluntGlass"
-	if _fp_glass != null:
-		_fp_glass.visible = true
-		_fp_glass.position = FP_GLASS_DOWN
-		_fp_glass.rotation = Vector3.ZERO
-	if _bull != null and _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
-		var hand: Node3D = _bull.holder("RightHand")
-		if hand != null and _glass2 != null:
-			_glass2.reparent(hand, false)
-			_glass2.position = Ep2BullHero.RIGHT_PALM_M * (_bull.height_m / 2.4) + Vector3(0.0, -0.05, 0.0)
-			_glass2.rotation = Vector3.ZERO
-		_bull.play(SmeltingFacilityChamber.BULL_SIP, 1.0, 0.25)
-		_bull_sip_t = 0.0
+	if _in_room("Bldg_Saloon", -5.5):
+		_fp_drink_t = 0.0
+		_fp_gulped = false
+		if _glass != null:
+			_glass.visible = false                         # it is in his hand now
+		_build_fp_glass()
+	var bar: Ep2BullBar = _bull_bar()
+	if bar != null:
+		bar.sip()
+		if _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
+			_bull.play(SmeltingFacilityChamber.BULL_SIP, 1.0, 0.25)
 
-## Lil Blunt's glass: up to his lips, tipped, and back down to the bar (FP_DRINK_S); Inferno's sip runs its clip, then his glass goes
-## back on the bar beside the first.
+## Lil Blunt's own gloved hand round his glass, on the camera. The node's origin is the middle of the rim, so it tips about his lips.
+func _build_fp_glass() -> void:
+	if _camera == null:
+		return
+	if _fp_glass == null:
+		_fp_glass = Node3D.new()
+		_fp_glass.name = "LilBluntGlass"
+		_camera.add_child(_fp_glass)
+		var tumbler: Node3D = _prop(WHISKEY_MODEL, FP_GLASS_H)
+		_whiskey_look(tumbler)
+		tumbler.name = "Tumbler"
+		tumbler.reparent(_fp_glass, false)
+		tumbler.transform = Transform3D(Basis(), Vector3(0.0, -FP_GLASS_H, 0.0))
+		tumbler.visible = true
+		var drink: MeshInstance3D = tumbler.find_child("Whiskey", true, false) as MeshInstance3D
+		if drink != null:
+			# this close to the eye the sun bleaches it: its own amber, unlit
+			var amber: StandardMaterial3D = (drink.material_override as StandardMaterial3D).duplicate()
+			amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			amber.albedo_color = Color(0.48, 0.18, 0.025, 0.95)
+			drink.material_override = amber
+			for n in tumbler.find_children("*", "MeshInstance3D", true, false):
+				if n != drink:
+					var clear: StandardMaterial3D = ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate()
+					clear.albedo_color.a = 0.13
+					clear.metallic_specular = 0.35
+					clear.roughness = 0.25
+					clear.rim = 0.2
+					(n as MeshInstance3D).material_override = clear
+		if Ep2Extras.has(Ep2Extras.GUN_HAND):
+			var glove: Node3D = Ep2LilBluntArms.glove(false)
+			glove.scale = Vector3.ONE * FP_GLOVE_SIZE
+			var wide: Vector3 = _aabb_of(tumbler).size
+			Ep2LilBluntArms.open_round(glove, false, (maxf(wide.x, wide.z) * 0.5 + 0.001) / FP_GLOVE_SIZE)
+			_fp_glass.add_child(glove)
+			Ep2ArmoryGunView._regrip(glove, Vector3(0.0, -FP_GLASS_H * 0.95, 0.0), Vector3(0.62, -0.52, 0.58), Vector3.UP)
+			Ep2LilBluntArms.grow_arm(glove, false, Vector3(0.35, -0.75, 0.55), 0.6)
+	_whiskey_level(_fp_glass.get_node("Tumbler") as Node3D, 1.0)
+	_fp_glass.visible = true
+	_fp_glass.position = FP_GLASS_DOWN
+	_fp_glass.rotation = Vector3.ZERO
+
+## How full a whiskey glass is (1 = as poured): the drink sinks toward the bottom of the glass.
+func _whiskey_level(holder: Node3D, k: float) -> void:
+	var drink: MeshInstance3D = holder.find_child("Whiskey", true, false) as MeshInstance3D if holder != null else null
+	if drink == null:
+		return
+	if not drink.has_meta("full_y"):
+		drink.set_meta("full_y", drink.position.y)
+	var tall: float = (drink.mesh as CylinderMesh).height
+	drink.scale.y = maxf(k, 0.05)
+	drink.position.y = float(drink.get_meta("full_y")) - tall * 0.5 * (1.0 - drink.scale.y)
+
+## Lil Blunt's glass: up to his lips nearly level, the base tips up and away while he swallows, level again, and back down to the bar.
 func _tick_drink(delta: float) -> void:
 	if _fp_drink_t >= 0.0 and _fp_glass != null:
 		_fp_drink_t += delta
 		var k: float = clampf(_fp_drink_t / FP_DRINK_S, 0.0, 1.0)
-		var lift: float = smoothstep(0.0, 0.3, k) * (1.0 - smoothstep(0.72, 1.0, k))
+		var lift: float = smoothstep(0.0, FP_SWALLOW_AT, k) * (1.0 - smoothstep(0.76, 1.0, k))
+		var swallow: float = smoothstep(FP_SWALLOW_AT, 0.56, k) * (1.0 - smoothstep(0.66, 0.8, k))
 		_fp_glass.position = FP_GLASS_DOWN.lerp(FP_GLASS_LIP, lift)
-		_fp_glass.rotation = Vector3(-1.05 * lift, 0.0, 0.0)
+		_fp_glass.rotation = Vector3(lerpf(0.12 * lift, FP_GLASS_TILT, swallow), 0.0, 0.0)
+		_whiskey_level(_fp_glass.get_node("Tumbler") as Node3D, 1.0 - 0.75 * smoothstep(0.42, 0.68, k))
+		if not _fp_gulped and k >= FP_SWALLOW_AT:
+			_fp_gulped = true
+			_town_sfx("whiskey_gulp")
 		if k >= 1.0:
 			_fp_drink_t = -1.0
 			_fp_glass.visible = false
 			if _glass != null:
 				_glass.visible = true
-	if _bull_sip_t >= 0.0 and _bull != null:
-		_bull_sip_t += delta
-		var length: float = 3.0
-		if _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
-			length = _bull.anim.get_animation(SmeltingFacilityChamber.BULL_SIP).length
-		if _bull_sip_t >= minf(length, 4.5):
-			_bull_sip_t = -1.0
-			_bull.play(BULL_IDLE, 1.0, 0.3)
-			_pour_two()                                # both glasses back on the bar (_pour_two puts the second one beside the first)
+				_whiskey_level(_glass, 0.25)
+			_bar_sound("glass_on_bar", _glass.global_position if _glass != null else _player_pos)
+	if _bull != null and _bull.current_clip() == SmeltingFacilityChamber.BULL_SIP and not _bull_drinking() and _bull_drank:
+		_bull.play(BULL_IDLE, 1.0, 0.3)
+
+func _bull_drinking() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar != null and bar.glass_state != Ep2BullBar.Glass.NONE
+
+## A set-down on the bar, heard from where it happened.
+func _bar_sound(id: String, at: Vector3) -> void:
+	bar_sound_played.emit(id, at)
+	var path: String = Ep2TownSoundscape.ROOT + id + ".ogg"
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.bus = "SFX"
+	p.stream = load(path)
+	p.unit_size = 6.0
+	p.max_distance = 40.0
+	_visuals.add_child(p)
+	p.global_position = at
+	p.play()
+	p.finished.connect(p.queue_free)
 
 ## True while either of them has the glass up (the rifle stays low then).
 func is_drinking() -> bool:
-	return _fp_drink_t >= 0.0 or _bull_sip_t >= 0.0
+	return _fp_drink_t >= 0.0 or _bull_drinking()
 
 ## A recorded town effect (Ep2TownSoundscape.ROOT, generated by scripts/generate-town-audio.mjs --sfx): the stamp, the Colt picked
 ## up off the street, the gulp of whiskey - all at Lil Blunt, so not spatial. Silent when the streamed pack lacks the file.
@@ -2787,17 +2905,20 @@ func _tick(delta: float) -> void:
 				_advance_to(Beat.DRINKS)
 		Beat.DRINKS:
 			_tick_drink(delta)
+			_tick_bull_at_bar()
 			if not _drinks_said and _bull_task == "at_bar" and not _show_active and _in_room("Bldg_Saloon", -5.5):
 				_drinks_said = true
 				_minister_goes_home()                 # while they drink, Mike Dean gets up and goes back behind his counter
 				_pour_two()
-				_bull.face_point(_player_pos)
 				look_toward(_bull.head_world(), 2.0)
 				# the toast, then they really drink (step 7), then Inferno points him back to Mike Dean (no paper) and Flux's kettle (step 8)
-				_start_show(_caption_steps(DRINK_LINES) + [{"do": "call", "fn": _drink_together}, {"do": "wait", "t": FP_DRINK_S + 0.2}]
-					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES) + [
+				_start_show(_caption_steps(DRINK_LINES)
+					+ [{"do": "until", "pred": _bull_glass_up, "timeout": 6.0}, {"do": "call", "fn": _drink_together}, {"do": "wait", "t": FP_DRINK_S + 0.2},
+					{"do": "until", "pred": func() -> bool: return not is_drinking(), "timeout": 5.0}]
+					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES.slice(0, 1))
+					+ [{"do": "call", "fn": _bull_lifts_rifle}] + _caption_steps(FLUX_LINES.slice(1)) + [
 					{"do": "call", "fn": release_look}], false)
-			elif _drinks_said and not _show_active and not is_drinking():
+			elif _drinks_said and not _show_active and not is_drinking() and _bull_has_rifle():
 				# Inferno heads off to his cousin's; the story's next thread is the second visit to Mike Dean. He rode in, so he rides out:
 				# back to his quad outside Rich's and away up the road he came in on
 				_bull_task = "leaving"
