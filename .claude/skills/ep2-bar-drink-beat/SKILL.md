@@ -5,6 +5,11 @@ description: The whiskey at the GoldMine saloon bar - the glass tips TOWARD the 
 
 # The drink at the bar
 
+**Built 2026-12-23:** `src/episode2/actors/ep2_bull_bar.gd` (states, rifle, glass, bend, head), `gold_town.gd` `_tick_bull_at_bar` / `_build_fp_glass`,
+gate `tests/ep2_bar_drink_test.tscn`, pictures `tools/ep2_shots/touches_shot.tscn -- mode=drink eye=player|side|face|front`. Two facts the notes below missed:
+`Ep2BullRestArm` pins both his arms to rest, so no clip can move them (solve the hands instead); he drinks LEFT-handed, because Lil Blunt stands on his left
+and the rifle needs the bar to his right. His hand is open, not a fist: the glass sits between thumb and fingertips (`GLASS_IN_HAND`).
+
 Code: `gold_town.gd` `_drink_together`, `_tick_drink`, `_pour_two`, `Beat.DRINKS`; `ep2_bull_hero.gd`; `ep2_bull_hip_fire.gd`.
 
 ## 1. Lil Blunt's glass (first person)

@@ -38,6 +38,7 @@ static func build(root: Node3D) -> void:
 	drawn = false
 	if not ResourceLoader.exists(KIT):
 		return
+	await Ep2Slice.warm(KIT)
 	var kit: Node3D = (load(KIT) as PackedScene).instantiate() as Node3D
 	var bridge := Node3D.new()
 	bridge.name = "InfernoBridge"
@@ -52,6 +53,7 @@ static func build(root: Node3D) -> void:
 		var n: int = maxi(1, int(ceil(run / BAY - 0.05)))
 		var pitch: float = -atan2(yb - ya, zb - za)
 		for i in n:
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var z0: float = lerpf(za, zb, float(i) / float(n))
 			_put(bridge, kit, "Bridge_Deck", Transform3D(Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(1.0, 1.0, run / (float(n) * BAY))),
 				Vector3(X, lerpf(ya, yb, float(i) / float(n)), z0)))

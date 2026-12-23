@@ -21,6 +21,8 @@ Add a row to `CUES`, a marker if the place is new, re-run both. For a new speake
 
 ## Variety (founder 2026-12-23: "more variety in Mike Dean's gestures")
 Across both office visits Mike Dean uses only `present`, `explain` and one `point`. `town_cert1_0`, `town_cert1_4` and `town_minister2_10` have no cue.
+- **Built 2026-12-23:** `heart`, `weigh`, `refuse`, `steeple`, `tally` (counts on his own palm; the counter is out of his arm's reach, so no `tap_book`), `lean_in`.
+  Pictures of every gesture: `touches_shot.tscn -- mode=gestures visit=1|2`.
 - Add kinds that fit a preacher selling licenses and that a hand without fingers can show: `heart` (palm on his chest), `tap_book` (taps the open book on the counter),
   `weigh` (two palms up, one rises as the other drops: "useful ... weight"), `refuse` (a slow flat palm: "not enough for a license"), `steeple` (hands together, low),
   `lean_in` (weight on the counter, chest forward). Real motion comes from arms, chest and head together, not a new arm angle.

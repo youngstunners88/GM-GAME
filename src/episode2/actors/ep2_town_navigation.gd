@@ -36,6 +36,7 @@ func configure(info: Dictionary) -> void:
 	# The Gatling shoots west of the armory; ambient civilians never enter its firing yard.
 	blocked_rects.append(Rect2(-50, 1455, 22, 20))
 	for y in SIZE.y:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		for x in SIZE.x:
 			var cell := Vector2i(x, y)
 			var p: Vector2 = ORIGIN + Vector2(cell) * SPACING
@@ -44,6 +45,7 @@ func configure(info: Dictionary) -> void:
 				graph.add_point(id, p)
 				cells[cell] = id
 	for cell in cells:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		for offset in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(-1, 1)]:
 			var other: Vector2i = cell + offset
 			if cells.has(other):
@@ -62,6 +64,7 @@ func configure(info: Dictionary) -> void:
 		reachable[id] = true
 		for neighbour in graph.get_point_connections(id):
 			if not reachable.has(neighbour): pending.append(neighbour)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	for id in graph.get_point_ids():
 		if not reachable.has(id): graph.remove_point(id)
 	for cell in cells.keys():

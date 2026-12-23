@@ -226,7 +226,7 @@ func _build_house() -> void:
 		_house.phase_changed.connect(_on_house_phase)
 		_house.say = func(text: String, secs: float) -> void: _caption(text, secs)
 		_house.door_asked.connect(_on_door_asked)
-	_house.build_next()
+	await _house.build_sliced()
 
 
 func to_house(p: Vector3) -> Vector3:
@@ -893,7 +893,7 @@ func _tree_push(s: float, d: float) -> Vector2:
 func _build_wagon() -> void:
 	_cart = Ep2RoadCart.new()
 	_visuals.add_child(_cart)
-	_cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+	await _cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
 	_cart.name = "ClaimWagon"
 	_wagon = _cart
 	_cart.set_parked(true)
