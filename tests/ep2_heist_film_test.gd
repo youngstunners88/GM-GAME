@@ -86,7 +86,10 @@ func _flow() -> void:
 		if f.has_meta("cowering"):
 			cowering += 1
 	check("the hall's people are still frightened: down and covering", people > 0 and cowering >= people * 0.9, "%d/%d" % [cowering, people])
+	road.draw_world(false)
+	check("the world behind the full-screen film is not drawn", get_viewport().disable_3d)
 	road._on_heist_film_done()
+	check("...and is drawn again the moment it ends", not get_viewport().disable_3d)
 	check("when the film ends he stands in front of the block with control back", road.has_player_control()
 		and road.to_house(road._player_pos).distance_to(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1)) < 0.05)
 	var getaway: Ep2HeistGetaway = after.getaway
