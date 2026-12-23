@@ -16,7 +16,7 @@ HELD:   claude/ecstatic-lovelace-d0bsis (conflicts in .claude/ROUTING.md). Its b
 HELD:   claude/wizardly-archimedes-q6cjoz (conflicts in .claude/ROUTING.md). Its builder fixes it, then runs ship-train.py ready
 landed: 6152d115 claude/relay-and-guidelines, claude/vibrant-bohr-y0ha0t (deploy not proven yet)
 account: acct-9e9d83 working
-account: acct-dc90a8 working; cannot be woken yet (ship.py setup)
+account: acct-dc90a8 working
 build:  claude/auction-road-corrections (acct-dc90a8, 2026-12-23 14:56 UTC): Task: three founder corrections on the auction road (Google Doc 1htRLcJSNnL_VqNkURLMy7dg6TwRZ4MkuOHipFdeqnyQ). (1) remove the two added ranges (RANGES/_ranges/a
 build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk
 build:  claude/dreamy-wozniak-s9ob1h (acct-9e9d83, 2026-12-23 15:27 UTC): Task: make every Episode 2 character who speaks move his or her mouth in time with the recorded line. Context: models are single AI meshes without mouths; plan 
