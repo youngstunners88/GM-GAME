@@ -455,13 +455,6 @@
     }
   },
   "jobs": {
-    "claude/freeze-continue-and-load": {
-      "brief": "Task: repair claude/freeze-continue-and-load so GitHub's check passes (run 51348954662 failed on manual-checkpoint-tests: the workflow expects 69 checks, the test now has more). Context: the feature code is finished; the owner's account hit its limit; the branch contains claude/vibrant-bohr-y0ha0t, which is on the train. origin/master is merged in. The gate step stops at its first failure, so every test this branch changed is compared with the count in .github/workflows/export-game.yml. Constraints: no new features, never lower or remove a check, no force-push. Done: every changed test passes with the number the workflow expects, pushed, draft PR open, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "92020d9e-fdf0-5f15-8584-6a718fac2465",
-      "state": "working",
-      "at": 1798037731.6083362
-    },
     "claude/auction-road-corrections": {
       "brief": "Task: three founder corrections on the auction road (Google Doc 1htRLcJSNnL_VqNkURLMy7dg6TwRZ4MkuOHipFdeqnyQ). (1) remove the two added ranges (RANGES/_ranges/auction_range.gdshader) and make the mountains that were already there (Mesas multimesh, lake ShoreAndMountain) read clearly; (2) find and fix the mic-feedback squeal before the ride to the auction; (3) greener, fuller, layered apple oaks with better trunks. Context: branch claude/auction-road-corrections from master c489fef0; Hammer's outlaw and the heist film are done in PR 189, do not redo; freeze fixes live in vibrant-bohr-y0ha0t and freeze-continue-and-load. Constraints: no new mountains, mesas clear of roads (ep2_mountain_off_road_test), new art in src/episode2/extras, no rewritten .import files, front page locked. Done: before/after pictures at rider eye height, related gates pass, STATUS.md updated, draft PR, ship.py ready.",
       "holder": "acct-dc90a8",
