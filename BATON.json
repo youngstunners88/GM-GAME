@@ -5,18 +5,28 @@
   "session": "github-robot",
   "seen": 1797990598.7864532,
   "lease_until": 1797995098.7864532,
-  "train": "claude/train-20261222-2212-d0488bb1",
+  "train": "claude/train-20261223-0150-ac4ef100",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-0150-ac4ef100",
+      "sha": "ac4ef100e312b68b56430658c927e9c7e16beb9f",
+      "aboard": [
+        [
+          "claude/happy-dirac-rgrn9n",
+          "997f3f3f3789acf70bd180137738509f31e43eaa"
+        ]
+      ]
+    },
     "landed": {
       "sha": "d14c9a0bda583446e5e7e6065e947e60ef04e5f3",
       "branches": [
         "claude/fervent-ride-qondw0",
         "claude/auction-road-live-1797974220",
         "claude/laughing-ramanujan-uq7j7t"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
