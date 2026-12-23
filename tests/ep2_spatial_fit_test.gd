@@ -1142,7 +1142,7 @@ func _duel_arms(town) -> void:
 	# his skin holds together in every clip (a left hand weighted half to the hips tore into a fan, 2026-11-30)
 	var worst_s: float = 0.0
 	var worst_at: String = ""
-	for clip in ["Idle", "Walk", "Hover", "Draw", "Recoil", "Fall"]:
+	for clip in ["Idle", "Strut", "Hover", "Draw", "Recoil", "Fall"]:
 		ap.stop()
 		ap.play(clip)
 		for i in 5:

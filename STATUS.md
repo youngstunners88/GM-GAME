@@ -25,6 +25,12 @@
   - **Unchanged:** his face, his two-finger pointing, and his mount and ride (every hand, boot and seat contact; joints within about 3 cm of before). Getting on now starts, and getting off now ends, from the upright stand.
   - **Gates:** `EP2_DUDE_STANCE: ALL PASS` (new, failed on the old clip; runs inside `ep2_stable_yard_test`), `EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL`, `EP2_NPC_GESTURE: 41 checks, 0 failed`.
 
+- 2026-12-23 (newest): **The man who wants Lil Blunt's Bitcoin is now a comedian** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/stranger-comedy/stranger_comedy.jpg`.
+  - **Walk:** he struts to the draw bow-legged, knees high, hips rolling, head bobbing like a chicken. His legs used to be one stiff piece, so he slid along; he now has real legs and his boots stay planted.
+  - **Neck stretch:** on his mark, before the first bell, he tips his head over to one ear, hauls his jaw round by hand until it cracks, then pokes his chin out. The camera draws in on him and the bell waits.
+  - **If he wins:** Lil Blunt goes down in the dust and watches him double up laughing, roar at the sky, then jig on both legs with the Bitcoin held high. 5.5 seconds the first time, about 4 after that, then the Sheriff restarts the draw as before. No Bitcoin is taken from the purse.
+  - **Known:** the laugh is built from recordings already in the game, not a new take in his own voice. His face does not move.
+  - **Gates:** new `EP2_STRANGER_COMEDY` in CI; gold town, spatial fit, town law, town audio, blood and solid bodies pass.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
