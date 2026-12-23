@@ -161,9 +161,14 @@
    "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
   },
   "hotel_receptionist": {
-   "voice_id": "EXAVITQu4vr4xnSDxMaL",
-   "name": "Sarah (ElevenLabs premade, mature and reassuring) - the Grand Hotel receptionist (the General Store keeper shares it)",
-   "source": "the town grandmother's library voice q1Hhtkt94vkD6q7p50hW is refused (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+   "voice_id": "q1Hhtkt94vkD6q7p50hW",
+   "name": "Alese Johnston Pro (old, American, female) - the Grand Hotel receptionist",
+   "source": "ElevenLabs professional voice on the owner's account; needs a paid-plan key",
+   "voice_settings": {
+    "stability": 0.4,
+    "similarity_boost": 0.8,
+    "style": 0.45
+   }
   },
   "auction_baron": {
    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
@@ -1622,8 +1627,9 @@
    "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1632,8 +1638,9 @@
    "text": "Room two, top of the stairs. Sleep well, dear.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1642,18 +1649,53 @@
    "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
    "id": "hotel_doorman",
    "speaker": "rancher",
-   "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+   "text": "Good day, friend, and welcome to the Grand Hotel! Mind the step.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_again",
+   "speaker": "rancher",
+   "text": "Welcome back, sir! Always a pleasure. Go right on in.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_bye",
+   "speaker": "rancher",
+   "text": "Thank you kindly for stopping by, friend. Safe travels!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_bye_again",
+   "speaker": "rancher",
+   "text": "Good day to you, sir! Come back and see us soon.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1732,8 +1774,9 @@
    "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {

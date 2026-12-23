@@ -1853,7 +1853,7 @@ const LINES: Dictionary = {
 	"hotel_clerk_greet": {
 		"speaker": "hotel_receptionist",
 		"text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
-		"seconds": 4.505,
+		"seconds": 4.605034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_greet.ogg"
@@ -1861,26 +1861,50 @@ const LINES: Dictionary = {
 	"hotel_clerk_paid": {
 		"speaker": "hotel_receptionist",
 		"text": "Room two, top of the stairs. Sleep well, dear.",
-		"seconds": 3.6865,
-		"start_seconds": 0.0185,
+		"seconds": 3.905034,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_paid.ogg"
 	},
 	"hotel_clerk_short": {
 		"speaker": "hotel_receptionist",
 		"text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
-		"seconds": 5.005,
+		"seconds": 5.005034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_short.ogg"
 	},
 	"hotel_doorman": {
 		"speaker": "rancher",
-		"text": "Evening, friend. The Grand Hotel's open. Mind the step.",
-		"seconds": 3.635625,
-		"start_seconds": 0.069375,
+		"text": "Good day, friend, and welcome to the Grand Hotel! Mind the step.",
+		"seconds": 4.504989,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_doorman.ogg"
+	},
+	"hotel_doorman_again": {
+		"speaker": "rancher",
+		"text": "Welcome back, sir! Always a pleasure. Go right on in.",
+		"seconds": 3.537415,
+		"start_seconds": 0.067619,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_doorman_again.ogg"
+	},
+	"hotel_doorman_bye": {
+		"speaker": "rancher",
+		"text": "Thank you kindly for stopping by, friend. Safe travels!",
+		"seconds": 3.265986,
+		"start_seconds": 0.039048,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_doorman_bye.ogg"
+	},
+	"hotel_doorman_bye_again": {
+		"speaker": "rancher",
+		"text": "Good day to you, sir! Come back and see us soon.",
+		"seconds": 2.968163,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/town_main/hotel_doorman_bye_again.ogg"
 	},
 	"hotel_scarlett_hello": {
 		"speaker": "scarlett",
@@ -1941,7 +1965,7 @@ const LINES: Dictionary = {
 	"hotel_clerk_secret": {
 		"speaker": "hotel_receptionist",
 		"text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
-		"seconds": 10.805,
+		"seconds": 11.305034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_secret.ogg"
