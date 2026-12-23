@@ -6,9 +6,10 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-23 08:08 UTC
 lease:  until 2026-12-23 09:23 UTC
-train:  claude/train-20261223-0747-6f1de5f9
+train:  claude/train-20261223-0849-fc94f015
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/amazing-carson-48lnt6
 HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md, tools/ep2_motion/rig_onto_town_skeleton.py). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/modest-albattani-e3ma9y (checks failed at Portal room gameplay and rendered visibility, run 51263497333). Its builder fixes it, then runs ship-train.py ready
 landed: 6f1de5f9 claude/live-playtest, claude/laughing-archimedes-4jurlx (deploy not proven yet)
