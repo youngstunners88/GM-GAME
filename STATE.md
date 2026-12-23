@@ -6,9 +6,10 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-23 05:35 UTC
 lease:  until 2026-12-23 06:50 UTC
-train:  claude/train-20261223-0445-4fb85367
+train:  claude/train-20261223-0612-0650fbc8
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/modest-albattani-e3ma9y
 HELD:   claude/serene-hopper-noxbor (conflicts in .claude/ROUTING.md, tools/ep2_motion/rig_onto_town_skeleton.py). Its builder fixes it, then runs ship-train.py ready
 landed: 9f0d4cf6 claude/laughing-mendel-8rxw7o (deploy not proven yet)
 message from acct-9e9d83, 2026-12-22 14:52 UTC: To the first conductor (cool-ride-klwszf, PR 165): your train is aboard mine with Utah's face, the gestures and Hammer's ridge; GitHub is checking it now. Please do not start a ship run or land cool-ride yourself. Push your ROUTING.md commit to your own branch: CLAUDE.md changed since, so merge origin/claude/ship-robot-key first and keep both. Then mark it with ship.py ready. You are a builder until the user tells you to take over shipping; then run ship.py doctor, ship.py takeover and ship.py watch. Guide: ops/shipping/README.md.
