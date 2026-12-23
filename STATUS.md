@@ -1,6 +1,15 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
+- 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
+  - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
+  - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.
+  - **Inferno's walks:** working out his way through town stopped the game for 0.3 s each time he set off; now about half that.
+  - **Lake ground:** the same land, built in small pieces.
+  - **Episode 1 bosses:** walking into an arena read the backdrop, song and voice on the spot (0.1-0.2 s). They are read with the level now. No long frames left in levels 1-3 or the study rooms. Hitbox changes the engine refused at boss entry, on a stomp and at a boss's death now go through.
+  - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
+  - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
+
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.
@@ -37,6 +46,22 @@
   - **Length:** about 5 seconds longer from the start of the scene to the ride (19.0 s in the filmed run, 14.2 s before).
   - **Known:** the net's cost was measured on a computer without graphics, not in a browser or on a phone.
   - **Gate:** `ep2_quad_hide_test`, now in CI.
+- 2026-12-23 (newest): **Touches N3: the bartender has real hands** (pushed / deploying; not founder-verified, hard-refresh). You were right that it was touched before: on 22 December his arms were thickened, but the hands stayed mittens.
+  - Each hand now has four fingers and a thumb that bend: flat on the bar when he leans, on the rag when he wipes, closed round the bottle when he pours.
+  - His arms no longer come apart at the wrist and cuff when he lifts them. That was a fault in his model that the mittens hid.
+  - Picture (your screenshot, the old build, the new build, then close-ups): `docs/captures/touches-1223/n3_barman_hands.jpg`.
+  - **Gate:** `EP2_BARMAN_HANDS: 10 checks, 0 FAIL`.
+- 2026-12-23 (newest): **Touches N7 and N6: Mike Dean has a chair, and more to say with his hands** (pushed / deploying; not founder-verified, hard-refresh).
+  - **Chair:** a wooden captain's chair on his platform, behind him, as in your sketch. He sits by default with his hands on his knees and his eyes on you, stands up as his first word starts, stays up for all his lines, and sits back down after the last one. He gets off the chair before he runs out after the draw. The platform looks the same from the front; only its back is 18 cm deeper so all four chair legs stand on it. Picture (your sketch first): `docs/captures/touches-1223/n7_chair.jpg`.
+  - **Gestures:** six new ones: hand on his heart, weighing two things, a flat "no", hands together, counting off on his palm, leaning in. He used three kinds across both visits; now it is seven in the first and eight in the second, and his hands rest about half the time. The license wall gestures are kept. Picture: `docs/captures/touches-1223/n6_gestures_both_visits.jpg`.
+  - **Gates:** `EP2_MINISTER_CHAIR: 18 checks, 0 FAIL`, `EP2_NPC_GESTURE: 53 checks, 0 failed`.
+- 2026-12-23 (newest): **Touches N2: Rich talks about the Sharps first** (pushed / deploying; not founder-verified, hard-refresh). At the counter he now starts within one line (it took 25 seconds), names the rifle while the glass is still shut, and keeps talking while he takes it out. "Take a look" still waits until it is in his hands. If you go straight to the counter, the rest of his general welcome is dropped. Picture (old above, new below, his first four lines): `docs/captures/touches-1223/n2_talk_first_before_after.jpg`. Gate `EP2_SHARPS_TALK: 6 checks, 0 FAIL`; 3 fail on the old build.
+- 2026-12-23 (newest): **Touches N4 and N5: the whiskey at the bar** (pushed / deploying; not founder-verified, hard-refresh). Picture (old build on top): `docs/captures/touches-1223/n4_n5_bar_before_after.jpg`.
+  - **Lil Blunt:** the glass now comes up to his lips and tips toward him, in his own gloved hand, and the whiskey goes down. Before, it floated and poured away from him.
+  - **Inferno:** he bends over the bar, lays his rifle flat on it with a heavy wooden clunk, takes his glass, drinks with it at his mouth, puts it back, and picks the rifle up before he leaves. They drink at the same moment.
+  - **Known:** the two set-down sounds were made by script and checked for level, not by ear. When his left arm lifts, a plain brown patch shows on the inside of Inferno's sleeve; that is in his model and was there before.
+  - **Gate:** `EP2_BAR_DRINK: 15 checks, 0 FAIL`; 13 of them fail on the old build.
+- 2026-12-23 (newest): **Touches N1: you can look around while Rich talks** (pushed / deploying; not founder-verified, hard-refresh). The game turned your view to the speaker and kept pulling it back. Now it is one glance, and your mouse or finger takes the view back at once, for every speaking scene where you are free to move. Picture (old above, new below): `docs/captures/touches-1223/n1_look_before_after.jpg`. Gate `EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL`; 11 of them fail on the old build.
 - 2026-12-23 (newest): **Getting on the horse no longer freezes the game** (pushed / waiting for the merge train; not founder-verified).
   - **Cause:** about two seconds after he mounts at Dude's, the game built Logan's Lake in the background in large lumps. One frame took 925 ms on a test machine, and a browser is slower. Resuming a run in town also built the woods during the swing into the saddle (up to 298 ms).
   - **Fix:** the lake's ground is stored ready-made, the lake, his body and his guns load in small pieces with rests between, and nothing extra is built while he swings up.

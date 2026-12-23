@@ -172,23 +172,36 @@ var _ripples: Ep2WaterRipples
 
 static func build(parent: Node3D, props: Array, walls: Array) -> Ep2StableYard:
 	var yard := Ep2StableYard.new()
+	Ep2Slice.hold()
+	build_sliced(parent, props, walls, yard)
+	Ep2Slice.release()
+	return yard
+
+
+static func build_sliced(parent: Node3D, props: Array, walls: Array, yard: Ep2StableYard) -> void:
 	yard.name = "StableYard"
 	parent.add_child(yard)
 	yard._rng.seed = 771027
 	yard._build_set(walls)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	yard._build_ranch_props(props, walls)
+	await Ep2Slice.warm(FOREST_KIT)
 	yard._build_trees(props)
-	yard._build_horses(props)
+	await Ep2Slice.warm(Ep2TownLife.HORSE)
+	await yard._build_horses(props)
 	if ResourceLoader.exists(DUDE) and ResourceLoader.exists(ASSISTANT):
+		await Ep2Slice.warm(DUDE)
 		yard._build_actor("Dude", DUDE, 1.84, DUDE_PATH, DUDE_WALK, 9.0, props)
+		await Ep2Slice.warm(ASSISTANT)
 		yard._build_actor("StableAssistant", ASSISTANT, 1.72, ASSISTANT_PATH, 0.8, 3.0, props)
 	if yard.actors.size() == 2 and not yard.horses.is_empty():
 		for f in yard.actors: f.clip_blend = CLIP_BLEND
 		yard.actors[0].walk_clip_speed = DUDE_STRIDE
 		yard.actors[0].max_turn_deg_s = 240.0
+		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.rider = Ep2DudeRider.saddle_up(yard, yard.actors[0], yard.horses[0])
+		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
-	return yard
 
 
 func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
@@ -524,6 +537,7 @@ func _build_horses(props: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 241024
 	for i in HORSES.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var horse: Node3D = scene.instantiate()
 		horse.name = WALKING_HORSE if i == 4 else "StableHorse%d" % i
 		Ep2HorseCoat.apply(horse, str(Ep2HorseCoat.YARD_ORDER[i % Ep2HorseCoat.YARD_ORDER.size()]))
