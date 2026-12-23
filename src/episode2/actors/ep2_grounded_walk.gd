@@ -81,7 +81,9 @@ static func solve(skel: Skeleton3D, hips: int, upper: Dictionary, fwd: Vector3, 
 			lift = float(data.clearance_m) / unit * pow(sin(k * PI), 2.0)
 		var foot: int = SOLVE._find(skel, side + "Foot")
 		var rest: Transform3D = skel.get_bone_global_rest(foot)
-		targets[side] = rest.origin + fwd * along + up * lift
+		# the step swings evenly about the hip, wherever the rig's ankle stands at rest: neither leg over-reaches and drops the hips
+		var hip_ahead: float = (skel.get_bone_global_rest(SOLVE._find(skel, side + "UpLeg")).origin - rest.origin).dot(fwd)
+		targets[side] = rest.origin + fwd * (along + hip_ahead) + up * lift
 	# Rise over the planted leg at mid-stance; lower only as far as a long step
 	# actually needs. A fixed deep hip offset made the entire walk a crouch.
 	var lower: float = 0.0

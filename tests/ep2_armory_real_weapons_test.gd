@@ -50,7 +50,7 @@ func _ready() -> void:
 	var a2: Node = ps.instantiate()
 	a2_slots = a2.find_child("Arm2_Guns", true, false).get_child_count()
 	a2.free()
-	check("every gun slot holds a gun (>= 120 of them)", list.size() == a2_slots and list.size() >= 120, "%d of %d" % [list.size(), a2_slots])
+	check("every gun slot holds a gun (>= 60 of them)", list.size() == a2_slots and list.size() >= 60, "%d of %d" % [list.size(), a2_slots])
 	# --- each wears its founder source's own material (the same resource the showcase loads)
 	var src_mats: Dictionary = {}
 	for fam in Ep2ArmoryRacks.SOURCES:
@@ -65,7 +65,6 @@ func _ready() -> void:
 		src_mats[fam] = mats
 	var foreign: Array = []
 	var families: Dictionary = {}
-	var up: int = 0
 	var down: int = 0
 	var bad_scale: Array = []
 	var tris: int = 0
@@ -79,9 +78,7 @@ func _ready() -> void:
 				foreign.append(String(mi.name))
 				break
 		var local: Vector3 = xf.affine_inverse() * mi.global_position
-		if local.y > 3.7:
-			up += 1
-		else:
+		if local.y < 3.7:
 			down += 1
 		var s: float = mi.transform.basis.get_scale().x
 		if s < 0.95 or s > 1.05:
@@ -92,7 +89,12 @@ func _ready() -> void:
 	check("every gun wears its founder GLB's own material", foreign.is_empty(), str(foreign.slice(0, 5)))
 	check("the stock is varied (>= 10 founder families)", families.size() >= 10, str(families.keys()))
 	check("the shop floor is stocked (>= 50 guns downstairs)", down >= 50, "%d" % down)
-	check("the gallery is stocked (>= 50 guns upstairs)", up >= 50, "%d" % up)
+	var showroom: Node3D = Ep2ArmoryUpstairs.build(world)
+	var bays: int = 0
+	for row in Ep2ArmoryUpstairs.weapons():
+		var gun: Node3D = showroom.shown[row.id].get_node_or_null("Gun") if showroom != null and showroom.shown.has(row.id) else null
+		if gun != null and not gun.find_children("*", "MeshInstance3D", true, false).is_empty(): bays += 1
+	check("upstairs is the showroom: one bay with a real model for every weapon Rich sells", bays == Ep2ArmoryUpstairs.weapons().size() and bays == 8, "%d" % bays)
 	check("sizes vary a little, never a giant (scale 0.95 - 1.05)", bad_scale.is_empty(), str(bad_scale.slice(0, 5)))
 	check("the guns fit the web budget (< 220k triangles in all)", tris < 220000, "%d" % tris)
 	check("the guns are not drawn from across town", far.is_empty(), str(far.slice(0, 5)))
@@ -101,7 +103,7 @@ func _ready() -> void:
 	for g in list:
 		var mi := g as MeshInstance3D
 		var local: Vector3 = xf.affine_inverse() * mi.global_position
-		if String(mi.name).begins_with("Gun_Near_") and absf(absf(local.x) - 3.2) < 0.8 and absf(local.z + 2.2) < 0.33:
+		if String(mi.name).begins_with("Gun_Near_") and ((absf(local.x + 3.2) < 0.8 and absf(local.z + 2.2) < 0.33) or (absf(local.x - 2.55) < 0.33 and absf(local.z + 2.55) < 0.8)):
 			var aabb: AABB = mi.get_aabb()
 			var lo: float = 1e9
 			var hi: float = -1e9
@@ -111,7 +113,7 @@ func _ready() -> void:
 				hi = maxf(hi, y)
 			if lo > 0.80 and hi < 1.155:
 				in_cases += 1
-	check("both window cases show four real sidearms each, on the felt and under the glass", in_cases == 8, "%d" % in_cases)
+	check("both glass cases show four real sidearms each, on the felt and under the glass", in_cases == 8, "%d" % in_cases)
 	_finish(world)
 
 

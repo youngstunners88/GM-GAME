@@ -20,6 +20,7 @@ Download with curl (never the Drive MCP): `curl -sL -o f "https://drive.usercont
 - **Aim:** `Ep2Bow.launch(from, aim)` lifts the arrow for the range (nearest bear on the line, else 40 m) so it lands on the crosshair; past that it
   drops. Spread is 0.28 deg aimed, 0.75 deg snap, more when moving.
 - **Card icon:** `tools/ep2_shots/bow_icon_shot.tscn` (engine render), not `render_weapon_icons.py --which bow`.
+- **In the shop case:** `Ep2BowView.make_display()` (strung, no arrow or hands); look with `tools/ep2_shots/shop_bow_shot.tscn`, gate `ep2_armory_chain_test`.
 - **Look at it:** `tools/ep2_shots/held_weapons_shot.tscn -- out=<dir> only=bear_longbow`. Gates: `ep2_bow_test`, `ep2_arm_elbow_test`, `ep2_held_solid_test`.
 
 ## What the mesh really is (measured)

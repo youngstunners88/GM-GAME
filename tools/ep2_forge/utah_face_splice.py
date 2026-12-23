@@ -7,6 +7,7 @@ Joint indices are remapped by bone name, so the skin and the clips stay as they 
 
     python3 tools/ep2_forge/utah_face_splice.py game.glb new_mesh.glb face_dir out.glb
     python3 tools/ep2_forge/utah_face_splice.py --check out.glb
+    python3 tools/ep2_forge/utah_face_splice.py --unleak out.glb      (takes stray head weight off the hands and body, in place)
 
 Needs numpy and pillow.
 """
@@ -29,6 +30,7 @@ MAX_FACE_STRETCH = 0.01    # no face edge may stretch or shrink more than this (
 CORE_Z, CORE_HALF_X = 0.05, 0.09   # the jaw and beard in front of the throat: face whatever their colour
 SMOOTH_BAND = (1.45, 1.66)   # head weight is faded over this height (m) ...
 SMOOTH_ROUNDS = 25
+OFF_NECK_X = 0.25            # further out than this is shoulder, arm or hand
 PIN_Z, PIN_HALF_X, PIN_Y = 0.08, 0.07, 1.55   # ... except the front of the jaw, which stays on the head
 SKIN_LUM = 0.35             # baked face colour at least this bright is skin, beard or glasses; darker is the collar
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
@@ -174,10 +176,41 @@ def face_to_head(prims, head, face_albedo):
         has = (jo == head)
         slot = np.where(has.any(1), has.argmax(1), we.argmin(1))
         rows = np.arange(len(jo))
+        we[rows, slot] *= has.any(1)          # a slot taken over gives up its old bone's weight, never hands it to the head
         jo[rows, slot] = head
         we[rows, slot] += h
         we /= np.maximum(we.sum(1, keepdims=True), 1e-9)
         pr["jo"], pr["we"] = jo.astype(np.uint16), we.astype(np.float32)
+
+
+def off_neck(pos):
+    """Points the head must not move: everything but the head, the neck and the collar round it."""
+    return (np.abs(pos[:, 0]) > OFF_NECK_X) | (pos[:, 1] < SMOOTH_BAND[0])
+
+
+def head_leak(path, repair=False):
+    """Most head weight on any point off the neck; with repair, that weight goes back to the point's own bones, in place."""
+    doc, blob = load(path)
+    raw = bytearray(Path(path).read_bytes())
+    start = len(raw) - len(blob)
+    head = [doc["nodes"][i]["name"] for i in doc["skins"][0]["joints"]].index(HEAD_BONE)
+    worst = 0.0
+    for p in doc["meshes"][0]["primitives"]:
+        jo, we = (read(doc, blob, p["attributes"][k]) for k in ("JOINTS_0", "WEIGHTS_0"))
+        leak = (jo == head) & (we > 0) & off_neck(read(doc, blob, p["attributes"]["POSITION"]))[:, None]
+        worst = max(worst, float(we[leak].max(initial=0.0)))
+        if repair:
+            assert we.dtype == np.float32
+            we[leak] = 0.0
+            we /= np.maximum(we.sum(1, keepdims=True), 1e-9)
+            a = doc["accessors"][p["attributes"]["WEIGHTS_0"]]
+            v = doc["bufferViews"][a["bufferView"]]
+            assert v.get("byteStride", 16) == 16
+            o = start + v.get("byteOffset", 0) + a.get("byteOffset", 0)
+            raw[o:o + we.nbytes] = we.tobytes()
+    if repair:
+        Path(path).write_bytes(raw)
+    return worst
 
 
 def splice(game_path, new_path, face_dir, out_path):
@@ -363,6 +396,9 @@ def check(path):
     stretch, where = face_stretch(path)
     if stretch > MAX_FACE_STRETCH:
         bad.append(f"face tears: an edge changes {stretch * 100:.1f} cm ({where})")
+    leak = head_leak(path)
+    if leak > 0.0:
+        bad.append(f"the head pulls points off the neck (up to {leak:.2f} of their weight): run --unleak")
     print(f"{path}: {tris} triangles, face primitive {'yes' if faces else 'NO'}, {len(doc['animations'])} clips, "
           f"{njoints} joints, worst face edge change {stretch * 100:.2f} cm ({where}){', ' + ', '.join(bad) if bad else ''}")
     return 0 if faces and not bad else 1
@@ -370,5 +406,8 @@ def check(path):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--check":
+        sys.exit(check(sys.argv[2]))
+    if sys.argv[1] == "--unleak":
+        print(f"most stray head weight before: {head_leak(sys.argv[2], repair=True):.2f}")
         sys.exit(check(sys.argv[2]))
     splice(*sys.argv[1:5])
