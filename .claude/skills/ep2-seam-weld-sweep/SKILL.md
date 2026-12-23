@@ -46,3 +46,9 @@ For each: open edges, pieces, triangle count, file size (an open-edge counter li
 - Gate `tests/ep2_m5_solid_bodies_test` (62: every body with >= 50 open edges imports double-sided). Renderer probe:
   `tools/ep2_shots/m5_holes_shot.tscn` (enclosed magenta pixels; arm/strap/leg loops count too, so compare before/after).
 - Board `docs/captures/fix-the-shit-7/m5/m5_board.jpg`.
+
+## Held weapons (first person)
+Held models are seen from 30 cm, so a torn seam reads as a hole. Weld the UNDECIMATED source, then decimate, then fresh normals, double-sided, and
+`meshes/generate_lods=false` in the `.import` (an automatic LOD tears the seams again). `tools/ep2_blender/seam_weld.py`; pin-holes are counted
+from magenta captures (`tools/ep2_shots/held_weapons_shot.tscn` + `tools/ep2_forge/held_hole_pixels.py`). Gate: `tests/ep2_held_solid_test.tscn`.
+Closing cracks on the finished game GLB instead of the source made the shotgun, MP18 and Thompson look worse; do not repeat that.

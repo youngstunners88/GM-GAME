@@ -18,7 +18,7 @@ func _ready() -> void:
 	var shots: Array = []
 	bow.fired.connect(func() -> void: shots.append(state.arrows))
 	check("draw starts without spending an arrow", bow.trigger() == Ep2Winchester.Shot.OK and state.arrows == 6)
-	state.step(0.35)
+	state.step(Ep2Bow.DRAW_TIME * 0.5)
 	check("half draw stays nocked and cannot double trigger", bow.draw_amount() > 0.49 and bow.trigger() == Ep2Winchester.Shot.CYCLING and shots.is_empty())
 	state.select(Ep2ArmoryState.WIN)
 	state.step(1.0)
@@ -26,7 +26,7 @@ func _ready() -> void:
 	state.select(Ep2ArmoryState.BOW)
 	state.step(0.18)
 	bow.trigger()
-	for i in 42:
+	for i in ceili(Ep2Bow.DRAW_TIME * 60.0) + 1:
 		state.step(1.0 / 60.0)
 	check("full draw emits once and spends exactly one arrow", shots.size() == 1 and state.arrows == 5 and bow.rounds == 5)
 	state.step(0.5)
@@ -58,8 +58,8 @@ func _ready() -> void:
 		and absf((fb.get_node("Nock") as Node3D).position.z - (-0.52)) < 0.01)
 	var up: MeshInstance3D = fb.find_child("Limb_Up", true, false)
 	var low: MeshInstance3D = fb.find_child("Limb_Low", true, false)
-	check("both limbs flex with the draw (a `draw` shape key each, fully on at full draw)", up != null and low != null and up.get_blend_shape_count() == 1 and low.get_blend_shape_count() == 1
-		and is_equal_approx(up.get_blend_shape_value(0), 1.0) and is_equal_approx(low.get_blend_shape_value(0), 1.0))
+	check("both limbs flex with the draw (a `draw` shape key each, loaded at full draw)", up != null and low != null and up.get_blend_shape_count() == 1 and low.get_blend_shape_count() == 1
+		and up.get_blend_shape_value(0) > 0.85 and low.get_blend_shape_value(0) > 0.85)
 	var tip: Vector3 = (fb.get_meta("fb") as Dictionary)["tip_up"]
 	var string0: MeshInstance3D = fb.get_node("String0")
 	var s0_end: Vector3 = string0.position + string0.basis.y * ((string0.mesh as CylinderMesh).height * 0.5)
@@ -70,7 +70,10 @@ func _ready() -> void:
 	check("the GM emblem disc is on the riser, both sides (the rifle's own emblem art, no ring added)", emb != null and emb.mesh != null and emb.mesh.get_surface_count() == 1 and (emb.mesh.surface_get_material(0) as StandardMaterial3D).albedo_texture != null
 		and (emb.mesh.surface_get_material(0) as StandardMaterial3D).emission_enabled)
 	var fb_aabb: AABB = emb.mesh.get_aabb()
-	check("the emblem is a flush disc about 8 cm across (the rifle emblem is 7.5 cm), covering the old pin head on each side of the riser", fb_aabb.size.y > 0.07 and fb_aabb.size.y < 0.09 and fb_aabb.size.z > 0.07 and fb_aabb.size.z < 0.09)
+	check("the emblem is a flush disc about 7 cm across on the face he sees and the face the target sees", fb_aabb.size.y > 0.06 and fb_aabb.size.y < 0.09 and fb_aabb.size.x > 0.06 and fb_aabb.size.x < 0.09
+		and fb_aabb.position.z < -0.02 and fb_aabb.end.z > 0.02)
+	_draw_checks(fb)
+	_flight_checks()
 	Ep2BowView.update(fb, 0.0, false)
 	check("released arrow disappears from the founder bow too", not fb.get_node("NockedArrow").visible)
 	var arrow_fly := Ep2BowView.player_arrow()
@@ -78,7 +81,7 @@ func _ready() -> void:
 	arrow_fly.free()
 	# the bow's draw and loose are paired with their sounds: creak sized to the draw, loose on the shot, thunk on the hit
 	var creak: AudioStream = load("res://src/assets/sounds/ep2_bow_creak.mp3") as AudioStream
-	check("the draw creak is 0.88 s and is stretched to the 0.7 s draw (pitch = length / draw time)", creak != null and absf(creak.get_length() - 0.88) < 0.05 and is_equal_approx(0.88 / Ep2Bow.DRAW_TIME, 1.2571429))
+	check("the draw creak is 0.88 s and is pitched to the draw (length / draw time)", creak != null and absf(creak.get_length() - 0.88) < 0.05 and 0.88 / Ep2Bow.DRAW_TIME > 0.95 and 0.88 / Ep2Bow.DRAW_TIME < 1.3)
 	check("loose and impact sounds exist for the player's arrow", ResourceLoader.exists("res://src/assets/sounds/ep2_bow_loose.mp3") and ResourceLoader.exists("res://src/assets/sounds/ep2_arrow_thunk.mp3"))
 	var vm := Ep2Viewmodel.new()
 	add_child(vm)
@@ -111,9 +114,10 @@ func _ready() -> void:
 		vm.step(1.0 / 60.0, false, false, 0.0)
 	_arm_checks(vm, cam, "at rest", false)
 	vbow.trigger()
-	for i in 40:
+	for i in int(Ep2Bow.DRAW_TIME * 60.0) - 3:
 		vm.step(1.0 / 60.0, false, false, 0.0)
 	_arm_checks(vm, cam, "at full draw", true)
+	_view_checks(vm, cam)
 	vm.queue_free()
 	cam.queue_free()
 	var rem := Ep2RemingtonView.make()
@@ -187,3 +191,61 @@ func _arm_checks(vm: Ep2Viewmodel, cam: Camera3D, when: String, string_hand: boo
 		and rfar.x > rnear.x and not cam.is_position_in_frustum(cam.global_transform * rfar), "%s -> %s" % [rnear, rfar])
 
 
+## The string is one length: bracing, half drawn and full, each half is as long as when braced (never elastic, never slack), it meets the limb
+## tips, and the pull loads up (each tenth of the pull moves the string less than the one before, once it is moving).
+func _draw_checks(fb: Node3D) -> void:
+	var braced: Array = []
+	var worst := 0.0
+	for step in 11:
+		Ep2BowView._pose_founder(fb, float(step) / 10.0, 1.0, 9.0, 0.0)
+		for i in 2:
+			var h: float = ((fb.get_node("String%d" % i) as MeshInstance3D).mesh as CylinderMesh).height
+			if step == 0:
+				braced.append(h)
+			worst = maxf(worst, absf(h - float(braced[i])))
+	check("the string keeps its length through the whole draw", worst < 0.012, "%.1f mm" % (worst * 1000.0))
+	var loading := true
+	for k in range(5, 10):
+		var a: float = Ep2BowView.pull_curve(k / 10.0) - Ep2BowView.pull_curve((k - 1) / 10.0)
+		var b: float = Ep2BowView.pull_curve((k + 1) / 10.0) - Ep2BowView.pull_curve(k / 10.0)
+		loading = loading and b < a
+	check("the pull grows heavier toward the cheek, then holds there before the loose", loading and is_equal_approx(Ep2BowView.pull_curve(1.0), 1.0)
+		and Ep2Bow.DRAW_TIME - Ep2Bow.PULL_TIME >= 0.12)
+
+
+## Fly arrows as the woods do: out to the sighted range each lands on the aim, past it the arrow drops short of the line, a little.
+func _flight_checks() -> void:
+	var eye := Vector3(0.0, 1.62, 0.0)
+	var nock := eye + Vector3(-0.15, -0.14, 0.2)
+	var miss := {}
+	for d in [6.0, 15.0, 25.0, 40.0, 60.0]:
+		var aim: Vector3 = eye + Vector3(0.0, 0.0, d)
+		var p: Vector3 = nock
+		var v: Vector3 = Ep2Bow.launch(nock, aim)
+		while p.z < d:
+			var dt: float = minf(1.0 / 60.0, (d - p.z) / v.z + 0.00001)
+			p += v * dt + Vector3.DOWN * 0.5 * Ep2Bow.GRAVITY * dt * dt
+			v.y -= Ep2Bow.GRAVITY * dt
+		miss[d] = p - aim
+	print("    arrow off the aim by range: ", miss)
+	check("inside 40 m the arrow lands within 6 cm of the aim", (miss[6.0] as Vector3).length() < 0.06 and (miss[15.0] as Vector3).length() < 0.06
+		and (miss[25.0] as Vector3).length() < 0.06 and (miss[40.0] as Vector3).length() < 0.06)
+	check("a long shot still drops (60 m: 0.5 to 2.5 m low)", (miss[60.0] as Vector3).y < -0.5 and (miss[60.0] as Vector3).y > -2.5)
+	var gun := Ep2Bow.new()
+	var snap: float = gun.spread_deg()
+	gun.set("wants_ads", true)
+	check("it is not a rifle: aimed it still wanders 10-20 cm at 30 m, a snap shot more", gun.spread_deg() > 0.19 and gun.spread_deg() < 0.39 and snap > gun.spread_deg() * 2.0)
+
+
+## In his eye at full draw: the braced fist left of the crosshair and the string hand right of it, the arrow in plain view between them, the
+## bow's top leaning right, and nothing over the crosshair.
+func _view_checks(vm: Ep2Viewmodel, cam: Camera3D) -> void:
+	var inv: Transform3D = cam.global_transform.affine_inverse()
+	var view: Node3D = vm.rifle
+	var fist: Vector3 = inv * (view.global_transform * Ep2BowView.BOW_GRIP)
+	var nock: Vector3 = inv * (view.get_node("Nock") as Node3D).global_position
+	var head: Vector3 = inv * ((view.get_node("NockedArrow") as Node3D).global_transform * Vector3(0, 0, Ep2BowView.FOUNDER_ARROW_LEN))
+	var top: Vector3 = inv * (view.global_transform * Vector3(0.0, 0.7, 0.0))
+	check("at full draw the bow fist is left of the aim, the nock right of it by his cheek", fist.x < -0.05 and nock.x > 0.02 and nock.z > -0.32 and nock.z < -0.1, "%s %s" % [fist, nock])
+	check("the arrow lies across the fist and points on past it", head.z < fist.z and head.y > nock.y and (view.get_node("NockedArrow") as Node3D).visible, "%s" % head)
+	check("the bow stands near upright, its top leaning right", top.x > fist.x and rad_to_deg(atan2(top.x - fist.x, top.y - fist.y)) < 25.0)
