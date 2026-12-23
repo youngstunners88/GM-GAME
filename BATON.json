@@ -26,33 +26,16 @@
       }
     },
     "suspects": [
-      "claude/modest-albattani-e3ma9y",
       "claude/relay-and-guidelines",
       "claude/vibrant-bohr-y0ha0t",
       "claude/blissful-carson-m0ngrm"
     ],
-    "train": {
-      "branch": "claude/train-20261223-1144-dfd1ba5f",
-      "sha": "dfd1ba5f959cd9ff61553f646d71dcf884cf2427",
-      "aboard": [
-        [
-          "claude/modest-albattani-e3ma9y",
-          "3a1f6d4e6fabe31cd07fa44cde7bcdbfa95e258c"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "04410daabfff9766257031a121003dafdb41d16d",
+      "sha": "1b54033e85f6f73ccba31c366931504c98dfae23",
       "branches": [
-        "claude/live-playtest",
-        "claude/laughing-archimedes-4jurlx",
-        "claude/amazing-carson-48lnt6",
-        "claude/armory-showroom-utah-walk",
-        "claude/hopeful-goldberg-vsa5ry",
-        "claude/shop-new-bow-k7m2",
-        "claude/wizardly-keller-ivh55x"
-      ],
-      "live": true
+        "claude/modest-albattani-e3ma9y"
+      ]
     }
   },
   "messages": [
