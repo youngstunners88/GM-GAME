@@ -23,6 +23,25 @@ const CART_HALF := Vector2(2.55, 0.95)             # solid half extents in its o
 const CART_MID_Z := 0.2                            # the footprint's centre along the cart (its origin is the shafts)
 const CART_HORSE_PAD := 0.6                        # half a horse's width
 const OFFICER_D := 4.6                             # the certificate officer, behind the tailboard (the cart's tail reaches d ~2.7)
+## The two shade trees over the certificate men at the claim wagon: [road s, road d, seed]. Small ornamental oaks in stone beds.
+const SHADE_TREES := [[CLAIM_S - 2.6, -6.3, 4407], [CLAIM_S + 1.0, OFFICER_D + 2.8, 7713]]
+const SHADE_TREE_SIZE := 0.42                      # x the landmark oak: a 4.5 m crown over the man, ~9 m tall, nothing below 3 m over the road
+const SHADE_TRUNK_PAD := 0.9                       # half a horse beyond the trunk
+## The carriage road's dressing: whitewashed kerb stones both edges, and lamp posts lining the last stretch to the gate.
+const KERB_EVERY := 6.0
+const KERB_D := ROAD_HALF + 0.55
+const LAMP_FROM_S := 200.0
+const LAMP_EVERY := 30.0
+const LAMP_D := ROAD_HALF + 1.6
+const ROCK_CLEAR := ROAD_HALF + 7.0                # loose stones lie well off the carriage way
+## The mountain ranges either side of the road (+d is the rider's left): name, road d of the front foot and the back, the peaks' height
+## range, noise seed. The left one stands behind Logan's lake hills, the right one behind the town.
+const RANGES := [
+	{"name": "LeftRange", "d": Vector2(1150.0, 2050.0), "peak": Vector2(170.0, 360.0), "seed": 2207, "phase": 1.9},
+	{"name": "RightRange", "d": Vector2(-1450.0, -2350.0), "peak": Vector2(150.0, 330.0), "seed": 5150, "phase": 0.7},
+]
+const RANGE_S := Vector2(-900.0, 2600.0)
+const RANGE_GRID := Vector2i(220, 30)
 const SPOOK_S := 235.0                             # the carcass beside the road
 const SPOOK_R := 28.0
 const ROAD_SONG := "res://src/episode2/extras/music/ep2_gm_og_smoke.ogg"
@@ -114,6 +133,13 @@ var _claimant: Ep2TownFolk
 var _down: Dictionary = {}                        # "clerk"/"claimant" -> true once shot
 var _claim_line: int = -1
 var _claim_t: float = 0.0
+var shade_trees: Array = []                       # the two small oaks over the clerk and the officer
+var _asks: Dictionary = {}                        # folk name -> Ep2AskHand
+var cert: Ep2CertificateShow = null               # his licence to bid, held up in first person
+var _look_left: float = 0.0                      # seconds his view is still drawn to the man asking for papers
+const ASK_LOOK_S := 1.2
+var _chat_t: float = 3.0                          # the certificate men talk between themselves while nobody is at the wagon
+var _chat_who: int = 0
 const GATE_GUARDS := [["GateGuardChris", "hammer_tommy_a", -3.3], ["GateGuardWyatt", "hammer_tommy_b", 3.3]]
 ## The third man: [node name, model, house-local spot]. Across the door from the doorman (house x +2.6), on the porch boards.
 const DOOR_GUARD := ["DoorGuardGold", "hammer_tommy_gold", Vector3(-2.6, 0.12, 1.3)]
@@ -181,7 +207,7 @@ func _chamber_id() -> String: return "auction_road"
 func _beat_label(b: int) -> String: return Beat.keys()[clampi(b, 0, Beat.size() - 1)]
 ## J11: the house takes one call per slice (shell, furniture, then its people one small job a frame), so it gets BUILD_CALLS steps.
 func _build_steps() -> Array:
-	var steps: Array = [_light, _ground, _road_props, _far_markers, _build_wagon, _build_spook, _build_gate, _build_horse]
+	var steps: Array = [_light, _ground, _road_props, _ranges, _far_markers, _build_wagon, _build_shade_trees, _build_spook, _build_gate, _build_horse]
 	for i in Ep2AuctionHouse.BUILD_CALLS:
 		steps.append(_build_house)
 	for i in GATE_GUARDS.size() + 3:
@@ -199,6 +225,7 @@ func _build_house() -> void:
 		_house.rotation.y = ROAD_YAW
 		_house.phase_changed.connect(_on_house_phase)
 		_house.say = func(text: String, secs: float) -> void: _caption(text, secs)
+		_house.door_asked.connect(_on_door_asked)
 	_house.build_next()
 
 
@@ -596,34 +623,271 @@ void fragment() { ALBEDO = color.rgb; ROUGHNESS = 0.8; }"""
 		root.add_child(globe)
 
 
-## Scrub, rocks and a few marker posts: enough to read speed on the open ground.
+## The carriage road: whitewashed kerb stones along both edges, iron lamp posts lining the last stretch to the gate, stone milestones,
+## and the open ground's scrub and weathered stones kept well off the way.
 func _road_props() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 881
 	var rock: StandardMaterial3D = Ep2Pbr.make("stone_rustic", Color(0.47, 0.38, 0.30), 1.6) if Ep2Pbr.available() else _plain(Color(0.47, 0.38, 0.30), 0.95)
 	var scrub: StandardMaterial3D = _plain(Color(0.42, 0.44, 0.26), 0.95)
+	var stones := MultiMesh.new()
+	stones.transform_format = MultiMesh.TRANSFORM_3D
+	var sm := SphereMesh.new()
+	sm.radius = 0.5
+	sm.height = 1.0
+	sm.radial_segments = 10
+	sm.rings = 6
+	stones.mesh = sm
+	var stone_xf: Array = []
 	for i in 90:
 		var s: float = rng.randf_range(-20.0, ARRIVE_S + 60.0)
 		var side: float = -1.0 if rng.randf() < 0.5 else 1.0
-		var d: float = side * rng.randf_range(ROAD_HALF + 2.0, 70.0)
+		var d: float = side * rng.randf_range(ROCK_CLEAR, 70.0)
 		if absf(s - SPOOK_S) < 8.0 and absf(d - 9.0) < 6.0:
 			continue                              # keep the carcass clear
 		var p: Vector3 = at(s, d)
-		# C7: near the fork the road's first metres lie across the lake trail - nothing stands on or beside the trail. Every random draw is
-		# still made, in the same order, so every other prop along the road stays exactly where it was.
 		var on_trail: bool = Ep2LakeRoad.trail_dist(to_trail(p)) < 8.0
 		if rng.randf() < 0.45:
 			var size: float = rng.randf_range(0.4, 1.8)
 			var rot: float = rng.randf() * TAU
 			if not on_trail:
-				_box(Vector3(size * 1.3, size * 0.7, size), p + Vector3(0, size * 0.3, 0), rock, _visuals).rotation.y = rot
+				# a weathered stone half sunk in the ground, never a block
+				var b := Basis(Vector3.UP, rot).scaled(Vector3(size * 1.3, size * 0.55, size))
+				stone_xf.append(Transform3D(b, p + Vector3(0, size * 0.12, 0)))
 		else:
 			var r: float = rng.randf_range(0.35, 0.8)
 			if not on_trail:
 				_sphere(r, p + Vector3(0, 0.3, 0), scrub, _visuals, 0.6)
-	var post: StandardMaterial3D = _plain(Color(0.34, 0.23, 0.13), 0.9)
+	stones.instance_count = stone_xf.size()
+	for i in stone_xf.size():
+		stones.set_instance_transform(i, stone_xf[i])
+	var field := MultiMeshInstance3D.new()
+	field.name = "FieldStones"
+	field.multimesh = stones
+	field.material_override = rock
+	_visuals.add_child(field)
+	_kerbs()
+	_lamps()
+	var mile: StandardMaterial3D = _plain(Color(0.78, 0.74, 0.66), 0.9)
 	for s in [30.0, 90.0, 180.0, 290.0]:
-		_box(Vector3(0.12, 1.2, 0.12), at(s, ROAD_HALF + 0.8) + Vector3(0, 0.6, 0), post, _visuals)
+		var post := MeshInstance3D.new()
+		post.name = "Milestone%d" % int(s)
+		var cm := CapsuleMesh.new()
+		cm.radius = 0.2
+		cm.height = 1.2
+		post.mesh = cm
+		post.material_override = mile
+		post.scale = Vector3(1.0, 1.0, 0.6)
+		post.position = at(s, ROAD_HALF + 1.0) + Vector3(0, 0.35, 0)
+		post.rotation.y = ROAD_YAW
+		_visuals.add_child(post)
+
+
+## Whitewashed kerb stones along both edges of the carriage way, clear of the fork, the claim wagon's turn and the gate.
+func _kerbs() -> void:
+	var white: StandardMaterial3D = _plain(Color(0.86, 0.83, 0.76), 0.85)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var m := SphereMesh.new()
+	m.radius = 0.5
+	m.height = 1.0
+	m.radial_segments = 8
+	m.rings = 4
+	mm.mesh = m
+	var xf: Array = []
+	var s: float = 10.0
+	while s < ARRIVE_S - 3.0:
+		if absf(s - CLAIM_S - 4.0) > 11.0:
+			for side in [-1.0, 1.0]:
+				var p: Vector3 = at(s, side * KERB_D)
+				if Ep2LakeRoad.trail_dist(to_trail(p)) < 6.0:
+					continue
+				xf.append(Transform3D(Basis(Vector3.UP, ROAD_YAW).scaled(Vector3(0.46, 0.3, 0.62)), p + Vector3(0, 0.06, 0)))
+		s += KERB_EVERY
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var kerb := MultiMeshInstance3D.new()
+	kerb.name = "KerbStones"
+	kerb.multimesh = mm
+	kerb.material_override = white
+	_visuals.add_child(kerb)
+
+
+## Iron lamp posts in pairs on the last stretch to the gate: the way in to the grounds is lit.
+func _lamps() -> void:
+	var iron: StandardMaterial3D = _plain(Color(0.12, 0.11, 0.1), 0.6)
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.84, 0.55)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.7, 0.34)
+	glow.emission_energy_multiplier = 2.4
+	var root := Node3D.new()
+	root.name = "RoadLamps"
+	_visuals.add_child(root)
+	var s: float = LAMP_FROM_S
+	while s <= ARRIVE_S - 8.0:
+		for side in [-1.0, 1.0]:
+			if absf(s - SPOOK_S) < 6.0 and side > 0.0:
+				continue                              # the carcass's side of the road
+			var base: Vector3 = at(s, side * LAMP_D)
+			var post := MeshInstance3D.new()
+			post.name = "LampPost%d" % root.get_child_count()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.045
+			cm.bottom_radius = 0.07
+			cm.height = 3.4
+			post.mesh = cm
+			post.material_override = iron
+			post.position = base + Vector3(0, 1.7, 0)
+			root.add_child(post)
+			var foot := MeshInstance3D.new()
+			var fm := CylinderMesh.new()
+			fm.top_radius = 0.1
+			fm.bottom_radius = 0.16
+			fm.height = 0.4
+			foot.mesh = fm
+			foot.material_override = iron
+			foot.position = base + Vector3(0, 0.2, 0)
+			root.add_child(foot)
+			var cap := MeshInstance3D.new()
+			var capm := CylinderMesh.new()
+			capm.top_radius = 0.02
+			capm.bottom_radius = 0.16
+			capm.height = 0.14
+			cap.mesh = capm
+			cap.material_override = iron
+			cap.position = base + Vector3(0, 3.72, 0)
+			root.add_child(cap)
+			var lamp := MeshInstance3D.new()
+			lamp.name = "RoadLamp%d" % root.get_child_count()
+			var lm := CylinderMesh.new()
+			lm.top_radius = 0.13
+			lm.bottom_radius = 0.1
+			lm.height = 0.3
+			lamp.mesh = lm
+			lamp.material_override = glow
+			lamp.position = base + Vector3(0, 3.5, 0)
+			root.add_child(lamp)
+		s += LAMP_EVERY
+
+
+## A range's height at road (s, depth 0..1 from its front foot to its back), metres.
+static func range_height(s: float, t: float, noise: FastNoiseLite, peak: Vector2, phase: float) -> float:
+	var u: float = (s - RANGE_S.x) / (RANGE_S.y - RANGE_S.x)
+	var peaks: float = 0.5 + 0.5 * (0.55 * sin(u * 19.0 + phase) + 0.3 * sin(u * 47.0 + 2.1 * phase) + 0.15 * sin(u * 97.0 + phase))
+	var crest: float = lerpf(peak.x, peak.y, clampf(peaks, 0.0, 1.0))
+	var body: float = pow(sin(clampf(t, 0.0, 1.0) * PI), 0.75)
+	var ends: float = smoothstep(0.0, 0.08, u) * smoothstep(1.0, 0.92, u)
+	var rock: float = noise.get_noise_2d(s * 0.6, t * 600.0) * 0.18 + noise.get_noise_2d(s * 2.2, t * 2200.0) * 0.06
+	return maxf(0.0, crest * body * ends * (1.0 + rock))
+
+
+## Clear mountain ranges along both sides of the road: banded sandstone cliffs and slopes, lit by the sun, with their own light aerial
+## haze (the desert fog would wash them to a pale smear at this distance).
+func _ranges() -> void:
+	for row in RANGES:
+		_range(row)
+
+
+func _range(row: Dictionary) -> void:
+	var front_back: Vector2 = row["d"]
+	var peak: Vector2 = row["peak"]
+	var phase: float = float(row["phase"])
+	var noise := FastNoiseLite.new()
+	noise.seed = int(row["seed"])
+	noise.frequency = 0.004
+	noise.fractal_octaves = 4
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx: int = RANGE_GRID.x
+	var nz: int = RANGE_GRID.y
+	var grid: Array = []
+	for i in nx + 1:
+		var s: float = lerpf(RANGE_S.x, RANGE_S.y, float(i) / float(nx))
+		var col: Array = []
+		for j in nz + 1:
+			var t: float = float(j) / float(nz)
+			var d: float = lerpf(front_back.x, front_back.y, t) + noise.get_noise_2d(s * 0.3, 40.0) * 160.0
+			col.append(at(s, d) + Vector3(0.0, range_height(s, t, noise, peak, phase) - 2.0, 0.0))
+		grid.append(col)
+	for i in nx:
+		for j in nz:
+			var a: Vector3 = grid[i][j]
+			var b: Vector3 = grid[i + 1][j]
+			var c: Vector3 = grid[i + 1][j + 1]
+			var e: Vector3 = grid[i][j + 1]
+			for tri in [[a, b, c], [a, c, e]]:
+				var n: Vector3 = ((tri[1] as Vector3) - (tri[0] as Vector3)).cross((tri[2] as Vector3) - (tri[0] as Vector3)).normalized()
+				if n.y < 0.0:
+					n = -n
+					tri = [tri[0], tri[2], tri[1]]
+				for v in tri:
+					st.set_normal(n)
+					st.add_vertex(v)
+	var mesh: ArrayMesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://src/episode2/art/auction_range.gdshader")
+	var range_mi := MeshInstance3D.new()
+	range_mi.name = str(row["name"])
+	range_mi.mesh = mesh
+	range_mi.material_override = mat
+	range_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	range_mi.extra_cull_margin = 200.0
+	_visuals.add_child(range_mi)
+
+
+## Two small oaks in dressed stone beds, one over each certificate man at the claim wagon: shade that marks their standing.
+func _build_shade_trees() -> void:
+	if not shade_trees.is_empty() or not Ep2Extras.has(Ep2AuctionHouse.OAK):
+		return
+	var stone: StandardMaterial3D = Ep2Pbr.make("stone_rustic", Color(0.66, 0.6, 0.52), 1.0) if Ep2Pbr.available() else _plain(Color(0.66, 0.6, 0.52), 0.9)
+	var soil: StandardMaterial3D = _plain(Color(0.24, 0.17, 0.11), 1.0)
+	for row in SHADE_TREES:
+		var spot: Vector3 = at(float(row[0]), float(row[1]))
+		var tree: Node3D = load(Ep2AuctionHouse.OAK).new()
+		tree.name = "ShadeTree%d" % shade_trees.size()
+		tree.set("with_apples", false)
+		_visuals.add_child(tree)
+		tree.position = spot
+		tree.rotation.y = float(int(row[2]) % 628) / 100.0
+		tree.call("build", int(row[2]), SHADE_TREE_SIZE)
+		var bed := MeshInstance3D.new()
+		bed.name = "Bed"
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.95
+		tm.outer_radius = 1.25
+		tm.rings = 24
+		tm.ring_segments = 8
+		bed.mesh = tm
+		bed.material_override = stone
+		bed.scale = Vector3(1.0, 0.9, 1.0)
+		bed.position = Vector3(0, 0.08, 0)
+		tree.add_child(bed)
+		var earth := MeshInstance3D.new()
+		earth.name = "Earth"
+		var em := CylinderMesh.new()
+		em.top_radius = 1.0
+		em.bottom_radius = 1.0
+		em.height = 0.06
+		earth.mesh = em
+		earth.material_override = soil
+		earth.position = Vector3(0, 0.03, 0)
+		tree.add_child(earth)
+		shade_trees.append(tree)
+
+
+## `p` (road s, d) pushed out of the shade trees' trunks and stone beds.
+func _tree_push(s: float, d: float) -> Vector2:
+	for row in SHADE_TREES:
+		var off := Vector2(s - float(row[0]), d - float(row[1]))
+		var r: float = 1.25 + SHADE_TRUNK_PAD
+		if off.length() < r:
+			var dir: Vector2 = off.normalized() if off.length() > 0.001 else Vector2(-1.0, 0.0)
+			var q: Vector2 = Vector2(float(row[0]), float(row[1])) + dir * r
+			s = q.x
+			d = q.y
+	return Vector2(s, d)
 
 
 func _build_wagon() -> void:
@@ -1296,7 +1560,35 @@ func _on_setup() -> void:
 	walk_speed = MOUNTED_SPEED if _mounted else _foot_speed
 	eye_height = MOUNTED_EYE if _mounted else FPS_EYE_HEIGHT
 	_place_horse(_player_pos, ROAD_YAW)
+	_ensure_cert()
+	_look_left = 0.0
+	release_look()
+	_chat_t = 3.0
+	for hand in _asks.values():
+		(hand as Ep2AskHand).lower()
 	_advance_to(Beat.QUIET)
+
+
+## The rifle goes down while he talks papers at the wagon and while he holds his certificate up.
+func _viewmodel_lowered() -> bool:
+	return (cert != null and cert.is_out()) or (_claim_line >= 0 and not _claim_done)
+
+
+func _ensure_cert() -> void:
+	if cert == null and _camera != null:
+		cert = Ep2CertificateShow.new()
+		_camera.add_child(cert)
+	if cert != null:
+		cert.put_away()
+		cert.amount = 0.0
+		cert.step(0.0)
+
+
+func _on_door_asked(seconds: float) -> void:
+	if cert != null:
+		cert.show_for(seconds)
+	if _house != null:
+		_glance_at(_house.get("_doorman") as Node3D)
 
 
 func _on_beat_entered(b: int) -> void:
@@ -1345,8 +1637,63 @@ func _next_claim_line() -> void:
 	var row: Array = CLAIM_LINES[_claim_line]
 	_claim_t = _caption("%s: %s" % [row[0], row[1]], 4.2)
 	var speaker: Ep2TownFolk = _clerk if row[0] == "CLAIM CLERK" else (_claimant if row[0] == "CERTIFICATE OFFICER" else null)
+	var asks_here: bool = _claim_line == 0 or _claim_line == 2
 	if speaker != null and not _down.has(speaker.name):
-		speaker.play_clip("Talk")
+		speaker.play_clip("Idle" if asks_here else "Talk")   # the asker stands square with his hand out; the others talk with their hands
+	match _claim_line:
+		0:
+			_ask(_clerk, _claim_t + 0.6)              # "Let's see the paper": the clerk's hand comes out, palm up
+		1:
+			if cert != null:
+				cert.show_for(_claim_t + 3.0)         # he holds his licence up to them through his own line and the officer's look
+		2:
+			_ask(_claimant, _claim_t * 0.6)           # the officer reaches for it too while he reads the seal
+
+
+## Hold `folk`'s open right hand out, palm up, for `seconds` (nothing when he is down or the rig has no arm).
+func _ask(folk: Ep2TownFolk, seconds: float) -> void:
+	if folk == null or _down.has(folk.name) or folk.dead:
+		return
+	var hand: Ep2AskHand = _asks.get(folk.name) as Ep2AskHand
+	if hand == null:
+		hand = Ep2AskHand.add_to(folk)
+		if hand == null:
+			return
+		_asks[folk.name] = hand
+	hand.ask(seconds)
+	_glance_at(folk)
+
+
+## Turn his view briefly to the man asking, so the open hand is seen; the mouse has the view back after ASK_LOOK_S.
+func _glance_at(folk: Node3D) -> void:
+	if folk == null:
+		return
+	look_toward(folk.global_position + Vector3(0, 1.25, 0), 3.0)
+	_look_left = ASK_LOOK_S
+
+
+func asking(folk_name: String) -> bool:
+	var hand: Ep2AskHand = _asks.get(folk_name) as Ep2AskHand
+	return hand != null and hand.is_asking()
+
+
+## The certificate men between visitors: one turns to the other and talks with his hands, the other answers in a while.
+func _tick_claim_pair(delta: float) -> void:
+	if _clerk == null or _claimant == null or _claim_line >= 0 or _down.has(_clerk.name) or _down.has(_claimant.name):
+		return
+	var near: bool = _player_pos.distance_to(_clerk.position) < 12.0
+	_chat_t -= delta
+	if near:
+		_chat_t = maxf(_chat_t, 1.5)
+		return
+	var pair: Array = [_clerk, _claimant]
+	(pair[0] as Ep2TownFolk).face_point(_claimant.position)
+	(pair[1] as Ep2TownFolk).face_point(_clerk.position)
+	if _chat_t <= 0.0:
+		var who: Ep2TownFolk = pair[_chat_who % 2]
+		who.gesture("Talk")
+		_chat_who += 1
+		_chat_t = 4.0 + float(_chat_who % 3) * 1.3
 
 
 func _finish_claim() -> void:
@@ -1381,6 +1728,15 @@ func _tick(delta: float) -> void:
 	if not _claim_done and _down.has("clerk"):                # nobody left to check papers: the road is his
 		_finish_claim()
 	_tick_cart(delta)
+	_tick_claim_pair(delta)
+	if shade_trees.is_empty():
+		_build_shade_trees()
+	if cert != null:
+		cert.step(delta)
+	if _look_left > 0.0:
+		_look_left -= delta
+		if _look_left <= 0.0:
+			release_look()
 	for folk in [_clerk, _claimant]:
 		if folk != null and not _down.has(folk.name) and _player_pos.distance_to(folk.position) < 10.0:
 			folk.face_point(_player_pos)
@@ -1525,6 +1881,9 @@ func _collide(p: Vector3) -> Vector3:
 		var q: Vector3 = cart_push(at(s, d), _cart_path, CART_HORSE_PAD)
 		s = q.dot(_forward)
 		d = q.dot(_right)
+	var tp: Vector2 = _tree_push(s, d)
+	s = tp.x
+	d = tp.y
 	if _house != null and _house.built and s > PORCH_S - 45.0:
 		var grounded: bool = _vel_y <= 0.0 and p.y <= _ground_y + 0.001
 		var l: Vector3 = _house.collide(Vector3(d, p.y, s - PORCH_S), grounded)

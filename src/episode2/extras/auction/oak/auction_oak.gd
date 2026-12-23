@@ -39,6 +39,8 @@ var crown_centre := Vector3.ZERO
 var crown_floor: float = 0.0                        # the crown's lowest leaf height (the shot's trunk/crown split)
 var _shell_dirs: Array = []                         # unit directions of the shell cards (apples go among them)
 var _size: float = 1.0
+## False for an ornamental tree with no fruit (the claim wagon's two shade trees); set before build().
+var with_apples: bool = true
 
 
 func build(seed_value: int, size: float = 1.0) -> void:
@@ -85,7 +87,8 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	crown.mesh = leaf_mesh
 	crown.material_override = leaves
 	add_child(crown)
-	_build_apples()
+	if with_apples:
+		_build_apples()
 	# one tree at every distance: no visibility range, so nothing hands over (and nothing pops) between the fork and the porch
 	for part in [wood, crown]:
 		(part as GeometryInstance3D).visibility_range_end = LOD_FAR

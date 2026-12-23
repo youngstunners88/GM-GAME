@@ -17,7 +17,7 @@ You are a fresh session until proven otherwise.
    - `src/protocol_portals/data/quiz_{smoke,diamonds,gold}.json`
    - `tests/protocol_portals_test.gd` (155 checks)
 3. Do NOT rebuild those files unless Qwen files a locked-fact defect.
-4. Work ships ONLY via `scripts/ship-to-master.sh`. Only master reaches itch.
+4. Work ships ONLY via `python3 scripts/ship.py ready`. Only master reaches itch.
 5. Rate-limit lock: this Claude session authors ≤5% of tokens. Dispatch the rest.
 
 
@@ -112,7 +112,7 @@ A stage is not done because a script exists.
 4. Playwright at GAMEPLAY ZOOM: ladder + room dividing line + examiner + both study props
 5. Jev `ship` on `ladder_unmissable` AND `room_has_dividing_line` for that stage
 6. `portals/STATUS.md` + root `STATUS.md` updated
-7. `scripts/ship-to-master.sh` only after Jev ship on all three
+7. `python3 scripts/ship.py ready` only after Jev ship on all three
 If any gate fails, task stays OPEN. No override.
 
 

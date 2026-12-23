@@ -1,0 +1,17 @@
+{
+ "request_id": "19e4ff7e-b9c0-4789-803c-e34a849f331e",
+ "endpoint": "gpt-image-2-image-to-image",
+ "payload": {
+  "prompt": "Photorealistic product-style reference for 3D modelling: the single subject centred with generous margin on a seamless plain mid-grey studio backdrop, soft even key light with a gentle rim light, sharp focus, true materials (lacquer, chrome, leather, rubber, rust, scale, steel), no text, no logos, no people, only a soft contact shadow. The SAME wolf in the same square standing pose, now seen in exact RIGHT side profile, facing right, all four legs straight and clearly separated, head level, mouth closed, tail hanging down clear of the hind legs. Full body in frame, orthographic telephoto view.",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/19e4ff7e-b9c0-4789-803c-e34a849f331e_e2d58511.png",
+ "cost_usd": 0.09,
+ "size": [
+  1600,
+  1200
+ ],
+ "made": "2026-12-22"
+}

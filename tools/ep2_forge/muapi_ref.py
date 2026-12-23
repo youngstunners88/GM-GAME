@@ -41,7 +41,7 @@ def load_spec():
 
 
 def lock_text(spec, name):
-    return spec.get({"env": "style_lock_env", "object": "style_lock_object", "scene": "style_lock_scene"}[name], "")
+    return spec.get({"env": "style_lock_env", "object": "style_lock_object", "scene": "style_lock_scene"}.get(name, ""), "")
 
 
 def out_paths(spec, item_id, view):

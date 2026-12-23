@@ -11,7 +11,7 @@ You may be a fresh session. Before writing one line of code:
    the single source of truth for what is done, what is in flight, and what is next.
 2. If they don't exist, create them using the workspace scaffold in §8 below.
 3. Check how far your branch is behind master (ship gate). Work ships ONLY via
-   `scripts/ship-to-master.sh` — the same anti-stranding machinery from the
+   `python3 scripts/ship.py ready` — the same anti-stranding machinery from the
    Episode 2 session. Never end a session with unmerged portal work.
 4. Load `DELEGATION_CHARTER.md` if present: drafting goes to
    `deepseek/deepseek-v4.1-flash`; Claude Code orchestrates, applies, verifies.
@@ -28,7 +28,7 @@ or "scene edited" is NOT done:
 - A fresh export of the current master merge runs with 0 script errors.
 - Playwright captures the ladder at GAMEPLAY ZOOM (not editor zoom, not zoomed-in).
 - Jev returns `ship` on `ladder_unmissable` for that stage.
-- STATUS.md updated and work shipped to master via `scripts/ship-to-master.sh`.
+- STATUS.md updated and work shipped to master via `python3 scripts/ship.py ready`.
 If any step fails, the task stays OPEN in STATUS.md. This is the rule that
 prevents another "I played the game and the ladders aren't there" incident.
 
