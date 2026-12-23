@@ -5,20 +5,53 @@
   "session": "github-robot",
   "seen": 1798018452.9138863,
   "lease_until": 1798022952.9138863,
-  "train": "claude/train-20261223-0849-fc94f015",
+  "train": "claude/train-20261223-1008-25260b2b",
   "auto": {
     "held": {
       "claude/serene-hopper-noxbor": {
-        "mark": "6c5e8c4387d30bd154ed706e2649bd3c36420df8",
-        "why": "conflicts in .claude/ROUTING.md, tools/ep2_motion/rig_onto_town_skeleton.py"
+        "mark": "5ca1563f817326426b1dc0f58d4678ca367cb5ee",
+        "why": "conflicts in .github/workflows/export-game.yml"
       },
       "claude/modest-albattani-e3ma9y": {
         "mark": "67efc7af9297100cd68a917ec7734979af78fcc1",
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51263497333"
+      },
+      "claude/game-freeze-diagnostics-0b9ab7": {
+        "mark": "cfeb386418409ec8868b239dbade104d3f8b1119",
+        "why": "conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd"
+      },
+      "claude/ecstatic-lovelace-d0bsis": {
+        "mark": "b2a9f1c2a52661565348b507737ebd6acd9033fa",
+        "why": "conflicts in .claude/ROUTING.md"
+      },
+      "claude/vibrant-bohr-y0ha0t": {
+        "mark": "18fd4627bb866ab2769ad3f96659a1d93aa732e9",
+        "why": "conflicts in src/episode2/chamber/gold_town.gd"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-1008-25260b2b",
+      "sha": "25260b2beb3f5c29dd9fc63e62f187ef1fb55473",
+      "aboard": [
+        [
+          "claude/armory-showroom-utah-walk",
+          "abc92bd5fa998f48bfab3461c7b6166721d62d70"
+        ],
+        [
+          "claude/hopeful-goldberg-vsa5ry",
+          "83ed23de6a083349e43f887f53d157a21b1f3194"
+        ],
+        [
+          "claude/shop-new-bow-k7m2",
+          "854bfabbe9430fc3859a12f87cfbfee0864d04b0"
+        ],
+        [
+          "claude/wizardly-keller-ivh55x",
+          "eac6f0929d139ab701974e31247f6eb924060536"
+        ]
+      ]
+    },
     "landed": {
       "sha": "29c8f76e66ea3887a51b0fee97bf9f6cdf3a4077",
       "branches": [
