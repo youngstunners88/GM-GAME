@@ -1,0 +1,116 @@
+{
+ "goal": "Rich and Utah's display case shows the bow Lil Blunt really holds, whole and strung",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "town('Bldg_Armory',0.0,-3.0)"
+  },
+  {
+   "beat": "ARMORY"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c._open_shop()"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "shot": "counter"
+  },
+  {
+   "log": "c._shop.set('index',2)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "c._shop.set('index',0)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_0"
+  },
+  {
+   "log": "c._shop.set('index',1)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_1"
+  },
+  {
+   "log": "c._shop.set('index',2)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_2"
+  },
+  {
+   "log": "c._shop.set('index',3)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_3"
+  },
+  {
+   "log": "c._shop.set('index',4)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_4"
+  },
+  {
+   "log": "c._shop.set('index',5)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_5"
+  },
+  {
+   "log": "c._shop.set('index',6)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_6"
+  },
+  {
+   "log": "c._shop.set('index',7)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_7"
+  },
+  {
+   "log": "c._shop.set('index',8)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "row_8"
+  }
+ ]
+}
