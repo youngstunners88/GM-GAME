@@ -434,7 +434,7 @@ func _resume_session(record: Dictionary) -> void:
 	else: enter.call()
 
 
-const SECTION_BUILD_MS := 24.0
+const SECTION_BUILD_MS := 40.0
 var _enter_room := Callable()             # enters the room being built behind the bar, once it is ready
 
 func _wait_for_room(enter: Callable) -> void:

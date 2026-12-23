@@ -205,10 +205,11 @@ func opening_lift_ready() -> bool:
 	if _pb_node == null:
 		_on_prebuild_requested("mine_lift")
 		_pb_settle = 0.0
+		_pb_draws = false
 		_pb_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_pb_vp.size = Vector2i(80, 45)
 	var lift := _pb_node as MineLiftChamber
-	if lift != null and lift.is_prebuilding() and lift._pb_warm_i == 1:
+	if lift != null and lift.is_prebuilding() and not lift.has_build_steps():
 		_pb_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	return is_prebuilt("mine_lift")
 
@@ -430,6 +431,7 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	_pb_node = n
 	_pb_id = chamber_id
 	_pb_settle = PREBUILD_SETTLE
+	_pb_draws = true
 
 
 var _portal_on: bool = false
@@ -500,6 +502,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 		_ww_node.call("prebuild_begin")
 		return
 	if not bool(_ww_node.call("prebuild_step", budget_ms)):
+		_draw_hidden_room(_ww_vp, _ww_node, true)
 		return
 	var woods: Node = _ww_node
 	var vp: SubViewport = _ww_vp
@@ -530,6 +533,22 @@ func prebuild_held_for_speech(waiting: bool) -> bool:
 
 
 ## Advance the background build. `step()` (the deterministic tests) finishes it; `_process` spends a few ms per frame.
+## Frames between two draws of a room that is still being built off screen. A draw compiles the shaders of the new pieces, but it
+## costs a whole second world, so it is not made every frame.
+const HIDDEN_DRAW_EVERY := 15
+## False while a caller draws the hidden room itself, or needs no draw before the warm-up views.
+var _pb_draws: bool = true
+
+func _draw_hidden_room(vp: SubViewport, room: Node, while_building: bool) -> void:
+	if vp == null or not is_instance_valid(vp) or not room is Ep2Interlude:
+		return
+	if (room as Ep2Interlude).has_build_steps():
+		var due: bool = while_building and Engine.get_process_frames() % HIDDEN_DRAW_EVERY == 0
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE if due else SubViewport.UPDATE_DISABLED
+	else:
+		vp.render_target_update_mode = SubViewport.UPDATE_ONCE if (room as Ep2Interlude).take_look_change() else SubViewport.UPDATE_DISABLED
+
+
 func _drive_prebuild(budget_ms: float) -> void:
 	if _pb_node == null or not is_instance_valid(_pb_node):
 		return
@@ -537,6 +556,8 @@ func _drive_prebuild(budget_ms: float) -> void:
 		_pb_node.call("prebuild_finish")
 	elif _pb_node.has_method("prebuild_step"):
 		_pb_node.call("prebuild_step", budget_ms)
+		if _pb_draws and not is_prebuilt(_pb_id):
+			_draw_hidden_room(_pb_vp, _pb_node, _active != null)
 
 
 func _wire_chamber(c: Node) -> void:

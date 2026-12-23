@@ -8,6 +8,7 @@ const STEPS: Array[String] = [
 	"res://src/episode2/chamber/ep2_armory_shop.gd",
 	"res://src/episode2/chamber/ep2_fps_hud.gd",
 	"res://src/episode2/chamber/smelting_facility.gd",
+	"res://src/episode2/chamber/mine_lift.gd",
 	"res://src/episode2/actors/ep2_protected_retaliation.gd",
 	"res://src/episode2/chamber/ep2_saloon_ladder.gd",
 	"res://src/episode2/chamber/ep2_town_law.gd",
