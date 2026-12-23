@@ -55,6 +55,12 @@ build claude/two src/two.txt two; ready claude/two
 build claude/wip src/wip.txt wip; (cd "$T/b" && git push -q origin claude/wip)
 out=$(session tick)
 ok "one train carries both ready branches" 'grep -q "NEW TRAIN.*claude/one, claude/two" <<<"$out"'
+build claude/rival src/one.txt rival; sleep 1.1
+warn=$(cd "$T/b" && python3 scripts/ship-train.py ready 2>&1)
+ok "ready names the waiting branch it clashes with" 'grep -q "WILL BE HELD claude/rival: clashes with claude/one in src/one.txt" <<<"$warn"'
+out=$(session queue)
+ok "queue counts what fits" 'grep -q "2 ready branches fit together, 1 will be held" <<<"$out"'
+(cd "$T/b" && git push -q origin :claude/rival && git checkout -q origin/master && git branch -qD claude/rival)
 ok "unmarked work is not picked up" '! grep -q claude/wip <<<"$out"'
 ok "master does not move before the checks pass" '[ -z "$(on src/one.txt)" ]'
 ok "the robot stays out while a session conducts" 'robot tick | grep -q "acct-a is conducting"'

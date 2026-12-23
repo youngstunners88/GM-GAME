@@ -81,6 +81,35 @@ def mark_state(branch, tip=None):
     return "none", None
 
 
+def queue(only=None):
+    """Board every ready branch in order on paper: [(branch, conflicting files, the waiting branch each clash is with)]."""
+    held = (baton.read()[1].get("auto") or {}).get("held") or {}
+    tip, aboard, out = git("rev-parse", ref("master")), [], []
+    for b, state, sha in candidates():
+        if state != "ready" or (held.get(b, {}).get("mark") == sha and b != only):
+            continue
+        merged, clash = merge(tip, ref(b), "dry run")
+        if clash:
+            rivals = [o for o in aboard if set(clash) & set(merge(ref(o), ref(b), "dry run")[1])]
+            out.append((b, clash, rivals or ["master"]))
+        else:
+            tip = merged
+            aboard.append(b)
+    return out, aboard
+
+
+def show_queue(only=None):
+    clashes, aboard = queue(only)
+    for b, files, rivals in clashes:
+        if only in (None, b, *rivals):
+            print(f"WILL BE HELD {b}: clashes with {', '.join(rivals)} in {', '.join(files[:6])}")
+    if not only:
+        print(f"{len(aboard)} ready branches fit together, {len(clashes)} will be held")
+    elif any(only in (b, *rivals) for b, _, rivals in clashes):
+        print("Two waiting branches change the same lines. The later one is held until its builder merges the other in (keep both sides) and "
+              "marks it ready again. Tell the other session now; do not wait for the hold.")
+
+
 def mark(kind):
     branch = git("rev-parse", "--abbrev-ref", "HEAD")
     if branch in ("master", "main", "HEAD") or branch.startswith(SKIP):
@@ -102,6 +131,10 @@ def mark(kind):
     print(f"{branch} marked {kind} at {git('rev-parse', '--short', 'HEAD')}.")
     if kind == "ready":
         print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
+        try:
+            show_queue(branch)
+        except (Exception, SystemExit) as e:
+            print(f"note: the queue could not be checked for clashes ({e})")
 
 
 def remind():
@@ -537,7 +570,7 @@ def listing():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="ready hold remind list tick watch adopt".split())
+    p.add_argument("cmd", choices="ready hold remind list queue tick watch adopt".split())
     p.add_argument("branch", nargs="?")
     p.add_argument("--minutes", type=int, default=600)
     p.add_argument("--every", type=int, default=240, help="seconds between steps")
@@ -549,6 +582,9 @@ def main():
         remind()
     elif a.cmd == "list":
         listing()
+    elif a.cmd == "queue":
+        fetch()
+        show_queue()
     elif a.cmd == "tick":
         sys.exit(tick())
     elif a.cmd == "watch":

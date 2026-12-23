@@ -36,6 +36,10 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
    ForearmCuff / SleeveCloth anywhere visible, every grown arm is ForearmSkin at exactly the cut radius, the elbow within 0.45 of the glove.
 4. Ship under the founder's 12-14 "never ask to ship" rule, with the board in STATUS (he has rejected three attempts: the bow arm is STRAIGHT and braced, the draw arm out of frame - his 12-13 video).
 
+## Judging a hold
+
+`founder-eye`: the grip per weapon, the questions, the board (`founder_eye.py board held_grip`).
+
 ## Related
 
 `ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.

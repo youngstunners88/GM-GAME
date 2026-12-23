@@ -13,6 +13,7 @@ description: Turn the failed goals of a train playtest into work - find who alre
    stand alone:
    - the goal, in the founder's words
    - what the playtest saw, on which build, and the command that shows it: `python3 scripts/live-playtest.py play <plan>`
+   - for a fixed look: its name in `ops/playtest/STANDARDS.json`, the questions answered no, and "Use `founder-eye`"
    - the files to start in, if known, and what must not change
    - "Use `quality-adjust`. Finish with `python3 scripts/ship.py ready`."
 6. Add it to `DISPATCH.json`: `{"goal": plan, "build": sha, "session": id, "opened": date}`. A goal that fails again after its session
