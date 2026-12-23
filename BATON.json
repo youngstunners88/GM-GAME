@@ -36,7 +36,8 @@
         "claude/sweet-lovelace-bxwjf9",
         "claude/upbeat-galileo-dol6gq",
         "claude/live-playtest"
-      ]
+      ],
+      "live": true
     }
   },
   "messages": [
