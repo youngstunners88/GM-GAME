@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The Sharps is held in Lil Blunt's own hands, like the Borchardt and the Remington** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/sharps_grip_before_after.jpg`.
+  - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
+  - **Arms:** the upright green column is gone. Each arm slants out on its own side, and both leaf medallions face him. Gloves, bracer, skin and colour are the same files.
+  - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
+  - **Unchanged:** the scope view, damage, aim and every other weapon.
+  - **Gate:** `EP2_SHARPS_GRIP` (13 checks; master fails 9).
+  - **For the founder to decide, nothing changed:** the Winchester 1886, 1887 and MP18 gloves are grey-brown and the Thompson's near black, not his olive; their forearms are smooth, not leafy; the aimed Winchester 1886 shows a dark open hole on top at the rear.
 - 2026-12-23 (tooling, no game change): **The playtest now checks the looks the founder fixed, not only the goals** (ready, ships on the next train). The last playtest passed "no holes, one pair of gloves" while the Sharps was held in small hands on an upright green arm. Board: `docs/captures/held-weapons/live_c489fef0_grips.jpg`.
   - **Fixed looks:** Lil Blunt's hands and grips, his bow hold and Inferno's rifle hold each have the founder's picture, a plan and yes/no questions (`ops/playtest/STANDARDS.json`, skill `founder-eye`). A train that changed one of their files cannot be recorded without an answer to every question.
   - **His "no" counts:** it is kept in his words and becomes a question every later pass must answer. The Sharps is the first.

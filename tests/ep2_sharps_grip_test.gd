@@ -1,0 +1,96 @@
+extends Node
+## Lil Blunt's hands on the Sharps, measured: the gloves are the Borchardt's size, the right fist is round the wrist of the stock with its
+## first finger at the trigger, the left palm is under the fore-end, both leaf medallions face his eye, and each arm leaves the frame on
+## its own side on a slant. Positions are the hip hold in his camera (16:9, 75 degrees).
+## Run: godot --headless --path . res://tests/ep2_sharps_grip_test.tscn -> "EP2_SHARPS_GRIP: ALL PASS"
+const ASPECT := 16.0 / 9.0
+const FOV := 75.0
+## Measured on sharps_scoped.glb, in its own frame: the centre line of the wrist and of the fore-end, and the trigger.
+const WRIST := [Vector3(0.0, -0.105, -0.28), Vector3(0.0, -0.045, -0.16)]
+const FORE := [Vector3(0.0, -0.028, 0.06), Vector3(0.0, -0.022, 0.28)]
+const TRIGGER := Vector3(0.0, -0.12, -0.13)
+## The leaf medallion's centre and face on the glove, and the first finger's last joint (tip end), in the glove's own frame (right hand).
+const MEDALLION := Vector3(0.195, 0.255, 0.12)
+const MEDALLION_FACE := Vector3(0.0, 0.0, 1.0)
+const FINGER := [Vector3(-0.12, 0.37, -0.03), Vector3(-0.23, 0.377, -0.03)]
+var failures: int = 0
+var checks: int = 0
+
+
+func check(label: String, ok: bool, detail: String = "") -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+	print("  [PASS] " if ok else "  [FAIL] ", label, "  ", detail)
+
+
+func _to_segment(p: Vector3, a: Vector3, b: Vector3) -> float:
+	return p.distance_to(Geometry3D.get_closest_point_to_segment(p, a, b))
+
+
+## The view placed in his camera exactly as Ep2Viewmodel carries it at the hip.
+func _held(id: String) -> Node3D:
+	var view: Node3D = Ep2ArmoryGunView.make(id)
+	add_child(view)
+	view.rotation = view.get_meta("hip_rotation")
+	view.position = Ep2Viewmodel.VM_HIP_POS + Vector3(view.get_meta("hip_offset"))
+	view.scale = Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(view.get_meta("vm_scale", 1.0))
+	return view
+
+
+func _screen(p: Vector3) -> Vector2:
+	var t: float = tan(deg_to_rad(FOV * 0.5))
+	return Vector2(p.x / -p.z / t / ASPECT, p.y / -p.z / t)
+
+
+func _ready() -> void:
+	if not (Ep2ArmoryGunView.meshy(Ep2ArmoryState.BUFF) and Ep2Extras.has(Ep2Extras.GUN_HAND)):
+		check("the Sharps and his gloves are in the pack", false)
+		_done()
+		return
+	var pistol: Node3D = _held(Ep2ArmoryState.BORCH)
+	var sharps: Node3D = _held(Ep2ArmoryState.BUFF)
+	var his: Node3D = pistol.get_node("Hands/GunHand")
+	var gun: Node3D = sharps.get_node("Gun")
+	var size: float = his.global_basis.get_scale().x
+	for left in [false, true]:
+		var side: String = "left" if left else "right"
+		var hand: Node3D = sharps.get_node("Hands/GunHandLeft" if left else "Hands/GunHand")
+		var ratio: float = hand.global_basis.get_scale().x / size
+		check("the %s glove is the Borchardt's size" % side, absf(ratio - 1.0) < 0.02, "%.2f of it" % ratio)
+		var line: Array = FORE if left else WRIST
+		var fist: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
+		# in centimetres of his own hand: a smaller glove does not make a gap smaller
+		var gap: float = _to_segment(fist, gun.global_transform * line[0], gun.global_transform * line[1]) / hand.global_basis.get_scale().x * 100.0
+		check("the %s fist is closed round the %s" % [side, "fore-end" if left else "wrist of the stock"], gap <= 5.5, "palm centre %.1f cm from the wood's centre" % gap)
+		var face: Vector3 = (hand.global_basis * Ep2ArmoryGunView._side(MEDALLION_FACE, left)).normalized()
+		var leaf: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(MEDALLION, left)
+		var turned: float = rad_to_deg(face.angle_to(-leaf))
+		var at: Vector2 = _screen(leaf)
+		check("the %s bracer shows him its leaf medallion" % side, turned <= 65.0 and absf(at.x) < 0.97 and absf(at.y) < 0.97, "turned %.0f degrees from his eye, on screen at %s" % [turned, at])
+		var cut: Vector3 = hand.global_transform * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left)
+		var a: Vector2 = _screen(fist)
+		var run: Vector2 = (_screen(cut) - a) * Vector2(ASPECT, 1.0)
+		var slant: float = rad_to_deg(atan2(-run.x if left else run.x, -run.y))
+		check("the %s arm slants to its own side, no upright column" % side, slant >= 30.0 and slant <= 100.0, "%.0f degrees from upright" % slant)
+		var arm := hand.get_node("ForearmSkin") as MeshInstance3D
+		var meta: Dictionary = arm.get_meta("arm_cut")
+		var end: Vector3 = arm.global_transform * (Vector3(meta["at"]) + Vector3(meta["axis"]).normalized() * float(meta["len"]))
+		var seen: bool = end.z < -0.05 and absf(_screen(end).x) < 1.0 and absf(_screen(end).y) < 1.0
+		check("the %s arm has no end in view" % side, not seen)
+		if not left:
+			var near_far: float = (his.global_transform * Ep2ArmoryGunView.HAND_FIST).length() / fist.length() * ratio
+			check("the right glove looks the Borchardt's size from his eye", absf(near_far - 1.0) <= 0.12, "%.2f of it" % near_far)
+			var near: float = _to_segment(gun.global_transform * TRIGGER, hand.global_transform * FINGER[0], hand.global_transform * FINGER[1]) / hand.global_basis.get_scale().x * 100.0
+			check("the first finger is at the trigger", near <= 4.0, "%.1f cm from it" % near)
+	# Ep2Viewmodel tilts the gun this much while it loads: the right arm must stay below the level
+	sharps.rotation += Vector3(0.28, 0.0, float(sharps.get_meta("reload_roll", -0.55)))
+	var right: Node3D = sharps.get_node("Hands/GunHand")
+	var down: Vector3 = right.global_basis * (Ep2ArmoryGunView.HAND_CUT - Ep2ArmoryGunView.HAND_FIST)
+	check("reloading, the right arm still runs down to its corner", down.y < 0.0, "%.0f degrees below level" % rad_to_deg(atan2(-down.y, absf(down.x))))
+	_done()
+
+
+func _done() -> void:
+	print("EP2_SHARPS_GRIP: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_SHARPS_GRIP: %d FAIL of %d checks" % [failures, checks])
+	get_tree().quit(0 if failures == 0 else 1)

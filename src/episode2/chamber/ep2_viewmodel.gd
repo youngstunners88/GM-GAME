@@ -213,7 +213,7 @@ func _ensure_armory_gun(id: String) -> void:
 		return
 	var view: Node3D = Ep2ArmoryGunView.make(id)
 	camera.add_child(view)
-	view.scale = Vector3.ONE * VM_SCALE
+	view.scale = Vector3.ONE * VM_SCALE * float(view.get_meta("vm_scale", 1.0))
 	view.visible = false
 	_weapon_views[id] = view
 	_apply_world_shadows_to(view)
@@ -480,7 +480,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	# the shell-by-shell reload: the rifle tilts to show the loading gate and taps once per shell
 	if gun.reloading:
 		var tap: float = absf(sin(_anim_t * PI / gun.reload_interval))
-		rot.z += -0.55
+		rot.z += float(rifle.get_meta("reload_roll", -0.55))
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
 	var piv: Vector3 = Vector3(rifle.get_meta("arm_pivot", Vector3.ZERO)) * rifle.scale.x
