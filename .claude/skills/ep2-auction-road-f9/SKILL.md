@@ -157,3 +157,8 @@ the wagon and at the hall door.
   `_viewmodel_lowered()` lowers the rifle for the whole papers talk.
 - Gate: `tests/ep2_road_prestige_test.tscn` (40 checks). Captures: `tools/ep2_shots/auction_road_dress_shot.tscn -- only=road|claim|door`,
   `tools/ep2_shots/ask_hand_shot.tscn`.
+
+## "Mic feedback" before the ride (2026-12-23)
+Cause: the synthesized mount whistle, a near-pure 1.4-2.4 kHz tone holding 84-88% of the mix as he presses [E] at the lake. It now is
+tongue clicks and a soft low whistle (`tools/ep2_audio/build_mount_call.py`). For any squeal report record the real ride first:
+`tools/ep2_shots/auction_ride_audio.tscn` (movie writer, logs every sound) then `tools/ep2_audio/find_squeal.py ride.avi ride.log`.
