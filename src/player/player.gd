@@ -414,7 +414,7 @@ func _on_blaze_celebration() -> void:
 		puff.global_position = smoke_spawn.global_position
 		var ang := TAU * float(i) / 8.0
 		puff.direction = Vector2(cos(ang), sin(ang))
-		get_tree().current_scene.add_child(puff)
+		get_tree().current_scene.add_child.call_deferred(puff)
 
 	# 360 spin + squash/stretch pop, then settle back exactly where it started
 	# (base_scale captured live so a Mushroom-grown Lil Blunt doesn't shrink).
