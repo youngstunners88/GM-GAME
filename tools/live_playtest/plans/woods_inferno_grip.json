@@ -1,0 +1,76 @@
+{
+ "goal": "Inferno's hands are closed round his upright rifle and his front delts are clean fur",
+ "shipped": "",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.2,1.75,2.6)",
+    "at": "c._bull.global_position+Vector3(0,1.7,0)",
+    "fov": 56
+   },
+   "shot": "front"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-2,1.7,1.3)",
+    "at": "c._bull.global_position+Vector3(0,1.7,0)",
+    "fov": 52
+   },
+   "shot": "his_right"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(2,1.7,1.3)",
+    "at": "c._bull.global_position+Vector3(0,1.7,0)",
+    "fov": 52
+   },
+   "shot": "his_left"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.1,1.5,1.7)",
+    "at": "c._bull.global_position+Vector3(0,1.55,0)",
+    "fov": 44
+   },
+   "shot": "hands"
+  },
+  {
+   "face": "c._bull.global_position+Vector3(0,1.6,0)"
+  },
+  {
+   "shot": "eye"
+  },
+  {
+   "walk": [
+    -6,
+    30
+   ],
+   "max": 8
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(-0.6,1.7,2.8)",
+    "at": "c._bull.global_position+Vector3(0,1.6,0)",
+    "fov": 56
+   },
+   "shot": "walk_front"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Basis(Vector3.UP,c._bull.facing)*Vector3(2.4,1.7,1)",
+    "at": "c._bull.global_position+Vector3(0,1.6,0)",
+    "fov": 56
+   },
+   "shot": "walk_left"
+  }
+ ]
+}
