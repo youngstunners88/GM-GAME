@@ -1120,6 +1120,7 @@ static func apply_desert_grade(env: Environment, sun: DirectionalLight3D, k: flo
 	env.fog_density = lerpf(0.0095, 0.0022, k)
 	env.fog_sun_scatter = 0.35
 	env.fog_sky_affect = 0.3
+	mesa_air(env, k)
 	env.ambient_light_color = Color(0.50, 0.52, 0.46).lerp(Color(0.62, 0.54, 0.44), k)
 	env.ambient_light_energy = lerpf(0.55, 0.62, k)
 	env.tonemap_exposure = 1.05
@@ -1201,7 +1202,26 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 		_multi(parent, rock_mesh, rocks, rock_mat, 220.0).name = "DesertRocks"
 	# mesas and rock hills on the horizon (no draw distance: they ARE the horizon)
 	if rock_mesh != null:
-		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), rock_mat, 0.0).name = "Mesas"
+		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), mesa_mat(), 0.0).name = "Mesas"
+
+
+## The mesas' sandstone, one material for every room that shows them. It carries its own thin haze (mesa_air), so they stand clear on
+## the horizon where the room's fog would fade them out.
+static var _mesa_mat: ShaderMaterial
+static func mesa_mat() -> ShaderMaterial:
+	if _mesa_mat == null:
+		_mesa_mat = ShaderMaterial.new()
+		_mesa_mat.shader = load("res://src/episode2/art/mesa_rock.gdshader")
+		_mesa_mat.set_shader_parameter("rock_tex", desert_rock_mat().albedo_texture)
+	return _mesa_mat
+
+
+## The air between him and the mesas, from the room's fog; clarity 0 = the fog as it is, 1 = the thin haze of open country.
+static func mesa_air(env: Environment, clarity: float) -> void:
+	var m: ShaderMaterial = mesa_mat()
+	m.set_shader_parameter("air_color", env.fog_light_color)
+	m.set_shader_parameter("air_density", env.fog_density)
+	m.set_shader_parameter("clarity", clarity)
 
 
 const MESA_ROAD_CLEAR_M := 30.0
