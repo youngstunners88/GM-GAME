@@ -625,7 +625,11 @@
       "state": "paused",
       "at": 1798046832.1167119,
       "resets": 1798056000.0,
-      "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727"
+      "saved": "claude/relay-save-claude-stockpile-wounds-voices-12231727",
+      "offered": {
+        "to": "acct-dc90a8",
+        "at": 1798053200.2143557
+      }
     },
     "claude/keen-pasteur-ddidql": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: docs: give the founder every time in KST only",
@@ -634,7 +638,11 @@
       "state": "paused",
       "at": 1798048306.163441,
       "resets": 1798056000.0,
-      "saved": "claude/relay-save-claude-keen-pasteur-ddidql-12231752"
+      "saved": "claude/relay-save-claude-keen-pasteur-ddidql-12231752",
+      "offered": {
+        "to": "acct-dc90a8",
+        "at": 1798053200.2143557
+      }
     }
   }
 }
