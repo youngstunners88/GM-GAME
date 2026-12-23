@@ -30,34 +30,17 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261223-1008-25260b2b",
-      "sha": "25260b2beb3f5c29dd9fc63e62f187ef1fb55473",
-      "aboard": [
-        [
-          "claude/armory-showroom-utah-walk",
-          "abc92bd5fa998f48bfab3461c7b6166721d62d70"
-        ],
-        [
-          "claude/hopeful-goldberg-vsa5ry",
-          "83ed23de6a083349e43f887f53d157a21b1f3194"
-        ],
-        [
-          "claude/shop-new-bow-k7m2",
-          "854bfabbe9430fc3859a12f87cfbfee0864d04b0"
-        ],
-        [
-          "claude/wizardly-keller-ivh55x",
-          "eac6f0929d139ab701974e31247f6eb924060536"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "29c8f76e66ea3887a51b0fee97bf9f6cdf3a4077",
+      "sha": "04410daabfff9766257031a121003dafdb41d16d",
       "branches": [
         "claude/live-playtest",
         "claude/laughing-archimedes-4jurlx",
-        "claude/amazing-carson-48lnt6"
+        "claude/amazing-carson-48lnt6",
+        "claude/armory-showroom-utah-walk",
+        "claude/hopeful-goldberg-vsa5ry",
+        "claude/shop-new-bow-k7m2",
+        "claude/wizardly-keller-ivh55x"
       ]
     }
   },
