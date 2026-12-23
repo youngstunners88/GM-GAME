@@ -2649,7 +2649,14 @@ func lake_transform() -> Transform3D:
 
 ## Reuse the exact prebuilt destination geometry, one root child per frame.
 ## What becomes visible on the horizon is what the player later walks into.
+## Every piece of the lake is on the horizon (one is copied per frame).
+func lake_preview_done() -> bool:
+	return _lake_preview != null and _preview_nodes.size() > 0 and _preview_complete
+
+
+var _preview_complete: bool = false
 func preview_lake(room: Node3D) -> void:
+	_preview_complete = false
 	if _lake_preview == null:
 		_lake_reference=room
 		_lake_preview=Node3D.new()
@@ -2679,7 +2686,8 @@ func preview_lake(room: Node3D) -> void:
 		if child.name=="ShoreAndMountain":
 			_sand_material.set_shader_parameter("lake_visible",true)
 			_ecotone_material.set_shader_parameter("lake_visible",true)
-		break # one new root per frame; late streamed children are not lost
+		return # one new root per frame; late streamed children are not lost
+	_preview_complete = true
 
 var _lake_lent_from: Node3D
 var _lake_lent_root: Node3D
