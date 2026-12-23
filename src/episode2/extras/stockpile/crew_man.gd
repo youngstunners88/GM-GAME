@@ -51,7 +51,9 @@ const FALL_LIE := 0.48                   # the share of the Fall clip at which h
 const NOWHERE := Vector2(1.0e6, 1.0e6)
 const WHITE := Color(0.66, 0.62, 0.54)
 const WRAP := 24                         # a bandage's facets round, and its rows
-const WRAP_ROWS := 4
+const WRAP_ROWS := 7
+const FOLD := Color(0.42, 0.38, 0.31)      # the edge where one turn of cloth laps the next
+const SOAKED := Color(0.34, 0.03, 0.02)
 
 var height: float = 1.75
 var down: String = ""
@@ -575,6 +577,9 @@ func _bind() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(0)
+	var hit: Vector3 = wound.local
+	var mid_row: Vector2 = rows[WRAP_ROWS / 2][WRAP]
+	var hit_at: float = atan2(hit.dot(z) - mid_row.y, hit.dot(x) - mid_row.x)    # the round's side of him
 	for r in WRAP_ROWS - 1:
 		for i in WRAP:
 			var ring: Array = []
@@ -584,10 +589,14 @@ func _bind() -> void:
 				var mid: Vector2 = rows[c[0]][WRAP]
 				ring.append(up * h + x * mid.x + z * mid.y + (x * cos(a) + z * sin(a)) * (float(rows[c[0]][c[1] % WRAP]) + (0.012 if trunk else 0.006) / body.scale.x))
 			for v in [0, 2, 1, 2, 3, 1]:
+				var row: int = r + v % 2
+				var turn: float = TAU * float(i + v / 2) / WRAP
+				var soak: float = clampf(1.6 - absf(angle_difference(turn, hit_at)) / 0.35 - absf(row - WRAP_ROWS / 2) * 0.45, 0.0, 1.0)
+				st.set_color((FOLD if row % 2 == 1 else WHITE).lerp(SOAKED, soak))
 				st.add_vertex(ring[v])
 	st.generate_normals()
 	var cloth := StandardMaterial3D.new()
-	cloth.albedo_color = WHITE
+	cloth.vertex_color_use_as_albedo = true
 	cloth.roughness = 1.0
 	cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var band := MeshInstance3D.new()
