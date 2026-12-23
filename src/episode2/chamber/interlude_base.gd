@@ -933,10 +933,8 @@ func _update_camera(delta: float) -> void:
 	_follow_camera(delta)
 
 
-## SCRIPTED BEATS STAY IN FIRST PERSON: instead of cutting away to a cinema camera (the rifle would vanish), the eye is
-## turned toward the action - Inferno at the hidden lever, the leaves coming off the quad - while the controls are held.
-## While the player has the controls it is only a glance: his own look input, arrival or GLANCE_S ends it. While a show blocks the
-## controls it holds until `release_look()`.
+## Turn the player's eye toward `p` (first person, the rifle stays in view). While a show blocks the controls it holds until
+## `release_look()`; while he has the controls it is a glance that his own look input, arrival or GLANCE_S ends.
 func look_toward(p: Vector3, rate: float = 2.4) -> void:
 	_look_goal_on = true
 	_look_goal_t = 0.0
