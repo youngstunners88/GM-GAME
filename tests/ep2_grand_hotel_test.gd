@@ -475,7 +475,7 @@ func _parlour() -> void:
 	var inside_r1: bool = h.girls.all(func(g):
 		var l: Vector3 = h.local_of((g.folk as Node3D).global_position)
 		return l.x < -0.2 and l.x > -Ep2GrandHotel.IW and l.z < Ep2GrandHotel.PARTITION_Z and absf(l.y - Ep2GrandHotel.FLOOR_UP) < 0.1)
-	check("...standing on Room 1's floor, inside its walls", inside_r1)
+	check("...standing on Room 1's floor, inside its walls", inside_r1, str(h.girls.map(func(g): return h.local_of((g.folk as Node3D).global_position))))
 	var hb: Dictionary = {}
 	for g in h.girls:
 		var f: Ep2TownFolk = g.folk
@@ -494,6 +494,7 @@ func _parlour() -> void:
 	check("...and is offered their company for 0.5 BTC", h.prompt(c._player_pos).contains("0.5 BTC"), h.prompt(c._player_pos))
 	var said_hello: bool = h._say_queue.size() + h.lines_said.size() > 0 or h._parlour_hello
 	check("...they notice him and speak (hello / the offer queued)", said_hello and h._offer_said)
+	_parlour_motion()
 	var t_short: bool = c._hotel_try()
 	check("with 0 BTC [E]: nothing taken, no deal", t_short and not a.company_deal and GameManager.purse_btc_balance() == 0.0)
 	GameManager.token_purse["btc"] = 1
@@ -546,6 +547,49 @@ func _parlour() -> void:
 		Ep2GrandHotel.DAISY_PAID, Ep2GrandHotel.DAISY_MORNING, Ep2GrandHotel.SCARLETT_AFTER, Ep2GrandHotel.CLERK_SECRET, c.RICH_COMPANY_LINE]
 	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
 	check("every parlour / reveal line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
+
+
+## 40 s of the parlour with him in its doorway: how the two really move, frame by frame.
+func _parlour_motion() -> void:
+	var dt: float = 1.0 / 30.0
+	for g in h.girls:
+		var clips: PackedStringArray = (g.folk as Ep2TownFolk).anim_player().get_animation_list()
+		check("%s has her own idle, second idle, talk, greeting and walk" % g.name, ["Idle", "Idle2", "Talk", "Greet", "Walk"].all(func(n): return clips.has(n)), str(clips))
+	var seen: Dictionary = {}
+	var was: Dictionary = {}
+	var worst_turn: float = 0.0
+	var worst_step: float = 0.0
+	var slides: int = 0
+	var out: int = 0
+	var closest: float = INF
+	var faced: Dictionary = {}
+	for i in 1200:
+		h.tick(dt, c._player_pos, 0.0)
+		var l: Vector3 = h.local_of(c._player_pos)
+		for g in h.girls:
+			var f: Ep2TownFolk = g.folk
+			(seen.get_or_add(g.name, {}) as Dictionary)[f.current_clip()] = true
+			var flat := Vector2(f.position.x, f.position.z)
+			if was.has(g.name):
+				var moved: float = flat.distance_to(was[g.name][0])
+				worst_step = maxf(worst_step, moved)
+				worst_turn = maxf(worst_turn, absf(rad_to_deg(wrapf(f.rotation.y - float(was[g.name][1]), -PI, PI))) / dt)
+				if moved > 0.002 and f.current_clip() != "walk":
+					slides += 1
+			was[g.name] = [flat, f.rotation.y]
+			if flat.x > -0.3 or flat.x < -Ep2GrandHotel.IW or flat.y > Ep2GrandHotel.PARTITION_Z:
+				out += 1
+			var off: float = absf(wrapf(atan2(l.x - flat.x, l.z - flat.y) - f.rotation.y, -PI, PI))
+			if not f.is_walking() and off < deg_to_rad(45.0):
+				faced[g.name] = int(faced.get(g.name, 0)) + 1
+		var a2: Vector3 = (h.girls[0].folk as Node3D).position
+		var b2: Vector3 = (h.girls[1].folk as Node3D).position
+		closest = minf(closest, Vector2(a2.x - b2.x, a2.z - b2.z).length())
+	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("walk") and s.has("idle2") and s.has("idle")), str(seen))
+	check("...they never glide: every move is a walk, at a walking pace", slides == 0 and worst_step < 0.05, "%d slides, %.3f m a frame" % [slides, worst_step])
+	check("...no snapping round (under 110 degrees a second standing)", worst_turn < 110.0, "%.0f" % worst_turn)
+	check("...they stay in the room and never walk through each other", out == 0 and closest > 0.55, "%d out, %.2f m" % [out, closest])
+	check("...and mostly face him", faced.size() == 2 and faced.values().all(func(n): return n > 800), str(faced))
 
 
 ## In the bank (recorded) or in assets/town-audio.json lines_pending_rerecord (waiting for the ElevenLabs run).
