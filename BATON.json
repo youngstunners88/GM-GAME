@@ -5,32 +5,49 @@
   "session": "github-robot",
   "seen": 1798022147.427326,
   "lease_until": 1798026647.427326,
-  "train": "claude/train-20261223-1008-25260b2b",
+  "train": "claude/train-20261223-1110-fc607cf9",
   "auto": {
     "held": {
       "claude/serene-hopper-noxbor": {
-        "mark": "5ca1563f817326426b1dc0f58d4678ca367cb5ee",
-        "why": "conflicts in .github/workflows/export-game.yml"
-      },
-      "claude/modest-albattani-e3ma9y": {
-        "mark": "67efc7af9297100cd68a917ec7734979af78fcc1",
-        "why": "checks failed at Portal room gameplay and rendered visibility, run 51263497333"
+        "mark": "40692f1d9dba2d74a6af1ec07720be74706ba4d7",
+        "why": "conflicts in .claude/ROUTING.md"
       },
       "claude/game-freeze-diagnostics-0b9ab7": {
         "mark": "cfeb386418409ec8868b239dbade104d3f8b1119",
         "why": "conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd"
       },
       "claude/ecstatic-lovelace-d0bsis": {
-        "mark": "b2a9f1c2a52661565348b507737ebd6acd9033fa",
+        "mark": "a70515d8c667e1195939992bb6d5b3446f5b58ec",
         "why": "conflicts in .claude/ROUTING.md"
       },
-      "claude/vibrant-bohr-y0ha0t": {
-        "mark": "18fd4627bb866ab2769ad3f96659a1d93aa732e9",
-        "why": "conflicts in src/episode2/chamber/gold_town.gd"
+      "claude/wizardly-archimedes-q6cjoz": {
+        "mark": "6c55449db45e2f72109e1d4a3901e0775d524c8f",
+        "why": "conflicts in .claude/ROUTING.md"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-1110-fc607cf9",
+      "sha": "fc607cf95ccb5032351064c60a971260014430ac",
+      "aboard": [
+        [
+          "claude/modest-albattani-e3ma9y",
+          "3a1f6d4e6fabe31cd07fa44cde7bcdbfa95e258c"
+        ],
+        [
+          "claude/relay-and-guidelines",
+          "040ed6f0b8d98582a910e0d76a01f372be01c4f2"
+        ],
+        [
+          "claude/vibrant-bohr-y0ha0t",
+          "caafe7a0d79990b9d161458a3d995c79e0e47a16"
+        ],
+        [
+          "claude/blissful-carson-m0ngrm",
+          "585360aab679bc02feb7095b24c5927927e3a25a"
+        ]
+      ]
+    },
     "landed": {
       "sha": "04410daabfff9766257031a121003dafdb41d16d",
       "branches": [
