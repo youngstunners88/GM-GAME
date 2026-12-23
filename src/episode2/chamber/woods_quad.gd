@@ -25,6 +25,12 @@ const SNEAK_TRAIL: Array = [Vector2(0.0, 4.0), Vector2(1.0, 17.0), Vector2(-2.5,
 	Vector2(4.0, 178.0), Vector2(2.0, 194.0), Vector2(-4.0, 206.0), Vector2(-7.0, 214.0)]
 const QUAD_POS := Vector3(-11.5, 0.0, 219.0)        # hidden in the thicket beside the end of the trail
 const QUAD_YAW := 0.0                              # nose toward +z
+## The thicket round the hide, QUAD_POS-relative [x, z, height]: rooted firs on the sides nobody works or rides through.
+const HIDE_FIRS: Array = [Vector3(-3.3, 0.9, 5.4), Vector3(-3.6, -1.6, 6.6), Vector3(-5.3, -0.2, 8.0), Vector3(-2.7, 3.7, 4.6),
+	Vector3(-4.9, 2.6, 7.2), Vector3(-4.6, -4.3, 5.0), Vector3(-1.3, 6.0, 5.8), Vector3(8.7, -0.4, 5.2), Vector3(9.6, 4.6, 6.8)]
+const HIDE_FERNS: Array = [Vector3(-2.3, -2.4, 1.0), Vector3(-2.2, 2.2, 1.2), Vector3(-1.9, 0.2, 0.9), Vector3(-3.4, -3.2, 1.3),
+	Vector3(-0.9, 3.1, 1.1), Vector3(0.5, 3.9, 0.9), Vector3(7.6, 1.6, 1.1), Vector3(7.7, -2.6, 1.3), Vector3(-5.8, -2.4, 1.4),
+	Vector3(-4.2, 4.6, 1.3), Vector3(7.4, 6.2, 1.2), Vector3(-1.9, -3.8, 0.8), Vector3(-6.4, 1.6, 1.2)]
 const RIDE_TRAIL: Array = [Vector2(-11.5, 219.0), Vector2(-6.0, 229.0), Vector2(2.0, 243.0), Vector2(10.0, 263.0), Vector2(14.0, 290.0),
 	Vector2(8.0, 320.0), Vector2(-6.0, 348.0), Vector2(-16.0, 378.0), Vector2(-14.0, 410.0), Vector2(-2.0, 440.0), Vector2(12.0, 470.0),
 	Vector2(20.0, 505.0), Vector2(14.0, 540.0), Vector2(0.0, 570.0), Vector2(-14.0, 600.0), Vector2(-20.0, 635.0), Vector2(-12.0, 668.0),
@@ -190,9 +196,8 @@ var _quad: Node3D = null
 var _quad_wheels: Array = []
 var _quad_modelled: bool = false
 var _quad_light: SpotLight3D = null
-var _cover: Node3D = null
-var _cover_bits: Array = []                         # [Node3D, Vector3 outward velocity, float spin, Transform3D rest]
-var _reveal_t: float = -1.0
+var _hide: Ep2QuadCamouflage = null
+var _reveal_t: float = -1.0                         # seconds since his fist began to pull the net (-1: it still lies on the quad)
 var _riding: bool = false
 ## M1 (FIX THE SHIT 7): how Inferno sits the quad on this ride - ALERT (the fold, low behind the bars) while bears hold the road,
 ## CRUISE (sat up) once it is clear (`_road_clear_for_cruise`). One way: a quad that has left the last picket does not get caught.
@@ -674,11 +679,9 @@ func _build_forest_chunk(ci: int) -> void:
 			var p2 := Vector2(gx + (q1 - 0.5) * 9.0, gz2 + (q2 - 0.5) * 9.0)
 			if q1 < 0.30 and not _forest_blocked(p2, 7.0, true, segs):
 				var h2: float = 6.0 + 8.0 * q2
-				var rad2: float = 0.10 + 0.012 * h2
-				xf_trunk.append(Transform3D(Basis.from_scale(Vector3(rad2, h2 * 0.97, rad2)), Vector3(p2.x, 0.0, p2.y)))
-				# the crown model starts its branches at 15/40 of its height: sink it so the young tree's branches start ~1 m up
-				var cs2: float = h2 / 40.0 * 1.55
-				xf_crown.append(Transform3D(Basis(Vector3.UP, q2 * TAU) * Basis.from_scale(Vector3.ONE * cs2), Vector3(p2.x, h2 - 40.5 * cs2, p2.y)))
+				var pair: Array = _young_fir(p2, h2, q2 * TAU)
+				xf_trunk.append(pair[0])
+				xf_crown.append(pair[1])
 				_add_tree(p2, 0.45, h2)
 			gz2 += 7.0
 		gx += 7.0
@@ -1083,36 +1086,44 @@ func _build_box_quad() -> void:
 	_quad.add_child(_quad_light)
 
 
-## The disguise: ~90 clumps of leaves, branches and a draped net of ferns, bigger than the quad, plus a ring of the same bushes
-## around it, so from the trail it is simply the biggest bush in a thicket.
+## The hide (net, boughs, two leaning firs) and the thicket it stands in: rooted young firs behind it, ferns round its foot.
 func _build_cover() -> void:
-	_cover = Node3D.new()
-	_cover.name = "LeafCover"
-	_visuals.add_child(_cover)
-	_cover.position = QUAD_POS
-	var branch_mat: StandardMaterial3D = _bark_mat if _bark_mat != null else _plain(Color(0.30, 0.20, 0.12), 0.95)
-	for i in 150:
-		var a: float = float(i) * 2.399963                        # golden-angle scatter
-		var rr: float = 0.25 + 1.75 * sqrt(fposmod(float(i) * 0.6180339, 1.0))
-		var x: float = cos(a) * rr * 1.05
-		var z: float = sin(a) * rr * 1.9 - 0.2
-		var y: float = 0.4 + 2.2 * (1.0 - clampf(rr / 2.0, 0.0, 1.0)) + 0.25 * sin(float(i) * 1.7)
-		var sz: float = 0.7 + 0.45 * absf(sin(float(i) * 2.3))
-		var clump := _foliage_bit(i, sz, Vector3(x, y, z), _cover)
-		clump.rotation = Vector3(0.3 * sin(float(i)), float(i), 0.2 * cos(float(i)))
-		_cover_bits.append([clump, Vector3(x, 0.4, z).normalized() * (2.0 + 1.5 * absf(sin(float(i) * 3.1))) + Vector3(0.0, 3.0, 0.0), 2.5 * sin(float(i) * 1.3), clump.transform])
-	for i in 16:
-		var a2: float = float(i) * 0.7854
-		var br := _cyl(0.035, 0.05, 2.0 + 0.5 * sin(float(i)), Vector3(cos(a2) * 0.9, 1.5, sin(a2) * 1.6), branch_mat, _cover, 5)
-		br.rotation = Vector3(0.6 * sin(a2 * 2.0), a2, 0.5 * cos(a2))
-		_cover_bits.append([br, Vector3(cos(a2), 1.0, sin(a2)) * 3.0, 3.0, br.transform])
-	# the surrounding thicket (stays): the same leaf materials, so the pile belongs
-	for i in 22:
-		var a3: float = float(i) * 0.2856
-		if absf(angle_difference(a3, -0.75)) < 0.75:
-			continue                                               # the trail side stays open (where Inferno and the camera come in)
-		var d: float = 3.0 + 1.0 * absf(sin(float(i) * 2.0))
-		_foliage_bit(i, 1.5 + 0.7 * absf(sin(float(i))), QUAD_POS + Vector3(cos(a3) * d * 1.1, 0.0, sin(a3) * d * 1.7), _visuals, true)
+	if not _kit_meshes.has("Trunk") or not _kit_meshes.has("Crown"):
+		return
+	_hide = Ep2QuadCamouflage.new()
+	_hide.name = "QuadHide"
+	_visuals.add_child(_hide)
+	_hide.position = QUAD_POS
+	_hide.rotation.y = QUAD_YAW
+	_hide.build(_kit_meshes, _bark_mat, _crown_mat)
+	var trunks: Array = []
+	var crowns: Array = []
+	for f in HIDE_FIRS:
+		var at: Vector3 = QUAD_POS + Vector3(f.x, 0.0, f.y)
+		var pair: Array = _young_fir(Vector2(at.x, at.z), f.z, _hash01(at.x, at.z, 5.1) * TAU)
+		trunks.append(pair[0])
+		crowns.append(pair[1])
+		_add_tree(Vector2(at.x, at.z), 0.45, f.z)
+	_multi(_kit_meshes["Trunk"], trunks, _bark_mat, 240.0).name = "HideFirTrunks"
+	_multi(_kit_meshes["Crown"], crowns, _crown_mat, 240.0).name = "HideFirCrowns"
+	if not _kit_meshes.has("Fern"):
+		return
+	var ferns: Array = []
+	for f in HIDE_FERNS:
+		ferns.append(Transform3D(Basis(Vector3.UP, f.x * 2.7 + f.y) * Basis.from_scale(Vector3(f.z, f.z * 0.9, f.z)),
+			QUAD_POS + Vector3(f.x, -0.05, f.y)))
+	var mmi := _multi(_kit_meshes["Fern"], ferns, _fern_mat, 120.0)
+	mmi.name = "HideFerns"
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_register_ferns(mmi, ferns)
+
+
+## A rooted young fir `h` metres tall at `p`: [trunk, crown] transforms, the branches starting about a metre up.
+static func _young_fir(p: Vector2, h: float, yaw: float) -> Array:
+	var rad: float = 0.10 + 0.012 * h
+	var cs: float = h / 40.0 * 1.55
+	return [Transform3D(Basis.from_scale(Vector3(rad, h * 0.97, rad)), Vector3(p.x, 0.0, p.y)),
+		Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * cs), Vector3(p.x, h - 40.5 * cs, p.y))]
 
 
 func is_quad_modelled() -> bool: return _quad_modelled
@@ -1121,38 +1132,13 @@ func get_quad_node() -> Node3D:
 	return _quad
 
 
-func get_cover_node() -> Node3D:
-	return _cover
-
-
-func get_cover_bit_count() -> int:
-	return _cover_bits.size()
-
-
-## One piece of the quad's camouflage / the thicket round it: a fern clump (real alpha-cut fern cards) or a cut fir branch, in the same
-## wind materials as the wood so the pile belongs. Falls back to a leaf ball if the forest kit is missing.
-func _foliage_bit(i: int, sz: float, pos: Vector3, parent: Node3D, grounded: bool = false) -> Node3D:
-	if _crown_mat == null or not _kit_meshes.has("Fern"):
-		return _sphere(sz, pos + Vector3(0.0, 0.7 if grounded else 0.0, 0.0), _leaf_mats[i % _leaf_mats.size()], parent, 0.72)
-	var mi := MeshInstance3D.new()
-	if grounded or i % 3 != 0:
-		mi.mesh = _kit_meshes["Fern"]
-		mi.material_override = _fern_mat
-		var k: float = sz * (1.5 if grounded else 1.25)
-		mi.scale = Vector3(k, k * (1.2 if grounded else 1.0), k)
-		mi.position = pos - Vector3(0.0, 0.0 if grounded else sz * 0.45, 0.0)
-	else:
-		var qm := QuadMesh.new()
-		qm.size = Vector2(sz * 1.8, sz * 2.2)
-		mi.mesh = qm
-		mi.material_override = _crown_mat
-		mi.position = pos
-	parent.add_child(mi)
-	return mi
+## The hide over the quad (null when the forest kit is missing).
+func get_hide() -> Ep2QuadCamouflage:
+	return _hide
 
 
 func is_quad_hidden() -> bool:
-	return _cover != null and is_instance_valid(_cover) and _cover.visible and _reveal_t < 0.0
+	return _hide != null and _reveal_t < 0.0
 
 
 # --- the living bears -----------------------------------------------------------------------------------------------------
@@ -1425,18 +1411,9 @@ func _on_beat_entered(b: int) -> void:
 			_bull.stop()
 			if _hud:
 				_hud.objective = ""
-			_start_show([
-				{"do": "walk", "to": QUAD_POS + NET_STAND, "speed": 2.2},
-				{"do": "face", "at": QUAD_POS + NET_GRAB},
-				{"do": "call", "fn": func() -> void: _begin_carry_line("vo_bull_quad_reveal")},
-				{"do": "reach", "side": "Left", "at": _net_wrist_target(), "ramp": 0.45, "hold": 0.1, "lean": 0.3},
-				{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.2},
-				{"do": "call", "fn": _reveal_quad},
-				{"do": "wait", "t": 1.2},
-				{"do": "release", "side": "Left", "ramp": 0.5, "t": 0.4},
-				{"do": "until", "pred": func() -> bool: return _hold <= 0.0},
-				{"do": "call", "fn": func() -> void: _begin_carry_line("vo_lb_quad_ok")}], true)
-			look_toward(QUAD_POS + Vector3(0.0, 1.3, 0.0), 2.2)
+			_watch_from_beside()
+			_start_show(_uncover_steps(), true)
+			look_toward(QUAD_POS + Vector3(0.6, 1.2, 0.0), 2.2)
 		Beat.MOUNT:
 			_start_show([
 				{"do": "call", "fn": _approach_quad},
@@ -1463,31 +1440,87 @@ func _show_finished() -> void:
 				_hud.objective = "Go to the CERTIFICATES office. Ask about a Miner's License."
 
 
-## The net's edge on his side (QUAD_POS-relative) and where he stands to take it; the pull drags it back toward him.
-const NET_GRAB := Vector3(1.35, 1.45, -0.75)   # chest-high on a 2.9 m Inferno: the draped net's edge on his side
-const NET_STAND := Vector3(1.98, 0.0, -1.05)
-const NET_PULL := 0.6                 # metres his fist drags the edge back
-const NET_SPEED := 4.0                # m/s the pull runs through the net from his hand
+## Where he stands (QUAD_POS-relative) to take each leaning fir, then the net's edge; he backs off along NET_BACK with it.
+const FIR_STANDS: Array = [Vector3(1.75, 0.0, 0.52), Vector3(1.74, 0.0, -0.75)]
+const NET_STAND := Vector3(1.48, 0.0, -1.08)
+const NET_BACK := Vector3(0.90, 0.0, -0.436)
 const NET_CONTACT_M := 0.09
+const FIR_SWING_S := 0.75
+## The way round the dropped net to his side of the quad.
+const MOUNT_WAY := Vector3(5.2, 0.0, 1.0)
+const MOUNT_SIDE := Vector3(1.4, 0.0, 0.0)
+## Where Lil Blunt steps to while Inferno works: behind the quad's corner, with a clear view past him.
+const WATCH_SPOT := Vector3(0.3, 0.0, -5.6)
+enum Hand { FREE, FIR_REACH, FIR_SWING, NET_REACH, NET_PULL }
+var _hand: int = Hand.FREE
+var _hand_t: float = 0.0
+var _fir_i: int = 0
+var _fir_from: Vector3 = Vector3.ZERO
 var _net_wrist: Vector3 = Vector3.INF
-var _net_delay: Array = []            # per cover bit: seconds after the pull starts that it comes away
-var _net_back: Vector3 = Vector3.ZERO  # the way the net is dragged (a checkpoint retry rebuilds it; the bits' own throw is never rewritten)
 
 
-## Where his fist is on the net: the grab point, dragged back toward him once the pull starts.
+func _uncover_steps() -> Array:
+	var steps: Array = [{"do": "call", "fn": func() -> void: _begin_carry_line("vo_bull_quad_reveal")}]
+	if _hide != null:
+		for i in _hide.fir_count():
+			steps.append_array([
+				{"do": "walk", "to": QUAD_POS + (FIR_STANDS[i] as Vector3), "speed": 2.2},
+				{"do": "face", "at": QUAD_POS + _hide.fir_grip(i)},
+				{"do": "call", "fn": _begin_hand.bind(Hand.FIR_REACH, i)},
+				{"do": "reach", "side": "Left", "at": QUAD_POS + _hide.fir_grip(i), "ramp": 0.4, "hold": 0.05, "lean": 0.45},
+				{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.0},
+				{"do": "call", "fn": _begin_hand.bind(Hand.FIR_SWING, i)},
+				{"do": "until", "pred": func() -> bool: return _hand == Hand.FREE, "timeout": 2.0},
+				{"do": "release", "side": "Left", "ramp": 0.35, "t": 0.2}])
+		steps.append_array([
+			{"do": "walk", "to": QUAD_POS + NET_STAND, "speed": 2.2},
+			{"do": "face", "at": QUAD_POS + NET_STAND - NET_BACK * 3.0},
+			{"do": "call", "fn": _begin_hand.bind(Hand.NET_REACH, 0)},
+			{"do": "reach", "side": "Left", "at": QUAD_POS + _hide.grip_at(0.0), "ramp": 0.45, "hold": 0.1, "lean": 0.5},
+			{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.2},
+			{"do": "call", "fn": _reveal_quad},
+			{"do": "until", "pred": func() -> bool: return _hand == Hand.FREE, "timeout": 6.0},
+			{"do": "release", "side": "Left", "ramp": 0.45, "t": 0.5}])
+	steps.append_array([
+		{"do": "until", "pred": func() -> bool: return _hold <= 0.0},
+		{"do": "call", "fn": func() -> void: _begin_carry_line("vo_lb_quad_ok")}])
+	return steps
+
+
+func _begin_hand(what: int, fir: int) -> void:
+	_hand = what
+	_hand_t = 0.0
+	_fir_i = fir
+	_net_wrist = Vector3.INF
+	if what == Hand.FIR_SWING:
+		_fir_from = Ep2BullHero.final_grip_world(_bull)
+		_hide.take_fir(fir)
+		_sfx3d("ep2_leaves_pull", _fir_from, -6.0)
+		_bull.face_point(QUAD_POS + (Ep2QuadCamouflage.FIRS[fir][2] as Vector3) + Vector3(1.0, 0.0, 0.0))
+
+
+## Where his fist belongs now (world): on the leaning stem, swinging it out to his side, or on the net's edge as it comes.
 func _net_point() -> Vector3:
-	var p: Vector3 = QUAD_POS + NET_GRAB
-	if _reveal_t >= 0.0 and _bull != null:
-		var back: Vector3 = Vector3(_bull.global_position.x - p.x, 0.0, _bull.global_position.z - p.z).normalized()
-		p += back * NET_PULL * clampf(_reveal_t / 0.6, 0.0, 1.0)
-	return p
+	if _hide == null:
+		return QUAD_POS
+	match _hand:
+		Hand.FIR_REACH:
+			return QUAD_POS + _hide.fir_grip(_fir_i)
+		Hand.FIR_SWING:
+			var body := Basis(Vector3.UP, _bull.facing)
+			var out: Vector3 = _bull.global_position + body * Vector3(0.62, 0.0, 0.80) + Vector3.UP * 1.95
+			var k: float = smoothstep(0.0, 1.0, _hand_t / FIR_SWING_S)
+			return _fir_from.lerp(out, k)
+		Hand.NET_REACH, Hand.NET_PULL:
+			return QUAD_POS + _hide.grip_at(maxf(_reveal_t, 0.0))
+	return Ep2BullHero.final_grip_world(_bull)
 
 
 func _net_wrist_target() -> Vector3:
 	return Ep2BullHero.wrist_for_fist_at(_bull, _net_point()) if _bull != null else _net_point()
 
 
-## His fist to the net's edge (final drawn pose, metres): the pull may only start on contact.
+## His fist to what it holds (final drawn pose, metres): a piece may only move on contact.
 func net_contact_error() -> float:
 	return Ep2BullHero.final_grip_world(_bull).distance_to(_net_point()) if _bull != null else INF
 
@@ -1495,32 +1528,34 @@ func net_contact_error() -> float:
 func _tick_net_hand() -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull else null
 	if hero != null and hero.hip != null:
-		hero.hip.rifle_up = 0.6 * _bull.reach_weight("Left") if _beat == Beat.REVEAL else 0.0     # the rifle stays upright in that fist
-	if _beat != Beat.REVEAL or _bull == null or _bull.reach_weight("Left") <= 0.05:
+		hero.hip.rifle_up = 0.6 * _bull.reach_weight("Left") if _beat == Beat.REVEAL else 0.0
+	if _beat != Beat.REVEAL or _bull == null or _hand == Hand.FREE or _bull.reach_weight("Left") <= 0.05:
 		_net_wrist = Vector3.INF
 		return
-	_net_wrist = _net_wrist.lerp(_net_wrist_target(), 0.25) if _net_wrist.is_finite() else _net_wrist_target()
+	_net_wrist = _net_wrist.lerp(_net_wrist_target(), 0.6 if _hand == Hand.NET_PULL else 0.35) if _net_wrist.is_finite() else _net_wrist_target()
 	_bull.retarget_reach("Left", _net_wrist)
 
 
 func _reveal_quad() -> void:
 	_reveal_t = 0.0
-	var grab: Vector3 = QUAD_POS + NET_GRAB
-	var back: Vector3 = Vector3(_bull.global_position.x - grab.x, 0.0, _bull.global_position.z - grab.z).normalized() if _bull else Vector3.RIGHT
-	_net_delay.clear()
-	for bit in _cover_bits:
-		var n: Node3D = bit[0]
-		_net_delay.append(n.global_position.distance_to(grab) / NET_SPEED)
-	_net_back = back
+	_begin_hand(Hand.NET_PULL, 0)
 	_sfx("ep2_leaves_pull")
 	_noise(QUAD_POS, 10.0, "leaves")
+
+
+## Lil Blunt steps up to where he can see the work, unless the quad or Inferno's ground lies between.
+func _watch_from_beside() -> void:
+	var to: Vector3 = QUAD_POS + WATCH_SPOT
+	if _player_pos.z > QUAD_POS.z - 3.5 or _player_pos.distance_to(to) < 0.8:
+		return
+	_glide_to(to, FPS_EYE_HEIGHT, _player_pos.distance_to(to) / 2.4)
 
 
 func _approach_quad() -> void:
 	# Close the actual distance on foot before climbing; no long camera flight through the bike.
 	var passenger := QUAD_POS + Vector3(-1.4, 0.0, -1.9)
 	_glide_to(passenger, FPS_EYE_HEIGHT, maxf(0.6, _player_pos.distance_to(passenger) / 3.2))
-	_bull.walk_to(QUAD_POS + Vector3(1.4, 0.0, 0.0), 2.2)
+	_bull.walk_to(QUAD_POS + MOUNT_SIDE, 3.0, PackedVector2Array([Vector2(QUAD_POS.x + MOUNT_WAY.x, QUAD_POS.z + MOUNT_WAY.z)]))
 
 
 func _mount() -> void:
@@ -2299,26 +2334,27 @@ func _flash(at: Vector3) -> void:
 
 
 func _tick_cover(delta: float) -> void:
+	if _hide == null:
+		return
+	_hand_t += delta
+	if _hand == Hand.FIR_SWING:
+		_hide.carry_fir(_fir_i, Ep2BullHero.final_grip_world(_bull) - QUAD_POS, _hand_t / FIR_SWING_S)
+		if _hand_t >= FIR_SWING_S:
+			_hide.toss_fir(_fir_i)
+			_hand = Hand.FREE
+	_hide.tick(delta)
+	if _reveal_t >= 0.0 and not _hide.net_done():
+		_reveal_t += delta
+		var held: bool = _hand == Hand.NET_PULL
+		if held:
+			var moved: Vector3 = _hide.grip_at(_reveal_t) - _hide.grip_at(0.0)
+			_bull.back_to(QUAD_POS + NET_STAND + Vector3(moved.x, 0.0, moved.z))
+			if _reveal_t >= _hide.bake.let_go:
+				_hand = Hand.FREE
+		var pull: Vector3 = Ep2BullHero.final_grip_world(_bull) - QUAD_POS - _hide.grip_at(_reveal_t) if held else Vector3.ZERO
+		_hide.grip_pull = pull.limit_length(0.35) if held else _hide.grip_pull * exp(-8.0 * delta)
+		_hide.set_net_time(_reveal_t)
 	_tick_net_hand()
-	if _reveal_t < 0.0 or _cover == null or not is_instance_valid(_cover):
-		return
-	var last: float = 1.5 + (_net_delay.max() if not _net_delay.is_empty() else 0.0)
-	if _reveal_t >= last:
-		return
-	_reveal_t += delta
-	for i in _cover_bits.size():
-		var bit: Array = _cover_bits[i]
-		var local: float = _reveal_t - (float(_net_delay[i]) if i < _net_delay.size() else 0.0)
-		if local <= 0.0:
-			continue                          # the pull has not reached this clump yet: it stays put
-		var k: float = clampf(local / 1.5, 0.0, 1.0)
-		var n: Node3D = bit[0]
-		var vel: Vector3 = (bit[1] as Vector3) * 0.6 + _net_back * 2.2      # thrown the way the net is dragged
-		n.position += vel * delta * (1.0 - k * 0.6)
-		n.rotation.y += float(bit[2]) * delta
-		n.scale = Vector3.ONE * maxf(0.0, 1.0 - k * k)
-	if _reveal_t >= last:
-		_cover.visible = false
 
 
 func _tick_ride(delta: float) -> void:
@@ -3124,10 +3160,9 @@ func _retry_from_surface() -> void:
 	_quad.rotation = Vector3(0.0, QUAD_YAW, 0.0)
 	_quad_yaw = QUAD_YAW
 	_reveal_t = -1.0
-	if _cover != null:
-		_cover.visible = true
-		for bit in _cover_bits:
-			(bit[0] as Node3D).transform = bit[3]
+	_hand = Hand.FREE
+	if _hide != null:
+		_hide.reset()
 	_riding = false
 	_ride_done = false
 	_ride_s = 0.0
