@@ -13,7 +13,7 @@ aboard: claude/keen-pasteur-ddidql, claude/serene-hopper-noxbor
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/gracious-dijkstra-n5nagy (conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
-landed: bbff1384 claude/dude-stands-natural, claude/inspiring-rubin-xcosuj, claude/ecstatic-lovelace-d0bsis, claude/peaceful-noether-3390ml, claude/freeze-continue-and-load, claude/vibrant-bohr-y0ha0t, claude/affectionate-feynman-s40q3y, claude/auction-road-corrections, claude/gifted-ritchie-curdrb (deploy not proven yet)
+landed: bbff1384 claude/dude-stands-natural, claude/inspiring-rubin-xcosuj, claude/ecstatic-lovelace-d0bsis, claude/peaceful-noether-3390ml, claude/freeze-continue-and-load, claude/vibrant-bohr-y0ha0t, claude/affectionate-feynman-s40q3y, claude/auction-road-corrections, claude/gifted-ritchie-curdrb (live)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk
