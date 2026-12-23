@@ -7,6 +7,8 @@ const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
 const ORE := preload("res://src/episode2/extras/stockpile/stockpile_ore.gd")
 const HANDS := preload("res://src/episode2/extras/stockpile/stockpile_hands.gd")
+const VOICE := preload("res://src/episode2/extras/stockpile/yard_voice.gd")
+const LOSS := preload("res://src/episode2/extras/stockpile/yard_loss.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
@@ -90,6 +92,8 @@ var by_id: Dictionary = {}
 var circles: Array = []                  # every live circle this node owns (all also in the town's props list)
 var ore: Node3D = null
 var hands: Node3D = null                 # the second team
+var voice: RefCounted = null             # what they say out loud
+var loss: RefCounted = null              # the men who have been shot, and what the yard does about it
 var barrow: Node3D = null
 var box: Node3D = null
 var beam: Node3D = null
@@ -180,16 +184,83 @@ func build_sliced(props: Array, town: Node = null) -> void:
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_fx()
 	_place_barrow(true)
-	for i in ORE.PER_BOULDER:
-		ore.seed_in(box, Transform3D(Basis(Vector3.UP, i * 1.9), BOX_SLOTS[i]), "box")
-	for i in 2:
-		ore.seed_in(barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow")
-	_poise_x = _balance() - 0.09
+	_seed_ore()
+	voice = VOICE.new()
+	voice.setup(town)
 	hands = HANDS.new()
 	hands.name = "Hands"
 	add_child(hands)
 	await hands.build(props, self, town)
 	circles.append_array(hands.circles)
+	loss = LOSS.new()
+	loss.setup(self, town)
+
+
+func _seed_ore() -> void:
+	for i in ORE.PER_BOULDER:
+		ore.seed_in(box, Transform3D(Basis(Vector3.UP, i * 1.9), BOX_SLOTS[i]), "box")
+	for i in 2:
+		ore.seed_in(barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow")
+	_poise_x = _balance() - 0.09
+
+
+## The line as it stands at the start of a shift: every man at his post, every tool in its place.
+func start_shift() -> void:
+	_swing.clear()
+	for w: Worker in workers:
+		w.state = "wait"
+		w.t = 0.0
+		w.n = 0
+		w.leg = 0
+		w.alert_t = 0.0
+		w.talk = null
+		w.remove_meta("yaw")
+		w.circle = w.folk.circle
+		for row in CREW:
+			if row[0] == w.id:
+				w.home = _w(row[3])
+				w.home_yaw = SITE.YAW + float(row[4])
+		_ready_man(w.folk)
+		w.folk.stand_at(w.home, w.home_yaw)
+	_measure_swing()
+	_sledge_held = 0.0
+	_shake = 0.0
+	boulder.visible = false
+	next_boulder.visible = true
+	next_boulder.global_position = _heap_pick()
+	box.global_transform = _box_home()
+	_box_on = true
+	weighed = false
+	tilt = 0.0
+	_tilt_v = 0.0
+	lift = 0.0
+	_s = 0.0
+	_ahead = HAND_AHEAD
+	_axle = Vector3.INF
+	_place_barrow(true)
+	ore.clear()
+	_seed_ore()
+
+
+## Nothing in his hands and nothing on his mind.
+static func _ready_man(m) -> void:
+	if m.down == "":
+		m.release()
+		m.speed = 0.0
+		m.twist = 0.0
+		m.look = 0.0
+		m.nod = 0.0
+		m.play("Observe", 1.0, 0.0)
+
+
+## A round's line through the yard's men: the law's hit, or {} when it meets none of them within `far`.
+func trace_round(eye: Vector3, dir: Vector3, far: float) -> Dictionary:
+	return loss.trace(eye, dir, far) if loss != null else {}
+
+
+## The man in `hit` takes the round. True when it kills him.
+func take_round(hit: Dictionary, dir: Vector3) -> bool:
+	return loss.take_round(hit, dir)
 
 
 func _build_gear(props: Array) -> void:
@@ -276,10 +347,12 @@ func _sledge_at(k: float) -> Transform3D:
 
 func _process(delta: float) -> void:
 	_step_reserve()
-	if ore == null:
+	if ore == null or loss == null:
 		return
 	if _town != null and "_player_pos" in _town and (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) > ASLEEP_AT:
 		hands.tick_away(minf(delta, 0.25))
+		loss.step(minf(delta, 0.25))
+		voice.step()
 		return
 	var left: float = minf(delta, 0.25)
 	while left > 0.0:                                              # a slow frame is walked through in short steps
@@ -290,6 +363,9 @@ func _process(delta: float) -> void:
 
 func tick(delta: float) -> void:
 	for w: Worker in workers:
+		if w.folk.down != "":
+			w.folk.step_down(delta, loss.watched())
+			continue
 		w.t += delta
 		if w.alert_t > 0.0:
 			_step_alert(w, delta)
@@ -307,6 +383,9 @@ func tick(delta: float) -> void:
 	ore.step(delta)
 	if hands != null and hands.barrow != null:
 		hands.tick(delta)
+	if loss != null:
+		loss.step(delta)
+	voice.step()
 
 
 func _go(w: Worker, state: String) -> void:
@@ -632,9 +711,11 @@ func _place_barrow(follow: bool) -> void:
 
 
 
-func _step_barrow_rest(_delta: float) -> void:
+func _step_barrow_rest(delta: float) -> void:
 	var w: Worker = by_id["hauler"]
-	if w.alert_t > 0.0 or w.state in ["grip", "tip", "park"]:
+	if w.folk.down != "":
+		lift = move_toward(lift, 0.0, delta * 2.2)               # let go, it drops on its legs
+	if w.folk.down != "" or w.alert_t > 0.0 or w.state in ["grip", "tip", "park"]:
 		_place_barrow(false)
 
 
@@ -660,14 +741,18 @@ func _blocked(m) -> bool:
 	if pp.distance_to(nose) < 1.0 or pp.distance_to(mid) < 0.8:
 		return true
 	for w: Worker in workers:
-		if w.folk != m and w.id == "carrier" and _xz(w.folk.position).distance_to(nose) < 0.7:
+		if w.folk != m and (w.id == "carrier" or w.folk.down != "") and _lies_near(w.folk, nose, 0.7):
 			return true
 	return _hand_near(_xz(m.global_position + m.global_basis.z * 1.95), 0.65) or _hand_near(mid, 0.7)
 
 
 ## One of the second team within `r` of a ground point.
 func _hand_near(p: Vector2, r: float) -> bool:
-	return hands != null and hands.hands.any(func(h) -> bool: return _xz(h.m.global_position).distance_to(p) < r)
+	return hands != null and hands.hands.any(func(h) -> bool: return _lies_near(h.m, p, r))
+
+
+static func _lies_near(m, p: Vector2, r: float) -> bool:
+	return m.body_points().any(func(q: Vector3) -> bool: return _xz(q).distance_to(p) < r)
 
 
 func _player() -> Vector2:
@@ -844,7 +929,8 @@ func _carry_leg(w: Worker) -> int:
 
 func _in_way(m) -> bool:
 	var next: Vector2 = _xz(m.global_position + m.global_basis.z * 0.9)
-	return _player().distance_to(next) < 0.75 or _hand_near(next, 0.65)
+	return _player().distance_to(next) < 0.75 or _hand_near(next, 0.65) \
+		or workers.any(func(w: Worker) -> bool: return w.folk != m and w.folk.down != "" and _lies_near(w.folk, next, 0.55))
 
 
 func _box_home() -> Transform3D:
@@ -890,7 +976,7 @@ func _grip_box(m, w: float = 1.0) -> void:
 ## A shot or a fight near the depot: everyone stops, sets down what he can and looks toward it, then goes back to what he was doing.
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for w: Worker in workers:
-		if _xz(w.folk.position).distance_to(_xz(where)) > radius:
+		if w.folk.down != "" or _xz(w.folk.position).distance_to(_xz(where)) > radius:
 			continue
 		w.alert_t = DANGER_HOLD
 		w.danger = where
@@ -899,7 +985,7 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 			w.talk = null
 	if hands != null:
 		hands.notify_danger(where, radius)
-	last_shout = Ep2TownPeople.shout_from(workers.map(func(w: Worker) -> Node3D: return w.folk), where, "shot", _shouted)
+	last_shout = Ep2TownPeople.shout_from(workers.filter(func(w: Worker) -> bool: return w.folk.down == "").map(func(w: Worker) -> Node3D: return w.folk), where, "shot", _shouted)
 
 
 ## The barrow goes down on its legs before the hauler turns; what is in a man's arms stays there and turns with him.
@@ -920,9 +1006,9 @@ func _step_alert(w: Worker, delta: float) -> void:
 	var arms_full: bool = _hands_full(w)
 	if not arms_full:
 		m.release()
-	var yaw: float = m.yaw_to(w.danger) if w.alert_t > 1.6 else w.get_meta("yaw", m.rotation.y)
-	if w.alert_t > DANGER_HOLD - 0.05 or not w.has_meta("yaw"):
+	if not w.has_meta("yaw"):
 		w.set_meta("yaw", m.rotation.y)
+	var yaw: float = m.yaw_to(w.danger) if w.alert_t > 1.6 else w.get_meta("yaw", m.rotation.y)
 	if m.turn_to(yaw, delta, 3.4) > 0.08:
 		m.stride(0.0)
 	else:
