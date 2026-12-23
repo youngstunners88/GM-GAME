@@ -164,6 +164,38 @@ func _build_steps() -> Array:
 	return [Callable(self, "_build_room")]
 
 
+## One build step per file: a model's textures, then the model, read here and held until the room is built, so the step that instances it
+## does not also pay for the read. `shared` files (his body, his guns) are the same in every room: held until release_shared_art().
+func _hold_steps(paths: Array, shared: bool = false) -> Array:
+	var steps: Array = []
+	for p in paths:
+		var path: String = str(p)
+		if _shared_art.has(path) or not ResourceLoader.exists(path):
+			continue
+		for dep in ResourceLoader.get_dependencies(path):
+			var file: String = dep.get_slice("::", 2) if dep.contains("::") else dep
+			steps.append(_hold_resource.bind(file, false))
+		steps.append(_hold_resource.bind(path, shared))
+	return steps
+
+
+var _pb_held: Array = []
+static var _shared_art: Dictionary = {}
+func _hold_resource(path: String, shared: bool) -> void:
+	if not _pb_active or not ResourceLoader.exists(path):
+		return
+	var art: Resource = load(path)
+	if shared:
+		_shared_art[path] = art
+	else:
+		_pb_held.append(art)
+
+
+## Let go of the shared files when Episode 2 closes.
+static func release_shared_art() -> void:
+	_shared_art.clear()
+
+
 func prebuild_begin(_hidden: bool = true) -> void:
 	if _room_built:
 		return
@@ -189,10 +221,9 @@ func prebuild_begin(_hidden: bool = true) -> void:
 		_sun.name = "Sun"
 		add_child(_sun)
 	_pb_steps = _build_steps()
-	_pb_steps.append(func() -> void: _player_node = _build_player())
-	_pb_steps.append(func() -> void:
-		if fps_mode:
-			_build_first_person())
+	_pb_steps.append_array(_player_steps())
+	if fps_mode:
+		_pb_steps.append_array(_first_person_steps())
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
@@ -236,6 +267,7 @@ func is_prebuilding() -> bool:
 
 
 func _finish_build() -> void:
+	_pb_held.clear()
 	if _camera != null:
 		_camera.current = true
 
@@ -1034,13 +1066,38 @@ func _hide_unentered_body() -> void:
 
 ## Build the Winchester viewmodel on the camera and the first-person HUD (ammo, crosshair).
 func _build_first_person() -> void:
+	if _vm != null:
+		return
+	for s in _first_person_steps():
+		(s as Callable).call()
+
+
+func _first_person_steps() -> Array:
+	var steps: Array = _hold_steps(Ep2Viewmodel.MODELS, true)
+	steps.append(_begin_viewmodel)
+	for i in Ep2Viewmodel.ATTACH_STEPS:
+		steps.append(_attach_viewmodel.bind(i))
+	steps.append(_build_fps_hud)
+	return steps
+
+
+func _begin_viewmodel() -> void:
 	if _vm != null or _camera == null:
 		return
 	_vm = Ep2Viewmodel.new()
 	_vm.name = "Viewmodel"
 	add_child(_vm)
 	_vm.bind_armory(armory)
-	_vm.attach(_camera)
+
+
+func _attach_viewmodel(i: int) -> void:
+	if _vm != null:
+		_vm.attach_step(_camera, i)
+
+
+func _build_fps_hud() -> void:
+	if _vm == null or _hud_layer != null:
+		return
 	_vm.set_exposure(viewmodel_exposure)
 	_vm.fired.connect(_on_player_shot)
 	_vm.pickaxe_landed.connect(_pickaxe_landed)
@@ -1153,11 +1210,18 @@ func _sync_visuals() -> void:
 
 
 ## Lil Blunt: the rigged hero with the walk / run clips, a key light, and the Winchester slung on his back.
-func _build_player() -> Node3D:
+func _player_steps() -> Array:
+	return _hold_steps([RunnerView.HERO_MODEL, SmeltingFacilityChamber.HERO_WALK_CLIP, SmeltingFacilityChamber.HERO_RUN_CLIP, HELD_RIFLE], true) \
+		+ [_build_hero, _build_hero_clips, _build_hero_pose, _build_hero_hold]
+
+
+var _hero_model: Node3D = null
+func _build_hero() -> void:
 	var root := Node3D.new()
 	root.name = "Player"
 	root.position = _player_pos
 	_visuals.add_child(root)
+	_player_node = root
 	var hero: Node3D = null
 	if ResourceLoader.exists(RunnerView.HERO_MODEL):
 		hero = (load(RunnerView.HERO_MODEL) as PackedScene).instantiate() as Node3D
@@ -1169,18 +1233,28 @@ func _build_player() -> Node3D:
 		box.material_override = Ep2Palette.make("leaf_green")
 		box.position = Vector3(0.0, 0.85, 0.0)
 		root.add_child(box)
-		return root
+		return
+	_hero_model = hero
 	hero.scale = Vector3(-PLAYER_SCALE, PLAYER_SCALE, PLAYER_SCALE)
 	root.add_child(hero)
 	for ap in hero.find_children("*", "AnimationPlayer", true, false):
 		(ap as AnimationPlayer).stop()
 		if _hero_anim == null:
 			_hero_anim = ap
+
+
+func _build_hero_clips() -> void:
 	if _hero_anim:
 		_add_hero_clip("walk", SmeltingFacilityChamber.HERO_WALK_CLIP)
 		_add_hero_clip("run", SmeltingFacilityChamber.HERO_RUN_CLIP)
 		if not _hero_anim.has_animation("walk"):
 			_hero_anim = null
+
+
+func _build_hero_pose() -> void:
+	var hero: Node3D = _hero_model
+	if hero == null:
+		return
 	var sks: Array = hero.find_children("*", "Skeleton3D", true, false)
 	if not sks.is_empty():
 		_player_skel = sks[0]
@@ -1203,13 +1277,17 @@ func _build_player() -> Node3D:
 	key.light_energy = 1.0
 	key.omni_range = 4.5
 	key.position = Vector3(0.8, 2.2, -1.2)
-	root.add_child(key)
-	_hold_rifle(root)
-	return root
+	_player_node.add_child(key)
 
 
+func _build_hero_hold() -> void:
+	if _hero_model != null:
+		_hold_rifle(_player_node)
+
+
+const HELD_RIFLE := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
 func _hold_rifle(root: Node3D) -> void:
-	var path: String = "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
+	var path: String = HELD_RIFLE
 	if not ResourceLoader.exists(path):
 		return
 	var rifle: Node3D = (load(path) as PackedScene).instantiate() as Node3D
