@@ -26,38 +26,18 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261223-1635-cd7f3644",
-      "sha": "cd7f36447d35c7ce0325ec29950d294f73caf97d",
-      "aboard": [
-        [
-          "claude/serene-hopper-noxbor",
-          "99e90a8c1053af6b920228c1ec0dd81df83806c2"
-        ],
-        [
-          "claude/armory-live-status",
-          "eb59827d64fd507a7186eeeb2e1ee883e6d198ae"
-        ],
-        [
-          "claude/focused-rubin-n3vclb",
-          "642e91ff8e59d5cbeda53dbeb5586f5c30923d27"
-        ],
-        [
-          "claude/keen-pasteur-ddidql",
-          "69261116c1a252ef4ab3d178bbb833a599fd5b38"
-        ],
-        [
-          "claude/dock-no-bears",
-          "14ede9757d9c87d9744d49a74a867129beeff104"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "05fa48fb3bc5d64d9f8dd9e4fef9f99b371845b5",
+      "sha": "04aeb4189c8ba2100e4da67fe52463f0846e3080",
       "branches": [
         "claude/relay-and-guidelines",
         "claude/vibrant-bohr-y0ha0t",
-        "claude/blissful-carson-m0ngrm"
+        "claude/blissful-carson-m0ngrm",
+        "claude/serene-hopper-noxbor",
+        "claude/armory-live-status",
+        "claude/focused-rubin-n3vclb",
+        "claude/keen-pasteur-ddidql",
+        "claude/dock-no-bears"
       ]
     },
     "reran": {}
