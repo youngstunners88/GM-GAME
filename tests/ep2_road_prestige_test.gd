@@ -199,7 +199,7 @@ func _weapon_hand(cert: Ep2CertificateShow) -> void:
 		parts.append(row)
 	same = parts[0] == parts[1]
 	check("...the same glove mesh, bracer and forearm skin, nothing re-tinted", same, str(parts[1].keys()))
-	check("...at the size it is on the long guns", is_equal_approx(on_paper.scale.x, on_gun.scale.x * Ep2Viewmodel.VM_SCALE), "%.3f" % on_paper.scale.x)
+	check("...at the size it is on the long guns", is_equal_approx(on_paper.scale.x, on_gun.scale.x * Ep2Viewmodel.VM_SCALE * float(rifle.get_meta("vm_scale", 1.0))), "%.3f" % on_paper.scale.x)
 	var lit: bool = true
 	var meshes: Array = cert.find_children("*", "MeshInstance3D", true, false)
 	for n in meshes:

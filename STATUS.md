@@ -9,6 +9,21 @@
   - **Board:** `design/ep2/stockpile/wounds-20261223/wounds_board.jpg`.
   - **Gates:** new `ep2_stockpile_wounds_test` in ten parts: each man wounded and killed, the arrest, what he held, shot on an errand, ten minutes of work after each one, all eleven shot one after another, the voices. It fails with the fix removed. Streamed pack 185,581,664 of 199,229,440 bytes (13.6 MB free). The bandage was finished after the close-up captures: turns of cloth and blood over the wound, where it was a flat white band.
   - **Not done:** the five miners behind the shops still cannot be hit (the same gap, not touched here). Nobody has listened to the takes by ear; a speech-to-text check read the right words in all of them.
+- 2026-12-23 (newest): **The Sharps is held in Lil Blunt's own hands, like the Borchardt and the Remington** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/sharps_grip_before_after.jpg`.
+  - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
+  - **Forearms (the founder's correction, same day: "i dont like that you have made his arms poles"):** the Sharps now has a new muscled forearm made from his two Sharps pictures: narrow at the bracer, swelling into muscle, thick forked veins, a mossy strip and a few leaves. It leaves by the bottom-left corner as in his picture, and the torn step at the bracer is cut away. The gloves and bracers are the same files.
+  - **Certificate:** the hand that holds up his licence to bid wears the same forearm and the same full-size glove; it looks the same size on screen as before.
+  - **Not yet:** the bow and the Shipment push still have the old even-thickness arm.
+  - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
+  - **Unchanged:** the scope view, damage, aim and every other weapon.
+  - **Gate:** `EP2_SHARPS_GRIP` (17 checks).
+  - **For the founder to decide, nothing changed:** the Winchester 1886, 1887 and MP18 gloves are grey-brown and the Thompson's near black, not his olive; their forearms are smooth, not leafy; the aimed Winchester 1886 shows a dark open hole on top at the rear.
+- 2026-12-23 (tooling, no game change): **The playtest now checks the looks the founder fixed, not only the goals** (ready, ships on the next train). The last playtest passed "no holes, one pair of gloves" while the Sharps was held in small hands on an upright green arm. Board: `docs/captures/held-weapons/live_c489fef0_grips.jpg`.
+  - **Fixed looks:** Lil Blunt's hands and grips, his bow hold and Inferno's rifle hold each have the founder's picture, a plan and yes/no questions (`ops/playtest/STANDARDS.json`, skill `founder-eye`). A train that changed one of their files cannot be recorded without an answer to every question.
+  - **His "no" counts:** it is kept in his words and becomes a question every later pass must answer. The Sharps is the first.
+  - **Relay and builders:** `ship.py claim` and `ship.py ready` name the looks a branch puts at risk.
+  - **Queue:** `ship.py queue`, and `ready` itself, name waiting branches that will clash before the train holds one.
+  - **Open:** the Sharps itself is being fixed in its own session.
 - 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
   - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
