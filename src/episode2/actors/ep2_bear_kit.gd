@@ -21,8 +21,24 @@ const ARCHER := "Bear_Archer"              # nock, draw to the anchor, hold, rel
 const SLAM_SPEED := 1.6
 const SLAM_IMPACT := 2.0 / SLAM_SPEED      # paws hit at 3.0 s of the take
 const ARCHER_RELEASE := 2.6                # seconds into Bear_Archer the string is loosed (4.9 s of the take)
-## The archer's clip is played so its release lands on the brain's loose time (Ep2BearBrain looses at 1.15 s of its draw).
-const ARCHER_SPEED := ARCHER_RELEASE / 1.15
+const LOOSE_AT := 1.7                      # seconds from the start of a draw to the loose: nock, draw, a held aim
+const SNAP_LOOSE_AT := 1.15                # the hurried draw at a target racing past
+const SNAP_END := 0.75
+const SHOT_END := 0.9                      # seconds of follow-through after the loose before he moves again
+
+## Seconds this bear's current draw takes to the loose: LOOSE_AT, or what set_draw gave him.
+static func loose_s(b: Ep2Actor) -> float:
+	return float(b.get_meta("loose_s", LOOSE_AT))
+
+
+## Choose his next draw: a held aim, or a snap shot. Call before pose(b, "aim").
+static func set_draw(b: Ep2Actor, snap: bool) -> void:
+	b.set_meta("loose_s", SNAP_LOOSE_AT if snap else LOOSE_AT)
+
+const RIVER_CLIPS := "res://src/episode2/extras/bears/bear_river_clips.glb"   # streamed: swim, dive, haul on this same rig
+const SWIM := "Bear_Swim"
+const DIVE := "Bear_Dive"
+const HAUL := "Bear_Haul"
 const BITE_IMPACT := 0.42
 const SIT := "Chair_Sit_Idle_M"
 const READ_SIT := "Bear_Read_Seat"
@@ -48,6 +64,11 @@ static func make_bear(parent: Node3D, pos: Vector3, height: float = 2.2) -> Ep2A
 		return b
 	b.add_all_clips(SIT_CLIPS)
 	b.add_all_clips(COMBAT_CLIPS)
+	if Ep2Extras.has(RIVER_CLIPS):
+		b.add_all_clips(RIVER_CLIPS)
+		for c in [SWIM, HAUL]:
+			if b.anim and b.anim.has_animation(c):
+				b.anim.get_animation(c).loop_mode = Animation.LOOP_LINEAR
 	# G9 round 2: Bear_Run's planted foot sweeps back 0.76 m in 0.233 s on the 2.3 m bear (tools/ep2_shots/bear_charge_frames); the actor
 	# plays it at his ground speed over this, so a charging bear's feet stay where they land
 	b.run_mps = RUN_STANCE_MPS * height / 2.3
@@ -122,7 +143,20 @@ static func make_bear(parent: Node3D, pos: Vector3, height: float = 2.2) -> Ep2A
 	return b
 
 
-## Switch `b` to a named pose: idle, walk, run, sit_read, sleep, aim, shot, leap, swipe, bite, stomp, hit, dead. Props follow the pose.
+## Whether he travels on his legs or swims: the clip his ground speed drives while he is walking somewhere.
+static func set_swimming(b: Ep2Actor, on: bool, stroke_mps: float = 1.6) -> void:
+	if b.anim == null:
+		return
+	var land: bool = b.anim.has_animation(BEAR_WALK)
+	var has_swim: bool = b.anim.has_animation(SWIM)
+	b.walk_clip = SWIM if on and has_swim else (BEAR_WALK if land else "walk")
+	b.run_clip = SWIM if on and has_swim else (BEAR_RUN if land else "run")
+	b.natural_mps = stroke_mps if on else 0.77 * b.height_m
+	b.run_mps = stroke_mps if on else RUN_STANCE_MPS * b.height_m / 2.3
+
+
+## Switch `b` to a named pose: idle, walk, run, sit_read, sleep, aim, shot, leap, swipe, bite, stomp, hit, swim, dive, haul, dead.
+## Props follow the pose.
 static func pose(b: Ep2Actor, state: String) -> void:
 	if b.anim == null:
 		return
@@ -162,7 +196,7 @@ static func pose(b: Ep2Actor, state: String) -> void:
 		contact.targets.clear()
 		contact.finger_directions.clear()
 		contact.prop_frame = null
-		var carrying_bow: bool = b.has_meta("bow") and state not in ["dead", "sleep", "hit", "leap", "swipe", "bite", "slam", "sit_read"]
+		var carrying_bow: bool = b.has_meta("bow") and state not in ["dead", "sleep", "hit", "leap", "swipe", "bite", "slam", "sit_read", "swim", "dive", "haul"]
 		contact.influence = 1.0 if reading or carrying_bow else 0.0
 		if reading:
 			var magazine: Node3D = b.get_meta("prop_magazine")
@@ -198,7 +232,7 @@ static func pose(b: Ep2Actor, state: String) -> void:
 		"aim":
 			# the archer's whole body draws (shoulders back, bow arm out, anchor at the jaw); the paws stay on grip and nock by contact
 			if b.anim and b.anim.has_animation(ARCHER):
-				b.play(ARCHER, ARCHER_SPEED, 0.2)
+				b.play(ARCHER, ARCHER_RELEASE / loose_s(b), 0.2)      # the clip's release lands on the loose
 			else:
 				b.play(IDLE, 1.0, 0.3)
 		"shot":
@@ -213,6 +247,12 @@ static func pose(b: Ep2Actor, state: String) -> void:
 			b.play(BITE, 1.0, 0.12)
 		"slam":
 			b.play(SLAM, SLAM_SPEED, 0.12)
+		"swim":
+			b.play(SWIM if b.anim.has_animation(SWIM) else b.walk_clip, 1.0, 0.35)
+		"dive":
+			b.play(DIVE if b.anim.has_animation(DIVE) else LEAP, 1.0, 0.12)
+		"haul":
+			b.play(HAUL if b.anim.has_animation(HAUL) else SWIPE, 1.0, 0.3)
 		"stomp":
 			b.play(STOMP, 1.0, 0.2)
 		"hit":
@@ -442,11 +482,17 @@ static func add_bow(b: Ep2Actor) -> Node3D:
 static func _tick_bow(b: Ep2Actor, t: float, state: String, delta: float = 1.0 / 60.0) -> void:
 	var bow: Node3D = b.get_meta("bow")
 	bow.visible = state not in ["dead", "sleep", "sit_read"]
-	var draw: float = clampf(t / 0.7, 0.0, 1.0) if state == "aim" else maxf(0.0, 1.0 - t / 0.12) if state == "shot" else 0.0
+	var draw: float = draw_at(t * LOOSE_AT / loose_s(b)) if state == "aim" else maxf(0.0, 1.0 - t / 0.06) if state == "shot" else 0.0
 	Ep2BowView.update(bow, draw, state == "aim")
 	var contacts: Ep2HandContacts = b.get_meta("contacts")
 	var frame: Transform3D = b.get_meta("bow_aim_frame" if state in ["aim", "shot"] else "bow_carry_frame")
 	contacts.prop_local = contacts.prop_local.interpolate_with(frame, clampf(delta * 12.0, 0.0, 1.0))
+
+
+## How far the string is back `t` seconds into a draw: nock, a pull that slows as the bow stacks, then the hold with a slight strain.
+static func draw_at(t: float) -> float:
+	var pull: float = clampf((t - 0.22 * LOOSE_AT) / (0.45 * LOOSE_AT), 0.0, 1.0)
+	return clampf(1.0 - pow(1.0 - pull, 2.2) - (0.012 * (1.0 + sin(t * 31.0)) if pull >= 1.0 else 0.0), 0.0, 1.0)
 
 
 static func arrow_origin(b: Ep2Actor) -> Vector3:

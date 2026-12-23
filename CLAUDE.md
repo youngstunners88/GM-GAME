@@ -140,10 +140,9 @@ players — this stranded the title screen, the smoke bombs and the Episode 2 ru
 1. **Start of session:** `git merge origin/master` into your branch before building
    (the SessionStart hook prints how far behind you are).
 2. **End of every verified change:** `python3 scripts/ship.py ready`, then start the next build. Do not wait
-   for the deploy and do not run `scripts/ship-to-master.sh`: the conductor (a session, or GitHub overnight) puts ready
-   branches on one train, lands it when GitHub's checks pass on that exact commit, and proves the deploy. Wherever
-   this file says to ship with `ship-to-master.sh`, a builder does this instead (skill `ship-lanes`; founder,
-   2026-12-22). `ship-to-master.sh` is the fallback when GitHub Actions is down. Never force-push master.
+   for the deploy and never land on master yourself: the conductor (a session, or GitHub overnight) puts ready
+   branches on one train, lands it when GitHub's checks pass on that exact commit, and proves the deploy (skill
+   `ship-lanes`; founder, 2026-12-22). `ship-to-master.sh` refuses unless GitHub Actions is down. Never force-push master.
 3. **On a merge conflict, keep BOTH sessions' features.** Another session's work is not
    yours to drop; if two implementations of the same thing collide, integrate them.
 4. Say "live" only after master's CI deploy lands and the BUILD tag matches.
@@ -334,17 +333,17 @@ Claude model to use for the likely next task, with a short reason. Guide:
 ## ⭐ ALWAYS-SHIP-LIVE GATE (founder, 2026-10-01 — "you must ALWAYS ship")
 Every turn that touches the repo ends with skill `always-ship-live`: `bash scripts/ship-check.sh` (it prints the
 current itch URL and fails on uncommitted work, unpushed commits and retired slugs), commit, push,
-`scripts/ship-to-master.sh`, then PROVE master's CI deployed (GitHub MCP: run success + "Deploy to itch.io via
-butler" success + log "Pushed to ..."). Say "live" only after that proof; before it say "pushed / deploying".
+`python3 scripts/ship.py ready`. The shipper then PROVES master's CI deployed (GitHub MCP: run success + "Deploy to itch.io via
+butler" success + log "Pushed to ..."). Say "live" only after that proof; before it say "ready, ships on the next train".
 
 ## ⭐ FOUNDER SHIP RULE (ALWAYS — founder, 2026-09-25)
-SHIP EVERYTHING. Every change is committed, pushed and shipped to master via
-`scripts/ship-to-master.sh`, every time. No gate votes block a ship, and none are
+SHIP EVERYTHING. Every change is committed, pushed and handed to the merge train with
+`python3 scripts/ship.py ready`, every time. No gate votes block a ship, and none are
 reported to the founder. Keep replies to the founder short (token budget).
 
 **NEVER ASK TO SHIP (founder, 2026-12-14, explicit).** The founder has approved, for every
 session and every branch: commit, push the working branch, open the PR, merge master in and run
-`scripts/ship-to-master.sh` once the gates pass. Do it at the end of every verified change.
+`python3 scripts/ship.py ready` once its tests pass. Do it at the end of every verified change.
 **Never end a turn with "Want me to merge/ship X?"** — asking is itself a breach of this rule, and a
 "yes" given for one branch is not needed again for the next. Still never force-push master, never
 bypass the front-page lock or the security sentinel, and say "live" only after the itch deploy proof.

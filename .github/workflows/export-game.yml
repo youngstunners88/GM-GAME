@@ -499,6 +499,9 @@ jobs:
           # The town's CAD furniture (founder 2026-10-25 "more furnished furniture and subtle details"): every piece present, the old box -> CAD in place, rooms furnished, no story mark blocked.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_furniture_test.tscn 2>&1 | tee ep2-town-furniture-tests.log
           grep -q 'EP2_TOWN_FURNITURE: ALL PASS' ep2-town-furniture-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-town-furniture-tests.log | head -40; tail -25 ep2-town-furniture-tests.log; exit 1; }
+          # The saloon's BONDS dart board: scoring by bond, 0.25 ETH from the barman, exact ETH in the save, throw / pull / leave.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_darts_test.tscn 2>&1 | tee ep2-saloon-darts-tests.log
+          grep -q 'EP2 SALOON DARTS: 36 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
           # The saloon's side ladder (founder 2026-11-21: the old regulars drink up on the balcony; a ladder on the outside, not a stair): placed clear of doors/rails/horses, stand-in -> streamed, climb up/down, balcony walk, batwings still open.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_ladder_test.tscn 2>&1 | tee ep2-saloon-ladder-tests.log
           grep -q 'SALOON_LADDER: 49 checks, 0 failed' ep2-saloon-ladder-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-ladder-tests.log | head -40; tail -25 ep2-saloon-ladder-tests.log; exit 1; }
@@ -733,6 +736,10 @@ jobs:
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_sharps_no_stray_sight_test.tscn > sharps-stray-sight-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-stray-sight-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; tail -8 sharps-stray-sight-tests.log; exit 1; }
           grep -q 'EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL' sharps-stray-sight-tests.log || { echo "GATE_MISSING sharps-stray-sight-tests.log: EP2_SHARPS_NO_STRAY_SIGHT: 5 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' sharps-stray-sight-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' sharps-stray-sight-tests.log; then exit 1; fi
+          # The ridge bears come out of the wood: first in the world under cover, the trees shaking over them, no position jumps, bows pointing at him
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_ridge_emerge_test.tscn > ridge-emerge-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-emerge-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-emerge-tests.log | head -20; tail -8 ridge-emerge-tests.log; exit 1; }
+          grep -q 'EP2_RIDGE_EMERGE: 11 checks, 0 FAIL' ridge-emerge-tests.log || { echo "GATE_MISSING ridge-emerge-tests.log: EP2_RIDGE_EMERGE: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ridge-emerge-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ridge-emerge-tests.log; then exit 1; fi
           # H12 FIX THE SHIT 3 (founder 2026-12-12 "the fight at the ridge is to cyclic. It needs to persist throughout"): with a scripted shooter
           # the run still reaches the dock, never more than 8 s of quiet in any 60 s from the launch to the dock, the idle player loses
           timeout 1500 "$GODOT_BIN" --headless res://tests/ep2_ridge_persists_test.tscn > ridge-persists-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ridge-persists-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,|run:' ridge-persists-tests.log | head -20; tail -8 ridge-persists-tests.log; exit 1; }
@@ -818,7 +825,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 315 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 315 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 318 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 318 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -953,6 +960,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_auction_road_f9_test.tscn > auction-road-f9-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc auction-road-f9-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' auction-road-f9-tests.log | head -40; tail -12 auction-road-f9-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' auction-road-f9-tests.log; then exit 1; fi
           grep -qF 'EP2_AUCTION_ROAD_F9: 28 checks, 0 FAIL' auction-road-f9-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_AUCTION_ROAD_F9' auction-road-f9-tests.log | head -30; exit 1; }
+          # The road to the auction as a carriage road: kerbs, lamps, clear ranges, shade trees over the certificate men, their open hand, the certificate shown.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_road_prestige_test.tscn > road-prestige-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc road-prestige-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' road-prestige-tests.log | head -40; tail -12 road-prestige-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' road-prestige-tests.log; then exit 1; fi
+          grep -qF 'EP2_ROAD_PRESTIGE: 40 checks, 0 FAIL' road-prestige-tests.log || { grep -E 'FAIL|SCRIPT ERROR|EP2_ROAD_PRESTIGE' road-prestige-tests.log | head -30; exit 1; }
           # FIX THE SHIT 7 M8: the arch guards hold him until the last take finished; music ducked, voices near-field
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_m8_gate_talk_test.tscn > ep2-m8-gate-talk.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m8-gate-talk.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m8-gate-talk.log | head -40; tail -12 ep2-m8-gate-talk.log; exit 1; }
           grep -q 'EP2_M8_GATE_TALK: 11 checks, 0 FAIL' ep2-m8-gate-talk.log || { echo "GATE_MISSING ep2-m8-gate-talk.log: EP2_M8_GATE_TALK: 11 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m8-gate-talk.log | head -30; tail -8 ep2-m8-gate-talk.log; exit 1; }

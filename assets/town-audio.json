@@ -203,32 +203,32 @@
  },
  "lines_pending_second_account": [
   {
-    "id": "town_law_cow",
-    "speaker": "sheriff",
-    "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
-    "who": "SHERIFF",
-    "voice_settings": {
-      "stability": 0.2,
-      "similarity_boost": 0.8,
-      "style": 0.85
-    }
+   "id": "town_law_cow",
+   "speaker": "sheriff",
+   "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.2,
+    "similarity_boost": 0.8,
+    "style": 0.85
+   }
   },
   {
-    "id": "town_law_backshot",
-    "speaker": "sheriff",
-    "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
-    "who": "SHERIFF",
-    "voice_settings": {
-      "stability": 0.2,
-      "similarity_boost": 0.8,
-      "style": 0.85
-    }
+   "id": "town_law_backshot",
+   "speaker": "sheriff",
+   "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.2,
+    "similarity_boost": 0.8,
+    "style": 0.85
+   }
   },
   {
-    "id": "town_law_patched",
-    "speaker": "sheriff",
-    "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
-    "who": "SHERIFF"
+   "id": "town_law_patched",
+   "speaker": "sheriff",
+   "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
+   "who": "SHERIFF"
   }
  ],
  "lines": [
@@ -696,6 +696,21 @@
    "id": "town_drinks_00",
    "speaker": "bartender",
    "text": "Two whiskeys, coming right up."
+  },
+  {
+   "id": "town_darts_sold",
+   "speaker": "bartender",
+   "text": "Three darts, a quarter Ether. Board's on the wall by the window. Mind the glass."
+  },
+  {
+   "id": "town_darts_short",
+   "speaker": "bartender",
+   "text": "Darts are a quarter Ether, friend. Come back when you've got it."
+  },
+  {
+   "id": "town_darts_bull",
+   "speaker": "bartender",
+   "text": "Ha! Dead centre! Somebody buy that nugget a drink."
   },
   {
    "id": "town_drinks_01",
@@ -2547,6 +2562,24 @@
    "loop": false,
    "out_dir": "src/episode2/assets/ufo",
    "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices."
+  },
+  {
+   "id": "dart_throw",
+   "seconds": 0.6,
+   "loop": false,
+   "prompt": "One short soft whoosh of a small steel-tipped dart thrown past the ear, close, dry, indoors. No impact, no voice, no music."
+  },
+  {
+   "id": "dart_thunk",
+   "seconds": 0.7,
+   "loop": false,
+   "prompt": "A single steel-tipped dart sticking firmly into a dense cork dart board: one short dry woody thunk, close. No voice, no music, no echo."
+  },
+  {
+   "id": "dart_pull",
+   "seconds": 0.6,
+   "loop": false,
+   "prompt": "A steel-tipped dart pulled out of a cork dart board: one tiny dry squeak and pop, close. No voice, no music."
   }
  ],
  "lines_pending_rerecord": [

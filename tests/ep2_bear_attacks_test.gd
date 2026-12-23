@@ -116,7 +116,7 @@ func _ready() -> void:
 		var ab: Ep2Actor = Ep2BearKit.make_bear(world, Vector3(50, 0, 0), 2.2)
 		Ep2BearKit.add_bow(ab)
 		Ep2BearKit.pose(ab, "aim")
-		for i in 69: ab.step(1.0 / 60.0)              # 1.15 s: the brain looses here
+		for i in int(Ep2BearKit.LOOSE_AT * 60.0): ab.step(1.0 / 60.0)              # the brain looses here
 		var before: float = ab.anim.current_animation_position
 		Ep2BearKit.pose(ab, "shot")
 		ab.step(1.0 / 60.0)

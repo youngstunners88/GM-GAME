@@ -111,5 +111,21 @@ session tick >/dev/null
 build claude/later src/later.txt later; ready claude/later
 (cd "$T/b" && git checkout -q claude/later && python3 scripts/ship-train.py hold >/dev/null)
 ok "hold takes the mark off" 'session list | grep -q "hold   claude/later"'
+stop() { (cd "$T/b" && echo "{\"stop_hook_active\": ${1:-false}}" | python3 scripts/ship-train.py remind); }
+build claude/quiet src/quiet.txt quiet
+ok "finished work without a mark gets a reminder" 'stop | grep -q "\"decision\": \"block\".*claude/quiet"'
+ok "once per commit" '[ -z "$(stop)" ]'
+(cd "$T/b" && echo more >> src/quiet.txt && git commit -qam "more")
+ok "never twice in the same stop" '[ -z "$(stop true)" ]'
+ok "again after new work" '[ -n "$(stop)" ]'
+ready claude/quiet
+ok "marked work is left alone" '[ -z "$(stop)" ]'
+(cd "$T/b" && echo x >> src/quiet.txt && git commit -qam "WIP: half done")
+ok "so is work called WIP" '[ -z "$(stop)" ]'
+(cd "$T/b" && git checkout -q -B claude/empty origin/master)
+ok "and a branch without work" '[ -z "$(stop)" ]'
+cp "$ROOT/scripts/ship-to-master.sh" "$T/direct.sh"; before=$(git -C "$T/origin.git" rev-parse master)
+out=$(cd "$T/b" && git checkout -q claude/quiet && bash "$T/direct.sh" 2>&1); code=$?
+ok "landing directly is refused and names the way" '[ $code = 6 ] && grep -q "ship.py ready" <<<"$out" && [ "$(git -C "$T/origin.git" rev-parse master)" = "$before" ]'
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]
