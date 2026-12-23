@@ -1,12 +1,20 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The long browser freezes, found and broken up** (ready, ships on the next train; not founder-verified). First measurements in a real browser, on the laptop's Intel graphics.
+  - **Opening Episode 2:** the page froze for 7 s while every script loaded at once. Longest stop now 1.0 s; the total is the same 9-10 s. The Stage 3 boss's killing blow set off the same load in one go: his death now plays first, then a progress bar runs before the film.
+  - **First sight of the town (Continue, playtest):** the browser froze for 19-22 s preparing 226 graphics programs in one frame. They are now prepared a few at a time behind the bar; longest stop there 2-3 s. The whole wait is still about a minute on this laptop.
+  - **Walking on into a new room:** the same change spreads this work over play instead of one stop. Not yet measured in a browser.
+  - **In town:** the next room is no longer drawn off screen on every frame while it is built. Standing at Dude's went from about 118 ms to 85 ms a frame.
+  - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
+  - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
+
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
   - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.
   - **Inferno's walks:** working out his way through town stopped the game for 0.3 s each time he set off; now about half that.
   - **Lake ground:** the same land, built in small pieces.
   - **Episode 1 bosses:** walking into an arena read the backdrop, song and voice on the spot (0.1-0.2 s). They are read with the level now. No long frames left in levels 1-3 or the study rooms. Hitbox changes the engine refused at boss entry, on a stomp and at a boss's death now go through.
-  - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser smoothness has not been measured.
+  - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser measurements: see the entry above.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
@@ -22,6 +30,21 @@
   - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
   - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
   - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
+- 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
+  - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
+  - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.
+  - **Front delts:** the pink leather patch and white flecks were strap paint on bare shoulder. They are gone.
+  - **Known:** the stock is too thick for his right hand to close all the way round, so it clasps both sides.
+  - **Gates:** `EP2_INFERNO_GRIP: 16 checks`, `EP2_FRONT_DELT`, `EP2_FINGER_BONES`, plus the existing Inferno, quad and hideout tests.
+- 2026-12-23 (newest): **Rich & Utah's shop shows the bow Lil Blunt really holds** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/shop-new-bow/before_after.jpg`.
+  - **The display:** the bow and the arrows rows show his new recurve, strung, with no arrow, hand or arm. It lies lengthways like the guns, GM medallion towards the customer, and stays whole in the case as it turns, on desktop and phone. Edges in the display case are smoothed, so the thin string does not break up (this applies to every piece in the case).
+  - **Unchanged:** the bow in his hands, the bears' bow, and the founder's older bow model file (kept, no longer shown).
+  - **Gates:** new bow checks in `EP2_ARMORY_CHAIN: ALL PASS`; armory guns, weapon consistency, bow, weapons, residuals and script compile pass.
+- 2026-12-23 (newest): **Rich and Utah really carry the Shipment, and the bears leave their marks on it** (ready for the next train; not founder-verified). Pictures: `docs/captures/shipment-2026-12-23/`.
+  - **Carry:** Utah walks round the crate instead of through it. Both bend at the knees to a pair of carrying bars, lift together, walk it in with short loaded steps, step up the ramp, bend again and set it on the warehouse floor, where it stays in sight. New walk for both: heel first, toe off, arms swinging opposite the legs.
+  - **Flag:** the staff stands at the back of the crate and the cloth streams downwind, not into it. It ripples from the staff outward, gusts, trails when the crate moves and drops in the shelter of the warehouse.
+  - **Damage:** every bear that takes hold leaves one more set of claw marks on the crate and a worse flag: slits, then a frayed edge, then holes. Playing a gate again gives back the Shipment as it was when that gate opened.
+  - **Gates:** new `EP2_SHIPMENT_WEAR` (14 checks) in CI; `EP2_DAY88_DOCK` palms within 1.4 cm of the bars for the whole carry. No new models, songs or films.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.

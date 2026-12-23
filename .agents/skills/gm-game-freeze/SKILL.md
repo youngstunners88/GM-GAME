@@ -30,6 +30,8 @@ For a player's report also record the served BUILD, device, browser, last input,
 | Long frame while the next room builds | One build step holds the frame | Pause points (section 3) |
 | Long frame on the first entry, shot or boss line only | First read of a texture, song or scene | Read it during the level load, or `Ep2Slice.warm(path)` in the background build |
 | Long frame before Episode 2 appears, `[TD] stall <ms> <script>` in the console | One load compiles every script that needs each other | Load steps (section 4) |
+| Seconds-long frame in a browser when a room is first drawn; headless shows nothing | Every shader compiles in that draw | `Ep2LookWarm`; count `linkProgram` calls per frame (section 5) |
+| Slow frames all through a background build | The hidden viewport draws every frame | `_draw_hidden_room` in the session root |
 | Same mesh computed in every room | Repeated work | A static cache keyed by its inputs (`Ep2LilBluntArms.arm_mesh`) |
 | `SurfaceTool.index()` / `generate_normals()` on a large mesh | One long engine call | Share the corners and sum the normals in script, a slice at a time (`Ep2LakeLandscape._grow_ground`) |
 | 3D lettering | `TextMesh.curve_step` 0.5 makes three times the vertices | `Ep2Signpost.CURVE_STEP` |
@@ -70,7 +72,9 @@ python3 tools/freeze_sweep/script_order.py --tangle   # the largest group that c
 2. Compare the sweep before and after on the same machine with the same number of runs in parallel.
 3. Run the room's own tests. For the Day 88 route: `tests/ep2_{river_cover,day88_dock,day88_range,logan_return_stall,auction_fork,auction_hall_once}_test.tscn`.
    Read script errors even on exit 0.
-4. Verify the nonthreaded web build with frame timings and controls. A headless pass cannot establish browser smoothness: say so.
+4. Measure in a visible browser. A `GM_HARNESS` build with `?debug=beacon&playtest=dude&ep2gate=skip` reaches the town without a code; never ship that build.
+   Right after navigating, wrap `WebGL2RenderingContext.prototype` methods with `performance.now()` and log frames over 100 ms with `requestAnimationFrame`.
+5. Verify the nonthreaded web build with frame timings and controls. A headless pass cannot establish browser smoothness: say so.
    Report source, local timings, exported replay and served BUILD separately.
 
 # Traps
