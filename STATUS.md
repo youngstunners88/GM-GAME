@@ -40,6 +40,11 @@
   - **Known:** the new wood adds about 130 to 210 draw calls in most views; the frame rate on a real phone or browser is not measured. Sounds are unchanged.
   - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (41 checks)`, plus the other tests that use the woods, the lift or the session.
 - 2026-12-23 (tooling, no game change): **Builds survive a usage limit, and trains stop waiting for broken branches** (ready, ships on the next train). When one account runs out, its unfinished build is saved, paused and offered to the other account with its brief. Trains leave out branches whose own checks failed and retry a lone failure once before blaming it. Guide: `ops/shipping/README.md`.
+- 2026-12-23 (newest): **The wolf pack has four kinds: gray, white, timber and black** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/wolf-coats/pack_in_the_woods.jpg`.
+  - **Who he meets:** the first three wolves are a gray, a white and a timber; the black wolf joins in the next wave. The pack runs in the new wolf wood, coming in from the distance with shining eyes. Speed, bites and health are unchanged.
+  - **The founder's two models:** reduced from about 5 million to 22 thousand triangles with the fur detail baked back on. Both were sculpted looking over a shoulder, so their necks are straightened. Same bones, clips and opening jaws as the timber wolf.
+  - **Gates:** `EP2_WOODS_RIM_WOLVES: ALL PASS (47 checks)` on the combined code, with checks for the first three and for the same clips on all four.
+  - **Packs:** the gray and white wolves add about 4.9 MB to the streamed pack; the total with the black wolf is measured by the next export. Browser / phone frame rate not measured.
 - 2026-12-23 (newest): **Freezes and hitches removed across Episode 1 and Episode 2** (ready, ships on the next train; not founder-verified). Every section was played by a script before and after; times are from the laptop, not a browser.
   - **Cause in Episode 2:** the next place is built while he plays, and one build step held the whole picture until it finished. Steps now pause and carry on in the next frame.
   - **Longest freeze, before / after:** elevator ride 1.6 s / 0.13 s; Logan's Lake road 1.7 s / 0.23 s; quad ride into town 0.5 s / 0.23 s.

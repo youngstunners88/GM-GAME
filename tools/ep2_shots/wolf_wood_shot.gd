@@ -96,17 +96,17 @@ func _pack() -> void:
 		shot -= DT
 
 
-## Both kinds looking at him, close and further off.
+## Every kind looking at him, close and further off.
 func _eyes() -> void:
 	_stand(-60.0, 84.0, -PI * 0.5)
 	while _w.wolves._scene == null:
 		_w.wolves._load_model()
 		_w.wolves._poll_model()
 		await get_tree().process_frame
-	for i in 2:
+	for i: String in Ep2Wolf.COATS:
 		var v := Ep2Wolf.new()
 		add_child(v)
-		v.build(_w.wolves._shadow if i == 0 else _w.wolves._scene, 1.0)
+		v.build(_w.wolves._scenes[i], 1.0, i)
 		for d in [3.0, 13.0, 24.0]:
 			var f := Vector3(sin(_w._look_yaw), 0, cos(_w._look_yaw))
 			v.appear(_w._player_pos + f * d, _w._look_yaw + PI, 1)
@@ -116,7 +116,7 @@ func _eyes() -> void:
 			v.shine_at(_w._player_pos)
 			_w._look_pitch = atan2(-0.75, d)
 			_w._update_camera(DT)
-			await _save("eyes_%d_%02.0fm" % [i, d])
+			await _save("eyes_%s_%02.0fm" % [i, d])
 			print("EYES ", i, " ", d, " ", v._eyes[0].global_position - v.position, " ", v._eyes[0].scale.x, " ", v._eyes[0].is_visible_in_tree())
 		v.visible = false
 

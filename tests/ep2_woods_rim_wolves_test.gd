@@ -131,7 +131,8 @@ func _ready() -> void:
 
 	# --- the wolves ---------------------------------------------------------------------------------------------------------------
 	var pack: Ep2WolfPack = w.wolves
-	check("the wolf model and every voice are in the streamed pack", Ep2Extras.has(Ep2Wolf.MODEL) and Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
+	check("all four wolf coats are in the streamed pack", Ep2Wolf.COATS.values().all(func(c: Dictionary) -> bool: return Ep2Extras.has(c["model"])))
+	check("every voice is in the streamed pack", Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
 	put(w, Vector3(-30, 0, 60))
 	for i in 20:
 		w.step(DT)
@@ -158,6 +159,16 @@ func _ready() -> void:
 	var hidden: bool = set_out.values().all(func(s: Array) -> bool: return not s[1] and float(s[0]) > 35.0)
 	check("each sets out from far off where he cannot see it %s" % [set_out.values()], set_out.size() == Ep2WolfPack.FIRST_PACK and hidden)
 	check("further: they bark and show themselves (%d)" % pack.living().size(), pack.stage == Ep2WolfPack.Stage.WARN and pack.living().size() == Ep2WolfPack.FIRST_PACK)
+	var coats: Array = pack.living().map(func(v: Ep2Wolf) -> String: return v.coat)
+	check("the first three are a gray, a white and a timber wolf (%s)" % ", ".join(coats), coats.has("gray") and coats.has("white") and coats.has("timber"))
+	var clips := ["idle", "alert", "walk", "trot", "gallop", "howl", "bark", "lunge", "hit", "death"]
+	for c: String in Ep2Wolf.COATS:
+		var v := Ep2Wolf.new()
+		add_child(v)
+		v.build(pack._scenes[c], 1.0, c)
+		check("%s: the same bones and clips, and its own body" % c, v._head >= 0 and v._neck >= 0 and v._eyes.size() == 2
+			and clips.all(func(k: String) -> bool: return v.anim.has_animation(k)) and v.find_child(c.capitalize() + "Wolf*", true, false) != null)
+		v.free()
 	var nearest := 1e9
 	for v: Ep2Wolf in pack.living():
 		nearest = minf(nearest, v.position.distance_to(w._player_pos))
@@ -176,8 +187,8 @@ func _ready() -> void:
 		if v.position.distance_to(w._player_pos) < float(set_out[v][0]) - 12.0:
 			came += 1
 	check("then they come in on their own feet (%d of %d, longest step %.2f m a frame)" % [came, set_out.size(), jump], came >= 2 and jump < Ep2Wolf.TOP_SPEED * DT * 1.25)
-	check("two kinds of wolf run in one pack", pack._shadow != null and pack.wolves.any(func(v: Ep2Wolf) -> bool: return v.find_child("ShadowWolf*", true, false) != null)
-		and pack.wolves.any(func(v: Ep2Wolf) -> bool: return v.find_child("TimberWolf*", true, false) != null))
+	check("every coat gets its turn in the pack", Ep2Wolf.COATS.keys().all(func(c: String) -> bool: return Ep2WolfPack.POOL_COATS.any(func(who: Array) -> bool: return who[0] == c))
+		and Ep2WolfPack.POOL_COATS.size() == Ep2WolfPack.POOL)
 	var clear: float = w._env_node.environment.fog_density
 	check("the mist is up out here (%.4f)" % clear, w.wolf_wood.mist > 0.02 and clear > 0.0095)
 	var near_n: int = w._trees.filter(func(t: Array) -> bool: return absf(t[0].x) > 45.0 and absf(t[0].x) < 65.0 and t[0].y > 20.0 and t[0].y < 140.0).size()

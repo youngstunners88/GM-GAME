@@ -29,9 +29,9 @@ const LANE := [18.0, 26.0, 35.0]           # metres from him where an incoming w
 const HOLD_R := 20.0                      # how near they come while they only warn
 const LOPE := 6.4
 const FIRST_APART := 0.35                 # seconds between two of them setting out
-## Who runs in the pack, in the order they are called: [black wolf?, size, shade of the coat].
-const COATS := [[true, 1.06, Color(1.0, 1.0, 1.0)], [false, 1.0, Color(1.0, 1.0, 1.0)], [true, 0.97, Color(1.22, 1.14, 1.04)], [false, 1.05, Color(0.74, 0.76, 0.82)],
-	[true, 1.0, Color(0.78, 0.80, 0.86)], [false, 0.94, Color(1.16, 1.10, 1.02)], [false, 0.98, Color(0.92, 0.80, 0.70)]]
+## Who runs in the pack, in the order they are called: [coat, size, tone]. The first three he meets are three different wolves.
+const POOL_COATS := [["gray", 1.05, Color.WHITE], ["white", 1.0, Color.WHITE], ["timber", 1.02, Color.WHITE], ["shadow", 1.06, Color.WHITE],
+	["white", 0.95, Color(0.90, 0.85, 0.78)], ["timber", 0.94, Color(0.74, 0.76, 0.82)], ["shadow", 0.97, Color(1.22, 1.14, 1.04)]]
 const MAN_R := 0.72                       # no wolf stands or runs inside Lil Blunt
 
 var stage: int = Stage.CALM
@@ -42,8 +42,8 @@ var kills: int = 0
 var wolves: Array = []                    # Ep2Wolf, living and dead (bodies lie until the attempt is over)
 var _woods: WoodsQuadChamber = null
 var _wood: Ep2WolfWood = null
-var _scene: PackedScene = null
-var _shadow: PackedScene = null           # the black wolf; without it the pack is all timber wolves
+var _scene: PackedScene = null            # the timber wolf; set once every coat that is coming has loaded
+var _scenes: Dictionary = {}              # coat name -> PackedScene
 var _loading: bool = false
 var _to_spawn: Array = []                 # [health, from his flanks and back?] one body at a time
 var _spawn_cd: float = 0.0
@@ -224,20 +224,25 @@ func _load_model() -> bool:
 		return false                              # the streamed pack is still on its way: no wolves without bodies
 	if not _loading:
 		_loading = ResourceLoader.load_threaded_request(Ep2Wolf.MODEL) == OK
-		if Ep2Extras.has(Ep2Wolf.SHADOW_MODEL):
-			ResourceLoader.load_threaded_request(Ep2Wolf.SHADOW_MODEL)
+		for c: String in Ep2Wolf.COATS:
+			var path: String = Ep2Wolf.COATS[c]["model"]
+			if path != Ep2Wolf.MODEL and Ep2Extras.has(path):
+				ResourceLoader.load_threaded_request(path)
 	return true
 
 
 func _poll_model() -> void:
-	if Ep2Extras.has(Ep2Wolf.SHADOW_MODEL):
-		var there: int = ResourceLoader.load_threaded_get_status(Ep2Wolf.SHADOW_MODEL)
-		if there == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	for c: String in Ep2Wolf.COATS:
+		var path: String = Ep2Wolf.COATS[c]["model"]
+		if _scenes.has(c):
+			continue
+		var status: int = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			return
-		if there == ResourceLoader.THREAD_LOAD_LOADED:
-			_shadow = ResourceLoader.load_threaded_get(Ep2Wolf.SHADOW_MODEL)
-	if ResourceLoader.load_threaded_get_status(Ep2Wolf.MODEL) == ResourceLoader.THREAD_LOAD_LOADED:
-		_scene = ResourceLoader.load_threaded_get(Ep2Wolf.MODEL)
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_scenes[c] = ResourceLoader.load_threaded_get(path)
+	if _scenes.has("timber"):
+		_scene = _scenes["timber"]
 		_loading = false
 
 
@@ -328,8 +333,9 @@ func _spawn_one() -> void:
 			break
 	if w == null and wolves.size() < POOL:
 		w = Ep2Wolf.new()
-		var coat: Array = COATS[wolves.size()]
-		w.build(_shadow if bool(coat[0]) and _shadow != null else _scene, float(coat[1]), coat[2])
+		var who: Array = POOL_COATS[wolves.size()]
+		var c: String = who[0] if _scenes.has(who[0]) else "timber"
+		w.build(_scenes[c], float(who[1]), c, who[2])
 		add_child(w)
 		wolves.append(w)
 	if w == null:

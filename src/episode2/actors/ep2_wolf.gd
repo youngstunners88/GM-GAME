@@ -1,12 +1,19 @@
 class_name Ep2Wolf
 extends Node3D
-## One wolf (a timber wolf or a black one): a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
+## One wolf of the pack, timber, gray, white or black: a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
 ## Ep2WolfPack decides where it wants to go; the wolf decides how a wolf gets there.
 
 enum Mode { HIDDEN, PACE, CIRCLE, CHARGE, LUNGE, RECOVER, FLEE, DEAD, APPROACH }
 
 const MODEL := "res://src/episode2/extras/wolves/timber_wolf.glb"
-const SHADOW_MODEL := "res://src/episode2/extras/wolves/shadow_wolf.glb"
+## Every coat has the same skeleton and clips. `shade`: how much of the strong low sun the fur takes; `glow`: its own colour in the shade;
+## `eyes`: where they sit on the rest pose (half the distance between them, height, forward).
+const COATS := {
+	"timber": {"model": MODEL, "shade": 0.42, "glow": 0.4, "eyes": Vector3(0.047, 0.940, 0.815)},
+	"gray": {"model": "res://src/episode2/extras/wolves/gray_wolf.glb", "shade": 0.46, "glow": 0.55, "eyes": Vector3(0.047, 0.930, 0.735)},
+	"white": {"model": "res://src/episode2/extras/wolves/white_wolf.glb", "shade": 0.40, "glow": 0.46, "eyes": Vector3(0.047, 0.940, 0.740)},
+	"shadow": {"model": "res://src/episode2/extras/wolves/shadow_wolf.glb", "shade": 0.42, "glow": 0.4, "eyes": Vector3(0.050, 0.897, 0.692)},
+}
 ## Ground speed each gait was authored at (m/s): playback is scaled to the real speed, so the paws hold the ground.
 const GAIT := {"walk": 1.35, "trot": 3.4, "gallop": 9.0}
 const TOP_SPEED := 9.2
@@ -15,9 +22,7 @@ const BRAKE := 16.0
 const LUNGE_TIME := 0.52
 const BITE_AT := 0.24                     # seconds into the leap the jaws meet him
 const BITE_REACH := 1.45
-## The eyes on the rest pose (half the distance between them, height, forward), and how they shine back at him: first seen at
-## EYES_FAR metres, full at EYES_NEAR, gone when it is close enough to see the eyes themselves.
-const EYES := {"timber_wolf": Vector3(0.047, 0.940, 0.815), "shadow_wolf": Vector3(0.050, 0.897, 0.692)}
+## How the eyes shine back at him: first seen at EYES_FAR metres, full at EYES_NEAR, gone when it is close enough to see the eyes themselves.
 const EYES_FAR := 46.0
 const EYES_NEAR := 28.0
 const EYES_GONE := 7.0
@@ -43,8 +48,9 @@ var open_cd: float = 0.0
 var _held_t: float = 0.0                  # how long something in the way has been holding it
 var stance: String = "alert"              # what it does with its feet still: alert, bark, howl, idle
 
-static var _coats: Dictionary = {}         # model + shade -> the lit coat all of that kind share
+static var _coats: Dictionary = {}         # coat + tone -> the lit material all of that kind share
 static var _shine: Array = []              # the glint's mesh and material, shared
+var coat: String = "timber"
 var _eyes: Array = []
 var anim: AnimationPlayer = null
 var skeleton: Skeleton3D = null
@@ -58,8 +64,9 @@ var _head_yaw: float = 0.0
 var _head_pitch: float = 0.0
 
 
-## `shade` tones the coat: no two of a pack look alike.
-func build(scene: PackedScene, scale_k: float, shade: Color = Color.WHITE) -> void:
+## `tone` tints the coat: no two of a pack look alike.
+func build(scene: PackedScene, scale_k: float, coat_name: String = "timber", tone: Color = Color.WHITE) -> void:
+	coat = coat_name
 	var m: Node3D = scene.instantiate()
 	m.scale = Vector3.ONE * scale_k
 	add_child(m)
@@ -73,10 +80,10 @@ func build(scene: PackedScene, scale_k: float, shade: Color = Color.WHITE) -> vo
 	if skeleton != null:
 		_head = skeleton.find_bone("Head")
 		_neck = skeleton.find_bone("Neck")
-		_put_eyes(EYES[scene.resource_path.get_file().get_basename()])
+		_put_eyes(COATS[coat]["eyes"])
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).extra_cull_margin = 1.0
-		_light_coat(mi as MeshInstance3D, scene.resource_path + shade.to_html(), shade)
+		_light_coat(mi as MeshInstance3D, tone)
 	visible = false
 
 
@@ -132,22 +139,24 @@ func shine_at(eye: Vector3) -> void:
 
 
 ## Fur scatters light: a little of the coat's own colour back in the shade, and a pale edge, or he is a hole in the dark wood.
-func _light_coat(mi: MeshInstance3D, key: String, shade: Color) -> void:
+func _light_coat(mi: MeshInstance3D, tone: Color) -> void:
+	var key: String = coat + tone.to_html()
 	for i in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
 		if src == null or src.albedo_texture == null:
 			continue
 		if not _coats.has(key):
-			var coat: BaseMaterial3D = src.duplicate()
-			coat.emission_enabled = true
-			coat.emission = Color.BLACK
-			coat.emission_texture = src.albedo_texture
-			coat.emission_energy_multiplier = 0.4
-			coat.albedo_color = Color(0.42, 0.42, 0.42) * shade      # the low sun is strong here: the pale belly fur must keep its detail
-			coat.rim_enabled = true
-			coat.rim = 0.15
-			coat.rim_tint = 0.6
-			_coats[key] = coat
+			var k: float = COATS[coat]["shade"]
+			var m: BaseMaterial3D = src.duplicate()
+			m.emission_enabled = true
+			m.emission = Color.BLACK
+			m.emission_texture = src.albedo_texture
+			m.emission_energy_multiplier = COATS[coat]["glow"]
+			m.albedo_color = Color(k, k, k) * tone
+			m.rim_enabled = true
+			m.rim = 0.15
+			m.rim_tint = 0.6
+			_coats[key] = m
 		mi.set_surface_override_material(i, _coats[key])
 
 

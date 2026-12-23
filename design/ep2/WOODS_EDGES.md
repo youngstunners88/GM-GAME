@@ -17,13 +17,20 @@ view, behind boughs or trunks, or gone in the mist). For the first ones `_look_f
 sees them come: eyes shining in the mist, then the shape, at a lope and then a walk. They leave the same way, and a body is only cleared away out
 of his sight.
 
-**Two kinds:** the timber wolf and the black-and-white wolf, seven coats and sizes in all (`Ep2WolfPack.COATS`).
+**Four kinds** run in it, seven sizes and tones in all: see Coats.
 
 **Attack:** 3 wolves, two coming in at a time; a new wave from his flanks and back every 11 s (down to 6 s), up to 7. Faster than a sprint
 (9.2 against 5.6 m/s). One bite, one heart. Running back at once gets him out; standing his ground ends the attempt in about 17 s.
 
 **Restart:** cliff and wolves put him at the bottom of the mine elevator with full health; the cage takes him up and the story goes on where the
 woods begin. Bear fights keep their own surface checkpoint.
+
+**Coats:** timber, gray, white and black-and-white (`shadow`), `Ep2Wolf.COATS`: same skeleton, clips, speed and health. `Ep2WolfPack.POOL_COATS` says who
+is called when, how big and in what tone; the first three he meets are gray, white and timber (gray and black look alike
+from the front, so they are not called together).
+
+**Gray and white:** the founder's sculpts (about 5M triangles, heads turned): `tools/ep2_blender/prep_sculpted_wolf.py` reduces, bakes and straightens
+them, then the rig tool takes them with `--wolf gray|white`.
 
 **Black wolf:** the founder's "gray wolf 3d model.glb" (5M triangles, no rig, head turned). `tools/ep2_blender/prep_shadow_wolf.py <glb> <work.glb>` straightens it
 and bakes it down to 25k; `rig_timber_wolf.py <work.glb> shadow_wolf.glb --wolf shadow --tris 30000` gives it the same skeleton and clips.
