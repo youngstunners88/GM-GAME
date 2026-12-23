@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
+  - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
+  - **Voice:** a new elderly voice, recorded about 4 dB louder. The music and town sound drop 16 dB while she or the doorman speaks; the hotel was the one place in Episode 2 where that was missing.
+  - **Doorman:** he welcomes Lil Blunt on the way in and says goodbye on the way out, with different words on a second visit. He and the receptionist never talk over each other.
+  - **Known:** loudness was measured, the takes were not listened to. Townspeople do not visit this hotel yet, so he only greets Lil Blunt.
+  - **Gates:** `ep2_grand_hotel_test`, `ep2_voice_duck_test` (now fails if any Episode 2 speaker skips the music drop), `ep2_m5_solid_bodies_test`, `ep2_town_audio_test`: 0 fails. Room left: main pack 4.5 MB, streamed pack 18.1 MB.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
