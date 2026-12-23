@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Play what itch is serving. One pass per merge train, not per branch: every train contains all earlier ones.
+
+  pending            is there a live train nobody has played yet, and what did it bring?
+  fetch              download the exact zip CI uploaded to itch for the newest live master (into --dir)
+  play [plan ...]    play the plans in tools/live_playtest/plans against those files, three at a time
+  record VERDICTS    append a finished pass to ops/playtest/LEDGER.json (a JSON file: {"plan": ["pass|fail|unclear", "note"], ...})
+
+The itch page answers cloud machines with a bot check, so the proof chain is: master's run succeeded, its butler step succeeded, and the
+zip from that same run is what is played here.
+"""
+import argparse
+import concurrent.futures as cf
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = "youngstunners88/gm-game"
+LEDGER = os.path.join(ROOT, "ops/playtest/LEDGER.json")
+KIT = os.path.join(ROOT, "tools/live_playtest")
+GODOT = os.path.join(ROOT, ".godot-cache/Godot_v4.3-stable_linux.x86_64")
+DEPLOY = "Deploy to itch.io via butler"
+
+
+def sh(*cmd):
+    r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f"{cmd[0]} {cmd[1]}: {r.stderr.strip()[:300]}")
+    return r.stdout.strip()
+
+
+def api(path):
+    return json.loads(sh("gh", "api", f"repos/{REPO}/{path}"))
+
+
+def live():
+    """(run id, master sha, upload time) of the newest build whose itch upload succeeded."""
+    for r in api("actions/workflows/export-game.yml/runs?branch=master&status=success&per_page=10")["workflow_runs"]:
+        for j in api(f"actions/runs/{r['id']}/jobs")["jobs"]:
+            for s in j["steps"]:
+                if s["name"] == DEPLOY and s["conclusion"] == "success":
+                    return r["id"], r["head_sha"], s["completed_at"]
+    sys.exit("no live build found")
+
+
+def ledger():
+    if not os.path.exists(LEDGER):
+        return []
+    with open(LEDGER) as f:
+        return json.load(f)
+
+
+def pending(_):
+    run, sha, at = live()
+    sh("git", "fetch", "-q", "origin")
+    done = ledger()
+    last = done[-1]["master"] if done else None
+    print(f"live: master {sha[:8]}, uploaded {at}, run {run}")
+    if last == sha:
+        print("NOTHING TO PLAY: this build has already been played")
+        return
+    print(f"TO PLAY: last played {last[:8] if last else 'never'}")
+    span = f"{last}..{sha}" if last else f"{sha}~30..{sha}"
+    log = sh("git", "log", "--no-merges", "--format=%h %s", span).splitlines()
+    print("\n".join(l for l in log if not re.search(r"build: export|ship: (ready|hold)", l)))
+    changed = sh("git", "diff", "--name-only", span, "--", "src").splitlines()
+    print(f"\n{len(changed)} game files changed" + ("" if changed else ": tooling or notes only, nothing to play"))
+    if last:
+        print("\nWhat STATUS.md promises (new lines):")
+        diff = sh("git", "diff", "-U0", span, "--", "STATUS.md").splitlines()
+        print("\n".join(l[1:400] for l in diff if l.startswith("+- ")))
+
+
+def fetch(a):
+    run, sha, _ = live()
+    game = os.path.join(a.dir, "game")
+    stamp = os.path.join(a.dir, "SHA")
+    if os.path.exists(stamp):
+        with open(stamp) as f:
+            if f.read() == sha:
+                print("already here:", sha[:8])
+                return
+    os.makedirs(game, exist_ok=True)
+    art = next(x for x in api(f"actions/runs/{run}/artifacts")["artifacts"] if x["name"] == "itch-build")
+    outer = os.path.join(a.dir, "itch-build.zip")
+    with open(outer, "wb") as f:
+        subprocess.run(["gh", "api", f"repos/{REPO}/actions/artifacts/{art['id']}/zip"], stdout=f, check=True)
+    with zipfile.ZipFile(outer) as z, z.open("lil-blunt-itch.zip") as inner:
+        zipfile.ZipFile(inner).extractall(game)
+    os.remove(outer)
+    with open(stamp, "w") as f:
+        f.write(sha)
+    print("fetched", sha[:8], "->", game)
+
+
+def one(name, a):
+    out = os.path.join(a.dir, "out", name)
+    os.makedirs(out, exist_ok=True)
+    for old in glob.glob(out + "/*.jpg"):
+        os.remove(old)
+    game = os.path.join(a.dir, "game")
+    log = os.path.join(out, "log.txt")
+    began = time.time()
+    with tempfile.TemporaryDirectory() as home, open(log, "w") as f:
+        cmd = ["env", f"XDG_DATA_HOME={home}", "xvfb-run", "-a", "-s", "-screen 0 960x540x24", GODOT, "--main-pack", f"{game}/index.pck",
+               "--rendering-driver", "opengl3", "--rendering-method", "gl_compatibility", "--audio-driver", "Dummy",
+               "--resolution", "960x540", "--fixed-fps", "30", "--script", f"{KIT}/boot.gd", "--",
+               f"extras={game}/ep2_extras.pck", f"plan={KIT}/plans/{name}.json", f"out={out}", f"repo={ROOT}"]
+        try:
+            subprocess.run(["timeout", "-k", "5", str(a.timeout)] + cmd, cwd=game, stdout=f, stderr=subprocess.STDOUT)
+        except OSError as e:
+            f.write(f"\n{e}\n")
+    with open(log, errors="replace") as f:
+        text = f.read()
+    lines = [l for l in text.splitlines() if l.startswith(("[LIVE]", "LIVE_PLAY"))]
+    errors = sorted({l[:200] for l in text.splitlines() if "SCRIPT ERROR" in l})
+    if not any(l.startswith("LIVE_PLAY:") for l in lines):
+        lines.append("LIVE_PLAY: DID NOT FINISH")
+    return name, time.time() - began, lines, errors
+
+
+def play(a):
+    names = a.plans or sorted(os.path.basename(p)[:-5] for p in glob.glob(KIT + "/plans/*.json"))
+    bad = 0
+    with cf.ThreadPoolExecutor(a.jobs) as pool:
+        for name, took, lines, errors in pool.map(lambda n: one(n, a), names):
+            print(f"\n=== {name} ({took:.0f} s)")
+            print("\n".join(l for l in lines if a.verbose or "] shot " not in l))
+            if errors:
+                print("\n".join(errors[:5]))
+            bad += not re.search(r"LIVE_PLAY: \d+ passed, 0 failed", lines[-1])
+            sys.stdout.flush()
+    print(f"\n{len(names)} plans, {bad} need a look. Pictures: {a.dir}/out/<plan>/. No goal is met until its pictures were looked at.")
+
+
+def record(a):
+    run, sha, at = live()
+    with open(os.path.join(a.dir, "SHA")) as f:
+        played = f.read()
+    if played != sha:
+        sys.exit(f"the files played were {played[:8]} but {sha[:8]} is live now: fetch and play that one")
+    with open(a.verdicts) as f:
+        verdicts = json.load(f)
+    done = ledger() + [{"master": sha, "run": run, "live": at, "played": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
+                        "verdicts": verdicts}]
+    os.makedirs(os.path.dirname(LEDGER), exist_ok=True)
+    with open(LEDGER, "w") as f:
+        json.dump(done, f, indent=1)
+    print("recorded", sha[:8])
+
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("--dir", default=os.path.join(tempfile.gettempdir(), "gm-live"))
+sub = p.add_subparsers(dest="cmd", required=True)
+sub.add_parser("pending").set_defaults(run=pending)
+sub.add_parser("fetch").set_defaults(run=fetch)
+q = sub.add_parser("play")
+q.add_argument("plans", nargs="*")
+q.add_argument("--jobs", type=int, default=3)
+q.add_argument("--timeout", type=int, default=600)
+q.add_argument("-v", "--verbose", action="store_true")
+q.set_defaults(run=play)
+q = sub.add_parser("record")
+q.add_argument("verdicts")
+q.set_defaults(run=record)
+args = p.parse_args()
+args.run(args)

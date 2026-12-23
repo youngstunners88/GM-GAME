@@ -1,0 +1,16 @@
+---
+name: quality-goals
+description: Turn a founder request into goals a player can see and a plan that will show each one, before the work is built. Use at the start of a build, or when shipped work has no plan in tools/live_playtest/plans to test it. Sets the target only; does not build, play or judge.
+---
+# Quality goals
+
+1. Read the founder's own words. List every separate thing asked for, including the small ones.
+2. Write each as one sentence about what the player sees or can do: "He pays and the coin flies to the bar", not "coin tween added".
+3. Give each goal a plan in `tools/live_playtest/plans/<place>_<thing>.json`: `goal`, `room`, `preset` and `steps` (step list at the top of
+   `tools/live_playtest/player.gd`). End with an `expect` where a number can prove it, and a `shot` or `film` where only eyes can.
+4. Point the camera at the thing. Film movement with frames about half a second apart; a single picture cannot show it.
+5. Add what common sense expects around it (`ep2-world-common-sense`) as steps, not as new promises.
+6. If a goal cannot be tested this way (sound, phone speed, the itch page), say so to the founder and name what would test it.
+7. `python3 scripts/quality-lane.py check goals`, then commit the plans with the build.
+
+If the founder changes their mind, change the goal here. Nobody rewords a goal because the build missed it.
