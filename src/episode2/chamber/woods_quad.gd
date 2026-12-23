@@ -2660,15 +2660,20 @@ func _on_pickaxe_hit() -> void:
 	_noise(_player_pos, 8.0, "bow")
 
 
-## How far down his aim the arrow has to meet it: the nearest living bear standing within a stride of the line, else the bow's sighted range.
+## How far down his aim the arrow has to meet it: the nearest living bear or wolf within a stride of the line, else the bow's sighted range.
 func _arrow_range(eye: Vector3, line: Vector3) -> float:
-	var best: float = INF
+	var marks: Array[Vector3] = []
 	for br: Ep2BearBrain in _bears:
-		if br.is_dead() or not br.actor.visible:
-			continue
-		var to: Vector3 = br.actor.position + Vector3(0.0, 1.0, 0.0) - eye
-		var along: float = to.dot(line)
-		if along > 2.0 and (to - line * along).length() < 1.6:
+		if not br.is_dead() and br.actor.visible:
+			marks.append(br.actor.position + Vector3(0.0, 1.0, 0.0))
+	if wolves != null:
+		for w: Ep2Wolf in wolves.living():
+			if w.mode != Ep2Wolf.Mode.HIDDEN:
+				marks.append(w.position + Vector3(0.0, 0.5, 0.0))
+	var best: float = INF
+	for at: Vector3 in marks:
+		var along: float = (at - eye).dot(line)
+		if along > 2.0 and (at - eye - line * along).length() < 1.6:
 			best = minf(best, along)
 	return best if best < INF else Ep2Bow.ZERO
 

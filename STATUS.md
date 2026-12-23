@@ -5,7 +5,7 @@
   - **Winchester:** the receiver reads as blued steel instead of a black slab. Logo untouched. His arm behind it is bare leafy skin.
   - **Sharps:** now held in his one pair of gloves. The old gloves file carried torn scraps of a second rifle.
   - **Bow:** new model with a straight arrow resting on his fist and a string that never stretches. The pull gets heavier, holds at the cheek, then snaps with a kick. Draw to next draw is 1.25 s (was 1.05 s).
-  - **Bow aim:** the arrow lands where he points out to 40 m, with a small wander; long shots still drop.
+  - **Bow aim:** the arrow lands where he points out to 40 m, on bears and the new wolves alike, with a small wander; long shots still drop.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
   - **Building:** you can walk all the way round it. Back wall: "28 is always good ∞". Right-hand side wall (seen facing the mine from the trail, then walking round): "Cut out all the noise. / Improvise, adapt & overcome. / Grand rising continues." Black spray paint.
   - **Cliff:** a real 48 m drop behind it. Falling ends the attempt and he starts again at the bottom of the elevator, then rides up and the story goes on.
