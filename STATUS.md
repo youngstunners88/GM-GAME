@@ -1,5 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
+  - **Engine:** the black-and-brass engine and GOLD MINE tender from his picture. The wheels, side rods and main rods really work as it rolls, and the smoke is a proper plume.
+  - **Longer:** six cars instead of three plain boxes: two iron vault cars lettered HOLD (DAY 288) LONGER, a flatcar chaining down a 3.4 m DAY 288 coin, two lamplit parlour cars and an ore car heaped with gold.
+  - **DAY 288 symbol:** new, a sister to the GM medallion (same chain ring, a closed padlock). It is on the engine's nose, the tender and every car, and reads from the town side of the river. No official 288 symbol was found in the Drive or the repo.
+  - **Shooting it costs 10 BTC**, with any gun or the mounted Gatling, wherever the train is drawn. One bill per burst (8 seconds). Short purses go below zero, the debt is saved, shows red in Tabs, and later BTC pays it off first. The bow and Utah's own rounds are not billed.
+  - **Sound (ElevenLabs):** new engine run with a real low thump under each chuff, new whistle, and for the first time a bell, the cars' clatter, bullets clanging off iron, and steam while it stands at the station.
+  - **Known:** the Sheriff's voice is not on the ElevenLabs accounts this session can reach, so he uses his recorded fine line and the banner says the sum. The sound was measured, not heard. Not tried in a browser or on a phone.
+  - **Gates:** new `EP2_GOLD_TRAIN` in CI, plus the town, law, purse, heist, lake, bridge, sound and frame-budget tests.
+  - **Packs:** streamed pack 182.8 MB, 16.4 MB left; no new art in the main pack.
 - 2026-12-23 (newest): **Daisy's robe is gone and the hotel girls move like people** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-girls/before_after.jpg`.
   - **Robe:** the black ruffled panels and cuffs beside her arms are removed; the skin and shorts they covered are finished. Same Daisy, no replacement needed.
   - **Movement:** both girls have new motion-captured clips: standing, shifting weight, talking with their hands, a curtsey (Daisy), a wave (Scarlett), and a real walk. They step round to face him, stroll between two spots, and gesture on their own lines only.

@@ -339,6 +339,14 @@ func purse_spend_btc(amount: float) -> bool:
     purse_changed.emit("btc", purse_balance("btc"))
     return true
 
+## A penalty the purse cannot refuse: the BTC balance may go below zero, and later BTC earnings pay it back first.
+func purse_charge_btc(amount: float) -> void:
+    if amount <= 0.0:
+        return
+    _set_purse_btc(purse_btc_balance() - amount)
+    purse_changed.emit("btc", purse_balance("btc"))
+    save_session()
+
 ## Credit `amount` faces of an Episode 1 coin token (eth / btc / sol). WBTC and
 ## TitanX keep their own award paths (GoldMineSystem.award_wbtc, add_titanx);
 ## for those this is the refund path of a refused sale.
@@ -548,7 +556,7 @@ func _load_purse(data: Dictionary) -> void:
         var raw: Dictionary = SaveSafe.to_dict(data.get("token_purse", {}))
         token_purse["sol"] = maxi(0, SaveSafe.to_int(raw.get("sol", 0), 0))
         _set_purse_exact("eth", maxf(0.0, SaveSafe.to_float(raw.get("eth", 0))))
-        _set_purse_btc(maxf(0.0, SaveSafe.to_float(raw.get("btc", 0))))
+        _set_purse_btc(maxf(-1000000.0, SaveSafe.to_float(raw.get("btc", 0))))
         return
     var legacy: int = coins_collected
     var share: int = legacy / 3
