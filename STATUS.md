@@ -19,6 +19,10 @@
   - **Front delts:** the pink leather patch and white flecks were strap paint on bare shoulder. They are gone.
   - **Known:** the stock is too thick for his right hand to close all the way round, so it clasps both sides.
   - **Gates:** `EP2_INFERNO_GRIP: 16 checks`, `EP2_FRONT_DELT`, `EP2_FINGER_BONES`, plus the existing Inferno, quad and hideout tests.
+- 2026-12-23 (newest): **Rich & Utah's shop shows the bow Lil Blunt really holds** (ready, ships on the next train; not founder-verified). Before / after: `docs/captures/shop-new-bow/before_after.jpg`.
+  - **The display:** the bow and the arrows rows show his new recurve, strung, with no arrow, hand or arm. It lies lengthways like the guns, GM medallion towards the customer, and stays whole in the case as it turns, on desktop and phone. Edges in the display case are smoothed, so the thin string does not break up (this applies to every piece in the case).
+  - **Unchanged:** the bow in his hands, the bears' bow, and the founder's older bow model file (kept, no longer shown).
+  - **Gates:** new bow checks in `EP2_ARMORY_CHAIN: ALL PASS`; armory guns, weapon consistency, bow, weapons, residuals and script compile pass.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
