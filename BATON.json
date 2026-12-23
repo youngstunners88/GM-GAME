@@ -14,30 +14,17 @@
       }
     },
     "suspects": [
-      "claude/laughing-mendel-8rxw7o",
       "claude/modest-albattani-e3ma9y",
       "claude/live-playtest",
       "claude/laughing-archimedes-4jurlx",
       "claude/amazing-carson-48lnt6"
     ],
-    "train": {
-      "branch": "claude/train-20261223-0445-4fb85367",
-      "sha": "4fb85367b0c803a3c95d43ad1b52ad1636ae4d00",
-      "aboard": [
-        [
-          "claude/laughing-mendel-8rxw7o",
-          "f8a5710b75eafd15fc1a05ce7e388bca5e858945"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "21061f71fd82a4d4ad1df183bd147a4a7eceb133",
+      "sha": "9f0d4cf6663aaa4b72455e468c770d5414fdca4c",
       "branches": [
-        "claude/sweet-lovelace-bxwjf9",
-        "claude/upbeat-galileo-dol6gq",
-        "claude/live-playtest"
-      ],
-      "live": true
+        "claude/laughing-mendel-8rxw7o"
+      ]
     }
   },
   "messages": [
