@@ -3348,6 +3348,13 @@ func _tick_cart(delta: float) -> float:
 func get_cart_state() -> int: return _cart_state
 func get_cart_node() -> Node3D: return _cart
 
+## This road no longer owns the farmer: a cart still standing here goes, one already handed to the town is only let go of.
+func release_farmer() -> void:
+	if is_instance_valid(_cart) and not _cart_external:
+		_cart.queue_free()
+	_cart = null
+	_cart_external = true
+
 
 func _build_lake_glimpse() -> void:
 	Ep2LakeGlimpse.build(_visuals)

@@ -280,6 +280,8 @@ func _enter_chamber_chained(segment: int) -> void:
 			built_vp.queue_free()
 		built_vp = null
 		c = CHAMBER_SCENES[_chain_id].instantiate()
+		if c is AuctionRoadChamber:
+			c.receive_farmer(_farmer_sets_out())
 	_pb_node = null
 	_pb_id = ""
 	_portal_on = false
@@ -361,6 +363,8 @@ func _on_prebuild_requested(chamber_id: String) -> void:
 	if not CHAMBER_SCENES.has(chamber_id) or (_pb_node != null and is_instance_valid(_pb_node)):
 		return
 	var n: Node = CHAMBER_SCENES[chamber_id].instantiate()
+	if n is AuctionRoadChamber:
+		n.receive_farmer(_farmer_sets_out())
 	# _enter_chamber_chained moves this exact town into the trail at mount.
 	if n is LakeTrailChamber and _active is GoldTownChamber:
 		n.reuse_departure_town = true
@@ -462,6 +466,7 @@ func _drive_world_woods(budget_ms: float) -> void:
 		vp.queue_free()
 		return
 	woods.call("world_backdrop_ready")
+	woods.call("release_farmer")                         # he is in town or at the claim office, never also back on this road
 	world_routes.park(self, woods)                       # its own retained world, like every room he has left
 	vp.queue_free()
 	if _active is GoldTownChamber:
@@ -1003,6 +1008,14 @@ func _town_save_ok() -> bool:
 	if is_instance_valid(_active) and _active.has_method("has_player_control"):
 		return _active.has_player_control()
 	return true
+
+
+## The road farmer is one man: when the claim office checkpoint is built he and his cart go there, out of the town (and off the woods road).
+func _farmer_sets_out() -> Ep2RoadCart:
+	var woods: Node = world_routes.rooms.get("woods_quad", {}).get("node", null)
+	if is_instance_valid(woods):
+		woods.release_farmer()
+	return farmer_trip.leave_for_auction()
 
 
 func _persist_town() -> void:

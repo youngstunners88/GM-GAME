@@ -1,6 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
+- 2026-12-23 (newest): **One farmer, and Lil Blunt's own hand on his certificate** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/certificate-hand-2026-12-23/before_after.jpg`.
+  - **Farmer:** the man with the donkey at the checkpoint before the auction is the same man Inferno drove past, with the same donkey and cart. Once he is at the checkpoint he has left town: ride back to Rich and he, the donkey and the cart are not there.
+  - **Hand:** the certificate is held by the hand that holds the guns: same glove, bracer, leafy forearm, size and light. The stand-in hand is gone.
+  - **Skill:** `ep2-held-prop-hand`, so anything he holds up later uses that same hand.
+  - **Known:** the pickaxe arm still has an old cloth sleeve (not changed here).
+  - **Gates:** `EP2_FARMER_TRIP: 45 checks, 0 failed`, `EP2_ROAD_PRESTIGE: 45 checks, 0 FAIL`, plus 10 related tests.
+- 2026-12-23: **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.
   - **Inferno:** he takes hold of each leaning fir and throws it aside, then grips the edge of the net and backs away, dragging it off the quad. Nothing moves before his hand is on it, and it all stays where it lands. Before, the leaves flew up and shrank away.
