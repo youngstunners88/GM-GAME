@@ -22,39 +22,16 @@
       }
     },
     "suspects": [
-      "claude/keen-pasteur-ddidql",
-      "claude/serene-hopper-noxbor",
       "claude/stockpile-wounds-voices",
       "claude/sharps-grip"
     ],
-    "train": {
-      "branch": "claude/train-20261223-2138-88de2772",
-      "sha": "88de2772cd5366e0ffd7bc403de954cc8caefd56",
-      "aboard": [
-        [
-          "claude/keen-pasteur-ddidql",
-          "1a3911aef791b09c04ec6fdd1daadf3d2ea1cfa3"
-        ],
-        [
-          "claude/serene-hopper-noxbor",
-          "d3009d50859c038941eb338f545ae24596f4f07b"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "bbff13845d789a7ee1a2beff364a32bbe991303e",
+      "sha": "4bda7ea4eed0e785700f2640db0eda4951423302",
       "branches": [
-        "claude/dude-stands-natural",
-        "claude/inspiring-rubin-xcosuj",
-        "claude/ecstatic-lovelace-d0bsis",
-        "claude/peaceful-noether-3390ml",
-        "claude/freeze-continue-and-load",
-        "claude/vibrant-bohr-y0ha0t",
-        "claude/affectionate-feynman-s40q3y",
-        "claude/auction-road-corrections",
-        "claude/gifted-ritchie-curdrb"
-      ],
-      "live": true
+        "claude/keen-pasteur-ddidql",
+        "claude/serene-hopper-noxbor"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963
