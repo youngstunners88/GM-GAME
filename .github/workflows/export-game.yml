@@ -530,7 +530,7 @@ jobs:
           grep -q 'REGION_MAP: 10 checks, 0 failed' region-map-tests.log || { echo "GATE_MISSING region-map-tests.log: REGION_MAP: 10 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' region-map-tests.log | head -30; tail -8 region-map-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' region-map-tests.log; then exit 1; fi
           timeout 180 "$GODOT_BIN" --headless res://tests/manual_checkpoint_test.tscn > manual-checkpoint-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc manual-checkpoint-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' manual-checkpoint-tests.log | head -40; tail -12 manual-checkpoint-tests.log; exit 1; }
-          grep -q 'MANUAL_CHECKPOINT: 69 checks, 0 failed' manual-checkpoint-tests.log || { echo "GATE_MISSING manual-checkpoint-tests.log: MANUAL_CHECKPOINT: 69 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' manual-checkpoint-tests.log | head -30; tail -8 manual-checkpoint-tests.log; exit 1; }
+          grep -q 'MANUAL_CHECKPOINT: 73 checks, 0 failed' manual-checkpoint-tests.log || { echo "GATE_MISSING manual-checkpoint-tests.log: MANUAL_CHECKPOINT: 73 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' manual-checkpoint-tests.log | head -30; tail -8 manual-checkpoint-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' manual-checkpoint-tests.log; then exit 1; fi
           timeout 180 "$GODOT_BIN" --headless res://tests/pause_menu_test.tscn 2>&1 | tee pause-tests.log
           grep -q 'PAUSE_MENU: ALL PASS' pause-tests.log || { echo "GATE_MISSING pause-tests.log: PAUSE_MENU: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' pause-tests.log | head -30; tail -8 pause-tests.log; exit 1; }
