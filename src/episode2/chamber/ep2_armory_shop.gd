@@ -45,6 +45,8 @@ var _case_vp: SubViewport = null
 var _case_turn: Node3D = null
 var _case_piece: Node3D = null
 var _case_cam: Camera3D = null
+const BOW_ROLL := 0.8                        # radians
+const BOW_MIN_Z := 1.12                      # its limbs reach a long way forward as it turns: nearer than this they leave a low case
 var _case_min_z: float = 0.72                # the nearest the camera may come and still show the whole piece
 const TAB_DIR := Ep2Extras.SHOWCASE_DIR
 const WEAPON_TABS: Array = [
@@ -187,7 +189,14 @@ func _showcase_model(key: String) -> Node3D:
 		Ep2ArmoryState.REM:
 			return Ep2RemingtonView.make_held()
 		Ep2ArmoryState.BOW:
-			path = Ep2ArmoryGunView.MESHY_BOW if Ep2Extras.has(Ep2ArmoryGunView.MESHY_BOW) else (Ep2Extras.BOW if Ep2Extras.has(Ep2Extras.BOW) else "")
+			var bow: Node3D = Ep2BowView.make_display()
+			if bow == null:
+				return null
+			# lying lengthways like the guns, its string underneath, rolled so the GM medallion on the riser faces the customer
+			bow.basis = Basis(Vector3.BACK, BOW_ROLL) * Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+			var pegs := Node3D.new()
+			pegs.add_child(bow)
+			return pegs
 		"sniper":
 			path = Ep2Extras.SHARPS if Ep2Extras.has(Ep2Extras.SHARPS) else ""
 	if path == "" or not ResourceLoader.exists(path):
@@ -358,6 +367,7 @@ func _build_showcase() -> void:
 	_case_vp = SubViewport.new()
 	_case_vp.own_world_3d = true
 	_case_vp.size = Vector2i(480, 360)
+	_case_vp.msaa_3d = Viewport.MSAA_4X          # a bowstring is about a pixel wide here: without this it breaks up
 	_case_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_case_box.add_child(_case_vp)
 	var env := Environment.new()
@@ -436,6 +446,8 @@ func _sync_showcase() -> void:
 	var s: float = 1.0 / maxf(bb.size.length(), 0.01)
 	holder.scale = Vector3.ONE * s
 	_case_min_z = maxf(0.72, bb.size.y * s * 0.5 / tan(deg_to_rad(_case_cam.fov * 0.5)) * 1.15 + 0.25)
+	if key == Ep2ArmoryState.BOW:
+		_case_min_z = maxf(_case_min_z, BOW_MIN_Z)
 	piece.position = -bb.get_center()
 	_case_turn.add_child(holder)
 	_case_piece = holder

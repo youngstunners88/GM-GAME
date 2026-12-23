@@ -1,0 +1,26 @@
+{
+  "samples": 48,
+  "blend_s": 0.22,
+  "stride_per_height_at_1_3": 0.69,
+  "stance": 0.60,
+  "step_width": 0.62,
+  "least_knee_deg": 5.0,
+  "strike_deg": 17.0,
+  "flat_at": 0.11,
+  "heel_rises_at": 0.33,
+  "toe_off_deg": 48.0,
+  "swing_lift_m": 0.05,
+  "hip_bob_m": 0.021,
+  "hip_sway_m": 0.016,
+  "pelvis_turn_deg": 5.0,
+  "chest_turn_deg": 9.0,
+  "lean_deg": 2.5,
+  "arm_swing_deg": 21.0,
+  "elbow_deg": 14.0,
+  "stairs": {
+    "speed": 0.62,
+    "stance": 0.62,
+    "up": {"ahead_goings": 0.02, "lead": 1.0, "strike_deg": 2.0, "flat_at": 0.10, "heel_rises_at": 0.40, "toe_off_deg": 18.0, "swing_lift_m": 0.115},
+    "down": {"ahead_goings": 0.40, "lead": 1.4, "strike_deg": -16.0, "flat_at": 0.14, "heel_rises_at": 0.36, "toe_off_deg": 26.0, "swing_lift_m": 0.03}
+  }
+}
