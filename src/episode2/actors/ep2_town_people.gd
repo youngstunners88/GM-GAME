@@ -144,12 +144,14 @@ const KEEP_BUSY := 1.25                  # a kneeling, praying, talking or worki
 const KEEP_MARGIN := 0.15                # walkers aim this far outside a circle when they go round it
 
 func configure_space(info: Dictionary) -> void:
-	navigation.configure(info)
+	await navigation.configure(info)
 	_configured = true
 
 func build(parent: Node3D, seed_value: int = 4101) -> int:
+	Ep2Slice.hold()
 	begin_build(parent, seed_value)
 	add_roster(parent, 0, ROSTER.size())
+	Ep2Slice.release()
 	return finish_build()
 
 
@@ -177,6 +179,7 @@ func add_roster(parent: Node3D, first: int, end: int) -> void:
 		var row: Dictionary = ROSTER[index]
 		var path: String = Ep2Extras.PEOPLE_DIR + str(row["file"])
 		if not Ep2Extras.has(path): continue
+		await Ep2Slice.warm(path)
 		var p := Person.new()
 		p.id = str(row["id"])
 		p.rng.seed = _seed + int(p.id.hash())
