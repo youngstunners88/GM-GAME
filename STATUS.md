@@ -1,12 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (NOT SHIPPED: on branch `claude/armory-showroom-utah-walk`, waiting for the founder's yes). Pictures: `docs/captures/armory-showroom/`.
+- 2026-12-23 (newest): **Utah's walk and the Armory showroom upstairs** (pushed / deploying; the founder approved it 2026-12-23, buying at Rich's counter only; hard-refresh). Pictures: `docs/captures/armory-showroom/`.
   - **Walk:** Utah walks at 1.3 m/s (was 0.86), heel first, on nearly straight legs. His and Rich's knees no longer bend backwards in any clip. Rich's glass-case scene is rebuilt on the repaired legs.
   - **Utah's hands:** yesterday's new face had broken them (fingers drawn as shards, live in the game now). Whole again on this branch, with the new face kept.
   - **Upstairs:** a 1.6 m stair with a sign facing the door; the chain is gone. Each of the eight weapons Rich sells has its own lit bay with name and price from the shop list. Looking is free, buying stays at Rich's counter.
   - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
   - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
-  - **Packs:** main 194.7 MB, 4.5 MB left; streamed 180.1 MB, 19.1 MB left (local export). Frame rate in a browser or on a phone not measured.
+  - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
 - 2026-12-22 (newest): **The back of the elevator building, a cliff, and wolves** (LIVE on itch (master `8d538af5`, deployed 2026-12-22 23:24 UTC); not founder-verified, hard-refresh). Picture: `docs/captures/woods-edges/woods_edges.jpg`.
 - 2026-12-22 (newest): **Lil Blunt's hands and guns are solid, and the bow is rebuilt** (pushed / deploying; not founder-verified, hard-refresh). Before / after: `docs/captures/held-weapons/before_after.jpg`.
   - **Holes:** the Winchester, Remington, Sharps and his glove were torn along their texture seams. They are rebuilt closed. See-through specks counted on screen: Winchester 822 to 0, Remington 26 to 0. What still counts on the Sharps and Borchardt is real gaps (under the scope, inside the trigger guard).

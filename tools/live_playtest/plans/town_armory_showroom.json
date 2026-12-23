@@ -1,0 +1,163 @@
+{
+ "goal": "Lil Blunt walks up the Armory stair, sees every weapon Rich sells with its name and price, and walks back down",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "town('Bldg_Armory',0.0,1.2)"
+  },
+  {
+   "beat": "ARMORY"
+  },
+  {
+   "walk": "town('Bldg_Armory',0.0,-0.75)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "town('Bldg_Armory',0.0,-8.0)"
+  },
+  {
+   "shot": "from_the_door"
+  },
+  {
+   "walk": "town('Bldg_Armory',3.95,-0.75)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "walk": "town('Bldg_Armory',3.95,-8.7)",
+   "within": 0.25,
+   "max": 20
+  },
+  {
+   "expect": "the stair carried him to the upper floor",
+   "is": "absf(p.y-3.8)<0.05"
+  },
+  {
+   "walk": "town('Bldg_Armory',1.55,-9.95)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[0].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_1"
+  },
+  {
+   "walk": "town('Bldg_Armory',-0.1,-9.95)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[1].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_2"
+  },
+  {
+   "walk": "town('Bldg_Armory',-1.75,-9.95)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[2].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_3"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.3,-9.95)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[3].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_4"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.0,-9.8)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[4].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_5"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.0,-7.2)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[5].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_6"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.0,-5.3)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[6].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_7"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.0,-2.1)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "face": "cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory'))*(cls('Ep2GoldTown').armory_shows[7].origin+Vector3(0,1.62,0))"
+  },
+  {
+   "shot": "weapon_8"
+  },
+  {
+   "expect": "eight weapons have a bay",
+   "is": "c._upstairs.shown.size()==8"
+  },
+  {
+   "walk": "town('Bldg_Armory',-3.0,-9.5)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "walk": "town('Bldg_Armory',2.4,-9.6)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "walk": "town('Bldg_Armory',3.95,-8.7)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "walk": "town('Bldg_Armory',3.95,-0.8)",
+   "within": 0.25,
+   "max": 20
+  },
+  {
+   "walk": "town('Bldg_Armory',0.0,-0.8)",
+   "within": 0.25,
+   "max": 14
+  },
+  {
+   "expect": "he is back on the shop floor",
+   "is": "absf(p.y)<0.05"
+  }
+ ]
+}
