@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798025830.6480124,
   "lease_until": 1798030330.6480124,
-  "train": "claude/train-20261223-1110-fc607cf9",
+  "train": "claude/train-20261223-1144-dfd1ba5f",
   "auto": {
     "held": {
       "claude/serene-hopper-noxbor": {
@@ -25,26 +25,19 @@
         "why": "conflicts in .claude/ROUTING.md"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/modest-albattani-e3ma9y",
+      "claude/relay-and-guidelines",
+      "claude/vibrant-bohr-y0ha0t",
+      "claude/blissful-carson-m0ngrm"
+    ],
     "train": {
-      "branch": "claude/train-20261223-1110-fc607cf9",
-      "sha": "fc607cf95ccb5032351064c60a971260014430ac",
+      "branch": "claude/train-20261223-1144-dfd1ba5f",
+      "sha": "dfd1ba5f959cd9ff61553f646d71dcf884cf2427",
       "aboard": [
         [
           "claude/modest-albattani-e3ma9y",
           "3a1f6d4e6fabe31cd07fa44cde7bcdbfa95e258c"
-        ],
-        [
-          "claude/relay-and-guidelines",
-          "040ed6f0b8d98582a910e0d76a01f372be01c4f2"
-        ],
-        [
-          "claude/vibrant-bohr-y0ha0t",
-          "caafe7a0d79990b9d161458a3d995c79e0e47a16"
-        ],
-        [
-          "claude/blissful-carson-m0ngrm",
-          "585360aab679bc02feb7095b24c5927927e3a25a"
         ]
       ]
     },
