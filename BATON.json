@@ -5,24 +5,61 @@
   "session": "github-robot",
   "seen": 1798052774.344614,
   "lease_until": 1798057274.344614,
-  "train": "claude/train-20261223-1751-99bc0171",
+  "train": "claude/train-20261223-1923-4fea04e5",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
         "mark": "cfeb386418409ec8868b239dbade104d3f8b1119",
         "why": "conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd"
       },
-      "claude/ecstatic-lovelace-d0bsis": {
-        "mark": "f2761b0b5b5b1ad9699de5f830115732411ccb4d",
-        "why": "conflicts in src/episode2/chamber/woods_quad.gd"
-      },
-      "claude/affectionate-feynman-s40q3y": {
-        "mark": "d5102e43072edd8f9469bda88eb2b7ac210b26c3",
-        "why": "conflicts in assets/town-audio-generated.json"
+      "claude/gracious-dijkstra-n5nagy": {
+        "mark": "3c81fe585a5de43a993326c58a61e34d8046bfe6",
+        "why": "conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261223-1923-4fea04e5",
+      "sha": "4fea04e5a543297daccd514044fe646ba4d69638",
+      "aboard": [
+        [
+          "claude/dude-stands-natural",
+          "9447f92a4d8d331d589d18af94043a576091339f"
+        ],
+        [
+          "claude/inspiring-rubin-xcosuj",
+          "c4047eb23cfe3ee1ca05037d559910356b23c2e7"
+        ],
+        [
+          "claude/ecstatic-lovelace-d0bsis",
+          "49caa7d5e82f0f974ec55f9b3767629415f57d94"
+        ],
+        [
+          "claude/peaceful-noether-3390ml",
+          "86499ad5abfd753a85be45f8281ffd7422e26462"
+        ],
+        [
+          "claude/freeze-continue-and-load",
+          "1d700b60f50b6c38503ccd3ac4a7c36d4701ca24"
+        ],
+        [
+          "claude/vibrant-bohr-y0ha0t",
+          "22603ee834d0f52c2986eb2da1dddee76ae0d4c5"
+        ],
+        [
+          "claude/affectionate-feynman-s40q3y",
+          "2f4388dcda2c44f25a06e90d153473fcaa020bfe"
+        ],
+        [
+          "claude/auction-road-corrections",
+          "73960777377117c3242349cd39935821e165df2e"
+        ],
+        [
+          "claude/gifted-ritchie-curdrb",
+          "ab86c76c36afc2e39ffe8e10e2d257c44a254a0c"
+        ]
+      ]
+    },
     "landed": {
       "sha": "99fc211526db94093b9d316b2d96929271a07174",
       "branches": [
@@ -39,7 +76,9 @@
         "claude/live-playtest"
       ]
     },
-    "reran": {}
+    "reran": {
+      "claude/blissful-carson-m0ngrm": 51385743963
+    }
   },
   "messages": [
     {
