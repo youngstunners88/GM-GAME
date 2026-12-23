@@ -13,6 +13,12 @@
   - **Day-88 dock:** the shared older walk now steps evenly about the hip, or the repaired legs made both men bob there. The scene's own file is untouched and the new Shipment carry is not included.
   - **Gates:** `EP2_TRUE_KNEES` 16 checks (master fails 10), `EP2_ARMORY_SHOWROOM` 16 checks (master fails 9). The old check for 50 racked guns upstairs is replaced by one bay per weapon.
   - **Packs:** main 195.2 MB, 4.0 MB left; streamed 179.8 MB, 19.4 MB left (local export). Frame rate in a browser or on a phone not measured.
+- 2026-12-23 (newest): **Inferno really holds his rifle, and his front delts are clean** (pushed, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
+  - **Rifle:** it stands nearly upright. The stock goes through his right fist, his left hand is further back on the fore-end and tilted, and his fingers now close (he has finger bones). The same grip is used when he aims, in the lift and when he shoots from the quad.
+  - **Cause:** his GM Winchester was drawn about 19 cm beside the spot his hands were reaching for, and the old tests only checked that spot. A new test measures his hands against the gun itself.
+  - **Front delts:** the pink leather patch and white flecks were strap paint on bare shoulder. They are gone.
+  - **Known:** the stock is too thick for his right hand to close all the way round, so it clasps both sides.
+  - **Gates:** `EP2_INFERNO_GRIP: 16 checks`, `EP2_FRONT_DELT`, `EP2_FINGER_BONES`, plus the existing Inferno, quad and hideout tests.
 - 2026-12-23 (newest): **The hidden quad in the bear woods, rebuilt** (ready, ships on the next train; not founder-verified). Picture (top row before, bottom row after): `docs/captures/quad-hide-2026-12-23/before_after.jpg`.
   - **Trees:** nothing floats round the quad any more. The firs and ferns there stand on the ground, and the loose branches in mid-air are gone.
   - **Hidden:** the quad sits under a cloth net covered with cut fir branches, with two young firs leaning on it. No part of it shows from the trail.

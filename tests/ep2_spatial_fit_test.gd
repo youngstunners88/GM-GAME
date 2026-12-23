@@ -390,10 +390,10 @@ func _ride_fire() -> void:
 				a.boot_drift = maxf(float(a.boot_drift), local.origin.distance_to(Ep2TownQuad.boot_local(hold.rifle_scale).origin) * 100.0)
 			if hold.ride_right >= 1.0:
 				a.n_on = int(a.n_on) + 1
-				var hr: float = Ep2SpatialFit.hand_contact_cm(w._bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h)
+				var hr: float = Ep2SpatialFit.hand_contact_cm(w._bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHipFire.RIGHT_GRIP_M * h)
 				a.hand_r = maxf(float(a.hand_r), hr)
 			if hold.ride_left >= 1.0:
-				a.hand_l = maxf(float(a.hand_l), Ep2SpatialFit.hand_contact_cm(w._bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHero.LEFT_PALM_M * h))
+				a.hand_l = maxf(float(a.hand_l), Ep2SpatialFit.hand_contact_cm(w._bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHipFire.LEFT_GRIP_M * h))
 			if hold.ride_left <= 0.0:
 				a.bar_l = maxf(float(a.bar_l), Ep2SpatialFit.hand_contact_cm(w._bull, "left", Ep2TownQuad.grip_world(w._quad, "Left"), Ep2BullHero.LEFT_PALM_M * h))
 			if hold.ride_left > 0.0:
@@ -558,7 +558,7 @@ func _sample_boot(bull: Ep2Actor, quad: Node3D, a: Dictionary) -> void:
 	elif (riding and hold.ride_right >= 1.0) or (not riding and hold.hold >= 0.999):
 		a.held = int(a.held) + 1
 		var h: float = bull.height_m / 2.4
-		a.palm = maxf(float(a.palm), Ep2SpatialFit.hand_contact_cm(bull, "right", g, Ep2BullHero.RIGHT_PALM_M * h))
+		a.palm = maxf(float(a.palm), Ep2SpatialFit.hand_contact_cm(bull, "right", g, Ep2BullHipFire.RIGHT_GRIP_M * h))
 	elif (a.bad as Array).size() < 5:
 		(a.bad as Array).append("neither: bars %.2f hold %.2f right %.2f draw %.2f" % [hold.bars, hold.hold, hold.ride_right, hold.ride_draw])
 
@@ -586,8 +586,8 @@ func _sample_grip(bull: Ep2Actor, rifle: Node3D, acc: Dictionary) -> void:
 		return
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
 	var h: float = bull.height_m / 2.4
-	var r: float = Ep2SpatialFit.hand_contact_cm(bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHero.RIGHT_PALM_M * h)
-	var l: float = Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHero.LEFT_PALM_M * h)
+	var r: float = Ep2SpatialFit.hand_contact_cm(bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHipFire.RIGHT_GRIP_M * h)
+	var l: float = Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHipFire.LEFT_GRIP_M * h)
 	acc.n = int(acc.n) + 1
 	if l > float(acc.left) and hold != null:
 		acc.left_note = "solver %.1f cm hold %.2f w %.2f" % [hold.left_error * 100.0, hold.hold, hold.weight]
