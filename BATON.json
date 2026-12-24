@@ -22,30 +22,14 @@
       }
     },
     "suspects": [
-      "claude/fix-hideout-clean-screen-47a0",
       "claude/fix-lake-push-gloves-47a0"
     ],
-    "train": {
-      "branch": "claude/train-20261224-1128-19fc1482",
-      "sha": "19fc1482400048628f268163a174bdad6afdb2a2",
-      "aboard": [
-        [
-          "claude/fix-hideout-clean-screen-47a0",
-          "70760803f0435e8a047865420c42d98ea8f81018"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "f55327dc8c7f3b3db2a76f032b8e09245f67d82e",
+      "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
       "branches": [
-        "claude/fix-town-bar-drinks-4bda",
-        "claude/stockpile-status-dedupe",
-        "claude/fix-held-weapons-4bda",
-        "claude/dart-flight-glass-glove",
-        "claude/live-playtest",
-        "claude/fix-ep1-hud-lives-47a0"
-      ],
-      "live": true
+        "claude/fix-hideout-clean-screen-47a0"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,

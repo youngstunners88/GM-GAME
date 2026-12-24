@@ -9,11 +9,10 @@ lease:  until 2026-12-24 13:31 UTC
 train:  claude/train-20261224-1128-19fc1482
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/fix-hideout-clean-screen-47a0
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/dreamy-wozniak-s9ob1h (checks failed at Portal room gameplay and rendered visibility, run 51532645659). Its builder fixes it, then runs ship-train.py ready
-landed: f55327dc claude/fix-town-bar-drinks-4bda, claude/stockpile-status-dedupe, claude/fix-held-weapons-4bda, claude/dart-flight-glass-glove, claude/live-playtest, claude/fix-ep1-hud-lives-47a0 (live)
+landed: 0533b455 claude/fix-hideout-clean-screen-47a0 (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
