@@ -160,7 +160,7 @@ var _gate_walk: float = -1.0                             # the speed he had befo
 ## moment (Ep2HeistAftermath), and when it ends (or is skipped) play resumes there, in front of the wounded auctioneer.
 var _film: Ep2VideoFilm = null
 var film_played: bool = false
-var _film_wait: float = 0.0                              # seconds the hall has held for a film still downloading
+var _film_wait: float = 0.0                              # seconds the visit has held for a film still downloading
 const FILM_FADE := 0.8
 var _film_fade: float = 0.0                               # the black fading out: the room still holds, so the picture comes back ON the last frame
 var _claim_done: bool = false
@@ -1068,8 +1068,8 @@ func _tick_film(delta: float) -> void:
 	if fp == "" and Ep2HeistFilm.pending() and _film_wait < Ep2HeistFilm.WAIT_MAX:
 		_film_wait += delta
 		return
-	_film_wait = Ep2HeistFilm.WAIT_MAX
 	film_played = true
+	_house.film_owed = false
 	if fp == "":
 		return
 	var f := Ep2VideoFilm.new()
@@ -1099,9 +1099,9 @@ func _exit_tree() -> void:
 		draw_world(true)
 
 
-## The hall holds still while the film, still downloading, is about to take the screen.
-func film_waiting() -> bool:
-	return not film_played and _film_wait > 0.0 and _film_wait < Ep2HeistFilm.WAIT_MAX
+## The film is here or on its way and has not played: the hall keeps the robbery for it.
+func film_owed() -> bool:
+	return not film_played and (Ep2HeistFilm.path() != "" or Ep2HeistFilm.pending())
 
 
 ## Hammer's men who stood guard outside (the gate pair and the man at the door), still on their feet.
@@ -1475,6 +1475,13 @@ func _on_setup() -> void:
 	_chase_done = false
 	_chase_t = -1.0
 	_heist_song_on = false
+	film_played = false
+	_film_wait = 0.0
+	_film_fade = 0.0
+	if _film != null:
+		draw_world(true)
+		_film.queue_free()
+		_film = null
 	_light_s = -999.0
 	if _house != null and _house.built:
 		_house.reset()
@@ -1744,8 +1751,9 @@ func _tick(delta: float) -> void:
 			_house.build_next()
 		var fwd: Vector3 = -_camera.global_transform.basis.z if _camera != null else _forward
 		Ep2HeistFilm.poll()
+		_house.film_owed = film_owed()
 		_tick_film(delta)
-		if _film_fade <= 0.0 and not film_waiting():                          # the room holds while the black fades, so the picture comes back ON the film's last moment
+		if _film_fade <= 0.0:                          # the room holds while the black fades, so the picture comes back ON the film's last moment
 			_house.tick(delta, to_house(_player_pos), Vector3(fwd.dot(_right), fwd.y, fwd.dot(_forward)))
 		# the score stops with the band while the hall is robbed (U4) and comes back with the room after
 		var robbed: bool = _house.aftermath != null and _house.aftermath.staged

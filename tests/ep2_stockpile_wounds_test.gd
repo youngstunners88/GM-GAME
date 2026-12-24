@@ -445,7 +445,7 @@ func _voice() -> void:
 	_fresh()
 	var ids: Array = Ep2TownVoiceBank.LINES.keys().filter(func(k: String) -> bool: return k.begins_with("yard_"))
 	var mute: Array = ids.filter(func(k: String) -> bool: return Ep2TownVoiceBank.stream(k) == null)
-	check("every line is recorded", ids.size() == 124 and mute.is_empty(), "%d lines, without a take: %s" % [ids.size(), mute])
+	check("every line is recorded", ids.size() == 175 and mute.is_empty(), "%d lines, without a take: %s" % [ids.size(), mute])
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town-audio.json"))
 	var own: Dictionary = {}
 	for who in d.voices:

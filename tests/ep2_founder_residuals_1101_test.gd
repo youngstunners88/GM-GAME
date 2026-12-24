@@ -170,6 +170,7 @@ func _test_showcase() -> void:
 	print("-- ARMORY SHOWCASE: the highlighted gun turns slowly")
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	get_window().size = Vector2i(1280, 720)          # a screen with room for the turning case
 	var shop := Ep2ArmoryShop.new()
 	layer.add_child(shop)
 	var st := Ep2ArmoryState.new()
@@ -202,9 +203,9 @@ func _test_showcase() -> void:
 		await get_tree().process_frame
 		var last: Rect2 = shop.row_rect(shop.index)
 		var case_r: Rect2 = shop.showcase_rect()
-		var rows_ok: bool = shop.is_row_shown(shop.index) and last.end.y <= shop.size.y and last.position.y >= 0.0 and last.size.y >= 34.0
-		var apart: bool = shop.size.x < Ep2ArmoryShop.SIDE_CASE_MIN_W or not case_r.intersects(last)
-		_check("%dx%d: the last of the eleven rows can be reached and read, beside the case" % [screen.x, screen.y], rows_ok and apart and case_r.end.y <= shop.size.y,
+		var rows_ok: bool = last.end.y <= shop.size.y and last.position.y >= 0.0 and last.size.y >= 33.9
+		var apart: bool = not shop.case_shown() or not case_r.intersects(last)
+		_check("%dx%d: the last thing on the counter is on screen without scrolling, beside the case" % [screen.x, screen.y], rows_ok and apart and case_r.end.y <= shop.size.y,
 			"%s case %s size %s" % [last, case_r, shop.size])
 	shop.hide()
 	await get_tree().process_frame

@@ -15,8 +15,8 @@ drops him to his rest pose for a frame, so StandUp and SitDown hold their last p
 The counter top is 1.125. The shelves stand at z -8.42.
 - Founder: "I love the platform. Keep it and add a chair". Keep its height, wood, width and front edge. The chair goes on it, behind him, facing the counter
   (`docs/founder-feedback/2026-12-23_touches/images/n7_chair_sketch_on_platform.jpg`).
-- Chair: `Twn_DeskChair` (captain's chair, seat 0.46, sitter faces +z), already in the town kit and placed with `Ep2GoldTown._cad_piece`; or `Twn_Chair`.
-- It is about 0.48 deep and does not fit in 0.45 behind him. Extend the platform's BACK edge only, as far as the chair's back legs need plus 5 cm. All four
+- Chair: `Twn_Chair` (tall back, no arms, seat 0.46, sitter faces +z). Not `Twn_DeskChair`: seated, his shoulders are 7 cm over its armrests, so his arms cut through them.
+- It is about 0.56 deep and does not fit in 0.45 behind him. Extend the platform's BACK edge only, as far as the chair's back legs need plus 5 cm. All four
   feet on wood, the back clear of the shelves.
 - Two builders make this corner: the chamber, and `build_office_stand_ins()` for the woods' view through the open door. Change both, or the
   hand-over shows him pop. Share one function.

@@ -1,5 +1,35 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
+  - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
+  - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
+  - **Gates:** `EP2_LONG_GUN_ARMS` (new) and `EP2_HELD_SOLID` (sight, barrel and upright checks for the 1887) fail on the old game.
+- 2026-12-24 (newest): **Your "new ish" notes, all seven** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/founder-notes-1224/`.
+  - **Rich** speaks only when Lil Blunt is inside, in front of his counter. Walking round or behind the building no longer sets him off, and he stops if Lil Blunt walks out.
+  - **Wall prices:** the numbers already matched the counter. What was wrong: guns he owns were still priced. They now say YOURS; the rest say "3 BTC OR WBTC".
+  - **Buying:** no scrolling. Every weapon is a card with its picture and price, its cartridges under it; one tap buys. Same on a phone.
+  - **Inferno talking:** rifle down at his side, face clear, his right hand moves with his words.
+  - **Inferno drinking:** the tan patch on his raised sleeve is gone, and his glass stays in his hand (that part from the bar-drinks branch, merged here).
+  - **Dude** talks from the saddle too: he stops the horse, turns to Lil Blunt and gestures. Every line of his now has at least two gestures.
+  - **Mounting:** no more wait. Horses were locked while Dude was out on his own ride, about a minute at a time (half of all the time in a test).
+  - **Gates:** new `EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL`; over 35 related tests pass.
+  - **Not done:** Inferno still holds the rifle up with both hands in the hideout and the mine lift.
+- 2026-12-24 (newest): **The man who squares off has real hands and a proper neck stretch; Mike Dean sits like a man in a chair** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/duel-hands-neck-chair/`.
+  - **Hands before the draw:** his gloves are slimmer, the little finger no longer sticks out, and his fingers and thumbs bend. His gun hand hangs over the pistol with loose fingers, elbow by his side, and closes round the grip when he draws. Before, he had stiff open gloves and his wrist bent in the middle of the palm.
+  - **Neck stretch:** he lets his head sink to one shoulder, takes his chin in his hand, rolls it across his chest, leans until it cracks, then looks up at you. Before, his neck grew longer and his hand pushed the air beside his jaw.
+  - **Mike Dean:** he sits back in the chair with his hands folded in his lap, breathes and shifts his weight, and pushes off his thighs to stand. The chair is now one with a tall back and no arms, as in your sketch; his arms went through the arms of the old one. The platform is 8 cm deeper at the back only.
+  - **Unchanged:** the steps, speed and swing of his walk, the bell's timing, and Mike Dean standing up on his first word.
+  - **Gates:** `EP2_STRANGER_COMEDY`, `EP2_SPATIAL_FIT` (74), `EP2_MINISTER_CHAIR` (19, one new: hands in his lap), `EP2_GOLD_TOWN`, `EP2_NPC_GESTURE`.
+- 2026-12-24 (newest): **DAY 888 and DAY 2888 trains, each longer and bigger than the last** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/three_trains.jpg`.
+  - **From the white paper:** the Gold Vein pays at Day 288 and Day 888, and the longest Fort Knox lock is 2,888 days. The later the day, the bigger the train.
+  - **DAY 288:** as it was: 6 cars, 62 m, 4.4 m tall. **DAY 888:** 9 cars, 96 m, 4.9 m tall, a longer engine with three pairs of driving wheels. **DAY 2888:** 14 cars, 154 m, 5.3 m tall, four pairs of driving wheels and two giant DAY 2888 coins.
+  - **Medals:** DAY 888 and DAY 2888, made from the DAY 288 medal's own lettering. Each is on its engine, its tender and every car.
+  - **In town** they take turns: 288, 888, 2888, then 288 again, with 22 seconds of empty track between. Leaving town and coming back carries on the order. The bigger the train, the deeper its engine and whistle and the thicker its smoke. Shooting any of them costs 10 BTC.
+  - **Inferno's bridge is 1.7 m higher over the rails.** The old one was too low: even the DAY 288 train's chimney went through its beams. All three now pass under it, and his quad rides the new height both ways.
+  - **Not changed:** the train at the heist's rail stop is still DAY 288.
+  - **Known:** sound pitch was set by size, not checked by ear. Not tried in a browser or on a phone. With the 2888 train in view the town draws about 70 more pieces than with the 288.
+  - **Gates:** `EP2_GOLD_TRAIN` (now all three trains and their order), quad route and bridge clearance, town life, town feel, town law, common sense, audio mix, heist film, stable yard, back lot, armory.
+  - **Packs:** about 0.7 MB more in the streamed pack; nothing new in the main pack. **The streamed pack is nearly full:** about 0.9 MB left of 199.2 MB (it had 1.6 MB before these trains). Free space there before the next models, songs or films.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
@@ -26,6 +56,18 @@
   - **Cause:** the small light that belongs to the gun in his hands also lit his bare gloves the moment they rested on the rope: olive turned yellow, the brown bracer pink. It is off now while his hands are on the crate and the gun is down, and back on with the gun.
   - **Unchanged:** the arms, the grip, the crate, and the gloves on every weapon.
   - **Gate:** `ep2_logans_lake_test` measures that light during the push: 0.00 now, 4.80 before.
+- 2026-12-24 (newest): **The heist film plays in the auction hall again, whatever you do on the way in** (ready, ships on the next train; not founder-verified).
+  - **Why it went missing:** the film was still in the download, but the game could skip it without a word. Any shot fired near the hall started the old in-game robbery instead; a second go at the road counted the film as already seen; and a failed download, or one still running 8 seconds after he walked in, was given up on.
+  - **Now:** until the film has played, a shot at the grounds does not start the robbery and cannot kill Renegade, a retry plays the film again, the download is tried three times, and the auction waits up to 30 seconds for it while the hall stays alive around him.
+  - **Gate:** `ep2_heist_film_test` walks in three ways (plainly, after firing, on a second go) and needs the film each time: 49 checks, 0 failed; five other auction tests pass. Seen in the desktop renderer after a shot at the hall: `docs/captures/heist-film-always-plays/after_a_shot.jpg`. Not checked: the download in a real browser.
+- 2026-12-24 (newest): **The Stockpile works like one crew, and tells Lil Blunt to get out of the way** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Busier:** loaded barrows, the box and the shovels all move faster, and men who used to wait now have something to do. The breaker works the next boulder loose, the loader has the first rock in his arms when the barrow comes back, the hauler sets off while the box is still coming back. Over the same 400 s the ore banked went from 12 pieces to 20. Waiting: breaker 56% to about 17%, loader 59% to about 12%, weighmaster 44% to 30%.
+  - **One man passes the work to the next:** ten hand-offs are called out loud ("She's full! Take her away!", "Weighed and written!"), some with a wave.
+  - **In the way:** the man he blocks tells him to move, then tells him harder. After 5 s a man with a load shoulders him aside. On ground where men stand, the foreman comes over, sees him off, and then moves him. The breaker will not swing beside him. Standing about on the working floor for 25 s gets him asked if he is buying. Nobody bothers him during a story scene, a duel or a shooting.
+  - **Not in the game:** there is still no way for Lil Blunt to lend a hand or buy at the Stockpile.
+  - **Also fixed:** the porter could shuffle round the clerk for over a minute; a barrow is no longer lifted when a shot man lies in its way.
+  - **Voices:** 51 new lines in the men's own voices, 0.6 MB in the streamed pack. Checked for length, not by ear.
+  - **Board:** `design/ep2/stockpile/way-20261224/way_board.jpg`. **Gate:** new `ep2_stockpile_way_test`; the Stockpile, life and wounds tests pass.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **Inferno holds his whiskey and drinks it with his mouth** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/town-bar-drinks-4bda/before_after.jpg`.
   - **Hand:** his left hand is closed round the glass from the bar to his mouth and back. Before, the glass hung beside his wrist with the fingers open.

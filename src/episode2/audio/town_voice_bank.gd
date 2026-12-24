@@ -3449,6 +3449,414 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_dying_carrier.ogg"
+	},
+	"yard_call_broke_0": {
+		"speaker": "yard_breaker",
+		"text": "Broke clean! Load her up!",
+		"seconds": 2.21975,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_broke_0.ogg"
+	},
+	"yard_call_broke_1": {
+		"speaker": "yard_breaker",
+		"text": "She's split! Come and get it!",
+		"seconds": 2.248313,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_broke_1.ogg"
+	},
+	"yard_clear_breaker_0": {
+		"speaker": "yard_breaker",
+		"text": "Mind yourself. This hammer don't steer.",
+		"seconds": 2.706375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_breaker_0.ogg"
+	},
+	"yard_clear_breaker_1": {
+		"speaker": "yard_breaker",
+		"text": "Shift, will you? You're stood where the rock lands.",
+		"seconds": 3.148438,
+		"start_seconds": 0.056625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_breaker_1.ogg"
+	},
+	"yard_call_full_0": {
+		"speaker": "yard_loader",
+		"text": "She's full! Take her away!",
+		"seconds": 2.276,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_full_0.ogg"
+	},
+	"yard_call_full_1": {
+		"speaker": "yard_loader",
+		"text": "That's four! Go on, roll!",
+		"seconds": 2.39525,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_full_1.ogg"
+	},
+	"yard_clear_loader_0": {
+		"speaker": "yard_loader",
+		"text": "Scuse me, little fella. I got rocks to load.",
+		"seconds": 2.782875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_loader_0.ogg"
+	},
+	"yard_clear_loader_1": {
+		"speaker": "yard_loader",
+		"text": "Come on now, you're standin' on my work.",
+		"seconds": 2.735625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_loader_1.ogg"
+	},
+	"yard_call_roll_0": {
+		"speaker": "yard_hauler",
+		"text": "Rolling! Clear the lane!",
+		"seconds": 1.932188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_roll_0.ogg"
+	},
+	"yard_call_roll_1": {
+		"speaker": "yard_hauler",
+		"text": "Load coming through!",
+		"seconds": 1.54075,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_roll_1.ogg"
+	},
+	"yard_clear_hauler_0": {
+		"speaker": "yard_hauler",
+		"text": "Barrow! Mind the barrow!",
+		"seconds": 2.126313,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_hauler_0.ogg"
+	},
+	"yard_clear_hauler_1": {
+		"speaker": "yard_hauler",
+		"text": "I'm not stopping for you again. Move!",
+		"seconds": 2.584688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_hauler_1.ogg"
+	},
+	"yard_call_weighed_0": {
+		"speaker": "yard_weighmaster",
+		"text": "Weighed and written! Take it away!",
+		"seconds": 2.659125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_weighed_0.ogg"
+	},
+	"yard_call_weighed_1": {
+		"speaker": "yard_weighmaster",
+		"text": "True weight! Off to the bin!",
+		"seconds": 2.42875,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_weighed_1.ogg"
+	},
+	"yard_clear_weighmaster_0": {
+		"speaker": "yard_weighmaster",
+		"text": "You are leaning on my scale, sir.",
+		"seconds": 2.28625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_weighmaster_0.ogg"
+	},
+	"yard_clear_weighmaster_1": {
+		"speaker": "yard_weighmaster",
+		"text": "Unless you've gold to weigh, step off.",
+		"seconds": 2.80475,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_weighmaster_1.ogg"
+	},
+	"yard_call_bring_0": {
+		"speaker": "yard_carrier",
+		"text": "Bring her in! Steady!",
+		"seconds": 1.96925,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_bring_0.ogg"
+	},
+	"yard_call_bring_1": {
+		"speaker": "yard_carrier",
+		"text": "This way! Keep her coming!",
+		"seconds": 1.95025,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_bring_1.ogg"
+	},
+	"yard_call_banked_0": {
+		"speaker": "yard_carrier",
+		"text": "In the bin! Next box!",
+		"seconds": 2.10975,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_banked_0.ogg"
+	},
+	"yard_call_banked_1": {
+		"speaker": "yard_carrier",
+		"text": "That's banked! What's next?",
+		"seconds": 2.113063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_banked_1.ogg"
+	},
+	"yard_clear_carrier_0": {
+		"speaker": "yard_carrier",
+		"text": "Heavy box! Coming through!",
+		"seconds": 2.081688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_carrier_0.ogg"
+	},
+	"yard_clear_carrier_1": {
+		"speaker": "yard_carrier",
+		"text": "Help me lift it or get out the way!",
+		"seconds": 2.495375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_carrier_1.ogg"
+	},
+	"yard_call_dirt_full_0": {
+		"speaker": "yard_digger",
+		"text": "That's a load! Get it gone!",
+		"seconds": 2.487438,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_full_0.ogg"
+	},
+	"yard_call_dirt_full_1": {
+		"speaker": "yard_digger",
+		"text": "Full up! Away with it!",
+		"seconds": 1.831563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_full_1.ogg"
+	},
+	"yard_clear_digger_0": {
+		"speaker": "yard_digger",
+		"text": "You want a shovel, or you want to move?",
+		"seconds": 2.377188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_digger_0.ogg"
+	},
+	"yard_clear_digger_1": {
+		"speaker": "yard_digger",
+		"text": "Next one goes over your boots, friend.",
+		"seconds": 2.304938,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_digger_1.ogg"
+	},
+	"yard_call_dirt_roll_0": {
+		"speaker": "yard_barrowman",
+		"text": "Dirt coming through! Watch your toes!",
+		"seconds": 2.621188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_roll_0.ogg"
+	},
+	"yard_call_dirt_roll_1": {
+		"speaker": "yard_barrowman",
+		"text": "Rolling, mate! Rolling!",
+		"seconds": 1.824063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_roll_1.ogg"
+	},
+	"yard_clear_barrowman_0": {
+		"speaker": "yard_barrowman",
+		"text": "Oi, mate, wheels coming!",
+		"seconds": 1.790563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_barrowman_0.ogg"
+	},
+	"yard_clear_barrowman_1": {
+		"speaker": "yard_barrowman",
+		"text": "Can't go round you, can I? Hop it!",
+		"seconds": 2.395,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_barrowman_1.ogg"
+	},
+	"yard_call_dirt_tip_0": {
+		"speaker": "yard_stacker",
+		"text": "Tip it here, right by me!",
+		"seconds": 2.083563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_tip_0.ogg"
+	},
+	"yard_call_dirt_tip_1": {
+		"speaker": "yard_stacker",
+		"text": "Over here with it! Let it go!",
+		"seconds": 2.321438,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_dirt_tip_1.ogg"
+	},
+	"yard_clear_stacker_0": {
+		"speaker": "yard_stacker",
+		"text": "Would you ever move? I'm throwing here.",
+		"seconds": 2.9565,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_stacker_0.ogg"
+	},
+	"yard_clear_stacker_1": {
+		"speaker": "yard_stacker",
+		"text": "Grab a shovel or get off me heap!",
+		"seconds": 2.667563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_stacker_1.ogg"
+	},
+	"yard_call_bar_0": {
+		"speaker": "yard_clerk",
+		"text": "Good bar. Next, please.",
+		"seconds": 1.7575,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_bar_0.ogg"
+	},
+	"yard_call_bar_1": {
+		"speaker": "yard_clerk",
+		"text": "Written down. Next one.",
+		"seconds": 2.101438,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_bar_1.ogg"
+	},
+	"yard_clear_clerk_0": {
+		"speaker": "yard_clerk",
+		"text": "Do you mind? I'm counting.",
+		"seconds": 2.016375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_clerk_0.ogg"
+	},
+	"yard_clear_clerk_1": {
+		"speaker": "yard_clerk",
+		"text": "Now I've lost my place. Out, please.",
+		"seconds": 2.89775,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_clerk_1.ogg"
+	},
+	"yard_clear_porter_0": {
+		"speaker": "yard_porter",
+		"text": "Gold comin' by. Step back.",
+		"seconds": 2.265063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_porter_0.ogg"
+	},
+	"yard_clear_porter_1": {
+		"speaker": "yard_porter",
+		"text": "You ain't carryin', so you ain't stayin'.",
+		"seconds": 2.792688,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_porter_1.ogg"
+	},
+	"yard_clear_boss_0": {
+		"speaker": "yard_boss",
+		"text": "Working men coming through.",
+		"seconds": 1.545563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_boss_0.ogg"
+	},
+	"yard_clear_boss_1": {
+		"speaker": "yard_boss",
+		"text": "Walk or work. Pick one.",
+		"seconds": 2.343563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_clear_boss_1.ogg"
+	},
+	"yard_shoo_0": {
+		"speaker": "yard_boss",
+		"text": "Hey! You hauling, you buying, or you just in the way?",
+		"seconds": 3.7885,
+		"start_seconds": 0.0165,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_0.ogg"
+	},
+	"yard_shoo_1": {
+		"speaker": "yard_boss",
+		"text": "Then clear off and let my men work!",
+		"seconds": 2.431438,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_1.ogg"
+	},
+	"yard_shoo_2": {
+		"speaker": "yard_boss",
+		"text": "Every minute you stand there costs me gold. Move!",
+		"seconds": 3.880063,
+		"start_seconds": 0.024938,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_2.ogg"
+	},
+	"yard_shoo_3": {
+		"speaker": "yard_boss",
+		"text": "There's a whole town out there. Go stand in that.",
+		"seconds": 2.894188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_3.ogg"
+	},
+	"yard_shoo_off_0": {
+		"speaker": "yard_boss",
+		"text": "That's better. Back to it, boys!",
+		"seconds": 2.186813,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_off_0.ogg"
+	},
+	"yard_shoo_off_1": {
+		"speaker": "yard_boss",
+		"text": "Thank you kindly. Now roll that barrow!",
+		"seconds": 2.875375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_shoo_off_1.ogg"
+	},
+	"yard_loiter_0": {
+		"speaker": "yard_boss",
+		"text": "You buying, or just looking? Looking's done from the street.",
+		"seconds": 3.705,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_loiter_0.ogg"
+	},
+	"yard_loiter_1": {
+		"speaker": "yard_boss",
+		"text": "This is a working yard, not a show. Lend a hand or move along.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_loiter_1.ogg"
+	},
+	"yard_loiter_2": {
+		"speaker": "yard_boss",
+		"text": "You've watched long enough to draw wages. Pitch in or push off.",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_loiter_2.ogg"
 	}
 }
 const GREETINGS: Dictionary = {
