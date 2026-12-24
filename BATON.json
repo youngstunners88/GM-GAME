@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798126799.610776,
   "lease_until": 1798131299.610776,
-  "train": "claude/train-20261224-1245-75b1a705",
+  "train": "claude/train-20261224-1609-f842b152",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -22,7 +22,36 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-1609-f842b152",
+      "sha": "f842b1524a0ea657f14f86e1b145834c8d6d21d9",
+      "aboard": [
+        [
+          "claude/fix-long-gun-arms-4bda",
+          "3c18bd528f5d668da0c7dfb8d97b8eecdc788c2f"
+        ],
+        [
+          "claude/inspiring-johnson-jl95gd",
+          "986dd808a90bcd6a569a266cdc5ba62bc8ebe949"
+        ],
+        [
+          "claude/gifted-hawking-u7lo55",
+          "975c50c7c492c920a9aeddd5554e45e848fcd694"
+        ],
+        [
+          "claude/youthful-goodall-teqp7g",
+          "26e51c68f2949e7d528e5611d55ba8cdea794642"
+        ],
+        [
+          "claude/lucid-archimedes-n7se5x",
+          "1aef2cab30c1ff32be2374aef7e69bd92c8d37de"
+        ],
+        [
+          "claude/festive-galileo-9cu87k",
+          "432eea81d33bf942a3135dd5bf4b925114541d08"
+        ]
+      ]
+    },
     "landed": {
       "sha": "04e0b8097f6f9d0d5e217c3340d4383e016466ab",
       "branches": [
@@ -31,7 +60,8 @@
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
-      "claude/dart-glass-forearms": 51498404368
+      "claude/dart-glass-forearms": 51498404368,
+      "claude/dreamy-wozniak-s9ob1h": 51613014836
     }
   },
   "messages": [
