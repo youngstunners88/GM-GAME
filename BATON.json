@@ -795,13 +795,6 @@
       "state": "working",
       "at": 1798083935.7910562
     },
-    "claude/youthful-goodall-teqp7g": {
-      "brief": "Task: three founder notes: (1) the duel stranger's hands look inflated before the draw, (2) his neck stretch, (3) how Mike Dean sits on his chair. Context: stranger = cowboy_duel.glb built by tools/ep2_motion/rig_duel_cowboy.py (bpy 5.2.6), clips Hover and NeckStretch; Mike Dean = src/episode2/actors/ep2_seat_pose.gd. Constraints: keep the Strut walk as it is (founder loves it), the bell timing, his grip on the gun; keep the platform and chair. Done: ep2_stranger_comedy, ep2_minister_chair, ep2_spatial_fit, ep2_gold_town pass and before/after pictures from the player's view.",
-      "holder": "acct-9e9d83",
-      "session": "d3dfafa4-b04e-5450-a196-908af19f2d9b",
-      "state": "working",
-      "at": 1798099448.2573695
-    },
     "claude/lucid-archimedes-n7se5x": {
       "brief": "Task: the Stockpile's work reads as one busy, ordered operation, and its men tell Lil Blunt to get out of the way when he stands in their work. Context: src/episode2/extras/stockpile/. Constraints: leave the shot/alert reaction to claude/fix-stockpile-reaction-214f; the wounds, life and stockpile tests keep passing. Done: measured share of time each man works goes up, new tests/ep2_stockpile_way_test passes, picture from the player's camera.",
       "holder": "acct-9e9d83",
