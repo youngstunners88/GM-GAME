@@ -21,23 +21,13 @@
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51532645659"
       }
     },
-    "suspects": [
-      "claude/live-playtest"
-    ],
-    "train": {
-      "branch": "claude/train-20261224-1929-00c00ec0",
-      "sha": "00c00ec0ad05fbf81da45627479e9e02a45d9b02",
-      "aboard": [
-        [
-          "claude/live-playtest",
-          "20fcdb6b31366b86e2ae7044ce12f4d6c6fde4ed"
-        ]
-      ]
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "93efa88d6e5adf160921b3fcaf56eacdd33b7398",
+      "sha": "00c00ec0ad05fbf81da45627479e9e02a45d9b02",
       "branches": [
-        "claude/fix-mine-lift-view-214f"
+        "claude/fix-mine-lift-view-214f",
+        "claude/live-playtest"
       ]
     },
     "reran": {
