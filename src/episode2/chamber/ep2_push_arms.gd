@@ -4,7 +4,7 @@ extends Node3D
 ## Shoulders from the eye, in his body's frame (x right, y up, z ahead), metres: the same points the bow's arms run to.
 const SHOULDER := Vector3(0.21, -0.30, -0.04)
 ## His bare forearm past the bracer's cut to the elbow, glove metres: the glove's own forearm already runs most of a forearm (fist to cut 0.40),
-## and on a rope at chest height a longer one folds the elbow shut (0.26, the lock's ELBOW_AT for a free arm, bent it to 59 degrees).
+## and on a rope at chest height a longer one folds the elbow shut (0.26 bent it to 59 degrees).
 const PUSH_FOREARM := 0.09
 ## Glove scale in the world (1.0 = the model's metres, the size it is held at on the lake bank and in the town).
 const GLOVE_SCALE := 0.95
@@ -60,38 +60,18 @@ func pose(eye: Vector3, body_yaw: float, grips: Array, around: Vector3, shown: b
 			hand.transform = Transform3D(Ep2BowView._frame(-forearm), grip)
 			continue
 		Ep2ArmoryGunView._regrip(hand, grip, forearm, around, i == 0)
-		_grow_skin_arm(hand, i == 0, sh)
+		_grow_skin_arm(hand, i == 0, sh, eye)
 
 
-## His bare arm on one glove, this frame: the forearm on from the glove's cut (Ep2LilBluntArms.ELBOW_AT, a hand and a half), the elbow, the
-## upper arm to `sh` (his shoulder, this node's space). The mesh is rebuilt only when the elbow turns by more than a degree or the upper arm
-## changes length by more than a centimetre (a push is a few seconds of small changes).
-func _grow_skin_arm(hand: Node3D, left: bool, sh: Vector3) -> void:
+## His bare arm on one glove, this frame: the muscled forearm out of the bracer to the elbow, the upper arm on to `sh` (his shoulder, this
+## node's space), the veined side toward `eye`.
+func _grow_skin_arm(hand: Node3D, left: bool, sh: Vector3, eye: Vector3) -> void:
 	var nm: String = "Push" + ("Left" if left else "Right")
 	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left).normalized()
 	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP
 	var fore: float = PUSH_FOREARM + Ep2LilBluntArms.OVERLAP
 	var elbow_world: Vector3 = hand.transform * (cut + axis * fore)
-	var to_sh_local: Vector3 = hand.transform.basis.inverse() * (sh - elbow_world)       # glove metres
-	var dir: Vector3 = to_sh_local.normalized()
-	var ulen: float = to_sh_local.length()
-	var arm: MeshInstance3D = hand.get_node_or_null("ForearmSkin") as MeshInstance3D
-	var last_dir: Vector3 = arm.get_meta("dir", Vector3.ZERO) if arm != null else Vector3.ZERO
-	var last_len: float = float(arm.get_meta("ulen", -1.0)) if arm != null else -1.0
-	if arm == null or last_dir.angle_to(dir) > deg_to_rad(1.0) or absf(last_len - ulen) > 0.01:
-		var bend := {"at": fore, "to": dir, "r": Ep2LilBluntArms.ELBOW_TURN_R, "min_deg": 0.0}
-		var mesh: ArrayMesh = Ep2LilBluntArms.arm_mesh(cut, axis, Ep2ArmoryGunView.HAND_CUT_R, fore, ulen, bend)
-		if arm == null:
-			arm = MeshInstance3D.new()
-			arm.name = "ForearmSkin"
-			arm.set_meta("his_own", true)
-			hand.add_child(arm)
-		arm.mesh = mesh
-		arm.set_meta("dir", dir)
-		arm.set_meta("ulen", ulen)
-		var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
-		arm.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": fore, "to": e.get("to", dir), "bend": bend,
-			"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": fore + float(e.get("arc", 0.0)) + ulen})
+	Ep2LilBluntArms.bend_arm(hand, left, cut + axis * fore, hand.transform.affine_inverse() * sh, hand.transform.affine_inverse() * eye)
 	# read back by the gates (this node's space): forearm from the glove's own cut to the elbow, upper arm from the elbow to the shoulder
 	var wrist: Vector3 = hand.transform * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left)
 	var axis_world: Vector3 = (hand.transform.basis * axis).normalized()
