@@ -628,7 +628,7 @@
       "until": 1798056000.0
     },
     "acct-dc90a8": {
-      "seen": 1798073091.9851532,
+      "seen": 1798073242.4025772,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -669,6 +669,13 @@
       "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
       "state": "working",
       "at": 1798073091.9851556
+    },
+    "claude/fix-olive-gloves-4bda": {
+      "brief": "Task: both of Lil Blunt's gloves the same olive leather as refs/founder_borchardt_glove_forearm.jpg on every weapon (founder 2026-12-24: 'Olive gloves everywhere'). Context: goal lil-blunt-hands; Winchester 1886, 1887, MP18 are grey-brown, Thompson near black, darts hand maybe; branch contains claude/sharps-grip; merge claude/fix-held-weapons-4bda if it exists before ready. Constraints: gloves only; no forearm, grip, size, bracer, plan or verdict edits. Done: before/after board hip+aim beside his picture, a numeric test failing on master, his words in HANDS_AND_ARMS_design.md, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "3ed8e720-73a7-556c-963f-9ed80fd678fc",
+      "state": "working",
+      "at": 1798073242.4025805
     }
   }
 }
