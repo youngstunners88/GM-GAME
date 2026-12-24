@@ -16,7 +16,6 @@ landed: 2745b291 claude/sharps-grip, claude/live-playtest, claude/serene-hopper-
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-held-weapons-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; 
-build:  claude/full-audit-20261224 (acct-9e9d83, 2026-12-24 01:35 UTC): Task: full audit of the live game, Episode 1 and 2. Play every live_playtest plan on build 214f9f56, open the pictures, write plans for the biggest gaps, check 
 build:  claude/dart-glass-forearms (acct-dc90a8, 2026-12-24 03:05 UTC): Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey gla
 build:  claude/dart-flight-glass-glove (acct-dc90a8, 2026-12-24 03:35 UTC): Task: (1) the saloon dart's flight is a plain white square in his hand: make it a real dart flight; (2) the glove is torn on the inside where it closes round hi
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd

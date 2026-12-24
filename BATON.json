@@ -664,13 +664,6 @@
       "state": "working",
       "at": 1798072991.92242
     },
-    "claude/full-audit-20261224": {
-      "brief": "Task: full audit of the live game, Episode 1 and 2. Play every live_playtest plan on build 214f9f56, open the pictures, write plans for the biggest gaps, check STATUS live claims and stranded branches. Context: docs/audits/2026-12-24_full_audit.md, ops/playtest/LEDGER.json, skill playtest-cycle. Constraints: change no game file, at most 3 fix sessions for unowned faults. Done: report, LEDGER, DISPATCH, ship.py ready, draft PR.",
-      "holder": "acct-9e9d83",
-      "session": "391fb174-d450-5105-95e7-6ab0f5a55e96",
-      "state": "working",
-      "at": 1798076111.8581762
-    },
     "claude/dart-glass-forearms": {
       "brief": "Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey glass hand (gold_town.gd _build_fp_glass); then remove the old even tube grow_arm. Context: founder 2026-12-24 'Fix darts and glass arms'. Stacked on claude/bow-push-forearms (PR 211). Constraints: glove, poses, throw and drink timing unchanged; arm ends never on screen; Inferno's glass belongs to claude/fix-town-bar-drinks-4bda. Done: before/after board of both through their whole motion, tests green, STATUS line, ship.py ready.",
       "holder": "acct-dc90a8",
