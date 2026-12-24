@@ -41,6 +41,22 @@
    "shot": "looking_down"
   },
   {
+   "spy": {
+    "from": "p+Vector3(0.2,1.9,-1.7)",
+    "at": "p+Vector3(0.5,1.2,0)",
+    "fov": 60
+   },
+   "shot": "side_left"
+  },
+  {
+   "spy": {
+    "from": "p+Vector3(-0.5,3.4,0.1)",
+    "at": "p+Vector3(0.5,1.2,0)",
+    "fov": 60
+   },
+   "shot": "above"
+  },
+  {
    "face": "p+Vector3(1.6,1.2,0)"
   },
   {
