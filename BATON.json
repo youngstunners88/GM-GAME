@@ -18,43 +18,21 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261224-0421-31fda6cb",
-      "sha": "31fda6cb785cabb9e99aad9ea10076e0f66a0f16",
-      "aboard": [
-        [
-          "claude/serene-hopper-noxbor",
-          "c51955efc63e9e41e01d8c21acf8f82824331620"
-        ],
-        [
-          "claude/fix-olive-gloves-4bda",
-          "ef3fd46ca2299a392862432d020181795206eba8"
-        ],
-        [
-          "claude/fix-ep1-double-jump-214f",
-          "de20f10e5dc8686b45e7d102412035b047396a94"
-        ],
-        [
-          "claude/live-playtest",
-          "6ef8e953051c0dd779637beba7ac413edd19d822"
-        ],
-        [
-          "claude/full-audit-20261224",
-          "ad5d53f96b03d97118b34aa572882b9cfdb25999"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "f76e7c81fa3a0105210643c0969928afbbada671",
+      "sha": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
       "branches": [
         "claude/sharps-grip",
-        "claude/live-playtest",
-        "claude/serene-hopper-noxbor",
         "claude/affectionate-feynman-s40q3y",
         "claude/keen-pasteur-ddidql",
         "claude/gracious-dijkstra-n5nagy",
         "claude/bow-push-forearms",
-        "claude/stockpile-live-status"
+        "claude/stockpile-live-status",
+        "claude/serene-hopper-noxbor",
+        "claude/fix-olive-gloves-4bda",
+        "claude/fix-ep1-double-jump-214f",
+        "claude/live-playtest",
+        "claude/full-audit-20261224"
       ]
     },
     "reran": {
