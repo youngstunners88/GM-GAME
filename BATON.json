@@ -772,7 +772,8 @@
       "session": "ee712690-dccd-54dc-9f20-be1340182616",
       "state": "working",
       "at": 1798125894.860767,
-      "resets": 1798128000.0
+      "resets": 1798128000.0,
+      "saved": "claude/relay-save-claude-fix-stockpile-reaction-f553-12241525"
     }
   },
   "playtest": {
