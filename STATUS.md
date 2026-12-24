@@ -13,6 +13,7 @@
   - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
   - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
   - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
+- 2026-12-24 (newest): **The Grand Hotel receptionist and doorman have new 1880s voices (an old Missouri frontier woman, a jovial Southerner)** (pushed / deploying; not founder-verified, hard-refresh). Their four lines each are re-recorded; the town rancher keeps his voice.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
