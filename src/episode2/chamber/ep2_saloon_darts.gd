@@ -6,7 +6,8 @@ extends Node3D
 
 const KIT := Ep2Extras.DARTS_KIT
 const ART := Ep2Extras.DARTS_ART
-const PRICE_ETH := 0.25
+const PRICE_BTC := 1.0 / 28.0
+const PRICE_TEXT := "1/28 BTC"
 const DARTS := 3
 
 const WALL_AT := Vector3(5.85, 1.73, -5.0)       # saloon-local: the wall's inside face, the bull's height, between the two side windows
@@ -507,7 +508,7 @@ const HAND_SIZE := 0.5
 const HELD_SIZE := 1.2
 const HAND_ARM := Vector3(0.30, -0.55, 1.0)          # the forearm runs back and down from the pinch
 const HAND_PINCH := Vector3(-0.17, 0.385, 0.0)       # the glove's own frame: between his thumb and first finger (the hand's origin here)
-const SHOULDER := Vector3(0.24, -0.46, 0.10)
+const ARM_LONG := 1.8                                # glove metres: past the edge of the frame through the whole throw
 
 func _build_hand(camera: Camera3D) -> void:
 	_hand = Node3D.new()
@@ -523,7 +524,8 @@ func _build_hand(camera: Camera3D) -> void:
 	_hand.add_child(glove)
 	Ep2ArmoryGunView._regrip(glove, Vector3.ZERO, HAND_ARM.normalized(), Vector3(-1.0, 0.45, 0.0))   # the back of his hand up, thumb and finger to the left
 	glove.position -= glove.transform.basis * (HAND_PINCH - Ep2ArmoryGunView.HAND_FIST)
-	Ep2LilBluntArms.grow_arm(glove, false, (SHOULDER - HAND_REST).normalized(), 0.5)
+	var eye: Vector3 = (Transform3D(Basis(), HAND_REST) * glove.transform).affine_inverse() * Vector3.ZERO
+	Ep2LilBluntArms.grow_forearm(glove, false, eye - Ep2LilBluntArms.mouth(false), ARM_LONG, Ep2ArmoryGunView.HAND_FOREARM)
 
 
 func _pose_hand(camera: Camera3D) -> void:

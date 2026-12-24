@@ -1,10 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The saloon darts cost a 28th of a Bitcoin, and the dart and whiskey hands have the muscled forearm** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glass_arms_before_after.jpg`.
+  - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
+  - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
+  - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
+  - **Seen, not changed:** the dart's flight is a plain white square in his hand, and the glove is torn on the inside where it closes round the glass.
 - 2026-12-24 (newest): **The bow and the Shipment push have Lil Blunt's muscled forearms too** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/bow_push_arms_before_after.jpg`.
   - **Bow:** both arms are the ones from his pictures: narrow at the bracer, swelling into muscle, thick veins and a few leaves. The hold, the straight braced bow arm and the draw are the same.
   - **Shipment push:** the same arms, bent at the elbow, running back to his shoulders. Checked level and looking right down.
   - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
-  - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
   - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).

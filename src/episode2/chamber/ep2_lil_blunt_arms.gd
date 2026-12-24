@@ -7,8 +7,6 @@ const SKIN_NORMAL := "res://src/episode2/assets/lil_blunt_forearm_skin_normal.pn
 const TILES_AROUND := 3.0
 ## The grown arm starts this far back inside the glove's own forearm (the cut ring of the Tripo mesh is not round: the overlap hides the seam).
 const OVERLAP := 0.05
-## Grown forearm from the glove's cut to the elbow, in the glove's model metres (fist to cut is 0.40: his forearm is a hand and a half).
-const ELBOW_AT := 0.26
 ## No tighter than the arm is thick: a tighter turn folds the inside of the elbow through itself.
 const ELBOW_TURN_R := 0.12
 const SEGS := 20
@@ -50,25 +48,6 @@ static func skin_material() -> StandardMaterial3D:
 	_skin.uv1_scale = Vector3.ONE
 	_skin.uv1_offset = Vector3.ZERO
 	return _skin
-
-
-## Grow his bare arm out of a glove placed in its parent: from the glove's cut (Ep2ArmoryGunView.HAND_CUT) along its forearm, at its own radius,
-## bent at the elbow so the upper arm heads along `upper_parent` (a direction in the glove's PARENT frame). `upper_len` is the upper arm's
-## length in glove metres: long enough to leave the frame, short enough that its end is never in front of the eye.
-static func grow_arm(hand: Node3D, left: bool, upper_parent: Vector3, upper_len: float = 0.9, min_deg: float = 0.0) -> MeshInstance3D:
-	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left).normalized()
-	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * OVERLAP
-	var to_local: Vector3 = (hand.transform.basis.inverse() * upper_parent).normalized()
-	var bend := {"at": ELBOW_AT + OVERLAP, "to": to_local, "r": ELBOW_TURN_R, "min_deg": min_deg}
-	var arm := MeshInstance3D.new()
-	arm.name = "ForearmSkin"
-	arm.mesh = arm_mesh(cut, axis, Ep2ArmoryGunView.HAND_CUT_R, ELBOW_AT + OVERLAP, upper_len, bend)
-	arm.set_meta("his_own", true)
-	var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
-	arm.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT + OVERLAP, "to": e.get("to", axis), "bend": bend,
-		"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": ELBOW_AT + OVERLAP + float(e.get("arc", 0.0)) + upper_len})
-	hand.add_child(arm)
-	return arm
 
 
 static var _arms: Dictionary = {}

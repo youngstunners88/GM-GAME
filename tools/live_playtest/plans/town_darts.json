@@ -1,5 +1,5 @@
 {
- "goal": "Buy three darts from the barman for 0.25 ETH, step to the line, throw them, be scored",
+ "goal": "Buy three darts from the barman for 1/28 BTC, step to the line, throw them, be scored",
  "shipped": "0f6a5a10",
  "room": "gold_town",
  "preset": "dude",
@@ -8,7 +8,7 @@
  },
  "steps": [
   {
-   "log": "gm.purse_add('eth',1)"
+   "log": "gm.purse_add('btc',1)"
   },
   {
    "place": "town('Bldg_Saloon',-0.6,-5.0)"
@@ -25,7 +25,7 @@
    "shot": "bar"
   },
   {
-   "log": "gm.purse_eth_balance()"
+   "log": "gm.purse_btc_balance()"
   },
   {
    "key": "E"
@@ -49,7 +49,7 @@
    "max": 12
   },
   {
-   "log": "gm.purse_eth_balance()"
+   "log": "gm.purse_btc_balance()"
   },
   {
    "wait": 2

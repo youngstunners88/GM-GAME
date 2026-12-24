@@ -17,7 +17,7 @@ func _ready() -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	GameManager.reset_session()
-	GameManager.purse_add("eth", 1)
+	GameManager.purse_add("btc", 1)
 	c = load("res://src/episode2/chamber/gold_town.tscn").instantiate() as GoldTownChamber
 	vp.add_child(c)
 	c.setup(0, [], 0)
