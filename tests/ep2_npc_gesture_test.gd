@@ -134,7 +134,7 @@ func _body_share_of_hands(g: Ep2NpcGesture) -> float:
 	var seen: int = 0
 	for mi in sk.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
-		if m.skin == null: continue
+		if m.skin == null or m.name == "MouthInside": continue
 		for s in m.mesh.get_surface_count():
 			var a: Array = m.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]

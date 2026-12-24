@@ -168,6 +168,7 @@ func greet(person_id: String, actor: Ep2TownFolk, count: int) -> bool:
 	_greeting.position = actor.position + Vector3(0, actor.height_m * 0.85, 0)
 	_greeting.stream = recording
 	_greeting.play()
+	Ep2Mouth.hear(_greeting)
 	_greet_cd = maxf(7.0, recording.get_length() + 3.0)
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("duck_for_speech"):

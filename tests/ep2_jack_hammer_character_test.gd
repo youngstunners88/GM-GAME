@@ -31,7 +31,7 @@ func _ready() -> void:
 	add_child(root)
 	var sk: Skeleton3D = root.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	check("it is skinned on his Mixamo rig (Head, LeftHand, RightFoot; 65 bones)", sk != null and _bone(sk, "Head") >= 0
-		and _bone(sk, "LeftHand") >= 0 and _bone(sk, "RightFoot") >= 0 and sk.get_bone_count() == 65,
+		and _bone(sk, "LeftHand") >= 0 and _bone(sk, "RightFoot") >= 0 and Ep2Mouth.body_bones(sk) == 65,
 		str(sk.get_bone_count()) if sk != null else "no skeleton")
 	var ap: AnimationPlayer = root.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	var clips_ok := ap != null

@@ -113,7 +113,7 @@ func _ready() -> void:
  check("ordinary movement returns to the original lake route",walk(c,Vector3(-8,0,13)))
  check("water remains impassable after the optional cabin visit",c._collide(Vector3(25,0,20)).x<=-4)
  check("all ammunition, holdings and progression are unchanged",c.armory.snapshot()==inventory and c.get_beat()==c.Beat.ARRIVE and c.staging_count()==0)
- check("the original rigged Logan and working skiff remain present",c._logan.model.find_children("*","Skeleton3D",true,false)[0].get_bone_count()==65 and c._skiff.ready_art)
+ check("the original rigged Logan and working skiff remain present",Ep2Mouth.body_bones(c._logan.model.find_children("*","Skeleton3D",true,false)[0])==65 and c._skiff.ready_art)
  # Founder River Assets 2026-11-15: neighbour wing flush beside the cabin, mine4gold.app, Uniswap and LP imagery as physical objects
  var nb:=b.neighbor
  check("founder neighbour building stands beside Logan's cabin",nb!=null and nb.get_node_or_null("NeighborShell")!=null and nb.position.distance_to(b.root.position)<8.0)
