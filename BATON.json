@@ -762,13 +762,6 @@
       "state": "working",
       "at": 1798099823.8028183
     },
-    "claude/fix-ep1-hud-lives-47a0": {
-      "brief": "Task: Ep1 lives counter is covered by the fullscreen button (27 px overlap); make nothing cover the number. Context: src/ui/hud.gd, plan ep1_hud_lives. Constraints: one goal, button stays as big, clear of pause button and thumb controls, 2-digit lives, phone window. Done: before/after, numeric test failing on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "c0230abf-fd4a-55b2-82b2-4c46eb6b6201",
-      "state": "working",
-      "at": 1798101191.5827668
-    },
     "claude/fix-lake-push-gloves-47a0": {
       "brief": "Lake push: gloves and bracer keep one colour while pushing the Shipment (lake_push_gloves)",
       "holder": "acct-dc90a8",
