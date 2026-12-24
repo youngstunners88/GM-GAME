@@ -13,6 +13,7 @@
   - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
   - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
   - **Room left:** about 2.8 MB in the main pack.
+- 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
