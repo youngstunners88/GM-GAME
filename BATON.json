@@ -742,13 +742,6 @@
       "state": "working",
       "at": 1798096569.6741805
     },
-    "claude/inspiring-johnson-jl95gd": {
-      "brief": "Task: the auction heist film always plays when Lil Blunt walks into the hall. Context: auction_road.gd _tick_film/film_owed, ep2_auction_house.gd film_owed, ep2_heist_film.gd; a shot, a retry or a slow/failed download lost it. Constraints: film file unchanged; headless keeps the in-engine heist. Done: ep2_heist_film_test 49/0, auction gates pass, film seen in the renderer after a shot, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "8cade649-0616-5f87-a7c2-35394fc9b134",
-      "state": "working",
-      "at": 1798097860.1611524
-    },
     "claude/fix-long-gun-arms-4bda": {
       "brief": "Task: (1) Winchester 1886, 1887 (coach_shotgun), MP18, Thompson wear his muscled forearm (Ep2LilBluntArms) instead of the scan's smooth arm; (2) the aimed 1887's barrel and front sight line up with the crosshair. Context: founder said Fix on 2026-12-24; live 4bda7ea4; look lil-blunt-hands in ops/playtest/STANDARDS.json; hands are part of the four scans; aim numbers in ep2_armory_gun_view.gd. fix-held-weapons-4bda and dart-flight-glass-glove (the ready successor of the held dart-glass-forearms) are merged in. Constraints: only these two; gloves, bracers, grips, hip poses, reloads, damage, other guns' aim unchanged; fault 1 committed before 2 starts. Done: before/after boards of the four guns hip+aim beside his pictures and the Sharps, one numeric test per fault that fails on master, ship.py ready.",
       "holder": "acct-dc90a8",
