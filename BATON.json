@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798095955.7364414,
   "lease_until": 1798100455.7364414,
-  "train": "claude/train-20261224-0706-00021779",
+  "train": "claude/train-20261224-0751-90a6774b",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -15,21 +15,26 @@
       "claude/blissful-carson-m0ngrm": {
         "mark": "8fb5a11200d77c2c81ee9ab520d61e2992583e05",
         "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
+      },
+      "claude/dreamy-wozniak-s9ob1h": {
+        "mark": "b7a18ee8920fda830ac51868a0dec572f675caea",
+        "why": "checks failed at Portal room gameplay and rendered visibility, run 51532645659"
       }
     },
-    "suspects": [
-      "claude/dreamy-wozniak-s9ob1h"
-    ],
+    "suspects": [],
     "train": {
-      "branch": "claude/train-20261224-0706-00021779",
-      "sha": "00021779184542559c97513b2baeb1f7451a9202",
+      "branch": "claude/train-20261224-0751-90a6774b",
+      "sha": "90a6774bb554bf6ce5e6de196800bc3b57f72bad",
       "aboard": [
         [
-          "claude/dreamy-wozniak-s9ob1h",
-          "b7a18ee8920fda830ac51868a0dec572f675caea"
+          "claude/fix-town-bar-drinks-4bda",
+          "57fc1b4a73fcdd265192a7d35e70c37180b0a26e"
+        ],
+        [
+          "claude/stockpile-status-dedupe",
+          "61eb2109a573f933874dcf78c4ddea4554a4351a"
         ]
-      ],
-      "retried": true
+      ]
     },
     "landed": {
       "sha": "858597213489585bb60df72fed05e4eda61131de",
