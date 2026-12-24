@@ -28,13 +28,16 @@
    "max": 15
   },
   {
-   "face": "c._stockpile.by_id['loader'].folk._joint('Head')"
+   "face": "(c._stockpile.by_id['loader'].folk._joint('Head')+c._stockpile.by_id['loader'].folk._joint('head_end'))*0.5"
   },
   {
    "shot": "before"
   },
   {
-   "face": "c._stockpile.by_id['loader'].folk._joint('Head')"
+   "face": "(c._stockpile.by_id['loader'].folk._joint('Head')+c._stockpile.by_id['loader'].folk._joint('head_end'))*0.5"
+  },
+  {
+   "log": "[c._stockpile.by_id['loader'].folk._joint('Head'), c._stockpile.by_id['loader'].folk._joint('head_end')]"
   },
   {
    "click": 1
@@ -49,11 +52,32 @@
    "log": "c.get_town_law().last_shot.get('kind')"
   },
   {
+   "log": "c.get_town_law().last_shot"
+  },
+  {
    "expect": "the shot lands on the man",
    "is": "c.get_town_law().last_shot.get('kind')=='hand'"
   },
   {
    "wait": 0.5
+  },
+  {
+   "wait": 1.3
+  },
+  {
+   "face": "c._stockpile.by_id['loader'].folk._joint('Spine01')"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "[c.get_town_law().last_shot, c._stockpile.loss.dead if 'dead' in c._stockpile.loss else null]"
+  },
+  {
+   "wait": 1.0
   },
   {
    "spy": {
