@@ -802,13 +802,6 @@
       "state": "working",
       "at": 1798096569.6741805
     },
-    "claude/fix-long-gun-arms-4bda": {
-      "brief": "Task: (1) Winchester 1886, 1887 (coach_shotgun), MP18, Thompson wear his muscled forearm (Ep2LilBluntArms) instead of the scan's smooth arm; (2) the aimed 1887's barrel and front sight line up with the crosshair. Context: founder said Fix on 2026-12-24; live 4bda7ea4; look lil-blunt-hands in ops/playtest/STANDARDS.json; hands are part of the four scans; aim numbers in ep2_armory_gun_view.gd. fix-held-weapons-4bda and dart-flight-glass-glove (the ready successor of the held dart-glass-forearms) are merged in. Constraints: only these two; gloves, bracers, grips, hip poses, reloads, damage, other guns' aim unchanged; fault 1 committed before 2 starts. Done: before/after boards of the four guns hip+aim beside his pictures and the Sharps, one numeric test per fault that fails on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "eda7b447-eca1-5b80-803f-8728d912c108",
-      "state": "working",
-      "at": 1798098488.452583
-    },
     "claude/youthful-goodall-teqp7g": {
       "brief": "Task: three founder notes: (1) the duel stranger's hands look inflated before the draw, (2) his neck stretch, (3) how Mike Dean sits on his chair. Context: stranger = cowboy_duel.glb built by tools/ep2_motion/rig_duel_cowboy.py (bpy 5.2.6), clips Hover and NeckStretch; Mike Dean = src/episode2/actors/ep2_seat_pose.gd. Constraints: keep the Strut walk as it is (founder loves it), the bell timing, his grip on the gun; keep the platform and chair. Done: ep2_stranger_comedy, ep2_minister_chair, ep2_spatial_fit, ep2_gold_town pass and before/after pictures from the player's view.",
       "holder": "acct-9e9d83",
