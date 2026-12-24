@@ -743,7 +743,8 @@
       "session": "30cd7d99-98b3-550f-9f8c-e1a98e043852",
       "state": "paused",
       "at": 1798150647.9683006,
-      "resets": 1798336800.0
+      "resets": 1798336800.0,
+      "saved": "claude/relay-save-claude-fix-lake-gun-gloves-0533-12242219"
     }
   },
   "playtest": {
