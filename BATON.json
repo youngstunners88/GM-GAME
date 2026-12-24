@@ -709,7 +709,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798090114.5041316,
+      "seen": 1798098488.4525795,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -743,6 +743,13 @@
       "session": "8cade649-0616-5f87-a7c2-35394fc9b134",
       "state": "working",
       "at": 1798097860.1611524
+    },
+    "claude/fix-long-gun-arms-4bda": {
+      "brief": "Task: (1) Winchester 1886, 1887 (coach_shotgun), MP18, Thompson wear his muscled forearm (Ep2LilBluntArms) instead of the scan's smooth arm; (2) the aimed 1887's barrel and front sight line up with the crosshair. Context: founder said Fix on 2026-12-24; live 4bda7ea4; look lil-blunt-hands in ops/playtest/STANDARDS.json; hands are part of the four scans; aim numbers in ep2_armory_gun_view.gd. fix-held-weapons-4bda and dart-flight-glass-glove (the ready successor of the held dart-glass-forearms) are merged in. Constraints: only these two; gloves, bracers, grips, hip poses, reloads, damage, other guns' aim unchanged; fault 1 committed before 2 starts. Done: before/after boards of the four guns hip+aim beside his pictures and the Sharps, one numeric test per fault that fails on master, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "eda7b447-eca1-5b80-803f-8728d912c108",
+      "state": "working",
+      "at": 1798098488.452583
     }
   }
 }
