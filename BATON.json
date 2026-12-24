@@ -749,7 +749,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798100263.0445466,
+      "seen": 1798118628.8192353,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -780,6 +780,13 @@
       "session": "f72a9c6f-a6fb-5daf-9ac2-ceded88b46ce",
       "state": "working",
       "at": 1798117101.144847
+    },
+    "claude/fix-horse-mount-crash": {
+      "brief": "Fix the engine crash after Lil Blunt mounts the horse at Dude's while the lake trail and lake load",
+      "holder": "acct-9e9d83",
+      "session": "ba66fcdc-59c8-58f8-a6b5-85c7d072e82a",
+      "state": "working",
+      "at": 1798118628.819239
     }
   },
   "playtest": {
