@@ -25,6 +25,9 @@ func _ready() -> void:
 		var mesh_count: int = 0
 		for node in folk.model.find_children("*", "MeshInstance3D", true, false):
 			var instance := node as MeshInstance3D
+			if instance.name == "MouthInside":
+				check(id + " the inside of the mouth is not drawn while silent", not instance.visible)
+				continue
 			for surface in instance.mesh.get_surface_count():
 				mesh_count += 1
 				var arrays: Array = instance.mesh.surface_get_arrays(surface)

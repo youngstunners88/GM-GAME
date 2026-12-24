@@ -178,6 +178,8 @@ func _every_inferno() -> void:
 	var wrong := []
 	for node in b.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = node
+		if mi.name == "MouthInside":
+			continue
 		if mi.skin != null:
 			skinned += 1
 		for k in mi.mesh.get_surface_count():

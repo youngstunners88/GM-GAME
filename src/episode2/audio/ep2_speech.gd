@@ -40,6 +40,7 @@ static func play_3d(player: AudioStreamPlayer3D, take: AudioStream, listener_dis
 		return false
 	player.stream = take
 	player.play()
+	Ep2Mouth.hear(player)
 	if listener_distance > heard_m or not player.is_inside_tree():
 		return false
 	var am: Node = player.get_node_or_null("/root/AudioManager")

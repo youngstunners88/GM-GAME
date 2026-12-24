@@ -27,7 +27,7 @@ func _initialize() -> void:
 		if packed == null: continue
 		var actor: Node3D = packed.instantiate()
 		var rigs: Array = actor.find_children("*", "Skeleton3D", true, false)
-		check(id + " retains65bones", rigs.size() == 1 and (rigs[0] as Skeleton3D).get_bone_count() == 65)
+		check(id + " retains65bones", rigs.size() == 1 and Ep2Mouth.body_bones(rigs[0]) == 65)
 		var players: Array = actor.find_children("*", "AnimationPlayer", true, false)
 		for key in ["idle", "walk", "run", "turn", "jump"]:
 			var found := false

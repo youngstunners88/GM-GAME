@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Episode 2 characters move their mouths when they speak** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/talking-mouths/cast.jpg`.
+  - **Who:** 54 models, which is everyone with a recorded line and a face: Inferno, the Sheriff, Mike Dean, Rich, Utah, Dude, Logan, Jack Hammer, the Renegade, Bam, the prisoner, the bartender, the stranger, the farmer, both gate guards, Hammer's outlaws, all eleven Stockpile men, the hotel women, the storekeeper, the townspeople, the children and the auction guests.
+  - **How it looks:** the jaw drops, the lips draw in for "oo" and out for "ee", and there are teeth and a dark inside. Cigars and pipes move with the mouth, and so do beards. Lips shut in the pauses. A line cut short shuts the mouth.
+  - **Timing:** all 474 recorded lines have a mouth track worked out from the words and the sound. It is close, not perfect.
+  - **Cost:** a silent character costs nothing extra. Frame rate in a browser or on a phone not measured.
+  - **Not included:** Lil Blunt (he is the camera while he talks), Hammer's riflemen (still figures without bones), the cube-headed stable assistant (no face), the finished films, and the auction singer's song.
+  - **Gates:** new `EP2_MOUTHS` (18 checks) in CI; the 156 existing gates that touch these characters pass locally. In a browser build the mouth stayed within about 0.05 s of the voice.
+  - **Packs:** main 196.6 MB, 2.6 MB left; streamed 197.1 MB, 2.1 MB left (local export of the merged code, wolves and all). **Both packs are nearly full:** free some space before the next big model, film or song.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
