@@ -22,31 +22,14 @@
       }
     },
     "suspects": [
-      "claude/fix-mine-lift-view-214f",
       "claude/live-playtest"
     ],
-    "train": {
-      "branch": "claude/train-20261224-1808-c3ffba19",
-      "sha": "c3ffba19974cbf3af27dd46fb630fc22efcbf9ea",
-      "aboard": [
-        [
-          "claude/fix-mine-lift-view-214f",
-          "2be87a353ed41bcb4d01572de0412f473b9e806e"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "f842b1524a0ea657f14f86e1b145834c8d6d21d9",
+      "sha": "93efa88d6e5adf160921b3fcaf56eacdd33b7398",
       "branches": [
-        "claude/fix-lake-push-gloves-47a0",
-        "claude/fix-long-gun-arms-4bda",
-        "claude/inspiring-johnson-jl95gd",
-        "claude/gifted-hawking-u7lo55",
-        "claude/youthful-goodall-teqp7g",
-        "claude/lucid-archimedes-n7se5x",
-        "claude/festive-galileo-9cu87k"
-      ],
-      "live": true
+        "claude/fix-mine-lift-view-214f"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
