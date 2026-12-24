@@ -16,7 +16,6 @@ HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room game
 landed: 981af545 claude/sharps-grip (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
-build:  claude/youthful-knuth-wjeu1q (acct-9e9d83, 2026-12-23 15:11 UTC): Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walk
 build:  claude/fix-held-weapons-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; 
 build:  claude/fix-town-bar-drinks-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: Inferno's whiskey glass at the saloon bar stays in his closed left hand from lift to set-down, and he drinks with his mouth. Context: goal town_bar_drinks
 build:  claude/full-audit-20261224 (acct-9e9d83, 2026-12-24 01:35 UTC): Task: full audit of the live game, Episode 1 and 2. Play every live_playtest plan on build 214f9f56, open the pictures, write plans for the biggest gaps, check 

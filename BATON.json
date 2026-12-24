@@ -580,13 +580,6 @@
     }
   },
   "jobs": {
-    "claude/youthful-knuth-wjeu1q": {
-      "brief": "Task: Logan's Lake - better Logan walk, boarding, rod pick-up and a real back-and-forward cast with a working line; a better huge fish; and a shot horse is walked by Lil Blunt to Logan, who is paid 0.5 BTC/WBTC and patches it himself with his hands, then the horse walks to the water and drinks. Context: ep2_logan_skiff.gd (routine), ep2_lake_fish_gag.gd, logans_lake.gd (_horse_state hurt, _buy_salve, _tick_salve). Constraints: no pops (hand contact measured), Logan returns to his routine by walking, saves keep working, after-day-88 return has Logan in the boat. Done: ep2_logan_fishing, ep2_horse_and_logan, ep2_lake_auction_road tests pass plus captures.",
-      "holder": "acct-9e9d83",
-      "session": "636fc779-aab9-5ddb-b09f-9330195b24b9",
-      "state": "working",
-      "at": 1798038664.989011
-    },
     "claude/fix-held-weapons-4bda": {
       "brief": "Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; sharps-grip merged in. Constraints: only this fault; sights, hip, hands, medallion, damage, reload unchanged; check Winchester 1887 slot. Done: before/after of the same moment, a number test that fails on master, ship.py ready.",
       "holder": "acct-dc90a8",
