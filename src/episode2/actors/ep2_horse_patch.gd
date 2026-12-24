@@ -269,7 +269,7 @@ func _blood() -> StandardMaterial3D:
 	noise.seed = 7
 	noise.frequency = 1.6
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _painted(96, func(x: float, y: float) -> Color:
+	m.albedo_texture = _painted(56, func(x: float, y: float) -> Color:
 		var edge: float = .42 + .22 * noise.get_noise_2d(x * 1.4, y * 1.4)
 		var run: float = 1.0 - smoothstep(.05, .16, absf(x + .08 * noise.get_noise_1d(y * 2.0)) - .02) if y > 0.0 else 0.0
 		var d: float = Vector2(x, y * 1.1).length()
@@ -287,7 +287,7 @@ func _linen() -> StandardMaterial3D:
 	noise.seed = 3
 	noise.frequency = 1.2
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = _painted(96, func(x: float, y: float) -> Color:
+	m.albedo_texture = _painted(56, func(x: float, y: float) -> Color:
 		var weave: float = .95 + .05 * sin(x * 75.0) * sin(y * 75.0)
 		var fold: float = 1.0 - .20 * maxf(0.0, noise.get_noise_2d(x * .6 + y * .5, (y - x * .25) * 4.5)) * 2.0
 		var seep: float = (1.0 - smoothstep(.06, .30, Vector2(x, y).length() + .16 * noise.get_noise_2d(x * 2.0, y * 2.0))) * .6

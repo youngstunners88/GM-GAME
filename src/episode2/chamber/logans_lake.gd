@@ -307,9 +307,12 @@ func _people() -> void:
 
 func _build_skiff() -> void:
 	await Ep2Slice.warm(Ep2LoganSkiff.MODEL)
+	await Ep2Slice.warm(Ep2LakeFishGag.MODEL)
 	if _skiff == null and _logan != null and Ep2Extras.has(Ep2LoganSkiff.MODEL):
 		_skiff = Ep2LoganSkiff.new()
 		_skiff.build(_visuals, _logan, _landscape.water_material)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		await _skiff.teach_walk()
 		_reset_skiff()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	if _fish_gag == null and _skiff != null and _skiff.ready_art:

@@ -145,7 +145,6 @@ func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> 
 	for side in ["Left", "Right"]:
 		_palms[side] = (_rest[side + "Hand"] as Transform3D).affine_inverse() * (((_rest[side + "HandIndex1"] as Transform3D).origin + (_rest[side + "HandPinky1"] as Transform3D).origin) * .5)
 	_rig = Ep2ContactRig.of(actor)
-	_teach_walk()
 	_rope = MeshInstance3D.new()
 	_rope.name = "FittedMooringLine"
 	var rope_mat := StandardMaterial3D.new()
@@ -172,9 +171,13 @@ func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> 
 
 
 ## A full stride on planted boots (heel, flat, toe-off), built for the speed he walks at.
-func _teach_walk() -> void:
+## Its own step after `build()`, so a background build can pause between the two.
+func teach_walk() -> void:
+	if not ready_art: return
 	_key_whole_body()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rest_hands()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2StrideWalk.install(actor, WALK_SPEED)
 	actor.clip_blend = .25
 	actor.ease_m = .45
@@ -908,7 +911,7 @@ func _step_line(delta: float) -> void:
 		_lure_v.y -= 9.8 * h
 		if not _flying: _lure_v *= maxf(0.0, 1.0 - (1.2 if waiting else 3.2) * h)
 		var next: Vector3 = _lure + _lure_v * h
-		if next.y <= WATER_Y and not (_tip().y - _line_out > WATER_Y):
+		if next.y <= WATER_Y and tip.y - _line_out <= WATER_Y:
 			if _flying:
 				_flying = false
 				_cast = 1.0
