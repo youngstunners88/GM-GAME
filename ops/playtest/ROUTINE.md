@@ -4,6 +4,8 @@ Every pass is a new session on a fresh checkout. The task checks every four hour
 live, a fixed look is at risk, a fix is waiting to be retested, or twelve hours have passed with game changes.
 A task that starts new sessions by itself gives them no repository. So the task wakes one starter session, which runs `pending` and, when a pass
 is due, opens the fresh session with the prompt below and the repository attached. The starter never plays.
+Both accounts can run this task. They share the results on `claude/live-playtest`, and `live-playtest.py turn` lets only one of them play a
+build. If one account is at its limit, the other plays the next build.
 To change the timing, edit `ENOUGH_BRANCHES` and `ENOUGH_HOURS` in `scripts/live-playtest.py`. To change the job, edit the prompt here.
 
 ```text
