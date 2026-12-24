@@ -14,7 +14,7 @@ HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 landed: f76e7c81 claude/sharps-grip, claude/live-playtest, claude/serene-hopper-noxbor, claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/gracious-dijkstra-n5nagy, claude/bow-push-forearms, claude/stockpile-live-status (deploy not proven yet)
 account: acct-9e9d83 LIMITED until 2026-12-24 06:00 UTC
-account: acct-dc90a8 LIMITED until 2026-12-24 05:10 UTC
+account: acct-dc90a8 working
 build:  claude/fix-held-weapons-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; 
 PAUSED:  claude/dart-glass-forearms (acct-dc90a8, 2026-12-24 05:08 UTC): Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey gla
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
