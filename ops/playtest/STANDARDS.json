@@ -2,7 +2,7 @@
  "lil-blunt-hands": {
   "rule": "Every weapon is held in Lil Blunt's one pair of gloves, on his own thick leafy forearms, gripped the way a man grips that weapon.",
   "source": "design/ep2/lil_blunt/HANDS_AND_ARMS_design.md",
-  "pictures": ["design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg"],
+  "pictures": ["design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg", "design/ep2/lil_blunt/refs/founder_sharps_hold_behind.jpg"],
   "skill": "ep2-lil-blunt-hands-arms",
   "watch": ["src/episode2/chamber/ep2_armory_gun_view.gd", "src/episode2/chamber/ep2_viewmodel.gd", "src/episode2/chamber/ep2_lil_blunt_arms.gd",
    "src/episode2/chamber/ep2_view_hands.gd", "src/episode2/extras/armory/*", "src/episode2/assets/weapons/*", "src/episode2/assets/lil_blunt_forearm_skin*"],
