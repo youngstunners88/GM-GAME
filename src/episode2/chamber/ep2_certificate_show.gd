@@ -5,16 +5,15 @@ extends Node3D
 ## The hand is his weapon hand (Ep2LilBluntArms.glove): same mesh, material, size and light as on the rifles. Never a stand-in.
 
 const TEXTURE := "res://src/episode2/extras/auction/certificate/bid_certificate.jpg"
-const CARD := Vector2(0.30, 0.2125)                  # metres: the paper's width and height (the picture is 768 x 544)
-const HELD := Vector3(-0.03, -0.045, -0.40)          # the card's centre when held up to be read
-const STOWED := Vector3(-0.16, -0.42, -0.30)         # below the frame, where it comes from and goes back to
+const CARD := Vector2(0.5, 0.3542)                  # metres: the paper's width and height (the picture is 768 x 544)
+const HELD := Vector3(-0.05, -0.075, -0.6667)          # the card's centre when held up to be read
+const STOWED := Vector3(-0.2667, -0.7, -0.5)         # below the frame, where it comes from and goes back to
 const HELD_TILT := Vector3(-0.10, 0.10, 0.035)       # a little back, a little turned in, a hand's slight cant
 const STOWED_TILT := Vector3(-1.25, 0.35, 0.4)
-const HAND_SIZE := 0.6 * Ep2Viewmodel.VM_SCALE       # the size his hands are on the long guns
-const GRIP := Vector3(-0.146, -0.094, 0.0)           # card space: where the paper runs into his fist (its lower-left corner)
+const HAND_SIZE := Ep2Viewmodel.VM_SCALE             # the size his hands are on his guns
+const GRIP := Vector3(-0.2433, -0.1567, 0.0)           # card space: where the paper runs into his fist (its lower-left corner)
 const FOREARM := Vector3(-0.3, -0.25, 0.93)          # his pistol hold, mirrored: the back of the hand and the bracer toward him
 const AROUND := Vector3.UP                           # the paper stands in the fist where a pistol grip does (it hides the cut palm)
-const SHOULDER := Vector3(-0.30, -0.62, 0.12)        # camera space: his left shoulder, out of the frame
 const RAISE := 0.5
 const STOW := 0.45
 
@@ -60,7 +59,8 @@ func _build_hand() -> void:
 	_card.add_child(hand)
 	Ep2ArmoryGunView._regrip(hand, GRIP, FOREARM, AROUND, true)
 	var held := Transform3D(Basis.from_euler(HELD_TILT), HELD)
-	Ep2LilBluntArms.grow_arm(hand, true, (held.affine_inverse() * SHOULDER - GRIP).normalized(), 1.0)
+	var eye: Vector3 = (held * hand.transform).affine_inverse() * Vector3.ZERO
+	Ep2LilBluntArms.grow_forearm(hand, true, eye - Ep2LilBluntArms.mouth(true))
 	for vi in hand.find_children("*", "GeometryInstance3D", true, false):
 		(vi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		(vi as VisualInstance3D).layers = 1 | Ep2Viewmodel.VM_LIGHT_LAYER      # lit by the same key light as his hands on a gun

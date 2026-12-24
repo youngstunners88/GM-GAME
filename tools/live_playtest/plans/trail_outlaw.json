@@ -1,0 +1,188 @@
+{
+ "goal": "Hammer's pistol men on the trail are the founder's outlaw: red bandana, red hat band, gun in a closed hand",
+ "shipped": "c230e685",
+ "room": "lake_trail",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "walk": "c._route_pts[8]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[20]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[35]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[50]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[65]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "key": "W",
+   "for": 1.0
+  },
+  {
+   "log": "[c._bandits[0].state,c._bandits[1].state,c._bandits[2].state,c._bandits[3].state,c._bandits[4].state]"
+  },
+  {
+   "log": "[2,c._bandits[2].state,p.distance_to(c._bandits[2].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[2].root.global_position+(p-c._bandits[2].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[2].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man2_0"
+  },
+  {
+   "log": "[3,c._bandits[3].state,p.distance_to(c._bandits[3].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[3].root.global_position+(p-c._bandits[3].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[3].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man3_0"
+  },
+  {
+   "log": "[4,c._bandits[4].state,p.distance_to(c._bandits[4].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[4].root.global_position+(p-c._bandits[4].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[4].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man4_0"
+  },
+  {
+   "log": "[5,c._bandits[5].state,p.distance_to(c._bandits[5].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[5].root.global_position+(p-c._bandits[5].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[5].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man5_0"
+  },
+  {
+   "key": "W",
+   "for": 1.2
+  },
+  {
+   "log": "[2,c._bandits[2].state,p.distance_to(c._bandits[2].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[2].root.global_position+(p-c._bandits[2].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[2].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man2_1"
+  },
+  {
+   "log": "[3,c._bandits[3].state,p.distance_to(c._bandits[3].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[3].root.global_position+(p-c._bandits[3].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[3].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man3_1"
+  },
+  {
+   "log": "[4,c._bandits[4].state,p.distance_to(c._bandits[4].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[4].root.global_position+(p-c._bandits[4].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[4].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man4_1"
+  },
+  {
+   "log": "[5,c._bandits[5].state,p.distance_to(c._bandits[5].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[5].root.global_position+(p-c._bandits[5].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[5].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man5_1"
+  },
+  {
+   "key": "W",
+   "for": 1.2
+  },
+  {
+   "log": "[2,c._bandits[2].state,p.distance_to(c._bandits[2].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[2].root.global_position+(p-c._bandits[2].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[2].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man2_2"
+  },
+  {
+   "log": "[3,c._bandits[3].state,p.distance_to(c._bandits[3].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[3].root.global_position+(p-c._bandits[3].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[3].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man3_2"
+  },
+  {
+   "log": "[4,c._bandits[4].state,p.distance_to(c._bandits[4].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[4].root.global_position+(p-c._bandits[4].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[4].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man4_2"
+  },
+  {
+   "log": "[5,c._bandits[5].state,p.distance_to(c._bandits[5].root.global_position)]"
+  },
+  {
+   "spy": {
+    "from": "c._bandits[5].root.global_position+(p-c._bandits[5].root.global_position).normalized()*2.6+Vector3(0,1.5,0)",
+    "at": "c._bandits[5].root.global_position+Vector3(0,1.1,0)",
+    "fov": 50
+   },
+   "shot": "man5_2"
+  },
+  {
+   "key": "W",
+   "for": 1.2
+  }
+ ]
+}

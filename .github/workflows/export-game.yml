@@ -549,6 +549,10 @@ jobs:
           cat held-solid-tests.log
           grep -q 'EP2_HELD_SOLID: ALL PASS' held-solid-tests.log || { echo "GATE_MISSING held-solid-tests.log: EP2_HELD_SOLID: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' held-solid-tests.log | head -30; tail -8 held-solid-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' held-solid-tests.log; then exit 1; fi
+          # his hands on the Sharps: glove size, grip, trigger finger, medallions, arm lines
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_sharps_grip_test.tscn > sharps-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' sharps-grip-tests.log | head -40; tail -12 sharps-grip-tests.log; exit 1; }
+          cat sharps-grip-tests.log
+          grep -q 'EP2_SHARPS_GRIP: ALL PASS' sharps-grip-tests.log || { echo "GATE_MISSING sharps-grip-tests.log: EP2_SHARPS_GRIP: ALL PASS"; exit 1; }
           # FIX THE SHIT 4 J16: his one pair of gloves and bare forearms (no sleeve) on the bow and the Shipment push
           timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
           grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }
