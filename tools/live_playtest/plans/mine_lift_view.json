@@ -1,0 +1,73 @@
+{
+ "goal": "While the lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands",
+ "shipped": "",
+ "room": "mine_lift",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "wait": 1.5
+  },
+  {
+   "shot": "walkway"
+  },
+  {
+   "walk": [
+    0,
+    0.8
+   ],
+   "max": 25,
+   "within": 0.8
+  },
+  {
+   "until": "c.get_beat_name()=='LEVER'",
+   "max": 20
+  },
+  {
+   "film": "lever",
+   "frames": 5,
+   "every": 25
+  },
+  {
+   "until": "c.get_beat_name()=='RISE'",
+   "max": 20
+  },
+  {
+   "film": "rise",
+   "frames": 5,
+   "every": 110
+  },
+  {
+   "until": "c.get_beat_name()=='SURFACE'",
+   "max": 70
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "top"
+  },
+  {
+   "expect": "they reach the top",
+   "is": "c.get_beat_name()=='SURFACE'"
+  },
+  {
+   "walk": [
+    0,
+    16
+   ],
+   "max": 20,
+   "stop": "c.scene_file_path.ends_with('woods_quad.tscn')"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "forest"
+  },
+  {
+   "expect": "he walks out into the wood",
+   "is": "c.scene_file_path.ends_with('woods_quad.tscn')"
+  }
+ ]
+}

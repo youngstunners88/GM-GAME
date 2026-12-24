@@ -1,0 +1,93 @@
+{
+ "goal": "First walk into town: the street, Mike Dean's office, the bar, the draw, and the jail tip in order",
+ "shipped": "",
+ "room": "gold_town",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "film": "street",
+   "frames": 3,
+   "every": 60
+  },
+  {
+   "log": "p"
+  },
+  {
+   "key": "W",
+   "for": 6
+  },
+  {
+   "shot": "street_in"
+  },
+  {
+   "beat": "OFFICE"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "film": "office",
+   "frames": 3,
+   "every": 70
+  },
+  {
+   "beat": "BAR"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "film": "bar",
+   "frames": 3,
+   "every": 70
+  },
+  {
+   "beat": "SQUARE_UP"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "square",
+   "frames": 3,
+   "every": 60
+  },
+  {
+   "beat": "WON"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "won",
+   "frames": 4,
+   "every": 60
+  },
+  {
+   "beat": "JAIL"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "jail",
+   "frames": 3,
+   "every": 60
+  },
+  {
+   "beat": "BODY"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "body",
+   "frames": 3,
+   "every": 60
+  }
+ ]
+}

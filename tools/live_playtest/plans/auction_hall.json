@@ -1,0 +1,107 @@
+{
+ "goal": "The auction hall: a dressed crowd, the auctioneer and the stage, then Jack Hammer's film and the aftermath",
+ "shipped": "",
+ "room": "auction_road",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "log": "c.set('_claim_done',true)"
+  },
+  {
+   "log": "c.set('_spooked',true)"
+  },
+  {
+   "place": "c.from_house(Vector3(1.5,0,-3))"
+  },
+  {
+   "until": "c.house()!=null and c.house().built",
+   "max": 120
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(0,2.6,1.5))",
+    "at": "c.from_house(Vector3(0,1.5,14))",
+    "fov": 75
+   },
+   "shot": "hall_wide"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(4,1.7,3))",
+    "at": "c.from_house(Vector3(-4,1.2,8))",
+    "fov": 65
+   },
+   "shot": "crowd_l"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(-4,1.7,3))",
+    "at": "c.from_house(Vector3(4,1.2,8))",
+    "fov": 65
+   },
+   "shot": "crowd_r"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(0,2.0,8))",
+    "at": "c.from_house(Vector3(0,1.7,18))",
+    "fov": 60
+   },
+   "shot": "stage"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(0,2.0,8))",
+    "at": "c.from_house(Vector3(0,1.7,18))",
+    "fov": 60
+   },
+   "shot": "stage_later"
+  },
+  {
+   "log": "c.set('film_played',true)"
+  },
+  {
+   "log": "c.house().film_heist(c.hammer_men())"
+  },
+  {
+   "log": "c._on_heist_film_done()"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "robbed_eyes"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(0,2.6,1.5))",
+    "at": "c.from_house(Vector3(0,1.5,14))",
+    "fov": 75
+   },
+   "shot": "robbed_wide"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(4,1.7,3))",
+    "at": "c.from_house(Vector3(-4,1.2,8))",
+    "fov": 65
+   },
+   "shot": "robbed_l"
+  },
+  {
+   "spy": {
+    "from": "c.from_house(Vector3(0,2.0,8))",
+    "at": "c.from_house(Vector3(0,1.7,18))",
+    "fov": 60
+   },
+   "shot": "robbed_stage"
+  }
+ ]
+}
