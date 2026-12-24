@@ -2,7 +2,8 @@
 
 The supplied cowboy.glb is two STATIC meshes with the same topology - "Idle" (arms down) and "Draw" (right arm aimed).
 It cannot hover a hand over the holster, draw, take a recoil or throw its arms out when shot. This script:
-  1. builds a small rig on the Idle mesh (Hips, Spine, Neck, Head, Left/Right Arm, ForeArm, Hand, UpLeg, Leg, Foot),
+  1. builds a small rig on the Idle mesh (Hips, Spine, Neck, Head, Left/Right Arm, ForeArm, Hand, Fingers, FingerTips, Thumb, UpLeg, Leg,
+     Foot), slims the gloves and closes the splayed little finger (HAND_SLIM, LITTLE_IN),
   2. fits the right arm's three segments to the Draw mesh by Kabsch (vertex for vertex - same topology), so the baked
      aimed pose is reproduced by the rig, then blends each arm vertex between its two nearest bones by least squares
      against that pose (the left arm mirrors the right),
@@ -90,6 +91,11 @@ def kabsch(P, Q):
     return m
 
 
+def smooth01(k):
+    k = max(0.0, min(1.0, k))
+    return k * k * (3 - 2 * k)
+
+
 def seg_dist(v, a, b):
     d = b - a
     t = max(0.0, min(1.0, (v - a).dot(d) / d.length_squared))
@@ -159,6 +165,68 @@ def arm_offset(p, r=0.075):
 
 
 J["L"] = [J["L"][0]] + [q + arm_offset(p) for p, q in zip(J["R"][1:], J["L"][1:])]
+# The wrist bends where the glove meets its cuff. PALM keeps the mid-palm point: hand targets are given for it.
+CUFF = {"R": 0.045, "L": 0.032}                              # from the mid-palm back to the wrist, model units
+PALM = {k: J[k][2].copy() for k in "RL"}
+for k in "RL":
+    d = (J[k][3] - J[k][2]).normalized()
+    at = J[k][2] - d * CUFF[k]
+    ring = [v for v in vi if abs((v - at).dot(d)) < 0.012 and (v - at).length < 0.05]
+    J[k][2] = sum(ring, Vector()) / len(ring)
+    # the elbow sits on the middle of the sleeve, half way down the arm
+    d = (J[k][2] - J[k][0]).normalized()
+    at = J[k][0].lerp(J[k][2], 0.53)
+    for _ in range(4):
+        ring = [v for v in vi if abs((v - at).dot(d)) < 0.015 and (v - at).length < 0.07 and abs(v.x) > 0.15]
+        lo, hi = [Vector([f(v[i] for v in ring) for i in range(3)]) for f in (min, max)]
+        mid = (lo + hi) / 2
+        at = mid - d * (mid - J[k][0].lerp(J[k][2], 0.53)).dot(d)
+    J[k][1] = at + Vector((0.0, 0.006, 0.0))
+
+
+def hand_frame(k):
+    """(along the fingers, toward the thumb's side, out of the palm) of a rest hand."""
+    a = (J[k][3] - PALM[k]).normalized()
+    across = {"R": Vector((-0.30411, -0.88279, 0.35805)), "L": Vector((-0.02637, -0.99949, 0.01818))}[k]
+    b = (across - a * across.dot(a)).normalized()
+    n = a.cross(b).normalized()
+    return (a, b, n) if k == "L" else (a, b, -n)
+
+
+FRAME = {k: hand_frame(k) for k in "RL"}
+
+
+def in_hand(k, v):
+    return Vector(((v - PALM[k]).dot(FRAME[k][0]), (v - PALM[k]).dot(FRAME[k][1]), (v - PALM[k]).dot(FRAME[k][2])))
+
+
+def from_hand(k, q):
+    return PALM[k] + FRAME[k][0] * q.x + FRAME[k][1] * q.y + FRAME[k][2] * q.z
+
+
+def digit(k, tip, base):
+    """A digit's root and tip in the hand's frame, and a function giving how much of a point belongs to it."""
+    d = tip - base
+
+    def share(q):
+        t = (q - base).dot(d) / d.length_squared
+        off = (q - base - d * max(0.0, min(1.0, t))).length
+        return smooth01((t + 0.10) / 0.40) * (1.0 - smooth01((off - 0.013) / 0.007))
+    return base, tip, share
+
+
+HANDFUL = {k: [i for i, v in enumerate(vi) if v.x * (1 if k == "L" else -1) > 0.2 and -CUFF[k] < in_hand(k, v).x < 0.12
+               and (v - PALM[k]).length < 0.10] for k in "RL"}
+DIGITS = {}
+for k in "RL":
+    inside = [in_hand(k, vi[i]) for i in HANDFUL[k]]
+    thumb = max(inside, key=lambda q: q.z + q.y * 0.5)
+    little = min(inside, key=lambda q: q.y)
+    DIGITS[k] = {"Thumb": digit(k, thumb, thumb + Vector((-0.036, -0.014, -0.032))),
+                 "Little": digit(k, little, Vector((little.x - 0.031, -0.026, little.z)))}
+    print("hand", k, "thumb tip", tuple(round(x, 3) for x in thumb), "little tip", tuple(round(x, 3) for x in little), "longest", round(max(q.x for q in inside), 3))
+KNUCKLE = {k: max(in_hand(k, vi[i]).x for i in HANDFUL[k]) - 0.056 for k in "RL"}
+MIDDLE = {k: KNUCKLE[k] + 0.026 for k in "RL"}
 print("left joints", [tuple(round(x, 3) for x in p) for p in J["L"]])
 for n in ("RightArm", "RightForeArm", "RightHand"):
     print("fit %s: %d verts, worst %.4f" % (n, *fit.pop(n + "#")))
@@ -190,6 +258,10 @@ for k, side in SIDE.items():
     eb(side + "Arm", p[0], p[1], "Spine")
     eb(side + "ForeArm", p[1], p[2], side + "Arm")
     eb(side + "Hand", p[2], p[3], side + "ForeArm")
+    at = [from_hand(k, Vector((x, 0.006, 0.0))) for x in (KNUCKLE[k], MIDDLE[k], MIDDLE[k] + 0.030)]
+    eb(side + "Fingers", at[0], at[1], side + "Hand")
+    eb(side + "FingerTips", at[1], at[2], side + "Fingers")
+    eb(side + "Thumb", from_hand(k, DIGITS[k]["Thumb"][0]), from_hand(k, DIGITS[k]["Thumb"][1]), side + "Hand")
     p = LEG[k]
     eb(side + "UpLeg", p[0], p[1], "Hips")
     eb(side + "Leg", p[1], p[2], side + "UpLeg")
@@ -206,15 +278,10 @@ groups = {b.name: idle.vertex_groups.new(name=b.name) for b in arm_data.bones}
 W = [dict() for _ in vi]
 
 
-def smooth01(k):
-    k = max(0.0, min(1.0, k))
-    return k * k * (3 - 2 * k)
-
-
 def body_weights(v):
     """Head, neck, trunk and legs: each joint blends over a band, the two legs share the crotch, and the holster hangs on the right thigh."""
     if v.z > 0.60:
-        neck = smooth01((v.z - 0.775) / 0.045)
+        neck = smooth01((v.z - 0.775) / 0.045) * (1.0 - smooth01((abs(v.x) - 0.065) / 0.040) if v.z < 0.83 else 1.0)
         head = smooth01((v.z - 0.825) / 0.035)
         return {"Spine": 1 - neck, "Neck": neck * (1 - head), "Head": neck * head}
     spine = smooth01((v.z - 0.50) / 0.08)
@@ -354,6 +421,42 @@ for side in ("Right", "Left"):
             for n, x in body.items():
                 out[n] = out.get(n, 0.0) + (1.0 - a_) * x / btot
         W[vx] = out
+# The hand's share goes on to its digits: the fingers fold at the knuckles and at the middle joint, the thumb at its root.
+for k in "RL":
+    side = SIDE[k]
+    for vx in range(len(vi)):
+        held = W[vx].get(side + "Hand", 0.0)
+        if held <= 0.0:
+            continue
+        q = in_hand(k, vi[vx])
+        th = DIGITS[k]["Thumb"][2](q)
+        lit = DIGITS[k]["Little"][2](q)
+        fold = max(smooth01((q.x - KNUCKLE[k] + 0.010) / 0.020), lit)
+        tip = smooth01((q.x - MIDDLE[k] + 0.007) / 0.014)
+        W[vx][side + "Thumb"] = held * th
+        W[vx][side + "Fingers"] = held * (1 - th) * fold * (1 - tip)
+        W[vx][side + "FingerTips"] = held * (1 - th) * fold * tip
+        W[vx][side + "Hand"] = held * (1 - th) * (1 - fold)
+
+HAND_SLIM = 0.86                                            # the glove's breadth and depth against the supplied mesh
+LITTLE_IN = 31.0                                            # degrees the little finger closes toward the others
+mesh_normals = [Vector(c.vector) for c in idle.data.corner_normals]
+turned = {}
+for k in "RL":
+    a, b, n = FRAME[k]
+    root, _, share = DIGITS[k]["Little"]
+    for vx in HANDFUL[k]:
+        if sum(x for m, x in W[vx].items() if m.startswith(SIDE[k]) and m[len(SIDE[k]):] in ("Hand", "Fingers", "FingerTips", "Thumb")) < 0.05:
+            continue
+        q = in_hand(k, vi[vx])
+        r = Quaternion(Vector((0, 0, 1)), math.radians(LITTLE_IN) * share(q))
+        q = root + r @ (q - root)
+        slim = 1.0 + (HAND_SLIM - 1.0) * smooth01((q.x + CUFF[k]) / 0.025)
+        idle.data.vertices[vx].co = idle.matrix_world.inverted() @ from_hand(k, Vector((q.x, q.y * slim, q.z * slim)))
+        axes = Matrix((a, b, n)).transposed()
+        turned[vx] = axes @ r.to_matrix() @ axes.transposed()
+idle.data.normals_split_custom_set([turned[l.vertex_index] @ m if l.vertex_index in turned else m for l, m in zip(idle.data.loops, mesh_normals)])
+
 for vx, ws in enumerate(W):
     for n, w in ws.items():
         if w > 0.0:
@@ -398,11 +501,36 @@ def two_bone(k, wrist, pole, spine=Matrix.Identity(4)):
     return r_arm, r_fore
 
 
+I4 = Quaternion()
+HAND_BONES = tuple(side + n for side in ("Right", "Left") for n in ("Fingers", "FingerTips", "Thumb"))
 LEG_BONES = ("RightUpLeg", "RightLeg", "RightFoot", "LeftUpLeg", "LeftLeg", "LeftFoot")
 
 
-def pose(**bones):
-    """bones: name -> armature-space matrix. Missing bones stay at rest (riding their parents)."""
+# How far a hand is closed: degrees at the knuckles, degrees at the middle joints, the thumb's share of the way across the palm.
+LOOSE, READY, HOLD, FLAT = (20, 32, 0.45), (30, 34, 0.35), (62, 78, 0.95), (6, 10, 0.25)
+
+
+def close_hand(k, hand, shut):
+    """The finger and thumb matrices of one posed hand."""
+    side = SIDE[k]
+    a, b, n = FRAME[k]
+    hd = hand @ REST[side + "Hand"].inverted()
+    curl = a.cross(n)
+    f = hd @ rot_about(REST[side + "Fingers"].translation, Quaternion(curl, math.radians(shut[0])).to_matrix())
+    t = f @ rot_about(REST[side + "FingerTips"].translation, Quaternion(curl, math.radians(shut[1])).to_matrix())
+    root, tip, _ = DIGITS[k]["Thumb"]
+    points = (from_hand(k, tip) - from_hand(k, root)).normalized()
+    over = (a * 0.80 + n * 0.55 - b * 0.10).normalized()
+    th = hd @ rot_about(REST[side + "Thumb"].translation, I4.slerp(points.rotation_difference(over), shut[2]).to_matrix())
+    return {side + "Fingers": f @ REST[side + "Fingers"], side + "FingerTips": t @ REST[side + "FingerTips"], side + "Thumb": th @ REST[side + "Thumb"]}
+
+
+def between(a, b, w):
+    return tuple(x + (y - x) * w for x, y in zip(a, b))
+
+
+def pose(shut_r=None, shut_l=None, **bones):
+    """bones: name -> armature-space matrix. Missing bones stay at rest (riding their parents); hands without a shape hang LOOSE."""
     full = {}
     sp = bones.get("Spine", REST["Spine"])
     full["Hips"] = bones.get("Hips", REST["Hips"])
@@ -415,6 +543,11 @@ def pose(**bones):
         full[n] = bones.get(n, hips_m @ REST[n])
     for n in ("RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand"):
         full[n] = bones.get(n, spine_m @ REST[n])
+    for k, shut in (("R", shut_r), ("L", shut_l)):
+        if shut is None and SIDE[k] + "Fingers" in bones:
+            full.update({SIDE[k] + n: bones[SIDE[k] + n] for n in ("Fingers", "FingerTips", "Thumb")})
+        else:
+            full.update(close_hand(k, full[SIDE[k] + "Hand"], shut or LOOSE))
     return full
 
 
@@ -422,38 +555,67 @@ def spine_rot(q):
     return rot_about(SPINE[0], q.to_matrix()) @ REST["Spine"]
 
 
-I4 = Quaternion()
-AIM = fit                                                   # the fitted Draw: absolute matrices about each rest head
-aim_q = {n: fit[n].to_quaternion() for n in fit}
-# the aim pose as a chain (keeps the joints connected): rotations from the fit
-AIM_CHAIN = arm_chain("R", aim_q["RightArm"], aim_q["RightForeArm"], aim_q["RightHand"])
+def turned_to(k, a, b):
+    """The hand's own turn that points its fingers along `a` with the thumb's side toward `b`."""
+    a = a.normalized()
+    b = (b - a * b.dot(a)).normalized()
+    rest = Matrix(FRAME[k]).transposed()
+    n = a.cross(b) if k == "L" else b.cross(a)
+    return (Matrix((a, b, n)).transposed() @ rest.transposed()).to_quaternion()
+
+
+def arm_at(k, sd, wrist, pole, hand=None):
+    """An arm with its wrist at a point in the room; `hand` is the hand's own turn in the room (default: along the forearm)."""
+    ra, rf = two_bone(k, wrist, pole, sd)
+    if k == "L":                                          # the forearm bends straight off the upper arm: no twist wrung out of the elbow
+        fore = J[k][2] - J[k][1]
+        rf = (ra @ fore).rotation_difference(rf @ fore) @ ra
+    if hand is not None:                                  # part of the hand's roll is taken by the forearm, as in a real arm
+        u = (rf @ (J[k][2] - J[k][1])).normalized()
+        rel = hand @ rf.inverted()
+        roll = 2.0 * math.atan2(Vector((rel.x, rel.y, rel.z)).dot(u), rel.w)
+        roll = (roll + math.pi) % (2.0 * math.pi) - math.pi
+        rf = Quaternion(u, roll * 0.45) @ rf
+    qi = sd.to_quaternion().inverted()
+    return arm_chain(k, qi @ ra, qi @ rf, qi @ (hand if hand is not None else rf), sd)
+
+
+def palm_at(k, sd, palm, pole, hand=None):
+    """arm_at, aimed so that the middle of the palm (not the wrist) lands on `palm`."""
+    wrist = palm.copy()
+    for _ in range(12):
+        arm = arm_at(k, sd, wrist, pole, hand)
+        wrist += (palm - arm[SIDE[k] + "Hand"] @ REST[SIDE[k] + "Hand"].inverted() @ PALM[k]) * 0.8
+    return arm
+
 
 # the gun in the hand (armature space): the game's measured aim, converted to model units
 gun_aim_g = Matrix.Translation((COWBOY_HAND_DRAW * COWBOY_HEIGHT - OPP_GUN_GRIP) / S)
 holster_g = Matrix.Translation(OPP_HOLSTER / S) @ Matrix.Rotation(OPP_HOLSTER_RX, 4, "X")
 gun_aim = g2b_mat(gun_aim_g)
+# aimed: thumb up, the palm against the right side of the grip, the fingers ready to close round its front
+AIM_ALONG = Vector((0.05, -1.0, -0.10)).normalized()
+grip_at = g2b_vec(COWBOY_HAND_DRAW) * COWBOY_HEIGHT / S
+AIM_CHAIN = palm_at("R", Matrix.Identity(4), grip_at - AIM_ALONG * 0.012 + Vector((-0.016, 0.0, 0.0)), Vector((-0.55, 0.0, -1.0)).normalized(),
+                    turned_to("R", AIM_ALONG, Vector((0.0, 0.0, 1.0))))
+aim_q = {n: (AIM_CHAIN[n] @ REST[n].inverted()).to_quaternion() for n in ("RightArm", "RightForeArm", "RightHand")}
 holster = g2b_mat(holster_g)
 G = AIM_CHAIN["RightHand"].inverted() @ gun_aim            # bone frame (posed bone matrix) -> gun            # the gun in the hand's frame
 hand_grip = holster @ G.inverted() @ REST["RightHand"].inverted()   # delta taking the rest hand onto the grip
 grip_wrist = hand_grip @ J["R"][2]
 print("grip wrist", tuple(round(x, 3) for x in grip_wrist), "rest wrist", tuple(round(x, 3) for x in J["R"][2]))
 
-POLE_OUT_BACK = Vector((-0.6, 0.8, 0.0)).normalized()      # elbows bend out and back
+POLE_OUT_BACK = Vector((-0.10, 1.0, 0.0)).normalized()     # the elbow bends back, close to his side
 
 def grip_pose(offset=Vector((0, 0, 0))):
-    w = grip_wrist + offset
-    ra, rf = two_bone("R", w, POLE_OUT_BACK)
-    ch = arm_chain("R", ra, rf, I4)
-    # the hand turns to the grip's orientation, its head on the forearm's end
-    rh = hand_grip.to_quaternion()
-    wrist = ch["RightForeArm"] @ REST["RightForeArm"].inverted() @ J["R"][2]
-    ch["RightHand"] = Matrix.Translation(wrist) @ rh.to_matrix().to_4x4() @ Matrix.Translation(-J["R"][2]) @ REST["RightHand"]
-    return ch
+    return arm_at("R", Matrix.Identity(4), grip_wrist + offset, POLE_OUT_BACK, hand_grip.to_quaternion())
+
 
 GRIP = grip_pose()
 reach = (GRIP["RightHand"] @ REST["RightHand"].inverted() @ J["R"][2] - grip_wrist).length
 print("grip reach error %.4f model units (%.1f cm)" % (reach, reach * S * 100))
-HOVER = grip_pose(Vector((-0.014, 0.0, 0.060)))             # the hand ~11 cm over the grip, a touch outboard: hovering, not touching
+HOVER_OFF = Vector((-0.014, 0.0, 0.050))
+HOVER = grip_pose(HOVER_OFF)                                # the hand ~9 cm over the grip, a touch outboard: hovering, not touching
 # The supplied mesh stands in an A-pose, arms ~35 degrees out from his sides. A man at rest lets them hang: each upper arm swings in
 # about the front-back axis (Blender Y: negative brings the right hand in, positive the left), the elbow a little bent forward
 # (about X, negative is forward for an arm hanging down).
@@ -466,7 +628,7 @@ def relaxed(k, inward=21.0, bend=9.0):
 
 RELAX = {**relaxed("R"), **relaxed("L")}
 # the free (left) hand during the draw: hanging loose, the elbow a touch more bent - balance, not a second gun
-LEFT_READY = relaxed("L", 17.0, 16.0)
+LEFT_READY = relaxed("L", 23.0, 14.0)
 CLEAR = grip_pose(Vector((0.0, -0.06, 0.12)))               # the gun lifted clear of the leather, coming forward
 
 
@@ -501,7 +663,7 @@ def key(frame, mats):
     frame -= 1                                # clips start at frame 0 = 0 s in the engine (the Draw grip key lands at 0.1 s)
     bpy.context.scene.frame_set(frame)        # the evaluated action must not pull a parent back to another frame's key
     full = pose(**mats)
-    for n in ("Hips", "Spine", "Neck", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand") + LEG_BONES:
+    for n in ("Hips", "Spine", "Neck", "Head", "RightArm", "RightForeArm", "RightHand", "LeftArm", "LeftForeArm", "LeftHand") + HAND_BONES + LEG_BONES:
         pb = rig.pose.bones[n]
         pb.matrix = full[n]
         bpy.context.view_layer.update()
@@ -593,16 +755,6 @@ def arm_rel(k, sd, upper, fore, hand=None):
     return arm_chain(k, upper, f, f @ (hand or I4), sd)
 
 
-def arm_at(k, sd, wrist, pole, hand=None):
-    """An arm with its wrist at a point in the room; `hand` is the hand's own turn in the room (default: along the forearm)."""
-    ra, rf = two_bone(k, wrist, pole, sd)
-    if k == "L":                                          # the forearm bends straight off the upper arm: no twist wrung out of the elbow
-        fore = J[k][2] - J[k][1]
-        rf = (ra @ fore).rotation_difference(rf @ fore) @ ra
-    qi = sd.to_quaternion().inverted()
-    return arm_chain(k, qi @ ra, qi @ rf, qi @ (hand if hand is not None else rf), sd)
-
-
 def mix(a, b, w):
     """Blend two sets of bone matrices."""
     if w <= 0.0:
@@ -610,6 +762,9 @@ def mix(a, b, w):
     if w >= 1.0:
         return b
     return {n: Matrix.Translation(a[n].to_translation().lerp(b[n].to_translation(), w)) @ a[n].to_quaternion().slerp(b[n].to_quaternion(), w).to_matrix().to_4x4() for n in a}
+
+
+HOVERING = pose(READY, LOOSE, **HOVER, **LEFT_READY)
 
 
 STAND = {k: Vector((LEG[k][2].x, LEG[k][2].y, 0.0)) for k in "RL"}
@@ -651,46 +806,58 @@ def strut(ph):
     return pose(**mats)
 
 
-# NeckStretch: from Hover back to Hover. Up on his neck like a tortoise, far over to one ear and shaking with it, a hand hauling the jaw round to
-# the other side until it cracks, a chin-first roll, and a shiver to put it all back.
+# NeckStretch: from Hover back to Hover. He lets his head sink to one shoulder, takes his chin in his free hand, rolls it down across his chest to
+# the other side, leans on it until it cracks, then lets go, rolls his shoulders and looks up at Lil Blunt again.
 NECK_S = 3.6
 CRACK_S = 1.95                                              # gold_town.gd OPP_CRACK_S
 
 
+def curve(t, *keys):
+    """A smooth line through (time, value) keys, still at both ends."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    for i in range(len(keys) - 1):
+        (t0, v0), (t1, v1) = keys[i], keys[i + 1]
+        if t <= t1:
+            def slope(j):
+                if j <= 0 or j >= len(keys) - 1 or (keys[j][1] - keys[j - 1][1]) * (keys[j + 1][1] - keys[j][1]) <= 0:
+                    return 0.0
+                return (keys[j + 1][1] - keys[j - 1][1]) / (keys[j + 1][0] - keys[j - 1][0])
+            h, u = t1 - t0, (t - t0) / (t1 - t0)
+            return ((1 + 2 * u) * (1 - u) ** 2 * v0 + u * (1 - u) ** 2 * h * slope(i) + u * u * (3 - 2 * u) * v1 + u * u * (u - 1) * h * slope(i + 1))
+    return keys[-1][1]
+
+
+CHIN = Vector((0.050, -0.066, 0.797))                       # where the middle of his palm rests, on the left of the jaw
+CHIN_HAND = (Vector((-0.84, -0.50, 0.02)), Vector((0.30, -0.25, 1.0)))   # his fingers wrap round the chin, his thumb lies up the cheek
+
+
 def neck_stretch(t):
-    tall = bump(t, 0.05, 0.40, 1.95, 2.10)
-    ear = bump(t, 0.40, 0.80, 1.15, 1.45)
-    haul = bump(t, 1.20, 1.60, 2.15, 2.45)
-    crack = ease(t, 1.90, 1.95) * (1.0 - ease(t, 2.10, 2.40))
-    turtle = bump(t, 2.35, 2.65, 2.90, 3.20)
-    shiver = bump(t, 3.02, 3.10, 3.25, 3.50) * math.sin(t * 2 * math.pi * 9)
-    strain = (ear + haul * (1 - crack)) * math.sin(t * 2 * math.pi * 7) * 1.6
-    neck = turn(x=-8 * tall + 30 * turtle, y=20 * ear - 18 * haul - 4 * crack + strain * 0.5, z=-8 * ear + 20 * haul + 10 * crack + 6 * shiver)
-    head = turn(x=-8 * tall - 34 * turtle, y=22 * ear - 20 * haul - 5 * crack + strain + 5 * shiver,
-                z=-10 * ear + 24 * haul + 14 * crack + 26 * turtle * math.sin((t - 2.35) / 0.85 * 2 * math.pi) + 8 * shiver)
-    mats, hd, sd = body(Vector((0.012 * ear - 0.012 * haul, 0.0, -0.004 - 0.010 * turtle)), I4,
-                        turn(x=-5 * tall + 9 * turtle, y=-9 * ear + 9 * haul, z=4 * shiver), neck, head,
-                        Vector((0, -0.030 * turtle, 0.026 * tall + 0.008 * crack)))
+    tip = curve(t, (0.10, 0), (0.85, 30), (1.10, 32), (1.45, 4), (1.80, -25), (1.90, -26), (1.97, -34), (2.20, -33), (2.75, -6), (3.10, 0))
+    chin = curve(t, (0.10, 0), (0.85, -5), (1.10, -3), (1.45, 17), (1.80, 3), (1.90, 2), (1.97, -4), (2.20, -5), (2.60, -9), (3.00, 3), (3.30, 0))
+    look = curve(t, (0.10, 0), (0.85, -6), (1.10, -7), (1.45, -2), (1.80, -13), (1.90, -14), (1.97, -24), (2.20, -22), (2.80, 0))
+    roll = curve(t, (2.45, 0), (2.75, 1), (3.00, -0.35), (3.25, 0))
+    mats, hd, sd = body(Vector((-0.00016 * tip, 0.0, -0.002)), I4,
+                        turn(x=0.16 * chin - 3.0 * roll, y=0.14 * tip, z=0.10 * look), turn(x=0.45 * chin, y=0.46 * tip, z=0.40 * look),
+                        turn(x=0.45 * chin, y=0.46 * tip, z=0.50 * look), Vector((0, 0, 0.004 * roll)))
     for k in "RL":
         mats.update(leg_to(k, hd, STAND[k], 0.0, 0.0, 0.1))
     # the gun hand never leaves its place over the holster
     grip_w = HOVER["RightHand"] @ REST["RightHand"].inverted() @ J["R"][2]
     mats.update(arm_at("R", sd, grip_w, POLE_OUT_BACK, hand_grip.to_quaternion()))
-    # the free hand comes up under the jaw and hauls it round
-    ready_w = LEFT_READY["LeftHand"] @ REST["LeftHand"].inverted() @ J["L"][2]
-    jaw = mats["Head"] @ REST["Head"].inverted() @ Vector((0.040, -0.062, 0.838))
-    at_jaw = jaw + Vector((0.62, -0.30, -0.72)).normalized() * 0.082
-    reach_k = bump(t, 1.00, 1.45, 2.15, 2.75)
-    w = ready_w.lerp(at_jaw, reach_k) + Vector((0.06, -0.16, -0.02)) * math.sin(math.pi * reach_k)
-    up = arm_at("L", sd, w, Vector((0.9, 0.2, -0.5)).normalized())
-    along = (up["LeftForeArm"] @ REST["LeftForeArm"].inverted()).to_quaternion()
-    onto = (along @ (J["L"][3] - J["L"][2])).rotation_difference(jaw - w) @ along      # the palm turns onto the jaw as it gets there
-    up = arm_at("L", sd, w, Vector((0.9, 0.2, -0.5)).normalized(), along.slerp(onto, ease(reach_k, 0.6, 1.0)))
+    # the free hand comes up in front of him, takes the chin and rides on the head until it lets go
+    head = mats["Head"] @ REST["Head"].inverted()
+    reach = curve(t, (0.55, 0), (1.18, 1), (2.22, 1), (2.95, 0))
     low = {n: sd @ LEFT_READY[n] for n in ("LeftArm", "LeftForeArm", "LeftHand")}
-    mats.update(joined("L", mix(low, up, ease(reach_k, 0.0, 0.35)), sd))
-    full = pose(**mats)
-    hover = pose(**HOVER, **LEFT_READY)
-    return mix(hover, full, ease(t, 0.0, 0.12) * (1.0 - ease(t, NECK_S - 0.25, NECK_S)))
+    from_q = (low["LeftHand"] @ REST["LeftHand"].inverted()).to_quaternion()
+    on_q = head.to_quaternion() @ turned_to("L", *CHIN_HAND)
+    from_p = low["LeftHand"] @ REST["LeftHand"].inverted() @ PALM["L"]
+    palm = from_p.lerp(head @ CHIN, reach) + Vector((0.05, -0.11, -0.02)) * math.sin(math.pi * reach)
+    up = palm_at("L", sd, palm, Vector((1.0, 0.10, -0.75)).normalized(), from_q.slerp(on_q, ease(reach, 0.15, 0.95)))
+    mats.update(joined("L", mix(low, up, ease(reach, 0.0, 0.25)), sd))
+    grab = bump(t, 1.00, 1.22, 2.18, 2.40)
+    full = pose(READY, between(between(LOOSE, FLAT, math.sin(math.pi * reach)), (34, 30, 0.10), grab), **mats)
+    return mix(HOVERING, full, ease(t, 0.0, 0.12) * (1.0 - ease(t, NECK_S - 0.20, NECK_S)))
 
 
 # Gloat: from the aim. The gun comes down, he folds over slapping his thigh, throws himself back roaring, digs the Bitcoin out of his waistcoat
@@ -698,6 +865,7 @@ def neck_stretch(t):
 GLOAT_S = 6.4
 COIN_S = 2.95                                               # gold_town.gd OPP_COIN_S: his hand is at the waistcoat pocket
 JIG_S, HOP_T = 3.45, 0.44
+COIN_GRIP = (38, 30, 0.80)                                  # the Bitcoin between his fingers and thumb
 
 
 def gloat(t):
@@ -729,8 +897,8 @@ def gloat(t):
     thigh = Vector((0.075, -0.075, 0.445)) + Vector((0.03, -0.09, 0.10)) * (1.0 - slap)
     belly = sd @ Vector((0.105, -0.120, 0.625 + 0.006 * ha))
     pocket = sd @ Vector((0.100, -0.120, 0.640))
-    knee = arm_at("L", sd, hd @ thigh, Vector((0.9, 0.5, 0.1)).normalized())
-    hold = arm_at("L", sd, belly.lerp(pocket, ease(t, 2.60, 2.90)), Vector((1.0, 0.8, 0.0)).normalized(), sd.to_quaternion() @ turn(z=-55) @ turn(x=-85))
+    knee = palm_at("L", sd, hd @ thigh, Vector((0.9, 0.5, 0.1)).normalized())
+    hold = palm_at("L", sd, belly.lerp(pocket, ease(t, 2.60, 2.90)), Vector((1.0, 0.8, 0.0)).normalized(), sd.to_quaternion() @ turn(z=-55) @ turn(x=-85))
     coin = arm_rel("L", sd, turn(x=-24, y=-(94 + 10 * hop)), turn(x=-6, y=-(40 + 10 * hop)))
     r = mix({n: aim[n] for n in hang}, hang, ease(t, 0.0, 0.42))
     r = mix(r, high, ease(t, JIG_S - 0.30, JIG_S + 0.10))
@@ -740,7 +908,8 @@ def gloat(t):
     l = mix(l, coin, ease(t, COIN_S, COIN_S + 0.45))
     mats.update(joined("R", r, sd))
     mats.update(joined("L", l, sd))
-    return mix(pose(**AIM_CHAIN, **LEFT_READY), pose(**mats), ease(t, 0.0, 0.14))
+    shut = between(between(LOOSE, FLAT, ease(t, 0.30, 0.60)), COIN_GRIP, ease(t, 2.55, 2.90))
+    return mix(pose(HOLD, LOOSE, **AIM_CHAIN, **LEFT_READY), pose(HOLD, shut, **mats), ease(t, 0.0, 0.14))
 
 
 def joined(k, mats, sd):
@@ -767,14 +936,13 @@ acted("Strut", lambda t: strut(t / STRUT_T), STRUT_T)
 acted("NeckStretch", neck_stretch, NECK_S)
 acted("Gloat", gloat, GLOAT_S)
 print("leg over-reach %.1f cm" % (REACH[0] * S * 100))
-clip("Hover", [(1, {**HOVER, **LEFT_READY}),
-               (16, {**grip_pose(Vector((-0.014, 0.0, 0.050))), **LEFT_READY}),
-               (31, {**HOVER, **LEFT_READY})])
-clip("Draw", [(1, {**HOVER, **LEFT_READY}), (4, {**GRIP, **LEFT_READY}), (7, {**CLEAR, **LEFT_READY}),
-              (10, {**AIM_CHAIN, **LEFT_READY}), (14, {**AIM_CHAIN, **LEFT_READY})])
-clip("Recoil", [(1, {**AIM_CHAIN, **LEFT_READY}), (3, {**recoil_pose(17), **LEFT_READY}), (7, {**recoil_pose(7), **LEFT_READY}),
-                (12, {**AIM_CHAIN, **LEFT_READY})])
-clip("Fall", [(1, {**AIM_CHAIN, **LEFT_READY}), (6, fall_pose(0.8)), (12, fall_pose(1.0)), (18, fall_pose(0.9))])
+hover_low = grip_pose(HOVER_OFF + Vector((0.0, 0.0, -0.006)))
+clip("Hover", [(1, HOVERING), (10, pose((24, 28, 0.30), LOOSE, **HOVER, **LEFT_READY)), (19, pose((36, 40, 0.42), LOOSE, **hover_low, **LEFT_READY)),
+               (31, HOVERING)])
+AIMED = pose(HOLD, LOOSE, **AIM_CHAIN, **LEFT_READY)
+clip("Draw", [(1, HOVERING), (4, pose(HOLD, LOOSE, **GRIP, **LEFT_READY)), (7, pose(HOLD, LOOSE, **CLEAR, **LEFT_READY)), (10, AIMED), (14, AIMED)])
+clip("Recoil", [(1, AIMED), (3, pose(HOLD, LOOSE, **recoil_pose(17), **LEFT_READY)), (7, pose(HOLD, LOOSE, **recoil_pose(7), **LEFT_READY)), (12, AIMED)])
+clip("Fall", [(1, AIMED), (6, pose(FLAT, FLAT, **fall_pose(0.8))), (12, pose(FLAT, FLAT, **fall_pose(1.0))), (18, pose(LOOSE, LOOSE, **fall_pose(0.9)))])
 bpy.ops.object.mode_set(mode="OBJECT")
 
 mod.show_viewport = True
@@ -784,8 +952,8 @@ rig.animation_data.action = bpy.data.actions["Draw"]
 bpy.context.scene.frame_set(9)
 ev = idle.evaluated_get(bpy.context.evaluated_depsgraph_get())
 me = ev.to_mesh()
-errs = sorted(((ev.matrix_world @ me.vertices[i].co) - vd[i]).length for i in moved)
-print("draw fidelity: median %.1f mm, p95 %.1f mm, worst %.1f mm (game scale)" % (
+errs = sorted(((ev.matrix_world @ me.vertices[i].co) - vd[i]).length for i in moved if i not in turned)
+print("aimed sleeve against the supplied Draw mesh: median %.1f mm, p95 %.1f mm, worst %.1f mm (game scale)" % (
     errs[len(errs) // 2] * S * 1000, errs[int(len(errs) * 0.95)] * S * 1000, errs[-1] * S * 1000))
 ev.to_mesh_clear()
 # skin stretch per clip key (game cm): how much any edge grows over its rest length - torn or webbed skin reads tens of cm

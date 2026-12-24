@@ -49,3 +49,8 @@ baked with two arm poses: `Idle` (arms down) and `Draw` (gun arm out, the revolv
 - **He wins:** `_tick_gloat`: Lil Blunt goes down in the dust, the eye draws in, he laughs and jigs with the Bitcoin in his left hand for `GLOAT_S`, then the fade and the Sheriff's line. Later losses start at `GLOAT_AGAIN_FROM`. No Bitcoin leaves the purse.
 - **Trap:** his left arm is not a mirror of his right (the hand sits about 9 cm further back). The script measures its joints.
 Gate `tests/ep2_stranger_comedy_test.tscn`; film `tools/ep2_shots/stranger_comedy_shot.tscn`.
+
+## His hands and the neck stretch (2026-12-24)
+- Each hand has `Fingers`, `FingerTips` and `Thumb` bones. A pose closes them with `pose(shut_r, shut_l, ...)`: LOOSE, READY, HOLD, FLAT, COIN_GRIP.
+- The `Hand` bone starts at the glove's cuff. `palm_at` aims the middle of the palm; `arm_at` aims the wrist. Measure "the hand" over all four bones.
+- `NeckStretch` follows `curve` keys (tip, chin, look); the hand rides on the head from 1.2 s to 2.2 s. Keep the crack at `CRACK_S`.
