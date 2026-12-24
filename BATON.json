@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798133360.4268336,
   "lease_until": 1798137860.4268336,
-  "train": "claude/train-20261224-1731-6b12cb0c",
+  "train": "claude/train-20261224-1808-c3ffba19",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -21,18 +21,17 @@
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51532645659"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/fix-mine-lift-view-214f",
+      "claude/live-playtest"
+    ],
     "train": {
-      "branch": "claude/train-20261224-1731-6b12cb0c",
-      "sha": "6b12cb0c7e1caae9b5388dc1640d0136865f4882",
+      "branch": "claude/train-20261224-1808-c3ffba19",
+      "sha": "c3ffba19974cbf3af27dd46fb630fc22efcbf9ea",
       "aboard": [
         [
           "claude/fix-mine-lift-view-214f",
           "2be87a353ed41bcb4d01572de0412f473b9e806e"
-        ],
-        [
-          "claude/live-playtest",
-          "20fcdb6b31366b86e2ae7044ce12f4d6c6fde4ed"
         ]
       ]
     },
