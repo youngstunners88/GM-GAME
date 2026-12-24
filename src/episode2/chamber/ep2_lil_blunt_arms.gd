@@ -3,13 +3,10 @@ extends RefCounted
 
 const SKIN_ALBEDO := "res://src/episode2/assets/lil_blunt_forearm_skin_albedo.png"
 const SKIN_NORMAL := "res://src/episode2/assets/lil_blunt_forearm_skin_normal.png"
-## The skin tile is wrapped this many times round the arm (the baked tile is 144 x 384 texels: 2 x 2 mirrored copies of one 72 x 192 island).
-const TILES_AROUND := 3.0
 ## The grown arm starts this far back inside the glove's own forearm (the cut ring of the Tripo mesh is not round: the overlap hides the seam).
 const OVERLAP := 0.05
 ## No tighter than the arm is thick: a tighter turn folds the inside of the elbow through itself.
 const ELBOW_TURN_R := 0.12
-const SEGS := 20
 
 ## The surface that is his glove on a weapon whose scan includes the hands (tools/ep2_forge/olive_gloves.py). It wears his leather as baked:
 ## the passes that gild or polish the gun leave it alone.
@@ -56,60 +53,6 @@ static func skin_material() -> StandardMaterial3D:
 	_skin.uv1_scale = Vector3.ONE
 	_skin.uv1_offset = Vector3.ZERO
 	return _skin
-
-
-static var _arms: Dictionary = {}
-
-## One tube of constant radius `r` (no flare, no folds): `fore` along `axis` to the elbow, round the elbow, `upper` along the upper arm.
-## UVs run continuously round and along it (u: TILES_AROUND tiles per turn; v at the tile's own aspect), so the leaf pattern is one skin.
-## The same arm is one shared mesh, however many rooms and weapons wear it.
-static func arm_mesh(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
-	var key: Array = [cut, axis, r, fore, upper, bend]
-	if not _arms.has(key):
-		_arms[key] = _grow_arm(cut, axis, r, fore, upper, bend)
-	return _arms[key]
-
-
-static func _grow_arm(cut: Vector3, axis: Vector3, r: float, fore: float, upper: float, bend: Dictionary) -> ArrayMesh:
-	var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
-	var total: float = fore + (float(e["arc"]) if not e.is_empty() else 0.0) + upper
-	var stations: Array = []
-	var d: float = 0.0
-	while d < total:
-		stations.append(d)
-		var in_arc: bool = not e.is_empty() and d >= fore - 0.02 and d <= fore + float(e["arc"]) + 0.02
-		d += 0.012 if in_arc else 0.05
-	stations.append(total)
-	var side: Vector3 = axis.cross(Vector3.UP if absf(axis.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT).normalized()
-	var up: Vector3 = side.cross(axis).normalized()
-	var around: float = TAU * r
-	var tile_h: float = around / TILES_AROUND * (384.0 / 144.0)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in stations.size():
-		var dk: float = stations[k]
-		var centre: Vector3 = cut + axis * dk
-		var turn := Basis.IDENTITY
-		if not e.is_empty():
-			var fr: Array = Ep2BowView._ring_at(e, dk)
-			centre = fr[0]
-			turn = fr[1]
-		for i in SEGS + 1:
-			var a: float = TAU * float(i) / float(SEGS)
-			var radial: Vector3 = turn * (side * cos(a) + up * sin(a))
-			st.set_normal(radial)
-			st.set_uv(Vector2(float(i) / float(SEGS) * TILES_AROUND, dk / tile_h))
-			st.add_vertex(centre + radial * r)
-	var row: int = SEGS + 1
-	for k in stations.size() - 1:
-		for i in SEGS:
-			var a0: int = k * row + i
-			var b0: int = (k + 1) * row + i
-			for idx in [a0, b0 + 1, b0, a0, a0 + 1, b0 + 1]:               # clockwise seen from outside (Godot's front)
-				st.add_index(idx)
-	st.generate_tangents()
-	st.set_material(skin_material())
-	return st.commit()
 
 
 ## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
@@ -395,6 +338,119 @@ static func grow_forearm(hand: Node3D, left: bool, front: Vector3, length: float
 	hand.add_child(arm)
 	place_arm(arm, left, front, along)
 	return arm
+
+
+## The surface that is a weapon scan's own stub of forearm (tools/ep2_forge/part_scan_arm.py): never shown in first person.
+const SCAN_ARM_SURFACE := "LilBluntScanArm"
+## The arms of the weapons whose scan includes the hands, in the model's metres. `cuff` and `mouth`: the middle of the glove's cuff and of the
+## bracer's mouth, each with the wrist's radius there (circles fitted to the scan). `along`: where the arm heads past the mouth. `size`: his arm
+## against its own (glove) metres.
+const SCAN_ARMS := {
+	Ep2ArmoryState.WIN: [{"cuff": Vector3(0.109, 0.137, -0.021), "cuff_r": 0.058, "mouth": Vector3(0.225, 0.034, -0.063), "mouth_r": 0.078,
+		"along": Vector3(0.693, -0.686, -0.223), "size": 0.72}],
+	Ep2ArmoryState.SHOT: [{"cuff": Vector3(-0.006, -0.120, 0.113), "cuff_r": 0.052, "mouth": Vector3(0.038, -0.246, 0.088), "mouth_r": 0.068,
+		"along": Vector3(0.60, -0.77, -0.20), "size": 0.66}],
+	Ep2ArmoryState.MP18: [{"cuff": Vector3(0.007, -0.089, 0.023), "cuff_r": 0.042, "mouth": Vector3(0.041, -0.185, -0.018), "mouth_r": 0.057,
+		"along": Vector3(0.56, -0.74, -0.37), "size": 0.57}],
+	Ep2ArmoryState.TOMMY: [{"cuff": Vector3(0.011, -0.110, 0.082), "cuff_r": 0.041, "mouth": Vector3(0.091, -0.193, 0.064), "mouth_r": 0.058,
+		"along": Vector3(0.714, -0.681, -0.162), "size": 0.58},
+		{"cuff": Vector3(-0.078, -0.094, -0.217), "cuff_r": 0.033, "mouth": Vector3(-0.080, -0.107, -0.282), "mouth_r": 0.040,
+		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.46}],
+}
+const SCAN_ARM_LEN := 2.0
+## Past the bracer the wrist eases into his own shape over this much of the arm (glove metres).
+const WRIST_EASE := 0.16
+const GLOVE_VALUES := ["albedo_color", "albedo_texture", "metallic", "metallic_specular", "metallic_texture", "roughness", "roughness_texture", "normal_scale", "normal_texture"]
+static var _bare_scans: Dictionary = {}
+
+
+## Take the scan's own forearm off a weapon model and grow his out of its bracer, under `holder`. `at` is the model's place in the holder and `eye`
+## his eye in the model's frame: the veined side turns to it.
+static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transform3D, eye: Vector3) -> void:
+	_drop_scan_arm(model)
+	_one_shader(model)
+	for spec: Dictionary in SCAN_ARMS[id]:
+		var size: float = spec["size"]
+		var out: Vector3 = (spec["along"] as Vector3).normalized()
+		var mouth_at: Vector3 = spec["mouth"]
+		var to_eye: Vector3 = eye - mouth_at
+		var face: Vector3 = (to_eye - out * to_eye.dot(out)).normalized()
+		var inside: float = (mouth_at - (spec["cuff"] as Vector3)).dot(out) / size
+		var place := Transform3D(Basis(out.cross(face), out, face).scaled(Vector3.ONE * size), mouth_at - out * inside * size)
+		var arm := MeshInstance3D.new()
+		arm.name = "ForearmSkin"
+		arm.mesh = _scan_arm_mesh(spec, inside, place.affine_inverse() * (spec["cuff"] as Vector3))
+		arm.set_meta("his_own", true)
+		arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ELBOW_K * ARM_LEN, "r": WRIST_R, "r_max": BELLY_R,
+			"len": SCAN_ARM_LEN, "inside": inside})
+		arm.transform = at * place
+		holder.add_child(arm, true)
+
+
+## His arm with its wrist drawn in to run from the middle of a scanned glove's cuff (`cuff`, arm frame) through the bracer's mouth, `inside` up the arm.
+static func _scan_arm_mesh(spec: Dictionary, inside: float, cuff: Vector3) -> ArrayMesh:
+	var key: Array = [spec, inside, cuff]
+	if _limbs.has(key):
+		return _limbs[key]
+	var a: Array = _forearm_mesh(SCAN_ARM_LEN).surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var size: float = spec["size"]
+	var fore: float = ELBOW_K * ARM_LEN
+	for i in v.size():
+		var d: float = v[i].y
+		if d > inside + WRIST_EASE:
+			continue
+		var own: Vector2 = _limb_at(d, fore)
+		var round_it := Vector3(v[i].x + own.y, 0.0, v[i].z)
+		var in_glove: float = clampf(1.0 - d / inside, 0.0, 1.0)
+		var free: float = smoothstep(inside, inside + WRIST_EASE, d)
+		var r: float = lerpf(lerpf(spec["mouth_r"], spec["cuff_r"], in_glove) / size, own.x, free)
+		var middle := Vector3(cuff.x * in_glove - own.y * free, d, cuff.z * in_glove)
+		v[i] = middle + round_it * (r / own.x)
+	a[Mesh.ARRAY_VERTEX] = v
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.surface_set_material(0, forearm_material())
+	_limbs[key] = mesh
+	return mesh
+
+
+## The Compatibility renderer gives its lights only to the first of two surfaces of one mesh drawn in a row when their shaders differ, which can
+## leave the steel black. So the glove wears a copy of the gun's material (one shader) that carries all of the glove's own values.
+static func _one_shader(model: Node3D) -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		var gun := mi.get_active_material(0) as StandardMaterial3D
+		for s in mi.mesh.get_surface_count():
+			var own := mi.get_active_material(s) as StandardMaterial3D
+			if not is_glove(own):
+				continue
+			var m := gun.duplicate() as StandardMaterial3D
+			m.resource_name = own.resource_name
+			for value in GLOVE_VALUES:
+				m.set(value, own.get(value))
+			m.emission = Color.BLACK
+			m.emission_texture = null
+			mi.set_surface_override_material(s, m)
+
+
+## The weapon's mesh without the scan's forearm: one shared mesh however often it is drawn.
+static func _drop_scan_arm(model: Node3D) -> void:
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.mesh == null:
+			continue
+		if not _bare_scans.has(mi.mesh):
+			var bare := ArrayMesh.new()
+			for s in mi.mesh.get_surface_count():
+				var m: Material = mi.mesh.surface_get_material(s)
+				if m != null and m.resource_name == SCAN_ARM_SURFACE:
+					continue
+				bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
+				bare.surface_set_material(bare.get_surface_count() - 1, m)
+			_bare_scans[mi.mesh] = bare
+			_bare_scans[bare] = bare
+		mi.mesh = _bare_scans[mi.mesh]
 
 
 ## Set a grown arm in the bracer's mouth, heading `along`, its veined side toward `front` (all glove frame).

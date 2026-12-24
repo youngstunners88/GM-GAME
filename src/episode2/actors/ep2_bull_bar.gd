@@ -124,6 +124,11 @@ func reset() -> void:
 	_hands = 0.0
 
 
+## The rifle lies on the bar and his hands have left it.
+func right_hand_free() -> bool:
+	return rifle_state == BarRifle.ON_BAR and _hands <= 0.0
+
+
 func holds_glass() -> bool:
 	return glass_state >= Glass.RAISING and glass_state <= Glass.DOWN
 
@@ -207,12 +212,12 @@ func _process_modification() -> void:
 	var reach: float = grip_k * low_k
 	if reach > 0.0:
 		var wrist_at: Vector3 = _grip(_spot, h, left, front, 0.0).origin
-		_turn(sk, xf, spine, Basis(Vector3.UP, -REACH_TWIST * reach))
+		turn_bone(sk, xf, spine, Basis(Vector3.UP, -REACH_TWIST * reach))
 		var clavicle: int = sk.find_bone("LeftShoulder")
 		var joint: Vector3 = xf * sk.get_bone_global_pose(clavicle).origin
 		var arm: Vector3 = (xf * sk.get_bone_global_pose(l[0]).origin - joint).normalized()
 		var to_wrist: Vector3 = joint.direction_to(wrist_at)
-		_turn(sk, xf, clavicle, Basis(arm.cross(to_wrist).normalized(), minf(arm.angle_to(to_wrist), REACH_SHOULDER) * reach))
+		turn_bone(sk, xf, clavicle, Basis(arm.cross(to_wrist).normalized(), minf(arm.angle_to(to_wrist), REACH_SHOULDER) * reach))
 	# --- he bends over the bar as far as his arms need
 	var need: float = 0.0
 	if _hands > 0.0:
@@ -221,7 +226,7 @@ func _process_modification() -> void:
 		need = maxf(need, _need(sk, xf, l, _grip(_spot, h, left, front, 0.0).origin, left) * reach)
 	lean = need
 	if need > 0.0:
-		_turn(sk, xf, spine, Basis(left, need))
+		turn_bone(sk, xf, spine, Basis(left, need))
 	# --- his head: to Lil Blunt while they talk, straight and back a little while he drinks
 	var drinking: float = _drink_k()
 	var want: float = 0.0
@@ -233,7 +238,7 @@ func _process_modification() -> void:
 	var head: int = sk.find_bone("Head")
 	var turn := Basis(Vector3.UP, (_yaw + REACH_TWIST * reach) * 0.5) * Basis(left, -HEAD_BACK * drinking * 0.5 - need * 0.35)
 	for b in [neck, head]:
-		if b >= 0: _turn(sk, xf, b, turn)
+		if b >= 0: turn_bone(sk, xf, b, turn)
 	var hw: Transform3D = xf * sk.get_bone_global_pose(head)
 	var face: Basis = _face(sk, xf, head, left)
 	mouth = hw.origin + face * (MOUTH * h)
@@ -349,7 +354,7 @@ func _need(sk: Skeleton3D, xf: Transform3D, b: Array, to: Vector3, left: Vector3
 
 
 ## Turn bone `b` by `by` (a world rotation) about its own joint.
-func _turn(sk: Skeleton3D, xf: Transform3D, b: int, by: Basis) -> void:
+static func turn_bone(sk: Skeleton3D, xf: Transform3D, b: int, by: Basis) -> void:
 	var world: Basis = xf.basis.orthonormalized()
 	var p: int = sk.get_bone_parent(b)
 	var pb: Basis = sk.get_bone_global_pose(p).basis.orthonormalized() if p >= 0 else Basis.IDENTITY

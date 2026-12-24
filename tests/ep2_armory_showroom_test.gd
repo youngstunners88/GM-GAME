@@ -118,7 +118,9 @@ func _look_at_bay(c: GoldTownChamber, xf: Transform3D, row: Dictionary, seen: Di
 	if box.size.z > maxf(box.size.x, box.size.y) * 0.6: out.append("not broadside: %s" % box.size)
 	if absf(box.get_center().x) + box.size.x * 0.5 > 0.72: out.append("overhangs its bay")
 	if d.normalized().dot(bay.global_basis.z.normalized()) > -0.8: out.append("seen from the side")
-	if not (str(row.name) + "|" in words and "%d BTC" % int(row.price) in words): out.append("plate says " + words)
+	var owned_id: String = Ep2ArmoryState.BUFF if row.id == Ep2ArmoryState.SHARPS_ITEM else str(row.id)
+	var says: String = Ep2ArmoryUpstairs.YOURS if c.armory.owns(owned_id) and not c.armory.is_held(owned_id) else "%d BTC" % int(row.price)
+	if not (str(row.name) + "|" in words and says in words): out.append("plate says " + words)
 	seen[row.id] = "ok" if out.is_empty() else ", ".join(out)
 
 

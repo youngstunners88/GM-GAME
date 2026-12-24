@@ -131,7 +131,7 @@ func _mode_sharps() -> void:
 			await _cap("line%d" % (seen - 1), func(p: Vector3) -> Vector3: return Ep2GoldTown.local_to_world("Bldg_Armory", p), Vector3(0.9, 1.75, -3.0), Vector3(2.3, 1.15, -5.3), 55.0)
 
 
-## Mike Dean behind his counter: a run of his lines from sitting down to sitting down again. eye=player|side; visit=1|2.
+## Mike Dean behind his counter: a run of his lines from sitting down to sitting down again. eye=player|side|sit; visit=1|2.
 func _mode_office() -> void:
 	c.skip_armory_intro()
 	c._player_pos = _office(GoldTownChamber.OFFICE_SPOT)
@@ -152,6 +152,9 @@ func _mode_office() -> void:
 func _office_cap(n: String) -> void:
 	if _args.eye == "side":
 		await _cap(n, _office, Vector3(-1.75, 1.75, -6.6), Vector3(0.65, 1.15, -5.85), 50.0)
+	elif _args.eye == "sit":
+		await _cap(n + "_front", _office, Vector3(1.15, 1.75, -4.25), Vector3(0.6, 1.1, -5.95), 44.0)
+		await _cap(n + "_side", _office, Vector3(-0.95, 1.45, -6.0), Vector3(0.6, 1.05, -5.95), 48.0)
 	else:
 		await _cap(n)
 

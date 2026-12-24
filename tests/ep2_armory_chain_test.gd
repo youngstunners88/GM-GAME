@@ -129,10 +129,13 @@ func _test_tabs() -> void:
 		var inside: bool = true
 		var clear: bool = true
 		var panel := Rect2(Vector2.ZERO, shop.size)
+		if not shop.case_shown():
+			_check("%dx%d: a phone has the cards alone, no tabs and no case" % [screen.x, screen.y], not shop._tab_btns.any(func(b: Button) -> bool: return b.visible) and shop.tabs_height() == 0.0)
+			continue
 		for t in tabs.size():
 			var r: Rect2 = shop.tab_rect(t)
 			inside = inside and panel.encloses(r)
-			clear = clear and not r.intersects(shop.showcase_rect()) and not r.intersects(shop.row_rect(shop._scroll))
+			clear = clear and not r.intersects(shop.showcase_rect()) and not range(Ep2ArmoryState.SHOP.size()).any(func(i: int) -> bool: return r.intersects(shop.row_rect(i)))
 			for u in range(t + 1, tabs.size()):
 				clear = clear and not r.intersects(shop.tab_rect(u))
 			var widest: float = Ep2ArmoryShop.FONT.get_string_size(str(tabs[t]["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9 if r.size.x < 80.0 else 12).x

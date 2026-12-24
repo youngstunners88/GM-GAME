@@ -45,8 +45,16 @@ func _ready() -> void:
 		check("%s: drives round every building, the Reserve, the Stockpile and the hill" % leg, hits.is_empty(), "hits: %s" % ", ".join(hits))
 		check("%s: crosses the river and the railway on the bridge, wheels at the deck's height" % leg,
 			on_bridge > 150 and off_deck < 0.05, "%d samples on the bridge, worst %.3f m off the deck" % [on_bridge, off_deck])
-	check("the deck clears the train over the rails (underside >= 4.5 m above the rail top)",
-		Ep2TownBridge.deck_y(Ep2GoldTown.TRACK_Z) - 0.84 - Ep2TownLife.RAIL_TOP >= 4.5, "%.2f m" % (Ep2TownBridge.deck_y(Ep2GoldTown.TRACK_Z) - 0.84 - Ep2TownLife.RAIL_TOP))
+	var room: float = Ep2TownBridge.deck_y(Ep2GoldTown.TRACK_Z) - Ep2TownBridge.GIRDER_DROP - Ep2TownLife.RAIL_TOP - 0.08
+	for day in Ep2GoldTrain.DAYS:
+		var train: Ep2GoldTrain = Ep2GoldTrain.make(day)
+		add_child(train)
+		var top: float = 0.0
+		for m in train.find_children("*", "MeshInstance3D", true, false):
+			var box: AABB = (m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()
+			top = maxf(top, box.end.y)
+		check("the DAY %d train clears the girders" % day, top > 4.0 and top + 0.1 <= room, "%.2f m tall, %.2f m of room" % [top, room])
+		train.free()
 	check("the crossing spans the river and the track", Ep2TownBridge.Z_NORTH < Ep2GoldTown.RIVER_Z - Ep2GoldTown.RIVER_W * 0.5 - 4.0
 		and Ep2TownBridge.Z_SOUTH > Ep2GoldTown.TRACK_Z + 10.0)
 	# the real quad (Ep2TownQuad) driven along the ride back in: its wheels ride the deck over the river and the rails, not the ground
