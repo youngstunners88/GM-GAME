@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Logan's Lake: the gloves on the gun are town's olive, not pale yellow** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/lake-gun-gloves/before_after.jpg`
+  - The fill light on the held gun was set for the woods and was too strong for the lake. It is softer there, and eases down on the ride in.
+  - Arrival glove 203,191,129 before, 157,150,99 after (town about 156,146,88). Town, saloon and woods are unchanged.
+  - Gate: `EP2_LAKE_GUN_GLOVES`.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
