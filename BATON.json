@@ -38,7 +38,8 @@
       "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
       "branches": [
         "claude/fix-hideout-clean-screen-47a0"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
