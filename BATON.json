@@ -38,7 +38,8 @@
       "sha": "214f9f5644213187a65b2971c46ad712696aed62",
       "branches": [
         "claude/stockpile-wounds-voices"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963
