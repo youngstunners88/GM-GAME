@@ -459,6 +459,9 @@ jobs:
           grep -q 'QUAD HIDE: ALL PASS' quad-hide-tests.log || { echo "GATE_MISSING quad-hide-tests.log: QUAD HIDE: ALL PASS"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' quad-hide-tests.log | head -30; tail -8 quad-hide-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_lift_landing_test.tscn 2>&1 | tee lift-landing-tests.log
           grep -q 'EP2_LIFT_LANDING: ALL PASS' lift-landing-tests.log || { echo "GATE_MISSING lift-landing-tests.log: EP2_LIFT_LANDING: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-landing-tests.log | head -30; tail -8 lift-landing-tests.log; exit 1; }
+          # The ride's view: from ten places in the cage Inferno never fills Lil Blunt's screen, and he leaves through the open gate.
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_lift_view_test.tscn > lift-view-tests.log 2>&1 || true
+          grep -q 'EP2_LIFT_VIEW: 96 checks, 0 failed' lift-view-tests.log || { echo "GATE_MISSING lift-view-tests.log: EP2_LIFT_VIEW: 96 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-view-tests.log | head -30; tail -8 lift-view-tests.log; exit 1; }
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_signposts_test.tscn 2>&1 | tee signposts-tests.log
           grep -q 'EP2_SIGNPOSTS: ALL PASS' signposts-tests.log || { echo "GATE_MISSING signposts-tests.log: EP2_SIGNPOSTS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' signposts-tests.log | head -30; tail -8 signposts-tests.log; exit 1; }
           # FIX THE SHIT F1 (founder 2026-12-06, image3): no missing-glyph boxes ("numbers") in any UI text on the web build.
