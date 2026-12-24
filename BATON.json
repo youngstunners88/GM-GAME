@@ -685,7 +685,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798096569.6741743,
+      "seen": 1798097860.1611483,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -716,6 +716,13 @@
       "session": "41abe5e8-81c8-576e-b9f6-e8d1bdd23458",
       "state": "working",
       "at": 1798096569.6741805
+    },
+    "claude/inspiring-johnson-jl95gd": {
+      "brief": "Task: the auction heist film always plays when Lil Blunt walks into the hall. Context: auction_road.gd _tick_film/film_owed, ep2_auction_house.gd film_owed, ep2_heist_film.gd; a shot, a retry or a slow/failed download lost it. Constraints: film file unchanged; headless keeps the in-engine heist. Done: ep2_heist_film_test 49/0, auction gates pass, film seen in the renderer after a shot, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "8cade649-0616-5f87-a7c2-35394fc9b134",
+      "state": "working",
+      "at": 1798097860.1611524
     }
   }
 }
