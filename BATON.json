@@ -762,13 +762,6 @@
       "state": "working",
       "at": 1798099823.8028183
     },
-    "claude/festive-galileo-9cu87k": {
-      "brief": "Task: DAY 888 and DAY 2888 GoldMine trains, each longer and bigger than the DAY 288 train, alternating with it on the town railway. Context: white paper: Gold Vein pays XAUT at Day 288 and 888; Fort Knox locks run up to 2,888 days. src/episode2/chamber/ep2_gold_train.gd (KINDS), ep2_town_life.gd (schedule), tools/ep2_blender/build_gold_train.py (longer engines), tools/ep2_forge/gold_train_textures.py (medallions). Constraints: DAY 288 train unchanged; wheels stay on the rails; stack clears the road bridge; no pop-in; new art only in src/episode2/extras/train. Done: EP2_GOLD_TRAIN, town life, bridge, audio mix and heist gates pass, and pictures of all three trains.",
-      "holder": "acct-9e9d83",
-      "session": "5f51405f-b93d-541e-9434-f385af492e0b",
-      "state": "working",
-      "at": 1798100263.0445511
-    },
     "claude/fix-ep1-hud-lives-47a0": {
       "brief": "Task: Ep1 lives counter is covered by the fullscreen button (27 px overlap); make nothing cover the number. Context: src/ui/hud.gd, plan ep1_hud_lives. Constraints: one goal, button stays as big, clear of pause button and thumb controls, 2-digit lives, phone window. Done: before/after, numeric test failing on master, ship.py ready.",
       "holder": "acct-dc90a8",
