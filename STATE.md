@@ -3,7 +3,7 @@
 Written by `scripts/ship.py`; do not edit.
 
 ```
-baton:  held
+baton:  EXPIRED (holder went quiet)
 holder: github-robot session github-r, last seen 2026-12-24 04:36 UTC
 lease:  until 2026-12-24 05:51 UTC
 train:  claude/train-20261224-0533-1fe249b3
@@ -15,7 +15,6 @@ HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room game
 landed: 47a09c01 claude/sharps-grip, claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/gracious-dijkstra-n5nagy, claude/bow-push-forearms, claude/stockpile-live-status, claude/serene-hopper-noxbor, claude/fix-olive-gloves-4bda, claude/fix-ep1-double-jump-214f, claude/live-playtest, claude/full-audit-20261224 (deploy not proven yet)
 account: acct-9e9d83 LIMITED until 2026-12-24 06:00 UTC
 account: acct-dc90a8 working
-build:  claude/fix-held-weapons-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; 
 build:  claude/dart-glass-forearms (acct-dc90a8, 2026-12-24 05:28 UTC): Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey gla
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
