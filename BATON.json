@@ -827,13 +827,6 @@
       "resets": 1798128000.0,
       "saved": "claude/relay-save-claude-fix-stockpile-reaction-f553-12241525"
     },
-    "claude/fix-lake-gun-gloves-0533": {
-      "brief": "Task: at Logan's Lake and in the bear woods the gloves on the gun he holds are the olive of town, not pale yellow. Context: playtest of 0533b455; set_own_light in ep2_viewmodel.gd with VM_KEY_ENERGY; find what differs from town. Constraints: one cause, town/hideout/saloon look, models, poses and scene sun unchanged; gun readable in every direction; keep the Shipment light switch. Done: before/after at lake and woods beside town, a test with a number that fails on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "30cd7d99-98b3-550f-9f8c-e1a98e043852",
-      "state": "working",
-      "at": 1798130413.17029
-    },
     "claude/fix-lake-gun-gloves-f553": {
       "brief": "Task: at Logan's Lake the gloves on the held gun are the olive of town, not pale yellow (founder: 'Olive gloves everywhere'). Context: playtest of f55327dc, plan lake_gun_gloves on claude/live-playtest; push-arms fix already on master. Constraints: only this fault; town/saloon/woods gloves unchanged; gun stays readable. Done: before/after, a test with a number that fails on master, ship.py ready. Note: acct-dc90a8 lists a like job on claude/fix-lake-gun-gloves-0533.",
       "holder": "acct-9e9d83",
