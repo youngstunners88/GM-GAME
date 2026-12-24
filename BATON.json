@@ -21,25 +21,13 @@
         "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
       }
     },
-    "suspects": [
-      "claude/sharps-grip"
-    ],
-    "train": {
-      "branch": "claude/train-20261224-0019-836c6567",
-      "sha": "836c656707dba112c28e6d1a90500606cd59ec20",
-      "aboard": [
-        [
-          "claude/sharps-grip",
-          "2db07ab0bf428ae99f8e8a94888da7c36dcba6a9"
-        ]
-      ]
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "214f9f5644213187a65b2971c46ad712696aed62",
+      "sha": "981af5459d9b1c54a35730dd4497690fa47bb7db",
       "branches": [
-        "claude/stockpile-wounds-voices"
-      ],
-      "live": true
+        "claude/sharps-grip"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963
