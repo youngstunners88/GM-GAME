@@ -28,7 +28,8 @@
           "claude/dreamy-wozniak-s9ob1h",
           "b7a18ee8920fda830ac51868a0dec572f675caea"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "858597213489585bb60df72fed05e4eda61131de",
