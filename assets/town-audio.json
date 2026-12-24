@@ -161,9 +161,9 @@
    "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
   },
   "hotel_receptionist": {
-   "voice_id": "q1Hhtkt94vkD6q7p50hW",
-   "name": "Alese Johnston Pro (old, American, female) - the Grand Hotel receptionist",
-   "source": "ElevenLabs professional voice on the owner's account; needs a paid-plan key",
+   "voice_id": "zgjm06BI0Ly1GOyfSbcB",
+   "name": "Frontier Woman 1880s (designed, elderly, Missouri) - the Grand Hotel receptionist",
+   "source": "ElevenLabs voice design, founder-picked 2026-12-24; lives on the ELEVENLABS_API account",
    "voice_settings": {
     "stability": 0.4,
     "similarity_boost": 0.8,

@@ -34,15 +34,19 @@ const MESHY_ANCHORS := {
 		"ads_rot": Vector3(-0.06, PI, 0.0)},
 	Ep2ArmoryState.TOMMY: {"muzzle": Vector3(0, 0.0, 0.44), "eye": Vector3(0, 0.046, -0.44), "hip": Vector3(0.03, -0.03, 0.09), "pivot": Vector3(0, -0.05, -0.12)},
 }
+## `view_scale` draws the whole view larger in his hands (Ep2Viewmodel applies the "vm_scale" meta); `size` is the glove's size on screen beside
+## the Borchardt's, whatever the view's scale. Every point is in the gun's own metres; `hip_offset` is in the camera's.
 const HELD := {
 	Ep2ArmoryState.BORCH: {"gun_scale": 1.527, "gun_at": Vector3(0.0, 0.045, -0.083), "muzzle": Vector3(0, 0.045, 0.264), "eye": Vector3(0, 0.095, -0.60),
 		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
-	Ep2ArmoryState.BUFF: {"gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
-		"hands": [{"at": Vector3(0.0, -0.277, -0.128), "size": 0.6, "mirror": false, "sleeve": true},
-			{"at": Vector3(0.0, -0.29, 0.229), "size": 0.6, "mirror": true, "sleeve": true,
-				"grip": Vector3(0.0, -0.062, 0.23), "forearm": Vector3(0.38, -0.55, -0.74), "around": Vector3(0.0, 0.0, 1.0)}],
-		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.03, -0.02), "arm_pivot": Vector3(0.0, -0.075, -0.11)},
+	Ep2ArmoryState.BUFF: {"view_scale": 1.4, "gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
+		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "forearm_grown": true, "open": 0.03,
+				"grip": Vector3(-0.02, -0.115, -0.24), "forearm": Vector3(-0.82, -0.2, -0.54), "around": Vector3(0.12, 0.31, 0.94)},
+			{"at": Vector3.ZERO, "size": 1.0, "mirror": true, "forearm_grown": true,
+				"grip": Vector3(0.0, -0.057, 0.165), "forearm": Vector3(0.88, -0.26, -0.40), "around": Vector3(0.3, 0.45, 0.84)}],
+		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.02, -0.2), "arm_pivot": Vector3(0.0, -0.075, -0.11),
+		"reload_roll": 0.06},
 }
 ## Measured in the model frame (the build script prints its Blender anchors; game = (x, z, -y)): muzzle, the eye when aimed (on the
 ## line through the rear and front sights), the trigger-hand grip and the support hand.
@@ -162,19 +166,27 @@ static func _make_held(id: String) -> Node3D:
 		hand.name = "GunHandLeft" if left else "GunHand"
 		hand.rotation.y = Ep2RemingtonView.FOUNDER_TURN
 		hand.position = spec["at"]
-		var size: float = float(spec["size"])
+		var size: float = float(spec["size"]) / float(a.get("view_scale", 1.0))
 		hand.scale = Vector3.ONE * size
 		if spec.has("grip"):
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
-		if spec.get("sleeve", false):
-			Ep2LilBluntArms.grow_straight(hand, left, HAND_SLEEVE_LEN)
+		if spec.get("forearm_grown", false):
+			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
+			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
+			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
+			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
+		if spec.has("open"):
+			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
+	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))
 	root.set_meta("hip_offset", a["hip_offset"])
 	root.set_meta("arm_pivot", a["arm_pivot"])
 	root.set_meta("ads_cam", a["eye"])
 	root.set_meta("muzzle", a["muzzle"])
 	root.set_meta("shot_sounds", SOUNDS.get(id, []))
+	if a.has("reload_roll"):
+		root.set_meta("reload_roll", a["reload_roll"])
 	if a.has("hip_rotation"):
 		root.set_meta("hip_rotation", a["hip_rotation"])
 	if a.get("scoped", false):
@@ -189,7 +201,8 @@ const HAND_AROUND := Vector3(0.0, 1.0, 0.0)
 const HAND_FOREARM := Vector3(0.988, -0.15, 0.03)
 const HAND_CUT := Vector3(0.40, 0.165, 0.03)
 const HAND_CUT_R := 0.112
-const HAND_SLEEVE_LEN := 1.5
+## A fist opened round thick wood moves only this near its grip axis (glove metres): fingers and thumb, never the bracer.
+const OPEN_REACH := 0.2
 
 
 ## Turn a placed gun hand about its fist so the fist closes at `grip`, the fingers wrap `around` and the forearm leaves along `forearm` (all in the

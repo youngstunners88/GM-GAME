@@ -3276,39 +3276,39 @@
     "start_seconds": 0.081312
   },
   "hotel_clerk_greet": {
-    "source_hash": "8120cfab392024ee4660ec980509a00e01763c54bbd83ea1284ab544c2d90fd5",
+    "source_hash": "6acf8467bf0f01258485ebe5e9bfc4b9aa78542f30dfc1bae2d69cd5f34c2095",
     "processing_version": 2,
-    "sha256": "2c4d60f2264a43728010605017581338b7e77e1ce7612970474b0436ab4133b9",
-    "bytes": 25709,
+    "sha256": "0d1de76e61df52277a55eb8f33b8a0abf9bd9ff263ed75f29ce497cfce1a48c0",
+    "bytes": 23334,
     "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
     "speaker": "hotel_receptionist",
-    "voice_id": "q1Hhtkt94vkD6q7p50hW",
+    "voice_id": "zgjm06BI0Ly1GOyfSbcB",
     "model_id": "eleven_v4",
-    "seconds": 4.605034,
+    "seconds": 4.505034,
     "start_seconds": 0
   },
   "hotel_clerk_paid": {
-    "source_hash": "3b0c4f4d3e487ea026094421584b23d31dc167ebda8b49726a0c900095148604",
+    "source_hash": "8a1df9bd0756e8fa313d5bb76554170111d791c90bcfc39b4008c11c6b7127db",
     "processing_version": 2,
-    "sha256": "428096d4880b8a7f42465564fc0f06998d9c65c4bb259f629656cf7d00939d2c",
-    "bytes": 22133,
+    "sha256": "66f2594bed0871e142bc88db29d3207859978a0e59c6866954cd20e27a2e7613",
+    "bytes": 19939,
     "text": "Room two, top of the stairs. Sleep well, dear.",
     "speaker": "hotel_receptionist",
-    "voice_id": "q1Hhtkt94vkD6q7p50hW",
+    "voice_id": "zgjm06BI0Ly1GOyfSbcB",
     "model_id": "eleven_v4",
-    "seconds": 3.905034,
-    "start_seconds": 0
+    "seconds": 3.753243,
+    "start_seconds": 0.051791
   },
   "hotel_clerk_short": {
-    "source_hash": "c0d99970accf02668fbee106b5b5f321b7ade0e276095ab20761ce369b160097",
+    "source_hash": "6cdc3d81c49d953ca235cacfbf59894db41c00b5cd5abe780796c1300e338d07",
     "processing_version": 2,
-    "sha256": "d0fc9a56bf494476aa2153ab18e5b584af105d477882c7caf44b52a42a65749d",
-    "bytes": 27562,
+    "sha256": "6700359abadc22fcc95b544e05960f5b82d37b794a39f72e6bf8d1ef0f5dd52f",
+    "bytes": 24625,
     "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
     "speaker": "hotel_receptionist",
-    "voice_id": "q1Hhtkt94vkD6q7p50hW",
+    "voice_id": "zgjm06BI0Ly1GOyfSbcB",
     "model_id": "eleven_v4",
-    "seconds": 5.005034,
+    "seconds": 4.905034,
     "start_seconds": 0
   },
   "hotel_doorman": {
@@ -3408,15 +3408,15 @@
     "start_seconds": 0.027625
   },
   "hotel_clerk_secret": {
-    "source_hash": "f9c66ffa91d4cf93322b7510b87a437bf46ed1e0b86b95ec63c8d970295787e9",
+    "source_hash": "d9e4ea4730001df899a32d3939127ab205dedcf427da42333c96d126700892c8",
     "processing_version": 2,
-    "sha256": "bc690f90e49ed6b6fcc24a0b7e1dc090e26a3bdae53fc5ef5af9ae1b7274ea9c",
-    "bytes": 57696,
+    "sha256": "be2b93f642d3ae64eec255865ab508dde0dd7331900d83575c4352aa5328e64a",
+    "bytes": 52956,
     "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
     "speaker": "hotel_receptionist",
-    "voice_id": "q1Hhtkt94vkD6q7p50hW",
+    "voice_id": "zgjm06BI0Ly1GOyfSbcB",
     "model_id": "eleven_v4",
-    "seconds": 11.305034,
+    "seconds": 11.005034,
     "start_seconds": 0
   },
   "trail_lb_lake_foot": {

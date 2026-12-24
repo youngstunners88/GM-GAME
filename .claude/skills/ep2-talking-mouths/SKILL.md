@@ -30,6 +30,7 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 
 ## Traps
 - Code that knows a rig by its bone count uses `Ep2Mouth.body_bones(sk)`: the lips add four.
+- CI also checks the finished packs from an empty project (`check_stable_pack.gd`, `tools/ep2_lake|ep2_cart|ep2_cabin/check_pack.gd`): no game class exists there, so they carry their own `body_bones`.
 - The inside of the mouth is its own mesh, `MouthInside`, drawn only while its owner talks. Code that repaints or counts every mesh of a speaker skips it.
 - Some rigs tie the face to the neck (the auction guests). The cutter anchors the skin round the mouth to the head; without that the lips tear apart when he looks round.
 - Byte normals need rows on 4-byte marks. `Glb._view` does that; Godot otherwise drops the attribute with `buffer_end > bv->byte_length`.

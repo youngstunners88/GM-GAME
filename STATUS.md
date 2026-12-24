@@ -7,7 +7,8 @@
   - **Cost:** a silent character costs nothing extra. Frame rate in a browser or on a phone not measured.
   - **Not included:** Lil Blunt (he is the camera while he talks), Hammer's riflemen (still figures without bones), the cube-headed stable assistant (no face), the finished films, and the auction singer's song.
   - **Gates:** new `EP2_MOUTHS` (18 checks) in CI; the 156 existing gates that touch these characters pass locally. In a browser build the mouth stayed within about 0.05 s of the voice.
-  - **Packs:** main 196.6 MB, 2.6 MB left; streamed 197.1 MB, 2.1 MB left (local export of the merged code, wolves and all). **Both packs are nearly full:** free some space before the next big model, film or song.
+  - **Packs:** main 196.6 MB, 2.6 MB left; streamed 197.5 MB, 1.7 MB left (local export of the merged code, wolves and all). **Both packs are nearly full:** free some space before the next big model, film or song.
+- 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
@@ -17,6 +18,15 @@
   - **Board:** `design/ep2/stockpile/wounds-20261223/wounds_board.jpg`.
   - **Gates:** new `ep2_stockpile_wounds_test` in ten parts: each man wounded and killed, the arrest, what he held, shot on an errand, ten minutes of work after each one, all eleven shot one after another, the voices. It fails with the fix removed. Streamed pack 185,581,664 of 199,229,440 bytes (13.6 MB free). The bandage was finished after the close-up captures: turns of cloth and blood over the wound, where it was a flat white band.
   - **Not done:** the five miners behind the shops still cannot be hit (the same gap, not touched here). Nobody has listened to the takes by ear; a speech-to-text check read the right words in all of them.
+- 2026-12-23 (newest): **The Sharps is held in Lil Blunt's own hands, like the Borchardt and the Remington** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/sharps_grip_before_after.jpg`.
+  - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
+  - **Forearms (the founder's correction, same day: "i dont like that you have made his arms poles"):** the Sharps now has a new muscled forearm made from his two Sharps pictures: narrow at the bracer, swelling into muscle, thick forked veins, a mossy strip and a few leaves. It leaves by the bottom-left corner as in his picture, and the torn step at the bracer is cut away. The gloves and bracers are the same files.
+  - **Certificate:** the hand that holds up his licence to bid wears the same forearm and the same full-size glove; it looks the same size on screen as before.
+  - **Not yet:** the bow and the Shipment push still have the old even-thickness arm.
+  - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
+  - **Unchanged:** the scope view, damage, aim and every other weapon.
+  - **Gate:** `EP2_SHARPS_GRIP` (17 checks).
+  - **For the founder to decide, nothing changed:** the Winchester 1886, 1887 and MP18 gloves are grey-brown and the Thompson's near black, not his olive; their forearms are smooth, not leafy; the aimed Winchester 1886 shows a dark open hole on top at the rear.
 - 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
   - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
