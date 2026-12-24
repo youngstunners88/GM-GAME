@@ -664,13 +664,6 @@
       "state": "working",
       "at": 1798073031.0576196
     },
-    "claude/fix-olive-gloves-4bda": {
-      "brief": "Task: both of Lil Blunt's gloves the same olive leather as refs/founder_borchardt_glove_forearm.jpg on every weapon (founder 2026-12-24: 'Olive gloves everywhere'). Context: goal lil-blunt-hands; Winchester 1886, 1887, MP18 are grey-brown, Thompson near black, darts hand maybe; branch contains claude/sharps-grip; merge claude/fix-held-weapons-4bda if it exists before ready. Constraints: gloves only; no forearm, grip, size, bracer, plan or verdict edits. Done: before/after board hip+aim beside his picture, a numeric test failing on master, his words in HANDS_AND_ARMS_design.md, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "3ed8e720-73a7-556c-963f-9ed80fd678fc",
-      "state": "working",
-      "at": 1798073242.4025805
-    },
     "claude/serene-hopper-noxbor": {
       "brief": "Task: give the Grand Hotel receptionist the founder-picked 1880s voice C and re-record her 4 lines. Context: WAITING on the founder - the ElevenLabs account under ELEVENLABS_API is at 10/10 custom voices; C is generated_voice_id zgjm06BI0Ly1GOyfSbcB (not saved). Skill elevenlabs-town-audio, assets/town-audio.json voices.hotel_receptionist. Constraints: delete no voice without the founder naming it. Done: 4 oggs re-recorded at lufs -15, hotel/duck/residual tests pass, STATUS line, shipped.",
       "holder": "acct-9e9d83",
