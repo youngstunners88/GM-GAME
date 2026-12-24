@@ -1,7 +1,14 @@
 extends Node
 ## Details of the weapons in Lil Blunt's hands that a glance misses.
 ## Thompson: both wrists wear his own glove's studded bracer, closed all the way round, its leaf medallion turned to his eye.
+## MP18 and Thompson, aimed: front sight and barrel on the crosshair, the gun upright, nothing of it over the crosshair.
 ## Run: godot --headless --path . res://tests/ep2_weapon_details_test.tscn -> "EP2_WEAPON_DETAILS: ALL PASS"
+const VIEW := Vector2i(960, 540)
+## Front sight tip and the middle of the barrel at two places (circles fitted to the models, model metres).
+const AIMED := {
+	Ep2ArmoryState.MP18: {"name": "MP18", "sight": Vector3(0.0006, 0.0187, 0.4027), "barrel": [Vector3(-0.0096, 0.0090, 0.26), Vector3(-0.0202, -0.0035, 0.38)]},
+	Ep2ArmoryState.TOMMY: {"name": "Thompson", "sight": Vector3(-0.0392, 0.0225, 0.3824), "barrel": [Vector3(-0.0365, 0.0001, 0.28), Vector3(-0.0440, -0.0020, 0.382)]},
+}
 var failures: int = 0
 var checks: int = 0
 var _cam: Camera3D
@@ -39,6 +46,8 @@ func _ready() -> void:
 	_vm.bind_armory(_st)
 	_vm.attach(_cam)
 	_bracers()
+	for id: String in AIMED:
+		_aimed(id)
 	print("EP2_WEAPON_DETAILS: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_WEAPON_DETAILS: %d FAILED of %d" % [failures, checks])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -144,3 +153,48 @@ func _medallion(band: MeshInstance3D) -> Vector3:
 			most = n
 			best = sum / n
 	return band.global_transform * best
+
+
+# --- aimed: sight, barrel and crosshair ---------------------------------------------------------------------------------------
+
+func _aimed(id: String) -> void:
+	var gun_name: String = AIMED[id]["name"]
+	_take(id)
+	_vm.set_aim(true)
+	_run(1.5)
+	var gun := _vm.rifle.get_node("Gun").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var to_cam: Transform3D = _cam.global_transform.affine_inverse() * gun.global_transform
+	var sight: Vector2 = _pixel(to_cam * (AIMED[id]["sight"] as Vector3))
+	check("%s: the front sight is on the crosshair" % gun_name, absf(sight.x) <= 4.0 and sight.y > 0.0 and sight.y <= 20.0, "%.1f right, %.1f below, of 540 lines" % [sight.x, sight.y])
+	var ends: Array = AIMED[id]["barrel"]
+	var barrel: Vector3 = to_cam.basis * ((ends[1] as Vector3) - (ends[0] as Vector3))
+	var aside: float = rad_to_deg(atan2(barrel.x, -barrel.z))
+	var up: float = rad_to_deg(atan2(barrel.y, -barrel.z))
+	check("%s: its barrel points at the crosshair" % gun_name, absf(aside) < 1.0 and up > -0.5 and up < 4.0, "%.1f degrees aside, %.1f up" % [aside, up])
+	var line: Vector3 = ((ends[1] as Vector3) - (ends[0] as Vector3)).normalized()
+	var over: Vector3 = (AIMED[id]["sight"] as Vector3) - (ends[1] as Vector3)
+	over = to_cam.basis * (over - line * over.dot(line))
+	var lean: float = rad_to_deg(atan2(over.x, over.y))
+	check("%s: it stands upright, the sight over the barrel" % gun_name, absf(lean) < 6.0, "leans %.1f degrees" % lean)
+	# how near any of the gun comes to the crosshair, and how high above it anything stands within the crosshair's own width
+	var nearest := INF
+	for n in _vm.rifle.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null or mi.name == &"MuzzleFlash" or not mi.is_visible_in_tree():
+			continue
+		var f: PackedVector3Array = (_cam.global_transform.affine_inverse() * mi.global_transform) * mi.mesh.get_faces()
+		for t in range(0, f.size(), 3):
+			if f[t].z > -_cam.near or f[t + 1].z > -_cam.near or f[t + 2].z > -_cam.near:
+				continue
+			var tri: Array = [_pixel(f[t]), _pixel(f[t + 1]), _pixel(f[t + 2])]
+			if Geometry2D.point_is_inside_triangle(Vector2.ZERO, tri[0], tri[1], tri[2]):
+				nearest = 0.0
+			for i in 3:
+				nearest = minf(nearest, Geometry2D.get_closest_point_to_segment(Vector2.ZERO, tri[i], tri[(i + 1) % 3]).length())
+	check("%s: nothing of it covers the crosshair" % gun_name, nearest > 4.0, "the nearest part is %.1f lines off, of 540" % nearest)
+	_vm.set_aim(false)
+
+
+## A camera-space point in the aimed picture, lines right and below the crosshair.
+func _pixel(p: Vector3) -> Vector2:
+	return Vector2(p.x, -p.y) / -p.z / tan(deg_to_rad(Ep2Interlude.FPS_ADS_FOV * 0.5)) * float(VIEW.y) * 0.5
