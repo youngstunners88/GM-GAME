@@ -530,7 +530,11 @@ func _film_play(road: Node) -> void:
 	var house: Node = road.house()
 	var vp: SubViewport = get_child(0) as SubViewport
 	vp.size = Vector2i(1280, 720)
-	house.pressure()
+	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+	for i in 5:
+		road.step(1.0 / 30.0)
+	road._on_player_shot()
+	print("FILMPLAY shot fired, phase='", house.phase, "' film owed=", house.film_owed)
 	var z: float = -2.0
 	while z < 6.0 and road._film == null:
 		z += 0.11
