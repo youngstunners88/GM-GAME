@@ -7,6 +7,10 @@ static var founder_ads_depth: float = -0.46
 ## so the camera must sit FORWARD of the receiver, just above the barrel, behind the rear sight - the stock and receiver are then
 ## behind the camera and never block the target; skill ep2-fps-shooter-feel, placement sim).
 static var founder_ads_cam: Vector3 = Vector3(0.0, 0.345, -0.05)
+## Aimed, the muzzle is tipped up this much about the front sight: the sight keeps its place on the crosshair and the receiver sits low
+## enough that the camera's near plane does not cut it open.
+const AIM_TIP := 0.026
+const FRONT_SIGHT := Vector3(0.0, 0.334, 0.58)      # model frame
 static var founder_drop: float = 0.17        # model sits a little lower than the forge sight line so the stock comb never blocks the view in ADS
 static var founder_z_shift: float = -0.03
 const HANDS_GLB := "res://src/episode2/assets/fp_hands.glb"
@@ -37,7 +41,10 @@ static func attach(rifle: Node3D) -> Node3D:
 		_lit_steel(fm)
 		_add_sleeve(fm)
 		rifle.set_meta("arm_pivot", fm.position + SLEEVE_CUT)      # the forearm end, rifle frame: the kick turns about it
-		rifle.set_meta("ads_cam", fm.position + founder_ads_cam)
+		var aim := Vector3(-AIM_TIP, PI, 0.0)
+		var shift: Vector3 = Basis.from_euler(Vector3(0.0, PI, 0.0)) * (fm.position + FRONT_SIGHT) - Basis.from_euler(aim) * (fm.position + FRONT_SIGHT)
+		rifle.set_meta("ads_cam", fm.position + founder_ads_cam + Vector3(-shift.x, -shift.y, shift.z))
+		rifle.set_meta("ads_rotation", aim)
 		rifle.set_meta("ads_depth", founder_ads_depth)      # the longer stock needs the camera pulled behind the butt
 		return root
 	# Next: the Blender-built model (tools/blender/build_fp_hands.py): knitted green mittens, studded bracers.
