@@ -1,13 +1,16 @@
 extends Node
 ## The GoldMine train in the town's own light, in the real Compatibility renderer.
-##   xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x720 --path . res://tools/ep2_shots/gold_train_shot.tscn -- out=.farm/goldtrain
+##   xvfb-run -a godot --rendering-driver opengl3 --resolution 1280x720 --path . res://tools/ep2_shots/gold_train_shot.tscn -- out=.farm/goldtrain day=2888
 var _out := ".farm/goldtrain"
+var _day: int = 288
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			_out = a.substr(4)
+		elif a.begins_with("day="):
+			_day = int(a.substr(4))
 	DirAccess.make_dir_recursive_absolute(_out)
 	var world := Node3D.new()
 	add_child(world)
@@ -24,6 +27,7 @@ func _ready() -> void:
 	ground.material_override = Ep2GoldTown.desert_ground_mat()
 	ground.position = Vector3(0, 0, 1450)
 	world.add_child(ground)
+	Ep2TownLife._next_train = Ep2GoldTrain.DAYS.find(_day)
 	Ep2GoldTown.build(world, false)
 	var life: Ep2TownLife = world.find_child("TownLife", true, false) as Ep2TownLife
 	var cam := Camera3D.new()
@@ -45,8 +49,15 @@ func _ready() -> void:
 		["cars", Vector3(20.0, 2.6, z - 13.0), Vector3(20.0, 2.4, z), 70.0],
 		["front", Vector3(-11.5, 2.2, z - 3.0), Vector3(-3.0, 2.3, z), 50.0],
 		["bridge", Vector3(-22.0, 7.6, z - 6.0), Vector3(12.0, 1.5, z), 70.0],
+		["whole", Vector3(60.0, 14.0, z - 95.0), Vector3(60.0, 2.0, z), 80.0],
+		["under_bridge", Vector3(78.0, 3.2, z - 13.0), Vector3(96.0, 4.2, z), 60.0],
+		["arrival", Vector3(14.0, 1.6, 1488.0), Vector3(150.0, 3.0, z), 78.0],
 	]
 	for s in shots:
+		if s[0] == "under_bridge":
+			life._train.position.x = 100.5
+		elif s[0] == "arrival":
+			life._train.position.x = Ep2TownLife.TRAIN_FROM_X
 		cam.position = s[1]
 		cam.fov = s[3]
 		cam.look_at(s[2], Vector3.UP)

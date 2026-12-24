@@ -7,7 +7,10 @@ const VAULT_AT := Vector3(10.1, 2.4, 0.0)
 
 func _ready() -> void:
 	_model()
-	_rods()
+	_days()
+	_sequence()
+	for day in Ep2GoldTrain.DAYS:
+		_rods(day)
 	_purse()
 	_shot_with_the_rifle()
 	_shot_with_the_gatling()
@@ -43,9 +46,88 @@ func _model() -> void:
 	train.free()
 
 
-func _rods() -> void:
-	print("-- RODS")
-	var train: Ep2GoldTrain = Ep2GoldTrain.make()
+func _tallest(train: Ep2GoldTrain) -> float:
+	var top: float = 0.0
+	for m in train.find_children("*", "MeshInstance3D", true, false):
+		top = maxf(top, ((m as MeshInstance3D).global_transform * (m as MeshInstance3D).get_aabb()).end.y)
+	return top
+
+
+## Each later day is a longer and bigger train that wears its own number, on the same rails.
+func _days() -> void:
+	print("-- DAY 288, 888, 2888")
+	var length: float = 0.0
+	var engine: float = 0.0
+	var height: float = 0.0
+	var axles: int = 1
+	for day in Ep2GoldTrain.DAYS:
+		var train: Ep2GoldTrain = Ep2GoldTrain.make(day)
+		add_child(train)
+		var loco: Node3D = train.find_child("Locomotive", false, false)
+		var plate: String = "Day%d" % day
+		var plated: int = 0
+		var strays: int = 0
+		for body in [loco] + train.cars:
+			plated += 1 if _wears(body, plate) else 0
+			for other in Ep2GoldTrain.DAYS:
+				strays += 1 if other != day and _wears(body, "Day%d" % other) else 0
+		_check("DAY %d is on the engine and all %d cars, and no other day" % [day, train.cars.size()], plated == train.cars.size() + 1 and strays == 0)
+		var drivers: int = train.find_children("Driver_*", "Node3D", true, false).size()
+		var top: float = _tallest(train)
+		_check("the DAY %d train is longer and bigger than the one before" % day,
+			train.length_behind > length * 1.4 and train.cars[0].position.x > engine and top > height and drivers == axles + 1,
+			"%.0f m, %.2f m tall, %d driving axles" % [train.length_behind + 7.1 * train.bulk(), top, drivers])
+		length = train.length_behind
+		engine = train.cars[0].position.x
+		height = top
+		axles = drivers
+		var gauge_ok: bool = true
+		for w in train._wheels:
+			gauge_ok = gauge_ok and is_equal_approx((w[0] as Node3D).global_transform.basis.z.length(), 1.0)
+		for at in train._car_axles:
+			gauge_ok = gauge_ok and is_equal_approx(at.basis.z.length(), 1.0) and absf(at.origin.y - Ep2GoldTrain.CAR_WHEEL_R * train.bulk()) < 0.001
+		_check("the DAY %d wheels stand on the rails at the track's gauge" % day, gauge_ok and train._car_axles.size() == train.cars.size() * 4)
+		var tail: Node3D = train.cars[train.cars.size() - 1]
+		_check("a round finds the last car of the DAY %d train" % day,
+			train.ray_distance(tail.global_position + Vector3(0.0, 2.0, -20.0), Vector3(0.0, 0.0, 1.0)) < 20.0)
+		train.free()
+
+
+## The town's line runs 288, 888, 2888, 288 and each one is gone, tail and all, before the next is made up.
+func _sequence() -> void:
+	print("-- SEQUENCE")
+	Ep2TownLife._next_train = 0
+	var root := Node3D.new()
+	add_child(root)
+	Ep2TownLife.build(root, [])
+	var life: Ep2TownLife = root.get_node("TownLife") as Ep2TownLife
+	life.set_process(false)
+	var seen: Array = []
+	var tail_out: bool = true
+	var on_rails: bool = true
+	var was: bool = false
+	for i in 60 * 420:
+		var tail: float = life._train_x + life._train.length_behind
+		life._process(1.0 / 30.0)
+		if life._train.visible:
+			on_rails = on_rails and life._train_x - 8.7 > -Ep2TownLife.RAILWAY_LENGTH * 0.5 and life._train_x + life._train.length_behind < Ep2TownLife.RAILWAY_LENGTH * 0.5
+			if not was:
+				seen.append(life._train.day)
+		elif was:
+			tail_out = tail_out and tail < Ep2TownLife.TRAIN_GONE_X + 1.0
+		was = life._train.visible
+		if seen.size() == 4:
+			break
+	_check("the trains run in order: 288, 888, 2888, then 288 again", seen == [288, 888, 2888, 288], str(seen))
+	_check("each train leaves with its last car out of view", tail_out)
+	_check("the longest train never runs off the end of the rails", on_rails)
+	root.free()
+	Ep2TownLife._next_train = 0
+
+
+func _rods(day: int) -> void:
+	print("-- RODS, DAY %d" % day)
+	var train: Ep2GoldTrain = Ep2GoldTrain.make(day)
 	add_child(train)
 	var driver: Node3D = train.find_child("Driver_0", true, false)
 	var worst: float = 0.0
@@ -60,7 +142,7 @@ func _rods() -> void:
 	_check("both rods stay on the crank pins all the way round", worst < 0.005, "%.4f m" % worst)
 	var a: float = driver.rotation.z
 	train.roll(0.1)
-	_check("the wheels turn with the track covered", absf(wrapf(driver.rotation.z - a, -PI, PI) - 0.1 / Ep2GoldTrain.DRIVER_R) < 0.001)
+	_check("the wheels turn with the track covered", absf(wrapf(driver.rotation.z - a, -PI, PI) - 0.1 / (Ep2GoldTrain.DRIVER_R * train.bulk())) < 0.001)
 	train.free()
 
 

@@ -1,5 +1,15 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **DAY 888 and DAY 2888 trains, each longer and bigger than the last** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/three_trains.jpg`.
+  - **From the white paper:** the Gold Vein pays at Day 288 and Day 888, and the longest Fort Knox lock is 2,888 days. The later the day, the bigger the train.
+  - **DAY 288:** as it was: 6 cars, 62 m, 4.4 m tall. **DAY 888:** 9 cars, 96 m, 4.9 m tall, a longer engine with three pairs of driving wheels. **DAY 2888:** 14 cars, 154 m, 5.3 m tall, four pairs of driving wheels and two giant DAY 2888 coins.
+  - **Medals:** DAY 888 and DAY 2888, made from the DAY 288 medal's own lettering. Each is on its engine, its tender and every car.
+  - **In town** they take turns: 288, 888, 2888, then 288 again, with 22 seconds of empty track between. Leaving town and coming back carries on the order. The bigger the train, the deeper its engine and whistle and the thicker its smoke. Shooting any of them costs 10 BTC.
+  - **Inferno's bridge is 1.7 m higher over the rails.** The old one was too low: even the DAY 288 train's chimney went through its beams. All three now pass under it, and his quad rides the new height both ways.
+  - **Not changed:** the train at the heist's rail stop is still DAY 288.
+  - **Known:** sound pitch was set by size, not checked by ear. Not tried in a browser or on a phone. With the 2888 train in view the town draws about 70 more pieces than with the 288.
+  - **Gates:** `EP2_GOLD_TRAIN` (now all three trains and their order), quad route and bridge clearance, town life, town feel, town law, common sense, audio mix, heist film, stable yard, back lot, armory.
+  - **Packs:** about 1.3 MB more in the streamed pack; nothing new in the main pack.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
