@@ -1,4 +1,5 @@
 extends Node
+const GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 ## Headless gate for PROMPT_LAKE_HORSE_REPAIR_AUCTION_ROAD_2026-11-08: after Utah's dock the session returns to Logan's Lake with the horse
 ## already drinking, Logan's far-shore stock, the 0.5 BTC salve (short of coin = a line, not a lock), Dude's 1 BTC swap intact, and the short
 ## diagonal road to the auction (one claim beat, one vulture/dust spook, zero Hammersmen) that ends at the auction gate.
@@ -202,10 +203,9 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 		far = maxf(far, hz.rig.position.distance_to(start))
 		for h in hz._horses:
 			for ap in (h as Node).find_children("*", "AnimationPlayer", true, false):
-				if (ap as AnimationPlayer).current_animation == "horse_walk":
-					team_pace = maxf(team_pace, (ap as AnimationPlayer).speed_scale)
+				team_pace = maxf(team_pace, GAIT.covers((ap as AnimationPlayer).current_animation) * (ap as AnimationPlayer).speed_scale)
 	check("the surrey drives off in view long enough to read (%.1f s, %.0f m) and is gone" % [hz.ride_seconds, far], hz.gone and hz.ride_seconds >= 6.0 and far > 40.0)
-	check("the team walks at the carriage's pace (horse_walk x%.1f)" % team_pace, team_pace > 2.0)
+	check("the team's legs cover the carriage's top pace (%.1f of %.1f m/s)" % [team_pace, hz.TOP_SPEED], absf(team_pace - hz.TOP_SPEED) < 0.3)
 	var clear: bool = true
 	for p in hz.ROAD_OUT:
 		var v: Vector3 = p

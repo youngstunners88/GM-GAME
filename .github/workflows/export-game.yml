@@ -1043,6 +1043,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_look_warm_test.tscn > ep2-look-warm.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-look-warm.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -40; tail -12 ep2-look-warm.log; exit 1; }
           grep -q 'EP2_LOOK_WARM: ALL PASS' ep2-look-warm.log || { echo "GATE_MISSING ep2-look-warm.log: EP2_LOOK_WARM: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -30; tail -8 ep2-look-warm.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-look-warm.log; then exit 1; fi
+          # every horse's planted hooves stay put at the pace it travels (walk, long walk, trot, gallop), carriage teams included
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_gait_test.tscn > ep2-horse-gait.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-horse-gait.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-horse-gait.log | head -40; tail -12 ep2-horse-gait.log; exit 1; }
+          grep -q 'EP2_HORSE_GAIT: 30 checks, 0 FAIL' ep2-horse-gait.log || { echo "GATE_MISSING ep2-horse-gait.log: EP2_HORSE_GAIT: 30 checks, 0 FAIL"; tail -8 ep2-horse-gait.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-horse-gait.log; then exit 1; fi
           # FIX THE SHIT 7 M1: Inferno folds low on the quad only while bears hold the road (ALERT); sat up after (CRUISE), palms on the grips
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_m1_quad_posture_test.tscn > ep2-m1-quad-posture.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m1-quad-posture.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks' ep2-m1-quad-posture.log | head -40; tail -12 ep2-m1-quad-posture.log; exit 1; }
           grep -q 'EP2_M1_QUAD_POSTURE: 14 checks, 0 FAIL' ep2-m1-quad-posture.log || { echo "GATE_MISSING ep2-m1-quad-posture.log: EP2_M1_QUAD_POSTURE: 14 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m1-quad-posture.log | head -30; tail -8 ep2-m1-quad-posture.log; exit 1; }
@@ -1112,7 +1116,7 @@ jobs:
           # the lake horse drinks IN the water (forefeet on the bed, muzzle on the surface). Pinned count: the probe cannot quietly lose checks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' spatial-fit-tests.log; then exit 1; fi
-          grep -q 'EP2_SPATIAL_FIT: 74 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 74 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
+          grep -q 'EP2_SPATIAL_FIT: 78 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 78 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
           # FIX THE SHIT F4 (founder 2026-12-06): Rich not spastic - the armory intro on REAL frames (--fixed-fps 30): no bone or the Sharps
           # pops, shakes or exceeds a per-frame ceiling; he faces Lil Blunt while he talks; his body never whips round.
           timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_jitter_test.tscn > rich-jitter-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-jitter-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_RICH' rich-jitter-tests.log | head -40; tail -12 rich-jitter-tests.log; exit 1; }

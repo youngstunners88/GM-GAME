@@ -425,6 +425,7 @@ func _light_viewmodel() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.set_town_key(1.0)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
@@ -2453,7 +2454,7 @@ func _ride_off() -> void:
 	_seat_bull()
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
-		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
+		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: onto its handlebar mount it goes
 
 func continue_bull_ride_off(ride: Dictionary) -> void:
 	var pts: Array = ride.get("pts", [])

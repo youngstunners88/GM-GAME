@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
+  - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
+  - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
+  - **Changed with it:** he no longer lifts the rifle off to shoot, so he covers the road ahead, about 65 degrees to his right and 35 to his left. A bear further round or behind is left to Lil Blunt. In town he still lifts it off before he gets down.
+  - **Gates:** new `EP2_HORSE_GAIT` (30 checks, read off the posed hooves); `EP2_SPATIAL_FIT` now 78 checks. No new asset files.
+  - **Skill:** first job made with `gm-game-physicality`: `design/ep2/motion/jobs/horse-gaits/`.
 - 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
   - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
   - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
@@ -37,6 +43,12 @@
   - **At the top:** Inferno waits about a second for the gate to slide clear, then leads out. Before, he walked through its bars.
   - **Unchanged:** the voices, the length of the ride and the handoff to the forest.
   - **Gate:** new `ep2_lift_view_test` (96 checks; 54 fail on the old code). Not in GitHub's checks yet: the fix lane may not edit the workflow.
+- 2026-12-24 (newest): **The gloves on the gun he holds are olive at Logan's Lake and in the bear woods, not pale yellow** (changed, waiting for the playtest; not founder-verified). Before / after beside town: `docs/captures/lake-gun-gloves/before_after.jpg`.
+  - **Cause:** the held gun has its own small light. It stood nearer to the glove than to the steel and ran at full power in most directions, so it bleached the leather. It now stands as far from both, at less than half the power, and rests where the sun does the work.
+  - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
+  - **Unchanged:** the town and saloon (same light as before), the hideout, every model, grip and pose, and each place's sun and sky.
+  - **Still open:** in town, with his back to the sun, the same glove is pale too (200,180,114). Town was not to be touched here.
+  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer, so CI does not run it yet.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
