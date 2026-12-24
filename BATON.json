@@ -608,7 +608,7 @@
       "until": 1798056000.0
     },
     "acct-dc90a8": {
-      "seen": 1798073031.0576138,
+      "seen": 1798073091.9851532,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -642,6 +642,13 @@
       "session": "16436d05-31f6-5a71-b465-61eec7bace9c",
       "state": "working",
       "at": 1798073031.0576196
+    },
+    "claude/bow-push-forearms": {
+      "brief": "Task: put Lil Blunt's muscled forearms (Ep2LilBluntArms.grow_forearm, as on the Sharps) on the bow (both hands) and the Shipment push (both hands), and every other caller of the old even tube. Context: founder 2026-12-23 'i dont like that you have made his arms poles. He is strong with slightly vascular forearms', and 2026-12-24 'Fix bow and push arms'. Stacked on claude/sharps-grip (PR 206). Files ep2_bow_view.gd, ep2_push_arms.gd, ep2_lil_blunt_arms.gd; refs design/ep2/lil_blunt/refs/founder_archery_full_draw.jpg, founder_bow_hold_still.jpg. Constraints: gloves, bow hold, straight braced bow arm, draw timing, push pose and elbow unchanged; arm ends never on screen; no sleeves. Done: before/after boards for bow (ready, 1/3, 2/3, full, aimed) and push, ep2_arm_elbow_test updated and green, STATUS line, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
+      "state": "working",
+      "at": 1798073091.9851556
     }
   }
 }
