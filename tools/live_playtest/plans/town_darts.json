@@ -66,6 +66,10 @@
    "shot": "board"
   },
   {
+   "until": "c._can_play_darts()",
+   "max": 8
+  },
+  {
    "key": "E"
   },
   {
