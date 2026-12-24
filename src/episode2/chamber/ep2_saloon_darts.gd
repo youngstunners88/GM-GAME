@@ -544,6 +544,8 @@ func _build_hand(camera: Camera3D) -> void:
 	var eye: Vector3 = (Transform3D(Basis(), HAND_REST) * glove.transform).affine_inverse() * Vector3.ZERO
 	Ep2LilBluntArms.mend_finger(glove, false)
 	Ep2LilBluntArms.grow_forearm(glove, false, eye - Ep2LilBluntArms.mouth(false), ARM_LONG, Ep2ArmoryGunView.HAND_FOREARM)
+	for vi in glove.find_children("*", "VisualInstance3D", true, false):
+		(vi as VisualInstance3D).layers = 1 | Ep2Viewmodel.VM_LIGHT_LAYER      # lit by the same key light as his hands on a gun
 
 
 ## Build his throwing hand ahead of the first throw, out of sight.

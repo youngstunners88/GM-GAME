@@ -9,6 +9,13 @@
   - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
   - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
   - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
+- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
+  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
+  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
+  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
+  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
+  - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
+  - **Room left:** about 2.8 MB in the main pack.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
 - 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
