@@ -3,7 +3,7 @@ extends Node
 ## player's does. A step that places him somewhere is logged as PLACED, so a report never calls it walked.
 ## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | aim s | place [x,z] |
 ##        spy {from, at, [fov]} shot name [frames] [every] (a free camera, for what his own eyes cannot frame) | perf s label [max_ms] |
-##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
+##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | rails s film [every s] (the runner's own autopilot) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
 
 const TICK := 1.0 / 30.0
 var args: Dictionary = {}
@@ -23,12 +23,15 @@ func _ready() -> void:
 	s = load("res://src/episode2/session/ep2_session_root.gd").new()
 	add_child(s)
 	s.configure(load("res://src/episode2/data/episode2_tracks.gd").LEGS if ResourceLoader.exists("res://src/episode2/data/episode2_tracks.gd") else _tracks(), true)
-	load("res://src/episode2/session/ep2_playtest.gd").grant(s.armory, str(plan.get("preset", "dude")))
-	s._segment = 0
-	s._chain_id = str(plan.room)
-	s._resume_handoff = plan.get("handoff", {})
-	s._enter_chamber()
-	s._resume_handoff = {}
+	if plan.room == "runner":                                    # the episode's own start: the mine carts, nothing granted
+		s.start()
+	else:
+		if plan.get("preset", "dude") != "": load("res://src/episode2/session/ep2_playtest.gd").grant(s.armory, str(plan.get("preset", "dude")))
+		s._segment = int(plan.get("segment", 0))
+		s._chain_id = str(plan.room)
+		s._resume_handoff = plan.get("handoff", {})
+		s._enter_chamber()
+		s._resume_handoff = {}
 	for i in 10: await get_tree().process_frame
 	print("[LIVE] room %s beat %s at %s" % [plan.room, _beat(), _pos()])
 	draw_all = bool(plan.get("draw_all", false))
@@ -174,6 +177,8 @@ func _do(step: Dictionary) -> void:
 		for i in 5: await _tick()
 	elif step.has("bot"):
 		await _bot(step)
+	elif step.has("rails"):
+		await _rails(step)
 	elif step.has("ride"):
 		var until: float = t + float(step.ride)
 		var n: int = 0
@@ -220,6 +225,24 @@ func _bot(step: Dictionary) -> void:
 			next = t + float(step.get("every", 8))
 		await _tick()
 	if _c() == room: room.set_move_input(Vector2.ZERO)
+
+
+## The mine carts, driven by the game's own RunnerAutopilot (the player its solvability gate uses), until the run ends.
+func _rails(step: Dictionary) -> void:
+	var pilot: Variant = cls("RunnerAutopilot")
+	var run: Node = _c()
+	var end: float = t + float(step.rails)
+	var next: float = t
+	var n: int = 0
+	while t < end and _c() == run and is_instance_valid(run) and run.has_method("get_distance"):
+		pilot.tick(run)
+		if t >= next and step.has("film"):
+			await _shot("%s_%02d" % [step.film, n])
+			print("[LIVE] rails %.0f m, hearts %d, coins %d, carts %s" % [run.get_distance(), run.get_health(), run.get_gold(), run.get_carts_alive()])
+			n += 1
+			next = t + float(step.get("every", 8))
+		await _tick()
+	print("[LIVE] rails over: room %s" % [str(_c().scene_file_path) if _c() else "none"])
 
 
 func _shot(name_: String) -> void:

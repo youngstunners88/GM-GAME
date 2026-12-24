@@ -146,6 +146,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ladder_zones > 0 and (Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down")):
 		_climbing = true
+		# A ladder is footing, like the ground: leaving it allows one air jump.
+		input_handler.can_double_jump = true
+		input_handler.can_air_dash = true
 		velocity = Vector2.ZERO
 		_last_fall_speed = 0.0  # else a stale pre-climb value can false-trigger a stomp mid-climb
 		input_handler.is_wall_sliding = false
@@ -166,7 +169,6 @@ func _physics_process(delta: float) -> void:
 			velocity.y = minf(velocity.y + g * delta, max_fall_speed)
 			wall_sparks.emitting = false
 		_last_fall_speed = velocity.y
-		input_handler.on_left_ground()
 	else:
 		input_handler.is_wall_sliding = false
 		wall_sparks.emitting = false
@@ -180,6 +182,7 @@ func _physics_process(delta: float) -> void:
 		input_handler.on_landed()
 		if had_buffer:
 			velocity.y = jump_force * jump_mult * level_jump_scale
+			input_handler.reset_coyote()
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
 
