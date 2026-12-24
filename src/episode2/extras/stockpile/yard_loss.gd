@@ -63,6 +63,19 @@ func men_up() -> Array:
 	return jobs().filter(func(j) -> bool: return body(j).down == "")
 
 
+## A man who has been shot lies in the next `far` metres of the way `m` faces.
+func lies_ahead(m: Node3D, far: float, wide: float) -> bool:
+	for j in jobs():
+		if body(j).down == "":
+			continue
+		for p: Vector3 in body(j).body_points():
+			var d: Vector3 = p - m.global_position
+			var along: float = d.dot(m.global_basis.z.normalized())
+			if along > 0.0 and along < far and absf(d.dot(m.global_basis.x.normalized())) < wide:
+				return true
+	return false
+
+
 ## What a man sitting with a bandage on may look at.
 func watched() -> Vector3:
 	return town.get("_player_pos") if town != null and "_player_pos" in town else Vector3.INF

@@ -3016,6 +3016,618 @@
    "voice_settings": {
     "stability": 0.3
    }
+  },
+  {
+   "id": "yard_call_broke_0",
+   "speaker": "yard_breaker",
+   "text": "Broke clean! Load her up!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_broke_1",
+   "speaker": "yard_breaker",
+   "text": "She's split! Come and get it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_breaker_0",
+   "speaker": "yard_breaker",
+   "text": "Mind yourself. This hammer don't steer.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_breaker_1",
+   "speaker": "yard_breaker",
+   "text": "Shift, will you? You're stood where the rock lands.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_full_0",
+   "speaker": "yard_loader",
+   "text": "She's full! Take her away!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_full_1",
+   "speaker": "yard_loader",
+   "text": "That's four! Go on, roll!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_loader_0",
+   "speaker": "yard_loader",
+   "text": "Scuse me, little fella. I got rocks to load.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_loader_1",
+   "speaker": "yard_loader",
+   "text": "Come on now, you're standin' on my work.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_roll_0",
+   "speaker": "yard_hauler",
+   "text": "Rolling! Clear the lane!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_roll_1",
+   "speaker": "yard_hauler",
+   "text": "Load coming through!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_hauler_0",
+   "speaker": "yard_hauler",
+   "text": "Barrow! Mind the barrow!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_hauler_1",
+   "speaker": "yard_hauler",
+   "text": "I'm not stopping for you again. Move!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_weighed_0",
+   "speaker": "yard_weighmaster",
+   "text": "Weighed and written! Take it away!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_weighed_1",
+   "speaker": "yard_weighmaster",
+   "text": "True weight! Off to the bin!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_weighmaster_0",
+   "speaker": "yard_weighmaster",
+   "text": "You are leaning on my scale, sir.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_weighmaster_1",
+   "speaker": "yard_weighmaster",
+   "text": "Unless you've gold to weigh, step off.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bring_0",
+   "speaker": "yard_carrier",
+   "text": "Bring her in! Steady!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bring_1",
+   "speaker": "yard_carrier",
+   "text": "This way! Keep her coming!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_banked_0",
+   "speaker": "yard_carrier",
+   "text": "In the bin! Next box!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_banked_1",
+   "speaker": "yard_carrier",
+   "text": "That's banked! What's next?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_carrier_0",
+   "speaker": "yard_carrier",
+   "text": "Heavy box! Coming through!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_carrier_1",
+   "speaker": "yard_carrier",
+   "text": "Help me lift it or get out the way!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_full_0",
+   "speaker": "yard_digger",
+   "text": "That's a load! Get it gone!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_full_1",
+   "speaker": "yard_digger",
+   "text": "Full up! Away with it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_digger_0",
+   "speaker": "yard_digger",
+   "text": "You want a shovel, or you want to move?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_digger_1",
+   "speaker": "yard_digger",
+   "text": "Next one goes over your boots, friend.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_roll_0",
+   "speaker": "yard_barrowman",
+   "text": "Dirt coming through! Watch your toes!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_roll_1",
+   "speaker": "yard_barrowman",
+   "text": "Rolling, mate! Rolling!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_barrowman_0",
+   "speaker": "yard_barrowman",
+   "text": "Oi, mate, wheels coming!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_barrowman_1",
+   "speaker": "yard_barrowman",
+   "text": "Can't go round you, can I? Hop it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_tip_0",
+   "speaker": "yard_stacker",
+   "text": "Tip it here, right by me!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_tip_1",
+   "speaker": "yard_stacker",
+   "text": "Over here with it! Let it go!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_stacker_0",
+   "speaker": "yard_stacker",
+   "text": "Would you ever move? I'm throwing here.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_stacker_1",
+   "speaker": "yard_stacker",
+   "text": "Grab a shovel or get off me heap!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bar_0",
+   "speaker": "yard_clerk",
+   "text": "Good bar. Next, please.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bar_1",
+   "speaker": "yard_clerk",
+   "text": "Written down. Next one.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_clerk_0",
+   "speaker": "yard_clerk",
+   "text": "Do you mind? I'm counting.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_clerk_1",
+   "speaker": "yard_clerk",
+   "text": "Now I've lost my place. Out, please.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_porter_0",
+   "speaker": "yard_porter",
+   "text": "Gold comin' by. Step back.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_porter_1",
+   "speaker": "yard_porter",
+   "text": "You ain't carryin', so you ain't stayin'.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_boss_0",
+   "speaker": "yard_boss",
+   "text": "Working men coming through.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_boss_1",
+   "speaker": "yard_boss",
+   "text": "Walk or work. Pick one.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_0",
+   "speaker": "yard_boss",
+   "text": "Hey! You hauling, you buying, or you just in the way?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_1",
+   "speaker": "yard_boss",
+   "text": "Then clear off and let my men work!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_2",
+   "speaker": "yard_boss",
+   "text": "Every minute you stand there costs me gold. Move!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_3",
+   "speaker": "yard_boss",
+   "text": "There's a whole town out there. Go stand in that.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_off_0",
+   "speaker": "yard_boss",
+   "text": "That's better. Back to it, boys!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_off_1",
+   "speaker": "yard_boss",
+   "text": "Thank you kindly. Now roll that barrow!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_0",
+   "speaker": "yard_boss",
+   "text": "You buying, or just looking? Looking's done from the street.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_1",
+   "speaker": "yard_boss",
+   "text": "This is a working yard, not a show. Lend a hand or move along.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_2",
+   "speaker": "yard_boss",
+   "text": "You've watched long enough to draw wages. Pitch in or push off.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
   }
  ],
  "greetings": {

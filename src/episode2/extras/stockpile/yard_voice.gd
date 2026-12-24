@@ -55,10 +55,10 @@ func length(m: Node3D, id: String) -> float:
 
 
 ## He says it, aloud if Lil Blunt is close and nothing else has the floor. Returns how long it takes him either way.
-func say(m: Node3D, id: String) -> float:
+func say(m: Node3D, id: String, how: Dictionary = TALK) -> float:
 	var s: float = length(m, id)
-	if s > 0.0 and _near(m) and not _hushed():
-		_play(m, id, TALK)
+	if s > 0.0 and _near(m, how.get("reach", REACH)) and not _hushed():
+		_play(m, id, how)
 	return s
 
 
@@ -87,8 +87,8 @@ func step() -> void:
 			hush(m)
 
 
-func _near(m: Node3D) -> bool:
-	return town == null or m.global_position.distance_to(town._player_pos) < REACH
+func _near(m: Node3D, reach: float) -> bool:
+	return town == null or m.global_position.distance_to(town._player_pos) < reach
 
 
 func _hushed() -> bool:
@@ -113,7 +113,7 @@ func _play(m: Node3D, id: String, how: Dictionary) -> void:
 	p.unit_size = how.unit
 	p.max_distance = how.far
 	p.volume_db = how.db
-	Ep2Speech.play_3d(p, Ep2TownVoiceBank.stream(id), m.global_position.distance_to(town._player_pos) if town != null else 0.0, REACH, DUCK_DB)
+	Ep2Speech.play_3d(p, Ep2TownVoiceBank.stream(id), m.global_position.distance_to(town._player_pos) if town != null else 0.0, how.get("reach", REACH), DUCK_DB)
 	log.append(id)
 	if log.size() > 64:
 		log.pop_front()

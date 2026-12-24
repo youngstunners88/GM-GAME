@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The Stockpile works like one crew, and tells Lil Blunt to get out of the way** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Busier:** loaded barrows, the box and the shovels all move faster, and men who used to wait now have something to do. The breaker works the next boulder loose, the loader has the first rock in his arms when the barrow comes back, the hauler sets off while the box is still coming back. Over the same 400 s the ore banked went from 12 pieces to 20. Waiting: breaker 56% to about 17%, loader 59% to about 12%, weighmaster 44% to 30%.
+  - **One man passes the work to the next:** ten hand-offs are called out loud ("She's full! Take her away!", "Weighed and written!"), some with a wave.
+  - **In the way:** the man he blocks tells him to move, then tells him harder. After 5 s a man with a load shoulders him aside. On ground where men stand, the foreman comes over, sees him off, and then moves him. The breaker will not swing beside him. Standing about on the working floor for 25 s gets him asked if he is buying. Nobody bothers him during a story scene, a duel or a shooting.
+  - **Not in the game:** there is still no way for Lil Blunt to lend a hand or buy at the Stockpile.
+  - **Also fixed:** the porter could shuffle round the clerk for over a minute; a barrow is no longer lifted when a shot man lies in its way.
+  - **Voices:** 51 new lines in the men's own voices, 0.6 MB in the streamed pack. Checked for length, not by ear.
+  - **Board:** `design/ep2/stockpile/way-20261224/way_board.jpg`. **Gate:** new `ep2_stockpile_way_test`; the Stockpile, life and wounds tests pass.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.

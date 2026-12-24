@@ -8,6 +8,8 @@ const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
 const ORE := preload("res://src/episode2/extras/stockpile/stockpile_ore.gd")
 const HANDS := preload("res://src/episode2/extras/stockpile/stockpile_hands.gd")
 const VOICE := preload("res://src/episode2/extras/stockpile/yard_voice.gd")
+const CALL := preload("res://src/episode2/extras/stockpile/yard_call.gd")
+const WAY := preload("res://src/episode2/extras/stockpile/yard_way.gd")
 const LOSS := preload("res://src/episode2/extras/stockpile/yard_loss.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
@@ -37,9 +39,9 @@ const SWING_TOP := 0.63                 # the Sledge clip's overhead pose, as a 
 const OUT_PATH := [Vector2(-4.0, 4.85), Vector2(-2.9, 4.85), Vector2(-1.75, 4.25), Vector2(-0.95, 3.2), Vector2(-0.35, 2.66), Vector2(0.26, 2.6)]
 const HOME_PATH := [Vector2(-0.95, 2.72), Vector2(-0.95, 3.9), Vector2(-1.25, 5.3), Vector2(-2.2, 6.4), Vector2(-3.8, 6.85), Vector2(-5.5, 6.75), Vector2(-6.5, 6.0),
 	Vector2(-6.1, 5.1), Vector2(-5.1, 4.85), Vector2(-4.0, 4.85)]
-const LOADED_MPS := 0.62
-const EMPTY_MPS := 0.95
-const BACK_MPS := 0.42
+const LOADED_MPS := 0.86
+const EMPTY_MPS := 1.22
+const BACK_MPS := 0.55
 const LEAD := 1.65
 const WHEEL_R := 0.22
 const BARROW_R := 0.5
@@ -54,7 +56,8 @@ const WAIT_AT := Vector2(4.1, 2.95)
 const BIN_AT := Vector2(4.6, -3.42)
 const CARRY_OUT := [Vector2(3.95, 2.3), Vector2(4.5, 1.2), Vector2(4.6, -0.6), Vector2(4.6, -3.42)]
 const CARRY_BACK := [Vector2(4.6, -0.6), Vector2(4.5, 1.2), Vector2(4.0, 2.4), Vector2(3.33, 2.6)]
-const CARRY_MPS := 0.60
+const CARRY_MPS := 0.80
+const STEP_MPS := 1.10                   # a man crossing to his next job
 const BOX_HOME := Vector3(2.80, 0.13, 2.6)
 const BEAM_AT := Vector3(-0.24, 1.21, -0.66)     # the beam's bearing, in the scale's frame
 const POISE_FROM := 0.02                 # where the poise balances the bare plate, along the beam
@@ -94,6 +97,8 @@ var ore: Node3D = null
 var hands: Node3D = null                 # the second team
 var voice: RefCounted = null             # what they say out loud
 var loss: RefCounted = null              # the men who have been shot, and what the yard does about it
+var calls: RefCounted = null             # the shouts that pass the work on
+var way: RefCounted = null               # Lil Blunt standing in it
 var barrow: Node3D = null
 var box: Node3D = null
 var beam: Node3D = null
@@ -108,6 +113,7 @@ var tilt: float = 0.0                    # the beam's angle now
 var inspected: int = 0
 var last_shout: String = ""
 var _tilt_v: float = 0.0
+var _beckoned: bool = false              # the carrier has waved this barrow in
 var _poise_x: float = POISE_FROM
 var _box_on: bool = true
 var _wheel: Node3D = null
@@ -194,6 +200,10 @@ func build_sliced(props: Array, town: Node = null) -> void:
 	circles.append_array(hands.circles)
 	loss = LOSS.new()
 	loss.setup(self, town)
+	calls = CALL.new()
+	calls.setup(voice, hands)
+	way = WAY.new()
+	way.setup(self, town)
 
 
 func _seed_ore() -> void:
@@ -206,6 +216,8 @@ func _seed_ore() -> void:
 
 ## The line as it stands at the start of a shift: every man at his post, every tool in its place.
 func start_shift() -> void:
+	calls.clear()
+	way.reset()
 	_swing.clear()
 	for w: Worker in workers:
 		w.state = "wait"
@@ -347,7 +359,7 @@ func _sledge_at(k: float) -> Transform3D:
 
 func _process(delta: float) -> void:
 	_step_reserve()
-	if ore == null or loss == null:
+	if ore == null or way == null:
 		return
 	if _town != null and "_player_pos" in _town and (_town.get("_player_pos") as Vector3).distance_to(SITE.FRONT) > ASLEEP_AT:
 		hands.tick_away(minf(delta, 0.25))
@@ -376,6 +388,8 @@ func tick(delta: float) -> void:
 				w.talk = null
 		else:
 			call("_" + w.id, w, w.folk, delta)
+		if calls != null:
+			calls.touch(w.folk, w.alert_t <= 0.0 and w.talk == null, delta)
 		w.folk.step(delta)
 	_step_scale(delta)
 	_step_barrow_rest(delta)
@@ -385,7 +399,17 @@ func tick(delta: float) -> void:
 		hands.tick(delta)
 	if loss != null:
 		loss.step(delta)
+	if way != null:
+		calls.step(delta)
+		way.step(delta)
 	voice.step()
+
+
+## One man of the line tells another his turn has come.
+func _pass_on(from: String, topic: String, sign_: String, to: String) -> void:
+	if calls != null:
+		var next: Node3D = (by_id[to] as Worker).folk
+		calls.pass_on((by_id[from] as Worker).folk, topic, sign_, func() -> Vector3: return next.global_position)
 
 
 func _go(w: Worker, state: String) -> void:
@@ -405,6 +429,29 @@ func _breaker(w: Worker, m, delta: float) -> void:
 			if w.t > 1.2 and ore.at_stage("floor").size() + ore.at_stage("hands").size() <= 2 and ore.still("floor"):
 				m.release()
 				_go(w, "to_heap")
+			elif w.t > 3.2:
+				m.release()
+				_go(w, "sort")
+		"sort":                                                       # meanwhile he works the next boulder loose in the heap
+			if w.leg == 0:
+				m.stride(0.0)
+				if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.05:
+					w.leg = 1
+					w.t = 0.0
+			elif w.leg == 1:
+				var k: float = _dip(w.t, 0.9, 2.4, 0.9)
+				m.scrub("Stoop", k * (0.93 + 0.07 * sin(w.t * 5.0)))
+				var on: float = smoothstep(0.5, 0.95, k)
+				if next_boulder.visible and on > 0.0:
+					next_boulder.global_position = _heap_pick() + _w_dir(Vector3(0.05, 0.03, 0.0)) * maxf(0.0, sin(w.t * 5.0)) * on
+				_grip_round(m, next_boulder.global_position, BOULDER_R * 0.92, on)
+				if w.t > 4.2:
+					m.release()
+					w.leg = 2
+			else:
+				m.stride(0.0)
+				if m.turn_to(w.home_yaw, delta) < 0.04:
+					_go(w, "wait")
 		"to_heap":
 			m.stride(0.0)
 			if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.04:
@@ -456,6 +503,8 @@ func _breaker(w: Worker, m, delta: float) -> void:
 				_go(w, "swing")
 		"swing":                                                      # up slow, a held breath at the top, down hard, and the shock of it
 			var k: float = 0.0
+			if w.leg == 0 and w.t < 0.14 and way != null and way.too_near(_block_top(), 1.15):
+				w.t = 0.0                                              # not with somebody under it
 			if w.t < 0.14:
 				k = SWING_TOP
 			elif w.t < 0.74:
@@ -505,6 +554,7 @@ func _blow(w: Worker) -> void:
 		p.y = SITE.ground(p)
 		spots.append(p)
 	ore.split(_block_top(), spots)
+	_pass_on("breaker", "broke", "", "loader")
 
 
 ## His palms on the sledge as it lies between its resting place and the swing (`_sledge_held` 0..1).
@@ -528,54 +578,67 @@ func _loader(w: Worker, m, delta: float) -> void:
 	match w.state:
 		"wait":
 			m.release()
-			if not m.walk_to(w.home, 0.8, delta):
+			if not m.walk_to(w.home, STEP_MPS, delta):
 				return
 			m.turn_to(m.yaw_to(_block_top()), delta)
 			m.play("Observe")
 			if w.t > 0.5 and _barrow_waiting() and ore.at_stage("barrow").size() < ORE.PER_BOULDER and not ore.at_stage("floor").is_empty() and ore.still("floor"):
 				_go(w, "face")
+			elif w.t > 0.5 and _barrow_away() and not ore.at_stage("floor").is_empty() and ore.still("floor"):
+				_go(w, "face")
 		"face":                                                       # over to the nearest piece, toes just short of it
 			var at: Vector3 = _nearest_piece(m).node.global_position
 			var off := Vector3(m.position.x - at.x, 0.0, m.position.z - at.z)
-			var there: bool = off.length() < 0.50 or m.walk_to(at + off.normalized() * 0.44, 0.85, delta)
+			var there: bool = off.length() < 0.50 or m.walk_to(at + off.normalized() * 0.44, STEP_MPS, delta)
 			if there:
 				m.stride(0.0)
 				if m.turn_to(m.yaw_to(at), delta) < 0.05:
 					_go(w, "pick")
 		"pick":
-			var k: float = _dip(w.t, 0.95, 0.25, 1.15)
+			var k: float = _dip(w.t, 0.80, 0.18, 0.95)
 			m.scrub("Stoop", k)
 			if held.is_empty():
 				var p = _nearest_piece(m)
 				_grip_round(m, p.node.global_position, 0.11, smoothstep(0.2, 0.7, k))
-				if w.t > 1.15:
+				if w.t > 0.95:
 					w.from = p.node.global_position
 					ore.pass_to(p, m, Transform3D(p.node.global_basis.orthonormalized(), m.to_local(p.node.global_position)), "hands", 0.02, 0.0)
 			else:
 				held[0].slot.origin = m.to_local(_carry(m, k, w.from))
 				_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
-			if w.t > 2.35:
+			if w.t > 1.95:
+				_go(w, "turn" if _barrow_waiting() else "ready")
+		"ready":                                                      # the barrow is away: he has the first piece in his hands for it
+			held[0].slot.origin = m.to_local(_carry(m, 0.0, Vector3.ZERO))
+			if m.walk_to(w.home, 0.9, delta):
+				m.stride(0.0)
+				if m.turn_to(m.yaw_to(_w(HOME_PATH[-1])), delta) < 0.05:
+					m.play("Observe")
+			_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
+			if _barrow_waiting():
 				_go(w, "turn")
 		"turn":                                                       # to the barrow's side with it
 			held[0].slot.origin = m.to_local(_carry(m, 0.0, Vector3.ZERO))
-			if m.walk_to(_w(TRAY_STAND), 0.7, delta):
+			if m.walk_to(_w(TRAY_STAND), 0.95, delta):
 				m.stride(0.0)
 				if m.turn_to(m.yaw_to(tray), delta) < 0.05:
 					_go(w, "drop")
 			_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
 		"drop":                                                       # out over the tray, and let go
-			var k: float = _dip(w.t, 0.55, 0.15, 0.7)
+			var k: float = _dip(w.t, 0.46, 0.12, 0.55)
 			m.scrub("Stoop", k * 0.62)
 			if not held.is_empty():
 				held[0].slot.origin = m.to_local(_carry(m, k, tray))
 				_grip_round(m, m.to_global(held[0].slot.origin), 0.11)
-				if w.t > 0.62:
+				if w.t > 0.52:
 					var i: int = ore.at_stage("barrow").size()
 					ore.pass_to(held[0], barrow, Transform3D(Basis(Vector3.UP, i * 1.3), TRAY_SLOTS[i]), "barrow", 0.22, 0.02)
 					_sound("drop", tray)
 			else:
 				m.release()
-			if w.t > 1.3:
+			if w.t > 1.1:
+				if ore.at_stage("barrow").size() >= ORE.PER_BOULDER:
+					_pass_on("loader", "full", "go", "hauler")
 				_go(w, "wait" if ore.at_stage("barrow").size() >= ORE.PER_BOULDER or ore.at_stage("floor").is_empty() else "face")
 
 
@@ -585,6 +648,11 @@ func _nearest_piece(m) -> Object:
 		if best == null or m.position.distance_to(p.node.global_position) < m.position.distance_to(best.node.global_position) - 0.02:
 			best = p
 	return best
+
+
+func _barrow_away() -> bool:
+	var h: Worker = by_id["hauler"]
+	return h.folk.down == "" and h.state in ["push", "tip", "back", "round", "home", "lower"]
 
 
 func _barrow_waiting() -> bool:
@@ -601,7 +669,8 @@ func _hauler(w: Worker, m, delta: float) -> void:
 			m.release()
 			m.turn_to(w.home_yaw, delta)
 			m.play("Rest" if w.t > 0.6 else "Observe")
-			if ore.at_stage("barrow").size() >= ORE.PER_BOULDER and ore.still("barrow") and _box_empty() and (by_id["loader"] as Worker).state == "wait" and (by_id["loader"] as Worker).t > 1.0:
+			if ore.at_stage("barrow").size() >= ORE.PER_BOULDER and ore.still("barrow") and _box_coming() and (by_id["loader"] as Worker).state == "wait" and (by_id["loader"] as Worker).t > 1.0 \
+					and not loss.lies_ahead(m, 3.5, 1.0):
 				_go(w, "grip")
 		"grip":                                                       # down to the shafts, a heave that does not quite take, then up
 			var heave: float = smoothstep(0.75, 1.0, w.t) * 0.35 - smoothstep(1.1, 1.3, w.t) * 0.3 + smoothstep(1.55, 2.3, w.t) * 0.95
@@ -610,14 +679,21 @@ func _hauler(w: Worker, m, delta: float) -> void:
 			m.scrub("Stoop", 0.70 * smoothstep(0.0, 0.7, w.t) * (1.0 - smoothstep(1.7, 2.6, w.t)))
 			if w.t > 2.6:
 				_s = 0.0
+				_beckoned = false
+				_pass_on("hauler", "roll", "", "weighmaster")
 				_go(w, "push")
 		"push":
 			_grip_barrow(m)
+			if _s < 0.05 and loss.lies_ahead(m, 3.5, 1.0):               # not over a man on the ground: down on its legs again
+				_go(w, "lower")
+				return
 			var surge: float = 0.72 + 0.28 * sin(_s * 5.2)               # he drives it in surges, a shove to each stride
 			if _roll(m, _out, LOADED_MPS * surge, delta, "Strain"):
 				_go(w, "tip")
 		"tip":
 			_grip_barrow(m)
+			if w.leg == 0 and not _box_empty():                        # the box is a few steps off yet: he holds the load level for it
+				w.t = 0.0
 			var k: float = smoothstep(0.1, 0.95, w.t) - smoothstep(1.9, 2.8, w.t)
 			lift = up + 0.42 * k
 			m.scrub("Stoop", 0.16 * (1.0 - k))
@@ -771,7 +847,7 @@ func _weighmaster(w: Worker, m, delta: float) -> void:
 				_go(w, "weigh")
 			elif absf(_poise_x - _balance()) > 0.02 and w.t > 1.5:
 				_go(w, "zero")
-			elif w.t > 9.0:                                            # nothing on the plate: he adds up the page
+			elif w.t > 4.0:                                            # nothing on the plate: he adds up the page
 				_go(w, "to_book")
 		"weigh", "zero":                                              # his right hand walks the poise along until the beam floats
 			m.turn_to(w.home_yaw, delta)
@@ -800,7 +876,10 @@ func _weighmaster(w: Worker, m, delta: float) -> void:
 			m.reach("Right", stand * line, 1.0, 0.66, Vector3.ZERO, Vector3.DOWN)
 			m.reach("Left", stand * Vector3(-0.14, 1.03, 0.17), 1.0, 0.08, Vector3.ZERO, Vector3.DOWN)
 			if w.t > 3.6:
+				var before: bool = weighed
 				weighed = weighed or (_box_on and ore.at_stage("box").size() >= ORE.PER_BOULDER and ore.still("box") and absf(_poise_x - _balance()) < 0.002)
+				if weighed and not before:
+					_pass_on("weighmaster", "weighed", "go", "carrier")
 				m.release()
 				_go(w, "turn_back")
 		"turn_back":
@@ -831,14 +910,17 @@ func _carrier(w: Worker, m, delta: float) -> void:
 	match w.state:
 		"wait":
 			m.release()
-			if not m.walk_to(_w(WAIT_AT), 0.8, delta):
+			if not m.walk_to(_w(WAIT_AT), STEP_MPS, delta):
 				return
 			m.turn_to(m.yaw_to(_w(Vector2(SITE.SCALE.x, SITE.SCALE.z))), delta)
-			m.play("Rest" if w.t > 2.5 and w.t < 9.0 else "Observe")
+			m.play("Rest" if w.t > 5.0 and w.t < 9.0 else "Observe")
+			if not _beckoned and (by_id["hauler"] as Worker).state == "push" and _s > _out.get_baked_length() * 0.45:
+				_beckoned = true
+				_pass_on("carrier", "bring", "come", "hauler")
 			if weighed and (by_id["hauler"] as Worker).state in ["home", "lower", "park", "round"]:
 				_go(w, "step_in")
 		"step_in":
-			if m.walk_to(_w(GRIP_AT), 0.8, delta) and m.turn_to(SITE.YAW - PI * 0.5, delta) < 0.03:
+			if m.walk_to(_w(GRIP_AT), STEP_MPS, delta) and m.turn_to(SITE.YAW - PI * 0.5, delta) < 0.03:
 				_go(w, "heave")
 		"heave":                                                      # the first pull only rocks it; the second brings it up
 			var k: float = smoothstep(0.0, 1.0, w.t) - 0.16 * _bump(w.t, 1.25, 1.95) - smoothstep(2.2, 3.9, w.t)
@@ -889,6 +971,7 @@ func _carrier(w: Worker, m, delta: float) -> void:
 				_sound("tip", bin.global_position)
 				weighed = false
 			if w.t > 4.0:
+				_pass_on("carrier", "banked", "", "weighmaster")
 				_go(w, "return")
 		"return":
 			_carry_box(m, 1.0, 0.0)
@@ -896,7 +979,7 @@ func _carrier(w: Worker, m, delta: float) -> void:
 			if _in_way(m):
 				m.speed = 0.0
 				m.play("Observe")
-			elif m.walk_to(_w(CARRY_BACK[mini(w.n, CARRY_BACK.size() - 1)]), 0.92, delta):
+			elif m.walk_to(_w(CARRY_BACK[mini(w.n, CARRY_BACK.size() - 1)]), 1.10, delta):
 				w.n += 1
 				if w.n >= CARRY_BACK.size():
 					w.n = 0
@@ -939,6 +1022,12 @@ func _box_home() -> Transform3D:
 
 func _box_empty() -> bool:
 	return _box_on and not weighed and ore.at_stage("box").is_empty()
+
+
+## Empty on the plate, or emptied and on its way back there.
+func _box_coming() -> bool:
+	var c: Worker = by_id["carrier"]
+	return _box_empty() or c.folk.down == "" and c.state in ["empty", "return", "square", "set_down"] and ore.at_stage("box").is_empty()
 
 
 func _stockpile_bin() -> Node3D:
