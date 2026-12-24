@@ -36,7 +36,8 @@
           "claude/fix-horse-mount-crash",
           "d68ffd1cb655bc128de6daf836e00018335f356e"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "7e131497cf973d9b87ad019fe2b28b3c7d506bba",
