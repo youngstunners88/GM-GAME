@@ -21,7 +21,7 @@ weapon "appear and spin slowly in the form of a showcase". Follow the same path 
 4. **Sounds** - ffmpeg from existing recordings into `src/assets/sounds/` (short, -1 dB peak, mono 96k).
 5. **Town** - `gold_town._deliver` handles `SHOP_GUNS`/`SHOP_AMMO` generically. Selector shows 3x2 (desktop) / 2x3 (phone).
 6. **Showcase** - `Ep2ArmoryShop` draws the highlighted row's gun (or the gun its ammo feeds) in an own-world SubViewport, 0.55
-   rad/s, rendering only while open. Short screens get a scrolling window with brass ▲/▼ (touch), wheel and Up/Down.
+   rad/s, rendering only while open. Everything is on one screen as cards, nothing scrolls: `ep2-card-counter`.
 7. **Bud patch** - `Ep2BudPatch` (bed outside Dude's east fence, `STOCK`) + `Ep2BudPatchShop` (same cabinet, Chill Bud plant in
    the case). `gold_town.buy_buds_at_patch` debits the purse then `GameManager.add_chill_buds` - never free.
 8. **Gate** - `tests/ep2_founder_residuals_1101_test`, `ep2_personal_armory_test`, `ep2_armory_guns_test`, `ep2_tabs_ledger_test`.

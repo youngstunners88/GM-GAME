@@ -1,5 +1,15 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Your "new ish" notes, all seven** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/founder-notes-1224/`.
+  - **Rich** speaks only when Lil Blunt is inside, in front of his counter. Walking round or behind the building no longer sets him off, and he stops if Lil Blunt walks out.
+  - **Wall prices:** the numbers already matched the counter. What was wrong: guns he owns were still priced. They now say YOURS; the rest say "3 BTC OR WBTC".
+  - **Buying:** no scrolling. Every weapon is a card with its picture and price, its cartridges under it; one tap buys. Same on a phone.
+  - **Inferno talking:** rifle down at his side, face clear, his right hand moves with his words.
+  - **Inferno drinking:** the tan patch on his raised sleeve is gone, and his glass stays in his hand (that part from the bar-drinks branch, merged here).
+  - **Dude** talks from the saddle too: he stops the horse, turns to Lil Blunt and gestures. Every line of his now has at least two gestures.
+  - **Mounting:** no more wait. Horses were locked while Dude was out on his own ride, about a minute at a time (half of all the time in a test).
+  - **Gates:** new `EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL`; over 35 related tests pass.
+  - **Not done:** Inferno still holds the rifle up with both hands in the hideout and the mine lift.
 - 2026-12-24 (newest): **Inferno holds his whiskey and drinks it with his mouth** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/town-bar-drinks-4bda/before_after.jpg`.
   - **Hand:** his left hand is closed round the glass from the bar to his mouth and back. Before, the glass hung beside his wrist with the fingers open.
   - **Mouth:** the rim rests on his lower lip and the base tips up. Before, the glass went to his nose and eyes. He now also turns his chest and shoulder to reach for it.

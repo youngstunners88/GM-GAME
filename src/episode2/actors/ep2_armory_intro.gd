@@ -61,6 +61,7 @@ var gatling: Ep2GatlingPost = null
 var sharps_price: int = 3
 var demo_target: Vector3 = Vector3.ZERO          # a world point on the first plate: Utah lays the gun on it
 var mounted: bool = false                        # set by the chamber
+var customer_in_shop: bool = true               # set by the chamber: Rich holds his next words while Lil Blunt is out of the shop
 var player_bursts: int = 0                       # bursts Lil Blunt has fired from the post
 var shown_lines: Array = []                      # every [who, text] said, in order (the test reads it)
 var _case_turning: bool = false
@@ -95,6 +96,16 @@ func stage_time() -> float:
 
 func is_busy() -> bool:
 	return stage != Stage.IDLE and stage != Stage.DONE
+
+
+## Rich has more to say about the Sharps and Lil Blunt has walked out on him: he waits, and picks it up when he is back.
+func is_waiting_for_customer() -> bool:
+	return stage >= Stage.RICH_WALK and stage <= Stage.SHARPS_TALK and not customer_in_shop and _line_t <= 0.0
+
+
+## The introduction is on and nobody else should speak over it.
+func has_the_floor() -> bool:
+	return is_busy() and not is_waiting_for_customer()
 
 
 func is_done() -> bool:
@@ -264,7 +275,7 @@ func step(delta: float, player_world: Vector3) -> void:
 
 ## The words about the Sharps run on their own clock from the moment he sets off for the case.
 func _sharps_talk() -> void:
-	if _line_t > 0.0 or _i >= SHARPS_LINES.size() or (_i >= LOOK_LINE and stage != Stage.SHARPS_TALK):
+	if not customer_in_shop or _line_t > 0.0 or _i >= SHARPS_LINES.size() or (_i >= LOOK_LINE and stage != Stage.SHARPS_TALK):
 		return
 	_say_next(SHARPS_LINES, SHARPS_CLIPS[_i] if stage == Stage.SHARPS_TALK else "")
 
