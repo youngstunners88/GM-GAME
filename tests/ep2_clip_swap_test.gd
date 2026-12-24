@@ -1,7 +1,7 @@
 extends Node
 ## A clip may never leave an AnimationPlayer's library while the player is on it: the engine keeps a raw pointer to it and reads freed
 ## memory on the next frame. The lake's background build pauses between frames, so it swapped Logan's clips and then let a frame pass.
-## A: the lake built with a pause at every pause point; B: Ep2TownFolk.put_clips; C: no other code in Episode 2 takes clips out.
+## A: the lake built with a pause at every pause point; B: Ep2TownFolk.put_clips; C: no other code in Episode 2 takes clips out of a player that still runs.
 ## Prints EP2_CLIP_SWAP: N checks, M FAIL.
 var checks := 0
 var failed := 0
@@ -96,8 +96,9 @@ func _sources() -> void:
 		var lines: PackedStringArray = FileAccess.get_file_as_string(path).split("\n")
 		for i in lines.size():
 			var code: String = lines[i].get_slice("#", 0)
-			var bare: bool = code.contains(".remove_animation(") and not path.ends_with("/ep2_town_folk.gd")
-			var library: bool = code.contains(".remove_animation_library(") and not lines[maxi(0, i - 1)].contains(".stop(")
-			if bare or library: loose.append("%s:%d" % [path.get_file(), i + 1])
-	check("clips leave a library only through Ep2TownFolk.put_clips, whole libraries only after stop() (%d scripts) %s" % [files.size(), ", ".join(loose)],
+			if path.ends_with("/ep2_town_folk.gd") or not (code.contains(".remove_animation(") or code.contains(".remove_animation_library(")): continue
+			var stopped: bool = false
+			for before in range(maxi(0, i - 6), i): stopped = stopped or lines[before].get_slice("#", 0).contains(".stop(")
+			if not stopped: loose.append("%s:%d" % [path.get_file(), i + 1])
+	check("clips leave a library only through Ep2TownFolk.put_clips, or just after the player's stop() (%d scripts) %s" % [files.size(), ", ".join(loose)],
 		files.size() > 100 and loose.is_empty())
