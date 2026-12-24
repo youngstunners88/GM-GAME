@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
+  - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
+  - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
+  - **Changed with it:** he no longer lifts the rifle off to shoot, so he covers the road ahead, about 65 degrees to his right and 35 to his left. A bear further round or behind is left to Lil Blunt. In town he still lifts it off before he gets down.
+  - **Gates:** new `EP2_HORSE_GAIT` (30 checks, read off the posed hooves); `EP2_SPATIAL_FIT` now 78 checks. No new asset files.
+  - **Skill:** first job made with `gm-game-physicality`: `design/ep2/motion/jobs/horse-gaits/`.
 - 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
   - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
   - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.

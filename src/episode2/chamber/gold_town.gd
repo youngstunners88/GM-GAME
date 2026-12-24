@@ -2454,7 +2454,7 @@ func _ride_off() -> void:
 	_seat_bull()
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
-		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
+		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: onto its handlebar mount it goes
 
 func continue_bull_ride_off(ride: Dictionary) -> void:
 	var pts: Array = ride.get("pts", [])
