@@ -14,7 +14,10 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   (0.6 m) past the front wall. No walk to the stage, no wait.
 - **Start:** `Ep2AuctionHouse.film_heist(hammer_men())` stages the aftermath (phase `robbed`). **End:** `_on_heist_film_done`
   stands him on `Ep2HeistAftermath.RESUME_EYE` looking at Renegade, then `film_done()` releases the getaway.
-- If the film is not there (headless, or not fetched yet), the visit plays the in-engine auction and theft as before.
+- **It always plays:** while the film is here or on its way and unplayed (`film_owed()`), `Ep2AuctionHouse.film_owed` keeps the auction
+  and the robbery from starting, so a shot at the grounds cannot use up its cue, and Renegade cannot be shot. A retry (`_on_setup`) owes
+  it again. The download is tried 3 times; the visit holds up to `WAIT_MAX` (30 s) for it once he is inside.
+- Only without the film (headless, or every download failed) does the visit play the in-engine auction and theft.
 
 ## What the film leaves (`Ep2HeistAftermath`, `FILM_FACTS`)
 - **Renegade:** at `RENEGADE_MARK`, five wounds (`Ep2BulletWounds.RENEGADE`: right shoulder, left shoulder, left chest under the
