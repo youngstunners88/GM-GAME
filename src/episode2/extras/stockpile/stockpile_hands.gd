@@ -66,6 +66,9 @@ const ROUNDS := {"watch": 1.0, "racks": 0.8, "chase_digger": 1.0, "chase_stacker
 	"rich": 1.3, "dude": 0.9}
 
 
+const STARTS := {"foreman": "watch", "clerk": "post", "porter": "rest", "digger": "dig", "barrowman": "park", "stacker": "stack"}
+
+
 class Hand:
 	var id: String = ""
 	var m: Node3D = null
@@ -166,8 +169,8 @@ func build(props: Array, crew_node: Node, p_town: Node = null) -> void:
 	by_id.foreman.node = "over"
 	by_id.clerk.node = "post"
 	by_id.porter.node = "pile0"
-	for start in [["foreman", "watch"], ["clerk", "post"], ["porter", "rest"], ["digger", "dig"], ["barrowman", "park"], ["stacker", "stack"]]:
-		_go(by_id[start[0]], start[1])
+	for start in STARTS:
+		_go(by_id[start], STARTS[start])
 	page = BARS - 3
 	loaded = 2
 	barrow.full = 0.25
@@ -227,6 +230,73 @@ func _build_gear() -> void:
 	depot.free()
 
 
+## The second team as it stands at the start of a shift, whoever holds each job now.
+func start_shift() -> void:
+	for s in talks:
+		s.close()
+	talks.clear()
+	for h: Hand in hands:
+		end_errand(h)
+		h.talk = null
+		h.path = []
+		h.node = ""
+		h.after = ""
+		h.n = 0
+		h.alert_t = 0.0
+		h.stuck = 0.0
+		h.waited = 0.0
+		h.fuss = 0.0
+		h.slim = 0.0
+		h.round_him = false
+		if town != null and town._people != null:
+			town._people.clear_keep_clear("yard_" + h.id)
+		crew._ready_man(h.m)
+		for row in HANDS:
+			if row[0] == h.id:
+				h.m.stand_at(_w(row[3]), SITE.YAW + float(row[4]))
+		_go(h, STARTS[h.id])
+	by_id.foreman.node = "over"
+	by_id.clerk.node = "post"
+	by_id.porter.node = "pile0"
+	_errand_t = maxf(_errand_t, rng.randf_range(45.0, 100.0))
+	for bar in [_held, on_plate]:                                  # what was in hand or on the plate is back on the pile
+		if not bar.is_empty():
+			bar.slot = _pile_bars(source).size()
+			bar.pile = source
+	_held = {}
+	_laid = {}
+	on_plate = {}
+	weighed = false
+	for bar in bars:
+		bar.node.global_transform = _slot(bar.pile, bar.slot)
+	tilt = 0.0
+	_tilt_v = 0.0
+	_poise_x = POISE_BARE
+	if page >= BARS or _paper.visible:
+		page = 0
+		sheets += 1
+	_paper.hide()
+	_spare_held = 0.0
+	_spare.global_transform = _spare_rest
+	barrow.park(by_id.barrowman.m)
+	for id in shovels:
+		shovels[id].reset()
+		if by_id[id].m.down == "":
+			shovels[id].keep(by_id[id].m)
+
+
+## He is not going, or not coming back: whoever he was with is free of him.
+func end_errand(h: Hand) -> void:
+	if h.errand == null:
+		return
+	if h.errand.phase in ["talk", "aside"] and h.errand.host() != null:
+		h.errand.host_free()
+	if crew.voice != null:
+		crew.voice.hush(h.m)
+	h.errand = null
+	_errand_t = rng.randf_range(45.0, 100.0)
+
+
 ## The crew calls this once a step while the yard is awake.
 func tick(delta: float) -> void:
 	for s in talks.duplicate():
@@ -244,11 +314,18 @@ func tick(delta: float) -> void:
 ## Lil Blunt is too far off to see the yard: only a man out on an errand carries on.
 func tick_away(delta: float) -> void:
 	for h: Hand in hands:
-		if h.errand != null:
+		if h.errand != null or h.m.down != "" and not h.m.landed:
 			_step_hand(h, delta)
 
 
 func _step_hand(h: Hand, delta: float) -> void:
+	if h.m.down != "":
+		h.m.step_down(delta, crew.loss.watched() if crew.loss != null else Vector3.INF, _in_sight(h.m))
+		if h.id == "barrowman":
+			barrow.lift = move_toward(barrow.lift, 0.0, delta * 2.2)
+			barrow.place(h.m, false)
+		_tell_crowd(h)
+		return
 	h.t += delta
 	if h.alert_t > 0.0:
 		_alert(h, delta)
@@ -287,7 +364,7 @@ func _in_sight(m: Node3D) -> bool:
 func _tell_crowd(h: Hand) -> void:
 	if town == null or town._people == null:
 		return
-	if h.errand != null and h.m.position.x < 18.0:
+	if (h.errand != null or h.m.down != "" and not h.m.gone) and h.m.position.x < 18.0:
 		town._people.set_keep_clear("yard_" + h.id, h.m.position, Ep2TownPeople.KEEP_BODY)
 	elif town._people.keep_clear.has("yard_" + h.id):
 		town._people.clear_keep_clear("yard_" + h.id)
@@ -311,7 +388,7 @@ func _think(delta: float) -> void:
 	_chat_t = rng.randf_range(28.0, 60.0)
 	var d: Hand = by_id.digger
 	var b: Hand = by_id.barrowman
-	if d.talk == null and b.talk == null and d.state == "rest" and b.state == "park" and d.alert_t <= 0.0:
+	if d.m.down == "" and b.m.down == "" and d.talk == null and b.talk == null and d.state == "rest" and b.state == "park" and d.alert_t <= 0.0:
 		_open_talk([d.m, b.m], "chat_dirt", _w(DIG_AT) + Vector3.UP * 0.5, rng.randf() < 0.3)
 		d.talk = talks[-1]
 		b.talk = talks[-1]
@@ -319,6 +396,7 @@ func _think(delta: float) -> void:
 
 func _open_talk(men: Array, topic: String, about: Vector3, hot: bool) -> void:
 	var s = TALK.new()
+	s.voice = crew.voice
 	s.open(rng, men, topic, about, hot)
 	talks.append(s)
 	_note(topic)
@@ -331,6 +409,8 @@ func _pick() -> String:
 		if k in _recent or GOES[k] == by_id.porter.node:
 			continue
 		var v: float = ROUNDS[k]
+		if GOES_TO.has(k) and _down(GOES_TO[k]):
+			continue
 		match k:
 			"chase_digger": v *= 1.8 if by_id.digger.state == "rest" else 0.5
 			"chase_stacker": v *= 2.2 if tipped > PILE_MAX * 0.7 else 0.6
@@ -364,6 +444,8 @@ func _may_go(who: String) -> bool:
 func send(h: Hand, who: String) -> void:
 	h.errand = ERRAND.new()
 	h.errand.open(town, who, rng)
+	if crew.voice != null:
+		h.errand.lines = crew.voice.pick("errand_" + who, [h.m], rng)
 	h.path = _route(h.node, "gate") + h.errand.street(Vector3(ERRAND.TOWN_END.x, 0.0, ERRAND.TOWN_END.y), h.errand.at(ERRAND.WHO[who].hold))
 	h.node = ""
 	_note("errand_" + who)
@@ -374,8 +456,28 @@ const GOES := {"watch": "over", "racks": "racks", "chase_digger": "digger", "cha
 	"book": "mid", "bin": "bin", "rich": "post_right", "dude": "gate"}
 
 
+const GOES_TO := {"chase_digger": "digger", "chase_stacker": "stacker", "chase_breaker": "breaker", "row_scale": "weighmaster", "book": "clerk"}
+
+
+## Nobody is doing this job: its man is shot.
+func _down(job: String) -> bool:
+	return by_id[job].m.down != "" if by_id.has(job) else crew.by_id[job].folk.down != ""
+
+
 func _foreman(h: Hand, m, delta: float) -> void:
+	if GOES_TO.has(h.state) and _down(GOES_TO[h.state]):
+		m.release()
+		_go(h, "done")
 	match h.state:
+		"see_to":                                                     # over a man who is down, until something else needs him
+			if m.turn_to(m.yaw_to(h.danger), delta) > 0.2:
+				m.stride(0.0)
+			else:
+				m.play("Inspect")
+				m.nod = 0.35
+			if h.t > 30.0:
+				m.nod = 0.0
+				_next_round(h)
 		"watch", "racks", "bin":
 			var see: Vector3 = {"watch": _w([Vector2(-4.0, 2.4), Vector2(2.6, 2.0), Vector2(8.6, 3.6)][h.n % 3]), "racks": _w(Vector2(-2.6 + 1.6 * (h.n % 3), -6.6)),
 				"bin": _w(Vector2(4.6, -4.6))}[h.state]
@@ -511,7 +613,7 @@ func _digger(h: Hand, m, delta: float) -> void:
 			_wipe(h, m)
 			if h.t > 1.5 and _barrow_parked() and loaded < want:
 				_go(h, "dig")
-			elif h.t > 9.0 and not _barrow_parked():
+			elif h.t > 9.0 and (not _barrow_parked() or _down("barrowman")):
 				_trim(h, _w(DIG_AT), _w(Vector2(9.6, 1.6)))
 		"trim":
 			_trimming(h, m, delta, _w(Vector2(9.5, 1.9)) + Vector3.UP * 0.8)
@@ -593,11 +695,11 @@ func _fling(to: Vector3, m) -> void:
 
 
 func _barrow_parked() -> bool:
-	return by_id.barrowman.state == "park" and barrow.lift < 0.02
+	return not _down("barrowman") and by_id.barrowman.state == "park" and barrow.lift < 0.02
 
 
 func _tipping() -> bool:
-	return by_id.barrowman.state in ["tip", "back"]
+	return not _down("barrowman") and by_id.barrowman.state in ["tip", "back"]
 
 
 # ---------------------------------------------------------------- the dirt barrow
@@ -608,7 +710,7 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 			m.turn_to(SITE.YAW - PI * 0.5, delta)
 			m.play("Rest" if h.t > 1.0 and h.t < 12.0 else "Observe")
 			barrow.place(m, false)
-			if loaded >= want and h.t > 1.5 and by_id.digger.state == "rest" and tipped < PILE_MAX:
+			if loaded >= want and h.t > 1.5 and by_id.digger.state == "rest" and (tipped < PILE_MAX or _down("stacker")):
 				_go(h, "grip")
 		"grip":
 			barrow.lift = barrow.lift_for(m) * smoothstep(0.9, 2.0, h.t)
@@ -629,7 +731,7 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 			barrow.grip(m)
 			m.scrub("Stoop", 0.16 * (1.0 - k))
 			if loaded > 0 and h.t > 0.9:
-				tipped += loaded
+				tipped = tipped + loaded if not _down("stacker") else minf(tipped + loaded, PILE_MAX)
 				loaded = 0
 				barrow.full = 0.0
 				crew._puff(crew._dust, _w(TIP_AT) + Vector3.UP * 0.3)
@@ -832,7 +934,7 @@ func _plate() -> Transform3D:
 
 func _clerk_ready() -> bool:
 	var c: Hand = by_id.clerk
-	return c.errand == null and c.state == "post" and c.path.is_empty() and c.talk == null
+	return c.m.down == "" and c.errand == null and c.state == "post" and c.path.is_empty() and c.talk == null
 
 
 func _balance() -> float:
@@ -855,7 +957,7 @@ func _clerk(h: Hand, m, delta: float) -> void:
 			m.release()
 			m.play("Observe")
 			m.turn_to(SITE.YAW, delta)
-			if not on_plate.is_empty() and not weighed and by_id.porter.state == "await":
+			if not on_plate.is_empty() and not weighed and by_id.porter.state == "await" and not _down("porter"):
 				_go(h, "weigh")
 			elif page >= BARS and h.t > 2.0:
 				_go(h, "sign")
@@ -868,7 +970,7 @@ func _clerk(h: Hand, m, delta: float) -> void:
 			if h.t > 0.9:
 				_poise_x = move_toward(_poise_x, goal, delta * 0.15 * (0.55 + 0.45 * sin(h.t * 5.0)))
 			if h.t > 3.0 and absf(_poise_x - _balance()) < 0.001 and absf(tilt) < 0.012 and absf(_tilt_v) < 0.05:
-				if on_plate.light and h.state == "weigh":
+				if on_plate.light and h.state == "weigh" and not _down("porter"):
 					_open_talk([m, by_id.porter.m], "light_bar", on_plate.node.global_position, true)
 					h.talk = talks[-1]
 					by_id.porter.talk = talks[-1]
@@ -968,9 +1070,10 @@ func _on_errand(h: Hand, delta: float) -> void:
 				e.met = true
 				e.t = 0.0
 				e.said += delta
-				e.host_hears(m, delta, _has_floor(e))
+				e.take_turns(m, crew.voice, delta)
+				e.host_hears(m, delta, e.mine)
 				_say_piece(h, e, delta)
-				if e.said > e.need:
+				if e.finished():
 					e.host_free()
 					_leave(h)
 		"aside":
@@ -1000,6 +1103,9 @@ func _errand_phase(e, p: String) -> void:
 func _give_way(h: Hand) -> void:
 	var e = h.errand
 	e.gave_way += 1
+	e.break_off()
+	if crew.voice != null:
+		crew.voice.hush(h.m)
 	_note("gave_way_" + e.to)
 	var door: float = 0.3
 	var inside: bool = e.to == "dude" and h.m.position.x < -4.4
@@ -1048,11 +1154,6 @@ func _stand(m, see: Vector3, delta: float) -> void:
 		m.play("Rest")
 
 
-## Whose turn it is across the counter: his, then the answer.
-func _has_floor(e) -> bool:
-	return fmod(e.said, 8.5) < 4.6
-
-
 ## He makes his case, and listens to the answer.
 func _say_piece(h: Hand, e, delta: float) -> void:
 	var m = h.m
@@ -1060,7 +1161,7 @@ func _say_piece(h: Hand, e, delta: float) -> void:
 	if m.turn_to(m.yaw_to(e.host().global_position), delta) > 0.2:
 		m.stride(0.0)
 		return
-	var mine: bool = _has_floor(e)
+	var mine: bool = e.mine
 	m.play("Talk" if mine else "Observe")
 	m.nod = 0.0 if mine else 0.10 * maxf(0.0, sin(e.said * 4.0))
 	if mine:
@@ -1201,11 +1302,11 @@ func _bodies(h: Hand) -> Array:
 	var out: Array = []
 	for o: Hand in hands:
 		if o != h:
-			out.append(o.m.global_position)
+			out.append_array(o.m.body_points())
 	if h.id != "barrowman":
 		out.append(barrow.tray())
 	for w in crew.workers:
-		out.append(w.folk.global_position)
+		out.append_array(w.folk.body_points())
 	if crew.barrow != null:
 		out.append(crew.barrow.global_position - crew.barrow.global_basis.z * 0.45)
 	if town != null:
@@ -1217,7 +1318,11 @@ func _bodies(h: Hand) -> Array:
 
 ## Bodies out in the town, for the town's own people to mind.
 func out_and_about() -> Array:
-	return hands.filter(func(h: Hand) -> bool: return h.errand != null and h.m.position.x < 18.0).map(func(h: Hand) -> Vector3: return h.m.global_position)
+	var out: Array = []
+	for h: Hand in hands:
+		if (h.errand != null or h.m.down != "") and h.m.position.x < 18.0:
+			out.append_array(h.m.body_points())
+	return out
 
 
 ## World points along the yard's own ways, `from` left out.
@@ -1249,7 +1354,7 @@ func _route(from: String, to: String) -> Array:
 # ---------------------------------------------------------------- a shot
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for h: Hand in hands:
-		if h.m.global_position.distance_to(where) < radius:
+		if h.m.down == "" and h.m.global_position.distance_to(where) < radius:
 			h.alert_t = DANGER_HOLD
 			h.danger = where
 			if h.talk != null:

@@ -75,6 +75,15 @@ func place(m: Node3D, follow: bool) -> void:
 	circle[0] = Vector2(mid.x, mid.z)
 
 
+## Stood on its legs in front of a man at his post, as at the start of a shift.
+func park(m: Node3D) -> void:
+	lift = 0.0
+	s = 0.0
+	_ahead = HAND_AHEAD
+	_axle = Vector3.INF
+	place(m, true)
+
+
 ## Along `path` behind the wheel; true at its end.
 func roll(m: Node3D, path: Curve3D, mps: float, delta: float, gait: String, stop: bool) -> bool:
 	var long: float = path.get_baked_length()

@@ -1,5 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
+  - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
+  - **What he held** falls to the ground beside him: shovel, gold bar, ore box, boulder, sledge, tally sheet, spare hammer. A barrow drops on its legs.
+  - **After the cell (our choice):** a dead man's body is gone and his place is empty. A wounded man sits bandaged against the shed and does no more work that visit. The others share out the jobs, the foreman first; with fewer than five men the ore line stops. It stays that way until Lil Blunt leaves town.
+  - **Voices:** 124 recorded lines in eleven different voices: 21 short rows and talks, the errands to Mike Dean, Rich and Dude, and a hurt cry and a dying breath for each man. Heard only close by, never over a story scene or the draw; the music dips under them. A man who has taken over another's job makes his point with his hands, not in the other man's voice.
+  - **Board:** `design/ep2/stockpile/wounds-20261223/wounds_board.jpg`.
+  - **Gates:** new `ep2_stockpile_wounds_test` in ten parts: each man wounded and killed, the arrest, what he held, shot on an errand, ten minutes of work after each one, all eleven shot one after another, the voices. It fails with the fix removed. Streamed pack 185,581,664 of 199,229,440 bytes (13.6 MB free). The bandage was finished after the close-up captures: turns of cloth and blood over the wound, where it was a flat white band.
+  - **Not done:** the five miners behind the shops still cannot be hit (the same gap, not touched here). Nobody has listened to the takes by ear; a speech-to-text check read the right words in all of them.
 - 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
   - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
@@ -12,6 +21,11 @@
   - **Board:** `design/ep2/stockpile/life-20261223/life_board.jpg`.
   - **Gates:** new `ep2_stockpile_life_test` (ten minutes of work watched for men in walls, in each other or stuck, tried on 20 different random days; every errand interrupted by Lil Blunt); `STOCKPILE: ALL PASS`. Streamed pack 180,630,240 of 199,229,440 bytes (18.6 MB free); the main pack gets no new assets.
   - **Not done:** the arguments have gestures but no recorded voices yet; a round that hits one of these men makes them all stop and look, but does not wound him (the same as the first five).
+- 2026-12-23 (newest): **No bear follows the Shipment onto the dock** (pushed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/dock-no-bears/before_after.jpg`.
+  - **Bears:** the moment the Shipment is at Rich and Utah's dock, every bear and bow bear still on the river gives up. He lets go, swims or runs for the wood, and is gone only once the trees hide him. He can still be shot on the way.
+  - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
+  - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
+  - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
 - 2026-12-23 (newest): **One farmer, and Lil Blunt's own hand on his certificate** (ready, ships on the next train; not founder-verified). Picture: `docs/captures/certificate-hand-2026-12-23/before_after.jpg`.
   - **Farmer:** the man with the donkey at the checkpoint before the auction is the same man Inferno drove past, with the same donkey and cart. Once he is at the checkpoint he has left town: ride back to Rich and he, the donkey and the cart are not there.
   - **Hand:** the certificate is held by the hand that holds the guns: same glove, bracer, leafy forearm, size and light. The stand-in hand is gone.
@@ -102,7 +116,7 @@
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
   - **Open:** which mountains on the auction road he meant.
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
-- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (pushed / deploying; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
+- 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (LIVE on itch, master 04aeb418, deployed 2026-12-23 19:26 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
   - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
   - **Voice:** a new elderly voice, recorded about 4 dB louder. The music and town sound drop 16 dB while she or the doorman speaks; the hotel was the one place in Episode 2 where that was missing.
   - **Doorman:** he welcomes Lil Blunt on the way in and says goodbye on the way out, with different words on a second visit. He and the receptionist never talk over each other.

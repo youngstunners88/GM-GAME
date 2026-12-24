@@ -70,6 +70,14 @@ func seed_in(holder: Node3D, slot: Transform3D, stage: String) -> void:
 	pieces.append(p)
 
 
+## The shift went on unseen: what was on its way has gone into the bin.
+func clear() -> void:
+	for p: Piece in pieces:
+		settled += 1
+		p.node.queue_free()
+	pieces.clear()
+
+
 ## Give a piece to `holder` at `slot` (the holder's frame) on an arc `hop` metres high that takes `dur` seconds, after `wait`.
 func pass_to(p: Piece, holder: Node3D, slot: Transform3D, stage: String, dur: float, hop: float, wait: float = 0.0) -> void:
 	p.from = p.node.global_transform
