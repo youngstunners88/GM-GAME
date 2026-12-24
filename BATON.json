@@ -626,7 +626,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798079673.528713,
+      "seen": 1798083839.4802527,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -664,6 +664,13 @@
       "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
       "state": "working",
       "at": 1798083303.1632595
+    },
+    "claude/fix-mine-lift-view-214f": {
+      "brief": "Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd CAGE_STAND_BULL, LEVER_REACH_SPOT, LEVER/RISE beats; plan mine_lift_view on claude/full-audit-20261224; live build 214f9f56. Constraints: fix only this; Bull pulls lever with his fist, keeps rifle, stays in cage, no walking through player/bars, never hidden; player not teleported, free look, same voices/ride length/handoff. Done: before/after, a test that fails on master, ship.py ready, draft PR.",
+      "holder": "acct-9e9d83",
+      "session": "51ecb4d1-f895-52c6-89dd-ae8d491f369f",
+      "state": "working",
+      "at": 1798083839.4802563
     }
   }
 }
