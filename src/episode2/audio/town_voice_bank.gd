@@ -618,6 +618,22 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_job_04.ogg"
 	},
+	"woods_bull_shot_winchester": {
+		"speaker": "inferno",
+		"text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+		"seconds": 6.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/woods_bull_shot_winchester.ogg"
+	},
+	"woods_bull_shot_remington": {
+		"speaker": "inferno",
+		"text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+		"seconds": 5.405,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/woods_bull_shot_remington.ogg"
+	},
 	"town_bullback_00": {
 		"speaker": "inferno",
 		"text": "Heard that Gatling clear across town. Figured it had to be you, little man.",

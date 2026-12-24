@@ -55,7 +55,7 @@ TO BE CONTINUED after the spy beat.
    - **Scripted beats stay in his eyes**: the hidden-lever reveal and the leaves coming off the quad use `look_toward(point)` (the view
      turns to the action while the controls are held) - not a cinema cut that makes the rifle vanish. Release with `release_look()`.
    - **A shot is a fact of the world.** In the woods (SNEAK) and at the spy point a shot is noise: bears within `SHOT_HEARING` (46 m)
-     turn, a noise hit counts, Inferno hisses (`vo_bull_woods_shot` / `vo_bull_spy_shot`). On the quad ride the engine covers it.
+     turn, a noise hit counts, Inferno hisses (`_bull_shot_line()`: a line naming the Winchester or the Remington he fired, else `vo_bull_woods_shot`, which names no gun). On the quad ride the engine covers it.
    - **At the spy point RMB is the SPYGLASS** (rifle drops to low ready, view narrows to 16 deg), not the iron sights.
    - **Daylight chambers set `viewmodel_exposure` (~0.82)**: under a bright sky the rifle's metal read cream; the lamp-lit mine is 1.0.
    - The quad ride is a passenger view: the view yaw rides the quad's heading; he kneels on the back seat. **No blink any more**

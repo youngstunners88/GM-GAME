@@ -2454,7 +2454,7 @@
     },
     {
       "id": "vo_bull_woods_shot",
-      "text": "Whoa, easy with that rifle! A shot carries a mile out here. Keep it quiet, little fella.",
+      "text": "Whoa, hold your fire! A shot carries a mile out here. Keep it quiet, little fella.",
       "voice_id": "uWE48TmsTuIjyh2ifoNL",
       "voice_settings": {
         "stability": 0.62,
@@ -2462,7 +2462,7 @@
         "style": 0.28,
         "speed": 1.2
       },
-      "note": "Inferno Bull, natural Western pace. Fired in the stealth woods - the rifle is in Lil Blunt's hands now, a shot is noise (founder 2026-10-09)."
+      "note": "Inferno Bull, natural Western pace. Fired in the stealth woods. Names no gun: spoken for any gun without a line of its own, or before the streamed pack has landed. The Winchester and Remington lines are woods_bull_shot_* in town-audio.json."
     },
     {
       "id": "vo_bull_quad_reveal",
@@ -2490,7 +2490,7 @@
     },
     {
       "id": "vo_bull_quad_mount",
-      "text": "Hop on the back and hold that rifle steady. Here we go.",
+      "text": "Hop on the back and keep your aim steady. Here we go.",
       "voice_id": "uWE48TmsTuIjyh2ifoNL",
       "voice_settings": {
         "stability": 0.62,

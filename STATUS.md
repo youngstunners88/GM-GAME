@@ -2,6 +2,11 @@
 
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
+- 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
+  - **Winchester:** "Whoa, easy with that Winchester!" **Remington:** "Whoa, holster that Remington!" Both go on: "A shot carries a mile out here. Keep it quiet, little fella." Before, one clip said "easy with that rifle" for every gun.
+  - **Any other gun**, or if the new clips are still streaming: "Whoa, hold your fire!", which names no gun.
+  - **On the quad:** "hold that rifle steady" is now "Hop on the back and keep your aim steady", which is right for any weapon.
+  - **Gate:** `ep2_interlude_test` fires each gun in the woods and checks what he says. The clips were checked by speech-to-text and loudness, not by ear.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
