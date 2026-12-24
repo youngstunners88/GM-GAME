@@ -730,7 +730,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798097860.1611483,
+      "seen": 1798099448.2573671,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -768,6 +768,13 @@
       "session": "eda7b447-eca1-5b80-803f-8728d912c108",
       "state": "working",
       "at": 1798098488.452583
+    },
+    "claude/youthful-goodall-teqp7g": {
+      "brief": "Task: three founder notes: (1) the duel stranger's hands look inflated before the draw, (2) his neck stretch, (3) how Mike Dean sits on his chair. Context: stranger = cowboy_duel.glb built by tools/ep2_motion/rig_duel_cowboy.py (bpy 5.2.6), clips Hover and NeckStretch; Mike Dean = src/episode2/actors/ep2_seat_pose.gd. Constraints: keep the Strut walk as it is (founder loves it), the bell timing, his grip on the gun; keep the platform and chair. Done: ep2_stranger_comedy, ep2_minister_chair, ep2_spatial_fit, ep2_gold_town pass and before/after pictures from the player's view.",
+      "holder": "acct-9e9d83",
+      "session": "d3dfafa4-b04e-5450-a196-908af19f2d9b",
+      "state": "working",
+      "at": 1798099448.2573695
     }
   }
 }
