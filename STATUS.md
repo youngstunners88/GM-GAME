@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
+  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
+  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
+  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
+  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
+  - **Gate:** `EP2_OLIVE_GLOVES` (24 checks: colour, roughness and metal of both gloves on every weapon). It fails 17 times on the old models.
+  - **Room left:** about 2.8 MB in the main pack.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.

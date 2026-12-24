@@ -509,7 +509,7 @@ jobs:
           grep -q 'EP2_TOWN_FURNITURE: ALL PASS' ep2-town-furniture-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-town-furniture-tests.log | head -40; tail -25 ep2-town-furniture-tests.log; exit 1; }
           # The saloon's BONDS dart board: scoring by bond, 0.25 ETH from the barman, exact ETH in the save, throw / pull / leave.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_darts_test.tscn 2>&1 | tee ep2-saloon-darts-tests.log
-          grep -q 'EP2 SALOON DARTS: 36 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
+          grep -q 'EP2 SALOON DARTS: 37 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
           # The saloon's side ladder (founder 2026-11-21: the old regulars drink up on the balcony; a ladder on the outside, not a stair): placed clear of doors/rails/horses, stand-in -> streamed, climb up/down, balcony walk, batwings still open.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_ladder_test.tscn 2>&1 | tee ep2-saloon-ladder-tests.log
           grep -q 'SALOON_LADDER: 49 checks, 0 failed' ep2-saloon-ladder-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-ladder-tests.log | head -40; tail -25 ep2-saloon-ladder-tests.log; exit 1; }
@@ -553,6 +553,11 @@ jobs:
           timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_sharps_grip_test.tscn > sharps-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' sharps-grip-tests.log | head -40; tail -12 sharps-grip-tests.log; exit 1; }
           cat sharps-grip-tests.log
           grep -q 'EP2_SHARPS_GRIP: ALL PASS' sharps-grip-tests.log || { echo "GATE_MISSING sharps-grip-tests.log: EP2_SHARPS_GRIP: ALL PASS"; exit 1; }
+          # the same olive leather on both gloves of every weapon
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_olive_gloves_test.tscn > olive-gloves-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc olive-gloves-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' olive-gloves-tests.log | head -40; tail -12 olive-gloves-tests.log; exit 1; }
+          cat olive-gloves-tests.log
+          grep -q 'EP2_OLIVE_GLOVES: ALL PASS' olive-gloves-tests.log || { echo "GATE_MISSING olive-gloves-tests.log: EP2_OLIVE_GLOVES: ALL PASS"; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' olive-gloves-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J16: his one pair of gloves and bare forearms (no sleeve) on the bow and the Shipment push
           timeout 180 "$GODOT_BIN" --headless --path . res://tests/ep2_arm_elbow_test.tscn > arm-elbow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc arm-elbow-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; tail -8 arm-elbow-tests.log; exit 1; }
           grep -q 'EP2_ARM_ELBOW: ALL PASS' arm-elbow-tests.log || { echo "GATE_MISSING arm-elbow-tests.log: EP2_ARM_ELBOW: ALL PASS"; grep -E '  FAIL|SCRIPT ERROR|Parse Error' arm-elbow-tests.log | head -30; exit 1; }
