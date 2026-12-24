@@ -290,6 +290,8 @@ static func _make_meshy(id: String) -> Node3D:
 	gun.name = "Gun"
 	root.add_child(gun)
 	var a: Dictionary = MESHY_ANCHORS[id]
+	var eye: Vector3 = Basis.from_euler(Ep2Viewmodel.VM_HIP_ROT).inverse() * -(Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip"])) / Ep2Viewmodel.VM_SCALE
+	Ep2LilBluntArms.grow_on_scan(gun, id, root, Transform3D.IDENTITY, eye)
 	root.set_meta("meshy", true)
 	root.set_meta("hip_offset", a["hip"])
 	root.set_meta("ads_cam", a["eye"])

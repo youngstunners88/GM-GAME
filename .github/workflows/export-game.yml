@@ -549,6 +549,10 @@ jobs:
           cat held-solid-tests.log
           grep -q 'EP2_HELD_SOLID: ALL PASS' held-solid-tests.log || { echo "GATE_MISSING held-solid-tests.log: EP2_HELD_SOLID: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' held-solid-tests.log | head -30; tail -8 held-solid-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' held-solid-tests.log; then exit 1; fi
+          # the Winchesters, MP18 and Thompson: his own muscled forearm out of each bracer, no end on screen, steel and glove on one shader
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_long_gun_arms_test.tscn > long-gun-arms-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc long-gun-arms-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' long-gun-arms-tests.log | head -40; tail -12 long-gun-arms-tests.log; exit 1; }
+          cat long-gun-arms-tests.log
+          grep -q 'EP2_LONG_GUN_ARMS: ALL PASS' long-gun-arms-tests.log || { echo "GATE_MISSING long-gun-arms-tests.log: EP2_LONG_GUN_ARMS: ALL PASS"; exit 1; }
           # his hands on the Sharps: glove size, grip, trigger finger, medallions, arm lines
           timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_sharps_grip_test.tscn > sharps-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' sharps-grip-tests.log | head -40; tail -12 sharps-grip-tests.log; exit 1; }
           cat sharps-grip-tests.log
