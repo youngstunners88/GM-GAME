@@ -12,11 +12,19 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
 > "That's looking much better. ... All you need is to make sure if you need to expose more of the arm that it remains consistent with the
 > forearm already produced"
 
+> 2026-12-23, on the Sharps: "the problem is really the left forearm ... i dont like that you have made his arms poles. He is strong with
+> slightly vascular forearms"
+
+**This last one replaces "constant thickness" in rule 3 for any arm that shows its length:** the forearm tapers at the bracer, swells into
+muscle and draws in at the elbow, with bold raised veins and a few leaves (`Ep2LilBluntArms.grow_forearm`; the Sharps wears it). The glove
+model's own ragged arm stub is cut at the bracer. The bow and the Shipment push still wear the constant tube.
+
 ## References (his, in `refs/`)
 
 | File | What it fixes |
 |---|---|
 | `refs/founder_borchardt_glove_forearm.jpg` | **THE first-person standard.** Dark olive leather glove, brown leather bracer with brass studs and the round brass leaf medallion, then his bare forearm: thick, green, leafy, veined. |
+| `refs/founder_sharps_hold_behind.jpg`, `refs/founder_sharps_hold_left.jpg` | **How he holds the Sharps, and THE forearm** (2026-12-23): strong, tapered, a few thick forked veins, a mossy strip, a big leaf; leaves by the bottom-left corner. `refs/forearm_front_from_founder_refs.jpg` is that forearm drawn whole from these pictures (drawn by an image model from his pictures), the source `tools/ep2_forge/bake_forearm.py` bakes. |
 | `refs/founder_archery_full_draw.jpg`, `refs/founder_archery_motion_frames.jpg`, `refs/founder_bow_hold_still.jpg` | **How he holds the bow** (founder 2026-12-13): left arm straight and braced from the bottom-left corner, bow near upright, arrow on the left fist, right fingers hooked on the string at the cheek, right arm out of frame behind the hand. |
 | `refs/founder_lil_blunt_pixel_gun.jpg`, `refs/founder_lil_blunt_pixel_stand.jpg` | Episode 1 canon: bare muscular green leafy arms, brown gloves with a cuff. **No sleeves, ever.** |
 
