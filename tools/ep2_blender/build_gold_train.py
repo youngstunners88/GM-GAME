@@ -173,8 +173,18 @@ class Part:
         return self.obj
 
 
+wheel_meshes = {}
+
+
 def wheelset(name, parent, at, r, gauge=0.78, solid=True, spokes=0, crank=0.0):
-    """Two wheels and an axle, turning about Z. The right-hand crank leads the left by a quarter turn."""
+    """Two wheels and an axle, turning about Z. The right-hand crank leads the left by a quarter turn. Alike wheelsets share one mesh."""
+    alike = (r, gauge, solid, spokes, crank)
+    if alike in wheel_meshes:
+        o = bpy.data.objects.new(name, wheel_meshes[alike])
+        bpy.context.scene.collection.objects.link(o)
+        o.location = (at[0], -at[2], at[1])
+        o.parent = parent
+        return o
     p = Part(name, parent, at)
     tread = "Steel" if spokes else "Iron"            # a car wheel is one surface: there are twenty-six of them
     p.cyl("Iron", (0, 0, 0), "z", 0.055, -gauge, gauge, 8)
@@ -205,7 +215,9 @@ def wheelset(name, parent, at, r, gauge=0.78, solid=True, spokes=0, crank=0.0):
             pin = (math.cos(c) * crank, math.sin(c) * crank, 0)
             p.cyl("Iron", pin, "z", 0.085, o - 0.05, o + 0.05, 12) if s < 0 else p.cyl("Iron", pin, "z", 0.085, o - 0.05, o + 0.1, 12)
             p.cyl("Steel", pin, "z", 0.045, min(o, s * 1.16), max(o, s * 1.16), 10)
-    return p.done()
+    made = p.done()
+    wheel_meshes[alike] = made.data
+    return made
 
 
 def truck(p, xs, y, r, z=0.98):
