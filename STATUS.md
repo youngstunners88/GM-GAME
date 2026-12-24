@@ -8,6 +8,24 @@
   - **Also fixed:** the porter could shuffle round the clerk for over a minute; a barrow is no longer lifted when a shot man lies in its way.
   - **Voices:** 51 new lines in the men's own voices, 0.6 MB in the streamed pack. Checked for length, not by ear.
   - **Board:** `design/ep2/stockpile/way-20261224/way_board.jpg`. **Gate:** new `ep2_stockpile_way_test`; the Stockpile, life and wounds tests pass.
+- 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
+  - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
+  - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
+  - **Winchester 1887:** its thin black slot was the same kind of fault (a dark step across the breech) and is closed the same way.
+  - **Unchanged:** the hip hold, GM logo, damage and reload. The olive gloves below are in the same two models.
+  - **Gate:** `EP2_HELD_SOLID` now also looks at both rifles as his eye does; the old models fail with 12 triangles cut open and 29.8% of the sight lines on black paint.
+- 2026-12-24 (newest): **The dart has real feathers, and the glove is whole round his whiskey glass** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glove_before_after.jpg`.
+  - **Dart:** its flight is now shaped feathers, two barred natural and two blue, in his hand, in the air and in the board. It was a plain white card.
+  - **Glove:** leather now lines the inside of his fist up to the rim, so no gap shows beside the glass. The first finger, torn and burnt dark, is a whole leather finger, on the dart hand too.
+  - **No stutter:** both hands are made while the town loads, not at the first sip or throw.
+  - **Gates:** saloon darts (43 checks), bar drink (16), arms, certificate, Sharps, bow, town.
+- 2026-12-24 (newest): **The saloon darts cost a 28th of a Bitcoin, and the dart and whiskey hands have the muscled forearm** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glass_arms_before_after.jpg`.
+  - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
+  - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
+  - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
+- 2026-12-24 (newest): **Episode 1: the lives number is no longer under the fullscreen button** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-hud-lives/before_after.jpg`.
+  - **Before:** the number sat 27 px inside the button, 39 px with two digits, in all three levels and on phone-shaped windows. Now it ends 14 px left of the button and grows to the left. The button has not moved or changed size.
+  - **Gate:** `pause_menu_test` measures the gap in four window shapes with one, two and three digits (12 checks fail on the old code).
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **Inferno holds his whiskey and drinks it with his mouth** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/town-bar-drinks-4bda/before_after.jpg`.
   - **Hand:** his left hand is closed round the glass from the bar to his mouth and back. Before, the glass hung beside his wrist with the fingers open.
