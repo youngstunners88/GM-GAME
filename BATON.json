@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798107300.8698554,
   "lease_until": 1798111800.8698554,
-  "train": "claude/train-20261224-0914-f55327dc",
+  "train": "claude/train-20261224-1053-98a2f468",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -22,7 +22,24 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-1053-98a2f468",
+      "sha": "98a2f4684b64a104e3c8117d8b6c7ad25afc90ae",
+      "aboard": [
+        [
+          "claude/fix-hideout-clean-screen-47a0",
+          "70760803f0435e8a047865420c42d98ea8f81018"
+        ],
+        [
+          "claude/fix-lake-push-gloves-47a0",
+          "a3bb5776449f7310214cd50e895b4e2a03ddc4dc"
+        ],
+        [
+          "claude/gifted-hawking-u7lo55",
+          "47b45757dea6983b7d21f8372c919b1f7b44b1f9"
+        ]
+      ]
+    },
     "landed": {
       "sha": "f55327dc8c7f3b3db2a76f032b8e09245f67d82e",
       "branches": [
