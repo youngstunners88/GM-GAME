@@ -772,9 +772,8 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798125947.5424612,
-      "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
-      "until": 1798128000.0
+      "seen": 1798130622.0336106,
+      "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
       "seen": 1798130413.170285,
@@ -820,6 +819,13 @@
       "session": "30cd7d99-98b3-550f-9f8c-e1a98e043852",
       "state": "working",
       "at": 1798130413.17029
+    },
+    "claude/fix-lake-gun-gloves-f553": {
+      "brief": "Task: at Logan's Lake the gloves on the held gun are the olive of town, not pale yellow (founder: 'Olive gloves everywhere'). Context: playtest of f55327dc, plan lake_gun_gloves on claude/live-playtest; push-arms fix already on master. Constraints: only this fault; town/saloon/woods gloves unchanged; gun stays readable. Done: before/after, a test with a number that fails on master, ship.py ready. Note: acct-dc90a8 lists a like job on claude/fix-lake-gun-gloves-0533.",
+      "holder": "acct-9e9d83",
+      "session": "0430e2eb-e316-5c0a-9f4c-18e529530669",
+      "state": "working",
+      "at": 1798130622.033615
     }
   },
   "playtest": {
