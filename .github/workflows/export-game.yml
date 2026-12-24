@@ -677,6 +677,10 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_life_test.tscn > stockpile-life-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-life-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-life-tests.log | head -40; tail -12 stockpile-life-tests.log; exit 1; }
           grep -q 'STOCKPILE LIFE: ALL PASS' stockpile-life-tests.log || { echo "GATE_MISSING stockpile-life-tests.log: STOCKPILE LIFE: ALL PASS"; tail -8 stockpile-life-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-life-tests.log; then exit 1; fi
+          # The Stockpile keeps busy and passes the work on; Lil Blunt in its way is told, shouldered aside or seen off by the foreman.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_way_test.tscn > stockpile-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-way-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-way-tests.log | head -40; tail -12 stockpile-way-tests.log; exit 1; }
+          grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
           # The Stockpile's men shot: wounded, killed, jailed for it, what they held, on an errand, and ten minutes of work after each one.
           printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice 'only=work part=0/4' 'only=work part=1/4' 'only=work part=2/4' 'only=work part=3/4' \
             | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}
@@ -695,11 +699,11 @@ jobs:
           # New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a film; play resumes on its last frame (the side
           # door, the crew bursting out) and the in-engine getaway runs on from there.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_heist_film_test.tscn > heist-film-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc heist-film-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -40; tail -12 heist-film-tests.log; exit 1; }
-          grep -q 'EP2_HEIST_FILM: 44 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 44 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
+          grep -q 'EP2_HEIST_FILM: 49 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 49 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
-          grep -q 'EP2_QUAD_ROUTE: 9 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 9 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
+          grep -q 'EP2_QUAD_ROUTE: 11 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 11 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' quad-route-tests.log; then exit 1; fi
           # New Fixes C6 (founder 2026-11-29, asked "many times"): a worn shore trail from Logan to the top of the overlook path.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_shore_trail_test.tscn > shore-trail-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shore-trail-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shore-trail-tests.log | head -40; tail -12 shore-trail-tests.log; exit 1; }
@@ -862,7 +866,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 447 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 447 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 498 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 498 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -950,11 +954,15 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
           # The Sheriff, Mike Dean and Dude gesture at real places on the right words; shock before the prayer
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_npc_gesture_test.tscn > npc-gesture-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; tail -8 npc-gesture-tests.log; exit 1; }
-          grep -q 'EP2_NPC_GESTURE: 53 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
+          grep -q 'EP2_NPC_GESTURE: 73 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' npc-gesture-tests.log; then exit 1; fi
+          # Rich speaks only before his counter, wall prices, the card counter, Dude talking in the saddle, mounting at any time, Inferno at ease
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_founder_notes_1224_test.tscn > founder-notes-1224-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; tail -8 founder-notes-1224-tests.log; exit 1; }
+          grep -q 'EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL' founder-notes-1224-tests.log || { echo "GATE_MISSING founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' founder-notes-1224-tests.log; then exit 1; fi
           # N7 (founder 12-23): Mike Dean sits on his chair and stands only to speak; one rise and one sit per visit, up within 1.3 s of the word
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_minister_chair_test.tscn > minister-chair-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc minister-chair-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; tail -8 minister-chair-tests.log; exit 1; }
-          grep -q 'EP2_MINISTER_CHAIR: 18 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 18 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
+          grep -q 'EP2_MINISTER_CHAIR: 19 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 19 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
           # N3 (founder 12-23): the barman's hands - five separate digits, flat on the bar, closed round the bottle, joined to his arms
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_barman_hands_test.tscn > barman-hands-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc barman-hands-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; tail -8 barman-hands-tests.log; exit 1; }
           grep -q 'EP2_BARMAN_HANDS: 10 checks, 0 FAIL' barman-hands-tests.log || { echo "GATE_MISSING barman-hands-tests.log: EP2_BARMAN_HANDS: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; exit 1; }

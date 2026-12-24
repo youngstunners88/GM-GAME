@@ -1068,6 +1068,14 @@ func _bar_arms(town) -> void:            # untyped: the same checks run (and fai
 		steps > 60 * 3 and not bm.is_serving() and absf(carry_gap) <= 2.0 and below >= -0.5 and end_off <= 1.0 and glass.visible)
 
 
+## The skin of the stranger's whole gun hand: palm, fingers and thumb each have a bone.
+func _gun_hand_skin(opp: Node3D) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for bone in ["RightHand", "RightFingers", "RightFingerTips", "RightThumb"]:
+		out.append_array(Ep2SpatialFit.skinned_bone_points(opp, bone, 0.5, 1))
+	return out
+
+
 func _duel_arms(town) -> void:
 	var opp: Ep2TownFolk = town.get_opponent()
 	var ap: AnimationPlayer = opp.anim_player()
@@ -1093,7 +1101,7 @@ func _duel_arms(town) -> void:
 	var hover_max: float = 0.0
 	for i in 9:
 		ap.seek(ap.current_animation_length * i / 8.0, true)
-		var d: float = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), holster_grip)
+		var d: float = Ep2SpatialFit.nearest_cm(_gun_hand_skin(opp), holster_grip)
 		hover_min = minf(hover_min, d)
 		hover_max = maxf(hover_max, d)
 	check("B7 duel: waiting, his gun hand hovers over the holstered Borchardt - %.1f..%.1f cm off its grip (2..12: ready, not on it)" % [hover_min, hover_max],
@@ -1109,7 +1117,7 @@ func _duel_arms(town) -> void:
 		t += DT
 		held_early = held_early or gun.get_parent() != opp
 	ap.seek(town.OPP_GRIP_T, true)
-	grip_gap = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), holster_grip)
+	grip_gap = Ep2SpatialFit.nearest_cm(_gun_hand_skin(opp), holster_grip)
 	check("B7 duel: at the bell his hand comes down ONTO the holstered gun's grip (skin %.1f cm from it) before the gun leaves the holster" % grip_gap,
 		not held_early and grip_gap <= 2.0 and gun.position.distance_to(GoldTownChamber.OPP_HOLSTER) < 0.01)
 	for i in 30:
@@ -1119,7 +1127,7 @@ func _duel_arms(town) -> void:
 	var aim_ref: Vector3 = opp.global_transform * GoldTownChamber.opp_gun_in_hand()
 	var gun_off: float = gun.global_position.distance_to(aim_ref) * 100.0
 	var g_grip: Vector3 = gun.global_transform * GoldTownChamber.OPP_GUN_GRIP
-	var aim_grip: float = Ep2SpatialFit.nearest_cm(Ep2SpatialFit.skinned_bone_points(opp, "RightHand", 0.5, 1), g_grip)
+	var aim_grip: float = Ep2SpatialFit.nearest_cm(_gun_hand_skin(opp), g_grip)
 	check("B7 duel: aimed, the Borchardt is IN his hand (parented to it) where the founder's Draw mesh held it (%.1f cm off) with his skin on its grip (%.1f cm)" % [gun_off, aim_grip],
 		gun.get_parent() == town.get_opp_hand() and gun_off <= 2.0 and aim_grip <= 2.0)
 	# his shot: the muzzle kicks up and comes back

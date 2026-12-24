@@ -7,11 +7,14 @@ const ROCK := "res://src/episode2/assets/woods/woods_rock.glb"
 
 const TRAIN_SPEED := 7.0                         # m/s
 const TRAIN_FROM_X := 190.0
-const TRAIN_TO_X := -270.0                       # the last car is past the left edge of the view
+const TRAIN_GONE_X := -215.5                     # the last car is past the left edge of the view
 const TRAIN_GAP := 22.0                          # seconds of empty track between trains
 const RAIL_TOP := 0.52
 const BUILDING_HEIGHT := 6.0
-const RAILWAY_LENGTH := 700.0                    # metres of ballast, rails and ties, centred on the street
+const RAILWAY_LENGTH := 800.0                    # metres of ballast, rails and ties, centred on the street
+
+## Which of Ep2GoldTrain.DAYS runs next. Shared, so coming back into the town carries on the sequence.
+static var _next_train: int = 0
 
 var _train: Ep2GoldTrain
 var _smoke: CPUParticles3D
@@ -181,12 +184,11 @@ func _build_railway() -> void:
 
 
 func _build_train() -> void:
-	_train = Ep2GoldTrain.make()
+	_train = Ep2GoldTrain.make(Ep2GoldTrain.DAYS[_next_train])
 	_train.name = "Train"
 	add_child(_train)
 	_smoke = Ep2GoldTrain.plume(Color(0.36, 0.34, 0.33), 96, 4.5, 1.7)
 	_smoke.name = "Smoke"
-	_smoke.position = Ep2GoldTrain.FUNNEL
 	_train.add_child(_smoke)
 	_train.position = Vector3(TRAIN_FROM_X, RAIL_TOP + 0.08, Ep2GoldTown.TRACK_Z)
 	_train.visible = false
@@ -196,6 +198,27 @@ func _build_train() -> void:
 	_cars_sfx = _train_sound("TrainCarsSfx", TRAIN_CARS_DB, Vector3(_train.length_behind * 0.6, 0.6, 0.0))
 	_bell_sfx = _train_sound("TrainBellSfx", TRAIN_BELL_DB, Ep2GoldTrain.BELL)
 	_pass_sfx = _train_sound("TrainPassbySfx", TRAIN_PASSBY_DB, Vector3(2.0, 1.6, 0.0))
+	_fit_train()
+
+
+## Put the smoke and the sounds where this train's fittings are; a bigger engine smokes more and sounds deeper.
+func _fit_train() -> void:
+	var bulk: float = _train.bulk()
+	_smoke.position = _train.fitting(Ep2GoldTrain.FUNNEL)
+	_smoke.scale_amount_min = 0.8 * bulk
+	_smoke.scale_amount_max = 1.25 * bulk
+	_whistle_sfx.position = _train.fitting(Ep2GoldTrain.WHISTLE, true)
+	_bell_sfx.position = _train.fitting(Ep2GoldTrain.BELL)
+	_cars_sfx.position.x = _train.length_behind * 0.6
+	for voice in [_run_sfx, _whistle_sfx, _cars_sfx, _bell_sfx]:
+		voice.pitch_scale = 1.0 / bulk
+
+
+## The clatter comes from the cars nearest the listener, so a long train is heard until its last car has gone by.
+func _cars_sound_follow() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		_cars_sfx.position.x = clampf(_train.to_local(cam.global_position).x, _train.length_behind * 0.25, _train.length_behind * 0.95)
 
 
 ## True when one of the town's buildings stands on a normalized world line within `reach` metres.
@@ -274,6 +297,7 @@ func _train_audio_step() -> void:
 		_run_sfx.play(fmod(_t, maxf(1.0, _run_sfx.stream.get_length())))
 	if _cars_sfx.stream != null and not _cars_sfx.playing:
 		_cars_sfx.play()
+	_cars_sound_follow()
 	var am: Node = get_node_or_null("/root/AudioManager")
 	var talking: bool = am != null and am.has_method("is_speech_ducking") and bool(am.call("is_speech_ducking"))
 	var goal: float = TRAIN_RUN_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0)
@@ -478,18 +502,22 @@ func _process(delta: float) -> void:
 			_train.position.x = _train_x
 			_train.roll(TRAIN_SPEED * delta)
 			_train.position.y = RAIL_TOP + 0.08 + sin(_t * 9.0) * 0.012            # a faint judder on the rails
-			if _train_x < TRAIN_TO_X:
+			if _train_x + _train.length_behind < TRAIN_GONE_X:
 				_train.visible = false
 				_smoke.emitting = false
 				_wait = TRAIN_GAP
 				_whistles_due = []
 				_bells_due = []
+				_train.change_day(Ep2GoldTrain.DAYS[_next_train])
+				_fit_train()
 		else:
 			_wait -= delta
 			if _wait <= 0.0:
 				_train_x = TRAIN_FROM_X
 				_train.position.x = _train_x
 				_train.dress()
+				if is_inside_tree() and get_viewport() == get_tree().root:
+					_next_train = (Ep2GoldTrain.DAYS.find(_train.day) + 1) % Ep2GoldTrain.DAYS.size()
 				_train.visible = true
 				_smoke.emitting = true
 				_whistles_due = WHISTLE_AT_X.duplicate()

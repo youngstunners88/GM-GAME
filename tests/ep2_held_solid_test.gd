@@ -15,6 +15,9 @@ const HELD := [
 ]
 const VIEW := Vector2i(960, 540)
 const BLACK := 32.0 / 255.0            # paint darker than this reads as a hole; the steel round it is 0.23 to 0.35
+## The Winchester 1887's front sight, and the middle of its barrel at two places (circles fitted to the model).
+const SIGHT_1887 := Vector3(-0.0328, 0.0293, 0.501)
+const BARREL_1887 := [Vector3(-0.0217, 0.0092, 0.28), Vector3(-0.0428, 0.0088, 0.50)]
 const RAY_SCALE := 100.0
 var failures: int = 0
 var checks: int = 0
@@ -117,7 +120,17 @@ func _shotgun(vm: Ep2Viewmodel, cam: Camera3D) -> void:
 	var gun := vm.rifle.get_node("Gun").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var to_cam: Transform3D = cam.global_transform.affine_inverse() * gun.global_transform
 	check("1887: no part of it is cut by the near plane", _cut(gun, to_cam, cam.near) == 0, "%d triangles cut" % _cut(gun, to_cam, cam.near))
-	_paint("1887", gun, to_cam, Rect2i(426, 416, 36, 20), 2, 1.5)
+	_paint("1887", gun, to_cam, Rect2i(461, 349, 36, 20), 2, 1.5)
+	var sight: Vector3 = to_cam * SIGHT_1887
+	var px: Vector2 = Vector2(sight.x, -sight.y) / -sight.z / _half() * float(VIEW.y) * 0.5
+	check("1887: the front sight is on the crosshair", absf(px.x) <= 4.0 and px.y > 0.0 and px.y <= 20.0, "%.1f right, %.1f below, of 540 lines" % [px.x, px.y])
+	var barrel: Vector3 = to_cam.basis * (BARREL_1887[1] - BARREL_1887[0])
+	var aside: float = rad_to_deg(atan2(barrel.x, -barrel.z))
+	var up: float = rad_to_deg(atan2(barrel.y, -barrel.z))
+	check("1887: its barrel points at the crosshair", absf(aside) < 1.0 and up > -0.5 and up < 4.0, "%.1f degrees aside, %.1f up" % [aside, up])
+	var over: Vector3 = to_cam.basis * (SIGHT_1887 - BARREL_1887[1])
+	var lean: float = rad_to_deg(atan2(over.x, over.y))
+	check("1887: it stands upright, the sight over the barrel", absf(lean) < 6.0, "leans %.1f degrees" % lean)
 
 
 func _half() -> float:
