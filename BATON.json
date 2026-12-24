@@ -5,16 +5,12 @@
   "session": "github-robot",
   "seen": 1798079610.9969206,
   "lease_until": 1798084110.9969206,
-  "train": "claude/train-20261224-0145-2745b291",
+  "train": "claude/train-20261224-0303-4a4089b9",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
         "mark": "cfeb386418409ec8868b239dbade104d3f8b1119",
         "why": "conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd"
-      },
-      "claude/gracious-dijkstra-n5nagy": {
-        "mark": "3c81fe585a5de43a993326c58a61e34d8046bfe6",
-        "why": "conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs"
       },
       "claude/blissful-carson-m0ngrm": {
         "mark": "8fb5a11200d77c2c81ee9ab520d61e2992583e05",
@@ -22,7 +18,32 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-0303-4a4089b9",
+      "sha": "4a4089b919af6a24d307269f9201f320679dc9ed",
+      "aboard": [
+        [
+          "claude/affectionate-feynman-s40q3y",
+          "0a9838216f895f53b6772a65b9c58794a41816b1"
+        ],
+        [
+          "claude/keen-pasteur-ddidql",
+          "16939224c71e648ac77d75fd8d61e5526d4f6594"
+        ],
+        [
+          "claude/gracious-dijkstra-n5nagy",
+          "96c20db70bc75bb4b9bc2e4c94aa01a618e91501"
+        ],
+        [
+          "claude/bow-push-forearms",
+          "d68db4c11ce78cce210a6023b63e1c4cc59e6fcc"
+        ],
+        [
+          "claude/stockpile-live-status",
+          "ff69bbfbb502d645363e28bf56b8392180bc4b33"
+        ]
+      ]
+    },
     "landed": {
       "sha": "2745b291dbc237e59fc334c302f0a7f2da0fd239",
       "branches": [

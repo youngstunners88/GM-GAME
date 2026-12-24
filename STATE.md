@@ -6,11 +6,11 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-24 02:33 UTC
 lease:  until 2026-12-24 03:48 UTC
-train:  claude/train-20261224-0145-2745b291
+train:  claude/train-20261224-0303-4a4089b9
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/gracious-dijkstra-n5nagy, claude/bow-push-forearms, claude/stockpile-live-status
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
-HELD:   claude/gracious-dijkstra-n5nagy (conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 landed: 2745b291 claude/sharps-grip, claude/live-playtest, claude/serene-hopper-noxbor (deploy not proven yet)
 account: acct-9e9d83 working
