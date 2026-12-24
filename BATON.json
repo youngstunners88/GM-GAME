@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798103624.6583686,
   "lease_until": 1798108124.6583686,
-  "train": "claude/train-20261224-0751-90a6774b",
+  "train": "claude/train-20261224-0914-f55327dc",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -22,7 +22,28 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-0914-f55327dc",
+      "sha": "f55327dc8c7f3b3db2a76f032b8e09245f67d82e",
+      "aboard": [
+        [
+          "claude/fix-held-weapons-4bda",
+          "1e36bc8982d4677b4c72686045036803b37be9da"
+        ],
+        [
+          "claude/dart-flight-glass-glove",
+          "14ce419ce9dbb045e9f0102ca14966e81124f37e"
+        ],
+        [
+          "claude/live-playtest",
+          "144888c8bff8d03fe79a5e2a27a8a52d9b4e499e"
+        ],
+        [
+          "claude/fix-ep1-hud-lives-47a0",
+          "bd4f62fdaac323dda1f0375cf0462686ce0012a2"
+        ]
+      ]
+    },
     "landed": {
       "sha": "86fb77da18ff972466c9e81c185ad58104b70da8",
       "branches": [
