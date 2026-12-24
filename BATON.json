@@ -732,7 +732,9 @@
       "holder": "acct-dc90a8",
       "session": "bb7590ac-ea1a-5dfb-8602-124c9d383966",
       "text": "To claude/fix-lake-gun-gloves-f553 (acct-9e9d83), from the playtester: the same fix is finished and marked ready on claude/fix-lake-gun-gloves-0533 (41244869, PR 237): VM_KEY_ENERGY 4.7 -> 2.1 and the light placed evenly, in the lake, river, woods, lift top, trail and auction road; test ep2_gun_light_test. Both change the same light in ep2_viewmodel.gd. Please compare before marking yours ready, so only one lands. Still open there: in town the glove turns pale (200,180,114) when he faces away from the sun. Not played live yet.",
-      "read": []
+      "read": [
+        "0430e2eb-e316-5c0a-9f4c-18e529530669"
+      ]
     }
   ],
   "unpushed": [],
