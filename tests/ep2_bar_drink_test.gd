@@ -49,6 +49,7 @@ func _ready() -> void:
 	var tip := -1.0
 	var tip_away := 1.0
 	var glove := false
+	var lined := false
 	var rim_best := INF
 	var bull_tip := -1.0
 	var sip_clear := INF
@@ -102,6 +103,7 @@ func _ready() -> void:
 			tip = maxf(tip, up.z)
 			tip_away = minf(tip_away, up.z)
 			glove = glove or fp.find_child("GunHand", true, false) != null
+			lined = lined or (fp.find_child("FistLining", true, false) != null and fp.find_child("FingerLeather", true, false) != null)
 		# --- Inferno's glass
 		var g: Node3D = c._glass2
 		if g != null and g.visible and not c._barman.is_serving():
@@ -126,6 +128,7 @@ func _ready() -> void:
 	check("Lil Blunt's glass tips toward him: its open top turns to the eye", tip > 0.5, "camera-space up.z %.2f" % tip)
 	check("...and never pours away from him", tip_away > -0.02, "%.2f" % tip_away)
 	check("...in his own gloved hand", glove)
+	check("...the glove is whole inside where it closes round the glass", lined)
 	check("Inferno lays his rifle flat on the bar, on the wood", on_bar and bar_gap < 0.01, "gap %.3f m" % bar_gap)
 	check("...with one sound, from the rifle, on the frame it lands", sounds.size() == 1 and absf(sound_t - contact_t) <= 0.05, "%d sounds, sound %.2f s, contact %.2f s" % [sounds.size(), sound_t, contact_t])
 	check("...and it lies still while he drinks", on_bar and rifle_still < 0.005, "%.3f m" % rifle_still)

@@ -6,6 +6,15 @@
   - **Winchester 1887:** its thin black slot was the same kind of fault (a dark step across the breech) and is closed the same way.
   - **Unchanged:** the hip hold, GM logo, damage and reload. The olive gloves below are in the same two models.
   - **Gate:** `EP2_HELD_SOLID` now also looks at both rifles as his eye does; the old models fail with 12 triangles cut open and 29.8% of the sight lines on black paint.
+- 2026-12-24 (newest): **The dart has real feathers, and the glove is whole round his whiskey glass** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glove_before_after.jpg`.
+  - **Dart:** its flight is now shaped feathers, two barred natural and two blue, in his hand, in the air and in the board. It was a plain white card.
+  - **Glove:** leather now lines the inside of his fist up to the rim, so no gap shows beside the glass. The first finger, torn and burnt dark, is a whole leather finger, on the dart hand too.
+  - **No stutter:** both hands are made while the town loads, not at the first sip or throw.
+  - **Gates:** saloon darts (43 checks), bar drink (16), arms, certificate, Sharps, bow, town.
+- 2026-12-24 (newest): **The saloon darts cost a 28th of a Bitcoin, and the dart and whiskey hands have the muscled forearm** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glass_arms_before_after.jpg`.
+  - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
+  - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
+  - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.

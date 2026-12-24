@@ -4,7 +4,7 @@ extends Node3D
 ## Shoulders from the eye, in his body's frame (x right, y up, z ahead), metres: the same points the bow's arms run to.
 const SHOULDER := Vector3(0.21, -0.30, -0.04)
 ## His bare forearm past the bracer's cut to the elbow, glove metres: the glove's own forearm already runs most of a forearm (fist to cut 0.40),
-## and on a rope at chest height a longer one folds the elbow shut (0.26, the lock's ELBOW_AT for a free arm, bent it to 59 degrees).
+## and on a rope at chest height a longer one folds the elbow shut (0.26 bent it to 59 degrees).
 const PUSH_FOREARM := 0.09
 ## Glove scale in the world (1.0 = the model's metres, the size it is held at on the lake bank and in the town).
 const GLOVE_SCALE := 0.95
