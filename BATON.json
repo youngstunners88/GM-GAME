@@ -18,21 +18,11 @@
       }
     },
     "suspects": [
-      "claude/youthful-knuth-wjeu1q",
       "claude/dreamy-wozniak-s9ob1h"
     ],
-    "train": {
-      "branch": "claude/train-20261224-0557-e9af4c35",
-      "sha": "e9af4c35a9890911cc0e8e8770f06c54edb3a4ce",
-      "aboard": [
-        [
-          "claude/youthful-knuth-wjeu1q",
-          "ed8bf9884a242ddbc58ec0152ca391a7542a9b83"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
+      "sha": "858597213489585bb60df72fed05e4eda61131de",
       "branches": [
         "claude/sharps-grip",
         "claude/affectionate-feynman-s40q3y",
@@ -44,7 +34,8 @@
         "claude/fix-olive-gloves-4bda",
         "claude/fix-ep1-double-jump-214f",
         "claude/live-playtest",
-        "claude/full-audit-20261224"
+        "claude/full-audit-20261224",
+        "claude/youthful-knuth-wjeu1q"
       ]
     },
     "reran": {

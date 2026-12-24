@@ -9,10 +9,9 @@ lease:  until 2026-12-24 08:20 UTC
 train:  claude/train-20261224-0557-e9af4c35
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/youthful-knuth-wjeu1q
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
-landed: 47a09c01 claude/sharps-grip, claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/gracious-dijkstra-n5nagy, claude/bow-push-forearms, claude/stockpile-live-status, claude/serene-hopper-noxbor, claude/fix-olive-gloves-4bda, claude/fix-ep1-double-jump-214f, claude/live-playtest, claude/full-audit-20261224 (deploy not proven yet)
+landed: 85859721 claude/sharps-grip, claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/gracious-dijkstra-n5nagy, claude/bow-push-forearms, claude/stockpile-live-status, claude/serene-hopper-noxbor, claude/fix-olive-gloves-4bda, claude/fix-ep1-double-jump-214f, claude/live-playtest, claude/full-audit-20261224, claude/youthful-knuth-wjeu1q (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
