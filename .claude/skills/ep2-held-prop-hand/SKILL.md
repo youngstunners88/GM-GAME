@@ -11,13 +11,13 @@ hand holding the weapons." Locks in `ep2-lil-blunt-hands-arms` still apply (one 
 ## Recipe (working example: `src/episode2/chamber/ep2_certificate_show.gd`)
 
 1. `Ep2LilBluntArms.glove(left)`. Never `Ep2ViewHands._arm`: that is the grey stand-in made of primitives he rejected.
-2. Size: `0.6 * Ep2Viewmodel.VM_SCALE`, his hands on the long guns. Do not resize the hand to fit a prop; resize the prop.
+2. Size: `Ep2Viewmodel.VM_SCALE`, his hands on his guns. Do not resize the hand to fit a prop; resize the prop.
 3. Pose: `Ep2ArmoryGunView._regrip(hand, GRIP, FOREARM, AROUND, left)`. Start from the pistol hold: in camera space the forearm runs
    `(-0.3, -0.25, 0.93)` for the left hand (x positive for the right) and the fingers close round `Vector3.UP`. That shows the back of
    the glove, the bracer and its medallion, as on the guns.
 4. **The palm side is ragged** (the pistol grip was cut out of the model). Any pose that turns the palm or fingertips to the eye shows
    holes and dark scraps. Put the prop where the grip was, and keep the back of the hand toward the camera.
-5. Arm: `Ep2LilBluntArms.grow_arm(hand, left, toward_his_shoulder, 1.0)`; its end never on screen.
+5. Arm: `Ep2LilBluntArms.grow_forearm(hand, left, toward_his_eye)`, his muscled forearm; its end never on screen.
 6. Light: set every mesh's `layers = 1 | Ep2Viewmodel.VM_LIGHT_LAYER`, or outdoors the hand is darker than the same hand on a gun.
 7. The glove is in the streamed pack: if it was missing at build, build it when the prop is shown.
 
