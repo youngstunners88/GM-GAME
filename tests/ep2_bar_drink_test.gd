@@ -57,6 +57,7 @@ func _ready() -> void:
 	var sip_clear := INF
 	var bar_gap := INF
 	var rifle_still := 0.0
+	var settled := false
 	var rested := Transform3D()
 	var on_bar := false
 	var sounds: Array = []
@@ -98,7 +99,12 @@ func _ready() -> void:
 					contact_t = t
 					rested = hero.rifle.global_transform
 				bar_gap = minf(bar_gap, absf(low - bar_top))
-				rifle_still = maxf(rifle_still, hero.rifle.global_position.distance_to(rested.origin) if hand_r.distance_to(hero.rifle.global_position) > 1.0 else 0.0)
+				# from the frame it is down until he takes hold of it again
+				if hero.bar != null and hero.bar.rifle_state == Ep2BullBar.BarRifle.ON_BAR:
+					if not settled:
+						settled = true
+						rested = hero.rifle.global_transform
+					rifle_still = maxf(rifle_still, hero.rifle.global_position.distance_to(rested.origin))
 		for n in c.find_children("*", "AudioStreamPlayer3D", true, false):
 			var stream: AudioStream = (n as AudioStreamPlayer3D).stream
 			if stream != null and stream.resource_path.contains("rifle_on_bar") and not sounds.has(n.get_instance_id()):
@@ -150,8 +156,9 @@ func _ready() -> void:
 					lip_gap = maxf(lip_gap, edge.distance_to(lip))
 					lip_high = maxf(lip_high, edge.y - lip.y)
 	leaves = c.get_beat_name() == "MINISTER2"
-	c.step(1.0 / 60.0)
-	await get_tree().process_frame
+	for i in 40:                                     # both hands are on it by the time he has set off
+		c.step(1.0 / 60.0)
+		await get_tree().process_frame
 	leave_grip = _seg(hero.rifle, tap.world(rh).origin) + _seg(hero.rifle, tap.world(lh).origin)
 	check("Lil Blunt's glass tips toward him: its open top turns to the eye", tip > 0.5, "camera-space up.z %.2f" % tip)
 	check("...and never pours away from him", tip_away > -0.02, "%.2f" % tip_away)
@@ -159,7 +166,7 @@ func _ready() -> void:
 	check("...the glove is whole inside where it closes round the glass", lined)
 	check("Inferno lays his rifle flat on the bar, on the wood", on_bar and bar_gap < 0.01, "gap %.3f m" % bar_gap)
 	check("...with one sound, from the rifle, on the frame it lands", sounds.size() == 1 and absf(sound_t - contact_t) <= 0.05, "%d sounds, sound %.2f s, contact %.2f s" % [sounds.size(), sound_t, contact_t])
-	check("...and it lies still while he drinks", on_bar and rifle_still < 0.005, "%.3f m" % rifle_still)
+	check("...and it lies still while he drinks", settled and rifle_still < 0.005, "%.3f m" % rifle_still)
 	check("the rifle is never invisible in the whole scene", hidden == 0, "%d frames" % hidden)
 	check("he drinks: the glass's rim is on his drawn lips for the whole swallow", rim_best < 0.06 and lips.size() >= 3 and lip_gap < 0.03, "%.3f m away, %.3f m above them (%d lip points)" % [lip_gap, lip_high, lips.size()])
 	check("...the glass tips toward him", bull_tip > 0.5, "%.2f" % bull_tip)

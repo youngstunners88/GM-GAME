@@ -481,12 +481,21 @@ func _speak(id: String) -> void:
 	line_spoken.emit(id)
 	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
 	if gesture != null: gesture.play_line(id)
+	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
 	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
 		_minister_seat.speak(Ep2TownVoiceBank.seconds(id))
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null: am.play_voice(id, recording)
+
+## Inferno's hands go with his words.
+func _bull_speaks(id: String) -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero == null or hero.speak == null: return
+	hero.speak.aims = {"Gatling": (_gatling.global_position + Vector3.UP * 1.2) if _gatling != null else Ep2GoldTown.door_world("Bldg_Armory", 1.0),
+		"Fallen": _opp.global_position + Vector3.UP * 0.2 if _opp != null else _player_pos, "Office": Ep2GoldTown.door_world("Bldg_Certificates", 0.0) + Vector3.UP * 1.6}
+	hero.speak.play_line(id)
 
 func _warm_views() -> Array:
 	var eye: Vector3 = Ep2GoldTown.DROP_POINT + Vector3(-2.0, 1.55, 0.0)
@@ -955,6 +964,7 @@ func _tick_armory_guns(delta: float) -> void:
 		_intro.begin()
 	_intro.mounted = _mounted
 	_intro.player_bursts = _mount_bursts
+	_intro.customer_in_shop = _in_room("Bldg_Armory", 0.0)
 	_intro.step(delta, _player_pos)
 	if _case != null:
 		_case.update(_intro.stage, _intro.stage_time())
@@ -1176,7 +1186,12 @@ func start_rig(_payment: String = "") -> bool:
 func _at_armory_counter() -> bool:
 	if _beat != Beat.ARMORY and not _world_revisit:
 		return false
-	return _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
+	return _before_rich()
+
+## True when Lil Blunt stands on the shop floor in front of Rich's counter: never outside the walls, behind the building or upstairs.
+func _before_rich() -> bool:
+	return _in_room("Bldg_Armory", -0.3) and _player_pos.y < Ep2ArmoryUpstairs.FLOOR_UP * 0.5 \
+		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
 
 ## The purse: the tokens Lil Blunt has collected all game (ETH, BTC, WBTC, SOL, TitanX; GameManager.purse_balance), one balance per
 ## tender. Never the score, never a soft currency.
@@ -1727,7 +1742,8 @@ func _on_beat_entered(b: int) -> void:
 					look_toward(_rich.position + Vector3(0.0, RICH_HEIGHT * 0.85, 0.0), 2.2)
 				# once he is at the counter the line being said is the last of the welcome: the Sharps talk takes over
 				_start_show([FacilityShow._say("town_trade_00")] + ["town_trade_01", "town_trade_02", "town_trade_03"].map(func(id: String) -> Dictionary:
-					return {"do": "say", "id": id, "gap": 0.18, "skip_if": _at_armory_counter}) + [{"do": "call", "fn": release_look}], false)
+					return {"do": "say", "id": id, "gap": 0.18,
+						"skip_if": func() -> bool: return _at_armory_counter() or not _in_room("Bldg_Armory", 0.0)}) + [{"do": "call", "fn": release_look}], false)
 		Beat.BULL_BACK:
 			# section 4.3: after the Gatling, Inferno rides back in on his quad and parks outside Rich's
 			_end_guns()
@@ -2275,6 +2291,11 @@ func _bull_walk(p: Vector3) -> void:
 	_bull.walk_to(p, _bull_speed)
 
 func _tick_bull_route() -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero != null:
+		# at the bar both hands stay on the rifle until it has been laid down, and he is at ease again once he has drunk and picked it up
+		hero.at_ease = _bull_task not in ["to_bar", "at_bar"] or (_bull_drank and not hero.rifle_at_bar())
+		if hero.speak != null: hero.speak.listener = _player_pos
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return
 	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), 0.35]]     # K2: never through Lil Blunt either
@@ -2938,7 +2959,7 @@ func _tick(delta: float) -> void:
 		if _law.suspends_story():
 			_tick_people(delta)
 			return
-	var intro_busy: bool = _intro != null and _intro.is_busy()
+	var intro_busy: bool = _intro != null and _intro.has_the_floor()
 	var duel: bool = _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]
 	if _stable_yard != null:
 		_stable_yard.step(delta, _player_pos, duel or _hold > 0.0 or _show_active or intro_busy or _shop_open)
@@ -3034,7 +3055,7 @@ func _tick(delta: float) -> void:
 					if _jail_done_t > 0.6:
 						_advance_to(Beat.TIP)
 		Beat.TIP:
-			if _in_room("Bldg_Armory", -1.4):
+			if _before_rich():
 				_armory_visited = true
 				_advance_to(Beat.ARMORY)
 		Beat.ARMORY:
@@ -3139,7 +3160,7 @@ func _tick(delta: float) -> void:
 		_stable_prompt_shown = show_prompt
 
 func _stable_interaction_allowed() -> bool:
-	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.is_busy())
+	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.has_the_floor())
 
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
@@ -3178,12 +3199,12 @@ func is_mounting_departure() -> bool:
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active
 
-## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside).
+## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside), between its front and its back wall.
 func _in_room(piece: String, depth: float) -> bool:
 	var e: Array = Ep2GoldTown.entry(piece)
 	var lp: Vector3 = Ep2GoldTown.building_xform(e).affine_inverse() * _player_pos
 	var fp: Array = Ep2GoldTown.FOOTPRINT["Bldg_Armory2" if piece == "Bldg_Armory" and Ep2GoldTown.armory_v2 else piece]
-	return lp.z < depth and absf(lp.x) < float(fp[0]) * 0.5
+	return lp.z < depth and lp.z > -float(fp[1]) and absf(lp.x) < float(fp[0]) * 0.5
 
 ## A bounded room check: walking behind the office must not mute the back-lot miners.
 func _at_claim_office() -> bool:
@@ -3940,6 +3961,7 @@ func _tick_upstairs() -> void:
 	if _upstairs == null or _climbing() or _on_balcony() or _mounted or _depart_mounted:
 		return
 	var there: bool = _upstairs.inside(_player_pos)
+	if there: _upstairs.refresh(armory)
 	if there or _upstairs_owns_ground:
 		var y: float = _upstairs.floor_y(_player_pos) if there else 0.0
 		if not there: _upstairs.level = 0

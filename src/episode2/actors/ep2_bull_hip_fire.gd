@@ -51,6 +51,8 @@ var aim_target: Vector3 = Vector3.ZERO
 var has_target: bool = false
 ## 0..1 how much the hold drives the arms (0 while he sits on the quad / a crate with the rifle away).
 var hold: float = 1.0
+## 0..1: the rifle down at his left side in his left hand alone, his face clear and his right hand free (he stands and talks).
+var easy: float = 0.0
 ## Work out the carry (`rifle_xf`) even while `hold` is 0: Ep2BullBar moves the rifle between it and the bar.
 var solve_carry: bool = false
 ## The rifle prop's scale (the chamber's own: Ep2BullHero._scale, SmeltingFacilityChamber.BULL_RIFLE_SCALE).
@@ -161,15 +163,24 @@ func _process_modification() -> void:
 		if recoil > 0.001:
 			grip -= rb.z * 0.06 * h * recoil                                    # the stock drives back into him
 			rb = _rifle_basis((rb.z + up * 0.22 * recoil).normalized(), rb.y)   # and the muzzle climbs
+	var e: float = smoothstep(0.0, 1.0, easy) * (1.0 - w) if not left_busy and not right_hand_busy else 0.0
+	if e > 0.0:
+		var fore_off: Vector3 = (FORE_GRIP - WRIST_GRIP) * s
+		var side_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.16 * h + left * 0.16 * h
+		var from: Vector3 = grip + rb * fore_off
+		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((up * 0.93 + fwd * 0.22 + left * 0.24).normalized(), -left).get_rotation_quaternion(), e))
+		grip = from.lerp(side_at, e) + fwd * 0.14 * h * sin(PI * e) - rb * fore_off
 	var rhand: Basis = _hand_basis(rb, true, w)
 	var lhand: Basis = _hand_basis(rb, false, w)
 	if not left_busy and not right_hand_busy:
-		grip = _in_reach(sk, ids, xf, rb, grip, s, h, rhand, lhand)
+		grip = _in_reach(sk, ids, xf, rb, grip, s, h, rhand, lhand, e < 0.5)
 	rifle_xf = Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
 	rifle_valid = true
 	var k: float = clampf(hold, 0.0, 1.0)
-	if not right_hand_busy:
-		right_error = _grip_hand(sk, ids["Right"], true, grip, rhand, h, inv, body * (right_pole[0] as Vector3).lerp(right_pole[1], w), k)
+	if not right_hand_busy and e < 1.0:
+		var kr: float = k * (1.0 - smoothstep(0.0, 0.45, e))
+		var off: float = _grip_hand(sk, ids["Right"], true, grip, rhand, h, inv, body * (right_pole[0] as Vector3).lerp(right_pole[1], w), kr)
+		right_error = off if e <= 0.0 else NAN
 	if not left_busy:
 		left_error = _grip_hand(sk, ids["Left"], false, rifle_xf * FORE_GRIP, lhand, h, inv, body * (left_pole[0] as Vector3).lerp(left_pole[1], w), k)
 
@@ -198,10 +209,10 @@ static func _hand_basis(rb: Basis, right: bool, w: float) -> Basis:
 
 
 ## The WRIST_GRIP point, moved the least that lets both wrists be reached.
-func _in_reach(sk: Skeleton3D, ids: Dictionary, xf: Transform3D, rb: Basis, grip: Vector3, s: float, h: float, rhand: Basis, lhand: Basis) -> Vector3:
+func _in_reach(sk: Skeleton3D, ids: Dictionary, xf: Transform3D, rb: Basis, grip: Vector3, s: float, h: float, rhand: Basis, lhand: Basis, both: bool = true) -> Vector3:
 	var fore: Vector3 = rb * ((FORE_GRIP - WRIST_GRIP) * s)
 	for i in 4:
-		for side in ["Left", "Right"]:
+		for side in (["Left", "Right"] if both else ["Left"]):
 			var b: Array = ids[side]
 			var sh: Vector3 = xf * sk.get_bone_global_pose(b[0]).origin
 			var wrist: Vector3 = grip - rhand * (RIGHT_GRIP_M * h) if side == "Right" else grip + fore - lhand * (LEFT_GRIP_M * h)
