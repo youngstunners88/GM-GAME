@@ -82,5 +82,24 @@ class Eye(unittest.TestCase):
         self.assertNotIn("Is it his hand?", eye.questions("held_bow", "lil-blunt-bow", said=said).values())
 
 
+class Turn(unittest.TestCase):
+    REC = {"playtest": {"sha": "a", "holder": "acct-1", "session": "s1", "at": 1000}}
+
+    def test_one_build_has_one_player(self):
+        self.assertEqual(live.taken(self.REC, "a", "s2", 2000), "acct-1")
+        self.assertIsNone(live.taken(self.REC, "a", "s1", 2000))
+        self.assertIsNone(live.taken(self.REC, "b", "s2", 2000))
+        self.assertIsNone(live.taken({}, "a", "s2", 2000))
+
+    def test_a_dead_session_loses_its_turn(self):
+        self.assertIsNone(live.taken(self.REC, "a", "s2", 1000 + live.TURN_HOURS * 3600))
+
+    def test_the_latest_pass_counts_from_either_account(self):
+        old, new = [{"played": "2026-12-23 10:00 UTC"}], [{"played": "2026-12-24 00:40 UTC"}]
+        self.assertEqual(live.newest(old, new), new)
+        self.assertEqual(live.newest(new, old), new)
+        self.assertEqual(live.newest([], old), old)
+
+
 if __name__ == "__main__":
     unittest.main()
