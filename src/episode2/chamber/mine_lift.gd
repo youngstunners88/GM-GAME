@@ -30,8 +30,9 @@ const CAGE_TOP := 3.75             # the cage roof (its gears stand ~1.8 m above
 const RISE_SECONDS := 22.0
 const START_POS := Vector3(0.0, 0.0, -11.0)
 ## Inferno's place for the whole ride: the gate-side corner by the lever, his back to the bars, so he is never between Lil Blunt and the lever.
-const CAGE_STAND_BULL := Vector3(-0.87, 0.0, 0.95)
-const BULL_ROOM := 1.55              # m kept between his place and Lil Blunt, centre to centre
+const CAGE_STAND_BULL := Vector3(-0.79, 0.0, 0.93)
+const CORNER_STEP := Vector3(-0.42, 0.0, 0.1)    # from here he walks into his corner, never runs: a running boot swings through the bars
+const BULL_ROOM := 1.52              # m kept between his place and Lil Blunt, centre to centre
 const BULL_LANE := 0.9               # m kept between Lil Blunt and the line he is walking through the cage
 const MAKE_ROOM_MPS := 1.6           # how fast Lil Blunt steps aside for him
 const CAGE_EYE_HALF := CAGE_HALF - 0.45    # Lil Blunt's reach in the closed cage: the eye stays off the panels and bars
@@ -839,14 +840,15 @@ func _on_beat_entered(b: int) -> void:
 			if _on_cage and not _arrive_hurried:
 				_arrive_hurried = true
 				if _bull != null:
-					_bull.walk_to(CAGE_STAND_BULL, 4.2)
+					_bull.walk_to(CORNER_STEP, 4.2)
 			# he walks in through the DOORWAY (centre of the walkway-side opening), never through the bars, and waits by the lever
 			_start_show([
 				# after the hideout's "made it", which he may still be saying as they come through the door
 				{"do": "call", "fn": func() -> void: _begin_carry_line_after(float(handoff.get("voice_left", 0.0)), "vo_bull_lift1")},
 				{"do": "walk", "to": Vector3(0.0, 0.0, -3.4), "speed": 3.0},
 				{"do": "walk", "to": Vector3(0.0, 0.0, -1.0), "speed": 2.4},
-				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 2.0},
+				{"do": "walk", "to": CORNER_STEP, "speed": 2.0},
+				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 1.8},
 				# the turn back toward the walkway is for a Lil Blunt who is still coming; one already aboard is not kept waiting for it
 				{"do": "face", "at": Vector3(0.0, 0.0, -4.0), "skip_if": func() -> bool: return _on_cage}])
 		Beat.LEVER:
@@ -1056,7 +1058,7 @@ func _tick(delta: float) -> void:
 ## Lil Blunt got to the cage first, or is past him on the walkway: Inferno runs the rest of the way to his corner (re-applied every
 ## tick, because each walk step of the arrival show sets its own strolling speed).
 func _bull_keeps_up() -> void:
-	if _bull == null or not _show_active or not _bull.is_walking():
+	if _bull == null or not _show_active or not _bull.is_walking() or _bull.next_point().is_equal_approx(CAGE_STAND_BULL):
 		return
 	if _on_cage or _player_pos.z > _bull.position.z + 0.5:
 		_bull.hurry(BULL_HUSTLE)

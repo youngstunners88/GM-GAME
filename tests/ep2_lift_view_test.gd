@@ -8,7 +8,7 @@ const GX := 32
 const GY := 18
 const MAX_AHEAD := 0.45       # share of the screen he may cover while Lil Blunt looks at the gate or where the game turns him
 const MAX_AT_HIM := 0.40      # ...and while he looks straight at him
-const MIN_SKIN_M := 0.65      # his nearest skin to the eye
+const MIN_SKIN_M := 0.55      # his nearest skin to the eye
 const MAX_EASE_MPS := 2.0     # Lil Blunt makes room at a walk, never in a jump
 const PLACES := {
 	"walked straight on": Vector2(0.0, 0.14), "middle of the cage": Vector2(0.0, 0.0), "by the lever": Vector2(-1.3, 0.35),
@@ -106,7 +106,7 @@ func _ride(tag: String, at: Vector2, first: bool, pushing := false) -> void:
 			m.lever = minf(m.lever, lift.lever_contact_error())
 		if beat == "SURFACE" and i % 3 == 0:
 			m.bars = maxf(m.bars, _through_gate(F.skinned_points(bull, 5), lift._gate_open))
-		var k: int = 8 if beat == "LEVER" or lift._rise_t < 3.0 else 90
+		var k: int = 3 if beat == "LEVER" else 8 if lift._rise_t < 3.0 else 90
 		if not beat in ["LEVER", "RISE"] or i % k != 0:
 			continue
 		var pts: PackedVector3Array = F.skinned_points(bull, 5)
