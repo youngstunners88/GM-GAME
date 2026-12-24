@@ -1,5 +1,11 @@
 extends Node
 var failures := 0
+## Energy of the held gun's key light on whatever is near his eye (the web renderer lights every layer with it).
+func key_on_hands(c: LogansLakeChamber) -> float:
+	var key := c.get_camera().get_node_or_null("ViewmodelKey") as OmniLight3D
+	return key.light_energy if key != null and key.visible else 0.0
+
+
 func check(label: String, ok: bool, detail: String = "") -> void:
 	print("  [%s] %s%s" % ["PASS" if ok else "FAIL", label, "" if detail == "" else " (" + detail + ")"])
 	if not ok: failures += 1
@@ -113,21 +119,27 @@ func _ready() -> void:
 		and arms.find_children("ForearmSkin", "MeshInstance3D", true, false).size() == 2)
 	advance(c, 1.0)
 	check("the crate waits for him: no lean, no push", shipment.position.is_equal_approx(start))
+	check("while his gloves rest on the rope the gun's key light adds nothing to them", key_on_hands(c) < 0.01,
+		"energy %.2f" % key_on_hands(c))
 	c.set_move_input(Vector2(0, -1))
 	advance(c, 0.3)
 	c.set_move_input(Vector2.ZERO)
 	advance(c, 0.6)
 	check("stepping back lets go: the crate stays on the cradle, hands gone, gun back up", c.push_state() == c.Push.NONE
 		and shipment.position.is_equal_approx(start) and c._cargo_hands == null and not c._vm.lowered)
+	check("the gun he brings back up has its own light again", key_on_hands(c) > 0.09, "energy %.2f" % key_on_hands(c))
 	check("[E] again takes hold again", c.start_rig() and c.staging_count() == 2)
 	advance(c, 0.6)
 	c.set_move_input(Vector2(0, 1))
 	var leaned: float = 0.0
+	var brightest: float = 0.0
 	while c.pushing() and leaned < 4.0:
 		advance(c, 0.05)
 		leaned += 0.05
+		if c.pushing(): brightest = maxf(brightest, key_on_hands(c))
 		if not c.has_player_control(): lost += 1
 	c.set_move_input(Vector2.ZERO)
+	check("and none of it reaches them all the way down the push", brightest < 0.01, "energy %.2f" % brightest)
 	check("leaning in walks the crate along the cradle until his arms are straight, then the shove sends it on", c.push_state() == c.Push.SHOVED
 		and shipment.position.x > start.x + 0.25 and c.get_player_position().x <= c.PUSH_STAND_MAX_X + 0.001, "%.1f s" % leaned)
 	var splashed: bool = false
