@@ -830,5 +830,11 @@
       "state": "working",
       "at": 1798100263.0445511
     }
+  },
+  "playtest": {
+    "sha": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
+    "holder": "acct-dc90a8",
+    "session": "8384f54a-58f9-5664-b1ab-284b18f88c3d",
+    "at": 1798100570.306862
   }
 }
