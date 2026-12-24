@@ -6,6 +6,11 @@
   - **Changed with it:** he no longer lifts the rifle off to shoot, so he covers the road ahead, about 65 degrees to his right and 35 to his left. A bear further round or behind is left to Lil Blunt. In town he still lifts it off before he gets down.
   - **Gates:** new `EP2_HORSE_GAIT` (30 checks, read off the posed hooves); `EP2_SPATIAL_FIT` now 78 checks. No new asset files.
   - **Skill:** first job made with `gm-game-physicality`: `design/ep2/motion/jobs/horse-gaits/`.
+- 2026-12-24 (newest): **The game no longer crashes after Lil Blunt mounts the horse at Dude's** (changed, waiting for the playtest; not founder-verified).
+  - **Before:** a few seconds after the mount, while the lake was built behind him, the whole game could stop. It depended on timing: a busy or slow computer made it likely.
+  - **Cause:** Logan's standing animation was swapped for a new one while he was playing it, and the engine then read the old, deleted one.
+  - **Now:** everyone in Episode 2 lets go of an animation before it is swapped and carries on from the same moment. Nothing looks different and the ride is as smooth as before.
+  - **Gate:** `EP2_CLIP_SWAP` (9 checks) fails on the old code every time, not only when the timing is unlucky.
 - 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
   - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
   - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.

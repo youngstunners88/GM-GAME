@@ -87,6 +87,7 @@ static func _install(f: Ep2TownFolk) -> bool:
 		a.loop_mode = Animation.LOOP_LINEAR if clip in LOOPING else Animation.LOOP_NONE
 		lib.add_animation(clip, a)
 	if ap.has_animation_library(""):
+		ap.stop(true)                    # it may be playing a clip of the library that goes; _bind_clips starts it again
 		ap.remove_animation_library("")
 	ap.add_animation_library("", lib)
 	f._bind_clips()

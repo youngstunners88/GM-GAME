@@ -700,7 +700,7 @@ static func lend(folk: Ep2TownFolk, src_path: String, clips: Dictionary) -> void
 			else:
 				a.track_set_path(t, NodePath(to + path.substr(from.length())))
 		a.loop_mode = Animation.LOOP_LINEAR if dst in ["Idle", "Talk", "Run", "Walk"] else Animation.LOOP_NONE
-		lib.add_animation(dst, a)
+		Ep2TownFolk.put_clip(lib, dst, a)
 	if not ap.has_animation_library("lent"):
 		ap.add_animation_library("lent", lib)
 	src.free()
