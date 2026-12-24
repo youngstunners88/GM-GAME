@@ -84,5 +84,12 @@
   "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
   "branch": "claude/bow-push-forearms",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAVtDmzU9U788svXWY",
+  "branch": "claude/fix-long-gun-arms-4bda",
+  "opened": "2026-12-24"
  }
 ]
