@@ -774,7 +774,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798098488.4525795,
+      "seen": 1798101191.5827637,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -822,6 +822,13 @@
       "session": "5f51405f-b93d-541e-9434-f385af492e0b",
       "state": "working",
       "at": 1798100263.0445511
+    },
+    "claude/fix-ep1-hud-lives-47a0": {
+      "brief": "Task: Ep1 lives counter is covered by the fullscreen button (27 px overlap); make nothing cover the number. Context: src/ui/hud.gd, plan ep1_hud_lives. Constraints: one goal, button stays as big, clear of pause button and thumb controls, 2-digit lives, phone window. Done: before/after, numeric test failing on master, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "c0230abf-fd4a-55b2-82b2-4c46eb6b6201",
+      "state": "working",
+      "at": 1798101191.5827668
     }
   },
   "playtest": {
