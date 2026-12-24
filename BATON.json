@@ -659,10 +659,11 @@
       "until": 1798092000.0
     },
     "acct-dc90a8": {
-      "seen": 1798083303.1632469,
+      "seen": 1798088923.1983943,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
-      "used_until": 1798053000.0
+      "used_until": 1798053000.0,
+      "until": 1798089000.0
     }
   },
   "jobs": {
@@ -677,8 +678,8 @@
       "brief": "Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey glass hand (gold_town.gd _build_fp_glass); then remove the old even tube grow_arm. Context: founder 2026-12-24 'Fix darts and glass arms'. Stacked on claude/bow-push-forearms (PR 211). Constraints: glove, poses, throw and drink timing unchanged; arm ends never on screen; Inferno's glass belongs to claude/fix-town-bar-drinks-4bda. Done: before/after board of both through their whole motion, tests green, STATUS line, ship.py ready.",
       "holder": "acct-dc90a8",
       "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
-      "state": "working",
-      "at": 1798081542.5980422
+      "state": "paused",
+      "at": 1798088923.1984015
     },
     "claude/fix-mine-lift-view-214f": {
       "brief": "Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd CAGE_STAND_BULL, LEVER_REACH_SPOT, LEVER/RISE beats; plan mine_lift_view on claude/full-audit-20261224; live build 214f9f56. Constraints: fix only this; Bull pulls lever with his fist, keeps rifle, stays in cage, no walking through player/bars, never hidden; player not teleported, free look, same voices/ride length/handoff. Done: before/after, a test that fails on master, ship.py ready, draft PR.",
