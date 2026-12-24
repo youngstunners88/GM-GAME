@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798114578.4029195,
   "lease_until": 1798119078.4029195,
-  "train": "claude/train-20261224-1128-19fc1482",
+  "train": "claude/train-20261224-1245-75b1a705",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -24,7 +24,16 @@
     "suspects": [
       "claude/fix-lake-push-gloves-47a0"
     ],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-1245-75b1a705",
+      "sha": "75b1a705ad02f789c3ae9300081764101ebc8ac4",
+      "aboard": [
+        [
+          "claude/fix-lake-push-gloves-47a0",
+          "a3bb5776449f7310214cd50e895b4e2a03ddc4dc"
+        ]
+      ]
+    },
     "landed": {
       "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
       "branches": [
