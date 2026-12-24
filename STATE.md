@@ -14,7 +14,7 @@ HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/dreamy-wozniak-s9ob1h (checks failed at Portal room gameplay and rendered visibility, run 51532645659). Its builder fixes it, then runs ship-train.py ready
 landed: 0533b455 claude/fix-hideout-clean-screen-47a0 (live)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-24 16:00 UTC
 account: acct-dc90a8 working
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
 build:  claude/fix-weapon-details-4bda (acct-dc90a8, 2026-12-24 12:58 UTC): Task: four faults in Lil Blunt's weapons, one commit each, in order: 1 Thompson both wrists wear the studded brown leather bracer with brass leaf medallion (rig
