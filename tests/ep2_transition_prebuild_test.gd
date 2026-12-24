@@ -14,6 +14,38 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 		print("  [FAIL] %s %s" % [label, detail])
 
 
+## The technical film lines a player could read right now: every visible text in the tree that carries the film's report.
+func _film_lines_on_screen() -> Array[String]:
+	var found: Array[String] = []
+	for n in get_tree().root.find_children("*", "", true, false):
+		var shown: bool = (n is CanvasItem and (n as CanvasItem).is_visible_in_tree()) or (n is Node3D and (n as Node3D).is_visible_in_tree())
+		if not shown or not ("text" in n):
+			continue
+		var text: String = str(n.get("text"))
+		if text.begins_with("FILM ") or text.contains("picture reached") or text.contains("[VIDEO]"):
+			found.append(text)
+	return found
+
+
+## The hideout as it is when the video file is missing: the film is played in the engine instead.
+func _check_fallback_is_clean() -> void:
+	var c: SmeltingFacilityChamber = SMELT.instantiate()
+	var no_video := GDScript.new()
+	no_video.source_code = "extends SmeltingFacilityChamber\nfunc _start_video_film() -> bool:\n\treturn false\n"
+	no_video.reload()
+	c.set_script(no_video)
+	c.intro_film = true
+	add_child(c)
+	c.setup(0, [], 0)
+	c.set_physics_process(false)
+	await get_tree().process_frame
+	_check("without the video file the film plays in the engine", c.get_video_film() == null and c.get_beat_name() == "CINEMATIC", c.get_beat_name())
+	var lines: Array[String] = _film_lines_on_screen()
+	_check("...and 0 technical film lines are on the screen there either", lines.is_empty(), "%d: %s" % [lines.size(), lines])
+	c.queue_free()
+	await get_tree().process_frame
+
+
 func _ready() -> void:
 	print("EP2 TRANSITION PREBUILD:")
 	var c: SmeltingFacilityChamber = SMELT.instantiate()
@@ -82,6 +114,10 @@ func _ready() -> void:
 	_check("...and the 3D pass is back on once the film is over", not c.get_viewport().disable_3d)
 	_check("the film ends straight into the range lesson (VERB_TEACH / LEAD)",
 		c.get_beat_name() == "VERB_TEACH", c.get_beat_name())
+	var lines: Array[String] = _film_lines_on_screen()
+	_check("after the film 0 technical film lines are on the hideout screen", lines.is_empty(), "%d: %s" % [lines.size(), lines])
 	c.queue_free()
+	await get_tree().process_frame
+	await _check_fallback_is_clean()
 	print("EP2_TRANSITION_PREBUILD: %s" % ("ALL PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	get_tree().quit(_fail)

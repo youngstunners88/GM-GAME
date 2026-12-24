@@ -1,13 +1,5 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-24 (newest): **The Stockpile works like one crew, and tells Lil Blunt to get out of the way** (ready, ships on the next train; not founder-verified, hard-refresh).
-  - **Busier:** loaded barrows, the box and the shovels all move faster, and men who used to wait now have something to do. The breaker works the next boulder loose, the loader has the first rock in his arms when the barrow comes back, the hauler sets off while the box is still coming back. Over the same 400 s the ore banked went from 12 pieces to 20. Waiting: breaker 56% to about 17%, loader 59% to about 12%, weighmaster 44% to 30%.
-  - **One man passes the work to the next:** ten hand-offs are called out loud ("She's full! Take her away!", "Weighed and written!"), some with a wave.
-  - **In the way:** the man he blocks tells him to move, then tells him harder. After 5 s a man with a load shoulders him aside. On ground where men stand, the foreman comes over, sees him off, and then moves him. The breaker will not swing beside him. Standing about on the working floor for 25 s gets him asked if he is buying. Nobody bothers him during a story scene, a duel or a shooting.
-  - **Not in the game:** there is still no way for Lil Blunt to lend a hand or buy at the Stockpile.
-  - **Also fixed:** the porter could shuffle round the clerk for over a minute; a barrow is no longer lifted when a shot man lies in its way.
-  - **Voices:** 51 new lines in the men's own voices, 0.6 MB in the streamed pack. Checked for length, not by ear.
-  - **Board:** `design/ep2/stockpile/way-20261224/way_board.jpg`. **Gate:** new `ep2_stockpile_way_test`; the Stockpile, life and wounds tests pass.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
@@ -26,6 +18,18 @@
 - 2026-12-24 (newest): **Episode 1: the lives number is no longer under the fullscreen button** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-hud-lives/before_after.jpg`.
   - **Before:** the number sat 27 px inside the button, 39 px with two digits, in all three levels and on phone-shaped windows. Now it ends 14 px left of the button and grows to the left. The button has not moved or changed size.
   - **Gate:** `pause_menu_test` measures the gap in four window shapes with one, two and three digits (12 checks fail on the old code).
+- 2026-12-24 (newest): **No technical text in the hideout after the cart film** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/hideout-clean-screen/before_after.jpg`.
+  - **Before:** a small line about the film ("FILM clock_guard | picture reached 2.3 s of 61 ...") stood bottom left for 12 seconds, for every player.
+  - **Now:** the same line goes to the browser console, marked `[VIDEO]`. The message "VIDEO COULD NOT PLAY IN THIS BROWSER" still shows on screen.
+  - **Gate:** `ep2_transition_prebuild_test` counts such lines on the screen after the film, and also when the video file is missing: 1 each before, 0 now.
+- 2026-12-24 (newest): **The Stockpile works like one crew, and tells Lil Blunt to get out of the way** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Busier:** loaded barrows, the box and the shovels all move faster, and men who used to wait now have something to do. The breaker works the next boulder loose, the loader has the first rock in his arms when the barrow comes back, the hauler sets off while the box is still coming back. Over the same 400 s the ore banked went from 12 pieces to 20. Waiting: breaker 56% to about 17%, loader 59% to about 12%, weighmaster 44% to 30%.
+  - **One man passes the work to the next:** ten hand-offs are called out loud ("She's full! Take her away!", "Weighed and written!"), some with a wave.
+  - **In the way:** the man he blocks tells him to move, then tells him harder. After 5 s a man with a load shoulders him aside. On ground where men stand, the foreman comes over, sees him off, and then moves him. The breaker will not swing beside him. Standing about on the working floor for 25 s gets him asked if he is buying. Nobody bothers him during a story scene, a duel or a shooting.
+  - **Not in the game:** there is still no way for Lil Blunt to lend a hand or buy at the Stockpile.
+  - **Also fixed:** the porter could shuffle round the clerk for over a minute; a barrow is no longer lifted when a shot man lies in its way.
+  - **Voices:** 51 new lines in the men's own voices, 0.6 MB in the streamed pack. Checked for length, not by ear.
+  - **Board:** `design/ep2/stockpile/way-20261224/way_board.jpg`. **Gate:** new `ep2_stockpile_way_test`; the Stockpile, life and wounds tests pass.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **Inferno holds his whiskey and drinks it with his mouth** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/town-bar-drinks-4bda/before_after.jpg`.
   - **Hand:** his left hand is closed round the glass from the bar to his mouth and back. Before, the glass hung beside his wrist with the fingers open.
