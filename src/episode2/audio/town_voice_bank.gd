@@ -1853,7 +1853,7 @@ const LINES: Dictionary = {
 	"hotel_clerk_greet": {
 		"speaker": "hotel_receptionist",
 		"text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
-		"seconds": 4.605034,
+		"seconds": 4.505034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_greet.ogg"
@@ -1861,15 +1861,15 @@ const LINES: Dictionary = {
 	"hotel_clerk_paid": {
 		"speaker": "hotel_receptionist",
 		"text": "Room two, top of the stairs. Sleep well, dear.",
-		"seconds": 3.905034,
-		"start_seconds": 0,
+		"seconds": 3.753243,
+		"start_seconds": 0.051791,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_paid.ogg"
 	},
 	"hotel_clerk_short": {
 		"speaker": "hotel_receptionist",
 		"text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
-		"seconds": 5.005034,
+		"seconds": 4.905034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_short.ogg"
@@ -1965,7 +1965,7 @@ const LINES: Dictionary = {
 	"hotel_clerk_secret": {
 		"speaker": "hotel_receptionist",
 		"text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
-		"seconds": 11.305034,
+		"seconds": 11.005034,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_secret.ogg"
