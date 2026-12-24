@@ -39,8 +39,9 @@ static func attach(rifle: Node3D) -> Node3D:
 		root.add_child(fm)
 		fm.position = Vector3(0.0, forge_top - _top_y(fm, rifle) - founder_drop, founder_z_shift)
 		_lit_steel(fm)
-		_add_sleeve(fm)
-		rifle.set_meta("arm_pivot", fm.position + SLEEVE_CUT)      # the forearm end, rifle frame: the kick turns about it
+		var eye: Vector3 = Basis.from_euler(Ep2Viewmodel.VM_HIP_ROT).inverse() * -Ep2Viewmodel.VM_HIP_POS / Ep2Viewmodel.VM_SCALE - fm.position
+		Ep2LilBluntArms.grow_on_scan(fm, Ep2ArmoryState.WIN, root, fm.transform, eye)
+		rifle.set_meta("arm_pivot", fm.position + ARM_END)
 		var aim := Vector3(-AIM_TIP, PI, 0.0)
 		var shift: Vector3 = Basis.from_euler(Vector3(0.0, PI, 0.0)) * (fm.position + FRONT_SIGHT) - Basis.from_euler(aim) * (fm.position + FRONT_SIGHT)
 		rifle.set_meta("ads_cam", fm.position + founder_ads_cam + Vector3(-shift.x, -shift.y, shift.z))
@@ -66,19 +67,9 @@ static func attach(rifle: Node3D) -> Node3D:
 	return root
 
 
-const SLEEVE_CUT := Vector3(0.243, 0.02, -0.054)
-const SLEEVE_AXIS := Vector3(0.297, -0.935, 0.194)
-const SLEEVE_R := 0.092
+## Where his forearm ends on the model, near the elbow: the kick turns about it.
+const ARM_END := Vector3(0.243, 0.02, -0.054)
 const SLEEVE_GREEN := Color(0.218, 0.298, 0.133)
-
-
-## His bare forearm carried on out of the frame from the rifle glove's cut: the same leafy skin as every other arm of his.
-static func _add_sleeve(fm: Node3D) -> void:
-	var ax: Vector3 = SLEEVE_AXIS.normalized()
-	var mi := MeshInstance3D.new()
-	mi.name = "ArmSleeve"
-	mi.mesh = Ep2LilBluntArms.arm_mesh(SLEEVE_CUT, ax, SLEEVE_R, 1.6, 0.0, {})      # long: its far end must never reach the screen, even ultra-wide
-	fm.add_child(mi)
 
 
 ## Bare metal shows only what it reflects, and most rooms give it nothing: part of the receiver's own colour is lit directly, so the blued

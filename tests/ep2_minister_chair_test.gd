@@ -78,6 +78,10 @@ func _ready() -> void:
 		"chair z %.2f..%.2f, platform z %.2f..%.2f" % [bb.position.z, bb.end.z, sb.position.z, sb.end.z])
 	var seat_top: float = GoldTownChamber.MINISTER_STEP + Ep2SeatPose.SEAT_TOP
 	check("his hips are on the seat", h.y - 0.0266 - seat_top > 0.05 and h.y - 0.0266 - seat_top < 0.13 and h.z < bb.end.z and h.z > bb.position.z, "hip joints %.3f m over the seat" % (h.y - 0.0266 - seat_top))
+	var hand_l: Vector3 = inv * tap.world(sk.find_bone("Hand.L") if sk.find_bone("Hand.L") >= 0 else sk.find_bone("Hand_L")).origin
+	var hand_r: Vector3 = inv * tap.world(sk.find_bone("Hand.R") if sk.find_bone("Hand.R") >= 0 else sk.find_bone("Hand_R")).origin
+	check("his hands are folded in his lap, not held in the air", hand_l.distance_to(hand_r) < 0.20 and maxf(hand_l.y, hand_r.y) - h.y < 0.16 and minf(hand_l.z, hand_r.z) - h.z > 0.12,
+		"%.2f m apart, %.2f m over his hips" % [hand_l.distance_to(hand_r), maxf(hand_l.y, hand_r.y) - h.y])
 	for visit in [["first", GoldTownChamber.MINISTER1_LINES], ["second", GoldTownChamber.MINISTER2_LINES]]:
 		await _visit(visit[0], visit[1])
 	check("his feet stay planted on the platform, sitting and rising", worst_foot < 0.02, "%.3f m" % worst_foot)

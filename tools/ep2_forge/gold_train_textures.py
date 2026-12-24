@@ -43,6 +43,28 @@ def tile(name, size, gain=1.0):
     Image.fromarray(np.clip(a * gain, 0, 255).astype(np.uint8)).save(OUT / f"train_{name}.jpg", quality=90)
 
 
+def day_plate(digits):
+    """A sister of the DAY 288 plate carrying other digits, set from its own 2 and 8 on its own black field."""
+    a = np.asarray(Image.open(REF / "day288.jpg").convert("RGB")).copy()
+    top, bottom = 284, 704
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    field = np.hypot(xx - 511, yy - 510) < 404                      # inside the ring's inner line
+    band = field & (yy >= top) & (yy < bottom)
+    dark = a[band & (a.max(2) < 45)]
+    ink = np.where(field[..., None], a, 0)
+    glyph = {"2": Image.fromarray(ink[top:bottom, 126:376]), "8": Image.fromarray(ink[top:bottom, 386:638])}
+    a[band] = dark[np.random.default_rng(288).integers(0, len(dark), int(band.sum()))]
+    out = Image.fromarray(a)
+    w = min(252, 772 // len(digits))
+    x = 511 - w * len(digits) // 2
+    for d in digits:
+        g = np.asarray(glyph[d].resize((w, bottom - top), 1))
+        under = np.asarray(out.crop((x, top, x + w, bottom)))
+        out.paste(Image.fromarray(np.maximum(g, under)), (x, top))
+        x += w
+    return out
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     sheet = Image.new("RGB", (W, H), (28, 26, 25))
@@ -67,6 +89,8 @@ def main():
     keep[432:585, 60:960] = 1
     Image.fromarray((a * (warm * keep)[..., None]).astype(np.uint8)).resize((W // 2, H // 2), 1).save(OUT / "train_glow.jpg", quality=85)
     Image.open(REF / "day288.jpg").crop((2, 5, 1021, 1015)).resize((512, 512), 1).save(OUT / "day288_medallion.jpg", quality=93)
+    for days in ("888", "2888"):
+        day_plate(days).crop((2, 5, 1021, 1015)).resize((512, 512), 1).save(OUT / f"day{days}_medallion.jpg", quality=93)
     tile("iron", 512, 1.25)
     tile("brass", 512)
     tile("wood", 512)
