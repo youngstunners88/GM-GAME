@@ -610,7 +610,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798081542.5980394,
+      "seen": 1798083303.1632469,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -644,6 +644,13 @@
       "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
       "state": "working",
       "at": 1798081542.5980422
+    },
+    "claude/dart-flight-glass-glove": {
+      "brief": "Task: (1) the saloon dart's flight is a plain white square in his hand: make it a real dart flight; (2) the glove is torn on the inside where it closes round his whiskey glass (gold_town.gd _build_fp_glass): make the hand whole. Context: founder 2026-12-24 'Fix dart and glove'; board docs/captures/held-weapons/dart_glass_arms_before_after.jpg; capture tools darts_shot and glass_hand_shot. Stacked on claude/dart-glass-forearms (PR 219). Constraints: same glove mesh, leather and forearm; throw, scoring, drink timing unchanged; Inferno's glass is another session's. Done: before/after board, tests, STATUS line, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
+      "state": "working",
+      "at": 1798083303.1632595
     }
   }
 }
