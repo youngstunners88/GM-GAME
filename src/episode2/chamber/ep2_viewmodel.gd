@@ -281,6 +281,11 @@ func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 	_update_key_light()
 
 
+## The key's strength for a room whose light changes under him; the sun it fills against stays as set.
+func set_key_max(energy: float) -> void:
+	_key_max = energy
+
+
 ## The sun lights the held gun best when it is off his right side (measured: peak with the view ~90 deg left of the sun) and not
 ## at all from behind; the key light fills exactly what the sun leaves out, so the gun's brightness stays level as he turns.
 func _update_key_light() -> void:

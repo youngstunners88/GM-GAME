@@ -5,6 +5,8 @@ signal shipment_staged
 enum Beat { ARRIVE, INVESTIGATE, STAGE, HANDOFF, OVERLOOK, ROAD }
 const LOGAN := "res://src/episode2/extras/lake/logan.glb"
 const DOCK := "res://src/episode2/assets/lake/staging_dock.glb"
+## Held gun's key light at the lake: this light needs less than the woods' to keep his gloves their olive.
+const VM_KEY_ENERGY := 2.0
 const SPAWN := Vector3(-8, 0, -13)
 const LOGAN_MARK := Vector3(-3.4, 0, 8)
 const ARRIVAL_SIGN := Vector3(-12, 0, -4) # opposite the water; leave the rider-to-Logan sightline open
@@ -372,8 +374,7 @@ func _on_setup() -> void:
 	if _logan != null: _logan.hold_clip("Idle")
 	Ep2Extras.start(self)
 	_vm.set_world_shadows(false)
-	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
-	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.set_own_light(VM_KEY_ENERGY, _sun)
 	_vm.set_key_lit(true)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)

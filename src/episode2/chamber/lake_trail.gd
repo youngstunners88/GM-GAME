@@ -2859,6 +2859,7 @@ func _blend_lake_light() -> void:
 	_sun.basis=Basis.from_euler(Vector3(deg_to_rad(-16),deg_to_rad(160),0)).slerp(target_basis,blend)
 	_sun.light_color=Color(1,.80,.56).lerp(_lake_reference._sun.light_color,blend)
 	_sun.light_energy=lerpf(2.3,_lake_reference._sun.light_energy,blend)
+	if _vm!=null: _vm.set_key_max(lerpf(WoodsQuadChamber.VM_KEY_ENERGY,LogansLakeChamber.VM_KEY_ENERGY,blend))
 
 func _build_vultures() -> void:
 	var flock := Ep2TrailVultures.new()
