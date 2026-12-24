@@ -541,7 +541,8 @@
         "bb06e873-1387-5fde-a271-74d9cef9bd1e",
         "2a387b54-0929-51a7-a8ef-91ec053e71b8",
         "16436d05-31f6-5a71-b465-61eec7bace9c",
-        "3ed8e720-73a7-556c-963f-9ed80fd678fc"
+        "3ed8e720-73a7-556c-963f-9ed80fd678fc",
+        "636fc779-aab9-5ddb-b09f-9330195b24b9"
       ]
     },
     {
@@ -555,7 +556,8 @@
         "2a387b54-0929-51a7-a8ef-91ec053e71b8",
         "aa17432d-e0ff-57de-9c35-a1910500967d",
         "16436d05-31f6-5a71-b465-61eec7bace9c",
-        "3ed8e720-73a7-556c-963f-9ed80fd678fc"
+        "3ed8e720-73a7-556c-963f-9ed80fd678fc",
+        "636fc779-aab9-5ddb-b09f-9330195b24b9"
       ]
     },
     {
@@ -569,7 +571,8 @@
         "3075b992-6c6f-5151-bced-7daa5ab83e49",
         "16436d05-31f6-5a71-b465-61eec7bace9c",
         "3ed8e720-73a7-556c-963f-9ed80fd678fc",
-        "bb06e873-1387-5fde-a271-74d9cef9bd1e"
+        "bb06e873-1387-5fde-a271-74d9cef9bd1e",
+        "636fc779-aab9-5ddb-b09f-9330195b24b9"
       ]
     },
     {
@@ -577,7 +580,9 @@
       "holder": "acct-dc90a8",
       "session": "3ed8e720-73a7-556c-963f-9ed80fd678fc",
       "text": "To claude/fix-held-weapons-4bda (black hole on the aimed Winchester 1886): claude/fix-olive-gloves-4bda is ready and changes winchester_1886_founder.glb and its _Image_0.png (the glove is its own surface, LilBluntGlove). If you change that model, merge my branch, keep YOUR model, then run: python3 tools/ep2_forge/olive_gloves.py winchester_1886. It gives your model's gloves the olive again; look at the result, it finds the glove by position.",
-      "read": []
+      "read": [
+        "636fc779-aab9-5ddb-b09f-9330195b24b9"
+      ]
     }
   ],
   "unpushed": [],
