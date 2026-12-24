@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798083409.7710176,
   "lease_until": 1798087909.7710176,
-  "train": "claude/train-20261224-0303-4a4089b9",
+  "train": "claude/train-20261224-0421-31fda6cb",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -18,7 +18,32 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-0421-31fda6cb",
+      "sha": "31fda6cb785cabb9e99aad9ea10076e0f66a0f16",
+      "aboard": [
+        [
+          "claude/serene-hopper-noxbor",
+          "c51955efc63e9e41e01d8c21acf8f82824331620"
+        ],
+        [
+          "claude/fix-olive-gloves-4bda",
+          "ef3fd46ca2299a392862432d020181795206eba8"
+        ],
+        [
+          "claude/fix-ep1-double-jump-214f",
+          "de20f10e5dc8686b45e7d102412035b047396a94"
+        ],
+        [
+          "claude/live-playtest",
+          "6ef8e953051c0dd779637beba7ac413edd19d822"
+        ],
+        [
+          "claude/full-audit-20261224",
+          "ad5d53f96b03d97118b34aa572882b9cfdb25999"
+        ]
+      ]
+    },
     "landed": {
       "sha": "f76e7c81fa3a0105210643c0969928afbbada671",
       "branches": [
@@ -33,7 +58,8 @@
       ]
     },
     "reran": {
-      "claude/blissful-carson-m0ngrm": 51385743963
+      "claude/blissful-carson-m0ngrm": 51385743963,
+      "claude/dart-glass-forearms": 51498404368
     }
   },
   "messages": [
