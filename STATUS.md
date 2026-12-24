@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The game no longer crashes after Lil Blunt mounts the horse at Dude's** (changed, waiting for the playtest; not founder-verified).
+  - **Before:** a few seconds after the mount, while the lake was built behind him, the whole game could stop. It depended on timing: a busy or slow computer made it likely.
+  - **Cause:** Logan's standing animation was swapped for a new one while he was playing it, and the engine then read the old, deleted one.
+  - **Now:** everyone in Episode 2 lets go of an animation before it is swapped and carries on from the same moment. Nothing looks different and the ride is as smooth as before.
+  - **Gate:** `EP2_CLIP_SWAP` (9 checks) fails on the old code every time, not only when the timing is unlucky.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
