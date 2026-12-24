@@ -1,6 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
+- 2026-12-23 (newest): **Episode 2 characters move their mouths when they speak** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/talking-mouths/cast.jpg`.
+  - **Who:** 54 models, which is everyone with a recorded line and a face: Inferno, the Sheriff, Mike Dean, Rich, Utah, Dude, Logan, Jack Hammer, the Renegade, Bam, the prisoner, the bartender, the stranger, the farmer, both gate guards, Hammer's outlaws, all eleven Stockpile men, the hotel women, the storekeeper, the townspeople, the children and the auction guests.
+  - **How it looks:** the jaw drops, the lips draw in for "oo" and out for "ee", and there are teeth and a dark inside. Cigars and pipes move with the mouth, and so do beards. Lips shut in the pauses. A line cut short shuts the mouth.
+  - **Timing:** all 474 recorded lines have a mouth track worked out from the words and the sound. It is close, not perfect.
+  - **Cost:** a silent character costs nothing extra. Frame rate in a browser or on a phone not measured.
+  - **Not included:** Lil Blunt (he is the camera while he talks), Hammer's riflemen (still figures without bones), the cube-headed stable assistant (no face), the finished films, and the auction singer's song.
+  - **Gates:** new `EP2_MOUTHS` (18 checks) in CI; the 156 existing gates that touch these characters pass locally. In a browser build the mouth stayed within about 0.05 s of the voice.
+  - **Packs:** main 196.6 MB, 2.6 MB left; streamed 197.5 MB, 1.7 MB left (local export of the merged code, wolves and all). **Both packs are nearly full:** free some space before the next big model, film or song.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
 - 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).

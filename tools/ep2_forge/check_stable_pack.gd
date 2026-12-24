@@ -9,6 +9,11 @@ func check(label: String, ok: bool) -> void:
 	print("  [%s] %s" % ["PASS" if ok else "FAIL", label])
 	if not ok: failures += 1
 
+## The speaking bones sit on top of the body's own rig (this script runs without the game's classes).
+func body_bones(sk: Skeleton3D) -> int:
+	return sk.get_bone_count() - ["LipJaw", "LipTop", "LipLeft", "LipRight"].filter(func(b: String) -> bool: return sk.find_bone(b) >= 0).size()
+
+
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	if args.size() != 2:
@@ -27,7 +32,7 @@ func _initialize() -> void:
 		if packed == null: continue
 		var actor: Node3D = packed.instantiate()
 		var rigs: Array = actor.find_children("*", "Skeleton3D", true, false)
-		check(id + " retains65bones", rigs.size() == 1 and (rigs[0] as Skeleton3D).get_bone_count() == 65)
+		check(id + " retains65bones", rigs.size() == 1 and body_bones(rigs[0]) == 65)
 		var players: Array = actor.find_children("*", "AnimationPlayer", true, false)
 		for key in ["idle", "walk", "run", "turn", "jump"]:
 			var found := false
@@ -36,6 +41,7 @@ func _initialize() -> void:
 					if str(clip).to_lower().begins_with(key): found = true
 			check(id + " packaged " + key, found)
 		for child in actor.find_children("*", "MeshInstance3D", true, false):
+			if child.name == "MouthInside": continue          # plain colours, no pictures
 			var mesh: Mesh = (child as MeshInstance3D).mesh
 			for s in mesh.get_surface_count():
 				var material: StandardMaterial3D = mesh.surface_get_material(s) as StandardMaterial3D

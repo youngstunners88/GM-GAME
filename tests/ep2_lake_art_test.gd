@@ -47,7 +47,7 @@ func _ready() -> void:
  check("Logan and cargo meet the actual drawn ground at their unchanged marks", absf(drawn_ground(c,c.LOGAN_MARK)-c.LOGAN_MARK.y)<.025 and absf(drawn_ground(c,c.STAGING_MARK)-c.STAGING_MARK.y)<.025 and absf(c.terrain_height(c.LOGAN_MARK.x,c.LOGAN_MARK.z))<.001)
  check("continuous basin is recessed below the actual water", c.terrain_height(24,20)<-1.5 and c.terrain_height(24,20)<Ep2LoganSkiff.WATER_Y)
  check("outflow meanders while keeping a recessed bed", absf(Ep2LakeLandform.flow_center(72)-24)>.5 and c.terrain_height(Ep2LakeLandform.flow_center(72),72)<-.5)
- check("boat art is mounted without replacing the supplied Logan skin", c._skiff!=null and c._skiff.ready_art and c._skiff._sk.get_bone_count()==65)
+ check("boat art is mounted without replacing the supplied Logan skin", c._skiff!=null and c._skiff.ready_art and Ep2Mouth.body_bones(c._skiff._sk)==65)
  var b: Ep2LoganSkiff=c._skiff
  if b==null or not b.ready_art:
   get_tree().quit(1);return
