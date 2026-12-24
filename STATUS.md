@@ -4,6 +4,16 @@
   - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
   - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
   - **Gates:** `EP2_LONG_GUN_ARMS` (new) and `EP2_HELD_SOLID` (sight, barrel and upright checks for the 1887) fail on the old game.
+- 2026-12-24 (newest): **Your "new ish" notes, all seven** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/founder-notes-1224/`.
+  - **Rich** speaks only when Lil Blunt is inside, in front of his counter. Walking round or behind the building no longer sets him off, and he stops if Lil Blunt walks out.
+  - **Wall prices:** the numbers already matched the counter. What was wrong: guns he owns were still priced. They now say YOURS; the rest say "3 BTC OR WBTC".
+  - **Buying:** no scrolling. Every weapon is a card with its picture and price, its cartridges under it; one tap buys. Same on a phone.
+  - **Inferno talking:** rifle down at his side, face clear, his right hand moves with his words.
+  - **Inferno drinking:** the tan patch on his raised sleeve is gone, and his glass stays in his hand (that part from the bar-drinks branch, merged here).
+  - **Dude** talks from the saddle too: he stops the horse, turns to Lil Blunt and gestures. Every line of his now has at least two gestures.
+  - **Mounting:** no more wait. Horses were locked while Dude was out on his own ride, about a minute at a time (half of all the time in a test).
+  - **Gates:** new `EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL`; over 35 related tests pass.
+  - **Not done:** Inferno still holds the rifle up with both hands in the hideout and the mine lift.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
