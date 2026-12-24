@@ -1,0 +1,77 @@
+{
+ "goal": "The stranger struts to the draw, stretches his neck before the bell, and laughs and jigs when he wins",
+ "shipped": "6152d115",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    0.0,
+    1417
+   ]
+  },
+  {
+   "beat": "SQUARE_UP"
+  },
+  {
+   "until": "c.get_opponent().is_walking() and c.get_opponent().position.x<6.0",
+   "max": 25
+  },
+  {
+   "spy": {
+    "from": "c.get_opponent().position+Vector3(2.6,1.5,-4.0)",
+    "at": "c.get_opponent().position+Vector3(0,1.0,0)",
+    "fov": 45
+   },
+   "shot": "strut",
+   "frames": 8,
+   "every": 5
+  },
+  {
+   "until": "c.get_beat_name()=='DRAW'",
+   "max": 60
+  },
+  {
+   "expect": "he stretches his neck first",
+   "is": "c.is_opp_stretching()"
+  },
+  {
+   "film": "stretch",
+   "frames": 8,
+   "every": 13
+  },
+  {
+   "until": "c.get_draw_state()=='lost'",
+   "max": 30
+  },
+  {
+   "expect": "he wins the round",
+   "is": "c.get_draw_state()=='lost'"
+  },
+  {
+   "until": "c.is_opp_gloating()",
+   "max": 5
+  },
+  {
+   "expect": "he gloats",
+   "is": "c.is_opp_gloating()"
+  },
+  {
+   "film": "gloat",
+   "frames": 11,
+   "every": 15
+  },
+  {
+   "wait": 3
+  },
+  {
+   "log": "c.get_draw_state()"
+  },
+  {
+   "shot": "reset"
+  }
+ ]
+}
