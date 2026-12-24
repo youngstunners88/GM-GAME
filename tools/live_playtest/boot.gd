@@ -10,6 +10,7 @@ func _initialize() -> void:
 		if kv.size() == 2: args[kv[0]] = kv[1]
 	print("[LIVE] extras mounted: ", ProjectSettings.load_resource_pack(str(args.get("extras", "")), false))
 	await process_frame
-	var player: Node = (load(here + "/player.gd") as GDScript).new()
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(str(args.plan)))
+	var player: Node = (load(here + ("/ep1_player.gd" if plan.has("scene") else "/player.gd")) as GDScript).new()
 	player.set("args", args)
 	root.add_child(player)

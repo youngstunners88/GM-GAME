@@ -1,0 +1,107 @@
+{
+ "goal": "The hideout: Inferno's whiskey, the Winchester and the helmet handed over, target practice, then the open lift door",
+ "shipped": "",
+ "room": "smelting_facility",
+ "preset": "",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "key": "Space"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "until": "c.get_beat()>=1",
+   "max": 75
+  },
+  {
+   "film": "wake",
+   "frames": 3,
+   "every": 60
+  },
+  {
+   "walk": "c.get_bull().global_position",
+   "within": 2.0,
+   "max": 30
+  },
+  {
+   "until": "c.get_beat()>=4",
+   "max": 40
+  },
+  {
+   "film": "drink",
+   "frames": 4,
+   "every": 70
+  },
+  {
+   "until": "c.get_beat_name()=='HANDOFF'",
+   "max": 70
+  },
+  {
+   "film": "handoff",
+   "frames": 6,
+   "every": 45
+  },
+  {
+   "until": "c.get_beat_name()=='HELMET'",
+   "max": 60
+  },
+  {
+   "film": "helmet",
+   "frames": 5,
+   "every": 45
+  },
+  {
+   "until": "c.get_beat_name()=='VERB_TEACH'",
+   "max": 60
+  },
+  {
+   "wait": 4
+  },
+  {
+   "shot": "range"
+  },
+  {
+   "log": "[c.get_beat_name(), c.get_lesson_name()]"
+  },
+  {
+   "expect": "he gets to the target practice with the rifle",
+   "is": "c.get_beat_name()=='VERB_TEACH' and c.is_rig_started()"
+  },
+  {
+   "call": 0,
+   "log": "c.debug_skip_lesson()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "practice"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "shot": "aimed"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "fired"
+  },
+  {
+   "unaim": 1
+  }
+ ]
+}

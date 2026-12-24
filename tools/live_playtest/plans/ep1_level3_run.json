@@ -1,0 +1,57 @@
+{
+ "goal": "The Gold Rush can be run from start to boss gate",
+ "shipped": "",
+ "scene": "res://src/level/level_03_gold_rush.tscn",
+ "level": 3,
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "go": 1200,
+   "max": 60
+  },
+  {
+   "shot": "at_1200"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "go": 2400,
+   "max": 60
+  },
+  {
+   "shot": "at_2400"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "at": [
+    2800,
+    560
+   ]
+  },
+  {
+   "go": 3600,
+   "max": 60
+  },
+  {
+   "shot": "at_3600"
+  },
+  {
+   "expect": "he can run the level to the boss gate with real keys",
+   "is": "p.x>3480"
+  }
+ ]
+}

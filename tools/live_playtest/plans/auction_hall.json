@@ -1,0 +1,65 @@
+{
+ "goal": "The auction hall: a dressed crowd, the auctioneer and the stage, then Jack Hammer's film and the aftermath",
+ "shipped": "",
+ "room": "auction_road",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "beat": "ARRIVE"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "arrive"
+  },
+  {
+   "beat": "HALL"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "hall",
+   "frames": 5,
+   "every": 60
+  },
+  {
+   "log": "p"
+  },
+  {
+   "beat": "JACK"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "jack",
+   "frames": 5,
+   "every": 60
+  },
+  {
+   "beat": "FLEE"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "film": "flee",
+   "frames": 5,
+   "every": 50
+  },
+  {
+   "beat": "AFTER"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "after",
+   "frames": 4,
+   "every": 50
+  }
+ ]
+}
