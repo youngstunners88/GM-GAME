@@ -56,5 +56,19 @@
   "session": "session_01HPXfKDgs7DodEt9gJdiC6z",
   "branch": "claude/fix-olive-gloves-4bda",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "ep1_double_jump",
+  "build": "214f9f56",
+  "session": "session_01F2TeP1vTcVqWN8bcgBoLQ4",
+  "branch": "claude/fix-ep1-double-jump-214f",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "mine_lift_view",
+  "build": "214f9f56",
+  "session": "session_01F2TeNz38evZwcTsW7uBdRt",
+  "branch": "claude/fix-mine-lift-view-214f",
+  "opened": "2026-12-24"
  }
 ]
