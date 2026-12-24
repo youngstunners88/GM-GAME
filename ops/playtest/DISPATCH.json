@@ -56,5 +56,12 @@
   "session": "session_01HPXfKDgs7DodEt9gJdiC6z",
   "branch": "claude/fix-olive-gloves-4bda",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_bow",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
+  "branch": "claude/bow-push-forearms",
+  "opened": "2026-12-24"
  }
 ]
