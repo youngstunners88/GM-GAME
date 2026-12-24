@@ -18,8 +18,8 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
 **This last one replaces "constant thickness" in rule 3 for any arm that shows its length:** the forearm tapers at the bracer, swells into
 muscle and draws in at the elbow, with bold raised veins and a few leaves (`Ep2LilBluntArms.grow_forearm`; the Sharps wears it). The glove
 model's own ragged arm stub is cut at the bracer. Since 2026-12-24 ("Fix bow and push arms") the
-bow (`grow_forearm`, straight) and the Shipment push (`bend_arm`, bent at the elbow) wear it too. The saloon dart hand and the whiskey glass still have
-the constant tube (`grow_arm`).
+bow (`grow_forearm`, straight) and the Shipment push (`bend_arm`, bent at the elbow) wear it too. The saloon dart hand and the whiskey glass
+followed the same day; `grow_arm`, the old even tube, is gone.
 
 Glove colour, 2026-12-24. Asked which glove colour Lil Blunt should wear on every weapon, he answered:
 
@@ -65,7 +65,7 @@ His bow pictures show dark brown gloves; this decision outranks them. The olive 
 ## Implementation
 
 `src/episode2/chamber/ep2_lil_blunt_arms.gd` (`Ep2LilBluntArms`): `glove(left)`, `skin_material()` (the gun hand's own material, only its
-albedo/normal swapped for the skin tile), `grow_arm(...)` and `arm_mesh(...)` (constant radius, continuous UVs, `TILES_AROUND` 3).
+albedo/normal swapped for the skin tile), `grow_forearm(...)` (straight) and `bend_arm(...)` (elbow).
 Board: `docs/captures/audit-2026-12-13/H11/h11_his_gloves_bare_forearms_2026-12-13.jpg`.
 
 ## Known violators (2026-12-13)

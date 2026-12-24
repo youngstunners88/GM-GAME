@@ -758,5 +758,151 @@
     "The scripted player looked at the shaft wall, not at Inferno. The rock moves past; nothing blocks the view from here."
    ]
   }
+ },
+ {
+  "master": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
+  "run": 51518587877,
+  "live": "2026-12-24T07:38:51Z",
+  "played": "2026-12-24 08:31 UTC",
+  "verdicts": {
+   "held_grip": [
+    "fail",
+    "Better: olive gloves on all seven guns, and the Sharps has his full-size hands and a muscled, veined arm. Still wrong: aimed, the Winchester 1887 points right of and below the crosshair; the 1886, 1887 and MP18 keep the smooth arm, and on the 1887 and MP18 it stands upright. Owned by claude/fix-long-gun-arms-4bda, not in this build.",
+    {
+     "wrapped": [
+      "yes",
+      "hip pictures of all seven: fingers round grip or fore-end; the Sharps' right fingers go round the wrist of the stock"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887, MP18 and Thompson the right hand is hidden by the gun or out of frame"
+     ],
+     "support": [
+      "yes",
+      "winchester_1_hip, sharps_1_hip, mp18_1_hip, shotgun_1_hip: left hand under the fore-end, thumb up the near side"
+     ],
+     "size": [
+      "unclear",
+      "The front hand on the long guns is further away than the Borchardt's; the plan gives no measure at one distance"
+     ],
+     "bracer": [
+      "yes",
+      "Hip pictures: brown studded bracer on every arm, leaf medallion readable on the 1887, MP18, Sharps and pistols"
+     ],
+     "forearm": [
+      "no",
+      "Sharps: thick, veined, leafy. winchester_2_aim: a smooth tube with dark blotches. shotgun_1_hip and mp18_1_hip: smooth pale green"
+     ],
+     "arm_line": [
+      "no",
+      "shotgun_1_hip and mp18_1_hip: the left arm rises straight up from the bottom edge near the middle, a short upright column"
+     ],
+     "founder_1": [
+      "yes",
+      "Hip and aim pictures of all seven guns: olive leather, no grey-brown or black glove"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his Borchardt picture: same olive gloves, bracer and medallion, full size, closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swells toward the elbow, thick raised veins, no torn step"
+     ],
+     "founder_6": [
+      "no",
+      "shotgun_2_aim: the muzzle ends about 25 px right of and 50 px below the crosshair, and the barrel leans"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "The even tubes are gone: both forearms are muscled and veined through the whole draw, in the same olive gloves and bracers as the guns.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_0 to draw_4: left arm straight up from the bottom left, fist closed round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "draw_1 to draw_4: the right hand holds the string at the feathers, its arm leaves the frame behind it"
+     ],
+     "arrow": [
+      "yes",
+      "ready and draw_0 to draw_4: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "ready and aim beside sharps_1_hip: same olive glove, studded bracer, medallion and veined skin; lighter green in this light"
+     ],
+     "founder_4": [
+      "yes",
+      "ready, draw_0, draw_3, aim: narrow at the bracer, swelling, thick raised veins, no tube and no torn step"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "fail",
+    "Still so: aimed, the Winchester 1886 has the big dark hole on top of the receiver (winchester_1886_aim). The fix is ready on claude/fix-held-weapons-4bda, not in this build."
+   ],
+   "ep1_double_jump": [
+    "pass",
+    "Gone: twelve presses never take him above y 452, the height of the second jump, and he comes down to the ground (y 618) between. Before, he left the top of the screen."
+   ],
+   "ep1_hud_lives": [
+    "fail",
+    "Still so: the 3 stands inside the fullscreen button's box with the dotted icon against it (hud). Label x 1130 to 1211, button from x 1184: 27 px on top of each other. In all three levels."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "With one air jump he still reaches the boss gate with real keys; sent back once."
+   ],
+   "ep1_level2_run": [
+    "pass",
+    "Start to the boss gate with real keys, one air jump. Placed past the vault door at x 2560 with full health, so not one unbroken run."
+   ],
+   "ep1_level3_run": [
+    "pass",
+    "Start to the boss gate with real keys, one air jump. Placed past the vault door at x 2800."
+   ],
+   "ep1_blaze_rush": [
+    "pass",
+    "Opens above 1500 points, the cube jumps and restarts, he comes back to the level. The course was not finished."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Both forearms muscled and veined, elbows bent; the crate goes in and floats off. The gloves are olive seen from beside him but bright yellow from his own eyes: that is lake_push_gloves.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down and push_0: narrow at the bracer, swelling, thick veins, no tube or step; side_left: both elbows clearly bent"
+     ]
+    }
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "Still so, two plays: between push_02 and push_03 the left glove goes from 118,123,82 to 213,206,140 (olive to bright yellow) and the bracer from dark brown to pale pink, then stays. The crate beside them does not change. Seen from beside him at the same moment (lake_shipment_push side_left, above) the same gloves are dark olive and the bracer brown."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "Still so, two plays: 'FILM clock_guard | picture reached 3.6 s of 61 | real 3.6 s | clock 63.4 s' stands bottom left after the film."
+   ],
+   "town_darts": [
+    "pass",
+    "Buys for 0.25 ETH, throws three, 30 on the slate; the dart glove is olive now, no longer near black."
+   ],
+   "auction_road": [
+    "pass",
+    "Shows the certificate in an olive glove, brown bracer with medallion and leafy arm (papers_07); let through."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Fir over the quad, Inferno drags it off by hand, they mount and ride. His new gun lines were not heard."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman raises an arm and speaks first, then the old lady in plum at the desk. The two new voices were not heard: sound is off here."
+   ]
+  }
  }
 ]

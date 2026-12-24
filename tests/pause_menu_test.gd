@@ -46,6 +46,7 @@ func _ready() -> void:
 	await _test_pacing_clock_skips_paused_time()
 	await _test_focus_and_layer()
 	await _test_pause_button_in_layouts()
+	await _test_lives_counter_is_uncovered()
 	await _test_pause_button_clears_the_hud()
 	await _test_touch_pause_button()
 	await _test_touch_resume_with_a_thumb_still_down()
@@ -323,6 +324,41 @@ func _test_pause_button_in_layouts() -> void:
 			_check("%s pause button is a plain HOLD button on the pause action" % key, btn.mode == VirtualButton.Mode.HOLD and btn.glyph == VirtualButton.Glyph.PAUSE)
 		lay.queue_free()
 	await _frames(1)
+
+## The real HUD in real window shapes: the lives counter keeps at least 8 px from the fullscreen button with one, two and
+## three digits, at rest and at the peak of its pulse, and stays on screen. The button keeps its thumb size.
+func _test_lives_counter_is_uncovered() -> void:
+	print(" lives counter is not covered by the fullscreen button:")
+	var lives_before: int = GameManager.lives
+	for win: Vector2i in [Vector2i(1280, 720), Vector2i(2532, 1170), Vector2i(1170, 2532), Vector2i(2048, 1536)]:
+		get_window().size = win
+		await _frames(2)
+		var hud := preload("res://src/ui/hud.tscn").instantiate()
+		add_child(hud)
+		await _frames(3)
+		var fs := hud.get_node("FullscreenButton") as Control
+		var label := hud._lives_label as Label
+		_check("%s: the fullscreen button is at least 56x44 and on screen" % win, fs.size.x >= 56.0 and fs.size.y >= 44.0
+				and get_viewport().get_visible_rect().encloses(fs.get_global_rect()), str(fs.get_global_rect()))
+		for n: int in [3, 10, 100]:
+			GameManager.lives_changed.emit(n)
+			var gap := INF
+			var left := INF
+			var peak := 1.0
+			var until: int = Time.get_ticks_msec() + 700   # the pulse lasts 0.5 s
+			while Time.get_ticks_msec() < until:
+				await _frames(1)
+				var r: Rect2 = label.get_global_transform() * Rect2(Vector2.ZERO, label.size)
+				gap = minf(gap, fs.get_global_rect().position.x - r.end.x)
+				left = minf(left, r.position.x)
+				peak = maxf(peak, label.scale.x)
+			_check("%s: LIVES %d keeps 8 px clear of the button (gap %.0f, pulse x%.2f)" % [win, n, gap, peak],
+					gap >= 8.0 and left >= 0.0 and peak > 1.1, "left %.0f" % left)
+		hud.queue_free()
+		await _frames(2)
+	get_window().size = Vector2i(1280, 720)
+	GameManager.lives_changed.emit(lives_before)
+	await _frames(2)
 
 ## The top-right already holds the lives counter and the fullscreen button. The pause
 ## button must sit clear of both on every screen the layouts are tested on, measured

@@ -7,8 +7,6 @@ const SKIN_NORMAL := "res://src/episode2/assets/lil_blunt_forearm_skin_normal.pn
 const TILES_AROUND := 3.0
 ## The grown arm starts this far back inside the glove's own forearm (the cut ring of the Tripo mesh is not round: the overlap hides the seam).
 const OVERLAP := 0.05
-## Grown forearm from the glove's cut to the elbow, in the glove's model metres (fist to cut is 0.40: his forearm is a hand and a half).
-const ELBOW_AT := 0.26
 ## No tighter than the arm is thick: a tighter turn folds the inside of the elbow through itself.
 const ELBOW_TURN_R := 0.12
 const SEGS := 20
@@ -58,25 +56,6 @@ static func skin_material() -> StandardMaterial3D:
 	_skin.uv1_scale = Vector3.ONE
 	_skin.uv1_offset = Vector3.ZERO
 	return _skin
-
-
-## Grow his bare arm out of a glove placed in its parent: from the glove's cut (Ep2ArmoryGunView.HAND_CUT) along its forearm, at its own radius,
-## bent at the elbow so the upper arm heads along `upper_parent` (a direction in the glove's PARENT frame). `upper_len` is the upper arm's
-## length in glove metres: long enough to leave the frame, short enough that its end is never in front of the eye.
-static func grow_arm(hand: Node3D, left: bool, upper_parent: Vector3, upper_len: float = 0.9, min_deg: float = 0.0) -> MeshInstance3D:
-	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left).normalized()
-	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * OVERLAP
-	var to_local: Vector3 = (hand.transform.basis.inverse() * upper_parent).normalized()
-	var bend := {"at": ELBOW_AT + OVERLAP, "to": to_local, "r": ELBOW_TURN_R, "min_deg": min_deg}
-	var arm := MeshInstance3D.new()
-	arm.name = "ForearmSkin"
-	arm.mesh = arm_mesh(cut, axis, Ep2ArmoryGunView.HAND_CUT_R, ELBOW_AT + OVERLAP, upper_len, bend)
-	arm.set_meta("his_own", true)
-	var e: Dictionary = Ep2BowView._elbow(cut, axis, bend)
-	arm.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT + OVERLAP, "to": e.get("to", axis), "bend": bend,
-		"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": ELBOW_AT + OVERLAP + float(e.get("arc", 0.0)) + upper_len})
-	hand.add_child(arm)
-	return arm
 
 
 static var _arms: Dictionary = {}
@@ -163,6 +142,183 @@ static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) 
 			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 			out.surface_set_material(i, mi.mesh.surface_get_material(i))
 		mi.mesh = out
+
+
+# --- the glove with no gun in it ------------------------------------------------------------------------------------------
+
+## A clean piece of his own leather in the glove's picture (the back of the hand).
+const LEATHER_UV := Rect2(0.285, 0.645, 0.045, 0.045)
+## The first finger, base to tip, and its half width (right hand, glove metres).
+const FINGER := [Vector3(-0.135, 0.369, -0.046), Vector3(-0.226, 0.3735, -0.041)]
+const FINGER_R := 0.0245
+## The glove's own picture is burnt dark this near the first finger.
+const BURNT_R := 0.075
+
+
+static func _leather(hand: Node3D) -> Material:
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.name != &"ForearmSkin" and mi.mesh != null and mi.mesh.get_surface_count() > 0:
+			return mi.mesh.surface_get_material(0)
+	return null
+
+
+## A surface of revolution or tube from rings of points, in his glove's leather, laid into the hand.
+static func _leather_piece(hand: Node3D, piece: String, rings: Array) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = rings[0].size()
+	for k in rings.size():
+		for i in n + 1:
+			var u: float = pingpong(float(i) / float(n) * 4.0, 1.0)
+			var v: float = pingpong(float(k) / float(maxi(rings.size() - 1, 1)) * 1.0, 1.0)
+			st.set_uv(LEATHER_UV.position + LEATHER_UV.size * Vector2(u, v))
+			st.set_smooth_group(0)
+			st.add_vertex(rings[k][i % n])
+	for k in rings.size() - 1:
+		for i in n:
+			var a: int = k * (n + 1) + i
+			for idx in [a, a + n + 2, a + n + 1, a, a + 1, a + n + 2]:
+				st.add_index(idx)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.name = piece
+	mi.mesh = st.commit()
+	mi.mesh.surface_set_material(0, _leather(hand))
+	hand.add_child(mi)
+	return mi
+
+
+static var _mended: Dictionary = {}
+
+
+## Take off the triangles of the glove with any corner that satisfies `gone` (hand space), and lay clean leather on the ones that lie
+## wholly in `burnt`. Every hand of that side shares the result.
+static func _drop(hand: Node3D, gone: Callable, burnt: Callable) -> void:
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.name == &"ForearmSkin" or mi.mesh == null:
+			continue
+		if _mended.has(mi.mesh):
+			mi.mesh = _mended[mi.mesh]
+			continue
+		var to_hand: Transform3D = _in_hand(hand, mi)
+		var out := ArrayMesh.new()
+		for s in mi.mesh.get_surface_count():
+			var from := MeshDataTool.new()
+			var whole := ArrayMesh.new()
+			whole.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
+			from.create_from_surface(whole, 0)
+			var points := PackedVector3Array()
+			var off := PackedByteArray()
+			var dark := PackedByteArray()
+			for i in from.get_vertex_count():
+				points.append(to_hand * from.get_vertex(i))
+				off.append(1 if gone.call(points[i]) else 0)
+				dark.append(1 if burnt.call(points[i]) else 0)
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for f in from.get_face_count():
+				var c: Array[int] = [from.get_face_vertex(f, 0), from.get_face_vertex(f, 1), from.get_face_vertex(f, 2)]
+				if off[c[0]] + off[c[1]] + off[c[2]] > 0:
+					continue
+				var clean: bool = dark[c[0]] + dark[c[1]] + dark[c[2]] == 3
+				for i in c:
+					var p: Vector3 = points[i]
+					st.set_normal(from.get_vertex_normal(i))
+					st.set_tangent(from.get_vertex_tangent(i))
+					st.set_uv(LEATHER_UV.position + LEATHER_UV.size * Vector2(pingpong((p.x + p.z) * 12.0, 1.0), pingpong(p.y * 12.0, 1.0)) if clean else from.get_vertex_uv(i))
+					st.add_vertex(from.get_vertex(i))
+			st.index()
+			st.commit(out)
+			out.surface_set_material(s, mi.mesh.surface_get_material(s))
+		_mended[mi.mesh] = out
+		mi.mesh = out
+
+
+static func _in_hand(hand: Node3D, node: Node3D) -> Transform3D:
+	var xf := Transform3D()
+	var up: Node = node
+	while up != hand:
+		xf = (up as Node3D).transform * xf
+		up = up.get_parent()
+	return xf
+
+
+## The first finger is torn and burnt dark where the trigger was cut away: that part comes off and a whole leather
+## finger rises out of the knuckle in its place.
+static func mend_finger(hand: Node3D, left: bool) -> void:
+	var a: Vector3 = Ep2ArmoryGunView._side(FINGER[0], left)
+	var b: Vector3 = Ep2ArmoryGunView._side(FINGER[1], left)
+	var along: Vector3 = (b - a).normalized()
+	var root: float = a.distance_to(b) * 0.12
+	_drop(hand, func(p: Vector3) -> bool:
+		var t: float = (p - a).dot(along)
+		return t > root and (p - a - along * t).length() < FINGER_R * 2.1,
+	func(p: Vector3) -> bool:
+		return (p - Geometry3D.get_closest_point_to_segment(p, a, b)).length() < BURNT_R)
+	var x: Vector3 = along.cross(Vector3.UP).normalized()
+	var y: Vector3 = x.cross(along)
+	var rings: Array = []
+	for step in [[-0.35, 0.0, 0.7], [-0.1, 0.0, 1.08], [0.12, 0.0, 1.16], [0.4, 0.0, 1.05], [0.55, 0.0, 0.97], [0.75, 0.0, 1.0], [1.0, 0.0, 0.98], [1.0, 0.45, 0.88], [1.0, 0.8, 0.58], [1.0, 1.0, 0.02]]:
+		var ring := PackedVector3Array()
+		for i in 14:
+			var t: float = TAU * float(i) / 14.0
+			ring.append(a.lerp(b, step[0]) + along * (FINGER_R * float(step[1])) + (x * cos(t) + y * sin(t)) * FINGER_R * float(step[2]))
+		rings.append(ring)
+	_leather_piece(hand, "FingerLeather", rings)
+
+
+## The inside of a fist opened round a glass of radius `r`: leather from the glass's side up to the crest of the hand all the way round, so no
+## gap or torn edge shows beside the glass. Call after open_round.
+static func line_fist(hand: Node3D, left: bool, r: float) -> void:
+	const AROUND := 48
+	var up: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
+	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
+	var x: Vector3 = Vector3.RIGHT
+	var z: Vector3 = x.cross(up).normalized()
+	var high := PackedFloat32Array()
+	var out := PackedFloat32Array()
+	high.resize(AROUND)
+	out.resize(AROUND)
+	high.fill(-INF)
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.name == &"ForearmSkin" or mi.name == &"FingerLeather" or mi.mesh == null:
+			continue
+		var to_hand: Transform3D = _in_hand(hand, mi)
+		for v in mi.mesh.get_faces():
+			var p: Vector3 = to_hand * v - fist
+			var h: float = p.dot(up)
+			var d := Vector2(p.dot(x), p.dot(z))
+			var far: float = d.length()
+			if far < r + 0.012 or far > r + 0.115:
+				continue
+			var k: int = posmod(roundi(d.angle() / TAU * AROUND), AROUND)
+			if h > high[k]:
+				high[k] = h
+				out[k] = far
+	var rings: Array[Array] = [[], [], [], [], [], []]
+	for k in AROUND:
+		var h: float = 0.0
+		var o: float = 0.0
+		var w: float = 0.0
+		for s in range(-3, 4):
+			var j: int = posmod(k + s, AROUND)
+			if high[j] > -INF:
+				var g: float = 4.0 - absf(s)
+				h += high[j] * g
+				o += out[j] * g
+				w += g
+		h = h / maxf(w, 1.0) - 0.004
+		o = o / maxf(w, 1.0)
+		var t: float = TAU * float(k) / float(AROUND)
+		var dir: Vector3 = x * cos(t) + z * sin(t)
+		var wall: float = r + 0.002
+		for step in [[0, wall, -0.06], [1, wall, h - 0.030], [2, lerpf(wall, o, 0.12), h - 0.012], [3, lerpf(wall, o, 0.45), h - 0.003], [4, o, h], [5, o + 0.022, h - 0.035]]:
+			rings[step[0]].append(fist + dir * float(step[1]) + up * float(step[2]))
+	_leather_piece(hand, "FistLining", rings)
 
 
 # --- the muscled forearm --------------------------------------------------------------------------------------------------
