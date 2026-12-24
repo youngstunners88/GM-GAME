@@ -57,7 +57,7 @@ const REMOUNT_REACH := 3.2
 const MOUNTED_EYE := 2.18
 const BOLT_SPEED := 11.5
 const BOLT_SECONDS := 3.6
-const HORSE_CLIP_SPEED := 1.9
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const PERSON_HEIGHT := 1.78
 const CLERK_MODEL := "res://src/episode2/extras/people/townsman_clerk.glb"
 const CLAIMANT_MODEL := "res://src/episode2/extras/people/townsman_bald_worker.glb"   # stand-in until the officer's GLB is in the pack
@@ -1447,6 +1447,7 @@ func _build_horse() -> void:
 		if _horse_anim != null:
 			for clip in _horse_anim.get_animation_list():
 				_horse_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			HORSE_GAIT.install(_horse_anim)
 	else:
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), _plain(Color(0.33, 0.2, 0.11)), _horse)
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)          # the stable's pick carries to the road
@@ -1801,10 +1802,7 @@ func _tick_horse(delta: float) -> void:
 			_horse.rotation.y = lerp_angle(_horse.rotation.y, atan2(to_spot.x, to_spot.z), clampf(delta * 4.0, 0.0, 1.0))
 		else:
 			_horse.rotation.y = lerp_angle(_horse.rotation.y, ROAD_YAW - PI * 0.5, clampf(delta * 3.0, 0.0, 1.0))     # nose to the rail
-		var hc: String = "horse_walk" if walking else "horse_stand"
-		if _horse_anim != null and _horse_anim.has_animation(hc) and _horse_anim.current_animation != hc:
-			_horse_anim.play(hc, 0.3)
-			_horse_anim.speed_scale = 1.0
+		HORSE_GAIT.drive(_horse_anim, minf(2.2, to_spot.length() / maxf(delta, 0.0001)) if walking else 0.0)
 		return
 	if not _mounted or _horse == null:
 		return
@@ -1813,13 +1811,7 @@ func _tick_horse(delta: float) -> void:
 	if moved.length() > 0.002:
 		yaw = lerp_angle(yaw, atan2(moved.x, moved.z), clampf(delta * 8.0, 0.0, 1.0))
 	_place_horse(_player_pos, yaw)
-	if _horse_anim == null:
-		return
-	var speed: float = moved.length() / maxf(delta, 0.0001)
-	var clip: String = "horse_walk" if speed > 0.05 else "horse_stand"
-	if _horse_anim.has_animation(clip) and (_horse_anim.current_animation != clip or not _horse_anim.is_playing()):
-		_horse_anim.play(clip, 0.25)
-	_horse_anim.speed_scale = clampf(speed / HORSE_CLIP_SPEED, 0.4, 5.5) if clip == "horse_walk" else 1.0
+	HORSE_GAIT.drive(_horse_anim, moved.length() / maxf(delta, 0.0001))
 
 
 ## Open ground either side of the road; the claim wagon holds the road until the talk is done.
