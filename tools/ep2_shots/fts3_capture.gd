@@ -218,12 +218,18 @@ func _h11_push() -> void:
 	for i in 10:
 		await _frame(s)
 	print("start_rig -> ", lake.start_rig())
+	if not lake.pushing():
+		lake._grab_cargo()
+	lake._look_yaw = PI * 0.5
 	var t: float = 0.0
-	for mark in [0.30, 0.75, 1.15, 1.45, 2.2, 3.0]:
-		while t < mark:
+	for mark in [[0.45, -0.35], [1.2, -0.35], [1.3, -0.75], [2.2, -0.35], [2.3, -1.2], [3.2, -0.5]]:
+		while t < float(mark[0]):
+			lake._look_pitch = mark[1]
+			lake._look_yaw = PI * 0.5
+			lake._move_input = Vector2(0.0, 1.0 if t > 1.3 else 0.0)
 			await _frame(s)
 			t += DT
-		await _save("h11_push_%03d_%s" % [int(mark * 100), _tag])
+		await _save("h11_push_%03d_%s" % [int(float(mark[0]) * 100), _tag])
 	s.queue_free()
 
 

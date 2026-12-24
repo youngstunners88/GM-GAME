@@ -3312,15 +3312,15 @@
     "start_seconds": 0
   },
   "hotel_doorman": {
-    "source_hash": "37b98334bf7faff067f5ec1df8dc638393410587e22c0a4fae2132f1f5b1d2f2",
+    "source_hash": "525fad6b466e1e444131d7afdf7a5bed0a124891002eb2a7ec05d999bfcea7f8",
     "processing_version": 2,
-    "sha256": "c2fc18794da6f6f58c52a5a884fc9d83fca2a5d95d93c95380ed2a47e0e604fe",
-    "bytes": 25321,
+    "sha256": "299ae759ae6a0cb17017afe3706bc76baeec7d20edd4cd06efc5aa9a98784f75",
+    "bytes": 26206,
     "text": "Good day, friend, and welcome to the Grand Hotel! Mind the step.",
-    "speaker": "rancher",
-    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "speaker": "hotel_doorman",
+    "voice_id": "dl8biphd7PW4xLxaZ2cD",
     "model_id": "eleven_v4",
-    "seconds": 4.504989,
+    "seconds": 4.904989,
     "start_seconds": 0
   },
   "hotel_scarlett_hello": {
@@ -4287,40 +4287,40 @@
     "start_seconds": 0
   },
   "hotel_doorman_again": {
-    "source_hash": "79f470af0075de625fbaf0ef16e9e1df6ede141903f7ed775e63b7d77a203fdb",
+    "source_hash": "30d814b184bb9898a7f66b93bd8bb7e696563eba808db07bddb938165df9e707",
     "processing_version": 2,
-    "sha256": "312d0de7aca1d79f03a6494961937c0281b49dd5b802d1d8bc5b4bc376d0d156",
-    "bytes": 20748,
+    "sha256": "06d5e60cce0f7b5f1a6fc972624096a14c14443d07383abe6d88bbd4a0ffc93f",
+    "bytes": 21984,
     "text": "Welcome back, sir! Always a pleasure. Go right on in.",
-    "speaker": "rancher",
-    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "speaker": "hotel_doorman",
+    "voice_id": "dl8biphd7PW4xLxaZ2cD",
     "model_id": "eleven_v4",
-    "seconds": 3.537415,
-    "start_seconds": 0.067619
+    "seconds": 4.005034,
+    "start_seconds": 0
   },
   "hotel_doorman_bye": {
-    "source_hash": "0620ec9433cf7c222a173ffc5c062e4561793d1f2bd9ac5c4d51a8721de4fbac",
+    "source_hash": "7c90bc0c6b92bfe9cfb94c902c95dcfa20f516e9a50363bb8fe9b30557635f75",
     "processing_version": 2,
-    "sha256": "6e7662fe512253fac96ab24ec38edb547ea11055614039ed21369eb52093b9e3",
-    "bytes": 20411,
+    "sha256": "0a70f07979dc43c865bf2d6f582f398ec5da1a95a5afbc39af66c4de3d7a05a1",
+    "bytes": 20376,
     "text": "Thank you kindly for stopping by, friend. Safe travels!",
-    "speaker": "rancher",
-    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "speaker": "hotel_doorman",
+    "voice_id": "dl8biphd7PW4xLxaZ2cD",
     "model_id": "eleven_v4",
-    "seconds": 3.265986,
-    "start_seconds": 0.039048
+    "seconds": 3.581542,
+    "start_seconds": 0.023447
   },
   "hotel_doorman_bye_again": {
-    "source_hash": "93f119392c89ac3f2c99181c252480577b792e18892b74f7fe7ad8590a67310c",
+    "source_hash": "3d4963fed25c174ec379ccaa291100d6cccffbb92bb81db60e5f7920ae9737ba",
     "processing_version": 2,
-    "sha256": "cd61f2e7e4ec661e0ee8ddc8aab947f96354c01b9098b402e47cc431da4e7ea4",
-    "bytes": 17606,
+    "sha256": "40b2623c2140f9c2d4661024173bf9c104545f9760ee2b3ef81a635210e21e38",
+    "bytes": 20362,
     "text": "Good day to you, sir! Come back and see us soon.",
-    "speaker": "rancher",
-    "voice_id": "iP95p4xoKVk53GoZ742B",
+    "speaker": "hotel_doorman",
+    "voice_id": "dl8biphd7PW4xLxaZ2cD",
     "model_id": "eleven_v4",
-    "seconds": 2.968163,
-    "start_seconds": 0
+    "seconds": 3.534966,
+    "start_seconds": 0.070068
   },
   "yard_chase_stacker_0_1": {
     "source_hash": "e9e37265c83fc530352fd30a04cb81e0e9095dc465462add217b7820d75ac6ad",
@@ -5808,6 +5808,30 @@
     "voice_id": "alMSnmMfBQWEfTP8MRcX",
     "model_id": "eleven_v4",
     "seconds": 2.864875,
+    "start_seconds": 0
+  },
+  "woods_bull_shot_winchester": {
+    "source_hash": "ef1b103fdf8b7048d4dbc5f2c117bc8e8c12f2f5b455083f1ce1b7ececa18055",
+    "processing_version": 2,
+    "sha256": "05ea7d87442ff89cf08d2145567dd6bd83fe9beb6777e0701de9277c96e077c9",
+    "bytes": 36169,
+    "text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+    "speaker": "inferno",
+    "voice_id": "uWE48TmsTuIjyh2ifoNL",
+    "model_id": "eleven_multilingual_v2",
+    "seconds": 6.005,
+    "start_seconds": 0
+  },
+  "woods_bull_shot_remington": {
+    "source_hash": "457bb84aec5631321fb3f87b9548dc0472e286b5d4a20ee0ffa20d056a84c848",
+    "processing_version": 2,
+    "sha256": "b08888feb68dbba27a12d70946dc9323cb3a6b72a0acc10cc6d9ece2ac106057",
+    "bytes": 32186,
+    "text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+    "speaker": "inferno",
+    "voice_id": "uWE48TmsTuIjyh2ifoNL",
+    "model_id": "eleven_multilingual_v2",
+    "seconds": 5.405,
     "start_seconds": 0
   }
 }

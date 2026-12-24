@@ -16,8 +16,47 @@
   - **Gate:** `EP2_BAR_DRINK` (still 15 checks, two of them stricter) measures the drawn fingers and the drawn mouth: 210 of 360 degrees of the glass held and the rim within 2 cm of his lip; the old code holds 0 degrees and misses by 6 cm.
   - **Unchanged:** his rifle hold (pictures identical), Lil Blunt's glass, the lines, the timing.
   - **Known, not changed:** a pale patch shows under his raised left arm from Lil Blunt's side. For a moment his lower fingers sink up to 5 cm into the bar top as he takes and sets down the glass.
+- 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
+- 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
+- 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
+  - **Winchester:** "Whoa, easy with that Winchester!" **Remington:** "Whoa, holster that Remington!" Both go on: "A shot carries a mile out here. Keep it quiet, little fella." Before, one clip said "easy with that rifle" for every gun.
+  - **Any other gun**, or if the new clips are still streaming: "Whoa, hold your fire!", which names no gun.
+  - **On the quad:** "hold that rifle steady" is now "Hop on the back and keep your aim steady", which is right for any weapon.
+  - **Gate:** `ep2_interlude_test` fires each gun in the woods and checks what he says. The clips were checked by speech-to-text and loudness, not by ear.
+- 2026-12-24 (newest): **The bow and the Shipment push have Lil Blunt's muscled forearms too** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/bow_push_arms_before_after.jpg`.
+  - **Bow:** both arms are the ones from his pictures: narrow at the bracer, swelling into muscle, thick veins and a few leaves. The hold, the straight braced bow arm and the draw are the same.
+  - **Shipment push:** the same arms, bent at the elbow, running back to his shoulders. Checked level and looking right down.
+  - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
+  - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
+  - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
+- 2026-12-24 (newest): **The Grand Hotel receptionist and doorman have new 1880s voices (an old Missouri frontier woman, a jovial Southerner)** (pushed / deploying; not founder-verified, hard-refresh). Their four lines each are re-recorded; the town rancher keeps his voice.
+- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
+  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
+  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
+  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
+  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
+  - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
+  - **Room left:** about 2.8 MB in the main pack.
+- 2026-12-24 (newest): **Episode 1: Lil Blunt gets one jump in the air, and only one, until he lands** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/before_after.jpg`.
+  - **Before:** every press in the air lifted him another 71 px, so he could fly off the top of the screen and over any level. Twelve presses took him to y -256; now they never lift him above the second press (y 452).
+  - **Air dash:** the same fault let him dash again every half second without landing. It is one dash per airtime now; the air jump still gives one more.
+  - **Early press on landing:** jumping that way left a second full jump open for a tenth of a second. It is closed.
+  - **Kept:** one air jump after walking off a ledge, coyote time, the early press, wall jump, the bounce off an enemy, the bong's flight. Taking hold of a ladder counts as footing, so a jump off it still has one air jump.
+  - **Levels:** no geometry moved. Every deck, cloud, cart, ladder, vault door, portal and boss gate in Levels 1 to 3 is reached with one double jump.
+  - **Gates:** new `ep1_air_jump_once_test` (11 checks; 7 fail on the old code) and `ep1_single_double_jump_reach_test`.
+- 2026-12-23 (newest): **Logan walks, boards and fishes for real, the huge fish is a real bass, and Logan patches the shot horse himself** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/logan-2026-12-23/`.
+  - **Walk:** heel first, toe off, arms swinging, palms to his thighs. When he stopped, his legs used to freeze mid-stride with one boot in the air; fixed.
+  - **Boat:** he steps in over the stern one boot at a time, turns round, puts his hands on the sides, sits and takes the oars. The boat dips and rocks under him.
+  - **Rod:** he lays the oars in, leans down, looks at the rod, closes his hand on it and brings it up. New rod with cork handle, brass reel and a tip that bends.
+  - **Fishing:** he swings back over his shoulder and casts, and the float flies out and lands. It gets nibbles and is pulled under; he strikes, reels in and casts again. Every second cast has a fish on that throws the hook. Lil Blunt still never fishes.
+  - **Huge fish:** a scaled largemouth bass, 2.9 m, mouth open, body bending, water pouring off it. The splash now bursts where the fish is (it used to burst at the boat). Logan ducks under it and the boat rocks.
+  - **Shot horse:** Lil Blunt gets down and walks it on the reins to Logan at a slow pace, with the wound showing. [E] pays 0.5 BTC, or WBTC if he has no BTC (the other half of a whole coin is kept as change). Logan walks round to the wound, calms the horse, works the salve in and puts on a dressing. Then the horse walks to the water and drinks, and the talk with Logan starts.
+  - **If Logan is out on the lake,** he stows the rod, rows in, backs up to the dock, steps out and walks over. After the ridge with a shot horse he is already waiting ashore.
+  - **Known:** the dressing shows at the lake only; the trail draws its own copy of the horse, without it. Dude's 1 BTC swap is unchanged. New model about 1 MB in the streamed pack; pack size, browser and phone frame rate not measured.
+  - **Gates:** new `EP2_HORSE_PATCH` (36 checks) in CI; `LOGAN_FISHING`, `LAKE_ART`, `EP2_LAKE_AUCTION_ROAD` extended.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
   - **What he held** falls to the ground beside him: shovel, gold bar, ore box, boulder, sledge, tally sheet, spare hammer. A barrow drops on its legs.
@@ -30,7 +69,6 @@
   - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
   - **Forearms (the founder's correction, same day: "i dont like that you have made his arms poles"):** the Sharps now has a new muscled forearm made from his two Sharps pictures: narrow at the bracer, swelling into muscle, thick forked veins, a mossy strip and a few leaves. It leaves by the bottom-left corner as in his picture, and the torn step at the bracer is cut away. The gloves and bracers are the same files.
   - **Certificate:** the hand that holds up his licence to bid wears the same forearm and the same full-size glove; it looks the same size on screen as before.
-  - **Not yet:** the bow and the Shipment push still have the old even-thickness arm.
   - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
   - **Unchanged:** the scope view, damage, aim and every other weapon.
   - **Gate:** `EP2_SHARPS_GRIP` (17 checks).
@@ -40,7 +78,7 @@
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
   - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
   - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
-- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (LIVE on itch, BUILD `2026-12-23-99fc211`, master `99fc2115`, butler pushed 2026-12-23 20:42 UTC; not founder-verified, hard-refresh).
   - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
   - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
   - **Errands:** the clerk walks the tally sheet to Minister Mike Dean, who gets up off his chair to answer; the foreman carries the worn hammer to Rich, and he walks out to Dude and the horses. If Lil Blunt has business with that person, the man waits outside, or breaks off, steps aside and finishes afterwards. In a gunfight he gets off the street.
@@ -94,7 +132,7 @@
   - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before; see the entry above), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
   - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
 
-- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
+- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (LIVE on itch: master `bbff1384`, build `2026-12-23-bbff138`, uploaded 2026-12-23 22:08 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
   - **Engine:** the black-and-brass engine and GOLD MINE tender from his picture. The wheels, side rods and main rods really work as it rolls, and the smoke is a proper plume.
   - **Longer:** six cars instead of three plain boxes: two iron vault cars lettered HOLD (DAY 288) LONGER, a flatcar chaining down a 3.4 m DAY 288 coin, two lamplit parlour cars and an ore car heaped with gold.
   - **DAY 288 symbol:** new, a sister to the GM medallion (same chain ring, a closed padlock). It is on the engine's nose, the tender and every car, and reads from the town side of the river. No official 288 symbol was found in the Drive or the repo.
@@ -102,7 +140,7 @@
   - **Sound (ElevenLabs):** new engine run with a real low thump under each chuff, new whistle, and for the first time a bell, the cars' clatter, bullets clanging off iron, and steam while it stands at the station.
   - **Known:** the Sheriff's voice is not on the ElevenLabs accounts this session can reach, so he uses his recorded fine line and the banner says the sum. The sound was measured, not heard. Not tried in a browser or on a phone.
   - **Gates:** new `EP2_GOLD_TRAIN` in CI, plus the town, law, purse, heist, lake, bridge, sound and frame-budget tests.
-  - **Packs:** streamed pack 182.8 MB, 16.4 MB left; no new art in the main pack.
+  - **Packs:** the live build, with every session's work, has a streamed pack of 193.5 MB: 5.7 MB left. No new art in the main pack.
 - 2026-12-23 (newest): **The road to the auction: your mountains, the squeal, and the apple trees** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/auction-road-corrections/`.
   - **Mountains:** the two ranges that appeared out of nowhere are gone, on the road and on the trail. The ones that were always there are clearer: the hill on the left has peaks, gullies and bare rock near the top (it was one smooth green mound), and the desert hills on the right show as sandstone instead of a pale smear. No mountain was added.
   - **The mic-feedback sound:** it was Lil Blunt's whistle for his horse, a computer-made tone that played the moment you press E to ride to the auction and drowned out everything else. He now clicks his tongue and gives one soft, low whistle. In a recording of the ride, the squeal was found twice at the mount before and not at all after. The stables in town use the same call.

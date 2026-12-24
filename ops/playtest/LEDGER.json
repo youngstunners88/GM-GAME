@@ -452,5 +452,311 @@
     "Fell, and restarted at the elevator."
    ]
   }
+ },
+ {
+  "master": "214f9f5644213187a65b2971c46ad712696aed62",
+  "run": 51471778827,
+  "live": "2026-12-24T01:25:14Z",
+  "played": "2026-12-24 02:01 UTC",
+  "verdicts": {
+   "auction_ending": [
+    "unclear",
+    "He mounts up, rides after the royal carriages and the screen goes dark. The closing card belongs to the page around the session, which this playtest does not run."
+   ],
+   "auction_mountains": [
+    "pass",
+    "Left hills with peaks, small sandstone hills right, no added range; oaks full, green and hung with apples. The two at the wagon carry none."
+   ],
+   "auction_road": [
+    "pass",
+    "Asked for his papers, shows them in his own olive glove and leafy forearm, let through; lamps seen."
+   ],
+   "held_bow": [
+    "fail",
+    "Still so: both forearms are even tubes with a hard step at the bracer (draw_0 to 8). The hold matches his pictures. The fix is ready on claude/bow-push-forearms, not in this build."
+   ],
+   "held_grip": [
+    "fail",
+    "Still so: the Sharps has small hands and an upright green column for an arm; Winchester 1886, 1887 and MP18 wear grey-brown gloves, the Thompson near black. Fixes are on their way, not in this build."
+   ],
+   "held_weapons": [
+    "fail",
+    "Still so: aimed, the Winchester 1886 has a big black hole on top of the receiver (winchester_1886_aim). Owned by claude/fix-held-weapons-4bda."
+   ],
+   "river_bears": [
+    "pass",
+    "A bear hauls the Shipment to the bank; the rope hooks it and six heaves bring it back."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Both bend, lift together and walk it through the warehouse door; torn flag and marks seen."
+   ],
+   "river_dock_clear": [
+    "pass",
+    "Eight frames from the crane to the warehouse, no bear on the dock."
+   ],
+   "river_ridge": [
+    "pass",
+    "Launch, men on the ridge, the boulder shot apart. The run stayed in gate 1 of 3."
+   ],
+   "town_armory_showroom": [
+    "pass",
+    "Eight bays with names and prices, up and down the stair."
+   ],
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell, with the line on screen."
+   ],
+   "town_bar_drinks": [
+    "fail",
+    "Still so: Inferno's glass hangs beside his open hand (front_0, front_7) and goes to his eyes (front_2 to 4). His rifle is on the bar. Owned by claude/fix-town-bar-drinks-4bda."
+   ],
+   "town_cow": [
+    "pass",
+    "Wildflowers, she turns with her feet, 7 BTC fine."
+   ],
+   "town_darts": [
+    "pass",
+    "0.25 ETH, three darts, 30 on the slate. The dart glove is near black (olive gloves branch)."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, arm bent."
+   ],
+   "town_dude_stance": [
+    "pass",
+    "Straight legs, front and side, waiting, talking and pointing."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_gold_train": [
+    "pass",
+    "Engine, tender, vault cars, DAY 288 coin; one shot costs 10 BTC."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "No robe; both stand, gesture and turn."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Raises a palm, turns to the wall, hands and hat whole."
+   ],
+   "town_mount": [
+    "pass",
+    "No freeze while mounting and riding off."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman raises an arm, the old lady in plum greets him. Voices not heard."
+   ],
+   "town_rich_sharps": [
+    "pass",
+    "Names the Sharps at once, lifts it out, the view stays where he turned it."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "The glass is served. The coin in the air could not be made out from the player's eyes."
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The recurve lies strung in the case on both bow rows."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Bright depot, men lifting, weighing and carrying by the handles."
+   ],
+   "town_stranger_comedy": [
+    "pass",
+    "Struts, stretches his jaw before the bell, wins, laughs and jigs."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay and grey drink by turns."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, glasses, white beard, close and in profile."
+   ],
+   "town_utah_walk": [
+    "pass",
+    "Upright, whole hands."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts at Dude's, rides 230 m, men run at him."
+   ],
+   "trail_outlaw": [
+    "pass",
+    "Red bandana, red hat band, both hands on a long gun; seen behind his rock."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "trail_riders": [
+    "pass",
+    "The herd crosses in its dust, a rider comes up the road."
+   ],
+   "woods_building": [
+    "pass",
+    "Walked round; both walls carry their lines. From here a rock covers the start of the side wall's text."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell, and restarted at the elevator."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Net and fir over the quad, Inferno drags them off by hand, then they ride."
+   ],
+   "woods_wolves": [
+    "pass",
+    "Howl, a white wolf at him, the attempt ends at the elevator."
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright, both hands closed on it, front delts clean fur.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0 and right_1: the stock's wrist runs through the closed right fist"
+     ],
+     "left_hand": [
+      "yes",
+      "front_1, left_1: fingers closed round the fore-end, set back and tilted"
+     ],
+     "upright": [
+      "yes",
+      "left_0 to 3 and right_0 to 3: the barrel stands close to upright as he walks"
+     ]
+    }
+   ],
+   "ep1_title": [
+    "pass",
+    "Key art, smoke, title and buttons; PLAY asks once for an optional e-mail, SKIP starts Level 1."
+   ],
+   "ep1_hud_lives": [
+    "fail",
+    "The fullscreen button sits on the lives number: the 3 is inside the button's box with its dotted icon over it (hud). In every Episode 1 level."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "Run from the start to the boss with real keys: ledges, coins, enemies, pits, power-ups."
+   ],
+   "ep1_level2_run": [
+    "unclear",
+    "Start to the vault door (x 2300) run with real keys. The vault door pulls anyone who walks past it into the Diamond Vault, and the scripted runner died after it, so the last stretch was not run."
+   ],
+   "ep1_level3_run": [
+    "pass",
+    "Start to the boss gate run with real keys, stepping over the vault door (placed past it)."
+   ],
+   "ep1_double_jump": [
+    "fail",
+    "The jump never runs out. Twelve presses in the air without touching the ground took him from y 618 to y -256, off the top of the screen, no power-up. Each press after the second adds 71 px. Seen again in ep1_level1_run, where he flew over half the level at y -1210."
+   ],
+   "ep1_boss1": [
+    "pass",
+    "The Auditor comes, the hit flash shows. After his fall (skipped by the tester): film, Tax Evader NFT card, victory card, CONTINUE opens Level 2. A win by a player's own hand was not played."
+   ],
+   "ep1_boss2": [
+    "pass",
+    "The Distributor swoops on his crystal board. After his fall (skipped by the tester): film, Crystal Miner card, Level 3 opens. A win by a player's own hand was not played."
+   ],
+   "ep1_boss2_pit": [
+    "pass",
+    "After falling into the last pit he runs back into the arena and the boss is there: no lock-out."
+   ],
+   "ep1_boss3": [
+    "pass",
+    "The Claim Jumper is there. After his fall (skipped by the tester): film, Claim Jumper Slayer card, Episode 2 starts in the mine carts. A win by a player's own hand was not played."
+   ],
+   "ep1_blaze_rush": [
+    "pass",
+    "Locked under 1500 points, opens above, the cube runs, jumps and restarts, and he comes back to the level. The course was not finished."
+   ],
+   "ep1_portal_smoke": [
+    "pass",
+    "Down the ladder to the courtyard, Pauly greets, the test stays shut until the room is explored. The test itself was not taken."
+   ],
+   "ep1_portal_diamonds": [
+    "pass",
+    "Down to the bridge, Kane greets, the test stays shut until the room is explored. Not taken."
+   ],
+   "ep1_portal_gold": [
+    "pass",
+    "Down to Main Street, Rich greets, the test stays shut until the room is explored. Not taken."
+   ],
+   "ep1_vaults": [
+    "pass",
+    "Diamond Vault and Fort Knox open, altars, keepers and floor banners read clean. Staking not tried."
+   ],
+   "ep1_smoke_lounge": [
+    "unclear",
+    "The hidden door opens the lounge and the video moves, but its first seconds are a smear that slowly sharpens (lounge_00 to 03). Only a browser can say whether players see that."
+   ],
+   "ep1_to_ep2": [
+    "pass",
+    "From the menu the access code is asked; after the last boss it is not, and the carts start."
+   ],
+   "mine_runner": [
+    "pass",
+    "1800 m on the game's own autopilot with three hearts: hops, ducks, ziplines, then the film and the hideout."
+   ],
+   "hideout_story": [
+    "unclear",
+    "He stands with the Winchester, Inferno walks to the targets, he aims and shoots. The whiskey and the hand-overs are in the film, which was skipped; the lesson was skipped and the lift door not reached. The aimed Winchester shows its hole here too."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "A technical line stands bottom left after the film: 'FILM clock_guard | picture reached 9.0 s of 61 | real 9.0 s | clock 63.4 s'. The code shows it to every player for 12 s (smelting_facility.gd, _show_film_proof)."
+   ],
+   "mine_lift_ride": [
+    "pass",
+    "He boards, Inferno pulls the lever, they rise 15 m, and he walks into the forest (top, forest). What he sees meanwhile is mine_lift_view."
+   ],
+   "lake_logan": [
+    "pass",
+    "Lake, shore, hills and jetty; Logan talks; the crate goes down the ramp and floats off. Logan's walk and cast are being rebuilt on another branch."
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "The gloves go from dark olive to bright yellow and the bracer from brown to pale pink the moment he leans in (push_02 to push_03, two plays)."
+   ],
+   "auction_hall": [
+    "unclear",
+    "A full dressed hall, gold emblem and fires on the stage; after the robbery the crowd is on the floor covering their heads. Those parts are right. Jack Hammer's film was not played here."
+   ],
+   "town_first_visit": [
+    "unclear",
+    "The street, the Certificates office and the saloon from outside, and Mike Dean and townsfolk after the draw. Office, bar and Sheriff's job were skipped past, not played."
+   ],
+   "woods_bears": [
+    "unclear",
+    "The quad ride runs 690 m and he loses two hearts, but no bear is in any of the eleven pictures ahead. It needs a plan that looks behind and aside."
+   ],
+   "stockpile_wounded": [
+    "unclear",
+    "He sinks down and stays sitting; the Sheriff takes Lil Blunt to the cell and lets him out. No blood in the pictures from the front (he was hit in the back) and his hands stay out at his sides. The bandage was not in the picture."
+   ],
+   "stockpile_killed": [
+    "unclear",
+    "The head shot landed on the bent man's back, and a second round could not be fired once the Sheriff was coming, so nobody died here."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "A man is shot at arm's length and the two men beside him do not move at all for over seven seconds (yard_0 to yard_7; the hauler's position is the same in eight readings; three plays)."
+   ],
+   "mine_lift_view": [
+    "fail",
+    "Standing in the middle of the cage, where the walkway leads, his eyes are turned to the lever and Inferno steps into them: his hat, shoulder and rifle fill about two thirds of the screen from the lever to the top (lever_03 to rise_04, two plays). The ride and the way into the forest work."
+   ],
+   "mine_lift_corner": [
+    "unclear",
+    "The scripted player looked at the shaft wall, not at Inferno. The rock moves past; nothing blocks the view from here."
+   ]
+  }
  }
 ]
