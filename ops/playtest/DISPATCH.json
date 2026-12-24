@@ -112,5 +112,12 @@
   "session": "session_01HPXfK9Z2xd3XaqFmGg73UV",
   "branch": "claude/fix-lake-push-gloves-47a0",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKCUPVRufthdfGWbYvC",
+  "branch": "claude/fix-weapon-details-4bda",
+  "opened": "2026-12-24"
  }
 ]
