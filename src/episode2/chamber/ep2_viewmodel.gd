@@ -292,6 +292,23 @@ func _update_key_light() -> void:
 	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
 
 
+## The key light has no layer cull in the web renderer (measured in Godot 4.3's GL Compatibility: with light_cull_mask 0 it still lit
+## them): whatever rests within 1.6 m of his eye turns pale. A room that puts his bare hands on something near switches it off meanwhile.
+func set_key_lit(on: bool) -> void:
+	if _key_light != null:
+		_key_light.visible = on
+
+
+## Energy of the held gun's key light right now, 0 when it is off.
+func key_energy() -> float:
+	return _key_light.light_energy if _key_light != null and _key_light.visible else 0.0
+
+
+## The gun is all the way down, out of the frame.
+func is_down() -> bool:
+	return _vm_low >= 1.0
+
+
 var _shadows_set: bool = false
 var _shadows_on: bool = true
 
