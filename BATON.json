@@ -774,7 +774,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798101191.5827637,
+      "seen": 1798101315.5620813,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -829,6 +829,13 @@
       "session": "c0230abf-fd4a-55b2-82b2-4c46eb6b6201",
       "state": "working",
       "at": 1798101191.5827668
+    },
+    "claude/fix-lake-push-gloves-47a0": {
+      "brief": "Lake push: gloves and bracer keep one colour while pushing the Shipment (lake_push_gloves)",
+      "holder": "acct-dc90a8",
+      "session": "1ebaad38-0638-55da-b15f-26e32c7ce4b2",
+      "state": "working",
+      "at": 1798101315.5620847
     }
   },
   "playtest": {
