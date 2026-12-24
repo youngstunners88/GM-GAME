@@ -42,8 +42,18 @@
    "log": "words()"
   },
   {
+   "until": "button('continue')!=null",
+   "max": 40
+  },
+  {
+   "shot": "victory"
+  },
+  {
+   "press": "continue"
+  },
+  {
    "until": "c!=null and not c.scene_file_path.ends_with('level_01_smoke_realm.tscn')",
-   "max": 60
+   "max": 25
   },
   {
    "wait": 2

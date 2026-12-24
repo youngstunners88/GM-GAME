@@ -6,13 +6,13 @@
  "steps": [
   {
    "at": [
-    3630,
+    3790,
     560
    ]
   },
   {
-   "go": 3780,
-   "max": 8,
+   "go": 3830,
+   "max": 2,
    "stop": "boss()!=null"
   },
   {
@@ -27,8 +27,8 @@
   },
   {
    "film": "fight",
-   "frames": 8,
-   "every": 14
+   "frames": 5,
+   "every": 8
   },
   {
    "call": "boss().die() if boss()!=null else null"
@@ -43,7 +43,7 @@
   },
   {
    "until": "c!=null and not c.scene_file_path.ends_with('level_02_crystal_caverns.tscn')",
-   "max": 60
+   "max": 25
   },
   {
    "wait": 2
