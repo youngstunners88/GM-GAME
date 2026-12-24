@@ -13,7 +13,15 @@ const ELBOW_AT := 0.26
 const ELBOW_TURN_R := 0.12
 const SEGS := 20
 
+## The surface that is his glove on a weapon whose scan includes the hands (tools/ep2_forge/olive_gloves.py). It wears his leather as baked:
+## the passes that gild or polish the gun leave it alone.
+const GLOVE_SURFACE := "LilBluntGlove"
+
 static var _skin: StandardMaterial3D = null
+
+
+static func is_glove(m: Material) -> bool:
+	return m != null and m.resource_name == GLOVE_SURFACE
 
 
 ## His glove (right, or the mirrored left), exactly as the guns use it. Marked "his_own" so no pose re-tints it.

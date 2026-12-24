@@ -524,6 +524,8 @@ func _build_hand(camera: Camera3D) -> void:
 	Ep2ArmoryGunView._regrip(glove, Vector3.ZERO, HAND_ARM.normalized(), Vector3(-1.0, 0.45, 0.0))   # the back of his hand up, thumb and finger to the left
 	glove.position -= glove.transform.basis * (HAND_PINCH - Ep2ArmoryGunView.HAND_FIST)
 	Ep2LilBluntArms.grow_arm(glove, false, (SHOULDER - HAND_REST).normalized(), 0.5)
+	for vi in glove.find_children("*", "VisualInstance3D", true, false):
+		(vi as VisualInstance3D).layers = 1 | Ep2Viewmodel.VM_LIGHT_LAYER      # lit by the same key light as his hands on a gun
 
 
 func _pose_hand(camera: Camera3D) -> void:

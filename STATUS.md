@@ -1,5 +1,18 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
+  - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
+  - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
+  - **Winchester 1887:** its thin black slot was the same kind of fault (a dark step across the breech) and is closed the same way.
+  - **Unchanged:** the hip hold, GM logo, damage and reload. The olive gloves below are in the same two models.
+  - **Gate:** `EP2_HELD_SOLID` now also looks at both rifles as his eye does; the old models fail with 12 triangles cut open and 29.8% of the sight lines on black paint.
+- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
+  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
+  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
+  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
+  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
+  - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
+  - **Room left:** about 2.8 MB in the main pack.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.

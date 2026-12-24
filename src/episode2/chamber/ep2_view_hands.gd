@@ -88,7 +88,7 @@ static func _lit_steel(fm: Node3D) -> void:
 		var mi := n as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
-			if src == null:
+			if src == null or Ep2LilBluntArms.is_glove(src):
 				continue
 			var m := src.duplicate() as StandardMaterial3D
 			m.metallic = 0.45
