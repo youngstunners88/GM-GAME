@@ -5809,5 +5809,29 @@
     "model_id": "eleven_v4",
     "seconds": 2.864875,
     "start_seconds": 0
+  },
+  "woods_bull_shot_winchester": {
+    "source_hash": "ef1b103fdf8b7048d4dbc5f2c117bc8e8c12f2f5b455083f1ce1b7ececa18055",
+    "processing_version": 2,
+    "sha256": "05ea7d87442ff89cf08d2145567dd6bd83fe9beb6777e0701de9277c96e077c9",
+    "bytes": 36169,
+    "text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+    "speaker": "inferno",
+    "voice_id": "uWE48TmsTuIjyh2ifoNL",
+    "model_id": "eleven_multilingual_v2",
+    "seconds": 6.005,
+    "start_seconds": 0
+  },
+  "woods_bull_shot_remington": {
+    "source_hash": "457bb84aec5631321fb3f87b9548dc0472e286b5d4a20ee0ffa20d056a84c848",
+    "processing_version": 2,
+    "sha256": "b08888feb68dbba27a12d70946dc9323cb3a6b72a0acc10cc6d9ece2ac106057",
+    "bytes": 32186,
+    "text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+    "speaker": "inferno",
+    "voice_id": "uWE48TmsTuIjyh2ifoNL",
+    "model_id": "eleven_multilingual_v2",
+    "seconds": 5.405,
+    "start_seconds": 0
   }
 }

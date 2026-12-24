@@ -9,13 +9,21 @@
   - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
   - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
   - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
+- 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
+- 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
+- 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
+  - **Winchester:** "Whoa, easy with that Winchester!" **Remington:** "Whoa, holster that Remington!" Both go on: "A shot carries a mile out here. Keep it quiet, little fella." Before, one clip said "easy with that rifle" for every gun.
+  - **Any other gun**, or if the new clips are still streaming: "Whoa, hold your fire!", which names no gun.
+  - **On the quad:** "hold that rifle steady" is now "Hop on the back and keep your aim steady", which is right for any weapon.
+  - **Gate:** `ep2_interlude_test` fires each gun in the woods and checks what he says. The clips were checked by speech-to-text and loudness, not by ear.
 - 2026-12-24 (newest): **The bow and the Shipment push have Lil Blunt's muscled forearms too** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/bow_push_arms_before_after.jpg`.
   - **Bow:** both arms are the ones from his pictures: narrow at the bracer, swelling into muscle, thick veins and a few leaves. The hold, the straight braced bow arm and the draw are the same.
   - **Shipment push:** the same arms, bent at the elbow, running back to his shoulders. Checked level and looking right down.
   - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
+  - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
   - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
-- 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
   - **What he held** falls to the ground beside him: shovel, gold bar, ore box, boulder, sledge, tally sheet, spare hammer. A barrow drops on its legs.
@@ -37,7 +45,7 @@
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
   - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
   - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
-- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (LIVE on itch, BUILD `2026-12-23-99fc211`, master `99fc2115`, butler pushed 2026-12-23 20:42 UTC; not founder-verified, hard-refresh).
   - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
   - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
   - **Errands:** the clerk walks the tally sheet to Minister Mike Dean, who gets up off his chair to answer; the foreman carries the worn hammer to Rich, and he walks out to Dude and the horses. If Lil Blunt has business with that person, the man waits outside, or breaks off, steps aside and finishes afterwards. In a gunfight he gets off the street.
@@ -91,7 +99,7 @@
   - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before; see the entry above), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
   - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
 
-- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
+- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (LIVE on itch: master `bbff1384`, build `2026-12-23-bbff138`, uploaded 2026-12-23 22:08 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
   - **Engine:** the black-and-brass engine and GOLD MINE tender from his picture. The wheels, side rods and main rods really work as it rolls, and the smoke is a proper plume.
   - **Longer:** six cars instead of three plain boxes: two iron vault cars lettered HOLD (DAY 288) LONGER, a flatcar chaining down a 3.4 m DAY 288 coin, two lamplit parlour cars and an ore car heaped with gold.
   - **DAY 288 symbol:** new, a sister to the GM medallion (same chain ring, a closed padlock). It is on the engine's nose, the tender and every car, and reads from the town side of the river. No official 288 symbol was found in the Drive or the repo.
@@ -99,7 +107,7 @@
   - **Sound (ElevenLabs):** new engine run with a real low thump under each chuff, new whistle, and for the first time a bell, the cars' clatter, bullets clanging off iron, and steam while it stands at the station.
   - **Known:** the Sheriff's voice is not on the ElevenLabs accounts this session can reach, so he uses his recorded fine line and the banner says the sum. The sound was measured, not heard. Not tried in a browser or on a phone.
   - **Gates:** new `EP2_GOLD_TRAIN` in CI, plus the town, law, purse, heist, lake, bridge, sound and frame-budget tests.
-  - **Packs:** streamed pack 182.8 MB, 16.4 MB left; no new art in the main pack.
+  - **Packs:** the live build, with every session's work, has a streamed pack of 193.5 MB: 5.7 MB left. No new art in the main pack.
 - 2026-12-23 (newest): **The road to the auction: your mountains, the squeal, and the apple trees** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/auction-road-corrections/`.
   - **Mountains:** the two ranges that appeared out of nowhere are gone, on the road and on the trail. The ones that were always there are clearer: the hill on the left has peaks, gullies and bare rock near the top (it was one smooth green mound), and the desert hills on the right show as sandstone instead of a pale smear. No mountain was added.
   - **The mic-feedback sound:** it was Lil Blunt's whistle for his horse, a computer-made tone that played the moment you press E to ride to the auction and drowned out everything else. He now clicks his tongue and gives one soft, low whistle. In a recording of the ride, the squeal was found twice at the mount before and not at all after. The stables in town use the same call.
