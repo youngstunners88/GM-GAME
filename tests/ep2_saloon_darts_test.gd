@@ -146,7 +146,7 @@ func _ready() -> void:
 		if m.albedo_texture != null and m.albedo_texture.resource_path == Ep2SaloonDarts.FEATHER:
 			vanes += 1
 			check("the held dart's feathers are lit by the room", not m.emission_enabled or m.emission_energy_multiplier == 0.0)
-	check("the dart has painted feathers, not plain card", vanes > 0)
+	check("the dart has painted feathers, not plain card", vanes > 0 and (load(Ep2SaloonDarts.FEATHER) as Texture2D).get_width() == 256)
 	check("his first finger is whole", d._hand.find_child("FingerLeather", true, false) != null)
 	check("the board offers a throw", "Throw darts" in c._darts_prompt, c._darts_prompt)
 	var rounds: int = c.get_ammo()
