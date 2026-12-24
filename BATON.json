@@ -44,7 +44,8 @@
         "claude/dart-flight-glass-glove",
         "claude/live-playtest",
         "claude/fix-ep1-hud-lives-47a0"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
