@@ -70,5 +70,12 @@
   "session": "session_01F2TeNz38evZwcTsW7uBdRt",
   "branch": "claude/fix-mine-lift-view-214f",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "stockpile_reaction",
+  "build": "214f9f56",
+  "session": "session_01F2TeNzdeJrxWhRn8U6e9Jk",
+  "branch": "claude/fix-stockpile-reaction-214f",
+  "opened": "2026-12-24"
  }
 ]
