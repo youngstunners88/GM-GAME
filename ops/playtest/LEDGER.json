@@ -1064,5 +1064,33 @@
     "Still so: the FILM clock_guard line stands bottom left. The fix landed on master after this build."
    ]
   }
+ },
+ {
+  "master": "0533b455a4faa70c51b8d9b08641224c94225295",
+  "run": 51587829878,
+  "live": "2026-12-24T14:03:06Z",
+  "played": "2026-12-24 16:36 UTC",
+  "verdicts": {
+   "hideout_clean_screen": [
+    "pass",
+    "Retest: the fault is gone. The hideout stands clean bottom left after the film (corner); only the objective line shows. The film report now goes to the console."
+   ],
+   "hideout_story": [
+    "pass",
+    "The plan was repaired. Inferno walks to the targets and stands by them (bull_0 to bull_7), he shoots all five targets down, the lift door stands open (lift_door) and he walks through it into the lift room (in_lift_room). He has the Winchester and the helmet. The lesson's teaching steps were skipped. The whiskey and the hand-overs were seen in the film file itself, not while it played in the game."
+   ],
+   "woods_bears": [
+    "unclear",
+    "The plan was repaired and now shows the bears. From the quad: Brutus notices and lunges at the quad (brutus_1), Bough drops from his branch onto the road (bough_3), an arrow costs a heart. Set down past the bears, the ride runs out to the far end (open_road, arrived). Not shown: the whole ride in one go. The scripted rider lost all three hearts about 500 to 580 m into the 1,226 m road in three rides, twice holding fire and once shooting back; he is a poor shot, so this does not prove it is too hard. The bears on foot were not played."
+   ],
+   "lake_gun_gloves": [
+    "fail",
+    "Still so: on the held Winchester the gloves are pale yellow at the lake (median about 195,183,123 in shore_path and by_dock, 212,200,129 in to_water) and the steel is washed white. In the Stockpile yard of the same build the same glove is olive (129,106,70). The bear woods show the same pale yellow (192,172,108 in woods_bears bough_1), so it is not only the lake."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "Still so: a man is shot at arm's length; the hauler's position is the same in eight readings and the man beside him keeps his pose (yard_0 to yard_7). Owned by claude/fix-stockpile-reaction-f553, still being built."
+   ]
+  }
  }
 ]
