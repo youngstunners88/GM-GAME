@@ -56,9 +56,7 @@ static func install(folk: Ep2TownFolk, phase: float = 0.0) -> bool:
 			for b in tracks.size():
 				anim.rotation_track_insert_key(tracks[b], time, pose.rot[b])
 			anim.position_track_insert_key(pt, time, pose.hips)
-		if lib.has_animation(clip):
-			lib.remove_animation(clip)
-		lib.add_animation(clip, anim)
+		Ep2TownFolk.put_clip(lib, clip, anim)
 	folk.procedural_bob = false
 	use(folk, "DockWalk")
 	ap.play("Idle")

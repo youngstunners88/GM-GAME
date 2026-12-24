@@ -44,6 +44,7 @@ static func install(anim: AnimationPlayer) -> bool:
 	var lib := AnimationLibrary.new()
 	lib.add_animation(CLIP, _clip)
 	if anim.has_animation_library("gait"):
+		anim.stop(true)                 # it may be playing a clip of the library that goes
 		anim.remove_animation_library("gait")
 	anim.add_animation_library("gait", lib)
 	return anim.has_animation("gait/" + CLIP)

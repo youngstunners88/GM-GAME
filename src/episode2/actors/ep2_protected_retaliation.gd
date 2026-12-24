@@ -163,8 +163,7 @@ func _prepare_rifle_draw() -> bool:
 	ap.stop()
 	ap.clear_caches()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
-	if lib.has_animation("ProtectedRifleDraw"): lib.remove_animation("ProtectedRifleDraw")
-	lib.add_animation("ProtectedRifleDraw", anim)
+	Ep2TownFolk.put_clip(lib, "ProtectedRifleDraw", anim)
 	return true
 
 
@@ -226,8 +225,7 @@ func _draw_remington() -> bool:
 	ap.stop()
 	ap.clear_caches()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
-	if lib.has_animation("ProtectedDraw"): lib.remove_animation("ProtectedDraw")
-	lib.add_animation("ProtectedDraw", anim)
+	Ep2TownFolk.put_clip(lib, "ProtectedDraw", anim)
 	# Bind from the evaluated imported rig, including its scale/translation tracks.
 	ap.play("ProtectedDraw", 0.0)
 	ap.seek(0.50, true)

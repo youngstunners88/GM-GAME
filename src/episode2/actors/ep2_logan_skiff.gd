@@ -191,6 +191,7 @@ func _key_whole_body() -> void:
 	if ap == null: return
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
 	var path: String = str(ap.get_node(ap.root_node).get_path_to(_sk))
+	var whole_clips: Dictionary = {}
 	for clip in lib.get_animation_list():
 		var whole: Animation = lib.get_animation(clip).duplicate() as Animation
 		for i in _sk.get_bone_count():
@@ -203,8 +204,8 @@ func _key_whole_body() -> void:
 				var place: int = whole.add_track(Animation.TYPE_POSITION_3D)
 				whole.track_set_path(place, bone)
 				whole.position_track_insert_key(place, 0.0, _sk.get_bone_rest(i).origin)
-		lib.remove_animation(clip)
-		lib.add_animation(clip, whole)
+		whole_clips[clip] = whole
+	Ep2TownFolk.put_clips(lib, whole_clips)
 	actor.play_clip("Idle")
 
 

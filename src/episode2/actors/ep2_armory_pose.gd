@@ -22,8 +22,7 @@ static func install(folk: Ep2TownFolk) -> bool:
 	if lib.has_animation("Counter") and lib.has_animation("Idle"):
 		var tip: float = _side_lean_deg(ap, sk, lib.get_animation("Counter"), right, up)
 		if tip > SIDE_LEAN_MAX_DEG:
-			lib.remove_animation("Counter")
-			lib.add_animation("Counter", _calm(lib.get_animation("Idle")))
+			Ep2TownFolk.put_clip(lib, "Counter", _calm(lib.get_animation("Idle")))
 	for clip in ["Idle", "Counter", "Greet", "Talk", "Walk", "StairsUp", "Carry"]:
 		if not lib.has_animation(clip): continue
 		var old: Animation = lib.get_animation(clip)
@@ -60,8 +59,7 @@ static func install(folk: Ep2TownFolk) -> bool:
 				SOLVE._reach_arm(sk, idx, rot, G, side, target, pole, -up + fwd * 0.12)
 			SOLVE._rotate_global(sk, idx.Head, rot, G, up, 0.035 * sin(phase))
 			for n in tracks: anim.rotation_track_insert_key(tracks[n], float(frame) / 48.0 * anim.length, rot[idx[n]])
-		lib.remove_animation(clip)
-		lib.add_animation(clip, anim)
+		Ep2TownFolk.put_clip(lib, clip, anim)
 	folk.procedural_bob = false
 	return true
 
@@ -204,8 +202,7 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 	ap.stop()
 	ap.clear_caches()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
-	if lib.has_animation("InspectRifle"): lib.remove_animation("InspectRifle")
-	lib.add_animation("InspectRifle", anim)
+	Ep2TownFolk.put_clip(lib, "InspectRifle", anim)
 	# Keep the solved grip during dialogue and locomotion, retaining each clip's legs.
 	var clip_map: Dictionary = {}
 	for source in ["Idle", "Counter", "Greet", "Talk", "Reach", "PutDown", "Walk", "GroundedWalk", "GroundedCarry"]:
@@ -228,8 +225,7 @@ static func install_rifle(folk: Ep2TownFolk, target: Vector3 = Vector3.INF) -> b
 			held.rotation_track_insert_key(track, 0, rot[b])
 			held.rotation_track_insert_key(track, held.length, rot[b])
 		var held_name: String = "Sharps" + source
-		if lib.has_animation(held_name): lib.remove_animation(held_name)
-		lib.add_animation(held_name, held)
+		Ep2TownFolk.put_clip(lib, held_name, held)
 		clip_map[source.to_lower()] = held_name
 	folk.set_meta("sharps_clip_map", clip_map)
 	# Store the grip relative to the actual solved hand, including rig scale.

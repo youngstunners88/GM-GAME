@@ -97,9 +97,7 @@ func install_sliced(who: Ep2TownFolk, near: float, top: float) -> void:
 	for clip in CLIPS:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		var anim: Animation = _bake(clip, path)
-		if lib.has_animation(clip):
-			lib.remove_animation(clip)
-		lib.add_animation(clip, anim)
+		Ep2TownFolk.put_clip(lib, clip, anim)
 	# where the glass hangs under his palm when he holds it by the rim: from the solved set-down pose, not a guess
 	_solve({"tilt": 7.0, "L": _rim_hold(_spot_local())})
 	if _last_hand.has("L"):

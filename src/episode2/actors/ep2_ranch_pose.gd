@@ -93,8 +93,7 @@ static func install_mount(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector
 		var k: float = float(frame) / 66.0
 		anim.position_track_insert_key(track, k * anim.length, start.lerp(seated.hips_pos, smoothstep(0.35, 0.95, k)))
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
-	if lib.has_animation(MOUNT): lib.remove_animation(MOUNT)
-	lib.add_animation(MOUNT, anim)
+	Ep2TownFolk.put_clip(lib, MOUNT, anim)
 	return true
 
 
@@ -169,9 +168,7 @@ static func _install(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up
 		var hips_value: Vector3 = pose["hips_pos"]
 		anim.position_track_insert_key(position_track, float(beats[k]), hips_value)
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)   # never the model's shared library
-	if lib.has_animation(clip):
-		lib.remove_animation(clip)
-	lib.add_animation(clip, anim)
+	Ep2TownFolk.put_clip(lib, clip, anim)
 	return true
 
 
@@ -405,9 +402,7 @@ static func install_carry_load(player: AnimationPlayer, skel: Skeleton3D, fwd: V
 			anim.rotation_track_insert_key(track, 0.0, held.rot[bone])
 			anim.rotation_track_insert_key(track, anim.length, held.rot[bone])
 		var clip: String = CARRY_PREFIX + gait
-		if lib.has_animation(clip):
-			lib.remove_animation(clip)
-		lib.add_animation(clip, anim)
+		Ep2TownFolk.put_clip(lib, clip, anim)
 		made.append(clip)
 	return made
 
@@ -486,9 +481,7 @@ static func install_board(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector
 	anim.position_track_insert_key(pos_track, 0.0, hips_rest)
 	anim.position_track_insert_key(pos_track, anim.length, hips_rest)
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
-	if lib.has_animation(BOARD):
-		lib.remove_animation(BOARD)
-	lib.add_animation(BOARD, anim)
+	Ep2TownFolk.put_clip(lib, BOARD, anim)
 	return true
 
 
@@ -605,7 +598,5 @@ static func _key(player: AnimationPlayer, skel: Skeleton3D, poses: Array, beats:
 	for k in beats.size():
 		anim.position_track_insert_key(pos_track, float(beats[k]), (poses[k] as Dictionary)["hips_pos"])
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)
-	if lib.has_animation(clip):
-		lib.remove_animation(clip)
-	lib.add_animation(clip, anim)
+	Ep2TownFolk.put_clip(lib, clip, anim)
 	return true

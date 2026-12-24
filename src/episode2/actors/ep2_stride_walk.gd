@@ -33,8 +33,7 @@ static func install(folk: Ep2TownFolk, speed: float, step: Vector2 = Vector2.ZER
 	for row in clips:
 		if not ap.has_animation(row[1]): continue
 		var anim: Animation = _build(ap, man, row[1], row[2])
-		if lib.has_animation(row[0]): lib.remove_animation(row[0])
-		lib.add_animation(row[0], anim)
+		Ep2TownFolk.put_clip(lib, row[0], anim)
 		speeds[row[0]] = row[3]
 		if not folk.floor_true_clips.has(str(row[0]).to_lower()): folk.floor_true_clips.append(str(row[0]).to_lower())
 	folk.set_meta("clip_speed", speeds)
