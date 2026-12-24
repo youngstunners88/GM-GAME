@@ -1,5 +1,8 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Episode 1: the lives number is no longer under the fullscreen button** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-hud-lives/before_after.jpg`.
+  - **Before:** the number sat 27 px inside the button, 39 px with two digits, in all three levels and on phone-shaped windows. Now it ends 14 px left of the button and grows to the left. The button has not moved or changed size.
+  - **Gate:** `pause_menu_test` measures the gap in four window shapes with one, two and three digits (12 checks fail on the old code).
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
