@@ -28,25 +28,14 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261224-2053-d5aee113",
-      "sha": "d5aee11344c6bd11662f4c46710cc63a60a4f6ff",
-      "aboard": [
-        [
-          "claude/fix-lake-gun-gloves-0533",
-          "41244869f902157a8d663171ca38f961caca041c"
-        ],
-        [
-          "claude/laughing-lovelace-r0xo9l",
-          "ac34054c685b4a9cf4818934ea5f5b366f08fd87"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "00c00ec0ad05fbf81da45627479e9e02a45d9b02",
+      "sha": "7e131497cf973d9b87ad019fe2b28b3c7d506bba",
       "branches": [
         "claude/fix-mine-lift-view-214f",
-        "claude/live-playtest"
+        "claude/live-playtest",
+        "claude/fix-lake-gun-gloves-0533",
+        "claude/laughing-lovelace-r0xo9l"
       ]
     },
     "reran": {
