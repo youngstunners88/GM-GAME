@@ -100,7 +100,13 @@ func _f6_patched_horse_drinks() -> void:
 	st.horse_wounds = 1
 	c._horse_state = "hurt"
 	check("a hurt horse does not drink", c.get_horse_state() == "hurt")
-	c._salve_t = 0.0                              # Logan's salve, the real path (_tick_salve)
+	GameManager.token_purse["btc"] = 1
+	c._player_pos = c._collide(Vector3(-6.5, 0, 7.0))
+	check("beside Logan the horse can be patched", c._can_offer_salve() and c._buy_salve())
+	for i in 30 * 40:
+		c.step(DT)
+		if c.get_horse_state() != "patch" and not c.get_horse_patch().is_working():
+			break
 	var drank_at := -1.0
 	for i in 30 * 20:
 		c.step(DT)
@@ -114,5 +120,6 @@ func _f6_patched_horse_drinks() -> void:
 		c.get_horse_state(), str(c._horse.position)])
 	check("at the drinking spot", Vector2(c._horse.position.x - LogansLakeChamber.HORSE_DRINK.x, c._horse.position.z - LogansLakeChamber.HORSE_DRINK.z).length() < 0.2)
 	c._player_pos = c._collide(Vector3(-4.1, 0, 5.0))
+	c._advance_to(LogansLakeChamber.Beat.STAGE)   # after the talk (nobody mounts while Logan is explaining)
 	check("and it stays mountable", c.can_mount_horse())
 	c.free()
