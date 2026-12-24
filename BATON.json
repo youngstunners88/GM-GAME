@@ -624,13 +624,6 @@
       "state": "working",
       "at": 1798072991.92242
     },
-    "claude/fix-town-bar-drinks-4bda": {
-      "brief": "Task: Inferno's whiskey glass at the saloon bar stays in his closed left hand from lift to set-down, and he drinks with his mouth. Context: goal town_bar_drinks; ep2_bull_bar.gd GLASS_IN_HAND, MOUTH, _hand_round; live playtest of 4bda7ea4 failed it. Constraints: only this goal; rifle hold before and after, Lil Blunt's glass, lines and timing unchanged; do not edit plan, goal or verdict. Done: before/after of lift, mouth, lower; a test on drawn skin that fails on master; ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "16436d05-31f6-5a71-b465-61eec7bace9c",
-      "state": "working",
-      "at": 1798073031.0576196
-    },
     "claude/full-audit-20261224": {
       "brief": "Task: full audit of the live game, Episode 1 and 2. Play every live_playtest plan on build 214f9f56, open the pictures, write plans for the biggest gaps, check STATUS live claims and stranded branches. Context: docs/audits/2026-12-24_full_audit.md, ops/playtest/LEDGER.json, skill playtest-cycle. Constraints: change no game file, at most 3 fix sessions for unowned faults. Done: report, LEDGER, DISPATCH, ship.py ready, draft PR.",
       "holder": "acct-9e9d83",
