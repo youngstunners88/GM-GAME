@@ -22,35 +22,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261224-0751-90a6774b",
-      "sha": "90a6774bb554bf6ce5e6de196800bc3b57f72bad",
-      "aboard": [
-        [
-          "claude/fix-town-bar-drinks-4bda",
-          "57fc1b4a73fcdd265192a7d35e70c37180b0a26e"
-        ],
-        [
-          "claude/stockpile-status-dedupe",
-          "61eb2109a573f933874dcf78c4ddea4554a4351a"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "858597213489585bb60df72fed05e4eda61131de",
+      "sha": "86fb77da18ff972466c9e81c185ad58104b70da8",
       "branches": [
-        "claude/sharps-grip",
-        "claude/affectionate-feynman-s40q3y",
-        "claude/keen-pasteur-ddidql",
-        "claude/gracious-dijkstra-n5nagy",
-        "claude/bow-push-forearms",
-        "claude/stockpile-live-status",
-        "claude/serene-hopper-noxbor",
-        "claude/fix-olive-gloves-4bda",
-        "claude/fix-ep1-double-jump-214f",
-        "claude/live-playtest",
-        "claude/full-audit-20261224",
-        "claude/youthful-knuth-wjeu1q"
+        "claude/fix-town-bar-drinks-4bda",
+        "claude/stockpile-status-dedupe"
       ]
     },
     "reran": {
