@@ -13,7 +13,7 @@ aboard: claude/affectionate-feynman-s40q3y, claude/keen-pasteur-ddidql, claude/g
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 landed: 2745b291 claude/sharps-grip, claude/live-playtest, claude/serene-hopper-noxbor (deploy not proven yet)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-24 06:00 UTC
 account: acct-dc90a8 working
 build:  claude/fix-held-weapons-4bda (acct-dc90a8, 2026-12-24 00:43 UTC): Task: aimed Winchester 1886 shows a black hole on top of the receiver; make it solid. Context: goal held_weapons, ep2_viewmodel.gd ADS pose, ep2_view_hands.gd; 
 build:  claude/dart-glass-forearms (acct-dc90a8, 2026-12-24 03:05 UTC): Task: put Lil Blunt's muscled forearms (grow_forearm/bend_arm, as on the Sharps, bow and push) on the saloon dart hand (ep2_saloon_darts.gd) and his whiskey gla
