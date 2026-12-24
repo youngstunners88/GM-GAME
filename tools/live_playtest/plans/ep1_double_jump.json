@@ -1,0 +1,114 @@
+{
+ "goal": "He can jump once more in the air, and only once, until his feet touch the ground",
+ "shipped": "",
+ "scene": "res://src/level/level_01_smoke_realm.tscn",
+ "level": 1,
+ "steps": [
+  {
+   "at": [
+    2050,
+    560
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "p"
+  },
+  {
+   "key": "Space",
+   "for": 0.4
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "shot": "after_2"
+  },
+  {
+   "log": "p"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "key": "Space",
+   "for": 0.35
+  },
+  {
+   "log": "p.y"
+  },
+  {
+   "log": "gm.current_power_up"
+  },
+  {
+   "shot": "after_12"
+  },
+  {
+   "expect": "ten more presses in the air take him no higher than the second did",
+   "is": "p.y>330"
+  }
+ ]
+}

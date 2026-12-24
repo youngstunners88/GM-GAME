@@ -1,0 +1,65 @@
+{
+ "goal": "The Claim Jumper comes at him in the arena; when the boss falls there is a scene, a reward, and the next stage opens (the win itself is skipped, not played)",
+ "shipped": "",
+ "scene": "res://src/level/level_03_gold_rush.tscn",
+ "level": 3,
+ "steps": [
+  {
+   "at": [
+    3630,
+    560
+   ]
+  },
+  {
+   "go": 3780,
+   "max": 8,
+   "stop": "boss()!=null"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "meets"
+  },
+  {
+   "expect": "the boss is in the arena",
+   "is": "boss()!=null"
+  },
+  {
+   "film": "fight",
+   "frames": 3,
+   "every": 6
+  },
+  {
+   "call": "boss().die() if boss()!=null else null"
+  },
+  {
+   "film": "after",
+   "frames": 10,
+   "every": 45
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "until": "c!=null and not c.scene_file_path.ends_with('level_03_gold_rush.tscn')",
+   "max": 120
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "next"
+  },
+  {
+   "log": "[c.scene_file_path, gm.progression_state]"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "expect": "the next stage opens",
+   "is": "not c.scene_file_path.ends_with('level_03_gold_rush.tscn')"
+  }
+ ]
+}

@@ -9,13 +9,7 @@
   - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
   - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
   - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
-- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
-  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
-  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
-  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
-  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
-  - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
-  - **Room left:** about 2.8 MB in the main pack.
+- 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
 - 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).
@@ -29,6 +23,21 @@
   - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
   - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
   - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
+- 2026-12-24 (newest): **The Grand Hotel receptionist and doorman have new 1880s voices (an old Missouri frontier woman, a jovial Southerner)** (pushed / deploying; not founder-verified, hard-refresh). Their four lines each are re-recorded; the town rancher keeps his voice.
+- 2026-12-24 (newest): **Olive gloves on every weapon** (ready, ships on the next train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/olive_gloves_before_after.jpg`.
+  - **His decision:** "Olive gloves everywhere", the olive of his Borchardt picture. Written into `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md`.
+  - **Changed:** the gloves on the Winchester 1886, the Winchester 1887, the MP18, the Thompson and the pickaxe. They were scanned together with the gun, each in its own leather; the colour and shine now come from his own glove, measured, not picked by eye.
+  - **Darts:** the hand that throws the darts wore his glove already but stood outside the light that follows his hands on a gun, so it looked near black. It is on that light now.
+  - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
+  - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
+  - **Room left:** about 2.8 MB in the main pack.
+- 2026-12-24 (newest): **Episode 1: Lil Blunt gets one jump in the air, and only one, until he lands** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/before_after.jpg`.
+  - **Before:** every press in the air lifted him another 71 px, so he could fly off the top of the screen and over any level. Twelve presses took him to y -256; now they never lift him above the second press (y 452).
+  - **Air dash:** the same fault let him dash again every half second without landing. It is one dash per airtime now; the air jump still gives one more.
+  - **Early press on landing:** jumping that way left a second full jump open for a tenth of a second. It is closed.
+  - **Kept:** one air jump after walking off a ledge, coyote time, the early press, wall jump, the bounce off an enemy, the bong's flight. Taking hold of a ladder counts as footing, so a jump off it still has one air jump.
+  - **Levels:** no geometry moved. Every deck, cloud, cart, ladder, vault door, portal and boss gate in Levels 1 to 3 is reached with one double jump.
+  - **Gates:** new `ep1_air_jump_once_test` (11 checks; 7 fail on the old code) and `ep1_single_double_jump_reach_test`.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
