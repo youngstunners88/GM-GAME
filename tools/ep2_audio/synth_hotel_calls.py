@@ -3,7 +3,7 @@
 a receptionist at the desk).
 
 No recordings of these ship in the repo and no text-to-audio key is on this box, so they are built from first principles like the
-mount whistle (tools/ep2_audio/synth_mount_whistle.py): license-clean and deterministic (fixed seed), one command:
+other synthesized calls: license-clean and deterministic (fixed seed), one command:
 
     python3 tools/ep2_audio/synth_hotel_calls.py      # needs numpy + ffmpeg
 

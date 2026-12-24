@@ -15,6 +15,10 @@ The native Meshy pool is small (40 credits on 2026-10-10) and Tripo's is 0, but 
 `python3 tools/ep2_forge/muapi_3d.py models|estimate|run` is the client and `ep2-hyperreal-scene-pipeline` ("AI image-to-3D through Muapi") has the recipe, the clean-up tool and the pack numbers.
 Use the native credits for what only they do (remesh, rig, animate on an existing Meshy task); use Muapi to MAKE new models.
 
+**2026-12-23: the native Meshy account is on the free plan and its API refuses every new task (402), whatever the balance says.** Until it is
+upgraded, make models through Muapi. A person: GPT Image 2 front view in a strict T-pose, the back view as image-to-image from it, then
+`meshy-v7-multi-image-to-3d` with `pose_mode=t-pose` ($1.90 in all), then `ep2-reserve-hotel` "Rebuild" for the rig.
+
 # Tooling (installed + verified 2026-09-28)
 - **CLI**: `meshy` 0.4.0 (`npm i -g meshy-cli@0.4.0`; the SessionStart hook reinstalls it).
   Auth is automatic from `MESHY_API_KEY` in the environment (`meshy auth status` → source env,

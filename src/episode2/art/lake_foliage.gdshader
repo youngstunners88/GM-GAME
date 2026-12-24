@@ -8,6 +8,9 @@ uniform float sway=.10;
 // leaf alpha with the gaps until it falls under the scissor and whole cards vanish. mip_alpha_keep > 0 scales alpha back up by the
 // mip level the card is drawn at, so a far crown keeps its mass. 0 (the default) leaves every existing material exactly as it was.
 uniform float mip_alpha_keep=0.0;
+// light through the leaves from behind, and the leaf's own colour kept in a low warm sun (0 = lit by the scene alone)
+uniform float through=.12;
+uniform float keep_green=0.0;
 varying vec4 instance_tone;
 void vertex(){
  vec3 root=(MODEL_MATRIX*vec4(0,0,0,1)).xyz;
@@ -28,5 +31,10 @@ void fragment(){
  }
  ALPHA=a;ALPHA_SCISSOR_THRESHOLD=.30;
  ROUGHNESS=.92;
- BACKLIGHT=c.rgb*.12;
+ BACKLIGHT=c.rgb*through;
+ if(keep_green>0.0){
+  EMISSION=ALBEDO*keep_green;
+  SPECULAR=.08;
+  if(!FRONT_FACING)NORMAL=-NORMAL;
+ }
 }

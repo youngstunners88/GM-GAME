@@ -4,5 +4,36 @@
   "build": "d14c9a0b",
   "session": "session_01HPXfKCjwchrjze9bJgt1F6",
   "opened": "2026-12-23"
+ },
+ {
+  "goal": "river_dock_clear",
+  "build": "04410daa",
+  "session": "session_01HPXfKE6PiqtsPuRdVSiRm3",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "town_dude_stance",
+  "build": "04410daa",
+  "session": "session_01HPXfKDk6KwJhrYd7jDSvjK",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "Auction road: remove the added ranges and clear up the old mountains; no squeal before the ride; better apple oaks",
+  "build": "04410daa",
+  "session": "session_01HPXfKE2RqtJzToMC2PMj61",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "claude/freeze-continue-and-load passes GitHub's check and ships",
+  "build": "04410daa",
+  "session": "session_01HPXfKBYtauFJZn631R14oA",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "held_grip",
+  "build": "c489fef0",
+  "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
+  "branch": "claude/sharps-grip",
+  "opened": "2026-12-23"
  }
 ]

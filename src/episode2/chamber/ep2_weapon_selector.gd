@@ -477,7 +477,7 @@ func _draw_purse(band: Rect2, compact: bool) -> void:
 		var amount: float = GameManager.purse_btc_balance() if t == "btc" else GameManager.purse_eth_balance() if t == "eth" else float(GameManager.purse_balance(t))
 		var count := str(amount)
 		var token_name: String = str(GameManager.PURSE_NAMES.get(t, t.to_upper()))
-		var ink: Color = PAPER if amount > 0 else Color(0.6, 0.52, 0.42)
+		var ink: Color = PAPER if amount > 0 else Color(1.0, 0.36, 0.26) if amount < 0 else Color(0.6, 0.52, 0.42)
 		var tx: float = x0 + icon_px + (6.0 if compact else 9.0)
 		if compact:                                  # phone: the count over the token's name, so five fit in 358 px
 			_text(count, Vector2(tx, band.position.y + band.size.y * 0.5 - 1.0), 13, ink)

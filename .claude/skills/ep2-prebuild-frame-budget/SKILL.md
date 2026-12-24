@@ -47,3 +47,9 @@ player body/first person 265-353 ms, hall people 100-230 ms each) ran the moment
 Gate `tests/ep2_m4_remount_frames_test` (real frames; mutation without the hold fails). Board `docs/captures/fix-the-shit-7/m4/m4_board.jpg`.
 STILL OPEN: those heavy steps now run in the first seconds of the ride. Next: split `_build_wagon` (one GLB per step) and the hall's
 person slices, then hold-free.
+
+## A run resumed at the lake (2026-12-23)
+No trail is in the world, so riding out built the whole trail in one 2.9 s frame. `_on_prebuild_requested` now builds `lake_trail` there instead of
+the auction road (the trail asks for the road near the fork), and the lake's mouth waits on it (`_wants_handoff`, `world_routes.tick`). Gate
+`tests/ep2_lake_resume_trail_test`. `auction_ride_audio.tscn -- scale=1` run headless prints every frame over 60 ms on the ride. STILL OPEN: the
+auction road's own steps on the trail reach 100-250 ms, and the hand-over at the fork ~120 ms.
