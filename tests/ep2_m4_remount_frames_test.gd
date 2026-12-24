@@ -40,7 +40,7 @@ func _ready() -> void:
 		await get_tree().process_frame
 	# the line is over and he is already by his horse: [E] on the next frame, with the road's whole build still to run
 	lake._player_pos = lake._horse.position + Vector3(1.6, 0, 0)
-	var built_at_e: bool = s.is_prebuilt("auction_road")
+	var built_at_e: bool = s.is_prebuilt(str(s._pb_id))
 	lake.call("_mount")
 	var worst_mount: float = 0.0
 	var seated_at: int = -1
@@ -66,15 +66,15 @@ func _ready() -> void:
 	var long_frames: PackedStringArray = PackedStringArray()
 	for r in rows:
 		if float(r.split(" ")[1]) >= LIMIT_MS: long_frames.append(r)
-	print("M4 mount+1.4 s worst %.0f ms over %d frames; long: %s; road built %s" % [worst_mount, frames, str(long_frames), s.is_prebuilt("auction_road")])
+	print("M4 mount+1.4 s worst %.0f ms over %d frames; long: %s; next room built %s" % [worst_mount, frames, str(long_frames), s.is_prebuilt(str(s._pb_id))])
 	check("he gets on: whistle, heed, come, swing, seated", seated_at >= 0)
 	check("no frame >= %.0f ms from [E] to 1.4 s in the saddle (worst %.0f ms)" % [LIMIT_MS, worst_mount], worst_mount < LIMIT_MS)
 	check("the build was still to run when he pressed [E] (the founder's case, not a finished road)", not built_at_e)
 	var after: int = 0
-	while after < 8000 and not s.is_prebuilt("auction_road"):
+	while after < 8000 and not s.is_prebuilt(str(s._pb_id)):
 		await get_tree().process_frame
 		after += 1
-	check("the auction road is still built behind him (%d more frames)" % after, s.is_prebuilt("auction_road"))
+	check("the next room (the trail, in a run resumed at the lake) is still built behind him (%d more frames)" % after, s.is_prebuilt(str(s._pb_id)))
 	s.queue_free()
 	await get_tree().process_frame
 	print("EP2_M4_REMOUNT: %d checks, %d FAIL" % [checks, failed])

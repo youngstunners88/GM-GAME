@@ -1,0 +1,322 @@
+{
+ "goal": "Lil Blunt grips every weapon properly, in the hands and arms the founder locked",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "standard": "lil-blunt-hands",
+ "steps": [
+  {
+   "place": [
+    -2,
+    1372
+   ]
+  },
+  {
+   "face": "p+Vector3(0,3.5,-30)"
+  },
+  {
+   "log": "c.select_weapon('borchardt_c93')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "borchardt_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "borchardt_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "borchardt_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "borchardt_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('winchester_1886')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "winchester_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "winchester_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "winchester_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "winchester_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('remington_1875_gold')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "remington_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "remington_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "remington_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "remington_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('sharps_buffalo')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "sharps_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "sharps_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "sharps_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "sharps_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('coach_shotgun')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "shotgun_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "shotgun_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "shotgun_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "shotgun_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('bergmann_mp18')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "mp18_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "mp18_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "mp18_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "mp18_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  },
+  {
+   "log": "c.select_weapon('thompson_gold')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "thompson_1_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "thompson_2_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "click": true
+  },
+  {
+   "film": "thompson_3_fired",
+   "frames": 2,
+   "every": 4
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "key": "R"
+  },
+  {
+   "film": "thompson_4_reload",
+   "frames": 3,
+   "every": 12
+  },
+  {
+   "wait": 4
+  }
+ ]
+}

@@ -4,6 +4,8 @@ const PARK := Vector3(-25.5,0,1453.9)
 ## The last bends of every way in: west of the miners' lot (their heaps reach x -23.6, z 1423-1430), then up to the trough.
 const BACK_LOT_BENDS := [Vector2(-25,1417),Vector2(-27.5,1422),Vector2(-27.5,1433),Vector2(-26,1444)]
 const PHASES := ["inbound","waiting","collect","handover","deliver","inspect","return","complete","interrupted"]
+## In town he is one of PHASES. Once he has set out for the claim office checkpoint he is AWAY: that road room owns him and his cart.
+const AWAY := "auction"
 var cart: Ep2RoadCart
 var town: GoldTownChamber
 var phase: String="inbound"
@@ -18,7 +20,7 @@ var _crowd: Ep2TownPeople
 var _collision: Array=[]
 
 func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
-	if town==room and is_instance_valid(cart):return
+	if phase==AWAY or (town==room and is_instance_valid(cart)):return
 	town=room
 	_crowd=room.get_people()
 	if is_instance_valid(woods) and is_instance_valid(woods._cart):
@@ -26,9 +28,11 @@ func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 		woods._cart_external=true
 		cart.reparent(town._visuals,false)
 	else:
-		cart=Ep2RoadCart.new()
-		town._visuals.add_child(cart)
-		cart.build(WoodsQuadChamber.CART_MODEL,WoodsQuadChamber.CART_SCALE)
+		cart=town.take_entry_cart()
+		if cart==null:
+			cart=Ep2RoadCart.new()
+			town._visuals.add_child(cart)
+			cart.build(WoodsQuadChamber.CART_MODEL,WoodsQuadChamber.CART_SCALE)
 		var road: PackedVector3Array=Ep2LakeRoad.smooth(WoodsQuadChamber.RIDE_TRAIL,1.5)
 		var start: Array=_sample(road,_lengths(road),WoodsQuadChamber.CART_S0)
 		cart.position=start[0]+Vector3(-cos(start[1]),0,sin(start[1]))*WoodsQuadChamber.CART_LATERAL
@@ -48,6 +52,32 @@ func enter_town(room: GoldTownChamber,woods: Node,saved: Dictionary={}) -> void:
 		_collision.append([circle,float(z)])
 		town._town_col.props.append(circle)
 	_update_collision()
+
+## He leaves town for the claim office checkpoint. Returns his own cart, out of the tree, for the road room to stand there (null when the
+## town room does not exist); the town keeps no farmer, donkey or footprint, and his delivery is on the store counter.
+func leave_for_auction() -> Ep2RoadCart:
+	if phase==AWAY:return null
+	var leaving: Ep2RoadCart=cart if is_instance_valid(cart) else null
+	if leaving!=null and is_instance_valid(town):
+		if worker!=null and is_instance_valid(worker.folk) and not worker.folk.dead and phase in ["deliver","inspect","return"]:
+			worker.folk.place(Ep2GoldTown.shop_spots("Bldg_A").out)
+		if is_instance_valid(parcel) and not delivered and phase!="interrupted":
+			parcel.reparent(town._visuals,false)
+			_set_on_counter()
+			if worker!=null and is_instance_valid(worker.folk):worker.folk.drop_prop("FarmerDelivery")
+	if leaving!=null:
+		leaving.drink_at_trough=false
+		if leaving.get_parent()!=null:leaving.get_parent().remove_child(leaving)
+	var home: GoldTownChamber=town
+	clear()
+	town=home                                          # the root saves the crowd through this reference
+	phase=AWAY
+	return leaving
+
+func _set_on_counter() -> void:
+	parcel.scale=Vector3.ONE
+	parcel.rotation=Vector3.ZERO
+	parcel.position=Ep2GoldTown.local_to_world("Bldg_A",Ep2GoldTown.WALKIN_SHOPS.Bldg_A[1]+Vector3(0,1.10,-.05))
 
 func _make_path(woods: Node) -> void:
 	points=PackedVector3Array([cart.position])
@@ -321,6 +351,10 @@ func _restore(data: Dictionary) -> void:
 	if bool(w.get("carrying",false)) and not delivered:_carry()
 
 func clear() -> void:
+	phase="inbound"
+	timer=0
+	travelled=0
+	delivered=false
 	if worker!=null and _crowd!=null:_crowd.release_delivery(worker)
 	if is_instance_valid(town):
 		for row in _collision:town._town_col.props.erase(row[0])
@@ -329,3 +363,4 @@ func clear() -> void:
 	town=null
 	_crowd=null
 	_collision.clear()
+	parcel=null

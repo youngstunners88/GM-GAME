@@ -33,6 +33,20 @@ func walk(w: WoodsQuadChamber, dir: Vector3, s: float, run: bool = false) -> voi
 	w.set_move_input(Vector2.ZERO, false)
 
 
+var _far_step: float = 0.0
+
+
+## Note where a wolf is the frame it is first there, and the longest way any of them moved since the last frame.
+func _watch(pack: Ep2WolfPack, set_out: Dictionary, last: Dictionary) -> void:
+	_far_step = 0.0
+	for v: Ep2Wolf in pack.living():
+		if not set_out.has(v):
+			set_out[v] = [snappedf(v.position.distance_to(pack._player()), 0.1), pack.in_sight(v.position)]
+		elif last.has(v):
+			_far_step = maxf(_far_step, v.position.distance_to(last[v]))
+		last[v] = v.position
+
+
 func _ready() -> void:
 	var session := Ep2SessionRoot.new()
 	add_child(session)
@@ -117,7 +131,8 @@ func _ready() -> void:
 
 	# --- the wolves ---------------------------------------------------------------------------------------------------------------
 	var pack: Ep2WolfPack = w.wolves
-	check("the wolf model and every voice are in the streamed pack", Ep2Extras.has(Ep2Wolf.MODEL) and Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
+	check("all four wolf coats are in the streamed pack", Ep2Wolf.COATS.values().all(func(c: Dictionary) -> bool: return Ep2Extras.has(c["model"])))
+	check("every voice is in the streamed pack", Ep2WolfPack.SOUNDS.all(func(s: String) -> bool: return w._sound(s) != null))
 	put(w, Vector3(-30, 0, 60))
 	for i in 20:
 		w.step(DT)
@@ -131,17 +146,62 @@ func _ready() -> void:
 		await get_tree().process_frame
 		pack._load_model()
 	put(w, Vector3(-55, 0, 60))
-	for i in 90:
+	face(w, Vector3(-1, 0, 0))
+	var set_out: Dictionary = {}                             # wolf -> [metres off, in his sight] the moment it was first there
+	var jump := 0.0
+	var last: Dictionary = {}
+	for i in 200:
+		if set_out.size() == Ep2WolfPack.FIRST_PACK:
+			break
 		w.step(DT)
+		_watch(pack, set_out, last)
+		jump = maxf(jump, _far_step)
+	var hidden: bool = set_out.values().all(func(s: Array) -> bool: return not s[1] and float(s[0]) > 35.0)
+	check("each sets out from far off where he cannot see it %s" % [set_out.values()], set_out.size() == Ep2WolfPack.FIRST_PACK and hidden)
 	check("further: they bark and show themselves (%d)" % pack.living().size(), pack.stage == Ep2WolfPack.Stage.WARN and pack.living().size() == Ep2WolfPack.FIRST_PACK)
+	var coats: Array = pack.living().map(func(v: Ep2Wolf) -> String: return v.coat)
+	check("the first three are a gray, a white and a timber wolf (%s)" % ", ".join(coats), coats.has("gray") and coats.has("white") and coats.has("timber"))
+	var clips := ["idle", "alert", "walk", "trot", "gallop", "howl", "bark", "lunge", "hit", "death"]
+	for c: String in Ep2Wolf.COATS:
+		var v := Ep2Wolf.new()
+		add_child(v)
+		v.build(pack._scenes[c], 1.0, c)
+		check("%s: the same bones and clips, and its own body" % c, v._head >= 0 and v._neck >= 0 and v._eyes.size() == 2
+			and clips.all(func(k: String) -> bool: return v.anim.has_animation(k)) and v.find_child(c.capitalize() + "Wolf*", true, false) != null)
+		v.free()
 	var nearest := 1e9
 	for v: Ep2Wolf in pack.living():
 		nearest = minf(nearest, v.position.distance_to(w._player_pos))
 	check("a warning is not an attack (nearest %.0f m, %d hearts)" % [nearest, w.get_health()], nearest > 8.0 and w.get_health() == 3)
+	for i in 210:
+		w.step(DT)
+		_watch(pack, set_out, last)
+		jump = maxf(jump, _far_step)
+	var shown := 0
+	for v: Ep2Wolf in set_out:
+		if pack.in_sight(v.position):
+			shown += 1
+	check("and he can see them come (%d in plain view)" % shown, shown >= 1)
+	var came := 0
+	for v: Ep2Wolf in set_out:
+		if v.position.distance_to(w._player_pos) < float(set_out[v][0]) - 12.0:
+			came += 1
+	check("then they come in on their own feet (%d of %d, longest step %.2f m a frame)" % [came, set_out.size(), jump], came >= 2 and jump < Ep2Wolf.TOP_SPEED * DT * 1.25)
+	check("every coat gets its turn in the pack", Ep2Wolf.COATS.keys().all(func(c: String) -> bool: return Ep2WolfPack.POOL_COATS.any(func(who: Array) -> bool: return who[0] == c))
+		and Ep2WolfPack.POOL_COATS.size() == Ep2WolfPack.POOL)
+	var clear: float = w._env_node.environment.fog_density
+	check("the mist is up out here (%.4f)" % clear, w.wolf_wood.mist > 0.02 and clear > 0.0095)
+	var near_n: int = w._trees.filter(func(t: Array) -> bool: return absf(t[0].x) > 45.0 and absf(t[0].x) < 65.0 and t[0].y > 20.0 and t[0].y < 140.0).size()
+	var deep_n: int = w._trees.filter(func(t: Array) -> bool: return absf(t[0].x) > 105.0 and absf(t[0].x) < 125.0 and t[0].y > 20.0 and t[0].y < 140.0).size()
+	check("the wood closes in the deeper he goes (%d then %d trunks in the same ground)" % [near_n, deep_n], float(deep_n) > 1.25 * float(near_n))
+	w._invuln = 0.0
+	w._health = WoodsQuadChamber.HEALTH_MAX
+	pack._enter(Ep2WolfPack.Stage.WARN)
 	# he turns back at the warning
 	put(w, Vector3(-30, 0, 60))
 	for i in 400:
 		w.step(DT)
+	check("and the air is as clear as it was", w.wolf_wood.mist == 0.0 and absf(w._env_node.environment.fog_density - 0.0095) < 0.00001)
 	check("back near the trail they leave", pack.stage == Ep2WolfPack.Stage.CALM and pack.living().is_empty() and w.get_health() == 3)
 
 	# the attack: he stays and does nothing
@@ -175,9 +235,22 @@ func _ready() -> void:
 	# the attack: he shoots, and runs for the trail at once
 	for i in 3:
 		w.step(DT)
-	put(w, Vector3(-58, 0, 60))
-	for i in 110:
+	var open_at := Vector3(-58, 0, 60)                       # a spot with nothing standing between him and a wolf five metres away
+	var most_room := 0.0
+	for x in range(-66, -57, 2):
+		for z in range(34, 130, 3):
+			var room := 9.0
+			for tr in w._trees:
+				var line: Vector2 = Geometry2D.get_closest_point_to_segment(tr[0], Vector2(x - 15, z), Vector2(x, z))
+				room = minf(room, line.distance_to(tr[0]) - float(tr[1]))
+			if room > most_room:
+				most_room = room
+				open_at = Vector3(x, 0, z)
+	put(w, open_at)
+	for i in 400:
 		w.step(DT)
+		if pack.living().size() == Ep2WolfPack.FIRST_PACK:
+			break
 	pack._enter(Ep2WolfPack.Stage.ATTACK)
 	var target: Ep2Wolf = pack.living()[0]
 	var eye: Vector3 = w._player_pos + Vector3(0, 1.6, 0)

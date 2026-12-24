@@ -16,4 +16,6 @@ Rules: one brief, one thing. A big request becomes several briefs, each reviewed
 python3 scripts/ship.py job "Task: replace the saloon bar counter model in gold_town.gd. Context: new model is in extras, old one still placed; hands already fixed. Constraints: keep the drink trigger and the bartender's spot. Done: ep2_gold_town_test passes and one picture from the player's camera."
 ```
 
+A fault from a playtest: `python3 scripts/live-playtest.py brief <plan>` writes the five parts for you.
+
 Update it when the plan changes or usage passes 85 percent: say what is finished and what is left.

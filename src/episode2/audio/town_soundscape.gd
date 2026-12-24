@@ -69,6 +69,11 @@ func _spatial(id: String, db: float, distance: float, loop: bool = false) -> Aud
 	add_child(p)
 	return p
 
+## The loops that begin when he enters.
+func opening_loops() -> Array:
+	return [_wind.stream, _saloon.stream, _people_bed.stream].filter(func(s: AudioStream) -> bool: return s != null)
+
+
 func start() -> void:
 	if active: return
 	active = true

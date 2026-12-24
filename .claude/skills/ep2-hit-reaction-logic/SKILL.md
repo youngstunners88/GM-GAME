@@ -21,6 +21,7 @@ This is the hit-specific part of `ep2-world-common-sense`: a strike never passes
 | Forest floor / trail (dirt) | scar + dirt puff, unless a trunk stops the round first | gouge | `WoodsQuadChamber._mark_floor`, `Ep2Interlude._impact_ground` |
 | Gatling yard ground | puff + lasting scar per round | - | `Ep2GatlingPost._shoot_one` |
 | Gatling plates / billboard | ring and swing / holes then shredding | - | `Ep2GatlingPost._hit_target` |
+| A man of the Stockpile (`crew_man.gd`) | wounded; the head or a second hit kills; the arrest either way | the same | `Ep2TownLaw._hit_hand` -> `yard_loss.gd` |
 | Person, horse, donkey, corpse (town) | the law's own consequences (kill, wound, startle, blood) | the same, through the same resolver | `Ep2TownLaw._resolve_hit` |
 | Bear (woods) | wound, blood, tally, brain reaction | four landed swings for a bear | `woods_quad._on_pickaxe_hit` |
 | Bandit (trail) | down | two swings for a man | `lake_trail._hit_along` |
@@ -38,6 +39,7 @@ Effects live in `src/episode2/fx/ep2_impacts.gd`. It has no `class_name` (no cla
 
 ## Open items (not built yet)
 
+- The back-lot miners (`ep2_back_lot_miners.gd`) are not in `Ep2TownLaw.trace`: they stop and look at a shot, but a round passes through.
 - Interior props (saloon bottles, lamps, chairs, crates) have no hit volume in `Ep2TownLaw.trace`, so neither a round nor a swing
   breaks them. Add them as trace kinds with a break response before saying "everything it strikes" is done.
 - River cover and Logan's Lake do not mark their terrain yet (ridge and shore heights vary: use the room's own height query).

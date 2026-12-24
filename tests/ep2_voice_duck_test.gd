@@ -41,5 +41,21 @@ func _ready() -> void:
 	_check("after the LAST line (+grace) the music is restored to full (%.1f dB)" % mp.volume_db, mp.volume_db > -3.0)
 	_check("the duck flag is cleared", not am._voice_ducking)
 	am.fade_out_music(0.01)
+	var loud: Array = _speakers_without_a_duck("res://src/episode2")
+	_check("every script that plays a recorded town voice lowers the music under it", loud.is_empty(), str(loud))
 	print("EP2_VOICE_DUCK: %s" % ("ALL PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	get_tree().quit(_fail)
+
+
+## Episode 2 scripts that take a stream from the voice bank and never call anything that ducks the music.
+func _speakers_without_a_duck(dir: String) -> Array:
+	var out: Array = []
+	for sub in DirAccess.get_directories_at(dir):
+		out.append_array(_speakers_without_a_duck(dir.path_join(sub)))
+	for file in DirAccess.get_files_at(dir):
+		if not file.ends_with(".gd"):
+			continue
+		var code: String = FileAccess.get_file_as_string(dir.path_join(file))
+		if "Ep2TownVoiceBank.stream(" in code and not ("Ep2Speech.play_3d(" in code or "play_voice(" in code or "duck_for_speech(" in code):
+			out.append(file)
+	return out

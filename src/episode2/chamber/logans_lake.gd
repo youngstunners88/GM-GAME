@@ -1173,8 +1173,9 @@ func get_handoff() -> Dictionary:
 	result["road_mounted"] = _riding
 	return result
 
-## At the top of the shore path with the ridge not yet built: the root spends more of each frame on it (never seen when built early).
-func _wants_handoff() -> bool: return _beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.river_gear and armory.day88_outflow_started and armory.sniper_owned   # (C7: no hand-over to the road at the lake)
+## At the top of the shore path with the ridge not yet built, or at the trail mouth of a resumed lake with the trail not yet built: the root
+## spends more of each frame on it (never seen when built early).
+func _wants_handoff() -> bool: return (_beat == Beat.ROAD and _player_pos.z < SPAWN.z - 0.7) or _beat == Beat.OVERLOOK and _staged and _player_pos.z > 59 and armory.river_gear and armory.day88_outflow_started and armory.sniper_owned   # (C7: no hand-over to the road at the lake)
 
 func staging_complete() -> bool: return _staged
 func staging_count() -> int: return _stage_calls

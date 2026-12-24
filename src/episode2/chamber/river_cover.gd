@@ -55,11 +55,11 @@ const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
 const HAMMER_LOOKS: Array = [
 	{"body": "rifle", "height": 1.86, "build": 1.00, "tint": Color(1.0, 1.0, 1.0)},
-	{"body": "pistol", "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
+	{"body": "pistol", "coat": 0, "height": 1.78, "build": 1.10, "tint": Color(0.80, 0.84, 0.92)},
 	{"body": "rifle", "height": 1.79, "build": 1.12, "tint": Color(0.86, 0.80, 0.70)},
-	{"body": "pistol", "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
+	{"body": "pistol", "coat": 1, "height": 1.88, "build": 0.93, "tint": Color(1.0, 0.90, 0.78)},
 	{"body": "rifle", "height": 1.92, "build": 0.95, "tint": Color(0.74, 0.80, 0.76)},
-	{"body": "pistol", "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
+	{"body": "pistol", "coat": 2, "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
 	{"body": "rifle", "height": 1.83, "build": 1.06, "tint": Color(0.95, 0.86, 0.80)},
 	{"body": "rifle", "height": 1.76, "build": 1.16, "tint": Color(0.80, 0.76, 0.72)},
 ]
@@ -1391,7 +1391,7 @@ func _gun_light() -> void:
 ## The climb's objective, the same words on both sides of the lake -> ridge swap (it changed ON the swap frame: one more tell of the seam).
 const CLIMB_OBJECTIVE := "Climb to the ridge: follow the river to the DAY-88 marker."
 
-func adopt_lake(lake: LogansLakeChamber) -> void:
+func adopt_lake(lake: Ep2Interlude) -> void:
 	var visuals: Node3D = lake.get("_visuals")
 	if visuals == null or _lake_root != null:
 		return
@@ -1781,7 +1781,7 @@ func _tick_run(delta: float) -> void:
 	# the dock beat begins when it is at the dock with the last gate's wave down (Utah does not come out for the crane under fire).
 	if _gate < 2 and _crate_s >= _gate_start_s(_gate + 1) - 0.05:
 		_begin_gate(_gate + 1)
-	elif _gate == 2 and cleared and _crate_s >= river_s_of(DOCK_POINT) - 0.05:
+	elif _gate == 2 and cleared and not crate_ashore() and _crate_s >= river_s_of(DOCK_POINT) - 0.05:
 		_advance_to(Beat.DOCK)
 		_dock_t = 0.0
 		_utah_arrives()
@@ -1926,6 +1926,8 @@ func _prepare_raft_crew() -> void:
 		add_child(probe)
 		if probe.setup(RAFT_GUNMAN, 1.8):
 			GUNMAN.install(probe, true)                    # solves the crew's clips once, here
+			for c in Ep2HammerLoadout.OUTLAW_COATS.size():
+				Ep2HammerLoadout.wear_coat(probe, c)
 		probe.free()
 	_borchardt().free()
 
@@ -2010,7 +2012,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		_raiders.append(man)
 	_rafts.append(raft)
 
-const RAFT_GUNMAN := "res://src/episode2/extras/people/townsman_rancher.glb"
+const RAFT_GUNMAN := Ep2HammerLoadout.OUTLAW_MODEL
 const PISTOL_MUZZLE_Z := 0.23
 
 ## A Borchardt C93, its muzzle along +z and its grip at the origin.
@@ -2352,6 +2354,8 @@ func _dress_hammer_man(folk: Ep2TownFolk, look: Dictionary) -> void:
 		return
 	var b: float = float(look["build"])
 	folk.model.scale = Vector3(folk.model.scale.x * b, folk.model.scale.y, folk.model.scale.z * b)
+	if Ep2HammerLoadout.wear_coat(folk, int(look.get("coat", 0))):
+		return
 	var tint: Color = look["tint"]
 	for mi in folk.model.find_children("*", "MeshInstance3D", true, false):
 		var mesh: Mesh = (mi as MeshInstance3D).mesh
@@ -2421,7 +2425,7 @@ func _is_calm() -> bool:
 func live_threats() -> int:
 	var n: int = 0
 	for b in _bears:
-		if str(b["state"]) != "dead" and is_instance_valid(b["actor"]):
+		if not str(b["state"]) in ["dead", "leave"] and is_instance_valid(b["actor"]):
 			n += 1
 	n += _raiders_alive()
 	for w in _watchers:
@@ -2973,8 +2977,10 @@ func _step_bears(delta: float) -> void:
 			continue
 		if not b.has("go"):
 			b["go"] = {"bank": "charge", "archer": "stand", "ridge": "hold"}.get(str(b["state"]), "")
+		if _beat in [Beat.DOCK, Beat.DONE]:
+			_give_up(b, a)
 		a.bodies.clear()
-		if str(b["state"]) in ["bank", "archer", "swim"]:
+		if str(b["state"]) in ["bank", "archer", "swim", "leave"]:
 			for o in _bears:
 				if o != b and str(o["state"]) != "dead" and is_instance_valid(o["actor"]) and _flat((o["actor"] as Node3D).position).distance_to(_flat(a.position)) < 5.0:
 					a.bodies.append([_flat((o["actor"] as Node3D).position), (o["actor"] as Ep2Actor).body_radius])
@@ -2996,6 +3002,8 @@ func _step_bears(delta: float) -> void:
 				_step_swim(b, a, delta)
 			"board":
 				_step_board(b, a, delta)
+			"leave":
+				_step_leave(b, a, delta)
 			"ridge":
 				_step_ridge_bear(b, a, delta)
 			"dead":
@@ -3014,6 +3022,10 @@ func _step_bears(delta: float) -> void:
 					a.position += river_dir(float(b["s"])) * 0.7 * delta
 					if float(b["dead_t"]) > 4.0:
 						a.visible = false
+	for i in range(_bears.size() - 1, -1, -1):
+		if str(_bears[i]["state"]) == "gone":
+			(_bears[i]["actor"] as Node).queue_free()
+			_bears.remove_at(i)
 
 ## Where a bear's feet are at `p`: on the river bed in midstream, on the grass past the bank.
 func _bear_ground(p: Vector3) -> float:
@@ -3242,6 +3254,60 @@ func _step_board(b: Dictionary, a: Ep2Actor, delta: float) -> void:
 	Ep2BearKit.pose(a, "walk" if dry else "haul")
 	if dry and _wood != null:
 		_wood.stir(a.get_instance_id(), a.position, 0.8)
+
+## The Shipment is at Rich and Utah's dock: a river bear lets go of it and makes for the wood. One in the air comes down first.
+func _give_up(b: Dictionary, a: Ep2Actor) -> void:
+	if not str(b["state"]) in ["bank", "archer", "swim", "board"] or b.has("leap_t") and str(b["state"]) == "bank":
+		return
+	if str(b["state"]) in ["bank", "archer"]:
+		b["dry"] = true
+	b["bow"] = str(b["state"]) == "archer"
+	b["state"] = "leave"
+	b["go"] = ""
+	b["draw"] = -1.0
+	for k in ["hold", "goal", "after"]:
+		b.erase(k)
+	a.stop()
+
+## Out of the river and off the bank into the trees. He is gone from the world only once they stand between him and every eye.
+func _step_leave(b: Dictionary, a: Ep2Actor, delta: float) -> void:
+	var dry: bool = _wade(b, a)
+	a.position.y = move_toward(a.position.y, _bank_y(a.position) if dry else SWIM_Y - 0.45 * float(b["dip"]), delta * 2.4)
+	b["s"] = river_s_of(_flat(a.position))
+	if dry:
+		_wood.stir(a.get_instance_id(), a.position, 0.9)
+	if not b.has("away"):
+		_pick_way_out(b, a, dry)
+	if not _go(b, a, b["away"], CHARGE_SPEED if dry else SWIM_SPEED):
+		Ep2BearKit.pose(a, "run" if dry else "swim")
+	elif _flat(a.position).distance_to(_flat(b["away"])) > 1.5:
+		b.erase("away")                                      # something stood in his way: another way in
+	else:
+		Ep2BearKit.pose(a, "idle")
+		if _out_of_sight(a.position):
+			b["state"] = "gone"
+
+## Where he goes: the wood behind him if he is still on the ridge's bank and it hides him, else the far wood.
+func _pick_way_out(b: Dictionary, a: Ep2Actor, dry: bool) -> void:
+	var tries: int = int(b.get("tries", 0))
+	b["tries"] = tries + 1
+	var s: float = clampf(float(b["s"]) - 6.0 * float(tries % 5), 8.0, _river_total - 12.0)
+	var eye: Vector3 = _player_pos + Vector3(0, eye_height, 0)
+	var side: float = -1.0
+	if dry and (a.position - river_point(float(b["s"]))).dot(river_right(float(b["s"]))) > 0.0 and _wood.can_hide(1.0, s) \
+			and _wood.cover_at(eye, _wood.hide_spot(s, 1.0, eye)) >= 1:
+		side = 1.0
+	b["away"] = _wood.hide_spot(s, side, eye)
+	a.obstacles = _wood.trunks_near(b["away"], 24.0)
+	for r in _river_rocks:
+		if (r[0] as Vector2).distance_to(_flat(b["away"])) < 34.0:
+			a.obstacles.append(r)
+
+func _out_of_sight(p: Vector3) -> bool:
+	if _wood.cover_at(_player_pos + Vector3(0, eye_height, 0), p) < 1:
+		return false
+	var cam: Camera3D = get_camera()
+	return cam == null or not cam.is_inside_tree() or _wood.cover_at(_visuals.to_local(cam.global_position), p) >= 1
 
 ## The ledge bear: up the back slope onto the path, stamping across his way down, then at him.
 func _step_ridge_bear(b: Dictionary, a: Ep2Actor, delta: float) -> void:
@@ -3725,7 +3791,7 @@ func _on_player_shot() -> void:
 		_spook_archers(eye, dir)
 		return
 	var was_alive: bool = str(hit["state"]) != "dead"
-	var bear_kind: String = "archer" if str(hit["state"]) == "archer" else ("ridge" if bool(hit["ridge"]) else "river")
+	var bear_kind: String = "archer" if str(hit["state"]) == "archer" or bool(hit.get("bow", false)) else ("ridge" if bool(hit["ridge"]) else "river")
 	var killed: bool = damage_bear(hit, dmg)
 	if was_alive:
 		_bear_hit_tally(killed)
@@ -3739,7 +3805,7 @@ func _on_player_shot() -> void:
 func damage_bear(b: Dictionary, dmg: int) -> bool:
 	if str(b["state"]) == "dead":
 		return false
-	var wet: bool = (str(b["state"]) in ["swim", "board"] and not bool(b.get("dry", false))) or str(b.get("go", "")) == "leap"
+	var wet: bool = (str(b["state"]) in ["swim", "board", "leave"] and not bool(b.get("dry", false))) or str(b.get("go", "")) == "leap"
 	b["hp"] = int(b["hp"]) - dmg
 	if int(b["hp"]) > 0:
 		var wa: Ep2Actor = b["actor"]
@@ -4108,6 +4174,8 @@ func _utah_arrives() -> void:
 
 func _tick_dock(delta: float) -> void:
 	_tick_utah(delta)
+	if _hoist == "":
+		_tick_haul(delta, 0.0)                         # nobody has hold of it now: the current brings it back under the boom
 	# the crate rides the last stretch to the crane, under the boom's end, and waits there for the hook
 	var dock_s: float = river_s_of(DOCK_POINT)
 	if _crate_s < dock_s:
@@ -4116,7 +4184,7 @@ func _tick_dock(delta: float) -> void:
 		return
 	if _dock_t < 0.0:
 		_dock_t = 0.0
-	if _crate != null and _hoist == "" and (_utah == null or _utah_state == "crane"):
+	if _crate != null and _hoist == "" and _crate_board <= 0.0 and (_utah == null or _utah_state == "crane"):
 		_begin_hoist()
 	_dock_t += delta
 	_tick_hoist(delta)
@@ -4167,6 +4235,7 @@ func _fit_crate() -> void:
 # --- the crane: the hook takes hold before anything moves ------------------------------------------------------------------------
 
 func _begin_hoist() -> void:
+	_rope_done("")
 	_place_crate(0.0)                                  # where the river has it now (under the boom), before the crane owns it
 	_crate.rotation = Vector3(0.0, _crate.rotation.y, 0.0)
 	_carry_c = DOCK_DECK + HOOK_PAD

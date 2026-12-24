@@ -20,8 +20,6 @@ const outFor = (speaker, id) => lineOut[id] || config.voices[speaker]?.out_dir |
 // A line may carry its own `encode` ({rate, q}): the Grand Hotel's 24 lines (2026-12-15) are 16 kHz / q1 speech so they fit the main
 // pack's margin. Lines without it keep the house encoding below (24 kHz / q2 voices, 44.1 kHz / q3 effects).
 const lineEnc = Object.fromEntries([...config.lines, ...(config.lines_pending_rerecord || [])].filter(r => r.encode).map(r => [r.id, r.encode]));
-// A line may carry its own `master` ({lufs, tp, limit}) to sit level with louder speech around it. Lines without it keep the house level.
-const lineMaster = Object.fromEntries([...config.lines, ...(config.lines_pending_rerecord || [])].filter(r => r.master).map(r => [r.id, r.master]));
 await mkdir(work, { recursive: true });
 // Raw production takes stay local and must never enter the playable pack.
 await writeFile('work/town-voices/.gdignore', '');
@@ -44,12 +42,14 @@ async function save(id, audio, source, effect = false) {
   const raw = `${work}/${id}.mp3`;
   if (audio) await writeFile(raw, Buffer.from(await new Response(audio).arrayBuffer()));
   await writeFile(`${raw}.source.json`, JSON.stringify(source));
-  const m = lineMaster[id] || {};
+  const enc = lineEnc[id] || {};
+  // `encode.lufs` masters a line louder than the house -20 LUFS (a speaker who must carry across a room).
   // Keep the complete ambience loop. Normalize quiet foley before any onset trim.
   const filters = effect
     ? (source.loop ? 'highpass=f=70,loudnorm=I=-19:TP=-4:LRA=9,alimiter=limit=0.65:level=false:latency=true' : 'highpass=f=70,loudnorm=I=-19:TP=-4:LRA=9,silenceremove=start_periods=1:start_duration=0.001:start_threshold=-35dB,alimiter=limit=0.65:level=false:latency=true')
-    : `silenceremove=start_periods=1:start_duration=0.015:start_threshold=-45dB,loudnorm=I=${m.lufs ?? -20}:TP=${m.tp ?? -4}:LRA=9,alimiter=limit=${m.limit ?? 0.65}:level=false:latency=true`;
-  const enc = lineEnc[id] || {};
+    : enc.lufs
+      ? `silenceremove=start_periods=1:start_duration=0.015:start_threshold=-45dB,acompressor=threshold=-24dB:ratio=3:attack=5:release=120,loudnorm=I=${Number(enc.lufs)}:TP=-3.5:LRA=5,alimiter=limit=0.66:level=false:latency=true`
+      : 'silenceremove=start_periods=1:start_duration=0.015:start_threshold=-45dB,loudnorm=I=-20:TP=-4:LRA=9,alimiter=limit=0.65:level=false:latency=true';
   run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', filters, '-ac', '1', '-ar', String(enc.rate || (effect ? 44100 : 24000)), '-c:a', 'libvorbis', '-q:a', String(enc.q ?? (effect ? 3 : 2)), `${dir}/${id}.ogg`]);
   const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', `${dir}/${id}.ogg`]).trim());
   const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=start_time', '-of', 'json', `${dir}/${id}.ogg`]));

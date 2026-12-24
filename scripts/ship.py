@@ -8,9 +8,12 @@
   watch       shipper: do the shipping (run in the background)
   pass        shipper: stop; the other account or GitHub carries on
   list        the train, the queue and what is held
+  queue       which waiting branches will clash with each other, before the train finds out
   job "..."   builder: what this branch is building, so the other account could finish it (do this first)
   claim       take over a build that a usage limit paused
   jobs        each account's limit and every open build
+  shift PCT   before the limit: record usage and list what is not safe to hand over yet (skill account-shift)
+  handover    give this branch to another account now: ship.py handover "BRIEF"
   usage PCT   record this account's usage, --resets TIME
   setup       let this account be woken when the other one runs out
   tell "..."  leave a message for the other sessions
@@ -28,9 +31,9 @@ _spec = importlib.util.spec_from_file_location("ship_baton", os.path.join(HERE, 
 baton = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(baton)
 
-TRAIN = ("ready", "hold", "list", "watch")
+TRAIN = ("ready", "hold", "list", "queue", "watch")
 BATON = ("pass", "tell", "log")
-RELAY = ("job", "claim", "jobs", "usage", "setup", "done")
+RELAY = ("job", "claim", "jobs", "usage", "shift", "handover", "setup", "done")
 
 
 def call(script, *args):
@@ -140,6 +143,8 @@ def main():
         code = call("ship-train.py", cmd, *rest)
         if cmd == "ready" and code == 0:
             call("ship-relay.py", "done")
+            if os.path.exists(os.path.join(HERE, "founder_eye.py")):
+                call("founder_eye.py", "touched")
         return code
     if cmd in RELAY:
         return call("ship-relay.py", cmd, *rest)
