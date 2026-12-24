@@ -21,26 +21,13 @@
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51532645659"
       }
     },
-    "suspects": [
-      "claude/fix-lake-push-gloves-47a0"
-    ],
-    "train": {
-      "branch": "claude/train-20261224-1245-75b1a705",
-      "sha": "04e0b8097f6f9d0d5e217c3340d4383e016466ab",
-      "aboard": [
-        [
-          "claude/fix-lake-push-gloves-47a0",
-          "a3bb5776449f7310214cd50e895b4e2a03ddc4dc"
-        ]
-      ],
-      "retried": false
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
+      "sha": "04e0b8097f6f9d0d5e217c3340d4383e016466ab",
       "branches": [
-        "claude/fix-hideout-clean-screen-47a0"
-      ],
-      "live": true
+        "claude/fix-lake-push-gloves-47a0"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
