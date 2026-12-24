@@ -736,15 +736,6 @@
       "at": 1798125894.860767,
       "resets": 1798128000.0,
       "saved": "claude/relay-save-claude-fix-stockpile-reaction-f553-12241525"
-    },
-    "claude/fix-lake-gun-gloves-0533": {
-      "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: Light the held gun evenly so its gloves stay olive outdoors",
-      "holder": "acct-9e9d83",
-      "session": "59822168-1d3e-549d-8fa0-dc250c340a0a",
-      "state": "working",
-      "at": 1798150951.706651,
-      "resets": 1798336800.0,
-      "saved": "claude/relay-save-claude-fix-lake-gun-gloves-0533-12242219"
     }
   },
   "playtest": {
