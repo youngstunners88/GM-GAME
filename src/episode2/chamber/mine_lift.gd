@@ -29,7 +29,13 @@ const CAVE_Z0 := -14.0             # the cavern's back wall (the hideout tunnel 
 const CAGE_TOP := 3.75             # the cage roof (its gears stand ~1.8 m above it)
 const RISE_SECONDS := 22.0
 const START_POS := Vector3(0.0, 0.0, -11.0)
-const CAGE_STAND_BULL := Vector3(-0.50, 0.0, 0.72)
+## Inferno's place for the whole ride: the gate-side corner by the lever, his back to the bars, so he is never between Lil Blunt and the lever.
+const CAGE_STAND_BULL := Vector3(-0.79, 0.0, 0.93)
+const CORNER_STEP := Vector3(-0.42, 0.0, 0.1)    # from here he walks into his corner, never runs: a running boot swings through the bars
+const BULL_ROOM := 1.52              # m kept between his place and Lil Blunt, centre to centre
+const BULL_LANE := 0.9               # m kept between Lil Blunt and the line he is walking through the cage
+const MAKE_ROOM_MPS := 1.6           # how fast Lil Blunt steps aside for him
+const CAGE_EYE_HALF := CAGE_HALF - 0.45    # Lil Blunt's reach in the closed cage: the eye stays off the panels and bars
 const CAGE_DOOR_HALF := 1.05        # the doorways' half width (cut out of the Tripo cage by tools/ep2_blender/cage_open_doorways.py)
 const BODY_R := 0.3                  # Lil Blunt's body radius against the cage bars
 const EXIT_Z := 8.0
@@ -834,14 +840,15 @@ func _on_beat_entered(b: int) -> void:
 			if _on_cage and not _arrive_hurried:
 				_arrive_hurried = true
 				if _bull != null:
-					_bull.walk_to(CAGE_STAND_BULL, 4.2)
+					_bull.walk_to(CORNER_STEP, 4.2)
 			# he walks in through the DOORWAY (centre of the walkway-side opening), never through the bars, and waits by the lever
 			_start_show([
 				# after the hideout's "made it", which he may still be saying as they come through the door
 				{"do": "call", "fn": func() -> void: _begin_carry_line_after(float(handoff.get("voice_left", 0.0)), "vo_bull_lift1")},
 				{"do": "walk", "to": Vector3(0.0, 0.0, -3.4), "speed": 3.0},
 				{"do": "walk", "to": Vector3(0.0, 0.0, -1.0), "speed": 2.4},
-				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 2.0},
+				{"do": "walk", "to": CORNER_STEP, "speed": 2.0},
+				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 1.8},
 				# the turn back toward the walkway is for a Lil Blunt who is still coming; one already aboard is not kept waiting for it
 				{"do": "face", "at": Vector3(0.0, 0.0, -4.0), "skip_if": func() -> bool: return _on_cage}])
 		Beat.LEVER:
@@ -852,8 +859,8 @@ func _on_beat_entered(b: int) -> void:
 			_sfx("ep2_lift_start")
 			_start_show([
 				{"do": "call", "fn": func() -> void: look_toward(get_lever_position() + Vector3(0.0, 0.1, 0.0), 2.6)},
-				{"do": "walk", "to": LEVER_REACH_SPOT, "speed": 1.6},
-				{"do": "face", "at": Vector3(LEVER_POS.x, 0.0, LEVER_REACH_SPOT.z)},
+				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 1.6},
+				{"do": "face", "at": Vector3(0.0, 0.0, -4.0)},
 				{"do": "reach", "side": "Left", "at": _lever_wrist_target(), "ramp": 0.35, "hold": 0.15, "lean": 0.25},
 				{"do": "call", "fn": _pull_lever},
 				{"do": "until", "pred": func() -> bool: return _lever_t >= 1.0, "timeout": 2.5},    # his hand stays on it to the end of the arc
@@ -887,6 +894,10 @@ func _on_beat_entered(b: int) -> void:
 			camera_max = Vector3(4.1, 40.0, 16.0)
 			_bull_on_cage = false
 			_start_show([
+				# out of his corner once the gate has slid clear of him, and square through it, clear of its post
+				{"do": "until", "pred": func() -> bool: return _gate_open >= 0.75, "timeout": 2.0},
+				{"do": "walk", "to": GATE_LINE[0], "speed": 2.8},
+				{"do": "walk", "to": GATE_LINE[1], "speed": 2.8},
 				# he leads out right of the middle, clear of the view - but inside the woods bridge's rails (x +-1.12, narrower than this
 				# walkway's): at x 0.75 his shoulder was in the woods' right rail the moment the cut handed him over
 				{"do": "walk", "to": Vector3(0.4, TOP_Y, 12.8), "speed": 2.8},
@@ -913,7 +924,7 @@ func lever_grip_position() -> Vector3:
 	return g.global_position if g != null and g.is_inside_tree() else LEVER_POS + Vector3(0.0, 0.25, 0.0)
 
 
-const LEVER_REACH_SPOT := Vector3(-0.58, 0.0, 0.35)   # his boots sweep 1.2 m from his hips as he turns (measured skin): 1.2 m off the wall
+const GATE_LINE: Array[Vector3] = [Vector3(-0.45, TOP_Y, 1.3), Vector3(-0.3, TOP_Y, 2.6)]    # his way from the corner through the surface gate
 
 
 ## Where his LEFT wrist goes for his fist (the painted fist round the rifle sits a hand's length past the wrist, Ep2BullHero.LEFT_PALM_M) to
@@ -1003,6 +1014,7 @@ func _tick(delta: float) -> void:
 	if _gate_in:
 		_gate_in.position.y = 3.3 * _gate_in_k
 	_on_cage = _player_on_cage()
+	_make_room(delta)
 	match _beat:
 		Beat.ARRIVE:
 			_bull_keeps_up()
@@ -1046,10 +1058,82 @@ func _tick(delta: float) -> void:
 ## Lil Blunt got to the cage first, or is past him on the walkway: Inferno runs the rest of the way to his corner (re-applied every
 ## tick, because each walk step of the arrival show sets its own strolling speed).
 func _bull_keeps_up() -> void:
-	if _bull == null or not _show_active or not _bull.is_walking():
+	if _bull == null or not _show_active or not _bull.is_walking() or _bull.next_point().is_equal_approx(CAGE_STAND_BULL):
 		return
 	if _on_cage or _player_pos.z > _bull.position.z + 0.5:
 		_bull.hurry(BULL_HUSTLE)
+
+
+## The line Inferno still has to walk through the cage (x, z); empty when he stands in his place or is not near the cage.
+func _bull_lane() -> PackedVector2Array:
+	var me := Vector2(_bull.position.x, _bull.position.z)
+	var lane := PackedVector2Array()
+	if not _bull.is_walking():
+		return lane
+	if _beat <= Beat.LEVER and me.y > -4.5:
+		lane.append(me)
+		if me.y < -1.0:
+			lane.append(Vector2(0.0, -1.0))
+		lane.append(Vector2(CAGE_STAND_BULL.x, CAGE_STAND_BULL.z))
+	elif _beat == Beat.SURFACE and me.y < GATE_LINE[1].z:
+		lane.append(me)
+		if me.y < GATE_LINE[0].z:
+			lane.append(Vector2(GATE_LINE[0].x, GATE_LINE[0].z))
+		lane.append(Vector2(GATE_LINE[1].x, GATE_LINE[1].z))
+	return lane
+
+
+## Inferno is in his corner or on his way to it, so the corner is taken.
+func _corner_taken() -> bool:
+	return _bull != null and is_instance_valid(_bull) and not _world_revisit and _beat < Beat.SURFACE and _bull.position.z > -4.5
+
+
+func _leaves_room(p: Vector2, lane: PackedVector2Array) -> bool:
+	if _corner_taken() and p.distance_to(Vector2(CAGE_STAND_BULL.x, CAGE_STAND_BULL.z)) < BULL_ROOM:
+		return false
+	for i in range(1, lane.size()):
+		if Geometry2D.get_closest_point_to_segment(p, lane[i - 1], lane[i]).distance_to(p) < BULL_LANE:
+			return false
+	return true
+
+
+## Lil Blunt standing in Inferno's way or in his corner steps aside to the nearest free place in the cage, at a walk.
+func _make_room(delta: float) -> void:
+	if not _on_cage or _bull == null or not is_instance_valid(_bull) or not _bull.visible or not has_player_control():
+		return
+	var me := Vector2(_player_pos.x, _player_pos.z)
+	var lane: PackedVector2Array = _bull_lane()
+	if _leaves_room(me, lane):
+		return
+	var best := Vector2.INF
+	for ix in 16:
+		for iz in 16:
+			var c := Vector2(ix, iz) / 15.0 * CAGE_EYE_HALF * 2.0 - Vector2.ONE * CAGE_EYE_HALF
+			if c.distance_squared_to(me) < best.distance_squared_to(me) and _leaves_room(c, lane):
+				best = c
+	if not best.is_finite():
+		return
+	var to: Vector2 = me.move_toward(best, MAKE_ROOM_MPS * delta)
+	_player_pos.x = to.x
+	_player_pos.z = to.y
+
+
+## His own steps never take Lil Blunt nearer to Inferno's corner than BULL_ROOM: they carry him round it instead.
+func _keep_off_corner(q: Vector3) -> Vector3:
+	if not _on_cage or not _corner_taken():
+		return q
+	var c := Vector2(CAGE_STAND_BULL.x, CAGE_STAND_BULL.z)
+	var me := Vector2(_player_pos.x, _player_pos.z)
+	var least: float = minf(BULL_ROOM, me.distance_to(c))
+	if Vector2(q.x, q.z).distance_to(c) >= least or me.distance_squared_to(c) < 1e-6:
+		return q
+	var stride: Vector2 = Vector2(q.x, q.z) - me
+	var round_him: Vector2 = (me - c).normalized().orthogonal()
+	var along: float = stride.dot(round_him)
+	if absf(along) < stride.length() * 0.1:          # walking straight at him: he stops
+		return Vector3(me.x, q.y, me.y)
+	var to: Vector2 = c + (me + round_him * signf(along) * stride.length() - c).normalized() * least
+	return Vector3(to.x, q.y, to.y)
 
 
 func _cage_bars(old: Vector3, new: Vector3) -> Vector3:
@@ -1100,10 +1184,12 @@ func _collide(p: Vector3) -> Vector3:
 		return _collide_revisit(q)
 	if _beat >= Beat.LEVER and _beat < Beat.SURFACE:
 		# on the rising cage: the railings (the surface side is the gate, shut until the top)
-		q.x = clampf(q.x, -(CAGE_HALF - 0.45), CAGE_HALF - 0.45)      # keep the eye off the cage's plank panels and bars
-		q.z = clampf(q.z, -(CAGE_HALF - 0.45), CAGE_HALF - 0.45)
+		q = _keep_off_corner(q)
+		q.x = clampf(q.x, -CAGE_EYE_HALF, CAGE_EYE_HALF)
+		q.z = clampf(q.z, -CAGE_EYE_HALF, CAGE_EYE_HALF)
 		return q
 	if _beat >= Beat.SURFACE:
+		q = _keep_off_bull(q)                  # he follows Inferno out, never through him
 		if q.z > CAGE_HALF:
 			q.x = clampf(q.x, -1.2, 1.2)       # along the walkway, between its rails, through the surface mouth
 		else:
@@ -1111,7 +1197,7 @@ func _collide(p: Vector3) -> Vector3:
 		q.z = clampf(q.z, -(CAGE_HALF - 0.3), 14.0)
 		return q
 	# ground floor: the tunnel then the shaft base
-	q = _keep_off_bull(q)
+	q = _keep_off_corner(_keep_off_bull(q))
 	if q.z < -SHAFT_HALF:
 		q.x = clampf(q.x, -1.2, 1.2)        # between the bridge rails (a 7 m drop beyond them)
 		q.z = maxf(q.z, MOUTH_MIN_Z if _mouth_open else CAVE_Z0 + 0.6)
