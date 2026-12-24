@@ -1,10 +1,14 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The dart has real feathers, and the glove is whole round his whiskey glass** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glove_before_after.jpg`.
+  - **Dart:** its flight is now shaped feathers, two barred natural and two blue, in his hand, in the air and in the board. It was a plain white card.
+  - **Glove:** leather now lines the inside of his fist up to the rim, so no gap shows beside the glass. The first finger, torn and burnt dark, is a whole leather finger, on the dart hand too.
+  - **No stutter:** both hands are made while the town loads, not at the first sip or throw.
+  - **Gates:** saloon darts (43 checks), bar drink (16), arms, certificate, Sharps, bow, town.
 - 2026-12-24 (newest): **The saloon darts cost a 28th of a Bitcoin, and the dart and whiskey hands have the muscled forearm** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glass_arms_before_after.jpg`.
   - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
   - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
   - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
-  - **Seen, not changed:** the dart's flight is a plain white square in his hand, and the glove is torn on the inside where it closes round the glass.
 - 2026-12-24 (newest): **The bow and the Shipment push have Lil Blunt's muscled forearms too** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/bow_push_arms_before_after.jpg`.
   - **Bow:** both arms are the ones from his pictures: narrow at the bracer, swelling into muscle, thick veins and a few leaves. The hold, the straight braced bow arm and the draw are the same.
   - **Shipment push:** the same arms, bent at the elbow, running back to his shoulders. Checked level and looking right down.

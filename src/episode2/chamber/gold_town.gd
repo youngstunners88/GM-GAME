@@ -525,6 +525,13 @@ func _step_town() -> void:
 	_darts = Ep2SaloonDarts.build(_visuals)
 	_darts.sfx = _town_sfx
 	_darts.landed.connect(_on_dart_landed)
+	if _camera != null and Ep2Extras.has(Ep2Extras.GUN_HAND):
+		# his bar hands are cut and grown while the town loads, so the first sip and the first throw do not stutter
+		_build_fp_glass()
+		_fp_glass.visible = false
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_darts.ready_hand(_camera)
+		if Ep2Slice.due(): await Ep2Slice.next()
 	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
 		_hotel.start_people()
@@ -2635,7 +2642,10 @@ func _build_fp_glass() -> void:
 			var glove: Node3D = Ep2LilBluntArms.glove(false)
 			glove.scale = Vector3.ONE * FP_GLOVE_SIZE
 			var wide: Vector3 = _aabb_of(tumbler).size
-			Ep2LilBluntArms.open_round(glove, false, (maxf(wide.x, wide.z) * 0.5 + 0.001) / FP_GLOVE_SIZE)
+			var round_glass: float = (maxf(wide.x, wide.z) * 0.5 + 0.001) / FP_GLOVE_SIZE
+			Ep2LilBluntArms.mend_finger(glove, false)
+			Ep2LilBluntArms.open_round(glove, false, round_glass)
+			Ep2LilBluntArms.line_fist(glove, false, round_glass)
 			_fp_glass.add_child(glove)
 			Ep2ArmoryGunView._regrip(glove, Vector3(0.0, -FP_GLASS_H * 0.95, 0.0), Vector3(0.62, -0.52, 0.58), Vector3.UP)
 			var eye: Vector3 = (Transform3D(Basis(), FP_GLASS_LIP) * glove.transform).affine_inverse() * Vector3.ZERO

@@ -138,6 +138,16 @@ func _ready() -> void:
 
 	# --- at the line ---
 	_stand(c, Vector3(3.2, 0.0, -4.7))
+	var held: MeshInstance3D = d._hand_dart as MeshInstance3D
+	check("his throwing hand is ready before the first throw, out of sight", held != null and not d._hand.visible)
+	var vanes: int = 0
+	for i in held.mesh.get_surface_count():
+		var m := held.get_active_material(i) as StandardMaterial3D
+		if m.albedo_texture != null and m.albedo_texture.resource_path == Ep2SaloonDarts.FEATHER:
+			vanes += 1
+			check("the held dart's feathers are lit by the room", not m.emission_enabled or m.emission_energy_multiplier == 0.0)
+	check("the dart has painted feathers, not plain card", vanes > 0)
+	check("his first finger is whole", d._hand.find_child("FingerLeather", true, false) != null)
 	check("the board offers a throw", "Throw darts" in c._darts_prompt, c._darts_prompt)
 	var rounds: int = c.get_ammo()
 	c.start_rig()
