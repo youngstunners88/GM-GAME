@@ -425,6 +425,7 @@ func _light_viewmodel() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.set_town_key(1.0)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()

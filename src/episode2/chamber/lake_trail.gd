@@ -1327,6 +1327,7 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_blend_gun_light()
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -1556,6 +1557,7 @@ func _fps_camera(_delta: float) -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	_blend_lake_light()
+	_blend_gun_light()
 	_clear_lake_water()
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
 		if not _lake_music:
@@ -2824,7 +2826,11 @@ func restore_departure() -> void:
 	if _road_survey != null: _road_survey.show()
 
 const POST_OFF_AT := 0.6
+const TOWN_KEY_OUT := 60.0                       # m from the town over which the held gun's light goes from the town's to the open country's
 const POST_PATH_MATCH := 0.66
+
+func _blend_gun_light() -> void:
+	if _vm != null: _vm.set_town_key(1.0 - smoothstep(0.0, TOWN_KEY_OUT, _route_s))
 
 func _blend_lake_light() -> void:
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return

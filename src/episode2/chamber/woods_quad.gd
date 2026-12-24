@@ -3544,6 +3544,7 @@ func _grade_desert(z: float) -> void:
 		return
 	_desert_k = k
 	Ep2GoldTown.apply_desert_grade(_env_node.environment, _sun, k)
+	if _vm != null: _vm.set_town_key(k)
 
 
 func _begin_dropoff() -> void:

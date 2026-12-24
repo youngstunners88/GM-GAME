@@ -37,6 +37,12 @@
   - **At the top:** Inferno waits about a second for the gate to slide clear, then leads out. Before, he walked through its bars.
   - **Unchanged:** the voices, the length of the ride and the handoff to the forest.
   - **Gate:** new `ep2_lift_view_test` (96 checks; 54 fail on the old code). Not in GitHub's checks yet: the fix lane may not edit the workflow.
+- 2026-12-24 (newest): **The gloves on the gun he holds are olive at Logan's Lake and in the bear woods, not pale yellow** (changed, waiting for the playtest; not founder-verified). Before / after beside town: `docs/captures/lake-gun-gloves/before_after.jpg`.
+  - **Cause:** the held gun has its own small light. It stood nearer to the glove than to the steel and ran at full power in most directions, so it bleached the leather. It now stands as far from both, at less than half the power, and rests where the sun does the work.
+  - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
+  - **Unchanged:** the town and saloon (same light as before), the hideout, every model, grip and pose, and each place's sun and sky.
+  - **Still open:** in town, with his back to the sun, the same glove is pale too (200,180,114). Town was not to be touched here.
+  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer, so CI does not run it yet.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
