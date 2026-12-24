@@ -7,6 +7,12 @@
   - **Any other gun**, or if the new clips are still streaming: "Whoa, hold your fire!", which names no gun.
   - **On the quad:** "hold that rifle steady" is now "Hop on the back and keep your aim steady", which is right for any weapon.
   - **Gate:** `ep2_interlude_test` fires each gun in the woods and checks what he says. The clips were checked by speech-to-text and loudness, not by ear.
+- 2026-12-24 (newest): **The bow and the Shipment push have Lil Blunt's muscled forearms too** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/bow_push_arms_before_after.jpg`.
+  - **Bow:** both arms are the ones from his pictures: narrow at the bracer, swelling into muscle, thick veins and a few leaves. The hold, the straight braced bow arm and the draw are the same.
+  - **Shipment push:** the same arms, bent at the elbow, running back to his shoulders. Checked level and looking right down.
+  - **Same everywhere:** the Sharps, the certificate hand, the bow and the push now share one arm and one skin.
+  - **Not changed:** the saloon dart hand and the whiskey glass still have the old even arm.
+  - **Gates:** `EP2_ARM_ELBOW` (32 checks, now asks for a muscled arm and refuses an even tube), bow, lake, Sharps grip, certificate.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
@@ -20,7 +26,6 @@
   - **Hands:** both gloves were drawn at 60% size; they are now the Borchardt's size, and the rifle is drawn 1.4 times larger to fit them. The right hand is round the wrist of the stock with the first finger in the trigger guard; the left carries the fore-end with the thumb up.
   - **Forearms (the founder's correction, same day: "i dont like that you have made his arms poles"):** the Sharps now has a new muscled forearm made from his two Sharps pictures: narrow at the bracer, swelling into muscle, thick forked veins, a mossy strip and a few leaves. It leaves by the bottom-left corner as in his picture, and the torn step at the bracer is cut away. The gloves and bracers are the same files.
   - **Certificate:** the hand that holds up his licence to bid wears the same forearm and the same full-size glove; it looks the same size on screen as before.
-  - **Not yet:** the bow and the Shipment push still have the old even-thickness arm.
   - **Reload:** the Sharps no longer rolls on its side while loading, because that lifted the right arm across the view.
   - **Unchanged:** the scope view, damage, aim and every other weapon.
   - **Gate:** `EP2_SHARPS_GRIP` (17 checks).
