@@ -21,6 +21,13 @@
   - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
   - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
   - **Room left:** about 2.8 MB in the main pack.
+- 2026-12-24 (newest): **Episode 1: Lil Blunt gets one jump in the air, and only one, until he lands** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/before_after.jpg`.
+  - **Before:** every press in the air lifted him another 71 px, so he could fly off the top of the screen and over any level. Twelve presses took him to y -256; now they never lift him above the second press (y 452).
+  - **Air dash:** the same fault let him dash again every half second without landing. It is one dash per airtime now; the air jump still gives one more.
+  - **Early press on landing:** jumping that way left a second full jump open for a tenth of a second. It is closed.
+  - **Kept:** one air jump after walking off a ledge, coyote time, the early press, wall jump, the bounce off an enemy, the bong's flight. Taking hold of a ladder counts as footing, so a jump off it still has one air jump.
+  - **Levels:** no geometry moved. Every deck, cloud, cart, ladder, vault door, portal and boss gate in Levels 1 to 3 is reached with one double jump.
+  - **Gates:** new `ep1_air_jump_once_test` (11 checks; 7 fail on the old code) and `ep1_single_double_jump_reach_test`.
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
 - 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
