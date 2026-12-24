@@ -3,7 +3,7 @@
 Written by `scripts/ship.py`; do not edit.
 
 ```
-baton:  held
+baton:  EXPIRED (holder went quiet)
 holder: github-robot session github-r, last seen 2026-12-23 23:55 UTC
 lease:  until 2026-12-24 01:10 UTC
 train:  claude/train-20261224-0019-836c6567
