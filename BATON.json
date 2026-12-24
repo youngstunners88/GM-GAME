@@ -754,13 +754,6 @@
       "session": "f2229d60-f8fa-5631-a6f1-2aadbc755787",
       "state": "working",
       "at": 1798083935.7910562
-    },
-    "claude/fix-lake-push-gloves-47a0": {
-      "brief": "Lake push: gloves and bracer keep one colour while pushing the Shipment (lake_push_gloves)",
-      "holder": "acct-dc90a8",
-      "session": "1ebaad38-0638-55da-b15f-26e32c7ce4b2",
-      "state": "working",
-      "at": 1798101315.5620847
     }
   },
   "playtest": {
