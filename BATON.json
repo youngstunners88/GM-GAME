@@ -702,7 +702,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798131452.2677763,
+      "seen": 1798150951.7066457,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -739,16 +739,12 @@
     },
     "claude/fix-lake-gun-gloves-0533": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: Light the held gun evenly so its gloves stay olive outdoors",
-      "holder": "acct-dc90a8",
-      "session": "30cd7d99-98b3-550f-9f8c-e1a98e043852",
-      "state": "paused",
-      "at": 1798150647.9683006,
+      "holder": "acct-9e9d83",
+      "session": "59822168-1d3e-549d-8fa0-dc250c340a0a",
+      "state": "working",
+      "at": 1798150951.706651,
       "resets": 1798336800.0,
-      "saved": "claude/relay-save-claude-fix-lake-gun-gloves-0533-12242219",
-      "offered": {
-        "to": "acct-9e9d83",
-        "at": 1798150764.3896017
-      }
+      "saved": "claude/relay-save-claude-fix-lake-gun-gloves-0533-12242219"
     }
   },
   "playtest": {
