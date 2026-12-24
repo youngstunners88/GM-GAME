@@ -133,19 +133,6 @@ static func _grow_arm(cut: Vector3, axis: Vector3, r: float, fore: float, upper:
 	return st.commit()
 
 
-static func grow_straight(hand: Node3D, left: bool, length: float, arm_name: String = "ForearmSkin") -> MeshInstance3D:
-	var axis: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left).normalized()
-	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * OVERLAP
-	var arm := MeshInstance3D.new()
-	arm.name = arm_name
-	arm.mesh = arm_mesh(cut, axis, Ep2ArmoryGunView.HAND_CUT_R, length, 0.0, {})
-	arm.set_meta("his_own", true)
-	arm.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": length, "to": axis, "bend": {},
-		"r": Ep2ArmoryGunView.HAND_CUT_R, "r_max": Ep2ArmoryGunView.HAND_CUT_R * 1.01, "len": length})
-	hand.add_child(arm)
-	return arm
-
-
 ## Open a glove's closed fist round something of radius `r` (glove metres) that stands along the fist's axis: every point keeps its
 ## direction from the axis and moves out just enough to clear it, fading to nothing at `reach`. Skin, colour and texture stay his own.
 static func open_round(hand: Node3D, left: bool, r: float, reach: float = 0.34) -> void:
@@ -199,6 +186,10 @@ const PROFILE := [Vector2(0.570, 0.000), Vector2(0.563, 0.010), Vector2(0.603, 0
 ## How far veins, leaves and muscle stand out of the skin (glove metres), and the arm's depth against its width.
 const RELIEF := 0.009
 const DEPTH := 0.92
+## Where the elbow is in the picture (0 wrist .. 1 its end), the upper arm's half width past it, and how tight a bent elbow turns.
+const ELBOW_K := 0.8
+const UPPER_R := 0.158
+const BEND_R := 0.17
 ## The skin picture is studio-lit: this brings it to the picture's depth of green under the game's sun.
 const FOREARM_TONE := Color(0.62, 0.66, 0.60)
 const ARM_AROUND := 72
@@ -235,20 +226,57 @@ static func arm_outline(k: float) -> Vector2:
 	return Vector2(lerpf(WRIST_R, BELLY_R, (p.x - thin) / (1.0 - thin)), p.y * BELLY_R)
 
 
-## Cut the glove's own arm off at the bracer's mouth and grow his muscled forearm out of it. `front` (glove frame) is the side with the
-## veins and leaves: turn it to his eye.
-static func grow_forearm(hand: Node3D, left: bool, front: Vector3) -> MeshInstance3D:
-	var out: Vector3 = Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized()
-	var from: Vector3 = mouth(left)
-	_cut_at_bracer(hand, from, out)
+## Cut the glove's own arm off at the bracer's mouth and grow his muscled arm out of it. `front` (glove frame) is the side with the veins and
+## leaves: turn it to his eye. `length` past ARM_LEN runs on into the upper arm; `along` (glove frame) is where it heads, by default the way the
+## bracer opens.
+static func grow_forearm(hand: Node3D, left: bool, front: Vector3, length: float = ARM_LEN, along: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	_cut_at_bracer(hand, mouth(left), Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized())
 	var arm := MeshInstance3D.new()
 	arm.name = "ForearmSkin"
-	arm.mesh = _forearm_mesh()
-	var face: Vector3 = (front - out * front.dot(out)).normalized()
-	arm.transform = Transform3D(Basis(out.cross(face), out, face), from - out * ARM_INSIDE)
+	arm.mesh = _forearm_mesh(length)
 	arm.set_meta("his_own", true)
-	arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ARM_LEN, "r": WRIST_R, "r_max": BELLY_R, "len": ARM_LEN})
+	arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": Vector3.UP, "bend": {}, "elbow": ELBOW_K * ARM_LEN, "r": WRIST_R, "r_max": BELLY_R, "len": length})
 	hand.add_child(arm)
+	place_arm(arm, left, front, along)
+	return arm
+
+
+## Set a grown arm in the bracer's mouth, heading `along`, its veined side toward `front` (all glove frame).
+static func place_arm(arm: MeshInstance3D, left: bool, front: Vector3, along: Vector3 = Vector3.ZERO) -> void:
+	var out: Vector3 = (along if along != Vector3.ZERO else Ep2ArmoryGunView._side(MOUTH_OUT, left)).normalized()
+	var face: Vector3 = (front - out * front.dot(out)).normalized()
+	arm.transform = Transform3D(Basis(out.cross(face), out, face), mouth(left) - out * ARM_INSIDE)
+
+
+## His arm bent at the elbow, on a glove that moves: forearm toward `elbow`, upper arm on to `shoulder` (glove frame). One mesh per arm, built again
+## only when the elbow has turned or stretched enough to see.
+static func bend_arm(hand: Node3D, left: bool, elbow: Vector3, shoulder: Vector3, front: Vector3) -> MeshInstance3D:
+	var arm: MeshInstance3D = hand.get_node_or_null("ForearmSkin") as MeshInstance3D
+	if arm == null:
+		_cut_at_bracer(hand, mouth(left), Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized())
+		arm = MeshInstance3D.new()
+		arm.name = "ForearmSkin"
+		arm.mesh = ArrayMesh.new()
+		arm.set_meta("his_own", true)
+		hand.add_child(arm)
+	place_arm(arm, left, front, elbow - mouth(left))
+	var fore: float = elbow.distance_to(mouth(left)) + ARM_INSIDE
+	var goal: Vector3 = arm.transform.affine_inverse() * shoulder
+	var last: Dictionary = arm.get_meta("arm_cut", {})
+	if last.is_empty() or (last["goal"] as Vector3).distance_to(goal) > 0.03 or absf(float(last["elbow"]) - fore) > 0.01:
+		# the curve takes up room, so the upper arm is aimed at the shoulder from where the curve ends
+		var bend := {"at": fore, "to": (goal - Vector3.UP * fore).normalized(), "r": BEND_R}
+		var e: Dictionary = {}
+		var rest: float = 0.0
+		for k in 8:
+			e = Ep2BowView._elbow(Vector3.ZERO, Vector3.UP, bend)
+			var on: Vector3 = goal - (Vector3(e["arc_end"]) if not e.is_empty() else Vector3.UP * fore)
+			rest = on.length()
+			bend["to"] = on.normalized()
+		var length: float = fore + float(e.get("arc", 0.0)) + rest
+		limb_mesh(length, bend, 40, 48, arm.mesh)
+		arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": bend["to"], "bend": bend, "elbow": fore, "r": WRIST_R, "r_max": BELLY_R,
+			"goal": goal, "len": length})
 	return arm
 
 
@@ -311,55 +339,80 @@ static func _cut_at_bracer(hand: Node3D, from: Vector3, out: Vector3) -> void:
 		mi.mesh = trimmed
 
 
-static var _forearm: ArrayMesh = null
+static var _limbs: Dictionary = {}
 
 
-## One arm shared by both sides, in its own frame: the wrist at the origin, the elbow up +y, the veined front +z.
-static func _forearm_mesh() -> ArrayMesh:
-	if _forearm != null:
-		return _forearm
-	var relief: Image = (load(ARM_MAPS % "height") as Texture2D).get_image()
-	if relief.is_compressed():
-		relief.decompress()
-	relief.convert(Image.FORMAT_L8)
+## The forearm on its own (ARM_LEN), or run on past the elbow into the upper arm when it has to leave the frame in one straight line.
+static func _forearm_mesh(length: float = ARM_LEN) -> ArrayMesh:
+	if not _limbs.has(length):
+		var long: bool = length > ARM_LEN                                 # seen from further off, and mostly out of the frame
+		_limbs[length] = limb_mesh(length, {}, 48 if long else ARM_AROUND, int(length / 0.018) if long else ARM_ALONG)
+	return _limbs[length]
+
+
+## His half width and sideways middle `d` along the arm. A forearm shorter than his own (`fore` to the elbow) swells less, so it never balloons.
+static func _limb_at(d: float, fore: float) -> Vector2:
+	var own: float = ELBOW_K * ARM_LEN
+	var past: float = d - fore
+	if past <= 0.0:
+		var o: Vector2 = arm_outline(d / fore * ELBOW_K)
+		var full: float = minf(1.0, fore / own)
+		return Vector2(lerpf(WRIST_R, o.x, full), o.y * full)
+	var bent: Vector2 = _limb_at(fore, fore)
+	return Vector2(lerpf(bent.x, UPPER_R, smoothstep(0.0, 0.35, past)), bent.y * (1.0 - smoothstep(0.0, 0.35, past)))
+
+
+## His arm as one mesh in its own frame: the wrist at the origin, the forearm up +y, the veined front +z. `bend` (Ep2BowView._elbow's keys, in this
+## frame) turns it at the elbow; empty = straight. The skin keeps its own scale however long the arm is, mirrored where the picture ends.
+static func limb_mesh(length: float, bend: Dictionary, around: int, rings: int, into: ArrayMesh = null) -> ArrayMesh:
+	var relief: Image = _relief()
 	var bytes: PackedByteArray = relief.get_data()
 	var w: int = relief.get_width()
 	var tall: int = relief.get_height()
-	var row: int = ARM_AROUND + 1
+	var e: Dictionary = Ep2BowView._elbow(Vector3.ZERO, Vector3.UP, bend)
+	var fore: float = float(bend["at"]) if bend.has("at") else ELBOW_K * ARM_LEN
+	var row: int = around + 1
 	var ring := PackedVector3Array()
 	var column := PackedInt32Array()
 	var across := PackedFloat32Array()
 	for i in row:
-		var turn: float = TAU * float(i) / float(ARM_AROUND)
+		var turn: float = TAU * float(i) / float(around)
 		ring.append(Vector3(-cos(turn), 0.0, sin(turn) * DEPTH))
 		# the back of the arm wears the front's skin mirrored, so it closes with no seam
 		across.append(1.0 - turn / PI if turn <= PI else turn / PI - 1.0)
 		column.append(roundi(across[i] * (w - 1)))
 	var points := PackedVector3Array()
 	var uvs := PackedVector2Array()
-	for k in ARM_ALONG + 1:
-		var t: float = float(k) / float(ARM_ALONG)
-		var o: Vector2 = arm_outline(t)
-		var centre := Vector3(-o.y, t * ARM_LEN, 0.0)
-		var line: int = roundi(t * (tall - 1)) * w
+	for k in rings + 1:
+		var d: float = length * float(k) / float(rings)
+		var v: float = pingpong(d / ARM_LEN, 1.0)
+		var o: Vector2 = _limb_at(d, fore)
+		var centre := Vector3(0.0, d, 0.0)
+		var frame := Basis.IDENTITY
+		if not e.is_empty():
+			var at: Array = Ep2BowView._ring_at(e, d)
+			centre = at[0]
+			frame = at[1]
+		var line: int = roundi(v * (tall - 1)) * w
 		for i in row:
-			points.append(centre + ring[i] * (o.x + (float(bytes[line + column[i]]) / 255.0 - 0.5) * 2.0 * RELIEF))
-			uvs.append(Vector2(across[i], t))
+			points.append(centre + frame * (Vector3(-o.y, 0.0, 0.0) + ring[i] * (o.x + (float(bytes[line + column[i]]) / 255.0 - 0.5) * 2.0 * RELIEF)))
+			uvs.append(Vector2(across[i], v))
 	var normals := PackedVector3Array()
 	var tangents := PackedFloat32Array()
 	var idx := PackedInt32Array()
-	for k in ARM_ALONG + 1:
-		var above: int = mini(k + 1, ARM_ALONG) * row
+	for k in rings + 1:
+		var above: int = mini(k + 1, rings) * row
 		var below: int = maxi(k - 1, 0) * row
+		var rising: bool = fposmod(length * float(k) / float(rings) / ARM_LEN, 2.0) <= 1.0
 		for i in row:
-			var round_it: Vector3 = points[k * row + (i + 1 if i < ARM_AROUND else 1)] - points[k * row + (i - 1 if i > 0 else ARM_AROUND - 1)]
-			var n: Vector3 = (points[above + i] - points[below + i]).cross(round_it).normalized()
+			var round_it: Vector3 = points[k * row + (i + 1 if i < around else 1)] - points[k * row + (i - 1 if i > 0 else around - 1)]
+			var along: Vector3 = points[above + i] - points[below + i]
+			var n: Vector3 = along.cross(round_it).normalized()
 			normals.append(n)
-			# u falls round the front half and rises round the back; v runs up the arm on both
-			var front: bool = i * 2 < ARM_AROUND
-			var tan: Vector3 = (round_it - n * round_it.dot(n)).normalized() * (-1.0 if front else 1.0)
-			tangents.append_array([tan.x, tan.y, tan.z, 1.0 if n.cross(tan).y < 0.0 else -1.0])
-			if k < ARM_ALONG and i < ARM_AROUND:
+			# u falls round the front half and rises round the back
+			var tan: Vector3 = (round_it - n * round_it.dot(n)).normalized() * (-1.0 if i * 2 < around else 1.0)
+			tangents.append_array([tan.x, tan.y, tan.z, 1.0 if (n.cross(tan).dot(along) < 0.0) == rising else -1.0])
+			if k < rings and i < around:
 				var a0: int = k * row + i
 				idx.append_array([a0, a0 + row + 1, a0 + row, a0, a0 + 1, a0 + row + 1])
 	var a: Array = []
@@ -369,7 +422,20 @@ static func _forearm_mesh() -> ArrayMesh:
 	a[Mesh.ARRAY_TANGENT] = tangents
 	a[Mesh.ARRAY_TEX_UV] = uvs
 	a[Mesh.ARRAY_INDEX] = idx
-	_forearm = ArrayMesh.new()
-	_forearm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_forearm.surface_set_material(0, forearm_material())
-	return _forearm
+	var mesh: ArrayMesh = into if into != null else ArrayMesh.new()
+	mesh.clear_surfaces()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mesh.surface_set_material(0, forearm_material())
+	return mesh
+
+
+static var _relief_image: Image = null
+
+
+static func _relief() -> Image:
+	if _relief_image == null:
+		_relief_image = (load(ARM_MAPS % "height") as Texture2D).get_image()
+		if _relief_image.is_compressed():
+			_relief_image.decompress()
+		_relief_image.convert(Image.FORMAT_L8)
+	return _relief_image

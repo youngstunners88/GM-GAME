@@ -1,0 +1,43 @@
+{
+ "goal": "The Diamond Vault and Fort Knox staking realms open and read clean",
+ "shipped": "",
+ "scene": "res://src/level/diamond_vault_realm.tscn",
+ "level": 2,
+ "steps": [
+  {
+   "wait": 3
+  },
+  {
+   "shot": "diamond_0"
+  },
+  {
+   "key": "D",
+   "for": 3
+  },
+  {
+   "shot": "diamond_1"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "scene": "res://src/level/fort_knox_realm.tscn"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "shot": "knox_0"
+  },
+  {
+   "key": "D",
+   "for": 3
+  },
+  {
+   "shot": "knox_1"
+  },
+  {
+   "log": "words()"
+  }
+ ]
+}

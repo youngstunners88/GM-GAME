@@ -71,6 +71,8 @@ const BULL_AHEAD := ["vo_bull_ahead1", "vo_bull_ahead2", "vo_bull_ahead3"]      
 const BULL_WAIT := ["vo_bull_wait1", "vo_bull_wait2"]                           # Lil Blunt lags: a look back, a word
 const BULL_EASY := ["vo_bull_woods_sneak", "vo_bull_sneak2", "vo_bull_sneak3"]  # the rare murmur while they walk
 const BULL_QUIET := ["vo_bull_woods_quiet", "vo_bull_quiet2"]                   # he ran, a bear heard
+const BULL_SHOT := "vo_bull_woods_shot"                                         # Lil Blunt fired: a warning that names no gun
+const BULL_SHOT_BY_GUN := {Ep2ArmoryState.WIN: "woods_bull_shot_winchester", Ep2ArmoryState.REM: "woods_bull_shot_remington"}
 const BULL_COVER := ["vo_bull_cover1", "vo_bull_cover2", "vo_bull_cover3"]      # Lil Blunt is in trouble: Inferno fires
 const HEALTH_MAX := 3                              # the story's 3-heart cap (no second health system)
 const BEAR_ACTIVE_R := 180.0                       # bears further than this sleep in the engine (hidden, not processed). Past SHOT_REACH: a bear
@@ -2177,8 +2179,15 @@ func _noise(at: Vector3, radius: float, kind: String) -> int:
 			var qi: int = int(_line_idx.get("quiet", 0))
 			_line_idx["quiet"] = qi + 1
 			_bull_chat_cd = maxf(_bull_chat_cd, 12.0)
-			_begin_carry_line("vo_bull_woods_shot" if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
+			_begin_carry_line(_bull_shot_line() if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
 	return n
+
+
+## Inferno's warning after a shot, naming the gun in Lil Blunt's hands. A gun he has no recorded name for, or a clip that has not
+## streamed in yet, gets the warning that names none.
+func _bull_shot_line() -> String:
+	var id: String = str(BULL_SHOT_BY_GUN.get(armory.equipped, ""))
+	return id if id != "" and Ep2TownVoiceBank.stream(id) != null else BULL_SHOT
 
 
 ## Inferno defends him: a bear that has seen them and comes on, he levels his rifle and fires (no arm IK - the rifle pivots in his

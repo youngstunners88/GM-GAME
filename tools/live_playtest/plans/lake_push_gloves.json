@@ -1,0 +1,39 @@
+{
+ "goal": "His gloves and bracer keep one colour while he pushes the Shipment down the ramp",
+ "shipped": "",
+ "room": "logans_lake",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "beat": "STAGE"
+  },
+  {
+   "place": [
+    -5.0,
+    15.5
+   ]
+  },
+  {
+   "face": [
+    -2.2,
+    1,
+    17.1
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "push",
+   "frames": 12,
+   "every": 12
+  }
+ ]
+}

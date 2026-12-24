@@ -2,6 +2,7 @@
 """Play what itch is serving. One pass per merge train, not per branch: every train contains all earlier ones.
 
   pending            is there a live train nobody has played yet, and what did it bring?
+  turn               take the live build for this session, so the other account does not play it too (run before fetch)
   brief PLAN         the prompt for the fresh session that fixes a failed plan (five parts, stands alone)
   fetch              download the exact zip CI uploaded to itch for the newest live master (into --dir)
   play [plan ...]    play the plans in tools/live_playtest/plans against those files, three at a time
@@ -25,6 +26,7 @@ import time
 import zipfile
 
 import founder_eye
+from ship import baton
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = "youngstunners88/gm-game"
@@ -33,6 +35,8 @@ KIT = os.path.join(ROOT, "tools/live_playtest")
 GODOT = os.path.join(ROOT, ".godot-cache/Godot_v4.3-stable_linux.x86_64")
 DISPATCH = os.path.join(ROOT, "ops/playtest/DISPATCH.json")
 ENOUGH_BRANCHES, ENOUGH_HOURS = 3, 12  # play once this many branches went live, or this long after the last pass
+TURN_HOURS = 4  # a turn older than this belongs to a session that died
+SHARED = "origin/claude/live-playtest"  # both accounts leave their passes here before they reach master
 DEPLOY = "Deploy to itch.io via butler"
 
 
@@ -62,6 +66,43 @@ def ledger(path=LEDGER):
         return []
     with open(path) as f:
         return json.load(f)
+
+
+def newest(mine, shared):
+    """The ledger with the latest pass, whichever account played it."""
+    return max(mine, shared, key=lambda l: l[-1]["played"] if l else "")
+
+
+def shared_ledger():
+    r = subprocess.run(["git", "show", f"{SHARED}:ops/playtest/LEDGER.json"], cwd=ROOT, capture_output=True, text=True)
+    return newest(ledger(), json.loads(r.stdout) if r.returncode == 0 else [])
+
+
+def taken(rec, sha, session, now):
+    """Who else is playing this build now, or None."""
+    t = rec.get("playtest") or {}
+    busy = t.get("sha") == sha and t.get("session") != session and now - t.get("at", 0) < TURN_HOURS * 3600
+    return t["holder"] if busy else None
+
+
+def turn(_):
+    _, sha, _ = live()
+    sh("git", "fetch", "-q", "origin")
+    done = shared_ledger()
+    if done and done[-1]["master"] == sha:
+        sys.exit(f"NOT YOURS: {sha[:8]} has already been played. Stop here.")
+    holder, session = baton.me()
+    other = []
+
+    def take(rec):
+        other[:] = [taken(rec, sha, session, time.time())]
+        if other[0]:
+            return False
+        rec["playtest"] = {"sha": sha, "holder": holder, "session": session, "at": time.time()}
+
+    if baton.update(take, f"{holder} plays {sha[:8]}") is None:
+        sys.exit(f"NOT YOURS: {other[0]} is playing {sha[:8]}. Stop here.")
+    print(f"YOUR TURN: {holder} plays {sha[:8]}")
 
 
 def verdict(cond, carried, risk, retest, hours):
@@ -117,11 +158,15 @@ def brief_text(plan, passes):
 def pending(_):
     run, sha, at = live()
     sh("git", "fetch", "-q", "origin")
-    done = ledger()
+    done = shared_ledger()
     last = done[-1]["master"] if done else None
     print(f"live: master {sha[:8]}, uploaded {at}, run {run}")
     if last == sha:
         print("NOTHING TO PLAY: this build has already been played")
+        return
+    other = taken(baton.read()[1], sha, baton.me(required=False)[1], time.time())
+    if other:
+        print(f"WAIT: {other} is playing this build now")
         return
     print(f"TO PLAY: last played {last[:8] if last else 'never'}")
     span = f"{last}..{sha}" if last else f"{sha}~30..{sha}"
@@ -235,6 +280,7 @@ p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 p.add_argument("--dir", default=os.path.join(tempfile.gettempdir(), "gm-live"))
 sub = p.add_subparsers(dest="cmd", required=True)
 sub.add_parser("pending").set_defaults(run=pending)
+sub.add_parser("turn").set_defaults(run=turn)
 q = sub.add_parser("brief")
 q.add_argument("plan")
 q.set_defaults(run=brief)

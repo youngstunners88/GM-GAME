@@ -1,0 +1,65 @@
+{
+ "goal": "Falling into the last pit before the Distributor never locks him out of the fight",
+ "shipped": "",
+ "scene": "res://src/level/level_02_crystal_caverns.tscn",
+ "level": 2,
+ "steps": [
+  {
+   "log": "boss()"
+  },
+  {
+   "at": [
+    3460,
+    560
+   ]
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "log": "p"
+  },
+  {
+   "key": "D",
+   "for": 1.6
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "p"
+  },
+  {
+   "log": "boss()"
+  },
+  {
+   "shot": "fell"
+  },
+  {
+   "log": "[gm.lives, gm.player_health]"
+  },
+  {
+   "at": [
+    3460,
+    560
+   ]
+  },
+  {
+   "go": 3860,
+   "max": 25
+  },
+  {
+   "shot": "back"
+  },
+  {
+   "log": "p"
+  },
+  {
+   "log": "boss().global_position if boss()!=null else 0"
+  },
+  {
+   "expect": "he can get back into the arena",
+   "is": "p.x>3780"
+  }
+ ]
+}

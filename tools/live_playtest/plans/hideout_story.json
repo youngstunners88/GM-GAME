@@ -1,0 +1,81 @@
+{
+ "goal": "The hideout: Inferno's whiskey, the Winchester and the helmet handed over, target practice, then the open lift door",
+ "shipped": "",
+ "room": "smelting_facility",
+ "preset": "",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "until": "c.get_beat()>=1",
+   "max": 75
+  },
+  {
+   "film": "wake",
+   "frames": 4,
+   "every": 45
+  },
+  {
+   "key": "W",
+   "for": 2.5
+  },
+  {
+   "until": "c.get_beat()>=4",
+   "max": 40
+  },
+  {
+   "film": "meet",
+   "frames": 24,
+   "every": 55
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "until": "c.get_beat_name()=='VERB_TEACH'",
+   "max": 90
+  },
+  {
+   "wait": 3
+  },
+  {
+   "shot": "range"
+  },
+  {
+   "expect": "he gets to the target practice with the rifle",
+   "is": "c.get_beat_name()=='VERB_TEACH' and c.is_rig_started()"
+  },
+  {
+   "log": "c.debug_skip_lesson()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "practice"
+  },
+  {
+   "aim": 0.6
+  },
+  {
+   "shot": "aimed"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "fired"
+  },
+  {
+   "unaim": 1
+  }
+ ]
+}

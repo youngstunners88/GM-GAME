@@ -17,7 +17,9 @@ Founder, in his words (FIX THE SHIT 3, H11 and the 2026-12-13 follow-ups):
 
 **This last one replaces "constant thickness" in rule 3 for any arm that shows its length:** the forearm tapers at the bracer, swells into
 muscle and draws in at the elbow, with bold raised veins and a few leaves (`Ep2LilBluntArms.grow_forearm`; the Sharps wears it). The glove
-model's own ragged arm stub is cut at the bracer. The bow and the Shipment push still wear the constant tube.
+model's own ragged arm stub is cut at the bracer. Since 2026-12-24 ("Fix bow and push arms") the
+bow (`grow_forearm`, straight) and the Shipment push (`bend_arm`, bent at the elbow) wear it too. The saloon dart hand and the whiskey glass still have
+the constant tube (`grow_arm`).
 
 Glove colour, 2026-12-24. Asked which glove colour Lil Blunt should wear on every weapon, he answered:
 
