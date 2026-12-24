@@ -6,9 +6,10 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-23 23:55 UTC
 lease:  until 2026-12-24 01:10 UTC
-train:  claude/train-20261223-2256-8564d089
+train:  claude/train-20261224-0019-836c6567
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/sharps-grip
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/gracious-dijkstra-n5nagy (conflicts in .github/workflows/export-game.yml, assets/town-audio-generated.json, scripts/generate-town-audio.mjs). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
