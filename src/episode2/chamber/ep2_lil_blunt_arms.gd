@@ -358,6 +358,8 @@ const SCAN_ARMS := {
 		"along": Vector3(0.714, -0.681, -0.162), "size": 0.58, "bracer": Vector3(0.091, -0.193, 0.064), "bracer_size": 0.58, "left": true},
 		{"cuff": Vector3(-0.078, -0.094, -0.217), "cuff_r": 0.033, "mouth": Vector3(-0.080, -0.107, -0.282), "mouth_r": 0.040,
 		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.46, "bracer": Vector3(-0.081, -0.115, -0.317), "bracer_size": 0.48, "left": false}],
+	Ep2ArmoryState.PICK: [{"cuff": Vector3(0.261, 0.177, -0.036), "cuff_r": 0.050, "mouth": Vector3(0.343, 0.141, -0.046), "mouth_r": 0.058,
+		"along": Vector3(0.85, -0.51, -0.14), "size": 0.57}],
 }
 const SCAN_ARM_LEN := 2.0
 ## Past the bracer the wrist eases into his own shape over this much of the arm (glove metres).
@@ -369,7 +371,7 @@ static var _bare_scans: Dictionary = {}
 ## Take the scan's own forearm off a weapon model and grow his out of its bracer, under `holder`. `at` is the model's place in the holder and `eye`
 ## his eye in the model's frame: the veined side turns to it.
 static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transform3D, eye: Vector3) -> void:
-	_drop_scan_arm(model)
+	drop_scan_arm(model)
 	_one_shader(model)
 	for spec: Dictionary in SCAN_ARMS[id]:
 		var size: float = spec["size"]
@@ -523,7 +525,7 @@ static func _one_shader(model: Node3D) -> void:
 
 
 ## The weapon's mesh without the scan's forearm and foreign bracer: one shared mesh however often it is drawn.
-static func _drop_scan_arm(model: Node3D) -> void:
+static func drop_scan_arm(model: Node3D) -> void:
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		if mi.mesh == null:

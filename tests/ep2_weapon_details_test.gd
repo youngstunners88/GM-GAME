@@ -3,6 +3,7 @@ extends Node
 ## Thompson: both wrists wear his own glove's studded bracer, closed all the way round, its leaf medallion turned to his eye.
 ## MP18 and Thompson, aimed: front sight and barrel on the crosshair, the gun upright, nothing of it over the crosshair.
 ## Winchester 1887: the muzzle flash sits on the end of the barrel.
+## Pickaxe: his bare forearm comes out of the bracer, no sleeve, and its far end never shows at rest or through the four cuts.
 ## Run: godot --headless --path . res://tests/ep2_weapon_details_test.tscn -> "EP2_WEAPON_DETAILS: ALL PASS"
 const VIEW := Vector2i(960, 540)
 ## Front sight tip and the middle of the barrel at two places (circles fitted to the models, model metres).
@@ -50,6 +51,7 @@ func _ready() -> void:
 	for id: String in AIMED:
 		_aimed(id)
 	_flash()
+	_pickaxe()
 	print("EP2_WEAPON_DETAILS: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_WEAPON_DETAILS: %d FAILED of %d" % [failures, checks])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -225,3 +227,59 @@ func _flash() -> void:
 	var off: float = Vector2(flash.position.x, flash.position.y).distance_to(bore) * 100.0
 	check("Winchester 1887: the flash is in the middle of the bore", off < 0.5, "%.1f cm beside it" % off)
 	check("Winchester 1887: the flash is at the end of the barrel", absf(flash.position.z - tip) < 0.01, "%.1f cm along" % ((flash.position.z - tip) * 100.0))
+
+
+# --- the pickaxe arm ----------------------------------------------------------------------------------------------------------
+
+const WIDEST := 21.0 / 9.0
+## The bracer's inside radius at its mouth on the pickaxe model, metres.
+const PICK_BRACER := 0.064
+
+
+func _pickaxe() -> void:
+	_take(Ep2ArmoryState.PICK)
+	var view: Node3D = _vm.rifle
+	check("pickaxe: no sleeve", view.find_children("*Sleeve*", "", true, false).is_empty() and view.find_children("*Cloth*", "", true, false).is_empty())
+	var arms: Array = view.find_children("ForearmSkin*", "MeshInstance3D", true, false)
+	check("pickaxe: one bare forearm in his own skin", arms.size() == 1 and (arms[0] as MeshInstance3D).get_active_material(0) == Ep2LilBluntArms.forearm_material(), "%d arms" % arms.size())
+	if arms.is_empty():
+		return
+	var arm: MeshInstance3D = arms[0]
+	var cut: Dictionary = arm.get_meta("arm_cut")
+	var rings := {}
+	for p in _points(arm, arm):
+		rings.get_or_add(roundi(p.y * 50.0), PackedFloat32Array()).append(Vector2(p.x, p.z).length())
+	var mean := func(k: int) -> float:
+		var sum := 0.0
+		for r: float in rings[k]:
+			sum += r
+		return sum / rings[k].size()
+	var wrist: float = mean.call(roundi(float(cut["inside"]) * 50.0))
+	var fit: float = wrist * arm.transform.basis.get_scale().x / PICK_BRACER
+	check("pickaxe: the arm fills its bracer without a step", fit > 0.78 and fit < 1.02, "%.2f of its inside" % fit)
+	var belly := 0.0
+	for k: int in rings:
+		belly = maxf(belly, mean.call(k) if k < 40 else 0.0)
+	check("pickaxe: the arm swells into muscle", belly > 1.35 * wrist, "%.2f times the wrist (a sleeve is 1.0)" % (belly / wrist))
+	var ends := 0
+	var frames := 0
+	for cut_n in 5:
+		if cut_n > 0:
+			_vm.fire()
+		for i in 34:
+			_vm.step(1.0 / 60.0, false, i % 2 == 0, float(i) * 0.2)
+			frames += 1
+			ends += 1 if _end_shows(arm, float(cut["len"])) else 0
+	check("pickaxe: the arm's end never shows, at rest or swinging", ends == 0 and _vm.pickaxe_swings >= 4, "%d of %d frames, %d swings, up to 21:9" % [ends, frames, _vm.pickaxe_swings])
+
+
+## Is any of the arm's last ring in front of the lens and inside the picture?
+func _end_shows(arm: MeshInstance3D, last: float) -> bool:
+	var half: float = tan(deg_to_rad(Ep2Interlude.FPS_FOV * 0.5))
+	var to_cam: Transform3D = _cam.global_transform.affine_inverse() * arm.global_transform
+	for v: Vector3 in arm.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		if v.y > last - 0.001:
+			var p: Vector3 = to_cam * v
+			if p.z < -_cam.near and absf(p.y / p.z) < half and absf(p.x / p.z) < half * WIDEST:
+				return true
+	return false

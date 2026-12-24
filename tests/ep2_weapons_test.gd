@@ -256,8 +256,8 @@ func _test_pickaxe_always() -> void:
 		vm.step(1.0 / 60.0, false, false, 0.0)
 	var view: Node3D = vm.rifle
 	check("the pick view is in his hands and shown (not the rifle, not hidden)", view != null and view.name == "PickaxeViewmodel" and view.visible and view.get_parent() == cam)
-	check("it is the founder's War Pick in his glove with a sleeve running out of frame (streamed pack mounted)", view.has_meta("held")
-		and view.find_child("PickaxeHeld", true, false) != null and view.find_child("ArmSleeve", true, false) != null)
+	check("it is the founder's War Pick in his glove, his bare forearm running out of frame (streamed pack mounted)", view.has_meta("held")
+		and view.find_child("PickaxeHeld", true, false) != null and view.find_child("ForearmSkin", true, false) != null)
 	var s: Vector3 = view.global_transform.basis.get_scale()
 	check("sane size on screen (0.5 - 1.2 of the model)", s.x > 0.5 and s.x < 1.2 and absf(s.x - s.y) < 0.01, str(s))
 	var rounds_before: int = st2.firearm(Ep2ArmoryState.WIN).rounds
@@ -270,7 +270,7 @@ func _test_pickaxe_always() -> void:
 	# founder 2026-11-22: thumb over the handle, fingers under (the glove is turned on its own, the head is not), and a real high-to-low cut
 	var glove: Node3D = view.find_child("PickGlove", true, false) as Node3D
 	check("the glove is regripped about the handle, separate from the pick head", glove != null and not glove.transform.basis.is_equal_approx(Basis.IDENTITY)
-		and view.find_child("ArmSleeve", true, false).get_parent() == glove)
+		and view.find_child("ForearmSkin", true, false).get_parent() == glove)
 	var cocked: float = Ep2Viewmodel.pick_chop_angle(0.20)
 	var landing: float = Ep2Viewmodel.pick_chop_angle(Ep2Viewmodel.PICK_LAND_AT)
 	var follow: float = Ep2Viewmodel.pick_chop_angle(Ep2Viewmodel.PICK_LAND_AT + 0.08)
