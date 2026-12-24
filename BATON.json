@@ -22,24 +22,13 @@
       }
     },
     "suspects": [
-      "claude/stockpile-wounds-voices",
       "claude/sharps-grip"
     ],
-    "train": {
-      "branch": "claude/train-20261223-2256-8564d089",
-      "sha": "8564d089b0d008a4f86f3c99334cc10eb2636a1e",
-      "aboard": [
-        [
-          "claude/stockpile-wounds-voices",
-          "006a8a4b3fc43c46dc2091e0ea304eb3f0b08099"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "4bda7ea4eed0e785700f2640db0eda4951423302",
+      "sha": "214f9f5644213187a65b2971c46ad712696aed62",
       "branches": [
-        "claude/keen-pasteur-ddidql",
-        "claude/serene-hopper-noxbor"
+        "claude/stockpile-wounds-voices"
       ]
     },
     "reran": {
