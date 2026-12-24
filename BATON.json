@@ -627,13 +627,6 @@
       "session": "391fb174-d450-5105-95e7-6ab0f5a55e96",
       "state": "working",
       "at": 1798076111.8581762
-    },
-    "claude/fix-ep1-double-jump-214f": {
-      "brief": "Episode 1: one air jump per airtime. Task: he can jump once more in the air, and only once, until his feet touch the ground. Branch claude/fix-ep1-double-jump-214f. Cause: InputHandler.on_left_ground refilled the double jump and air dash every airborne frame. Constraints: ledge walk-off keeps one air jump; coyote, buffer, wall jump, bong flight, stomp bounce keep working; no level geometry changes; plan and verdict untouched. Done: test with a number that fails on master, reach check for Levels 1-3, before/after, draft PR.",
-      "holder": "acct-9e9d83",
-      "session": "5f55a68a-3512-5f02-a2ed-3b394eef1101",
-      "state": "working",
-      "at": 1798079673.5287158
     }
   }
 }
