@@ -594,7 +594,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798074668.9985867,
+      "seen": 1798076111.8581724,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -639,6 +639,13 @@
       "session": "756f380c-58a1-51ac-beb5-c9a4f266a55c",
       "state": "working",
       "at": 1798074461.5587058
+    },
+    "claude/full-audit-20261224": {
+      "brief": "Task: full audit of the live game, Episode 1 and 2. Play every live_playtest plan on build 214f9f56, open the pictures, write plans for the biggest gaps, check STATUS live claims and stranded branches. Context: docs/audits/2026-12-24_full_audit.md, ops/playtest/LEDGER.json, skill playtest-cycle. Constraints: change no game file, at most 3 fix sessions for unowned faults. Done: report, LEDGER, DISPATCH, ship.py ready, draft PR.",
+      "holder": "acct-9e9d83",
+      "session": "391fb174-d450-5105-95e7-6ab0f5a55e96",
+      "state": "working",
+      "at": 1798076111.8581762
     }
   }
 }
