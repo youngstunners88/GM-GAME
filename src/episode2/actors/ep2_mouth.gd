@@ -157,7 +157,7 @@ func _begin(id: String, player: Node, take: AudioStream) -> void:
 	line = id
 	_player = player
 	_take = take
-	_track = Ep2LipTracks.track(id) if Ep2LipTracks.LINES.has(id) else murmur(id, take.get_length())
+	_track = track_for(id, take)
 	_clock = 0.0
 	_heard = -1.0
 	if is_instance_valid(_inside):
@@ -197,6 +197,14 @@ func tick(delta: float) -> void:
 	shape = move_toward(shape, 0.0, delta / CLOSE_S)
 	if opened <= 0.0 and shape == 0.0:
 		_rest()
+
+
+## The line's own track, or plain talking when it has none or the take has been recorded again since (another length).
+static func track_for(id: String, take: AudioStream) -> String:
+	var own: String = Ep2LipTracks.track(id) if Ep2LipTracks.LINES.has(id) else ""
+	if take == null or own != "" and absf(float(own.length()) / 2.0 / Ep2LipTracks.FPS - take.get_length()) <= 0.2:
+		return own
+	return murmur(id, take.get_length())
 
 
 ## Plain talking for a line that has no track yet: about three syllables a second, a pause now and then, the same every time.
