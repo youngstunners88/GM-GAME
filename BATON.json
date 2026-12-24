@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798091828.2523508,
   "lease_until": 1798096328.2523508,
-  "train": "claude/train-20261224-0533-1fe249b3",
+  "train": "claude/train-20261224-0557-e9af4c35",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -17,18 +17,17 @@
         "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/youthful-knuth-wjeu1q",
+      "claude/dreamy-wozniak-s9ob1h"
+    ],
     "train": {
-      "branch": "claude/train-20261224-0533-1fe249b3",
-      "sha": "1fe249b37be4edce5adcda8cc0581dad167e5685",
+      "branch": "claude/train-20261224-0557-e9af4c35",
+      "sha": "e9af4c35a9890911cc0e8e8770f06c54edb3a4ce",
       "aboard": [
         [
           "claude/youthful-knuth-wjeu1q",
           "ed8bf9884a242ddbc58ec0152ca391a7542a9b83"
-        ],
-        [
-          "claude/dreamy-wozniak-s9ob1h",
-          "b7a18ee8920fda830ac51868a0dec572f675caea"
         ]
       ]
     },
