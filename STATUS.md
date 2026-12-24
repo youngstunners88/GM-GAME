@@ -54,7 +54,7 @@
   - **Still there:** one stop of about 6.5 s as the town appears (9-10 s before; see the entry above), and only about 12 frames a second in town on this laptop: the town itself is heavy to draw.
   - **Gates:** `EP2_LOOK_WARM` (8 checks), load-step check in CI, `TRANSITION_DIRECTOR` extended. The boss hand-off itself was not played in a browser.
 
-- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
+- 2026-12-23 (newest): **The GoldMine train, rebuilt from the founder's design, with DAY 288 on it** (LIVE on itch: master `bbff1384`, build `2026-12-23-bbff138`, uploaded 2026-12-23 22:08 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/before_after.jpg`.
   - **Engine:** the black-and-brass engine and GOLD MINE tender from his picture. The wheels, side rods and main rods really work as it rolls, and the smoke is a proper plume.
   - **Longer:** six cars instead of three plain boxes: two iron vault cars lettered HOLD (DAY 288) LONGER, a flatcar chaining down a 3.4 m DAY 288 coin, two lamplit parlour cars and an ore car heaped with gold.
   - **DAY 288 symbol:** new, a sister to the GM medallion (same chain ring, a closed padlock). It is on the engine's nose, the tender and every car, and reads from the town side of the river. No official 288 symbol was found in the Drive or the repo.
@@ -62,7 +62,7 @@
   - **Sound (ElevenLabs):** new engine run with a real low thump under each chuff, new whistle, and for the first time a bell, the cars' clatter, bullets clanging off iron, and steam while it stands at the station.
   - **Known:** the Sheriff's voice is not on the ElevenLabs accounts this session can reach, so he uses his recorded fine line and the banner says the sum. The sound was measured, not heard. Not tried in a browser or on a phone.
   - **Gates:** new `EP2_GOLD_TRAIN` in CI, plus the town, law, purse, heist, lake, bridge, sound and frame-budget tests.
-  - **Packs:** streamed pack 182.8 MB, 16.4 MB left; no new art in the main pack.
+  - **Packs:** the live build, with every session's work, has a streamed pack of 193.5 MB: 5.7 MB left. No new art in the main pack.
 - 2026-12-23 (newest): **The road to the auction: your mountains, the squeal, and the apple trees** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/auction-road-corrections/`.
   - **Mountains:** the two ranges that appeared out of nowhere are gone, on the road and on the trail. The ones that were always there are clearer: the hill on the left has peaks, gullies and bare rock near the top (it was one smooth green mound), and the desert hills on the right show as sandstone instead of a pale smear. No mountain was added.
   - **The mic-feedback sound:** it was Lil Blunt's whistle for his horse, a computer-made tone that played the moment you press E to ride to the auction and drowned out everything else. He now clicks his tongue and gives one soft, low whistle. In a recording of the ride, the squeal was found twice at the mount before and not at all after. The stables in town use the same call.
