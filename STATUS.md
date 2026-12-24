@@ -30,6 +30,13 @@
   - **Known:** sound pitch was set by size, not checked by ear. Not tried in a browser or on a phone. With the 2888 train in view the town draws about 70 more pieces than with the 288.
   - **Gates:** `EP2_GOLD_TRAIN` (now all three trains and their order), quad route and bridge clearance, town life, town feel, town law, common sense, audio mix, heist film, stable yard, back lot, armory.
   - **Packs:** about 0.7 MB more in the streamed pack; nothing new in the main pack. **The streamed pack is nearly full:** about 0.9 MB left of 199.2 MB (it had 1.6 MB before these trains). Free space there before the next models, songs or films.
+- 2026-12-24 (newest): **Inferno no longer blocks the view in the mine lift** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/mine-lift-view/before_after.jpg`.
+  - **Before:** he pulled the lever from a spot between Lil Blunt and the lever and stayed there to the top. His body and rifle covered up to 70% of the view and came within 2 cm of the eye.
+  - **Now:** he stands in the corner by the gate with his back to the bars, pulls the lever from there with the same fist, and rides up there. From ten places in the cage he covers at most 44% of the view, never nearer than 66 cm.
+  - **Making room:** Lil Blunt's steps carry him round Inferno instead of into him. If he stands in Inferno's way or corner, he steps aside at a walk.
+  - **At the top:** Inferno waits about a second for the gate to slide clear, then leads out. Before, he walked through its bars.
+  - **Unchanged:** the voices, the length of the ride and the handoff to the forest.
+  - **Gate:** new `ep2_lift_view_test` (96 checks; 54 fail on the old code). Not in GitHub's checks yet: the fix lane may not edit the workflow.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
