@@ -49,7 +49,8 @@
       "branches": [
         "claude/fix-town-bar-drinks-4bda",
         "claude/stockpile-status-dedupe"
-      ]
+      ],
+      "alarm": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
