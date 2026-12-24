@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798087014.3014867,
   "lease_until": 1798091514.3014867,
-  "train": "claude/train-20261224-0421-31fda6cb",
+  "train": "claude/train-20261224-0533-1fe249b3",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -18,7 +18,20 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261224-0533-1fe249b3",
+      "sha": "1fe249b37be4edce5adcda8cc0581dad167e5685",
+      "aboard": [
+        [
+          "claude/youthful-knuth-wjeu1q",
+          "ed8bf9884a242ddbc58ec0152ca391a7542a9b83"
+        ],
+        [
+          "claude/dreamy-wozniak-s9ob1h",
+          "b7a18ee8920fda830ac51868a0dec572f675caea"
+        ]
+      ]
+    },
     "landed": {
       "sha": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
       "branches": [
