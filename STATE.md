@@ -18,7 +18,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
 build:  claude/fix-weapon-details-4bda (acct-dc90a8, 2026-12-24 12:58 UTC): Task: four faults in Lil Blunt's weapons, one commit each, in order: 1 Thompson both wrists wear the studded brown leather bracer with brass leaf medallion (rig
-build:  claude/fix-horse-mount-crash (acct-9e9d83, 2026-12-24 13:23 UTC): Fix the engine crash after Lil Blunt mounts the horse at Dude's while the lake trail and lake load
 build:  claude/fix-stockpile-reaction-f553 (acct-9e9d83, 2026-12-24 15:24 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: playtest of f55327dc, plan 
 build:  claude/fix-lake-gun-gloves-0533 (acct-dc90a8, 2026-12-24 16:40 UTC): Task: at Logan's Lake and in the bear woods the gloves on the gun he holds are the olive of town, not pale yellow. Context: playtest of 0533b455; set_own_light 
 build:  claude/fix-lake-gun-gloves-f553 (acct-9e9d83, 2026-12-24 16:43 UTC): Task: at Logan's Lake the gloves on the held gun are the olive of town, not pale yellow (founder: 'Olive gloves everywhere'). Context: playtest of f55327dc, pla
