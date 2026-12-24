@@ -20,7 +20,7 @@ const CAST: Dictionary = {
 	"oldtimer": ["townsman_oldtimer"], "grandfather": ["townsman_grandfather"], "youth": ["townsman_youth"],
 	"dressmaker": ["townswoman_dressmaker", "hotel_window_peacock"], "lady": ["townswoman_lady", "hotel_window_garnet"],
 	"grandma": ["townswoman_grandma"], "grandmother": ["townswoman_grandmother"], "hotel_receptionist": ["townswoman_grandmother"],
-	"hotel_belle": ["hotel_window_violet"], "scarlett": ["hotel_scarlett"], "daisy": ["hotel_daisy"],
+	"hotel_doorman": ["auction_checker_b"], "hotel_belle": ["hotel_window_violet"], "scarlett": ["hotel_scarlett"], "daisy": ["hotel_daisy"],
 	"boy": ["townsboy"], "braided_girl": ["townsgirl_braided"], "bob_girl": ["townsgirl_bob"],
 	"auction_baron": ["auction_baron"], "auction_banker": ["auction_banker"], "auction_magnate": ["auction_magnate"],
 	"auction_dowager": ["auction_dowager"], "auction_heiress": ["auction_heiress"], "auction_bankerwife": ["auction_bankerwife"],
@@ -89,7 +89,7 @@ static func hear(player: Node) -> Ep2Mouth:
 	if take == null or _all.is_empty():
 		return null
 	var id: String = take.resource_path.get_file().get_basename()
-	if not Ep2LipTracks.LINES.has(id):
+	if not Ep2LipTracks.LINES.has(id) and speaker_of(id) in ["", "lil_blunt"]:
 		return null
 	var m: Ep2Mouth = _beside(player as Node3D) if player is Node3D else _speaker(id)
 	if m != null:
@@ -157,7 +157,7 @@ func _begin(id: String, player: Node, take: AudioStream) -> void:
 	line = id
 	_player = player
 	_take = take
-	_track = Ep2LipTracks.track(id)
+	_track = Ep2LipTracks.track(id) if Ep2LipTracks.LINES.has(id) else murmur(id, take.get_length())
 	_clock = 0.0
 	_heard = -1.0
 	if is_instance_valid(_inside):
@@ -197,6 +197,22 @@ func tick(delta: float) -> void:
 	shape = move_toward(shape, 0.0, delta / CLOSE_S)
 	if opened <= 0.0 and shape == 0.0:
 		_rest()
+
+
+## Plain talking for a line that has no track yet: about three syllables a second, a pause now and then, the same every time.
+static func murmur(id: String, seconds: float) -> String:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = id.hash()
+	const DIGITS := "0123456789abcdefghijklmnopqrstuvwxyz"
+	var out: String = ""
+	var frames: int = int(ceil(seconds * Ep2LipTracks.FPS))
+	while out.length() / 2 < frames:
+		var span: int = rng.randi_range(6, 10)
+		var wide: float = 0.0 if rng.randf() < 0.14 else rng.randf_range(0.4, 0.9)
+		var lips: String = DIGITS[rng.randi_range(8, 26)]
+		for i in span:
+			out += DIGITS[int(roundf(35.0 * wide * sin(PI * float(i) / float(span))))] + lips
+	return out.substr(0, frames * 2) + "0i"
 
 
 ## (open, shape) of a track at `t` seconds.

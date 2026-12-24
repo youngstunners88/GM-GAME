@@ -98,7 +98,7 @@ static func _gild(root: Node) -> void:
 		var mi := child as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m == null:
+			if m == null or Ep2LilBluntArms.is_glove(m):
 				continue
 			var g := m.duplicate() as BaseMaterial3D
 			g.metallic = 0.55

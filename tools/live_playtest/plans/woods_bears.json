@@ -1,0 +1,38 @@
+{
+ "goal": "The bear woods on foot and by quad: bears notice, charge and hurt, and the quad ride reaches the mountain road",
+ "shipped": "",
+ "room": "woods_quad",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "beat": "MOUNT"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "shot": "mount"
+  },
+  {
+   "beat": "RIDE"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "ride": 40,
+   "film": "ride",
+   "every": 4
+  },
+  {
+   "log": "[c.get_beat_name(), p]"
+  }
+ ]
+}

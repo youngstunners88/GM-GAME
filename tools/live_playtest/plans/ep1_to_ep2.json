@@ -1,0 +1,42 @@
+{
+ "goal": "Beating the last boss opens Episode 2 without the access code; from the menu the code is asked",
+ "shipped": "",
+ "scene": "res://src/episode2/ep2_entry.tscn",
+ "level": 3,
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "shot": "asked"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "expect": "without the story, the code is asked",
+   "is": "button('enter')!=null"
+  },
+  {
+   "call": "gm.set('ep2_story_unlocked', true)"
+  },
+  {
+   "scene": "res://src/episode2/ep2_entry.tscn"
+  },
+  {
+   "wait": 4
+  },
+  {
+   "film": "start",
+   "frames": 4,
+   "every": 40
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "expect": "after the last boss there is no code",
+   "is": "button('back to menu')==null"
+  }
+ ]
+}

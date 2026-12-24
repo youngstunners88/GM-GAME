@@ -66,11 +66,6 @@ func on_landed() -> void:
 	if jump_buffer_timer > 0:
 		jump_buffer_timer = 0.0
 
-func on_left_ground() -> void:
-	if coyote_timer <= 0:
-		can_double_jump = true
-		can_air_dash = true
-
 func buffer_jump() -> void:
 	jump_buffer_timer = JUMP_BUFFER
 

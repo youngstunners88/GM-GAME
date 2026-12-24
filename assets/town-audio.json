@@ -160,6 +160,11 @@
    "name": "Laura (ElevenLabs premade, sassy) - Daisy, the blonde Grand Hotel parlour girl",
    "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
   },
+  "hotel_doorman": {
+   "voice_id": "dl8biphd7PW4xLxaZ2cD",
+   "name": "Frontier Doorman 1880s (designed, jovial Southern) - the Grand Hotel doorman",
+   "source": "ElevenLabs voice design, founder-picked 2026-12-24; lives on the ELEVENLABS_API account"
+  },
   "hotel_receptionist": {
    "voice_id": "zgjm06BI0Ly1GOyfSbcB",
    "name": "Frontier Woman 1880s (designed, elderly, Missouri) - the Grand Hotel receptionist",
@@ -721,6 +726,34 @@
    "id": "town_job_04",
    "speaker": "lil_blunt",
    "text": "Rich and Utah. I'm on it, Sheriff."
+  },
+  {
+   "id": "woods_bull_shot_winchester",
+   "speaker": "inferno",
+   "text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "encode": {
+    "lufs": -15
+   }
+  },
+  {
+   "id": "woods_bull_shot_remington",
+   "speaker": "inferno",
+   "text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "encode": {
+    "lufs": -15
+   }
   },
   {
    "id": "town_bullback_00",
@@ -1656,7 +1689,7 @@
   },
   {
    "id": "hotel_doorman",
-   "speaker": "rancher",
+   "speaker": "hotel_doorman",
    "text": "Good day, friend, and welcome to the Grand Hotel! Mind the step.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
@@ -1667,7 +1700,7 @@
   },
   {
    "id": "hotel_doorman_again",
-   "speaker": "rancher",
+   "speaker": "hotel_doorman",
    "text": "Welcome back, sir! Always a pleasure. Go right on in.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
@@ -1678,7 +1711,7 @@
   },
   {
    "id": "hotel_doorman_bye",
-   "speaker": "rancher",
+   "speaker": "hotel_doorman",
    "text": "Thank you kindly for stopping by, friend. Safe travels!",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
@@ -1689,7 +1722,7 @@
   },
   {
    "id": "hotel_doorman_bye_again",
-   "speaker": "rancher",
+   "speaker": "hotel_doorman",
    "text": "Good day to you, sir! Come back and see us soon.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {

@@ -17,7 +17,8 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 | Pictures and film | `tools/ep2_shots/mouths_shot.tscn` | Close-ups of every speaker, or a film with sound. Commands are in its header. |
 
 ## Jobs
-- **New or re-recorded line:** put the take and its text in the voice bank, then `python3 tools/ep2_lips/tracks.py`. `--check` lists lines without a track.
+- **New or re-recorded line:** put the take and its text in the voice bank, then `python3 tools/ep2_lips/tracks.py`. `--check` lists lines without a track. Until it is run
+  such a line gets a plain talking motion (`Ep2Mouth.murmur`); the gate prints a `[NOTE]` and still passes, so a new voice never stops a train.
 - **New way of playing a line:** call `Ep2Mouth.hear(player)` right after `player.play()`. `AudioManager.play_voice` and `Ep2Speech.play_3d` already do it.
   A 3D player picks the actor it hangs on, else the nearest within 3 m. A 2D voice picks the nearest visible model in `Ep2Mouth.CAST`.
 - **New speaking character:**
