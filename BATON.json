@@ -774,7 +774,7 @@
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
-      "seen": 1798101315.5620813,
+      "seen": 1798101342.5365927,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -836,6 +836,13 @@
       "session": "1ebaad38-0638-55da-b15f-26e32c7ce4b2",
       "state": "working",
       "at": 1798101315.5620847
+    },
+    "claude/fix-hideout-clean-screen-47a0": {
+      "brief": "Task: after the cart film the hideout shows no technical text on screen (_show_film_proof in smelting_facility.gd). Context: goal hideout_clean_screen failed the playtest of 47a09c01; claude/fix-held-weapons-4bda touches the same file. Constraints: keep the change small; print the same line as [VIDEO] in the console, correct ep2-film-always-plays in the same commit; the could-not-play banner stays. Done: a test with a number that fails on master, before and after of the same moment, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "5937911c-cbe1-509d-b545-b178146edf03",
+      "state": "working",
+      "at": 1798101342.536596
     }
   },
   "playtest": {
