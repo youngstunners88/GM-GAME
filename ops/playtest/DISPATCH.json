@@ -35,5 +35,19 @@
   "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
   "branch": "claude/sharps-grip",
   "opened": "2026-12-23"
+ },
+ {
+  "goal": "held_weapons",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKBFd1gEUgewZHrcahR",
+  "branch": "claude/fix-held-weapons-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "town_bar_drinks",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAk8EAdSnQmydYBk4c",
+  "branch": "claude/fix-town-bar-drinks-4bda",
+  "opened": "2026-12-24"
  }
 ]
