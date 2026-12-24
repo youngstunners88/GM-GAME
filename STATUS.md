@@ -1,6 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (ready, ships on the next train; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **Shoot a man at the Stockpile and Lil Blunt goes to jail; and the eleven men now talk** (LIVE on itch, BUILD `2026-12-24-214f9f5`, master `214f9f56`, butler pushed 2026-12-24 01:25 UTC; not founder-verified, hard-refresh).
   - **Wounded or killed:** every one of the eleven can be hit by the rifle, revolver, Gatling and pickaxe, at the depot or on an errand in town. The first hit wounds him: blood where it landed, a cry, and he sinks down holding it. A shot in the head, or a second hit, kills him: he falls on his back and stays there. A round no longer goes through the shed's boards.
   - **Jail:** either one brings the Sheriff and the same two minutes in the same cell. The rules for the stranger, the story people and Inferno are untouched.
   - **What he held** falls to the ground beside him: shovel, gold bar, ore box, boulder, sledge, tally sheet, spare hammer. A barrow drops on its legs.
@@ -23,7 +23,7 @@
   - **The Shipment:** if a bear had dragged it off line, the current brings it back under the crane before the hook takes it. If it is up on the far bank, the dock scene waits until it is roped back.
   - **Gates:** `EP2_SHIPMENT_WEAR` now starts the dock with nine bears alive (one is shot as he leaves) and checks each one; the dock, haul, ridge and range tests still pass.
   - **Known, not changed:** a raft on the ridge side passes under the dock's outer edge as it drifts by.
-- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (pushed / deploying; not founder-verified, hard-refresh).
+- 2026-12-23 (newest): **The Stockpile is alive: eleven men, two shovels, arguments, and errands into town** (LIVE on itch, BUILD `2026-12-23-99fc211`, master `99fc2115`, butler pushed 2026-12-23 20:42 UTC; not founder-verified, hard-refresh).
   - **Six more men** join the five at the ore: a digger shovelling pay dirt into a second wheelbarrow, the man who wheels it across the yard and tips it, a stacker shovelling it up onto the ore heap, a porter and a clerk who weigh gold bars one at a time and write each one down, and a foreman.
   - **Not a loop:** the work makes the reasons. A bar that weighs light starts a row and is weighed again; a full tally sheet sends the clerk to Mike Dean; the foreman picks his next round by what is going on and never repeats his last three.
   - **Errands:** the clerk walks the tally sheet to Minister Mike Dean, who gets up off his chair to answer; the foreman carries the worn hammer to Rich, and he walks out to Dude and the horses. If Lil Blunt has business with that person, the man waits outside, or breaks off, steps aside and finishes afterwards. In a gunfight he gets off the street.
