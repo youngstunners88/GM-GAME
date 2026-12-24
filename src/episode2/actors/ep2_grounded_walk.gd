@@ -51,8 +51,7 @@ static func install(folk: Ep2TownFolk) -> bool:
 			for b in skel.get_bone_count(): anim.rotation_track_insert_key(tracks[b], time, pose.rot[b])
 			anim.position_track_insert_key(pos_track, time, pose.hips_pos)
 		var name: String = "GroundedCarry" if source == "Carry" else "GroundedWalk"
-		if library.has_animation(name): library.remove_animation(name)
-		library.add_animation(name, anim)
+		Ep2TownFolk.put_clip(library, name, anim)
 	folk.procedural_bob = false
 	folk.walk_clip_speed = float(data.reference_speed)
 	folk.walk_clip = "GroundedWalk"

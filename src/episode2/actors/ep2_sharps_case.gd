@@ -439,6 +439,7 @@ func _give_takes_hands(ap: AnimationPlayer) -> void:
 			if not tp in hand_paths: hand_paths.append(tp)
 	if hand_paths.is_empty():
 		return
+	var handed: Dictionary = {}
 	for clip in lib.get_animation_list():
 		var anim: Animation = lib.get_animation(clip)
 		var add: Array = []
@@ -454,5 +455,5 @@ func _give_takes_hands(ap: AnimationPlayer) -> void:
 			own.track_set_path(t, NodePath(tp))
 			own.rotation_track_insert_key(t, 0.0, from[tp])
 			own.rotation_track_insert_key(t, own.length, from[tp])
-		lib.remove_animation(clip)
-		lib.add_animation(clip, own)
+		handed[clip] = own
+	Ep2TownFolk.put_clips(lib, handed)
