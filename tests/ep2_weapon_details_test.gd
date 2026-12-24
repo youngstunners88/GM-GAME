@@ -2,6 +2,7 @@ extends Node
 ## Details of the weapons in Lil Blunt's hands that a glance misses.
 ## Thompson: both wrists wear his own glove's studded bracer, closed all the way round, its leaf medallion turned to his eye.
 ## MP18 and Thompson, aimed: front sight and barrel on the crosshair, the gun upright, nothing of it over the crosshair.
+## Winchester 1887: the muzzle flash sits on the end of the barrel.
 ## Run: godot --headless --path . res://tests/ep2_weapon_details_test.tscn -> "EP2_WEAPON_DETAILS: ALL PASS"
 const VIEW := Vector2i(960, 540)
 ## Front sight tip and the middle of the barrel at two places (circles fitted to the models, model metres).
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_bracers()
 	for id: String in AIMED:
 		_aimed(id)
+	_flash()
 	print("EP2_WEAPON_DETAILS: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_WEAPON_DETAILS: %d FAILED of %d" % [failures, checks])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -198,3 +200,28 @@ func _aimed(id: String) -> void:
 ## A camera-space point in the aimed picture, lines right and below the crosshair.
 func _pixel(p: Vector3) -> Vector2:
 	return Vector2(p.x, -p.y) / -p.z / tan(deg_to_rad(Ep2Interlude.FPS_ADS_FOV * 0.5)) * float(VIEW.y) * 0.5
+
+
+# --- the 1887's muzzle flash --------------------------------------------------------------------------------------------------
+
+func _flash() -> void:
+	_take(Ep2ArmoryState.SHOT)
+	_vm.fire()
+	_vm.step(1.0 / 60.0, false, false, 0.0)
+	var flash := _vm.rifle.get_node("MuzzleFlash") as MeshInstance3D
+	check("Winchester 1887: it flashes when fired", flash.visible)
+	var gun := _vm.rifle.get_node("Gun").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var points := _points(gun, _vm.rifle)
+	var tip := -INF
+	for p in points:
+		tip = maxf(tip, p.z)
+	var low := Vector2(INF, INF)
+	var high := Vector2(-INF, -INF)
+	for p in points:
+		if p.z > tip - 0.012:
+			low = low.min(Vector2(p.x, p.y))
+			high = high.max(Vector2(p.x, p.y))
+	var bore: Vector2 = (low + high) * 0.5
+	var off: float = Vector2(flash.position.x, flash.position.y).distance_to(bore) * 100.0
+	check("Winchester 1887: the flash is in the middle of the bore", off < 0.5, "%.1f cm beside it" % off)
+	check("Winchester 1887: the flash is at the end of the barrel", absf(flash.position.z - tip) < 0.01, "%.1f cm along" % ((flash.position.z - tip) * 100.0))

@@ -29,7 +29,7 @@ const ICONS := {
 ## that line is level with the view. `hip` places the carry; `muzzle` the flash.
 const MESHY_ANCHORS := {
 	# the scan stands askew: its barrel runs 5.5 degrees off z and is rolled 25; the aim sets it upright and level, sight over barrel
-	Ep2ArmoryState.SHOT: {"muzzle": Vector3(0, 0.02, 0.52), "eye": Vector3(0.0934, 0.076, -0.5907), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15),
+	Ep2ArmoryState.SHOT: {"muzzle": Vector3(-0.0445, 0.0080, 0.522), "eye": Vector3(0.0934, 0.076, -0.5907), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15),
 		"ads_rot": Vector3(-0.0875, PI + 0.086, 0.4375)},
 	# the scan stands askew: barrel 5 degrees aside and 6 down, rolled 38. Upright, the snail drum lies level on the right, clear of the crosshair
 	Ep2ArmoryState.MP18: {"muzzle": Vector3(0, 0.0, 0.42), "eye": Vector3(0.0787, 0.1211, -0.4869), "hip": Vector3(0.03, -0.03, 0.06), "pivot": Vector3(0, -0.05, -0.15),
