@@ -70,7 +70,8 @@ func _always_plays(road: Node, house: Node) -> void:
 	check("leaving the film for a fresh start draws the world again", road._film == null and not get_viewport().disable_3d and house.phase == "")
 	await get_tree().process_frame
 	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
-	road.step(DT)
+	for i in 30:                                       # the doorman's greeting turns his view: let it finish
+		road.step(DT)
 
 
 func _flow() -> void:
