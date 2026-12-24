@@ -4218,28 +4218,28 @@
     "start_seconds": 0
   },
   "town_darts_sold": {
-    "source_hash": "c67fab9b81675c6de2efcb5b3e7a61879b5ec8ace72ae7cc9db3c68884b6d5a6",
+    "source_hash": "bab80f3074521c73f94e129d19b86eb2524ff715b22c26be24519dc1d8648c84",
     "processing_version": 2,
-    "sha256": "145d8d4c617902810d2a4b39dcebe7f4281d0d7a8206f7cf7cd6515e5d849fcb",
-    "bytes": 28357,
-    "text": "Three darts, a quarter Ether. Board's on the wall by the window. Mind the glass.",
+    "sha256": "3071e446de7457307046a0024cdc5b6bc8cdfcfb78249ee92ccf56045a997dd9",
+    "bytes": 32849,
+    "text": "Three darts, a twenty-eighth of a Bitcoin. Board's on the wall by the window. Mind the glass.",
     "speaker": "bartender",
     "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
     "model_id": "eleven_v4",
-    "seconds": 5.205042,
+    "seconds": 6.005,
     "start_seconds": 0
   },
   "town_darts_short": {
-    "source_hash": "8f52de8f1bc95bc4351dbf0f8c9e223f59a754b2d898f38a317e975d3811e238",
+    "source_hash": "3041882067aa3e66a10530dd06fd325fd3ac9ccbf3d3ae80e650a50fd482908a",
     "processing_version": 2,
-    "sha256": "5bc11e4b4a83fde0f6cd9fcc510fec56306f2ba120717385f535ac94214f2da6",
-    "bytes": 22111,
-    "text": "Darts are a quarter Ether, friend. Come back when you've got it.",
+    "sha256": "74a9ed3d5e5e7e52a5db3145e7eaad7da6e08cd4c2aa9bc2952c9ac43e6bc34b",
+    "bytes": 24980,
+    "text": "Darts are a twenty-eighth of a Bitcoin, friend. Come back when you've got it.",
     "speaker": "bartender",
     "voice_id": "CwhRBWXzGAHq8TQ4Fs17",
     "model_id": "eleven_v4",
-    "seconds": 3.56125,
-    "start_seconds": 0.04375
+    "seconds": 4.105,
+    "start_seconds": 0
   },
   "town_darts_bull": {
     "source_hash": "362b7d0afc96d368da8e69b2c1cbe546ff18ad2779e2c3925437a71eb5da9aff",

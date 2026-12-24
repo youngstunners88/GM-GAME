@@ -15,15 +15,24 @@ const LIFT_S := 0.9
 const HANDS_OFF_S := 0.4                            # his hands leave the rifle, or close on it again
 const GLASS_S := {Glass.REACHING: 0.5, Glass.RAISING: 0.6, Glass.TO_MOUTH: 0.7, Glass.SWALLOW: 1.0, Glass.DOWN: 0.85, Glass.LETTING_GO: 0.35}
 const TILT_SIP := deg_to_rad(18.0)                  # as the rim reaches his mouth
-const TILT_MAX := deg_to_rad(58.0)
+const TILT_MAX := deg_to_rad(33.0)
 const LEAN_MAX := 0.62
 const REACH_K := 0.96
+## To reach the glass on the bar he also turns his chest and brings the left shoulder forward (radians).
+const REACH_TWIST := 0.25
+const REACH_SHOULDER := 0.35
 const HEAD_YAW_MAX := deg_to_rad(48.0)
 const HEAD_BACK := deg_to_rad(13.0)
-## The glass's middle in his left hand bone's frame (native metres): between thumb and fingertips, its rim standing clear above them.
-const GLASS_IN_HAND := Vector3(0.028, -0.240, 0.040)
-## His lips from the head joint, metres of the native 2.4 m model: forward, down, and to his right of the cigar.
-const MOUTH := Vector3(-0.02, -0.075, 0.315)
+## How his left hand closes round the glass, on the bar (the hand steep, resting on the wood) and lifted (a fist, the rim standing above it):
+## the glass's middle in the hand bone's frame (native metres), how far the glass leans from the thumb side toward the wrist, the bend of
+## knuckles, middle joints and thumb, and the turn of the palm about the glass from facing his right toward facing him (radians).
+const GRIP_BAR := {"at": Vector3(-0.107, -0.182, -0.025), "cant": 0.87, "curl": Vector2(0.31, 0.45), "thumb": 0.19, "turn": -0.45}
+const GRIP_HELD := {"at": Vector3(-0.065, -0.147, 0.108), "cant": -0.02, "curl": Vector2(1.41, 0.00), "thumb": -1.14, "turn": -0.10}
+const TURN_AT_MOUTH := 0.35
+## The glass's radius for its height.
+const GLASS_R := 0.47
+## The lower lip of his drawn mouth from the head joint, metres of the native 2.4 m model: to his right of the cigar, down, out of the face.
+const MOUTH := Vector3(-0.045, -0.138, 0.298)
 
 var hero: Ep2BullHero = null
 var rifle_state: int = BarRifle.HELD
@@ -192,17 +201,26 @@ func _process_modification() -> void:
 		if glass_state == Glass.REACHING: grip_k = smoothstep(0.0, 1.0, _t / float(GLASS_S[Glass.REACHING]))
 		elif glass_state == Glass.LETTING_GO: grip_k = 1.0 - smoothstep(0.0, 1.0, _t / float(GLASS_S[Glass.LETTING_GO]))
 	var held: Vector3 = _held(front, left, bull, h)
-	var at_glass: Vector3 = _spot.origin + Vector3.UP * glass_h * 0.5
 	var low_k: float = _low()
+	# --- he reaches for the glass: chest and shoulder first
+	var spine: int = sk.find_bone("Spine")
+	var reach: float = grip_k * low_k
+	if reach > 0.0:
+		var wrist_at: Vector3 = _grip(_spot, h, left, front, 0.0).origin
+		_turn(sk, xf, spine, Basis(Vector3.UP, -REACH_TWIST * reach))
+		var clavicle: int = sk.find_bone("LeftShoulder")
+		var joint: Vector3 = xf * sk.get_bone_global_pose(clavicle).origin
+		var arm: Vector3 = (xf * sk.get_bone_global_pose(l[0]).origin - joint).normalized()
+		var to_wrist: Vector3 = joint.direction_to(wrist_at)
+		_turn(sk, xf, clavicle, Basis(arm.cross(to_wrist).normalized(), minf(arm.angle_to(to_wrist), REACH_SHOULDER) * reach))
 	# --- he bends over the bar as far as his arms need
 	var need: float = 0.0
 	if _hands > 0.0:
 		need = maxf(_need(sk, xf, r, rifle * Ep2BullHipFire.WRIST_GRIP, left), _need(sk, xf, l, rifle * Ep2BullHipFire.FORE_GRIP, left)) * smoothstep(0.0, 1.0, _hands)
 	if grip_k > 0.0:
-		need = maxf(need, _need(sk, xf, l, at_glass, left) * grip_k * low_k)
+		need = maxf(need, _need(sk, xf, l, _grip(_spot, h, left, front, 0.0).origin, left) * reach)
 	lean = need
-	var spine: int = sk.find_bone("Spine")
-	if need > 0.0 and spine >= 0:
+	if need > 0.0:
 		_turn(sk, xf, spine, Basis(left, need))
 	# --- his head: to Lil Blunt while they talk, straight and back a little while he drinks
 	var drinking: float = _drink_k()
@@ -213,7 +231,7 @@ func _process_modification() -> void:
 	_yaw = lerpf(_yaw, want, 1.0 - exp(-5.0 * _dt))
 	var neck: int = sk.find_bone("neck")
 	var head: int = sk.find_bone("Head")
-	var turn := Basis(Vector3.UP, _yaw * 0.5) * Basis(left, -HEAD_BACK * drinking * 0.5 - need * 0.35)
+	var turn := Basis(Vector3.UP, (_yaw + REACH_TWIST * reach) * 0.5) * Basis(left, -HEAD_BACK * drinking * 0.5 - need * 0.35)
 	for b in [neck, head]:
 		if b >= 0: _turn(sk, xf, b, turn)
 	var hw: Transform3D = xf * sk.get_bone_global_pose(head)
@@ -231,7 +249,7 @@ func _process_modification() -> void:
 		if holds_glass():
 			glass.global_transform = g
 		rim = g * Vector3(0.0, glass_h, 0.0)
-		glass_hand_error = _hand_round(sk, xf, l, g, h, left, front, grip_k)
+		glass_hand_error = _hand_round(sk, l, g, h, inv, left, front, grip_k)
 	right_palm = xf * sk.get_bone_global_pose(r[2]).origin
 
 
@@ -258,48 +276,52 @@ func _drink_k() -> float:
 	return 0.0
 
 
-## The glass this frame. It is placed by its rim, and tips toward him: the base lifts away.
+## The glass this frame. It is placed by its rim, whose near edge rests on his lip, and tips toward him: the base lifts away.
 func _glass_pose(held: Vector3, face: Basis) -> Transform3D:
 	var up_at: Vector3 = _spot.origin + Vector3.UP * glass_h
 	var at: Vector3 = up_at
-	var tilt: float = 0.0
+	var tilt: float = _tilt()
+	var tip := Basis(face.x, -tilt)
+	var sip_at: Vector3 = mouth + tip * face.z * glass_h * GLASS_R
 	match glass_state:
-		Glass.RAISING:
-			at = up_at.lerp(held, smoothstep(0.0, 1.0, _t / float(GLASS_S[Glass.RAISING])))
-		Glass.TOAST:
-			at = held
-		Glass.TO_MOUTH:
-			var k: float = _drink_k()
-			at = held.lerp(mouth, k)
-			tilt = TILT_SIP * smoothstep(0.6, 1.0, k)
-		Glass.SWALLOW:
-			at = mouth
-			tilt = lerpf(TILT_SIP, TILT_MAX, smoothstep(0.0, 0.7, _t / float(GLASS_S[Glass.SWALLOW])))
+		Glass.RAISING: at = up_at.lerp(held, 1.0 - _low())
+		Glass.TOAST: at = held
+		Glass.TO_MOUTH: at = held.lerp(sip_at, _drink_k())
+		Glass.SWALLOW: at = sip_at
 		Glass.DOWN:
-			var k: float = _t / float(GLASS_S[Glass.DOWN])
-			at = mouth.lerp(up_at, smoothstep(0.0, 1.0, k)) + (held - (mouth + up_at) * 0.5) * 0.8 * sin(PI * smoothstep(0.0, 1.0, k))
-			tilt = TILT_MAX * (1.0 - smoothstep(0.0, 0.35, k))
-	var b: Basis = Basis(face.x, -tilt) * Basis(_spot.basis.get_rotation_quaternion())
+			var k: float = _low()
+			at = sip_at.lerp(up_at, k) + (held - (sip_at + up_at) * 0.5) * 0.8 * sin(PI * k)
+	var b: Basis = tip * Basis(_spot.basis.get_rotation_quaternion())
 	return Transform3D(b, at - b * Vector3(0.0, glass_h, 0.0))
 
 
-## His left hand round the glass: its grip axis (Ep2BullHero.RIFLE_AXIS, thumb side up) along the glass, GLASS_IN_HAND on the glass's middle.
-func _hand_round(sk: Skeleton3D, xf: Transform3D, l: Array, g: Transform3D, h: float, left: Vector3, front: Vector3, w: float) -> float:
-	var was: Array = [sk.get_bone_pose_rotation(l[0]), sk.get_bone_pose_rotation(l[1]), sk.get_bone_pose_rotation(l[2])]
-	var up: Vector3 = g.basis.y.normalized()
-	var at: Vector3 = g * Vector3(0.0, glass_h * 0.5, 0.0)
-	var err: float = 0.0
-	for i in 4:
-		err = hero.hip._hand_to(sk, l, at, GLASS_IN_HAND * h, xf.affine_inverse(), left, 1.0, left * 0.8 + Vector3.DOWN - front * 0.3)
-		var axis: Vector3 = (xf.basis.orthonormalized() * sk.get_bone_global_pose(l[2]).basis.orthonormalized() * Ep2BullHero.RIFLE_AXIS).normalized()
-		var cross: Vector3 = axis.cross(up)
-		if cross.length() > 1e-4:
-			_turn(sk, xf, l[2], Basis(cross.normalized(), axis.angle_to(up)))
-	var hand: Transform3D = xf * sk.get_bone_global_pose(l[2])
-	err = (hand.origin + hand.basis.orthonormalized() * (GLASS_IN_HAND * h)).distance_to(at)
-	for i in 3:
-		sk.set_bone_pose_rotation(l[i], (was[i] as Quaternion).slerp(sk.get_bone_pose_rotation(l[i]), w))
+## How far the glass is tipped toward him (radians).
+func _tilt() -> float:
+	match glass_state:
+		Glass.TO_MOUTH: return TILT_SIP * smoothstep(0.6, 1.0, _drink_k())
+		Glass.SWALLOW: return lerpf(TILT_SIP, TILT_MAX, smoothstep(0.0, 0.7, _t / float(GLASS_S[Glass.SWALLOW])))
+		Glass.DOWN: return TILT_MAX * (1.0 - smoothstep(0.0, 0.35, _t / float(GLASS_S[Glass.DOWN])))
+	return 0.0
+
+
+## His left hand closed round the glass, from GRIP_BAR to GRIP_HELD as it leaves the bar. Returns how far (m) the grip is from the glass's middle.
+func _hand_round(sk: Skeleton3D, l: Array, g: Transform3D, h: float, inv: Transform3D, left: Vector3, front: Vector3, w: float) -> float:
+	var k: float = 1.0 - _low()
+	var in_hand: Vector3 = (GRIP_BAR.at as Vector3).lerp(GRIP_HELD.at, k) * h
+	var hand_w: Basis = _grip(g, h, left, front, k).basis
+	var err: float = Ep2BullHipFire._place_hand(sk, l, g * Vector3(0.0, glass_h * 0.5, 0.0), hand_w, in_hand, inv, left * 0.8 + Vector3.DOWN - front * 0.3, w)
+	Ep2BullHipFire._bend_fingers(sk, false, (GRIP_BAR.curl as Vector2).lerp(GRIP_HELD.curl, k) * w, lerpf(GRIP_BAR.thumb, GRIP_HELD.thumb, k) * w)
 	return err
+
+
+## The hand bone's frame (world) closed round the glass `g`, at `k` from GRIP_BAR to GRIP_HELD.
+func _grip(g: Transform3D, h: float, left: Vector3, front: Vector3, k: float) -> Transform3D:
+	var cant: float = lerpf(GRIP_BAR.cant, GRIP_HELD.cant, k)
+	var turn: float = lerpf(lerpf(GRIP_BAR.turn, GRIP_HELD.turn, k), TURN_AT_MOUTH, _drink_k())
+	var palm: Vector3 = -left * cos(turn) - front * sin(turn)
+	var along: Vector3 = Ep2BullHipFire.LEFT_MUZZLE.normalized() * cos(cant) + Vector3.UP * sin(cant)
+	var hand: Basis = Ep2BullHipFire._rifle_basis(g.basis.y.normalized(), palm) * Ep2BullHipFire._rifle_basis(along, Ep2BullHipFire.LEFT_NORMAL.normalized()).transposed()
+	return Transform3D(hand, g * Vector3(0.0, glass_h * 0.5, 0.0) - hand * ((GRIP_BAR.at as Vector3).lerp(GRIP_HELD.at, k) * h))
 
 
 ## The face's own axes (x = his left, y = up, z = out of his face) from the head bone on this pose.

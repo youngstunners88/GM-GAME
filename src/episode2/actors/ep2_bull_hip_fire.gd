@@ -214,11 +214,17 @@ func _in_reach(sk: Skeleton3D, ids: Dictionary, xf: Transform3D, rb: Basis, grip
 ## Close one hand round the wood at `at` (world): the wrist goes where the hand's own frame puts it, the turn is shared
 ## by the forearm and the wrist (and the shoulder, when it is a big one), and the fingers bend. Returns how far (m) the hand's grip centre is from `at`.
 func _grip_hand(sk: Skeleton3D, b: Array, right: bool, at: Vector3, hand_w: Basis, h: float, inv: Transform3D, pole_w: Vector3, k: float) -> float:
+	var err: float = _place_hand(sk, b, at, hand_w, (RIGHT_GRIP_M if right else LEFT_GRIP_M) * h, inv, pole_w, k)
+	_curl(sk, right, k)
+	return err
+
+
+## The arm of _grip_hand: the point `in_hand` (hand bone frame, metres) on `at`, the hand turned to `hand_w`.
+static func _place_hand(sk: Skeleton3D, b: Array, at: Vector3, hand_w: Basis, in_hand: Vector3, inv: Transform3D, pole_w: Vector3, k: float) -> float:
 	var a: int = b[0]
 	var f: int = b[1]
 	var hnd: int = b[2]
 	var q0: Array[Quaternion] = [sk.get_bone_pose_rotation(a), sk.get_bone_pose_rotation(f), sk.get_bone_pose_rotation(hnd)]
-	var in_hand: Vector3 = (RIGHT_GRIP_M if right else LEFT_GRIP_M) * h
 	Ep2ArmIK.solve_two_bone(sk, a, f, hnd, inv * (at - hand_w * in_hand), (inv.basis * pole_w).normalized())
 	var want: Quaternion = (inv.basis.orthonormalized() * hand_w).get_rotation_quaternion()
 	var rest: Quaternion = sk.get_bone_rest(hnd).basis.get_rotation_quaternion()
@@ -238,25 +244,28 @@ func _grip_hand(sk: Skeleton3D, b: Array, right: bool, at: Vector3, hand_w: Basi
 		for bone in [a, f, hnd]:
 			sk.set_bone_pose_rotation(bone, q0[j].slerp(sk.get_bone_pose_rotation(bone), k))
 			j += 1
-	_curl(sk, right, k)
 	var hp: Transform3D = sk.global_transform * sk.get_bone_global_pose(hnd)
 	return (hp.origin + hp.basis.orthonormalized() * in_hand).distance_to(at)
 
 
 static func _curl(sk: Skeleton3D, right: bool, k: float) -> void:
+	_bend_fingers(sk, right, (RIGHT_CURL if right else LEFT_CURL) * k, LEFT_THUMB_CURL * k)
+
+
+## Bend one hand's fingers by `bend` (radians: knuckles, middle joints) and, on the left hand, its thumb.
+static func _bend_fingers(sk: Skeleton3D, right: bool, bend: Vector2, thumb_bend: float) -> void:
 	var side: String = "Right" if right else "Left"
-	var bend: Vector2 = RIGHT_CURL if right else LEFT_CURL
 	var fingers: Vector3 = Vector3.UP if right else Vector3.DOWN
 	var axis: Vector3 = fingers.cross((RIGHT_NORMAL if right else LEFT_NORMAL).normalized())
 	var f1: int = sk.find_bone(side + "Fingers1")
 	var f2: int = sk.find_bone(side + "Fingers2")
 	if f1 < 0 or f2 < 0:
 		return
-	sk.set_bone_pose_rotation(f1, Quaternion(axis, bend.x * k))
-	sk.set_bone_pose_rotation(f2, Quaternion(axis, bend.y * k))
+	sk.set_bone_pose_rotation(f1, Quaternion(axis, bend.x))
+	sk.set_bone_pose_rotation(f2, Quaternion(axis, bend.y))
 	var thumb: int = sk.find_bone("LeftThumb1")
 	if not right and thumb >= 0:
-		sk.set_bone_pose_rotation(thumb, Quaternion(LEFT_THUMB_AXIS.normalized(), LEFT_THUMB_CURL * k))
+		sk.set_bone_pose_rotation(thumb, Quaternion(LEFT_THUMB_AXIS.normalized(), thumb_bend))
 
 
 func _hand_to(sk: Skeleton3D, b: Array, target_w: Vector3, palm_m: Vector3, inv: Transform3D, out_w: Vector3, k: float, pole_w: Vector3 = Vector3.ZERO) -> float:

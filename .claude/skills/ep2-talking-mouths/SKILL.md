@@ -37,7 +37,7 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 - Byte normals need rows on 4-byte marks. `Glb._view` does that; Godot otherwise drops the attribute with `buffer_end > bv->byte_length`.
 - In a browser `playing` is right but `get_playback_position()` stays at one tiny value for the whole take (probed in Chromium, Godot 4.3). The mouth keeps
   its own clock and lets a position correct it only when that position moves. Anything else timed to a voice needs the same care.
-- The Sheriff in the town is `previous_sheriff/sheriff_walk.glb`; `folk/sheriff_james.glb` is not loaded anywhere. Check which model a room loads before
+- The Sheriff in the town is `previous_sheriff/sheriff_walk.glb`; `folk/sheriff_james.glb` is not loaded anywhere and not in the download (`tools/ep2_extras/not_shipped.txt`). Check which model a room loads before
   cutting it. The gate compares the cast list with the rooms' own constants.
 - Hammer's riflemen (`river_assets/hammer_rifleman.glb`, not the outlaws) are still figures with no skeleton: a mouth needs a rig first.
 - The stable assistant is a cube-headed figure with no face, so he has no mouth. Lil Blunt is the camera while he speaks.

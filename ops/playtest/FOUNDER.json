@@ -33,5 +33,12 @@
   "said": "Muscled forearm on both",
   "ask": "Is each pushing forearm (looking_down, push_0) a strong man's: narrow at the bracer, swelling into muscle, thick raised veins, bent at the elbow, and no even tube or torn step?",
   "date": "2026-12-24"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "Fix",
+  "ask": "Aimed, does the Winchester 1887's barrel point at the crosshair, with its front sight on it, not left of it or below it?",
+  "date": "2026-12-24"
  }
 ]

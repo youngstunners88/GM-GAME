@@ -37,6 +37,9 @@
    "log": "[gm.player_health, gm.lives, gm.coins_collected]"
   },
   {
+   "log": "gm.set('player_health',3)"
+  },
+  {
    "at": [
     2560,
     560

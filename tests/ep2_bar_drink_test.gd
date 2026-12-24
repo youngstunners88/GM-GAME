@@ -2,10 +2,12 @@ extends Node
 ## The whiskey at the saloon bar, played in the real room and measured on the drawn poses:
 ##   Lil Blunt's glass tips TOWARD him (the rim comes to his lips, the base lifts away), held in his own glove;
 ##   Inferno lays his rifle on the bar with one sound on contact, takes his glass, drinks with the rim at his mouth, puts it back,
-##   and has the rifle in both hands again before he walks away.
+##   and has the rifle in both hands again before he walks away. His hand and mouth are measured on the drawn skin, not on the points aimed at.
 ## Prints EP2_BAR_DRINK: N checks, M FAIL.
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
-const MOUTH_FROM_HEAD := Vector3(-0.02, -0.075, 0.315)       # native 2.4 m model: right of the cigar, down, out of the face
+const MOUTH_FROM_HEAD := Vector3(-0.045, -0.128, 0.300)      # native 2.4 m model: the slit of the painted mouth, right of the cigar
+const BAR_EDGE_Z := -8.475                                   # saloon-local: the customers' edge of the bar's top
+const BINS := 24                                             # 15 degrees each, round the glass
 var _checks := 0
 var _fails := 0
 
@@ -49,6 +51,7 @@ func _ready() -> void:
 	var tip := -1.0
 	var tip_away := 1.0
 	var glove := false
+	var lined := false
 	var rim_best := INF
 	var bull_tip := -1.0
 	var sip_clear := INF
@@ -66,6 +69,14 @@ func _ready() -> void:
 	var leaves := false
 	var leave_grip := INF
 	var hidden := 0
+	var fingers: Array = _skin(bull, func(bone: String, _p: Vector3) -> bool: return bone.begins_with("LeftHand") or bone.begins_with("LeftFingers") or bone.begins_with("LeftThumb"))
+	var lip_at: Vector3 = sk.get_bone_global_rest(head).origin * sk.global_basis.get_scale().x / h + MOUTH_FROM_HEAD
+	var lips: Array = _skin(bull, func(bone: String, p: Vector3) -> bool: return bone == "Head" and p.distance_to(lip_at) < 0.025)
+	var held := {}                                               # state -> [fewest degrees held, widest gap, deepest skin in the glass]
+	var lip_gap := 0.0
+	var lip_high := -INF
+	var under_bar := 0.0
+	var tick := 0
 	while t < 70.0 and c.get_beat_name() == "DRINKS":
 		c.step(1.0 / 60.0)
 		await get_tree().process_frame
@@ -102,6 +113,7 @@ func _ready() -> void:
 			tip = maxf(tip, up.z)
 			tip_away = minf(tip_away, up.z)
 			glove = glove or fp.find_child("GunHand", true, false) != null
+			lined = lined or (fp.find_child("FistLining", true, false) != null and fp.find_child("FingerLeather", true, false) != null)
 		# --- Inferno's glass
 		var g: Node3D = c._glass2
 		if g != null and g.visible and not c._barman.is_serving():
@@ -119,6 +131,24 @@ func _ready() -> void:
 			if glass_prev.is_finite():
 				glass_step = maxf(glass_step, g.global_position.distance_to(glass_prev))
 			glass_prev = g.global_position
+			# --- his drawn hand round the glass and the glass at his drawn mouth
+			tick += 1
+			if hero.bar != null and hero.bar.holds_glass() and tick % 4 == 0:
+				var skin: PackedVector3Array = _drawn(sk, fingers)
+				var state: String = Ep2BullBar.Glass.keys()[hero.bar.glass_state]
+				var m: Array = _round_glass(g, skin)
+				var was: Array = held.get(state, [360, 0.0, 0.0])
+				held[state] = [mini(was[0], m[0]), maxf(was[1], m[1]), maxf(was[2], m[2])]
+				for p in skin:
+					if _over_bar(p):
+						under_bar = maxf(under_bar, bar_top - p.y)
+				if hero.bar.glass_state == Ep2BullBar.Glass.SWALLOW:
+					var lip := Vector3.ZERO
+					for p in _drawn(sk, lips):
+						lip += p / lips.size()
+					var edge: Vector3 = _rim_edge(g, lip)
+					lip_gap = maxf(lip_gap, edge.distance_to(lip))
+					lip_high = maxf(lip_high, edge.y - lip.y)
 	leaves = c.get_beat_name() == "MINISTER2"
 	c.step(1.0 / 60.0)
 	await get_tree().process_frame
@@ -126,13 +156,19 @@ func _ready() -> void:
 	check("Lil Blunt's glass tips toward him: its open top turns to the eye", tip > 0.5, "camera-space up.z %.2f" % tip)
 	check("...and never pours away from him", tip_away > -0.02, "%.2f" % tip_away)
 	check("...in his own gloved hand", glove)
+	check("...the glove is whole inside where it closes round the glass", lined)
 	check("Inferno lays his rifle flat on the bar, on the wood", on_bar and bar_gap < 0.01, "gap %.3f m" % bar_gap)
 	check("...with one sound, from the rifle, on the frame it lands", sounds.size() == 1 and absf(sound_t - contact_t) <= 0.05, "%d sounds, sound %.2f s, contact %.2f s" % [sounds.size(), sound_t, contact_t])
 	check("...and it lies still while he drinks", on_bar and rifle_still < 0.005, "%.3f m" % rifle_still)
 	check("the rifle is never invisible in the whole scene", hidden == 0, "%d frames" % hidden)
-	check("he drinks: the rim comes to his mouth", rim_best < 0.06, "%.3f m" % rim_best)
+	check("he drinks: the glass's rim is on his drawn lips for the whole swallow", rim_best < 0.06 and lips.size() >= 3 and lip_gap < 0.03, "%.3f m away, %.3f m above them (%d lip points)" % [lip_gap, lip_high, lips.size()])
 	check("...the glass tips toward him", bull_tip > 0.5, "%.2f" % bull_tip)
-	check("...his hand is at the glass", grip_sip < 0.40, "%.2f m wrist to glass" % grip_sip)
+	var closed: bool = grip_sip < 0.40 and fingers.size() > 400 and under_bar < 0.06
+	for state in ["RAISING", "TO_MOUTH", "SWALLOW", "DOWN"]:
+		var m: Array = held.get(state, [0, INF, INF])
+		print("  %s: his drawn hand is on %d of 360 degrees of the glass, gap %.3f m, skin in the glass %.3f m" % [state, m[0], m[1], m[2]])
+		closed = closed and m[0] >= 180 and m[1] < 0.01 and m[2] < 0.03
+	check("...his drawn hand is closed round it from the lift to the bar, not through it nor deep in the wood", closed, "%.2f m wrist to glass, %.3f m into the bar" % [grip_sip, under_bar])
 	check("...and his other hand is off the rifle", sip_clear < INF and sip_clear > 0.30, "%.2f m" % sip_clear)
 	check("his glass never jumps", glass_step < 0.08, "%.3f m a frame" % glass_step)
 	check("both glasses stand on the bar at the end", c._glass.visible and c._glass2 != null and absf(c._glass2.global_position.y - _saloon(Vector3(0.0, 1.2, 0.0)).y) < 0.01 and c._glass2.global_basis.y.y > 0.99)
@@ -168,3 +204,96 @@ func _lowest(root: Node3D) -> float:
 func _seg(rifle: Node3D, p: Vector3) -> float:
 	var l: Vector3 = rifle.global_transform.affine_inverse() * p
 	return (rifle.global_transform.basis * (l - Vector3(0.0, 0.05, clampf(l.z, -0.6, 0.6)))).length()
+
+
+## The skinned points of `bull` that `keep`(heaviest bone, bind-pose point in native metres) picks: [[bone, point in the bone's frame, weight], ...] each.
+func _skin(bull: Ep2Actor, keep: Callable) -> Array:
+	var out: Array = []
+	var sk: Skeleton3D = bull.skeleton
+	var h: float = bull.height_m / 2.4
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null:
+			continue
+		var bone: PackedInt32Array = []
+		for bi in m.skin.get_bind_count():
+			bone.append(m.skin.get_bind_bone(bi) if m.skin.get_bind_bone(bi) >= 0 else sk.find_bone(m.skin.get_bind_name(bi)))
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var per: int = (arr[Mesh.ARRAY_BONES] as PackedInt32Array).size() / maxi(v.size(), 1)
+			var kept := {}
+			for i in v.size():
+				var parts: Array = []
+				var top: Array = [-1, Vector3.ZERO, 0.0]
+				for k in per:
+					var w: float = arr[Mesh.ARRAY_WEIGHTS][i * per + k]
+					if w > 0.0:
+						var b: int = arr[Mesh.ARRAY_BONES][i * per + k]
+						parts.append([bone[b], m.skin.get_bind_pose(b) * v[i], w])
+						if w > top[2]:
+							top = parts.back()
+				if top[0] >= 0 and keep.call(sk.get_bone_name(top[0]), sk.get_bone_global_rest(top[0]) * (top[1] as Vector3) * sk.global_basis.get_scale().x / h):
+					out.append(parts)
+					kept[i] = parts
+			# the middle of every triangle and of its sides, so the points lie close enough together to measure a grip
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, idx.size(), 3):
+				var tri: Array = [kept.get(idx[t]), kept.get(idx[t + 1]), kept.get(idx[t + 2])]
+				if tri.has(null):
+					continue
+				for mix in [[0, 1], [1, 2], [2, 0], [0, 1, 2]]:
+					var point: Array = []
+					for c in mix:
+						point.append_array(tri[c])
+					out.append(point)
+	return out
+
+
+## Where those points are drawn on the last pose (world).
+func _drawn(sk: Skeleton3D, pts: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var bones := {}
+	for parts in pts:
+		var p := Vector3.ZERO
+		var all := 0.0
+		for q in parts:
+			if not bones.has(q[0]):
+				bones[q[0]] = Ep2SpatialFit.bone_world(sk, q[0])
+			p += (bones[q[0]] as Transform3D) * (q[1] as Vector3) * float(q[2])
+			all += float(q[2])
+		out.append(p / all)
+	return out
+
+
+## [degrees of the glass's side with hand skin on it, gap from the nearest skin to the glass, how deep the deepest skin is in it].
+func _round_glass(g: Node3D, skin: PackedVector3Array) -> Array:
+	var box: AABB = GoldTownChamber._aabb_of(g)
+	var r: float = minf(box.size.x, box.size.z) * 0.5
+	var inv: Transform3D = g.global_transform.orthonormalized().affine_inverse()
+	var seen := {}
+	var gap := INF
+	var deep := 0.0
+	for p in skin:
+		var q: Vector3 = inv * p
+		var out: float = Vector2(q.x, q.z).length() - r
+		if q.y < 0.0 or q.y > box.size.y:
+			continue
+		gap = minf(gap, maxf(out, 0.0))
+		deep = maxf(deep, -out)
+		if out < 0.025:
+			seen[int(fposmod(atan2(q.z, q.x), TAU) / TAU * BINS)] = true
+	return [seen.size() * 360 / BINS, gap, deep]
+
+
+func _over_bar(p: Vector3) -> bool:
+	var edge: Vector3 = _saloon(Vector3(0.0, 0.0, BAR_EDGE_Z))
+	return (p - edge).dot(_saloon(Vector3(0.0, 0.0, BAR_EDGE_Z - 1.0)) - edge) > 0.0
+
+
+## The point of the glass's rim nearest to `p`.
+func _rim_edge(g: Node3D, p: Vector3) -> Vector3:
+	var box: AABB = GoldTownChamber._aabb_of(g)
+	var q: Vector3 = g.global_transform.orthonormalized().affine_inverse() * p
+	var side: Vector3 = Vector3(q.x, 0.0, q.z).normalized() * minf(box.size.x, box.size.z) * 0.5
+	return g.global_transform.orthonormalized() * (side + Vector3(0.0, box.size.y, 0.0))

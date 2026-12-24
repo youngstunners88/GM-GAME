@@ -25,6 +25,8 @@ A session does steps 1 to 3, or step 4. Never both, and never two passes. The fi
 | `DISPATCH.json` | who fixes what, on which branch |
 | `tools/live_playtest/plans/` | how each goal is reached and photographed |
 
+New machine: run `bash scripts/bootstrap-godot.sh` before `play`. Without Godot every plan ends after 0 s with DID NOT FINISH.
+
 ## Good work here
 - The picture was opened, and the note says what is in it.
 - A fault found by the founder after a pass becomes a question, so it cannot pass again.

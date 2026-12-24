@@ -387,4 +387,4 @@ func _clang(point: Vector3) -> void:
 static func fine_text() -> String:
 	var text: String = "YOU SHOT THE TRAIN!  FINE: %d BTC" % FINE_BTC
 	var left: float = GameManager.purse_btc_balance()
-	return text + ("  -  YOU OWE %s BTC" % str(-left) if left < 0.0 else "  -  %s BTC LEFT" % str(left))
+	return text + ("  -  YOU OWE %s BTC" % GameManager.coin_text(-left) if left < 0.0 else "  -  %s BTC LEFT" % GameManager.coin_text(left))

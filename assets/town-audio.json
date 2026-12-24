@@ -793,12 +793,12 @@
   {
    "id": "town_darts_sold",
    "speaker": "bartender",
-   "text": "Three darts, a quarter Ether. Board's on the wall by the window. Mind the glass."
+   "text": "Three darts, a twenty-eighth of a Bitcoin. Board's on the wall by the window. Mind the glass."
   },
   {
    "id": "town_darts_short",
    "speaker": "bartender",
-   "text": "Darts are a quarter Ether, friend. Come back when you've got it."
+   "text": "Darts are a twenty-eighth of a Bitcoin, friend. Come back when you've got it."
   },
   {
    "id": "town_darts_bull",

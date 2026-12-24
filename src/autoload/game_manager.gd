@@ -308,7 +308,15 @@ func purse_balance(token: String) -> int:
 func purse_btc_balance() -> float:
     return float(token_purse.get("btc", 0))
 
-## Exact ETH in the same purse: the saloon's darts cost a quarter.
+## An amount of a coin as the player reads it: at most four decimals, no trailing zeros, never shown as nothing when a little is left.
+func coin_text(amount: float) -> String:
+    var shown: float = snappedf(amount, 0.0001)
+    return str(0.0001 * signf(amount) if shown == 0.0 and amount != 0.0 else shown)
+
+func purse_btc_text() -> String:
+    return coin_text(purse_btc_balance())
+
+## Exact ETH in the same purse, including a fraction left in an older save.
 func purse_eth_balance() -> float:
     return float(token_purse.get("eth", 0))
 
@@ -318,13 +326,6 @@ func _set_purse_exact(token: String, amount: float) -> void:
 
 func _set_purse_btc(amount: float) -> void:
     _set_purse_exact("btc", amount)
-
-func purse_spend_eth(amount: float) -> bool:
-    if amount <= 0.0 or purse_eth_balance() < amount:
-        return false
-    _set_purse_exact("eth", purse_eth_balance() - amount)
-    purse_changed.emit("eth", purse_balance("eth"))
-    return true
 
 func purse_add_btc(amount: float) -> void:
     if amount <= 0.0:
@@ -448,9 +449,9 @@ func record_dart(bond: String) -> void:
 func record_dart_turn(total: int) -> void:
     darts_best = maxi(darts_best, total)
 
-## Pay for the darts with ETH from the purse. False, with nothing debited, when he is short or already has a set.
-func buy_darts(price_eth: float) -> bool:
-    if darts_owned or not purse_spend_eth(price_eth):
+## Pay for the darts with BTC from the purse. False, with nothing debited, when he is short or already has a set.
+func buy_darts(price_btc: float) -> bool:
+    if darts_owned or not purse_spend_btc(price_btc):
         return false
     darts_owned = true
     return true

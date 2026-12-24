@@ -7,8 +7,37 @@
   - **Cost:** a silent character costs nothing extra. Frame rate in a browser or on a phone not measured.
   - **Not included:** Lil Blunt (he is the camera while he talks), Hammer's riflemen (still figures without bones), the cube-headed stable assistant (no face), the finished films, and the auction singer's song.
   - **Gates:** new `EP2_MOUTHS` (18 checks) in CI; the 156 existing gates that touch these characters pass locally. In a browser build the mouth stayed within about 0.05 s of the voice.
-  - **Packs:** main 196.9 MB, 2.4 MB left; streamed 198.6 MB, 0.6 MB left (local export of the merged code; the mouths are about 1.1 MB of it). **Both packs are nearly full:** free some space before the next big model, film or song.
+  - **Packs:** main 196.9 MB, 2.3 MB left; streamed 197.5 MB, 1.8 MB left (local export). The mouths take about 1.1 MB.
+  - **Sheriff James left out of the download (founder, 2026-12-24):** the game never loads this model, so players see no change. It stays in the project; `tools/ep2_extras/not_shipped.txt` lists it, and deleting that line ships it again. **Both packs are still nearly full:** free more space before the next big model, film or song.
+- 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
+  - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
+  - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
+  - **Winchester 1887:** its thin black slot was the same kind of fault (a dark step across the breech) and is closed the same way.
+  - **Unchanged:** the hip hold, GM logo, damage and reload. The olive gloves below are in the same two models.
+  - **Gate:** `EP2_HELD_SOLID` now also looks at both rifles as his eye does; the old models fail with 12 triangles cut open and 29.8% of the sight lines on black paint.
+- 2026-12-24 (newest): **The dart has real feathers, and the glove is whole round his whiskey glass** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glove_before_after.jpg`.
+  - **Dart:** its flight is now shaped feathers, two barred natural and two blue, in his hand, in the air and in the board. It was a plain white card.
+  - **Glove:** leather now lines the inside of his fist up to the rim, so no gap shows beside the glass. The first finger, torn and burnt dark, is a whole leather finger, on the dart hand too.
+  - **No stutter:** both hands are made while the town loads, not at the first sip or throw.
+  - **Gates:** saloon darts (43 checks), bar drink (16), arms, certificate, Sharps, bow, town.
+- 2026-12-24 (newest): **The saloon darts cost a 28th of a Bitcoin, and the dart and whiskey hands have the muscled forearm** (ready, ships on a later train; changed, waiting for the playtest and the founder). Picture: `docs/captures/held-weapons/dart_glass_arms_before_after.jpg`.
+  - **Price:** three darts are 1/28 BTC (about 0.0357), once, instead of 0.25 ETH. The prompt says "Buy darts - 1/28 BTC", and the barman's two price lines are recorded again in his own voice.
+  - **Purse:** BTC now shows at most four decimals in the weapon menu and the bar, hotel and train messages. A set already bought stays his.
+  - **Arms:** the throwing hand and the hand on his whiskey glass wear the same forearm as his guns. The old even arm is gone from the game code.
+- 2026-12-24 (newest): **Episode 1: the lives number is no longer under the fullscreen button** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-hud-lives/before_after.jpg`.
+  - **Before:** the number sat 27 px inside the button, 39 px with two digits, in all three levels and on phone-shaped windows. Now it ends 14 px left of the button and grows to the left. The button has not moved or changed size.
+  - **Gate:** `pause_menu_test` measures the gap in four window shapes with one, two and three digits (12 checks fail on the old code).
+- 2026-12-24 (newest): **No technical text in the hideout after the cart film** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/hideout-clean-screen/before_after.jpg`.
+  - **Before:** a small line about the film ("FILM clock_guard | picture reached 2.3 s of 61 ...") stood bottom left for 12 seconds, for every player.
+  - **Now:** the same line goes to the browser console, marked `[VIDEO]`. The message "VIDEO COULD NOT PLAY IN THIS BROWSER" still shows on screen.
+  - **Gate:** `ep2_transition_prebuild_test` counts such lines on the screen after the film, and also when the video file is missing: 1 each before, 0 now.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
+- 2026-12-24 (newest): **Inferno holds his whiskey and drinks it with his mouth** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/town-bar-drinks-4bda/before_after.jpg`.
+  - **Hand:** his left hand is closed round the glass from the bar to his mouth and back. Before, the glass hung beside his wrist with the fingers open.
+  - **Mouth:** the rim rests on his lower lip and the base tips up. Before, the glass went to his nose and eyes. He now also turns his chest and shoulder to reach for it.
+  - **Gate:** `EP2_BAR_DRINK` (still 15 checks, two of them stricter) measures the drawn fingers and the drawn mouth: 210 of 360 degrees of the glass held and the rim within 2 cm of his lip; the old code holds 0 degrees and misses by 6 cm.
+  - **Unchanged:** his rifle hold (pictures identical), Lil Blunt's glass, the lines, the timing.
+  - **Known, not changed:** a pale patch shows under his raised left arm from Lil Blunt's side. For a moment his lower fingers sink up to 5 cm into the bar top as he takes and sets down the glass.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
 - 2026-12-23 (newest): **Inferno names the right gun when Lil Blunt fires in the woods** (ready, ships on the next train; not founder-verified).

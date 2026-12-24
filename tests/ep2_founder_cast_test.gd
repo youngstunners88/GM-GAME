@@ -87,7 +87,7 @@ func _keeper_model(label: String, path: String, height: float) -> void:
 
 func _ready() -> void:
 	print("EP2 FOUNDER CAST:")
-	var james: Node3D = _character("Sheriff James", Ep2Extras.SHERIFF_JAMES, 1.80, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter", "CigarPuff"])
+	var james: Node3D = _character("Sheriff James", "res://src/episode2/extras/folk/sheriff_james.glb", 1.80, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter", "CigarPuff"])
 	if james != null:
 		james.queue_free()
 	var renegade: Node3D = _character("Renegade", Ep2Extras.RENEGADE, 1.82, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter"])

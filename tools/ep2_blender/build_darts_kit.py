@@ -120,7 +120,10 @@ d.lathe([(0.0, 0.0, STEEL), (0.0012, 0.006, STEEL), (0.0014, 0.030, BRASS), (0.0
 for k in range(4):
     t = math.pi / 4 + k * math.pi / 2
     e = lambda r, z: (r * math.cos(t), r * math.sin(t), z)
-    d.face([e(0.002, 0.108), e(0.019, 0.124), e(0.021, 0.158), e(0.002, 0.163)], BLUE if k % 2 else WHITE, smooth=False)
+    # a cut feather: low at the front, a long curved back; its picture is dart_feather.png (upper half natural, lower half blue)
+    vane = [(0.0028, 0.104), (0.0100, 0.110), (0.0170, 0.119), (0.0205, 0.130), (0.0215, 0.142), (0.0205, 0.153), (0.0170, 0.160), (0.0028, 0.1625)]
+    half = 0.0 if k % 2 else 0.5
+    d.face([e(r, z) for r, z in vane], BLUE if k % 2 else WHITE, [((z - 0.104) / 0.0585, half + 0.5 * min(r / 0.0222, 0.995)) for r, z in vane], smooth=False)
 d.write()
 
 # the barman's dart box, as tall as a whiskey glass (0.11 m) so his bar slide holds it by the top; base centre at the origin

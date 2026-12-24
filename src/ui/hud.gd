@@ -15,6 +15,10 @@ extends CanvasLayer
 
 const HEART_FULL_COLOR := Color(0.95, 0.25, 0.35, 1.0)
 const HEART_EMPTY_COLOR := Color(0.25, 0.22, 0.28, 0.9)
+## Left edge of the fullscreen button, measured from the right edge of the screen.
+const FULLSCREEN_LEFT := -96.0
+## Clear space between the lives counter and the fullscreen button.
+const LIVES_GAP := 14.0
 
 var heart_pips: Array[ColorRect] = []
 var _prev_health: int = -1
@@ -57,7 +61,11 @@ func _ready() -> void:
     _lives_label.add_theme_font_size_override("font_size", 22)
     _lives_label.add_theme_constant_override("outline_size", 5)
     _lives_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-    _lives_label.position = Vector2(get_viewport().get_visible_rect().size.x - 150, 14)
+    # Ends left of the fullscreen button and grows leftwards, so more digits and the pulse never reach it.
+    _lives_label.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+    _lives_label.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+    _lives_label.position = Vector2(FULLSCREEN_LEFT - LIVES_GAP, 14)
+    _lives_label.resized.connect(func() -> void: _lives_label.pivot_offset = Vector2(_lives_label.size.x, 0))
     add_child(_lives_label)
     _on_lives_changed(GameManager.lives)
 
@@ -267,7 +275,7 @@ func _build_fullscreen_button() -> void:
     btn.tooltip_text = "Fullscreen (F)"
     btn.focus_mode = Control.FOCUS_NONE
     btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-    btn.position = Vector2(-96, 8)
+    btn.position = Vector2(FULLSCREEN_LEFT, 8)
     btn.custom_minimum_size = Vector2(56, 44)
     btn.add_theme_font_size_override("font_size", 26)
     # mouse_filter STOP on the button itself only; the HUD root stays PASS so

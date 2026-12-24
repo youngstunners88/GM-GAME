@@ -1,7 +1,7 @@
 extends Node
 ## EP2 SALOON DARTS: the BONDS dart board in the saloon.
 ##  * Scoring follows the picture: 18 wedges clockwise from the top, bull / triple / double rings, off the board = 0.
-##  * The barman sells the darts for exactly 0.25 ETH, once; short of it nothing is taken. A fraction of an ETH survives a save.
+##  * The barman sells the darts for exactly 1/28 BTC, once; short of it nothing is taken. The fraction left survives a save.
 ##  * Three darts land where they are aimed, are scored and pulled out again; [E] or walking off ends it; no gun fires meanwhile.
 ## Run: godot --headless res://tests/ep2_saloon_darts_test.tscn
 
@@ -61,25 +61,30 @@ func _scoring() -> void:
 func _purse() -> void:
 	GameManager.reset_session()
 	check("a new game has no darts", not GameManager.darts_owned)
-	check("no ETH: not sold", not GameManager.buy_darts(0.25) and GameManager.token_purse["eth"] is int and GameManager.token_purse["eth"] == 0)
-	GameManager.purse_add("eth", 2)
+	var price: float = Ep2SaloonDarts.PRICE_BTC
+	check("the darts cost a 28th of a Bitcoin", is_equal_approx(price * 28.0, 1.0) and Ep2SaloonDarts.PRICE_TEXT == "1/28 BTC")
+	GameManager.purse_add("eth", 5)
+	check("no BTC: not sold, his ETH untouched", not GameManager.buy_darts(price) and GameManager.token_purse["btc"] is int and GameManager.token_purse["btc"] == 0
+		and GameManager.token_purse["eth"] == 5)
+	GameManager.purse_add("btc", 2)
 	var before: Dictionary = GameManager.checkpoint_ledger()
-	check("sold for a quarter ETH", GameManager.buy_darts(0.25) and is_equal_approx(GameManager.purse_eth_balance(), 1.75))
-	check("sold once", not GameManager.buy_darts(0.25) and is_equal_approx(GameManager.purse_eth_balance(), 1.75))
+	check("sold for a 28th of a Bitcoin", GameManager.buy_darts(price) and is_equal_approx(GameManager.purse_btc_balance(), 2.0 - price))
+	check("the purse shows it in at most four decimals", GameManager.purse_btc_text() == "1.9643", GameManager.purse_btc_text())
+	check("sold once", not GameManager.buy_darts(price) and is_equal_approx(GameManager.purse_btc_balance(), 2.0 - price))
 	GameManager.record_dart("SMOKE")
 	GameManager.record_dart("SMOKE")
 	GameManager.record_dart("NOT A BOND")
 	GameManager.record_dart_turn(70)
 	var saved: Dictionary = JSON.parse_string(JSON.stringify(GameManager.session_data()))
 	GameManager.restore_checkpoint_ledger(before)
-	check("a checkpoint gives back both the ETH and the darts", GameManager.purse_eth_balance() == 2.0 and not GameManager.darts_owned)
+	check("a checkpoint gives back both the BTC and the darts", GameManager.purse_btc_balance() == 2.0 and not GameManager.darts_owned)
 	GameManager.reset_session()
 	GameManager.restore_session_data(saved)
-	check("the save keeps the fraction, the darts, the best and the bonds", is_equal_approx(GameManager.purse_eth_balance(), 1.75) and GameManager.darts_owned
+	check("the save keeps the fraction, the darts, the best and the bonds", is_equal_approx(GameManager.purse_btc_balance(), 2.0 - price) and GameManager.darts_owned
 		and GameManager.darts_best == 70 and GameManager.darts_bonds == ["SMOKE"], str(GameManager.token_purse))
-	GameManager.purse_add("eth", 1)
-	GameManager.purse_spend("eth", 2)
-	check("whole-ETH trades keep the fraction", is_equal_approx(GameManager.purse_eth_balance(), 0.75))
+	GameManager.purse_add("btc", 1)
+	GameManager.purse_spend("btc", 2)
+	check("whole-BTC trades keep the fraction", is_equal_approx(GameManager.purse_btc_balance(), 1.0 - price))
 	saved["ep2_darts"] = {"owned": "yes", "best": 1e12, "bonds": ["XAUT", 7, "XAUT", "HACK"]}
 	GameManager.restore_session_data(saved)
 	check("a bad save is cleaned", not GameManager.darts_owned and GameManager.darts_best <= 225 and GameManager.darts_bonds == ["XAUT"])
@@ -111,13 +116,13 @@ func _ready() -> void:
 
 	# --- at the bar ---
 	_stand(c, GoldTownChamber.BAR_SPOT)
-	check("the bar offers the darts and their price", "Buy darts - 0.25 ETH" in c._darts_prompt, c._darts_prompt)
+	check("the bar offers the darts and their price", "Buy darts - 1/28 BTC" in c._darts_prompt, c._darts_prompt)
 	c.start_rig()
-	check("short of ETH: nothing sold, he says so", not GameManager.darts_owned and c.get_darts_box() == null and c._hold > 0.5)
+	check("short of BTC: nothing sold, he says so", not GameManager.darts_owned and c.get_darts_box() == null and c._hold > 0.5)
 	_until(c, func() -> bool: return c._hold <= 0.0)
-	GameManager.purse_add("eth", 1)
+	GameManager.purse_add("btc", 1)
 	c.start_rig()
-	check("bought with a quarter ETH", GameManager.darts_owned and is_equal_approx(GameManager.purse_eth_balance(), 0.75))
+	check("bought with a 28th of a Bitcoin", GameManager.darts_owned and is_equal_approx(GameManager.purse_btc_balance(), 1.0 - Ep2SaloonDarts.PRICE_BTC))
 	var box: Node3D = c.get_darts_box()
 	check("the barman brings the box up from under the bar", box != null and not box.visible)
 	var poured: Array = [false]
@@ -133,6 +138,16 @@ func _ready() -> void:
 
 	# --- at the line ---
 	_stand(c, Vector3(3.2, 0.0, -4.7))
+	var held: MeshInstance3D = d._hand_dart as MeshInstance3D
+	check("his throwing hand is ready before the first throw, out of sight", held != null and not d._hand.visible)
+	var vanes: int = 0
+	for i in held.mesh.get_surface_count():
+		var m := held.get_active_material(i) as StandardMaterial3D
+		if m.albedo_texture != null and m.albedo_texture.resource_path == Ep2SaloonDarts.FEATHER:
+			vanes += 1
+			check("the held dart's feathers are lit by the room", not m.emission_enabled or m.emission_energy_multiplier == 0.0)
+	check("the dart has painted feathers, not plain card", vanes > 0 and (load(Ep2SaloonDarts.FEATHER) as Texture2D).get_width() == 256)
+	check("his first finger is whole", d._hand.find_child("FingerLeather", true, false) != null)
 	check("the board offers a throw", "Throw darts" in c._darts_prompt, c._darts_prompt)
 	var rounds: int = c.get_ammo()
 	c.start_rig()
