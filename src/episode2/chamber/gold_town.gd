@@ -145,7 +145,7 @@ const ACCOMPLICE_HEIGHT := 1.74
 const MINISTER_HEIGHT := 1.65
 const MINISTER_STEP := 0.5                               # the low wooden step he stands on behind the counter, so the counter does not hide him
 const SHERIFF_MOUTH := Vector3(0.03, 0.855, 0.095)
-const MINISTER_STEP_SIZE := Vector2(1.1, 1.08)          # its front edge 0.45 in front of his mark; the back carries his chair
+const MINISTER_STEP_SIZE := Vector2(1.1, 1.16)          # its front edge 0.45 in front of his mark; the back carries his chair
 const LICENSE_WALL_AT := Vector3(3.86, 1.55, -6.9)       # the FRONT-most frame (the top tier); lower tiers step towards the back
 const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
@@ -1453,7 +1453,7 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 	step.material_override = wood
 	step.transform = office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP * 0.5, 0.45 - MINISTER_STEP_SIZE.y * 0.5))
 	parent.add_child(step)
-	var chair: Node3D = Ep2KitProps.place(parent, "Twn_DeskChair",
+	var chair: Node3D = Ep2KitProps.place(parent, "Twn_Chair",
 		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
 	chair.name = step_name.replace("Step", "Chair")
 	return minister
