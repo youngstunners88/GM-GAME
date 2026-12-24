@@ -1,0 +1,79 @@
+{
+ "goal": "An old lady in a plum dress greets Lil Blunt at the Grand Hotel desk with her hands moving, after the doorman welcomes him",
+ "shipped": "04aeb418",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c._hotel.spawn_all()"
+  },
+  {
+   "place": "cls('Ep2GoldTown').local_to_world('Bldg_F',Vector3(0.3,0,6))"
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_F',Vector3(0.4,0,1.6))",
+   "max": 12,
+   "within": 0.6
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "door_0"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.doorman.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "film": "doorman",
+   "frames": 4,
+   "every": 12
+  },
+  {
+   "log": "[c._hotel.door_arrivals,c._hotel.lines_said]"
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_F',Vector3(0.0,0,-1.5))",
+   "max": 10,
+   "within": 0.6
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_F',Vector3(-0.6,0,-4.6))",
+   "max": 10,
+   "within": 0.6
+  },
+  {
+   "face": "c._hotel.clerk.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "until": "c._hotel.lines_said.has('hotel_clerk_greet')",
+   "max": 15
+  },
+  {
+   "expect": "the doorman spoke, then she did",
+   "is": "c._hotel.door_arrivals==1 and c._hotel.lines_said.has('hotel_clerk_greet')"
+  },
+  {
+   "film": "clerk",
+   "frames": 7,
+   "every": 15
+  },
+  {
+   "spy": {
+    "from": "c._hotel.clerk.global_position+Vector3(0,1.55,0)+(p-c._hotel.clerk.global_position)*Vector3(1,0,1)*0.45",
+    "at": "c._hotel.clerk.global_position+Vector3(0,1.3,0)",
+    "fov": 40
+   },
+   "shot": "clerk_close"
+  },
+  {
+   "log": "c._hotel.lines_said"
+  }
+ ]
+}
