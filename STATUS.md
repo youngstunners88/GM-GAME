@@ -20,6 +20,16 @@
   - **Mike Dean:** he sits back in the chair with his hands folded in his lap, breathes and shifts his weight, and pushes off his thighs to stand. The chair is now one with a tall back and no arms, as in your sketch; his arms went through the arms of the old one. The platform is 8 cm deeper at the back only.
   - **Unchanged:** the steps, speed and swing of his walk, the bell's timing, and Mike Dean standing up on his first word.
   - **Gates:** `EP2_STRANGER_COMEDY`, `EP2_SPATIAL_FIT` (74), `EP2_MINISTER_CHAIR` (19, one new: hands in his lap), `EP2_GOLD_TOWN`, `EP2_NPC_GESTURE`.
+- 2026-12-24 (newest): **DAY 888 and DAY 2888 trains, each longer and bigger than the last** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/three_trains.jpg`.
+  - **From the white paper:** the Gold Vein pays at Day 288 and Day 888, and the longest Fort Knox lock is 2,888 days. The later the day, the bigger the train.
+  - **DAY 288:** as it was: 6 cars, 62 m, 4.4 m tall. **DAY 888:** 9 cars, 96 m, 4.9 m tall, a longer engine with three pairs of driving wheels. **DAY 2888:** 14 cars, 154 m, 5.3 m tall, four pairs of driving wheels and two giant DAY 2888 coins.
+  - **Medals:** DAY 888 and DAY 2888, made from the DAY 288 medal's own lettering. Each is on its engine, its tender and every car.
+  - **In town** they take turns: 288, 888, 2888, then 288 again, with 22 seconds of empty track between. Leaving town and coming back carries on the order. The bigger the train, the deeper its engine and whistle and the thicker its smoke. Shooting any of them costs 10 BTC.
+  - **Inferno's bridge is 1.7 m higher over the rails.** The old one was too low: even the DAY 288 train's chimney went through its beams. All three now pass under it, and his quad rides the new height both ways.
+  - **Not changed:** the train at the heist's rail stop is still DAY 288.
+  - **Known:** sound pitch was set by size, not checked by ear. Not tried in a browser or on a phone. With the 2888 train in view the town draws about 70 more pieces than with the 288.
+  - **Gates:** `EP2_GOLD_TRAIN` (now all three trains and their order), quad route and bridge clearance, town life, town feel, town law, common sense, audio mix, heist film, stable yard, back lot, armory.
+  - **Packs:** about 0.7 MB more in the streamed pack; nothing new in the main pack. **The streamed pack is nearly full:** about 0.9 MB left of 199.2 MB (it had 1.6 MB before these trains). Free space there before the next models, songs or films.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.

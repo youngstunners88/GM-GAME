@@ -90,8 +90,8 @@ const LOOT_R := 2.4                                         # how close to the b
 ## COWBOY_HAND_DRAW), barrel down.
 const OPP_HOLSTER := Vector3(-0.21, 0.93, 0.04)
 const OPP_HOLSTER_ROT := Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
-const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, 6.0, 1556.0),
-	Vector3(96.0, 6.0, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
+const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, Ep2TownBridge.DECK_TOP, 1556.0),
+	Vector3(96.0, Ep2TownBridge.DECK_TOP, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
 	Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0), Vector3(-12.0, 0.0, 1453.2)]
 const QUAD_PARK_LOCAL := Vector3(-7.8, 0.0, 6.2)           # in the Armory's frame (x along the front, +z out of the door) = world (-12.2, 1461.8)
 const MEET_DETOUR := 1.3
