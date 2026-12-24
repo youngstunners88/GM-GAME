@@ -770,7 +770,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798099823.8028147,
+      "seen": 1798100263.0445466,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -822,6 +822,13 @@
       "session": "c566480c-c495-5a91-bbfc-2b9c6cae8dde",
       "state": "working",
       "at": 1798099823.8028183
+    },
+    "claude/festive-galileo-9cu87k": {
+      "brief": "Task: DAY 888 and DAY 2888 GoldMine trains, each longer and bigger than the DAY 288 train, alternating with it on the town railway. Context: white paper: Gold Vein pays XAUT at Day 288 and 888; Fort Knox locks run up to 2,888 days. src/episode2/chamber/ep2_gold_train.gd (KINDS), ep2_town_life.gd (schedule), tools/ep2_blender/build_gold_train.py (longer engines), tools/ep2_forge/gold_train_textures.py (medallions). Constraints: DAY 288 train unchanged; wheels stay on the rails; stack clears the road bridge; no pop-in; new art only in src/episode2/extras/train. Done: EP2_GOLD_TRAIN, town life, bridge, audio mix and heist gates pass, and pictures of all three trains.",
+      "holder": "acct-9e9d83",
+      "session": "5f51405f-b93d-541e-9434-f385af492e0b",
+      "state": "working",
+      "at": 1798100263.0445511
     }
   }
 }
