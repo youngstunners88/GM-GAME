@@ -624,7 +624,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798074371.501316,
+      "seen": 1798074387.0796332,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -669,6 +669,13 @@
       "session": "3ed8e720-73a7-556c-963f-9ed80fd678fc",
       "state": "working",
       "at": 1798073242.4025805
+    },
+    "claude/serene-hopper-noxbor": {
+      "brief": "Task: give the Grand Hotel receptionist the founder-picked 1880s designed voice (option C, dry Missouri frontier woman) and re-record her 4 lines. Context: assets/town-audio.json voices.hotel_receptionist, scripts/generate-town-audio.mjs, skill elevenlabs-town-audio. Constraints: change no other voice or line. Done: 4 oggs re-recorded at the same loudness as before, hotel/audio/duck/residual tests pass, STATUS line, shipped.",
+      "holder": "acct-9e9d83",
+      "session": "756f380c-58a1-51ac-beb5-c9a4f266a55c",
+      "state": "working",
+      "at": 1798074387.0796366
     }
   }
 }
