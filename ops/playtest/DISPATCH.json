@@ -133,5 +133,19 @@
   "session": "session_01HPXfKD3aGa7YUGsktFNrhk",
   "branch": "claude/fix-lake-gun-gloves-0533",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "stockpile_reaction",
+  "build": "f55327dc",
+  "session": "session_01F2TeP1csCF1VyT7q5nXjW2",
+  "branch": "claude/fix-stockpile-reaction-f553",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "lake_gun_gloves",
+  "build": "f55327dc",
+  "session": "session_01F2TeP1H5KMWis7xftkrp9X",
+  "branch": "claude/fix-lake-gun-gloves-f553",
+  "opened": "2026-12-24"
  }
 ]
