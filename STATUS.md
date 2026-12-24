@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **His gloves and bracer keep one colour while he pushes the Shipment** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/lake-push-gloves/before_after.jpg`.
+  - **Cause:** the small light that belongs to the gun in his hands also lit his bare gloves the moment they rested on the rope: olive turned yellow, the brown bracer pink. It is off now while his hands are on the crate and the gun is down, and back on with the gun.
+  - **Unchanged:** the arms, the grip, the crate, and the gloves on every weapon.
+  - **Gate:** `ep2_logans_lake_test` measures that light during the push: 0.00 now, 4.80 before.
 - 2026-12-24 (newest): **Full audit of live build `214f9f56`: 71 goals checked, 51 met, 10 not met, 10 could not be told** (nothing changes in the game). Episode 1, the mine carts, the hideout, the lift, Logan's Lake and the auction hall were played by the test script for the first time. New faults: the Episode 1 jump never runs out, Inferno blocks the view in the mine lift, and Stockpile men ignore a man shot beside them (three new sessions). Room left: 2.8 MB in the main pack, 3.2 MB in the streamed one. Report: `docs/audits/2026-12-24_full_audit.md`.
 - 2026-12-24 (newest): **The Grand Hotel receptionist has a new voice, an old Missouri frontier woman** (pushed / deploying; not founder-verified, hard-refresh). Her four lines are re-recorded at about the same loudness.
 - 2026-12-24 (tooling, no game change): **Both accounts can run the playtest without playing the same build twice** (ready, ships on the next train). A session takes its turn on the live build first; the other account sees it and waits.
