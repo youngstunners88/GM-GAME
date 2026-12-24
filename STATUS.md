@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
+  - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
+  - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
+  - **Gates:** `EP2_LONG_GUN_ARMS` (new) and `EP2_HELD_SOLID` (sight, barrel and upright checks for the 1887) fail on the old game.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.

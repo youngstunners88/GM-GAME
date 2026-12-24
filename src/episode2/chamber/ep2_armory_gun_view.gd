@@ -28,7 +28,9 @@ const ICONS := {
 ## line over the rear sight and the front sight (the Sharps: through the gap of its raised ladder sight); `ads_rot` pitches the gun so
 ## that line is level with the view. `hip` places the carry; `muzzle` the flash.
 const MESHY_ANCHORS := {
-	Ep2ArmoryState.SHOT: {"muzzle": Vector3(0, 0.02, 0.52), "eye": Vector3(0, 0.115, -0.6), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15)},
+	# the scan stands askew: its barrel runs 5.5 degrees off z and is rolled 25; the aim sets it upright and level, sight over barrel
+	Ep2ArmoryState.SHOT: {"muzzle": Vector3(0, 0.02, 0.52), "eye": Vector3(0.0934, 0.076, -0.5907), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15),
+		"ads_rot": Vector3(-0.0875, PI + 0.086, 0.4375)},
 	# the snail drum stands just left of the bore line (x -0.12..0.018): the eye looks past its right edge
 	Ep2ArmoryState.MP18: {"muzzle": Vector3(0, 0.0, 0.42), "eye": Vector3(0.05, 0.105, -0.5), "hip": Vector3(0.03, -0.03, 0.06), "pivot": Vector3(0, -0.05, -0.15),
 		"ads_rot": Vector3(-0.06, PI, 0.0)},
