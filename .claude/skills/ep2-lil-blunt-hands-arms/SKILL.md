@@ -24,9 +24,6 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 `Ep2LilBluntArms.grow_forearm(hand, left, front, length, along)`: straight muscled arm (guns, bow). `bend_arm(hand, left, elbow, shoulder, front)`: the
 same arm bent at the elbow on a moving hand (the Shipment push). `front` is toward his eye. The old even tube (`grow_arm`) is gone. Where a line below says "radius measured at the cut" or "no taper", this replaces it.
 
-`grow_on_scan(model, id, holder, at, eye)`: the same arm on a weapon whose scan includes the hands. Judge it in the town, not only in a studio
-render: on one mesh, glove and gun must share a shader or the steel loses its light (`_one_shader`).
-
 ## How to do it
 
 1. Measure before changing: `tests/ep2_arm_elbow_test.tscn` prints each arm's radius vs his forearm's and the elbow bend.
