@@ -120,7 +120,7 @@ func _test_lake_water() -> void:
 	st.wound_horse()
 	var hurt := _lake(st)
 	_advance(hurt, 1.0)
-	check("a shot horse does not walk to the water or drink", hurt._horse_state == "hurt" and hurt._horse_clip != "horse_graze", hurt._horse_state)
+	check("a shot horse does not walk to the water or drink", hurt._horse_state == "led" and hurt._horse_clip != "horse_graze", hurt._horse_state)
 	hurt._player_pos = hurt._horse.position + Vector3(1.0, 0, 0)
 	check("...and cannot be mounted", not hurt.can_mount_horse())
 	hurt._advance_to(LogansLakeChamber.Beat.STAGE)

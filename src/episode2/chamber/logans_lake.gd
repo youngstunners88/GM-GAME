@@ -66,6 +66,15 @@ const LOGAN_DOWN_TIME := 1.15
 const HORSE_SHOT_LINE := "LOGAN: That horse is shot. It won't drink like that. I've farrier salve for half a Bitcoin - or Dude swaps it for a whole one."
 const LOGAN_SALVE_BTC := 0.5                      # half a Bitcoin; paid through Ep2ArmoryState.pay_half_btc (whole faces + banked change)
 const SALVE_REACH := 4.2                          # beside the shot horse or beside Logan
+const MEND_REACH := 5.0                           # the horse stands this close to Logan before he will work on it
+const LEAD_REACH := 3.2                           # how close he takes the reins of the shot horse
+const LEAD_SPEED := 1.9                           # m/s: a shot horse is walked, never hurried
+const LEAD_GAP := 2.1                             # the horse stops with its nose behind his shoulder
+const LEAD_ROPE := 6.0                            # farther than this he has let go
+const LEAD_BANK_X := -4.4                         # a led horse keeps to the bank, off the dock and out of the water
+const HURT_WAIT := Vector3(-6.2, 0, 24.0)         # where the shot horse stands on the shore path after the ridge
+const LEAD_OBJECTIVE := "Your horse is shot · walk it to Logan. He can patch it."
+const LEAD_WAIT_OBJECTIVE := "Logan is rowing in · walk the horse to his landing."
 const SALVE_LINE := "LOGAN: Hold him steady. Farrier salve on the cuts, legs are sound... There. He'll carry you to the auction."
 const SALVE_SHORT_LINE := "LOGAN: Salve's half a Bitcoin and you're short. Come back with a coin, or walk him up to Dude's."
 const AUCTION_SIGN := Vector3(-3.0, 0, -9.0)      # beside the arrival path, clear of Logan's sightline and the trail mouth
@@ -75,7 +84,11 @@ const STOCK_CLIPS := ["horse_graze", "horse_stand", "horse_graze", "horse_walk"]
 var after_day88: bool = false
 var _stock: Array[Node3D] = []
 var _auction_sign: Node3D
-var _salve_t: float = -1.0
+var _patch: Ep2HorsePatch = null
+var _rein: MeshInstance3D = null
+var _horse_objective: String = ""                 # what the objective said before the shot horse took it over
+var _salve_refused: bool = false                  # he could not pay: Logan talks to him all the same
+var _road_line_owed: bool = false
 const HORSE_GONE_LINE := "LOGAN: You walked in. They shot your horse out from under you, then. Dude can find you another."
 var _logan_draw_t: float = -1.0
 var _logan_fired: bool = false
@@ -106,7 +119,7 @@ var _horse: Node3D
 var _horse_anim: AnimationPlayer
 const DEAD_ROLL := -1.46                          # this actor's root faces +Z, so its roll is the Z axis
 const DEAD_LYING_Y := 0.27
-var _horse_state: String = "drink"                # lead -> drink; ridden; graze (left where he dismounted); hurt; gone (came down on the trail); dead (shot here)
+var _horse_state: String = "drink"                # lead -> drink; ridden; graze (left where he dismounted); hurt -> led (he walks it) -> patch (Logan works on it) -> lead; gone (came down on the trail); dead (shot here)
 var _horse_clip: String = ""
 var _horse_sip_t: float = 2.0
 var _horse_neck: Ep2HorseDrinkNeck = null
@@ -294,20 +307,26 @@ func _people() -> void:
 
 func _build_skiff() -> void:
 	await Ep2Slice.warm(Ep2LoganSkiff.MODEL)
+	await Ep2Slice.warm(Ep2LakeFishGag.MODEL)
 	if _skiff == null and _logan != null and Ep2Extras.has(Ep2LoganSkiff.MODEL):
 		_skiff = Ep2LoganSkiff.new()
 		_skiff.build(_visuals, _logan, _landscape.water_material)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		await _skiff.teach_walk()
 		_reset_skiff()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	if _fish_gag == null and _skiff != null and _skiff.ready_art:
 		_fish_gag = Ep2LakeFishGag.new()
 		_skiff.boat.add_child(_fish_gag)
+		_fish_gag.landed.connect(_skiff.rock)
 
 ## Moored at the dock for the first visit; already out fishing when he comes back from the ridge after day-88 (never reset to rowing).
 func _reset_skiff() -> void:
 	if _skiff == null: return
-	if after_day88: _skiff.start_fishing_now()
-	else: _skiff.reset_routine()
+	if after_day88 and armory.horse_is_sound(): _skiff.start_fishing_now()
+	else:
+		_skiff.reset_routine()                      # a shot horse is waiting: he is ashore for it, and fishes once it is patched
+		_skiff.hold_fishing = after_day88
 
 func _build_cabin() -> void:
 	await _cabin.build(_visuals)
@@ -358,6 +377,7 @@ func _on_setup() -> void:
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
 	_build_dialogue()
+	if _patch != null: _patch.cancel()
 	_foot_speed = walk_speed
 	_riding = false
 	_mount_t = -1.0
@@ -372,17 +392,20 @@ func _on_setup() -> void:
 	_reset_skiff()
 	fish_gag_fired = false
 	_fish_gag_seen = 0.0
-	_salve_t = -1.0
+	_salve_refused = false
+	_road_line_owed = false
+	_horse_objective = ""
 	if _auction_sign != null:
 		_auction_sign.visible = after_day88
 	if after_day88:
 		# He comes back from Utah's dock and the horse is already at the water: never stranded at the river. Sound, it drinks;
-		# shot (even shot down on the ridge), it limped back here and stands for Logan's salve.
+		# shot (even shot down on the ridge), it limped back along the shore path and stands there for him to walk it to Logan.
 		_horse.visible = true
 		_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 		if armory.horse_is_sound():
 			_horse_state = "drink"
 		else:
+			_place_horse(HURT_WAIT, PI)
 			_horse_state = "hurt"
 			_set_horse_clip("horse_stand", 0.6)
 		_staged = true
@@ -391,8 +414,8 @@ func _on_setup() -> void:
 		_horse_state = "gone"                       # shot out from under him on the trail: there is no horse at the lake to water or ride
 		_horse.visible = false
 	elif not armory.horse_is_sound():
-		_place_horse(slid_off_at, horse_yaw)        # it carried him here, shot, and stands where he got down: it will not drink, and it cannot be ridden
-		_horse_state = "hurt"
+		_place_horse(slid_off_at, horse_yaw)        # it carried him here, shot: he is down off it with the reins in his hand
+		_horse_state = "led"
 		_set_horse_clip("horse_stand", 0.6)
 	elif bool(handoff.get("arrived_mounted", false)) and slid_off_at.distance_to(HORSE_DRINK) < 40.0:
 		_place_horse(slid_off_at, horse_yaw)
@@ -414,6 +437,8 @@ func _on_setup() -> void:
 		_advance_to(Beat.HANDOFF)
 	else:
 		_advance_to(Beat.ARRIVE)
+	if _horse_state == "led":
+		_say_horse_objective()
 
 func _build_dialogue() -> void:
 	if _dialogue_panel != null: return
@@ -463,7 +488,7 @@ var _talk_voiced: bool = false
 ## The first talk (INVESTIGATE, ten lines turn about) is held as one: the ridge (requested on its first word) builds after the last line,
 ## not in the breath between two of them.
 func prebuild_quiet() -> bool:
-	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size()) or _mount_t >= 0.0 or _seated_t >= 0.0
+	return (_talk_voiced and _talk_t > 0.0) or (_beat == Beat.INVESTIGATE and _line < LINES.size()) or _mount_t >= 0.0 or _seated_t >= 0.0 or salve_running()
 
 func _gesture(name: String, seconds: float) -> void:
 	_logan.hold_clip(name)
@@ -494,12 +519,22 @@ func _on_beat_entered(b: int) -> void:
 		Beat.ROAD:
 			_road_objective()
 			prebuild_requested.emit("auction_road")          # the road builds now; he takes it off the trail's fork (C7), one cut there
-			_say("LOGAN: Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.", 10.0)
+			if armory.horse_is_sound(): _say_road_line()
+			else: _road_line_owed = true                   # first the horse
+
+func _say_road_line() -> void:
+	_say("LOGAN: Day-eighty-eight's in, then. Your horse found the water before you did. The auction's back down the trail - take the fork south, you'll see their smoke. Go see who's taking numbers.", 10.0)
 
 func start_rig(_payment: String = "") -> bool:
 	if not has_player_control() or armory_open(): return false
 	if _can_offer_salve():
 		_buy_salve()
+		return true
+	if _can_take_reins():
+		_take_reins()
+		return true
+	if _horse_state == "led":
+		_drop_reins()
 		return true
 	if _riding:
 		_dismount()
@@ -860,7 +895,6 @@ func _tick(delta: float) -> void:
 		return
 	_tick_horse(delta)
 	_tick_dismount(delta)
-	_tick_salve(delta)
 	_landscape.refresh_streamed()
 	_build_cabin()
 	_cabin.refresh_materials()
@@ -886,7 +920,8 @@ func _tick(delta: float) -> void:
 	_logan.step(delta)
 	if _player_pos.distance_to(LOGAN_MARK) < 7:
 		_logan.face_point(_player_pos)
-	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < GREET_R and has_player_control():
+	_tick_patch(delta)
+	if _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < GREET_R and has_player_control() and not _horse_first():
 		_advance_to(Beat.INVESTIGATE)                    # he sees him: the talk begins by itself
 	if _gesture_t > 0:
 		_gesture_t -= delta
@@ -908,25 +943,29 @@ func _tick(delta: float) -> void:
 		prompt = PUSH_HINT
 	elif _push != Push.NONE:
 		prompt = ""
+	elif _can_offer_salve():
+		prompt = ("Pay Logan 0.5 BTC / WBTC to patch the horse [E]" if armory.can_pay_half_btc() else "Logan patches it for 0.5 BTC / WBTC (short) · or Dude, 1 BTC")
 	elif _beat == Beat.ARRIVE and _player_pos.distance_to(LOGAN_MARK) < 3.2:
 		prompt = ""
 	elif _beat == Beat.STAGE and armory.river_gear and _player_pos.distance_to(STAGING_MARK) < 2.8 and (_cargo == null or _cargo_on_cradle()):
 		prompt = "Push shipment down ramp [E]"
 	elif _beat == Beat.ROAD and _near_auction_sign() and not _can_leave_for_auction():
-		prompt = "Patch the horse first: Logan's salve or Dude" if _horse_state == "hurt" else "Mount your horse first"
-	elif _can_offer_salve():
-		prompt = ("Logan's salve · 0.5 BTC [E]" if armory.can_pay_half_btc() else "Logan's salve · 0.5 BTC (short) · or Dude, 1 BTC")
+		prompt = "Patch the horse first: walk it to Logan, or Dude" if _horse_state in ["hurt", "led"] else "Mount your horse first"
+	elif _can_take_reins():
+		prompt = "Take the reins: walk the horse to Logan [E]"
 	elif _riding:
 		prompt = "Dismount [E]"
 	elif can_mount_horse():
 		prompt = "Mount the horse [E]"
 	elif _horse_state == "hurt" and Vector2(_player_pos.x - _horse.position.x, _player_pos.z - _horse.position.z).length() < HORSE_REACH:
-		prompt = "The horse is shot: Logan's salve (0.5 BTC) or Dude's swap (1 BTC)"
+		prompt = "The horse is shot: walk it to Logan (0.5 BTC / WBTC), or Dude swaps it (1 BTC)"
 	if prompt != "" and not TouchUi.keys_shown():
 		prompt = prompt.replace(" [E]", "")
 	_hud.set_search_prompt(prompt)
 	if _skiff != null:
-		_skiff.advance(delta, _staged and _talk_t <= 0.0)
+		if _horse_needs_logan(): _skiff.call_ashore()
+		else: _skiff.release()
+		_skiff.advance(delta, _staged and _talk_t <= 0.0 and not (_patch != null and _patch.is_working()))
 		_tick_fish_gag(delta)
 	if _beat == Beat.HANDOFF and _player_pos.z > 59:
 		_advance_to(Beat.OVERLOOK)
@@ -973,8 +1012,8 @@ func _fire_fish_gag() -> void:
 	# across the boat (its X), centred on his head: it clears his hat by a hand or two - "almost takes his head off"
 	var from: Vector3 = Vector3(head.x - 2.7, water - 1.0, head.z + .55)
 	var to: Vector3 = Vector3(head.x + 2.7, water - 1.0, head.z - .55)
-	_fish_gag.play(from, to, head.y + 0.95, water)
-	_skiff.flinch()
+	_fish_gag.play(from, to, head.y + 1.1, water)
+	_skiff.flinch(_fish_gag.until_overhead() - .42)        # he hears it break the water and is down under it as it passes
 
 func _collide(p: Vector3) -> Vector3:
 	return _keep_off_logan(_collide_bank(p))
@@ -1091,6 +1130,7 @@ func _bullet_hits_horse() -> bool:
 ## end. A wound in the saddle puts him down at once: the "hurt" rule says nobody rides a shot horse.
 func _wound_lake_horse() -> void:
 	armory.wound_horse()
+	if _patch != null: _patch.cancel()
 	_horse_whinny()
 	if _riding:
 		_dismount()
@@ -1130,6 +1170,7 @@ func _bullet_hits_logan() -> bool:
 func _logan_draws() -> void:
 	_logan_draw_t = 0.0
 	_logan_fired = false
+	if _patch != null: _patch.cancel()
 	_show_blocks_control = true
 	_move_input = Vector2.ZERO
 	set_aim(false)
@@ -1241,6 +1282,13 @@ func _build_horse() -> void:
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), coat, _horse)
 		_box(Vector3(0.40, 0.42, 0.70), Vector3(0.0, 1.62, 1.0), coat, _horse)
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)
+	var patch := Ep2HorsePatch.new()
+	if patch.bind(_horse):
+		_patch = patch
+		add_child(_patch)
+		_patch.finished.connect(_on_horse_patched)
+	else:
+		patch.free()
 	_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
 	_set_horse_clip("horse_graze", 0.55)
 
@@ -1297,11 +1345,18 @@ func _tick_horse(delta: float) -> void:
 		var wading: bool = _hoof_ground(horse_forefeet()) < Ep2LoganSkiff.WATER_Y - 0.03
 		var lift: float = HEED_LIFT_RATE if _mount_phase == "heed" else 1.5
 		_horse_neck.weight = move_toward(_horse_neck.weight, 1.0 if (_horse_state == "drink" and wading) else 0.0, delta * lift)
+	if _rein != null and _horse_state != "led":
+		_rein.hide()
 	match _horse_state:
 		"lead":
-			if _walk_horse_to(HORSE_DRINK, delta, 0.08, true):
+			if _patch != null and _patch.is_working():
+				_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), _horse.rotation.y)
+				_set_horse_clip("horse_stand", 1.0)        # it waits for Logan to step clear
+			elif _walk_horse_to(HORSE_DRINK, delta, 0.08, true):
 				_horse_state = "drink"
-		"hurt", "gone", "dead":
+		"led":
+			_tick_led(delta)
+		"hurt", "gone", "dead", "patch":
 			pass
 		"drink":
 			_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), lerp_angle(_horse.rotation.y, HORSE_DRINK_YAW, clampf(delta * 2.5, 0.0, 1.0)))
@@ -1392,7 +1447,7 @@ func _sip() -> void:
 ## E mounts him whenever Logan is not mid-explanation and the horse is beside Lil Blunt.
 func can_mount_horse() -> bool:
 	# not while he is still walking himself down to the water, nor while Logan is explaining
-	if _horse == null or _riding or _dismount_t >= 0.0 or _horse_state in ["lead", "hurt", "gone", "dead"] or _beat == Beat.INVESTIGATE or not has_player_control():
+	if _horse == null or _riding or _dismount_t >= 0.0 or _horse_state in ["lead", "hurt", "led", "patch", "gone", "dead"] or _beat == Beat.INVESTIGATE or not has_player_control():
 		return false
 	return Vector2(_player_pos.x - _horse.position.x, _player_pos.z - _horse.position.z).length() < HORSE_REACH
 
@@ -1533,6 +1588,8 @@ func arrive_from_trail(mounted: bool) -> void:
 		_hud.objective = "Logan's Lake · Meet Logan at the shore."
 	if _horse == null:
 		return
+	if _horse_state == "led":
+		_drop_reins()                           # it stands where he left it when he walked away
 	if armory.horse_is_sound() and _horse_state in ["hurt", "gone"]:     # Dude has seen to it since
 		_horse.visible = true
 		_horse_state = "lead"                   # F6: it walks to the water and drinks there, not where it stood
@@ -1544,6 +1601,9 @@ func arrive_from_trail(mounted: bool) -> void:
 		walk_speed = MOUNTED_SPEED
 		eye_height = MOUNTED_EYE
 		_place_horse(_player_pos, _look_yaw)
+		if not armory.horse_is_sound():         # nobody rides a shot horse up to Logan: he gets down and walks it
+			_dismount()
+			_take_reins()
 	else:
 		_riding = false
 		walk_speed = _foot_speed
@@ -1615,7 +1675,7 @@ func _road_objective() -> void:
 	if armory.horse_is_sound() or _horse_state == "dead":
 		_hud.objective = "Ride back down the trail · the auction road forks off it, signposted."
 	else:
-		_hud.objective = "Your horse is shot · Logan's salve (0.5 BTC) here, or Dude's swap (1 BTC) back up the trail."
+		_hud.objective = "Your horse is shot · walk it to Logan (0.5 BTC / WBTC), or Dude's swap (1 BTC) back up the trail."
 
 
 ## The auction road leaves the path at its signpost (Ep2LakeLandform.ROAD_FROM, south-east through the lake's own cut). Once the signpost
@@ -1702,43 +1762,161 @@ func _leave_for_auction() -> void:
 	_resolve({"next_chamber": "auction_road", "road_mounted": _riding, "lake_return": true, "companion": ""})
 
 
-## Logan's farrier salve: beside the shot horse or beside Logan, any visit, while Logan is not drawing on him.
+## The shot horse still needs Logan: he stays ashore, or rows in.
+func _horse_needs_logan() -> bool:
+	return _horse != null and _horse.visible and _horse_state in ["hurt", "led", "patch"]
+
+
+## Logan patches the horse where he stands: it has been walked up to him, he is ashore, and Lil Blunt is beside one of them.
 func _can_offer_salve() -> bool:
-	if _horse == null or _horse_state != "hurt" or _salve_t >= 0.0 or _logan_draw_t >= 0.0 or not has_player_control():
+	if _horse == null or _logan == null or _patch == null or not _horse_state in ["hurt", "led"] or _patch.is_working() or _logan_draw_t >= 0.0:
 		return false
-	var by_horse: bool = Vector2(_player_pos.x - _horse.position.x, _player_pos.z - _horse.position.z).length() < SALVE_REACH
-	return by_horse or _player_pos.distance_to(LOGAN_MARK) < SALVE_REACH
+	if _beat == Beat.INVESTIGATE or not has_player_control() or (_skiff != null and not _skiff.is_ashore()):
+		return false
+	if _flat_gap(_horse.position, _logan.position) > MEND_REACH:
+		return false
+	return _flat_gap(_player_pos, _horse.position) < SALVE_REACH or _flat_gap(_player_pos, _logan.position) < SALVE_REACH
 
 
-## Pay half a Bitcoin, then a short beat of Logan working the salve in; short of coin is a clear line, never a lock.
+static func _flat_gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Half a Bitcoin (or the same in WBTC) and Logan goes to work. The care is bought the moment it is paid; short of coin is a clear line.
 func _buy_salve() -> bool:
 	if not armory.pay_half_btc():
+		_salve_refused = true
 		_say(SALVE_SHORT_LINE, 5.0)
 		return false
-	_salve_t = 0.0
-	_hud.toast("LOGAN'S SALVE · -0.5 BTC", 2.5)
-	_say(SALVE_LINE, 5.5)
-	if _logan != null:
-		_gesture("Greet", 2.5)
+	_say_horse_objective()
+	armory.treat_horse()
+	_horse_state = "patch"
+	_set_horse_clip("horse_stand", 0.6)
+	_hud.toast("PAID LOGAN · -0.5 %s" % armory.half_paid_in.to_upper(), 2.5)
+	_hud.objective = "Hold the horse steady. Logan is patching it up."
+	_gesture_t = 0.0
+	_logan.hold_clip("Idle")
+	_patch.start(_logan, LOGAN_MARK, _ground_at)
 	return true
 
 
-func _tick_salve(delta: float) -> void:
-	if _salve_t < 0.0:
+## Logan at the horse's flank, and the shot horse coming up to him before that.
+func _tick_patch(delta: float) -> void:
+	if _patch == null:
 		return
-	_salve_t += delta
-	if _logan != null and _horse != null:
-		_logan.face_point(_horse.position)
-	if _salve_t >= 3.0:
-		_salve_t = -1.0
-		armory.treat_horse()
-		_horse_state = "lead"
-		if _beat == Beat.ROAD:
-			_road_objective()
+	var was: int = _patch.phase
+	_patch.advance(delta)
+	if was == Ep2HorsePatch.Phase.WALK and _patch.phase == Ep2HorsePatch.Phase.WORK:
+		_say(SALVE_LINE, 5.5)
+	_patch.show_wound(not armory.horse_is_sound())
+	if _horse_state == "led":
+		_say_horse_objective()
+		if not _horse_line_said and _beat != Beat.INVESTIGATE and _talk_t <= 0.0 and _flat_gap(_player_pos, _logan.position) < GREET_R:
+			_horse_line_said = true
+			_say(HORSE_SHOT_LINE, 5.0)
+
+
+## The dressing is on: the horse walks itself down to the water and drinks.
+func _on_horse_patched() -> void:
+	_horse_state = "lead"
+	if _beat == Beat.ROAD:
+		_road_objective()
+		if _road_line_owed:
+			_road_line_owed = false
+			_say_road_line()
+	elif _horse_objective != "":
+		_hud.objective = _horse_objective
+	_horse_objective = ""
+
+
+## Coming in with a shot horse on the reins, the horse is seen to before the talk.
+func _horse_first() -> bool:
+	return (_horse_state == "led" and not _salve_refused) or _horse_state == "patch" or (_patch != null and _patch.is_working()) \
+		or (armory.horse_is_sound() and _horse_line_said and _talk_t > 0.0)
 
 
 func salve_running() -> bool:
-	return _salve_t >= 0.0
+	return _patch != null and _patch.phase in [Ep2HorsePatch.Phase.WALK, Ep2HorsePatch.Phase.WORK]
+
+
+func get_horse_patch() -> Ep2HorsePatch:
+	return _patch
+
+
+func _can_take_reins() -> bool:
+	return _horse != null and _horse.visible and _horse_state == "hurt" and not _riding and _dismount_t < 0.0 and _beat != Beat.INVESTIGATE \
+		and has_player_control() and _flat_gap(_player_pos, _horse.position) < LEAD_REACH
+
+
+func _take_reins() -> void:
+	_horse_state = "led"
+	_say_horse_objective()
+
+
+func _drop_reins() -> void:
+	_horse_state = "hurt"
+	_set_horse_clip("horse_stand", 0.6)
+	if _rein != null: _rein.hide()
+
+
+func _say_horse_objective() -> void:
+	var line: String = LEAD_WAIT_OBJECTIVE if _skiff != null and not _skiff.is_ashore() else LEAD_OBJECTIVE
+	if _hud.objective == line: return
+	if _hud.objective != LEAD_OBJECTIVE and _hud.objective != LEAD_WAIT_OBJECTIVE: _horse_objective = _hud.objective
+	_hud.objective = line
+
+
+## A shot horse is walked, whatever he presses.
+func _current_speed() -> float:
+	return minf(super._current_speed(), LEAD_SPEED) if _horse_state == "led" else super._current_speed()
+
+
+var _led_walking: bool = false
+var _limp: float = 0.0
+## It follows on the reins a length behind him, favouring the shot side, and stands when he stands.
+func _tick_led(delta: float) -> void:
+	var to := Vector3(minf(_player_pos.x, LEAD_BANK_X), 0, _player_pos.z)
+	var gap: float = _flat_gap(_player_pos, _horse.position)
+	if gap > LEAD_ROPE:
+		_drop_reins()
+		return
+	var left: float = _flat_gap(to, _horse.position)
+	_led_walking = left > LEAD_GAP + (0.0 if _led_walking else .35)
+	if _led_walking:
+		_walk_horse_to(to, delta, LEAD_GAP)
+		_limp += delta * 5.2
+		var dip: float = maxf(0.0, sin(_limp))
+		_horse.position.y -= .022 * dip
+		_horse.rotation.z += .022 * dip
+	else:
+		_place_horse(Vector3(_horse.position.x, 0, _horse.position.z), _horse.rotation.y)
+		_set_horse_clip("horse_stand", 0.6)
+	_draw_rein()
+
+
+func _draw_rein() -> void:
+	if _rein == null:
+		_rein = MeshInstance3D.new()
+		_rein.name = "LeadRein"
+		_rein.material_override = _plain(Color(0.20, 0.12, 0.06), 0.8)
+		add_child(_rein)
+	_rein.show()
+	var yaw: float = _look_yaw
+	var hand: Vector3 = _player_pos + Vector3(cos(yaw) * .27, .98, -sin(yaw) * .27)
+	var bit: Vector3 = _patch.bridle_point() if _patch != null else _horse.position + Vector3(0, 1.4, 0)
+	var sag: float = clampf(.34 - .12 * (hand.distance_to(bit) - 1.0), .05, .34)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	var wide := Vector3(0, .010, 0)
+	for i in 17:
+		var k: float = i / 16.0
+		var p: Vector3 = bit.lerp(hand, k) - Vector3(0, sag * sin(PI * k), 0)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p - wide)
+		st.set_normal(Vector3.UP)
+		st.add_vertex(p + wide)
+	_rein.mesh = st.commit()
+	(_rein.material_override as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 
 
 var _trail_lent_from: Node3D
