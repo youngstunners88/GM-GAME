@@ -11,9 +11,6 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 
 - **The gloves never change.** `Ep2Extras.GUN_HAND` (`lil_blunt_gun_hand.glb`) is THE glove + bracer; the left is `Ep2ArmoryGunView.left_hand`.
   A weapon model's own gloves (the medieval bow's `RightHand` / `BowArm`) are someone else's hands: never show them. He called that "fraudulent".
-- **"Olive gloves everywhere"** (founder 2026-12-24): the Borchardt picture's olive on every weapon; it outranks the brown gloves in his bow
-  pictures. A weapon scanned with its hands on gets the leather from `tools/ep2_forge/olive_gloves.py`, never a colour picked by eye.
-  Gate: `tests/ep2_olive_gloves_test.tscn`.
 - **He has never had sleeves.** No cloth past the bracer. `sleeve_mesh`, `ForearmCloth`, `FOREARM_CLOTH`, `SleeveCloth` are legacy and must not
   be put on a new pose.
 - **"Extend the texture he already has."** The forearm is his own skin (`lil_blunt_forearm_skin_*.png`, baked from the gun hand atlas by

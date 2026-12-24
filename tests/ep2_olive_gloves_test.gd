@@ -167,6 +167,16 @@ func _ready() -> void:
 						and is_equal_approx(m.roughness, his["rough"]) and is_equal_approx(m.metallic, his["metal"]):
 					hands += 1
 			check("%s wears his own glove model, untinted" % id, hands == int(HIS_MODEL.get(id, 1)), "%d gloves" % hands)
+	# the hand that throws the saloon darts is no gun: his glove model, on the light that follows his hands on a gun
+	var darts := Ep2SaloonDarts.new()
+	add_child(darts)
+	darts._dart_src = MeshInstance3D.new()
+	darts._build_hand(cam)
+	var dart_glove: Array = darts._hand.get_node("GunHand").find_children("*", "MeshInstance3D", true, false)
+	check("the dart hand wears his own glove, lit like his hands on a gun", not dart_glove.is_empty()
+		and (dart_glove[0] as MeshInstance3D).get_active_material(0) == his_material
+		and dart_glove.all(func(n: Node) -> bool: return (n as VisualInstance3D).layers & Ep2Viewmodel.VM_LIGHT_LAYER != 0))
+	darts._dart_src.free()
 	print("%d checks, %d failed" % [checks, failures])
 	print("EP2_OLIVE_GLOVES: ALL PASS" if failures == 0 else "EP2_OLIVE_GLOVES: %d FAILED" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
