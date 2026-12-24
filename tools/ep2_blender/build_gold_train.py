@@ -1,6 +1,8 @@
 """The GoldMine train: the founder's black-and-brass 4-4-0 with its tender, and three cars to match.
 
     blender -b --factory-startup -P tools/ep2_blender/build_gold_train.py -- src/episode2/extras/train/gold_train.glb
+    ... -- src/episode2/extras/train/gold_engine_888.glb 1      # the engine alone, lengthened by that many driving axles
+    ... -- src/episode2/extras/train/gold_engine_2888.glb 2
 
 Game axes throughout (X along the track with the nose at -X, Y up from the rail head, Z across). Engine measurements are read off
 artifacts/episode2-gold-mine/references/train_288/side.jpg at 185 px/m, car measurements off cars.jpg at 110 px/m and vault.jpg.
@@ -15,7 +17,9 @@ from pathlib import Path
 
 import bpy
 
-OUT = sys.argv[sys.argv.index("--") + 1]
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+OUT = ARGS[0]
+EXTRA_AXLES = int(ARGS[1]) if len(ARGS) > 1 else 0
 ATLAS = json.loads((Path(__file__).resolve().parents[1] / "ep2_forge/gold_train_atlas.json").read_text())
 TAU = math.tau
 random.seed(288)
@@ -169,8 +173,18 @@ class Part:
         return self.obj
 
 
+wheel_meshes = {}
+
+
 def wheelset(name, parent, at, r, gauge=0.78, solid=True, spokes=0, crank=0.0):
-    """Two wheels and an axle, turning about Z. The right-hand crank leads the left by a quarter turn."""
+    """Two wheels and an axle, turning about Z. The right-hand crank leads the left by a quarter turn. Alike wheelsets share one mesh."""
+    alike = (r, gauge, solid, spokes, crank)
+    if alike in wheel_meshes:
+        o = bpy.data.objects.new(name, wheel_meshes[alike])
+        bpy.context.scene.collection.objects.link(o)
+        o.location = (at[0], -at[2], at[1])
+        o.parent = parent
+        return o
     p = Part(name, parent, at)
     tread = "Steel" if spokes else "Iron"            # a car wheel is one surface: there are twenty-six of them
     p.cyl("Iron", (0, 0, 0), "z", 0.055, -gauge, gauge, 8)
@@ -201,7 +215,9 @@ def wheelset(name, parent, at, r, gauge=0.78, solid=True, spokes=0, crank=0.0):
             pin = (math.cos(c) * crank, math.sin(c) * crank, 0)
             p.cyl("Iron", pin, "z", 0.085, o - 0.05, o + 0.05, 12) if s < 0 else p.cyl("Iron", pin, "z", 0.085, o - 0.05, o + 0.1, 12)
             p.cyl("Steel", pin, "z", 0.045, min(o, s * 1.16), max(o, s * 1.16), 10)
-    return p.done()
+    made = p.done()
+    wheel_meshes[alike] = made.data
+    return made
 
 
 def truck(p, xs, y, r, z=0.98):
@@ -232,7 +248,9 @@ def arc_roof(p, m, x0, x1, half, y, rise, thick=0.06, n=10):
         p.box("Brass", (x0, y - 0.01, s * half - 0.03), (x1, y + thick + 0.01, s * half + 0.03))
 
 
-X = lambda px: (px - 1360) / 185.0
+AXLE_GAP = (1478 - 1120) / 185.0          # between driving axles; a longer engine is stretched by this just behind px 1215
+X = lambda px: (px - 1360) / 185.0 + (EXTRA_AXLES * AXLE_GAP if px > 1215 else 0.0)
+DRIVERS = [X(1120) + AXLE_GAP * k for k in range(EXTRA_AXLES + 2)]
 Y = lambda py: (1083 - py) / 185.0
 
 
@@ -252,6 +270,8 @@ def build_engine():
     for px in (578, 820, 1022, 1197):
         rr = r + (0.07 if px > 1060 else 0) + 0.014
         p.lathe("Brass", (X(px), ax, 0), "x", [(-0.06, rr - 0.02), (-0.06, rr), (0.06, rr), (0.06, rr - 0.02)], 40)
+    for k in range(EXTRA_AXLES * 2):         # bands round the added length of boiler
+        p.lathe("Brass", (X(1215) + AXLE_GAP * (k + 1) / 2, ax, 0), "x", [(-0.06, 0.784), (-0.06, 0.804), (0.06, 0.804), (0.06, 0.784)], 40)
     # the diamond stack
     sx = X(495)
     p.lathe("Iron", (sx, 0, 0), "y", [(Y(590), 0.34), (Y(565), 0.25), (Y(548), 0.25), (Y(546), 0.29), (Y(535), 0.29), (Y(533), 0.245), (Y(468), 0.24), (Y(460), 0.262), (Y(352), 0.575),
@@ -278,7 +298,8 @@ def build_engine():
     for s in (-1, 1):
         p.tube("Iron", [(bx, Y(572), 0), (bx, Y(545), s * 0.24), (bx, Y(490), s * 0.25), (bx, Y(462), s * 0.08), (bx, Y(455), 0)], 0.028, 6)
     p.cyl("Brass", (bx, 0, 0), "y", 0.03, Y(458), Y(436), 8)
-    p.lathe(["Iron"] * 9 + ["Brass"] * 3, (X(938), 0, 0), "y", [(Y(612), 0.44), (Y(575), 0.375), (Y(562), 0.39), (Y(546), 0.385), (Y(540), 0.33), (Y(492), 0.325), (Y(486), 0.375), (Y(472), 0.375), (Y(455), 0.29), (Y(434), 0.09),
+    for dome in [X(938)] + ([X(1215) + AXLE_GAP * 0.75] if EXTRA_AXLES > 1 else []):
+        p.lathe(["Iron"] * 9 + ["Brass"] * 3, (dome, 0, 0), "y", [(Y(612), 0.44), (Y(575), 0.375), (Y(562), 0.39), (Y(546), 0.385), (Y(540), 0.33), (Y(492), 0.325), (Y(486), 0.375), (Y(472), 0.375), (Y(455), 0.29), (Y(434), 0.09),
                                                                (Y(428), 0.05), (Y(420), 0.055), (Y(414), 0)], 28)
     p.lathe(["Iron"] * 3 + ["Brass"] * 7 + ["Iron"] * 5, (X(1305), 0, 0), "y", [(Y(600), 0.56), (Y(560), 0.46), (Y(542), 0.45), (Y(540), 0.45), (Y(535), 0.455), (Y(522), 0.45), (Y(518), 0.395), (Y(458), 0.395), (Y(452), 0.44), (Y(440), 0.445), (Y(436), 0.44),
                                                                                 (Y(415), 0.36), (Y(400), 0.2), (Y(392), 0.24), (Y(386), 0.2), (Y(385), 0)], 30)
@@ -290,8 +311,8 @@ def build_engine():
         # handrail, running board, feed pipe, air pump
         hz, hy = s * 0.62, Y(588)
         p.tube("Brass", [(X(418), hy, hz), (X(1428), hy, hz)], 0.024, 8)
-        for px in (450, 780, 1100, 1400):
-            p.tube("Brass", [(X(px), hy, hz), (X(px), hy - 0.18, s * 0.52)], 0.02, 6)
+        for x in [X(px) for px in (450, 780, 1100, 1400)] + [X(1100) + AXLE_GAP * (k + 1) for k in range(EXTRA_AXLES)]:
+            p.tube("Brass", [(x, hy, hz), (x, hy - 0.18, s * 0.52)], 0.02, 6)
         p.box("Iron", (X(583), Y(782), min(s * 0.6, s * 1.16)), (X(1432), Y(772), max(s * 0.6, s * 1.16)))
         p.box("Brass", (X(583), Y(784), s * 1.165 - 0.015), (X(1720), Y(768), s * 1.165 + 0.015))
         z = s * 0.84
@@ -314,7 +335,7 @@ def build_engine():
         p.tube("Steel", [(X(590), Y(862), cz - s * 0.05), (X(915), Y(862), cz - s * 0.05)], 0.02, 6)
         p.tube("Iron", [(X(430), Y(705), s * 0.68), (X(268), Y(895), s * 0.62)], 0.032, 8)
         # wheel splashers
-        for dx in (X(1120), X(1478)):
+        for dx in DRIVERS:
             for k in range(12):
                 a0, a1 = math.radians(18 + 12 * k), math.radians(30 + 12 * k)
                 q = lambda a, z, rr=0.82: (dx + math.cos(a) * rr, 0.72 + math.sin(a) * rr, z)
@@ -403,14 +424,14 @@ def build_engine():
     for i, px in enumerate(tw):
         wheelset("Wheel_T%d" % i, loco, (X(px), 0.37, 0), 0.37)
     crank = 0.24
-    for i, px in enumerate((1120, 1478)):
-        wheelset("Driver_%d" % i, loco, (X(px), 0.72, 0), 0.72, 0.74, False, 16, crank)
+    for i, x in enumerate(DRIVERS):
+        wheelset("Driver_%d" % i, loco, (x, 0.72, 0), 0.72, 0.74, False, 16, crank)
     span, reach = X(1478) - X(1120), X(1120) - X(800)
     for s, tag in ((1, "L"), (-1, "R")):
         z = s * 1.0
         k = Part("SideRod_" + tag, loco, (X(1120), 0.72, 0))
         k.box("Steel", (0, -0.055, z - 0.03), (span, 0.055, z + 0.03))
-        for x in (0, span):
+        for x in [d - DRIVERS[0] for d in DRIVERS]:
             k.cyl("Steel", (x, 0, z), "z", 0.115, -0.045, 0.045, 14)
             k.cyl("Brass", (x, 0, z), "z", 0.05, -0.055, 0.055, 10)
         k.done()
@@ -607,10 +628,11 @@ def build_coin():
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 build_engine()
-build_coach()
-build_ore()
-build_vault()
-build_coin()
+if not EXTRA_AXLES:
+    build_coach()
+    build_ore()
+    build_vault()
+    build_coin()
 Path(OUT).parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", export_yup=True, export_animations=False, export_tangents=False)
 print("WROTE", OUT, Path(OUT).stat().st_size, "tris", sum(len(f.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for f in o.data.polygons))

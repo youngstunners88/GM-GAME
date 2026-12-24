@@ -34,6 +34,11 @@ func _lock_note(_id: String) -> String:
 	return ""
 
 
+func _card_art(_id: String) -> Texture2D:
+	var bud: Texture2D = _kept(Ep2Extras.PATCH_BUD_ICON)
+	return bud if bud != null else Ep2WeaponSelector.BUD_ICON
+
+
 func _showcase_key_for(_item_row: Dictionary) -> String:
 	return "chill_bud"
 

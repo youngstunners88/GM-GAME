@@ -17,6 +17,10 @@ var _hand: int = -1
 var _scale: float = 1.5
 var motion: Ep2MotionLayer = null
 var hip: Ep2BullHipFire = null
+## His hands and face while he talks (Ep2BullSpeak); a chamber that wants him at ease between walks sets `at_ease`.
+var speak: Ep2BullSpeak = null
+var at_ease: bool = false
+const EASE_S := 0.55
 ## The saloon bar (rifle down, glass, rifle up), once the chamber has asked for it with at_bar().
 var bar: Ep2BullBar = null
 ## The fist's world position on the FINAL drawn pose (after every modifier), refreshed on skeleton_updated. Godot 4.3 restores modified bone
@@ -67,6 +71,7 @@ const GRADE_ALBEDO := Color(1.0, 1.0, 1.0) if PAINTED_GLB else Color(0.60, 0.66,
 const GRADE_EMISSION := Color(0.85, 0.85, 0.9)
 const GRADE_EMISSION_ENERGY := 0.0
 const GRADE_METALLIC := 0.35
+const HIDE := preload("res://src/episode2/art/ep2_bull_hide.gdshader")
 
 
 static func grade(model: Node) -> void:
@@ -83,6 +88,23 @@ static func grade(model: Node) -> void:
 			d.emission_energy_multiplier = GRADE_EMISSION_ENERGY
 			d.metallic = minf(d.metallic, GRADE_METALLIC)
 			d.rim_tint = 0.2
+			if d.albedo_texture != null and mi.get_parent() is Skeleton3D:
+				m.set_surface_override_material(i, _hide(d))
+
+
+## His skin's own material as the hide shader draws it.
+static func _hide(d: StandardMaterial3D) -> ShaderMaterial:
+	var h := ShaderMaterial.new()
+	h.shader = HIDE
+	h.resource_name = d.resource_name
+	h.set_shader_parameter("albedo", d.albedo_color)
+	h.set_shader_parameter("albedo_tex", d.albedo_texture)
+	h.set_shader_parameter("metallic", d.metallic)
+	h.set_shader_parameter("roughness", d.roughness)
+	h.set_shader_parameter("specular", d.metallic_specular)
+	h.set_shader_parameter("rim", d.rim if d.rim_enabled else 0.0)
+	h.set_shader_parameter("rim_tint", d.rim_tint)
+	return h
 
 
 func _setup(with_rifle: bool) -> void:
@@ -99,6 +121,10 @@ func _setup(with_rifle: bool) -> void:
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
 	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in both hands from the first frame
+	speak = Ep2BullSpeak.new()
+	speak.name = "BullSpeak"
+	speak.hero = self
+	sk.add_child(speak)
 	bull.pose_stepped.connect(_step)
 	sk.skeleton_updated.connect(_sync_rifle)
 	_add_lamp(sk)
@@ -186,6 +212,9 @@ func _step(dt: float) -> void:
 		hip.rifle_scale = _scale
 		if not rifle_at_bar():
 			hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
+		var still: bool = at_ease and _want_rifle and not seated and not aiming and not reaching and not bull.is_walking() and not rifle_at_bar()
+		hip.easy = move_toward(hip.easy, 1.0 if still else 0.0, dt / (EASE_S if still else 0.35))
+		speak.tick(dt)
 		_tick_ride_shot(dt)
 
 

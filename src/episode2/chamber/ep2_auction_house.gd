@@ -131,6 +131,8 @@ const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"i
 
 var built: bool = false
 var phase: String = ""
+## The heist film is still to come: neither the auction nor a shot starts the robbery, and Renegade stays alive for it.
+var film_owed: bool = false
 var renegade: Ep2TownFolk
 var jack: Ep2TownFolk
 var say: Callable = Callable()                      # (text, seconds): the room's HUD speech
@@ -982,6 +984,8 @@ func collide(p: Vector3, can_step: bool = false) -> Vector3:
 
 ## Any shot near the event is pressure: Jack does not wait to see where the next one goes.
 func pressure() -> void:
+	if film_owed:
+		return
 	if built and phase in ["", "calls", "jack"]:
 		_say(PRESSURE_LINE if renegade != null and not renegade.dead else FLEE_LINE, 3.5)
 		if heist != null:
@@ -996,7 +1000,7 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 		return false
 	for f in _folk + [jack]:
 		var folk: Ep2TownFolk = f
-		if folk == null or folk.dead or not folk.visible:
+		if folk == null or folk.dead or not folk.visible or (film_owed and folk == renegade):
 			continue
 		var centre: Vector3 = folk.position + Vector3(0, 1.0, 0)
 		var t: float = (centre - eye).dot(dir)
@@ -1413,7 +1417,7 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		door_asked.emit(4.0)
 	match phase:
 		"":
-			if inside(p) and p.z > Z0 + 1.0:
+			if not film_owed and inside(p) and p.z > Z0 + 1.0:
 				_set_phase("calls")
 				if _bell.stream != null: _bell.play()
 		"calls":
