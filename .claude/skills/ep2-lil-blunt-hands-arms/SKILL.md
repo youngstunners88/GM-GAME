@@ -19,6 +19,12 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 - **Arms bend.** A straight tube from glove to frame corner is the "pole" he rejected. Forearm, elbow, upper arm out of frame; the arm's end
   never visible.
 
+## The arm to use (2026-12-23: "i dont like that you have made his arms poles. He is strong with slightly vascular forearms")
+
+`Ep2LilBluntArms.grow_forearm(hand, left, front, length, along)`: straight muscled arm (guns, bow). `bend_arm(hand, left, elbow, shoulder, front)`: the
+same arm bent at the elbow on a moving hand (the Shipment push). `front` is toward his eye. `grow_arm` is the old even tube: do not use it for anything
+new. Where a line below says "radius measured at the cut" or "no taper", this replaces it.
+
 ## How to do it
 
 1. Measure before changing: `tests/ep2_arm_elbow_test.tscn` prints each arm's radius vs his forearm's and the elbow bend.
