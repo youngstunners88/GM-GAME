@@ -26,13 +26,14 @@
     ],
     "train": {
       "branch": "claude/train-20261224-1245-75b1a705",
-      "sha": "75b1a705ad02f789c3ae9300081764101ebc8ac4",
+      "sha": "04e0b8097f6f9d0d5e217c3340d4383e016466ab",
       "aboard": [
         [
           "claude/fix-lake-push-gloves-47a0",
           "a3bb5776449f7310214cd50e895b4e2a03ddc4dc"
         ]
-      ]
+      ],
+      "retried": false
     },
     "landed": {
       "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
