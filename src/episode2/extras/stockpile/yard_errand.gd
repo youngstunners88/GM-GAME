@@ -29,6 +29,10 @@ var said: float = 0.0                     # s of his piece spoken
 var need: float = 20.0
 var gave_way: int = 0                     # times he made room for Lil Blunt
 var met: bool = false
+var lines: Array = []                     # what he has come to say (yard_voice ids)
+var line: int = 0                         # how many of them are said
+var mine: bool = false                    # he has the floor, not the man he came to see
+var _turn: float = 0.0                    # s left of this turn
 var _clear: float = 0.0
 var _greeted: bool = false
 var _host_t: float = 0.0
@@ -135,15 +139,43 @@ func clear_for(delta: float) -> float:
 	return _clear
 
 
+## Turn and turn about across the counter. `voice` says his line for him; without lines he talks for as long as it takes to make a point.
+func take_turns(m: Node3D, voice: RefCounted, delta: float) -> void:
+	_turn -= delta
+	if _turn > 0.0:
+		return
+	mine = not mine
+	if not mine:
+		_turn = _rng.randf_range(3.0, 4.4)
+	elif line < lines.size():
+		_turn = voice.say(m, lines[line])
+		line += 1
+	else:
+		_turn = _rng.randf_range(3.8, 4.8)
+
+
+## He has said it all and had his answer.
+func finished() -> bool:
+	return said > need if lines.is_empty() else line >= lines.size() and not mine and _turn < 0.3
+
+
+## Broken off: he will begin that line again.
+func break_off() -> void:
+	if mine and line > 0 and line <= lines.size() and _turn > 0.4:
+		line -= 1
+	mine = false
+	_turn = 0.0
+
+
 ## The man he came to see hears him out: turns to him, greets him once, and answers with a hand now and then.
-func host_hears(m: Node3D, delta: float, mine: bool) -> void:
+func host_hears(m: Node3D, delta: float, talking: bool) -> void:
 	var h: Node3D = host()
 	if to == "dude":
 		town._stable_yard.caller = m.global_position
 		return
 	if to == "minister" and town._minister_seat != null:
 		town.minister_caller = m.global_position
-		if not mine:                                              # on his feet to answer, and down again when he has
+		if not talking:                                           # on his feet to answer, and down again when he has
 			town._minister_seat.speak(0.4)
 			_host_t -= delta
 			var hands_of_his = town._gestures.get("minister")
