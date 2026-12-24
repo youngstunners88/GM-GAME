@@ -18,7 +18,6 @@ account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
-build:  claude/gifted-hawking-u7lo55 (acct-9e9d83, 2026-12-24 07:16 UTC): Task: six founder notes of 2026-12-24 in the Episode 2 town: Rich talks only when Lil Blunt stands before him inside, wall prices true, Armory counter shows eve
 build:  claude/youthful-goodall-teqp7g (acct-9e9d83, 2026-12-24 08:04 UTC): Task: three founder notes: (1) the duel stranger's hands look inflated before the draw, (2) his neck stretch, (3) how Mike Dean sits on his chair. Context: stra
 build:  claude/lucid-archimedes-n7se5x (acct-9e9d83, 2026-12-24 08:10 UTC): Task: the Stockpile's work reads as one busy, ordered operation, and its men tell Lil Blunt to get out of the way when he stands in their work. Context: src/epi
 build:  claude/festive-galileo-9cu87k (acct-9e9d83, 2026-12-24 08:17 UTC): Task: DAY 888 and DAY 2888 GoldMine trains, each longer and bigger than the DAY 288 train, alternating with it on the town railway. Context: white paper: Gold V
