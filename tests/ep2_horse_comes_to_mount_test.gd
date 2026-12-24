@@ -67,7 +67,7 @@ func _f7_walks_to_him() -> void:
 		var fwd := Vector3(sin(yaw), 0, cos(yaw))
 		if d.length() > 0.0005:
 			moving_frames += 1
-			if c.get_horse_clip() == "horse_walk":
+			if preload("res://src/episode2/actors/ep2_horse_gait.gd").is_travelling(c.get_horse_clip()):
 				walk_clip_frames += 1
 			back += maxf(0.0, -d.dot(fwd))
 			side += absf(d.dot(Vector3(fwd.z, 0, -fwd.x)))

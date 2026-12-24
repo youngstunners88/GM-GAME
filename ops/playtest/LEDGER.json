@@ -904,5 +904,193 @@
     "The doorman raises an arm and speaks first, then the old lady in plum at the desk. The two new voices were not heard: sound is off here."
    ]
   }
+ },
+ {
+  "master": "f55327dc8c7f3b3db2a76f032b8e09245f67d82e",
+  "run": 51569694318,
+  "live": "2026-12-24T12:27:36Z",
+  "played": "2026-12-24 13:35 UTC",
+  "verdicts": {
+   "held_grip": [
+    "fail",
+    "Still: olive gloves on all seven guns and the Sharps is right. Aimed, the 1887 and Thompson point right of and below the crosshair; the 1886, MP18 and 1887 keep the smooth arm; the Thompson's bracer shows no leaf. All owned by claude/fix-long-gun-arms-4bda and claude/fix-weapon-details-4bda, not in this build. Seen, not judged: a small solid black wedge at the far end of the 1886 during reload (winchester_4_reload_00).",
+    {
+     "wrapped": [
+      "yes",
+      "board_1: all seven hip pictures, fingers round grip or fore-end; Sharps right fingers round the wrist of the stock"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the other long guns the right hand is hidden or out of frame"
+     ],
+     "support": [
+      "yes",
+      "board_1: left hand under the fore-end on the 1886, 1887, MP18, Thompson and Sharps"
+     ],
+     "size": [
+      "unclear",
+      "long-gun front hands are further from the eye than the Borchardt's; no measure at one distance"
+     ],
+     "bracer": [
+      "no",
+      "thompson_1_hip: a bare pale disc without a readable leaf; studded brown bracer on the others"
+     ],
+     "forearm": [
+      "no",
+      "mp18_1_hip and shotgun_1_hip: smooth pale green; sharps_1_hip is thick and veined"
+     ],
+     "arm_line": [
+      "no",
+      "mp18_1_hip and shotgun_1_hip: the left arm stands as a short upright column above the bottom edge"
+     ],
+     "founder_1": [
+      "yes",
+      "hip and aim pictures in town: olive leather on all seven; the lake is judged in lake_gun_gloves"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip: same olive gloves, bracer and medallion, full size, closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "no",
+      "shotgun_2_aim: muzzle about 20 px right of and 50 px below the crosshair (960x540), barrel leaning"
+     ],
+     "founder_7": [
+      "no",
+      "thompson_2_aim: muzzle about 25 px right of and 30 px below the crosshair; mp18_2_aim: gun near the crosshair, drum beside it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes: muscled veined forearms through the draw, same gloves and bracers.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_0 to draw_5: left arm straight from the bottom left, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "ready, draw_0, draw_3: right hand on the string at the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "ready and draw_0 to draw_3: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "olive glove, studded bracer, medallion and veined skin as on the Sharps"
+     ],
+     "founder_4": [
+      "yes",
+      "ready, draw_0, draw_3: narrow at the bracer, swelling, thick veins, no tube or step"
+     ]
+    }
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in both hands.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0, front_2: wrist of the stock goes into the closed right fist"
+     ],
+     "left_hand": [
+      "yes",
+      "front_0, front_2: left fingers closed round the fore-end above the receiver"
+     ],
+     "upright": [
+      "yes",
+      "front_0, right_1, right_3: barrel close to upright while he walks"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "pass",
+    "Retest: the fault is gone. Aimed, the Winchester 1886 is solid, no black hole on top (winchester_1886_aim)."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "Retest: the fault is gone. The glass is in his closed hand (front_0, front_1) and its rim reaches his lip (right_2 to right_4). From the front the fist hides the mouth."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought for 1/28 BTC, feathered dart in his hand, three thrown, 30 on the slate. The plan pressed E during a 0.4 s pause in control and was repaired."
+   ],
+   "ep1_hud_lives": [
+    "pass",
+    "Retest: the fault is gone. LIVES 3 ends clear of the fullscreen button's box (hud, Level 1 only)."
+   ],
+   "lake_logan": [
+    "pass",
+    "Logan greets him and talks, the Shipment goes into the water."
+   ],
+   "lake_logan_life": [
+    "unclear",
+    "Seen: Logan walks to the boat, sits, rows out and fishes; the gag fired with a splash by the boat. From the dock the fish is a few pixels, so whether it reads as a real bass cannot be told. Patching the shot horse was not played."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Both forearms muscled, elbows bent, the crate goes in.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0: narrow at the bracer, swelling, thick veins; side_left: elbows bent"
+     ]
+    }
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "Still so: the gloves turn bright yellow once he leans in (push_02 to push_03). The fix is on the merge train, not in this build."
+   ],
+   "lake_gun_gloves": [
+    "fail",
+    "At Logan's Lake the gloves on the gun he holds are pale yellow (shore_path, to_water, back_up_trail, by_dock; median about 191,179,119) where in town they are olive (155,144,92) and in the saloon darker still. It is so before he touches the Shipment, which the push-glove fix does not cover."
+   ],
+   "mine_lift_view": [
+    "fail",
+    "Still so: Inferno's hat, shoulder and rifle fill about two thirds of the screen from the lever to the top (lever_03 to rise_04). Its session is still working."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "Still so, two plays: a man is shot at arm's length and the men beside him stand still (yard_0 to yard_7). The earlier fix session stopped at a usage limit with nothing pushed."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "Still so: the FILM clock_guard line stands bottom left. The fix landed on master after this build."
+   ]
+  }
+ },
+ {
+  "master": "0533b455a4faa70c51b8d9b08641224c94225295",
+  "run": 51587829878,
+  "live": "2026-12-24T14:03:06Z",
+  "played": "2026-12-24 16:36 UTC",
+  "verdicts": {
+   "hideout_clean_screen": [
+    "pass",
+    "Retest: the fault is gone. The hideout stands clean bottom left after the film (corner); only the objective line shows. The film report now goes to the console."
+   ],
+   "hideout_story": [
+    "pass",
+    "The plan was repaired. Inferno walks to the targets and stands by them (bull_0 to bull_7), he shoots all five targets down, the lift door stands open (lift_door) and he walks through it into the lift room (in_lift_room). He has the Winchester and the helmet. The lesson's teaching steps were skipped. The whiskey and the hand-overs were seen in the film file itself, not while it played in the game."
+   ],
+   "woods_bears": [
+    "unclear",
+    "The plan was repaired and now shows the bears. From the quad: Brutus notices and lunges at the quad (brutus_1), Bough drops from his branch onto the road (bough_3), an arrow costs a heart. Set down past the bears, the ride runs out to the far end (open_road, arrived). Not shown: the whole ride in one go. The scripted rider lost all three hearts about 500 to 580 m into the 1,226 m road in three rides, twice holding fire and once shooting back; he is a poor shot, so this does not prove it is too hard. The bears on foot were not played."
+   ],
+   "lake_gun_gloves": [
+    "fail",
+    "Still so: on the held Winchester the gloves are pale yellow at the lake (median about 195,183,123 in shore_path and by_dock, 212,200,129 in to_water) and the steel is washed white. In the Stockpile yard of the same build the same glove is olive (129,106,70). The bear woods show the same pale yellow (192,172,108 in woods_bears bough_1), so it is not only the lake."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "Still so: a man is shot at arm's length; the hauler's position is the same in eight readings and the man beside him keeps his pose (yard_0 to yard_7). Owned by claude/fix-stockpile-reaction-f553, still being built."
+   ]
+  }
  }
 ]

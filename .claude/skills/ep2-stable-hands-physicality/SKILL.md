@@ -28,6 +28,8 @@ description: Physical, continuous work by the people at Dude's stables and anywh
 
 ## Numbers that must agree
 - Ground speed / clip natural speed = `speed_scale`. Natural speeds: Dude 1.14, stable hand 0.88, `horse_walk` 0.693 m/s. Any other ratio skates.
+- Outside the yard every horse goes through `ep2_horse_gait.gd` `drive(anim, speed)`: it picks walk, long walk, trot or gallop and the rate. Never set a
+  horse's `speed_scale` from your own guess of what a clip covers; `covers(clip)` knows. Gate: `ep2_horse_gait_test`.
 - A capped turn slows the legs with the ground (`pace` in `Ep2TownFolk.step`).
 - The ankle sits above the toe joint: pass `foot()` the direction of the SOLE; it adds the drop itself.
 - Fingers curl toward `palm_normal`. A hand that looks open while "gripping" is curling backward: check the sign before the pose.

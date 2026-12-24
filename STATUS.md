@@ -1,5 +1,48 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
+  - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
+  - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
+  - **Changed with it:** he no longer lifts the rifle off to shoot, so he covers the road ahead, about 65 degrees to his right and 35 to his left. A bear further round or behind is left to Lil Blunt. In town he still lifts it off before he gets down.
+  - **Gates:** new `EP2_HORSE_GAIT` (30 checks, read off the posed hooves); `EP2_SPATIAL_FIT` now 78 checks. No new asset files.
+  - **Skill:** first job made with `gm-game-physicality`: `design/ep2/motion/jobs/horse-gaits/`.
+- 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
+  - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
+  - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
+  - **Gates:** `EP2_LONG_GUN_ARMS` (new) and `EP2_HELD_SOLID` (sight, barrel and upright checks for the 1887) fail on the old game.
+- 2026-12-24 (newest): **Your "new ish" notes, all seven** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/founder-notes-1224/`.
+  - **Rich** speaks only when Lil Blunt is inside, in front of his counter. Walking round or behind the building no longer sets him off, and he stops if Lil Blunt walks out.
+  - **Wall prices:** the numbers already matched the counter. What was wrong: guns he owns were still priced. They now say YOURS; the rest say "3 BTC OR WBTC".
+  - **Buying:** no scrolling. Every weapon is a card with its picture and price, its cartridges under it; one tap buys. Same on a phone.
+  - **Inferno talking:** rifle down at his side, face clear, his right hand moves with his words.
+  - **Inferno drinking:** the tan patch on his raised sleeve is gone, and his glass stays in his hand (that part from the bar-drinks branch, merged here).
+  - **Dude** talks from the saddle too: he stops the horse, turns to Lil Blunt and gestures. Every line of his now has at least two gestures.
+  - **Mounting:** no more wait. Horses were locked while Dude was out on his own ride, about a minute at a time (half of all the time in a test).
+  - **Gates:** new `EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL`; over 35 related tests pass.
+  - **Not done:** Inferno still holds the rifle up with both hands in the hideout and the mine lift.
+- 2026-12-24 (newest): **The man who squares off has real hands and a proper neck stretch; Mike Dean sits like a man in a chair** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/duel-hands-neck-chair/`.
+  - **Hands before the draw:** his gloves are slimmer, the little finger no longer sticks out, and his fingers and thumbs bend. His gun hand hangs over the pistol with loose fingers, elbow by his side, and closes round the grip when he draws. Before, he had stiff open gloves and his wrist bent in the middle of the palm.
+  - **Neck stretch:** he lets his head sink to one shoulder, takes his chin in his hand, rolls it across his chest, leans until it cracks, then looks up at you. Before, his neck grew longer and his hand pushed the air beside his jaw.
+  - **Mike Dean:** he sits back in the chair with his hands folded in his lap, breathes and shifts his weight, and pushes off his thighs to stand. The chair is now one with a tall back and no arms, as in your sketch; his arms went through the arms of the old one. The platform is 8 cm deeper at the back only.
+  - **Unchanged:** the steps, speed and swing of his walk, the bell's timing, and Mike Dean standing up on his first word.
+  - **Gates:** `EP2_STRANGER_COMEDY`, `EP2_SPATIAL_FIT` (74), `EP2_MINISTER_CHAIR` (19, one new: hands in his lap), `EP2_GOLD_TOWN`, `EP2_NPC_GESTURE`.
+- 2026-12-24 (newest): **DAY 888 and DAY 2888 trains, each longer and bigger than the last** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/gold-train/three_trains.jpg`.
+  - **From the white paper:** the Gold Vein pays at Day 288 and Day 888, and the longest Fort Knox lock is 2,888 days. The later the day, the bigger the train.
+  - **DAY 288:** as it was: 6 cars, 62 m, 4.4 m tall. **DAY 888:** 9 cars, 96 m, 4.9 m tall, a longer engine with three pairs of driving wheels. **DAY 2888:** 14 cars, 154 m, 5.3 m tall, four pairs of driving wheels and two giant DAY 2888 coins.
+  - **Medals:** DAY 888 and DAY 2888, made from the DAY 288 medal's own lettering. Each is on its engine, its tender and every car.
+  - **In town** they take turns: 288, 888, 2888, then 288 again, with 22 seconds of empty track between. Leaving town and coming back carries on the order. The bigger the train, the deeper its engine and whistle and the thicker its smoke. Shooting any of them costs 10 BTC.
+  - **Inferno's bridge is 1.7 m higher over the rails.** The old one was too low: even the DAY 288 train's chimney went through its beams. All three now pass under it, and his quad rides the new height both ways.
+  - **Not changed:** the train at the heist's rail stop is still DAY 288.
+  - **Known:** sound pitch was set by size, not checked by ear. Not tried in a browser or on a phone. With the 2888 train in view the town draws about 70 more pieces than with the 288.
+  - **Gates:** `EP2_GOLD_TRAIN` (now all three trains and their order), quad route and bridge clearance, town life, town feel, town law, common sense, audio mix, heist film, stable yard, back lot, armory.
+  - **Packs:** about 0.7 MB more in the streamed pack; nothing new in the main pack. **The streamed pack is nearly full:** about 0.9 MB left of 199.2 MB (it had 1.6 MB before these trains). Free space there before the next models, songs or films.
+- 2026-12-24 (newest): **Inferno no longer blocks the view in the mine lift** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/mine-lift-view/before_after.jpg`.
+  - **Before:** he pulled the lever from a spot between Lil Blunt and the lever and stayed there to the top. His body and rifle covered up to 70% of the view and came within 2 cm of the eye.
+  - **Now:** he stands in the corner by the gate with his back to the bars, pulls the lever from there with the same fist, and rides up there. From ten places in the cage he covers at most 44% of the view, never nearer than 66 cm.
+  - **Making room:** Lil Blunt's steps carry him round Inferno instead of into him. If he stands in Inferno's way or corner, he steps aside at a walk.
+  - **At the top:** Inferno waits about a second for the gate to slide clear, then leads out. Before, he walked through its bars.
+  - **Unchanged:** the voices, the length of the ride and the handoff to the forest.
+  - **Gate:** new `ep2_lift_view_test` (96 checks; 54 fail on the old code). Not in GitHub's checks yet: the fix lane may not edit the workflow.
 - 2026-12-24 (newest): **The gloves on the gun he holds are olive at Logan's Lake and in the bear woods, not pale yellow** (changed, waiting for the playtest; not founder-verified). Before / after beside town: `docs/captures/lake-gun-gloves/before_after.jpg`.
   - **Cause:** the held gun has its own small light. It stood nearer to the glove than to the steel and ran at full power in most directions, so it bleached the leather. It now stands as far from both, at less than half the power, and rests where the sun does the work.
   - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
