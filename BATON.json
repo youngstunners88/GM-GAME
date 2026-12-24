@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798110904.4033816,
   "lease_until": 1798115404.4033816,
-  "train": "claude/train-20261224-1053-98a2f468",
+  "train": "claude/train-20261224-1115-a70a3fe8",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -21,10 +21,14 @@
         "why": "checks failed at Portal room gameplay and rendered visibility, run 51532645659"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/fix-hideout-clean-screen-47a0",
+      "claude/fix-lake-push-gloves-47a0",
+      "claude/gifted-hawking-u7lo55"
+    ],
     "train": {
-      "branch": "claude/train-20261224-1053-98a2f468",
-      "sha": "98a2f4684b64a104e3c8117d8b6c7ad25afc90ae",
+      "branch": "claude/train-20261224-1115-a70a3fe8",
+      "sha": "a70a3fe8f2ea91768bfa879a8468f748077083fe",
       "aboard": [
         [
           "claude/fix-hideout-clean-screen-47a0",
@@ -33,10 +37,6 @@
         [
           "claude/fix-lake-push-gloves-47a0",
           "a3bb5776449f7310214cd50e895b4e2a03ddc4dc"
-        ],
-        [
-          "claude/gifted-hawking-u7lo55",
-          "47b45757dea6983b7d21f8372c919b1f7b44b1f9"
         ]
       ]
     },
