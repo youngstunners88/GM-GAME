@@ -530,7 +530,7 @@ func _build_hand(camera: Camera3D) -> void:
 	camera.add_child(_hand)
 	_hand_dart = _dart_src.duplicate() as Node3D
 	_hand_dart.name = "HeldDart"
-	for i in _dart_src.mesh.get_surface_count():
+	for i in _dart_src.get_surface_override_material_count():
 		if _dart_src.mesh.surface_get_material(i).resource_name.begins_with("DartFeather"):
 			(_hand_dart as MeshInstance3D).set_surface_override_material(i, _feather(0.0))       # this close, the room lights it
 	_hand.add_child(_hand_dart)
