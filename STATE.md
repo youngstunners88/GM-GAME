@@ -6,12 +6,14 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-24 20:03 UTC
 lease:  until 2026-12-24 21:18 UTC
-train:  claude/train-20261224-1929-00c00ec0
+train:  claude/train-20261224-2053-d5aee113
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/fix-lake-gun-gloves-0533, claude/laughing-lovelace-r0xo9l
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
-HELD:   claude/dreamy-wozniak-s9ob1h (checks failed at Portal room gameplay and rendered visibility, run 51532645659). Its builder fixes it, then runs ship-train.py ready
+HELD:   claude/dreamy-wozniak-s9ob1h (conflicts in src/episode2/actors/ep2_seat_pose.gd, src/episode2/assets/town/cowboy_duel.glb). Its builder fixes it, then runs ship-train.py ready
+HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 00c00ec0 claude/fix-mine-lift-view-214f, claude/live-playtest (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
