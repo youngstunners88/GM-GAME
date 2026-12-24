@@ -16,7 +16,6 @@ HELD:   claude/dreamy-wozniak-s9ob1h (checks failed at Portal room gameplay and 
 landed: 0533b455 claude/fix-hideout-clean-screen-47a0 (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
-build:  claude/fix-mine-lift-view-214f (acct-9e9d83, 2026-12-24 03:43 UTC): Task: while the mine lift is boarded and rises, Inferno never fills Lil Blunt's view, wherever in the cage he stands. Context: src/episode2/chamber/mine_lift.gd
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
 build:  claude/fix-weapon-details-4bda (acct-dc90a8, 2026-12-24 12:58 UTC): Task: four faults in Lil Blunt's weapons, one commit each, in order: 1 Thompson both wrists wear the studded brown leather bracer with brass leaf medallion (rig
 build:  claude/fix-horse-mount-crash (acct-9e9d83, 2026-12-24 13:23 UTC): Fix the engine crash after Lil Blunt mounts the horse at Dude's while the lake trail and lake load
