@@ -20,6 +20,8 @@ var _left: float = 0.0
 var _say: String = "none"
 var _hear: Dictionary = {}
 var _rng: RandomNumberGenerator = null
+var lines: Array = []                    # what they say, turn by turn (yard_voice ids); empty: only their hands talk
+var voice: RefCounted = null
 
 
 func open(rng: RandomNumberGenerator, who: Array, what: String, thing: Vector3, angry: bool) -> void:
@@ -29,6 +31,10 @@ func open(rng: RandomNumberGenerator, who: Array, what: String, thing: Vector3, 
 	about = thing
 	hot = angry
 	turns = rng.randi_range(5, 9) if angry else rng.randi_range(3, 6)
+	if voice != null:
+		lines = voice.pick(what, who, rng)
+	if not lines.is_empty():
+		turns = lines.size()
 	on = 0
 	_next()
 
@@ -48,13 +54,15 @@ func step(delta: float) -> void:
 		if turn >= turns:
 			close()
 			return
-		on = (on + (1 if men.size() < 3 or _rng.randf() < 0.6 else 2)) % men.size()
+		on = turn % men.size() if not lines.is_empty() else (on + (1 if men.size() < 3 or _rng.randf() < 0.6 else 2)) % men.size()
 		_next()
 
 
 func close() -> void:
 	over = true
 	for m in men:
+		if voice != null:
+			voice.hush(m)
 		m.release()
 		m.look = 0.0
 		m.nod = 0.0
@@ -66,6 +74,8 @@ func _next() -> void:
 	while _say == was or (_say == "point" and about == Vector3.INF):
 		_say = kinds[_rng.randi() % kinds.size()]
 	_left = lerpf(_rng.randf_range(2.2, 4.0), _rng.randf_range(1.0, 1.9), heat())
+	if not lines.is_empty():                                         # his turn lasts as long as his line
+		_left = voice.say(men[on], lines[turn])
 	for i in men.size():
 		_hear[i] = HEARS[_rng.randi() % HEARS.size()]
 

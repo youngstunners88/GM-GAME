@@ -293,6 +293,12 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 			if t < best_t:
 				best_t = t
 				best = {"kind": "corpse" if folk.dead else "person", "id": person.id, "folk": folk, "t": t, "point": eye + direction * t}
+	var yard: Node = _yard()
+	if yard != null:
+		var man: Dictionary = yard.trace_round(eye, direction, best_t)
+		if not man.is_empty():
+			best = man
+			best_t = float(man["t"])
 	for entry in _cast:
 		var node: Node3D = entry["node"]
 		if not is_instance_valid(node) or not node.visible:
@@ -353,6 +359,12 @@ func trace(eye: Vector3, direction: Vector3, in_draw: bool = false) -> Dictionar
 	return best
 
 
+## The Stockpile's crew, asked for on every round: they are built after the law.
+func _yard() -> Node:
+	var yard: Variant = _host.get("_stockpile") if _host != null else null
+	return yard if is_instance_valid(yard) and (yard as Node).has_method("trace_round") else null
+
+
 func _person_ray(eye: Vector3, direction: Vector3, folk: Ep2TownFolk, radius: float) -> float:
 	var a: Vector3 = folk.global_position + Vector3(0.0, 0.22, 0.0)
 	var b: Vector3 = folk.global_position + Vector3(0.0, folk.height_m, 0.0)
@@ -401,6 +413,8 @@ func _resolve_hit(hit: Dictionary, direction: Vector3) -> void:
 			_blood_stain(hit["folk"],hit["point"],-direction,0.8)
 		"person":
 			_kill_person(hit, direction)
+		"hand":
+			_hit_hand(hit, direction)
 		"story":
 			_wound_story(hit, direction)
 		"horse":
@@ -430,6 +444,23 @@ func _kill_person(hit: Dictionary, direction: Vector3) -> void:
 	_play_sound("body_thud.ogg", folk.global_position, -8.0)
 	if _people != null:
 		_people.notify_danger(folk.global_position, 32.0, "kill")
+	GameManager.set_town_standing("cold")
+	_begin_arrest()
+
+
+## A man of the Stockpile: the first round wounds him unless it is in the head, the next one kills him. Either way it is the cell.
+func _hit_hand(hit: Dictionary, direction: Vector3) -> void:
+	var man: Node3D = hit["folk"]
+	var was_dead: bool = man.down == "dead"
+	_blood_spurt(hit["point"], direction, 0.6)
+	var killed: bool = hit["yard"].take_round(hit, direction)
+	if was_dead:
+		return
+	person_hits += 1
+	if killed:
+		_play_sound("body_thud.ogg", man.global_position, -8.0)
+	if _people != null:
+		_people.notify_danger(man.global_position, 32.0, "kill")
 	GameManager.set_town_standing("cold")
 	_begin_arrest()
 

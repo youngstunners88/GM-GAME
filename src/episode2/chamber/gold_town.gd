@@ -2913,9 +2913,10 @@ func _tick(delta: float) -> void:
 	_tick_hotel(delta, indoors_or_script)
 	_tick_upstairs()
 	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
-	if _miners != null:
-		_miners.set_foreground_speech(indoors_or_script or hotel_focus or _shop_open or
-			_beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL])
+	var scene_speaks: bool = indoors_or_script or hotel_focus or _shop_open \
+		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
+	if _miners != null: _miners.set_foreground_speech(scene_speaks)
+	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
 	if _fine_toast_t > 0.0:
 		_fine_toast_t = maxf(0.0, _fine_toast_t - delta)
 		if _fine_toast_t == 0.0 and _hud != null:
@@ -3700,6 +3701,11 @@ func has_player_control() -> bool:
 func clear_attempt_fx() -> void:
 	super.clear_attempt_fx()
 	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()
+	_roll_back_stockpile()
+
+## The Stockpile's men who were shot stay shot; the yard round them is made whole.
+func _roll_back_stockpile() -> void:
+	if _stockpile != null and is_instance_valid(_stockpile) and _stockpile.loss != null: _stockpile.loss.roll_back()
 
 func remember_retaliation_entry() -> void:
 	_retaliation_entry = {"position": _player_pos, "yaw": _look_yaw, "pitch": _look_pitch}
@@ -3708,6 +3714,7 @@ func retry_protected_npc() -> void:
 	if _law == null or not _law.retaliation.active: return
 	_law.retaliation.reset()
 	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()   # the dug heaps as they were (F3)
+	_roll_back_stockpile()
 	if _mounted: _dismount()
 	if not _retaliation_entry.is_empty():
 		_player_pos = _retaliation_entry.position
