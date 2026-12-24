@@ -792,7 +792,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798130622.0336106,
+      "seen": 1798131452.2677763,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -846,6 +846,13 @@
       "session": "0430e2eb-e316-5c0a-9f4c-18e529530669",
       "state": "working",
       "at": 1798130622.033615
+    },
+    "claude/laughing-lovelace-r0xo9l": {
+      "brief": "Task: every horse in Episode 2 moves its legs at the speed it really travels (lake trail, Logan's Lake, auction road, heist wagon, heist getaway). Context: horse_walk covers 0.70 m/s at speed_scale 1 (measured on the skin) but those rooms assume 1.9; getaway asks for a clip horse_gallop that no horse has; the outlaws' horse_run in ep2_horse_gait.gd is reusable; a walk-out stride and a trot are missing. Constraints: ride speeds, routes, steering, sounds and the stable yard stay as they are; no new asset files. Done: new gate tests/ep2_horse_gait_test measures planted-hoof slide in each gait and room, related gates pass, one before/after picture.",
+      "holder": "acct-9e9d83",
+      "session": "94eca0c3-180d-5532-ac34-19a2ceb3239b",
+      "state": "working",
+      "at": 1798131452.2677824
     }
   },
   "playtest": {
