@@ -663,13 +663,6 @@
       "state": "working",
       "at": 1798073031.0576196
     },
-    "claude/bow-push-forearms": {
-      "brief": "Task: put Lil Blunt's muscled forearms (Ep2LilBluntArms.grow_forearm, as on the Sharps) on the bow (both hands) and the Shipment push (both hands), and every other caller of the old even tube. Context: founder 2026-12-23 'i dont like that you have made his arms poles. He is strong with slightly vascular forearms', and 2026-12-24 'Fix bow and push arms'. Stacked on claude/sharps-grip (PR 206). Files ep2_bow_view.gd, ep2_push_arms.gd, ep2_lil_blunt_arms.gd; refs design/ep2/lil_blunt/refs/founder_archery_full_draw.jpg, founder_bow_hold_still.jpg. Constraints: gloves, bow hold, straight braced bow arm, draw timing, push pose and elbow unchanged; arm ends never on screen; no sleeves. Done: before/after boards for bow (ready, 1/3, 2/3, full, aimed) and push, ep2_arm_elbow_test updated and green, STATUS line, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "aa17432d-e0ff-57de-9c35-a1910500967d",
-      "state": "working",
-      "at": 1798073091.9851556
-    },
     "claude/fix-olive-gloves-4bda": {
       "brief": "Task: both of Lil Blunt's gloves the same olive leather as refs/founder_borchardt_glove_forearm.jpg on every weapon (founder 2026-12-24: 'Olive gloves everywhere'). Context: goal lil-blunt-hands; Winchester 1886, 1887, MP18 are grey-brown, Thompson near black, darts hand maybe; branch contains claude/sharps-grip; merge claude/fix-held-weapons-4bda if it exists before ready. Constraints: gloves only; no forearm, grip, size, bracer, plan or verdict edits. Done: before/after board hip+aim beside his picture, a numeric test failing on master, his words in HANDS_AND_ARMS_design.md, ship.py ready.",
       "holder": "acct-dc90a8",
