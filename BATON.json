@@ -608,7 +608,7 @@
       "until": 1798056000.0
     },
     "acct-dc90a8": {
-      "seen": 1798072991.9224164,
+      "seen": 1798073031.0576138,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -635,6 +635,13 @@
       "session": "1842ab6b-eafd-5284-b2b8-ffb5672e0e9d",
       "state": "working",
       "at": 1798072991.92242
+    },
+    "claude/fix-town-bar-drinks-4bda": {
+      "brief": "Task: Inferno's whiskey glass at the saloon bar stays in his closed left hand from lift to set-down, and he drinks with his mouth. Context: goal town_bar_drinks; ep2_bull_bar.gd GLASS_IN_HAND, MOUTH, _hand_round; live playtest of 4bda7ea4 failed it. Constraints: only this goal; rifle hold before and after, Lil Blunt's glass, lines and timing unchanged; do not edit plan, goal or verdict. Done: before/after of lift, mouth, lower; a test on drawn skin that fails on master; ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "16436d05-31f6-5a71-b465-61eec7bace9c",
+      "state": "working",
+      "at": 1798073031.0576196
     }
   }
 }
