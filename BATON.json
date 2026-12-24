@@ -755,13 +755,6 @@
       "state": "working",
       "at": 1798083935.7910562
     },
-    "claude/lucid-archimedes-n7se5x": {
-      "brief": "Task: the Stockpile's work reads as one busy, ordered operation, and its men tell Lil Blunt to get out of the way when he stands in their work. Context: src/episode2/extras/stockpile/. Constraints: leave the shot/alert reaction to claude/fix-stockpile-reaction-214f; the wounds, life and stockpile tests keep passing. Done: measured share of time each man works goes up, new tests/ep2_stockpile_way_test passes, picture from the player's camera.",
-      "holder": "acct-9e9d83",
-      "session": "c566480c-c495-5a91-bbfc-2b9c6cae8dde",
-      "state": "working",
-      "at": 1798099823.8028183
-    },
     "claude/fix-lake-push-gloves-47a0": {
       "brief": "Lake push: gloves and bracer keep one colour while pushing the Shipment (lake_push_gloves)",
       "holder": "acct-dc90a8",
