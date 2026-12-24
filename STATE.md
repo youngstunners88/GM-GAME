@@ -13,7 +13,7 @@ aboard: claude/fix-mine-lift-view-214f
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/dreamy-wozniak-s9ob1h (checks failed at Portal room gameplay and rendered visibility, run 51532645659). Its builder fixes it, then runs ship-train.py ready
-landed: f842b152 claude/fix-lake-push-gloves-47a0, claude/fix-long-gun-arms-4bda, claude/inspiring-johnson-jl95gd, claude/gifted-hawking-u7lo55, claude/youthful-goodall-teqp7g, claude/lucid-archimedes-n7se5x, claude/festive-galileo-9cu87k (deploy not proven yet)
+landed: f842b152 claude/fix-lake-push-gloves-47a0, claude/fix-long-gun-arms-4bda, claude/inspiring-johnson-jl95gd, claude/gifted-hawking-u7lo55, claude/youthful-goodall-teqp7g, claude/lucid-archimedes-n7se5x, claude/festive-galileo-9cu87k (live)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto

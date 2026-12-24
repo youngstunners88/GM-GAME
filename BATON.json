@@ -45,7 +45,8 @@
         "claude/youthful-goodall-teqp7g",
         "claude/lucid-archimedes-n7se5x",
         "claude/festive-galileo-9cu87k"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
