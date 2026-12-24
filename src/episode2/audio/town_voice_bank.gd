@@ -692,17 +692,17 @@ const LINES: Dictionary = {
 	},
 	"town_darts_sold": {
 		"speaker": "bartender",
-		"text": "Three darts, a quarter Ether. Board's on the wall by the window. Mind the glass.",
-		"seconds": 5.205042,
+		"text": "Three darts, a twenty-eighth of a Bitcoin. Board's on the wall by the window. Mind the glass.",
+		"seconds": 6.005,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_darts_sold.ogg"
 	},
 	"town_darts_short": {
 		"speaker": "bartender",
-		"text": "Darts are a quarter Ether, friend. Come back when you've got it.",
-		"seconds": 3.56125,
-		"start_seconds": 0.04375,
+		"text": "Darts are a twenty-eighth of a Bitcoin, friend. Come back when you've got it.",
+		"seconds": 4.105,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_darts_short.ogg"
 	},

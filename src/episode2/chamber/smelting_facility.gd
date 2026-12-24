@@ -2547,7 +2547,7 @@ func _animate_fps(delta: float) -> void:
 		var ec: Vector3 = _rifle_node.get_meta("ads_cam")
 		ads_pos = Vector3(0.0, -ec.y * VM_SCALE - VM_ADS_SIGHT_DROP, ec.z * VM_SCALE)
 	pos = pos.lerp(ads_pos, ads_k)
-	rot = rot.lerp(Vector3(0.0, PI, 0.0), ads_k)
+	rot = rot.lerp(Vector3(_rifle_node.get_meta("ads_rotation", Vector3(0.0, PI, 0.0))), ads_k)
 	# breathing + walk bob (both nearly vanish aimed), and the rifle LAGS the mouse a little
 	var calm: float = lerpf(1.0, 0.18, ads_k)
 	pos += Vector3(sin(_anim_t * 1.3) * 0.0035, sin(_anim_t * 1.9) * 0.004, 0.0) * calm

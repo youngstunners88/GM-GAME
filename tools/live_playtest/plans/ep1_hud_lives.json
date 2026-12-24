@@ -14,7 +14,7 @@
    "log": "button('\u2b1a').get_global_rect() if button('\u2b1a')!=null else null"
   },
   {
-   "log": "get_tree().root.find_children('*Lives*','Label',true,false).map(func(x): return x)"
+   "log": "c.find_child('HUD',true,false)._lives_label.get_global_rect()"
   }
  ]
 }
