@@ -146,6 +146,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ladder_zones > 0 and (Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down")):
 		_climbing = true
+		# A ladder is footing, like the ground: leaving it allows one air jump.
+		input_handler.refresh_air_moves()
 		velocity = Vector2.ZERO
 		_last_fall_speed = 0.0  # else a stale pre-climb value can false-trigger a stomp mid-climb
 		input_handler.is_wall_sliding = false
@@ -166,7 +168,6 @@ func _physics_process(delta: float) -> void:
 			velocity.y = minf(velocity.y + g * delta, max_fall_speed)
 			wall_sparks.emitting = false
 		_last_fall_speed = velocity.y
-		input_handler.on_left_ground()
 	else:
 		input_handler.is_wall_sliding = false
 		wall_sparks.emitting = false
@@ -180,6 +181,7 @@ func _physics_process(delta: float) -> void:
 		input_handler.on_landed()
 		if had_buffer:
 			velocity.y = jump_force * jump_mult * level_jump_scale
+			input_handler.reset_coyote()
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
 
@@ -212,17 +214,15 @@ func _physics_process(delta: float) -> void:
 		if is_on_floor() or input_handler.coyote_timer > 0:
 			velocity.y = jump_force * jump_mult * level_jump_scale
 			input_handler.reset_coyote()
-			input_handler.can_double_jump = true
-			input_handler.can_air_dash = true
+			input_handler.refresh_air_moves()
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
-		elif input_handler.is_wall_sliding:
+		elif input_handler.can_wall_jump():
 			var wall_dir := -1.0 if input_handler.facing_right else 1.0
 			velocity.x = wall_dir * input_handler.wall_jump_force.x * 1.2
 			velocity.y = input_handler.wall_jump_force.y
 			input_handler.is_wall_sliding = false
-			input_handler.can_double_jump = true
-			input_handler.can_air_dash = true
+			input_handler.last_wall = -wall_dir
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
 		elif input_handler.consume_double_jump():
@@ -506,6 +506,9 @@ func _update_climb(delta: float, movement_direction: float) -> void:
 		return
 	velocity.y = vertical * climb_speed
 	velocity.x = movement_direction * climb_speed * 0.6
+	# Hands on the rungs draw him to the middle of the ladder unless he steers.
+	if is_zero_approx(movement_direction) and is_instance_valid(_active_ladder):
+		velocity.x = clampf((_active_ladder.global_position.x - collision.global_position.x) / delta, -climb_speed, climb_speed)
 	if input_handler.is_jump_pressed():
 		_climbing = false
 		velocity.y = jump_force * power_up_handler.jump_multiplier
@@ -680,8 +683,7 @@ func _try_stomp(body: Node2D) -> bool:
 	body.take_damage(1)
 	_ground_pounding = false  # a pound resolves as a stomp, doesn't fight the bounce
 	velocity.y = stomp_bounce_force
-	input_handler.can_double_jump = true
-	input_handler.can_air_dash = true
+	input_handler.refresh_air_moves()
 	_play_jump_stretch()
 	AudioManager.play_sfx("jump")
 	ComboSystem.add_score(20)

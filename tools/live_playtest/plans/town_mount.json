@@ -1,0 +1,46 @@
+{
+ "goal": "Getting on the horse at Dude's no longer freezes the game",
+ "shipped": "71a7af4c",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c._on_stable_horse_bought(0,0)"
+  },
+  {
+   "until": "c.get_beat_name()=='GEARED' and s.is_prebuilt('lake_trail')",
+   "max": 120
+  },
+  {
+   "place": "cls('Ep2ShotLine').relative(c._stable_yard.horses[2],c)*Vector3(0,0,-1.4)"
+  },
+  {
+   "face": "cls('Ep2ShotLine').relative(c._stable_yard.horses[2],c).origin+Vector3(0,1.4,0)"
+  },
+  {
+   "shot": "at_the_horse"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "perf": 40,
+   "label": "mounting and riding off never freezes",
+   "max_ms": 350
+  },
+  {
+   "expect": "he is on the trail",
+   "is": "s._chain_id=='lake_trail'"
+  },
+  {
+   "expect": "the lake is on the horizon",
+   "is": "c.lake_preview_done()"
+  },
+  {
+   "shot": "on_the_trail"
+  }
+ ]
+}

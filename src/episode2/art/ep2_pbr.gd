@@ -198,3 +198,21 @@ static func _base_name(n: String) -> String:
 	if dot > 0:
 		n = n.substr(0, dot)
 	return n
+
+
+const PLANK_TEX := "res://src/episode2/assets/mine_lift/tex_lift_planks.jpg"
+const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
+
+## A tinted matte material with a world-mapped picture: `path`, or `fallback` when it is missing.
+static func tinted(path: String, tint: Color, uv_scale: float, fallback: String = "") -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.roughness = 0.88
+	if path == "" or not ResourceLoader.exists(path):
+		path = fallback
+	if path != "" and ResourceLoader.exists(path):
+		m.albedo_texture = load(path)
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = true
+		m.uv1_scale = Vector3.ONE * uv_scale
+	return m

@@ -6,7 +6,9 @@ extends Node3D
 
 const KIT := Ep2Extras.DARTS_KIT
 const ART := Ep2Extras.DARTS_ART
-const PRICE_ETH := 0.25
+const FEATHER := "res://src/episode2/extras/town/darts/dart_feather.png"
+const PRICE_BTC := 1.0 / 28.0
+const PRICE_TEXT := "1/28 BTC"
 const DARTS := 3
 
 const WALL_AT := Vector3(5.85, 1.73, -5.0)       # saloon-local: the wall's inside face, the bull's height, between the two side windows
@@ -136,13 +138,26 @@ func _dress() -> void:
 	for i in _dart_src.mesh.get_surface_count():
 		var m := _dart_src.mesh.surface_get_material(i) as StandardMaterial3D
 		if m.resource_name.begins_with("DartFeather"):
-			var lit := m.duplicate() as StandardMaterial3D      # bright enough to find against the picture from the line
-			lit.emission_enabled = true
-			lit.emission = m.albedo_color
-			lit.emission_energy_multiplier = 0.55
-			_dart_src.set_surface_override_material(i, lit)
+			_dart_src.set_surface_override_material(i, _feather(0.45))      # bright enough to find against the picture from the line
 	kit.free()
 	_write_slate()
+
+
+## A dart's feather vanes. `glow` is a little light of their own.
+static func _feather(glow: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.resource_name = "DartFeather"
+	m.albedo_texture = load(FEATHER) as Texture2D
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	m.metallic_specular = 0.2
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission_texture = m.albedo_texture
+		m.emission_energy_multiplier = glow
+	return m
 
 
 static func _piece(kit: Node3D, piece: String) -> MeshInstance3D:
@@ -507,7 +522,7 @@ const HAND_SIZE := 0.5
 const HELD_SIZE := 1.2
 const HAND_ARM := Vector3(0.30, -0.55, 1.0)          # the forearm runs back and down from the pinch
 const HAND_PINCH := Vector3(-0.17, 0.385, 0.0)       # the glove's own frame: between his thumb and first finger (the hand's origin here)
-const SHOULDER := Vector3(0.24, -0.46, 0.10)
+const ARM_LONG := 1.8                                # glove metres: past the edge of the frame through the whole throw
 
 func _build_hand(camera: Camera3D) -> void:
 	_hand = Node3D.new()
@@ -515,6 +530,9 @@ func _build_hand(camera: Camera3D) -> void:
 	camera.add_child(_hand)
 	_hand_dart = _dart_src.duplicate() as Node3D
 	_hand_dart.name = "HeldDart"
+	for i in _dart_src.get_surface_override_material_count():
+		if _dart_src.mesh.surface_get_material(i).resource_name.begins_with("DartFeather"):
+			(_hand_dart as MeshInstance3D).set_surface_override_material(i, _feather(0.0))       # this close, the room lights it
 	_hand.add_child(_hand_dart)
 	if not Ep2Extras.has(Ep2Extras.GUN_HAND):
 		return
@@ -523,7 +541,18 @@ func _build_hand(camera: Camera3D) -> void:
 	_hand.add_child(glove)
 	Ep2ArmoryGunView._regrip(glove, Vector3.ZERO, HAND_ARM.normalized(), Vector3(-1.0, 0.45, 0.0))   # the back of his hand up, thumb and finger to the left
 	glove.position -= glove.transform.basis * (HAND_PINCH - Ep2ArmoryGunView.HAND_FIST)
-	Ep2LilBluntArms.grow_arm(glove, false, (SHOULDER - HAND_REST).normalized(), 0.5)
+	var eye: Vector3 = (Transform3D(Basis(), HAND_REST) * glove.transform).affine_inverse() * Vector3.ZERO
+	Ep2LilBluntArms.mend_finger(glove, false)
+	Ep2LilBluntArms.grow_forearm(glove, false, eye - Ep2LilBluntArms.mouth(false), ARM_LONG, Ep2ArmoryGunView.HAND_FOREARM)
+	for vi in glove.find_children("*", "VisualInstance3D", true, false):
+		(vi as VisualInstance3D).layers = 1 | Ep2Viewmodel.VM_LIGHT_LAYER      # lit by the same key light as his hands on a gun
+
+
+## Build his throwing hand ahead of the first throw, out of sight.
+func ready_hand(camera: Camera3D) -> void:
+	if _hand == null and _dart_src != null:
+		_build_hand(camera)
+		_hand.visible = false
 
 
 func _pose_hand(camera: Camera3D) -> void:

@@ -19,6 +19,7 @@ extends Node
 ##
 ## Run: .godot-cache/Godot_v4.3-stable_linux.x86_64 --headless res://tests/transition_director_test.tscn
 
+const Ep2LoadSteps := preload("res://src/episode2/ep2_load_steps.gd")
 const EP2 := "res://src/episode2/ep2_entry.tscn"
 const TARGET := "res://tests/fixtures/transition_target.tscn"
 const PROBE := "res://tests/fixtures/transition_probe_target.tscn"
@@ -232,14 +233,28 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("cover mode: the cover is freed after the dissolve", not is_instance_valid(cover) or not cover.is_inside_tree())
 
-	# 2c. prewarm(compile_now) pays the script compile immediately and leaves the queue free of scripts.
-	td.prewarm(ep2, true)
+	# 2c. compile_with_bar loads every script before a film, one step a frame, with the bar showing.
+	td.prewarm(ep2)
+	var compile_state: Dictionary = {"done": false}
+	var run_compile := func() -> void:
+		await td.compile_with_bar()
+		compile_state["done"] = true
+	run_compile.call()
+	var compile_frames: int = 0
+	var bar_seen: bool = false
+	while not compile_state["done"] and compile_frames < 600:
+		await get_tree().process_frame
+		compile_frames += 1
+		bar_seen = bar_seen or (td._compiling and td._prog.visible and td._prog.modulate.a > 0.9)
 	var scripts_left: int = 0
-	for q in td._queue:
-		if str(q).get_extension() in ["gd", "tscn", "scn"]:
+	for q in td._queue + td._late:
+		if td._is_script_or_scene(str(q)):
 			scripts_left += 1
-	_check("prewarm(compile_now) leaves no script/scene in the film-phase queue (%d left)" % scripts_left, scripts_left == 0)
-	_check("...and the compile froze ONE frame, measured (%.0f ms)" % float(td.last_compile_ms), td.last_compile_ms > 0.0)
+	_check("compile_with_bar leaves no script/scene for the film (%d left)" % scripts_left, compile_state["done"] and scripts_left == 0)
+	_check("...in steps over several frames (%d frames)" % compile_frames, compile_frames >= Ep2LoadSteps.STEPS.size())
+	_check("...with the progress bar up while it ran and gone afterwards", bar_seen and not td._prog.visible)
+	_check("...and the destination scene is ready in memory", td._packed != null)
+	_check("every load step exists", Ep2LoadSteps.STEPS.all(func(p: String) -> bool: return ResourceLoader.exists(p)))
 	td._reset_warm()
 
 	# 2c2. A half-faded CARD is never frozen by the compile: the script / scene loads wait until the card is opaque (LOADING);
@@ -527,7 +542,7 @@ func _ready() -> void:
 	for bp in ["res://src/boss/claim_jumper.gd", "res://src/boss/bandit_boss.gd"]:
 		var src: String = FileAccess.get_file_as_string(bp)
 		_check("%s prewarms on death and hands off through TransitionDirector.go" % bp.get_file(),
-			src.contains("TransitionDirector.prewarm(GameManager.EPISODE2_SCENE, true)") and src.contains("TransitionDirector.go(GameManager.next_level_scene(3)")
+			src.contains("TransitionDirector.prewarm(GameManager.EPISODE2_SCENE)") and src.contains("await TransitionDirector.compile_with_bar()") and src.contains("TransitionDirector.go(GameManager.next_level_scene(3)")
 			and src.contains("make_cover()")
 			and not src.contains("next_level_scene(3), SceneRouter.Transition.DIAMOND"))
 		_check("%s fades the boss theme out at death (no Music-bus mute)" % bp.get_file(),

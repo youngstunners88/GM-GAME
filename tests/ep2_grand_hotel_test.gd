@@ -109,6 +109,9 @@ func _people() -> void:
 	var cl: Node3D = h.clerk
 	var ll: Vector3 = h.local_of(cl.global_position) if cl != null else Vector3(99, 0, 0)
 	check("a receptionist behind the desk", cl != null and ll.z < Ep2GrandHotel.DESK_AT.z - 0.4 and absf(ll.x - Ep2GrandHotel.DESK_AT.x) < 1.2, str(ll))
+	check("she is her own Meshy model, seen nowhere else in town, with planted gestures", cl != null
+		and str((cl as Ep2TownFolk).model.scene_file_path).ends_with(Ep2GrandHotel.CLERK_MODEL + ".glb") and (cl as Ep2TownFolk)._anim.has_animation("window/SillTalk"),
+		str((cl as Ep2TownFolk).model.scene_file_path) if cl != null and (cl as Ep2TownFolk).model != null else "no model")
 
 
 func _window_motion() -> void:
@@ -250,9 +253,46 @@ func _door_post() -> void:
 	check("one welcome and one send-off, no repeats while a guest lingers", h.door_arrivals == arrivals + 1 and h.door_departures == exits + 1,
 		"%d arrivals, %d send-offs" % [h.door_arrivals - arrivals, h.door_departures - exits])
 	check("the doorman never leaves his post", drift < 0.001 and Vector2(f.position.x, f.position.z) == settled and not f.is_walking(), "%.3f m drift" % drift)
+	_house_voices()
 	var leave: Vector3 = h.world_of(Vector3(4, 0, 3))
 	h.tick(DT, leave, 0.0)
 	await get_tree().process_frame
+
+
+## Hold him at `at` (the hotel's frame) for `secs`; the lines said meanwhile.
+func _stand(at: Vector3, secs: float) -> Array:
+	var from: int = h.lines_said.size()
+	for i in int(secs / DT):
+		h.tick(DT, h.world_of(at), 0.0)
+	return h.lines_said.slice(from)
+
+
+## A visit from start to finish: the doorman's welcome on the porch, the receptionist after him, the send-off on the way out, and the
+## music down under every one of them. He comes from the side of the porch, not down the middle of the doorway.
+func _house_voices() -> void:
+	_stand(Vector3(0, 0, 9), 12.0)
+	h._clerk_greeted = false
+	AudioManager._voice_ducking = false
+	AudioManager._duck_target_db = 0.0
+	var said: Array = _stand(Vector3(3.6, 0, 6.5), 2.0)
+	check("passing by in the street is no visit: the doorman stays silent", said.filter(func(id): return str(id).begins_with("hotel_doorman")).is_empty(), str(said))
+	var welcome: Array = _stand(Vector3(-1.2, 0, 1.2), 0.5)
+	check("the doorman speaks as the guest steps onto the porch", welcome.size() == 1 and welcome[0] in Ep2GrandHotel.DOOR_WELCOMES, str(welcome))
+	check("the music is down for the doorman", AudioManager.is_speech_ducking() and AudioManager._duck_target_db <= AudioManager.VOICE_DUCK_DB)
+	var early: Array = _stand(Vector3(0, 0, -2.0), 1.5)
+	check("the receptionist lets him finish", early.is_empty(), str(early))
+	AudioManager._voice_ducking = false
+	AudioManager._duck_target_db = 0.0
+	var desk: Array = _stand(Vector3(0, 0, -3.0), 4.5)
+	check("then she welcomes the guest, once", desk == [Ep2GrandHotel.CLERK_GREET], str(desk))
+	check("the music is down for the receptionist", AudioManager.is_speech_ducking() and AudioManager._duck_target_db <= AudioManager.VOICE_DUCK_DB)
+	check("her voice reaches the front door at full level", Ep2GrandHotel.HOUSE_VOICE_UNIT >= Ep2GrandHotel.CLERK_AT.length()
+		and h._desk_voice.max_db <= Ep2GrandHotel.HOUSE_VOICE_MAX_DB)
+	_stand(Vector3(0, 0, -3.0), 5.0)
+	var bye: Array = _stand(Vector3(0, 0, 1.2), 1.0)
+	check("he sends the guest off with a spoken line", bye.size() == 1 and bye[0] in Ep2GrandHotel.DOOR_FAREWELLS, str(bye))
+	var linger: Array = _stand(Vector3(0.4, 0, 1.6), 9.0)
+	check("lingering on the porch brings no second greeting", linger.filter(func(id): return str(id).begins_with("hotel_doorman")).is_empty(), str(linger))
 
 
 func _bone_y(f: Node3D, bone: String) -> float:
@@ -304,7 +344,9 @@ func _calls() -> void:
 	var whistle: AudioStreamPlayer3D = h._audio
 	check("the calls are heard (a whistle or kiss stream is loaded)", whistle != null and whistle.stream != null)
 	# 2026-12-15: the women, the receptionist and the doorman speak (ElevenLabs takes in the town voice bank)
-	var ids: Array = [Ep2GrandHotel.CLERK_GREET, Ep2GrandHotel.CLERK_PAID, Ep2GrandHotel.CLERK_SHORT, Ep2GrandHotel.DOORMAN_LINE]
+	var ids: Array = [Ep2GrandHotel.CLERK_GREET, Ep2GrandHotel.CLERK_PAID, Ep2GrandHotel.CLERK_SHORT, Ep2GrandHotel.CLERK_SECRET]
+	ids.append_array(Ep2GrandHotel.DOOR_WELCOMES)
+	ids.append_array(Ep2GrandHotel.DOOR_FAREWELLS)
 	ids.append_array(Ep2GrandHotel.WOMAN_UP_LINES)
 	for pool in Ep2GrandHotel.WOMAN_LINES:
 		ids.append_array(pool)

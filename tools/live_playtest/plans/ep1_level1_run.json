@@ -1,0 +1,51 @@
+{
+ "goal": "The Smoke Realm can be run from start to boss gate: ledges, coins, enemies, HUD",
+ "shipped": "",
+ "scene": "res://src/level/level_01_smoke_realm.tscn",
+ "level": 1,
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "go": 1000,
+   "max": 60
+  },
+  {
+   "shot": "at_1000"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "go": 1900,
+   "max": 60
+  },
+  {
+   "shot": "at_1900"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "go": 2650,
+   "max": 60
+  },
+  {
+   "shot": "at_2650"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "expect": "he can run the level to the boss gate with real keys",
+   "is": "p.x>2530"
+  }
+ ]
+}

@@ -1,0 +1,131 @@
+{
+ "goal": "Logan's Lake: water and shore read as a lake, Logan greets him and talks, and the Shipment goes into the water",
+ "shipped": "",
+ "room": "logans_lake",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "wait": 3
+  },
+  {
+   "shot": "arrive"
+  },
+  {
+   "face": [
+    10,
+    0,
+    20
+   ]
+  },
+  {
+   "shot": "water"
+  },
+  {
+   "log": "[c.get_horse_state(), c.is_riding_horse()]"
+  },
+  {
+   "spy": {
+    "from": "c.LOGAN_MARK+Vector3(-4,1.9,-5)",
+    "at": "c._logan.global_position+Vector3(0,1.1,0) if c._logan!=null else c.LOGAN_MARK"
+   },
+   "shot": "logan_near"
+  },
+  {
+   "film": "life",
+   "frames": 5,
+   "every": 60
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "walk": [
+    -3.4,
+    6
+   ],
+   "max": 30,
+   "within": 1.4
+  },
+  {
+   "face": "c._logan.global_position+Vector3(0,1.4,0) if c._logan!=null else c.LOGAN_MARK"
+  },
+  {
+   "shot": "meets"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "talk",
+   "frames": 4,
+   "every": 60
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "until": "c.get_beat_name()=='STAGE'",
+   "max": 60
+  },
+  {
+   "expect": "Logan's talk leads to the Shipment",
+   "is": "c.get_beat_name()=='STAGE'"
+  },
+  {
+   "walk": [
+    -4.5,
+    16.2
+   ],
+   "max": 25,
+   "within": 1.0
+  },
+  {
+   "face": [
+    -2.2,
+    1,
+    17.1
+   ]
+  },
+  {
+   "shot": "crate"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "push",
+   "frames": 8,
+   "every": 22
+  },
+  {
+   "key": "W",
+   "for": 4
+  },
+  {
+   "film": "push2",
+   "frames": 5,
+   "every": 25
+  },
+  {
+   "until": "c.get_beat_name()=='HANDOFF' or c.get_beat_name()=='OVERLOOK'",
+   "max": 40
+  },
+  {
+   "shot": "after"
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "expect": "the Shipment is on its way",
+   "is": "c.get_beat_name()=='HANDOFF' or c.get_beat_name()=='OVERLOOK'"
+  }
+ ]
+}

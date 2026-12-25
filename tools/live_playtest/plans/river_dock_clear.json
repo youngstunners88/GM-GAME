@@ -1,0 +1,167 @@
+{
+ "goal": "No bear follows the Shipment onto the dock: once Rich and Utah have it, it is theirs",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_no_ranged',true)"
+  },
+  {
+   "log": "c.set('_gate',2)"
+  },
+  {
+   "log": "c.set('_player_pos',cls('RiverCoverChamber').OVERLOOKS[2])"
+  },
+  {
+   "log": "c.set('_ground_y',cls('RiverCoverChamber').OVERLOOKS[2].y)"
+  },
+  {
+   "log": "c._advance_to(2)"
+  },
+  {
+   "log": "c._spawn_queue.clear()"
+  },
+  {
+   "log": "c.set('_crate_s',c.river_s_of(cls('RiverCoverChamber').DOCK_POINT)-9.0)"
+  },
+  {
+   "log": "c._rich_to_dock()"
+  },
+  {
+   "until": "c.get_beat_name()=='DOCK'",
+   "max": 40
+  },
+  {
+   "log": "[c.get_beat_name(),c.live_threats(),c._bears_aboard(),c.get_bears().size()]"
+  },
+  {
+   "expect": "the dock scene began by itself",
+   "is": "c.get_beat_name()=='DOCK'"
+  },
+  {
+   "until": "c.hoist_state()=='done'",
+   "max": 45
+  },
+  {
+   "log": "[c.get_beat_name(),c.live_threats(),c._bears_aboard(),c.get_bears().size()]"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_00"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_01"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_02"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_03"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_04"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_05"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_06"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.9,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 60
+   },
+   "shot": "carry_07"
+  },
+  {
+   "log": "[c.get_beat_name(),c._bears_aboard()]"
+  },
+  {
+   "wait": 2.4
+  },
+  {
+   "expect": "no bear has hold of the Shipment on land",
+   "is": "c._bears_aboard()==0"
+  }
+ ],
+ "shipped": ""
+}

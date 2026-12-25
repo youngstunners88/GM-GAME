@@ -51,6 +51,14 @@
    "shot": "herd_0"
   },
   {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_0"
+  },
+  {
    "wait": 0.7
   },
   {
@@ -58,6 +66,14 @@
   },
   {
    "shot": "herd_1"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_1"
   },
   {
    "wait": 0.7
@@ -69,6 +85,14 @@
    "shot": "herd_2"
   },
   {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_2"
+  },
+  {
    "wait": 0.7
   },
   {
@@ -76,6 +100,14 @@
   },
   {
    "shot": "herd_3"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_3"
   },
   {
    "wait": 0.7
@@ -87,6 +119,14 @@
    "shot": "herd_4"
   },
   {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_4"
+  },
+  {
    "wait": 0.7
   },
   {
@@ -94,6 +134,14 @@
   },
   {
    "shot": "herd_5"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_5"
   },
   {
    "wait": 0.7
@@ -105,6 +153,14 @@
    "shot": "herd_6"
   },
   {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_6"
+  },
+  {
    "wait": 0.7
   },
   {
@@ -112,6 +168,14 @@
   },
   {
    "shot": "herd_7"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_7"
   },
   {
    "wait": 0.7

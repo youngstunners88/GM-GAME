@@ -1,11 +1,19 @@
 class_name Ep2Wolf
 extends Node3D
-## One timber wolf: a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
+## One wolf of the pack, timber, gray, white or black: a body that runs (speed, turn limits, banking, gait matched to the ground it covers), plus its health and pose.
 ## Ep2WolfPack decides where it wants to go; the wolf decides how a wolf gets there.
 
-enum Mode { HIDDEN, PACE, CIRCLE, CHARGE, LUNGE, RECOVER, FLEE, DEAD }
+enum Mode { HIDDEN, PACE, CIRCLE, CHARGE, LUNGE, RECOVER, FLEE, DEAD, APPROACH }
 
 const MODEL := "res://src/episode2/extras/wolves/timber_wolf.glb"
+## Every coat has the same skeleton and clips. `shade`: how much of the strong low sun the fur takes; `glow`: its own colour in the shade;
+## `eyes`: where they sit on the rest pose (half the distance between them, height, forward).
+const COATS := {
+	"timber": {"model": MODEL, "shade": 0.42, "glow": 0.4, "eyes": Vector3(0.047, 0.940, 0.815)},
+	"gray": {"model": "res://src/episode2/extras/wolves/gray_wolf.glb", "shade": 0.46, "glow": 0.55, "eyes": Vector3(0.047, 0.930, 0.735)},
+	"white": {"model": "res://src/episode2/extras/wolves/white_wolf.glb", "shade": 0.40, "glow": 0.46, "eyes": Vector3(0.047, 0.940, 0.740)},
+	"shadow": {"model": "res://src/episode2/extras/wolves/shadow_wolf.glb", "shade": 0.42, "glow": 0.4, "eyes": Vector3(0.050, 0.897, 0.692)},
+}
 ## Ground speed each gait was authored at (m/s): playback is scaled to the real speed, so the paws hold the ground.
 const GAIT := {"walk": 1.35, "trot": 3.4, "gallop": 9.0}
 const TOP_SPEED := 9.2
@@ -14,6 +22,10 @@ const BRAKE := 16.0
 const LUNGE_TIME := 0.52
 const BITE_AT := 0.24                     # seconds into the leap the jaws meet him
 const BITE_REACH := 1.45
+## How the eyes shine back at him: first seen at EYES_FAR metres, full at EYES_NEAR, gone when it is close enough to see the eyes themselves.
+const EYES_FAR := 46.0
+const EYES_NEAR := 28.0
+const EYES_GONE := 7.0
 const HEAD_TURN := 0.95                   # radians the neck can bring the eyes round
 
 var mode: int = Mode.HIDDEN
@@ -29,9 +41,17 @@ var look_at_point := Vector3.INF
 var circle_dir: float = 1.0
 var bit: bool = false
 var voice_cd: float = 0.0
+var detour_t: float = 0.0                 # seconds left of going round what stopped it
+var detour_side: float = 1.0
+var open_turn: float = 0.0                # the pack's choice of an open line to him, and seconds until it looks again
+var open_cd: float = 0.0
+var _held_t: float = 0.0                  # how long something in the way has been holding it
 var stance: String = "alert"              # what it does with its feet still: alert, bark, howl, idle
 
-static var _coat: BaseMaterial3D = null
+static var _coats: Dictionary = {}         # coat + tone -> the lit material all of that kind share
+static var _shine: Array = []              # the glint's mesh and material, shared
+var coat: String = "timber"
+var _eyes: Array = []
 var anim: AnimationPlayer = null
 var skeleton: Skeleton3D = null
 var _head: int = -1
@@ -44,7 +64,9 @@ var _head_yaw: float = 0.0
 var _head_pitch: float = 0.0
 
 
-func build(scene: PackedScene, scale_k: float) -> void:
+## `tone` tints the coat: no two of a pack look alike.
+func build(scene: PackedScene, scale_k: float, coat_name: String = "timber", tone: Color = Color.WHITE) -> void:
+	coat = coat_name
 	var m: Node3D = scene.instantiate()
 	m.scale = Vector3.ONE * scale_k
 	add_child(m)
@@ -58,29 +80,84 @@ func build(scene: PackedScene, scale_k: float) -> void:
 	if skeleton != null:
 		_head = skeleton.find_bone("Head")
 		_neck = skeleton.find_bone("Neck")
+		_put_eyes(COATS[coat]["eyes"])
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).extra_cull_margin = 1.0
-		_light_coat(mi as MeshInstance3D)
+		_light_coat(mi as MeshInstance3D, tone)
 	visible = false
 
 
+func _put_eyes(at: Vector3) -> void:
+	if _head < 0:
+		return
+	if _shine.is_empty():
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE
+		var fade := Gradient.new()
+		fade.offsets = PackedFloat32Array([0.0, 0.28, 1.0])
+		fade.colors = PackedColorArray([Color(1.0, 0.95, 0.72), Color(1.0, 0.70, 0.22, 0.85), Color(1.0, 0.5, 0.1, 0.0)])
+		var disc := GradientTexture2D.new()
+		disc.gradient = fade
+		disc.fill = GradientTexture2D.FILL_RADIAL
+		disc.fill_from = Vector2(0.5, 0.5)
+		disc.fill_to = Vector2(0.5, 0.0)
+		disc.width = 32
+		disc.height = 32
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.disable_fog = true
+		m.albedo_texture = disc
+		m.albedo_color = Color(1.9, 1.7, 1.3)
+		quad.material = m
+		_shine = [quad, m]
+	var rest: Transform3D = skeleton.get_bone_global_rest(_head).affine_inverse()
+	for side in [-1.0, 1.0]:
+		var e := MeshInstance3D.new()
+		e.mesh = _shine[0]
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		e.set_meta("at", rest * Vector3(at.x * side, at.y, at.z))        # in the head bone's own frame
+		e.top_level = true
+		e.visible = false
+		add_child(e)
+		_eyes.append(e)
+
+
+## The glint as a man at `eye` gets it: only from a living wolf that is looking his way.
+func shine_at(eye: Vector3) -> void:
+	var to := Vector3(eye.x - position.x, 0.0, eye.z - position.z)
+	var d: float = to.length()
+	var k: float = smoothstep(EYES_FAR, EYES_NEAR, d) * smoothstep(EYES_GONE, EYES_GONE + 5.0, d)
+	var looks: float = wrapf(atan2(to.x, to.z) - facing - _head_yaw, -PI, PI)
+	k *= smoothstep(1.0, 0.6, absf(looks)) if is_alive() else 0.0
+	for e: MeshInstance3D in _eyes:
+		e.visible = k > 0.02
+		if e.visible:                                  # just out of the fur, turned to him
+			var from: Vector3 = skeleton.global_transform * (skeleton.get_bone_global_pose(_head) * (e.get_meta("at") as Vector3))
+			var way: Vector3 = (eye + Vector3(0.0, 1.5, 0.0) - from).normalized()
+			e.global_transform = Transform3D(Basis.looking_at(-way).scaled(Vector3.ONE * k * clampf(d * 0.0046, 0.02, 0.14)), from + way * 0.07)
+
+
 ## Fur scatters light: a little of the coat's own colour back in the shade, and a pale edge, or he is a hole in the dark wood.
-func _light_coat(mi: MeshInstance3D) -> void:
+func _light_coat(mi: MeshInstance3D, tone: Color) -> void:
+	var key: String = coat + tone.to_html()
 	for i in mi.mesh.get_surface_count():
 		var src := mi.mesh.surface_get_material(i) as BaseMaterial3D
 		if src == null or src.albedo_texture == null:
 			continue
-		if _coat == null:
-			_coat = src.duplicate()
-			_coat.emission_enabled = true
-			_coat.emission = Color.BLACK
-			_coat.emission_texture = src.albedo_texture
-			_coat.emission_energy_multiplier = 0.4
-			_coat.albedo_color = Color(0.42, 0.42, 0.42)       # the low sun is strong here: the pale belly fur must keep its detail
-			_coat.rim_enabled = true
-			_coat.rim = 0.15
-			_coat.rim_tint = 0.6
-		mi.set_surface_override_material(i, _coat)
+		if not _coats.has(key):
+			var k: float = COATS[coat]["shade"]
+			var m: BaseMaterial3D = src.duplicate()
+			m.emission_enabled = true
+			m.emission = Color.BLACK
+			m.emission_texture = src.albedo_texture
+			m.emission_energy_multiplier = COATS[coat]["glow"]
+			m.albedo_color = Color(k, k, k) * tone
+			m.rim_enabled = true
+			m.rim = 0.15
+			m.rim_tint = 0.6
+			_coats[key] = m
+		mi.set_surface_override_material(i, _coats[key])
 
 
 func is_alive() -> bool:
@@ -93,18 +170,22 @@ func set_mode(m: int) -> void:
 	bit = false
 
 
-func appear(at: Vector3, face: float, health: int) -> void:
+## Put it into the wood at `at`, already on the move at `moving` m/s. The pack only does this where he cannot see it.
+func appear(at: Vector3, face: float, health: int, moving: float = 0.0) -> void:
 	position = Vector3(at.x, 0.0, at.z)
 	facing = face
 	rotation = Vector3(0.0, face, 0.0)
-	speed = 0.0
+	speed = moving
 	hp = health
 	_turn = 0.0
 	_bank = 0.0
 	_hold = 0.0
+	_held_t = 0.0
+	detour_t = 0.0
 	visible = true
-	set_mode(Mode.PACE)
-	_play("alert", 1.0, 0.0)
+	stance = "alert"
+	set_mode(Mode.APPROACH if moving > 0.0 else Mode.PACE)
+	_play("trot" if moving > 0.0 else "alert", 1.0, 0.0)
 	if anim != null:
 		anim.seek(randf() * 1.5, true)
 
@@ -148,6 +229,8 @@ func take_hit(from: Vector3) -> bool:
 ## Advance the body. `keep_out` moves a wanted position to where a wolf can stand (trees, rocks, walls, the cliff).
 func step(delta: float, keep_out: Callable) -> void:
 	mode_t += delta
+	detour_t = maxf(0.0, detour_t - delta)
+	open_cd = maxf(0.0, open_cd - delta)
 	voice_cd = maxf(0.0, voice_cd - delta)
 	match mode:
 		Mode.HIDDEN:
@@ -186,7 +269,16 @@ func step(delta: float, keep_out: Callable) -> void:
 		_turn = move_toward(_turn, 0.0, 8.0 * delta)
 	facing = wrapf(facing + _turn * delta, -PI, PI)
 	speed = move_toward(speed, want, (ACCEL if want > speed else BRAKE) * delta)
+	var from := position
 	_place(position + forward() * speed * delta, keep_out)
+	if want > 0.0 and Vector2(position.x - from.x, position.z - from.z).length() < want * delta * 0.25 and speed > 0.4:
+		_held_t += delta
+		if _held_t > 0.3:
+			_held_t = 0.0
+			detour_t = 0.9
+			detour_side = -detour_side
+	else:
+		_held_t = maxf(0.0, _held_t - delta * 2.0)
 	var rate_now: float = wrapf(facing - was, -PI, PI) / maxf(delta, 0.0001)
 	_bank = lerpf(_bank, clampf(-rate_now * speed * 0.012, -0.30, 0.30), clampf(7.0 * delta, 0.0, 1.0))
 	if _hold <= 0.0:

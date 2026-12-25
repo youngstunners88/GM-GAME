@@ -1,0 +1,84 @@
+{
+ "goal": "The diamonds Protocol Portal: he climbs into the study room, a guide talks, and the test can be opened",
+ "shipped": "",
+ "scene": "res://src/level/level_02_crystal_caverns.tscn",
+ "level": 2,
+ "steps": [
+  {
+   "at": [
+    3240,
+    560
+   ]
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "ladder"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "at": [
+    3300,
+    480
+   ]
+  },
+  {
+   "key": "E"
+  },
+  {
+   "key": "S",
+   "for": 4
+  },
+  {
+   "until": "c!=null and not c.scene_file_path.ends_with('level_02_crystal_caverns.tscn')",
+   "max": 12
+  },
+  {
+   "expect": "the ladder takes him to the study room",
+   "is": "not c.scene_file_path.ends_with('level_02_crystal_caverns.tscn')"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "arrive"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "wait": 8
+  },
+  {
+   "shot": "room"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "key": "D",
+   "for": 3
+  },
+  {
+   "shot": "walk"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "call": "c.start_exam() if c.has_method('start_exam') else null"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "exam"
+  },
+  {
+   "log": "words()"
+  }
+ ]
+}

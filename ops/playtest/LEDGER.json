@@ -82,5 +82,1015 @@
     "Papers shown, let through, lamps and mountains seen. Kerb stones are faint at dusk."
    ]
   }
+ },
+ {
+  "master": "04410daabfff9766257031a121003dafdb41d16d",
+  "run": 51317630312,
+  "live": "2026-12-23T12:52:38Z",
+  "played": "2026-12-23 13:12 UTC",
+  "verdicts": {
+   "auction_ending": [
+    "unclear",
+    "He mounts and gallops after the royal carriages, then the episode ends. The closing 'To be continued' card is drawn outside the test player and was not seen."
+   ],
+   "auction_road": [
+    "pass",
+    "Papers shown, let through, on to the grounds at dusk."
+   ],
+   "held_bow": [
+    "pass",
+    "Straight arrow on the fist, taut string, shoots and takes the next arrow."
+   ],
+   "held_weapons": [
+    "pass",
+    "No holes, one pair of gloves, all four guns whole. The Winchester's steel reads blue-grey in shade and nearly silver in full sun."
+   ],
+   "river_bears": [
+    "pass",
+    "Bears haul the Shipment to the bank; from the barrack the rope hooks it and six heaves bring it from 7.2 m to 3.4 m."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Rich and Utah bend, lift and walk it through the warehouse door; the flag streams. The bear on the dock is river_dock_clear."
+   ],
+   "river_dock_clear": [
+    "fail",
+    "The dock scene began by itself with 2 bears of the endless wave alive. One took hold and slid through the planks beside the crate all the way to the warehouse."
+   ],
+   "river_ridge": [
+    "pass",
+    "The run launches and he fights along the ridge. Haul and rope are judged in river_bears."
+   ],
+   "town_armory_showroom": [
+    "pass",
+    "Climbed the stair, eight weapons each in a bay with name and price, back down."
+   ],
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell."
+   ],
+   "town_cow": [
+    "pass",
+    "She steps round as she turns; one shot, 7 BTC fine, not arrested."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought, three darts, 30 on the slate."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, arm bent. How he stands is town_dude_stance."
+   ],
+   "town_dude_stance": [
+    "fail",
+    "He is stuck in a deep half-squat, knees bent and arms out, while he waits, talks and points. It was already so on d14c9a0b and was missed then."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "Robe gone; both gesture, turn and stroll."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Turns to the wall and opens his hands."
+   ],
+   "town_mount": [
+    "pass",
+    "Longest frame while mounting and riding off under a quarter of a second; lake on the horizon."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "Coin on the bar, glass served."
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The shop shows the rebuilt bow and its arrows."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Breaker, loader, weighmaster and carrier have their hands on rock, scale and crate. The barrow man was not seen lifting his barrow."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay drinks, then the grey."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, shades, white beard."
+   ],
+   "town_utah_walk": [
+    "pass",
+    "Whole hands, level head, long stride at 1.3 m/s."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts and rides; men run at him and shoot."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "trail_riders": [
+    "pass",
+    "The herd runs across in its dust, then riders come up on their saddles."
+   ],
+   "woods_building": [
+    "pass",
+    "Both walls carry their lines."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell and restarted at the elevator."
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Both hands closed on the rifle while he walks; shoulders clean."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Covered, nothing floating; he pulls net and branches off by hand, then they ride."
+   ],
+   "woods_wolves": [
+    "pass",
+    "They came, bit, and ended the attempt."
+   ]
+  }
+ },
+ {
+  "master": "4bda7ea4eed0e785700f2640db0eda4951423302",
+  "run": 51458289199,
+  "live": "2026-12-24T00:13:44Z",
+  "played": "2026-12-24 00:39 UTC",
+  "verdicts": {
+   "river_dock_clear": [
+    "pass",
+    "Retest: the fault is gone. Eight frames (carry_00 to 07) from the crane to the warehouse with no bear on or under the dock; bears aboard 0 at every check."
+   ],
+   "town_dude_stance": [
+    "pass",
+    "Retest: the fault is gone. He stands with straight legs, front and side, waiting, talking and pointing (wait_a0-3, talk_b6)."
+   ],
+   "held_grip": [
+    "fail",
+    "The Sharps still has small hands and an upright green column for an arm (its fix, claude/sharps-grip, is not in this build). Four other guns wear different gloves: Winchester 1886, 1887 and MP18 grey-brown, Thompson near black; the Borchardt, Remington and Sharps wear olive.",
+    {
+     "wrapped": [
+      "no",
+      "sharps_1_hip: the right glove is bunched under the stock with its fingers hanging below. The pistols close round their grips."
+     ],
+     "trigger": [
+      "no",
+      "sharps_1_hip: the right fist sits under the wrist of the stock, no finger at the trigger. On the 1886, 1887 and MP18 the right hand is out of frame."
+     ],
+     "support": [
+      "unclear",
+      "winchester_1_hip shows the palm under the fore-end; on the 1887, MP18 and Thompson the hand is mostly hidden behind the gun."
+     ],
+     "size": [
+      "no",
+      "hip board: the Sharps' gloves are about half as wide as the Borchardt's."
+     ],
+     "bracer": [
+      "no",
+      "thompson_1_hip: a bare pale disc without a leaf. winchester_1_hip: the leaf is too faint to read. Readable on the Borchardt, 1887 and MP18."
+     ],
+     "forearm": [
+      "no",
+      "hip board: smooth bright green on the Winchester 1886, coarse light leaves on the Sharps, dark and glossy on the Thompson."
+     ],
+     "arm_line": [
+      "no",
+      "sharps_1_hip: the left arm is a straight upright column out of the bottom of the frame."
+     ],
+     "founder_2": [
+      "no",
+      "sharps_1_hip beside his Borchardt picture: smaller gloves, no medallion seen, a pole for a forearm, no real grip."
+     ]
+    }
+   ],
+   "held_bow": [
+    "fail",
+    "The hold itself matches his pictures. The left forearm is an even tube with a torn step under the bracer, and the olive gloves are not the ones on four of the guns. Whether the bow gets the Sharps' new muscled forearm is a question already waiting for the founder.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_1 to draw_4: the left arm runs straight from the bottom left corner to a fist closed round the riser."
+     ],
+     "string_hand": [
+      "yes",
+      "draw_1, draw_3: the right fingers are on the string at the arrow's tail, the arm leaves bottom right behind the hand."
+     ],
+     "arrow": [
+      "yes",
+      "draw_0 to draw_4: the arrow lies on the left fist and meets the string at the right hand all the way back."
+     ],
+     "same_hands": [
+      "no",
+      "draw_1, draw_6: olive gloves, but grey-brown and near black on four guns; the forearm skin is torn in a step below the left bracer."
+     ]
+    }
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright, both hands on it, bare front delts clean.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0 and right_1: the wrist of the stock goes into the closed right fist and the butt comes out below it."
+     ],
+     "left_hand": [
+      "yes",
+      "front_0 and right_2: the left fingers are closed round the fore-end just above the receiver, the wrist tilted."
+     ],
+     "upright": [
+      "yes",
+      "front_0, left_0, right_1: the barrel stands within about ten degrees of upright while he walks."
+     ]
+    }
+   ],
+   "held_weapons": [
+    "fail",
+    "Aimed, the Winchester 1886 shows a big black open hole on top of the receiver, right in front of the eye (winchester_1886_aim, and again in held_grip winchester_2_aim). From the hip it looks solid. The earlier pass missed it."
+   ],
+   "town_bar_drinks": [
+    "fail",
+    "The rifle is laid on the bar and Lil Blunt's own glass tips toward him. Inferno's glass is not in his hand: it hangs in the air beside his wrist with his fingers open and pointing down (front_0, front_7), sits on the back of his hand (front_1), and goes to his eyes instead of his mouth (front_2, front_4). Seen in two plays."
+   ],
+   "auction_road": [
+    "pass",
+    "Papers shown in his own olive glove and leafy forearm, let through; kerbs and lamps seen."
+   ],
+   "auction_mountains": [
+    "pass",
+    "No added range. The left hill has peaks and bare rock (wagon_left), the right hills are sandstone but small and pale at the fork. Oaks full and green with apples; the two at the wagon carry none. The trail was joined on by the plan, not ridden."
+   ],
+   "auction_ending": [
+    "unclear",
+    "He mounts, rides after the carriages and the screen goes dark. The closing card belongs to the page around the session, which this playtest does not run."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Bright depot, many men at work: ore lifted, hammered, shovelled, barrowed, weighed; crates held by their handles. Errands and arguments were not waited for."
+   ],
+   "woods_wolves": [
+    "pass",
+    "Howl, then a white and a timber wolf attack, and the attempt ends at the elevator. Gray and black were not in the picture."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "No robe; both stand, gesture and turn to him."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman tips an arm and speaks, then the old lady in the plum dress and lace collar greets him with moving hands. Voices not heard."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Raises a palm, turns to the wall with both hands open; hat and palms whole."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "Coin flicked, glass served. The coin in the air is still only a thin grey sliver."
+   ],
+   "town_mount": [
+    "pass",
+    "Longest frame 120 ms while mounting and riding off (test machine, not a browser)."
+   ],
+   "town_gold_train": [
+    "pass",
+    "Black and brass engine, tender, vault cars, the DAY 288 coin, parlour and ore cars. One shot: YOU SHOT THE TRAIN, 10 BTC, 2 left."
+   ],
+   "town_stranger_comedy": [
+    "pass",
+    "Struts bow-legged, hauls his jaw round before the bell, wins, doubles up laughing, then jigs with the Bitcoin held high. Sound not heard."
+   ],
+   "town_rich_sharps": [
+    "pass",
+    "Names the Sharps in his second line, lifts it out while talking, and the player's view stays where he turned it."
+   ],
+   "trail_outlaw": [
+    "pass",
+    "Red bandana, red hat band, red shirt and dark waistcoat, both hands closed on a long gun (man5_1, enlarged). Seen behind his rock, not rushing; the other coats only from the side."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Both bend to the bars, lift together, walk it in; torn flag and marks seen."
+   ],
+   "river_ridge": [
+    "pass",
+    "Launch, men on the ridge, the boulder shot apart; the haul and rope are in river_bears. The run stayed in gate 1."
+   ],
+   "river_bears": [
+    "pass",
+    "A bear has the Shipment at the bank; rope thrown, hooked, heaved."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts at Dude's, rides, men run at him and shoot."
+   ],
+   "trail_riders": [
+    "pass",
+    "Bison herd crosses in dust, riders gallop up in the saddle."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell, with the line on screen."
+   ],
+   "town_utah_walk": [
+    "pass",
+    "Upright, knees forward, whole hands."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, shades, white beard, close and in profile."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, two fingers, arm bent."
+   ],
+   "town_armory_showroom": [
+    "pass",
+    "Eight lit bays with names and prices; up and down the stair."
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The new recurve lies strung in the case on both bow rows."
+   ],
+   "town_cow": [
+    "pass",
+    "Wildflowers, she steps round as she turns, 7 BTC fine."
+   ],
+   "town_darts": [
+    "pass",
+    "0.25 ETH, three darts, 30 on the slate."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay drinks, then the grey, by turns."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Net and cut fir over the quad, Inferno carries pieces off, quad bare."
+   ],
+   "woods_building": [
+    "pass",
+    "Both walls carry their lines; a rock covers half the side wall from where the plan stands."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell, and restarted at the elevator."
+   ]
+  }
+ },
+ {
+  "master": "214f9f5644213187a65b2971c46ad712696aed62",
+  "run": 51471778827,
+  "live": "2026-12-24T01:25:14Z",
+  "played": "2026-12-24 02:01 UTC",
+  "verdicts": {
+   "auction_ending": [
+    "unclear",
+    "He mounts up, rides after the royal carriages and the screen goes dark. The closing card belongs to the page around the session, which this playtest does not run."
+   ],
+   "auction_mountains": [
+    "pass",
+    "Left hills with peaks, small sandstone hills right, no added range; oaks full, green and hung with apples. The two at the wagon carry none."
+   ],
+   "auction_road": [
+    "pass",
+    "Asked for his papers, shows them in his own olive glove and leafy forearm, let through; lamps seen."
+   ],
+   "held_bow": [
+    "fail",
+    "Still so: both forearms are even tubes with a hard step at the bracer (draw_0 to 8). The hold matches his pictures. The fix is ready on claude/bow-push-forearms, not in this build."
+   ],
+   "held_grip": [
+    "fail",
+    "Still so: the Sharps has small hands and an upright green column for an arm; Winchester 1886, 1887 and MP18 wear grey-brown gloves, the Thompson near black. Fixes are on their way, not in this build."
+   ],
+   "held_weapons": [
+    "fail",
+    "Still so: aimed, the Winchester 1886 has a big black hole on top of the receiver (winchester_1886_aim). Owned by claude/fix-held-weapons-4bda."
+   ],
+   "river_bears": [
+    "pass",
+    "A bear hauls the Shipment to the bank; the rope hooks it and six heaves bring it back."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Both bend, lift together and walk it through the warehouse door; torn flag and marks seen."
+   ],
+   "river_dock_clear": [
+    "pass",
+    "Eight frames from the crane to the warehouse, no bear on the dock."
+   ],
+   "river_ridge": [
+    "pass",
+    "Launch, men on the ridge, the boulder shot apart. The run stayed in gate 1 of 3."
+   ],
+   "town_armory_showroom": [
+    "pass",
+    "Eight bays with names and prices, up and down the stair."
+   ],
+   "town_back_shot": [
+    "pass",
+    "Sentenced once, in the cell, with the line on screen."
+   ],
+   "town_bar_drinks": [
+    "fail",
+    "Still so: Inferno's glass hangs beside his open hand (front_0, front_7) and goes to his eyes (front_2 to 4). His rifle is on the bar. Owned by claude/fix-town-bar-drinks-4bda."
+   ],
+   "town_cow": [
+    "pass",
+    "Wildflowers, she turns with her feet, 7 BTC fine."
+   ],
+   "town_darts": [
+    "pass",
+    "0.25 ETH, three darts, 30 on the slate. The dart glove is near black (olive gloves branch)."
+   ],
+   "town_dude_gestures": [
+    "pass",
+    "Points loosely, arm bent."
+   ],
+   "town_dude_stance": [
+    "pass",
+    "Straight legs, front and side, waiting, talking and pointing."
+   ],
+   "town_gatling_sign": [
+    "pass",
+    "No board behind the Gatling."
+   ],
+   "town_gold_train": [
+    "pass",
+    "Engine, tender, vault cars, DAY 288 coin; one shot costs 10 BTC."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "No robe; both stand, gesture and turn."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Raises a palm, turns to the wall, hands and hat whole."
+   ],
+   "town_mount": [
+    "pass",
+    "No freeze while mounting and riding off."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman raises an arm, the old lady in plum greets him. Voices not heard."
+   ],
+   "town_rich_sharps": [
+    "pass",
+    "Names the Sharps at once, lifts it out, the view stays where he turned it."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "The glass is served. The coin in the air could not be made out from the player's eyes."
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The recurve lies strung in the case on both bow rows."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Bright depot, men lifting, weighing and carrying by the handles."
+   ],
+   "town_stranger_comedy": [
+    "pass",
+    "Struts, stretches his jaw before the bell, wins, laughs and jigs."
+   ],
+   "town_trough": [
+    "pass",
+    "Bay and grey drink by turns."
+   ],
+   "town_utah_face": [
+    "pass",
+    "Human face, glasses, white beard, close and in profile."
+   ],
+   "town_utah_walk": [
+    "pass",
+    "Upright, whole hands."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "Mounts at Dude's, rides 230 m, men run at him."
+   ],
+   "trail_outlaw": [
+    "pass",
+    "Red bandana, red hat band, both hands on a long gun; seen behind his rock."
+   ],
+   "trail_resume": [
+    "pass",
+    "Rides on from a saved start."
+   ],
+   "trail_riders": [
+    "pass",
+    "The herd crosses in its dust, a rider comes up the road."
+   ],
+   "woods_building": [
+    "pass",
+    "Walked round; both walls carry their lines. From here a rock covers the start of the side wall's text."
+   ],
+   "woods_cliff": [
+    "pass",
+    "Fell, and restarted at the elevator."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Net and fir over the quad, Inferno drags them off by hand, then they ride."
+   ],
+   "woods_wolves": [
+    "pass",
+    "Howl, a white wolf at him, the attempt ends at the elevator."
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright, both hands closed on it, front delts clean fur.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0 and right_1: the stock's wrist runs through the closed right fist"
+     ],
+     "left_hand": [
+      "yes",
+      "front_1, left_1: fingers closed round the fore-end, set back and tilted"
+     ],
+     "upright": [
+      "yes",
+      "left_0 to 3 and right_0 to 3: the barrel stands close to upright as he walks"
+     ]
+    }
+   ],
+   "ep1_title": [
+    "pass",
+    "Key art, smoke, title and buttons; PLAY asks once for an optional e-mail, SKIP starts Level 1."
+   ],
+   "ep1_hud_lives": [
+    "fail",
+    "The fullscreen button sits on the lives number: the 3 is inside the button's box with its dotted icon over it (hud). In every Episode 1 level."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "Run from the start to the boss with real keys: ledges, coins, enemies, pits, power-ups."
+   ],
+   "ep1_level2_run": [
+    "unclear",
+    "Start to the vault door (x 2300) run with real keys. The vault door pulls anyone who walks past it into the Diamond Vault, and the scripted runner died after it, so the last stretch was not run."
+   ],
+   "ep1_level3_run": [
+    "pass",
+    "Start to the boss gate run with real keys, stepping over the vault door (placed past it)."
+   ],
+   "ep1_double_jump": [
+    "fail",
+    "The jump never runs out. Twelve presses in the air without touching the ground took him from y 618 to y -256, off the top of the screen, no power-up. Each press after the second adds 71 px. Seen again in ep1_level1_run, where he flew over half the level at y -1210."
+   ],
+   "ep1_boss1": [
+    "pass",
+    "The Auditor comes, the hit flash shows. After his fall (skipped by the tester): film, Tax Evader NFT card, victory card, CONTINUE opens Level 2. A win by a player's own hand was not played."
+   ],
+   "ep1_boss2": [
+    "pass",
+    "The Distributor swoops on his crystal board. After his fall (skipped by the tester): film, Crystal Miner card, Level 3 opens. A win by a player's own hand was not played."
+   ],
+   "ep1_boss2_pit": [
+    "pass",
+    "After falling into the last pit he runs back into the arena and the boss is there: no lock-out."
+   ],
+   "ep1_boss3": [
+    "pass",
+    "The Claim Jumper is there. After his fall (skipped by the tester): film, Claim Jumper Slayer card, Episode 2 starts in the mine carts. A win by a player's own hand was not played."
+   ],
+   "ep1_blaze_rush": [
+    "pass",
+    "Locked under 1500 points, opens above, the cube runs, jumps and restarts, and he comes back to the level. The course was not finished."
+   ],
+   "ep1_portal_smoke": [
+    "pass",
+    "Down the ladder to the courtyard, Pauly greets, the test stays shut until the room is explored. The test itself was not taken."
+   ],
+   "ep1_portal_diamonds": [
+    "pass",
+    "Down to the bridge, Kane greets, the test stays shut until the room is explored. Not taken."
+   ],
+   "ep1_portal_gold": [
+    "pass",
+    "Down to Main Street, Rich greets, the test stays shut until the room is explored. Not taken."
+   ],
+   "ep1_vaults": [
+    "pass",
+    "Diamond Vault and Fort Knox open, altars, keepers and floor banners read clean. Staking not tried."
+   ],
+   "ep1_smoke_lounge": [
+    "unclear",
+    "The hidden door opens the lounge and the video moves, but its first seconds are a smear that slowly sharpens (lounge_00 to 03). Only a browser can say whether players see that."
+   ],
+   "ep1_to_ep2": [
+    "pass",
+    "From the menu the access code is asked; after the last boss it is not, and the carts start."
+   ],
+   "mine_runner": [
+    "pass",
+    "1800 m on the game's own autopilot with three hearts: hops, ducks, ziplines, then the film and the hideout."
+   ],
+   "hideout_story": [
+    "unclear",
+    "He stands with the Winchester, Inferno walks to the targets, he aims and shoots. The whiskey and the hand-overs are in the film, which was skipped; the lesson was skipped and the lift door not reached. The aimed Winchester shows its hole here too."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "A technical line stands bottom left after the film: 'FILM clock_guard | picture reached 9.0 s of 61 | real 9.0 s | clock 63.4 s'. The code shows it to every player for 12 s (smelting_facility.gd, _show_film_proof)."
+   ],
+   "mine_lift_ride": [
+    "pass",
+    "He boards, Inferno pulls the lever, they rise 15 m, and he walks into the forest (top, forest). What he sees meanwhile is mine_lift_view."
+   ],
+   "lake_logan": [
+    "pass",
+    "Lake, shore, hills and jetty; Logan talks; the crate goes down the ramp and floats off. Logan's walk and cast are being rebuilt on another branch."
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "The gloves go from dark olive to bright yellow and the bracer from brown to pale pink the moment he leans in (push_02 to push_03, two plays)."
+   ],
+   "auction_hall": [
+    "unclear",
+    "A full dressed hall, gold emblem and fires on the stage; after the robbery the crowd is on the floor covering their heads. Those parts are right. Jack Hammer's film was not played here."
+   ],
+   "town_first_visit": [
+    "unclear",
+    "The street, the Certificates office and the saloon from outside, and Mike Dean and townsfolk after the draw. Office, bar and Sheriff's job were skipped past, not played."
+   ],
+   "woods_bears": [
+    "unclear",
+    "The quad ride runs 690 m and he loses two hearts, but no bear is in any of the eleven pictures ahead. It needs a plan that looks behind and aside."
+   ],
+   "stockpile_wounded": [
+    "unclear",
+    "He sinks down and stays sitting; the Sheriff takes Lil Blunt to the cell and lets him out. No blood in the pictures from the front (he was hit in the back) and his hands stay out at his sides. The bandage was not in the picture."
+   ],
+   "stockpile_killed": [
+    "unclear",
+    "The head shot landed on the bent man's back, and a second round could not be fired once the Sheriff was coming, so nobody died here."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "A man is shot at arm's length and the two men beside him do not move at all for over seven seconds (yard_0 to yard_7; the hauler's position is the same in eight readings; three plays)."
+   ],
+   "mine_lift_view": [
+    "fail",
+    "Standing in the middle of the cage, where the walkway leads, his eyes are turned to the lever and Inferno steps into them: his hat, shoulder and rifle fill about two thirds of the screen from the lever to the top (lever_03 to rise_04, two plays). The ride and the way into the forest work."
+   ],
+   "mine_lift_corner": [
+    "unclear",
+    "The scripted player looked at the shaft wall, not at Inferno. The rock moves past; nothing blocks the view from here."
+   ]
+  }
+ },
+ {
+  "master": "47a09c011b97575ee13c0aa8d5aa158b9cc7d974",
+  "run": 51518587877,
+  "live": "2026-12-24T07:38:51Z",
+  "played": "2026-12-24 08:31 UTC",
+  "verdicts": {
+   "held_grip": [
+    "fail",
+    "Better: olive gloves on all seven guns, and the Sharps has his full-size hands and a muscled, veined arm. Still wrong: aimed, the Winchester 1887 points right of and below the crosshair; the 1886, 1887 and MP18 keep the smooth arm, and on the 1887 and MP18 it stands upright. Owned by claude/fix-long-gun-arms-4bda, not in this build.",
+    {
+     "wrapped": [
+      "yes",
+      "hip pictures of all seven: fingers round grip or fore-end; the Sharps' right fingers go round the wrist of the stock"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887, MP18 and Thompson the right hand is hidden by the gun or out of frame"
+     ],
+     "support": [
+      "yes",
+      "winchester_1_hip, sharps_1_hip, mp18_1_hip, shotgun_1_hip: left hand under the fore-end, thumb up the near side"
+     ],
+     "size": [
+      "unclear",
+      "The front hand on the long guns is further away than the Borchardt's; the plan gives no measure at one distance"
+     ],
+     "bracer": [
+      "yes",
+      "Hip pictures: brown studded bracer on every arm, leaf medallion readable on the 1887, MP18, Sharps and pistols"
+     ],
+     "forearm": [
+      "no",
+      "Sharps: thick, veined, leafy. winchester_2_aim: a smooth tube with dark blotches. shotgun_1_hip and mp18_1_hip: smooth pale green"
+     ],
+     "arm_line": [
+      "no",
+      "shotgun_1_hip and mp18_1_hip: the left arm rises straight up from the bottom edge near the middle, a short upright column"
+     ],
+     "founder_1": [
+      "yes",
+      "Hip and aim pictures of all seven guns: olive leather, no grey-brown or black glove"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his Borchardt picture: same olive gloves, bracer and medallion, full size, closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swells toward the elbow, thick raised veins, no torn step"
+     ],
+     "founder_6": [
+      "no",
+      "shotgun_2_aim: the muzzle ends about 25 px right of and 50 px below the crosshair, and the barrel leans"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "The even tubes are gone: both forearms are muscled and veined through the whole draw, in the same olive gloves and bracers as the guns.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_0 to draw_4: left arm straight up from the bottom left, fist closed round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "draw_1 to draw_4: the right hand holds the string at the feathers, its arm leaves the frame behind it"
+     ],
+     "arrow": [
+      "yes",
+      "ready and draw_0 to draw_4: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "ready and aim beside sharps_1_hip: same olive glove, studded bracer, medallion and veined skin; lighter green in this light"
+     ],
+     "founder_4": [
+      "yes",
+      "ready, draw_0, draw_3, aim: narrow at the bracer, swelling, thick raised veins, no tube and no torn step"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "fail",
+    "Still so: aimed, the Winchester 1886 has the big dark hole on top of the receiver (winchester_1886_aim). The fix is ready on claude/fix-held-weapons-4bda, not in this build."
+   ],
+   "ep1_double_jump": [
+    "pass",
+    "Gone: twelve presses never take him above y 452, the height of the second jump, and he comes down to the ground (y 618) between. Before, he left the top of the screen."
+   ],
+   "ep1_hud_lives": [
+    "fail",
+    "Still so: the 3 stands inside the fullscreen button's box with the dotted icon against it (hud). Label x 1130 to 1211, button from x 1184: 27 px on top of each other. In all three levels."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "With one air jump he still reaches the boss gate with real keys; sent back once."
+   ],
+   "ep1_level2_run": [
+    "pass",
+    "Start to the boss gate with real keys, one air jump. Placed past the vault door at x 2560 with full health, so not one unbroken run."
+   ],
+   "ep1_level3_run": [
+    "pass",
+    "Start to the boss gate with real keys, one air jump. Placed past the vault door at x 2800."
+   ],
+   "ep1_blaze_rush": [
+    "pass",
+    "Opens above 1500 points, the cube jumps and restarts, he comes back to the level. The course was not finished."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Both forearms muscled and veined, elbows bent; the crate goes in and floats off. The gloves are olive seen from beside him but bright yellow from his own eyes: that is lake_push_gloves.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down and push_0: narrow at the bracer, swelling, thick veins, no tube or step; side_left: both elbows clearly bent"
+     ]
+    }
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "Still so, two plays: between push_02 and push_03 the left glove goes from 118,123,82 to 213,206,140 (olive to bright yellow) and the bracer from dark brown to pale pink, then stays. The crate beside them does not change. Seen from beside him at the same moment (lake_shipment_push side_left, above) the same gloves are dark olive and the bracer brown."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "Still so, two plays: 'FILM clock_guard | picture reached 3.6 s of 61 | real 3.6 s | clock 63.4 s' stands bottom left after the film."
+   ],
+   "town_darts": [
+    "pass",
+    "Buys for 0.25 ETH, throws three, 30 on the slate; the dart glove is olive now, no longer near black."
+   ],
+   "auction_road": [
+    "pass",
+    "Shows the certificate in an olive glove, brown bracer with medallion and leafy arm (papers_07); let through."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "Fir over the quad, Inferno drags it off by hand, they mount and ride. His new gun lines were not heard."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman raises an arm and speaks first, then the old lady in plum at the desk. The two new voices were not heard: sound is off here."
+   ]
+  }
+ },
+ {
+  "master": "f55327dc8c7f3b3db2a76f032b8e09245f67d82e",
+  "run": 51569694318,
+  "live": "2026-12-24T12:27:36Z",
+  "played": "2026-12-24 13:35 UTC",
+  "verdicts": {
+   "held_grip": [
+    "fail",
+    "Still: olive gloves on all seven guns and the Sharps is right. Aimed, the 1887 and Thompson point right of and below the crosshair; the 1886, MP18 and 1887 keep the smooth arm; the Thompson's bracer shows no leaf. All owned by claude/fix-long-gun-arms-4bda and claude/fix-weapon-details-4bda, not in this build. Seen, not judged: a small solid black wedge at the far end of the 1886 during reload (winchester_4_reload_00).",
+    {
+     "wrapped": [
+      "yes",
+      "board_1: all seven hip pictures, fingers round grip or fore-end; Sharps right fingers round the wrist of the stock"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the other long guns the right hand is hidden or out of frame"
+     ],
+     "support": [
+      "yes",
+      "board_1: left hand under the fore-end on the 1886, 1887, MP18, Thompson and Sharps"
+     ],
+     "size": [
+      "unclear",
+      "long-gun front hands are further from the eye than the Borchardt's; no measure at one distance"
+     ],
+     "bracer": [
+      "no",
+      "thompson_1_hip: a bare pale disc without a readable leaf; studded brown bracer on the others"
+     ],
+     "forearm": [
+      "no",
+      "mp18_1_hip and shotgun_1_hip: smooth pale green; sharps_1_hip is thick and veined"
+     ],
+     "arm_line": [
+      "no",
+      "mp18_1_hip and shotgun_1_hip: the left arm stands as a short upright column above the bottom edge"
+     ],
+     "founder_1": [
+      "yes",
+      "hip and aim pictures in town: olive leather on all seven; the lake is judged in lake_gun_gloves"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip: same olive gloves, bracer and medallion, full size, closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "no",
+      "shotgun_2_aim: muzzle about 20 px right of and 50 px below the crosshair (960x540), barrel leaning"
+     ],
+     "founder_7": [
+      "no",
+      "thompson_2_aim: muzzle about 25 px right of and 30 px below the crosshair; mp18_2_aim: gun near the crosshair, drum beside it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes: muscled veined forearms through the draw, same gloves and bracers.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_0 to draw_5: left arm straight from the bottom left, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "ready, draw_0, draw_3: right hand on the string at the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "ready and draw_0 to draw_3: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "olive glove, studded bracer, medallion and veined skin as on the Sharps"
+     ],
+     "founder_4": [
+      "yes",
+      "ready, draw_0, draw_3: narrow at the bracer, swelling, thick veins, no tube or step"
+     ]
+    }
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in both hands.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0, front_2: wrist of the stock goes into the closed right fist"
+     ],
+     "left_hand": [
+      "yes",
+      "front_0, front_2: left fingers closed round the fore-end above the receiver"
+     ],
+     "upright": [
+      "yes",
+      "front_0, right_1, right_3: barrel close to upright while he walks"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "pass",
+    "Retest: the fault is gone. Aimed, the Winchester 1886 is solid, no black hole on top (winchester_1886_aim)."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "Retest: the fault is gone. The glass is in his closed hand (front_0, front_1) and its rim reaches his lip (right_2 to right_4). From the front the fist hides the mouth."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought for 1/28 BTC, feathered dart in his hand, three thrown, 30 on the slate. The plan pressed E during a 0.4 s pause in control and was repaired."
+   ],
+   "ep1_hud_lives": [
+    "pass",
+    "Retest: the fault is gone. LIVES 3 ends clear of the fullscreen button's box (hud, Level 1 only)."
+   ],
+   "lake_logan": [
+    "pass",
+    "Logan greets him and talks, the Shipment goes into the water."
+   ],
+   "lake_logan_life": [
+    "unclear",
+    "Seen: Logan walks to the boat, sits, rows out and fishes; the gag fired with a splash by the boat. From the dock the fish is a few pixels, so whether it reads as a real bass cannot be told. Patching the shot horse was not played."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Both forearms muscled, elbows bent, the crate goes in.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0: narrow at the bracer, swelling, thick veins; side_left: elbows bent"
+     ]
+    }
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "Still so: the gloves turn bright yellow once he leans in (push_02 to push_03). The fix is on the merge train, not in this build."
+   ],
+   "lake_gun_gloves": [
+    "fail",
+    "At Logan's Lake the gloves on the gun he holds are pale yellow (shore_path, to_water, back_up_trail, by_dock; median about 191,179,119) where in town they are olive (155,144,92) and in the saloon darker still. It is so before he touches the Shipment, which the push-glove fix does not cover."
+   ],
+   "mine_lift_view": [
+    "fail",
+    "Still so: Inferno's hat, shoulder and rifle fill about two thirds of the screen from the lever to the top (lever_03 to rise_04). Its session is still working."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "Still so, two plays: a man is shot at arm's length and the men beside him stand still (yard_0 to yard_7). The earlier fix session stopped at a usage limit with nothing pushed."
+   ],
+   "hideout_clean_screen": [
+    "fail",
+    "Still so: the FILM clock_guard line stands bottom left. The fix landed on master after this build."
+   ]
+  }
+ },
+ {
+  "master": "0533b455a4faa70c51b8d9b08641224c94225295",
+  "run": 51587829878,
+  "live": "2026-12-24T14:03:06Z",
+  "played": "2026-12-24 16:36 UTC",
+  "verdicts": {
+   "hideout_clean_screen": [
+    "pass",
+    "Retest: the fault is gone. The hideout stands clean bottom left after the film (corner); only the objective line shows. The film report now goes to the console."
+   ],
+   "hideout_story": [
+    "pass",
+    "The plan was repaired. Inferno walks to the targets and stands by them (bull_0 to bull_7), he shoots all five targets down, the lift door stands open (lift_door) and he walks through it into the lift room (in_lift_room). He has the Winchester and the helmet. The lesson's teaching steps were skipped. The whiskey and the hand-overs were seen in the film file itself, not while it played in the game."
+   ],
+   "woods_bears": [
+    "unclear",
+    "The plan was repaired and now shows the bears. From the quad: Brutus notices and lunges at the quad (brutus_1), Bough drops from his branch onto the road (bough_3), an arrow costs a heart. Set down past the bears, the ride runs out to the far end (open_road, arrived). Not shown: the whole ride in one go. The scripted rider lost all three hearts about 500 to 580 m into the 1,226 m road in three rides, twice holding fire and once shooting back; he is a poor shot, so this does not prove it is too hard. The bears on foot were not played."
+   ],
+   "lake_gun_gloves": [
+    "fail",
+    "Still so: on the held Winchester the gloves are pale yellow at the lake (median about 195,183,123 in shore_path and by_dock, 212,200,129 in to_water) and the steel is washed white. In the Stockpile yard of the same build the same glove is olive (129,106,70). The bear woods show the same pale yellow (192,172,108 in woods_bears bough_1), so it is not only the lake."
+   ],
+   "stockpile_reaction": [
+    "fail",
+    "Still so: a man is shot at arm's length; the hauler's position is the same in eight readings and the man beside him keeps his pose (yard_0 to yard_7). Owned by claude/fix-stockpile-reaction-f553, still being built."
+   ]
+  }
  }
 ]

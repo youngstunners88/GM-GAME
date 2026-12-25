@@ -233,6 +233,23 @@ if os.environ.get('GOWN', '0') == '1':
     W[low & (P[:, 0] >= 0), idx['LeftUpLeg']] = up[low & (P[:, 0] >= 0)]
     W[low & (P[:, 0] < 0), idx['RightUpLeg']] = up[low & (P[:, 0] < 0)]
     report['gown'] = int(low.sum())
+# WSMOOTH=<passes> (optional): average the weights over connected vertices (coincident ones as one point) so a full sleeve or an
+# armpit bends as a curve; a hard arm/torso border tears into spikes when the arms come down.
+WSMOOTH = int(os.environ.get('WSMOOTH', '0'))
+if WSMOOTH > 0:
+    _, point = np.unique(np.round(P, 4), axis=0, return_inverse=True)
+    point = point.reshape(-1)
+    count = np.bincount(point).astype(float)
+    E = np.array([e.vertices[:] for e in body.data.edges])
+    E = point[E]; E = np.unique(np.sort(E[E[:, 0] != E[:, 1]], axis=1), axis=0)
+    deg = np.bincount(E.ravel(), minlength=len(count)).astype(float)
+    w = np.stack([np.bincount(point, W[:, j]) for j in range(W.shape[1])], axis=1) / count[:, None]
+    for _pass in range(WSMOOTH):
+        near = np.stack([np.bincount(E[:, 0], w[E[:, 1], j], len(count)) + np.bincount(E[:, 1], w[E[:, 0], j], len(count))
+                         for j in range(w.shape[1])], axis=1) / np.maximum(deg, 1.0)[:, None]
+        w = np.where(deg[:, None] > 0, 0.5 * w + 0.5 * near, w)
+    W = w[point]; W /= W.sum(axis=1, keepdims=True)
+    report['smoothed'] = WSMOOTH
 # SMOOTH=<passes> (optional): diffuse the weights over the welded surface, so shoulders, elbows and hips bend instead of creasing at a
 # region's edge. Loose trim (straps, ruffles, laces) then takes the weights of the body right under it and never slides off it.
 SMOOTH = int(os.environ.get('SMOOTH', '0'))

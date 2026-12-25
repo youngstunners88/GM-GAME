@@ -1,0 +1,93 @@
+{
+ "goal": "The black-and-brass GoldMine train rolls past town with DAY 288 on it, and shooting it costs 10 BTC",
+ "shipped": "6152d115",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    20.0,
+    1492
+   ]
+  },
+  {
+   "log": "c._visuals.find_child('TownLife',true,false).set('_wait',0.0)"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "log": "c._visuals.find_child('TownLife',true,false).set('_train_x',30.0)"
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "expect": "the train is on the line",
+   "is": "c._visuals.find_child('TownLife',true,false)._train.visible"
+  },
+  {
+   "face": "c._visuals.find_child('TownLife',true,false)._train.global_position+Vector3(12,2.4,0)"
+  },
+  {
+   "shot": "from_the_street"
+  },
+  {
+   "spy": {
+    "from": "Vector3(-9.5+c._visuals.find_child('TownLife',true,false)._train_x,2.6,1537)",
+    "at": "Vector3(1.5+c._visuals.find_child('TownLife',true,false)._train_x,2.3,1546)",
+    "fov": 55
+   },
+   "shot": "engine",
+   "frames": 4,
+   "every": 8
+  },
+  {
+   "spy": {
+    "from": "Vector3(20.0+c._visuals.find_child('TownLife',true,false)._train_x,2.6,1533)",
+    "at": "Vector3(20.0+c._visuals.find_child('TownLife',true,false)._train_x,2.4,1546)",
+    "fov": 70
+   },
+   "shot": "cars",
+   "frames": 3,
+   "every": 20
+  },
+  {
+   "log": "c._visuals.find_child('TownLife',true,false).set('_train_x',10.0)"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "gm.purse_btc_balance()"
+  },
+  {
+   "log": "gm.set('token_purse',{'eth':0,'btc':12,'sol':0})"
+  },
+  {
+   "face": "c._visuals.find_child('TownLife',true,false)._train.to_global(Vector3(10.1-1.0,2.4,0))"
+  },
+  {
+   "shot": "aimed"
+  },
+  {
+   "click": true
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "fined"
+  },
+  {
+   "log": "c._visuals.find_child('TownLife',true,false)._train.hits"
+  },
+  {
+   "expect": "one bill of 10 BTC",
+   "is": "c._visuals.find_child('TownLife',true,false)._train.bills==1 and gm.purse_btc_balance()==2.0"
+  }
+ ]
+}

@@ -1,6 +1,6 @@
 ---
 name: ep2-inferno-rifle-grip
-description: Inferno Bull's hands must really be closed round his Winchester - upright carry, shouldered aim, one- and two-handed shots from the quad. How the hold is built (gun origin, hand frames, finger bones, elbow poles), how to tune it in seconds and how to prove it on the drawn skin. TRIGGER on "rifle not gripped properly", "hands not on the gun", "more upright", "left hand further back / tilt", any new rifle GLB for Inferno, or edits to ep2_bull_hip_fire.gd / inferno_bull_rigged.glb.
+description: Inferno Bull's hands must really be closed round his Winchester - upright carry, shouldered aim, the rifle on the quad's handlebar mount. How the hold is built (gun origin, hand frames, finger bones, elbow poles), how to tune it in seconds and how to prove it on the drawn skin. TRIGGER on "rifle not gripped properly", "hands not on the gun", "more upright", "left hand further back / tilt", any new rifle GLB for Inferno, or edits to ep2_bull_hip_fire.gd / inferno_bull_rigged.glb.
 ---
 # What the founder wants (2026-12-23)
 "The rifle is still not being gripped properly by Inferno's hands ... it should be in a more upright position ... his left hand should shift
@@ -22,6 +22,13 @@ Board: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
 - `_ride_rifle` (quad) uses the same functions. Change one pose, look at all of them.
 - Finger bones come from `tools/ep2_forge/inferno_finger_bones.py`. A re-exported Inferno needs it again (`--check` tells you).
 
+# On the quad: the handlebar mount
+- `src/episode2/art/ep2_quad_gun_mount.gd` draws the clamps, rails, post, yoke and cradle; `Ep2TownQuad.gun_local` places the rifle: `WRIST_GRIP` on the
+  right-hand grip, `FORE_GRIP` in the cradle. `_mounted_rifle()` turns it about the cradle; his right hand never leaves the stock and his left never leaves its bar.
+- `ride_carry` is the only time the rifle leaves the mount (sitting down with it, getting off in town).
+- Swing limits `RIDE_YAW_MIN / MAX` are measured from the cradle, not from his body. Narrower than about 1.1 to the right and he ignores a bear running beside him.
+- Quick check: `ep2_spatial_fit_test.tscn -- only=ride` (about 50 s); pictures: `ride_fire_shot.tscn -- ride=1`.
+
 # Recipe
 1. New gun? Compare its bounding box with the old one FIRST. Put the offset in the GLB's node, not in the markers.
 2. `godot --headless --path . res://tools/ep2_shots/inferno_grip_probe.tscn` (about 4 s): best turn / elbow / cant per hand.
@@ -29,7 +36,7 @@ Board: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.
    Keep the forearm twist well away from 180 degrees: past it the arm flips to the other side and folds or flickers. The one-handed saddle
    shot keeps the carry's turn (`RIDE_ONE_POLE`) for that reason.
 3. Capture `tools/ep2_shots/inferno_grip_shot.tscn` with `scene=hideout`, `scene=lift` and `scene=ride`, and LOOK at every picture.
-   The two-handed saddle shot is the pose that breaks first (it twists his left sleeve like a sweet wrapper).
+   The shot far to his right from the quad is the pose that breaks first (sleeve stretch): the elbow must lift (`RIDE_POLE_WIDE`).
 4. Gate: `tests/ep2_inferno_grip_test.tscn` -> `EP2_INFERNO_GRIP: 16 checks, 0 FAIL`. It skins the hand on the CPU and measures it round the
    gun's own vertices. Then `ep2_character_motion_test`, `ep2_spatial_fit_test`
    (slow, but it is the one that measures arm-skin stretch in the saddle: tune the pose, never the 20 cm limit), `ep2_hideout_corrections_test`.

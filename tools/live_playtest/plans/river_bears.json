@@ -15,126 +15,295 @@
    "max": 40
   },
   {
-   "log": "[c.get_bears()[0].state, c.get_bears()[0].actor.global_position, c.get_crate().global_position, p]"
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
   },
   {
    "bot": "tests/ep2_ridge_bot.gd",
-   "max": 50,
-   "stop": "c.haul_m()>1.0"
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
   },
   {
-   "log": "[c.haul_m(), c.get_bears()[0].state, c.get_bears()[-1].state]"
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "expect": "bears haul it when he does not shoot",
+   "is": "c.haul_m()>4.0"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_0"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 1
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_1"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "log": "c.set('_player_pos',c._barracks[0][0]+c._barracks[0][2]*2.6)"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "[c.barrack_index(),c.haul_m(),c.can_throw_rope()]"
   },
   {
    "face": "c.get_crate().global_position"
   },
   {
-   "aim": 0.8
+   "shot": "from_the_barrack"
   },
   {
-   "shot": "crate_0"
+   "expect": "he can throw the rope",
+   "is": "c.can_throw_rope()"
   },
   {
-   "unaim": true
+   "key": "E"
   },
   {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+   "wait": 0.5
   },
   {
-   "wait": 1
+   "shot": "thrown"
   },
   {
-   "face": "c.get_crate().global_position"
+   "until": "c.rope_fast()",
+   "max": 6
   },
   {
-   "aim": 0.8
+   "expect": "the hook holds the Shipment",
+   "is": "c.rope_fast()"
   },
   {
-   "shot": "crate_1"
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(9,6,6)",
+    "at": "c.get_crate().global_position",
+    "fov": 65
+   },
+   "shot": "rope"
   },
   {
-   "unaim": true
+   "key": "E"
   },
   {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+   "wait": 1.0
   },
   {
-   "wait": 1
-  },
-  {
-   "face": "c.get_crate().global_position"
-  },
-  {
-   "aim": 0.8
-  },
-  {
-   "shot": "crate_2"
-  },
-  {
-   "unaim": true
-  },
-  {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
-  },
-  {
-   "wait": 1
+   "log": "c.set('_health',3)"
   },
   {
    "face": "c.get_crate().global_position"
   },
   {
-   "aim": 0.8
+   "shot": "heave_0"
   },
   {
-   "shot": "crate_3"
+   "log": "[c.haul_m(),c.rope_fast()]"
   },
   {
-   "unaim": true
+   "key": "E"
   },
   {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+   "wait": 1.0
   },
   {
-   "wait": 1
-  },
-  {
-   "face": "c.get_crate().global_position"
-  },
-  {
-   "aim": 0.8
-  },
-  {
-   "shot": "crate_4"
-  },
-  {
-   "unaim": true
-  },
-  {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
-  },
-  {
-   "wait": 1
+   "log": "c.set('_health',3)"
   },
   {
    "face": "c.get_crate().global_position"
   },
   {
-   "aim": 0.8
+   "shot": "heave_1"
   },
   {
-   "shot": "crate_5"
+   "log": "[c.haul_m(),c.rope_fast()]"
   },
   {
-   "unaim": true
+   "key": "E"
   },
   {
-   "log": "[c.haul_m(), c.crate_ashore(), c.rope_fast()]"
+   "wait": 1.0
   },
   {
-   "wait": 1
+   "log": "c.set('_health',3)"
   },
   {
-   "shot": "end"
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_2"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_3"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_4"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_5"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.rope_saves"
   }
  ]
 }

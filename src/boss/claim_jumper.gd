@@ -340,8 +340,8 @@ func die() -> void:
 	# Progression + boss NFT; the gm_harness fast-kill skips only this credit.
 	if not preload("res://src/debug/harness_hooks.gd").skip_boss_credit(self):
 		GameManager.mark_boss_defeated("claim_jumper")
-	# Prewarm Episode 2 so the death tween and the film hide the load.
-	TransitionDirector.prewarm(GameManager.EPISODE2_SCENE, true)
+	# Episode 2 starts after this boss: its models load a little per frame during the death tween and the film.
+	TransitionDirector.prewarm(GameManager.EPISODE2_SCENE)
 	# fade_out_music also empties the playlist, so nothing restarts the theme.
 	AudioManager.fade_out_music(0.8)
 	BossVoiceSystem.say(self, BOSS_ID, "death", true)
@@ -381,6 +381,7 @@ func die() -> void:
 	victory.position = global_position - Vector2(150, 75)
 	victory.add_theme_font_size_override("font_size", 20)
 	get_tree().current_scene.add_child(victory)
+	await TransitionDirector.compile_with_bar()
 	var cutscene := preload("res://src/level/stage3_boss_defeat_cutscene.gd").new()
 	get_tree().current_scene.add_child(cutscene)
 	cutscene.keep_cover = true        # its last frame (Lil Blunt in the cart) covers the cut into Episode 2

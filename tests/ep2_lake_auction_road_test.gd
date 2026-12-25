@@ -1,4 +1,5 @@
 extends Node
+const GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 ## Headless gate for PROMPT_LAKE_HORSE_REPAIR_AUCTION_ROAD_2026-11-08: after Utah's dock the session returns to Logan's Lake with the horse
 ## already drinking, Logan's far-shore stock, the 0.5 BTC salve (short of coin = a line, not a lock), Dude's 1 BTC swap intact, and the short
 ## diagonal road to the auction (one claim beat, one vulture/dust spook, zero Hammersmen) that ends at the auction gate.
@@ -202,10 +203,9 @@ func _heist_checks(road: Node, house: Ep2AuctionHouse) -> void:
 		far = maxf(far, hz.rig.position.distance_to(start))
 		for h in hz._horses:
 			for ap in (h as Node).find_children("*", "AnimationPlayer", true, false):
-				if (ap as AnimationPlayer).current_animation == "horse_walk":
-					team_pace = maxf(team_pace, (ap as AnimationPlayer).speed_scale)
+				team_pace = maxf(team_pace, GAIT.covers((ap as AnimationPlayer).current_animation) * (ap as AnimationPlayer).speed_scale)
 	check("the surrey drives off in view long enough to read (%.1f s, %.0f m) and is gone" % [hz.ride_seconds, far], hz.gone and hz.ride_seconds >= 6.0 and far > 40.0)
-	check("the team walks at the carriage's pace (horse_walk x%.1f)" % team_pace, team_pace > 2.0)
+	check("the team's legs cover the carriage's top pace (%.1f of %.1f m/s)" % [team_pace, hz.TOP_SPEED], absf(team_pace - hz.TOP_SPEED) < 0.3)
 	var clear: bool = true
 	for p in hz.ROAD_OUT:
 		var v: Vector3 = p
@@ -424,7 +424,8 @@ func _ready() -> void:
 	check("the session knows the auction road", "\"auction_road\"" in _text("res://src/episode2/session/ep2_session_root.gd"))
 	check("Save/Continue accepts the auction road", "\"auction_road\"]" in _text("res://src/autoload/game_manager.gd"))
 	check("a post-day-88 lake save resumes post-day-88", "\"after_day88\": is_instance_valid(_active)" in _text("res://src/episode2/session/ep2_session_root.gd")
-		and "_resume_handoff = {\"after_day88\": true}" in _text("res://src/episode2/session/ep2_session_root.gd"))
+		and Ep2SessionRoot.section_handoff({"room": "logans_lake", "after_day88": true}) == {"after_day88": true}
+		and Ep2SessionRoot.section_handoff({"room": "logans_lake", "after_day88": false}).is_empty())
 	# 2. horse at the water + stock
 	GameManager.token_purse["btc"] = 0
 	var st := Ep2ArmoryState.post_hideout()
@@ -443,13 +444,16 @@ func _ready() -> void:
 	lake = _lake(hurt, true)
 	check("a shot horse comes back to the lake and stands hurt", lake.get_horse_state() == "hurt", lake.get_horse_state())
 	lake._player_pos = lake.get_horse_node().position + Vector3(-1.5, 0, 0)
-	check("Logan's salve is offered beside the shot horse", lake._can_offer_salve())
+	check("away from Logan there is no patching: he takes the reins", not lake._can_offer_salve() and lake._can_take_reins())
+	lake._place_horse(lake._collide(Vector3(-5.6, 0, 7.0)), 0.0)
+	lake._player_pos = lake._collide(Vector3(-6.6, 0, 8.6))
+	check("Logan is ashore for it and patches it once it stands beside him", lake._can_offer_salve())
 	check("short of BTC: no salve, nothing debited, horse still hurt", not lake._buy_salve() and lake.get_horse_state() == "hurt" and GameManager.purse_balance("btc") == 0)
 	check("short of BTC is never a lock: the road still says what to do", not lake._can_leave_for_auction())
 	GameManager.token_purse["btc"] = 1
 	check("with a coin the salve is bought", lake._buy_salve() and lake.salve_running())
 	check("half a Bitcoin taken: one face spent, half banked as change", GameManager.purse_balance("btc") == 0 and hurt.btc_half_change)
-	_advance(lake, 3.5)
+	_advance(lake, 40.0)
 	check("the salve restores the horse: sound and drinking", hurt.horse_is_sound() and lake.get_horse_state() == "drink", lake.get_horse_state())
 	hurt.wound_horse()
 	check("a second salve spends the banked half, no new face", hurt.pay_half_btc() and not hurt.btc_half_change and GameManager.purse_balance("btc") == 0)

@@ -1,0 +1,55 @@
+{
+ "goal": "The title screen shows the founder's key art, the smoke and the buttons, and PLAY starts Level 1",
+ "shipped": "",
+ "scene": "res://src/ui/main_menu.tscn",
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "film": "title",
+   "frames": 3,
+   "every": 30
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "expect": "a PLAY button is shown",
+   "is": "button('play')!=null"
+  },
+  {
+   "press": "play"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "shot": "after_play"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('level_01_smoke_realm.tscn')",
+   "max": 4
+  },
+  {
+   "call": "button('skip').emit_signal('pressed') if button('skip') else (button('later').emit_signal('pressed') if button('later') else (button('no').emit_signal('pressed') if button('no') else null))"
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('level_01_smoke_realm.tscn')",
+   "max": 15
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "level1"
+  },
+  {
+   "expect": "PLAY starts Level 1",
+   "is": "c.scene_file_path.ends_with('level_01_smoke_realm.tscn')"
+  }
+ ]
+}

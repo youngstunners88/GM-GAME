@@ -42,6 +42,38 @@ func _file() -> void:
 	vf.free()
 
 
+## With the film at hand it plays on his way in whatever he did first: walked in, fired at the grounds, or came back for a second go.
+func _always_plays(road: Node, house: Node) -> void:
+	Ep2HeistFilm.force_path = ProjectSettings.globalize_path("res://").path_join(Ep2HeistFilm.DEV_REL)
+	for case in ["a plain walk in", "shots fired at the grounds first", "a second go at the road"]:
+		road._on_setup()                               # what a retry runs: the film must be owed again
+		road._claim_done = true
+		road._spooked = true
+		road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+		road.step(DT)
+		if case.begins_with("shots"):
+			house.pressure()
+			var ren: Node3D = house.renegade
+			house.shot(ren.position + Vector3(0, 6.0, 0), Vector3(0, -1, 0))
+			check("a shot at the grounds leaves the robbery and Renegade to the film", house.phase == "" and not house.renegade.dead, house.phase)
+		var z: float = -2.0
+		while z < 6.0 and road._film == null:
+			z += 3.4 * DT
+			road._player_pos = road.from_house(Vector3(1.5, 0, z))
+			road.step(DT)
+		check("the film takes the screen after %s" % case, road._film != null and road._film.is_inside_tree() and house.phase == "robbed",
+			"z %.2f, phase '%s'" % [z, house.phase])
+	Ep2HeistFilm.force_path = ""
+	road._on_setup()
+	road._claim_done = true
+	road._spooked = true
+	check("leaving the film for a fresh start draws the world again", road._film == null and not get_viewport().disable_3d and house.phase == "")
+	await get_tree().process_frame
+	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+	for i in 30:                                       # the doorman's greeting turns his view: let it finish
+		road.step(DT)
+
+
 func _flow() -> void:
 	var road: Node = ROAD.instantiate()
 	road.handoff = {"road_mounted": false}
@@ -64,6 +96,7 @@ func _flow() -> void:
 	for i in 30:
 		road.step(DT)
 	check("outside the doors nothing has started", house.phase == "" and not road.film_played, house.phase)
+	await _always_plays(road, house)
 	road._player_pos = road.from_house(Vector3(1.5, 0, Ep2AuctionHouse.Z0 + Ep2HeistFilm.STEP_IN + 0.1))
 	road.step(DT)
 	check("his first step through the doors is the film's cue", road.film_played)

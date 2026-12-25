@@ -78,4 +78,15 @@ ok "a session that returns first simply continues" '[ "$(state "d[\"jobs\"][\"cl
 as b git checkout -q -B claude/idle origin/master
 hook b limit "You've hit your session limit · resets 11:59pm"
 ok "a session without unfinished work leaves nothing to take over" '[ "$(state "\"claude/idle\" in d[\"jobs\"]")" = False ]'
+
+T2=$(date -u -d '+2 hours' +%Y-%m-%dT%H:%M:%SZ)
+ship b usage 10 >/dev/null
+as a git checkout -q -B claude/barn origin/master; echo barn > "$T/a/src/barn.txt"; as a git add src/barn.txt; as a git commit -qm "barn work"; as a git push -q origin claude/barn
+out=$(ship a shift 93 --resets "$T2")
+ok "a shift names the branch nobody could finish, and who has room" 'grep -q "NO BRIEF claude/barn" <<<"$out" && grep -q "acct-b: has room" <<<"$out"'
+echo more > "$T/a/src/barn2.txt"
+out=$(ship a handover "Task: finish the barn. Context: walls stand, roof is missing. Done: the barn test passes.")
+ok "a planned handover pauses the build and wakes the other account" 'grep -q "offered claude/barn to acct-b" <<<"$out" && [ "$(state "d[\"jobs\"][\"claude/barn\"][\"state\"]")" = paused ]'
+out=$(ship b claim claude/barn)
+ok "the other account gets that brief and the unpushed edit" 'grep -q "roof is missing" <<<"$out" && git -C "$T/origin.git" show "$(grep -o "claude/relay-save-claude-barn[-0-9]*" <<<"$out" | head -1):src/barn2.txt" | grep -q more'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]

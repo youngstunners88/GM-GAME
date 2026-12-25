@@ -14,7 +14,8 @@ fix it: hand the correction to `quality-dispatch`, however small. Already in a s
 4. **Everywhere.** Look for the same fault in other places and fix those too (`one-mistake`).
 5. **Neighbours.** Check what shares the value: other rooms, other characters, the phone layout. Run their tests.
 6. **Three tries.** If three different fixes have not worked, the cause is wrong. Go back to step 2 with what the tries showed.
-7. `python3 scripts/quality-lane.py check adjust --since origin/master`, commit, `python3 scripts/ship.py ready`.
+7. A look he has fixed: `python3 scripts/founder_eye.py touched`, then `founder-eye`. Every question is yes on your own board first.
+8. `python3 scripts/quality-lane.py check adjust --since origin/master`, commit, `python3 scripts/ship.py ready`.
 
 Report "changed, waiting for the playtest" with the before and after. The next train's playtest decides whether the goal is met. A wrong goal
 or plan goes back to `quality-goals`; do not edit it here.

@@ -2,23 +2,28 @@ class_name Ep2TownLife
 extends Node3D
 
 const HORSE := "res://src/episode2/assets/town/horse.glb"           # head toward +X, 3 clips: horse_stand / horse_graze / horse_walk
-const LOCO := "res://src/assets/models/goldmine_train/goldmine_train.glb"
 const WATER_SHADER := "res://src/episode2/art/water_river.gdshader"
 const ROCK := "res://src/episode2/assets/woods/woods_rock.glb"
 
 const TRAIN_SPEED := 7.0                         # m/s
-const TRAIN_FROM_X := 170.0
-const TRAIN_TO_X := -230.0                       # the whole 41 m train is past the left edge of the view
+const TRAIN_FROM_X := 190.0
+const TRAIN_GONE_X := -215.5                     # the last car is past the left edge of the view
 const TRAIN_GAP := 22.0                          # seconds of empty track between trains
 const RAIL_TOP := 0.52
-const CARS := 3
+const BUILDING_HEIGHT := 6.0
+const RAILWAY_LENGTH := 800.0                    # metres of ballast, rails and ties, centred on the street
 
-var _train: Node3D
+## Which of Ep2GoldTrain.DAYS runs next. Shared, so coming back into the town carries on the sequence.
+static var _next_train: int = 0
+
+var _train: Ep2GoldTrain
 var _smoke: CPUParticles3D
 const TRAIN_RUN_SFX := "res://src/episode2/extras/audio/town/town_train_run.ogg"
 const TRAIN_WHISTLE_SFX := "res://src/episode2/extras/audio/town/town_train_whistle.ogg"
 const TRAIN_STEAM_SFX := "res://src/episode2/extras/audio/town/train_steam_loop.ogg"
 const TRAIN_STEAM_WHISTLE_SFX := "res://src/episode2/extras/audio/town/train_whistle_steam.ogg"
+const TRAIN_CARS_SFX := "res://src/episode2/extras/audio/town/train_cars_loop.ogg"
+const TRAIN_BELL_SFX := "res://src/episode2/extras/audio/town/train_bell.ogg"
 const TRAIN_PASSBY_SFX := "res://src/episode2/extras/audio/town/train_passby.ogg"
 const TOWN_SFX_ROOT := "res://src/episode2/extras/audio/town/"
 ## Measured against the 14 s recording: its broad, loudest second is 6-7 s, centred at 6.5 s.
@@ -27,15 +32,21 @@ const TOWN_SFX_ROOT := "res://src/episode2/extras/audio/town/"
 const TRAIN_PASSBY_PEAK_BIAS := -0.5
 const TRAIN_PASSBY_DB := 4.0
 const TRAIN_RUN_DB := 6.0
-const TRAIN_WHISTLE_DB := 9.0
+const TRAIN_WHISTLE_DB := 6.0
+const TRAIN_CARS_DB := 4.0
+const TRAIN_BELL_DB := 4.0
 const TRAIN_UNDER_SPEECH_DB := -7.0             # how far the train dips while someone is talking
 const TRAIN_UNIT_SIZE := 42.0                   # full level within 42 m; ~-8 dB at mid-street; silent past MAX
 const TRAIN_MAX_DISTANCE := 245.0
 const WHISTLE_AT_X := [150.0, 40.0]             # blow as it appears, and as it comes level with the town
+const BELL_AT_X := [105.0, 8.0]                 # rung on the way in and again at the end of the street
 var _run_sfx: AudioStreamPlayer3D
+var _cars_sfx: AudioStreamPlayer3D
+var _bell_sfx: AudioStreamPlayer3D
 var _whistle_sfx: AudioStreamPlayer3D
 var _pass_sfx: AudioStreamPlayer3D
 var _whistles_due: Array = []
+var _bells_due: Array = []
 var _passby_armed: bool = false
 var _passby_peak: float = 6.5
 var _passby_count: int = 0
@@ -132,7 +143,7 @@ func _build_railway() -> void:
 	var ballast := MeshInstance3D.new()
 	ballast.name = "Ballast"
 	var bm := BoxMesh.new()
-	bm.size = Vector3(520.0, 0.36, 3.6)
+	bm.size = Vector3(RAILWAY_LENGTH, 0.36, 3.6)
 	ballast.mesh = bm
 	var bmat := StandardMaterial3D.new()
 	bmat.albedo_color = Color(0.36, 0.33, 0.30)
@@ -147,7 +158,7 @@ func _build_railway() -> void:
 	for s in [-0.78, 0.78]:
 		var rail := MeshInstance3D.new()
 		var rm := BoxMesh.new()
-		rm.size = Vector3(520.0, 0.14, 0.14)
+		rm.size = Vector3(RAILWAY_LENGTH, 0.14, 0.14)
 		rail.mesh = rm
 		rail.material_override = rail_mat
 		rail.position = Vector3(0.0, RAIL_TOP - 0.04, z + float(s))
@@ -160,10 +171,10 @@ func _build_railway() -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = tie_mesh
-	var n: int = 640
+	var n: int = int(RAILWAY_LENGTH / 0.7)
 	mm.instance_count = n
 	for i in n:
-		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-224.0 + float(i) * 0.7, 0.42, z)))
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-RAILWAY_LENGTH * 0.5 + float(i) * 0.7, 0.42, z)))
 	var ties := MultiMeshInstance3D.new()
 	ties.name = "Ties"
 	ties.multimesh = mm
@@ -173,99 +184,56 @@ func _build_railway() -> void:
 
 
 func _build_train() -> void:
-	_train = Node3D.new()
+	_train = Ep2GoldTrain.make(Ep2GoldTrain.DAYS[_next_train])
 	_train.name = "Train"
 	add_child(_train)
-	if ResourceLoader.exists(LOCO):
-		var loco: Node3D = (load(LOCO) as PackedScene).instantiate() as Node3D
-		loco.name = "Locomotive"
-		_train.add_child(loco)
-	var wood := [Color(0.42, 0.17, 0.12), Color(0.30, 0.22, 0.14), Color(0.36, 0.14, 0.10)]
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(0.10, 0.09, 0.09)
-	for i in CARS:
-		var car := Node3D.new()
-		car.name = "Car%d" % i
-		car.position = Vector3(12.4 + float(i) * 9.6, 0.0, 0.0)
-		var body := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(8.8, 2.6, 2.4)
-		body.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = wood[i % wood.size()]
-		mat.roughness = 0.95
-		body.material_override = mat
-		body.position = Vector3(0.0, 1.95, 0.0)
-		car.add_child(body)
-		var roof := MeshInstance3D.new()
-		var rm := BoxMesh.new()
-		rm.size = Vector3(9.1, 0.2, 2.7)
-		roof.mesh = rm
-		roof.material_override = dark
-		roof.position = Vector3(0.0, 3.35, 0.0)
-		car.add_child(roof)
-		var frame := MeshInstance3D.new()
-		var fm := BoxMesh.new()
-		fm.size = Vector3(9.0, 0.3, 2.2)
-		frame.mesh = fm
-		frame.material_override = dark
-		frame.position = Vector3(0.0, 0.62, 0.0)
-		car.add_child(frame)
-		for wx in [-3.2, -2.3, 2.3, 3.2]:
-			for wz in [-0.9, 0.9]:
-				var wheel := MeshInstance3D.new()
-				var cm := CylinderMesh.new()
-				cm.top_radius = 0.42
-				cm.bottom_radius = 0.42
-				cm.height = 0.14
-				wheel.mesh = cm
-				wheel.material_override = dark
-				wheel.rotation.x = PI * 0.5
-				wheel.position = Vector3(float(wx), 0.42, float(wz))
-				car.add_child(wheel)
-		_train.add_child(car)
-	_smoke = CPUParticles3D.new()
+	_smoke = Ep2GoldTrain.plume(Color(0.36, 0.34, 0.33), 96, 4.5, 1.7)
 	_smoke.name = "Smoke"
-	var puff := SphereMesh.new()
-	puff.radius = 0.55
-	puff.height = 1.1
-	puff.radial_segments = 8
-	puff.rings = 4
-	var pmat := StandardMaterial3D.new()
-	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pmat.vertex_color_use_as_albedo = true
-	pmat.albedo_color = Color(0.86, 0.84, 0.82)
-	puff.material = pmat
-	_smoke.mesh = puff
-	_smoke.amount = 34
-	_smoke.lifetime = 4.5
-	_smoke.local_coords = false
-	_smoke.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	_smoke.emission_sphere_radius = 0.25
-	_smoke.direction = Vector3(0.0, 1.0, 0.0)
-	_smoke.spread = 14.0
-	_smoke.initial_velocity_min = 1.6
-	_smoke.initial_velocity_max = 2.8
-	_smoke.gravity = Vector3(1.0, 0.5, 0.0)           # the wind drags the plume back along the track as it climbs
-	_smoke.scale_amount_min = 0.7
-	_smoke.scale_amount_max = 1.2
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.5))
-	grow.add_point(Vector2(1.0, 2.6))
-	_smoke.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.78, 0.76, 0.74, 0.75))
-	fade.set_color(1, Color(0.95, 0.93, 0.90, 0.0))
-	_smoke.color_ramp = fade
-	_smoke.position = Vector3(-4.85, 3.95, 0.0)          # the funnel, at the front of the locomotive (-X)
 	_train.add_child(_smoke)
 	_train.position = Vector3(TRAIN_FROM_X, RAIL_TOP + 0.08, Ep2GoldTown.TRACK_Z)
 	_train.visible = false
 	_smoke.emitting = false
 	_run_sfx = _train_sound("TrainRunSfx", TRAIN_RUN_DB, Vector3(2.0, 1.6, 0.0))
-	_whistle_sfx = _train_sound("TrainWhistleSfx", TRAIN_WHISTLE_DB, Vector3(-4.85, 4.2, 0.0))
+	_whistle_sfx = _train_sound("TrainWhistleSfx", TRAIN_WHISTLE_DB, Ep2GoldTrain.WHISTLE)
+	_cars_sfx = _train_sound("TrainCarsSfx", TRAIN_CARS_DB, Vector3(_train.length_behind * 0.6, 0.6, 0.0))
+	_bell_sfx = _train_sound("TrainBellSfx", TRAIN_BELL_DB, Ep2GoldTrain.BELL)
 	_pass_sfx = _train_sound("TrainPassbySfx", TRAIN_PASSBY_DB, Vector3(2.0, 1.6, 0.0))
+	_fit_train()
+
+
+## Put the smoke and the sounds where this train's fittings are; a bigger engine smokes more and sounds deeper.
+func _fit_train() -> void:
+	var bulk: float = _train.bulk()
+	_smoke.position = _train.fitting(Ep2GoldTrain.FUNNEL)
+	_smoke.scale_amount_min = 0.8 * bulk
+	_smoke.scale_amount_max = 1.25 * bulk
+	_whistle_sfx.position = _train.fitting(Ep2GoldTrain.WHISTLE, true)
+	_bell_sfx.position = _train.fitting(Ep2GoldTrain.BELL)
+	_cars_sfx.position.x = _train.length_behind * 0.6
+	for voice in [_run_sfx, _whistle_sfx, _cars_sfx, _bell_sfx]:
+		voice.pitch_scale = 1.0 / bulk
+
+
+## The clatter comes from the cars nearest the listener, so a long train is heard until its last car has gone by.
+func _cars_sound_follow() -> void:
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	if cam != null:
+		_cars_sfx.position.x = clampf(_train.to_local(cam.global_position).x, _train.length_behind * 0.25, _train.length_behind * 0.95)
+
+
+## True when one of the town's buildings stands on a normalized world line within `reach` metres.
+func building_on_line(eye: Vector3, dir: Vector3, reach: float) -> bool:
+	for entry in Ep2GoldTown.LAYOUT:
+		var size: Array = Ep2GoldTown.FOOTPRINT.get(entry[0], [])
+		if size.is_empty():
+			continue
+		var inv: Transform3D = (global_transform * Ep2GoldTown.building_xform(entry)).affine_inverse()
+		var from: Vector3 = inv * eye
+		var walls := AABB(Vector3(-float(size[0]) * 0.5, 0.0, -float(size[1])), Vector3(size[0], BUILDING_HEIGHT, size[1]))
+		var at: Variant = walls.intersects_ray(from, inv.basis * dir)
+		if at != null and (at as Vector3).distance_to(from) < reach:
+			return true
+	return false
 
 
 func _train_sound(n: String, db: float, at: Vector3) -> AudioStreamPlayer3D:
@@ -298,6 +266,11 @@ func _ensure_train_audio() -> bool:
 		var path: String = TRAIN_STEAM_WHISTLE_SFX if ResourceLoader.exists(TRAIN_STEAM_WHISTLE_SFX) else TRAIN_WHISTLE_SFX
 		if ResourceLoader.exists(path):
 			_whistle_sfx.stream = load(path)
+	if _cars_sfx.stream == null and ResourceLoader.exists(TRAIN_CARS_SFX):
+		_cars_sfx.stream = load(TRAIN_CARS_SFX)
+		(_cars_sfx.stream as AudioStreamOggVorbis).loop = true
+	if _bell_sfx.stream == null and ResourceLoader.exists(TRAIN_BELL_SFX):
+		_bell_sfx.stream = load(TRAIN_BELL_SFX)
 	if _pass_sfx.stream == null and ResourceLoader.exists(TRAIN_PASSBY_SFX):
 		_pass_sfx.stream = load(TRAIN_PASSBY_SFX)
 		var seconds: float = _pass_sfx.stream.get_length()
@@ -310,8 +283,9 @@ func _train_audio_step() -> void:
 	if _run_sfx == null:
 		return
 	if not _train.visible:
-		if _run_sfx.playing:
-			_run_sfx.stop()
+		for voice in [_run_sfx, _cars_sfx, _bell_sfx]:
+			if voice.playing:
+				voice.stop()
 		if _pass_sfx.playing:
 			_pass_sfx.stop()
 		if _whistle_sfx.playing:
@@ -321,10 +295,14 @@ func _train_audio_step() -> void:
 		return
 	if not _run_sfx.playing:
 		_run_sfx.play(fmod(_t, maxf(1.0, _run_sfx.stream.get_length())))
+	if _cars_sfx.stream != null and not _cars_sfx.playing:
+		_cars_sfx.play()
+	_cars_sound_follow()
 	var am: Node = get_node_or_null("/root/AudioManager")
 	var talking: bool = am != null and am.has_method("is_speech_ducking") and bool(am.call("is_speech_ducking"))
 	var goal: float = TRAIN_RUN_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0)
 	_run_sfx.volume_db = move_toward(_run_sfx.volume_db, goal, 30.0 * get_process_delta_time())
+	_cars_sfx.volume_db = move_toward(_cars_sfx.volume_db, TRAIN_CARS_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0), 30.0 * get_process_delta_time())
 	if _passby_armed and _train_x <= TRAIN_SPEED * _passby_peak:
 		_passby_armed = false
 		_passby_start_x = _train_x
@@ -338,6 +316,10 @@ func _train_audio_step() -> void:
 		_whistles_due.pop_front()
 		if _whistle_sfx.stream != null and not talking:
 			_whistle_sfx.play()
+	if not _bells_due.is_empty() and _train_x <= float(_bells_due[0]):
+		_bells_due.pop_front()
+		if _bell_sfx.stream != null and not talking:
+			_bell_sfx.play()
 
 
 func _build_horses(props: Array) -> void:
@@ -518,20 +500,28 @@ func _process(delta: float) -> void:
 		if _train.visible:
 			_train_x -= TRAIN_SPEED * delta
 			_train.position.x = _train_x
+			_train.roll(TRAIN_SPEED * delta)
 			_train.position.y = RAIL_TOP + 0.08 + sin(_t * 9.0) * 0.012            # a faint judder on the rails
-			if _train_x < TRAIN_TO_X:
+			if _train_x + _train.length_behind < TRAIN_GONE_X:
 				_train.visible = false
 				_smoke.emitting = false
 				_wait = TRAIN_GAP
 				_whistles_due = []
+				_bells_due = []
+				_train.change_day(Ep2GoldTrain.DAYS[_next_train])
+				_fit_train()
 		else:
 			_wait -= delta
 			if _wait <= 0.0:
 				_train_x = TRAIN_FROM_X
 				_train.position.x = _train_x
+				_train.dress()
+				if is_inside_tree() and get_viewport() == get_tree().root:
+					_next_train = (Ep2GoldTrain.DAYS.find(_train.day) + 1) % Ep2GoldTrain.DAYS.size()
 				_train.visible = true
 				_smoke.emitting = true
 				_whistles_due = WHISTLE_AT_X.duplicate()
+				_bells_due = BELL_AT_X.duplicate()
 				_passby_armed = true
 		_train_audio_step()
 	if is_instance_valid(_walker):

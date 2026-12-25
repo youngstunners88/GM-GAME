@@ -236,6 +236,7 @@ static func solve_arms(root: Node3D) -> void:
 		var sh: Vector3 = to_arm * (to_root * BOW_ARM_SHOULDER)
 		Ep2ArmoryGunView._regrip(bow_glove, BOW_GRIP, sh - BOW_GRIP, RISER_AXIS, true)
 		var fore: Vector3 = (to_root.basis.inverse() * (_xf_in(root, bow_arm).basis * (bow_glove.transform.basis * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, true)))).normalized()
+		_face_eye(bow_glove, true, _xf_in(root, bow_arm), to_root)
 		root.set_meta("bow_arm_view_dir", fore)                                      # camera-space direction of the straight arm (gates)
 	var str_glove: Node3D = hand.get_node_or_null("GunHand") as Node3D if hand != null else null
 	if str_glove != null:
@@ -246,6 +247,7 @@ static func solve_arms(root: Node3D) -> void:
 		var tgt: Vector3 = to_hand * (to_root * back) - hold
 		var around: Vector3 = (to_hand.basis * STRING_AXIS_BOW).normalized()
 		Ep2ArmoryGunView._regrip(str_glove, hold, tgt, around, false)
+		_face_eye(str_glove, false, _xf_in(root, hand), to_root)
 		return
 	if bow_arm != null and bow_arm.has_meta("arm_cut"):
 		var xf: Transform3D = _xf_in(root, bow_arm)
@@ -253,6 +255,14 @@ static func solve_arms(root: Node3D) -> void:
 	if hand != null and hand.has_meta("arm_cut"):
 		var xf2: Transform3D = _xf_in(root, hand)
 		_solve_arm(root, "String", xf2, hand.get_meta("arm_cut"), to_root * STRING_SHOULDER, STRING_FOREARM_CAM * cam_to_root, cam_to_root, hand.visible, STRING_FOREARM_TURN)
+
+
+## Turn a glove's grown arm about its own length so its veined side looks at his eye. `holder` is the glove's parent in the bow's space.
+static func _face_eye(glove: Node3D, left: bool, holder: Transform3D, to_root: Transform3D) -> void:
+	var arm := glove.get_node_or_null("ForearmSkin") as MeshInstance3D
+	if arm != null:
+		var eye: Vector3 = (holder * glove.transform).affine_inverse() * (to_root * Vector3.ZERO)
+		Ep2LilBluntArms.place_arm(arm, left, eye - Ep2LilBluntArms.mouth(left), Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left))
 
 
 ## `node`'s transform in `root`'s space (walks the parents; no globals, so it works before the frame is drawn).
@@ -397,7 +407,7 @@ static func _his_string_hand(hand_node: MeshInstance3D, to_view: Basis) -> void:
 	var around: Vector3 = (Basis(Quaternion(FOUNDER_HAND_AXIS.normalized(), FOUNDER_FOREARM_DIR.normalized())).inverse() * STRING_AXIS_BOW).normalized()
 	Ep2ArmoryGunView._regrip(g, Vector3.ZERO, FOUNDER_HAND_AXIS, around, false)
 	hand_node.add_child(g)
-	Ep2LilBluntArms.grow_straight(g, false, STRING_FOREARM_STRAIGHT)
+	Ep2LilBluntArms.grow_forearm(g, false, Vector3.BACK, STRING_FOREARM_STRAIGHT, Ep2ArmoryGunView.HAND_FOREARM)
 
 
 static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
@@ -409,7 +419,7 @@ static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
 	g.scale = Vector3.ONE * HIS_GLOVE_SIZE
 	Ep2ArmoryGunView._regrip(g, BOW_GRIP, BOW_FOREARM, RISER_AXIS, true)
 	arm.add_child(g)
-	Ep2LilBluntArms.grow_straight(g, true, BOW_ARM_STRAIGHT)
+	Ep2LilBluntArms.grow_forearm(g, true, Vector3.FORWARD, BOW_ARM_STRAIGHT, Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, true))
 
 
 ## Drop the build's grown pole (the "SleeveCloth" surface) from `mi` and say where it began: {"at": the centre of its first ring, "axis": the way the

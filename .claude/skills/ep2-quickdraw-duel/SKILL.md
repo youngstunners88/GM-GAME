@@ -40,3 +40,17 @@ baked with two arm poses: `Idle` (arms down) and `Draw` (gun arm out, the revolv
 
 ## UPDATE 2026-11-02: the stranger's gun is a Borchardt C93, not a Colt
 `cowboy.glb` has NO skeleton (static `Idle` / `Draw` meshes), so there is no hand bone: `COWBOY_HAND_DRAW` is the measured fist in the Draw mesh and `OPP_GUN_GRIP` the measured grip on the gun. The old value sat at his shoulder, which is why he looked empty-handed. Internal names (`_revolver`, `_got_peacemaker`, the `peacemaker` result key) stay for save compatibility. `_loot` calls `armory.take_found(BORCH)`. Proof: `tools/ep2_shots/followups_1102_shot.tscn`.
+
+
+## UPDATE 2026-12-23: the stranger's comedy (founder: a funny walk, an awkward neck stretch, hysterical laughter when he wins)
+`cowboy_duel.glb` now has a neck and legs (`tools/ep2_motion/rig_duel_cowboy.py`, pip `bpy==5.2.6`). Its clips `Strut`, `NeckStretch` and `Gloat` are functions of time in that script: edit there, rebuild, re-import.
+- **Walk:** `Strut` at `OPP_STRUT_SPEED`; the clip's stride is solved for that speed, so change both together or the boots slide.
+- **Stretch:** once, at the start of the first round (`_begin_stretch`); the wait for the bell starts when it ends. A test that needs the bell at once calls `_end_stretch()`.
+- **He wins:** `_tick_gloat`: Lil Blunt goes down in the dust, the eye draws in, he laughs and jigs with the Bitcoin in his left hand for `GLOAT_S`, then the fade and the Sheriff's line. Later losses start at `GLOAT_AGAIN_FROM`. No Bitcoin leaves the purse.
+- **Trap:** his left arm is not a mirror of his right (the hand sits about 9 cm further back). The script measures its joints.
+Gate `tests/ep2_stranger_comedy_test.tscn`; film `tools/ep2_shots/stranger_comedy_shot.tscn`.
+
+## His hands and the neck stretch (2026-12-24)
+- Each hand has `Fingers`, `FingerTips` and `Thumb` bones. A pose closes them with `pose(shut_r, shut_l, ...)`: LOOSE, READY, HOLD, FLAT, COIN_GRIP.
+- The `Hand` bone starts at the glove's cuff. `palm_at` aims the middle of the palm; `arm_at` aims the wrist. Measure "the hand" over all four bones.
+- `NeckStretch` follows `curve` keys (tip, chin, look); the hand rides on the head from 1.2 s to 2.2 s. Keep the crack at `CRACK_S`.

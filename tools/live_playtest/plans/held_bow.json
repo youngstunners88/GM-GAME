@@ -1,0 +1,116 @@
+{
+ "goal": "The new bow draws with a straight arrow on his fist and a taut string, then snaps loose",
+ "shipped": "32f5a490",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "standard": "lil-blunt-bow",
+ "steps": [
+  {
+   "place": [
+    -46,
+    60
+   ]
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c.select_weapon('bear_longbow')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "face": "p+Vector3(8,1.4,-14)"
+  },
+  {
+   "shot": "ready"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_0"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_1"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_2"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_3"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_4"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_5"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_6"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_7"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "shot": "draw_8"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "aim": 0.8
+  },
+  {
+   "shot": "aim"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.4
+  },
+  {
+   "shot": "landed"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "log": "c.armory.arrows"
+  },
+  {
+   "expect": "two arrows left the bow",
+   "is": "c.armory.arrows<=997"
+  }
+ ]
+}

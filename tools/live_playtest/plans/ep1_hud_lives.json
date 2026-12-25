@@ -1,0 +1,20 @@
+{
+ "goal": "The lives counter can be read: nothing covers the number",
+ "shipped": "",
+ "scene": "res://src/level/level_01_smoke_realm.tscn",
+ "level": 1,
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "shot": "hud"
+  },
+  {
+   "log": "button('\u2b1a').get_global_rect() if button('\u2b1a')!=null else null"
+  },
+  {
+   "log": "c.find_child('HUD',true,false)._lives_label.get_global_rect()"
+  }
+ ]
+}

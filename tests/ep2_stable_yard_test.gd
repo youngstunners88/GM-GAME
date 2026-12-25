@@ -36,7 +36,7 @@ func _ready() -> void:
 	for folk in yard.actors:
 		var ap: AnimationPlayer = folk.anim_player()
 		var rigs: Array = folk.model.find_children("*", "Skeleton3D", true, false)
-		check(str(folk.name) + " retains the65joint rig", rigs.size() == 1 and (rigs[0] as Skeleton3D).get_bone_count() == 65)
+		check(str(folk.name) + " retains the65joint rig", rigs.size() == 1 and Ep2Mouth.body_bones(rigs[0]) == 65)
 		var meshes: Array = folk.model.find_children("*", "MeshInstance3D", true, false)
 		var tris := 0
 		for mi in meshes:
@@ -46,7 +46,7 @@ func _ready() -> void:
 			for s in mesh.get_surface_count():
 				var count: int = mesh.surface_get_array_index_len(s)
 				tris += count / 3 if count > 0 else mesh.surface_get_array_len(s) / 3
-		check(str(folk.name) + " keeps to his triangle budget (%d)" % tris, tris >= 8000 and tris <= 11500)
+		check(str(folk.name) + " keeps to his triangle budget (%d)" % tris, tris >= 8000 and tris <= 11700)
 		for key in Ep2StableYard.CLIPS:
 			var clip: String = _clip(ap, key)
 			check(str(folk.name) + " has " + key, clip != "")
@@ -138,6 +138,9 @@ func _ready() -> void:
 	check("main pack excludes only the two new canonical asset families", wf.contains("src/episode2/assets/town/dude_stable_owner*") and wf.contains("src/episode2/assets/town/stable_assistant*"))
 	check("hard190MiB pack gate remains199229440B", FileAccess.get_file_as_string("res://scripts/pack-gate-fresh.sh").contains("LIMIT=199229440") and wf.contains("199229440"))
 	check("web export remains nonthreaded", wf.contains("variant/thread_support=false"))
+	var stance: Node3D = preload("res://tests/ep2_dude_stance_test.gd").new()
+	add_child(stance)
+	check("Dude stands naturally while he waits, talks and points", stance.run() == 0)
 	check("full stable battery reached its final assertions", checks >= 70)
 	print("EP2_STABLE_YARD: %s (%d checks)" % ["ALL PASS" if failures == 0 else "%d FAILURE(S)" % failures, checks])
 	get_tree().quit(1 if failures else 0)

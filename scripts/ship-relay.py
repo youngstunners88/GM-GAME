@@ -4,6 +4,8 @@
   job "BRIEF"      say what this branch is building, so another account could finish it from the text alone
   jobs             every account's limit and every open build
   usage PCT        record this account's usage (--resets ISO time); at 85 or more it gets no new work
+  shift PCT        before the limit: record usage and list what is not yet safe to hand over
+  handover "BRIEF" give this branch to another account now: saves the work, stores the brief, wakes the other account
   claim [BRANCH]   take over a paused build: prints its brief and the exact commands
   done             this branch needs nobody any more (`ship.py ready` does this by itself)
   setup [TRIG_ID]  print the cloud task that wakes this account; with an id, record that it exists
@@ -182,6 +184,58 @@ def usage(pct, resets):
         print(f"{pct:.0f}% used. Commit and push now, and update the brief with what is left: ship.py job \"...\". This account gets no new builds.")
 
 
+def loose(rec, hours=12):
+    """Recent work branches that are neither ready, nor landed, nor described by a brief."""
+    spec = importlib.util.spec_from_file_location("ship_train", os.path.join(HERE, "ship-train.py"))
+    train = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(train)
+    git("fetch", "-q", baton.REMOTE)
+    rows = git("for-each-ref", "--sort=-committerdate", "--format=%(refname:lstrip=3) %(committerdate:unix)",
+               f"--no-merged={train.ref('master')}", f"refs/remotes/{baton.REMOTE}/claude").splitlines()
+    recent = [b for b, at in (r.split() for r in rows) if float(at) > time.time() - hours * 3600]
+    return [b for b in recent if is_work(b) and not b.startswith(train.SKIP) and b not in (rec.get("jobs") or {}) and train.mark_state(b)[0] != "ready"]
+
+
+def shift(pct, resets):
+    usage(pct, resets)
+    label, _ = baton.me(required=False)
+    rec = baton.read()[1]
+    for n, a in (rec.get("accounts") or {}).items():
+        if n != label:
+            print(f"{n}: {'has room' if has_room(a, time.time()) else 'NO ROOM, builds will wait'}{'' if a.get('task') else ', CANNOT BE WOKEN (ship.py setup)'}")
+    mine = {b: j for b, j in (rec.get("jobs") or {}).items() if j["holder"] == label}
+    for b, j in mine.items():
+        print(f"OPEN {b} ({j['state']}), brief from {baton.clock(j['at'])}: {j['brief'][:140]}")
+    for b in loose(rec):
+        print(f"NO BRIEF {b}: not marked ready, and no other account could finish it")
+    print("Next: skill account-shift")
+
+
+def handover(text):
+    """Pause this branch on purpose and offer it, before any limit is hit."""
+    branch = here()
+    if finished(branch):
+        sys.exit(f"{branch} is finished: nothing to hand over")
+    job(text)
+    saved, why = save_work(branch)
+    if why:
+        sys.exit(f"not handed over: {why}")
+    label, session = baton.me()
+
+    def change(rec):
+        j = rec["jobs"][branch]
+        if j["session"] != session:
+            sys.exit(f"{branch} belongs to another session now")
+        j.update(state="paused", at=time.time())
+        j.pop("saved", None)
+        if saved:
+            j["saved"] = saved
+
+    baton.update(change, f"{label} hands over {branch}")
+    dispatch()
+    print(f"HANDED OVER {branch}. Stop editing it here.")
+
+
 def limited():
     try:
         payload = json.load(sys.stdin)
@@ -297,6 +351,7 @@ def claim(branch):
         print(f"  note: {got['warn']}")
     print("  git merge origin/master      # keep both sides\n\nTHEN\n"
           "  Finish what the brief asks, nothing more. Run the tests for it. Update STATUS.md and the brief if the plan changes.\n"
+          "  Anything a player sees: python3 scripts/founder_eye.py touched, then skill founder-eye. Compare a picture with the founder's before saying done.\n"
           f"  Finished and tested: commit, then python3 scripts/ship.py ready. Not finished: commit, push, and say what is left.")
 
 
@@ -377,17 +432,17 @@ PROMPT
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="job jobs usage claim done setup limited back dispatch".split())
+    p.add_argument("cmd", choices="job jobs usage shift handover claim done setup limited back dispatch".split())
     p.add_argument("arg", nargs="?")
     p.add_argument("--resets", default="")
     a = p.parse_args()
     os.chdir(git("rev-parse", "--show-toplevel"))
     if a.cmd == "jobs":
         baton.show_relay(baton.read()[1])
-    elif a.cmd == "usage":
-        usage(float(a.arg), a.resets)
-    elif a.cmd in ("job", "claim", "done", "setup"):
-        {"job": lambda t: job(t or ""), "claim": claim, "done": done, "setup": setup}[a.cmd](a.arg)
+    elif a.cmd in ("usage", "shift"):
+        {"usage": usage, "shift": shift}[a.cmd](float(a.arg), a.resets)
+    elif a.cmd in ("job", "handover", "claim", "done", "setup"):
+        {"job": lambda t: job(t or ""), "handover": lambda t: handover(t or ""), "claim": claim, "done": done, "setup": setup}[a.cmd](a.arg)
     else:
         {"limited": limited, "back": back, "dispatch": dispatch}[a.cmd]()
 

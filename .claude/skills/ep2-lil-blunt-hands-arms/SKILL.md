@@ -19,15 +19,19 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
 - **Arms bend.** A straight tube from glove to frame corner is the "pole" he rejected. Forearm, elbow, upper arm out of frame; the arm's end
   never visible.
 
+## The arm to use (2026-12-23: "i dont like that you have made his arms poles. He is strong with slightly vascular forearms")
+
+`Ep2LilBluntArms.grow_forearm(hand, left, front, length, along)`: straight muscled arm (guns, bow). `bend_arm(hand, left, elbow, shoulder, front)`: the
+same arm bent at the elbow on a moving hand (the Shipment push). `front` is toward his eye. The old even tube (`grow_arm`) is gone. Where a line below says "radius measured at the cut" or "no taper", this replaces it.
+
 ## How to do it
 
 1. Measure before changing: `tests/ep2_arm_elbow_test.tscn` prints each arm's radius vs his forearm's and the elbow bend.
 2. Build with `Ep2LilBluntArms` (`src/episode2/chamber/ep2_lil_blunt_arms.gd`): `glove(left)` gives his glove (marked `his_own`, so no
-   pose's tone pass touches it), `Ep2ArmoryGunView._regrip` places it, `grow_arm(glove, left, upper_dir_in_parent, upper_len)` grows his bare
-   arm from the glove's own cut (HAND_CUT, radius HAND_CUT_R) in the glove's own material with only the textures swapped for the skin tile.
-   The elbow turn radius is never tighter than the arm (ELBOW_TURN_R >= HAND_CUT_R) or the inside of the elbow folds through itself.
+   pose's tone pass touches it), `Ep2ArmoryGunView._regrip` places it, then `grow_forearm` or `bend_arm` grows his arm out
+   of the bracer in his own skin.
    Founder 2026-12-13 after the first good board: **"if you need to expose more of the arm ... it remains consistent with the forearm already
-   produced"** - more arm on screen = more of `grow_arm`, never a new material, colour or radius.
+   produced"** - more arm on screen = a longer `grow_forearm`, never a new material or colour.
 2a. Aim the upper arm so it passes WELL beside the eye (bottom corners): aimed near the lens it smears across the frame (bow 2/3 draw,
    2026-12-13); ended at a shoulder in front of the eye it shows two open rings (push, 2026-12-13). Shoulders sit behind and below the eye.
 3. Capture every pose you touched on the real renderer (`tools/ep2_shots/bow_vm_shot.tscn`, `fts3_capture.tscn mode=h11push`) and put the
@@ -36,6 +40,10 @@ Read `design/ep2/lil_blunt/HANDS_AND_ARMS_design.md` first. It is the founder's 
    ForearmCuff / SleeveCloth anywhere visible, every grown arm is ForearmSkin at exactly the cut radius, the elbow within 0.45 of the glove.
 4. Ship under the founder's 12-14 "never ask to ship" rule, with the board in STATUS (he has rejected three attempts: the bow arm is STRAIGHT and braced, the draw arm out of frame - his 12-13 video).
 
+## Judging a hold
+
+`founder-eye`: the grip per weapon, the questions, the board (`founder_eye.py board held_grip`).
+
 ## Related
 
-`ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.
+`ep2-held-prop-hand` (anything he holds that is not a gun), `ep2-founder-bow` (the bow itself), `ep2-armory-guns`, `ep2-rifle-always-visible`, `ep2-spatial-fit-proof`, `see-it-yourself`.

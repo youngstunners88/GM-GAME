@@ -1,0 +1,246 @@
+{
+ "goal": "Daisy's robe is gone and both hotel girls stand, gesture and walk like people",
+ "shipped": "62590682",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c._hotel.spawn_all()"
+  },
+  {
+   "log": "c._hotel.set('level',1)"
+  },
+  {
+   "log": "c.set('_ground_y',cls('Ep2GrandHotel').FLOOR_UP)"
+  },
+  {
+   "log": "c.set('_player_pos',cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_F'))*Vector3(-1.75,cls('Ep2GrandHotel').FLOOR_UP,-5.9))"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_0"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_0"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_1"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_1"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_2"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_2"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_3"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_3"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_4"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_4"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_5"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_5"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_6"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_6"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "face": "c._hotel.girls[0].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "scarlett_7"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "face": "c._hotel.girls[1].folk.global_position+Vector3(0,1.05,0)"
+  },
+  {
+   "shot": "daisy_7"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[0].folk.global_position+(p-c._hotel.girls[0].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[0].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "scarlett_close_0"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[1].folk.global_position+(p-c._hotel.girls[1].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[1].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "daisy_close_0"
+  },
+  {
+   "wait": 2.0
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[0].folk.global_position+(p-c._hotel.girls[0].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[0].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "scarlett_close_1"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[1].folk.global_position+(p-c._hotel.girls[1].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[1].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "daisy_close_1"
+  },
+  {
+   "wait": 2.0
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[0].folk.global_position+(p-c._hotel.girls[0].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[0].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "scarlett_close_2"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[1].folk.global_position+(p-c._hotel.girls[1].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[1].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "daisy_close_2"
+  },
+  {
+   "wait": 2.0
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[0].folk.global_position+(p-c._hotel.girls[0].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[0].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "scarlett_close_3"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.girls[1].folk.global_position+(p-c._hotel.girls[1].folk.global_position)*Vector3(1,0,1)*0.75+Vector3(0,1.4,0)",
+    "at": "c._hotel.girls[1].folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "daisy_close_3"
+  },
+  {
+   "wait": 2.0
+  }
+ ]
+}

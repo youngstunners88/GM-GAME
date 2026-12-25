@@ -1,6 +1,7 @@
 class_name Ep2CarriageLook
 extends RefCounted
 
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const HARNESS_KIT := "res://src/episode2/extras/auction/visitors/visitor_harness.glb"
 ## Metals stay part-diffuse: the road room's dusk sky radiance (32 px, dark top) cannot light a fully metallic surface in the web
 ## renderer, which reads near-black; 0.55-0.6 keeps the metal highlights and still reads as gold leaf.
@@ -309,6 +310,7 @@ static func hitch_team(rig: Node3D, horse_scene: PackedScene, coats: Array, roya
 				player.play("horse_stand")
 				var length: float = player.get_animation("horse_stand").length
 				player.seek(fmod(0.61 * float(i + 1) + 0.23 * float(str(rig.name).length()), maxf(length, 0.1)), true)
+				HORSE_GAIT.install(player)
 				player.speed_scale = 0.8 + 0.07 * float((i * 5 + 3) % 5)
 		h.set_meta("lead", lead)
 		horses.append(h)

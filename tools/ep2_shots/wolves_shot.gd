@@ -47,19 +47,23 @@ func _ready() -> void:
 		pack.wolves[0].take_hit(_w._player_pos)
 	for i in 4:
 		await _shot("kill", 8, pack.wolves[0])
-	# one wolf in profile at each gait, close
+	# a wolf of each coat in profile at each gait, close
 	for v: Ep2Wolf in pack.wolves:
 		v.visible = false
-	var s: Ep2Wolf = pack.wolves.filter(func(x: Ep2Wolf) -> bool: return x.is_alive())[0]
-	s.visible = true
-	for clip in ["idle", "alert", "walk", "gallop", "bark", "lunge"]:
-		var f: Vector3 = Vector3(sin(_w._look_yaw), 0, cos(_w._look_yaw))
-		s.position = _w._player_pos + f * 3.0
-		s.rotation = Vector3(0, _w._look_yaw + (PI * 0.5 if clip != "alert" else PI * 0.85), 0)
-		s.anim.play(clip)
-		s.anim.seek(0.22, true)
-		_aim(s)
-		await _save("clip_" + clip)
+	var yaw: float = _w._look_yaw
+	for coat: String in Ep2Wolf.COATS:
+		var s := Ep2Wolf.new()
+		pack.add_child(s)
+		s.build(pack._scenes[coat], 1.0, coat)
+		s.visible = true
+		for clip in ["idle", "alert", "walk", "gallop", "bark", "lunge"]:
+			s.position = _w._player_pos + Vector3(sin(yaw), 0, cos(yaw)) * 3.0
+			s.rotation = Vector3(0, yaw + (PI * 0.5 if clip != "alert" else PI * 0.85), 0)
+			s.anim.play(clip)
+			s.anim.seek(0.22, true)
+			_aim(s)
+			await _save("clip_%s_%s" % [coat, clip])
+		s.queue_free()
 	print("WOLVES SHOT ", _n)
 	get_tree().quit()
 

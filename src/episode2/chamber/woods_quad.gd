@@ -31,25 +31,19 @@ const HIDE_FIRS: Array = [Vector3(-3.3, 0.9, 5.4), Vector3(-3.6, -1.6, 6.6), Vec
 const HIDE_FERNS: Array = [Vector3(-2.3, -2.4, 1.0), Vector3(-2.2, 2.2, 1.2), Vector3(-1.9, 0.2, 0.9), Vector3(-3.4, -3.2, 1.3),
 	Vector3(-0.9, 3.1, 1.1), Vector3(0.5, 3.9, 0.9), Vector3(7.6, 1.6, 1.1), Vector3(7.7, -2.6, 1.3), Vector3(-5.8, -2.4, 1.4),
 	Vector3(-4.2, 4.6, 1.3), Vector3(7.4, 6.2, 1.2), Vector3(-1.9, -3.8, 0.8), Vector3(-6.4, 1.6, 1.2)]
-const RIDE_TRAIL: Array = [Vector2(-11.5, 219.0), Vector2(-6.0, 229.0), Vector2(2.0, 243.0), Vector2(10.0, 263.0), Vector2(14.0, 290.0),
-	Vector2(8.0, 320.0), Vector2(-6.0, 348.0), Vector2(-16.0, 378.0), Vector2(-14.0, 410.0), Vector2(-2.0, 440.0), Vector2(12.0, 470.0),
-	Vector2(20.0, 505.0), Vector2(14.0, 540.0), Vector2(0.0, 570.0), Vector2(-14.0, 600.0), Vector2(-20.0, 635.0), Vector2(-12.0, 668.0),
-	Vector2(2.0, 698.0), Vector2(14.0, 730.0), Vector2(16.0, 765.0), Vector2(6.0, 798.0), Vector2(-8.0, 828.0), Vector2(-12.0, 860.0),
-	Vector2(-5.0, 890.0), Vector2(3.0, 918.0), Vector2(2.0, 942.0), Vector2(1.0, 957.0),
-	Vector2(-4.0, 990.0), Vector2(-10.0, 1040.0), Vector2(-7.0, 1100.0), Vector2(3.0, 1160.0), Vector2(9.0, 1220.0), Vector2(6.0, 1285.0),
-	Vector2(1.0, 1345.0), Vector2(0.0, 1385.0), Vector2(0.0, 1403.0)]
+const RIDE_TRAIL := Ep2SharedFacts.RIDE_TRAIL
 const RIDE_SPEED := 12.5                            # the straights
 const RIDE_BEND_SPEED := 7.5                        # Inferno brakes into the bends
-const QUAD_MODEL := "res://src/episode2/assets/vehicles/flame_quad_ai.glb"
-const QUAD_WHEEL_R := 0.5
+const QUAD_MODEL := Ep2SharedFacts.QUAD_MODEL
+const QUAD_WHEEL_R := Ep2SharedFacts.QUAD_WHEEL_R
 const SEAT_TOP := 1.43                              # the rack deck (Lil Blunt kneels on it)
-const SEAT_TOP_DRIVER := 1.38                       # the bench Inferno sits on, at his hips
+const SEAT_TOP_DRIVER := Ep2SharedFacts.SEAT_TOP_DRIVER
 ## Inferno rides SEATED (his Chair_Sit_Idle_M clip frozen at 4 s); Lil Blunt kneels on the rear of the seat / rack, eye just above
 ## Inferno's head, so he sees the road over him and the rack hoop is his rest (tools/ep2_shots/rider_probe.gd printed these numbers).
-const BULL_SIT_CLIP := "Chair_Sit_Idle_M"
+const BULL_SIT_CLIP := Ep2SharedFacts.BULL_SIT_CLIP
 const BULL_SIT_AT := 4.0
-const BULL_HIPS := Vector3(0.35, 1.10, -0.49)       # his hips in actor space in that pose
-const BULL_SEAT_F := -0.50                          # his hips along the seat (+ = toward the nose)
+const BULL_HIPS := Ep2SharedFacts.BULL_HIPS
+const BULL_SEAT_F := Ep2SharedFacts.BULL_SEAT_F
 const GRIP_F := 0.52
 const GRIP_U := 1.74
 const GRIP_X := 0.56
@@ -77,6 +71,8 @@ const BULL_AHEAD := ["vo_bull_ahead1", "vo_bull_ahead2", "vo_bull_ahead3"]      
 const BULL_WAIT := ["vo_bull_wait1", "vo_bull_wait2"]                           # Lil Blunt lags: a look back, a word
 const BULL_EASY := ["vo_bull_woods_sneak", "vo_bull_sneak2", "vo_bull_sneak3"]  # the rare murmur while they walk
 const BULL_QUIET := ["vo_bull_woods_quiet", "vo_bull_quiet2"]                   # he ran, a bear heard
+const BULL_SHOT := "vo_bull_woods_shot"                                         # Lil Blunt fired: a warning that names no gun
+const BULL_SHOT_BY_GUN := {Ep2ArmoryState.WIN: "woods_bull_shot_winchester", Ep2ArmoryState.REM: "woods_bull_shot_remington"}
 const BULL_COVER := ["vo_bull_cover1", "vo_bull_cover2", "vo_bull_cover3"]      # Lil Blunt is in trouble: Inferno fires
 const HEALTH_MAX := 3                              # the story's 3-heart cap (no second health system)
 const BEAR_ACTIVE_R := 180.0                       # bears further than this sleep in the engine (hidden, not processed). Past SHOT_REACH: a bear
@@ -85,7 +81,7 @@ const SHOT_REACH := 170.0                          # a round's reach in the wood
 const BEAR_CRY_R := 200.0                          # a wounded bear's cry carries past the rifle's reach: a hit is heard wherever it lands
 const ARROW_SPEED := 40.0
 const ARCHERS_AT_ONCE := 2                         # the active-attack budget: at most this many bows drawn on him at a time
-const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
+const VM_KEY_ENERGY := Ep2SharedFacts.VM_KEY_ENERGY
 
 const SCOUTS: Array = [
 	{"name": "Twitch", "role": "brawler", "routine": "patrol", "pos": Vector2(33.0, 50.0),
@@ -178,10 +174,11 @@ signal stable_captioned(who: String, text: String)
 signal lift_restart_requested
 var rim: Ep2WoodsRim = null
 var wolves: Ep2WolfPack = null
+var wolf_wood: Ep2WolfWood = null
 const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
 const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
 const CLIFF_YELL_Y := -2.0
-const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
+const BULL_RESUME := Ep2SharedFacts.BULL_RESUME
 var story_open: bool = false                        # the walk is under way: coming back up the elevator goes on with it
 var _restart_at_lift: bool = false
 var _falling: bool = false
@@ -319,6 +316,8 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
+	for i in Ep2WolfWood.slices():
+		steps.append(Callable(self, "_grow_wolf_wood").bind(i))
 	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_rim, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
 	if not world_backdrop:
 		_town_col = {}
@@ -378,6 +377,9 @@ func grow_surface_vista() -> void:
 	for i in 3:
 		if Ep2Slice.due(): await Ep2Slice.next()
 		_build_forest_chunk(i)
+	for i in 8:                               # as far down the trail as the mine mouth shows
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_grow_wolf_wood(i)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_exit_bridge()
 	if _exit_kit != null:
@@ -964,6 +966,15 @@ func _build_mine_hut() -> void:
 			_add_tree(Vector2(sx * 2.25, -4.0 + float(zi) * 0.8), 0.55, 3.5)
 
 
+## The wolves' ground either side of the wood, a slice at a time.
+func _grow_wolf_wood(i: int) -> void:
+	if wolf_wood == null:
+		wolf_wood = Ep2WolfWood.new()
+		wolf_wood.setup(self)
+		_visuals.add_child(wolf_wood)
+	wolf_wood.grow(i)
+
+
 func _build_rim() -> void:
 	rim = Ep2WoodsRim.new()
 	_visuals.add_child(rim)
@@ -1041,6 +1052,7 @@ func _build_quad() -> void:
 	if model != null:
 		model.name = "QuadModel"
 		_quad.add_child(model)
+		Ep2TownQuad.GUN_MOUNT.fit(_quad)
 		_quad_modelled = true
 		for wn in model.find_children("Wheel_*", "Node3D", true, false):
 			if String(wn.name).count("_") == 1:                     # Wheel_FL ... Wheel_RR, not their rims / nuts
@@ -2168,8 +2180,15 @@ func _noise(at: Vector3, radius: float, kind: String) -> int:
 			var qi: int = int(_line_idx.get("quiet", 0))
 			_line_idx["quiet"] = qi + 1
 			_bull_chat_cd = maxf(_bull_chat_cd, 12.0)
-			_begin_carry_line("vo_bull_woods_shot" if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
+			_begin_carry_line(_bull_shot_line() if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
 	return n
+
+
+## Inferno's warning after a shot, naming the gun in Lil Blunt's hands. A gun he has no recorded name for, or a clip that has not
+## streamed in yet, gets the warning that names none.
+func _bull_shot_line() -> String:
+	var id: String = str(BULL_SHOT_BY_GUN.get(armory.equipped, ""))
+	return id if id != "" and Ep2TownVoiceBank.stream(id) != null else BULL_SHOT
 
 
 ## Inferno defends him: a bear that has seen them and comes on, he levels his rifle and fires (no arm IK - the rifle pivots in his
@@ -2234,8 +2253,8 @@ func _tick_bull_defence(delta: float) -> void:
 		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
-const RIDE_TWO_HAND_RANGE := 11.0          # a bear further than this, on a straight, gets an aimed two-handed shot
-const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth with no hand on the bars ("slows down slightly")
+const RIDE_STEADY_RANGE := 11.0            # a bear further than this, on a straight, gets a steadier shot
+const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth while his left hand is off its bar
 var _ride_bear: Ep2BearBrain = null
 var _ride_chance: float = 0.5
 
@@ -2269,20 +2288,17 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		return
 	var aim_at: Vector3 = best.actor.position + Vector3(0.0, best.actor.height_m * 0.6, 0.0)
 	var hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull)
-	if hero != null and hip != null and hip.boot_valid and hip.bars >= 0.999:
-		var to: Vector3 = aim_at - _bull.position
+	if hero != null and hip != null and hip.gun_valid and hip.bars >= 0.999:
+		var to: Vector3 = aim_at - hip.gun_rest * Ep2BullHipFire.FORE_GRIP
 		var yaw: float = Vector3(sin(_quad_yaw), 0.0, cos(_quad_yaw)).signed_angle_to(Vector3(to.x, 0.0, to.z).normalized(), Vector3.UP)
 		var straight: bool = absf(angle_difference(float(_ride_sample(_ride_s)[1]), float(_ride_sample(_ride_s + 14.0)[1]))) < 0.15
-		var one_ok: bool = yaw >= Ep2BullHipFire.RIDE_ONE_YAW_MIN and yaw <= Ep2BullHipFire.RIDE_ONE_YAW_MAX
-		var two_ok: bool = absf(yaw) <= Ep2BullHipFire.RIDE_TWO_YAW
-		var two: bool = two_ok and (not one_ok or (best_d > RIDE_TWO_HAND_RANGE and straight))
-		if not one_ok and not two_ok:
-			_bull_ride_cd = 0.3                                            # behind him on the left: no shot, look again in a moment
+		if yaw < Ep2BullHipFire.RIDE_YAW_MIN or yaw > Ep2BullHipFire.RIDE_YAW_MAX:
+			_bull_ride_cd = 0.3                                            # the mount does not swing that far: look again in a moment
 			return
-		if not hero.ride_shoot(aim_at, two):
+		if not hero.ride_shoot(aim_at):
 			return
 		_ride_bear = best
-		_ride_chance = (0.8 if two else (0.6 if hurt else 0.45))           # an aimed two-handed shot hits more often
+		_ride_chance = 0.8 if best_d > RIDE_STEADY_RANGE and straight else (0.6 if hurt else 0.45)
 	else:
 		_bull_fire_at(best, 0.72 if hurt else 0.5)
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
@@ -3365,6 +3381,13 @@ func _tick_cart(delta: float) -> float:
 func get_cart_state() -> int: return _cart_state
 func get_cart_node() -> Node3D: return _cart
 
+## Give up the farmer: free a cart standing on this road, only drop the reference to one the town holds.
+func release_farmer() -> void:
+	if is_instance_valid(_cart) and not _cart_external:
+		_cart.queue_free()
+	_cart = null
+	_cart_external = true
+
 
 func _build_lake_glimpse() -> void:
 	Ep2LakeGlimpse.build(_visuals)
@@ -3396,11 +3419,12 @@ func _build_town() -> void:
 
 
 func _build_town_set() -> void:
-	GoldTownChamber.build_license_wall(_visuals)
+	var town: GDScript = load("res://src/episode2/chamber/gold_town.gd")      # by path: naming its class would load the town with the wood
+	town.build_license_wall(_visuals)
 	if Ep2Slice.due(): await Ep2Slice.next()
-	await Ep2Slice.warm(GoldTownChamber.SHERIFF_MODEL)
-	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else GoldTownChamber.MINISTER_MODEL)
-	GoldTownChamber.build_office_stand_ins(_visuals)
+	await Ep2Slice.warm(town.SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else town.MINISTER_MODEL)
+	town.build_office_stand_ins(_visuals)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	_wire_stable_yard()
@@ -3518,6 +3542,7 @@ func _grade_desert(z: float) -> void:
 		return
 	_desert_k = k
 	Ep2GoldTown.apply_desert_grade(_env_node.environment, _sun, k)
+	if _vm != null: _vm.set_town_key(k)
 
 
 func _begin_dropoff() -> void:

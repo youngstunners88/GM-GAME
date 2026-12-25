@@ -1,7 +1,7 @@
 class_name Ep2WolfPack
 extends Node3D
 ## The wolves that keep the bear woods' far sides: howls when he strays from the trail, barking shapes between the trunks when he goes
-## on, then the pack. They break off when he is back near the trail; the longer he stays, the more of them come, from behind him.
+## on, then the pack. Each one sets out from far off, where trunks or mist hide it, and comes in on its own feet. They break off when he is back near the trail; the longer he stays, the more of them come, from behind him.
 ## Driven by WoodsQuadChamber.tick; on foot only.
 
 enum Stage { CALM, HOWL, WARN, ATTACK, BREAK_OFF }
@@ -21,6 +21,17 @@ const POOL := 7
 const AT_ONCE := 2                        # how many may be coming in at him at the same moment
 const WAVE_EVERY := 11.0
 const CIRCLE_R := 7.5
+## A wolf joins this far from him, and only where he cannot see it: behind boughs, gone in the mist, or at his back.
+const COME_FROM := Vector2(42.0, 62.0)
+const FLANK_FROM := Vector2(36.0, 54.0)
+const FAINT := 0.12                       # less than this share of it shows through the mist: not seen
+const LANE := [18.0, 26.0, 35.0]           # metres from him where an incoming wolf should stand in the open
+const HOLD_R := 20.0                      # how near they come while they only warn
+const LOPE := 6.4
+const FIRST_APART := 0.35                 # seconds between two of them setting out
+## Who runs in the pack, in the order they are called: [coat, size, tone]. The first three he meets are three different wolves.
+const POOL_COATS := [["gray", 1.05, Color.WHITE], ["white", 1.0, Color.WHITE], ["timber", 1.02, Color.WHITE], ["shadow", 1.06, Color.WHITE],
+	["white", 0.95, Color(0.90, 0.85, 0.78)], ["timber", 0.94, Color(0.74, 0.76, 0.82)], ["shadow", 0.97, Color(1.22, 1.14, 1.04)]]
 const MAN_R := 0.72                       # no wolf stands or runs inside Lil Blunt
 
 var stage: int = Stage.CALM
@@ -30,9 +41,14 @@ var bites: int = 0
 var kills: int = 0
 var wolves: Array = []                    # Ep2Wolf, living and dead (bodies lie until the attempt is over)
 var _woods: WoodsQuadChamber = null
-var _scene: PackedScene = null
+var _wood: Ep2WolfWood = null
+var _scene: PackedScene = null            # the timber wolf; set once every coat that is coming has loaded
+var _scenes: Dictionary = {}              # coat name -> PackedScene
 var _loading: bool = false
-var _to_spawn: Array = []                 # [Vector3 place, health] one body a tick
+var _to_spawn: Array = []                 # [health, from his flanks and back?] one body at a time
+var _spawn_cd: float = 0.0
+var _place := Vector3.INF                 # the best place found so far for the next one
+var _place_score: float = 1e9
 var _trail_d: float = 0.0
 var _trail_at := Vector2.ZERO
 var _sense: float = 0.0
@@ -46,6 +62,7 @@ var _rng := RandomNumberGenerator.new()
 func setup(woods: WoodsQuadChamber) -> void:
 	name = "WolfPack"
 	_woods = woods
+	_wood = woods.wolf_wood
 	_rng.seed = 4020
 
 
@@ -66,6 +83,9 @@ func reset() -> void:
 		w.set_mode(Ep2Wolf.Mode.HIDDEN)
 		w.visible = false
 	_to_spawn.clear()
+	if _wood != null:
+		_wood.clear_air()
+		_wood.stir([])
 	stage = Stage.CALM
 	stage_t = 0.0
 	wave = 0
@@ -88,8 +108,17 @@ func tick(delta: float) -> void:
 	_shy = maxf(0.0, _shy - delta)
 	if _scene == null and _loading:
 		_poll_model()
+	_spawn_cd -= delta
 	if not _to_spawn.is_empty() and _scene != null:
-		_spawn_one()
+		_look_for_place(bool(_to_spawn[0][1]), 7)
+		if _spawn_cd <= 0.0:
+			_spawn_cd = FIRST_APART
+			_spawn_one()
+	elif _to_spawn.is_empty():
+		_place_score = 1e9
+		_spawn_cd = FIRST_APART
+	if _wood != null:
+		_wood.tick(delta, _trail_d)
 	match stage:
 		Stage.CALM:
 			if on_foot and _trail_d > HOWL_D and _trail_d < 400.0 and _load_model():
@@ -120,6 +149,13 @@ func tick(delta: float) -> void:
 		if w.mode != Ep2Wolf.Mode.HIDDEN:
 			_drive(w, delta)
 			w.step(delta, _keep_out)
+			w.shine_at(_player())
+	if _wood != null and stage != Stage.CALM:
+		var pushing: Array = []
+		for w: Ep2Wolf in living():
+			if w.speed > 1.0:
+				pushing.append([w.position, clampf(w.speed / 9.0, 0.25, 0.8)])
+		_wood.stir(pushing)
 
 
 func _enter(s: int) -> void:
@@ -134,7 +170,7 @@ func _enter(s: int) -> void:
 		Stage.WARN:
 			_bark_cd = 0.4
 			for w: Ep2Wolf in living():
-				w.set_mode(Ep2Wolf.Mode.PACE)
+				w.set_mode(Ep2Wolf.Mode.PACE if _far(w.position) < HOLD_R + 4.0 else Ep2Wolf.Mode.APPROACH)
 			if living().size() < FIRST_PACK:
 				_call_wolves(FIRST_PACK - living().size(), false)
 			if hud:
@@ -188,43 +224,107 @@ func _load_model() -> bool:
 		return false                              # the streamed pack is still on its way: no wolves without bodies
 	if not _loading:
 		_loading = ResourceLoader.load_threaded_request(Ep2Wolf.MODEL) == OK
+		for c: String in Ep2Wolf.COATS:
+			var path: String = Ep2Wolf.COATS[c]["model"]
+			if path != Ep2Wolf.MODEL and Ep2Extras.has(path):
+				ResourceLoader.load_threaded_request(path)
 	return true
 
 
 func _poll_model() -> void:
-	if ResourceLoader.load_threaded_get_status(Ep2Wolf.MODEL) == ResourceLoader.THREAD_LOAD_LOADED:
-		_scene = ResourceLoader.load_threaded_get(Ep2Wolf.MODEL)
+	for c: String in Ep2Wolf.COATS:
+		var path: String = Ep2Wolf.COATS[c]["model"]
+		if _scenes.has(c):
+			continue
+		var status: int = ResourceLoader.load_threaded_get_status(path)
+		if status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			return
+		if status == ResourceLoader.THREAD_LOAD_LOADED:
+			_scenes[c] = ResourceLoader.load_threaded_get(path)
+	if _scenes.has("timber"):
+		_scene = _scenes["timber"]
 		_loading = false
 
 
-## `n` more, in a fan: ahead of him (deeper in) or, for an ambush, between him and the trail.
+## `n` more: from deeper in or, for an ambush, from his flanks and back.
 func _call_wolves(n: int, ambush: bool) -> void:
-	var out: Vector3 = _outward()
-	var base: Vector3 = -out if ambush else out
 	for i in n:
-		var side: float = (float(i) - float(n - 1) * 0.5) * (0.75 if ambush else 0.62) + _rng.randf_range(-0.12, 0.12)
-		var r: float = _rng.randf_range(23.0, 29.0) if ambush else _rng.randf_range(24.0, 31.0)
-		var at: Vector3 = _player() + base.rotated(Vector3.UP, side) * r
-		at.z = maxf(at.z, Ep2WoodsRim.edge_z(at.x) + 4.0)
-		_to_spawn.append([_behind_trunk(at), 2 if (not ambush and i == n / 2) or wave >= 3 else 1])
+		_to_spawn.append([2 if (not ambush and i == n / 2) or wave >= 3 else 1, ambush])
 
 
-## The far side of the nearest trunk: it steps out from behind it, it is not suddenly there.
-func _behind_trunk(at: Vector3) -> Vector3:
-	var p := Vector2(at.x, at.z)
+func _far(at: Vector3) -> float:
+	return Vector2(at.x - _player().x, at.z - _player().z).length()
+
+
+## Can he see a wolf standing at `at`? Not when it is outside his view, when boughs and trunks are in the way, or when the mist has it.
+func in_sight(at: Vector3) -> bool:
+	var me: Vector3 = _player()
+	var to := Vector2(at.x - me.x, at.z - me.z)
+	var d: float = to.length()
+	if d < 6.0:
+		return true
+	if to.normalized().dot(Vector2(sin(_woods._look_yaw), cos(_woods._look_yaw))) < 0.25:
+		return false
+	if _wood == null:
+		return not _woods._los_blocked(Vector2(me.x, me.z), Vector2(at.x, at.z))
+	return _wood.clearness(d) > FAINT and not _wood.screened(Vector2(me.x, me.z), Vector2(at.x, at.z))
+
+
+## How far round him (radians from where the wolf is, near `wish`) there is a clear line between the two at `r` metres: a wolf that
+## warns lets itself be seen.
+func _open_turn(w: Ep2Wolf, r: float, wish: float) -> float:
 	var me := Vector2(_player().x, _player().z)
-	var best := at
-	var best_d: float = 9.0
-	for t in _woods._trees_near(p, 1):
-		var tp: Vector2 = t[0]
-		if float(t[1]) > 0.8 and tp.distance_to(p) < best_d and tp.distance_to(me) > 15.0:
-			best_d = tp.distance_to(p)
-			var spot: Vector2 = tp + (tp - me).normalized() * (float(t[1]) + 0.9)
-			best = Vector3(spot.x, 0.0, spot.y)
-	return best
+	var out: Vector3 = Vector3(w.position.x - me.x, 0.0, w.position.z - me.y).normalized()
+	for k in [0.0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45, 0.65, -0.65, 0.9, -0.9]:
+		var off: float = float(k) * w.circle_dir
+		var at: Vector3 = out.rotated(Vector3.UP, wish + off) * r
+		if _wood == null or _wood.open_line(me, me + Vector2(at.x, at.z)):
+			return wish + off
+	return wish
+
+
+## Look at a few more places the next one could set out from, and keep the best: far off, out of his sight, on standing ground, clear of the
+## trail and of its pack mates. One that comes from the front should have an open lane for the rest of its way: he is to see it come.
+func _look_for_place(ambush: bool, tries: int) -> void:
+	var out: Vector3 = _outward()
+	var me := Vector2(_player().x, _player().z)
+	var gaze := Vector2(sin(_woods._look_yaw), cos(_woods._look_yaw))
+	var ring: Vector2 = FLANK_FROM if ambush else COME_FROM
+	for i in tries:
+		var turn: float = _rng.randf_range(-1.15, 1.15)
+		if ambush:
+			turn = (1.0 if _rng.randf() < 0.5 else -1.0) * _rng.randf_range(1.2, 2.5)
+		var at: Vector3 = _player() + out.rotated(Vector3.UP, turn) * _rng.randf_range(ring.x, ring.y)
+		if absf(at.x) > Ep2WolfWood.FAR_X + 8.0 or at.z < Ep2WoodsRim.edge_z(at.x) + 4.0:
+			continue
+		at = _keep_out(at, at)
+		var bearing: Vector2 = (Vector2(at.x, at.z) - me).normalized()
+		var from_trail: float = _woods._dist_segs(Vector2(at.x, at.z), _woods._segs_near(at.z, at.z, 60.0))
+		var score: float = maxf(0.0, 26.0 - from_trail) * 2.0 + _rng.randf() * 3.0
+		for w: Ep2Wolf in living():
+			score += maxf(0.0, 7.0 - w.position.distance_to(at)) * 3.0
+		if not ambush and bearing.dot(gaze) < 0.8:
+			score += 12.0
+		if score >= _place_score:
+			continue
+		if not ambush and _wood != null:
+			for r in LANE:
+				if not _wood.open_line(me, me + bearing * float(r)):
+					score += 9.0
+		if score < _place_score and in_sight(at):
+			score += 200.0 - _far(at)                      # nowhere is hidden: then as far off as can be
+		if score < _place_score:
+			_place_score = score
+			_place = at
 
 
 func _spawn_one() -> void:
+	var at: Vector3 = _place
+	var found: bool = _place_score < 150.0 and not in_sight(at)      # he may have turned to it since
+	_place = Vector3.INF
+	_place_score = 1e9
+	if not at.is_finite() or (not found and stage_t < 6.0):
+		return                                              # no ground for one just now: it tries again
 	var job: Array = _to_spawn.pop_front()
 	var w: Ep2Wolf = null
 	for e: Ep2Wolf in wolves:
@@ -233,20 +333,22 @@ func _spawn_one() -> void:
 			break
 	if w == null and wolves.size() < POOL:
 		w = Ep2Wolf.new()
-		w.build(_scene, [1.0, 1.08, 0.95, 1.03, 0.98, 1.05, 0.93][wolves.size()])
+		var who: Array = POOL_COATS[wolves.size()]
+		var c: String = who[0] if _scenes.has(who[0]) else "timber"
+		w.build(_scenes[c], float(who[1]), c, who[2])
 		add_child(w)
 		wolves.append(w)
 	if w == null:
 		for e: Ep2Wolf in wolves:                          # every body is used: the oldest one lying far off, out of sight, is let go
-			if e.mode == Ep2Wolf.Mode.DEAD and e.position.distance_to(_player()) > 14.0 and (w == null or e.mode_t > w.mode_t):
+			if e.mode == Ep2Wolf.Mode.DEAD and _far(e.position) > 14.0 and not in_sight(e.position) and (w == null or e.mode_t > w.mode_t):
 				w = e
 	if w == null:
 		return
-	var to: Vector3 = _player() - (job[0] as Vector3)
-	w.alpha = int(job[1]) > 1
+	var to: Vector3 = _player() - at
+	w.alpha = int(job[0]) > 1
 	w.pace = _rng.randf_range(0.92, 1.0) + 0.03 * float(mini(wave, 4))
 	w.circle_dir = 1.0 if _rng.randf() < 0.5 else -1.0
-	w.appear(_keep_out(job[0], job[0]), atan2(to.x, to.z), int(job[1]))
+	w.appear(at, atan2(to.x, to.z), int(job[0]), 3.4)
 	if stage == Stage.ATTACK:
 		w.set_mode(Ep2Wolf.Mode.CIRCLE)
 
@@ -312,20 +414,32 @@ func _drive(w: Ep2Wolf, delta: float) -> void:
 	w.look_at_point = p + Vector3(0.0, 1.0, 0.0)
 	var top: float = Ep2Wolf.TOP_SPEED * w.pace
 	match w.mode:
+		Ep2Wolf.Mode.APPROACH:
+			# in from the distance: a lope between the trunks, a walk for the last stretch, a little to one side of him
+			if w.open_cd <= 0.0:
+				w.open_cd = 0.8
+				w.open_turn = _open_turn(w, minf(d, 32.0) if d > HOLD_R + 8.0 else HOLD_R, 0.0)
+			w.goal = p + (-to.normalized()).rotated(Vector3.UP, w.open_turn) * minf(d - 4.0, 26.0 if d > 32.0 else HOLD_R - 2.0)
+			w.goal_speed = LOPE * w.pace if d > HOLD_R + 14.0 else 3.0
+			if d < HOLD_R + 1.5:
+				w.goal_speed = 0.0
+				w.set_mode(Ep2Wolf.Mode.PACE)
 		Ep2Wolf.Mode.PACE:
 			# back and forth between the trunks across his front, a little closer each pass
 			if w.goal_speed <= 0.0:
 				if w.mode_t > 1.4 + 0.35 * float(w.get_index() % 3) and w.stance == "alert":
 					w.mode_t = 0.0
 					w.circle_dir = -w.circle_dir
-					var hold_r: float = lerpf(22.0, 14.0, clampf(stage_t / WARN_PATIENCE, 0.0, 1.0))
-					var arc: Vector3 = (-to.normalized()).rotated(Vector3.UP, w.circle_dir * _rng.randf_range(0.25, 0.5))
+					var hold_r: float = lerpf(HOLD_R, 14.0, clampf(stage_t / WARN_PATIENCE, 0.0, 1.0))
+					var arc: Vector3 = (-to.normalized()).rotated(Vector3.UP, _open_turn(w, hold_r, w.circle_dir * _rng.randf_range(0.25, 0.5)))
 					w.goal = p + arc * hold_r
 					w.goal_speed = _rng.randf_range(1.3, 3.6)
 			elif w.position.distance_to(Vector3(w.goal.x, w.position.y, w.goal.z)) < 1.0 or w.mode_t > 4.0:
 				w.goal_speed = 0.0
 				w.mode_t = 0.0
-			if d < 8.0:
+			if d > HOLD_R + 12.0:
+				w.set_mode(Ep2Wolf.Mode.APPROACH)
+			elif d < 8.0:
 				w.set_mode(Ep2Wolf.Mode.CHARGE)            # he walked right up to one
 		Ep2Wolf.Mode.CIRCLE:
 			var tangent: Vector3 = (-to.normalized()).rotated(Vector3.UP, w.circle_dir * (0.75 if d < CIRCLE_R * 1.6 else 0.2))
@@ -362,7 +476,7 @@ func _drive(w: Ep2Wolf, delta: float) -> void:
 			w.goal_speed = top * 0.9
 			if stage == Stage.ATTACK and w.mode_t > 2.2:
 				w.set_mode(Ep2Wolf.Mode.CIRCLE)
-			elif stage == Stage.BREAK_OFF and (d > 55.0 or w.mode_t > 9.0) and w.mode_t > 1.0:
+			elif stage == Stage.BREAK_OFF and w.mode_t > 1.0 and ((d > 34.0 and not in_sight(w.position)) or d > 90.0):
 				w.set_mode(Ep2Wolf.Mode.HIDDEN)
 				w.visible = false
 	if w.is_alive() and w.mode != Ep2Wolf.Mode.LUNGE and w.goal_speed > 0.0:
@@ -376,10 +490,17 @@ func _steer(w: Ep2Wolf, goal: Vector3) -> Vector3:
 	if dist < 0.6:
 		return goal
 	dir /= dist
+	if w.detour_t > 0.0:
+		return w.position + dir.rotated(Vector3.UP, w.detour_side * 1.75) * 6.0
 	var right := Vector3(dir.z, 0.0, -dir.x)
 	var bend: float = 0.0
 	var see: float = clampf(w.speed * 0.7, 2.0, 7.0)
-	for t in _woods._trees_near(Vector2(w.position.x, w.position.z), 1):
+	var here := Vector2(w.position.x, w.position.z)
+	var in_way: Array = _woods._trees_near(here, 1)
+	for r in _woods._obstacles._near(here + Vector2(dir.x, dir.z) * see * 0.5):                # a rock or a log: its nearest point to the line ahead
+		var on_line: Vector2 = Geometry2D.get_closest_point_to_segment(((r[0] as Vector2) + (r[1] as Vector2)) * 0.5, here, here + Vector2(dir.x, dir.z) * see)
+		in_way.append([Geometry2D.get_closest_point_to_segment(on_line, r[0], r[1]), float(r[2]) + 0.2])
+	for t in in_way:
 		var o := Vector3((t[0] as Vector2).x - w.position.x, 0.0, (t[0] as Vector2).y - w.position.z)
 		var ahead: float = o.dot(dir)
 		if ahead < -0.3 or ahead > minf(see, dist):

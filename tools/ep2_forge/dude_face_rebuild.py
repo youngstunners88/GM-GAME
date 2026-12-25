@@ -8,6 +8,7 @@ rigid to the Head bone. Everything else in the GLB (body, hair, rig, clips) is c
 
     git show 9e95b5ed:src/episode2/assets/town/dude_stable_owner.glb > /tmp/dude_source.glb
     python3 tools/ep2_forge/dude_face_rebuild.py /tmp/dude_source.glb src/episode2/assets/town/dude_stable_owner.glb
+    python3 tools/ep2_forge/dude_idle.py src/episode2/assets/town/dude_stable_owner.glb
     python3 tools/ep2_forge/dude_face_rebuild.py --check src/episode2/assets/town/dude_stable_owner.glb
 
 Needs numpy, scipy, pillow and opencv-python-headless.

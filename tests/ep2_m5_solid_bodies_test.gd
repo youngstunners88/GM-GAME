@@ -7,6 +7,7 @@ extends Node
 ## Mutation (2026-12-18): on the files before tools/ep2_forge/glb_double_sided.py, 16 of them imported single-sided -> 16 FAIL.
 ## Run: godot --headless --path . res://tests/ep2_m5_solid_bodies_test.tscn -> "EP2_M5_SOLID_BODIES: N checks, 0 FAIL"
 const TORN := [
+	"res://src/episode2/extras/people/hotel_receptionist.glb",
 	"res://src/episode2/extras/road_cart/donkey.glb", "res://src/episode2/extras/folk/utah_armory2.glb", "res://src/episode2/extras/road_cart/farmer.glb",
 	"res://src/episode2/assets/town/cowboy.glb", "res://src/episode2/assets/town/dude_stable_owner.glb", "res://src/episode2/assets/town/cowboy_duel.glb",
 	"res://src/episode2/extras/lake/logan.glb", "res://src/episode2/extras/people/previous_sheriff/sheriff_walk.glb",

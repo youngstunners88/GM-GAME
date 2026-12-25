@@ -250,20 +250,111 @@ func prebuild_step(budget_ms: float) -> bool:
 	if _pb_steps.size() > 0:
 		_pb_steps = []
 		_finish_build()
-	var views: Array = _warm_views()
-	if _pb_warm_i < views.size():
-		_apply_warm_view(views[_pb_warm_i] as Dictionary)
-		_pb_warm_i += 1
-		return false
+	if budget_ms < 1.0e8 and Ep2LookWarm.wanted():
+		if not _warm_looks(budget_ms):
+			return false
+	else:
+		_end_looks()
+		var views: Array = _warm_views()
+		if _pb_warm_i < views.size():
+			_apply_warm_view(views[_pb_warm_i] as Dictionary)
+			_pb_warm_i += 1
+			return false
 	_pb_active = false
 	_hide_unentered_body()
 	return true
+
+
+const LOOK_FULL_PACE_MS := 20.0          # a caller giving this much per frame has nothing else on screen
+const LOOK_REST_CALLS := 4               # otherwise a new look is shown on every n-th call, so play keeps most of its frames
+var _pb_looks: Ep2LookWarm = null
+var _pb_look_calls: int = 0
+var _pb_look_changed: bool = false
+var _pb_overhead: bool = false
+var _pb_whole: bool = false
+var _pb_camera_was: Array = []           # [transform, far] before the view from above
+
+## Draw the finished room look by look: from each warm-up view, then everything left from above, then the whole room once from the
+## first view, where he comes in. True when all of it was shown.
+func _warm_looks(budget_ms: float) -> bool:
+	if _pb_looks == null:
+		_pb_looks = Ep2LookWarm.new()
+		_pb_looks.begin(self)
+		return false
+	_pb_look_calls += 1
+	if budget_ms < LOOK_FULL_PACE_MS and _pb_look_calls % LOOK_REST_CALLS != 0:
+		return false
+	_pb_look_changed = true
+	var batch: int = _pb_looks.next_batch() if budget_ms >= LOOK_FULL_PACE_MS else 1
+	if _pb_looks.reveal():
+		for i in batch - 1:
+			_pb_looks.reveal()
+		return false
+	var views: Array = _warm_views()
+	if _pb_warm_i < views.size():
+		_apply_warm_view(views[_pb_warm_i] as Dictionary)
+		_pb_looks.aim(_camera)
+		_pb_warm_i += 1
+		return false
+	if not _pb_overhead and _camera != null:
+		_pb_overhead = true
+		var box: AABB = _pb_looks.hidden_bounds()
+		if box.size != Vector3.ZERO:
+			var up: float = maxf(box.size.x, box.size.z) + box.size.y
+			_pb_camera_was = [_camera.transform, _camera.far]
+			_camera.far = maxf(_camera.far, up * 2.0)
+			_camera.look_at_from_position(box.get_center() + Vector3.UP * up, box.get_center(), Vector3.FORWARD)
+		_pb_looks.aim(null)
+		return false
+	if not _pb_whole:
+		_pb_whole = true
+		_pb_looks.finish()
+		_restore_warm_camera()
+		if not views.is_empty():
+			_apply_warm_view(views[0] as Dictionary)
+			return false
+	_end_looks()
+	return true
+
+## Show whatever is still hidden and give the camera back its own place and reach.
+func _end_looks() -> void:
+	if _pb_looks == null:
+		return
+	_pb_looks.finish()
+	_pb_looks = null
+	_restore_warm_camera()
+
+func _restore_warm_camera() -> void:
+	if not _pb_camera_was.is_empty():
+		_camera.transform = _pb_camera_was[0]
+		_camera.far = _pb_camera_was[1]
+		_pb_camera_was = []
+
+## True once after each change to what the warm-up shows: the hidden view needs one draw.
+func take_look_change() -> bool:
+	var changed: bool = _pb_look_changed
+	_pb_look_changed = false
+	return changed
 
 
 ## Finish whatever is left right now (the player reached the hand-over before the background build did).
 func prebuild_finish() -> void:
 	while not prebuild_step(1.0e9):
 		pass
+
+
+## True while the background build still has pieces to make (false during the warm-up views and after).
+func has_build_steps() -> bool:
+	return _pb_active and not _pb_steps.is_empty()
+
+
+## 0..1 through the background build, 1 only when it is finished.
+func build_progress() -> float:
+	if is_prebuilt():
+		return 1.0
+	if not _pb_steps.is_empty():
+		return 0.5 * float(_pb_i) / float(_pb_steps.size())
+	return 0.5 + 0.49 * (_pb_looks.fraction() if _pb_looks != null else 0.0)
 
 
 func is_prebuilt() -> bool:
@@ -430,6 +521,46 @@ func _beat_label(b: int) -> String:
 ## A round left the Winchester (first person). A chamber decides what a shot means: noise in the woods, nothing in the shaft.
 func _on_player_shot() -> void:
 	pass
+
+
+## A round from the gun in his hands, tried against the GoldMine train wherever a room draws it.
+func _round_at_train() -> void:
+	if _camera == null or armory.equipped == Ep2ArmoryState.BOW:
+		return
+	shoot_train(_camera.global_position, -_camera.global_transform.basis.z)
+
+
+## One round along a line at any train this room draws. True when it hit; a new bill is announced by `_train_fined()`.
+func shoot_train(eye: Vector3, dir: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group(Ep2GoldTrain.GROUP):
+		var train: Ep2GoldTrain = node as Ep2GoldTrain
+		if not is_ancestor_of(train):
+			continue
+		var t: float = train.ray_distance(eye, dir)
+		if t == INF or _train_covered(eye, dir, t):
+			continue
+		if train.take_round(eye + dir * t, dir):
+			_train_fined()
+		if _hud != null:
+			_hud.hit_marker(false)
+		return true
+	return false
+
+
+## True when something in the room stops the round before `t` metres: the town's buildings here; a room with people on the line answers
+## from its own hit test.
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	for node in find_children("TownLife", "Node3D", true, false):
+		if node is Ep2TownLife and (node as Ep2TownLife).building_on_line(eye, dir, t):
+			return true
+	return false
+
+
+func _train_fined() -> void:
+	if _hud != null:
+		_hud.toast(Ep2GoldTrain.fine_text(), 4.5, 0, true)
 
 
 ## The pickaxe lands part-way through its swing (Ep2Viewmodel.pickaxe_landed). A room with something to hit answers `_on_pickaxe_hit()`;
@@ -1130,6 +1261,7 @@ func _build_fps_hud() -> void:
 		return
 	_vm.set_exposure(viewmodel_exposure)
 	_vm.fired.connect(_on_player_shot)
+	_vm.fired.connect(_round_at_train)
 	_vm.pickaxe_landed.connect(_pickaxe_landed)
 	_vm.dry_fired.connect(func() -> void:
 		if _hud != null:

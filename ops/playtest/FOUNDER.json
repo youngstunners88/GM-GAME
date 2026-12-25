@@ -1,0 +1,51 @@
+[
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "Olive gloves everywhere",
+  "ask": "Are both gloves the olive leather of the Borchardt picture on every weapon he can hold, with no grey-brown, dark brown or black glove on any of them?",
+  "date": "2026-12-24"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "the Sharps is still hugely problematic as the conventions that we have set in the aesthetic of lil Blunt's hands flew completely out the window",
+  "ask": "Do the Sharps' two hands, set beside the Borchardt picture, look like the same man's: same size, same bracer and medallion, same forearm, a real grip?",
+  "date": "2026-12-23"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "the problem is really the left forearm ... i dont like that you have made his arms poles. He is strong with slightly vascular forearms",
+  "ask": "On the Sharps, is each forearm a strong man's: narrow at the bracer, swelling into muscle, with a few thick raised veins, and no even tube or torn step at the bracer?",
+  "date": "2026-12-23"
+ },
+ {
+  "plan": "held_bow",
+  "look": "lil-blunt-bow",
+  "said": "Muscled forearm on both",
+  "ask": "Is every forearm in the bow pictures a strong man's: narrow at the bracer, swelling into muscle, with a few thick raised veins, and no even tube or torn step at the bracer?",
+  "date": "2026-12-24"
+ },
+ {
+  "plan": "lake_shipment_push",
+  "look": null,
+  "said": "Muscled forearm on both",
+  "ask": "Is each pushing forearm (looking_down, push_0) a strong man's: narrow at the bracer, swelling into muscle, thick raised veins, bent at the elbow, and no even tube or torn step?",
+  "date": "2026-12-24"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "Fix",
+  "ask": "Aimed, does the Winchester 1887's barrel point at the crosshair, with its front sight on it, not left of it or below it?",
+  "date": "2026-12-24"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "Fix weapon faults",
+  "ask": "Aimed, do the MP18's and the Thompson's barrels point at the crosshair, with nothing of the gun covering it?",
+  "date": "2026-12-24"
+ }
+]

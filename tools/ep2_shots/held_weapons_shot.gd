@@ -59,6 +59,8 @@ func _ready() -> void:
 		if id == Ep2ArmoryState.BOW:
 			st.arrows = 9
 			(st.firearm(id) as Ep2Bow).rounds = 9
+		if st.firearm(id) != null:
+			st.firearm(id).reserve = maxi(st.firearm(id).reserve, 20)       # the reload frame needs rounds to load
 		st.select(id)
 		_step(0.8)
 		await _grab(id + "_1hip")
@@ -74,6 +76,7 @@ func _ready() -> void:
 			await _grab(id + "_2kick")
 			_step(0.28)
 			await _grab(id + "_3cycle")
+			_step(2.0)
 			_vm.reload()
 			_step(0.45)
 			await _grab(id + "_4reload")

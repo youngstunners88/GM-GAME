@@ -34,7 +34,6 @@ const JAIL_SIGN := "res://src/episode2/extras/jail/sign_JAIL.png"
 const PRISONER := "res://src/episode2/extras/people/prisoner_accomplice.glb"
 const MINISTER := "res://src/episode2/extras/people/minister_mike_dean.glb"
 const JACK_HAMMER := "res://src/episode2/extras/people/jack_hammer.glb"
-const SHERIFF_JAMES := "res://src/episode2/extras/folk/sheriff_james.glb"
 const RENEGADE := "res://src/episode2/extras/folk/renegade.glb"
 const CHECKER_A := PEOPLE_DIR + "auction_checker_a.glb"      # the claim wagon's clerk ("Certificate man.jpg")
 const CHECKER_B := PEOPLE_DIR + "auction_checker_b.glb"      # the hall's doorman ("Certificate man2.jpg")
@@ -80,6 +79,11 @@ static var _state: String = ""            # "" never started, "loading", "ready"
 
 
 ## True when `path` can be loaded now (on disk in the editor/desktop, or after the web pack mounted).
+## The auction doorman: the streamed checker, or a townsman (a file name in the town's people folder) without the pack.
+static func doorman_model() -> String:
+	return CHECKER_B if ResourceLoader.exists(CHECKER_B) else "townsman_rancher"
+
+
 static func has(path: String) -> bool:
 	return ResourceLoader.exists(path)
 

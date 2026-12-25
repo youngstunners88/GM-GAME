@@ -46,9 +46,20 @@ const YAW: Array = [[1.1, 0.585], [2.0, 0.85], [2.65, 1.42], [3.1, PI * 0.5]]
 const EYES: Array = [[-2.8, Vector3(-0.05, 1.05, -0.2)], [-0.7, Vector3(-0.05, 1.05, -0.2)], [0.1, Vector3(-0.1, 1.65, 0.0)],
 	[1.8, Vector3(0.4, 1.6, 0.1)], [2.7, Vector3(3.0, 1.7, 0.1)]]
 
+## How he carries his upper back, shoulders and neck around the horse (bone rotations). The seat and the hands are laid over it, so it
+## is the same whatever clip he came from.
+const CARRIAGE: Dictionary = {
+	"Spine1": Quaternion(0.0036, 0.07256, -0.13032, 0.98881), "Spine2": Quaternion(-0.01086, 0.00211, -0.20005, 0.97972),
+	"LeftShoulder": Quaternion(-0.83495, 0.11106, 0.04849, 0.53682), "RightShoulder": Quaternion(0.15473, -0.62542, -0.7481, 0.15894),
+	"Neck": Quaternion(-0.03372, -0.07491, -0.17535, 0.98107), "Head": Quaternion(-0.03009, 0.10724, 0.21143, 0.97103)}
+
 var folk: Ep2TownFolk
 var rig: Ep2ContactRig
 var frame: Ep2HorseFrame
+## Who he is talking to from the saddle (yard space), and how far he has turned to them (0..1).
+var attend_at := Vector3.ZERO
+var attend: float = 0.0
+const TWIST := 0.55                          # radians his chest turns to them; his neck does the rest
 var _reins: ImmediateMesh
 var _rein_mat: StandardMaterial3D
 
@@ -90,6 +101,7 @@ func yaw_at(clock: float) -> float:
 	return frame.horse.rotation.y + float(TRACK.at(YAW, clock))
 
 
+const FACE_UP := 1.0                         # Lil Blunt's face over his boots
 ## Lay the pose for `clock` over the clip. `w` blends it in from his standing pose. `gait` (radians through the horse's stride) and
 ## `sway` (0..1) move him with a walking horse; `turning` (rad/s, + to its left) leans him and turns his head into the bend.
 func pose(clock: float, w: float, gait: float = 0.0, sway: float = 0.0, turning: float = 0.0) -> void:
@@ -103,11 +115,17 @@ func pose(clock: float, w: float, gait: float = 0.0, sway: float = 0.0, turning:
 	var give: float = sin(gait * 2.0) * sway
 	var roll: float = sin(gait) * sway
 	rig.begin()
+	rig.carry(CARRIAGE, w)
 	rig.seat((on if clock > 1.3 else ground) * (TRACK.at(HIPS, clock) as Vector3) + fwd * 0.012 * give, w)
 	rig.square(left, w)
 	var lean: Vector3 = TRACK.at(LEAN, clock)
 	lean += Vector3(0.035 * give, 0.0, 0.030 * roll - 0.10 * turning * sway)
 	rig.upright(dir * (Vector3.UP + lean), w)
+	var heed: float = smoothstep(0.0, 1.0, attend) * smoothstep(2.9, 3.3, clock) * w
+	if heed > 0.0:
+		var to: Vector3 = attend_at - frame.horse.transform * SEAT
+		var off: float = wrapf(atan2(to.x, to.z) - atan2(fwd.x, fwd.z), -PI, PI)
+		rig.turn("Spine", Vector3.UP, clampf(off * 0.5, -TWIST, TWIST) * heed)
 	var planted_l: bool = clock <= 0.42
 	var planted_r: bool = clock <= 1.36
 	var knee_l: Vector3 = (fwd + left * 0.45 + Vector3.UP * 0.35)
@@ -127,7 +145,7 @@ func pose(clock: float, w: float, gait: float = 0.0, sway: float = 0.0, turning:
 		lerpf(lerpf(1.1, 1.0, saddle), 0.25, thigh))
 	var eyes: Vector3 = TRACK.at(EYES, clock)
 	eyes.z -= turning * sway * 2.2
-	rig.look(ground * eyes, w, 0.75)
+	rig.look((ground * eyes).lerp(attend_at + Vector3.UP * FACE_UP, heed), w, 0.95)
 
 
 ## Reins from both bit rings to his rein hand, or lying over the horn when nobody holds them. `held` blends between the two.

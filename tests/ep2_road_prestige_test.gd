@@ -157,6 +157,7 @@ func _claim(road: AuctionRoadChamber) -> void:
 	check("his certificate rides on the first-person camera", cert != null and cert.get_parent() == road.get("_camera"))
 	check("the certificate is the drawn licence to bid, in the streamed pack", Ep2Extras.has(Ep2CertificateShow.TEXTURE)
 		and Ep2CertificateShow.TEXTURE.begins_with("res://src/episode2/extras/"))
+	_weapon_hand(cert)
 	road.set("_player_pos", road.at(AuctionRoadChamber.CLAIM_S - 5.0))
 	road.call("_advance_to", AuctionRoadChamber.Beat.CLAIM)
 	check("the rifle is up before anyone asks", not road._viewmodel_lowered())
@@ -175,6 +176,38 @@ func _claim(road: AuctionRoadChamber) -> void:
 	for i in 200:
 		cert.step(0.05)
 	check("once they wave him on the certificate is put away and the rifle comes back", not cert.is_out() and not road._viewmodel_lowered())
+
+
+## The hand on the paper is the hand on his guns: same mesh source, same material resource, same size, same light layer, no stand-in parts.
+func _weapon_hand(cert: Ep2CertificateShow) -> void:
+	var rifle: Node3D = Ep2ArmoryGunView.make(Ep2ArmoryState.BUFF)
+	var on_gun: Node3D = rifle.find_child("GunHandLeft", true, false) as Node3D
+	var on_paper: Node3D = cert.find_child("GunHandLeft", true, false) as Node3D
+	check("the certificate is held by his weapon hand", on_paper != null and on_gun != null)
+	if on_paper == null or on_gun == null:
+		rifle.free()
+		return
+	var same: bool = true
+	var parts: Array = []
+	for root in [on_gun, on_paper]:
+		var row: Dictionary = {}
+		for n in (root as Node).find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			row[str(mi.name)] = [mi.mesh.surface_get_material(0), mi.material_override, mi.get_surface_override_material(0)]
+			if mi.name != &"ForearmSkin":
+				row[str(mi.name)].append(mi.mesh)
+		parts.append(row)
+	same = parts[0] == parts[1]
+	check("...the same glove mesh, bracer and forearm skin, nothing re-tinted", same, str(parts[1].keys()))
+	check("...at the size it is on the long guns", is_equal_approx(on_paper.scale.x, on_gun.scale.x * Ep2Viewmodel.VM_SCALE * float(rifle.get_meta("vm_scale", 1.0))), "%.3f" % on_paper.scale.x)
+	var lit: bool = true
+	var meshes: Array = cert.find_children("*", "MeshInstance3D", true, false)
+	for n in meshes:
+		if n.name != &"Certificate":
+			lit = lit and (n as MeshInstance3D).layers & Ep2Viewmodel.VM_LIGHT_LAYER != 0
+	check("...in the same key light", lit)
+	check("...and no other hand parts on the paper", meshes.size() == parts[1].size() + 1, "%d meshes" % meshes.size())
+	rifle.free()
 
 
 func _door(road: AuctionRoadChamber) -> void:

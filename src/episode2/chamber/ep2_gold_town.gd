@@ -6,8 +6,8 @@ const TEX_DIR := "res://src/episode2/assets/town/"
 const BARREL := "res://src/episode2/assets/mine_lift/mine_barrel.glb"
 const CRATE := "res://src/episode2/assets/mine_lift/mine_crate.glb"
 const ROCK := "res://src/episode2/assets/woods/woods_rock.glb"
-const PLANK_TEX := "res://src/episode2/assets/mine_lift/tex_lift_planks.jpg"
-const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
+const PLANK_TEX := Ep2Pbr.PLANK_TEX
+const TIMBER_TEX := Ep2Pbr.TIMBER_TEX
 const SALOON_LADDER := preload("res://src/episode2/chamber/ep2_saloon_ladder.gd")
 const TOWN_Z := 1400.0
 const STREET_HALF := 9.0
@@ -815,18 +815,7 @@ static func _build_trim(root: Node3D, trims: Dictionary) -> void:
 
 ## A world-triplanar material from a town texture (falls back to `fallback`, then to a flat colour) - tinted.
 static func _tex_mat(file: String, tint: Color, uv_scale: float, fallback: String = "") -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = tint
-	m.roughness = 0.88
-	var path: String = TEX_DIR + file if file != "" else ""
-	if path == "" or not ResourceLoader.exists(path):
-		path = fallback
-	if path != "" and ResourceLoader.exists(path):
-		m.albedo_texture = load(path)
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * uv_scale
-	return m
+	return Ep2Pbr.tinted(TEX_DIR + file if file != "" else "", tint, uv_scale, fallback)
 
 
 ## Hang the painted board on every SignAnchor_<WORD> of a building.
@@ -1253,7 +1242,7 @@ static func mesa_transforms(rock_box: AABB) -> Array:
 ## Every road in the town's frame, as lines of Vector2 (x, z) sampled every 2 m: the woods ride into town (WoodsQuadChamber.RIDE_TRAIL),
 ## the lake trail from Dude's (Ep2LakeRoad.POINTS + ORIGIN) and the auction road from the fork to past the porch (the road room's line).
 static func town_frame_roads() -> Array:
-	var ride: Array = WoodsQuadChamber.RIDE_TRAIL.duplicate()
+	var ride: Array = Ep2SharedFacts.RIDE_TRAIL.duplicate()
 	var trail: Array = []
 	for p in Ep2LakeRoad.POINTS:
 		trail.append(Vector2((p as Vector2).x + Ep2LakeRoad.ORIGIN.x, (p as Vector2).y + Ep2LakeRoad.ORIGIN.z))

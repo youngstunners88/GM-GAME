@@ -48,6 +48,8 @@ const WOMEN: Array = [
 const WINDOW_CAST: Array[String] = ["hotel_window_garnet", "hotel_window_peacock", "hotel_window_violet"]
 const CAST_Z := -0.42
 const DOORMAN_AT := Vector3(1.3, 0.44, 0.75)
+const CLERK_MODEL := "hotel_receptionist"
+const CLERK_HEIGHT := 1.68
 const CLERK_AT := Vector3(-1.0, 0.0, -7.3)
 ## Room 2's furniture (GLB groups in PROPS_GLB), local positions and yaw. The room is x 0.06..3.86, z -6.06..-8.86, its door at x 2.95:
 ## the bed's head against the back wall, the washstand, the lamp on it, the trunk and a chair along the wall between the rooms, and a
@@ -82,6 +84,17 @@ const CLERK_GREET := "hotel_clerk_greet"
 const CLERK_PAID := "hotel_clerk_paid"
 const CLERK_SHORT := "hotel_clerk_short"
 const DOORMAN_LINE := "hotel_doorman"
+## What the doorman says as a guest comes up to the door, and as he walks out (each list turns over, visit by visit).
+const DOOR_WELCOMES: Array = [DOORMAN_LINE, "hotel_doorman_again"]
+const DOOR_FAREWELLS: Array = ["hotel_doorman_bye", "hotel_doorman_bye_again"]
+## He welcomes a guest who has stepped onto the porch this close to the doorway's middle, and may do so again once the guest has gone off.
+const DOOR_GREET_R := 2.3
+const DOOR_FORGET_R := 6.0
+const DOOR_LINE_WAIT := 5.0                       # a door line held back by another speaker is dropped after this
+## The receptionist and the doorman carry over the room: a wide unit size, and a cap that keeps their loud masters under 0 dBFS.
+const HOUSE_VOICE_UNIT := 10.0
+const HOUSE_VOICE_MAX_DB := 2.0
+const HOUSE_HEARD_M := 14.0
 
 const PARLOUR_GIRLS: Array = [
 	# [model, name, height, local position, yaw]
@@ -141,6 +154,11 @@ var _old_stairs: bool = false
 var door_arrivals: int = 0
 var door_departures: int = 0
 var _clerk_greeted: bool = false
+var _clerk_look: Ep2HeadTrack = null
+var _clerk_talk: float = 0.0                       # seconds of the receptionist's current line left
+var _door_welcomed: bool = false
+var _door_due: Array = []                          # [line id, seconds it may still wait]
+var _listener: Vector3 = Vector3.INF               # where Lil Blunt was at the last tick
 var _rng := RandomNumberGenerator.new()
 var _audio: AudioStreamPlayer3D = null
 var _bell: AudioStreamPlayer3D = null
@@ -498,8 +516,10 @@ func start_people() -> void:
 	_bell.position = DESK_AT + Vector3(0.55, 1.15, 0.12)
 	_bell.bus = _audio.bus
 	add_child(_bell)
-	_desk_voice = _voice_player(CLERK_AT + Vector3(0, 1.5, 0), 5.0)
-	_door_voice = _voice_player(DOORMAN_AT + Vector3(0, 1.6, 0), 6.0)
+	_desk_voice = _voice_player(CLERK_AT + Vector3(0, 1.5, 0), HOUSE_VOICE_UNIT)
+	_door_voice = _voice_player(DOORMAN_AT + Vector3(0, 1.6, 0), HOUSE_VOICE_UNIT)
+	for p in [_desk_voice, _door_voice]:
+		(p as AudioStreamPlayer3D).max_db = HOUSE_VOICE_MAX_DB
 
 
 func _voice_player(at: Vector3, unit: float) -> AudioStreamPlayer3D:
@@ -512,15 +532,19 @@ func _voice_player(at: Vector3, unit: float) -> AudioStreamPlayer3D:
 	return p
 
 
-## Play a recorded line from `player`. False (and nothing played) when the take is not in the bank yet.
+## Play a recorded line from `player` with the music down under it. False (and nothing played) when the take is not in the bank yet.
 func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
 	var take: AudioStream = Ep2TownVoiceBank.stream(id)
 	if take == null or player == null:
 		return false
-	if player == _audio or player == _door_voice:
+	var house: bool = player == _desk_voice or player == _door_voice
+	if player == _audio or house:
 		_hold_street_dialogue(take.get_length())
-	player.stream = take
-	player.play()
+	var away: float = _listener.distance_to(player.global_position) if player.is_inside_tree() and _listener.is_finite() else 0.0
+	Ep2Speech.play_3d(player, take, away, HOUSE_HEARD_M if house else Ep2Speech.HEARD_M,
+		AudioManager.VOICE_DUCK_DB if house else Ep2Speech.TOWN_TALK_DUCK_DB)
+	if player == _desk_voice:
+		_clerk_talk = take.get_length()
 	lines_said.append(id)
 	return true
 
@@ -540,13 +564,21 @@ func spawn_all() -> void:
 		_spawn_next()
 
 
+## Makes one waiting person; false when everyone stands.
+func spawn_pending() -> bool:
+	if _pending.is_empty():
+		return false
+	_spawn_next()
+	return true
+
+
 func _spawn_next() -> void:
 	var job: Array = _pending.pop_front()
 	match str(job[0]):
 		"woman":
 			_spawn_woman(int(job[1]))
 		"doorman":
-			var source: String = Ep2AuctionHouse.doorman_model()
+			var source: String = Ep2Extras.doorman_model()
 			var fallback: bool = not source.begins_with("res://")
 			doorman = _person(PEOPLE + source + ".glb" if fallback else source, DOORMAN_AT, 1.82)
 			doorman.name = "Doorman"
@@ -562,9 +594,17 @@ func _spawn_next() -> void:
 				sk.add_child(_door_look)
 				break
 		"clerk":
-			clerk = _person(PEOPLE + "townswoman_grandmother.glb", CLERK_AT, 1.6)
+			var own: bool = ResourceLoader.exists(PEOPLE + CLERK_MODEL + ".glb")
+			clerk = _person(PEOPLE + (CLERK_MODEL if own else "townswoman_grandmother") + ".glb", CLERK_AT, CLERK_HEIGHT)
 			clerk.name = "Receptionist"
 			clerk.face_yaw(0.0)
+			if own:
+				clerk.procedural_bob = false
+				_keep_gestures_in_window(clerk)            # small, planted gestures: she stands between the desk and the key board
+			_clerk_look = Ep2HeadTrack.new()
+			for sk in clerk.find_children("*", "Skeleton3D", true, false):
+				(sk as Skeleton3D).add_child(_clerk_look)
+				break
 		"girl":
 			_spawn_girl(int(job[1]))
 
@@ -744,10 +784,10 @@ static func _tint(n: Node3D, c: Color) -> void:
 
 ## Every frame (the town chamber): one queued person made, the women watch and call, the doorman and the clerk greet, the door swings.
 func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = false) -> void:
-	if not _pending.is_empty():
-		_spawn_next()
+	spawn_pending()
 	_any_call = maxf(0.0, _any_call - delta)
 	_call_voice_left = maxf(0.0, _call_voice_left - delta)
+	_listener = player + Vector3(0, 1.6, 0)
 	var l: Vector3 = _inv * player
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
@@ -770,7 +810,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 		var to_win: Vector3 = (win - eye)
 		var flat := Vector3(to_win.x, 0.0, to_win.z)
 		var seen: bool = flat.length() > 0.1 and view.angle_to(flat.normalized()) < NOTICE_CONE
-		var notices: bool = d < NOTICE_R and ((l.z > 0.3 and seen) or up_here)
+		var notices: bool = d < NOTICE_R and ((l.z > Ep2GoldTown.PORCH_DEPTH and seen) or up_here)
 		var may_call: bool = not story_busy and _any_call <= 0.0 and _call_voice_left <= 0.0
 		var parlour_near: bool = up_here and Vector2(l.x - DOOR_A_X, l.z - PARTITION_Z).length() < PARLOUR_HELLO_R
 		if (up_here and not parlour_near and l.z > PARTITION_Z and may_call
@@ -787,18 +827,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	if doorman != null:
 		_tick_doorman(delta, l, eye)
 	if clerk != null:
-		var in_lobby: bool = level == 0 and inside(player)
-		if in_lobby:
-			clerk.face_point(l)
-		else:
-			clerk.face_yaw(0.0)
-		if in_lobby and not _clerk_greeted:
-			_clerk_greeted = clerk.gesture("Greet")
-			if _clerk_greeted:
-				_speak(_desk_voice, CLERK_GREET)
-		elif not inside(player):
-			_clerk_greeted = false
-		clerk.step(delta)
+		_tick_clerk(delta, player, l, eye)
 	_tick_parlour(delta, player, l)
 	# Room 2's door: open while a night is paid or he is in the room (never shuts him in)
 	var in_room: bool = level == 1 and l.z < PARTITION_Z and l.x > 0.0 and inside(player)
@@ -808,28 +837,83 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 		door_b.rotation.y = -deg_to_rad(100.0) * (_door_open * _door_open * (3.0 - 2.0 * _door_open))   # into the room, against the wall
 
 
-## Latch opposite sides of the actual front doorway. Lingering or walking past on the street
-## never greets twice. Returning across the threshold triggers a new, distinct send-off.
+## The receptionist turns to whoever is in the lobby and welcomes him once a visit, after the doorman has finished. Her hands keep
+## talking until her line is over.
+func _tick_clerk(delta: float, player: Vector3, l: Vector3, eye: Vector3) -> void:
+	var in_lobby: bool = level == 0 and inside(player)
+	if in_lobby:
+		clerk.face_point(l)
+	else:
+		clerk.face_yaw(0.0)
+	_clerk_look.tracking = in_lobby
+	_clerk_look.target_world = eye
+	_clerk_look.body_forward = clerk.global_transform.basis.z
+	_clerk_talk = maxf(0.0, _clerk_talk - delta)
+	if in_lobby and not _clerk_greeted:
+		if _call_voice_left <= 0.0 and _door_due.is_empty():
+			_clerk_greeted = clerk.gesture("Greet")
+			if _clerk_greeted:
+				_speak(_desk_voice, CLERK_GREET)
+	elif not inside(player):
+		_clerk_greeted = false
+	if _clerk_talk > 0.6 and clerk._gesture_left <= 0.0:
+		clerk.gesture("Talk")
+	clerk.step(delta)
+
+
+## A guest is welcomed as he steps onto the porch by the door (or as he crosses the sill, from any angle) and sent off as he walks out:
+## once each per visit, however long he lingers. Passing by in the street is no visit.
 func _tick_doorman(delta: float, l: Vector3, eye: Vector3) -> void:
-	var in_door_lane: bool = level == 0 and absf(l.x) < 0.79 and l.z > -3.3 and l.z < 3.2
+	var from_door: float = Vector2(l.x, l.z).length()
+	var near: bool = level == 0 and from_door < DOOR_GREET_R * 1.8
 	if _door_look != null:
-		_door_look.tracking = in_door_lane
+		_door_look.tracking = near
 		_door_look.target_world = eye
 		_door_look.body_forward = doorman.global_transform.basis.z
-	if in_door_lane:
-		var side: int = 1 if l.z > 0.51 else (-1 if l.z < -0.23 else 0)
+	if level == 0:
+		var side: int = 0
+		if l.z > 0.51:
+			side = 1
+		elif l.z < -0.23 and l.z > -8.9 and absf(l.x) < IW:
+			side = -1
+		if side == -1 and _door_side == 1:
+			_welcome()
+		elif side == 1 and _door_side == -1 and from_door < DOOR_FORGET_R:
+			door_departures += 1
+			_door_welcomed = true                      # leaving is not a new visit: he has to go off first
+			doorman.gesture("Greet", 1.18)
+			_door_says(str(DOOR_FAREWELLS[(door_departures - 1) % DOOR_FAREWELLS.size()]))
+		elif side == 1 and from_door < DOOR_GREET_R and l.z < Ep2GoldTown.PORCH_DEPTH:
+			_welcome()
+		if side == 1 and from_door > DOOR_FORGET_R:
+			_door_welcomed = false
 		if side != 0:
-			if side == -1 and _door_side == 1:
-				door_arrivals += 1
-				doorman.gesture("Greet", 0.94)
-				_speak(_door_voice, DOORMAN_LINE)
-			elif side == 1 and _door_side == -1:
-				door_departures += 1
-				doorman.gesture("Greet", 1.18)
 			_door_side = side
-	elif level == 0 and l.z > 1.0 and absf(l.x) > 0.9:
-		_door_side = 0
+	if not _door_due.is_empty():
+		_door_due[1] = float(_door_due[1]) - delta
+		if _call_voice_left <= 0.0 and _clerk_talk <= 0.0:
+			_speak(_door_voice, str(_door_due[0]))
+			_door_due.clear()
+		elif float(_door_due[1]) <= 0.0:
+			_door_due.clear()
 	doorman.step(delta)
+
+
+func _welcome() -> void:
+	if _door_welcomed:
+		return
+	_door_welcomed = true
+	door_arrivals += 1
+	doorman.gesture("Greet", 0.94)
+	_door_says(str(DOOR_WELCOMES[(door_arrivals - 1) % DOOR_WELCOMES.size()]))
+
+
+## His line, as soon as nobody else in the house is speaking. A woman's call from the window gives way to him at once.
+func _door_says(id: String) -> void:
+	if _audio != null and _audio.playing:
+		_audio.stop()
+		_call_voice_left = 0.0
+	_door_due = [id, DOOR_LINE_WAIT]
 
 
 ## One woman calls to him: a wave, a cheer or a clap, with a spoken line (her first call always, then about two calls in three) or a
@@ -939,6 +1023,7 @@ func try_rent(player: Vector3) -> String:
 		return ""
 	if nights_paid > 0:
 		return "already"
+	_clerk_greeted = true                              # straight to business: her price speech would come after the deal
 	if not GameManager.purse_spend("btc", ROOM_BTC):
 		if clerk != null:
 			clerk.gesture("Talk")

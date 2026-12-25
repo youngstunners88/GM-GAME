@@ -94,7 +94,7 @@ func _test_riding() -> void:
 	c.look(Vector2(0.01, 0.0))
 	_check("mouse can aim directly behind through 360 degrees", absf(angle_difference(c._travel_yaw, c.get_look_yaw())) > 3.1)
 	_check("the armory remains usable from the saddle", c.get_viewmodel() != null and c.shoot())
-	_check("the walk clip is speed-matched rather than an invented gallop", c.get_horse_clip() in ["horse_walk","horse_stand"])
+	_check("the horse moves in the gait of its real speed", c.get_horse_clip() == preload("res://src/episode2/actors/ep2_horse_gait.gd").clip_for(absf(c._speed), "gait/" + c.get_horse_clip()).trim_prefix("gait/"), "%s at %.1f m/s" % [c.get_horse_clip(), c._speed])
 	c.free()
 
 
@@ -306,7 +306,7 @@ func _test_mounted_arrival_and_prebuild() -> void:
 	_step(c, c._shore_time + 0.2)
 	_check("the shore waits for the already-requested lake instead of building at the cut", c._ending and results.is_empty()
 		and c.is_waiting_for_handoff() and _prebuild.size() == 1)
-	_check("a living horse walks on to the water as he slides off on the move (horse_walk, on foot)", c.get_horse_clip() == "horse_walk"
+	_check("a living horse walks on to the water as he slides off on the move (on foot)", preload("res://src/episode2/actors/ep2_horse_gait.gd").is_travelling(c.get_horse_clip())
 		and c.get_horse_hp() == 3 and absf(c.eye_height - Ep2Interlude.FPS_EYE_HEIGHT) < 0.001)
 	_lake_ready = true
 	_step(c, 0.2)

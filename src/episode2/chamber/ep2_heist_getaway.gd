@@ -16,7 +16,7 @@ const ROUTES := {
 const RAIL_Z := 205.0
 const RAIL_X := Vector2(20.0, 320.0)
 const STATION := Vector3(150.0, 0.0, 201.0)
-const LOCO := "res://src/assets/models/goldmine_train/goldmine_train.glb"
+const IDLE_SFX := "res://src/episode2/extras/audio/town/train_steam_idle.ogg"
 const TRAIN_AT := Vector3(140.0, 0.6, RAIL_Z)
 ## The chase: open ground this far either side of the gang's track, and the train's yard round the station.
 const CHASE_HALF := 30.0
@@ -51,7 +51,7 @@ const LEAD_DELAY := 2.6                             # seconds from the hand-over
 const CLIMB_SECONDS := 0.8
 const RUN_SPEED := 3.4
 const FALL_SECONDS := 0.55
-const HORSE_CLIP_SPEED := 1.9
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 
 class Carriage:
 	var rig: Node3D
@@ -80,6 +80,7 @@ var released: bool = false
 var gone: bool = false                              # both carriages have reached the train
 var left_yard: bool = false                         # both carriages are out past the grounds
 var train: Node3D
+var _idle: AudioStreamPlayer3D
 var events: Array = []                                 # gate-readable: [seconds, event]
 var min_clearance: float = INF                      # gate-readable: closest any standing person came to a moving carriage's side
 var max_slip_deg: float = 0.0                       # gate-readable: worst angle between a carriage's heading and its motion
@@ -134,50 +135,24 @@ func _build_station() -> void:
 	_box(train, Vector3(26.0, 0.55, 4.2), STATION + Vector3(0, 0.275, 0), wood)
 	_box(train, Vector3(6.0, 3.0, 3.0), STATION + Vector3(-8.0, 1.5, -3.6), wood)
 	_box(train, Vector3(6.6, 0.25, 3.6), STATION + Vector3(-8.0, 3.1, -3.6), dark)
-	var engine := Node3D.new()
+	var engine := Ep2GoldTrain.make()
 	engine.name = "Train"
 	engine.position = TRAIN_AT
 	train.add_child(engine)
-	if ResourceLoader.exists(LOCO):
-		engine.add_child((load(LOCO) as PackedScene).instantiate() as Node3D)
-	var cars := [Color(0.42, 0.17, 0.12), Color(0.30, 0.22, 0.14), Color(0.36, 0.14, 0.10)]
-	for i in cars.size():
-		var m := StandardMaterial3D.new()
-		m.albedo_color = cars[i]
-		m.roughness = 0.95
-		_box(engine, Vector3(8.8, 2.6, 2.4), Vector3(12.4 + float(i) * 9.6, 1.95, 0.0), m)
-		_box(engine, Vector3(9.1, 0.2, 2.7), Vector3(12.4 + float(i) * 9.6, 3.35, 0.0), dark)
-		_box(engine, Vector3(9.0, 0.3, 2.2), Vector3(12.4 + float(i) * 9.6, 0.62, 0.0), dark)
-	var steam := CPUParticles3D.new()
+	var steam: CPUParticles3D = Ep2GoldTrain.plume(Color(0.62, 0.60, 0.58), 60, 6.0, 1.1)
 	steam.name = "Steam"
-	var puff := SphereMesh.new()
-	puff.radius = 0.6
-	puff.height = 1.2
-	puff.radial_segments = 8
-	puff.rings = 4
-	var pm := StandardMaterial3D.new()
-	pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	pm.vertex_color_use_as_albedo = true
-	puff.material = pm
-	steam.mesh = puff
-	steam.amount = 40
-	steam.lifetime = 7.0
-	steam.direction = Vector3.UP
-	steam.spread = 10.0
-	steam.initial_velocity_min = 2.0
-	steam.initial_velocity_max = 3.2
-	steam.gravity = Vector3(0.8, 0.6, 0.0)
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.6))
-	grow.add_point(Vector2(1.0, 3.4))
-	steam.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(0.85, 0.84, 0.82, 0.8))
-	fade.set_color(1, Color(0.95, 0.94, 0.92, 0.0))
-	steam.color_ramp = fade
-	steam.position = Vector3(-4.85, 3.95, 0.0)
+	steam.position = Ep2GoldTrain.FUNNEL
 	engine.add_child(steam)
+	_idle = AudioStreamPlayer3D.new()
+	_idle.name = "StandingSteam"
+	_idle.bus = "SFX"
+	_idle.unit_size = 14.0
+	_idle.max_distance = 160.0
+	_idle.position = Ep2GoldTrain.CYLINDER
+	if ResourceLoader.exists(IDLE_SFX):
+		_idle.stream = load(IDLE_SFX)
+		(_idle.stream as AudioStreamOggVorbis).loop = true
+	engine.add_child(_idle)
 
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, mat: Material) -> void:
@@ -385,6 +360,8 @@ func split_wheels() -> void:
 
 
 func tick(delta: float, p: Vector3) -> void:
+	if _idle != null and _idle.stream != null and not _idle.playing and _idle.is_inside_tree() and get_viewport() == get_tree().root:
+		_idle.play()
 	if not released or gone:
 		return
 	_t += delta
@@ -563,14 +540,7 @@ func _track_clearance(c: Carriage, p: Vector3) -> void:
 
 func _set_team(c: Carriage) -> void:
 	for ap in c.players:
-		var player: AnimationPlayer = ap
-		var clip: String = "horse_walk" if c.speed > 0.05 else "horse_stand"
-		if c.speed > 4.2 and player.has_animation("horse_gallop"):
-			clip = "horse_gallop"
-		if player.has_animation(clip) and player.current_animation != clip:
-			player.play(clip, 0.3)
-		player.speed_scale = (clampf(c.speed / HORSE_CLIP_SPEED, 0.4, 3.4) if clip == "horse_walk" else clampf(c.speed / 6.6, 0.6, 1.5)) \
-			if c.speed > 0.05 else 0.85
+		HORSE_GAIT.drive(ap as AnimationPlayer, c.speed)
 
 
 func _tick_rider(r: Dictionary, delta: float) -> void:

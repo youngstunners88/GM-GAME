@@ -381,7 +381,7 @@ func _understory(kit: Node3D, rng: RandomNumberGenerator) -> void:
 ## The auction road's strip and its shoulders, from the signpost on: nothing stands or lies across it.
 static func _on_auction_road(x: float, z: float) -> bool:
 	var f: Vector2 = Ep2LakeLandform.road_frame(x, z)
-	return f.x > -4.0 and absf(f.y) < AuctionRoadChamber.ROAD_HALF + 3.0
+	return f.x > -4.0 and absf(f.y) < Ep2SharedFacts.ROAD_HALF + 3.0
 
 
 func _shore_rocks_and_logs(rng: RandomNumberGenerator) -> void:
