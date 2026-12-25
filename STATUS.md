@@ -25,6 +25,10 @@
   - **Before:** they turned on the spot at most; a man already facing him did not move at all.
   - **Now:** they start; nearest first, one drops what he pushes and backs off, one comes to him, one ducks, one half crouches and stares. Each goes back to his place before he takes up work.
   - **Gate:** `ep2_stockpile_fright_test` (8 of 8 men beside the four shot men react; 0 of 8 before).
+- 2026-12-25 (newest): **Shipping tools: a build whose session was cut off by a usage limit no longer waits unseen** (ready, ships on the next train; the game itself is unchanged).
+  - **Before:** only builds the limit hook had paused were offered to the other account. If the hook never ran, the build read "working" until somebody noticed.
+  - **Now:** if the account is at its limit and the build has not moved for 90 minutes, it is paused and offered. Builds that are moving, marked ready, on hold or already landed are not taken. The new session is told that unpushed edits may be missing; the old one is told to stop when it returns.
+  - **Tests:** `ship_relay_test.sh` has 19 new checks, on throwaway remotes only. Not yet seen with a real limit.
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
