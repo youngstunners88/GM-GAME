@@ -1,5 +1,5 @@
 {
  "mode": "parallel",
- "parts": 6,
+ "parts": 5,
  "jobs": 3
 }
