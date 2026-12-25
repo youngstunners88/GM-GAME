@@ -810,17 +810,7 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {
-    "claude/trusting-brown-gvoawo": {
-      "brief": "Task: give Episode 1 Lil Blunt his unlimited air jumps back (founder, 2026-12-25). Context: 7bd52dae and 103b353f cut him to one air jump and one jump per wall after the playtest bot called the old behaviour a fault. Constraints: keep the ladder repairs, level geometry, coyote and landing buffer fix; Episode 2 untouched; record the founder's decision in ops/playtest so no session removes it again. Done: every air press jumps, wall can be climbed, ep1 jump test and reach test pass, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "3613a923-1436-59c0-852a-01539539562a",
-      "state": "working",
-      "at": 1798191253.7825105,
-      "resets": 1798200600.0,
-      "saved": "claude/relay-save-claude-trusting-brown-gvoawo-12250929"
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
