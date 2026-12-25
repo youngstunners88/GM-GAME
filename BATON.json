@@ -815,7 +815,8 @@
       "session": "3613a923-1436-59c0-852a-01539539562a",
       "state": "paused",
       "at": 1798190940.2862613,
-      "resets": 1798200600.0
+      "resets": 1798200600.0,
+      "saved": "claude/relay-save-claude-trusting-brown-gvoawo-12250929"
     }
   },
   "playtest": {
