@@ -19,22 +19,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261225-1428-d0aaa5d7",
-      "sha": "d0aaa5d7237bec331d99c2417b985c250e2e67cc",
-      "aboard": [
-        [
-          "claude/beautiful-ptolemy-cqixnr",
-          "de9f270aa064bbc1776188252f370709b7dffa2b"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "695b44be4bc3eea9502c9a019d03917d00d39d38",
+      "sha": "1c96f8c5e4f8251ee10028872c2cef3a69dfe984",
       "branches": [
         "claude/beautiful-ptolemy-cqixnr"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
