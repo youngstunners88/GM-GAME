@@ -56,8 +56,11 @@ PY
 out=$(gates compare "$T/old.yml" "$W"); code=$?
 ok "a gate removed from the workflow is named" '[ $code = 1 ] && grep -q "1 of the old ones" <<<"$out" && grep -q "^   two$" <<<"$out"'
 git checkout -q "$W"
-sed -i 's/name: Capture stable yard.*/name: Renamed/' "$W"; out=$(gates audit); code=$?
-ok "a gate step that is renamed fails the audit" '[ $code = 1 ] && grep -q "a gate step is missing" <<<"$out"'
+sed -i 's/name: Capture stable yard.*/name: Renamed/' "$W"; { step "A gate step somebody adds"; gate eight; printf '      - uses: actions/upload-artifact@v4\n        with:\n          name: x\n      - name: One line\n        run: python3 tools/x.py\n  verdict:\n    steps:\n'; step "Not a gate"; gate nine; } >> "$W"
+out=$(gates list --part 1/2)
+ok "every step of the gate section counts, also a renamed, a new and a one-line one, and nothing after it" '[ "$(grep -cE "^ +[0-9.?]+ (six|eight|x.py)$" <<<"$out")" = 3 ] && ! grep -q nine <<<"$out" && gates audit >/dev/null'
+sed -i 's/name: Script compile.*/name: Something else/' "$W"; out=$(gates audit); code=$?
+ok "a workflow without the start of the gate section is refused" '[ $code != 0 ] && grep -q "must start with the step" <<<"$out"'
 git checkout -q "$W"
 
 # --- a pass counts for equal content only

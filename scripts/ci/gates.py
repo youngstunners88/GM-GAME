@@ -14,14 +14,8 @@ import argparse, concurrent.futures as futures, json, os, re, shutil, subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WORKFLOW = os.path.join(ROOT, ".github/workflows/export-game.yml")
 TIMES = os.path.join(ROOT, "ops/shipping/gate-times.json")
-STEPS = (
-    "Script compile and excluded-texture checks",
-    "Portal room gameplay and rendered visibility",
-    "Verify elevator portal foreground on Compatibility",
-    "Capture town autonomy through the player camera",
-    "Capture stable yard through the player camera",
-    "Verify the auction oaks read from the road (FIX THE SHIT 7 M7)",
-)
+FIRST = "Script compile and excluded-texture checks"  # the gate section: from this step to the end of its job
+AFTER = "Stamp the build tag"  # or up to here, in a workflow where one job does everything
 # Machine set-up inside the gate steps. The part's job does these before any gate starts; `audit` counts them.
 SETUP = (
     re.compile(r'^timeout \d+ "\$GODOT_BIN" --headless --import '),
@@ -36,21 +30,30 @@ EXPENSIVE_FIRST_FAILS = 3  # recent failures that move a gate to the front of it
 
 
 def step_scripts(path):
-    """{step name: shell} for the gate steps of a workflow, read without a YAML library."""
-    lines, out, i = open(path, encoding="utf-8").read().split("\n"), {}, 0
-    while i < len(lines):
-        m = re.match(r"^      - name: (.+)$", lines[i])
-        i += 1
-        if not m or m.group(1).strip() not in STEPS:
+    """{step name: shell lines} for every `run` step of the gate section, whatever the steps are called."""
+    out, name, body, inside = {}, None, None, False
+    for line in open(path, encoding="utf-8").read().split("\n"):
+        step = re.match(r"^      - (?:name|uses|run|id): ?(.*)$", line)
+        if step:
+            name, body = step.group(1).strip(), None
+            inside = (inside or name == FIRST) and name != AFTER
+        elif re.match(r"^ {0,4}\S", line) and not line.lstrip().startswith("#"):
+            inside = False
+        if not inside:
             continue
-        while not re.match(r"^        run: \|", lines[i]):
-            i += 1
-        i += 1
-        body = []
-        while i < len(lines) and (lines[i].startswith("          ") or not lines[i].strip()):
-            body.append(lines[i][10:])
-            i += 1
-        out[m.group(1).strip()] = body
+        run = re.match(r"^(?:      - |        )run: ?(.*)$", line)
+        if run:
+            if name in out:
+                raise SystemExit(f"two gate steps are called {name!r}")
+            body = out.setdefault(name, [])
+            if run.group(1).strip() not in ("|", "|-", ">"):
+                body.append(run.group(1))
+        elif body is not None and (line.startswith("          ") or not line.strip()):
+            body.append(line[10:])
+        elif line.strip():
+            body = None
+    if FIRST not in out:
+        raise SystemExit(f"{path}: the gate section must start with the step {FIRST!r}")
     return out
 
 
@@ -228,9 +231,9 @@ def audit(parts, jobs):
     twice = len(placed) != len(set(placed)) or sorted(placed) != sorted(g["name"] for g in found)
     logs = [l for g in found for l in g["logs"]]
     shared = {l for l in logs if logs.count(l) > 1}
-    print(f"{len(found)} gates + {len(setup)} set-up lines from {len(want)} statements in {len(STEPS)} steps; {parts} parts")
+    print(f"{len(found)} gates + {len(setup)} set-up lines from {len(want)} statements in {len(step_scripts(WORKFLOW))} steps; {parts} parts")
     for bad, why in ((lost, "a line of the gate steps is missing"), (twice, "a gate is missing from the parts or runs twice"),
-                     (shared, f"gates share a log: {shared}"), (len(step_scripts(WORKFLOW)) != len(STEPS), "a gate step is missing")):
+                     (shared, f"gates share a log: {shared}")):
         if bad:
             print(f"AUDIT FAILED: {why}")
             return 1
