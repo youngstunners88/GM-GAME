@@ -24,6 +24,13 @@
   - **DAY 888 and DAY 2888 trains checked:** both are in the game and take turns with DAY 288; their gate passes.
   - **Gates:** gold train (now checks his line), cow and back-shot law, town law, audio mix, town audio, town, town life and feel, subtitles, gestures.
   - **Packs:** three old train sounds that could never play any more are removed, which more than pays for the new lines. Streamed pack 198.8 MB by a local count: **only 0.47 MB left** of 199.2. Room has to be freed before the next models, songs or films. Nothing new in the main pack.
+- 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
+  - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
+  - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.
+  - **Winchester 1887:** the muzzle flash sits on the end of the barrel; it was 4.7 cm to the side.
+  - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
+  - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). GitHub's checks now run it, `EP2_LONG_GUN_ARMS` and `EP2_GUN_LIGHT` on every build.
+  - **Not checked:** a browser, a phone, and places other than the town.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
@@ -106,7 +113,7 @@
   - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
   - **Unchanged:** the town and saloon (same light as before), the hideout, every model, grip and pose, and each place's sun and sky.
   - **Still open:** in town, with his back to the sun, the same glove is pale too (200,180,114). Town was not to be touched here.
-  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer, so CI does not run it yet.
+  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer; GitHub's checks run it.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.
@@ -300,12 +307,12 @@
   - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser measurements: see the entry above.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
-- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
+- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (LIVE on itch, build `2026-12-25-56e2095`, uploaded 2026-12-25 11:45 KST; not founder-verified, hard-refresh). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
   - **Outlaw:** the model from Drive ("Hammer men.glb") is rigged and in the game: on foot and on horseback on the lake trail, and on the rafts in the river battle. He runs, aims, rides, falls and lies dead with the gun in a closed hand. Before, these men were a tinted town rancher.
   - **Three coats:** his own rust shirt, a blue shirt with a brown waistcoat, and a tan shirt with a grey waistcoat. The face, the red bandana and the red hat band stay the same on all of them.
   - **Unchanged:** the Winchester and Sharps men and the three auction guards keep their own models.
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
-  - **Open:** which mountains on the auction road he meant.
+  - **Mountains:** the founder chose "remove A", the dark range behind Fort Knox. It is gone, and so is the tan range on the left. LIVE in the same build. Picture: `docs/captures/auction-road-mountains/before_after.jpg`.
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
 - 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (LIVE on itch, master 04aeb418, deployed 2026-12-23 19:26 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
   - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
