@@ -125,7 +125,8 @@ def load(archive, exact=False):
 
 
 def digest(out):
-    """What a scene can load: each source, its importer and settings, and that every promised output exists."""
+    """What a scene can load: each source, its importer and settings, the bytes of every texture, and that each promised output exists.
+    Sounds and scenes carry random ids from Godot, so their bytes differ between two clean imports too."""
     lines = []
     for f in sorted({*generated(), *(p for p in blobs() if p.endswith(".import"))}):
         full = os.path.join(ROOT, f)
@@ -138,6 +139,10 @@ def digest(out):
         dest = re.findall(r'"res://(\.godot/imported/[^"]+)"', text)
         missing = sorted({d for d in dest if not os.path.exists(os.path.join(ROOT, d))})
         settings = re.sub(r'^uid=.*\n', "", text, flags=re.M)
+        for d in dest:
+            if d.endswith(".ctex") and d not in missing:
+                with open(os.path.join(ROOT, d), "rb") as fh:
+                    settings += hashlib.md5(fh.read()).hexdigest()
         lines.append(f"{f} {hashlib.sha256(settings.encode()).hexdigest()[:16]}" + (f" MISSING {missing[0]}" if missing else ""))
     with open(out, "w") as fh:
         fh.write("\n".join(lines) + "\n")
