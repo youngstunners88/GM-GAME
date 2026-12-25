@@ -298,12 +298,12 @@
   - **Still there:** hitches of 0.1-0.3 s on first sight of a few large pictures and models. Browser measurements: see the entry above.
   - **Tool:** `tools/freeze_sweep/` plays both episodes and lists every long frame; the `gm-game-freeze` skill now covers the whole game. Gate `EP2_BUILD_SLICE_TEST` (12 checks).
 
-- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (ready, ships on the next train; not founder-verified). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
+- 2026-12-23 (newest): **Hammer's pistol men are the founder's own outlaw, and the heist film plays without the hall behind it** (LIVE on itch, build `2026-12-25-56e2095`, uploaded 2026-12-25 11:45 KST; not founder-verified, hard-refresh). Pictures: `docs/captures/hammer-outlaw/hammer_outlaw_in_game.jpg`, `docs/captures/hammer-outlaw/three_coats.jpg`.
   - **Outlaw:** the model from Drive ("Hammer men.glb") is rigged and in the game: on foot and on horseback on the lake trail, and on the rafts in the river battle. He runs, aims, rides, falls and lies dead with the gun in a closed hand. Before, these men were a tinted town rancher.
   - **Three coats:** his own rust shirt, a blue shirt with a brown waistcoat, and a tan shirt with a grey waistcoat. The face, the red bandana and the red hat band stay the same on all of them.
   - **Unchanged:** the Winchester and Sharps men and the three auction guards keep their own models.
   - **Heist film:** the game kept drawing the whole auction hall behind the full-screen film. It now stops while the film plays. On a computer without a graphics card the film went from 0.7 to 46.5 pictures a second. Not measured in a browser.
-  - **Open:** which mountains on the auction road he meant.
+  - **Mountains:** the founder chose "remove A", the dark range behind Fort Knox. It is gone, and so is the tan range on the left. LIVE in the same build. Picture: `docs/captures/auction-road-mountains/before_after.jpg`.
   - **Gates:** hammer men and river, hammer pursuit, lake trail, day-88 range, ridge Winchesters, shot truth, heist film, auction road and corpses pass on the merged code.
 - 2026-12-23 (newest): **A new receptionist at the Grand Hotel, and the doorman greets** (LIVE on itch, master 04aeb418, deployed 2026-12-23 19:26 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/hotel-receptionist/in_game.jpg`.
   - **Receptionist:** a new old lady made with Meshy 7: silver bun, spectacles, plum dress, lace collar. She turns to Lil Blunt and moves her hands while she talks.
