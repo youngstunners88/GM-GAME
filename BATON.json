@@ -33,7 +33,8 @@
       "sha": "fc1d18e815369a4440f03c1a2a7054b1d1313f12",
       "branches": [
         "claude/beautiful-ptolemy-cqixnr"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
