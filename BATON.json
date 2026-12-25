@@ -42,7 +42,8 @@
         "claude/ship-status-dedupe",
         "claude/ep1-ladders-walljump-ci",
         "claude/dreamy-wozniak-s9ob1h"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
