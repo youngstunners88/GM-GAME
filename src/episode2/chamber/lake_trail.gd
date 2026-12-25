@@ -2409,6 +2409,7 @@ func _bandit_bark(index: int) -> void:
 	_bandit_voice.stream=stream
 	_bandit_voice.position=_bandit_world_position(b)+Vector3(0,1.5,0)
 	_bandit_voice.play()
+	Ep2Mouth.hear(_bandit_voice)
 	AudioManager.duck_for_speech(stream.get_length())
 
 func _flash(at: Vector3) -> void:

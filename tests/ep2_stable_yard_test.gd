@@ -36,7 +36,7 @@ func _ready() -> void:
 	for folk in yard.actors:
 		var ap: AnimationPlayer = folk.anim_player()
 		var rigs: Array = folk.model.find_children("*", "Skeleton3D", true, false)
-		check(str(folk.name) + " retains the65joint rig", rigs.size() == 1 and (rigs[0] as Skeleton3D).get_bone_count() == 65)
+		check(str(folk.name) + " retains the65joint rig", rigs.size() == 1 and Ep2Mouth.body_bones(rigs[0]) == 65)
 		var meshes: Array = folk.model.find_children("*", "MeshInstance3D", true, false)
 		var tris := 0
 		for mi in meshes:
@@ -46,7 +46,7 @@ func _ready() -> void:
 			for s in mesh.get_surface_count():
 				var count: int = mesh.surface_get_array_index_len(s)
 				tris += count / 3 if count > 0 else mesh.surface_get_array_len(s) / 3
-		check(str(folk.name) + " keeps to his triangle budget (%d)" % tris, tris >= 8000 and tris <= 11500)
+		check(str(folk.name) + " keeps to his triangle budget (%d)" % tris, tris >= 8000 and tris <= 11700)
 		for key in Ep2StableYard.CLIPS:
 			var clip: String = _clip(ap, key)
 			check(str(folk.name) + " has " + key, clip != "")

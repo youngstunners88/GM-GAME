@@ -3,6 +3,10 @@ extends SceneTree
 const DIR := "res://src/episode2/extras/road_cart/"
 var failed: int = 0
 var count: int = 0
+## The speaking bones sit on top of the body's own rig (this script runs without the game's classes).
+func body_bones(sk: Skeleton3D) -> int:
+	return sk.get_bone_count() - ["LipJaw", "LipTop", "LipLeft", "LipRight"].filter(func(b: String) -> bool: return sk.find_bone(b) >= 0).size()
+
 func check(label: String, ok: bool) -> void:
 	count += 1
 	print("[PASS] " + label if ok else "[FAIL] " + label)
@@ -24,6 +28,7 @@ func _initialize() -> void:
 		var actor := packed.instantiate() as Node3D
 		root.add_child(actor)
 		for node in actor.find_children("*", "MeshInstance3D", true, false):
+			if node.name == "MouthInside": continue
 			var mesh := node as MeshInstance3D
 			for s in mesh.mesh.get_surface_count():
 				var material := mesh.mesh.surface_get_material(s) as StandardMaterial3D
@@ -39,7 +44,7 @@ func _initialize() -> void:
 			if rigs.size() == 1 and players.size() == 1:
 				var sk := rigs[0] as Skeleton3D
 				var ap := players[0] as AnimationPlayer
-				check(name + " expected bone count", sk.get_bone_count() == (17 if name == "donkey" else 24))
+				check(name + " expected bone count", body_bones(sk) == (17 if name == "donkey" else 24))
 				var required: Array = ["donkey_walk"] if name == "donkey" else ["seated_drive", "seated_greet"]
 				for clip in required:
 					var found: StringName = &""

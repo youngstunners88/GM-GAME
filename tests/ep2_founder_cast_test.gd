@@ -33,7 +33,7 @@ func _character(label: String, path: String, height: float, clips: Array) -> Nod
 	add_child(root)
 	var skels: Array = root.find_children("*", "Skeleton3D", true, false)
 	var sk: Skeleton3D = skels[0] as Skeleton3D if not skels.is_empty() else null
-	check("%s is skinned on a 65-bone Mixamo rig" % label, sk != null and sk.get_bone_count() == 65 and _bone(sk, "Head") >= 0 and _bone(sk, "RightHand") >= 0)
+	check("%s is skinned on a 65-bone Mixamo rig" % label, sk != null and Ep2Mouth.body_bones(sk) == 65 and _bone(sk, "Head") >= 0 and _bone(sk, "RightHand") >= 0)
 	var aps: Array = root.find_children("*", "AnimationPlayer", true, false)
 	var ap: AnimationPlayer = aps[0] as AnimationPlayer if not aps.is_empty() else null
 	var missing: Array = []
@@ -87,7 +87,7 @@ func _keeper_model(label: String, path: String, height: float) -> void:
 
 func _ready() -> void:
 	print("EP2 FOUNDER CAST:")
-	var james: Node3D = _character("Sheriff James", Ep2Extras.SHERIFF_JAMES, 1.80, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter", "CigarPuff"])
+	var james: Node3D = _character("Sheriff James", "res://src/episode2/extras/folk/sheriff_james.glb", 1.80, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter", "CigarPuff"])
 	if james != null:
 		james.queue_free()
 	var renegade: Node3D = _character("Renegade", Ep2Extras.RENEGADE, 1.82, ["Idle", "Walk", "Greet", "Point", "Talk", "Counter"])
