@@ -715,7 +715,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798164001.5478923,
+      "seen": 1798165264.911789,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -735,11 +735,11 @@
       "at": 1798083935.7910562
     },
     "claude/fix-weapon-details-4bda": {
-      "brief": "Task: four faults in Lil Blunt's weapons, one commit each, in order: 1 Thompson both wrists wear the studded brown leather bracer with brass leaf medallion (right has none, left is gold); 2 MP18 and Thompson aimed: barrel and front sight on the crosshair, drum never over it; 3 Winchester 1887 muzzle flash at the barrel end (4 cm beside it today); 4 pickaxe: bare veined leafy forearm, no cloth sleeve. Context: ep2_armory_gun_view.gd MESHY_ANCHORS, ep2_lil_blunt_arms.gd, ep2_viewmodel.gd _make_pickaxe_view; branch contains claude/fix-long-gun-arms-4bda; look lil-blunt-hands. Constraints: only these four; grips, hips, reloads, swings, other guns' aim unchanged; olive gloves; no open arm end. Done: before/after of each, a numbered test per fault that fails on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "f72a9c6f-a6fb-5daf-9ac2-ceded88b46ce",
+      "brief": "Finish weapon details: see the four fixes (Thompson bracers, MP18/Thompson aim, 1887 flash, pickaxe forearm) before/after, captures, STATUS, ready",
+      "holder": "acct-9e9d83",
+      "session": "489d0162-e9f0-5e3e-a5b0-a8a991fe01cf",
       "state": "working",
-      "at": 1798117101.144847
+      "at": 1798165264.9117947
     },
     "claude/fix-stockpile-reaction-f553": {
       "brief": "Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: playtest of f55327dc, plan stockpile_reaction; replaces the paused job claude/fix-stockpile-reaction-214f, which stopped with nothing pushed; lucid-archimedes-n7se5x (ready) is merged in first. Constraints: keep wounds, deaths, jail and voices; nobody walks through anybody; no paid AI, no large asset. Done: a test with a number that fails on master, before and after of the same moment, ship.py ready.",
