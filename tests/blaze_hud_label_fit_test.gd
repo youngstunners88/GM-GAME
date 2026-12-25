@@ -33,7 +33,7 @@ func _ready() -> void:
 		_fail += 1
 		print("  [FAIL] only %d/%d expected checks ran — a false green, not a real pass"
 			% [_checks_run, MIN_EXPECTED_CHECKS])
-	print("BLAZE_HUD_LABEL_FIT: %s" % ("ALL PASS" if _fail == 0 else "%d FAILURE(S)" % _fail))
+	print("BLAZE_HUD_LABEL_FIT: %s" % ("BROKEN ON PURPOSE" if _fail == 0 else "%d FAILURE(S)" % _fail))
 	get_tree().quit(_fail)
 
 func _check(label: String, ok: bool, detail: String = "") -> void:
