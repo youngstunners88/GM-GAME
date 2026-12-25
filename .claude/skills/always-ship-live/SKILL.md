@@ -28,7 +28,7 @@ old slug to `RETIRED_SLUGS` in `scripts/ship-check.sh` in the same commit.
 5. "Is it live?": `python3 scripts/ship.py list` says LIVE after the deploy step succeeded. By hand, with the GitHub MCP: `actions_list list_workflow_runs export-game.yml
    branch=master` -> the run whose `head_sha` is the shipped commit must be `completed/success`; then
    `actions_list list_workflow_jobs <run_id>` -> step "Deploy to itch.io via butler" must be `success`;
-   `get_job_logs` tail must say "Pushed to https://youngstunners88.itch.io/smokerealm". A run takes 60-90 min: while it is
+   `get_job_logs` tail must say "Pushed to https://youngstunners88.itch.io/smokerealm". While it is
    `in_progress`, say "deploying", never "live". The shipper proves it, so a builder does not wait for it.
 6. Tell the founder in two lines: the URL, the commit, and "ready, ships on the next train", "deploying" or "deploy confirmed".
    Include the build tag, and "hard refresh".

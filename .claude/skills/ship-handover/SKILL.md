@@ -26,8 +26,7 @@ Map of everything: `ops/shipping/README.md`. The commands below are the parts th
 
 A rate limit fires a hook that passes the baton for you, with the commits you had not pushed. If the hook does not run, the lease expires.
 
-## Nobody awake
-When no session holds the baton for 10 minutes, `.github/workflows/ship-train.yml` conducts: no model, no laptop. Going to bed is just `pass`, and closing the laptop works too once the lease runs out. Any session's `take` or `ship-train.py watch` gets it back at once, in the middle of a train if need be. Standby sessions stay asleep while the robot works.
+Nobody awake: GitHub's robot conducts (skill `ship-lanes`, "Overnight").
 
 ## Standing by (the other account)
 Run this with `run_in_background`. It costs no tokens and wakes the session when the baton is free:

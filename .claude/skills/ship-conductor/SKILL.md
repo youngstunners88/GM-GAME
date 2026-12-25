@@ -10,7 +10,7 @@ description: Orchestrator that gets EVERY session's finished work (Claude cloud,
 One session is the conductor. It ships everybody's finished work together and repairs what breaks. Builders keep building.
 
 ## Why a train
-A gate run takes over an hour, and master deploys one build at a time (about 80 minutes each). When five sessions each run the gates against the same master, one wins and four must merge and start again. A train gates all five once.
+Master takes one landing at a time. When five sessions each run the gates against the same master, one wins and four must merge and start again. A train gates all five once.
 
 Only one conductor at a time, across every account: `python3 scripts/ship-baton.py take` before you start, and follow `ship-handover` when a rate limit hits. Refused means stand by. Sessions that do not have the baton yet are found another way: `list_sessions` (a session titled as orchestrator/conductor) and `git log --all --since='6 hours ago' --grep='^train: '`.
 
@@ -65,7 +65,7 @@ Push the train branch. That starts CI on the combined build while the local gate
 git push -u origin <train branch>
 bash scripts/ship-to-master.sh --github-actions-is-down        # only then; run in the background; it gates, then fast-forwards master
 ```
-A train lands on GitHub's `export` job, green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. That job runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
+A train lands on GitHub's full check (`ops/shipping/CHECK.md`), green on the exact commit: `python3 scripts/ship-train.py adopt <train branch>`, then `watch`. It runs every check `ship-to-master.sh` runs, so there is no second local run. `ship-to-master.sh` stays as the fallback when GitHub Actions is down.
 
 If `ship-to-master.sh` passes every gate and then stops with `! [rejected] ... (non-fast-forward)`, CI's `build: export` commit reached the train branch or master during the gates. Merge both, confirm `git diff --name-only <gated sha> HEAD` lists only `web/game/`, rerun the front-page lock and the security sentinel, then push the branch and fast-forward master. If any other file changed, run the gates again.
 

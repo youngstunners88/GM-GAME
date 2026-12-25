@@ -2,6 +2,8 @@
 
 Everything that must pass before a change reaches players, and how it is kept fast without losing any of it.
 
+While `.github/workflows/parallel-check.yml` exists, the split check runs beside the old one and the old one still decides.
+
 ## How a run flows
 | Job | Does | Blocks the ship |
 |---|---|---|
