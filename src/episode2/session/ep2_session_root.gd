@@ -200,6 +200,13 @@ func start() -> void:
 
 # --- Mode entry ---------------------------------------------------------------
 
+func advance_opening_lift() -> float:
+	if _pb_id != "mine_lift" or not is_instance_valid(_pb_node):
+		return 0.0
+	_drive_prebuild(PREBUILD_MS_WAITING)
+	return _pb_node.build_progress()
+
+
 func opening_lift_ready() -> bool:
 	if _plan.is_empty() or _plan[_segment].get("chamber", "") != "smelting_facility":
 		return true

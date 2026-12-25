@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
 - 2026-12-25 (newest): **Logan sings while he rows** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **The song:** "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream", to the tune of Row, Row, Row Your Boat. 11 seconds, one line to each pull of the oars, the first word as the blades go in.

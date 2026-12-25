@@ -165,6 +165,37 @@ func _ready() -> void:
 	GameManager.ep2_story_unlocked = unlocked0
 	_check("the state machine ended PLAYING after the menu route", StateMachine.get_current_state() == "PLAYING")
 
+	# The web opening waits for the hideout and lift, unlike an ordinary headless run.
+	GameManager.ep2_story_unlocked = true
+	Ep2HideoutWarm.force = true
+	Ep2LookWarm.forced = true
+	var frame_cover := Stage3BossDefeatCutscene.build_cover(null)
+	var observed := {"ready": false, "covered": false}
+	var progress_samples: Array[float] = []
+	var sample := func(f: float) -> void:
+		if td.state == td.S.SWAPPING and f > 0.6 and f < 1.0:
+			progress_samples.append(f)
+	td.progress.connect(sample)
+	var on_reveal := func(_from: String, to: String) -> void:
+		if to == "REVEALING":
+			var runner := _runner_of(get_tree().current_scene)
+			observed.ready = runner != null and runner.is_reveal_holding() and runner.get_distance() == 0.0
+			observed.covered = frame_cover.is_inside_tree() and frame_cover.modulate.a == 1.0
+	td.state_changed.connect(on_reveal)
+	td.go(ep2, "", "", frame_cover)
+	await td.finished
+	td.state_changed.disconnect(on_reveal)
+	td.progress.disconnect(sample)
+	_check("progress advances under the film during web preparation", not progress_samples.is_empty())
+	_check("boss film stays opaque until the web cart is ready at zero", observed.ready and observed.covered)
+	await get_tree().create_timer(0.3).timeout
+	var cart := _runner_of(get_tree().current_scene)
+	_check("cart moves after the film dissolves", cart != null and cart.get_distance() > 0.0)
+	Ep2HideoutWarm.force = false
+	Ep2LookWarm.forced = false
+	GameManager.ep2_story_unlocked = unlocked0
+	_reset_scene(root)
+
 	# 1c. The runner's OWN hold (F15), independent of the freeze: a first-leg runner built while the director holds the cover
 	# does not advance on physics ticks that DO reach it, and starts only once the director is at REVEALING. (The freeze
 	# already keeps a paused runner still; this proves the runner does not lean on it.)
@@ -254,6 +285,7 @@ func _ready() -> void:
 	_check("...in steps over several frames (%d frames)" % compile_frames, compile_frames >= Ep2LoadSteps.STEPS.size())
 	_check("...with the progress bar up while it ran and gone afterwards", bar_seen and not td._prog.visible)
 	_check("...and the destination scene is ready in memory", td._packed != null)
+	_check("no asset load or hidden draw competes with the boss film", td._queue.is_empty() and td._render_queue.is_empty())
 	_check("every load step exists", Ep2LoadSteps.STEPS.all(func(p: String) -> bool: return ResourceLoader.exists(p)))
 	td._reset_warm()
 
@@ -507,7 +539,8 @@ func _ready() -> void:
 		var live_cover: Control = film.make_cover()
 		_check("cover: make_cover() takes its rect from the viewport AS IT IS (not from the last layout): %s" % str(film._cover_rect),
 			film._cover_rect.is_equal_approx(want_l))
-		live_cover.free()
+		if live_cover != null:
+			live_cover.free()
 	# a cover built from a real picture keeps filling the screen while it waits through a rotation
 	var img := Image.create(64, 36, false, Image.FORMAT_RGB8)
 	img.fill(Color(0.8, 0.5, 0.2))
