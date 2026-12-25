@@ -488,7 +488,7 @@ func _foreman(h: Hand, m, delta: float) -> void:
 				var off: Vector3 = (m.global_position - h.danger) * Vector3(1, 0, 1)
 				for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
 					var by: Vector3 = h.danger + off.normalized().rotated(Vector3.UP, turn) * 1.15
-					if off.length() > 1.4 and crew.loss.fright.clear_of_bodies(m.global_position, by, 0.85) and _open_way(m.global_position, by, _solid_near(m.global_position, h)):
+					if off.length() > 1.4 and crew.loss.fright.clear_of_bodies(m.global_position, by, 0.85) and _open_way(m.global_position, by, _solid_near(m.global_position.lerp(by, 0.5), h)):
 						h.path = [by]
 						return
 			if m.turn_to(m.yaw_to(h.danger), delta) > 0.2:

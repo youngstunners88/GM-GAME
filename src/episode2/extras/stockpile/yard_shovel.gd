@@ -21,6 +21,7 @@ var held: float = 0.0                    # 0 = leaning on it, 1 = working
 var from: float = 0.0                    # the pile's bearing from the way he faces, rad (+ to his left)
 var to: float = 0.0                      # ...and the throw's
 var face: float = 0.1                    # the pile's height where the blade goes in
+var out: float = 0.0                     # m further from him than usual the blade stands while he leans on it
 var over: float = 0.0                    # how much higher than usual he throws
 
 
@@ -77,6 +78,7 @@ func keep(m: Node3D) -> void:
 func reset() -> void:
 	t = 0.0
 	held = 0.0
+	out = 0.0
 	clod.visible = false
 
 
@@ -92,7 +94,7 @@ func _pose(m: Node3D, hands_only: bool = false) -> void:
 	var h: float = smoothstep(0.0, 1.0, held)
 	var a: float = lerpf(from, to, turn)
 	var work: Transform3D = _frame(a, lerpf(u[2], v[2], k), high, lerpf(u[4], v[4], k), lerpf(u[5], v[5], k))
-	var rest: Transform3D = _frame(from * 0.35, 0.40, 0.0, 1.42, 0.0)
+	var rest: Transform3D = _frame(from * 0.35, 0.40 + out, 0.0, 1.42, 0.0)
 	node.global_transform = m.global_transform * rest.interpolate_with(work, h)
 	m.twist = clampf(a * 0.72, -0.72, 0.72) * h
 	if not hands_only or h > 0.02:

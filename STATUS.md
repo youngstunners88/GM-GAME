@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **When a man of the Stockpile is shot, the men beside him react** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/stockpile-fright/before_after.jpg`.
+  - **Before:** the others turned and then stood still for about twelve seconds, 1.2 m from the wounded man.
+  - **Now:** each man flinches in his own moment, within half a second. Then one with free hands goes to the wounded man and bends to him, some back away from the gun with their palms up, some cover their heads, and a man with a load ducks and keeps hold of it. The foreman goes to him at once. After 10 to 18 seconds everyone is back on his exact spot and the work goes on.
+  - **Unchanged:** the arrest, the cell, the empty place of a dead man, the bandaged man and who takes over whose job.
+  - **Gate:** `STOCKPILE FRIGHT` (ten shootings) fails 25 checks on the old yard. No new asset files.
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.

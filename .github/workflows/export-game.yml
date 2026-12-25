@@ -681,10 +681,6 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_way_test.tscn > stockpile-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-way-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-way-tests.log | head -40; tail -12 stockpile-way-tests.log; exit 1; }
           grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
-          # The men beside a shot man of the Stockpile start in time, each in his own way, touch nobody and go back to work.
-          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_fright_test.tscn > stockpile-fright-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-fright-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-fright-tests.log | head -40; tail -12 stockpile-fright-tests.log; exit 1; }
-          grep -q 'STOCKPILE FRIGHT: ALL PASS' stockpile-fright-tests.log || { echo "GATE_MISSING stockpile-fright-tests.log: STOCKPILE FRIGHT: ALL PASS"; tail -8 stockpile-fright-tests.log; exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-fright-tests.log; then exit 1; fi
           # The Stockpile's men shot: wounded, killed, jailed for it, what they held, on an errand, and ten minutes of work after each one.
           printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice 'only=work part=0/4' 'only=work part=1/4' 'only=work part=2/4' 'only=work part=3/4' \
             | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}

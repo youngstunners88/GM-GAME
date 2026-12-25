@@ -314,6 +314,7 @@ func _start(o: One) -> void:
 func _duck(o: One, k: float) -> void:
 	var s: RefCounted = loss.hands.shovels.get(o.job.id)
 	if s != null:
+		s.out = 0.6 * k if s.held <= 0.02 else 0.0                   # he bends over it: the handle goes ahead of his head
 		s.lean(o.m, 0.0, true)
 		if s.held > 0.02:
 			k = o.m._scrub + k * (1.0 if o.m._scrub < BENT else -0.8)
@@ -465,6 +466,7 @@ func _hold(o: One, delta: float) -> void:
 	if low > 0.01 or shovel != null and shovel.held > 0.02:
 		_duck(o, low)
 	elif shovel != null:
+		shovel.out = 0.0
 		shovel.lean(m, 0.0, true)
 		m.play("Rest")
 	elif o.job.id == "barrowman" or o.job.id == "foreman":
