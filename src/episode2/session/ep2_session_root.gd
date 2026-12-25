@@ -991,7 +991,9 @@ func _process(_delta: float) -> void:
 	elif prebuild_held_for_speech(waiting):
 		pass
 	else:
-		_drive_prebuild(PREBUILD_MS_WAITING if waiting else PREBUILD_MS)
+		# No gameplay competes with shader preparation before the cart starts.
+		var opening := _mode == Mode.IDLE and _pb_id == "mine_lift"
+		_drive_prebuild(PREBUILD_MS_WAITING if waiting or opening else PREBUILD_MS)
 	# H2: the wood the world is missing, a few ms a frame - only while the story's own build is not using the frame
 	var town_scene: bool = _active is GoldTownChamber and (_active.armory_approach_in_progress() or _active.is_mounting_departure())
 	if not town_scene and not resting and (_pb_node == null or not is_instance_valid(_pb_node) or not _pb_node.has_method("is_prebuilding") or not bool(_pb_node.call("is_prebuilding"))):

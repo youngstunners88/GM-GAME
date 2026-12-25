@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
 - 2026-12-25 (newest): **Logan sings while he rows** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **The song:** "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream", to the tune of Row, Row, Row Your Boat. 11 seconds, one line to each pull of the oars, the first word as the blades go in.
   - **When:** once each time he rows, then about a minute of quiet fishing. It comes from the boat, so it fades with distance. He waits while anyone talks, stops for any spoken line, and stops when he is called ashore. The music dips under it.
