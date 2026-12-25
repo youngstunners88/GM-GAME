@@ -34,7 +34,7 @@
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
   - **Wall jump:** one wall gives one wall jump until he lands, stomps an enemy, takes a ladder or reaches a wall on the other side. It no longer gives a spent air jump or dash back. Before, he could climb one wall forever.
   - **Gates:** `ep1_air_jump_once_test` (14 checks) and `ep1_single_double_jump_reach_test` (101 checks) now run in CI.
-- 2026-12-23 (newest): **Episode 2 characters move their mouths when they speak** (ready, ships on the next train; not founder-verified, hard-refresh). Picture: `docs/captures/talking-mouths/cast.jpg`.
+- 2026-12-23 (newest): **Episode 2 characters move their mouths when they speak** (LIVE on itch: master `754c4747`, build `2026-12-25-754c474`, uploaded 2026-12-25 07:47 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/talking-mouths/cast.jpg`.
   - **Who:** 54 models, which is everyone with a recorded line and a face: Inferno, the Sheriff, Mike Dean, Rich, Utah, Dude, Logan, Jack Hammer, the Renegade, Bam, the prisoner, the bartender, the stranger, the farmer, both gate guards, Hammer's outlaws, all eleven Stockpile men, the hotel women, the storekeeper, the townspeople, the children and the auction guests.
   - **How it looks:** the jaw drops, the lips draw in for "oo" and out for "ee", and there are teeth and a dark inside. Cigars and pipes move with the mouth, and so do beards. Lips shut in the pauses. A line cut short shuts the mouth.
   - **Timing:** all 527 recorded lines have a mouth track worked out from the words and the sound. It is close, not perfect.
