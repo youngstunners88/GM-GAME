@@ -22,28 +22,13 @@
         "master": "00c00ec0ad05fbf81da45627479e9e02a45d9b02"
       }
     },
-    "suspects": [
-      "claude/affectionate-feynman-s40q3y"
-    ],
-    "train": {
-      "branch": "claude/train-20261225-0605-67017c08",
-      "sha": "67017c08cd8b61a4b848ee5a5ac951f2cee10a56",
-      "aboard": [
-        [
-          "claude/affectionate-feynman-s40q3y",
-          "704054d3b8ae372bd531ccb1acb35df7fb3fe01b"
-        ]
-      ],
-      "retried": true
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "754c47479c1ecf23ffc3b1c78bc96e55251bdf59",
+      "sha": "deb7096976358efda332a79f8ac078f4586f9050",
       "branches": [
-        "claude/ship-status-dedupe",
-        "claude/ep1-ladders-walljump-ci",
-        "claude/dreamy-wozniak-s9ob1h"
-      ],
-      "live": true
+        "claude/affectionate-feynman-s40q3y"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
