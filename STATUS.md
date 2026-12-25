@@ -2,14 +2,17 @@
 
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
-- 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (ready, ships on the next train; the game itself is unchanged).
-  - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 7.4 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
-  - **Now:** eight machines share the same checks. The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing. Numbers from real runs: `ops/shipping/CHECK.md`.
+- 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (LIVE on itch (master `55b11961`, uploaded 2026-12-25 22:31 KST); the game itself is unchanged).
+  - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 5.2 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
+  - **Now:** eight machines share the same checks: 10 min 31 s on a branch, 12 min 25 s for the first train, 8 min for the first deploy (both without a saved import). The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing.
   - **Why the start was slow:** three quarters of every import were documentation pictures that never ship. Godot now ignores them.
-  - **No second check for the same content:** master no longer repeats what the train just passed; the secret scan, the security check and the front-page lock always run.
+  - **No second check for the same content:** master no longer repeats what the train just passed (seen working on the first deploy); the secret scan, the security check and the front-page lock always run.
   - **Two sessions fixing the same thing** are named when a build starts, when a brief is written and when it is marked ready.
   - **Folders:** `CLAUDE.md` is a third shorter and sends each task to one page for its area (`ops/CONTEXT.md`, `src/episode2/CONTEXT.md` are new). No rule was dropped.
   - **Way back:** `"mode": "serial"` in `ops/shipping/check.json`.
+- 2026-12-25 (newest): **Shipping tools: a stalled download no longer holds up a train** (ready, ships on the next train; the game itself is unchanged).
+  - **Before:** GitHub's own code download hung for 30 minutes on the second train. **Now:** 30 seconds without data drops it and it is tried again; the time limits of the jobs are halved.
+  - **Correction:** `ship.py speed` counted old work twice in "ready to live". The figure before this work is 5.2 hours, not 7.4.
 - 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
   - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
   - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.

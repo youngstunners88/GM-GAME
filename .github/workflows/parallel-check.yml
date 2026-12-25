@@ -19,6 +19,9 @@ permissions:
 
 env:
   GODOT_VERSION: 4.3-stable
+  # A download that stalls for 30 seconds is dropped; the checkout step then tries again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   plan:

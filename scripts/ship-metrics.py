@@ -54,12 +54,12 @@ def stamp(text):
     return datetime.datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp()
 
 
-def runs_between(start, end):
+def runs_between(start, end, branch=""):
     """Every run of the full check created in the window, newest first."""
     day = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
     out, page = [], 1
     while True:
-        got = json.loads(api(f"actions/workflows/{train.WORKFLOW}/runs?per_page=100&page={page}&created={day(start)}..{day(end)}"))
+        got = json.loads(api(f"actions/workflows/{train.WORKFLOW}/runs?per_page=100&page={page}&created={day(start)}..{day(end)}" + (f"&branch={branch}" if branch else "")))
         out += got["workflow_runs"]
         if len(got["workflow_runs"]) < 100 or page == 10:
             return out
@@ -122,10 +122,14 @@ def kind(branch):
     return "master" if branch == "master" else "train" if branch.startswith("claude/train-") else "branch"
 
 
+MARK_DAYS = 6  # a mark older than this is not looked for
+
+
 def ready_to_live(done, start, end):
-    """[(branch, minutes from the ready mark to the deploy that carried it)] for work that went live in the window."""
+    """[(branch, minutes from the ready mark to the deploy that carried it)] for work that went live in the window.
+    `done` has to reach back before the window: a mark belongs to the first deploy that contains it, not the first one measured."""
     deploys = sorted((s["live"], s["sha"]) for s in done if s["live"] and git("cat-file", "-t", s["sha"], check=False) == "commit")
-    since = f"--since={int(start) - 4 * 86400}"
+    since = f"--since={int(start) - MARK_DAYS * 86400}"
     seen, live = set(), {}
     for when, sha in deploys:
         for line in git("log", sha, since, "--grep=^ship: ready ", "--format=%H %ct %s").splitlines():
@@ -160,7 +164,11 @@ def measure(start, end):
             again.append(s)
         elif key:
             seen[key] = s["id"]
-    live = ready_to_live(done, start, end)
+    known = {s["id"] for s in done}
+    with futures.ThreadPoolExecutor(12) as pool:
+        earlier = list(pool.map(summary, [r for r in runs_between(start - (MARK_DAYS + 1) * 86400, end, "master")
+                                          if r["status"] == "completed" and r["id"] not in known]))
+    live = ready_to_live(done + earlier, start, end)
     count = collections.Counter(g for s in failed for g in gates[s["id"]])
     steps = collections.defaultdict(list)
     for s in passed:
