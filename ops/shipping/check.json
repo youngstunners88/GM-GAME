@@ -1,6 +1,5 @@
 {
  "mode": "parallel",
  "parts": 5,
- "jobs": 3,
- "replay": "754c47479c1ecf23ffc3b1c78bc96e55251bdf59"
+ "jobs": 3
 }
