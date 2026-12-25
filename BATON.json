@@ -757,15 +757,7 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {
-    "claude/fix-stockpile-reaction-214f": {
-      "brief": "Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal stockpile_reaction; yard_loss.gd, crew_man.gd, stockpile_workers.gd (ore line), stockpile_hands.gd. Hauler and breaker stand still over 7 s. Constraints: this goal only; nobody walks through anybody; after-cell rules stay; no paid AI, no large asset; keep dreamy-wozniak-s9ob1h's crew_man.gd work. Done: before/after of the same moment, a test with a number that fails on master, wounds and life tests pass, ship.py ready, draft PR.",
-      "holder": "acct-9e9d83",
-      "session": "f2229d60-f8fa-5631-a6f1-2aadbc755787",
-      "state": "working",
-      "at": 1798083935.7910562
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
