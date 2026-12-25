@@ -12,6 +12,9 @@ Full evidence: `docs/episode2-quality/3d-tools-survey-2026-10-17/README.md`.
 Real split of a 197 MB pck: audio 82 MB, textures (`.ctex`) 58 MB, cutscene video 29 MB, **all 3D models 22 MB**. Source GLBs and dev sources are not in the pck, so do not expect a smaller source GLB to fix the pack. Biggest safe wins: lossy-import big photographic JPG textures (`compress/mode=1`, tracked `.import`, like `inferno_bull_rigged_*.jpg.import`) and re-encode long music.
 Measure on a FRESH clone (`scripts/pack-gate-fresh.sh`): a warm `.godot` cache hid 15 MB of re-extracted Bull textures once.
 
+After the export, `tools/ep2_extras/pack_squeeze.py <pck>...` stores every `.scn`, `.res` and `.gdc` as one strong zstd block (Godot itself
+uses 4 KB blocks) and checks that each file unpacks to the same bytes. CI and `ep2-local-export.sh` run it, so judge a pack's size after it.
+
 ## 2. gltfpack (installed at `~/.local/bin/gltfpack`, built from zeux/meshoptimizer master)
 - NEVER run it in default mode on a game asset: output uses `KHR_mesh_quantization`, which **Godot 4.3 refuses to import**.
 - Use `tools/ep2_forge/gltfpack_safe.sh in.glb out.glb 0.5` (`-noq -kn -km -si R -sv`, restores the mesh name, checks joints/clips, import-tests in Godot 4.3, prints scene sizes). Bull at 0.5: scene 2.41 -> 1.39 MB, looks identical in the engine.

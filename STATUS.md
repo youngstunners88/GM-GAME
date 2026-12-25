@@ -29,6 +29,13 @@
   - **Before:** only builds the limit hook had paused were offered to the other account. If the hook never ran, the build read "working" until somebody noticed.
   - **Now:** if the account is at its limit and the build has not moved for 90 minutes, it is paused and offered. Builds that are moving, marked ready, on hold or already landed are not taken. The new session is told that unpushed edits may be missing; the old one is told to stop when it returns.
   - **Tests:** `ship_relay_test.sh` has 19 new checks, on throwaway remotes only. Not yet seen with a real limit.
+- 2026-12-25 (newest): **Room for the next chapter: 40 MB freed in the two game packs, and nothing in the game changed** (ready, ships on the next train). Pictures: `docs/captures/pack-space-20261225/`.
+  - **Episode 2 pack:** 198,857,184 -> 173,101,664 bytes. Room left: 26.1 MB (it was 0.4 MB).
+  - **Main pack:** 196,791,568 -> 182,262,656 bytes. Room left: 17.0 MB (it was 2.4 MB).
+  - **How:** models and scripts are stored tighter inside the packs, like a better zip. Every one of the 5,652 files unpacks to exactly the same bytes, checked on every build before a pack is replaced. No model, picture, voice, song or film was touched.
+  - **Gate:** `tests/pack_squeeze_test.py`, and the build stops if any file would differ.
+  - **Played:** 14 playtest plans on the live build with the old and the new packs. Same results; most pictures match pixel for pixel, and the rest differ only in moving things. Loading models is about 9% faster and the longest stutter at the stables is no longer than before.
+  - **Found on the way, not caused by this and not fixed:** the hideout target-practice playtest fails now and then on today's live game too (2 of 5 runs).
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
