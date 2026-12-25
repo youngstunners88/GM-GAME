@@ -20,8 +20,16 @@ miss() { echo "✗ MISSING from $1: $2"; fail=1; }
 mapfile -t named < <(grep -oE 'res://src/episode2/extras/[A-Za-z0-9_./-]+\.(glb|png|jpg)' src/episode2/ep2_extras.gd | sort -u)
 # 2. everything under extras/ that the repo ships (people, Logan, lake) - a file removed from the pack is a symptom
 mapfile -t onrepo < <(git ls-files 'src/episode2/extras/*' | grep -E '\.(glb|png|jpg)$' | sed 's#^#res://#')
+# kept in the repo on purpose, not in the download: must really be absent, and nothing in the game may ask for it
+mapfile -t home < <(grep -vE '^#|^[[:space:]]*$' tools/ep2_extras/not_shipped.txt)
+stays_home() { local h; for h in "${home[@]}"; do [[ "$1" == "$h"* ]] && return 0; done; return 1; }
+for h in "${home[@]}"; do
+  grep -aqF "$h" "$extras" && { echo "✗ $h is listed as not shipped but is in ep2_extras.pck"; fail=1; }
+  grep -rqF "$h" src --include='*.gd' --include='*.tscn' --include='*.tres' && { echo "✗ the game names $h, which is listed as not shipped"; fail=1; }
+done
 for p in "${named[@]}" "${onrepo[@]}"; do
   rel=${p#res://}
+  stays_home "$rel" && continue
   grep -aqF "$rel" "$extras" || miss "ep2_extras.pck" "$rel"
 done
 mapfile -t roster < <(python3 - <<'PY'

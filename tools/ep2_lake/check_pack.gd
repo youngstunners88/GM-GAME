@@ -2,6 +2,10 @@ extends SceneTree
 ## Empty-project validation of the actual imports distributed to players.
 var failures: int = 0
 var checks: int = 0
+## The speaking bones sit on top of the body's own rig (this script runs without the game's classes).
+func body_bones(sk: Skeleton3D) -> int:
+ return sk.get_bone_count() - ["LipJaw", "LipTop", "LipLeft", "LipRight"].filter(func(b: String) -> bool: return sk.find_bone(b) >= 0).size()
+
 func check(label: String, ok: bool) -> void:
  checks+=1
  if not ok: failures+=1
@@ -40,7 +44,7 @@ func _initialize() -> void:
   elif part=="logan":
    var rigs:=model.find_children("*","Skeleton3D",true,false)
    var players:=model.find_children("*","AnimationPlayer",true,false)
-   check("founder Logan retains 65-bone skin",rigs.size()==1 and rigs[0].get_bone_count()==65)
+   check("founder Logan retains 65-bone skin",rigs.size()==1 and body_bones(rigs[0])==65)
    check("founder Logan retains authored animation player",players.size()==1)
    if players.size()==1:
     for clip in ["Idle","Greet","Point","Approve"]:check("Logan source clip "+clip,players[0].has_animation(clip))
