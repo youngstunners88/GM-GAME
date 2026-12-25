@@ -817,7 +817,7 @@ func _blocked(m) -> bool:
 	if pp.distance_to(nose) < 1.0 or pp.distance_to(mid) < 0.8:
 		return true
 	for w: Worker in workers:
-		if w.folk != m and (w.id == "carrier" or w.folk.down != "") and _lies_near(w.folk, nose, 0.7):
+		if w.folk != m and (w.id == "carrier" or w.folk.down != "" or loss.fright.astray(w.folk)) and _lies_near(w.folk, nose, 0.7):
 			return true
 	return _hand_near(_xz(m.global_position + m.global_basis.z * 1.95), 0.65) or _hand_near(mid, 0.7)
 
@@ -1013,7 +1013,7 @@ func _carry_leg(w: Worker) -> int:
 func _in_way(m) -> bool:
 	var next: Vector2 = _xz(m.global_position + m.global_basis.z * 0.9)
 	return _player().distance_to(next) < 0.75 or _hand_near(next, 0.65) \
-		or workers.any(func(w: Worker) -> bool: return w.folk != m and w.folk.down != "" and _lies_near(w.folk, next, 0.55))
+		or workers.any(func(w: Worker) -> bool: return w.folk != m and (w.folk.down != "" or loss.fright.astray(w.folk)) and _lies_near(w.folk, next, 0.55))
 
 
 func _box_home() -> Transform3D:
@@ -1065,7 +1065,7 @@ func _grip_box(m, w: float = 1.0) -> void:
 ## A shot or a fight near the depot: everyone stops, sets down what he can and looks toward it, then goes back to what he was doing.
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for w: Worker in workers:
-		if w.folk.down != "" or _xz(w.folk.position).distance_to(_xz(where)) > radius:
+		if w.folk.down != "" or loss != null and loss.fright.has(w.folk) or _xz(w.folk.position).distance_to(_xz(where)) > radius:
 			continue
 		w.alert_t = DANGER_HOLD
 		w.danger = where
@@ -1079,6 +1079,10 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 
 ## The barrow goes down on its legs before the hauler turns; what is in a man's arms stays there and turns with him.
 func _step_alert(w: Worker, delta: float) -> void:
+	if loss.fright.has(w.folk):
+		w.t -= delta
+		loss.fright.act(w, delta)
+		return
 	w.alert_t -= delta
 	w.t -= delta
 	var m = w.folk

@@ -4,6 +4,7 @@ extends RefCounted
 ## the men who are left take over the jobs that matter most.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
+const FRIGHT := preload("res://src/episode2/extras/stockpile/yard_fright.gd")
 ## The jobs in the order they are kept when there are fewer men, and the ones that need nobody else.
 const JOBS := ["breaker", "loader", "hauler", "weighmaster", "carrier", "porter", "clerk", "digger", "barrowman", "stacker", "foreman"]
 const ALONE := ["digger", "stacker", "porter", "foreman"]
@@ -11,7 +12,6 @@ const LINE := 5                          # the ore line works with all five of i
 const PUT_RIGHT_AFTER := 6.0             # s in the cell
 const NOT_SEEN_AFTER := 150.0            # s, should no arrest ever take him away: done when he is this far off
 const NOT_SEEN_FROM := 45.0
-const WATCH := 12.0                      # s everyone stares at a man who has been shot
 const NEAR := 45.0
 const WALL_TOP := 3.4                    # m, the shed's boards
 ## Where the wounded sit: along the shed's outer side walls, backs to the boards. [x, z, yaw] in the depot's frame.
@@ -21,6 +21,7 @@ const SEATS := [[-7.18, -1.2, -1.0], [-7.18, -2.5, -1.0], [-7.18, -3.8, -1.0], [
 var crew: Node = null
 var hands: Node = null
 var town: Node = null
+var fright: RefCounted = null            # what the others do about it
 var waiting: bool = false                # somebody is down and the yard has not been put right yet
 var since: float = 0.0
 var hurt_count: int = 0
@@ -37,6 +38,8 @@ func setup(p_crew: Node, p_town: Node) -> void:
 	crew = p_crew
 	hands = crew.hands
 	town = p_town
+	fright = FRIGHT.new()
+	fright.setup(self)
 
 
 ## Every job in the yard, whoever holds it.
@@ -131,6 +134,7 @@ func take_round(hit: Dictionary, dir: Vector3) -> bool:
 	var job: Object = _job(hit.id)
 	var fresh: bool = m.down == ""
 	if fresh:
+		fright.forget(m)
 		_let_go(job, m)
 	_pooled.erase(m)
 	var killed: bool = m.take_round(hit, dir, hit.eye, _open_for(m))
@@ -147,17 +151,18 @@ func take_round(hit: Dictionary, dir: Vector3) -> bool:
 			if j.talk != null:
 				j.talk.close()
 				j.talk = null
-			j.alert_t = WATCH
 			j.danger = m.global_position
-	_send_foreman(m)
+	fright.begin(m, _send_foreman(m), NEAR)
+	for o in fright.ones:
+		fright.ones[o].job.alert_t = 1.0
 	return killed
 
 
-## The foreman goes over to him, when he is free to.
-func _send_foreman(m: Node3D) -> void:
+## The foreman goes over to him, when he is free to. The man who is sent, or null.
+func _send_foreman(m: Node3D) -> Node3D:
 	var f: Object = hands.by_id.foreman
 	if f.m == m or f.m.down != "" or f.errand != null or f.node == "" or hands._spare_held > 0.0:
-		return
+		return null
 	var best: String = ""
 	var least: float = 9.0
 	for n in hands.NODES:
@@ -166,11 +171,12 @@ func _send_foreman(m: Node3D) -> void:
 			least = d
 			best = n
 	if best == "":
-		return
+		return null
 	f.path = f.path + hands._route(f.node, best)
 	f.node = best
 	f.danger = m.global_position
 	hands._go(f, "see_to")
+	return f.m
 
 
 func _cry(m: Node3D, killed: bool) -> void:
@@ -335,6 +341,7 @@ func step(delta: float) -> void:
 func put_right() -> void:
 	waiting = false
 	tidied += 1
+	fright.clear()
 	loose.clear()
 	_hand_out_jobs()
 	crew.start_shift()
@@ -388,5 +395,6 @@ func _hand_out_jobs() -> void:
 func roll_back() -> void:
 	if waiting:
 		put_right()
+	fright.clear()
 	for j in jobs():
 		j.alert_t = 0.0

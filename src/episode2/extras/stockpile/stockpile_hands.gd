@@ -1401,7 +1401,7 @@ func _route(from: String, to: String) -> Array:
 # ---------------------------------------------------------------- a shot
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for h: Hand in hands:
-		if h.m.down == "" and h.m.global_position.distance_to(where) < radius:
+		if h.m.down == "" and not (crew.loss != null and crew.loss.fright.has(h.m)) and h.m.global_position.distance_to(where) < radius:
 			h.alert_t = DANGER_HOLD
 			h.danger = where
 			if h.talk != null:
@@ -1411,6 +1411,10 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 
 ## Whoever has something in his hands keeps it and looks round; the others turn to the noise.
 func _alert(h: Hand, delta: float) -> void:
+	if crew.loss != null and crew.loss.fright.has(h.m):
+		h.t -= delta
+		crew.loss.fright.act(h, delta)
+		return
 	h.alert_t -= delta
 	h.t -= delta
 	var m = h.m
