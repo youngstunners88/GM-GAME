@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798205546.4664836,
   "lease_until": 1798210046.4664836,
-  "train": "claude/train-20261225-1257-ad8bb43c",
+  "train": "claude/beautiful-ptolemy-cqixnr",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,13 +19,24 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/beautiful-ptolemy-cqixnr",
+      "sha": "fc1d18e815369a4440f03c1a2a7054b1d1313f12",
+      "aboard": [
+        [
+          "claude/beautiful-ptolemy-cqixnr",
+          "fc1d18e815369a4440f03c1a2a7054b1d1313f12"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "a281247409ad4345137cc6166d169c16d7b220b5",
       "branches": [
         "claude/trusting-brown-gvoawo",
         "codex/boss3-film-handoff"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
