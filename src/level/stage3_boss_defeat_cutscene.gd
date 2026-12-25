@@ -29,12 +29,12 @@ func play() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if not ResourceLoader.exists(VIDEO):
 		print("[VIDEO] %s: file missing from the build: %s (skipping the film)" % [name, VIDEO])
-		_finish()
+		_finish.call_deferred()  # The boss awaits finished immediately after play returns.
 		return
 	var stream: VideoStream = load(VIDEO) as VideoStream
 	if stream == null:
 		print("[VIDEO] %s: not decodable as a VideoStream: %s (skipping the film)" % [name, VIDEO])
-		_finish()
+		_finish.call_deferred()  # The boss awaits finished immediately after play returns.
 		return
 
 	var vid := VideoStreamPlayer.new()
@@ -109,7 +109,7 @@ func make_cover() -> Control:
 			var img: Image = tex.get_image()
 			if img != null and not img.is_empty():
 				frame = ImageTexture.create_from_image(img)
-	return build_cover(frame)
+	return build_cover(frame) if frame != null else null
 
 static func build_cover(frame: Texture2D) -> Control:
 	var root := Control.new()

@@ -47,5 +47,12 @@
   "said": "Fix weapon faults",
   "ask": "Aimed, do the MP18's and the Thompson's barrels point at the crosshair, with nothing of the gun covering it?",
   "date": "2026-12-24"
+ },
+ {
+  "plan": "ep1_double_jump",
+  "look": null,
+  "said": "Bring back Lil Blunt's ability to jump more than it currently is as it was before in episode 1. He's supposed to be able to triple jump or even way more",
+  "ask": "Does every press in the air lift him again, so that after twelve presses he is far above where two took him?",
+  "date": "2026-12-25"
  }
 ]

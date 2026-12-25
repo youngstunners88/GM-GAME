@@ -23,6 +23,16 @@ func _ready() -> void:
 	await get_tree().process_frame
 	print("STAGE3 DEFEAT CUTSCENE:")
 	_check("video asset exists on disk", ResourceLoader.exists(VIDEO_PATH))
+	var missing := CUTSCENE.new()
+	missing.VIDEO = "res://missing_stage3_test.ogv"
+	missing.keep_cover = true
+	add_child(missing)
+	missing.play()
+	var result := {"finished": false}
+	missing.finished.connect(func(): result.finished = true)
+	await get_tree().process_frame
+	_check("missing film notifies the boss after play returns and uses the loading card", result.finished and missing.make_cover() == null)
+	missing.queue_free()
 	await _run_normal()
 	print("STAGE3_DEFEAT_CUTSCENE: %s" % ("ALL PASS" if _fail == 0 else "%d FAILURE(S)" % _fail))
 	get_tree().quit(_fail)

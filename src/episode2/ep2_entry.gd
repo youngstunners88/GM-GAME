@@ -564,6 +564,18 @@ func _extras_mount_ok() -> bool:
 
 var _extras_seen: String = ""
 
+## Advance the lift while the scene tree is paused.
+func prepare_under_cover() -> float:
+	if _warm_hold:
+		_tick_hideout_warm()
+	if not _warm_hold:
+		return 1.0
+	if not Ep2HideoutWarm.done():
+		return 0.5 * Ep2HideoutWarm.progress()
+	# The next warm tick starts the runner after the lift finishes.
+	return minf(0.99, 0.5 + 0.5 * _root.advance_opening_lift())
+
+
 func _tick_hideout_warm() -> void:
 	var extras: String = Ep2Extras.state()
 	if extras != _extras_seen:

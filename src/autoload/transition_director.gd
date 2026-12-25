@@ -102,6 +102,7 @@ var _fade_to: float = 0.0
 var _fade_len: float = 0.0
 var _fade_active: bool = false
 var _progress_shown: float = 0.0
+var _opening_progress := 1.0
 var _bar_w: float = 440.0       # full width of the progress bar (set by _apply_card_layout)
 ## Diagnostics: [ms, path] of every warm-up item that took long (a long item stalls one frame of the film).
 var slow_items: Array = []
@@ -277,13 +278,10 @@ func prewarm(path: String) -> void:
 func compile_with_bar() -> void:
 	if is_busy() or state != S.WARMING or _compiling:
 		return
-	var keep: Array = []
-	for p in _queue:
-		if _is_script_or_scene(str(p)):
-			_late.append(p)
-		else:
-			keep.append(p)
-	_queue = keep
+	# Drain the remaining models and textures here too. A single upload can
+	# otherwise interrupt the film even with a small per-frame budget.
+	_late.append_array(_queue)
+	_queue.clear()
 	var total: int = _late.size()
 	if total == 0:
 		return
@@ -302,6 +300,9 @@ func compile_with_bar() -> void:
 		_load_item(str(_late.pop_front()))
 		worst_step_ms = maxf(worst_step_ms, float(Time.get_ticks_usec() - t0) / 1000.0)
 		_compile_frac = 1.0 - float(_late.size()) / float(total)
+	# Render the last queued model before giving the decoder the screen.
+	while not _render_queue.is_empty() and not _going:
+		await get_tree().process_frame
 	_compiling = false
 	if not _going:
 		_prog.visible = false
@@ -400,8 +401,8 @@ func _pump_warm(budget_ms: float) -> void:
 	var covered: bool = is_screen_covered()
 	while not _queue.is_empty():
 		var p: String = str(_queue.front())
-		# Script compiles and scene parses are long single stalls: they wait for the card or compile_with_bar.
-		if not covered and _is_script_or_scene(p):
+		# Keep long compiles, model loads and texture uploads off the death animation.
+		if not covered and (_is_script_or_scene(p) or p.get_extension().to_lower() in ["glb", "jpg", "png"]):
 			_late.append(_queue.pop_front())
 			continue
 		_queue.pop_front()
@@ -446,7 +447,7 @@ func _note_stall(ms: float, what: String) -> void:
 ## RENDER_GAP_SECONDS, so the film only ever sees a one-frame blip.
 func _pump_render(delta: float) -> void:
 	_render_cooldown -= delta
-	if _render_cooldown > 0.0 or _render_queue.is_empty():
+	if (_render_cooldown > 0.0 and not _compiling) or _render_queue.is_empty():
 		return
 	_ensure_warm_viewport()
 	for c in _warm_holder.get_children():
@@ -502,6 +503,8 @@ func _aabb_of(n: Node) -> AABB:
 
 func _update_bar(delta: float) -> void:
 	var f: float = _compile_frac if _compiling else warm_fraction()
+	if _going and target_path == GameManager.EPISODE2_SCENE and state <= S.SWAPPING:
+		f = 0.6 * f + 0.4 * _opening_progress
 	_progress_shown = move_toward(_progress_shown, f, delta * 1.6)
 	progress.emit(_progress_shown)
 	if _bar:
@@ -537,6 +540,8 @@ func go(path: String, card_title: String = "", card_subtitle: String = "", cover
 		_fail_early(path, cover)
 		return
 	_going = true
+	_opening_progress = 0.0
+	_progress_shown = 0.0
 	_waited = 0.0
 	_shown_for = 0.0
 	Engine.time_scale = 1.0
@@ -585,7 +590,6 @@ func _run(path: String) -> void:
 		_packed = r as PackedScene
 	while _shown_for < MIN_CARD_SECONDS:
 		await get_tree().process_frame
-	_progress_shown = 1.0
 	# 3. SWAP: instant, from memory.
 	_set_state(S.SWAPPING)
 	var err: int = ERR_CANT_OPEN
@@ -596,6 +600,19 @@ func _run(path: String) -> void:
 		ErrorReporter.report("scene_load_failed", {"path": path, "err": err, "route": "transition_director"})
 		_abort(path)
 		return
+	# SceneTree installs the new scene at the end of the frame. While frozen,
+	# advance only its opening preparation, never physics, input or music.
+	await get_tree().process_frame
+	var destination := get_tree().current_scene
+	if destination != null and destination.has_method("prepare_under_cover"):
+		var deadline := Time.get_ticks_msec() + 6000
+		while is_instance_valid(destination) and Time.get_ticks_msec() < deadline:
+			_opening_progress = float(destination.call("prepare_under_cover"))
+			if _opening_progress >= 1.0:
+				break
+			await get_tree().process_frame
+	_opening_progress = 1.0
+	_progress_shown = 1.0
 	# 4. SETTLE: the new scene runs its _ready and does its FIRST DRAW (the long stall: shader compiles + texture
 	# uploads) under the cover. Wait until the frames are smooth again (4 in a row under 50 ms), never longer than
 	# MAX_SETTLE_SECONDS, so the cover lifts on a scene that is already running smoothly.
