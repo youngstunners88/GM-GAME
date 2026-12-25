@@ -157,5 +157,30 @@ own claude/green completed success; own claude/red completed failure; own claude
 out=$(session tick)
 ok "a branch whose own checks passed goes without the failed and the unfinished one" 'grep -q "NEW TRAIN" <<<"$out" && grep "NEW TRAIN" <<<"$out" | grep -q claude/green && ! grep "NEW TRAIN" <<<"$out" | grep -qE "claude/(red|slow)"'
 ok "the failed one is checked once more" 'grep -q "claude/red: its own checks failed.*once more" <<<"$out"'
+entry='- 2026-01-02 (newest): **A door opens**'
+out=$(cd "$T/a" && python3 - <<'PY'
+import importlib.util
+s = importlib.util.spec_from_file_location("t", "scripts/ship-train.py"); t = importlib.util.module_from_spec(s); s.loader.exec_module(t)
+one = t.one_entry_each
+stale, live = "- 2026-01-02 (newest): **A door** (pushed; not verified). It swings.", "- 2026-01-02: **A door** (LIVE on itch (master `ab`); not verified). It swings."
+assert one(f"# T\n{stale}\n  - a\n{live}\n  - a\n  - b\nend") == f"# T\n{live}\n  - a\n  - b\nend", "live wins, details kept once"
+assert one(f"{live}\n{stale}\n  - a") == f"{live}\n  - a", "a detail under the stale copy moves to the live one"
+for text in (f"{stale}\n- 2026-01-03: **A door** (pushed). It swings.",                  # another day
+             f"{live}\n{stale} And it squeaks.",                                         # the copy says more
+             "- 2026-01-02: x **LIVE in BUILD `a`** (one)\n- 2026-01-02: y **LIVE in BUILD `a`** (two)", "a\n\n  b\n"):
+    assert one(text) == text, text
+PY
+)
+ok "a status entry is kept once, and no words are lost" '[ $? = 0 ]'
+(cd "$T/b" && git fetch -q && git checkout -q -B claude/seed2 origin/master && printf '%s (pushed)\n  - it creaks\n' "$entry" | cat - STATUS.md > s && mv s STATUS.md && git add -A && git commit -qm entry && git push -q origin HEAD:master)
+(cd "$T/b" && git fetch -q && git checkout -q -B claude/live origin/master && sed -i '1s/(pushed)/(LIVE on itch)/' STATUS.md && git commit -qam live && git checkout -q -B claude/other origin/master && sed -i '1i - 2026-01-03: **A window** (pushed)' STATUS.md && git commit -qam other)
+out=$(cd "$T/b" && python3 - <<'PY'
+import importlib.util
+s = importlib.util.spec_from_file_location("t", "scripts/ship-train.py"); t = importlib.util.module_from_spec(s); s.loader.exec_module(t)
+c, bad = t.merge("claude/live", "claude/other", "m"); assert not bad, bad
+print(t.git("show", f"{c}:STATUS.md"))
+PY
+)
+ok "marking an entry live survives a neighbour's new entry" 'grep -q "A window" <<<"$out" && [ "$(grep -c "A door opens" <<<"$out")" = 1 ] && grep -q "A door opens.*LIVE" <<<"$out" && grep -q creaks <<<"$out"'
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]

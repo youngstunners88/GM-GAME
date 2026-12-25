@@ -8,7 +8,7 @@ description: Builder and shipper lanes for GM-GAME. Builders mark a finished bra
 Not sure what this session should do? `python3 scripts/ship.py go`. Map of everything: `ops/shipping/README.md`.
 
 ## Builder
-1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying").
+1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying"). To mark one LIVE, change its state and keep its date and **title** as they are: the train joins copies by those two, and the LIVE one wins.
 2. Commit, then:
    ```bash
    python3 scripts/ship.py ready
