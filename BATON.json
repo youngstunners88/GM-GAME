@@ -33,7 +33,8 @@
           "claude/affectionate-feynman-s40q3y",
           "704054d3b8ae372bd531ccb1acb35df7fb3fe01b"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "754c47479c1ecf23ffc3b1c78bc96e55251bdf59",
