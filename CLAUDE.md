@@ -103,6 +103,9 @@ Each work area has one page that says what happens there, the process and what g
 | Reports, player docs | `docs/CONTEXT.md` | |
 | Asking another model (Astra, DeepSeek, Jev, Opus offload) | `ops/MODELS.md` | `ep2-model-routing` |
 
+Always, in Episode 2: world-building after the woods (Fort Knox, the decoy, the sacrifice, AwesomeX, the rescue) goes through
+`ep2-fort-knox-arc`, and hyper-real scenes and props through `ep2-hyperreal-scene-pipeline`. Every other part's own skill is on its area page.
+
 ## Naming Conventions
 - Levels: `level-[number]_[realm-name].tscn` (e.g., `level-01_smoke-realm.tscn`)
 - Scripts: `snake_case.gd`

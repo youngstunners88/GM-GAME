@@ -144,7 +144,7 @@ def times():
 
 
 def split(found, parts, jobs=1):
-    """Longest gate first onto the part that would finish earliest. Inside a part, often-failing gates go first, then short ones."""
+    """Longest gate first onto the part that would finish earliest. Inside a part, often-failing gates go first, then long ones."""
     data = times()
     secs, fails = data.get("seconds", {}), data.get("recent_failures", {})
     cost = lambda g: float(secs.get(g["name"], DEFAULT_SECONDS))
@@ -162,7 +162,7 @@ def split(found, parts, jobs=1):
             shared[i] += c
             longest[i] = max(longest[i], c)
     for part in out:
-        part.sort(key=lambda g: (g["alone"], fails.get(g["name"], 0) < EXPENSIVE_FIRST_FAILS, cost(g), g["name"]))
+        part.sort(key=lambda g: (g["alone"], fails.get(g["name"], 0) < EXPENSIVE_FIRST_FAILS, -cost(g), g["name"]))
     return out, [ends(i) for i in range(parts)]
 
 
