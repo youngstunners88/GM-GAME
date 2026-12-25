@@ -794,9 +794,8 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798198952.01724,
-      "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
-      "until": 1798200600.0
+      "seen": 1798201026.2052846,
+      "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
       "seen": 1798186703.8466601,
@@ -811,8 +810,8 @@
       "brief": "Task: cut ready-to-live from hours to about 15 min without dropping a check: 1 measuring tool (GitHub runs + ship log), 2 full check split over parallel jobs with shared import and reuse of an already passed identical tree, 3 train/clash waits, 4 CONTEXT.md + routing + shipping skills, 5 slowest/most failing named automatically. Context: brief in the session; PR245 changes the relay and has not landed, build on it. Constraints: no check dropped (list before/after), new check runs beside the old one until they agree, way back kept, no other session's branch touched, no new keys/services. Done: before/after numbers from real runs, broken-test proof on a throwaway branch, ship tests pass.",
       "holder": "acct-9e9d83",
       "session": "07db3b02-1ccc-5b53-a566-da34cfb3dc37",
-      "state": "paused",
-      "at": 1798191086.1920564,
+      "state": "working",
+      "at": 1798201026.2052865,
       "resets": 1798200600.0
     },
     "claude/trusting-brown-gvoawo": {
