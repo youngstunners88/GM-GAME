@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798201842.2638276,
   "lease_until": 1798206342.2638276,
-  "train": "claude/train-20261225-0921-176924ac",
+  "train": "claude/train-20261225-1243-55b11961",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,24 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261225-1243-55b11961",
+      "sha": "55b119618b18fdc8bc27b7060b05b11f88d3cecd",
+      "aboard": [
+        [
+          "claude/dreamy-wozniak-s9ob1h",
+          "8d162ca8497c48caa282ac97ee9c18ec23504fc5"
+        ],
+        [
+          "codex/ep2-idle",
+          "5fd5a1cb7e542d88236799646dabdd5063a9bd62"
+        ],
+        [
+          "claude/beautiful-ptolemy-cqixnr",
+          "9893572234ade4ba3cc24e2e9d026480a98b2697"
+        ]
+      ]
+    },
     "landed": {
       "sha": "6fa24965206aab62c13c24f57ea5ba5dbdf0b0c8",
       "branches": [
@@ -35,7 +52,8 @@
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
       "claude/dart-glass-forearms": 51498404368,
-      "claude/dreamy-wozniak-s9ob1h": 51613014836
+      "claude/dreamy-wozniak-s9ob1h": 51613014836,
+      "codex/boss3-film-handoff": 51768245400
     }
   },
   "messages": [
