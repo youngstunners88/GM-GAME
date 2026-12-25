@@ -729,7 +729,8 @@
       "session": "f72a9c6f-a6fb-5daf-9ac2-ceded88b46ce",
       "state": "paused",
       "at": 1798174058.6338189,
-      "resets": 1798336800.0
+      "resets": 1798336800.0,
+      "saved": "claude/relay-save-claude-fix-weapon-details-4bda-12250448"
     }
   },
   "playtest": {
