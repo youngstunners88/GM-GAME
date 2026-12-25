@@ -76,6 +76,17 @@ def save(archive):
     print(f"saved {len(record)} imports, {os.path.getsize(archive) / 1e6:.0f} MB")
 
 
+def with_family(changed, sources):
+    """Importing a model also writes its pictures (model.glb -> model_*.jpg) and their settings, so they are redone together."""
+    changed = set(changed)
+    for model in (p for p in sources if p.endswith((".glb", ".gltf"))):
+        stem = model.rsplit(".", 1)[0] + "_"
+        family = [model, *(p for p in sources if p.startswith(stem) and p.endswith((".jpg", ".jpeg", ".png", ".webp")))]
+        if changed.intersection(family):
+            changed.update(family)
+    return sorted(changed)
+
+
 def imported_files(path):
     stem = f"{os.path.basename(path)}-{hashlib.md5(('res://' + path).encode()).hexdigest()}."
     return [os.path.join(".godot/imported", n) for n in FILES if n.startswith(stem)]
@@ -98,6 +109,7 @@ def load(archive, exact=False):
         return
     if record["key"] != key():
         old = list(record["sources"])
+    old = with_family(old, record["sources"])
     FILES[:] = os.listdir(os.path.join(ROOT, ".godot/imported"))
     for p in old:
         for f in [*imported_files(p), *([] if p + ".import" in now else [p + ".import"])]:

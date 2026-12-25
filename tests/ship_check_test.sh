@@ -91,6 +91,10 @@ out=$(cache load "$T/i.tar" --exact); code=$?
 ok "a part refuses an import of another commit" '[ $code != 0 ] && grep -q "belongs to other sources" <<<"$out"'
 fresh; out=$(cache load "$T/i.tar")
 ok "a changed and a deleted source lose their old import, the rest stays" 'grep -q "2 sources changed" <<<"$out" && ls .godot/imported | grep -q same && ! ls .godot/imported src | grep -qE "edit.png[.-]|gone"'
+git reset -q --hard; for n in m.glb m_skin.jpg other.jpg; do echo $n > src/$n; fake src/$n x; done; git add -A; git commit -qm model; cache save "$T/m.tar" >/dev/null
+echo new > src/m_skin.jpg; git add -A; git commit -qm skin; fresh; out=$(cache load "$T/m.tar")
+ok "a model and the pictures unpacked from it are redone together" 'ls .godot/imported | grep -q "^other.jpg" && ! ls .godot/imported | grep -q "^m[._]"'
+k=$(cache key)
 sed -i 's/b=1/b=2/' project.godot; ok "input settings do not reset the cache" '[ "$(cache key)" = "$k" ]'
 sed -i 's/a=1/a=2/' project.godot; ok "rendering settings do" '[ "$(cache key)" != "$k" ]'
 fresh; out=$(cache load "$T/i.tar"); ok "and then nothing old is kept" '! ls .godot/imported | grep -q ctex'
