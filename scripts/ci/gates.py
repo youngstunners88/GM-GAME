@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 WORKFLOW = os.path.join(ROOT, ".github/workflows/export-game.yml")
 TIMES = os.path.join(ROOT, "ops/shipping/gate-times.json")
 STEPS = (
+    "Script compile and excluded-texture checks",
     "Portal room gameplay and rendered visibility",
     "Verify elevator portal foreground on Compatibility",
     "Capture town autonomy through the player camera",
@@ -29,6 +30,7 @@ SETUP = (
 )
 RUNS = re.compile(r"\$GODOT_BIN|python3 |node |bash ")
 CHECKS = re.compile(r"\s*(grep|if|test|\{ grep|cat)\b")
+CLOCK = re.compile(r"get_ticks_[mu]sec|get_frames_per_second|TIME_PROCESS")
 DEFAULT_SECONDS = 20.0
 EXPENSIVE_FIRST_FAILS = 3  # recent failures that move a gate to the front of its part
 
@@ -79,7 +81,7 @@ def logs_of(text):
 
 
 def name_of(text):
-    m = re.search(r"res://([\w/.-]+?)\.(?:tscn|gd)\b", text) or re.search(r"(?:python3|node|bash) ([\w/.-]+)", text)
+    m = re.search(r"(?:res://|--script )([\w/.-]+?)\.(?:tscn|gd)\b", text) or re.search(r"(?:python3|node|bash) ([\w/.-]+)", text)
     return os.path.basename(m.group(1)) if m else "shell"
 
 
@@ -120,6 +122,20 @@ def gates(path=WORKFLOW):
     return out, setup
 
 
+def alone(g):
+    """A test that reads the clock is measured on an otherwise idle machine. So is anything that starts its own parallel jobs."""
+    if "xargs -P" in g["shell"]:
+        return True
+    for path in re.findall(r"res://([\w/.-]+?)\.(?:tscn|gd)\b", g["shell"]):
+        try:
+            with open(os.path.join(ROOT, path + ".gd"), encoding="utf-8", errors="replace") as f:
+                if CLOCK.search(f.read()):
+                    return True
+        except OSError:
+            pass
+    return False
+
+
 def times():
     try:
         return json.load(open(TIMES, encoding="utf-8"))
@@ -127,19 +143,27 @@ def times():
         return {}
 
 
-def split(found, parts):
-    """Longest gate first onto the emptiest part. Inside a part, often-failing gates go first, then short ones."""
+def split(found, parts, jobs=1):
+    """Longest gate first onto the part that would finish earliest. Inside a part, often-failing gates go first, then short ones."""
     data = times()
     secs, fails = data.get("seconds", {}), data.get("recent_failures", {})
     cost = lambda g: float(secs.get(g["name"], DEFAULT_SECONDS))
-    load, out = [0.0] * parts, [[] for _ in range(parts)]
+    for g in found:
+        g["alone"] = alone(g)
+    single, shared, longest, out = [0.0] * parts, [0.0] * parts, [0.0] * parts, [[] for _ in range(parts)]
+    ends = lambda i, extra=0.0: single[i] + max((shared[i] + extra) / jobs, longest[i], extra)
     for g in sorted(found, key=lambda g: (-cost(g), g["name"])):
-        i = load.index(min(load))
-        load[i] += cost(g)
+        c = cost(g)
+        i = min(range(parts), key=lambda i: (ends(i) + c if g["alone"] else ends(i, c), i))
         out[i].append(g)
+        if g["alone"]:
+            single[i] += c
+        else:
+            shared[i] += c
+            longest[i] = max(longest[i], c)
     for part in out:
-        part.sort(key=lambda g: (fails.get(g["name"], 0) < EXPENSIVE_FIRST_FAILS, cost(g), g["name"]))
-    return out, load
+        part.sort(key=lambda g: (g["alone"], fails.get(g["name"], 0) < EXPENSIVE_FIRST_FAILS, cost(g), g["name"]))
+    return out, [ends(i) for i in range(parts)]
 
 
 def run_gate(g, base):
@@ -155,30 +179,36 @@ def run_gate(g, base):
 
 def run(part, parts, jobs, only, keep_going):
     found, _ = gates()
+    for g in found:
+        g["alone"] = jobs > 1 and alone(g)
     if only:
         chosen = [g for g in found if g["name"] in only]
         if len(chosen) != len(set(only)):
             sys.exit("no such gate: " + ", ".join(set(only) - {g["name"] for g in chosen}))
     else:
-        chosen = split(found, parts)[0][part - 1]
+        chosen = split(found, parts, jobs)[0][part - 1]
     base = tempfile.mkdtemp(prefix="gates-")
-    failed, seconds, stop = [], {}, False
+    failed, seconds = [], {}
+
+    def report(g, result):
+        if result is None:
+            print(f"GATE_NOT_RUN {g['name']}: an earlier gate failed", flush=True)
+            return
+        code, took, text = result
+        seconds[g["name"]] = round(took, 1)
+        print(f"GATE_{'OK  ' if code == 0 else 'FAIL'} {took:6.1f}s {g['name']}{' (alone)' if g['alone'] else ''}", flush=True)
+        if code:
+            failed.append(g["name"])
+            print(f"::group::{g['name']} output\n{text[-12000:]}\n::endgroup::")
+            print(f"::error title=Gate failed::{g['name']} (step: {g['step']}) exit {code}", flush=True)
+
+    job = lambda g: (g, None if failed and not keep_going else run_gate(g, base))
     with futures.ThreadPoolExecutor(jobs) as pool:
-        def job(g):
-            return (g, None) if stop else (g, run_gate(g, base))
-        for done in futures.as_completed([pool.submit(job, g) for g in chosen]):
-            g, result = done.result()
-            if result is None:
-                print(f"GATE_NOT_RUN {g['name']}: an earlier gate failed", flush=True)
-                continue
-            code, took, text = result
-            seconds[g["name"]] = round(took, 1)
-            print(f"GATE_{'OK  ' if code == 0 else 'FAIL'} {took:6.1f}s {g['name']}", flush=True)
-            if code:
-                failed.append(g["name"])
-                stop = not keep_going
-                print(f"::group::{g['name']} output\n{text[-12000:]}\n::endgroup::")
-                print(f"::error title=Gate failed::{g['name']} (step: {g['step']}) exit {code}", flush=True)
+        for done in futures.as_completed([pool.submit(job, g) for g in chosen if not g["alone"]]):
+            report(*done.result())
+    for g in chosen:
+        if g["alone"]:
+            report(*job(g))
     shutil.rmtree(base, ignore_errors=True)
     with open(os.path.join(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()), f"gate-times-{part}.json"), "w") as f:
         json.dump({"seconds": seconds, "failed": failed}, f, indent=1)
@@ -186,7 +216,7 @@ def run(part, parts, jobs, only, keep_going):
     return 1 if failed or len(seconds) != len(chosen) else 0
 
 
-def audit(parts):
+def audit(parts, jobs):
     """Every shell line of the gate steps is in exactly one gate or in the set-up, and every gate is in one part."""
     found, setup = gates()
     want = []
@@ -194,7 +224,7 @@ def audit(parts):
         want += [t for t in statements(body) if t.strip() != "set -euo pipefail"]
     have = "\n".join([g["shell"] for g in found] + setup).split("\n")
     lost = sorted("\n".join(want).split("\n")) != sorted(have)
-    placed = [g["name"] for p in split(found, parts)[0] for g in p]
+    placed = [g["name"] for p in split(found, parts, jobs)[0] for g in p]
     twice = len(placed) != len(set(placed)) or sorted(placed) != sorted(g["name"] for g in found)
     logs = [l for g in found for l in g["logs"]]
     shared = {l for l in logs if logs.count(l) > 1}
@@ -251,16 +281,16 @@ def main():
     if a.cmd == "verdict":
         return verdict(a.files[0])
     if a.cmd == "audit":
-        return audit(parts)
+        return audit(parts, a.jobs)
     if a.cmd == "compare":
         return compare(*a.files)
     found, setup = gates()
-    chosen, load = split(found, parts)
+    chosen, load = split(found, parts, a.jobs)
     secs = times().get("seconds", {})
     for i, gs in enumerate(chosen, 1):
         print(f"part {i}: {len(gs)} gates, about {load[i - 1]:.0f}s")
         for g in gs:
-            print(f"  {secs.get(g['name'], '?'):>6} {g['name']}")
+            print(f"  {secs.get(g['name'], '?'):>6} {g['name']}{' (alone)' if a.jobs > 1 and g['alone'] else ''}")
     return 0
 
 

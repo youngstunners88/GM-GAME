@@ -9,15 +9,9 @@ on:
       commit:
         description: Check this older commit instead of the branch
         default: ''
-      parts:
-        description: Number of machines for the gates
-        default: '12'
-      jobs:
-        description: Gates at the same time on one machine
-        default: '1'
 
 concurrency:
-  group: parallel-check-${{ github.ref }}-${{ inputs.commit }}
+  group: parallel-check-${{ github.ref }}-${{ inputs.commit || github.sha }}
   cancel-in-progress: false
 
 permissions:
@@ -25,9 +19,6 @@ permissions:
 
 env:
   GODOT_VERSION: 4.3-stable
-  PARTS: ${{ inputs.parts || '12' }}
-  JOBS: ${{ inputs.jobs || '1' }}
-  COMMIT: ${{ inputs.commit || github.sha }}
 
 jobs:
   plan:
@@ -35,6 +26,9 @@ jobs:
     timeout-minutes: 5
     outputs:
       parts: ${{ steps.plan.outputs.parts }}
+      count: ${{ steps.plan.outputs.count }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      commit: ${{ steps.plan.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,18 +37,25 @@ jobs:
             scripts/ci
             ops/shipping
       - id: plan
+        env:
+          COMMIT: ${{ inputs.commit }}
         run: |
-          python3 scripts/ci/gates.py audit --part "1/$PARTS"
-          python3 scripts/ci/gates.py list --part "1/$PARTS"
-          echo "parts=$(python3 -c "import json,os; print(json.dumps(list(range(1, int(os.environ['PARTS']) + 1))))")" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          get() { python3 -c "import json,sys; print(json.load(open('ops/shipping/check.json')).get(sys.argv[1]) or '')" "$1"; }
+          parts=$(get parts); jobs=$(get jobs); replay=$(get replay)
+          python3 scripts/ci/gates.py audit --part "1/$parts" --jobs "$jobs"
+          { echo "count=$parts"; echo "jobs=$jobs"; echo "commit=${COMMIT:-${replay:-$GITHUB_SHA}}"
+            echo "parts=$(python3 -c "import json,sys; print(json.dumps(list(range(1, int(sys.argv[1]) + 1))))" "$parts")"; } >> "$GITHUB_OUTPUT"
+          echo "::notice::checking ${COMMIT:-${replay:-$GITHUB_SHA}}"
 
   prepare:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.COMMIT }}
+          ref: ${{ needs.plan.outputs.commit }}
       - uses: actions/checkout@v4
         with:
           path: .ci-tools
@@ -69,7 +70,7 @@ jobs:
       - uses: actions/cache/restore@v4
         with:
           path: import.tar.zst
-          key: ${{ steps.key.outputs.key }}-${{ env.COMMIT }}
+          key: ${{ steps.key.outputs.key }}-${{ needs.plan.outputs.commit }}
           restore-keys: ${{ steps.key.outputs.key }}-
       - name: Import what changed
         run: |
@@ -93,12 +94,13 @@ jobs:
           retention-days: 1
 
   clean-import:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.COMMIT }}
+          ref: ${{ needs.plan.outputs.commit }}
       - uses: actions/checkout@v4
         with:
           path: .ci-tools
@@ -113,18 +115,13 @@ jobs:
           set -euo pipefail
           timeout 1200 "$GODOT_BIN" --headless --import 2>&1 | tee import.log | tail -5
           if grep -E "Error parsing .*project.godot|Couldn't load file .*project.godot" import.log; then exit 1; fi
-      - name: Script compile and excluded-texture checks
-        run: |
-          set -euo pipefail
-          timeout 400 "$GODOT_BIN" --headless res://tests/script_compile_test.tscn 2>&1 | tail -20
-          timeout 600 "$GODOT_BIN" --headless --path . --script tools/ep2_forge/texture_ref_probe.gd 2>&1 | tail -20
       - name: Second import
         run: |
           set -euo pipefail
           timeout 600 "$GODOT_BIN" --headless --import > import-second.log 2>&1 || { tail -40 import-second.log; exit 1; }
           python3 scripts/ci/import_cache.py digest clean-digest.txt
           python3 scripts/ci/import_cache.py save import.tar.zst
-          echo "key=import-$(python3 scripts/ci/import_cache.py key)-$COMMIT" >> "$GITHUB_ENV"
+          echo "key=import-$(python3 scripts/ci/import_cache.py key)-${{ needs.plan.outputs.commit }}" >> "$GITHUB_ENV"
       - uses: actions/cache/save@v4
         with:
           path: import.tar.zst
@@ -147,7 +144,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.COMMIT }}
+          ref: ${{ needs.plan.outputs.commit }}
       - uses: actions/checkout@v4
         with:
           path: .ci-tools
@@ -175,7 +172,7 @@ jobs:
           sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
           python3 -m pip install --quiet --disable-pip-version-check pillow numpy scipy opencv-python-headless
       - name: Gates
-        run: python3 scripts/ci/gates.py run --part "${{ matrix.part }}/$PARTS" --jobs "$JOBS" --keep-going
+        run: python3 scripts/ci/gates.py run --part "${{ matrix.part }}/${{ needs.plan.outputs.count }}" --jobs "${{ needs.plan.outputs.jobs }}" --keep-going
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -195,7 +192,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.COMMIT }}
+          ref: ${{ needs.plan.outputs.commit }}
           sparse-checkout: |
             .github/workflows
             scripts
