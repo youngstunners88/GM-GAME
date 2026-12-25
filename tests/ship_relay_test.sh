@@ -89,4 +89,83 @@ out=$(ship a handover "Task: finish the barn. Context: walls stand, roof is miss
 ok "a planned handover pauses the build and wakes the other account" 'grep -q "offered claude/barn to acct-b" <<<"$out" && [ "$(state "d[\"jobs\"][\"claude/barn\"][\"state\"]")" = paused ]'
 out=$(ship b claim claude/barn)
 ok "the other account gets that brief and the unpushed edit" 'grep -q "roof is missing" <<<"$out" && git -C "$T/origin.git" show "$(grep -o "claude/relay-save-claude-barn[-0-9]*" <<<"$out" | head -1):src/barn2.txt" | grep -q more'
+# Builds that stay `working` because their session was cut off and no hook ran.
+ship a usage 10 >/dev/null; ship b usage 10 >/dev/null
+edit() { as a python3 - "$1" <<'PY'
+import importlib.util, sys, time
+s = importlib.util.spec_from_file_location("b", "scripts/ship-baton.py"); b = importlib.util.module_from_spec(s); s.loader.exec_module(b)
+def change(d):
+    now, old, acc = time.time(), time.time() - 3 * 3600, d["accounts"]
+    exec(sys.argv[1])
+b.update(change, "test state")
+PY
+}
+OLD="$(date -u -d '-3 hours' +%Y-%m-%dT%H:%M:%SZ)"
+work() { # branch, commit date: a build of account a with one pushed commit, noted three hours ago
+  as a git fetch -q; as a git checkout -q -f -B "claude/$1" origin/master; echo "$1" > "$T/a/src/$1.txt"; as a git add "src/$1.txt"
+  GIT_COMMITTER_DATE="$2" as a git commit -qm "$1 work"; as a git push -q origin "claude/$1"
+  ship a job "Task: build the $1. Done: the $1 test passes and STATUS.md has a line." >/dev/null
+  edit "d['jobs']['claude/$1']['at'] = old"; }
+land() { # branch: merge it into master the way a train does
+  as b bash -c "git fetch -q && git checkout -q -f -B landing origin/master && git merge -q --no-ff -m 'train: board $1' origin/claude/$1 && git push -q origin landing:master"; }
+job() { state "(d['jobs'].get('claude/$1') or {}).get('$2')"; }
+sweep() { as b env SHIP_SESSION=github-robot SHIP_ACCOUNT=github-robot python3 scripts/ship-relay.py dispatch 2>&1; }
+LIMIT="acc['acct-a'].update(until=now + 7200, since=old, seen=now)"
+rm -f "$T/a/src/barn2.txt" "$T/a/src/edit.txt" "$T/a/.env.local"
+
+work well "$OLD"; W=$(tips wake; git -C "$T/origin.git" rev-parse claude/relay-wake-acct-b); out=$(sweep)
+ok "an account that is not limited keeps its quiet build" '[ "$(job well state)" = working ] && [ "$(tips wake; git -C "$T/origin.git" rev-parse claude/relay-wake-acct-b)" = "$W" ]'
+edit "acc['acct-a'].update(until=now + 7200, since=now)"; out=$(sweep)
+ok "a limit that has just begun leaves time to finish the turn" '[ "$(job well state)" = working ]'
+edit "acc['acct-a'].update(until=now - 60, since=old)"; out=$(sweep)
+ok "a limit that has reset takes nothing" '[ "$(job well state)" = working ]'
+edit "$LIMIT"; edit "acc['acct-b']['until'] = now + 7200; d['jobs'].pop('claude/roof', None)"; out=$(sweep)
+ok "with no account free the quiet build waits as paused" '[ "$(job well state) $(job well offered)" = "paused None" ]'
+edit "acc['acct-b'].pop('until')"; out=$(sweep)
+ok "a quiet build of a limited account is offered" 'grep -q "offered claude/well to acct-b" <<<"$out" && [ "$(git -C "$T/origin.git" rev-parse claude/relay-wake-acct-b)" != "${W##*$'"'\n'"'}" ]'
+out=$(sweep)
+ok "and only once" 'grep -q "nothing to offer" <<<"$out"'
+out=$(ship b claim claude/well)
+ok "claim gives its brief and says that unpushed edits may be missing" 'grep -q "build the well" <<<"$out" && grep -q "NOT here" <<<"$out" && [ "$(job well holder) $(job well warn)" = "acct-b None" ]'
+ok "a check that is not due stays silent" '[ -z "$(hook a back)" ]'
+touch -d '30 minutes ago' "$T/a/.git/ship-building-session-a"; out=$(hook a back)
+ok "the returning session is told to stop although no hook had paused it" 'grep -q "claude/well: acct-b is finishing it now. Stop editing" <<<"$out"'
+touch -d '30 minutes ago' "$T"/a/.git/ship-building-session-a 2>/dev/null
+ok "and it is told once" '[ -z "$(hook a back)" ]'
+
+work moving "$(date -u +%Y-%m-%dT%H:%M:%SZ)"; edit "$LIMIT"; out=$(sweep)
+ok "a build with a recent commit is not taken" '[ "$(job moving state)" = working ]'
+work busy "$OLD"; edit "$LIMIT"; touch -d '30 minutes ago' "$T/a/.git/ship-building-session-a"; hook a back; out=$(sweep)
+ok "nor one whose session still uses its tools" '[ "$(job busy state)" = working ]'
+work robot "$OLD"
+echo x > "$T/a/src/export.txt"; as a git add src/export.txt; as a git commit -qm "build: export Godot 4.3 game to web (automated CI)"; as a git push -q origin claude/robot
+edit "$LIMIT"; out=$(sweep)
+ok "a commit by the CI robot is no sign of life" '[ "$(job robot state)" = paused ]'
+work open "$OLD"; edit "$LIMIT"; out=$(ship b claim claude/open)
+ok "claim takes a quiet build that was not offered yet" 'grep -q "YOU NOW OWN claude/open" <<<"$out" && [ "$(job open holder)" = acct-b ]'
+
+for m in ready hold; do
+  work "$m" "$OLD"; GIT_COMMITTER_DATE="$OLD" as a git commit -q --allow-empty -m "ship: $m claude/$m"; as a git push -q origin "claude/$m"
+done
+work stale "$OLD"; GIT_COMMITTER_DATE="$OLD" as a git commit -q --allow-empty -m "ship: ready claude/stale"
+echo y >> "$T/a/src/stale.txt"; GIT_COMMITTER_DATE="$OLD" as a git commit -qam "more"; as a git push -q origin claude/stale
+work shipped "$OLD"; land shipped
+work removed "$OLD"; as a git commit -q --allow-empty -m "ship: ready claude/removed"; as a git push -q origin claude/removed; land removed; as a git push -q origin :claude/removed
+work again "$OLD"; land again; edit "d['jobs']['claude/again']['at'] = now"
+as a git checkout -q -B claude/fresh origin/master; as a git push -q origin claude/fresh
+ship a job "Task: build the fresh one. Nothing is pushed yet. Done: its test passes." >/dev/null; edit "d['jobs']['claude/fresh']['at'] = old"
+edit "$LIMIT"; out=$(sweep)
+ok "a build marked ready or on hold is left alone" '[ "$(job ready state) $(job hold state)" = "working working" ]'
+ok "work after the ready mark is unfinished again" '[ "$(job stale state)" = paused ]'
+ok "a landed build is cleared, not offered, also when its branch is gone" '[ "$(job shipped state) $(job removed state)" = "None None" ] && ! grep -Eq "shipped|removed" <<<"$out"'
+ok "a branch pushed without work yet is not mistaken for a landed one" '[ "$(job fresh state)" = paused ]'
+python3 - "$T/a" <<'PY' >"$T/again" 2>&1
+import importlib.util, os, sys, time
+os.chdir(sys.argv[1])
+s = importlib.util.spec_from_file_location("r", "scripts/ship-relay.py"); r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
+t = r.load_train(); t.fetch(); tip = r.git("rev-parse", "origin/claude/again")
+print(r.landed(t, "claude/again", tip, time.time() - 3600), r.landed(t, "claude/again", tip, time.time() + 60))
+PY
+out=$(cat "$T/again")
+ok "a brief written after the landing is new work, not a landed build" '[ "$out" = "True False" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]

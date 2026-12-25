@@ -12,7 +12,7 @@
 Called by hooks and the robot:
   limited          StopFailure hook: record the limit, save the work, wake another account
   back             the limited session works again: says whether its build was taken meanwhile
-  dispatch         offer paused builds to accounts with room
+  dispatch         offer paused builds to accounts with room, and builds a limited account left without a word
 
 The repo is public: a brief never holds a prompt copied from chat, a key or personal details.
 State is in BATON.json on claude/ship-baton, next to the shipping state.
@@ -29,6 +29,7 @@ git = baton.git
 
 LOW = 85
 OFFER_MIN = 45      # an offer nobody claimed is made again after this
+QUIET_MIN = 90      # a limited account's build without a sign of life for this long was cut off
 OWN_GRACE_MIN = 15  # after a reset the account's own session gets first go at its build
 MAX_OPEN = 2        # unclaimed offers per account at a time
 BRIEF_MAX = 3000
@@ -106,11 +107,34 @@ def pausefile():
     return os.path.join(git("rev-parse", "--absolute-git-dir"), "ship-paused-" + baton.me()[1])
 
 
-def finished(branch):
-    """The branch carries a current ready mark, or has nothing that master lacks."""
+def buildfile():
+    """The branches this session noted or claimed. The hook compares them with the shared state now and then."""
+    return os.path.join(git("rev-parse", "--path-format=absolute", "--git-common-dir"), "ship-building-" + baton.me()[1])
+
+
+def building():
+    path = buildfile()
+    return set(open(path).read().split()) if os.path.exists(path) else set()
+
+
+def remember(branches):
+    if branches:
+        with open(buildfile(), "w") as f:
+            f.write("\n".join(sorted(branches)))
+    elif os.path.exists(buildfile()):
+        os.remove(buildfile())
+
+
+def load_train():
     spec = importlib.util.spec_from_file_location("ship_train", os.path.join(HERE, "ship-train.py"))
     train = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(train)
+    return train
+
+
+def finished(branch):
+    """The branch carries a current ready mark, or has nothing that master lacks."""
+    train = load_train()
     dirty = [l for l in git("status", "--porcelain").splitlines() if not l.rstrip('"').endswith(".import")]
     if dirty:
         return False
@@ -147,6 +171,87 @@ def save_work(branch):
     return (name, "") if r.returncode == 0 else (None, "unsaved work stays on its machine: the push failed")
 
 
+# ---------- builds cut off without a word ----------
+def last_commit(train, tip):
+    """When a session last committed to this branch. CI's commits and master's do not count."""
+    rows = [l.split("\t") for l in git("log", "--format=%ct\t%ae\t%s", tip, "--not", train.ref("master")).splitlines()]
+    return max((int(at) for at, mail, subject in rows if "[bot]" not in mail and not subject.startswith(train.EXPORT_SUBJECT)), default=0)
+
+
+def landed(train, branch, tip, noted):
+    """Master took this branch after its brief was written. A later brief describes new work under the same name."""
+    master = train.ref("master")
+    if not tip:
+        marks = git("log", "--since=30 days ago", "--format=%ct %s", master).splitlines()
+        return any(s == f"ship: ready {branch}" and int(at) >= int(noted) for at, _, s in (m.partition(" ") for m in marks))
+    if not train.is_ancestor(tip, master):
+        return False
+    after = set(git("rev-list", "--ancestry-path", f"{tip}..{master}").splitlines())
+    line = [l.split() for l in git("log", "--first-parent", "--format=%H %ct", f"{tip}..{master}").splitlines()]
+    joined = [int(at) for sha, at in line if sha in after]
+    on_the_line = tip in git("rev-list", "--first-parent", master).splitlines()
+    return bool(joined) and not on_the_line and joined[-1] >= int(noted)
+
+
+def limited_now(rec, label):
+    return account(rec, label).get("until", 0) > time.time()
+
+
+def cut_off(rec):
+    """(quiet, gone): 'working' builds of limited accounts, each with its last sign of life. Gone ones are on master already."""
+    old, quiet, gone = time.time() - QUIET_MIN * 60, {}, {}
+    rows = {}
+    for b, j in (rec.get("jobs") or {}).items():
+        a = account(rec, j["holder"])
+        # The wait also runs from the limit itself: other sessions of that account may still be ending their turn.
+        if j["state"] == "working" and limited_now(rec, j["holder"]) and max(j["at"], a.get("since", a.get("seen", 0))) < old:
+            rows[b] = j
+    if not rows:
+        return quiet, gone
+    train = load_train()
+    # Only these branches: a full fetch can outlast the usage-limit hook on a fresh clone.
+    tips = {name.removeprefix("refs/heads/"): sha for sha, name in (l.split() for l in git(
+        "ls-remote", baton.REMOTE, *(f"refs/heads/{b}" for b in rows)).splitlines())}
+    git("fetch", "-q", baton.REMOTE, *(f"+refs/heads/{b}:refs/remotes/{train.ref(b)}" for b in ("master", *tips)))
+    for b, j in rows.items():
+        tip = tips.get(b, "")
+        seen = max(j["at"], last_commit(train, tip) if tip else 0)
+        if seen >= old:
+            continue
+        if landed(train, b, tip, j["at"]):
+            gone[b] = seen
+        elif not tip or train.mark_state(b, tip)[0] not in ("ready", "hold"):
+            quiet[b] = seen
+    return quiet, gone
+
+
+def find_cut_off():
+    """cut_off for the current state. Trouble here must not stop the builds that are already paused."""
+    try:
+        return cut_off(baton.read()[1])
+    except (RuntimeError, subprocess.SubprocessError) as e:
+        print(f"note: could not look for builds that were cut off ({e})")
+        return {}, {}
+
+
+def pause_cut_off(rec, found):
+    """Pause the quiet builds and drop the landed ones, unless their session or account moved since. True when it changed rec."""
+    changed = False
+    for kind, builds in zip(("quiet", "gone"), found):
+        for b, seen in builds.items():
+            j = (rec.get("jobs") or {}).get(b)
+            if not j or j["state"] != "working" or j["at"] > seen or not limited_now(rec, j["holder"]):
+                continue
+            changed = True
+            if kind == "gone":
+                del rec["jobs"][b]
+                continue
+            j.update(state="paused", at=time.time(), resets=account(rec, j["holder"])["until"], warn=(
+                f"its session was cut off without saving (last sign of life {baton.clock(seen)}). Edits or commits it never pushed are NOT "
+                "here and may exist only on its machine. Compare the brief with the diff first, and say in your report what was missing"))
+    return changed
+
+
 # ---------- commands ----------
 def job(text):
     text, branch = text.strip(), here()
@@ -160,9 +265,11 @@ def job(text):
         awake(rec, label)
         old = rec.setdefault("jobs", {}).get(branch) or {}
         rec["jobs"][branch] = {**old, "brief": text, "holder": label, "session": session, "state": "working", "at": time.time()}
-        rec["jobs"][branch].pop("offered", None)
+        for key in ("offered", "warn"):
+            rec["jobs"][branch].pop(key, None)
 
     rec = baton.update(change, f"{label} builds {branch}")
+    remember(building() | {branch})
     print(f"noted: {branch}")
     others = [b for b, j in rec["jobs"].items() if b != branch]
     if others:
@@ -186,9 +293,7 @@ def usage(pct, resets):
 
 def loose(rec, hours=12):
     """Recent work branches that are neither ready, nor landed, nor described by a brief."""
-    spec = importlib.util.spec_from_file_location("ship_train", os.path.join(HERE, "ship-train.py"))
-    train = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(train)
+    train = load_train()
     git("fetch", "-q", baton.REMOTE)
     rows = git("for-each-ref", "--sort=-committerdate", "--format=%(refname:lstrip=3) %(committerdate:unix)",
                f"--no-merged={train.ref('master')}", f"refs/remotes/{baton.REMOTE}/claude").splitlines()
@@ -232,6 +337,7 @@ def handover(text):
             j["saved"] = saved
 
     baton.update(change, f"{label} hands over {branch}")
+    remember(building() - {branch})
     dispatch()
     print(f"HANDED OVER {branch}. Stop editing it here.")
 
@@ -251,6 +357,8 @@ def limited():
 
     def record(rec):
         if kind == "account":
+            if not limited_now(rec, label):
+                account(rec, label)["since"] = time.time()
             account(rec, label).update(until=until, seen=time.time())
         for b, j in rec.setdefault("jobs", {}).items():
             if j["session"] == session and j["state"] == "working" and b != branch:
@@ -261,6 +369,7 @@ def limited():
                 return
             rec["jobs"][branch] = {**old, "brief": old.get("brief") or no_brief(branch), "holder": label, "session": session,
                                    "state": "paused", "at": time.time(), "resets": until}
+            rec["jobs"][branch].pop("warn", None)
 
     baton.update(record, f"{label} hit its limit until {baton.clock(until)}" if kind == "account" else f"{label} hit a model limit")
     if mine:
@@ -285,43 +394,57 @@ def no_brief(branch):
 
 
 def back():
-    """Runs before the limited session's next step; silent unless something changed."""
+    """Runs before a session's next step, always after a limit and otherwise now and then; silent unless its build was taken."""
     try:
         event = json.load(sys.stdin).get("hook_event_name") or "UserPromptSubmit"
     except ValueError:
         event = "UserPromptSubmit"
     path = pausefile()
-    if not os.path.exists(path):
+    woke = os.path.exists(path)
+    branches = building() | ({open(path).read()} if woke else set())
+    if not branches:
         return
-    branch = open(path).read()
     label, session = baton.me()
-    taken = []
+    taken = {}
 
     def change(rec):
         taken.clear()
-        awake(rec, label)
-        j = rec.get("jobs", {}).get(branch)
-        if j and j["session"] == session:
-            j.update(state="working", at=time.time())
-            j.pop("offered", None)
-        else:
-            taken.append(j)
+        changed = woke
+        if woke:
+            awake(rec, label)
+        for b in branches:
+            j = rec.get("jobs", {}).get(b)
+            if not j or j["session"] != session:
+                taken[b] = j
+            elif woke or j["state"] == "paused":
+                awake(rec, label)
+                j.update(state="working", at=time.time())
+                j.pop("offered", None)
+                j.pop("warn", None)
+                changed = True
+            elif limited_now(rec, label):
+                j["at"] = time.time()  # still moving, so nobody may take it
+                changed = True
+        return None if changed else False
 
-    baton.update(change, f"{label} is back")
-    os.remove(path)
+    baton.update(change, f"{label} is back" if woke else f"{label} is still building")
+    if woke:
+        os.remove(path)
+    remember(building() - set(taken))
     if taken:
-        who = f"{taken[0]['holder']} is finishing it now" if taken[0] else "another session finished it"
-        text = (f"RELAY: while this account was limited, {branch} was handed over: {who}. Stop editing that branch. "
-              "Do not redo the work. Run python3 scripts/ship.py go, tell the user in one line, and take a new task.")
+        lost = "; ".join(f"{b}: " + (f"{j['holder']} is finishing it now" if j else "another session finished it") for b, j in sorted(taken.items()))
+        text = (f"RELAY: while this account was limited, work of this session was handed over. {lost}. Stop editing what is named here. "
+                "Do not redo the work. Run python3 scripts/ship.py go, tell the user in one line, and take a new task.")
         print(json.dumps({"hookSpecificOutput": {"hookEventName": event, "additionalContext": text}}))
 
 
 def claim(branch):
     label, session = baton.me()
-    got = {}
+    got, found = {}, find_cut_off()
 
     def change(rec):
         got.clear()
+        pause_cut_off(rec, found)
         jobs = rec.get("jobs", {})
         free = sorted((b for b, j in jobs.items() if j["state"] == "paused"), key=lambda b: (
             (jobs[b].get("offered") or {}).get("to") != label, jobs[b]["at"]))
@@ -333,13 +456,15 @@ def claim(branch):
         got.update(branch=b, **jobs[b])
         awake(rec, label)
         jobs[b].update(state="working", holder=label, session=session, at=time.time())
-        jobs[b].pop("offered", None)
+        for key in ("offered", "warn"):
+            jobs[b].pop(key, None)
 
     baton.update(change, f"{label} takes over a paused build")
     if not got:
         print("NOTHING PAUSED. There is no build to take over; stop here.")
         return
     b, saved = got["branch"], got.get("saved")
+    remember(building() | {b})
     print(f"YOU NOW OWN {b}, started by {got['holder']} and paused {baton.clock(got['at'])}.\n\nBRIEF\n{got['brief']}\n\nSTART")
     print("  git fetch origin")
     local = b.removeprefix("codex/")
@@ -357,10 +482,11 @@ def claim(branch):
 
 def dispatch():
     """Offer each paused build to one account with room, by pushing to the branch its cloud task listens to."""
-    now, wake = time.time(), []
+    now, wake, found = time.time(), [], find_cut_off()
 
     def change(rec):
         wake.clear()
+        changed = pause_cut_off(rec, found)
         jobs, accounts = rec.get("jobs") or {}, rec.get("accounts") or {}
         open_offers = [j["offered"]["to"] for j in jobs.values()
                        if j["state"] == "paused" and (j.get("offered") or {}).get("at", 0) > now - OFFER_MIN * 60]
@@ -375,7 +501,7 @@ def dispatch():
             j["offered"] = {"to": to, "at": now}
             open_offers.append(to)
             wake.append((to, b))
-        return None if wake else False
+        return None if wake or changed else False
 
     baton.update(change, "paused builds offered")
     for to, b in wake:
@@ -397,6 +523,8 @@ def done(branch=None):
         return None if (rec.get("jobs") or {}).pop(branch, None) else False
 
     baton.update(change, f"{branch} needs no relay")
+    if baton.me(required=False)[1]:
+        remember(building() - {branch})
 
 
 PROMPT = """You are a GM-GAME builder on the account that still has usage left. The other account ran out in the middle of a build.

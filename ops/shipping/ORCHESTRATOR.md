@@ -32,4 +32,5 @@ One page for the session that mediates between both accounts. Read it when the u
 | HELD for conflicts | Two branches edited the same lines | Merge master into it, keep both sides |
 | A failure in a branch that changed no code | A slow GitHub machine | The train reruns it once by itself |
 | Ready, but not on the train | Its own checks are still running | Nothing; it takes the next train |
+| A build reads `working`, its account is LIMITED, its branch is still | The session was cut off and no hook ran | Nothing; it is offered after 90 quiet minutes. Sooner only if its session is surely gone: any session may finish it from the brief |
 | Paused build, account with room, nobody claims it | That account has no relay task | Ask the user about `ship.py setup` |
