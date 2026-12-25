@@ -547,6 +547,7 @@ func _physics_process(_delta: float) -> void:
 ## the code is in and a fresh run is waiting on it: a fuller frame's worth, with a bar, and the cart starts the frame it is done.
 const WARM_GATE_MS := 4.0
 const WARM_WAIT_MS := 24.0
+const OPENING_LIMIT_MS := 5000
 var _warm_hold: bool = false           # a fresh run is configured and waits for the warm-up before the cart starts
 var _warm_hold_ms: int = 0             # when that wait began (one console line says how long it was)
 
@@ -569,9 +570,11 @@ func _tick_hideout_warm() -> void:
 		_extras_seen = extras
 		if extras == "ready":
 			Ep2HideoutWarm.extras_arrived()
-	if not Ep2HideoutWarm.wanted() or Ep2HideoutWarm.done():
+	# The lift is optional here. The facility requests it again during training.
+	var expired := _warm_hold and Time.get_ticks_msec() - _warm_hold_ms >= OPENING_LIMIT_MS
+	if expired or not Ep2HideoutWarm.wanted() or Ep2HideoutWarm.done():
 		if _warm_hold:
-			if not _root.opening_lift_ready():
+			if not expired and not _root.opening_lift_ready():
 				_banner.text = _bar(0.95)
 				return
 			_warm_hold = false
@@ -737,7 +740,8 @@ func _refresh_hud() -> void:
 		Ep2SessionRoot.Mode.TRANSITION:
 			lines += "loading..."
 		_:
-			lines += "idle"
+			if not _ended:
+				lines = "Loading Episode 2" + ".".repeat(1 + int(Time.get_ticks_msec() / 350) % 3)
 	_hud.text = lines
 	# Facility: no beat/inventory text at all (the room tells the story). Elsewhere the run stats stay.
 	if _root.get_mode() == Ep2SessionRoot.Mode.CHAMBER and a and a.has_method("get_beat_name"):
