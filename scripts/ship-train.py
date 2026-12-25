@@ -29,7 +29,7 @@ SECRET_STEP = "Secret scan"
 EXPORT_SUBJECT = "build: export Godot"
 SKIP = ("claude/ship-baton", "claude/train-", "claude/relay-save-", "claude/relay-wake-")
 REMIND_HOURS = 12
-KEEP_BOTH = ("STATUS.md", ".claude/ROUTING.md")  # lists every session adds to: a merge keeps all lines
+KEEP_BOTH = ("STATUS.md", ".claude/ROUTING.md")  # lists every session adds to: a merge keeps all lines, STATUS.md each entry once
 KEEP_KEYS = ("assets/town-audio-generated.json",)  # lists by name: a merge keeps every name
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
 ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
@@ -196,6 +196,48 @@ def blob(commit, path):
     return git("rev-parse", "-q", "--verify", f"{commit}:{path}", check=False)
 
 
+ENTRY = re.compile(r"- (\d{4}-\d\d-\d\d)[^*\n]*\*\*(?!LIVE)(.+?)\*\*")
+
+
+def tail(heading):
+    """(is it live, the words after its state) for a STATUS.md heading, cut at its title."""
+    rest = heading[ENTRY.match(heading).end():].strip()
+    live = re.match(r"[\s(\u2014-]*LIVE\b", rest) is not None
+    if rest.startswith("("):
+        depth = 0
+        for i, ch in enumerate(rest):
+            depth += {"(": 1, ")": -1}.get(ch, 0)
+            if not depth:
+                return live, rest[i + 1:].strip(" .")
+    return live, "" if live else rest.strip(" .")
+
+
+def one_entry_each(text):
+    """STATUS.md with every entry (date and title) once: the LIVE heading wins and each detail line is kept. A copy whose heading says
+    something the kept one does not is left alone."""
+    blocks = []
+    for line in text.split("\n"):
+        if line.startswith("  ") and blocks and blocks[-1][0].startswith("- "):
+            blocks[-1].append(line)
+        else:
+            blocks.append([line])
+    groups = {}
+    for b in blocks:
+        m = ENTRY.match(b[0])
+        if m:
+            groups.setdefault(m.groups(), []).append(b)
+    gone = set()
+    for copies in groups.values():
+        if len(copies) < 2:
+            continue
+        best = max(copies, key=lambda b: (*tail(b[0])[:1], len(tail(b[0])[1]), len(b[0])))
+        same = [b for b in copies if b is best or tail(b[0])[1] in best[0]]
+        merged = [best[0], *dict.fromkeys(line for b in same for line in b[1:])]
+        same[0][:] = merged
+        gone.update(id(b) for b in same[1:])
+    return "\n".join(line for b in blocks if id(b) not in gone for line in b)
+
+
 def union(ours, theirs, path, tmp):
     """Both sides' lines of a log-like file, as a blob."""
     sides = []
@@ -205,6 +247,8 @@ def union(ours, theirs, path, tmp):
             if blob(c, path):
                 out.write(subprocess.run(["git", "show", f"{c}:{path}"], capture_output=True, check=True).stdout)
     both = subprocess.run(["git", "merge-file", "--union", "-p", *sides], capture_output=True).stdout
+    if path == "STATUS.md":
+        both = one_entry_each(both.decode()).encode()
     return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=both, capture_output=True,
                           check=True).stdout.decode().strip()
 
