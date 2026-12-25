@@ -25,6 +25,11 @@ rest keys: without them his legs stay frozen in the last stride whenever he stop
 Stands at the dock's edge, right boot over the stern, left boot after it, turns round on small steps, hands to the gunwales, sits, takes
 the oars. The boat dips and rolls under him.
 
+## Rowing (`_row`, `_glide`)
+Only a pulling blade drives or turns the boat; water drag slows her (`DRIVE_PULL`, `GLIDE_DRAG`, `TURN_PULL`, `TURN_DRAG`). She moves where her bow points.
+Never set her position toward a waypoint or snap `rotation.y`: change `_way` / `_spin`. Numbers: `tools/ep2_lake/rowing_probe.tscn`;
+film: `logan_routine_shot.tscn -- mode=row`; job notes: `design/ep2/motion/jobs/logan-rowing/`.
+
 ## Settle (`_apply_settle(t)`, forwards for SETTLE, backwards for UNSETTLE)
 | t (s) | step | what must be readable |
 |---|---|---|

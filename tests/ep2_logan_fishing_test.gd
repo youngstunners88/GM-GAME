@@ -78,6 +78,25 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	c.set_move_input(Vector2.ZERO)
 	check("Logan rows out", _until(c, func(): return b.state == b.State.ROW, 40.0))
 	check("the rod stays visible, stowed, the whole row", b._rod.visible and b._rod_raise == 0.0)
+	var at: Vector3 = b.boat.position
+	var way := Vector3.ZERO
+	var jolt := 0.0
+	var slide := 0.0
+	var fastest := 0.0
+	var slowest := INF
+	for i in int(20.0 / DT):                                 # the weight of the boat: she gathers way, runs on, and goes where she points
+		c.step(DT)
+		var now: Vector3 = (b.boat.position - at) / DT * Vector3(1, 0, 1)
+		at = b.boat.position
+		jolt = maxf(jolt, (now - way).length() / DT)
+		way = now
+		var ahead: Vector3 = b.boat.basis.z * Vector3(1, 0, 1)
+		if way.length() > .1: slide = maxf(slide, rad_to_deg(way.angle_to(ahead)))
+		if i > int(8.0 / DT):
+			fastest = maxf(fastest, way.length()); slowest = minf(slowest, way.length())
+	check("the boat gathers way instead of starting at full speed", jolt < 1.5, "%.2f m/s2" % jolt)
+	check("she goes where her bow points, never sideways", slide < 15.0, "%.1f degrees" % slide)
+	check("each stroke drives her and she runs on between them", fastest - slowest > .12 and slowest > .15, "%.2f .. %.2f m/s" % [slowest, fastest])
 	_until(c, func(): return b.state == b.State.SETTLE, 30.0)
 	# Act: trace the settle frame by frame
 	var oars_hidden := false

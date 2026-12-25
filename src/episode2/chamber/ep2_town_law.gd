@@ -96,6 +96,7 @@ var _effects: Array = []
 var _bam: Ep2TownFolk = null
 var _gate: Node3D = null
 var _cell_t: float = 0.0
+var _cell_hush: float = 0.0                       # cell seconds nobody speaks in: the Sheriff is still finishing
 var _cell_line_i: int = 0
 var _approach_repath: float = 0.0
 var _release_stage: int = 0
@@ -559,6 +560,7 @@ func _sentence(hit: Dictionary, direction: Vector3) -> void:
 		_sheriff.place(_world(CELL_GUARD_LOCAL))
 		_sheriff.face_point(_world(CELL_PLAYER_LOCAL))
 	_enter_cell()
+	_cell_hush = Ep2TownVoiceBank.seconds(Ep2TownVoiceBank.id_for("sheriff", BACKSHOT_LINE)) + 0.6
 
 
 func _hit_facade(hit: Dictionary, _direction: Vector3) -> void:
@@ -802,6 +804,7 @@ func _enter_cell() -> void:
 	if state != null:
 		state.confiscate_firearms()
 	_cell_t = 0.0
+	_cell_hush = 0.0
 	_cell_line_i = 0
 	cell_captioned.clear()
 	cell_line_times.clear()
@@ -816,7 +819,7 @@ func _enter_cell() -> void:
 
 func _step_cell(delta: float) -> void:
 	_cell_t += delta
-	while _cell_line_i < CELL_LINES.size() and _cell_t >= float(CELL_LINE_TIMES[_cell_line_i]):
+	while _cell_line_i < CELL_LINES.size() and _cell_t >= maxf(float(CELL_LINE_TIMES[_cell_line_i]), _cell_hush):
 		var line: Array = CELL_LINES[_cell_line_i]
 		cell_captioned.append([str(line[0]), str(line[1])])
 		cell_line_times.append(_cell_t)

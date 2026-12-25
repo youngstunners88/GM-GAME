@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **The Sheriff finishes his new lines, and Logan's rowing boat has weight** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Checked:** all 24 of the Sheriff's lines have their words and recording, and now a mouth track made for that take. The four new ones (train, cow, shot in the back, "face him like a man") had a plain talking motion before.
+  - **Cut off, fixed:** Bam started talking 4 seconds into the 6.4 second "IN THE BACK?!" line, so "You're going to JAIL!" was lost. Bam now waits. In a town that has turned cold, a passer-by's remark could cut the Sheriff off after a quarter of a second; now she waits and says it afterwards.
+  - **Who talks:** in the real town only the Sheriff's mouth moves to his lines.
+  - **The boat (founder's `gm-game-physicality` skill):** it started at full speed in one frame, spun at each turning point and slid sideways up to 53 degrees. Now each stroke drives it, it runs on between strokes, turns over several strokes (one oar pulls short), rocks a little with Logan's weight and glides to a stop. Worst sideways slide 6 degrees. Rowing home takes about 2 seconds longer. Notes: `design/ep2/motion/jobs/logan-rowing/`.
+  - **Not checked:** a browser, a phone. No new recordings, no voice credits, no new game assets.
 - 2026-12-25 (newest): **The Sheriff shouts his own line when the train is shot, loud enough to hear over it** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **New recordings in his voice:** the train ("That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!"), the shot cow, the man shot in the back, and "face him like a man". Before, two of these borrowed another line and one was silent. A transcription of each take matched the written words.
   - **Louder:** his three shouts are 5 to 6 dB louder than his normal talk. He starts half a second after the shot, not under the gun.

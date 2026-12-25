@@ -1,6 +1,7 @@
 extends Node
 ## Close side-camera frames of Logan at the lake, laid out on one sheet.
 ##   xvfb-run -a <godot> --rendering-driver opengl3 --resolution 960x540 --path . res://tools/ep2_shots/logan_routine_shot.tscn -- out=<png> mode=board|cast|reel|gag|walk|horse|lead [cols=4] [from=s to=s n=12]
+##   Rowing as a film: ... --write-movie <avi> --fixed-fps 15 ... -- mode=row [seconds=24]   (from the shore, the camera follows him)
 const DT := 1.0 / 30.0
 var c: LogansLakeChamber
 var b: Ep2LoganSkiff
@@ -31,6 +32,7 @@ func _ready() -> void:
 	for layer in c.find_children("*", "CanvasLayer", true, false): layer.hide()
 	match mode:
 		"walk", "board", "settle", "cast", "reel": await _routine(mode)
+		"row": await _row_film()
 		"gag": await _gag()
 		"lead", "horse": await _horse(mode)
 	_sheet()
@@ -79,6 +81,18 @@ func _routine(mode: String) -> void:
 			_look(bt * (Vector3(5.8, 1.9, -3.4) if wide else Vector3(2.5, 1.15, -1.9)), bt * (Vector3(0, .7, -2.4) if wide else Vector3(0, .55, -.35)))
 		await _grab()
 		shot += 1
+
+
+func _row_film() -> void:
+	c._staged = true
+	c._player_pos = Vector3(-9, 0, 30)
+	var guard := 0
+	while b.state != b.State.ROW and guard < 3000: _step(); guard += 1
+	cam.fov = 34.0
+	for i in int(float(arg.get("seconds", "24")) * 15.0):
+		for k in 2: _step()
+		_look(b.boat.global_position.lerp(Vector3(4, 0, 16), .5) + Vector3(-1.5, 4.2, 10.5), b.boat.global_position + Vector3(0, .3, 0))
+		await get_tree().process_frame
 
 
 func _gag() -> void:
