@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798165395.6086419,
   "lease_until": 1798169895.6086419,
-  "train": "claude/train-20261225-0223-3ff9e7d6",
+  "train": "claude/train-20261225-0320-d4c19016",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -22,10 +22,15 @@
         "master": "00c00ec0ad05fbf81da45627479e9e02a45d9b02"
       }
     },
-    "suspects": [],
+    "suspects": [
+      "claude/ship-status-dedupe",
+      "claude/ep1-ladders-walljump-ci",
+      "claude/dreamy-wozniak-s9ob1h",
+      "claude/affectionate-feynman-s40q3y"
+    ],
     "train": {
-      "branch": "claude/train-20261225-0223-3ff9e7d6",
-      "sha": "3ff9e7d6e55d61cc2841ca197bc55c07cfde51c0",
+      "branch": "claude/train-20261225-0320-d4c19016",
+      "sha": "d4c190162f8162fbf4b9ced28122c918df1944bb",
       "aboard": [
         [
           "claude/ship-status-dedupe",
@@ -34,14 +39,6 @@
         [
           "claude/ep1-ladders-walljump-ci",
           "1e8630ea7276309cd0648666a8db1af84a6d5c81"
-        ],
-        [
-          "claude/dreamy-wozniak-s9ob1h",
-          "77665229173673e4c8791c2258aa24f36a460120"
-        ],
-        [
-          "claude/affectionate-feynman-s40q3y",
-          "3a2faa24d0bd0e70853b49a655b89afedef0f3e4"
         ]
       ]
     },
