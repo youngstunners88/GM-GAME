@@ -770,9 +770,8 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798181228.1503959,
-      "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
-      "until": 1798182600.0
+      "seen": 1798183830.2985017,
+      "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
       "seen": 1798174058.6315105,
@@ -782,7 +781,15 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {},
+  "jobs": {
+    "claude/beautiful-ptolemy-cqixnr": {
+      "brief": "Task: cut ready-to-live from hours to about 15 min without dropping a check: 1 measuring tool (GitHub runs + ship log), 2 full check split over parallel jobs with shared import and reuse of an already passed identical tree, 3 train/clash waits, 4 CONTEXT.md + routing + shipping skills, 5 slowest/most failing named automatically. Context: brief in the session; PR245 changes the relay and has not landed, build on it. Constraints: no check dropped (list before/after), new check runs beside the old one until they agree, way back kept, no other session's branch touched, no new keys/services. Done: before/after numbers from real runs, broken-test proof on a throwaway branch, ship tests pass.",
+      "holder": "acct-9e9d83",
+      "session": "07db3b02-1ccc-5b53-a566-da34cfb3dc37",
+      "state": "working",
+      "at": 1798183830.2985063
+    }
+  },
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
