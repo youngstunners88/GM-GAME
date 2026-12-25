@@ -33,7 +33,8 @@
       "sha": "5a212c8a0090024220979f603b145c93db2356b4",
       "branches": [
         "claude/affectionate-feynman-s40q3y"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
