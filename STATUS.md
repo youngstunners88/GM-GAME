@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
 - 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (ready, ships on the next train; the game itself is unchanged).
   - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 7.4 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
