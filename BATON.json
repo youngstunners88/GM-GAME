@@ -802,7 +802,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798183830.2985017,
+      "seen": 1798190308.7640398,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -820,6 +820,13 @@
       "session": "07db3b02-1ccc-5b53-a566-da34cfb3dc37",
       "state": "working",
       "at": 1798183830.2985063
+    },
+    "claude/trusting-brown-gvoawo": {
+      "brief": "Task: give Episode 1 Lil Blunt his unlimited air jumps back (founder, 2026-12-25). Context: 7bd52dae and 103b353f cut him to one air jump and one jump per wall after the playtest bot called the old behaviour a fault. Constraints: keep the ladder repairs, level geometry, coyote and landing buffer fix; Episode 2 untouched; record the founder's decision in ops/playtest so no session removes it again. Done: every air press jumps, wall can be climbed, ep1 jump test and reach test pass, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "3613a923-1436-59c0-852a-01539539562a",
+      "state": "working",
+      "at": 1798190308.7640443
     }
   },
   "playtest": {
