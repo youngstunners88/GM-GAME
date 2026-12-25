@@ -84,7 +84,7 @@ var _water_material: ShaderMaterial
 var _shore_mark := Vector3.ZERO
 var _time: float = 0.0
 var _route_i: int = 0
-var _route: Array[Vector3] = [Vector3(9, 0, 18), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(6.5, 0, 24)]
+var _route: Array[Vector3] = [Vector3(9, 0, 14.5), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(6.5, 0, 24)]
 var _walk_out: Array[Vector3] = [Vector3(-2.7, 0, 9.5), Vector3(1.2, 0, 10.1), DOCK_STAND]
 var _called: bool = false
 var _stand_t: float = 0.0
@@ -490,7 +490,7 @@ func _row(delta: float) -> void:
 	var off: float = wrapf(atan2(d.x, d.z) - boat.rotation.y, -PI, PI)
 	_steer = move_toward(_steer, clampf(off * 1.6 - _spin * 1.2, -1.0, 1.0), delta * 1.4)
 	var power: float = sin(PI * clampf(stroke_phase / .55, 0.0, 1.0)) * smoothstep(0.0, .8, _time)
-	circuit_distance += _glide(delta, power * lerpf(.5, 1.0, maxf(0.0, cos(off))), power)
+	circuit_distance += _glide(delta, power * lerpf(.2, 1.0, pow(maxf(0.0, cos(off)), 3.0)), power)   # he brings her round first, then pulls ahead
 	_pull_oars(stroke_phase, 1.0, 1.0, smoothstep(0.0, .8, _time))
 
 

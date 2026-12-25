@@ -12,4 +12,4 @@ After the last stroke the boat glides on her own speed. Rowing home gathers and 
 
 ## Patch and rollback
 
-One file plus three checks in `tests/ep2_logan_fishing_test.gd`. Reverting that file restores the old motion.
+One file plus four checks in `tests/ep2_logan_fishing_test.gd`. Reverting that file restores the old motion.

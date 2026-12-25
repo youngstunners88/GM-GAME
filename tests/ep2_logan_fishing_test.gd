@@ -84,18 +84,24 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	var slide := 0.0
 	var fastest := 0.0
 	var slowest := INF
+	var in_ramp := 0
 	for i in int(20.0 / DT):                                 # the weight of the boat: she gathers way, runs on, and goes where she points
 		c.step(DT)
 		var now: Vector3 = (b.boat.position - at) / DT * Vector3(1, 0, 1)
 		at = b.boat.position
 		jolt = maxf(jolt, (now - way).length() / DT)
 		way = now
+		for o in 2:
+			for k in 11:
+				var p: Vector3 = b.to_local(b.oars[o].global_position.lerp(b.blades[o].global_position, k / 10.0))
+				if p.x < c.CARGO_RAMP_END.x + .1 and absf(p.z - c.CARGO_RAMP_END.z) < .95: in_ramp += 1
 		var ahead: Vector3 = b.boat.basis.z * Vector3(1, 0, 1)
 		if way.length() > .1: slide = maxf(slide, rad_to_deg(way.angle_to(ahead)))
 		if i > int(8.0 / DT):
 			fastest = maxf(fastest, way.length()); slowest = minf(slowest, way.length())
 	check("the boat gathers way instead of starting at full speed", jolt < 1.5, "%.2f m/s2" % jolt)
 	check("she goes where her bow points, never sideways", slide < 15.0, "%.1f degrees" % slide)
+	check("no oar goes through the cargo ramp", in_ramp == 0, str(in_ramp))
 	check("each stroke drives her and she runs on between them", fastest - slowest > .12 and slowest > .15, "%.2f .. %.2f m/s" % [slowest, fastest])
 	_until(c, func(): return b.state == b.State.SETTLE, 30.0)
 	# Act: trace the settle frame by frame

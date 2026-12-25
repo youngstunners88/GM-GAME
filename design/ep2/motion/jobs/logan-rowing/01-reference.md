@@ -18,6 +18,6 @@ Status: baseline measured in the engine (see 04)
 ## Targets and constraints
 
 - No speed, turn or direction change without a cause: starts from rest, no sideways slide over 15 degrees, turning speed builds up (estimates, not founder numbers).
-- Mean speed stays near the old 0.42 m/s, so the 22 s row and the fishing chain keep their places.
+- Speed stays near the old 0.42 m/s between the turns, so the 22 s row and the fishing chain keep their places.
 - Palms stay within 4 cm of the oar grips (existing gate).
 - Keep the settle, cast, call-ashore and return-from-the-ridge chains and `State` order.
