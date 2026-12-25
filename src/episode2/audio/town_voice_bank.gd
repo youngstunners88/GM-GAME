@@ -1322,6 +1322,14 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_wrong_water.ogg"
 	},
+	"logan_boat_song": {
+		"speaker": "logan",
+		"text": "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream.",
+		"seconds": 11.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_boat_song.ogg"
+	},
 	"town_cert1_0": {
 		"speaker": "minister",
 		"text": "Bull sent you. Looking for a claim.",

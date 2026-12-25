@@ -50,6 +50,11 @@ const HOME_SPEED := 1.25
 const HOME_TURN := 0.9              # rad/s, one oar forward and one back
 const HOME_BEND := [Vector3(6.5, 0, 15.2), Vector3(2.2, 0, 15.2)]   # he turns the boat at the first point and backs in round the second
 const WALK_SPEED := 1.2
+const SONG := "logan_boat_song"
+const SONG_LEAD := .12              # the take before its first word: that word lands as the blades go in, and each line takes one stroke
+const SONG_REACH := 10.0            # metres at full level: a man singing across still water
+const SONG_DUCK_DB := -8.0
+const SONG_FADE := .3
 const BOARD_SECONDS := 5.6
 const DOCK_STAND := Vector3(2.08, 0, 11.0)
 const ANKLE := 0.124
@@ -67,6 +72,8 @@ var blades: Array[Node3D] = []
 var hull_widths := PackedFloat32Array()
 ## Set by start_fishing_now(): he keeps fishing for the whole visit instead of rowing on.
 var hold_fishing: bool = false
+## False while anybody has something to say at the lake: he does not start singing, and he breaks off.
+var may_sing: bool = true
 ## How many times he has thrown the line out this visit.
 var casts: int = 0
 var _seat: Node3D
@@ -122,6 +129,9 @@ var _way: Vector3 = Vector3.ZERO    # the boat's speed over the water
 var _spin: float = 0.0              # rad/s
 var _steer: float = 0.0             # -1 all the work on his left-hand oar .. +1 on his right-hand one
 var _trim: float = 0.0
+var _voice: AudioStreamPlayer3D
+var _voice_fade: Tween
+var _sung: bool = false             # once for each time he rows
 const OAR_RATE := 2.6                 # rad/s
 
 
@@ -180,6 +190,7 @@ func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> 
 	boat.add_child(_wake)
 	_wake.hide()
 	_build_fishing_tackle()
+	_build_voice()
 	ready_art = _rig != null
 	_update_mooring()
 	return ready_art
@@ -263,6 +274,7 @@ func _turn_keys(clip: Animation, bone: String, by: Quaternion) -> void:
 
 func reset_routine() -> void:
 	if not ready_art: return
+	hush()
 	_drive_clip(false)
 	state = State.MOORED
 	hold_fishing = false
@@ -341,6 +353,7 @@ func advance(delta: float, may_depart: bool) -> void:
 				state = State.ROW
 				_time = 0.0
 				_rowing_t = 0.0
+				_sung = false
 				_lose_way()
 				for i in 2: _oar_from[i] = Vector3.ZERO
 				_rope.hide()
@@ -375,6 +388,7 @@ func advance(delta: float, may_depart: bool) -> void:
 			if _settle_t <= 0.0:
 				state = State.ROW
 				_rowing_t = 0.0
+				_sung = false
 				_time = 0.0                                      # the first stroke starts at the catch the oars were set to
 				for i in 2: _oar_from[i] = oars[i].rotation
 				_wake.show()
@@ -393,7 +407,55 @@ func advance(delta: float, may_depart: bool) -> void:
 			if not actor.is_walking():
 				state = State.MOORED
 				actor.face_yaw(PI)
+	_tick_song()
 	_update_water_cut()
+
+
+# --- singing at the oars ------------------------------------------------------------------------------------------------------------
+
+func _build_voice() -> void:
+	_voice = AudioStreamPlayer3D.new()
+	_voice.name = "Singing"
+	_voice.bus = "SFX"
+	_voice.unit_size = SONG_REACH
+	_voice.max_db = 2.0
+	actor.add_child(_voice)
+	AudioManager.voice_started.connect(_on_voice_started)
+
+
+func _on_voice_started(_line: Node) -> void: hush()
+
+
+## Once each time he rows, on a stroke, if nobody is talking and he will still be rowing when it ends.
+func _tick_song() -> void:
+	if is_singing():
+		_voice.global_position = boat.to_global(head_local())
+		if state != State.ROW or _called or not may_sing: hush()
+		return
+	if state != State.ROW or _called or _sung or not may_sing or AudioManager.is_voice_playing(): return
+	var to_catch: float = STROKE_SECONDS - fposmod(_time, STROKE_SECONDS)
+	if to_catch > SONG_LEAD: return
+	var take: AudioStream = Ep2TownVoiceBank.stream(SONG)
+	if take == null or _rowing_t + take.get_length() > ROW_SECONDS: return
+	_sung = true
+	if _voice_fade != null: _voice_fade.kill()
+	_voice.global_position = boat.to_global(head_local())
+	_voice.volume_db = AudioManager.TOWN_TAKE_GAIN_DB
+	var cam: Camera3D = get_viewport().get_camera_3d()
+	Ep2Speech.play_3d(_voice, take, cam.global_position.distance_to(_voice.global_position) if cam != null else 0.0, SONG_REACH * 3.0, SONG_DUCK_DB)
+
+
+func is_singing() -> bool:
+	return _voice != null and _voice.playing and (_voice_fade == null or not _voice_fade.is_valid())
+
+
+## He breaks off: a breath's fade, and the rest is not sung this time out.
+func hush() -> void:
+	if not is_singing(): return
+	_voice_fade = create_tween()
+	_voice_fade.tween_property(_voice, "volume_db", -40.0, SONG_FADE)
+	_voice_fade.tween_callback(_voice.stop)
+	if not AudioManager.is_voice_playing(): AudioManager.duck_for_speech(SONG_FADE, SONG_DUCK_DB)     # the music comes back now, not at the song's end
 
 
 ## The clip is stepped here by hand while his body is laid onto things, and left to the engine while he only walks or stands.

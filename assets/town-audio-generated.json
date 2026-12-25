@@ -6482,5 +6482,16 @@
     "model_id": "eleven_v4",
     "seconds": 6.005,
     "start_seconds": 0
+  },
+  "logan_boat_song": {
+    "source_hash": "dc2a8c1784caa14f2ac83000e21faa93d010b5c44782bf20344ee3fb56f90dcd",
+    "processing_version": 2,
+    "sha256": "6f322344ebe49a0bcd829403c28c3679a9917b283e4dee334a80cd2a649c0606",
+    "bytes": 54886,
+    "text": "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream.",
+    "speaker": "logan",
+    "made_with": "sung: tools/ep2_song, carried into his voice from his own recorded lines",
+    "seconds": 11.205,
+    "start_seconds": 0
   }
 }
