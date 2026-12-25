@@ -126,6 +126,10 @@ def retests(last, sha):
 
 
 def brief(a):
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts/ship-train.py"), "twins", f"claude/fix-{a.plan.replace('_', '-')}"],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode == 3 and not a.anyway:
+        sys.exit(f"ALREADY BEING FIXED, open no second session:\n{r.stdout}If that branch is abandoned: brief {a.plan} --anyway")
     print(brief_text(a.plan, ledger()))
 
 
@@ -283,6 +287,7 @@ sub.add_parser("pending").set_defaults(run=pending)
 sub.add_parser("turn").set_defaults(run=turn)
 q = sub.add_parser("brief")
 q.add_argument("plan")
+q.add_argument("--anyway", action="store_true", help="another branch for this goal is open but abandoned")
 q.set_defaults(run=brief)
 sub.add_parser("fetch").set_defaults(run=fetch)
 q = sub.add_parser("play")

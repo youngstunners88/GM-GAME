@@ -1,12 +1,20 @@
 extends Node
 ## Real chamber, player camera, HUD and viewmodel. No production shortcuts or access changes.
 ## Run with a real renderer; SHOT_OUT points outside res:// to keep evidence out of the main pack.
+## `-- part=1/3` takes a share of the 605 frames; the three parts together take each frame once. Without it: all of them.
+const FRAMES := 605
 var chamber: GoldTownChamber
 var vp: SubViewport
 var out: String
 var records: Array = []
+var part: int = 1
+var parts: int = 1
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("part="):
+			part = int(arg.trim_prefix("part=").get_slice("/", 0))
+			parts = int(arg.get_slice("/", 1))
 	out = OS.get_environment("SHOT_OUT")
 	if out.is_empty(): out = "res://design/ep2/town/autonomy-20261022/gameplay"
 	DirAccess.make_dir_recursive_absolute(out)
@@ -31,7 +39,7 @@ func _ready() -> void:
 	for p in crowd.people:
 		watch(p)
 		advance(.5)
-		await capture(p.id + "_greeting")
+		if part == 1: await capture(p.id + "_greeting")
 	# The fourteenth supplied figure remains inside the actual jail cell, seen from the visitor's spot.
 	var prisoner: Ep2TownFolk = chamber.get_accomplice()
 	if prisoner == null:
@@ -40,17 +48,18 @@ func _ready() -> void:
 		return
 	prisoner.anim_player().callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	point_camera(chamber._jail_spot("visit"), prisoner.position + Vector3(0, .95, 0))
-	for clip in ["Idle", "Observe", "Talk", "Alert"]:
+	for clip in ["Idle", "Observe", "Talk", "Alert"] if part == 1 else []:
 		prisoner.play_clip(clip)
 		prisoner.anim_player().advance(.22)
 		var duration: float = prisoner.anim_player().current_animation_length
 		for sample in 5:
 			prisoner.anim_player().seek(duration * float(sample) / 4, true)
 			await capture("prisoner_%s_%02d" % [clip, sample])
-	print("TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED")
+	if part == 1: print("TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED")
 	# One full cycle of every runtime activity on every imported rig, in the chamber.
 	# Clip selection here is a fixture, separate from the autonomous behavior sequence below.
-	for p in crowd.people:
+	for i in range(part - 1, crowd.people.size(), parts):
+		var p: Ep2TownPeople.Person = crowd.people[i]
 		watch(p)
 		for clip in ["Idle", "Walk", "Greet", "Observe", "Rest", "Talk", "Inspect", "Alert"]:
 			p.folk.play_clip(clip)
@@ -63,7 +72,7 @@ func _ready() -> void:
 				player.seek(duration * float(sample) / 4.0, true)
 				await capture("%s_%s_%02d" % [p.id, clip, sample])
 	# Autonomous timelines: no state assignment, destinations and clips selected by the live controller.
-	for phase in ["ordinary", "danger", "recovery", "duel"]:
+	for phase in ["ordinary", "danger", "recovery", "duel"] if part == parts else []:
 		if phase == "danger": crowd.notify_danger(Vector3(0, 0, 1425), 200)
 		if phase == "duel": crowd.set_context("duel")
 		for sample in 13:
@@ -73,14 +82,17 @@ func _ready() -> void:
 				for p in crowd.people: p.folk.anim_player().advance(.05)
 			watch(crowd.people[sample % 13])
 			await capture("%s_%02d" % [phase, sample])
-	if records.size() != 605:
+	var cycles: int = ceili(float(crowd.people.size() - part + 1) / parts) * 8 * 5
+	var expected: int = cycles + (13 + 4 * 5 if part == 1 else 0) + (4 * 13 if part == parts else 0)
+	if records.size() != expected or (parts == 1 and expected != FRAMES):
 		push_error("TOWN_AUTONOMY_PLAY: incomplete frame coverage")
 		get_tree().quit(1)
 		return
-	var receipt := FileAccess.open(out.path_join("receipt.json"), FileAccess.WRITE)
+	var receipt := FileAccess.open(out.path_join("receipt.json" if parts == 1 else "receipt_%d.json" % part), FileAccess.WRITE)
 	receipt.store_string(JSON.stringify({"captures": records, "final_state": crowd.snapshot()}, "\t"))
 	receipt.close()
-	print("TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED (", records.size(), " frames)")
+	if parts == 1: print("TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED (", records.size(), " frames)")
+	else: print("TOWN_AUTONOMY_PLAY: PART %d/%d CAPTURED %d FRAMES" % [part, parts, records.size()])
 	chamber.queue_free()
 	await get_tree().process_frame
 	get_tree().quit()

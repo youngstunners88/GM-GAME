@@ -28,6 +28,10 @@ jobs:
           ref: master
           fetch-depth: 0
           filter: blob:none
+          # Merges happen in the object store; the tools are all this job opens.
+          sparse-checkout: |
+            scripts
+            ops
           # A deploy key may push changes to .github/workflows, which the built-in token may not. Empty: the token is used.
           ssh-key: ${{ secrets.SHIP_DEPLOY_KEY }}
       - name: One conductor step

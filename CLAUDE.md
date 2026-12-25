@@ -86,24 +86,25 @@ package that doesn't exist. If a manifest path 404s, fix the manifest in the
 same commit — a manifest that lies is worse than none.
 
 ## Routing
-Logan's Lake and the supplied Logan model: `.claude/skills/ep2-logans-lake/SKILL.md` → `design/ep2/lake/LOGANS_LAKE_LOCK.md`. The older lake fishing/vesting spec is superseded. Pinned Blender toolkit: `gm-blender-godot`; all-file audit: `docs/research/blender-skills/README.md`.
-
 **Before starting any task, find its row in `.claude/ROUTING.md`** (task -> files to open -> skills to load). Rows are long, so search
 with two or three words from the request instead of reading the whole file, and try other words before deciding there is no row:
 `grep -niE 'horse|saddle|stable' .claude/ROUTING.md`. New rows go in that file, never here.
 
-**After the hideout (lava river, mine lift, bear woods, quad bike, spy on the bears, "the next scene is not the runner") go through `ep2-interlude-chain`** (`.claude/skills/ep2-interlude-chain/SKILL.md`).
+Each work area has one page that says what happens there, the process and what good looks like. Read the page of your area, not the others.
 
-**THE GAME IS A FIRST-PERSON SHOOTER. The founder's 2026-10-10 clarification adds the personal armory: Winchester 1886 and golden Remington 1875, quick switching, finite ammunition and future collected bear arrows. Keep the equipped firearm in Lil Blunt's hands; the Winchester is the initial/default rifle, not a ban on selecting the earned Remington. Never silently unarm him or use a third-person follow camera. New story rooms extend `Ep2Interlude` (`src/episode2/chamber/interlude_base.gd`); its current Winchester-only viewmodel needs the armory integration before switching is playable.**
+| Task | Area page | Then |
+|---|---|---|
+| Episode 2: rooms, people, guns, horses, films, the town, the lake, the auction | `src/episode2/CONTEXT.md` (**founder locks; the game is a first-person shooter**) | the row in `.claude/ROUTING.md` |
+| Episode 1, Blaze Rush, menus, touch, code in general | `src/CONTEXT.md` | the row, `.claude/context-manifests/default.md` |
+| Ship, HELD branch, slow or failing check, two accounts, usage limits | `ops/CONTEXT.md` -> `ops/shipping/README.md` | the skill its table names |
+| Play the live game, judge it, hand out or fix a fault | `ops/CONTEXT.md` -> `ops/playtest/CONTEXT.md` | the skill its table names |
+| Design, story, level layout | `design/CONTEXT.md`, `lore/CONTEXT.md` | the row |
+| Art and sound direction; education rooms | `assets/CONTEXT.md`; `portals/CONTEXT.md` | the row |
+| Reports, player docs | `docs/CONTEXT.md` | |
+| Asking another model (Astra, DeepSeek, Jev, Opus offload) | `ops/MODELS.md` | `ep2-model-routing` |
 
-**Living woods / personal armory / Inferno lookout / bear awareness / corpse arrows / checkpoint retry / noisy quad escape / mountain binoculars:** use `.claude/skills/ep2-living-woods/SKILL.md` and `design/ep2/LIVING_WOODS_CONTRACT.md`, then the component skill named there. This is the founder's updated convention for the hideout-to-lookout slice: dangerous, varied encounters restart at the surface elevator exit; dead bears remain searchable; Bull physically brushes camouflage off the quad. The skills are preparation, not an implemented feature. Preserve concurrent Claude world foundations. Later Fort Knox plot/rescue rules remain in effect; a failed encounter attempt does not permanently kill Bull.
-
-**Surface -> town (founder lock 2026-10-14): the quad ride out of the woods into the gold-rush town, Inferno leaving "to see a Blondie", the certificate office with the founder's Sheriff and Minister Mike Dean (JakeX was cancelled), the bar (whiskey, a quarter Bitcoin, the witnessed draw for the map to the auction), and since 2026-10-25 the post-draw rewrite (no Bull at the draw: Mike Dean's panic, the street celebrates and dances, the Sheriff's job, Rich & Utah + the Gatling, Inferno back on his quad, the body + the bird line, the bar + Flux's kettle - `PROMPT_EPISODE2_CAD_TRANSITIONS_DRAW_REWRITE_2026-10-25.md` section 4) - READ `PROMPT_EPISODE2_SURFACE_TO_TOWN_DRAW_SPEC.md` FIRST and go through `ep2-surface-to-town`** (then `ep2-gold-rush-town` for the look - target `artifacts/episode2-gold-mine/references/founder_2026-10-13_town/goldmine_town_target.jpg` - `ep2-sheriff-jake`, `ep2-quickdraw-duel`). It supersedes "immediate town arrival / direct Fort Knox express"; the Fort Knox locks below still hold downstream of the bar.
-
-**Episode 2 world-building after the woods (Fort Knox, the decoy, the quad claim, Inferno's sacrifice, AwesomeX, the rescue, the spy point/vault approach/return trail) READS `PROMPT_EPISODE2_FORT_KNOX_AWESOMEX_FOUNDATION.md` FIRST and goes through `ep2-fort-knox-arc`** (`.claude/skills/ep2-fort-knox-arc/SKILL.md`: the locked run order, cast lock, prep-only rule, 3-heart cap, no Diamonds, one quad then none, AwesomeX is a dragon with machine guns, Bull is rescued not killed). Its gate is `tests/ep2_fort_knox_arc_test.tscn`. **Hyper-real scenes and props (reference stills from Muapi GPT Image 2 -> headless Blender / Meshy / Tripo -> engine capture graded against the reference with Jev numbers, DeepSeek triage and an Astra review) go through `ep2-hyperreal-scene-pipeline`** (`.claude/skills/ep2-hyperreal-scene-pipeline/SKILL.md`; briefs in `tools/ep2_forge/fort_knox_refs.json`, generator `tools/ep2_forge/muapi_ref.py`, metrics `tools/ep2_forge/ref_metrics.py`; **image -> 3D model is pay-per-call through Muapi** - Tripo H3.1 / Meshy 6-7, `tools/ep2_forge/muapi_3d.py` + `ai_vehicle_to_game.py`, see the skill: the flame quad went from 4/10 kit-bashed to 6/10 this way).
-
-Episode 2 sessions load gm-game-tool-roster + gm-game-episode2-runner-combat.
-Episode 2 feature work follows `ep2-layered-production` (illustration → wire spec → design imagery → 3D → motion/emotion, each gated); unknowns go to `ep2-3d-strategy-research` before a second bisection round. Any 3D model or meshy.ai link goes through `ep2-meshy-studio` (Meshy CLI + MCP, key from env). A founder feedback doc / Drive images / meshy.ai links go through `ep2-founder-intake`; a visual change is proven with `ep2-reference-match-loop` (screen vs his target image on one board) before it is called done. Voice/creature sounds and reactions go through `ep2-voice-barks`. The hideout Winchester's sound goes through `ep2-winchester-sound`; Inferno Bull's rifle/whiskey visibility goes through `ep2-bull-props-visible`; any film -> gameplay music continuation goes through `ep2-theme-song-handoff`. The target-practice lesson goes through `ep2-range-lesson`, first-person weapon feel through `ep2-fps-shooter-feel`, film loudness through `ep2-film-loudness`, "get it down to a T" through `ep2-gauntlet-loop`, handing work to a stronger model through `ep2-expert-delegation`. The target wall's protocol-logo/bear targets and the back-wall range go through `ep2-range-lesson`; a cutscene repeating itself in dialogue goes through `ep2-narrative-canon` (the narrative memory layer); music drowning speech goes through `ep2-voice-duck`; the hideout's dark-prop legibility goes through `ep2-environment-legibility`. Cutscenes / films / slow-mo story transitions go through `ep2-cinematic-cutscene`; regions, factions, lore and the shooter-RPG world go through `ep2-western-world-forge` (`design/world/WORLD_BIBLE.md`).
+Always, in Episode 2: world-building after the woods (Fort Knox, the decoy, the sacrifice, AwesomeX, the rescue) goes through
+`ep2-fort-knox-arc`, and hyper-real scenes and props through `ep2-hyperreal-scene-pipeline`. Every other part's own skill is on its area page.
 
 ## Naming Conventions
 - Levels: `level-[number]_[realm-name].tscn` (e.g., `level-01_smoke-realm.tscn`)
@@ -119,9 +120,6 @@ Episode 2 feature work follows `ep2-layered-production` (illustration → wire s
 - Enemies must NOT be weed-themed. Approved enemy types: Tax Collectors, Fly swarms, Rolling boulders, Hostile vines.
 - Code must be modular, clearly named, and follow Godot 4.3 best practices. Comments state current intent only (see the NO-COMMENT-POISONING rule).
 - The game must feel fun, polished, and true to Lil Blunt's chill personality.
-
-
-For the founder's sheriff-office/ranch-road pop-in, continuing farmer journey and selectable full-heal Chill Bud, use `.claude/skills/ep2-world-presence-and-consumables/SKILL.md` and its component skills. Preserve the six FIX-document repairs.
 
 ## Deployment (itch.io is primary)
 - **Primary platform: itch.io** — https://youngstunners88.itch.io/smokerealm
@@ -215,127 +213,23 @@ by re-fingerprinting unrequested changes — restore the files instead:
 `git checkout origin/master -- $(scripts/front-page-lock.sh list)`.
 
 ## ⭐ BLOTCH RULE (the founder's longest-running bug — read before touching art)
-
-The "green smudges" report has recurred since 2026-08-20. It cost a month, two
-destroyed background plates, and five detectors that all reported the game
-clean. It has a **dedicated agent** — `blotch-hunter` — and two skills,
-`blotch-forensics` (where does it live) and `blotch-repair-gate` (what you may
-do, and what FIXED requires). Route every smudge/blotch/blemish/smear report to
-them instead of improvising.
-
-**ROOT CAUSE FOUND 2026-09-23:** the fixed-position smudges were the IDLE
-scene-transition overlay (`scene_transition.gd` autoload + `transition_wipe.gdshader`).
-At `progress = 0` its smoothstep was non-zero wherever the noise mask < 0.12,
-so it painted permanent dark green/purple (smoke) or amber (gold) blobs on
-EVERY screen, menu included. Blob positions come from a GPU-precision-dependent
-sin() hash — on the founder's GPU they sat in the sky; on the bot's software
-renderer they hid under the HUD. L2 Blaze looked clean because its DIAMOND wipe
-residue is dark blue on a dark blue scene. Fixed (shader `step` guard + rect
-hidden while idle) and gated in `check-green-vfx.py`, which now also scans
-`.tscn` files (the L1 cloud platforms and dash trail were translucent green in
-scene files the gate never read). If smudges are ever reported again, check
-every full-screen autoload overlay's IDLE state first.
-
-Three things that must never be re-litigated:
-
-1. **It is not green.** Measured, the patches multiply the sky by R ×0.86,
-   G ×0.89, B ×0.83 — a near-neutral darkening that only *reads* green on a
-   warm sky. Every detector that tested `G > R and G > B` found nothing and was
-   wrong. Test channel ratios, never a colour name.
-2. **`scripts/blotch-oracle.json` is the founder's graded matrix**, and
-   `l2_blaze` is graded CLEAN while the other five scenes are blotched. That
-   single row kills any theory blaming his GPU, monitor, browser or screenshot
-   tool — none of those skip exactly one scene. `scripts/blotch-analyze.py`
-   self-grades against it and exits non-zero when uncalibrated. An uncalibrated
-   detector has no opinion.
-3. **Measure before you change.** Never modify a plate, sprite or VFX without a
-   measurement naming that exact file as the carrier, and never soften or blur
-   something the founder asked to have removed — that was done once and bought a
-   month of re-reports.
-
-One command: `bash scripts/blotch-hunt.sh`.
+Any report of smudges, blotches, blemishes or smears goes to the agent `blotch-hunter` with the skills `blotch-forensics` and
+`blotch-repair-gate`; do not improvise. **Read `docs/quality/BLOTCH_RULE.md` first**: the cause found on 2026-09-23 (idle full-screen
+overlays) and what must never be argued again. It is not green, `scripts/blotch-oracle.json` is the founder's graded truth, and nothing is
+changed before a measurement names that exact file. Never soften or blur what he asked to have removed. `bash scripts/blotch-hunt.sh`.
 
 ## ⭐ SECURITY-GATE RULE (autonomous — no prompt required)
-Security scanning runs **without being asked, every time**, at three layers:
-1. **Mid-session, proactively**: the `game-security-sentinel` skill
-   (`.claude/skills/game-security-sentinel/SKILL.md`) activates itself the
-   moment you're about to touch secrets, wallet/crypto UI, dynamic execution
-   (`OS.execute`, `Expression`, `JavaScriptBridge.eval`), file I/O, deploy
-   config, or CI — read its "When to activate" section, it is not optional
-   and does not require the user to say "run a security check."
-2. **Every release**: `scripts/release-game.sh` Step 1/6 runs
-   `scripts/security-sentinel.sh` and blocks the pipeline on any
-   critical/high finding. Never remove or bypass this step to "get a release
-   out faster."
-3. **Every CI push**: `.github/workflows/export-game.yml` runs both
-   `gitleaks` (full-history secret scan) and `scripts/security-sentinel.sh`
-   (working-tree checks) independent of any chat session existing at all.
-
-All three layers call the **same script** (`scripts/security-sentinel.sh`) —
-there is exactly one implementation of these checks, not three copies that
-can drift. The full checklist and adaptation reasoning live in
-`docs/security/GAME_SECURITY_CHECKLIST.md` (why most of a general SaaS
-checklist is N/A for a client-only static-hosted game — no backend/DB/auth/
-payments exist today). Append every audit run to `docs/security/audit-log.md`
-(the sentinel's `--log` flag does this automatically).
-
-**The moment any of these change, re-audit the N/A items in that checklist
-immediately, unprompted**: a real backend, user accounts, a leaderboard,
-real payments, or multiplayer. Those items are N/A *because* the
-architecture doesn't have the surface yet, not permanently.
-
-`/security-audit` (full mode) is the deeper engine-level companion — run it
-before major milestones, not just routine ships. See the sentinel skill's
-"Relationship to /security-audit" section for how the two divide labor.
+Security scanning runs **without being asked, every time**: the skill `game-security-sentinel` the moment you are about to touch secrets,
+wallet or crypto UI, dynamic execution (`OS.execute`, `Expression`, `JavaScriptBridge.eval`), file I/O, deploy config or CI; step 1/6 of
+`scripts/release-game.sh`; and every CI push (`gitleaks` and `scripts/security-sentinel.sh`). Never remove or bypass any of the three.
+**A new backend, user accounts, a leaderboard, real payments or multiplayer: re-audit the N/A items at once, unprompted.**
+Details: `docs/security/SECURITY_GATE.md`.
 
 ## ⭐ MODEL ROLE SPLIT (cost-aware — read before dispatching anything)
-
-Claude owns the repo, the commits, STATUS.md and every gate. Other models
-produce **advice that must be verified**, never changes that land unreviewed.
-
-| Model | OpenRouter ID | Use it for | Rate |
-|---|---|---|---|
-| **GPT-6 Astra** | `openai/gpt-6-astra` | **Art-direction fidelity review only** — grading a REAL screenshot against the founder references — plus world-building brainstorming where a second creative opinion earns its cost. Accepts image input. | **$10 / $50** per 1M |
-| **DeepSeek V4.1 Flash** | `deepseek/deepseek-v4.1-flash` | **Cheap first-pass diagnosis/triage** — combing long logs, big diffs, or a stack of screenshots for candidates before Claude spends its own context verifying them; rubber-duck audits of a script Claude already wrote. Its output is a lead, not a fact — Claude re-derives and confirms every claim against the real files/live build before it informs any commit or STATUS entry. Verified live 2026-09-19 (real dispatch through `scripts/or-call.mjs`, real OpenRouter catalog entry, not assumed). | **$0.15 / $0.60** per 1M |
-| **claude-sonnet-5** | — | Pipeline scaffolding, skill authoring, headless scripts (bpy/trimesh), Godot integration, test gates. Most of the asset-pipeline work. | — |
-| **claude-opus-4-8 / Opus tier** | — | Asset-pipeline debugging with hidden coupling: a GLB importing with flipped normals, a rig deforming wrong, an API returning malformed data. | — |
-
-**Astra is 5-10x Sonnet per token. Do not use it for routine code, tests, or
-mechanical plumbing.** A four-image fidelity review costs ~$0.14-0.20; that is
-worth it, and a code review at those rates is not.
-
-**DeepSeek V4.1 Flash is ~65x cheaper than Astra and has a 1M-token context** —
-reach for it whenever a task is mostly *volume* (scan every frame, every log
-line, every diff hunk) rather than judgment. It never touches the repo and
-never gets the final word: Claude still owns the diagnosis, the fix, the
-commit, and every "FIXED" claim, per the rule at the top of this section. This
-does not relax `live-build-proof` — a DeepSeek read of a screenshot is not a
-substitute for Claude's own live-itch verification.
-
-| **Jev (TypeSafe)** | `jev-1.14` direct TypeSafe; `typesafe/jev-1.14` on explicit OpenRouter | **Ship/block DECISIONS on numbers.** Not a chat model — it answers structured questions and defaults to `POST https://api.typesafe.ai/v1/systemone`; explicit OpenRouter uses `/api/alpha/decisions`. Question types: `noul` (0-1 likelihood), `choice` (+`criteria`), `score`. Every question needs `instructions`. Record actual returned usage/cost; 1.14 pricing is unverified here. | verify current pricing |
-
-**CORRECTION (2026-09-20).** A previous version of this file stated that no
-"typesafe"/"jev" model existed, on the strength of a `GET /v1/models` grep. That
-was WRONG and it cost the founder real time. Decisions models are NOT listed in
-`/v1/models`. The catalog is not proof of absence — only a real HTTP call to the
-right endpoint is. Verified working; a 400 from that endpoint is a SCHEMA error
-(it names the missing field), never "model does not exist".
-
-**Jev 1.14 routing (founder, 2026-10-15):** read `.claude/skills/jev-1-14-routing/SKILL.md`. Keep deterministic checks local; use small batched typed decisions via direct TypeSafe, as the user explicitly selected after adding TYPESAFE. OpenRouter is an explicit compatibility option with its own key. The old 1.13 base64-as-text experiment is historical, not a ban on the new image feature. Proper image bytes use the upstream documented asset encoding; A live API response and paired image controls must succeed before claiming vision verification; OpenRouter image forwarding needs separate proof. Current provider access/context docs are blocked; do not invent limits or verdicts.
-
-Dispatch with `scripts/or-call.mjs`, which carries every guard that matters —
-`@include` file inlining, abort-before-spending on a missing path, live `/models`
-pricing with `--dry-run`, HTTPS_PROXY handling, and an input-modality check so an
-image never gets silently dropped by a text-only model:
-
-```bash
-node scripts/or-call.mjs openai/gpt-6-astra <prompt.md> <out.md> --image <shot.png> --image <ref.jpg>
-```
-
-`OPENROUTER_API_KEY` lives in the environment's **Environment Variables** field.
-Never inline a key in a script, a committed file, or a log line.
-
-Full workflow: the `art-direction-fidelity-check` skill.
+Claude owns the repo, the commits, STATUS.md and every gate. Other models produce **advice that must be verified**, never changes that land
+unreviewed. Astra is for art-direction reviews of real screenshots only; it is 5-10x Sonnet per token, so never use it for routine code or
+tests. DeepSeek V4.1 Flash is for cheap first passes over volume. Jev is for ship/block decisions on numbers. Never inline a key in a
+script, a file or a log line. **Read `ops/MODELS.md` before dispatching anything**: prices, model ids, how to call them, past mistakes.
 
 ## ⭐ MODEL-ADVICE RULE
 End **every** response to the client with a one-line recommendation of which

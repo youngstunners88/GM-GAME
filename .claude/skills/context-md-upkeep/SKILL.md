@@ -10,7 +10,7 @@ allowed-tools: Read, Edit, Write, Grep, Glob, Bash
 ## The three layers (coach, Lesson 3.1 - the layers never change, the labels do)
 1. `CLAUDE.md` (root): identity + rules; it points at `.claude/ROUTING.md`, the ROUTING table (task -> workspace -> what to read -> skills). One row per kind of task.
 2. One `CONTEXT.md` per workspace, under a page: what happens there, the process, the files, what good work looks like.
-   `design/CONTEXT.md`, `assets/CONTEXT.md`, `src/CONTEXT.md`, `docs/CONTEXT.md`.
+   `design/CONTEXT.md`, `assets/CONTEXT.md`, `src/CONTEXT.md`, `src/episode2/CONTEXT.md`, `ops/CONTEXT.md`, `docs/CONTEXT.md`.
 3. Skills (`.claude/skills/*/SKILL.md`) plug in from the routing table's Skills column.
 
 ## When to edit (same commit as the change)

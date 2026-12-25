@@ -9,12 +9,10 @@ name: Export Godot Game to Web
 # 668dbf4 (run 30564497392) — two runs for the same commit, one pushed, the
 # other was rejected and went red.
 #
-# cancel-in-progress is deliberately FALSE, not true: a run that is mid-push or
-# mid-butler-deploy should be allowed to finish rather than be killed partway.
-# Queued runs simply rebase onto whatever landed first.
 concurrency:
   group: export-game-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer push to a working branch replaces its running check. Master and trains always finish.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' && github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/heads/claude/train-') }}
 
 on:
   push:
@@ -64,17 +62,60 @@ on:
       # still run the front-page check, not slip through untriggered.
       - '.claude/locks/**'
   workflow_dispatch:
+    inputs:
+      serial:
+        description: Run every gate on one machine, one after another
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
-jobs:
-  export:
-    runs-on: ubuntu-latest
-    timeout-minutes: 100  # 2026-12-19: master f2b07cf1 hit 75:00 in the town-autonomy capture (gate step 56 min, +FIX THE SHIT 7 gates), cancelled before butler; 2026-11-29: the export job ran 44:37 then 45:00+ (cancelled before butler) as the gate block grew; 2026-12-12: runs reached 56-59.6 min before FIX THE SHIT 3 added ~5 min of path gates (lake exits, no forced swap)
-    env:
-      GODOT_VERSION: "4.3-stable"
+env:
+  GODOT_VERSION: "4.3-stable"
 
+# How a run flows: ops/shipping/CHECK.md
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      passed: ${{ steps.plan.outputs.passed }}
+      mode: ${{ steps.plan.outputs.mode }}
+      parts: ${{ steps.plan.outputs.parts }}
+      count: ${{ steps.plan.outputs.count }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 60
+          filter: blob:none
+          sparse-checkout: |
+            .github/workflows
+            scripts
+            tests
+            tools
+            ops/shipping
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERIAL: ${{ inputs.serial }}
+        run: |
+          set -euo pipefail
+          mode=$(python3 -c "import json; print(json.load(open('ops/shipping/check.json'))['mode'])")
+          parts=$(python3 -c "import json; print(json.load(open('ops/shipping/check.json'))['parts'])")
+          jobs=$(python3 -c "import json; print(json.load(open('ops/shipping/check.json'))['jobs'])")
+          [ "$SERIAL" != true ] || mode=serial
+          passed=$(python3 scripts/ci/passed.py || true)
+          [ "$SERIAL" != true ] || passed=
+          python3 scripts/ci/gates.py audit --part "1/$parts" --jobs "$jobs"
+          { echo "mode=$mode"; echo "count=$parts"; echo "jobs=$jobs"; echo "passed=$passed"
+            echo "parts=$(python3 -c "import json,sys; print(json.dumps(list(range(1, int(sys.argv[1]) + 1))))" "$parts")"; } >> "$GITHUB_OUTPUT"
+          if [ -n "$passed" ]; then echo "::notice::Run $passed already passed every gate on exactly this content"; fi
+
+  guards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -175,179 +216,164 @@ jobs:
           python3 scripts/repair-fort-knox-backdrop.py --check
           python3 scripts/make-bg-seamless.py --check
 
-      # Install the audit runtime early from Bun's official npm distribution.
-      # Its binary is byte-identical to the independently verified GitHub release;
-      # pin both the published archive integrity and that binary's checksum.
-      - name: Install pinned security-audit runtime
-        run: |
-          set -euo pipefail
-          BUN_DIR="$RUNNER_TEMP/gm-security-bun"
-          mkdir -p "$BUN_DIR"
-          curl -fL --retry 5 --retry-delay 10 --retry-all-errors \
-            --connect-timeout 30 --max-time 120 --retry-max-time 180 \
-            -o "$BUN_DIR/bun.tgz" \
-            "https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.4.tgz"
-          echo "0876db9261d5336f13d4616afba18be00a38ba3c306308f50b1145c041732da9cf7cdb0877d0216c83f4438ade5ae5819068a6524a10ca0acaed1823b63defa2  $BUN_DIR/bun.tgz" | sha512sum -c -
-          tar -xzf "$BUN_DIR/bun.tgz" -C "$BUN_DIR" package/bin/bun
-          echo "1f38956013ee77e4d405333647c21040a0ecbbccf9d355fd1bb332b3ed8639eb4418c0cb0a5786501b4a10bea035de10267becd2904b36258be6335b67d799af  $BUN_DIR/package/bin/bun" | sha512sum -c -
-          chmod +x "$BUN_DIR/package/bin/bun"
-          "$BUN_DIR/package/bin/bun" --version
-          echo "$BUN_DIR/package/bin" >> "$GITHUB_PATH"
-
-      - name: Download Godot editor + export templates
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      changed: ${{ steps.import.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Godot ignores these folders, so an import needs none of their files.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/artifacts/
+            !/design/
+            !/work-notes/
+      - name: Godot
         env:
-          # Authenticated API calls: anonymous ones share a 60/hour per-IP limit and came back 403 (master run 44446006161).
-          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_API_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/godot.sh
+      - id: key
+        run: echo "key=import-$(python3 scripts/ci/import_cache.py key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: import.tar.zst
+          key: ${{ steps.key.outputs.key }}-${{ github.sha }}
+          restore-keys: ${{ steps.key.outputs.key }}-
+      - name: Import what changed
+        id: import
         run: |
           set -euo pipefail
-          mkdir -p godot
-          cd godot
-
-          # Fixed official release-asset API URLs avoid stale browser-download
-          # redirects. Both archives match the original 4.3 release SHA-512 sums.
-          if [ "$GODOT_VERSION" != "4.3-stable" ]; then
-            echo "::error::Update the pinned Godot asset IDs and checksums for a version change"
-            exit 1
+          changed=all
+          if [ -f import.tar.zst ]; then
+            python3 scripts/ci/import_cache.py load import.tar.zst | tee load.log
+            changed=$(sed -n 's/^loaded .*; \([0-9]*\) sources.*/\1/p' load.log)
+            rm import.tar.zst
           fi
-          EDITOR_URL="https://api.github.com/repos/godotengine/godot-builds/releases/assets/186100020"
-          TEMPLATES_URL="https://api.github.com/repos/godotengine/godot-builds/releases/assets/186099742"
-          EDITOR_SHA512="fd52bb4ba8acc30ca5accd1c566d470ad7282f891ccc0995dfafabcf92bcf76280ce182bf9d80ebd885f3ed2165d01e1fc3f2928436b15498dfbd98656c2a45a"
-          TEMPLATES_SHA512="476366caf0fd45a8f24136cf9cf1dc0bc2b96f7c82d53e5f82200b55aefd07b286d283fd6f1ce29e0de70648c5a51d3b12f96c6d4fafd4e8c4878ecda6406d6a"
-          EDITOR_FALLBACK="https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip"
-          TEMPLATES_FALLBACK="https://github.com/godotengine/godot-builds/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
-          download_checked() {
-            local url="$1" file="$2" expected="$3" fallback="$4"
-            local auth=()
-            if [ -n "${GH_API_TOKEN:-}" ]; then auth=(-H "Authorization: Bearer ${GH_API_TOKEN}"); fi
-            # curl sends the Authorization header to api.github.com only, not to the storage host it redirects to
-            if ! curl -fL --retry 5 --retry-delay 10 --retry-all-errors \
-              --connect-timeout 30 --max-time 300 --retry-max-time 180 \
-              "${auth[@]}" -H "Accept: application/octet-stream" -o "$file" "$url"; then
-              echo "::warning::release-asset API download failed; trying the public release URL (same SHA-512 check)"
-              curl -fL --retry 5 --retry-delay 10 --retry-all-errors \
-                --connect-timeout 30 --max-time 300 --retry-max-time 180 -o "$file" "$fallback"
-            fi
-            echo "$expected  $file" | sha512sum -c -
-          }
-          download_checked "$EDITOR_URL" godot-editor.zip "$EDITOR_SHA512" "$EDITOR_FALLBACK"
-          unzip -q godot-editor.zip
-          EDITOR_BIN=$(find . -maxdepth 1 -name "Godot_v*_linux.x86_64" -type f | head -1)
-          chmod +x "$EDITOR_BIN"
-          echo "GODOT_BIN=$(pwd)/$EDITOR_BIN" >> "$GITHUB_ENV"
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          for pass in first second; do
+            start=$SECONDS
+            timeout 1200 "$GODOT_BIN" --headless --import > "import-$pass.log" 2>&1 || { tail -40 "import-$pass.log"; exit 1; }
+            echo "$pass import: $((SECONDS - start))s"
+          done
+          # A corrupt project.godot silently truncates ProjectSettings in the export.
+          if grep -hE "Error parsing .*project.godot|Couldn't load file .*project.godot" import-*.log; then exit 1; fi
+          python3 scripts/ci/import_cache.py digest import-digest.txt
+          python3 scripts/ci/import_cache.py save import.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: import
+          path: |
+            import.tar.zst
+            import-digest.txt
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
 
-          download_checked "$TEMPLATES_URL" templates.tpz "$TEMPLATES_SHA512" "$TEMPLATES_FALLBACK"
-
-          # Templates must live at ~/.local/share/godot/export_templates/<version>/
-          # NOTE: Godot names the dir "4.3.stable" (dot), not the release tag "4.3-stable".
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION/-/.}"
-          mkdir -p "$TEMPLATE_DIR"
-          unzip -q templates.tpz -d /tmp/templates_extract
-          # The tpz extracts into a "templates/" folder
-          cp -r /tmp/templates_extract/templates/* "$TEMPLATE_DIR/"
-          echo "Templates installed to $TEMPLATE_DIR:"
-          ls "$TEMPLATE_DIR" | head -5
-
-      - name: Verify Godot runs
-        run: |
-          "$GODOT_BIN" --version
-
-      - name: Create export preset
-        run: |
-          mkdir -p web/game .godot/editor
-          # CRITICAL: the heredoc below becomes res://export_presets.cfg, which
-          # Godot parses with ConfigFile. ConfigFile does NOT accept `#` comments
-          # — any `#` line makes the WHOLE preset fail to parse ("Unexpected
-          # identifier"), Godot then reports "Invalid export preset name: Web",
-          # and the export produces NO pck. That is exactly what silently
-          # happened for many sessions: explanatory `#` comments had been added
-          # INSIDE this heredoc, the export died, the masked pipe hid it, and the
-          # stale committed build kept shipping to itch. Keep the heredoc PURE
-          # key=value only. Explanations live here, as SHELL comments, OUTSIDE
-          # the heredoc:
-          #   export_filter=all_resources  -> bundle every res:// under the root
-          #   include_filter               -> config.json + taglines are plain
-          #        (non-resource) files the Web3Bridge autoload reads at runtime;
-          #        without force-include the contracts/backend wiring is absent.
-          #   exclude_filter docs/,tests/,prompts/,scripts/,portals/ -> dev-only dirs that
-          #        all_resources would otherwise sweep into the .pck (docs/
-          #        captures alone was ~15MB of dead weight).
-          #   2026-11-17: vercel.json, skills-lock.json, marketing/, web/manifest.json (not game files) and six scripts that
-          #   nothing in src/ or project.godot references by file or class (src/space asteroid_field + space_ship, protocol_portals
-          #   SmokePlate / WhitepaperJump / VideoShrine, boss/shard_projectile): ~32 KB, the main pack was 13 KB over. Wire one
-          #   of those scripts into the game again -> remove it from this list in the same commit.
-          #   2026-12-16 (FIX THE SHIT 5 K1): src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg is NOT test-only and must ship. The
-          #   importer extracts the GLB's sheet to that file and Inferno's imported scene samples it; excluding it (0fda85b) left him
-          #   untextured in the web build. It is imported lossy (0.72) instead: 2.42 MB -> 0.40 MB. tests/ep2_inferno_delts_test fails
-          #   if it is put back on this list.
-          #   design/,work-notes/,tools/,assets/keyart/,web_verify/,web/game/ -> reference
-          #        images, notes, capture rigs and local export output nothing loads at runtime
-          #        (2026-10-01: ~14 MB; the Episode 2 hideout's Meshy models pushed the pck over 190 MB).
-          #   assets/*.json, package*.json -> generator sources (audio/voice/art manifests, npm); the game embeds the generated
-          #        GDScript and never reads them (2026-11-07: ~280 KB, kept the pck under 190 MiB).
-          #   src/assets/models/horse/assetfurnace/ -> the horse's raw/rigged GLBs, textures and run records (~10 MB);
-          #        the stable plays the baked 2D sprites in src/assets/sprites/, no scene loads these.
-          #   DO NOT exclude loose texture files next to GLBs (src/episode2/assets/{town,weapons,mine_lift,vehicles}/):
-          #        gltf/embedded_image_handling=1 EXTRACTS the GLB textures to those files and the imported scene points
-          #        at them. Excluding them from the pck strips every texture (rifle, lift cage, flame quad, sheriff,
-          #        cowboy, bartender, minister, donkey cart all render flat white). Tried 2026-10-18 (a089786a), reverted.
-          #        Probe before excluding anything: tools/ep2_forge/texture_ref_probe.gd (run by scripts/ship-to-master.sh).
-          #   src/assets/sprites/sprite_prop_train-goldmine{,_256}.png + sprite_train_goldmine_blender-render.png -> unused train sprite variants
-          #        (the game loads only sprite_prop_train-goldmine_512.png: src/level/distant_train.gd, Ep2SurfaceSet). No reference by any name in
-          #        code, scenes, resources or data; the blender-render file is only written by tools/ep2_blender/train_fidelity_pass.py (~1.0 MB pck, 2026-10-18).
-          #   src/assets/backgrounds/bg_blaze_l2_crystal.jpg + bg_blaze_l3_gold.jpg -> the first Blaze Rush plates, superseded 2026-09-19 by the _v2 plates (blaze_rush.gd BLAZE_BACKDROPS); nothing loads them (FIX THE SHIT 4 J4 needed the room)
-          #   src/assets/music/goldmine_dreams.mp3 + goldmine_high.mp3 -> the founder's 2026-09-06 runner tracks, superseded 2026-09-09 by Run.mp3/Run_1.mp3
-          #        and asserted UNWIRED by tests/ep2_runner_music_test.gd; no reference by any name anywhere in src. Kept in the repo (real client
-          #        assets), only left out of the web pack (~4.2 MB; main pack had gone over its 190 MiB gate, 2026-11-19).
-          #   variant/thread_support=false -> non-threaded: no SharedArrayBuffer/
-          #        COOP/COEP needed, so it boots on itch.io/iframes/mobile.
-          #   html/head_include            -> loads web/web3.js (copied beside
-          #        index.html post-export) so window.LilBluntWeb3 exists at boot.
-          cat > export_presets.cfg << 'EOF'
-          [preset.0]
-          name="Web"
-          platform="Web"
-          runnable=true
-          dedicated_server=false
-          custom_features=""
-          export_filter="all_resources"
-          include_filter="config.json,src/autoload/share_taglines.json,src/episode2/config/grounded_walk.json"
-          exclude_filter="*.yml,*.yaml,*.md,vercel.json,skills-lock.json,marketing/*,web/manifest.json,src/space/asteroid_field.gd,src/space/space_ship.gd,src/protocol_portals/SmokePlate.gd,src/protocol_portals/WhitepaperJump.gd,src/protocol_portals/VideoShrine.gd,src/boss/shard_projectile.gd,src/assets/music/goldmine_dreams.mp3,src/assets/backgrounds/bg_blaze_rush_cavern.png,src/assets/music/goldmine_high.mp3,docs/*,tests/*,prompts/*,scripts/*,assets/*.json,package.json,package-lock.json,lil-blunt-icp/*,assets/pixellab/*,game-verify*,portals/*,portal-captures/*,node_modules/*,.godot-cache/*,artifacts/*,design/*,work-notes/*,tools/*,assets/keyart/*,src/assets/models/horse/assetfurnace/*,web_verify/*,web/game/*,src/assets/sprites/sprite_prop_train-goldmine.png,src/assets/sprites/sprite_prop_train-goldmine_256.png,src/assets/sprites/sprite_train_goldmine_blender-render.png,src/assets/portals/leaders/*,src/assets/logos/founder/ref_wrong_diamonds_banned.png,src/assets/logos/founder/ref_fud_reject.png,src/assets/logos/founder/ref_flaming_diamond_target.png,src/assets/logos/founder/ref_no_logos_in_gaps.png,src/assets/logos/founder/ref_stilts_gap_outline.png,src/assets/logos/founder/ref_squares_to_replace.png,src/assets/logos/founder/ref_pipe_masks_logo.png,src/assets/logos/founder/ref_mural_remove.png,src/assets/art/smoke_lounge_banner.png,src/assets/models/player_bow/bow_fps_view.png,src/episode2/extras/*,src/episode2/assets/town/dude_stable_owner*,src/episode2/assets/town/stable_assistant*,src/assets/backgrounds/bg_blaze_l2_crystal.jpg,src/assets/backgrounds/bg_blaze_l3_gold.jpg"
-          export_path="web/game/index.html"
-          script_export_mode=1
-          script_encryption_key=""
-
-          [preset.0.options]
-          custom_template/debug=""
-          custom_template/release=""
-          variant/extensions_support=false
-          variant/thread_support=false
-          vram_texture_compression/for_desktop=true
-          vram_texture_compression/for_mobile=false
-          html/export_icon=true
-          html/custom_html_shell=""
-          html/head_include="<script src=\"web3.js\"></script>"
-          html/canvas_resize_policy=2
-          html/focus_canvas_on_start=true
-          html/experimental_virtual_keyboard=false
-          progressive_web_app/enabled=false
-          EOF
-
-      - name: Import project (first pass)
+  # Proves that the shortened import gives what a machine without any cache gives. Master's cache holds only content that passed this, so
+  # when no source changed since then, the proof already exists.
+  clean-import:
+    needs: [plan, prepare]
+    if: needs.prepare.outputs.changed != '0' && needs.plan.outputs.passed == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Godot ignores these folders, so an import needs none of their files.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/artifacts/
+            !/design/
+            !/work-notes/
+      - name: Godot
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/godot.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: prepared
+      - name: Import from nothing
         run: |
           set -euo pipefail
-          # --editor --quit can abort the scan before textures are imported.
-          # Wait for a complete import and preserve failures instead of testing
-          # a partial cache (2026-11-08: aborted import caused 36 false portal failures).
-          timeout 1200 "$GODOT_BIN" --headless --import 2>&1 | tee import.log | tail -20
-          # A corrupt project.godot silently truncates ProjectSettings in the
-          # export (this is how the entire [input] section once vanished).
-          # Fail loudly instead of shipping a broken pck.
-          if grep -E "Error parsing .*project.godot|Couldn't load file .*project.godot" import.log; then
-            echo "::error::project.godot failed to parse — aborting export"
-            exit 1
-          fi
+          for pass in first second; do
+            timeout 1200 "$GODOT_BIN" --headless --import > "import-$pass.log" 2>&1 || { tail -40 "import-$pass.log"; exit 1; }
+          done
+          if grep -hE "Error parsing .*project.godot|Couldn't load file .*project.godot" import-*.log; then exit 1; fi
+          python3 scripts/ci/import_cache.py digest clean-digest.txt
+          python3 scripts/ci/import_cache.py same prepared/import-digest.txt clean-digest.txt
 
-      # Trains land on this job alone, so it carries the two checks that only ship-to-master.sh used to run.
+  part:
+    needs: [plan, prepare]
+    if: needs.plan.outputs.passed == '' && needs.plan.outputs.mode == 'parallel'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      # A train stops at the first failure. A branch shows its builder every failure at once.
+      fail-fast: ${{ startsWith(github.ref, 'refs/heads/claude/train-') }}
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/godot.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: ${{ runner.temp }}/import
+      - name: Load the finished import
+        run: python3 scripts/ci/import_cache.py load "$RUNNER_TEMP/import/import.tar.zst" --exact
+      - name: Set up
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          python3 -m pip install --quiet --disable-pip-version-check pillow numpy scipy opencv-python-headless
+      - name: Gates
+        env:
+          KEEP: ${{ startsWith(github.ref, 'refs/heads/claude/train-') && ' ' || '--keep-going' }}
+        run: python3 scripts/ci/gates.py run --part "${{ matrix.part }}/${{ needs.plan.outputs.count }}" --jobs "${{ needs.plan.outputs.jobs }}" $KEEP
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/gate-times-*.json
+            ${{ runner.temp }}/portal-captures/
+            ${{ runner.temp }}/town-autonomy-captures/
+            ${{ runner.temp }}/stable-yard-captures/
+          overwrite: true
+          retention-days: 7
+
+  # The gates themselves. `part` runs every line of these steps, split by scripts/ci/gates.py. This job runs them in order on
+  # one machine when ops/shipping/check.json says "serial" or the run was started with serial on.
+  serial:
+    needs: [plan, prepare]
+    if: needs.plan.outputs.passed == '' && needs.plan.outputs.mode == 'serial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/godot.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: ${{ runner.temp }}/import
+      - name: Load the finished import
+        run: python3 scripts/ci/import_cache.py load "$RUNNER_TEMP/import/import.tar.zst" --exact
+
       - name: Script compile and excluded-texture checks
         run: |
           set -euo pipefail
@@ -694,10 +720,14 @@ jobs:
           grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
           # The Stockpile's men shot: wounded, killed, jailed for it, what they held, on an errand, and ten minutes of work after each one.
-          printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice 'only=work part=0/4' 'only=work part=1/4' 'only=work part=2/4' 'only=work part=3/4' \
-            | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}
-          test "$(grep -l 'STOCKPILE WOUNDS: ALL PASS' stockpile-wounds-*-tests.log | wc -l)" = 10 || { echo "GATE_MISSING STOCKPILE WOUNDS: ALL PASS in all 10 parts"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|WOUNDS:' stockpile-wounds-*-tests.log | head -40; exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-wounds-*-tests.log; then exit 1; fi
+          printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice \
+            | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-a-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}
+          test "$(grep -l 'STOCKPILE WOUNDS: ALL PASS' stockpile-wounds-a-*-tests.log | wc -l)" = 6 || { echo "GATE_MISSING STOCKPILE WOUNDS: ALL PASS in all 6 parts of a"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|WOUNDS:' stockpile-wounds-a-*-tests.log | head -40; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-wounds-a-*-tests.log; then exit 1; fi
+          printf '%s\n' 'only=work part=0/4' 'only=work part=1/4' 'only=work part=2/4' 'only=work part=3/4' \
+            | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-b-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}
+          test "$(grep -l 'STOCKPILE WOUNDS: ALL PASS' stockpile-wounds-b-*-tests.log | wc -l)" = 4 || { echo "GATE_MISSING STOCKPILE WOUNDS: ALL PASS in all 4 parts of b"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|WOUNDS:' stockpile-wounds-b-*-tests.log | head -40; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-wounds-b-*-tests.log; then exit 1; fi
           # New Fixes C1 (founder 2026-11-29): every town roof closed - ray audit from inside (no sky through roofs or gables) and the
           # roof falls from the ridge to both eaves (the Armory's mirrored slab), on the streamed kit and armory GLBs.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_roofs_test.tscn > town-roofs-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc town-roofs-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' town-roofs-tests.log | head -40; tail -12 town-roofs-tests.log; exit 1; }
@@ -1130,7 +1160,7 @@ jobs:
           grep -q 'EP2_PLAYTEST_DUDE: 72 checks, 0 failed' playtest-dude-tests.log || { echo "GATE_MISSING playtest-dude-tests.log: EP2_PLAYTEST_DUDE: 72 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' playtest-dude-tests.log | head -30; tail -8 playtest-dude-tests.log; exit 1; }
           # New Fixes B (founder 2026-11-29): characters on the ground they stand on - feet, hooves, hands on props, nobody floating or sunk;
           # the lake horse drinks IN the water (forefeet on the bed, muzzle on the surface). Pinned count: the probe cannot quietly lose checks.
-          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' spatial-fit-tests.log; then exit 1; fi
           grep -q 'EP2_SPATIAL_FIT: 78 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 78 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
           # FIX THE SHIT F4 (founder 2026-12-06): Rich not spastic - the armory intro on REAL frames (--fixed-fps 30): no bone or the Sharps
@@ -1343,13 +1373,26 @@ jobs:
 
       - name: Capture town autonomy through the player camera
         run: |
+          # 605 frames in three shares: portraits, the prisoner and every clip of every rig, and the four timelines.
           mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
           SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
             --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
-            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn 2>&1 | tee town-autonomy-render.log
-          grep -q 'TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED' town-autonomy-render.log || { echo "GATE_MISSING town-autonomy-render.log: TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-render.log | head -30; tail -8 town-autonomy-render.log; exit 1; }
-          grep -q 'TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED' town-autonomy-render.log || { echo "GATE_MISSING town-autonomy-render.log: TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-render.log | head -30; tail -8 town-autonomy-render.log; exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-render.log; then exit 1; fi
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=1/3 2>&1 | tee town-autonomy-1-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 1/3 CAPTURED 233 FRAMES' town-autonomy-1-render.log || { echo "GATE_MISSING town-autonomy-1-render.log: TOWN_AUTONOMY_PLAY: PART 1/3 CAPTURED 233 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-1-render.log | head -30; tail -8 town-autonomy-1-render.log; exit 1; }
+          grep -q 'TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED' town-autonomy-1-render.log || { echo "GATE_MISSING town-autonomy-1-render.log: TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-1-render.log | head -30; tail -8 town-autonomy-1-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-1-render.log; then exit 1; fi
+          mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
+          SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
+            --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=2/3 2>&1 | tee town-autonomy-2-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 2/3 CAPTURED 160 FRAMES' town-autonomy-2-render.log || { echo "GATE_MISSING town-autonomy-2-render.log: TOWN_AUTONOMY_PLAY: PART 2/3 CAPTURED 160 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-2-render.log | head -30; tail -8 town-autonomy-2-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-2-render.log; then exit 1; fi
+          mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
+          SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
+            --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=3/3 2>&1 | tee town-autonomy-3-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 3/3 CAPTURED 212 FRAMES' town-autonomy-3-render.log || { echo "GATE_MISSING town-autonomy-3-render.log: TOWN_AUTONOMY_PLAY: PART 3/3 CAPTURED 212 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-3-render.log | head -30; tail -8 town-autonomy-3-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-3-render.log; then exit 1; fi
 
       - name: Upload town autonomy proof
         if: always()
@@ -1358,7 +1401,7 @@ jobs:
           name: town-autonomy-proof
           path: |
             ${{ runner.temp }}/town-autonomy-captures/
-            town-autonomy-render.log
+            town-autonomy-*-render.log
             town-autonomy-tests.log
           retention-days: 14
 
@@ -1396,6 +1439,156 @@ jobs:
           cat gun-light-tests.log
           grep -q 'EP2_GUN_LIGHT: ALL PASS' gun-light-tests.log || { echo "GATE_MISSING gun-light-tests.log: EP2_GUN_LIGHT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' gun-light-tests.log | head -30; tail -8 gun-light-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' gun-light-tests.log; then exit 1; fi
+
+  verdict:
+    needs: [plan, guards, prepare, clean-import, part, serial]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows
+            scripts/ci
+            ops/shipping
+      - uses: actions/download-artifact@v4
+        if: needs.part.result != 'skipped'
+        with:
+          pattern: proof-*
+          path: proof
+      - name: Every gate ran and passed
+        env:
+          PASSED: ${{ needs.plan.outputs.passed }}
+          MODE: ${{ needs.plan.outputs.mode }}
+        run: |
+          set -euo pipefail
+          need() { [ "$2" = success ] || { echo "::error::$1: $2"; exit 1; }; }
+          need plan "${{ needs.plan.result }}"
+          need guards "${{ needs.guards.result }}"
+          if [ -n "$PASSED" ]; then echo "Run $PASSED passed every gate on exactly this content"; exit 0; fi
+          if [ "$MODE" = serial ]; then need serial "${{ needs.serial.result }}"; else python3 scripts/ci/gates.py verdict proof; need parts "${{ needs.part.result }}"; fi
+          if [ "${{ needs.prepare.outputs.changed }}" != 0 ]; then need clean-import "${{ needs.clean-import.result }}"; fi
+
+  export:
+    needs: [plan, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      # Install the audit runtime early from Bun's official npm distribution.
+      # Its binary is byte-identical to the independently verified GitHub release;
+      # pin both the published archive integrity and that binary's checksum.
+      - name: Install pinned security-audit runtime
+        run: |
+          set -euo pipefail
+          BUN_DIR="$RUNNER_TEMP/gm-security-bun"
+          mkdir -p "$BUN_DIR"
+          curl -fL --retry 5 --retry-delay 10 --retry-all-errors \
+            --connect-timeout 30 --max-time 120 --retry-max-time 180 \
+            -o "$BUN_DIR/bun.tgz" \
+            "https://registry.npmjs.org/@oven/bun-linux-x64/-/bun-linux-x64-1.4.4.tgz"
+          echo "0876db9261d5336f13d4616afba18be00a38ba3c306308f50b1145c041732da9cf7cdb0877d0216c83f4438ade5ae5819068a6524a10ca0acaed1823b63defa2  $BUN_DIR/bun.tgz" | sha512sum -c -
+          tar -xzf "$BUN_DIR/bun.tgz" -C "$BUN_DIR" package/bin/bun
+          echo "1f38956013ee77e4d405333647c21040a0ecbbccf9d355fd1bb332b3ed8639eb4418c0cb0a5786501b4a10bea035de10267becd2904b36258be6335b67d799af  $BUN_DIR/package/bin/bun" | sha512sum -c -
+          chmod +x "$BUN_DIR/package/bin/bun"
+          "$BUN_DIR/package/bin/bun" --version
+          echo "$BUN_DIR/package/bin" >> "$GITHUB_PATH"
+      - name: Godot
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+        run: bash scripts/ci/godot.sh templates
+
+      - name: Create export preset
+        run: |
+          mkdir -p web/game .godot/editor
+          # CRITICAL: the heredoc below becomes res://export_presets.cfg, which
+          # Godot parses with ConfigFile. ConfigFile does NOT accept `#` comments
+          # — any `#` line makes the WHOLE preset fail to parse ("Unexpected
+          # identifier"), Godot then reports "Invalid export preset name: Web",
+          # and the export produces NO pck. That is exactly what silently
+          # happened for many sessions: explanatory `#` comments had been added
+          # INSIDE this heredoc, the export died, the masked pipe hid it, and the
+          # stale committed build kept shipping to itch. Keep the heredoc PURE
+          # key=value only. Explanations live here, as SHELL comments, OUTSIDE
+          # the heredoc:
+          #   export_filter=all_resources  -> bundle every res:// under the root
+          #   include_filter               -> config.json + taglines are plain
+          #        (non-resource) files the Web3Bridge autoload reads at runtime;
+          #        without force-include the contracts/backend wiring is absent.
+          #   exclude_filter docs/,tests/,prompts/,scripts/,portals/ -> dev-only dirs that
+          #        all_resources would otherwise sweep into the .pck (docs/
+          #        captures alone was ~15MB of dead weight).
+          #   2026-11-17: vercel.json, skills-lock.json, marketing/, web/manifest.json (not game files) and six scripts that
+          #   nothing in src/ or project.godot references by file or class (src/space asteroid_field + space_ship, protocol_portals
+          #   SmokePlate / WhitepaperJump / VideoShrine, boss/shard_projectile): ~32 KB, the main pack was 13 KB over. Wire one
+          #   of those scripts into the game again -> remove it from this list in the same commit.
+          #   2026-12-16 (FIX THE SHIT 5 K1): src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg is NOT test-only and must ship. The
+          #   importer extracts the GLB's sheet to that file and Inferno's imported scene samples it; excluding it (0fda85b) left him
+          #   untextured in the web build. It is imported lossy (0.72) instead: 2.42 MB -> 0.40 MB. tests/ep2_inferno_delts_test fails
+          #   if it is put back on this list.
+          #   design/,work-notes/,tools/,assets/keyart/,web_verify/,web/game/ -> reference
+          #        images, notes, capture rigs and local export output nothing loads at runtime
+          #        (2026-10-01: ~14 MB; the Episode 2 hideout's Meshy models pushed the pck over 190 MB).
+          #   assets/*.json, package*.json -> generator sources (audio/voice/art manifests, npm); the game embeds the generated
+          #        GDScript and never reads them (2026-11-07: ~280 KB, kept the pck under 190 MiB).
+          #   src/assets/models/horse/assetfurnace/ -> the horse's raw/rigged GLBs, textures and run records (~10 MB);
+          #        the stable plays the baked 2D sprites in src/assets/sprites/, no scene loads these.
+          #   DO NOT exclude loose texture files next to GLBs (src/episode2/assets/{town,weapons,mine_lift,vehicles}/):
+          #        gltf/embedded_image_handling=1 EXTRACTS the GLB textures to those files and the imported scene points
+          #        at them. Excluding them from the pck strips every texture (rifle, lift cage, flame quad, sheriff,
+          #        cowboy, bartender, minister, donkey cart all render flat white). Tried 2026-10-18 (a089786a), reverted.
+          #        Probe before excluding anything: tools/ep2_forge/texture_ref_probe.gd (run by scripts/ship-to-master.sh).
+          #   src/assets/sprites/sprite_prop_train-goldmine{,_256}.png + sprite_train_goldmine_blender-render.png -> unused train sprite variants
+          #        (the game loads only sprite_prop_train-goldmine_512.png: src/level/distant_train.gd, Ep2SurfaceSet). No reference by any name in
+          #        code, scenes, resources or data; the blender-render file is only written by tools/ep2_blender/train_fidelity_pass.py (~1.0 MB pck, 2026-10-18).
+          #   src/assets/backgrounds/bg_blaze_l2_crystal.jpg + bg_blaze_l3_gold.jpg -> the first Blaze Rush plates, superseded 2026-09-19 by the _v2 plates (blaze_rush.gd BLAZE_BACKDROPS); nothing loads them (FIX THE SHIT 4 J4 needed the room)
+          #   src/assets/music/goldmine_dreams.mp3 + goldmine_high.mp3 -> the founder's 2026-09-06 runner tracks, superseded 2026-09-09 by Run.mp3/Run_1.mp3
+          #        and asserted UNWIRED by tests/ep2_runner_music_test.gd; no reference by any name anywhere in src. Kept in the repo (real client
+          #        assets), only left out of the web pack (~4.2 MB; main pack had gone over its 190 MiB gate, 2026-11-19).
+          #   variant/thread_support=false -> non-threaded: no SharedArrayBuffer/
+          #        COOP/COEP needed, so it boots on itch.io/iframes/mobile.
+          #   html/head_include            -> loads web/web3.js (copied beside
+          #        index.html post-export) so window.LilBluntWeb3 exists at boot.
+          cat > export_presets.cfg << 'EOF'
+          [preset.0]
+          name="Web"
+          platform="Web"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter="config.json,src/autoload/share_taglines.json,src/episode2/config/grounded_walk.json"
+          exclude_filter="*.yml,*.yaml,*.md,vercel.json,skills-lock.json,marketing/*,web/manifest.json,src/space/asteroid_field.gd,src/space/space_ship.gd,src/protocol_portals/SmokePlate.gd,src/protocol_portals/WhitepaperJump.gd,src/protocol_portals/VideoShrine.gd,src/boss/shard_projectile.gd,src/assets/music/goldmine_dreams.mp3,src/assets/backgrounds/bg_blaze_rush_cavern.png,src/assets/music/goldmine_high.mp3,docs/*,tests/*,prompts/*,scripts/*,assets/*.json,package.json,package-lock.json,lil-blunt-icp/*,assets/pixellab/*,game-verify*,portals/*,portal-captures/*,node_modules/*,.godot-cache/*,artifacts/*,design/*,work-notes/*,tools/*,assets/keyart/*,src/assets/models/horse/assetfurnace/*,web_verify/*,web/game/*,src/assets/sprites/sprite_prop_train-goldmine.png,src/assets/sprites/sprite_prop_train-goldmine_256.png,src/assets/sprites/sprite_train_goldmine_blender-render.png,src/assets/portals/leaders/*,src/assets/logos/founder/ref_wrong_diamonds_banned.png,src/assets/logos/founder/ref_fud_reject.png,src/assets/logos/founder/ref_flaming_diamond_target.png,src/assets/logos/founder/ref_no_logos_in_gaps.png,src/assets/logos/founder/ref_stilts_gap_outline.png,src/assets/logos/founder/ref_squares_to_replace.png,src/assets/logos/founder/ref_pipe_masks_logo.png,src/assets/logos/founder/ref_mural_remove.png,src/assets/art/smoke_lounge_banner.png,src/assets/models/player_bow/bow_fps_view.png,src/episode2/extras/*,src/episode2/assets/town/dude_stable_owner*,src/episode2/assets/town/stable_assistant*,src/assets/backgrounds/bg_blaze_l2_crystal.jpg,src/assets/backgrounds/bg_blaze_l3_gold.jpg"
+          export_path="web/game/index.html"
+          script_export_mode=1
+          script_encryption_key=""
+
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          variant/extensions_support=false
+          variant/thread_support=false
+          vram_texture_compression/for_desktop=true
+          vram_texture_compression/for_mobile=false
+          html/export_icon=true
+          html/custom_html_shell=""
+          html/head_include="<script src=\"web3.js\"></script>"
+          html/canvas_resize_policy=2
+          html/focus_canvas_on_start=true
+          html/experimental_virtual_keyboard=false
+          progressive_web_app/enabled=false
+          EOF
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: ${{ runner.temp }}/import
+      - name: Load the finished import
+        run: python3 scripts/ci/import_cache.py load "$RUNNER_TEMP/import/import.tar.zst" --exact
 
       - name: Stamp the build tag
         run: |
@@ -1640,6 +1833,51 @@ jobs:
             echo "No open PR for ${GITHUB_REF_NAME}; blockers are in the log + artifact."
           fi
 
+      - name: Upload artifacts (always, for debugging)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-web-export
+          path: |
+            web/game/
+            export.log
+          retention-days: 7
+
+      - name: Package itch.io build (index.html at zip root)
+        if: steps.export.outcome == 'success' && steps.secaudit.outcome == 'success'
+        run: |
+          cd web/game
+          zip -r ../../lil-blunt-itch.zip .
+          cd ../..
+          ls -lh lil-blunt-itch.zip
+
+      - name: Upload itch.io-ready zip (manual-upload fallback)
+        if: steps.export.outcome == 'success' && steps.secaudit.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: itch-build
+          path: lil-blunt-itch.zip
+          retention-days: 14
+
+  ship:
+    needs: [verdict, export]
+    # Written out, because GitHub otherwise skips this job whenever an earlier job was skipped on purpose.
+    if: ${{ !cancelled() && needs.verdict.result == 'success' && needs.export.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: web
+      - uses: actions/download-artifact@v4
+        with:
+          name: godot-web-export
+      - name: The build is the one this run made
+        id: build
+        run: test -s web/game/index.pck && test -s web/game/ep2_extras.pck && grep -q 'web3\.js' web/game/index.html
+
       # Commit the fresh export BEFORE the itch deploy. The itch.io upload can
       # fail on external gates (e.g. account-email verification) that have
       # nothing to do with the build; if the commit ran after butler with
@@ -1745,32 +1983,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
-      - name: Upload artifacts (always, for debugging)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-web-export
-          path: |
-            web/game/
-            export.log
-          retention-days: 7
-
-      - name: Package itch.io build (index.html at zip root)
-        if: steps.export.outcome == 'success' && steps.secaudit.outcome == 'success'
-        run: |
-          cd web/game
-          zip -r ../../lil-blunt-itch.zip .
-          cd ../..
-          ls -lh lil-blunt-itch.zip
-
-      - name: Upload itch.io-ready zip (manual-upload fallback)
-        if: steps.export.outcome == 'success' && steps.secaudit.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: itch-build
-          path: lil-blunt-itch.zip
-          retention-days: 14
-
       - name: Deploy to itch.io via butler
         # PRODUCTION DEPLOY IS MASTER/MAIN ONLY.
         #
@@ -1787,11 +1999,11 @@ jobs:
         # itch-ready zip as an artifact for testing — they just no longer
         # overwrite what players see. Only a merge to master/main ships.
         #
-        # Gated on the export + security audit outcomes rather than blanket
+        # Gated on the verdict and export jobs plus the build check above rather than blanket
         # success(): a failed git bookkeeping commit ("Commit exported files")
         # once silently skipped the deploy twice in a row. The security gate is
         # unchanged — a failed audit still blocks.
-        if: steps.export.outcome == 'success' && steps.secaudit.outcome == 'success' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main') }}
         env:
           BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
           # itch.io target: <username>/<game-slug>:<channel>
@@ -1827,3 +2039,18 @@ jobs:
             sleep 90
           done
           echo "::notice::Pushed to https://youngstunners88.itch.io/smokerealm"
+
+  # Later runs start from this import. It holds master's content, which passed `clean-import` on this run or on its train.
+  cache:
+    needs: [prepare, ship]
+    if: ${{ !cancelled() && needs.ship.result == 'success' && needs.prepare.outputs.changed != '0' && github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+      - uses: actions/cache/save@v4
+        with:
+          path: import.tar.zst
+          key: ${{ needs.prepare.outputs.key }}-${{ github.sha }}

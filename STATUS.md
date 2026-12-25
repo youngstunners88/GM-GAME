@@ -1,6 +1,21 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
+- 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (ready, ships on the next train; the game itself is unchanged).
+  - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 7.4 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
+  - **Now:** eight machines share the same checks. The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing. Numbers from real runs: `ops/shipping/CHECK.md`.
+  - **Why the start was slow:** three quarters of every import were documentation pictures that never ship. Godot now ignores them.
+  - **No second check for the same content:** master no longer repeats what the train just passed; the secret scan, the security check and the front-page lock always run.
+  - **Two sessions fixing the same thing** are named when a build starts, when a brief is written and when it is marked ready.
+  - **Folders:** `CLAUDE.md` is a third shorter and sends each task to one page for its area (`ops/CONTEXT.md`, `src/episode2/CONTEXT.md` are new). No rule was dropped.
+  - **Way back:** `"mode": "serial"` in `ops/shipping/check.json`.
+- 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
+  - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
+  - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.
+  - **Winchester 1887:** the muzzle flash sits on the end of the barrel; it was 4.7 cm to the side.
+  - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
+  - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). GitHub's checks now run it, `EP2_LONG_GUN_ARMS` and `EP2_GUN_LIGHT` on every build.
+  - **Not checked:** a browser, a phone, and places other than the town.
 - 2026-12-25 (newest): **Logan sings while he rows** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **The song:** "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream", to the tune of Row, Row, Row Your Boat. 11 seconds, one line to each pull of the oars, the first word as the blades go in.
   - **When:** once each time he rows, then about a minute of quiet fishing. It comes from the boat, so it fades with distance. He waits while anyone talks, stops for any spoken line, and stops when he is called ashore. The music dips under it.
@@ -23,13 +38,6 @@
   - **DAY 888 and DAY 2888 trains checked:** both are in the game and take turns with DAY 288; their gate passes.
   - **Gates:** gold train (now checks his line), cow and back-shot law, town law, audio mix, town audio, town, town life and feel, subtitles, gestures.
   - **Packs:** three old train sounds that could never play any more are removed, which more than pays for the new lines. Streamed pack 198.8 MB by a local count: **only 0.47 MB left** of 199.2. Room has to be freed before the next models, songs or films. Nothing new in the main pack.
-- 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
-  - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
-  - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.
-  - **Winchester 1887:** the muzzle flash sits on the end of the barrel; it was 4.7 cm to the side.
-  - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
-  - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). GitHub's checks now run it, `EP2_LONG_GUN_ARMS` and `EP2_GUN_LIGHT` on every build.
-  - **Not checked:** a browser, a phone, and places other than the town.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.

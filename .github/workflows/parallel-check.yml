@@ -1,0 +1,229 @@
+name: Parallel check
+
+# The gate steps of export-game.yml, split over machines by scripts/ci/gates.py. Every gate's shell is read from that file.
+on:
+  push:
+    branches: ['claude/train-**', 'claude/beautiful-ptolemy-cqixnr']
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Check this older commit instead of the branch
+        default: ''
+
+concurrency:
+  group: parallel-check-${{ github.ref }}-${{ inputs.commit || github.sha }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.3-stable
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.plan.outputs.parts }}
+      count: ${{ steps.plan.outputs.count }}
+      jobs: ${{ steps.plan.outputs.jobs }}
+      commit: ${{ steps.plan.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .github/workflows
+            scripts/ci
+            ops/shipping
+      - id: plan
+        env:
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          get() { python3 -c "import json,sys; print(json.load(open('ops/shipping/check.json')).get(sys.argv[1]) or '')" "$1"; }
+          parts=$(get parts); jobs=$(get jobs); replay=$(get replay)
+          python3 scripts/ci/gates.py audit --part "1/$parts" --jobs "$jobs"
+          { echo "count=$parts"; echo "jobs=$jobs"; echo "commit=${COMMIT:-${replay:-$GITHUB_SHA}}"
+            echo "parts=$(python3 -c "import json,sys; print(json.dumps(list(range(1, int(sys.argv[1]) + 1))))" "$parts")"; } >> "$GITHUB_OUTPUT"
+          echo "::notice::checking ${COMMIT:-${replay:-$GITHUB_SHA}}"
+
+  prepare:
+    needs: plan
+    if: needs.plan.outputs.commit != github.sha
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          # Godot ignores these folders, so an import needs none of their files.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/artifacts/
+            !/design/
+            !/work-notes/
+      - uses: actions/checkout@v4
+        with:
+          path: .ci-tools
+          sparse-checkout: scripts/ci
+      - name: Use this branch's tools
+        run: mkdir -p scripts/ci && cp .ci-tools/scripts/ci/* scripts/ci/ && rm -rf .ci-tools
+      - run: bash scripts/ci/godot.sh
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+      - id: key
+        run: echo "key=import-$(python3 scripts/ci/import_cache.py key)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: import.tar.zst
+          key: ${{ steps.key.outputs.key }}-${{ needs.plan.outputs.commit }}
+          restore-keys: ${{ steps.key.outputs.key }}-
+      - name: Import what changed
+        run: |
+          set -euo pipefail
+          if [ -f import.tar.zst ]; then python3 scripts/ci/import_cache.py load import.tar.zst; rm import.tar.zst; fi
+          for pass in first second; do
+            start=$SECONDS
+            timeout 1200 "$GODOT_BIN" --headless --import > "import-$pass.log" 2>&1 || { tail -40 "import-$pass.log"; exit 1; }
+            echo "$pass import: $((SECONDS - start))s"
+          done
+          if grep -hE "Error parsing .*project.godot|Couldn't load file .*project.godot" import-*.log; then exit 1; fi
+          python3 scripts/ci/import_cache.py digest import-digest.txt
+          python3 scripts/ci/import_cache.py save import.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: import
+          path: |
+            import.tar.zst
+            import-digest.txt
+          compression-level: 0
+          retention-days: 1
+
+  clean-import:
+    needs: [plan, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          # Godot ignores these folders, so an import needs none of their files.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/docs/
+            !/artifacts/
+            !/design/
+            !/work-notes/
+      - uses: actions/checkout@v4
+        with:
+          path: .ci-tools
+          sparse-checkout: scripts/ci
+      - name: Use this branch's tools
+        run: mkdir -p scripts/ci && cp .ci-tools/scripts/ci/* scripts/ci/ && rm -rf .ci-tools
+      - run: bash scripts/ci/godot.sh
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+      - name: Import from nothing
+        run: |
+          set -euo pipefail
+          timeout 1200 "$GODOT_BIN" --headless --import 2>&1 | tee import.log | tail -5
+          if grep -E "Error parsing .*project.godot|Couldn't load file .*project.godot" import.log; then exit 1; fi
+      - name: Second import
+        run: |
+          set -euo pipefail
+          timeout 600 "$GODOT_BIN" --headless --import > import-second.log 2>&1 || { tail -40 import-second.log; exit 1; }
+          python3 scripts/ci/import_cache.py digest clean-digest.txt
+          python3 scripts/ci/import_cache.py save import.tar.zst
+          echo "key=import-$(python3 scripts/ci/import_cache.py key)-${{ needs.plan.outputs.commit }}" >> "$GITHUB_ENV"
+      - uses: actions/cache/save@v4
+        with:
+          path: import.tar.zst
+          key: ${{ env.key }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: prepared
+      - name: The prepared import equals the clean one
+        run: python3 scripts/ci/import_cache.py same prepared/import-digest.txt clean-digest.txt
+
+  part:
+    needs: [plan, prepare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+      - uses: actions/checkout@v4
+        with:
+          path: .ci-tools
+          sparse-checkout: |
+            scripts/ci
+            ops/shipping
+      - name: Use this branch's tools
+        run: |
+          mkdir -p scripts/ci ops/shipping
+          cp .ci-tools/scripts/ci/* scripts/ci/
+          cp .ci-tools/ops/shipping/gate-times.json ops/shipping/ 2>/dev/null || true
+          rm -rf .ci-tools
+      - run: bash scripts/ci/godot.sh
+        env:
+          GH_API_TOKEN: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: import
+          path: ${{ runner.temp }}/import
+      - name: Set up
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/import_cache.py load "$RUNNER_TEMP/import/import.tar.zst" --exact
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1-mesa-dri >/dev/null
+          python3 -m pip install --quiet --disable-pip-version-check pillow numpy scipy opencv-python-headless
+      - name: Gates
+        run: python3 scripts/ci/gates.py run --part "${{ matrix.part }}/${{ needs.plan.outputs.count }}" --jobs "${{ needs.plan.outputs.jobs }}" --keep-going
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: proof-${{ matrix.part }}
+          path: |
+            ${{ runner.temp }}/gate-times-*.json
+            ${{ runner.temp }}/portal-captures/
+            ${{ runner.temp }}/town-autonomy-captures/
+            ${{ runner.temp }}/stable-yard-captures/
+          retention-days: 7
+
+  verdict:
+    needs: [plan, part, clean-import]
+    if: ${{ always() && needs.plan.outputs.commit != github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.commit }}
+          sparse-checkout: |
+            .github/workflows
+            scripts
+            ops/shipping
+      - uses: actions/checkout@v4
+        with:
+          path: .ci-tools
+          sparse-checkout: scripts/ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: proof-*
+          path: proof
+      - name: Every gate ran and passed
+        run: |
+          mkdir -p scripts/ci && cp .ci-tools/scripts/ci/* scripts/ci/
+          python3 scripts/ci/gates.py verdict proof
+          [ "${{ needs.clean-import.result }}" = success ] || { echo "clean import: ${{ needs.clean-import.result }}"; exit 1; }
