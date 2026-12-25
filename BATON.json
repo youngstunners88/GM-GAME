@@ -729,13 +729,6 @@
       "at": 1798125894.860767,
       "resets": 1798128000.0,
       "saved": "claude/relay-save-claude-fix-stockpile-reaction-f553-12241525"
-    },
-    "claude/ep1-ladders-walljump-ci": {
-      "brief": "Episode 1 leftovers after PR 218, asked for by the founder: Level 1 ladder at x 2345 stands under the ground; Level 3 ladder at x 1465 snags when climbed centred; wall jump lets him climb one wall forever and refills the air jump; ep1_air_jump_once_test and ep1_single_double_jump_reach_test into CI. Branch claude/ep1-ladders-walljump-ci. Done: tests fail before and pass after, CI green, draft PR.",
-      "holder": "acct-9e9d83",
-      "session": "5f55a68a-3512-5f02-a2ed-3b394eef1101",
-      "state": "working",
-      "at": 1798162992.779094
     }
   },
   "playtest": {
