@@ -2,6 +2,7 @@
 """Give the forearm stub scanned into a weapon its own surface, "LilBluntScanArm", so the first-person view can leave it out and wear Lil
 Blunt's own forearm (Ep2LilBluntArms.grow_on_scan). No vertex, face or texel changes: only which surface a face belongs to.
 The stub is every bare-skin face past the glove: between glove and bracer, in the bracer's mouth, and all that lies beyond it.
+Where the scan's bracer is not his (BRACERS), that loose piece gets the surface "LilBluntScanBracer" in the same way.
 Run it again after replacing one of the models, after olive_gloves.py.
 
   python3 tools/ep2_forge/part_scan_arm.py [name ...]        # numpy scipy pillow opencv-python-headless
@@ -26,7 +27,36 @@ ARMS = {
     "mp18": [{"box": og.B(-.04, .2, -.35, -.05, -.13, .08), "axis": (.363, -.853, -.375), "at": (.028, -.152, -.005), "gap": -.09, "mouth": .036, "clear": .042, "reach": .061}],
     "thompson": [{"box": og.B(-.03, .26, -.34, -.05, -.05, .14), "axis": (.714, -.681, -.162), "at": (.064, -.167, .071), "gap": -.09, "mouth": .04, "clear": .044, "reach": .0615},
                  {"box": og.B(-.13, .0, -.2, -.04, -.4, -.24), "axis": (-.016, -.218, -.976), "at": (-.077, -.107, -.282), "gap": -.09, "mouth": -.045, "clear": .0, "reach": .05}],
+    "pickaxe": [{"box": og.B(.24, .6, -.05, .3, -.2, .15), "axis": (.909, -.403, -.106), "at": (.352, .137, -.047), "gap": -.03, "mouth": .02, "clear": .003, "reach": .064}],
 }
+
+BRACER = "LilBluntScanBracer"
+# a point inside the bracer: the loose piece that wraps it is the bracer
+BRACERS = {"thompson": (.054, -.169, .069)}
+
+
+def split(g, apart, name):
+    """The faces `apart` of the gun's surface become a surface of their own."""
+    prims, mats, acc = g.j["meshes"][0]["primitives"], g.j["materials"], g.j["accessors"]
+    own = json.loads(json.dumps(mats[prims[0]["material"]]))
+    own["name"] = name
+    mats.append(own)
+    prims.append({**prims[0], "material": len(mats) - 1})
+    for p, t in ((prims[0], g.tris[0][~apart]), (prims[-1], g.tris[0][apart])):
+        acc.append({"bufferView": g.add_view(t.astype("<u4").tobytes()), "componentType": 5125, "count": t.size, "type": "SCALAR"})
+        p["indices"] = len(acc) - 1
+    og._drop_unused_accessors(g.j)
+    g.save()
+
+
+def find_bracer(g, at):
+    """The biggest loose piece whose middle lies within 3 cm of `at`."""
+    tri = g.tris[0]
+    weld = np.unique(np.round(g.pos, 5), axis=0, return_inverse=True)[1].reshape(-1)[tri]
+    piece, _ = og.pieces(weld, weld.max() + 1)
+    mid = g.pos[tri].mean(1)
+    near = [i for i in np.unique(piece) if np.linalg.norm(mid[piece == i].mean(0) - at) < .03]
+    return piece == max(near, key=lambda i: (piece == i).sum())
 
 
 def find_arm(g, spec):
@@ -55,7 +85,13 @@ def find_arm(g, spec):
 def main():
     for name in [a for a in sys.argv[1:]] or list(ARMS):
         g = og.Glb(og.GUNS[name]["path"])
-        prims, mats, acc = g.j["meshes"][0]["primitives"], g.j["materials"], g.j["accessors"]
+        prims, mats = g.j["meshes"][0]["primitives"], g.j["materials"]
+        if name in BRACERS and not any(mats[p["material"]]["name"] == BRACER for p in prims):
+            bracer = find_bracer(g, BRACERS[name])
+            print("%s: %d bracer faces" % (name, bracer.sum()))
+            split(g, bracer, BRACER)
+            g = og.Glb(og.GUNS[name]["path"])
+            prims, mats = g.j["meshes"][0]["primitives"], g.j["materials"]
         had = next((i for i, p in enumerate(prims) if mats[p["material"]]["name"] == SURFACE), None)
         if had is not None:
             print("%s: already has its arm apart (%d faces)" % (name, len(g.tris[had])))
@@ -66,15 +102,7 @@ def main():
             whole |= arm
             axis = np.array(spec["axis"]) / np.linalg.norm(spec["axis"])
             print("%s: %d arm faces, mouth %s, opens %s, wrist radius %.3f" % (name, arm.sum(), (spec["at"] + axis * spec["mouth"]).round(3), axis.round(3), r))
-        skin = json.loads(json.dumps(mats[prims[0]["material"]]))
-        skin["name"] = SURFACE
-        mats.append(skin)
-        prims.append({**prims[0], "material": len(mats) - 1})
-        for p, t in ((prims[0], g.tris[0][~whole]), (prims[-1], g.tris[0][whole])):
-            acc.append({"bufferView": g.add_view(t.astype("<u4").tobytes()), "componentType": 5125, "count": t.size, "type": "SCALAR"})
-            p["indices"] = len(acc) - 1
-        og._drop_unused_accessors(g.j)
-        g.save()
+        split(g, whole, SURFACE)
         print("%s: %d bytes" % (name, os.path.getsize(g.path)))
 
 

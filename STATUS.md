@@ -8,6 +8,13 @@
   - **Two sessions fixing the same thing** are named when a build starts, when a brief is written and when it is marked ready.
   - **Folders:** `CLAUDE.md` is a third shorter and sends each task to one page for its area (`ops/CONTEXT.md`, `src/episode2/CONTEXT.md` are new). No rule was dropped.
   - **Way back:** `"mode": "serial"` in `ops/shipping/check.json`.
+- 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
+  - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
+  - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.
+  - **Winchester 1887:** the muzzle flash sits on the end of the barrel; it was 4.7 cm to the side.
+  - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
+  - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). GitHub's checks now run it, `EP2_LONG_GUN_ARMS` and `EP2_GUN_LIGHT` on every build.
+  - **Not checked:** a browser, a phone, and places other than the town.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
@@ -86,7 +93,7 @@
   - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
   - **Unchanged:** the town and saloon (same light as before), the hideout, every model, grip and pose, and each place's sun and sky.
   - **Still open:** in town, with his back to the sun, the same glove is pale too (200,180,114). Town was not to be touched here.
-  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer, so CI does not run it yet.
+  - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer; GitHub's checks run it.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
   - **A second cut at the bottom of the view:** the eye was so close that the camera sliced the receiver open. The aimed rifle now tips 1.5 degrees about its front sight, so the sight keeps its place and the receiver sits lower. The hideout uses the same aim.

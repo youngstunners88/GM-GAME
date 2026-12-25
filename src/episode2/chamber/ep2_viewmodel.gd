@@ -40,12 +40,10 @@ const PICK_HOME_POS := Vector3(0.24, -0.30, -0.62)
 const PICK_HOME_ROT := Vector3(-0.25, PI + 0.10, -0.45)
 const PICK_HELD_MODEL := "res://src/episode2/extras/armory/showcase/war_pick_held.glb"
 ## The model's own shape (measured, slices up its height): the fist closes at PICK_FIST, the handle runs from there along PICK_HANDLE to the head
-## (which lies in the model's XY plane), and the forearm leaves along PICK_ARM to a cut at PICK_ARM_CUT (radius PICK_ARM_R).
+## (which lies in the model's XY plane), and the forearm leaves along PICK_ARM.
 const PICK_FIST := Vector3(0.10, 0.28, 0.03)
 const PICK_HANDLE := Vector3(-0.93, 0.33, 0.02)
 const PICK_ARM := Vector3(0.76, -0.63, -0.17)
-const PICK_ARM_CUT := Vector3(0.445, 0.02, -0.047)
-const PICK_ARM_R := 0.07
 ## The handle's true centre line in the model (a least-squares fit of the bare handle's vertices, radius 0.02) and the cut below which
 ## the mesh is the glove and forearm (the handle inside the fist is round about this line, so it turns invisibly with the glove).
 const PICK_AXIS_AT := Vector3(-0.0836, 0.4294, 0.0449)
@@ -833,13 +831,13 @@ func _make_pickaxe_view() -> Node3D:
 				turn = candidate
 		hand.transform = Transform3D(turn, -(turn * PICK_FIST))
 		root.add_child(hand)
-		var arm: Vector3 = PICK_ARM.normalized()
-		var sleeve := MeshInstance3D.new()
-		sleeve.name = "ArmSleeve"
-		sleeve.mesh = Ep2BowView.sleeve_mesh(PICK_ARM_CUT - arm * 0.10, arm, PICK_ARM_R * 1.25, [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]],
-			[[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [1.8, 0.97, 0.03]], Ep2BowView.FOREARM_CLOTH)
+		Ep2LilBluntArms.drop_scan_arm(hand)
 		var glove: Node3D = _regrip_pick(hand, pick_grip_roll)
-		(glove if glove != null else hand).add_child(sleeve)
+		var wrist: Node3D = glove if glove != null else hand
+		var carried := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * VM_SCALE * PICK_HELD_SCALE), PICK_HELD_POS) * hand.transform
+		if glove != null:
+			carried *= Ep2LilBluntArms._in_hand(hand, glove)
+		Ep2LilBluntArms.grow_on_scan(wrist, Ep2ArmoryState.PICK, wrist, Transform3D.IDENTITY, carried.affine_inverse() * Vector3.ZERO)
 		root.set_meta("held", true)
 	elif ResourceLoader.exists(PICKAXE_MODEL):
 		var packed: PackedScene = load(PICKAXE_MODEL) as PackedScene
@@ -899,7 +897,7 @@ func _ensure_held_pick() -> void:
 
 
 ## Split the held model's single mesh into glove (+ forearm) and pick, and roll only the glove about the handle's centre line by `roll`.
-## Returns the glove node (the sleeve hangs on it), or null when the model is not the expected single-surface mesh (then nothing changes).
+## Returns the glove node (his forearm hangs on it), or null when the model is not the expected single-surface mesh (then nothing changes).
 func _regrip_pick(hand: Node3D, roll: float) -> Node3D:
 	var found: Array = hand.find_children("*", "MeshInstance3D", true, false)
 	if found.size() != 1:

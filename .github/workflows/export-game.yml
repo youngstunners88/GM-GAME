@@ -578,6 +578,15 @@ jobs:
           cat held-solid-tests.log
           grep -q 'EP2_HELD_SOLID: ALL PASS' held-solid-tests.log || { echo "GATE_MISSING held-solid-tests.log: EP2_HELD_SOLID: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' held-solid-tests.log | head -30; tail -8 held-solid-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' held-solid-tests.log; then exit 1; fi
+          # his own forearm on the scanned long guns; bracers, aim, muzzle flash and the bare pickaxe arm
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_long_gun_arms_test.tscn > long-gun-arms-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc long-gun-arms-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' long-gun-arms-tests.log | head -40; tail -12 long-gun-arms-tests.log; exit 1; }
+          cat long-gun-arms-tests.log
+          grep -q 'EP2_LONG_GUN_ARMS: ALL PASS' long-gun-arms-tests.log || { echo "GATE_MISSING long-gun-arms-tests.log: EP2_LONG_GUN_ARMS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' long-gun-arms-tests.log | head -30; tail -8 long-gun-arms-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' long-gun-arms-tests.log; then exit 1; fi
+          timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_weapon_details_test.tscn > weapon-details-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc weapon-details-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' weapon-details-tests.log | head -40; tail -12 weapon-details-tests.log; exit 1; }
+          cat weapon-details-tests.log
+          grep -q 'EP2_WEAPON_DETAILS: ALL PASS' weapon-details-tests.log || { echo "GATE_MISSING weapon-details-tests.log: EP2_WEAPON_DETAILS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' weapon-details-tests.log | head -30; tail -8 weapon-details-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' weapon-details-tests.log; then exit 1; fi
           # his hands on the Sharps: glove size, grip, trigger finger, medallions, arm lines
           timeout 120 "$GODOT_BIN" --headless --path . res://tests/ep2_sharps_grip_test.tscn > sharps-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sharps-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' sharps-grip-tests.log | head -40; tail -12 sharps-grip-tests.log; exit 1; }
           cat sharps-grip-tests.log
@@ -1422,6 +1431,14 @@ jobs:
             --resolution 1280x720 res://tests/ep2_m7_oak_read_test.tscn > ep2-m7-oak-read.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m7-oak-read.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ep2-m7-oak-read.log | head -40; tail -12 ep2-m7-oak-read.log; exit 1; }
           grep -q 'EP2_M7_OAK_READ: 24 checks, 0 failed' ep2-m7-oak-read.log || { echo "GATE_MISSING ep2-m7-oak-read.log: EP2_M7_OAK_READ: 24 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m7-oak-read.log | head -30; tail -8 ep2-m7-oak-read.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-m7-oak-read.log; then exit 1; fi
+
+      # The gloves and steel of the held gun keep their colours at the lake, the river and in the woods. Measured on drawn frames.
+      - name: Verify the light on the held gun
+        run: |
+          timeout 300 xvfb-run -a "$GODOT_BIN" --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 --path . res://tests/ep2_gun_light_test.tscn > gun-light-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc gun-light-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' gun-light-tests.log | head -40; tail -12 gun-light-tests.log; exit 1; }
+          cat gun-light-tests.log
+          grep -q 'EP2_GUN_LIGHT: ALL PASS' gun-light-tests.log || { echo "GATE_MISSING gun-light-tests.log: EP2_GUN_LIGHT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' gun-light-tests.log | head -30; tail -8 gun-light-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' gun-light-tests.log; then exit 1; fi
 
   verdict:
     needs: [plan, guards, prepare, clean-import, part, serial]
