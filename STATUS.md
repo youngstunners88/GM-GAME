@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-24 (newest): **Four weapon details: the Thompson's bracers, the MP18 and Thompson aim, the 1887's flash, the pickaxe arm** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/weapon_details_before_after.jpg`.
+  - **Thompson:** both wrists wear his own glove's studded brown bracer with the brass leaf. The right one had none; the left one had a blank disc and was gilded with the gun. In normal play the right wrist stays outside the picture.
+  - **MP18 and Thompson, aimed:** upright, barrel and front sight under the crosshair (they were 23 to 26 lines right and 22 to 25 below, of 540). The MP18's drum stands to the right, clear of the crosshair.
+  - **Winchester 1887:** the muzzle flash is on the end of the barrel (it was 4.7 cm beside it).
+  - **Pickaxe:** his bare, veined, muscled forearm; the cloth sleeve is gone.
+  - **Unchanged:** grips, hip poses, reloads, swings, damage and where the rounds land. This branch contains `claude/fix-long-gun-arms-4bda`.
+  - **Gate:** `EP2_WEAPON_DETAILS` (24 checks, new) fails on the live build for each of the four.
 - 2026-12-24 (newest): **Both Winchesters, the MP18 and the Thompson are held on his own strong forearm, and the aimed Winchester 1887 lines up with the crosshair** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/long_gun_arms_before_after.jpg`, `docs/captures/held-weapons/winchester_1887_aim_before_after.jpg`.
   - **Arms:** each of these guns was scanned with its own stub of arm (the Thompson's was even gilded with the gun). The stub is gone in first person; the Sharps arm, with its veins, leaves and green, comes out of each bracer from under the glove. Gloves, bracers, grips and hip poses are unchanged.
   - **Aim:** the 1887's scan stands askew, 5.5 degrees to the side and rolled 25. Aimed, it is now upright with the front sight on the crosshair (it was 15 pixels right and 45 below, of 540). No other gun's aim moved.
