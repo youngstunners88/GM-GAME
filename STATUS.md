@@ -21,6 +21,10 @@
   - **DAY 888 and DAY 2888 trains checked:** both are in the game and take turns with DAY 288; their gate passes.
   - **Gates:** gold train (now checks his line), cow and back-shot law, town law, audio mix, town audio, town, town life and feel, subtitles, gestures.
   - **Packs:** three old train sounds that could never play any more are removed, which more than pays for the new lines. Streamed pack 198.8 MB by a local count: **only 0.47 MB left** of 199.2. Room has to be freed before the next models, songs or films. Nothing new in the main pack.
+- 2026-12-25 (newest): **Shoot a man of the Stockpile and the men beside him react** (changed, waiting for the playtest; not founder-verified). Before / after: `design/ep2/stockpile/fright-20261225/board.jpg`.
+  - **Before:** they turned on the spot at most; a man already facing him did not move at all.
+  - **Now:** they start; nearest first, one drops what he pushes and backs off, one comes to him, one ducks, one half crouches and stares. Each goes back to his place before he takes up work.
+  - **Gate:** `ep2_stockpile_fright_test` (8 of 8 men beside the four shot men react; 0 of 8 before).
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.

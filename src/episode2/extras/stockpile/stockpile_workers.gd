@@ -11,6 +11,7 @@ const VOICE := preload("res://src/episode2/extras/stockpile/yard_voice.gd")
 const CALL := preload("res://src/episode2/extras/stockpile/yard_call.gd")
 const WAY := preload("res://src/episode2/extras/stockpile/yard_way.gd")
 const LOSS := preload("res://src/episode2/extras/stockpile/yard_loss.gd")
+const FRIGHT := preload("res://src/episode2/extras/stockpile/yard_fright.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
@@ -99,6 +100,7 @@ var voice: RefCounted = null             # what they say out loud
 var loss: RefCounted = null              # the men who have been shot, and what the yard does about it
 var calls: RefCounted = null             # the shouts that pass the work on
 var way: RefCounted = null               # Lil Blunt standing in it
+var fright: RefCounted = null            # how the men beside a shot man take it
 var barrow: Node3D = null
 var box: Node3D = null
 var beam: Node3D = null
@@ -204,6 +206,8 @@ func build_sliced(props: Array, town: Node = null) -> void:
 	calls.setup(voice, hands)
 	way = WAY.new()
 	way.setup(self, town)
+	fright = FRIGHT.new()
+	fright.setup(self, town)
 
 
 func _seed_ore() -> void:
@@ -218,6 +222,7 @@ func _seed_ore() -> void:
 func start_shift() -> void:
 	calls.clear()
 	way.reset()
+	fright.clear()
 	_swing.clear()
 	for w: Worker in workers:
 		w.state = "wait"
@@ -1079,9 +1084,17 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 
 ## The barrow goes down on its legs before the hauler turns; what is in a man's arms stays there and turns with him.
 func _step_alert(w: Worker, delta: float) -> void:
-	w.alert_t -= delta
-	w.t -= delta
 	var m = w.folk
+	w.t -= delta
+	if fright.has(m):
+		if w.id == "hauler":                                          # the handles drop from his hands
+			lift = move_toward(lift, 0.0, delta * 2.2)
+		var full: bool = _hands_full(w)
+		fright.step(w, m, full, delta)
+		if full:
+			_keep_hold(w, m)
+		return
+	w.alert_t -= delta
 	m.speed = 0.0
 	if w.id == "hauler":
 		lift = move_toward(lift, 0.0, delta * 0.7)
