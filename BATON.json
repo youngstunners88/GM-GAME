@@ -731,7 +731,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798165264.911789,
+      "seen": 1798165597.4782374,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -772,6 +772,13 @@
       "session": "00dea8a9-d3ba-558e-a1e8-327854811c3a",
       "state": "working",
       "at": 1798164001.5478952
+    },
+    "claude/vibrant-noether-t8gd8i": {
+      "brief": "Task: ship-relay.py offers builds that stay 'working' after a silent cut-off: when an account has a limit that has not reset and its build has gone quiet, pause it and offer it to the other account. Constraints: only that gap; leave ready, held, landed and unlimited builds alone; test on throwaway remotes only; do not edit ship-train.py. Done: tests/ship_relay_test.sh, ship_baton_test.sh and ship_train_test.sh pass, README, ORCHESTRATOR and STATUS updated, pull request open, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "872ae8eb-e6ed-575c-ba4e-6006c8e7c782",
+      "state": "working",
+      "at": 1798165597.4782405
     }
   },
   "playtest": {
