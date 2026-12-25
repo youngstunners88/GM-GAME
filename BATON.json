@@ -53,7 +53,8 @@
         "claude/fix-lake-gun-gloves-0533",
         "claude/laughing-lovelace-r0xo9l",
         "claude/fix-horse-mount-crash"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
