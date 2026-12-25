@@ -704,7 +704,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798168263.629325,
+      "seen": 1798174260.9793024,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -725,16 +725,12 @@
     },
     "claude/fix-weapon-details-4bda": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: fix(ep2): the pickaxe is swung by his bare, veined forearm; fix(ep2): the Winchester 1887's muzzle flash sits on the end of its barrel; fix(ep2): the aimed MP18 and Thompson line barrel and front sight up with the crosshair; fix(ep2): the Thompson's two wrists wear his own glove's bracer",
-      "holder": "acct-dc90a8",
-      "session": "f72a9c6f-a6fb-5daf-9ac2-ceded88b46ce",
-      "state": "paused",
-      "at": 1798174058.6338189,
+      "holder": "acct-9e9d83",
+      "session": "b7bbbcbe-8cb8-5966-a8ed-ced5003b0725",
+      "state": "working",
+      "at": 1798174260.9793324,
       "resets": 1798336800.0,
-      "saved": "claude/relay-save-claude-fix-weapon-details-4bda-12250448",
-      "offered": {
-        "to": "acct-9e9d83",
-        "at": 1798174123.4346898
-      }
+      "saved": "claude/relay-save-claude-fix-weapon-details-4bda-12250448"
     }
   },
   "playtest": {
