@@ -13,9 +13,9 @@ if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(binding) || !process.env[binding]) {
 // characters or rate-limited moves on to the next key; any other error is raised at once.
 const apiKeys = [process.env[binding], ...Object.keys(process.env)
   .filter(k => /^ELEVENLABS_API_KEY_\d+$/.test(k)).sort().map(k => process.env[k]).filter(Boolean)];
-// Any other ELEVENLABS* variable holding an sk_ secret is a key too (the environment names them ELEVENLABS_API, ELEVENLABS_2, ...).
+// Any other ELEVE* variable holding an sk_ secret is a key too (ELEVENLABS_API, ELEVENLABS_2, ELEVERSA with the Sheriff's voice, ...).
 // Only the shape is tested here; a value is never printed.
-for (const [k, v] of Object.entries(process.env)) if (/^ELEVENLABS/.test(k) && /^sk_/.test(v || '') && !apiKeys.includes(v)) apiKeys.push(v);
+for (const [k, v] of Object.entries(process.env)) if (/^ELEVE/.test(k) && /^sk_/.test(v || '') && !apiKeys.includes(v)) apiKeys.push(v);
 const apiKey = apiKeys[0];
 // Functions can have their own key: ELEVENLABS_SPEECH_API_KEY for text-to-speech (the voices), ELEVENLABS_SFX_API_KEY for sound
 // effects. Each function tries its own key first, then every other key: the keys belong to different accounts, and a voice (Mike
