@@ -79,6 +79,7 @@ func setup(who: String, path: String, tall_m: float, ground: Callable) -> bool:
 	ground_fn = ground
 	body = (load(path) as PackedScene).instantiate() as Node3D
 	add_child(body)
+	Ep2Mouth.install(body, path)
 	for old in body.find_children("*", "AnimationPlayer", true, false):
 		old.get_parent().remove_child(old)
 		old.free()

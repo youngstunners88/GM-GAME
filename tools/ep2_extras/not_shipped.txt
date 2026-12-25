@@ -1,0 +1,3 @@
+# Files under src/episode2/extras/ that stay in the repo but not in the players' download (ep2_extras.pck).
+# One path start per line. Delete a line to ship it again; scripts/check-ep2-extras-pack.sh fails if the game names one of these.
+src/episode2/extras/folk/sheriff_james

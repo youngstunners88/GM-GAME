@@ -574,6 +574,9 @@ func play_sfx(name: String) -> void:
     player.play()
     player.finished.connect(player.queue_free)
 
+## A recorded line has begun on this player; Episode 2 speakers move their mouths to it.
+signal voice_started(player: Node)
+
 ## Announcer voiceover (game-audio-forge pipeline). Ducks music −8dB while
 ## the line plays so the words always read, then restores. One line at a
 ## time: a new call replaces the current one.
@@ -685,6 +688,7 @@ func play_voice(name: String, recorded_stream: AudioStream = null) -> void:
     _duck_music_for_voice(VOICE_DUCK_DB, 0.15)
     _voice_player.play()
     _voice_player.finished.connect(_on_voice_finished)
+    voice_started.emit(_voice_player)
 
 ## Set the current music player's volume for the voice duck (tweened). Also remembered so a music track that LOOPS
 ## mid-speech (new player) starts already ducked instead of blasting back to full.

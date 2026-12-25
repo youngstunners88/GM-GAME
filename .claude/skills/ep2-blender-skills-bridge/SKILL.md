@@ -37,7 +37,7 @@ Each script prints one JSON result and documents its flags in its docstring: **r
 | Materials / texture sets | `blender-pbr-materials` (OpenGL normals for Godot, ORM = R AO G rough B metal), `blender-texture-baking` | `ep2-blender-props`, `ship-visual-proof` |
 | Lighting judge / dusk look of a lane | `blender-lighting-lookdev`, `blender-time-of-day` (`--mood desert`, golden), `blender-rendering` | `ep2-reference-match-loop`, `see-it-yourself`. The shipped look is the Godot capture, never the Blender one |
 | Batch QA / convert whole `design/` or `src/.../assets` | `blender-pipeline-automation` (`batch_process.py --op script --script qa_check.py`) | `ep2-3d-tools` |
-| Weather, simulation, sculpting, facial shape keys, add-on dev | `blender-weather-fx`, `blender-simulation`, `blender-sculpting`, `blender-facial-shapekeys`, `blender-addon-development` | out of scope for Episode 2 town work unless the founder asks (no rain, no faces, no add-ons) |
+| Weather, simulation, sculpting, facial shape keys, add-on dev | `blender-weather-fx`, `blender-simulation`, `blender-sculpting`, `blender-facial-shapekeys`, `blender-addon-development` | out of scope for Episode 2 town work unless the founder asks (no rain, no add-ons). Speaking mouths are done without Blender: `ep2-talking-mouths` |
 
 ## Done means (extends `blender-asset-qa`)
 `qa_check.py --profile game` passes (or each warning is accepted with a reason), `review_shots.py` sheet looked at (`--mode random` finds detached parts, `--mode wire` topology), export file exists and is non-zero, then **Godot import + engine capture** (`ep2-sightline-proof` / `ship-visual-proof`). A green Blender QA is not a shipped look.

@@ -709,6 +709,7 @@ func _place_far_side() -> void:
 		_bull.rotation.y = PI + 0.9      # turned toward the boy at his boots
 		RunnerView.self_light(_bull, 0.12, Color(1.0, 0.8, 0.6))
 		_set.add_child(_bull)
+		Ep2Mouth.install(_bull, BULL_MODEL)
 		var rim := OmniLight3D.new()
 		rim.light_color = Color(1.0, 0.6, 0.28)
 		rim.light_energy = 3.0

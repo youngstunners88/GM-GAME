@@ -1233,7 +1233,7 @@ static func probe_assets() -> bool:
 	var model := packed.instantiate()
 	var skeletons := model.find_children("*", "Skeleton3D", true, false)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
-	var bones: int = skeletons[0].get_bone_count() if skeletons.size() == 1 else 0
+	var bones: int = Ep2Mouth.body_bones(skeletons[0]) if skeletons.size() == 1 else 0
 	var clips: String = ""
 	if not players.is_empty():
 		clips = str(players[0].get_animation_list()).to_lower()
