@@ -762,13 +762,6 @@
       "session": "f2229d60-f8fa-5631-a6f1-2aadbc755787",
       "state": "working",
       "at": 1798083935.7910562
-    },
-    "claude/logan-boat-song": {
-      "brief": "Task: Logan sings four fixed lines (Roll, roll, roll your blunt, / Gently down the stream. / Smoky, smoky, smoky, smoky, / Crypto is a dream.) to the tune of the public-domain round Row, Row, Row Your Boat while he rows at Logan's Lake. Context: branch starts from claude/sheriff-new-words (PR 247); rowing in src/episode2/actors/ep2_logan_skiff.gd, lake in src/episode2/chamber/logans_lake.gd, voice bank assets/town-audio.json (speaker logan, his locked voice), mouth tracks tools/ep2_lips/tracks.py. Constraints: exact words, his own voice, 3D from the boat, once per rowing spell, never over or cutting a story line, stops when he is called ashore, small file, no other dialogue or gate limits changed. Done: pitch contour and transcript checked, tracks.py --check 0 missing, lake/mouth/audio/residuals gates pass with a check that the song plays while he rows and gives way to speech, film with sound, STATUS.md, draft PR, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "7c019db1-f767-5f56-a89b-a53ab5c1351a",
-      "state": "working",
-      "at": 1798176358.03687
     }
   },
   "playtest": {
