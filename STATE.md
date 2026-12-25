@@ -13,7 +13,7 @@ aboard: claude/blissful-carson-m0ngrm, claude/fix-weapon-details-4bda
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 6b2d4753 claude/fix-stockpile-reaction-f553, claude/vibrant-noether-t8gd8i, claude/free-ep2-pack-space, claude/sheriff-new-words, claude/logan-boat-song (deploy not proven yet)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-25 12:10 UTC
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 build:  claude/beautiful-ptolemy-cqixnr (acct-9e9d83, 2026-12-25 07:30 UTC): Task: cut ready-to-live from hours to about 15 min without dropping a check: 1 measuring tool (GitHub runs + ship log), 2 full check split over parallel jobs wi
 build:  claude/trusting-brown-gvoawo (acct-9e9d83, 2026-12-25 09:18 UTC): Task: give Episode 1 Lil Blunt his unlimited air jumps back (founder, 2026-12-25). Context: 7bd52dae and 103b353f cut him to one air jump and one jump per wall 
