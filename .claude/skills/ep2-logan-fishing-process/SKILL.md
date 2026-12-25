@@ -25,6 +25,17 @@ rest keys: without them his legs stay frozen in the last stride whenever he stop
 Stands at the dock's edge, right boot over the stern, left boot after it, turns round on small steps, hands to the gunwales, sits, takes
 the oars. The boat dips and rolls under him.
 
+## Rowing (`_row`, `_glide`)
+Only a pulling blade drives or turns the boat; water drag slows her (`DRIVE_PULL`, `GLIDE_DRAG`, `TURN_PULL`, `TURN_DRAG`). She moves where her bow points.
+Never set her position toward a waypoint or snap `rotation.y`: change `_way` / `_spin`. Numbers: `tools/ep2_lake/rowing_probe.tscn`;
+film: `logan_routine_shot.tscn -- mode=row`; job notes: `design/ep2/motion/jobs/logan-rowing/`.
+
+## Singing (`_tick_song`, `hush`)
+Once each time he rows he sings `logan_boat_song`, his own voice on the tune of "Row, Row, Row Your Boat": 11 s, one line to a stroke, the first
+word as the blades go in (`SONG_LEAD`). `STROKE_SECONDS` and the take belong together: change one, re-make the other (`tools/ep2_song/README.md`).
+He waits while anybody talks (`may_sing`, set by the lake) and breaks off for any spoken line or when called ashore. Film with sound:
+`logan_routine_shot.tscn -- mode=sing`.
+
 ## Settle (`_apply_settle(t)`, forwards for SETTLE, backwards for UNSETTLE)
 | t (s) | step | what must be readable |
 |---|---|---|

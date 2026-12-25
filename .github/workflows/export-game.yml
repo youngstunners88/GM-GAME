@@ -869,7 +869,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 502 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 502 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 503 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 503 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -1458,6 +1458,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless --path . --script tools/ep2_extras/pack_extras.gd -- web/game/ep2_extras.pck 2>&1 | tee extras-pack.log
           grep -q 'EXTRAS_PACK:' extras-pack.log || { echo "GATE_MISSING extras-pack.log: EXTRAS_PACK:"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' extras-pack.log | head -30; tail -8 extras-pack.log; exit 1; }
           [ -f web/game/ep2_extras.pck ] || { echo "::error::ep2_extras.pck was not built"; exit 1; }
+          # Lossless: stores models and scripts as strong zstd and checks that every file still unpacks to the same bytes. It runs
+          # before the size and pack checks below, so they see the packs players get.
+          python3 tests/pack_squeeze_test.py
+          python3 tools/ep2_extras/pack_squeeze.py web/game/index.pck web/game/ep2_extras.pck
           XB=$(stat -c%s web/game/ep2_extras.pck)
           echo "ep2_extras.pck = $XB bytes"
           [ "$XB" -lt 199229440 ] || { echo "::error::ep2_extras.pck over the 190 MiB per-file gate"; exit 1; }

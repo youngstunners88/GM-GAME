@@ -28,6 +28,9 @@ const receiptPath = 'assets/town-audio-generated.json';
 const receipts = existsSync(receiptPath) ? JSON.parse(await readFile(receiptPath, 'utf8')) : {};
 const hash = x => createHash('sha256').update(JSON.stringify(x)).digest('hex');
 const processingVersion = 2;
+// A line with `made_with` was not spoken by the text-to-speech call (a sung take, tools/ep2_song/README.md): it is never recorded here,
+// and its receipt names how it was made.
+const madeSource = r => ({ text: r.text, speaker: r.speaker, made_with: r.made_with });
 const candidates = config.lines.filter(r => speakers.has(r.speaker));
 console.log(JSON.stringify({ lines: candidates.length, characters: candidates.reduce((n, r) => n + r.text.length, 0), pendingVoices: [...speakers].filter(k => !config.voices[k]?.voice_id), sfx: args.includes('--sfx') ? config.sfx.length : 0 }));
 
@@ -63,6 +66,10 @@ async function save(id, audio, source, effect = false) {
 if (args.includes('--generate')) {
   const { elevenlabs } = await import('./elevenlabs-client.mjs');
   for (const row of candidates) {
+    if (row.made_with) {
+      if (existsSync(`${work}/${row.id}.mp3`) && receipts[row.id]?.source_hash !== hash(madeSource(row))) await save(row.id, null, madeSource(row));
+      continue;
+    }
     const voice = config.voices[row.speaker];
     if (!voice?.voice_id) { console.log(`PENDING voice slot: ${row.id}`); continue; }
     // A voice may carry its own model and settings (Inferno keeps the model and delivery of his Episode 2 lines); the rest use the
@@ -96,7 +103,7 @@ if (args.includes('--generate')) {
 }
 
 const rows = Object.fromEntries(config.lines.map(r => {
-  const expected = { text: r.text, speaker: r.speaker, voice_id: config.voices[r.speaker]?.voice_id, model_id: config.voices[r.speaker]?.model_id || config.model_id };
+  const expected = r.made_with ? madeSource(r) : { text: r.text, speaker: r.speaker, voice_id: config.voices[r.speaker]?.voice_id, model_id: config.voices[r.speaker]?.model_id || config.model_id };
   const ready = receipts[r.id]?.source_hash === hash(expected) && existsSync(`${outFor(r.speaker, r.id)}/${r.id}.ogg`);
   return [r.id, { speaker: r.speaker, text: r.text, seconds: ready ? receipts[r.id].seconds : 0, start_seconds: ready ? (receipts[r.id].start_seconds || 0) : 0, ready, path: `res://${outFor(r.speaker, r.id)}/${r.id}.ogg` }];
 }));

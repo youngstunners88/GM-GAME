@@ -1,6 +1,8 @@
 extends Node
 ## Close side-camera frames of Logan at the lake, laid out on one sheet.
 ##   xvfb-run -a <godot> --rendering-driver opengl3 --resolution 960x540 --path . res://tools/ep2_shots/logan_routine_shot.tscn -- out=<png> mode=board|cast|reel|gag|walk|horse|lead [cols=4] [from=s to=s n=12]
+##   Singing as a film with sound: the same command with mode=sing [seconds=14] (close to the boat, then from the shore path)
+##   Rowing as a film: ... --write-movie <avi> --fixed-fps 15 ... -- mode=row [seconds=24]   (from the shore, the camera follows him)
 const DT := 1.0 / 30.0
 var c: LogansLakeChamber
 var b: Ep2LoganSkiff
@@ -31,6 +33,8 @@ func _ready() -> void:
 	for layer in c.find_children("*", "CanvasLayer", true, false): layer.hide()
 	match mode:
 		"walk", "board", "settle", "cast", "reel": await _routine(mode)
+		"row": await _row_film()
+		"sing": await _sing_film()
 		"gag": await _gag()
 		"lead", "horse": await _horse(mode)
 	_sheet()
@@ -79,6 +83,43 @@ func _routine(mode: String) -> void:
 			_look(bt * (Vector3(5.8, 1.9, -3.4) if wide else Vector3(2.5, 1.15, -1.9)), bt * (Vector3(0, .7, -2.4) if wide else Vector3(0, .55, -.35)))
 		await _grab()
 		shot += 1
+
+
+func _row_film() -> void:
+	c._staged = true
+	c._player_pos = Vector3(-9, 0, 30)
+	var guard := 0
+	while b.state != b.State.ROW and guard < 3000: _step(); guard += 1
+	cam.fov = 34.0
+	for i in int(float(arg.get("seconds", "24")) * 15.0):
+		for k in 2: _step()
+		_look(b.boat.global_position.lerp(Vector3(4, 0, 16), .5) + Vector3(-1.5, 4.2, 10.5), b.boat.global_position + Vector3(0, .3, 0))
+		await get_tree().process_frame
+
+
+## Close beside him for the first two lines, then a step back to see the oars, then the shore path.
+func _sing_film() -> void:
+	c._staged = true
+	c._player_pos = Vector3(-9, 0, 30)
+	var guard := 0
+	while guard < 3000 and not (b.state == b.State.ROW and b._time > 1.4): _step(); guard += 1
+	var fps: float = 30.0
+	var total: float = float(arg.get("seconds", "14"))
+	for i in int(total * fps):
+		var t: float = i / fps
+		_step()
+		var bt: Transform3D = b.boat.global_transform
+		var head: Vector3 = bt * b.head_local()
+		if t < 6.6:
+			cam.fov = 30.0
+			_look(head + bt.basis * Vector3(.95, .06, -1.75), head + Vector3(0, -.06, 0))
+		elif t < 11.0:
+			cam.fov = 42.0
+			_look(bt * Vector3(2.6, 1.35, -3.1), bt * Vector3(0, .6, -.2))
+		else:
+			cam.fov = 40.0
+			_look(Vector3(-2.0, 1.65, 19.0), b.boat.global_position + Vector3(0, .8, 0))
+		await get_tree().process_frame
 
 
 func _gag() -> void:

@@ -52,11 +52,12 @@ Rules that keep it right:
 1. **Before:** a session records usage with `ship.py usage PCT --resets TIME` (the desktop app has a usage tool; cloud sessions do not). From 85 percent that account is offered nothing new.
 2. **At the limit:** the `StopFailure` hook records when it resets, pauses the build, and pushes commits and edits only that machine had to `claude/relay-save-...`. Work that looks like it holds a key stays put, and the brief says so.
 3. **Handing over:** the build is offered to an account with room by pushing to `claude/relay-wake-<account>`. A cloud task on that account can listen to this and open a session. If both accounts are out, GitHub offers it again after the first reset. An offer nobody takes is repeated after 45 minutes.
-4. **Coming back:** a session whose build was taken over is told to stop before its next step. Otherwise it simply continues.
+4. **Cut off without a word:** when the hook never ran, the build still reads `working`. If its account is at a limit that has not reset, and neither its brief nor its branch has moved for 90 minutes, counted from the start of the limit at the earliest, it is paused and offered too. CI's commits do not count as movement; tool use in the session does. Builds marked ready or on hold stay as they are, and landed ones are cleared. Edits that were never pushed are missing from such a build: `claim` says so.
+5. **Coming back:** a session whose build was taken over is told to stop before its next step, or, when no hook had paused it, at its first step after 20 quiet minutes. Otherwise it simply continues.
 
 Without that cloud task nothing opens by itself: the build waits, and any session on either account can `claim` it. Setting the task up (`ship.py setup`) lets sessions start and ship unattended, so only the user decides it, once per account.
 
-Limits: a session closed or crashed without a limit message is not noticed. A model-only limit (Opus, Sonnet) pauses the build but not the account.
+Limits: a session that closed or crashed is noticed only while its account is at a recorded limit. If its machine is gone too, or it noted its build with older tools, it cannot be told to stop. A model-only limit (Opus, Sonnet) pauses the build but not the account.
 
 ## Code
 | File | Part |
@@ -65,7 +66,7 @@ Limits: a session closed or crashed without a limit message is not noticed. A mo
 | `scripts/ship-baton.py` | Who ships: state, lease, hand-over, messages |
 | `scripts/ship-train.py` | What ships: ready marks, trains, landing, deploy proof |
 | `scripts/ship-relay.py` | Usage limits, briefs, paused builds |
-| `.claude/hooks/ship-baton.sh` | Renews the lease, handles a usage limit and the return from it |
+| `.claude/hooks/ship-baton.sh` | Renews the lease, handles a usage limit and the return from it, checks every 20 minutes that a noted build is still this session's |
 | `tests/ship_baton_test.sh`, `tests/ship_train_test.sh`, `tests/ship_relay_test.sh` | Under a minute each, on throwaway remotes |
 
 ## Shipping from the cloud

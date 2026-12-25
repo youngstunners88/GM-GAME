@@ -149,6 +149,7 @@ func take_round(hit: Dictionary, dir: Vector3) -> bool:
 				j.talk = null
 			j.alert_t = WATCH
 			j.danger = m.global_position
+	crew.fright.begin(m, men_up().map(func(j) -> Node3D: return body(j)))
 	_send_foreman(m)
 	return killed
 
@@ -207,6 +208,7 @@ func _let_go(job: Object, m: Node3D) -> void:
 		job.talk.close()
 		job.talk = null
 	job.alert_t = 0.0
+	crew.fright.drop(m)
 	if not "errand" in job:
 		_drop_ore_line(job, m)
 		return
@@ -388,5 +390,6 @@ func _hand_out_jobs() -> void:
 func roll_back() -> void:
 	if waiting:
 		put_right()
+	crew.fright.clear()
 	for j in jobs():
 		j.alert_t = 0.0

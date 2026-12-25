@@ -1411,9 +1411,19 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 
 ## Whoever has something in his hands keeps it and looks round; the others turn to the noise.
 func _alert(h: Hand, delta: float) -> void:
-	h.alert_t -= delta
-	h.t -= delta
 	var m = h.m
+	h.t -= delta
+	if crew.fright.has(m):
+		if h.id == "barrowman":
+			barrow.lift = move_toward(barrow.lift, 0.0, delta * 2.2)
+			barrow.place(m, false)
+		crew.fright.step(h, m, h.id in shovels or h.id == "porter" and not _held.is_empty(), delta)
+		if h.id in shovels:
+			shovels[h.id].keep(m)
+		elif h.id == "porter":
+			_hold_bar(m, 0.0, Vector3.ZERO)
+		return
+	h.alert_t -= delta
 	m.speed = 0.0
 	var off: float = wrapf(m.yaw_to(h.danger) - m.rotation.y, -PI, PI)
 	var busy: bool = h.id in shovels or h.id == "barrowman" or not _held.is_empty() and h.id == "porter"
