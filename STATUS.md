@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (ready, ships on the next train; the game itself is unchanged).
+  - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 7.4 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
+  - **Now:** eight machines share the same checks. The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing. Numbers from real runs: `ops/shipping/CHECK.md`.
+  - **Why the start was slow:** three quarters of every import were documentation pictures that never ship. Godot now ignores them.
+  - **No second check for the same content:** master no longer repeats what the train just passed; the secret scan, the security check and the front-page lock always run.
+  - **Two sessions fixing the same thing** are named when a build starts, when a brief is written and when it is marked ready.
+  - **Folders:** `CLAUDE.md` is a third shorter and sends each task to one page for its area (`ops/CONTEXT.md`, `src/episode2/CONTEXT.md` are new). No rule was dropped.
+  - **Way back:** `"mode": "serial"` in `ops/shipping/check.json`.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
