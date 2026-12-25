@@ -164,17 +164,27 @@ func _send_foreman(m: Node3D) -> Node3D:
 	if f.m == m or f.m.down != "" or f.errand != null or f.node == "" or hands._spare_held > 0.0:
 		return null
 	var best: String = ""
-	var least: float = 9.0
+	var least: float = INF
 	for n in hands.NODES:
 		var d: float = hands._w(hands.NODES[n]).distance_to(m.global_position)
-		if d < least and d > 1.3:
-			least = d
+		if d > 9.0 or d < 1.3 or not fright.clear_of_bodies(hands._w(hands.NODES[n]), hands._w(hands.NODES[n]), 0.85):
+			continue
+		var at: Vector3 = f.m.global_position                          # near him, and not half round the yard
+		var walk: float = 0.0
+		for p: Vector3 in hands._route(f.node, n):
+			walk += at.distance_to(p)
+			at = p
+		if d + walk * 0.35 < least:
+			least = d + walk * 0.35
 			best = n
 	if best == "":
 		return null
+	if f.state == "see_to" and f.path.is_empty():                     # he stands beside another: by his own spot first
+		f.path = [hands._w(hands.NODES[f.node])]
 	f.path = f.path + hands._route(f.node, best)
 	f.node = best
 	f.danger = m.global_position
+	f.n = 0
 	hands._go(f, "see_to")
 	return f.m
 

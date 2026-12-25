@@ -166,4 +166,7 @@ func _shot(row: Array, day: int) -> void:
 			idle = idle.filter(func(id: String) -> bool:
 				var j: Object = sp.by_id[id] if sp.by_id.has(id) else yard.by_id[id]
 				return j.state == last[id][0] and sp.loss.body(j).global_position.distance_to(last[id][2]) < 0.05 and j.t >= last[id][1])
-	print("     still as they were a minute later: %s" % [idle])
+	var held: Array = idle.filter(func(id: String) -> bool:
+		var j: Object = yard.by_id.get(id)
+		return j != null and not j.path.is_empty() or (sp.by_id[id] if j == null else j).alert_t > 0.0)
+	check("nobody is stuck on his way or in his fright a minute later", held.is_empty(), "%s (waiting for work: %s)" % [held, idle])

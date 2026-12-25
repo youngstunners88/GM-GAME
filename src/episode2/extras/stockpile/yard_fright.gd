@@ -7,7 +7,8 @@ const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const CLOSE := 9.0                       # m from the shot man: further off they start and stare
 const AID_FROM := 7.0                    # m from which a man goes to him
 const START := 0.55                      # s of the first flinch
-const DUCK := {"start": 0.34, "down": 0.58, "stare": 0.16, "hold": 0.36}      # how deep, as a share of the Stoop clip
+const DUCK := {"start": 0.52, "down": 0.62, "stare": 0.30, "hold": 0.62}      # how deep, as a share of the Stoop clip
+const BENT := 0.45                       # bent lower than this already, he starts up instead of down
 const BACK_MPS := 0.95
 const AID_MPS := 1.3
 const HOME_MPS := 0.9
@@ -32,6 +33,7 @@ class One:
 	var goal := Vector3.INF
 	var hurt: Node3D = null
 	var stuck: float = 0.0
+	var bent: float = 0.0                # how far down he was at his work when it came
 
 
 var loss: RefCounted = null
@@ -74,11 +76,14 @@ func begin(hurt: Node3D, sent: Node3D, far: float) -> void:
 			o.home = m.position
 			o.yaw = j.get_meta("yaw", m.rotation.y)
 			ones[m] = o
+		elif not o.trail.is_empty():
+			o.trail.append(m.position)
 		o.hurt = hurt
 		o.goal = Vector3.INF
 		o.phase = "start"
 		o.act_t = 0.0
 		o.stuck = 0.0
+		o.bent = m._scrub if m.clip == "Stoop" else 0.0
 		o.part = "go" if m == sent else ("hold" if _laden(j) else "stare")
 		near.append(o)
 	near.sort_custom(func(a: One, b: One) -> bool: return _gap(a) < _gap(b))
@@ -192,6 +197,12 @@ func _open(o: One, a: Vector3, b: Vector3) -> bool:
 	return true
 
 
+## The straight way from `a` to `b` keeps `r` metres from every man who has been shot, all of him.
+func clear_of_bodies(a: Vector3, b: Vector3, r: float) -> bool:
+	return loss.jobs().all(func(j) -> bool: return loss.body(j).down == "" or _lies(loss.body(j)).all(func(p: Vector2) -> bool:
+		return _pass(_flat(a), _flat(b), p, p) > r))
+
+
 static func _pass(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
 	var near: PackedVector2Array = Geometry2D.get_closest_points_between_segments(a, b, c, d)
 	return near[0].distance_to(near[1])
@@ -289,7 +300,7 @@ func _start(o: One) -> void:
 	var t: float = o.t - o.act_t                                      # a man who had a barrow to set down starts from there
 	var deep: float = DUCK[o.part] if DUCK.has(o.part) else DUCK.start
 	_duck(o, maxf(deep * smoothstep(0.0, 0.2, t), deep if o.act_t > 0.0 else 0.0))
-	_glance(o, smoothstep(0.0, 0.2, t))
+	_glance(o, smoothstep(0.0, 0.2, t) * (1.0 if o.part != "go" else 1.0 - smoothstep(0.3, START, t)))
 	_keep(o)
 	if o.part in ["back", "down", "aid"]:
 		_guard(o)
@@ -305,10 +316,12 @@ func _duck(o: One, k: float) -> void:
 	if s != null:
 		s.lean(o.m, 0.0, true)
 		if s.held > 0.02:
-			k = maxf(k, o.m._scrub)
+			k = o.m._scrub + k * (1.0 if o.m._scrub < BENT else -0.8)
 	elif _sledge_between(o):
 		return
-	o.m.scrub("Stoop", k, 0.14)
+	elif o.phase == "start" and o.bent > 0.02:
+		k = lerpf(o.bent, k if o.bent >= BENT else minf(o.bent + k, 0.8), clampf(k / DUCK.start, 0.0, 1.0))
+	o.m.scrub("Stoop", clampf(k, 0.0, 0.9), 0.14)
 
 
 ## The sledge is between its rest and his hands: they stay on it where it is.
@@ -317,12 +330,14 @@ func _sledge_between(o: One) -> bool:
 	return o.job.id == "breaker" and h > 0.02 and h <= 0.5
 
 
-## His head goes round to it, and his shoulders after it.
+## His head goes round to it, and his shoulders after it. A shoveller's own turn of the chest is what he comes from and goes back to.
 func _glance(o: One, w: float) -> void:
 	var off: float = wrapf(o.m.yaw_to(_threat(o)) - o.m.rotation.y, -PI, PI)
-	o.m.look = clampf(off, -0.9, 0.9) * w
-	o.m.twist = clampf(off * 0.35, -0.4, 0.4) * w
-	o.m.nod = 0.16 * w
+	var s: RefCounted = loss.hands.shovels.get(o.job.id)
+	var at_work: bool = s != null and s.held > 0.02
+	o.m.look = lerpf(o.m.look if at_work else 0.0, clampf(off, -0.9, 0.9), w)
+	o.m.twist = lerpf(o.m.twist if at_work else 0.0, clampf(off * 0.35, -0.4, 0.4), w)
+	o.m.nod = lerpf(o.m.nod if at_work else 0.0, 0.16, w)
 
 
 ## Whatever is in his arms stays in them.
@@ -447,8 +462,6 @@ func _hold(o: One, delta: float) -> void:
 	var m: Node3D = o.m
 	var low: float = DUCK.hold * (1.0 - smoothstep(1.2, 2.2, o.act_t))
 	var shovel: RefCounted = loss.hands.shovels.get(o.job.id)
-	_glance(o, 1.0)
-	m.nod = 0.16 * low / DUCK.hold
 	if low > 0.01 or shovel != null and shovel.held > 0.02:
 		_duck(o, low)
 	elif shovel != null:
@@ -458,6 +471,7 @@ func _hold(o: One, delta: float) -> void:
 		m.play("Observe")
 	elif not _sledge_between(o) and _face(o, _threat(o), delta):
 		m.play("Observe")
+	_glance(o, 1.0)
 	_keep(o)
 
 
@@ -482,12 +496,17 @@ func _home(o: One, delta: float) -> void:
 	m.look = move_toward(m.look, 0.0, delta * 2.0)
 	m.twist = move_toward(m.twist, 0.0, delta * 1.5)
 	m.nod = move_toward(m.nod, 0.0, delta)
-	if o.job.id in loss.hands.shovels or o.job.id == "barrowman" and o.part == "hold" or _sledge_between(o):
+	if o.job.id in loss.hands.shovels:
+		o.act_t = minf(o.act_t, 0.0) - delta                        # counts his turn back to the work
+		_duck(o, 0.0)
+		_glance(o, clampf(1.0 + o.act_t / 0.5, 0.0, 1.0))
+		if o.act_t < -0.5:
+			_done(o)
+		return
+	if o.job.id == "barrowman" and o.part == "hold" or _sledge_between(o):
 		_keep(o)
-		if m.look == 0.0 and m.twist == 0.0 or o.job.id in loss.hands.shovels:
-			o.phase = "back_at_it" if not o.job.id in loss.hands.shovels else o.phase
-			if o.phase == "home":
-				_done(o)
+		if m.look == 0.0 and m.twist == 0.0:
+			_done(o)
 		return
 	if not o.trail.is_empty():
 		var to: Vector3 = o.trail[-1]
