@@ -7,7 +7,7 @@
   - **Measured:** 21 of 23 notes within half a semitone, the other two are very short ones; a transcription returned the exact words. Only his mouth moves to it, on its own track.
   - **Gates:** `LOGAN_FISHING` has 17 new checks for the song; mouths, lake, Logan's scene, town audio, voice lines, music dip, horse patch and subtitles pass.
   - **Pack:** 55 KB in the main pack, nothing in the streamed one.
-  - **Not checked:** nobody has listened to it yet, no browser, no phone. On the first visit he starts about 20 seconds after the shipment goes in: a player who runs straight for the overlook is gone before that.
+  - **Not checked:** nobody has listened to it yet, no browser, no phone. On the first visit he starts about 22 seconds after the shipment goes in: a player who runs straight for the overlook is gone before that.
 - 2026-12-25 (newest): **The Sheriff finishes his new lines, and Logan's rowing boat has weight** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **Checked:** all 24 of the Sheriff's lines have their words and recording, and now a mouth track made for that take. The four new ones (train, cow, shot in the back, "face him like a man") had a plain talking motion before.
   - **Cut off, fixed:** Bam started talking 4 seconds into the 6.4 second "IN THE BACK?!" line, so "You're going to JAIL!" was lost. Bam now waits. In a town that has turned cold, a passer-by's remark could cut the Sheriff off after a quarter of a second; now she waits and says it afterwards.
