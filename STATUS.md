@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.
+  - **Thompson:** both wrists wear the studded brown bracer with the brass leaf, the one from his own glove. Before, the right wrist had none and the left one was a blank gilded disc.
+  - **MP18 and Thompson, aimed:** barrel and front sight line up with the crosshair and the drum stays clear of it. Hip poses are unchanged.
+  - **Winchester 1887:** the muzzle flash sits on the end of the barrel; it was 4.7 cm to the side.
+  - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
+  - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). It and `EP2_LONG_GUN_ARMS` are not in GitHub's checks yet: the fix lane may not edit the workflow.
+  - **Not checked:** a browser, a phone, and places other than the town.
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.
