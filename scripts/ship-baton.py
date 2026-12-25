@@ -143,6 +143,8 @@ def show(rec, reader=True):
     if auto.get("landed"):
         done = auto["landed"]
         print(f"landed: {done['sha'][:8]} {', '.join(done['branches'])}" + (" (live)" if done.get("live") else " (deploy not proven yet)"))
+    if health(rec):
+        print(f"checks: {health(rec)}")
     show_relay(rec)
     for m in unread(rec) if reader else rec.get("messages") or []:
         print(f"message from {m['holder']}, {clock(m['at'])}: {m['text']}")
@@ -159,6 +161,26 @@ def show(rec, reader=True):
             print("    get them: python3 scripts/ship-baton.py rescue <empty dir>, read the patch, then git am")
     if reader and takeable(rec):
         print("next:   free to take -> python3 scripts/ship-baton.py take, then skill ship-handover")
+
+
+def health(rec, last=15):
+    """One line that names the slowest and the most often failing check of the last measured runs."""
+    runs = (rec.get("runs") or [])[-last:]
+    if not runs:
+        return ""
+    count = lambda names: sorted(((names.count(n), n) for n in set(names)), reverse=True)
+    red = [r for r in runs if r["result"] != "success"]
+    mins = sorted(r["min"] for r in runs if r["result"] == "success")
+    text = f"last {len(runs)} checks: {len(red)} failed"
+    if mins:
+        text += f", {mins[len(mins) // 2]:g} min typical"
+    slow = count([r["slow"][0] for r in runs])
+    secs = max(r["slow"][1] for r in runs if r["slow"][0] == slow[0][1])
+    text += f". Slowest: {slow[0][1]} ({secs}s)"
+    worst = count([g for r in red for g in r["failed"]])
+    if worst:
+        text += ". Fails most: " + ", ".join(f"{n} x{c}" for c, n in worst[:3])
+    return text
 
 
 def show_relay(rec):

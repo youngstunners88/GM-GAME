@@ -56,7 +56,8 @@ ship() { local w=$1; shift; as "$w" python3 scripts/ship.py "$@"; }
 [ "$(field holder)" = acct-a ] && { S=a; O=b; } || { S=b; O=a; }
 ok "go names each session's role" 'ship $S go | grep -q "YOU ARE THE SHIPPER" && ship $O go | grep -q "You are a builder"'
 ship $S tell "watch the lake branch" >/dev/null
-ok "the other side gets a message once" 'ship $O go | grep -q "watch the lake branch" && ! ship $O go | grep -q "watch the lake branch"'
+first=$(ship $O go); second=$(ship $O go)  # read to the end: a closed pipe would stop `go` before it marks the message read
+ok "the other side gets a message once" 'grep -q "watch the lake branch" <<<"$first" && ! grep -q "watch the lake branch" <<<"$second"'
 ok "a credential in a message is refused" '! ship $S tell "ghp_abcdefghijklmnopqrstuvwxyz" >/dev/null 2>&1'
 ship $O takeover > "$T/swap.log" 2>&1 & W=$!
 for _ in $(seq 40); do [ "$(field wanted)" != None ] && break; sleep 0.25; done

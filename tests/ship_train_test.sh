@@ -23,7 +23,10 @@ elif a[:2] == ["workflow", "run"]:
 elif a[:2] == ["run", "view"]:
     run = next(r for r in runs if str(r["databaseId"]) == a[2])
     steps = [{"name": run["failed"], "conclusion": "failure"}] if run.get("failed") else [{"name": "Deploy to itch.io via butler", "conclusion": "success"}]
-    print(json.dumps({"jobs": [{"steps": steps}]}))
+    print(json.dumps({"jobs": [{"steps": steps, "conclusion": "failure" if run.get("failed") else "success", "databaseId": run["databaseId"]}]}))
+elif a[0] == "api" and "annotations" in a[1]:
+    run = next(r for r in runs if str(r["databaseId"]) == a[1].split("/")[-2])
+    print(json.dumps([{"title": "Gate failed", "message": g + " (step: x) exit 1"} for g in run.get("gates", [])]))
 elif a[:2] == ["run", "rerun"]:
     for r in runs:
         if str(r["databaseId"]) == a[2]: r.update(status="in_progress", conclusion="")
@@ -155,7 +158,7 @@ finish success; session tick >/dev/null; finish success; session tick >/dev/null
 for n in green red slow; do build claude/$n src/$n.txt $n; ready claude/$n; done
 own claude/green completed success; own claude/red completed failure; own claude/slow in_progress
 out=$(session tick)
-ok "a branch whose own checks passed goes without the failed and the unfinished one" 'grep -q "NEW TRAIN" <<<"$out" && grep "NEW TRAIN" <<<"$out" | grep -q claude/green && ! grep "NEW TRAIN" <<<"$out" | grep -qE "claude/(red|slow)"'
+ok "a branch whose own checks passed goes without the failed and the unfinished one" 'going=$(grep -E "NEW TRAIN|LANDED" <<<"$out"); grep -q claude/green <<<"$going" && ! grep -qE "claude/(red|slow)" <<<"$going"'
 ok "the failed one is checked once more" 'grep -q "claude/red: its own checks failed.*once more" <<<"$out"'
 entry='- 2026-01-02 (newest): **A door opens**'
 out=$(cd "$T/a" && python3 - <<'PY'
@@ -182,5 +185,48 @@ print(t.git("show", f"{c}:STATUS.md"))
 PY
 )
 ok "marking an entry live survives a neighbour's new entry" 'grep -q "A window" <<<"$out" && [ "$(grep -c "A door opens" <<<"$out")" = 1 ] && grep -q "A door opens.*LIVE" <<<"$out" && grep -q creaks <<<"$out"'
+# --- the same job twice
+(cd "$T/b" && git fetch -q)
+build claude/fix-lamp-214f src/lamp1.txt a; ready claude/fix-lamp-214f
+build claude/fix-lamp-f553 src/lamp2.txt b
+warn=$(cd "$T/b" && python3 scripts/ship-train.py ready 2>&1)
+ok "two playtests' branches for one goal are named as the same job" 'grep -q "SAME WORK? claude/fix-lamp-214f (same job by name; ready mark)" <<<"$warn"'
+(cd "$T/b" && python3 scripts/ship-train.py twins claude/fix-lamp >/dev/null); code=$?
+ok "and before the second branch exists" '[ $code = 3 ]'
+many() { (cd "$T/b" && git fetch -q && git checkout -q -B "$1" origin/master && for i in 1 2 3 4; do echo "$1" > "src/m$i.txt"; done && git add -A && git commit -qm many && git push -q origin "$1"); }
+many claude/blue-ocean; ready claude/blue-ocean; many claude/red-hill
+out=$(cd "$T/b" && git fetch -q && python3 scripts/ship-train.py twins 2>&1)
+ok "so are two differently named branches that change the same files" 'grep -q "SAME WORK? claude/blue-ocean (4 of the same files" <<<"$out"'
+(cd "$T/b" && python3 scripts/ship-train.py twins claude/quite-new >/dev/null); code=$?
+ok "a job nobody has is not warned about" '[ $code = 0 ]'
+(cd "$T/b" && for b in claude/fix-lamp-214f claude/fix-lamp-f553 claude/blue-ocean claude/red-hill; do git push -q origin ":$b"; done)
+
+# --- one check for one content
+settle() { for _ in 1 2 3 4 5 6; do finish success; session tick >/dev/null; done; }
+settle
+build claude/fresh src/fresh.txt fresh; ready claude/fresh; own claude/fresh completed success
+before=$(python3 -c "import json; print(len(json.load(open('$T/gh/runs.json'))))")
+out=$(session tick)
+ok "a branch on top of master that passed its own checks lands without a second one" 'grep -q "already passed on exactly this content" <<<"$out" && grep -q "LANDED" <<<"$out" && [ "$(on src/fresh.txt)" = fresh ]'
+finish success; session tick >/dev/null
+build claude/behind src/behind.txt b; ready claude/behind; own claude/behind completed success
+(cd "$T/b" && git fetch -q && git checkout -q -B direct2 origin/master && echo d > src/direct2.txt && git add -A && git commit -qm direct2 && git push -q origin HEAD:master)
+out=$(session tick)
+ok "a branch behind master is checked together with it" 'grep -q "NEW TRAIN.*claude/behind" <<<"$out" && [ -z "$(on src/behind.txt)" ]'
+settle
+
+# --- finding the branch that broke a train
+for n in p1 p2 q1; do build claude/$n src/$n.txt $n; ready claude/$n; done
+session tick >/dev/null
+python3 - <<'PY'
+import json, os
+p = os.environ["T"] + "/gh/runs.json"; r = json.load(open(p)); r[-1].update(status="completed", conclusion="failure", failed="Gates", gates=["ep2_lamp_test"]); json.dump(r, open(p, "w"))
+PY
+train=$(python3 -c "import json; print(json.load(open('$T/gh/runs.json'))[-1]['branch'])")
+own claude/p1 completed success; own claude/p2 completed success; own claude/q1 in_progress
+out=$(session tick)
+ok "a failed train names the gate, not only the step" 'grep -q "$train failed at ep2_lamp_test" <<<"$out"'
+ok "and the branches that passed on their own go on without the unproven one" 'grep -q "NEW TRAIN.*: claude/p1, claude/p2$" <<<"$out"'
+
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]

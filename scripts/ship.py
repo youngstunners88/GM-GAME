@@ -9,6 +9,8 @@
   pass        shipper: stop; the other account or GitHub carries on
   list        the train, the queue and what is held
   queue       which waiting branches will clash with each other, before the train finds out
+  twins       is another branch doing this same job? (`job` and `ready` ask this too)
+  speed       how long work takes to reach players, and what slows it: speed --days 2
   job "..."   builder: what this branch is building, so the other account could finish it (do this first)
   claim       take over a build that a usage limit paused
   jobs        each account's limit and every open build
@@ -31,7 +33,7 @@ _spec = importlib.util.spec_from_file_location("ship_baton", os.path.join(HERE, 
 baton = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(baton)
 
-TRAIN = ("ready", "hold", "list", "queue", "watch")
+TRAIN = ("ready", "hold", "list", "queue", "twins", "watch")
 BATON = ("pass", "tell", "log")
 RELAY = ("job", "claim", "jobs", "usage", "shift", "handover", "setup", "done")
 
@@ -146,8 +148,13 @@ def main():
             if os.path.exists(os.path.join(HERE, "founder_eye.py")):
                 call("founder_eye.py", "touched")
         return code
+    if cmd == "speed":
+        return call("ship-metrics.py", "report", *rest)
     if cmd in RELAY:
-        return call("ship-relay.py", cmd, *rest)
+        code = call("ship-relay.py", cmd, *rest)
+        if cmd == "job" and code == 0:
+            call("ship-train.py", "twins")
+        return code
     if cmd in BATON:
         return call("ship-baton.py", cmd, *rest)
     if cmd in ("go", "takeover", "doctor"):

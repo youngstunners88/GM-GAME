@@ -122,15 +122,6 @@ def kind(branch):
     return "master" if branch == "master" else "train" if branch.startswith("claude/train-") else "branch"
 
 
-def tree_key(sha):
-    """The content a check depends on: the commit's tree without the export that CI itself regenerates."""
-    if git("cat-file", "-t", sha, check=False) != "commit":
-        return None
-    top = [l for l in git("ls-tree", sha).splitlines() if not l.endswith("\tweb")]
-    web = [l for l in git("ls-tree", f"{sha}:web", check=False).splitlines() if not l.endswith("\tgame")]
-    return git("hash-object", "--stdin", data="\n".join(top + web))
-
-
 def ready_to_live(done, start, end):
     """[(branch, minutes from the ready mark to the deploy that carried it)] for work that went live in the window."""
     deploys = sorted((s["live"], s["sha"]) for s in done if s["live"] and git("cat-file", "-t", s["sha"], check=False) == "commit")
@@ -164,7 +155,7 @@ def measure(start, end):
     limits = [s for s in done if s["result"] == "cancelled" and s["longest_job"] > 5400]
     seen, again = {}, []
     for s in sorted(passed, key=lambda s: s["start"]):
-        key = tree_key(s["sha"])
+        key = train.tree_key(s["sha"])
         if key and key in seen:
             again.append(s)
         elif key:

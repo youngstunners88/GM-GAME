@@ -6,6 +6,7 @@ Builder (any account, any machine):
   hold             take the mark off again
   remind           Stop hook: point out finished work without a mark
 Conductor:
+  twins [BRANCH]   unlanded branches that look like the same job as this one; exits 3 when there are any
   list             every marked branch and whether it would board
   tick             one step: land a train that passed, then build the next one. Exits 3 when someone has to act, 4 on good news
   watch            tick every few minutes without using tokens; returns when something needs a decision or went live
@@ -66,6 +67,55 @@ def outside_export(files):
 def source_changes(a, b):
     """Files that differ between two commits, leaving out the export CI regenerates."""
     return outside_export(git("diff", "--name-only", "--no-renames", a, b))
+
+
+def tree_key(sha):
+    """The content a check depends on: the commit's tree without the export CI regenerates. None for an unknown commit."""
+    if git("cat-file", "-t", sha, check=False) != "commit":
+        return None
+    top = [l for l in git("ls-tree", sha).splitlines() if not l.endswith("\tweb")]
+    web = [l for l in git("ls-tree", f"{sha}:web", check=False).splitlines() if not l.endswith("\tgame")]
+    return git("hash-object", "--stdin", data="\n".join(top + web))
+
+
+# ---------- two builds of the same thing ----------
+def stem(branch):
+    """claude/fix-lake-gloves-214f and claude/fix-lake-gloves-f553 are the same job from two playtests."""
+    return re.sub(r"-(?=[a-z]*\d)[a-z0-9]{4,6}$", "", branch)
+
+
+def work_files(branch):
+    skip = ("docs/", "web/", ".github/", "STATUS.md", ".claude/", "ops/")
+    return {f for f in git("diff", "--name-only", f"{ref('master')}...{ref(branch)}", check=False).splitlines() if not f.startswith(skip)}
+
+
+def twins(branch, days=5):
+    """[(other branch, why)] for unlanded work that looks like the same job: the same name, or mostly the same files."""
+    rows = git("for-each-ref", "--format=%(refname:lstrip=3) %(committerdate:unix)", f"--no-merged={ref('master')}",
+               f"refs/remotes/{baton.REMOTE}").splitlines()
+    recent = [b for b, at in (r.split() for r in rows) if float(at) > time.time() - days * 86400
+              and b not in (branch, "HEAD", "gh-pages") and not b.startswith(SKIP)]
+    mine = work_files(branch) if git("rev-parse", "-q", "--verify", ref(branch), check=False) else set()
+    out = []
+    for b in recent:
+        if stem(b) == stem(branch):
+            out.append((b, "same job by name"))
+        elif len(mine) > 2 and mark_state(b)[0] == "ready":
+            theirs = work_files(b)
+            both = mine & theirs
+            if len(theirs) > 2 and len(both) >= 0.6 * min(len(mine), len(theirs)) and not is_ancestor(ref(b), ref(branch)) \
+                    and not is_ancestor(ref(branch), ref(b)):
+                out.append((b, f"{len(both)} of the same files, such as {sorted(both)[0]}"))
+    return out
+
+
+def show_twins(branch):
+    found = twins(branch)
+    for b, why in found:
+        print(f"SAME WORK? {b} ({why}; {mark_state(b)[0]} mark)")
+    if found:
+        print("Compare them before going on, and agree with ship.py tell which one ships. The other one runs ship.py hold.")
+    return bool(found)
 
 
 # ---------- the ready mark ----------
@@ -133,6 +183,7 @@ def mark(kind):
     if kind == "ready":
         print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
         try:
+            show_twins(branch)
             show_queue(branch)
         except (Exception, SystemExit) as e:
             print(f"note: the queue could not be checked for clashes ({e})")
@@ -337,6 +388,20 @@ def steps_of(run_id, conclusion):
     return [s["name"] for j in jobs for s in j["steps"] if s["conclusion"] == conclusion]
 
 
+def what_failed(run_id):
+    """The failed gates by name when the run says so, otherwise the failed steps."""
+    gates = []
+    try:
+        jobs = json.loads(gh("run", "view", str(run_id), "-R", repo(), "--json", "jobs"))["jobs"]
+        for j in jobs:
+            if j.get("conclusion") == "failure" and j.get("databaseId"):
+                notes = json.loads(gh("api", f"repos/{repo()}/check-runs/{j['databaseId']}/annotations"))
+                gates += [n["message"].split(" (")[0] for n in notes if n.get("title") == "Gate failed"]
+    except (RuntimeError, ValueError, subprocess.SubprocessError):
+        pass
+    return ", ".join(dict.fromkeys(gates or steps_of(run_id, "failure")[:3])) or "unknown step"
+
+
 def deployed(run_id):
     return DEPLOY_STEP in steps_of(run_id, "success")
 
@@ -351,6 +416,26 @@ def own_checks(branch):
         if r["conclusion"] in ("success", "failure"):
             return {"success": "passed", "failure": "failed"}[r["conclusion"]], r
     return "none", None
+
+
+def passed_already(commit, branches):
+    """The run that already passed on exactly this content, or None."""
+    key = tree_key(commit)
+    for b in branches:
+        for r in recent_runs(b):
+            if r["status"] == "completed" and r["conclusion"] == "success" and tree_key(r["headSha"]) == key:
+                return r
+    return None
+
+
+def measure(run):
+    """Add a finished run to the shared numbers. Shipping never waits for or fails on this."""
+    tool = os.path.join(HERE, "ship-metrics.py")
+    if run and os.path.exists(tool):
+        try:
+            subprocess.run([sys.executable, tool, "learn", str(run["databaseId"])], capture_output=True, timeout=150)
+        except subprocess.SubprocessError:
+            pass
 
 
 # ---------- the conductor ----------
@@ -403,6 +488,7 @@ def check_live(step):
     for r in since:
         if r["status"] == "completed" and r["conclusion"] == "success" and deployed(r["databaseId"]):
             landed["live"] = True
+            measure(r)
             step.say(f"LIVE on itch: master {landed['sha'][:8]} ({', '.join(landed['branches'])})", live=True)
             return
     if not since:
@@ -422,7 +508,9 @@ def finish_train(step):
         return True
     found = runs(t["branch"], t["sha"])
     names = ", ".join(b for b, _ in t["aboard"])
-    if any(r["status"] == "completed" and r["conclusion"] == "success" for r in found):
+    green = next((r for r in found if r["status"] == "completed" and r["conclusion"] == "success"), None)
+    if green:
+        measure(green)
         return land(step, t)
     if not found:
         ensure_run(t["branch"], t["sha"])
@@ -432,12 +520,13 @@ def finish_train(step):
         step.say(f"checking {t['branch']} @ {t['sha'][:8]}: {names}")
         return False
     run = found[0]
+    measure(run)
     if run["conclusion"] != "failure" and not t.get("retried"):
         t["retried"] = True
         gh("run", "rerun", str(run["databaseId"]), "-R", repo())
         step.say(f"run {run['databaseId']} ended {run['conclusion']}; running it again")
         return False
-    failed = ", ".join(steps_of(run["databaseId"], "failure")[:3]) or "unknown step"
+    failed = what_failed(run["databaseId"])
     if run.get("event") == "workflow_dispatch" and SECRET_STEP in failed:
         # A requested run scans every branch's full history, so its findings say nothing about who is aboard.
         first = t.get("scan") != run["databaseId"]
@@ -446,8 +535,13 @@ def finish_train(step):
                  "A session has to read the findings; no branch is blamed", first)
         return False
     if len(t["aboard"]) > 1:
-        step.auto["suspects"] = [b for b, _ in t["aboard"]]
-        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Half of its branches go next, to find the cause", True)
+        names = [b for b, _ in t["aboard"]]
+        proven = [b for b in names if own_checks(b)[0] == "passed"]
+        # Branches that passed on their own go next together. When that tells nothing, half of them do.
+        first = proven if 0 < len(proven) < len(names) else names[:(len(names) + 1) // 2]
+        step.auto["suspects"] = first + [b for b in names if b not in first]
+        step.auto["next"] = len(first)
+        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Next, to find the cause: {', '.join(first)}", True)
     elif not t.get("retried") and own_checks(t["aboard"][0][0])[0] != "failed":
         # Its own checks did not fail, so a single failure here may be a slow machine.
         t["retried"] = True
@@ -522,7 +616,7 @@ def proven(step, waiting):
             gh("run", "rerun", str(run["databaseId"]), "-R", repo())
             step.say(f"{b}: its own checks failed, run {run['databaseId']}; running them once more while the others go")
         elif state == "failed":
-            failed = ", ".join(steps_of(run["databaseId"], "failure")[:3]) or "unknown step"
+            failed = what_failed(run["databaseId"])
             step.auto["held"][b] = {"mark": sha, "why": f"its own checks failed at {failed}, run {run['databaseId']}"}
             step.say(f"HELD {b}: its own checks failed twice at {failed}, run {run['databaseId']}. Fix it there and mark it ready again", True)
         else:
@@ -544,7 +638,7 @@ def build(step):
     names = [b for b, _ in waiting]
     suspects = [s for s in step.auto["suspects"] if s in names]
     if suspects:
-        half = suspects[:(len(suspects) + 1) // 2]
+        half = suspects[:step.auto.pop("next", 0) or (len(suspects) + 1) // 2]
         waiting = [w for w in waiting if w[0] in half]
     else:
         step.auto["suspects"] = []
@@ -562,6 +656,11 @@ def build(step):
         aboard.append([b, sha])
     if not aboard:
         step.say("no branch is waiting to ship")
+        return
+    run = passed_already(tip, [b for b, _ in aboard])
+    if run:
+        step.say(f"run {run['databaseId']} already passed on exactly this content; no second check")
+        land(step, {"branch": aboard[0][0], "sha": tip, "aboard": aboard})
         return
     branch = "claude/train-" + time.strftime("%Y%m%d-%H%M-", time.gmtime()) + tip[:8]
     if not push(tip, branch):
@@ -644,7 +743,7 @@ def listing():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="ready hold remind list queue tick watch adopt".split())
+    p.add_argument("cmd", choices="ready hold remind twins list queue tick watch adopt".split())
     p.add_argument("branch", nargs="?")
     p.add_argument("--minutes", type=int, default=600)
     p.add_argument("--every", type=int, default=240, help="seconds between steps")
@@ -654,6 +753,9 @@ def main():
         mark(a.cmd)
     elif a.cmd == "remind":
         remind()
+    elif a.cmd == "twins":
+        fetch()
+        sys.exit(3 if show_twins(a.branch or git("rev-parse", "--abbrev-ref", "HEAD")) else 0)
     elif a.cmd == "list":
         listing()
     elif a.cmd == "queue":
