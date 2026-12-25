@@ -712,13 +712,6 @@
       "session": "f2229d60-f8fa-5631-a6f1-2aadbc755787",
       "state": "working",
       "at": 1798083935.7910562
-    },
-    "claude/free-ep2-pack-space": {
-      "brief": "Task: bring ep2_extras.pck down by 20 MB or more (from 198857184 bytes, limit 199229440) with nothing looking, sounding or playing worse; free index.pck too if as safe. Context: founder approved 2026-12-25; earlier trims changed things he noticed. Constraints: no touch to Lil Blunt hands/arms/weapons, Inferno Bull, front page, voices, songs, stockpile code, lip-sync character models, fix-weapon-details files; no limits raised; source files stay in repo; visible or unsure = leave and list. Done: per-group commits with exported bytes saved, before/after captures in docs/captures/pack-space-20261225, playtest plans and pack checks pass, STATUS.md, ship.py ready, draft PR.",
-      "holder": "acct-9e9d83",
-      "session": "00dea8a9-d3ba-558e-a1e8-327854811c3a",
-      "state": "working",
-      "at": 1798164001.5478952
     }
   },
   "playtest": {
