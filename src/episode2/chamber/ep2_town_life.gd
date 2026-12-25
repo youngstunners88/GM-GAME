@@ -18,24 +18,16 @@ static var _next_train: int = 0
 
 var _train: Ep2GoldTrain
 var _smoke: CPUParticles3D
-const TRAIN_RUN_SFX := "res://src/episode2/extras/audio/town/town_train_run.ogg"
-const TRAIN_WHISTLE_SFX := "res://src/episode2/extras/audio/town/town_train_whistle.ogg"
 const TRAIN_STEAM_SFX := "res://src/episode2/extras/audio/town/train_steam_loop.ogg"
 const TRAIN_STEAM_WHISTLE_SFX := "res://src/episode2/extras/audio/town/train_whistle_steam.ogg"
 const TRAIN_CARS_SFX := "res://src/episode2/extras/audio/town/train_cars_loop.ogg"
 const TRAIN_BELL_SFX := "res://src/episode2/extras/audio/town/train_bell.ogg"
-const TRAIN_PASSBY_SFX := "res://src/episode2/extras/audio/town/train_passby.ogg"
 const TOWN_SFX_ROOT := "res://src/episode2/extras/audio/town/"
-## Measured against the 14 s recording: its broad, loudest second is 6-7 s, centred at 6.5 s.
-## At load time the centre is length * 0.5 + this measured -0.5 s offset. At 7 m/s the pass-by therefore
-## starts at x=+45.5 m and its peak reaches mid-street (x=0), rather than starting already at the peak.
-const TRAIN_PASSBY_PEAK_BIAS := -0.5
-const TRAIN_PASSBY_DB := 4.0
 const TRAIN_RUN_DB := 6.0
 const TRAIN_WHISTLE_DB := 6.0
 const TRAIN_CARS_DB := 4.0
 const TRAIN_BELL_DB := 4.0
-const TRAIN_UNDER_SPEECH_DB := -7.0             # how far the train dips while someone is talking
+const TRAIN_UNDER_SPEECH_DB := -12.0            # how far the train dips while someone is talking
 const TRAIN_UNIT_SIZE := 42.0                   # full level within 42 m; ~-8 dB at mid-street; silent past MAX
 const TRAIN_MAX_DISTANCE := 245.0
 const WHISTLE_AT_X := [150.0, 40.0]             # blow as it appears, and as it comes level with the town
@@ -44,14 +36,8 @@ var _run_sfx: AudioStreamPlayer3D
 var _cars_sfx: AudioStreamPlayer3D
 var _bell_sfx: AudioStreamPlayer3D
 var _whistle_sfx: AudioStreamPlayer3D
-var _pass_sfx: AudioStreamPlayer3D
 var _whistles_due: Array = []
 var _bells_due: Array = []
-var _passby_armed: bool = false
-var _passby_peak: float = 6.5
-var _passby_count: int = 0
-var _passby_start_x: float = 0.0
-var _passby_peak_x: float = 0.0
 var _train_x: float = TRAIN_FROM_X
 var _wait: float = 4.0
 const DEAD_ROLL := 1.46                   # on its side, one shoulder still a little off the ground
@@ -197,7 +183,6 @@ func _build_train() -> void:
 	_whistle_sfx = _train_sound("TrainWhistleSfx", TRAIN_WHISTLE_DB, Ep2GoldTrain.WHISTLE)
 	_cars_sfx = _train_sound("TrainCarsSfx", TRAIN_CARS_DB, Vector3(_train.length_behind * 0.6, 0.6, 0.0))
 	_bell_sfx = _train_sound("TrainBellSfx", TRAIN_BELL_DB, Ep2GoldTrain.BELL)
-	_pass_sfx = _train_sound("TrainPassbySfx", TRAIN_PASSBY_DB, Vector3(2.0, 1.6, 0.0))
 	_fit_train()
 
 
@@ -255,27 +240,16 @@ func _train_sound(n: String, db: float, at: Vector3) -> AudioStreamPlayer3D:
 func _ensure_train_audio() -> bool:
 	if _run_sfx == null or not is_inside_tree() or get_viewport() != get_tree().root:
 		return false
-	if _run_sfx.stream == null:
-		var path: String = TRAIN_STEAM_SFX if ResourceLoader.exists(TRAIN_STEAM_SFX) else TRAIN_RUN_SFX
-		if ResourceLoader.exists(path):
-			var st: AudioStream = load(path)
-			if st is AudioStreamOggVorbis:
-				(st as AudioStreamOggVorbis).loop = true
-			_run_sfx.stream = st
-	if _whistle_sfx.stream == null:
-		var path: String = TRAIN_STEAM_WHISTLE_SFX if ResourceLoader.exists(TRAIN_STEAM_WHISTLE_SFX) else TRAIN_WHISTLE_SFX
-		if ResourceLoader.exists(path):
-			_whistle_sfx.stream = load(path)
+	if _run_sfx.stream == null and ResourceLoader.exists(TRAIN_STEAM_SFX):
+		_run_sfx.stream = load(TRAIN_STEAM_SFX)
+		(_run_sfx.stream as AudioStreamOggVorbis).loop = true
+	if _whistle_sfx.stream == null and ResourceLoader.exists(TRAIN_STEAM_WHISTLE_SFX):
+		_whistle_sfx.stream = load(TRAIN_STEAM_WHISTLE_SFX)
 	if _cars_sfx.stream == null and ResourceLoader.exists(TRAIN_CARS_SFX):
 		_cars_sfx.stream = load(TRAIN_CARS_SFX)
 		(_cars_sfx.stream as AudioStreamOggVorbis).loop = true
 	if _bell_sfx.stream == null and ResourceLoader.exists(TRAIN_BELL_SFX):
 		_bell_sfx.stream = load(TRAIN_BELL_SFX)
-	if _pass_sfx.stream == null and ResourceLoader.exists(TRAIN_PASSBY_SFX):
-		_pass_sfx.stream = load(TRAIN_PASSBY_SFX)
-		var seconds: float = _pass_sfx.stream.get_length()
-		if seconds > 1.0:
-			_passby_peak = clampf(seconds * 0.5 + TRAIN_PASSBY_PEAK_BIAS, 0.5, seconds - 0.5)
 	return _run_sfx.stream != null
 
 
@@ -283,13 +257,9 @@ func _train_audio_step() -> void:
 	if _run_sfx == null:
 		return
 	if not _train.visible:
-		for voice in [_run_sfx, _cars_sfx, _bell_sfx]:
+		for voice in [_run_sfx, _cars_sfx, _bell_sfx, _whistle_sfx]:
 			if voice.playing:
 				voice.stop()
-		if _pass_sfx.playing:
-			_pass_sfx.stop()
-		if _whistle_sfx.playing:
-			_whistle_sfx.stop()
 		return
 	if not _ensure_train_audio():
 		return
@@ -302,16 +272,8 @@ func _train_audio_step() -> void:
 	var talking: bool = am != null and am.has_method("is_speech_ducking") and bool(am.call("is_speech_ducking"))
 	var goal: float = TRAIN_RUN_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0)
 	_run_sfx.volume_db = move_toward(_run_sfx.volume_db, goal, 30.0 * get_process_delta_time())
-	_cars_sfx.volume_db = move_toward(_cars_sfx.volume_db, TRAIN_CARS_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0), 30.0 * get_process_delta_time())
-	if _passby_armed and _train_x <= TRAIN_SPEED * _passby_peak:
-		_passby_armed = false
-		_passby_start_x = _train_x
-		_passby_peak_x = _train_x - TRAIN_SPEED * _passby_peak
-		if _pass_sfx.stream != null and not ResourceLoader.exists(TRAIN_STEAM_SFX):
-			_pass_sfx.play()
-			_passby_count += 1
-	if _pass_sfx.playing:
-		_pass_sfx.volume_db = move_toward(_pass_sfx.volume_db, TRAIN_PASSBY_DB + (TRAIN_UNDER_SPEECH_DB if talking else 0.0), 30.0 * get_process_delta_time())
+	for voice in [[_cars_sfx, TRAIN_CARS_DB], [_whistle_sfx, TRAIN_WHISTLE_DB], [_bell_sfx, TRAIN_BELL_DB]]:
+		voice[0].volume_db = move_toward(voice[0].volume_db, float(voice[1]) + (TRAIN_UNDER_SPEECH_DB if talking else 0.0), 30.0 * get_process_delta_time())
 	if not _whistles_due.is_empty() and _train_x <= float(_whistles_due[0]):
 		_whistles_due.pop_front()
 		if _whistle_sfx.stream != null and not talking:
@@ -522,7 +484,6 @@ func _process(delta: float) -> void:
 				_smoke.emitting = true
 				_whistles_due = WHISTLE_AT_X.duplicate()
 				_bells_due = BELL_AT_X.duplicate()
-				_passby_armed = true
 		_train_audio_step()
 	if is_instance_valid(_walker):
 		var step: float = 0.95 * delta                                              # matches the walk cycle's stride
