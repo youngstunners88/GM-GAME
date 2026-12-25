@@ -1450,7 +1450,8 @@ jobs:
 
   verdict:
     needs: [plan, guards, prepare, clean-import, part, serial]
-    if: always()
+    # Also after a failed or timed-out job. A run replaced by a newer push ends as cancelled, without a verdict; `ship` needs one.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
