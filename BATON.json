@@ -19,26 +19,9 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261225-1243-55b11961",
-      "sha": "55b119618b18fdc8bc27b7060b05b11f88d3cecd",
-      "aboard": [
-        [
-          "claude/dreamy-wozniak-s9ob1h",
-          "8d162ca8497c48caa282ac97ee9c18ec23504fc5"
-        ],
-        [
-          "codex/ep2-idle",
-          "5fd5a1cb7e542d88236799646dabdd5063a9bd62"
-        ],
-        [
-          "claude/beautiful-ptolemy-cqixnr",
-          "9893572234ade4ba3cc24e2e9d026480a98b2697"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "6fa24965206aab62c13c24f57ea5ba5dbdf0b0c8",
+      "sha": "55b119618b18fdc8bc27b7060b05b11f88d3cecd",
       "branches": [
         "claude/fix-stockpile-reaction-f553",
         "claude/vibrant-noether-t8gd8i",
@@ -46,7 +29,10 @@
         "claude/sheriff-new-words",
         "claude/logan-boat-song",
         "claude/blissful-carson-m0ngrm",
-        "claude/fix-weapon-details-4bda"
+        "claude/fix-weapon-details-4bda",
+        "claude/dreamy-wozniak-s9ob1h",
+        "codex/ep2-idle",
+        "claude/beautiful-ptolemy-cqixnr"
       ]
     },
     "reran": {
