@@ -27,12 +27,156 @@
    "wait": 1
   },
   {
-   "ride": 40,
-   "film": "ride",
-   "every": 4
+   "log": "c.get_health()"
   },
   {
-   "log": "[c.get_beat_name(), p]"
+   "walk": "c._ride_sample(c._ride_s+20.0)[0]",
+   "within": 0.1,
+   "max": 60,
+   "stop": "c._ride_s>=71"
+  },
+  {
+   "log": "['Brutus', c._ride_s, c.get_bear('Brutus').awareness_name(), c.get_bear('Brutus').actor.global_position.distance_to(p), c.get_health()]"
+  },
+  {
+   "face": "c.get_bear('Brutus').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "brutus_0"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Brutus').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "brutus_1"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Brutus').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "brutus_2"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Brutus').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "brutus_3"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "log": "['Brutus', c._ride_s, c.get_bear('Brutus').awareness_name(), c.get_bear('Brutus').actor.global_position.distance_to(p), c.get_health()]"
+  },
+  {
+   "walk": "c._ride_sample(c._ride_s+20.0)[0]",
+   "within": 0.1,
+   "max": 60,
+   "stop": "c._ride_s>=148"
+  },
+  {
+   "log": "['Bough', c._ride_s, c.get_bear('Bough').awareness_name(), c.get_bear('Bough').actor.global_position.distance_to(p), c.get_health()]"
+  },
+  {
+   "face": "c.get_bear('Bough').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "bough_0"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Bough').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "bough_1"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Bough').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "bough_2"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "face": "c.get_bear('Bough').actor.global_position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "bough_3"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "log": "['Bough', c._ride_s, c.get_bear('Bough').awareness_name(), c.get_bear('Bough').actor.global_position.distance_to(p), c.get_health()]"
+  },
+  {
+   "key": "W",
+   "for": 0.35
+  },
+  {
+   "expect": "a bear has seen him",
+   "is": "c.get_bear('Brutus').is_alert()"
+  },
+  {
+   "log": "[c.get_health(), c.set('_ride_s',690.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "walk": "c._ride_sample(c._ride_s+20.0)[0]",
+   "within": 0.1,
+   "max": 60,
+   "stop": "c._ride_s>=1000 or c.get_beat_name()!='RIDE'"
+  },
+  {
+   "log": "[c.get_beat_name(), c._ride_s, c.get_health(), p]"
+  },
+  {
+   "shot": "open_road"
+  },
+  {
+   "walk": "c._ride_sample(c._ride_s+20.0)[0]",
+   "within": 0.1,
+   "max": 40,
+   "stop": "c.scene_file_path.ends_with('gold_town.tscn') or c.get_beat_name()!='RIDE'"
+  },
+  {
+   "log": "[c.get_beat_name(), c.scene_file_path, p]"
+  },
+  {
+   "expect": "past the bears (placed there) the ride runs out to the far end of the road",
+   "is": "c.scene_file_path.ends_with('gold_town.tscn') or c.get_beat_name()=='DROPOFF' or c.get_beat_name()=='DONE'"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "arrived"
   }
  ]
 }

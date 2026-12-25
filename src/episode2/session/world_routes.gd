@@ -1,5 +1,6 @@
 class_name Ep2WorldRoutes
 extends RefCounted
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 ## Visited places remain actual instances: no rebuilt cast, resurrected enemies or repeated rewards.
 var rooms: Dictionary = {}
 var cooldown: float = 0.0
@@ -180,11 +181,9 @@ func tick(session: Node, delta: float) -> void:
   horse.position=p
   if c._move_input.length()>0.05: horse.rotation.y=c._look_yaw
   c.eye_height=move_toward(c.eye_height,2.18,delta*1.5);c.walk_speed=7.0
-  # the lake's horse on the ridge walks when he rides and stands when he stops (its own room is parked and cannot pick its clip)
-  if id=="river_cover" and rooms.has("logans_lake") and rooms.logans_lake.node._horse==horse:
-   var lk: Node=rooms.logans_lake.node
-   if c._moving: lk._set_horse_clip("horse_walk",clampf(c.walk_speed/LogansLakeChamber.HORSE_CLIP_SPEED,0.4,3.8))
-   else: lk._set_horse_clip("horse_stand",1.0)
+  # the room that owns the horse is parked while he rides here, so its legs are paced from here
+  for ap in horse.find_children("*","AnimationPlayer",true,false):
+   HORSE_GAIT.drive(ap as AnimationPlayer,c._current_speed()*minf(c._move_input.length(),1.0) if c._moving else 0.0)
  if cooldown>0:return
  # the shore run carries him to the water's edge first; he arrives where he is, not snapped to the lake's spawn
  if id=="lake_trail" and c._ending and c._end_t>=c._shore_time and rooms.has("logans_lake"):

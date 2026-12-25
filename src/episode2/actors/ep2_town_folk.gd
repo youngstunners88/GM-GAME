@@ -231,7 +231,7 @@ static func own_default_library(player: AnimationPlayer) -> AnimationLibrary:
 
 ## Put clips (name -> Animation) into a library, in place of any there by those names. The engine never clears a player's pointer to a
 ## clip that leaves its library, and reads freed memory on the next frame: every player lets go first, then plays on from the same moment.
-## Every clip replaced in Episode 2 goes through here.
+## Replace clips through here, or stop() the player first.
 static func put_clips(lib: AnimationLibrary, clips: Dictionary) -> void:
 	var resume: Array = []
 	if clips.keys().any(lib.has_animation):

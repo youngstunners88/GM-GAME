@@ -1052,6 +1052,7 @@ func _build_quad() -> void:
 	if model != null:
 		model.name = "QuadModel"
 		_quad.add_child(model)
+		Ep2TownQuad.GUN_MOUNT.fit(_quad)
 		_quad_modelled = true
 		for wn in model.find_children("Wheel_*", "Node3D", true, false):
 			if String(wn.name).count("_") == 1:                     # Wheel_FL ... Wheel_RR, not their rims / nuts
@@ -2252,8 +2253,8 @@ func _tick_bull_defence(delta: float) -> void:
 		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
-const RIDE_TWO_HAND_RANGE := 11.0          # a bear further than this, on a straight, gets an aimed two-handed shot
-const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth with no hand on the bars ("slows down slightly")
+const RIDE_STEADY_RANGE := 11.0            # a bear further than this, on a straight, gets a steadier shot
+const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth while his left hand is off its bar
 var _ride_bear: Ep2BearBrain = null
 var _ride_chance: float = 0.5
 
@@ -2287,20 +2288,17 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		return
 	var aim_at: Vector3 = best.actor.position + Vector3(0.0, best.actor.height_m * 0.6, 0.0)
 	var hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull)
-	if hero != null and hip != null and hip.boot_valid and hip.bars >= 0.999:
-		var to: Vector3 = aim_at - _bull.position
+	if hero != null and hip != null and hip.gun_valid and hip.bars >= 0.999:
+		var to: Vector3 = aim_at - hip.gun_rest * Ep2BullHipFire.FORE_GRIP
 		var yaw: float = Vector3(sin(_quad_yaw), 0.0, cos(_quad_yaw)).signed_angle_to(Vector3(to.x, 0.0, to.z).normalized(), Vector3.UP)
 		var straight: bool = absf(angle_difference(float(_ride_sample(_ride_s)[1]), float(_ride_sample(_ride_s + 14.0)[1]))) < 0.15
-		var one_ok: bool = yaw >= Ep2BullHipFire.RIDE_ONE_YAW_MIN and yaw <= Ep2BullHipFire.RIDE_ONE_YAW_MAX
-		var two_ok: bool = absf(yaw) <= Ep2BullHipFire.RIDE_TWO_YAW
-		var two: bool = two_ok and (not one_ok or (best_d > RIDE_TWO_HAND_RANGE and straight))
-		if not one_ok and not two_ok:
-			_bull_ride_cd = 0.3                                            # behind him on the left: no shot, look again in a moment
+		if yaw < Ep2BullHipFire.RIDE_YAW_MIN or yaw > Ep2BullHipFire.RIDE_YAW_MAX:
+			_bull_ride_cd = 0.3                                            # the mount does not swing that far: look again in a moment
 			return
-		if not hero.ride_shoot(aim_at, two):
+		if not hero.ride_shoot(aim_at):
 			return
 		_ride_bear = best
-		_ride_chance = (0.8 if two else (0.6 if hurt else 0.45))           # an aimed two-handed shot hits more often
+		_ride_chance = 0.8 if best_d > RIDE_STEADY_RANGE and straight else (0.6 if hurt else 0.45)
 	else:
 		_bull_fire_at(best, 0.72 if hurt else 0.5)
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
@@ -3544,6 +3542,7 @@ func _grade_desert(z: float) -> void:
 		return
 	_desert_k = k
 	Ep2GoldTown.apply_desert_grade(_env_node.environment, _sun, k)
+	if _vm != null: _vm.set_town_key(k)
 
 
 func _begin_dropoff() -> void:

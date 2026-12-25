@@ -51,7 +51,7 @@ const LEAD_DELAY := 2.6                             # seconds from the hand-over
 const CLIMB_SECONDS := 0.8
 const RUN_SPEED := 3.4
 const FALL_SECONDS := 0.55
-const HORSE_CLIP_SPEED := 1.9
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 
 class Carriage:
 	var rig: Node3D
@@ -540,14 +540,7 @@ func _track_clearance(c: Carriage, p: Vector3) -> void:
 
 func _set_team(c: Carriage) -> void:
 	for ap in c.players:
-		var player: AnimationPlayer = ap
-		var clip: String = "horse_walk" if c.speed > 0.05 else "horse_stand"
-		if c.speed > 4.2 and player.has_animation("horse_gallop"):
-			clip = "horse_gallop"
-		if player.has_animation(clip) and player.current_animation != clip:
-			player.play(clip, 0.3)
-		player.speed_scale = (clampf(c.speed / HORSE_CLIP_SPEED, 0.4, 3.4) if clip == "horse_walk" else clampf(c.speed / 6.6, 0.6, 1.5)) \
-			if c.speed > 0.05 else 0.85
+		HORSE_GAIT.drive(ap as AnimationPlayer, c.speed)
 
 
 func _tick_rider(r: Dictionary, delta: float) -> void:

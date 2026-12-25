@@ -55,6 +55,7 @@ static func install(folk: Ep2TownFolk) -> bool:
 		breath.append(_pose(sk, folk, idx, stand, 0.0, sin(TAU * float(k) / 8.0), shift * shift))
 	var path: String = str(ap.get_node(ap.root_node).get_path_to(sk))
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
+	ap.stop(true)                                    # nobody may play a clip while it is replaced; Idle starts again below
 	var down: Array = up_poses.duplicate()
 	down.reverse()
 	for row in [["StandUp", up_poses, MOVE_S], ["SitDown", down, MOVE_S], ["SitIdle", breath, BREATH_S * IDLE_BREATHS]]:

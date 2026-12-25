@@ -1,0 +1,132 @@
+{
+ "goal": "Logan walks to his boat, steps in, rows out and fishes; a huge bass jumps over him and he ducks",
+ "shipped": "",
+ "room": "logans_lake",
+ "handoff": {},
+ "preset": "dude",
+ "steps": [
+  {
+   "wait": 3
+  },
+  {
+   "face": [
+    10,
+    0,
+    20
+   ]
+  },
+  {
+   "log": "[c.get_horse_state(), c.is_riding_horse()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "walk": [
+    -3.4,
+    6
+   ],
+   "max": 30,
+   "within": 1.4
+  },
+  {
+   "face": "c._logan.global_position+Vector3(0,1.4,0) if c._logan!=null else c.LOGAN_MARK"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "until": "c.get_beat_name()=='STAGE'",
+   "max": 60
+  },
+  {
+   "expect": "Logan's talk leads to the Shipment",
+   "is": "c.get_beat_name()=='STAGE'"
+  },
+  {
+   "walk": [
+    -4.5,
+    16.2
+   ],
+   "max": 25,
+   "within": 1.0
+  },
+  {
+   "face": [
+    -2.2,
+    1,
+    17.1
+   ]
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "push",
+   "frames": 8,
+   "every": 22
+  },
+  {
+   "key": "W",
+   "for": 4
+  },
+  {
+   "until": "c.get_beat_name()=='HANDOFF' or c.get_beat_name()=='OVERLOOK'",
+   "max": 40
+  },
+  {
+   "log": "c.get_beat_name()"
+  },
+  {
+   "expect": "the Shipment is on its way",
+   "is": "c.get_beat_name()=='HANDOFF' or c.get_beat_name()=='OVERLOOK'"
+  },
+  {
+   "log": "[c._skiff.state, c._staged]"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.2,-5.0) if c._skiff.state>=3 else c._logan.global_position+Vector3(-3.5,1.6,-3.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,0.8,0) if c._skiff.state>=3 else c._logan.global_position+Vector3(0,1.0,0)"
+   },
+   "shot": "routine",
+   "frames": 30,
+   "every": 90
+  },
+  {
+   "log": "[c._skiff.state, c._staged, c._skiff.casts]"
+  },
+  {
+   "walk": [
+    -4.5,
+    16.2
+   ],
+   "max": 30,
+   "within": 1.2
+  },
+  {
+   "face": "c._skiff.boat.global_position+Vector3(0,1.0,0)"
+  },
+  {
+   "until": "c.fish_gag_fired",
+   "max": 60
+  },
+  {
+   "film": "gag",
+   "frames": 12,
+   "every": 12
+  },
+  {
+   "log": "[c._skiff.state, c.fish_gag_fired, c._skiff.boat.global_position, c._player_pos]"
+  }
+ ]
+}

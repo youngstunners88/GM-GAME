@@ -40,5 +40,12 @@
   "said": "Fix",
   "ask": "Aimed, does the Winchester 1887's barrel point at the crosshair, with its front sight on it, not left of it or below it?",
   "date": "2026-12-24"
+ },
+ {
+  "plan": "held_grip",
+  "look": "lil-blunt-hands",
+  "said": "Fix weapon faults",
+  "ask": "Aimed, do the MP18's and the Thompson's barrels point at the crosshair, with nothing of the gun covering it?",
+  "date": "2026-12-24"
  }
 ]
