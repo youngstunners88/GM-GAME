@@ -1,7 +1,8 @@
 class_name Ep2GoldTrain
 extends Node3D
-## The GoldMine train: a black-and-brass steam engine with its tender and a string of matching cars, nose toward -X, rail head at y 0.
-## The wheels, side rods, main rods and crossheads follow the distance rolled. Shooting it costs FINE_BTC, and the purse may go below zero.
+## A GoldMine steam train for each day in the white paper: 288 and 888 (Gold Vein payouts), 2888 (the longest Fort Knox lock).
+## The later the day, the longer and bigger the train. Nose toward -X, rail head at y 0; wheels and rods follow the distance rolled.
+## Shooting it costs FINE_BTC, and the purse may go below zero.
 
 const MODEL := "res://src/episode2/extras/train/gold_train.glb"
 const ART := "res://src/episode2/extras/train/"
@@ -12,6 +13,17 @@ const CONSIST := ["VaultCar", "CoinCar", "Coach", "OreCar", "VaultCar", "Coach"]
 const HALF := {"CoinCar": 3.9, "VaultCar": 3.95, "Coach": 4.45, "OreCar": 3.45}      # half length over the couplings, metres
 const CAR_TOP := {"CoinCar": 4.4, "VaultCar": 3.95, "Coach": 4.2, "OreCar": 3.2}
 const TENDER_END := 6.15
+## Per day: `scale` is length and height, `width` the bodies' breadth (the wheels keep the gauge), `stretch` the metres added to the engine
+## for its extra driving axles.
+const KINDS := {
+	288: {"scale": 1.0, "width": 1.0, "stretch": 0.0, "engine": "", "consist": CONSIST},
+	888: {"scale": 1.1, "width": 1.06, "stretch": 1.93514, "engine": "gold_engine_888.glb",
+		"consist": ["VaultCar", "CoinCar", "Coach", "OreCar", "VaultCar", "Coach", "OreCar", "VaultCar", "Coach"]},
+	2888: {"scale": 1.2, "width": 1.12, "stretch": 3.87027, "engine": "gold_engine_2888.glb",
+		"consist": ["VaultCar", "CoinCar", "Coach", "OreCar", "VaultCar", "Coach", "OreCar", "VaultCar", "Coach", "OreCar", "VaultCar", "Coach",
+			"CoinCar", "VaultCar"]},
+}
+const DAYS := [288, 888, 2888]
 const FUNNEL := Vector3(-4.68, 4.45, 0.0)
 const WHISTLE := Vector3(-0.16, 4.2, 0.0)
 const BELL := Vector3(-3.53, 3.1, 0.0)
@@ -31,6 +43,7 @@ const SOUND_DIR := "res://src/episode2/extras/audio/town/"
 static var _materials: Dictionary = {}
 
 var cars: Array[Node3D] = []
+var day: int = 288
 var length_behind: float = TENDER_END     # from the origin back to the last coupling
 var streamed: bool = false                # the full model is drawn, not the spare
 var hits: int = 0
@@ -39,6 +52,9 @@ var bills: int = 0
 var _consist: Array = CONSIST
 var _boxes: Array[AABB] = []
 var _wheels: Array = []                   # [node, radius]
+var _car_wheels: MultiMesh                # every car wheelset of the train, drawn together
+var _car_axles: Array[Transform3D] = []
+var _size := Vector3.ONE
 var _drivers: Array[Node3D] = []
 var _rods: Dictionary = {}
 var _rod_home: Vector3
@@ -49,41 +65,80 @@ var _billed_at: float = -INF
 var _hit_voices: Array[AudioStreamPlayer3D] = []
 
 
-static func make(consist: Array = CONSIST) -> Ep2GoldTrain:
+static func make(for_day: int = 288) -> Ep2GoldTrain:
 	var train := Ep2GoldTrain.new()
-	train._consist = consist
+	train._set_day(for_day)
 	train.add_to_group(GROUP)
 	train.dress()
 	return train
+
+
+## Turn this train into the one for another day. Meant for while it is out of sight.
+func change_day(to: int) -> void:
+	if to == day:
+		return
+	_set_day(to)
+	streamed = false
+	_strip()
+	dress()
+
+
+func _set_day(to: int) -> void:
+	day = to
+	var kind: Dictionary = KINDS[to]
+	_consist = kind["consist"]
+	_size = Vector3(kind["scale"], kind["scale"], kind["width"])
+
+
+## A point on the Day 288 engine, moved to the same fitting on this one. `behind_boiler`: it sits aft of the added length.
+func fitting(at: Vector3, behind_boiler: bool = false) -> Vector3:
+	return (at + Vector3(float(KINDS[day]["stretch"]) if behind_boiler else 0.0, 0.0, 0.0)) * _size
+
+
+## How much bigger than the Day 288 train it is; its sounds are that much deeper and its smoke that much thicker.
+func bulk() -> float:
+	return _size.y
 
 
 ## Draw the train, or replace the spare once the streamed pack has arrived. Cheap when there is nothing to do.
 func dress() -> void:
 	if streamed or (not cars.is_empty() and not ResourceLoader.exists(MODEL)):
 		return
-	for old in find_children("*", "Node3D", false, false):
-		if old.has_meta("train_body"):
-			remove_child(old)
-			old.queue_free()
-	cars.clear()
-	_wheels.clear()
-	_drivers.clear()
-	_rods.clear()
-	_boxes.assign([AABB(Vector3(-7.1, 0.0, -1.25), Vector3(13.2, 3.5, 2.5)), AABB(Vector3(-5.3, 3.4, -0.6), Vector3(1.2, 1.05, 1.2))])
-	length_behind = TENDER_END
+	_strip()
+	var stretch: float = KINDS[day]["stretch"]
+	_boxes.assign([AABB(Vector3(-7.1, 0.0, -1.25) * _size, Vector3(13.2 + stretch, 3.5, 2.5) * _size),
+		AABB(Vector3(-5.3, 3.4, -0.6) * _size, Vector3(1.2, 1.05, 1.2) * _size)])
+	length_behind = (TENDER_END + stretch) * _size.x
 	if ResourceLoader.exists(MODEL):
 		_dress_streamed()
 	else:
 		_dress_spare()
 
 
+func _strip() -> void:
+	for old in find_children("*", "Node3D", false, false):
+		if old.has_meta("train_body"):
+			remove_child(old)
+			old.queue_free()
+	cars.clear()
+	_wheels.clear()
+	_car_wheels = null
+	_car_axles.clear()
+	_drivers.clear()
+	_rods.clear()
+
+
 func _dress_streamed() -> void:
 	streamed = true
 	var kit: Node3D = (load(MODEL) as PackedScene).instantiate() as Node3D
-	var loco: Node3D = _take(kit.find_child("Loco", true, false) as Node3D, "Locomotive", 0.0)
+	var engine: String = ART + str(KINDS[day]["engine"])
+	var own_engine: bool = KINDS[day]["engine"] != "" and ResourceLoader.exists(engine)
+	var engine_kit: Node3D = (load(engine) as PackedScene).instantiate() as Node3D if own_engine else kit
+	var loco: Node3D = _take(engine_kit.find_child("Loco", true, false) as Node3D, "Locomotive", 0.0)
 	for n in loco.find_children("*", "Node3D", true, false):
 		var part: String = n.name
 		if part.begins_with("Wheel_"):
+			(n as Node3D).scale.z = 1.0 / _size.z          # on the rails, however broad the body
 			_wheels.append([n, PILOT_WHEEL_R if part.begins_with("Wheel_P") else TENDER_WHEEL_R])
 		elif part.begins_with("Driver_"):
 			_drivers.append(n)
@@ -91,14 +146,45 @@ func _dress_streamed() -> void:
 			_rods[part] = n
 	_rod_home = (_rods["SideRod_L"] as Node3D).position
 	_main_home = (_rods["MainRod_L"] as Node3D).position
+	var wheel_mesh: Mesh = null
+	var bodies: Dictionary = {}
 	for i in _consist.size():
 		var kind: String = _consist[i]
-		var car: Node3D = _take((kit.find_child(kind, true, false) as Node3D).duplicate() as Node3D, "Car%d" % i, _next_centre(kind))
-		for w in car.find_children("Wheel_*", "Node3D", true, false):
-			_wheels.append([w, CAR_WHEEL_R])
+		if not bodies.has(kind):
+			var body: Node3D = kit.find_child(kind, true, false) as Node3D
+			var axles: Array = []
+			for w in body.find_children("Wheel_*", "MeshInstance3D", true, false):
+				wheel_mesh = (w as MeshInstance3D).mesh
+				axles.append((w as Node3D).position)
+				w.get_parent().remove_child(w)
+				w.free()
+			bodies[kind] = [body, axles]
+		var car: Node3D = _take((bodies[kind][0] as Node3D).duplicate() as Node3D, "Car%d" % i, _next_centre(kind))
+		for at in bodies[kind][1]:
+			_car_axles.append(Transform3D(Basis.from_scale(Vector3(_size.x, _size.y, 1.0)), car.transform * (at as Vector3)))
 		_note_car(car, kind)
+	_hang_car_wheels(wheel_mesh)
 	kit.free()
+	if own_engine:
+		engine_kit.free()
 	roll(0.0)
+
+
+func _hang_car_wheels(mesh: Mesh) -> void:
+	if mesh == null:
+		return
+	_car_wheels = MultiMesh.new()
+	_car_wheels.transform_format = MultiMesh.TRANSFORM_3D
+	_car_wheels.mesh = mesh.duplicate() as Mesh
+	for s in mesh.get_surface_count():
+		_car_wheels.mesh.surface_set_material(s, _material(mesh.surface_get_material(s).resource_name))
+	_car_wheels.instance_count = _car_axles.size()
+	var drawn := MultiMeshInstance3D.new()
+	drawn.name = "CarWheels"
+	drawn.set_meta("train_body", true)
+	drawn.multimesh = _car_wheels
+	drawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(drawn)
 
 
 func _take(node: Node3D, as_name: String, x: float) -> Node3D:
@@ -108,6 +194,7 @@ func _take(node: Node3D, as_name: String, x: float) -> Node3D:
 	node.name = as_name
 	node.set_meta("train_body", true)
 	node.position = Vector3(x, 0.0, 0.0)
+	node.scale = _size
 	var meshes: Array = node.find_children("*", "MeshInstance3D", true, false)
 	if node is MeshInstance3D:
 		meshes.append(node)
@@ -116,7 +203,7 @@ func _take(node: Node3D, as_name: String, x: float) -> Node3D:
 		for s in mesh.get_surface_count():
 			var from: Material = mesh.surface_get_material(s)
 			if from != null:
-				(m as MeshInstance3D).set_surface_override_material(s, _material(from.resource_name))
+				(m as MeshInstance3D).set_surface_override_material(s, _material("Day%d" % day if from.resource_name == "Day288" else from.resource_name))
 	for m in meshes:                         # the bodies' shadows cover the running gear
 		if m != node:
 			(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -125,13 +212,13 @@ func _take(node: Node3D, as_name: String, x: float) -> Node3D:
 
 
 func _next_centre(kind: String) -> float:
-	return length_behind + float(HALF[kind])
+	return length_behind + float(HALF[kind]) * _size.x
 
 
 func _note_car(car: Node3D, kind: String) -> void:
-	var half: float = HALF[kind]
+	var half: float = float(HALF[kind]) * _size.x
 	cars.append(car)
-	_boxes.append(AABB(Vector3(car.position.x - half + 0.25, 0.0, -1.3), Vector3(half * 2.0 - 0.5, float(CAR_TOP[kind]), 2.6)))
+	_boxes.append(AABB(Vector3(car.position.x - half + 0.25, 0.0, -1.3 * _size.z), Vector3(half * 2.0 - 0.5, float(CAR_TOP[kind]) * _size.y, 2.6 * _size.z)))
 	length_behind += half * 2.0
 
 
@@ -140,6 +227,7 @@ func _dress_spare() -> void:
 		var loco: Node3D = (load(SPARE_LOCO) as PackedScene).instantiate() as Node3D
 		loco.name = "Locomotive"
 		loco.set_meta("train_body", true)
+		loco.scale = loco.scale * _size
 		add_child(loco)
 	for i in _consist.size():
 		var kind: String = _consist[i]
@@ -147,6 +235,7 @@ func _dress_spare() -> void:
 		car.name = "Car%d" % i
 		car.set_meta("train_body", true)
 		car.position.x = _next_centre(kind)
+		car.scale = _size
 		var half: float = HALF[kind]
 		_spare_box(car, Vector3(half * 2.0 - 0.7, 2.6, 2.4), 1.95, Color(0.30, 0.15, 0.10))
 		_spare_box(car, Vector3(half * 2.0 - 0.4, 0.2, 2.7), 3.35, Color(0.10, 0.09, 0.09))
@@ -188,10 +277,11 @@ static func _material(surface: String) -> StandardMaterial3D:
 			_paint(m, "train_sides.jpg", Color(0.7, 0.66, 0.64), 0.0, 0.5)
 			m.metallic_specular = 0.15
 			_glow(m, "train_glow.jpg", 0.6)
-		"Day288":
-			_paint(m, "day288_medallion.jpg", Color(0.72, 0.70, 0.66), 0.0, 0.55)
+		"Day288", "Day888", "Day2888":
+			var plate: String = surface.to_lower() + "_medallion.jpg"
+			_paint(m, plate, Color(0.72, 0.70, 0.66), 0.0, 0.55)
 			m.metallic_specular = 0.12
-			_glow(m, "day288_medallion.jpg", 0.5)
+			_glow(m, plate, 0.5)
 			m.disable_fog = true             # the symbol stays readable through the town's haze
 		"GmDisc":
 			m.albedo_texture = load(GM_DISC) if ResourceLoader.exists(GM_DISC) else null
@@ -240,10 +330,14 @@ static func _light(m: StandardMaterial3D, colour: Color, energy: float) -> void:
 func roll(metres: float) -> void:
 	if not streamed:
 		return
-	_angle = fposmod(_angle + metres / DRIVER_R, TAU * 1000.0)
-	var travelled: float = _angle * DRIVER_R
+	_angle = fposmod(_angle + metres / (DRIVER_R * _size.x), TAU * 1000.0)
+	var travelled: float = _angle * DRIVER_R                  # in the model's own metres
 	for w in _wheels:
 		(w[0] as Node3D).rotation.z = fposmod(travelled / float(w[1]), TAU)
+	if _car_wheels != null:
+		var turn := Basis(Vector3.BACK, fposmod(travelled / CAR_WHEEL_R, TAU))
+		for i in _car_axles.size():
+			_car_wheels.set_instance_transform(i, Transform3D(_car_axles[i].basis * turn, _car_axles[i].origin))
 	for d in _drivers:
 		d.rotation.z = fposmod(_angle, TAU)
 	for side in [["L", 0.0], ["R", PI * 0.5]]:

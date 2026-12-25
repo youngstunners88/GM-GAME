@@ -255,6 +255,15 @@ func _apply_exposure() -> void:
 const VM_LIGHT_LAYER := 1 << 19
 var _key_light: OmniLight3D = null
 var _key_max: float = 0.0
+## Where the key light stands in camera space: left of the gun, about as far from the glove as from the receiver, so both get the same light.
+const KEY_AT := Vector3(-0.5, -0.1, 0.2)
+## The view direction, off the sun, that the sun lights best (glove and receiver together): there the key is off.
+const KEY_REST := -PI * 2.0 / 3.0
+## The town's own key: up-left and closer to the glove, stronger.
+const TOWN_KEY_AT := Vector3(-0.25, 0.32, 0.05)
+const TOWN_KEY_REST := -PI * 0.5
+const TOWN_KEY_ENERGY := 4.7
+var _town_key: float = 0.0
 var _sun_toward_yaw: float = NAN
 
 
@@ -276,20 +285,43 @@ func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 		_key_light.light_color = Color(1.0, 0.93, 0.82)
 		_key_light.omni_range = 1.6
 		_key_light.omni_attenuation = 0.6
-		_key_light.position = Vector3(-0.25, 0.32, 0.05)          # camera space: up-left, a hand's width behind the eye
 		camera.add_child(_key_light)
 	_update_key_light()
 
 
-## The sun lights the held gun best when it is off his right side (measured: peak with the view ~90 deg left of the sun) and not
-## at all from behind; the key light fills exactly what the sun leaves out, so the gun's brightness stays level as he turns.
+## 0 = the open country's key, 1 = the town's; the rooms on either side of the town walk it, so nothing jumps at the hand-over.
+func set_town_key(k: float) -> void:
+	_town_key = clampf(k, 0.0, 1.0)
+	_update_key_light()
+
+
+## The key light fills what the sun leaves out as he turns, so the glove keeps its olive and the steel stays readable all the way round.
 func _update_key_light() -> void:
 	if _key_light == null or camera == null or not camera.is_inside_tree():
 		return
 	var f: Vector3 = -camera.global_transform.basis.z
 	var yaw: float = atan2(f.x, f.z)
-	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw - PI * 0.5)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
-	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
+	var rest: float = lerpf(KEY_REST, TOWN_KEY_REST, _town_key)
+	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + rest)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
+	_key_light.position = KEY_AT.lerp(TOWN_KEY_AT, _town_key)
+	_key_light.light_energy = lerpf(_key_max, TOWN_KEY_ENERGY, _town_key) * (1.0 - s) + 0.1
+
+
+## The key light has no layer cull in the web renderer (measured in Godot 4.3's GL Compatibility: with light_cull_mask 0 it still lit
+## them): whatever rests within 1.6 m of his eye turns pale. A room that puts his bare hands on something near switches it off meanwhile.
+func set_key_lit(on: bool) -> void:
+	if _key_light != null:
+		_key_light.visible = on
+
+
+## Energy of the held gun's key light right now, 0 when it is off.
+func key_energy() -> float:
+	return _key_light.light_energy if _key_light != null and _key_light.visible else 0.0
+
+
+## The gun is all the way down, out of the frame.
+func is_down() -> bool:
+	return _vm_low >= 1.0
 
 
 var _shadows_set: bool = false

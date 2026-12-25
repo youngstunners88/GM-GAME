@@ -16,6 +16,6 @@ const SEAT_TOP_DRIVER := 1.38                       # the bench Inferno sits on,
 const BULL_SIT_CLIP := "Chair_Sit_Idle_M"
 const BULL_HIPS := Vector3(0.35, 1.10, -0.49)       # his hips in actor space in that pose
 const BULL_SEAT_F := -0.50                          # his hips along the seat (+ = toward the nose)
-const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
+const VM_KEY_ENERGY := 2.1                         # the held gun's own light outdoors: glove R 80-160 of 255 and steel 90+ in every direction (tests/ep2_gun_light_test)
 const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
 const ROAD_HALF := 3.0

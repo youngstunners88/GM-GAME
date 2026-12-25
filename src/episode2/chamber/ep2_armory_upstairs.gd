@@ -14,6 +14,7 @@ const UNDER_PLATE := 1.93
 const LENGTH := Vector2(0.55, 1.24)                  # the least and the most a gun measures in its bay
 const LAMPS := [Vector3(-0.9, 6.3, -9.7), Vector3(-3.3, 6.3, -3.9)]
 
+const YOURS := "YOURS"
 var level: int = 0
 var shown: Dictionary = {}                           # SHOP id -> its bay (Node3D: "Gun", "Plate")
 var _xf: Transform3D = Transform3D.IDENTITY
@@ -94,11 +95,32 @@ func _hang(row: Dictionary, at: Transform3D) -> void:
 	var plate: Label3D = _text(str(row.name), 0.90, 0.115, Vector3(0, 2.25, 0.092))
 	plate.name = "Plate"
 	bay.add_child(plate)
-	var price: Label3D = _text("%d BTC" % int(row.price), 0.90, 0.10, Vector3(0, 2.11, 0.092))
+	var price: Label3D = _text(price_words(int(row.price)), 0.90, 0.10, Vector3(0, 2.11, 0.092))
 	price.name = "Price"
 	price.modulate = Color("7a2413")
 	bay.add_child(price)
 	shown[row.id] = bay
+
+
+## What a plate says for a price in BTC (Rich takes WBTC one for one).
+static func price_words(btc: int) -> String:
+	return "%d BTC OR WBTC" % btc
+
+
+## Every plate as the counter would answer now: his own guns are marked as his, the rest carry the price he would pay.
+func refresh(armory_state: Ep2ArmoryState) -> void:
+	for id in shown:
+		var gun: String = Ep2ArmoryState.BUFF if id == Ep2ArmoryState.SHARPS_ITEM else str(id)
+		var his: bool = armory_state != null and armory_state.owns(gun) and not armory_state.is_held(gun)
+		var plate: Label3D = shown[id].get_node("Price")
+		var words: String = YOURS if his else price_words(int(Ep2ArmoryState.shop_item(id)["price"]))
+		if plate.text != words:
+			plate.text = words
+			plate.pixel_size = _pixel(words, 0.90, 0.10)
+
+
+static func _pixel(words: String, wide: float, tall: float) -> float:
+	return minf(tall / 72.0, wide / ThemeDB.fallback_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x)
 
 
 ## Painted lettering `tall` metres high, narrowed to fit `wide`.
@@ -106,8 +128,7 @@ static func _text(words: String, wide: float, tall: float, at: Vector3, ink: Col
 	var l := Label3D.new()
 	l.text = words
 	l.font_size = 72
-	var width: float = ThemeDB.fallback_font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, 72).x
-	l.pixel_size = minf(tall / 72.0, wide / width)
+	l.pixel_size = _pixel(words, wide, tall)
 	l.outline_size = 0
 	l.modulate = ink
 	l.position = at

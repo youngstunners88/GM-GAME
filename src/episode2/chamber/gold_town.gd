@@ -90,8 +90,8 @@ const LOOT_R := 2.4                                         # how close to the b
 ## COWBOY_HAND_DRAW), barrel down.
 const OPP_HOLSTER := Vector3(-0.21, 0.93, 0.04)
 const OPP_HOLSTER_ROT := Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
-const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, 6.0, 1556.0),
-	Vector3(96.0, 6.0, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
+const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, Ep2TownBridge.DECK_TOP, 1556.0),
+	Vector3(96.0, Ep2TownBridge.DECK_TOP, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
 	Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0), Vector3(-12.0, 0.0, 1453.2)]
 const QUAD_PARK_LOCAL := Vector3(-7.8, 0.0, 6.2)           # in the Armory's frame (x along the front, +z out of the door) = world (-12.2, 1461.8)
 const MEET_DETOUR := 1.3
@@ -145,7 +145,7 @@ const ACCOMPLICE_HEIGHT := 1.74
 const MINISTER_HEIGHT := 1.65
 const MINISTER_STEP := 0.5                               # the low wooden step he stands on behind the counter, so the counter does not hide him
 const SHERIFF_MOUTH := Vector3(0.03, 0.855, 0.095)
-const MINISTER_STEP_SIZE := Vector2(1.1, 1.08)          # its front edge 0.45 in front of his mark; the back carries his chair
+const MINISTER_STEP_SIZE := Vector2(1.1, 1.16)          # its front edge 0.45 in front of his mark; the back carries his chair
 const LICENSE_WALL_AT := Vector3(3.86, 1.55, -6.9)       # the FRONT-most frame (the top tier); lower tiers step towards the back
 const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
@@ -425,6 +425,7 @@ func _light_viewmodel() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.set_town_key(1.0)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
@@ -481,12 +482,21 @@ func _speak(id: String) -> void:
 	line_spoken.emit(id)
 	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
 	if gesture != null: gesture.play_line(id)
+	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
 	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
 		_minister_seat.speak(Ep2TownVoiceBank.seconds(id))
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null: am.play_voice(id, recording)
+
+## Inferno's hands go with his words.
+func _bull_speaks(id: String) -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero == null or hero.speak == null: return
+	hero.speak.aims = {"Gatling": (_gatling.global_position + Vector3.UP * 1.2) if _gatling != null else Ep2GoldTown.door_world("Bldg_Armory", 1.0),
+		"Fallen": _opp.global_position + Vector3.UP * 0.2 if _opp != null else _player_pos, "Office": Ep2GoldTown.door_world("Bldg_Certificates", 0.0) + Vector3.UP * 1.6}
+	hero.speak.play_line(id)
 
 func _warm_views() -> Array:
 	var eye: Vector3 = Ep2GoldTown.DROP_POINT + Vector3(-2.0, 1.55, 0.0)
@@ -955,6 +965,7 @@ func _tick_armory_guns(delta: float) -> void:
 		_intro.begin()
 	_intro.mounted = _mounted
 	_intro.player_bursts = _mount_bursts
+	_intro.customer_in_shop = _in_room("Bldg_Armory", 0.0)
 	_intro.step(delta, _player_pos)
 	if _case != null:
 		_case.update(_intro.stage, _intro.stage_time())
@@ -1176,7 +1187,12 @@ func start_rig(_payment: String = "") -> bool:
 func _at_armory_counter() -> bool:
 	if _beat != Beat.ARMORY and not _world_revisit:
 		return false
-	return _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
+	return _before_rich()
+
+## True when Lil Blunt stands on the shop floor in front of Rich's counter: never outside the walls, behind the building or upstairs.
+func _before_rich() -> bool:
+	return _in_room("Bldg_Armory", -0.3) and _player_pos.y < Ep2ArmoryUpstairs.FLOOR_UP * 0.5 \
+		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
 
 ## The purse: the tokens Lil Blunt has collected all game (ETH, BTC, WBTC, SOL, TitanX; GameManager.purse_balance), one balance per
 ## tender. Never the score, never a soft currency.
@@ -1438,7 +1454,7 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 	step.material_override = wood
 	step.transform = office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP * 0.5, 0.45 - MINISTER_STEP_SIZE.y * 0.5))
 	parent.add_child(step)
-	var chair: Node3D = Ep2KitProps.place(parent, "Twn_DeskChair",
+	var chair: Node3D = Ep2KitProps.place(parent, "Twn_Chair",
 		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
 	chair.name = step_name.replace("Step", "Chair")
 	return minister
@@ -1727,7 +1743,8 @@ func _on_beat_entered(b: int) -> void:
 					look_toward(_rich.position + Vector3(0.0, RICH_HEIGHT * 0.85, 0.0), 2.2)
 				# once he is at the counter the line being said is the last of the welcome: the Sharps talk takes over
 				_start_show([FacilityShow._say("town_trade_00")] + ["town_trade_01", "town_trade_02", "town_trade_03"].map(func(id: String) -> Dictionary:
-					return {"do": "say", "id": id, "gap": 0.18, "skip_if": _at_armory_counter}) + [{"do": "call", "fn": release_look}], false)
+					return {"do": "say", "id": id, "gap": 0.18,
+						"skip_if": func() -> bool: return _at_armory_counter() or not _in_room("Bldg_Armory", 0.0)}) + [{"do": "call", "fn": release_look}], false)
 		Beat.BULL_BACK:
 			# section 4.3: after the Gatling, Inferno rides back in on his quad and parks outside Rich's
 			_end_guns()
@@ -2275,6 +2292,11 @@ func _bull_walk(p: Vector3) -> void:
 	_bull.walk_to(p, _bull_speed)
 
 func _tick_bull_route() -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero != null:
+		# at the bar both hands stay on the rifle until it has been laid down, and he is at ease again once he has drunk and picked it up
+		hero.at_ease = _bull_task not in ["to_bar", "at_bar"] or (_bull_drank and not hero.rifle_at_bar())
+		if hero.speak != null: hero.speak.listener = _player_pos
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return
 	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), 0.35]]     # K2: never through Lil Blunt either
@@ -2432,7 +2454,7 @@ func _ride_off() -> void:
 	_seat_bull()
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
-		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
+		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: onto its handlebar mount it goes
 
 func continue_bull_ride_off(ride: Dictionary) -> void:
 	var pts: Array = ride.get("pts", [])
@@ -2938,7 +2960,7 @@ func _tick(delta: float) -> void:
 		if _law.suspends_story():
 			_tick_people(delta)
 			return
-	var intro_busy: bool = _intro != null and _intro.is_busy()
+	var intro_busy: bool = _intro != null and _intro.has_the_floor()
 	var duel: bool = _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]
 	if _stable_yard != null:
 		_stable_yard.step(delta, _player_pos, duel or _hold > 0.0 or _show_active or intro_busy or _shop_open)
@@ -3034,7 +3056,7 @@ func _tick(delta: float) -> void:
 					if _jail_done_t > 0.6:
 						_advance_to(Beat.TIP)
 		Beat.TIP:
-			if _in_room("Bldg_Armory", -1.4):
+			if _before_rich():
 				_armory_visited = true
 				_advance_to(Beat.ARMORY)
 		Beat.ARMORY:
@@ -3139,7 +3161,7 @@ func _tick(delta: float) -> void:
 		_stable_prompt_shown = show_prompt
 
 func _stable_interaction_allowed() -> bool:
-	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.is_busy())
+	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.has_the_floor())
 
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
@@ -3178,12 +3200,12 @@ func is_mounting_departure() -> bool:
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active
 
-## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside).
+## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside), between its front and its back wall.
 func _in_room(piece: String, depth: float) -> bool:
 	var e: Array = Ep2GoldTown.entry(piece)
 	var lp: Vector3 = Ep2GoldTown.building_xform(e).affine_inverse() * _player_pos
 	var fp: Array = Ep2GoldTown.FOOTPRINT["Bldg_Armory2" if piece == "Bldg_Armory" and Ep2GoldTown.armory_v2 else piece]
-	return lp.z < depth and absf(lp.x) < float(fp[0]) * 0.5
+	return lp.z < depth and lp.z > -float(fp[1]) and absf(lp.x) < float(fp[0]) * 0.5
 
 ## A bounded room check: walking behind the office must not mute the back-lot miners.
 func _at_claim_office() -> bool:
@@ -3940,6 +3962,7 @@ func _tick_upstairs() -> void:
 	if _upstairs == null or _climbing() or _on_balcony() or _mounted or _depart_mounted:
 		return
 	var there: bool = _upstairs.inside(_player_pos)
+	if there: _upstairs.refresh(armory)
 	if there or _upstairs_owns_ground:
 		var y: float = _upstairs.floor_y(_player_pos) if there else 0.0
 		if not there: _upstairs.level = 0

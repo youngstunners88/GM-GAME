@@ -699,11 +699,11 @@ jobs:
           # New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a film; play resumes on its last frame (the side
           # door, the crew bursting out) and the in-engine getaway runs on from there.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_heist_film_test.tscn > heist-film-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc heist-film-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -40; tail -12 heist-film-tests.log; exit 1; }
-          grep -q 'EP2_HEIST_FILM: 44 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 44 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
+          grep -q 'EP2_HEIST_FILM: 49 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 49 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
-          grep -q 'EP2_QUAD_ROUTE: 9 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 9 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
+          grep -q 'EP2_QUAD_ROUTE: 11 checks, 0 failed' quad-route-tests.log || { echo "GATE_MISSING quad-route-tests.log: EP2_QUAD_ROUTE: 11 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -30; tail -8 quad-route-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' quad-route-tests.log; then exit 1; fi
           # New Fixes C6 (founder 2026-11-29, asked "many times"): a worn shore trail from Logan to the top of the overlook path.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_shore_trail_test.tscn > shore-trail-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc shore-trail-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' shore-trail-tests.log | head -40; tail -12 shore-trail-tests.log; exit 1; }
@@ -954,11 +954,15 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
           # The Sheriff, Mike Dean and Dude gesture at real places on the right words; shock before the prayer
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_npc_gesture_test.tscn > npc-gesture-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; tail -8 npc-gesture-tests.log; exit 1; }
-          grep -q 'EP2_NPC_GESTURE: 53 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
+          grep -q 'EP2_NPC_GESTURE: 73 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' npc-gesture-tests.log; then exit 1; fi
+          # Rich speaks only before his counter, wall prices, the card counter, Dude talking in the saddle, mounting at any time, Inferno at ease
+          timeout 400 "$GODOT_BIN" --headless res://tests/ep2_founder_notes_1224_test.tscn > founder-notes-1224-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; tail -8 founder-notes-1224-tests.log; exit 1; }
+          grep -q 'EP2_FOUNDER_NOTES_1224: 46 checks, 0 FAIL' founder-notes-1224-tests.log || { echo "GATE_MISSING founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' founder-notes-1224-tests.log; then exit 1; fi
           # N7 (founder 12-23): Mike Dean sits on his chair and stands only to speak; one rise and one sit per visit, up within 1.3 s of the word
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_minister_chair_test.tscn > minister-chair-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc minister-chair-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; tail -8 minister-chair-tests.log; exit 1; }
-          grep -q 'EP2_MINISTER_CHAIR: 18 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 18 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
+          grep -q 'EP2_MINISTER_CHAIR: 19 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 19 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
           # N3 (founder 12-23): the barman's hands - five separate digits, flat on the bar, closed round the bottle, joined to his arms
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_barman_hands_test.tscn > barman-hands-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc barman-hands-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; tail -8 barman-hands-tests.log; exit 1; }
           grep -q 'EP2_BARMAN_HANDS: 10 checks, 0 FAIL' barman-hands-tests.log || { echo "GATE_MISSING barman-hands-tests.log: EP2_BARMAN_HANDS: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; exit 1; }
@@ -1039,6 +1043,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_look_warm_test.tscn > ep2-look-warm.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-look-warm.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -40; tail -12 ep2-look-warm.log; exit 1; }
           grep -q 'EP2_LOOK_WARM: ALL PASS' ep2-look-warm.log || { echo "GATE_MISSING ep2-look-warm.log: EP2_LOOK_WARM: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-look-warm.log | head -30; tail -8 ep2-look-warm.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-look-warm.log; then exit 1; fi
+          # every horse's planted hooves stay put at the pace it travels (walk, long walk, trot, gallop), carriage teams included
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_horse_gait_test.tscn > ep2-horse-gait.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-horse-gait.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-horse-gait.log | head -40; tail -12 ep2-horse-gait.log; exit 1; }
+          grep -q 'EP2_HORSE_GAIT: 30 checks, 0 FAIL' ep2-horse-gait.log || { echo "GATE_MISSING ep2-horse-gait.log: EP2_HORSE_GAIT: 30 checks, 0 FAIL"; tail -8 ep2-horse-gait.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-horse-gait.log; then exit 1; fi
           # FIX THE SHIT 7 M1: Inferno folds low on the quad only while bears hold the road (ALERT); sat up after (CRUISE), palms on the grips
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_m1_quad_posture_test.tscn > ep2-m1-quad-posture.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-m1-quad-posture.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks' ep2-m1-quad-posture.log | head -40; tail -12 ep2-m1-quad-posture.log; exit 1; }
           grep -q 'EP2_M1_QUAD_POSTURE: 14 checks, 0 FAIL' ep2-m1-quad-posture.log || { echo "GATE_MISSING ep2-m1-quad-posture.log: EP2_M1_QUAD_POSTURE: 14 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-m1-quad-posture.log | head -30; tail -8 ep2-m1-quad-posture.log; exit 1; }
@@ -1092,6 +1100,10 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mount_frames_test.tscn > mount-frames-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mount-frames-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|MOUNT|checks,' mount-frames-tests.log | head -40; tail -12 mount-frames-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mount-frames-tests.log; then exit 1; fi
           grep -qF 'EP2_MOUNT_FRAMES: 9 checks, 0 FAIL' mount-frames-tests.log || { grep -E 'FAIL|SCRIPT ERROR|MOUNT' mount-frames-tests.log | head -30; exit 1; }
+          # A clip never leaves an AnimationPlayer's library while it plays (the engine reads freed memory on the next frame).
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_clip_swap_test.tscn > clip-swap-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc clip-swap-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' clip-swap-tests.log | head -40; tail -12 clip-swap-tests.log; exit 1; }
+          if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' clip-swap-tests.log; then exit 1; fi
+          grep -qF 'EP2_CLIP_SWAP: 9 checks, 0 FAIL' clip-swap-tests.log || { grep -E 'FAIL|SCRIPT ERROR|MOUNT' clip-swap-tests.log | head -30; exit 1; }
           # FIX THE SHIT F11 (founder 2026-12-06): nobody in the hall stands or walks with an arm held out; Jack walks in, bids, the auctioneer turns to him.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_hall_people_test.tscn > hall-people-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc hall-people-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' hall-people-tests.log | head -40; tail -12 hall-people-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' hall-people-tests.log; then exit 1; fi
@@ -1108,7 +1120,7 @@ jobs:
           # the lake horse drinks IN the water (forefeet on the bed, muzzle on the surface). Pinned count: the probe cannot quietly lose checks.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_spatial_fit_test.tscn > spatial-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc spatial-fit-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|SPATIAL_FAIL' spatial-fit-tests.log | head -40; tail -12 spatial-fit-tests.log; exit 1; }
           if grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' spatial-fit-tests.log; then exit 1; fi
-          grep -q 'EP2_SPATIAL_FIT: 74 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 74 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
+          grep -q 'EP2_SPATIAL_FIT: 78 checks, 0 failed' spatial-fit-tests.log || { echo "GATE_MISSING spatial-fit-tests.log: EP2_SPATIAL_FIT: 78 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|EP2_SPATIAL' spatial-fit-tests.log | head -30; exit 1; }
           # FIX THE SHIT F4 (founder 2026-12-06): Rich not spastic - the armory intro on REAL frames (--fixed-fps 30): no bone or the Sharps
           # pops, shakes or exceeds a per-frame ceiling; he faces Lil Blunt while he talks; his body never whips round.
           timeout 600 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_rich_jitter_test.tscn > rich-jitter-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc rich-jitter-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|EP2_RICH' rich-jitter-tests.log | head -40; tail -12 rich-jitter-tests.log; exit 1; }

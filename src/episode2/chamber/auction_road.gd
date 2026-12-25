@@ -57,7 +57,7 @@ const REMOUNT_REACH := 3.2
 const MOUNTED_EYE := 2.18
 const BOLT_SPEED := 11.5
 const BOLT_SECONDS := 3.6
-const HORSE_CLIP_SPEED := 1.9
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const PERSON_HEIGHT := 1.78
 const CLERK_MODEL := "res://src/episode2/extras/people/townsman_clerk.glb"
 const CLAIMANT_MODEL := "res://src/episode2/extras/people/townsman_bald_worker.glb"   # stand-in until the officer's GLB is in the pack
@@ -160,7 +160,7 @@ var _gate_walk: float = -1.0                             # the speed he had befo
 ## moment (Ep2HeistAftermath), and when it ends (or is skipped) play resumes there, in front of the wounded auctioneer.
 var _film: Ep2VideoFilm = null
 var film_played: bool = false
-var _film_wait: float = 0.0                              # seconds the hall has held for a film still downloading
+var _film_wait: float = 0.0                              # seconds the visit has held for a film still downloading
 const FILM_FADE := 0.8
 var _film_fade: float = 0.0                               # the black fading out: the room still holds, so the picture comes back ON the last frame
 var _claim_done: bool = false
@@ -1068,8 +1068,8 @@ func _tick_film(delta: float) -> void:
 	if fp == "" and Ep2HeistFilm.pending() and _film_wait < Ep2HeistFilm.WAIT_MAX:
 		_film_wait += delta
 		return
-	_film_wait = Ep2HeistFilm.WAIT_MAX
 	film_played = true
+	_house.film_owed = false
 	if fp == "":
 		return
 	var f := Ep2VideoFilm.new()
@@ -1099,9 +1099,9 @@ func _exit_tree() -> void:
 		draw_world(true)
 
 
-## The hall holds still while the film, still downloading, is about to take the screen.
-func film_waiting() -> bool:
-	return not film_played and _film_wait > 0.0 and _film_wait < Ep2HeistFilm.WAIT_MAX
+## The film is here or on its way and has not played: the hall keeps the robbery for it.
+func film_owed() -> bool:
+	return not film_played and (Ep2HeistFilm.path() != "" or Ep2HeistFilm.pending())
 
 
 ## Hammer's men who stood guard outside (the gate pair and the man at the door), still on their feet.
@@ -1447,6 +1447,7 @@ func _build_horse() -> void:
 		if _horse_anim != null:
 			for clip in _horse_anim.get_animation_list():
 				_horse_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			HORSE_GAIT.install(_horse_anim)
 	else:
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), _plain(Color(0.33, 0.2, 0.11)), _horse)
 	Ep2HorseCoat.apply(_horse, Ep2HorseCoat.ridden)          # the stable's pick carries to the road
@@ -1474,6 +1475,13 @@ func _on_setup() -> void:
 	_chase_done = false
 	_chase_t = -1.0
 	_heist_song_on = false
+	film_played = false
+	_film_wait = 0.0
+	_film_fade = 0.0
+	if _film != null:
+		draw_world(true)
+		_film.queue_free()
+		_film = null
 	_light_s = -999.0
 	if _house != null and _house.built:
 		_house.reset()
@@ -1743,8 +1751,9 @@ func _tick(delta: float) -> void:
 			_house.build_next()
 		var fwd: Vector3 = -_camera.global_transform.basis.z if _camera != null else _forward
 		Ep2HeistFilm.poll()
+		_house.film_owed = film_owed()
 		_tick_film(delta)
-		if _film_fade <= 0.0 and not film_waiting():                          # the room holds while the black fades, so the picture comes back ON the film's last moment
+		if _film_fade <= 0.0:                          # the room holds while the black fades, so the picture comes back ON the film's last moment
 			_house.tick(delta, to_house(_player_pos), Vector3(fwd.dot(_right), fwd.y, fwd.dot(_forward)))
 		# the score stops with the band while the hall is robbed (U4) and comes back with the room after
 		var robbed: bool = _house.aftermath != null and _house.aftermath.staged
@@ -1801,10 +1810,7 @@ func _tick_horse(delta: float) -> void:
 			_horse.rotation.y = lerp_angle(_horse.rotation.y, atan2(to_spot.x, to_spot.z), clampf(delta * 4.0, 0.0, 1.0))
 		else:
 			_horse.rotation.y = lerp_angle(_horse.rotation.y, ROAD_YAW - PI * 0.5, clampf(delta * 3.0, 0.0, 1.0))     # nose to the rail
-		var hc: String = "horse_walk" if walking else "horse_stand"
-		if _horse_anim != null and _horse_anim.has_animation(hc) and _horse_anim.current_animation != hc:
-			_horse_anim.play(hc, 0.3)
-			_horse_anim.speed_scale = 1.0
+		HORSE_GAIT.drive(_horse_anim, minf(2.2, to_spot.length() / maxf(delta, 0.0001)) if walking else 0.0)
 		return
 	if not _mounted or _horse == null:
 		return
@@ -1813,13 +1819,7 @@ func _tick_horse(delta: float) -> void:
 	if moved.length() > 0.002:
 		yaw = lerp_angle(yaw, atan2(moved.x, moved.z), clampf(delta * 8.0, 0.0, 1.0))
 	_place_horse(_player_pos, yaw)
-	if _horse_anim == null:
-		return
-	var speed: float = moved.length() / maxf(delta, 0.0001)
-	var clip: String = "horse_walk" if speed > 0.05 else "horse_stand"
-	if _horse_anim.has_animation(clip) and (_horse_anim.current_animation != clip or not _horse_anim.is_playing()):
-		_horse_anim.play(clip, 0.25)
-	_horse_anim.speed_scale = clampf(speed / HORSE_CLIP_SPEED, 0.4, 5.5) if clip == "horse_walk" else 1.0
+	HORSE_GAIT.drive(_horse_anim, moved.length() / maxf(delta, 0.0001))
 
 
 ## Open ground either side of the road; the claim wagon holds the road until the talk is done.

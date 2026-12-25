@@ -1,6 +1,6 @@
 extends Node
 ## Inferno's rifle hold and front delts from the founder's two viewpoints (the hideout after the film; the lift cage) plus the sides, and
-## his one- and two-handed shots from the quad.
+## his shots ahead and to the side from the quad.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-method gl_compatibility --resolution 900x900 --path . \
 ##       res://tools/ep2_shots/inferno_grip_shot.tscn -- out=<dir> [scene=hideout|lift|ride]
 var _out := ".farm/inferno_grip"
@@ -82,21 +82,21 @@ func _ride() -> void:
 	w._bull_ride_cd = 1e9
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(w._bull)
 	var hero: Ep2BullHero = w._bull.get_node("BullHero")
-	for two in [false, true]:
+	for ahead in [false, true]:
 		get_viewport().disable_3d = true
 		for i in 120:
 			w.step(1.0 / 60.0)
 			await get_tree().process_frame
 		var f := Vector3(sin(w._quad_yaw), 0.0, cos(w._quad_yaw))
 		var left := Vector3(f.z, 0.0, -f.x)
-		hero.ride_shoot(w._bull.position + ((f * 20.0 + left * 4.0) if two else (f * 7.0 - left * 6.0)) + Vector3.UP * 1.2, two)
+		hero.ride_shoot(w._bull.position + ((f * 20.0 + left * 4.0) if ahead else (f * 7.0 - left * 6.0)) + Vector3.UP * 1.2)
 		for i in 240:
 			w.step(1.0 / 60.0)
 			await get_tree().process_frame
-			if hold.ride_right >= 1.0 and hold.ride_draw >= 1.0 and (not two or hold.ride_left >= 1.0):
+			if hold.ride_draw >= 1.0:
 				break
 		get_viewport().disable_3d = false
-		var tag: String = "ride_two" if two else "ride_one"
+		var tag: String = "ride_ahead" if ahead else "ride_side"
 		await _shoot(w._bull, tag + "_front", Vector3(-1.4, 2.2, 2.6), 1.5, 50.0)
 		await _shoot(w._bull, tag + "_left", Vector3(2.6, 1.9, 0.8), 1.5, 50.0)
 

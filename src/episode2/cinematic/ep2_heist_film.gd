@@ -8,16 +8,27 @@ const SECONDS := 65.1
 const SONG_AT := 11.13
 ## The film starts once he is this far past the hall's front wall (metres): his first step through the doors.
 const STEP_IN := 0.6
-## How long the hall holds still for a film still downloading when he steps in, before the visit plays without it (seconds).
-const WAIT_MAX := 8.0
+## How long the visit holds for a film still downloading once he has stepped in, before it plays without it (seconds).
+const WAIT_MAX := 30.0
+## Downloads tried per visit to the road before the film counts as failed.
+const TRIES := 3
 
 static var _state: String = ""                    # "", "loading", "ready", "failed"
+static var _tries: int = 0
+## Tests point this at a file to drive the film's cue without a browser or a screen.
+static var force_path: String = ""
 
 
-## Begin the background download (web) - once. Desktop runs read the source file in place.
+## Begin the background download (web); a film already here or on its way is left alone. Desktop runs read the source file in place.
 static func start_fetch() -> void:
-	if _state != "" or not OS.has_feature("web"):
+	if _state in ["loading", "ready"] or not OS.has_feature("web"):
 		return
+	_tries = 0
+	_fetch()
+
+
+static func _fetch() -> void:
+	_tries += 1
 	_state = "loading"
 	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	win.set("__ep2f_state", "loading")
@@ -37,7 +48,9 @@ static func poll() -> void:
 		JavaScriptBridge.eval("(function(){try{engine.copyToFS('/tmp/ep2_heist_film.ogv',window.__ep2f_buf);window.__ep2f_state='ready';}catch(e){window.__ep2f_state='failed: '+e;}window.__ep2f_buf=null;})();", true)
 		st = str(JavaScriptBridge.eval("window.__ep2f_state", true))
 	_state = "ready" if st == "ready" and FileAccess.file_exists(LOCAL) else "failed"
-	print("[EP2] heist film ", _state, " (", st, ")")
+	print("[EP2] heist film ", _state, " (", st, "), try ", _tries)
+	if _state == "failed" and _tries < TRIES:
+		_fetch()
 
 
 ## True while the web download is still on its way (the hall can wait a moment for it).
@@ -47,6 +60,8 @@ static func pending() -> bool:
 
 ## The playable file, or "" when there is none yet (the theft then plays in the engine).
 static func path() -> String:
+	if force_path != "":
+		return force_path
 	if DisplayServer.get_name() == "headless":
 		return ""                                     # gates and probes drive the theft in the engine (no decoder clock to wait for)
 	if OS.has_feature("web"):
