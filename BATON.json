@@ -5,16 +5,12 @@
   "session": "github-robot",
   "seen": 1798187806.2222226,
   "lease_until": 1798192306.2222226,
-  "train": "claude/train-20261225-0759-0156e1c6",
+  "train": "claude/train-20261225-0921-176924ac",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
         "mark": "cfeb386418409ec8868b239dbade104d3f8b1119",
         "why": "conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd"
-      },
-      "claude/blissful-carson-m0ngrm": {
-        "mark": "8fb5a11200d77c2c81ee9ab520d61e2992583e05",
-        "why": "its own checks failed at Portal room gameplay and rendered visibility, run 51385743963"
       },
       "claude/fix-lake-gun-gloves-f553": {
         "mark": "8fdbb2e84145e71ac052c43bcf815aa5bcf09073",
@@ -23,7 +19,20 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261225-0921-176924ac",
+      "sha": "176924acb5ca2b869e4c5a094fb11b3bb0e26d49",
+      "aboard": [
+        [
+          "claude/blissful-carson-m0ngrm",
+          "d5e66b5d7e1824fc8a361e843638009866728efd"
+        ],
+        [
+          "claude/fix-weapon-details-4bda",
+          "bf3e5a773ca40ca78e739373bd8b4db04cd8149e"
+        ]
+      ]
+    },
     "landed": {
       "sha": "6b2d475358e6ad6a76e5d25721d1d0da0221bdfc",
       "branches": [
