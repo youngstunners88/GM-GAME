@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Run the game's gates in parallel parts. The list of gates is the shell in export-game.yml; nothing is copied here.
+
+  list                       every gate, its part and its measured seconds
+  run --part I/N [--jobs J]  run one part; each gate's shell runs unchanged under `set -euo pipefail`
+  verdict FOLDER             read the parts' results: every gate of the list ran once and passed, or exit 1
+  audit                      prove that the parts together run every line of the gate steps, once
+  compare OLD NEW            gates that run in workflow file OLD but not in NEW (exit 1 if any)
+
+A gate is one test command plus the greps on its log. Parts are balanced with ops/shipping/gate-times.json.
+"""
+import argparse, concurrent.futures as futures, json, os, re, shutil, subprocess, sys, tempfile, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WORKFLOW = os.path.join(ROOT, ".github/workflows/export-game.yml")
+TIMES = os.path.join(ROOT, "ops/shipping/gate-times.json")
+STEPS = (
+    "Portal room gameplay and rendered visibility",
+    "Verify elevator portal foreground on Compatibility",
+    "Capture town autonomy through the player camera",
+    "Capture stable yard through the player camera",
+    "Verify the auction oaks read from the road (FIX THE SHIT 7 M7)",
+)
+# Machine set-up inside the gate steps. The part's job does these before any gate starts; `audit` counts them.
+SETUP = (
+    re.compile(r'^timeout \d+ "\$GODOT_BIN" --headless --import '),
+    re.compile(r"^python3 -m pip install "),
+    re.compile(r"^sudo apt-get "),
+)
+RUNS = re.compile(r"\$GODOT_BIN|python3 |node |bash ")
+CHECKS = re.compile(r"\s*(grep|if|test|\{ grep|cat)\b")
+DEFAULT_SECONDS = 20.0
+EXPENSIVE_FIRST_FAILS = 3  # recent failures that move a gate to the front of its part
+
+
+def step_scripts(path):
+    """{step name: shell} for the gate steps of a workflow, read without a YAML library."""
+    lines, out, i = open(path, encoding="utf-8").read().split("\n"), {}, 0
+    while i < len(lines):
+        m = re.match(r"^      - name: (.+)$", lines[i])
+        i += 1
+        if not m or m.group(1).strip() not in STEPS:
+            continue
+        while not re.match(r"^        run: \|", lines[i]):
+            i += 1
+        i += 1
+        body = []
+        while i < len(lines) and (lines[i].startswith("          ") or not lines[i].strip()):
+            body.append(lines[i][10:])
+            i += 1
+        out[m.group(1).strip()] = body
+    return out
+
+
+def complete(text):
+    return subprocess.run(["bash", "-n"], input=text, text=True, capture_output=True).returncode == 0
+
+
+def statements(body):
+    """Split shell lines into complete top-level statements."""
+    out, cur = [], []
+    for line in body:
+        if not cur and (not line.strip() or line.lstrip().startswith("#")):
+            continue
+        cur.append(line)
+        opens = line.rstrip().endswith(("\\", "|", "||", "&&", "{", "(", "then", "do"))
+        # One-line statements are the rule; bash itself judges anything that looks unfinished.
+        simple = len(cur) == 1 and not opens and not re.search(r"<<|^\s*\($|\{\s*$", line)
+        if simple or (not opens and complete("\n".join(cur))):
+            out.append("\n".join(cur))
+            cur = []
+    if cur:
+        raise SystemExit("unfinished shell in the workflow:\n" + "\n".join(cur)[:400])
+    return out
+
+
+def logs_of(text):
+    return set(re.findall(r"[\w-]+\.log", text)) | set(re.findall(r"[\w-]+-\*-tests\.log", text))
+
+
+def name_of(text):
+    m = re.search(r"res://([\w/.-]+?)\.(?:tscn|gd)\b", text) or re.search(r"(?:python3|node|bash) ([\w/.-]+)", text)
+    return os.path.basename(m.group(1)) if m else "shell"
+
+
+def gates(path=WORKFLOW):
+    """([{name, step, shell}], [set-up statements]) in file order."""
+    out, setup, used = [], [], {}
+    for step, body in step_scripts(path).items():
+        fresh = True
+        for text in statements(body):
+            if text.strip() == "set -euo pipefail":
+                continue
+            if any(p.match(text) for p in SETUP):
+                setup.append(text)
+                continue
+            logs = logs_of(text)
+            owners = [g for g in out if g["logs"] & logs]
+            if len(owners) > 1:
+                raise SystemExit(f"one line reads the logs of {len(owners)} gates; split it:\n{text[:300]}")
+            runner = bool(RUNS.search(re.split(r"\|\|", text)[0])) and not CHECKS.match(text)
+            # A check goes to the gate that wrote its log. A line that only prepares belongs to the command after it.
+            if owners:
+                g = owners[0]
+            elif fresh or not out[-1]["open"] and (runner or text.startswith("mkdir")):
+                g = {"step": step, "shell": "", "logs": set()}
+                out.append(g)
+            else:
+                g = out[-1]
+            g["shell"] = f"{g['shell']}\n{text}".strip("\n")
+            g["logs"] |= logs
+            g["open"] = not RUNS.search(g["shell"])
+            fresh = False
+    for g in out:
+        name = name_of(g["shell"])
+        used[name] = used.get(name, 0) + 1
+        g["name"] = name if used[name] == 1 else f"{name}#{used[name]}"
+        g.pop("open")
+        g["logs"] = sorted(g["logs"])
+    return out, setup
+
+
+def times():
+    try:
+        return json.load(open(TIMES, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def split(found, parts):
+    """Longest gate first onto the emptiest part. Inside a part, often-failing gates go first, then short ones."""
+    data = times()
+    secs, fails = data.get("seconds", {}), data.get("recent_failures", {})
+    cost = lambda g: float(secs.get(g["name"], DEFAULT_SECONDS))
+    load, out = [0.0] * parts, [[] for _ in range(parts)]
+    for g in sorted(found, key=lambda g: (-cost(g), g["name"])):
+        i = load.index(min(load))
+        load[i] += cost(g)
+        out[i].append(g)
+    for part in out:
+        part.sort(key=lambda g: (fails.get(g["name"], 0) < EXPENSIVE_FIRST_FAILS, cost(g), g["name"]))
+    return out, load
+
+
+def run_gate(g, base):
+    """Run one gate's shell in the project with its own save folder. (exit code, seconds, output)."""
+    home = tempfile.mkdtemp(prefix="gate-", dir=base)
+    env = {**os.environ, "XDG_DATA_HOME": os.path.join(home, "data"), "XDG_CONFIG_HOME": os.path.join(home, "config")}
+    start = time.time()
+    r = subprocess.run(["bash", "-c", "set -euo pipefail\n" + g["shell"]], cwd=ROOT, env=env, stdin=subprocess.DEVNULL,
+                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    shutil.rmtree(home, ignore_errors=True)
+    return r.returncode, time.time() - start, r.stdout
+
+
+def run(part, parts, jobs, only, keep_going):
+    found, _ = gates()
+    if only:
+        chosen = [g for g in found if g["name"] in only]
+        if len(chosen) != len(set(only)):
+            sys.exit("no such gate: " + ", ".join(set(only) - {g["name"] for g in chosen}))
+    else:
+        chosen = split(found, parts)[0][part - 1]
+    base = tempfile.mkdtemp(prefix="gates-")
+    failed, seconds, stop = [], {}, False
+    with futures.ThreadPoolExecutor(jobs) as pool:
+        def job(g):
+            return (g, None) if stop else (g, run_gate(g, base))
+        for done in futures.as_completed([pool.submit(job, g) for g in chosen]):
+            g, result = done.result()
+            if result is None:
+                print(f"GATE_NOT_RUN {g['name']}: an earlier gate failed", flush=True)
+                continue
+            code, took, text = result
+            seconds[g["name"]] = round(took, 1)
+            print(f"GATE_{'OK  ' if code == 0 else 'FAIL'} {took:6.1f}s {g['name']}", flush=True)
+            if code:
+                failed.append(g["name"])
+                stop = not keep_going
+                print(f"::group::{g['name']} output\n{text[-12000:]}\n::endgroup::")
+                print(f"::error title=Gate failed::{g['name']} (step: {g['step']}) exit {code}", flush=True)
+    shutil.rmtree(base, ignore_errors=True)
+    with open(os.path.join(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()), f"gate-times-{part}.json"), "w") as f:
+        json.dump({"seconds": seconds, "failed": failed}, f, indent=1)
+    print(f"PART {part}/{parts}: {len(seconds)} of {len(chosen)} gates ran, {len(failed)} failed: {', '.join(failed) or '-'}")
+    return 1 if failed or len(seconds) != len(chosen) else 0
+
+
+def audit(parts):
+    """Every shell line of the gate steps is in exactly one gate or in the set-up, and every gate is in one part."""
+    found, setup = gates()
+    want = []
+    for body in step_scripts(WORKFLOW).values():
+        want += [t for t in statements(body) if t.strip() != "set -euo pipefail"]
+    have = "\n".join([g["shell"] for g in found] + setup).split("\n")
+    lost = sorted("\n".join(want).split("\n")) != sorted(have)
+    placed = [g["name"] for p in split(found, parts)[0] for g in p]
+    twice = len(placed) != len(set(placed)) or sorted(placed) != sorted(g["name"] for g in found)
+    logs = [l for g in found for l in g["logs"]]
+    shared = {l for l in logs if logs.count(l) > 1}
+    print(f"{len(found)} gates + {len(setup)} set-up lines from {len(want)} statements in {len(STEPS)} steps; {parts} parts")
+    for bad, why in ((lost, "a line of the gate steps is missing"), (twice, "a gate is missing from the parts or runs twice"),
+                     (shared, f"gates share a log: {shared}"), (len(step_scripts(WORKFLOW)) != len(STEPS), "a gate step is missing")):
+        if bad:
+            print(f"AUDIT FAILED: {why}")
+            return 1
+    print("AUDIT OK: every line runs, once")
+    return 0
+
+
+def verdict(folder):
+    ran, failed = [], []
+    for base, _, names in os.walk(folder):
+        for n in names:
+            if re.fullmatch(r"gate-times-\d+\.json", n):
+                with open(os.path.join(base, n)) as f:
+                    got = json.load(f)
+                ran += got["seconds"]
+                failed += got["failed"]
+    want = [g["name"] for g in gates()[0]]
+    missing, extra = sorted(set(want) - set(ran)), sorted(set(ran) - set(want))
+    print(f"{len(want)} gates in the list, {len(ran)} ran, {len(failed)} failed")
+    for title, names in (("FAILED", failed), ("DID NOT RUN", missing), ("NOT IN THE LIST", extra), ("RAN TWICE", [n for n in set(ran) if ran.count(n) > 1])):
+        if names:
+            print(f"{title}: {', '.join(names)}")
+    return 1 if failed or sorted(ran) != sorted(want) else 0
+
+
+def compare(old, new):
+    key = lambda path: {g["shell"]: g["name"] for g in gates(path)[0]}
+    a, b = key(old), key(new)
+    gone = [n for s, n in a.items() if s not in b]
+    print(f"old {len(a)} gates, new {len(b)} gates, {len(gone)} of the old ones not in the new file word for word")
+    for n in gone:
+        print("  ", n)
+    return 1 if gone else 0
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("cmd", choices=("list", "run", "verdict", "audit", "compare"))
+    p.add_argument("files", nargs="*")
+    p.add_argument("--part", default="1/1")
+    p.add_argument("--jobs", type=int, default=1)
+    p.add_argument("--only", action="append")
+    p.add_argument("--keep-going", action="store_true")
+    a = p.parse_args()
+    part, parts = (int(x) for x in a.part.split("/"))
+    if a.cmd == "run":
+        return run(part, parts, a.jobs, a.only, a.keep_going)
+    if a.cmd == "verdict":
+        return verdict(a.files[0])
+    if a.cmd == "audit":
+        return audit(parts)
+    if a.cmd == "compare":
+        return compare(*a.files)
+    found, setup = gates()
+    chosen, load = split(found, parts)
+    secs = times().get("seconds", {})
+    for i, gs in enumerate(chosen, 1):
+        print(f"part {i}: {len(gs)} gates, about {load[i - 1]:.0f}s")
+        for g in gs:
+            print(f"  {secs.get(g['name'], '?'):>6} {g['name']}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
