@@ -308,9 +308,24 @@ func purse_balance(token: String) -> int:
 func purse_btc_balance() -> float:
     return float(token_purse.get("btc", 0))
 
-## Keep whole BTC balances in the legacy integer save format.
+## An amount of a coin as the player reads it: at most four decimals, no trailing zeros, never shown as nothing when a little is left.
+func coin_text(amount: float) -> String:
+    var shown: float = snappedf(amount, 0.0001)
+    return str(0.0001 * signf(amount) if shown == 0.0 and amount != 0.0 else shown)
+
+func purse_btc_text() -> String:
+    return coin_text(purse_btc_balance())
+
+## Exact ETH in the same purse, including a fraction left in an older save.
+func purse_eth_balance() -> float:
+    return float(token_purse.get("eth", 0))
+
+## Keep whole balances in the legacy integer save format.
+func _set_purse_exact(token: String, amount: float) -> void:
+    token_purse[token] = int(amount) if amount == floorf(amount) else amount
+
 func _set_purse_btc(amount: float) -> void:
-    token_purse["btc"] = int(amount) if amount == floorf(amount) else amount
+    _set_purse_exact("btc", amount)
 
 func purse_add_btc(amount: float) -> void:
     if amount <= 0.0:
@@ -324,6 +339,14 @@ func purse_spend_btc(amount: float) -> bool:
     _set_purse_btc(purse_btc_balance() - amount)
     purse_changed.emit("btc", purse_balance("btc"))
     return true
+
+## A penalty the purse cannot refuse: the BTC balance may go below zero, and later BTC earnings pay it back first.
+func purse_charge_btc(amount: float) -> void:
+    if amount <= 0.0:
+        return
+    _set_purse_btc(purse_btc_balance() - amount)
+    purse_changed.emit("btc", purse_balance("btc"))
+    save_session()
 
 ## Credit `amount` faces of an Episode 1 coin token (eth / btc / sol). WBTC and
 ## TitanX keep their own award paths (GoldMineSystem.award_wbtc, add_titanx);
@@ -342,7 +365,7 @@ func purse_add(token: String, amount: int = 1) -> void:
             titanx_collected += amount
             titanx_changed.emit(titanx_collected)
         _:
-            token_purse[token] = int(token_purse.get(token, 0)) + amount
+            _set_purse_exact(token, float(token_purse.get(token, 0)) + amount)
     purse_changed.emit(token, purse_balance(token))
 
 ## Pay `amount` faces of `token`. False (and nothing debited) when the purse
@@ -360,7 +383,7 @@ func purse_spend(token: String, amount: int) -> bool:
             titanx_collected -= amount
             titanx_changed.emit(titanx_collected)
         _:
-            token_purse[token] = int(token_purse.get(token, 0)) - amount
+            _set_purse_exact(token, float(token_purse.get(token, 0)) - amount)
     purse_changed.emit(token, purse_balance(token))
     return true
 
@@ -406,9 +429,45 @@ var chill_buds_unlocked: bool = false
 var ep2_stampede_done: bool = false
 var ep2_ufo_cow_done: bool = false
 var ep2_dead_horses: Array = []
+## The saloon's darts: his own set once bought, his best three-dart turn, and the bonds he has hit on the board.
+var darts_owned: bool = false
+var darts_best: int = 0
+var darts_bonds: Array = []
 var dude_credit_btc: int = 0
 var has_region_map: bool = false
 var map_active_destination: String = ""
+
+## The bonds on the saloon's dart board (Ep2SaloonDarts.WEDGES, without its stars).
+const DART_BONDS: Array[String] = ["GOLD", "HORIZON", "XAUT", "WBTC", "DIAMONDS", "BLAZE", "TITANX", "X28", "H420", "DRAGONX", "SMOKE",
+    "LOUNGE", "USDC", "USDX", "AURYN", "ORX"]
+
+## A dart in the BONDS board: a bond counts once ("" = a star, the bull or a miss).
+func record_dart(bond: String) -> void:
+    if bond in DART_BONDS and bond not in darts_bonds:
+        darts_bonds.append(bond)
+
+func record_dart_turn(total: int) -> void:
+    darts_best = maxi(darts_best, total)
+
+## Pay for the darts with BTC from the purse. False, with nothing debited, when he is short or already has a set.
+func buy_darts(price_btc: float) -> bool:
+    if darts_owned or not purse_spend_btc(price_btc):
+        return false
+    darts_owned = true
+    return true
+
+func _load_darts(raw: Dictionary) -> void:
+    darts_owned = raw.get("owned", false) is bool and raw.get("owned", false)
+    darts_best = clampi(SaveSafe.to_int(raw.get("best", 0), 0), 0, 225)
+    darts_bonds = []
+    var bonds: Variant = raw.get("bonds", [])
+    if bonds is Array:
+        for bond in DART_BONDS:
+            if bond in bonds:
+                darts_bonds.append(bond)
+
+func _darts_data() -> Dictionary:
+    return {"owned": darts_owned, "best": darts_best, "bonds": darts_bonds.duplicate()}
 
 ## Total number of bears Lil Blunt has personally put down.
 func bear_total() -> int:
@@ -436,7 +495,7 @@ func checkpoint_ledger() -> Dictionary:
         "score": total_score, "coins": coins_collected, "rings": ethereum_rings_collected, "smoke": smoke_collected,
         "purse": token_purse.duplicate(true),
         "bear_tally": bear_tally.duplicate(true), "bears_wounded": bears_wounded,
-        "chill_buds": chill_buds,
+        "chill_buds": chill_buds, "darts": _darts_data(),
     }
 
 ## Put the ledger back exactly as `ledger` (from checkpoint_ledger()) recorded it, and tell every listener (HUD, Tabs).
@@ -459,6 +518,8 @@ func restore_checkpoint_ledger(ledger: Dictionary) -> void:
     bear_tallied.emit("", bear_total())
     bears_wounded = int(ledger.get("bears_wounded", bears_wounded))
     bear_wounded.emit(bears_wounded)
+    if ledger.has("darts"):
+        _load_darts(SaveSafe.to_dict(ledger["darts"]))
     chill_buds = int(ledger.get("chill_buds", chill_buds))
     chill_buds_changed.emit(chill_buds)
 
@@ -494,9 +555,9 @@ func _load_purse(data: Dictionary) -> void:
     token_purse = {"eth": 0, "btc": 0, "sol": 0}
     if data.has("token_purse"):
         var raw: Dictionary = SaveSafe.to_dict(data.get("token_purse", {}))
-        for t in ["eth", "sol"]:
-            token_purse[t] = maxi(0, SaveSafe.to_int(raw.get(t, 0), 0))
-        _set_purse_btc(maxf(0.0, SaveSafe.to_float(raw.get("btc", 0))))
+        token_purse["sol"] = maxi(0, SaveSafe.to_int(raw.get("sol", 0), 0))
+        _set_purse_exact("eth", maxf(0.0, SaveSafe.to_float(raw.get("eth", 0))))
+        _set_purse_btc(maxf(-1000000.0, SaveSafe.to_float(raw.get("btc", 0))))
         return
     var legacy: int = coins_collected
     var share: int = legacy / 3
@@ -758,6 +819,7 @@ func reset_session() -> void:
     titanx_collected = 0
     titanx_changed.emit(0)
     token_purse = {"eth": 0, "btc": 0, "sol": 0}
+    _load_darts({})
     town_standing = "warm"
     town_debt_btc = 0
     town_standing_changed.emit(town_standing)
@@ -862,6 +924,7 @@ func session_data() -> Dictionary:
         "ep2_stampede_done": ep2_stampede_done,
         "ep2_ufo_cow_done": ep2_ufo_cow_done,
         "ep2_dead_horses": ep2_dead_horses.duplicate(),
+        "ep2_darts": _darts_data(),
         "dude_credit_btc": dude_credit_btc,
         "has_region_map": has_region_map,
         "map_active_destination": map_active_destination,
@@ -926,6 +989,7 @@ func restore_session_data(data: Dictionary) -> void:
     smoke_collected = maxi(0, SaveSafe.to_int(data.get("smoke", 0), 0))
     titanx_collected = maxi(0, SaveSafe.to_int(data.get("titanx", 0), 0))
     _load_purse(data)
+    _load_darts(SaveSafe.to_dict(data.get("ep2_darts", {})))
     town_standing = SaveSafe.to_str(data.get("town_standing", "warm"))
     if town_standing not in ["warm", "cold"]:
         town_standing = "warm"

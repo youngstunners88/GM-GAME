@@ -1,0 +1,47 @@
+{
+ "goal": "Shooting the Stranger in the back puts Lil Blunt straight in the jail cell",
+ "shipped": "e27a4a54",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "cls('Ep2GoldTown').door_world('Bldg_Saloon',4.0)"
+  },
+  {
+   "beat": "SQUARE_UP"
+  },
+  {
+   "until": "c.get_opponent().position.x<3.5",
+   "max": 20
+  },
+  {
+   "place": "c.get_opponent().position-Vector3(sin(c.get_opponent().rotation.y),0,cos(c.get_opponent().rotation.y))*4.0"
+  },
+  {
+   "face": "c.get_opponent().position+Vector3(0,1.2,0)"
+  },
+  {
+   "shot": "behind_him"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "cell"
+  },
+  {
+   "expect": "sentenced once",
+   "is": "c.get_town_law().sentences==1"
+  },
+  {
+   "expect": "he is in the cell",
+   "is": "c.get_town_law().is_in_cell()"
+  }
+ ]
+}

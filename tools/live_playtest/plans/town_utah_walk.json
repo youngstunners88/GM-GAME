@@ -1,0 +1,100 @@
+{
+ "goal": "Utah walks briskly, heel first, with knees that only bend forward and whole hands",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "town('Bldg_Armory',0.9,-3.7)"
+  },
+  {
+   "beat": "ARMORY"
+  },
+  {
+   "log": "c._utah_brain.direct('stair_top','Idle')"
+  },
+  {
+   "until": "(cls('Ep2GoldTown').building_xform(cls('Ep2GoldTown').entry('Bldg_Armory')).affine_inverse()*c.get_utah().global_position).z>-3.6",
+   "max": 40
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_00"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_01"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_02"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_03"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_04"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_05"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_06"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "face": "c.get_utah().global_position+Vector3(0,0.6,0)"
+  },
+  {
+   "shot": "utah_07"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "expect": "his walk is set to 1.3 m/s",
+   "is": "c._utah_brain.walk_speed>1.25"
+  }
+ ]
+}

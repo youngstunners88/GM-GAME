@@ -44,3 +44,12 @@ jobs:
           python3 scripts/ship-train.py tick 2>&1 | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
           # 4 is good news (live). 3 means a branch was held or a deploy failed: fail here so GitHub emails the owner.
           [ "$code" = 0 ] || [ "$code" = 4 ]
+      - name: Offer builds paused by a usage limit to an account with room
+        if: always()
+        env:
+          SHIP_ACCOUNT: github-robot
+          SHIP_SESSION: github-robot
+        run: |
+          git config user.name "GM ship robot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/ship-relay.py dispatch

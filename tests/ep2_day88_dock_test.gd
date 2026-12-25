@@ -137,7 +137,10 @@ func _ready() -> void:
 				var tp: Ep2SpatialTap = tap if who == "rich" else utap
 				var folk: Ep2TownFolk = rich if who == "rich" else utah
 				var palm: Vector3 = tp.world(int(hand_bones[key])) * c._palm_of(folk, who, hand)
-				palm_worst = maxf(palm_worst, palm.distance_to(c._grip(-1.0 if who == "rich" else 1.0, hand)))
+				var off: float = palm.distance_to(c._grip(-1.0 if who == "rich" else 1.0, hand))
+				if OS.has_environment("DOCK_TRACE") and off > RiverCoverChamber.PALM_CONTACT:
+					print("    PALM t=%.2f %s %.1f cm shortfall %.1f cm" % [t, key, off * 100.0, c._ik_carry[who + hand].shortfall * 100.0])
+				palm_worst = maxf(palm_worst, off)
 			var dr: float = rich.global_position.distance_to(prev_r)
 			var du: float = utah.global_position.distance_to(prev_u)
 			rich_walked += dr

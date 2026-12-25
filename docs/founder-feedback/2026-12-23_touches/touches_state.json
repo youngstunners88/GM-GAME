@@ -1,0 +1,99 @@
+{
+ "_doc": "TOUCHES item states, the only place a state changes: OPEN -> CAUSE_FOUND -> IN_CODE -> GATED -> SHIPPED -> LIVE -> FOUNDER_VERIFIED. A step back is REOPENED with a reason in notes. Rules: .claude/skills/ep2-touches-1223/SKILL.md.",
+ "founder_doc": "15IS2BagP1oA2tZzJ_B8xJBXAOnSVB15_WN1Tr7Nbog8",
+ "played_build": "unknown",
+ "items": {
+  "N1": {
+   "title": "The player can look around while Rich speaks",
+   "state": "LIVE",
+   "cause": "Confirmed in the engine 2026-12-23: with the controls free the goal of look_toward pulled the view back every frame; a 1.28 rad turn away from Rich ended at 1.06 rad and was then dragged back to him.",
+   "commits": [
+    "883f24a0",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_scripted_look_test.tscn",
+   "board": "docs/captures/touches-1223/n1_look_before_after.jpg",
+   "deploy_run": "51367242644",
+   "notes": "Fixed in interlude_base.gd for every room: his own look input (mouse or finger), arrival within 3 degrees, or 1.4 s ends a glance. Shows that block the controls are unchanged. 11 of the 13 checks fail on the old code."
+  },
+  "N2": {
+   "title": "Rich talks about the Sharps before the glass opens",
+   "state": "LIVE",
+   "cause": "Measured in the engine 2026-12-23: with Lil Blunt at the counter one second into the welcome, the first Sharps word came 25.1 s later and the glass had opened 10 s before he named the rifle.",
+   "commits": [
+    "2764947a",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_sharps_talk_first_test.tscn",
+   "board": "docs/captures/touches-1223/n2_talk_first_before_after.jpg",
+   "deploy_run": "51367242644",
+   "notes": "The words run on their own clock from the walk to the case; the welcome ends with the line being said once Lil Blunt is at the counter, so up to three welcome lines are not heard by a player who goes straight there. Case takes and recordings untouched. ep2_rich_rifle_hold_test's frame floor went from 750 to 600: the rifle is now held 24.9 s, not longer."
+  },
+  "N3": {
+   "title": "The bartender's hands",
+   "state": "LIVE",
+   "cause": "Seen in the engine 2026-12-23: short fused mitts with no finger bones. Two faults the lead did not have: his elbow and wrist joints lay 9 cm in front of his arms, and half of each forearm, cuff and hand was weighted to his hips, so the arms came apart when they lifted.",
+   "commits": [
+    "965ad229",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_barman_hands_test.tscn",
+   "board": "docs/captures/touches-1223/n3_barman_hands.jpg",
+   "deploy_run": "51367242644",
+   "notes": "He was right that it was touched before: the 12-22 work thickened the arms, not the hands. New hands grafted from the stockpile crew's weighmaster, 15 finger bones each, skin toned to his forearm. bartender.glb 813 -> 884 KB plus one 512 px texture. His sleeves now follow his arms; worst skin edge in his clips 12.9 cm (gate limit 13). The Remington he draws sits where it did."
+  },
+  "N4": {
+   "title": "The whiskey glass tips toward the drinker",
+   "state": "LIVE",
+   "cause": "Seen in the engine 2026-12-23: the glass turned to camera-space up.z -0.87, open end away from the eye, no hand on it, and the gulp played at the start of the lift.",
+   "commits": [
+    "578a4d8e",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_bar_drink_test.tscn",
+   "board": "docs/captures/touches-1223/n4_n5_bar_before_after.jpg",
+   "deploy_run": "51367242644",
+   "notes": "The glass turns about its rim at his lips, base lifting away, in his own glove opened to the glass's radius; the drink sinks; the gulp plays at his lips."
+  },
+  "N5": {
+   "title": "Inferno lays his rifle on the bar (with its sound) and drinks",
+   "state": "LIVE",
+   "cause": "Seen in the engine 2026-12-23: both hands stayed on the rifle and the glass hung in the air by his hip. The lead named the rifle hold only; Ep2BullRestArm also pins both arms to rest, so the Stand_and_Drink clip never moved his arms at all.",
+   "commits": [
+    "578a4d8e",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_bar_drink_test.tscn",
+   "board": "docs/captures/touches-1223/n4_n5_bar_before_after.jpg",
+   "deploy_run": "51367242644",
+   "notes": "New Ep2BullBar: rifle flat on the bar with rifle_on_bar.ogg at contact, glass in his LEFT hand (Lil Blunt's side; the rifle lies to his right), rim at his mouth, glass back on the bar, rifle up during his last line. Sound synthesized (tools/ep2_audio/synth_bar_props.py), levels measured, not heard."
+  },
+  "N6": {
+   "title": "More variety in Mike Dean's gestures",
+   "state": "LIVE",
+   "cause": "Counted by the gate 2026-12-23: 3 kinds over both visits (present, explain, point), three lines with none, hands busy 25 and 22 % of his talk.",
+   "commits": [
+    "e0590585",
+    "6152d115"
+   ],
+   "gate": "tests/ep2_npc_gesture_test.tscn",
+   "board": "docs/captures/touches-1223/n6_gestures_both_visits.jpg",
+   "deploy_run": "51367242644",
+   "notes": "Six new kinds: heart, weigh, refuse, steeple, tally, lean_in. Seven kinds in the first visit, eight in the second. tap_book from the skill was not built: his arm cannot reach the counter from his mark, so he tallies on his own palm instead."
+  },
+  "N7": {
+   "title": "Mike Dean's chair: seated, stands only to speak",
+   "state": "LIVE",
+   "cause": "Seen in the engine 2026-12-23: he stood on MinisterStep the whole time (hip joints 0.85 m over it); no chair, no sitting clip on his rig.",
+   "commits": [
+    "e0590585",
+    "6152d115",
+    "0f2d9543"
+   ],
+   "gate": "tests/ep2_minister_chair_test.tscn",
+   "board": "docs/captures/touches-1223/n7_chair.jpg",
+   "deploy_run": "51367242644",
+   "notes": "Ep2SeatPose poses SitIdle/StandUp/SitDown from his own standing pose; Ep2SeatedSpeaker runs the seat. Platform height, wood, width and front edge unchanged; its back edge is 18 cm deeper to carry the chair. He gets up before the panic run; shot at on his chair he rises as he draws. The town and the woods' copy share one builder."
+  }
+ }
+}

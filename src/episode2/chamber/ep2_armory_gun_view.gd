@@ -10,7 +10,6 @@ const MESHY_MODELS := {
 	Ep2ArmoryState.BORCH: Ep2Extras.BORCHARDT_GUN,
 	Ep2ArmoryState.BUFF: Ep2Extras.SHARPS_SCOPED,
 }
-const MESHY_BOW := MESHY + "gm_bow.glb"
 const MODELS := {
 	Ep2ArmoryState.SHOT: DIR + "coach_shotgun.glb",
 	Ep2ArmoryState.MP18: DIR + "bergmann_mp18.glb",
@@ -29,22 +28,27 @@ const ICONS := {
 ## line over the rear sight and the front sight (the Sharps: through the gap of its raised ladder sight); `ads_rot` pitches the gun so
 ## that line is level with the view. `hip` places the carry; `muzzle` the flash.
 const MESHY_ANCHORS := {
-	Ep2ArmoryState.SHOT: {"muzzle": Vector3(0, 0.02, 0.52), "eye": Vector3(0, 0.115, -0.6), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15)},
+	# the scan stands askew: its barrel runs 5.5 degrees off z and is rolled 25; the aim sets it upright and level, sight over barrel
+	Ep2ArmoryState.SHOT: {"muzzle": Vector3(0, 0.02, 0.52), "eye": Vector3(0.0934, 0.076, -0.5907), "hip": Vector3(0.03, -0.03, 0.04), "pivot": Vector3(0, -0.05, -0.15),
+		"ads_rot": Vector3(-0.0875, PI + 0.086, 0.4375)},
 	# the snail drum stands just left of the bore line (x -0.12..0.018): the eye looks past its right edge
 	Ep2ArmoryState.MP18: {"muzzle": Vector3(0, 0.0, 0.42), "eye": Vector3(0.05, 0.105, -0.5), "hip": Vector3(0.03, -0.03, 0.06), "pivot": Vector3(0, -0.05, -0.15),
 		"ads_rot": Vector3(-0.06, PI, 0.0)},
 	Ep2ArmoryState.TOMMY: {"muzzle": Vector3(0, 0.0, 0.44), "eye": Vector3(0, 0.046, -0.44), "hip": Vector3(0.03, -0.03, 0.09), "pivot": Vector3(0, -0.05, -0.12)},
 }
+## `view_scale` draws the whole view larger in his hands (Ep2Viewmodel applies the "vm_scale" meta); `size` is the glove's size on screen beside
+## the Borchardt's, whatever the view's scale. Every point is in the gun's own metres; `hip_offset` is in the camera's.
 const HELD := {
 	Ep2ArmoryState.BORCH: {"gun_scale": 1.527, "gun_at": Vector3(0.0, 0.045, -0.083), "muzzle": Vector3(0, 0.045, 0.264), "eye": Vector3(0, 0.095, -0.60),
 		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
 		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
-	Ep2ArmoryState.BUFF: {"gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
-		"hands_glb": Ep2Extras.SHARPS_HANDS,
-		"hands": [{"at": Vector3(0.0, -0.277, -0.128), "size": 0.6, "mirror": false, "sleeve": true},
-			{"at": Vector3(0.0, -0.29, 0.229), "size": 0.6, "mirror": true, "sleeve": true,
-				"grip": Vector3(0.0, -0.062, 0.23), "forearm": Vector3(0.38, -0.55, -0.74), "around": Vector3(0.0, 0.0, 1.0)}],
-		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.03, -0.02), "arm_pivot": Vector3(0.0, -0.075, -0.11)},
+	Ep2ArmoryState.BUFF: {"view_scale": 1.4, "gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
+		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "forearm_grown": true, "open": 0.03,
+				"grip": Vector3(-0.02, -0.115, -0.24), "forearm": Vector3(-0.82, -0.2, -0.54), "around": Vector3(0.12, 0.31, 0.94)},
+			{"at": Vector3.ZERO, "size": 1.0, "mirror": true, "forearm_grown": true,
+				"grip": Vector3(0.0, -0.057, 0.165), "forearm": Vector3(0.88, -0.26, -0.40), "around": Vector3(0.3, 0.45, 0.84)}],
+		"hip_rotation": Vector3(0.03, PI + 0.26, -0.04), "hip_offset": Vector3(0.02, -0.02, -0.2), "arm_pivot": Vector3(0.0, -0.075, -0.11),
+		"reload_roll": 0.06},
 }
 ## Measured in the model frame (the build script prints its Blender anchors; game = (x, z, -y)): muzzle, the eye when aimed (on the
 ## line through the rear and front sights), the trigger-hand grip and the support hand.
@@ -96,7 +100,7 @@ static func _gild(root: Node) -> void:
 		var mi := child as MeshInstance3D
 		for i in mi.mesh.get_surface_count():
 			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
-			if m == null:
+			if m == null or Ep2LilBluntArms.is_glove(m):
 				continue
 			var g := m.duplicate() as BaseMaterial3D
 			g.metallic = 0.55
@@ -156,33 +160,35 @@ static func _make_held(id: String) -> Node3D:
 	var hands := Node3D.new()
 	hands.name = "Hands"
 	root.add_child(hands)
-	if a.has("hands_glb") and Ep2Extras.has(str(a["hands_glb"])):
-		var own := (load(str(a["hands_glb"])) as PackedScene).instantiate() as Node3D
-		own.name = "OwnHands"
-		own.scale = Vector3.ONE * float(a["gun_scale"])
-		own.position = a["gun_at"]
-		hands.add_child(own, true)
 	var packed: PackedScene = load(Ep2Extras.GUN_HAND) as PackedScene
-	for spec in ([] if hands.get_child_count() > 0 else a["hands"]):
+	for spec in a["hands"]:
 		var left: bool = spec["mirror"]
 		# turned a quarter, the model's z is the view's x: the left hand is the glove mirrored in z, built as real geometry (no negative scale)
 		var hand: Node3D = left_hand(packed) if left else packed.instantiate() as Node3D
 		hand.name = "GunHandLeft" if left else "GunHand"
 		hand.rotation.y = Ep2RemingtonView.FOUNDER_TURN
 		hand.position = spec["at"]
-		var size: float = float(spec["size"])
+		var size: float = float(spec["size"]) / float(a.get("view_scale", 1.0))
 		hand.scale = Vector3.ONE * size
 		if spec.has("grip"):
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
-		if spec.get("sleeve", false):
-			_add_sleeve(hand, left)
+		if spec.get("forearm_grown", false):
+			var carry := Transform3D(Basis.from_euler(a["hip_rotation"]), Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip_offset"]))
+			carry.basis = carry.basis.scaled(Vector3.ONE * Ep2Viewmodel.VM_SCALE * float(a.get("view_scale", 1.0)))
+			var eye: Vector3 = (carry * hand.transform).affine_inverse() * Vector3.ZERO
+			Ep2LilBluntArms.grow_forearm(hand, left, eye - Ep2LilBluntArms.mouth(left))
+		if spec.has("open"):
+			Ep2LilBluntArms.open_round(hand, left, spec["open"], OPEN_REACH)
 		hands.add_child(hand, true)
 	root.set_meta("meshy", true)
+	root.set_meta("vm_scale", float(a.get("view_scale", 1.0)))
 	root.set_meta("hip_offset", a["hip_offset"])
 	root.set_meta("arm_pivot", a["arm_pivot"])
 	root.set_meta("ads_cam", a["eye"])
 	root.set_meta("muzzle", a["muzzle"])
 	root.set_meta("shot_sounds", SOUNDS.get(id, []))
+	if a.has("reload_roll"):
+		root.set_meta("reload_roll", a["reload_roll"])
 	if a.has("hip_rotation"):
 		root.set_meta("hip_rotation", a["hip_rotation"])
 	if a.get("scoped", false):
@@ -197,7 +203,8 @@ const HAND_AROUND := Vector3(0.0, 1.0, 0.0)
 const HAND_FOREARM := Vector3(0.988, -0.15, 0.03)
 const HAND_CUT := Vector3(0.40, 0.165, 0.03)
 const HAND_CUT_R := 0.112
-const HAND_SLEEVE_LEN := 1.5
+## A fist opened round thick wood moves only this near its grip axis (glove metres): fingers and thumb, never the bracer.
+const OPEN_REACH := 0.2
 
 
 ## Turn a placed gun hand about its fist so the fist closes at `grip`, the fingers wrap `around` and the forearm leaves along `forearm` (all in the
@@ -212,45 +219,6 @@ static func _regrip(hand: Node3D, grip: Vector3, forearm: Vector3, around: Vecto
 	var turn: Basis = Basis(f1, a1, f1.cross(a1)) * Basis(f0, a0, f0.cross(a0)).inverse()
 	hand.transform.basis = turn * placed
 	hand.position = grip - hand.transform.basis * _side(HAND_FIST, left)
-
-
-## The arm model ends in a cut a hand's length behind the bracer; a sleeve in his own leafy green (the bow arms' sleeve) carries it out of the frame.
-## `shoulder` (optional, in the hand's PARENT frame, the hand already placed): the sleeve bends at an elbow ELBOW_AT along it and the upper arm
-## heads for that shoulder (FIX THE SHIT 3 H11: "the poles on his arms are unacceptable" - a straight 2 m sleeve from a hand is a pole).
-static func _add_sleeve(hand: Node3D, left: bool = false, length: float = HAND_SLEEVE_LEN, shoulder: Variant = null) -> void:
-	var axis: Vector3 = _side(HAND_FOREARM, left).normalized()
-	if shoulder is Vector3:
-		var elbow_local: Vector3 = _side(HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP + axis * (Ep2LilBluntArms.ELBOW_AT + Ep2LilBluntArms.OVERLAP)
-		var dir_parent: Vector3 = Vector3(shoulder) - hand.transform * elbow_local
-		Ep2LilBluntArms.grow_arm(hand, left, dir_parent, (hand.transform.basis.inverse() * dir_parent).length())
-		return
-	var hem: Array = [[0.0, 0.88, 0.0], [0.01, 1.0, 0.0], [0.04, 1.02, 0.0], [0.05, 0.98, 0.0]]
-	var cloth: Array = [[0.046, 0.97, 0.0], [0.14, 1.0, 0.06], [0.30, 1.0, 0.05], [0.60, 0.98, 0.04], [length, 0.97, 0.03]]
-	var cut: Vector3 = _side(HAND_CUT, left) - axis * 0.05
-	var bend := {}
-	if shoulder is Vector3:
-		var elbow_local: Vector3 = cut + axis * ELBOW_AT
-		var to_parent: Transform3D = hand.transform
-		var dir_parent: Vector3 = Vector3(shoulder) - to_parent * elbow_local
-		var dir_local: Vector3 = to_parent.basis.inverse() * dir_parent
-		bend = {"at": ELBOW_AT, "to": dir_local.normalized(), "r": 0.06}
-		# the upper arm ends AT the shoulder (out of frame, under the eye): run on past it and it sweeps across the lens as a green sheet
-		var upper: float = dir_local.length()
-		# the same rings as every other arm of his (the convention: same cloth, same thickness), cut where the upper arm reaches the shoulder
-		var end: float = ELBOW_AT + upper
-		var kept: Array = cloth.filter(func(ring): return float(ring[0]) < end)
-		kept.append([end, 0.97, 0.03])
-		cloth = kept
-	var sleeve := MeshInstance3D.new()
-	sleeve.name = "ArmSleeve"
-	sleeve.mesh = Ep2BowView.sleeve_mesh(cut, axis, HAND_CUT_R * 1.14, hem, cloth, Ep2BowView.FOREARM_CLOTH, bend)
-	sleeve.set_meta("arm_cut", {"at": cut, "axis": axis, "elbow": ELBOW_AT if not bend.is_empty() else length, "to": bend.get("to", axis),
-		"bend": bend, "r_max": HAND_CUT_R * 1.14 * 1.02, "len": float(cloth[cloth.size() - 1][0])})
-	hand.add_child(sleeve)
-
-
-## Glove cut to elbow, in the glove's frame: with the glove's own forearm, about a forearm and a half of a fist (his proportions, not a pole).
-const ELBOW_AT := 0.30
 
 
 ## A model-frame point or axis of the gun hand, for the right hand or its mirror image (the left hand is the glove mirrored in z).
@@ -324,6 +292,8 @@ static func _make_meshy(id: String) -> Node3D:
 	gun.name = "Gun"
 	root.add_child(gun)
 	var a: Dictionary = MESHY_ANCHORS[id]
+	var eye: Vector3 = Basis.from_euler(Ep2Viewmodel.VM_HIP_ROT).inverse() * -(Ep2Viewmodel.VM_HIP_POS + Vector3(a["hip"])) / Ep2Viewmodel.VM_SCALE
+	Ep2LilBluntArms.grow_on_scan(gun, id, root, Transform3D.IDENTITY, eye)
 	root.set_meta("meshy", true)
 	root.set_meta("hip_offset", a["hip"])
 	root.set_meta("ads_cam", a["eye"])

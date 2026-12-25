@@ -27,6 +27,8 @@ SAMPLES = int(argv[argv.index("--samples") + 1]) if "--samples" in argv else 48
 DRAW = float(argv[argv.index("--draw") + 1]) if "--draw" in argv else 0.8
 OUT = argv[argv.index("--out") + 1] if "--out" in argv else os.path.join(ROOT, "src/episode2/assets/weapons/armory/%s_icon.png" % {"remington": "remington", "bow": "bow", "borchardt": "borchardt", "sharps": "sharps_buffalo", "winchester": "winchester"}[WHICH])
 
+if WHICH == "bow":
+    sys.exit("the bow card is drawn in the engine: tools/ep2_shots/bow_icon_shot.tscn")
 bpy.ops.wm.read_factory_settings(use_empty=True)
 CONV = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))        # game (x, y, z) -> blender (x, -z, y)
 

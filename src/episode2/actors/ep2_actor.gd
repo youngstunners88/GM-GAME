@@ -50,6 +50,7 @@ var run_clip: String = "run"
 
 var _goal: Vector3 = Vector3.ZERO
 var _walking: bool = false
+var _back: Vector3 = Vector3.INF     # where back_to() puts him this frame
 var _speed: float = 1.6
 var _face_goal: float = NAN
 var _clip: String = ""
@@ -73,6 +74,7 @@ func setup(scene_path: String, native_height: float, height: float, clips: Dicti
 	model.scale = Vector3.ONE * (height / native_height)
 	natural_mps = 0.77 * height
 	add_child(model)
+	Ep2Mouth.install(model, scene_path)
 	var aps: Array = model.find_children("*", "AnimationPlayer", true, false)
 	if not aps.is_empty():
 		anim = aps[0]
@@ -251,13 +253,24 @@ func head_world() -> Vector3:
 # --- locomotion ------------------------------------------------------------------------------------------
 
 ## Walk to `p` (y ignored) and emit `arrived`. `speed` <= 0 uses the default walking speed.
-func walk_to(p: Vector3, speed: float = -1.0) -> void:
+## `way`: points (x, z) to pass on the way there.
+func walk_to(p: Vector3, speed: float = -1.0, way: PackedVector2Array = PackedVector2Array()) -> void:
 	_goal = Vector3(p.x, position.y, p.z)
 	_speed = speed if speed > 0.0 else natural_mps
 	_walking = true
 	_face_goal = NAN
 	_replans = 0
 	_plan()
+	if not way.is_empty():
+		_route.clear()
+		for q in way:
+			_route.append(q)
+
+
+## Step backward to `p` this frame, still facing the way he faces (hauling something after him). Call it every frame of the haul.
+func back_to(p: Vector3) -> void:
+	_walking = false
+	_back = Vector3(p.x, position.y, p.z)
 
 
 func stop() -> void:
@@ -437,6 +450,10 @@ func step(delta: float) -> void:
 				arrived.emit()
 	elif not is_nan(_face_goal):
 		heading = _face_goal
+	var backing: bool = _back.is_finite()
+	if backing:
+		position = _back
+		_back = Vector3.INF
 	facing = lerp_angle(facing, heading, clampf(TURN_RATE * delta, 0.0, 1.0))
 	rotation.y = facing
 	if anim:
@@ -448,6 +465,8 @@ func step(delta: float) -> void:
 				# Feet slow during a pivot instead of striding at full speed on the spot.
 				var actual: float = position.distance_to(before) / maxf(delta, 0.0001)
 				play(c, clampf(actual / base, 0.0, 2.2 if run_mps <= 0.0 or not run else 3.0), 0.25)
+		elif backing and anim.has_animation(walk_clip):
+			play(walk_clip, -clampf(position.distance_to(before) / maxf(delta, 0.0001) / natural_mps, 0.0, 1.6), 0.25)
 		elif idle_clip != "" and (_clip == walk_clip or _clip == run_clip):
 			play(idle_clip, 1.0, 0.3)
 	for sd in _reach:

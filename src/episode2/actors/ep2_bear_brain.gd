@@ -54,6 +54,11 @@ var _strike_at: float = 0.55         # seconds into the attack at which the blow
 var _reach: float = 2.6              # how close the player must still be when it connects
 var _attack_end: float = 1.5         # seconds the whole attack takes (the heavier mocap blows run longer, motion fix T2)
 var _cool: float = 0.0
+const ARCHER_SHIFT_M := 5.0                  # how far a bow bear moves between two arrows
+const ARCHER_CLOSE_M := 9.0                  # nearer than this he backs off as he moves
+var _shifting: bool = false
+var _snap: bool = false                       # this draw is the hurried one at a target racing past
+var _shift_side: float = 1.0
 var _rng := RandomNumberGenerator.new()
 var _sense_t: float = 0.0
 var _roared: bool = false
@@ -102,7 +107,7 @@ func _enter_routine() -> void:
 			Ep2BearKit.pose(actor, "sleep")
 		"watch", "road":
 			actor.stop()
-			Ep2BearKit.pose(actor, "aim" if role() == "archer" else "idle")
+			Ep2BearKit.pose(actor, "idle")
 		_:
 			Ep2BearKit.pose(actor, "idle")
 			_pause = 0.5 + _rng.randf() * 1.5
@@ -130,7 +135,7 @@ func _step_routine(delta: float) -> void:
 					Ep2BearKit.pose(actor, "walk")
 				return
 			# arrived: look around (an archer scans with the bow), then go on
-			Ep2BearKit.pose(actor, "aim" if role() == "archer" else "idle")
+			Ep2BearKit.pose(actor, "idle")
 			_pause = float(p.get("pause", 2.5)) + _rng.randf() * 1.5
 		"roam":
 			if actor.is_walking():
@@ -416,7 +421,7 @@ func step(delta: float, player: Vector3) -> void:
 		Aware.INVESTIGATE:
 			if not actor.is_walking():
 				if _t < 30.0 and Ep2BearKit.pose_name(actor) == "walk":
-					Ep2BearKit.pose(actor, "aim" if role() == "archer" else "idle")       # looks around where the noise was
+					Ep2BearKit.pose(actor, "idle")       # looks around where the noise was
 					_pause = 3.5
 				_pause -= delta
 				if _pause <= 0.0:
@@ -510,28 +515,39 @@ func _step_combat(delta: float, player: Vector3) -> void:
 		aware = Aware.SEARCH
 		_t = 0.0
 		_pause = 0.0
+		_shifting = false
 		Ep2BearKit.set_mark(actor, "?", Color(1.0, 0.6, 0.2))
 		actor.walk_to(target, float(p.get("run", 3.6)))
 		Ep2BearKit.pose(actor, "run")
 		return
 	_cool -= delta
 	if role() == "archer":
+		if _shifting:
+			if actor.is_walking():
+				return
+			_shifting = false
+			Ep2BearKit.pose(actor, "idle")
 		actor.stop()
 		var to_player: Vector3 = player - actor.position
 		actor.face_yaw(atan2(to_player.x, to_player.z) - PI * 0.5)
 		if _attack_t >= 0.0:
 			_attack_t += delta
-			if _attack_t >= 1.15 and Ep2BearKit.pose_name(actor) == "aim":
+			if _attack_t >= Ep2BearKit.loose_s(actor) and Ep2BearKit.pose_name(actor) == "aim":
 				Ep2BearKit.pose(actor, "shot")
 				arrows -= 1
 				var lead: Vector3 = player + Vector3(0.0, 1.0, 0.0)
 				arrow_loosed.emit(self, Ep2BearKit.arrow_origin(actor), lead)
-			if _attack_t >= 1.9:
+			if _attack_t >= Ep2BearKit.loose_s(actor) + (Ep2BearKit.SNAP_END if _snap else Ep2BearKit.SHOT_END):
 				_attack_t = -1.0
 				_cool = float(p.get("reload", 2.2)) + _rng.randf() * 0.8
-				Ep2BearKit.pose(actor, "aim")
+				if _snap:
+					Ep2BearKit.pose(actor, "idle")             # no time to change ground while the quad goes by
+				else:
+					_shift_ground(to_player)
 		elif _cool <= 0.0 and arrows > 0 and d < float(p.get("range", 45.0)) and may_attack and has_los:
 			_attack_t = 0.0
+			_snap = self.lead.length() > 2.0
+			Ep2BearKit.set_draw(actor, _snap)
 			Ep2BearKit.pose(actor, "aim")                                     # the draw: the visible warning
 		elif arrows <= 0 and d > 2.4:
 			actor.walk_to(player, float(p.get("run", 3.6)))                   # out of arrows: comes at you
@@ -565,6 +581,18 @@ func _step_combat(delta: float, player: Vector3) -> void:
 	else:
 		actor.stop()
 		actor.face_point(player)
+
+
+## Never two arrows from one spot: he runs a few metres across the player's line, one way and then the other, and gives ground if he is close.
+func _shift_ground(to_player: Vector3) -> void:
+	var line := Vector3(to_player.x, 0.0, to_player.z).normalized()
+	_shift_side = -_shift_side
+	var spot: Vector3 = actor.position + Vector3(line.z, 0.0, -line.x) * _shift_side * ARCHER_SHIFT_M
+	if Vector2(to_player.x, to_player.z).length() < ARCHER_CLOSE_M:
+		spot -= line * ARCHER_SHIFT_M * 0.7
+	_shifting = true
+	actor.walk_to(spot, float(p.get("run", 3.6)))
+	Ep2BearKit.pose(actor, "run")
 
 
 func _pick_attack(d: float) -> void:

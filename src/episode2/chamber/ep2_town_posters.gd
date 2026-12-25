@@ -44,9 +44,9 @@ const BILL_CLEAR := 0.02
 
 static func board_materials() -> Dictionary:
 	return {
-		"wood": Ep2GoldTown._tex_mat("", Color(0.62, 0.48, 0.34), 0.9, Ep2GoldTown.TIMBER_TEX),
-		"plank": Ep2GoldTown._tex_mat("", Color(0.78, 0.66, 0.52), 0.7, Ep2GoldTown.PLANK_TEX),
-		"roof": Ep2GoldTown._tex_mat("tex_roof.jpg", Color(0.70, 0.62, 0.56), 0.35, ""),
+		"wood": Ep2Pbr.tinted("", Color(0.62, 0.48, 0.34), 0.9, Ep2Pbr.TIMBER_TEX),
+		"plank": Ep2Pbr.tinted("", Color(0.78, 0.66, 0.52), 0.7, Ep2Pbr.PLANK_TEX),
+		"roof": Ep2Pbr.tinted("res://src/episode2/assets/town/tex_roof.jpg", Color(0.70, 0.62, 0.56), 0.35, ""),
 	}
 
 
@@ -57,3 +57,10 @@ static func build(root: Node3D, props: Array) -> int:
 		return 0
 	var builder: RefCounted = load(path).new()
 	return builder.build(root, props)
+
+
+static func build_sliced(root: Node3D) -> void:
+	var path: String = DIR + "town_posters_builder.gd"
+	if Ep2Extras.has(path):
+		var builder: RefCounted = load(path).new()
+		await builder.build_sliced(root)

@@ -125,8 +125,7 @@ func _process(delta: float) -> void:
 				var lane_x: float = 0.0
 				if absf(rs - Ep2LakeRoad.FORK_S) < 30.0:
 					# steer out onto the branch (the fork's side of the lane)
-					var side: float = tr._fork_side()
-					lane_x = side
+					lane_x = tr.fork_steer()
 				_steer(r, target, 1.0, lane_x)
 				if rs < Ep2LakeRoad.FORK_S - 40.0:
 					_note("missed the fork at route_s %.1f lane %.2f open=%s" % [rs, tr.get("_lane"), tr.get("auction_fork_open")])

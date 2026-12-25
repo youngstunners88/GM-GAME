@@ -1,9 +1,12 @@
 class_name Ep2LakeLandscape
 extends RefCounted
 const KIT := "res://src/episode2/extras/lake/landscape/shore_kit.glb"
+## `_compute_ground()` saved by tools/ep2_lake/bake_ground.gd. Re-bake after any change to Ep2LakeLandform's heights or the grid below.
+const GROUND := "res://src/episode2/extras/lake/landscape/shore_ground.res"
 const FLOOR := "res://src/episode2/assets/woods/tex_woods_floor.jpg"
 const BARK := "res://src/episode2/assets/woods/tex_woods_bark.jpg"
 const BARK_N := "res://src/episode2/assets/woods/tex_woods_bark_n.png"
+const GROUND_ART := [GROUND, FLOOR, BARK_N, "res://src/episode2/assets/textures/tex_gravel.jpg", "res://src/episode2/art/lake_ground.gdshader"]
 const BRANCH := "res://src/episode2/assets/woods/tex_woods_branch.png"
 var root: Node3D
 var flora: Node3D
@@ -20,36 +23,74 @@ var _rocks_dressed: bool = false
 # Share only geometry and let it go when the last lake leaves the tree.
 static var _ground_ref: WeakRef
 
+var _ground: ArrayMesh = null
+
 func _ground_mesh() -> ArrayMesh:
-	if _ground_ref != null:
-		var existing := _ground_ref.get_ref() as ArrayMesh
-		if existing != null:
-			return existing
+	Ep2Slice.hold()
+	_grow_ground()
+	Ep2Slice.release()
+	return _ground
+
+
+func _grow_ground() -> void:
+	_ground = _ground_ref.get_ref() as ArrayMesh if _ground_ref != null else null
+	if _ground != null:
+		return
+	if Ep2Extras.has(GROUND):
+		_ground = load(GROUND) as ArrayMesh
+	if _ground == null:
+		await _compute_ground()
+	_ground_ref = weakref(_ground)
+
+
+func _compute_ground() -> void:
+	# Shared corners and their smoothed normals are worked out here, a little per frame: SurfaceTool does each in one long call.
+	var points := PackedVector3Array()
+	for ix in 151:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		for iz in 156:
+			var px: float = GRID_X0 + ix * 2.0
+			var pz: float = GRID_Z0 + iz * 2.0
+			points.append(Vector3(px, Ep2LakeLandform.terrain_height(px, pz) - 0.012, pz))
+	var corners := PackedInt32Array()
+	for ix in 150:
+		if Ep2Slice.due(): await Ep2Slice.next()
+		for iz in 155:
+			var at: int = ix * 156 + iz
+			corners.append_array([at, at + 156, at + 1, at + 156, at + 157, at + 1])
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_build_foot(points, corners)
+	var normals := PackedVector3Array()
+	normals.resize(points.size())
+	for t in range(0, corners.size(), 3):
+		if t % 768 == 0 and Ep2Slice.due(): await Ep2Slice.next()
+		var p: Vector3 = points[corners[t]]
+		var n: Vector3 = (p - points[corners[t + 2]]).cross(p - points[corners[t + 1]]).normalized()
+		for k in 3:
+			normals[corners[t + k]] += n
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for ix in 150:
-		for iz in 155:
-			var x: float = -130.0 + ix * 2.0
-			var z: float = -100.0 + iz * 2.0
-			for uv in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
-				var px: float = x + uv.x * 2.0
-				var pz: float = z + uv.y * 2.0
-				st.set_uv(Vector2(px, pz) * 0.20)
-				st.add_vertex(Vector3(px, Ep2LakeLandform.terrain_height(px, pz) - 0.012, pz))
-	_build_foot(st)
-	st.index()
-	st.generate_normals()
+	for i in points.size():
+		if i % 256 == 0 and Ep2Slice.due(): await Ep2Slice.next()
+		st.set_uv(Vector2(points[i].x, points[i].z) * 0.20)
+		st.set_normal(normals[i].normalized())
+		st.add_vertex(points[i])
+	for i in corners.size():
+		if i % 1024 == 0 and Ep2Slice.due(): await Ep2Slice.next()
+		st.add_index(corners[i])
+	if Ep2Slice.due(): await Ep2Slice.next()
 	st.generate_tangents()
-	var ground := st.commit()
-	_ground_ref = weakref(ground)
-	return ground
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_ground = st.commit()
 
 
 func build_ground(parent: Node3D) -> void:
 	root = parent
+	await _grow_ground()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var mi := MeshInstance3D.new()
 	mi.name = "ShoreAndMountain"
-	mi.mesh = _ground_mesh()
+	mi.mesh = _ground
 	var m := ShaderMaterial.new()
 	m.shader = load("res://src/episode2/art/lake_ground.gdshader")
 	m.set_shader_parameter("forest_floor", load(FLOOR))
@@ -67,7 +108,10 @@ const GRID_X1 := 170.0
 const GRID_Z0 := -100.0
 const GRID_Z1 := 210.0
 
-func _build_foot(st: SurfaceTool) -> void:
+func _build_foot(points: PackedVector3Array, corners: PackedInt32Array) -> void:
+	var known: Dictionary = {}                          # a foot corner -> its place in `points`; the grid's own edge first
+	for i in points.size():
+		known[points[i]] = i
 	# the grid's edge as one closed loop of 2 m steps, with its outward direction (corners: the diagonal)
 	var loop: Array = []
 	var x: float = GRID_X0
@@ -106,9 +150,10 @@ func _build_foot(st: SurfaceTool) -> void:
 		for k in FOOT_RINGS:
 			var quad := [a[k], a[k + 1], b[k], b[k], a[k + 1], b[k + 1]]     # the grid's own winding (normals up)
 			for v in quad:
-				var w: Vector3 = v
-				st.set_uv(Vector2(w.x, w.z) * 0.20)
-				st.add_vertex(w)
+				if not known.has(v):
+					known[v] = points.size()
+					points.append(v)
+				corners.append(known[v])
 
 
 func build_water(sun: DirectionalLight3D) -> void:
@@ -189,6 +234,7 @@ func build_vegetation(parent: Node3D) -> void:
 	flora.name = "LakeWoodland"
 	root.add_child(flora)
 	upgraded = Ep2Extras.has(KIT)
+	await Ep2Slice.warm(KIT if upgraded else "res://src/episode2/assets/woods/forest_kit.glb")
 	var kit: Node3D = (load(KIT if upgraded else "res://src/episode2/assets/woods/forest_kit.glb") as PackedScene).instantiate() as Node3D
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 882727
@@ -198,6 +244,7 @@ func build_vegetation(parent: Node3D) -> void:
 	# Unequal groves with an open, readable water/dock view; keep the whole
 	# walked corridor and the narrow outflow free of trunks.
 	for i in 175:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var a: float = rng.randf_range(-PI, PI)
 		var radius: float = rng.randf_range(1.17, 1.58) if i < 125 else rng.randf_range(1.60, 2.65)
 		var x: float = Ep2LakeLandform.CENTER_X + cos(a) * 57.0 * radius
@@ -334,7 +381,7 @@ func _understory(kit: Node3D, rng: RandomNumberGenerator) -> void:
 ## The auction road's strip and its shoulders, from the signpost on: nothing stands or lies across it.
 static func _on_auction_road(x: float, z: float) -> bool:
 	var f: Vector2 = Ep2LakeLandform.road_frame(x, z)
-	return f.x > -4.0 and absf(f.y) < AuctionRoadChamber.ROAD_HALF + 3.0
+	return f.x > -4.0 and absf(f.y) < Ep2SharedFacts.ROAD_HALF + 3.0
 
 
 func _shore_rocks_and_logs(rng: RandomNumberGenerator) -> void:

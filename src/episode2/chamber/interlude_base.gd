@@ -64,6 +64,7 @@ var _room_built: bool = false
 ## Background build (see prebuild_begin): the room is built hidden, a few steps per frame, while the previous chamber is still played.
 var _pb_steps: Array = []
 var _pb_i: int = 0
+var _pb_slice := Ep2Slice.new()
 var _pb_active: bool = false
 var _pb_warm_i: int = 0
 var handoff: Dictionary = {}
@@ -112,6 +113,11 @@ var _hud: Ep2FpsHud = null
 var _look_goal_on: bool = false               # a scripted beat turns his view toward `_look_goal` (he keeps the rifle in his hands)
 var _look_goal: Vector3 = Vector3.ZERO
 var _look_goal_rate: float = 2.4
+var _look_goal_t: float = 0.0
+var _look_goal_input: float = 0.0
+const GLANCE_S := 1.4                             # with the controls free, a scripted glance lets go after this at the latest
+const GLANCE_ARRIVED := 0.052                     # ... or once the view is this close to the goal (3 degrees)
+const GLANCE_YIELD_PX := 2.0                      # ... or once this much look input has come in since it began
 var _scope_k: float = 0.0                     # 0..1 blend toward `_scope_fov` (the woods' spyglass)
 var _scope_fov: float = 16.0
 var _fps_view_on: bool = false                # whether the eye camera (not a director shot) is showing right now
@@ -164,6 +170,38 @@ func _build_steps() -> Array:
 	return [Callable(self, "_build_room")]
 
 
+## One build step per file: a model's textures, then the model, read here and held until the room is built, so the step that instances it
+## does not also pay for the read. `shared` files (his body, his guns) are the same in every room: held until release_shared_art().
+func _hold_steps(paths: Array, shared: bool = false) -> Array:
+	var steps: Array = []
+	for p in paths:
+		var path: String = str(p)
+		if _shared_art.has(path) or not ResourceLoader.exists(path):
+			continue
+		for dep in ResourceLoader.get_dependencies(path):
+			var file: String = dep.get_slice("::", 2) if dep.contains("::") else dep
+			steps.append(_hold_resource.bind(file, false))
+		steps.append(_hold_resource.bind(path, shared))
+	return steps
+
+
+var _pb_held: Array = []
+static var _shared_art: Dictionary = {}
+func _hold_resource(path: String, shared: bool) -> void:
+	if not _pb_active or not ResourceLoader.exists(path):
+		return
+	var art: Resource = load(path)
+	if shared:
+		_shared_art[path] = art
+	else:
+		_pb_held.append(art)
+
+
+## Let go of the shared files when Episode 2 closes.
+static func release_shared_art() -> void:
+	_shared_art.clear()
+
+
 func prebuild_begin(_hidden: bool = true) -> void:
 	if _room_built:
 		return
@@ -189,42 +227,134 @@ func prebuild_begin(_hidden: bool = true) -> void:
 		_sun.name = "Sun"
 		add_child(_sun)
 	_pb_steps = _build_steps()
-	_pb_steps.append(func() -> void: _player_node = _build_player())
-	_pb_steps.append(func() -> void:
-		if fps_mode:
-			_build_first_person())
+	_pb_steps.append_array(_player_steps())
+	if fps_mode:
+		_pb_steps.append_array(_first_person_steps())
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
 
 
-## Run build steps until `budget_ms` is spent (at least one). Returns true when the room is built AND warmed (one view per call).
+## Run build steps until `budget_ms` is spent; a long step pauses at its Ep2Slice points and resumes on the next call.
+## Returns true when the room is built AND warmed (one view per call).
 func prebuild_step(budget_ms: float) -> bool:
 	if not _pb_active:
 		return true
 	var t0: int = Time.get_ticks_usec()
 	while _pb_i < _pb_steps.size():
-		(_pb_steps[_pb_i] as Callable).call()
+		if not _pb_slice.advance(_pb_steps[_pb_i], budget_ms - float(Time.get_ticks_usec() - t0) / 1000.0):
+			return false
 		_pb_i += 1
 		if float(Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			return false
 	if _pb_steps.size() > 0:
 		_pb_steps = []
 		_finish_build()
-	var views: Array = _warm_views()
-	if _pb_warm_i < views.size():
-		_apply_warm_view(views[_pb_warm_i] as Dictionary)
-		_pb_warm_i += 1
-		return false
+	if budget_ms < 1.0e8 and Ep2LookWarm.wanted():
+		if not _warm_looks(budget_ms):
+			return false
+	else:
+		_end_looks()
+		var views: Array = _warm_views()
+		if _pb_warm_i < views.size():
+			_apply_warm_view(views[_pb_warm_i] as Dictionary)
+			_pb_warm_i += 1
+			return false
 	_pb_active = false
 	_hide_unentered_body()
 	return true
+
+
+const LOOK_FULL_PACE_MS := 20.0          # a caller giving this much per frame has nothing else on screen
+const LOOK_REST_CALLS := 4               # otherwise a new look is shown on every n-th call, so play keeps most of its frames
+var _pb_looks: Ep2LookWarm = null
+var _pb_look_calls: int = 0
+var _pb_look_changed: bool = false
+var _pb_overhead: bool = false
+var _pb_whole: bool = false
+var _pb_camera_was: Array = []           # [transform, far] before the view from above
+
+## Draw the finished room look by look: from each warm-up view, then everything left from above, then the whole room once from the
+## first view, where he comes in. True when all of it was shown.
+func _warm_looks(budget_ms: float) -> bool:
+	if _pb_looks == null:
+		_pb_looks = Ep2LookWarm.new()
+		_pb_looks.begin(self)
+		return false
+	_pb_look_calls += 1
+	if budget_ms < LOOK_FULL_PACE_MS and _pb_look_calls % LOOK_REST_CALLS != 0:
+		return false
+	_pb_look_changed = true
+	var batch: int = _pb_looks.next_batch() if budget_ms >= LOOK_FULL_PACE_MS else 1
+	if _pb_looks.reveal():
+		for i in batch - 1:
+			_pb_looks.reveal()
+		return false
+	var views: Array = _warm_views()
+	if _pb_warm_i < views.size():
+		_apply_warm_view(views[_pb_warm_i] as Dictionary)
+		_pb_looks.aim(_camera)
+		_pb_warm_i += 1
+		return false
+	if not _pb_overhead and _camera != null:
+		_pb_overhead = true
+		var box: AABB = _pb_looks.hidden_bounds()
+		if box.size != Vector3.ZERO:
+			var up: float = maxf(box.size.x, box.size.z) + box.size.y
+			_pb_camera_was = [_camera.transform, _camera.far]
+			_camera.far = maxf(_camera.far, up * 2.0)
+			_camera.look_at_from_position(box.get_center() + Vector3.UP * up, box.get_center(), Vector3.FORWARD)
+		_pb_looks.aim(null)
+		return false
+	if not _pb_whole:
+		_pb_whole = true
+		_pb_looks.finish()
+		_restore_warm_camera()
+		if not views.is_empty():
+			_apply_warm_view(views[0] as Dictionary)
+			return false
+	_end_looks()
+	return true
+
+## Show whatever is still hidden and give the camera back its own place and reach.
+func _end_looks() -> void:
+	if _pb_looks == null:
+		return
+	_pb_looks.finish()
+	_pb_looks = null
+	_restore_warm_camera()
+
+func _restore_warm_camera() -> void:
+	if not _pb_camera_was.is_empty():
+		_camera.transform = _pb_camera_was[0]
+		_camera.far = _pb_camera_was[1]
+		_pb_camera_was = []
+
+## True once after each change to what the warm-up shows: the hidden view needs one draw.
+func take_look_change() -> bool:
+	var changed: bool = _pb_look_changed
+	_pb_look_changed = false
+	return changed
 
 
 ## Finish whatever is left right now (the player reached the hand-over before the background build did).
 func prebuild_finish() -> void:
 	while not prebuild_step(1.0e9):
 		pass
+
+
+## True while the background build still has pieces to make (false during the warm-up views and after).
+func has_build_steps() -> bool:
+	return _pb_active and not _pb_steps.is_empty()
+
+
+## 0..1 through the background build, 1 only when it is finished.
+func build_progress() -> float:
+	if is_prebuilt():
+		return 1.0
+	if not _pb_steps.is_empty():
+		return 0.5 * float(_pb_i) / float(_pb_steps.size())
+	return 0.5 + 0.49 * (_pb_looks.fraction() if _pb_looks != null else 0.0)
 
 
 func is_prebuilt() -> bool:
@@ -236,6 +366,7 @@ func is_prebuilding() -> bool:
 
 
 func _finish_build() -> void:
+	_pb_held.clear()
 	if _camera != null:
 		_camera.current = true
 
@@ -390,6 +521,46 @@ func _beat_label(b: int) -> String:
 ## A round left the Winchester (first person). A chamber decides what a shot means: noise in the woods, nothing in the shaft.
 func _on_player_shot() -> void:
 	pass
+
+
+## A round from the gun in his hands, tried against the GoldMine train wherever a room draws it.
+func _round_at_train() -> void:
+	if _camera == null or armory.equipped == Ep2ArmoryState.BOW:
+		return
+	shoot_train(_camera.global_position, -_camera.global_transform.basis.z)
+
+
+## One round along a line at any train this room draws. True when it hit; a new bill is announced by `_train_fined()`.
+func shoot_train(eye: Vector3, dir: Vector3) -> bool:
+	if not is_inside_tree():
+		return false
+	for node in get_tree().get_nodes_in_group(Ep2GoldTrain.GROUP):
+		var train: Ep2GoldTrain = node as Ep2GoldTrain
+		if not is_ancestor_of(train):
+			continue
+		var t: float = train.ray_distance(eye, dir)
+		if t == INF or _train_covered(eye, dir, t):
+			continue
+		if train.take_round(eye + dir * t, dir):
+			_train_fined()
+		if _hud != null:
+			_hud.hit_marker(false)
+		return true
+	return false
+
+
+## True when something in the room stops the round before `t` metres: the town's buildings here; a room with people on the line answers
+## from its own hit test.
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	for node in find_children("TownLife", "Node3D", true, false):
+		if node is Ep2TownLife and (node as Ep2TownLife).building_on_line(eye, dir, t):
+			return true
+	return false
+
+
+func _train_fined() -> void:
+	if _hud != null:
+		_hud.toast(Ep2GoldTrain.fine_text(), 4.5, 0, true)
 
 
 ## The pickaxe lands part-way through its swing (Ep2Viewmodel.pickaxe_landed). A room with something to hit answers `_on_pickaxe_hit()`;
@@ -658,6 +829,7 @@ func walk_stop() -> void:
 func look(relative: Vector2) -> void:
 	if not has_player_control():
 		return
+	_yield_glance(relative)
 	var ads: float = _vm.gun.ads if _vm != null else 0.0
 	var k: float = LOOK_SENSITIVITY * lerpf(1.0, ADS_LOOK_SCALE, ads) * lerpf(1.0, 0.22, _scope_k) * Ep2ArmoryState.aimed_look_scale(armory, ads, FPS_ADS_FOV)
 	_look_yaw -= relative.x * k
@@ -927,17 +1099,32 @@ func _update_camera(delta: float) -> void:
 	_follow_camera(delta)
 
 
-## SCRIPTED BEATS STAY IN FIRST PERSON: instead of cutting away to a cinema camera (the rifle would vanish), the eye is
-## turned toward the action - Inferno at the hidden lever, the leaves coming off the quad - while the controls are held.
-## Call `release_look()` when the beat ends. Only use it while `_show_blocks_control` is on (the mouse would fight it).
+## Turn the player's eye toward `p` (first person, the rifle stays in view). While a show blocks the controls it holds until
+## `release_look()`; while he has the controls it is a glance that his own look input, arrival or GLANCE_S ends.
 func look_toward(p: Vector3, rate: float = 2.4) -> void:
 	_look_goal_on = true
+	_look_goal_t = 0.0
+	_look_goal_input = 0.0
 	_look_goal = p
 	_look_goal_rate = rate
 
 
 func release_look() -> void:
 	_look_goal_on = false
+
+
+## True while a scripted look goal is turning the eye (the gates read it).
+func look_goal_on() -> bool:
+	return _look_goal_on
+
+
+## The player's own look input takes the view back from a glance. Rooms that override `look()` without calling the base call this.
+func _yield_glance(relative: Vector2) -> void:
+	if not _look_goal_on:
+		return
+	_look_goal_input += relative.length()
+	if _look_goal_input >= GLANCE_YIELD_PX:
+		release_look()
 
 
 func _apply_look_goal(delta: float) -> void:
@@ -949,7 +1136,13 @@ func _apply_look_goal(delta: float) -> void:
 		return
 	var k: float = 1.0 - exp(-_look_goal_rate * delta)
 	_look_yaw = lerp_angle(_look_yaw, atan2(d.x, d.z), k)
-	_look_pitch = lerpf(_look_pitch, clampf(atan2(d.y, Vector2(d.x, d.z).length()), FPS_PITCH_MIN, FPS_PITCH_MAX), k)
+	var pitch: float = clampf(atan2(d.y, Vector2(d.x, d.z).length()), FPS_PITCH_MIN, FPS_PITCH_MAX)
+	_look_pitch = lerpf(_look_pitch, pitch, k)
+	if has_player_control():
+		_look_goal_t += delta
+		var off: float = maxf(absf(angle_difference(_look_yaw, atan2(d.x, d.z))), absf(pitch - _look_pitch))
+		if _look_goal_t >= GLANCE_S or off <= GLANCE_ARRIVED:
+			release_look()
 
 
 ## FIRST PERSON: the camera IS Lil Blunt's eye (mouse look, the kick lifts the view, a little walk bob), fov 78, ADS ~1.3x.
@@ -1034,15 +1227,41 @@ func _hide_unentered_body() -> void:
 
 ## Build the Winchester viewmodel on the camera and the first-person HUD (ammo, crosshair).
 func _build_first_person() -> void:
+	if _vm != null:
+		return
+	for s in _first_person_steps():
+		(s as Callable).call()
+
+
+func _first_person_steps() -> Array:
+	var steps: Array = _hold_steps(Ep2Viewmodel.MODELS, true)
+	steps.append(_begin_viewmodel)
+	for i in Ep2Viewmodel.ATTACH_STEPS:
+		steps.append(_attach_viewmodel.bind(i))
+	steps.append(_build_fps_hud)
+	return steps
+
+
+func _begin_viewmodel() -> void:
 	if _vm != null or _camera == null:
 		return
 	_vm = Ep2Viewmodel.new()
 	_vm.name = "Viewmodel"
 	add_child(_vm)
 	_vm.bind_armory(armory)
-	_vm.attach(_camera)
+
+
+func _attach_viewmodel(i: int) -> void:
+	if _vm != null:
+		_vm.attach_step(_camera, i)
+
+
+func _build_fps_hud() -> void:
+	if _vm == null or _hud_layer != null:
+		return
 	_vm.set_exposure(viewmodel_exposure)
 	_vm.fired.connect(_on_player_shot)
+	_vm.fired.connect(_round_at_train)
 	_vm.pickaxe_landed.connect(_pickaxe_landed)
 	_vm.dry_fired.connect(func() -> void:
 		if _hud != null:
@@ -1153,11 +1372,18 @@ func _sync_visuals() -> void:
 
 
 ## Lil Blunt: the rigged hero with the walk / run clips, a key light, and the Winchester slung on his back.
-func _build_player() -> Node3D:
+func _player_steps() -> Array:
+	return _hold_steps([RunnerView.HERO_MODEL, SmeltingFacilityChamber.HERO_WALK_CLIP, SmeltingFacilityChamber.HERO_RUN_CLIP, HELD_RIFLE], true) \
+		+ [_build_hero, _build_hero_clips, _build_hero_pose, _build_hero_hold]
+
+
+var _hero_model: Node3D = null
+func _build_hero() -> void:
 	var root := Node3D.new()
 	root.name = "Player"
 	root.position = _player_pos
 	_visuals.add_child(root)
+	_player_node = root
 	var hero: Node3D = null
 	if ResourceLoader.exists(RunnerView.HERO_MODEL):
 		hero = (load(RunnerView.HERO_MODEL) as PackedScene).instantiate() as Node3D
@@ -1169,18 +1395,28 @@ func _build_player() -> Node3D:
 		box.material_override = Ep2Palette.make("leaf_green")
 		box.position = Vector3(0.0, 0.85, 0.0)
 		root.add_child(box)
-		return root
+		return
+	_hero_model = hero
 	hero.scale = Vector3(-PLAYER_SCALE, PLAYER_SCALE, PLAYER_SCALE)
 	root.add_child(hero)
 	for ap in hero.find_children("*", "AnimationPlayer", true, false):
 		(ap as AnimationPlayer).stop()
 		if _hero_anim == null:
 			_hero_anim = ap
+
+
+func _build_hero_clips() -> void:
 	if _hero_anim:
 		_add_hero_clip("walk", SmeltingFacilityChamber.HERO_WALK_CLIP)
 		_add_hero_clip("run", SmeltingFacilityChamber.HERO_RUN_CLIP)
 		if not _hero_anim.has_animation("walk"):
 			_hero_anim = null
+
+
+func _build_hero_pose() -> void:
+	var hero: Node3D = _hero_model
+	if hero == null:
+		return
 	var sks: Array = hero.find_children("*", "Skeleton3D", true, false)
 	if not sks.is_empty():
 		_player_skel = sks[0]
@@ -1203,13 +1439,17 @@ func _build_player() -> Node3D:
 	key.light_energy = 1.0
 	key.omni_range = 4.5
 	key.position = Vector3(0.8, 2.2, -1.2)
-	root.add_child(key)
-	_hold_rifle(root)
-	return root
+	_player_node.add_child(key)
 
 
+func _build_hero_hold() -> void:
+	if _hero_model != null:
+		_hold_rifle(_player_node)
+
+
+const HELD_RIFLE := "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
 func _hold_rifle(root: Node3D) -> void:
-	var path: String = "res://src/episode2/assets/weapons/winchester_1886_founder.glb"
+	var path: String = HELD_RIFLE
 	if not ResourceLoader.exists(path):
 		return
 	var rifle: Node3D = (load(path) as PackedScene).instantiate() as Node3D

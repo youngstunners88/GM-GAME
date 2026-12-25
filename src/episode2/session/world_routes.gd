@@ -1,5 +1,6 @@
 class_name Ep2WorldRoutes
 extends RefCounted
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 ## Visited places remain actual instances: no rebuilt cast, resurrected enemies or repeated rewards.
 var rooms: Dictionary = {}
 var cooldown: float = 0.0
@@ -59,7 +60,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  room.reparent(session)
  entry.viewport.queue_free()
  room.process_mode = Node.PROCESS_MODE_INHERIT
- var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber
+ var continuing_story: bool = (room is GoldTownChamber and (room._beat not in [room.Beat.GEARED, room.Beat.DONE] or (room._beat == room.Beat.GEARED and not rooms.has("lake_trail") and not room._world_revisit))) or room is LogansLakeChamber or (room is WoodsQuadChamber and room.story_open)
  room._world_revisit = not continuing_story
  if room is RiverCoverChamber and previous is LogansLakeChamber:
   mounted=previous.is_riding_horse();horse=previous._horse if mounted else null
@@ -75,6 +76,7 @@ func travel(session: Node, id: String, position: Vector3) -> bool:
  if not continuing_story and room.has_method("release_look"): room.release_look()
  if room is WoodsQuadChamber:
   room._riding=false;room._beat=room.Beat.SNEAK;room.camera_max.z=1760.0
+  if room.story_open: room.resume_story()
  elif room is GoldTownChamber:
   room._depart_mounted=false
   # An unfinished errand belongs to this instance, including its referral and objective.
@@ -179,11 +181,9 @@ func tick(session: Node, delta: float) -> void:
   horse.position=p
   if c._move_input.length()>0.05: horse.rotation.y=c._look_yaw
   c.eye_height=move_toward(c.eye_height,2.18,delta*1.5);c.walk_speed=7.0
-  # the lake's horse on the ridge walks when he rides and stands when he stops (its own room is parked and cannot pick its clip)
-  if id=="river_cover" and rooms.has("logans_lake") and rooms.logans_lake.node._horse==horse:
-   var lk: Node=rooms.logans_lake.node
-   if c._moving: lk._set_horse_clip("horse_walk",clampf(c.walk_speed/LogansLakeChamber.HORSE_CLIP_SPEED,0.4,3.8))
-   else: lk._set_horse_clip("horse_stand",1.0)
+  # the room that owns the horse is parked while he rides here, so its legs are paced from here
+  for ap in horse.find_children("*","AnimationPlayer",true,false):
+   HORSE_GAIT.drive(ap as AnimationPlayer,c._current_speed()*minf(c._move_input.length(),1.0) if c._moving else 0.0)
  if cooldown>0:return
  # the shore run carries him to the water's edge first; he arrives where he is, not snapped to the lake's spawn
  if id=="lake_trail" and c._ending and c._end_t>=c._shore_time and rooms.has("logans_lake"):
@@ -204,7 +204,9 @@ func tick(session: Node, delta: float) -> void:
  if id=="logans_lake" and p.z<LogansLakeChamber.SPAWN.z-0.7:
   if not travel(session,"lake_trail",Vector3.ZERO) and c._beat==LogansLakeChamber.Beat.ROAD:
    # C7: a run loaded at the lake has no trail in the world yet, and the auction road forks off the trail: build it and start him at
-   # its lake end (LakeTrailChamber._on_setup "lake_end"), so the way to the auction is never a dead end
+   # its lake end (LakeTrailChamber._on_setup "lake_end"), so the way to the auction is never a dead end. While the trail still builds
+   # behind the lake he waits at the mouth and it finishes in small pieces, instead of all at once in one long frame.
+   if c.is_waiting_for_handoff(): return
    c.set_meta("to_trail_end",true)                 # read by the lake's get_handoff: the trail starts at its lake end, not at Dude's
    c._resolve({"next_chamber":"lake_trail","companion":""})
   return
@@ -244,7 +246,7 @@ func tick(session: Node, delta: float) -> void:
    # the same ground from the south: the trail's when it exists, else the town that has not been left yet
    if rooms.has("lake_trail"):travel(session,"lake_trail",p-GoldTownChamber.DEPART_HORSE)
    else:travel(session,"gold_town",p)
-  elif p.z<6.2:travel(session,"mine_lift",p+MineLiftChamber.SURFACE_OFFSET)
+  elif p.z<6.2 and absf(p.x)<Ep2WoodsRim.HILL_IN_X:travel(session,"mine_lift",p+MineLiftChamber.SURFACE_OFFSET)
  elif id=="mine_lift" and c._world_revisit:
   if c._cage_y<0.1 and p.z<MineLiftChamber.PORTAL_Z:
    travel(session,"smelting_facility",p+Vector3(0,0,30))

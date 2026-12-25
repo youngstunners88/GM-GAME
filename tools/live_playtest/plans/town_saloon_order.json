@@ -1,0 +1,97 @@
+{
+ "goal": "A coin flick pays for the whiskey and the barman serves it",
+ "shipped": "e27a4a54",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "beat": "TO_BAR"
+  },
+  {
+   "place": [
+    6.0,
+    1414
+   ]
+  },
+  {
+   "walk": "town('Bldg_Saloon',0,-3)",
+   "max": 10
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',cls('GoldTownChamber').BAR_SPOT)",
+   "within": 0.7,
+   "max": 8,
+   "stop": "c.coin_flicks()>=1"
+  },
+  {
+   "until": "c.coin_flicks()>=1",
+   "max": 40
+  },
+  {
+   "expect": "the coin was flicked",
+   "is": "c.coin_flicks()>=1"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_0"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_1"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_2"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_3"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_4"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_5"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_6"
+  },
+  {
+   "log": "[c._coin.visible, c._coin.position, get_viewport().get_camera_3d().unproject_position(c._coin.global_position)]"
+  },
+  {
+   "shot": "coin_7"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "film": "serve",
+   "frames": 6,
+   "every": 40
+  },
+  {
+   "log": "c.has_player_control()"
+  }
+ ]
+}

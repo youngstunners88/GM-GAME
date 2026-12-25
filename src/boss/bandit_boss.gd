@@ -108,16 +108,15 @@ func take_damage(amount: int) -> void:
 
 func die() -> void:
 	is_dead = true
-	# Episode 2 starts after this boss: begin loading it NOW, a little per frame, so the death tween and the 15 s
-	# film hide the work (TransitionDirector; skill ep2-seamless-transition).
-	TransitionDirector.prewarm(GameManager.EPISODE2_SCENE, true)
+	# Episode 2 starts after this boss: its models load a little per frame during the death tween and the film.
+	TransitionDirector.prewarm(GameManager.EPISODE2_SCENE)
 	# The boss theme leaves with a FADE (no Music-bus mute any more); the playlist is emptied so nothing restarts it.
 	AudioManager.fade_out_music(0.8)
 	set_physics_process(false)
 	GameManager.add_score(2000)
 	ScreenShake.shake(0.8, 12.0)
-	hitbox.monitorable = false
-	hitbox.monitoring = false
+	hitbox.set_deferred("monitorable", false)
+	hitbox.set_deferred("monitoring", false)
 	StateMachine.change_state(StateMachine.State.LEVEL_COMPLETE)
 	ScreenShake.zoom_to(1.0, 0.6)
 	ScreenShake.heavy()
@@ -130,6 +129,7 @@ func die() -> void:
 	tween.parallel().tween_property(self, "rotation", PI * 4, 1.0)
 	tween.parallel().tween_property(self, "modulate:a", 0.0, 1.0)
 	await tween.finished
+	await TransitionDirector.compile_with_bar()
 	var cutscene := preload("res://src/level/stage3_boss_defeat_cutscene.gd").new()
 	get_tree().current_scene.add_child(cutscene)
 	cutscene.keep_cover = true        # its last frame (Lil Blunt in the cart) covers the cut into Episode 2

@@ -116,8 +116,8 @@ func _ready() -> void:
 		if not hero.rifle.visible:
 			return
 		gun_frames[0] += 1
-		gun_error[0] = maxf(gun_error[0], palm_on.call("Right", Ep2BullHero.RIGHT_PALM_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.WRIST_GRIP)))
-		gun_error[1] = maxf(gun_error[1], palm_on.call("Left", Ep2BullHero.LEFT_PALM_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.FORE_GRIP))))
+		gun_error[0] = maxf(gun_error[0], palm_on.call("Right", Ep2BullHipFire.RIGHT_GRIP_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.WRIST_GRIP)))
+		gun_error[1] = maxf(gun_error[1], palm_on.call("Left", Ep2BullHipFire.LEFT_GRIP_M).distance_to(hero.rifle.to_global(Ep2BullHipFire.FORE_GRIP))))
 	for frame in 180:
 		if frame % 60 == 0:
 			hero.fire_at(Vector3(3.0, 1.5, 10.0))
@@ -171,7 +171,7 @@ func _ready() -> void:
 	hero.hip.modification_processed.connect(func() -> void:
 		if hero.hip.weight < 0.99:
 			return
-		var g: Vector3 = Ep2BullHero.grip_world(bull)
+		var g: Vector3 = palm_on.call("Left", Ep2BullHipFire.LEFT_GRIP_M)
 		var mz: Vector3 = Ep2BullHero.muzzle_world(bull)
 		hip_err[0] = minf(hip_err[0], rad_to_deg((mz - g).angle_to(target - g)))
 		len_span[0] = minf(len_span[0], g.distance_to(mz))

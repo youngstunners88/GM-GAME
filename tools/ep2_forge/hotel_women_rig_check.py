@@ -15,7 +15,9 @@ Checks, per GLB, read straight from its skin (glTF y up):
   2. nothing hanging below an arm rides it: every vertex with >= 0.5 of its weight on that arm's chain lies no more than 0.09 m
      under the arm's centreline (the arm's own thickness), so a coat or robe panel stays on the torso;
   3. the fingertips ride the hand: vertices out past the hand joint carry >= 0.5 arm-chain weight (a fingertip left on the torso is
-     stretched into a long sliver by every clip).
+     stretched into a long sliver by every clip);
+  4. knees and ankles sit inside the legs, front to back (a joint in front of the leg swings the shin round empty air);
+  5. nothing but the body between hip and bust: no coat panel stands out beside the waist.
 
     python3 tools/ep2_forge/hotel_women_rig_check.py <hotel_scarlett.glb> <hotel_daisy.glb>    # exit 1 on any failure
 """
@@ -30,6 +32,8 @@ NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 ARM_LEVEL = 0.04
 HANG_MAX = 0.09
 TIP_SHARE = 0.5
+LEG_IN = 0.02
+WAIST_HALF = 0.26
 
 
 def load(path):
@@ -108,6 +112,18 @@ def check(path):
         print("  [%s] %s fingertips ride the hand: %d of %d past the hand joint left on the torso" % (
             "PASS" if good else "FAIL", pre, loose, int(out.sum())))
         ok &= good
+    for joint in ("LeftLeg", "RightLeg", "LeftFoot", "RightFoot"):
+        x, y, z = jpos[joint]
+        leg = P[(np.abs(P[:, 1] - y) < 0.02) & (np.abs(P[:, 0] - x) < 0.09)]
+        lo, hi = leg[:, 2].min(), leg[:, 2].max()
+        good = lo + LEG_IN <= z <= hi - LEG_IN
+        print("  [%s] %s sits in the leg: z %.3f in %.3f..%.3f" % ("PASS" if good else "FAIL", joint, z, lo, hi))
+        ok &= good
+    waist = P[(P[:, 1] > jpos["Spine02"][1]) & (P[:, 1] < jpos["Spine01"][1])]
+    half = float(np.abs(waist[:, 0]).max())
+    good = half <= WAIST_HALF
+    print("  [%s] nothing hangs beside the waist: half width %.3f m, max %.2f" % ("PASS" if good else "FAIL", half, WAIST_HALF))
+    ok &= good
     return ok
 
 

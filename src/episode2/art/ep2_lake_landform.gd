@@ -118,6 +118,17 @@ static func _natural_height(x: float, z: float) -> float:
 		return lerpf(_hills(x, z), 0.0, cut)
 	return _hills(x, z)
 
+## The high ground's relief: sharp crests with gullies between them where `ridge` metres of hill rise, 1 (untouched) on the low ground.
+static func _crags(x: float, z: float, ridge: float) -> float:
+	var high: float = smoothstep(4.0, 13.0, ridge)
+	if high <= 0.0:
+		return 1.0
+	var bend: float = 1.5 * sin(z * 0.031 + x * 0.013) + 0.8 * sin(x * 0.047 - z * 0.019)
+	var spur: float = 1.0 - absf(sin(z * 0.052 + x * 0.021 + bend))
+	var rib: float = 1.0 - absf(sin(z * 0.137 - x * 0.083 + 1.7 * bend))
+	var crest: float = 1.0 - absf(sin(x * 0.061 - z * 0.028 + bend * 0.7))
+	return lerpf(1.0, 0.66 + 0.46 * spur + 0.14 * rib + 0.20 * crest, high)
+
 static func _hills(x: float, z: float) -> float:
 	var r: float = lake_radius(x, z)
 	var shore: float = -2.25 + smoothstep(0.77, 1.11, r) * 2.72
@@ -127,7 +138,7 @@ static func _hills(x: float, z: float) -> float:
 	# Layered ridges enclose the water beyond the wooded shore, not a flat rim.
 	var ridge: float = maxf(0.0, absf(x - CENTER_X) - 82.0) * 0.23
 	ridge += maxf(0.0, z - 77.0) * 0.095
-	terrain += ridge * (0.75 + 0.25 * sin(x * 0.11 + z * 0.04))
+	terrain += ridge * (0.75 + 0.25 * sin(x * 0.11 + z * 0.04)) * _crags(x, z, ridge)
 	if z > 46.0:
 		var d: float = absf(x - flow_center(z))
 		var bank: float = -1.9 + smoothstep(flow_width(z) * 0.52, flow_width(z) + 3.0, d) * 2.65

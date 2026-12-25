@@ -17,3 +17,8 @@ description: The farmer on his donkey cart on the desert road (founder's own Dri
 - **The wave**: `vo_cart_man` starts the 3 s seated greeting; the right hand waves, while the left grip and seated hips remain fixed. Return to seated driving afterward. The cart keeps rolling after the quad passes. Preserve Inferno's existing performance; this is the farmer's independent skeleton.
 - **Verification**: `tests/ep2_road_cart_motion_test.tscn` checks imported motion, world-space stance drift, hoof height, wheel sign/radius, independent hands/seat, rendered rein endpoints and retry. The companion/cart test preserves slowdown, passing and exact dialogue order. `tools/ep2_cart/encounter_review.tscn` captures the actual passenger camera; `pose_review.tscn` is only a closer isolated inspection.
 - Retry (death in the woods) resets the cart (`_cart_s`, `_cart_state`, `_cart_warned`).
+- **One farmer, one place (founder 2026-12-23)**: the man at the claim office checkpoint before the auction IS this man. Woods road -> town
+  trough by Rich & Utah's (`Ep2FarmerTrip`) -> checkpoint. When the auction road is built, `Ep2SessionRoot._farmer_sets_out()` takes the same
+  `Ep2RoadCart` node out of town (`leave_for_auction()`, phase `AWAY`) and `AuctionRoadChamber.receive_farmer()` stands it there. Riding back
+  to Rich finds no man, donkey, cart or invisible footprint; the woods road is released too. Only a save loaded straight at the road builds
+  him afresh. Never add an `Ep2RoadCart.new()` without asking who owns him. Gate: `_one_farmer` in `tests/ep2_farmer_trip_test.gd`.

@@ -31,6 +31,9 @@ func _ready() -> void:
 	var bell_events := [0]
 	c.draw_bell_rung.connect(func(): bell_events[0] += 1)
 	c._advance_to(GoldTownChamber.Beat.DRAW)
+	c._tick_draw(0.5)
+	check("no toll while the stranger is still stretching his neck", c.is_opp_stretching() and c._town_audio.bell_count == 0)
+	c._end_stretch()
 	c._draw_wait = 0.1
 	c._hold = 0.0
 	c._show_active = false

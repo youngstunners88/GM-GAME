@@ -13,6 +13,9 @@ var max_yaw: float = deg_to_rad(70.0)
 var max_pitch: float = deg_to_rad(35.0)
 ## Of the turn, this share goes into the neck and the rest into the head.
 var neck_share: float = 0.35
+## While tracking, the share of the clip's own head and neck turn taken out, so the eyes stay on the target through a lively clip.
+var steady: float = 0.0
+var _steady_drawn: float = 0.0
 ## How fast the eased angles follow (1/s).
 const LOOK_RATE := 5.0
 ## The angles drawn on the last pass (radians), for tests and captures.
@@ -45,6 +48,11 @@ func _process_modification() -> void:
 	var k: float = clampf(LOOK_RATE * dt, 0.0, 1.0)
 	yaw_drawn = lerpf(yaw_drawn, want_yaw, k)
 	pitch_drawn = lerpf(pitch_drawn, want_pitch, k)
+	_steady_drawn = lerpf(_steady_drawn, steady if tracking else 0.0, k)
+	if _steady_drawn > 1e-3:
+		for b in [n, h]:
+			if b >= 0:
+				sk.set_bone_pose_rotation(b, sk.get_bone_pose_rotation(b).slerp(sk.get_bone_rest(b).basis.get_rotation_quaternion(), _steady_drawn))
 	if absf(yaw_drawn) < 1e-4 and absf(pitch_drawn) < 1e-4:
 		return
 	var side: Vector3 = Vector3.UP.cross(Quaternion(Vector3.UP, yaw_drawn) * Vector3(body_forward.x, 0.0, body_forward.z).normalized())

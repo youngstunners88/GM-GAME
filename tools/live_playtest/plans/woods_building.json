@@ -1,0 +1,71 @@
+{
+ "goal": "The painted headhouse can be walked round; both walls carry their lines",
+ "shipped": "8d538af5",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "walk": [
+    0,
+    22
+   ],
+   "max": 14
+  },
+  {
+   "walk": [
+    13.5,
+    16
+   ],
+   "max": 12
+  },
+  {
+   "walk": [
+    13.5,
+    -9
+   ],
+   "max": 15
+  },
+  {
+   "face": [
+    7.2,
+    3.0,
+    -9.1
+   ]
+  },
+  {
+   "shot": "side_wall"
+  },
+  {
+   "walk": [
+    12,
+    -17.5
+   ],
+   "max": 12
+  },
+  {
+   "walk": [
+    1.5,
+    -19
+   ],
+   "max": 14
+  },
+  {
+   "face": [
+    0,
+    3.0,
+    -12.3
+   ]
+  },
+  {
+   "shot": "back_wall"
+  },
+  {
+   "expect": "he walked to the back of the building",
+   "is": "p.z<-14"
+  }
+ ]
+}

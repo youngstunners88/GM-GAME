@@ -556,6 +556,10 @@ func _resolve_audio(base: String) -> String:
             return path
     return ""
 
+## The recorded line's file, or "" when it is not in this build.
+func voice_path(name: String) -> String:
+    return _resolve_audio("res://src/assets/sounds/voice/" + name)
+
 func play_sfx(name: String) -> void:
     var path := _resolve_audio("res://src/assets/sounds/" + name)
     if path == "":
@@ -569,6 +573,9 @@ func play_sfx(name: String) -> void:
     add_child(player)
     player.play()
     player.finished.connect(player.queue_free)
+
+## A recorded line has begun on this player; Episode 2 speakers move their mouths to it.
+signal voice_started(player: Node)
 
 ## Announcer voiceover (game-audio-forge pipeline). Ducks music −8dB while
 ## the line plays so the words always read, then restores. One line at a
@@ -681,6 +688,7 @@ func play_voice(name: String, recorded_stream: AudioStream = null) -> void:
     _duck_music_for_voice(VOICE_DUCK_DB, 0.15)
     _voice_player.play()
     _voice_player.finished.connect(_on_voice_finished)
+    voice_started.emit(_voice_player)
 
 ## Set the current music player's volume for the voice duck (tweened). Also remembered so a music track that LOOPS
 ## mid-speech (new player) starts already ducked instead of blasting back to full.

@@ -1,0 +1,165 @@
+{
+ "goal": "The mountains that always stood by the auction road read as mountains, no range was added, and the apple oaks are full and green",
+ "shipped": "bbff1384",
+ "room": "auction_road",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('walk_speed',0.0)"
+  },
+  {
+   "log": "s.set_meta('tr',s.CHAMBER_SCENES['lake_trail'].instantiate())"
+  },
+  {
+   "log": "s.add_child(s.get_meta('tr'))"
+  },
+  {
+   "log": "s.get_meta('tr').set_physics_process(false)"
+  },
+  {
+   "log": "s.get_meta('tr').setup(0,[],0)"
+  },
+  {
+   "log": "s.get_meta('tr').set_process(false)"
+  },
+  {
+   "log": "s.set_meta('lake',s.CHAMBER_SCENES['logans_lake'].instantiate())"
+  },
+  {
+   "log": "s.add_child(s.get_meta('lake'))"
+  },
+  {
+   "log": "s.get_meta('lake').hide()"
+  },
+  {
+   "log": "s.get_meta('lake').set_physics_process(false)"
+  },
+  {
+   "log": "s.get_meta('lake').setup(0,[],0)"
+  },
+  {
+   "log": "s.get_meta('lake').set_process(false)"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "until": "s.get_meta('tr').preview_lake(s.get_meta('lake'))!=null or s.get_meta('tr').lake_preview_done()",
+   "max": 12
+  },
+  {
+   "expect": "the lake's hills are built",
+   "is": "s.get_meta('tr').lake_preview_done()"
+  },
+  {
+   "log": "c.adopt_trail(s.get_meta('tr'))"
+  },
+  {
+   "log": "s.get_meta('tr')._sun.hide()"
+  },
+  {
+   "log": "s.get_meta('tr')._hud_layer.hide()"
+  },
+  {
+   "log": "s.get_meta('lake')._hud_layer.hide()"
+  },
+  {
+   "log": "c._camera.make_current()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "place": "c.at(5)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+-1.08),0.1,cos(c.ROAD_YAW+-1.08))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "fork_right"
+  },
+  {
+   "place": "c.at(5)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+1.08),0.1,cos(c.ROAD_YAW+1.08))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "fork_left"
+  },
+  {
+   "place": "c.at(110)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+1.48),0.1,cos(c.ROAD_YAW+1.48))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "wagon_left"
+  },
+  {
+   "place": "c.at(110)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+-1.08),0.1,cos(c.ROAD_YAW+-1.08))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "wagon_right"
+  },
+  {
+   "place": "c.at(220)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+1.9),0.1,cos(c.ROAD_YAW+1.9))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "further_left"
+  },
+  {
+   "place": "c.at(220)"
+  },
+  {
+   "face": "p+Vector3(sin(c.ROAD_YAW+0),0.1,cos(c.ROAD_YAW+0))*200"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "ahead"
+  },
+  {
+   "place": "c.at(300)"
+  },
+  {
+   "spy": {
+    "from": "c.at(318,0)+Vector3(0,2,0)",
+    "at": "c.at(330,-14)+Vector3(0,4,0)",
+    "fov": 70
+   },
+   "shot": "oak_a"
+  },
+  {
+   "spy": {
+    "from": "c.at(318,0)+Vector3(0,2,0)",
+    "at": "c.at(330,14)+Vector3(0,4,0)",
+    "fov": 70
+   },
+   "shot": "oak_b"
+  }
+ ]
+}

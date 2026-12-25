@@ -22,10 +22,11 @@ const STABLE_POS := Vector3(-16.0, 0.0, 1222.0)
 const PADDOCK := Rect2(-24.0, 1204.0, 20.0, 36.0)
 const ACCESS_CLEAR := Rect2(-4.0, 1216.0, 16.0, 12.0)
 const TALK_RADIUS := 3.0
-const GREET_RADIUS := 6.5
+const MOUNTED_TALK_RADIUS := 4.0            # the horse keeps him a little further off
+const GREET_RADIUS := 9.0
 ## Walk off mid-sentence beyond this and Dude calls it rude (and says goodbye). Not once the horse is paid for: then leaving is the point.
-const LEAVE_RADIUS := 8.5
-const REARM_RADIUS := 12.0
+const LEAVE_RADIUS := 11.5
+const REARM_RADIUS := 15.0
 const CHOOSE_RADIUS := 2.4
 const CLIPS := ["idle", "walk", "run", "turn", "jump"]
 const HORSES: Array = [
@@ -52,6 +53,8 @@ const RIDE_LINE: Array = [Vector2(-11.5, 1213.5), Vector2(-11.0, 1216.0), Vector
 	Vector2(-9.0, 1213.5), Vector2(-11.0, 1213.5), Vector2(-13.0, 1213.5)]
 const RIDE_AHEAD := 1.0                       # metres of line he looks along
 const RIDE_TURN := deg_to_rad(60.0)
+const SADDLE_TURN := deg_to_rad(70.0)          # past this off his chest the horse turns too
+const SADDLE_TURN_RATE := deg_to_rad(38.0)
 const RIDE_ROOT := Vector3(-0.17, 1.12, 0.05) # his own origin in the horse's space while he is up
 const RIDE_SPEED := 0.80
 const CLIP_BLEND := 0.25
@@ -160,6 +163,7 @@ var _dude_waited: float = 0.0
 var _taken: int = -1                          # the horse Lil Blunt rode away on
 var _far_for: float = 0.0
 var _ride_from_yaw: float = 0.0
+var _last_player: Vector3 = Vector3.ZERO
 var _ride_from: Vector3 = Vector3.ZERO
 var _ride_distance: float = 0.0
 var _drink_next: float = 16.0
@@ -172,23 +176,36 @@ var _ripples: Ep2WaterRipples
 
 static func build(parent: Node3D, props: Array, walls: Array) -> Ep2StableYard:
 	var yard := Ep2StableYard.new()
+	Ep2Slice.hold()
+	build_sliced(parent, props, walls, yard)
+	Ep2Slice.release()
+	return yard
+
+
+static func build_sliced(parent: Node3D, props: Array, walls: Array, yard: Ep2StableYard) -> void:
 	yard.name = "StableYard"
 	parent.add_child(yard)
 	yard._rng.seed = 771027
 	yard._build_set(walls)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	yard._build_ranch_props(props, walls)
+	await Ep2Slice.warm(FOREST_KIT)
 	yard._build_trees(props)
-	yard._build_horses(props)
+	await Ep2Slice.warm(Ep2TownLife.HORSE)
+	await yard._build_horses(props)
 	if ResourceLoader.exists(DUDE) and ResourceLoader.exists(ASSISTANT):
+		await Ep2Slice.warm(DUDE)
 		yard._build_actor("Dude", DUDE, 1.84, DUDE_PATH, DUDE_WALK, 9.0, props)
+		await Ep2Slice.warm(ASSISTANT)
 		yard._build_actor("StableAssistant", ASSISTANT, 1.72, ASSISTANT_PATH, 0.8, 3.0, props)
 	if yard.actors.size() == 2 and not yard.horses.is_empty():
 		for f in yard.actors: f.clip_blend = CLIP_BLEND
 		yard.actors[0].walk_clip_speed = DUDE_STRIDE
 		yard.actors[0].max_turn_deg_s = 240.0
+		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.rider = Ep2DudeRider.saddle_up(yard, yard.actors[0], yard.horses[0])
+		if Ep2Slice.due(): await Ep2Slice.next()
 		yard.hand = Ep2StableHand.hire(yard, yard.actors[1])
-	return yard
 
 
 func _part(parent: Node3D, label: String, at: Vector3, size: Vector3, mat: Material) -> MeshInstance3D:
@@ -494,6 +511,7 @@ func _build_actor(label: String, path: String, height: float, route: Array, spee
 	if label == "Dude":
 		_dude_gesture = Ep2NpcGesture.install(folk, {
 			"ChillBuds": Ep2NpcGesture.marker(self, "ChillBuds", Ep2BudPatch.POS + Vector3(0.0, 0.8, 0.0)),
+			"RailHorse": Ep2NpcGesture.marker(self, "RailHorse", (HORSES[RAIL][0] as Vector3) + Vector3(0.0, 1.3, 0.0)),
 			"LogansLake": Ep2NpcGesture.marker(self, "LogansLake", Ep2LakeRoad.ORIGIN + Vector3(73.0, 1.8, -22.0))})
 	folk.hold_clip("idle")
 	folk.anim_player().seek(0.7 + actors.size() * 2.1, true)
@@ -524,6 +542,7 @@ func _build_horses(props: Array) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 241024
 	for i in HORSES.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var horse: Node3D = scene.instantiate()
 		horse.name = WALKING_HORSE if i == 4 else "StableHorse%d" % i
 		Ep2HorseCoat.apply(horse, str(Ep2HorseCoat.YARD_ORDER[i % Ep2HorseCoat.YARD_ORDER.size()]))
@@ -599,9 +618,15 @@ func _dismount_dead_horse(horse: Node3D) -> void:
 	dude.rotation.y = 0.0
 
 
-## True when Dude is at the yard, off his horse and able to have a conversation.
+## True when Dude is at the yard and free to talk, on his feet or in the saddle.
 func can_talk(player: Vector3, radius: float = TALK_RADIUS) -> bool:
-	return not _quiet and not _conv_active and _ride_state == "" and actors.size() == 2 and player.distance_to(actors[0].position) <= radius
+	if is_dude_riding(): radius = maxf(radius, MOUNTED_TALK_RADIUS)
+	return not _quiet and not _conv_active and actors.size() == 2 and _gap_to_dude(player) <= radius
+
+
+## How far Lil Blunt is from Dude over the ground, whether Dude stands or sits on his horse.
+func _gap_to_dude(player: Vector3) -> float:
+	return Vector2(player.x - actors[0].position.x, player.z - actors[0].position.z).length()
 
 
 ## Start or continue Dude's yard-owned conversation. Chambers only present the
@@ -610,8 +635,9 @@ func try_talk(player: Vector3, radius: float = TALK_RADIUS) -> bool:
 	if not can_talk(player, radius) or _talk_cd > 0.0: return false
 	_talk_cd = 0.35
 	_auto_armed = false
-	actors[0].stop()
-	actors[0].face_point(player)
+	if not is_dude_riding():
+		actors[0].stop()
+		actors[0].face_point(player)
 	var lines: Array = []
 	if _referred and not _horse_deal_done:
 		_greeted = true
@@ -715,7 +741,7 @@ func _perform_conversation_action(action: String) -> void:
 			buy_buds()
 		"tell_patch":
 			_patch_told = true
-			if not actors.is_empty():
+			if not actors.is_empty() and not is_dude_riding():
 				actors[0].stop()
 				actors[0].face_point(Ep2BudPatch.POS)
 		"horse_deal":
@@ -757,7 +783,7 @@ func try_auto_greet(player: Vector3) -> bool:
 
 ## Lil Blunt walked off mid-sentence before the horse was paid for: Dude cuts the talk short with one rude-and-goodbye line.
 func _check_walked_off(player: Vector3) -> void:
-	var gap: float = player.distance_to(actors[0].position)
+	var gap: float = _gap_to_dude(player)
 	if gap > REARM_RADIUS:
 		_auto_armed = true
 	if not _conv_active or _horse_deal_done or _conv_queue.is_empty() or str(_conv_current.get("id", "")) == "dude_ranch_17":
@@ -772,7 +798,7 @@ func nearest_horse(player: Vector3) -> int:
 	var best: int = -1
 	var best_d: float = CHOOSE_RADIUS
 	for i in horses.size():
-		if not _horse_alive(i):
+		if not _horse_alive(i) or (i == 0 and is_dude_riding()):
 			continue
 		var d: float = player.distance_to(horses[i].global_position)
 		if d < best_d:
@@ -781,9 +807,10 @@ func nearest_horse(player: Vector3) -> int:
 	return best
 
 
+## The horse he can get on now, whatever Dude is doing; -1 beside none, or beside Dude's own.
 func mount_candidate(player: Vector3) -> int:
 	var i: int = nearest_horse(player)
-	return i if i > 0 and not is_dude_riding() else -1
+	return i if i > 0 else -1
 
 
 ## He swings up onto horse `i` where it stands: it is the ridden horse from now on (the trail hides it under him).
@@ -894,6 +921,7 @@ func step(delta: float, player: Vector3, quiet: bool = false) -> void:
 	if not quiet: _time += dt
 	if not quiet and not actors.is_empty():
 		_check_walked_off(player)
+	_last_player = player
 	_tick_conversation(dt, quiet)
 	_tick_dude(dt, player, quiet)
 	if not quiet: _tick_walking_horse()
@@ -958,6 +986,10 @@ func _tick_routine(index: int, delta: float) -> void:
 	_advance_folk(folk, delta)
 
 
+## Somebody of the town talking to Dude (world), INF when nobody is: he stands and faces them. Lil Blunt always comes first.
+var caller: Vector3 = Vector3.INF
+
+
 func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 	if actors.is_empty(): return
 	var dude: Ep2TownFolk = actors[0]
@@ -972,6 +1004,11 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 			_ride_next = _time + 12.0
 		dude.stop()
 		dude.face_point(player)
+		_advance_folk(dude, delta)
+		return
+	if _ride_state == "" and caller != Vector3.INF:
+		dude.stop()
+		dude.face_point(caller)
 		_advance_folk(dude, delta)
 		return
 	match _ride_state:
@@ -997,7 +1034,8 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 		"mount", "dismount":
 			_tick_mount(dude, delta, player)
 		"ride":
-			_tick_ride(delta, player)
+			if _conv_active: _tick_saddle_talk(delta, player)
+			else: _tick_ride(delta, player)
 			dude.anim_player().advance(delta)
 
 
@@ -1079,6 +1117,11 @@ func _seat_dude(delta: float, seen: bool) -> void:
 			weight = 0.0
 	var walking: bool = _ride_state == "ride" and (_horse_anims[0] as AnimationPlayer).current_animation == "horse_walk"
 	_ride_sway = move_toward(_ride_sway, 1.0 if walking else 0.0, delta * 1.6)
+	if _dude_gesture != null:
+		_dude_gesture.mounted = _ride_state == "ride"
+		_dude_gesture.occupied = _ride_state in ["mount", "dismount"]
+	rider.attend = move_toward(rider.attend, 1.0 if _conv_active and _ride_state == "ride" else 0.0, delta / 0.7)
+	rider.attend_at = _last_player
 	if weight > 0.0:
 		dude.facing = dude.rotation.y
 		if seen and delta > 0.0:
@@ -1149,6 +1192,30 @@ func _tick_ride(delta: float, player: Vector3) -> void:
 	_ride_distance += at.distance_to(horse.position)
 	horse.position = at
 	horse.rotation.y = yaw
+
+
+## He reins in to talk. If Lil Blunt is behind his shoulder the horse steps round on the spot, where there is room for it.
+func _tick_saddle_talk(delta: float, player: Vector3) -> void:
+	var horse: Node3D = horses[0]
+	_ride_turning = move_toward(_ride_turning, 0.0, delta)
+	var to: Vector3 = player - horse.position
+	var off: float = wrapf(atan2(to.x, to.z) - (horse.rotation.y + HORSE_FORWARD_YAW), -PI, PI)
+	var over: float = absf(off) - SADDLE_TURN
+	if over <= 0.0 or not _room_to_turn(player):
+		_play_horse(0, "horse_stand", 1.0)
+		return
+	horse.rotation.y += signf(off) * minf(over, SADDLE_TURN_RATE * delta)
+	_play_horse(0, "horse_walk", 0.6)
+
+
+func _room_to_turn(player: Vector3) -> bool:
+	var at: Vector3 = horses[0].position
+	if _ride_along < 0.0 or _ride_along >= (_ride_course().size() - 1) * 0.1 - 1.5 or player.distance_to(at) < 2.0: return false
+	if actors.size() > 1 and actors[1].position.distance_to(at) < 2.2: return false
+	for i in range(1, horses.size()):
+		if horses[i].visible and horses[i].position.distance_to(at) < 2.6: return false
+	return at.x > -22.9 + 0.8 and at.x < -5.1 and at.z > 1206.4 and at.z < 1237.6 \
+		and not (at.x > -24.4 and at.x < -14.6 and at.z > 1217.4 and at.z < 1226.6)
 
 
 func _ride_blocked(candidate: Vector3, player: Vector3) -> bool:

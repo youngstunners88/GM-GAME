@@ -20,7 +20,7 @@ if [ -n "$BRANCH" ]; then
 fi
 
 # Who conducts the merge train (skill ship-handover)
-BATON=$(timeout 6 python3 scripts/ship-baton.py status 2>/dev/null | head -12)
+BATON=$(timeout 6 python3 scripts/ship-baton.py status 2>/dev/null | cut -c1-300 | head -24)
 if [ -n "$BATON" ]; then
     echo ""
     echo "Merge train:"
@@ -93,7 +93,7 @@ if [ -n "$BR_NOW" ] && [ "$BR_NOW" != "master" ] && [ "$BR_NOW" != "main" ]; the
         echo "=== LIVE-BUILD CHECK: only master deploys ==="
         echo "  $BR_NOW is $BEHIND behind master, $AHEAD commit(s) not on master."
         [ "${BEHIND:-0}" -gt 0 ] && echo "  → Merge first: git merge origin/master   (other sessions shipped work)"
-        [ "${AHEAD:-0}" -gt 0 ] && echo "  → Not live until shipped: scripts/ship-to-master.sh"
+        [ "${AHEAD:-0}" -gt 0 ] && echo "  → Finished and tested? python3 scripts/ship.py ready   (GitHub ships it; never land on master yourself)"
         echo "  → Other sessions / Codex shipping? bash scripts/ship-radar.sh   (skill ship-traffic-control)"
     fi
 fi

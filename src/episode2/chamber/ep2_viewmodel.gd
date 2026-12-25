@@ -136,6 +136,43 @@ var _exp_mats: Array = []                       # [StandardMaterial3D copy, its 
 func attach(cam: Camera3D) -> void:
 	if rifle != null or cam == null:
 		return
+	for i in ATTACH_STEPS:
+		attach_step(cam, i)
+
+
+## What the steps below instance; a room built in the background reads each on a frame of its own first.
+const MODELS := [RIFLE_BASE, Ep2Extras.BOW, PICK_HELD_MODEL]
+const ATTACH_STEPS := 6
+var _pending_views: Dictionary = {}                 # the views built so far: no weapon can be selected until all are there
+## Attach in parts, one per frame in a background build: call with i = 0 .. ATTACH_STEPS - 1, in order.
+func attach_step(cam: Camera3D, i: int) -> void:
+	if cam == null or not _weapon_views.is_empty():
+		return
+	match i:
+		0: _attach_rifle(cam)
+		1: Ep2ViewHands.attach(rifle)
+		2: _attach_flash(cam)
+		3: _add_view(cam, Ep2ArmoryState.REM, Ep2RemingtonView.make_founder())
+		4:
+			var bow := Ep2BowView.make(true)
+			_add_view(cam, Ep2ArmoryState.BOW, bow, float(bow.get_meta("vm_scale", 1.0)))
+		5:
+			_add_view(cam, Ep2ArmoryState.PICK, _make_pickaxe_view())
+			_pending_views[Ep2ArmoryState.WIN] = rifle
+			_active_id = Ep2ArmoryState.WIN
+			_weapon_views = _pending_views
+			_pending_views = {}
+			_sync_weapon()
+
+
+func _add_view(cam: Camera3D, id: String, view: Node3D, size: float = 1.0) -> void:
+	cam.add_child(view)
+	view.scale = Vector3.ONE * VM_SCALE * size
+	view.visible = false
+	_pending_views[id] = view
+
+
+func _attach_rifle(cam: Camera3D) -> void:
 	camera = cam
 	# Rendering never awards ownership or refills a gun. The host binds story state.
 	_connect_active_gun()
@@ -157,7 +194,9 @@ func attach(cam: Camera3D) -> void:
 	rifle.scale = Vector3.ONE * VM_SCALE
 	_build_muzzle_flash()
 	_rifle_sight_height()                           # measure the sights BEFORE the hands are added (they must not count)
-	Ep2ViewHands.attach(rifle)
+
+
+func _attach_flash(cam: Camera3D) -> void:
 	_flash_light = OmniLight3D.new()
 	_flash_light.light_color = Color(1.0, 0.8, 0.5)
 	_flash_light.light_energy = 0.0
@@ -166,24 +205,6 @@ func attach(cam: Camera3D) -> void:
 	_flash_light.position = Vector3(0.2, -0.15, -1.0)
 	_build_audio()
 	_apply_exposure()
-	_weapon_views[Ep2ArmoryState.WIN] = rifle
-	_active_id = Ep2ArmoryState.WIN
-	var revolver := Ep2RemingtonView.make_founder()
-	cam.add_child(revolver)
-	revolver.scale = Vector3.ONE * VM_SCALE
-	revolver.visible = false
-	_weapon_views[Ep2ArmoryState.REM] = revolver
-	var bow := Ep2BowView.make(true)
-	cam.add_child(bow)
-	bow.scale = Vector3.ONE * VM_SCALE * float(bow.get_meta("vm_scale", 1.0))
-	bow.visible = false
-	_weapon_views[Ep2ArmoryState.BOW] = bow
-	var pick: Node3D = _make_pickaxe_view()
-	cam.add_child(pick)
-	pick.scale = Vector3.ONE * VM_SCALE
-	pick.visible = false
-	_weapon_views[Ep2ArmoryState.PICK] = pick
-	_sync_weapon()
 
 
 ## The first-person view of a new-stock gun, made on first use and kept.
@@ -192,7 +213,7 @@ func _ensure_armory_gun(id: String) -> void:
 		return
 	var view: Node3D = Ep2ArmoryGunView.make(id)
 	camera.add_child(view)
-	view.scale = Vector3.ONE * VM_SCALE
+	view.scale = Vector3.ONE * VM_SCALE * float(view.get_meta("vm_scale", 1.0))
 	view.visible = false
 	_weapon_views[id] = view
 	_apply_world_shadows_to(view)
@@ -234,6 +255,15 @@ func _apply_exposure() -> void:
 const VM_LIGHT_LAYER := 1 << 19
 var _key_light: OmniLight3D = null
 var _key_max: float = 0.0
+## Where the key light stands in camera space: left of the gun, about as far from the glove as from the receiver, so both get the same light.
+const KEY_AT := Vector3(-0.5, -0.1, 0.2)
+## The view direction, off the sun, that the sun lights best (glove and receiver together): there the key is off.
+const KEY_REST := -PI * 2.0 / 3.0
+## The town's own key: up-left and closer to the glove, stronger.
+const TOWN_KEY_AT := Vector3(-0.25, 0.32, 0.05)
+const TOWN_KEY_REST := -PI * 0.5
+const TOWN_KEY_ENERGY := 4.7
+var _town_key: float = 0.0
 var _sun_toward_yaw: float = NAN
 
 
@@ -255,20 +285,43 @@ func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 		_key_light.light_color = Color(1.0, 0.93, 0.82)
 		_key_light.omni_range = 1.6
 		_key_light.omni_attenuation = 0.6
-		_key_light.position = Vector3(-0.25, 0.32, 0.05)          # camera space: up-left, a hand's width behind the eye
 		camera.add_child(_key_light)
 	_update_key_light()
 
 
-## The sun lights the held gun best when it is off his right side (measured: peak with the view ~90 deg left of the sun) and not
-## at all from behind; the key light fills exactly what the sun leaves out, so the gun's brightness stays level as he turns.
+## 0 = the open country's key, 1 = the town's; the rooms on either side of the town walk it, so nothing jumps at the hand-over.
+func set_town_key(k: float) -> void:
+	_town_key = clampf(k, 0.0, 1.0)
+	_update_key_light()
+
+
+## The key light fills what the sun leaves out as he turns, so the glove keeps its olive and the steel stays readable all the way round.
 func _update_key_light() -> void:
 	if _key_light == null or camera == null or not camera.is_inside_tree():
 		return
 	var f: Vector3 = -camera.global_transform.basis.z
 	var yaw: float = atan2(f.x, f.z)
-	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw - PI * 0.5)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
-	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
+	var rest: float = lerpf(KEY_REST, TOWN_KEY_REST, _town_key)
+	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + rest)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
+	_key_light.position = KEY_AT.lerp(TOWN_KEY_AT, _town_key)
+	_key_light.light_energy = lerpf(_key_max, TOWN_KEY_ENERGY, _town_key) * (1.0 - s) + 0.1
+
+
+## The key light has no layer cull in the web renderer (measured in Godot 4.3's GL Compatibility: with light_cull_mask 0 it still lit
+## them): whatever rests within 1.6 m of his eye turns pale. A room that puts his bare hands on something near switches it off meanwhile.
+func set_key_lit(on: bool) -> void:
+	if _key_light != null:
+		_key_light.visible = on
+
+
+## Energy of the held gun's key light right now, 0 when it is off.
+func key_energy() -> float:
+	return _key_light.light_energy if _key_light != null and _key_light.visible else 0.0
+
+
+## The gun is all the way down, out of the frame.
+func is_down() -> bool:
+	return _vm_low >= 1.0
 
 
 var _shadows_set: bool = false
@@ -445,6 +498,8 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	pos += hit_offset
 	rot += hit_twist
 	# recoil: the rifle jumps back and its muzzle lifts, then settles
+	if rifle.has_meta("push"):
+		pos += Vector3(0.0, 0.0, -float(rifle.get_meta("push")))          # the bow arm: locking out under the draw, jumping forward at the loose
 	pos += Vector3(0.0, 0.016, 0.085) * _recoil * lerpf(1.0, 0.55, ads_k)
 	rot.x += 0.12 * _recoil * lerpf(1.0, 0.6, ads_k)
 	# the lever cycle: after each shot the rifle dips and rolls as the lever is racked
@@ -457,7 +512,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	# the shell-by-shell reload: the rifle tilts to show the loading gate and taps once per shell
 	if gun.reloading:
 		var tap: float = absf(sin(_anim_t * PI / gun.reload_interval))
-		rot.z += -0.55
+		rot.z += float(rifle.get_meta("reload_roll", -0.55))
 		rot.x += 0.28
 		pos += Vector3(-0.05, -0.05 - 0.02 * tap, 0.04)
 	var piv: Vector3 = Vector3(rifle.get_meta("arm_pivot", Vector3.ZERO)) * rifle.scale.x
@@ -470,7 +525,7 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 		set_shown(_shown)
 
 
-const BOW_CREAK := "ep2_bow_creak.mp3"                  # 0.88 s: stretched to the 0.7 s draw (pitch 1.257) so the creak ends as the string reaches full draw
+const BOW_CREAK := "ep2_bow_creak.mp3"                  # 0.88 s: pitched to the draw's length so the creak ends as the string reaches full draw
 var _creak: AudioStreamPlayer = null
 var _was_drawing: bool = false
 
@@ -518,7 +573,8 @@ func _ensure_founder_bow() -> void:
 
 func _on_fired() -> void:
 	if gun is Ep2Bow:
-		_recoil = 0.12
+		_recoil = 0.35
+		cam_kick += gun.kick_rad()
 		_sfx("ep2_bow_loose")
 		fired.emit()
 		return

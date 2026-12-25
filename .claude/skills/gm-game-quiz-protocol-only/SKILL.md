@@ -37,4 +37,4 @@ protocol updates in STATUS.md. Current facts:
    portal room test). It bans game-meta words and checks the count.
 3. Run `portal_room_test` and `protocol_portals_test`.
 4. If a protocol fact changes (founder update), change `portal_copy.json`, the voice clips and the quiz TOGETHER.
-5. Ship via `scripts/ship-to-master.sh`; say live only after the itch deploy is green.
+5. Ship via `python3 scripts/ship.py ready`; say live only after the itch deploy is green.

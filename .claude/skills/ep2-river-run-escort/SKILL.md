@@ -59,3 +59,13 @@ overlook is the fault. Map every spawn/activation trigger first: what fires it (
 Capture a board: the Shipment against a rock, the rock breaking, the log jam before/after, a ridge man firing mid-run.
 </content>
 </invoke>
+
+## The bears come out of the wood (2026-12-22)
+- `Ep2RiverWood` grows both banks (brush hedge 9-12 m from the centre line, firs behind). Every river bear starts at `hide_spot`, never on
+  the open bank: `_bear_from_wood` -> `go` = lurk (trees shake, `brush_rustle`, birds) -> wait -> charge -> flank (if the Shipment is far) ->
+  leap -> `swim` -> `board` in a hold of his own. Bow bears: lurk -> shift -> stand (side-on, `aim_pitch`) -> loose -> shift again.
+- The wind is kept low on purpose so a shake reads; `ridge_bears_film.tscn -- parts=stir` measures it. Firs cast no shadow on the bank (a
+  bear in it could not be seen). Never spawn past an unbroken block: a swimmer cannot get through it.
+- Gate `tests/ep2_ridge_emerge_test`.
+- With the haul (`ep2-shipment-haul-rope`): `_wade` switches a bear between swimming and his own feet at the water's edge, so he hauls in the
+  river, walks the crate up the bank, and one killed on land lies there instead of sinking.

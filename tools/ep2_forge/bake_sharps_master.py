@@ -9,11 +9,15 @@ The founder's rifle carries its own brass scope, so no sight is generated. --sco
 rings and mounts keep their shape) so the eyepiece sits forward of the eye. Prints ANCHOR lines for Ep2ArmoryGunView / Ep2ArmoryPose (game frame).
 """
 import math
+import os
 import sys
 
 import bpy
 import numpy as np
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "ep2_blender"))
+import seam_weld
 
 a = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = a[0], a[1].rstrip("/")
@@ -35,6 +39,9 @@ bpy.context.view_layer.objects.active = obj
 obj.select_set(True)
 bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM')
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+seam_weld.weld(obj, 0.001)          # seams closed before any collapse, or it pulls them apart
+seam_weld.double_sided(obj)
 
 # 2M tris: a first collapse to ~150k keeps every edge the bake needs and makes the rest fast
 def decimate(o, target):
@@ -216,7 +223,7 @@ for i, zp in enumerate([z_eye + 0.075, z_obj - 0.07]):
     near = (np.abs(g[:, 2] - zp) < 0.006) & (np.abs(g[:, 0]) < 0.012) & (g[:, 1] < RIFLE_TOP + 0.005)
     foot = float(g[near, 1].max()) if near.any() else 0.015
     tb = (np.abs(g[:, 2] - zp) < 0.004) & (g[:, 1] > TUBE_FLOOR)
-    r_here = float(np.max(np.hypot(g[tb, 0], g[tb, 1] - axis_y))) if tb.any() else 0.022     # the tube's own radius under this ring
+    r_here = float(np.percentile(np.hypot(g[tb, 0], g[tb, 1] - axis_y), 60)) if tb.any() else 0.022     # the tube's own radius under this ring
     h = (axis_y - r_here) - foot + 0.006
     p_ = post_mesh("ScopePost%d" % i, (0.010, h, 0.014), (0.0, foot + h * 0.5 - 0.003, zp))
     p_.data.materials.append(mt)

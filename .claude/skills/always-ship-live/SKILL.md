@@ -1,6 +1,6 @@
 ---
 name: always-ship-live
-description: END-OF-TURN GATE for every change to the game. Commit, push, ship to master, prove master's CI deployed to the CURRENT itch page, and never report "done" or "live" before that proof. TRIGGER at the end of EVERY turn that touched the repo, whenever the founder says "ship", "you didn't ship/commit", "the URL changed", "is it live", or complains about stale links; also before writing any itch/deploy URL anywhere.
+description: END-OF-TURN GATE for every change to the game. Commit, mark the branch ready for the merge train, and never report "done" or "live" before that proof. TRIGGER at the end of EVERY turn that touched the repo, whenever the founder says "ship", "you didn't ship/commit", "the URL changed", "is it live", or complains about stale links; also before writing any itch/deploy URL anywhere.
 ---
 
 # Why this exists
@@ -20,16 +20,17 @@ old slug to `RETIRED_SLUGS` in `scripts/ship-check.sh` in the same commit.
 # The end-of-turn sequence (every turn that changed a file, no exceptions, no asking)
 1. `bash scripts/ship-check.sh` (uncommitted files, unpushed commits, behind master, stale URLs).
 2. Update `STATUS.md` (what changed, what is next) and commit with a real message.
-3. `git push -u origin <branch>`; retry on network errors only.
-4. `bash scripts/ship-to-master.sh`. On a merge conflict keep BOTH sessions' work (CLAUDE.md parallel-session rule);
-   built files (`web/game/index.html`) take master's version, STATUS.md keeps both entries. A stale class cache
+3. `git fetch origin && git merge origin/master`, keeping BOTH sessions' work, and run the tests for what you changed.
+4. `python3 scripts/ship.py ready`. It pushes and marks the branch; GitHub ships it on the next train (skill `ship-lanes`).
+   Start the next build; do not wait and do not land on master yourself. In merges, built files (`web/game/index.html`)
+   take master's version and STATUS.md keeps both entries. A stale class cache
    ("Identifier X not declared") is `godot --headless --editor --quit`, not a code bug.
-5. PROVE IT LIVE with the GitHub MCP (no `gh` CLI exists): `actions_list list_workflow_runs export-game.yml
+5. "Is it live?": `python3 scripts/ship.py list` says LIVE after the deploy step succeeded. By hand, with the GitHub MCP: `actions_list list_workflow_runs export-game.yml
    branch=master` -> the run whose `head_sha` is the shipped commit must be `completed/success`; then
    `actions_list list_workflow_jobs <run_id>` -> step "Deploy to itch.io via butler" must be `success`;
-   `get_job_logs` tail must say "Pushed to https://youngstunners88.itch.io/smokerealm". A CI run takes ~8-10 min: if it is
-   still `in_progress`, say "deploying", never "live", and check again (ScheduleWakeup/send_later) instead of ending silent.
-6. Tell the founder in two lines: the URL, the commit, and "deploy confirmed" or "deploying, will confirm".
+   `get_job_logs` tail must say "Pushed to https://youngstunners88.itch.io/smokerealm". A run takes 60-90 min: while it is
+   `in_progress`, say "deploying", never "live". The shipper proves it, so a builder does not wait for it.
+6. Tell the founder in two lines: the URL, the commit, and "ready, ships on the next train", "deploying" or "deploy confirmed".
    Include the build tag, and "hard refresh".
 
 # Words you may not use without the proof

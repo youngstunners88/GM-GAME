@@ -109,6 +109,56 @@ for side, pre in ((1, 'Left'), (-1, 'Right')):
     eb[pre + 'UpLeg'].tail = eb[pre + 'Leg'].head
     eb[pre + 'Leg'].tail = eb[pre + 'Foot'].head
     report[pre + 'Knee'] = tuple(round(c, 3) for c in eb[pre + 'Leg'].head)
+# FIT_DEPTH=1 (optional): put hips, knees, ankles, toes, spine and shoulders in the middle of the body front to back. The donor wears a
+# long gown and her knees rest well forward of the legs of anyone in stockings. The donor's own clips do not fit the new rest: every clip
+# then comes from retarget_bvh.py.
+if os.environ.get('FIT_DEPTH', '0') == '1':
+    def mid_y(z, side=0, x=None, w=0.02):
+        ys = [v.y for v in vs if abs(v.z - z) < w and abs(v.x) < 0.22 and (side == 0 or 0.01 < v.x * side) and (x is None or abs(v.x - x) < 0.05)]
+        return (min(ys) + max(ys)) / 2
+    hip_y = (mid_y(eb['LeftUpLeg'].head.z, 1) + mid_y(eb['RightUpLeg'].head.z, -1)) / 2
+    shoulder_y = []
+    for side, pre in ((1, 'Left'), (-1, 'Right')):
+        up, low, foot, toe = (eb[pre + n] for n in ('UpLeg', 'Leg', 'Foot', 'ToeBase'))
+        for b in (up, low, foot, toe):
+            b.use_connect = False
+        up.head.y = hip_y
+        low.head = Vector((low.head.x, mid_y(low.head.z, side) - 0.012, low.head.z))
+        foot.head = Vector((foot.head.x, mid_y(foot.head.z, side), foot.head.z))
+        sole = [v for v in vs if v.z < 0.05 * H and v.x * side > 0.01]
+        tip, heel = min(v.y for v in sole), max(v.y for v in sole)
+        ball = [v.x for v in sole if abs(v.y - (heel + 0.68 * (tip - heel))) < 0.03]
+        toe.head = Vector(((min(ball) + max(ball)) / 2, heel + 0.68 * (tip - heel), 0.03))
+        toe.tail = Vector((toe.head.x, tip, 0.02))
+        up.tail, low.tail, foot.tail = low.head, foot.head, toe.head
+        def arm_mid(x):
+            for w in (0.02, 0.035, 0.05):
+                band = [v for v in vs if abs(v.x - x) < w and v.z > 0.62 * H]
+                if len(band) >= 24:
+                    break
+            return Vector((x, (min(v.y for v in band) + max(v.y for v in band)) / 2, (min(v.z for v in band) + max(v.z for v in band)) / 2))
+        for nm in ('Arm', 'ForeArm', 'Hand'):
+            eb[pre + nm].use_connect = False
+        elbow, wrist = arm_mid(eb[pre + 'ForeArm'].head.x), arm_mid(eb[pre + 'Hand'].head.x)
+        eb[pre + 'Arm'].head.y = arm_mid(eb[pre + 'Arm'].head.x + side * 0.05).y
+        eb[pre + 'Arm'].tail = eb[pre + 'ForeArm'].head = elbow
+        eb[pre + 'ForeArm'].tail = eb[pre + 'Hand'].head = wrist
+        eb[pre + 'Hand'].tail = arm_mid(wrist.x + side * 0.09)
+        eb[pre + 'Shoulder'].tail = eb[pre + 'Arm'].head
+        shoulder_y.append(eb[pre + 'Arm'].head.y)
+    neck_y = sum(shoulder_y) / 2 - 0.02
+    lo, hi = eb['Hips'].head.z, eb['neck'].head.z
+    column = {n: (eb[n].head.copy(), eb[n].tail.copy()) for n in ('Hips', 'Spine02', 'Spine01', 'Spine', 'neck', 'Head')}
+    def on_column(v):
+        t = min(1.0, max(0.0, (v.z - lo) / (hi - lo)))
+        return Vector((v.x, hip_y + (neck_y - hip_y) * t - max(0.0, v.z - hi) * 0.25, v.z))
+    for n, (hd, tl_) in column.items():
+        eb[n].use_connect = False
+        eb[n].head, eb[n].tail = on_column(hd), on_column(tl_)
+    for pre in ('Left', 'Right'):
+        eb[pre + 'Shoulder'].use_connect = False
+        eb[pre + 'Shoulder'].head.y = neck_y
+    report['fit_depth'] = {'hips': round(hip_y, 3), 'neck': round(neck_y, 3), 'knees': [round(eb[p + 'Leg'].head.y, 3) for p in ('Left', 'Right')]}
 bpy.ops.object.mode_set(mode='OBJECT')
 # weights: region-aware nearest-segment weighting (Blender heat fails on these Tripo meshes, even on a voxel proxy)
 import numpy as np
@@ -183,6 +233,60 @@ if os.environ.get('GOWN', '0') == '1':
     W[low & (P[:, 0] >= 0), idx['LeftUpLeg']] = up[low & (P[:, 0] >= 0)]
     W[low & (P[:, 0] < 0), idx['RightUpLeg']] = up[low & (P[:, 0] < 0)]
     report['gown'] = int(low.sum())
+# WSMOOTH=<passes> (optional): average the weights over connected vertices (coincident ones as one point) so a full sleeve or an
+# armpit bends as a curve; a hard arm/torso border tears into spikes when the arms come down.
+WSMOOTH = int(os.environ.get('WSMOOTH', '0'))
+if WSMOOTH > 0:
+    _, point = np.unique(np.round(P, 4), axis=0, return_inverse=True)
+    point = point.reshape(-1)
+    count = np.bincount(point).astype(float)
+    E = np.array([e.vertices[:] for e in body.data.edges])
+    E = point[E]; E = np.unique(np.sort(E[E[:, 0] != E[:, 1]], axis=1), axis=0)
+    deg = np.bincount(E.ravel(), minlength=len(count)).astype(float)
+    w = np.stack([np.bincount(point, W[:, j]) for j in range(W.shape[1])], axis=1) / count[:, None]
+    for _pass in range(WSMOOTH):
+        near = np.stack([np.bincount(E[:, 0], w[E[:, 1], j], len(count)) + np.bincount(E[:, 1], w[E[:, 0], j], len(count))
+                         for j in range(w.shape[1])], axis=1) / np.maximum(deg, 1.0)[:, None]
+        w = np.where(deg[:, None] > 0, 0.5 * w + 0.5 * near, w)
+    W = w[point]; W /= W.sum(axis=1, keepdims=True)
+    report['smoothed'] = WSMOOTH
+# SMOOTH=<passes> (optional): diffuse the weights over the welded surface, so shoulders, elbows and hips bend instead of creasing at a
+# region's edge. Loose trim (straps, ruffles, laces) then takes the weights of the body right under it and never slides off it.
+SMOOTH = int(os.environ.get('SMOOTH', '0'))
+if SMOOTH > 0:
+    from mathutils.kdtree import KDTree
+    _, point = np.unique(np.round(P / 0.0004).astype(np.int64), axis=0, return_inverse=True)
+    point = point.ravel(); count = point.max() + 1
+    edges = np.array([e.vertices[:] for e in body.data.edges]); ea, eb2 = point[edges[:, 0]], point[edges[:, 1]]
+    live = ea != eb2; ea, eb2 = ea[live], eb2[live]
+    held = np.bincount(point, minlength=count).astype(float)
+    PW = np.stack([np.bincount(point, W[:, j], count) for j in range(W.shape[1])], axis=1) / held[:, None]
+    degree = np.maximum(np.bincount(ea, minlength=count) + np.bincount(eb2, minlength=count), 1)
+    for _pass in range(SMOOTH):
+        near_sum = np.stack([np.bincount(ea, PW[eb2, j], count) + np.bincount(eb2, PW[ea, j], count) for j in range(PW.shape[1])], axis=1)
+        PW = 0.5 * PW + 0.5 * near_sum / degree[:, None]
+    PW /= np.maximum(PW.sum(axis=1, keepdims=True), 1e-9)
+    shell = np.arange(count)
+    while True:
+        low2 = np.minimum(shell[ea], shell[eb2]); was = shell.copy()
+        np.minimum.at(shell, ea, low2); np.minimum.at(shell, eb2, low2)
+        if (was == shell).all():
+            break
+    size = np.bincount(shell, minlength=count)[shell]
+    where = np.zeros((count, 3)); where[point] = P
+    main = np.nonzero(size > 600)[0]
+    tree = KDTree(len(main))
+    for i in main:
+        tree.insert(where[i], int(i))
+    tree.balance()
+    trim = 0
+    for i in np.nonzero(size <= 600)[0]:
+        hits = tree.find_n(where[i], 4)
+        if hits[0][2] < 0.03:
+            share = np.array([1.0 / (x[2] + 0.002) for x in hits])
+            PW[i] = (share[:, None] * PW[[x[1] for x in hits]]).sum(0) / share.sum(); trim += 1
+    W = PW[point]
+    report['smooth'] = '%d passes, %d trim points on the body under them' % (SMOOTH, trim)
 for n in names:
     g = body.vertex_groups.new(name=n); col = W[:, idx[n]]
     for vi in np.nonzero(col > 0.01)[0]:

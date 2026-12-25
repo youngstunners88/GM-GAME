@@ -1,0 +1,347 @@
+{
+ "goal": "The hideout: Inferno's whiskey, the Winchester and the helmet handed over, target practice, then the open lift door",
+ "shipped": "",
+ "room": "smelting_facility",
+ "preset": "",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "until": "c.get_beat()>=1",
+   "max": 75
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_0"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_1"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_2"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_3"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_4"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_5"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_6"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "face": "c.get_bull().global_position+Vector3(0,1.5,0)"
+  },
+  {
+   "shot": "bull_7"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "until": "c.get_beat_name()=='VERB_TEACH'",
+   "max": 60
+  },
+  {
+   "log": "[c.get_beat_name(), c.has_winchester(), c.has_helmet()]"
+  },
+  {
+   "expect": "he has the Winchester and the helmet at the target practice",
+   "is": "c.get_beat_name()=='VERB_TEACH' and c.has_winchester() and c.has_helmet()"
+  },
+  {
+   "spy": {
+    "from": "p+Vector3(-3.0,2.0,-2.0)",
+    "at": "(p+c.get_bull().global_position)*0.5+Vector3(0,1.1,0)",
+    "fov": 65
+   },
+   "shot": "both"
+  },
+  {
+   "log": "c.debug_skip_lesson()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "shot": "practice"
+  },
+  {
+   "face": "c.get_mold_position(0)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "shot": "shot_0"
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "shot": "shot_1"
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(2)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(3)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(4)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(0)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "face": "c.get_mold_position(2)"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "key": "R"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "face": "c.get_mold_position(0)"
+  },
+  {
+   "aim": 0.5
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(1)"
+  },
+  {
+   "aim": 0.5
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(2)"
+  },
+  {
+   "aim": 0.5
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(3)"
+  },
+  {
+   "aim": 0.5
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "face": "c.get_mold_position(4)"
+  },
+  {
+   "aim": 0.5
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "unaim": 1
+  },
+  {
+   "log": "c.get_molds_left()"
+  },
+  {
+   "expect": "he shoots every target down",
+   "is": "c.get_molds_left()==0"
+  },
+  {
+   "until": "c.get_beat_name()=='EXIT'",
+   "max": 90
+  },
+  {
+   "shot": "after_practice"
+  },
+  {
+   "face": [
+    0,
+    1.8,
+    16.4
+   ]
+  },
+  {
+   "shot": "lift_door"
+  },
+  {
+   "walk": [
+    0,
+    18
+   ],
+   "max": 40,
+   "stop": "c.scene_file_path.ends_with('mine_lift.tscn')"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "in_lift_room"
+  },
+  {
+   "expect": "he walks through the open door into the lift room",
+   "is": "c.scene_file_path.ends_with('mine_lift.tscn')"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+[
+ {
+  "goal": "Utah's and Rich's knees bend only forward; the Armory upstairs is open and shows every weapon",
+  "build": "d14c9a0b",
+  "session": "session_01HPXfKCjwchrjze9bJgt1F6",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "river_dock_clear",
+  "build": "04410daa",
+  "session": "session_01HPXfKE6PiqtsPuRdVSiRm3",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "town_dude_stance",
+  "build": "04410daa",
+  "session": "session_01HPXfKDk6KwJhrYd7jDSvjK",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "Auction road: remove the added ranges and clear up the old mountains; no squeal before the ride; better apple oaks",
+  "build": "04410daa",
+  "session": "session_01HPXfKE2RqtJzToMC2PMj61",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "claude/freeze-continue-and-load passes GitHub's check and ships",
+  "build": "04410daa",
+  "session": "session_01HPXfKBYtauFJZn631R14oA",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "held_grip",
+  "build": "c489fef0",
+  "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
+  "branch": "claude/sharps-grip",
+  "opened": "2026-12-23"
+ },
+ {
+  "goal": "held_weapons",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKBFd1gEUgewZHrcahR",
+  "branch": "claude/fix-held-weapons-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "town_bar_drinks",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAk8EAdSnQmydYBk4c",
+  "branch": "claude/fix-town-bar-drinks-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKDgs7DodEt9gJdiC6z",
+  "branch": "claude/fix-olive-gloves-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "ep1_double_jump",
+  "build": "214f9f56",
+  "session": "session_01F2TeP1vTcVqWN8bcgBoLQ4",
+  "branch": "claude/fix-ep1-double-jump-214f",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "mine_lift_view",
+  "build": "214f9f56",
+  "session": "session_01F2TeNz38evZwcTsW7uBdRt",
+  "branch": "claude/fix-mine-lift-view-214f",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "stockpile_reaction",
+  "build": "214f9f56",
+  "session": "session_01F2TeNzdeJrxWhRn8U6e9Jk",
+  "branch": "claude/fix-stockpile-reaction-214f",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_bow",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAhJ4pwHTHxfgzazGA",
+  "branch": "claude/bow-push-forearms",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKAVtDmzU9U788svXWY",
+  "branch": "claude/fix-long-gun-arms-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "ep1_hud_lives",
+  "build": "47a09c01",
+  "session": "session_01HPXfKBJX8hBtoXPhqj8aJ5",
+  "branch": "claude/fix-ep1-hud-lives-47a0",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "hideout_clean_screen",
+  "build": "47a09c01",
+  "session": "session_01HPXfKBANF5MG5qN8wpoSXd",
+  "branch": "claude/fix-hideout-clean-screen-47a0",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "lake_push_gloves",
+  "build": "47a09c01",
+  "session": "session_01HPXfK9Z2xd3XaqFmGg73UV",
+  "branch": "claude/fix-lake-push-gloves-47a0",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "4bda7ea4",
+  "session": "session_01HPXfKCUPVRufthdfGWbYvC",
+  "branch": "claude/fix-weapon-details-4bda",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "stockpile_reaction",
+  "build": "f55327dc",
+  "session": "opened by acct-9e9d83; its id is not visible from this account",
+  "branch": "claude/fix-stockpile-reaction-f553",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "lake_gun_gloves",
+  "build": "0533b455",
+  "session": "session_01HPXfKD3aGa7YUGsktFNrhk",
+  "branch": "claude/fix-lake-gun-gloves-0533",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "stockpile_reaction",
+  "build": "f55327dc",
+  "session": "session_01F2TeP1csCF1VyT7q5nXjW2",
+  "branch": "claude/fix-stockpile-reaction-f553",
+  "opened": "2026-12-24"
+ },
+ {
+  "goal": "lake_gun_gloves",
+  "build": "f55327dc",
+  "session": "session_01F2TeP1H5KMWis7xftkrp9X",
+  "branch": "claude/fix-lake-gun-gloves-f553",
+  "opened": "2026-12-24"
+ }
+]

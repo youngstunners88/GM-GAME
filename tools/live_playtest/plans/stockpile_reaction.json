@@ -1,0 +1,154 @@
+{
+ "goal": "When a man of the Stockpile is shot, the men beside him react: they start, duck, back off or come to him",
+ "shipped": "214f9f56",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    23.0,
+    1456.0
+   ]
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "[c._stockpile.by_id['loader'].folk.global_position, c._stockpile.by_id['hauler'].folk.global_position]"
+  },
+  {
+   "face": "c._stockpile.by_id['loader'].folk._joint('Spine01')"
+  },
+  {
+   "shot": "before"
+  },
+  {
+   "face": "c._stockpile.by_id['loader'].folk._joint('Spine01')"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": "the shot lands on the man",
+   "is": "c.get_town_law().last_shot.get('kind')=='hand'"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_0"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_1"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_2"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_3"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_4"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_5"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_6"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(4.6,2.6,-4.6)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(-0.6,0.8,0.4)",
+    "fov": 60
+   },
+   "shot": "yard_7"
+  },
+  {
+   "log": "c._stockpile.by_id['hauler'].folk.global_position"
+  }
+ ]
+}

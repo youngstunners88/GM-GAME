@@ -8,7 +8,7 @@ description: Builder and shipper lanes for GM-GAME. Builders mark a finished bra
 Not sure what this session should do? `python3 scripts/ship.py go`. Map of everything: `ops/shipping/README.md`.
 
 ## Builder
-1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying").
+1. Work on your own branch. Verify the change and write its STATUS.md lines as usual ("pushed / deploying"). To mark one LIVE, change its state and keep its date and **title** as they are: the train joins copies by those two, and the LIVE one wins.
 2. Commit, then:
    ```bash
    python3 scripts/ship.py ready
@@ -37,3 +37,8 @@ The robot has no judgement. It does not fix code or solve conflicts. It pushes w
 - Never force-pushed, never landed on red. "Live" means the butler step succeeded.
 
 Tests: `bash tests/ship_train_test.sh` and `bash tests/ship_baton_test.sh` (under a minute, throwaway remotes).
+
+## What keeps every session on this route
+- `scripts/ship-to-master.sh` refuses to land unless GitHub Actions is down.
+- A Stop hook (`ship-train.py remind`) asks once per commit about work without a mark. `hold`, or `WIP` in the last commit subject, says it is unfinished. Codex has no such hook; `AGENTS.md` tells it.
+- A session started before these rules needs one message: merge `origin/master`, run `python3 scripts/ship.py go`, follow it.

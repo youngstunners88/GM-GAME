@@ -16,19 +16,32 @@
 #      add commits; if another session moved master meanwhile, the push is rejected
 #      and we merge again (up to 3 tries). It never force-pushes.
 #
-# Usage: scripts/ship-to-master.sh [--gates "<shell cmd>"] [--dry-run]
+# The normal route is `python3 scripts/ship.py ready`; this script is for when GitHub Actions is down.
+#
+# Usage: scripts/ship-to-master.sh --github-actions-is-down [--gates "<shell cmd>"]
+#        scripts/ship-to-master.sh --dry-run
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 GATES=""
 DRY=0
+DIRECT=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --gates) GATES="$2"; shift 2 ;;
     --dry-run) DRY=1; shift ;;
+    --github-actions-is-down) DIRECT=1; shift ;;
     *) echo "unknown arg: $1"; exit 2 ;;
   esac
 done
+
+if [ "$DIRECT" -eq 0 ] && [ "$DRY" -eq 0 ]; then
+  echo "✗ Nothing was shipped: branches no longer land on master one by one."
+  echo "  Run: python3 scripts/ship.py ready"
+  echo "  GitHub checks and ships every ready branch together, so start the next build now. Guide: ops/shipping/README.md"
+  echo "  Only when GitHub Actions is down, and the user agrees: scripts/ship-to-master.sh --github-actions-is-down"
+  exit 6
+fi
 
 BR=$(git rev-parse --abbrev-ref HEAD)
 if [ "$BR" = "master" ] || [ "$BR" = "main" ]; then

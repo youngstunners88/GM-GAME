@@ -1,0 +1,25 @@
+{
+ "goal": "After the cart film the hideout shows no technical text on the screen",
+ "shipped": "",
+ "room": "smelting_facility",
+ "preset": "",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "until": "c.get_beat()>=1",
+   "max": 75
+  },
+  {
+   "wait": 3
+  },
+  {
+   "shot": "corner"
+  }
+ ]
+}

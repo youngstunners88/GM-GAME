@@ -41,7 +41,6 @@ const RIDE_BRAKE := 8.0                         # ... and answers the reins quic
 const LOOK_LIMIT := PI # Full azimuth; never clamp a combat camera.
 const MOUNTED_EYE := 2.18
 const SADDLE_HEIGHT := 1.28
-const HORSE_CLIP_SPEED := 1.9          # ground metres per second represented by horse_walk at speed_scale 1
 const HEALTH_MAX := 3
 const HORSE_HP_MAX := 3
 const SHOT_RANGE := 54.0
@@ -98,7 +97,7 @@ const RIDER_MAX := 11.5
 const LOOSE_BRAKE := 1.9                     # m/s^2: a riderless horse runs itself out
 const LOOSE_LANE := 5.2                      # and drifts off the trail to this far from its middle
 const HOLDOUT_HIDE := 0.78                   # crouch depth: the head stays below the 1.1 m rock crest
-const RIDER_MODELS: Array = ["res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
+const RIDER_MODELS: Array = [Ep2HammerLoadout.OUTLAW_MODEL, "res://src/episode2/extras/people/townsman_rancher.glb", "res://src/episode2/assets/town/stable_assistant.glb"]
 const RIDER_HIP_LIFT := 0.3                  # his hip joints above the saddle point: the horse's back is at 1.49 m
 const LB_LINES: Dictionary = {
 	"trail_lb_start": "Logan's Lake first. Dude's horse needs water in this heat.",
@@ -263,7 +262,10 @@ func _step_departure_yard() -> void:
 	parent.name = "DepartureTown"
 	_visuals.add_child(parent)
 	parent.position = -GoldTownChamber.DEPART_HORSE
-	var survey: Dictionary = Ep2GoldTown.build(parent, true, false)
+	var survey: Dictionary = {}
+	for step in Ep2GoldTown.build_steps(parent, true, false, survey):
+		await step.call()
+		if Ep2Slice.due(): await Ep2Slice.next()
 	_town_walls = survey.get("walls", [])
 	_town_props = survey.get("props", [])
 	_departure_yard = parent.find_child("StableYard", true, false) as Ep2StableYard
@@ -309,11 +311,13 @@ var _departure_survey: Dictionary = {}
 var _departure_parent: Node3D = null
 func _step_departure_space() -> void:
 	_return_crowd = Ep2TownPeople.new()
-	_return_crowd.configure_space(_departure_survey)
+	await _return_crowd.configure_space(_departure_survey)
 
 func _step_departure_crowd() -> void:
 	if _return_crowd != null and _departure_parent != null:
-		_return_crowd.build(_departure_parent)
+		_return_crowd.begin_build(_departure_parent)
+		await _return_crowd.add_roster(_departure_parent, 0, Ep2TownPeople.ROSTER.size())
+		_return_crowd.finish_build()
 
 const FLOOR_SIZE := Vector2(1600.0, 1700.0)
 const FLOOR_CENTER := Vector3(90.0, -0.012, 40.0)
@@ -344,7 +348,8 @@ func _step_ground() -> void:
 	_visuals.add_child(ground)
 
 func _step_trail() -> void:
-	_road_survey=Ep2LakeRoad.build(_visuals)
+	_road_survey=Node3D.new()
+	await Ep2LakeRoad.build_sliced(_visuals,Vector3.ZERO,_road_survey)
 
 func _step_grass() -> void:
 	var ecotone := ShaderMaterial.new()
@@ -397,6 +402,7 @@ func _on_a_bandit(at: Vector3) -> bool:
 func _step_lake() -> void:
 	# Use the lake's authored firs on the approach, rather than primitive tree stand-ins.
 	if not Ep2Extras.has(Ep2LakeLandscape.KIT): return
+	await Ep2Slice.warm(Ep2LakeLandscape.KIT)
 	var kit: Node3D=(load(Ep2LakeLandscape.KIT) as PackedScene).instantiate()
 	var landscape:=Ep2LakeLandscape.new()
 	var placements: Array=[]
@@ -416,6 +422,7 @@ func _step_lake() -> void:
 			at.y=Ep2LakeLandform.terrain_height(local.x,local.z)
 		placements.append(Transform3D(Basis(Vector3.UP,float(i)*2.4).scaled(Vector3.ONE*(0.55+progress*.55)),at))
 	for piece in ["Wood","Needles"]:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var template: MeshInstance3D=kit.find_child("FirA_"+piece,true,false)
 		_firs.append(landscape._instances(_visuals,template.mesh,placements,landscape._bark() if piece=="Wood" else landscape._foliage(Ep2LakeLandscape.BRANCH,12.0,.1),"ApproachFir_"+piece))
 	_fir_places = placements
@@ -571,6 +578,14 @@ func _set_horse_clip(clip: String, speed_scale: float) -> void:
 			_horse_anim.play(clip, 0.18)
 	_horse_anim.speed_scale = speed_scale
 
+## Moves its legs for a horse travelling at `speed` m/s (stand, walk, long walk, trot or gallop).
+func _pace_horse(speed: float, blend: float = 0.28) -> void:
+	if _horse_anim == null:
+		_horse_clip = "horse_walk" if speed > HORSE_GAIT.MOVING else "horse_stand"
+		return
+	HORSE_GAIT.drive(_horse_anim, speed, blend)
+	_horse_clip = _horse_anim.current_animation.trim_prefix("gait/")
+
 func _update_horse(_delta: float) -> void:
 	if _horse == null:
 		return
@@ -587,10 +602,9 @@ func _update_horse(_delta: float) -> void:
 	if _horse_left:
 		_set_horse_clip("horse_stand", 1.0)
 	elif _ending and _mounted:
-		_set_horse_clip("horse_walk", clampf(_speed / HORSE_CLIP_SPEED, 0.4, 3.8))      # walking on to the water as he slides off
+		_pace_horse(_speed)      # walking on to the water as he slides off
 	elif _mounted:
-		var pace: float = Vector2(_speed, _side_speed).length()
-		_set_horse_clip("horse_walk", clampf(pace / HORSE_CLIP_SPEED, 0.1, 3.8)) if pace > 0.05 else _set_horse_clip("horse_stand", 1.0)
+		_pace_horse(Vector2(_speed, _side_speed).length())
 	else:
 		_set_horse_clip("horse_stand", 1.0)
 
@@ -644,6 +658,7 @@ static func is_rusher(i: int) -> bool:
 	return Ep2HammerLoadout.gun_for(Ep2HammerLoadout.LAKE_TRAIL, i) == Ep2ArmoryState.BORCH
 
 func _spawn_foot_bandit(i: int) -> void:
+	await Ep2Slice.warm(str(RIDER_MODELS[0]))
 	var spec: Dictionary = BANDIT_SPECS[i]
 	var sample: Array = _route_sample(float(spec["s"]))
 	var yaw: float = float(sample[1])
@@ -660,7 +675,7 @@ func _spawn_foot_bandit(i: int) -> void:
 	var role: String = "rush" if is_rusher(i) else "hold"
 	if gun_id == Ep2ArmoryState.WIN and not Ep2HammerLoadout.rifle_available():
 		gun_id = BANDIT_GUN
-	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id)
+	var parts: Dictionary = _make_bandit(root, height, BANDIT_TINTS[i % BANDIT_TINTS.size()], gun_id, i)
 	var folk: Ep2TownFolk = parts["folk"]
 	folk.face_yaw(atan2((sample[0] as Vector3).x - home.x, (sample[0] as Vector3).z - home.z))
 	_bandits.append({"root": root, "home": home, "s": float(spec["s"]), "ambush": int(spec["ambush"]),
@@ -669,10 +684,10 @@ func _spawn_foot_bandit(i: int) -> void:
 		"horse_anim": null, "height": height, "folk": folk, "gun": parts["gun"], "glint": parts["glint"],
 		"accents": parts["accents"], "rigged": bool(parts.get("rigged", false)), "role": role, "exposed": false, "rush_t": 0.0, "gun_id": gun_id})
 
-func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN) -> Dictionary:
+func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BANDIT_GUN, coat: int = 0) -> Dictionary:
 	if gun_id == Ep2ArmoryState.WIN:
 		return _make_rifleman(root, height, tint)
-	var charger: Dictionary = _make_charger(root, height, tint)
+	var charger: Dictionary = _make_charger(root, height, tint, coat)
 	if not charger.is_empty():
 		return charger
 	var folk := Ep2TownFolk.new()
@@ -696,9 +711,9 @@ func _make_bandit(root: Node3D, height: float, tint: Color, gun_id: String = BAN
 	return {"folk": folk, "gun": gun, "glint": glint, "accents": accents}
 
 ## A rigged Borchardt man: he runs on real legs with the gun in his hand. {} when no rigged townsman is in the build.
-func _make_charger(root: Node3D, height: float, tint: Color) -> Dictionary:
-	var path: String = str(RIDER_MODELS[0])
-	if not Ep2Extras.has(path):
+func _make_charger(root: Node3D, height: float, tint: Color, coat: int = 0) -> Dictionary:
+	var path: String = Ep2HammerLoadout.pistol_model()
+	if path == "":
 		return {}
 	var folk := Ep2TownFolk.new()
 	root.add_child(folk)
@@ -710,7 +725,8 @@ func _make_charger(root: Node3D, height: float, tint: Color) -> Dictionary:
 	folk.walk_clip_speed = GUNMAN.RUN_SPEED
 	folk.clip_blend = 0.14
 	folk.procedural_bob = false
-	_tint_folk(folk, tint, 0.34)
+	if not Ep2HammerLoadout.wear_coat(folk, coat):
+		_tint_folk(folk, tint, 0.34)
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
@@ -776,7 +792,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 	Ep2CreatureHealth.attach(horse, Ep2ArmoryState.HORSE_WOUNDS_MAX - 1)
 	var anim: AnimationPlayer = _find_horse_anim(horse)
 	var height: float = 1.86
-	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025))
+	var parts: Dictionary = _make_rider(root, Color(0.24, 0.035, 0.025), RIDER_SPECS.find(spec))
 	if parts.is_empty():
 		parts = _make_bandit(root, height, Color(0.24, 0.035, 0.025))
 		parts["seat_y"] = SADDLE_HEIGHT
@@ -792,7 +808,7 @@ func _spawn_rider(spec: Dictionary) -> void:
 		"rigged": bool(parts.get("rigged", false)), "hips": parts.get("hips", Vector3(0.0, 0.95, 0.0)), "pace": 0.0, "lane": float(spec["side"])})
 
 ## A rigged rider in the RanchRide pose with his hips on the saddle, or {} when no rigged townsman is in the build.
-func _make_rider(root: Node3D, tint: Color) -> Dictionary:
+func _make_rider(root: Node3D, tint: Color, coat: int = 0) -> Dictionary:
 	var path: String = ""
 	for candidate in RIDER_MODELS:
 		if (str(candidate).begins_with(Ep2Extras.PEOPLE_DIR) and Ep2Extras.has(str(candidate))) or (not str(candidate).begins_with(Ep2Extras.PEOPLE_DIR) and ResourceLoader.exists(str(candidate))):
@@ -835,10 +851,10 @@ func _make_rider(root: Node3D, tint: Color) -> Dictionary:
 		hip_local = (folk.model.transform * relative) * skel.get_bone_global_pose(hips).origin
 	var seat_y: float = SADDLE_HEIGHT + RIDER_HIP_LIFT - hip_local.y
 	folk.position = Vector3(-hip_local.x, seat_y, -0.15 - hip_local.z)
-	_tint_folk(folk, tint, 0.34)
-	var accent_mat: StandardMaterial3D = _plain(tint, 0.9)
 	var accents: Array = []
-	accents.append(_box(Vector3(0.30, 0.13, 0.045), hip_local + Vector3(0.0, 0.42, 0.13), accent_mat, folk))   # bandana
+	if not Ep2HammerLoadout.wear_coat(folk, coat):
+		_tint_folk(folk, tint, 0.34)
+		accents.append(_box(Vector3(0.30, 0.13, 0.045), hip_local + Vector3(0.0, 0.42, 0.13), _plain(tint, 0.9), folk))   # bandana
 	var gun := Node3D.new()
 	gun.name = "BanditRevolver"
 	_arm_bandit(gun)
@@ -1051,7 +1067,7 @@ func _ride_on(b: Dictionary, delta: float) -> void:
 	root.rotation.y = rotate_toward(root.rotation.y, yaw, HORSE_TURN_RATE * delta) if bool(b.get("ridden", false)) else yaw
 	b["ridden"] = true
 	b["home"] = root.position
-	b["stride"] = HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, float(b["pace"]), HORSE_CLIP_SPEED)
+	b["stride"] = HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, float(b["pace"]))
 
 ## His hips stay on the saddle while he rises and rocks with the gallop.
 func _seat_rider(b: Dictionary) -> void:
@@ -1059,9 +1075,7 @@ func _seat_rider(b: Dictionary) -> void:
 	if not bool(b.get("seated", false)):
 		folk.position.y = float(b["seat_y"])
 		return
-	var move := Vector2.ZERO
-	if HORSE_GAIT.is_galloping(b["horse_anim"] as AnimationPlayer):
-		move = HORSE_GAIT.seat(float(b.get("stride", 0.0)))
+	var move: Vector2 = HORSE_GAIT.seat(b["horse_anim"] as AnimationPlayer)
 	b["lean"] = lerpf(float(b.get("lean", 0.0)), move.y, 0.25)
 	folk.rotation.x = float(b["lean"])
 	var hips: Vector3 = b["hips"]
@@ -1078,7 +1092,7 @@ func _tick_loose_horse(b: Dictionary, delta: float) -> void:
 		b["lane"] = move_toward(float(b["lane"]), LOOSE_LANE * signf(float(b["lane"])), 1.6 * delta)
 		_ride_on(b, delta)
 	elif b["horse_anim"] != null:
-		HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, 0.0, HORSE_CLIP_SPEED)
+		HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, 0.0)
 
 ## Shot out of the saddle: he is carried on by the horse's speed, goes over backwards to its side, strikes the ground, rolls and lies.
 func _begin_rider_fall(b: Dictionary, thrown: bool) -> void:
@@ -1317,6 +1331,7 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_blend_gun_light()
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -1546,6 +1561,7 @@ func _fps_camera(_delta: float) -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	_blend_lake_light()
+	_blend_gun_light()
 	_clear_lake_water()
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
 		if not _lake_music:
@@ -2348,9 +2364,9 @@ func _retry_trail() -> void:
 		_horse.visible = true
 		_horse.rotation = Vector3.ZERO
 		_horse.position = Vector3.ZERO
-	_set_horse_clip("horse_walk", _speed / HORSE_CLIP_SPEED)
 	_place_at_distance(0.0)
 	_speed = 0.0
+	_pace_horse(_speed)
 	_look_pitch = -0.075
 	_beat = Beat.RIDE
 	beat_changed.emit(_beat)
@@ -2393,6 +2409,7 @@ func _bandit_bark(index: int) -> void:
 	_bandit_voice.stream=stream
 	_bandit_voice.position=_bandit_world_position(b)+Vector3(0,1.5,0)
 	_bandit_voice.play()
+	Ep2Mouth.hear(_bandit_voice)
 	AudioManager.duck_for_speech(stream.get_length())
 
 func _flash(at: Vector3) -> void:
@@ -2649,7 +2666,14 @@ func lake_transform() -> Transform3D:
 
 ## Reuse the exact prebuilt destination geometry, one root child per frame.
 ## What becomes visible on the horizon is what the player later walks into.
+## Every piece of the lake is on the horizon (one is copied per frame).
+func lake_preview_done() -> bool:
+	return _lake_preview != null and _preview_nodes.size() > 0 and _preview_complete
+
+
+var _preview_complete: bool = false
 func preview_lake(room: Node3D) -> void:
+	_preview_complete = false
 	if _lake_preview == null:
 		_lake_reference=room
 		_lake_preview=Node3D.new()
@@ -2679,7 +2703,8 @@ func preview_lake(room: Node3D) -> void:
 		if child.name=="ShoreAndMountain":
 			_sand_material.set_shader_parameter("lake_visible",true)
 			_ecotone_material.set_shader_parameter("lake_visible",true)
-		break # one new root per frame; late streamed children are not lost
+		return # one new root per frame; late streamed children are not lost
+	_preview_complete = true
 
 var _lake_lent_from: Node3D
 var _lake_lent_root: Node3D
@@ -2806,7 +2831,11 @@ func restore_departure() -> void:
 	if _road_survey != null: _road_survey.show()
 
 const POST_OFF_AT := 0.6
+const TOWN_KEY_OUT := 60.0                       # m from the town over which the held gun's light goes from the town's to the open country's
 const POST_PATH_MATCH := 0.66
+
+func _blend_gun_light() -> void:
+	if _vm != null: _vm.set_town_key(1.0 - smoothstep(0.0, TOWN_KEY_OUT, _route_s))
 
 func _blend_lake_light() -> void:
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return

@@ -44,3 +44,9 @@ cd8961adcdf787c5f7b8d52b5b8bc7eb19facd1a:docs/nft/NFT_CONTRACT.md:generic-api-ke
 #    one JSON line: its clip "key" fields (snake-case clip names) read as generic-api-key (12 hits, all on line 1). Not
 #    credentials. The cache now lives in the gitignored raw/ folder; this pins only the historical commit.
 1a78dd3ad49688ac197f49722410fbf9b5bdacaf:design/ep2/town/meshy-cast-20261022/library.json:generic-api-key:1
+
+# 6) The base64 SHA-256 of the Episode 2 access code (ACCESS_SHA256 in src/episode2/ep2_entry.gd). The game stores this hash on
+#    purpose; it is not the code itself. The second file is a review script that writes the same hash into a test save. These two
+#    fingerprints only; neither path is allowlisted.
+846ce127b9bfa9491674f4a0b53bfb3ae1daae4d:src/episode2/ep2_entry.gd:generic-api-key:50
+39ce772759e1185861a5900cf37bb1da05c282f9:docs/episode2-quality/blender-environment-2026-10-09/live-review.cjs:generic-api-key:16

@@ -110,11 +110,13 @@ func build() -> void:
 	name = "UfoAbductionPreview" if preview else "UfoAbduction"
 	position = COW_AT
 	build_pasture()
+	await Ep2Slice.warm(cow_model())
 	_build_friend(GameManager.ep2_ufo_cow_done)
 	if GameManager.ep2_ufo_cow_done:
 		state = "done"
 		set_process(friend != null)
 		return
+	if Ep2Slice.due(): await Ep2Slice.next()
 	cow = _instance(cow_model(), "RanchCow")
 	if cow == null:
 		state = "done"                      # no model, no gag: never a floating stand-in
@@ -126,6 +128,7 @@ func build() -> void:
 		state = "grazing"
 		set_process(true)
 		return
+	await Ep2Slice.warm(SAUCER_MODEL if Ep2Extras.has(SAUCER_MODEL) else SAUCER_STANDIN)
 	saucer = _instance(SAUCER_MODEL if Ep2Extras.has(SAUCER_MODEL) else SAUCER_STANDIN, "FlyingSaucer")
 	if saucer != null:
 		saucer.visible = false
@@ -134,6 +137,7 @@ func build() -> void:
 		if rim != null:
 			_lamps = rim.get_children()
 	_build_beam()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_hum = _voice("UfoHum", _loop(SND + "ufo_hum.ogg"), 14.0, 4.0)
 	_beam_snd = _voice("UfoBeam", _loop(SND + "ufo_beam.ogg"), 10.0, 2.0)
 	_zip = _voice("UfoZip", load(SND + "ufo_zip.ogg") as AudioStream, 16.0, 4.0)

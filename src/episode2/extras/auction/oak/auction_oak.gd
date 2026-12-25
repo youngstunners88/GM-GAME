@@ -26,19 +26,23 @@ var apple_triangles: int = 0
 ## M7: apples sit on the OUTSIDE of the dome (where his eye is, riding up the road), in clusters of 2-3, a touch of emission so dusk
 ## does not turn them brown. 0.18 m: a big apple; at 45 m one is ~4 px and a cluster ~6-8 px of red on a 720p frame.
 const APPLE_R := 0.18
-const APPLES_MAX := 230
+const APPLES_MAX := 290
 const WINDFALLS := 26
-## M7 crown: an oblate dome (huge + rounded). Horizontal radius, radius above and below its centre, centre height (all x size).
+## The crown: an oblate dome (horizontal radius, radius above and below its centre, centre height, all x size) filled by overlapping leafy
+## boughs. Each tier: [how many boughs, height on the dome in degrees, how far out 0..1, bough radius as a share of CROWN_R].
 const CROWN_R := 9.4
 const CROWN_RY_UP := 8.2
 const CROWN_RY_DOWN := 5.6
 const CROWN_CY := 12.0
-const SHELL_CARDS := 380
-const INNER_CARDS := 110
+const BOUGHS := [[1, 90.0, 0.62, 0.45], [5, 44.0, 0.65, 0.40], [8, 8.0, 0.69, 0.37], [7, -34.0, 0.64, 0.35]]
+const BOUGH_CARDS := 80
+const CORE_CARDS := 130
 var crown_centre := Vector3.ZERO
 var crown_floor: float = 0.0                        # the crown's lowest leaf height (the shot's trunk/crown split)
-var _shell_dirs: Array = []                         # unit directions of the shell cards (apples go among them)
+var _shell: Array = []                              # [point, outward normal] of the crown's outer leaf cards (apples go among them)
 var _size: float = 1.0
+## False for an ornamental tree with no fruit (the claim wagon's two shade trees); set before build().
+var with_apples: bool = true
 
 
 func build(seed_value: int, size: float = 1.0) -> void:
@@ -46,19 +50,19 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	_size = size
 	_wood.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_leaf.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var base_r: float = 0.76 * size
+	var base_r: float = 0.88 * size
 	trunk_diameter = base_r * 2.0
-	# the trunk: short and heavy, a little lean, forking at about 3.6 m
+	# the trunk: short and heavy, a little lean, waisted above the roots and swelling again where the limbs leave it
 	var lean := Vector3(_rng.randf_range(-0.25, 0.25), 0.0, _rng.randf_range(-0.25, 0.25))
 	var trunk: Array = []
 	var radii: Array = []
 	for i in 7:
 		var t: float = float(i) / 6.0
 		trunk.append(Vector3(lean.x * t * t, 3.7 * size * t, lean.z * t * t))
-		radii.append(lerpf(base_r, base_r * 0.74, t))
-	_tube(trunk, radii, 14, true)
+		radii.append(base_r * (0.98 - 0.30 * sin(t * PI * 0.62) + 0.16 * smoothstep(0.6, 1.0, t)))
+	_tube(trunk, radii, 18, true)
 	var fork: Vector3 = trunk[trunk.size() - 1]
-	var limbs: int = 5
+	var limbs: int = 6
 	var turn: float = _rng.randf() * TAU
 	for i in limbs:
 		var az: float = turn + float(i) * TAU / float(limbs) + _rng.randf_range(-0.3, 0.3)
@@ -85,7 +89,8 @@ func build(seed_value: int, size: float = 1.0) -> void:
 	crown.mesh = leaf_mesh
 	crown.material_override = leaves
 	add_child(crown)
-	_build_apples()
+	if with_apples:
+		_build_apples()
 	# one tree at every distance: no visibility range, so nothing hands over (and nothing pops) between the fork and the porch
 	for part in [wood, crown]:
 		(part as GeometryInstance3D).visibility_range_end = LOD_FAR
@@ -95,11 +100,12 @@ func build(seed_value: int, size: float = 1.0) -> void:
 ## them, never buried in the core), plus a few windfalls in the grass under the canopy. One MultiMesh for the fruit, one for the stems.
 func _build_apples() -> void:
 	var r: float = APPLE_R * maxf(0.8, _size)
-	# M7: in clusters on the dome's outer face, sides and lower half (what the road sees), never on the very top or under the fork.
+	# in clusters on the boughs' outer faces, sides and lower half (what the road sees), never on the very top or under the fork.
 	# Each hangs on a short stem from a leaf spur just inside the outer cards (recorded in _twigs: the gate checks every stem).
 	var spots: Array = []
-	for d in _shell_dirs:
-		if (d as Vector3).y > -0.78 and (d as Vector3).y < 0.62:
+	for d in _shell:
+		var up: float = ((d[0] as Vector3).y - crown_centre.y) / (CROWN_RY_UP * _size)
+		if up > -0.5 and up < 0.66:
 			spots.append(d)
 	for i in range(spots.size() - 1, 0, -1):
 		var j: int = _rng.randi_range(0, i)
@@ -108,10 +114,14 @@ func _build_apples() -> void:
 		spots[j] = tmp
 	var si := 0
 	while apples.size() < APPLES_MAX and not spots.is_empty():
-		var d: Vector3 = spots[si % spots.size()]
+		var spot: Array = spots[si % spots.size()]
 		si += 1
-		var at: Vector3 = _dome_point((d + _in_ball(0.08)).normalized(), _rng.randf_range(1.0, 1.05))
-		var inward: Vector3 = (crown_centre - at).normalized()
+		var inward: Vector3 = -(spot[1] as Vector3)
+		var at: Vector3 = (spot[0] as Vector3) - inward * _rng.randf_range(0.4, 0.7) + _in_ball(0.4)
+		var wide: float = Vector2(at.x, at.z).length()
+		var most: float = canopy_radius - 0.5                 # the fruit stays within the crown's reach
+		if wide > most:
+			at = Vector3(at.x * most / wide, at.y, at.z * most / wide)
 		for k in _rng.randi_range(2, 3):
 			if apples.size() >= APPLES_MAX:
 				break
@@ -196,7 +206,7 @@ func _in_ball(r: float) -> Vector3:
 
 ## A limb: a heavy curve outward that lifts at its end (an oak's limbs climb back up toward the light); `depth` more levels of side branches.
 func _limb(from: Vector3, dir: Vector3, length: float, r0: float, depth: int) -> void:
-	var segs: int = 6 if depth >= 2 else 4
+	var segs: int = 6 if depth >= 2 else (4 if depth == 1 else 3)
 	var pts: Array = [from]
 	var radii: Array = [r0]
 	var d: Vector3 = dir.normalized()
@@ -206,8 +216,8 @@ func _limb(from: Vector3, dir: Vector3, length: float, r0: float, depth: int) ->
 		d = (d + Vector3(_rng.randf_range(-0.12, 0.12), 0.02 + 0.09 * t * t, _rng.randf_range(-0.12, 0.12))).normalized()
 		p += d * length / float(segs)
 		pts.append(p)
-		radii.append(lerpf(r0, maxf(0.035, r0 * 0.22), t))
-	_tube(pts, radii, 9 if depth >= 2 else (6 if depth == 1 else 4), false)     # the last twigs as 4-sided: hidden in the crown (U5 budget)
+		radii.append(lerpf(r0, maxf(0.035, r0 * 0.22), pow(t, 0.8)))
+	_tube(pts, radii, 9 if depth >= 2 else (6 if depth == 1 else 3), false)     # the last twigs are three-sided: the crown hides them
 	if depth > 0:
 		var kids: int = 4 if depth >= 2 else 2
 		for k in kids:
@@ -247,7 +257,9 @@ func _tube(pts: Array, radii: Array, sides: int, roots: bool) -> void:
 			var r: float = float(radii[i])
 			if roots and p.y < 1.3 * _size:
 				var k: float = 1.0 - p.y / (1.3 * _size)
-				r *= 1.0 + 0.55 * k * k + 0.22 * k * k * maxf(0.0, cos(a * 5.0 + 0.7))
+				r *= 1.0 + 0.50 * k * k + 0.55 * k * k * maxf(0.0, cos(a * 5.0 + 0.7))
+			if roots:
+				r *= 1.0 + 0.055 * sin(a * 5.0 + 0.7 + p.y * 0.5) + 0.03 * sin(a * 9.0 - p.y * 1.3)      # fluted, not a turned post
 			var dir_out: Vector3 = n * cos(a) + b * sin(a)
 			ring.append([p + dir_out * r, dir_out, Vector2(float(s) / float(sides) * maxf(1.0, round(TAU * float(radii[i]) / BARK_TILE)), along / BARK_TILE)])
 		rings.append(ring)
@@ -269,23 +281,49 @@ func _tube(pts: Array, radii: Array, sides: int, roots: bool) -> void:
 				_wood.add_vertex(v[0])
 
 
-## M7: the crown dome. Fibonacci-even directions over a dome (flatter underneath), a leaf card at each; an
-## inner shell of smaller cards; every card shaded by the dome's normal at its spot so the crown lights as one round mass.
+## The crown: tiers of leafy boughs, each a round clump of leaf cards lit on top and shaded underneath, over a dark core that closes the
+## gaps between them. Cards that would be buried in a neighbouring bough are left out.
 func _build_crown(size: float) -> void:
 	crown_centre = Vector3(0, CROWN_CY * size, 0)
 	canopy_radius = (CROWN_R + 1.2) * size
 	crown_floor = crown_centre.y - CROWN_RY_DOWN * size
 	var golden: float = PI * (3.0 - sqrt(5.0))
-	for i in SHELL_CARDS:
-		var yv: float = 1.0 - 2.0 * (float(i) + 0.5) / float(SHELL_CARDS)
-		var rr: float = sqrt(maxf(0.0, 1.0 - yv * yv))
-		var th: float = golden * float(i)
-		var dir := Vector3(cos(th) * rr, yv, sin(th) * rr)
-		_shell_dirs.append(dir)
-		_pair(_dome_point(dir, _rng.randf_range(0.9, 1.0)), _rng.randf_range(3.0, 3.8) * size)
-	for i in INNER_CARDS:
+	var boughs: Array = []                          # [centre, radius, tone]
+	for tier in BOUGHS:
+		var n: int = int(tier[0])
+		var turn: float = _rng.randf() * TAU
+		for i in n:
+			var az: float = turn + (float(i) + _rng.randf_range(-0.18, 0.18)) * TAU / float(n)
+			var el: float = deg_to_rad(float(tier[1]) + _rng.randf_range(-7.0, 7.0) * float(n > 1))
+			var dir := Vector3(cos(az) * cos(el), sin(el), sin(az) * cos(el))
+			boughs.append([_dome_point(dir, float(tier[2]) * _rng.randf_range(0.95, 1.05)), float(tier[3]) * CROWN_R * size * _rng.randf_range(0.93, 1.08),
+				_rng.randf_range(0.92, 1.08)])
+	for b in boughs:
+		var c: Vector3 = b[0]
+		var r: float = b[1]
+		for i in BOUGH_CARDS:
+			var yv: float = 1.0 - 2.0 * (float(i) + 0.5) / float(BOUGH_CARDS)
+			var rr: float = sqrt(maxf(0.0, 1.0 - yv * yv))
+			var dir := Vector3(cos(golden * float(i)) * rr, yv, sin(golden * float(i)) * rr)
+			var p: Vector3 = c + dir * r * _rng.randf_range(0.84, 0.98)
+			if _buried(p, boughs, b) or (p - crown_centre).dot(dir) < 0.0:
+				continue
+			p.y = maxf(p.y, crown_floor + 0.9 * size)
+			var n: Vector3 = (dir * 0.75 + _dome_normal(p) * 0.35).normalized()
+			_shell.append([p, n])
+			_twigs.append([p, n])
+			_card(p, n, _rng.randf_range(1.9, 2.6) * size, (0.36 + 0.84 * smoothstep(-0.75, 0.95, dir.y)) * float(b[2]))
+	for i in CORE_CARDS:
 		var dir: Vector3 = _in_ball(1.0).normalized()
-		_pair(_dome_point(dir, _rng.randf_range(0.55, 0.78)), _rng.randf_range(2.2, 2.9) * size)
+		var p: Vector3 = _dome_point(dir, _rng.randf_range(0.60, 0.74))
+		_card(p, _dome_normal(p), _rng.randf_range(2.8, 3.5) * size, 0.34)
+
+
+func _buried(p: Vector3, boughs: Array, own: Array) -> bool:
+	for b in boughs:
+		if b != own and p.distance_to(b[0]) < float(b[1]) * 0.80:
+			return true
+	return false
 
 
 ## A point on the dome along unit `dir`, `k` of the way out (1 = its surface).
@@ -302,16 +340,10 @@ func _dome_normal(p: Vector3) -> Vector3:
 	return Vector3(q.x / (rh * rh), q.y / (ry * ry), q.z / (rh * rh)).normalized()
 
 
-## One leaf card at `p` facing out of the dome (jittered); the shell is dense enough that the rim stays closed.
-func _pair(p: Vector3, s: float) -> void:
-	var n: Vector3 = _dome_normal(p)
-	var face: Vector3 = (n + _in_ball(0.6)).normalized()
-	var top: float = crown_centre.y + CROWN_RY_UP * _size
-	var lift: float = clampf((p.y - crown_floor) / maxf(1.0, top - crown_floor), 0.0, 1.0)
-	var depth: float = clampf((p - crown_centre).length() / maxf(1.0, CROWN_R * _size), 0.0, 1.0)
-	var tone: float = (0.5 + 0.28 * depth + 0.24 * lift)
-	var col := Color(tone, tone, tone * 0.96)
-	_quad(p, face, n, s, col)
+## One leaf card at `p` facing roughly along `n` (its light comes from `n`), `tone` bright.
+func _card(p: Vector3, n: Vector3, s: float, tone: float) -> void:
+	var warm: float = _rng.randf_range(-0.05, 0.05)
+	_quad(p, (n + _in_ball(0.6)).normalized(), n, s, Color(tone * (1.0 + warm), tone, tone * (0.96 - warm)))
 
 
 func _quad(p: Vector3, face: Vector3, shade_n: Vector3, s: float, col: Color) -> void:
@@ -334,11 +366,11 @@ func _bark() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	if ResourceLoader.exists(BARK):
 		m.albedo_texture = load(BARK)
-	m.albedo_color = Color(0.62, 0.56, 0.48)
+	m.albedo_color = Color(0.80, 0.70, 0.58)
 	if ResourceLoader.exists(BARK_N):
 		m.normal_enabled = true
 		m.normal_texture = load(BARK_N)
-		m.normal_scale = 0.9
+		m.normal_scale = 1.5
 	m.roughness = 0.95
 	return m
 
@@ -352,7 +384,9 @@ func _foliage() -> Material:
 	var m := ShaderMaterial.new()
 	m.shader = load(FOLIAGE)
 	m.set_shader_parameter("albedo_tex", load(LEAVES))
-	m.set_shader_parameter("tint", Color(0.97, 1.0, 0.93))
+	m.set_shader_parameter("tint", Color(0.94, 1.0, 0.90))
+	m.set_shader_parameter("through", 0.22)
+	m.set_shader_parameter("keep_green", 0.34)
 	m.set_shader_parameter("bend_height", maxf(8.0, 14.0 * _size))
 	m.set_shader_parameter("sway", 0.09)
 	m.set_shader_parameter("mip_alpha_keep", MIP_ALPHA_KEEP)

@@ -126,7 +126,7 @@ for clip in spec["clips"]:
     # rest alignment per limb: rotate the target's rest bone direction onto the source's
     corr = {}
     for t, s in MAP.items():
-        if s in LIMB_SRC:
+        if s in LIMB_SRC and not (clip.get("heeled") and ("Foot" in s or "Toe" in s)):      # a heeled boot keeps its own pitch
             dt = (rest_t[t] @ Vector((0, 1, 0))).normalized()
             ds = (rest_s[s] @ Vector((0, 1, 0))).normalized()
             corr[t] = dt.rotation_difference(ds).to_matrix()
@@ -186,6 +186,11 @@ for clip in spec["clips"]:
     travel = (hp[-1] - hp[0]) * ratio
     zmean = sum(p.z for p in hp) / n
 
+    toes = lambda p: Ryaw @ ((p["LeftFoot"] + p["RightFoot"]) / 2)
+    feet0 = toes(samples[0][1])
+    ankles = [tl(t) for t, s in MAP.items() if s in ("LeftFoot", "RightFoot")]
+    over_feet = tl(hips_t) - (ankles[0] + ankles[1]) / 2
+
     act = bpy.data.actions.new(clip["name"])
     act.use_fake_user = True
     tgt.animation_data_create()
@@ -223,6 +228,8 @@ for clip in spec["clips"]:
         d.z = (hp[i].z - zmean) * ratio
         if not clip.get("inplace", True):                     # travel clips keep their ground path (root motion)
             d = Vector(((hp[i] - hp[0]).x * ratio, (hp[i] - hp[0]).y * ratio, d.z))
+        if clip.get("planted"):                                # a standing clip: the feet stay where they are, the hips sway over them
+            d = Vector(((hp[i] - feet0).x * ratio - over_feet.x, (hp[i] - feet0).y * ratio - over_feet.y, d.z))
         hb = tgt.data.bones[hips_t]
         frame_rot = rest_t[hips_t] if hb.parent is None else (world[hb.parent.name] @ (rest_t[hb.parent.name].inverted() @ rest_t[hips_t]))
         pbh = tgt.pose.bones[hips_t]
@@ -242,6 +249,21 @@ for clip in spec["clips"]:
                 w = w * w * (3 - 2 * w)
                 kp[idx].co.y = kp[idx].co.y * (1 - w) + first * w
             fc.update()
+    # "grounded": the whole clip is raised or lowered so its feet stand (median over the clip) at the rest pose's height
+    if clip.get("grounded") and tgt.data.bones[hips_t].parent is None:
+        feet = [t for t, s in MAP.items() if s in ("LeftFoot", "RightFoot")] + [b.name for b in tgt.data.bones if "ToeBase" in b.name]
+        lows = []
+        for fr in range(1, n + 1):
+            sc.frame_set(fr)
+            lows.append(min((tgt.matrix_world @ tgt.pose.bones[t].head).z for t in feet))
+        down = min(tl(t).z for t in feet) - sorted(lows)[n // 2]
+        shift = rest_t[hips_t].inverted() @ Vector((0, 0, down))
+        from bpy_extras import anim_utils
+        for fc in anim_utils.action_ensure_channelbag_for_slot(act, tgt.animation_data.action_slot).fcurves:
+            if fc.data_path == tgt.pose.bones[hips_t].path_from_id("location"):
+                for k in fc.keyframe_points:
+                    k.co.y += shift[fc.array_index]
+                fc.update()
     # foot slide on planted frames (world, target scale): foot height < 4 cm above its min and moving
     report.append({"clip": clip["name"], "bvh": clip["bvh"], "frames": n, "seconds": round(dur, 2),
                    "travel_mps": round(travel.length / dur, 3), "leg_ratio": round(ratio, 4), "yaw_deg": round(math.degrees(yaw), 1)})

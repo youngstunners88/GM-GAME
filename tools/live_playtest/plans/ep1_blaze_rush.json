@@ -1,0 +1,99 @@
+{
+ "goal": "Blaze Rush: the portal opens at 1500 points, the cube runs and jumps, and he comes back to the level",
+ "shipped": "",
+ "scene": "res://src/level/level_01_smoke_realm.tscn",
+ "level": 1,
+ "steps": [
+  {
+   "at": [
+    1380,
+    300
+   ]
+  },
+  {
+   "shot": "locked"
+  },
+  {
+   "call": "gm.add_score(1600)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "at": [
+    1400,
+    250
+   ]
+  },
+  {
+   "shot": "open"
+  },
+  {
+   "at": [
+    1450,
+    250
+   ]
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('blaze_rush.tscn')",
+   "max": 15
+  },
+  {
+   "expect": "the portal takes him into Blaze Rush",
+   "is": "c.scene_file_path.ends_with('blaze_rush.tscn')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "film": "run",
+   "frames": 4,
+   "every": 12
+  },
+  {
+   "key": "Space"
+  },
+  {
+   "film": "jump",
+   "frames": 4,
+   "every": 6
+  },
+  {
+   "wait": 4
+  },
+  {
+   "film": "later",
+   "frames": 4,
+   "every": 25
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "key": "Escape"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "escape"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('level_01_smoke_realm.tscn')",
+   "max": 12
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "shot": "back"
+  },
+  {
+   "expect": "he comes back to the level",
+   "is": "c.scene_file_path.ends_with('level_01_smoke_realm.tscn')"
+  }
+ ]
+}

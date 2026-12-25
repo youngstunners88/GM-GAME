@@ -5,19 +5,25 @@ ep2-founder-weapon-glb).
 Input: the founder's Tripo "rifle 3d.glb" AFTER tools/ep2_forge/repaint_rifle_logo.py (texture-only logo fix + dish flatten).
 Output: src/episode2/assets/weapons/winchester_1886_founder.glb in the frame the viewmodel code already expects of that file
 (Ep2ViewHands.attach, interlude_base._hold_rifle): muzzle +Z, up +Y, 1.2 m long, barrel axis on x = 0, the GM logo on the +X side
-(the side the first-person camera sees once the rifle node is yawed PI) at the old logo's z, and ~22k triangles.
+(the side the first-person camera sees once the rifle node is yawed PI) at the old logo's z, and ~40k triangles.
 
 Raw frame of the Tripo file (measured): muzzle at -X, up +Y, the logo the founder's reference shows on +Z, 0.996 m long.
+The UV seams are welded before the decimate (seam_weld.py) and the material exports double-sided, so no crack opens along a seam.
 So: rotate +90 deg about Y (-X -> +Z, +Z -> +X), scale to 1.2 m, centre the barrel laterally, slide the receiver to the old logo z.
 
     python3 tools/ep2_blender/lil_blunt_rifle_to_game.py -- --src .farm/drive_1010/rifle_logo_fixed.glb \
-        --out src/episode2/assets/weapons/winchester_1886_founder.glb [--tris 22000] [--logo-z -0.246]
+        --out src/episode2/assets/weapons/winchester_1886_founder.glb [--tris 40000] [--logo-z -0.246]
 """
 import math
+import os
 import sys
 
 import bpy  # noqa: F401  (bpy before bmesh)
 from mathutils import Matrix, Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rifle_forend
+import seam_weld
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
 
@@ -28,7 +34,7 @@ def arg(name, default):
 
 SRC = arg("--src", ".farm/drive_1010/rifle_logo_fixed.glb")
 OUT = arg("--out", "src/episode2/assets/weapons/winchester_1886_founder.glb")
-TRIS = int(arg("--tris", "22000"))
+TRIS = int(arg("--tris", "40000"))
 LOGO_Z = float(arg("--logo-z", "-0.246"))
 RAW_LOGO = Vector((0.2636, 0.2247, 0.0657))          # glTF frame, +Z side (logo_report.json side 1)
 
@@ -106,6 +112,10 @@ R = Matrix.Translation(piv) @ Matrix.Rotation(pitch, 4, "X") @ Matrix.Translatio
 me.transform(R)
 me.update()
 print("barrel pitch was", round(math.degrees(pitch), 2), "deg -> levelled")
+print("open edges", seam_weld.open_edges(ob), end=" ")
+seam_weld.weld(ob, 0.004)
+seam_weld.double_sided(ob)
+print("-> welded", seam_weld.open_edges(ob))
 # decimate (keeps UVs; the logo is in the texture, the plate under it is flat)
 n0 = len(me.polygons)
 tris0 = sum(len(p.vertices) - 2 for p in me.polygons)
@@ -114,8 +124,10 @@ if tris0 > TRIS:
     dm.ratio = TRIS / tris0
     dm.use_collapse_triangulate = True
     bpy.ops.object.modifier_apply(modifier=dm.name)
+rifle_forend.close(ob)
+seam_weld.reshade(ob)
 tris1 = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-print("tris", tris0, "->", tris1)
+print("tris", tris0, "->", tris1, "open edges", seam_weld.open_edges(ob))
 # textures: albedo 2048 (the logo needs the texels), metal-rough / normal 1024, emission 512
 for img in bpy.data.images:
     w, h = img.size
@@ -126,5 +138,4 @@ for img in bpy.data.images:
     print("image", img.name, img.size[:])
 bpy.ops.export_scene.gltf(filepath=OUT, export_format="GLB", use_selection=False, export_texcoords=True, export_normals=True,
                           export_materials="EXPORT", export_image_format="AUTO", export_apply=True)
-import os
 print("wrote", OUT, os.path.getsize(OUT) // 1024, "KB")

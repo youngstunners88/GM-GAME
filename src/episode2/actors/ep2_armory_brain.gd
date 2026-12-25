@@ -6,19 +6,18 @@ signal greeted(who: String)
 signal directed_arrived(who: String, spot: String)
 
 const STAIR_EDGE := ["stair_foot", "stair_head"]
-## Walkable graph between the building's spots (both directions). The counter splits the shop: the gaps at its ends are the only ways
+## Walkable graph between the building's spots (both directions). The counter splits the shop: the gap at its left end is the only way
 ## round; the stair is the only way up.
 const EDGES := [
 	["door", "front_mid"], ["front_mid", "player"], ["front_mid", "case_left"], ["front_mid", "case_right"], ["front_mid", "stair_bottom"],
 	["player", "case_left"], ["player", "case_right"], ["case_left", "gap_left"], ["case_left", "shelves"], ["shelves", "gap_left"],
-	["case_right", "gap_right"], ["gap_left", "behind_left"], ["behind_left", "case_revolvers"], ["gap_right", "behind_right"],
-	["behind_right", "sniper_case"], ["behind_right", "kegs"], ["sniper_case", "case_reach"],      # case_reach: beside the lit case (the chamber's)
+	["gap_left", "behind_left"], ["behind_left", "case_revolvers"], ["sniper_case", "case_reach"],      # case_reach: beside the lit case (the chamber's)
 	["case_revolvers", "counter_rich"], ["counter_rich", "counter_till"], ["counter_till", "sniper_case"], ["counter_rich", "back_mid"],
 	["counter_till", "back_mid"], ["case_revolvers", "back_mid"], ["sniper_case", "kegs"], ["kegs", "back_mid"], ["back_mid", "rack_back"],
 	["rack_back", "bench"], ["stair_bottom", "stair_foot"], ["stair_foot", "stair_head"], ["stair_head", "stair_top"],
 	["stair_top", "gallery_river"], ["gallery_river", "gallery_window"], ["gallery_river", "gallery_bench"], ["gallery_window", "gallery_bench"],
 	["gallery_bench", "gallery_rack"], ["gallery_rack", "gallery_crates"], ["gallery_rack", "well_view"], ["gallery_crates", "well_view"],
-	["well_view", "gallery_gatling"], ["well_view", "gallery_left"],
+	["well_view", "gallery_gatling"], ["gallery_crates", "gallery_corner"], ["gallery_rack", "gallery_corner"], ["gallery_corner", "gallery_left"],
 	# out the door and across the porch to the lane and the Gatling post in the yard (the post's spots are added by the chamber)
 	["door", "porch"], ["porch", "lane"], ["lane", "gatling_stand"], ["gatling_stand", "gatling_look"],
 ]
@@ -26,10 +25,10 @@ const EDGES := [
 const FACE := {
 	"counter_rich": Vector3(-0.9, 0.0, -2.0), "counter_till": Vector3(0.7, 0.0, -2.0), "case_revolvers": Vector3(-2.4, 0.0, -5.2),
 	"sniper_case": Vector3(2.6, 0.0, -5.2), "rack_back": Vector3(-0.4, 0.0, -12.0), "bench": Vector3(-3.2, 0.0, -9.6),
-	"shelves": Vector3(-4.9, 0.0, -4.6), "kegs": Vector3(3.3, 0.0, -6.8), "case_left": Vector3(-3.2, 0.0, -2.2), "case_right": Vector3(3.2, 0.0, -2.2),
-	"gallery_rack": Vector3(-0.2, 3.8, -12.0), "gallery_crates": Vector3(-3.7, 3.8, -11.0), "gallery_bench": Vector3(1.6, 3.8, -10.7),
-	"gallery_river": Vector3(4.2, 3.8, -10.7), "gallery_window": Vector3(3.0, 3.8, -12.2), "gallery_left": Vector3(-5.0, 3.8, -5.0),
-	"well_view": Vector3(-0.9, 0.0, -3.0), "gallery_gatling": Vector3(0.2, 3.8, -8.9),
+	"shelves": Vector3(-4.9, 0.0, -4.6), "kegs": Vector3(3.3, 0.0, -6.8), "case_left": Vector3(-3.2, 0.0, -2.2), "case_right": Vector3(2.6, 0.0, -2.55),
+	"gallery_rack": Vector3(-0.1, 3.8, -12.0), "gallery_crates": Vector3(-1.5, 3.8, -8.4), "gallery_bench": Vector3(4.6, 3.8, -10.8),
+	"gallery_river": Vector3(3.05, 3.8, -11.5), "gallery_window": Vector3(5.2, 3.8, -8.6), "gallery_left": Vector3(-5.0, 3.8, -5.0),
+	"well_view": Vector3(-0.9, 0.0, -3.0), "gallery_gatling": Vector3(0.6, 3.8, -8.6),
 }
 ## Tasks: [weight, steps]; a step is [spot, clip, min s, max s, walk clip ("" = Walk)].
 const TASKS := {
@@ -255,14 +254,23 @@ func _walk_leg() -> void:
 			_wait_t = 1.0 + rng.randf() * 1.5
 			return
 		_stair_owner = self
-		folk.walk_clip = "StairsUp" if nxt == "stair_head" else "Walk"
+		folk.walk_clip = "StairsUp" if nxt == "stair_head" else "StairsDown"
 	else:
 		folk.walk_clip = _step_walk if _step_walk != "" else "Walk"
 	var locomotion_player: AnimationPlayer = folk.anim_player()
-	if locomotion_player != null and folk.walk_clip in ["Walk", "Carry"] and locomotion_player.has_animation("Grounded" + folk.walk_clip):
+	if locomotion_player != null and locomotion_player.has_animation("Grounded" + folk.walk_clip):
 		folk.walk_clip = "Grounded" + folk.walk_clip
+	elif folk.walk_clip == "StairsDown":
+		folk.walk_clip = "Walk"
 	folk.hold_clip(folk.walk_clip)
-	folk.walk_to(world(nxt), walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0))
+	var built_for: Dictionary = folk.get_meta("clip_speed", {})
+	var pace: float = walk_speed * (0.85 if folk.walk_clip == "StairsUp" else 1.0)
+	if built_for.has(folk.walk_clip):
+		folk.walk_clip_speed = float(built_for[folk.walk_clip])
+		if "Stairs" in folk.walk_clip: pace = folk.walk_clip_speed
+	folk.arrival_radius = 0.005 if nxt in STAIR_EDGE else 0.06      # a flight starts and ends on its mark: the stair stride is laid out from there
+	folk.settle_at_goal = _route.size() == 1
+	folk.walk_to(world(nxt), pace)
 	state = "walk"
 
 

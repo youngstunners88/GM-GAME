@@ -42,9 +42,7 @@ static func install(player: AnimationPlayer, skel: Skeleton3D, fwd: Vector3, up:
 		anim.position_track_insert_key(tp, float(BEATS[k][0]), poses[k]["hips_pos"])
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)   # never the model's shared library
 	var name: String = "SitDrink" if seated else "StandDrink"
-	if lib.has_animation(name):
-		lib.remove_animation(name)
-	lib.add_animation(name, anim)
+	Ep2TownFolk.put_clip(lib, name, anim)
 	return true
 
 
@@ -117,9 +115,7 @@ static func _bake_variant(player: AnimationPlayer, skel: Skeleton3D, idx: Dictio
 	for k in beats.size():
 		anim.position_track_insert_key(tp, float(beats[k][0]), poses[k]["hips_pos"])
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(player)   # never the model's shared library
-	if lib.has_animation(clip_name):
-		lib.remove_animation(clip_name)
-	lib.add_animation(clip_name, anim)
+	Ep2TownFolk.put_clip(lib, clip_name, anim)
 	return true
 
 

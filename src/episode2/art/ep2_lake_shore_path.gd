@@ -74,19 +74,23 @@ static func road_material(local_to_ridge: Vector3, soft: bool) -> StandardMateri
 
 ## The walked road (Logan's mark to the overlook top) and, as its own node, the same road seen on past the top ("ShoreTrailAhead":
 ## the river room hides it when the lake moves in behind the ridge, whose own road takes over there).
-static func build(parent: Node3D) -> MeshInstance3D:
-	var mi := _ribbon(parent, "ShoreTrail", Z_FROM, Z_TO, false)
-	_ribbon(parent, "ShoreTrailAhead", Z_TO - 1.0, AHEAD_TO, true)
-	_stones(parent)
-	return mi
+static func art() -> Array:
+	var set_dir: String = Ep2Pbr.DIR + ROAD_SET
+	return [set_dir + "/albedo.jpg", set_dir + "/normal.jpg", set_dir + "/orm.jpg", EARTH]
 
 
-static func _ribbon(parent: Node3D, label: String, z0: float, z1: float, ahead: bool) -> MeshInstance3D:
+static func steps(parent: Node3D) -> Array:
+	return [road_material.bind(RiverCoverChamber.LAKE_OFFSET, true), _ribbon.bind(parent, "ShoreTrail", Z_FROM, Z_TO, false),
+		_ribbon.bind(parent, "ShoreTrailAhead", Z_TO - 1.0, AHEAD_TO, true), _stones.bind(parent)]
+
+
+static func _ribbon(parent: Node3D, label: String, z0: float, z1: float, ahead: bool) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows: Array = []
 	var z: float = z0
 	while z <= z1 + 0.01:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var dx: float = center_x(z + 0.5) - center_x(z - 0.5)
 		var side := Vector2(1.0, -dx).normalized()                 # across the path, in x / z
 		var h: float = half_at(z) if not ahead else lerpf(HALF_TOP, 3.0, smoothstep(Z_TO, Z_TO + 30.0, z))
@@ -103,6 +107,7 @@ static func _ribbon(parent: Node3D, label: String, z0: float, z1: float, ahead: 
 		rows.append(row)
 		z += 1.0
 	for r in rows.size() - 1:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		for c in COLS.size() - 1:
 			var quad: Array = [[r, c], [r, c + 1], [r + 1, c + 1], [r + 1, c]]
 			for tri in [[0, 1, 2], [0, 2, 3]]:
@@ -119,7 +124,6 @@ static func _ribbon(parent: Node3D, label: String, z0: float, z1: float, ahead: 
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.material_override = road_material(RiverCoverChamber.LAKE_OFFSET, true)
 	parent.add_child(mi)
-	return mi
 
 
 ## A scatter of small stones along the verges (one MultiMesh): the edges of a path people walk.

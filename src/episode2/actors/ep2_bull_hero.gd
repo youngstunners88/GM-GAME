@@ -17,6 +17,12 @@ var _hand: int = -1
 var _scale: float = 1.5
 var motion: Ep2MotionLayer = null
 var hip: Ep2BullHipFire = null
+## His hands and face while he talks (Ep2BullSpeak); a chamber that wants him at ease between walks sets `at_ease`.
+var speak: Ep2BullSpeak = null
+var at_ease: bool = false
+const EASE_S := 0.55
+## The saloon bar (rifle down, glass, rifle up), once the chamber has asked for it with at_bar().
+var bar: Ep2BullBar = null
 ## The fist's world position on the FINAL drawn pose (after every modifier), refreshed on skeleton_updated. Godot 4.3 restores modified bone
 ## poses after the pass, so anything measuring contact outside it (the lever's gate, proofs) must read this, not the bones.
 var final_grip: Vector3 = Vector3.INF
@@ -48,12 +54,24 @@ static func dress(b: Ep2Actor, with_rifle: bool = true) -> Ep2BullHero:
 	return h
 
 
+func at_bar() -> Ep2BullBar:
+	if bar == null:
+		bar = Ep2BullBar.install(self)
+	return bar
+
+
+## True while the rifle lies on the bar or is on its way there or back: Ep2BullBar owns it then.
+func rifle_at_bar() -> bool:
+	return bar != null and bar.rifle_state != Ep2BullBar.BarRifle.HELD
+
+
 const PAINTED_GLB := true
 const RIFLE_IN_MESH := false
 const GRADE_ALBEDO := Color(1.0, 1.0, 1.0) if PAINTED_GLB else Color(0.60, 0.66, 1.04)
 const GRADE_EMISSION := Color(0.85, 0.85, 0.9)
 const GRADE_EMISSION_ENERGY := 0.0
 const GRADE_METALLIC := 0.35
+const HIDE := preload("res://src/episode2/art/ep2_bull_hide.gdshader")
 
 
 static func grade(model: Node) -> void:
@@ -70,6 +88,23 @@ static func grade(model: Node) -> void:
 			d.emission_energy_multiplier = GRADE_EMISSION_ENERGY
 			d.metallic = minf(d.metallic, GRADE_METALLIC)
 			d.rim_tint = 0.2
+			if d.albedo_texture != null and mi.get_parent() is Skeleton3D:
+				m.set_surface_override_material(i, _hide(d))
+
+
+## His skin's own material as the hide shader draws it.
+static func _hide(d: StandardMaterial3D) -> ShaderMaterial:
+	var h := ShaderMaterial.new()
+	h.shader = HIDE
+	h.resource_name = d.resource_name
+	h.set_shader_parameter("albedo", d.albedo_color)
+	h.set_shader_parameter("albedo_tex", d.albedo_texture)
+	h.set_shader_parameter("metallic", d.metallic)
+	h.set_shader_parameter("roughness", d.roughness)
+	h.set_shader_parameter("specular", d.metallic_specular)
+	h.set_shader_parameter("rim", d.rim if d.rim_enabled else 0.0)
+	h.set_shader_parameter("rim_tint", d.rim_tint)
+	return h
 
 
 func _setup(with_rifle: bool) -> void:
@@ -86,6 +121,10 @@ func _setup(with_rifle: bool) -> void:
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
 	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in both hands from the first frame
+	speak = Ep2BullSpeak.new()
+	speak.name = "BullSpeak"
+	speak.hero = self
+	sk.add_child(speak)
 	bull.pose_stepped.connect(_step)
 	sk.skeleton_updated.connect(_sync_rifle)
 	_add_lamp(sk)
@@ -153,11 +192,16 @@ func _step(dt: float) -> void:
 	if rifle:
 		var want: bool = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
 		rifle.visible = want and (hip == null or hip.hold >= 0.999)
-		# riding with both hands on the bars: the rifle shows in its boot on the quad, and in his hand while he draws and fires
-		if seated and hip != null and hip.boot_valid and hip.bars >= 0.999 and not RIFLE_IN_MESH and bull.is_visible_in_tree():
+		# riding: the rifle shows on its handlebar mount, his right hand on it
+		if seated and hip != null and hip.gun_valid and hip.bars >= 0.999 and not RIFLE_IN_MESH and bull.is_visible_in_tree():
 			rifle.visible = true
 		_want_rifle = want
-	var aiming: bool = bull.motion_time < aim_until and not seated
+		var was_at_bar: bool = rifle_at_bar()
+		if bar != null:
+			bar.tick(dt)
+		if was_at_bar or rifle_at_bar():
+			rifle.visible = bull.is_visible_in_tree()
+	var aiming: bool = bull.motion_time < aim_until and not seated and not rifle_at_bar()
 	motion.aim_weight = move_toward(motion.aim_weight, 1.0 if aiming else 0.0, dt * 4.0)
 	motion.recoil = exp(-maxf(0.0, bull.motion_time - shot_time) * 14.0) if bull.motion_time - shot_time < 0.5 else 0.0
 	if hip:
@@ -166,15 +210,17 @@ func _step(dt: float) -> void:
 		hip.has_target = aiming
 		hip.aim_target = aim_target
 		hip.rifle_scale = _scale
-		hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
+		if not rifle_at_bar():
+			hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
+		var still: bool = at_ease and _want_rifle and not seated and not aiming and not reaching and not bull.is_walking() and not rifle_at_bar()
+		hip.easy = move_toward(hip.easy, 1.0 if still else 0.0, dt / (EASE_S if still else 0.35))
+		speak.tick(dt)
 		_tick_ride_shot(dt)
 
 
-enum RideShot { IDLE, REACH, DRAW, AIM, HOLD, STOW, BACK, CARRY }
-const RIDE_REACH_S := 0.22
+enum RideShot { IDLE, DRAW, AIM, HOLD, STOW, CARRY }
 const RIDE_DRAW_S := 0.34
-const RIDE_AIM_ONE_S := 0.12
-const RIDE_AIM_TWO_S := 0.30
+const RIDE_AIM_S := 0.20
 const RIDE_HOLD_S := 0.32
 const RIDE_STOW_S := 0.34
 const RIDE_GRAB_S := 0.22
@@ -185,27 +231,24 @@ var _ride_t: float = 0.0
 var _ride_ready: bool = false
 
 
-## Start a shot from the saddle at `target` (world), one- or two-handed. False when he cannot (not riding with both hands on the bars,
-## no rifle, or already mid-shot).
-func ride_shoot(target: Vector3, two_hands: bool) -> bool:
-	if ride_state != RideShot.IDLE or hip == null or rifle == null or not hip.boot_valid or hip.bars < 0.999:
+## Start a shot at `target` (world) with the rifle on the handlebar mount. False when he cannot (not riding, no rifle, or already mid-shot).
+func ride_shoot(target: Vector3) -> bool:
+	if ride_state != RideShot.IDLE or hip == null or rifle == null or not hip.gun_valid or hip.bars < 0.999:
 		return false
 	ride_target = target
-	hip.ride_two = two_hands
-	ride_state = RideShot.REACH
+	hip.ride_carry = false
+	ride_state = RideShot.DRAW
 	_ride_t = 0.0
 	_ride_ready = false
 	return true
 
 
-## He has just sat down with the rifle in both hands (the carry) and his hands set on the bars: he puts it in the boot - left hand to its bar,
-## the rifle down into the boot in his right, right hand to its bar. False (nothing to stow) when the rifle was not in his hands.
+## He has just sat down with the rifle in both hands (the carry): his left hand goes to its bar and his right lays the rifle in the
+## mount's cradle and stays on it. False (nothing to lay down) when the rifle was not in his hands.
 func ride_stow_from_hands() -> bool:
-	if hip == null or rifle == null or not hip.boot_valid or hip.bars < 0.999 or hip.hold < 0.999:
+	if hip == null or rifle == null or not hip.gun_valid or hip.bars < 0.999 or hip.hold < 0.999:
 		return false
 	hip.ride_carry = true
-	hip.ride_two = true
-	hip.ride_right = 1.0
 	hip.ride_left = 1.0
 	hip.ride_draw = 1.0
 	ride_state = RideShot.STOW
@@ -213,13 +256,12 @@ func ride_stow_from_hands() -> bool:
 	return true
 
 
-## Before he swings off: the rifle out of the boot into both hands at the carry (ride_in_hands() once it is there).
+## Before he swings off: the rifle off its mount into both hands at the carry (ride_in_hands() once it is there).
 func ride_unstow() -> bool:
-	if ride_state != RideShot.IDLE or hip == null or rifle == null or not hip.boot_valid or hip.bars < 0.999:
+	if ride_state != RideShot.IDLE or hip == null or rifle == null or not hip.gun_valid or hip.bars < 0.999:
 		return false
 	hip.ride_carry = true
-	hip.ride_two = true
-	ride_state = RideShot.REACH
+	ride_state = RideShot.DRAW
 	_ride_t = 0.0
 	return true
 
@@ -254,30 +296,25 @@ func take_ride_shot() -> bool:
 func _tick_ride_shot(dt: float) -> void:
 	if hip == null:
 		return
-	if not hip.boot_valid or hip.bars < 0.999:
+	if not hip.gun_valid or hip.bars < 0.999:
 		ride_state = RideShot.IDLE                                   # off the quad: no shot in progress
 		_ride_ready = false
 		hip.ride_carry = false
-		hip.ride_right = 0.0
 		hip.ride_draw = 0.0
 		hip.ride_left = 0.0
 		return
 	hip.aim_target = ride_target
 	_ride_t += dt
 	match ride_state:
-		RideShot.REACH:
-			hip.ride_right = move_toward(hip.ride_right, 1.0, dt / RIDE_REACH_S)
-			if hip.ride_right >= 1.0:
-				ride_state = RideShot.DRAW
 		RideShot.DRAW:
 			hip.ride_draw = move_toward(hip.ride_draw, 1.0, dt / RIDE_DRAW_S)
-			if hip.ride_two:
-				hip.ride_left = clampf((hip.ride_draw - 0.4) / 0.6, 0.0, 1.0)     # the left hand comes off as the rifle comes up
-			if hip.ride_draw >= 1.0 and (not hip.ride_two or hip.ride_left >= 1.0):
+			if hip.ride_carry:
+				hip.ride_left = clampf((hip.ride_draw - 0.4) / 0.6, 0.0, 1.0)     # the left hand joins as the rifle comes up
+			if hip.ride_draw >= 1.0 and (not hip.ride_carry or hip.ride_left >= 1.0):
 				ride_state = RideShot.CARRY if hip.ride_carry else RideShot.AIM
 				_ride_t = 0.0
 		RideShot.AIM:
-			if _ride_t >= (RIDE_AIM_TWO_S if hip.ride_two else RIDE_AIM_ONE_S):
+			if _ride_t >= RIDE_AIM_S:
 				_ride_ready = true
 				ride_state = RideShot.HOLD
 				_ride_t = 0.0
@@ -291,12 +328,8 @@ func _tick_ride_shot(dt: float) -> void:
 			else:
 				hip.ride_draw = move_toward(hip.ride_draw, 0.0, dt / RIDE_STOW_S)
 				if hip.ride_draw <= 0.0:
-					ride_state = RideShot.BACK
-		RideShot.BACK:
-			hip.ride_right = move_toward(hip.ride_right, 0.0, dt / RIDE_REACH_S)
-			if hip.ride_right <= 0.0:
-				ride_state = RideShot.IDLE
-				hip.ride_carry = false
+					ride_state = RideShot.IDLE
+					hip.ride_carry = false
 
 
 func aim_at(target_world: Vector3) -> void:
@@ -320,6 +353,12 @@ func _sync_rifle() -> void:
 	if rifle == null or _hand < 0:
 		return
 	place_on_rifle(rifle, bull, _scale)
+	if hip != null and hip.gun_valid and is_instance_valid(hip.bar_quad):
+		var mount: Node3D = hip.bar_quad.get_node_or_null("GunMount") as Node3D
+		if mount != null and hip.ride_carry:
+			mount.call("rest")
+		elif mount != null:
+			mount.call("follow", hip.rifle_xf)
 
 
 ## --- the ONE rifle placement used by the hideout/smelting range, woods and every other Bull scene ---

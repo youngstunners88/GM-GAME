@@ -47,7 +47,7 @@ func _ready() -> void:
  check("Logan and cargo meet the actual drawn ground at their unchanged marks", absf(drawn_ground(c,c.LOGAN_MARK)-c.LOGAN_MARK.y)<.025 and absf(drawn_ground(c,c.STAGING_MARK)-c.STAGING_MARK.y)<.025 and absf(c.terrain_height(c.LOGAN_MARK.x,c.LOGAN_MARK.z))<.001)
  check("continuous basin is recessed below the actual water", c.terrain_height(24,20)<-1.5 and c.terrain_height(24,20)<Ep2LoganSkiff.WATER_Y)
  check("outflow meanders while keeping a recessed bed", absf(Ep2LakeLandform.flow_center(72)-24)>.5 and c.terrain_height(Ep2LakeLandform.flow_center(72),72)<-.5)
- check("boat art is mounted without replacing the supplied Logan skin", c._skiff!=null and c._skiff.ready_art and c._skiff._sk.get_bone_count()==65)
+ check("boat art is mounted without replacing the supplied Logan skin", c._skiff!=null and c._skiff.ready_art and Ep2Mouth.body_bones(c._skiff._sk)==65)
  var b: Ep2LoganSkiff=c._skiff
  if b==null or not b.ready_art:
   get_tree().quit(1);return
@@ -127,9 +127,10 @@ func _ready() -> void:
  print("FISHING_CONTACT ",fish_contact)
  check("fishing palms actually hold the rod without drifting",fish_contact<.04)
  check("fishing boat holds station on the lake",Vector2(b.boat.position.x-fish_start.x,b.boat.position.z-fish_start.z).length()<.01)
- advance(c,29)
- # since 2026-11-28 he reels in, lowers the rod and puts the oars out (UNSETTLE, ~6 s) before rowing: the rod stays in the boat, stowed
- advance(c,7)
+ # two casts, then he reels in, lowers the rod and puts the oars out before rowing: the rod stays in the boat, stowed
+ var rows_on:=0
+ while b.state!=b.State.ROW and rows_on<60*60:
+  c.step(1.0/60.0);rows_on+=1
  check("Logan resumes rowing after fishing",b.state==b.State.ROW and b._rod_raise==0.0 and not b._line_mesh.visible and b.oars[0].visible)
  c.set_physics_process(true);c.toggle_armory()
  var frozen_distance: float=b.circuit_distance

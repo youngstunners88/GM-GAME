@@ -20,7 +20,7 @@ anchor is image4: a high-angle painted fantasy RTS map with forest, winding road
 4. `StudyRoom._add_painted_map()` lays it inside the `Backdrop` layer (z -100), above the procedural
    backdrop and below stops, props, companion and player. The paths are in `PAINTED_MAPS`.
 5. Check it: run the portal tests plus `tests/portal_capture_tool.tscn` under xvfb (visibility should rise),
-   look at the three in-game frames, then ship with `scripts/ship-to-master.sh`.
+   look at the three in-game frames, then ship with `python3 scripts/ship.py ready`.
 
 ## Current picks (2026-09-28)
 smoke v0 (purple-green smoke pagoda lounge, ring plazas), diamonds v1 (green crystal citadel, bridge road),

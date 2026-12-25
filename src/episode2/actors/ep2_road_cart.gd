@@ -31,19 +31,24 @@ var _rein_mat: StandardMaterial3D
 
 func build(fallback_path: String, fallback_scale: float) -> void:
 	name = "DonkeyCart"
+	await Ep2Slice.warm(fallback_path)
 	if ResourceLoader.exists(fallback_path):
 		_fallback = (load(fallback_path) as PackedScene).instantiate() as Node3D
 		_fallback.scale = Vector3.ONE * fallback_scale
 		_fallback.rotation.y = -PI * 0.5
 		add_child(_fallback)
-	_try_upgrade()
+	for piece in ["donkey.glb", "farmer.glb", "cart.glb"]:
+		await Ep2Slice.warm(DIR + piece)
+	await _try_upgrade()
 
 
 func _try_upgrade() -> void:
 	if ready_art or not (Ep2Extras.has(DIR + "donkey.glb") and Ep2Extras.has(DIR + "farmer.glb") and Ep2Extras.has(DIR + "cart.glb")):
 		return
 	_donkey = (load(DIR + "donkey.glb") as PackedScene).instantiate() as Node3D
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_farmer = (load(DIR + "farmer.glb") as PackedScene).instantiate() as Node3D
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_wagon = (load(DIR + "cart.glb") as PackedScene).instantiate() as Node3D
 	_donkey.name = "WalkingDonkey"
 	_farmer.name = "SeatedFarmer"
@@ -53,6 +58,7 @@ func _try_upgrade() -> void:
 	_wagon.position.z = -1.30
 	add_child(_donkey)
 	add_child(_farmer)
+	Ep2Mouth.install(_farmer, "farmer.glb")
 	add_child(_wagon)
 	_walk = _animation_player(_donkey)
 	_driver = _animation_player(_farmer)
@@ -65,7 +71,9 @@ func _try_upgrade() -> void:
 		var wheel := _wagon.find_child("Wheel_" + side, true, false) as Node3D
 		if wheel != null:
 			_wheels.append(wheel)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	Ep2Pbr.dress(_wagon, {}, [], true)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rein_mat = StandardMaterial3D.new()
 	_rein_mat.albedo_color = Color(0.16, 0.075, 0.025)
 	_rein_mat.roughness = 0.88

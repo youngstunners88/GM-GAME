@@ -62,6 +62,8 @@ var _font: Font = null
 var _vignette: TextureRect = null
 var show_ammo: bool = true
 var show_crosshair: bool = true
+## At the dart board: no mission line over it, and prompts and toasts sit at the foot of the screen, clear of the board.
+var clear_view: bool = false
 ## Hearts (bottom left) + the red hurt flash: only shown while something in the room can hurt (the lava river).
 var health: int = 3
 var health_max: int = 3
@@ -241,7 +243,7 @@ func _update_armory() -> void:
 	_panel.state = armory
 	_panel.health = health
 	_search.size.x = clampf(_search.get_combined_minimum_size().x, 280.0, size.x - 2.0 * SAFE_MARGIN)
-	_search.position = Vector2(size.x * 0.5 - _search.size.x * 0.5, size.y * 0.65)
+	_search.position = Vector2(size.x * 0.5 - _search.size.x * 0.5, size.y * (0.91 if clear_view else 0.65))
 	if armory_open and (not is_visible_in_tree() or not armory_enabled or not show_ammo):
 		close_armory(false)
 
@@ -547,7 +549,7 @@ func _draw() -> void:
 		pass                                       # the objective comes back when the lens comes down
 	elif wordless and lesson_token != Token.NONE:
 		_draw_lesson_path(beat)
-	elif objective != "" and _font:
+	elif objective != "" and _font and not clear_view:
 		var fs: int = int(h * 0.036)
 		var pos := Vector2(158.0 if GameManager.has_region_map else 34.0, 62.0)
 		if step_total > 0:
@@ -574,7 +576,7 @@ func _draw() -> void:
 		var tw: float = minf(size.x * 0.86, size.x - 2.0 * SAFE_MARGIN)
 		var fs2: int = _fit_font_size(toast_text, tw, int(h * 0.04), 3)
 		var lines: int = _line_count(toast_text, tw, fs2)
-		var low: float = size.y * 0.74
+		var low: float = size.y * (0.88 if clear_view else 0.74)
 		if _search != null and _search.visible:
 			low = minf(low, _search.position.y - _font.get_height(fs2) * 0.5)      # above the key prompt, never over it
 		var p := Vector2(c.x - tw * 0.5, low - float(lines - 1) * _font.get_height(fs2))

@@ -160,10 +160,20 @@
    "name": "Laura (ElevenLabs premade, sassy) - Daisy, the blonde Grand Hotel parlour girl",
    "source": "founder 2026-12-15 model 'hotel woman' (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
   },
+  "hotel_doorman": {
+   "voice_id": "dl8biphd7PW4xLxaZ2cD",
+   "name": "Frontier Doorman 1880s (designed, jovial Southern) - the Grand Hotel doorman",
+   "source": "ElevenLabs voice design, founder-picked 2026-12-24; lives on the ELEVENLABS_API account"
+  },
   "hotel_receptionist": {
-   "voice_id": "EXAVITQu4vr4xnSDxMaL",
-   "name": "Sarah (ElevenLabs premade, mature and reassuring) - the Grand Hotel receptionist (the General Store keeper shares it)",
-   "source": "the town grandmother's library voice q1Hhtkt94vkD6q7p50hW is refused (2026-12-15: the keys in ~/.env and ~/quiet-money/.env are free plans - library and library-sourced 'generated' voices are refused, only premades work)"
+   "voice_id": "zgjm06BI0Ly1GOyfSbcB",
+   "name": "Frontier Woman 1880s (designed, elderly, Missouri) - the Grand Hotel receptionist",
+   "source": "ElevenLabs voice design, founder-picked 2026-12-24; lives on the ELEVENLABS_API account",
+   "voice_settings": {
+    "stability": 0.4,
+    "similarity_boost": 0.8,
+    "style": 0.45
+   }
   },
   "auction_baron": {
    "voice_id": "JBFqnCBsd6RMkjVDRZzb",
@@ -199,36 +209,91 @@
    "voice_id": "pFZP5JQG7iQjIQuC4Bku",
    "name": "Lily (ElevenLabs premade, velvety actress) - the auction widow",
    "source": "Premade voice (2026-12-16 free-plan key; every female premade is already assigned somewhere in the bank - Lily is the velvety quiet match, shared with Scarlett; see REPORT.md)"
+  },
+  "yard_boss": {
+   "voice_id": "pNInz6obpgDQGcFmaJgB",
+   "name": "Adam (premade, firm) - the Stockpile gang boss",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_clerk": {
+   "voice_id": "UEKYgullGqaF0keqT8Bu",
+   "name": "Chris Brift (British, classy) - the Stockpile clerk",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_porter": {
+   "voice_id": "cCYjmrGZaI86GUJ7F2Nn",
+   "name": "David (deep) - the Stockpile porter",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_digger": {
+   "voice_id": "SOYHLrjzK2X1ezoPC6cr",
+   "name": "Harry (premade, rough) - the Stockpile digger",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_barrowman": {
+   "voice_id": "IKne3meq5aSn9XLyUdCD",
+   "name": "Charlie (premade, Australian) - the dirt barrowman",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_stacker": {
+   "voice_id": "6v1vvHruJAwMrJgRpd5c",
+   "name": "Blaze Kane (Irish) - the Stockpile stacker",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_breaker": {
+   "voice_id": "wo6udizrrtpIxWGp2qJk",
+   "name": "Northern Terry (husky) - the ore breaker",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_weighmaster": {
+   "voice_id": "U1Vk2oyatMdYs096Ety7",
+   "name": "Michael (British, deep) - the weighmaster",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_loader": {
+   "voice_id": "Xb3zeLrTi6F4ziIcXdwk",
+   "name": "Austin Boy (soft Texan) - the ore loader",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_hauler": {
+   "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+   "name": "Vincent - the ore hauler",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "yard_carrier": {
+   "voice_id": "alMSnmMfBQWEfTP8MRcX",
+   "name": "Simeon (deep) - the box carrier",
+   "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
   }
  },
  "lines_pending_second_account": [
   {
-    "id": "town_law_cow",
-    "speaker": "sheriff",
-    "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
-    "who": "SHERIFF",
-    "voice_settings": {
-      "stability": 0.2,
-      "similarity_boost": 0.8,
-      "style": 0.85
-    }
+   "id": "town_law_cow",
+   "speaker": "sheriff",
+   "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.2,
+    "similarity_boost": 0.8,
+    "style": 0.85
+   }
   },
   {
-    "id": "town_law_backshot",
-    "speaker": "sheriff",
-    "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
-    "who": "SHERIFF",
-    "voice_settings": {
-      "stability": 0.2,
-      "similarity_boost": 0.8,
-      "style": 0.85
-    }
+   "id": "town_law_backshot",
+   "speaker": "sheriff",
+   "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.2,
+    "similarity_boost": 0.8,
+    "style": 0.85
+   }
   },
   {
-    "id": "town_law_patched",
-    "speaker": "sheriff",
-    "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
-    "who": "SHERIFF"
+   "id": "town_law_patched",
+   "speaker": "sheriff",
+   "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
+   "who": "SHERIFF"
   }
  ],
  "lines": [
@@ -663,6 +728,34 @@
    "text": "Rich and Utah. I'm on it, Sheriff."
   },
   {
+   "id": "woods_bull_shot_winchester",
+   "speaker": "inferno",
+   "text": "Whoa, easy with that Winchester! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "encode": {
+    "lufs": -15
+   }
+  },
+  {
+   "id": "woods_bull_shot_remington",
+   "speaker": "inferno",
+   "text": "Whoa, holster that Remington! A shot carries a mile out here. Keep it quiet, little fella.",
+   "voice_settings": {
+    "stability": 0.62,
+    "similarity_boost": 0.75,
+    "style": 0.28,
+    "speed": 1.2
+   },
+   "encode": {
+    "lufs": -15
+   }
+  },
+  {
    "id": "town_bullback_00",
    "speaker": "inferno",
    "text": "Heard that Gatling clear across town. Figured it had to be you, little man."
@@ -696,6 +789,21 @@
    "id": "town_drinks_00",
    "speaker": "bartender",
    "text": "Two whiskeys, coming right up."
+  },
+  {
+   "id": "town_darts_sold",
+   "speaker": "bartender",
+   "text": "Three darts, a twenty-eighth of a Bitcoin. Board's on the wall by the window. Mind the glass."
+  },
+  {
+   "id": "town_darts_short",
+   "speaker": "bartender",
+   "text": "Darts are a twenty-eighth of a Bitcoin, friend. Come back when you've got it."
+  },
+  {
+   "id": "town_darts_bull",
+   "speaker": "bartender",
+   "text": "Ha! Dead centre! Somebody buy that nugget a drink."
   },
   {
    "id": "town_drinks_01",
@@ -1552,8 +1660,9 @@
    "text": "Welcome to the Grand Hotel, dear. A room is two Bitcoin a night.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1562,8 +1671,9 @@
    "text": "Room two, top of the stairs. Sleep well, dear.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1572,18 +1682,53 @@
    "text": "I'm sorry, dear. A room is two Bitcoin, and you're a little short.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
    "id": "hotel_doorman",
-   "speaker": "rancher",
-   "text": "Evening, friend. The Grand Hotel's open. Mind the step.",
+   "speaker": "hotel_doorman",
+   "text": "Good day, friend, and welcome to the Grand Hotel! Mind the step.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_again",
+   "speaker": "hotel_doorman",
+   "text": "Welcome back, sir! Always a pleasure. Go right on in.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_bye",
+   "speaker": "hotel_doorman",
+   "text": "Thank you kindly for stopping by, friend. Safe travels!",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_doorman_bye_again",
+   "speaker": "hotel_doorman",
+   "text": "Good day to you, sir! Come back and see us soon.",
+   "out_dir": "src/episode2/audio/town_main",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -1662,8 +1807,9 @@
    "text": "Oh, one more thing, dear. The girls asked me to tell you: Rich and Utah throw in an extra box with every gun you buy from them. They've already sent one over for the irons you carry.",
    "out_dir": "src/episode2/audio/town_main",
    "encode": {
-    "rate": 16000,
-    "q": 1
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
    }
   },
   {
@@ -2184,6 +2330,1304 @@
    "id": "auction_heist_drive",
    "speaker": "jack_hammer",
    "text": "Drive!"
+  },
+  {
+   "id": "yard_chase_digger_0_0",
+   "speaker": "yard_boss",
+   "text": "Did that shovel up and die on you?"
+  },
+  {
+   "id": "yard_chase_digger_0_1",
+   "speaker": "yard_digger",
+   "text": "It's resting. It had a hard morning."
+  },
+  {
+   "id": "yard_chase_digger_0_2",
+   "speaker": "yard_boss",
+   "text": "Then you hold it up while it digs."
+  },
+  {
+   "id": "yard_chase_digger_0_3",
+   "speaker": "yard_digger",
+   "text": "Fine. But it digs slower when you watch."
+  },
+  {
+   "id": "yard_chase_digger_1_0",
+   "speaker": "yard_boss",
+   "text": "I pay for dirt moved, not dirt admired."
+  },
+  {
+   "id": "yard_chase_digger_1_1",
+   "speaker": "yard_digger",
+   "text": "A man's got to read the ground first."
+  },
+  {
+   "id": "yard_chase_digger_1_2",
+   "speaker": "yard_boss",
+   "text": "Read it out loud, then. With the blade."
+  },
+  {
+   "id": "yard_chase_digger_1_3",
+   "speaker": "yard_digger",
+   "text": "All right, all right. Page one."
+  },
+  {
+   "id": "yard_chase_digger_2_0",
+   "speaker": "yard_boss",
+   "text": "That barrow's been waiting on you so long it's grown roots."
+  },
+  {
+   "id": "yard_chase_digger_2_1",
+   "speaker": "yard_digger",
+   "text": "I was letting my back catch up."
+  },
+  {
+   "id": "yard_chase_digger_2_2",
+   "speaker": "yard_boss",
+   "text": "Your back can catch up on Sunday."
+  },
+  {
+   "id": "yard_chase_digger_2_3",
+   "speaker": "yard_digger",
+   "text": "My back don't get Sundays neither."
+  },
+  {
+   "id": "yard_chase_stacker_0_0",
+   "speaker": "yard_boss",
+   "text": "That heap's meant to be over there. It's mostly over here."
+  },
+  {
+   "id": "yard_chase_stacker_0_1",
+   "speaker": "yard_stacker",
+   "text": "It creeps back when I'm not looking."
+  },
+  {
+   "id": "yard_chase_stacker_0_2",
+   "speaker": "yard_boss",
+   "text": "Then keep looking. And keep shovelling."
+  },
+  {
+   "id": "yard_chase_stacker_0_3",
+   "speaker": "yard_stacker",
+   "text": "I've only the two eyes and the one shovel."
+  },
+  {
+   "id": "yard_chase_stacker_1_0",
+   "speaker": "yard_boss",
+   "text": "I've seen molehills with more ambition than that pile."
+  },
+  {
+   "id": "yard_chase_stacker_1_1",
+   "speaker": "yard_stacker",
+   "text": "Ah, she's a shy pile. She'll come up."
+  },
+  {
+   "id": "yard_chase_stacker_1_2",
+   "speaker": "yard_boss",
+   "text": "She'll come up before dinner, or you'll go without."
+  },
+  {
+   "id": "yard_chase_stacker_1_3",
+   "speaker": "yard_stacker",
+   "text": "Now that is a wicked thing to say to a hungry man."
+  },
+  {
+   "id": "yard_chase_stacker_2_0",
+   "speaker": "yard_boss",
+   "text": "Tip's filling up faster than you're clearing it."
+  },
+  {
+   "id": "yard_chase_stacker_2_1",
+   "speaker": "yard_stacker",
+   "text": "Tell your man to spill it slower, so."
+  },
+  {
+   "id": "yard_chase_stacker_2_2",
+   "speaker": "yard_boss",
+   "text": "Tell your arms to go quicker."
+  },
+  {
+   "id": "yard_chase_stacker_2_3",
+   "speaker": "yard_stacker",
+   "text": "I did. They sent back a complaint."
+  },
+  {
+   "id": "yard_chase_breaker_0_0",
+   "speaker": "yard_boss",
+   "text": "Rock won't break itself out of pity."
+  },
+  {
+   "id": "yard_chase_breaker_0_1",
+   "speaker": "yard_breaker",
+   "text": "I'm just giving it time to think it over."
+  },
+  {
+   "id": "yard_chase_breaker_0_2",
+   "speaker": "yard_boss",
+   "text": "It's a rock. It's done thinking."
+  },
+  {
+   "id": "yard_chase_breaker_0_3",
+   "speaker": "yard_breaker",
+   "text": "So's my shoulder, boss. Give us a minute."
+  },
+  {
+   "id": "yard_chase_breaker_1_0",
+   "speaker": "yard_boss",
+   "text": "You leaning on that hammer, or is it leaning on you?"
+  },
+  {
+   "id": "yard_chase_breaker_1_1",
+   "speaker": "yard_breaker",
+   "text": "We take it in turns."
+  },
+  {
+   "id": "yard_chase_breaker_1_2",
+   "speaker": "yard_boss",
+   "text": "Well, it's the rock's turn now."
+  },
+  {
+   "id": "yard_chase_breaker_1_3",
+   "speaker": "yard_breaker",
+   "text": "Stand back, then. I don't aim, I just swing."
+  },
+  {
+   "id": "yard_chase_breaker_2_0",
+   "speaker": "yard_boss",
+   "text": "I don't hear any hammering."
+  },
+  {
+   "id": "yard_chase_breaker_2_1",
+   "speaker": "yard_breaker",
+   "text": "That's 'cause you're talking."
+  },
+  {
+   "id": "yard_chase_breaker_2_2",
+   "speaker": "yard_boss",
+   "text": "Say that again?"
+  },
+  {
+   "id": "yard_chase_breaker_2_3",
+   "speaker": "yard_breaker",
+   "text": "I said here comes another big one, boss."
+  },
+  {
+   "id": "yard_row_scale_0_0",
+   "speaker": "yard_boss",
+   "text": "That scale's reading light again."
+  },
+  {
+   "id": "yard_row_scale_0_1",
+   "speaker": "yard_weighmaster",
+   "text": "The scale is honest. It's the rock that lies."
+  },
+  {
+   "id": "yard_row_scale_0_2",
+   "speaker": "yard_boss",
+   "text": "Every box comes up short of my count."
+  },
+  {
+   "id": "yard_row_scale_0_3",
+   "speaker": "yard_weighmaster",
+   "text": "Then learn to count, sir. Watch. I'll level it."
+  },
+  {
+   "id": "yard_row_scale_1_0",
+   "speaker": "yard_boss",
+   "text": "I say that beam's bent."
+  },
+  {
+   "id": "yard_row_scale_1_1",
+   "speaker": "yard_weighmaster",
+   "text": "And I say you're standing on the plate."
+  },
+  {
+   "id": "yard_row_scale_1_2",
+   "speaker": "yard_boss",
+   "text": "I am not. Well. Not with both feet."
+  },
+  {
+   "id": "yard_row_scale_1_3",
+   "speaker": "yard_weighmaster",
+   "text": "Kindly take your boot away, and watch it settle."
+  },
+  {
+   "id": "yard_row_scale_2_0",
+   "speaker": "yard_boss",
+   "text": "You've had your thumb on that beam all day."
+  },
+  {
+   "id": "yard_row_scale_2_1",
+   "speaker": "yard_weighmaster",
+   "text": "My thumb, sir, is the straightest thing in this yard."
+  },
+  {
+   "id": "yard_row_scale_2_2",
+   "speaker": "yard_boss",
+   "text": "Show me, then. From nothing."
+  },
+  {
+   "id": "yard_row_scale_2_3",
+   "speaker": "yard_weighmaster",
+   "text": "From nothing. As I do every morning, for free."
+  },
+  {
+   "id": "yard_light_bar_0_0",
+   "speaker": "yard_clerk",
+   "text": "This bar's light. Lighter than the book says."
+  },
+  {
+   "id": "yard_light_bar_0_1",
+   "speaker": "yard_porter",
+   "text": "Felt heavy enough to my arms."
+  },
+  {
+   "id": "yard_light_bar_0_2",
+   "speaker": "yard_clerk",
+   "text": "Your arms aren't in the book."
+  },
+  {
+   "id": "yard_light_bar_0_3",
+   "speaker": "yard_porter",
+   "text": "Weigh it again. I ain't been nibbling on it."
+  },
+  {
+   "id": "yard_light_bar_1_0",
+   "speaker": "yard_clerk",
+   "text": "Now hold on. This one comes up short."
+  },
+  {
+   "id": "yard_light_bar_1_1",
+   "speaker": "yard_porter",
+   "text": "It's the same bar. I just carried it."
+  },
+  {
+   "id": "yard_light_bar_1_2",
+   "speaker": "yard_clerk",
+   "text": "You didn't stop anywhere with it?"
+  },
+  {
+   "id": "yard_light_bar_1_3",
+   "speaker": "yard_porter",
+   "text": "From there to there? Where would I go?"
+  },
+  {
+   "id": "yard_light_bar_2_0",
+   "speaker": "yard_clerk",
+   "text": "That's not right. That's not right at all."
+  },
+  {
+   "id": "yard_light_bar_2_1",
+   "speaker": "yard_porter",
+   "text": "Which? Me, or the bar?"
+  },
+  {
+   "id": "yard_light_bar_2_2",
+   "speaker": "yard_clerk",
+   "text": "The bar. We'll come to you later."
+  },
+  {
+   "id": "yard_light_bar_2_3",
+   "speaker": "yard_porter",
+   "text": "Go on, then. Once more, and gently."
+  },
+  {
+   "id": "yard_book_0_0",
+   "speaker": "yard_boss",
+   "text": "What's the page say?"
+  },
+  {
+   "id": "yard_book_0_1",
+   "speaker": "yard_clerk",
+   "text": "It says what I wrote, and I wrote what I saw."
+  },
+  {
+   "id": "yard_book_0_2",
+   "speaker": "yard_boss",
+   "text": "And what did you see?"
+  },
+  {
+   "id": "yard_book_0_3",
+   "speaker": "yard_clerk",
+   "text": "Seven bars, one fly, and you, twice."
+  },
+  {
+   "id": "yard_book_1_0",
+   "speaker": "yard_boss",
+   "text": "Is that a seven or a one?"
+  },
+  {
+   "id": "yard_book_1_1",
+   "speaker": "yard_clerk",
+   "text": "It's a seven. It has its hat on."
+  },
+  {
+   "id": "yard_book_1_2",
+   "speaker": "yard_boss",
+   "text": "Looks like a one that's been drinking."
+  },
+  {
+   "id": "yard_book_1_3",
+   "speaker": "yard_clerk",
+   "text": "Everything in this town looks that way by noon."
+  },
+  {
+   "id": "yard_book_2_0",
+   "speaker": "yard_boss",
+   "text": "We're behind. Aren't we?"
+  },
+  {
+   "id": "yard_book_2_1",
+   "speaker": "yard_clerk",
+   "text": "The book's not behind. The book is exact."
+  },
+  {
+   "id": "yard_book_2_2",
+   "speaker": "yard_boss",
+   "text": "So who's behind?"
+  },
+  {
+   "id": "yard_book_2_3",
+   "speaker": "yard_clerk",
+   "text": "I'd have to turn the page to tell you, and I'm out of ink."
+  },
+  {
+   "id": "yard_chat_dirt_0_0",
+   "speaker": "yard_digger",
+   "text": "Ever think we just move the same dirt round and round?"
+  },
+  {
+   "id": "yard_chat_dirt_0_1",
+   "speaker": "yard_barrowman",
+   "text": "Don't say it loud. They'll cotton on."
+  },
+  {
+   "id": "yard_chat_dirt_0_2",
+   "speaker": "yard_digger",
+   "text": "I swear I dug that stone last week."
+  },
+  {
+   "id": "yard_chat_dirt_0_3",
+   "speaker": "yard_barrowman",
+   "text": "Yeah, he says g'day to me every trip."
+  },
+  {
+   "id": "yard_chat_dirt_1_0",
+   "speaker": "yard_digger",
+   "text": "What'll you do if you strike it rich?"
+  },
+  {
+   "id": "yard_chat_dirt_1_1",
+   "speaker": "yard_barrowman",
+   "text": "Buy a barrow with a better wheel."
+  },
+  {
+   "id": "yard_chat_dirt_1_2",
+   "speaker": "yard_digger",
+   "text": "That's it?"
+  },
+  {
+   "id": "yard_chat_dirt_1_3",
+   "speaker": "yard_barrowman",
+   "text": "And hire some other poor bloke to push it."
+  },
+  {
+   "id": "yard_chat_dirt_2_0",
+   "speaker": "yard_digger",
+   "text": "Wheel's squeaking again."
+  },
+  {
+   "id": "yard_chat_dirt_2_1",
+   "speaker": "yard_barrowman",
+   "text": "That's not the wheel, mate. That's me knees."
+  },
+  {
+   "id": "yard_chat_dirt_2_2",
+   "speaker": "yard_digger",
+   "text": "You want some grease?"
+  },
+  {
+   "id": "yard_chat_dirt_2_3",
+   "speaker": "yard_barrowman",
+   "text": "If you've got any that comes in a glass."
+  },
+  {
+   "id": "yard_errand_minister_0_0",
+   "speaker": "yard_clerk",
+   "text": "Morning, Minister. Another full sheet, wanting your stamp."
+  },
+  {
+   "id": "yard_errand_minister_0_1",
+   "speaker": "yard_clerk",
+   "text": "Every bar's on it. The light one too, I'm ashamed to say."
+  },
+  {
+   "id": "yard_errand_minister_0_2",
+   "speaker": "yard_clerk",
+   "text": "I'll take the ink wet or dry, sir. The boys are waiting."
+  },
+  {
+   "id": "yard_errand_minister_1_0",
+   "speaker": "yard_clerk",
+   "text": "Sorry to trouble you. It's the Stockpile's tally again."
+  },
+  {
+   "id": "yard_errand_minister_1_1",
+   "speaker": "yard_clerk",
+   "text": "The boss reads my sevens as ones. You might mark them."
+  },
+  {
+   "id": "yard_errand_minister_1_2",
+   "speaker": "yard_clerk",
+   "text": "Much obliged, Minister. I'll walk it back before it creases."
+  },
+  {
+   "id": "yard_errand_rich_0_0",
+   "speaker": "yard_boss",
+   "text": "Rich, this hammer's lost its head twice today."
+  },
+  {
+   "id": "yard_errand_rich_0_1",
+   "speaker": "yard_boss",
+   "text": "It nearly found the breaker's foot the second time."
+  },
+  {
+   "id": "yard_errand_rich_0_2",
+   "speaker": "yard_boss",
+   "text": "Something with a proper wedge in it. And don't tell me it's a collector's piece."
+  },
+  {
+   "id": "yard_errand_rich_1_0",
+   "speaker": "yard_boss",
+   "text": "I need this hammer seen to before somebody wears it."
+  },
+  {
+   "id": "yard_errand_rich_1_1",
+   "speaker": "yard_boss",
+   "text": "No, I don't want a rifle. You can't break rock with a rifle."
+  },
+  {
+   "id": "yard_errand_rich_1_2",
+   "speaker": "yard_boss",
+   "text": "All right, one fellow tried. We don't talk about him."
+  },
+  {
+   "id": "yard_errand_dude_0_0",
+   "speaker": "yard_boss",
+   "text": "Dude, I need something with four legs that can pull a barrow."
+  },
+  {
+   "id": "yard_errand_dude_0_1",
+   "speaker": "yard_boss",
+   "text": "My men have got two each, and they complain about both."
+  },
+  {
+   "id": "yard_errand_dude_0_2",
+   "speaker": "yard_boss",
+   "text": "No, not that one. That one looked at me funny."
+  },
+  {
+   "id": "yard_errand_dude_1_0",
+   "speaker": "yard_boss",
+   "text": "What would you want for a mule? A patient one."
+  },
+  {
+   "id": "yard_errand_dude_1_1",
+   "speaker": "yard_boss",
+   "text": "It'd be working with my crew. So a very patient one."
+  },
+  {
+   "id": "yard_errand_dude_1_2",
+   "speaker": "yard_boss",
+   "text": "Think on it. I'll be back when the barrowman's knees give out."
+  },
+  {
+   "id": "yard_hurt_boss",
+   "speaker": "yard_boss",
+   "text": "Agh! I'm hit! I'm hit!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_boss",
+   "speaker": "yard_boss",
+   "text": "Ahh... tell them... keep digging...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_clerk",
+   "speaker": "yard_clerk",
+   "text": "Oh! Oh, Lord, I'm shot!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_clerk",
+   "speaker": "yard_clerk",
+   "text": "Ohh... mind... the book...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_porter",
+   "speaker": "yard_porter",
+   "text": "Aaagh! What'd I do?",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_porter",
+   "speaker": "yard_porter",
+   "text": "Aah... so... heavy...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_digger",
+   "speaker": "yard_digger",
+   "text": "Argh! He shot me!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_digger",
+   "speaker": "yard_digger",
+   "text": "Agh... aw, hell...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_barrowman",
+   "speaker": "yard_barrowman",
+   "text": "Aargh! Ya mongrel!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_barrowman",
+   "speaker": "yard_barrowman",
+   "text": "Ohh... that's me done... mate...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_stacker",
+   "speaker": "yard_stacker",
+   "text": "Aaah! Mother of God!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_stacker",
+   "speaker": "yard_stacker",
+   "text": "Ahh... would you... look at that...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_breaker",
+   "speaker": "yard_breaker",
+   "text": "Aargh! Bloody hell!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_breaker",
+   "speaker": "yard_breaker",
+   "text": "Urgh... put me... down easy...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_weighmaster",
+   "speaker": "yard_weighmaster",
+   "text": "Aagh! Good God, man!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_weighmaster",
+   "speaker": "yard_weighmaster",
+   "text": "Ohh... most... irregular...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_loader",
+   "speaker": "yard_loader",
+   "text": "Ow! Ow, he got me!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_loader",
+   "speaker": "yard_loader",
+   "text": "Agh... Mama...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_hauler",
+   "speaker": "yard_hauler",
+   "text": "Aah! I'm shot! Somebody!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_hauler",
+   "speaker": "yard_hauler",
+   "text": "Ohh... I can't... get up...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_hurt_carrier",
+   "speaker": "yard_carrier",
+   "text": "Raagh! My... aagh!",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_dying_carrier",
+   "speaker": "yard_carrier",
+   "text": "Uhh... take... the box...",
+   "voice_settings": {
+    "stability": 0.3
+   }
+  },
+  {
+   "id": "yard_call_broke_0",
+   "speaker": "yard_breaker",
+   "text": "Broke clean! Load her up!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_broke_1",
+   "speaker": "yard_breaker",
+   "text": "She's split! Come and get it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_breaker_0",
+   "speaker": "yard_breaker",
+   "text": "Mind yourself. This hammer don't steer.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_breaker_1",
+   "speaker": "yard_breaker",
+   "text": "Shift, will you? You're stood where the rock lands.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_full_0",
+   "speaker": "yard_loader",
+   "text": "She's full! Take her away!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_full_1",
+   "speaker": "yard_loader",
+   "text": "That's four! Go on, roll!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_loader_0",
+   "speaker": "yard_loader",
+   "text": "Scuse me, little fella. I got rocks to load.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_loader_1",
+   "speaker": "yard_loader",
+   "text": "Come on now, you're standin' on my work.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_roll_0",
+   "speaker": "yard_hauler",
+   "text": "Rolling! Clear the lane!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_roll_1",
+   "speaker": "yard_hauler",
+   "text": "Load coming through!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_hauler_0",
+   "speaker": "yard_hauler",
+   "text": "Barrow! Mind the barrow!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_hauler_1",
+   "speaker": "yard_hauler",
+   "text": "I'm not stopping for you again. Move!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_weighed_0",
+   "speaker": "yard_weighmaster",
+   "text": "Weighed and written! Take it away!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_weighed_1",
+   "speaker": "yard_weighmaster",
+   "text": "True weight! Off to the bin!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_weighmaster_0",
+   "speaker": "yard_weighmaster",
+   "text": "You are leaning on my scale, sir.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_weighmaster_1",
+   "speaker": "yard_weighmaster",
+   "text": "Unless you've gold to weigh, step off.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bring_0",
+   "speaker": "yard_carrier",
+   "text": "Bring her in! Steady!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bring_1",
+   "speaker": "yard_carrier",
+   "text": "This way! Keep her coming!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_banked_0",
+   "speaker": "yard_carrier",
+   "text": "In the bin! Next box!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_banked_1",
+   "speaker": "yard_carrier",
+   "text": "That's banked! What's next?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_carrier_0",
+   "speaker": "yard_carrier",
+   "text": "Heavy box! Coming through!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_carrier_1",
+   "speaker": "yard_carrier",
+   "text": "Help me lift it or get out the way!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_full_0",
+   "speaker": "yard_digger",
+   "text": "That's a load! Get it gone!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_full_1",
+   "speaker": "yard_digger",
+   "text": "Full up! Away with it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_digger_0",
+   "speaker": "yard_digger",
+   "text": "You want a shovel, or you want to move?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_digger_1",
+   "speaker": "yard_digger",
+   "text": "Next one goes over your boots, friend.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_roll_0",
+   "speaker": "yard_barrowman",
+   "text": "Dirt coming through! Watch your toes!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_roll_1",
+   "speaker": "yard_barrowman",
+   "text": "Rolling, mate! Rolling!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_barrowman_0",
+   "speaker": "yard_barrowman",
+   "text": "Oi, mate, wheels coming!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_barrowman_1",
+   "speaker": "yard_barrowman",
+   "text": "Can't go round you, can I? Hop it!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_tip_0",
+   "speaker": "yard_stacker",
+   "text": "Tip it here, right by me!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_dirt_tip_1",
+   "speaker": "yard_stacker",
+   "text": "Over here with it! Let it go!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_stacker_0",
+   "speaker": "yard_stacker",
+   "text": "Would you ever move? I'm throwing here.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_stacker_1",
+   "speaker": "yard_stacker",
+   "text": "Grab a shovel or get off me heap!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bar_0",
+   "speaker": "yard_clerk",
+   "text": "Good bar. Next, please.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_bar_1",
+   "speaker": "yard_clerk",
+   "text": "Written down. Next one.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_clerk_0",
+   "speaker": "yard_clerk",
+   "text": "Do you mind? I'm counting.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_clerk_1",
+   "speaker": "yard_clerk",
+   "text": "Now I've lost my place. Out, please.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_porter_0",
+   "speaker": "yard_porter",
+   "text": "Gold comin' by. Step back.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_porter_1",
+   "speaker": "yard_porter",
+   "text": "You ain't carryin', so you ain't stayin'.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_boss_0",
+   "speaker": "yard_boss",
+   "text": "Working men coming through.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_clear_boss_1",
+   "speaker": "yard_boss",
+   "text": "Walk or work. Pick one.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_0",
+   "speaker": "yard_boss",
+   "text": "Hey! You hauling, you buying, or you just in the way?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_1",
+   "speaker": "yard_boss",
+   "text": "Then clear off and let my men work!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_2",
+   "speaker": "yard_boss",
+   "text": "Every minute you stand there costs me gold. Move!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_3",
+   "speaker": "yard_boss",
+   "text": "There's a whole town out there. Go stand in that.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_off_0",
+   "speaker": "yard_boss",
+   "text": "That's better. Back to it, boys!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_shoo_off_1",
+   "speaker": "yard_boss",
+   "text": "Thank you kindly. Now roll that barrow!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_0",
+   "speaker": "yard_boss",
+   "text": "You buying, or just looking? Looking's done from the street.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_1",
+   "speaker": "yard_boss",
+   "text": "This is a working yard, not a show. Lend a hand or move along.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_loiter_2",
+   "speaker": "yard_boss",
+   "text": "You've watched long enough to draw wages. Pitch in or push off.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
   }
  ],
  "greetings": {
@@ -2387,15 +3831,45 @@
   },
   {
    "id": "train_steam_loop",
-   "seconds": 20,
+   "seconds": 22,
    "loop": true,
-   "prompt": "Authentic steam locomotive rolling steadily outdoors on railway track. Distinct rhythmic piston chuffs and crisp steel wheels clacking over rail joints, light steam hiss and freight wagon rumble. Natural recording, clear mechanical rhythm, no low synthetic drone, no voices, no music, no bell, no whistle. Seamless loop."
+   "prompt": "Heavy 1880s American steam locomotive working hard at steady moderate speed, recorded close beside the track: deep powerful rhythmic exhaust chuffs with real punch, clanking side rods, hissing cylinder steam, iron wheels clicking over rail joints. Constant distance, constant speed, seamless loop, no whistle, no bell. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_cars_loop",
+   "seconds": 16,
+   "loop": true,
+   "prompt": "Long heavy freight and passenger cars rolling past on old jointed iron rails, close trackside: double clickety-clack of bogie wheels over each rail joint, creaking wood and iron couplings, low rumble of heavy load. Constant speed, seamless loop, no engine, no whistle. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_bell",
+   "seconds": 8,
+   "loop": false,
+   "prompt": "Brass steam locomotive bell swinging by hand, bright heavy clang, steady slow ding ding ding ding, outdoors. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_steam_idle",
+   "seconds": 14,
+   "loop": true,
+   "prompt": "Large steam locomotive standing at a station with steam up: soft breathing hiss, slow air pump thump-pant, occasional drip and valve sizzle, simmering boiler. Constant, seamless loop, no whistle, no bell. Realistic field recording, no music, no voices."
+  },
+  {
+   "id": "train_hit_a",
+   "seconds": 2,
+   "loop": false,
+   "prompt": "Loud bullet ricochet off thick metal, PING CLANG, heavy iron plate impact"
+  },
+  {
+   "id": "train_hit_b",
+   "seconds": 2,
+   "loop": false,
+   "prompt": "Loud heavy hammer blow on a hollow steel tank, metallic CLANG with ringing resonance"
   },
   {
    "id": "train_whistle_steam",
-   "seconds": 5,
+   "seconds": 7,
    "loop": false,
-   "prompt": "One authentic 1880s American steam locomotive chime whistle heard across an open desert valley: two long mellow blasts with a natural distant echo. Realistic, no music, no voices, no engine noise."
+   "prompt": "1880s American steam locomotive three-chime whistle, loud and close, rich mellow chord with breathy steam attack: long blast, long blast, short blast, long final blast that bends down in pitch, echoing across a desert valley. Realistic field recording, no music, no voices."
   },
   {
    "id": "man_laugh_a",
@@ -2547,6 +4021,24 @@
    "loop": false,
    "out_dir": "src/episode2/assets/ufo",
    "prompt": "A lonely dairy cow in an open field looks up at the sky and calls out a long, sad, mournful moo, as if calling for a lost friend. Realistic, outdoors, distant, no music, no voices."
+  },
+  {
+   "id": "dart_throw",
+   "seconds": 0.6,
+   "loop": false,
+   "prompt": "One short soft whoosh of a small steel-tipped dart thrown past the ear, close, dry, indoors. No impact, no voice, no music."
+  },
+  {
+   "id": "dart_thunk",
+   "seconds": 0.7,
+   "loop": false,
+   "prompt": "A single steel-tipped dart sticking firmly into a dense cork dart board: one short dry woody thunk, close. No voice, no music, no echo."
+  },
+  {
+   "id": "dart_pull",
+   "seconds": 0.6,
+   "loop": false,
+   "prompt": "A steel-tipped dart pulled out of a cork dart board: one tiny dry squeak and pop, close. No voice, no music."
   }
  ],
  "lines_pending_rerecord": [

@@ -111,4 +111,4 @@ End of skill.
   triangle spans two charts; 0) Taubin smoothing of the cap (welded) for the roundness, normals rebuilt.
 - Trap: counting "stretched" triangles is the wrong measure (a fur-to-fur boundary stretches harmlessly); count SMEARED ones
   (stretched AND sampling strap / brass / stitching on a dense barycentric grid: 7 samples step over a 3-texel stitch line).
-- The remaining leather patch on top of the right shoulder is his real strap (the sheet shows it there): leave it.
+- The leather patch on the right front delt was NOT a real strap (no strap geometry there). It is removed: skill `ep2-inferno-shoulder-paint`.

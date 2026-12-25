@@ -1,0 +1,48 @@
+{
+ "goal": "A game saved on the lake trail starts again there and he can ride on",
+ "shipped": "0f6a5a10",
+ "room": "lake_trail",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "key": "W",
+   "for": 5
+  },
+  {
+   "shot": "forward"
+  },
+  {
+   "log": "c.get_route_distance()"
+  },
+  {
+   "key": "D",
+   "for": 2
+  },
+  {
+   "key": "W",
+   "for": 5
+  },
+  {
+   "log": "p"
+  },
+  {
+   "key": "A",
+   "for": 4
+  },
+  {
+   "key": "W",
+   "for": 5
+  },
+  {
+   "log": "p"
+  },
+  {
+   "shot": "steered"
+  },
+  {
+   "expect": "he can ride away from the start",
+   "is": "c.get_route_distance()>5 or p.length()>5"
+  }
+ ]
+}

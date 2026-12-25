@@ -32,6 +32,12 @@ var clip_blend: float = 0.0
 var looping_clips: Array[String] = []
 var use_height: bool = false
 var walk_clip_speed: float = 0.0
+## Clips (lowercase) whose boots are already placed on the floor or the treads: the sole-on-floor fix leaves them alone.
+var floor_true_clips: Array[String] = []
+## > 0: he gathers pace over this many metres from a stand, and slows over the same before `settle_at_goal` stops him.
+var ease_m: float = 0.0
+var settle_at_goal: bool = true
+var _gathered: float = 0.0
 ## The procedural stride lift on top of rigged clips; mocap walks carry their own bob, so the Meshy cast turns it off.
 var procedural_bob: bool = true
 var _floor_y: float = 0.0
@@ -67,6 +73,7 @@ func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0
 		add_child(model)
 		return false
 	add_child(model)
+	Ep2Mouth.install(model, path)
 	if path.get_file() in SIDEWAYS_EXPORTS:
 		for c in model.get_children():     # turned under the model, so clips, facing and centring all agree
 			if c is Node3D: (c as Node3D).transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO) * (c as Node3D).transform
@@ -222,6 +229,34 @@ static func own_default_library(player: AnimationPlayer) -> AnimationLibrary:
 	return mine
 
 
+## Put clips (name -> Animation) into a library, in place of any there by those names. The engine never clears a player's pointer to a
+## clip that leaves its library, and reads freed memory on the next frame: every player lets go first, then plays on from the same moment.
+## Replace clips through here, or stop() the player first.
+static func put_clips(lib: AnimationLibrary, clips: Dictionary) -> void:
+	var resume: Array = []
+	if clips.keys().any(lib.has_animation):
+		for link in lib.animation_removed.get_connections():
+			var player := (link["callable"] as Callable).get_object() as AnimationPlayer
+			if player == null:
+				continue
+			if player.is_playing():
+				var pace: float = player.get_playing_speed() / player.speed_scale if player.speed_scale != 0.0 else 1.0
+				resume.append([player, player.current_animation, player.current_animation_position, pace])
+			player.stop(true)
+	for clip in clips:
+		if lib.has_animation(clip):
+			lib.remove_animation(clip)
+		lib.add_animation(clip, clips[clip])
+	for was in resume:
+		var player: AnimationPlayer = was[0]
+		player.play(was[1], -1.0, was[3])
+		player.seek(was[2], true)
+
+
+static func put_clip(lib: AnimationLibrary, clip: StringName, anim: Animation) -> void:
+	put_clips(lib, {clip: anim})
+
+
 func current_clip() -> String:
 	return _clip
 
@@ -284,7 +319,7 @@ func set_pose(p: String) -> void:
 		return
 	var metas: Array = []
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		if not _under_mesh(mi):
+		if mi.name != "MouthInside" and not _under_mesh(mi):
 			metas.append(mi)
 	if metas.size() < 2:
 		return
@@ -324,6 +359,7 @@ func walk_path(points: Array, speed: float = 1.4) -> void:
 
 func stop() -> void:
 	_walking = false
+	_gathered = 0.0
 	_path = []
 
 
@@ -546,6 +582,10 @@ func step(delta: float) -> void:
 			if max_turn_deg_s > 0.0 and flat.length() > 0.0005:
 				# a capped turn: walk on slower while the body still faces away from the way he goes (never a sideways glide)
 				pace *= clampf(cos(wrapf(atan2(d.x, d.z) - rotation.y, -PI, PI)), 0.15, 1.0)
+			if ease_m > 0.0:
+				var left: float = flat.length() if settle_at_goal and _path.is_empty() else ease_m
+				pace *= lerpf(0.45, 1.0, smoothstep(0.0, 1.0, minf(_gathered, left) / ease_m))
+				_gathered += pace * delta
 			var stepv: Vector3 = d * minf(1.0, (pace * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
 			position.x += stepv.x
 			position.z += stepv.z
@@ -602,7 +642,7 @@ func step(delta: float) -> void:
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()
-		var want_fix: float = 0.0 if (seated or is_nan(rel)) else -rel     # rel is measured from this node's origin: the fix is its negative
+		var want_fix: float = 0.0 if (seated or is_nan(rel) or _clip in floor_true_clips) else -rel     # rel is measured from this node's origin: the fix is its negative
 		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
 		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return

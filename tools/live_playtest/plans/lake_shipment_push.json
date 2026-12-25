@@ -1,0 +1,91 @@
+{
+ "goal": "Lil Blunt pushes the Shipment into the water with his own olive gloves and strong, veined forearms, bent like a man's",
+ "shipped": "cbbff80e",
+ "room": "logans_lake",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('_beat',cls('LogansLakeChamber').Beat.STAGE)"
+  },
+  {
+   "log": "c.armory.set('river_gear',true)"
+  },
+  {
+   "place": "cls('LogansLakeChamber').STAGING_MARK"
+  },
+  {
+   "log": "c.start_rig()"
+  },
+  {
+   "until": "c.push_state()==c.Push.HANDS_ON",
+   "max": 12
+  },
+  {
+   "expect": "his hands are on the Shipment",
+   "is": "c.pushing()"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "hold"
+  },
+  {
+   "face": "p+Vector3(1.2,0.6,0)"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "looking_down"
+  },
+  {
+   "spy": {
+    "from": "p+Vector3(0.2,1.9,-1.7)",
+    "at": "p+Vector3(0.5,1.2,0)",
+    "fov": 60
+   },
+   "shot": "side_left"
+  },
+  {
+   "spy": {
+    "from": "p+Vector3(-0.5,3.4,0.1)",
+    "at": "p+Vector3(0.5,1.2,0)",
+    "fov": 60
+   },
+   "shot": "above"
+  },
+  {
+   "face": "p+Vector3(1.6,1.2,0)"
+  },
+  {
+   "key": "W",
+   "for": 0.6
+  },
+  {
+   "shot": "push_0"
+  },
+  {
+   "key": "W",
+   "for": 0.6
+  },
+  {
+   "shot": "push_1"
+  },
+  {
+   "key": "W",
+   "for": 3
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "let_go"
+  },
+  {
+   "expect": "the Shipment has left his hands",
+   "is": "not c.pushing()"
+  }
+ ]
+}

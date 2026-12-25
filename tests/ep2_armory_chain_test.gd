@@ -121,6 +121,7 @@ func _test_tabs() -> void:
 	for f in 3:
 		await get_tree().process_frame
 	_check("the Shipment row shows the crate, and no gun tab is lit", shop.showcase_key == Ep2ArmoryState.GATE_ITEM and shop.active_tab() == -1)
+	await _check_case_bow(shop)
 	for screen in [Vector2i(1920, 1080), Vector2i(1280, 720), Vector2i(844, 390), Vector2i(667, 375), Vector2i(390, 844)]:
 		get_window().size = screen
 		for f in 3:
@@ -128,10 +129,13 @@ func _test_tabs() -> void:
 		var inside: bool = true
 		var clear: bool = true
 		var panel := Rect2(Vector2.ZERO, shop.size)
+		if not shop.case_shown():
+			_check("%dx%d: a phone has the cards alone, no tabs and no case" % [screen.x, screen.y], not shop._tab_btns.any(func(b: Button) -> bool: return b.visible) and shop.tabs_height() == 0.0)
+			continue
 		for t in tabs.size():
 			var r: Rect2 = shop.tab_rect(t)
 			inside = inside and panel.encloses(r)
-			clear = clear and not r.intersects(shop.showcase_rect()) and not r.intersects(shop.row_rect(shop._scroll))
+			clear = clear and not r.intersects(shop.showcase_rect()) and not range(Ep2ArmoryState.SHOP.size()).any(func(i: int) -> bool: return r.intersects(shop.row_rect(i)))
 			for u in range(t + 1, tabs.size()):
 				clear = clear and not r.intersects(shop.tab_rect(u))
 			var widest: float = Ep2ArmoryShop.FONT.get_string_size(str(tabs[t]["label"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 9 if r.size.x < 80.0 else 12).x
@@ -144,6 +148,50 @@ func _test_tabs() -> void:
 	_check("Dude's patch has no weapon tabs and never asks for the Shipment", patch._tab_btns.is_empty() and patch.tabs_height() == 0.0 and patch._lock_note("buds_two") == "")
 	layer.queue_free()
 	await get_tree().process_frame
+
+
+## The case shows the bow he holds: braced, strung tip to tip, no arrow, no hands, and whole in the picture at every turn.
+func _check_case_bow(shop: Ep2ArmoryShop) -> void:
+	for id in [Ep2ArmoryState.BOW, "arrows"]:
+		for i in Ep2ArmoryState.SHOP.size():
+			if str(Ep2ArmoryState.SHOP[i]["id"]) == id:
+				shop.index = i
+		for f in 3:
+			await get_tree().process_frame
+		var bow: Node3D = shop._case_piece.find_child("DisplayBow", true, false) as Node3D if shop._case_piece != null else null
+		_check("%s: the case shows the bow he holds" % id, bow != null and bow.get_node("Model").scene_file_path == Ep2Extras.BOW)
+		if bow == null:
+			continue
+		_check("%s: no arrow and no hands on it" % id, bow.find_child("Arrow", true, false) == null and bow.find_child("*Hand*", true, false) == null)
+		for i in 2:
+			var tip: Vector3 = (bow.find_child(["Tip_Up", "Tip_Low"][i], true, false) as Node3D).position
+			var line: MeshInstance3D = bow.get_node("String%d" % i)
+			var half: float = (line.mesh as CylinderMesh).height * 0.5
+			var ends: Array = [line.transform * Vector3(0, half, 0), line.transform * Vector3(0, -half, 0)]
+			var middle := Vector3(0.0, 0.0, tip.z)
+			_check("%s: the string runs from limb tip %d straight to the middle" % [id, i], (ends[0].distance_to(tip) < 0.002 and ends[1].distance_to(middle) < 0.002)
+				or (ends[1].distance_to(tip) < 0.002 and ends[0].distance_to(middle) < 0.002), str(ends))
+	for screen in [Vector2i(1280, 720), Vector2i(844, 390), Vector2i(390, 844)]:
+		get_window().size = screen
+		for f in 3:
+			await get_tree().process_frame
+		var view := Rect2(Vector2.ZERO, Vector2(shop._case_vp.size))
+		var whole: bool = true
+		var wide: float = 0.0
+		for turn in 8:
+			shop._case_turn.rotation.y = turn * PI * 0.25
+			var lo := Vector2(INF, INF)
+			var hi := -lo
+			for n in shop._case_piece.find_children("*", "MeshInstance3D", true, false):
+				var mi := n as MeshInstance3D
+				for surface in mi.mesh.get_surface_count():
+					for v in mi.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+						var p: Vector2 = shop._case_cam.unproject_position(mi.global_transform * v)
+						lo = lo.min(p)
+						hi = hi.max(p)
+			whole = whole and view.encloses(Rect2(lo, hi - lo))
+			wide = maxf(wide, (hi.x - lo.x) / view.size.x)
+		_check("%dx%d: the whole bow stays in the case as it turns, and is big enough to read" % [screen.x, screen.y], whole and wide > 0.35, "whole %s width %.2f" % [whole, wide])
 
 
 func _test_assets() -> void:

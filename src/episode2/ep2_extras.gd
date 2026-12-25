@@ -10,7 +10,6 @@ const SHIPMENT := "res://src/episode2/extras/armory/showcase/shipment.glb"
 const RACK_GUNS := "res://src/episode2/extras/armory/rack_guns.glb"
 const GUN_HAND := "res://src/episode2/extras/armory/lil_blunt_gun_hand.glb"   # the Golden Remington's glove, bracer and arm with the gun taken away (tools/ep2_forge/founder_gun_hand.py)
 const SHARPS_SCOPED := "res://src/episode2/extras/armory/sharps_scoped.glb"
-const SHARPS_HANDS := "res://src/episode2/extras/armory/sharps_hands.glb"
 const SHARPS := "res://src/episode2/extras/armory/sharps_1874.glb"        # Rich's Sharps Model 1874 Buffalo Gun (case, hand, the long rifle he sells)
 const GATLING := "res://src/episode2/extras/armory/gatling_post.glb"      # the Colt Gatling on its post (NOT FOR SALE) + the firing yard's plates and bale
 const SMELTER_KIT := "res://src/episode2/extras/hideout/smelter_kit.glb"
@@ -21,6 +20,8 @@ const RICH := "res://src/episode2/extras/folk/rich_armory2.glb"
 const UTAH := "res://src/episode2/extras/folk/utah_armory2.glb"
 const TOWN_KIT := "res://src/episode2/extras/town/town_kit2.glb"
 const SALOON_LADDER := "res://src/episode2/extras/town/saloon_ladder.glb"   # the saloon's side ladder up to the balcony (tools/ep2_blender/build_saloon_ladder.py)
+const DARTS_KIT := "res://src/episode2/extras/town/darts/darts_kit.glb"      # the saloon's BONDS dart board, darts, slate and line (tools/ep2_blender/build_darts_kit.py)
+const DARTS_ART := "res://src/episode2/extras/town/darts/bonds_dart_board.jpg"
 const TOWN_FURNITURE := "res://src/episode2/extras/town/town_furniture.glb"
 ## The townspeople (Ep2TownPeople), one rigged GLB each.
 const PEOPLE_DIR := "res://src/episode2/extras/people/"
@@ -33,7 +34,6 @@ const JAIL_SIGN := "res://src/episode2/extras/jail/sign_JAIL.png"
 const PRISONER := "res://src/episode2/extras/people/prisoner_accomplice.glb"
 const MINISTER := "res://src/episode2/extras/people/minister_mike_dean.glb"
 const JACK_HAMMER := "res://src/episode2/extras/people/jack_hammer.glb"
-const SHERIFF_JAMES := "res://src/episode2/extras/folk/sheriff_james.glb"
 const RENEGADE := "res://src/episode2/extras/folk/renegade.glb"
 const CHECKER_A := PEOPLE_DIR + "auction_checker_a.glb"      # the claim wagon's clerk ("Certificate man.jpg")
 const CHECKER_B := PEOPLE_DIR + "auction_checker_b.glb"      # the hall's doorman ("Certificate man2.jpg")
@@ -79,6 +79,11 @@ static var _state: String = ""            # "" never started, "loading", "ready"
 
 
 ## True when `path` can be loaded now (on disk in the editor/desktop, or after the web pack mounted).
+## The auction doorman: the streamed checker, or a townsman (a file name in the town's people folder) without the pack.
+static func doorman_model() -> String:
+	return CHECKER_B if ResourceLoader.exists(CHECKER_B) else "townsman_rancher"
+
+
 static func has(path: String) -> bool:
 	return ResourceLoader.exists(path)
 

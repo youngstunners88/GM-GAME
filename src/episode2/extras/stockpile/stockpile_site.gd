@@ -32,9 +32,16 @@ const SCALE := Vector3(2.6, 0.0, 2.6)
 const LECTERN := Vector3(1.92, 0.0, 1.46)
 const LECTERN_YAW := 1.45           # its slope toward the man at the scale
 const BIN := Vector3(4.6, DECK_Y, -4.6)
+## The bar count inside the shed: a second scale and book, and the two pallets the bars go between.
+const SCALE2 := Vector3(-0.6, DECK_Y, -3.2)
+const LECTERN2 := Vector3(-1.28, DECK_Y, -4.34)
+const PALLETS := [Vector3(-3.0, DECK_Y, -3.0), Vector3(1.9, DECK_Y, -3.0)]
+const PALLET_HALF := Vector2(0.5, 0.34)
+const PALLET_H := 0.12
 ## [piece, place, yaw, half extents of its blocker]
 const GEAR := [["OreHeap", HEAP, 0.0, Vector2(0.95, 0.95)], ["Block", BLOCK, 0.0, Vector2(0.38, 0.38)], ["Scale", SCALE, 0.0, Vector2(0.5, 0.5)],
-	["Lectern", LECTERN, LECTERN_YAW, Vector2(0.26, 0.2)], ["OreBin", BIN, 0.0, Vector2(1.02, 0.66)]]
+	["Lectern", LECTERN, LECTERN_YAW, Vector2(0.26, 0.2)], ["OreBin", BIN, 0.0, Vector2(1.02, 0.66)],
+	["Scale", SCALE2, 0.0, Vector2(0.5, 0.5)], ["Lectern", LECTERN2, LECTERN_YAW, Vector2(0.26, 0.2)]]
 ## Solid pieces standing inside the shed: centre, half extents.
 const INDOORS := [[Vector2(-4.35, -6.65), Vector2(1.9, 0.45)], [Vector2(-0.35, -6.65), Vector2(1.9, 0.45)], [Vector2(2.2, -6.65), Vector2(0.4, 0.3)],
 	[Vector2(-5.7, -3.6), Vector2(0.55, 1.25)], [Vector2(-5.8, -0.9), Vector2(0.6, 0.45)], [Vector2(-3.3, -5.45), Vector2(0.75, 0.35)],
@@ -89,14 +96,19 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 			walls.append([_xz(xf * (seg[0] as Vector3)), _xz(xf * (seg[1] as Vector3))])
 		for r in INDOORS:
 			walls.append_array(_rect_walls(r[0], r[1], xf))
+		await Ep2Slice.warm(STOCKPILE)
 		_stand_gear(sp, walls, xf)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		dress(sp)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_header(sp)
 		_lanterns(sp)
 		stockpile_drawn = true
 		if ResourceLoader.exists(WORKS):
+			await Ep2Slice.warm(WORKS)
 			_build_works(root, walls, xf)
 	if ResourceLoader.exists(KIT):
+		await Ep2Slice.warm(KIT)
 		var kit: Node3D = (load(KIT) as PackedScene).instantiate() as Node3D
 		var src: Node3D = kit.find_child("Reserve", true, false) as Node3D
 		if src != null:
@@ -104,7 +116,9 @@ static func build_site(root: Node3D, walls: Array, props: Array) -> void:
 			r.name = "Reserve"
 			r.transform = reserve_xform()
 			root.add_child(r)
+			if Ep2Slice.due(): await Ep2Slice.next()
 			dress(r)
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var lamp := OmniLight3D.new()
 			lamp.name = "ReserveLantern"
 			lamp.light_color = Color(1.0, 0.72, 0.4)
@@ -130,6 +144,12 @@ static func _stand_gear(sp: Node3D, walls: Array, xf: Transform3D) -> void:
 		n.transform = Transform3D(Basis(Vector3.UP, float(g[2])), g[1])
 		walls.append_array(_rect_walls(Vector2((g[1] as Vector3).x, (g[1] as Vector3).z), g[3], xf))
 	kit.free()
+	for at: Vector3 in PALLETS:
+		for i in 5:
+			_piece(sp, "PalletBoard", Vector3(0.17, 0.03, PALLET_HALF.y * 2.0), at + Vector3((i - 2) * 0.207, PALLET_H - 0.015, 0.0), depot_mat("SD_Plank"))
+		for z in [-0.26, 0.0, 0.26]:
+			_piece(sp, "PalletRunner", Vector3(PALLET_HALF.x * 2.0, PALLET_H - 0.03, 0.08), at + Vector3(0.0, (PALLET_H - 0.03) * 0.5, z), depot_mat("SD_Beam"))
+		walls.append_array(_rect_walls(Vector2(at.x, at.z), PALLET_HALF, xf))
 
 
 ## A copy of one named piece of a kit under `parent`, at its origin, dressed.
@@ -191,6 +211,7 @@ static func _reserve_header(r: Node3D) -> void:
 	word.font_size = 64
 	word.pixel_size = 0.0072
 	word.depth = 0.025
+	word.curve_step = 2.0
 	word.material = gold()
 	var letters := MeshInstance3D.new()
 	letters.name = "Word"
@@ -315,6 +336,18 @@ static func heap_dirt() -> StandardMaterial3D:
 		_dirt = Ep2GoldTown.desert_ground_mat().duplicate() as StandardMaterial3D
 		_dirt.albedo_color = _dirt.albedo_color * Color(0.80, 0.76, 0.72)
 	return _dirt
+
+
+static var _wet: StandardMaterial3D = null
+
+
+## Fresh-dug pay dirt: the heap's earth, darker.
+static func wet_dirt(n: Node3D) -> void:
+	if _wet == null:
+		_wet = heap_dirt().duplicate() as StandardMaterial3D
+		_wet.albedo_color = _wet.albedo_color * Color(0.62, 0.55, 0.50)
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		(mi as MeshInstance3D).material_override = _wet
 
 
 static var _gold: StandardMaterial3D = null

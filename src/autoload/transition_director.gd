@@ -36,8 +36,10 @@ const ABORT_ROUTE_WAIT_SECONDS := 3.0
 const TOUCH_BAR_DP := 10.0
 const TOUCH_GLYPH_DP := Vector2(88.0, 64.0)
 
+const Ep2LoadSteps := preload("res://src/episode2/ep2_load_steps.gd")
 const PRESETS := {
 	"res://src/episode2/ep2_entry.tscn": {
+		"steps": Ep2LoadSteps.STEPS,
 		"dirs": ["res://src/episode2/assets/textures/"],
 		"exts": ["glb", "jpg", "png", "wav", "mp3"],
 		## Only opening-runner assets block entry; the root warms the hideout during play.
@@ -86,9 +88,11 @@ var _frozen: bool = false       # the tree is paused for the hand-off (re-assert
 var _alive_k: float = 0.0       # 0..1: how far the cover's "alive" bar has faded in
 ## Where a failed hand-off routes to ("" = the real main menu). A var so a test can point it at a fixture.
 var home_scene_path: String = ""
-## Diagnostics / tests: failed hand-offs so far, and how long the last compile_now prewarm froze the frame (ms).
+## Diagnostics / tests: failed hand-offs so far, and the longest single step of the last compile_with_bar (ms).
 var abort_count: int = 0
-var last_compile_ms: float = 0.0
+var worst_step_ms: float = 0.0
+var _compiling: bool = false    # compile_with_bar is running: the bar is over the live picture
+var _compile_frac: float = 0.0
 var _waited: float = 0.0
 var _shown_for: float = 0.0
 var _settle: int = 0
@@ -178,7 +182,7 @@ func _apply_card_layout() -> void:
 		return
 	var vp: Vector2 = get_viewport().get_visible_rect().size
 	var wordless: bool = not TouchUi.keys_shown()
-	var cover_mode: bool = _cover != null
+	var cover_mode: bool = _cover != null or _compiling
 	var bar_pos: Vector2
 	var bar_size: Vector2
 	if wordless:
@@ -255,7 +259,7 @@ func warm_fraction() -> float:
 
 ## Start loading `path` and everything it needs, a little per frame. Safe to call repeatedly (a second call for the
 ## same path does nothing; a different path while idle restarts for the new one).
-func prewarm(path: String, compile_now: bool = false) -> void:
+func prewarm(path: String) -> void:
 	if is_busy():
 		return
 	if path == target_path and state in [S.WARMING, S.READY]:
@@ -266,27 +270,47 @@ func prewarm(path: String, compile_now: bool = false) -> void:
 	_total = _queue.size()
 	_set_state(S.WARMING)
 	set_process(true)
-	if compile_now:
-		# Script/scene compiles are the ONE multi-hundred-ms stall (453 ms measured). Pay it right now, at a moment
-		# nobody is watching a moving picture (boss death tween), instead of at the cut.
-		var keep: Array = []
-		var t_compile: int = Time.get_ticks_usec()
-		for p in _queue:
-			if str(p).get_extension().to_lower() in ["gd", "tscn", "scn"]:
-				var t_item: int = Time.get_ticks_usec()
-				var r: Resource = ResourceLoader.load(str(p))
-				_note_stall(float(Time.get_ticks_usec() - t_item) / 1000.0, str(p))
-				if r != null:
-					_hold.append(r)
-					if str(p) == path and r is PackedScene:
-						_packed = r
-			else:
-				keep.append(p)
-		_queue = keep
-		# MEASURED, not assumed: the whole compile is ONE blocking frame (the transitive preload closure sits inside a
-		# single ResourceLoader.load; GDScript reports no preload dependencies, so it cannot be sliced per item).
-		last_compile_ms = float(Time.get_ticks_usec() - t_compile) / 1000.0
-		print("[TD] compile_now %d ms (%s)" % [int(last_compile_ms), path])
+
+
+## Compile the prewarmed destination's scripts now, one step a frame, with the progress bar over the live picture. Await it
+## at a still moment before a film, so neither the film nor the cut after it pays for the compile.
+func compile_with_bar() -> void:
+	if is_busy() or state != S.WARMING or _compiling:
+		return
+	var keep: Array = []
+	for p in _queue:
+		if _is_script_or_scene(str(p)):
+			_late.append(p)
+		else:
+			keep.append(p)
+	_queue = keep
+	var total: int = _late.size()
+	if total == 0:
+		return
+	_compiling = true
+	_compile_frac = 0.0
+	_progress_shown = 0.0
+	worst_step_ms = 0.0
+	_prog.modulate.a = 0.0
+	_prog.visible = true
+	_apply_card_layout()
+	while not _late.is_empty() and not _going:
+		await get_tree().process_frame
+		if _late.is_empty() or _going:
+			break
+		var t0: int = Time.get_ticks_usec()
+		_load_item(str(_late.pop_front()))
+		worst_step_ms = maxf(worst_step_ms, float(Time.get_ticks_usec() - t0) / 1000.0)
+		_compile_frac = 1.0 - float(_late.size()) / float(total)
+	_compiling = false
+	if not _going:
+		_prog.visible = false
+		_progress_shown = 0.0
+	_apply_card_layout()
+
+
+func _is_script_or_scene(path: String) -> bool:
+	return path.get_extension().to_lower() in ["gd", "tscn", "scn"]
 
 
 func _reset_warm() -> void:
@@ -304,6 +328,11 @@ func _build_queue(path: String) -> Array:
 	var out: Array = []
 	var seen: Dictionary = {}
 	var preset: Dictionary = PRESETS.get(path, {})
+	# Script steps go before the scene: its own script would otherwise compile all of them in one load.
+	for f in preset.get("steps", []):
+		if ResourceLoader.exists(str(f)):
+			seen[str(f)] = true
+			out.append(str(f))
 	# Dependencies first (textures/meshes the scene itself names), the scene file LAST: loading it last means every
 	# sub-resource it instantiates is already cached.
 	for dep in _collect_deps(path, seen):
@@ -371,24 +400,12 @@ func _pump_warm(budget_ms: float) -> void:
 	var covered: bool = is_screen_covered()
 	while not _queue.is_empty():
 		var p: String = str(_queue.front())
-		# Script compiles and scene parses are single multi-hundred-millisecond stalls (ep2_entry.gd alone measured
-		# 453 ms: it compiles the whole runner). They never run in front of the player: they wait for the card.
-		if not covered and p.get_extension().to_lower() in ["gd", "tscn", "scn"]:
+		# Script compiles and scene parses are long single stalls: they wait for the card or compile_with_bar.
+		if not covered and _is_script_or_scene(p):
 			_late.append(_queue.pop_front())
 			continue
 		_queue.pop_front()
-		var t_item: int = Time.get_ticks_usec()
-		var r: Resource = ResourceLoader.load(p)
-		var item_ms: float = float(Time.get_ticks_usec() - t_item) / 1000.0
-		if item_ms > 40.0:
-			slow_items.append([item_ms, p])
-		_note_stall(item_ms, p)
-		if r != null:
-			_hold.append(r)
-			if p == target_path and r is PackedScene:
-				_packed = r
-			elif r is PackedScene and p.get_extension().to_lower() == "glb":
-				_render_queue.append(r)
+		_load_item(p)
 		if float(Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms:
 			break
 	if covered and _queue.is_empty() and not _late.is_empty():
@@ -398,6 +415,23 @@ func _pump_warm(budget_ms: float) -> void:
 		_set_state(S.READY)
 		if not _going and _render_queue.is_empty():
 			set_process(false)
+
+
+## Load one queued resource and keep it in memory.
+func _load_item(p: String) -> void:
+	var t_item: int = Time.get_ticks_usec()
+	var r: Resource = ResourceLoader.load(p)
+	var item_ms: float = float(Time.get_ticks_usec() - t_item) / 1000.0
+	if item_ms > 40.0:
+		slow_items.append([item_ms, p])
+	_note_stall(item_ms, p)
+	if r == null:
+		return
+	_hold.append(r)
+	if p == target_path and r is PackedScene:
+		_packed = r
+	elif r is PackedScene and p.get_extension().to_lower() == "glb":
+		_render_queue.append(r)
 
 
 ## `[TD] stall <ms> <path>`: one blocking item (or settle frame) over STALL_MS. Counted in `stall_count` for tests.
@@ -467,7 +501,7 @@ func _aabb_of(n: Node) -> AABB:
 
 
 func _update_bar(delta: float) -> void:
-	var f: float = warm_fraction()
+	var f: float = _compile_frac if _compiling else warm_fraction()
 	_progress_shown = move_toward(_progress_shown, f, delta * 1.6)
 	progress.emit(_progress_shown)
 	if _bar:
@@ -485,7 +519,7 @@ func _update_progress_alpha() -> void:
 		_alive_k = clampf((_waited - ALIVE_AFTER_SECONDS) / ALIVE_FADE_SECONDS, 0.0, 1.0)
 		_prog.modulate.a = _alive_k * _cover.modulate.a
 	else:
-		_prog.modulate.a = _card.modulate.a if _card.visible else 0.0
+		_prog.modulate.a = _card.modulate.a if _card.visible else (1.0 if _compiling else 0.0)
 
 
 # --- The hand-off ------------------------------------------------------------------------------------------

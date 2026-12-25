@@ -397,7 +397,7 @@ func take_damage(amount: int) -> void:
 	current_state = State.PATROL
 	state_timer = maxf(1.4, 2.0 - phase * 0.3)
 	sprite.color = Color(0.4, 0.25, 0.15, 1.0)
-	hitbox.monitorable = false
+	hitbox.set_deferred("monitorable", false)
 
 ## Recompute phase from HP ratio; on a new phase, escalate + taunt.
 func _update_phase() -> void:
@@ -436,8 +436,8 @@ func die() -> void:
 	BossVoiceSystem.clear_active()
 	GameManager.add_score(500)
 	ScreenShake.shake(0.5, 8.0)
-	hitbox.monitorable = false
-	hitbox.monitoring = false
+	hitbox.set_deferred("monitorable", false)
+	hitbox.set_deferred("monitoring", false)
 	StateMachine.change_state(StateMachine.State.LEVEL_COMPLETE)
 	# Server-side milestone hook; idempotent, so every kill reports.
 	Web3Bridge.report_event("boss_defeat", {

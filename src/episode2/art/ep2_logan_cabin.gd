@@ -12,6 +12,8 @@ const SENTENCE := "Be a liquidity provider."
 const NEIGHBOR := "res://src/episode2/extras/river_assets/neighbor_cabin.glb"
 const MINE4GOLD := DIR + "mine4gold_board.png"
 const UNISWAP := DIR + "uniswap_tin.png"
+## Everything build() reads, for a room that reads one file a frame before it builds.
+const ART := [HOUSE, DETAILS, NEIGHBOR, GM, BTC, RH, JACK, MINE4GOLD, UNISWAP, DIR + "liquidity_sign.png", DIR + "goldmine_wordmark.png", DIR + "btc_reserves.png"]
 const BRAND_TEXT := "mine4gold.app"
 const NEIGHBOR_POSITION := Vector3(-21.9, 1, 19.6)    # its front wall lines up with Logan's (world x -20.1), 0.5 m north of his gable
 const NEIGHBOR_BODY := Rect2(-24.6, 17.0, 5.1, 5.2)    # its walls, porch and steps (world x/z)
@@ -27,6 +29,9 @@ var neighbor: Node3D
 
 func build(parent: Node3D) -> void:
 	if ready_art or not Ep2Extras.has(HOUSE) or not Ep2Extras.has(DETAILS): return
+	await Ep2Slice.warm(HOUSE)
+	await Ep2Slice.warm(DETAILS)
+	if ready_art: return
 	root = Node3D.new()
 	root.name = "LogansCabin"
 	parent.add_child(root)
@@ -46,15 +51,21 @@ func build(parent: Node3D) -> void:
 				m.roughness = .9
 				m.albedo_color = Color(.84, .87, .79)
 				mesh.set_surface_override_material(i, m)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	kit = (load(DETAILS) as PackedScene).instantiate() as Node3D
 	kit.name = "PorchAndBelongings"
 	root.add_child(kit)
 	_picture("LiquiditySign", "LPFace", DIR + "liquidity_sign.png", Vector2(2.70, .84375))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_picture("GMLogo", "GMFace", GM, Vector2(.86, .86), true)
 	_picture("GoldmineWordmark", "GMWordmark", DIR + "goldmine_wordmark.png", Vector2(1.0, .25))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_picture("BTCEmblem", "BTCFace", BTC, Vector2(.88, .88), true)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_picture("WantedRH", "PosterRH", RH, Vector2(.72, .72), true)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_picture("WantedJackHammer", "PosterJack", JACK, Vector2(.72, .72), true)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_picture("BTCReserves", "ReserveLabel", DIR + "btc_reserves.png", Vector2(.88, .44))
 	_picture("ReserveLedgerStamp", "LedgerFace", DIR + "btc_reserves.png", Vector2(.30, .15))
 	(pictures["ReserveLedgerStamp"] as MeshInstance3D).rotation.x = -PI / 2.0

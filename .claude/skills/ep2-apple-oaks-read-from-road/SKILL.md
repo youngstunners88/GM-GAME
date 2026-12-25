@@ -38,3 +38,10 @@ Board: his image | our capture, same framing; plus a 20 m close-up showing apple
   to a leaf spur recorded in `_twigs`, emission 0.9 so dusk keeps them red. `crown_floor` is read by the shot to split trunk from crown.
 - Shot + gate share `tools/ep2_shots/m7_oak_read_shot.gd measure()`. Masks compare against ONE frame with no oak at all (the leaves sway
   on shader TIME, so "hide one oak" diffs both). Gate `tests/ep2_m7_oak_read_test.tscn` needs xvfb, wired in CI (24 checks).
+
+## Greener, fuller, layered (2026-12-23, "the trees are better but can be improved")
+- One dome read as a flat brown ball. `_build_crown` now fills the dome with 21 overlapping boughs (`BOUGHS` tiers), each lit on top and shaded
+  underneath, over a dark core. Buried cards are skipped; three-sided last twigs pay for 80 cards a bough inside the 6000 triangle budget.
+- Brown at dusk came from a dark leaf card under orange light: brighter card (`tools/ep2_town/gen_oak_leaf_card.py`) plus `keep_green` and
+  `through` in `lake_foliage.gdshader` (off for every other tree). `keep_green` also undoes the back-face normal flip that made pale or brown cards.
+- Board `docs/captures/auction-road-corrections/oaks_before_after.jpg`.

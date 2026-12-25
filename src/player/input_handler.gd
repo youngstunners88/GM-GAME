@@ -20,6 +20,8 @@ var jump_buffer_timer: float = 0.0
 var can_double_jump: bool = false
 var facing_right: bool = true
 var is_wall_sliding: bool = false
+## Side of the last wall he jumped off in this airtime (-1 left, 1 right, 0 none).
+var last_wall: float = 0.0
 
 var player: Node2D
 
@@ -60,16 +62,20 @@ func handle_facing_direction(direction: float) -> void:
 
 func on_landed() -> void:
 	is_wall_sliding = false
-	can_double_jump = true
-	can_air_dash = true
+	refresh_air_moves()
 	coyote_timer = COYOTE_TIME
 	if jump_buffer_timer > 0:
 		jump_buffer_timer = 0.0
 
-func on_left_ground() -> void:
-	if coyote_timer <= 0:
-		can_double_jump = true
-		can_air_dash = true
+## Footing (ground, ladder, a stomped enemy): one air jump, one air dash, and any wall may be jumped off again.
+func refresh_air_moves() -> void:
+	can_double_jump = true
+	can_air_dash = true
+	last_wall = 0.0
+
+## One jump off each wall; the wall on the other side makes it available again.
+func can_wall_jump() -> bool:
+	return is_wall_sliding and last_wall != (1.0 if facing_right else -1.0)
 
 func buffer_jump() -> void:
 	jump_buffer_timer = JUMP_BUFFER

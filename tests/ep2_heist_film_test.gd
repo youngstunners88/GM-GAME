@@ -42,6 +42,38 @@ func _file() -> void:
 	vf.free()
 
 
+## With the film at hand it plays on his way in whatever he did first: walked in, fired at the grounds, or came back for a second go.
+func _always_plays(road: Node, house: Node) -> void:
+	Ep2HeistFilm.force_path = ProjectSettings.globalize_path("res://").path_join(Ep2HeistFilm.DEV_REL)
+	for case in ["a plain walk in", "shots fired at the grounds first", "a second go at the road"]:
+		road._on_setup()                               # what a retry runs: the film must be owed again
+		road._claim_done = true
+		road._spooked = true
+		road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+		road.step(DT)
+		if case.begins_with("shots"):
+			house.pressure()
+			var ren: Node3D = house.renegade
+			house.shot(ren.position + Vector3(0, 6.0, 0), Vector3(0, -1, 0))
+			check("a shot at the grounds leaves the robbery and Renegade to the film", house.phase == "" and not house.renegade.dead, house.phase)
+		var z: float = -2.0
+		while z < 6.0 and road._film == null:
+			z += 3.4 * DT
+			road._player_pos = road.from_house(Vector3(1.5, 0, z))
+			road.step(DT)
+		check("the film takes the screen after %s" % case, road._film != null and road._film.is_inside_tree() and house.phase == "robbed",
+			"z %.2f, phase '%s'" % [z, house.phase])
+	Ep2HeistFilm.force_path = ""
+	road._on_setup()
+	road._claim_done = true
+	road._spooked = true
+	check("leaving the film for a fresh start draws the world again", road._film == null and not get_viewport().disable_3d and house.phase == "")
+	await get_tree().process_frame
+	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+	for i in 30:                                       # the doorman's greeting turns his view: let it finish
+		road.step(DT)
+
+
 func _flow() -> void:
 	var road: Node = ROAD.instantiate()
 	road.handoff = {"road_mounted": false}
@@ -64,6 +96,7 @@ func _flow() -> void:
 	for i in 30:
 		road.step(DT)
 	check("outside the doors nothing has started", house.phase == "" and not road.film_played, house.phase)
+	await _always_plays(road, house)
 	road._player_pos = road.from_house(Vector3(1.5, 0, Ep2AuctionHouse.Z0 + Ep2HeistFilm.STEP_IN + 0.1))
 	road.step(DT)
 	check("his first step through the doors is the film's cue", road.film_played)
@@ -86,7 +119,10 @@ func _flow() -> void:
 		if f.has_meta("cowering"):
 			cowering += 1
 	check("the hall's people are still frightened: down and covering", people > 0 and cowering >= people * 0.9, "%d/%d" % [cowering, people])
+	road.draw_world(false)
+	check("the world behind the full-screen film is not drawn", get_viewport().disable_3d)
 	road._on_heist_film_done()
+	check("...and is drawn again the moment it ends", not get_viewport().disable_3d)
 	check("when the film ends he stands in front of the block with control back", road.has_player_control()
 		and road.to_house(road._player_pos).distance_to(Ep2HeistAftermath.RESUME_EYE * Vector3(1, 0, 1)) < 0.05)
 	var getaway: Ep2HeistGetaway = after.getaway
@@ -135,12 +171,28 @@ func _flow() -> void:
 	check("outside, he can mount up at the rail", road._can_remount())
 	road.start_rig()
 	check("...and rides after them at a gallop", road.is_mounted() and not road.is_hitched() and road.walk_speed >= 10.0, str(road.walk_speed))
-	road._player_pos = road.from_house(station + Vector3(-10.0, 0, -6.0))
 	var ended: Array = [false]
-	road.chamber_cleared.connect(func(r: Dictionary) -> void: ended[0] = bool(r.get("chased_to_train", false)), CONNECT_ONE_SHOT)
-	for i in 5:
+	road.chamber_cleared.connect(func(r: Dictionary) -> void: ended[0] = bool(r.get("end_session", false)) and bool(r.get("chase_begun", false)), CONNECT_ONE_SHOT)
+	road.step(DT)
+	check("...he is seen in the saddle first, not cut off on the key press", not ended[0])
+	var ride_t := 0.0
+	var in_saddle := true
+	var set_off: Vector3 = road._player_pos
+	var slowest := INF
+	while not ended[0] and ride_t < 6.0:
+		var was: Vector3 = road._player_pos
 		road.step(DT)
-	check("reaching the train ends the room on the chase", ended[0])
+		if ride_t > 1.0:
+			slowest = minf(slowest, Vector2(road._player_pos.x - was.x, road._player_pos.z - was.z).length() / DT)
+		ride_t += DT
+		in_saddle = in_saddle and not road.is_hitched() and road.walk_speed >= 10.0 and road.eye_height >= AuctionRoadChamber.MOUNTED_EYE - 0.3
+	check("...and he stays in the saddle, the horse under him", in_saddle and Vector2(road._horse.position.x - road._player_pos.x, road._horse.position.z - road._player_pos.z).length() < 1.5)
+	check("mounting up to go after them ends the episode", ended[0] and ride_t < 4.0, "%.1f s" % ride_t)
+	var rode: float = Vector2(road._player_pos.x - set_off.x, road._player_pos.z - set_off.z).length()
+	var end_l: Vector3 = road.to_house(road._player_pos) * Vector3(1, 0, 1)
+	check("...the horse gallops off after them with no key held", rode > 12.0, "%.1f m" % rode)
+	check("...past the hall and never blocked: a full gallop to the last frame", slowest > 9.5 and not house.inside(end_l), "slowest %.1f m/s, at %s" % [slowest, end_l])
+	check("...long before the train", not getaway.at_train(road.to_house(road._player_pos)))
 	house.reset()
 	check("a reset clears Renegade's wounds", ren != null and Ep2BulletWounds.count(ren) == 0)
 	check("...the hall's bullet holes", house.find_child("BulletHoles", true, false) == null)

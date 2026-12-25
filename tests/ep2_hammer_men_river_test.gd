@@ -67,6 +67,17 @@ func _test_trail() -> void:
 		if not bool(b["rider"]):
 			roles_ok = roles_ok and (str(b["role"]) == "rush") == (str(b["gun_id"]) == Ep2ArmoryState.BORCH)
 	_check("every Borchardt man on foot is a charger and every 1886 man holds his rock", roles_ok)
+	var coats: Dictionary = {}
+	var strangers: Array = []
+	for b in c._bandits:
+		var f: Ep2TownFolk = b["folk"]
+		if b.get("gun_id", "") == Ep2ArmoryState.WIN:
+			continue
+		if f.model == null or f.model.scene_file_path != Ep2HammerLoadout.OUTLAW_MODEL:
+			strangers.append(str((b["root"] as Node).name))
+		coats[int(f.get_meta("coat", -1))] = true
+	_check("every pistol man, on foot and mounted, is the founder's outlaw", strangers.is_empty(), ", ".join(strangers))
+	_check("...in three different coats", coats.size() == 3 and not coats.has(-1), str(coats.keys()))
 	var silent: Array = []
 	var far_off: Array = []
 	var moved_holdouts: Array = []

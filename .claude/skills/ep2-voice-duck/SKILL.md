@@ -19,6 +19,17 @@ Inferno speaks MANY consecutive lines. Each `play_voice` ducked the music and ea
 - Gate: `tests/ep2_audio_mix_test.tscn` (crossfade under a line, restore re-duck, greeting duck, take gain, the train).
 - NOT a bus effect: Godot 4.3 web plays samples through Web Audio, where bus effects are not applied - the duck stays a player volume.
 
+# Every speaker ducks (2026-12-23, the Grand Hotel receptionist: "she needs to speak louder and the volume of the game should subside")
+The hotel's `_speak` called `player.play()` directly: no duck, takes at -20 LUFS, a 5 m unit size, two people talking at once.
+- **Never `play()` a voice take yourself.** 3D speaker: `Ep2Speech.play_3d(player, take, listener_distance, heard_m, duck_db)`; announcer
+  slot: `AudioManager.play_voice(id, take)`. Both hold the music down for the whole line; the town effects, horses, train and
+  ambience follow `is_speech_ducking()`. Someone who addresses Lil Blunt in a room uses `AudioManager.VOICE_DUCK_DB` (-16).
+- **"Louder" has three levers**, in this order: (1) the duck; (2) the master: `"encode": {"rate": 22050, "q": 2, "lufs": -15}` on the line in
+  `assets/town-audio.json` (compressed, true peak about -3 dB; the house level is -20 LUFS); (3) reach: `unit_size` at least the distance he
+  should be heard from at full level, with `max_db` 2 so a loud master stays under 0 dBFS (the engine's default is 3).
+- **One voice at a time in a room**: a second speaker waits for the first (`_call_voice_left`, `_door_due` in `ep2_grand_hotel.gd`).
+- Gate: `ep2_voice_duck_test` fails any Episode 2 script that takes a stream from `Ep2TownVoiceBank` without one of the ducking calls.
+
 # Gate / monitor
 `tests/ep2_voice_duck_test.tscn` plays the theme, fires two lines with a gap, and asserts the music stays <= -10 dB throughout (never rises between lines) and only returns to 0 after the last line + grace. Re-run after any change to the duck.
 # Never

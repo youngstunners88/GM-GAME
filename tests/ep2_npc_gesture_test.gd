@@ -55,6 +55,7 @@ func _ready() -> void:
 			who.place(c._jail_spot("sheriff"))
 			to = c._jail_spot("visit")
 		elif speaker == "dude": to = home + Vector3(2.4, 0.0, 0.5)
+		if speaker == "minister": who.hold_clip("Idle")         # on his feet (Ep2SeatedSpeaker has him up by then; ep2_minister_chair_test)
 		who.face_point(to)
 		who.rotation.y = who.facing
 		await _run(who, g, 0.2)
@@ -67,11 +68,15 @@ func _ready() -> void:
 			await _run(who, g, maxf(D, peak - t))
 			t = maxf(t, peak)
 			up = minf(up, g.raised() if g.drawn() == cue[0] else 0.0)
-			if cue[0] != "explain": worst = maxf(worst, await _off(who, g))
+			if cue[1] != "": worst = maxf(worst, await _off(who, g))
 		check("%s: the arm is up on its words and on its mark" % id, up > 0.95 and worst < 12.0, "(up %.2f, off %.1f deg)" % [up, worst])
 		await _run(who, g, float(Ep2TownVoiceBank.LINES[id]["seconds"]) + 1.0 - t)
 		check("%s: arm down and facing him again" % id, g.raised() == 0.0 and absf(wrapf(who.rotation.y - who.facing, -PI, PI)) < 0.05)
 		who.place(home)
+
+	rigs.minister.folk.hold_clip("SitIdle")
+	_variety("first", GoldTownChamber.MINISTER1_LINES)
+	_variety("second", GoldTownChamber.MINISTER2_LINES)
 
 	# setting off drops the arm
 	var sg: Ep2NpcGesture = rigs.sheriff
@@ -129,7 +134,7 @@ func _body_share_of_hands(g: Ep2NpcGesture) -> float:
 	var seen: int = 0
 	for mi in sk.find_children("*", "MeshInstance3D", true, false):
 		var m: MeshInstance3D = mi
-		if m.skin == null: continue
+		if m.skin == null or m.name == "MouthInside": continue
 		for s in m.mesh.get_surface_count():
 			var a: Array = m.mesh.surface_get_arrays(s)
 			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -147,6 +152,33 @@ func _body_share_of_hands(g: Ep2NpcGesture) -> float:
 					if not ("arm" in bone.to_lower() or "Hand" in bone): body += a[Mesh.ARRAY_WEIGHTS][i * per + k]
 				worst = maxf(worst, body)
 	return worst if seen > 50 else 1.0
+
+## Mike Dean's hands over one office visit: every line has its own, five kinds or more, never the same twice running, with still moments.
+func _variety(visit: String, lines: Array) -> void:
+	var run: Array = []
+	var bare: Array = []
+	var busy: float = 0.0
+	var talk: float = 0.0
+	for ln in lines:
+		if ln[0] != "MIKE DEAN": continue
+		var id: String = Ep2TownVoiceBank.id_for("minister", ln[1])
+		talk += float(Ep2TownVoiceBank.LINES[id]["seconds"])
+		if not Ep2NpcGesture.CUES.has(id): bare.append(id)
+		for cue in Ep2NpcGesture.CUES.get(id, []):
+			busy += float(cue[3]) + Ep2NpcGesture.EASE_IN * 0.5 + Ep2NpcGesture.EASE_OUT * 0.5
+			run.append(cue)
+	var kinds: Dictionary = {}
+	var twice: Array = []
+	for i in run.size():
+		var on_wall: bool = run[i][0] == "present"
+		kinds[run[i][0]] = int(kinds.get(run[i][0], 0)) + 1
+		if i > 0 and run[i][0] == run[i - 1][0] and not on_wall: twice.append(run[i])
+	var most: int = 0
+	for k in kinds:
+		if k != "present": most = maxi(most, kinds[k])
+	check("Mike Dean's %s visit: every line of his has a gesture" % visit, bare.is_empty(), str(bare))
+	check("...five kinds or more, none twice running, none but the wall more than twice", kinds.size() >= 5 and twice.is_empty() and most <= 2, str(kinds))
+	check("...and his hands rest between them (40-60 % of his talk)", busy / talk > 0.38 and busy / talk < 0.62, "(%.0f %%)" % (100.0 * busy / talk))
 
 func _finish() -> void:
 	print("EP2_NPC_GESTURE: %d checks, %d failed" % [checks, failures])

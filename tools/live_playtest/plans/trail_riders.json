@@ -1,0 +1,299 @@
+{
+ "goal": "The herd crosses, then Hammer's riders gallop up on their saddles",
+ "shipped": "b444cbac",
+ "room": "lake_trail",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "walk": "c._route_pts[8]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[20]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[35]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "walk": "c._route_pts[50]",
+   "within": 2.5,
+   "max": 8
+  },
+  {
+   "ride": 14,
+   "film": "near",
+   "every": 4
+  },
+  {
+   "until": "c._stampede!=null",
+   "max": 3
+  },
+  {
+   "expect": "the herd came",
+   "is": "gm.ep2_stampede_done or c._stampede!=null"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_0"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_0"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_1"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_1"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_2"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_2"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_3"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_3"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_4"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_4"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_5"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_5"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_6"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_6"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "face": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)"
+  },
+  {
+   "shot": "herd_7"
+  },
+  {
+   "spy": {
+    "from": "c._stampede.herd[0].node.global_position+c._stampede.heading*14+Vector3(5,3.5,5)",
+    "at": "c._stampede.herd[0].node.global_position+Vector3(0,1,0)",
+    "fov": 60
+   },
+   "shot": "spy_herd_7"
+  },
+  {
+   "wait": 0.7
+  },
+  {
+   "until": "c._stampede==null or c._stampede.done",
+   "max": 25
+  },
+  {
+   "face": "p+Vector3(20,1,0)"
+  },
+  {
+   "ride": 9,
+   "film": "on",
+   "every": 3
+  },
+  {
+   "until": "c._bandits[-1].rider and c._bandits[-1].root.visible",
+   "max": 12
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_0"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_1"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_2"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_3"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_4"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_5"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_6"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "face": "c._bandits[-1].root.global_position+Vector3(0,2,0)"
+  },
+  {
+   "log": "[c._bandits[-1].state, c._bandits[-1].root.global_position.distance_to(p)]"
+  },
+  {
+   "shot": "rider_7"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "log": "c.get_route_distance()"
+  }
+ ]
+}

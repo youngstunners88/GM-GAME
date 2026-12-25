@@ -9,6 +9,7 @@ uniform float speed = 1.1;
 uniform float bend_height = 40.0;
 uniform float flutter = 0.04;
 uniform float roughness = 0.85;
+uniform float fill = 0.0;        // sky light kept in the shade
 
 void vertex() {
 	vec3 wp = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -27,5 +28,6 @@ void fragment() {
 	ALBEDO = c.rgb * tint.rgb;
 	ALPHA = c.a;
 	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+	EMISSION = ALBEDO * fill;
 	ROUGHNESS = roughness;
 }

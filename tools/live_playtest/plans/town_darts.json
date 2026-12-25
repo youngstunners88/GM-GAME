@@ -1,0 +1,121 @@
+{
+ "goal": "Buy three darts from the barman for 1/28 BTC, step to the line, throw them, be scored",
+ "shipped": "0f6a5a10",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "gm.purse_add('btc',1)"
+  },
+  {
+   "place": "town('Bldg_Saloon',-0.6,-5.0)"
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',cls('GoldTownChamber').BAR_SPOT)",
+   "within": 0.7,
+   "max": 8
+  },
+  {
+   "face": "town('Bldg_Saloon',-0.6,-9.6,1.4)"
+  },
+  {
+   "shot": "bar"
+  },
+  {
+   "log": "gm.purse_btc_balance()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "gm.darts_owned",
+   "max": 4
+  },
+  {
+   "expect": "he sells them",
+   "is": "gm.darts_owned"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "box"
+  },
+  {
+   "until": "c.get_darts_box()==null",
+   "max": 12
+  },
+  {
+   "log": "gm.purse_btc_balance()"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "walk": "town('Bldg_Saloon',3.2,-4.9)",
+   "within": 0.6,
+   "max": 12
+  },
+  {
+   "face": "town('Bldg_Saloon',5.85,-5.0,1.73)"
+  },
+  {
+   "shot": "board"
+  },
+  {
+   "until": "c._can_play_darts()",
+   "max": 8
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "c.get_darts().active()",
+   "max": 3
+  },
+  {
+   "expect": "he steps up to the line",
+   "is": "c.get_darts().active()"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "shot": "aim"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "shot": "two"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "shot": "three"
+  },
+  {
+   "expect": "three darts were thrown and scored",
+   "is": "c.get_darts().turns>=1 or c.get_darts().throws.size()==3"
+  },
+  {
+   "log": "c.get_darts().slate_text()"
+  }
+ ]
+}

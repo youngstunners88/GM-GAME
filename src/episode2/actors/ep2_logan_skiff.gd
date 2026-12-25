@@ -1,22 +1,48 @@
 class_name Ep2LoganSkiff
 extends Node3D
-enum State { MOORED, WALK_TO_BOAT, BOARD, ROW, FISH, SETTLE, UNSETTLE }
+## Logan and his boat: he walks to it, steps in over the stern, rows out, ships the oars, picks up his rod and fishes - cast, wait, bite,
+## strike, reel, cast again. Called ashore he does it all in reverse and walks home.
+enum State { MOORED, WALK_TO_BOAT, BOARD, ROW, FISH, SETTLE, UNSETTLE, ROW_HOME, LAND, WALK_HOME }
 ## Settle timeline (seconds from the last stroke). Each step has its own window so a viewer can read it.
 const SETTLE_LIFT_END := 0.7        # blades come up out of the water, hands still on the grips
 const SETTLE_SHIP_END := 1.9        # oars swing in and lie along the gunwales
-const SETTLE_HANDS_END := 2.9       # hands leave the oar grips for the rod lying on the floor
-const SETTLE_RAISE_END := 4.1       # the rod comes up into the fishing angle
-const SETTLE_SECONDS := 6.0         # the cast: the line pays out in an arc and the bobber lands
+const SETTLE_HANDS_END := 3.2       # he leans down and his right hand closes on the rod lying by his boot
+const SETTLE_RAISE_END := 4.6       # the rod comes up
+const SETTLE_SECONDS := 5.2         # his left hand is on the reel and the float hangs from the tip
 const SHIP_YAW := 1.32              # shipped oar swing (rad): blade alongside the hull, out of the water
 const DRIFT_SECONDS := 1.5          # the boat coasts to a stop after the last stroke
-const FISH_HOLD_SECONDS := 28.0     # how long he fishes before rowing on (never, once `hold_fishing`)
+const ROW_SECONDS := 22.0
+## One fishing cycle (seconds): the cast, the wait, the bite, the strike, the reel, a breath.
+const CAST_RELEASE := 1.42          # the line leaves the rod on the forward stroke
+const CAST_FLIGHT := 1.2
+const CAST_END := 3.2
+const BITE_AT := 15.0
+const STRIKE_AT := 15.6
+const REEL_AT := 16.1
+const REEL_END := 20.8
+const CYCLE_SECONDS := 22.0
+const FISH_CYCLES := 2              # how many casts before he rows on (never, once `hold_fishing`)
+const CAST_REACH := 6.4             # metres from his seat to where the float lands
+const LINE_HANG := 0.5              # line out while the float hangs from the tip
+const LINE_STOWED := 0.05
 ## Where he sits fishing on the return from the ridge: open water, in view of the shore path down from the overlook, rod out over the lake.
 const FISH_SPOT := Vector3(6.5, -0.15, 26.0)
 const FISH_YAW := -1.28             # boat -Z (his rod) points east over the lake, slightly south: a three-quarter view from the path
 const MODEL := "res://src/episode2/extras/lake/rowing_skiff.glb"
+const SPLASH := "res://src/episode2/extras/audio/river/body_splash.ogg"
 const WATER_Y := -0.18
 const MOOR := Vector3(2.2, -0.15, 13.0)
+const EMPTY_RISE := 0.025           # an empty boat rides this much higher
 const STROKE_SECONDS := 2.7
+const HOME_STROKE_SECONDS := 1.9
+const HOME_SPEED := 1.25
+const HOME_TURN := 0.9              # rad/s, one oar forward and one back
+const HOME_BEND := [Vector3(6.5, 0, 15.2), Vector3(2.2, 0, 15.2)]   # he turns the boat at the first point and backs in round the second
+const WALK_SPEED := 1.2
+const BOARD_SECONDS := 5.6
+const DOCK_STAND := Vector3(2.08, 0, 11.0)
+const ANKLE := 0.124
+const STAND_HIP := 0.95
 var state: int = State.MOORED
 var ready_art: bool = false
 var circuit_distance: float = 0.0
@@ -27,54 +53,67 @@ var actor: Ep2TownFolk
 var oars: Array[Node3D] = []
 var grips: Array[Node3D] = []
 var blades: Array[Node3D] = []
+var hull_widths := PackedFloat32Array()
+## Set by start_fishing_now(): he keeps fishing for the whole visit instead of rowing on.
+var hold_fishing: bool = false
+## How many times he has thrown the line out this visit.
+var casts: int = 0
 var _seat: Node3D
 var _floor: Node3D
 var _stern: Node3D
 var _rope: MeshInstance3D
 var _sk: Skeleton3D
+var _rig: Ep2ContactRig
 var _rest: Dictionary = {}
 var _ids: Dictionary = {}
 var _palms: Dictionary = {}
-var _normals: Dictionary = {}
 var _hip_actor := Vector3.ZERO
-var _foot_basis_actor: Dictionary = {}
 var _lean: float = 0.0
 var _water_material: ShaderMaterial
-var hull_widths := PackedFloat32Array()
 var _shore_mark := Vector3.ZERO
 var _time: float = 0.0
-var _walk_distance: float = 0.0
-var _walk_i: int = 0
-var _walk_from: Vector3
-var _walk_start_time: float = 0.0
-var _board_from: Transform3D
-var _board_feet: Array[Vector3] = []
 var _route_i: int = 0
-var _route: Array[Vector3] = [Vector3(9, 0, 18), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(3, 0, 24), Vector3(2.2, 0, 13)]
-var _walk_route: Array[Vector3] = [Vector3(-3.4, 0, 10), Vector3(2.2, 0, 10), Vector3(2.2, 0, 11.2), Vector3(2.2, -0.20, 11.9), Vector3(2.2, -0.25, 12.5)]
+var _route: Array[Vector3] = [Vector3(9, 0, 18), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(6.5, 0, 24)]
+var _walk_out: Array[Vector3] = [Vector3(-2.7, 0, 9.5), Vector3(1.2, 0, 10.1), DOCK_STAND]
+var _called: bool = false
+var _stand_t: float = 0.0
+var _home_leg: int = 0
+var _home_s: float = 0.0
 var _fish_t := 0.0
+var _fish_c := 0.0
 var _rowing_t := 0.0
 var _rod: Node3D
+var _rod_segments: Array[Node3D] = []
+var _crank: Node3D
 var _line_mesh: MeshInstance3D
 var _bobber: MeshInstance3D
-var _fish_grips: Array[Node3D] = []
+var _hooked: MeshInstance3D
+var _hooked_drop: Vector3 = Vector3.INF
+var _ripples: Ep2WaterRipples
+var _ripple_t: float = 0.0
+var _fish_grips: Array[Node3D] = []     # left hand on the reel's crank, right hand on the cork
 var _wake: MeshInstance3D
 var _settle_t: float = 0.0
 var _oar_from: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
-var _hand_blend: float = 0.0        # 0 = palms on the oar grips, 1 = palms on the rod grips
-var _rod_raise: float = 0.0         # 0 = rod lying on the floor, 1 = fishing angle
-var _cast: float = 0.0              # 0 = line reeled in, 1 = bobber on the water
-var _rod_stow: Transform3D = Transform3D.IDENTITY
-var _rod_base: Vector3 = Vector3.ZERO
-var _rod_tip: Vector3 = Vector3.ZERO
+var _hand_blend: float = 0.0        # 0 = palms on the oar grips, 1 = the right palm on the rod
+var _rod_raise: float = 0.0         # 0 = rod lying in the boat, 1 = fishing angle
+var _cast: float = 0.0              # 0 = line reeled in, 1 = float on the water
+var _rod_bend: float = 0.0
+var _crank_turn: float = 0.0
+var _lure: Vector3 = Vector3.ZERO
+var _lure_v: Vector3 = Vector3.ZERO
+var _line_out: float = LINE_STOWED
+var _flying: bool = false
 var _flinch_t: float = -1.0
-## Set by start_fishing_now(): he keeps fishing for the whole visit instead of rowing on.
-var hold_fishing: bool = false
+var _rock: float = 0.0
+var _step: float = 0.0
+const OAR_RATE := 2.6                 # rad/s
+
 
 func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> bool:
 	_water_material = water
 	actor = logan
-	if actor != null: _shore_mark = actor.position
+	if actor != null and not ready_art: _shore_mark = actor.position
 	if ready_art or actor == null or not Ep2Extras.has(MODEL): return ready_art
 	name = "LogansWorkingSkiff"
 	if get_parent() == null: parent.add_child(self)
@@ -104,16 +143,8 @@ func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> 
 	_sk.force_update_all_bone_transforms()
 	_hip_actor = actor.to_local(_rest_world("Hips").origin)
 	for side in ["Left", "Right"]:
-		_foot_basis_actor[side] = actor.global_basis.inverse() * _rest_world(side + "Foot").basis
-		var hand: Transform3D = _rest[side + "Hand"]
-		var index: Vector3 = (_rest[side + "HandIndex1"] as Transform3D).origin
-		var pinky: Vector3 = (_rest[side + "HandPinky1"] as Transform3D).origin
-		var mid: Vector3 = (index + pinky) * .5
-		_palms[side] = hand.affine_inverse() * mid
-		var forward: Vector3 = (mid - hand.origin).normalized()
-		var normal: Vector3 = forward.cross(index - pinky).normalized()
-		if normal.dot(Vector3.BACK) < 0.0: normal = -normal
-		_normals[side] = normal
+		_palms[side] = (_rest[side + "Hand"] as Transform3D).affine_inverse() * (((_rest[side + "HandIndex1"] as Transform3D).origin + (_rest[side + "HandPinky1"] as Transform3D).origin) * .5)
+	_rig = Ep2ContactRig.of(actor)
 	_rope = MeshInstance3D.new()
 	_rope.name = "FittedMooringLine"
 	var rope_mat := StandardMaterial3D.new()
@@ -134,226 +165,307 @@ func build(parent: Node3D, logan: Ep2TownFolk, water: ShaderMaterial = null) -> 
 	boat.add_child(_wake)
 	_wake.hide()
 	_build_fishing_tackle()
-	ready_art = true
+	ready_art = _rig != null
 	_update_mooring()
-	return true
+	return ready_art
+
+
+## A full stride on planted boots (heel, flat, toe-off), built for the speed he walks at.
+## Its own step after `build()`, so a background build can pause between the two.
+func teach_walk() -> void:
+	if not ready_art: return
+	_key_whole_body()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_rest_hands()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	Ep2StrideWalk.install(actor, WALK_SPEED)
+	actor.clip_blend = .25
+	actor.ease_m = .45
+	actor.max_turn_deg_s = 170.0
+
+
+## His standing clips only key the bones that move in them. Every other bone gets its rest key, so his legs come back under him when he
+## stops walking instead of staying in the last stride.
+func _key_whole_body() -> void:
+	var ap: AnimationPlayer = actor.anim_player()
+	if ap == null: return
+	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
+	var path: String = str(ap.get_node(ap.root_node).get_path_to(_sk))
+	var whole_clips: Dictionary = {}
+	for clip in lib.get_animation_list():
+		var whole: Animation = lib.get_animation(clip).duplicate() as Animation
+		for i in _sk.get_bone_count():
+			var bone := NodePath("%s:%s" % [path, _sk.get_bone_name(i)])
+			if whole.find_track(bone, Animation.TYPE_ROTATION_3D) < 0:
+				var turn: int = whole.add_track(Animation.TYPE_ROTATION_3D)
+				whole.track_set_path(turn, bone)
+				whole.rotation_track_insert_key(turn, 0.0, _sk.get_bone_rest(i).basis.get_rotation_quaternion())
+			if i == int(_ids["Hips"]) and whole.find_track(bone, Animation.TYPE_POSITION_3D) < 0:
+				var place: int = whole.add_track(Animation.TYPE_POSITION_3D)
+				whole.track_set_path(place, bone)
+				whole.position_track_insert_key(place, 0.0, _sk.get_bone_rest(i).origin)
+		whole_clips[clip] = whole
+	Ep2TownFolk.put_clips(lib, whole_clips)
+	actor.play_clip("Idle")
+
+
+## His arms hang with the palms to his thighs and the fingers half closed, standing and walking.
+func _rest_hands() -> void:
+	var ap: AnimationPlayer = actor.anim_player()
+	if ap == null or _rig == null or not ap.has_animation("Idle"): return
+	var idle: Animation = ap.get_animation("Idle")
+	var path: String = str(ap.get_node(ap.root_node).get_path_to(_sk))
+	ap.play("Idle", 0.0)
+	ap.seek(0.0, true)
+	_rig.begin()
+	var facing: Basis = actor.transform.basis.orthonormalized()
+	for side in ["Left", "Right"]:
+		var inward: float = -1.0 if side == "Left" else 1.0
+		var along: Vector3 = (_rig.at(side + "HandMiddle1") - _rig.at(side + "Hand")).normalized()
+		var want: Vector3 = facing * Vector3(inward, 0, -.35)
+		want = (want - along * want.dot(along)).normalized()
+		var turn: float = _rig.palm_normal(side).signed_angle_to(want, along)
+		var axis: Vector3 = (_sk.get_bone_rest(int(_ids[side + "HandMiddle1"])).origin).normalized()
+		_turn_keys(idle, "%s:%s" % [path, _sk.get_bone_name(int(_ids[side + "Hand"]))], Quaternion(axis, turn))
+		var across: Vector3 = (_rest[side + "HandMiddle1"] as Transform3D).origin - (_rest[side + "Hand"] as Transform3D).origin
+		var knuckles: Vector3 = (_rest[side + "HandIndex1"] as Transform3D).origin - (_rest[side + "HandPinky1"] as Transform3D).origin
+		var palm: Vector3 = across.cross(knuckles) if side == "Left" else knuckles.cross(across)
+		var hinge: Vector3 = across.cross(palm).normalized()
+		for finger in ["Index", "Middle", "Ring", "Pinky"]:
+			for joint in [1, 2, 3]:
+				var i: int = int(_ids[side + "Hand" + finger + str(joint)])
+				var bend := Quaternion((_sk.get_bone_global_rest(i).basis.inverse() * hinge).normalized(), [.35, .55, .4][joint - 1])
+				var track: int = idle.find_track(NodePath("%s:%s" % [path, _sk.get_bone_name(i)]), Animation.TYPE_ROTATION_3D)
+				var held: Quaternion = _sk.get_bone_rest(i).basis.get_rotation_quaternion() * bend
+				for k in idle.track_get_key_count(track): idle.track_set_key_value(track, k, held)
+
+
+func _turn_keys(clip: Animation, bone: String, by: Quaternion) -> void:
+	var track: int = clip.find_track(NodePath(bone), Animation.TYPE_ROTATION_3D)
+	for k in clip.track_get_key_count(track):
+		clip.track_set_key_value(track, k, (clip.track_get_key_value(track, k) as Quaternion) * by)
+
 
 func reset_routine() -> void:
 	if not ready_art: return
-	_sk.clear_bones_global_pose_override()
+	_drive_clip(false)
 	state = State.MOORED
 	hold_fishing = false
+	_called = false
+	casts = 0
 	_fish_t = 0.0
+	_fish_c = 0.0
 	_rowing_t = 0.0
 	_settle_t = 0.0
 	_flinch_t = -1.0
-	_hand_blend = 0.0
-	_rod_raise = 0.0
-	_cast = 0.0
-	_rod.transform = _rod_stow
-	_rod.show()                          # the rod lies in the boat from the start: it is picked up, never conjured
-	_line_mesh.hide()
-	_bobber.hide()
+	_rock = 0.0
 	_lean = 0.0
 	_time = 0.0
 	circuit_distance = 0.0
-	_walk_distance = 0.0
-	_walk_i = 0
 	_route_i = 0
 	board_blend = 0.0
-	boat.position = MOOR
+	boat.position = MOOR + Vector3(0, EMPTY_RISE, 0)
 	boat.rotation = Vector3.ZERO
+	for i in 2: _oar_from[i] = Vector3.ZERO
+	_apply_settle(0.0)
+	_reel_in()
 	_rope.show()
 	_wake.hide()
-	actor.procedural_bob = false
 	actor.stop()
 	actor.use_height = true
 	actor.place(_shore_mark)
+	actor.carry_sole_fix(0.0)
 	actor.face_yaw(PI)
-	actor.rotation.y = PI
-	for oar in oars:
-		oar.rotation = Vector3.ZERO
-		oar.show()
+	actor.rotation = Vector3(0, PI, 0)
 	_update_mooring()
 	_update_water_cut()
+
+
+## Someone on the bank needs him: from wherever he is he finishes what his hands are doing, rows in, steps out and walks to his mark.
+## He stays there until `release()`.
+func call_ashore() -> void: _called = true
+func release() -> void: _called = false
+func is_called() -> bool: return _called
+## On his feet at the shore, free to be sent somewhere.
+func is_ashore() -> bool: return ready_art and state == State.MOORED
+
 
 func advance(delta: float, may_depart: bool) -> void:
 	if not ready_art: return
 	_time += delta
+	_step = delta
 	_advance_flinch(delta)
-	if state == State.MOORED:
-		boat.position.y = MOOR.y + sin(_time * .72) * .006
-		boat.rotation.z = sin(_time * .62) * .006
-		_update_mooring()
-		if may_depart:
-			state = State.WALK_TO_BOAT
-			_walk_from = actor.position
-			_walk_start_time = _time
-			actor.use_height = true
-			actor.procedural_bob = false
-			actor.stop()
-	elif state == State.WALK_TO_BOAT:
-		_walk(delta)
-	elif state == State.BOARD:
-		board_blend = minf(1.0, board_blend + delta / 1.25)
-		_seat_actor(board_blend)
-		_pose_seated(board_blend)
-		if board_blend >= 1.0:
-			state = State.ROW
-			_time = 0.0
-			_rope.hide()
-			_wake.show()
-	elif state == State.ROW:
-		_row(delta)
-		_rowing_t += delta
-		if _rowing_t > 22.0:
-			state = State.SETTLE
-			_settle_t = 0.0
-			for i in 2: _oar_from[i] = oars[i].rotation      # from wherever the last stroke left them
-	elif state == State.SETTLE:
-		_settle_t = minf(SETTLE_SECONDS, _settle_t + delta)
-		if _settle_t < DRIFT_SECONDS:                        # coast to a stop on the heading he rowed
-			boat.position += boat.global_basis.z * delta * .32 * (1.0 - _settle_t / DRIFT_SECONDS)
-		else:
-			_wake.hide()
-		_hold_station()
-		if _settle_t >= SETTLE_SECONDS:
-			state = State.FISH
-			_fish_t = 0.0
-	elif state == State.FISH:
-		_fish_t += delta
-		_hold_station()
-		if not hold_fishing and _fish_t > FISH_HOLD_SECONDS:
-			state = State.UNSETTLE                           # the same chain backwards: reel in, rod down, oars out
-			for i in 2:
-				var sign_side: float = -1.0 if i == 0 else 1.0
-				_oar_from[i] = Vector3(0.0, sign_side * -.32, -sign_side * .24)   # stroke phase 0: the catch he rows on from
-	elif state == State.UNSETTLE:
-		_settle_t = maxf(0.0, _settle_t - delta)
-		_hold_station()
-		if _settle_t <= 0.0:
-			state = State.ROW
-			_rowing_t = 0.0
-			_time = 0.0                                      # the first stroke starts at the catch the oars were set to
-			_wake.show()
+	if _contact_state():
+		_drive_clip(true, delta)
+	match state:
+		State.MOORED:
+			_float_empty()
+			if may_depart and not _called and not actor.is_walking():
+				_walk(_walk_out)
+				state = State.WALK_TO_BOAT
+		State.WALK_TO_BOAT:
+			_float_empty()
+			if _called:
+				_start_home_walk()
+			elif not actor.is_walking():
+				actor.face_yaw(0.0)
+				_stand_t += delta
+				if _stand_t > .35 and absf(wrapf(actor.rotation.y, -PI, PI)) < .06:
+					state = State.BOARD
+					board_blend = 0.0
+					_drive_clip(true)
+			else:
+				_stand_t = 0.0
+		State.BOARD:
+			board_blend = minf(1.0, board_blend + delta / BOARD_SECONDS)
+			_pose_boarding(board_blend * BOARD_SECONDS)
+			if _called and board_blend < 1.0:
+				state = State.LAND
+			elif board_blend >= 1.0:
+				state = State.ROW
+				_time = 0.0
+				_rowing_t = 0.0
+				for i in 2: _oar_from[i] = Vector3.ZERO
+				_rope.hide()
+				_wake.show()
+		State.ROW:
+			_row(delta)
+			_rowing_t += delta
+			if _called:
+				_begin_home()
+			elif _rowing_t > ROW_SECONDS:
+				state = State.SETTLE
+				_settle_t = 0.0
+				for i in 2: _oar_from[i] = oars[i].rotation      # from wherever the last stroke left them
+		State.SETTLE:
+			_settle_t = minf(SETTLE_SECONDS, _settle_t + delta)
+			if _settle_t < DRIFT_SECONDS:                        # coast to a stop on the heading he rowed
+				boat.position += boat.basis.z * delta * .32 * (1.0 - _settle_t / DRIFT_SECONDS)
+			else:
+				_wake.hide()
+			_hold_station(delta)
+			if _called:
+				state = State.UNSETTLE
+			elif _settle_t >= SETTLE_SECONDS:
+				state = State.FISH
+				_fish_t = 0.0
+				_fish_c = 0.0
+		State.FISH:
+			_fish_t += delta
+			_advance_cycle(delta)
+			_hold_station(delta)
+		State.UNSETTLE:
+			_settle_t = maxf(0.0, _settle_t - delta * (1.5 if _called else 1.0))
+			_hold_station(delta)
+			if _settle_t <= 0.0:
+				state = State.ROW
+				_rowing_t = 0.0
+				_time = 0.0                                      # the first stroke starts at the catch the oars were set to
+				for i in 2: _oar_from[i] = oars[i].rotation
+				_wake.show()
+		State.ROW_HOME:
+			_row_home(delta)
+		State.LAND:
+			board_blend = maxf(0.0, board_blend - delta / BOARD_SECONDS)
+			_pose_boarding(board_blend * BOARD_SECONDS)
+			if board_blend <= 0.0:
+				_drive_clip(false)
+				actor.carry_sole_fix(0.0)
+				actor.position = DOCK_STAND
+				_start_home_walk()
+		State.WALK_HOME:
+			_float_empty()
+			if not actor.is_walking():
+				state = State.MOORED
+				actor.face_yaw(PI)
 	_update_water_cut()
 
-## Seated and still on the water (settling, fishing or unsettling): bob, lean, tackle and the settle chain at `_settle_t`.
-func _hold_station() -> void:
-	_apply_settle(_settle_t)
-	var flinch: float = 0.0
-	if _flinch_t >= 0.0:
-		flinch = sin(PI * clampf(_flinch_t / 1.1, 0.0, 1.0))
-	_lean = .035 * sin(_fish_t * .7) * _cast - .30 * flinch
-	boat.position.y = MOOR.y + sin(_time * .72) * .007
-	boat.rotation.z = sin(_time * .62) * .006 + .02 * flinch
-	_seat_actor(1.0)
-	_pose_seated(1.0)
-	_update_fishing_line()
 
-## Oars, hands, rod and line at time `t` of the settle chain (0 = rowing, SETTLE_SECONDS = fishing). Played forwards and backwards.
-func _apply_settle(t: float) -> void:
-	var lift: float = smoothstep(0.0, SETTLE_LIFT_END, t)
-	var ship: float = smoothstep(SETTLE_LIFT_END, SETTLE_SHIP_END, t)
-	_hand_blend = smoothstep(SETTLE_SHIP_END, SETTLE_HANDS_END, t)
-	_rod_raise = smoothstep(SETTLE_HANDS_END, SETTLE_RAISE_END, t)
-	_cast = smoothstep(SETTLE_RAISE_END, SETTLE_SECONDS, t)
+## The clip is stepped here by hand while his body is laid onto things, and left to the engine while he only walks or stands.
+func _drive_clip(by_hand: bool, delta: float = 0.0) -> void:
+	var ap: AnimationPlayer = actor.anim_player()
+	if ap == null: return
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if by_hand else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if by_hand and delta > 0.0:
+		_sk.reset_bone_poses()
+		ap.advance(delta)
+
+
+func _contact_state() -> bool:
+	return state in [State.BOARD, State.ROW, State.FISH, State.SETTLE, State.UNSETTLE, State.ROW_HOME, State.LAND]
+
+
+func _walk(points: Array[Vector3]) -> void:
+	actor.use_height = true
+	_stand_t = 0.0
+	actor.walk_path(points, WALK_SPEED)
+
+
+func _start_home_walk() -> void:
+	state = State.WALK_HOME
+	var back: Array[Vector3] = []
+	for i in range(_walk_out.size() - 2, -1, -1):
+		if _walk_out[i].x < actor.position.x + .1: back.append(_walk_out[i])
+	back.append(_shore_mark)
+	_walk(back)
+
+
+func _float_empty() -> void:
+	boat.position = MOOR + Vector3(0, EMPTY_RISE + sin(_time * .72) * .006, 0)
+	boat.rotation = Vector3(0, 0, sin(_time * .62) * .006)
+	_update_mooring()
+
+
+# --- stepping in and out ------------------------------------------------------------------------------------------------------------
+
+## Everything his body does between the dock and the thwart at second `c`. LAND runs the same seconds backwards.
+func _pose_boarding(c: float) -> void:
+	var aboard: float = smoothstep(1.0, 1.7, c)
+	var seated: float = smoothstep(4.1, 5.0, c)
+	boat.position = MOOR + Vector3(0, EMPTY_RISE * (1.0 - aboard) + sin(_time * .72) * .006, 0)
+	boat.rotation = Vector3(-.035 * aboard * (1.0 - seated), 0, .05 * sin(PI * smoothstep(1.1, 2.2, c)) - .05 * sin(PI * smoothstep(2.7, 4.0, c)) + sin(_time * .62) * .006)
+	_update_mooring()
 	for i in 2:
-		var sign_side: float = -1.0 if i == 0 else 1.0
-		var lifted := Vector3(0.0, _oar_from[i].y, -sign_side * .05)
-		var shipped := Vector3(0.0, sign_side * SHIP_YAW, -sign_side * .02)
-		oars[i].rotation = _oar_from[i].lerp(lifted, lift).lerp(shipped, ship)
-		oars[i].show()
-	# a small back-and-forward flick of the rod as the cast goes out
-	var flick: float = -.32 * sin(PI * clampf(_cast / .35, 0.0, 1.0))
-	var raised: Transform3D = _rod_stow.interpolate_with(Transform3D.IDENTITY, _rod_raise)
-	_rod.transform = _pivot(raised, _rod_base, Basis(Vector3.RIGHT, flick))
-
-static func _pivot(t: Transform3D, at: Vector3, b: Basis) -> Transform3D:
-	var p: Vector3 = t * at
-	return Transform3D(b, p - b * p) * t
-
-## Already fishing when Lil Blunt rides back from the ridge: seated at FISH_SPOT, oars shipped, rod out, line in the water. No reset to rowing.
-func start_fishing_now() -> void:
-	if not ready_art: return
-	reset_routine()
-	hold_fishing = true
-	state = State.FISH
-	_fish_t = 0.0
-	boat.position = FISH_SPOT
-	boat.rotation = Vector3(0.0, FISH_YAW, 0.0)
-	_rope.hide()
-	_wake.hide()
+		oars[i].rotation = Vector3.ZERO
+	var b: Transform3D = boat.transform
+	var dock_r := DOCK_STAND + Vector3(-.165, ANKLE, -.07)
+	var dock_l := DOCK_STAND + Vector3(.165, ANKLE, -.07)
+	var well_r: Vector3 = b * Vector3(-.11, -.035, -1.0)
+	var well_l: Vector3 = b * Vector3(.09, -.035, -.86)
+	var turn_l: Vector3 = b * Vector3(-.02, .015, -.50)
+	var end_r: Vector3 = b * Vector3(.15, .015, -.56)
+	var end_l: Vector3 = b * Vector3(-.15, .015, -.56)
+	var foot_r: Vector3 = Ep2MotionTrack.at([[0.0, dock_r], [.6, dock_r], [1.0, Vector3(2.03, .47, 11.45)], [1.4, well_r], [2.75, well_r],
+		[3.05, b * Vector3(.10, .20, -.80)], [3.35, end_r], [6.0, end_r]], c)
+	var foot_l: Vector3 = Ep2MotionTrack.at([[0.0, dock_l], [1.5, dock_l], [1.85, Vector3(2.22, .47, 11.5)], [2.15, well_l], [2.25, well_l],
+		[2.5, b * Vector3(.04, .16, -.68)], [2.8, turn_l], [3.45, turn_l], [3.7, b * Vector3(-.09, .10, -.54)], [3.95, end_l], [6.0, end_l]], c)
+	var toe_r: float = Ep2MotionTrack.at([[0.0, 0.0], [2.1, 0.0], [2.75, -.9], [3.35, -PI], [6.0, -PI]], c)
+	var toe_l: float = Ep2MotionTrack.at([[0.0, 0.0], [2.25, 0.0], [2.8, -1.5], [3.45, -1.8], [3.95, -PI], [6.0, -PI]], c)
+	var yaw: float = Ep2MotionTrack.at([[0.0, 0.0], [2.0, 0.0], [2.8, -1.35], [3.7, -PI], [6.0, -PI]], c)
+	var hip_seat: Vector3 = b * (_seat.position + Vector3(0, .12, 0))
+	var hips: Vector3 = Ep2MotionTrack.at([[0.0, DOCK_STAND + Vector3(0, STAND_HIP, 0)], [.6, DOCK_STAND + Vector3(.07, STAND_HIP - .04, .03)],
+		[1.35, Vector3(2.16, .80, 11.42)], [1.8, b * Vector3(-.07, .70, -1.0)], [2.6, b * Vector3(-.05, .72, -.86)], [3.0, b * Vector3(-.02, .74, -.62)],
+		[3.7, b * Vector3(.05, .74, -.50)], [4.2, b * Vector3(0, .70, -.42)], [5.0, hip_seat], [6.0, hip_seat]], c)
+	var lean: float = Ep2MotionTrack.at([[0.0, .0], [.9, .26], [1.8, .34], [2.7, .24], [3.6, .18], [4.4, .52], [5.1, .10], [5.6, .02], [6.0, .02]], c)
+	var turned := Basis(Vector3.UP, yaw)
+	# arms out for balance, then down to the gunwales to take his weight, then onto the oars
+	var out: float = smoothstep(.3, 1.0, c)
+	var rail: float = smoothstep(3.7, 4.4, c)
+	var oar: float = smoothstep(4.95, 5.5, c)
+	var hands: Array = []
 	for i in 2:
-		var sign_side: float = -1.0 if i == 0 else 1.0
-		_oar_from[i] = Vector3(0.0, sign_side * SHIP_YAW, -sign_side * .02)
-	_settle_t = SETTLE_SECONDS
-	_board_from = actor.global_transform
-	_hold_station()
-	_update_water_cut()
+		var side: float = 1.0 if i == 0 else -1.0
+		var free: Vector3 = hips + turned * Vector3(side * .46, .24 + .05 * sin(c * 3.0 + i), .24)
+		var on_rail: Vector3 = b * Vector3(-side * .56, .21, -.16)
+		var at: Vector3 = free.lerp(on_rail, rail).lerp(_in_yard(grips[i]), oar) + Vector3(0, .07 * sin(PI * oar), 0)
+		hands.append({"palm": at, "fingers": (turned * Vector3(side * .55 * (1.0 - oar), -.1 * (1.0 - oar), 1.0)).normalized(), "faces": -b.basis.y,
+			"grip": lerpf(.25, 1.0, maxf(rail * .5, smoothstep(5.3, 5.6, c))), "w": out})
+	_put_body({"hips": hips, "yaw": yaw, "lean": lean, "w": smoothstep(0.0, .4, c), "stand": DOCK_STAND,
+		"feet": [[foot_l, toe_l], [foot_r, toe_r]], "hands": hands,
+		"look": hips + turned * Vector3(0, -.5, 1.1), "look_w": out * (1.0 - smoothstep(4.4, 5.2, c))})
 
-## Settled into the looping fishing idle (rod up, bobber on the water).
-func is_fishing_settled() -> bool:
-	return ready_art and state == State.FISH and _cast >= 1.0
 
-## He leans back from something big going over his hat, then settles back to his line (still fishing).
-func flinch() -> void:
-	_flinch_t = 0.0
-
-func _advance_flinch(delta: float) -> void:
-	if _flinch_t >= 0.0:
-		_flinch_t += delta
-		if _flinch_t > 1.1: _flinch_t = -1.0
-
-## Logan's head in boat space (the fish gag aims its arc over it).
-func head_local() -> Vector3:
-	var key: String = "Head" if _ids.has("Head") else "Neck"
-	return boat.to_local(_pose_world(key).origin)
-
-## Rod tip in world space (where the line leaves the rod).
-func rod_tip_world() -> Vector3:
-	return boat.to_global(_rod.transform * _rod_tip)
-
-func line_visible() -> bool: return _line_mesh.visible
-func bobber_world() -> Vector3: return _bobber.global_position
-
-func _walk(delta: float) -> void:
-	var target: Vector3 = _walk_route[_walk_i]
-	var flat := Vector3(target.x - actor.position.x, 0, target.z - actor.position.z)
-	var distance: float = minf(flat.length(), delta * .85)
-	if flat.length() > .001:
-		var dir: Vector3 = flat.normalized()
-		actor.position.x += dir.x * distance
-		actor.position.z += dir.z * distance
-		_walk_distance += distance
-		actor.facing = atan2(dir.x, dir.z)
-		actor.rotation.y = lerp_angle(actor.rotation.y, actor.facing, minf(1.0, delta * 5.0))
-	var start_ground: float = _walk_from.y
-	var segment: float = Vector2(target.x - _walk_from.x, target.z - _walk_from.z).length()
-	var left: float = Vector2(target.x - actor.position.x, target.z - actor.position.z).length()
-	var ground: float = lerpf(start_ground, target.y, 1.0 - left / maxf(segment, .001))
-	actor.position.y = ground - smoothstep(0.0, .4, _time - _walk_start_time) * .055
-	actor._floor_y = actor.position.y
-	_sk.clear_bones_global_pose_override()
-	_sk.force_update_all_bone_transforms()
-	var cycle: float = fposmod(_walk_distance / .90, 1.0)
-	for j in 2:
-		var side: String = "Left" if j == 0 else "Right"
-		var p: float = fposmod(cycle + float(j) * .5, 1.0)
-		var dz: float = .27 - p * .90 if p < .6 else -.27 * cos(PI * (p - .6) / .4)
-		var lift: float = 0.0 if p < .6 else .09 * sin(PI * (p - .6) / .4)
-		var foot: Vector3 = _rest_world(side + "Foot").origin
-		foot += actor.global_basis * Vector3(0, .055 + lift, dz)
-		_solve_chain(side + "UpLeg", side + "Leg", side + "Foot", foot, actor.global_basis * Vector3(0, .2, 1))
-		_set_pose_world(side + "Foot", Transform3D(_rest_world(side + "Foot").basis, foot))
-	_sk.force_update_all_bone_transforms()
-	if left < .03:
-		_walk_from = target
-		_walk_i += 1
-		if _walk_i >= _walk_route.size():
-			state = State.BOARD
-			_board_from = actor.global_transform
-			_board_feet = [_pose_world("LeftFoot").origin, _pose_world("RightFoot").origin]
+# --- seated work --------------------------------------------------------------------------------------------------------------------
 
 func _row(delta: float) -> void:
 	stroke_phase = fposmod(_time / STROKE_SECONDS, 1.0)
@@ -365,126 +477,629 @@ func _row(delta: float) -> void:
 		boat.position += d.normalized() * travel
 		boat.rotation.y = lerp_angle(boat.rotation.y, atan2(d.x, d.z), minf(1.0, delta * 1.1))
 	circuit_distance += travel
-	boat.position.y = MOOR.y + sin(_time * .72) * .007
-	boat.rotation.z = sin(_time * .9) * .006
 	if d.length() < .08: _route_i = (_route_i + 1) % _route.size()
-	var sweep: float = lerpf(-.32, .32, stroke_phase / .55) if stroke_phase < .55 else lerpf(.32, -.32, smoothstep(0.0, 1.0, (stroke_phase - .55) / .45))
-	_lean = -sweep * .30
-	var recovery: float = 0.0 if stroke_phase < .55 else sin(PI * (stroke_phase - .55) / .45)
+	_pull_oars(stroke_phase, 1.0, 1.0, smoothstep(0.0, .8, _time))
+
+
+## Both oars and the body behind them at `phase` of a stroke; `left` and `right` are +1 to drive the boat on, -1 to back it.
+func _pull_oars(phase: float, left: float, right: float, from_rest: float) -> void:
+	boat.position.y = MOOR.y + sin(_time * .72) * .007
+	boat.rotation.x = 0.0
+	boat.rotation.z = sin(_time * .9) * .006
+	var swing: Array = []
+	for i in 2:
+		var way: float = left if i == 0 else right
+		var p: float = phase if way > 0.0 else fposmod(.55 - phase, 1.0)
+		var sweep: float = lerpf(-.32, .32, p / .55) if p < .55 else lerpf(.32, -.32, smoothstep(0.0, 1.0, (p - .55) / .45))
+		var recovery: float = 0.0 if p < .55 else sin(PI * (p - .55) / .45)
+		var sign_side: float = -1.0 if i == 0 else 1.0
+		var blade: Vector3 = _oar_from[i].lerp(Vector3(0.0, sign_side * sweep, -sign_side * lerpf(.24, .07, recovery)), from_rest)
+		oars[i].rotation = blade if state == State.ROW else oars[i].rotation.move_toward(blade, OAR_RATE * _step)   # one oar changing over to back never jumps
+		swing.append(sign_side * oars[i].rotation.y)
+	var reach: float = (float(swing[0]) + float(swing[1])) * .5
+	_lean = .05 * from_rest - reach * .62
+	_put_seated(_oar_hands(1.0), (float(swing[1]) - float(swing[0])) * .5, 0.0, Vector3.INF)
+
+
+func _oar_hands(grip: float) -> Array:
+	var hands: Array = []
+	for i in 2:
+		hands.append({"palm": _in_yard(grips[i]), "fingers": -boat.basis.z, "faces": -boat.basis.y, "grip": grip, "w": 1.0})
+	return hands
+
+
+func _begin_home() -> void:
+	state = State.ROW_HOME
+	_home_leg = 0
+	_home_s = 0.0
+	_time = 0.0
+	for i in 2: _oar_from[i] = oars[i].rotation
+
+
+## Turn toward the landing, pull for it, spin the boat off the dock and back her in to the mooring.
+func _row_home(delta: float) -> void:
+	var phase: float = fposmod(_time / HOME_STROKE_SECONDS, 1.0)
+	var ease_in: float = smoothstep(0.0, .8, _time)
+	var goal: Vector3 = HOME_BEND[0]
+	var d := Vector3(goal.x - boat.position.x, 0, goal.z - boat.position.z)
+	if _home_leg == 0:
+		var diff: float = wrapf(atan2(d.x, d.z) - boat.rotation.y, -PI, PI)
+		boat.rotation.y += clampf(diff, -HOME_TURN * delta, HOME_TURN * delta)
+		var go: float = minf(d.length(), HOME_SPEED * delta * maxf(0.0, cos(diff)) * smoothstep(0.0, 1.5, d.length() + .25))
+		if absf(diff) < .9: boat.position += Vector3(sin(boat.rotation.y), 0, cos(boat.rotation.y)) * go
+		var hard: bool = absf(diff) > .5
+		_pull_oars(phase, -1.0 if hard and diff < 0.0 else 1.0, -1.0 if hard and diff > 0.0 else 1.0, ease_in)
+		if d.length() < .35: _home_leg = 1
+	elif _home_leg == 1:
+		_wake.hide()
+		boat.position = boat.position.lerp(Vector3(goal.x, boat.position.y, goal.z), minf(1.0, delta * 1.5))
+		var off: float = wrapf(PI * .5 - boat.rotation.y, -PI, PI)
+		boat.rotation.y += clampf(off, -HOME_TURN * delta, HOME_TURN * delta)
+		_pull_oars(phase, 1.0 if off > 0.0 else -1.0, -1.0 if off > 0.0 else 1.0, ease_in)
+		if absf(off) < .02 and d.length() < .06: _home_leg = 2
+	else:
+		var a: Vector3 = HOME_BEND[0]
+		var m: Vector3 = HOME_BEND[1]
+		var t0: Vector3 = _bend_slope(a, m, _home_s)
+		_home_s = minf(1.0, _home_s + delta * lerpf(1.0, .3, smoothstep(.7, 1.0, _home_s)) / maxf(t0.length(), .1))
+		var at: Vector3 = a.lerp(m, _home_s).lerp(m.lerp(MOOR, _home_s), _home_s)
+		var along: Vector3 = _bend_slope(a, m, _home_s)
+		boat.position = Vector3(at.x, boat.position.y, at.z)
+		boat.rotation.y = atan2(-along.x, -along.z)
+		var rest: float = 1.0 - smoothstep(.86, 1.0, _home_s)
+		for i in 2: _oar_from[i] = Vector3.ZERO if _home_s > .5 else _oar_from[i]
+		_pull_oars(phase, -1.0, -1.0, rest)
+		if _home_s >= 1.0:
+			state = State.LAND
+			board_blend = 1.0
+			_rope.show()
+
+
+func _bend_slope(a: Vector3, m: Vector3, s: float) -> Vector3:
+	return (m - a).lerp(MOOR - m, s) * Vector3(2, 0, 2)
+
+
+## Seated and still on the water (settling, fishing or unsettling): bob, lean, tackle and the settle chain at `_settle_t`.
+func _hold_station(delta: float) -> void:
+	_rock = maxf(0.0, _rock - delta / 3.5)
+	boat.position.y = MOOR.y + sin(_time * .72) * .007 + .03 * _rock * sin(_time * 4.1)
+	boat.rotation.x = 0.0
+	boat.rotation.z = sin(_time * .62) * .006 + .075 * _rock * _rock * sin(_time * 3.4)
+	_apply_settle(_settle_t)
+	_pose_fisher()
+	_step_line(delta)
+
+
+## Oars, rod and hand weights at time `t` of the settle chain (0 = rowing, SETTLE_SECONDS = rod up). Played forwards and backwards.
+func _apply_settle(t: float) -> void:
+	var lift: float = smoothstep(0.0, SETTLE_LIFT_END, t)
+	var ship: float = smoothstep(SETTLE_LIFT_END, SETTLE_SHIP_END, t)
+	_hand_blend = smoothstep(SETTLE_SHIP_END + .15, SETTLE_HANDS_END - .35, t)
+	_rod_raise = smoothstep(SETTLE_HANDS_END, SETTLE_RAISE_END, t)
 	for i in 2:
 		var sign_side: float = -1.0 if i == 0 else 1.0
-		oars[i].rotation = Vector3(0.0, sign_side * sweep, -sign_side * lerpf(.24, .07, recovery))
-	_seat_actor(1.0)
-	_pose_seated(1.0)
+		var lifted := Vector3(0.0, _oar_from[i].y, -sign_side * .05)
+		var shipped := Vector3(0.0, sign_side * SHIP_YAW, -sign_side * .02)
+		oars[i].rotation = _oar_from[i].lerp(lifted, lift).lerp(shipped, ship)
+	var held: Array = _rod_keys(t)
+	if state == State.FISH: held = _cycle_keys(_fish_c)
+	_rod.transform = Transform3D(Basis(Vector3.UP, float(held[2])) * Basis(Vector3.RIGHT, float(held[1])), held[0])
+	_flex_rod(held)
 
-func _seat_actor(blend: float) -> void:
-	var basis: Basis = boat.global_basis * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, _lean)
-	var desired: Vector3 = _seat.global_position + boat.global_basis * Vector3(0, .12, 0) - basis * _hip_actor
-	var k: float = smoothstep(0.0, 1.0, blend)
-	actor.global_basis = Basis(Quaternion(_board_from.basis.orthonormalized()).slerp(Quaternion(basis.orthonormalized()), k)) if blend < 1.0 else basis
-	actor.global_position = _board_from.origin.lerp(desired, k) if blend < 1.0 else desired
-	actor.facing = actor.rotation.y
+
+## [right hand in the boat, tip angle above level, swing to his left] while the rod comes up off the bottom boards.
+func _rod_keys(t: float) -> Array:
+	var a: float = SETTLE_HANDS_END
+	var b: float = SETTLE_RAISE_END
+	return [Ep2MotionTrack.at([[0.0, ROD_STOW], [a, ROD_STOW], [lerpf(a, b, .55), Vector3(.24, .34, -.34)], [b, ROD_READY], [9.0, ROD_READY]], t),
+		Ep2MotionTrack.at([[0.0, .31], [a, .31], [lerpf(a, b, .6), .72], [b, .62], [9.0, .62]], t),
+		Ep2MotionTrack.at([[0.0, -.10], [a, -.10], [b, 0.0], [9.0, 0.0]], t)]
+
+
+const ROD_STOW := Vector3(.29, .10, -.34)
+const ROD_READY := Vector3(.09, .44, -.22)
+## The same three through one fishing cycle: load, swing back over the right shoulder, snap forward, follow through, wait, strike, pump.
+func _cycle_keys(c: float) -> Array:
+	var hand: Vector3 = Ep2MotionTrack.at([[0.0, ROD_READY], [.4, Vector3(.10, .43, -.24)], [1.0, Vector3(.33, .70, -.10)], [1.16, Vector3(.33, .70, -.10)],
+		[1.5, Vector3(.13, .62, -.30)], [1.75, Vector3(.09, .50, -.32)], [2.5, Vector3(.09, .46, -.28)], [CAST_END, ROD_READY], [BITE_AT, ROD_READY],
+		[STRIKE_AT, Vector3(.09, .43, -.26)], [STRIKE_AT + .35, Vector3(.15, .60, -.13)], [REEL_AT + .3, Vector3(.10, .50, -.16)], [REEL_END, Vector3(.10, .50, -.16)],
+		[CYCLE_SECONDS, ROD_READY]], c)
+	var tip: float = Ep2MotionTrack.at([[0.0, .62], [.4, .42], [1.0, 2.0], [1.16, 2.0], [1.5, .72], [1.75, .26], [2.5, .30], [CAST_END, .40], [BITE_AT, .40],
+		[STRIKE_AT, .28], [STRIKE_AT + .35, 1.22], [REEL_AT + .3, .92], [REEL_END, .92], [CYCLE_SECONDS, .62]], c)
+	var swing: float = Ep2MotionTrack.at([[0.0, 0.0], [.4, 0.0], [1.0, -.30], [1.16, -.30], [1.6, .03], [2.5, 0.0], [CYCLE_SECONDS, 0.0]], c)
+	if c > REEL_AT and c < REEL_END:
+		tip += .20 * sin((c - REEL_AT) * 2.7) * smoothstep(REEL_AT, REEL_AT + .5, c) * (1.0 - smoothstep(REEL_END - .6, REEL_END, c))
+	elif c > CAST_END and c < BITE_AT:
+		tip += .02 * sin(c * 1.3)
+	return [hand, tip, swing]
+
+
+## The rod bends against its own swing and against a fish.
+func _flex_rod(held: Array) -> void:
+	var bend: float = 0.0
+	if state == State.FISH:
+		bend = clampf((float(_cycle_keys(maxf(0.0, _fish_c - .07))[1]) - float(held[1])) * 1.5, -.75, .75)
+		if _fish_c > STRIKE_AT and _fish_c < REEL_END:
+			bend -= (.95 if _fish_on() else .28) * smoothstep(STRIKE_AT, STRIKE_AT + .3, _fish_c) * (1.0 - smoothstep(REEL_END - 1.4, REEL_END - .7, _fish_c))
+	_rod_bend = bend
+	var total: float = 0.0
+	for i in _rod_segments.size(): total += float(i * i)
+	for i in _rod_segments.size(): _rod_segments[i].rotation.x = bend * float(i * i) / total
+
+
+## Every second cast something takes it: it fights at the end of the line and throws the hook beside the boat.
+func _fish_on() -> bool: return casts % 2 == 0
+
+
+func _advance_cycle(delta: float) -> void:
+	if _flinch_t >= 0.0: return                              # he forgets the line while something flies over him
+	if _called and _fish_c > CAST_END and _fish_c < REEL_AT:
+		_fish_c = REEL_AT
+	var was: float = _fish_c
+	_fish_c += delta
+	if was < CAST_RELEASE and _fish_c >= CAST_RELEASE:
+		casts += 1
+		_flying = true
+		var land: Vector3 = _cast_mark()
+		_lure_v = (land - _lure) / CAST_FLIGHT + Vector3(0, 4.9 * CAST_FLIGHT, 0)
+	if was < STRIKE_AT and _fish_c >= STRIKE_AT:
+		_touch_water(_lure, 1.2)
+		_plop(_lure, 1.7, -13.0)
+	if _fish_c >= CYCLE_SECONDS or (_called and (_fish_c >= REEL_END or _fish_c < .1)):
+		if _called or (not hold_fishing and _fish_t >= CYCLE_SECONDS * FISH_CYCLES - .1):
+			state = State.UNSETTLE                           # the same chain backwards: rod down, oars out
+			_fish_c = 0.0
+			for i in 2:
+				var sign_side: float = -1.0 if i == 0 else 1.0
+				_oar_from[i] = Vector3(0.0, sign_side * -.32, -sign_side * .24)   # stroke phase 0: the catch he rows on from
+		else:
+			_fish_c -= CYCLE_SECONDS
+
+
+## Where the float comes down, in the yard: out past the stern, on the water.
+func _cast_mark() -> Vector3:
+	var p: Vector3 = boat.transform * Vector3(.25 * sin(casts * 2.1), 0, -CAST_REACH)
+	return Vector3(p.x, WATER_Y, p.z)
+
+
+## His body while the settle chain or the fishing cycle runs.
+func _pose_fisher() -> void:
+	var t: float = _settle_t
+	var stoop: float = Ep2MotionTrack.at([[0.0, .0], [SETTLE_SHIP_END, .06], [SETTLE_HANDS_END - .35, .86], [SETTLE_HANDS_END, .86], [SETTLE_RAISE_END, .10], [9.0, .10]], t)
+	var tilt: float = Ep2MotionTrack.at([[0.0, 0.0], [SETTLE_SHIP_END, 0.0], [SETTLE_HANDS_END - .35, .26], [SETTLE_HANDS_END, .26], [SETTLE_RAISE_END, 0.0], [9.0, 0.0]], t)
+	if state == State.SETTLE or state == State.UNSETTLE:
+		stoop += (.05 + .32 * .62 * signf(-_oar_from[1].y)) * (1.0 - smoothstep(0.0, SETTLE_LIFT_END, t)) * minf(1.0, absf(_oar_from[1].y) / .32)
+	var twist: float = 0.0
+	if state == State.FISH:
+		stoop = Ep2MotionTrack.at([[0.0, .10], [.4, .16], [1.0, -.08], [1.16, -.08], [1.55, .30], [2.4, .18], [CAST_END, .12], [BITE_AT, .12], [STRIKE_AT, .20],
+			[STRIKE_AT + .35, -.18], [REEL_AT + .4, .0], [REEL_END, .04], [CYCLE_SECONDS, .10]], _fish_c) + .02 * sin(_fish_t * .7)
+		twist = Ep2MotionTrack.at([[0.0, 0.0], [.4, 0.0], [1.0, -.30], [1.16, -.30], [1.6, .14], [2.6, 0.0], [CYCLE_SECONDS, 0.0]], _fish_c)
+	var duck: float = 0.0
+	if _flinch_t >= 0.0: duck = smoothstep(0.0, .35, _flinch_t) * (1.0 - smoothstep(1.0, FLINCH_SECONDS, _flinch_t))
+	_lean = stoop + .50 * duck
+	var right: float = _hand_blend
+	var left_down: float = smoothstep(SETTLE_SHIP_END, SETTLE_SHIP_END + .8, t)
+	var left_reel: float = smoothstep(SETTLE_RAISE_END - .75, SETTLE_SECONDS - .15, t)
+	if state == State.FISH and _fish_c > REEL_AT and _fish_c < REEL_END:
+		_crank_turn = -(_fish_c - REEL_AT) * 8.5
+	_crank.rotation.x = _crank_turn
+	var knob: Vector3 = _in_yard(_fish_grips[0])
+	var cork: Vector3 = _in_yard(_fish_grips[1])
+	var rod: Basis = boat.basis * _rod.basis
+	var up: Vector3 = boat.basis.y
+	var l_at: Vector3 = _in_yard(grips[0]).lerp(boat.transform * Vector3(-.55, .21, -.14), left_down).lerp(knob, left_reel)
+	l_at += Vector3(0, .07 * sin(PI * left_down) + .06 * sin(PI * left_reel), 0)
+	var r_at: Vector3 = _in_yard(grips[1]).lerp(cork, right) + Vector3(0, .08 * sin(PI * right), 0)
+	var l_fingers: Vector3 = (-boat.basis.z).lerp(-rod.z * .8 + rod.x * .25 + rod.y * .2, left_reel).normalized()
+	var r_fingers: Vector3 = (-boat.basis.z).lerp(-rod.z * .72 - rod.x * .35 - rod.y * .45, right).normalized()
+	var hands: Array = [
+		{"palm": l_at, "fingers": l_fingers, "faces": (-up).lerp(rod.x, left_reel).normalized(), "w": 1.0,
+			"grip": 1.0 - .75 * sin(PI * left_down) - .4 * left_down * (1.0 - left_reel)},
+		{"palm": r_at, "fingers": r_fingers, "faces": (-up).lerp(-rod.x, right).normalized(), "w": 1.0,
+			"grip": 1.0 - .85 * smoothstep(SETTLE_SHIP_END, SETTLE_SHIP_END + .3, t) * (1.0 - smoothstep(SETTLE_HANDS_END - .38, SETTLE_HANDS_END - .02, t))}]
+	var look: Vector3 = Vector3.INF
+	if _flinch_t >= 0.0: look = boat.transform * Vector3(2.4 * smoothstep(.55, 1.3, _flinch_t) + .2, 1.0 - .6 * _flinch_t, -1.6)
+	elif t < SETTLE_RAISE_END and right > .02: look = cork
+	elif state == State.FISH: look = _lure if _fish_c > CAST_RELEASE else boat.transform * Vector3(0, .4, -CAST_REACH)
+	_put_seated(hands, twist, tilt, look)
+
+
+func _put_seated(hands: Array, twist: float, tilt: float, look: Vector3) -> void:
+	var yaw: float = boat.rotation.y - PI
+	var b: Transform3D = boat.transform
+	_put_body({"hips": b * (_seat.position + Vector3(0, .12, 0)), "yaw": yaw, "lean": _lean, "twist": twist, "tilt": tilt, "w": 1.0,
+		"feet": [[b * (_floor.position + Vector3(-.15, .12, 0)), yaw], [b * (_floor.position + Vector3(.15, .12, 0)), yaw]],
+		"hands": hands, "look": look, "look_w": 0.0 if look == Vector3.INF else .85})
+
+
+## Lays his body: pelvis on a point, boots flat on theirs (left, right), a bend shared over the back, palms on what they hold.
+func _put_body(at: Dictionary) -> void:
+	var w: float = at["w"]
+	var yaw: float = at["yaw"]
+	var facing := Basis(Vector3.UP, yaw)
+	var hips: Vector3 = at["hips"]
+	actor.rotation = Vector3(0, yaw, 0)
+	actor.facing = yaw
+	var under: Vector3 = hips - facing * _hip_actor
+	actor.position = under if w >= 1.0 else (at["stand"] as Vector3).lerp(under, w)
 	actor._floor_y = actor.position.y
+	_rig.begin()
+	_rig.seat(hips, w)
+	_rig.square(facing.x, w)
+	_rig.upright(Vector3.UP, w)
+	_rig.lean(facing.x, float(at["lean"]) * w)
+	_rig.lean(facing.z, float(at.get("tilt", 0.0)))
+	_rig.lean(Vector3.UP, float(at.get("twist", 0.0)))
+	for i in 2:
+		var side: String = "Left" if i == 0 else "Right"
+		var foot: Array = at["feet"][i]
+		var toes := Basis(Vector3.UP, float(foot[1]))
+		_rig.foot(side, foot[0], facing.z + Vector3.UP * .25 + facing.x * (.12 if i == 0 else -.12), toes.z, w)
+	if float(at["look_w"]) > 0.0: _rig.look(at["look"], at["look_w"])
+	for i in 2:
+		_take_hold("Left" if i == 0 else "Right", at["hands"][i], facing)
+
+
+## The palm itself on the point (not the wrist): the wrist is moved until the knuckles sit there.
+func _take_hold(side: String, hand: Dictionary, facing: Basis) -> void:
+	var w: float = hand["w"]
+	if w <= 0.0: return
+	var out: float = 1.0 if side == "Left" else -1.0
+	var pole: Vector3 = facing * Vector3(out * .7, -.8, -.35)
+	var want: Vector3 = hand["palm"]
+	var wrist: Vector3 = want - (hand["fingers"] as Vector3) * .09
+	for pass_i in (3 if w >= 1.0 else 1):
+		_rig.hand(side, wrist, pole, hand["fingers"], hand["faces"], w, hand["grip"])
+		wrist += want - (_rig.at(side + "HandIndex1") + _rig.at(side + "HandPinky1")) * .5
+
+
+# --- tackle -------------------------------------------------------------------------------------------------------------------------
+
+const ROD_AHEAD := 2.2              # metres of rod in front of his hand
+const ROD_SEGMENTS := 10
+
+
+func _stick(parent: Node3D, thick: float, thin: float, length: float, m: Material) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.bottom_radius = thick
+	mesh.top_radius = thin
+	mesh.height = length
+	mesh.radial_segments = 10
+	mesh.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = m
+	mi.rotation.x = -PI * .5                                 # the cylinder's top looks along -Z, up the rod
+	parent.add_child(mi)
+	return mi
+
+
+static func _finish(c: Color, rough: float, metal: float = 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = rough
+	m.metallic = metal
+	return m
+
+
+## A split-cane rod: cork handle where his right hand holds it, a brass reel with a crank for his left, a tapering tip that bends.
+func _build_fishing_tackle() -> void:
+	_rod = Node3D.new()
+	_rod.name = "FishingRod"
+	boat.add_child(_rod)
+	var cane := _finish(Color(.40, .23, .09), .35)
+	var brass := _finish(Color(.62, .46, .20), .32, .85)
+	var cork := _finish(Color(.62, .46, .29), .95)
+	_stick(_rod, .017, .015, .42, cork).position.z = .07
+	_stick(_rod, .021, .021, .03, brass).position.z = .28
+	var length: float = (ROD_AHEAD - .14) / ROD_SEGMENTS
+	var hold: Node3D = _rod
+	for i in ROD_SEGMENTS:
+		var seg := Node3D.new()
+		seg.position.z = -.14 if i == 0 else -length
+		hold.add_child(seg)
+		_stick(seg, lerpf(.012, .003, float(i) / ROD_SEGMENTS), lerpf(.012, .003, float(i + 1) / ROD_SEGMENTS), length, cane).position.z = -length * .5
+		if i % 3 == 0:
+			var guide := MeshInstance3D.new()
+			var hoop := TorusMesh.new()
+			hoop.inner_radius = .007
+			hoop.outer_radius = .010
+			hoop.rings = 10
+			hoop.ring_segments = 5
+			guide.mesh = hoop
+			guide.material_override = brass
+			guide.position = Vector3(0, -.018, -length)
+			guide.rotation.x = PI * .5
+			seg.add_child(guide)
+		_rod_segments.append(seg)
+		hold = seg
+	var tip := Node3D.new()
+	tip.name = "Tip"
+	tip.position.z = -length
+	hold.add_child(tip)
+	_rod_segments.append(tip)
+	var reel := Node3D.new()
+	reel.name = "Reel"
+	reel.position = Vector3(0, -.062, -.13)
+	_rod.add_child(reel)
+	var drum := _stick(reel, .040, .040, .045, brass)
+	drum.rotation = Vector3(0, 0, PI * .5)
+	_crank = Node3D.new()
+	_crank.position.x = -.032
+	reel.add_child(_crank)
+	var arm := _stick(_crank, .005, .005, .065, brass)
+	arm.position.z = -.032
+	var knob := _stick(_crank, .010, .010, .035, cork)
+	knob.rotation = Vector3(0, 0, PI * .5)
+	knob.position = Vector3(-.018, 0, -.062)
+	var left := Node3D.new()
+	left.position = Vector3(-.026, 0, -.062)
+	_crank.add_child(left)
+	var right := Node3D.new()
+	_rod.add_child(right)
+	_fish_grips = [left, right]
+	_line_mesh = MeshInstance3D.new()
+	_line_mesh.name = "FishingLine"
+	add_child(_line_mesh)
+	var thread := _finish(Color(.80, .78, .66), 1.0)
+	thread.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_line_mesh.material_override = thread
+	_line_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bobber = MeshInstance3D.new()
+	_bobber.name = "Float"
+	var ball := SphereMesh.new()
+	ball.radius = .045
+	ball.height = .10
+	_bobber.mesh = ball
+	_bobber.material_override = _finish(Color(.70, .10, .06), .3)
+	var cap := MeshInstance3D.new()
+	var half := SphereMesh.new()
+	half.radius = .0465
+	half.height = .05
+	half.is_hemisphere = true
+	cap.mesh = half
+	cap.material_override = _finish(Color(.92, .90, .84), .3)
+	_bobber.add_child(cap)
+	add_child(_bobber)
+	_hooked = Ep2LakeFishGag.make_body(.46)
+	if _hooked != null:
+		_hooked.name = "HookedFish"
+		add_child(_hooked)
+		_hooked.hide()
+	_ripples = Ep2WaterRipples.new()
+	_ripples.name = "FloatRipples"
+	_ripples.water_y = WATER_Y
+	add_child(_ripples)
+	_reel_in()
+
+
+## The float snug against the tip, nothing out.
+func _reel_in() -> void:
+	_flying = false
+	_line_out = LINE_STOWED
+	_cast = 0.0
+	_lure = _tip() - Vector3(0, LINE_STOWED, 0)
+	_lure_v = Vector3.ZERO
+	_hooked_drop = Vector3.INF
+	if _hooked != null: _hooked.hide()
+	_draw_line()
+
+
+## The rod's tip in the yard (this node's own space), bend and all.
+func _tip() -> Vector3:
+	var t: Transform3D = boat.transform * _rod.transform
+	for seg in _rod_segments: t = t * seg.transform
+	return t.origin
+
+
+## The float as a weight on a line: it swings from the tip, flies when he lets go, rides the water, and comes when he reels.
+func _step_line(delta: float) -> void:
+	var tip: Vector3 = _tip()
+	var out: float = LINE_STOWED
+	if state == State.FISH: out = LINE_HANG
+	elif _settle_t > SETTLE_RAISE_END: out = lerpf(LINE_STOWED, LINE_HANG, smoothstep(SETTLE_RAISE_END, SETTLE_SECONDS, _settle_t))
+	var waiting: bool = state == State.FISH and _fish_c >= CAST_RELEASE and _fish_c < REEL_AT
+	var reeling: bool = state == State.FISH and _fish_c >= REEL_AT and _fish_c < REEL_END
+	if waiting:
+		_line_out = maxf(_line_out, tip.distance_to(_lure) + .3)
+	elif reeling:
+		_line_out = move_toward(_line_out, LINE_HANG, delta * (_line_out - LINE_HANG + .35) / maxf(.12, (REEL_END - .5 - _fish_c) * .55))
+	else:
+		_line_out = move_toward(_line_out, out, delta * 1.6)
+	var steps: int = maxi(1, ceili(delta * 120.0))
+	var h: float = delta / steps
+	for i in steps:
+		_lure_v.y -= 9.8 * h
+		if not _flying: _lure_v *= maxf(0.0, 1.0 - (1.2 if waiting else 3.2) * h)
+		var next: Vector3 = _lure + _lure_v * h
+		if next.y <= WATER_Y and tip.y - _line_out <= WATER_Y:
+			if _flying:
+				_flying = false
+				_cast = 1.0
+				_line_out = next.distance_to(tip) + .5
+				_touch_water(next, 1.4)
+				_plop(next, 2.1, -15.0)
+			next.y = WATER_Y
+			_lure_v = Vector3(_lure_v.x, 0, _lure_v.z) * maxf(0.0, 1.0 - 5.0 * h)
+		if not _flying and next.distance_to(tip) > _line_out:
+			next = tip + (next - tip).normalized() * _line_out
+			_lure_v = ((next - _lure) / h).limit_length(9.0)
+		_lure = next
+	if _flying: _cast = clampf((_fish_c - CAST_RELEASE) / CAST_FLIGHT, 0.0, .99)
+	elif not waiting: _cast = 0.0
+	_ripple_t -= delta
+	if waiting and _cast >= 1.0 and _ripple_t <= 0.0:
+		var nibble: bool = _nibble() > .02
+		_ripple_t = .5 if nibble else 3.4
+		_touch_water(_lure, .55 if nibble else .3)
+	elif reeling and _lure.y < WATER_Y + .05 and _ripple_t <= 0.0:
+		_ripple_t = .28
+		_touch_water(_lure, .8 if _fish_on() else .45)
+	_step_hooked(delta, reeling)
+	_draw_line()
+
+
+## How far something under the water is pulling the float down: two nibbles, then the take.
+func _nibble() -> float:
+	if state != State.FISH or _cast < 1.0: return 0.0
+	var pull: float = 0.0
+	for at in [8.6, 9.3, 12.4]:
+		pull = maxf(pull, .05 * sin(PI * clampf((_fish_c - float(at)) / .35, 0.0, 1.0)))
+	return maxf(pull, .16 * smoothstep(BITE_AT, BITE_AT + .25, _fish_c) * (1.0 - smoothstep(STRIKE_AT, STRIKE_AT + .2, _fish_c)))
+
+
+func _step_hooked(delta: float, reeling: bool) -> void:
+	if _hooked == null: return
+	var skin := _hooked.material_override as ShaderMaterial
+	skin.set_shader_parameter("beat", _time * 24.0)
+	if _hooked_drop != Vector3.INF:                          # it threw the hook: back into the lake
+		_hooked_drop.y -= 9.8 * delta
+		_hooked.position += _hooked_drop * delta
+		_hooked.rotation.x += delta * 5.0
+		if _hooked.position.y < WATER_Y - .25:
+			_hooked_drop = Vector3.INF
+			_hooked.hide()
+			_touch_water(_hooked.position, 1.8)
+			_plop(_hooked.position, 1.5, -9.0)
+	elif reeling and _fish_on() and _fish_c > REEL_AT + .4:
+		var tip: Vector3 = _tip()
+		var up_line: Vector3 = (tip - _lure).normalized()
+		if tip.distance_to(_lure) < 1.75 and _hooked.visible:
+			_hooked_drop = Vector3(up_line.z * .5, 1.6, -up_line.x * .5) - Vector3(up_line.x, 0, up_line.z) * .8
+			return
+		if tip.distance_to(_lure) < 1.75: return
+		_hooked.show()
+		var fight: float = .35 * sin(_time * 7.0)
+		var nose: Vector3 = (up_line + up_line.cross(Vector3.UP).normalized() * fight).normalized()
+		_hooked.basis = Basis.looking_at(-nose, Vector3.UP).scaled(Vector3.ONE * (.46 / Ep2LakeFishGag.LENGTH))
+		_hooked.position = _lure - nose * .26 + Vector3(0, -.02 + .07 * maxf(0.0, sin(_time * 5.0)), 0)
+
+
+func _touch_water(at: Vector3, size: float) -> void:
+	if _ripples.is_inside_tree(): _ripples.touch(to_global(at), size)
+
+
+func _plop(at: Vector3, pitch: float, db: float) -> void:
+	if not is_inside_tree() or not ResourceLoader.exists(SPLASH): return
+	var sfx := AudioStreamPlayer3D.new()
+	sfx.stream = load(SPLASH) as AudioStream
+	sfx.bus = "SFX"
+	sfx.pitch_scale = pitch
+	sfx.volume_db = db
+	sfx.unit_size = 7.0
+	add_child(sfx)
+	sfx.position = at
+	sfx.play()
+	sfx.finished.connect(sfx.queue_free)
+
+
+func _draw_line() -> void:
+	var tip: Vector3 = _tip()
+	var ride: Vector3 = _lure
+	if _cast >= 1.0: ride.y += .012 * sin(_time * 2.1) - _nibble()
+	_bobber.position = ride
+	_line_mesh.visible = _line_out > .12
+	if not _line_mesh.visible: return
+	var slack: float = clampf(_line_out - tip.distance_to(ride), 0.0, .4) + (.16 if _cast >= 1.0 and _fish_c < STRIKE_AT else (.5 * sin(PI * _cast) if _flying else 0.0))
+	var mesh := ImmediateMesh.new()
+	mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
+	for i in 17:
+		var k: float = i / 16.0
+		var p: Vector3 = tip.lerp(ride, k)
+		p.y = maxf(p.y - slack * sin(PI * k), minf(p.y, WATER_Y + .004))
+		mesh.surface_add_vertex(p)
+	mesh.surface_end()
+	_line_mesh.mesh = mesh
+
+
+# --- what the lake asks him ---------------------------------------------------------------------------------------------------------
+
+## Already fishing when Lil Blunt rides back from the ridge: seated at FISH_SPOT, oars shipped, line in the water. No reset to rowing.
+func start_fishing_now() -> void:
+	if not ready_art: return
+	reset_routine()
+	hold_fishing = true
+	state = State.FISH
+	casts = 1
+	_fish_t = 0.0
+	_fish_c = CAST_END
+	boat.position = FISH_SPOT
+	boat.rotation = Vector3(0.0, FISH_YAW, 0.0)
+	_rope.hide()
+	_wake.hide()
+	for i in 2:
+		var sign_side: float = -1.0 if i == 0 else 1.0
+		_oar_from[i] = Vector3(0.0, sign_side * SHIP_YAW, -sign_side * .02)
+	_settle_t = SETTLE_SECONDS
+	_drive_clip(true, .01)
+	_apply_settle(_settle_t)
+	_lure = _cast_mark()
+	_lure_v = Vector3.ZERO
+	_cast = 1.0
+	_hold_station(0.0001)
+	_update_water_cut()
+
+
+## Rod up, float on the water, nothing happening yet: the moment for something to jump over him.
+func is_fishing_settled() -> bool:
+	return ready_art and state == State.FISH and _cast >= 1.0 and _fish_c >= CAST_END and _fish_c < BITE_AT
+
+
+const FLINCH_SECONDS := 1.9
+## Something huge is about to go over his hat: after `delay` seconds he ducks under it, watches where it went, then minds his line.
+func flinch(delay: float = 0.0) -> void:
+	_flinch_t = 0.0
+	_flinch_wait = delay
+
+
+## A big body hits the water beside the boat.
+func rock() -> void: _rock = 1.0
+
+
+var _flinch_wait: float = 0.0
+func _advance_flinch(delta: float) -> void:
+	if _flinch_wait > 0.0:
+		_flinch_wait -= delta
+	elif _flinch_t >= 0.0:
+		_flinch_t += delta
+		if _flinch_t > FLINCH_SECONDS: _flinch_t = -1.0
+
+
+## Logan's head in boat space (the fish gag aims its arc over it).
+func head_local() -> Vector3:
+	var key: String = "Head" if _ids.has("Head") else "Neck"
+	return boat.to_local(_pose_world(key).origin)
+
+
+## Rod tip in world space (where the line leaves the rod).
+func rod_tip_world() -> Vector3: return to_global(_tip())
+func line_visible() -> bool: return _line_mesh.visible
+func bobber_world() -> Vector3: return _bobber.global_position
+func palm_position(side: String) -> Vector3: return _pose_world(side + "Hand") * (_palms[side] as Vector3)
+func seat_error() -> float: return _pose_world("Hips").origin.distance_to(boat.to_global(_seat.position + Vector3(0, .12, 0)))
+
+
+## A node inside the boat, in the yard's space (works outside the scene tree and under a moved parent).
+func _in_yard(n: Node3D) -> Vector3:
+	var t := Transform3D.IDENTITY
+	var c: Node = n
+	while c != self:
+		t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t.origin
+
 
 func _rest_world(key: String) -> Transform3D:
 	return _sk.global_transform * (_rest[key] as Transform3D)
 
+
 func _pose_world(key: String) -> Transform3D:
 	return _sk.global_transform * _sk.get_bone_global_pose(int(_ids[key]))
 
-func _set_pose_world(key: String, pose: Transform3D) -> void:
-	_sk.set_bone_global_pose_override(int(_ids[key]), _sk.global_transform.affine_inverse() * pose, 1.0, true)
-	_sk.force_update_all_bone_transforms()
-
-func _segment(key: String, child: String, from: Vector3, to: Vector3) -> void:
-	var rest: Transform3D = _rest_world(key)
-	var vector: Vector3 = _rest_world(child).origin - rest.origin
-	var turn := Quaternion(vector.normalized(), (to - from).normalized())
-	_set_pose_world(key, Transform3D(Basis(turn) * rest.basis, from))
-
-func _solve_chain(upper: String, lower: String, end: String, target: Vector3, pole: Vector3) -> void:
-	var h: Vector3 = _pose_world(upper).origin
-	var a: Vector3 = _rest_world(upper).origin
-	var b: Vector3 = _rest_world(lower).origin
-	var c: Vector3 = _rest_world(end).origin
-	var l1: float = a.distance_to(b)
-	var l2: float = b.distance_to(c)
-	var d: Vector3 = target - h
-	var length: float = minf(d.length(), l1 + l2 - .001)
-	var axis: Vector3 = d.normalized()
-	var mid: float = (l1 * l1 - l2 * l2 + length * length) / (2 * maxf(.001, length))
-	var radius: float = sqrt(maxf(0.0, l1 * l1 - mid * mid))
-	var perpendicular: Vector3 = (pole - axis * pole.dot(axis)).normalized()
-	var joint: Vector3 = h + axis * mid + perpendicular * radius
-	var reachable: Vector3 = h + axis * length
-	_segment(upper, lower, h, joint)
-	_segment(lower, end, joint, reachable)
-
-func _pose_seated(blend: float) -> void:
-	_sk.clear_bones_global_pose_override()
-	_sk.force_update_all_bone_transforms()
-	var k: float = smoothstep(0.0, 1.0, blend)
-	for i in 2:
-		var side: String = "Left" if i == 0 else "Right"
-		# Source anatomical left is +X; Logan faces the stern while rowing.
-		var actor_x: float = actor.to_local(_rest_world(side + "Foot").origin).x
-		var boat_sign: float = -1.0 if actor_x > 0 else 1.0
-		var foot: Vector3 = _floor.global_position + boat.global_basis * Vector3(boat_sign * .15, .12, 0)
-		if k < 1.0:
-			var center: Vector3 = (_board_feet[0] + _board_feet[1]) * .5
-			var end_center: Vector3 = _floor.global_position + boat.global_basis * Vector3(0, .12, 0)
-			var offset: Vector3 = _board_feet[i] - center
-			offset = offset.normalized() * lerpf(offset.length(), .15, k)
-			foot = center.lerp(end_center, k) + Basis(Vector3.UP, PI * k) * offset
-		_solve_chain(side + "UpLeg", side + "Leg", side + "Foot", foot, actor.global_basis * Vector3(0, .2, 1))
-		var flat_basis: Basis = actor.global_basis * Basis(Vector3.RIGHT, -_lean) * (_foot_basis_actor[side] as Basis)
-		_set_pose_world(side + "Foot", Transform3D(flat_basis, foot))
-		var grip_i: int = 0 if boat_sign < 0 else 1
-		var hand_rest: Transform3D = _rest_world(side + "Hand")
-		var local_palm: Vector3 = _palms[side]
-		var middle: Transform3D = _rest_world(side + "HandMiddle1")
-		var axis: Vector3 = (middle.origin - hand_rest.origin).normalized()
-		var finger_dir: Vector3 = boat.global_basis * Vector3(0, 0, -1)
-		var q := Quaternion(axis, finger_dir)
-		var normal: Vector3 = (_sk.global_basis * (_normals[side] as Vector3)).normalized()
-		var mapped: Vector3 = q * normal
-		var wanted: Vector3 = -boat.global_basis.y.normalized()
-		var twist: float = atan2(finger_dir.dot(mapped.cross(wanted)), mapped.dot(wanted))
-		q = Quaternion(finger_dir, twist) * q
-		var hand_basis: Basis = Basis(q) * hand_rest.basis
-		var grip: Vector3 = grips[grip_i].global_position.lerp(_fish_grips[grip_i].global_position, _hand_blend)
-		var current_palm: Vector3 = _pose_world(side + "Hand") * local_palm
-		var palm: Vector3 = current_palm.lerp(grip, k)
-		var wrist: Vector3 = palm - hand_basis * local_palm
-		_solve_chain(side + "Arm", side + "ForeArm", side + "Hand", wrist, actor.global_basis * Vector3(signf(actor_x), -.2, .15))
-		# Keep the solved wrist (never stretch the forearm to an unreachable prop).
-		var solved: Vector3 = _pose_world(side + "Hand").origin
-		_set_pose_world(side + "Hand", Transform3D(hand_basis, solved))
-		for finger in ["Index", "Middle", "Ring", "Pinky"]:
-			for joint in range(1, 4):
-				var key: String = side + "Hand" + finger + str(joint)
-				var child: String = side + "Hand" + finger + str(joint + 1)
-				var rest: Transform3D = _rest[key]
-				var direction: Vector3 = ((_rest[child] as Transform3D).origin - rest.origin).normalized()
-				var hinge: Vector3 = direction.cross(_normals[side]).normalized()
-				var local_axis: Vector3 = rest.basis.inverse() * hinge
-				var id: int = int(_ids[key])
-				var local_pose: Transform3D = _sk.get_bone_rest(id)
-				local_pose.basis = local_pose.basis * Basis(Quaternion(local_axis.normalized(), [.48, .85, .75][joint - 1] * k))
-				var parent_id: int = _sk.get_bone_parent(id)
-				_sk.set_bone_global_pose_override(id, _sk.get_bone_global_pose(parent_id) * local_pose, 1.0, true)
-				_sk.force_update_all_bone_transforms()
-	_sk.force_update_all_bone_transforms()
-
-func palm_position(side: String) -> Vector3:
-	return _pose_world(side + "Hand") * (_palms[side] as Vector3)
-
-func seat_error() -> float:
-	return _pose_world("Hips").origin.distance_to(_seat.global_position + boat.global_basis * Vector3(0, .12, 0))
 
 func _update_mooring() -> void:
 	var a := Vector3(3.4, .17, 10.0)
-	var b: Vector3 = to_local(_stern.global_position)
+	var b: Vector3 = _in_yard(_stern)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 20:
@@ -499,57 +1114,3 @@ func _update_mooring() -> void:
 func _update_water_cut() -> void:
 	if _water_material != null and boat != null:
 		_water_material.set_shader_parameter("boat_inverse", boat.global_transform.affine_inverse())
-
-func _build_fishing_tackle() -> void:
-	_rod = Node3D.new()
-	_rod.name = "FishingRod"
-	boat.add_child(_rod)
-	var base: Vector3 = _seat.position + Vector3(0,.45,.02)
-	var tip: Vector3 = base + Vector3(.25,1.15,-2.35)
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = .009; mesh.bottom_radius = .022; mesh.height = base.distance_to(tip)
-	var stick := MeshInstance3D.new()
-	stick.mesh = mesh
-	var wood := StandardMaterial3D.new(); wood.albedo_color = Color(.3,.17,.065)
-	stick.material_override = wood
-	_rod.add_child(stick)
-	_rod_base = base
-	_rod_tip = base + (tip - base) * (1.0 + .17 / base.distance_to(tip))   # the line leaves just past the drawn tip (as before)
-	# Stowed: lying on the boat floor beside his right boot along the hull, butt by the seat - in view the whole row.
-	var stow_base: Vector3 = Vector3(.33, _floor.position.y + .07, _seat.position.z + .22)
-	var stow_dir: Vector3 = Vector3(.05, .035, -1.0).normalized()
-	var turn := Basis(Quaternion((tip - base).normalized(), stow_dir))
-	_rod_stow = Transform3D(turn, stow_base - turn * base)
-	stick.position = (base+tip)*.5
-	stick.quaternion = Quaternion(Vector3.UP,(tip-base).normalized())
-	for i in 2:
-		var grip := Node3D.new(); grip.position = base + (tip-base)*(.045 if i==0 else .15)
-		_rod.add_child(grip); _fish_grips.append(grip)
-	_line_mesh = MeshInstance3D.new(); _line_mesh.name = "FishingLine"; boat.add_child(_line_mesh)
-	var thread := StandardMaterial3D.new(); thread.albedo_color = Color(.75,.7,.5); thread.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_line_mesh.material_override = thread
-	_bobber = MeshInstance3D.new(); var ball := SphereMesh.new(); ball.radius=.045; ball.height=.09
-	_bobber.mesh=ball
-	var red := StandardMaterial3D.new(); red.albedo_color=Color(.65,.15,.08); _bobber.material_override=red
-	boat.add_child(_bobber)
-	_rod.transform = _rod_stow
-	_line_mesh.hide();_bobber.hide()
-
-## The line pays out with `_cast`: the bobber flies a short arc from the tip to the water (1.9 s), never a one-frame snap.
-func _update_fishing_line() -> void:
-	if _cast <= 0.001:
-		_line_mesh.hide(); _bobber.hide()
-		return
-	_line_mesh.show(); _bobber.show()
-	var tip: Vector3 = _rod.transform * _rod_tip
-	var rest_tip: Vector3 = _rod_tip
-	var float_at: Vector3 = rest_tip + Vector3(.1, -rest_tip.y + WATER_Y - boat.position.y, -.6)
-	float_at.y += sin(_fish_t*2.1)*.009 * _cast
-	var bob: Vector3 = tip.lerp(float_at, _cast) + Vector3(0, .9 * sin(PI * _cast), -.5 * sin(PI * _cast))
-	_bobber.position = bob
-	var sag: float = .07 * _cast
-	var mesh := ImmediateMesh.new(); mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
-	for i in 13:
-		var k: float = i/12.0
-		mesh.surface_add_vertex(tip.lerp(bob,k)+Vector3(.03*sin(PI*k+_fish_t)*_cast,-sag*sin(PI*k),0))
-	mesh.surface_end();_line_mesh.mesh=mesh

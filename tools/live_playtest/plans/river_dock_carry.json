@@ -1,0 +1,362 @@
+{
+ "goal": "Rich and Utah bend to the bars, lift together and carry the Shipment in; bears leave claw marks and a torn flag",
+ "shipped": "",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_no_ranged',true)"
+  },
+  {
+   "log": "c._advance_to(2)"
+  },
+  {
+   "log": "c._spawn_queue.clear()"
+  },
+  {
+   "log": "[c._river_bears_alive(),c._raiders_alive(),c.get_bears().size()]"
+  },
+  {
+   "log": "c.set('_crate_s',c.river_s_of(cls('RiverCoverChamber').DOCK_POINT)-6.0)"
+  },
+  {
+   "log": "c.set('_gate',2)"
+  },
+  {
+   "log": "c.set('_player_pos',cls('RiverCoverChamber').OVERLOOKS[2])"
+  },
+  {
+   "log": "c.set('_ground_y',cls('RiverCoverChamber').OVERLOOKS[2].y)"
+  },
+  {
+   "log": "c._rich_to_dock()"
+  },
+  {
+   "log": "c.note_grab(cls('RiverCoverChamber').HOLDS[0])"
+  },
+  {
+   "log": "c.note_grab(cls('RiverCoverChamber').HOLDS[1])"
+  },
+  {
+   "log": "c.note_grab(cls('RiverCoverChamber').HOLDS[2])"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(3.2,2.0,3.2)",
+    "at": "c.get_crate().global_position+Vector3(0,1.4,0)",
+    "fov": 60
+   },
+   "shot": "flag"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(1.8,1.0,1.4)",
+    "at": "c.get_crate().global_position+Vector3(0,0.2,0)",
+    "fov": 60
+   },
+   "shot": "marks"
+  },
+  {
+   "wait": 5
+  },
+  {
+   "beat": "DOCK"
+  },
+  {
+   "log": "c.set('_dock_t',0.0)"
+  },
+  {
+   "log": "c._utah_arrives()"
+  },
+  {
+   "until": "c.hoist_state()=='done'",
+   "max": 40
+  },
+  {
+   "log": "[c.rich_state(),c._utah_state]"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_00"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_01"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_02"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_03"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_04"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_05"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_06"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_07"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_08"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_09"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_10"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_11"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_12"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_13"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_14"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_15"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_16"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_17"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_18"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_19"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_20"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_21"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_22"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(0.9,1.7,5.2)",
+    "at": "c.get_crate().global_position+Vector3(0,0.7,0)",
+    "fov": 45
+   },
+   "shot": "carry_23"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "until": "c.get_beat_name()=='DONE'",
+   "max": 45
+  },
+  {
+   "shot": "from_the_ridge"
+  },
+  {
+   "expect": "the Shipment is delivered",
+   "is": "c.get_beat_name()=='DONE'"
+  },
+  {
+   "expect": "every bear that took hold left its marks",
+   "is": "c.shipment_wear().grabs>=3 and c.shipment_wear().marks().size()>=3"
+  }
+ ]
+}

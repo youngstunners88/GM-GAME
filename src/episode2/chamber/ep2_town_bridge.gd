@@ -7,7 +7,8 @@ const Z_NORTH := 1497.0               # the town-side abutment (deck end)
 const Z_SOUTH := 1597.0               # the far abutment
 const Z_TOP_N := 1538.0               # the deck levels out here (north)...
 const Z_TOP_S := 1556.0               # ...and starts down here (south)
-const DECK_TOP := 6.0                 # plank top over the rails (the train's stack clears it)
+const DECK_TOP := 7.7                 # plank top over the rails (the biggest train's stack clears the girders)
+const GIRDER_DROP := 1.57             # plank top down to the underside of the girders
 const DECK_FOOT := 0.25               # plank top on the abutments
 const RAIL_SPAN := Vector2(1542.0, 1550.0)   # the girder bay over the track (TRACK_Z 1546): no bent stands on the rails
 const BAY := 4.0
@@ -38,6 +39,7 @@ static func build(root: Node3D) -> void:
 	drawn = false
 	if not ResourceLoader.exists(KIT):
 		return
+	await Ep2Slice.warm(KIT)
 	var kit: Node3D = (load(KIT) as PackedScene).instantiate() as Node3D
 	var bridge := Node3D.new()
 	bridge.name = "InfernoBridge"
@@ -52,6 +54,7 @@ static func build(root: Node3D) -> void:
 		var n: int = maxi(1, int(ceil(run / BAY - 0.05)))
 		var pitch: float = -atan2(yb - ya, zb - za)
 		for i in n:
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var z0: float = lerpf(za, zb, float(i) / float(n))
 			_put(bridge, kit, "Bridge_Deck", Transform3D(Basis(Vector3.RIGHT, pitch) * Basis.from_scale(Vector3(1.0, 1.0, run / (float(n) * BAY))),
 				Vector3(X, lerpf(ya, yb, float(i) / float(n)), z0)))

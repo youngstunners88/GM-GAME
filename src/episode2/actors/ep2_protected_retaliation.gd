@@ -163,8 +163,7 @@ func _prepare_rifle_draw() -> bool:
 	ap.stop()
 	ap.clear_caches()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
-	if lib.has_animation("ProtectedRifleDraw"): lib.remove_animation("ProtectedRifleDraw")
-	lib.add_animation("ProtectedRifleDraw", anim)
+	Ep2TownFolk.put_clip(lib, "ProtectedRifleDraw", anim)
 	return true
 
 
@@ -181,6 +180,18 @@ func _draw_remington() -> bool:
 	for b in sk.get_bone_count(): rot[b] = sk.get_bone_pose_rotation(b)
 	var hp: Vector3 = sk.get_bone_pose_position(idx.Hips)
 	var start: Dictionary = rot.duplicate()
+	var hp_from: Vector3 = hp
+	if folk.has_meta("stand_pose") and folk.current_clip() in Ep2NpcGesture.WAITS:
+		# drawn on from his chair: he comes up out of it as he draws
+		var stand: Dictionary = folk.get_meta("stand_pose")
+		for b in sk.get_bone_count():
+			rot[b] = stand[b]
+			sk.set_bone_pose_rotation(b, stand[b])
+		hp = stand["hips"]
+		sk.set_bone_pose_position(idx.Hips, hp)
+	if folk.has_meta("right_palm"):
+		var grip: Dictionary = Ep2HandCurl.pose(sk, "Right", Ep2HandCurl.GRIP, folk.get_meta("right_palm"))
+		for b in grip: rot[b] = grip[b]
 	var local: Transform3D = sk.global_transform.affine_inverse() * folk.global_transform
 	sk.force_update_all_bone_transforms()
 	var shoulder: Vector3 = folk.global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(idx.RightArm).origin)
@@ -208,13 +219,13 @@ func _draw_remington() -> bool:
 		anim.rotation_track_insert_key(track, DRAW_SECONDS, rot[b])
 	var hip_track: int = anim.add_track(Animation.TYPE_POSITION_3D)
 	anim.track_set_path(hip_track, NodePath("%s:%s" % [path, sk.get_bone_name(idx.Hips)]))
-	anim.position_track_insert_key(hip_track, 0, hp)
+	anim.position_track_insert_key(hip_track, 0, hp_from)
+	anim.position_track_insert_key(hip_track, 0.50, hp)
 	anim.position_track_insert_key(hip_track, DRAW_SECONDS, hp)
 	ap.stop()
 	ap.clear_caches()
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
-	if lib.has_animation("ProtectedDraw"): lib.remove_animation("ProtectedDraw")
-	lib.add_animation("ProtectedDraw", anim)
+	Ep2TownFolk.put_clip(lib, "ProtectedDraw", anim)
 	# Bind from the evaluated imported rig, including its scale/translation tracks.
 	ap.play("ProtectedDraw", 0.0)
 	ap.seek(0.50, true)

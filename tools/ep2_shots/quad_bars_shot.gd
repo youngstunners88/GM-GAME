@@ -24,6 +24,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	w._beat = w.Beat.RIDE
 	w._begin_ride()
+	get_viewport().disable_3d = true        # nothing is drawn between the pictures
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	add_child(cam)
@@ -46,11 +47,13 @@ func _ready() -> void:
 			"front34": [mid + f * 3.4 - l * 1.8 + Vector3.UP * 0.5, mid],
 			"grips": [b * Vector3(0.0, 2.3, 1.9), b * Vector3(0.0, 1.7, 0.43)],
 		}
+		get_viewport().disable_3d = false
 		for v in views:
 			cam.global_position = views[v][0]
 			cam.look_at(views[v][1], Vector3.UP)
 			cam.current = true
 			for i in 3: await get_tree().process_frame
 			get_viewport().get_texture().get_image().save_png("%s/f%03d_%s.png" % [out, m, v])
+		get_viewport().disable_3d = true
 	print("@@quad_bars done bars=%s" % bars)
 	get_tree().quit(0)

@@ -5,6 +5,14 @@ class ExitProbe extends "res://src/episode2/ep2_entry.gd":
  func _go_home() -> void: left=true
 var checks: int = 0
 var failures: int = 0
+## Continue builds the saved room behind the progress bar and enters it when it is ready.
+func _room_entered(entry: Node) -> void:
+ check("the saved room is built behind a bar, not in one frame",entry._enter_room.is_valid() and entry._banner.text!="")
+ for i in 1500:
+  if not entry._enter_room.is_valid(): break
+  await get_tree().process_frame
+ check("...and the bar is gone once he is in",not entry._enter_room.is_valid() and entry._banner.text=="")
+
 func check(label: String, ok: bool) -> void:
  checks += 1
  if not ok: failures += 1
@@ -118,6 +126,7 @@ func _ready() -> void:
  GameManager.ep2_story_unlocked=true # fixture already earned the episode, no shipped bypass
  var next: Node = load("res://src/episode2/ep2_entry.tscn").instantiate()
  add_child(next);await get_tree().process_frame
+ await _room_entered(next)
  var restored: Ep2SessionRoot = next._root
  check("Continue enters the saved lake instead of the opening run",restored.get_mode()==Ep2SessionRoot.Mode.CHAMBER and restored.get_active().name.contains("Lake"))
  check("completed reward guards and totals survive JSON",restored._rewarded_chambers.has(100) and restored._totals.gold_awarded==23 and restored._chain_n==4)
@@ -139,6 +148,7 @@ func _ready() -> void:
  GameManager.ep2_story_unlocked=true # earned-access fixture; never serialized
  next=load("res://src/episode2/ep2_entry.tscn").instantiate()
  add_child(next);await get_tree().process_frame
+ await _room_entered(next)
  check("Continue restores the ride instead of the opening mine",next._root.get_active() is LakeTrailChamber and GameManager.pending_episode2_resume.is_empty())
  var saves: Array = [0]
  next._run_controls.save_action = func() -> bool:

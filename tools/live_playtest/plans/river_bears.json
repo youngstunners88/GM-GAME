@@ -1,0 +1,309 @@
+{
+ "goal": "Bears come out of the wood into the river and haul the Shipment to the bank",
+ "shipped": "0f6a5a10",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "stop": "c.is_launched()"
+  },
+  {
+   "until": "c.get_bears().size()>0",
+   "max": 40
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "expect": "bears haul it when he does not shoot",
+   "is": "c.haul_m()>4.0"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_0"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 1
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_1"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "log": "c.set('_player_pos',c._barracks[0][0]+c._barracks[0][2]*2.6)"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "[c.barrack_index(),c.haul_m(),c.can_throw_rope()]"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "from_the_barrack"
+  },
+  {
+   "expect": "he can throw the rope",
+   "is": "c.can_throw_rope()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "thrown"
+  },
+  {
+   "until": "c.rope_fast()",
+   "max": 6
+  },
+  {
+   "expect": "the hook holds the Shipment",
+   "is": "c.rope_fast()"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(9,6,6)",
+    "at": "c.get_crate().global_position",
+    "fov": 65
+   },
+   "shot": "rope"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_0"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_1"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_2"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_3"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_4"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "heave_5"
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.rope_saves"
+  }
+ ]
+}

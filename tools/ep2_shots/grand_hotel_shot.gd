@@ -9,6 +9,7 @@ var town: GoldTownChamber
 var xf: Transform3D
 var h: Node = null
 var refit_only := false
+var desk_only := false
 
 
 func shot(label: String, eye_local: Vector3, target_local: Vector3, settle: float = 0.0) -> void:
@@ -44,6 +45,7 @@ func _ready() -> void:
 		if a.begins_with("out="):
 			out = a.substr(4)
 		refit_only = refit_only or a == "refit"
+		desk_only = desk_only or a == "desk"
 	DirAccess.make_dir_recursive_absolute(out)
 	vp = SubViewport.new()
 	vp.size = Vector2i(1000, 560) if refit_only else Vector2i(1200, 640)
@@ -70,6 +72,15 @@ func _ready() -> void:
 	h = town.get("_hotel")
 	if h != null:
 		h.spawn_all()
+	if desk_only and h != null:
+		await shot("desk_welcome", Vector3(-1.0, 0, -4.9), Vector3(-1.0, 1.45, -7.3), 0.6)
+		await shot("desk_talk", Vector3(-1.0, 0, -5.6), Vector3(-1.0, 1.45, -7.3), 2.2)
+		await shot("desk_side", Vector3(0.4, 0, -5.8), Vector3(-1.0, 1.4, -7.3), 1.6)
+		await shot("desk_idle", Vector3(-1.0, 0, -5.6), Vector3(-1.0, 1.45, -7.3), 6.0)
+		await shot("porch_welcome", Vector3(-0.9, 0.44, 1.7), Vector3(1.3, 1.9, 0.75), 0.7)
+		print("GRAND_HOTEL_DESK shots: ", out)
+		get_tree().quit()
+		return
 	if refit_only and h != null:
 		# Hinge-side view with the real camera. Step through both sides of the doorway before the first two shots.
 		h.tick(1.0 / 30.0, h.world_of(Vector3(0, 0.44, 1.3)), 0.0)

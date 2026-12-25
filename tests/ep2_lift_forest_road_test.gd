@@ -63,14 +63,15 @@ func _item1_shaft(lift: MineLiftChamber, wood: WoodsQuadChamber) -> void:
 				and o.y < MineLiftChamber.SHAFT_HALF - MineLiftChamber.SURFACE_OFFSET.z + r:
 			floating += 1
 	check("no fern, snag, rock or tree of the surface vista stands over the open shaft", floating == 0 and pts.size() > 100, "%d over the shaft of %d" % [floating, pts.size()])
-	var wpts: Array = _placements(wood, false)
+	var wpts: Array = _placements(wood, false).filter(func(q: Array) -> bool:
+		return not Ep2WoodsRim.FOOT_BOULDERS.any(func(b: Array) -> bool: return (q[0] as Vector2).distance_to(Vector2(b[0], b[1])) < 0.01))
 	var vpts: Array = _placements(src, false)
 	check("the vista and the wood place the first slices' ferns, snags and rocks identically (no pop at the doorway)", _near_count(vpts, 60.0) == _near_count(wpts, 60.0) and _near_count(vpts, 60.0) > 50,
 		"%d vs %d" % [_near_count(vpts, 60.0), _near_count(wpts, 60.0)])
 	var hill: int = 0
 	for q in wpts:
 		var o2: Vector2 = q[0]
-		if absf(o2.x) < WoodsQuadChamber.HILL_HALF_X and o2.y < WoodsQuadChamber.HILL_FACE_Z and o2.y > -14.0:
+		if absf(o2.x) < WoodsQuadChamber.HILL_HALF_X and o2.y < WoodsQuadChamber.HILL_FACE_Z and o2.y > Ep2WoodsRim.HOUSE_Z0:
 			hill += 1
 	check("no fern, snag or rock is planted inside the adit's rock hill in the wood either (trees on the hill stay)", hill == 0, str(hill))
 	vista.free()
@@ -102,7 +103,7 @@ func _placements(w: WoodsQuadChamber, trees: bool = true) -> Array:
 func _near_count(pts: Array, z_max: float) -> int:
 	var n: int = 0
 	for q in pts:
-		if (q[0] as Vector2).y < z_max: n += 1
+		if (q[0] as Vector2).y < z_max and (q[0] as Vector2).y > Ep2WoodsRim.FLOOR_Z: n += 1      # the cliff edge behind the building has its own rocks
 	return n
 
 

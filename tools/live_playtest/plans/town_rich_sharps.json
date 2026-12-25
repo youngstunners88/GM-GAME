@@ -1,0 +1,67 @@
+{
+ "goal": "Rich talks about the Sharps at once while he takes it out of the case, and the player can look away meanwhile",
+ "shipped": "6152d115",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "cls('Ep2GoldTown').local_to_world('Bldg_Armory',cls('GoldTownChamber').ARMORY_SPOT)"
+  },
+  {
+   "beat": "ARMORY"
+  },
+  {
+   "until": "c.get_intro().shown_lines.size()>=1",
+   "max": 20
+  },
+  {
+   "log": "c.get_intro().shown_lines"
+  },
+  {
+   "shot": "line_1"
+  },
+  {
+   "log": "c.look(Vector2(360,0))"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "c._look_yaw"
+  },
+  {
+   "shot": "turned_away"
+  },
+  {
+   "log": "c.set_meta('yaw',c._look_yaw)"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "expect": "his view stays where he turned it",
+   "is": "absf(c._look_yaw-c.get_meta('yaw'))<0.05"
+  },
+  {
+   "shot": "still_away"
+  },
+  {
+   "face": "cls('Ep2GoldTown').local_to_world('Bldg_Armory',Vector3(2.2,1.3,-5.2))"
+  },
+  {
+   "film": "fetch",
+   "frames": 14,
+   "every": 45
+  },
+  {
+   "log": "c.get_intro().shown_lines"
+  },
+  {
+   "expect": "he names the Sharps",
+   "is": "str(c.get_intro().shown_lines).contains('Sharps')"
+  }
+ ]
+}

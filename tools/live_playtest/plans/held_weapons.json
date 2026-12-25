@@ -1,0 +1,104 @@
+{
+ "goal": "Lil Blunt's hands and guns are solid: no holes, the Winchester's steel reads as steel, one pair of gloves",
+ "shipped": "32f5a490",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    -2,
+    1372
+   ]
+  },
+  {
+   "face": "p+Vector3(0,3.5,-30)"
+  },
+  {
+   "log": "c.select_weapon('winchester_1886')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "winchester_1886_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "winchester_1886_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "c.select_weapon('remington_1875_gold')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "remington_1875_gold_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "remington_1875_gold_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "c.select_weapon('sharps_buffalo')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "sharps_buffalo_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "sharps_buffalo_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "c.select_weapon('borchardt_c93')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "shot": "borchardt_c93_hip"
+  },
+  {
+   "aim": 0.9
+  },
+  {
+   "shot": "borchardt_c93_aim"
+  },
+  {
+   "unaim": true
+  },
+  {
+   "wait": 0.4
+  }
+ ]
+}

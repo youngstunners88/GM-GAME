@@ -76,15 +76,22 @@ const LICENSE_TIERS: Array = [
 ]
 ## The drink itself: Inferno's Stand_and_Drink (the hideout's clip) and Lil Blunt's glass up to the camera, then down.
 const FP_DRINK_S := 2.4
-const FP_GLASS_DOWN := Vector3(0.13, -0.30, -0.42)          # camera space: the glass held low at the bar
-const FP_GLASS_LIP := Vector3(0.03, -0.12, -0.24)          # ...at his lips, tipped
+const FP_GLASS_DOWN := Vector3(0.16, -0.34, -0.46)          # camera space: the middle of the glass's rim, held low at the bar
+const FP_GLASS_LIP := Vector3(0.02, -0.150, -0.290)        # ...at his lips, the lower edge of the view
+const FP_GLASS_TILT := deg_to_rad(56.0)                    # the most it tips toward him while he swallows (the base lifts away)
+const FP_GLASS_H := 0.10
+const FP_SWALLOW_AT := 0.34                                # of FP_DRINK_S: the rim is at his lips
+const FP_GLOVE_SIZE := 0.40
+const BULL_AT_BAR := Vector3(1.3, 0.0, -7.8)               # Inferno's place at the bar, Lil Blunt on his left (saloon-local)
+const BULL_RIFLE_ON_BAR := Vector3(1.75, BAR_TOP_Y, -8.55)
+const BULL_GLASS_AT := Vector3(0.62, BAR_TOP_Y, -8.62)
 const LOOT_R := 2.4                                         # how close to the body [E] takes the gun and the map
 ## The stranger's Borchardt: in its holster on his gun-hand hip until the bell (his own frame, metres; the gun side is -x, as in
 ## COWBOY_HAND_DRAW), barrel down.
 const OPP_HOLSTER := Vector3(-0.21, 0.93, 0.04)
 const OPP_HOLSTER_ROT := Vector3(PI * 0.5 - 0.12, 0.0, 0.0)
-const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, 6.0, 1556.0),
-	Vector3(96.0, 6.0, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
+const QUAD_RETURN: Array = [Vector3(96.0, 0.0, 1660.0), Vector3(96.0, 0.0, 1600.0), Vector3(96.0, 0.25, 1597.0), Vector3(96.0, Ep2TownBridge.DECK_TOP, 1556.0),
+	Vector3(96.0, Ep2TownBridge.DECK_TOP, 1538.0), Vector3(96.0, 0.25, 1497.0), Vector3(96.0, 0.0, 1494.0), Vector3(60.0, 0.0, 1496.0), Vector3(16.0, 0.0, 1496.0),
 	Vector3(16.0, 0.0, 1478.0), Vector3(2.0, 0.0, 1466.0), Vector3(0.0, 0.0, 1452.0), Vector3(-12.0, 0.0, 1453.2)]
 const QUAD_PARK_LOCAL := Vector3(-7.8, 0.0, 6.2)           # in the Armory's frame (x along the front, +z out of the door) = world (-12.2, 1461.8)
 const MEET_DETOUR := 1.3
@@ -105,6 +112,25 @@ const COWBOY_DUEL_MODEL := "res://src/episode2/assets/town/cowboy_duel.glb"
 const OPP_GRIP_T := 0.1                                    # s into Draw: his hand closes on the holstered gun; from then it carries it
 const BARTENDER_MODEL := "res://src/episode2/assets/town/bartender.glb"  # the barman: a human too - the town has no bears
 const COWBOY_HEIGHT := 1.84
+## His comedy (clips and times from tools/ep2_motion/rig_duel_cowboy.py): the strut to his mark, the neck stretch before the first bell,
+## and the gloat when he wins - doubled up laughing, then a jig with the Bitcoin held high.
+const OPP_STRUT_SPEED := 1.5
+const OPP_STRETCH_S := 3.6
+const OPP_CRACK_S := 1.95
+const OPP_COIN_S := 2.95                                   # s into Gloat: the Bitcoin comes out of his waistcoat
+const OPP_COIN_SIZE := 0.13
+const OPP_COIN_AT := Vector3(0.0, 0.066, 0.0)              # in his left hand bone's frame (model units): held in the fingers
+const GLOAT_S := 5.5                                       # what Lil Blunt sees of it before the screen fades
+const GLOAT_AGAIN_FROM := 1.65                             # a later loss starts here: the roar, then the Bitcoin
+const OPP_CLOSE_FOV := 15.0                                # the look at him across the street while he stretches or gloats
+const FALLEN_EYE := 0.6                                    # Lil Blunt's eye, knocked down in the dust
+const OPP_CRACK := ["res://src/assets/sounds/ep2_film_trestle_snap.mp3", 1.7, -8.0]
+const OPP_LAUGHS := [                                      # [s into Gloat, recording, pitch, dB]
+	[0.30, "res://src/episode2/extras/audio/town/man_laugh_a.ogg", 1.04, 2.0],
+	[1.65, "res://src/episode2/extras/audio/town/man_laugh_b.ogg", 1.12, 2.0],
+	[3.40, "res://src/episode2/extras/audio/town/celebration/cel_yeehaw_m_1.ogg", 1.0, 0.0],
+	[4.35, "res://src/episode2/extras/audio/town/man_laugh_a.ogg", 1.14, 2.0],
+]
 const COWBOY_HAND_DRAW := Vector3(-0.122, 0.734, 0.315)
 const OPP_GUN_GRIP := Vector3(0.0, -0.095, -0.012)
 const OPP_DRAW_S := 0.3                                    # the Draw clip: hover -> grip (OPP_GRIP_T) -> clear -> aimed
@@ -119,6 +145,7 @@ const ACCOMPLICE_HEIGHT := 1.74
 const MINISTER_HEIGHT := 1.65
 const MINISTER_STEP := 0.5                               # the low wooden step he stands on behind the counter, so the counter does not hide him
 const SHERIFF_MOUTH := Vector3(0.03, 0.855, 0.095)
+const MINISTER_STEP_SIZE := Vector2(1.1, 1.16)          # its front edge 0.45 in front of his mark; the back carries his chair
 const LICENSE_WALL_AT := Vector3(3.86, 1.55, -6.9)       # the FRONT-most frame (the top tier); lower tiers step towards the back
 const LICENSE_WALL_STEP := 0.58                           # along the wall
 const LICENSE_WALL_RISE := 0.08                           # the slight diagonal, rising to the top tier
@@ -152,7 +179,8 @@ const UTAH_HEIGHT := 1.74
 const RICH2_HEIGHT := 1.80
 const UTAH2_HEIGHT := 1.85
 const RICH2_WALK := 0.76
-const UTAH2_WALK := 0.86
+const UTAH2_WALK := 1.3
+const ARMORY_STEP := Ep2ArmoryUpstairs.STEP               # going, rise of the Armory's treads
 ## In the Armory's local frame (x along the front, -z inside). Rich behind the counter (the sales side), Utah
 ## working the crates and racks behind him.
 const RICH_AT := Vector3(-0.7, 0.0, -5.7)
@@ -181,8 +209,11 @@ var _ladder_prompt: String = ""
 var _hotel: Ep2GrandHotel = null
 var _hotel_prompt: String = ""
 var _hotel_owns_ground: bool = false
+var _upstairs: Ep2ArmoryUpstairs = null               # the Armory's stair and showroom
+var _upstairs_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
 var _minister: Ep2TownFolk = null
+var _minister_seat: Ep2SeatedSpeaker = null          # his chair behind the counter; null when his rig cannot sit
 var _sheriff_delay: float = 0.0
 var _sheriff_goes: Array = []                            # where the Sheriff walks once his delay has run out
 var _sheriff_smoke: CPUParticles3D = null
@@ -190,9 +221,22 @@ var _rich_joint: Ep2RichJoint = null
 var _bartender: Ep2TownFolk = null
 var _opp: Ep2TownFolk = null
 var _revolver: Node3D = null
+var _darts: Ep2SaloonDarts = null                     # the BONDS dart board on the saloon's right wall
+var _darts_box: Node3D = null                         # his new darts, on their way along the bar to him
+var _darts_prompt: String = ""
+var _darts_view_k: float = 0.0                        # 0 = his own view, 1 = the throwing view
+var _darts_view: Transform3D = Transform3D()
+var _darts_fov: float = 40.0
 var _barman: Ep2BarmanArms = null                     # B7: the bartender's wipe / lean / pour / slide
 var _opp_hand: BoneAttachment3D = null                # B7: the stranger's gun hand (RightHand); the Borchardt rides it from the grip on
 var _opp_hold: Transform3D = Transform3D()
+var _opp_thigh: int = -1                              # the bone his holster hangs on: the holstered Borchardt rides it
+var _opp_thigh_hold: Transform3D = Transform3D()
+var _stretch_left: float = 0.0                        # seconds of the neck stretch still to go; the bell waits for it
+var _stretched: bool = false                          # once: a redone round goes straight to the wait for the bell
+var _gloat_t: float = -1.0                            # seconds into Gloat; below 0 when he is not gloating
+var _won_coin: Node3D = null                          # the Bitcoin he holds up
+var _opp_voice: AudioStreamPlayer3D = null
 var _retaliation_entry: Dictionary = {}
 var _glass: Node3D = null
 var _coin: Node3D = null
@@ -282,7 +326,10 @@ var _loot_prompt: bool = false
 var _jail_sent: bool = false                          # the Sheriff has sent him on to Rich & Utah after the jail
 var _fp_glass: Node3D = null                          # Lil Blunt's own glass, on the camera while he drinks
 var _fp_drink_t: float = -1.0                         # >= 0 while that glass is up
-var _bull_sip_t: float = -1.0                         # >= 0 while Inferno drinks
+signal bar_sound_played(id: String, at: Vector3)
+var _bull_laid: bool = false                          # Inferno has laid his rifle on the bar this visit
+var _bull_drank: bool = false
+var _fp_gulped: bool = false
 var _drinks_done: int = 0                             # drinks taken at the bar (test evidence)
 var _license_talk: bool = false                       # the second visit's license / bond close has been heard (no paper changes hands)
 var _minister2_said: bool = false
@@ -337,7 +384,48 @@ func _build_room() -> void:
 
 func _build_steps() -> Array:
 	return [_step_light, _step_ground, _step_town, _step_desert, _step_people_core, _step_people_armory, _step_people_space,
-		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _step_ufo_cow]
+		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
+		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
+
+var _opening_song: AudioStream = null
+
+## A browser decodes a whole recording the first time it is played: the song and the loops he arrives to are decoded here, one a step.
+func _decode_opening_sound(i: int) -> void:
+	if not OS.has_feature("web"):
+		return
+	if i == 0 and ResourceLoader.exists(WoodsQuadChamber.TOWN_MUSIC):
+		_opening_song = load(WoodsQuadChamber.TOWN_MUSIC)
+	var sounds: Array = [_opening_song] + _town_audio.opening_loops()
+	var sound: AudioStream = sounds[i] if i < sounds.size() else null
+	if sound != null and not AudioServer.is_stream_registered_as_sample(sound):
+		AudioServer.register_stream_as_sample(sound)
+
+## Set when he starts in the town, with no ride in to bring the farmer's cart: it is built and warmed with the room.
+var wants_entry_cart: bool = false
+var _entry_cart: Ep2RoadCart = null
+
+func _step_entry_cart() -> void:
+	if not wants_entry_cart:
+		return
+	_entry_cart = Ep2RoadCart.new()
+	_visuals.add_child(_entry_cart)
+	await _entry_cart.build(WoodsQuadChamber.CART_MODEL, WoodsQuadChamber.CART_SCALE)
+
+## Hands that cart to the farmer's trip; null when the room built none.
+func take_entry_cart() -> Ep2RoadCart:
+	var cart: Ep2RoadCart = _entry_cart
+	_entry_cart = null
+	return cart
+
+func _first_person_steps() -> Array:
+	return super._first_person_steps() + [_light_viewmodel]
+
+## The held gun takes no world shadows and has its own light in the open.
+func _light_viewmodel() -> void:
+	if _vm != null:
+		_vm.set_world_shadows(false)
+		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.set_town_key(1.0)
 
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
@@ -350,7 +438,7 @@ func _step_town_audio() -> void:
 func _step_ufo_cow() -> void:
 	_ufo = Ep2UfoAbduction.new()
 	_visuals.add_child(_ufo)
-	_ufo.build()
+	await _ufo.build()
 	if _town_col.get("props") is Array:
 		(_town_col["props"] as Array).append_array(Ep2UfoAbduction.pasture_solids())   # R2: the friend and the hay, solid for good
 	if _ufo.cow == null or not (_town_col.get("props") is Array):
@@ -394,14 +482,29 @@ func _speak(id: String) -> void:
 	line_spoken.emit(id)
 	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
 	if gesture != null: gesture.play_line(id)
+	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
+	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
+		_minister_seat.speak(Ep2TownVoiceBank.seconds(id))
 	var recording: AudioStream = Ep2TownVoiceBank.stream(id)
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null: am.play_voice(id, recording)
 
+## Inferno's hands go with his words.
+func _bull_speaks(id: String) -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero == null or hero.speak == null: return
+	hero.speak.aims = {"Gatling": (_gatling.global_position + Vector3.UP * 1.2) if _gatling != null else Ep2GoldTown.door_world("Bldg_Armory", 1.0),
+		"Fallen": _opp.global_position + Vector3.UP * 0.2 if _opp != null else _player_pos, "Office": Ep2GoldTown.door_world("Bldg_Certificates", 0.0) + Vector3.UP * 1.6}
+	hero.speak.play_line(id)
+
 func _warm_views() -> Array:
 	var eye: Vector3 = Ep2GoldTown.DROP_POINT + Vector3(-2.0, 1.55, 0.0)
-	return [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
+	var first: Array = []
+	if handoff.has("playtest"):
+		first = [{"eye": Ep2StableYard.DUDE_PATH[0] + PLAYTEST_AT_DUDE + Vector3(0.0, eye_height, 0.0),
+			"yaw": atan2(-PLAYTEST_AT_DUDE.x, -PLAYTEST_AT_DUDE.z), "pitch": -0.03}]
+	return first + [{"eye": eye, "yaw": 0.0, "pitch": -0.03}, {"eye": eye, "yaw": -1.4, "pitch": -0.03}, {"eye": eye, "yaw": 1.4, "pitch": -0.03},
 		{"eye": eye, "yaw": PI, "pitch": -0.03}, {"eye": Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.6, 1.55, -2.0)), "yaw": -PI * 0.5, "pitch": 0.0},
 		{"eye": Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(0.0, 1.55, -3.0)), "yaw": PI * 0.5, "pitch": 0.0}]
 
@@ -422,11 +525,28 @@ func _step_ground() -> void:
 	_visuals.add_child(dg)
 
 func _step_town() -> void:
-	_town_col = Ep2GoldTown.build(_visuals, true)
+	_town_col = {}
+	for step in Ep2GoldTown.build_steps(_visuals, true, true, _town_col):
+		await step.call()
+		if Ep2Slice.due(): await Ep2Slice.next()
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_darts = Ep2SaloonDarts.build(_visuals)
+	_darts.sfx = _town_sfx
+	_darts.landed.connect(_on_dart_landed)
+	if _camera != null and Ep2Extras.has(Ep2Extras.GUN_HAND):
+		# his bar hands are cut and grown while the town loads, so the first sip and the first throw do not stutter
+		_build_fp_glass()
+		_fp_glass.visible = false
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_darts.ready_hand(_camera)
+		if Ep2Slice.due(): await Ep2Slice.next()
+	_upstairs = Ep2ArmoryUpstairs.build(_visuals)
 	if _hotel != null:
-		_hotel.start_people()                          # made one a frame by _tick_hotel
+		_hotel.start_people()
+		while _hotel.spawn_pending():
+			if Ep2Slice.due(): await Ep2Slice.next()
 		_hotel.foreground_call_started.connect(_give_dialogue_the_floor)
 	# the counter and the bar are solid (Lil Blunt stands at them, the sheriff and the barman behind)
 	var walls: Array = _town_col.get("walls", [])
@@ -455,8 +575,12 @@ func _step_people() -> void:
 
 ## The draw's cast: the Sheriff, the barman, the stranger with his Borchardt, the glass, the coin and the muzzle light.
 func _step_people_core() -> void:
-	_build_sheriff()
+	await Ep2Slice.warm(SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL)
+	await _build_sheriff()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_license_wall()
+	await Ep2Slice.warm(BARTENDER_MODEL)
 	_bartender = Ep2TownFolk.new()
 	_bartender.name = "Bartender"
 	_visuals.add_child(_bartender)
@@ -466,14 +590,19 @@ func _step_people_core() -> void:
 	# he faces straight across the bar
 	_face_folk(_bartender, Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(BARTENDER_AT.x, 0.0, BAR_SPOT.z)))
 	_barman = Ep2BarmanArms.new()
-	if not _barman.install(_bartender, BAR_BACK_Z - BARTENDER_AT.z, BAR_TOP_Y):
+	await _barman.install_sliced(_bartender, BAR_BACK_Z - BARTENDER_AT.z, BAR_TOP_Y)
+	if not _barman.installed:
 		_barman = null
+	await Ep2Slice.warm(COWBOY_DUEL_MODEL if ResourceLoader.exists(COWBOY_DUEL_MODEL) else COWBOY_MODEL)
 	_opp = Ep2TownFolk.new()
 	_opp.name = "Stranger"
 	_visuals.add_child(_opp)
 	_opp.ground_fn = Ep2GoldTown.ground_y
-	_opp.looping_clips = ["Idle", "Walk", "Hover"]
-	_opp.walk_clip = "Walk"
+	_opp.looping_clips = ["Idle", "Strut", "Hover"]
+	_opp.walk_clip = "Strut"
+	_opp.walk_clip_speed = OPP_STRUT_SPEED
+	_opp.procedural_bob = false
+	_opp.floor_true_clips = ["strut", "neckstretch", "gloat"]
 	_opp.clip_blend = 0.12
 	_opp.setup(COWBOY_DUEL_MODEL if ResourceLoader.exists(COWBOY_DUEL_MODEL) else COWBOY_MODEL, COWBOY_HEIGHT, Color(0.2, 0.17, 0.15), false)
 	_dress_duel_cowboy()
@@ -484,6 +613,7 @@ func _step_people_core() -> void:
 	_opp.add_child(_revolver)
 	_arm_stranger()
 	_holster_revolver()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_glass = _prop(WHISKEY_MODEL, 0.11)
 	_whiskey_look(_glass)
 	_coin = _prop(COIN_MODEL, 0.06)
@@ -494,37 +624,48 @@ func _step_people_core() -> void:
 	_visuals.add_child(_flash)
 
 func _step_people_armory() -> void:
-	_build_armory_folk()
+	await Ep2Slice.warm(Ep2Extras.RICH)
+	await Ep2Slice.warm(Ep2Extras.UTAH)
+	await Ep2Slice.warm(Ep2Extras.GATLING)
+	await _build_armory_folk()
 
 ## The townspeople's street graph (Ep2TownNavigation, now bucketed: ~0.3 s instead of ~9 s).
 func _step_people_space() -> void:
 	_people = Ep2TownPeople.new()
-	_people.configure_space(_town_col)
+	await _people.configure_space(_town_col)
 
 func _step_people_crowd() -> void:
-	_people.build(_visuals)
+	_people.begin_build(_visuals)
+	await _people.add_roster(_visuals, 0, Ep2TownPeople.ROSTER.size())
+	_people.finish_build()
 
 ## The jail, the shopkeepers, Inferno (hidden until he rides back) and the town law.
 func _step_people_after() -> void:
+	await Ep2Slice.warm(Ep2Extras.PRISONER)
 	_build_jail_folk()
-	_build_shopkeepers()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_shopkeepers()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	if _bull == null:
 		_bull = _build_bull(Ep2GoldTown.door_world("Bldg_B", 0.8), PI * 0.5)
 		_bull.visible = false
 	if _bull != null and _town_col.get("props") is Array:
 		_bull.obstacles = _town_col["props"]
 		_bull.walls = _town_col.get("walls", [])
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_law = Ep2TownLaw.new()
 	_law.name = "TownLaw"
 	add_child(_law)
-	_law.setup(self)
+	await _law.setup(self)
 
 func _build_back_lot_miners() -> void:
 	if _miners != null and is_instance_valid(_miners): _miners.queue_free()
 	_miners = Ep2BackLotMiners.new()
 	_miners.name = "BackLotMiners"
 	_visuals.add_child(_miners)
-	_miners.build()
+	_miners.set_process(false)          # nobody works before the whole crew stands
+	await _miners.build_sliced()
+	_miners.set_process(true)
 	if _town_col.has("props"):
 		(_town_col["props"] as Array).append_array(_miners.circles)
 	if _stockpile != null and is_instance_valid(_stockpile): _stockpile.queue_free()
@@ -533,7 +674,9 @@ func _build_back_lot_miners() -> void:
 		_stockpile = load(Ep2Extras.STOCKPILE_WORKERS).new()
 		_stockpile.name = "StockpileWorkers"
 		_visuals.add_child(_stockpile)
-		_stockpile.build(_town_col["props"], self)
+		_stockpile.set_process(false)          # nobody works before the whole crew stands
+		await _stockpile.build_sliced(_town_col["props"], self)
+		_stockpile.set_process(true)
 
 const SHOPKEEPERS: Array = [["Bldg_A", Ep2Extras.SHOPKEEPER_GENERAL, 1.66], ["Bldg_B", Ep2Extras.SHOPKEEPER_HOTEL, 1.68]]
 var _shopkeepers: Array = []                          # [piece, Ep2TownFolk]
@@ -545,6 +688,7 @@ func _build_shopkeepers() -> void:
 		var spots: Dictionary = Ep2GoldTown.shop_spots(piece)
 		if spots.is_empty() or not Ep2Extras.has(str(row[1])):
 			continue
+		await Ep2Slice.warm(str(row[1]))
 		var k := Ep2TownFolk.new()
 		k.name = "Shopkeeper_" + piece
 		k.looping_clips.assign(["Idle"])
@@ -631,7 +775,7 @@ func get_shopkeepers() -> Array:
 
 func _build_armory_folk() -> void:
 	if Ep2GoldTown.armory_v2 and Ep2Extras.has(Ep2Extras.RICH) and Ep2Extras.has(Ep2Extras.UTAH):
-		_build_armory_folk_v2()
+		await _build_armory_folk_v2()
 		return
 	_rich = Ep2TownFolk.new()
 	_rich.name = "Rich"
@@ -656,15 +800,24 @@ func _build_armory_folk_v2() -> void:
 	_rich.name = "Rich"
 	_visuals.add_child(_rich)
 	_rich.setup(Ep2Extras.RICH, RICH2_HEIGHT, Color(0.30, 0.20, 0.13))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_utah = Ep2TownFolk.new()
 	_utah.name = "Utah"
 	_visuals.add_child(_utah)
 	_utah.setup(Ep2Extras.UTAH, UTAH2_HEIGHT, Color(0.28, 0.33, 0.34))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_rich)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install(_utah)
-	Ep2GroundedWalk.install(_rich)
-	Ep2GroundedWalk.install(_utah)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	Ep2StrideWalk.install(_rich, RICH2_WALK, ARMORY_STEP)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	Ep2StrideWalk.install(_utah, UTAH2_WALK, ARMORY_STEP)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	for man in [_rich, _utah]: man.ease_m = 0.35
+	_utah.max_turn_deg_s = 300.0
 	preload("res://src/episode2/actors/ep2_armory_pose.gd").install_rifle(_rich)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_rich_joint = Ep2RichJoint.light(_rich)
 	_rich.ground_fn = Ep2GoldTown.ground_y          # boots on the porch boards, the steps and the shop floor
 	_utah.ground_fn = Ep2GoldTown.ground_y
@@ -674,7 +827,9 @@ func _build_armory_folk_v2() -> void:
 	_utah_brain = Ep2ArmoryBrain.new()
 	_utah_brain.walk_speed = UTAH2_WALK
 	_utah_brain.setup("utah", _utah, xf, _brain_spots(), "bench", 7202)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_shop()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_guns()
 
 ## The trade counter itself: hidden until [E] at the counter (or a touch of BUY). Leather and brass,
@@ -810,6 +965,7 @@ func _tick_armory_guns(delta: float) -> void:
 		_intro.begin()
 	_intro.mounted = _mounted
 	_intro.player_bursts = _mount_bursts
+	_intro.customer_in_shop = _in_room("Bldg_Armory", 0.0)
 	_intro.step(delta, _player_pos)
 	if _case != null:
 		_case.update(_intro.stage, _intro.stage_time())
@@ -869,6 +1025,8 @@ func mount_bursts() -> int: return _mount_bursts
 # --- mounted mode: the crank is his view, his mouse and his trigger; everything else about walking and the rifle waits -------------
 
 func look(relative: Vector2) -> void:
+	if has_player_control():
+		_yield_glance(relative)
 	if _mounted and has_player_control() and _gatling != null:
 		_gatling.aim_delta(relative)
 		_look_yaw = _gatling.aim_yaw
@@ -878,16 +1036,27 @@ func look(relative: Vector2) -> void:
 		# on the rungs he faces the ladder (the climb turns him); the mouse still tilts his head up the ladder or down at the street
 		_look_pitch = clampf(_look_pitch - relative.y * LOOK_SENSITIVITY, FPS_PITCH_MIN, FPS_PITCH_MAX)
 		return
+	if _at_darts():
+		if has_player_control():
+			_darts.aim_by(relative, LOOK_SENSITIVITY * 0.4)
+		return
 	super(relative)
 
 func _move_player(delta: float) -> void:
 	if _mounted or _depart_mounted or _climbing():
 		_moving = false
 		return
+	if _at_darts():
+		var at: Vector3 = _darts.stand_at()
+		_player_pos = Vector3(at.x, _player_pos.y, at.z)
+		_moving = _darts.walking()
+		if _move_input.length() > 0.5 and _darts.phase == Ep2SaloonDarts.Phase.AIM:
+			_darts.leave()                                 # walking off ends the game
+		return
 	super(delta)
 
 func _can_jump() -> bool:
-	return not _mounted and not _climbing()
+	return not _mounted and not _climbing() and not _at_darts()
 
 func _on_foot() -> bool:
 	return not _mounted and not _depart_mounted and not _climbing()
@@ -898,10 +1067,13 @@ func _foot_surface() -> String:
 func set_aim(on: bool) -> void:
 	if _mounted or (on and _climbing()):
 		return
+	if _at_darts():
+		_darts.hold_steady(on)
+		return
 	super(on)
 
 func reload() -> bool:
-	if _climbing():
+	if _climbing() or _at_darts():
 		return false
 	if _mounted:
 		if _hud != null:
@@ -910,7 +1082,7 @@ func reload() -> bool:
 	return super()
 
 func select_weapon(id: String) -> bool:
-	if _mounted or _climbing():
+	if _mounted or _climbing() or _at_darts():
 		return false
 	return super(id)
 
@@ -928,6 +1100,7 @@ func _fps_camera(delta: float) -> void:
 		_gatling.set_sight_ray(_camera.global_position, -_camera.global_transform.basis.z)
 		return
 	super(delta)
+	_darts_camera(delta)
 
 ## One round left the Colt. Utah's demonstration has no camera kick; only the mounted player feels it.
 func _on_gatling_round() -> void:
@@ -937,10 +1110,23 @@ func _on_gatling_round() -> void:
 func _on_gatling_trace(origin: Vector3, direction: Vector3, hit: Dictionary) -> void:
 	if _law != null:
 		_law.gatling_round(origin, direction, hit)
+	if _mounted and not hit.has("index"):
+		shoot_train(origin, direction.normalized())
+
+func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
+	if _law == null:
+		return false
+	var first: Dictionary = _law.trace(eye, dir)
+	return first.has("protected") or (str(first.get("kind", "miss")) != "miss" and float(first.get("t", INF)) < t)
+
+## The Sheriff calls the train's fine with his recorded purse line; the banner carries the sum and what is left or owed.
+func _train_fined() -> void:
+	super()
+	_speak(Ep2TownVoiceBank.id_for("sheriff", Ep2TownLaw.FINE_LINE))
 
 func _set_eye_view(on: bool) -> void:
 	super(on)
-	if (_mounted or _climbing() or (_beat == Beat.DRAW and not _player_drawn)) and _vm != null:
+	if (_mounted or _climbing() or _at_darts() or (_beat == Beat.DRAW and not _player_drawn)) and _vm != null:
 		_vm.set_shown(false)                                 # the Winchester stays out of the picture while his hands are on the crank
 
 func _tick_viewmodel(delta: float) -> void:
@@ -948,6 +1134,10 @@ func _tick_viewmodel(delta: float) -> void:
 	if _mounted and _gatling != null and _hud != null:
 		_hud.set_ammo(_gatling.rounds, 0, Ep2GatlingPost.DRUM)
 		_hud.spread_deg = 1.4
+	if _at_darts() and _hud != null:
+		_hud.spread_deg = lerpf(1.6, 0.3, _darts.steady)
+		_hud.ads = 0.0
+		_hud.on_target = false
 
 func start_rig(_payment: String = "") -> bool:
 	if can_mount_departure():
@@ -966,6 +1156,8 @@ func start_rig(_payment: String = "") -> bool:
 		return true
 	if _can_loot():
 		_loot()
+		return true
+	if _darts_try():
 		return true
 	if _ladder_try():
 		return true
@@ -995,7 +1187,12 @@ func start_rig(_payment: String = "") -> bool:
 func _at_armory_counter() -> bool:
 	if _beat != Beat.ARMORY and not _world_revisit:
 		return false
-	return _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
+	return _before_rich()
+
+## True when Lil Blunt stands on the shop floor in front of Rich's counter: never outside the walls, behind the building or upstairs.
+func _before_rich() -> bool:
+	return _in_room("Bldg_Armory", -0.3) and _player_pos.y < Ep2ArmoryUpstairs.FLOOR_UP * 0.5 \
+		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
 
 ## The purse: the tokens Lil Blunt has collected all game (ETH, BTC, WBTC, SOL, TitanX; GameManager.purse_balance), one balance per
 ## tender. Never the score, never a soft currency.
@@ -1212,33 +1409,55 @@ func _build_sheriff() -> void:
 	_sheriff.add_child(_sheriff_smoke)
 	_sheriff.position = Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT)
 	_face_folk(_sheriff, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
-	_minister = Ep2TownFolk.new()
-	_minister.name = "MinisterMikeDean"
-	_minister.looping_clips.assign(["Idle", "Walk", "Run", "Kneel"])
-	_minister.clip_blend = 0.2
-	_visuals.add_child(_minister)
-	_minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
+	if Ep2Slice.due(): await Ep2Slice.next()
+	_minister = _build_minister_corner(_visuals, "MinisterMikeDean", "MinisterStep")
 	_minister_rigged = _minister.has_clips()
-	if _minister_rigged:
-		_minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
-		_minister.procedural_bob = false
-		_minister.place(Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0))
-		_minister.hold_clip("Idle")
+	_build_gestures()
+	_minister_seat = Ep2SeatedSpeaker.new()
+	if _minister_seat.setup(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0))):
+		_minister_seat.gesture = _gestures.get("minister")
 	else:
-		_minister.position = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0)
+		_minister_seat = null
+	if _town_col.get("props") is Array:
+		var chair: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK - Vector3(0.0, 0.0, Ep2SeatPose.CHAIR_BACK))
+		(_town_col["props"] as Array).append([Vector2(chair.x, chair.z), 0.28])
+
+## Minister Mike Dean's place behind the certificates counter: his step, his chair on it, and him in front of the chair. Every copy of
+## the town builds it here, so the hand-over between rooms changes nothing Lil Blunt can see.
+static func _build_minister_corner(parent: Node3D, who: String, step_name: String) -> Ep2TownFolk:
+	var at: Vector3 = Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0)
+	var minister := Ep2TownFolk.new()
+	minister.name = who
+	minister.looping_clips.assign(["Idle", "Walk", "Run", "Kneel"])
+	minister.clip_blend = 0.2
+	parent.add_child(minister)
+	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
+	if minister.has_clips():
+		minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
+		minister.procedural_bob = false
+		minister.place(at)
+		minister.hold_clip("Idle")
+	else:
+		minister.position = at
+	minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT) if not minister.has_clips()
+		else Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0)))
+	minister.rotation.y = minister.facing
+	var office: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates"))
 	var step := MeshInstance3D.new()
-	step.name = "MinisterStep"
+	step.name = step_name
 	var box := BoxMesh.new()
-	box.size = Vector3(1.1, MINISTER_STEP, 0.9)
+	box.size = Vector3(MINISTER_STEP_SIZE.x, MINISTER_STEP, MINISTER_STEP_SIZE.y)
 	step.mesh = box
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.32, 0.2, 0.11)
 	wood.roughness = 0.9
 	step.material_override = wood
-	step.position = _minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
-	_visuals.add_child(step)
-	_face_folk(_minister, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
-	_build_gestures()
+	step.transform = office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP * 0.5, 0.45 - MINISTER_STEP_SIZE.y * 0.5))
+	parent.add_child(step)
+	var chair: Node3D = Ep2KitProps.place(parent, "Twn_Chair",
+		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
+	chair.name = step_name.replace("Step", "Chair")
+	return minister
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1254,28 +1473,11 @@ static func build_office_stand_ins(parent: Node3D) -> Array:
 	sheriff.place(Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT))
 	sheriff.hold_clip("Idle")
 	out.append(sheriff)
-	var minister := Ep2TownFolk.new()
-	minister.name = "OfficeMikeDean"
-	minister.use_height = true
-	parent.add_child(minister)
-	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
-	minister.place(Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK) + Vector3(0.0, MINISTER_STEP, 0.0))
-	minister.hold_clip("Idle")
+	var minister: Ep2TownFolk = _build_minister_corner(parent, "OfficeMikeDean", "OfficeMinisterStep")
+	sheriff.face_point(spot)
+	sheriff.rotation.y = sheriff.facing
+	Ep2SeatedSpeaker.new().setup(minister, Ep2GoldTown.local_to_world("Bldg_Certificates", MINISTER_DESK + Vector3(0.0, 0.0, 3.0)))
 	out.append(minister)
-	var box := BoxMesh.new()
-	box.size = Vector3(1.1, MINISTER_STEP, 0.9)
-	var step := MeshInstance3D.new()
-	step.name = "OfficeMinisterStep"
-	step.mesh = box
-	var wood := StandardMaterial3D.new()
-	wood.albedo_color = Color(0.32, 0.2, 0.11)
-	wood.roughness = 0.9
-	step.material_override = wood
-	step.position = minister.position - Vector3(0.0, MINISTER_STEP * 0.5, 0.0)
-	parent.add_child(step)
-	for folk in out:
-		(folk as Ep2TownFolk).face_point(spot)
-		(folk as Ep2TownFolk).rotation.y = (folk as Ep2TownFolk).facing
 	return out
 
 func _whiskey_look(holder: Node3D) -> void:
@@ -1399,9 +1601,6 @@ func _on_setup() -> void:
 	_rng.seed = 1886
 	if _hud:
 		_hud.show_health = false
-	if _vm != null:
-		_vm.set_world_shadows(false)
-		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 	if _town_audio != null: _town_audio.start()
 	var town_life: Ep2TownLife = _visuals.find_child("TownLife", true, false) as Ep2TownLife
 	if town_life != null:
@@ -1415,6 +1614,8 @@ func _on_setup() -> void:
 	_advance_to(Beat.STABLES if handoff.has("playtest") else Beat.STREET)
 
 func _on_beat_entered(b: int) -> void:
+	if b != Beat.DRINKS and not _bull_has_rifle():
+		_bull_bar().reset()
 	match b:
 		Beat.STREET:
 			if _hud:
@@ -1422,15 +1623,15 @@ func _on_beat_entered(b: int) -> void:
 		Beat.OFFICE:
 			if _hud:
 				_hud.objective = ""
-			_glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
+			look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.6)
 			_sheriff_look_at_player()
 			_start_show([
 				FacilityShow._say("vo_sheriff_1", 0.35),
 				FacilityShow._say("vo_lb_cert1", 0.25),
 				FacilityShow._say("vo_sheriff_2", 0.3),
-				{"do": "call", "fn": func() -> void: _glance(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: look_toward(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)},
 			] + _minister_steps(MINISTER1_LINES, MINISTER_WALL_LINE) + [
-				{"do": "call", "fn": func() -> void: _glance(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
+				{"do": "call", "fn": func() -> void: look_toward(_sheriff.position + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.4)},
 				FacilityShow._say("vo_sheriff_3", 0.3),
 				{"do": "call", "fn": release_look}], false)   # K4: he greets him in the doorway and Lil Blunt walks on in while he talks
 		Beat.TO_BAR:
@@ -1468,7 +1669,7 @@ func _on_beat_entered(b: int) -> void:
 			if _hud:
 				_hud.objective = "Step out into the street and face him."
 			var sd: Vector3 = Ep2GoldTown.door_world("Bldg_Saloon", 1.5)
-			_opp.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -1.0), sd, Vector3(3.0, 0.0, 1426.0), OPP_MARK], 1.5)
+			_opp.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -1.0), sd, Vector3(3.0, 0.0, 1426.0), OPP_MARK], OPP_STRUT_SPEED)
 			_sheriff.walk_path([sd + Vector3(0.0, 0.0, 1.0), WITNESS_MARK], 1.4)
 		Beat.DRAW:
 			if _hud:
@@ -1540,9 +1741,10 @@ func _on_beat_entered(b: int) -> void:
 				if _rich != null:
 					_rich.face_point(_player_pos)
 					look_toward(_rich.position + Vector3(0.0, RICH_HEIGHT * 0.85, 0.0), 2.2)
-				_start_show([FacilityShow._say("town_trade_00"), FacilityShow._say("town_trade_01"),
-					FacilityShow._say("town_trade_02"), FacilityShow._say("town_trade_03"),
-					{"do": "call", "fn": release_look}], false)
+				# once he is at the counter the line being said is the last of the welcome: the Sharps talk takes over
+				_start_show([FacilityShow._say("town_trade_00")] + ["town_trade_01", "town_trade_02", "town_trade_03"].map(func(id: String) -> Dictionary:
+					return {"do": "say", "id": id, "gap": 0.18,
+						"skip_if": func() -> bool: return _at_armory_counter() or not _in_room("Bldg_Armory", 0.0)}) + [{"do": "call", "fn": release_look}], false)
 		Beat.BULL_BACK:
 			# section 4.3: after the Gatling, Inferno rides back in on his quad and parks outside Rich's
 			_end_guns()
@@ -1569,9 +1771,11 @@ func _on_beat_entered(b: int) -> void:
 			if _hud:
 				_hud.objective = "Inferno's buying. Into the saloon, up to the bar."
 			_drinks_said = false
+			_bull_laid = false
+			_bull_drank = false
 			_bull_task = "to_bar"
 			_bull_route([Ep2GoldTown.door_world("Bldg_Saloon", 2.4), Ep2GoldTown.door_world("Bldg_Saloon", -1.0),
-				Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT + Vector3(1.4, 0.0, -0.1))], 1.4)
+				Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)], 1.4)
 		Beat.MINISTER2:
 			_minister2_said = false
 			if _hud:
@@ -1678,9 +1882,9 @@ func _caption_line(who: String, text: String) -> void:
 				_sheriff.face_point(_player_pos)
 				_talk_clip(_sheriff, _caption_seconds(who, text))
 		"MIKE DEAN":
-			if _minister != null and _minister_task != "kneeling": _minister.face_point(_player_pos)
+			_minister_faces_him()
 		"INFERNO":
-			if _bull != null and _bull_task not in ["riding", "leaving"]: _bull.face_point(_player_pos)
+			if _bull != null and _bull_task not in ["riding", "leaving", "at_bar"]: _bull.face_point(_player_pos)
 		"BARTENDER":
 			if _bartender != null: _bartender.face_point(_player_pos)
 		"BAM":
@@ -1759,6 +1963,12 @@ func _minister_runs_out() -> void:
 		_panic_done = true
 		return
 	_minister_task = "panic"
+	if _minister_seat != null:
+		_minister_seat.leave(_minister_runs)
+	else:
+		_minister_runs()
+
+func _minister_runs() -> void:
 	_minister_t = 0.0
 	var stop: Vector3 = _stand_off(Ep2GoldTown.door_world("Bldg_Certificates", 2.0), _player_pos, 2.3)
 	var pts: Array = [Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -5.4)),
@@ -1775,6 +1985,8 @@ func _build_gestures() -> void:
 		"AcrossStreet": Ep2GoldTown.door_world("Bldg_Saloon", 0.0) + Vector3(0.0, 1.8, 0.0),
 		"Armory": Ep2GoldTown.door_world("Bldg_Armory", 0.0) + Vector3(0.0, 1.8, 0.0),
 		"Jail": Ep2GoldTown.door_world("Bldg_Jail", 0.0) + Vector3(0.0, 1.8, 0.0),
+		"Street": Ep2GoldTown.door_world("Bldg_Certificates", 3.0) + Vector3(0.0, 1.6, 0.0),
+		"SheriffDesk": Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT) + Vector3(0.0, 1.4, 0.0),
 		"Stables": Ep2StableYard.STABLE_POS + Vector3(0.0, 1.8, 0.0)}
 	for tier in LICENSE_TIERS.size():                  # the lowest license hangs furthest back
 		at["License%d" % tier] = Ep2GoldTown.local_to_world("Bldg_Certificates",
@@ -1794,7 +2006,19 @@ func _minister_shock() -> void:
 	gesture.aims["Fallen"] = _opp
 	if not gesture.is_gesturing(): gesture.play_gesture("head", _opp, 6.0)
 
+## He turns to Lil Blunt to speak - unless he is praying, or still on his chair (Ep2SeatedSpeaker turns him once he is up).
+func _minister_faces_him() -> void:
+	if _minister != null and _minister_task != "kneeling" and (_minister_seat == null or _minister_seat.is_away()):
+		_minister.face_point(_player_pos)
+
+## Somebody of the town at his counter (world), INF when nobody is: Mike Dean looks to them while Lil Blunt has no business with him.
+var minister_caller: Vector3 = Vector3.INF
+
 func _tick_minister(delta: float) -> void:
+	if _minister != null and _minister_seat != null and not _minister_seat.is_away() and _minister_task in ["", "panic", "at_desk"]:
+		_minister_seat.tick(delta, minister_caller if minister_caller != Vector3.INF and not _show_active else _player_pos)
+		if not _minister_seat.is_away() and _minister_task == "panic":
+			return                                      # still getting up off his chair
 	if _minister == null or _minister_task == "":
 		return
 	_minister_t += delta
@@ -1824,7 +2048,10 @@ func _tick_minister(delta: float) -> void:
 			# back behind his counter for the second visit (DRINKS): facing the door, his book open
 			if not _minister.is_walking():
 				_minister_task = "at_desk"
-				_minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
+				if _minister_seat != null:
+					_minister_seat.arrive()
+				else:
+					_minister.face_point(Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
 
 func _after_panic() -> void:
 	release_look()
@@ -2065,6 +2292,11 @@ func _bull_walk(p: Vector3) -> void:
 	_bull.walk_to(p, _bull_speed)
 
 func _tick_bull_route() -> void:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero != null:
+		# at the bar both hands stay on the rifle until it has been laid down, and he is at ease again once he has drunk and picked it up
+		hero.at_ease = _bull_task not in ["to_bar", "at_bar"] or (_bull_drank and not hero.rifle_at_bar())
+		if hero.speak != null: hero.speak.listener = _player_pos
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return
 	_bull.bodies = [[Vector2(_player_pos.x, _player_pos.z), 0.35]]     # K2: never through Lil Blunt either
@@ -2083,7 +2315,7 @@ func _tick_bull_route() -> void:
 			_bull.face_point(_minister.position if _minister != null else _opp.position)
 		"to_bar":
 			_bull_task = "at_bar"
-			_bull.face_point(_player_pos)
+			_bull.face_point(_bull_bar_front())
 		"leaving":
 			_set_duck(0.0)
 			_ensure_quad_parked()
@@ -2118,6 +2350,8 @@ func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
 	for who in [_minister, _sheriff, _bull, _bartender, _accomplice, _rich, _utah, _opp]:
 		if who != null and who != skip and (who as Node3D).visible:
 			out.append((who as Node3D).position)
+	if _stockpile != null and _stockpile.hands != null:
+		out.append_array(_stockpile.hands.out_and_about())       # the depot's men on an errand in town
 	return out
 
 ## The nearest body in a box `reach` long and `half` wide either side, ahead of `from` along unit `fwd`; Vector3.INF when clear.
@@ -2220,7 +2454,7 @@ func _ride_off() -> void:
 	_seat_bull()
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
-		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: into the boot it goes
+		hero.ride_stow_from_hands()                 # back in the saddle with the rifle in his hands: onto its handlebar mount it goes
 
 func continue_bull_ride_off(ride: Dictionary) -> void:
 	var pts: Array = ride.get("pts", [])
@@ -2294,7 +2528,7 @@ func _pour_two() -> void:
 	if _glass2 == null:
 		_glass2 = _prop(WHISKEY_MODEL, 0.11)
 		_whiskey_look(_glass2)
-	_serve(_glass2, bar_top + (Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3(1.1, 0.0, 0.0)) - Ep2GoldTown.local_to_world("Bldg_Saloon", Vector3.ZERO)))
+	_serve(_glass2, Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_GLASS_AT))
 
 func _after_story() -> void:
 	if armory.river_gear:
@@ -2331,8 +2565,8 @@ func _loot() -> void:
 
 ## After the body (BODY) Mike Dean walks back to his counter, so the second visit finds him there.
 func _minister_goes_home() -> void:
-	if _minister == null:
-		return
+	if _minister == null or (_minister_seat != null and not _minister_seat.is_away() and _minister_task != "kneeling"):
+		return                                          # he never left his office
 	_minister_task = "home"
 	if _minister_rigged:
 		_minister.hold_clip("Idle")
@@ -2341,57 +2575,165 @@ func _minister_goes_home() -> void:
 		Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(0.6, 0.0, -2.0)), Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -3.4)),
 		Ep2GoldTown.local_to_world("Bldg_Certificates", Vector3(3.2, 0.0, -5.4)), desk], MINISTER_WALK)
 
+func _bull_bar_front() -> Vector3:
+	return Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR + Vector3(0.0, 0.0, -3.0))
+
+## Inferno's bar scene (Ep2BullBar), or null when he has no rig or no rifle.
+func _bull_bar() -> Ep2BullBar:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	if hero == null:
+		return null
+	if hero.bar == null and hero.at_bar() != null:
+		hero.bar.rifle_set_down.connect(func() -> void: _bar_sound("rifle_on_bar", hero.rifle.global_position))
+		hero.bar.glass_set_down.connect(func() -> void: _bar_sound("glass_on_bar", _glass2.global_position))
+		hero.bar.swallowed.connect(func() -> void: _whiskey_level(_glass2, 0.25))
+	return hero.bar
+
+func _bull_has_rifle() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar == null or bar.rifle_state == Ep2BullBar.BarRifle.HELD
+
+## The rifle goes down as soon as he stands square to the bar; his hand goes to the glass once the barman has let it go.
+func _tick_bull_at_bar() -> void:
+	var bar: Ep2BullBar = _bull_bar() if _bull_task == "at_bar" else null
+	if bar == null:
+		return
+	bar.look_at_point = _player_pos
+	var front: Vector3 = (_bull_bar_front() - Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)).normalized()
+	if not _bull_laid and _bull.is_facing(_bull_bar_front(), 0.06):
+		_bull_laid = bar.lay(bar.rest_on(Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_RIFLE_ON_BAR), front))
+	if _drinks_said and not _bull_drank and _glass2 != null and _glass2.visible and (_barman == null or not _barman.is_serving()):
+		_bull_drank = bar.take_glass(_glass2, _aabb_of(_glass2).size.y)
+		if _bull_drank and _drinks_done > 0:
+			bar.sip()
+
+## Inferno has his glass raised (or there is nothing to wait for): they drink together.
+func _bull_glass_up() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar == null or not _bull_laid or bar.glass_state == Ep2BullBar.Glass.TOAST
+
+func _bull_lifts_rifle() -> void:
+	var bar: Ep2BullBar = _bull_bar()
+	if bar != null:
+		bar.lift()
+
 func _drink_together() -> void:
 	_drinks_done += 1
-	_fp_drink_t = 0.0
-	_town_sfx("whiskey_gulp")
-	if _glass != null:
-		_glass.visible = false                         # it is in his hand now
-	if _fp_glass == null and _camera != null:
-		_fp_glass = _prop(WHISKEY_MODEL, 0.085)
-		_whiskey_look(_fp_glass)
-		_fp_glass.reparent(_camera, false)
-		_fp_glass.name = "LilBluntGlass"
-	if _fp_glass != null:
-		_fp_glass.visible = true
-		_fp_glass.position = FP_GLASS_DOWN
-		_fp_glass.rotation = Vector3.ZERO
-	if _bull != null and _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
-		var hand: Node3D = _bull.holder("RightHand")
-		if hand != null and _glass2 != null:
-			_glass2.reparent(hand, false)
-			_glass2.position = Ep2BullHero.RIGHT_PALM_M * (_bull.height_m / 2.4) + Vector3(0.0, -0.05, 0.0)
-			_glass2.rotation = Vector3.ZERO
-		_bull.play(SmeltingFacilityChamber.BULL_SIP, 1.0, 0.25)
-		_bull_sip_t = 0.0
+	if _in_room("Bldg_Saloon", -5.5):
+		_fp_drink_t = 0.0
+		_fp_gulped = false
+		if _glass != null:
+			_glass.visible = false                         # it is in his hand now
+		_build_fp_glass()
+	var bar: Ep2BullBar = _bull_bar()
+	if bar != null:
+		bar.sip()
+		if _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
+			_bull.play(SmeltingFacilityChamber.BULL_SIP, 1.0, 0.25)
 
-## Lil Blunt's glass: up to his lips, tipped, and back down to the bar (FP_DRINK_S); Inferno's sip runs its clip, then his glass goes
-## back on the bar beside the first.
+## Lil Blunt's own gloved hand round his glass, on the camera. The node's origin is the middle of the rim, so it tips about his lips.
+func _build_fp_glass() -> void:
+	if _camera == null:
+		return
+	if _fp_glass == null:
+		_fp_glass = Node3D.new()
+		_fp_glass.name = "LilBluntGlass"
+		_camera.add_child(_fp_glass)
+		var tumbler: Node3D = _prop(WHISKEY_MODEL, FP_GLASS_H)
+		_whiskey_look(tumbler)
+		tumbler.name = "Tumbler"
+		tumbler.reparent(_fp_glass, false)
+		tumbler.transform = Transform3D(Basis(), Vector3(0.0, -FP_GLASS_H, 0.0))
+		tumbler.visible = true
+		var drink: MeshInstance3D = tumbler.find_child("Whiskey", true, false) as MeshInstance3D
+		if drink != null:
+			# this close to the eye the sun bleaches it: its own amber, unlit
+			var amber: StandardMaterial3D = (drink.material_override as StandardMaterial3D).duplicate()
+			amber.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			amber.albedo_color = Color(0.48, 0.18, 0.025, 0.95)
+			drink.material_override = amber
+			for n in tumbler.find_children("*", "MeshInstance3D", true, false):
+				if n != drink:
+					var clear: StandardMaterial3D = ((n as MeshInstance3D).material_override as StandardMaterial3D).duplicate()
+					clear.albedo_color.a = 0.13
+					clear.metallic_specular = 0.35
+					clear.roughness = 0.25
+					clear.rim = 0.2
+					(n as MeshInstance3D).material_override = clear
+		if Ep2Extras.has(Ep2Extras.GUN_HAND):
+			var glove: Node3D = Ep2LilBluntArms.glove(false)
+			glove.scale = Vector3.ONE * FP_GLOVE_SIZE
+			var wide: Vector3 = _aabb_of(tumbler).size
+			var round_glass: float = (maxf(wide.x, wide.z) * 0.5 + 0.001) / FP_GLOVE_SIZE
+			Ep2LilBluntArms.mend_finger(glove, false)
+			Ep2LilBluntArms.open_round(glove, false, round_glass)
+			Ep2LilBluntArms.line_fist(glove, false, round_glass)
+			_fp_glass.add_child(glove)
+			Ep2ArmoryGunView._regrip(glove, Vector3(0.0, -FP_GLASS_H * 0.95, 0.0), Vector3(0.62, -0.52, 0.58), Vector3.UP)
+			var eye: Vector3 = (Transform3D(Basis(), FP_GLASS_LIP) * glove.transform).affine_inverse() * Vector3.ZERO
+			Ep2LilBluntArms.grow_forearm(glove, false, eye - Ep2LilBluntArms.mouth(false), 1.8, Ep2ArmoryGunView.HAND_FOREARM)
+	_whiskey_level(_fp_glass.get_node("Tumbler") as Node3D, 1.0)
+	_fp_glass.visible = true
+	_fp_glass.position = FP_GLASS_DOWN
+	_fp_glass.rotation = Vector3.ZERO
+
+## How full a whiskey glass is (1 = as poured): the drink sinks toward the bottom of the glass.
+func _whiskey_level(holder: Node3D, k: float) -> void:
+	var drink: MeshInstance3D = holder.find_child("Whiskey", true, false) as MeshInstance3D if holder != null else null
+	if drink == null:
+		return
+	if not drink.has_meta("full_y"):
+		drink.set_meta("full_y", drink.position.y)
+	var tall: float = (drink.mesh as CylinderMesh).height
+	drink.scale.y = maxf(k, 0.05)
+	drink.position.y = float(drink.get_meta("full_y")) - tall * 0.5 * (1.0 - drink.scale.y)
+
+## Lil Blunt's glass: up to his lips nearly level, the base tips up and away while he swallows, level again, and back down to the bar.
 func _tick_drink(delta: float) -> void:
 	if _fp_drink_t >= 0.0 and _fp_glass != null:
 		_fp_drink_t += delta
 		var k: float = clampf(_fp_drink_t / FP_DRINK_S, 0.0, 1.0)
-		var lift: float = smoothstep(0.0, 0.3, k) * (1.0 - smoothstep(0.72, 1.0, k))
+		var lift: float = smoothstep(0.0, FP_SWALLOW_AT, k) * (1.0 - smoothstep(0.76, 1.0, k))
+		var swallow: float = smoothstep(FP_SWALLOW_AT, 0.56, k) * (1.0 - smoothstep(0.66, 0.8, k))
 		_fp_glass.position = FP_GLASS_DOWN.lerp(FP_GLASS_LIP, lift)
-		_fp_glass.rotation = Vector3(-1.05 * lift, 0.0, 0.0)
+		_fp_glass.rotation = Vector3(lerpf(0.12 * lift, FP_GLASS_TILT, swallow), 0.0, 0.0)
+		_whiskey_level(_fp_glass.get_node("Tumbler") as Node3D, 1.0 - 0.75 * smoothstep(0.42, 0.68, k))
+		if not _fp_gulped and k >= FP_SWALLOW_AT:
+			_fp_gulped = true
+			_town_sfx("whiskey_gulp")
 		if k >= 1.0:
 			_fp_drink_t = -1.0
 			_fp_glass.visible = false
 			if _glass != null:
 				_glass.visible = true
-	if _bull_sip_t >= 0.0 and _bull != null:
-		_bull_sip_t += delta
-		var length: float = 3.0
-		if _bull.anim != null and _bull.anim.has_animation(SmeltingFacilityChamber.BULL_SIP):
-			length = _bull.anim.get_animation(SmeltingFacilityChamber.BULL_SIP).length
-		if _bull_sip_t >= minf(length, 4.5):
-			_bull_sip_t = -1.0
-			_bull.play(BULL_IDLE, 1.0, 0.3)
-			_pour_two()                                # both glasses back on the bar (_pour_two puts the second one beside the first)
+				_whiskey_level(_glass, 0.25)
+			_bar_sound("glass_on_bar", _glass.global_position if _glass != null else _player_pos)
+	if _bull != null and _bull.current_clip() == SmeltingFacilityChamber.BULL_SIP and not _bull_drinking() and _bull_drank:
+		_bull.play(BULL_IDLE, 1.0, 0.3)
+
+func _bull_drinking() -> bool:
+	var bar: Ep2BullBar = _bull_bar()
+	return bar != null and bar.glass_state != Ep2BullBar.Glass.NONE
+
+## A set-down on the bar, heard from where it happened.
+func _bar_sound(id: String, at: Vector3) -> void:
+	bar_sound_played.emit(id, at)
+	var path: String = Ep2TownSoundscape.ROOT + id + ".ogg"
+	if not ResourceLoader.exists(path):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.bus = "SFX"
+	p.stream = load(path)
+	p.unit_size = 6.0
+	p.max_distance = 40.0
+	_visuals.add_child(p)
+	p.global_position = at
+	p.play()
+	p.finished.connect(p.queue_free)
 
 ## True while either of them has the glass up (the rifle stays low then).
 func is_drinking() -> bool:
-	return _fp_drink_t >= 0.0 or _bull_sip_t >= 0.0
+	return _fp_drink_t >= 0.0 or _bull_drinking()
 
 ## A recorded town effect (Ep2TownSoundscape.ROOT, generated by scripts/generate-town-audio.mjs --sfx): the stamp, the Colt picked
 ## up off the street, the gulp of whiskey - all at Lil Blunt, so not spatial. Silent when the streamed pack lacks the file.
@@ -2594,32 +2936,20 @@ func _sheriff_enters_saloon() -> void:
 		_sheriff.position = outside
 	_sheriff.walk_path([Ep2GoldTown.door_world("Bldg_Saloon", -0.6), Ep2GoldTown.local_to_world("Bldg_Saloon", SHERIFF_SALOON)], 1.4)
 
-const GLANCE_S := 1.1
-var _glance_gen: int = 0
-
-func _glance(p: Vector3, rate: float) -> void:
-	look_toward(p, rate)
-	_glance_gen += 1
-	var gen: int = _glance_gen
-	get_tree().create_timer(GLANCE_S).timeout.connect(func() -> void:
-		if gen == _glance_gen and is_instance_valid(self) and _beat == Beat.OFFICE:
-			release_look())
-
-## True while a scripted look goal is turning the eye (the gates read it).
-func look_goal_on() -> bool:
-	return _look_goal_on
-
 func _sheriff_look_at_player() -> void:
 	_sheriff.face_point(_player_pos)
 
 func _tick(delta: float) -> void:
 	_tick_ladder(delta)
+	_tick_darts(delta)
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
 	_tick_hotel(delta, indoors_or_script)
+	_tick_upstairs()
 	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
-	if _miners != null:
-		_miners.set_foreground_speech(indoors_or_script or hotel_focus or _shop_open or
-			_beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL])
+	var scene_speaks: bool = indoors_or_script or hotel_focus or _shop_open \
+		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
+	if _miners != null: _miners.set_foreground_speech(scene_speaks)
+	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
 	if _fine_toast_t > 0.0:
 		_fine_toast_t = maxf(0.0, _fine_toast_t - delta)
 		if _fine_toast_t == 0.0 and _hud != null:
@@ -2630,7 +2960,7 @@ func _tick(delta: float) -> void:
 		if _law.suspends_story():
 			_tick_people(delta)
 			return
-	var intro_busy: bool = _intro != null and _intro.is_busy()
+	var intro_busy: bool = _intro != null and _intro.has_the_floor()
 	var duel: bool = _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]
 	if _stable_yard != null:
 		_stable_yard.step(delta, _player_pos, duel or _hold > 0.0 or _show_active or intro_busy or _shop_open)
@@ -2726,7 +3056,7 @@ func _tick(delta: float) -> void:
 					if _jail_done_t > 0.6:
 						_advance_to(Beat.TIP)
 		Beat.TIP:
-			if _in_room("Bldg_Armory", -1.4):
+			if _before_rich():
 				_armory_visited = true
 				_advance_to(Beat.ARMORY)
 		Beat.ARMORY:
@@ -2769,17 +3099,20 @@ func _tick(delta: float) -> void:
 				_advance_to(Beat.DRINKS)
 		Beat.DRINKS:
 			_tick_drink(delta)
+			_tick_bull_at_bar()
 			if not _drinks_said and _bull_task == "at_bar" and not _show_active and _in_room("Bldg_Saloon", -5.5):
 				_drinks_said = true
 				_minister_goes_home()                 # while they drink, Mike Dean gets up and goes back behind his counter
 				_pour_two()
-				_bull.face_point(_player_pos)
 				look_toward(_bull.head_world(), 2.0)
 				# the toast, then they really drink (step 7), then Inferno points him back to Mike Dean (no paper) and Flux's kettle (step 8)
-				_start_show(_caption_steps(DRINK_LINES) + [{"do": "call", "fn": _drink_together}, {"do": "wait", "t": FP_DRINK_S + 0.2}]
-					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES) + [
+				_start_show(_caption_steps(DRINK_LINES)
+					+ [{"do": "until", "pred": _bull_glass_up, "timeout": 6.0}, {"do": "call", "fn": _drink_together}, {"do": "wait", "t": FP_DRINK_S + 0.2},
+					{"do": "until", "pred": func() -> bool: return not is_drinking(), "timeout": 5.0}]
+					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES.slice(0, 1))
+					+ [{"do": "call", "fn": _bull_lifts_rifle}] + _caption_steps(FLUX_LINES.slice(1)) + [
 					{"do": "call", "fn": release_look}], false)
-			elif _drinks_said and not _show_active and not is_drinking():
+			elif _drinks_said and not _show_active and not is_drinking() and _bull_has_rifle():
 				# Inferno heads off to his cousin's; the story's next thread is the second visit to Mike Dean. He rode in, so he rides out:
 				# back to his quad outside Rich's and away up the road he came in on
 				_bull_task = "leaving"
@@ -2794,7 +3127,7 @@ func _tick(delta: float) -> void:
 					and (_minister == null or not _minister.is_walking()):
 				_minister2_said = true
 				if _minister != null:
-					_minister.face_point(_player_pos)
+					_minister_faces_him()
 					look_toward(_minister.position + Vector3(0.0, MINISTER_HEIGHT * 0.85, 0.0), 2.4)
 				_start_show(_minister_steps(MINISTER2_LINES, MINISTER_WALL_LINE) + [{"do": "call", "fn": _hear_license_talk},
 					{"do": "call", "fn": release_look}], false)
@@ -2828,7 +3161,7 @@ func _tick(delta: float) -> void:
 		_stable_prompt_shown = show_prompt
 
 func _stable_interaction_allowed() -> bool:
-	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.is_busy())
+	return (_world_revisit or _beat not in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.GEARED, Beat.DONE]) and _hold <= 0.0 and not _show_active and not _shop_open and not (_intro != null and _intro.has_the_floor())
 
 func _on_stable_line(who: String, text: String, id: String, _voice: String) -> void:
 	var seconds: float = Ep2Speech.pace(id, text)
@@ -2860,15 +3193,19 @@ func can_mount_departure() -> bool:
 		return _player_pos.distance_to(DEPART_HORSE) < 3.0
 	return _stable_yard.mount_candidate(_player_pos) >= 0
 
+## He is swinging up onto the horse at Dude's, or up and waiting for the trail.
+func is_mounting_departure() -> bool:
+	return _depart_mounted
+
 func _wants_handoff() -> bool:
 	return _beat == Beat.GEARED and _depart_mounted and not _show_active
 
-## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside).
+## True when Lil Blunt is inside `piece` deeper than `depth` (local z, negative = inside), between its front and its back wall.
 func _in_room(piece: String, depth: float) -> bool:
 	var e: Array = Ep2GoldTown.entry(piece)
 	var lp: Vector3 = Ep2GoldTown.building_xform(e).affine_inverse() * _player_pos
 	var fp: Array = Ep2GoldTown.FOOTPRINT["Bldg_Armory2" if piece == "Bldg_Armory" and Ep2GoldTown.armory_v2 else piece]
-	return lp.z < depth and absf(lp.x) < float(fp[0]) * 0.5
+	return lp.z < depth and lp.z > -float(fp[1]) and absf(lp.x) < float(fp[0]) * 0.5
 
 ## A bounded room check: walking behind the office must not mute the back-lot miners.
 func _at_claim_office() -> bool:
@@ -2922,6 +3259,7 @@ func _tick_people(delta: float) -> void:
 	_minister.step(delta)
 	_opp.step(delta)
 	_tick_opp_draw(delta)
+	_tick_opp_close_look(delta)
 	if not _opp_gun_real and _revolver != null and Ep2Extras.state() == "ready":
 		_arm_stranger()
 	_bartender.step(delta)
@@ -2943,6 +3281,9 @@ func _start_round() -> void:
 	_opp.dead = false
 	_opp.rotation = Vector3(0.0, _opp.rotation.y, 0.0)
 	_holster_revolver()
+	_end_gloat()
+	if not _stretched:
+		_begin_stretch()
 	_sheriff.position = WITNESS_MARK
 	look_toward(OPP_MARK + Vector3(0.0, 1.6, 0.0), 3.0)
 
@@ -2954,6 +3295,10 @@ func _tick_draw(delta: float) -> void:
 	_draw_t += delta
 	match _draw_state:
 		"wait":
+			if _stretch_left > 0.0:
+				_draw_t = 0.0
+				_tick_stretch(delta)
+				return
 			if _draw_t > 0.6:
 				release_look()
 			if _draw_t >= _draw_wait and _hold <= 0.0:
@@ -2976,12 +3321,15 @@ func _tick_draw(delta: float) -> void:
 			if _draw_t > 0.8 and not _show_active:
 				_advance_to(Beat.WON)
 		"lost":
+			_tick_gloat(delta)
+			var shown: float = _gloat_shown_s()
 			if _hud:
-				_hud.fade = clampf(_draw_t / 0.5, 0.0, 1.0) if _draw_t < 1.6 else clampf(1.0 - (_draw_t - 1.6) / 0.7, 0.0, 1.0)
-			if _draw_t > 1.6 and _draw_state == "lost" and not _show_active and _hold <= 0.0:
+				_hud.fade = clampf((_draw_t - shown) / 0.5, 0.0, 1.0)
+			if _draw_t > shown + 0.6 and not _show_active and _hold <= 0.0:
 				_restage()
 				_begin_carry_line("vo_sheriff_lose")
 				_draw_state = "relost"
+				_draw_t = 1.6
 		"relost", "foul":
 			if _hud and _draw_state == "relost":
 				_hud.fade = clampf(1.0 - (_draw_t - 1.6) / 0.7, 0.0, 1.0)
@@ -2995,6 +3343,102 @@ func _restage() -> void:
 	_player_pos = DUEL_MARK
 	_look_yaw = _yaw_to(DUEL_MARK, OPP_MARK)
 	_look_pitch = -0.02
+	eye_height = FPS_EYE_HEIGHT
+	release_look()
+	_end_gloat()
+	_holster_revolver()
+	_opp_cut_to("Hover")
+
+## He loosens up on his mark: the neck stretch once, the eye drawn in on him, and the wait for the bell starts when he is done.
+func _begin_stretch() -> void:
+	if not _opp_has("NeckStretch"):
+		return
+	_stretched = true
+	_stretch_left = OPP_STRETCH_S
+	_opp_cut_to("NeckStretch")
+
+func _tick_stretch(delta: float) -> void:
+	var was: float = OPP_STRETCH_S - _stretch_left
+	_stretch_left = maxf(0.0, _stretch_left - delta)
+	if was < OPP_CRACK_S and OPP_STRETCH_S - _stretch_left >= OPP_CRACK_S:
+		_opp_sound(OPP_CRACK[0], OPP_CRACK[1], OPP_CRACK[2])
+	if _stretch_left <= 0.0:
+		_end_stretch()
+
+func _end_stretch() -> void:
+	_stretch_left = 0.0
+	if _opp.current_clip() == "neckstretch":
+		_opp.hold_clip("Hover")
+
+func is_opp_stretching() -> bool:
+	return _stretch_left > 0.0
+
+## How long this loss shows him gloating before the fade: all of it the first time, the roar and the Bitcoin after that.
+func _gloat_shown_s() -> float:
+	return GLOAT_S if _losses <= 1 else GLOAT_S - GLOAT_AGAIN_FROM
+
+## He won: once his gun is back down from the shot he laughs himself silly, and Lil Blunt watches it from the dust.
+func _tick_gloat(delta: float) -> void:
+	eye_height = lerpf(FPS_EYE_HEIGHT, FALLEN_EYE, smoothstep(0.0, 0.5, _draw_t))
+	look_toward(_opp.position + Vector3(0.0, 1.05, 0.0), 4.0)
+	if not _opp_has("Gloat"):
+		return
+	var from: float = _gloat_t
+	if _gloat_t < 0.0:
+		if _draw_t < 0.35:
+			return
+		from = 0.0 if _losses <= 1 else GLOAT_AGAIN_FROM
+		_gloat_t = from
+		_opp.hold_clip("Gloat")
+		_opp.anim_player().seek(from, false)
+	_gloat_t += delta
+	for cue in OPP_LAUGHS:
+		if float(cue[0]) >= from and float(cue[0]) < _gloat_t:
+			_opp_sound(cue[1], cue[2], cue[3])
+	if _won_coin != null:
+		_won_coin.visible = _gloat_t >= OPP_COIN_S
+
+func _end_gloat() -> void:
+	_gloat_t = -1.0
+	if _won_coin != null:
+		_won_coin.visible = false
+
+func is_opp_gloating() -> bool:
+	return _gloat_t >= 0.0
+
+func won_coin() -> Node3D:
+	return _won_coin
+
+func _opp_has(clip: String) -> bool:
+	return _opp != null and _opp.anim_player() != null and _opp.anim_player().has_animation(clip)
+
+## His own voice and bones, heard clearly across the street.
+func _opp_sound(path: String, pitch: float, db: float) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	if _opp_voice == null:
+		_opp_voice = AudioStreamPlayer3D.new()
+		_opp_voice.name = "StrangerVoice"
+		_opp_voice.bus = "SFX"
+		_opp_voice.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		_opp_voice.position = Vector3(0.0, 1.6, 0.0)
+		_opp.add_child(_opp_voice)
+	_opp_voice.stream = load(path)
+	_opp_voice.pitch_scale = pitch
+	_opp_voice.volume_db = db
+	_opp_voice.play()
+
+## The eye drawn in on him while he stretches or gloats, and let out again in time for the bell.
+func _tick_opp_close_look(delta: float) -> void:
+	var on: bool = _beat == Beat.DRAW and ((_draw_state == "wait" and _stretch_left > 0.45) or (_draw_state == "lost" and _gloat_t >= 0.0))
+	if not on and _scope_k <= 0.0:
+		return
+	_scope_fov = OPP_CLOSE_FOV
+	_scope_k = move_toward(_scope_k, 1.0 if on else 0.0, delta / 0.45)
+	if _draw_state in ["relost", "won"]:
+		_scope_k = 0.0
+	if _hud != null:
+		_hud.show_crosshair = _scope_k <= 0.0          # never drawn over his face
 
 ## The weapon stays completely out of frame until the player draws after the bell.
 func _viewmodel_lowered() -> bool:
@@ -3014,6 +3458,8 @@ func draw_weapon() -> bool:
 func shoot() -> bool:
 	if _climbing():
 		return false                                   # both hands are on the rungs (no shot, reload or swap until he is off the ladder)
+	if _at_darts():
+		return has_player_control() and _darts.throw_dart()
 	if _beat == Beat.DRAW and _draw_state == "go" and not _player_drawn:
 		if not TouchUi.is_touch():
 			return false
@@ -3033,6 +3479,7 @@ func shoot() -> bool:
 		return false
 	if _beat == Beat.DRAW and _draw_state == "wait" and has_player_control():
 		_fouls += 1
+		_end_stretch()
 		_draw_state = "foul"
 		_draw_t = 0.0
 		_begin_carry_line("vo_sheriff_foul")
@@ -3178,7 +3625,8 @@ func _dress_duel_cowboy() -> void:
 		src.free()
 		if mat != null:
 			for mi in sk.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = mat
+				if str(mi.name) != "MouthInside":
+					(mi as MeshInstance3D).material_override = mat
 	var rel: Transform3D = Ep2SpatialFit.to_actor(sk, _opp)
 	var ap: AnimationPlayer = _opp.anim_player()
 	var hand: int = sk.find_bone("RightHand")
@@ -3192,6 +3640,24 @@ func _dress_duel_cowboy() -> void:
 	_opp_hand.name = "Hold_Revolver"
 	sk.add_child(_opp_hand)
 	_opp_hand.bone_name = "RightHand"
+	_opp_thigh = sk.find_bone("RightUpLeg")
+	if _opp_thigh >= 0:
+		_opp_thigh_hold = (rel * sk.get_bone_global_rest(_opp_thigh)).affine_inverse() * Transform3D(Basis.from_euler(OPP_HOLSTER_ROT), OPP_HOLSTER)
+		sk.skeleton_updated.connect(_carry_holstered.bind(sk))
+	_won_coin = _prop(COIN_MODEL, OPP_COIN_SIZE / _opp.model.scale.x)
+	var palm := BoneAttachment3D.new()
+	palm.name = "Hold_Bitcoin"
+	sk.add_child(palm)
+	palm.bone_name = "LeftHand"
+	_won_coin.name = "WonBitcoin"
+	_won_coin.reparent(palm, false)
+	_won_coin.position = OPP_COIN_AT
+
+## The holstered Borchardt moves with the leather on his thigh (the strut, the jig); drawn or dropped, it is left alone.
+func _carry_holstered(sk: Skeleton3D) -> void:
+	if _revolver == null or _revolver.get_parent() != _opp or _opp_draw_k >= 0.0:
+		return
+	_revolver.transform = Ep2SpatialFit.to_actor(sk, _opp) * sk.get_bone_global_pose(_opp_thigh) * _opp_thigh_hold
 
 ## Hold `clip` on the stranger from its first frame, without a cross-fade: Draw opens on the Hover pose and Recoil on the aim, so the
 ## arm carries on from exactly where it is.
@@ -3249,6 +3715,7 @@ func _opp_fires() -> void:
 	else:
 		_opp.kick()
 	_losses += 1
+	_player_drawn = false                         # knocked down: the gun is out of the fight
 	_draw_state = "lost"
 	_draw_t = 0.0
 	_sfx("ep2_revolver_blast_1")
@@ -3268,6 +3735,11 @@ func has_player_control() -> bool:
 func clear_attempt_fx() -> void:
 	super.clear_attempt_fx()
 	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()
+	_roll_back_stockpile()
+
+## The Stockpile's men who were shot stay shot; the yard round them is made whole.
+func _roll_back_stockpile() -> void:
+	if _stockpile != null and is_instance_valid(_stockpile) and _stockpile.loss != null: _stockpile.loss.roll_back()
 
 func remember_retaliation_entry() -> void:
 	_retaliation_entry = {"position": _player_pos, "yaw": _look_yaw, "pitch": _look_pitch}
@@ -3276,6 +3748,7 @@ func retry_protected_npc() -> void:
 	if _law == null or not _law.retaliation.active: return
 	_law.retaliation.reset()
 	if _miners != null and is_instance_valid(_miners): _miners.reset_ground()   # the dug heaps as they were (F3)
+	_roll_back_stockpile()
 	if _mounted: _dismount()
 	if not _retaliation_entry.is_empty():
 		_player_pos = _retaliation_entry.position
@@ -3404,7 +3877,7 @@ func coins_spent() -> int: return _spent
 ## The personal armory's key stays out of the trade: while Rich has the counter up, the loadout
 ## selector (and the trade's own E) must not fight over the same key.
 func toggle_armory() -> void:
-	if _shop_open or _mounted or not _running or _resolved or _show_blocks_control:
+	if _shop_open or _mounted or _at_darts() or not _running or _resolved or _show_blocks_control:
 		return
 	super()
 func armory_open() -> bool:
@@ -3441,7 +3914,12 @@ func _collide(p: Vector3) -> Vector3:
 		return _ladder.collide_deck(p, up)
 	if _hotel != null and _hotel.upstairs():
 		return _hotel.collide_up(p)                    # the Grand Hotel's upper floor: its own walls, rail, rooms and furniture
+	if _upstairs != null and _upstairs.owns(p):
+		return _upstairs.collide(p)
 	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+	if _upstairs != null and _upstairs.inside(p):
+		var ug: Vector3 = _upstairs.collide(Vector3(c.x, p.y, c.y))
+		c = Vector2(ug.x, ug.z)
 	if _hotel != null:
 		var hg: Vector3 = _hotel.collide_ground(Vector3(c.x, p.y, c.y))
 		c = Vector2(hg.x, hg.z)
@@ -3480,6 +3958,19 @@ func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 		_hud.set_search_prompt(text)
 	_hotel_prompt = text
 
+## The Armory's stair and upper floor under his boots.
+func _tick_upstairs() -> void:
+	if _upstairs == null or _climbing() or _on_balcony() or _mounted or _depart_mounted:
+		return
+	var there: bool = _upstairs.inside(_player_pos)
+	if there: _upstairs.refresh(armory)
+	if there or _upstairs_owns_ground:
+		var y: float = _upstairs.floor_y(_player_pos) if there else 0.0
+		if not there: _upstairs.level = 0
+		if absf(y - _ground_y) > 0.0005:
+			_set_ground(y)
+		_upstairs_owns_ground = there
+
 func _hotel_try() -> bool:
 	if _hotel == null or not has_player_control() or _mounted or _show_active or _hold > 0.0 or _shop_open:
 		return false
@@ -3490,7 +3981,7 @@ func _hotel_try() -> bool:
 			return true
 		"short":
 			if _hud != null:
-				_hud.toast("A ROOM IS %d BTC A NIGHT - YOU HAVE %s BTC" % [Ep2GrandHotel.ROOM_BTC, str(GameManager.purse_btc_balance())], 2.6)
+				_hud.toast("A ROOM IS %d BTC A NIGHT - YOU HAVE %s BTC" % [Ep2GrandHotel.ROOM_BTC, GameManager.purse_btc_text()], 2.6)
 			return true
 		"already":
 			return true
@@ -3505,7 +3996,7 @@ func _hotel_try() -> bool:
 			return true
 		"short":
 			if _hud != null:
-				_hud.toast("THEIR COMPANY IS 0.5 BTC - YOU HAVE %s BTC" % str(GameManager.purse_btc_balance()), 2.6)
+				_hud.toast("THEIR COMPANY IS 0.5 BTC - YOU HAVE %s BTC" % GameManager.purse_btc_text(), 2.6)
 			return true
 		"done":
 			return true
@@ -3559,7 +4050,10 @@ func _on_balcony() -> bool:
 
 ## Not while a story beat has him (the draw, a show, a held line, the shop or the trade, the crank, the law): then [E] means that.
 func _ladder_allowed() -> bool:
-	if _ladder == null or not has_player_control() or _show_active or _hold > 0.0 or _shop_open or _mounted or _depart_mounted:
+	return _ladder != null and not _at_darts() and _free_to_act()
+
+func _free_to_act() -> bool:
+	if not has_player_control() or _show_active or _hold > 0.0 or _shop_open or _mounted or _depart_mounted:
 		return false
 	if _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW]:
 		return false
@@ -3576,6 +4070,148 @@ func _ladder_try() -> bool:
 		set_aim(false)                                 # no sights up on a ladder
 		return true
 	return false
+
+# --- the BONDS dart board in the saloon -----------------------------------------------------------------------------------------------
+
+func _at_darts() -> bool:
+	return _darts != null and _darts.active()
+
+## He may buy at the bar when the barman is free and no whiskey is owed there.
+func _can_buy_darts() -> bool:
+	return _darts != null and _darts.is_ready() and not GameManager.darts_owned and _free_to_act() and not _at_darts() \
+		and not _beat in [Beat.TO_BAR, Beat.DRINKS] and _bartender != null and not _bartender.dead \
+		and (_barman == null or not _barman.is_serving()) \
+		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT)) < DARTS_BUY_R
+
+const DARTS_BUY_R := 1.7
+const DARTS_TAKE_R := 2.6
+const DARTS_BAR_AT := Vector3(-0.35, BAR_TOP_Y, -8.72)   # where the box of darts stops on the bar
+
+func _darts_try() -> bool:
+	if _at_darts():
+		_darts.leave()
+		return true
+	if _can_buy_darts():
+		_buy_darts()
+		return true
+	return _can_play_darts() and _darts.step_up(_player_pos) and _start_darts()
+
+func _can_play_darts() -> bool:
+	return GameManager.darts_owned and _darts_box == null and _darts != null and _free_to_act() and _darts.in_reach(_player_pos) \
+		and _player_pos.y <= _ground_y + 0.05
+
+func _start_darts() -> bool:
+	if _vm != null:
+		_vm.set_aim(false)
+	_moving = false
+	if _hud != null:
+		_hud.toast("", 0.0)
+	return true
+
+func _buy_darts() -> void:
+	if not GameManager.buy_darts(Ep2SaloonDarts.PRICE_BTC):
+		_begin_carry_line("town_darts_short")
+		if _hud != null:
+			_hud.toast("DARTS ARE %s - YOU HAVE %s BTC" % [Ep2SaloonDarts.PRICE_TEXT, GameManager.purse_btc_text()], 2.6)
+		return
+	GameManager.save_session()
+	_town_sfx("coin_land")
+	_begin_carry_line("town_darts_sold")
+	_darts_box = Ep2SaloonDarts.box_model()
+	_darts_box.name = "BoxOfDarts"
+	_visuals.add_child(_darts_box)
+	var at: Vector3 = Ep2GoldTown.local_to_world("Bldg_Saloon", DARTS_BAR_AT)
+	if _barman != null:
+		_barman.hand_over(_darts_box, at)
+	else:
+		_darts_box.position = at
+
+## His box of darts is picked up once it has stopped in front of him.
+func _tick_darts_box() -> void:
+	if _darts_box == null or (_barman != null and _barman.is_serving()) \
+			or _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT)) > DARTS_TAKE_R:
+		return
+	_darts_box.queue_free()
+	_darts_box = null
+	_town_sfx("dart_pull")
+	if _hud != null:
+		_hud.toast("THREE DARTS - THE BONDS BOARD IS ON THE RIGHT WALL", 3.0)
+
+func _darts_prompt_text() -> String:
+	var text: String = ""
+	if _at_darts():
+		text = "Put the darts down" if _darts.phase == Ep2SaloonDarts.Phase.AIM else ""
+	elif _can_buy_darts():
+		text = "Buy darts - %s" % Ep2SaloonDarts.PRICE_TEXT
+	elif _can_play_darts():
+		text = "Throw darts"
+	elif _darts != null and not GameManager.darts_owned and _free_to_act() and _darts.in_reach(_player_pos):
+		if _hud != null and TouchUi.keys_shown():
+			return "The barman sells darts"
+	return text + (" [E]" if text != "" and TouchUi.keys_shown() else "")
+
+func _tick_darts(delta: float) -> void:
+	if _darts == null:
+		return
+	if _at_darts() and (not has_player_control() or (_law != null and (_law.cell_locked() or _law.retaliation.active)) or _beat == Beat.DRAW):
+		_darts.abort()
+	var was: bool = _at_darts()
+	_darts.step(delta, _camera)
+	if was and not _at_darts():
+		GameManager.save_session()
+	_tick_darts_box()
+	if _hud == null:
+		return
+	_hud.clear_view = _at_darts()
+	if _at_darts():
+		_hud.show_ammo = false
+	elif not _hud.show_ammo and _darts_view_k > 0.0:
+		_hud.show_ammo = true
+	var text: String = _darts_prompt_text()
+	if text != "" or _darts_prompt != "":
+		_hud.set_search_prompt(text)
+	_darts_prompt = text
+
+## The throwing view: eased into from wherever he was looking, and back out to his own view facing the board.
+func _darts_camera(delta: float) -> void:
+	if _at_darts():
+		var eye := Vector3(_player_pos.x, _player_pos.y + eye_height, _player_pos.z)
+		if _darts.walking():
+			eye.y += sin(_walk_phase) * 0.012
+		_walk_phase += delta * (7.0 if _darts.walking() else 0.0)
+		_darts_view = _darts.view_xform(eye)
+		var size: Vector2 = get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
+		_darts_fov = _darts.fov_now(size.x / maxf(size.y, 1.0))
+		_darts_view_k = maxf(_darts_view_k, _darts.view_k()) if _darts.phase == Ep2SaloonDarts.Phase.STEP_UP else 1.0
+		if _darts_view_k >= 1.0:
+			var d: Vector3 = -_darts_view.basis.z
+			_look_yaw = atan2(d.x, d.z)
+			_player_yaw = _look_yaw
+			_look_pitch = clampf(asin(clampf(d.y, -1.0, 1.0)), FPS_PITCH_MIN, FPS_PITCH_MAX)
+	elif _darts_view_k > 0.0:
+		_darts_view_k = maxf(0.0, _darts_view_k - delta / 0.35)
+	if _darts_view_k <= 0.0:
+		return
+	var k: float = smoothstep(0.0, 1.0, _darts_view_k) if not _at_darts() else _darts_view_k
+	if _at_darts():
+		_camera.transform = Transform3D(Basis(_camera.basis.get_rotation_quaternion().slerp(_darts_view.basis.get_rotation_quaternion(), k)), _darts_view.origin)
+	_camera.fov = lerpf(_camera.fov, _darts_fov, k)
+
+func _on_dart_landed(hit: Dictionary) -> void:
+	if _hud != null:
+		_hud.toast(Ep2SaloonDarts.call_out(hit), 1.6, Ep2FpsHud.Token.NONE, true)
+	if hit["new_bond"] and GameManager.darts_bonds.size() == Ep2SaloonDarts.BOND_COUNT:
+		_town_sfx("crowd_cheer")
+		if _hud != null:
+			_hud.toast("EVERY BOND ON THE BOARD!", 3.4, Ep2FpsHud.Token.NONE, true)
+	elif hit["kind"] == "bull" and _hold <= 0.0 and _free_to_act() and not _bartender.dead:
+		_begin_carry_line("town_darts_bull")
+
+func get_darts() -> Ep2SaloonDarts:
+	return _darts
+
+func get_darts_box() -> Node3D:
+	return _darts_box
 
 ## Every frame: drive a climb (his feet on the rungs, his eye with them, facing the ladder), keep him on the balcony's boards while
 ## he is up there, and offer "Climb [E]" / "Climb down [E]" in reach.

@@ -25,25 +25,25 @@ const SNEAK_TRAIL: Array = [Vector2(0.0, 4.0), Vector2(1.0, 17.0), Vector2(-2.5,
 	Vector2(4.0, 178.0), Vector2(2.0, 194.0), Vector2(-4.0, 206.0), Vector2(-7.0, 214.0)]
 const QUAD_POS := Vector3(-11.5, 0.0, 219.0)        # hidden in the thicket beside the end of the trail
 const QUAD_YAW := 0.0                              # nose toward +z
-const RIDE_TRAIL: Array = [Vector2(-11.5, 219.0), Vector2(-6.0, 229.0), Vector2(2.0, 243.0), Vector2(10.0, 263.0), Vector2(14.0, 290.0),
-	Vector2(8.0, 320.0), Vector2(-6.0, 348.0), Vector2(-16.0, 378.0), Vector2(-14.0, 410.0), Vector2(-2.0, 440.0), Vector2(12.0, 470.0),
-	Vector2(20.0, 505.0), Vector2(14.0, 540.0), Vector2(0.0, 570.0), Vector2(-14.0, 600.0), Vector2(-20.0, 635.0), Vector2(-12.0, 668.0),
-	Vector2(2.0, 698.0), Vector2(14.0, 730.0), Vector2(16.0, 765.0), Vector2(6.0, 798.0), Vector2(-8.0, 828.0), Vector2(-12.0, 860.0),
-	Vector2(-5.0, 890.0), Vector2(3.0, 918.0), Vector2(2.0, 942.0), Vector2(1.0, 957.0),
-	Vector2(-4.0, 990.0), Vector2(-10.0, 1040.0), Vector2(-7.0, 1100.0), Vector2(3.0, 1160.0), Vector2(9.0, 1220.0), Vector2(6.0, 1285.0),
-	Vector2(1.0, 1345.0), Vector2(0.0, 1385.0), Vector2(0.0, 1403.0)]
+## The thicket round the hide, QUAD_POS-relative [x, z, height]: rooted firs on the sides nobody works or rides through.
+const HIDE_FIRS: Array = [Vector3(-3.3, 0.9, 5.4), Vector3(-3.6, -1.6, 6.6), Vector3(-5.3, -0.2, 8.0), Vector3(-2.7, 3.7, 4.6),
+	Vector3(-4.9, 2.6, 7.2), Vector3(-4.6, -4.3, 5.0), Vector3(-1.3, 6.0, 5.8), Vector3(8.7, -0.4, 5.2), Vector3(9.6, 4.6, 6.8)]
+const HIDE_FERNS: Array = [Vector3(-2.3, -2.4, 1.0), Vector3(-2.2, 2.2, 1.2), Vector3(-1.9, 0.2, 0.9), Vector3(-3.4, -3.2, 1.3),
+	Vector3(-0.9, 3.1, 1.1), Vector3(0.5, 3.9, 0.9), Vector3(7.6, 1.6, 1.1), Vector3(7.7, -2.6, 1.3), Vector3(-5.8, -2.4, 1.4),
+	Vector3(-4.2, 4.6, 1.3), Vector3(7.4, 6.2, 1.2), Vector3(-1.9, -3.8, 0.8), Vector3(-6.4, 1.6, 1.2)]
+const RIDE_TRAIL := Ep2SharedFacts.RIDE_TRAIL
 const RIDE_SPEED := 12.5                            # the straights
 const RIDE_BEND_SPEED := 7.5                        # Inferno brakes into the bends
-const QUAD_MODEL := "res://src/episode2/assets/vehicles/flame_quad_ai.glb"
-const QUAD_WHEEL_R := 0.5
+const QUAD_MODEL := Ep2SharedFacts.QUAD_MODEL
+const QUAD_WHEEL_R := Ep2SharedFacts.QUAD_WHEEL_R
 const SEAT_TOP := 1.43                              # the rack deck (Lil Blunt kneels on it)
-const SEAT_TOP_DRIVER := 1.38                       # the bench Inferno sits on, at his hips
+const SEAT_TOP_DRIVER := Ep2SharedFacts.SEAT_TOP_DRIVER
 ## Inferno rides SEATED (his Chair_Sit_Idle_M clip frozen at 4 s); Lil Blunt kneels on the rear of the seat / rack, eye just above
 ## Inferno's head, so he sees the road over him and the rack hoop is his rest (tools/ep2_shots/rider_probe.gd printed these numbers).
-const BULL_SIT_CLIP := "Chair_Sit_Idle_M"
+const BULL_SIT_CLIP := Ep2SharedFacts.BULL_SIT_CLIP
 const BULL_SIT_AT := 4.0
-const BULL_HIPS := Vector3(0.35, 1.10, -0.49)       # his hips in actor space in that pose
-const BULL_SEAT_F := -0.50                          # his hips along the seat (+ = toward the nose)
+const BULL_HIPS := Ep2SharedFacts.BULL_HIPS
+const BULL_SEAT_F := Ep2SharedFacts.BULL_SEAT_F
 const GRIP_F := 0.52
 const GRIP_U := 1.74
 const GRIP_X := 0.56
@@ -71,6 +71,8 @@ const BULL_AHEAD := ["vo_bull_ahead1", "vo_bull_ahead2", "vo_bull_ahead3"]      
 const BULL_WAIT := ["vo_bull_wait1", "vo_bull_wait2"]                           # Lil Blunt lags: a look back, a word
 const BULL_EASY := ["vo_bull_woods_sneak", "vo_bull_sneak2", "vo_bull_sneak3"]  # the rare murmur while they walk
 const BULL_QUIET := ["vo_bull_woods_quiet", "vo_bull_quiet2"]                   # he ran, a bear heard
+const BULL_SHOT := "vo_bull_woods_shot"                                         # Lil Blunt fired: a warning that names no gun
+const BULL_SHOT_BY_GUN := {Ep2ArmoryState.WIN: "woods_bull_shot_winchester", Ep2ArmoryState.REM: "woods_bull_shot_remington"}
 const BULL_COVER := ["vo_bull_cover1", "vo_bull_cover2", "vo_bull_cover3"]      # Lil Blunt is in trouble: Inferno fires
 const HEALTH_MAX := 3                              # the story's 3-heart cap (no second health system)
 const BEAR_ACTIVE_R := 180.0                       # bears further than this sleep in the engine (hidden, not processed). Past SHOT_REACH: a bear
@@ -79,7 +81,7 @@ const SHOT_REACH := 170.0                          # a round's reach in the wood
 const BEAR_CRY_R := 200.0                          # a wounded bear's cry carries past the rifle's reach: a hit is heard wherever it lands
 const ARROW_SPEED := 40.0
 const ARCHERS_AT_ONCE := 2                         # the active-attack budget: at most this many bows drawn on him at a time
-const VM_KEY_ENERGY := 4.7                         # measured: holds the held rifle at 0.34-0.38 mean in every direction (sun-only: 0.03-0.35)
+const VM_KEY_ENERGY := Ep2SharedFacts.VM_KEY_ENERGY
 
 const SCOUTS: Array = [
 	{"name": "Twitch", "role": "brawler", "routine": "patrol", "pos": Vector2(33.0, 50.0),
@@ -168,6 +170,18 @@ var _stable_yard: Ep2StableYard = null
 var _stable_prompt_shown: bool = false
 signal stable_voice_requested(line_id: String, voice_id: String)
 signal stable_captioned(who: String, text: String)
+## The cliff or the wolves ended the attempt on foot: he starts again at the bottom of the mine elevator.
+signal lift_restart_requested
+var rim: Ep2WoodsRim = null
+var wolves: Ep2WolfPack = null
+var wolf_wood: Ep2WolfWood = null
+const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
+const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
+const CLIFF_YELL_Y := -2.0
+const BULL_RESUME := Ep2SharedFacts.BULL_RESUME
+var story_open: bool = false                        # the walk is under way: coming back up the elevator goes on with it
+var _restart_at_lift: bool = false
+var _falling: bool = false
 var _exit_kit: Node3D = null                          # the mine-lift walkway kit, for the mine exit + bridge
 var light_grade: String = "golden"
 var _ground_mat: StandardMaterial3D = null
@@ -179,9 +193,8 @@ var _quad: Node3D = null
 var _quad_wheels: Array = []
 var _quad_modelled: bool = false
 var _quad_light: SpotLight3D = null
-var _cover: Node3D = null
-var _cover_bits: Array = []                         # [Node3D, Vector3 outward velocity, float spin, Transform3D rest]
-var _reveal_t: float = -1.0
+var _hide: Ep2QuadCamouflage = null
+var _reveal_t: float = -1.0                         # seconds since his fist began to pull the net (-1: it still lies on the quad)
 var _riding: bool = false
 ## M1 (FIX THE SHIT 7): how Inferno sits the quad on this ride - ALERT (the fold, low behind the bars) while bears hold the road,
 ## CRUISE (sat up) once it is clear (`_road_clear_for_cruise`). One way: a quad that has left the last picket does not get caught.
@@ -303,7 +316,9 @@ func _build_steps() -> Array:
 	var steps: Array = [_step_light_mats, _load_forest_kit, _step_ground, _build_ride_path, _resolve_specs, _build_trails]
 	for i in _forest_chunk_count():
 		steps.append(Callable(self, "_build_forest_chunk").bind(i))
-	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
+	for i in Ep2WolfWood.slices():
+		steps.append(Callable(self, "_grow_wolf_wood").bind(i))
+	steps.append_array([_build_sun_shafts, _build_mine_hut, _build_rim, _build_quad, _build_cover, _build_desert, _build_lake_glimpse])
 	if not world_backdrop:
 		_town_col = {}
 		steps.append_array(Ep2GoldTown.build_steps(_visuals, true, true, _town_col))
@@ -337,25 +352,39 @@ func _warm_views() -> Array:
 ## Build just the mine-facing landscape using exactly the gameplay builders.
 ## Used by the lift so its window is the place the player walks into.
 func build_surface_vista() -> Node3D:
+	Ep2Slice.hold()
+	grow_surface_vista()
+	Ep2Slice.release()
+	return _visuals
+
+
+## `build_surface_vista`, pausing between its parts; the finished landscape is `_visuals`.
+func grow_surface_vista() -> void:
 	_visuals = Node3D.new()
 	_env_node = WorldEnvironment.new()
 	add_child(_env_node)
 	_sun = DirectionalLight3D.new()
 	add_child(_sun)
 	_step_light_mats()
+	await Ep2Slice.warm(FOREST_KIT)
 	_load_forest_kit()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_step_ground(4.0)  # The surface floor begins outside the mine mouth, never across the lift shaft.
 	_build_ride_path()
 	_resolve_specs()
 	_build_trails()
 	_visuals.get_node("LiftPad").free()  # This gameplay spawn pad would overlap the cage in the preview.
 	for i in 3:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		_build_forest_chunk(i)
+	for i in 8:                               # as far down the trail as the mine mouth shows
+		if Ep2Slice.due(): await Ep2Slice.next()
+		_grow_wolf_wood(i)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_exit_bridge()
 	if _exit_kit != null:
 		_exit_kit.free()
 		_exit_kit = null
-	return _visuals
 
 
 func _step_bull() -> void:
@@ -369,7 +398,7 @@ func _step_light_mats() -> void:
 		_plain(Color(0.27, 0.42, 0.12), 0.95)]
 
 
-func _step_ground(z_start: float = -30.0) -> void:
+func _step_ground(z_start: float = Ep2WoodsRim.FLOOR_Z) -> void:
 	# the forest floor: moss, needles and twigs (Muapi seamless still), world-tiled every 3.5 m - now under a 1 km wood
 	_ground_mat = _tex(FLOOR_TEX, Color(0.82, 0.84, 0.76), 0.28) if ResourceLoader.exists(FLOOR_TEX) else _tex(GRAVEL_TEX, Color(0.38, 0.42, 0.25), 0.35)
 	_ground_mat.uv1_world_triplanar = true
@@ -582,7 +611,7 @@ func _forest_blocked(p: Vector2, margin: float, trees: bool = true, segs: Array 
 		return true
 	if p.distance_to(Vector2(QUAD_POS.x, QUAD_POS.z)) < 6.0 or p.y > FOREST_END_Z:
 		return true
-	if absf(p.x) < HILL_HALF_X and p.y < HILL_FACE_Z and p.y > -14.0:
+	if absf(p.x) < HILL_HALF_X + 0.8 and p.y < HILL_FACE_Z and (trees or p.y > -12.8):      # no trunk stands before the painted walls
 		return true
 	if trees:
 		if absf(p.x) < 7.0 and p.y < 8.0 and p.y > -14.0:
@@ -663,11 +692,9 @@ func _build_forest_chunk(ci: int) -> void:
 			var p2 := Vector2(gx + (q1 - 0.5) * 9.0, gz2 + (q2 - 0.5) * 9.0)
 			if q1 < 0.30 and not _forest_blocked(p2, 7.0, true, segs):
 				var h2: float = 6.0 + 8.0 * q2
-				var rad2: float = 0.10 + 0.012 * h2
-				xf_trunk.append(Transform3D(Basis.from_scale(Vector3(rad2, h2 * 0.97, rad2)), Vector3(p2.x, 0.0, p2.y)))
-				# the crown model starts its branches at 15/40 of its height: sink it so the young tree's branches start ~1 m up
-				var cs2: float = h2 / 40.0 * 1.55
-				xf_crown.append(Transform3D(Basis(Vector3.UP, q2 * TAU) * Basis.from_scale(Vector3.ONE * cs2), Vector3(p2.x, h2 - 40.5 * cs2, p2.y)))
+				var pair: Array = _young_fir(p2, h2, q2 * TAU)
+				xf_trunk.append(pair[0])
+				xf_crown.append(pair[1])
 				_add_tree(p2, 0.45, h2)
 			gz2 += 7.0
 		gx += 7.0
@@ -913,7 +940,7 @@ func _build_mine_hut() -> void:
 	var timber: StandardMaterial3D = _tex(TIMBER_TEX, Color(0.56, 0.42, 0.30), 0.6)
 	_box(Vector3(14.0, 7.0, 6.0), Vector3(0.0, 3.5, -9.0), rock)
 	for sx in [-1.0, 1.0]:
-		_box(Vector3(7.0, 6.0, 8.6), Vector3(sx * 5.6, 3.0, -1.7), rock)          # the hillside either side of the adit
+		_box(Vector3(6.0, 5.4, 7.6), Vector3(sx * 5.1, 2.7, -1.9), rock)          # the hillside either side of the adit
 	_box(Vector3(4.6, 3.0, 8.6), Vector3(0.0, 4.9, -1.7), rock)                    # over the adit roof
 	if _kit_part("Deck2m") == null:
 		_box(Vector3(3.4, 3.6, 0.5), Vector3(0.0, 1.8, -5.9), timber)
@@ -937,6 +964,25 @@ func _build_mine_hut() -> void:
 	for zi in 11:
 		for sx in [-1.0, 1.0]:
 			_add_tree(Vector2(sx * 2.25, -4.0 + float(zi) * 0.8), 0.55, 3.5)
+
+
+## The wolves' ground either side of the wood, a slice at a time.
+func _grow_wolf_wood(i: int) -> void:
+	if wolf_wood == null:
+		wolf_wood = Ep2WolfWood.new()
+		wolf_wood.setup(self)
+		_visuals.add_child(wolf_wood)
+	wolf_wood.grow(i)
+
+
+func _build_rim() -> void:
+	rim = Ep2WoodsRim.new()
+	_visuals.add_child(rim)
+	await rim.build(self)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	wolves = Ep2WolfPack.new()
+	_visuals.add_child(wolves)
+	wolves.setup(self)
 
 
 func _build_exit_bridge() -> void:
@@ -999,12 +1045,14 @@ func _build_quad() -> void:
 	_quad.rotation.y = QUAD_YAW
 	_quad_yaw = QUAD_YAW
 	_visuals.add_child(_quad)
+	await Ep2Slice.warm(QUAD_MODEL)
 	var model: Node3D = null
 	if ResourceLoader.exists(QUAD_MODEL):
 		model = (load(QUAD_MODEL) as PackedScene).instantiate() as Node3D
 	if model != null:
 		model.name = "QuadModel"
 		_quad.add_child(model)
+		Ep2TownQuad.GUN_MOUNT.fit(_quad)
 		_quad_modelled = true
 		for wn in model.find_children("Wheel_*", "Node3D", true, false):
 			if String(wn.name).count("_") == 1:                     # Wheel_FL ... Wheel_RR, not their rims / nuts
@@ -1063,36 +1111,44 @@ func _build_box_quad() -> void:
 	_quad.add_child(_quad_light)
 
 
-## The disguise: ~90 clumps of leaves, branches and a draped net of ferns, bigger than the quad, plus a ring of the same bushes
-## around it, so from the trail it is simply the biggest bush in a thicket.
+## The hide (net, boughs, two leaning firs) and the thicket it stands in: rooted young firs behind it, ferns round its foot.
 func _build_cover() -> void:
-	_cover = Node3D.new()
-	_cover.name = "LeafCover"
-	_visuals.add_child(_cover)
-	_cover.position = QUAD_POS
-	var branch_mat: StandardMaterial3D = _bark_mat if _bark_mat != null else _plain(Color(0.30, 0.20, 0.12), 0.95)
-	for i in 150:
-		var a: float = float(i) * 2.399963                        # golden-angle scatter
-		var rr: float = 0.25 + 1.75 * sqrt(fposmod(float(i) * 0.6180339, 1.0))
-		var x: float = cos(a) * rr * 1.05
-		var z: float = sin(a) * rr * 1.9 - 0.2
-		var y: float = 0.4 + 2.2 * (1.0 - clampf(rr / 2.0, 0.0, 1.0)) + 0.25 * sin(float(i) * 1.7)
-		var sz: float = 0.7 + 0.45 * absf(sin(float(i) * 2.3))
-		var clump := _foliage_bit(i, sz, Vector3(x, y, z), _cover)
-		clump.rotation = Vector3(0.3 * sin(float(i)), float(i), 0.2 * cos(float(i)))
-		_cover_bits.append([clump, Vector3(x, 0.4, z).normalized() * (2.0 + 1.5 * absf(sin(float(i) * 3.1))) + Vector3(0.0, 3.0, 0.0), 2.5 * sin(float(i) * 1.3), clump.transform])
-	for i in 16:
-		var a2: float = float(i) * 0.7854
-		var br := _cyl(0.035, 0.05, 2.0 + 0.5 * sin(float(i)), Vector3(cos(a2) * 0.9, 1.5, sin(a2) * 1.6), branch_mat, _cover, 5)
-		br.rotation = Vector3(0.6 * sin(a2 * 2.0), a2, 0.5 * cos(a2))
-		_cover_bits.append([br, Vector3(cos(a2), 1.0, sin(a2)) * 3.0, 3.0, br.transform])
-	# the surrounding thicket (stays): the same leaf materials, so the pile belongs
-	for i in 22:
-		var a3: float = float(i) * 0.2856
-		if absf(angle_difference(a3, -0.75)) < 0.75:
-			continue                                               # the trail side stays open (where Inferno and the camera come in)
-		var d: float = 3.0 + 1.0 * absf(sin(float(i) * 2.0))
-		_foliage_bit(i, 1.5 + 0.7 * absf(sin(float(i))), QUAD_POS + Vector3(cos(a3) * d * 1.1, 0.0, sin(a3) * d * 1.7), _visuals, true)
+	if not _kit_meshes.has("Trunk") or not _kit_meshes.has("Crown"):
+		return
+	_hide = Ep2QuadCamouflage.new()
+	_hide.name = "QuadHide"
+	_visuals.add_child(_hide)
+	_hide.position = QUAD_POS
+	_hide.rotation.y = QUAD_YAW
+	_hide.build(_kit_meshes, _bark_mat, _crown_mat)
+	var trunks: Array = []
+	var crowns: Array = []
+	for f in HIDE_FIRS:
+		var at: Vector3 = QUAD_POS + Vector3(f.x, 0.0, f.y)
+		var pair: Array = _young_fir(Vector2(at.x, at.z), f.z, _hash01(at.x, at.z, 5.1) * TAU)
+		trunks.append(pair[0])
+		crowns.append(pair[1])
+		_add_tree(Vector2(at.x, at.z), 0.45, f.z)
+	_multi(_kit_meshes["Trunk"], trunks, _bark_mat, 240.0).name = "HideFirTrunks"
+	_multi(_kit_meshes["Crown"], crowns, _crown_mat, 240.0).name = "HideFirCrowns"
+	if not _kit_meshes.has("Fern"):
+		return
+	var ferns: Array = []
+	for f in HIDE_FERNS:
+		ferns.append(Transform3D(Basis(Vector3.UP, f.x * 2.7 + f.y) * Basis.from_scale(Vector3(f.z, f.z * 0.9, f.z)),
+			QUAD_POS + Vector3(f.x, -0.05, f.y)))
+	var mmi := _multi(_kit_meshes["Fern"], ferns, _fern_mat, 120.0)
+	mmi.name = "HideFerns"
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_register_ferns(mmi, ferns)
+
+
+## A rooted young fir `h` metres tall at `p`: [trunk, crown] transforms, the branches starting about a metre up.
+static func _young_fir(p: Vector2, h: float, yaw: float) -> Array:
+	var rad: float = 0.10 + 0.012 * h
+	var cs: float = h / 40.0 * 1.55
+	return [Transform3D(Basis.from_scale(Vector3(rad, h * 0.97, rad)), Vector3(p.x, 0.0, p.y)),
+		Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * cs), Vector3(p.x, h - 40.5 * cs, p.y))]
 
 
 func is_quad_modelled() -> bool: return _quad_modelled
@@ -1101,38 +1157,13 @@ func get_quad_node() -> Node3D:
 	return _quad
 
 
-func get_cover_node() -> Node3D:
-	return _cover
-
-
-func get_cover_bit_count() -> int:
-	return _cover_bits.size()
-
-
-## One piece of the quad's camouflage / the thicket round it: a fern clump (real alpha-cut fern cards) or a cut fir branch, in the same
-## wind materials as the wood so the pile belongs. Falls back to a leaf ball if the forest kit is missing.
-func _foliage_bit(i: int, sz: float, pos: Vector3, parent: Node3D, grounded: bool = false) -> Node3D:
-	if _crown_mat == null or not _kit_meshes.has("Fern"):
-		return _sphere(sz, pos + Vector3(0.0, 0.7 if grounded else 0.0, 0.0), _leaf_mats[i % _leaf_mats.size()], parent, 0.72)
-	var mi := MeshInstance3D.new()
-	if grounded or i % 3 != 0:
-		mi.mesh = _kit_meshes["Fern"]
-		mi.material_override = _fern_mat
-		var k: float = sz * (1.5 if grounded else 1.25)
-		mi.scale = Vector3(k, k * (1.2 if grounded else 1.0), k)
-		mi.position = pos - Vector3(0.0, 0.0 if grounded else sz * 0.45, 0.0)
-	else:
-		var qm := QuadMesh.new()
-		qm.size = Vector2(sz * 1.8, sz * 2.2)
-		mi.mesh = qm
-		mi.material_override = _crown_mat
-		mi.position = pos
-	parent.add_child(mi)
-	return mi
+## The hide over the quad (null when the forest kit is missing).
+func get_hide() -> Ep2QuadCamouflage:
+	return _hide
 
 
 func is_quad_hidden() -> bool:
-	return _cover != null and is_instance_valid(_cover) and _cover.visible and _reveal_t < 0.0
+	return _hide != null and _reveal_t < 0.0
 
 
 # --- the living bears -----------------------------------------------------------------------------------------------------
@@ -1206,6 +1237,8 @@ func _resolve_specs() -> void:
 func _spawn_batch(k: int, count: int) -> void:
 	if _specs.is_empty():
 		_resolve_specs()
+	for clip in [Ep2BearKit.RIG, Ep2BearKit.WALK_CLIP, Ep2BearKit.RUN_CLIP, Ep2BearKit.SIT_CLIPS, Ep2BearKit.COMBAT_CLIPS, Ep2BearKit.RIVER_CLIPS]:
+		await Ep2Slice.warm(clip)
 	for i in range(k * count, mini((k + 1) * count, _specs.size())):
 		if i >= _spawned:
 			_spawn_bear(_specs[i], i)
@@ -1378,6 +1411,8 @@ func _prepare_engine() -> void:
 
 func _prepare_stable_plant() -> void:
 	if _stable_yard != null:
+		for row in Ep2BudPatch.PLANTS:
+			await Ep2Slice.warm(str(row["path"]))
 		_stable_yard.prepare_patch_step()
 
 
@@ -1405,18 +1440,9 @@ func _on_beat_entered(b: int) -> void:
 			_bull.stop()
 			if _hud:
 				_hud.objective = ""
-			_start_show([
-				{"do": "walk", "to": QUAD_POS + NET_STAND, "speed": 2.2},
-				{"do": "face", "at": QUAD_POS + NET_GRAB},
-				{"do": "call", "fn": func() -> void: _begin_carry_line("vo_bull_quad_reveal")},
-				{"do": "reach", "side": "Left", "at": _net_wrist_target(), "ramp": 0.45, "hold": 0.1, "lean": 0.3},
-				{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.2},
-				{"do": "call", "fn": _reveal_quad},
-				{"do": "wait", "t": 1.2},
-				{"do": "release", "side": "Left", "ramp": 0.5, "t": 0.4},
-				{"do": "until", "pred": func() -> bool: return _hold <= 0.0},
-				{"do": "call", "fn": func() -> void: _begin_carry_line("vo_lb_quad_ok")}], true)
-			look_toward(QUAD_POS + Vector3(0.0, 1.3, 0.0), 2.2)
+			_watch_from_beside()
+			_start_show(_uncover_steps(), true)
+			look_toward(QUAD_POS + Vector3(0.6, 1.2, 0.0), 2.2)
 		Beat.MOUNT:
 			_start_show([
 				{"do": "call", "fn": _approach_quad},
@@ -1443,31 +1469,87 @@ func _show_finished() -> void:
 				_hud.objective = "Go to the CERTIFICATES office. Ask about a Miner's License."
 
 
-## The net's edge on his side (QUAD_POS-relative) and where he stands to take it; the pull drags it back toward him.
-const NET_GRAB := Vector3(1.35, 1.45, -0.75)   # chest-high on a 2.9 m Inferno: the draped net's edge on his side
-const NET_STAND := Vector3(1.98, 0.0, -1.05)
-const NET_PULL := 0.6                 # metres his fist drags the edge back
-const NET_SPEED := 4.0                # m/s the pull runs through the net from his hand
+## Where he stands (QUAD_POS-relative) to take each leaning fir, then the net's edge; he backs off along NET_BACK with it.
+const FIR_STANDS: Array = [Vector3(1.75, 0.0, 0.52), Vector3(1.74, 0.0, -0.75)]
+const NET_STAND := Vector3(1.48, 0.0, -1.08)
+const NET_BACK := Vector3(0.90, 0.0, -0.436)
 const NET_CONTACT_M := 0.09
+const FIR_SWING_S := 0.75
+## The way round the dropped net to his side of the quad.
+const MOUNT_WAY := Vector3(5.2, 0.0, 1.0)
+const MOUNT_SIDE := Vector3(1.4, 0.0, 0.0)
+## Where Lil Blunt steps to while Inferno works: behind the quad's corner, with a clear view past him.
+const WATCH_SPOT := Vector3(0.3, 0.0, -5.6)
+enum Hand { FREE, FIR_REACH, FIR_SWING, NET_REACH, NET_PULL }
+var _hand: int = Hand.FREE
+var _hand_t: float = 0.0
+var _fir_i: int = 0
+var _fir_from: Vector3 = Vector3.ZERO
 var _net_wrist: Vector3 = Vector3.INF
-var _net_delay: Array = []            # per cover bit: seconds after the pull starts that it comes away
-var _net_back: Vector3 = Vector3.ZERO  # the way the net is dragged (a checkpoint retry rebuilds it; the bits' own throw is never rewritten)
 
 
-## Where his fist is on the net: the grab point, dragged back toward him once the pull starts.
+func _uncover_steps() -> Array:
+	var steps: Array = [{"do": "call", "fn": func() -> void: _begin_carry_line("vo_bull_quad_reveal")}]
+	if _hide != null:
+		for i in _hide.fir_count():
+			steps.append_array([
+				{"do": "walk", "to": QUAD_POS + (FIR_STANDS[i] as Vector3), "speed": 2.2},
+				{"do": "face", "at": QUAD_POS + _hide.fir_grip(i)},
+				{"do": "call", "fn": _begin_hand.bind(Hand.FIR_REACH, i)},
+				{"do": "reach", "side": "Left", "at": QUAD_POS + _hide.fir_grip(i), "ramp": 0.4, "hold": 0.05, "lean": 0.45},
+				{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.0},
+				{"do": "call", "fn": _begin_hand.bind(Hand.FIR_SWING, i)},
+				{"do": "until", "pred": func() -> bool: return _hand == Hand.FREE, "timeout": 2.0},
+				{"do": "release", "side": "Left", "ramp": 0.35, "t": 0.2}])
+		steps.append_array([
+			{"do": "walk", "to": QUAD_POS + NET_STAND, "speed": 2.2},
+			{"do": "face", "at": QUAD_POS + NET_STAND - NET_BACK * 3.0},
+			{"do": "call", "fn": _begin_hand.bind(Hand.NET_REACH, 0)},
+			{"do": "reach", "side": "Left", "at": QUAD_POS + _hide.grip_at(0.0), "ramp": 0.45, "hold": 0.1, "lean": 0.5},
+			{"do": "until", "pred": func() -> bool: return net_contact_error() <= NET_CONTACT_M, "timeout": 1.2},
+			{"do": "call", "fn": _reveal_quad},
+			{"do": "until", "pred": func() -> bool: return _hand == Hand.FREE, "timeout": 6.0},
+			{"do": "release", "side": "Left", "ramp": 0.45, "t": 0.5}])
+	steps.append_array([
+		{"do": "until", "pred": func() -> bool: return _hold <= 0.0},
+		{"do": "call", "fn": func() -> void: _begin_carry_line("vo_lb_quad_ok")}])
+	return steps
+
+
+func _begin_hand(what: int, fir: int) -> void:
+	_hand = what
+	_hand_t = 0.0
+	_fir_i = fir
+	_net_wrist = Vector3.INF
+	if what == Hand.FIR_SWING:
+		_fir_from = Ep2BullHero.final_grip_world(_bull)
+		_hide.take_fir(fir)
+		_sfx3d("ep2_leaves_pull", _fir_from, -6.0)
+		_bull.face_point(QUAD_POS + (Ep2QuadCamouflage.FIRS[fir][2] as Vector3) + Vector3(1.0, 0.0, 0.0))
+
+
+## Where his fist belongs now (world): on the leaning stem, swinging it out to his side, or on the net's edge as it comes.
 func _net_point() -> Vector3:
-	var p: Vector3 = QUAD_POS + NET_GRAB
-	if _reveal_t >= 0.0 and _bull != null:
-		var back: Vector3 = Vector3(_bull.global_position.x - p.x, 0.0, _bull.global_position.z - p.z).normalized()
-		p += back * NET_PULL * clampf(_reveal_t / 0.6, 0.0, 1.0)
-	return p
+	if _hide == null:
+		return QUAD_POS
+	match _hand:
+		Hand.FIR_REACH:
+			return QUAD_POS + _hide.fir_grip(_fir_i)
+		Hand.FIR_SWING:
+			var body := Basis(Vector3.UP, _bull.facing)
+			var out: Vector3 = _bull.global_position + body * Vector3(0.62, 0.0, 0.80) + Vector3.UP * 1.95
+			var k: float = smoothstep(0.0, 1.0, _hand_t / FIR_SWING_S)
+			return _fir_from.lerp(out, k)
+		Hand.NET_REACH, Hand.NET_PULL:
+			return QUAD_POS + _hide.grip_at(maxf(_reveal_t, 0.0))
+	return Ep2BullHero.final_grip_world(_bull)
 
 
 func _net_wrist_target() -> Vector3:
 	return Ep2BullHero.wrist_for_fist_at(_bull, _net_point()) if _bull != null else _net_point()
 
 
-## His fist to the net's edge (final drawn pose, metres): the pull may only start on contact.
+## His fist to what it holds (final drawn pose, metres): a piece may only move on contact.
 func net_contact_error() -> float:
 	return Ep2BullHero.final_grip_world(_bull).distance_to(_net_point()) if _bull != null else INF
 
@@ -1475,32 +1557,34 @@ func net_contact_error() -> float:
 func _tick_net_hand() -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull else null
 	if hero != null and hero.hip != null:
-		hero.hip.rifle_up = 0.6 * _bull.reach_weight("Left") if _beat == Beat.REVEAL else 0.0     # the rifle stays upright in that fist
-	if _beat != Beat.REVEAL or _bull == null or _bull.reach_weight("Left") <= 0.05:
+		hero.hip.rifle_up = 0.6 * _bull.reach_weight("Left") if _beat == Beat.REVEAL else 0.0
+	if _beat != Beat.REVEAL or _bull == null or _hand == Hand.FREE or _bull.reach_weight("Left") <= 0.05:
 		_net_wrist = Vector3.INF
 		return
-	_net_wrist = _net_wrist.lerp(_net_wrist_target(), 0.25) if _net_wrist.is_finite() else _net_wrist_target()
+	_net_wrist = _net_wrist.lerp(_net_wrist_target(), 0.6 if _hand == Hand.NET_PULL else 0.35) if _net_wrist.is_finite() else _net_wrist_target()
 	_bull.retarget_reach("Left", _net_wrist)
 
 
 func _reveal_quad() -> void:
 	_reveal_t = 0.0
-	var grab: Vector3 = QUAD_POS + NET_GRAB
-	var back: Vector3 = Vector3(_bull.global_position.x - grab.x, 0.0, _bull.global_position.z - grab.z).normalized() if _bull else Vector3.RIGHT
-	_net_delay.clear()
-	for bit in _cover_bits:
-		var n: Node3D = bit[0]
-		_net_delay.append(n.global_position.distance_to(grab) / NET_SPEED)
-	_net_back = back
+	_begin_hand(Hand.NET_PULL, 0)
 	_sfx("ep2_leaves_pull")
 	_noise(QUAD_POS, 10.0, "leaves")
+
+
+## Lil Blunt steps up to where he can see the work, unless the quad or Inferno's ground lies between.
+func _watch_from_beside() -> void:
+	var to: Vector3 = QUAD_POS + WATCH_SPOT
+	if _player_pos.z > QUAD_POS.z - 3.5 or _player_pos.distance_to(to) < 0.8:
+		return
+	_glide_to(to, FPS_EYE_HEIGHT, _player_pos.distance_to(to) / 2.4)
 
 
 func _approach_quad() -> void:
 	# Close the actual distance on foot before climbing; no long camera flight through the bike.
 	var passenger := QUAD_POS + Vector3(-1.4, 0.0, -1.9)
 	_glide_to(passenger, FPS_EYE_HEIGHT, maxf(0.6, _player_pos.distance_to(passenger) / 3.2))
-	_bull.walk_to(QUAD_POS + Vector3(1.4, 0.0, 0.0), 2.2)
+	_bull.walk_to(QUAD_POS + MOUNT_SIDE, 3.0, PackedVector2Array([Vector2(QUAD_POS.x + MOUNT_WAY.x, QUAD_POS.z + MOUNT_WAY.z)]))
 
 
 func _mount() -> void:
@@ -1717,12 +1801,17 @@ func _tick(delta: float) -> void:
 			_hud.set_search_prompt("Search %s [E]" % body.display_name() if body != null else "")
 		_stable_prompt_shown = dude_prompt
 	if _failing:
+		if wolves != null:
+			wolves.tick(delta)                     # the pack does not freeze over him while the screen goes down
 		_tick_fail(delta)
 		return
 	_tick_glide(delta)
 	_tick_bull_swing(delta)
 	_tick_cover(delta)
 	_tick_bears(delta)
+	if rim != null:
+		rim.tick(delta)
+		wolves.tick(delta)
 	_tick_arrows(delta)
 	_tick_player_arrows(delta)
 	_tick_footsteps(delta)
@@ -2091,8 +2180,15 @@ func _noise(at: Vector3, radius: float, kind: String) -> int:
 			var qi: int = int(_line_idx.get("quiet", 0))
 			_line_idx["quiet"] = qi + 1
 			_bull_chat_cd = maxf(_bull_chat_cd, 12.0)
-			_begin_carry_line("vo_bull_woods_shot" if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
+			_begin_carry_line(_bull_shot_line() if shot else str(BULL_QUIET[qi % BULL_QUIET.size()]))
 	return n
+
+
+## Inferno's warning after a shot, naming the gun in Lil Blunt's hands. A gun he has no recorded name for, or a clip that has not
+## streamed in yet, gets the warning that names none.
+func _bull_shot_line() -> String:
+	var id: String = str(BULL_SHOT_BY_GUN.get(armory.equipped, ""))
+	return id if id != "" and Ep2TownVoiceBank.stream(id) != null else BULL_SHOT
 
 
 ## Inferno defends him: a bear that has seen them and comes on, he levels his rifle and fires (no arm IK - the rifle pivots in his
@@ -2157,8 +2253,8 @@ func _tick_bull_defence(delta: float) -> void:
 		_bull_fire_at(threat, 0.72 if struggling else 0.55)
 
 
-const RIDE_TWO_HAND_RANGE := 11.0          # a bear further than this, on a straight, gets an aimed two-handed shot
-const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth with no hand on the bars ("slows down slightly")
+const RIDE_STEADY_RANGE := 11.0            # a bear further than this, on a straight, gets a steadier shot
+const RIDE_HANDS_OFF_EASE := 0.2           # the quad's speed target drops by a fifth while his left hand is off its bar
 var _ride_bear: Ep2BearBrain = null
 var _ride_chance: float = 0.5
 
@@ -2192,20 +2288,17 @@ func _tick_bull_ride_cover(delta: float) -> void:
 		return
 	var aim_at: Vector3 = best.actor.position + Vector3(0.0, best.actor.height_m * 0.6, 0.0)
 	var hip: Ep2BullHipFire = Ep2BullHipFire.of(_bull)
-	if hero != null and hip != null and hip.boot_valid and hip.bars >= 0.999:
-		var to: Vector3 = aim_at - _bull.position
+	if hero != null and hip != null and hip.gun_valid and hip.bars >= 0.999:
+		var to: Vector3 = aim_at - hip.gun_rest * Ep2BullHipFire.FORE_GRIP
 		var yaw: float = Vector3(sin(_quad_yaw), 0.0, cos(_quad_yaw)).signed_angle_to(Vector3(to.x, 0.0, to.z).normalized(), Vector3.UP)
 		var straight: bool = absf(angle_difference(float(_ride_sample(_ride_s)[1]), float(_ride_sample(_ride_s + 14.0)[1]))) < 0.15
-		var one_ok: bool = yaw >= Ep2BullHipFire.RIDE_ONE_YAW_MIN and yaw <= Ep2BullHipFire.RIDE_ONE_YAW_MAX
-		var two_ok: bool = absf(yaw) <= Ep2BullHipFire.RIDE_TWO_YAW
-		var two: bool = two_ok and (not one_ok or (best_d > RIDE_TWO_HAND_RANGE and straight))
-		if not one_ok and not two_ok:
-			_bull_ride_cd = 0.3                                            # behind him on the left: no shot, look again in a moment
+		if yaw < Ep2BullHipFire.RIDE_YAW_MIN or yaw > Ep2BullHipFire.RIDE_YAW_MAX:
+			_bull_ride_cd = 0.3                                            # the mount does not swing that far: look again in a moment
 			return
-		if not hero.ride_shoot(aim_at, two):
+		if not hero.ride_shoot(aim_at):
 			return
 		_ride_bear = best
-		_ride_chance = (0.8 if two else (0.6 if hurt else 0.45))           # an aimed two-handed shot hits more often
+		_ride_chance = 0.8 if best_d > RIDE_STEADY_RANGE and straight else (0.6 if hurt else 0.45)
 	else:
 		_bull_fire_at(best, 0.72 if hurt else 0.5)
 	_bull_ride_cd = (1.7 if hurt else 2.6) + _rng.randf() * 0.7
@@ -2274,26 +2367,27 @@ func _flash(at: Vector3) -> void:
 
 
 func _tick_cover(delta: float) -> void:
+	if _hide == null:
+		return
+	_hand_t += delta
+	if _hand == Hand.FIR_SWING:
+		_hide.carry_fir(_fir_i, Ep2BullHero.final_grip_world(_bull) - QUAD_POS, _hand_t / FIR_SWING_S)
+		if _hand_t >= FIR_SWING_S:
+			_hide.toss_fir(_fir_i)
+			_hand = Hand.FREE
+	_hide.tick(delta)
+	if _reveal_t >= 0.0 and not _hide.net_done():
+		_reveal_t += delta
+		var held: bool = _hand == Hand.NET_PULL
+		if held:
+			var moved: Vector3 = _hide.grip_at(_reveal_t) - _hide.grip_at(0.0)
+			_bull.back_to(QUAD_POS + NET_STAND + Vector3(moved.x, 0.0, moved.z))
+			if _reveal_t >= _hide.bake.let_go:
+				_hand = Hand.FREE
+		var pull: Vector3 = Ep2BullHero.final_grip_world(_bull) - QUAD_POS - _hide.grip_at(_reveal_t) if held else Vector3.ZERO
+		_hide.grip_pull = pull.limit_length(0.35) if held else _hide.grip_pull * exp(-8.0 * delta)
+		_hide.set_net_time(_reveal_t)
 	_tick_net_hand()
-	if _reveal_t < 0.0 or _cover == null or not is_instance_valid(_cover):
-		return
-	var last: float = 1.5 + (_net_delay.max() if not _net_delay.is_empty() else 0.0)
-	if _reveal_t >= last:
-		return
-	_reveal_t += delta
-	for i in _cover_bits.size():
-		var bit: Array = _cover_bits[i]
-		var local: float = _reveal_t - (float(_net_delay[i]) if i < _net_delay.size() else 0.0)
-		if local <= 0.0:
-			continue                          # the pull has not reached this clump yet: it stays put
-		var k: float = clampf(local / 1.5, 0.0, 1.0)
-		var n: Node3D = bit[0]
-		var vel: Vector3 = (bit[1] as Vector3) * 0.6 + _net_back * 2.2      # thrown the way the net is dragged
-		n.position += vel * delta * (1.0 - k * 0.6)
-		n.rotation.y += float(bit[2]) * delta
-		n.scale = Vector3.ONE * maxf(0.0, 1.0 - k * k)
-	if _reveal_t >= last:
-		_cover.visible = false
 
 
 func _tick_ride(delta: float) -> void:
@@ -2476,8 +2570,21 @@ func _update_vertical(delta: float) -> void:
 	if _riding or not _glide.is_empty():
 		return
 	if _player_pos.z < FOREST_END_Z + 30.0:
-		_ground_y = _obstacles.ground_at(_player_pos)     # on a rock or a log he jumped onto; the forest floor (0) everywhere else
+		_ground_y = -200.0 if Ep2WoodsRim.over_edge(_player_pos) else _obstacles.ground_at(_player_pos)     # on a rock or a log he jumped onto; the forest floor (0) everywhere else
 	super._update_vertical(delta)
+	if _ground_y < -100.0:
+		_tick_cliff_fall(delta)
+
+
+## Off the cliff: he drops clear of the face, yells, and the attempt ends before the valley floor.
+func _tick_cliff_fall(delta: float) -> void:
+	_player_pos.z = minf(_player_pos.z - 1.6 * delta, Ep2WoodsRim.resolve(_player_pos).z)
+	if _player_pos.y < CLIFF_YELL_Y and not _falling:
+		_falling = true
+		_sfx3d("fall_yell", _player_pos + Vector3(0.0, 1.4, 0.0), 4.0, 1.0, 60.0)
+	if _player_pos.y < Ep2WoodsRim.LETHAL_Y and not _failing:
+		_restart_at_lift = true
+		_fail("cliff")
 
 
 func _can_jump() -> bool:
@@ -2500,7 +2607,7 @@ func _is_calm() -> bool:
 	for b: Ep2BearBrain in _bears:
 		if b.is_alert():
 			return false
-	return true
+	return wolves == null or not wolves.is_hunting()
 
 
 func _can_be_shoved() -> bool:
@@ -2508,7 +2615,7 @@ func _can_be_shoved() -> bool:
 
 
 func has_player_control() -> bool:
-	return _running and not _resolved and not _show_blocks_control and _beat != Beat.DONE and not _failing and not armory_open()
+	return _running and not _resolved and not _show_blocks_control and _beat != Beat.DONE and not _failing and not _falling and not armory_open()
 
 
 ## The woods have no spyglass any more (the ride ends in town): the rifle never drops to low ready here.
@@ -2524,11 +2631,11 @@ func _on_player_shot() -> void:
 	if armory.equipped == Ep2ArmoryState.BOW:
 		var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
 		var origin: Vector3 = _vm.rifle.get_node("Nock").global_position
-		var direction: Vector3 = (eye + _fire_dir() * 50.0 - origin).normalized()
+		var line: Vector3 = _fire_dir()
 		var arrow: Node3D = Ep2BowView.player_arrow()
 		_visuals.add_child(arrow)
 		arrow.global_position = origin
-		_player_arrows.append({"node": arrow, "pos": origin, "v": direction * 38.0, "t": 0.0})
+		_player_arrows.append({"node": arrow, "pos": origin, "v": Ep2Bow.launch(origin, eye + line * _arrow_range(eye, line)), "t": 0.0})
 		_noise(_player_pos, 14.0, "bow")
 		return
 	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
@@ -2564,6 +2671,9 @@ func _on_player_shot() -> void:
 			_noise(_player_pos, SHOT_HEARING, "shot")
 			return
 		_wildlife.scare(eye + dir * 20.0)
+	if wolves != null and wolves.shoot(eye, dir, 170.0, bear_t):
+		_noise(_player_pos, SHOT_HEARING, "shot")
+		return
 	var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 	if hit != null:
 		var was_alive: bool = not hit.is_dead()
@@ -2601,6 +2711,9 @@ func _on_pickaxe_hit() -> void:
 		if hit_info.get("bear", null) != null:
 			dir = probe
 			break
+		if wolves != null and wolves.shoot(eye, probe, shot_reach(170.0), INF):
+			_noise(_player_pos, 8.0, "bow")
+			return
 	var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
 	if hit == null:
 		_mark_floor(eye, dir, shot_reach(170.0))     # a swing at the ground gouges it
@@ -2614,6 +2727,24 @@ func _on_pickaxe_hit() -> void:
 		_hud.hit_marker(killed)
 	_sfx3d("ep2_bear_hit", hit.actor.global_position + Vector3(0.0, 1.4, 0.0), 0.0, float(hit.p.get("pitch", 1.0)), BEAR_CRY_R)
 	_noise(_player_pos, 8.0, "bow")
+
+
+## How far down his aim the arrow has to meet it: the nearest living bear or wolf within a stride of the line, else the bow's sighted range.
+func _arrow_range(eye: Vector3, line: Vector3) -> float:
+	var marks: Array[Vector3] = []
+	for br: Ep2BearBrain in _bears:
+		if not br.is_dead() and br.actor.visible:
+			marks.append(br.actor.position + Vector3(0.0, 1.0, 0.0))
+	if wolves != null:
+		for w: Ep2Wolf in wolves.living():
+			if w.mode != Ep2Wolf.Mode.HIDDEN:
+				marks.append(w.position + Vector3(0.0, 0.5, 0.0))
+	var best: float = INF
+	for at: Vector3 in marks:
+		var along: float = (at - eye).dot(line)
+		if along > 2.0 and (at - eye - line * along).length() < 1.6:
+			best = minf(best, along)
+	return best if best < INF else Ep2Bow.ZERO
 
 
 ## The camera's aim with the Winchester's current spread (a gaussian cone: wide from the hip, tight down the sights).
@@ -2633,7 +2764,7 @@ func _bear_on_ray(eye: Vector3, dir: Vector3, max_distance: float = 170.0) -> Ep
 
 ## The same ray test, with the near-side capsule contact and its outward normal for the wound.
 func aim_on_target(eye: Vector3, dir: Vector3) -> bool:
-	return _bear_hit_on_ray(eye, dir, 170.0, false).get("bear", null) != null
+	return _bear_hit_on_ray(eye, dir, 170.0, false).get("bear", null) != null or (wolves != null and wolves.wolf_on_ray(eye, dir, 170.0))
 
 
 func _bear_hit_on_ray(eye: Vector3, dir: Vector3, max_distance: float = 170.0, include_dead: bool = false) -> Dictionary:
@@ -2831,11 +2962,12 @@ func _tick_player_arrows(delta: float) -> void:
 		var item: Dictionary = _player_arrows[i]
 		var before: Vector3 = item["pos"]
 		var velocity: Vector3 = item["v"]
-		velocity.y -= 9.8 * delta
-		var travel: Vector3 = velocity * delta
+		var travel: Vector3 = velocity * delta + Vector3.DOWN * 0.5 * Ep2Bow.GRAVITY * delta * delta
+		velocity.y -= Ep2Bow.GRAVITY * delta
 		var hit_info: Dictionary = _bear_hit_on_ray(before, travel.normalized(), travel.length())
 		var hit: Ep2BearBrain = hit_info.get("bear", null) as Ep2BearBrain
-		var stopped: bool = hit != null or _ray_tree_blocked(before, travel.normalized(), travel.length(), 0.0, 0.0)
+		var wolf_hit: bool = hit == null and wolves != null and wolves.shoot(before, travel.normalized(), travel.length(), INF)
+		var stopped: bool = hit != null or wolf_hit or _ray_tree_blocked(before, travel.normalized(), travel.length(), 0.0, 0.0)
 		if hit != null:
 			var was_alive: bool = not hit.is_dead()
 			var wound: Vector3 = hit_info["point"]
@@ -2930,6 +3062,13 @@ func _hurt(cause: String, from: Vector3 = Vector3.INF) -> void:
 		_begin_carry_line("vo_bull_road_hurt")
 
 
+## A wolf's jaws met him. If it is his last heart, he starts again at the elevator's bottom.
+func wolf_bite(from: Vector3) -> void:
+	_restart_at_lift = _health <= 1
+	_hurt("bite", from)
+	_restart_at_lift = _failing
+
+
 func get_health() -> int:
 	return _health
 
@@ -2961,13 +3100,64 @@ func _fail(cause: String) -> void:
 		_vm.set_aim(false)
 	_fade(1.0, 0.55)
 	if _hud:
-		_hud.toast("MAULED!" if cause == "claw" else "STRUCK BY AN ARROW!", 1.8)
+		_hud.toast(str({"claw": "MAULED!", "bite": "THE WOLVES GOT YOU!", "cliff": "OVER THE EDGE!"}.get(cause, "STRUCK BY AN ARROW!")), 1.8)
 
 
 func _tick_fail(delta: float) -> void:
 	_fail_t += delta
 	if _fail_t >= 0.9:
+		if _restart_at_lift:
+			_retry_from_lift()
+		else:
+			_retry_from_surface()
+
+
+## The cliff and the wolves cost him the whole way back: the elevator's bottom when a lift can be reached, else the mine exit.
+func _retry_from_lift() -> void:
+	_restart_at_lift = false
+	var by_session: bool = not lift_restart_requested.get_connections().is_empty() and not _mounted_transport
+	if _world_revisit:
+		_retry_light()
+	else:
+		story_open = by_session
 		_retry_from_surface()
+	if by_session:
+		lift_restart_requested.emit()
+
+
+## A visit after the story: he is whole again at the mine exit; what he did in the wood stays done.
+func _retry_light() -> void:
+	_attempt += 1
+	clear_attempt_fx()
+	hit_reaction.reset()
+	wolves.reset()
+	_falling = false
+	_failing = false
+	_player_pos = SPAWN + Vector3(0.0, 0.0, 5.0)
+	_prev_player = _player_pos
+	_player_vel = Vector3.ZERO
+	_ground_y = 0.0
+	_vel_y = 0.0
+	_health = HEALTH_MAX
+	_invuln = 1.5
+	_fade(0.0, 0.8)
+	if _hud:
+		_hud.toast("BACK AT THE MINE EXIT", 2.0)
+
+
+## Up the elevator again after a restart: Inferno is waiting on the boards and the walk goes on from him.
+func resume_story() -> void:
+	story_open = false
+	_bull.show()
+	_bull.position = BULL_RESUME
+	_bull.facing = 0.0
+	_bull.rotation.y = 0.0
+	_prev_player = _player_pos
+	_invuln = 1.5
+	_retry_line_pending = true
+	_advance_to(Beat.SNEAK)
+	while _sneak_i < SNEAK_TRAIL.size() - 1 and _trail_s(SNEAK_TRAIL[_sneak_i]) <= _trail_s(Vector2(BULL_RESUME.x, BULL_RESUME.z)) + 0.1:
+		_sneak_i += 1
 
 
 ## CHECKPOINT hideout_surface_exit (design/ep2/LIVING_WOODS_CONTRACT.md): everything of this attempt rolls back together - bears
@@ -3003,10 +3193,9 @@ func _retry_from_surface() -> void:
 	_quad.rotation = Vector3(0.0, QUAD_YAW, 0.0)
 	_quad_yaw = QUAD_YAW
 	_reveal_t = -1.0
-	if _cover != null:
-		_cover.visible = true
-		for bit in _cover_bits:
-			(bit[0] as Node3D).transform = bit[3]
+	_hand = Hand.FREE
+	if _hide != null:
+		_hide.reset()
 	_riding = false
 	_ride_done = false
 	_ride_s = 0.0
@@ -3062,10 +3251,16 @@ func _retry_from_surface() -> void:
 		_show.running = false
 	release_look()
 	_failing = false
-	_retry_line_pending = true
-	_advance_to(Beat.SNEAK)
+	_falling = false
+	if wolves != null:
+		wolves.reset()
+	_retry_line_pending = not story_open             # coming back by the elevator he hears it at the top (resume_story)
+	if story_open:
+		_beat = Beat.SNEAK
+	else:
+		_advance_to(Beat.SNEAK)
 	_fade(0.0, 0.8)
-	if _hud:
+	if _hud and not story_open:
 		_hud.toast("BACK AT THE MINE EXIT", 2.0)
 
 
@@ -3084,7 +3279,12 @@ func _collide(p: Vector3) -> Vector3:
 		var ranch: Vector2 = Ep2GoldTown.collide(Vector2(q.x, q.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
 		return Vector3(clampf(ranch.x, -40.0, 40.0), p.y, clampf(ranch.y, -5.0 if _world_revisit else FOREST_END_Z, 1760.0 if _world_revisit else Ep2GoldTown.TOWN_Z - 30.0))
 	q.x = clampf(q.x, -110.0, 110.0)
-	q.z = clampf(q.z, -5.0, 1760.0 if _world_revisit else QUAD_POS.z + 40.0)
+	q.z = clampf(q.z, -80.0, 1760.0 if _world_revisit else QUAD_POS.z + 40.0)
+	if _player_pos.y < -0.4:
+		return Ep2WoodsRim.resolve(Vector3(q.x, _player_pos.y, q.z))
+	if _mounted_transport:
+		q.z = maxf(q.z, Ep2WoodsRim.edge_z(q.x) + 2.5)      # a horse does not walk off a cliff
+	q = Ep2WoodsRim.resolve(Vector3(q.x, 0.0, q.z), BODY_R_WALL)
 	for t in _trees_near(Vector2(q.x, q.z), 1):
 		var tp: Vector2 = t[0]
 		var d := Vector2(q.x - tp.x, q.z - tp.y)
@@ -3127,7 +3327,7 @@ static func _bridge_lane(from: Vector2, to: Vector2) -> Vector2:
 func _build_cart() -> void:
 	var holder := Ep2RoadCart.new()
 	_visuals.add_child(holder)
-	holder.build(CART_MODEL, CART_SCALE)
+	await holder.build(CART_MODEL, CART_SCALE)
 	_cart = holder
 	line_spoken.connect(func(id: String):
 		if id == "vo_cart_man" and is_instance_valid(holder):
@@ -3181,6 +3381,13 @@ func _tick_cart(delta: float) -> float:
 func get_cart_state() -> int: return _cart_state
 func get_cart_node() -> Node3D: return _cart
 
+## Give up the farmer: free a cart standing on this road, only drop the reference to one the town holds.
+func release_farmer() -> void:
+	if is_instance_valid(_cart) and not _cart_external:
+		_cart.queue_free()
+	_cart = null
+	_cart_external = true
+
 
 func _build_lake_glimpse() -> void:
 	Ep2LakeGlimpse.build(_visuals)
@@ -3193,7 +3400,7 @@ func _build_grazing_cows() -> void:
 	_grazing_cows = Ep2UfoAbduction.new()
 	_grazing_cows.preview = true
 	_visuals.add_child(_grazing_cows)
-	_grazing_cows.build()
+	await _grazing_cows.build()
 	if _town_col.get("props") is Array:
 		var props: Array = _town_col["props"]
 		props.append_array(Ep2UfoAbduction.pasture_solids())
@@ -3212,12 +3419,19 @@ func _build_town() -> void:
 
 
 func _build_town_set() -> void:
-	GoldTownChamber.build_license_wall(_visuals)
-	GoldTownChamber.build_office_stand_ins(_visuals)
+	var town: GDScript = load("res://src/episode2/chamber/gold_town.gd")      # by path: naming its class would load the town with the wood
+	town.build_license_wall(_visuals)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await Ep2Slice.warm(town.SHERIFF_MODEL)
+	await Ep2Slice.warm(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else town.MINISTER_MODEL)
+	town.build_office_stand_ins(_visuals)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_stable_yard = _visuals.find_child("StableYard", true, false) as Ep2StableYard
 	_wire_stable_yard()
-	_build_grazing_cows()
-	_protected_trace._build_building_tests()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _build_grazing_cows()
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await _protected_trace._build_building_tests()
 	for row in [["dude", "Dude"], ["stable_assistant", "StableAssistant"], ["sheriff", "OfficeSheriff"], ["minister", "OfficeMikeDean"]]:
 		var actor: Ep2TownFolk = _visuals.find_child(row[1], true, false) as Ep2TownFolk
 		if actor != null: _protected_trace._add_cast(row[0], actor, "story", actor.height_m)
@@ -3225,7 +3439,7 @@ func _build_town_set() -> void:
 
 func _build_town_space() -> void:
 	_people = Ep2TownPeople.new()
-	_people.configure_space(_town_col)
+	await _people.configure_space(_town_col)
 
 
 func _begin_crowd() -> void:
@@ -3233,7 +3447,7 @@ func _begin_crowd() -> void:
 
 
 func _add_town_person(index: int) -> void:
-	_people.add_roster(_visuals, index, index + 1)
+	await _people.add_roster(_visuals, index, index + 1)
 
 
 func _finish_crowd() -> void:
@@ -3277,6 +3491,7 @@ func _on_stable_horse_bought(_paid: int, _credit: int) -> void:
 ## builds, so the drop-off cut is invisible), then the distant riders.
 func _build_desert() -> void:
 	Ep2GoldTown.build_desert(_visuals, RIDE_TRAIL, FOREST_END_Z, WORLD_END_Z, _kit_meshes.get("Fern", null), _rock_mesh, _dry_scrub_mat(), _desert_rock_mat())
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_riders()
 
 
@@ -3327,6 +3542,7 @@ func _grade_desert(z: float) -> void:
 		return
 	_desert_k = k
 	Ep2GoldTown.apply_desert_grade(_env_node.environment, _sun, k)
+	if _vm != null: _vm.set_town_key(k)
 
 
 func _begin_dropoff() -> void:
@@ -3481,6 +3697,10 @@ func _sound(id: String) -> AudioStream:
 		if ResourceLoader.exists(path):
 			st = load(path)
 			break
+	if st == null and Ep2Extras.has(WOLF_AUDIO % id):
+		st = load(WOLF_AUDIO % id)
+	if st == null and Ep2WolfPack.SOUNDS.has(id):
+		return null                                   # streamed pack still on its way: asked again next time
 	_sounds[id] = st
 	return st
 

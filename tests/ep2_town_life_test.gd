@@ -70,7 +70,7 @@ func _ready() -> void:
 
 	# the train: empty track first, then it comes through, crosses the valley and leaves; smoke while it runs
 	var train: Node3D = life.find_child("Train", true, false) as Node3D
-	check("the locomotive and its cars are built", train != null and train.find_child("Locomotive", true, false) != null and train.find_children("Car?", "Node3D", false, false).size() == Ep2TownLife.CARS)
+	check("the locomotive and its cars are built", train != null and train.find_child("Locomotive", true, false) != null and train.find_children("Car?", "Node3D", false, false).size() == Ep2GoldTrain.CONSIST.size())
 	check("the track starts empty (the train is not parked in view)", not train.visible)
 	var started: bool = false
 	var moved: float = 0.0

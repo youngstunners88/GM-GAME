@@ -1,0 +1,47 @@
+{
+ "lil-blunt-hands": {
+  "rule": "Every weapon is held in Lil Blunt's one pair of gloves, on his own thick leafy forearms, gripped the way a man grips that weapon.",
+  "source": "design/ep2/lil_blunt/HANDS_AND_ARMS_design.md",
+  "pictures": ["design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg", "design/ep2/lil_blunt/refs/founder_sharps_hold_behind.jpg"],
+  "skill": "ep2-lil-blunt-hands-arms",
+  "watch": ["src/episode2/chamber/ep2_armory_gun_view.gd", "src/episode2/chamber/ep2_viewmodel.gd", "src/episode2/chamber/ep2_lil_blunt_arms.gd",
+   "src/episode2/chamber/ep2_view_hands.gd", "src/episode2/extras/armory/*", "src/episode2/assets/weapons/*", "src/episode2/assets/lil_blunt_forearm_skin*"],
+  "plans": ["held_grip"],
+  "questions": {
+   "wrapped": "On every weapon, do the fingers close round the wood or grip, with none floating beside it, sunk into it or bunched under it?",
+   "trigger": "On every gun, is the right hand at the wrist of the stock or the pistol grip, with the first finger at the trigger?",
+   "support": "On every long gun, does the left palm carry the fore-end from below, with the thumb up one side and the fingers up the other?",
+   "size": "Are the gloves the same size on every weapon, set beside the Borchardt?",
+   "bracer": "Does every visible arm show the studded brown bracer, with the brass leaf medallion readable where that side faces him?",
+   "forearm": "Is the bare forearm the picture's: thick, dark leafy green, veined, the same colour and texture on every weapon?",
+   "arm_line": "Does each arm run from its wrist toward his own shoulder and out of a bottom corner, with no straight upright column, spare arm or open end?"
+  }
+ },
+ "lil-blunt-bow": {
+  "rule": "The bow is held like the founder's archery pictures, in the same gloves and forearms as every gun.",
+  "source": "design/ep2/lil_blunt/HANDS_AND_ARMS_design.md",
+  "pictures": ["design/ep2/lil_blunt/refs/founder_bow_hold_still.jpg", "design/ep2/lil_blunt/refs/founder_archery_full_draw.jpg"],
+  "skill": "ep2-founder-bow",
+  "watch": ["src/episode2/chamber/ep2_bow_view.gd", "src/episode2/chamber/ep2_bow.gd", "src/episode2/chamber/ep2_lil_blunt_arms.gd", "src/episode2/extras/bow/*"],
+  "plans": ["held_bow"],
+  "questions": {
+   "bow_arm": "Is the left arm straight and braced from the bottom left corner, its fist closed round the riser?",
+   "string_hand": "Are the right fingers hooked on the string at the arrow's tail, with that arm out of the frame behind the hand?",
+   "arrow": "Does the arrow lie on the left fist and meet the string at the fingers through the whole draw?",
+   "same_hands": "Are the gloves, bracer and forearm the ones he has on the guns?"
+  }
+ },
+ "inferno-rifle": {
+  "rule": "Inferno Bull's own two hands are closed round his Winchester, and he carries it upright.",
+  "source": ".claude/skills/ep2-inferno-rifle-grip/SKILL.md",
+  "pictures": ["docs/founder-feedback/2026-12-23_fix/before_after.jpg"],
+  "skill": "ep2-inferno-rifle-grip",
+  "watch": ["src/episode2/actors/ep2_bull_hip_fire.gd", "src/episode2/actors/ep2_bull_*.gd", "src/episode2/assets/inferno_bull_rigged*"],
+  "plans": ["woods_inferno_grip"],
+  "questions": {
+   "right_hand": "Does the stock pass through the closed right fist, not beside it?",
+   "left_hand": "Is the left hand closed round the fore-end, set back and tilted?",
+   "upright": "Is the barrel close to upright when he carries it?"
+  }
+ }
+}

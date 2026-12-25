@@ -1,0 +1,17 @@
+{
+ "request_id": "9adf7aa0-acb7-48ac-adcf-1491d8e1a9f2",
+ "endpoint": "gpt-image-2-text-to-image",
+ "payload": {
+  "prompt": " Real aerosol spray-paint graffiti handwriting, pure black paint on a perfectly plain pure white background (no wall, no texture, no shadow). Four lines, left aligned, reading exactly:\n\"Cut out all the noise.\nImprovise, adapt\n& overcome.\nGrand rising continues.\"\nConfident loose street handwriting with one fat cap, slightly uneven baseline, soft overspray halo at the stroke edges, a few thin paint drips running down, speckles of paint. Nothing else in the picture, generous margin.",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "quality": "high"
+ },
+ "url": "https://cdn.muapi.ai/outputs/generated/9adf7aa0-acb7-48ac-adcf-1491d8e1a9f2_5d8e2015.png",
+ "cost_usd": 0.18,
+ "size": [
+  1600,
+  1200
+ ],
+ "made": "2026-12-22"
+}

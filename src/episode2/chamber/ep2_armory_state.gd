@@ -566,24 +566,30 @@ func treat_horse() -> void:
 	changed.emit()
 
 
-## Pay half a Bitcoin (Logan's salve): the banked half first, else one whole BTC face with the other half kept as change.
-## False, and nothing taken, when he holds neither.
+## What the last half was paid in, for the receipt: "btc" or "wbtc".
+var half_paid_in: String = "btc"
+## Pay half a Bitcoin (Logan's care for the horse): the banked half first, then BTC, then one whole WBTC. Whatever is left over from a
+## whole coin is kept as change. False, and nothing taken, when he holds none of them.
 func pay_half_btc() -> bool:
+	half_paid_in = "btc"
 	if btc_half_change:
 		btc_half_change = false
 		changed.emit()
 		return true
-	if GameManager.purse_btc_balance() < 1.0:
+	var held: float = GameManager.purse_btc_balance()
+	if held >= 0.5 and held < 1.0:
 		return GameManager.purse_spend_btc(0.5)
 	if not GameManager.purse_spend("btc", 1):
-		return false
+		if not GameManager.purse_spend("wbtc", 1):
+			return false
+		half_paid_in = "wbtc"
 	btc_half_change = true
 	changed.emit()
 	return true
 
 
 func can_pay_half_btc() -> bool:
-	return btc_half_change or GameManager.purse_btc_balance() >= 0.5
+	return btc_half_change or GameManager.purse_btc_balance() >= 0.5 or GameManager.purse_balance("wbtc") >= 1
 
 
 func horse_is_sound() -> bool: return horse_wounds == 0

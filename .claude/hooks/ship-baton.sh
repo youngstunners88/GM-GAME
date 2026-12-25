@@ -1,11 +1,18 @@
 #!/bin/bash
-# Claude Code hook for the merge-train baton: `limit` on a rate-limit stop, `beat` after tool use.
-# Does nothing in a session that never took the baton.
+# Claude Code hook for shipping: `limit` on a usage-limit stop, `back` when that session runs again, `beat` after tool use.
+# `beat` does nothing in a session that never took the baton; `back` does nothing in one that was never limited.
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
-SID=$(python3 -c 'import json,sys; print(json.load(sys.stdin).get("session_id",""))' 2>/dev/null)
+IN=$(cat)
+SID=$(grep -oE '"session_id" *: *"[^"]+"' <<<"$IN" | head -1 | sed 's/.*"\([^"]*\)"$/\1/')
 export SHIP_SESSION="${CLAUDE_CODE_SESSION_ID:-$SID}"
-MARK="$(git rev-parse --git-dir 2>/dev/null)/ship-baton-$SHIP_SESSION"
-[ -n "$SHIP_SESSION" ] && [ -f "$MARK" ] || exit 0
+[ -n "$SHIP_SESSION" ] || exit 0
+DIR=$(git rev-parse --absolute-git-dir 2>/dev/null)
+MARK="$DIR/ship-baton-$SHIP_SESSION"
+case "$1" in
+  limit) timeout 280 python3 scripts/ship-relay.py limited <<<"$IN" >"$DIR/ship-relay.log" 2>&1 ;;
+  back) [ -f "$DIR/ship-paused-$SHIP_SESSION" ] && timeout 25 python3 scripts/ship-relay.py back <<<"$IN" 2>/dev/null ;;
+esac
+[ -f "$MARK" ] || exit 0
 case "$1" in
   limit) timeout 110 python3 scripts/ship-baton.py limited >/dev/null 2>&1 ;;
   beat)

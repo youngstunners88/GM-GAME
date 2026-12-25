@@ -1,0 +1,60 @@
+{
+ "goal": "The Crystal Caverns can be run from start to boss gate in his miner gear",
+ "shipped": "",
+ "scene": "res://src/level/level_02_crystal_caverns.tscn",
+ "level": 2,
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "log": "words()"
+  },
+  {
+   "go": 1200,
+   "max": 60
+  },
+  {
+   "shot": "at_1200"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "go": 2300,
+   "max": 60
+  },
+  {
+   "shot": "at_2300"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "log": "[gm.player_health, gm.lives, gm.coins_collected]"
+  },
+  {
+   "log": "gm.set('player_health',3)"
+  },
+  {
+   "at": [
+    2560,
+    560
+   ]
+  },
+  {
+   "go": 3600,
+   "max": 60
+  },
+  {
+   "shot": "at_3600"
+  },
+  {
+   "expect": "he can run the level to the boss gate with real keys",
+   "is": "p.x>3480"
+  }
+ ]
+}

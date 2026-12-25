@@ -131,3 +131,34 @@ python3 tools/ep2_map/f9_ride_frames.py .farm/f9/ride --gate
   **before** fixing, each item fixed or explained.
 - A headless gate `tests/ep2_auction_road_f9_test` pinned in `.github/workflows/export-game.yml`, mutation-checked.
 - `ep2-fix-the-shit-1206` table row F9 updated, STATUS.md "not founder-verified", vault log, `always-ship-live`.
+
+## Carriage road and papers pass (2026-12-22, not founder-verified)
+
+Founder: the road must acknowledge it leads somewhere prestigious (carriages use it), the left mountain was unclear, boxes lay about
+aimlessly, the certificate men need a small shade tree each, an open hand when they ask, and Lil Blunt must show his certificate at
+the wagon and at the hall door.
+- **Sides:** road `+d` (`_right`) is the RIDER'S LEFT on screen (`_look_yaw` grows to the left). The town is on the right (-d, 260-310 m);
+  the "unclear mountain" on the left was the lake copy's smooth green `ShoreAndMountain`. A capture harness must run `_lake_preview`
+  or it never sees the left side, and must pin the road's camera (the lake brings its own current camera).
+- **Mountains (2026-12-23):** the founder rejected two added ranges ("appeared out of no where"). Never add a mountain here: he means the two
+  that were always there, and "unclear" means their look. Left = the lake's hill (`Ep2LakeLandform._crags` gives crests and gullies, rock in
+  `lake_ground.gdshader` from ~9 m up, slopes stay lush green; re-bake with `tools/ep2_lake/bake_ground.tscn` after a height change).
+  Right = the town's `Mesas` (`Ep2GoldTown.mesa_mat()` / `mesa_air()`, own thin haze). Captures: `auction_road_dress_shot -- only=skyline
+  [at=220:68,290:0]`, from the lake `lake_hills_shot`. Board `docs/captures/auction-road-corrections/mountains_before_after.jpg`.
+- **Dressing:** `_road_props` (rounded `FieldStones` multimesh, `_kerbs`, `_lamps`, milestones). Name generated siblings uniquely:
+  duplicate names are auto-renamed and a name search finds one.
+- **Shade trees:** `SHADE_TREES`, size 0.42, `with_apples = false` on `auction_oak.gd`. The oak's low leaves reach ~3.2 m from the
+  trunk, so a trunk must stand >= 6.3 m off the centre line or F9's head-height check (now vertex-level for generated meshes) fails.
+  Solid via `_tree_push` in `_collide`.
+- **Open hand:** `actors/ep2_ask_hand.gd` (SkeletonModifier3D, no finger bones on the checkers: forearm forward, palm turned up from
+  the T-pose rest). The asker plays Idle, not Talk (Talk flings the other arm). `_glance_at` turns the view 1.2 s, then `release_look`.
+- **Certificate:** `chamber/ep2_certificate_show.gd` on the camera, texture `extras/auction/certificate/bid_certificate.jpg`
+  (`tools/ep2_forge/make_bid_certificate.py`). Claim line 2 raises it; the house's `door_asked` signal raises it at the door.
+  `_viewmodel_lowered()` lowers the rifle for the whole papers talk.
+- Gate: `tests/ep2_road_prestige_test.tscn` (40 checks). Captures: `tools/ep2_shots/auction_road_dress_shot.tscn -- only=road|claim|door`,
+  `tools/ep2_shots/ask_hand_shot.tscn`.
+
+## "Mic feedback" before the ride (2026-12-23)
+Cause: the synthesized mount whistle, a near-pure 1.4-2.4 kHz tone holding 84-88% of the mix as he presses [E] at the lake. It now is
+tongue clicks and a soft low whistle (`tools/ep2_audio/build_mount_call.py`). For any squeal report record the real ride first:
+`tools/ep2_shots/auction_ride_audio.tscn` (movie writer, logs every sound) then `tools/ep2_audio/find_squeal.py ride.avi ride.log`.

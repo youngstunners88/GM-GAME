@@ -10,9 +10,16 @@ const DROP := 0.18                              # he walks off, kneels, draws or
 const HOLD := 1.3
 ## Clips a gesture may ride on. Any other clip (kneeling, riding, drawing) owns the arms.
 const STANDING := ["", "idle", "talk", "counter", "greet"]
+## On his chair or on his way up or down (Ep2SeatedSpeaker): his next gesture waits until he is on his feet.
+const WAITS := ["sitidle", "standup", "sitdown"]
 ## How far off his chest the arm may aim (degrees); past it his body turns the rest of the way.
-const ARC := {"point": 62.0, "point_quirky": 62.0, "present": 62.0, "explain": 25.0, "head": 30.0}
+const ARC := {"point": 62.0, "point_quirky": 62.0, "present": 62.0, "explain": 25.0, "head": 30.0,
+	"salute": 25.0, "wave": 25.0, "heart": 25.0, "weigh": 25.0, "refuse": 25.0, "steeple": 25.0, "tally": 25.0, "lean_in": 25.0}
 const LOOK_MAX := deg_to_rad(52.0)
+## In the saddle his left hand keeps the reins: a two-handed gesture becomes one the right hand can make alone.
+const ONE_HANDED := {"weigh": "explain", "tally": "explain", "lean_in": "explain", "steeple": "heart"}
+## How far round his right arm swings from the saddle: across the horse's neck, and back past his hip.
+const SADDLE_ARC := Vector2(-115.0, 40.0)
 
 ## Line id -> [gesture, aim, the words it lands on (its peak), seconds held]. Timed off the line's own length, so a re-recorded take
 ## keeps its gestures. Hold -1 = to the end of the line.
@@ -21,25 +28,47 @@ const CUES: Dictionary = {
 	"town_job_02": [["point", "Jail", "jailhouse", 1.3]],
 	"town_job_03": [["point", "Armory", "Rich and Utah", 1.5]],
 	"town_panic_00": [["head", "Fallen", "Lord", -1.0]],
-	"town_cert1_1": [["present", "License1", "What you're looking", 1.5]],
+	"town_cert1_0": [["lean_in", "", "Looking for", 1.0]],
+	"town_cert1_1": [["refuse", "", "hand out paper", 0.8], ["present", "License1", "What you're looking", 1.5]],
 	"town_cert1_2": [["present", "License0", "Prospector's", 1.0], ["present", "License1", "Miner's", 0.8],
 		["present", "License2", "Goldsmith's", 1.2], ["explain", "", "better perks", 1.4]],
-	"town_cert1_3": [["present", "License0", "Prospector's", 1.2], ["explain", "", "Flip bond", 1.5]],
+	"town_cert1_3": [["present", "License0", "Prospector's", 1.2], ["weigh", "", "or go the bond", 1.6], ["tally", "", "Flip bond", 1.3],
+		["explain", "", "longer pool", 0.7]],
+	"town_cert1_4": [["point", "SheriffDesk", "walk you through", 1.4], ["refuse", "", "not enough", 1.0]],
+	"town_minister2_10": [["point", "Street", "street draw", 1.1], ["steeple", "", "a dead man", 1.0]],
 	"town_minister2_11": [["present", "License1", "The license", 1.2]],
 	"town_minister2_12": [["present", "License0", "Prospector's", 1.0], ["present", "License2", "Higher licenses", 1.4],
-		["explain", "", "Everything is backed", 1.5]],
-	"town_minister2_13": [["explain", "", "Builder bond", 1.4]],
-	"town_minister2_14": [["point", "Stables", "Dude at the stables", 1.5]],
-	"dude_ranch_03": [["point_quirky", "ChillBuds", "grown right here", 1.5]],
-	"dude_ranch_04": [["point_quirky", "ChillBuds", "Two Chill Buds", 1.2]],
-	"dude_ranch_13": [["point_quirky", "LogansLake", "Logan's Lake", 1.5]],
-	"dude_ranch_15": [["point_quirky", "LogansLake", "Logan's Lake", 1.5]],
-	"dude_ranch_16": [["point_quirky", "LogansLake", "Logan's Lake", 1.0], ["point_quirky", "ChillBuds", "just outside", 1.5]],
+		["weigh", "", "real Builder pool weight", 1.4], ["heart", "", "Everything is backed", 1.6]],
+	"town_minister2_13": [["explain", "", "Builder bond", 1.4], ["tally", "", "Flip bond", 1.4]],
+	"town_minister2_14": [["lean_in", "", "Decide what", 1.0], ["steeple", "", "talk numbers", 0.9], ["point", "Stables", "Dude at the stables", 1.1],
+		["heart", "", "I sent you", 0.8]],
+	"dude_ranch_01": [["wave", "", "Easy there", 0.4], ["salute", "", "Dude.", 0.7]],
+	"dude_ranch_02": [["present", "RailHorse", "my horses", 1.4], ["heart", "", "Minister knows", 0.9]],
+	"dude_ranch_05": [["salute", "", "Pleasure", 0.6], ["explain", "", "tucked safe", 0.9], ["point_quirky", "LogansLake", "easy road", 0.9]],
+	"dude_ranch_06": [["refuse", "", "No worries", 0.7], ["weigh", "", "purse is heavier", 0.9], ["heart", "", "the welcome", 0.9]],
+	"dude_ranch_08": [["heart", "", "good folk", 0.7], ["present", "RailHorse", "horse is two", 1.2]],
+	"dude_ranch_10": [["weigh", "", "Fair haggle", 0.8], ["tally", "", "no fooling", 0.9], ["present", "RailHorse", "worth it", 0.9]],
+	"dude_ranch_11": [["tally", "", "Two BTC", 0.9], ["present", "RailHorse", "She's yours", 0.8], ["refuse", "", "gentle", 0.6]],
+	"dude_ranch_12": [["weigh", "", "Short on coin", 0.9], ["present", "RailHorse", "on credit", 1.0], ["explain", "", "people are good", 0.9]],
+	"dude_ranch_14": [["explain", "", "Anything else", 0.7], ["present", "RailHorse", "ready when", 1.1], ["refuse", "", "No hurry", 0.8]],
+	"dude_ranch_17": [["refuse", "", "that's rude", 1.0], ["wave", "", "Goodbye", 0.8]],
+	"dude_ranch_03": [["explain", "", "Long road", 0.8], ["point_quirky", "ChillBuds", "grown right here", 1.5]],
+	"dude_ranch_04": [["explain", "", "Anything else", 0.4], ["point_quirky", "ChillBuds", "Two Chill Buds", 1.2]],
+	"dude_ranch_13": [["point_quirky", "LogansLake", "Logan's Lake", 1.5], ["explain", "", "in this heat", 0.9]],
+	"dude_ranch_15": [["point_quirky", "LogansLake", "Logan's Lake", 1.3], ["explain", "", "cool down", 1.2]],
+	"dude_ranch_16": [["point_quirky", "LogansLake", "Logan's Lake", 1.0], ["point_quirky", "ChillBuds", "just outside", 1.5],
+		["heart", "", "they'll heal", 1.1]],
 }
 
 var folk: Ep2TownFolk = null
 ## Aim name -> Node3D (its global position is read every frame).
 var aims: Dictionary = {}
+## Someone his head follows while he is not gesturing (INF = nobody).
+var watch: Vector3 = Vector3.INF
+## In the saddle: only his right arm speaks, and it may do so over the riding clip.
+var mounted: bool = false
+## Getting on or off a horse: his next gesture waits.
+var occupied: bool = false
 var _pending: Array = []                        # [begin time, kind, aim, hold], soonest first
 var _clock: float = 0.0
 var _kind: String = ""
@@ -126,10 +155,13 @@ func _process(delta: float) -> void:
 func tick(delta: float) -> void:
 	_clock += delta
 	_since += delta
-	var free: bool = is_instance_valid(folk) and not folk.dead and not folk.is_walking() and folk.current_clip() in STANDING
+	var free: bool = is_instance_valid(folk) and not folk.dead and not folk.is_walking() and (mounted or folk.current_clip() in STANDING) and not occupied
 	var kneeling: bool = is_instance_valid(folk) and not folk.dead and folk.current_clip() in ["kneel", "kneeldown"]
 	_pray = move_toward(_pray, 1.0 if kneeling else 0.0, delta / (1.9 if kneeling else 0.5))
-	if not free:
+	var waits: bool = is_instance_valid(folk) and not folk.dead and not folk.is_walking() and (occupied or folk.current_clip() in WAITS)
+	if waits:
+		_ends = -1.0
+	elif not free:
 		cancel()
 	elif not _pending.is_empty() and _clock >= float(_pending[0][0]):
 		var next: Array = _pending[0]
@@ -149,8 +181,8 @@ func tick(delta: float) -> void:
 
 
 func _begin(cue: Array) -> void:
-	var carried: bool = _ramp > 0.0 and _kind == cue[1]
-	_kind = cue[1]
+	var carried: bool = _ramp > 0.0 and _kind == _kind_for(cue[1])
+	_kind = _kind_for(cue[1])
 	_aim = cue[2]
 	_ends = _clock + EASE_IN + float(cue[3])
 	if carried and _kind == "head":
@@ -158,13 +190,17 @@ func _begin(cue: Array) -> void:
 	_since = 0.0
 	var off: float = _off_chest(_aim)
 	if not carried:
-		_left = off > deg_to_rad(8.0)
+		_left = off > deg_to_rad(8.0) and not mounted
 	var arc: float = deg_to_rad(float(ARC[_kind]))
 	folk.gesture_yaw = folk.facing + off - clampf(off, -arc, arc)
 
 
+func _kind_for(kind: String) -> String:
+	return ONE_HANDED.get(kind, kind) if mounted else kind
+
+
 func _same_arm(cue: Array) -> bool:
-	return cue[1] == _kind and (_kind in ["head", "explain"] or (_off_chest(cue[2]) > deg_to_rad(8.0)) == _left)
+	return _kind_for(cue[1]) == _kind and (cue[2] == null or mounted or _kind == "head" or (_off_chest(cue[2]) > deg_to_rad(8.0)) == _left)
 
 
 ## The aim's angle off the way he stands to talk (+ = his left).
@@ -189,6 +225,10 @@ func _aim_dir() -> Vector3:
 	var flat := Vector3(to.x, 0.0, to.z)
 	if flat.length() < 0.05:
 		return Vector3.ZERO
+	if mounted:
+		var off: float = wrapf(atan2(flat.x, flat.z) - folk.rotation.y, -PI, PI)
+		var yaw: float = folk.rotation.y + clampf(off, deg_to_rad(SADDLE_ARC.x), deg_to_rad(SADDLE_ARC.y))
+		flat = Vector3(sin(yaw), 0.0, cos(yaw)) * flat.length()
 	return (flat.normalized() + Vector3.UP * clampf(to.y / flat.length(), -0.4, 0.45)).normalized()
 
 
@@ -206,7 +246,7 @@ func _read_rig() -> bool:
 	var sk: Skeleton3D = get_skeleton()
 	if sk == null:
 		sk = get_parent() as Skeleton3D
-	_rig = {"head": _bone(sk, ["head"]), "neck": _bone(sk, ["neck"])}
+	_rig = {"head": _bone(sk, ["head"]), "neck": _bone(sk, ["neck"]), "spine": _bone(sk, ["spine"]), "chest": _bone(sk, ["chest", "spine1"])}
 	if int(_rig.head) < 0:
 		return false
 	var hips: Vector3 = sk.get_bone_global_rest(_bone(sk, ["hips"])).origin
@@ -237,7 +277,7 @@ func _read_rig() -> bool:
 
 func _process_modification() -> void:
 	var sk: Skeleton3D = get_skeleton()
-	if sk == null or _rig.is_empty() or not is_instance_valid(folk) or (_ramp <= 0.0 and _pray <= 0.0 and absf(_look) < 0.002):
+	if sk == null or _rig.is_empty() or not is_instance_valid(folk) or (_ramp <= 0.0 and _pray <= 0.0 and absf(_look) < 0.002 and not watch.is_finite()):
 		return
 	var w: float = raised()
 	var inv: Basis = sk.global_transform.basis.orthonormalized().inverse()
@@ -252,11 +292,17 @@ func _process_modification() -> void:
 		return
 	match _kind:
 		"head":
-			for on_left in [true, false]:
+			for on_left in _hands():
 				_hand_to_head(sk, on_left, up, fwd, left if on_left else -left, w)
-		"explain":
-			for on_left in [true, false]:
-				_explain(sk, on_left, up, fwd, left if on_left else -left, w)
+		"explain", "weigh", "steeple", "tally", "lean_in":
+			if _kind == "lean_in":
+				for part in ["spine", "chest"]:
+					if int(_rig[part]) >= 0: _spin(sk, _rig[part], Basis(left, LEAN_IN * 0.5 * w))
+				_spin(sk, _rig.head, Basis(left, -LEAN_IN * 0.7 * w))
+			for on_left in _hands():
+				call("_" + _kind, sk, on_left, up, fwd, left if on_left else -left, w)
+		"heart", "refuse", "salute", "wave":
+			call("_" + _kind, sk, up, fwd, -left, w)
 		_:
 			if _dir != Vector3.ZERO:
 				_reach_out(sk, up, left if _left else -left, inv * _dir, w)
@@ -265,16 +311,26 @@ func _process_modification() -> void:
 ## He looks where he points, then back at whoever he is talking to while the arm stays out.
 func _turn_head(sk: Skeleton3D, up: Vector3, left: Vector3, w: float) -> void:
 	var want: float = 0.0
-	if w > 0.0 and _kind != "explain":
+	if mounted:
+		want = 0.0                                   # Ep2DudeRider turns his head to whoever he speaks to
+	elif w > 0.0 and _kind != "explain":
 		var at_aim: bool = _kind == "head" or _since < EASE_IN + 0.75
 		var to: float = folk.facing + (_off_chest(_aim) if at_aim else 0.0)
 		want = clampf(wrapf(to - folk.rotation.y, -PI, PI), -LOOK_MAX, LOOK_MAX) * w
+	elif watch.is_finite():
+		want = clampf(wrapf(folk.facing + _off_chest(watch) - folk.rotation.y, -PI, PI), -LOOK_MAX, LOOK_MAX)
 	_look = lerpf(_look, want, 1.0 - exp(-6.0 * minf(get_process_delta_time(), 0.1)))
 	var pitch: float = 0.0
 	var yaw: float = _look
 	if _kind == "head":
 		pitch = 0.16 * w                             # down at the man on the ground, shaking his head slowly
 		yaw += sin(_since * 3.4) * 0.09 * w
+	elif _kind == "refuse" and w > 0.0:
+		yaw += sin(_since * 4.4) * 0.12 * w
+	elif _kind in ["heart", "steeple"]:
+		pitch = 0.10 * w
+	elif _kind == "salute":
+		pitch = 0.24 * w * smoothstep(0.25, 0.6, _since)
 	var neck: int = _rig.neck
 	if neck >= 0:
 		_spin(sk, neck, Basis(left, pitch * 0.4) * Basis(up, yaw * 0.4))
@@ -308,6 +364,82 @@ func _explain(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vec
 	var beat: float = sin(_since * 4.2 + (0.5 if on_left else 0.0)) * 0.035
 	_pose_arm(sk, _rig["left" if on_left else "right"], fwd * 0.56 - up * (0.52 - beat) + out * 0.14, out * 0.5 - up,
 		(fwd * 0.85 + out * 0.42 + up * 0.18).normalized(), (up - out * 0.15), [], w)
+
+
+const LEAN_IN := deg_to_rad(17.0)
+
+## The point between his shoulders, and one body height in rig units.
+func _breast(sk: Skeleton3D) -> Vector3:
+	return (sk.get_bone_global_pose(_rig.left.a).origin + sk.get_bone_global_pose(_rig.right.a).origin) * 0.5
+
+
+func _unit(sk: Skeleton3D) -> float:
+	return folk.height_m / maxf(sk.global_transform.basis.get_scale().y, 1e-4)
+
+
+func _wrist_at(sk: Skeleton3D, arm: Dictionary, at: Vector3, pole: Vector3, along: Vector3, palm: Vector3, w: float) -> void:
+	_pose_arm(sk, arm, (at - sk.get_bone_global_pose(arm.a).origin) / _length(sk, arm), pole, along.normalized(), palm, [], w)
+
+
+## Two palms up like the pans of a scale: one rises as the other sinks.
+func _weigh(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var tip: float = sin(_since * 2.7) * (0.17 if on_left else -0.17)
+	_pose_arm(sk, _rig["left" if on_left else "right"], fwd * 0.62 - up * (0.42 - tip) + out * 0.24, out * 0.6 - up,
+		(fwd * 0.9 + out * 0.35).normalized(), up, [], w)
+
+
+## Hands together, low before him, fingertips up.
+func _steeple(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	_wrist_at(sk, _rig["left" if on_left else "right"], _breast(sk) + (fwd * 0.20 - up * 0.175 + out * 0.03) * _unit(sk), out - up * 0.7,
+		up * 0.8 + fwd * 0.55 - out * 0.12, -out, w)
+
+
+## He reckons it off: the edge of his right hand comes down into his left palm, point by point.
+func _tally(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var base: Vector3 = _breast(sk) + (fwd * 0.20 - up * 0.16) * _unit(sk)
+	if on_left:
+		_wrist_at(sk, _rig.left, base + out * 0.075 * _unit(sk), out - up, fwd * 0.55 - out * 0.8, up, w)
+		return
+	var chop: float = absf(sin(_since * 3.6)) * 0.085
+	_wrist_at(sk, _rig.right, base + (out * 0.05 + up * (0.055 + chop)) * _unit(sk), out - up * 0.6, fwd * 0.75 - out * 0.45 - up * 0.1, -out, w)
+
+
+## His weight comes forward (the spine, in _process_modification), palms down over the counter.
+func _lean_in(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	_pose_arm(sk, _rig["left" if on_left else "right"], fwd * 0.52 - up * 0.70 + out * 0.20, out * 0.8 - fwd * 0.4,
+		(fwd * 0.8 + out * 0.3 - up * 0.1).normalized(), -up, [], w)
+
+
+## His right palm flat on his breast.
+func _heart(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	_wrist_at(sk, _rig.right, _breast(sk) + (fwd * 0.125 - up * 0.075 + out * 0.065) * _unit(sk), out - up * 0.6, up * 0.35 - out * 0.9, -fwd, w)
+
+
+## A slow flat palm: no.
+func _refuse(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var wave: float = sin(_since * 2.6) * 0.14
+	_pose_arm(sk, _rig.right, fwd * 0.70 - up * 0.10 + out * (0.12 + wave), out * 0.7 - up, (up + fwd * 0.12).normalized(), fwd, [], w)
+
+
+## Two fingers to his brow, and a nod.
+func _salute(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var head: Transform3D = sk.get_bone_global_pose(_rig.head)
+	var brow: Vector3 = head.origin + (up * BROW_AT.y + out * BROW_AT.x + fwd * BROW_AT.z) * _unit(sk)
+	_wrist_at(sk, _rig.right, brow, out - up * 0.35, up * 0.75 - out * 0.6 + fwd * 0.1, -fwd * 0.4 - out * 0.6, w)
+
+
+## An open hand up beside his shoulder, rocking at the wrist.
+func _wave(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var rock: float = sin(_since * 8.5) * 0.30
+	_pose_arm(sk, _rig.right, fwd * 0.34 + up * (0.16 + 0.02 * rock) + out * (0.42 + 0.06 * rock), out * 0.6 - up,
+		(up + out * rock).normalized(), fwd, [], w)
+
+## The wrist when his fingers are at his brow, from the head joint, in body heights (out, up, forward).
+const BROW_AT := Vector3(0.115, 0.03, 0.075)
+
+
+func _hands() -> Array:
+	return [false] if mounted else [true, false]
 
 
 func _hand_to_head(sk: Skeleton3D, on_left: bool, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:

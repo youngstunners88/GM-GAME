@@ -59,7 +59,7 @@ static func make(player: bool = false) -> Node3D:
 
 static func update(root: Node3D, draw: float, nocked: bool) -> void:
 	if root.has_meta("fb"):
-		_pose_founder(root, draw, 1.0 if nocked else 0.0, 0.0, draw)
+		_pose_founder(root, draw, 1.0 if nocked else 0.0, 99.0, draw)
 		return
 	var nock: Node3D = root.get_node("Nock")
 	nock.position = Vector3(0.0, 0.0, -0.44 - 0.23 * draw)
@@ -84,7 +84,10 @@ static func update(root: Node3D, draw: float, nocked: bool) -> void:
 		hand.position = nock.position
 
 
-const FOUNDER_ARROW_LEN := 0.746              # nock (tail) to head, metres, as built by build_founder_bow.py (--pinch-z -0.31, head at +0.436)
+const FOUNDER_ARROW_LEN := 0.746              # nock (tail) to head, metres (build_archer_bow.py ARROW_LEN)
+## What a limb tip travels at full draw: back toward the archer and in toward the grip (build_archer_bow.py, the `draw` shape key at 1).
+const BEND := 0.15
+const SHORTEN := 0.03
 ## The string hand's forearm leaves the wrist along this axis in the model (printed by the build as hand_axis_game); in the viewmodel the hand is turned so the forearm runs
 ## back and a little down and to the right, out of the bottom-right of the frame, the way a drawn arm reaches the shoulder.
 const FOUNDER_HAND_AXIS := Vector3(-0.549, 0.712, -0.438)
@@ -126,18 +129,19 @@ static func make_founder() -> Node3D:
 		"limbs": [up, low],
 		"tip_up": tip_up.position, "tip_low": tip_low.position,
 		"rest": nock_rest.position, "full": nock_full.position,
-		"bend": 0.13, "shorten": 0.02, "hand_roll": 0.0,
+		"bend": BEND, "shorten": SHORTEN,
 		"hand_q": Quaternion(FOUNDER_HAND_AXIS.normalized(), FOUNDER_FOREARM_DIR.normalized()),
 	})
 	root.set_meta("limbs", [up, low])
 	root.set_meta("overlays", [])
 	root.get_node("Nock").position = nock_rest.position
-	# carry and aim in the camera (the viewmodel reads these): the bow arm low on the left of the frame; aimed, the eye sits behind the string hand on the arrow's line
-	root.set_meta("vm_scale", 0.75)                                      # J16: as close as his video (was 0.46: a small bow far off in the middle)                                      # the Tripo glove is the size of a real fist; the rifle's hands are smaller on screen
-	root.set_meta("hip_offset", Vector3(-0.24, 0.0, 0.0))
-	root.set_meta("hip_rotation", Vector3(0.0, PI + 0.40, -0.42))
-	root.set_meta("ads_pos", Vector3(-0.02, -0.10, -0.55))
-	root.set_meta("ads_rotation", Vector3(0.0, PI + 0.32, -0.16))
+	# carry and aim in the camera (the viewmodel reads these): the braced fist left of the crosshair, the bow near upright with its top leaning
+	# right; at full draw the nock is by his right cheek and the shaft runs past the fist toward the aim
+	root.set_meta("vm_scale", 0.80)
+	root.set_meta("hip_offset", Vector3(-0.27, 0.03, -0.02))
+	root.set_meta("hip_rotation", Vector3(-0.14, PI + 0.86, 0.26))
+	root.set_meta("ads_pos", Vector3(-0.105, -0.105, -0.55))
+	root.set_meta("ads_rotation", Vector3(-0.09, PI + 0.40, 0.15))
 	var hip_view := Basis.from_euler(root.get_meta("hip_rotation"))      # the bow's frame -> the camera's, at the carry
 	var bow_arm: MeshInstance3D = model.find_child("BowArm", true, false) as MeshInstance3D
 	if Ep2Extras.has(Ep2Extras.GUN_HAND):
@@ -145,6 +149,33 @@ static func make_founder() -> Node3D:
 		_his_bow_hand(bow_arm, hip_view * _basis_in(bow_arm, root))
 	_tone_founder(root)
 	_pose_founder(root, 0.0, 1.0, 0.0, 0.0)
+	return root
+
+
+## The player's bow as a display piece: braced, its string straight from tip to tip, with no arrow and no hands (null without the streamed bow).
+static func make_display() -> Node3D:
+	if not has_founder():
+		return null
+	var model: Node3D = (load(Ep2Extras.BOW) as PackedScene).instantiate() as Node3D
+	var tip_up: Node3D = model.find_child("Tip_Up", true, false) as Node3D
+	var tip_low: Node3D = model.find_child("Tip_Low", true, false) as Node3D
+	if tip_up == null or tip_low == null:
+		model.free()
+		return null
+	var root := Node3D.new()
+	root.name = "DisplayBow"
+	model.name = "Model"
+	root.add_child(model)
+	for part in ["Arrow", "RightHand"]:
+		var n: Node = model.find_child(part, true, false)
+		if n != null:
+			n.get_parent().remove_child(n)
+			n.free()
+	_add_strings(root)
+	var middle: Vector3 = (tip_up.position + tip_low.position) * 0.5
+	_stretch_string(root, 0, tip_up.position, middle)
+	_stretch_string(root, 1, tip_low.position, middle)
+	_tone_founder(root)
 	return root
 
 
@@ -187,10 +218,8 @@ const UPPER_ARM_MAX_CAM := 0.62
 ## shoulder). The wrist takes a little of the bend (the cuff covers it), the elbow the rest: no V, no straight pole.
 const BOW_FOREARM_TURN := 0.5
 const STRING_FOREARM_TURN := 0.3
-## At rest the string hand waits low and to the right, out of the frame (camera metres); it comes up onto the string over the first
-## STRING_HAND_RISE of the draw and drops away again after the loose. An arm laid across the frame at rest read as a pole.
-const STRING_HAND_LOW := Vector3(0.12, -0.22, 0.08)
-const STRING_HAND_RISE := 0.3
+## After the loose the string hand flies back past his cheek and drops to here for the next arrow (camera metres, from full draw): out of frame.
+const STRING_HAND_LOW := Vector3(0.16, -0.30, 0.10)
 
 
 static func solve_arms(root: Node3D) -> void:
@@ -207,15 +236,18 @@ static func solve_arms(root: Node3D) -> void:
 		var sh: Vector3 = to_arm * (to_root * BOW_ARM_SHOULDER)
 		Ep2ArmoryGunView._regrip(bow_glove, BOW_GRIP, sh - BOW_GRIP, RISER_AXIS, true)
 		var fore: Vector3 = (to_root.basis.inverse() * (_xf_in(root, bow_arm).basis * (bow_glove.transform.basis * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, true)))).normalized()
+		_face_eye(bow_glove, true, _xf_in(root, bow_arm), to_root)
 		root.set_meta("bow_arm_view_dir", fore)                                      # camera-space direction of the straight arm (gates)
 	var str_glove: Node3D = hand.get_node_or_null("GunHand") as Node3D if hand != null else null
 	if str_glove != null:
 		var to_hand: Transform3D = _xf_in(root, hand).affine_inverse()
 		var e: float = float(root.get_meta("draw_e", 0.0))
 		var back: Vector3 = STRING_ELBOW_BACK_REST.lerp(STRING_ELBOW_BACK, smoothstep(0.0, 0.6, e))
-		var tgt: Vector3 = to_hand * (to_root * back)
+		var hold: Vector3 = to_hand.basis * STRING_GRIP
+		var tgt: Vector3 = to_hand * (to_root * back) - hold
 		var around: Vector3 = (to_hand.basis * STRING_AXIS_BOW).normalized()
-		Ep2ArmoryGunView._regrip(str_glove, Vector3.ZERO, tgt, around, false)
+		Ep2ArmoryGunView._regrip(str_glove, hold, tgt, around, false)
+		_face_eye(str_glove, false, _xf_in(root, hand), to_root)
 		return
 	if bow_arm != null and bow_arm.has_meta("arm_cut"):
 		var xf: Transform3D = _xf_in(root, bow_arm)
@@ -223,6 +255,14 @@ static func solve_arms(root: Node3D) -> void:
 	if hand != null and hand.has_meta("arm_cut"):
 		var xf2: Transform3D = _xf_in(root, hand)
 		_solve_arm(root, "String", xf2, hand.get_meta("arm_cut"), to_root * STRING_SHOULDER, STRING_FOREARM_CAM * cam_to_root, cam_to_root, hand.visible, STRING_FOREARM_TURN)
+
+
+## Turn a glove's grown arm about its own length so its veined side looks at his eye. `holder` is the glove's parent in the bow's space.
+static func _face_eye(glove: Node3D, left: bool, holder: Transform3D, to_root: Transform3D) -> void:
+	var arm := glove.get_node_or_null("ForearmSkin") as MeshInstance3D
+	if arm != null:
+		var eye: Vector3 = (holder * glove.transform).affine_inverse() * (to_root * Vector3.ZERO)
+		Ep2LilBluntArms.place_arm(arm, left, eye - Ep2LilBluntArms.mouth(left), Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, left))
 
 
 ## `node`'s transform in `root`'s space (walks the parents; no globals, so it works before the frame is drawn).
@@ -321,12 +361,12 @@ const STRING_ELBOW_AT := 0.27
 const STRING_ELBOW_MIN_DEG := 90.0
 const BOW_ELBOW_AT := 0.34
 const HIS_GLOVE_SIZE := 0.72
-const BOW_GRIP := Vector3(-0.007, -0.09, -0.07)
-const RISER_AXIS := Vector3(0.0, 1.0, -0.05)
+## The fist on the leather grip, its top just under the arrow shelf.
+const BOW_GRIP := Vector3(0.0, -0.055, 0.0)
+const RISER_AXIS := Vector3(0.0, 1.0, 0.0)
+## The string fist hangs this far below the nock: string through the fist, arrow out over the top finger.
+const STRING_GRIP := Vector3(0.0, -0.075, 0.0)
 const BOW_FOREARM := Vector3(0.0, -0.79, -0.61)
-const RISER_CLEAR_Y := 0.03
-const RISER_X := Vector2(-0.036, 0.022)
-const RISER_Z := Vector2(-0.15, 0.012)
 ## The string, in the bow's frame (tip to tip runs along y).
 const STRING_AXIS_BOW := Vector3(0.0, 1.0, 0.0)
 ## Upper arms, in glove metres: long enough to leave the frame, never long enough to sweep across the lens.
@@ -367,42 +407,19 @@ static func _his_string_hand(hand_node: MeshInstance3D, to_view: Basis) -> void:
 	var around: Vector3 = (Basis(Quaternion(FOUNDER_HAND_AXIS.normalized(), FOUNDER_FOREARM_DIR.normalized())).inverse() * STRING_AXIS_BOW).normalized()
 	Ep2ArmoryGunView._regrip(g, Vector3.ZERO, FOUNDER_HAND_AXIS, around, false)
 	hand_node.add_child(g)
-	Ep2LilBluntArms.grow_straight(g, false, STRING_FOREARM_STRAIGHT)
+	Ep2LilBluntArms.grow_forearm(g, false, Vector3.BACK, STRING_FOREARM_STRAIGHT, Ep2ArmoryGunView.HAND_FOREARM)
 
 
 static func _his_bow_hand(arm: MeshInstance3D, to_view: Basis) -> void:
 	if arm == null or arm.mesh == null:
 		return
-	arm.mesh = _riser_only(arm.mesh)
 	var g: Node3D = Ep2LilBluntArms.glove(true)
 	if g == null:
 		return
 	g.scale = Vector3.ONE * HIS_GLOVE_SIZE
 	Ep2ArmoryGunView._regrip(g, BOW_GRIP, BOW_FOREARM, RISER_AXIS, true)
 	arm.add_child(g)
-	Ep2LilBluntArms.grow_straight(g, true, BOW_ARM_STRAIGHT)
-
-
-static func _riser_only(src: Mesh) -> ArrayMesh:
-	var out := ArrayMesh.new()
-	for si in src.get_surface_count():
-		var mat: Material = src.surface_get_material(si)
-		if mat != null and str(mat.resource_name) == "SleeveCloth":
-			continue
-		var arr: Array = src.surface_get_arrays(si)
-		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
-		var keep := PackedInt32Array()
-		for t in range(0, idx.size() - 2, 3):
-			var c: Vector3 = (v[idx[t]] + v[idx[t + 1]] + v[idx[t + 2]]) / 3.0
-			if c.y >= RISER_CLEAR_Y or (c.x > RISER_X.x and c.x < RISER_X.y and c.z > RISER_Z.x and c.z < RISER_Z.y):
-				keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
-		if keep.is_empty():
-			continue
-		arr[Mesh.ARRAY_INDEX] = keep
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		out.surface_set_material(out.get_surface_count() - 1, mat)
-	return out
+	Ep2LilBluntArms.grow_forearm(g, true, Vector3.FORWARD, BOW_ARM_STRAIGHT, Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FOREARM, true))
 
 
 ## Drop the build's grown pole (the "SleeveCloth" surface) from `mi` and say where it began: {"at": the centre of its first ring, "axis": the way the
@@ -633,70 +650,105 @@ static func _add_strings(root: Node3D) -> void:
 		var line := MeshInstance3D.new()
 		line.name = "String%d" % i
 		var mesh := CylinderMesh.new()
-		mesh.top_radius = 0.0018
-		mesh.bottom_radius = 0.0018
+		mesh.top_radius = 0.0026
+		mesh.bottom_radius = 0.0026
 		mesh.radial_segments = 8
 		line.mesh = mesh
 		line.material_override = material
 		root.add_child(line)
 
 
-static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, limb_draw: float) -> void:
+## Lay string half `i` from a limb tip to the nock.
+static func _stretch_string(root: Node3D, i: int, tip: Vector3, nock: Vector3) -> void:
+	var line: MeshInstance3D = root.get_node("String%d" % i)
+	(line.mesh as CylinderMesh).height = maxf(tip.distance_to(nock), 0.01)
+	line.position = (tip + nock) * 0.5
+	line.basis = Basis.looking_at(tip - nock, Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
+
+
+## How far a limb bends (the `draw` key) for its half of the string to reach `nock` at the length it has braced: the string never stretches or slackens.
+static func _limb_for(tip: Vector3, inward: float, rest: Vector3, nock: Vector3) -> float:
+	var length: float = tip.distance_to(rest)
+	var lo := 0.0
+	var hi := 1.15
+	for i in 12:
+		var mid: float = (lo + hi) * 0.5
+		if (tip + Vector3(0.0, inward * SHORTEN * mid, -BEND * mid)).distance_to(nock) > length:
+			lo = mid
+		else:
+			hi = mid
+	return (lo + hi) * 0.5
+
+
+## Pose the bow. `draw` 0..1 is the nock's way back; `renock` 0..1 brings the next arrow up from the lower right (1 = on the string);
+## `age` is seconds since the loose; `limb_draw` > 0 with the string home keeps some bend in the limbs. `shake` is the strain in both hands.
+static func _pose_founder(root: Node3D, draw: float, renock: float, age: float, limb_draw: float, shake: Vector3 = Vector3.ZERO) -> void:
 	var fb: Dictionary = root.get_meta("fb")
 	var rest: Vector3 = fb["rest"]
 	var full: Vector3 = fb["full"]
 	var e: float = clampf(draw, 0.0, 1.0)
-	var shiver: float = exp(-age * 15.0) * sin(age * 62.0) if age < 1.0 else 0.0
-	var limb: float = clampf(limb_draw + 0.22 * shiver, 0.0, 1.12)
-	var nock_pos := Vector3(rest.x + 0.012 * shiver, rest.y, lerpf(rest.z, full.z, e))
-	var nock: Node3D = root.get_node("Nock")
-	nock.position = nock_pos
-	for mesh in fb["limbs"]:
-		var mi := mesh as MeshInstance3D
+	var ring: float = exp(-age * 13.0) * sin(age * 95.0) if age < 1.0 else 0.0           # the string hums, the limbs ring with it
+	var nock_pos := Vector3(rest.x + 0.016 * ring, rest.y, lerpf(rest.z, full.z, e) - 0.014 * ring) + shake
+	(root.get_node("Nock") as Node3D).position = nock_pos
+	var tips: Array = [fb["tip_up"], fb["tip_low"]]
+	for i in 2:
+		var tip: Vector3 = tips[i]
+		var inward: float = -signf(tip.y)
+		var limb: float = clampf(_limb_for(tip, inward, rest, nock_pos) if e > 0.0 else 0.0, 0.0, 1.0)
+		if e < 0.02 and limb_draw > e:
+			limb = maxf(limb, limb_draw)
+		limb = maxf(0.0, limb + 0.10 * ring)
+		var mi := (fb["limbs"] as Array)[i] as MeshInstance3D
 		if mi.get_blend_shape_count() > 0:
 			mi.set_blend_shape_value(0, limb)
-	var bend: float = fb["bend"]
-	var shorten: float = fb["shorten"]
-	var ends: Array = [fb["tip_up"] + Vector3(0.0, -shorten * limb, -bend * limb), fb["tip_low"] + Vector3(0.0, shorten * limb, -bend * limb)]
-	for i in 2:
-		var end: Vector3 = ends[i]
-		var line: MeshInstance3D = root.get_node("String%d" % i)
-		(line.mesh as CylinderMesh).height = maxf(end.distance_to(nock_pos), 0.01)
-		line.position = (end + nock_pos) * 0.5
-		line.basis = Basis.looking_at(end - nock_pos, Vector3.RIGHT) * Basis(Vector3.RIGHT, PI * 0.5)
-	var slide: float = 1.0 - clampf(renock, 0.0, 1.0)
+		var end: Vector3 = tip + Vector3(0.0, inward * SHORTEN * limb, -BEND * limb)
+		_stretch_string(root, i, end, nock_pos)
+	var on_string: bool = renock > 0.99
+	var hand_pos: Vector3 = nock_pos
+	if not on_string:
+		var away: Vector3 = full + Vector3(0.0, -0.01, -0.13) * (1.0 - exp(-age * 26.0))   # let go: straight back along the arrow's line
+		if root.get_parent() is Camera3D:
+			away += root.transform.basis.inverse() * (STRING_HAND_LOW * smoothstep(0.07, 0.20, age))
+		hand_pos = away.lerp(nock_pos, smoothstep(0.0, 1.0, renock))
 	var arrow: Node3D = root.get_node("NockedArrow")
 	arrow.visible = renock > 0.02
-	arrow.position = nock_pos + Vector3(0.05, -0.2, -0.04) * slide                  # the arrow is brought up from below the hand
+	arrow.position = hand_pos
+	arrow.rotation = Vector3(0.0, 0.0, 0.0) if on_string else Vector3(-0.25, 0.10, 0.0) * (1.0 - smoothstep(0.3, 1.0, renock))
 	var hand: Node3D = root.get_node_or_null("RightHand")
 	if hand != null:
-		hand.position = nock_pos + Vector3(0.09, -0.26, -0.06) * slide
-		root.set_meta("draw_e", e)
-		# J16 (his 12-13 video, frames 8-10): ready, the right glove waits at the lower right by the string, its forearm leaving the frame; it
-		# closes on the nock over the first third of the draw (never an arm laid across the frame)
-		var lift: float = smoothstep(0.0, STRING_HAND_RISE, e) if renock > 0.99 else 0.0
-		var present: float = 1.0
-		if lift < 1.0 and root.get_parent() is Camera3D:
-			hand.position += root.transform.basis.inverse() * (STRING_HAND_LOW * (1.0 - lift))
-		hand.visible = lift > 0.001 or renock < 0.99
-		hand.basis = Basis(fb["hand_q"] as Quaternion) * Basis.from_euler(Vector3(0.0, 0.0, float(fb["hand_roll"]) + 0.45 * slide)) * Basis.from_scale(Vector3.ONE * (0.86 * maxf(present, 0.01)))
+		hand.position = hand_pos
+		hand.visible = renock > 0.02 or age < 0.22
+		hand.basis = Basis(fb["hand_q"] as Quaternion) * Basis.from_scale(Vector3.ONE * 0.86)
+		root.set_meta("draw_e", e if on_string else 1.0 - renock)                      # the elbow is still high behind him after the loose
 
 
-## The animated bow from the gun's state (called every viewmodel step): draw with ease, the snap and shiver of the loose, the re-nock.
+## The nock's way back for `u` = 0..1 of the pull: quick off the brace, then slower and slower as the limbs load up.
+static func pull_curve(u: float) -> float:
+	var k: float = clampf(u, 0.0, 1.0)
+	return lerpf(k * k * (3.0 - 2.0 * k), 1.0 - pow(1.0 - k, 2.2), 0.65)
+
+
+## The animated bow from the gun's state (called every viewmodel step): the loading pull, the held anchor, the snap, the re-nock.
 static func animate_founder(root: Node3D, bow: Ep2Bow) -> void:
-	var raw: float = bow.draw_amount()
-	var e: float = raw * raw * (3.0 - 2.0 * raw) if bow.drawing else raw
-	var cp: float = bow.cycle_progress()
-	var age: float = 99.0
+	var e: float = 0.0
 	var renock: float = 1.0 if bow.rounds > 0 else 0.0
-	if not bow.drawing and cp < 1.0:
-		age = cp * bow.cycle_time                                                  # seconds since the loose
-		renock = clampf((cp - 0.38) / 0.62, 0.0, 1.0) if bow.rounds > 0 else 0.0
-		if bow.release_time > 0.0:
-			renock = 0.0                                                           # the string is still snapping forward
-	_pose_founder(root, e, renock, age, e)
-	var model: Node3D = root.get_node("Model")
-	model.position = Vector3(0.0, 0.0, 0.03 * e)                                   # the bow arm pushes out as the string comes back
+	var age: float = 99.0
+	var shake := Vector3.ZERO
+	var push: float = 0.0
+	if bow.drawing:
+		e = pull_curve(bow.draw_time / Ep2Bow.PULL_TIME)
+		var strain: float = pow(e, 5.0)
+		var t: float = bow.draw_time
+		shake = Vector3(sin(t * 61.0) + 0.6 * sin(t * 97.0), sin(t * 73.0 + 1.0), 0.0) * 0.0011 * strain
+		push = 0.035 * e                                                              # the bow arm locks out as the string comes back
+	elif bow.cycle_progress() < 1.0:
+		age = bow.cycle_progress() * bow.cycle_time
+		e = maxf(0.0, 1.0 - age / Ep2Bow.SNAP_TIME)
+		renock = clampf((age - 0.20) / (bow.cycle_time - 0.24), 0.0, 1.0) if bow.rounds > 0 else 0.0
+		push = 0.035 * exp(-age * 7.0) + 0.05 * exp(-age * 9.0) * sin(minf(age * 24.0, PI))   # the load comes off: the fist jumps at the target
+	root.set_meta("push", push)
+	root.set_meta("shake", shake)
+	_pose_founder(root, e, renock, age, 0.0, shake)
 
 
 static func player_arrow() -> Node3D:

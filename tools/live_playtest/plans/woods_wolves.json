@@ -1,0 +1,69 @@
+{
+ "goal": "Far from the trail: howl, bark, then a wolf attack that kills a man who stands still",
+ "shipped": "8d538af5",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "place": [
+    -46,
+    60
+   ]
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "c.wolves.stage"
+  },
+  {
+   "expect": "they howl first",
+   "is": "c.wolves.stage==1"
+  },
+  {
+   "place": [
+    -57,
+    60
+   ]
+  },
+  {
+   "face": [
+    -70,
+    1,
+    60
+   ]
+  },
+  {
+   "wait": 4
+  },
+  {
+   "shot": "warn"
+  },
+  {
+   "log": "c.wolves.living().size()"
+  },
+  {
+   "expect": "then they show themselves",
+   "is": "c.wolves.living().size()>=1"
+  },
+  {
+   "until": "s._chain_id!='woods_quad' or c.get_health()<3",
+   "max": 25
+  },
+  {
+   "shot": "bite"
+  },
+  {
+   "until": "s._chain_id!='woods_quad'",
+   "max": 30
+  },
+  {
+   "shot": "down"
+  },
+  {
+   "expect": "standing still ends the attempt at the elevator",
+   "is": "s._chain_id=='mine_lift'"
+  }
+ ]
+}

@@ -6,6 +6,7 @@ const CAUSES := {
 	"bullet": {"pitch": 0.070, "yaw": 0.060, "roll": 0.030, "jolt": 1.0, "stagger": 0.22, "shove": 0.0, "spoil": true, "sfx": "ep2_film_land_thud"},
 	"arrow": {"pitch": 0.045, "yaw": 0.045, "roll": 0.020, "jolt": 0.7, "stagger": 0.0, "shove": 0.0, "spoil": false, "sfx": "ep2_arrow_thunk"},
 	"claw": {"pitch": 0.110, "yaw": 0.150, "roll": 0.140, "jolt": 1.5, "stagger": 0.25, "shove": 0.8, "spoil": true, "sfx": "hit"},
+	"bite": {"pitch": 0.090, "yaw": 0.130, "roll": 0.170, "jolt": 1.4, "stagger": 0.18, "shove": 0.45, "spoil": true, "sfx": "hit"},
 	"blunt": {"pitch": 0.090, "yaw": 0.080, "roll": 0.060, "jolt": 1.2, "stagger": 0.20, "shove": 0.0, "spoil": true, "sfx": "hit"},
 	# a round that the cover / the wall took: a flinch, no heart, no grunt
 	"near_miss": {"pitch": 0.018, "yaw": 0.014, "roll": 0.0, "jolt": 0.25, "stagger": 0.0, "shove": 0.0, "spoil": false, "sfx": ""},

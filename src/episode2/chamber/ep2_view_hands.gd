@@ -7,6 +7,10 @@ static var founder_ads_depth: float = -0.46
 ## so the camera must sit FORWARD of the receiver, just above the barrel, behind the rear sight - the stock and receiver are then
 ## behind the camera and never block the target; skill ep2-fps-shooter-feel, placement sim).
 static var founder_ads_cam: Vector3 = Vector3(0.0, 0.345, -0.05)
+## Aimed, the muzzle is tipped up this much about the front sight: the sight keeps its place on the crosshair and the receiver sits low
+## enough that the camera's near plane does not cut it open.
+const AIM_TIP := 0.026
+const FRONT_SIGHT := Vector3(0.0, 0.334, 0.58)      # model frame
 static var founder_drop: float = 0.17        # model sits a little lower than the forge sight line so the stock comb never blocks the view in ADS
 static var founder_z_shift: float = -0.03
 const HANDS_GLB := "res://src/episode2/assets/fp_hands.glb"
@@ -34,9 +38,14 @@ static func attach(rifle: Node3D) -> Node3D:
 		fm.name = "HandsModel"
 		root.add_child(fm)
 		fm.position = Vector3(0.0, forge_top - _top_y(fm, rifle) - founder_drop, founder_z_shift)
-		_add_sleeve(fm)
-		rifle.set_meta("arm_pivot", fm.position + SLEEVE_CUT)      # the forearm end, rifle frame: the kick turns about it
-		rifle.set_meta("ads_cam", fm.position + founder_ads_cam)
+		_lit_steel(fm)
+		var eye: Vector3 = Basis.from_euler(Ep2Viewmodel.VM_HIP_ROT).inverse() * -Ep2Viewmodel.VM_HIP_POS / Ep2Viewmodel.VM_SCALE - fm.position
+		Ep2LilBluntArms.grow_on_scan(fm, Ep2ArmoryState.WIN, root, fm.transform, eye)
+		rifle.set_meta("arm_pivot", fm.position + ARM_END)
+		var aim := Vector3(-AIM_TIP, PI, 0.0)
+		var shift: Vector3 = Basis.from_euler(Vector3(0.0, PI, 0.0)) * (fm.position + FRONT_SIGHT) - Basis.from_euler(aim) * (fm.position + FRONT_SIGHT)
+		rifle.set_meta("ads_cam", fm.position + founder_ads_cam + Vector3(-shift.x, -shift.y, shift.z))
+		rifle.set_meta("ads_rotation", aim)
 		rifle.set_meta("ads_depth", founder_ads_depth)      # the longer stock needs the camera pulled behind the butt
 		return root
 	# Next: the Blender-built model (tools/blender/build_fp_hands.py): knitted green mittens, studded bracers.
@@ -58,31 +67,24 @@ static func attach(rifle: Node3D) -> Node3D:
 	return root
 
 
-const SLEEVE_CUT := Vector3(0.243, 0.02, -0.054)
-const SLEEVE_AXIS := Vector3(0.297, -0.935, 0.194)
+## Where his forearm ends on the model, near the elbow: the kick turns about it.
+const ARM_END := Vector3(0.243, 0.02, -0.054)
 const SLEEVE_GREEN := Color(0.218, 0.298, 0.133)
 
 
-static func _add_sleeve(fm: Node3D) -> void:
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.075
-	cm.bottom_radius = 0.11
-	cm.height = 1.6                                         # long: its far end must never reach the screen, even ultra-wide
-	cm.radial_segments = 12
-	cm.rings = 1
-	var mi := MeshInstance3D.new()
-	mi.name = "ArmSleeve"
-	mi.mesh = cm
-	var m := StandardMaterial3D.new()
-	m.albedo_color = SLEEVE_GREEN
-	m.roughness = 0.88
-	mi.material_override = m
-	var ax: Vector3 = SLEEVE_AXIS.normalized()
-	var up: Vector3 = -ax                                   # the cylinder's +Y runs back up the arm to the cut
-	var side: Vector3 = up.cross(Vector3.FORWARD).normalized()
-	var fwd: Vector3 = side.cross(up).normalized()
-	mi.transform = Transform3D(Basis(side, up, fwd), SLEEVE_CUT + ax * (cm.height * 0.5))
-	fm.add_child(mi)
+## Bare metal shows only what it reflects, and most rooms give it nothing: part of the receiver's own colour is lit directly, so the blued
+## steel reads as steel instead of a black hole round the emblem.
+static func _lit_steel(fm: Node3D) -> void:
+	for n in fm.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var src := mi.mesh.surface_get_material(i) as StandardMaterial3D
+			if src == null or Ep2LilBluntArms.is_glove(src):
+				continue
+			var m := src.duplicate() as StandardMaterial3D
+			m.metallic = 0.45
+			m.metallic_specular = 0.65
+			mi.set_surface_override_material(i, m)
 
 
 static func _mat(c: Color, rough: float, emit: float) -> StandardMaterial3D:

@@ -8,6 +8,14 @@
   watch       shipper: do the shipping (run in the background)
   pass        shipper: stop; the other account or GitHub carries on
   list        the train, the queue and what is held
+  queue       which waiting branches will clash with each other, before the train finds out
+  job "..."   builder: what this branch is building, so the other account could finish it (do this first)
+  claim       take over a build that a usage limit paused
+  jobs        each account's limit and every open build
+  shift PCT   before the limit: record usage and list what is not safe to hand over yet (skill account-shift)
+  handover    give this branch to another account now: ship.py handover "BRIEF"
+  usage PCT   record this account's usage, --resets TIME
+  setup       let this account be woken when the other one runs out
   tell "..."  leave a message for the other sessions
   log         what happened, newest first
   doctor      can this machine ship? checks access and the state itself
@@ -23,8 +31,9 @@ _spec = importlib.util.spec_from_file_location("ship_baton", os.path.join(HERE, 
 baton = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(baton)
 
-TRAIN = ("ready", "hold", "list", "watch")
+TRAIN = ("ready", "hold", "list", "queue", "watch")
 BATON = ("pass", "tell", "log")
+RELAY = ("job", "claim", "jobs", "usage", "shift", "handover", "setup", "done")
 
 
 def call(script, *args):
@@ -47,6 +56,14 @@ def go():
     else:
         print(f"{rec['holder']} IS SHIPPING. You are a builder: python3 scripts/ship.py ready\n"
               "To swap, when the user asks: python3 scripts/ship.py takeover")
+
+
+    label, _ = baton.me(required=False)
+    paused = [b for b, j in (rec.get("jobs") or {}).items() if j["state"] == "paused"]
+    if paused:
+        print(f"PAUSED BY A USAGE LIMIT: {', '.join(paused)}. If the user gave you no other task: python3 scripts/ship.py claim")
+    if not (rec.get("accounts") or {}).get(label, {}).get("task"):
+        print(f"{label} is not woken by itself when the other account runs out. Only if the user asks for that: python3 scripts/ship.py setup")
 
 
 def takeover():
@@ -123,7 +140,14 @@ def main():
     rest = sys.argv[2:]
     os.chdir(baton.git("rev-parse", "--show-toplevel"))
     if cmd in TRAIN:
-        return call("ship-train.py", cmd, *rest)
+        code = call("ship-train.py", cmd, *rest)
+        if cmd == "ready" and code == 0:
+            call("ship-relay.py", "done")
+            if os.path.exists(os.path.join(HERE, "founder_eye.py")):
+                call("founder_eye.py", "touched")
+        return code
+    if cmd in RELAY:
+        return call("ship-relay.py", cmd, *rest)
     if cmd in BATON:
         return call("ship-baton.py", cmd, *rest)
     if cmd in ("go", "takeover", "doctor"):

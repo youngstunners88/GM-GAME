@@ -6,8 +6,8 @@ const TEX_DIR := "res://src/episode2/assets/town/"
 const BARREL := "res://src/episode2/assets/mine_lift/mine_barrel.glb"
 const CRATE := "res://src/episode2/assets/mine_lift/mine_crate.glb"
 const ROCK := "res://src/episode2/assets/woods/woods_rock.glb"
-const PLANK_TEX := "res://src/episode2/assets/mine_lift/tex_lift_planks.jpg"
-const TIMBER_TEX := "res://src/episode2/assets/textures/tex_timber.jpg"
+const PLANK_TEX := Ep2Pbr.PLANK_TEX
+const TIMBER_TEX := Ep2Pbr.TIMBER_TEX
 const SALOON_LADDER := preload("res://src/episode2/chamber/ep2_saloon_ladder.gd")
 const TOWN_Z := 1400.0
 const STREET_HALF := 9.0
@@ -128,6 +128,7 @@ static func _cad_piece(root: Node3D, prop: String, xf: Transform3D, src: Node3D,
 ## The rooms' new detail (ROOM_DETAIL) and the hanging lamps (HANGING), CAD only. Floor pieces add their footprint to `props`.
 static func _room_detail(root: Node3D, props: Array) -> void:
 	for d in ROOM_DETAIL:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var piece: String = str(d[0])
 		if entry(piece).is_empty() or (piece == "Bldg_Jail" and not jail_v1) or (piece == "Bldg_Armory" and not armory_v2):
 			continue
@@ -136,6 +137,7 @@ static func _room_detail(root: Node3D, props: Array) -> void:
 		if pos.y == 0.0:
 			pos.y = float(ROOM_FLOOR.get(piece, KIT_FLOOR))         # on the boards, not in them
 		var xf: Transform3D = building_xform(entry(piece)) * Transform3D(Basis(Vector3.UP, float(d[3])) * Basis(Vector3.BACK, lean), pos)
+		await Ep2Slice.warm(Ep2KitProps.kit_path(str(d[1])))
 		var h: Node3D = Ep2KitProps.place(root, str(d[1]), xf, Transform3D.IDENTITY, Callable(), false, TOWN_TONE)
 		h.name = str(d[1]).replace("Twn_", "Prop_").replace("Kit_", "Prop_") + "_" + piece
 		var fp: Vector2 = d[4]
@@ -153,6 +155,7 @@ static func _room_detail(root: Node3D, props: Array) -> void:
 			root.add_child(sw, true)
 			Ep2KitProps.place(sw, "Twn_ClockPendulum", Transform3D.IDENTITY)
 	for hg in HANGING:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var piece: String = str(hg[0])
 		if entry(piece).is_empty():
 			continue
@@ -328,6 +331,9 @@ static var armory_v2: bool = false
 static var kit_v2: bool = false                # the streamed town kit with real openings is the one drawn
 static var armory_spots: Dictionary = {}       # Spot_<name> -> local Vector3 (x along the front, -z inside, y = floor)
 static var armory_blocks: Array = []           # [local centre Vector2(x, z), half extents Vector2] of the shop-floor blockers
+static var armory_up_blocks: Array = []        # the same for the upstairs showroom
+static var armory_shows: Array = []            # each showroom bay's local Transform3D, first to last
+static var armory_way_up: Array = []           # the "upstairs" boards' local Transform3Ds
 static var armory_lights: Array = []           # local Vector3 lamp positions
 ## The jailhouse (streamed extras): drawn when jailhouse.glb is loadable; its Jail_Nav empties give the stand points and the
 ## cell-block blockers, the same way the Armory's do.
@@ -378,8 +384,10 @@ static func door_world(piece: String, out: float = 1.0) -> Vector3:
 ## street seen from the road. Returns {"walls": [[Vector2 a, Vector2 b], ...], "props": [[Vector2 p, radius], ...]} for collision.
 static func build(parent: Node3D, interiors: bool, lake_road: bool = true) -> Dictionary:
 	var result := {}
+	Ep2Slice.hold()
 	for step in build_steps(parent, interiors, lake_road, result):
 		step.call()
+	Ep2Slice.release()
 	return result
 
 
@@ -408,25 +416,31 @@ static func build_steps(parent: Node3D, interiors: bool, lake_road: bool, result
 		parts.root.name = "GoldTown"
 		parent.add_child(parts.root))
 	if lake_road:
-		steps.append(func(): Ep2LakeRoad.build(parts.root, Ep2LakeRoad.ORIGIN))
+		steps.append(func(): await Ep2LakeRoad.build_sliced(parts.root, Ep2LakeRoad.ORIGIN, Node3D.new()))
 	if not ResourceLoader.exists(KIT):
 		return steps
-	steps.append(func(): _build_street(parts.root, walls, props, doors, parts))
-	steps.append(func(): Ep2TownLife.build(parts.root, props))
-	steps.append(func(): Ep2StableYard.build(parts.root, props, walls))
+	steps.append(func(): await _build_street(parts.root, walls, props, doors, parts))
+	steps.append(func(): await Ep2TownLife.build(parts.root, props))
+	steps.append(func(): await Ep2StableYard.build_sliced(parts.root, props, walls, Ep2StableYard.new()))
 	steps.append(func():
 		if Ep2Extras.has(Ep2Extras.STOCKPILE_SITE):
-			load(Ep2Extras.STOCKPILE_SITE).build_site(parts.root, walls, props))
-	steps.append(func(): Ep2TownBridge.build(parts.root))
-	steps.append(func(): Ep2TownPosters.build(parts.root, props))
+			await load(Ep2Extras.STOCKPILE_SITE).build_site(parts.root, walls, props))
+	steps.append(func(): await Ep2TownBridge.build(parts.root))
+	steps.append(func(): await Ep2TownPosters.build_sliced(parts.root))
 	steps.append(func():
 		_balcony_furniture(parts.root, parts.kit)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		await Ep2Slice.warm(Ep2Extras.SALOON_LADDER)
 		result["ladder"] = SALOON_LADDER.build(parts.root, parts.saloon, props))
 	if interiors:
-		steps.append(func(): _furnish(parts.root, parts.kit, parts.armory, props))
+		steps.append(func(): await _furnish(parts.root, parts.kit, parts.armory, props))
 	steps.append(func():
 		result["doors"] = doors
-		result["hotel"] = Ep2GrandHotel.build(parts.root, parts.kit, props) if interiors and kit_v2 else null)
+		result["hotel"] = null
+		if interiors and kit_v2 and Ep2GrandHotel.can_build(parts.kit):
+			var hotel := Ep2GrandHotel.new()
+			result["hotel"] = hotel
+			await Ep2GrandHotel.build_sliced(parts.root, parts.kit, props, hotel))
 	return steps
 
 
@@ -434,14 +448,23 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	# the kit with real openings is streamed (Ep2Extras); until it is mounted the shipped kit is drawn
 	var kit_path: String = Ep2Extras.TOWN_KIT if Ep2Extras.has(Ep2Extras.TOWN_KIT) else KIT
 	kit_v2 = kit_path == Ep2Extras.TOWN_KIT
+	await Ep2Slice.warm(kit_path)
 	var kit: Node3D = (load(kit_path) as PackedScene).instantiate() as Node3D
+	parts.kit = kit
 	_apply_mats(kit)
+	await Ep2Pbr.warm_named()
 	Ep2Pbr.dress(kit)
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await Ep2Slice.warm(Ep2Extras.ARMORY)
 	var a2: Node3D = _load_armory2()
+	parts.armory = a2
+	if Ep2Slice.due(): await Ep2Slice.next()
+	await Ep2Slice.warm(Ep2Extras.JAIL)
 	var jl: Node3D = _load_jail()
 	var trims: Dictionary = {}                 # TrimAnchor kind -> [world Transform3D] (the streamed kit's CAD trim places)
 	var saloon_copy: Node3D = null
 	for e in LAYOUT:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var piece: String = str(e[0])
 		var src: Node3D = kit.find_child(piece, true, false) as Node3D
 		if piece == "Bldg_Armory" and a2 != null:
@@ -465,6 +488,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 			walls.append_array(_armory2_block_walls(building_xform(e)))
 		if piece == "Bldg_Jail":
 			walls.append_array(_blocks_to_walls(jail_blocks, building_xform(e)))
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_trim(root, trims)
 	# the street furniture: hitching rails, troughs, wagons, lamps, barrels and crates, benches on the porches
 	var dress: Array = [
@@ -485,6 +509,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		["River_Crate", Vector3(-14.9, 0.0, 1465.0), 0.3], ["River_Skiff", Vector3(-22.4, 0.0, 1460.0), PI * 0.5],
 	]
 	for d in dress:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var s: Node3D = kit.find_child(str(d[0]), true, false) as Node3D
 		if s == null:
 			continue
@@ -502,6 +527,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	for cp in [Vector3(7.4, 0.0, 1434.2), Vector3(-7.1, 0.0, 1416.2), Vector3(6.9, 0.0, 1451.0)]:
 		_glb(root, CRATE, cp, cp.z, 1.0)
 		props.append([Vector2(cp.x, cp.z), 0.6])
+	if Ep2Slice.due(): await Ep2Slice.next()
 	# Fort Knox on its rock hill, flags flying
 	var hill := Node3D.new()
 	hill.name = "FortHill"
@@ -521,6 +547,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 	plateau.material_override = _tex_mat(DESERT_ROCK_TEX, Color(0.86, 0.74, 0.60), 0.05)   # K6: natural rock, never the brick photo
 	plateau.position = FORT_POS + FORT_PLATEAU_OFFSET + Vector3(0.0, FORT_HILL_H * 0.5 - 0.2, 0.0)
 	hill.add_child(plateau)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	var fort_src: Node3D = kit.find_child("FortKnox", true, false) as Node3D
 	if fort_src != null:
 		var fort: Node3D = fort_src.duplicate() as Node3D
@@ -530,8 +557,6 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		_hang_signs(fort)
 		for fa in fort.find_children("FlagAnchor*", "", true, false):
 			_flag(fort, (fa as Node3D).position)
-	parts.kit = kit
-	parts.armory = a2
 	parts.saloon = saloon_copy
 	if jl != null:
 		jl.free()
@@ -595,6 +620,9 @@ static func _load_armory2() -> Node3D:
 	armory_v2 = false
 	armory_spots = {}
 	armory_blocks = []
+	armory_up_blocks = []
+	armory_shows = []
+	armory_way_up = []
 	armory_lights = []
 	if not Ep2Extras.has(Ep2Extras.ARMORY):
 		return null
@@ -618,6 +646,12 @@ static func _load_armory2() -> Node3D:
 				armory_spots[nm.trim_prefix("Spot_")] = n3.position
 			elif nm.begins_with("Block_"):
 				armory_blocks.append([Vector2(n3.position.x, n3.position.z), Vector2(absf(n3.scale.x), absf(n3.scale.z))])
+			elif nm.begins_with("Up_"):
+				armory_up_blocks.append([Vector2(n3.position.x, n3.position.z), Vector2(absf(n3.scale.x), absf(n3.scale.z))])
+			elif nm.begins_with("Show_"):
+				armory_shows.append(n3.transform)
+			elif nm.begins_with("WayUp_"):
+				armory_way_up.append(n3.transform)
 	var bld: Node = a2.find_child("Bldg_Armory2", true, false)
 	for c in bld.find_children("LightAnchor_*", "", true, false):
 		armory_lights.append((c as Node3D).position)
@@ -781,18 +815,7 @@ static func _build_trim(root: Node3D, trims: Dictionary) -> void:
 
 ## A world-triplanar material from a town texture (falls back to `fallback`, then to a flat colour) - tinted.
 static func _tex_mat(file: String, tint: Color, uv_scale: float, fallback: String = "") -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = tint
-	m.roughness = 0.88
-	var path: String = TEX_DIR + file if file != "" else ""
-	if path == "" or not ResourceLoader.exists(path):
-		path = fallback
-	if path != "" and ResourceLoader.exists(path):
-		m.albedo_texture = load(path)
-		m.uv1_triplanar = true
-		m.uv1_world_triplanar = true
-		m.uv1_scale = Vector3.ONE * uv_scale
-	return m
+	return Ep2Pbr.tinted(TEX_DIR + file if file != "" else "", tint, uv_scale, fallback)
 
 
 ## Hang the painted board on every SignAnchor_<WORD> of a building.
@@ -982,6 +1005,7 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		["Bldg_Armory", "Arm_SniperCase", Vector3(1.8, 0.0, -7.8), 0.0], ["Bldg_Armory", "Arm_PowderKeg", Vector3(-3.2, 0.0, -2.2), 0.0],
 	]
 	for rm in rooms:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		if a2 != null and str(rm[0]) == "Bldg_Armory":
 			continue                    # the two-storey Armory brings its own fit-out (below)
 		var src: Node3D = kit.find_child(str(rm[1]), true, false) as Node3D
@@ -1000,11 +1024,12 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 			_texture_dark_wood(n)          # the shops' counters, shelves and furniture in real grain, like the jail's
 	var chair: Node3D = kit.find_child("Bar_Chair", true, false) as Node3D
 	if chair != null:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		for tp in SALOON_TABLES:            # three bentwood chairs round each table (the kit's box chair until the pack is mounted)
 			for k in 3:
 				var a: float = float(k) * TAU / 3.0 + tp.x
 				_cad_piece(root, "Twn_Chair", building_xform(entry("Bldg_Saloon")) * Transform3D(Basis(Vector3.UP, a + PI), tp + Vector3(sin(a), 0, cos(a)) * 0.95), chair)
-	_room_detail(root, props)
+	await _room_detail(root, props)
 	# warm oil lamps in both rooms
 	var lamps: Array = [["Bldg_Certificates", Vector3(0.0, 3.0, -4.0), 4.5], ["Bldg_Saloon", Vector3(-2.0, 3.2, -4.0), 6.0], ["Bldg_Saloon", Vector3(3.0, 3.2, -8.0), 6.0]]
 	if kit_v2:                         # one warm lamp in each walk-in shop
@@ -1019,7 +1044,12 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 			f.transform = building_xform(entry("Bldg_Armory"))
 			f.name = "Arm2_Fit_Bldg_Armory"
 			root.add_child(f)
+		if Ep2Slice.due(): await Ep2Slice.next()
+		await Ep2Slice.warm(Ep2Extras.RACK_GUNS)
+		for source in Ep2ArmoryRacks.SOURCES.values():
+			await Ep2Slice.warm(str(source))
 		Ep2ArmoryRacks.fill(root, a2, building_xform(entry("Bldg_Armory")))
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var shp: Node3D = a2.find_child("Arm2_Sharps", true, false) as Node3D        # the Sharps in the lit case: its own node, Rich lifts it out
 		if shp != null:
 			var sn: Node3D = shp.duplicate() as Node3D
@@ -1079,6 +1109,7 @@ static func apply_desert_grade(env: Environment, sun: DirectionalLight3D, k: flo
 	env.fog_density = lerpf(0.0095, 0.0022, k)
 	env.fog_sun_scatter = 0.35
 	env.fog_sky_affect = 0.3
+	mesa_air(env, k)
 	env.ambient_light_color = Color(0.50, 0.52, 0.46).lerp(Color(0.62, 0.54, 0.44), k)
 	env.ambient_light_energy = lerpf(0.55, 0.62, k)
 	env.tonemap_exposure = 1.05
@@ -1160,7 +1191,26 @@ static func build_desert(parent: Node3D, road: Array, forest_end_z: float, world
 		_multi(parent, rock_mesh, rocks, rock_mat, 220.0).name = "DesertRocks"
 	# mesas and rock hills on the horizon (no draw distance: they ARE the horizon)
 	if rock_mesh != null:
-		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), rock_mat, 0.0).name = "Mesas"
+		_multi(parent, rock_mesh, mesa_transforms(rock_mesh.get_aabb()), mesa_mat(), 0.0).name = "Mesas"
+
+
+## The mesas' sandstone, one material for every room that shows them. It carries its own thin haze (mesa_air), so they stand clear on
+## the horizon where the room's fog would fade them out.
+static var _mesa_mat: ShaderMaterial
+static func mesa_mat() -> ShaderMaterial:
+	if _mesa_mat == null:
+		_mesa_mat = ShaderMaterial.new()
+		_mesa_mat.shader = load("res://src/episode2/art/mesa_rock.gdshader")
+		_mesa_mat.set_shader_parameter("rock_tex", desert_rock_mat().albedo_texture)
+	return _mesa_mat
+
+
+## The air between him and the mesas, from the room's fog; clarity 0 = the fog as it is, 1 = the thin haze of open country.
+static func mesa_air(env: Environment, clarity: float) -> void:
+	var m: ShaderMaterial = mesa_mat()
+	m.set_shader_parameter("air_color", env.fog_light_color)
+	m.set_shader_parameter("air_density", env.fog_density)
+	m.set_shader_parameter("clarity", clarity)
 
 
 const MESA_ROAD_CLEAR_M := 30.0
@@ -1192,7 +1242,7 @@ static func mesa_transforms(rock_box: AABB) -> Array:
 ## Every road in the town's frame, as lines of Vector2 (x, z) sampled every 2 m: the woods ride into town (WoodsQuadChamber.RIDE_TRAIL),
 ## the lake trail from Dude's (Ep2LakeRoad.POINTS + ORIGIN) and the auction road from the fork to past the porch (the road room's line).
 static func town_frame_roads() -> Array:
-	var ride: Array = WoodsQuadChamber.RIDE_TRAIL.duplicate()
+	var ride: Array = Ep2SharedFacts.RIDE_TRAIL.duplicate()
 	var trail: Array = []
 	for p in Ep2LakeRoad.POINTS:
 		trail.append(Vector2((p as Vector2).x + Ep2LakeRoad.ORIGIN.x, (p as Vector2).y + Ep2LakeRoad.ORIGIN.z))

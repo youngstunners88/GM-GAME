@@ -9,15 +9,15 @@ plain coloured ones for the rest):
                     steps, posts, brackets and an awning that is also a small upper balcony, a double door (one leaf swung in), two barred
                     display windows and three upper sash windows with open shutters - all with CLEAR glass (never a black hole) - side and
                     back windows, corner boards, belt course, bullet holes, posters, a longhorn skull over the door, two door lanterns.
-                    Inside: an L-shaped upper gallery (back + left) with railings over an open shop floor, a stair up the right wall,
+                    Inside: an L-shaped upper gallery (back + left) with railings over an open shop floor, a wide open stair up the right wall from beside the door,
                     hanging oil lamps.
   Arm2_Fit          the fit-out ("dense but readable"): the long counter with a glass-topped revolver section, two glass revolver cases,
                     the lit long-rifle case (the day-88 sniper), ammunition shelves by calibre, rifles standing in barrels, powder kegs,
-                    a cleaning bench, the back-wall and gallery rifle racks and pegboards, brass pegs under the mounted guns,
+                    a cleaning bench, the back-wall rifle racks, brass pegs under the mounted guns,
                     the gallery fascia's gun boards, crates of dynamite and cartridges,
-                    bandoliers, Utah's upstairs workbench and river gear (sealed crates, a skiff on the wall), a chain across the stair foot.
+                    bandoliers, the upstairs showroom's eight bays, Utah's workbench and river gear (sealed crates, a skiff on the wall).
   Arm2_Guns         empties only, Gun_<Rack|Near>_<family>_<n>: where each of the founder's guns goes (72 racked long guns, 12 in the
-                    barrels, ~45 sidearms in the cases, the counter and on the pegboards, a longbow, the Gatling at the gallery rail, the
+                    barrels, ~45 sidearms in the cases, the counter, the Gatling at the gallery rail, the
                     fascia's Sharps, Tommy and Winchester, the benches' guns). Ep2ArmoryRacks fills them from rack_guns.glb.
   Arm2_Sharps       Rich's Sharps Model 1874 in the lit case (its own piece so the introduction can lift it out into his hand)
   Arm2_CaseLid      the lit case's glass lid with its brass pull, and the empty Hinge_case on its hinge edge (the game opens it)
@@ -441,27 +441,34 @@ P.box("Trim", (W - 2 * T, 0.3, 0.12), (0, H1 - 0.2, GZ))                        
 P.box("Trim", (0.12, 0.3, -GZ - 0.4), (GX, H1 - 0.2, GZ / 2 - 0.2))
 for x, z in ((GX, GZ), (GX, -2.0), (1.0, GZ), (3.4, GZ)):
     P.box("DarkWood", (0.22, H1 - 0.2, 0.22), (x, (H1 - 0.2) / 2, z))
-railing(P, (GX, 0, GZ), (3.3, 0, GZ), H1)
-railing(P, (GX, 0, GZ), (GX, 0, -0.6), H1)
-# stair: 21 risers up the right wall from z = -2.4 (floor) to the back gallery at z = -8.0 (y = 3.8), 1.15 m wide
-STAIR_X0, STAIR_X1 = 3.55, 4.7
-n = 21
-run = (GZ + 2.4) / n
+STAIR_X0, STAIR_X1, STAIR_Z = 3.15, HX - T, -1.3      # Ep2ArmoryUpstairs walks him up the same numbers
+railing(P, (GX, 0, GZ), (STAIR_X0, 0, GZ), H1)
+railing(P, (GX, 0, GZ), (GX, 0, -0.2), H1)
+# stair: 24 risers up the right wall from beside the front window to the back gallery, 1.6 m clear, 30 degrees
+n = 24
+run = (GZ - STAIR_Z) / n
+mid_x = (STAIR_X0 + STAIR_X1) / 2
 for k in range(n):
     y = (k + 1) * H1 / n
-    z = -2.4 + run * (k + 0.5)
-    P.box("Planks", (STAIR_X1 - STAIR_X0, 0.05, abs(run) + 0.04), ((STAIR_X0 + STAIR_X1) / 2, y - 0.025, z))
-    P.box("Trim", (STAIR_X1 - STAIR_X0, H1 / n, 0.03), ((STAIR_X0 + STAIR_X1) / 2, y - H1 / n / 2, z + abs(run) / 2))
-slen = math.hypot(GZ + 2.4, H1)
-sang = math.atan2(H1, -(GZ + 2.4))
-P.box("DarkWood", (0.08, 0.3, slen), (STAIR_X0, H1 / 2 - 0.1, (GZ - 2.4) / 2), pitch=sang)
-for k in range(0, n + 1, 3):
-    y = k * H1 / n
-    z = -2.4 + run * k
-    P.box("DarkWood", (0.05, 0.95, 0.05), (STAIR_X0, y + 0.47, z))
-P.box("DarkWood", (0.07, 0.07, slen), (STAIR_X0, H1 / 2 + 0.95, (GZ - 2.4) / 2), pitch=sang)
-for k, (x, z) in enumerate(((-0.8, -3.2), (1.4, -5.6), (-1.0, -6.6), (0.5, -10.0), (-3.8, -5.0), (2.4, -10.4))):
-    y_top = HW if z > GZ and x > GX else H1
+    z = STAIR_Z + run * (k + 0.5)
+    P.box("Planks", (STAIR_X1 - STAIR_X0, 0.05, abs(run) + 0.04), (mid_x, y - 0.025, z))
+    P.box("Trim", (STAIR_X1 - STAIR_X0, H1 / n, 0.03), (mid_x, y - H1 / n / 2, z + abs(run) / 2))
+slen = math.hypot(GZ - STAIR_Z, H1)
+sang = math.atan2(H1, STAIR_Z - GZ)
+P.box("DarkWood", (0.08, 0.3, slen), (STAIR_X0, H1 / 2 - 0.1, (GZ + STAIR_Z) / 2), pitch=sang)
+for k in range(0, n + 1):
+    P.box("DarkWood", (0.035, 0.95, 0.035), (STAIR_X0, k * H1 / n + 0.47, STAIR_Z + run * k))
+P.box("DarkWood", (0.08, 0.07, slen), (STAIR_X0, H1 / 2 + 0.95, (GZ + STAIR_Z) / 2), pitch=sang)
+P.box("DarkWood", (0.05, 0.05, slen), (STAIR_X1 - 0.05, H1 / 2 + 0.95, (GZ + STAIR_Z) / 2), pitch=sang)       # a second rail along the wall
+P.box("DarkWood", (0.13, 2.5, 0.13), (STAIR_X0, 1.25, STAIR_Z + 0.05))                                           # newel, carrying the way-up board
+P.cyl("Brass", 0.07, 0.03, 0.1, (STAIR_X0, 2.55, STAIR_Z + 0.05), "y", 8)
+P.xf = P.at((STAIR_X0 - 0.45, 2.22, STAIR_Z + 0.05), yaw=-0.75)
+P.box("DarkWood", (1.16, 0.42, 0.05), (0, 0, 0))
+P.box("Brass", (1.2, 0.025, 0.06), (0, 0.21, 0))
+P.box("Brass", (1.2, 0.025, 0.06), (0, -0.21, 0))
+P.xf = Matrix.Identity(4)
+for k, (x, z) in enumerate(((-0.8, -3.2), (1.4, -5.6), (-1.0, -6.6), (0.5, -10.0), (-3.6, -5.0), (2.4, -10.4), (0.4, -10.0), (-3.5, -7.6), (-3.5, -3.2))):
+    y_top = HW if (z > GZ and x > GX) or k >= 6 else H1       # the last three light the showroom
     lamp(P, (x, y_top, z), 0.9 if y_top == HW else 0.5)
     P.empty("LightAnchor_%d" % k, (x, y_top - (0.9 if y_top == HW else 0.5) - 0.14, z))
 root_b, tris_b = P.build()
@@ -482,14 +489,16 @@ for i, fam in enumerate(("remington", "borchardt", "goldrev", "rem75", "remingto
 F.box("Brass", (0.3, 0.25, 0.2), (0.9, 1.2, CZ))                                     # the scale / till
 for i in range(3):
     F.box("Paper", (0.14, 0.09 + 0.02 * i, 0.09), (0.3 + i * 0.18, 1.12 + 0.05, CZ + 0.15))   # cartridge boxes on the counter
-# glass revolver cases by the display windows
-for sx in (-1, 1):
-    x = sx * 3.2
-    F.box("DarkWood", (1.6, 0.8, 0.7), (x, 0.4, -2.2))
-    F.box("GlassClear", (1.6, 0.35, 0.7), (x, 0.98, -2.2))
-    F.box("Felt", (1.55, 0.02, 0.65), (x, 0.81, -2.2))
-    for i, fam in enumerate(("borchardt", "remington", "rem75", "goldrev") if sx < 0 else ("goldrev", "rem75", "remington", "borchardt")):
-        gun_flat(fam, x - 0.55 + i * 0.37, 0.82, -2.2, yaw=math.pi / 2 + (0.15 if i % 2 else -0.15))
+# glass revolver cases: one under the left display window, one turned end-on beside the way to the stair
+CASES = ((-3.2, -2.2, 0.0), (2.55, -2.55, math.pi / 2))
+for x, z, yaw in CASES:
+    F.xf = G.xf = F.at((x, 0, z), yaw=yaw)
+    F.box("DarkWood", (1.6, 0.8, 0.7), (0, 0.4, 0))
+    F.box("GlassClear", (1.6, 0.35, 0.7), (0, 0.98, 0))
+    F.box("Felt", (1.55, 0.02, 0.65), (0, 0.81, 0))
+    for i, fam in enumerate(("borchardt", "remington", "rem75", "goldrev") if yaw == 0.0 else ("goldrev", "rem75", "remington", "borchardt")):
+        gun_flat(fam, -0.55 + i * 0.37, 0.82, 0, yaw=math.pi / 2 + (0.15 if i % 2 else -0.15))
+F.xf = G.xf = Matrix.Identity(4)
 # the lit long-rifle case: Rich's Sharps Model 1874 Buffalo Gun (the day-88 long rifle), end of the counter
 F.box("DarkWood", (0.5, 0.9, 1.7), (2.6, 0.45, CZ))
 # its glass: four walls here, and the lid as its own piece (Arm2_CaseLid, below) so Rich can lift it to take the rifle out (founder 2026-11-07,
@@ -514,7 +523,7 @@ for k in range(4):
     for j in range(14):
         F.box(("Paper", "Leather", "Dynamite", "Green")[(j + k) % 4] if k < 3 else "Brass", (0.3, 0.16, 0.24), (-HX + T + 0.25, 0.6 + k * 0.6, -2.6 - j * 0.31))
 # rifles standing in barrels and powder kegs in the front corners
-for x, z in ((-4.2, -0.9), (4.2, -1.0)):
+for x, z in ((-4.2, -0.9), (4.2, -9.2)):
     keg(F, (x, 0, z), 0.32, 0.8)
     for i in range(6):                   # butts down in the barrel, leaning out over its rim, lever side in
         a = i * math.pi / 3 + (0.3 if x > 0 else 0.0)
@@ -543,62 +552,56 @@ F.box("Felt", (1.9, 0.02, 0.6), (-3.2, 0.91, -9.6))
 gun_flat("winchester", -3.2, 0.92, -9.6, yaw=0.15)                                       # a Winchester down for cleaning
 F.box("Leather", (0.3, 0.12, 0.2), (-2.6, 0.98, -9.4))
 F.box("Iron", (0.5, 0.25, 0.25), (-3.8, 1.03, -9.7))                                    # vice
-# the gallery: rifle racks on the upper back and left walls, a Gatling gun at the rail, crates, Utah's bench and river gear
-for r, x0 in enumerate((-4.2, -1.2, 1.8)):
-    F.box("Felt", (2.6, 2.3, 0.08), (x0 + 1.2, H1 + 1.6, -D + T + 0.05))
-    F.box("Trim", (2.75, 0.1, 0.12), (x0 + 1.2, H1 + 2.8, -D + T + 0.07))
-    for row, y in enumerate((H1 + 1.1, H1 + 2.25)):
-        F.box("DarkWood", (2.6, 0.08, 0.2), (x0 + 1.2, y - 0.62, -D + T + 0.14))
-        for i in range(6):
-            k = 40 + r * 12 + row * 6 + i
-            vy, vs = vary(k)
-            gun_racked((SHORT_ROW, LONG_ROW)[row][(i + r + 2) % 4], x0 + 0.1 + i * 0.44, y - 0.58, -D + T + 0.13, yaw=vy, scale=vs)
-# the left gallery wall: two pegboards of sidearms (the second under the skiff only above it), Utah's bear longbow over them
-SIDEARMS = ("remington", "borchardt", "goldrev", "rem75")
-WALL_X = -HX + T + 0.09
-for b, z0 in enumerate((-1.8, -4.6)):
-    F.box("Felt", (0.08, 2.3, 2.4), (-HX + T + 0.05, H1 + 1.6, z0 - 1.1))
-    rows = (H1 + 0.95, H1 + 1.4, H1 + 1.85, H1 + 2.3) if b == 0 else (H1 + 1.95,)
-    for j, y in enumerate(rows):
-        for i in range(5):
-            gun_wall(SIDEARMS[(i + j + b) % 4], WALL_X, y, z0 - 0.3 - i * 0.44)
-gun_wall("longbow", WALL_X, H1 + 2.45, -5.75)
+# the showroom: eight bays, one for each weapon Rich sells, in the order he sells them. Show_<n> is where the gun hangs (Ep2ArmoryUpstairs).
+SHOWS = [(1.55, -D + T, 0.0), (-0.1, -D + T, 0.0), (-1.75, -D + T, 0.0), (-3.4, -D + T, 0.0),
+         (-HX + T, -9.8, math.pi / 2), (-HX + T, -7.2, math.pi / 2), (-HX + T, -5.3, math.pi / 2), (-HX + T, -2.1, math.pi / 2)]
+for x, z, yaw in SHOWS:
+    F.xf = F.at((x, H1, z), yaw=yaw)
+    F.box("DarkWood", (1.5, 1.95, 0.05), (0, 1.42, 0.025))
+    F.box("Felt", (1.34, 1.46, 0.02), (0, 1.235, 0.06))
+    for sx in (-1, 1):
+        F.box("Trim", (0.07, 1.95, 0.09), (sx * 0.72, 1.42, 0.05))
+    F.box("Trim", (1.6, 0.09, 0.12), (0, 2.42, 0.06))
+    F.box("Trim", (1.5, 0.07, 0.10), (0, 0.45, 0.05))
+    F.box("Trim", (1.5, 0.04, 0.10), (0, 1.975, 0.05))
+    F.box("Brass", (1.06, 0.35, 0.02), (0, 2.185, 0.07))                                 # the name plate over the gun: his own gun never covers it
+    F.box("Paper", (1.02, 0.31, 0.02), (0, 2.185, 0.075))
+    for sx in (-1, 1):
+        F.box("Brass", (0.02, 0.02, 0.26), (sx * 0.3, 2.44, 0.2))
+    F.cyl("Brass", 0.035, 0.035, 0.8, (0, 2.45, 0.33), "x", 8)
+    F.cyl("LampGlow", 0.02, 0.02, 0.74, (0, 2.42, 0.33), "x", 6)
+F.xf = Matrix.Identity(4)
 # the Colt Gatling at the back gallery rail on its tripod, looking down on the shop
-gun("gatling", (0.2, H1, GZ - 0.9), yaw=-math.pi / 2, near=True)
-# the hero pieces on the gallery fascia over the counter: a Sharps and the golden Tommy, a Winchester on the short board
+gun("gatling", (0.6, H1, GZ - 0.6), yaw=-math.pi / 2, near=True)
+# the hero pieces on the gallery fascia over the counter: a Sharps and the golden Tommy
 F.box("DarkWood", (2.8, 0.25, 0.06), (-0.6, H1 - 0.5, GZ + 0.09))
 gun_fascia("sharps", -1.3, H1 - 0.5, GZ + 0.12)
 gun_fascia("tommy", 0.2, H1 - 0.5, GZ + 0.12)
-F.box("DarkWood", (1.8, 0.2, 0.06), (2.0, H1 - 0.85, GZ + 0.09))
-gun_fascia("winchester", 2.0, H1 - 0.85, GZ + 0.12)
+F.box("DarkWood", (2.1, 0.5, 0.06), (1.9, H1 - 0.42, GZ + 0.09))                      # the way-up board, straight ahead of the door
+for sy in (-1, 1):
+    F.box("Brass", (2.14, 0.025, 0.07), (1.9, H1 - 0.42 + sy * 0.25, GZ + 0.09))
 # crates of dynamite and cartridges stacked on the gallery, Utah's bench, sealed river crates and a skiff hung on the left wall
-for i, (x, z, s) in enumerate(((-4.0, -10.8, (0.9, 0.5, 0.6)), (-4.0, -10.8, (0.8, 0.45, 0.55)), (-3.0, -11.0, (0.9, 0.5, 0.6)),
-                               (-4.1, -7.6, (0.7, 0.45, 0.5)), (-4.1, -6.6, (0.7, 0.45, 0.5)))):
-    crate(F, (x, H1 + (0.5 if i == 1 else 0.0), z), s, yaw=0.1 * i, label="Dynamite" if i % 2 == 0 else "Paper")
-F.box("DarkWood", (2.0, 0.9, 0.8), (1.6, H1 + 0.45, -10.6))                               # Utah's bench
-F.box("Felt", (1.9, 0.02, 0.7), (1.6, H1 + 0.91, -10.6))
-gun_flat("sharps", 1.35, H1 + 0.92, -10.6, yaw=-0.2)                                     # Utah's work: a Sharps and a C93 down for cleaning
-gun_flat("borchardt", 2.3, H1 + 0.92, -10.75, yaw=math.pi / 2)
+for i, (x, y, z, s) in enumerate(((-1.5, 0.0, -8.45, (0.9, 0.5, 0.55)), (-1.5, 0.5, -8.45, (0.7, 0.4, 0.45)))):
+    crate(F, (x, H1 + y, z), s, yaw=0.1 * i, label="Dynamite" if i % 2 == 0 else "Paper")
+F.box("DarkWood", (0.75, 0.9, 1.5), (4.45, H1 + 0.45, -10.9))                              # Utah's bench, along the right wall
+F.box("Felt", (0.68, 0.02, 1.4), (4.45, H1 + 0.91, -10.9))
+gun_flat("sharps", 4.4, H1 + 0.92, -10.9, yaw=math.pi / 2 - 0.1)
 for i in range(3):
-    F.cyl("Brass", 0.03, 0.03, 0.12, (2.2 + i * 0.1, H1 + 0.97, -10.4), "y", 6)
-for x, z in ((3.6, -10.9), (4.3, -10.2)):
-    crate(F, (x, H1, z), (0.7, 0.55, 0.55), yaw=0.2, label="Brass")                     # sealed, buoyant river crates
-    F.cyl("Rope", 0.29, 0.29, 0.05, (x, H1 + 0.3, z), "y", 10)
+    F.cyl("Brass", 0.03, 0.03, 0.12, (4.68, H1 + 0.97, -10.4 - i * 0.1), "y", 6)
+for y in (0.0, 0.55):
+    crate(F, (3.05, H1 + y, -11.5), (0.7, 0.55, 0.5), yaw=0.08 - y * 0.2, label="Brass")                     # sealed, buoyant river crates
+    F.cyl("Rope", 0.29, 0.29, 0.05, (3.05, H1 + y + 0.3, -11.5), "y", 10)
 keep = F.xf
-F.xf = F.at((-HX + T + 0.3, H1 + 1.4, -6.2), yaw=math.pi / 2, roll=0.0)
+F.xf = F.at((HX - T - 0.3, H1 + 2.3, -5.9), yaw=math.pi / 2, roll=0.0)          # high over the stair
 F.box("DarkWood", (3.2, 0.35, 0.7), (0, 0, 0))                                          # skiff on wall pegs, keel out
 F.box("DarkWood", (3.6, 0.12, 0.5), (0, -0.2, 0))
 F.box("Trim", (0.06, 0.1, 1.6), (0.4, 0.25, 0.0))
 F.xf = keep
-# bandoliers on wall hooks by the door, a chain across the stair foot (staff only)
+# bandoliers on wall hooks by the door
 for i in range(3):
     F.box("Leather", (0.08, 1.1, 0.04), (-4.7, 1.5, -1.6 - i * 0.25), roll=0.5)
     for j in range(8):
         F.cyl("Brass", 0.012, 0.012, 0.06, (-4.66, 1.1 + j * 0.1, -1.6 - i * 0.25), "z", 5)
-for k in range(12):
-    F.cyl("Iron", 0.02, 0.02, 0.07, (STAIR_X0 - 0.05 + 0.0, 0.85 - 0.08 * math.sin(k / 11 * math.pi), -2.3 + 0.0), "x", 5)
-F.box("Iron", (1.25, 0.02, 0.02), ((STAIR_X0 + STAIR_X1) / 2, 0.8, -2.3))
-F.box("Paper", (0.3, 0.16, 0.01), ((STAIR_X0 + STAIR_X1) / 2, 0.7, -2.28))
 root_f, tris_f = F.build()
 G.build()
 # the case's glass lid, hinged along its far (+x) top edge; Hinge_case marks that edge's middle (the game turns the lid about the edge, which runs along z)
@@ -615,23 +618,29 @@ root_sh, tris_sh = SH.build()
 N = Piece("Arm2_Nav")
 for name, pos in [("door", (0.0, 0.0, -0.4)), ("porch", (0.0, 0.0, 1.6)), ("lane", (0.0, 0.0, 4.5)), ("player", (0.2, 0.0, -3.4)),
                   ("counter_rich", (-0.9, 0.0, CZ - 0.75)), ("counter_till", (0.7, 0.0, CZ - 0.75)), ("case_revolvers", (-2.4, 0.0, CZ - 0.7)),
-                  ("sniper_case", (2.0, 0.0, -6.25)), ("case_left", (-3.2, 0.0, -3.0)), ("case_right", (3.0, 0.0, -3.0)),
+                  ("sniper_case", (2.0, 0.0, -6.25)), ("case_left", (-3.2, 0.0, -3.0)), ("case_right", (1.6, 0.0, -2.55)),
                   ("shelves", (-4.0, 0.0, -4.6)), ("rack_back", (-0.4, 0.0, -10.9)), ("bench", (-3.2, 0.0, -10.2)),
-                  ("kegs", (2.6, 0.0, -6.2)), ("stair_bottom", (4.1, 0.0, -1.7)), ("stair_top", (4.1, H1, -8.6)),
-                  ("gallery_rack", (-0.2, H1, -10.9)), ("gallery_crates", (-3.2, H1, -10.2)),
-                  ("gallery_bench", (1.6, H1, -9.9)), ("gallery_river", (3.4, H1, -10.0)), ("gallery_window", (3.0, H1, -11.2)),
-                  ("gallery_left", (-3.9, H1, -5.0)), ("well_view", (-1.6, H1, -8.6)), ("gallery_gatling", (-0.9, H1, -8.6)),
-                  ("gap_left", (-3.95, 0.0, CZ)), ("gap_right", (3.22, 0.0, CZ)), ("behind_left", (-3.95, 0.0, -6.2)), ("behind_right", (3.25, 0.0, -6.2)), ("back_mid", (0.0, 0.0, -7.0)), ("front_mid", (0.0, 0.0, -1.6)),
-                  ("stair_foot", (4.12, 0.0, -2.4)), ("stair_head", (4.12, H1, GZ))]:
+                  ("kegs", (2.6, 0.0, -6.2)), ("stair_bottom", (3.65, 0.0, -0.72)), ("stair_top", (3.65, H1, -8.7)),
+                  ("gallery_rack", (-0.1, H1, -10.6)), ("gallery_crates", (-1.5, H1, -9.3)), ("gallery_corner", (-3.3, H1, -8.9)),
+                  ("gallery_bench", (3.6, H1, -10.8)), ("gallery_river", (3.0, H1, -10.6)), ("gallery_window", (4.3, H1, -9.3)),
+                  ("gallery_left", (-3.3, H1, -5.0)), ("well_view", (-0.55, H1, -8.6)), ("gallery_gatling", (-0.3, H1, -9.3)),
+                  ("gap_left", (-3.95, 0.0, CZ)), ("behind_left", (-3.95, 0.0, -6.2)), ("back_mid", (0.0, 0.0, -7.0)), ("front_mid", (0.0, 0.0, -1.6)),
+                  ("stair_foot", (3.65, 0.0, STAIR_Z)), ("stair_head", (3.65, H1, GZ))]:
     N.empty("Spot_" + name, pos)
 for name, c, half in [("counter", (-0.9, CZ), (2.7, 0.45)), ("sniper_case", (2.6, CZ), (0.3, 0.9)), ("case_left", (-3.2, -2.2), (0.85, 0.4)),
-                      ("case_right", (3.2, -2.2), (0.85, 0.4)), ("shelves", (-HX + T + 0.25, -4.6), (0.3, 2.35)),
-                      ("stair", ((STAIR_X0 + STAIR_X1) / 2, (GZ - 2.4) / 2), (0.62, 2.85)), ("barrel_l", (-4.2, -0.9), (0.4, 0.4)),
-                      ("barrel_r", (4.2, -1.0), (0.4, 0.4)), ("kegs_l", (-3.2, -0.9), (0.45, 0.45)), ("kegs_r", (3.2, -6.75), (0.45, 0.45)),
+                      ("case_right", (2.55, -2.55), (0.4, 0.85)), ("shelves", (-HX + T + 0.25, -4.6), (0.3, 2.35)),
+                      ("barrel_l", (-4.2, -0.9), (0.4, 0.4)),
+                      ("barrel_r", (4.2, -9.2), (0.4, 0.4)), ("kegs_l", (-3.2, -0.9), (0.45, 0.45)), ("kegs_r", (3.2, -6.75), (0.45, 0.45)),
                       ("bench", (-3.2, -9.6), (1.05, 0.4)), ("rack_back", (0.0, -D + T + 0.14), (4.6, 0.2)),
                       ("post_a", (GX, GZ), (0.15, 0.15)), ("post_b", (GX, -2.0), (0.15, 0.15)), ("post_c", (1.0, GZ), (0.15, 0.15)),
                       ("post_d", (3.4, GZ), (0.15, 0.15))]:
     N.empty("Block_" + name, (c[0], 0.0, c[1]), (half[0], 1.0, half[1]))
+for name, c, half in [("bench", (4.45, -10.9), (0.4, 0.78)), ("river", (3.05, -11.5), (0.38, 0.3)), ("crates", (-1.5, -8.45), (0.48, 0.32)), ("gatling", (0.6, -8.6), (0.5, 0.5))]:
+    N.empty("Up_" + name, (c[0], H1, c[1]), (half[0], 1.0, half[1]))
+for i, (x, z, yaw) in enumerate(SHOWS):
+    N.slot("Show_%d" % (i + 1), N.at((x, H1, z), yaw=yaw))
+N.slot("WayUp_1", N.at((1.9, H1 - 0.42, GZ + 0.09)))
+N.slot("WayUp_2", N.at((STAIR_X0 - 0.45, 2.22, STAIR_Z + 0.05), yaw=-0.75))
 N.build()
 
 # export just these three pieces

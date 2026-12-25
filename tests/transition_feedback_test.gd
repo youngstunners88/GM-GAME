@@ -82,12 +82,12 @@ func _ready() -> void:
 	wood._player_pos = WoodsQuadChamber.QUAD_POS + Vector3(3.0, 0.0, -5.0)
 	wood._bull.position = WoodsQuadChamber.QUAD_POS + Vector3(3.0, 0.0, -1.2)
 	wood._hold = 0.0
-	wood._advance_to(WoodsQuadChamber.Beat.REVEAL)
 	var clock := [0.0]
 	var speech: Array = []
 	wood.line_spoken.connect(func(id):
 		if id in ["vo_bull_quad_reveal", "vo_lb_quad_ok", "vo_bull_quad_mount"]:
 			speech.append([id, clock[0], wood._vo_len(id)]))
+	wood._advance_to(WoodsQuadChamber.Beat.REVEAL)
 	var before: Vector3 = wood._player_pos
 	var max_jump := 0.0
 	var frames := 0

@@ -49,4 +49,4 @@ Look at every frame yourself before saying it works.
 4. Characters react (clip + emotion) to every new event.
 5. Browser capture under `?ep2bot=1` reviewed frame by frame; no blank/dark frames
    (see research 001), no script errors.
-6. STATUS.md, commit, `scripts/ship-to-master.sh`.
+6. STATUS.md, commit, `python3 scripts/ship.py ready`.

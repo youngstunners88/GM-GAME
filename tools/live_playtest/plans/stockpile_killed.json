@@ -1,0 +1,164 @@
+{
+ "goal": "A Stockpile man shot in the head falls on his back and stays dead, and Lil Blunt goes to the cell",
+ "shipped": "214f9f56",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    23.0,
+    1456.0
+   ]
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "c._stockpile.by_id.keys()"
+  },
+  {
+   "log": "c._stockpile.by_id['loader'].folk.global_position"
+  },
+  {
+   "walk": "c._stockpile.by_id['loader'].folk.global_position",
+   "within": 3.4,
+   "max": 15
+  },
+  {
+   "face": "(c._stockpile.by_id['loader'].folk._joint('Head')+c._stockpile.by_id['loader'].folk._joint('head_end'))*0.5"
+  },
+  {
+   "shot": "before"
+  },
+  {
+   "face": "(c._stockpile.by_id['loader'].folk._joint('Head')+c._stockpile.by_id['loader'].folk._joint('head_end'))*0.5"
+  },
+  {
+   "log": "[c._stockpile.by_id['loader'].folk._joint('Head'), c._stockpile.by_id['loader'].folk._joint('head_end')]"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.15
+  },
+  {
+   "shot": "hit"
+  },
+  {
+   "log": "c.get_town_law().last_shot.get('kind')"
+  },
+  {
+   "log": "c.get_town_law().last_shot"
+  },
+  {
+   "expect": "the shot lands on the man",
+   "is": "c.get_town_law().last_shot.get('kind')=='hand'"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "wait": 1.3
+  },
+  {
+   "face": "c._stockpile.by_id['loader'].folk._joint('Spine01')"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "[c.get_town_law().last_shot, c._stockpile.loss.dead if 'dead' in c._stockpile.loss else null]"
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_0"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_1"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_2"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_3"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_4"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['loader'].folk.global_position+Vector3(1.6,2.1,-1.9)",
+    "at": "c._stockpile.by_id['loader'].folk.global_position+Vector3(0,0.35,0)",
+    "fov": 62
+   },
+   "shot": "down_5"
+  },
+  {
+   "log": "c.get_town_law().law_state"
+  },
+  {
+   "until": "c.get_town_law().law_state=='cell'",
+   "max": 60
+  },
+  {
+   "wait": 2
+  },
+  {
+   "film": "cell",
+   "frames": 3,
+   "every": 50
+  },
+  {
+   "log": "[c.get_town_law().law_state, p]"
+  }
+ ]
+}

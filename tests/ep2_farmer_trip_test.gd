@@ -175,8 +175,39 @@ func _ready() -> void:
 	check("interrupted goods remain in the actual town",trip.parcel.get_parent()==town._visuals and not trip.delivered)
 	trip.tick(session,1)
 	check("an interruption cannot silently finish the delivery",trip.phase=="interrupted" and not trip.delivered)
+	_one_farmer(session,town,woods)
 	session.queue_free()
 	await get_tree().process_frame
 	save_guard.restore()
 	print("EP2_FARMER_TRIP: %d checks, %d failed"%[checks,failed])
 	get_tree().quit(failed)
+
+## The man at the claim office before the auction is the man Inferno drove past: his cart leaves town and stands at the checkpoint.
+func _one_farmer(session: Ep2SessionRoot,town: GoldTownChamber,woods: WoodsQuadChamber) -> void:
+	var trip: Ep2FarmerTrip=session.farmer_trip
+	for old in town._visuals.find_children("*","Node3D",true,false):
+		if old is Ep2RoadCart and old!=trip.cart:old.free()
+	var circles: int=town._town_col.props.size()
+	var his_cart: Ep2RoadCart=trip.cart
+	var his_rig: Node3D=his_cart._farmer
+	check("before the auction road he is in town",his_cart.get_parent()==town._visuals and _carts(session).size()==1)
+	session._on_prebuild_requested("auction_road")
+	var road: AuctionRoadChamber=session._pb_node
+	for i in 4000:
+		if session.is_prebuilt("auction_road"):break
+		road.prebuild_step(50.0)
+	check("the claim office checkpoint is built with his very cart, donkey and driver",road._cart==his_cart and road._cart._farmer==his_rig and road._cart.get_parent()==road._visuals)
+	check("back in town by Rich's there is no cart, donkey or farmer",town._visuals.get_node_or_null("DonkeyCart")==null and town._visuals.find_children("*","Node3D",true,false).all(func(n):return not n is Ep2RoadCart))
+	check("...and nothing invisible left standing at the trough",town._town_col.props.size()==circles-3)
+	check("...nor on the woods road",woods.get_cart_node()==null)
+	check("one farmer in the whole world",_carts(session)==[his_cart])
+	check("no borrowed worker is left behind",town.get_people().people.all(func(p):return p.external_owner==""))
+	trip.enter_town(town,null,{})
+	trip.tick(session,1.0)
+	check("walking back into town never brings a second one",trip.cart==null and _carts(session)==[his_cart])
+	session._persist_town()
+	check("the town still saves its people without him",GameManager.town_people_state.get("people",[]).size()==Ep2TownPeople.ROSTER.size() and not GameManager.town_people_state.has("farmer_trip"))
+
+
+func _carts(session: Node) -> Array:
+	return session.find_children("*","Node3D",true,false).filter(func(n):return n is Ep2RoadCart and not n.is_queued_for_deletion())

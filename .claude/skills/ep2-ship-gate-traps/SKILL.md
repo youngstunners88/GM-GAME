@@ -44,7 +44,7 @@ cost in the vault log.
 ## 6. Shipping on CI when only the container is the problem
 The usual route is now `python3 scripts/ship-train.py ready`: the train lands on GitHub's checks and needs no local gates. The rest of this section is for `ship-to-master.sh`.
 
-`ship-to-master.sh --gates '<cmd>'` replaces the local battery. Use it only when the PR's CI `export` check is green on
+`ship-to-master.sh --github-actions-is-down --gates '<cmd>'` replaces the local battery. Use it only when the PR's CI `export` check is green on
 your exact head and the only local failure is §3. The gate command must prove that:
 
     c=$(gh api repos/youngstunners88/GM-GAME/commits/<HEAD_SHA>/check-runs --jq '[.check_runs[]|select(.name=="export")][0].conclusion'); [ "$c" = success ] || exit 1

@@ -45,8 +45,11 @@ var _case_vp: SubViewport = null
 var _case_turn: Node3D = null
 var _case_piece: Node3D = null
 var _case_cam: Camera3D = null
+const BOW_ROLL := 0.8                        # radians
+const BOW_MIN_Z := 1.12                      # its limbs reach a long way forward as it turns: nearer than this they leave a low case
 var _case_min_z: float = 0.72                # the nearest the camera may come and still show the whole piece
 const TAB_DIR := Ep2Extras.SHOWCASE_DIR
+const SHIPMENT_ICON := TAB_DIR + "shipment_icon.png"
 const WEAPON_TABS: Array = [
 	{"key": Ep2ArmoryState.BUFF, "label": "SHARPS", "row": Ep2ArmoryState.SHARPS_ITEM, "model": Ep2Extras.SHARPS_SCOPED, "yaw": 0.0},
 	{"key": Ep2ArmoryState.WIN, "label": "WINCHESTER", "row": Ep2ArmoryState.WIN, "model": TAB_DIR + "winchester_1886.glb", "yaw": PI * 0.5},
@@ -65,15 +68,14 @@ var _tab_btns: Array[Button] = []
 var _tab_key: String = ""                    # the tab chosen by hand, while the highlight stays on its row
 var _tab_index: int = -1                     # the row that was highlighted when a row-less tab (the pickaxe) was chosen
 const CASE_CAPTION := 20.0                   # the strip under the turning gun where its name is written
-## A short screen (a phone held sideways) cannot show all eleven rows at a readable height: the list becomes a window that keeps the
-## highlighted row in view, with brass up/down buttons (a finger), the mouse wheel and Up/Down (the keys) moving through it.
-const MIN_ROW := 40.0
-const MIN_ROW_SHORT := 34.0                  # a phone held sideways (under 520 units tall)
-const ARROW_H := 26.0
-const SIDE_CASE_MIN_W := 700.0               # from this width the case sits beside the list, not above it
-var _scroll: int = 0
-var _up_btn: Button = null
-var _down_btn: Button = null
+## Everything Rich sells is on the counter at once: one card a weapon (picture, name, price), its cartridges on the strip under it.
+const SIDE_CASE_MIN_W := 700.0               # from this width the turning case sits beside the cards; on a phone the cards' pictures do
+const CARD_GAP := 8.0
+const AMMO_GAP := 3.0
+const AMMO_H := Vector2(34.0, 44.0)
+const CARD_MAX := Vector2(300.0, 240.0)
+var _art: Dictionary = {}                    # path -> Texture2D
+var _groups: Array = []                      # [row of the weapon, row of its cartridges or -1], in the catalogue's order
 
 
 func _catalogue() -> Array:
@@ -187,7 +189,14 @@ func _showcase_model(key: String) -> Node3D:
 		Ep2ArmoryState.REM:
 			return Ep2RemingtonView.make_held()
 		Ep2ArmoryState.BOW:
-			path = Ep2ArmoryGunView.MESHY_BOW if Ep2Extras.has(Ep2ArmoryGunView.MESHY_BOW) else (Ep2Extras.BOW if Ep2Extras.has(Ep2Extras.BOW) else "")
+			var bow: Node3D = Ep2BowView.make_display()
+			if bow == null:
+				return null
+			# lying lengthways like the guns, its string underneath, rolled so the GM medallion on the riser faces the customer
+			bow.basis = Basis(Vector3.BACK, BOW_ROLL) * Basis(Vector3.LEFT, Vector3.BACK, Vector3.UP)
+			var pegs := Node3D.new()
+			pegs.add_child(bow)
+			return pegs
 		"sniper":
 			path = Ep2Extras.SHARPS if Ep2Extras.has(Ep2Extras.SHARPS) else ""
 	if path == "" or not ResourceLoader.exists(path):
@@ -250,6 +259,36 @@ static func _box(parent: Node3D, box_size: Vector3, at: Vector3, material: Mater
 	return mi
 
 
+## What stands on the counter, card by card.
+func cards() -> Array:
+	if _groups.is_empty():
+		var rows: Array = _catalogue()
+		var of_gun: Dictionary = {}
+		for i in rows.size():
+			var id: String = str(rows[i]["id"])
+			var gun: String = Ep2ArmoryState.SHARPS_ITEM if id == "sniper_ammo" else str(Ep2ArmoryState.SHOP_AMMO.get(id, ""))
+			if gun != "" and of_gun.has(gun):
+				_groups[of_gun[gun]][1] = i
+			else:
+				of_gun[id] = _groups.size()
+				_groups.append([i, -1])
+	return _groups
+
+
+## A streamed picture, held for as long as the panel lives: a drawn texture nobody holds comes out white.
+func _kept(path: String) -> Texture2D:
+	if not _art.has(path) and Ep2Extras.has(path):
+		_art[path] = load(path) as Texture2D
+	return _art.get(path)
+
+
+## The picture on a card (null = the name alone).
+func _card_art(id: String) -> Texture2D:
+	if id == Ep2ArmoryState.GATE_ITEM:
+		return _kept(SHIPMENT_ICON)
+	return Ep2WeaponSelector.ICONS.get(Ep2ArmoryState.BUFF if id == Ep2ArmoryState.SHARPS_ITEM else id) as Texture2D
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	for i in _catalogue().size():
@@ -270,8 +309,6 @@ func _ready() -> void:
 	_tender_btn = _pay_button("Tender")
 	_tender_btn.pressed.connect(func() -> void: _more_tender())
 	_ensure_tab_buttons()
-	_up_btn = _arrow_button("ScrollUp", -1)
-	_down_btn = _arrow_button("ScrollDown", 1)
 	preload("res://src/ui/panel_close.gd").install(self, func() -> void: closed.emit())
 	_build_showcase()
 	set_process(visible)                         # the counter only lays itself out while it is up (see close_shop)
@@ -311,44 +348,6 @@ func _ensure_tab_buttons() -> void:
 		_tab_btns.append(tab_btn)
 
 
-func _arrow_button(label: String, step: int) -> Button:
-	var b := Button.new()
-	b.name = label
-	b.flat = true
-	b.focus_mode = Control.FOCUS_NONE
-	for style in ["normal", "hover", "pressed", "focus", "disabled"]:
-		b.add_theme_stylebox_override(style, StyleBoxEmpty.new())
-	b.pressed.connect(func() -> void: page(step))
-	b.visible = false
-	add_child(b)
-	return b
-
-
-## Move the highlight one row past the visible window (up or down); the window follows it.
-func page(step: int) -> void:
-	var n: int = _catalogue().size()
-	if step > 0:
-		index = mini(n - 1, _scroll + rows_fit())
-	else:
-		index = maxi(0, _scroll - 1)
-	_keep_visible()
-
-
-func _keep_visible() -> void:
-	var n: int = _catalogue().size()
-	var fit: int = rows_fit()
-	_scroll = clampi(_scroll, index - fit + 1, index)
-	_scroll = clampi(_scroll, 0, maxi(0, n - fit))
-
-
-func scrolling() -> bool:
-	return rows_fit() < _catalogue().size()
-
-
-func is_row_shown(i: int) -> bool:
-	return i >= _scroll and i < _scroll + rows_fit()
-
-
 func _build_showcase() -> void:
 	_case_box = SubViewportContainer.new()
 	_case_box.name = "Showcase"
@@ -358,6 +357,7 @@ func _build_showcase() -> void:
 	_case_vp = SubViewport.new()
 	_case_vp.own_world_3d = true
 	_case_vp.size = Vector2i(480, 360)
+	_case_vp.msaa_3d = Viewport.MSAA_4X          # a bowstring is about a pixel wide here: without this it breaks up
 	_case_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_case_box.add_child(_case_vp)
 	var env := Environment.new()
@@ -436,6 +436,8 @@ func _sync_showcase() -> void:
 	var s: float = 1.0 / maxf(bb.size.length(), 0.01)
 	holder.scale = Vector3.ONE * s
 	_case_min_z = maxf(0.72, bb.size.y * s * 0.5 / tan(deg_to_rad(_case_cam.fov * 0.5)) * 1.15 + 0.25)
+	if key == Ep2ArmoryState.BOW:
+		_case_min_z = maxf(_case_min_z, BOW_MIN_Z)
 	piece.position = -bb.get_center()
 	_case_turn.add_child(holder)
 	_case_piece = holder
@@ -460,18 +462,18 @@ static func _bounds(root: Node3D) -> AABB:
 	return out if not first else AABB(Vector3(-0.5, -0.1, -0.5), Vector3(1, 0.2, 1))
 
 
-## Where the display case sits: right of the list on a wide screen, above it on a phone.
+## The turning case is up only where there is room beside the cards.
+func case_shown() -> bool:
+	return size.x >= SIDE_CASE_MIN_W and not _short()
+
+
+## Where the display case sits: right of the cards (an empty rect on a phone).
 func showcase_rect() -> Rect2:
-	var compact: bool = size.x < SIDE_CASE_MIN_W
-	if compact:
-		var w: float = minf(560.0, size.x - 40.0)
-		var h: float = minf(200.0, size.y * (0.17 if _short() or not _tabs().is_empty() else 0.21))
-		return Rect2(Vector2((size.x - w) * 0.5, _list_top_base()), Vector2(w, h))
-	var list_w: float = _list_width()
-	var case_w: float = minf(420.0, size.x * 0.34)
-	var left: float = (size.x - list_w - 18.0 - case_w) * 0.5
-	var case_h: float = minf(case_w * 0.78, size.y * 0.93 - _list_top_base() - 30.0)
-	return Rect2(Vector2(left + list_w + 18.0, _list_top_base()), Vector2(case_w, case_h))
+	if not case_shown():
+		return Rect2()
+	var case_w: float = _case_width()
+	var case_h: float = minf(case_w * 0.86, _list_available())
+	return Rect2(Vector2(_grid_left() + _list_width() + 18.0, _list_top()), Vector2(case_w, case_h))
 
 
 ## Host calls this before showing the panel.
@@ -592,9 +594,8 @@ func _process(delta: float) -> void:
 			pb.size = (pr[k] as Rect2).size
 		_tender_btn.position = (pr[2] as Rect2).position
 		_tender_btn.size = (pr[2] as Rect2).size
-	_keep_visible()
 	_ensure_tab_buttons()
-	var shown_tabs: int = _tabs().size()
+	var shown_tabs: int = _tabs().size() if case_shown() else 0
 	for t in _tab_btns.size():
 		_tab_btns[t].visible = t < shown_tabs
 		var tab_r: Rect2 = tab_rect(t)
@@ -603,25 +604,14 @@ func _process(delta: float) -> void:
 	for i in _rows.size():
 		_rows[i].position = row_rect(i).position
 		_rows[i].size = row_rect(i).size
-		_rows[i].visible = is_row_shown(i)
-	var arrows: bool = scrolling()
-	if _up_btn != null:
-		var top_row: Rect2 = row_rect(_scroll)
-		_up_btn.visible = arrows and _scroll > 0
-		_up_btn.position = Vector2(top_row.position.x, top_row.position.y - ARROW_H - 4.0)
-		_up_btn.size = Vector2(top_row.size.x, ARROW_H)
-		var last_row: Rect2 = row_rect(mini(_catalogue().size() - 1, _scroll + rows_fit() - 1))
-		_down_btn.visible = arrows and _scroll + rows_fit() < _catalogue().size()
-		_down_btn.position = Vector2(last_row.position.x, last_row.end.y + 4.0)
-		_down_btn.size = Vector2(last_row.size.x, ARROW_H)
 	if _case_box != null:
 		var live: bool = is_visible_in_tree()
-		_case_box.visible = live and showcase_key != ""
+		_case_box.visible = live and showcase_key != "" and case_shown()
 		if _case_vp != null:
 			_case_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _case_box.visible else SubViewport.UPDATE_DISABLED
 		if live:
 			_sync_showcase()
-			var r: Rect2 = showcase_rect().grow(-8.0)
+			var r: Rect2 = showcase_rect().grow(-8.0) if case_shown() else Rect2(0.0, 0.0, 64.0, 64.0)
 			r.size.y = maxf(24.0, r.size.y - CASE_CAPTION)
 			_case_box.position = r.position
 			_case_box.size = r.size
@@ -635,11 +625,23 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
-## The list's left edge, width and first row: beside the showcase on a wide screen, under it on a phone.
+func _case_width() -> float:
+	return minf(400.0, size.x * 0.30)
+
+
+## The cards' own width: all of a phone, or what the case leaves.
 func _list_width() -> float:
-	if size.x < SIDE_CASE_MIN_W:
-		return minf(560.0, size.x - 40.0)
-	return minf(560.0, size.x * 0.52 - 40.0)
+	var room: float = size.x - 24.0 - (_case_width() + 34.0 if case_shown() else 0.0)
+	var cols: float = float(_card_columns())
+	return minf(room, cols * CARD_MAX.x + (cols - 1.0) * CARD_GAP)
+
+
+func _grid_left() -> float:
+	return (size.x - _list_width() - (_case_width() + 18.0 if case_shown() else 0.0)) * 0.5
+
+
+func _card_columns() -> int:
+	return mini(5 if _short() else 3, cards().size())
 
 
 func _short() -> bool:
@@ -665,7 +667,7 @@ func _tab_height() -> float:
 ## The height the tabs take, with the gap under them (0 when this panel has none).
 func tabs_height() -> float:
 	var n: int = _tabs().size()
-	if n == 0:
+	if n == 0 or not case_shown():
 		return 0.0
 	var rows: int = int(ceil(float(n) / float(_tab_columns())))
 	return float(rows) * _tab_height() + float(rows - 1) * TAB_GAP + 8.0
@@ -681,49 +683,54 @@ func tab_rect(i: int) -> Rect2:
 	return Rect2(Vector2(x, y), Vector2(w, _tab_height()))
 
 
-func _list_top_base() -> float:
+func _list_top() -> float:
 	return _tabs_top() + tabs_height()
 
 
-func _list_top() -> float:
-	if size.x < SIDE_CASE_MIN_W:
-		return showcase_rect().end.y + 10.0
-	return _list_top_base()
-
-
 func _list_available() -> float:
-	return size.y * 0.93 - _list_top() - (36.0 if _short() else 64.0)
+	return size.y * (0.95 if _short() else 0.93) - _list_top() - (30.0 if _short() else 64.0)
 
 
-func _min_row() -> float:
-	return MIN_ROW_SHORT if _short() else MIN_ROW
+## A whole card: the weapon and the strip of its cartridges.
+func card_rect(card: int) -> Rect2:
+	var cols: int = _card_columns()
+	var lines: int = ceili(float(cards().size()) / float(cols))
+	var w: float = (_list_width() - CARD_GAP * float(cols - 1)) / float(cols)
+	var h: float = minf((_list_available() - CARD_GAP * float(lines - 1)) / float(lines), CARD_MAX.y)
+	return Rect2(_grid_left() + float(card % cols) * (w + CARD_GAP), _list_top() + float(card / cols) * (h + CARD_GAP), w, h)
 
 
-## How many rows show at once: all of them when each can be at least MIN_ROW tall, otherwise a window (room kept for the arrows).
-func rows_fit() -> int:
-	var n: int = maxi(1, _catalogue().size())
-	var available: float = _list_available()
-	if (available - 8.0 * float(n - 1)) / float(n) >= _min_row():
-		return n
-	return clampi(int(floor((available - 2.0 * (ARROW_H + 4.0) + 8.0) / (_min_row() + 8.0))), 1, n)
-
-
-func _row_height() -> float:
-	var n: int = maxi(1, _catalogue().size())
-	if rows_fit() < n:
-		return _min_row()
-	return clampf((_list_available() - 8.0 * float(n - 1)) / float(n), _min_row(), 64.0)
-
-
+## Where row `i` of the catalogue is tapped.
 func row_rect(i: int) -> Rect2:
-	var w: float = _list_width()
-	var h: float = _row_height()
-	var x: float = (size.x - w) * 0.5
-	if size.x >= SIDE_CASE_MIN_W:
-		var case_w: float = minf(420.0, size.x * 0.34)
-		x = (size.x - w - 18.0 - case_w) * 0.5
-	var top: float = _list_top() + ((ARROW_H + 4.0) if scrolling() else 0.0)
-	return Rect2(Vector2(x, top + float(i - _scroll) * (h + 8.0)), Vector2(w, h))
+	var all: Array = cards()
+	for card in all.size():
+		if not (all[card] as Array).has(i):
+			continue
+		var r: Rect2 = card_rect(card)
+		if int(all[card][1]) < 0:
+			return r
+		var strip: float = clampf(r.size.y * 0.28, AMMO_H.x, AMMO_H.y)
+		if int(all[card][0]) == i:
+			return Rect2(r.position, Vector2(r.size.x, r.size.y - strip - AMMO_GAP))
+		return Rect2(Vector2(r.position.x, r.end.y - strip), Vector2(r.size.x, strip))
+	return Rect2()
+
+
+## The highlight to the nearest card or strip on that side of it.
+func move_highlight(dir: Vector2) -> void:
+	var from: Vector2 = row_rect(index).get_center()
+	var best: int = index
+	var best_d: float = INF
+	for i in _catalogue().size():
+		var to: Vector2 = row_rect(i).get_center() - from
+		var along: float = to.dot(dir)
+		if i == index or along < 4.0:
+			continue
+		var d: float = along + absf(to.dot(Vector2(dir.y, dir.x))) * 3.0
+		if d < best_d:
+			best_d = d
+			best = i
+	index = best
 
 
 func _text(text: String, p: Vector2, font_size: int, color: Color = PAPER, centered: bool = false) -> void:
@@ -732,7 +739,7 @@ func _text(text: String, p: Vector2, font_size: int, color: Color = PAPER, cente
 	draw_string(FONT, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
-func _leather(rect: Rect2, color: Color, selected: bool = false) -> void:
+func _leather(rect: Rect2, color: Color, selected: bool = false, studs: bool = true) -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = color
 	style.border_color = BRASS if selected else Color("765839")
@@ -741,6 +748,8 @@ func _leather(rect: Rect2, color: Color, selected: bool = false) -> void:
 	style.shadow_color = Color(0, 0, 0, 0.45)
 	style.shadow_size = 12
 	draw_style_box(style, rect)
+	if not studs:
+		return
 	var inner := rect.grow(-9)
 	draw_rect(inner, Color(0.7, 0.5, 0.29, 0.28), false, 1)
 	for p in [rect.position + Vector2(16, 16), Vector2(rect.end.x - 16, rect.position.y + 16), rect.end - Vector2(16, 16), Vector2(rect.position.x + 16, rect.end.y - 16)]:
@@ -773,7 +782,7 @@ func _draw() -> void:
 		if k == 2: words += "  ▸"
 		_text(words, pill.position + Vector2(pill.size.x * 0.5, pill_h * 0.5 + (4.0 if compact else 5.0)), 12 if compact else 15, BRASS if on else PAPER, true)
 	var picked_tab: int = active_tab()
-	var tabs: Array = _tabs()
+	var tabs: Array = _tabs() if case_shown() else []
 	for t in tabs.size():
 		var tab_r: Rect2 = tab_rect(t)
 		var box := StyleBoxFlat.new()
@@ -787,7 +796,7 @@ func _draw() -> void:
 			tab_font -= 1
 		# every tab is a weapon he has (the mystery rule), so none is drawn as locked, whatever the counter's chain says about its row
 		_text(str(tabs[t]["label"]), Vector2(tab_r.get_center().x, tab_r.get_center().y + float(tab_font) * 0.36), tab_font, PAPER, true)
-	if showcase_key != "":
+	if showcase_key != "" and case_shown():
 		var case_rect: Rect2 = showcase_rect()
 		_leather(case_rect, LEATHER_DIM, true)
 		var shown: String = ""
@@ -799,50 +808,81 @@ func _draw() -> void:
 			if showcase_key.ends_with("_held"):
 				shown += "  ·  IN HAND"
 		_text(shown, Vector2(case_rect.get_center().x, case_rect.end.y - 9.0), 11 if compact else 13, BRASS, true)
-	var tall: bool = _row_height() >= 48.0
-	if scrolling():
-		if _scroll > 0:
-			_text("▲  MORE", Vector2(mid, row_rect(_scroll).position.y - 10.0), 12, BRASS, true)
-		if _scroll + rows_fit() < rows.size():
-			_text("▼  MORE", Vector2(mid, row_rect(_scroll + rows_fit() - 1).end.y + 20.0), 12, BRASS, true)
 	for i in rows.size():
-		if not is_row_shown(i):
-			continue
-		var item: Dictionary = rows[i]
-		var rect: Rect2 = row_rect(i)
-		var picked: bool = i == index
-		var owned: bool = _owned(item)
-		var can: bool = _available(item)
-		_leather(rect, LEATHER if picked else LEATHER_DIM, picked)
-		var left: float = rect.position.x + 16
-		var cy: float = rect.get_center().y
-		_text(str(item["note"]), Vector2(left, cy + (16.0 if tall else 12.0)), (10 if compact else 12) if tall else 9, BRASS)
-		var right: float = rect.end.x - 16
-		var label: String = "OWNED" if owned else _lock_note(str(item["id"])) if _lock_note(str(item["id"])) != "" \
-			else "%d %s" % [_price(item), TENDER_NAMES.get(tender, tender.to_upper())]     # short or not, the price shows in this tender
-		var ls: int = FONT.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
-		var name_fs: int = (15 if compact else 18) if tall else (13 if compact else 15)
-		while name_fs > 8 and FONT.get_string_size(str(item["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, name_fs).x > right - ls - left - 8.0:
-			name_fs -= 1
-		_text(str(item["name"]), Vector2(left, cy - (4.0 if tall else 1.0)), name_fs, PAPER if can or owned else CLOSED)
-		_text(label, Vector2(right - ls, cy + 6), 14, BRASS if can else CLOSED)
-	var footer: float = row_rect(mini(rows.size() - 1, _scroll + rows_fit() - 1)).end.y + (24.0 + ARROW_H if scrolling() else 24.0)
+		_draw_item(i, rows[i], compact)
+	var grid_end: float = card_rect(cards().size() - 1).end.y
+	var footer: float = grid_end + (17.0 if _short() else 24.0)
 	if _short():
 		# a short screen keeps only what matters under the list: the sale's answer (the hint line stays at the bottom)
 		if flash != "":
 			_text(flash, Vector2(mid, footer), 11 if compact else 14, BRASS, true)
 	else:
-		# a short list ends beside the case: its lines sit under the list, not behind the case
-		var foot_x: float = row_rect(0).get_center().x if size.x >= SIDE_CASE_MIN_W and footer + 40.0 < showcase_rect().end.y else mid
+		# few cards end beside the case: these lines sit under the cards, not behind the case
+		var foot_x: float = _grid_left() + _list_width() * 0.5 if case_shown() and footer < showcase_rect().end.y else mid
 		_text(footer_a, Vector2(foot_x, footer), 11, BRASS, true)
 		_text(footer_b, Vector2(foot_x, footer + 19), 11, PAPER, true)
 		if flash != "":
 			_text(flash, Vector2(foot_x, footer + 44), 11 if compact else 14, BRASS, true)
-	_text("Up / Down choose  ·  E or Enter buy  ·  Esc leave" if TouchUi.keys_shown() else "Tap an item to buy",
-		Vector2(mid, size.y - 24), 10 if compact else 12, BRASS, true)
+	_text("Click what you want  ·  or arrows and E  ·  Esc leaves" if TouchUi.keys_shown() else "Tap what you want to buy",
+		Vector2(mid, size.y - (8.0 if _short() else 24.0)), 10 if compact else 12, BRASS, true)
 
 
-## One step through the tender ring. The keyboard's ui_left/ui_right and the tappable purse
+## One thing for sale: a weapon's card (name, picture, price) or the strip of its cartridges.
+func _draw_item(i: int, item: Dictionary, compact: bool) -> void:
+	var rect: Rect2 = row_rect(i)
+	var id: String = str(item["id"])
+	var picked: bool = i == index
+	var owned: bool = _owned(item)
+	var can: bool = _available(item)
+	var strip: bool = cards().any(func(c: Array) -> bool: return int(c[1]) == i)
+	_leather(rect, LEATHER if picked else LEATHER_DIM, picked, false)
+	var ink: Color = PAPER if can or owned else CLOSED.lightened(0.25)
+	var left: float = rect.position.x + 9.0
+	var wide: float = rect.size.x - 18.0
+	var price: String = "OWNED" if owned else "%d %s" % [_price(item), TENDER_NAMES.get(tender, tender.to_upper())]
+	if owned and strip:
+		price = "FULL"
+	var price_fs: int = 12 if compact else 15
+	var price_w: float = FONT.get_string_size(price, HORIZONTAL_ALIGNMENT_LEFT, -1, price_fs).x
+	var why: String = "" if owned else _lock_note(id)
+	if strip:
+		var cy: float = rect.get_center().y
+		_fit(str(item["note"]) if rect.size.x > 170.0 else "+%d" % int(item["rounds"]), Vector2(left, cy + 4.0), 11 if compact else 13, wide - price_w - 8.0, ink)
+		_text(price, Vector2(rect.end.x - 9.0 - price_w, cy + 5.0), price_fs, BRASS if can else ink)
+		return
+	_fit(str(item["name"]), Vector2(left, rect.position.y + (15.0 if compact else 20.0)), 13 if compact else 16, wide, ink)
+	var foot: float = rect.end.y - (7.0 if compact else 9.0)
+	_text(price, Vector2(left, foot), price_fs, BRASS if can or owned else ink)
+	if why != "":
+		var room: float = wide - price_w - 6.0
+		var fs: int = _fitting(why, 9 if compact else 11, room)
+		_text(why, Vector2(rect.end.x - 9.0 - FONT.get_string_size(why, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, foot), fs, ink)
+	var art: Texture2D = _card_art(id)
+	if art == null:
+		return
+	var top: float = rect.position.y + (19.0 if compact else 26.0)
+	var box := Rect2(left, top, wide, foot - float(price_fs) - 2.0 - top)
+	if rect.size.x > 200.0:                          # a wide card: the picture stands beside the price
+		var low: float = foot - 13.0 if why != "" else rect.end.y - 5.0
+		box = Rect2(left + price_w + 8.0, top - 6.0, wide - price_w - 8.0, low - top + 6.0)
+	if box.size.y < 12.0:
+		return
+	var k: float = minf(box.size.x / art.get_width(), box.size.y / art.get_height())
+	var drawn: Vector2 = Vector2(art.get_width(), art.get_height()) * k
+	draw_texture_rect(art, Rect2(box.get_center() - drawn * 0.5, drawn), false, Color.WHITE if can or owned else Color(1, 1, 1, 0.55))
+
+
+func _fitting(words: String, font_size: int, wide: float) -> int:
+	while font_size > 7 and FONT.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > wide:
+		font_size -= 1
+	return font_size
+
+
+func _fit(words: String, p: Vector2, font_size: int, wide: float, color: Color) -> void:
+	_text(words, p, _fitting(words, font_size, wide), color)
+
+
+## One step through the tender ring. The keyboard's Tab and the tappable purse
 ## strip both land here, so there is exactly one place that decides what a step means.
 func pick_tender(t: String) -> void:
 	tender = t
@@ -891,14 +931,14 @@ func _cycle_tender(k: int) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
-	if event.is_action_pressed("ui_down") or event.is_action_pressed("move_down"):
-		index = (index + 1) % _catalogue().size()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("move_up"):
-		index = (index + _catalogue().size() - 1) % _catalogue().size()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("ui_left") or event.is_action_pressed("ui_right"):
-		_cycle_tender(1 if event.is_action_pressed("ui_right") else -1)
+	for way in [["ui_down", "move_down", Vector2.DOWN], ["ui_up", "move_up", Vector2.UP], ["ui_left", "move_left", Vector2.LEFT],
+			["ui_right", "move_right", Vector2.RIGHT]]:
+		if event.is_action_pressed(way[0]) or (InputMap.has_action(way[1]) and event.is_action_pressed(way[1])):
+			move_highlight(way[2])
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("ui_focus_next"):
+		_cycle_tender(1)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
 		if grace <= 0.0:
@@ -909,13 +949,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
 		for i in _rows.size():
-			if _rows[i].visible and _rows[i].get_global_rect().has_point((event as InputEventMouseMotion).position):
+			if _rows[i].get_global_rect().has_point((event as InputEventMouseMotion).position):
 				index = i
-	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and scrolling():
-		var wheel: int = (event as InputEventMouseButton).button_index
-		if wheel == MOUSE_BUTTON_WHEEL_DOWN or wheel == MOUSE_BUTTON_WHEEL_UP:
-			index = clampi(index + (1 if wheel == MOUSE_BUTTON_WHEEL_DOWN else -1), 0, _catalogue().size() - 1)
-			get_viewport().set_input_as_handled()
 
 
 ## The item's price in the selected tender (its BTC price at Ep2ArmoryState.TOKENS_PER_BTC).

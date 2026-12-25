@@ -1,0 +1,42 @@
+{
+ "goal": "The hidden door leads to the Smoke Lounge and its video plays",
+ "shipped": "",
+ "scene": "res://src/level/level_01_smoke_realm.tscn",
+ "level": 1,
+ "steps": [
+  {
+   "at": [
+    2290,
+    250
+   ]
+  },
+  {
+   "shot": "door"
+  },
+  {
+   "at": [
+    2350,
+    250
+   ]
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('secret_realm.tscn')",
+   "max": 12
+  },
+  {
+   "expect": "the door leads to the lounge",
+   "is": "c.scene_file_path.ends_with('secret_realm.tscn')"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "film": "lounge",
+   "frames": 4,
+   "every": 60
+  },
+  {
+   "log": "words()"
+  }
+ ]
+}

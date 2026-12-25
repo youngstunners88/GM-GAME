@@ -89,6 +89,13 @@ var _lot: Dictionary = {}                # lot -> {"talk": index, "line": index,
 
 ## Build every miner whose body is streamed in (Ep2Extras); returns how many stand in the lots. Safe to call again.
 func build(seed_value: int = 811) -> int:
+	Ep2Slice.hold()
+	build_sliced(seed_value)
+	Ep2Slice.release()
+	return miners.size()
+
+
+func build_sliced(seed_value: int = 811) -> void:
 	for m in miners:
 		if is_instance_valid(m.folk): m.folk.queue_free()
 	for c in get_children(): c.queue_free()
@@ -102,6 +109,7 @@ func build(seed_value: int = 811) -> int:
 	for row in MINERS:
 		var path: String = Ep2Extras.PEOPLE_DIR + str(row["body"])
 		if not Ep2Extras.has(path): continue
+		await Ep2Slice.warm(path)
 		var m := Miner.new()
 		m.id = str(row["id"])
 		m.lot = str(row["lot"])
@@ -114,6 +122,7 @@ func build(seed_value: int = 811) -> int:
 		if not m.folk.setup(path, float(row["h"])):
 			m.folk.queue_free()
 			continue
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var bulk: float = float(row.get("bulk", 1.0))
 		m.folk.model.scale = Vector3(m.folk.model.scale.x * bulk, m.folk.model.scale.y, m.folk.model.scale.z * bulk)
 		_dirty(m.folk.model)
@@ -133,6 +142,7 @@ func build(seed_value: int = 811) -> int:
 				m.extra = extra_slot
 				m.extra_len = (load(CLIPS_DIR + str(row["clip_res"])) as Animation).length
 				m.extra_t = rng.randf_range(6.0, 16.0)
+		if Ep2Slice.due(): await Ep2Slice.next()
 		m.folk.hold_clip(m.clip)                   # his base clip: Ep2TownFolk.step() returns to it every frame
 		# no two of them breathe, swing or gesture in step
 		var ap: AnimationPlayer = m.folk.anim_player()
@@ -178,7 +188,6 @@ func build(seed_value: int = 811) -> int:
 		miners.append(m)
 	for lot in TALKS:
 		_lot[lot] = {"talk": rng.randi() % (TALKS[lot] as Array).size(), "line": -1, "t": rng.randf_range(2.0, 6.0)}
-	return miners.size()
 
 
 ## A Meshy library clip extracted for this body's rig, added to its own animation library under the game's slot name.

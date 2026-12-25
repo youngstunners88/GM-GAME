@@ -41,6 +41,34 @@ func _until(c: Node, limit: float, pred: Callable) -> bool:
 	return pred.call()
 
 
+## Inferno names the gun that was really fired in the stealth woods: the same trigger pull, one gun after another.
+func _check_shot_warnings() -> void:
+	print("-- INFERNO KNOWS HIS GUNS")
+	for row in [[Ep2ArmoryState.WIN, "winchester", "remington"], [Ep2ArmoryState.REM, "remington", "winchester"], [Ep2ArmoryState.BORCH, "", ""]]:
+		var w: WoodsQuadChamber = WOODS.instantiate()
+		add_child(w)
+		w.setup(0, [], 0)
+		w.set_physics_process(false)
+		await get_tree().process_frame
+		var gun: String = row[0]
+		w.armory.acquire(gun)
+		w.armory.select(gun)
+		_run(w, 1.0)
+		var heard: Array = []
+		w.line_spoken.connect(func(id): heard.append(id))
+		w._player_pos = w.get_bear("Old Moss").actor.position + Vector3(-6.5, 0.0, -6.0)
+		w._look_pitch = 0.9                                 # over the bears: a warning shot, nobody is hit
+		var fired: bool = w.shoot()
+		var warning: String = str(heard[0]) if not heard.is_empty() else ""
+		var words: String = str(Ep2TownVoiceBank.LINES[warning]["text"]) if Ep2TownVoiceBank.LINES.has(warning) else _manifest_text(warning)
+		words = words.to_lower()
+		var named: bool = str(row[1]) in words and not str(row[2]) in words if row[1] != "" \
+			else not ("winchester" in words or "remington" in words or "rifle" in words)
+		_check("%s fired in the woods: Inferno %s" % [Ep2ArmoryState.NAMES[gun], "names it" if row[1] != "" else "names no gun"],
+			fired and w.armory.equipped == gun and "shot carries" in words and named, "fired %s, heard %s" % [fired, heard])
+		w.queue_free()
+
+
 func _manifest_text(id: String) -> String:
 	var m: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/audio-manifest.json"))
 	for e in m["voice"]:
@@ -202,7 +230,7 @@ func _ready() -> void:
 		w.is_fps() and w.get_episode_mode() == Episode2Mode.Mode.FPS and wvm != null and wvm.rifle.get_parent() == w.get_camera()
 		and wvm.rifle.get_node_or_null("Hands/HandsModel") != null and not w._player_node.visible and w.get_hud().show_ammo and w.get_ammo() == Ep2Winchester.MAG)
 	_check("the woods can hurt him, so his 3 hearts are on the HUD", w.get_hud().show_health and w.get_health() == 3 and w.get_hud().health == 3)
-	_check("the quad is hidden under leaves and branches (a real pile of them)", w.is_quad_hidden() and w.get_cover_bit_count() >= 80, str(w.get_cover_bit_count()))
+	_check("the quad is hidden under a net of cut boughs with firs leaning on it", w.is_quad_hidden() and w.get_hide().bough_count() >= 60 and w.get_hide().fir_count() == 2, str(w.get_hide().bough_count()))
 	# the old-growth wood (founder 2026-10-10: "cartoon junk" -> realism; trees in the wind; birds; ElevenLabs soundscape), now ~1 km long
 	var trunk_n: int = 0
 	var trunk_layers: int = 0
@@ -544,6 +572,8 @@ func _ready() -> void:
 	_check("the screen comes back up at the mine exit", w2.get_hud().fade < 0.5, "%.2f" % w2.get_hud().fade)
 	w2.queue_free()
 
+	await _check_shot_warnings()
+
 	# ---------------------------------------------------------------- 4. the session chain
 	print("-- SESSION CHAIN")
 	var root: Ep2SessionRoot = ROOT.instantiate()
@@ -707,6 +737,9 @@ func _ready() -> void:
 	_check("all %d new voice lines are generated and in the manifest" % ids.size(), all_ok)
 	_check("Inferno speaks at a natural pace (speed >= 1.0) on every new line", natural)
 	_check("no Diamonds mechanic is stapled into the interlude speech", clean)
+	var mount: String = _manifest_text("vo_bull_quad_mount").to_lower()
+	_check("the call onto the quad fits whatever he is holding (it names no gun)", mount != "" and not "rifle" in mount and not "winchester" in mount
+		and not "remington" in mount, mount)
 	var plan_text: String = _manifest_text("vo_bull_plan1") + _manifest_text("vo_bull_plan2") + _manifest_text("vo_bull_plan3")
 	_check("the plan is the founder's: sneak through the wood, the quad (I drive, you shoot), spy on the bears",
 		"sneak" in plan_text and "quad" in plan_text and "drive" in plan_text and "shoot" in plan_text and "spy" in plan_text, plan_text)

@@ -2,6 +2,8 @@ class_name Ep2AuctionHouse
 extends Node3D
 
 signal phase_changed(phase: String)
+## The doorman has asked for the licence: the road room holds the certificate up for this many seconds.
+signal door_asked(seconds: float)
 
 const KIT := "res://src/episode2/extras/town/auction_house.glb"
 const RENEGADE := Ep2Extras.RENEGADE
@@ -129,6 +131,8 @@ const STAND_FIX := {"townsman_grandfather": {"idle": "observe"}, "townsboy": {"i
 
 var built: bool = false
 var phase: String = ""
+## The heist film is still to come: neither the auction nor a shot starts the robbery, and Renegade stays alive for it.
+var film_owed: bool = false
 var renegade: Ep2TownFolk
 var jack: Ep2TownFolk
 var say: Callable = Callable()                      # (text, seconds): the room's HUD speech
@@ -144,6 +148,7 @@ var _crowd: Array = []                              # bidders + watchers (react 
 var _sitters: Array = []                            # C11: [folk, seat, stand point] - seated audience (in _folk, not the answering _crowd)
 var _servers: Array = []                            # [folk, route, index, wait, pause clip]
 var _doorman: Ep2TownFolk
+var door_hand: Ep2AskHand = null
 var _band: Array = []                               # the players (BAND: the trio; empty until all their GLBs are in the pack)
 var _murmur: AudioStreamPlayer3D
 ## The grand-event layer (GM logos, braziers, flame jets, gold): null until the streamed script is in.
@@ -216,12 +221,22 @@ var _people_jobs: Array = []
 var _people_started: bool = false
 
 func build_next() -> bool:
+	Ep2Slice.hold()
+	build_sliced()
+	Ep2Slice.release()
+	return built
+
+
+## One slice of the hall, pausing partway when it runs over the frame's share.
+func build_sliced() -> void:
 	if built or not Ep2Extras.has(KIT):
-		return built
+		return
 	if _step < SET_SLICES.size():
-		call(SET_SLICES[_step])
+		if _step == 0: await Ep2Slice.warm(KIT)
+		await call(SET_SLICES[_step])
 	else:
 		if not _people_started:
+			await _warm_cast()
 			_people_started = true
 			_people_jobs = _people_job_list()
 		# cheap jobs (a seat spot that is skipped) share a call; one that makes a person ends it
@@ -234,8 +249,23 @@ func build_next() -> bool:
 	_step += 1
 	built = _step >= SET_SLICES.size() and _people_started and _people_jobs.is_empty()
 	if built:
+		_cast_scenes.clear()
 		reset()
-	return built
+
+
+## The cast's scenes, read one at a time and held until everyone who shares them stands in the hall.
+var _cast_scenes: Array = []
+
+func _warm_cast() -> void:
+	var models: Array = [RENEGADE, JACK, DUDE, doorman_model(), "townsman_youth"]
+	for row in BIDDERS + WATCHERS + SERVERS + BAND:
+		models.append(row[0])
+	for model in models:
+		var path: String = model if str(model).begins_with("res://") else PEOPLE + str(model) + ".glb"
+		if ResourceLoader.has_cached(path) or not ResourceLoader.exists(path):
+			continue
+		await Ep2Slice.warm(path)
+		_cast_scenes.append(load(path))
 
 
 ## Back to the start of the visit (a retry / a resumed road): Jack at the claim board, Renegade at the block, the floor at work.
@@ -410,7 +440,9 @@ func _shell() -> void:
 	if _xaut_crate != null:
 		_solid(XAUT_CRATE_POS.x, XAUT_CRATE_POS.z, 0.56, 0.45)
 	_sign("XAUT", 0.5, XAUT_CRATE_POS + Vector3(0, 0.32, -0.34), PI - 0.3)
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_dress_c11()
+	if Ep2Slice.due(): await Ep2Slice.next()
 	_sign_lamps(_sign("AUCTIONHOUSE", 7.0, Vector3(0, 10.15, Z0 - 0.22), PI), 7.0, 3.0)     # under the false front's cornice, clear of it
 	_sign_lamps(_sign("GOLDRUSH", 6.0, Vector3(0, 7.7, Z0 - 0.2), PI, true, 0.45), 6.0, 1.6)
 	_sign("THISWEEK", 4.4, Vector3(0, 6.5, STAGE_Z0 - 0.4), PI)
@@ -550,6 +582,7 @@ func _furnish_grounds() -> void:
 		_light(Vector3(side * 4.0, 2.5, z), 1.5, 7.0)
 		_solid(side * 4.6, z, 0.12, 0.12)
 	_kit_piece("Auc_HitchRail", HITCH, PI * 0.5)
+	await Ep2Slice.warm(LogansLakeChamber.HORSE_MODEL)
 	_solid(HITCH.x, HITCH.z, 0.12, 2.3)
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	var coat_i: int = 0
@@ -577,6 +610,7 @@ func _oaks() -> void:
 	if not Ep2Extras.has(OAK):
 		return
 	for row in OAKS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var oak: Node3D = load(OAK).new()
 		oak.name = "LandmarkOak%d" % oaks.size()
 		add_child(oak)
@@ -592,7 +626,9 @@ func _visitors() -> void:
 	var lit := false
 	var horse_scene: PackedScene = load(LogansLakeChamber.HORSE_MODEL) if ResourceLoader.exists(LogansLakeChamber.HORSE_MODEL) else null
 	for v in VISITORS:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var path: String = VISITOR_DIR + str(v[0]) + ".glb"
+		await Ep2Slice.warm(path)
 		if not ResourceLoader.exists(path):
 			continue
 		var scene: PackedScene = load(path)
@@ -664,7 +700,7 @@ static func lend(folk: Ep2TownFolk, src_path: String, clips: Dictionary) -> void
 			else:
 				a.track_set_path(t, NodePath(to + path.substr(from.length())))
 		a.loop_mode = Animation.LOOP_LINEAR if dst in ["Idle", "Talk", "Run", "Walk"] else Animation.LOOP_NONE
-		lib.add_animation(dst, a)
+		Ep2TownFolk.put_clip(lib, dst, a)
 	if not ap.has_animation_library("lent"):
 		ap.add_animation_library("lent", lib)
 	src.free()
@@ -808,7 +844,7 @@ func exit_cue_shown() -> bool:
 
 
 static func doorman_model() -> String:
-	return Ep2Extras.CHECKER_B if ResourceLoader.exists(Ep2Extras.CHECKER_B) else "townsman_rancher"
+	return Ep2Extras.doorman_model()
 
 
 ## True when every player's model is in the pack. A part-band (or stand-in faces) is never shown.
@@ -948,6 +984,8 @@ func collide(p: Vector3, can_step: bool = false) -> Vector3:
 
 ## Any shot near the event is pressure: Jack does not wait to see where the next one goes.
 func pressure() -> void:
+	if film_owed:
+		return
 	if built and phase in ["", "calls", "jack"]:
 		_say(PRESSURE_LINE if renegade != null and not renegade.dead else FLEE_LINE, 3.5)
 		if heist != null:
@@ -962,7 +1000,7 @@ func shot(eye: Vector3, dir: Vector3) -> bool:
 		return false
 	for f in _folk + [jack]:
 		var folk: Ep2TownFolk = f
-		if folk == null or folk.dead or not folk.visible:
+		if folk == null or folk.dead or not folk.visible or (film_owed and folk == renegade):
 			continue
 		var centre: Vector3 = folk.position + Vector3(0, 1.0, 0)
 		var t: float = (centre - eye).dot(dir)
@@ -1372,9 +1410,14 @@ func tick(delta: float, p: Vector3, fwd: Vector3) -> void:
 		_doorman.face_point(p)
 		_doorman.play_clip("Talk")
 		_say(DOOR_LINE, 4.5)
+		if door_hand == null:
+			door_hand = Ep2AskHand.add_to(_doorman)
+		if door_hand != null:
+			door_hand.ask(2.2)                       # "License?": his open hand, palm up
+		door_asked.emit(4.0)
 	match phase:
 		"":
-			if inside(p) and p.z > Z0 + 1.0:
+			if not film_owed and inside(p) and p.z > Z0 + 1.0:
 				_set_phase("calls")
 				if _bell.stream != null: _bell.play()
 		"calls":

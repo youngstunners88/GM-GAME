@@ -1,0 +1,133 @@
+{
+ "goal": "Inferno's hands are closed round his upright rifle and his front delts are clean fur",
+ "shipped": "",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "standard": "inferno-rifle",
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "place": [
+    -8,
+    205
+   ]
+  },
+  {
+   "log": "c._bull.set_position(Vector3(-9,0,201))"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_0"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_0"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_0"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_1"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_1"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_1"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_2"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_2"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_2"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-0.4,1.7,2.4).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "front_3"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "left_3"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.2,1.7,1.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.4,0)",
+    "fov": 50
+   },
+   "shot": "right_3"
+  },
+  {
+   "wait": 0.5
+  }
+ ]
+}

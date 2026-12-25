@@ -1,0 +1,52 @@
+{
+ "goal": "Stepping off the cliff is a real fall that restarts the attempt",
+ "shipped": "8d538af5",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "place": [
+    3,
+    -18
+   ]
+  },
+  {
+   "log": "c.get_attempt()"
+  },
+  {
+   "face": [
+    3,
+    -4,
+    -34
+   ]
+  },
+  {
+   "shot": "edge"
+  },
+  {
+   "key": "W",
+   "for": 2.6
+  },
+  {
+   "shot": "falling"
+  },
+  {
+   "expect": "he falls",
+   "is": "p.y<-3 or s._chain_id!='woods_quad'"
+  },
+  {
+   "wait": 6
+  },
+  {
+   "shot": "after"
+  },
+  {
+   "log": "s._chain_id"
+  },
+  {
+   "expect": "he restarts at the elevator",
+   "is": "s._chain_id=='mine_lift'"
+  }
+ ]
+}

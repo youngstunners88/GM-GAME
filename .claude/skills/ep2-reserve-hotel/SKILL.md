@@ -36,6 +36,18 @@ plays without subtitles per `ep2-speech-no-subtitles`.
    nothing breaks. The room door opens only after paying.
 7. Common sense (`ep2-world-common-sense`): people do not walk through the desk or each other, the door does not clip the doorman.
 
+## The receptionist and the doorman (2026-12-23)
+- Receptionist: `hotel_receptionist.glb`, her own Meshy 7 model (silver pompadour, gold spectacles, burgundy velvet, lace collar), used
+  nowhere else. Voice Alese Johnston (old, American). Gestures go through `_keep_gestures_in_window`: the town's Greet clip leans the whole
+  body and would put her through the desk. She turns, tracks him, and waits for the doorman to finish before she speaks.
+- Rebuild: concept front + back, then `muapi_3d.py run meshy-v7-multi-image-to-3d`, then
+  `GOWN=1 ARM_TAIL=1 WSMOOTH=14 blender ... rig_onto_town_skeleton.py -- townswoman_lady.glb mesh.glb 1.68 out.glb dbg 0.15`, then
+  `GLTFPACK_SIMPLIFY_ERROR=0.01 gltfpack_safe.sh out.glb game.glb 0.35`, then `glb_double_sided.py`. Without WSMOOTH the sleeves tear into
+  spikes when the arms come down, and `hotel_women_rig_check.py` does not see it: look at the Idle and Talk renders.
+- Doorman: welcomes on the porch (`DOOR_GREET_R`), sends off as he walks out, two lines each, once a visit; a new visit starts after
+  `DOOR_FORGET_R`. The window women stay quiet while Lil Blunt is under the porch roof.
+- Captures: `grand_hotel_shot.tscn -- desk out=<dir>`. Gate: `_house_voices` in `tests/ep2_grand_hotel_test.gd`.
+
 ## Proof
 Captures from the street (his angle), the door, the lobby, the stairs, the room; a gate that walks in, climbs, pays (with and
 without 2 BTC), and asserts purse arithmetic and that nothing is forced on him.

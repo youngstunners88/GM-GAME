@@ -12,8 +12,8 @@ allowed-tools: Bash, Read, Edit, Grep
 
 4. **The hidden 3D room starves the decoder (the real cause on weak hardware, measured 2026-10-06).** The film covers the screen, but the hideout built behind it was still RENDERED every frame (lights, shadows). On a software/weak GPU the Theora decoder got ~8 render fps: 134 picture updates in 16 s and a 1.4 s freeze = a slideshow that "isn't playing". `get_viewport().disable_3d = true` while the film plays (restored on finish / `_exit_tree`) -> 53 fps, 850 updates, worst gap 168 ms. Probe: `tools/ep2_shots/film_fps_probe.tscn -- force3d=1|0`; Jev rules on the numbers with `tools/ep2_sim/film_fps_jev.mjs` (SHIP). Gate: `tests/ep2_transition_prebuild_test.gd` (3D off during the film, on after).
 
-# Proof on screen
-After every film the hideout shows a bottom-left line for 10 s: `FILM end | picture reached 59.5 s of 61 | real 61.7 s | clock ...` (or skip_hold / stall / decoder_early / clock_guard / "in-engine fallback"). The founder can screenshot it; do not guess. The game clock lags the decoder on slow machines (clock 6.8 s while the picture ran 61 s) - that is expected, never a reason to call the film early.
+# Proof in the console
+After every film the hideout prints one console line: `[VIDEO] FILM end | picture reached 59.5 s of 61 | real 61.7 s | clock ...` (or skip_hold / stall / decoder_early / clock_guard / "in-engine fallback"). It is never drawn on screen (goal `hideout_clean_screen`, gate `tests/ep2_transition_prebuild_test.tscn`); the only film text a player may see is the banner "VIDEO COULD NOT PLAY IN THIS BROWSER". When the film is said not to play, read that line in the browser console (F12) or the run's log; do not guess. The game clock lags the decoder on slow machines (clock 6.8 s while the picture ran 61 s) - that is expected, never a reason to call the film early.
 
 # Gates (all must pass before saying a film works)
 - `tests/ep2_transition_prebuild_test.tscn`: held JUMP does not skip, a NEW hold does, build never stalls a frame > 450 ms.

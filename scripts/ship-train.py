@@ -4,6 +4,7 @@
 Builder (any account, any machine):
   ready            push this branch and mark it ready to ship; then start the next build
   hold             take the mark off again
+  remind           Stop hook: point out finished work without a mark
 Conductor:
   list             every marked branch and whether it would board
   tick             one step: land a train that passed, then build the next one. Exits 3 when someone has to act, 4 on good news
@@ -26,7 +27,10 @@ WORKFLOW = "export-game.yml"
 DEPLOY_STEP = "Deploy to itch.io via butler"
 SECRET_STEP = "Secret scan"
 EXPORT_SUBJECT = "build: export Godot"
-SKIP = ("claude/ship-baton", "claude/train-")
+SKIP = ("claude/ship-baton", "claude/train-", "claude/relay-save-", "claude/relay-wake-")
+REMIND_HOURS = 12
+KEEP_BOTH = ("STATUS.md", ".claude/ROUTING.md")  # lists every session adds to: a merge keeps all lines, STATUS.md each entry once
+KEEP_KEYS = ("assets/town-audio-generated.json",)  # lists by name: a merge keeps every name
 GRACE_MIN = int(os.environ.get("SHIP_GRACE_MIN", "10"))
 ROBOT = os.environ.get("SHIP_SESSION") == baton.ROBOT
 NO_WORKFLOW_PUSH = ROBOT and not os.environ.get("SHIP_CAN_EDIT_WORKFLOWS")
@@ -65,16 +69,46 @@ def source_changes(a, b):
 
 
 # ---------- the ready mark ----------
-def mark_state(branch):
+def mark_state(branch, tip=None):
     """(state, mark sha): ready, hold, stale (work after the mark) or none."""
-    for line in git("log", "--topo-order", "--format=%H %s", ref(branch), "--not", ref("master")).splitlines():
+    tip = tip or ref(branch)
+    for line in git("log", "--topo-order", "--format=%H %s", tip, "--not", ref("master")).splitlines():
         sha, _, subject = line.partition(" ")
         if subject == f"ship: hold {branch}":
             return "hold", sha
         if subject == f"ship: ready {branch}":
-            later = git("log", "--no-merges", "--format=%s", f"{sha}..{ref(branch)}", "--not", ref("master")).splitlines()
+            later = git("log", "--no-merges", "--format=%s", f"{sha}..{tip}", "--not", ref("master")).splitlines()
             return ("ready" if all(s.startswith(EXPORT_SUBJECT) for s in later) else "stale"), sha
     return "none", None
+
+
+def queue(only=None):
+    """Board every ready branch in order on paper: [(branch, conflicting files, the waiting branch each clash is with)]."""
+    held = (baton.read()[1].get("auto") or {}).get("held") or {}
+    tip, aboard, out = git("rev-parse", ref("master")), [], []
+    for b, state, sha in candidates():
+        if state != "ready" or (b != only and on_hold(held.get(b), b, sha)):
+            continue
+        merged, clash = merge(tip, ref(b), "dry run")
+        if clash:
+            rivals = [o for o in aboard if set(clash) & set(merge(ref(o), ref(b), "dry run")[1])]
+            out.append((b, clash, rivals or ["master"]))
+        else:
+            tip = merged
+            aboard.append(b)
+    return out, aboard
+
+
+def show_queue(only=None):
+    clashes, aboard = queue(only)
+    for b, files, rivals in clashes:
+        if only in (None, b, *rivals):
+            print(f"WILL BE HELD {b}: clashes with {', '.join(rivals)} in {', '.join(files[:6])}")
+    if not only:
+        print(f"{len(aboard)} ready branches fit together, {len(clashes)} will be held")
+    elif any(only in (b, *rivals) for b, _, rivals in clashes):
+        print("Two waiting branches change the same lines. The later one is held until its builder merges the other in (keep both sides) and "
+              "marks it ready again. Tell the other session now; do not wait for the hold.")
 
 
 def mark(kind):
@@ -98,6 +132,36 @@ def mark(kind):
     print(f"{branch} marked {kind} at {git('rev-parse', '--short', 'HEAD')}.")
     if kind == "ready":
         print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
+        try:
+            show_queue(branch)
+        except (Exception, SystemExit) as e:
+            print(f"note: the queue could not be checked for clashes ({e})")
+
+
+def remind():
+    """Stop hook: ask once per commit about recent work that carries no ready or hold mark. Works offline."""
+    try:
+        if json.load(sys.stdin).get("stop_hook_active"):
+            return
+    except ValueError:
+        pass
+    branch, head = git("rev-parse", "--abbrev-ref", "HEAD"), git("rev-parse", "HEAD")
+    if branch in ("master", "main", "HEAD") or branch.startswith(SKIP + ("backup/",)):
+        return
+    when, _, subject = git("log", "-1", "--format=%ct %s").partition(" ")
+    if time.time() - int(when) > REMIND_HOURS * 3600 or re.search(r"\bWIP\b", subject):
+        return
+    if not source_changes(git("merge-base", ref("master"), head), head) or mark_state(branch, head)[0] in ("ready", "hold"):
+        return
+    seen = os.path.join(git("rev-parse", "--absolute-git-dir"), "ship-reminded")
+    if os.path.exists(seen) and open(seen).read() == head:
+        return
+    with open(seen, "w") as f:
+        f.write(head)
+    print(json.dumps({"decision": "block", "reason":
+        f"{branch} has commits that are not marked ready, so nothing will ship them. If the work is finished and tested, run "
+        "python3 scripts/ship.py ready now, without asking. If it is not finished, or the user wants it held, "
+        "do not mark it: end the turn and say in one line what is left."}))
 
 
 def candidates():
@@ -117,9 +181,61 @@ def candidates():
     return [c[1:] for c in sorted(out)]
 
 
+def on_hold(hold, branch, mark):
+    """A hold lasts for one ready mark. A conflict hold also ends once master has moved and the branch fits it."""
+    if (hold or {}).get("mark") != mark:
+        return False
+    tip = git("rev-parse", ref("master"))
+    if not hold["why"].startswith("conflicts in ") or hold.get("master") == tip:
+        return True
+    return bool(merge(tip, ref(branch), "dry run")[1])
+
+
 # ---------- merging without a checkout ----------
 def blob(commit, path):
     return git("rev-parse", "-q", "--verify", f"{commit}:{path}", check=False)
+
+
+ENTRY = re.compile(r"- (\d{4}-\d\d-\d\d)[^*\n]*\*\*(?!LIVE)(.+?)\*\*")
+
+
+def tail(heading):
+    """(is it live, the words after its state) for a STATUS.md heading, cut at its title."""
+    rest = heading[ENTRY.match(heading).end():].strip()
+    live = re.match(r"[\s(\u2014-]*LIVE\b", rest) is not None
+    if rest.startswith("("):
+        depth = 0
+        for i, ch in enumerate(rest):
+            depth += {"(": 1, ")": -1}.get(ch, 0)
+            if not depth:
+                return live, rest[i + 1:].strip(" .")
+    return live, "" if live else rest.strip(" .")
+
+
+def one_entry_each(text):
+    """STATUS.md with every entry (date and title) once: the LIVE heading wins and each detail line is kept. A copy whose heading says
+    something the kept one does not is left alone."""
+    blocks = []
+    for line in text.split("\n"):
+        if line.startswith("  ") and blocks and blocks[-1][0].startswith("- "):
+            blocks[-1].append(line)
+        else:
+            blocks.append([line])
+    groups = {}
+    for b in blocks:
+        m = ENTRY.match(b[0])
+        if m:
+            groups.setdefault(m.groups(), []).append(b)
+    gone = set()
+    for copies in groups.values():
+        if len(copies) < 2:
+            continue
+        best = max(copies, key=lambda b: (*tail(b[0])[:1], len(tail(b[0])[1]), len(b[0])))
+        same = [b for b in copies if b is best or tail(b[0])[1] in best[0]]
+        merged = [best[0], *dict.fromkeys(line for b in same for line in b[1:])]
+        same[0][:] = merged
+        gone.update(id(b) for b in same[1:])
+    return "\n".join(line for b in blocks if id(b) not in gone for line in b)
 
 
 def union(ours, theirs, path, tmp):
@@ -131,19 +247,40 @@ def union(ours, theirs, path, tmp):
             if blob(c, path):
                 out.write(subprocess.run(["git", "show", f"{c}:{path}"], capture_output=True, check=True).stdout)
     both = subprocess.run(["git", "merge-file", "--union", "-p", *sides], capture_output=True).stdout
+    if path == "STATUS.md":
+        both = one_entry_each(both.decode()).encode()
     return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=both, capture_output=True,
                           check=True).stdout.decode().strip()
 
 
+def union_keys(ours, theirs, path):
+    """Both sides' entries of a JSON object, as a blob. None when both changed the same entry differently."""
+    try:
+        base, a, b = (json.loads(git("show", f"{c}:{path}")) for c in (git("merge-base", ours, theirs), ours, theirs))
+    except (RuntimeError, subprocess.CalledProcessError, ValueError, SystemExit):
+        return None
+    out = {}
+    for k in [*a, *(k for k in b if k not in a)]:
+        x, y, z = a.get(k), b.get(k), base.get(k)
+        if x != y and x != z and y != z:
+            return None
+        keep = y if x == z else x
+        if keep is not None:
+            out[k] = keep
+    text = json.dumps(out, indent=2, ensure_ascii=False) + "\n"
+    return subprocess.run(["git", "hash-object", "-w", "--stdin"], input=text.encode(), capture_output=True, check=True).stdout.decode().strip()
+
+
 def merge(ours, theirs, message):
-    """(commit, []) or (None, conflicting files). STATUS.md keeps both sides; web/game keeps ours."""
+    """(commit, []) or (None, conflicting files). KEEP_BOTH and KEEP_KEYS files keep both sides; web/game keeps ours."""
     r = subprocess.run(["git", "merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ours, theirs],
                        capture_output=True, text=True)
     if r.returncode not in (0, 1):
         raise RuntimeError(f"merge-tree: {r.stderr.strip()[:300]}")
     parts = [p for p in r.stdout.split("\0") if p]
     tree, files = parts[0], sorted(set(parts[1:]))
-    hard = [f for f in files if f != "STATUS.md" and not f.startswith("web/game/")]
+    named = {f: union_keys(ours, theirs, f) for f in files if f in KEEP_KEYS}
+    hard = [f for f in files if f not in KEEP_BOTH and not named.get(f) and not f.startswith("web/game/")]
     if hard:
         return None, hard
     if files:
@@ -155,7 +292,7 @@ def merge(ours, theirs, message):
 
             run("read-tree", tree)
             for f in files:
-                keep = union(ours, theirs, f, tmp) if f == "STATUS.md" else blob(ours, f)
+                keep = named.get(f) or (union(ours, theirs, f, tmp) if f in KEEP_BOTH else blob(ours, f))
                 if keep:
                     run("update-index", "--add", "--cacheinfo", f"100644,{keep},{f}")
                 else:
@@ -202,6 +339,18 @@ def steps_of(run_id, conclusion):
 
 def deployed(run_id):
     return DEPLOY_STEP in steps_of(run_id, "success")
+
+
+def own_checks(branch):
+    """(passed | failed | running | none, run) for the newest check of exactly this branch's work."""
+    for r in recent_runs(branch):
+        if git("cat-file", "-t", r["headSha"], check=False) != "commit" or source_changes(r["headSha"], ref(branch)):
+            continue
+        if r["status"] != "completed":
+            return "running", r
+        if r["conclusion"] in ("success", "failure"):
+            return {"success": "passed", "failure": "failed"}[r["conclusion"]], r
+    return "none", None
 
 
 # ---------- the conductor ----------
@@ -298,7 +447,13 @@ def finish_train(step):
         return False
     if len(t["aboard"]) > 1:
         step.auto["suspects"] = [b for b, _ in t["aboard"]]
-        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Its branches now go one at a time to find the cause", True)
+        step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Half of its branches go next, to find the cause", True)
+    elif not t.get("retried") and own_checks(t["aboard"][0][0])[0] != "failed":
+        # Its own checks did not fail, so a single failure here may be a slow machine.
+        t["retried"] = True
+        gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+        step.say(f"{names} failed at {failed}, but not in its own checks; running the train once more")
+        return False
     else:
         b, sha = t["aboard"][0]
         step.auto["held"][b] = {"mark": sha, "why": f"checks failed at {failed}, run {run['databaseId']}"}
@@ -356,10 +511,31 @@ def push_train(step, t, commit):
     return True
 
 
+def proven(step, waiting):
+    """Leave out branches whose own checks failed, and those still running while others are ready to go."""
+    good, running = [], []
+    reran = step.auto.setdefault("reran", {})
+    for b, sha in waiting:
+        state, run = own_checks(b)
+        if state == "failed" and reran.get(b) != run["databaseId"]:
+            reran[b] = run["databaseId"]
+            gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+            step.say(f"{b}: its own checks failed, run {run['databaseId']}; running them once more while the others go")
+        elif state == "failed":
+            failed = ", ".join(steps_of(run["databaseId"], "failure")[:3]) or "unknown step"
+            step.auto["held"][b] = {"mark": sha, "why": f"its own checks failed at {failed}, run {run['databaseId']}"}
+            step.say(f"HELD {b}: its own checks failed twice at {failed}, run {run['databaseId']}. Fix it there and mark it ready again", True)
+        else:
+            (running if state == "running" else good).append((b, sha))
+    if good and running:
+        step.say("next train, their own checks are still running: " + ", ".join(b for b, _ in running))
+    return good or running
+
+
 def build(step):
     held, waiting = step.auto["held"], []
     for b, state, sha in candidates():
-        if state != "ready" or held.get(b, {}).get("mark") == sha:
+        if state != "ready" or on_hold(held.get(b), b, sha):
             continue
         if NO_WORKFLOW_PUSH and git("diff", "--name-only", f"{ref('master')}...{ref(b)}", "--", ".github/workflows"):
             step.say(f"waiting for a session: {b} changes a GitHub workflow, which the robot may not push")
@@ -368,14 +544,16 @@ def build(step):
     names = [b for b, _ in waiting]
     suspects = [s for s in step.auto["suspects"] if s in names]
     if suspects:
-        waiting = [w for w in waiting if w[0] == suspects[0]]
+        half = suspects[:(len(suspects) + 1) // 2]
+        waiting = [w for w in waiting if w[0] in half]
     else:
         step.auto["suspects"] = []
+        waiting = proven(step, waiting)
     tip, aboard = git("rev-parse", ref("master")), []
     for b, sha in waiting:
         merged, clash = merge(tip, ref(b), f"train: board {b} @ {git('rev-parse', '--short', ref(b))}")
         if clash:
-            held[b] = {"mark": sha, "why": "conflicts in " + ", ".join(clash[:6])}
+            held[b] = {"mark": sha, "why": "conflicts in " + ", ".join(clash[:6]), "master": git("rev-parse", ref("master"))}
             step.auto["suspects"] = [s for s in step.auto["suspects"] if s != b]
             step.say(f"HELD {b}: conflicts in {', '.join(clash[:6])}. Merge master into it, then mark it ready again", True)
             continue
@@ -466,7 +644,7 @@ def listing():
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("cmd", choices="ready hold list tick watch adopt".split())
+    p.add_argument("cmd", choices="ready hold remind list queue tick watch adopt".split())
     p.add_argument("branch", nargs="?")
     p.add_argument("--minutes", type=int, default=600)
     p.add_argument("--every", type=int, default=240, help="seconds between steps")
@@ -474,8 +652,13 @@ def main():
     os.chdir(git("rev-parse", "--show-toplevel"))
     if a.cmd in ("ready", "hold"):
         mark(a.cmd)
+    elif a.cmd == "remind":
+        remind()
     elif a.cmd == "list":
         listing()
+    elif a.cmd == "queue":
+        fetch()
+        show_queue()
     elif a.cmd == "tick":
         sys.exit(tick())
     elif a.cmd == "watch":

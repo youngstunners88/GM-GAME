@@ -1,0 +1,39 @@
+{
+ "goal": "The mine carts: hop, duck, shoot and zipline to the cliff, the film plays, and the hideout follows",
+ "shipped": "",
+ "room": "runner",
+ "preset": "",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 1
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "rails": 150,
+   "film": "rail",
+   "every": 9
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "after_0"
+  },
+  {
+   "log": "[c.scene_file_path, s.get_mode()]"
+  },
+  {
+   "wait": 6
+  },
+  {
+   "shot": "after_1"
+  },
+  {
+   "expect": "the run ends in the hideout",
+   "is": "c!=null and c.scene_file_path.ends_with('smelting_facility.tscn')"
+  }
+ ]
+}

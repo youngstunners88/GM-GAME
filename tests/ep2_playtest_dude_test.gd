@@ -145,6 +145,9 @@ func _test_auction_preset() -> void:
 	lake.set_move_input(Vector2(0, 1))                 # riding on, away from the water
 	s.world_routes.cooldown = 0
 	s.world_routes.tick(s, 0.1)
+	if s.get_active() == lake:                         # the trail still builds behind the lake: he waits at the mouth, then rides on
+		_built(s)
+		s.world_routes.tick(s, 0.1)
 	var trail := s.get_active() as LakeTrailChamber
 	check("walking back off the shore (a run loaded at the lake) builds the trail and starts him at its lake end, still mounted",
 		trail != null and trail._route_s > trail._route_total - 5.0 and trail.is_mounted(), str(s.get_active()))

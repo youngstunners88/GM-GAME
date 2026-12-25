@@ -33,6 +33,10 @@ const SHARPS_LINES: Array = [
 	["RICH", "Set the back trigger and the front one breaks at a whisper. Take a look. Don't take her home yet."],
 	["RICH", "{price} BTC or WBTC and she's yours, cartridges by the box. Coin, never credit."],
 ]
+## He says these over the set-down, the glass and the lift; this one asks Lil Blunt to look at the rifle, so it waits until it is in his hands.
+const LOOK_LINE := 4
+## What his body does with each line once he stands with the rifle; during a take the take has his arms.
+const SHARPS_CLIPS := ["InspectRifle", "InspectRifle", "Talk", "InspectRifle", "Reach", "Counter"]
 ## Utah at the post.
 const GATLING_CALL: Array = [["UTAH", "Now the one that is not for sale. Follow me out front."]]
 const GATLING_LINES: Array = [
@@ -57,6 +61,7 @@ var gatling: Ep2GatlingPost = null
 var sharps_price: int = 3
 var demo_target: Vector3 = Vector3.ZERO          # a world point on the first plate: Utah lays the gun on it
 var mounted: bool = false                        # set by the chamber
+var customer_in_shop: bool = true               # set by the chamber: Rich holds his next words while Lil Blunt is out of the shop
 var player_bursts: int = 0                       # bursts Lil Blunt has fired from the post
 var shown_lines: Array = []                      # every [who, text] said, in order (the test reads it)
 var _case_turning: bool = false
@@ -91,6 +96,16 @@ func stage_time() -> float:
 
 func is_busy() -> bool:
 	return stage != Stage.IDLE and stage != Stage.DONE
+
+
+## Rich has more to say about the Sharps and Lil Blunt has walked out on him: he waits, and picks it up when he is back.
+func is_waiting_for_customer() -> bool:
+	return stage >= Stage.RICH_WALK and stage <= Stage.SHARPS_TALK and not customer_in_shop and _line_t <= 0.0
+
+
+## The introduction is on and nobody else should speak over it.
+func has_the_floor() -> bool:
+	return is_busy() and not is_waiting_for_customer()
 
 
 func is_done() -> bool:
@@ -153,6 +168,8 @@ func step(delta: float, player_world: Vector3) -> void:
 		return
 	_t += delta
 	_line_t = maxf(0.0, _line_t - delta)
+	if stage >= Stage.RICH_WALK and stage <= Stage.SHARPS_TALK:
+		_sharps_talk()
 	match stage:
 		Stage.RICH_WALK:
 			if _rich_arrived:
@@ -191,19 +208,15 @@ func step(delta: float, player_world: Vector3) -> void:
 			if _t >= REACH_S:
 				stage = Stage.SHARPS_TALK
 				_t = 0.0
-				_i = 0
-				_say_next(SHARPS_LINES, "InspectRifle")
+				_gesture(rich, "InspectRifle")
 		Stage.SHARPS_TALK:
 			rich.folk.face_point(player_world)
 			utah.folk.face_point(player_world)
-			if _line_t <= 0.0:
-				if _i >= SHARPS_LINES.size():
-					stage = Stage.SHARPS_BACK
-					_t = 0.0
-					_back_yaw0 = rich.folk.rotation.y
-					rich.direct_here("Counter", player_world, true)  # standing, not the floor-level PutDown: the case is waist high
-				else:
-					_say_next(SHARPS_LINES, "InspectRifle" if _i == 1 or _i == 3 else ("Reach" if _i == 4 else ("Counter" if _i == SHARPS_LINES.size() - 1 else "Talk")))
+			if _line_t <= 0.0 and _i >= SHARPS_LINES.size():
+				stage = Stage.SHARPS_BACK
+				_t = 0.0
+				_back_yaw0 = rich.folk.rotation.y
+				rich.direct_here("Counter", player_world, true)  # standing, not the floor-level PutDown: the case is waist high
 		Stage.SHARPS_BACK:
 			if case_point.is_finite() and _t < BACK_TURN_TO:
 				# the scheduled turn (see BACK_TURN_TO): set, not chased, so Ep2SharpsCase plans the rifle on the turn he really makes
@@ -258,6 +271,13 @@ func step(delta: float, player_world: Vector3) -> void:
 			# he fired a burst, or he stepped away after trying it, or the offer stood long enough: Utah closes it
 			if (player_bursts > 0 and not mounted and _line_t <= 0.0) or _free_t > FREE_MAX:
 				_close()
+
+
+## The words about the Sharps run on their own clock from the moment he sets off for the case.
+func _sharps_talk() -> void:
+	if not customer_in_shop or _line_t > 0.0 or _i >= SHARPS_LINES.size() or (_i >= LOOK_LINE and stage != Stage.SHARPS_TALK):
+		return
+	_say_next(SHARPS_LINES, SHARPS_CLIPS[_i] if stage == Stage.SHARPS_TALK else "")
 
 
 func _begin_gatling() -> void:
@@ -360,11 +380,17 @@ func _say_next(lines: Array, clip: String) -> void:
 	_i += 1
 	_say(str(ln[0]), str(ln[1]).replace("{price}", _price_words()))
 	var who: Ep2ArmoryBrain = rich if str(ln[0]) == "RICH" else utah
-	if clip != "" and who != null and who.directed:
-		var keep: float = who.folk.clip_blend
-		who.folk.clip_blend = maxf(keep, GESTURE_FADE)
-		who.folk.hold_clip(clip)
-		who.folk.clip_blend = keep
+	if clip != "":
+		_gesture(who, clip)
+
+
+func _gesture(who: Ep2ArmoryBrain, clip: String) -> void:
+	if who == null or not who.directed:
+		return
+	var keep: float = who.folk.clip_blend
+	who.folk.clip_blend = maxf(keep, GESTURE_FADE)
+	who.folk.hold_clip(clip)
+	who.folk.clip_blend = keep
 
 
 func _say(who: String, text: String) -> void:

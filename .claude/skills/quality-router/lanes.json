@@ -1,0 +1,36 @@
+{
+ "always_allowed": ["GM Game/*"],
+ "lanes": {
+  "goals": {
+   "skill": "quality-goals",
+   "job": "Turn the founder's words into goals a player can see, before anything is built",
+   "words": ["goal", "acceptance", "definition of done", "what should it do", "plan the test", "criteria"],
+   "may_write": ["tools/live_playtest/plans/*", "ops/playtest/STANDARDS.json", "ops/playtest/FOUNDER.json"]
+  },
+  "review": {
+   "skill": "quality-review",
+   "job": "Judge one finished branch before it ships",
+   "words": ["review", "before it ships", "check this branch", "is this ready", "second pair of eyes"],
+   "may_write": []
+  },
+  "playtest": {
+   "skill": "train-playtest",
+   "job": "Play the live build once per train and give each goal a verdict",
+   "words": ["playtest", "did you play", "is it live", "really live", "verify the build", "after the train", "goals met", "goal met"],
+   "may_write": ["tools/live_playtest/*", "scripts/live-playtest.py", "ops/playtest/LEDGER.json", "ops/playtest/FOUNDER.json", "ops/playtest/*.md"],
+   "keep_goal": true
+  },
+  "adjust": {
+   "skill": "quality-adjust",
+   "job": "Fix one unmet goal, one change at a time",
+   "words": ["fix", "adjust", "tune", "polish", "not good enough", "better", "improve", "looks wrong", "feels wrong", "too dark", "too slow", "failed goal"],
+   "may_write": ["src/*", "assets/*", "tests/*", "tools/ep2_forge/*", "STATUS.md", "docs/*", "design/*"]
+  },
+  "dispatch": {
+   "skill": "quality-dispatch",
+   "job": "Open one session per unmet goal that nobody owns",
+   "words": ["open a session", "new session", "who owns", "issue sessions", "hand out", "assign"],
+   "may_write": ["ops/playtest/DISPATCH.json"]
+  }
+ }
+}

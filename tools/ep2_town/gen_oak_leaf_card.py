@@ -63,17 +63,17 @@ for i in range(11):
 img[:] = twig
 centre = np.array([256.0, 230.0])
 for (x, y, a) in sorted(tips, key=lambda p: -math.hypot(p[0] - 256, p[1] - 230)):
-    for _ in range(3):
+    for _ in range(6):
         ang = a + math.pi / 2 + rng.normal(0, 0.9)
         d = math.hypot(x - centre[0], y - centre[1]) / 260.0
-        base = np.array([0.20, 0.30, 0.09]) * (0.70 + 0.45 * d)          # core darker, rim lit
+        base = np.array([0.29, 0.49, 0.13]) * (0.60 + 0.62 * d)          # core in shade, rim leaves lit
         hue = rng.normal(0, 1)
-        col = base + np.array([0.05 * hue, 0.035 * hue, -0.01 * hue]) + rng.normal(0, 0.012, 3)
-        if rng.random() < 0.12:
-            col += np.array([0.10, 0.06, -0.02])                           # a few late-summer yellowing leaves
-        px, py = x + rng.normal(0, 10), y + rng.normal(0, 10)
+        col = base + np.array([0.045 * hue, 0.03 * hue, 0.01 * hue]) + rng.normal(0, 0.012, 3)
+        if rng.random() < 0.10:
+            col += np.array([0.10, 0.12, 0.02])                            # young, lighter green leaves
+        px, py = x + rng.normal(0, 15), y + rng.normal(0, 15)
         if 30 < px < S - 30 and 30 < py < S - 30:
-            draw_leaf(px, py, ang, rng.uniform(44, 64), np.clip(col, 0, 1))
+            draw_leaf(px, py, ang, rng.uniform(30, 46), np.clip(col, 0, 1))
 
 # L8 (FIX THE SHIT 6, founder 2026-12-17: "fix the trees"): twigs and rim leaves ran into the card's left and right borders, so every
 # card in the crown ended in a straight cut (the "chopped" flat edges against the sky). The cluster now feathers out to nothing inside a

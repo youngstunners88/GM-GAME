@@ -1,0 +1,38 @@
+{
+ "goal": "Mike Dean shows each license on the wall as he names it; his palms and hat hold together",
+ "shipped": "b444cbac",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "beat": "STREET"
+  },
+  {
+   "place": [
+    -5.5,
+    1412
+   ]
+  },
+  {
+   "walk": "cls('Ep2GoldTown').local_to_world('Bldg_Certificates',cls('GoldTownChamber').OFFICE_SPOT)",
+   "within": 0.8,
+   "max": 12
+  },
+  {
+   "until": "c._gestures['minister']._kind!=''",
+   "max": 60
+  },
+  {
+   "expect": "he makes a gesture as he talks",
+   "is": "c._gestures['minister']._kind!=''"
+  },
+  {
+   "film": "licenses",
+   "frames": 12,
+   "every": 15
+  }
+ ]
+}

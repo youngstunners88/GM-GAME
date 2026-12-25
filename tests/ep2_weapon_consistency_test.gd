@@ -89,30 +89,26 @@ func _test_sharps_model() -> void:
 		check("the tube clears the rifle (its underside over the receiver)", tb.position.y > 0.035, str(tb))
 	check("no pitched-up aim: the view looks level down the tube", not view.has_meta("ads_rotation") or is_equal_approx(Vector3(view.get_meta("ads_rotation")).x, 0.0))
 	check("the view says it is scoped", view.get_meta("scoped", false))
-	# 2026-11-30 (founder image15, "The hands are aweful!!!"): his own gloves, cuff and leaf sleeve from his Meshy Sharps (graft_sharps_hands.py),
-	# as on the MP18 and the Thompson; the Remington pistol glove at 0.6 with a flat sleeve is gone from this view.
-	var own: Node3D = view.get_node_or_null("Hands/OwnHands")
-	check("his own gloves hold the Sharps (the founder's Meshy hands)", own != null)
-	check("no Remington pistol glove on the Sharps any more", view.get_node_or_null("Hands/GunHand") == null and view.get_node_or_null("Hands/GunHandLeft") == null)
-	if own != null:
-		check("no negative scale on the gloves", own.transform.basis.determinant() > 0.0, "%.3f" % own.transform.basis.determinant())
-		var pts := PackedVector3Array()
-		for mi in own.find_children("*", "MeshInstance3D", true, false):
-			var xf: Transform3D = own.transform * (own.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform)
+	# his ONE pair of gloves on every pose (design/ep2/lil_blunt/HANDS_AND_ARMS_design.md), whole, with his bare forearm: no sleeve, and no
+	# pieces of another rifle lying over this one
+	var right: Node3D = view.get_node_or_null("Hands/GunHand")
+	var left: Node3D = view.get_node_or_null("Hands/GunHandLeft")
+	check("his two gloves hold the Sharps", right != null and left != null and view.get_node("Hands").get_child_count() == 2)
+	var a: Dictionary = Ep2ArmoryGunView.ANCHORS[Ep2ArmoryState.BUFF]
+	for pair in [[right, a["grip"], 0.06, "the trigger glove is on the wrist"], [left, a["fore"], 0.05, "the support glove closes on the fore-end"]]:
+		var hand: Node3D = pair[0]
+		if hand == null:
+			continue
+		var near := 9.0
+		for mi in hand.find_children("*", "MeshInstance3D", true, false):
+			if mi.name == "ForearmSkin":
+				continue
+			var xf: Transform3D = view.global_transform.affine_inverse() * (mi as MeshInstance3D).global_transform
 			for f in (mi as MeshInstance3D).mesh.get_faces():
-				pts.append(xf * f)
-		var a: Dictionary = Ep2ArmoryGunView.ANCHORS[Ep2ArmoryState.BUFF]
-		var near_fore := 9.0
-		var near_grip := 9.0
-		var ahead := 0
-		for p in pts:
-			near_fore = minf(near_fore, p.distance_to(a["fore"]))
-			near_grip = minf(near_grip, p.distance_to(a["grip"]))
-			if p.z > 0.47:
-				ahead += 1
-		check("the support glove closes on the fore-end (< 3 cm)", near_fore < 0.03, "%.3f" % near_fore)
-		check("the trigger glove is on the wrist (< 5 cm)", near_grip < 0.05, "%.3f" % near_grip)
-		check("none of the meshy gun is left ahead of the support glove (no second barrel)", ahead == 0, str(ahead))
+				near = minf(near, (xf * f).distance_to(pair[1]))
+		check("%s (%.3f m)" % [pair[3], near], near < float(pair[2]))
+		check("bare forearm, no sleeve, no negative scale", hand.get_node_or_null("ForearmSkin") != null and hand.find_child("ArmSleeve", true, false) == null
+			and hand.transform.basis.determinant() > 0.0)
 	view.free()
 	# one file: the case and Rich's hand load the held rifle itself
 	check("the lit case and Rich's hand load the same Sharps file as Lil Blunt's hands", preload("res://src/episode2/actors/ep2_armory_pose.gd").SHARPS == Ep2Extras.SHARPS_SCOPED and str(Ep2ArmoryShop.WEAPON_TABS[0]["model"]) == Ep2Extras.SHARPS_SCOPED)

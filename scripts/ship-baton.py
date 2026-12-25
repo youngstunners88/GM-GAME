@@ -143,6 +143,7 @@ def show(rec, reader=True):
     if auto.get("landed"):
         done = auto["landed"]
         print(f"landed: {done['sha'][:8]} {', '.join(done['branches'])}" + (" (live)" if done.get("live") else " (deploy not proven yet)"))
+    show_relay(rec)
     for m in unread(rec) if reader else rec.get("messages") or []:
         print(f"message from {m['holder']}, {clock(m['at'])}: {m['text']}")
     if rec.get("job"):
@@ -158,6 +159,20 @@ def show(rec, reader=True):
             print("    get them: python3 scripts/ship-baton.py rescue <empty dir>, read the patch, then git am")
     if reader and takeable(rec):
         print("next:   free to take -> python3 scripts/ship-baton.py take, then skill ship-handover")
+
+
+def show_relay(rec):
+    """Each account's limit and the open builds."""
+    now = time.time()
+    for name, a in (rec.get("accounts") or {}).items():
+        if a.get("until", 0) > now:
+            state = f"LIMITED until {clock(a['until'])}"
+        else:
+            state = f"{a['used']}% used" if a.get("used") and a.get("used_until", 0) > now else "working"
+        print(f"account: {name} {state}" + ("" if a.get("task") else "; cannot be woken yet (ship.py setup)"))
+    for b, j in (rec.get("jobs") or {}).items():
+        offer = f", offered to {j['offered']['to']}" if j.get("offered") else ""
+        print(f"{'PAUSED' if j['state'] == 'paused' else 'build'}:  {b} ({j['holder']}, {clock(j['at'])}{offer}): {j['brief'][:160]}")
 
 
 def local_work():

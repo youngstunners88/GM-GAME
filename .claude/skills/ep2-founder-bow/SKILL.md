@@ -10,6 +10,19 @@ proper paired sound is linked. Make sure that the GM logo is clear just like on 
 holding it can be selected." The Drive files are ONE Tripo mesh (`medieval+bow+3d+model.zip` FBX 4K, `medieval bow 3d model.glb`, 51k tris, 45-bone junk auto-rig - ignored).
 Download with curl (never the Drive MCP): `curl -sL -o f "https://drive.usercontent.google.com/download?id=<id>&export=download&confirm=t"` (ids 18IR5I4M... zip, 1d1SztaT... glb).
 
+## CURRENT BOW (2026-12-22) - read this first, the sections below describe the earlier split of the Tripo model
+- **Model:** `tools/ep2_blender/build_archer_bow.py -- --out src/episode2/extras/bow/founder_bow.glb` builds the whole bow (walnut riser with arrow
+  shelf, laminated recurve limbs, straight fletched arrow, GM emblem). The Tripo model had a bent arrow and a slab riser that hid the draw.
+- **Same node names** as before (Limb_Up/Limb_Low with a `draw` shape key, Arrow, Emblem, Nock_Rest, Nock_Full, Tip_Up, Tip_Low).
+- **Taut string:** it is one length. `_limb_for` solves how far each limb bends so tip-to-nock never stretches or slackens. `BEND` / `SHORTEN` in
+  `ep2_bow_view.gd` must equal the builder's.
+- **The draw:** 0.62 s pull that gets heavier, 0.18 s held at the cheek with a tremor, 0.045 s snap, then follow-through and a re-nock.
+- **Aim:** `Ep2Bow.launch(from, aim)` lifts the arrow for the range (nearest bear on the line, else 40 m) so it lands on the crosshair; past that it
+  drops. Spread is 0.28 deg aimed, 0.75 deg snap, more when moving.
+- **Card icon:** `tools/ep2_shots/bow_icon_shot.tscn` (engine render), not `render_weapon_icons.py --which bow`.
+- **In the shop case:** `Ep2BowView.make_display()` (strung, no arrow or hands); look with `tools/ep2_shots/shop_bow_shot.tscn`, gate `ep2_armory_chain_test`.
+- **Look at it:** `tools/ep2_shots/held_weapons_shot.tscn -- out=<dir> only=bear_longbow`. Gates: `ep2_bow_test`, `ep2_arm_elbow_test`, `ep2_held_solid_test`.
+
 ## What the mesh really is (measured)
 A pose reference like the rifle: Lil Blunt's LEFT arm (green sleeve, studded bracer with a leaf concho, glove fist) gripping the riser, two separate limbs, a nocked arrow with
 fletching, his RIGHT hand pinching the arrow 0.26 m ahead of its tail, and a thin rod where the string should be. **It is at FULL DRAW** (hand 0.5 m behind the grip). The limb
