@@ -35,9 +35,13 @@ func _setup_depth_routes() -> void:
     add_child(ladder1)
 
     var ladder2 := preload("res://src/level/ladder.tscn").instantiate()
-    ladder2.global_position = Vector2(2345, 650)
-    ladder2.height = 400.0
+    ladder2.global_position = Vector2(2350, 280)
+    ladder2.height = 370.0
+    ladder2.top_exit_offset = Vector2(-16, -33)  # -> on the ledge under the Smoke Lounge door
     add_child(ladder2)
+    var ledge := preload("res://src/level/one_way_platform.tscn").instantiate()
+    ledge.global_position = Vector2(2350, 285)
+    add_child(ledge)
     for wall_pos: Vector2 in [Vector2(468, 500), Vector2(1368, 500), Vector2(2768, 500)]:
         var wall := preload("res://src/level/secret_wall.tscn").instantiate()
         wall.global_position = wall_pos

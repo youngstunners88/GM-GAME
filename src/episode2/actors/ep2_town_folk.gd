@@ -73,6 +73,7 @@ func setup(path: String, height: float, fallback_tint: Color = Color(0.4, 0.3, 0
 		add_child(model)
 		return false
 	add_child(model)
+	Ep2Mouth.install(model, path)
 	if path.get_file() in SIDEWAYS_EXPORTS:
 		for c in model.get_children():     # turned under the model, so clips, facing and centring all agree
 			if c is Node3D: (c as Node3D).transform = Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3.ZERO) * (c as Node3D).transform
@@ -318,7 +319,7 @@ func set_pose(p: String) -> void:
 		return
 	var metas: Array = []
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
-		if not _under_mesh(mi):
+		if mi.name != "MouthInside" and not _under_mesh(mi):
 			metas.append(mi)
 	if metas.size() < 2:
 		return

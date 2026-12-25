@@ -58,6 +58,7 @@ func _try_upgrade() -> void:
 	_wagon.position.z = -1.30
 	add_child(_donkey)
 	add_child(_farmer)
+	Ep2Mouth.install(_farmer, "farmer.glb")
 	add_child(_wagon)
 	_walk = _animation_player(_donkey)
 	_driver = _animation_player(_farmer)

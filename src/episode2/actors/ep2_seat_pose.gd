@@ -59,9 +59,7 @@ static func install(folk: Ep2TownFolk) -> bool:
 	var down: Array = up_poses.duplicate()
 	down.reverse()
 	for row in [["StandUp", up_poses, MOVE_S], ["SitDown", down, MOVE_S], ["SitIdle", breath, BREATH_S * IDLE_BREATHS]]:
-		if lib.has_animation(row[0]):
-			lib.remove_animation(row[0])
-		lib.add_animation(row[0], _clip(sk, path, idx.hips, row[1], row[2], row[0] == "SitIdle"))
+		Ep2TownFolk.put_clip(lib, row[0], _clip(sk, path, idx.hips, row[1], row[2], row[0] == "SitIdle"))
 	_put(sk, idx.hips, stand)
 	folk.set_meta("stand_pose", stand)
 	if not folk.looping_clips.has("SitIdle"):
