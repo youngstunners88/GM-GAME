@@ -31,7 +31,8 @@
           "claude/fix-weapon-details-4bda",
           "bf3e5a773ca40ca78e739373bd8b4db04cd8149e"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "6b2d475358e6ad6a76e5d25721d1d0da0221bdfc",
@@ -41,7 +42,8 @@
         "claude/free-ep2-pack-space",
         "claude/sheriff-new-words",
         "claude/logan-boat-song"
-      ]
+      ],
+      "alarm": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
