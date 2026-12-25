@@ -11,6 +11,7 @@ const HORSE_FINE_BTC := 1
 const COW_FINE_BTC := 7
 const COW_FINE_GAP := 8.0                    # s: one bill per cow per burst
 const COW_LINE := "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!"
+const TRAIN_LINE := "HEY! You shot the GoldMine train! That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!"
 const BACKSHOT_LINE := "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!"
 const PATCHED_LINE := "Doc patched him up. He still wants his draw, and this time you face him like a man."
 const BLOOD_SCRIPT := "res://src/episode2/fx/ep2_blood_fx.gd"

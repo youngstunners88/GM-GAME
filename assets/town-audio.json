@@ -1064,6 +1064,70 @@
    "who": "SHERIFF"
   },
   {
+   "id": "town_law_train",
+   "speaker": "sheriff",
+   "text": "HEY! You shot the GoldMine train! That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.35,
+    "similarity_boost": 0.8,
+    "style": 0.45
+   },
+   "encode": {
+    "rate": 32000,
+    "q": 2,
+    "lufs": -14.5
+   }
+  },
+  {
+   "id": "town_law_cow",
+   "speaker": "sheriff",
+   "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.35,
+    "similarity_boost": 0.8,
+    "style": 0.45
+   },
+   "encode": {
+    "rate": 24000,
+    "q": 2,
+    "lufs": -14
+   }
+  },
+  {
+   "id": "town_law_backshot",
+   "speaker": "sheriff",
+   "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.35,
+    "similarity_boost": 0.8,
+    "style": 0.45
+   },
+   "encode": {
+    "rate": 24000,
+    "q": 2,
+    "lufs": -14
+   }
+  },
+  {
+   "id": "town_law_patched",
+   "speaker": "sheriff",
+   "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
+   "who": "SHERIFF",
+   "voice_settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.8,
+    "style": 0.2
+   },
+   "encode": {
+    "rate": 24000,
+    "q": 2,
+    "lufs": -17
+   }
+  },
+  {
    "id": "town_cold_sheriff_0",
    "speaker": "sheriff",
    "text": "Walk soft, Blunt. My town remembers.",
@@ -3738,12 +3802,6 @@
    "seconds": 2.5,
    "loop": false,
    "prompt": "The rolling outdoor echo after a long burst of heavy gunfire fading away across a wide desert valley and rock hills. No new shots, no voices, no music."
-  },
-  {
-   "id": "train_passby",
-   "seconds": 14,
-   "loop": false,
-   "prompt": "Realistic 1880s steam locomotive passing by at speed on a frontier railway: rhythmic heavy chuffing approaching from far away, iron wheels clattering over rail joints, a hiss of escaping steam, one long deep steam whistle as it passes close, a strong Doppler shift, then the train fading into the distance. Outdoors, natural, no music, no voices."
   },
   {
    "id": "town_people_loop",

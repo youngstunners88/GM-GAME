@@ -214,9 +214,6 @@ func _test_train(chamber: GoldTownChamber) -> void:
 		and life._run_sfx.stream.resource_path.ends_with("train_steam_loop.ogg"), life._run_sfx.stream.resource_path if life._run_sfx.stream != null else "no stream")
 	life._train.visible = false
 	life._wait = 0.0
-	life._passby_count = 0
-	life._passby_armed = false
-	life._pass_sfx.stop()
 	var started: bool = false
 	var finished: bool = false
 	for i in int(150.0 / DT):
@@ -225,6 +222,5 @@ func _test_train(chamber: GoldTownChamber) -> void:
 		if started and not life._train.visible:
 			finished = true
 			break
-	print("EP2_TOWN_FEEL pass-by: starts x=", life._passby_start_x, " peak lands x=", life._passby_peak_x, " count=", life._passby_count)
-	check("recorded train uses one run layer, not a doubled pass-by", life._passby_count == 0 and finished, life._passby_count)
-	check("all train sounds stop when it has gone", not life._run_sfx.playing and not life._pass_sfx.playing and not life._whistle_sfx.playing)
+	check("the train crosses the town and leaves", finished)
+	check("all train sounds stop when it has gone", not life._run_sfx.playing and not life._cars_sfx.playing and not life._bell_sfx.playing and not life._whistle_sfx.playing)
