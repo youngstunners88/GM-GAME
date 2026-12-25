@@ -677,8 +677,8 @@ def build(step):
         return
     b, sha = aboard[0]
     state, run = own_checks(b)
-    if len(aboard) == 1 and state == "running" and run["headSha"] == git("rev-parse", ref(b)) and is_ancestor(ref("master"), ref(b)):
-        # The branch already sits on master, so its own check is checking exactly what would land.
+    if len(aboard) == 1 and state == "running" and run["headSha"] == git("rev-parse", ref(b)) and tree_key(tip) == tree_key(ref(b)):
+        # The branch holds everything master has, so its own check is checking exactly what would land.
         step.auto["train"] = {"branch": b, "sha": run["headSha"], "aboard": aboard, "own": True}
         step.say(f"NEW TRAIN {b} on its own check, run {run['databaseId']}: {b}")
         return

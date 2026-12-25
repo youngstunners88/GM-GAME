@@ -225,6 +225,13 @@ ok "and it lands on green" '[ "$(on src/solo.txt)" = solo ] && grep -q LANDED <<
 python3 -c "import json; p='$T/gh/runs.json'; r=json.load(open(p)); r[-1]['deployed']=True; json.dump(r,open(p,'w'))"
 out=$(session tick); ok "live is reported as soon as the deploy step is done" 'grep -q "LIVE on itch" <<<"$out"'
 settle
+build claude/solo3 src/solo3.txt solo; ready claude/solo3; own claude/solo3 in_progress
+(cd "$T/b" && git fetch -q && git checkout -q -B bot origin/master && echo fresh > web/game/index.html && git commit -qam "build: export Godot 4.3" && git push -q origin HEAD:master)
+out=$(session tick)
+ok "master's own export commit does not cost a second check" 'grep -q "NEW TRAIN claude/solo3 on its own check" <<<"$out"'
+finish success; session tick >/dev/null
+ok "and the branch lands on top of it" '[ "$(on src/solo3.txt)" = solo ] && [ "$(on web/game/index.html)" = fresh ]'
+settle
 build claude/solo2 src/solo2.txt solo; ready claude/solo2; own claude/solo2 in_progress; session tick >/dev/null
 (cd "$T/b" && git fetch -q && git checkout -q -B direct3 origin/master && echo d > src/direct3.txt && git add -A && git commit -qm direct3 && git push -q origin HEAD:master)
 tip=$(git -C "$T/origin.git" rev-parse claude/solo2); finish success; out=$(session tick)
