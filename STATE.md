@@ -9,11 +9,10 @@ lease:  until 2026-12-25 05:58 UTC
 train:  claude/train-20261225-0320-d4c19016
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/ship-status-dedupe, claude/ep1-ladders-walljump-ci
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
-landed: 56e2095a claude/fix-mine-lift-view-214f, claude/live-playtest, claude/fix-lake-gun-gloves-0533, claude/laughing-lovelace-r0xo9l, claude/fix-horse-mount-crash (live)
+landed: d4c19016 claude/ship-status-dedupe, claude/ep1-ladders-walljump-ci (deploy not proven yet)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto

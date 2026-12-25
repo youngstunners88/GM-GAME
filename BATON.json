@@ -23,35 +23,16 @@
       }
     },
     "suspects": [
-      "claude/ship-status-dedupe",
-      "claude/ep1-ladders-walljump-ci",
       "claude/dreamy-wozniak-s9ob1h",
       "claude/affectionate-feynman-s40q3y"
     ],
-    "train": {
-      "branch": "claude/train-20261225-0320-d4c19016",
-      "sha": "d4c190162f8162fbf4b9ced28122c918df1944bb",
-      "aboard": [
-        [
-          "claude/ship-status-dedupe",
-          "7357d0bc89a057bb18c7bae132271a5dc13f1699"
-        ],
-        [
-          "claude/ep1-ladders-walljump-ci",
-          "1e8630ea7276309cd0648666a8db1af84a6d5c81"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "56e2095a0af4ccd095356977948f1c9df1493bd5",
+      "sha": "d4c190162f8162fbf4b9ced28122c918df1944bb",
       "branches": [
-        "claude/fix-mine-lift-view-214f",
-        "claude/live-playtest",
-        "claude/fix-lake-gun-gloves-0533",
-        "claude/laughing-lovelace-r0xo9l",
-        "claude/fix-horse-mount-crash"
-      ],
-      "live": true
+        "claude/ship-status-dedupe",
+        "claude/ep1-ladders-walljump-ci"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
