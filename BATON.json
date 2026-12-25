@@ -731,13 +731,6 @@
       "session": "f2229d60-f8fa-5631-a6f1-2aadbc755787",
       "state": "working",
       "at": 1798083935.7910562
-    },
-    "claude/sheriff-new-words": {
-      "brief": "Task: (1) make every Sheriff line in Episode 2 current: words, recording and mouth track agree, he and nobody else moves his mouth. (2) founder follow-up 2026-12-25: apply the gm-game-physicality skill to Logan's boat. Context: branch contains affectionate-feynman-s40q3y (4 new takes) and dreamy-wozniak-s9ob1h (mouths); tracks from tools/ep2_lips/tracks.py; boat code is src/episode2/actors/ep2_logan_skiff.gd. The Drive zip equals the skill already in the repo. Constraints: no new dialogue or takes, no large files (streamed pack nearly full), leave claude/free-ep2-pack-space alone, keep Logan's fishing chain. Done: tracks.py --check 0 missing, ep2_mouths, script_compile, town law, town audio, gold town pass; boat measured before and after with Logan gates passing; film sent; ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "334773bb-ffd1-58ab-a5d6-ff3d266746d9",
-      "state": "working",
-      "at": 1798168263.6293294
     }
   },
   "playtest": {
