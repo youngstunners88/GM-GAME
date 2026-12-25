@@ -266,36 +266,7 @@
    "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
   }
  },
- "lines_pending_second_account": [
-  {
-   "id": "town_law_cow",
-   "speaker": "sheriff",
-   "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
-   "who": "SHERIFF",
-   "voice_settings": {
-    "stability": 0.2,
-    "similarity_boost": 0.8,
-    "style": 0.85
-   }
-  },
-  {
-   "id": "town_law_backshot",
-   "speaker": "sheriff",
-   "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
-   "who": "SHERIFF",
-   "voice_settings": {
-    "stability": 0.2,
-    "similarity_boost": 0.8,
-    "style": 0.85
-   }
-  },
-  {
-   "id": "town_law_patched",
-   "speaker": "sheriff",
-   "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
-   "who": "SHERIFF"
-  }
- ],
+ "lines_pending_second_account": [],
  "lines": [
   {
    "id": "trail_lb_start",
@@ -1098,7 +1069,7 @@
   {
    "id": "town_law_backshot",
    "speaker": "sheriff",
-   "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+   "text": "IN THE BACK?! You green little snake! No trial, no talk. You're going to JAIL!",
    "who": "SHERIFF",
    "voice_settings": {
     "stability": 0.35,

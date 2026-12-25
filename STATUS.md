@@ -1,5 +1,19 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **The Sheriff finishes his new lines, and Logan's rowing boat has weight** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **Checked:** all 24 of the Sheriff's lines have their words and recording, and now a mouth track made for that take. The four new ones (train, cow, shot in the back, "face him like a man") had a plain talking motion before.
+  - **Cut off, fixed:** Bam started talking 4 seconds into the 6.4 second "IN THE BACK?!" line, so "You're going to JAIL!" was lost. Bam now waits. In a town that has turned cold, a passer-by's remark could cut the Sheriff off after a quarter of a second; now she waits and says it afterwards.
+  - **Who talks:** in the real town only the Sheriff's mouth moves to his lines.
+  - **Green, not yellow:** the Sheriff now calls Lil Blunt a "green little snake"; one line recorded again in his own voice, same loudness, words confirmed by transcription.
+  - **The boat (founder's `gm-game-physicality` skill):** it started at full speed in one frame, spun at each turning point and slid sideways up to 53 degrees. Now each stroke drives it, it runs on between strokes, turns over several strokes (one oar pulls short), rocks a little with Logan's weight and glides to a stop. Worst sideways slide 7 degrees. His oar no longer goes through the cargo ramp as he leaves the dock. He covers about a quarter less water in the same time. Notes: `design/ep2/motion/jobs/logan-rowing/`.
+  - **Not checked:** a browser, a phone. No other new recordings or game assets.
+- 2026-12-25 (newest): **The Sheriff shouts his own line when the train is shot, loud enough to hear over it** (ready, ships on the next train; not founder-verified, hard-refresh).
+  - **New recordings in his voice:** the train ("That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!"), the shot cow, the man shot in the back, and "face him like a man". Before, two of these borrowed another line and one was silent. A transcription of each take matched the written words.
+  - **Louder:** his three shouts are 5 to 6 dB louder than his normal talk. He starts half a second after the shot, not under the gun.
+  - **The trains give way to speech:** engine and cars drop 12 dB while anyone talks (was 7), and the whistle and bell now drop too. By the numbers his shout is about 12 dB over the engine at the riverbank. Measured, not heard.
+  - **DAY 888 and DAY 2888 trains checked:** both are in the game and take turns with DAY 288; their gate passes.
+  - **Gates:** gold train (now checks his line), cow and back-shot law, town law, audio mix, town audio, town, town life and feel, subtitles, gestures.
+  - **Packs:** three old train sounds that could never play any more are removed, which more than pays for the new lines. Streamed pack 198.8 MB by a local count: **only 0.47 MB left** of 199.2. Room has to be freed before the next models, songs or films. Nothing new in the main pack.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
@@ -14,13 +28,6 @@
   - **Gates:** new `EP2_MOUTHS` (18 checks) in CI; the 156 existing gates that touch these characters pass locally. In a browser build the mouth stayed within about 0.05 s of the voice.
   - **Packs:** main 197.0 MB, 2.2 MB left; streamed 198.7 MB, 0.55 MB left (local export of the merged code). The mouths take about 1.1 MB.
   - **Sheriff James left out of the download (founder, 2026-12-24):** the game never loads this model, so players see no change. It stays in the project; `tools/ep2_extras/not_shipped.txt` lists it, and deleting that line ships it again. **Both packs are still nearly full:** free more space before the next big model, film or song.
-- 2026-12-25 (newest): **The Sheriff shouts his own line when the train is shot, loud enough to hear over it** (ready, ships on the next train; not founder-verified, hard-refresh).
-  - **New recordings in his voice:** the train ("That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!"), the shot cow, the man shot in the back, and "face him like a man". Before, two of these borrowed another line and one was silent. A transcription of each take matched the written words.
-  - **Louder:** his three shouts are 5 to 6 dB louder than his normal talk. He starts half a second after the shot, not under the gun.
-  - **The trains give way to speech:** engine and cars drop 12 dB while anyone talks (was 7), and the whistle and bell now drop too. By the numbers his shout is about 12 dB over the engine at the riverbank. Measured, not heard.
-  - **DAY 888 and DAY 2888 trains checked:** both are in the game and take turns with DAY 288; their gate passes.
-  - **Gates:** gold train (now checks his line), cow and back-shot law, town law, audio mix, town audio, town, town life and feel, subtitles, gestures.
-  - **Packs:** three old train sounds that could never play any more are removed, which more than pays for the new lines. Streamed pack 198.8 MB by a local count: **only 0.47 MB left** of 199.2. Room has to be freed before the next models, songs or films. Nothing new in the main pack.
 - 2026-12-25 (newest): **Shoot a man of the Stockpile and the men beside him react** (changed, waiting for the playtest; not founder-verified). Before / after: `design/ep2/stockpile/fright-20261225/board.jpg`.
   - **Before:** they turned on the spot at most; a man already facing him did not move at all.
   - **Now:** they start; nearest first, one drops what he pushes and backs off, one comes to him, one ducks, one half crouches and stares. Each goes back to his place before he takes up work.

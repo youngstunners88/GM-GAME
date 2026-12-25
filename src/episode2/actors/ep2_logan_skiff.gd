@@ -35,6 +35,17 @@ const MOOR := Vector3(2.2, -0.15, 13.0)
 const EMPTY_RISE := 0.025           # an empty boat rides this much higher
 const STROKE_SECONDS := 2.7
 const HOME_STROKE_SECONDS := 1.9
+## The loaded boat has weight: only a blade in the water drives or turns her, and the water slows her all the time.
+const DRIVE_PULL := .68             # m/s2 at the hardest of the stroke, both oars
+const GLIDE_DRAG := .55             # 1/s: she runs on between strokes and after the last one
+const KEEL_DRAG := 3.0              # 1/s: sliding sideways dies much faster than running ahead
+const TURN_PULL := .75              # rad/s2 at the hardest of the stroke, all the work on one oar
+const TURN_DRAG := .8
+const WAY_NEAR := 1.2               # close enough to a turning point to steer for the next
+const TRIM_LEAN := .055             # rad of trim for each rad he leans: his weight moves bow and stern
+const TRIM_SURGE := .012            # rad of bow lift at the hardest of the stroke
+const HOME_GATHER := .7             # m/s2, rowing home
+const HOME_SPIN := 1.1              # rad/s2
 const HOME_SPEED := 1.25
 const HOME_TURN := 0.9              # rad/s, one oar forward and one back
 const HOME_BEND := [Vector3(6.5, 0, 15.2), Vector3(2.2, 0, 15.2)]   # he turns the boat at the first point and backs in round the second
@@ -73,7 +84,7 @@ var _water_material: ShaderMaterial
 var _shore_mark := Vector3.ZERO
 var _time: float = 0.0
 var _route_i: int = 0
-var _route: Array[Vector3] = [Vector3(9, 0, 18), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(6.5, 0, 24)]
+var _route: Array[Vector3] = [Vector3(9, 0, 14.5), Vector3(13, 0, 25), Vector3(8, 0, 31), Vector3(6.5, 0, 24)]
 var _walk_out: Array[Vector3] = [Vector3(-2.7, 0, 9.5), Vector3(1.2, 0, 10.1), DOCK_STAND]
 var _called: bool = false
 var _stand_t: float = 0.0
@@ -107,6 +118,10 @@ var _flying: bool = false
 var _flinch_t: float = -1.0
 var _rock: float = 0.0
 var _step: float = 0.0
+var _way: Vector3 = Vector3.ZERO    # the boat's speed over the water
+var _spin: float = 0.0              # rad/s
+var _steer: float = 0.0             # -1 all the work on his left-hand oar .. +1 on his right-hand one
+var _trim: float = 0.0
 const OAR_RATE := 2.6                 # rad/s
 
 
@@ -260,6 +275,7 @@ func reset_routine() -> void:
 	_flinch_t = -1.0
 	_rock = 0.0
 	_lean = 0.0
+	_lose_way()
 	_time = 0.0
 	circuit_distance = 0.0
 	_route_i = 0
@@ -325,6 +341,7 @@ func advance(delta: float, may_depart: bool) -> void:
 				state = State.ROW
 				_time = 0.0
 				_rowing_t = 0.0
+				_lose_way()
 				for i in 2: _oar_from[i] = Vector3.ZERO
 				_rope.hide()
 				_wake.show()
@@ -339,10 +356,8 @@ func advance(delta: float, may_depart: bool) -> void:
 				for i in 2: _oar_from[i] = oars[i].rotation      # from wherever the last stroke left them
 		State.SETTLE:
 			_settle_t = minf(SETTLE_SECONDS, _settle_t + delta)
-			if _settle_t < DRIFT_SECONDS:                        # coast to a stop on the heading he rowed
-				boat.position += boat.basis.z * delta * .32 * (1.0 - _settle_t / DRIFT_SECONDS)
-			else:
-				_wake.hide()
+			_glide(delta, 0.0)                                   # she runs on after the last stroke until the water stops her
+			if _settle_t >= DRIFT_SECONDS: _wake.hide()
 			_hold_station(delta)
 			if _called:
 				state = State.UNSETTLE
@@ -469,22 +484,46 @@ func _pose_boarding(c: float) -> void:
 
 func _row(delta: float) -> void:
 	stroke_phase = fposmod(_time / STROKE_SECONDS, 1.0)
-	var power: float = sin(PI * clampf(stroke_phase / .55, 0.0, 1.0))
 	var target: Vector3 = _route[_route_i]
 	var d := Vector3(target.x - boat.position.x, 0, target.z - boat.position.z)
-	var travel: float = minf(d.length(), delta * (.36 + .20 * power))
-	if d.length() > .01:
-		boat.position += d.normalized() * travel
-		boat.rotation.y = lerp_angle(boat.rotation.y, atan2(d.x, d.z), minf(1.0, delta * 1.1))
-	circuit_distance += travel
-	if d.length() < .08: _route_i = (_route_i + 1) % _route.size()
+	if d.length() < WAY_NEAR: _route_i = (_route_i + 1) % _route.size()
+	var off: float = wrapf(atan2(d.x, d.z) - boat.rotation.y, -PI, PI)
+	_steer = move_toward(_steer, clampf(off * 1.6 - _spin * 1.2, -1.0, 1.0), delta * 1.4)
+	var power: float = sin(PI * clampf(stroke_phase / .55, 0.0, 1.0)) * smoothstep(0.0, .8, _time)
+	circuit_distance += _glide(delta, power * lerpf(.2, 1.0, pow(maxf(0.0, cos(off)), 3.0)), power)   # he brings her round first, then pulls ahead
 	_pull_oars(stroke_phase, 1.0, 1.0, smoothstep(0.0, .8, _time))
+
+
+## One step of the boat running over the water; returns the metres she made. `drive` and `turn` are how hard the blades pull (0..1).
+func _glide(delta: float, drive: float, turn: float = 0.0) -> float:
+	_spin += (turn * _steer * TURN_PULL - _spin * TURN_DRAG) * delta
+	boat.rotation.y += _spin * delta
+	var ahead := Vector3(sin(boat.rotation.y), 0, cos(boat.rotation.y))
+	var run: float = _way.dot(ahead)
+	var slide: Vector3 = (_way - ahead * run) * exp(-KEEL_DRAG * delta)
+	run = (run + drive * DRIVE_PULL * delta) * exp(-GLIDE_DRAG * delta)
+	_way = ahead * run + slide
+	boat.position += _way * delta
+	return _way.length() * delta
+
+
+func _lose_way() -> void:
+	_way = Vector3.ZERO
+	_spin = 0.0
+	_steer = 0.0
+	_trim = 0.0
+
+
+## Bow up or down (rad) toward `want`, as slowly as a hull settles.
+func _settle_trim(want: float) -> void:
+	_trim = lerpf(_trim, want, 1.0 - exp(-5.0 * _step))
+	boat.rotation.x = _trim
 
 
 ## Both oars and the body behind them at `phase` of a stroke; `left` and `right` are +1 to drive the boat on, -1 to back it.
 func _pull_oars(phase: float, left: float, right: float, from_rest: float) -> void:
 	boat.position.y = MOOR.y + sin(_time * .72) * .007
-	boat.rotation.x = 0.0
+	_settle_trim(-_lean * TRIM_LEAN - (TRIM_SURGE * sin(PI * phase / .55) * from_rest if phase < .55 and left > 0.0 and right > 0.0 else 0.0))
 	boat.rotation.z = sin(_time * .9) * .006
 	var swing: Array = []
 	for i in 2:
@@ -493,6 +532,7 @@ func _pull_oars(phase: float, left: float, right: float, from_rest: float) -> vo
 		var sweep: float = lerpf(-.32, .32, p / .55) if p < .55 else lerpf(.32, -.32, smoothstep(0.0, 1.0, (p - .55) / .45))
 		var recovery: float = 0.0 if p < .55 else sin(PI * (p - .55) / .45)
 		var sign_side: float = -1.0 if i == 0 else 1.0
+		if state == State.ROW: sweep *= 1.0 - .45 * maxf(0.0, sign_side * _steer)       # the oar on the inside of a turn pulls short
 		var blade: Vector3 = _oar_from[i].lerp(Vector3(0.0, sign_side * sweep, -sign_side * lerpf(.24, .07, recovery)), from_rest)
 		oars[i].rotation = blade if state == State.ROW else oars[i].rotation.move_toward(blade, OAR_RATE * _step)   # one oar changing over to back never jumps
 		swing.append(sign_side * oars[i].rotation.y)
@@ -524,35 +564,51 @@ func _row_home(delta: float) -> void:
 	var d := Vector3(goal.x - boat.position.x, 0, goal.z - boat.position.z)
 	if _home_leg == 0:
 		var diff: float = wrapf(atan2(d.x, d.z) - boat.rotation.y, -PI, PI)
-		boat.rotation.y += clampf(diff, -HOME_TURN * delta, HOME_TURN * delta)
-		var go: float = minf(d.length(), HOME_SPEED * delta * maxf(0.0, cos(diff)) * smoothstep(0.0, 1.5, d.length() + .25))
-		if absf(diff) < .9: boat.position += Vector3(sin(boat.rotation.y), 0, cos(boat.rotation.y)) * go
+		_swing_round(diff, delta)
+		var run: float = _gather(HOME_SPEED * maxf(0.0, cos(diff)) * smoothstep(0.0, 1.5, d.length() + .25) if absf(diff) < .9 else 0.0, delta)
+		boat.position += Vector3(sin(boat.rotation.y), 0, cos(boat.rotation.y)) * minf(d.length(), run * delta)
 		var hard: bool = absf(diff) > .5
 		_pull_oars(phase, -1.0 if hard and diff < 0.0 else 1.0, -1.0 if hard and diff > 0.0 else 1.0, ease_in)
-		if d.length() < .35: _home_leg = 1
+		if d.length() < .35:
+			_home_leg = 1
+			_way = Vector3.ZERO
 	elif _home_leg == 1:
 		_wake.hide()
 		boat.position = boat.position.lerp(Vector3(goal.x, boat.position.y, goal.z), minf(1.0, delta * 1.5))
 		var off: float = wrapf(PI * .5 - boat.rotation.y, -PI, PI)
-		boat.rotation.y += clampf(off, -HOME_TURN * delta, HOME_TURN * delta)
+		_swing_round(off, delta)
 		_pull_oars(phase, 1.0 if off > 0.0 else -1.0, -1.0 if off > 0.0 else 1.0, ease_in)
 		if absf(off) < .02 and d.length() < .06: _home_leg = 2
 	else:
 		var a: Vector3 = HOME_BEND[0]
 		var m: Vector3 = HOME_BEND[1]
 		var t0: Vector3 = _bend_slope(a, m, _home_s)
-		_home_s = minf(1.0, _home_s + delta * lerpf(1.0, .3, smoothstep(.7, 1.0, _home_s)) / maxf(t0.length(), .1))
+		_home_s = minf(1.0, _home_s + delta * _gather(lerpf(1.0, .3, smoothstep(.7, 1.0, _home_s)), delta) / maxf(t0.length(), .1))
 		var at: Vector3 = a.lerp(m, _home_s).lerp(m.lerp(MOOR, _home_s), _home_s)
 		var along: Vector3 = _bend_slope(a, m, _home_s)
 		boat.position = Vector3(at.x, boat.position.y, at.z)
-		boat.rotation.y = atan2(-along.x, -along.z)
+		boat.rotation.y = lerp_angle(boat.rotation.y, atan2(-along.x, -along.z), 1.0 - exp(-lerpf(5.0, 30.0, _home_s) * delta))
 		var rest: float = 1.0 - smoothstep(.86, 1.0, _home_s)
 		for i in 2: _oar_from[i] = Vector3.ZERO if _home_s > .5 else _oar_from[i]
 		_pull_oars(phase, -1.0, -1.0, rest)
 		if _home_s >= 1.0:
 			state = State.LAND
 			board_blend = 1.0
+			_lose_way()
 			_rope.show()
+
+
+## Turns the boat by up to `off` rad, gathering and losing her swing.
+func _swing_round(off: float, delta: float) -> void:
+	_spin = move_toward(_spin, clampf(off * 2.2, -HOME_TURN, HOME_TURN), HOME_SPIN * delta)
+	boat.rotation.y += _spin * delta
+
+
+## Her speed (m/s) one step nearer to `want`.
+func _gather(want: float, delta: float) -> float:
+	var run: float = move_toward(_way.length(), want, HOME_GATHER * delta)
+	_way = Vector3.FORWARD * run
+	return run
 
 
 func _bend_slope(a: Vector3, m: Vector3, s: float) -> Vector3:
@@ -563,7 +619,7 @@ func _bend_slope(a: Vector3, m: Vector3, s: float) -> Vector3:
 func _hold_station(delta: float) -> void:
 	_rock = maxf(0.0, _rock - delta / 3.5)
 	boat.position.y = MOOR.y + sin(_time * .72) * .007 + .03 * _rock * sin(_time * 4.1)
-	boat.rotation.x = 0.0
+	_settle_trim(-_lean * TRIM_LEAN * .5)
 	boat.rotation.z = sin(_time * .62) * .006 + .075 * _rock * _rock * sin(_time * 3.4)
 	_apply_settle(_settle_t)
 	_pose_fisher()
