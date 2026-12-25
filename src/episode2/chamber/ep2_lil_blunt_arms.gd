@@ -342,9 +342,11 @@ static func grow_forearm(hand: Node3D, left: bool, front: Vector3, length: float
 
 ## The surface that is a weapon scan's own stub of forearm (tools/ep2_forge/part_scan_arm.py): never shown in first person.
 const SCAN_ARM_SURFACE := "LilBluntScanArm"
-## The arms of the weapons whose scan includes the hands, in the model's metres. `cuff` and `mouth`: the middle of the glove's cuff and of the
-## bracer's mouth, each with the wrist's radius there (circles fitted to the scan). `along`: where the arm heads past the mouth. `size`: his arm
-## against its own (glove) metres.
+## The surface that is a weapon scan's own bracer where it is not his (same tool): he wears his glove's bracer there.
+const SCAN_BRACER_SURFACE := "LilBluntScanBracer"
+## The arms of scanned hands, model metres. `cuff`, `mouth`: middle of the glove's cuff and of the bracer's mouth, each with the wrist's radius there.
+## `along`: where the arm heads. `size`: his arm against its glove metres. `bracer`, `bracer_size`, `left`: mouth, size and side of his own glove's
+## bracer, for a wrist whose scan lacks his.
 const SCAN_ARMS := {
 	Ep2ArmoryState.WIN: [{"cuff": Vector3(0.109, 0.137, -0.021), "cuff_r": 0.058, "mouth": Vector3(0.225, 0.034, -0.063), "mouth_r": 0.078,
 		"along": Vector3(0.693, -0.686, -0.223), "size": 0.72}],
@@ -353,9 +355,11 @@ const SCAN_ARMS := {
 	Ep2ArmoryState.MP18: [{"cuff": Vector3(0.007, -0.089, 0.023), "cuff_r": 0.042, "mouth": Vector3(0.041, -0.185, -0.018), "mouth_r": 0.057,
 		"along": Vector3(0.56, -0.74, -0.37), "size": 0.57}],
 	Ep2ArmoryState.TOMMY: [{"cuff": Vector3(0.011, -0.110, 0.082), "cuff_r": 0.041, "mouth": Vector3(0.091, -0.193, 0.064), "mouth_r": 0.058,
-		"along": Vector3(0.714, -0.681, -0.162), "size": 0.58},
+		"along": Vector3(0.714, -0.681, -0.162), "size": 0.58, "bracer": Vector3(0.091, -0.193, 0.064), "bracer_size": 0.58, "left": true},
 		{"cuff": Vector3(-0.078, -0.094, -0.217), "cuff_r": 0.033, "mouth": Vector3(-0.080, -0.107, -0.282), "mouth_r": 0.040,
-		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.46}],
+		"along": Vector3(-0.016, -0.218, -0.976), "size": 0.46, "bracer": Vector3(-0.081, -0.115, -0.317), "bracer_size": 0.48, "left": false}],
+	Ep2ArmoryState.PICK: [{"cuff": Vector3(0.261, 0.177, -0.036), "cuff_r": 0.050, "mouth": Vector3(0.343, 0.141, -0.046), "mouth_r": 0.058,
+		"along": Vector3(0.85, -0.51, -0.14), "size": 0.57}],
 }
 const SCAN_ARM_LEN := 2.0
 ## Past the bracer the wrist eases into his own shape over this much of the arm (glove metres).
@@ -367,7 +371,7 @@ static var _bare_scans: Dictionary = {}
 ## Take the scan's own forearm off a weapon model and grow his out of its bracer, under `holder`. `at` is the model's place in the holder and `eye`
 ## his eye in the model's frame: the veined side turns to it.
 static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transform3D, eye: Vector3) -> void:
-	_drop_scan_arm(model)
+	drop_scan_arm(model)
 	_one_shader(model)
 	for spec: Dictionary in SCAN_ARMS[id]:
 		var size: float = spec["size"]
@@ -385,6 +389,92 @@ static func grow_on_scan(model: Node3D, id: String, holder: Node3D, at: Transfor
 			"len": SCAN_ARM_LEN, "inside": inside})
 		arm.transform = at * place
 		holder.add_child(arm, true)
+		if spec.has("bracer"):
+			_wear_bracer(spec, face, holder, at)
+
+
+## His glove's own bracer on a scanned wrist, its mouth at spec "bracer", the leaf medallion turned to `face` (the model's frame).
+static func _wear_bracer(spec: Dictionary, face: Vector3, holder: Node3D, at: Transform3D) -> void:
+	var left: bool = spec["left"]
+	var hand: Node3D = glove(left)
+	if hand == null:
+		return
+	var band := MeshInstance3D.new()
+	band.name = "Bracer"
+	band.mesh = _bracer_mesh(hand, left)
+	band.set_meta("his_own", true)
+	hand.free()
+	var out: Vector3 = (spec["along"] as Vector3).normalized()
+	var opens: Vector3 = Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized()
+	var leaf: Vector3 = Ep2ArmoryGunView._side(MEDALLION, left)
+	leaf = (leaf - opens * leaf.dot(opens)).normalized()
+	var turn: Basis = Basis(out.cross(face), out, face) * Basis(opens.cross(leaf), opens, leaf).inverse()
+	var size: float = spec["bracer_size"]
+	band.transform = at * Transform3D(turn.scaled(Vector3.ONE * size), (spec["bracer"] as Vector3) - turn * mouth(left) * size)
+	holder.add_child(band, true)
+
+
+## Where the leaf medallion sits on the bracer, from the arm's middle (right hand, glove frame).
+const MEDALLION := Vector3(0.017, 0.050, 0.095)
+## The bracer is the glove model's loose pieces that lie wholly this far up from its mouth and stand off the arm's middle.
+const BRACER_FROM := -0.18
+const BRACER_TO := 0.01
+const BRACER_OFF := 0.08
+static var _bracers: Dictionary = {}
+
+
+static func _bracer_mesh(hand: Node3D, left: bool) -> ArrayMesh:
+	if _bracers.has(left):
+		return _bracers[left]
+	var out := ArrayMesh.new()
+	var opens: Vector3 = Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized()
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		var to_hand: Transform3D = _in_hand(hand, mi)
+		var a: Array = mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = to_hand * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		# weld the corners that share a place, then join the corners of every face into loose pieces
+		var first := {}
+		var up := PackedInt32Array()
+		up.resize(v.size())
+		for i in v.size():
+			var key := Vector3i((v[i] * 1e5).round())
+			up[i] = first.get_or_add(key, i)
+		for t in range(0, idx.size() - 2, 3):
+			var root: int = _root(up, idx[t])
+			up[_root(up, idx[t + 1])] = root
+			up[_root(up, idx[t + 2])] = root
+		var span := {}                      # piece -> [least along, most along, sum of distances off the arm's middle, corners]
+		for i in v.size():
+			var p: Vector3 = v[i] - mouth(left)
+			var along: float = p.dot(opens)
+			var r: int = _root(up, i)
+			var s: Array = span.get_or_add(r, [INF, -INF, 0.0, 0])
+			s[0] = minf(s[0], along)
+			s[1] = maxf(s[1], along)
+			s[2] += (p - opens * along).length()
+			s[3] += 1
+		var kept := PackedInt32Array()
+		for t in range(0, idx.size() - 2, 3):
+			var s: Array = span[_root(up, idx[t])]
+			if s[0] > BRACER_FROM and s[1] < BRACER_TO and s[2] / s[3] > BRACER_OFF:
+				kept.append_array([idx[t], idx[t + 1], idx[t + 2]])
+		if kept.is_empty():
+			continue
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(0))
+	_bracers[left] = out
+	return out
+
+
+static func _root(up: PackedInt32Array, i: int) -> int:
+	while up[i] != i:
+		up[i] = up[up[i]]
+		i = up[i]
+	return i
 
 
 ## His arm with its wrist drawn in to run from the middle of a scanned glove's cuff (`cuff`, arm frame) through the bracer's mouth, `inside` up the arm.
@@ -434,8 +524,8 @@ static func _one_shader(model: Node3D) -> void:
 			mi.set_surface_override_material(s, m)
 
 
-## The weapon's mesh without the scan's forearm: one shared mesh however often it is drawn.
-static func _drop_scan_arm(model: Node3D) -> void:
+## The weapon's mesh without the scan's forearm and foreign bracer: one shared mesh however often it is drawn.
+static func drop_scan_arm(model: Node3D) -> void:
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		if mi.mesh == null:
@@ -444,7 +534,7 @@ static func _drop_scan_arm(model: Node3D) -> void:
 			var bare := ArrayMesh.new()
 			for s in mi.mesh.get_surface_count():
 				var m: Material = mi.mesh.surface_get_material(s)
-				if m != null and m.resource_name == SCAN_ARM_SURFACE:
+				if m != null and m.resource_name in [SCAN_ARM_SURFACE, SCAN_BRACER_SURFACE]:
 					continue
 				bare.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mi.mesh.surface_get_arrays(s))
 				bare.surface_set_material(bare.get_surface_count() - 1, m)
