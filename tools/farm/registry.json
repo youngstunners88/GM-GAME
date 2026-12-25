@@ -405,6 +405,20 @@
         "note": "2026-12-13: cargo build --release --locked in 25 s; load('mine_lift_kit.glb') needed remesh() (73 overlapping shells), then decimate(0.3) worked but materials were lost."
       },
       "license": "GPL-3.0-or-later (dev tool only, never shipped)"
+    },
+    {
+      "id": "rhubarb-lip-sync",
+      "source": "https://github.com/DanielSWolf/rhubarb-lip-sync",
+      "kind": "cli",
+      "verdict": "STEAL-IDEAS-ONLY",
+      "reason": "The standard open-source audio-to-mouth-shape tool. Its method (bake a short list of mouth shapes from the take and its words, offline) is what Episode 2 uses; our own script does it with numpy and ffmpeg and no new dependency. Reconsider only if the founder wants tighter lip sync: it would replace the timing step alone.",
+      "verified": {
+        "installable": "not-attempted",
+        "method": "unverified",
+        "note": "npm lists WebAssembly ports rhubarb-lip-sync-wasm 0.1.8 and lip-sync-engine 2.0.1, both MIT. Neither was installed or run here."
+      },
+      "pattern_taken": "Offline mouth-shape tracks from audio + dialogue text -> tools/ep2_lips/tracks.py",
+      "license": "MIT"
     }
   ]
 }

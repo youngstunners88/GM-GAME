@@ -3625,7 +3625,8 @@ func _dress_duel_cowboy() -> void:
 		src.free()
 		if mat != null:
 			for mi in sk.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_override = mat
+				if str(mi.name) != "MouthInside":
+					(mi as MeshInstance3D).material_override = mat
 	var rel: Transform3D = Ep2SpatialFit.to_actor(sk, _opp)
 	var ap: AnimationPlayer = _opp.anim_player()
 	var hand: int = sk.find_bone("RightHand")

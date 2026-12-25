@@ -74,6 +74,7 @@ func setup(scene_path: String, native_height: float, height: float, clips: Dicti
 	model.scale = Vector3.ONE * (height / native_height)
 	natural_mps = 0.77 * height
 	add_child(model)
+	Ep2Mouth.install(model, scene_path)
 	var aps: Array = model.find_children("*", "AnimationPlayer", true, false)
 	if not aps.is_empty():
 		anim = aps[0]

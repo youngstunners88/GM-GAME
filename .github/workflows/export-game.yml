@@ -490,6 +490,9 @@ jobs:
           # The Shipment: its flag streams with the wind, each bear's grab marks crate and flag, Rich and Utah bend to it, walk round it, plant their boots.
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_shipment_wear_test.tscn 2>&1 | tee shipment-wear-tests.log
           grep -q 'EP2_SHIPMENT_WEAR: ALL PASS' shipment-wear-tests.log || { echo "GATE_MISSING shipment-wear-tests.log: EP2_SHIPMENT_WEAR: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' shipment-wear-tests.log | head -30; tail -8 shipment-wear-tests.log; exit 1; }
+          # Every speaker has a mouth that opens, every recorded line has a mouth track, and the right person moves (skill ep2-talking-mouths).
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_mouths_test.tscn 2>&1 | tee mouths-tests.log
+          grep -q 'EP2_MOUTHS: ALL PASS' mouths-tests.log || { echo "GATE_MISSING mouths-tests.log: EP2_MOUTHS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' mouths-tests.log | head -30; tail -8 mouths-tests.log; exit 1; }
           # Lil Blunt's own feet and breath: walk and run footfalls differ, panting after a long run, one remark, a sigh when he stops.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_stride_test.tscn 2>&1 | tee stride-tests.log
           grep -q 'EP2_STRIDE: ALL PASS' stride-tests.log || { echo "GATE_MISSING stride-tests.log: EP2_STRIDE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' stride-tests.log | head -30; tail -8 stride-tests.log; exit 1; }
