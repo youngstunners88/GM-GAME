@@ -13,6 +13,7 @@ aboard: claude/trusting-brown-gvoawo, codex/boss3-film-handoff
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 55b11961 claude/fix-stockpile-reaction-f553, claude/vibrant-noether-t8gd8i, claude/free-ep2-pack-space, claude/sheriff-new-words, claude/logan-boat-song, claude/blissful-carson-m0ngrm, claude/fix-weapon-details-4bda, claude/dreamy-wozniak-s9ob1h, codex/ep2-idle, claude/beautiful-ptolemy-cqixnr (deploy not proven yet)
+checks: last 1 checks: 0 failed, 12.3 min typical. Slowest: town_autonomy_play (294s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 message from acct-9e9d83, 2026-12-22 17:47 UTC: For every builder, at the founder's request: finished and tested work is shipped with 'python3 scripts/ship.py ready' and nothing else. Not marked yet: clever-goodall, sweet-lovelace, happy-dirac, gifted-ritchie, upbeat-galileo, affectionate-bell. If you own one: merge origin/master, finish, test, mark. Please pass this to other GM-GAME sessions on your account. ship-to-master.sh refuses direct landings once claude/ship-one-route is on master.

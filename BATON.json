@@ -815,5 +815,19 @@
     "holder": "acct-dc90a8",
     "session": "bb7590ac-ea1a-5dfb-8602-124c9d383966",
     "at": 1798129386.243427
-  }
+  },
+  "runs": [
+    {
+      "id": 51786910671,
+      "at": 1798202599,
+      "branch": "claude/train-20261225-1243-55b11961",
+      "result": "success",
+      "min": 12.3,
+      "failed": [],
+      "slow": [
+        "town_autonomy_play",
+        294
+      ]
+    }
+  ]
 }
