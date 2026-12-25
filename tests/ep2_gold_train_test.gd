@@ -184,6 +184,12 @@ func _shot_with_the_rifle() -> void:
 	_check("fired", _fire_at(c, train.to_global(VAULT_AT)))
 	_check("one round costs 10 BTC", train.hits == 1 and GameManager.purse_btc_balance() == 2.0, "%d hits, %s BTC" % [train.hits, GameManager.purse_btc_balance()])
 	_check("the banner names the train", "SHOT THE TRAIN" in c._hud.toast_text, c._hud.toast_text)
+	var spoken: Array = []
+	c.line_spoken.connect(func(id: String) -> void: spoken.append(id))
+	_run(c, 0.2)
+	_check("the Sheriff lets the gun's report pass", spoken.is_empty(), str(spoken))
+	_run(c, 0.5)
+	_check("the Sheriff shouts his own line about the train", spoken == ["town_law_train"] and Ep2TownVoiceBank.stream("town_law_train") != null, str(spoken))
 	_run(c, 1.6)
 	_fire_at(c, train.to_global(VAULT_AT))
 	_check("the same burst is one bill", train.hits == 2 and train.bills == 1 and GameManager.purse_btc_balance() == 2.0)
