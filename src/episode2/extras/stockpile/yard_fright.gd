@@ -74,7 +74,7 @@ func step(job: Object, m: Node3D, busy: bool, delta: float) -> void:
 		_go_back(job, m, r, delta)
 	elif r.t < 0.45:
 		_face(m, at, delta)
-		m.scrub("Stoop", 0.24 * sin(PI * clampf(r.t / 0.45, 0.0, 1.0)), 0.08)
+		m.scrub("Stoop", 0.45 * sin(PI * clampf(r.t / 0.45, 0.0, 1.0)), 0.08)
 		if not busy and r.t > 0.0:
 			_hands_up(m)
 	else:
@@ -103,9 +103,13 @@ func step(job: Object, m: Node3D, busy: bool, delta: float) -> void:
 					for side in [1.0, -1.0]:
 						m.reach("Left" if side > 0.0 else "Right", m.global_transform * Vector3(0.17 * side, 1.22, 0.34), 1.0, 0.2,
 							Vector3.ZERO, -m.global_basis.z)
-			_:
+			_:                                                        # half crouched, watching where it came from
 				_face(m, at, delta)
-				m.play("Alert")
+				if r.t < 2.4:
+					m.scrub("Stoop", 0.34, 0.15)
+					m.nod = -0.15
+				else:
+					m.play("Alert")
 				if not busy and r.t < 1.6:
 					_hands_up(m)
 
@@ -176,7 +180,7 @@ func _spot_away(m: Node3D, victim: Node3D) -> Vector3:
 	return m.position
 
 
-## Clear ground beside him that `m` can walk straight to, or `m.position` when there is none.
+## Clear ground beside him that `m` can walk straight to, else as far toward him as the ground is clear, else `m.position`.
 func _spot_by(m: Node3D, victim: Node3D) -> Vector3:
 	var at: Vector3 = victim.global_position
 	var off: Vector3 = (m.global_position - at) * Vector3(1, 0, 1)
@@ -186,7 +190,18 @@ func _spot_by(m: Node3D, victim: Node3D) -> Vector3:
 		to.y = m.position.y
 		if _flat(to, m.position) > 0.25 and _clear_line(m, m.position, to):
 			return to
-	return m.position
+	var best: Vector3 = m.position
+	var toward := Vector3(-side.x, 0.0, -side.z)
+	var reach_to: float = _flat(at, m.position) - BY_HIM
+	for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
+		var d: Vector3 = toward.rotated(Vector3.UP, turn)
+		var far: float = minf(reach_to, 2.5)
+		while far > maxf(0.6, _flat(best, m.position)):
+			if _clear_line(m, m.position, m.position + d * far):
+				best = m.position + d * far
+				break
+			far -= 0.2
+	return best
 
 
 func _clear_line(m: Node3D, a: Vector3, b: Vector3) -> bool:
