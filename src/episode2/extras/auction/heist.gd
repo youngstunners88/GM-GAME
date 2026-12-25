@@ -48,7 +48,7 @@ const WHEELS := [[0.8, 0.55, 1.0], [-0.8, 0.55, 1.0], [0.8, 0.72, -1.15], [-0.8,
 const ROAD_OUT := [Vector3(-17.0, 0, 25.4), Vector3(-17.4, 0, 33.0), Vector3(-21.5, 0, 43.0), Vector3(-31.0, 0, 55.0), Vector3(-47.0, 0, 70.0),
 	Vector3(-70.0, 0, 90.0), Vector3(-98.0, 0, 114.0)]
 const TOP_SPEED := 5.6
-const HORSE_CLIP_SPEED := 1.9                       # ground m/s that horse_walk shows at speed_scale 1 (lake_trail / auction_road)
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const REACH_SECONDS := 0.45
 const CLIMB_SECONDS := 0.7
 ## The surrey as built (build_visitor_carriages.py build_mud_wagon, hw 0.66, zb 0.95): the floor boards' top at zb + 0.6 + 0.03, the driver's
@@ -608,14 +608,10 @@ func _tick_ride(delta: float) -> void:
 		(d as CPUParticles3D).emitting = _speed > 1.0
 
 
-## The team's legs keep the carriage's pace (horse_walk scaled, as every ridden horse in Episode 2).
+## The team's legs keep the carriage's pace.
 func _set_team(speed: float) -> void:
 	for ap in _team_players:
-		var player: AnimationPlayer = ap
-		var clip: String = "horse_walk" if speed > 0.05 else "horse_stand"
-		if player.has_animation(clip) and player.current_animation != clip:
-			player.play(clip, 0.3)
-		player.speed_scale = clampf(speed / HORSE_CLIP_SPEED, 0.4, 3.4) if speed > 0.05 else 0.85
+		HORSE_GAIT.drive(ap as AnimationPlayer, speed)
 
 
 # --- people -------------------------------------------------------------------------------------------------------------------

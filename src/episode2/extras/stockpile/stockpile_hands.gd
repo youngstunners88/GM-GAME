@@ -44,10 +44,11 @@ const OUT_PATH := [Vector2(10.8, 4.75), Vector2(9.4, 4.95), Vector2(8.1, 6.0), V
 const TURN_AT := Vector2(-9.6, 8.6)
 const HOME_PATH := [Vector2(-9.6, 8.6), Vector2(-8.6, 9.9), Vector2(-6.0, 10.4), Vector2(4.0, 10.4), Vector2(9.0, 10.2), Vector2(11.1, 9.1), Vector2(11.9, 7.2),
 	Vector2(11.95, 5.8), Vector2(11.5, 4.9), Vector2(10.8, 4.75)]
-const LOADED_MPS := 0.72
-const EMPTY_MPS := 1.0
-const WALK_MPS := 0.95
-const TOWN_MPS := 1.25
+const LOADED_MPS := 0.94
+const EMPTY_MPS := 1.28
+const WALK_MPS := 1.18
+const HURRY_MPS := 1.55                       # the foreman after somebody
+const TOWN_MPS := 1.35
 const PILE_MAX := 14.0                        # shovelfuls lying at the tip before the stacker is behind
 
 const BARS := 8
@@ -86,6 +87,7 @@ class Hand:
 	var fuss: float = 0.0                 # how often he has stepped round somebody lately
 	var slim: float = 0.0                 # s he squeezes by instead
 	var round_him: bool = false           # the first point of his path is a step round somebody
+	var detour: Array = []                # the points of his path that only take him round somebody
 	var after: String = ""                # the job he set out for, done where he arrives
 
 
@@ -98,6 +100,7 @@ var talks: Array = []
 var barrow: RefCounted = null
 var shovels: Dictionary = {}
 var loaded: int = 0                          # shovelfuls in the barrow
+var rest_for: float = 4.0                    # s a shoveller leans before he finds himself something to do
 var want: int = 7                            # ...and how many this load takes
 var tipped: float = 3.0                      # shovelfuls lying at the tip
 var stacked: int = 0
@@ -132,6 +135,7 @@ var _errand_t: float = 35.0
 var _last_trip: String = ""
 var _last_light: bool = false
 var _links: Dictionary = {}
+var _beckoned: bool = false                  # the stacker has waved this barrow in
 
 
 ## `props` is the town's collision list; `crew_node` the ore line's crew.
@@ -345,13 +349,15 @@ func _step_hand(h: Hand, delta: float) -> void:
 		_on_errand(h, delta)
 	elif not h.path.is_empty():
 		h.t = 0.0
-		_follow(h, WALK_MPS, delta)
+		_follow(h, HURRY_MPS if h.state == "shoo" else WALK_MPS, delta)
 	else:
 		call("_" + h.id, h, h.m, delta)
 	if h.id == "foreman":
 		_carry_spare(h, delta)
 	if h.id == "clerk":
 		_carry_paper(h)
+	if crew.calls != null:
+		crew.calls.touch(h.m, h.alert_t <= 0.0 and h.talk == null and h.errand == null, delta)
 	h.m.step(delta, _in_sight(h.m))
 	_tell_crowd(h)
 
@@ -368,6 +374,13 @@ func _tell_crowd(h: Hand) -> void:
 		town._people.set_keep_clear("yard_" + h.id, h.m.position, Ep2TownPeople.KEEP_BODY)
 	elif town._people.keep_clear.has("yard_" + h.id):
 		town._people.clear_keep_clear("yard_" + h.id)
+
+
+## One man of the yard tells another his turn has come.
+func _pass_on(from: String, topic: String, sign_: String, to: String) -> void:
+	if crew.calls != null:
+		var next: Node3D = by_id[to].m
+		crew.calls.pass_on(by_id[from].m, topic, sign_, func() -> Vector3: return next.global_position)
 
 
 func _go(h: Hand, state: String) -> void:
@@ -478,6 +491,11 @@ func _foreman(h: Hand, m, delta: float) -> void:
 			if h.t > 30.0:
 				m.nod = 0.0
 				_next_round(h)
+		"shoo":                                                       # Lil Blunt is in the way: he is seen off, then back to the rounds
+			if not crew.way.boss(h, m, delta):
+				m.release()
+				h.path = [_w(NODES[h.node])]
+				_go(h, "done")
 		"watch", "racks", "bin":
 			var see: Vector3 = {"watch": _w([Vector2(-4.0, 2.4), Vector2(2.6, 2.0), Vector2(8.6, 3.6)][h.n % 3]), "racks": _w(Vector2(-2.6 + 1.6 * (h.n % 3), -6.6)),
 				"bin": _w(Vector2(4.6, -4.6))}[h.state]
@@ -490,7 +508,7 @@ func _foreman(h: Hand, m, delta: float) -> void:
 				m.reach("Right", m.global_transform * Vector3(-0.38 + 0.14 * sin(h.t * 7.0), 1.45, 0.38), 1.0, 0.15, Vector3.ZERO, m.global_basis.z)
 			else:
 				m.release()
-			if h.t > 4.5 + h.n * 0.7:
+			if h.t > 3.0 + h.n * 0.6:
 				h.n += 1
 				h.t = 0.0
 				if h.n >= 3:
@@ -607,13 +625,15 @@ func _digger(h: Hand, m, delta: float) -> void:
 				barrow.full = float(loaded) / float(want)
 				_fling(barrow.tray(), m)
 			elif what == "done":
-				s.pace = rng.randf_range(0.86, 1.16)
+				s.pace = rng.randf_range(1.05, 1.32)
+				if loaded >= want:
+					_pass_on("digger", "dirt_full", "", "barrowman")
 		"rest":
 			s.lean(m, delta)
 			_wipe(h, m)
-			if h.t > 1.5 and _barrow_parked() and loaded < want:
+			if h.t > 0.9 and _barrow_parked() and loaded < want:
 				_go(h, "dig")
-			elif h.t > 9.0 and (not _barrow_parked() or _down("barrowman")):
+			elif h.t > rest_for and (not _barrow_parked() or _down("barrowman")):
 				_trim(h, _w(DIG_AT), _w(Vector2(9.6, 1.6)))
 		"trim":
 			_trimming(h, m, delta, _w(Vector2(9.5, 1.9)) + Vector3.UP * 0.8)
@@ -637,14 +657,17 @@ func _stacker(h: Hand, m, delta: float) -> void:
 				h.n -= 1
 				_fling(_w(HEAP_TOSS) + Vector3.UP * 0.75, m)
 			elif what == "done":
-				s.pace = rng.randf_range(0.82, 1.10)
+				s.pace = rng.randf_range(1.0, 1.28)
 		"rest":
 			s.lean(m, delta)
 			_wipe(h, m)
-			if h.t > 3.0 + 5.0 * (1.0 - clampf(tipped / PILE_MAX, 0.0, 1.0)) and tipped >= 2.0 and not _tipping():
+			if not _beckoned and by_id.barrowman.state == "push" and barrow.s > _out.get_baked_length() * 0.72:
+				_beckoned = true
+				_pass_on("stacker", "dirt_tip", "", "barrowman")
+			if h.t > 1.2 + 2.6 * (1.0 - clampf(tipped / PILE_MAX, 0.0, 1.0)) and tipped >= 2.0 and not _tipping():
 				h.n = rng.randi_range(4, 8)
 				_go(h, "stack")
-			elif h.t > 12.0:
+			elif h.t > rest_for + 1.5:
 				_trim(h, _w(HEAP_FOOT), _w(HEAP_TOSS))
 		"trim":
 			_trimming(h, m, delta, _w(HEAP_TOSS) + Vector3.UP * 0.75)
@@ -653,6 +676,7 @@ func _stacker(h: Hand, m, delta: float) -> void:
 ## Between loads: a few shovelfuls of what has rolled down the pile, thrown back up it.
 func _trim(h: Hand, foot: Vector3, top: Vector3) -> void:
 	h.n = rng.randi_range(2, 5)
+	rest_for = rng.randf_range(2.6, 6.2)
 	shovels[h.id].aim(h.m, foot, top, 0.15)
 	_go(h, "trim")
 
@@ -710,7 +734,7 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 			m.turn_to(SITE.YAW - PI * 0.5, delta)
 			m.play("Rest" if h.t > 1.0 and h.t < 12.0 else "Observe")
 			barrow.place(m, false)
-			if loaded >= want and h.t > 1.5 and by_id.digger.state == "rest" and (tipped < PILE_MAX or _down("stacker")):
+			if loaded >= want and h.t > 1.5 and by_id.digger.state == "rest" and (tipped < PILE_MAX or _down("stacker")) and not crew.loss.lies_ahead(m, 3.4, 0.8):
 				_go(h, "grip")
 		"grip":
 			barrow.lift = barrow.lift_for(m) * smoothstep(0.9, 2.0, h.t)
@@ -719,9 +743,14 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 			m.scrub("Stoop", 0.66 * smoothstep(0.0, 0.7, h.t) * (1.0 - smoothstep(1.3, 2.2, h.t)))
 			if h.t > 2.3:
 				barrow.s = 0.0
+				_beckoned = false
+				_pass_on("barrowman", "dirt_roll", "", "stacker")
 				_go(h, "push")
 		"push":
 			barrow.grip(m)
+			if barrow.s < 0.05 and crew.loss.lies_ahead(m, 3.4, 0.8):     # not over a man on the ground: down on its legs again
+				_go(h, "lower")
+				return
 			if barrow.roll(m, _out, LOADED_MPS * (0.78 + 0.22 * sin(barrow.s * 5.0)), delta, "Strain", _way_shut(h)):
 				_go(h, "tip")
 		"tip":
@@ -762,7 +791,8 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 			barrow.place(m, true)
 			barrow.lift = barrow.lift_for(m) * (1.0 - smoothstep(0.3, 1.1, h.t))
 			if h.t > 1.9:
-				want = rng.randi_range(6, 9)
+				if loaded == 0:
+					want = rng.randi_range(6, 9)
 				_go(h, "park")
 
 
@@ -799,7 +829,7 @@ func _porter(h: Hand, m, delta: float) -> void:
 				m.stride(0.0)
 			else:
 				m.play("Inspect" if away else ("Rest" if h.t > 3.0 else "Observe"))
-			if h.t > 11.0 and not _clerk_ready():                      # no clerk: he looks over the racks and the bin meanwhile
+			if h.t > 6.0 and not _clerk_ready():                      # no clerk: he looks over the racks and the bin meanwhile
 				var spots: Array = ["racks", "bin", "pile0", "pile1"].filter(func(s: String) -> bool: return s != h.node and s != by_id.foreman.node)
 				_step_to(h, spots[rng.randi() % spots.size()], "rest")
 				return
@@ -996,6 +1026,7 @@ func _clerk(h: Hand, m, delta: float) -> void:
 				if h.state == "write":
 					weighed = true
 					page += 1
+					_pass_on("clerk", "bar", "go", "porter")
 					_go(h, "post")
 				else:
 					_go(h, "sheet")
@@ -1249,6 +1280,7 @@ func _step_round(h: Hand, who: Vector3) -> void:
 		h.path.pop_front()
 		h.round_him = false
 	var here: Vector3 = h.m.global_position
+	_forget_detour(h, here)
 	var fwd: Vector3 = ((who - here) * Vector3(1, 0, 1)).normalized()
 	var right := Vector3(-fwd.z, 0.0, fwd.x)
 	var solid: Array = _solid_near(here, h)
@@ -1268,8 +1300,23 @@ func _go_round(h: Hand, by: Array) -> void:
 		h.fuss = 0.0
 		h.slim = 4.0
 		return
-	h.path = by.map(func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z)) + h.path
+	var steps: Array = by.map(func(p: Vector3) -> Vector3: return Vector3(p.x, 0.0, p.z))
+	h.path = steps + h.path
+	h.detour = h.detour.filter(func(p: Vector3) -> bool: return p in h.path) + steps
 	h.round_him = true
+
+
+## The steps of an earlier way round are dropped once he can walk straight on from `here`: somebody may be standing on them by now.
+func _forget_detour(h: Hand, here: Vector3) -> void:
+	var real: int = 0
+	while real < h.path.size() and h.path[real] in h.detour:
+		real += 1
+	if real == 0 or real >= h.path.size():
+		return
+	var next: Vector3 = h.path[real]
+	if _open_way(here, Vector3(next.x, here.y, next.z), [_solid_near(here, h)[0], []]):
+		h.path = h.path.slice(real)
+		h.detour.clear()
 
 
 ## A man on an errand before one who is not, a man with his arms full before one with them free.

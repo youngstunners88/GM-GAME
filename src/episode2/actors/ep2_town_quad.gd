@@ -52,16 +52,17 @@ static func settle_posture(bull: Ep2Actor, p: int, delta: float) -> void:
 const GRIP_LOCAL := Vector3(0.63, 1.70, 0.43)
 
 
-const BOOT_GRIP := Vector3(-0.88, 1.52, 0.05)
-const BOOT_AXIS := Vector3(0.0, -0.19, 1.0)
+const GUN_MOUNT := preload("res://src/episode2/art/ep2_quad_gun_mount.gd")
+const GUN_AXIS := Vector3(0.0, 0.03, 1.0)
 
 
-## The rifle-in-its-boot transform in the quad's frame for a rifle prop of scale `s` (GLB: muzzle +Z, origin centred).
-static func boot_local(s: float) -> Transform3D:
-	var axis: Vector3 = BOOT_AXIS.normalized()
+## The rifle on its handlebar mount in the quad's frame, for a rifle prop of scale `s` (GLB: muzzle +Z, origin centred): the wrist of the
+## stock is the right-hand grip he steers by, the fore-end lies in the swivel cradle ahead of it.
+static func gun_local(s: float) -> Transform3D:
+	var axis: Vector3 = GUN_AXIS.normalized()
 	var lift: Vector3 = (Vector3.UP - axis * axis.y).normalized()
 	var b := Basis(lift.cross(axis).normalized(), lift, axis)
-	return Transform3D(b.scaled(Vector3.ONE * s), BOOT_GRIP - b * (Ep2BullHipFire.WRIST_GRIP * s))
+	return Transform3D(b.scaled(Vector3.ONE * s), Vector3(-GRIP_LOCAL.x, GRIP_LOCAL.y, GRIP_LOCAL.z) - b * (Ep2BullHipFire.WRIST_GRIP * s))
 
 
 ## World point of the `side` ("Left" / "Right") handlebar grip of a quad node (its transform carries yaw, steering lean and sway).
@@ -72,18 +73,18 @@ static func grip_world(quad: Node3D, side: String) -> Vector3:
 	return quad.global_transform * g
 
 
-## Put Inferno's palms on `quad`'s handlebar grips this frame (weight `w`; 0 lets go). B2.
+## Put Inferno's left palm on `quad`'s handlebar grip and his right on the mounted rifle this frame (weight `w`; 0 lets go).
 static func hands_on_bars(bull: Ep2Actor, quad: Node3D, w: float = 1.0) -> void:
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
 	if hold == null:
 		return
 	hold.bars = w if quad != null else 0.0
-	hold.boot_valid = quad != null and w > 0.0
+	hold.gun_valid = quad != null and w > 0.0
 	hold.bar_quad = quad if w > 0.0 else null     # G1: re-read every frame from the quad itself
 	if quad != null:
 		hold.bar_left = grip_world(quad, "Left")
 		hold.bar_right = grip_world(quad, "Right")
-		hold.boot_xf = quad.global_transform * boot_local(hold.rifle_scale)
+		hold.gun_rest = quad.global_transform * gun_local(hold.rifle_scale)
 
 
 ## Load the quad (the woods ride's model; a plain stand-in body only guards a stripped build) and its engine.
@@ -93,6 +94,7 @@ func build() -> void:
 		m.name = "QuadModel"
 		add_child(m)
 		_modelled = true
+		GUN_MOUNT.fit(self)
 		for wn in m.find_children("Wheel_*", "Node3D", true, false):
 			if String(wn.name).count("_") == 1:                     # Wheel_FL ... Wheel_RR, not their rims / nuts
 				_wheels.append(wn)

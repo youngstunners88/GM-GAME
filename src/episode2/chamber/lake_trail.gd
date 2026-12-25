@@ -41,7 +41,6 @@ const RIDE_BRAKE := 8.0                         # ... and answers the reins quic
 const LOOK_LIMIT := PI # Full azimuth; never clamp a combat camera.
 const MOUNTED_EYE := 2.18
 const SADDLE_HEIGHT := 1.28
-const HORSE_CLIP_SPEED := 1.9          # ground metres per second represented by horse_walk at speed_scale 1
 const HEALTH_MAX := 3
 const HORSE_HP_MAX := 3
 const SHOT_RANGE := 54.0
@@ -579,6 +578,14 @@ func _set_horse_clip(clip: String, speed_scale: float) -> void:
 			_horse_anim.play(clip, 0.18)
 	_horse_anim.speed_scale = speed_scale
 
+## Moves its legs for a horse travelling at `speed` m/s (stand, walk, long walk, trot or gallop).
+func _pace_horse(speed: float, blend: float = 0.28) -> void:
+	if _horse_anim == null:
+		_horse_clip = "horse_walk" if speed > HORSE_GAIT.MOVING else "horse_stand"
+		return
+	HORSE_GAIT.drive(_horse_anim, speed, blend)
+	_horse_clip = _horse_anim.current_animation.trim_prefix("gait/")
+
 func _update_horse(_delta: float) -> void:
 	if _horse == null:
 		return
@@ -595,10 +602,9 @@ func _update_horse(_delta: float) -> void:
 	if _horse_left:
 		_set_horse_clip("horse_stand", 1.0)
 	elif _ending and _mounted:
-		_set_horse_clip("horse_walk", clampf(_speed / HORSE_CLIP_SPEED, 0.4, 3.8))      # walking on to the water as he slides off
+		_pace_horse(_speed)      # walking on to the water as he slides off
 	elif _mounted:
-		var pace: float = Vector2(_speed, _side_speed).length()
-		_set_horse_clip("horse_walk", clampf(pace / HORSE_CLIP_SPEED, 0.1, 3.8)) if pace > 0.05 else _set_horse_clip("horse_stand", 1.0)
+		_pace_horse(Vector2(_speed, _side_speed).length())
 	else:
 		_set_horse_clip("horse_stand", 1.0)
 
@@ -1061,7 +1067,7 @@ func _ride_on(b: Dictionary, delta: float) -> void:
 	root.rotation.y = rotate_toward(root.rotation.y, yaw, HORSE_TURN_RATE * delta) if bool(b.get("ridden", false)) else yaw
 	b["ridden"] = true
 	b["home"] = root.position
-	b["stride"] = HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, float(b["pace"]), HORSE_CLIP_SPEED)
+	b["stride"] = HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, float(b["pace"]))
 
 ## His hips stay on the saddle while he rises and rocks with the gallop.
 func _seat_rider(b: Dictionary) -> void:
@@ -1069,9 +1075,7 @@ func _seat_rider(b: Dictionary) -> void:
 	if not bool(b.get("seated", false)):
 		folk.position.y = float(b["seat_y"])
 		return
-	var move := Vector2.ZERO
-	if HORSE_GAIT.is_galloping(b["horse_anim"] as AnimationPlayer):
-		move = HORSE_GAIT.seat(float(b.get("stride", 0.0)))
+	var move: Vector2 = HORSE_GAIT.seat(b["horse_anim"] as AnimationPlayer)
 	b["lean"] = lerpf(float(b.get("lean", 0.0)), move.y, 0.25)
 	folk.rotation.x = float(b["lean"])
 	var hips: Vector3 = b["hips"]
@@ -1088,7 +1092,7 @@ func _tick_loose_horse(b: Dictionary, delta: float) -> void:
 		b["lane"] = move_toward(float(b["lane"]), LOOSE_LANE * signf(float(b["lane"])), 1.6 * delta)
 		_ride_on(b, delta)
 	elif b["horse_anim"] != null:
-		HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, 0.0, HORSE_CLIP_SPEED)
+		HORSE_GAIT.drive(b["horse_anim"] as AnimationPlayer, 0.0)
 
 ## Shot out of the saddle: he is carried on by the horse's speed, goes over backwards to its side, strikes the ground, rolls and lies.
 func _begin_rider_fall(b: Dictionary, thrown: bool) -> void:
@@ -1327,6 +1331,7 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_blend_gun_light()
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -1556,6 +1561,7 @@ func _fps_camera(_delta: float) -> void:
 func _tick(delta: float) -> void:
 	_tick_fork()
 	_blend_lake_light()
+	_blend_gun_light()
 	_clear_lake_water()
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
 		if not _lake_music:
@@ -2358,9 +2364,9 @@ func _retry_trail() -> void:
 		_horse.visible = true
 		_horse.rotation = Vector3.ZERO
 		_horse.position = Vector3.ZERO
-	_set_horse_clip("horse_walk", _speed / HORSE_CLIP_SPEED)
 	_place_at_distance(0.0)
 	_speed = 0.0
+	_pace_horse(_speed)
 	_look_pitch = -0.075
 	_beat = Beat.RIDE
 	beat_changed.emit(_beat)
@@ -2824,7 +2830,11 @@ func restore_departure() -> void:
 	if _road_survey != null: _road_survey.show()
 
 const POST_OFF_AT := 0.6
+const TOWN_KEY_OUT := 60.0                       # m from the town over which the held gun's light goes from the town's to the open country's
 const POST_PATH_MATCH := 0.66
+
+func _blend_gun_light() -> void:
+	if _vm != null: _vm.set_town_key(1.0 - smoothstep(0.0, TOWN_KEY_OUT, _route_s))
 
 func _blend_lake_light() -> void:
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return

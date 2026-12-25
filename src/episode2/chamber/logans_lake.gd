@@ -95,7 +95,7 @@ var _logan_fired: bool = false
 var _horse_line_said: bool = false
 const WALK_ON_Z := 63.4                            # the top of the overlook path (the bank clamps him at 64)
 const HORSE_WALK := 2.2                           # m/s, a brisk walk to the water (about 9 s from the shore end of the trail)
-const HORSE_CLIP_SPEED := 1.9                     # ground m/s of horse_walk at speed_scale 1 (same clip as the trail)
+const HORSE_GAIT := preload("res://src/episode2/actors/ep2_horse_gait.gd")
 const HORSE_REACH := 8.4                          # how close E mounts him: he drinks in the shallows (x 3.75), the bank path ends at x = -4.1
 const HORSE_TURN_RATE := 1.6                      # rad/s: a calm walking turn
 const MOUNT_STAND_R := 1.15                       # where the horse stops: this far from him, on the side it came from
@@ -374,6 +374,7 @@ func _on_setup() -> void:
 	_vm.set_world_shadows(false)
 	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.set_key_lit(true)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
 	_build_dialogue()
@@ -421,9 +422,8 @@ func _on_setup() -> void:
 		_place_horse(slid_off_at, horse_yaw)
 		_horse_state = "lead"
 		# mid-stride in the first frame, at the trail's own step (not blended in from the build's grazing pose)
-		_set_horse_clip("horse_walk", HORSE_WALK / HORSE_CLIP_SPEED)
-		if _horse_anim != null and _horse_anim.has_animation("horse_walk"):
-			_horse_anim.play("horse_walk", 0.0)
+		_pace_horse(HORSE_WALK, 0.0)
+		if _horse_anim != null and _horse_anim.is_playing():
 			_horse_anim.seek(float(handoff.get("horse_anim_pos", 0.0)), true)
 	else:
 		_place_horse(HORSE_DRINK, HORSE_DRINK_YAW)
@@ -736,6 +736,8 @@ func _tick_push(delta: float) -> void:
 			_launched()
 	_hands_k = move_toward(_hands_k, 1.0 if pushing() else 0.0, delta / (_step_time if pushing() else PUSH_HANDS_OFF))
 	_pose_push_arms()
+	# the gun's own light turned his resting gloves yellow and the bracer pink: off while they are out and the gun is out of the frame
+	_vm.set_key_lit(_cargo_hands == null or not _vm.is_down())
 
 
 ## Fists on the rope at `_hands_k` 1; at 0 down and in by his hips, out of the frame (they come up onto the crate and go back down).
@@ -1277,6 +1279,7 @@ func _build_horse() -> void:
 		if _horse_anim != null:
 			for clip in _horse_anim.get_animation_list():
 				_horse_anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+			HORSE_GAIT.install(_horse_anim)
 	else:
 		var coat: StandardMaterial3D = _plain(Color(0.30, 0.16, 0.075), 0.92)
 		_box(Vector3(0.76, 0.82, 1.75), Vector3(0.0, 1.02, 0.0), coat, _horse)
@@ -1335,6 +1338,14 @@ func _set_horse_clip(clip: String, speed_scale: float) -> void:
 	if (_horse_anim.current_animation != clip or not _horse_anim.is_playing()) and _horse_anim.has_animation(clip):
 		_horse_anim.play(clip, 0.25)
 	_horse_anim.speed_scale = speed_scale
+
+## Moves its legs for a horse travelling at `speed` m/s (stand, walk, long walk, trot or gallop).
+func _pace_horse(speed: float, blend: float = 0.28) -> void:
+	if _horse_anim == null:
+		_horse_clip = "horse_walk" if speed > HORSE_GAIT.MOVING else "horse_stand"
+		return
+	HORSE_GAIT.drive(_horse_anim, speed, blend)
+	_horse_clip = _horse_anim.current_animation.trim_prefix("gait/")
 
 
 func _tick_horse(delta: float) -> void:
@@ -1417,10 +1428,7 @@ func _tick_horse(delta: float) -> void:
 					yaw = lerp_angle(yaw, atan2(moved.x, moved.z), clampf(delta * 8.0, 0.0, 1.0))
 				_place_horse(_player_pos, yaw)
 				var speed: float = moved.length() / maxf(delta, 0.0001)
-				if _moving and speed > 0.05:
-					_set_horse_clip("horse_walk", clampf(speed / HORSE_CLIP_SPEED, 0.4, 3.8))
-				else:
-					_set_horse_clip("horse_stand", 1.0)
+				_pace_horse(speed if _moving else 0.0)
 				eye_height = move_toward(eye_height, MOUNTED_EYE, delta * 2.4)
 		_:
 			_set_horse_clip("horse_graze", 0.55)
@@ -1487,7 +1495,7 @@ func _mount() -> void:
 
 
 ## Walks the horse FORWARD toward `target` on the ground (F6/F7): it turns as it goes, slows for a sharp turn and turns on the spot
-## close in, and never travels backwards or sideways. Real walk gait (horse_walk at its stride speed). True once it is there.
+## close in, and never travels backwards or sideways. Its legs keep the pace it really walks. True once it is there.
 func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08, mind_him: bool = false) -> bool:
 	var hp := Vector3(_horse.position.x, 0, _horse.position.z)
 	var to := Vector3(target.x - hp.x, 0, target.z - hp.z)
@@ -1517,7 +1525,7 @@ func _walk_horse_to(target: Vector3, delta: float, arrive_r: float = 0.08, mind_
 		_set_horse_clip("horse_stand", 1.0)
 		return false
 	_place_horse(hp + fwd * step, yaw)
-	_set_horse_clip("horse_walk", maxf(HORSE_WALK * k, 0.6) / HORSE_CLIP_SPEED)
+	_pace_horse(maxf(HORSE_WALK * k, 0.35))
 	return false
 
 
