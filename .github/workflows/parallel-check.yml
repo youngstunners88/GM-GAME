@@ -50,6 +50,7 @@ jobs:
 
   prepare:
     needs: plan
+    if: needs.plan.outputs.commit != github.sha
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -202,7 +203,7 @@ jobs:
 
   verdict:
     needs: [plan, part, clean-import]
-    if: always()
+    if: ${{ always() && needs.plan.outputs.commit != github.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

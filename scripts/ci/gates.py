@@ -80,7 +80,7 @@ def statements(body):
 
 
 def logs_of(text):
-    return set(re.findall(r"[\w-]+\.log", text)) | set(re.findall(r"[\w-]+-\*-tests\.log", text))
+    return set(re.findall(r"(?<![\w)-])\w[\w-]*\.log", text)) | set(re.findall(r"[\w-]+-\*-tests\.log", text))
 
 
 def name_of(text):
