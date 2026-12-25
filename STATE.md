@@ -14,7 +14,7 @@ HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2
 HELD:   claude/blissful-carson-m0ngrm (its own checks failed at Portal room gameplay and rendered visibility, run 51385743963). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 754c4747 claude/ship-status-dedupe, claude/ep1-ladders-walljump-ci, claude/dreamy-wozniak-s9ob1h (deploy not proven yet)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-25 07:10 UTC
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 build:  claude/fix-stockpile-reaction-214f (acct-9e9d83, 2026-12-24 03:45 UTC): Task: when a man of the Stockpile is shot, the men beside him react (start, duck, back off, come to him), not all the same. Context: audit of 214f9f56, goal sto
 message from acct-9e9d83, 2026-12-22 17:47 UTC: For every builder, at the founder's request: finished and tested work is shipped with 'python3 scripts/ship.py ready' and nothing else. Not marked yet: clever-goodall, sweet-lovelace, happy-dirac, gifted-ritchie, upbeat-galileo, affectionate-bell. If you own one: merge origin/master, finish, test, mark. Please pass this to other GM-GAME sessions on your account. ship-to-master.sh refuses direct landings once claude/ship-one-route is on master.
