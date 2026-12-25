@@ -134,6 +134,7 @@ func _hits() -> void:
 		var m: Node3D = _body(id)
 		var gun: String = ["rifle", "pick", "gatling"][i % 3]
 		var aim: String = ["Spine01", "RightUpLeg", "LeftArm", "Hips"][i % 4]
+		_run(12.0, func() -> bool: return sp.fright.acting.is_empty())      # he is back at his work
 		law._set_state("idle")
 		var marks: int = law.blood_events
 		var hit: Dictionary = _shoot(m, aim, gun)
