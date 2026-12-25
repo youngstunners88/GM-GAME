@@ -806,14 +806,6 @@
     }
   },
   "jobs": {
-    "claude/beautiful-ptolemy-cqixnr": {
-      "brief": "Task: cut ready-to-live from hours to about 15 min without dropping a check: 1 measuring tool (GitHub runs + ship log), 2 full check split over parallel jobs with shared import and reuse of an already passed identical tree, 3 train/clash waits, 4 CONTEXT.md + routing + shipping skills, 5 slowest/most failing named automatically. Context: brief in the session; PR245 changes the relay and has not landed, build on it. Constraints: no check dropped (list before/after), new check runs beside the old one until they agree, way back kept, no other session's branch touched, no new keys/services. Done: before/after numbers from real runs, broken-test proof on a throwaway branch, ship tests pass.",
-      "holder": "acct-9e9d83",
-      "session": "07db3b02-1ccc-5b53-a566-da34cfb3dc37",
-      "state": "working",
-      "at": 1798201026.2052865,
-      "resets": 1798200600.0
-    },
     "claude/trusting-brown-gvoawo": {
       "brief": "Task: give Episode 1 Lil Blunt his unlimited air jumps back (founder, 2026-12-25). Context: 7bd52dae and 103b353f cut him to one air jump and one jump per wall after the playtest bot called the old behaviour a fault. Constraints: keep the ladder repairs, level geometry, coyote and landing buffer fix; Episode 2 untouched; record the founder's decision in ops/playtest so no session removes it again. Done: every air press jumps, wall can be climbed, ep1 jump test and reach test pass, ship.py ready.",
       "holder": "acct-9e9d83",
