@@ -1334,13 +1334,26 @@ jobs:
 
       - name: Capture town autonomy through the player camera
         run: |
+          # 605 frames in three shares: portraits, the prisoner and every clip of every rig, and the four timelines.
           mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
           SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
             --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
-            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn 2>&1 | tee town-autonomy-render.log
-          grep -q 'TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED' town-autonomy-render.log || { echo "GATE_MISSING town-autonomy-render.log: TOWN_AUTONOMY_PLAY: ALL THIRTEEN CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-render.log | head -30; tail -8 town-autonomy-render.log; exit 1; }
-          grep -q 'TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED' town-autonomy-render.log || { echo "GATE_MISSING town-autonomy-render.log: TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-render.log | head -30; tail -8 town-autonomy-render.log; exit 1; }
-          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-render.log; then exit 1; fi
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=1/3 2>&1 | tee town-autonomy-1-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 1/3 CAPTURED 233 FRAMES' town-autonomy-1-render.log || { echo "GATE_MISSING town-autonomy-1-render.log: TOWN_AUTONOMY_PLAY: PART 1/3 CAPTURED 233 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-1-render.log | head -30; tail -8 town-autonomy-1-render.log; exit 1; }
+          grep -q 'TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED' town-autonomy-1-render.log || { echo "GATE_MISSING town-autonomy-1-render.log: TOWN_AUTONOMY_PLAY: JAIL PRISONER CAPTURED"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-1-render.log | head -30; tail -8 town-autonomy-1-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-1-render.log; then exit 1; fi
+          mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
+          SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
+            --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=2/3 2>&1 | tee town-autonomy-2-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 2/3 CAPTURED 160 FRAMES' town-autonomy-2-render.log || { echo "GATE_MISSING town-autonomy-2-render.log: TOWN_AUTONOMY_PLAY: PART 2/3 CAPTURED 160 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-2-render.log | head -30; tail -8 town-autonomy-2-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-2-render.log; then exit 1; fi
+          mkdir -p "$RUNNER_TEMP/town-autonomy-captures"
+          SHOT_OUT="$RUNNER_TEMP/town-autonomy-captures" timeout 1200 xvfb-run -a "$GODOT_BIN" \
+            --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy \
+            --resolution 1280x720 res://tools/ep2_shots/town_autonomy_play.tscn -- part=3/3 2>&1 | tee town-autonomy-3-render.log
+          grep -q 'TOWN_AUTONOMY_PLAY: PART 3/3 CAPTURED 212 FRAMES' town-autonomy-3-render.log || { echo "GATE_MISSING town-autonomy-3-render.log: TOWN_AUTONOMY_PLAY: PART 3/3 CAPTURED 212 FRAMES"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' town-autonomy-3-render.log | head -30; tail -8 town-autonomy-3-render.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' town-autonomy-3-render.log; then exit 1; fi
 
       - name: Upload town autonomy proof
         if: always()
@@ -1349,7 +1362,7 @@ jobs:
           name: town-autonomy-proof
           path: |
             ${{ runner.temp }}/town-autonomy-captures/
-            town-autonomy-render.log
+            town-autonomy-*-render.log
             town-autonomy-tests.log
           retention-days: 14
 
