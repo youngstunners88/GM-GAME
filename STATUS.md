@@ -40,7 +40,7 @@
   - **Green, not yellow:** the Sheriff now calls Lil Blunt a "green little snake"; one line recorded again in his own voice, same loudness, words confirmed by transcription.
   - **The boat (founder's `gm-game-physicality` skill):** it started at full speed in one frame, spun at each turning point and slid sideways up to 53 degrees. Now each stroke drives it, it runs on between strokes, turns over several strokes (one oar pulls short), rocks a little with Logan's weight and glides to a stop. Worst sideways slide 7 degrees. His oar no longer goes through the cargo ramp as he leaves the dock. He covers about a quarter less water in the same time. Notes: `design/ep2/motion/jobs/logan-rowing/`.
   - **Not checked:** a browser, a phone. No other new recordings or game assets.
-- 2026-12-25 (newest): **The Sheriff shouts his own line when the train is shot, loud enough to hear over it** (ready, ships on the next train; not founder-verified, hard-refresh).
+- 2026-12-25 (newest): **The Sheriff shouts his own line when the train is shot, loud enough to hear over it** (LIVE on itch: build `2026-12-25-deb7096`, uploaded 2026-12-25 18:12 KST; not founder-verified, hard-refresh).
   - **New recordings in his voice:** the train ("That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!"), the shot cow, the man shot in the back, and "face him like a man". Before, two of these borrowed another line and one was silent. A transcription of each take matched the written words.
   - **Louder:** his three shouts are 5 to 6 dB louder than his normal talk. He starts half a second after the shot, not under the gun.
   - **The trains give way to speech:** engine and cars drop 12 dB while anyone talks (was 7), and the whistle and bell now drop too. By the numbers his shout is about 12 dB over the engine at the riverbank. Measured, not heard.
@@ -69,7 +69,7 @@
   - **Before:** only builds the limit hook had paused were offered to the other account. If the hook never ran, the build read "working" until somebody noticed.
   - **Now:** if the account is at its limit and the build has not moved for 90 minutes, it is paused and offered. Builds that are moving, marked ready, on hold or already landed are not taken. The new session is told that unpushed edits may be missing; the old one is told to stop when it returns.
   - **Tests:** `ship_relay_test.sh` has 19 new checks, on throwaway remotes only. Not yet seen with a real limit.
-- 2026-12-25 (newest): **Room for the next chapter: 40 MB freed in the two game packs, and nothing in the game changed** (ready, ships on the next train). Pictures: `docs/captures/pack-space-20261225/`.
+- 2026-12-25 (newest): **Room for the next chapter: 40 MB freed in the two game packs, and nothing in the game changed** (LIVE on itch since 2026-12-25 22:31 KST; build `2026-12-25-a281247` has 26.3 MB left in the Episode 2 pack and 16.9 MB in the main pack). Pictures: `docs/captures/pack-space-20261225/`.
   - **Episode 2 pack:** 198,857,184 -> 173,101,664 bytes. Room left: 26.1 MB (it was 0.4 MB).
   - **Main pack:** 196,791,568 -> 182,262,656 bytes. Room left: 17.0 MB (it was 2.4 MB).
   - **How:** models and scripts are stored tighter inside the packs, like a better zip. Every one of the 5,652 files unpacks to exactly the same bytes, checked on every build before a pack is replaced. No model, picture, voice, song or film was touched.
