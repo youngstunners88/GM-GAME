@@ -46,7 +46,8 @@
         "claude/live-playtest",
         "claude/fix-lake-gun-gloves-0533",
         "claude/laughing-lovelace-r0xo9l"
-      ]
+      ],
+      "alarm": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
