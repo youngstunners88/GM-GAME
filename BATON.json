@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798177624.6912935,
   "lease_until": 1798182124.6912935,
-  "train": "claude/train-20261225-0444-754c4747",
+  "train": "claude/train-20261225-0605-67017c08",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -25,7 +25,16 @@
     "suspects": [
       "claude/affectionate-feynman-s40q3y"
     ],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261225-0605-67017c08",
+      "sha": "67017c08cd8b61a4b848ee5a5ac951f2cee10a56",
+      "aboard": [
+        [
+          "claude/affectionate-feynman-s40q3y",
+          "704054d3b8ae372bd531ccb1acb35df7fb3fe01b"
+        ]
+      ]
+    },
     "landed": {
       "sha": "754c47479c1ecf23ffc3b1c78bc96e55251bdf59",
       "branches": [
