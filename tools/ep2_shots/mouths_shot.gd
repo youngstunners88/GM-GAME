@@ -3,6 +3,7 @@ extends Node3D
 ## Stills: xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/mouths_shot.tscn -- <out_dir> [model,model]
 ## Town:   ... -- town <out_dir>   (the real town, people where they stand, from a player's distance)
 ## Film:   ... --write-movie out.avi --fixed-fps 30 res://tools/ep2_shots/mouths_shot.tscn -- film [model:line,model:line]
+## Law:    ... --write-movie out.avi --fixed-fps 24 --resolution 960x540 ...mouths_shot.tscn -- law [train,cow,backshot,patched]   (the Sheriff in the real street, said the way the game says it)
 const CELL := 300
 const POSES := [Vector2(0, 0), Vector2(1, 0), Vector2(0.5, -1), Vector2(0.4, 1)]
 const FILM := "sheriff_walk:vo_sheriff_1,rich_armory2:town_intro_sharps_lines_0,minister_mike_dean:town_cert1_1,inferno_bull_rigged:vo_bull_intro1,dude_stable_owner:dude_ranch_01,logan:logan_talk_02,jack_hammer:hall_jack_stare,hotel_scarlett:hotel_scarlett_hello"
@@ -30,6 +31,8 @@ func _ready() -> void:
 	var out: String = args[0] if not args.is_empty() else "user://"
 	if out == "town":
 		await _town(args[1])
+	elif out == "law":
+		await _law(args[1] if args.size() > 1 else "train,cow,backshot,patched")
 	elif out == "film":
 		await _film(args[1] if args.size() > 1 else FILM)
 	else:
@@ -178,3 +181,53 @@ func _town(out: String) -> void:
 					await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			get_viewport().get_texture().get_image().save_png(out.path_join("town_%s_%d.png" % [cue[0], shot]))
+
+
+## The Sheriff's law lines in the street: seen from across it, then close.
+func _law(which: String) -> void:
+	for n in get_children():
+		if n is WorldEnvironment or n is DirectionalLight3D:
+			n.free()
+	var town: GoldTownChamber = (load("res://src/episode2/chamber/gold_town.tscn") as PackedScene).instantiate()
+	add_child(town)
+	town.setup(0, [], 0)
+	town.set_physics_process(false)
+	for layer in town.find_children("*", "CanvasLayer", true, false):
+		layer.hide()
+	var lines := {"train": Ep2TownLaw.TRAIN_LINE, "cow": Ep2TownLaw.COW_LINE, "backshot": Ep2TownLaw.BACKSHOT_LINE, "patched": Ep2TownLaw.PATCHED_LINE}
+	var sheriff: Ep2TownFolk = town.get_sheriff()
+	var stand: Vector3 = Ep2GoldTown.door_world("Bldg_Certificates", 3.2)
+	var eye: Vector3 = stand + Vector3(1.2, 0.0, 0.0) + (Ep2GoldTown.door_world("Bldg_Certificates", 9.5) - stand)
+	town._player_pos = eye
+	sheriff.place(stand)
+	sheriff.face_point(eye)
+	_cam.fov = 45.0
+	_cam.make_current()
+	var m: Ep2Mouth = Ep2Mouth.of(sheriff)
+	for i in 40:
+		town._tick_people(1.0 / 24.0)
+		_cam.look_at_from_position(eye + Vector3.UP * 1.55, stand + Vector3.UP * 1.3)
+		await get_tree().process_frame
+	for key in which.split(","):
+		town._caption_line("SHERIFF", lines[key])
+		var take: AudioStream = Ep2TownVoiceBank.stream(Ep2TownVoiceBank.id_for("sheriff", lines[key]))
+		var t: float = 0.0
+		var widest: float = 0.0
+		var others: int = 0
+		while t < take.get_length() + 0.5:
+			var delta: float = get_process_delta_time()
+			town._tick_people(delta)
+			var sk: Skeleton3D = m._sk
+			var lip: Transform3D = sk.global_transform * sk.get_bone_global_pose(sk.find_bone("LipTop"))
+			var ahead := Vector3(lip.basis.z.x, 0.0, lip.basis.z.z).normalized()
+			var near: float = smoothstep(1.2, 2.6, t)
+			var from: Vector3 = (eye + Vector3.UP * 1.55).lerp(lip.origin + ahead * 1.15 + Vector3.UP * 0.04, near)
+			var at: Transform3D = Transform3D(Basis.IDENTITY, from).looking_at((stand + Vector3.UP * 1.3).lerp(lip.origin, near))
+			_cam.global_transform = at if t < 1.2 else _cam.global_transform.interpolate_with(at, 0.25)
+			widest = maxf(widest, m.opened)
+			for k in Ep2Mouth._all:
+				if k != m and k.is_talking():
+					others += 1
+			await get_tree().process_frame
+			t += delta
+		print("LAW %s: sheriff opens %.2f, other mouths moving %d frames, eye to him %.1f m" % [key, widest, others, eye.distance_to(stand)])

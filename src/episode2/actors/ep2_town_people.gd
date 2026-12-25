@@ -127,6 +127,7 @@ class Person:
 	var cel_face: Vector3 = Vector3.ZERO
 	var cel_fetched: bool = false
 
+var hold_remarks: bool = false          # someone with a story line has the floor: no cold remark over him
 var people: Array = []
 var navigation := Ep2TownNavigation.new()
 var reservations: Dictionary = {}
@@ -755,7 +756,7 @@ func _step_one(p: Person, dt: float, player: Vector3) -> void:
 	if _town_cold() and p.fear <= 0.0 and p.state not in SHOP_STATES and p.state not in CEL_STATES:
 		if _cold_avoid(p, dt, player):
 			return
-		if p.id in COLD_SPEAKERS and p.state != "greet" and p.greet_cd <= 0.0 and _pos(p).distance_to(Vector2(player.x, player.z)) < GREET_R:
+		if not hold_remarks and p.id in COLD_SPEAKERS and p.state != "greet" and p.greet_cd <= 0.0 and _pos(p).distance_to(Vector2(player.x, player.z)) < GREET_R:
 			_cold_greet(p, player)
 	if p.state in CEL_STATES:
 		_step_celebration(p, dt, player)

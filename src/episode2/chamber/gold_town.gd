@@ -277,6 +277,7 @@ var _miners: Ep2BackLotMiners = null
 var _stockpile: Node3D = null              # the Stockpile's workers + the Reserve's inspect (streamed: Ep2Extras.STOCKPILE_WORKERS)
 const TRAIN_SHOUT_DELAY := 0.55                      # s: his shout comes after the gun's report, not under it
 var _train_shout_t: float = 0.0
+var _sheriff_says_t: float = 0.0       # seconds left of the Sheriff's line: a passer-by keeps his cold remark until he is done
 var _fine_toast_t: float = 0.0
 var _fine_toast_text: String = ""
 var _stable_yard: Ep2StableYard = null
@@ -1880,6 +1881,8 @@ func _caption_line(who: String, text: String) -> void:
 	captioned.emit(who, text)
 	match who:
 		"SHERIFF":
+			_sheriff_says_t = _caption_seconds(who, text)
+			if _people != null: _people.hold_remarks = true
 			if _sheriff != null:
 				_sheriff.face_point(_player_pos)
 				_talk_clip(_sheriff, _caption_seconds(who, text))
@@ -2952,6 +2955,8 @@ func _tick(delta: float) -> void:
 		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
 	if _miners != null: _miners.set_foreground_speech(scene_speaks)
 	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
+	_sheriff_says_t = maxf(0.0, _sheriff_says_t - delta)
+	if _people != null: _people.hold_remarks = _sheriff_says_t > 0.0
 	if _train_shout_t > 0.0:
 		_train_shout_t -= delta
 		if _train_shout_t <= 0.0:
