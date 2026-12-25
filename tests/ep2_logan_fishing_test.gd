@@ -6,7 +6,8 @@ extends Node
 ##   3. on the return from the ridge (after day-88) Logan is already fishing and stays fishing (never reset to rowing or the shore);
 ##   4. a huge fish jumps over his head with two splashes when Lil Blunt has him in view - once per visit, not on every camera wiggle -
 ##      and he is still fishing afterwards;
-##   5. the player never fishes (no fish prompt, no fish in the purse).
+##   5. the player never fishes (no fish prompt, no fish in the purse);
+##   6. he sings his boat song once each time he rows, on the stroke, from the boat, with his own mouth, and breaks off for any spoken line.
 ## Measured on the real skiff GLB, the supplied Logan rig and the real lake chamber; nothing is asserted from the constants it set.
 const LAKE := preload("res://src/episode2/chamber/logans_lake.tscn")
 const DT := 1.0 / 30.0
@@ -54,6 +55,7 @@ func _ready() -> void:
 	await test_logan_skiff_row_to_fish_settle_is_readable_chain()
 	await test_logan_skiff_return_from_ridge_already_fishing()
 	await test_logan_lake_huge_fish_jumps_once_with_splash()
+	await test_logan_sings_while_he_rows_and_gives_way_to_speech()
 	print("LOGAN_FISHING: ", "ALL PASS" if failures == 0 else "%d FAIL" % failures, " (", checks, " checks)")
 	get_tree().quit(0 if failures == 0 else 1)
 
@@ -78,6 +80,31 @@ func test_logan_skiff_row_to_fish_settle_is_readable_chain() -> void:
 	c.set_move_input(Vector2.ZERO)
 	check("Logan rows out", _until(c, func(): return b.state == b.State.ROW, 40.0))
 	check("the rod stays visible, stowed, the whole row", b._rod.visible and b._rod_raise == 0.0)
+	var at: Vector3 = b.boat.position
+	var way := Vector3.ZERO
+	var jolt := 0.0
+	var slide := 0.0
+	var fastest := 0.0
+	var slowest := INF
+	var in_ramp := 0
+	for i in int(20.0 / DT):                                 # the weight of the boat: she gathers way, runs on, and goes where she points
+		c.step(DT)
+		var now: Vector3 = (b.boat.position - at) / DT * Vector3(1, 0, 1)
+		at = b.boat.position
+		jolt = maxf(jolt, (now - way).length() / DT)
+		way = now
+		for o in 2:
+			for k in 11:
+				var p: Vector3 = b.to_local(b.oars[o].global_position.lerp(b.blades[o].global_position, k / 10.0))
+				if p.x < c.CARGO_RAMP_END.x + .1 and absf(p.z - c.CARGO_RAMP_END.z) < .95: in_ramp += 1
+		var ahead: Vector3 = b.boat.basis.z * Vector3(1, 0, 1)
+		if way.length() > .1: slide = maxf(slide, rad_to_deg(way.angle_to(ahead)))
+		if i > int(8.0 / DT):
+			fastest = maxf(fastest, way.length()); slowest = minf(slowest, way.length())
+	check("the boat gathers way instead of starting at full speed", jolt < 1.5, "%.2f m/s2" % jolt)
+	check("she goes where her bow points, never sideways", slide < 15.0, "%.1f degrees" % slide)
+	check("no oar goes through the cargo ramp", in_ramp == 0, str(in_ramp))
+	check("each stroke drives her and she runs on between them", fastest - slowest > .12 and slowest > .15, "%.2f .. %.2f m/s" % [slowest, fastest])
 	_until(c, func(): return b.state == b.State.SETTLE, 30.0)
 	# Act: trace the settle frame by frame
 	var oars_hidden := false
@@ -254,5 +281,74 @@ func test_logan_lake_huge_fish_jumps_once_with_splash() -> void:
 	check("the player never fishes: no fish prompt, no catch, no fish in the Tabs/purse", not lake_src.contains("fish [e]") and not lake_src.contains("catch_fish") and not lake_src.contains("purse_add(\"fish") and not c.has_method("catch_fish"))
 	c._on_setup()
 	check("a new visit re-arms the gag", not c.fish_gag_fired)
+	c.queue_free()
+	await get_tree().process_frame
+
+
+## The steps here run faster than the sound, so a line still in the announcer slot is ended by hand.
+func _end_spoken_line() -> void:
+	if AudioManager._voice_player != null: AudioManager._voice_player.stop()
+
+
+func _talking_mouths() -> Array:
+	var out: Array = []
+	for m in Ep2Mouth._all:
+		if m.is_talking(): out.append("%s:%s" % [m.who, m.line])
+	return out
+
+
+func test_logan_sings_while_he_rows_and_gives_way_to_speech() -> void:
+	# Arrange: the shipment is gone, Lil Blunt is on the shore path, somebody is still talking as Logan takes the oars
+	var c := _lake(false)
+	await get_tree().process_frame
+	var b: Ep2LoganSkiff = c._skiff
+	if b == null or not b.ready_art:
+		check("skiff art is mounted for the song", false); c.queue_free(); return
+	_end_spoken_line()
+	c._staged = true
+	c._player_pos = Vector3(-9, 0, 30)
+	var early := false
+	for i in int(40.0 / DT):
+		if b.state == b.State.ROW: break
+		c.step(DT); early = early or b.is_singing()
+	check("he does not sing on the dock or getting in", b.state == b.State.ROW and not early)
+	c._talk_t = 4.0
+	_advance(c, 3.5)
+	check("he waits while somebody is talking", not b.is_singing())
+	# Act: the talk ends
+	check("then he starts, still rowing", _until(c, func(): return b.is_singing(), 4.0) and b.state == b.State.ROW)
+	check("the take is his boat song", b._voice.stream == Ep2TownVoiceBank.stream(b.SONG) and Ep2TownVoiceBank.LINES[b.SONG]["speaker"] == "logan")
+	check("it ends before he ships the oars", b._rowing_t + b._voice.stream.get_length() <= b.ROW_SECONDS, "%.1f + %.1f s" % [b._rowing_t, b._voice.stream.get_length()])
+	_advance(c, b.SONG_LEAD)
+	var off: float = minf(b.stroke_phase, 1.0 - b.stroke_phase) * b.STROKE_SECONDS
+	check("his first word lands as the blades go in", off < .1, "%.2f s off" % off)
+	_advance(c, 3.0)
+	check("the song comes from the man in the moving boat", b._voice.global_position.distance_to(b.boat.to_global(b.head_local())) < .15)
+	for m in Ep2Mouth._all: m.tick(.4)
+	check("his mouth sings it, and nobody else's", _talking_mouths() == ["logan:" + b.SONG], str(_talking_mouths()))
+	check("his mouth has the song's own track", Ep2LipTracks.LINES.has(b.SONG) and Ep2Mouth.track_for(b.SONG, b._voice.stream) == Ep2LipTracks.track(b.SONG))
+	# Act: a story line in the middle of it
+	c._say("LOGAN: Easy. Keep the staging bank secure.", 2.5)
+	check("he breaks off the moment a line is spoken", not b.is_singing())
+	await get_tree().create_timer(b.SONG_FADE + .2).timeout
+	check("the song is silent under the line", not b._voice.playing and AudioManager.is_voice_playing())
+	check("his mouth says the line now", _talking_mouths() == ["logan:logan_easy"], str(_talking_mouths()))
+	var again := false
+	while b.state == b.State.ROW: c.step(DT); again = again or b.is_singing()
+	check("he does not start over in the same row", not again)
+	# Act: the next time he rows
+	_until(c, func(): return b.state == b.State.UNSETTLE, 90.0)
+	var fishing_silent: bool = not b.is_singing()
+	_end_spoken_line()
+	check("silent all the while he fishes, and he sings again the next time he rows", fishing_silent and _until(c, func(): return b.is_singing(), 12.0) and b.state == b.State.ROW)
+	b._voice.stop()
+	while b.state == b.State.ROW: c.step(DT); again = again or b.is_singing()
+	check("once for each time he rows, never a loop", not again)
+	# Act: called ashore in the middle of a song
+	_until(c, func(): return b.is_singing(), 120.0)
+	var sang: bool = b.is_singing()
+	b.call_ashore()
+	b.advance(DT, false)
+	check("called ashore, he stops singing and comes", sang and not b.is_singing() and b.state == b.State.ROW_HOME)
 	c.queue_free()
 	await get_tree().process_frame

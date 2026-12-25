@@ -1116,8 +1116,8 @@ const LINES: Dictionary = {
 	},
 	"town_law_backshot": {
 		"speaker": "sheriff",
-		"text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
-		"seconds": 6.405,
+		"text": "IN THE BACK?! You green little snake! No trial, no talk. You're going to JAIL!",
+		"seconds": 6.605,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_law_backshot.ogg"
@@ -1321,6 +1321,14 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/audio/logan/logan_wrong_water.ogg"
+	},
+	"logan_boat_song": {
+		"speaker": "logan",
+		"text": "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream.",
+		"seconds": 11.205,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/audio/logan/logan_boat_song.ogg"
 	},
 	"town_cert1_0": {
 		"speaker": "minister",

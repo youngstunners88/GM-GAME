@@ -967,6 +967,7 @@ func _tick(delta: float) -> void:
 	if _skiff != null:
 		if _horse_needs_logan(): _skiff.call_ashore()
 		else: _skiff.release()
+		_skiff.may_sing = _talk_t <= 0.0
 		_skiff.advance(delta, _staged and _talk_t <= 0.0 and not (_patch != null and _patch.is_working()))
 		_tick_fish_gag(delta)
 	if _beat == Beat.HANDOFF and _player_pos.z > 59:
