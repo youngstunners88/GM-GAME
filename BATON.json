@@ -28,26 +28,16 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261224-2217-4399cee0",
-      "sha": "4399cee0e0ccac6b14ffed243168a6f6faaf1f88",
-      "aboard": [
-        [
-          "claude/fix-horse-mount-crash",
-          "d68ffd1cb655bc128de6daf836e00018335f356e"
-        ]
-      ],
-      "retried": true
-    },
+    "train": null,
     "landed": {
-      "sha": "7e131497cf973d9b87ad019fe2b28b3c7d506bba",
+      "sha": "56e2095a0af4ccd095356977948f1c9df1493bd5",
       "branches": [
         "claude/fix-mine-lift-view-214f",
         "claude/live-playtest",
         "claude/fix-lake-gun-gloves-0533",
-        "claude/laughing-lovelace-r0xo9l"
-      ],
-      "alarm": true
+        "claude/laughing-lovelace-r0xo9l",
+        "claude/fix-horse-mount-crash"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
