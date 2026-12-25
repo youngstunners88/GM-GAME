@@ -73,6 +73,14 @@ PY
 }
 train=$(git rev-parse HEAD); mkdir -p web/game && echo new > web/game/index.html && git add -A && git commit -qm "build: export"
 ok "the train's pass counts after CI added its export" '[ "$(passed "[\"$train\",\"o/r\",\"success\"]")" = 7 ]'
+ok "a pass without a downloadable build is no build" '[ "$(python3 - "$train" <<PY
+import importlib.util, sys
+s = importlib.util.spec_from_file_location("p", "scripts/ci/passed.py"); p = importlib.util.module_from_spec(s); s.loader.exec_module(p)
+run = lambda i, sha: {"id": i, "head_sha": sha, "status": "completed", "conclusion": "success", "head_repository": {"full_name": "o/r"}}
+p.get = lambda path: {"artifacts": [{"name": p.BUILD, "expired": "runs/7/" in path}]}
+print(p.find("HEAD", lambda sha: [run(7, sha), run(8, sha)] if sha == sys.argv[1] else [], p.has_build), p.find("HEAD", lambda sha: [run(7, sha)], p.has_build))
+PY
+)" = "8 None" ]'
 ok "a failed run does not" '[ "$(passed "[\"$train\",\"o/r\",\"failure\"]")" = None ]'
 ok "nor does a run in somebody else's copy" '[ "$(passed "[\"$train\",\"x/r\",\"success\"]")" = None ]'
 echo changed > src/a.gd && git add -A && git commit -qm change

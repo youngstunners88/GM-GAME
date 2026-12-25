@@ -15,11 +15,11 @@ Skill: `be-superintelligent` (log and rerun modes).
 
 ## [2026-12-25] Send the train's finished build to itch without building again on master
 
-- **Status:** `OPEN`
+- **Status:** `SOLVED`
 - **Diagnosis:** missing permission
 - **Goal:** Skip `prepare` and `export` on master (about 4 minutes) when the train already built the same content.
 - **Failing check:** Reading another run's artifact needs the workflow token to have `actions: read`. The work order excluded wider permissions.
-- **Next time, try:** with the founder's yes, `permissions: actions: read` for the `ship` job and `run-id` on its download step. The build tag must then name the train's commit.
+- **Solved on:** 2026-12-25, after the founder allowed it: `actions: read` on the `ship` job only.
 
 ## [2026-12-25] Restoring Godot's import by content alone
 
