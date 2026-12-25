@@ -349,7 +349,7 @@ func _step_hand(h: Hand, delta: float) -> void:
 		_on_errand(h, delta)
 	elif not h.path.is_empty():
 		h.t = 0.0
-		_follow(h, HURRY_MPS if h.state == "shoo" else WALK_MPS, delta)
+		_follow(h, HURRY_MPS if h.state in ["shoo", "see_to"] else WALK_MPS, delta)
 	else:
 		call("_" + h.id, h, h.m, delta)
 	if h.id == "foreman":
@@ -483,6 +483,14 @@ func _foreman(h: Hand, m, delta: float) -> void:
 		_go(h, "done")
 	match h.state:
 		"see_to":                                                     # over a man who is down, until something else needs him
+			if h.n == 0 and h.t > 0.1:                                 # the last steps, right up to him
+				h.n = 1
+				var off: Vector3 = (m.global_position - h.danger) * Vector3(1, 0, 1)
+				for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0]:
+					var by: Vector3 = h.danger + off.normalized().rotated(Vector3.UP, turn) * 1.15
+					if off.length() > 1.4 and crew.loss.fright.clear_of_bodies(m.global_position, by, 0.85) and _open_way(m.global_position, by, _solid_near(m.global_position.lerp(by, 0.5), h)):
+						h.path = [by]
+						return
 			if m.turn_to(m.yaw_to(h.danger), delta) > 0.2:
 				m.stride(0.0)
 			else:
@@ -490,7 +498,9 @@ func _foreman(h: Hand, m, delta: float) -> void:
 				m.nod = 0.35
 			if h.t > 30.0:
 				m.nod = 0.0
+				var spot: Vector3 = _w(NODES[h.node])
 				_next_round(h)
+				h.path.push_front(spot)
 		"shoo":                                                       # Lil Blunt is in the way: he is seen off, then back to the rounds
 			if not crew.way.boss(h, m, delta):
 				m.release()
@@ -1401,7 +1411,7 @@ func _route(from: String, to: String) -> Array:
 # ---------------------------------------------------------------- a shot
 func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 	for h: Hand in hands:
-		if h.m.down == "" and h.m.global_position.distance_to(where) < radius:
+		if h.m.down == "" and not (crew.loss != null and crew.loss.fright.has(h.m)) and h.m.global_position.distance_to(where) < radius:
 			h.alert_t = DANGER_HOLD
 			h.danger = where
 			if h.talk != null:
@@ -1411,6 +1421,10 @@ func notify_danger(where: Vector3, radius: float = 40.0) -> void:
 
 ## Whoever has something in his hands keeps it and looks round; the others turn to the noise.
 func _alert(h: Hand, delta: float) -> void:
+	if crew.loss != null and crew.loss.fright.has(h.m):
+		h.t -= delta
+		crew.loss.fright.act(h, delta)
+		return
 	h.alert_t -= delta
 	h.t -= delta
 	var m = h.m

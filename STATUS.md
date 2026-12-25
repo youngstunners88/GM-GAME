@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **When a man of the Stockpile is shot, the men beside him react** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/stockpile-fright/before_after.jpg`.
+  - **Before:** the others turned and then stood still for about twelve seconds, 1.2 m from the wounded man.
+  - **Now:** each man flinches in his own moment, within half a second. Then one with free hands goes to the wounded man and bends to him, some back away from the gun with their palms up, some cover their heads, and a man with a load ducks and keeps hold of it. The foreman goes to him at once. After 10 to 18 seconds everyone is back on his exact spot and the work goes on.
+  - **Unchanged:** the arrest, the cell, the empty place of a dead man, the bandaged man and who takes over whose job.
+  - **Gate:** `STOCKPILE FRIGHT` (ten shootings) fails 25 checks on the old yard. No new asset files.
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
