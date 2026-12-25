@@ -564,8 +564,7 @@ func _extras_mount_ok() -> bool:
 
 var _extras_seen: String = ""
 
-## The director pauses the tree until the cart can draw. The session's
-## normal _process cannot advance the lift during that pause.
+## Advance the lift while the scene tree is paused.
 func prepare_under_cover() -> float:
 	if _warm_hold:
 		_tick_hideout_warm()
