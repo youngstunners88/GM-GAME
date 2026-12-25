@@ -730,7 +730,11 @@
       "state": "paused",
       "at": 1798174058.6338189,
       "resets": 1798336800.0,
-      "saved": "claude/relay-save-claude-fix-weapon-details-4bda-12250448"
+      "saved": "claude/relay-save-claude-fix-weapon-details-4bda-12250448",
+      "offered": {
+        "to": "acct-9e9d83",
+        "at": 1798174123.4346898
+      }
     }
   },
   "playtest": {
