@@ -1,7 +1,7 @@
 # Source
 
 Vendored unchanged from https://github.com/DannyMac180/skills/tree/main/be-delusional
-(commit `6ac2463d48e83bc68310cb305c3c3e7f59d80b0e`, MIT, `LICENSE` here). Do not edit `SKILL.md` or `README.md`:
+(commit `5f9885d80fb9eb5a9fb4d28565a0dc3181bb3e09`, MIT, `LICENSE` here). Do not edit `SKILL.md` or `README.md`:
 to update, copy them again from upstream and bump the commit above.
 
 ## How this repo uses it

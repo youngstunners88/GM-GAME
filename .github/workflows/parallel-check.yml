@@ -94,7 +94,7 @@ jobs:
           retention-days: 1
 
   clean-import:
-    needs: plan
+    needs: [plan, prepare]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

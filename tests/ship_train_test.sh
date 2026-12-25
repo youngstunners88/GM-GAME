@@ -22,7 +22,7 @@ elif a[:2] == ["workflow", "run"]:
     json.dump(runs, open(path, "w"))
 elif a[:2] == ["run", "view"]:
     run = next(r for r in runs if str(r["databaseId"]) == a[2])
-    steps = [{"name": run["failed"], "conclusion": "failure"}] if run.get("failed") else [{"name": "Deploy to itch.io via butler", "conclusion": "success"}]
+    steps = [{"name": run["failed"], "conclusion": "failure"}] if run.get("failed") else [{"name": "Deploy to itch.io via butler", "conclusion": "success"}] if run.get("deployed", run["status"] == "completed") else []
     print(json.dumps({"jobs": [{"steps": steps, "conclusion": "failure" if run.get("failed") else "success", "databaseId": run["databaseId"]}]}))
 elif a[0] == "api" and "annotations" in a[1]:
     run = next(r for r in runs if str(r["databaseId"]) == a[1].split("/")[-2])
@@ -213,6 +213,22 @@ build claude/behind src/behind.txt b; ready claude/behind; own claude/behind com
 (cd "$T/b" && git fetch -q && git checkout -q -B direct2 origin/master && echo d > src/direct2.txt && git add -A && git commit -qm direct2 && git push -q origin HEAD:master)
 out=$(session tick)
 ok "a branch behind master is checked together with it" 'grep -q "NEW TRAIN.*claude/behind" <<<"$out" && [ -z "$(on src/behind.txt)" ]'
+settle
+
+build claude/solo src/solo.txt solo; ready claude/solo; own claude/solo in_progress
+out=$(session tick)
+ok "a branch on top of master rides on its own running check" 'grep -q "NEW TRAIN claude/solo on its own check" <<<"$out" && ! git -C "$T/origin.git" branch | grep -q "$(date -u +%Y%m%d-%H%M).*solo"'
+finish failure; out=$(session tick)
+ok "one failure there gets one more run" 'grep -q "running the train once more" <<<"$out" && ! grep -q HELD <<<"$out"'
+finish success; out=$(session tick)
+ok "and it lands on green" '[ "$(on src/solo.txt)" = solo ] && grep -q LANDED <<<"$out"'
+python3 -c "import json; p='$T/gh/runs.json'; r=json.load(open(p)); r[-1]['deployed']=True; json.dump(r,open(p,'w'))"
+out=$(session tick); ok "live is reported as soon as the deploy step is done" 'grep -q "LIVE on itch" <<<"$out"'
+settle
+build claude/solo2 src/solo2.txt solo; ready claude/solo2; own claude/solo2 in_progress; session tick >/dev/null
+(cd "$T/b" && git fetch -q && git checkout -q -B direct3 origin/master && echo d > src/direct3.txt && git add -A && git commit -qm direct3 && git push -q origin HEAD:master)
+tip=$(git -C "$T/origin.git" rev-parse claude/solo2); finish success; out=$(session tick)
+ok "when master moved, it goes on a real train and its branch is not touched" 'grep -q "goes on a train with it" <<<"$out" && grep -q "NEW TRAIN claude/train-" <<<"$out" && [ -z "$(on src/solo2.txt)" ] && [ "$(git -C "$T/origin.git" rev-parse claude/solo2)" = "$tip" ]'
 settle
 
 # --- finding the branch that broke a train

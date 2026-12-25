@@ -182,11 +182,20 @@ def mark(kind):
     print(f"{branch} marked {kind} at {git('rev-parse', '--short', 'HEAD')}.")
     if kind == "ready":
         print("Start the next build now; the conductor picks this up. New commits on this branch need a new mark.")
+        wake_robot()
         try:
             show_twins(branch)
             show_queue(branch)
         except (Exception, SystemExit) as e:
             print(f"note: the queue could not be checked for clashes ({e})")
+
+
+def wake_robot():
+    """Start the robot's next step now. Its schedule finds the mark anyway, only later."""
+    try:
+        gh("api", "-X", "POST", f"repos/{repo()}/actions/workflows/ship-train.yml/dispatches", "-f", "ref=master")
+    except (RuntimeError, OSError, subprocess.SubprocessError):
+        pass
 
 
 def remind():
@@ -486,7 +495,7 @@ def check_live(step):
         return
     since = [r for r in recent_runs("master") if is_ancestor(landed["sha"], r["headSha"])]
     for r in since:
-        if r["status"] == "completed" and r["conclusion"] == "success" and deployed(r["databaseId"]):
+        if r["conclusion"] not in ("failure", "cancelled", "skipped") and deployed(r["databaseId"]):
             landed["live"] = True
             measure(r)
             step.say(f"LIVE on itch: master {landed['sha'][:8]} ({', '.join(landed['branches'])})", live=True)
@@ -542,11 +551,11 @@ def finish_train(step):
         step.auto["suspects"] = first + [b for b in names if b not in first]
         step.auto["next"] = len(first)
         step.say(f"{t['branch']} failed at {failed}, run {run['databaseId']}. Next, to find the cause: {', '.join(first)}", True)
-    elif not t.get("retried") and own_checks(t["aboard"][0][0])[0] != "failed":
+    elif not t.get("retried") and (t.get("own") or own_checks(t["aboard"][0][0])[0] != "failed"):
         # Its own checks did not fail, so a single failure here may be a slow machine.
         t["retried"] = True
-        gh("run", "rerun", str(run["databaseId"]), "-R", repo())
-        step.say(f"{names} failed at {failed}, but not in its own checks; running the train once more")
+        gh("run", "rerun", str(run["databaseId"]), "--failed", "-R", repo())
+        step.say(f"{names} failed at {failed}, " + ("" if t.get("own") else "but not in its own checks; ") + "running the train once more")
         return False
     else:
         b, sha = t["aboard"][0]
@@ -564,6 +573,10 @@ def land(step, t):
         if clash:
             step.auto["train"] = None
             step.say(f"master moved and clashes with {t['branch']} in {', '.join(clash[:5])}; building a new train", True)
+            return True
+        if source_changes(t["sha"], commit) and t.get("own"):
+            step.auto["train"] = None
+            step.say(f"master moved with new work; {t['branch']} goes on a train with it")
             return True
         if source_changes(t["sha"], commit):
             again, _ = merge(t["sha"], master, "Merge master into the train")
@@ -613,7 +626,7 @@ def proven(step, waiting):
         state, run = own_checks(b)
         if state == "failed" and reran.get(b) != run["databaseId"]:
             reran[b] = run["databaseId"]
-            gh("run", "rerun", str(run["databaseId"]), "-R", repo())
+            gh("run", "rerun", str(run["databaseId"]), "--failed", "-R", repo())
             step.say(f"{b}: its own checks failed, run {run['databaseId']}; running them once more while the others go")
         elif state == "failed":
             failed = what_failed(run["databaseId"])
@@ -661,6 +674,13 @@ def build(step):
     if run:
         step.say(f"run {run['databaseId']} already passed on exactly this content; no second check")
         land(step, {"branch": aboard[0][0], "sha": tip, "aboard": aboard})
+        return
+    b, sha = aboard[0]
+    state, run = own_checks(b)
+    if len(aboard) == 1 and state == "running" and run["headSha"] == git("rev-parse", ref(b)) and is_ancestor(ref("master"), ref(b)):
+        # The branch already sits on master, so its own check is checking exactly what would land.
+        step.auto["train"] = {"branch": b, "sha": run["headSha"], "aboard": aboard, "own": True}
+        step.say(f"NEW TRAIN {b} on its own check, run {run['databaseId']}: {b}")
         return
     branch = "claude/train-" + time.strftime("%Y%m%d-%H%M-", time.gmtime()) + tip[:8]
     if not push(tip, branch):

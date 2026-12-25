@@ -65,6 +65,14 @@ ok "a live shipper keeps the job until its next step" '[ "$(field holder)" = acc
 as $S python3 scripts/ship-train.py tick > "$T/step.log" 2>&1
 ok "its next step hands over" 'grep -q "HANDED OVER to acct-$O" "$T/step.log"'
 ok "and the asker becomes the shipper" 'wait $W && grep -q "The job is yours" "$T/swap.log" && [ "$(field holder)" = acct-$O ] && [ "$(field wanted)" = None ]'
+as $S python3 - <<'PY'
+import importlib.util
+s = importlib.util.spec_from_file_location("b", "scripts/ship-baton.py"); b = importlib.util.module_from_spec(s); s.loader.exec_module(b)
+run = lambda i, result, failed, slow: {"id": i, "at": i, "branch": "x", "result": result, "min": 12, "failed": failed, "slow": slow}
+b.update(lambda r: r.update(runs=[run(1, "success", [], ["town", 390]), run(2, "failure", ["stall"], ["town", 400]), run(3, "failure", ["stall", "lake"], ["town", 380])]), "measured")
+PY
+first=$(ship $O go)
+ok "go names the slowest and the most often failing check" 'grep -q "checks: last 3 checks: 2 failed, 12 min typical. Slowest: town (400s). Fails most: stall x2, lake x1" <<<"$first"'
 ok "the state page is written for people" 'git -C "$T/origin.git" show claude/ship-baton:STATE.md | grep -q "holder: acct-$O"'
 ok "the log tells the story" 'ship a log | grep -q "hands over to acct-$O"'
 mv "$T/origin.git" "$T/gone.git"

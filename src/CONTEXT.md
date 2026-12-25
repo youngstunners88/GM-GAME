@@ -47,4 +47,4 @@ Indentation is per file: `src/input/mobile/*`, `blaze_rush.gd`, `level_base.gd`,
 - Never touch the front-page-locked files (`scripts/front-page-lock.sh list`).
 - Web export stays non-threaded. Compatibility renderer: no volumetric fog (fake haze with cards), keep MultiMesh for vegetation.
 - Tests: `godot --headless --path . res://tests/<name>.tscn`; captures: `tools/ep2_shots/*` under `xvfb-run`.
-- Ship every change: STATUS.md -> commit -> push -> `scripts/ship-to-master.sh` -> prove the itch deploy.
+- Ship every change: STATUS.md -> commit -> `python3 scripts/ship.py ready`; the train checks, lands and proves the deploy.
