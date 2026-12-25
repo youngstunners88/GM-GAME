@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
+  - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
+  - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
+  - **Wall jump:** one wall gives one wall jump until he lands, stomps an enemy, takes a ladder or reaches a wall on the other side. It no longer gives a spent air jump or dash back. Before, he could climb one wall forever.
+  - **Gates:** `ep1_air_jump_once_test` (14 checks) and `ep1_single_double_jump_reach_test` (101 checks) now run in CI.
 - 2026-12-24 (newest): **The horses' hooves stay on the ground, and Inferno steers and shoots by a rifle bolted to the quad's handlebar** (ready, ships on the next train; not founder-verified, hard-refresh). Pictures: `docs/captures/horse-gaits-quad-mount-2026-12-24/`.
   - **Horses:** the trail, Logan's Lake, the auction road and the heist believed the walk covered 1.9 m/s; it covers 0.70, so hooves slid by up to 4.4 m/s. Every ridden, led and carriage horse now walks, lengthens his walk, trots or gallops by his real speed, and a planted hoof slides under 0.05 m/s. The getaway carriages gallop; they only ever walked before. Ride speeds and hoof sounds are unchanged.
   - **Rifle:** it hung in the air beside the quad. Two clamps on the right handlebar, two rails and a brace now hold a swivel post and an iron cradle. The stock is his right-hand grip; he swings the rifle on the post to shoot while his left hand steers.

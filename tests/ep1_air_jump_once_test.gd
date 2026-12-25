@@ -154,6 +154,41 @@ func _wall_jump() -> void:
 	Input.action_release("move_right")
 	Input.action_release("jump")
 	_check("wall jump after a spent air jump", p.velocity.x < -200.0 and p.velocity.y < 0.0, "from x %.0f: velocity %s" % [x, p.velocity])
+	var spent: float = await _lift(3)
+	_check("a wall jump does not give a spent air jump back", spent < 1.0, "%.1f px" % spent)
+	await _stand(700, FLOOR_TOP)
+	Input.action_press("move_right")
+	await _jump()
+	var best: float = p.global_position.y
+	var offs: int = 0
+	for i in 400:                                # as greedy as he can be on one wall
+		if p.is_on_floor(): break
+		Input.action_release("jump")
+		await get_tree().physics_frame
+		if p.input_handler.is_wall_sliding or p.velocity.y > 0.0:
+			Input.action_press("jump")
+			await _frames(3)
+			if p.velocity.x < -200.0: offs += 1
+		best = minf(best, p.global_position.y)
+	_check("one wall gives one wall jump, so he comes down again", offs == 1 and p.is_on_floor(),
+		"%d wall jumps, %.0f px up, on floor %s" % [offs, FLOOR_TOP - 32.0 - best, p.is_on_floor()])
+	_solid(Rect2(600, 200, 40, 700))             # a second wall opposite, for the way up between two
+	await _stand(700, FLOOR_TOP)
+	Input.action_press("move_right")
+	await _jump()
+	var sides: Array = []
+	for i in 200:
+		if sides.size() == 3: break
+		Input.action_release("jump")
+		await get_tree().physics_frame
+		if p.input_handler.is_wall_sliding:
+			var right: bool = p.input_handler.facing_right
+			Input.action_press("jump")
+			await _frames(2)
+			sides.append("right" if right else "left")
+			Input.action_release("move_right" if right else "move_left")
+			Input.action_press("move_left" if right else "move_right")
+	_check("two walls can still be climbed side to side", sides == ["right", "left", "right"], str(sides))
 
 func _stomp() -> void:
 	await _stand(400, FLOOR_TOP)

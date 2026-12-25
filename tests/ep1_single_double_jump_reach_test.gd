@@ -96,7 +96,7 @@ func _level(n: int) -> void:
 	while moved and not left.is_empty():
 		moved = false
 		for l in ladders.duplicate():
-			if l.top_y() < 640.0 and await _climb(l):
+			if await _climb(l):
 				ladders.erase(l)
 				moved = true
 				print("  [PASS] %d climbs the ladder %s, stands at %s" % [n, l.global_position, p.global_position])
@@ -119,8 +119,7 @@ func _level(n: int) -> void:
 	print(" level %d" % n)
 	for d in decks: _check("%d stands on %s" % [n, d.name], d.has("how"), d.get("how", "NOT REACHED"))
 	for l in ladders:
-		if l.top_y() >= 640.0: print("  [NOTE] %d ladder %s hangs below the ground and leads nowhere" % [n, l.global_position])
-		else: _check("%d climbs the ladder %s" % [n, l.global_position], false, "NOT CLIMBED, ends at %s" % p.global_position)
+		_check("%d climbs the ladder %s" % [n, l.global_position], false, "NOT CLIMBED, ends at %s" % p.global_position)
 	for door: String in LEVELS[n].doors:
 		var how: String = await _reach({"area": LEVELS[n].doors[door], "name": door}, reached)
 		_check("%d touches the %s" % [n, door], how != "", how if how != "" else "NOT REACHED")
@@ -221,9 +220,9 @@ func _on(d: Dictionary) -> bool:
 	var r: Rect2 = _rect(d.shape)
 	return p.is_on_floor() and absf(p.global_position.y + BOX - r.position.y) < 4.0 and p.global_position.x + BOX > r.position.x and p.global_position.x < r.end.x
 
-## Up the ladder from its foot, a little left or right of its middle; he must come off the top standing.
+## Up the ladder from its foot, holding only "up", from its middle and from either side; every time he must come off the top standing.
 func _climb(ladder: Node2D) -> bool:
-	for off in [-16.0, -24.0, -20.0, -8.0]:
+	for off in [-28.0, -22.0, -10.0, -4.0, -16.0]:
 		_release()
 		p.global_position = Vector2(ladder.global_position.x - 90.0, 560.0)       # out of the ladder first
 		await _frames(4)
@@ -236,5 +235,7 @@ func _climb(ladder: Node2D) -> bool:
 			if i > 5 and not p._climbing: break
 		_release()
 		await _frames(30)
-		if p.is_on_floor() and p.global_position.y < ladder.top_y() + 60.0: return true
-	return false
+		if not p.is_on_floor() or absf(p.global_position.y - ladder.top_y()) > 60.0 or p.global_position.y > 540.0:
+			print("  from %.0f px off its middle he ends at %s" % [off + 16.0, p.global_position])
+			return false
+	return true
