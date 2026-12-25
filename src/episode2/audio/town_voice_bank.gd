@@ -1098,6 +1098,38 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_law_fine.ogg"
 	},
+	"town_law_train": {
+		"speaker": "sheriff",
+		"text": "HEY! You shot the GoldMine train! That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!",
+		"seconds": 6.905,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_law_train.ogg"
+	},
+	"town_law_cow": {
+		"speaker": "sheriff",
+		"text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
+		"seconds": 7.305042,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_law_cow.ogg"
+	},
+	"town_law_backshot": {
+		"speaker": "sheriff",
+		"text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+		"seconds": 6.405,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_law_backshot.ogg"
+	},
+	"town_law_patched": {
+		"speaker": "sheriff",
+		"text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
+		"seconds": 6.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/town_law_patched.ogg"
+	},
 	"town_cold_sheriff_0": {
 		"speaker": "sheriff",
 		"text": "Walk soft, Blunt. My town remembers.",

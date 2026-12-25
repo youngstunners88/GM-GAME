@@ -275,6 +275,8 @@ var _bumps: TOWN_BUMPS = null
 var _law: Ep2TownLaw = null
 var _miners: Ep2BackLotMiners = null
 var _stockpile: Node3D = null              # the Stockpile's workers + the Reserve's inspect (streamed: Ep2Extras.STOCKPILE_WORKERS)
+const TRAIN_SHOUT_DELAY := 0.55                      # s: his shout comes after the gun's report, not under it
+var _train_shout_t: float = 0.0
 var _fine_toast_t: float = 0.0
 var _fine_toast_text: String = ""
 var _stable_yard: Ep2StableYard = null
@@ -1119,10 +1121,10 @@ func _train_covered(eye: Vector3, dir: Vector3, t: float) -> bool:
 	var first: Dictionary = _law.trace(eye, dir)
 	return first.has("protected") or (str(first.get("kind", "miss")) != "miss" and float(first.get("t", INF)) < t)
 
-## The Sheriff calls the train's fine with his recorded purse line; the banner carries the sum and what is left or owed.
+## The Sheriff calls the train's fine; the banner carries the sum and what is left or owed.
 func _train_fined() -> void:
 	super()
-	_speak(Ep2TownVoiceBank.id_for("sheriff", Ep2TownLaw.FINE_LINE))
+	_train_shout_t = TRAIN_SHOUT_DELAY
 
 func _set_eye_view(on: bool) -> void:
 	super(on)
@@ -2950,6 +2952,10 @@ func _tick(delta: float) -> void:
 		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
 	if _miners != null: _miners.set_foreground_speech(scene_speaks)
 	if _stockpile != null and _stockpile.voice != null: _stockpile.voice.quiet = scene_speaks
+	if _train_shout_t > 0.0:
+		_train_shout_t -= delta
+		if _train_shout_t <= 0.0:
+			_caption_line("SHERIFF", Ep2TownLaw.TRAIN_LINE)
 	if _fine_toast_t > 0.0:
 		_fine_toast_t = maxf(0.0, _fine_toast_t - delta)
 		if _fine_toast_t == 0.0 and _hud != null:
@@ -3787,13 +3793,15 @@ func _law_cow_fine(amount: int, tender: String, debt: int) -> void:
 	var bill: String = "7 BTC" if tender == "btc" else "%d ETH" % amount
 	if debt > 0:
 		bill += " (%d BTC ON THE BOOKS)" % debt
-	_law_shout(Ep2TownLaw.COW_LINE, Ep2TownLaw.FINE_LINE, "SHERIFF: HEY!! YOU SHOT A COW! FINE: %s" % bill)
+	_law_shout(Ep2TownLaw.COW_LINE, Ep2TownLaw.FINE_LINE, "YOU SHOT A COW!  FINE: %s" % bill, true)
 
-## A line with no recording yet: a banner carries the words and the Sheriff's nearest recorded take carries his voice.
-func _law_shout(line: String, stand_in: String, banner: String) -> void:
-	if Ep2TownVoiceBank.id_for("sheriff", line) != "":
+## The banner beside a line the Sheriff shouts: always for a bill. A line with no recording also gets its words on the banner and his
+## nearest recorded take as his voice.
+func _law_shout(line: String, stand_in: String, banner: String, bill: bool = false) -> void:
+	var recorded: bool = Ep2TownVoiceBank.id_for("sheriff", line) != ""
+	if recorded and not bill:
 		return
-	if stand_in != "":
+	if stand_in != "" and not recorded:
 		_speak(Ep2TownVoiceBank.id_for("sheriff", stand_in))
 	if _hud != null:
 		_hud.toast(banner, 4.0)

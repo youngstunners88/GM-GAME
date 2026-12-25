@@ -902,17 +902,6 @@
     "model_id": "eleven_text_to_sound_v2",
     "start_seconds": 0
   },
-  "train_passby": {
-    "source_hash": "b45fbb2a4eb67f66486b03176484633bc1cb8c569ee6983b458c6471efc588c0",
-    "processing_version": 2,
-    "sha256": "acc39554e448c6fada55805cccda841d88bd6b65f4be53af8382e9a13aa17a80",
-    "bytes": 105208,
-    "prompt": "Realistic 1880s steam locomotive passing by at speed on a frontier railway: rhythmic heavy chuffing approaching from far away, iron wheels clattering over rail joints, a hiss of escaping steam, one long deep steam whistle as it passes close, a strong Doppler shift, then the train fading into the distance. Outdoors, natural, no music, no voices.",
-    "seconds": 13.956735,
-    "loop": false,
-    "model_id": "eleven_text_to_sound_v2",
-    "start_seconds": 0
-  },
   "town_people_loop": {
     "source_hash": "5de4d50037c890d069612ea38b0441094d9584b80a39bb8760b7e6b5f2ce9458",
     "processing_version": 2,
@@ -6444,6 +6433,54 @@
     "voice_id": "pNInz6obpgDQGcFmaJgB",
     "model_id": "eleven_v4",
     "seconds": 4.305,
+    "start_seconds": 0
+  },
+  "town_law_train": {
+    "source_hash": "fd569825120ebc3ba0a0da83fd51bc3bb51df33b88d06107091154fee0c8e7b8",
+    "processing_version": 2,
+    "sha256": "7c07bc5b9573427969b71fe7be31b40c82892c6c5339447b1640044125ae3706",
+    "bytes": 54497,
+    "text": "HEY! You shot the GoldMine train! That's TEN Bitcoin, Blunt, and if you ain't got it, you'll owe it!",
+    "speaker": "sheriff",
+    "voice_id": "zskPkJFpKt6Fq5Aouk0g",
+    "model_id": "eleven_v4",
+    "seconds": 6.905,
+    "start_seconds": 0
+  },
+  "town_law_cow": {
+    "source_hash": "49c739d730a85f0cc012472773135851dd4d120729ae81fa845f17b8130727a9",
+    "processing_version": 2,
+    "sha256": "a70bc97efb45585bd6cc3f7e4fb339f8ce08754b2ec8bec10d176a5f0809aba5",
+    "bytes": 37586,
+    "text": "HEY! Put that iron DOWN! You shot a COW! That's SEVEN Bitcoin, Blunt, or the same in Ether!",
+    "speaker": "sheriff",
+    "voice_id": "zskPkJFpKt6Fq5Aouk0g",
+    "model_id": "eleven_v4",
+    "seconds": 7.305042,
+    "start_seconds": 0
+  },
+  "town_law_backshot": {
+    "source_hash": "60aede25fb99f431fe6ddc756930e7a53016cc57acb127725d7f0577021f0792",
+    "processing_version": 2,
+    "sha256": "a8eb3e2200c20473b96af8e81e927aea13704eb92640e00e7ce674bc960deed1",
+    "bytes": 33948,
+    "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+    "speaker": "sheriff",
+    "voice_id": "zskPkJFpKt6Fq5Aouk0g",
+    "model_id": "eleven_v4",
+    "seconds": 6.405,
+    "start_seconds": 0
+  },
+  "town_law_patched": {
+    "source_hash": "deba4cc544d5188ba82f601d8b630147c907594d3ee322accef9ca320750a6d6",
+    "processing_version": 2,
+    "sha256": "a71f32019040c6a81b29991df93083222a5c7c3e34fb204651fb96799b448770",
+    "bytes": 32102,
+    "text": "Doc patched him up. He still wants his draw, and this time you face him like a man.",
+    "speaker": "sheriff",
+    "voice_id": "zskPkJFpKt6Fq5Aouk0g",
+    "model_id": "eleven_v4",
+    "seconds": 6.005,
     "start_seconds": 0
   }
 }
