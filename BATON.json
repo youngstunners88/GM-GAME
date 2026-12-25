@@ -31,7 +31,8 @@
           "codex/boss3-film-handoff",
           "b79648d4b4fb7a062b3eba2d207922cbed8f6b43"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "55b119618b18fdc8bc27b7060b05b11f88d3cecd",
