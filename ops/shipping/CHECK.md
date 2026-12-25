@@ -2,7 +2,8 @@
 
 Everything that must pass before a change reaches players, and how it is kept fast without losing any of it.
 
-While `.github/workflows/parallel-check.yml` exists, the split check runs beside the old one and the old one still decides.
+`.github/workflows/parallel-check.yml` runs the same split on an older commit when asked (start it with `commit`), to compare a change of the
+check itself with verdicts that are already known.
 
 ## How a run flows
 | Job | Does | Blocks the ship |
