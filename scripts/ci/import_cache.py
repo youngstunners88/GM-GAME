@@ -7,12 +7,12 @@
   digest FILE    write what the import holds: one line per imported source and its settings
   same A B       compare two digests; exit 1 and name the differences
 """
-import hashlib, json, os, re, subprocess, sys, tempfile
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 MANIFEST = ".godot/import-sources.json"
 # Rebuilt by the editor in seconds. Never carried over, so a removed script or scene cannot linger in them.
-REBUILT = (".godot/editor", ".godot/global_script_class_cache.cfg", ".godot/uid_cache.bin", ".godot/scene_groups_cache.cfg", ".godot/shader_cache")
+REBUILT = (".godot/global_script_class_cache.cfg", ".godot/uid_cache.bin", ".godot/scene_groups_cache.cfg", ".godot/shader_cache")
 
 
 def git(*args):
@@ -34,6 +34,11 @@ def generated():
     return [n for n in names if n and not n.startswith((".godot", "web/game/"))]
 
 
+def rewritten():
+    """Tracked .import files that Godot changed while importing."""
+    return [n for n in git("ls-files", "-z", "--modified", "--", "*.import").split("\0") if n and os.path.exists(os.path.join(ROOT, n))]
+
+
 def key():
     text = open(os.path.join(ROOT, "project.godot"), encoding="utf-8").read()
     parts = [os.environ.get("GODOT_VERSION", "4.3-stable")]
@@ -44,16 +49,30 @@ def key():
     return hashlib.sha256("\0".join(parts).encode()).hexdigest()[:16]
 
 
+def mtime(path):
+    full = os.path.join(ROOT, path)
+    return int(os.stat(full).st_mtime) if os.path.exists(full) else 0
+
+
+def restore_times(record, changed):
+    """Godot 4.3 imports a file again when its time differs from the cache, even with equal checksums. Git already proved these equal."""
+    for p, (_, _, source, settings) in record.items():
+        for path, when in ((p, source), (p + ".import", settings)):
+            full = os.path.join(ROOT, path)
+            if when and p not in changed and os.path.exists(full):
+                os.utime(full, (when, when))
+
+
 def save(archive):
     now = blobs()
     sources = {p.removesuffix(".import"): None for p in [*generated(), *now] if p.endswith(".import")}
-    record = {p: [now.get(p), now.get(p + ".import")] for p in sources}
+    record = {p: [now.get(p), now.get(p + ".import"), mtime(p), mtime(p + ".import")] for p in sources}
     with open(os.path.join(ROOT, MANIFEST), "w") as f:
         json.dump({"key": key(), "sources": record}, f)
     with tempfile.NamedTemporaryFile("w", suffix=".txt") as names:
-        names.write("\n".join([".godot", *generated()]))
+        names.write("\n".join([".godot", *generated(), *rewritten()]))
         names.flush()
-        subprocess.run(["tar", "--exclude=.godot/editor", "--exclude=.godot/shader_cache", "-I", "zstd -T0 -3", "-cf", archive, "-T", names.name], cwd=ROOT, check=True)
+        subprocess.run(["tar", "--exclude=.godot/editor/*-folding-*", "--exclude=.godot/shader_cache", *(["-I", "zstd -T0 -3"] if shutil.which("zstd") else []), "-cf", archive, "-T", names.name], cwd=ROOT, check=True)
     print(f"saved {len(record)} imports, {os.path.getsize(archive) / 1e6:.0f} MB")
 
 
@@ -67,13 +86,14 @@ FILES = []
 
 def load(archive, exact=False):
     """exact: the archive comes from this very commit, so a difference is an error instead of work to redo."""
-    subprocess.run(["tar", "-I", "zstd -d", "-xf", archive], cwd=ROOT, check=True)
+    subprocess.run(["tar", "-xf", archive], cwd=ROOT, check=True)
     record = json.load(open(os.path.join(ROOT, MANIFEST)))
     now = blobs()
-    old = [p for p, (blob, settings) in record["sources"].items() if now.get(p) != blob or now.get(p + ".import") != settings]
+    old = [p for p, (blob, settings, *_) in record["sources"].items() if now.get(p) != blob or now.get(p + ".import") != settings]
     if exact:
         if old or record["key"] != key():
             sys.exit(f"this import belongs to other sources: {old[:5]}")
+        restore_times(record["sources"], ())
         print(f"loaded {len(record['sources'])} imports of this commit")
         return
     if record["key"] != key():
@@ -83,6 +103,10 @@ def load(archive, exact=False):
         for f in [*imported_files(p), *([] if p + ".import" in now else [p + ".import"])]:
             if os.path.exists(os.path.join(ROOT, f)):
                 os.remove(os.path.join(ROOT, f))
+    settings = [p + ".import" for p in old if p + ".import" in now]
+    for i in range(0, len(settings), 200):
+        git("checkout", "--", *settings[i:i + 200])
+    restore_times(record["sources"], set(old))
     for p in REBUILT:
         subprocess.run(["rm", "-rf", os.path.join(ROOT, p)], check=True)
     print(f"loaded {len(record['sources']) - len(old)} imports; {len(old)} sources changed and are imported again")
@@ -95,7 +119,10 @@ def digest(out):
         full = os.path.join(ROOT, f)
         if f.startswith("web/game/") or not os.path.exists(full):
             continue
-        text = open(full, encoding="utf-8").read()
+        if f.endswith(".translation"):
+            lines.append(f)
+            continue
+        text = open(full, encoding="utf-8", errors="replace").read()  # Godot can leave raw bytes in the uid line
         dest = re.findall(r'"res://(\.godot/imported/[^"]+)"', text)
         missing = sorted({d for d in dest if not os.path.exists(os.path.join(ROOT, d))})
         settings = re.sub(r'^uid=.*\n', "", text, flags=re.M)
