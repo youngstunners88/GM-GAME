@@ -14,7 +14,7 @@ check itself with verdicts that are already known.
 | `clean-import` | the same import without any cache, and compares. Skipped only when no imported source changed since master proved it | yes |
 | `part` 1..N | the gates, split over machines | yes |
 | `verdict` | every gate of the list ran, once, and passed | yes |
-| `export` | builds the game, pack checks, security audit | yes |
+| `export` | builds the game, pack checks, security audit. On master skipped when the run that passed this content still has its build | yes |
 | `ship` | saves the export; on master, itch | |
 
 ## Rules that keep it honest
@@ -22,6 +22,7 @@ check itself with verdicts that are already known.
    is copied. Add a gate there, as three lines like its neighbours, and it runs.
 2. **Nothing gets lost.** `gates.py audit` fails when a line is in no part. `gates.py verdict` fails when a gate did not report.
 3. **A pass is reused only for equal content**: the same git tree, leaving out `web/game/`, which CI writes. Doubt means the check runs.
+   Master then also takes that run's build, so the build tag in the game names the train's commit, not always master's newest one.
 4. **An import is reused per file, only for equal content.** Every other file is imported again.
 5. **A gate that reads the clock runs alone** on its machine. The tool sees that in the test's code.
 6. **Pictures for people do not belong in Godot's import.** `docs/`, `artifacts/`, `design/` and `work-notes/` carry a `.gdignore`.

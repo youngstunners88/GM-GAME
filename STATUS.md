@@ -10,7 +10,10 @@
   - **Two sessions fixing the same thing** are named when a build starts, when a brief is written and when it is marked ready.
   - **Folders:** `CLAUDE.md` is a third shorter and sends each task to one page for its area (`ops/CONTEXT.md`, `src/episode2/CONTEXT.md` are new). No rule was dropped.
   - **Way back:** `"mode": "serial"` in `ops/shipping/check.json`.
-- 2026-12-25 (newest): **Shipping tools: a stalled download no longer holds up a train** (ready, ships on the next train; the game itself is unchanged).
+- 2026-12-25 (newest): **Shipping tools: master uploads the build the train already made** (ready, ships on the next train; the game itself is unchanged).
+  - **Approved by the founder:** the upload step may read builds from this repository's other runs. Only that step, read only.
+  - **Security scan:** same rules and findings, several times faster. Three planted leaks were all caught.
+- 2026-12-25 (newest): **Shipping tools: a stalled download no longer holds up a train** (LIVE on itch (master `fc1d18e8`, uploaded 2026-12-25 23:04 KST); the game itself is unchanged). A change went from ready to live in 16 min 28 s.
   - **Before:** GitHub's own code download hung for 30 minutes on the second train. **Now:** 30 seconds without data drops it and it is tried again; the time limits of the jobs are halved.
   - **Correction:** `ship.py speed` counted old work twice in "ready to live". The figure before this work is 5.2 hours, not 7.4.
 - 2026-12-25 (newest): **Four details of the weapons in his hands: Thompson bracers, MP18 and Thompson aim, the Winchester 1887's flash, the bare pickaxe arm** (changed, waiting for the playtest and the founder). Before / after, same moment in town: `docs/captures/held-weapons/weapon_details_before_after.jpg`, `docs/captures/held-weapons/thompson_bracers_before_after.jpg`.

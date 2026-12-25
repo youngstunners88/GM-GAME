@@ -84,6 +84,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       passed: ${{ steps.plan.outputs.passed }}
+      build: ${{ steps.plan.outputs.build }}
       mode: ${{ steps.plan.outputs.mode }}
       parts: ${{ steps.plan.outputs.parts }}
       count: ${{ steps.plan.outputs.count }}
@@ -111,8 +112,10 @@ jobs:
           [ "$SERIAL" != true ] || mode=serial
           passed=$(python3 scripts/ci/passed.py || true)
           [ "$SERIAL" != true ] || passed=
+          build=
+          if [ -n "$passed" ] && [ "$GITHUB_REF" = refs/heads/master ]; then build=$(python3 scripts/ci/passed.py --build || true); fi
           python3 scripts/ci/gates.py audit --part "1/$parts" --jobs "$jobs"
-          { echo "mode=$mode"; echo "count=$parts"; echo "jobs=$jobs"; echo "passed=$passed"
+          { echo "mode=$mode"; echo "count=$parts"; echo "jobs=$jobs"; echo "passed=$passed"; echo "build=$build"
             echo "parts=$(python3 -c "import json,sys; print(json.dumps(list(range(1, int(sys.argv[1]) + 1))))" "$parts")"; } >> "$GITHUB_OUTPUT"
           if [ -n "$passed" ]; then echo "::notice::Run $passed already passed every gate on exactly this content"; fi
 
@@ -143,6 +146,8 @@ jobs:
           GITLEAKS_ENABLE_SUMMARY: true
 
       - name: Security Sentinel
+        env:
+          LC_ALL: C  # compares bytes: the same findings, several times faster on the game's binary files
         run: ./scripts/security-sentinel.sh --fail-on=high
 
       # FOUNDER-LOCKED FRONT PAGE. The founder builds in several sessions in
@@ -1475,6 +1480,7 @@ jobs:
 
   export:
     needs: [plan, prepare]
+    if: needs.plan.outputs.build == ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -1863,10 +1869,13 @@ jobs:
           retention-days: 14
 
   ship:
-    needs: [verdict, export]
+    needs: [plan, verdict, export]
     # Written out, because GitHub otherwise skips this job whenever an earlier job was skipped on purpose.
-    if: ${{ !cancelled() && needs.verdict.result == 'success' && needs.export.result == 'success' }}
+    if: ${{ !cancelled() && needs.verdict.result == 'success' && (needs.export.result == 'success' || needs.plan.outputs.build != '') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read  # to download the build of another run of this repository
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -1875,8 +1884,16 @@ jobs:
           filter: blob:none
           sparse-checkout: web
       - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.build == ''
         with:
           name: godot-web-export
+      # The run that passed on exactly this content also built it. Its build tag names that run's commit.
+      - uses: actions/download-artifact@v4
+        if: needs.plan.outputs.build != ''
+        with:
+          name: godot-web-export
+          run-id: ${{ needs.plan.outputs.build }}
+          github-token: ${{ github.token }}
       - name: The build is the one this run made
         id: build
         run: test -s web/game/index.pck && test -s web/game/ep2_extras.pck && grep -q 'web3\.js' web/game/index.html
