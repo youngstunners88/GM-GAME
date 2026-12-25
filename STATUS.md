@@ -16,6 +16,11 @@
   - **Pickaxe:** his bare, veined, leafy forearm comes out of the bracer. The torn stub of arm with a dark hole in it, and the cloth sleeve, are gone. Grip, carry and all four swings are unchanged.
   - **Gates:** new `EP2_WEAPON_DETAILS` (24 checks; the old game fails 13 of 17). GitHub's checks now run it, `EP2_LONG_GUN_ARMS` and `EP2_GUN_LIGHT` on every build.
   - **Not checked:** a browser, a phone, and places other than the town.
+- 2026-12-25 (newest): **Episode 1: Lil Blunt's jumps never run out again** (ready, ships on the next train; not founder-verified, hard-refresh). The founder asked for it back: he is a weed plant and jumps three times, or many more.
+  - **Every press in the air lifts him**, as before 2026-12-24. An audit had called that a fault and cut him to one air jump.
+  - **Walls:** he can jump off the same wall again and again, as before.
+  - **Kept:** the two ladder repairs of 2026-12-25 and the early press on landing. Episode 2 is unchanged (one jump in the air there).
+  - **Locked in:** `ep1_air_jump_free_test` fails in CI if the jumps are ever limited again, and the playtester's goal now says that they are wanted.
 - 2026-12-25 (newest): **Logan sings while he rows** (ready, ships on the next train; not founder-verified, hard-refresh).
   - **The song:** "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream", to the tune of Row, Row, Row Your Boat. 11 seconds, one line to each pull of the oars, the first word as the blades go in.
   - **When:** once each time he rows, then about a minute of quiet fishing. It comes from the boat, so it fades with distance. He waits while anyone talks, stops for any spoken line, and stops when he is called ashore. The music dips under it.
@@ -41,7 +46,7 @@
 - 2026-12-25 (newest): **Episode 1: two ladders and the wall jump put right** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/ladders_before_after.jpg`.
   - **Level 1:** the ladder that hung under the ground now stands on it and climbs to the Smoke Lounge door. A small ledge was added under the door, so he has somewhere to stand at the top and when he comes back out.
   - **Level 3:** the ladder moved 5 px to the middle of its gap. On any ladder, holding only up now draws him to its middle, so he no longer snags on a deck.
-  - **Wall jump:** one wall gives one wall jump until he lands, stomps an enemy, takes a ladder or reaches a wall on the other side. It no longer gives a spent air jump or dash back. Before, he could climb one wall forever.
+  - **Wall jump (undone the same day, see above):** one wall gives one wall jump until he lands, stomps an enemy, takes a ladder or reaches a wall on the other side. It no longer gives a spent air jump or dash back. Before, he could climb one wall forever.
   - **Gates:** `ep1_air_jump_once_test` (14 checks) and `ep1_single_double_jump_reach_test` (101 checks) now run in CI.
 - 2026-12-23 (newest): **Episode 2 characters move their mouths when they speak** (LIVE on itch: master `754c4747`, build `2026-12-25-754c474`, uploaded 2026-12-25 07:47 UTC; not founder-verified, hard-refresh). Picture: `docs/captures/talking-mouths/cast.jpg`.
   - **Who:** 54 models, which is everyone with a recorded line and a face: Inferno, the Sheriff, Mike Dean, Rich, Utah, Dude, Logan, Jack Hammer, the Renegade, Bam, the prisoner, the bartender, the stranger, the farmer, both gate guards, Hammer's outlaws, all eleven Stockpile men, the hotel women, the storekeeper, the townspeople, the children and the auction guests.
@@ -187,7 +192,7 @@
   - **Unchanged:** grips, glove size, aim, reload, bracers and forearms of all of them; the Borchardt, Remington, Sharps, bow and certificate hand.
   - **Gate:** `EP2_OLIVE_GLOVES` (25 checks: colour, roughness and metal of both gloves on every weapon, and the dart hand). It fails on the old models. Not in GitHub's checks yet: the fix lane may not edit the workflow.
   - **Room left:** about 2.8 MB in the main pack.
-- 2026-12-24 (newest): **Episode 1: Lil Blunt gets one jump in the air, and only one, until he lands** (changed, waiting for the playtest; not founder-verified). Before / after: `docs/captures/ep1-double-jump/before_after.jpg`.
+- 2026-12-24 (newest): **Episode 1: Lil Blunt gets one jump in the air, and only one, until he lands** (undone on 2026-12-25 at the founder's request). Before / after: `docs/captures/ep1-double-jump/before_after.jpg`.
   - **Before:** every press in the air lifted him another 71 px, so he could fly off the top of the screen and over any level. Twelve presses took him to y -256; now they never lift him above the second press (y 452).
   - **Air dash:** the same fault let him dash again every half second without landing. It is one dash per airtime now; the air jump still gives one more.
   - **Early press on landing:** jumping that way left a second full jump open for a tenth of a second. It is closed.

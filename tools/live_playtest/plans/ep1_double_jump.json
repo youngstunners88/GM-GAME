@@ -1,5 +1,5 @@
 {
- "goal": "He can jump once more in the air, and only once, until his feet touch the ground",
+ "goal": "He can jump again and again in the air without landing: every press lifts him (founder, 2026-12-25; not a fault)",
  "shipped": "",
  "scene": "res://src/level/level_01_smoke_realm.tscn",
  "level": 1,
@@ -107,8 +107,8 @@
    "shot": "after_12"
   },
   {
-   "expect": "ten more presses in the air take him no higher than the second did",
-   "is": "p.y>330"
+   "expect": "ten more presses in the air take him far above the second",
+   "is": "p.y<100"
   }
  ]
 }
