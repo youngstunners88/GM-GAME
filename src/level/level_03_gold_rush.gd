@@ -63,9 +63,9 @@ func _setup_depth_routes() -> void:
 		EntitySpawner.spawn("coin", pos + Vector2(20, -34), self)
 		EntitySpawner.spawn("coin_goldmine", pos + Vector2(0, -76), self)
 	var ladder := preload("res://src/level/ladder.tscn").instantiate()
-	ladder.global_position = Vector2(1465, 350)
+	ladder.global_position = Vector2(1460, 350)  # middle of the gap between the decks
 	ladder.height = 300.0
-	ladder.top_exit_offset = Vector2(75, 50)  # -> platform centre (1540, 400)
+	ladder.top_exit_offset = Vector2(80, 50)  # -> platform centre (1540, 400)
 	add_child(ladder)
 	for wall_pos: Vector2 in [Vector2(620, 624), Vector2(1260, 624)]:
 		var wall := preload("res://src/level/secret_wall.tscn").instantiate()

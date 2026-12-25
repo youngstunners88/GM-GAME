@@ -1116,8 +1116,8 @@ const LINES: Dictionary = {
 	},
 	"town_law_backshot": {
 		"speaker": "sheriff",
-		"text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
-		"seconds": 6.405,
+		"text": "IN THE BACK?! You green little snake! No trial, no talk. You're going to JAIL!",
+		"seconds": 6.605,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/town_law_backshot.ogg"

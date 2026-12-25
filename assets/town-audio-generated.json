@@ -6460,15 +6460,15 @@
     "start_seconds": 0
   },
   "town_law_backshot": {
-    "source_hash": "60aede25fb99f431fe6ddc756930e7a53016cc57acb127725d7f0577021f0792",
+    "source_hash": "fb7bd59a8ebd5f0c6ed280d7f2ed8d06f0c35aa42d4abedade3959d314c86b58",
     "processing_version": 2,
-    "sha256": "a8eb3e2200c20473b96af8e81e927aea13704eb92640e00e7ce674bc960deed1",
-    "bytes": 33948,
-    "text": "IN THE BACK?! You yellow little snake! No trial, no talk. You're going to JAIL!",
+    "sha256": "c59ecc50797cd2df85e2c7611010e4f423f74f692870bc69dd73bc8aca685061",
+    "bytes": 35569,
+    "text": "IN THE BACK?! You green little snake! No trial, no talk. You're going to JAIL!",
     "speaker": "sheriff",
     "voice_id": "zskPkJFpKt6Fq5Aouk0g",
     "model_id": "eleven_v4",
-    "seconds": 6.405,
+    "seconds": 6.605,
     "start_seconds": 0
   },
   "town_law_patched": {

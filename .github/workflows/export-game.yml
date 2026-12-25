@@ -1288,6 +1288,12 @@ jobs:
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_access_code_test.tscn 2>&1 | tee ep-access-code-tests.log
           grep -q 'EP2_ACCESS_CODE: ALL PASS' ep-access-code-tests.log || { echo "GATE_MISSING ep-access-code-tests.log: EP2_ACCESS_CODE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' ep-access-code-tests.log | head -30; tail -8 ep-access-code-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep-access-code-tests.log; then exit 1; fi
+          timeout 90 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep1_air_jump_once_test.tscn 2>&1 | tee air-jump-once-tests.log
+          grep -q 'EP1_AIR_JUMP_ONCE: ALL PASS' air-jump-once-tests.log || { echo "GATE_MISSING air-jump-once-tests.log: EP1_AIR_JUMP_ONCE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' air-jump-once-tests.log | head -30; tail -8 air-jump-once-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' air-jump-once-tests.log; then exit 1; fi
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep1_single_double_jump_reach_test.tscn 2>&1 | tee single-double-jump-reach-tests.log
+          grep -q 'EP1_SINGLE_DOUBLE_JUMP_REACH: ALL PASS' single-double-jump-reach-tests.log || { echo "GATE_MISSING single-double-jump-reach-tests.log: EP1_SINGLE_DOUBLE_JUMP_REACH: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' single-double-jump-reach-tests.log | head -30; tail -8 single-double-jump-reach-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' single-double-jump-reach-tests.log; then exit 1; fi
           timeout 120 "$GODOT_BIN" --headless res://tests/harness_hooks_inert_test.tscn 2>&1 | tee harness-hooks-inert-tests.log
           grep -q 'HARNESS_HOOKS_INERT: ALL PASS' harness-hooks-inert-tests.log || { echo "GATE_MISSING harness-hooks-inert-tests.log: HARNESS_HOOKS_INERT: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' harness-hooks-inert-tests.log | head -30; tail -8 harness-hooks-inert-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' harness-hooks-inert-tests.log; then exit 1; fi
