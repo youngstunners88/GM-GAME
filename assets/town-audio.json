@@ -1233,6 +1233,12 @@
    "text": "Wrong water to start a fight."
   },
   {
+   "id": "logan_boat_song",
+   "speaker": "logan",
+   "text": "Roll, roll, roll your blunt, gently down the stream. Smoky, smoky, smoky, smoky, crypto is a dream.",
+   "made_with": "sung: tools/ep2_song, carried into his voice from his own recorded lines"
+  },
+  {
    "id": "town_cert1_0",
    "speaker": "minister",
    "text": "Bull sent you. Looking for a claim."
