@@ -146,8 +146,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if _ladder_zones > 0 and (Input.is_action_pressed("move_up") or Input.is_action_pressed("move_down")):
 		_climbing = true
-		# A ladder is footing, like the ground: leaving it allows one air jump.
-		input_handler.refresh_air_moves()
+		input_handler.can_air_dash = true
 		velocity = Vector2.ZERO
 		_last_fall_speed = 0.0  # else a stale pre-climb value can false-trigger a stomp mid-climb
 		input_handler.is_wall_sliding = false
@@ -209,23 +208,23 @@ func _physics_process(delta: float) -> void:
 	# Sprint dust — only when running fast on ground
 	sprint_dust.emitting = is_on_floor() and direction != 0 and sprint_mult > 1.0
 
-	# Jump — floor/coyote, wall jump, double jump
+	# Jump — floor/coyote, wall jump, air jump. Air jumps never run out: he is a floating weed plant.
 	if input_handler.is_jump_pressed():
 		if is_on_floor() or input_handler.coyote_timer > 0:
 			velocity.y = jump_force * jump_mult * level_jump_scale
 			input_handler.reset_coyote()
-			input_handler.refresh_air_moves()
+			input_handler.can_air_dash = true
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
-		elif input_handler.can_wall_jump():
+		elif input_handler.is_wall_sliding:
 			var wall_dir := -1.0 if input_handler.facing_right else 1.0
 			velocity.x = wall_dir * input_handler.wall_jump_force.x * 1.2
 			velocity.y = input_handler.wall_jump_force.y
 			input_handler.is_wall_sliding = false
-			input_handler.last_wall = -wall_dir
+			input_handler.can_air_dash = true
 			_play_jump_stretch()
 			AudioManager.play_sfx("jump")
-		elif input_handler.consume_double_jump():
+		else:
 			# Big Mode KEEPS its double jump now (brief correction F) — it was
 			# a pure downgrade before. Slightly heavier arc while big to sell
 			# the mass without removing the ability.
@@ -236,8 +235,6 @@ func _physics_process(delta: float) -> void:
 			input_handler.can_air_dash = true
 			_play_jump_stretch()
 			AudioManager.play_sfx("double_jump")
-		else:
-			input_handler.buffer_jump()
 
 	if GameManager.has_power_up("big") and not is_on_floor() \
 			and Input.is_action_just_pressed("move_down") and not _ground_pounding:
@@ -683,7 +680,7 @@ func _try_stomp(body: Node2D) -> bool:
 	body.take_damage(1)
 	_ground_pounding = false  # a pound resolves as a stomp, doesn't fight the bounce
 	velocity.y = stomp_bounce_force
-	input_handler.refresh_air_moves()
+	input_handler.can_air_dash = true
 	_play_jump_stretch()
 	AudioManager.play_sfx("jump")
 	ComboSystem.add_score(20)
