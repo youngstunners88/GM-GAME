@@ -829,6 +829,18 @@
         "town_autonomy_play",
         294
       ]
+    },
+    {
+      "id": 51788616360,
+      "at": 1798205032,
+      "branch": "master",
+      "result": "success",
+      "min": 8.3,
+      "failed": [],
+      "slow": [
+        "Import what changed",
+        219
+      ]
     }
   ]
 }
