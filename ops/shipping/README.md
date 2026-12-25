@@ -24,7 +24,7 @@ It reads the shared state and says what this session's job is. It changes nothin
 | Usage limit hits the shipper | Nothing. A hook passes the job; if it does not run, the lease expires | skill `ship-handover` |
 | `go` lists a PAUSED build and the user gave no other task | `ship.py claim`, then follow what it prints | "Usage limits" below |
 | Mediate between both accounts, or audit why things are stuck | The dispatcher's page | `ORCHESTRATOR.md` |
-| Nobody is awake | Nothing. `ready` wakes GitHub's robot; it also looks every 20 minutes and after every check | `.github/workflows/ship-train.yml` |
+| Nobody is awake | Nothing. `ready` wakes GitHub's robot, and so does every finished check. Its schedule is only a net: GitHub really starts it about every 6 hours | `.github/workflows/ship-train.yml` |
 | The other account has to know something | `ship.py tell "..."`; it sees this at session start and in `go` | below |
 | A branch without a ready mark has to ship, or a train needs repair by hand | Manual steps | skill `ship-conductor` |
 | "It is on master but I do not see it" | Compare master with itch | skills `ship-traffic-control`, `ship-gap-diagnosis` |
