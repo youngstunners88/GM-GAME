@@ -374,6 +374,7 @@ func _on_setup() -> void:
 	_vm.set_world_shadows(false)
 	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.set_key_lit(true)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
 	_build_dialogue()
@@ -736,6 +737,8 @@ func _tick_push(delta: float) -> void:
 			_launched()
 	_hands_k = move_toward(_hands_k, 1.0 if pushing() else 0.0, delta / (_step_time if pushing() else PUSH_HANDS_OFF))
 	_pose_push_arms()
+	# the gun's own light turned his resting gloves yellow and the bracer pink: off while they are out and the gun is out of the frame
+	_vm.set_key_lit(_cargo_hands == null or not _vm.is_down())
 
 
 ## Fists on the rope at `_hands_k` 1; at 0 down and in by his hips, out of the frame (they come up onto the crate and go back down).

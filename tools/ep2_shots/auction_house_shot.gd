@@ -524,34 +524,43 @@ func _film_keys(road: Node) -> void:
 	f.close()
 
 
-## New Fixes C12 proof: trigger the theft, let the film play in real time, capture it mid-way, then the first frames after it hands
-## back (the side door, the crew bursting out) - the pair to compare with tools/ep2_film/heist_keys/kf5_handoff.png.
+## The heist film as the player meets it: a shot fired at the grounds, then he walks in through the doors. The film's picture a few
+## seconds in, then the hall it hands back.
 func _film_play(road: Node) -> void:
 	var house: Node = road.house()
 	var vp: SubViewport = get_child(0) as SubViewport
 	vp.size = Vector2i(1280, 720)
-	road._player_pos = road.from_house(Vector3(1.5, 0, 12.0))
-	for i in 90:
+	road._player_pos = road.from_house(Vector3(1.5, 0, -2.0))
+	for i in 5:
+		road.step(1.0 / 30.0)
+	road._on_player_shot()
+	print("FILMPLAY shot fired, phase='", house.phase, "' film owed=", house.film_owed)
+	var z: float = -2.0
+	while z < 6.0 and road._film == null:
+		z += 0.11
+		road._player_pos = road.from_house(Vector3(1.5, 0, z))
 		road.step(1.0 / 30.0)
 		await get_tree().process_frame
-	house._steal(false)
-	var frames: int = 0
-	var shots := {45: "fp_film_1s5", 300: "fp_film_10s", 750: "fp_film_25s"}
-	while frames < 30 * 45:
-		road.step(1.0 / 30.0)
-		await get_tree().process_frame
-		frames += 1
-		if road._film != null and shots.has(frames):
-			await RenderingServer.frame_post_draw
-			vp.get_texture().get_image().save_png("%s/%s.png" % [_out, shots[frames]])
-		if road.film_played and road._film == null and frames > 40:
+	print("FILMPLAY started=", road._film != null, " z=", z, " phase=", house.phase)
+	if road._film == null:
+		return
+	for at in [4.0, 12.0]:
+		var t0: int = Time.get_ticks_msec()
+		while road._film != null and road._film._video.stream_position < at and Time.get_ticks_msec() - t0 < 40000:
+			await get_tree().process_frame
+		if road._film == null:
 			break
-	print("FILMPLAY played=", road.film_played, " frames=", frames, " phase=", house.phase, "/", house.heist.phase)
-	for k in 30:                                        # the black fades (0.8 s)
+		await RenderingServer.frame_post_draw
+		vp.get_texture().get_image().save_png("%s/fp_film_%ds.png" % [_out, int(at)])
+		print("FILMPLAY picture at ", road._film._video.stream_position)
+	if road._film != null:
+		road._film.skip()
+	for k in 40:                                        # the black fades (0.8 s)
 		road.step(1.0 / 30.0)
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	vp.get_texture().get_image().save_png("%s/fp_resume.png" % _out)
+	print("FILMPLAY resumed phase=", house.phase)
 
 
 ## FIX THE SHIT F11 (founder 2026-12-06: "Jack Hammer is just standing there"): the whole visit as the player sees it from the floor, a

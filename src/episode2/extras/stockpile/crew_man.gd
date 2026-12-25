@@ -219,6 +219,15 @@ func reach(side: String, at: Vector3, w: float = 1.0, hold: float = 0.5, thumb :
 	s.grip_face = face
 
 
+## The weight his hand is wanted with, and where.
+func wants(side: String) -> float:
+	return float(_want[side][1])
+
+
+func wanted_at(side: String) -> Vector3:
+	return _want[side][0]
+
+
 func release() -> void:
 	for side in SIDES:
 		(_want[side] as Array)[1] = 0.0
