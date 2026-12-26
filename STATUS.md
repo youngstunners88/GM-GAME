@@ -2,6 +2,11 @@
 
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
+- 2026-12-26 (newest): **Inferno's red bandana is one red cloth all the way round** (ready, ships on the next train). Before / after: `docs/captures/inferno-bandana/`.
+  - **Before:** only the middle of the front was red. Black fur broke it up, and cigar smoke and brown stripes were smeared over the sides and back, because he is painted from one front picture.
+  - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
+  - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
+  - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
 - 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (LIVE on itch (master `55b11961`, uploaded 2026-12-25 22:31 KST); the game itself is unchanged).
   - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 5.2 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
   - **Now:** eight machines share the same checks: 10 min 31 s on a branch, 12 min 25 s for the first train, 8 min for the first deploy (both without a saved import). The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing.
