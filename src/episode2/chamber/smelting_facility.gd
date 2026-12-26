@@ -1854,6 +1854,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 		_bull.add_child(fb)
 		return
 	_bull.add_all_clips(BULL_SIT_CLIPS)
+	Ep2BullGait.install(_bull)
 	if _build_slice: await get_tree().process_frame
 	if _bull.anim:
 		for c in [BULL_SIT, BULL_STAND_UP]:

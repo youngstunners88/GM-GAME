@@ -1108,6 +1108,10 @@ jobs:
           # Inferno's bandana is its own surface, red at every sample and even all the way round
           python3 tools/ep2_forge/inferno_bandana.py --check > ep2-bandana.log 2>&1 || { echo "GATE_FAIL ep2-bandana.log"; cat ep2-bandana.log; exit 1; }
           grep -q 'EP2_BANDANA: 4 checks, 0 FAIL' ep2-bandana.log || { echo "GATE_MISSING ep2-bandana.log: EP2_BANDANA: 4 checks, 0 FAIL"; cat ep2-bandana.log; exit 1; }
+          # Inferno's boots stand on the floor while he walks and runs, and a planted boot does not slide
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_bull_boots_test.tscn > ep2-bull-boots.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-bull-boots.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-bull-boots.log | head -20; exit 1; }
+          grep -q 'EP2_BULL_BOOTS: 13 checks, 0 FAIL' ep2-bull-boots.log || { echo "GATE_MISSING ep2-bull-boots.log: EP2_BULL_BOOTS: 13 checks, 0 FAIL"; tail -8 ep2-bull-boots.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' ep2-bull-boots.log; then exit 1; fi
           # Inferno's helmet, horns, neck, harness, belt and trousers show no stripes from behind
           python3 tools/ep2_forge/inferno_back.py --check > ep2-back.log 2>&1 || { echo "GATE_FAIL ep2-back.log"; cat ep2-back.log; exit 1; }
           grep -q 'EP2_BACK: 3 checks, 0 FAIL' ep2-back.log || { echo "GATE_MISSING ep2-back.log: EP2_BACK: 3 checks, 0 FAIL"; cat ep2-back.log; exit 1; }

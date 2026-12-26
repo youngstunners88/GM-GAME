@@ -2,6 +2,12 @@
 
 - Stage 3 victory (release candidate, codex/verify-ep2-web). Keep the victory scene if the winning hit lands during a boss restart. Ignore late contact from a defeated boss. Prepare the riding camera and visible materials before reveal, including on overdue frames. After five web loading stalls, use a shorter view distance and disable sun shadows for the opening run. Godot 4.3 passed 109 director checks and the boss stakes suite. Browser test uses the downloaded d0aaa5d package with local script changes and a forced contact and victory. Public verification pending.
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
+- 2026-12-26 (newest): **Inferno's boots stay on the floor when he walks** (ready, ships on the next train). Before / after: `docs/captures/inferno-boots/`.
+  - **Before:** both boots were 9 to 22 cm under the floor for the whole of every step, and a planted boot slid 57 cm. His walk was made for a different body.
+  - **Now:** the walk is solved on his own legs: heel down, flat, roll off the toes. Boots are within 2 cm of the floor, a planted boot moves about 1 cm. His run is lifted out of the floor too. His upper body and rifle hold are the same.
+  - **Where:** every scene he walks in. Seen in the hideout and at the start of the woods.
+  - **Gate:** new `EP2_BULL_BOOTS` (13 checks at four speeds; the old walk fails 7).
+  - **Not checked:** the lift, the town, a browser or a phone.
 - 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (ready, ships on the next train). Before / after: `docs/captures/inferno-back/`.
   - **Before:** seen from the side or behind, his helmet, horns, back, belt and trousers were brown and gold stripes, with cigar smoke on his neck.
   - **Now:** brass helmet with a leather band and rivets, horns that darken to the tip, black fur, brown leather harness with brass buckles, belt and denim. The colours come from his own front.
