@@ -9,8 +9,7 @@ const WALK := {"samples": 32, "stance": 0.62, "step_width": 0.85, "least_knee_de
 	"heel_rises_at": 0.36, "toe_off_deg": 34.0, "swing_lift_m": 0.10, "hip_bob_m": 0.03, "hip_sway_m": 0.03, "pelvis_turn_deg": 5.0,
 	"chest_turn_deg": 0.0, "lean_deg": 0.0, "arm_swing_deg": 0.0, "elbow_deg": 0.0, "rise": 0.0, "ahead": -1.0, "level_toes": true}
 const SOLE_UP_M := 0.012                             # the sole sags this much, on average, as the shin leans over it
-const RUN_SAMPLES := 24
-const RUN_LIFT_MIN := 0.10                           # the lift between footfalls, so his flight is not flattened
+const RUN_LIFT_MIN := 0.15                           # the lift between footfalls: near the lift at them, so his height does not jerk
 
 
 ## Replaces "walk" and "run" in the clip library every Inferno shares. Call once he is in the tree, before his first play().
@@ -25,7 +24,7 @@ static func install(bull: Ep2Actor) -> bool:
 		return false
 	var clips: Dictionary = {"walk": _walk(bull, man, lib.get_animation("walk"))}
 	if lib.has_animation("run"):
-		clips["run"] = _run(bull, man, lib.get_animation("run"))
+		clips["run"] = _run(man, lib.get_animation("run"))
 	bull.anim.stop()
 	Ep2TownFolk.put_clips(lib, clips)
 	lib.set_meta("bull_gait", true)
@@ -102,17 +101,18 @@ static func _walk(bull: Ep2Actor, man: Dictionary, clip: Animation) -> Animation
 	return _bake(bull, clip, rows)
 
 
-static func _run(bull: Ep2Actor, man: Dictionary, clip: Animation) -> Animation:
+## The run as it is, with only his hips raised.
+static func _run(man: Dictionary, clip: Animation) -> Animation:
 	var sk: Skeleton3D = man.sk
-	var rows: Array = []
-	var low: Array[float] = []
-	for i in RUN_SAMPLES:
-		var t: float = clip.length * i / RUN_SAMPLES
-		rows.append({"rot": _pose_at(sk, clip, t), "hips": _hips_at(sk, clip, t)})
-		low.append(_lowest(man, rows[i].rot, rows[i].hips))
-	for i in RUN_SAMPLES:
-		rows[i].hips += (man.up as Vector3) * maxf(-low[i], RUN_LIFT_MIN) / float(man.unit)
-	return _bake(bull, clip, rows)
+	var out: Animation = clip.duplicate(true)
+	for track in out.get_track_count():
+		if out.track_get_type(track) != Animation.TYPE_POSITION_3D or not str(out.track_get_path(track)).ends_with(":Hips"):
+			continue
+		for key in out.track_get_key_count(track):
+			var hips: Vector3 = out.track_get_key_value(track, key)
+			var low: float = _lowest(man, _pose_at(sk, clip, out.track_get_key_time(track, key)), hips)
+			out.track_set_key_value(track, key, hips + (man.up as Vector3) * maxf(-low, RUN_LIFT_MIN) / float(man.unit))
+	return out
 
 
 ## Height (m) of the lowest heel, ball or toe cap over the floor.

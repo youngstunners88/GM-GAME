@@ -9,7 +9,7 @@
   - **Where:** every scene he walks in. Seen in the hideout and at the start of the woods.
   - **Gate:** new `EP2_BULL_BOOTS` (13 checks at four speeds; the old walk fails 7).
   - **Not checked:** the lift, the town, a browser or a phone.
-- 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (ready, ships on the next train). Before / after: `docs/captures/inferno-back/`.
+- 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST)). Before / after: `docs/captures/inferno-back/`.
   - **Before:** seen from the side or behind, his helmet, horns, back, belt and trousers were brown and gold stripes, with cigar smoke on his neck.
   - **Now:** brass helmet with a leather band and rivets, horns that darken to the tip, black fur, brown leather harness with brass buckles, belt and denim. The colours come from his own front.
   - **Seen from the front:** his shoulder braces are brown leather too (they were black), because it is one strap front to back.
