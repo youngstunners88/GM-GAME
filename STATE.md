@@ -3,7 +3,7 @@
 Written by `scripts/ship.py`; do not edit.
 
 ```
-baton:  held
+baton:  EXPIRED (holder went quiet)
 holder: github-robot session github-r, last seen 2026-12-26 13:50 UTC
 lease:  until 2026-12-26 15:05 UTC
 train:  claude/train-20261226-1413-2cde0865
@@ -13,7 +13,6 @@ HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fervent-edison-bf5ini (conflicts in src/episode2/extras/stockpile/stockpile_ore.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 2cde0865 claude/dreamy-ride-f10bdc (live)
-checks: last 15 checks: 1 failed, 4 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 LIMITED until 2026-12-26 16:30 UTC
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 PAUSED:  claude/quirky-volta-008f78 (acct-9e9d83, 2026-12-26 14:17 UTC): Task: (1) Grand Hotel receptionist moves her lips with her lines. (2) Upstairs women vary their lines on every return visit. (3) The woman Lil Blunt invites is 
