@@ -4,8 +4,8 @@ Written by `scripts/ship.py`; do not edit.
 
 ```
 baton:  held
-holder: github-robot session github-r, last seen 2026-12-26 11:48 UTC
-lease:  until 2026-12-26 13:03 UTC
+holder: github-robot session github-r, last seen 2026-12-26 12:48 UTC
+lease:  until 2026-12-26 14:03 UTC
 train:  claude/peaceful-keller-rp0rce
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
