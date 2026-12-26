@@ -24,7 +24,8 @@
       "sha": "fbbfcc6b6de0e5793c945b9d38d93d236aad1e29",
       "branches": [
         "claude/fervent-edison-bf5ini"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
