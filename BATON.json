@@ -876,13 +876,6 @@
       "state": "working",
       "at": 1798285229.0275185
     },
-    "claude/gracious-bell-ri3dlz": {
-      "brief": "Task: Inferno Bull's red bandana (neck) is patchy; make it one coherent red cloth all the way round. Context: src/episode2/assets/inferno_bull_rigged.glb, front-projected T-pose paint (skill ep2-inferno-shoulder-paint). Constraints: UV/paint only on the bandana, rig, clips, fur, lips and other gates unchanged, no size growth. Done: before/after captures from front, sides, back in engine, a --check gate, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "4ab01bf6-a458-5823-9a5a-4ce218d0257e",
-      "state": "working",
-      "at": 1798285652.216074
-    },
     "claude/vibrant-cerf-hm9hnw": {
       "brief": "Task: hand gestures in the Episode 2 town. The stranger gets strong angry gestures when Lil Blunt refuses the Bitcoin; the Sheriff gets fair-draw gestures when he walks into the saloon; the prisoner gets funny gestures, walks to the bars, grabs them, looks sympathetic and looks at the Sheriff while he speaks. Context: src/episode2/actors/ep2_npc_gesture.gd, gold_town.gd (Beat.BAR, Beat.JAIL), skills ep2-npc-gestures, ep2-quickdraw-duel, ep2-jailhouse. Constraints: no new assets, no line changes, hands must not pass through bars, stranger clips Strut/NeckStretch/Gloat/Hover untouched. Done: ep2_npc_gesture_test and town gates pass, pictures of each gesture looked at, ship.py ready.",
       "holder": "acct-9e9d83",
