@@ -564,6 +564,13 @@ func _extras_mount_ok() -> bool:
 
 var _extras_seen: String = ""
 
+## Compile the visible mine materials in small groups before the cart moves.
+func opening_view() -> Node:
+	if _root == null or _root.get_mode() != Ep2SessionRoot.Mode.RUNNER:
+		return null
+	return _root.get_active().get_node_or_null("View")
+
+
 ## Advance the lift while the scene tree is paused.
 func prepare_under_cover() -> float:
 	if _warm_hold:

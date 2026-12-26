@@ -13,7 +13,7 @@ uniform float rim_tint = 0.2;
 uniform float fill = 0.0;          // warm light from the viewer's side
 
 void fragment() {
-	ALBEDO = albedo.rgb * texture(albedo_tex, UV).rgb;
+	ALBEDO = albedo.rgb * COLOR.rgb * texture(albedo_tex, UV).rgb;
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;

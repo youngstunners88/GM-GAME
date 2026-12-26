@@ -1110,6 +1110,9 @@ jobs:
           grep -q 'EP2_M2_SHOULDER: 4 checks, 0 FAIL' ep2-m2-shoulder.log || { echo "GATE_MISSING ep2-m2-shoulder.log: EP2_M2_SHOULDER: 4 checks, 0 FAIL"; cat ep2-m2-shoulder.log; exit 1; }
           # Inferno's front delts carry only his fur, his hands have finger bones, and the drawn hands are closed round the drawn rifle
           python3 tools/ep2_forge/fix_inferno_front_delt.py --check > ep2-front-delt.log 2>&1 || { echo "GATE_FAIL ep2-front-delt.log"; cat ep2-front-delt.log; exit 1; }
+          # Inferno's bandana is its own surface, red at every sample and even all the way round
+          python3 tools/ep2_forge/inferno_bandana.py --check > ep2-bandana.log 2>&1 || { echo "GATE_FAIL ep2-bandana.log"; cat ep2-bandana.log; exit 1; }
+          grep -q 'EP2_BANDANA: 4 checks, 0 FAIL' ep2-bandana.log || { echo "GATE_MISSING ep2-bandana.log: EP2_BANDANA: 4 checks, 0 FAIL"; cat ep2-bandana.log; exit 1; }
           python3 tools/ep2_forge/inferno_finger_bones.py --check > ep2-finger-bones.log 2>&1 || { echo "GATE_FAIL ep2-finger-bones.log"; cat ep2-finger-bones.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_grip_test.tscn > inferno-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-grip-tests.log | head -20; exit 1; }
           grep -q 'EP2_INFERNO_GRIP: 16 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }

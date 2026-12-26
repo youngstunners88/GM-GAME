@@ -315,6 +315,7 @@ func _is_script_or_scene(path: String) -> bool:
 
 
 func _reset_warm() -> void:
+	stall_count = 0
 	_queue.clear()
 	_late.clear()
 	_render_queue.clear()
@@ -606,11 +607,32 @@ func _run(path: String) -> void:
 	var destination := get_tree().current_scene
 	if destination != null and destination.has_method("prepare_under_cover"):
 		var deadline := Time.get_ticks_msec() + 6000
-		while is_instance_valid(destination) and Time.get_ticks_msec() < deadline:
-			_opening_progress = float(destination.call("prepare_under_cover"))
-			if _opening_progress >= 1.0:
+		while is_instance_valid(destination):
+			# A slow frame can cross both deadlines. Let the entry start its
+			# cart on the first overdue tick before removing the cover.
+			var overdue := Time.get_ticks_msec() >= deadline
+			var prepared := float(destination.call("prepare_under_cover"))
+			_opening_progress = 0.65 * prepared
+			if prepared >= 1.0 or overdue:
 				break
 			await get_tree().process_frame
+	if is_instance_valid(destination) and destination.has_method("opening_view") and Ep2LookWarm.wanted():
+		var view: Node = destination.call("opening_view")
+		if is_instance_valid(view):
+			var looks := Ep2LookWarm.new()
+			looks.begin(view)
+			looks.aim(view.get_viewport().get_camera_3d())
+			var more := true
+			var started := Time.get_ticks_msec()
+			while more and is_instance_valid(view) and Time.get_ticks_msec() - started < 4000:
+				for i in looks.next_batch():
+					more = looks.reveal()
+					if not more:
+						break
+				_opening_progress = 0.65 + 0.34 * looks.fraction()
+				if more:
+					await get_tree().process_frame
+			looks.finish()
 	_opening_progress = 1.0
 	_progress_shown = 1.0
 	# 4. SETTLE: the new scene runs its _ready and does its FIRST DRAW (the long stall: shader compiles + texture
