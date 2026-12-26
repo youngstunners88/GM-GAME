@@ -5,7 +5,7 @@ const RIFLE_MODEL := "res://src/episode2/extras/weapons/inferno_gm_winchester.gl
 const RIFLE_FALLBACK := "res://src/episode2/assets/winchester_1886.glb"
 ## Rifle GLB: 1.2 m, muzzle +Z, centred (skill ep2-handoff-props). The fist holds it just below the receiver.
 const GRIP_ALONG := 0.10
-const RIFLE_SCALE_PER_M := 1.42 / 2.5    # a touch over the hideout BULL_RIFLE_SCALE (1.3 @ 2.5 m): the sheet rifle is chunky
+const RIFLE_SCALE_PER_M := 1.42 / 2.5    # the sheet rifle is chunky
 ## His helmet lamp is LIT on the sheet. Lens centre on the bind pose (skeleton space, rig cm), found from the bright
 ## lens texels of the atlas (bull_hero_fix.py era measurement: x -0.01, y 2.24-2.35, z 0.39 m).
 const LAMP_REST := Vector3(-0.7, 222.0, 37.0)
@@ -90,6 +90,16 @@ static func grade(model: Node) -> void:
 			d.rim_tint = 0.2
 			if d.albedo_texture != null and mi.get_parent() is Skeleton3D:
 				m.set_surface_override_material(i, _hide(d))
+
+
+## Soft light on the side of him the viewer sees (0 = none), for a room whose lamps are all above or behind him.
+static func fill_light(model: Node, k: float) -> void:
+	for mi in model.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		for i in m.get_surface_override_material_count():
+			var hide := m.get_surface_override_material(i) as ShaderMaterial
+			if hide != null and hide.shader == HIDE:
+				hide.set_shader_parameter("fill", k)
 
 
 ## His skin's own material as the hide shader draws it.

@@ -14,6 +14,12 @@
   - **The prisoner** walks up and takes hold of two bars, head tilted, and looks at whoever is speaking, the Sheriff included. On his own lines: a big shrug, a pawing bear, a hand over his eyes with a peek, weighing coins, kneading, a whisper behind his hand, a swimming fish, a train whistle. He pleads when the Sheriff says he is staying. Left alone, he goes back to his place.
   - **Gates:** `EP2_NPC_GESTURE` grows from 73 to 100 checks and plays both scenes; 19 related gates pass. No new models or sounds, so neither pack loses room.
   - **Not checked:** a browser, a phone, the founder's eye.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (ready, ships on the next train; not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+  - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
+  - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
+  - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
+  - **In the cage:** he turns where there is room and steps back into his corner.
+  - **Gate:** `ep2_lift_talk_test` (two walks) runs on every build. **Not checked:** a browser, a phone; films are video and keep the mouths they were made with.
 - 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (LIVE on itch (master `55b11961`, uploaded 2026-12-25 22:31 KST); the game itself is unchanged).
   - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 5.2 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
   - **Now:** eight machines share the same checks: 10 min 31 s on a branch, 12 min 25 s for the first train, 8 min for the first deploy (both without a saved import). The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing.

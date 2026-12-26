@@ -3460,6 +3460,7 @@ func _opp_sound(path: String, pitch: float, db: float) -> void:
 	_opp_voice.pitch_scale = pitch
 	_opp_voice.volume_db = db
 	_opp_voice.play()
+	Ep2Mouth.hear(_opp_voice)
 
 ## The eye drawn in on him while he stretches or gloats, and let out again in time for the bell.
 func _tick_opp_close_look(delta: float) -> void:
