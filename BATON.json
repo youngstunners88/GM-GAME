@@ -24,7 +24,8 @@
       "sha": "6edc8f67142bb3dd25dadfae03364ad14db7e410",
       "branches": [
         "claude/quirky-volta-008f78"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
