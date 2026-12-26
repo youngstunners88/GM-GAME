@@ -87,9 +87,12 @@ func _work() -> void:
 		for m in sp.calls._arm: arm[m.id] = true
 	for w in sp.workers:
 		var share: float = float(idle.get(w.id, 0)) / n
+		if w.id == "hauler":                                      # he smokes whenever the barrow stands, and still hauls when it is full
+			check("the hauler smokes a good part of the shift and hauls the rest", share > 0.20 and share < 0.65, "stands %.0f%%" % (share * 100.0))
+			continue
 		check("%s is at work, not waiting, most of the shift" % w.id, share < 0.50, "waits %.0f%%" % (share * 100.0))
 	check("a box of ore is banked every minute or so", sp.calls.made.count("banked") >= 5, "%d boxes" % sp.calls.made.count("banked"))
-	for topic in ["broke", "full", "roll", "bring", "weighed", "banked", "dirt_full", "dirt_roll", "dirt_tip", "bar"]:
+	for topic in ["clean", "broke", "full", "roll", "bring", "weighed", "banked", "dirt_full", "dirt_roll", "dirt_tip", "bar"]:
 		check("the work is passed on: %s" % topic, topic in sp.calls.made)
 	check("...with an arm as well as a shout", arm.size() >= 3, str(arm.keys()))
 	check("nobody was told to move: he was not there", way.told.is_empty())

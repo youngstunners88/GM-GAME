@@ -5,9 +5,9 @@ extends RefCounted
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const ERRAND := preload("res://src/episode2/extras/stockpile/yard_errand.gd")
 ## The ground each man works on: [job, from, to, half width], in the depot's frame.
-const WORK := [["breaker", Vector2(-7.0, 2.1), Vector2(-4.95, 2.1), 1.0], ["loader", Vector2(-4.1, 3.3), Vector2(-2.95, 4.24), 0.8],
+const WORK := [["breaker", Vector2(-6.2, 2.6), Vector2(-4.95, 2.1), 1.0], ["loader", Vector2(-4.1, 3.3), Vector2(-2.95, 4.24), 0.8],
 	["weighmaster", Vector2(2.6, 2.6), Vector2(2.2, 1.3), 0.95], ["carrier", Vector2(3.33, 2.6), Vector2(4.1, 2.95), 0.9],
-	["digger", Vector2(9.0, 2.9), Vector2(9.4, 4.7), 0.95], ["stacker", Vector2(-9.6, 5.0), Vector2(-8.4, 2.5), 0.95],
+	["digger", Vector2(9.0, 2.9), Vector2(9.4, 4.7), 0.95], ["stacker", Vector2(-7.7, 3.7), Vector2(-6.75, 3.1), 1.0],
 	["porter", Vector2(-3.0, -2.2), Vector2(1.9, -2.2), 0.85], ["clerk", Vector2(-0.6, -4.38), Vector2(-0.6, -4.38), 1.0]]
 const FLOOR := Rect2(-10.6, -4.9, 22.6, 13.3)      # x, z of the working floor
 const WARN := 0.5                        # s in the way before he is told
@@ -82,7 +82,7 @@ func step(delta: float) -> void:
 		_boss_line = 0
 	_clear_t = 0.0
 	_idle_t = 0.0
-	t += delta
+	t = minf(t + delta, FOREMAN * 3.0 + 0.5)                               # however long he stood there, they forgive him in ten seconds
 	if _stage == 0 and t > WARN:
 		_stage = 1
 		_warn(whose, 0)
@@ -194,8 +194,7 @@ func _fetch_foreman(why: String) -> void:
 	seen_off += 1
 	_boss_t = 0.0
 	_boss_said = 0
-	f.path = f.path + hands._route(f.node, best)
-	f.node = best
+	hands.call_over(f, best)
 	hands._note("shoo_" + why)
 	hands._go(f, "shoo")
 

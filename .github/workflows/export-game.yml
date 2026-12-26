@@ -727,6 +727,10 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_way_test.tscn > stockpile-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-way-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-way-tests.log | head -40; tail -12 stockpile-way-tests.log; exit 1; }
           grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
+          # What moves in the yard carries its own grain; the pick cleans a rock before the hammer man lifts it; the barrow man smokes.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_pick_smoke_test.tscn > stockpile-pick-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-pick-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-pick-tests.log | head -40; tail -12 stockpile-pick-tests.log; exit 1; }
+          grep -q 'STOCKPILE PICK AND SMOKE: ALL PASS (29 checks)' stockpile-pick-tests.log || { echo "GATE_MISSING stockpile-pick-tests.log: STOCKPILE PICK AND SMOKE: ALL PASS"; tail -8 stockpile-pick-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-pick-tests.log; then exit 1; fi
           # The Stockpile's men shot: wounded, killed, jailed for it, what they held, on an errand, and ten minutes of work after each one.
           printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice \
             | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-a-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}

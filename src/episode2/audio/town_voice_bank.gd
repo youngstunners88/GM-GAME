@@ -2596,49 +2596,49 @@ const LINES: Dictionary = {
 	},
 	"yard_chase_stacker_0_0": {
 		"speaker": "yard_boss",
-		"text": "That heap's meant to be over there. It's mostly over here.",
-		"seconds": 3.718958,
-		"start_seconds": 0.086042,
+		"text": "That rock's still wearing half the hill.",
+		"seconds": 2.416958,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_0.ogg"
 	},
 	"yard_chase_stacker_0_1": {
 		"speaker": "yard_stacker",
-		"text": "It creeps back when I'm not looking.",
-		"seconds": 2.426292,
+		"text": "It's a stubborn sort of dirt.",
+		"seconds": 2.131125,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_1.ogg"
 	},
 	"yard_chase_stacker_0_2": {
 		"speaker": "yard_boss",
-		"text": "Then keep looking. And keep shovelling.",
-		"seconds": 2.820792,
+		"text": "Then be stubborner. And keep picking.",
+		"seconds": 2.8315,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_2.ogg"
 	},
 	"yard_chase_stacker_0_3": {
 		"speaker": "yard_stacker",
-		"text": "I've only the two eyes and the one shovel.",
-		"seconds": 2.926333,
+		"text": "I've only the two arms and the one pick.",
+		"seconds": 2.846333,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_0_3.ogg"
 	},
 	"yard_chase_stacker_1_0": {
 		"speaker": "yard_boss",
-		"text": "I've seen molehills with more ambition than that pile.",
-		"seconds": 3.194208,
-		"start_seconds": 0.010792,
+		"text": "I've seen hens peck harder than that.",
+		"seconds": 2.294792,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_0.ogg"
 	},
 	"yard_chase_stacker_1_1": {
 		"speaker": "yard_stacker",
-		"text": "Ah, she's a shy pile. She'll come up.",
-		"seconds": 3.376083,
-		"start_seconds": 0.028917,
+		"text": "Ah, she's a shy bit of gold. She'll come up.",
+		"seconds": 3.692792,
+		"start_seconds": 0.01225,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_1_1.ogg"
 	},
@@ -2660,17 +2660,17 @@ const LINES: Dictionary = {
 	},
 	"yard_chase_stacker_2_0": {
 		"speaker": "yard_boss",
-		"text": "Tip's filling up faster than you're clearing it.",
-		"seconds": 2.485333,
+		"text": "The hammer's waiting on you for a clean rock.",
+		"seconds": 2.4165,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_0.ogg"
 	},
 	"yard_chase_stacker_2_1": {
 		"speaker": "yard_stacker",
-		"text": "Tell your man to spill it slower, so.",
-		"seconds": 3.069583,
-		"start_seconds": 0.035417,
+		"text": "Tell him to admire the view, so.",
+		"seconds": 2.795667,
+		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_chase_stacker_2_1.ogg"
 	},
@@ -3748,16 +3748,16 @@ const LINES: Dictionary = {
 	},
 	"yard_clear_stacker_0": {
 		"speaker": "yard_stacker",
-		"text": "Would you ever move? I'm throwing here.",
-		"seconds": 2.9565,
-		"start_seconds": 0,
+		"text": "Would you ever move? I'm swinging here.",
+		"seconds": 3.131,
+		"start_seconds": 0.074063,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_clear_stacker_0.ogg"
 	},
 	"yard_clear_stacker_1": {
 		"speaker": "yard_stacker",
-		"text": "Grab a shovel or get off me heap!",
-		"seconds": 2.667563,
+		"text": "Grab a pick or get off me heap!",
+		"seconds": 2.581125,
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_clear_stacker_1.ogg"
@@ -3897,6 +3897,78 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_loiter_2.ogg"
+	},
+	"yard_call_clean_0": {
+		"speaker": "yard_stacker",
+		"text": "She's clean! Come and lift her!",
+		"seconds": 2.406125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_clean_0.ogg"
+	},
+	"yard_call_clean_1": {
+		"speaker": "yard_stacker",
+		"text": "There's your gold! Take her to the hammer!",
+		"seconds": 2.825375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_call_clean_1.ogg"
+	},
+	"yard_smoke_0": {
+		"speaker": "yard_hauler",
+		"text": "Not now. I'm on my smoke.",
+		"seconds": 2.026625,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_smoke_0.ogg"
+	},
+	"yard_smoke_1": {
+		"speaker": "yard_hauler",
+		"text": "Do I look like I want company?",
+		"seconds": 1.973563,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_smoke_1.ogg"
+	},
+	"yard_smoke_2": {
+		"speaker": "yard_hauler",
+		"text": "Ask one of them. They like working.",
+		"seconds": 2.335813,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_smoke_2.ogg"
+	},
+	"yard_smoke_3": {
+		"speaker": "yard_hauler",
+		"text": "Let a man finish his smoke, would you?",
+		"seconds": 2.328063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_smoke_3.ogg"
+	},
+	"yard_balk_0": {
+		"speaker": "yard_hauler",
+		"text": "It's full? It'll still be full in a minute.",
+		"seconds": 2.655938,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_balk_0.ogg"
+	},
+	"yard_balk_1": {
+		"speaker": "yard_hauler",
+		"text": "I heard you. I'm ignoring you.",
+		"seconds": 2.41725,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_balk_1.ogg"
+	},
+	"yard_balk_2": {
+		"speaker": "yard_hauler",
+		"text": "All right, all right. After this one.",
+		"seconds": 2.475063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_balk_2.ogg"
 	}
 }
 const GREETINGS: Dictionary = {

@@ -35,6 +35,11 @@ func setup() -> void:
 	_kit = (load(SITE.STOCKPILE) as PackedScene).instantiate() as Node3D
 
 
+## The kit the pieces are copied from.
+func kit() -> Node3D:
+	return _kit
+
+
 func _exit_tree() -> void:
 	if _kit != null:
 		_kit.free()
