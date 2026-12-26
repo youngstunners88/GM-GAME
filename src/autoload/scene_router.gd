@@ -110,6 +110,9 @@ func load_scene(path: String, transition_type: Transition = Transition.FADE, wip
         _:
             pass
 
+    if _cancel_defeated_boss_reload():
+        return
+
     # Web export: ResourceLoader's threaded path can stall forever (the load
     # starts but never reaches LOADED), leaving the fade overlay on screen.
     # The pck is already in memory on web, so load synchronously instead.
@@ -196,8 +199,23 @@ func _process(_delta: float) -> void:
             ErrorReporter.report("scene_load_failed", {"path": _loading_path, "route": "threaded_status"})
             _abort_load()
 
+## A final hit can win during the contact fade. Keep the scene that owns the victory film.
+func _cancel_defeated_boss_reload() -> bool:
+    if not GameManager._boss_restart_pending or _loading_path != GameManager.LEVEL_SEQUENCE[2]:
+        return false
+    if not StateMachine.is_state(StateMachine.State.LEVEL_COMPLETE):
+        return false
+    _loading_path = ""
+    set_process(false)
+    GameManager.reset_boss_restart_flag()
+    _play_in_transition()
+    print("[SceneRouter] Boss defeated during restart, keeping victory film")
+    return true
+
 func _finalise_load() -> void:
     var packed: PackedScene = ResourceLoader.load_threaded_get(_loading_path)
+    if _cancel_defeated_boss_reload():
+        return
     var path := _loading_path
     _loading_path = ""
     set_process(false)
