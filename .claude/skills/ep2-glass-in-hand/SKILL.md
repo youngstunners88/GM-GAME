@@ -15,6 +15,7 @@ description: Townspeople (or any NPC) really holding a glass and drinking from i
   about 9 KB. All nine grown drinkers have them. The children never go to the saloon.
 - The glass is a child of the person, never of the skeleton or a bone: the bone would move it again after the solve, and `Ep2SpatialFit.sole_offset` counts every mesh under the
   skeleton as body (the balcony drinkers floated 20 cm up).
+- Nothing in it may name `GoldTownChamber`: that pulls the whole town into the townspeople's loading step (`python3 tools/freeze_sweep/script_order.py --check`).
 
 ## Prove it
 `drinkers_shot.tscn -- out=<dir> [close=1]` (rest, lift, mouth) and look at every hand. `ep2_bar_fixes_test`: glass upright and on the wood, rim within 12 mm of the lips, tipped,

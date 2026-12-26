@@ -1175,7 +1175,7 @@ func _start_drinking(p: Person, spots: Dictionary) -> void:
 		var holder: Node3D = Ep2GlassHold.tumbler(GLASS, Ep2GlassHold.GLASS_H)
 		_let_go(p)
 		p.folk.add_child(holder)                          # theirs, but not the skeleton's: what hangs there counts as body
-		var box: AABB = GoldTownChamber._aabb_of(holder)
+		var box: AABB = Ep2GlassHold.aabb_of(holder)
 		Ep2GlassHold.install(p.folk, holder, _glass_place(p), minf(box.size.x, box.size.z) * 0.5)
 
 

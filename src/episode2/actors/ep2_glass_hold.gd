@@ -59,12 +59,12 @@ static func tumbler(path: String, tall: float) -> Node3D:
 	var holder := Node3D.new()
 	holder.name = "Glass"
 	var g: Node3D = (load(path) as PackedScene).instantiate() as Node3D
-	var box: AABB = GoldTownChamber._aabb_of(g)
+	var box: AABB = aabb_of(g)
 	var s: float = tall / maxf(box.size.y, 0.001)
 	g.scale = Vector3(s * SLIM, s, s * SLIM)
 	g.position = -Vector3(box.get_center().x * SLIM, box.position.y, box.get_center().z * SLIM) * s
 	holder.add_child(g)
-	GoldTownChamber._whiskey_look(holder)
+	whiskey_look(holder)
 	return holder
 
 
@@ -192,3 +192,64 @@ func release() -> void:
 	if sk != null:
 		for b in _fingers:
 			sk.reset_bone_pose(b)
+
+
+## Clear glass with whiskey in it, for the tumbler model in `holder`.
+static func whiskey_look(holder: Node3D) -> void:
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.86, 0.93, 1.0, 0.22)
+	glass.roughness = 0.05
+	glass.metallic_specular = 1.0
+	glass.rim_enabled = true
+	glass.rim = 0.9
+	glass.rim_tint = 0.2
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for mi in holder.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).material_override = glass
+	var bx: AABB = aabb_of(holder)
+	if bx.size.y <= 0.0:
+		return
+	var r: float = minf(bx.size.x, bx.size.z) * 0.5
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = r * 0.84
+	cyl.bottom_radius = r * 0.78
+	cyl.height = bx.size.y * 0.5
+	cyl.radial_segments = 20
+	var amber := StandardMaterial3D.new()
+	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	amber.albedo_color = Color(0.78, 0.40, 0.09, 0.86)
+	amber.roughness = 0.12
+	amber.emission_enabled = true
+	amber.emission = Color(0.45, 0.20, 0.04)
+	amber.emission_energy_multiplier = 0.5
+	var liquid := MeshInstance3D.new()
+	liquid.name = "Whiskey"
+	liquid.mesh = cyl
+	liquid.material_override = amber
+	liquid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	liquid.position = Vector3(bx.get_center().x, bx.position.y + bx.size.y * 0.09 + cyl.height * 0.5, bx.get_center().z)
+	holder.add_child(liquid)
+
+
+static func aabb_of(n: Node3D) -> AABB:
+	var out := AABB()
+	var first: bool = true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null:
+			continue
+		var bx: AABB = (n.global_transform.affine_inverse() * m.global_transform) * m.mesh.get_aabb() if n.is_inside_tree() else _local_xf(n, m) * m.mesh.get_aabb()
+		out = bx if first else out.merge(bx)
+		first = false
+	return out
+
+
+static func _local_xf(root: Node3D, n: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var c: Node = n
+	while c != null and c != root:
+		if c is Node3D:
+			t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
