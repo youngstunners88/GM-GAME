@@ -9,10 +9,9 @@ lease:  until 2026-12-26 18:05 UTC
 train:  claude/train-20261226-1716-76ffd5f5
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/quirky-volta-008f78
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
-landed: 32a9ff2a claude/fervent-edison-bf5ini (live)
+landed: 6edc8f67 claude/quirky-volta-008f78 (deploy not proven yet)
 checks: last 15 checks: 1 failed, 4 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
