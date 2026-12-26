@@ -29,7 +29,7 @@ HAT_Y = 2.10                        # shells wholly above: helmet, band, rivets,
 KNEE_Y = 0.45                       # trousers and gear above this are repainted
 LEATHER = np.array([0.27, 0.145, 0.075])
 BAND = np.array([0.20, 0.115, 0.065])
-HELMET_TINT = np.array([1.36, 0.94, 0.47])   # worn brass, unit luminance
+HELMET_TINT = np.array([1.42, 0.92, 0.44])   # worn brass, unit luminance
 BRASS = np.array([0.50, 0.34, 0.14])
 FUR = np.array([0.050, 0.040, 0.036])
 BELT_Y = 1.20                       # his belt is part of the trousers shell above this
@@ -41,6 +41,10 @@ STRIPES_MAX = 0.02                  # share of the rear surface that may still b
 
 def linear(c):
     return np.where(c <= 0.04045, c / 12.92, ((np.maximum(c, 0) + 0.055) / 1.055) ** 2.4)
+
+
+def screen(c):
+    return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 0) ** (1 / 2.4) - 0.055)
 
 
 def face_normals(pos, tris):
@@ -165,17 +169,18 @@ def fill(sheet):
     return (n >= 15).repeat(8, 0).repeat(8, 1)[..., None].astype(float)
 
 
-def soft_facing(pos, tris, fn):
-    """How much each triangle looks at the sheet, smoothed over its neighbours."""
+def soft_normals(pos, tris, fn):
+    """Triangle normals smoothed over their neighbours."""
     inv = np.unique(np.round(pos / 1e-5).astype(np.int64), axis=0, return_inverse=True)[1].ravel()[tris]
-    z = fn[:, 2].copy()
+    v = fn.copy()
     for _ in range(4):
-        s, n = np.zeros(inv.max() + 1), np.zeros(inv.max() + 1)
+        s = np.zeros((inv.max() + 1, 3))
+        n = np.zeros(inv.max() + 1)
         for k in range(3):
-            np.add.at(s, inv[:, k], z)
+            np.add.at(s, inv[:, k], v)
             np.add.at(n, inv[:, k], 1)
-        z = (s / np.maximum(n, 1))[inv].mean(1)
-    return z
+        v = (s / np.maximum(n, 1)[:, None])[inv].mean(1)
+    return v
 
 
 def box_uv(p, fn):
@@ -203,13 +208,13 @@ def colours(kind, sh, pos, uv, tris, fn, sheet, new):
         w = np.exp(-((d - d[:, :1]) / sigma) ** 2)
         return ((col[src][i] * w[..., None]).sum(1) / w.sum(1)[:, None]).reshape(-1, 3, 3)
 
-    for name, k, sigma, squash in (("horn", 12, 0.03, [1, 1, 0.3]), ("hat", 24, 0.05, [1, 1, 0.3]), ("legs", 40, 0.07, [1, 1, 0.3])):
+    for name, k, sigma, squash in (("horn", 12, 0.03, [1, 1, 0.3]), ("hat", 24, 0.05, [1, 1, 0.3]), ("legs", 40, 0.07, [1, 1, 0.8])):
         ids = np.nonzero(new & (kind == name))[0]
         ok = front & (lum > (0.03 if name == "horn" else 0.06))
         if name == "hat":
             ok &= (lum < 0.50) & (c[:, 2] < 0.43)          # not the lamp's glow
         if name == "legs":
-            ok &= col.max(1) - col.min(1) < 0.10          # denim, not the gear painted over it
+            ok &= (col.max(1) - col.min(1) < 0.18) & (c[:, 1] < BELT_Y - 0.06)   # denim, not the gear painted over it
         out[ids] = spread([name], ok, k, sigma, ids, np.array(squash))
         if name == "hat":
             out[ids] = np.clip(out[ids] @ [0.3, 0.59, 0.11], 0.16, 0.34)[..., None] * HELMET_TINT
@@ -236,14 +241,14 @@ def colours(kind, sh, pos, uv, tris, fn, sheet, new):
 
 
 def brass_gear(pos, tris, sh, kind):
-    """Buckles and rings: small open frames of the harness, all on his back."""
+    """Buckles and rings: the small open frames that sit on the harness, not his necklace."""
     out = np.zeros(len(tris), bool)
     for i in np.unique(sh[kind == "gear"]):
         m = sh == i
         p = pos[tris[m]].reshape(-1, 3)
         size = p.max(0) - p.min(0)
         area = face_normals(pos, tris[m])[1].sum()
-        if p[:, 1].mean() > 1.45 and area < 0.9 * size[0] * size[1] * 2 and size.max() < 0.16:
+        if p[:, 1].mean() > 1.45 and area < 0.9 * size[0] * size[1] * 2 and 0.05 < size.max() < 0.16 and (p[:, 2].mean() < 0 or abs(p[:, 0].mean() + 0.04) > 0.14):
             out |= m
     return out
 
@@ -274,7 +279,7 @@ def check(d, j, off):
     fn, _ = face_normals(pos, tris)
     c = pos[tris].mean(1)
     zone = (fn[:, 2] < 0.0) & (c[:, 1] > KNEE_Y) & (np.abs(c[:, 0] + 0.04) < 0.24)
-    hat = (fn[:, 2] < 0.0) & (c[:, 1] > HAT_Y)
+    hat = (fn[:, 2] < 0.0) & (c[:, 1] > HAT_Y + 0.04)
     tex, fills = m2.texture(d, j, off), fill(ib.image(d, j, off, 0))
     total = area[zone].sum()
     if own:
@@ -315,20 +320,35 @@ def main():
     st = stretch(pos, uv, tris)
     sheet = ib.image(d, j, off, 0)
     bad = (st > SMEAR) | (m2.sample(fill(sheet), uv[tris].mean(1))[:, 0] > 0.5)
+    soft = soft_normals(pos, tris, fn)
     new = side & np.isin(kind, ["horn", "hat", "band", "rivet"])
-    new |= (kind == "head") & ((c[:, 2] < CHEEK_Z) | (soft_facing(pos, tris, fn) < FRONT))
-    new |= side & np.isin(kind, ["legs", "belt"]) & ((st > 2.0) | (fn[:, 2] < 0))
-    new |= side & (kind == "gear") & bad
+    new |= (kind == "head") & ((c[:, 2] < CHEEK_Z) | (soft[:, 2] < 0.12))
+    new |= (kind == "legs") & (soft[:, 2] < 0.15)
+    new |= (kind == "belt") & side
+    _, area = face_normals(pos, tris)
+    metal = brass_gear(pos, tris, sh, kind)
+    for i in np.unique(sh[kind == "gear"]):
+        m = sh == i
+        rim = m & side
+        if pos[tris[m]][..., 2].max() < 0.12:             # wholly on his back: the sheet never shows it
+            new |= m
+        elif area[rim & bad].sum() > 0.4 * area[rim].sum():
+            new |= rim                                     # all its sides or none, so a pouch never mixes the two
+    new |= metal
     chest = (c[:, 2] > 0.2) & (c[:, 1] < 1.72)            # the bandolier keeps the sheet where it shows it
     new |= brace | ((kind == "strap") & ~(chest & ~side))
     print({k: int((new & (kind == k)).sum()) for k in np.unique(kind) if k})
 
     rgb = colours(kind, sh, pos, uv, tris, fn, sheet, new)
-    rgb[new & brass_gear(pos, tris, sh, kind)] = BRASS
+    rgb[new & metal] = BRASS
     ids = np.nonzero(new)[0]
     corner = pos[tris[ids]].astype(np.float64)
-    guv = box_uv(corner, fn[ids]).reshape(-1, 2).astype(np.float32)
-    lin = np.clip(linear(rgb[ids]) / linear(np.array(GRAIN_MEAN)), 0, 1).reshape(-1, 3)
+    lay = soft.copy()
+    for i in np.unique(sh[new & np.isin(kind, ["gear", "band", "rivet"])]):                          # a small part is laid out from one side: fewer split vertices
+        lay[sh == i] = np.abs(fn[sh == i]).mean(0)
+    guv = box_uv(corner, lay[ids]).reshape(-1, 2).astype(np.float32)
+    # the Compatibility renderer reads vertex colour as sRGB, so it is stored that way
+    lin = np.clip(screen(linear(rgb[ids]) / linear(np.array(GRAIN_MEAN))), 0, 1).reshape(-1, 3)
     c4 = np.concatenate([(lin * 65535).round().astype(np.uint16), np.full((len(lin), 1), 65535, np.uint16)], 1)
     src = tris[ids].ravel()
     # share vertices that agree in everything
