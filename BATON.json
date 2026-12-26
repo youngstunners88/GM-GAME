@@ -1086,6 +1086,18 @@
         "Checkout code",
         73
       ]
+    },
+    {
+      "id": 51952339106,
+      "at": 1798290599,
+      "branch": "master",
+      "result": null,
+      "min": 4.1,
+      "failed": [],
+      "slow": [
+        "Import what changed",
+        66
+      ]
     }
   ]
 }
