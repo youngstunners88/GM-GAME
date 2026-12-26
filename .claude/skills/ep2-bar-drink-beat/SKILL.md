@@ -10,6 +10,8 @@ gate `tests/ep2_bar_drink_test.tscn`, pictures `tools/ep2_shots/touches_shot.tsc
 `Ep2BullRestArm` pins both his arms to rest, so no clip can move them (solve the hands instead); he drinks LEFT-handed, because Lil Blunt stands on his left
 and the rifle needs the bar to his right. His hand is open, not a fist: the glass sits between thumb and fingertips (`GLASS_IN_HAND`).
 
+**Order since 2026-12-26 (`ep2-inferno-stance`):** he waits and talks in the stance, and the rifle lies on the bar for the drink only.
+
 Code: `gold_town.gd` `_drink_together`, `_tick_drink`, `_pour_two`, `Beat.DRINKS`; `ep2_bull_hero.gd`; `ep2_bull_hip_fire.gd`.
 
 ## 1. Lil Blunt's glass (first person)

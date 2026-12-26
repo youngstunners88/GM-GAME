@@ -1,5 +1,5 @@
 {
- "goal": "Buy three darts from the barman for 1/28 BTC, step to the line, throw them, be scored",
+ "goal": "Buy three darts from the barman for 1/28 BTC, step to the line, draw each back and let go on the mark, be scored on a clean slate",
  "shipped": "0f6a5a10",
  "room": "gold_town",
  "preset": "dude",
@@ -87,13 +87,13 @@
    "shot": "aim"
   },
   {
-   "click": 1
+   "draw": 0.85
   },
   {
    "wait": 2.2
   },
   {
-   "click": 1
+   "draw": 0.85
   },
   {
    "wait": 2.2
@@ -102,7 +102,7 @@
    "shot": "two"
   },
   {
-   "click": 1
+   "draw": 0.85
   },
   {
    "wait": 1.0

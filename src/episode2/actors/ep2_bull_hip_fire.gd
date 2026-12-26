@@ -35,6 +35,13 @@ static var left_cant := Vector2(0.0, 0.9)
 ## Elbow directions (his left, up, his front), in the carry and at the shoulder.
 static var right_pole := [Vector3(-0.3, -0.7, -0.6), Vector3(-0.8, -0.5, 0.0)]
 static var left_pole := [Vector3(0.3, -0.95, 0.0), Vector3(0.8, -0.2, 0.0)]
+## At ease: the rifle upright in his left fist, closed round the wrist of the stock, out from his hip and leaning away from his head; his
+## right arm hangs free. Hand from the left shoulder and the barrel's lean (his left, up, his front; metres of the 2.4 m model).
+static var stance_hand := Vector3(0.24, -0.50, 0.32)
+static var stance_axis := Vector3(0.27, 0.95, 0.08)
+static var stance_turn := 0.35
+static var stance_cant := 0.0
+static var stance_pole := Vector3(0.3, -0.9, -0.5)
 const BUTT := Vector3(0.0, -0.02, -0.585)
 ## Palm centres in each hand bone's frame (metres of the native 2.4 m model, Ep2BullHero.LEFT_PALM_M / RIGHT_PALM_M).
 ## Body-frame aim limits (radians): he turns his body for anything wider.
@@ -52,7 +59,7 @@ var aim_target: Vector3 = Vector3.ZERO
 var has_target: bool = false
 ## 0..1 how much the hold drives the arms (0 while he sits on the quad / a crate with the rifle away).
 var hold: float = 1.0
-## 0..1: the rifle down at his left side in his left hand alone, his face clear and his right hand free (he stands and talks).
+## 0..1: the rifle upright in his left hand alone (STANCE), his face clear and his right hand free (he stands and talks).
 var easy: float = 0.0
 ## Work out the carry (`rifle_xf`) even while `hold` is 0: Ep2BullBar moves the rifle between it and the bar.
 var solve_carry: bool = false
@@ -154,13 +161,23 @@ func _process_modification() -> void:
 		grip -= rb.z * 0.06 * h * recoil                                    # the stock drives back into him
 		rb = _rifle_basis((rb.z + up * 0.22 * recoil).normalized(), rb.y)   # and the muzzle climbs
 	var e: float = smoothstep(0.0, 1.0, easy) * (1.0 - w)
+	grip = _in_reach(sk, ids, xf, rb, grip, s, h, _hand_basis(rb, true, w), _hand_basis(rb, false, w))
+	var held: Vector3 = FORE_GRIP                 # where his left hand is on the rifle
+	var stance: float = 0.0                       # how much of that hand's hold is the stance's
 	if e > 0.0:
-		var fore_off: Vector3 = (FORE_GRIP - WRIST_GRIP) * s
-		var side_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.16 * h + left * 0.16 * h
-		var from: Vector3 = grip + rb * fore_off
-		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((up * 0.93 + fwd * 0.22 + left * 0.24).normalized(), -left).get_rotation_quaternion(), e))
-		grip = from.lerp(side_at, e) + fwd * 0.14 * h * sin(PI * e) - rb * fore_off
-	grip = _in_reach(sk, ids, xf, rb, grip, s, h, _hand_basis(rb, true, w), _hand_basis(rb, false, w), e < 0.5)
+		stance = e * (1.0 - right_away)
+		var from: Vector3 = grip + rb * ((FORE_GRIP - WRIST_GRIP) * s)
+		var side_at: Vector3 = lsh + body * (stance_hand * h)
+		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((body * stance_axis).normalized(), -left).get_rotation_quaternion(), e))
+		held = FORE_GRIP.lerp(WRIST_GRIP, e)
+		var in_hand: Basis = _left_hold(rb, w, e)
+		var at: Vector3 = from.lerp(side_at, e) + fwd * 0.14 * h * sin(PI * e)
+		var wrist: Vector3 = at - in_hand * (LEFT_GRIP_M * h)
+		var over: float = wrist.distance_to(lsh) - _reach_m(sk, ids["Left"], xf) * 0.97
+		if over > 0.0:
+			at += (lsh - wrist).normalized() * over
+		grip = at - rb * ((held - WRIST_GRIP) * s)
+		held = FORE_GRIP.lerp(WRIST_GRIP, stance)
 	if right_away > 0.0:
 		# left hand only: rifle upright at his left side, held by the fore-end
 		var in_left: Basis = _rifle_basis((up * 0.92 + fwd * 0.30 + left * 0.08).normalized(), -left)
@@ -175,7 +192,8 @@ func _process_modification() -> void:
 	w *= (1.0 - left_away) * (1.0 - right_away)
 	e *= 1.0 - left_away                            # the right hand is on the rifle again before the left lets go of it
 	var rhand: Basis = _hand_basis(rb, true, w)
-	var lhand: Basis = _hand_basis(rb, false, w)
+	var lhand: Basis = _left_hold(rb, w, stance)
+	var lpole: Vector3 = (left_pole[0] as Vector3).lerp(left_pole[1], w).lerp(stance_pole, stance)
 	rifle_xf = Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
 	rifle_valid = true
 	var k: float = clampf(hold, 0.0, 1.0)
@@ -184,7 +202,7 @@ func _process_modification() -> void:
 		var off: float = _grip_hand(sk, ids["Right"], true, grip, rhand, h, inv, body * (right_pole[0] as Vector3).lerp(right_pole[1], w), kr)
 		right_error = off if e <= 0.0 and right_away <= 0.0 else NAN
 	if left_away < 0.999:
-		var on: float = _grip_hand(sk, ids["Left"], false, rifle_xf * FORE_GRIP, lhand, h, inv, body * (left_pole[0] as Vector3).lerp(left_pole[1], w), k * (1.0 - left_away))
+		var on: float = _grip_hand(sk, ids["Left"], false, rifle_xf * held, lhand, h, inv, body * lpole, k * (1.0 - left_away))
 		left_error = on if left_away <= 0.0 else NAN
 
 
@@ -211,11 +229,23 @@ static func _hand_basis(rb: Basis, right: bool, w: float) -> Basis:
 	return wood * Basis(Vector3.BACK, turn) * in_hand.transposed()
 
 
+## His left hand's frame between its hold on the fore-end (`e` 0) and round the wrist of the stock (1).
+static func _left_hold(rb: Basis, w: float, e: float) -> Basis:
+	var fore: Basis = _hand_basis(rb, false, w)
+	return fore if e <= 0.0 else Basis(fore.get_rotation_quaternion().slerp(_stance_hand(rb).get_rotation_quaternion(), e))
+
+
+## His left hand's frame round the wrist of the stock, thumb side to the muzzle.
+static func _stance_hand(rb: Basis) -> Basis:
+	var muzzle: Vector3 = LEFT_MUZZLE.normalized() * cos(stance_cant) + Vector3.DOWN * sin(stance_cant)
+	return rb * Basis(Vector3.RIGHT, -WRIST_SLOPE) * Basis(Vector3.BACK, stance_turn) * _rifle_basis(muzzle, LEFT_NORMAL.normalized()).transposed()
+
+
 ## The WRIST_GRIP point, moved the least that lets both wrists be reached.
-func _in_reach(sk: Skeleton3D, ids: Dictionary, xf: Transform3D, rb: Basis, grip: Vector3, s: float, h: float, rhand: Basis, lhand: Basis, both: bool = true) -> Vector3:
+func _in_reach(sk: Skeleton3D, ids: Dictionary, xf: Transform3D, rb: Basis, grip: Vector3, s: float, h: float, rhand: Basis, lhand: Basis) -> Vector3:
 	var fore: Vector3 = rb * ((FORE_GRIP - WRIST_GRIP) * s)
 	for i in 4:
-		for side in (["Left", "Right"] if both else ["Left"]):
+		for side in ["Left", "Right"]:
 			var b: Array = ids[side]
 			var sh: Vector3 = xf * sk.get_bone_global_pose(b[0]).origin
 			var wrist: Vector3 = grip - rhand * (RIGHT_GRIP_M * h) if side == "Right" else grip + fore - lhand * (LEFT_GRIP_M * h)

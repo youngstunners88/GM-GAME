@@ -6,7 +6,7 @@ signal objective_changed(text: String)
 signal sharps_lifted(in_hand: bool)            # the chamber swaps the case rifle for the one in Rich's hand
 signal finished
 
-enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_BACK, GATLING_WALK, GATLING_WAIT, GATLING_DEMO, GATLING_OFFER, GATLING_FREE, DONE }
+enum Stage { IDLE, RICH_WALK, SHARPS_SETDOWN, SHARPS_REACH, SHARPS_TALK, SHARPS_BACK, TRADE, GATLING_WALK, GATLING_WAIT, GATLING_DEMO, GATLING_OFFER, GATLING_FREE, DONE }
 
 const LINE_S := 4.2                              # a line stays up this long
 const GESTURE_FADE := 0.6                         # crossfade into a talking gesture while he holds a rifle
@@ -52,6 +52,9 @@ const CLOSING := ["UTAH", "Steady hands. Remember her when the shipment comes do
 const APPROACH_STUCK_S := 12.0                   # allow a long walk, never an indefinite stop
 const FOLLOW_R := 7.0                            # how close he must come to Utah at the post for the demonstration to start
 const FOLLOW_WAIT_MAX := 45.0                    # ...or Utah starts anyway
+const TRADE_AFTER_S := 2.5                       # Utah speaks up this long after the counter closes
+const TRADE_LEFT_S := 1.5                        # ...or after Lil Blunt has walked away from it without buying
+const TRADE_IDLE_MAX := 40.0                     # ...or once he has stood there this long and never asked for anything
 const FREE_MAX := 120.0                          # how long the offer stands before Utah closes it himself
 
 var stage: int = Stage.IDLE
@@ -62,6 +65,8 @@ var sharps_price: int = 3
 var demo_target: Vector3 = Vector3.ZERO          # a world point on the first plate: Utah lays the gun on it
 var mounted: bool = false                        # set by the chamber
 var customer_in_shop: bool = true               # set by the chamber: Rich holds his next words while Lil Blunt is out of the shop
+var trading: bool = false                        # set by the chamber: the counter is open, or Rich is still talking about the sale
+var at_counter: bool = false                     # set by the chamber: Lil Blunt stands before Rich
 var player_bursts: int = 0                       # bursts Lil Blunt has fired from the post
 var shown_lines: Array = []                      # every [who, text] said, in order (the test reads it)
 var _case_turning: bool = false
@@ -82,6 +87,8 @@ var _utah_route_still := 0.0
 var _rich_arrived: bool = false
 var _burst_done: bool = false
 var _free_t: float = 0.0
+var _traded: bool = false                        # he has had the counter open since the lesson began
+var _away_t: float = 0.0
 var _demo_step: int = 0
 ## Utah's hands on the Gatling (motion fix T5): an Ep2ArmIK per arm on his rig, right -> the crank handle, left -> the frame.
 var _gat_ik: Dictionary = {}
@@ -168,6 +175,7 @@ func step(delta: float, player_world: Vector3) -> void:
 		return
 	_t += delta
 	_line_t = maxf(0.0, _line_t - delta)
+	_traded = _traded or trading
 	if stage >= Stage.RICH_WALK and stage <= Stage.SHARPS_TALK:
 		_sharps_talk()
 	match stage:
@@ -230,6 +238,14 @@ func step(delta: float, player_world: Vector3) -> void:
 				_lifted = false
 				sharps_lifted.emit(false)
 			if _t >= BACK_S:
+				_begin_trade()
+		Stage.TRADE:
+			rich.folk.face_point(player_world)
+			utah.folk.face_point(player_world)
+			_away_t = 0.0 if at_counter else _away_t + delta
+			if trading:
+				_t = 0.0
+			elif _line_t <= 0.0 and (_away_t >= TRADE_LEFT_S or _t >= (TRADE_AFTER_S if _traded else TRADE_IDLE_MAX)):
 				rich.release()
 				_begin_gatling()
 		Stage.GATLING_WALK:
@@ -249,7 +265,9 @@ func step(delta: float, player_world: Vector3) -> void:
 				cancel()
 		Stage.GATLING_WAIT:
 			utah.folk.face_point(demo_target)
-			if player_world.distance_to(utah.folk.position) < FOLLOW_R or _t > FOLLOW_WAIT_MAX:
+			if trading or at_counter:
+				_t = 0.0                                     # he went back to buy something: Utah waits at the post
+			elif player_world.distance_to(utah.folk.position) < FOLLOW_R or _t > FOLLOW_WAIT_MAX:
 				stage = Stage.GATLING_DEMO
 				_t = 0.0
 				_i = 0
@@ -278,6 +296,16 @@ func _sharps_talk() -> void:
 	if not customer_in_shop or _line_t > 0.0 or _i >= SHARPS_LINES.size() or (_i >= LOOK_LINE and stage != Stage.SHARPS_TALK):
 		return
 	_say_next(SHARPS_LINES, SHARPS_CLIPS[_i] if stage == Stage.SHARPS_TALK else "")
+
+
+## Rich is back behind his counter and sells; the Gatling waits until Lil Blunt has what he came for.
+func _begin_trade() -> void:
+	stage = Stage.TRADE
+	_t = 0.0
+	_away_t = 0.0
+	rich.direct("counter_rich", "Counter", Vector3(0.2, 1.4, -3.1))
+	utah.direct_here("Idle")
+	objective_changed.emit("Buy what you need from Rich [E]. Utah waits for you." if TouchUi.keys_shown() else "Buy what you need from Rich. Utah waits for you.")
 
 
 func _begin_gatling() -> void:

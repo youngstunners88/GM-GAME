@@ -389,7 +389,8 @@ func _build_room() -> void:
 		(s as Callable).call()
 
 func _build_steps() -> Array:
-	return [_step_light, _step_ground, _step_town, _step_desert, _step_people_core, _step_people_armory, _step_people_space,
+	return [_step_light, _step_ground, _step_town, _decode_dart_sound.bind(0), _decode_dart_sound.bind(1), _decode_dart_sound.bind(2),
+		_decode_dart_sound.bind(3), _step_desert, _step_people_core, _step_people_armory, _step_people_space,
 		_step_people_crowd, _step_people_after, _build_back_lot_miners, _step_town_audio, _decode_opening_sound.bind(0), _decode_opening_sound.bind(1),
 		_decode_opening_sound.bind(2), _decode_opening_sound.bind(3), _step_ufo_cow, _step_entry_cart]
 
@@ -405,6 +406,22 @@ func _decode_opening_sound(i: int) -> void:
 	var sound: AudioStream = sounds[i] if i < sounds.size() else null
 	if sound != null and not AudioServer.is_stream_registered_as_sample(sound):
 		AudioServer.register_stream_as_sample(sound)
+
+## The darts' own sounds and the barman's cheer, decoded with the room and not on the first throw.
+func _decode_dart_sound(i: int) -> void:
+	if not OS.has_feature("web"):
+		return
+	var sound: AudioStream = null
+	if i < 3:
+		var path: String = Ep2TownSoundscape.ROOT + ["dart_throw", "dart_thunk", "dart_pull"][i] + ".ogg"
+		sound = load(path) if ResourceLoader.exists(path) else null
+	else:
+		sound = Ep2TownVoiceBank.stream("town_darts_bull")
+	if sound != null and not AudioServer.is_stream_registered_as_sample(sound):
+		AudioServer.register_stream_as_sample(sound)
+		_dart_sounds.append(sound)
+
+var _dart_sounds: Array[AudioStream] = []
 
 ## Set when he starts in the town, with no ride in to bring the farmer's cart: it is built and warmed with the room.
 var wants_entry_cart: bool = false
@@ -982,6 +999,8 @@ func _tick_armory_guns(delta: float) -> void:
 	_intro.mounted = _mounted
 	_intro.player_bursts = _mount_bursts
 	_intro.customer_in_shop = _in_room("Bldg_Armory", 0.0)
+	_intro.trading = _shop_open or _hold > 0.0 or (_town_audio != null and _town_audio.has_queued())
+	_intro.at_counter = _before_rich()
 	_intro.step(delta, _player_pos)
 	if _case != null:
 		_case.update(_intro.stage, _intro.stage_time())
@@ -1192,23 +1211,45 @@ func start_rig(_payment: String = "") -> bool:
 	if can_use_bud_patch():
 		_open_patch()
 		return true
-	if (_beat != Beat.ARMORY and not _world_revisit) or _shop_open or _shop == null:
+	if _shop_open or _shop == null:
 		return false
 	if not _at_armory_counter():
 		return false
 	_open_shop()
 	return true
 
+## Rich's counter is open: during the visit itself, and for good once he has been there (never in the middle of the draw or a scene).
+func _rich_sells() -> bool:
+	return _beat == Beat.ARMORY or _world_revisit \
+		or (_armory_visited and _beat in [Beat.BULL_BACK, Beat.BODY, Beat.DRINKS, Beat.MINISTER2, Beat.STABLES, Beat.GEARED, Beat.DONE] and _free_to_act())
+
 ## True when Lil Blunt is close enough to the counter to trade.
 func _at_armory_counter() -> bool:
-	if _beat != Beat.ARMORY and not _world_revisit:
-		return false
-	return _before_rich()
+	return _rich_sells() and _before_rich()
 
 ## True when Lil Blunt stands on the shop floor in front of Rich's counter: never outside the walls, behind the building or upstairs.
 func _before_rich() -> bool:
 	return _in_room("Bldg_Armory", -0.3) and _player_pos.y < Ep2ArmoryUpstairs.FLOOR_UP * 0.5 \
 		and _player_pos.distance_to(Ep2GoldTown.local_to_world("Bldg_Armory", ARMORY_SPOT)) < ARMORY_TRADE_R
+
+var _counter_shown: bool = false
+
+## After the visit itself: the offer to trade at Rich's counter, and Rich called back behind it from wherever he was working.
+func _tick_rich_counter() -> void:
+	var here: bool = _beat != Beat.ARMORY and _shop != null and not _shop_open and _rich_sells() and _free_to_act() and _before_rich()
+	if _hud != null and (here or _counter_shown):
+		_hud.set_search_prompt(("Trade with Rich [E]" if TouchUi.keys_shown() else "Trade with Rich") if here else "")
+	_counter_shown = here
+	if _rich_brain == null or _beat == Beat.ARMORY:
+		return
+	if here and not _rich_brain.directed and _rich_brain.spot != "counter_rich":
+		_rich_brain.direct("counter_rich", "Counter", _player_pos, true)
+		_rich_called = true
+	elif _rich_called and not _before_rich():
+		_rich_called = false
+		_rich_brain.release()
+
+var _rich_called: bool = false
 
 ## The purse: the tokens Lil Blunt has collected all game (ETH, BTC, WBTC, SOL, TitanX; GameManager.purse_balance), one balance per
 ## tender. Never the score, never a soft currency.
@@ -1496,62 +1537,12 @@ static func build_office_stand_ins(parent: Node3D) -> Array:
 	out.append(minister)
 	return out
 
-func _whiskey_look(holder: Node3D) -> void:
-	var glass := StandardMaterial3D.new()
-	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.albedo_color = Color(0.86, 0.93, 1.0, 0.22)
-	glass.roughness = 0.05
-	glass.metallic_specular = 1.0
-	glass.rim_enabled = true
-	glass.rim = 0.9
-	glass.rim_tint = 0.2
-	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for mi in holder.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = glass
-	var bx: AABB = _aabb_of(holder)
-	if bx.size.y <= 0.0:
-		return
-	var r: float = minf(bx.size.x, bx.size.z) * 0.5
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = r * 0.84
-	cyl.bottom_radius = r * 0.78
-	cyl.height = bx.size.y * 0.5
-	cyl.radial_segments = 20
-	var amber := StandardMaterial3D.new()
-	amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	amber.albedo_color = Color(0.78, 0.40, 0.09, 0.86)
-	amber.roughness = 0.12
-	amber.emission_enabled = true
-	amber.emission = Color(0.45, 0.20, 0.04)
-	amber.emission_energy_multiplier = 0.5
-	var liquid := MeshInstance3D.new()
-	liquid.name = "Whiskey"
-	liquid.mesh = cyl
-	liquid.material_override = amber
-	liquid.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	liquid.position = Vector3(bx.get_center().x, bx.position.y + bx.size.y * 0.09 + cyl.height * 0.5, bx.get_center().z)
-	holder.add_child(liquid)
+static func _whiskey_look(holder: Node3D) -> void:
+	Ep2GlassHold.whiskey_look(holder)
 
 static func _aabb_of(n: Node3D) -> AABB:
-	var out := AABB()
-	var first: bool = true
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		var m: MeshInstance3D = mi
-		if m.mesh == null:
-			continue
-		var bx: AABB = (n.global_transform.affine_inverse() * m.global_transform) * m.mesh.get_aabb() if n.is_inside_tree() else _local_xf(n, m) * m.mesh.get_aabb()
-		out = bx if first else out.merge(bx)
-		first = false
-	return out
+	return Ep2GlassHold.aabb_of(n)
 
-static func _local_xf(root: Node3D, n: Node3D) -> Transform3D:
-	var t := Transform3D.IDENTITY
-	var c: Node = n
-	while c != null and c != root:
-		if c is Node3D:
-			t = (c as Node3D).transform * t
-		c = c.get_parent()
-	return t
 
 func _make_revolver() -> Node3D:
 	var g := Node3D.new()
@@ -2318,8 +2309,8 @@ func _bull_walk(p: Vector3) -> void:
 func _tick_bull_route() -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
 	if hero != null:
-		# at the bar both hands stay on the rifle until it has been laid down, and he is at ease again once he has drunk and picked it up
-		hero.at_ease = _bull_task not in ["to_bar", "at_bar"] or (_bull_drank and not hero.rifle_at_bar())
+		# he stands with the rifle upright in his left hand; both hands go to it just before he lays it on the bar for his drink
+		hero.at_ease = not (_bull_task == "at_bar" and _drinks_said and not _bull_drank)
 		if hero.speak != null: hero.speak.listener = _player_pos
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return
@@ -2617,19 +2608,40 @@ func _bull_has_rifle() -> bool:
 	var bar: Ep2BullBar = _bull_bar()
 	return bar == null or bar.rifle_state == Ep2BullBar.BarRifle.HELD
 
-## The rifle goes down as soon as he stands square to the bar; his hand goes to the glass once the barman has let it go.
+## He waits and talks turned to Lil Blunt, rifle upright. For the drink he squares up to the bar and lays the rifle on it; his hand goes to the
+## glass once the barman has let it go.
 func _tick_bull_at_bar() -> void:
 	var bar: Ep2BullBar = _bull_bar() if _bull_task == "at_bar" else null
 	if bar == null:
 		return
 	bar.look_at_point = _player_pos
 	var front: Vector3 = (_bull_bar_front() - Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_AT_BAR)).normalized()
-	if not _bull_laid and _bull.is_facing(_bull_bar_front(), 0.06):
+	var drinking: bool = _drinks_said and not (_bull_drank and _bull_has_rifle())
+	_bull.face_point(_bull_bar_front() if drinking else _bull_talks_to())
+	if drinking and not _bull_laid and _bull.is_facing(_bull_bar_front(), 0.06) and _bull_both_hands():
 		_bull_laid = bar.lay(bar.rest_on(Ep2GoldTown.local_to_world("Bldg_Saloon", BULL_RIFLE_ON_BAR), front))
 	if _drinks_said and not _bull_drank and _glass2 != null and _glass2.visible and (_barman == null or not _barman.is_serving()):
 		_bull_drank = bar.take_glass(_glass2, _aabb_of(_glass2).size.y)
 		if _bull_drank and _drinks_done > 0:
 			bar.sip()
+
+## Turned from the bar toward Lil Blunt, as far as his shoulders go without the rifle meeting the bar.
+func _bull_talks_to() -> Vector3:
+	var front: Vector3 = _bull_bar_front() - _bull.position
+	var to: Vector3 = _player_pos - _bull.position
+	var turn: float = clampf(wrapf(atan2(to.x, to.z) - atan2(front.x, front.z), -PI, PI), -BULL_TALK_TURN, BULL_TALK_TURN)
+	return _bull.position + front.rotated(Vector3.UP, turn)
+
+const BULL_TALK_TURN := deg_to_rad(80.0)
+
+func _bull_both_hands() -> bool:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+	return hero == null or hero.hip == null or hero.hip.easy <= 0.0
+
+## His rifle is up again and he stands the way he talks.
+func _bull_stands_easy() -> bool:
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
+	return hero == null or hero.hip == null or (_bull_has_rifle() and hero.hip.easy >= 0.95)
 
 ## Inferno has his glass raised (or there is nothing to wait for): they drink together.
 func _bull_glass_up() -> bool:
@@ -3098,7 +3110,7 @@ func _tick(delta: float) -> void:
 				elif _can_mount():
 					_hud.set_search_prompt("Take the crank [E]")
 				else:
-					_hud.set_search_prompt("Trade with Rich [E]" if _at_armory_counter() else _ladder_prompt_text())
+					_hud.set_search_prompt(("Trade with Rich [E]" if TouchUi.keys_shown() else "Trade with Rich") if _at_armory_counter() else _ladder_prompt_text())
 			_check_geared()
 			_armory_t += delta
 			if _gear_t >= 0.0 and not _show_active and not _mounted and _hold <= 0.0 and (_town_audio == null or not _town_audio.has_queued()) and not (_intro != null and _intro.is_busy()):
@@ -3138,9 +3150,8 @@ func _tick(delta: float) -> void:
 				# the toast, then they really drink (step 7), then Inferno points him back to Mike Dean (no paper) and Flux's kettle (step 8)
 				_start_show(_caption_steps(DRINK_LINES)
 					+ [{"do": "until", "pred": _bull_glass_up, "timeout": 6.0}, {"do": "call", "fn": _drink_together}, {"do": "wait", "t": FP_DRINK_S + 0.2},
-					{"do": "until", "pred": func() -> bool: return not is_drinking(), "timeout": 5.0}]
-					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES.slice(0, 1))
-					+ [{"do": "call", "fn": _bull_lifts_rifle}] + _caption_steps(FLUX_LINES.slice(1)) + [
+					{"do": "until", "pred": func() -> bool: return not is_drinking(), "timeout": 5.0}, {"do": "call", "fn": _bull_lifts_rifle}, {"do": "until", "pred": _bull_stands_easy, "timeout": 4.0}]
+					+ _caption_steps(INFERNO_LICENSE_LINES) + _caption_steps(FLUX_LINES) + [
 					{"do": "call", "fn": release_look}], false)
 			elif _drinks_said and not _show_active and not is_drinking() and _bull_has_rifle():
 				# Inferno heads off to his cousin's; the story's next thread is the second visit to Mike Dean. He rode in, so he rides out:
@@ -3176,6 +3187,7 @@ func _tick(delta: float) -> void:
 				eye_height = lerpf(1.55,2.18,mount_k)
 				if _end_t == 0.0 and _handoff_ok(): _advance_to(Beat.DONE)
 
+	_tick_rich_counter()
 	if _stable_yard != null and _hud != null:
 		var show_prompt: bool = _stable_interaction_allowed() and _stable_yard.can_talk(_player_pos)
 		if can_mount_departure():
@@ -3493,7 +3505,7 @@ func shoot() -> bool:
 	if _climbing():
 		return false                                   # both hands are on the rungs (no shot, reload or swap until he is off the ladder)
 	if _at_darts():
-		return has_player_control() and _darts.throw_dart()
+		return has_player_control() and _darts.draw_back()
 	if _beat == Beat.DRAW and _draw_state == "go" and not _player_drawn:
 		if not TouchUi.is_touch():
 			return false
@@ -3937,7 +3949,8 @@ func _shows_health() -> bool:
 	return _beat == Beat.DRAW
 
 ## The street and the two rooms: the building walls (door gaps open into the office and the saloon), the counter, the bar, the props.
-func _collide(p: Vector3) -> Vector3:
+## The room's walls, props and people round a walking body.
+func collide_walker(p: Vector3, berths: bool = true) -> Vector3:
 	if _law != null and _law.cell_locked():
 		return _law.confine_cell(p)
 	if _on_balcony():
@@ -3952,7 +3965,7 @@ func _collide(p: Vector3) -> Vector3:
 		return _hotel.collide_up(p)                    # the Grand Hotel's upper floor: its own walls, rail, rooms and furniture
 	if _upstairs != null and _upstairs.owns(p):
 		return _upstairs.collide(p)
-	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []), berths)
 	if _upstairs != null and _upstairs.inside(p):
 		var ug: Vector3 = _upstairs.collide(Vector3(c.x, p.y, c.y))
 		c = Vector2(ug.x, ug.z)
@@ -3966,11 +3979,47 @@ func _collide(p: Vector3) -> Vector3:
 			var dv: Vector2 = c - Vector2(person.folk.position.x, person.folk.position.z)
 			if dv.length() < 0.64:
 				c = Vector2(person.folk.position.x, person.folk.position.z) + (dv.normalized() if dv.length() > 0.001 else Vector2.RIGHT) * 0.64
-				c = Ep2GoldTown.collide(c, 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+				c = Ep2GoldTown.collide(c, 0.3, _town_col.get("walls", []), _town_col.get("props", []), berths)
 	var north: float = WOODS_RETURN_MIN_Z if _woods_return_open else Ep2StableYard.PADDOCK.position.y - 2.0
 	# The room's east edge steps out round the Reserve's lot so its plinth (to x 41.9) is walkable all the way round.
 	var east: float = RESERVE_LOT_EAST if c.y > RESERVE_LOT_Z.x and c.y < RESERVE_LOT_Z.y else EAST_EDGE
 	return Vector3(clampf(c.x, -40.0, east), p.y, clampf(c.y, north, Ep2GoldTown.TOWN_Z + 95.0))
+
+## Where Lil Blunt may stand: the room's walls and people (collide_walker), and the drawn shape of everything fixed on the ground floor.
+func _collide(p: Vector3) -> Vector3:
+	if (_law != null and _law.cell_locked()) or p.y > SOLIDS_BELOW or not Ep2GoldTown.kit_v2 \
+			or (_upstairs != null and _upstairs.owns(p)) or (_hotel != null and _hotel.on_stair(p)):
+		return collide_walker(p)
+	var q: Vector3 = _clear_of_solids(p)
+	var here := Vector2(_player_pos.x, _player_pos.z)
+	if Ep2TownSolids.depth(Vector2(q.x, q.z)) <= SOLIDS_SLACK or Ep2TownSolids.depth(here) > SOLIDS_SLACK:
+		return q
+	# wedged between two of them: the nearest way past that still takes him forward, or he stays where he is
+	var wish: Vector2 = Vector2(p.x, p.z) - here
+	if wish.length() < 1.0:
+		for turn in SLIDE_TURNS:
+			var to: Vector2 = here + wish.rotated(turn)
+			var r: Vector3 = _clear_of_solids(Vector3(to.x, p.y, to.y))
+			var went := Vector2(r.x, r.z) - here
+			if Ep2TownSolids.depth(Vector2(r.x, r.z)) <= SOLIDS_SLACK and went.dot(wish) > 0.0:
+				return r
+	return Vector3(_player_pos.x, p.y, _player_pos.z)
+
+const SLIDE_TURNS := [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]
+
+## `p` pushed out of the walls and the solids in turn.
+func _clear_of_solids(p: Vector3) -> Vector3:
+	var q: Vector3 = collide_walker(p, false)
+	for i in 4:
+		var c: Vector2 = Ep2TownSolids.push(Vector2(q.x, q.z))
+		if c.is_equal_approx(Vector2(q.x, q.z)):
+			break
+		q = collide_walker(Vector3(c.x, q.y, c.y), false)
+	return q
+
+const SOLIDS_SLACK := 0.03
+
+const SOLIDS_BELOW := 1.2
 
 func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 	if _hotel == null:
@@ -4176,6 +4225,8 @@ func _tick_darts_box() -> void:
 func _darts_prompt_text() -> String:
 	var text: String = ""
 	if _at_darts():
+		if _darts.phase == Ep2SaloonDarts.Phase.AIM and _darts.turns == 0 and TouchUi.keys_shown():
+			return "Hold the click to draw back, let go when the dot is on your mark   -   [E] Put the darts down"
 		text = "Put the darts down" if _darts.phase == Ep2SaloonDarts.Phase.AIM else ""
 	elif _can_buy_darts():
 		text = "Buy darts - %s" % Ep2SaloonDarts.PRICE_TEXT
@@ -4185,6 +4236,19 @@ func _darts_prompt_text() -> String:
 		if _hud != null and TouchUi.keys_shown():
 			return "The barman sells darts"
 	return text + (" [E]" if text != "" and TouchUi.keys_shown() else "")
+
+## The trigger is up: a drawn dart goes.
+func release_trigger() -> void:
+	if _at_darts():
+		_darts.release()
+
+## He is drawing a dart back, so letting go of the trigger matters.
+func wants_release() -> bool:
+	return _at_darts() and _darts.drawing()
+
+## Nothing else is built while he plays: a hitch would spoil his timing.
+func in_a_game_of_skill() -> bool:
+	return _at_darts()
 
 func _tick_darts(delta: float) -> void:
 	if _darts == null:
@@ -4199,6 +4263,10 @@ func _tick_darts(delta: float) -> void:
 	if _hud == null:
 		return
 	_hud.clear_view = _at_darts()
+	_hud.drop_mark = NAN
+	if wants_release():
+		_hud.drop_mark = tan(_darts.drop_now()) / tan(deg_to_rad(_darts_fov * 0.5))
+		_hud.drop_true = absf(_darts.draw - 1.0) <= Ep2SaloonDarts.TRUE_DRAW
 	if _at_darts():
 		_hud.show_ammo = false
 	elif not _hud.show_ammo and _darts_view_k > 0.0:
@@ -4235,7 +4303,8 @@ func _darts_camera(delta: float) -> void:
 
 func _on_dart_landed(hit: Dictionary) -> void:
 	if _hud != null:
-		_hud.toast(Ep2SaloonDarts.call_out(hit), 1.6, Ep2FpsHud.Token.NONE, true)
+		var note: String = _darts.draw_note(hit)
+		_hud.toast(Ep2SaloonDarts.call_out(hit) + ("\n" + note if note != "" else ""), 1.6 if note == "" else 2.2, Ep2FpsHud.Token.NONE, true)
 	if hit["new_bond"] and GameManager.darts_bonds.size() == Ep2SaloonDarts.BOND_COUNT:
 		_town_sfx("crowd_cheer")
 		if _hud != null:

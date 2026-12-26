@@ -243,7 +243,7 @@ func _shoulder(delta: float) -> void:
 		dir = across * (signf(off.dot(across)) if absf(off.dot(across)) > 0.05 else _side)
 	var walls: Array = hands._solid_near(p, hands.by_id.foreman)[0]
 	for turn: float in [0.0, 0.5, 1.0, 1.5, 2.1, -0.5, -1.0, -1.5, -2.1]:       # straight, or round whatever stands there, keeping to one side
-		var to: Vector3 = town._collide(p + dir.rotated(Vector3.UP, turn * _side) * PUSH_MPS * delta)
+		var to: Vector3 = town.collide_walker(p + dir.rotated(Vector3.UP, turn * _side) * PUSH_MPS * delta)
 		if not _stands_free(p, to, walls):
 			continue
 		if turn < 0.0:
@@ -258,6 +258,6 @@ func _shoulder(delta: float) -> void:
 func _stands_free(p: Vector3, to: Vector3, walls: Array) -> bool:
 	var a := Vector2(p.x, p.z)
 	var b := Vector2(to.x, to.z)
-	if a.distance_to(b) < 0.02 or town._collide(to).distance_to(to) > 0.01:
+	if a.distance_to(b) < 0.02 or town.collide_walker(to).distance_to(to) > 0.01:
 		return false
 	return not walls.any(func(w: Array) -> bool: return Geometry2D.segment_intersects_segment(a, b, w[0], w[1]) != null)

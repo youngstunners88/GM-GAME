@@ -74,6 +74,7 @@ static func install_variant(player: AnimationPlayer, skel: Skeleton3D, fwd: Vect
 	var sip: Array = [[0.0, false, 0.0], [a, false, 0.0], [b, true, 0.0], [c, true, 0.0], [d, false, 0.0], [length, false, 0.0]]
 	if not _bake_variant(player, skel, idx, fwd, up, right, unit, seated, prefix + "Drink", length, sip, "sip", glass_lift, [b], []):
 		return false
+	player.get_animation(prefix + "Drink").set_meta("lift", [a, b, c, d])
 	var idle: Array = [[0.0, false, 0.0], [2.0, false, 0.0]]
 	_bake_variant(player, skel, idx, fwd, up, right, unit, seated, prefix + "Idle", 2.0, idle, "idle", glass_lift, [], [])
 	var laugh_length: float = rng.randf_range(1.6, 2.3)

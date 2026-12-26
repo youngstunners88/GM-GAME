@@ -183,7 +183,7 @@ static func _footprint_circles(xf: Transform3D, fp: Vector2) -> Array:
 		var t: float = (float(i) + 0.5) / float(n) - 0.5
 		var lp := Vector3(t * length, 0.0, 0.0) if long_x else Vector3(0.0, 0.0, t * length)
 		var w: Vector3 = xf * lp
-		out.append([Vector2(w.x, w.z), r])
+		out.append([Vector2(w.x, w.z), r, DRAWN])
 	return out
 
 
@@ -520,13 +520,13 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 			_bench_frame(n)
 		if Vector2((d[1] as Vector3).x, (d[1] as Vector3).z) in REST_BENCHES:
 			continue                                     # someone sits ON these: a walk-around footprint would push the seat off the street graph
-		props.append([Vector2((d[1] as Vector3).x, (d[1] as Vector3).z), 1.6 if str(d[0]) == "Wagon" else 0.7])
+		props.append([Vector2((d[1] as Vector3).x, (d[1] as Vector3).z), 1.6 if str(d[0]) == "Wagon" else 0.7, DRAWN])
 	for bp in [Vector3(-6.9, 0.0, 1427.5), Vector3(-7.3, 0.0, 1428.3), Vector3(7.0, 0.0, 1433.0), Vector3(6.6, 0.0, 1443.6), Vector3(-7.0, 0.0, 1450.0)]:
 		_glb(root, BARREL, bp, bp.x * 0.7, 1.0)
-		props.append([Vector2(bp.x, bp.z), 0.45])
+		props.append([Vector2(bp.x, bp.z), 0.45, DRAWN])
 	for cp in [Vector3(7.4, 0.0, 1434.2), Vector3(-7.1, 0.0, 1416.2), Vector3(6.9, 0.0, 1451.0)]:
 		_glb(root, CRATE, cp, cp.z, 1.0)
-		props.append([Vector2(cp.x, cp.z), 0.6])
+		props.append([Vector2(cp.x, cp.z), 0.6, DRAWN])
 	if Ep2Slice.due(): await Ep2Slice.next()
 	# Fort Knox on its rock hill, flags flying
 	var hill := Node3D.new()
@@ -871,8 +871,12 @@ static func _walls_of(piece: String, xf: Transform3D) -> Array:
 	return out
 
 
-## Push a body of radius `r` at ground point `p` out of every wall segment and prop circle.
-static func collide(p: Vector2, r: float, walls: Array, props: Array) -> Vector2:
+## Marks a prop circle that stands for a fixed drawn thing: a rough berth for walkers. Lil Blunt meets the thing's own shape (Ep2TownSolids).
+const DRAWN := "drawn"
+
+
+## Push a body of radius `r` at ground point `p` out of every wall segment and prop circle (`berths` false = without the DRAWN ones).
+static func collide(p: Vector2, r: float, walls: Array, props: Array, berths: bool = true) -> Vector2:
 	var q := p
 	for s in walls:
 		var a: Vector2 = s[0]
@@ -884,6 +888,8 @@ static func collide(p: Vector2, r: float, walls: Array, props: Array) -> Vector2
 		if dl < r:
 			q = c + (dv / dl if dl > 1e-5 else Vector2(-ab.y, ab.x).normalized()) * r
 	for pr in props:
+		if not berths and pr.size() > 2:
+			continue
 		var cp: Vector2 = pr[0]
 		var rr: float = float(pr[1]) + r
 		var dv2: Vector2 = q - cp

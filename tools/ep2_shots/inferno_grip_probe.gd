@@ -44,6 +44,21 @@ func _ready() -> void:
 				Ep2BullHipFire.right_turn = Vector2.ONE * best[0][1]
 				Ep2BullHipFire.right_pole = [best[0][2], best[0][2]]
 				Ep2BullHipFire.right_cant = Vector2.ONE * best[0][6]
+	# --- at ease: his left hand round the wrist of the stock
+	hip.weight = 0.0
+	hip.has_target = false
+	hip.easy = 1.0
+	var stance: Array = []
+	for i in 36:
+		for pole in [Vector3(0.6, -0.8, -0.3), Vector3(0.3, -0.9, -0.5), Vector3(0.9, -0.5, 0.0), Vector3(0.8, -0.4, -0.5), Vector3(0.2, -0.6, -0.9)]:
+			for cant in [-0.6, -0.3, 0.0, 0.3, 0.6]:
+				Ep2BullHipFire.stance_turn = -PI + TAU * i / 36.0
+				Ep2BullHipFire.stance_pole = pole
+				Ep2BullHipFire.stance_cant = cant
+				stance.append(_measure(sk, hip, false, Ep2BullHipFire.stance_turn, pole, absf(cant)) + [cant])
+	stance.sort_custom(func(a, b): return a[0] < b[0])
+	for n in 8:
+		print("GRIP_PROBE at ease score %.0f turn %.2f pole %s bend %.0f twist %.0f off %.1f cm cant %.1f signed %.1f" % stance[n])
 	get_tree().quit()
 
 
