@@ -24,7 +24,8 @@
       "sha": "d00afc9008928cc40b5a7c636ae4d263cb2d4a04",
       "branches": [
         "codex/verify-ep2-web"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
