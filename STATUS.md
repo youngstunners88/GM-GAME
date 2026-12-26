@@ -9,6 +9,12 @@
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
   - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (ready, ships on the next train; not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+  - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
+  - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
+  - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
+  - **In the cage:** he turns where there is room and steps back into his corner.
+  - **Gate:** `ep2_lift_talk_test` (two walks) runs on every build. **Not checked:** a browser, a phone; films are video and keep the mouths they were made with.
 - 2026-12-26 (newest): **Hands that talk: the stranger's temper, the Sheriff's rules of the draw, the prisoner at his bars** (ready, ships on the next train). Pictures: `docs/captures/duel-and-jail-gestures/board.jpg`.
   - **The stranger** stays calm until Lil Blunt refuses the Bitcoin. Then he throws both arms up, beats his fist into his palm, stabs his hand at Lil Blunt, cuts the air on "you die", snatches the Bitcoin out of the air and waves him off.
   - **The Sheriff** stops, then speaks: palms up on "Hold it", hands pressing the room calm, an open hand to Lil Blunt, arms apart on "Square up", a hand to his ear for the bell, a flat no on "Nobody draws". He also gestures on a foul, a loss and a win.
