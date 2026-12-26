@@ -884,13 +884,6 @@
       "session": "3ad105c9-1529-5b19-a2c5-2d765df0b988",
       "state": "working",
       "at": 1798285229.0275185
-    },
-    "claude/vibrant-cerf-hm9hnw": {
-      "brief": "Task: hand gestures in the Episode 2 town. The stranger gets strong angry gestures when Lil Blunt refuses the Bitcoin; the Sheriff gets fair-draw gestures when he walks into the saloon; the prisoner gets funny gestures, walks to the bars, grabs them, looks sympathetic and looks at the Sheriff while he speaks. Context: src/episode2/actors/ep2_npc_gesture.gd, gold_town.gd (Beat.BAR, Beat.JAIL), skills ep2-npc-gestures, ep2-quickdraw-duel, ep2-jailhouse. Constraints: no new assets, no line changes, hands must not pass through bars, stranger clips Strut/NeckStretch/Gloat/Hover untouched. Done: ep2_npc_gesture_test and town gates pass, pictures of each gesture looked at, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "332610ed-d20d-501f-b2db-e42d0bffdf54",
-      "state": "working",
-      "at": 1798285843.0744276
     }
   },
   "playtest": {
