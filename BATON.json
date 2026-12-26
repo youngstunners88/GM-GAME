@@ -24,22 +24,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261226-1650-0d05f3e8",
-      "sha": "0d05f3e843309304a093cecdfc29b83fcfc1dbdd",
-      "aboard": [
-        [
-          "claude/dreamy-ride-f10bdc",
-          "e310c11975aff7faff084bdc579453de6b90a9cf"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "2cde086544208bcc938aee0dc638850f2eecdd94",
+      "sha": "0d05f3e843309304a093cecdfc29b83fcfc1dbdd",
       "branches": [
         "claude/dreamy-ride-f10bdc"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
