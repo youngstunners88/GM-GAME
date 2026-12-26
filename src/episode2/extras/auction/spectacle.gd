@@ -2,7 +2,7 @@ extends Node3D
 
 const LOGO := "res://src/episode2/extras/auction/gm_logo_disc.png"
 const BRAZIER_SOUND := "res://src/episode2/extras/audio/town/hall_braziers.ogg"
-const JET_SOUND := "res://src/episode2/extras/audio/town/hall_fire_jet.ogg"
+const JET_SOUND := "res://src/episode2/extras/audio/town/hall_fire_jet.wav"
 ## [position, diameter, yaw] of each logo disc (hall: back wall z = 32, side walls x = +-11).
 const LOGOS := [[Vector3(0.0, 4.35, 31.78), 3.2, PI], [Vector3(-10.78, 4.1, 15.5), 2.2, PI * 0.5], [Vector3(10.78, 4.1, 15.5), 2.2, -PI * 0.5]]
 const BRAZIERS := [Vector3(-5.7, 1.1, 24.55), Vector3(5.7, 1.1, 24.55)]

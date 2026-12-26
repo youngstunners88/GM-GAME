@@ -18,7 +18,7 @@ const BIRD_SCALE := 1.25
 const HP := 2                             # a wing hit is survivable; a second brings it down
 const HIT_RADIUS := 0.62
 const DOWN_SECONDS := 14.0
-const CRY := "res://src/episode2/extras/audio/trail/vulture_cry.ogg"
+const CRY := "res://src/episode2/extras/audio/trail/vulture_cry.wav"
 const CRY_FALLBACK := "res://src/assets/sounds/ep2_bird_call_1.mp3"
 
 var bodies: Array = []                    # [{pos, radius, wait, birds}]

@@ -21,7 +21,7 @@ var _smoke: CPUParticles3D
 const TRAIN_STEAM_SFX := "res://src/episode2/extras/audio/town/train_steam_loop.ogg"
 const TRAIN_STEAM_WHISTLE_SFX := "res://src/episode2/extras/audio/town/train_whistle_steam.ogg"
 const TRAIN_CARS_SFX := "res://src/episode2/extras/audio/town/train_cars_loop.ogg"
-const TRAIN_BELL_SFX := "res://src/episode2/extras/audio/town/train_bell.ogg"
+const TRAIN_BELL_SFX := "res://src/episode2/extras/audio/town/train_bell.wav"
 const TOWN_SFX_ROOT := "res://src/episode2/extras/audio/town/"
 const TRAIN_RUN_DB := 6.0
 const TRAIN_WHISTLE_DB := 6.0
@@ -383,7 +383,7 @@ func _horse_alive(horse: Node3D) -> bool:
 
 
 func _town_recording(id: String, loop: bool = false) -> AudioStream:
-	var path: String = TOWN_SFX_ROOT + id + ".ogg"
+	var path: String = Ep2TownSoundscape.file(id)
 	if not ResourceLoader.exists(path):
 		return null
 	var stream: AudioStream = load(path) as AudioStream

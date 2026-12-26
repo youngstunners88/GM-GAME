@@ -550,7 +550,7 @@ func _drop_override_for_new_music() -> void:
 ## Resolve an SFX/VO id to a file: legacy .ogg first, then generated .mp3
 ## (the game-audio-forge pipeline outputs mp3 — Godot 4.3 plays it natively).
 func _resolve_audio(base: String) -> String:
-    for ext: String in [".ogg", ".mp3"]:
+    for ext: String in [".wav", ".ogg", ".mp3"]:
         var path: String = base + ext
         if ResourceLoader.exists(path):
             return path

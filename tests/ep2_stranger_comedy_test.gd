@@ -142,7 +142,7 @@ func _gloat() -> void:
 				if _bone(side + "Foot").origin.y - _opp.floor_y() > 0.26:
 					kicks[side] = true
 	_check("...doubled up", fold > 35.0, "%.0f degrees" % fold)
-	_check("...with laughs and a yeehaw out loud", voices.has("man_laugh_a.ogg") and voices.has("man_laugh_b.ogg") and voices.has("cel_yeehaw_m_1.ogg"), str(voices.keys()))
+	_check("...with laughs and a yeehaw out loud", voices.has("man_laugh_a.wav") and voices.has("man_laugh_b.wav") and voices.has("cel_yeehaw_m_1.wav"), str(voices.keys()))
 	_check("...then holds the Bitcoin over his head", coin_high > 0.2 and not coin_early, "%.2f m above" % coin_high)
 	_check("...and jigs on both legs", kicks.size() == 2, str(kicks.keys()))
 	_check("...before the screen goes dark", not black_early)

@@ -129,6 +129,7 @@ const COMPANY_BTC := 0.5
 var company_deal: bool = false
 var company_after_rich: bool = false              # the deal was made after he had already been to Rich's
 var company_revealed: bool = false                # Rich or the receptionist has told him
+var hotel_heard: Dictionary = {}                  # first line of each Grand Hotel line pool -> how many of the pool he has heard
 var company_given: Dictionary = {}                # gun id -> true once its extra box was handed over
 ## Rounds the last purchase_firearm / purchase_sniper / grant_company_owned added as the girls' extra (0 when none): the room's toast reads it.
 var last_company_bonus: int = 0
@@ -606,7 +607,7 @@ func snapshot() -> Dictionary:
 	return {"version": VERSION, "weapons": weapons, "equipped": equipped, "previous": previous,
 		"arrows": arrows, "corpses": corpses.duplicate(true), "switch_t": _switch_t,
 		"sniper": sniper_owned, "sniper_rounds": sniper_rounds, "river_gear": river_gear, "horse_wounds": horse_wounds, "btc_half_change": btc_half_change,
-		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys()},
+		"company": {"deal": company_deal, "after_rich": company_after_rich, "revealed": company_revealed, "given": company_given.keys(), "heard": hotel_heard.duplicate()},
 		"day88_outflow_started": river_gear and day88_outflow_started,
 		"confiscated": firearms_confiscated, "held": held.keys()}
 
@@ -681,6 +682,7 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 	btc_half_change = bool(data.get("btc_half_change", false)) if valid else false
 	var co: Variant = data.get("company", {}) if valid else {}
 	company_given.clear()
+	hotel_heard.clear()
 	if co is Dictionary:
 		company_deal = bool(co.get("deal", false))
 		company_after_rich = company_deal and bool(co.get("after_rich", false))
@@ -689,6 +691,10 @@ func restore(data: Dictionary, earned_remington: bool = false) -> void:
 			for gid in co["given"]:
 				if IDS.has(str(gid)):
 					company_given[str(gid)] = true
+		if co.get("heard") is Dictionary:
+			for pool in (co["heard"] as Dictionary).keys().slice(0, 32):
+				if str(pool).begins_with("hotel_"):
+					hotel_heard[str(pool)] = clampi(SaveSafe.to_int(co["heard"][pool]), 0, 9999)
 	else:
 		company_deal = false
 		company_after_rich = false

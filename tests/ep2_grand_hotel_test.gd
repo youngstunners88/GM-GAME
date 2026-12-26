@@ -54,8 +54,9 @@ func _ready() -> void:
 	_window_motion()
 	await _door_post()
 	await _calls()
-	_walk_and_room()
+	await _walk_and_room()
 	_parlour()
+	_fresh_lines()
 	_dialogue_priority()
 	_done()
 
@@ -347,8 +348,10 @@ func _calls() -> void:
 	var ids: Array = [Ep2GrandHotel.CLERK_GREET, Ep2GrandHotel.CLERK_PAID, Ep2GrandHotel.CLERK_SHORT, Ep2GrandHotel.CLERK_SECRET]
 	ids.append_array(Ep2GrandHotel.DOOR_WELCOMES)
 	ids.append_array(Ep2GrandHotel.DOOR_FAREWELLS)
-	ids.append_array(Ep2GrandHotel.WOMAN_UP_LINES)
-	for pool in Ep2GrandHotel.WOMAN_LINES:
+	ids.append_array(Ep2GrandHotel.WOMAN_PAID_LINES)
+	ids.append_array(Ep2GrandHotel.CLERK_GREETS)
+	for pool in Ep2GrandHotel.WOMAN_LINES + Ep2GrandHotel.WOMAN_UP_LINES + [Ep2GrandHotel.SCARLETT_HELLOS, Ep2GrandHotel.DAISY_HELLOS,
+			Ep2GrandHotel.SCARLETT_OFFERS, Ep2GrandHotel.SCARLETT_AFTERS]:
 		ids.append_array(pool)
 	var missing: Array = ids.filter(func(id): return not _voice_planned(id))
 	check("every hotel line is in the town voice bank or waiting to be recorded", missing.is_empty(), str(missing))
@@ -444,15 +447,18 @@ func _walk_and_room() -> void:
 	check("insufficient BTC leaves the booking untouched", c._hotel_try() and h.invited.is_empty() and h.nights_paid == 1)
 	GameManager.token_purse["btc"] = 1
 	check("invite Peacock alone for 1 BTC", h.prompt(c._player_pos).contains("Peacock") and c._hotel_try() and h.guest_names() == "Peacock" and GameManager.purse_btc_balance() == 0.0)
+	await _handover()
 	_walk(Vector3(0, 0, -2.85))
 	for frame in 90:
 		h.tick(DT, c._player_pos, c._look_yaw)
-	check("each host turns from the window toward Lil Blunt", h.women.size() == 3 and h.women.all(func(wm):
+	check("each host at her window turns toward Lil Blunt", h.women.size() == 3 and h.women.all(func(wm):
+		if not h.guests[wm.window].is_home(): return true
 		var host := wm.folk as Node3D
 		var toward: Vector3 = c._player_pos - host.global_position
 		toward.y = 0.0
 		return host.global_basis.z.normalized().dot(toward.normalized()) > 0.98))
 	check("extend the invite to all three for the same fee", h.prompt(c._player_pos).contains("all three") and c._hotel_try() and c._hotel_try() and h.invited.size() == 3 and GameManager.purse_btc_balance() == 0.0)
+	_company_walks()
 	_walk(Vector3(0, 0, -5.4))
 	_walk(Vector3(2.95, 0, -5.4))
 	_walk(Vector3(2.95, 0.0, -6.45), 3.0)
@@ -466,6 +472,78 @@ func _walk_and_room() -> void:
 		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
 	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
 	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
+	_walk(Vector3(-1.2, 0.0, -5.5), 5.0)
+	var left := 40.0
+	while left > 0.0 and not h.guests.all(func(g): return g.is_home()):
+		c.step(DT)
+		left -= DT
+	check("the night over, all three get up and go back to their windows", h.guests.all(func(g): return g.is_home() and g.folk.position.distance_to(g.home()) < 0.15), "%.0f s" % (40.0 - left))
+
+
+## The one he chose is handed the Bitcoin: it leaves his hand, lies in hers, goes into her blouse, and only then does she walk.
+func _handover() -> void:
+	var g: Ep2HotelGuest = h.guests[1]
+	var coin: Node3D = h.find_child("HandedBitcoin", false, false)
+	check("the Bitcoin leaves his hand for hers", g.has_coin and coin != null and coin.position.distance_to(h.local_of(c._player_pos) + Vector3(0, 1.3, 0)) < 0.8)
+	check("she thanks him for it", h.lines_said.back() == Ep2GrandHotel.WOMAN_PAID_LINES[1], str(h.lines_said.back()))
+	var in_hand := 9.0
+	var at_breast := 9.0
+	var walked_early := false
+	var t := 0.0
+	while t < 4.0 and not g.tucked:
+		c.step(DT)
+		g._hand.tick(DT)
+		await get_tree().process_frame                # the arm is posed on a drawn frame
+		t += DT
+		if is_instance_valid(coin) and not coin.is_queued_for_deletion():
+			in_hand = minf(in_hand, coin.position.distance_to(g._palm()))
+			at_breast = coin.position.distance_to(g.folk.position + Vector3(0, g.folk.height_m * 0.74, 0))
+		walked_early = walked_early or g.folk.is_walking()
+	check("it lies in her palm, then goes to her blouse and out of sight", g.tucked and in_hand < 0.02 and at_breast < 0.3 and (not is_instance_valid(coin) or coin.is_queued_for_deletion()),
+		"%.3f m from her palm, last seen %.2f m from her breast" % [in_hand, at_breast])
+	check("she does not walk off before it is put away", not walked_early)
+
+
+## Every woman he invited goes to Room 2 on her own feet, round the walls, and sits; the coin-taker on the bed.
+func _company_walks() -> void:
+	_walk(Vector3(0.9, 0, -3.4))
+	var in_wall := 0.0
+	var wall_at := Vector3.ZERO
+	var step_max := 0.0
+	var was: Dictionary = {}
+	var left := 60.0
+	while left > 0.0 and not h.guests.all(func(g): return g.is_seated()):
+		c.step(DT)
+		left -= DT
+		for g in h.guests:
+			var p: Vector3 = g.folk.position
+			if was.has(g.window): step_max = maxf(step_max, Vector2(p.x - was[g.window].x, p.z - was[g.window].z).length())
+			was[g.window] = p
+			if g.stage == Ep2HotelGuest.Stage.WALK and p.z < -1.0:
+				var walls: Array = h._upper_walls.duplicate()
+				var w: Vector3 = h.world_of(p)
+				var out: Vector2 = Ep2GoldTown.collide(Vector2(w.x, w.z), 0.2, walls, [])
+				if out.distance_to(Vector2(w.x, w.z)) > in_wall:
+					in_wall = out.distance_to(Vector2(w.x, w.z))
+					wall_at = p
+	check("all three walk to Room 2 and sit down", h.guests.all(func(g): return g.is_seated()), "%.0f s, stages %s at %s, he is at %s" % [60.0 - left, str(h.guests.map(func(g): return g.stage)), str(h.guests.map(func(g): return g.folk.position)), str(_loc())])
+	var first: Ep2HotelGuest = h.guests[1]
+	var bed: Vector3 = Ep2GrandHotel.ROOM_PROPS[0][1]
+	check("the one he chose sits on the bed", first.folk.position.z < Ep2GrandHotel.PARTITION_Z and absf(first.folk.position.x - bed.x) < 1.1
+		and absf(first.folk.position.z - bed.z) < 1.0 and first.folk.current_clip() == "sitidle", "%s %s" % [str(first.folk.position), first.folk.current_clip()])
+	check("nobody walks through a wall or jumps", in_wall < 0.02 and step_max < 0.08, "%.3f m into a wall at %s, longest step %.3f m" % [in_wall, str(wall_at), step_max])
+	check("no two of them share a place", h.guests.all(func(a): return h.guests.all(func(b): return a == b or a.folk.position.distance_to(b.folk.position) > 0.55)))
+
+
+## He goes up, down and up again: nobody says the same thing twice until she has said everything she has.
+func _fresh_lines() -> void:
+	c.armory.hotel_heard.clear()
+	for pool in Ep2GrandHotel.WOMAN_UP_LINES + [Ep2GrandHotel.SCARLETT_HELLOS, Ep2GrandHotel.DAISY_HELLOS, Ep2GrandHotel.SCARLETT_OFFERS, Ep2GrandHotel.CLERK_GREETS]:
+		var said: Array = []
+		for visit in pool.size(): said.append(h._fresh(pool))
+		check("%s: %d visits, %d different lines" % [pool[0], pool.size(), pool.size()], said == pool, str(said))
+	var copy: Ep2ArmoryState = c.armory.detached_copy()
+	check("what he has heard is saved with the run", copy.hotel_heard == c.armory.hotel_heard and not copy.hotel_heard.is_empty(), str(copy.hotel_heard.size()))
 
 
 func _parlour() -> void:

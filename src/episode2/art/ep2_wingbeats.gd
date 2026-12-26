@@ -30,7 +30,7 @@ func _ready() -> void:
 static func _stream(id: String) -> AudioStream:
 	if _cache.has(id):
 		return _cache[id]
-	var path: String = DIR + id + ".ogg"
+	var path: String = DIR + id + ".wav"
 	if not ResourceLoader.exists(path):
 		return null
 	_cache[id] = load(path)
@@ -38,7 +38,7 @@ static func _stream(id: String) -> AudioStream:
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(DIR + FLAPS[0] + ".ogg")
+	return ResourceLoader.exists(DIR + FLAPS[0] + ".wav")
 
 
 ## One downstroke heard at `at` (world). `strength` 0..1 scales its level; some strokes are only felt, not heard.

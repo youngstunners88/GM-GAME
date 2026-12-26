@@ -187,7 +187,7 @@ func _test_bumps(chamber: GoldTownChamber) -> void:
 		landed = chamber._collide(landed + knock / float(parts))
 	check("a rear-arc horse bump kicks Lil Blunt back at least a metre", bumps.horse_kicks == 1 and Vector2(landed.x - rear_player.x, landed.z - rear_player.z).length() >= 1.0,
 		[bumps.horse_kicks, knock, landed.distance_to(rear_player)])
-	if ResourceLoader.exists(Ep2TownSoundscape.ROOT + "horse_kick.ogg"):
+	if ResourceLoader.exists(Ep2TownSoundscape.ROOT + "horse_kick.wav"):
 		check("the rear kick plays its recorded sound", bumps.kick_sounds == 1, bumps.kick_sounds)
 	var front_horse: Node3D = life.find_child("Horse1", true, false) as Node3D
 	if front_horse == null:

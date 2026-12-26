@@ -1785,7 +1785,7 @@ func _spook() -> void:
 	_caption(SPOOK_LINE, 3.5)
 	if _mounted:
 		_bolt_t = 0.0
-		var path := "res://src/episode2/extras/audio/town/horse_whinny.ogg"
+		var path := "res://src/episode2/extras/audio/town/horse_whinny.wav"
 		if Ep2Extras.has(path):
 			var player := AudioStreamPlayer3D.new()
 			player.stream = load(path)

@@ -78,9 +78,16 @@ const WOMAN_LINES: Array = [
 	["hotel_w1_a", "hotel_w1_b", "hotel_w1_c"],
 	["hotel_w2_a", "hotel_w2_b", "hotel_w2_c"],
 ]
-## What each says when he comes up the stairs to her floor (once per visit upstairs).
-const WOMAN_UP_LINES: Array = ["hotel_w0_up", "hotel_w1_up", "hotel_w2_up"]
+## What each says when he comes up the stairs to her floor: once per visit upstairs, another line each visit.
+const WOMAN_UP_LINES: Array = [
+	["hotel_w0_up", "hotel_w0_up_2", "hotel_w0_up_3", "hotel_w0_up_4"],
+	["hotel_w1_up", "hotel_w1_up_2", "hotel_w1_up_3", "hotel_w1_up_4"],
+	["hotel_w2_up", "hotel_w2_up_2", "hotel_w2_up_3", "hotel_w2_up_4"],
+]
+## What the one who is handed the Bitcoin says as she puts it away.
+const WOMAN_PAID_LINES: Array = ["hotel_w0_paid", "hotel_w1_paid", "hotel_w2_paid"]
 const CLERK_GREET := "hotel_clerk_greet"
+const CLERK_GREETS: Array = [CLERK_GREET, "hotel_clerk_greet_2", "hotel_clerk_greet_3"]
 const CLERK_PAID := "hotel_clerk_paid"
 const CLERK_SHORT := "hotel_clerk_short"
 const DOORMAN_LINE := "hotel_doorman"
@@ -115,12 +122,16 @@ const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
 const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
 const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
 const SCARLETT_HELLO := "hotel_scarlett_hello"
+const SCARLETT_HELLOS: Array = [SCARLETT_HELLO, "hotel_scarlett_hello_2", "hotel_scarlett_hello_3"]
 const DAISY_HELLO := "hotel_daisy_hello"
+const DAISY_HELLOS: Array = [DAISY_HELLO, "hotel_daisy_hello_2", "hotel_daisy_hello_3"]
 const SCARLETT_OFFER := "hotel_scarlett_offer"
+const SCARLETT_OFFERS: Array = [SCARLETT_OFFER, "hotel_scarlett_offer_2", "hotel_scarlett_offer_3"]
 const SCARLETT_SHORT := "hotel_scarlett_short"
 const DAISY_PAID := "hotel_daisy_paid"
 const DAISY_MORNING := "hotel_daisy_morning"
 const SCARLETT_AFTER := "hotel_scarlett_after"
+const SCARLETT_AFTERS: Array = [SCARLETT_AFTER, "hotel_scarlett_after_2", "hotel_scarlett_after_3"]
 ## The receptionist's reveal when the deal came after Rich's (the line is the only place the game says what the girls' favour is).
 const CLERK_SECRET := "hotel_clerk_secret"
 
@@ -134,6 +145,8 @@ var door_b: Node3D = null
 var door_a: Node3D = null
 ## Nights paid and not yet slept (a night is ROOM_BTC); the room's door stands open while one is paid or he is inside.
 var invited: Array[int] = []
+## One Ep2HotelGuest per window woman: the walk to Room 2 with whoever he chose, and back.
+var guests: Array = []
 var nights_paid: int = 0
 var nights_slept: int = 0
 var calls_made: int = 0
@@ -158,6 +171,7 @@ var _clerk_look: Ep2HeadTrack = null
 var _clerk_talk: float = 0.0                       # seconds of the receptionist's current line left
 var _door_welcomed: bool = false
 var _door_due: Array = []                          # [line id, seconds it may still wait]
+var _look_yaw: float = 0.0
 var _listener: Vector3 = Vector3.INF               # where Lil Blunt was at the last tick
 var _rng := RandomNumberGenerator.new()
 var _audio: AudioStreamPlayer3D = null
@@ -170,6 +184,7 @@ var lines_said: Array = []
 ## Scarlett and Daisy ([{folk, name, voice}]), the armory state the deal is written to (set by the town), their queued lines.
 var girls: Array = []
 var armory: Ep2ArmoryState = null
+var _heard: Dictionary = {}                        # lines heard per pool, before the town binds the run's own record
 var _say_queue: Array = []
 var _say_t: float = 0.0
 var _parlour_hello: bool = false                  # they said hello this visit upstairs
@@ -549,6 +564,19 @@ func _speak(player: AudioStreamPlayer3D, id: String) -> bool:
 	return true
 
 
+## The next line of `pool` for this run: every visit moves on, and only a pool he has heard all of starts over.
+func _fresh(pool: Array) -> String:
+	var heard: Dictionary = armory.hotel_heard if armory != null else _heard
+	var key: String = str(pool[0])
+	var n: int = int(heard.get(key, 0))
+	heard[key] = n + 1
+	for step in pool.size():                       # a line whose take is not mounted yet is passed over
+		var id: String = str(pool[(n + step) % pool.size()])
+		if Ep2TownVoiceBank.stream(id) != null:
+			return id
+	return key
+
+
 func _hold_street_dialogue(seconds: float) -> void:
 	_call_voice_left = maxf(_call_voice_left, seconds + 0.4)
 	foreground_call_started.emit()   # interrupt outdoor speech before submitting the hotel take
@@ -771,6 +799,7 @@ func _spawn_woman(i: int) -> void:
 			fan.visible = true
 			_tint(fan, (row[2] as Color).lightened(0.35))
 			f.attach_prop(fan, "RightHand", Vector3(0.0, 0.08, 0.04), Vector3(0, 90, 0))
+	guests.append(Ep2HotelGuest.new(f, i))
 	women.append({"folk": f, "look": look, "window": i, "asset": asset, "cd": 1.5 + 1.7 * float(i), "noticed": false, "said": 0})
 
 
@@ -788,13 +817,22 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	_any_call = maxf(0.0, _any_call - delta)
 	_call_voice_left = maxf(0.0, _call_voice_left - delta)
 	_listener = player + Vector3(0, 1.6, 0)
+	_look_yaw = look_yaw
 	var l: Vector3 = _inv * player
 	var eye: Vector3 = player + Vector3(0, 1.6, 0)
 	var view := Vector3(sin(look_yaw), 0.0, cos(look_yaw))      # his view (interlude_base: forward = (sin, 0, cos) of the look yaw)
 	if not (level == 1 and inside(player)):
 		_up_called.clear()
+	_tick_guests(delta, l)
 	for wm in women:
 		var f: Ep2TownFolk = wm.folk
+		if not (guests[int(wm.window)] as Ep2HotelGuest).is_home():
+			var near_her: bool = level == 1 and inside(player)
+			(wm.look as Ep2HeadTrack).tracking = near_her and not f.is_walking() and f.position.distance_to(l) < 4.0
+			(wm.look as Ep2HeadTrack).target_world = eye
+			(wm.look as Ep2HeadTrack).body_forward = f.global_transform.basis.z
+			f.step(delta)
+			continue
 		var win: Vector3 = _xf * Vector3(float(WINDOWS[int(wm.window)]), WINDOW_Y, 0.0)
 		var d: float = win.distance_to(eye)
 		var look: Ep2HeadTrack = wm.look
@@ -820,7 +858,7 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 			_any_call = ANY_CALL_GAP
 			f.gesture("Greet")
 			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
-			_speak(_audio, str(WOMAN_UP_LINES[int(wm.window)]))
+			_speak(_audio, _fresh(WOMAN_UP_LINES[int(wm.window)]))
 		elif not up_here and notices and float(wm.cd) <= 0.0 and may_call:
 			_call(wm)
 		f.step(delta)
@@ -853,7 +891,7 @@ func _tick_clerk(delta: float, player: Vector3, l: Vector3, eye: Vector3) -> voi
 		if _call_voice_left <= 0.0 and _door_due.is_empty():
 			_clerk_greeted = clerk.gesture("Greet")
 			if _clerk_greeted:
-				_speak(_desk_voice, CLERK_GREET)
+				_speak(_desk_voice, _fresh(CLERK_GREETS))
 	elif not inside(player):
 		_clerk_greeted = false
 	if _clerk_talk > 0.6 and clerk._gesture_left <= 0.0:
@@ -935,7 +973,7 @@ func _call(wm: Dictionary) -> void:
 		spoke = _speak(_audio, str(pool[n % pool.size()]))
 		if spoke:
 			wm.said = n + 1
-	var snd: String = "hotel_kiss.ogg" if pick == 1 else "hotel_whistle_%d.ogg" % int(wm.window)
+	var snd: String = "hotel_kiss.wav" if pick == 1 else "hotel_whistle_%d.wav" % int(wm.window)
 	if not spoke and _audio != null and ResourceLoader.exists(AUDIO + snd):
 		var take: AudioStream = load(AUDIO + snd)
 		_hold_street_dialogue(take.get_length())
@@ -962,9 +1000,9 @@ func _host_choice(player: Vector3) -> int:
 		return -1
 	for wm in women:
 		var i := int(wm.window)
-		if Vector2(l.x - WINDOWS[i], l.z - CAST_Z).length() < 1.4:
+		if Vector2(l.x - WINDOWS[i], l.z - CAST_Z).length() < 1.4 and (guests[i] as Ep2HotelGuest).is_home():
 			return i
-	if women.size() == ALL_HOSTS and Vector2(l.x, l.z + 2.85).length() < 1.0:
+	if women.size() == ALL_HOSTS and (invited.size() == ALL_HOSTS or guests.any(func(g: Ep2HotelGuest) -> bool: return g.is_home())) and Vector2(l.x, l.z + 2.85).length() < 1.0:
 		return ALL_HOSTS
 	return -1
 
@@ -988,11 +1026,41 @@ func try_invite(player: Vector3) -> String:
 		return "Spend the night with %s in Room 2" % guest_names()
 	if invited.is_empty() and not GameManager.purse_spend("btc", HOST_BTC):
 		return "You need %d BTC for company tonight" % HOST_BTC
-	for wm in women:
-		if (choice == ALL_HOSTS or choice == wm.window) and not invited.has(wm.window):
-			invited.append(wm.window)
-			wm.folk.gesture("Greet")
+	var paying: bool = invited.is_empty()
+	var chosen: Array = [choice]
+	if choice == ALL_HOSTS:                        # the one nearest him takes the coin, the others come along
+		chosen = range(ALL_HOSTS).filter(func(i: int) -> bool: return not invited.has(i) and (guests[i] as Ep2HotelGuest).is_home())
+		var l: Vector3 = local_of(player)
+		chosen.sort_custom(func(a: int, b: int) -> bool: return absf(l.x - WINDOWS[a]) < absf(l.x - WINDOWS[b]))
+	for i in chosen:
+		var takes_coin: bool = paying and i == chosen[0]
+		(guests[i] as Ep2HotelGuest).choose(invited.size(), _his_hand() if takes_coin else Vector3.INF,
+			Ep2NpcGesture.KEEPSAKE_S * float(paying) + Ep2HotelGuest.STAGGER * float(invited.size()), self)
+		if takes_coin:
+			_audio.position = Vector3(float(WINDOWS[i]), FLOOR_UP + 1.6, WOMAN_Z)
+			_speak(_audio, str(WOMAN_PAID_LINES[i]))
+		invited.append(i)
 	return "Tonight with %s • Room 2 • %d BTC total" % [guest_names(), HOST_BTC]
+
+
+## Lil Blunt's hand as he holds the coin out, in hotel space.
+func _his_hand() -> Vector3:
+	var ahead := Vector3(sin(_look_yaw), 0.0, cos(_look_yaw))
+	var right := Vector3(-ahead.z, 0.0, ahead.x)
+	return _inv * (_listener + right * Ep2HotelGuest.COIN_FROM.x + Vector3.UP * Ep2HotelGuest.COIN_FROM.y + ahead * Ep2HotelGuest.COIN_FROM.z)
+
+
+## The chosen women on their way to Room 2, on its bed, or going back to their windows.
+func _tick_guests(delta: float, l: Vector3) -> void:
+	for g in guests:
+		if (g as Ep2HotelGuest).is_home():
+			continue
+		var others: Array = []
+		for o in guests:
+			var first: bool = (o as Ep2HotelGuest).seat < (g as Ep2HotelGuest).seat      # going in, the first leads; coming out, the last
+			if o != g and (o as Ep2HotelGuest).is_on_her_way() and first != ((g as Ep2HotelGuest).stage == Ep2HotelGuest.Stage.RETURN):
+				others.append((o as Ep2HotelGuest).folk.position)
+		(g as Ep2HotelGuest).tick(delta, l, others)
 
 
 ## The prompt for where he stands ("" when there is nothing to do here).
@@ -1030,8 +1098,8 @@ func try_rent(player: Vector3) -> String:
 		_speak(_desk_voice, CLERK_SHORT)
 		return "short"
 	nights_paid += 1
-	if _bell != null and ResourceLoader.exists(AUDIO + "hotel_bell.ogg"):
-		_bell.stream = load(AUDIO + "hotel_bell.ogg")
+	if _bell != null and ResourceLoader.exists(AUDIO + "hotel_bell.wav"):
+		_bell.stream = load(AUDIO + "hotel_bell.wav")
 		_bell.play()
 	if clerk != null:
 		clerk.gesture("Greet")
@@ -1043,14 +1111,16 @@ func try_rent(player: Vector3) -> String:
 func try_sleep(player: Vector3) -> bool:
 	if not at_bed(player) or nights_paid <= 0:
 		return false
-	if not invited.is_empty() and _audio != null and ResourceLoader.exists(AUDIO + "hotel_kiss.ogg"):
+	if not invited.is_empty() and _audio != null and ResourceLoader.exists(AUDIO + "hotel_kiss.wav"):
 		_audio.position = BED_SPOT + Vector3.UP
-		_audio.stream = load(AUDIO + "hotel_kiss.ogg")
+		_audio.stream = load(AUDIO + "hotel_kiss.wav")
 		_hold_street_dialogue(_audio.stream.get_length())
 		_audio.play()
 	nights_paid -= 1
 	nights_slept += 1
 	invited.clear()
+	for g in guests:
+		(g as Ep2HotelGuest).dismiss()
 	return true
 
 
@@ -1124,13 +1194,13 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 	elif door_d < PARLOUR_HELLO_R and not _parlour_hello:
 		_parlour_hello = true
 		if armory != null and armory.company_deal:
-			_girl_says("Scarlett", SCARLETT_AFTER, "Greet")
+			_girl_says("Scarlett", _fresh(SCARLETT_AFTERS), "Greet")
 		else:
-			_girl_says("Scarlett", SCARLETT_HELLO, "Greet")
-			_girl_says("Daisy", DAISY_HELLO, "Greet")
+			_girl_says("Scarlett", _fresh(SCARLETT_HELLOS), "Greet")
+			_girl_says("Daisy", _fresh(DAISY_HELLOS), "Greet")
 	if upstairs_here and at_parlour(player) and not _offer_said and (armory == null or not armory.company_deal):
 		_offer_said = true
-		_girl_says("Scarlett", SCARLETT_OFFER)
+		_girl_says("Scarlett", _fresh(SCARLETT_OFFERS))
 	# the receptionist's reveal: the deal came after Rich's, and he is crossing the lobby on his way out
 	if armory != null and armory.company_deal:
 		if upstairs_here:

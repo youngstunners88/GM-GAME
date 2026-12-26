@@ -243,7 +243,7 @@ func melee_swing(eye: Vector3, direction: Vector3, reach: float) -> Dictionary:
 		facade_gouges += 1
 		IMPACTS.hit(_fx_root(), hit["point"], hit["normal"], "wood", 2.2)
 		_spawn_chips(hit["point"], hit["normal"], false)
-		_play_sound("wood_splinter.ogg", hit["point"], -2.0)
+		_play_sound("wood_splinter.wav", hit["point"], -2.0)
 		_note_offence()
 	else:
 		_resolve_hit(hit, d)
@@ -423,7 +423,7 @@ func _resolve_hit(hit: Dictionary, direction: Vector3) -> void:
 			_hit_horse(hit, direction)
 		"donkey":
 			(hit["node"] as Ep2RoadCart).startle()             # head up, shies, the farmer turns on the shooter
-			_play_sound("horse_whinny.ogg", hit["point"], -3.0)
+			_play_sound("horse_whinny.wav", hit["point"], -3.0)
 			donkey_hits += 1
 			if _people != null:
 				_people.notify_danger(hit["point"], 20.0)
@@ -443,7 +443,7 @@ func _kill_person(hit: Dictionary, direction: Vector3) -> void:
 	folk.corpse_pool = false                          # the town law pours its own pool below
 	folk.fall_dead()
 	_blood_pool(folk.global_position, 0.62, 5.0)
-	_play_sound("body_thud.ogg", folk.global_position, -8.0)
+	_play_sound("body_thud.wav", folk.global_position, -8.0)
 	if _people != null:
 		_people.notify_danger(folk.global_position, 32.0, "kill")
 	GameManager.set_town_standing("cold")
@@ -460,7 +460,7 @@ func _hit_hand(hit: Dictionary, direction: Vector3) -> void:
 		return
 	person_hits += 1
 	if killed:
-		_play_sound("body_thud.ogg", man.global_position, -8.0)
+		_play_sound("body_thud.wav", man.global_position, -8.0)
 	if _people != null:
 		_people.notify_danger(man.global_position, 32.0, "kill")
 	GameManager.set_town_standing("cold")
@@ -568,7 +568,7 @@ func _hit_facade(hit: Dictionary, _direction: Vector3) -> void:
 	_bill_holes += 1
 	_add_hole(hit["point"], hit["normal"])
 	_spawn_chips(hit["point"], hit["normal"], false)
-	_play_sound("wood_splinter.ogg", hit["point"], -4.0)
+	_play_sound("wood_splinter.wav", hit["point"], -4.0)
 	_note_offence()
 
 
@@ -604,7 +604,7 @@ func _hit_window(hit: Dictionary, _direction: Vector3, by_player: bool = true) -
 	_spawn_chips(hit["point"], hit["normal"], true)
 	var takes: Array[StringName] = [&"glass_break_a", &"glass_break_b", &"glass_break_c"]
 	if AudioManager.sfx_at(takes[broken_windows % takes.size()], hit["point"], self, -1.0) == null:
-		_play_sound("window_shatter.ogg", hit["point"], -2.0)
+		_play_sound("window_shatter.wav", hit["point"], -2.0)
 	if _people != null:
 		_people.notify_danger(hit["point"], 14.0, "glass")     # P3-E: breaking glass alarms the street (it was silent before)
 	if by_player:

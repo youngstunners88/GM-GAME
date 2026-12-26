@@ -42,6 +42,9 @@ func _ready() -> void:
 		n += 1
 	town._player_pos = Ep2ShotLine.relative(town._stable_yard.horses[2], town) * Vector3(0, 0, -1.4)
 	for i in 3: await get_tree().process_frame
+	for k in 3600:                                     # Dude finishes what he is saying first
+		if not town._stable_yard.conversation_active(): break
+		town._stable_yard._tick_conversation(1.0 / 30.0, false)
 	check("[E] mounts the horse", town.start_rig())
 	var t0: int = Time.get_ticks_usec()
 	var last: int = t0

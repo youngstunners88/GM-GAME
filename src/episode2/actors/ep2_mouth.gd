@@ -20,7 +20,7 @@ const CAST: Dictionary = {
 	"gate_chris": ["hammer_tommy_a"], "gate_wyatt": ["hammer_tommy_b"],
 	"oldtimer": ["townsman_oldtimer"], "grandfather": ["townsman_grandfather"], "youth": ["townsman_youth"],
 	"dressmaker": ["townswoman_dressmaker", "hotel_window_peacock"], "lady": ["townswoman_lady", "hotel_window_garnet"],
-	"grandma": ["townswoman_grandma"], "grandmother": ["townswoman_grandmother"], "hotel_receptionist": ["townswoman_grandmother"],
+	"grandma": ["townswoman_grandma"], "grandmother": ["townswoman_grandmother"], "hotel_receptionist": ["hotel_receptionist", "townswoman_grandmother"],
 	"hotel_doorman": ["auction_checker_b"], "hotel_belle": ["hotel_window_violet"], "scarlett": ["hotel_scarlett"], "daisy": ["hotel_daisy"],
 	"boy": ["townsboy"], "braided_girl": ["townsgirl_braided"], "bob_girl": ["townsgirl_bob"],
 	"auction_baron": ["auction_baron"], "auction_banker": ["auction_banker"], "auction_magnate": ["auction_magnate"],
