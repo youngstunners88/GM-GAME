@@ -16,6 +16,11 @@
         "mark": "8fdbb2e84145e71ac052c43bcf815aa5bcf09073",
         "why": "conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd",
         "master": "00c00ec0ad05fbf81da45627479e9e02a45d9b02"
+      },
+      "claude/fervent-edison-bf5ini": {
+        "mark": "cfd194180aa8254e3feb6a00a32a70c1ece54d38",
+        "why": "conflicts in src/episode2/extras/stockpile/stockpile_ore.gd",
+        "master": "776c6f24d3276e5c178b97bc707e1896613c794b"
       }
     },
     "suspects": [],
@@ -24,7 +29,8 @@
       "sha": "2cde086544208bcc938aee0dc638850f2eecdd94",
       "branches": [
         "claude/dreamy-ride-f10bdc"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
