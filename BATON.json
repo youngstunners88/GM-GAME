@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798303821.4650207,
   "lease_until": 1798308321.4650207,
-  "train": "claude/train-20261226-1703-f93a62ae",
+  "train": "claude/train-20261226-1716-76ffd5f5",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261226-1716-76ffd5f5",
+      "sha": "76ffd5f54c25ae7425553a7a3f48f56941fcd047",
+      "aboard": [
+        [
+          "claude/quirky-volta-008f78",
+          "3dbda6a973645cc4cea20497c34da0b2b3f978af"
+        ]
+      ]
+    },
     "landed": {
       "sha": "32a9ff2a080ff1e083ca3bf50ee6831013806d0a",
       "branches": [
