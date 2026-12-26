@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798285689.4615273,
   "lease_until": 1798290189.4615273,
-  "train": "claude/train-20261226-1235-1f9c4cd7",
+  "train": "claude/peaceful-keller-rp0rce",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -16,19 +16,23 @@
         "mark": "8fdbb2e84145e71ac052c43bcf815aa5bcf09073",
         "why": "conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd",
         "master": "00c00ec0ad05fbf81da45627479e9e02a45d9b02"
+      },
+      "claude/ecstatic-goldberg-fylpsv": {
+        "mark": "af35ddd5324d33fe1968d6b1251043e1a3e1a8ad",
+        "why": "checks failed at Episode 2 script load steps, Every gate ran and passed, run 51948523003"
       }
     },
     "suspects": [],
     "train": {
-      "branch": "claude/train-20261226-1235-1f9c4cd7",
-      "sha": "1f9c4cd79346abac5201ee143ae47d8b5ae85977",
+      "branch": "claude/peaceful-keller-rp0rce",
+      "sha": "df7bb1849a83f33bf4ea62c1f1d34595844dcc4c",
       "aboard": [
         [
-          "claude/ecstatic-goldberg-fylpsv",
-          "af35ddd5324d33fe1968d6b1251043e1a3e1a8ad"
+          "claude/peaceful-keller-rp0rce",
+          "df7bb1849a83f33bf4ea62c1f1d34595844dcc4c"
         ]
       ],
-      "retried": true
+      "own": true
     },
     "landed": {
       "sha": "1103259b8687cdef020934b5326a623961d407c8",
