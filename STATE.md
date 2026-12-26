@@ -13,7 +13,6 @@ aboard: claude/gracious-bell-ri3dlz
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: d00afc90 codex/verify-ep2-web (live)
-checks: last 8 checks: 0 failed, 5.9 min typical. Slowest: Security Sentinel (112s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 build:  claude/ecstatic-goldberg-fylpsv (acct-9e9d83, 2026-12-26 11:40 UTC): Task: Inferno's walk into the mine lift is glitchy and his mouth stops moving; every speaker must lip sync for the whole of every line. Context: hideout -> lift
