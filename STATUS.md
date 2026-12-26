@@ -1,12 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-26 (newest): **Inferno Bar fixes: Rich keeps selling, Utah waits, people really drink, nothing in town can be walked through, Inferno's own stance, darts with a real throw** (ready, ships on the next train). Before / after: `docs/captures/bar-fixes/`.
+- 2026-12-26 (newest): **Inferno Bar fixes: Rich keeps selling, Utah waits, people really drink, nothing in town can be walked through, Inferno's own stance, darts with a real throw** (LIVE on itch: master `32a9ff2a`, uploaded 2026-12-27 02:18 KST). Before / after: `docs/captures/bar-fixes/`.
   - **Rich:** he sells after his lesson and in every later part of the town, and the offer shows at his counter. **Utah** invites Lil Blunt to the Gatling only once the purchase is over.
   - **The bar:** nine townspeople got finger bones. The glass stands on the table or the bar, the hand closes round it, the rim meets the lips.
   - **Walking through things:** porch beams, all troughs, hitching rails, tables, chairs, counters, stoves, wagons and ore piles are solid for Lil Blunt. The shapes come from the drawn town, and a gate fails if one is left open.
   - **Inferno:** he waits and talks as in the founder's picture, rifle upright in his left fist, turned to Lil Blunt. The rifle lies on the bar only while he drinks.
   - **Darts:** a second board was being hung over the first: that was the garbled slate. Now one board, thrown from 3.5 m (was 2.37 m). Hold to draw back, let go to throw; a dot shows where the dart will land. It gets harder every second turn.
-  - **Hitch and freeze:** the second board, first-throw shaders and sounds, and rooms being built during the game are gone. **The full freeze could not be reproduced here, so it is not proven gone.**
+  - **Hitch and freeze:** the second board, first-throw shaders and sounds, and rooms being built during the game are gone. **The full freeze could not be reproduced here, so it is not proven gone.** Another session found that repeated sounds filled the browser's memory until it froze; that fix is live too.
   - **Gates:** new `EP2_BAR_FIXES` (89 checks) and `EP2_TOWN_SOLIDS` (25); darts 43 -> 50. **Not checked:** a browser, a phone.
 - 2026-12-26 (newest): **Episode 2 no longer fills the browser's memory until it freezes** (LIVE on itch, master `6edc8f67`, uploaded 2026-12-27 02:30 KST; public page not yet played).
   - **Cause:** four crash reports from the itch page (23, 24 and twice on 26 December) end with the browser's 2 GB used up. In a browser the engine keeps every short sound it has played: about 127 KB for each hoofbeat, footstep or gunshot, 9 to 19 of them a second.
