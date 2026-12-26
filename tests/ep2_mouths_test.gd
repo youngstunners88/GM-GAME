@@ -244,6 +244,24 @@ func _who_answers() -> void:
 		m.tick(1.0 / 30.0)
 	_check(not m.is_talking() and m.opened == 0.0, "and shuts when the browser says the take is over")
 	web.free()
+	var parked := SubViewport.new()                     # another room kept behind this one, with its own Inferno right at its own camera
+	parked.own_world_3d = true
+	add_child(parked)
+	var its_cam := Camera3D.new()
+	parked.add_child(its_cam)
+	var copy := Ep2Actor.new()
+	parked.add_child(copy)
+	copy.setup(_path("inferno_bull_rigged"), 2.4, 2.4)
+	copy.position = Vector3(0, 0, -1)
+	am.play_voice("vo_bull_lift1")
+	_check(Ep2Mouth.of(bull).is_talking() and not Ep2Mouth.of(copy).is_talking(), "a copy of him in a room behind this one never takes his line")
+	Ep2Mouth.pass_on(bull, copy)
+	parked.remove_child(copy)
+	add_child(copy)
+	await get_tree().create_timer(0.2).timeout
+	_check(Ep2Mouth.of(copy).line == "vo_bull_lift1" and Ep2Mouth.of(copy)._clock > 0.1, "the next room's copy says the rest of the line, also after its room has moved")
+	copy.free()
+	parked.free()
 	am.play_voice("trail_lb_start", Ep2TownVoiceBank.stream("trail_lb_start"))
 	await get_tree().create_timer(0.35).timeout
 	_check(_talking().is_empty(), "Lil Blunt's own line moves nobody's mouth %s" % [_talking()])

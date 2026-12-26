@@ -10,6 +10,7 @@ uniform float roughness = 0.78;
 uniform float specular = 0.5;
 uniform float rim = 0.12;
 uniform float rim_tint = 0.2;
+uniform float fill = 0.0;          // warm light from the viewer's side
 
 void fragment() {
 	ALBEDO = albedo.rgb * texture(albedo_tex, UV).rgb;
@@ -25,4 +26,6 @@ void fragment() {
 		n = dot(flat_n, VIEW) < 0.0 ? -flat_n : flat_n;
 	}
 	NORMAL = n;
+	// the root lifts his near-black hide much more than his pale glove
+	EMISSION = pow(ALBEDO, vec3(0.55)) * vec3(1.0, 0.84, 0.66) * fill * (0.35 + 0.65 * max(dot(n, VIEW), 0.0));
 }

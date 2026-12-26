@@ -5,6 +5,7 @@ extends Node
 
 const BONES: Array[String] = ["LipJaw", "LipTop", "LipLeft", "LipRight"]
 const JAW_ANGLE := 0.2                              # radians at fully open
+const JAW_WIDE := {"inferno_bull_rigged": 0.32}      # a big snout on a big head: the same words need a wider jaw to be seen
 const CLOSE_S := 0.12                               # a line cut short: the mouth shuts, never snaps
 const NEAR_M := 3.0                                 # a voice placed beside a speaker rather than on him
 const SEEN_M := 40.0                                # past this the mouth cannot be seen moving
@@ -97,6 +98,35 @@ static func hear(player: Node) -> Ep2Mouth:
 	return m
 
 
+## Whoever is talking under `from` keeps saying his line, from the same word, with the mouth of the same man under `to` (the next room's own
+## copy of him). Both mouths go on, so it does not matter which of the two is drawn. Safe to call every frame.
+static func pass_on(from: Node, to: Node) -> void:
+	if from == null or to == null:
+		return
+	for m in _all.duplicate():
+		if m.line == "" or not (from == m.body or from.is_ancestor_of(m.body)) or not is_instance_valid(m._player) or not m._player.get("playing"):
+			continue
+		for other in _all:
+			if other == m or other.who != m.who or not (to == other.body or to.is_ancestor_of(other.body)) or not other.body.is_visible_in_tree():
+				continue
+			if other.line != m.line or other._player != m._player:
+				other._begin(m.line, m._player, m._take)
+				other.opened = m.opened
+				other.shape = m.shape
+			other._clock = m._clock
+			break
+
+
+## How many off-screen rooms a node is inside: the room being played is the least deep, a room built or parked behind it is deeper.
+static func _depth(node: Node) -> int:
+	var n: int = 0
+	var vp: Node = node.get_viewport()
+	while vp is SubViewport:
+		n += 1
+		vp = vp.get_parent().get_viewport() if vp.get_parent() != null else null
+	return n
+
+
 static func speaker_of(id: String) -> String:
 	if Ep2TownVoiceBank.LINES.has(id):
 		return str(Ep2TownVoiceBank.LINES[id]["speaker"])
@@ -110,7 +140,7 @@ static func _beside(player: Node3D) -> Ep2Mouth:
 	var best: Ep2Mouth = null
 	var near: float = NEAR_M
 	for m in _all:
-		if not m.body.is_visible_in_tree():
+		if not m.body.is_visible_in_tree() or m.body.get_world_3d() != player.get_world_3d():
 			continue
 		if player.get_parent() == m.body.get_parent():
 			return m
@@ -126,13 +156,16 @@ static func _speaker(id: String) -> Ep2Mouth:
 	var models: Array = CAST.get(speaker_of(id), [])
 	var best: Ep2Mouth = null
 	var near: float = INF
+	var deep: int = 0
 	for m in _all:
 		if not m.who in models or not m.body.is_visible_in_tree():
 			continue
 		var cam: Camera3D = m.get_viewport().get_camera_3d()
 		var d: float = cam.global_position.distance_to(m.body.global_position) if cam != null else 0.0
-		if d < near:
+		var room: int = _depth(m.body)
+		if best == null or room < deep or room == deep and d < near:
 			near = d
+			deep = room
 			best = m
 	return best
 
@@ -144,9 +177,9 @@ func _enter_tree() -> void:
 		am.connect("voice_started", Ep2Mouth.hear)
 
 
+## A room that changes places in the tree takes its people along: a line being said goes on where he comes in again.
 func _exit_tree() -> void:
 	_all.erase(self)
-	_rest()
 
 
 func is_talking() -> bool:
@@ -280,7 +313,7 @@ class Lips extends SkeletonModifier3D:
 		var wide: float = maxf(mouth.shape, 0.0)
 		var tight: float = maxf(-mouth.shape, 0.0)
 		var side: float = wide * 0.12 - tight * 0.5
-		_put(sk, 0, Vector3.ZERO, o * Ep2Mouth.JAW_ANGLE)
+		_put(sk, 0, Vector3.ZERO, o * float(Ep2Mouth.JAW_WIDE.get(mouth.who, Ep2Mouth.JAW_ANGLE)))
 		_put(sk, 1, Vector3(0.0, o * 0.07, tight * 0.1))
 		_put(sk, 2, Vector3(side, wide * 0.05, tight * 0.16))
 		_put(sk, 3, Vector3(-side, wide * 0.05, tight * 0.16))
