@@ -3,7 +3,7 @@
 Written by `scripts/ship.py`; do not edit.
 
 ```
-baton:  held
+baton:  EXPIRED (holder went quiet)
 holder: github-robot session github-r, last seen 2026-12-26 17:59 UTC
 lease:  until 2026-12-26 19:14 UTC
 train:  claude/train-20261226-1811-7c4b9584
@@ -12,7 +12,6 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
 landed: fbbfcc6b claude/fervent-edison-bf5ini (live)
-checks: last 15 checks: 1 failed, 3.5 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 build:  claude/amazing-lamport-jzf6i6 (acct-9e9d83, 2026-12-26 17:53 UTC): Task: prove whether Episode 2 still freezes or runs out of browser memory on current master (after 0cc7e870), and fix what is left. Context: Sentry shows today'
