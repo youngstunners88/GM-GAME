@@ -66,6 +66,9 @@ func _ready() -> void:
 	var at: Vector3 = Ep2ShotLine.relative(horse, town).origin
 	at.y = 0.0
 	town._player_pos = at + Vector3(1.4, 0, 0)
+	for i in 3600:                                     # Dude finishes what he is saying first
+		if not town._stable_yard.conversation_active(): break
+		town._stable_yard._tick_conversation(1.0 / 30.0, false)
 	await _frame(s)
 	check("Dude's rail offers the mount", town.can_mount_departure())
 	var town_wood: Node = town._visuals.get_node_or_null(Ep2WoodsHorizon.NAME)

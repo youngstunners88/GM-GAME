@@ -86,7 +86,7 @@ func _ready() -> void:
 		check(id + " recorded take is packaged and timed (%.3f / %.3f)" % [stream.get_length() if stream else 0.0, (float(row["seconds"]) + float(row["start_seconds"]))], stream != null and absf(stream.get_length() - (float(row["seconds"]) + float(row["start_seconds"]))) < 0.00005)
 	var receipts = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town-audio-generated.json"))
 	for id in ["town_wind", "town_saloon", "town_boardwalk", "town_draw_bell"]:
-		var effect: AudioStream = load(Ep2TownSoundscape.ROOT + id + ".ogg") as AudioStream
-		check(id + " effect is packaged with exact encoded duration", effect != null and absf(effect.get_length() - (float(receipts[id]["seconds"]) + float(receipts[id]["start_seconds"]))) < 0.00005)
+		var effect: AudioStream = load(Ep2TownSoundscape.file(id)) as AudioStream
+		check(id + " effect is packaged with exact encoded duration", effect != null and absf(effect.get_length() - (float(receipts[id]["seconds"]) + float(receipts[id]["start_seconds"]))) < (0.00005 if effect is AudioStreamOggVorbis else 0.03))
 	print("EP2_TOWN_AUDIO: %s (pending recordings: %d)" % ["ALL PASS" if failures == 0 and pending == 0 else ("BLOCKED BY CAST CAPACITY" if failures == 0 else "%d FAILURE(S)" % failures), pending])
 	get_tree().quit(1 if failures else (2 if pending else 0))

@@ -33,12 +33,12 @@ const TEX_GRAVEL := "tex_gravel.jpg"
 const CLIFF_WOODS_TEX := "res://src/episode2/assets/textures/tex_cliff_woods.jpg"
 const SFX_DIR := "res://src/assets/sounds/"
 const SFX_FILES := {
-	"shot": "ep2_gun_fire_1.mp3",
-	"shot2": "ep2_gun_fire_2.mp3",
-	"shot3": "ep2_gun_fire_3.mp3",
+	"shot": "ep2_gun_fire_1.wav",
+	"shot2": "ep2_gun_fire_2.wav",
+	"shot3": "ep2_gun_fire_3.wav",
 	"reload": "ep2_revolver_reload.mp3",
-	"empty": "ep2_revolver_empty.mp3",
-	"bear_hit": "ep2_bear_hit.mp3",
+	"empty": "ep2_revolver_empty.wav",
+	"bear_hit": "ep2_bear_hit.wav",
 	"swing": "ep2_pickaxe_swing.mp3",
 }
 

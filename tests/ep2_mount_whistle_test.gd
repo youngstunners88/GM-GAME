@@ -90,6 +90,9 @@ func _town() -> void:
 	check("it has its head down in the trough", yard._necks[drinker].weight >= 1.0)
 	c._horse_bought = true
 	c._advance_to(c.Beat.GEARED)
+	for i in 3600:                                     # Dude finishes what he is saying first
+		if not yard.conversation_active(): break
+		yard._tick_conversation(1.0 / 30.0, false)
 	c._show_active = false
 	c._player_pos = yard.horses[drinker].to_global(Vector3(0.0, 0.0, -1.0))
 	var before := int(c.get_meta(WHISTLE, 0))

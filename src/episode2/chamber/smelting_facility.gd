@@ -2442,8 +2442,8 @@ func _rifle_sight_height() -> float:
 	_sight_h = clampf(top, 0.03, 0.2) if top > 0.0 else 0.06
 	return _sight_h
 
-const WINCHESTER_SHOTS := ["ep2_winchester_shot_1.mp3", "ep2_winchester_shot_2.mp3", "ep2_winchester_shot_3.mp3"]
-const WINCHESTER_LEVER := "ep2_winchester_lever.mp3"
+const WINCHESTER_SHOTS := ["ep2_winchester_shot_1.wav", "ep2_winchester_shot_2.wav", "ep2_winchester_shot_3.wav"]
+const WINCHESTER_LEVER := "ep2_winchester_lever.wav"
 const WINCHESTER_DB := 4.0
 const WINCHESTER_LEVER_DB := 0.0
 const WINCHESTER_LEVER_DELAY := 0.38

@@ -51,8 +51,13 @@ func _ready() -> void:
 	for i in 12:
 		_voices.append(_spatial("", -12.0, 20.0))
 
+## A town effect's file: a repeated one-shot is a WAV, a loop an OGG (tools/ep2_audio/oneshots_to_wav.py).
+static func file(id: String) -> String:
+	var wav: String = ROOT + id + ".wav"
+	return wav if ResourceLoader.exists(wav) else ROOT + id + ".ogg"
+
 func _effect(id: String, loop: bool = false) -> AudioStream:
-	var path: String = ROOT + id + ".ogg"
+	var path: String = file(id)
 	if not ResourceLoader.exists(path): return null
 	var stream: AudioStream = load(path) as AudioStream
 	if stream is AudioStreamOggVorbis:

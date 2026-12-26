@@ -82,7 +82,7 @@ func _ready() -> void:
 	# the bow's draw and loose are paired with their sounds: creak sized to the draw, loose on the shot, thunk on the hit
 	var creak: AudioStream = load("res://src/assets/sounds/ep2_bow_creak.mp3") as AudioStream
 	check("the draw creak is 0.88 s and is pitched to the draw (length / draw time)", creak != null and absf(creak.get_length() - 0.88) < 0.05 and 0.88 / Ep2Bow.DRAW_TIME > 0.95 and 0.88 / Ep2Bow.DRAW_TIME < 1.3)
-	check("loose and impact sounds exist for the player's arrow", ResourceLoader.exists("res://src/assets/sounds/ep2_bow_loose.mp3") and ResourceLoader.exists("res://src/assets/sounds/ep2_arrow_thunk.mp3"))
+	check("loose and impact sounds exist for the player's arrow", ResourceLoader.exists("res://src/assets/sounds/ep2_bow_loose.wav") and ResourceLoader.exists("res://src/assets/sounds/ep2_arrow_thunk.wav"))
 	var vm := Ep2Viewmodel.new()
 	add_child(vm)
 	var cam := Camera3D.new()

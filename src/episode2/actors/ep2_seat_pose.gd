@@ -16,7 +16,7 @@ const RECLINE := 6.0                             # degrees his back rests agains
 const LAP := Vector3(0.030, 0.066, 0.240)        # his folded hands from the middle of his hip joints: to the side, up, ahead
 const LEAN := 36.0                               # degrees he leans forward to get his weight over his feet
 const CLIPS := ["SitIdle", "StandUp", "SitDown"]
-const PARTS := {"hips": ["hips"], "spine": ["spine"], "chest": ["chest", "spine1"], "head": ["head"], "neck": ["neck"],
+const PARTS := {"hips": ["hips"], "spine": ["spine"], "chest": ["chest", "spine1", "spine01"], "head": ["head"], "neck": ["neck"],
 	"thigh_l": ["thigh_l", "leftupleg"], "shin_l": ["shin_l", "leftleg"], "foot_l": ["foot_l", "leftfoot"],
 	"thigh_r": ["thigh_r", "rightupleg"], "shin_r": ["shin_r", "rightleg"], "foot_r": ["foot_r", "rightfoot"],
 	"arm_l": ["upperarm_l", "leftarm"], "fore_l": ["forearm_l", "leftforearm"], "hand_l": ["hand_l", "lefthand"],

@@ -176,7 +176,7 @@ var rim: Ep2WoodsRim = null
 var wolves: Ep2WolfPack = null
 var wolf_wood: Ep2WolfWood = null
 const BODY_R_WALL := 0.4                             # his eye never gets inside the headhouse stone
-const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.ogg"
+const WOLF_AUDIO := "res://src/episode2/extras/audio/wolves/%s.wav"
 const CLIFF_YELL_Y := -2.0
 const BULL_RESUME := Ep2SharedFacts.BULL_RESUME
 var story_open: bool = false                        # the walk is under way: coming back up the elevator goes on with it
@@ -2655,7 +2655,7 @@ func _on_player_shot() -> void:
 			cart.startle()
 			if _hud:
 				_hud.hit_marker(false)
-			const DONKEY_CRY := "res://src/episode2/extras/audio/town/horse_whinny.ogg"   # streamed; pitched down as the startled bray
+			const DONKEY_CRY := "res://src/episode2/extras/audio/town/horse_whinny.wav"   # streamed; pitched down as the startled bray
 			if not _sounds.has("donkey_cry") and Ep2Extras.has(DONKEY_CRY):
 				_sounds["donkey_cry"] = load(DONKEY_CRY)
 			if _sounds.get("donkey_cry") != null:            # not yet streamed: silent this time, retried next shot

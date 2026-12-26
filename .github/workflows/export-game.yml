@@ -399,6 +399,7 @@ jobs:
           }
           # Big Episode 2 skins must be stored lossy: lossless ones filled both download packs.
           python3 tools/ep2_forge/lossy_textures.py --check
+          python3 tools/ep2_audio/oneshots_to_wav.py --check
           timeout 90 "$GODOT_BIN" --headless --script res://tests/portal_room_test.gd 2>&1 | tee portal-tests.log
           grep -q 'PORTAL ROOMS: ALL PASS' portal-tests.log || { echo "GATE_MISSING portal-tests.log: PORTAL ROOMS: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' portal-tests.log | head -30; tail -8 portal-tests.log; exit 1; }
           timeout 60 "$GODOT_BIN" --headless --script res://tests/quiz_protocol_only_test.gd 2>&1 | tee quiz-tests.log
@@ -422,7 +423,7 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/seamless_chain_test.tscn 2>&1 | tee seamless-chain-tests.log
           grep -q 'SEAMLESS_CHAIN: ALL PASS' seamless-chain-tests.log || { echo "GATE_MISSING seamless-chain-tests.log: SEAMLESS_CHAIN: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' seamless-chain-tests.log | head -30; tail -8 seamless-chain-tests.log; exit 1; }
           timeout 180 "$GODOT_BIN" --headless res://tests/ep2_fix_document_test.tscn > fix-document-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fix-document-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' fix-document-tests.log | head -40; tail -12 fix-document-tests.log; exit 1; }
-          grep -q 'EP2_FIX_DOCUMENT: 12 checks, 0 failed' fix-document-tests.log || { echo "GATE_MISSING fix-document-tests.log: EP2_FIX_DOCUMENT: 12 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' fix-document-tests.log | head -30; tail -8 fix-document-tests.log; exit 1; }
+          grep -q 'EP2_FIX_DOCUMENT: 15 checks, 0 failed' fix-document-tests.log || { echo "GATE_MISSING fix-document-tests.log: EP2_FIX_DOCUMENT: 15 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' fix-document-tests.log | head -30; tail -8 fix-document-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' fix-document-tests.log; then exit 1; fi
           timeout 120 "$GODOT_BIN" --headless res://tests/ep2_fix_motion_test.tscn > fix-motion-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc fix-motion-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' fix-motion-tests.log | head -40; tail -12 fix-motion-tests.log; exit 1; }
           grep -q 'EP2_FIX_MOTION: 13 checks, 0 failed' fix-motion-tests.log || { echo "GATE_MISSING fix-motion-tests.log: EP2_FIX_MOTION: 13 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' fix-motion-tests.log | head -30; tail -8 fix-motion-tests.log; exit 1; }
@@ -468,7 +469,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' logan-return-stall-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE is the Grand Hotel - three women at the upper windows, a doorman, a receptionist, stairs, Room 2 at 2 BTC a night.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_grand_hotel_test.tscn > grand-hotel-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc grand-hotel-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' grand-hotel-tests.log | head -40; tail -12 grand-hotel-tests.log; exit 1; }
-          grep -q 'EP2_GRAND_HOTEL: 89 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 89 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
+          grep -q 'EP2_GRAND_HOTEL: 106 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 106 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' grand-hotel-tests.log; then exit 1; fi
           # Founder 2026-12-14 (extra to FIX THE SHIT 4): Rich & Utah's Armory guns no longer look transparent (closed cuts, drawn from both sides, ray audit from his eye).
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_armory_solid_test.tscn > armory-solid-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-solid-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' armory-solid-tests.log | head -40; tail -12 armory-solid-tests.log; exit 1; }

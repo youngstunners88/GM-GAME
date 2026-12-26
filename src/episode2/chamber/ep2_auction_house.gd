@@ -498,8 +498,8 @@ func _shell() -> void:
 	for i in 6:
 		var x: float = -hw + 0.4 + i * (W - 0.8) / 5.0
 		_solid(x, 0.25, 0.16, 0.16)
-	_cheer = _sound("crowd_cheer.ogg", Vector3(0, 1.6, 17.0), false, 8.0, -4.0)
-	_bell = _sound("town_draw_bell.ogg", RENEGADE_MARK + Vector3(0, 1.0, 0), false, 6.0, -6.0)
+	_cheer = _sound("crowd_cheer.wav", Vector3(0, 1.6, 17.0), false, 8.0, -4.0)
+	_bell = _sound("town_draw_bell.wav", RENEGADE_MARK + Vector3(0, 1.0, 0), false, 6.0, -6.0)
 	_sound("town_saloon.ogg", Vector3(0, 2.0, 15.0), true, 7.0, -3.0)      # the night bed: heard faintly from the gate, full in the hall
 	_murmur = _sound("town_people_loop.ogg", Vector3(0, 1.4, 16.0), true, 5.0, MURMUR_OFF)
 
@@ -804,7 +804,7 @@ func _people_finish() -> void:
 	leaf.material_override = wood
 	_side_door.add_child(leaf)
 	_build_back_door()
-	_gallop = _sound("horse_whinny.ogg", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
+	_gallop = _sound("horse_whinny.wav", Vector3(-W * 0.5 - 12.0, 1.0, SIDE_DOOR_Z + 6.0), false, 10.0)
 	_build_exit_cue()
 	for f in _folk:
 		var far: float = CROWD_DRAW_FAR if inside((f as Node3D).position) else YARD_DRAW_FAR

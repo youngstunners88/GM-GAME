@@ -431,8 +431,8 @@ func _ready() -> void:
 
 	# 27. The revolver blasts are audible (the old sample peaked at -39 dB: nobody heard it).
 	for i in range(1, 4):
-		var f := FileAccess.open("res://src/assets/sounds/ep2_gun_fire_%d.mp3" % i, FileAccess.READ)
-		_check("ep2_gun_fire_%d.mp3 exists and is a real sample" % i, f != null and f.get_length() > 8000)
+		var f := FileAccess.open("res://src/assets/sounds/ep2_gun_fire_%d.wav" % i, FileAccess.READ)
+		_check("ep2_gun_fire_%d.wav exists and is a real sample" % i, f != null and f.get_length() > 8000)
 
 	# 28. Nothing on the rails touches him on the cable: boxes, volleys, boulders, boarders (founder 2026-10-03).
 	var rzh := _spawn()

@@ -1854,6 +1854,228 @@
    }
   },
   {
+   "id": "hotel_w0_up_2",
+   "speaker": "lady",
+   "text": "There he is again! I saved you the best spot by the window.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_up_3",
+   "speaker": "lady",
+   "text": "Third time's the charm, sugar. Or is it me that's charming?",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_up_4",
+   "speaker": "lady",
+   "text": "I was just telling the girls about you. All good things, I promise.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w0_paid",
+   "speaker": "lady",
+   "text": "A whole Bitcoin? I'll keep it close to my heart. Follow me, cowboy.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_up_2",
+   "speaker": "dressmaker",
+   "text": "Back so soon? You do know how to flatter a lady.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_up_3",
+   "speaker": "dressmaker",
+   "text": "Mind the carpet, darlin'. It's softer than you are.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_up_4",
+   "speaker": "dressmaker",
+   "text": "You smell like the pine woods. I like that in a fella.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_paid",
+   "speaker": "dressmaker",
+   "text": "Well, aren't you generous! That's going somewhere safe. Come along, honey.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_up_2",
+   "speaker": "hotel_belle",
+   "text": "I knew I heard those boots on the stairs.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_up_3",
+   "speaker": "hotel_belle",
+   "text": "Tell me about the gold fields. Did you really outrun a bear?",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_up_4",
+   "speaker": "hotel_belle",
+   "text": "Oh, it's you! I was hoping it was you.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_paid",
+   "speaker": "hotel_belle",
+   "text": "Ooh, shiny! Safest bank in town, right here. Room two, was it?",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_hello_2",
+   "speaker": "scarlett",
+   "text": "Daisy, look what the stairs brought back. Evening, handsome.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_hello_3",
+   "speaker": "scarlett",
+   "text": "You keep climbing those stairs, sugar, and I'll have to learn your name.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_hello_2",
+   "speaker": "daisy",
+   "text": "Told you he'd come back. You owe me a hair ribbon, Scarlett!",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_hello_3",
+   "speaker": "daisy",
+   "text": "Sit a spell, cowboy! Tell us something exciting.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_offer_2",
+   "speaker": "scarlett",
+   "text": "The offer stands, sugar. Half a Bitcoin, and we'll talk till the rooster crows.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_offer_3",
+   "speaker": "scarlett",
+   "text": "Still thinking it over? Half a Bitcoin buys the best company in the territory.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_after_2",
+   "speaker": "scarlett",
+   "text": "Our favorite guest! Rich says hello, by the way.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_scarlett_after_3",
+   "speaker": "scarlett",
+   "text": "Make yourself at home, green stuff. You've earned it.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_clerk_greet_2",
+   "speaker": "hotel_receptionist",
+   "text": "Oh, it's you again, dear. Room two is still two Bitcoin a night.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
+   "id": "hotel_clerk_greet_3",
+   "speaker": "hotel_receptionist",
+   "text": "Back with us, dear? I've just put fresh linen on the bed in room two.",
+   "out_dir": "src/episode2/extras/audio/town",
+   "encode": {
+    "rate": 22050,
+    "q": 2,
+    "lufs": -15
+   }
+  },
+  {
    "id": "auction_baron_01",
    "speaker": "auction_baron",
    "text": "Three rail lines built. This is new money.",

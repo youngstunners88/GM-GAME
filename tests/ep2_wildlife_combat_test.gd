@@ -290,9 +290,10 @@ func _carrion_can_die() -> void:
 func _audio_assets() -> void:
 	print("-- AUDIO LAYERS EXIST")
 	for name in ["vulture_wings", "vulture_cry", "stampede_rumble", "stampede_hooves", "stampede_pass", "bison_hit"]:
-		var path: String = "res://src/episode2/extras/audio/trail/%s.ogg" % name
+		var loops: bool = name in ["vulture_wings", "stampede_rumble", "stampede_hooves"]      # a repeated one-shot is a WAV
+		var path: String = "res://src/episode2/extras/audio/trail/%s.%s" % [name, "ogg" if loops else "wav"]
 		var stream: AudioStream = load(path) as AudioStream if ResourceLoader.exists(path) else null
-		_check("%s.ogg imports as a playable stream" % name, stream is AudioStreamOggVorbis and stream.get_length() > 0.5, path)
+		_check("%s imports as a playable stream" % name, (stream is AudioStreamOggVorbis if loops else stream is AudioStreamWAV) and stream.get_length() > 0.5, path)
 
 
 func _trail(armory_state: Ep2ArmoryState = null) -> LakeTrailChamber:
@@ -380,7 +381,7 @@ func _stampede_hits_and_stagger() -> void:
 	var t: LakeTrailChamber = _trail()
 	var st: Ep2Stampede = _start_herd(t)
 	_check("real recordings, not the horse-loop fallback", st._rumble.stream.resource_path.ends_with("stampede_rumble.ogg") and st._hooves.stream.resource_path.ends_with("stampede_hooves.ogg")
-		and st._hit_voice.stream.resource_path.ends_with("bison_hit.ogg") and st._pass.stream.resource_path.ends_with("stampede_pass.ogg"))
+		and st._hit_voice.stream.resource_path.ends_with("bison_hit.wav") and st._pass.stream.resource_path.ends_with("stampede_pass.wav"))
 	_check("the rumble and the hooves loop for the whole charge", (st._rumble.stream as AudioStreamOggVorbis).loop and (st._hooves.stream as AudioStreamOggVorbis).loop)
 	var away: Vector3 = st._target + Vector3(0.0, 0.0, -9999.0)
 	for i in int((Ep2Stampede.TELEGRAPH + 2.0) * 60.0):

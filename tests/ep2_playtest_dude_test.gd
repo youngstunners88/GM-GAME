@@ -68,7 +68,7 @@ func _ready() -> void:
 	check("Dude's real horse negotiation starts", town.start_rig())
 	for i in 1800:
 		town.step(0.1)
-		if town.get_beat_name() == "GEARED": break
+		if town.get_beat_name() == "GEARED" and not town._stable_yard.conversation_active(): break      # Dude has the last word before the mount
 	check("Dude sells the horse for the normal price", town.horse_bought() and GameManager.purse_balance("btc") == btc_before - Ep2StableYard.HORSE_PRICE)
 	check("after Dude's horse the town is GEARED (no trip back to the counter)", town.get_beat_name() == "GEARED", town.get_beat_name())
 	check("the bought horse is reachable on foot", _walk_to(town, GoldTownChamber.DEPART_HORSE + Vector3(1, 0, 0), 20.0, 1.5))

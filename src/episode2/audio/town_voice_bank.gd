@@ -2026,6 +2026,182 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/audio/town_main/hotel_clerk_secret.ogg"
 	},
+	"hotel_w0_up_2": {
+		"speaker": "lady",
+		"text": "There he is again! I saved you the best spot by the window.",
+		"seconds": 4.105063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_up_2.ogg"
+	},
+	"hotel_w0_up_3": {
+		"speaker": "lady",
+		"text": "Third time's the charm, sugar. Or is it me that's charming?",
+		"seconds": 4.505063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_up_3.ogg"
+	},
+	"hotel_w0_up_4": {
+		"speaker": "lady",
+		"text": "I was just telling the girls about you. All good things, I promise.",
+		"seconds": 4.405,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_up_4.ogg"
+	},
+	"hotel_w0_paid": {
+		"speaker": "lady",
+		"text": "A whole Bitcoin? I'll keep it close to my heart. Follow me, cowboy.",
+		"seconds": 4.805063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_paid.ogg"
+	},
+	"hotel_w1_up_2": {
+		"speaker": "dressmaker",
+		"text": "Back so soon? You do know how to flatter a lady.",
+		"seconds": 3.634,
+		"start_seconds": 0.071063,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_up_2.ogg"
+	},
+	"hotel_w1_up_3": {
+		"speaker": "dressmaker",
+		"text": "Mind the carpet, darlin'. It's softer than you are.",
+		"seconds": 3.09475,
+		"start_seconds": 0.01025,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_up_3.ogg"
+	},
+	"hotel_w1_up_4": {
+		"speaker": "dressmaker",
+		"text": "You smell like the pine woods. I like that in a fella.",
+		"seconds": 3.692625,
+		"start_seconds": 0.012375,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_up_4.ogg"
+	},
+	"hotel_w1_paid": {
+		"speaker": "dressmaker",
+		"text": "Well, aren't you generous! That's going somewhere safe. Come along, honey.",
+		"seconds": 5.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_paid.ogg"
+	},
+	"hotel_w2_up_2": {
+		"speaker": "hotel_belle",
+		"text": "I knew I heard those boots on the stairs.",
+		"seconds": 2.738188,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_up_2.ogg"
+	},
+	"hotel_w2_up_3": {
+		"speaker": "hotel_belle",
+		"text": "Tell me about the gold fields. Did you really outrun a bear?",
+		"seconds": 4.105063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_up_3.ogg"
+	},
+	"hotel_w2_up_4": {
+		"speaker": "hotel_belle",
+		"text": "Oh, it's you! I was hoping it was you.",
+		"seconds": 3.249813,
+		"start_seconds": 0.055188,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_up_4.ogg"
+	},
+	"hotel_w2_paid": {
+		"speaker": "hotel_belle",
+		"text": "Ooh, shiny! Safest bank in town, right here. Room two, was it?",
+		"seconds": 5.805,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_paid.ogg"
+	},
+	"hotel_scarlett_hello_2": {
+		"speaker": "scarlett",
+		"text": "Daisy, look what the stairs brought back. Evening, handsome.",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_hello_2.ogg"
+	},
+	"hotel_scarlett_hello_3": {
+		"speaker": "scarlett",
+		"text": "You keep climbing those stairs, sugar, and I'll have to learn your name.",
+		"seconds": 3.817313,
+		"start_seconds": 0.087688,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_hello_3.ogg"
+	},
+	"hotel_daisy_hello_2": {
+		"speaker": "daisy",
+		"text": "Told you he'd come back. You owe me a hair ribbon, Scarlett!",
+		"seconds": 3.856375,
+		"start_seconds": 0.048688,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_hello_2.ogg"
+	},
+	"hotel_daisy_hello_3": {
+		"speaker": "daisy",
+		"text": "Sit a spell, cowboy! Tell us something exciting.",
+		"seconds": 3.279438,
+		"start_seconds": 0.025563,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_hello_3.ogg"
+	},
+	"hotel_scarlett_offer_2": {
+		"speaker": "scarlett",
+		"text": "The offer stands, sugar. Half a Bitcoin, and we'll talk till the rooster crows.",
+		"seconds": 5.105063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_offer_2.ogg"
+	},
+	"hotel_scarlett_offer_3": {
+		"speaker": "scarlett",
+		"text": "Still thinking it over? Half a Bitcoin buys the best company in the territory.",
+		"seconds": 5.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_offer_3.ogg"
+	},
+	"hotel_scarlett_after_2": {
+		"speaker": "scarlett",
+		"text": "Our favorite guest! Rich says hello, by the way.",
+		"seconds": 3.4955,
+		"start_seconds": 0.0095,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_after_2.ogg"
+	},
+	"hotel_scarlett_after_3": {
+		"speaker": "scarlett",
+		"text": "Make yourself at home, green stuff. You've earned it.",
+		"seconds": 3.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_scarlett_after_3.ogg"
+	},
+	"hotel_clerk_greet_2": {
+		"speaker": "hotel_receptionist",
+		"text": "Oh, it's you again, dear. Room two is still two Bitcoin a night.",
+		"seconds": 4.804989,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_greet_2.ogg"
+	},
+	"hotel_clerk_greet_3": {
+		"speaker": "hotel_receptionist",
+		"text": "Back with us, dear? I've just put fresh linen on the bed in room two.",
+		"seconds": 4.304989,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_clerk_greet_3.ogg"
+	},
 	"auction_baron_01": {
 		"speaker": "auction_baron",
 		"text": "Three rail lines built. This is new money.",

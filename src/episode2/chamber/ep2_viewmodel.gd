@@ -26,8 +26,8 @@ const SCOPE_FULL_AT := 0.92
 
 ## The Winchester report (skill ep2-winchester-sound): three layered rifle samples round-robin on their own pool so a
 ## quick follow-up never cuts the previous echo, then the lever racks after each shot.
-const SHOTS := ["ep2_winchester_shot_1.mp3", "ep2_winchester_shot_2.mp3", "ep2_winchester_shot_3.mp3"]
-const LEVER := "ep2_winchester_lever.mp3"
+const SHOTS := ["ep2_winchester_shot_1.wav", "ep2_winchester_shot_2.wav", "ep2_winchester_shot_3.wav"]
+const LEVER := "ep2_winchester_lever.wav"
 const SHOT_DB := 4.0
 const LEVER_DB := 0.0
 const LEVER_DELAY := 0.38
@@ -793,7 +793,7 @@ func _sync_weapon() -> void:
 					var player := AudioStreamPlayer.new()
 					player.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 					player.volume_db = SHOT_DB - (5.0 if gun.automatic else 0.0)
-					var sound: String = (str(names[i % names.size()]) + ".mp3") if not names.is_empty() else "ep2_revolver_blast_%d.mp3" % (i % 3 + 1)
+					var sound: String = (str(names[i % names.size()]) if not names.is_empty() else "ep2_revolver_blast_%d" % (i % 3 + 1)) + ".wav"
 					if ResourceLoader.exists(SOUND_DIR + sound):
 						player.stream = load(SOUND_DIR + sound)
 					add_child(player)

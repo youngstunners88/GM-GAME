@@ -2065,8 +2065,8 @@ const WATCH_SPOT := 160.0
 const WATCH_HIT_FAR := 0.08
 const WATCH_TELL_PER_M := 0.008              # +0.8 s of aim at 100 m
 const WATCH_RELOAD_FAR := 1.6                # extra seconds between rounds at the far end
-const PISTOL_SHOT := "res://src/assets/sounds/ep2_revolver_blast_%d.mp3"
-const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.mp3"
+const PISTOL_SHOT := "res://src/assets/sounds/ep2_revolver_blast_%d.wav"
+const WATCH_SHOT := "res://src/assets/sounds/ep2_winchester_shot_%d.wav"
 const WATCH_GAP := 3.2
 const SHOT_MERCY := 4.5                      # s between rounds that land: many guns, never three hits in a breath
 var _watch_gap: float = 0.0
@@ -4035,7 +4035,7 @@ func _splash(at: Vector3, size: float) -> void:
 
 ## A river one-shot (tools/ep2_audio/synth_river_hits.py, streamed) heard from where it happened; silent before the pack mounts.
 func _river_sound(name: String, at: Vector3) -> void:
-	_river_sound_at(RIVER_AUDIO + name + ".ogg", at)
+	_river_sound_at(RIVER_AUDIO + name + ".wav", at)
 
 func _river_sound_at(path: String, at: Vector3) -> void:
 	if not ResourceLoader.exists(path):

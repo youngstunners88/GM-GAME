@@ -37,7 +37,7 @@ const TENDER_WHEEL_R := 0.37
 const FINE_BTC := 10
 const FINE_GAP := 8.0                    # s: one bill per burst, however many rounds land in it
 const RANGE := 180.0
-const HIT_SOUNDS := ["train_hit_a.ogg", "train_hit_b.ogg"]
+const HIT_SOUNDS := ["train_hit_a.wav", "train_hit_b.wav"]
 const SOUND_DIR := "res://src/episode2/extras/audio/town/"
 
 static var _materials: Dictionary = {}
