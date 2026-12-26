@@ -4,6 +4,7 @@ extends Node3D
 signal arrived
 
 const TURN_RATE := 6.0            # how fast the body swings toward its heading (1/s)
+var turn_max: float = INF         # the fastest it ever turns (rad/s); INF = as TURN_RATE gives
 const ARRIVE_DIST := 0.06
 
 var model: Node3D = null
@@ -18,10 +19,26 @@ func capture_skeletal_pose() -> Array:
 		for i in skeleton.get_bone_count():pose.append(skeleton.get_bone_pose(i))
 	return pose
 
+## What he is doing at this instant, for the next room's own copy of him to carry on with (take_motion).
+func capture_motion() -> Dictionary:
+	var at: float = anim.current_animation_position if anim != null and anim.is_playing() else 0.0
+	return {"clip": _clip, "at": at, "clock": motion_time, "pose": capture_skeletal_pose()}
+
+
+func take_motion(d: Dictionary) -> void:
+	motion_time = float(d.get("clock", motion_time))
+	var clip: String = str(d.get("clip", ""))
+	if anim != null and anim.has_animation(clip):
+		play(clip, 1.0, 0.0)
+		anim.seek(float(d.get("at", 0.0)), true)
+	apply_skeletal_pose(d.get("pose", []))
+
+
 func apply_skeletal_pose(pose: Array) -> void:
 	if skeleton==null or pose.size()!=skeleton.get_bone_count():return
 	for bone in pose:
 		if not bone is Transform3D:return
+	pose_stepped.emit(0.0)              # his arms' own layers are up to date before the first picture, not a frame after it
 	for i in pose.size():skeleton.set_bone_pose(i,pose[i])
 	skeleton.force_update_all_bone_transforms()
 var facing: float = 0.0
@@ -414,6 +431,11 @@ func reach_shortfall(side: String) -> float:
 
 # --- per-frame -------------------------------------------------------------------------------------------
 
+func _turned(heading: float, rate: float, delta: float) -> float:
+	var by: float = angle_difference(facing, heading) * clampf(rate * delta, 0.0, 1.0)
+	return facing + clampf(by, -turn_max * delta, turn_max * delta) if turn_max < INF else facing + by
+
+
 func step(delta: float) -> void:
 	motion_time += delta
 	var before: Vector3 = position
@@ -454,7 +476,7 @@ func step(delta: float) -> void:
 	if backing:
 		position = _back
 		_back = Vector3.INF
-	facing = lerp_angle(facing, heading, clampf(TURN_RATE * delta, 0.0, 1.0))
+	facing = _turned(heading, TURN_RATE, delta)
 	rotation.y = facing
 	if anim:
 		if _walking:
@@ -592,7 +614,7 @@ func _step_hop(delta: float) -> void:
 	position = a.lerp(b, k) + Vector3(0.0, float(_hop["h"]) * 4.0 * k * (1.0 - k), 0.0)
 	var d: Vector3 = b - a
 	if Vector2(d.x, d.z).length() > 0.01:
-		facing = lerp_angle(facing, atan2(d.x, d.z), clampf(TURN_RATE * 2.0 * delta, 0.0, 1.0))
+		facing = _turned(atan2(d.x, d.z), TURN_RATE * 2.0, delta)
 	rotation.y = facing
 	if anim and anim.has_animation(run_clip):
 		play(run_clip, 0.7, 0.15)
