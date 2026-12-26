@@ -12,7 +12,7 @@ uniform float rim = 0.12;
 uniform float rim_tint = 0.2;
 
 void fragment() {
-	ALBEDO = albedo.rgb * texture(albedo_tex, UV).rgb;
+	ALBEDO = albedo.rgb * COLOR.rgb * texture(albedo_tex, UV).rgb;
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	SPECULAR = specular;

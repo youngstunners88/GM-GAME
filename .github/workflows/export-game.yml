@@ -1002,9 +1002,9 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stable_physicality_test.tscn > stable-physicality-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; tail -8 stable-physicality-tests.log; exit 1; }
           grep -q 'EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
-          # The Sheriff, Mike Dean and Dude gesture at real places on the right words; shock before the prayer
+          # The story cast gestures on the right words; the stranger's temper, the Sheriff's rules, the prisoner at his bars
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_npc_gesture_test.tscn > npc-gesture-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; tail -8 npc-gesture-tests.log; exit 1; }
-          grep -q 'EP2_NPC_GESTURE: 73 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
+          grep -q 'EP2_NPC_GESTURE: 100 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' npc-gesture-tests.log; then exit 1; fi
           # Rich speaks only before his counter, wall prices, the card counter, Dude talking in the saddle, mounting at any time, Inferno at ease
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_founder_notes_1224_test.tscn > founder-notes-1224-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; tail -8 founder-notes-1224-tests.log; exit 1; }
@@ -1105,6 +1105,9 @@ jobs:
           grep -q 'EP2_M2_SHOULDER: 4 checks, 0 FAIL' ep2-m2-shoulder.log || { echo "GATE_MISSING ep2-m2-shoulder.log: EP2_M2_SHOULDER: 4 checks, 0 FAIL"; cat ep2-m2-shoulder.log; exit 1; }
           # Inferno's front delts carry only his fur, his hands have finger bones, and the drawn hands are closed round the drawn rifle
           python3 tools/ep2_forge/fix_inferno_front_delt.py --check > ep2-front-delt.log 2>&1 || { echo "GATE_FAIL ep2-front-delt.log"; cat ep2-front-delt.log; exit 1; }
+          # Inferno's bandana is its own surface, red at every sample and even all the way round
+          python3 tools/ep2_forge/inferno_bandana.py --check > ep2-bandana.log 2>&1 || { echo "GATE_FAIL ep2-bandana.log"; cat ep2-bandana.log; exit 1; }
+          grep -q 'EP2_BANDANA: 4 checks, 0 FAIL' ep2-bandana.log || { echo "GATE_MISSING ep2-bandana.log: EP2_BANDANA: 4 checks, 0 FAIL"; cat ep2-bandana.log; exit 1; }
           python3 tools/ep2_forge/inferno_finger_bones.py --check > ep2-finger-bones.log 2>&1 || { echo "GATE_FAIL ep2-finger-bones.log"; cat ep2-finger-bones.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_grip_test.tscn > inferno-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-grip-tests.log | head -20; exit 1; }
           grep -q 'EP2_INFERNO_GRIP: 16 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }
