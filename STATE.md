@@ -16,7 +16,6 @@ landed: 1103259b claude/gracious-bell-ri3dlz, claude/vibrant-cerf-hm9hnw (live)
 checks: last 9 checks: 0 failed, 5.3 min typical. Slowest: Checkout code (78s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
-build:  claude/peaceful-keller-rp0rce (acct-9e9d83, 2026-12-26 12:21 UTC): Task: fix the web crash that stops players going from Episode 1 to Episode 2 (founder report). Context: deployed build d0aaa5d crashes (wasm out of bounds) on e
 build:  claude/fervent-edison-bf5ini (acct-9e9d83, 2026-12-26 12:23 UTC): Task: founder doc 'Inferno Bar fixes' (B1-B6): Rich sells again after the lesson and Utah holds the Gatling invitation until the purchase is over; other bar dri
 build:  claude/dreamy-ride-f10bdc (acct-9e9d83, 2026-12-26 12:28 UTC): Task: founder doc 'stockpile work' (2026-12-26). S1: the wheelbarrow takes the colour of the sand as it moves. S2: the shovel man gets a pickaxe and chips dirt 
 build:  claude/gracious-bell-ri3dlz (acct-9e9d83, 2026-12-26 12:36 UTC): Task: Inferno's helmet and back show brown/gold stripes; give each real material (brass helmet, horns, neck fur, back fur, leather straps, belt back). Context: 

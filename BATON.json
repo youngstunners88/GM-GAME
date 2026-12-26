@@ -920,13 +920,6 @@
     }
   },
   "jobs": {
-    "claude/peaceful-keller-rp0rce": {
-      "brief": "Task: fix the web crash that stops players going from Episode 1 to Episode 2 (founder report). Context: deployed build d0aaa5d crashes (wasm out of bounds) on entering ep2_entry: ep2_lil_blunt_arms loads forearm maps from the streamed extras pack before it is mounted and calls get_image on null. Constraints: keep Lil Blunt's arms unchanged; prove on a real web export. Done: boss 3 -> Episode 2 reaches the runner leg in a browser, plus a gate that fails if opening code reads extras files.",
-      "holder": "acct-9e9d83",
-      "session": "26a85c84-c3e6-5822-99f9-550364e9635d",
-      "state": "working",
-      "at": 1798287664.226162
-    },
     "claude/fervent-edison-bf5ini": {
       "brief": "Task: founder doc 'Inferno Bar fixes' (B1-B6): Rich sells again after the lesson and Utah holds the Gatling invitation until the purchase is over; other bar drinkers hold and drink; Lil Blunt cannot walk through town beams, porch posts or the donkey trough; Inferno holds the rifle at the bar in the original stance (Drive 1q914ExjwAZanISPAMwFv_dPW4E6ECTox); darts: clean board text, thrown from further back, real technique, no hitch/freeze. Context: gold_town.gd, ep2_saloon_darts.gd, ep2_gold_town.gd. Constraints: founder locks, no key names on touch, keep pack size. Done: a gate per item that fails on the old game, before/after captures, skills written, ship.py ready.",
       "holder": "acct-9e9d83",
