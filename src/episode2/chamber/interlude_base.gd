@@ -1507,6 +1507,7 @@ func _build_bull(pos: Vector3, facing: float = 0.0) -> Ep2Actor:
 		fb.position = Vector3(0, 1.2, 0)
 		b.add_child(fb)
 		return b
+	Ep2BullGait.install(b)
 	b.idle_clip = BULL_IDLE
 	b.facing = facing
 	b.rotation.y = facing

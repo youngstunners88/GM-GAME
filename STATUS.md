@@ -3,7 +3,13 @@
 - **Episode 1 → Episode 2 crash fixed** (LIVE on itch, master `df7bb184`, uploaded 2026-12-26 22:00 KST; public page not yet played). Entering Episode 2 crashed the browser engine: Lil Blunt's forearm textures (added 2026-12-24) were in the streamed pack, which is still downloading when the first scene is built. They now ship in the main pack. Reproduced on the public build d0aaa5d; fixed build reaches the cart from the third boss and from the menu route in a local web export.
 - Stage 3 victory (release candidate, codex/verify-ep2-web). Keep the victory scene if the winning hit lands during a boss restart. Ignore late contact from a defeated boss. Prepare the riding camera and visible materials before reveal, including on overdue frames. After five web loading stalls, use a shorter view distance and disable sun shadows for the opening run. Godot 4.3 passed 109 director checks and the boss stakes suite. Browser test uses the downloaded d0aaa5d package with local script changes and a forced contact and victory. Public verification pending.
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
-- 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (ready, ships on the next train). Before / after: `docs/captures/inferno-back/`.
+- 2026-12-26 (newest): **Inferno's boots stay on the floor when he walks** (ready, ships on the next train). Before / after: `docs/captures/inferno-boots/`.
+  - **Before:** both boots were 9 to 22 cm under the floor for the whole of every step, and a planted boot slid 57 cm. His walk was made for a different body.
+  - **Now:** the walk is solved on his own legs: heel down, flat, roll off the toes. Boots are within 2 cm of the floor, a planted boot moves about 1 cm. His run is lifted out of the floor too. His upper body and rifle hold are the same.
+  - **Where:** every scene he walks in. Seen in the hideout and at the start of the woods.
+  - **Gate:** new `EP2_BULL_BOOTS` (13 checks at four speeds; the old walk fails 7).
+  - **Not checked:** the lift, the town, a browser or a phone.
+- 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST)). Before / after: `docs/captures/inferno-back/`.
   - **Before:** seen from the side or behind, his helmet, horns, back, belt and trousers were brown and gold stripes, with cigar smoke on his neck.
   - **Now:** brass helmet with a leather band and rivets, horns that darken to the tip, black fur, brown leather harness with brass buckles, belt and denim. The colours come from his own front.
   - **Seen from the front:** his shoulder braces are brown leather too (they were black), because it is one strap front to back.
@@ -16,7 +22,7 @@
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
   - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
-- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (ready, ships on the next train; not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST); not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
   - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
   - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
   - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
