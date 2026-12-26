@@ -410,6 +410,15 @@ func rebuild(sim: Node) -> void:
 	_hop_from_x = _prev_x
 	_hop_to_x = _prev_x
 	_last_lane = int(_sim.get_lane())
+	# The paused runner must draw the mine from the riding camera before release.
+	if is_inside_tree() and _sim.has_method("is_reveal_holding") and _sim.is_reveal_holding():
+		if OS.has_feature("web") and TransitionDirector.stall_count >= 5:
+			var sun := get_parent().get_node_or_null("Sun") as DirectionalLight3D
+			if sun != null:
+				sun.shadow_enabled = false
+			_camera.far = 85.0
+		_update_camera(0.0, 1.0)
+		_process(0.0)
 
 func _connect_sim() -> void:
 	var pairs := {
