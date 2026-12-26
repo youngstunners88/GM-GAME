@@ -1172,21 +1172,45 @@ func _start_drinking(p: Person, spots: Dictionary) -> void:
 	else:
 		p.folk.hold_clip("Rest" if seated else "Idle")
 	if ResourceLoader.exists(GLASS):
-		# attach_prop resets the held node's scale to undo the model's own, so the tumbler (a unit-height GLB) is scaled INSIDE a holder
-		var holder := Node3D.new()
-		holder.name = "Glass"
-		var g: Node3D = (load(GLASS) as PackedScene).instantiate() as Node3D
-		g.scale = Vector3.ONE * 0.1                     # a 10 cm whiskey tumbler
-		g.position = Vector3(0.0, -0.03, 0.0)
-		holder.add_child(g)
-		p.folk.attach_prop(holder, "RightHand", Vector3(0.0, 0.07, 0.035))
+		var holder: Node3D = Ep2GlassHold.tumbler(GLASS, Ep2GlassHold.GLASS_H)
+		_let_go(p)
+		p.folk.add_child(holder)                          # theirs, but not the skeleton's: what hangs there counts as body
+		var box: AABB = GoldTownChamber._aabb_of(holder)
+		Ep2GlassHold.install(p.folk, holder, _glass_place(p), minf(box.size.x, box.size.z) * 0.5)
+
+
+func _let_go(p: Person) -> void:
+	for h in p.folk.model.find_children("GlassHold", "SkeletonModifier3D", true, false) if p.folk.model != null else []:
+		(h as Ep2GlassHold).release()
+
+
+## Where their glass stands, from their feet (right, up, in front): on the table, on the bar, or held over the balcony's rail.
+func _glass_place(p: Person) -> Vector3:
+	var kind: String = str(Ep2GoldTown.saloon_seats()[p.seat]["kind"]) if p.seat >= 0 else ""
+	match kind:
+		"table": return Vector3(0.13, Ep2DrinkPose.TABLE_TOP, 0.48)
+		"bar": return Vector3(0.14, BAR_TOP - 0.06, 0.44)
+	return Vector3(0.12, p.folk.height_m * 0.64, 0.36)
+
+const BAR_TOP := 1.20
+
+
+## Put `p` straight into saloon place `seat` with a drink (captures and tests).
+func seat_drinker(p: Person, seat: int) -> void:
+	p.shop = "Bldg_Saloon"
+	p.seat = seat
+	p.destination = "shop:Bldg_Saloon#%d" % seat
+	reservations[p.destination] = p.id
+	p.folk.use_height = true
+	p.state = "shop_buy"
+	_start_drinking(p, Ep2GoldTown.shop_spots("Bldg_Saloon"))
 
 
 ## Up from the chair to the step behind it, glass back on the table.
 func _stop_drinking(p: Person) -> void:
 	p.laugh_t = 0.0
 	p.drink_clock = 0.0
-	p.folk.drop_prop("Glass")
+	_let_go(p)
 	if p.shop == "Bldg_Saloon" and p.seat >= 0 and str(Ep2GoldTown.saloon_seats()[p.seat]["kind"]) == "table":
 		var back: Vector3 = Ep2GoldTown.saloon_seats()[p.seat]["approach"]
 		p.folk.place(Vector3(back.x, 0.06, back.z))
@@ -1808,7 +1832,7 @@ func restore(data: Dictionary, replan_paths: bool = false) -> bool:
 			if not legs.is_empty(): p.folk.walk_path(legs, minf(p.speed, 1.0))
 		p.seat = int(row.get("seat", -1))
 		p.slot = int(row.get("slot", -1))
-		p.folk.drop_prop("Glass")
+		_let_go(p)
 		if p.state == "shop_buy" and p.shop == "Bldg_Saloon":
 			var keep_timer: float = p.timer
 			var keep_rng: int = p.rng.state

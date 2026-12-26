@@ -1,7 +1,7 @@
 extends Node
 ## Plays one plan in the shipped game: {"room": id, "handoff": {}, "steps": [...]}. Input goes in as key and mouse events, the way a
 ## player's does. A step that places him somewhere is logged as PLACED, so a report never calls it walked.
-## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | aim s | place [x,z] |
+## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | draw s (holds the trigger, then lets go) | aim s | place [x,z] |
 ##        spy {from, at, [fov]} shot name [frames] [every] (a free camera, for what his own eyes cannot frame) | perf s label [max_ms] |
 ##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | rails s film [every s] (the runner's own autopilot) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
 
@@ -157,6 +157,11 @@ func _do(step: Dictionary) -> void:
 	elif step.has("click"):
 		_mouse(MOUSE_BUTTON_LEFT, true)
 		await _tick(); await _tick()
+		_mouse(MOUSE_BUTTON_LEFT, false)
+		await _tick()
+	elif step.has("draw"):                                     # hold the trigger so many seconds, then let go
+		_mouse(MOUSE_BUTTON_LEFT, true)
+		for i in int(float(step.draw) / TICK): await _tick()
 		_mouse(MOUSE_BUTTON_LEFT, false)
 		await _tick()
 	elif step.has("aim"):

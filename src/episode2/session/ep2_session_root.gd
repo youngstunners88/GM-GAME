@@ -990,6 +990,7 @@ func _process(_delta: float) -> void:
 	var waiting: bool = _active != null and _active.has_method("is_waiting_for_handoff") and bool(_active.call("is_waiting_for_handoff"))
 	var resting: bool = _ride_rest > 0.0 and not waiting
 	_ride_rest = maxf(0.0, _ride_rest - minf(_delta, 1.0 / 30.0))     # the heavy frame's own length is not rest
+	resting = resting or (_active is GoldTownChamber and _active.in_a_game_of_skill())
 	var work_from: int = Time.get_ticks_usec()
 	if _pb_settle > 0.0 and not waiting:
 		_pb_settle -= _delta
@@ -1079,6 +1080,12 @@ func _restore_foot_framing() -> void:
 	_portrait_foot_camera = null
 
 func _hold_trigger() -> void:
+	if _mode == Mode.CHAMBER and is_instance_valid(_active) and _active.has_method("wants_release") and _active.wants_release():
+		var down: bool = (not TouchUi.is_touch() and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)) \
+			or (InputMap.has_action("attack") and Input.is_action_pressed("attack"))
+		if not down:
+			_active.release_trigger()
+		return
 	if _mode != Mode.CHAMBER or not input_enabled or not _free_roam() or not _active.has_method("get_viewmodel"):
 		return
 	var vm: Variant = _active.get_viewmodel()

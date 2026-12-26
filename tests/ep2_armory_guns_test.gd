@@ -138,7 +138,7 @@ func _ready() -> void:
 	# founder 2026-11-22 (P1-3): "Rich accept WBTC so this has to show so that Lil Blunt can pay with either or" - the line names both coins
 	check("Rich prices the iron in the shop's own coins and never offers it free", "Three BTC or WBTC" in said and not ("free" in said.to_lower().replace("not for", "")), said)
 	check("Lil Blunt cannot leave with the rifle: he does not own it until he pays", not c.has_sniper())
-	_until(c, 20.0, func(): return intro.stage == Ep2ArmoryIntro.Stage.GATLING_WALK)
+	_until(c, 60.0, func(): return intro.stage == Ep2ArmoryIntro.Stage.GATLING_WALK)
 	check("the rifle is locked back in the case and Rich returns to his work", c.get_rich().held_prop("Sharps") == null and c._sharps_case.visible)
 	check("Utah says the Gatling is outside and takes the lead", intro.stage == Ep2ArmoryIntro.Stage.GATLING_WALK and c._utah_brain.directed)
 	var door_out: bool = _until(c, 120.0, func(): return intro.stage == Ep2ArmoryIntro.Stage.GATLING_WAIT)

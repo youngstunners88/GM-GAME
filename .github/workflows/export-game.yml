@@ -544,9 +544,15 @@ jobs:
           # The town's CAD furniture (founder 2026-10-25 "more furnished furniture and subtle details"): every piece present, the old box -> CAD in place, rooms furnished, no story mark blocked.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_town_furniture_test.tscn 2>&1 | tee ep2-town-furniture-tests.log
           grep -q 'EP2_TOWN_FURNITURE: ALL PASS' ep2-town-furniture-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-town-furniture-tests.log | head -40; tail -25 ep2-town-furniture-tests.log; exit 1; }
-          # The saloon's BONDS dart board: scoring by bond, 0.25 ETH from the barman, exact ETH in the save, throw / pull / leave.
+          # The saloon's BONDS dart board: scoring by bond, the price, one board after a room move, draw / release / drop mark, pull / leave.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_darts_test.tscn 2>&1 | tee ep2-saloon-darts-tests.log
-          grep -q 'EP2 SALOON DARTS: 43 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
+          grep -q 'EP2 SALOON DARTS: 50 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
+          # Rich sells after his lesson and Utah waits for the sale; the saloon's drinkers hold and drink their glasses; Inferno's stance at the bar.
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_bar_fixes_test.tscn 2>&1 | tee ep2-bar-fixes-tests.log
+          grep -q 'EP2_BAR_FIXES: 89 checks, 0 FAIL' ep2-bar-fixes-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-bar-fixes-tests.log | head -40; exit 1; }
+          # Nothing fixed in the town can be walked into (posts, troughs, tables, counters, wagons), and no floor is shut off by that.
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_town_solids_test.tscn 2>&1 | tee ep2-town-solids-tests.log
+          grep -q 'EP2_TOWN_SOLIDS: 19 checks, 0 FAIL' ep2-town-solids-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-town-solids-tests.log | head -40; exit 1; }
           # The saloon's side ladder (founder 2026-11-21: the old regulars drink up on the balcony; a ladder on the outside, not a stair): placed clear of doors/rails/horses, stand-in -> streamed, climb up/down, balcony walk, batwings still open.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_ladder_test.tscn 2>&1 | tee ep2-saloon-ladder-tests.log
           grep -q 'SALOON_LADDER: 49 checks, 0 failed' ep2-saloon-ladder-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-ladder-tests.log | head -40; tail -25 ep2-saloon-ladder-tests.log; exit 1; }

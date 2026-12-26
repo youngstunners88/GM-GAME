@@ -1,12 +1,12 @@
 class_name Ep2SaloonDarts
 extends Node3D
-## The BONDS dart board on the saloon's right wall: each wedge is one bond of the Bond Market. The barman sells the darts; a turn is
-## three throws from the brass line, scored on the slate. This node's frame: origin on the wall behind the bull, +z toward the thrower,
-## +x to his right, +y up. The room (GoldTownChamber) owns the camera, the input and the purse.
+## The BONDS dart board on the saloon's right wall, three throws a turn: hold to draw the arm back, let go to throw where the drop mark is.
+## Frame: origin on the wall behind the bull, +z toward the thrower, +x to his right, +y up. The room owns the camera, the input and the purse.
 
 const KIT := Ep2Extras.DARTS_KIT
 const ART := Ep2Extras.DARTS_ART
 const FEATHER := "res://src/episode2/extras/town/darts/dart_feather.png"
+const LESSON := "res://src/episode2/extras/town/darts/throw_lesson.png"
 const PRICE_BTC := 1.0 / 28.0
 const PRICE_TEXT := "1/28 BTC"
 const DARTS := 3
@@ -16,8 +16,8 @@ const YAW := -PI * 0.5
 const FACE_Z := 0.050                            # the playing face stands this far off the wall (build_darts_kit.py)
 const BOSS_Z := 0.062                            # ...and the BONDS boss in the middle this far
 const RIM_Z := 0.066                             # ...and the carved frame
-const OCHE := 2.37                               # m from the playing face to the throwing line
-const REACH_Z := Vector2(1.2, 3.6)               # how far out from the wall, and how far to either side, he can step up from
+const OCHE := 3.5                                # m from the playing face to the throwing line
+const REACH_Z := Vector2(1.6, 4.7)               # how far out from the wall, and how far to either side, he can step up from
 const REACH_X := 0.95
 
 ## Rings in artwork pixels (measured on the board picture); PX is one of those pixels in metres.
@@ -37,20 +37,28 @@ const WEDGES: Array = [["GOLD", "ETH + GOLD"], ["STAR", ""], ["HORIZON", "ETH + 
 	["AURYN", "ETH + AU"], ["ORX", "ETH + ORX"], ["STAR", ""]]
 const BOND_COUNT := 16
 
-enum Phase { IDLE, STEP_UP, AIM, WIND_UP, FLY, SHOW, WALK_UP, PULL, WALK_BACK }
-const STEP_S := 0.7
-const WIND_S := 0.22
-const FLY_S := 0.24
+enum Phase { IDLE, STEP_UP, AIM, DRAW, WIND_UP, FLY, SHOW, WALK_UP, PULL, WALK_BACK }
+const STEP_S := 0.8
+const WIND_S := 0.07
+const FLY_S := 0.34
 const SHOW_S := 1.7
-const WALK_S := 1.1
+const WALK_S := 1.5
 const PULL_S := 0.9
 const PULL_STAND := 0.75                         # m off the face when he pulls his darts
 const AIM_YAW := 0.29                            # rad either side of the bull the aim may go (the windows are outside it)
 const AIM_PITCH := 0.30
 const SWAY := Vector2(0.021, 0.017)              # rad: how far a relaxed arm wanders
 const STEADY_S := 2.2                            # s he can hold his breath before the arm tires
-const FOV := 40.0
-const FIT_DEG := 30.0                            # the board and a margin must fit this width on a narrow (portrait) screen
+## The draw: seconds from the hand at rest to a full draw (1.0), how far past it he can go, and how much the throw rises per full draw (rad).
+const DRAW_S := 0.85
+const DRAW_MOST := 1.6
+const DRAW_LIFT := 0.17
+const TRUE_DRAW := 0.07                          # this near a full draw the dart goes where he looks, near enough
+## Every second turn his hand gets quicker and less steady, up to HARD_MOST steps.
+const HARD_STEP := 0.12
+const HARD_MOST := 4
+const FOV := 44.0
+const FIT_DEG := 24.0                            # the board and a margin must fit this width on a narrow (portrait) screen
 const DART_SIZE := 1.6                          # the modelled dart, enlarged so its feathers read from the line
 const DART_TILT := 0.32                          # rad: the tail hangs a little below the point
 
@@ -69,7 +77,9 @@ var _aim := Vector2.ZERO                         # yaw / pitch off the line to t
 var _want_steady: bool = false
 var _breath: float = STEADY_S
 var _from: Vector3 = Vector3.ZERO                # where a walk started (this node's frame)
-var _locked := Vector2.ZERO
+var _locked := Vector2.ZERO                      # where he looked as he let go
+var _throw := Vector2.ZERO                       # where the dart goes: that, raised or lowered by his draw
+var draw: float = 0.0                            # 0..DRAW_MOST: how far back his arm is
 var _fly_from: Vector3 = Vector3.ZERO
 var _fly_to: Vector3 = Vector3.ZERO
 var _leaving: bool = false
@@ -80,7 +90,8 @@ var _stuck: Array[Node3D] = []
 var _flying: Node3D = null
 var _hand: Node3D = null                         # his glove and the dart in it, on the camera
 var _hand_dart: Node3D = null
-var _slate: Label3D = null
+var _slate: Label3D = null                       # the chalk's words, and its figures in a column of their own
+var _figures: Label3D = null
 
 
 static func build(parent: Node3D) -> Ep2SaloonDarts:
@@ -120,17 +131,19 @@ func _dress() -> void:
 			board.set_surface_override_material(i, face)
 	add_child(board)
 	var slate: MeshInstance3D = _piece(kit, "Darts_Slate")
-	slate.position = Vector3(-0.92, 0.0, 0.0)
+	slate.position = Vector3(-1.06, 0.0, 0.0)
+	slate.scale = Vector3(1.5, 1.5, 1.0)                    # read from the throwing line
 	add_child(slate)
-	_slate = Label3D.new()
-	_slate.name = "Chalk"
-	_slate.font_size = 64
-	_slate.pixel_size = 0.00066
-	_slate.modulate = Color(0.93, 0.92, 0.86, 0.92)
-	_slate.outline_size = 0
-	_slate.line_spacing = 6.0
-	_slate.position = Vector3(0.0, 0.0, 0.018)
+	_slate = _chalk("Chalk", HORIZONTAL_ALIGNMENT_LEFT, -0.185)
+	_figures = _chalk("Figures", HORIZONTAL_ALIGNMENT_RIGHT, 0.185)
 	slate.add_child(_slate)
+	slate.add_child(_figures)
+	var lesson := Sprite3D.new()                     # the throw in three chalk drawings: mark low, mark on, mark high
+	lesson.name = "Lesson"
+	lesson.texture = load(LESSON) as Texture2D
+	lesson.pixel_size = 0.37 / 512.0
+	lesson.position = Vector3(0.0, -0.215, 0.019)
+	slate.add_child(lesson)
 	var oche: MeshInstance3D = _piece(kit, "Darts_Oche")
 	oche.position = Vector3(0.0, Ep2GoldTown.KIT_FLOOR - WALL_AT.y, FACE_Z + OCHE - 0.16)      # his toes behind it, his eye over his toes
 	add_child(oche)
@@ -140,7 +153,48 @@ func _dress() -> void:
 		if m.resource_name.begins_with("DartFeather"):
 			_dart_src.set_surface_override_material(i, _feather(0.45))      # bright enough to find against the picture from the line
 	kit.free()
+	# the pattern of every dart, and the dart in his hand's own feathers, lie inside the board: drawn with the room, so no throw waits for them
+	_dart_src.name = "DartPattern"
+	_dart_src.transform = IN_THE_BOARD
+	add_child(_dart_src)
+	var near: MeshInstance3D = _dart_src.duplicate() as MeshInstance3D
+	near.name = "HeldPattern"
+	_plain_feathers(near)
+	add_child(near)
 	_write_slate()
+
+
+## Along the board's back, out of sight.
+const IN_THE_BOARD := Transform3D(Basis(Vector3(0.0, 0.0, -0.4), Vector3(0.0, 0.4, 0.0), Vector3(0.4, 0.0, 0.0)), Vector3(0.0, 0.0, 0.024))
+
+
+func _new_dart(called: String) -> MeshInstance3D:
+	var d: MeshInstance3D = _dart_src.duplicate() as MeshInstance3D
+	d.name = called
+	d.transform = Transform3D.IDENTITY
+	return d
+
+
+## This close to his eye the room lights the feathers, without a glow of their own.
+static func _plain_feathers(dart: MeshInstance3D) -> void:
+	for i in dart.get_surface_override_material_count():
+		if dart.mesh.surface_get_material(i).resource_name.begins_with("DartFeather"):
+			dart.set_surface_override_material(i, _feather(0.0))
+
+
+func _chalk(called: String, side: HorizontalAlignment, x: float) -> Label3D:
+	var l := Label3D.new()
+	l.name = called
+	l.font_size = 64
+	l.pixel_size = 0.00062
+	l.modulate = Color(0.93, 0.92, 0.86, 0.95)
+	l.outline_size = 0
+	l.line_spacing = 4.0
+	l.horizontal_alignment = side
+	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	l.offset = Vector2.ZERO
+	l.position = Vector3(x, 0.285, 0.018)
+	return l
 
 
 ## A dart's feather vanes. `glow` is a little light of their own.
@@ -178,11 +232,6 @@ static func box_model() -> Node3D:
 	return n
 
 
-func _exit_tree() -> void:
-	if is_instance_valid(_dart_src) and _dart_src.get_parent() == null:
-		_dart_src.queue_free()
-
-
 # --- the rules -------------------------------------------------------------------------------------------------------------------
 
 ## What a dart at `p` (metres from the bull, x right, y up) scores: {"kind": "bull" | "bond" | "star" | "miss", "bond", "pair", "ring", "points"}.
@@ -197,6 +246,14 @@ static func score_at(p: Vector2) -> Dictionary:
 	var star: bool = w[0] == "STAR"
 	return {"kind": "star" if star else "bond", "bond": "" if star else str(w[0]), "pair": str(w[1]), "ring": ring,
 		"points": (STAR_POINTS if star else BOND_POINTS) * ring}
+
+
+## What his arm did, when the draw and not the aim cost him the throw ("" = a true throw).
+func draw_note(hit: Dictionary) -> String:
+	var off: float = float(hit.get("draw", 1.0)) - 1.0
+	if absf(off) <= TRUE_DRAW * 1.6:
+		return ""
+	return "FELL SHORT - DRAW FURTHER BACK" if off < 0.0 else "SAILED HIGH - LET GO SOONER"
 
 
 ## The hit in words, for the screen.
@@ -248,6 +305,8 @@ func _begin_turn() -> void:
 
 ## [E] at the line: he is done. Any darts in the board come out first.
 func leave() -> void:
+	if phase == Phase.DRAW:
+		_enter(Phase.AIM)                              # the arm comes down, the dart stays in his hand
 	if phase != Phase.AIM:
 		_leaving = active()
 		return
@@ -282,7 +341,7 @@ func _stop() -> void:
 
 
 func aim_by(relative: Vector2, k: float) -> void:
-	if phase in [Phase.AIM, Phase.STEP_UP]:
+	if phase in [Phase.AIM, Phase.STEP_UP, Phase.DRAW]:
 		_aim = Vector2(clampf(_aim.x + relative.x * k, -AIM_YAW, AIM_YAW), clampf(_aim.y - relative.y * k, -AIM_PITCH, AIM_PITCH))
 
 
@@ -290,13 +349,39 @@ func hold_steady(on: bool) -> void:
 	_want_steady = on and active()
 
 
-## Let one go at whatever is under the sight.
-func throw_dart() -> bool:
-	if phase != Phase.AIM or throws.size() >= DARTS:
+## His arm starts back. It goes on back until release().
+func draw_back() -> bool:
+	if phase != Phase.AIM or throws.size() >= DARTS or _t < READY_S:
+		return false
+	draw = 0.0
+	_enter(Phase.DRAW)
+	return true
+
+const READY_S := 0.15                            # the next dart is in his fingers
+
+
+## He lets go: the dart flies to the drop mark.
+func release() -> bool:
+	if phase != Phase.DRAW:
 		return false
 	_locked = aim_now()
+	_throw = _locked + Vector2(0.0, drop_now())
 	_enter(Phase.WIND_UP)
 	return true
+
+
+## How far above (+) or below (-) the sight the dart would strike if he let go now (rad).
+func drop_now() -> float:
+	return (draw - 1.0) * DRAW_LIFT
+
+
+func drawing() -> bool:
+	return phase == Phase.DRAW
+
+
+## 0..HARD_MOST: how much quicker and shakier his hand is by now.
+func hard() -> int:
+	return mini(turns / 2, HARD_MOST)
 
 
 ## Where the arm points now, off the line to the bull (yaw to the right, pitch up): his aim plus the sway of the arm.
@@ -304,6 +389,7 @@ func aim_now() -> Vector2:
 	if phase in [Phase.WIND_UP, Phase.FLY]:
 		return _locked
 	var k: float = lerpf(1.0, 0.16, steady) * (1.0 + 0.6 * clampf(1.0 - _breath / STEADY_S, 0.0, 1.0) * (1.0 - steady))
+	k *= 1.0 + 0.10 * hard() + 2.0 * maxf(0.0, draw - 1.15) * float(phase == Phase.DRAW)
 	return _aim + Vector2(SWAY.x * (0.7 * sin(_clock * 1.13) + 0.3 * sin(_clock * 2.71 + 0.8)),
 		SWAY.y * (0.7 * sin(_clock * 1.61 + 1.9) + 0.3 * sin(_clock * 3.07))) * k
 
@@ -398,7 +484,7 @@ func step(delta: float, camera: Camera3D) -> void:
 		return
 	_t += delta
 	_clock += delta
-	var holding: bool = _want_steady and phase == Phase.AIM and _breath > 0.0
+	var holding: bool = _want_steady and phase in [Phase.AIM, Phase.DRAW] and _breath > 0.0
 	_breath = clampf(_breath + (-delta if holding else delta * 0.7), 0.0, STEADY_S)
 	if _breath == 0.0:
 		_want_steady = false                       # out of breath: he must let go and hold again
@@ -407,6 +493,8 @@ func step(delta: float, camera: Camera3D) -> void:
 		Phase.STEP_UP:
 			if _t >= STEP_S:
 				_enter(Phase.AIM)
+		Phase.DRAW:
+			draw = minf(DRAW_MOST, draw + delta / DRAW_S * (1.0 + HARD_STEP * hard()))
 		Phase.WIND_UP:
 			if _t >= WIND_S:
 				_release(camera)
@@ -449,11 +537,10 @@ func step(delta: float, camera: Camera3D) -> void:
 func _release(camera: Camera3D) -> void:
 	var inv: Transform3D = transform.affine_inverse()
 	var eye: Vector3 = inv * camera.position
-	_fly_to = strike(eye, _locked)
-	var away: Basis = Basis.looking_at(_ray(eye, _locked), Vector3.UP)
+	_fly_to = strike(eye, _throw)
+	var away: Basis = Basis.looking_at(_ray(eye, _throw), Vector3.UP)
 	_fly_from = eye + away * Vector3(0.11, -0.03, -0.45)
-	_flying = _dart_src.duplicate() as Node3D
-	_flying.name = "Dart%d" % throws.size()
+	_flying = _new_dart("Dart%d" % throws.size())
 	add_child(_flying)
 	_flying.position = _fly_from
 	_flying.scale = Vector3.ONE * DART_SIZE
@@ -469,6 +556,7 @@ func _land() -> void:
 	_stuck.append(_flying)
 	_flying = null
 	last_hit = score_at(Vector2(_fly_to.x, _fly_to.y))
+	last_hit["draw"] = draw
 	last_hit["at"] = Vector2(_fly_to.x, _fly_to.y)
 	throws.append(last_hit)
 	_sound("dart_thunk")
@@ -487,7 +575,7 @@ func _land() -> void:
 
 ## The dart that has just struck shivers and settles.
 func _quiver() -> void:
-	if _stuck.is_empty() or not phase in [Phase.AIM, Phase.SHOW, Phase.WIND_UP] or _t > 0.6:
+	if _stuck.is_empty() or not phase in [Phase.AIM, Phase.SHOW] or _t > 0.6:
 		return
 	var d: Node3D = _stuck.back()
 	var rest: Transform3D = d.get_meta("rest")
@@ -502,15 +590,26 @@ func _sound(id: String) -> void:
 func _write_slate() -> void:
 	if _slate == null:
 		return
-	var rows: String = "BOND DARTS\n"
+	var words: PackedStringArray = ["BOND DARTS"]
+	var figures: PackedStringArray = [""]
 	for i in DARTS:
-		rows += "%d .... %s\n" % [i + 1, str(int(throws[i]["points"])) if i < throws.size() else "-"]
-	rows += "TOTAL %d\nBEST %d\nBONDS %d / %d" % [turn_total(), GameManager.darts_best, GameManager.darts_bonds.size(), BOND_COUNT]
-	_slate.text = rows
+		words.append(["1st dart", "2nd dart", "3rd dart"][i])
+		figures.append(str(int(throws[i]["points"])) if i < throws.size() else "-")
+	words.append_array(["This turn", "Best turn", "Bonds hit"])
+	figures.append_array([str(turn_total()), str(GameManager.darts_best), "%d of %d" % [GameManager.darts_bonds.size(), BOND_COUNT]])
+	_slate.text = "\n".join(words)
+	_figures.text = "\n".join(figures)
 
 
+## The slate as read: each row's words and its figure.
 func slate_text() -> String:
-	return _slate.text if _slate != null else ""
+	if _slate == null:
+		return ""
+	var figures: PackedStringArray = _figures.text.split("\n")
+	var rows: PackedStringArray = []
+	for w in _slate.text.split("\n"):
+		rows.append((w + "  " + figures[rows.size()]).strip_edges())
+	return "\n".join(rows)
 
 
 # --- his hand -----------------------------------------------------------------------------------------------------------------------
@@ -528,11 +627,8 @@ func _build_hand(camera: Camera3D) -> void:
 	_hand = Node3D.new()
 	_hand.name = "DartHand"
 	camera.add_child(_hand)
-	_hand_dart = _dart_src.duplicate() as Node3D
-	_hand_dart.name = "HeldDart"
-	for i in _dart_src.get_surface_override_material_count():
-		if _dart_src.mesh.surface_get_material(i).resource_name.begins_with("DartFeather"):
-			(_hand_dart as MeshInstance3D).set_surface_override_material(i, _feather(0.0))       # this close, the room lights it
+	_hand_dart = _new_dart("HeldDart")
+	_plain_feathers(_hand_dart as MeshInstance3D)
 	_hand.add_child(_hand_dart)
 	if not Ep2Extras.has(Ep2Extras.GUN_HAND):
 		return
@@ -555,13 +651,19 @@ func ready_hand(camera: Camera3D) -> void:
 		_hand.visible = false
 
 
+## His hand along the draw, trembling once it is past a full one.
+func _drawn_hand() -> Vector3:
+	var shake: float = maxf(0.0, draw - 1.15) * 0.012
+	return HAND_REST.lerp(HAND_BACK, draw) + Vector3(sin(_clock * 41.0), sin(_clock * 53.0 + 1.0), 0.0) * shake
+
+
 func _pose_hand(camera: Camera3D) -> void:
 	if camera == null:
 		return
 	if _hand == null:
 		_build_hand(camera)
 	var left: int = DARTS - throws.size()
-	_hand.visible = phase in [Phase.STEP_UP, Phase.AIM, Phase.WIND_UP, Phase.FLY] and (left > 0 or phase == Phase.FLY)
+	_hand.visible = phase in [Phase.STEP_UP, Phase.AIM, Phase.DRAW, Phase.WIND_UP, Phase.FLY] and (left > 0 or phase == Phase.FLY)
 	_hand_dart.visible = phase != Phase.FLY
 	var at: Vector3 = HAND_REST
 	match phase:
@@ -571,10 +673,12 @@ func _pose_hand(camera: Camera3D) -> void:
 			at = HAND_REST.lerp(HAND_REST + Vector3(-0.02, 0.02, 0.0), steady)
 			if not throws.is_empty():
 				at.y -= 0.30 * (1.0 - smoothstep(0.0, 0.45, _t))       # the next dart comes up from his other hand
+		Phase.DRAW:
+			at = _drawn_hand()
 		Phase.WIND_UP:
-			at = HAND_REST.lerp(HAND_BACK, smoothstep(0.0, WIND_S, _t))
+			at = _drawn_hand().lerp(HAND_REST, smoothstep(0.0, WIND_S, _t))
 		Phase.FLY:
-			at = HAND_BACK.lerp(HAND_OUT, ease(clampf(_t / (FLY_S * 0.5), 0.0, 1.0), 0.4))
+			at = HAND_REST.lerp(HAND_OUT, ease(clampf(_t / (FLY_S * 0.5), 0.0, 1.0), 0.4))
 	_hand.position = at
-	_hand.rotation = Vector3(0.10 if phase == Phase.WIND_UP else (-0.25 if phase == Phase.FLY else 0.0), 0.0, 0.0)
+	_hand.rotation = Vector3(0.16 * minf(draw, 1.0) if phase == Phase.DRAW else (-0.25 if phase == Phase.FLY else 0.0), 0.0, 0.0)
 	_hand_dart.transform = Transform3D(Basis(Vector3.RIGHT, 0.10).scaled(Vector3.ONE * HELD_SIZE), Vector3(0.0, 0.0, -0.075 * HELD_SIZE))

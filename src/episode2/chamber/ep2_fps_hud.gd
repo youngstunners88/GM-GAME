@@ -64,6 +64,9 @@ var show_ammo: bool = true
 var show_crosshair: bool = true
 ## At the dart board: no mission line over it, and prompts and toasts sit at the foot of the screen, clear of the board.
 var clear_view: bool = false
+## While he draws a dart back: where it would strike if he let go now, above (+) or below (-) the sight in half screen heights; NAN = no mark.
+var drop_mark: float = NAN
+var drop_true: bool = false
 ## Hearts (bottom left) + the red hurt flash: only shown while something in the room can hurt (the lava river).
 var health: int = 3
 var health_max: int = 3
@@ -467,6 +470,19 @@ func set_ammo(r: int, res: int, m: int) -> void:
 	mag = m
 
 
+## The drop mark: a chalk dot on a thread from the sight, gold once it is on it.
+func _draw_drop_mark(c: Vector2, rise: float) -> void:
+	var at := c - Vector2(0.0, rise)
+	var ink: Color = GOLD if drop_true else Color(0.98, 0.97, 0.92)
+	var r: float = maxf(5.0, size.y * 0.0085)
+	if absf(rise) > r * 1.6:
+		draw_line(c, at, Color(ink.r, ink.g, ink.b, 0.45), 1.5)
+	draw_circle(at, r + 2.0, Color(0.05, 0.04, 0.03, 0.75))
+	draw_circle(at, r, ink)
+	if drop_true:
+		draw_arc(at, r + 6.0, 0.0, TAU, 24, Color(GOLD.r, GOLD.g, GOLD.b, 0.9), 2.0)
+
+
 func _draw() -> void:
 	drawn_texts.clear()
 	if armory_open:
@@ -482,6 +498,8 @@ func _draw() -> void:
 		_draw_scope(c)
 	if show_crosshair and scope < 1.0:
 		_draw_sight(c, gap)
+	if not is_nan(drop_mark):
+		_draw_drop_mark(c, drop_mark * size.y * 0.5)
 	# --- hurt flash + hearts ------------------------------------------------------------------------------
 	if _hurt_t > 0.0:
 		var ha: float = clampf(_hurt_t / 0.55, 0.0, 1.0)

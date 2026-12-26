@@ -11,7 +11,8 @@ rig: bones aimed by shortest arc in the character frame (fwd/up IN SKELETON SPAC
 mouth), keyed at BEATS and looped (6.4 s per sip). Added to the player's "" library at runtime; `Ep2TownFolk.play_clip` finds it by name.
 - Character right = `fwd.cross(up)` (facing +z with +y up is -x). Spine forward = `Basis(right, -angle)` (positive tips it BACK).
 - Captures must `advance(clip_blend + 0.05)` before `seek()` - manual seeking does not finish a cross-fade (a half-blended frame looks standing).
-- The glass: `attach_prop` resets the held node's scale, so the tumbler GLB (unit height) is scaled 0.1 INSIDE a "Glass" holder.
+- **The glass and the hand round it are `Ep2GlassHold` (skill `ep2-glass-in-hand`)**, solved over these clips. The clips give the body, the timing and the free arm.
+- `attach_prop` resets the held node's scale, so the tumbler GLB (unit height) is scaled 0.1 INSIDE a "Glass" holder.
 
 ## Places (`Ep2GoldTown.saloon_seats()`)
 Aisle-side chair of each of the three tables (kind "table", seated), four places at the bar (kind "bar", standing), two at the balcony rail

@@ -35,10 +35,10 @@ func setup() -> void:
 	_kit = (load(SITE.STOCKPILE) as PackedScene).instantiate() as Node3D
 
 
-func _exit_tree() -> void:
-	if _kit != null:
+## The kit goes with this node, not with a move of the room in the tree.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and is_instance_valid(_kit):
 		_kit.free()
-		_kit = null
 
 
 ## A boulder at `at` breaks into pieces that tumble to `spots` (world points on the ground).
