@@ -19,20 +19,11 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261226-1703-f93a62ae",
-      "sha": "f93a62aeb55ce000f0fc57c53d57bd58b7fb76b5",
-      "aboard": [
-        [
-          "claude/fervent-edison-bf5ini",
-          "3aaec9304d030ad9f4c61f732553ac7e2066438b"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "0d05f3e843309304a093cecdfc29b83fcfc1dbdd",
+      "sha": "32a9ff2a080ff1e083ca3bf50ee6831013806d0a",
       "branches": [
-        "claude/dreamy-ride-f10bdc"
+        "claude/fervent-edison-bf5ini"
       ]
     },
     "reran": {
