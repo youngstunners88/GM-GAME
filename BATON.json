@@ -837,7 +837,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798285229.0275137,
+      "seen": 1798285652.2160704,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -855,6 +855,13 @@
       "session": "3ad105c9-1529-5b19-a2c5-2d765df0b988",
       "state": "working",
       "at": 1798285229.0275185
+    },
+    "claude/gracious-bell-ri3dlz": {
+      "brief": "Task: Inferno Bull's red bandana (neck) is patchy; make it one coherent red cloth all the way round. Context: src/episode2/assets/inferno_bull_rigged.glb, front-projected T-pose paint (skill ep2-inferno-shoulder-paint). Constraints: UV/paint only on the bandana, rig, clips, fur, lips and other gates unchanged, no size growth. Done: before/after captures from front, sides, back in engine, a --check gate, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "4ab01bf6-a458-5823-9a5a-4ce218d0257e",
+      "state": "working",
+      "at": 1798285652.216074
     }
   },
   "playtest": {
