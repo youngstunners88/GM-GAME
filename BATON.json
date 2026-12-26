@@ -938,16 +938,7 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {
-    "claude/quirky-volta-008f78": {
-      "brief": "Task: (1) Grand Hotel receptionist moves her lips with her lines. (2) Upstairs women vary their lines on every return visit. (3) The woman Lil Blunt invites is handed the BTC, tucks it in her blouse, walks to Room 2 and sits on the bed. (4) Episode 2 freeze: stuck at Logan's Lake; find cause, fix, and write the skill. (5) No mounting at the stable until Dude has finished speaking. Context: founder 2026-12-26; src/episode2/chamber/ep2_grand_hotel.gd, logans_lake.gd, gold_town.gd, skills ep2-talking-mouths, ep2-reserve-hotel, gm-game-freeze. Constraints: tasteful hotel tone, pack budgets, front-page lock. Done: gates for each item fail on old code and pass on new; ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "3a66769c-4192-5f86-ac34-9753bfe5ad92",
-      "state": "working",
-      "at": 1798303929.878339,
-      "resets": 1798302600.0
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
