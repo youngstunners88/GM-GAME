@@ -1113,6 +1113,18 @@
         "Secret scan (gitleaks)",
         83
       ]
+    },
+    {
+      "id": 51955227744,
+      "at": 1798292131,
+      "branch": "master",
+      "result": "success",
+      "min": 4.3,
+      "failed": [],
+      "slow": [
+        "Secret scan (gitleaks)",
+        80
+      ]
     }
   ]
 }
