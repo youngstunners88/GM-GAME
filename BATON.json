@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798303821.4650207,
   "lease_until": 1798308321.4650207,
-  "train": "claude/train-20261226-1650-0d05f3e8",
+  "train": "claude/train-20261226-1703-f93a62ae",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -16,15 +16,19 @@
         "mark": "8fdbb2e84145e71ac052c43bcf815aa5bcf09073",
         "why": "conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd",
         "master": "00c00ec0ad05fbf81da45627479e9e02a45d9b02"
-      },
-      "claude/fervent-edison-bf5ini": {
-        "mark": "cfd194180aa8254e3feb6a00a32a70c1ece54d38",
-        "why": "conflicts in src/episode2/extras/stockpile/stockpile_ore.gd",
-        "master": "776c6f24d3276e5c178b97bc707e1896613c794b"
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261226-1703-f93a62ae",
+      "sha": "f93a62aeb55ce000f0fc57c53d57bd58b7fb76b5",
+      "aboard": [
+        [
+          "claude/fervent-edison-bf5ini",
+          "3aaec9304d030ad9f4c61f732553ac7e2066438b"
+        ]
+      ]
+    },
     "landed": {
       "sha": "0d05f3e843309304a093cecdfc29b83fcfc1dbdd",
       "branches": [
