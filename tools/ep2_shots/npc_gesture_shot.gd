@@ -1,7 +1,7 @@
 extends Node
 ## Every story gesture at its peak (Ep2NpcGesture.CUES), from the front and the side, plus how far the drawn arm is off its marker.
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --rendering-method gl_compatibility --resolution 640x480 \
-##       --path . res://tools/ep2_shots/npc_gesture_shot.tscn -- out=.farm/gestures [only=dude_ranch_03]
+##       --path . res://tools/ep2_shots/npc_gesture_shot.tscn -- out=.farm/gestures [only=dude_ranch_03,vo_opp]
 var c: GoldTownChamber
 var out := ".farm/gestures"
 var only := ""
@@ -31,8 +31,11 @@ func _ready() -> void:
 	var dude: Ep2TownFolk = c._stable_yard.actors[0]
 	var office_s: Vector3 = s.position
 	var street := Vector3(0.0, 0.0, 1426.0)
-	for id in Ep2NpcGesture.CUES:
-		if only != "" and only not in id: continue
+	var lines: Array = Ep2NpcGesture.CUES.keys() + Ep2NpcGesture.REACTIONS.keys()
+	for id in lines:
+		if only != "" and not Array(only.split(",")).any(func(part: String) -> bool: return part in id): continue
+		var reacts: bool = Ep2NpcGesture.REACTIONS.has(id)
+		var actor: String = Ep2NpcGesture.REACTIONS[id][0] if reacts else str(Ep2NpcGesture.line(id).speaker)
 		var who: Ep2TownFolk = s
 		var at: Vector3 = office_s
 		var g: Ep2NpcGesture = c._gestures.get("sheriff")
@@ -42,6 +45,25 @@ func _ready() -> void:
 			to = street + Vector3(0.0, 0.0, -1.8)
 		elif id == "town_job_03":
 			at = c._jail_spot("sheriff")
+			to = c._jail_spot("visit")
+		elif id == "vo_sheriff_witness":
+			at = Ep2GoldTown.local_to_world("Bldg_Saloon", GoldTownChamber.SHERIFF_SALOON)
+			to = Ep2GoldTown.local_to_world("Bldg_Saloon", GoldTownChamber.BAR_SPOT)
+			c._player_aim.position = to + Vector3.UP
+		elif id in ["vo_sheriff_win", "vo_sheriff_lose", "vo_sheriff_foul"]:
+			at = GoldTownChamber.WITNESS_MARK
+			to = GoldTownChamber.DUEL_MARK
+			c._player_aim.position = to + Vector3.UP
+		elif actor == "stranger":
+			who = c._opp
+			g = c._gestures.get("stranger")
+			at = who.position
+			to = Ep2GoldTown.local_to_world("Bldg_Saloon", GoldTownChamber.BAR_SPOT)
+			c._player_aim.position = to + Vector3.UP
+		elif actor == "prisoner":
+			who = c.get_accomplice()
+			g = c._gestures.get("prisoner")
+			at = c._prisoner_scene._mark
 			to = c._jail_spot("visit")
 		elif id.begins_with("dude"):
 			who = dude
@@ -64,19 +86,27 @@ func _ready() -> void:
 		if at != home: who.place(at)
 		who.face_point(to)
 		who.rotation.y = who.facing
+		if actor == "prisoner":
+			g.bars = c._prisoner_scene._bars()
+			g.watch = c._jail_spot("sheriff")
+			await _run(who, 1.5)
+			for view in [["a", 0.0], ["b", -1.25], ["c", 0.8]]:
+				await _shot("%s_grip_%s" % [id, view[0]], who, view[1] + atan2(to.x - at.x, to.z - at.z), 1.6)
+			g.watch = to
 		await _run(who, 0.3)
-		g.play_line(id)
+		if reacts: g.play_reaction(id)
+		else: g.play_line(id)
 		var t: float = 0.0
 		var n: int = 0
-		for cue in Ep2NpcGesture.CUES[id]:
-			var peak: float = Ep2NpcGesture.said_at(id, cue[2]) + 0.45
+		for cue in (Ep2NpcGesture.REACTIONS[id][1] if reacts else Ep2NpcGesture.CUES[id]):
+			var peak: float = Ep2NpcGesture.said_at(id, cue[2]) + (0.3 if cue[0] in Ep2NpcGesture.QUICK else 0.45)
 			await _run(who, maxf(0.05, peak - t))
 			t = maxf(t, peak)
 			var label: String = "%s_%d_%s" % [id, n, cue[1] if cue[1] != "" else cue[0]]
 			print("%s kind=%s up=%.2f body=%.0f off=%.1f" % [label, g.drawn(), g.raised(), rad_to_deg(wrapf(who.rotation.y - who.facing, -PI, PI)), await _off(who, g)])
 			var f: float = who.facing
 			await _shot(label + "_a", who, f, 2.7)
-			await _shot(label + "_b", who, f + (1.25 if g._left else -1.25), 2.7)
+			await _shot(label + "_b", who, f + (0.4 if actor == "prisoner" else 1.25 if g._left else -1.25), 1.7 if actor == "prisoner" else 2.7)
 			n += 1
 		await _run(who, 6.0)
 		print("   after: up=%.2f body=%.0f" % [g.raised(), rad_to_deg(wrapf(who.rotation.y - who.facing, -PI, PI))])

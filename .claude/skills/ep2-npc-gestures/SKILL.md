@@ -1,6 +1,6 @@
 ---
 name: ep2-npc-gestures
-description: World-aware speaking gestures for Episode 2 story NPCs (Sheriff, Minister Mike Dean, Dude) - pointing at real places, hands on head, presenting the license wall. Use when an NPC should point, present or react with his hands while talking, or when a gesture aims wrong, clips, or fires on the wrong words.
+description: World-aware speaking gestures for Episode 2 story NPCs (Sheriff, Minister Mike Dean, Dude, the duel stranger, the jailhouse prisoner) - pointing at real places, hands on head, presenting the license wall. Use when an NPC should point, present or react with his hands while talking, or when a gesture aims wrong, clips, or fires on the wrong words.
 ---
 # Ep2 NPC gestures
 
@@ -31,3 +31,13 @@ Across both office visits Mike Dean uses only `present`, `explain` and one `poin
 - A new kind needs an `ARC` entry and a branch in `_process_modification`; without the branch it falls through to `_reach_out` and shows nothing.
 - He now rises to speak (`ep2-seated-speaker`): the first cue waits until he is standing.
 - Check: count kinds per visit (at least 5), no repeats in a row, every id in `CUES` exists in `Ep2TownVoiceBank.LINES`, its words found in the text. Then look at each picture.
+
+## The stranger, the Sheriff's rules and the prisoner
+- **Stranger** (`vo_opp_3`): `pound`, `jab`, `slash`, `snatch`, `shoo`, all in `QUICK` (up in 0.2 s). He keeps still on his first two lines so the temper shows.
+- **A man who hears a line:** `REACTIONS` (line id -> who, cues): the refusal makes the stranger `fling` his arms; "keep this one" makes the prisoner `plead`.
+- **Sheriff** (`vo_sheriff_witness/foul/lose/win`): `halt`, `level`, `apart`, `ear`, `rise`, `eyes`. A walking man drops his gestures, so the saloon scene waits until he stands.
+- **Prisoner** (`Ep2PrisonerAtBars`): walks up, `gesture.bars` puts a hand on each bar, `gesture.watch` turns his head to whoever speaks. Hands stay above the
+  cross rail (1.25 m) or the rail hides them, and fingertips stay inside the bars. His bar positions copy `build_jailhouse.py`; move both together.
+- Lines outside the town voice bank need a row in `VOICED` (text and length).
+- Hands at the face go by `_eyes_at` (body height), because rigs put the head joint anywhere from collar to jaw.
+- Pictures: `npc_gesture_shot.tscn -- only=vo_opp_3,vo_lb_draw1,vo_sheriff,town_jail`.
