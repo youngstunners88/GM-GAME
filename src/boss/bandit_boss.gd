@@ -143,6 +143,8 @@ func die() -> void:
 
 func _on_hitbox_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player") and body.has_method("take_damage"):
+		if is_dead:
+			return
 		GameManager.last_damage_source = "bandit_king"
 		# Any boss touch restarts the level, whatever lives remain.
 		GameManager.boss_contact_restart()

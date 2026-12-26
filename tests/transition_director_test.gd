@@ -93,6 +93,18 @@ func _ready() -> void:
 	_check("the two runner tracks the first leg plays at the reveal are in the Episode 2 warm list",
 		_preset_has(td, "runner_run.mp3") and _preset_has(td, "runner_run_1.mp3"))
 
+	# Contact schedules a reload, but the winning hit lands during the fade.
+	GameManager._boss_restart_pending = true
+	SceneRouter.load_scene(GameManager.LEVEL_SEQUENCE[2], SceneRouter.Transition.FADE)
+	_check("ordinary contact still schedules a restart", not SceneRouter._cancel_defeated_boss_reload())
+	StateMachine.change_state(StateMachine.State.LEVEL_COMPLETE)
+	await get_tree().create_timer(1.0).timeout
+	_check("the winning hit keeps the arena alive and clears the restart",
+		get_tree().current_scene == dummy and SceneRouter._loading_path == "" and not GameManager._boss_restart_pending
+		and StateMachine.is_state(StateMachine.State.LEVEL_COMPLETE))
+	StateMachine.change_state(StateMachine.State.TRANSITIONING)
+	StateMachine.change_state(StateMachine.State.MENU)
+
 	# 1b. THE MENU ROUTE (F08/F15/F06): SceneRouter.load_scene(EPISODE2_SCENE) is diverted to the director and a REAL
 	# Episode 2 scene comes out of it. Unlocked, so the first runner leg is built inside the new scene's _ready.
 	GameManager.ep2_story_unlocked = true
@@ -180,6 +192,8 @@ func _ready() -> void:
 		if to == "REVEALING":
 			var runner := _runner_of(get_tree().current_scene)
 			observed.ready = runner != null and runner.is_reveal_holding() and runner.get_distance() == 0.0
+			var camera: Camera3D = get_viewport().get_camera_3d()
+			observed.framed = camera != null and camera.position.z < 0 and camera.position.y > 0 and camera.global_basis.z.z < 0
 			observed.covered = frame_cover.is_inside_tree() and frame_cover.modulate.a == 1.0
 	td.state_changed.connect(on_reveal)
 	td.go(ep2, "", "", frame_cover)
@@ -187,6 +201,7 @@ func _ready() -> void:
 	td.state_changed.disconnect(on_reveal)
 	td.progress.disconnect(sample)
 	_check("progress advances under the film during web preparation", not progress_samples.is_empty())
+	_check("the camera faces down the track before the first live frame", observed.get("framed", false))
 	_check("boss film stays opaque until the web cart is ready at zero", observed.ready and observed.covered)
 	await get_tree().create_timer(0.3).timeout
 	var cart := _runner_of(get_tree().current_scene)

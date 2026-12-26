@@ -404,6 +404,8 @@ func _on_hitbox_body_entered(body: Node2D) -> void:
 				return
 			if not is_instance_valid(hitbox) or not hitbox.overlaps_body(body):
 				return
+		if is_dead:
+			return
 		GameManager.last_damage_source = BOSS_ID
 		BossVoiceSystem.say(self, BOSS_ID, "mock")
 		GameManager.boss_contact_restart()
