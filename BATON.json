@@ -37,7 +37,8 @@
       "sha": "df7bb1849a83f33bf4ea62c1f1d34595844dcc4c",
       "branches": [
         "claude/peaceful-keller-rp0rce"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
