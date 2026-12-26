@@ -937,13 +937,6 @@
       "state": "working",
       "at": 1798287818.725274
     },
-    "claude/dreamy-ride-f10bdc": {
-      "brief": "Task: founder doc 'stockpile work' (2026-12-26). S1: the wheelbarrow takes the colour of the sand as it moves. S2: the shovel man gets a pickaxe and chips dirt off a gold rock, the sledge man lifts that cleaned rock and hammers it, the man at the wheelbarrow smokes and does not want to work or be disturbed. Plus skills for the fixes. Context: src/episode2/extras/stockpile/ (stockpile_workers.gd, stockpile_hands.gd, yard_*.gd); S1 cause: Ep2Pbr.tinted is WORLD triplanar on moving pieces. Constraints: ore line, wounds, way, fright, life gates stay green; no new textures; new voice lines through assets/town-audio.json. Done: gates in tests/ep2_stockpile_*.gd pass with new checks that fail on the old game, before/after captures, skills + ROUTING row, ship.py ready.",
-      "holder": "acct-9e9d83",
-      "session": "d560b7fc-7780-5c62-b02e-c3167887c474",
-      "state": "working",
-      "at": 1798288080.7175448
-    },
     "claude/quirky-volta-008f78": {
       "brief": "Task: (1) Grand Hotel receptionist moves her lips with her lines. (2) Upstairs women vary their lines on every return visit. (3) The woman Lil Blunt invites is handed the BTC, tucks it in her blouse, walks to Room 2 and sits on the bed. (4) Episode 2 freeze: stuck at Logan's Lake; find cause, fix, and write the skill. (5) No mounting at the stable until Dude has finished speaking. Context: founder 2026-12-26; src/episode2/chamber/ep2_grand_hotel.gd, logans_lake.gd, gold_town.gd, skills ep2-talking-mouths, ep2-reserve-hotel, gm-game-freeze. Constraints: tasteful hotel tone, pack budgets, front-page lock. Done: gates for each item fail on old code and pass on new; ship.py ready.",
       "holder": "acct-9e9d83",
