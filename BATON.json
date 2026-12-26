@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798289312.7221017,
   "lease_until": 1798293812.7221017,
-  "train": "claude/train-20261226-1323-f54c93ab",
+  "train": "claude/train-20261226-1335-202ba00c",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,20 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261226-1335-202ba00c",
+      "sha": "202ba00c94f243ed785c8a9615fa9904fdd29c2e",
+      "aboard": [
+        [
+          "claude/ecstatic-goldberg-fylpsv",
+          "fbebdd8fb9e1754e19720e3bd63b782a65683953"
+        ],
+        [
+          "claude/gracious-bell-ri3dlz",
+          "588212e3ae060b246f2978f2376b919e295e17f8"
+        ]
+      ]
+    },
     "landed": {
       "sha": "8be545339676b7f026842576c7151ef113ffa331",
       "branches": [
