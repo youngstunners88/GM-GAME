@@ -116,6 +116,8 @@ func _ready() -> void:
 		c.step(DT)
 	check("moving the room leaves one board and one slate", d.is_ready() and d.find_children("Chalk*", "", true, false).size() == 1
 		and d.find_children("*", "Label3D", true, false).size() == 2, str(d.get_children()))
+	for id in ["dart_throw", "dart_thunk", "dart_pull"]:
+		check("the %s sound is there to be loaded with the room" % id, ResourceLoader.exists(Ep2TownSoundscape.file(id)))
 	# the lane from the line to the board
 	var blocked: String = ""
 	for i in 20:
