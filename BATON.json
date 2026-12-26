@@ -856,7 +856,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798285843.0744243,
+      "seen": 1798287664.2261593,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -874,6 +874,13 @@
       "session": "3ad105c9-1529-5b19-a2c5-2d765df0b988",
       "state": "working",
       "at": 1798285229.0275185
+    },
+    "claude/peaceful-keller-rp0rce": {
+      "brief": "Task: fix the web crash that stops players going from Episode 1 to Episode 2 (founder report). Context: deployed build d0aaa5d crashes (wasm out of bounds) on entering ep2_entry: ep2_lil_blunt_arms loads forearm maps from the streamed extras pack before it is mounted and calls get_image on null. Constraints: keep Lil Blunt's arms unchanged; prove on a real web export. Done: boss 3 -> Episode 2 reaches the runner leg in a browser, plus a gate that fails if opening code reads extras files.",
+      "holder": "acct-9e9d83",
+      "session": "26a85c84-c3e6-5822-99f9-550364e9635d",
+      "state": "working",
+      "at": 1798287664.226162
     }
   },
   "playtest": {
