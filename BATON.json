@@ -19,23 +19,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261226-1310-b9a8e012",
-      "sha": "b9a8e012ea460d4b10e3da493a95f854b5b05ac5",
-      "aboard": [
-        [
-          "claude/peaceful-keller-rp0rce",
-          "550071a9b6ec0f224a403522f708b1bd7c33a17f"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "b185c552d5756653e056ea023f16c3b59082f627",
+      "sha": "0219e06c428f4e53860a2b301cc6e96ab2234bd7",
       "branches": [
-        "claude/ecstatic-goldberg-fylpsv",
-        "claude/gracious-bell-ri3dlz"
-      ],
-      "live": true
+        "claude/peaceful-keller-rp0rce"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
