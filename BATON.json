@@ -885,7 +885,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798287664.2261593,
+      "seen": 1798287818.7252696,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -910,6 +910,13 @@
       "session": "26a85c84-c3e6-5822-99f9-550364e9635d",
       "state": "working",
       "at": 1798287664.226162
+    },
+    "claude/fervent-edison-bf5ini": {
+      "brief": "Task: founder doc 'Inferno Bar fixes' (B1-B6): Rich sells again after the lesson and Utah holds the Gatling invitation until the purchase is over; other bar drinkers hold and drink; Lil Blunt cannot walk through town beams, porch posts or the donkey trough; Inferno holds the rifle at the bar in the original stance (Drive 1q914ExjwAZanISPAMwFv_dPW4E6ECTox); darts: clean board text, thrown from further back, real technique, no hitch/freeze. Context: gold_town.gd, ep2_saloon_darts.gd, ep2_gold_town.gd. Constraints: founder locks, no key names on touch, keep pack size. Done: a gate per item that fails on the old game, before/after captures, skills written, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "f930d2f5-0450-53a8-827e-36f11aee70f3",
+      "state": "working",
+      "at": 1798287818.725274
     }
   },
   "playtest": {
