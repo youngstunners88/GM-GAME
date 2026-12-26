@@ -12,6 +12,7 @@ extends Node
 const GLB := "res://src/episode2/assets/inferno_bull_rigged.glb"
 const SHEET := "res://src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg"   # the same image the GLB embeds
 const CLOTH := "res://src/episode2/assets/inferno_bull_rigged_bandana_cloth.jpg"   # his bandana, surface 1 of the body mesh
+const GRAIN := "res://src/episode2/assets/inferno_bull_rigged_back_grain.jpg"   # his sides and back, surface 2
 ## R1 (2026-12-17): 0.02 -> 0.003. The painter's fill is constant per block (measured 8x8 luminance sd <= 0.001 over the fill); the
 ## R1 fur pass evens the arm's fur to one black with faint strands (median block sd 0.010, 20% under 0.006), which 0.02 called "fill".
 ## 0.003 keeps 3x above the real fill; the gate still fails J1's arm (9ec40f2^: the UVs that sampled the fill).
@@ -51,7 +52,10 @@ func _ready() -> void:
 	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
 	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
 	var per: int = bones.size() / pos.size()
-	check("his body is the shipped mesh (%d vertices)" % pos.size(), pos.size() > 20000)
+	var total := 0
+	for k in mi.mesh.get_surface_count():
+		total += (mi.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+	check("his body is the shipped mesh (%d vertices)" % total, total > 20000)
 	var anim: AnimationPlayer = scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	check("his four clips are still there", anim != null and anim.get_animation_list().size() >= 4)
 	var skel: Skeleton3D = mi.get_node_or_null(mi.skeleton) as Skeleton3D
@@ -188,23 +192,23 @@ func _every_inferno() -> void:
 			if m == null or m.albedo_texture == null:
 				continue
 			textured += 1
-			if m.albedo_texture.resource_path != (CLOTH if k == 1 else SHEET):
+			if m.albedo_texture.resource_path != [SHEET, CLOTH, GRAIN][mini(k, 2)]:
 				wrong.append("%s:%d %s" % [mi.name, k, m.albedo_texture.resource_path])
 	check("one skinned body (the clip GLBs give animations, never a second mesh): %d" % skinned, skinned == 1)
-	check("his body samples %s and his bandana %s %s" % [SHEET.get_file(), CLOTH.get_file(), wrong], textured == 2 and wrong.is_empty())
+	check("his front samples %s, his bandana %s, his back %s %s" % [SHEET.get_file(), CLOTH.get_file(), GRAIN.get_file(), wrong], textured == 3 and wrong.is_empty())
 	var tex: Texture2D = load(SHEET)
 	check("the sheet is an imported texture (%s)" % SHEET.get_file(), tex != null and tex.get_width() == 2048)
 	var stored := true
-	for path in [SHEET, CLOTH]:
+	for path in [SHEET, CLOTH, GRAIN]:
 		var imp := FileAccess.get_file_as_string(path + ".import")
 		stored = stored and imp.contains("compress/mode=1") and imp.contains("mipmaps/generate=true")
-	check("the sheet and the cloth are lossy-compressed and mipmapped (pack budget, no sparkle)", stored)
+	check("the sheet, the cloth and the grain are lossy-compressed and mipmapped (pack budget, no sparkle)", stored)
 	var ci := FileAccess.get_file_as_string("res://.github/workflows/export-game.yml")
 	var shipped := true
 	for line in ci.split("\n"):
-		if line.strip_edges().begins_with("exclude_filter=") and (line.contains(SHEET.trim_prefix("res://")) or line.contains(CLOTH.trim_prefix("res://"))):
+		if line.strip_edges().begins_with("exclude_filter=") and (line.contains(SHEET.trim_prefix("res://")) or line.contains(CLOTH.trim_prefix("res://")) or line.contains(GRAIN.trim_prefix("res://"))):
 			shipped = false
-	check("the web export does not leave the sheet or the cloth out of the pack (0fda85b)", ci != "" and shipped)
+	check("the web export does not leave the sheet, the cloth or the grain out of the pack (0fda85b)", ci != "" and shipped)
 	b.queue_free()
 
 
