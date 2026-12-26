@@ -23,7 +23,7 @@
   - **In the cage:** he turns where there is room and steps back into his corner.
   - **Gate:** `ep2_lift_talk_test` (two walks) runs on every build. **Not checked:** a browser, a phone; films are video and keep the mouths they were made with.
   - **Not checked:** a browser or a phone.
-- 2026-12-26 (newest): **Hands that talk: the stranger's temper, the Sheriff's rules of the draw, the prisoner at his bars** (ready, ships on the next train). Pictures: `docs/captures/duel-and-jail-gestures/board.jpg`.
+- 2026-12-26 (newest): **Hands that talk: the stranger's temper, the Sheriff's rules of the draw, the prisoner at his bars** (LIVE on itch (master `df7bb184`, uploaded 2026-12-26 22:00 KST)). Pictures: `docs/captures/duel-and-jail-gestures/board.jpg`.
   - **The stranger** stays calm until Lil Blunt refuses the Bitcoin. Then he throws both arms up, beats his fist into his palm, stabs his hand at Lil Blunt, cuts the air on "you die", snatches the Bitcoin out of the air and waves him off.
   - **The Sheriff** stops, then speaks: palms up on "Hold it", hands pressing the room calm, an open hand to Lil Blunt, arms apart on "Square up", a hand to his ear for the bell, a flat no on "Nobody draws". He also gestures on a foul, a loss and a win.
   - **The prisoner** walks up and takes hold of two bars, head tilted, and looks at whoever is speaking, the Sheriff included. On his own lines: a big shrug, a pawing bear, a hand over his eyes with a peek, weighing coins, kneading, a whisper behind his hand, a swimming fish, a train whistle. He pleads when the Sheriff says he is staying. Left alone, he goes back to his place.
