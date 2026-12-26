@@ -43,3 +43,9 @@ The web build cannot analyse sound while it plays, so everything is worked out b
 - The stable assistant is a cube-headed figure with no face, so he has no mouth. Lil Blunt is the camera while he speaks.
 - Track strings start with `~`: a line called `..._secret` beside a long string otherwise reads as a password to the secret scanners. Read them with `Ep2LipTracks.track(id)`.
 - Films are video: their mouths are whatever was generated.
+- Several rooms are alive at once (the room played, the next one built behind it, the visited ones parked) and each can hold its own copy of the
+  same man. A 2D voice goes to the copy in the least nested viewport, a 3D voice only to a man in its own world. When he changes rooms in the middle
+  of a line, `Ep2Mouth.pass_on(old, new)` carries it on (`_enter_chamber_chained` does this for every room). A mouth keeps its line when its room is reparented.
+- A new room's copy of a man takes over his whole motion: `Ep2Actor.capture_motion()` / `take_motion()`. Gate: `tests/ep2_lift_talk_test.tscn`.
+- A mouth that moves can still be invisible: look at it from the player's eye. The web renderer lights an object with eight lamps at most, so another
+  lamp may do nothing; `Ep2BullHero.fill_light` lights Inferno in his own shader.

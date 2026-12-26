@@ -370,6 +370,7 @@ func _enter_chamber_chained(segment: int) -> void:
 		if "handoff" in c: c.handoff = gaze
 		if c is Ep2Interlude: c.handoff_seamless = true
 		c.setup(0, [], 0)
+	Ep2Mouth.pass_on(old, c)                               # a line still being said goes on in the mouth of the same man in the new room
 	if c is RiverCoverChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)                                  # the lake he just walked out of stays behind him
 	if c is AuctionRoadChamber and old is LogansLakeChamber:

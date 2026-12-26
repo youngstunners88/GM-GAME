@@ -97,6 +97,14 @@ func _tick(s: Dictionary, delta: float) -> bool:
 			return _t >= float(s["t"])
 		"walk":
 			return not f._bull.is_walking()
+		"back":
+			# a few steps backward to `to`, facing the way he faces
+			var here: Vector3 = f._bull.position
+			var to := Vector3(s["to"].x, here.y, s["to"].z)
+			if here.distance_to(to) < 0.005:
+				return true
+			f._bull.back_to(here.move_toward(to, float(s.get("speed", 1.6)) * delta))
+			return false
 		"face":
 			return f._bull.is_facing(s["at"], 0.25) or _t > 1.6
 		"reach":

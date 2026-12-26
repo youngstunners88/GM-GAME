@@ -126,9 +126,10 @@ func _process_modification() -> void:
 	var xf: Transform3D = sk.global_transform
 	var inv: Transform3D = xf.affine_inverse()
 	var h: float = actor.height_m / 2.4
-	var left_busy: bool = actor.reach_weight("Left") > 0.01
-	var right_hand_busy: bool = right_busy or actor.reach_weight("Right") > 0.01
-	if left_busy and right_hand_busy:
+	# how far each hand has left the rifle for something else (0 on it, 1 away): the hold hands over along the reach, never in one frame
+	var left_away: float = smoothstep(0.0, 1.0, actor.reach_weight("Left"))
+	var right_away: float = 1.0 if right_busy else smoothstep(0.0, 1.0, actor.reach_weight("Right"))
+	if left_away >= 0.999 and right_away >= 0.999:
 		return
 	# --- the body frame (x = his LEFT, y = UP, z = his FRONT), turned toward a target inside the aim limits
 	var front: Vector3 = Basis(Vector3.UP, actor.facing) * Vector3.BACK
@@ -151,55 +152,58 @@ func _process_modification() -> void:
 	var rb: Basis              # the rifle's frame: x = its left side, y = its top, z = the muzzle
 	var grip: Vector3          # world point of the WRIST_GRIP marker
 	var w: float = clampf(weight, 0.0, 1.0)
-	if left_busy:
-		# right hand only: rifle upright at his right side, muzzle up and a touch forward (a one-handed carry by the wrist of the stock)
-		rb = _rifle_basis((up * 0.92 + fwd * 0.30 - left * 0.08).normalized(), -left)
-		w = 0.0
-		grip = rsh - up * 0.70 * h + fwd * 0.10 * h - left * 0.12 * h
-	elif right_hand_busy:
-		# left hand only: rifle upright at his left side, held by the fore-end
-		rb = _rifle_basis((up * 0.92 + fwd * 0.30 + left * 0.08).normalized(), -left)
-		w = 0.0
-		var fore_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.12 * h + left * 0.10 * h
-		grip = fore_at - rb * ((FORE_GRIP - WRIST_GRIP) * s)
-	else:
-		var carry_grip: Vector3 = rsh - up * 0.66 * h + fwd * 0.34 * h + left * 0.10 * h
-		var butt_aim: Vector3 = rsh + fwd * 0.10 * h + left * 0.07 * h - up * 0.07 * h
-		var aim_grip: Vector3 = butt_aim + aim_dir * ((WRIST_GRIP.z - BUTT.z) * s)
-		grip = carry_grip.lerp(aim_grip, w)
-		rb = Basis(_carry_basis(up, fwd, left).get_rotation_quaternion().slerp(_rifle_basis(aim_dir, up).get_rotation_quaternion(), w))
-		if recoil > 0.001:
-			grip -= rb.z * 0.06 * h * recoil                                    # the stock drives back into him
-			rb = _rifle_basis((rb.z + up * 0.22 * recoil).normalized(), rb.y)   # and the muzzle climbs
-	var e: float = smoothstep(0.0, 1.0, easy) * (1.0 - w) if not left_busy and not right_hand_busy else 0.0
+	var carry_grip: Vector3 = rsh - up * 0.66 * h + fwd * 0.34 * h + left * 0.10 * h
+	var butt_aim: Vector3 = rsh + fwd * 0.10 * h + left * 0.07 * h - up * 0.07 * h
+	var aim_grip: Vector3 = butt_aim + aim_dir * ((WRIST_GRIP.z - BUTT.z) * s)
+	grip = carry_grip.lerp(aim_grip, w)
+	rb = Basis(_carry_basis(up, fwd, left).get_rotation_quaternion().slerp(_rifle_basis(aim_dir, up).get_rotation_quaternion(), w))
+	if recoil > 0.001:
+		grip -= rb.z * 0.06 * h * recoil                                    # the stock drives back into him
+		rb = _rifle_basis((rb.z + up * 0.22 * recoil).normalized(), rb.y)   # and the muzzle climbs
+	var e: float = smoothstep(0.0, 1.0, easy) * (1.0 - w)
+	grip = _in_reach(sk, ids, xf, rb, grip, s, h, _hand_basis(rb, true, w), _hand_basis(rb, false, w))
 	var held: Vector3 = FORE_GRIP                 # where his left hand is on the rifle
-	var lhand: Basis = _hand_basis(rb, false, w)
-	var lpole: Vector3 = (left_pole[0] as Vector3).lerp(left_pole[1], w)
+	var stance: float = 0.0                       # how much of that hand's hold is the stance's
 	if e > 0.0:
+		stance = e * (1.0 - right_away)
 		var from: Vector3 = grip + rb * ((FORE_GRIP - WRIST_GRIP) * s)
 		var side_at: Vector3 = lsh + body * (stance_hand * h)
 		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((body * stance_axis).normalized(), -left).get_rotation_quaternion(), e))
 		held = FORE_GRIP.lerp(WRIST_GRIP, e)
-		lhand = Basis(_hand_basis(rb, false, w).get_rotation_quaternion().slerp(_stance_hand(rb).get_rotation_quaternion(), e))
-		lpole = lpole.lerp(stance_pole, e)
+		var in_hand: Basis = _left_hold(rb, w, e)
 		var at: Vector3 = from.lerp(side_at, e) + fwd * 0.14 * h * sin(PI * e)
-		var wrist: Vector3 = at - lhand * (LEFT_GRIP_M * h)
+		var wrist: Vector3 = at - in_hand * (LEFT_GRIP_M * h)
 		var over: float = wrist.distance_to(lsh) - _reach_m(sk, ids["Left"], xf) * 0.97
 		if over > 0.0:
 			at += (lsh - wrist).normalized() * over
 		grip = at - rb * ((held - WRIST_GRIP) * s)
+		held = FORE_GRIP.lerp(WRIST_GRIP, stance)
+	if right_away > 0.0:
+		# left hand only: rifle upright at his left side, held by the fore-end
+		var in_left: Basis = _rifle_basis((up * 0.92 + fwd * 0.30 + left * 0.08).normalized(), -left)
+		var fore_at: Vector3 = lsh - up * 0.62 * h + fwd * 0.12 * h + left * 0.10 * h
+		grip = grip.lerp(fore_at - in_left * ((FORE_GRIP - WRIST_GRIP) * s), right_away)
+		rb = Basis(rb.get_rotation_quaternion().slerp(in_left.get_rotation_quaternion(), right_away))
+	if left_away > 0.0:
+		# right hand only: rifle upright at his right side, muzzle up and a touch forward (a one-handed carry by the wrist of the stock)
+		var in_right: Basis = _rifle_basis((up * 0.92 + fwd * 0.30 - left * 0.08).normalized(), -left)
+		grip = grip.lerp(rsh - up * 0.70 * h + fwd * 0.10 * h - left * 0.12 * h, left_away)
+		rb = Basis(rb.get_rotation_quaternion().slerp(in_right.get_rotation_quaternion(), left_away))
+	w *= (1.0 - left_away) * (1.0 - right_away)
+	e *= 1.0 - left_away                            # the right hand is on the rifle again before the left lets go of it
 	var rhand: Basis = _hand_basis(rb, true, w)
-	if not left_busy and not right_hand_busy and e <= 0.0:
-		grip = _in_reach(sk, ids, xf, rb, grip, s, h, rhand, lhand)
+	var lhand: Basis = _left_hold(rb, w, stance)
+	var lpole: Vector3 = (left_pole[0] as Vector3).lerp(left_pole[1], w).lerp(stance_pole, stance)
 	rifle_xf = Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
 	rifle_valid = true
 	var k: float = clampf(hold, 0.0, 1.0)
-	if not right_hand_busy and e < 1.0:
-		var kr: float = k * (1.0 - smoothstep(0.0, 0.45, e))
+	if right_away < 0.999 and e < 1.0:
+		var kr: float = k * (1.0 - right_away) * (1.0 - smoothstep(0.0, 0.45, e))
 		var off: float = _grip_hand(sk, ids["Right"], true, grip, rhand, h, inv, body * (right_pole[0] as Vector3).lerp(right_pole[1], w), kr)
-		right_error = off if e <= 0.0 else NAN
-	if not left_busy:
-		left_error = _grip_hand(sk, ids["Left"], false, rifle_xf * held, lhand, h, inv, body * lpole, k)
+		right_error = off if e <= 0.0 and right_away <= 0.0 else NAN
+	if left_away < 0.999:
+		var on: float = _grip_hand(sk, ids["Left"], false, rifle_xf * held, lhand, h, inv, body * lpole, k * (1.0 - left_away))
+		left_error = on if left_away <= 0.0 else NAN
 
 
 ## The rifle's frame with the muzzle along `axis` and its top toward `top`.
@@ -223,6 +227,12 @@ static func _hand_basis(rb: Basis, right: bool, w: float) -> Basis:
 	var in_hand: Basis = _rifle_basis(muzzle, -normal if right else normal)
 	var wood: Basis = rb * Basis(Vector3.RIGHT, -WRIST_SLOPE) if right else rb
 	return wood * Basis(Vector3.BACK, turn) * in_hand.transposed()
+
+
+## His left hand's frame between its hold on the fore-end (`e` 0) and round the wrist of the stock (1).
+static func _left_hold(rb: Basis, w: float, e: float) -> Basis:
+	var fore: Basis = _hand_basis(rb, false, w)
+	return fore if e <= 0.0 else Basis(fore.get_rotation_quaternion().slerp(_stance_hand(rb).get_rotation_quaternion(), e))
 
 
 ## His left hand's frame round the wrist of the stock, thumb side to the muzzle.

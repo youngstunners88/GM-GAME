@@ -1383,9 +1383,8 @@ func _on_setup() -> void:
 			_sneak_i += 1
 		var next: Vector2 = _bridge_lane(Vector2(_bull.position.x, _bull.position.z), SNEAK_TRAIL[_sneak_i])
 		_bull_walk_pace(Vector3(next.x, 0.0, next.y), 1.9)
-		_bull.step(0.0)
-		if _bull.anim != null and _bull.anim.has_animation(_bull.walk_clip):
-			_bull.anim.seek(float(handoff.get("surface_bull_walk_time", 0.0)), true)
+		if handoff.has("surface_bull_motion"):
+			_bull.take_motion(handoff["surface_bull_motion"])      # as the lift last drew him; his walk eases in from there
 
 
 var world_backdrop: bool = false

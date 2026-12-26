@@ -176,6 +176,22 @@ def tops(j, d, bin_off):
     return pos, uv, uv_start, sides, extra
 
 
+def whole_body(d, j, bin_off):
+    """(positions, normals, triangles, shoulder-cap mask) of every surface of the body mesh joined, so a surface border is not an edge."""
+    names = [j["nodes"][k]["name"] for k in j["skins"][0]["joints"]]
+    arm = [names.index(s + b) for s in ("Left", "Right") for b in ("Shoulder", "Arm")]
+    out, n = [[], [], [], []], 0
+    for prim in j["meshes"][0]["primitives"]:
+        at = prim["attributes"]
+        p, nrm, jnt, wgt = (accessor(d, j, bin_off, at[k])[0] for k in ("POSITION", "NORMAL", "JOINTS_0", "WEIGHTS_0"))
+        w = np.maximum(*(np.where(np.isin(jnt, arm[i:i + 2]), wgt, 0.0).sum(1) for i in (0, 2)))
+        cap = (w > ARM_W) & (p[:, 1] > CAP_Y) & (np.abs(p[:, 0]) > ROUND_X)
+        for part, a in zip(out, (p, nrm, accessor(d, j, bin_off, prim["indices"])[0].reshape(-1, 3).astype(np.int64) + n, cap)):
+            part.append(a)
+        n += len(p)
+    return tuple(np.concatenate(a) for a in out)
+
+
 def report(tag, tex, uv, sides):
     worst = 0.0
     for side, m in sides.items():
@@ -334,7 +350,7 @@ def main():
             frac = float(warm(sample(tex, uv[m]))[0].mean()) if m.any() else 0.0
             checks.append(("his %s shoulder top: %.1f%% of %d vertices sample strap / brass (<= 2%%)" % (side.lower(), 100 * frac, int(m.sum())), frac <= 0.02))
         checks.append(("smeared shoulder triangles (stretched across strap / brass / stitching): %d (<= %d)" % (int(sm0.sum()), SMEAR_MAX), sm0.sum() <= SMEAR_MAX))
-        lump = round_caps(pos, ex["nrm"], tris, ex["cap"])[2]
+        lump = round_caps(*whole_body(d, j, bin_off))[2]
         checks.append(("worst lump on the shoulder caps: %.1f cm (<= %.1f, round)" % (lump, LUMP_MAX), lump <= LUMP_MAX))
         for text, ok in checks:
             print("[%s] %s" % ("PASS" if ok else "FAIL", text))

@@ -70,3 +70,9 @@ Add a row when you add a raised surface or a walker route.
 
 ## Inside a room with a scripted scene
 The floor function must return the height the scene's spots were set at, not a freshly measured plank height. Raising Rich 5 cm inside the Armory put his hand 5 cm off the Sharps in its case, and the rifle jumped at the pick-up and the put-back (`tests/ep2_rich_jitter_test.tscn`, which only reaches the lesson on CI).
+
+## The other cause: the clip, not the floor
+If he sinks on a flat floor, and only while he moves, the walk clip was made for another skeleton (Inferno: 9 to 22 cm under at every moment
+of the stride, planted boots sliding 57 cm). Measure the skinned soles through the whole clip, not the actor's `y`. `Ep2BullGait` solves his
+legs on his own rig and lifts his run; gate `tests/ep2_bull_boots_test.tscn` (`-- old` shows the library clips). Pictures:
+`tools/ep2_shots/bull_boots_shot.tscn`, `bull_boots_rooms_shot.tscn`.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://eni8jl43iykv"
-path="res://.godot/imported/lil_blunt_forearm_normal.png-73e71ec1d0094e68d7eef81e69c81132.ctex"
+uid="uid://bpge23m3m128t"
+path="res://.godot/imported/lil_blunt_forearm_albedo.png-609d64ab32bd3c8a2def47058ffaa36b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/lil_blunt_forearm_normal.png"
-dest_files=["res://.godot/imported/lil_blunt_forearm_normal.png-73e71ec1d0094e68d7eef81e69c81132.ctex"]
+source_file="res://src/episode2/assets/lil_blunt_forearm_albedo.png"
+dest_files=["res://.godot/imported/lil_blunt_forearm_albedo.png-609d64ab32bd3c8a2def47058ffaa36b.ctex"]
 
 [params]
 

@@ -46,6 +46,7 @@ static func skin_material() -> StandardMaterial3D:
 		h.free()
 	_skin = base.duplicate() as StandardMaterial3D if base != null else StandardMaterial3D.new()
 	_skin.resource_name = "ForearmSkin"
+	_skin.cull_mode = BaseMaterial3D.CULL_DISABLED      # double-sided like the glove, loaded or not
 	_skin.albedo_texture = load(SKIN_ALBEDO) as Texture2D
 	_skin.normal_enabled = true
 	_skin.normal_texture = load(SKIN_NORMAL) as Texture2D
@@ -266,12 +267,13 @@ static func line_fist(hand: Node3D, left: bool, r: float) -> void:
 
 # --- the muscled forearm --------------------------------------------------------------------------------------------------
 
-const ARM_MAPS := "res://src/episode2/extras/armory/lil_blunt_forearm_%s.png"
+## The arm is built while the streamed pack is still downloading, so its maps live in the main pack.
+const ARM_MAPS := "res://src/episode2/assets/lil_blunt_forearm_%s.png"
 ## The bracer's mouth on the glove (right hand, glove metres): its centre and the way it opens. The glove's own arm is cut off here.
 const MOUTH := Vector3(0.262, 0.175, 0.0)
 const MOUTH_OUT := Vector3(0.946, -0.324, 0.0)
 ## White where the glove's texture is its own short arm (tools/ep2_forge/bake_glove_arm_mask.py); no arm skin lies deeper in than STUB_FROM.
-const STUB_MASK := "res://src/episode2/extras/armory/lil_blunt_glove_arm_mask.png"
+const STUB_MASK := "res://src/episode2/assets/lil_blunt_glove_arm_mask.png"
 const STUB_FROM := -0.07
 ## Past here there is no leather left: everything goes.
 const STUB_ALL := 0.045

@@ -8,14 +8,41 @@
   - **Darts:** a second board was being hung over the first: that was the garbled slate. Now one board, thrown from 3.5 m (was 2.37 m). Hold to draw back, let go to throw; a dot shows where the dart will land. It gets harder every second turn.
   - **Hitch and freeze:** the second board, first-throw shaders and sounds, and rooms being built during the game are gone. **The full freeze could not be reproduced here, so it is not proven gone.**
   - **Gates:** new `EP2_BAR_FIXES` (89 checks) and `EP2_TOWN_SOLIDS` (19); darts 43 -> 50. **Not checked:** a browser, a phone.
+- **Episode 1 → Episode 2 crash fixed** (LIVE on itch, master `df7bb184`, uploaded 2026-12-26 22:00 KST; public page not yet played). Entering Episode 2 crashed the browser engine: Lil Blunt's forearm textures (added 2026-12-24) were in the streamed pack, which is still downloading when the first scene is built. They now ship in the main pack. Reproduced on the public build d0aaa5d; fixed build reaches the cart from the third boss and from the menu route in a local web export.
 - Stage 3 victory (release candidate, codex/verify-ep2-web). Keep the victory scene if the winning hit lands during a boss restart. Ignore late contact from a defeated boss. Prepare the riding camera and visible materials before reveal, including on overdue frames. After five web loading stalls, use a shorter view distance and disable sun shadows for the opening run. Godot 4.3 passed 109 director checks and the boss stakes suite. Browser test uses the downloaded d0aaa5d package with local script changes and a forced contact and victory. Public verification pending.
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
+- 2026-12-26 (newest): **Inferno's boots stay on the floor when he walks** (ready, ships on the next train). Before / after: `docs/captures/inferno-boots/`.
+  - **Before:** both boots were 9 to 22 cm under the floor for the whole of every step, and a planted boot slid 57 cm. His walk was made for a different body.
+  - **Now:** the walk is solved on his own legs: heel down, flat, roll off the toes. Boots are within 2 cm of the floor, a planted boot moves about 1 cm. His run is lifted out of the floor too. His upper body and rifle hold are the same.
+  - **Where:** every scene he walks in. Seen in the hideout and at the start of the woods.
+  - **Gate:** new `EP2_BULL_BOOTS` (13 checks at four speeds; the old walk fails 7).
+  - **Not checked:** the lift, the town, a browser or a phone.
+- 2026-12-26 (newest): **Inferno's helmet and back are real materials, no more stripes** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST)). Before / after: `docs/captures/inferno-back/`.
+  - **Before:** seen from the side or behind, his helmet, horns, back, belt and trousers were brown and gold stripes, with cigar smoke on his neck.
+  - **Now:** brass helmet with a leather band and rivets, horns that darken to the tip, black fur, brown leather harness with brass buckles, belt and denim. The colours come from his own front.
+  - **Seen from the front:** his shoulder braces are brown leather too (they were black), because it is one strap front to back.
+  - **Unchanged:** face, arms, bandana, shape, movement. The model file is 0.5 MB bigger.
+  - **Gate:** new `EP2_BACK` (3 checks; the old model fails all 3, 66% of its back was stripes, now under 1%).
+  - **Not checked:** a browser or a phone. Still there: a little cigar smoke on his left cheek and a rough picture on his boots from the side.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
-- 2026-12-26 (newest): **Inferno's red bandana is one red cloth all the way round** (ready, ships on the next train). Before / after: `docs/captures/inferno-bandana/`.
+- 2026-12-26 (newest): **Inferno's red bandana is one red cloth all the way round** (uploaded to itch 2026-12-26 21:36 KST). Before / after: `docs/captures/inferno-bandana/`.
   - **Before:** only the middle of the front was red. Black fur broke it up, and cigar smoke and brown stripes were smeared over the sides and back, because he is painted from one front picture.
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
   - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST); not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+  - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
+  - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
+  - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
+  - **In the cage:** he turns where there is room and steps back into his corner.
+  - **Gate:** `ep2_lift_talk_test` (two walks) runs on every build. **Not checked:** a browser, a phone; films are video and keep the mouths they were made with.
+  - **Not checked:** a browser or a phone.
+- 2026-12-26 (newest): **Hands that talk: the stranger's temper, the Sheriff's rules of the draw, the prisoner at his bars** (LIVE on itch (master `df7bb184`, uploaded 2026-12-26 22:00 KST)). Pictures: `docs/captures/duel-and-jail-gestures/board.jpg`.
+  - **The stranger** stays calm until Lil Blunt refuses the Bitcoin. Then he throws both arms up, beats his fist into his palm, stabs his hand at Lil Blunt, cuts the air on "you die", snatches the Bitcoin out of the air and waves him off.
+  - **The Sheriff** stops, then speaks: palms up on "Hold it", hands pressing the room calm, an open hand to Lil Blunt, arms apart on "Square up", a hand to his ear for the bell, a flat no on "Nobody draws". He also gestures on a foul, a loss and a win.
+  - **The prisoner** walks up and takes hold of two bars, head tilted, and looks at whoever is speaking, the Sheriff included. On his own lines: a big shrug, a pawing bear, a hand over his eyes with a peek, weighing coins, kneading, a whisper behind his hand, a swimming fish, a train whistle. He pleads when the Sheriff says he is staying. Left alone, he goes back to his place.
+  - **Gates:** `EP2_NPC_GESTURE` grows from 73 to 100 checks and plays both scenes; 19 related gates pass. No new models or sounds, so neither pack loses room.
+  - **Not checked:** a browser, a phone, the founder's eye.
 - 2026-12-25 (newest): **Shipping tools: the full check takes minutes instead of an hour and a half** (LIVE on itch (master `55b11961`, uploaded 2026-12-25 22:31 KST); the game itself is unchanged).
   - **Before:** one machine ran 269 checks one after another, about 81 minutes, up to three times per change. A finished change typically waited 5.2 hours to reach players. 8 runs in 36 hours were cut off by their own 100-minute limit, several just before the upload to itch.
   - **Now:** eight machines share the same checks: 10 min 31 s on a branch, 12 min 25 s for the first train, 8 min for the first deploy (both without a saved import). The list of checks is still the one text in `export-game.yml`; a tool splits it and fails if one is missing.
