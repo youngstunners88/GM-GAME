@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798307951.0846286,
   "lease_until": 1798312451.0846286,
-  "train": "claude/quirky-volta-008f78",
+  "train": "claude/train-20261226-1811-7c4b9584",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261226-1811-7c4b9584",
+      "sha": "7c4b9584505f3bb893225fadc21cbfa992ec8db6",
+      "aboard": [
+        [
+          "claude/fervent-edison-bf5ini",
+          "e840038704a472b07d21dd09c48855a467fd2278"
+        ]
+      ]
+    },
     "landed": {
       "sha": "f68992386b0d88ce24671e1aa39a9b8f2d46e51b",
       "branches": [
