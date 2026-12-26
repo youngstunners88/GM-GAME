@@ -1007,9 +1007,9 @@ jobs:
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stable_physicality_test.tscn > stable-physicality-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; tail -8 stable-physicality-tests.log; exit 1; }
           grep -q 'EP2_STABLE_PHYSICALITY: 38 checks, 0 FAIL' stable-physicality-tests.log || { echo "GATE_MISSING stable-physicality-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stable-physicality-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stable-physicality-tests.log; then exit 1; fi
-          # The Sheriff, Mike Dean and Dude gesture at real places on the right words; shock before the prayer
+          # The story cast gestures on the right words; the stranger's temper, the Sheriff's rules, the prisoner at his bars
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_npc_gesture_test.tscn > npc-gesture-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; tail -8 npc-gesture-tests.log; exit 1; }
-          grep -q 'EP2_NPC_GESTURE: 73 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
+          grep -q 'EP2_NPC_GESTURE: 100 checks, 0 failed' npc-gesture-tests.log || { echo "GATE_MISSING npc-gesture-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' npc-gesture-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' npc-gesture-tests.log; then exit 1; fi
           # Rich speaks only before his counter, wall prices, the card counter, Dude talking in the saddle, mounting at any time, Inferno at ease
           timeout 400 "$GODOT_BIN" --headless res://tests/ep2_founder_notes_1224_test.tscn > founder-notes-1224-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc founder-notes-1224-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' founder-notes-1224-tests.log | head -20; tail -8 founder-notes-1224-tests.log; exit 1; }

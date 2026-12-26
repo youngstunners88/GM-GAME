@@ -336,6 +336,9 @@ var _fp_gulped: bool = false
 var _drinks_done: int = 0                             # drinks taken at the bar (test evidence)
 var _license_talk: bool = false                       # the second visit's license / bond close has been heard (no paper changes hands)
 var _minister2_said: bool = false
+var _talking: String = ""                               # whose line was last begun
+var _player_aim: Marker3D = null
+var _prisoner_scene: Ep2PrisonerAtBars = null
 var _gestures: Dictionary = {}                          # speaker -> Ep2NpcGesture
 var _horse_bought: bool = false
 var _depart_mounted: bool = false
@@ -478,13 +481,12 @@ func _vo_len(id: String) -> float:
 	return super._vo_len(id)
 
 func _speak(id: String) -> void:
+	_gesture_to(id)
 	if not Ep2TownVoiceBank.LINES.has(id):
 		super._speak(id)
 		return
 	_give_dialogue_the_floor()
 	line_spoken.emit(id)
-	var gesture: Ep2NpcGesture = _gestures.get(str(Ep2TownVoiceBank.LINES[id].get("speaker", "")))
-	if gesture != null: gesture.play_line(id)
 	if str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "inferno": _bull_speaks(id)
 	if _minister_seat != null and str(Ep2TownVoiceBank.LINES[id].get("speaker", "")) == "minister":
 		_minister_seat.speak(Ep2TownVoiceBank.seconds(id))
@@ -492,6 +494,15 @@ func _speak(id: String) -> void:
 	if recording == null: return  # A missing new cast take must not play the retired sheriff instead.
 	var am: Node = get_node_or_null("/root/AudioManager")
 	if am != null: am.play_voice(id, recording)
+
+## The speaker's hands go with his words, and a man the line stings answers with his.
+func _gesture_to(id: String) -> void:
+	_talking = str(Ep2NpcGesture.line(id).get("speaker", ""))
+	if _player_aim != null: _player_aim.position = _player_pos + Vector3.UP
+	var gesture: Ep2NpcGesture = _gestures.get(_talking)
+	if gesture != null: gesture.play_line(id)
+	var hears: Ep2NpcGesture = _gestures.get(Ep2NpcGesture.REACTIONS[id][0]) if Ep2NpcGesture.REACTIONS.has(id) else null
+	if hears != null: hears.play_reaction(id)
 
 ## Inferno's hands go with his words.
 func _bull_speaks(id: String) -> void:
@@ -611,6 +622,8 @@ func _step_people_core() -> void:
 	_dress_duel_cowboy()
 	_opp.position = Ep2GoldTown.local_to_world("Bldg_Saloon", OPP_AT_BAR)
 	_face_folk(_opp, Ep2GoldTown.local_to_world("Bldg_Saloon", BAR_SPOT + Vector3(0.0, 0.0, -1.5)))
+	var temper: Ep2NpcGesture = Ep2NpcGesture.install(_opp, {"Player": _player_aim})
+	if temper != null: _gestures["stranger"] = temper
 	_revolver = Node3D.new()
 	_revolver.name = "Revolver"
 	_opp.add_child(_revolver)
@@ -1666,6 +1679,7 @@ func _on_beat_entered(b: int) -> void:
 				{"do": "call", "fn": _sheriff_enters_saloon},
 				{"do": "call", "fn": func() -> void: look_toward(Ep2GoldTown.local_to_world("Bldg_Saloon", SHERIFF_SALOON) + Vector3(0.0, SHERIFF_HEIGHT * 0.9, 0.0), 2.0)},
 				{"do": "wait", "t": 2.6},
+				{"do": "until", "pred": func() -> bool: return not _sheriff.is_walking(), "timeout": 3.5},
 				FacilityShow._say("vo_sheriff_witness", 0.3),
 				{"do": "call", "fn": release_look}], true)
 		Beat.SQUARE_UP:
@@ -1719,7 +1733,7 @@ func _on_beat_entered(b: int) -> void:
 			if _sheriff != null:
 				_sheriff.face_point(_player_pos)
 			if _accomplice != null:
-				_accomplice.face_point(_player_pos)
+				_prisoner_scene.come_forward()
 			_start_show(_jail_show_steps(), false)
 			_jail_done_t = -1.0
 		Beat.TIP:
@@ -1834,10 +1848,9 @@ func _jail_line(who: String, text: String) -> void:
 	if _hud != null:
 		var jail_id: String = Ep2TownVoiceBank.id_for(_town_speaker(who), text)
 		_hud.speech("%s: %s" % [who, text], Ep2Speech.pace(jail_id, text), Ep2Speech.hide_caption(jail_id))
-	if who == "ACCOMPLICE" and _accomplice != null:
-		_accomplice.face_point(_player_pos)
-		_accomplice.hold_clip("Greet")
-	elif who == "SHERIFF" and _sheriff != null:
+	if _accomplice != null:
+		_accomplice.hold_clip("Talk" if who == "ACCOMPLICE" else "Observe")
+	if who == "SHERIFF" and _sheriff != null:
 		_sheriff.face_point(_player_pos)
 
 ## Build the accomplice into cell A (jail extras only): hatless, rough, standing at the bars. Silent if the jail is not loaded.
@@ -1846,13 +1859,17 @@ func _build_jail_folk() -> void:
 		return
 	_accomplice = Ep2TownFolk.new()
 	_accomplice.name = "Accomplice"
-	_accomplice.looping_clips.assign(["Idle", "Observe", "Talk"])
+	_accomplice.looping_clips.assign(["Idle", "Observe", "Talk", "Walk"])
 	_accomplice.clip_blend = .18
 	_visuals.add_child(_accomplice)
 	_accomplice.setup(Ep2Extras.PRISONER, ACCOMPLICE_HEIGHT, Color(0.40, 0.30, 0.22))
 	_accomplice.hold_clip("Observe")
 	_accomplice.position = Ep2GoldTown.local_to_world("Bldg_Jail", Ep2GoldTown.jail_spots.get("accomplice", Vector3(-1.85, 0.0, -5.7)))
 	_face_folk(_accomplice, Ep2GoldTown.local_to_world("Bldg_Jail", Ep2GoldTown.jail_spots.get("visit", Vector3(-1.85, 0.0, -4.05))))
+	var hands: Ep2NpcGesture = Ep2NpcGesture.install(_accomplice, {})
+	if hands != null: _gestures["prisoner"] = hands
+	_prisoner_scene = Ep2PrisonerAtBars.new()
+	_prisoner_scene.setup(_accomplice, hands)
 
 func _jail_spot(name: String) -> Vector3:
 	return Ep2GoldTown.local_to_world("Bldg_Jail", Ep2GoldTown.jail_spots.get(name, Vector3.ZERO))
@@ -1999,6 +2016,8 @@ func _build_gestures() -> void:
 	var aims: Dictionary = {}
 	for aim in at:
 		aims[aim] = Ep2NpcGesture.marker(_visuals, aim, at[aim])
+	_player_aim = Ep2NpcGesture.marker(_visuals, "Player", _player_pos + Vector3.UP)
+	aims["Player"] = _player_aim
 	for row in [["sheriff", _sheriff], ["minister", _minister]]:
 		var gesture: Ep2NpcGesture = Ep2NpcGesture.install(row[1], aims)
 		if gesture != null: _gestures[row[0]] = gesture
@@ -3257,7 +3276,10 @@ func _tick_people(delta: float) -> void:
 		var free_talk: bool = not (_beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL])
 		_miners.player_pos = _player_pos if free_talk else Vector3(0.0, 0.0, -9999.0)
 	_step_doors(delta)
+	if _player_aim != null:
+		_player_aim.position = _player_pos + Vector3.UP
 	if _accomplice != null:
+		_prisoner_scene.step(_player_pos, _sheriff.position, _talking, _beat == Beat.JAIL)
 		_accomplice.step(delta)
 	if _rich_brain != null:
 		_rich_brain.step(delta, _player_pos)
