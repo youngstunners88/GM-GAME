@@ -2657,32 +2657,32 @@
   {
    "id": "yard_chase_stacker_0_0",
    "speaker": "yard_boss",
-   "text": "That heap's meant to be over there. It's mostly over here."
+   "text": "That rock's still wearing half the hill."
   },
   {
    "id": "yard_chase_stacker_0_1",
    "speaker": "yard_stacker",
-   "text": "It creeps back when I'm not looking."
+   "text": "It's a stubborn sort of dirt."
   },
   {
    "id": "yard_chase_stacker_0_2",
    "speaker": "yard_boss",
-   "text": "Then keep looking. And keep shovelling."
+   "text": "Then be stubborner. And keep picking."
   },
   {
    "id": "yard_chase_stacker_0_3",
    "speaker": "yard_stacker",
-   "text": "I've only the two eyes and the one shovel."
+   "text": "I've only the two arms and the one pick."
   },
   {
    "id": "yard_chase_stacker_1_0",
    "speaker": "yard_boss",
-   "text": "I've seen molehills with more ambition than that pile."
+   "text": "I've seen hens peck harder than that."
   },
   {
    "id": "yard_chase_stacker_1_1",
    "speaker": "yard_stacker",
-   "text": "Ah, she's a shy pile. She'll come up."
+   "text": "Ah, she's a shy bit of gold. She'll come up."
   },
   {
    "id": "yard_chase_stacker_1_2",
@@ -2697,12 +2697,12 @@
   {
    "id": "yard_chase_stacker_2_0",
    "speaker": "yard_boss",
-   "text": "Tip's filling up faster than you're clearing it."
+   "text": "The hammer's waiting on you for a clean rock."
   },
   {
    "id": "yard_chase_stacker_2_1",
    "speaker": "yard_stacker",
-   "text": "Tell your man to spill it slower, so."
+   "text": "Tell him to admire the view, so."
   },
   {
    "id": "yard_chase_stacker_2_2",
@@ -3667,7 +3667,7 @@
   {
    "id": "yard_clear_stacker_0",
    "speaker": "yard_stacker",
-   "text": "Would you ever move? I'm throwing here.",
+   "text": "Would you ever move? I'm swinging here.",
    "voice_settings": {
     "stability": 0.35
    },
@@ -3679,7 +3679,7 @@
   {
    "id": "yard_clear_stacker_1",
    "speaker": "yard_stacker",
-   "text": "Grab a shovel or get off me heap!",
+   "text": "Grab a pick or get off me heap!",
    "voice_settings": {
     "stability": 0.35
    },
@@ -3884,6 +3884,114 @@
    "id": "yard_loiter_2",
    "speaker": "yard_boss",
    "text": "You've watched long enough to draw wages. Pitch in or push off.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_clean_0",
+   "speaker": "yard_stacker",
+   "text": "She's clean! Come and lift her!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_call_clean_1",
+   "speaker": "yard_stacker",
+   "text": "There's your gold! Take her to the hammer!",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_smoke_0",
+   "speaker": "yard_hauler",
+   "text": "Not now. I'm on my smoke.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_smoke_1",
+   "speaker": "yard_hauler",
+   "text": "Do I look like I want company?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_smoke_2",
+   "speaker": "yard_hauler",
+   "text": "Ask one of them. They like working.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_smoke_3",
+   "speaker": "yard_hauler",
+   "text": "Let a man finish his smoke, would you?",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_balk_0",
+   "speaker": "yard_hauler",
+   "text": "It's full? It'll still be full in a minute.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_balk_1",
+   "speaker": "yard_hauler",
+   "text": "I heard you. I'm ignoring you.",
+   "voice_settings": {
+    "stability": 0.35
+   },
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_balk_2",
+   "speaker": "yard_hauler",
+   "text": "All right, all right. After this one.",
    "voice_settings": {
     "stability": 0.35
    },

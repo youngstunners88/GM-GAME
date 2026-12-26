@@ -486,6 +486,11 @@ jobs:
           grep -q 'EP2_FIRE_BOWL: 11 checks, 0 FAIL' fire-bowl-tests.log || { echo "GATE_MISSING fire-bowl-tests.log: EP2_FIRE_BOWL: 11 checks, 0 FAIL"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' fire-bowl-tests.log | head -30; tail -8 fire-bowl-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_door_stride_test.tscn 2>&1 | tee door-stride-tests.log
           grep -q 'EP2_DOOR_STRIDE: ALL PASS' door-stride-tests.log || { echo "GATE_MISSING door-stride-tests.log: EP2_DOOR_STRIDE: ALL PASS"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' door-stride-tests.log | head -30; tail -8 door-stride-tests.log; exit 1; }
+          # Inferno from the lava to the woods: his own mouth says every line to its last word and his body never jumps at a door or the lever.
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_lift_talk_test.tscn -- walk=behind > lift-talk-behind-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lift-talk-behind-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-talk-behind-tests.log | head -30; tail -8 lift-talk-behind-tests.log; exit 1; }
+          grep -q 'EP2_LIFT_TALK: ALL PASS' lift-talk-behind-tests.log || { echo "GATE_MISSING lift-talk-behind-tests.log: EP2_LIFT_TALK: ALL PASS"; tail -20 lift-talk-behind-tests.log; exit 1; }
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_lift_talk_test.tscn -- walk=ahead > lift-talk-ahead-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc lift-talk-ahead-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error' lift-talk-ahead-tests.log | head -30; tail -8 lift-talk-ahead-tests.log; exit 1; }
+          grep -q 'EP2_LIFT_TALK: ALL PASS' lift-talk-ahead-tests.log || { echo "GATE_MISSING lift-talk-ahead-tests.log: EP2_LIFT_TALK: ALL PASS"; tail -20 lift-talk-ahead-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_armory_approach_test.tscn > armory-approach-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-approach-tests.log"; tail -30 armory-approach-tests.log; exit 1; }
           grep -q 'EP2_ARMORY_APPROACH: 7 checks, 0 failed' armory-approach-tests.log || { echo "GATE_MISSING armory-approach-tests.log"; tail -30 armory-approach-tests.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_exit_bridge_test.tscn 2>&1 | tee exit-bridge-tests.log
@@ -728,6 +733,10 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_way_test.tscn > stockpile-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-way-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-way-tests.log | head -40; tail -12 stockpile-way-tests.log; exit 1; }
           grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
+          # What moves in the yard carries its own grain; the pick cleans a rock before the hammer man lifts it; the barrow man smokes.
+          timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_pick_smoke_test.tscn > stockpile-pick-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-pick-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-pick-tests.log | head -40; tail -12 stockpile-pick-tests.log; exit 1; }
+          grep -q 'STOCKPILE PICK AND SMOKE: ALL PASS (29 checks)' stockpile-pick-tests.log || { echo "GATE_MISSING stockpile-pick-tests.log: STOCKPILE PICK AND SMOKE: ALL PASS"; tail -8 stockpile-pick-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-pick-tests.log; then exit 1; fi
           # The Stockpile's men shot: wounded, killed, jailed for it, what they held, on an errand, and ten minutes of work after each one.
           printf '%s\n' only=hits only=jail only=held only=errand only=rollback only=voice \
             | xargs -P 3 -I{} bash -c 'n=stockpile-wounds-a-$(echo "$1" | tr -c "a-z0-9\n" "-")-tests.log; timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_wounds_test.tscn -- $1 > "$n" 2>&1 || true' _ {}
@@ -917,7 +926,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 503 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 503 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 534 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 534 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -1109,6 +1118,13 @@ jobs:
           # Inferno's bandana is its own surface, red at every sample and even all the way round
           python3 tools/ep2_forge/inferno_bandana.py --check > ep2-bandana.log 2>&1 || { echo "GATE_FAIL ep2-bandana.log"; cat ep2-bandana.log; exit 1; }
           grep -q 'EP2_BANDANA: 4 checks, 0 FAIL' ep2-bandana.log || { echo "GATE_MISSING ep2-bandana.log: EP2_BANDANA: 4 checks, 0 FAIL"; cat ep2-bandana.log; exit 1; }
+          # Inferno's boots stand on the floor while he walks and runs, and a planted boot does not slide
+          timeout 200 "$GODOT_BIN" --headless res://tests/ep2_bull_boots_test.tscn > ep2-bull-boots.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-bull-boots.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-bull-boots.log | head -20; exit 1; }
+          grep -q 'EP2_BULL_BOOTS: 13 checks, 0 FAIL' ep2-bull-boots.log || { echo "GATE_MISSING ep2-bull-boots.log: EP2_BULL_BOOTS: 13 checks, 0 FAIL"; tail -8 ep2-bull-boots.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' ep2-bull-boots.log; then exit 1; fi
+          # Inferno's helmet, horns, neck, harness, belt and trousers show no stripes from behind
+          python3 tools/ep2_forge/inferno_back.py --check > ep2-back.log 2>&1 || { echo "GATE_FAIL ep2-back.log"; cat ep2-back.log; exit 1; }
+          grep -q 'EP2_BACK: 3 checks, 0 FAIL' ep2-back.log || { echo "GATE_MISSING ep2-back.log: EP2_BACK: 3 checks, 0 FAIL"; cat ep2-back.log; exit 1; }
           python3 tools/ep2_forge/inferno_finger_bones.py --check > ep2-finger-bones.log 2>&1 || { echo "GATE_FAIL ep2-finger-bones.log"; cat ep2-finger-bones.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_grip_test.tscn > inferno-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-grip-tests.log | head -20; exit 1; }
           grep -q 'EP2_INFERNO_GRIP: 16 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }

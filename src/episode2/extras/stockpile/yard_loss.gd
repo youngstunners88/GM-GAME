@@ -168,8 +168,7 @@ func _send_foreman(m: Node3D) -> void:
 			best = n
 	if best == "":
 		return
-	f.path = f.path + hands._route(f.node, best)
-	f.node = best
+	hands.call_over(f, best)
 	f.danger = m.global_position
 	hands._go(f, "see_to")
 
@@ -217,10 +216,10 @@ func _let_go(job: Object, m: Node3D) -> void:
 	match job.id:
 		"digger", "stacker":
 			var s: RefCounted = hands.shovels[job.id]
-			if s.clod.visible:
+			if job.id == "digger" and s.clod.visible:
 				s.clod.visible = false
 				crew._puff(crew._chips, s.clod.global_position)
-			_lay_down(s.node, m, 1.45, 0.03, 0.03)
+			_lay_down(s.node, m, s.LONG - 0.1, 0.03, 0.03, s.FLAT)
 		"porter":
 			if not hands._held.is_empty():
 				_fall(hands._held.node, _flat(hands._held.node, _spot_by(m, 0.3), hands.BAR.y * 0.5))
@@ -261,7 +260,7 @@ func _drop_ore_line(w: Object, m: Node3D) -> void:
 
 
 ## A thing with a long handle falls flat beside him: `butt` and `head` are how high its two ends then lie.
-func _lay_down(n: Node3D, m: Node3D, long: float, butt: float, head: float) -> void:
+func _lay_down(n: Node3D, m: Node3D, long: float, butt: float, head: float, roll: float = 0.0) -> void:
 	var open_way: Callable = _open_for(m)
 	var at: Vector3 = _on_ground(n.global_position)
 	if at.distance_to(m.global_position) > 1.2 or not open_way.call(m.global_position, at):
@@ -272,7 +271,7 @@ func _lay_down(n: Node3D, m: Node3D, long: float, butt: float, head: float) -> v
 		if open_way.call(at, at + d * long) or turn == PI:
 			var up: Vector3 = (_on_ground(at + d * long) + Vector3.UP * head - at - Vector3.UP * butt).normalized()
 			var x: Vector3 = up.cross(Vector3.UP).normalized()
-			_fall(n, Transform3D(Basis(x, up, x.cross(up)), at + Vector3.UP * butt), 0.5)
+			_fall(n, Transform3D(Basis(x, up, x.cross(up)) * Basis(Vector3.UP, roll), at + Vector3.UP * butt), 0.5)
 			return
 
 
@@ -368,7 +367,7 @@ func _rest_shovel(id: String) -> void:
 			var at: Vector3 = _on_ground(hands._w(row[3]))
 			var up: Vector3 = Vector3(sin(SITE.YAW + float(row[4]) + 0.9), 0.0, cos(SITE.YAW + float(row[4]) + 0.9))
 			var x: Vector3 = up.cross(Vector3.UP)
-			hands.shovels[id].node.global_transform = Transform3D(Basis(x, up, x.cross(up)), at + Vector3.UP * 0.03)
+			hands.shovels[id].node.global_transform = Transform3D(Basis(x, up, x.cross(up)) * Basis(Vector3.UP, hands.shovels[id].FLAT), at + Vector3.UP * 0.03)
 
 
 ## The kept jobs go to the men on their feet: each keeps his own when it is kept, and the rest fill the gaps. A man who is down ends up

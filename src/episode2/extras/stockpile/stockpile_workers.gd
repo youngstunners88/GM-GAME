@@ -1,7 +1,7 @@
 extends Node3D
-## The Stockpile's crew, one line of work, each man waiting on the one before him: breaker (heap to block, sledge), loader (pieces to
-## barrow), hauler (barrow to scale), weighmaster (poise and book), carrier (box to strong bin and back).
-## Round them works a second team (stockpile_hands.gd). Also the live collision circles, the stop on a shot, and the Reserve's one inspect.
+## The ore line: breaker (the rock the pick cleaned, under the sledge), loader (pieces to barrow), hauler (smokes until he must take it to
+## the scale), weighmaster (poise and book), carrier (box to strong bin). Round them works a second team (stockpile_hands.gd).
+## Also the live collision circles, the stop on a shot, and the Reserve's one inspect.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
@@ -12,6 +12,9 @@ const CALL := preload("res://src/episode2/extras/stockpile/yard_call.gd")
 const WAY := preload("res://src/episode2/extras/stockpile/yard_way.gd")
 const LOSS := preload("res://src/episode2/extras/stockpile/yard_loss.gd")
 const FRIGHT := preload("res://src/episode2/extras/stockpile/yard_fright.gd")
+const SWING := preload("res://src/episode2/extras/stockpile/yard_swing.gd")
+const ROCK := preload("res://src/episode2/extras/stockpile/yard_rock.gd")
+const SMOKE := preload("res://src/episode2/extras/stockpile/yard_smoke.gd")
 const CREW_DIR := "res://src/episode2/extras/stockpile/crew/crew_%s.glb"
 const PROSPECTOR := "res://src/episode2/extras/people/auction_guest_youth.glb"
 
@@ -32,15 +35,19 @@ const TRAY_STAND := Vector2(-2.95, 4.24)      # the loader's place beside the ba
 const CHUNK_SPOTS := [Vector2(-3.92, 3.40), Vector2(-4.02, 3.72), Vector2(-3.68, 3.22), Vector2(-4.16, 3.36)]
 const BLOCK_TOP := 0.165
 const BOULDER_R := 0.19
-const HEAP_PICK := Vector2(-6.27, 2.0)
+const LUG_MPS := 0.80                    # with the rock at his belt
+const HEAP_PICK := Vector2(-6.75, 3.1)       # the rock being cleaned, at the foot of the heap
+const PICK_REACH := 0.50                 # m the breaker stands from it to lift it
+const ROLLS_FROM := Vector3(-0.38, 0.50, -0.52)      # where on the heap the next one starts, from there
 const SWINGS := 5
-const SWING_TOP := 0.63                 # the Sledge clip's overhead pose, as a fraction of the clip
+const SLEDGE_FACE := Vector3(0.0, 0.93, 0.125)      # the middle of its striking face, in the tool's frame
 
 ## The barrow: out with the load, back a step, round and home.
 const OUT_PATH := [Vector2(-4.0, 4.85), Vector2(-2.9, 4.85), Vector2(-1.75, 4.25), Vector2(-0.95, 3.2), Vector2(-0.35, 2.66), Vector2(0.26, 2.6)]
 const HOME_PATH := [Vector2(-0.95, 2.72), Vector2(-0.95, 3.9), Vector2(-1.25, 5.3), Vector2(-2.2, 6.4), Vector2(-3.8, 6.85), Vector2(-5.5, 6.75), Vector2(-6.5, 6.0),
 	Vector2(-6.1, 5.1), Vector2(-5.1, 4.85), Vector2(-4.0, 4.85)]
 const LOADED_MPS := 0.86
+const BALKS_FOR := 3.0                   # s he goes on smoking when the load is ready
 const EMPTY_MPS := 1.22
 const BACK_MPS := 0.55
 const LEAD := 1.65
@@ -108,6 +115,8 @@ var poise: Node3D = null
 var sledge: Node3D = null
 var boulder: Node3D = null
 var next_boulder: Node3D = null
+var rock: RefCounted = null              # that one, and the dirt on it
+var smoke: RefCounted = null             # the hauler's
 var lift: float = 0.0                    # the barrow's shafts off their legs (radians)
 var barrow_circle: Array = []
 var weighed: bool = false
@@ -128,8 +137,7 @@ var _ahead: float = HAND_AHEAD             # the grips ahead of his feet now
 var _out := Curve3D.new()
 var _back := Curve3D.new()
 var _s: float = 0.0
-var _swing: Array = []                   # [hands' low point, hands' high point] in his frame, along the Sledge clip
-var _swing_hit: float = 0.9
+var _swing: RefCounted = null            # the breaker's
 var _sledge_rest := Transform3D.IDENTITY
 var _sledge_held: float = 0.0
 var _shake: float = 0.0
@@ -223,7 +231,6 @@ func start_shift() -> void:
 	calls.clear()
 	way.reset()
 	fright.clear()
-	_swing.clear()
 	for w: Worker in workers:
 		w.state = "wait"
 		w.t = 0.0
@@ -243,8 +250,9 @@ func start_shift() -> void:
 	_sledge_held = 0.0
 	_shake = 0.0
 	boulder.visible = false
-	next_boulder.visible = true
-	next_boulder.global_position = _heap_pick()
+	rock.clear()
+	rock.roll_in(_heap_pick(), true)
+	smoke.reset()
 	box.global_transform = _box_home()
 	_box_on = true
 	weighed = false
@@ -291,14 +299,16 @@ func _build_gear(props: Array) -> void:
 	poise = SITE.take(kit, "ScalePoise", beam)
 	box = SITE.take(kit, "GoldBox", self)
 	box.global_transform = _box_home()
-	sledge = SITE.take(kit, "Sledge", self)
+	sledge = SITE.take_moving(kit, "Sledge", self)
 	boulder = SITE.take(kit, "Boulder", self)
 	next_boulder = SITE.take(kit, "Boulder", self)
 	boulder.visible = false
-	next_boulder.global_position = _heap_pick()
+	rock = ROCK.new()
+	rock.setup(next_boulder, ore.kit(), self, _heap_pick())
+	rock.roll_in(_heap_pick(), true)
 	kit.free()
 	var yard: Node3D = (load(SITE.KIT) as PackedScene).instantiate() as Node3D
-	barrow = SITE.take(yard, "Wheelbarrow", self)
+	barrow = SITE.take_moving(yard, "Wheelbarrow", self)
 	yard.free()
 	_wheel = barrow.find_child("Wheel", true, false) as Node3D
 	var rubble: Node3D = barrow.find_child("Load", true, false) as Node3D
@@ -308,6 +318,9 @@ func _build_gear(props: Array) -> void:
 	var b: Node3D = barrow.find_child("Grip_R", true, false) as Node3D
 	_grip_mid = (a.position + b.position) * 0.5
 	_grips = {"Left": a, "Right": b} if a.position.x > b.position.x else {"Left": b, "Right": a}      # his left is the barrow's +x
+	smoke = SMOKE.new()
+	smoke.setup(self)
+	smoke.give((by_id["hauler"] as Worker).folk)
 	barrow_circle = [Vector2.ZERO, BARROW_R]
 	props.append(barrow_circle)
 	circles.append(barrow_circle)
@@ -323,43 +336,26 @@ func _build_paths() -> void:
 			c.add_point(_w(pts[i]), -tan, tan)
 
 
-## The sledge goes where the clip's own hands take it: both palms sampled along the swing, in the breaker's frame. The blow lands at the
-## first moment on the way down that the head is as low as the boulder's crown, and he stands so that it lands there.
+## The sledge goes where the clip's own hands take it, its head turned to come down on its face. The blow lands on the boulder's crown,
+## and he stands so that it lands there.
 func _measure_swing() -> void:
 	var w: Worker = by_id["breaker"]
 	var m = w.folk
-	var len: float = m.ap.get_animation("Sledge").length
-	m.play("Sledge", 1.0, 0.0)
-	for i in 61:
-		m.ap.seek(len * i / 60.0 * 0.999, true)
-		m.skel.force_update_all_bone_transforms()
-		var inv: Transform3D = m.global_transform.affine_inverse()
-		_swing.append([inv * m.hand("Left"), inv * m.hand("Right")])
-	for i in range(38, 61):
-		if _sledge_at(i / 60.0).origin.y + _sledge_at(i / 60.0).basis.y.y * 0.93 <= BLOCK_TOP + BOULDER_R * 1.75:
-			_swing_hit = i / 60.0
-			break
-	var pose: Transform3D = _sledge_at(_swing_hit)
-	var head: Vector3 = pose * Vector3(0.0, 0.93, 0.0)
+	_swing = SWING.new()
+	_swing.measure(m, SLEDGE_FACE, BLOCK_TOP + BOULDER_R * 1.75)
+	var face_at: Vector3 = _swing.at(_swing.hit) * SLEDGE_FACE
 	var face := Basis(Vector3.UP, w.home_yaw)
-	w.home = _w(Vector2(SITE.BLOCK.x, SITE.BLOCK.z)) - face * Vector3(head.x, 0.0, head.z)
+	w.home = _w(Vector2(SITE.BLOCK.x, SITE.BLOCK.z)) - face * Vector3(face_at.x, 0.0, face_at.z)
 	m.stand_at(w.home, w.home_yaw)
-	m.play("Observe", 1.0, 0.0)
-	m.ap.advance(0.0)
 	var foot: Vector3 = w.home + face * Vector3(-0.38, 0.0, 0.24)
 	var up: Vector3 = Vector3(0.0, 1.0, 0.0).rotated(face.x, 0.22)
 	_sledge_rest = _upright(foot + up * 0.98, -up, face.x)              # it stands on its head beside him, the butt by his hand
 	sledge.global_transform = _sledge_rest
 
 
-## The sledge in his frame at fraction `k` of the swing: butt at the origin, shaft along +y.
+## The sledge in his frame at fraction `k` of the swing: its mesh has the head along x, and the head swings along the tool's z.
 func _sledge_at(k: float) -> Transform3D:
-	var f: float = clampf(k, 0.0, 1.0) * (_swing.size() - 1)
-	var i: int = mini(int(f), _swing.size() - 2)
-	var l: Vector3 = (_swing[i][0] as Vector3).lerp(_swing[i + 1][0], f - i)
-	var r: Vector3 = (_swing[i][1] as Vector3).lerp(_swing[i + 1][1], f - i)
-	var up: Vector3 = (r - l).normalized()
-	return _upright(l - up * 0.08, up, Vector3.UP.cross(up) if absf(up.y) < 0.98 else Vector3.RIGHT)
+	return _swing.at(k) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO)
 
 
 func _process(delta: float) -> void:
@@ -399,6 +395,9 @@ func tick(delta: float) -> void:
 	_step_scale(delta)
 	_step_barrow_rest(delta)
 	_hold_things()
+	rock.step(delta)
+	smoke.give((by_id["hauler"] as Worker).folk)
+	smoke.follow()
 	ore.step(delta)
 	if hands != null and hands.barrow != null:
 		hands.tick(delta)
@@ -428,55 +427,44 @@ func _breaker(w: Worker, m, delta: float) -> void:
 	match w.state:
 		"wait":                                                       # leaning on his sledge until the ground is clear for more
 			m.turn_to(w.home_yaw, delta)
-			m.play("Observe")
+			m.play("Rest" if w.t > 3.0 else "Observe")
 			m.reach("Left", _sledge_rest.origin, 0.0)
 			m.reach("Right", _sledge_rest.origin, 1.0 if w.t > 0.4 else 0.0, 0.55, Vector3.ZERO, Vector3.DOWN)
-			if w.t > 1.2 and ore.at_stage("floor").size() + ore.at_stage("hands").size() <= 2 and ore.still("floor"):
+			if w.t > 1.2 and ore.at_stage("floor").size() + ore.at_stage("hands").size() <= 2 and ore.still("floor") and _rock_ready():
 				m.release()
 				_go(w, "to_heap")
-			elif w.t > 3.2:
-				m.release()
-				_go(w, "sort")
-		"sort":                                                       # meanwhile he works the next boulder loose in the heap
+		"to_heap":
 			if w.leg == 0:
-				m.stride(0.0)
-				if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.05:
+				if m.walk_to(_pick_stand(), STEP_MPS, delta):
 					w.leg = 1
-					w.t = 0.0
-			elif w.leg == 1:
-				var k: float = _dip(w.t, 0.9, 2.4, 0.9)
-				m.scrub("Stoop", k * (0.93 + 0.07 * sin(w.t * 5.0)))
-				var on: float = smoothstep(0.5, 0.95, k)
-				if next_boulder.visible and on > 0.0:
-					next_boulder.global_position = _heap_pick() + _w_dir(Vector3(0.05, 0.03, 0.0)) * maxf(0.0, sin(w.t * 5.0)) * on
-				_grip_round(m, next_boulder.global_position, BOULDER_R * 0.92, on)
-				if w.t > 4.2:
-					m.release()
-					w.leg = 2
 			else:
 				m.stride(0.0)
-				if m.turn_to(w.home_yaw, delta) < 0.04:
-					_go(w, "wait")
-		"to_heap":
-			m.stride(0.0)
-			if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.04:
-				_go(w, "lift")
+				if m.turn_to(m.yaw_to(_heap_pick()), delta) < 0.04:
+					_go(w, "lift")
 		"lift":
 			var k: float = _dip(w.t, 1.1, 0.35, 1.5)
 			m.scrub("Stoop", k)
 			var at: Vector3 = _heap_pick() if w.t < 1.3 else _carry(m, k, _heap_pick())
 			_grip_round(m, at, BOULDER_R * 0.92, 1.0 if w.t >= 1.1 else smoothstep(0.2, 0.7, k))
 			if w.t >= 1.3:
+				if next_boulder.visible:                                 # what is still caked on it falls off as he heaves
+					while not rock.crust.is_empty():
+						rock.chip(m.global_position)
+					boulder.global_basis = next_boulder.global_basis
 				boulder.visible = true
 				next_boulder.visible = false
 				boulder.global_position = at
 			if w.t > 2.95:
 				_go(w, "to_block")
 		"to_block":
-			m.stride(0.0)
+			if w.leg == 0:
+				if m.walk_to(w.home, LUG_MPS, delta, "Strain"):
+					w.leg = 1
+			else:
+				m.stride(0.0)
 			boulder.global_position = _carry(m, 0.0, Vector3.ZERO)
 			_grip_round(m, boulder.global_position, BOULDER_R * 0.92)
-			if m.turn_to(w.home_yaw, delta) < 0.03:
+			if w.leg == 1 and m.turn_to(w.home_yaw, delta) < 0.03:
 				_go(w, "set")
 		"set":                                                        # he walks it up to the block, lowers it on, and steps back to his mark
 			var near: Vector3 = _block_top() - (Basis(Vector3.UP, w.home_yaw) * Vector3(0.0, 0.0, 0.53))
@@ -502,8 +490,8 @@ func _breaker(w: Worker, m, delta: float) -> void:
 		"take":                                                       # both hands to the sledge
 			var h: float = smoothstep(0.5, 1.7, w.t)
 			_sledge_held = h
-			m.scrub("Sledge", lerpf(_swing_hit, SWING_TOP, smoothstep(0.6, 1.9, w.t)), 0.6)
-			_grip_sledge(m, SWING_TOP if h >= 1.0 else m._scrub)
+			m.scrub("Sledge", lerpf(_swing.hit, SWING.TOP, smoothstep(0.6, 1.9, w.t)), 0.6)
+			_grip_sledge(m, SWING.TOP if h >= 1.0 else m._scrub)
 			if w.t > 2.0:
 				_go(w, "swing")
 		"swing":                                                      # up slow, a held breath at the top, down hard, and the shock of it
@@ -511,13 +499,13 @@ func _breaker(w: Worker, m, delta: float) -> void:
 			if w.leg == 0 and w.t < 0.14 and way != null and way.too_near(_block_top(), 1.15):
 				w.t = 0.0                                              # not with somebody under it
 			if w.t < 0.14:
-				k = SWING_TOP
+				k = SWING.TOP
 			elif w.t < 0.74:
-				k = lerpf(SWING_TOP, _swing_hit, pow((w.t - 0.14) / 0.60, 1.4))
+				k = lerpf(SWING.TOP, _swing.hit, pow((w.t - 0.14) / 0.60, 1.4))
 			elif w.t < 1.05:
-				k = _swing_hit - 0.02 * sin((w.t - 0.74) / 0.31 * PI)
+				k = _swing.hit - 0.02 * sin((w.t - 0.74) / 0.31 * PI)
 			else:
-				k = lerpf(_swing_hit, SWING_TOP, smoothstep(1.05, 2.2, w.t))
+				k = lerpf(_swing.hit, SWING.TOP, smoothstep(1.05, 2.2, w.t))
 			m.scrub("Sledge", k)
 			_grip_sledge(m, k)
 			if w.leg == 0 and w.t >= 0.74:
@@ -530,8 +518,8 @@ func _breaker(w: Worker, m, delta: float) -> void:
 				_go(w, "stow")
 		"stow":
 			_sledge_held = 1.0 - smoothstep(0.1, 1.2, w.t)
-			m.scrub("Sledge", _swing_hit)
-			_grip_sledge(m, _swing_hit)
+			m.scrub("Sledge", _swing.hit)
+			_grip_sledge(m, _swing.hit)
 			if w.t > 1.3:
 				m.release()
 				m.play("Rest" if w.t > 1.6 else "Observe")
@@ -567,13 +555,9 @@ func _grip_sledge(m, k: float) -> void:
 	var held: Transform3D = m.global_transform * _sledge_at(k)
 	sledge.global_transform = _sledge_rest.interpolate_with(held, _sledge_held)
 	var up: Vector3 = sledge.global_basis.y
-	var r: float = clampf((m.global_transform * _hand_at(k, 1) - held.origin).dot(held.basis.y), 0.24, 0.66)
+	var r: float = clampf((m.global_transform * _swing.palm(k, 1) - held.origin).dot(held.basis.y), 0.24, 0.66)
 	m.reach("Left", sledge.global_position + up * 0.08, 1.0, FIRM, up)
 	m.reach("Right", sledge.global_position + up * lerpf(0.22, r, _sledge_held), smoothstep(0.6, 1.0, _sledge_held), FIRM, up)
-
-
-func _hand_at(k: float, side: int) -> Vector3:
-	return _swing[clampi(roundi(k * (_swing.size() - 1)), 0, _swing.size() - 1)][side]
 
 
 # ---------------------------------------------------------------- the loader
@@ -671,12 +655,28 @@ func _hauler(w: Worker, m, delta: float) -> void:
 		"wait":
 			_go(w, "park")
 		"park":                                                       # the barrow on its legs; he gets his wind back
-			m.release()
-			m.turn_to(w.home_yaw, delta)
-			m.play("Rest" if w.t > 0.6 else "Observe")
-			if ore.at_stage("barrow").size() >= ORE.PER_BOULDER and ore.still("barrow") and _box_coming() and (by_id["loader"] as Worker).state == "wait" and (by_id["loader"] as Worker).t > 1.0 \
+			var busy: bool = smoke.idle(w.home_yaw, _player_at(), calls, delta)
+			if not busy and ore.at_stage("barrow").size() >= ORE.PER_BOULDER and ore.still("barrow") and _box_coming() \
 					and not loss.lies_ahead(m, 3.5, 1.0):
-				_go(w, "grip")
+				_go(w, "balk")
+		"balk":                                                       # he is wanted: he will not hear of it, has one more draw, and gives in
+			var mate: Vector3 = (by_id["loader"] as Worker).folk.global_position
+			if w.leg == 0:
+				w.leg = 1
+				w.n += 1
+				smoke.refuse(mate, 2.4)
+				calls.tell(m, "yard_balk_%d" % (w.n % 3))
+			if w.t < BALKS_FOR:
+				smoke.sulk(mate, delta)
+			else:
+				smoke.to_lips()
+				m.release()
+				m.nod = 0.0
+				m.look = move_toward(m.look, 0.0, delta * 2.0)
+				if m.turn_to(w.home_yaw, delta) > 0.04:
+					m.stride(0.0)
+				elif w.t > BALKS_FOR + 0.6 and (by_id["loader"] as Worker).state == "wait" and (by_id["loader"] as Worker).t > 0.6:
+					_go(w, "grip")
 		"grip":                                                       # down to the shafts, a heave that does not quite take, then up
 			var heave: float = smoothstep(0.75, 1.0, w.t) * 0.35 - smoothstep(1.1, 1.3, w.t) * 0.3 + smoothstep(1.55, 2.3, w.t) * 0.95
 			lift = up * clampf(heave, 0.0, 1.0)
@@ -834,6 +834,10 @@ func _hand_near(p: Vector2, r: float) -> bool:
 
 static func _lies_near(m, p: Vector2, r: float) -> bool:
 	return m.body_points().any(func(q: Vector3) -> bool: return _xz(q).distance_to(p) < r)
+
+
+func _player_at() -> Vector3:
+	return _town.get("_player_pos") if _town != null and "_player_pos" in _town else Vector3.INF
 
 
 func _player() -> Vector2:
@@ -1186,6 +1190,20 @@ func _heap_pick() -> Vector3:
 	return Vector3(p.x, SITE.ground(p) + BOULDER_R, p.z)
 
 
+## Where the breaker stands to lift the cleaned rock.
+func _pick_stand() -> Vector3:
+	var at: Vector3 = _heap_pick()
+	var off: Vector3 = ((by_id["breaker"] as Worker).home - at) * Vector3(1, 0, 1)
+	return at + off.normalized() * PICK_REACH
+
+
+## Clean, or as clean as it will get with nobody on the pick, and nobody swinging at it.
+func _rock_ready() -> bool:
+	if hands == null or hands._down("stacker"):
+		return rock.here()
+	return rock.clean() and hands.shovels.stacker.held < 0.05
+
+
 func _block_top() -> Vector3:
 	var p: Vector3 = _w(Vector2(SITE.BLOCK.x, SITE.BLOCK.z))
 	return Vector3(p.x, SITE.ground(p) + BLOCK_TOP + BOULDER_R * 0.8, p.z)
@@ -1196,11 +1214,8 @@ func _hold_things() -> void:
 	if boulder.visible and (by_id["breaker"] as Worker).state == "swing":
 		_shake = maxf(0.0, _shake - 0.09)
 		boulder.global_position = _block_top() + Vector3(0.0, 0.025, 0.0) * sin(_shake * PI)
-	if not next_boulder.visible and (by_id["breaker"] as Worker).state == "swing":
-		next_boulder.visible = true
-		next_boulder.global_position = _heap_pick() + _w_dir(Vector3(-0.45, 0.38, 0.0))
-	if next_boulder.visible:
-		next_boulder.global_position = next_boulder.global_position.move_toward(_heap_pick(), 0.012)
+	if not next_boulder.visible and (by_id["breaker"] as Worker).state in ["set", "take", "swing"]:
+		rock.roll_in(_heap_pick() + _w_dir(ROLLS_FROM), true)
 
 
 # ---------------------------------------------------------------- dust, chips, sound, light
@@ -1321,8 +1336,7 @@ func inspect() -> void:
 
 # ---------------------------------------------------------------- frames
 static func _upright(origin: Vector3, up: Vector3, across: Vector3) -> Transform3D:
-	var x: Vector3 = (across - up * up.dot(across)).normalized()
-	return Transform3D(Basis(x, up, x.cross(up)), origin)
+	return SWING.upright(origin, up, across)
 
 
 static func _w(p: Vector2) -> Vector3:

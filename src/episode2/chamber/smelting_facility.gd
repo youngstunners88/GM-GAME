@@ -77,7 +77,7 @@ const RIFLE_IN_HAND_POS := Vector3(0.0, 0.12, 0.05)
 const RIFLE_IN_HAND_ROT := Vector3(-1.5708, 0.0, 0.0)
 const RIFLE_HAND_SCALE := 1.0
 ## The Bull's own shoulder-carried Winchester: bigger than the traded one so it reads on his 2.5 m frame.
-const BULL_RIFLE_SCALE := 1.3
+const BULL_RIFLE_SCALE := Ep2BullHero.RIFLE_SCALE_PER_M * BULL_HEIGHT     # the size it has in every other room: it goes through the lift door with him
 const HELMET_IN_HAND_POS := Vector3(0.0, 0.18, 0.1)
 ## Room bounds for walking, inside the timber alcove walls.
 const ROOM_X := 6.3
@@ -1227,6 +1227,8 @@ func portal_view_wanted() -> Dictionary:
 		d["bull_facing"] = _bull.facing
 		d["bull_rotation"] = _bull.rotation.y
 		d["bull_pose"] = _bull.capture_skeletal_pose()
+		d["bull_body"] = _bull
+		d["bull_time"] = _bull.motion_time
 		if _bull.anim != null and _bull.anim.is_playing():
 			d["bull_clip"] = _bull.anim.current_animation
 			d["bull_clip_time"] = _bull.anim.current_animation_position
@@ -1328,6 +1330,7 @@ func get_handoff() -> Dictionary:
 		if _bull != null:
 			d["lift_bull"] = _bull.position + LIFT_OFFSET
 			d["lift_bull_facing"] = _bull.facing
+			d["lift_bull_motion"] = _bull.capture_motion()
 			d["lift_bull_rotation"] = _bull.rotation.y
 			d["lift_bull_pose"] = _bull.capture_skeletal_pose()
 			if _bull.anim != null and _bull.anim.current_animation == _bull.walk_clip:
@@ -1836,6 +1839,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull.name = "InfernoBull"
 	_bull.position = BULL_POSITION
 	_bull.body_radius = 0.55                     # K2: Inferno is a solid body
+	_bull.turn_max = Ep2Interlude.BULL_TURN_MAX
 	_visuals.add_child(_bull)
 	_stand_t = -1.0
 	_stand_len = 0.0
@@ -1854,6 +1858,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 		_bull.add_child(fb)
 		return
 	_bull.add_all_clips(BULL_SIT_CLIPS)
+	Ep2BullGait.install(_bull)
 	if _build_slice: await get_tree().process_frame
 	if _bull.anim:
 		for c in [BULL_SIT, BULL_STAND_UP]:
@@ -2205,7 +2210,7 @@ func _animate_bull(delta: float) -> void:
 	# Standing: the offset eases out over the crossfade into the standing clips.
 	_settle = maxf(0.0, _settle - delta)
 	_bull.model.position = STAND_CORR_END * (_settle / 0.4) * _bull.model.scale.x
-	if not _bull.is_walking() and _bull.reach_weight("Right") < 0.05 and _bull.current_clip() != BULL_IDLE \
+	if not _bull.is_walking() and not _bull.is_hopping() and _bull.reach_weight("Right") < 0.05 and _bull.current_clip() != BULL_IDLE \
 			and _bull.current_clip() != "walk" and _bull.current_clip() != BULL_SIP:
 		_bull.play(BULL_IDLE)
 	if _bull_rest_arm:

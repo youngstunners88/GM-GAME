@@ -5,7 +5,7 @@ ADPCM WAV play under 1 KB. Loops, songs and spoken lines start rarely and stay c
 
   python3 tools/ep2_audio/oneshots_to_wav.py --check    # fails on a short OGG/MP3 effect in the folders below
   python3 tools/ep2_audio/oneshots_to_wav.py --apply    # converts them and points literal file names in src, tests and tools at the .wav
-After --apply run Godot's --import."""
+After --apply run Godot's --import, then `git add -f` the new .wav.import files (*.import is ignored)."""
 import json
 import pathlib
 import re
@@ -69,6 +69,18 @@ def wanted():
     return found
 
 
+def unsettled():
+    """WAVs in those folders whose ADPCM setting is not tracked: a clean import would store them raw, eight times the size."""
+    tracked = set(subprocess.run(["git", "ls-files", "src"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n"))
+    out = []
+    for folder in FOLDERS:
+        for f in sorted((ROOT / folder).glob("*.wav")):
+            settings = f.with_name(f.name + ".import")
+            if settings.relative_to(ROOT).as_posix() not in tracked or "compress/mode=1" not in settings.read_text():
+                out.append(f)
+    return out
+
+
 def convert(f):
     wav = f.with_suffix(".wav")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(f), "-vn", "-ar", "44100", "-c:a", "pcm_s16le", "-map_metadata", "-1", str(wav)], check=True)
@@ -103,5 +115,8 @@ if __name__ == "__main__":
     else:
         for f in files:
             print("leaks when repeated in a browser:", f.relative_to(ROOT))
-        print("one-shots: %d to convert" % len(files))
-        sys.exit(1 if files else 0)
+        raw = unsettled()
+        for f in raw:
+            print("no tracked ADPCM setting (git add -f the .import):", f.relative_to(ROOT))
+        print("one-shots: %d to convert, %d without their setting" % (len(files), len(raw)))
+        sys.exit(1 if files or raw else 0)
