@@ -46,6 +46,7 @@ static func skin_material() -> StandardMaterial3D:
 		h.free()
 	_skin = base.duplicate() as StandardMaterial3D if base != null else StandardMaterial3D.new()
 	_skin.resource_name = "ForearmSkin"
+	_skin.cull_mode = BaseMaterial3D.CULL_DISABLED      # double-sided like the glove, loaded or not
 	_skin.albedo_texture = load(SKIN_ALBEDO) as Texture2D
 	_skin.normal_enabled = true
 	_skin.normal_texture = load(SKIN_NORMAL) as Texture2D
