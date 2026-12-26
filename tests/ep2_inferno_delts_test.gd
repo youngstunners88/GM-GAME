@@ -11,6 +11,7 @@ extends Node
 ## and the rest of him is untouched (the vertex count, the four clips); and (R1, 2026-12-17) no light streaks over the arm's black fur.
 const GLB := "res://src/episode2/assets/inferno_bull_rigged.glb"
 const SHEET := "res://src/episode2/assets/inferno_bull_rigged_tpose_ref.jpg"   # the same image the GLB embeds
+const CLOTH := "res://src/episode2/assets/inferno_bull_rigged_bandana_cloth.jpg"   # his bandana, surface 1 of the body mesh
 ## R1 (2026-12-17): 0.02 -> 0.003. The painter's fill is constant per block (measured 8x8 luminance sd <= 0.001 over the fill); the
 ## R1 fur pass evens the arm's fur to one black with faint strands (median block sd 0.010, 20% under 0.006), which 0.02 called "fill".
 ## 0.003 keeps 3x above the real fill; the gate still fails J1's arm (9ec40f2^: the UVs that sampled the fill).
@@ -187,20 +188,23 @@ func _every_inferno() -> void:
 			if m == null or m.albedo_texture == null:
 				continue
 			textured += 1
-			if m.albedo_texture.resource_path != SHEET:
+			if m.albedo_texture.resource_path != (CLOTH if k == 1 else SHEET):
 				wrong.append("%s:%d %s" % [mi.name, k, m.albedo_texture.resource_path])
 	check("one skinned body (the clip GLBs give animations, never a second mesh): %d" % skinned, skinned == 1)
-	check("every textured surface he shows samples %s %s" % [SHEET.get_file(), wrong], textured >= 1 and wrong.is_empty())
+	check("his body samples %s and his bandana %s %s" % [SHEET.get_file(), CLOTH.get_file(), wrong], textured == 2 and wrong.is_empty())
 	var tex: Texture2D = load(SHEET)
 	check("the sheet is an imported texture (%s)" % SHEET.get_file(), tex != null and tex.get_width() == 2048)
-	var imp := FileAccess.get_file_as_string(SHEET + ".import")
-	check("the sheet is lossy-compressed and mipmapped (pack budget, no sparkle)", imp.contains("compress/mode=1") and imp.contains("mipmaps/generate=true"))
+	var stored := true
+	for path in [SHEET, CLOTH]:
+		var imp := FileAccess.get_file_as_string(path + ".import")
+		stored = stored and imp.contains("compress/mode=1") and imp.contains("mipmaps/generate=true")
+	check("the sheet and the cloth are lossy-compressed and mipmapped (pack budget, no sparkle)", stored)
 	var ci := FileAccess.get_file_as_string("res://.github/workflows/export-game.yml")
 	var shipped := true
 	for line in ci.split("\n"):
-		if line.strip_edges().begins_with("exclude_filter=") and line.contains(SHEET.trim_prefix("res://")):
+		if line.strip_edges().begins_with("exclude_filter=") and (line.contains(SHEET.trim_prefix("res://")) or line.contains(CLOTH.trim_prefix("res://"))):
 			shipped = false
-	check("the web export does not leave the sheet out of the pack (0fda85b)", ci != "" and shipped)
+	check("the web export does not leave the sheet or the cloth out of the pack (0fda85b)", ci != "" and shipped)
 	b.queue_free()
 
 

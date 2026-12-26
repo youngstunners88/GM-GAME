@@ -2,22 +2,25 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpge23m3m128t"
-path="res://.godot/imported/lil_blunt_forearm_albedo.png-7aec4d3730653eb2a735fbc5e81ca786.ctex"
+uid="uid://bpuyvju05spku"
+path="res://.godot/imported/inferno_bull_rigged_bandana_cloth.jpg-974b12dae8b656b14589d90a3e3b5522.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "7e76ab69af62be96adfc1ca64a752adb"
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/lil_blunt_forearm_albedo.png"
-dest_files=["res://.godot/imported/lil_blunt_forearm_albedo.png-7aec4d3730653eb2a735fbc5e81ca786.ctex"]
+source_file="res://src/episode2/assets/inferno_bull_rigged_bandana_cloth.jpg"
+dest_files=["res://.godot/imported/inferno_bull_rigged_bandana_cloth.jpg-974b12dae8b656b14589d90a3e3b5522.ctex"]
 
 [params]
 
 compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.85
+compress/lossy_quality=0.72
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0

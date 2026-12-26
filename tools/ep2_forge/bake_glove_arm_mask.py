@@ -69,7 +69,7 @@ def main():
     for k in np.flatnonzero((depth > -0.08) & ~np.isin(np.arange(len(tri)), keep)):
         c = uv[tri[k]].mean(0) % 1 * SIZE
         mask.putpixel((min(int(c[0]), SIZE - 1), min(int(c[1]), SIZE - 1)), 0)
-    mask.save(ARMORY + "lil_blunt_glove_arm_mask.png", optimize=True)
+    mask.save(os.path.join(ROOT, "src/episode2/assets/lil_blunt_glove_arm_mask.png"), optimize=True)
     print(len(keep), "of", len(tri), "triangles are his old arm stub; nearest to the bracer's mouth", depth[keep].min().round(3))
 
 
