@@ -14,7 +14,7 @@ HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-glo
 HELD:   claude/fervent-edison-bf5ini (conflicts in src/episode2/extras/stockpile/stockpile_ore.gd). Its builder fixes it, then runs ship-train.py ready
 landed: 2cde0865 claude/dreamy-ride-f10bdc (live)
 checks: last 15 checks: 1 failed, 4 min typical. Slowest: Checkout code (89s)
-account: acct-9e9d83 working
+account: acct-9e9d83 LIMITED until 2026-12-26 16:30 UTC
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
 PAUSED:  claude/quirky-volta-008f78 (acct-9e9d83, 2026-12-26 14:17 UTC): Task: (1) Grand Hotel receptionist moves her lips with her lines. (2) Upstairs women vary their lines on every return visit. (3) The woman Lil Blunt invites is 
 build:  claude/fervent-edison-bf5ini (acct-9e9d83, 2026-12-26 14:32 UTC): No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: The drinking glass no longer pulls the to
