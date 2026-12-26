@@ -905,7 +905,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798287818.7252696,
+      "seen": 1798288080.717541,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -930,6 +930,13 @@
       "session": "f930d2f5-0450-53a8-827e-36f11aee70f3",
       "state": "working",
       "at": 1798287818.725274
+    },
+    "claude/dreamy-ride-f10bdc": {
+      "brief": "Task: founder doc 'stockpile work' (2026-12-26). S1: the wheelbarrow takes the colour of the sand as it moves. S2: the shovel man gets a pickaxe and chips dirt off a gold rock, the sledge man lifts that cleaned rock and hammers it, the man at the wheelbarrow smokes and does not want to work or be disturbed. Plus skills for the fixes. Context: src/episode2/extras/stockpile/ (stockpile_workers.gd, stockpile_hands.gd, yard_*.gd); S1 cause: Ep2Pbr.tinted is WORLD triplanar on moving pieces. Constraints: ore line, wounds, way, fright, life gates stay green; no new textures; new voice lines through assets/town-audio.json. Done: gates in tests/ep2_stockpile_*.gd pass with new checks that fail on the old game, before/after captures, skills + ROUTING row, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "d560b7fc-7780-5c62-b02e-c3167887c474",
+      "state": "working",
+      "at": 1798288080.7175448
     }
   },
   "playtest": {
