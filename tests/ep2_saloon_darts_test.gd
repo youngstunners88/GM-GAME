@@ -2,7 +2,8 @@ extends Node
 ## EP2 SALOON DARTS: the BONDS dart board in the saloon.
 ##  * Scoring follows the picture: 18 wedges clockwise from the top, bull / triple / double rings, off the board = 0.
 ##  * The barman sells the darts for exactly 1/28 BTC, once; short of it nothing is taken. The fraction left survives a save.
-##  * Three darts land where they are aimed, are scored and pulled out again; [E] or walking off ends it; no gun fires meanwhile.
+##  * The board outlives a move of its room (one board, one slate); a dart lands where the drop mark is: true at a full draw, low when short.
+##  * Three darts are scored and pulled out again; [E] or walking off ends it; no gun fires meanwhile.
 ## Run: godot --headless res://tests/ep2_saloon_darts_test.tscn
 
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
@@ -105,9 +106,19 @@ func _ready() -> void:
 	if d == null or not d.is_ready():
 		_finish()
 		return
+	# the room is moved in the tree on every arrival and return
+	var holder := Node.new()
+	add_child(holder)
+	c.reparent(holder)
+	for i in 3:
+		await get_tree().process_frame
+	for i in 90:
+		c.step(DT)
+	check("moving the room leaves one board and one slate", d.is_ready() and d.find_children("Chalk*", "", true, false).size() == 1
+		and d.find_children("*", "Label3D", true, false).size() == 2, str(d.get_children()))
 	# the lane from the line to the board
 	var blocked: String = ""
-	for i in 13:
+	for i in 20:
 		var p: Vector3 = d.transform * Vector3(0, 0, 0.8 + 0.14 * i)
 		var q: Vector3 = c._collide(Vector3(p.x, 0.0, p.z))
 		if Vector2(q.x - p.x, q.z - p.z).length() > 0.02:
@@ -137,7 +148,7 @@ func _ready() -> void:
 	check("the bar stops selling once he has them", c._darts_prompt == "", c._darts_prompt)
 
 	# --- at the line ---
-	_stand(c, Vector3(3.2, 0.0, -4.7))
+	_stand(c, Vector3(2.6, 0.0, -4.7))
 	var held: MeshInstance3D = d._hand_dart as MeshInstance3D
 	check("his throwing hand is ready before the first throw, out of sight", held != null and not d._hand.visible)
 	var vanes: int = 0
@@ -171,20 +182,37 @@ func _ready() -> void:
 		var to := Vector3(goal.x, goal.y, Ep2SaloonDarts.FACE_Z) - eye
 		var bull := Vector3(0, 0, Ep2SaloonDarts.FACE_Z) - eye
 		var want := Vector2(atan2(to.x, -to.z) - atan2(bull.x, -bull.z), atan2(to.y, Vector2(to.x, to.z).length()) - atan2(bull.y, Vector2(bull.x, bull.z).length()))
-		d._aim += want - d.aim_now()
 		var r: bool = c.shoot()
+		_until(c, func() -> bool: return d.draw >= 1.0 - DT, 3.0)
+		d._aim += want - d.aim_now() - Vector2(0.0, d.drop_now())
+		c.release_trigger()
 		var n: int = i + 1
 		_until(c, func() -> bool: return d.throws.size() == n or not r, 2.0)
 		worst = maxf(worst, (d.last_hit["at"] as Vector2).distance_to(goal))
 		if i < 2:
-			_until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM, 2.0)
-	check("three darts land where they were aimed", d.throws.size() == 3 and worst < 0.02, "%d darts, %.3f m off" % [d.throws.size(), worst])
+			_until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM and d._t > 0.2, 2.0)
+	check("three darts drawn true land where they were aimed", d.throws.size() == 3 and worst < 0.02, "%d darts, %.3f m off" % [d.throws.size(), worst])
 	check("no round was fired", c.get_ammo() == rounds)
-	check("the slate shows the turn", "TOTAL %d" % d.turn_total() in d.slate_text() and d.turn_total() > 0 and GameManager.darts_best == d.turn_total(), d.slate_text())
+	check("the slate shows the turn", "This turn  %d" % d.turn_total() in d.slate_text() and d.turn_total() > 0 and GameManager.darts_best == d.turn_total(), d.slate_text())
+	check("every word on the slate has its own figure, and they never share a place", d._slate.text.count("\n") == d._figures.text.count("\n")
+		and d._slate.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT and d._figures.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT, d.slate_text())
+	check("he throws from further back than a pub's 2.37 m", Ep2SaloonDarts.OCHE >= 3.4)
 	check("three darts stand in the board", d._stuck.size() == 3)
-	check("he pulls them out and steps back for another turn", _until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM and d.throws.is_empty(), 8.0) and d._stuck.is_empty())
+	check("he pulls them out and steps back for another turn", _until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM and d.throws.is_empty() and d._t > 0.2, 8.0) and d._stuck.is_empty())
+	d._aim = Vector2.ZERO
 	c.shoot()
+	_until(c, func() -> bool: return d.draw >= 0.45, 2.0)
+	check("he is still drawing: nothing flies before he lets go", d.drawing() and d.throws.is_empty() and c.get_hud().drop_mark < -0.1, str(c.get_hud().drop_mark))
+	c.release_trigger()
 	_until(c, func() -> bool: return d.throws.size() == 1, 2.0)
+	check("drawn short, the dart drops low, and he is told why", (d.last_hit["at"] as Vector2).y < -0.2 and "SHORT" in d.draw_note(d.last_hit), str(d.last_hit))
+	_until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM and d._t > 0.3, 2.0)
+	c.shoot()
+	_until(c, func() -> bool: return d.draw >= 1.4, 3.0)
+	c.release_trigger()
+	_until(c, func() -> bool: return d.throws.size() == 2, 2.0)
+	check("drawn too far it sails high", (d.last_hit["at"] as Vector2).y > 0.12 and "HIGH" in d.draw_note(d.last_hit), str(d.last_hit))
+	check("no mark is left in the sight once it has flown", is_nan(c.get_hud().drop_mark))
 	_until(c, func() -> bool: return d.phase == Ep2SaloonDarts.Phase.AIM, 2.0)
 	c.start_rig()
 	check("[E] ends it once his darts are out", _until(c, func() -> bool: return not d.active(), 6.0) and d._stuck.is_empty())
