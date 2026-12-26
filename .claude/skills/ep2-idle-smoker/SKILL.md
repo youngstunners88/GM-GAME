@@ -25,7 +25,7 @@ from the `LipTop` bone.
 - Read the hand from a `BoneAttachment3D`: the bone's own pose is the clip's, before the arm solver.
 - Particles age by drawn frames. A shot tool that steps the game without frames shows no smoke: let 4 s of frames run first.
 - New lines: `assets/town-audio.json` -> `elevenlabs-town-audio` -> `python3 tools/ep2_lips/tracks.py` -> `--import`; then raise the line
-  count in `ep2_stockpile_wounds_test` (`only=voice`).
+  count in `ep2_stockpile_wounds_test` (`only=voice`) and the `EP2_RESIDUALS_1028` check count pinned in `export-game.yml` (one per line).
 - Lil Blunt himself and his leaf stay out of this: the barrow man's is a plain rolled smoke.
 
 Gate: `tests/ep2_stockpile_pick_smoke_test.tscn -- only=smoke`.
