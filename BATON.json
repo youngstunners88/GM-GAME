@@ -923,7 +923,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798303773.1611583,
+      "seen": 1798303790.8700392,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -940,10 +940,9 @@
       "brief": "Task: (1) Grand Hotel receptionist moves her lips with her lines. (2) Upstairs women vary their lines on every return visit. (3) The woman Lil Blunt invites is handed the BTC, tucks it in her blouse, walks to Room 2 and sits on the bed. (4) Episode 2 freeze: stuck at Logan's Lake; find cause, fix, and write the skill. (5) No mounting at the stable until Dude has finished speaking. Context: founder 2026-12-26; src/episode2/chamber/ep2_grand_hotel.gd, logans_lake.gd, gold_town.gd, skills ep2-talking-mouths, ep2-reserve-hotel, gm-game-freeze. Constraints: tasteful hotel tone, pack budgets, front-page lock. Done: gates for each item fail on old code and pass on new; ship.py ready.",
       "holder": "acct-9e9d83",
       "session": "3a66769c-4192-5f86-ac34-9753bfe5ad92",
-      "state": "paused",
-      "at": 1798294664.1113782,
-      "resets": 1798302600.0,
-      "warn": "unsaved work stays on its machine: something in it looks like a key"
+      "state": "working",
+      "at": 1798303790.8700411,
+      "resets": 1798302600.0
     },
     "claude/fervent-edison-bf5ini": {
       "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: The drinking glass no longer pulls the town room into the townspeople's loading step; Inferno Bar fixes: Rich keeps selling, Utah waits, real drinking, solid town, Inferno's stance, darts with a throw",
