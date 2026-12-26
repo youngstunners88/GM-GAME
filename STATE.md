@@ -6,12 +6,12 @@ Written by `scripts/ship.py`; do not edit.
 baton:  held
 holder: github-robot session github-r, last seen 2026-12-26 12:48 UTC
 lease:  until 2026-12-26 14:03 UTC
-train:  claude/peaceful-keller-rp0rce
+train:  claude/train-20261226-1258-cee697a8
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
+aboard: claude/ecstatic-goldberg-fylpsv, claude/gracious-bell-ri3dlz
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
-HELD:   claude/ecstatic-goldberg-fylpsv (checks failed at Episode 2 script load steps, Every gate ran and passed, run 51948523003). Its builder fixes it, then runs ship-train.py ready
 landed: df7bb184 claude/peaceful-keller-rp0rce (deploy not proven yet)
 checks: last 9 checks: 0 failed, 5.3 min typical. Slowest: Checkout code (78s)
 account: acct-9e9d83 working
