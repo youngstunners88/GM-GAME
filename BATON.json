@@ -19,23 +19,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/quirky-volta-008f78",
-      "sha": "f68992386b0d88ce24671e1aa39a9b8f2d46e51b",
-      "aboard": [
-        [
-          "claude/quirky-volta-008f78",
-          "f68992386b0d88ce24671e1aa39a9b8f2d46e51b"
-        ]
-      ],
-      "own": true
-    },
+    "train": null,
     "landed": {
-      "sha": "6edc8f67142bb3dd25dadfae03364ad14db7e410",
+      "sha": "f68992386b0d88ce24671e1aa39a9b8f2d46e51b",
       "branches": [
         "claude/quirky-volta-008f78"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
