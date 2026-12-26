@@ -938,7 +938,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798303929.8783367,
+      "seen": 1798307599.6052222,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -950,7 +950,15 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {},
+  "jobs": {
+    "claude/amazing-lamport-jzf6i6": {
+      "brief": "Task: prove whether Episode 2 still freezes or runs out of browser memory on current master (after 0cc7e870), and fix what is left. Context: Sentry shows today's real crashes were builds d0aaa5d/d00afc9/1103259: two on entering Episode 2 (missing forearm texture, fixed df7bb184) and two 'Cannot enlarge memory' after 22-38 min (short sounds, fixed 0cc7e870). Skill ep2-browser-memory lists a remaining engine leak. Constraints: picture, story and saves unchanged; web build stays non-threaded; no front-page files. Done: heap and long-frame numbers per room from a real browser before/after, room gates pass.",
+      "holder": "acct-9e9d83",
+      "session": "731d1365-585a-5ed5-a599-f2e98744962a",
+      "state": "working",
+      "at": 1798307599.605226
+    }
+  },
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
