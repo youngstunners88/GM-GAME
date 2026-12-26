@@ -955,7 +955,8 @@
       "session": "f930d2f5-0450-53a8-827e-36f11aee70f3",
       "state": "paused",
       "at": 1798294674.4986203,
-      "resets": 1798302600.0
+      "resets": 1798302600.0,
+      "saved": "claude/relay-save-claude-fervent-edison-bf5ini-12261418"
     }
   },
   "playtest": {
