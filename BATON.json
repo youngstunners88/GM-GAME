@@ -27,7 +27,8 @@
           "claude/ecstatic-goldberg-fylpsv",
           "af35ddd5324d33fe1968d6b1251043e1a3e1a8ad"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "1103259b8687cdef020934b5326a623961d407c8",
