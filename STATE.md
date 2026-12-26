@@ -16,7 +16,6 @@ landed: 33d76a52 claude/gracious-bell-ri3dlz (deploy not proven yet)
 checks: last 8 checks: 0 failed, 5.9 min typical. Slowest: Security Sentinel (112s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
-build:  claude/ecstatic-goldberg-fylpsv (acct-9e9d83, 2026-12-26 11:40 UTC): Task: Inferno's walk into the mine lift is glitchy and his mouth stops moving; every speaker must lip sync for the whole of every line. Context: hideout -> lift
 build:  claude/peaceful-keller-rp0rce (acct-9e9d83, 2026-12-26 12:21 UTC): Task: fix the web crash that stops players going from Episode 1 to Episode 2 (founder report). Context: deployed build d0aaa5d crashes (wasm out of bounds) on e
 build:  claude/fervent-edison-bf5ini (acct-9e9d83, 2026-12-26 12:23 UTC): Task: founder doc 'Inferno Bar fixes' (B1-B6): Rich sells again after the lesson and Utah holds the Gatling invitation until the purchase is over; other bar dri
 message from acct-9e9d83, 2026-12-22 17:47 UTC: For every builder, at the founder's request: finished and tested work is shipped with 'python3 scripts/ship.py ready' and nothing else. Not marked yet: clever-goodall, sweet-lovelace, happy-dirac, gifted-ritchie, upbeat-galileo, affectionate-bell. If you own one: merge origin/master, finish, test, mark. Please pass this to other GM-GAME sessions on your account. ship-to-master.sh refuses direct landings once claude/ship-one-route is on master.
