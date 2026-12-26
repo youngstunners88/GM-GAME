@@ -952,15 +952,6 @@
       "state": "working",
       "at": 1798303929.878339,
       "resets": 1798302600.0
-    },
-    "claude/fervent-edison-bf5ini": {
-      "brief": "No brief was left. Read the pull request, STATUS.md and the diff, then finish only what they show is started. Commits: The drinking glass no longer pulls the town room into the townspeople's loading step; Inferno Bar fixes: Rich keeps selling, Utah waits, real drinking, solid town, Inferno's stance, darts with a throw",
-      "holder": "acct-9e9d83",
-      "session": "f930d2f5-0450-53a8-827e-36f11aee70f3",
-      "state": "working",
-      "at": 1798303773.1611598,
-      "resets": 1798302600.0,
-      "saved": "claude/relay-save-claude-fervent-edison-bf5ini-12261454"
     }
   },
   "playtest": {
