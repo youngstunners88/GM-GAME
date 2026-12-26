@@ -3950,7 +3950,7 @@ func _shows_health() -> bool:
 
 ## The street and the two rooms: the building walls (door gaps open into the office and the saloon), the counter, the bar, the props.
 ## The room's walls, props and people round a walking body.
-func collide_walker(p: Vector3) -> Vector3:
+func collide_walker(p: Vector3, berths: bool = true) -> Vector3:
 	if _law != null and _law.cell_locked():
 		return _law.confine_cell(p)
 	if _on_balcony():
@@ -3965,7 +3965,7 @@ func collide_walker(p: Vector3) -> Vector3:
 		return _hotel.collide_up(p)                    # the Grand Hotel's upper floor: its own walls, rail, rooms and furniture
 	if _upstairs != null and _upstairs.owns(p):
 		return _upstairs.collide(p)
-	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+	var c: Vector2 = Ep2GoldTown.collide(Vector2(p.x, p.z), 0.3, _town_col.get("walls", []), _town_col.get("props", []), berths)
 	if _upstairs != null and _upstairs.inside(p):
 		var ug: Vector3 = _upstairs.collide(Vector3(c.x, p.y, c.y))
 		c = Vector2(ug.x, ug.z)
@@ -3979,7 +3979,7 @@ func collide_walker(p: Vector3) -> Vector3:
 			var dv: Vector2 = c - Vector2(person.folk.position.x, person.folk.position.z)
 			if dv.length() < 0.64:
 				c = Vector2(person.folk.position.x, person.folk.position.z) + (dv.normalized() if dv.length() > 0.001 else Vector2.RIGHT) * 0.64
-				c = Ep2GoldTown.collide(c, 0.3, _town_col.get("walls", []), _town_col.get("props", []))
+				c = Ep2GoldTown.collide(c, 0.3, _town_col.get("walls", []), _town_col.get("props", []), berths)
 	var north: float = WOODS_RETURN_MIN_Z if _woods_return_open else Ep2StableYard.PADDOCK.position.y - 2.0
 	# The room's east edge steps out round the Reserve's lot so its plinth (to x 41.9) is walkable all the way round.
 	var east: float = RESERVE_LOT_EAST if c.y > RESERVE_LOT_Z.x and c.y < RESERVE_LOT_Z.y else EAST_EDGE
@@ -3987,18 +3987,34 @@ func collide_walker(p: Vector3) -> Vector3:
 
 ## Where Lil Blunt may stand: the room's walls and people (collide_walker), and the drawn shape of everything fixed on the ground floor.
 func _collide(p: Vector3) -> Vector3:
-	var q: Vector3 = collide_walker(p)
 	if (_law != null and _law.cell_locked()) or p.y > SOLIDS_BELOW or not Ep2GoldTown.kit_v2 \
 			or (_upstairs != null and _upstairs.owns(p)) or (_hotel != null and _hotel.on_stair(p)):
+		return collide_walker(p)
+	var q: Vector3 = _clear_of_solids(p)
+	var here := Vector2(_player_pos.x, _player_pos.z)
+	if Ep2TownSolids.depth(Vector2(q.x, q.z)) <= SOLIDS_SLACK or Ep2TownSolids.depth(here) > SOLIDS_SLACK:
 		return q
-	for i in 3:
+	# wedged between two of them: the nearest way past that still takes him forward, or he stays where he is
+	var wish: Vector2 = Vector2(p.x, p.z) - here
+	if wish.length() < 1.0:
+		for turn in SLIDE_TURNS:
+			var to: Vector2 = here + wish.rotated(turn)
+			var r: Vector3 = _clear_of_solids(Vector3(to.x, p.y, to.y))
+			var went := Vector2(r.x, r.z) - here
+			if Ep2TownSolids.depth(Vector2(r.x, r.z)) <= SOLIDS_SLACK and went.dot(wish) > 0.0:
+				return r
+	return Vector3(_player_pos.x, p.y, _player_pos.z)
+
+const SLIDE_TURNS := [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4]
+
+## `p` pushed out of the walls and the solids in turn.
+func _clear_of_solids(p: Vector3) -> Vector3:
+	var q: Vector3 = collide_walker(p, false)
+	for i in 4:
 		var c: Vector2 = Ep2TownSolids.push(Vector2(q.x, q.z))
 		if c.is_equal_approx(Vector2(q.x, q.z)):
 			break
-		q = collide_walker(Vector3(c.x, q.y, c.y))
-	# wedged between two of them: he stays where he is, unless that is inside something too
-	if Ep2TownSolids.depth(Vector2(q.x, q.z)) > SOLIDS_SLACK and Ep2TownSolids.depth(Vector2(_player_pos.x, _player_pos.z)) <= SOLIDS_SLACK:
-		return Vector3(_player_pos.x, p.y, _player_pos.z)
+		q = collide_walker(Vector3(c.x, q.y, c.y), false)
 	return q
 
 const SOLIDS_SLACK := 0.03
