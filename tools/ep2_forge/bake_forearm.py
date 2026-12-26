@@ -14,7 +14,7 @@ from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "design/ep2/lil_blunt/refs/forearm_front_from_founder_refs.jpg")
-OUT = os.path.join(ROOT, "src/episode2/extras/armory/lil_blunt_forearm_%s.png")
+OUT = os.path.join(ROOT, "src/episode2/assets/lil_blunt_forearm_%s.png")
 W, H = 512, 1024
 STEPS = 16
 

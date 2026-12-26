@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dliwp0ejss8b3"
-path="res://.godot/imported/lil_blunt_glove_arm_mask.png-74f437d15a554838cfe90f461425cbc1.ctex"
+uid="uid://eni8jl43iykv"
+path="res://.godot/imported/lil_blunt_forearm_normal.png-12ae3955542113c26b0f83dc1f763db5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/lil_blunt_glove_arm_mask.png"
-dest_files=["res://.godot/imported/lil_blunt_glove_arm_mask.png-74f437d15a554838cfe90f461425cbc1.ctex"]
+source_file="res://src/episode2/assets/lil_blunt_forearm_normal.png"
+dest_files=["res://.godot/imported/lil_blunt_forearm_normal.png-12ae3955542113c26b0f83dc1f763db5.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -31,4 +31,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1
