@@ -17,7 +17,7 @@
   - **Gate:** new `EP2_BACK` (3 checks; the old model fails all 3, 66% of its back was stripes, now under 1%).
   - **Not checked:** a browser or a phone. Still there: a little cigar smoke on his left cheek and a rough picture on his boots from the side.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
-- 2026-12-26 (newest): **The Stockpile: a wheelbarrow that keeps its colour, a pickaxe, and a man who would rather smoke** (ready, ships on the next train). Founder doc "stockpile work". Before / after: `docs/captures/stockpile-work/`.
+- 2026-12-26 (newest): **The Stockpile: a wheelbarrow that keeps its colour, a pickaxe, and a man who would rather smoke** (LIVE on itch, uploaded 2026-12-26 23:28 KST, master `2cde0865`). Founder doc "stockpile work". Before / after: `docs/captures/stockpile-work/`.
   - **Wheelbarrow:** its wood and dirt used a picture fixed to the ground, so it slid as he pushed. The picture now moves with the barrow; same fix on the shovel and both dirt loads.
   - **Pickaxe and hammer:** the shovel man now chips the dirt off a gold rock, eight blows. The sledge man lifts that same rock, carries it to the block and breaks it. The hammer lands on its face (it used to land on its side).
   - **Barrow man:** he smokes, tells Lil Blunt to leave him be and turns his back. When the barrow is full he refuses first, then hauls.
