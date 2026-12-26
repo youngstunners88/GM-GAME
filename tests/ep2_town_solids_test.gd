@@ -3,6 +3,7 @@ extends Node
 ##   godot --headless --path . res://tests/ep2_town_solids_test.tscn   -> EP2_TOWN_SOLIDS: N checks, 0 FAIL
 const AUDIT := preload("res://tools/ep2_shots/walk_through_audit.gd")
 const STEP := 0.25
+const STUCK_MOST := 4                               # square on to a post he has to step aside, as anyone would
 const FROM := Vector2(0.0, 1420.0)
 var n := 0
 var bad := 0
@@ -58,8 +59,34 @@ func _ready() -> void:
 	check("he can walk to the Gatling", _near(now, Vector2(gat.x, gat.z), 1.0))
 	var lost: Array = _cut_off(before, now, c)
 	check("no floor is shut off (the biggest piece lost is under 1.5 square metres)", lost.is_empty(), str(lost))
+	# --- he slides past what he brushes: walking straight at a door from the street before it, he gets there as he did without the solids
+	for piece in ["Bldg_Certificates", "Bldg_Saloon", "Bldg_Armory", "Bldg_A", "Bldg_B", "Bldg_C"]:
+		var stuck: Array = []
+		for k in 40:
+			var from: Vector3 = Ep2GoldTown.local_to_world(piece, Vector3(-4.5 + 9.0 * (k % 20) / 19.0, 0.0, 6.0 if k < 20 else 3.4))
+			from.y = 0.0
+			from = c.collide_walker(from)
+			if c._collide(from).distance_to(from) > 0.05:
+				continue
+			if _walk(c, c.collide_walker, from, piece) and not _walk(c, c._collide, from, piece):
+				stuck.append(from)
+		check("%s: nobody who could walk in is caught on the way" % piece, stuck.size() <= STUCK_MOST, "%d of 40: %s" % [stuck.size(), stuck.slice(0, 4)])
 	print("EP2_TOWN_SOLIDS: %d checks, %d FAIL" % [n, bad])
 	get_tree().quit(1 if bad else 0)
+
+
+## Walks straight at the middle of the shop's door, then in. True when he is inside within 12 s.
+func _walk(c: GoldTownChamber, way: Callable, from: Vector3, piece: String) -> bool:
+	var inv: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry(piece)).affine_inverse()
+	var goal: Vector3 = Ep2GoldTown.local_to_world(piece, Vector3(0.0, 0.0, -1.0))
+	var p := from
+	for i in 360:
+		c._player_pos = p
+		var d := Vector3(goal.x - p.x, 0.0, goal.z - p.z)
+		p = way.call(p + d.normalized() * 0.1)
+		if (inv * p).z < -0.4:
+			return true
+	return false
 
 
 func _at(cell: Vector2i) -> Vector3:
