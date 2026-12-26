@@ -817,7 +817,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798201026.2052846,
+      "seen": 1798285229.0275137,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu"
     },
     "acct-dc90a8": {
@@ -828,7 +828,15 @@
       "until": 1798336800.0
     }
   },
-  "jobs": {},
+  "jobs": {
+    "claude/ecstatic-goldberg-fylpsv": {
+      "brief": "Task: Inferno's walk into the mine lift is glitchy and his mouth stops moving; every speaker must lip sync for the whole of every line. Context: hideout -> lift doorway swaps one Inferno for another (smelting_facility.gd, mine_lift.gd, ep2_mouth.gd). Constraints: keep his gate-side corner, the seamless doorway and the free controls. Done: a gate that walks the real hand-over and fails on the old game when the mouth stops or his body pops; all rooms with a hand-over checked; ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "3ad105c9-1529-5b19-a2c5-2d765df0b988",
+      "state": "working",
+      "at": 1798285229.0275185
+    }
+  },
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
