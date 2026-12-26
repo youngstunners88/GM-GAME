@@ -3,6 +3,8 @@ name: gm-game-freeze
 description: Diagnose and repair GM-GAME freezes, stalls, hitches and lost controls anywhere from the title screen to the auction - Episode 1 levels, bosses, vaults, Blaze Rush and study rooms, and every Episode 2 room and hand-over. Use for "freezes", "glitching", "jams", "stuck", "lag when I walk in", or for a sweep of the whole game.
 ---
 
+**Never recovers, or only after 15-40 minutes of play: skill `ep2-browser-memory` (the browser's 2 GB heap is full).**
+
 # 1. Sweep first, then reproduce the reported route
 
 The three sweeps play each section, or each hand-over, retry and Continue, with scripted input and list its long frames, stuck controls, stuck pause and stranded clock.

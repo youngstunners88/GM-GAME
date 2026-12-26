@@ -124,7 +124,7 @@ func build() -> void:
 	cow.rotation.y = COW_YAW
 	_rig = Ep2CowRig.attach(cow, 0.0)
 	if preview:
-		_moo = _voice("CowMoo", load(SND + "cow_moo.ogg") as AudioStream, 9.0, 3.0)
+		_moo = _voice("CowMoo", load(SND + "cow_moo.wav") as AudioStream, 9.0, 3.0)
 		state = "grazing"
 		set_process(true)
 		return
@@ -140,10 +140,10 @@ func build() -> void:
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_hum = _voice("UfoHum", _loop(SND + "ufo_hum.ogg"), 14.0, 4.0)
 	_beam_snd = _voice("UfoBeam", _loop(SND + "ufo_beam.ogg"), 10.0, 2.0)
-	_zip = _voice("UfoZip", load(SND + "ufo_zip.ogg") as AudioStream, 16.0, 4.0)
-	_moo = _voice("CowMoo", load(SND + "cow_moo.ogg") as AudioStream, 9.0, 3.0)
-	_moo_up_stream = load(SND + "cow_moo_up.ogg") as AudioStream
-	for f in ["cow_moo_taken.ogg", "cow_moo_taken2.ogg"]:
+	_zip = _voice("UfoZip", load(SND + "ufo_zip.wav") as AudioStream, 16.0, 4.0)
+	_moo = _voice("CowMoo", load(SND + "cow_moo.wav") as AudioStream, 9.0, 3.0)
+	_moo_up_stream = load(SND + "cow_moo_up.wav") as AudioStream
+	for f in ["cow_moo_taken.wav", "cow_moo_taken2.wav"]:
 		if ResourceLoader.exists(SND + f):
 			_taken_moos.append(load(SND + f) as AudioStream)
 	if _moo_up_stream != null and _taken_moos.is_empty():
@@ -422,9 +422,9 @@ func _build_friend(after: bool) -> void:
 	friend.position = FRIEND_AT - COW_AT
 	friend.rotation.y = FRIEND_YAW
 	friend_rig = Ep2CowRig.attach(friend, 1.7)          # her own clock: never in step with the other cow
-	var call: AudioStream = load(SND + "cow_moo_friend.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo_friend.ogg") else null
+	var call: AudioStream = load(SND + "cow_moo_friend.wav") as AudioStream if ResourceLoader.exists(SND + "cow_moo_friend.wav") else null
 	if call == null:
-		call = load(SND + "cow_moo.ogg") as AudioStream if ResourceLoader.exists(SND + "cow_moo.ogg") else null
+		call = load(SND + "cow_moo.wav") as AudioStream if ResourceLoader.exists(SND + "cow_moo.wav") else null
 	_friend_moo = _voice("FriendMoo", call, 10.0, 3.0)
 	if _friend_moo != null:
 		_friend_moo.position = friend.position + Vector3(0.0, 1.3, 0.0)

@@ -32,8 +32,8 @@ const PREFER := {
 	"ep2_runner_zipline_rush_loop_02": "ep2_zipline_rush_loud.mp3",
 }
 
-const GUN_BLASTS := ["ep2_revolver_blast_1.mp3", "ep2_revolver_blast_2.mp3", "ep2_revolver_blast_3.mp3"]
-const GUN_HAMMER := "ep2_revolver_hammer.mp3"
+const GUN_BLASTS := ["ep2_revolver_blast_1.wav", "ep2_revolver_blast_2.wav", "ep2_revolver_blast_3.wav"]
+const GUN_HAMMER := "ep2_revolver_hammer.wav"
 const GUN_POOL := 6
 const GUN_DB := 4.0
 

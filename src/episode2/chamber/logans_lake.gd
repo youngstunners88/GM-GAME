@@ -1150,7 +1150,7 @@ func _wound_lake_horse() -> void:
 
 
 func _horse_whinny() -> void:
-	var path := "res://src/episode2/extras/audio/town/horse_whinny.ogg"
+	var path := "res://src/episode2/extras/audio/town/horse_whinny.wav"
 	if not ResourceLoader.exists(path):
 		return
 	var p := AudioStreamPlayer.new()
@@ -1438,7 +1438,7 @@ func _tick_horse(delta: float) -> void:
 
 
 func _sip() -> void:
-	var stream: AudioStream = load("res://src/episode2/extras/audio/town/water_trough.ogg") if Ep2Extras.has("res://src/episode2/extras/audio/town/water_trough.ogg") else null
+	var stream: AudioStream = load("res://src/episode2/extras/audio/town/water_trough.wav") if Ep2Extras.has("res://src/episode2/extras/audio/town/water_trough.wav") else null
 	if stream == null:
 		return
 	var player := AudioStreamPlayer3D.new()

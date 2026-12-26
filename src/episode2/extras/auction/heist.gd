@@ -557,7 +557,7 @@ func _tick_out(delta: float) -> void:
 			if not _said_board:
 				_said_board = true
 				house.call("_say", BOARD_LINE, 1.6)
-				_play_at("res://src/episode2/extras/audio/town/horse_whinny.ogg", rig.position + Vector3(0, 1.5, 3.0), 8.0)
+				_play_at("res://src/episode2/extras/audio/town/horse_whinny.wav", rig.position + Vector3(0, 1.5, 3.0), 8.0)
 		_depart_wait -= delta
 		if _depart_wait <= 0.0:
 			phase = "ride"

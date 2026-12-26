@@ -674,7 +674,7 @@ func _cel_voice(p: Person, dt: float) -> void:
 		p.cel_voice_t = p.rng.randf_range(0.5, 1.6)
 		return
 	var pool: Array = CEL_VOICE_KID if _is_child(p) else (CEL_VOICE_F if sex_of(p.id) == "f" else CEL_VOICE_M)
-	var path: String = CEL_VOICE_DIR + str(pool[p.rng.randi_range(0, pool.size() - 1)]) + ".ogg"
+	var path: String = CEL_VOICE_DIR + str(pool[p.rng.randi_range(0, pool.size() - 1)]) + ".wav"
 	if not ResourceLoader.exists(path):
 		return
 	var sp: AudioStreamPlayer3D = p.folk.get_node_or_null("CelVoice") as AudioStreamPlayer3D

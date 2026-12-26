@@ -17,14 +17,14 @@ const ARC := {"point": 62.0, "point_quirky": 62.0, "present": 62.0, "explain": 2
 	"salute": 25.0, "wave": 25.0, "heart": 25.0, "weigh": 25.0, "refuse": 25.0, "steeple": 25.0, "tally": 25.0, "lean_in": 25.0,
 	"fling": 25.0, "pound": 25.0, "jab": 40.0, "slash": 25.0, "snatch": 40.0, "shoo": 25.0,
 	"halt": 25.0, "level": 25.0, "apart": 25.0, "ear": 25.0, "rise": 25.0, "eyes": 40.0,
-	"shrug": 25.0, "claws": 25.0, "blind": 25.0, "coin": 25.0, "knead": 25.0, "whisper": 25.0, "swim": 25.0, "whistle": 25.0, "plead": 25.0}
+	"shrug": 25.0, "claws": 25.0, "blind": 25.0, "coin": 25.0, "knead": 25.0, "whisper": 25.0, "swim": 25.0, "whistle": 25.0, "plead": 25.0, "keepsake": 25.0}
 ## An angry man's arms: up and down in a snap.
 const QUICK := ["fling", "pound", "jab", "slash", "snatch", "shoo"]
 const QUICK_IN := 0.2
 const QUICK_OUT := 0.24
 const BOTH_HANDS := ["explain", "weigh", "steeple", "tally", "lean_in", "fling", "pound", "halt", "level", "apart",
 	"shrug", "claws", "knead", "plead"]
-const RIGHT_HAND := ["heart", "refuse", "salute", "wave", "slash", "shoo", "ear", "rise", "blind", "coin", "whisper", "swim", "whistle"]
+const RIGHT_HAND := ["heart", "refuse", "salute", "wave", "slash", "shoo", "ear", "rise", "blind", "coin", "whisper", "swim", "whistle", "keepsake"]
 const FIST := ["fingers", "fingertips", "index", "middle", "ring", "pinky"]
 const LOOK_MAX := deg_to_rad(52.0)
 ## In the saddle his left hand keeps the reins: a two-handed gesture becomes one the right hand can make alone.
@@ -405,6 +405,8 @@ func _turn_head(sk: Skeleton3D, up: Vector3, left: Vector3, w: float) -> void:
 		yaw += sin(_since * 4.4) * 0.12 * w
 	elif _kind in ["heart", "steeple"]:
 		pitch = 0.10 * w
+	elif _kind == "keepsake":
+		pitch = 0.26 * w * smoothstep(0.9, 1.4, _since) * (1.0 - smoothstep(2.0, 2.5, _since))
 	elif _kind == "salute":
 		pitch = 0.24 * w * smoothstep(0.25, 0.6, _since)
 	elif _kind == "fling":
@@ -557,6 +559,19 @@ func _blind(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -
 func _coin(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
 	_pose_arm(sk, _rig.right, fwd * 0.26 + out * 0.20 - up * (0.12 - 0.14 * absf(sin(_since * 7.0))), out * 0.7 - up,
 		(fwd * 0.6 - out * 0.5).normalized(), up, [], w)
+
+
+## Something small put in her open palm, then slipped down the front of her blouse and patted.
+const KEEPSAKE_TUCK := 1.75                      # seconds in: it is out of sight
+const KEEPSAKE_S := 2.7
+func _keepsake(sk: Skeleton3D, up: Vector3, fwd: Vector3, out: Vector3, w: float) -> void:
+	var home: float = smoothstep(0.85, 1.5, _since)
+	var dip: float = smoothstep(1.45, 1.75, _since) * (1.0 - smoothstep(1.85, 2.15, _since))
+	var pat: float = 0.012 * maxf(0.0, sin((_since - 2.15) * 12.0)) if _since > 2.15 else 0.0
+	var offered: Vector3 = _breast(sk) + (fwd * 0.27 - up * 0.10 + out * 0.09) * _unit(sk)
+	var bodice: Vector3 = _breast(sk) + (fwd * (0.118 + pat) - up * (0.045 + 0.035 * dip) + out * 0.075) * _unit(sk)
+	var along: Vector3 = fwd.slerp((-out * 0.85 - up * (0.15 + 0.5 * dip)).normalized(), home)
+	_wrist_at(sk, _rig.right, offered.lerp(bodice, home), out - up * 0.7, along, up.slerp(-fwd, home), w)
 
 
 ## Dough, worked soft under both hands.

@@ -59,6 +59,9 @@ func _one(i: int) -> void:
 	var cam: Camera3D = get_viewport().get_camera_3d()
 	var before: Vector3 = vis.global_transform.affine_inverse() * yard.horses[i].global_position     # the saddle he swings into
 	var yaw0: float = town._look_yaw
+	for k in 3600:                                     # Dude finishes what he is saying first
+		if not town._stable_yard.conversation_active(): break
+		town._stable_yard._tick_conversation(1.0 / 30.0, false)
 	check("horse %d (%s): [E] mounts it" % [i, coat], town.start_rig())
 	waited = 0
 	while waited < 30 * 20 and not (_s.get_active() is LakeTrailChamber):

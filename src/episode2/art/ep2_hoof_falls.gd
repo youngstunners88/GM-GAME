@@ -80,7 +80,7 @@ static func watch(root: Node) -> void:
 static func stream(id: String) -> AudioStream:
 	if _cache.has(id):
 		return _cache[id]
-	var path: String = DIR + id + ".ogg"
+	var path: String = DIR + id + ".wav"
 	if not ResourceLoader.exists(path):
 		return null
 	var s: AudioStream = load(path) as AudioStream
@@ -90,7 +90,7 @@ static func stream(id: String) -> AudioStream:
 
 ## True once the one-shot recordings are loadable (they ship in the streamed extras).
 static func available() -> bool:
-	return ResourceLoader.exists(DIR + DIRT[0] + ".ogg")
+	return ResourceLoader.exists(DIR + DIRT[0] + ".wav")
 
 
 func _ready() -> void:

@@ -64,7 +64,7 @@ static func rest_fully() -> void:
 
 
 static func stream(id: String) -> AudioStream:
-	var path: String = DIR + id + ".ogg"
+	var path: String = DIR + id + ".wav"
 	return load(path) as AudioStream if ResourceLoader.exists(path) else null
 
 

@@ -85,7 +85,7 @@ func _test_new_guns() -> void:
 		if not Ep2ArmoryGunView.has_view(id):
 			continue          # the Winchester, golden revolver and bow keep their own first-person views
 		_check("%s has a first-person model, an icon and report sounds" % id, Ep2ArmoryGunView.model(id) != null and Ep2ArmoryGunView.icon(id) != null
-			and ResourceLoader.exists("res://src/assets/sounds/%s.mp3" % str(Ep2ArmoryGunView.SOUNDS[id][0])))
+			and ResourceLoader.exists("res://src/assets/sounds/%s.wav" % str(Ep2ArmoryGunView.SOUNDS[id][0])))
 	var st := Ep2ArmoryState.new()
 	st.acquire(Ep2ArmoryState.WIN)
 	_check("a new gun is refused for a non-crypto tender", not st.purchase_firearm(Ep2ArmoryState.MP18, "gold"))

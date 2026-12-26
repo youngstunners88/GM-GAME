@@ -48,9 +48,20 @@ func _ready() -> void:
 		yard._talk_cd = 0.0
 		town._player_pos = yard.actors[0].position + Vector3(0, 0, 1)
 		check("Dude accepts the real referred conversation", town.start_rig(""))
+		var asked_early := false
 		for i in 7200:
 			town.step(1.0 / 60.0)
 			if town.horse_bought() and not yard.conversation_active(): break
+			if town.horse_bought() and not asked_early:       # the horse is his, Dude is still talking
+				asked_early = true
+				town.armory.sniper_owned = true
+				town.armory.river_gear = true
+				town._after_story()
+				town._player_pos = town.DEPART_HORSE + Vector3(1.5, 0, 0)
+				check("no mounting while Dude is still speaking", yard.conversation_active() and town.mount_waits_for_dude() and not town.can_mount_departure())
+				town.start_rig("")
+				check("...and pressing the key does not put him in the saddle", not town._depart_mounted)
+		check("his last word said, the wait is over", asked_early and not town.mount_waits_for_dude())
 		check("Dude's actual conversation grants one horse", town.horse_bought() and yard._horse_deal_done)
 		town.armory.sniper_owned = true
 		town.armory.river_gear = true

@@ -48,6 +48,14 @@ plays without subtitles per `ep2-speech-no-subtitles`.
   `DOOR_FORGET_R`. The window women stay quiet while Lil Blunt is under the porch roof.
 - Captures: `grand_hotel_shot.tscn -- desk out=<dir>`. Gate: `_house_voices` in `tests/ep2_grand_hotel_test.gd`.
 
+## The woman he chooses (2026-12-26)
+- `ep2_hotel_guest.gd`, one per window woman: TAKE (turns to him, open palm, the coin travels from his hand to hers, into her blouse), WALK
+  to Room 2, SEATED on the bed until the night is slept, then back to her window. Three invited: the nearest takes the coin, the others follow.
+- She gives way to Lil Blunt and to women who set off before her, never to one who is seated (they waited for each other forever).
+- A hand's place is read from a node on the hand bone (`PalmMark`): bone poses read in script do not include the gesture.
+- Lines: each woman has a pool; `_fresh(pool)` moves on every visit and is saved with the run (`Ep2ArmoryState.hotel_heard`).
+- The receptionist's lips are cut (`tools/ep2_lips/cast.py`): run `mouth.py hotel_receptionist` again after replacing her model.
+
 ## Proof
 Captures from the street (his angle), the door, the lobby, the stairs, the room; a gate that walks in, climbs, pays (with and
 without 2 BTC), and asserts purse arithmetic and that nothing is forced on him.

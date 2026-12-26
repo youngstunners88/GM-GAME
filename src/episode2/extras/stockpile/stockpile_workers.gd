@@ -74,10 +74,10 @@ const BOX_WEIGHT := 2.0
 
 const DUST := Color(0.72, 0.60, 0.45, 0.55)
 const SOUNDS := {
-	"strike": ["res://src/episode2/extras/audio/river/rock_hit.ogg", "res://src/episode2/extras/audio/town/miners_hammer_1.ogg", "res://src/episode2/extras/audio/town/miners_hammer_3.ogg"],
-	"split": ["res://src/episode2/extras/audio/river/rock_break.ogg"],
-	"drop": ["res://src/episode2/extras/audio/town/body_thud.ogg"],
-	"tip": ["res://src/episode2/extras/audio/river/rock_break.ogg"],
+	"strike": ["res://src/episode2/extras/audio/river/rock_hit.wav", "res://src/episode2/extras/audio/town/miners_hammer_1.ogg", "res://src/episode2/extras/audio/town/miners_hammer_3.ogg"],
+	"split": ["res://src/episode2/extras/audio/river/rock_break.wav"],
+	"drop": ["res://src/episode2/extras/audio/town/body_thud.wav"],
+	"tip": ["res://src/episode2/extras/audio/river/rock_break.wav"],
 }
 const SOUND_DB := {"strike": -9.0, "split": -9.0, "drop": -14.0, "tip": -13.0}
 

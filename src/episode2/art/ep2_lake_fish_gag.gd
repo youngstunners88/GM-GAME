@@ -10,7 +10,7 @@ const SHADER := "res://src/episode2/art/lake_fish.gdshader"
 const LEAD := 0.7                   # seconds the water swells and rings before it breaks the surface
 const DURATION := 1.75              # seconds in the air: long enough to read, short enough to be a gag
 const LENGTH := 2.9                 # metres, nose to tail: oversized on purpose
-const SPLASH_PATH := "res://src/episode2/extras/audio/river/body_splash.ogg"
+const SPLASH_PATH := "res://src/episode2/extras/audio/river/body_splash.wav"
 
 var fish: Node3D
 var _skin: ShaderMaterial
