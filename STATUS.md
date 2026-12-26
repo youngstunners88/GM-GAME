@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- **Episode 1 → Episode 2 crash fixed** (ready, ships on the next train). Entering Episode 2 crashed the browser engine: Lil Blunt's forearm textures (added 2026-12-24) were in the streamed pack, which is still downloading when the first scene is built. They now ship in the main pack. Reproduced on the public build d0aaa5d; fixed build reaches the cart from the third boss and from the menu route in a local web export.
 - Stage 3 victory (release candidate, codex/verify-ep2-web). Keep the victory scene if the winning hit lands during a boss restart. Ignore late contact from a defeated boss. Prepare the riding camera and visible materials before reveal, including on overdue frames. After five web loading stalls, use a shorter view distance and disable sun shadows for the opening run. Godot 4.3 passed 109 director checks and the boss stakes suite. Browser test uses the downloaded d0aaa5d package with local script changes and a forced contact and victory. Public verification pending.
 - Boss 3 to Episode 2 (release candidate, codex/boss3-film-handoff). Load models before playback and keep the final frame until the cart can draw. A missing film now falls back to the loading card. Godot 4.3 headless tests passed for the director, film and audio, theme handoff, touch skip and opening. The web-style reveal and movement checks both failed before the change. Browser verification pending.
 - 2026-12-26 (newest): **Inferno's boots stay on the floor when he walks** (ready, ships on the next train). Before / after: `docs/captures/inferno-boots/`.
@@ -20,6 +21,13 @@
   - **Before:** only the middle of the front was red. Black fur broke it up, and cigar smoke and brown stripes were smeared over the sides and back, because he is painted from one front picture.
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
+  - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (ready, ships on the next train; not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+  - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
+  - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
+  - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
+  - **In the cage:** he turns where there is room and steps back into his corner.
+  - **Gate:** `ep2_lift_talk_test` (two walks) runs on every build. **Not checked:** a browser, a phone; films are video and keep the mouths they were made with.
   - **Not checked:** a browser or a phone.
 - 2026-12-26 (newest): **Hands that talk: the stranger's temper, the Sheriff's rules of the draw, the prisoner at his bars** (ready, ships on the next train). Pictures: `docs/captures/duel-and-jail-gestures/board.jpg`.
   - **The stranger** stays calm until Lil Blunt refuses the Bitcoin. Then he throws both arms up, beats his fist into his palm, stabs his hand at Lil Blunt, cuts the air on "you die", snatches the Bitcoin out of the air and waves him off.

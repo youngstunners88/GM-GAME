@@ -31,7 +31,7 @@ const RISE_SECONDS := 22.0
 const START_POS := Vector3(0.0, 0.0, -11.0)
 ## Inferno's place for the whole ride: the gate-side corner by the lever, his back to the bars, so he is never between Lil Blunt and the lever.
 const CAGE_STAND_BULL := Vector3(-0.79, 0.0, 0.93)
-const CORNER_STEP := Vector3(-0.42, 0.0, 0.1)    # from here he walks into his corner, never runs: a running boot swings through the bars
+const CORNER_STEP := Vector3(-0.6, 0.0, 0.6)    # here he turns round and steps back into his corner
 const BULL_ROOM := 1.52              # m kept between his place and Lil Blunt, centre to centre
 const BULL_LANE := 0.9               # m kept between Lil Blunt and the line he is walking through the cage
 const MAKE_ROOM_MPS := 1.6           # how fast Lil Blunt steps aside for him
@@ -87,6 +87,7 @@ func portal_view(d: Dictionary) -> void:
 		if d.has("bull"):
 			_bull.position = d["bull"]
 			_bull.facing = float(d.get("bull_facing", _bull.facing))
+			_bull.motion_time = float(d.get("bull_time", _bull.motion_time))
 			_bull.rotation.y = float(d.get("bull_rotation", _bull.facing))
 			# This preview actor has no simulation clock. Mirror the actual
 			# walking pose, rather than showing a statue that pops on activation.
@@ -96,6 +97,7 @@ func portal_view(d: Dictionary) -> void:
 				_bull.anim.seek(float(d["bull_clip_time"]), true)
 				_bull.anim.advance(0.0)
 			if d.get("bull_pose") is Array:_bull.apply_skeletal_pose(d.bull_pose)
+			Ep2Mouth.pass_on(d.get("bull_body"), _bull)
 
 
 func _set_mouth_open(open: bool) -> void:
@@ -785,8 +787,7 @@ func get_handoff() -> Dictionary:
 	if _bull != null:
 		data["surface_bull"] = _bull.position - SURFACE_OFFSET
 		data["surface_bull_facing"] = _bull.facing
-		if _bull.anim != null:
-			data["surface_bull_walk_time"] = _bull.anim.current_animation_position
+		data["surface_bull_motion"] = _bull.capture_motion()
 	return data
 
 
@@ -818,6 +819,7 @@ func _on_setup() -> void:
 	if handoff.has("lift_bull"):              # Inferno walked through ahead of him: keep him where he was, facing the way he faced
 		_bull.position = handoff["lift_bull"]
 		_bull.facing = float(handoff.get("lift_bull_facing", _bull.facing))
+		_bull.take_motion(handoff.get("lift_bull_motion", {}))
 		if handoff.has("lift_bull_walk_time") and _bull.anim != null and _bull.anim.has_animation(_bull.walk_clip):
 			_bull.play(_bull.walk_clip, 1.0, 0.0)
 			_bull.anim.seek(float(handoff["lift_bull_walk_time"]), true)
@@ -848,9 +850,9 @@ func _on_beat_entered(b: int) -> void:
 				{"do": "walk", "to": Vector3(0.0, 0.0, -3.4), "speed": 3.0},
 				{"do": "walk", "to": Vector3(0.0, 0.0, -1.0), "speed": 2.4},
 				{"do": "walk", "to": CORNER_STEP, "speed": 2.0},
-				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 1.8},
-				# the turn back toward the walkway is for a Lil Blunt who is still coming; one already aboard is not kept waiting for it
-				{"do": "face", "at": Vector3(0.0, 0.0, -4.0), "skip_if": func() -> bool: return _on_cage}])
+				# he turns where there is room for him and his rifle, then steps back into the corner: never nose first into the bars
+				{"do": "face", "at": Vector3(0.0, 0.0, -4.0)},
+				{"do": "back", "to": CAGE_STAND_BULL, "speed": 1.6}])
 		Beat.LEVER:
 			# both aboard: the walkway gate drops shut behind them, Inferno turns to the lever on the cage wall and pulls it. He never
 			# leaves the cage. Not control-locking (one motion): Lil Blunt keeps the rifle and can look around.
@@ -859,7 +861,7 @@ func _on_beat_entered(b: int) -> void:
 			_sfx("ep2_lift_start")
 			_start_show([
 				{"do": "call", "fn": func() -> void: look_toward(get_lever_position() + Vector3(0.0, 0.1, 0.0), 2.6)},
-				{"do": "walk", "to": CAGE_STAND_BULL, "speed": 1.6},
+				{"do": "back", "to": CAGE_STAND_BULL, "speed": 1.6},
 				{"do": "face", "at": Vector3(0.0, 0.0, -4.0)},
 				{"do": "reach", "side": "Left", "at": _lever_wrist_target(), "ramp": 0.35, "hold": 0.15, "lean": 0.25},
 				{"do": "call", "fn": _pull_lever},
@@ -991,6 +993,7 @@ func _tick(delta: float) -> void:
 	if _mouth_open and _running and _player_pos.z > CAVE_Z0 + 1.6 and (_bull == null or _bull.position.z > CAVE_Z0 + 1.6):
 		_set_mouth_open(false)          # both are in: the tunnel behind them is the dark tunnel again (never close it on Inferno)
 	_surface_light()
+	_light_face()
 	# lever animation: the iron handle swings from back (-35 deg) to forward (+35 deg) as Inferno pulls it
 	if _lever_t >= 0.0 and _lever_t < 1.0 and _lever:
 		# contact first: the handle only travels while his fist is on it (a short grace so a miss can never stall the beat)
@@ -1055,10 +1058,24 @@ func _tick(delta: float) -> void:
 		_bull.position.y = _cage_y
 
 
+const FACE_FILL := 0.5
+var _face_fill := 0.0
+## The cage lantern hangs over his helmet and leaves his face black: its light off the planks, from the bridge's end until the daylight.
+## A lamp cannot do it: the web renderer lights an object with eight at most, and the lanterns here use them up.
+func _light_face() -> void:
+	if _bull == null:
+		return
+	var k: float = FACE_FILL * smoothstep(-6.0, -1.5, _bull.position.z) * (1.0 - surface_light_k())
+	if is_equal_approx(k, _face_fill):
+		return
+	_face_fill = k
+	Ep2BullHero.fill_light(_bull.model, k)
+
+
 ## Lil Blunt got to the cage first, or is past him on the walkway: Inferno runs the rest of the way to his corner (re-applied every
 ## tick, because each walk step of the arrival show sets its own strolling speed).
 func _bull_keeps_up() -> void:
-	if _bull == null or not _show_active or not _bull.is_walking() or _bull.next_point().is_equal_approx(CAGE_STAND_BULL):
+	if _bull == null or not _show_active or not _bull.is_walking():
 		return
 	if _on_cage or _player_pos.z > _bull.position.z + 0.5:
 		_bull.hurry(BULL_HUSTLE)
@@ -1090,6 +1107,9 @@ func _corner_taken() -> bool:
 
 func _leaves_room(p: Vector2, lane: PackedVector2Array) -> bool:
 	if _corner_taken() and p.distance_to(Vector2(CAGE_STAND_BULL.x, CAGE_STAND_BULL.z)) < BULL_ROOM:
+		return false
+	# while he turns round with his rifle, one step out of the corner
+	if _beat <= Beat.BOARD and _bull.position.z > -1.0 and p.distance_to(Vector2(CORNER_STEP.x, CORNER_STEP.z)) < BULL_ROOM:
 		return false
 	for i in range(1, lane.size()):
 		if Geometry2D.get_closest_point_to_segment(p, lane[i - 1], lane[i]).distance_to(p) < BULL_LANE:

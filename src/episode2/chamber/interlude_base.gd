@@ -1488,11 +1488,13 @@ func _add_hero_clip(clip_name: String, path: String) -> void:
 
 
 ## Inferno Bull: rigged, with the walk / run clips, matte PBR and a visible, solid body (skills ep2-solid-models, ep2-bull-rest-pose).
+const BULL_TURN_MAX := 6.5       # rad/s: a big man turns about in half a second, he never whips round
 func _build_bull(pos: Vector3, facing: float = 0.0) -> Ep2Actor:
 	var b := Ep2Actor.new()
 	b.name = "InfernoBull"
 	b.position = pos
 	b.body_radius = 0.55                         # K2: Inferno is a solid body
+	b.turn_max = BULL_TURN_MAX
 	_visuals.add_child(b)
 	var ok: bool = b.setup(SmeltingFacilityChamber.BULL_RIG_MODEL, BULL_RIG_H, BULL_HEIGHT,
 		{"walk": SmeltingFacilityChamber.BULL_WALK_CLIP, "run": SmeltingFacilityChamber.BULL_RUN_CLIP}, [BULL_IDLE])

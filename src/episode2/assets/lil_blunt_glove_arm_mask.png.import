@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c28njpsdoh8ew"
-path="res://.godot/imported/lil_blunt_forearm_height.png-52f64220b86a3306851624ad971a6ab5.ctex"
+uid="uid://dliwp0ejss8b3"
+path="res://.godot/imported/lil_blunt_glove_arm_mask.png-b491049a28864e3d94b3fb71a858b48c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/lil_blunt_forearm_height.png"
-dest_files=["res://.godot/imported/lil_blunt_forearm_height.png-52f64220b86a3306851624ad971a6ab5.ctex"]
+source_file="res://src/episode2/assets/lil_blunt_glove_arm_mask.png"
+dest_files=["res://.godot/imported/lil_blunt_glove_arm_mask.png-b491049a28864e3d94b3fb71a858b48c.ctex"]
 
 [params]
 

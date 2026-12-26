@@ -9,6 +9,7 @@ const GY := 18
 const MAX_AHEAD := 0.45       # share of the screen he may cover while Lil Blunt looks at the gate or where the game turns him
 const MAX_AT_HIM := 0.40      # ...and while he looks straight at him
 const MIN_SKIN_M := 0.55      # his nearest skin to the eye
+const MIN_TURN_M := 0.35      # ...and he or his rifle while he turns round
 const MAX_EASE_MPS := 2.0     # Lil Blunt makes room at a walk, never in a jump
 const PLACES := {
 	"walked straight on": Vector2(0.0, 0.14), "middle of the cage": Vector2(0.0, 0.0), "by the lever": Vector2(-1.3, 0.35),
@@ -71,7 +72,7 @@ func _ride(tag: String, at: Vector2, first: bool, pushing := false) -> void:
 	F.attach_tap(bull)
 	if first:                                      # he is there before Inferno is
 		lift._player_pos = Vector3(at.x, 0.0, at.y)
-	var m := {"ahead": 0.0, "ahead_at": "", "him": 0.0, "near": INF, "near_at": "", "out": 0.0, "pen": 0.0, "ease": 0.0, "lever": INF, "bars": 0.0}
+	var m := {"ahead": 0.0, "ahead_at": "", "him": 0.0, "near": INF, "turn": INF, "near_at": "", "out": 0.0, "pen": 0.0, "ease": 0.0, "lever": INF, "bars": 0.0}
 	var n := 0
 	var rise_end := false
 	var last: Vector3 = lift._player_pos
@@ -102,6 +103,11 @@ func _ride(tag: String, at: Vector2, first: bool, pushing := false) -> void:
 		last = lift._player_pos
 		m.pen = maxf(m.pen, F.point_penetration_cm(bull, lift._player_pos, MineLiftChamber.BODY_R, 1.6))
 		var beat: String = lift.get_beat_name()
+		if beat in ["ARRIVE", "BOARD"] and lift._on_cage and bull.position.z > 0.5 and i % 3 == 0:     # he turns round with his rifle
+			var turning: PackedVector3Array = F.skinned_points(bull, 5)
+			turning.append_array(_held(bull))
+			for p in turning:
+				m.turn = minf(m.turn, p.distance_to(lift._player_pos + Vector3.UP * lift.eye_height))
 		if beat == "LEVER":
 			m.lever = minf(m.lever, lift.lever_contact_error())
 		if beat == "SURFACE" and i % 3 == 0:
@@ -133,6 +139,7 @@ func _ride(tag: String, at: Vector2, first: bool, pushing := false) -> void:
 	check("%s: he covers at most %d%% of the view ahead" % [who, MAX_AHEAD * 100], rise_end and m.ahead <= MAX_AHEAD, "%.0f%% %s" % [m.ahead * 100.0, m.ahead_at])
 	check("...at most %d%% when looked straight at" % (MAX_AT_HIM * 100), rise_end and m.him <= MAX_AT_HIM, "%.0f%%" % (m.him * 100.0))
 	check("...and no part of him comes nearer the eye than %.2f m" % MIN_SKIN_M, m.near >= MIN_SKIN_M, "%.2f m" % m.near)
+	check("...nor does he or his rifle as he turns round in the cage", m.turn >= MIN_TURN_M, "%.2f m" % m.turn)
 	check("...his fist closes on the grip, he stays in the cage and out of Lil Blunt", m.lever <= MineLiftChamber.LEVER_CONTACT_M and m.out <= 0.0 and m.pen <= 0.0,
 		"lever %.3f m, out %.1f cm, inside %.1f cm" % [m.lever, m.out, m.pen])
 	check("...and Lil Blunt is never jumped anywhere", m.ease <= MAX_EASE_MPS, "%.2f m/s" % m.ease)

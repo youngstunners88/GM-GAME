@@ -2,26 +2,26 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpge23m3m128t"
-path="res://.godot/imported/lil_blunt_forearm_albedo.png-7aec4d3730653eb2a735fbc5e81ca786.ctex"
+uid="uid://c28njpsdoh8ew"
+path="res://.godot/imported/lil_blunt_forearm_height.png-25b8fc4b0410d6a493da4f425a1c6005.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/episode2/extras/armory/lil_blunt_forearm_albedo.png"
-dest_files=["res://.godot/imported/lil_blunt_forearm_albedo.png-7aec4d3730653eb2a735fbc5e81ca786.ctex"]
+source_file="res://src/episode2/assets/lil_blunt_forearm_height.png"
+dest_files=["res://.godot/imported/lil_blunt_forearm_height.png-25b8fc4b0410d6a493da4f425a1c6005.ctex"]
 
 [params]
 
-compress/mode=1
+compress/mode=0
 compress/high_quality=false
 compress/lossy_quality=0.85
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
@@ -31,4 +31,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
