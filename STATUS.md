@@ -16,7 +16,7 @@
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.
   - **Not checked:** a browser or a phone. Seen, not touched: brown stripes on the back of his helmet and between his back straps.
-- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (ready, ships on the next train; not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
+- 2026-12-26 (newest): **Inferno walks into the elevator cleanly and talks with his own mouth to the end** (LIVE on itch (master `b185c552`, uploaded 2026-12-26 22:14 KST); not founder-verified). Picture, mouth shut / open: `docs/captures/inferno-lift-talk/mouth_shut_open.jpg`.
   - **Mouth:** each room holds its own Inferno and the line stayed with the one left behind: he was silent for 1.9 s when followed, 4.1 s when Lil Blunt ran ahead. Now 0 s. The rule is the same for every speaker and every room change.
   - **Seen better:** his face was black in the cage. It has light now, and his jaw opens wider.
   - **Glitches gone:** the hand that jumped 0.96 m at the lever, the whip turns, the frozen leap over the lava, his rifle growing 27% at the door, the foot that jumped 0.8 m at the woods.
