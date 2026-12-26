@@ -1097,6 +1097,18 @@
         "Import what changed",
         66
       ]
+    },
+    {
+      "id": 51953761837,
+      "at": 1798291354,
+      "branch": "master",
+      "result": "success",
+      "min": 4.0,
+      "failed": [],
+      "slow": [
+        "Secret scan (gitleaks)",
+        83
+      ]
     }
   ]
 }
