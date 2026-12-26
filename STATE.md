@@ -12,7 +12,7 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 aboard: claude/vibrant-cerf-hm9hnw
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
-landed: 0219e06c claude/peaceful-keller-rp0rce (deploy not proven yet)
+landed: 0219e06c claude/peaceful-keller-rp0rce (live)
 checks: last 12 checks: 1 failed, 4 min typical. Slowest: Checkout code (78s)
 account: acct-9e9d83 working
 account: acct-dc90a8 LIMITED until 2026-12-27 02:00 UTC
