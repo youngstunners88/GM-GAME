@@ -1,6 +1,6 @@
 extends Node
 ## The Stockpile and its crew alone (no town), stepped at a fixed 30 Hz and captured at chosen seconds: a quick look at the work.
-## xvfb-run -a godot --path . --rendering-driver opengl3 res://tools/ep2_shots/stockpile_crew_shot.tscn -- <out_dir> <view,view> <s,s,s>
+## xvfb-run -a godot --path . --fixed-fps 30 --rendering-driver opengl3 res://tools/ep2_shots/stockpile_crew_shot.tscn -- <out_dir> <view,view> <s,s,s>
 ## A view "breaker-Left" is a close-up of that man's hand.
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const CREW := preload("res://src/episode2/extras/stockpile/stockpile_workers.gd")
@@ -11,7 +11,8 @@ const VIEWS := {                          # local eye, local target, fov
 	"beam": [Vector3(1.9, 1.75, 4.1), Vector3(2.7, 1.2, 1.8), 45.0], "pour": [Vector3(3.0, 1.8, -2.6), Vector3(4.6, 1.0, -4.0), 60.0],
 	"heap": [Vector3(-5.6, 1.5, 5.0), Vector3(-5.6, 0.7, 2.0), 50.0], "lift": [Vector3(1.4, 1.4, 4.4), Vector3(2.9, 0.7, 2.6), 50.0],
 	"inside": [Vector3(0.2, 1.7, 1.6), Vector3(-1.2, 1.3, -6.0), 68.0], "dig": [Vector3(6.6, 1.7, 7.4), Vector3(9.2, 0.8, 3.9), 50.0], "tip": [Vector3(-6.4, 1.7, 7.6), Vector3(-9.4, 0.8, 4.2), 55.0],
-	"count": [Vector3(0.9, 1.7, 0.2), Vector3(-0.8, 0.9, -3.4), 62.0], "yard": [Vector3(0.0, 6.5, 17.5), Vector3(0.0, 0.0, 2.5), 62.0], "high": [Vector3(-1.0, 8.0, 9.5), Vector3(-1.0, 0.0, 1.5), 60.0],
+	"count": [Vector3(0.9, 1.7, 0.2), Vector3(-0.8, 0.9, -3.4), 62.0], "yard": [Vector3(0.0, 6.5, 17.5), Vector3(0.0, 0.0, 2.5), 62.0], "pick": [Vector3(-6.0, 1.55, 7.2), Vector3(-6.7, 0.75, 3.1), 46.0],
+	"smoke": [Vector3(-2.2, 1.6, 7.0), Vector3(-3.9, 1.25, 4.85), 36.0], "smoke2": [Vector3(-3.0, 1.62, 5.75), Vector3(-3.85, 1.42, 4.85), 38.0], "founder": [Vector3(-8.2, 1.7, 9.6), Vector3(-5.0, 0.9, 2.6), 62.0], "dirt": [Vector3(9.6, 1.7, 7.2), Vector3(9.7, 0.5, 4.9), 45.0], "high": [Vector3(-1.0, 8.0, 9.5), Vector3(-1.0, 0.0, 1.5), 60.0],
 }
 
 
@@ -49,12 +50,15 @@ func _ready() -> void:
 		get_tree().quit()
 		return
 	var t: float = 0.0
+	# nothing is drawn between shots: needs --fixed-fps 30, and must go if the yard gets GPU particles
+	RenderingServer.render_loop_enabled = false
 	for s in a[2].split(","):
 		while t < float(s):
 			crew.tick(1.0 / 30.0)
 			t += 1.0 / 30.0
-			if t > float(s) - 0.35:
-				await get_tree().process_frame                      # the arm solvers run once a drawn frame
+			if t > float(s) - 4.0:
+				await get_tree().process_frame                      # the arm solvers and the smoke run once a frame
+		RenderingServer.render_loop_enabled = true
 		for v in a[1].split(","):
 			var at: Array = _hand_view(crew, v) if v.contains("-") else VIEWS[v]
 			cam.fov = at[2]
@@ -64,6 +68,7 @@ func _ready() -> void:
 			await get_tree().process_frame
 			await RenderingServer.frame_post_draw
 			vp.get_texture().get_image().save_jpg(a[0].path_join("%s_%05.1f.jpg" % [v, float(s)]), 0.88)
+		RenderingServer.render_loop_enabled = false
 		print("t %.1f " % t, crew.workers.map(func(w) -> String: return "%s:%s" % [w.id, w.state]))
 	get_tree().quit()
 

@@ -156,7 +156,7 @@ func _yard() -> void:
 	check("no barrow is held up for long", longest_held < 12.0, "%.1f s, %s" % [longest_held, held_at])
 	check("a man standing or talking stands up straight", lean < 40.0, "%.0f deg at worst" % lean)
 	check("nobody jumps", step < 0.11, "%.3f m a step, %s" % [step, step_at])
-	check("two shovels are at it", yard.stacked - stacked0 > 20 and states.has("digger:dig"), "%d shovelfuls onto the heap" % (yard.stacked - stacked0))
+	check("the shovel and the pick are at it", yard.stacked - stacked0 > 20 and states.has("digger:dig"), "%d blows of the pick" % (yard.stacked - stacked0))
 	check("the dirt barrow makes its trips", trips >= 4, "%d" % trips)
 	check("gold bars are weighed and written down", written >= 8, "%d" % written)
 	check("every bar is somewhere", yard.bars.size() == yard.BARS and yard._pile_bars(0).size() + yard._pile_bars(1).size()

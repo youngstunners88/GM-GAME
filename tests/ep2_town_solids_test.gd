@@ -3,7 +3,8 @@ extends Node
 ##   godot --headless --path . res://tests/ep2_town_solids_test.tscn   -> EP2_TOWN_SOLIDS: N checks, 0 FAIL
 const AUDIT := preload("res://tools/ep2_shots/walk_through_audit.gd")
 const STEP := 0.25
-const STUCK_MOST := 4                               # square on to a post he has to step aside, as anyone would
+## Straight walks that end at something really standing there: the barrels beside one porch, the hitching rail beside another.
+const IN_THE_WAY := {"Bldg_B": 9, "Bldg_C": 10}
 const FROM := Vector2(0.0, 1420.0)
 var n := 0
 var bad := 0
@@ -70,7 +71,7 @@ func _ready() -> void:
 				continue
 			if _walk(c, c.collide_walker, from, piece) and not _walk(c, c._collide, from, piece):
 				stuck.append(from)
-		check("%s: nobody who could walk in is caught on the way" % piece, stuck.size() <= STUCK_MOST, "%d of 40: %s" % [stuck.size(), stuck.slice(0, 4)])
+		check("%s: nobody who could walk in is caught on the way" % piece, stuck.size() <= int(IN_THE_WAY.get(piece, 0)), "%d of 40: %s" % [stuck.size(), stuck.slice(0, 4)])
 	print("EP2_TOWN_SOLIDS: %d checks, %d FAIL" % [n, bad])
 	get_tree().quit(1 if bad else 0)
 

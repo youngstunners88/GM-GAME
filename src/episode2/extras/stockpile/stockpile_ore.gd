@@ -35,6 +35,11 @@ func setup() -> void:
 	_kit = (load(SITE.STOCKPILE) as PackedScene).instantiate() as Node3D
 
 
+## The kit the pieces are copied from.
+func kit() -> Node3D:
+	return _kit
+
+
 ## The kit goes with this node, not with a move of the room in the tree.
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and is_instance_valid(_kit):

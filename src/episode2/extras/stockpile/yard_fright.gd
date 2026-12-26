@@ -106,7 +106,7 @@ func step(job: Object, m: Node3D, busy: bool, delta: float) -> void:
 			_:                                                        # half crouched, watching where it came from
 				_face(m, at, delta)
 				if r.t < 2.4:
-					m.scrub("Stoop", 0.34, 0.15)
+					m.scrub("Stoop", 0.42, 0.15)
 					m.nod = -0.15
 				else:
 					m.play("Alert")
