@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798307951.0846286,
   "lease_until": 1798312451.0846286,
-  "train": "claude/train-20261226-1716-76ffd5f5",
+  "train": "claude/quirky-volta-008f78",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,17 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/quirky-volta-008f78",
+      "sha": "f68992386b0d88ce24671e1aa39a9b8f2d46e51b",
+      "aboard": [
+        [
+          "claude/quirky-volta-008f78",
+          "f68992386b0d88ce24671e1aa39a9b8f2d46e51b"
+        ]
+      ],
+      "own": true
+    },
     "landed": {
       "sha": "6edc8f67142bb3dd25dadfae03364ad14db7e410",
       "branches": [
