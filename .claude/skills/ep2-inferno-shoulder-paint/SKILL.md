@@ -20,12 +20,17 @@ told everyone to leave it; the founder then reported it again (2026-12-23). Chec
 It is a separate shell in the mesh, so it has its own surface and tiling red weave: `inferno_bandana.py` (`--check` -> `EP2_BANDANA`). The hide
 shader multiplies by vertex colour, which carries the fold shading. Never paint it from the T-pose sheet: his sides and back have no red there.
 
+# His helmet, sides and back
+`inferno_back.py` (`--check` -> `EP2_BACK`) gives every face that does not look at the sheet its own surface: neutral grain times a colour per
+vertex taken from the front of the same part. The harness is told from skin by its sculpted edges (38 degrees). The Compatibility renderer
+reads vertex colour as sRGB: store it that way, or it comes out far too dark.
+
 # Recipe
 1. Run all three gates on the shipped GLB. A green gate only covers its own region.
 2. Reproduce the founder's view: `tools/ep2_shots/inferno_grip_shot.tscn -- scene=lift out=<dir>`.
 3. Fix UVs only: move the triangles AND their ring onto the fur patch, on their own vertices, so no triangle spans two charts. Never blur or
    repaint the shared texture: other parts of him sample the same texels.
-4. Order for a re-exported model: arm, shoulder tops, front delts, `inferno_finger_bones.py`, then `inferno_bandana.py`.
+4. Order for a re-exported model: arm, shoulder tops, front delts, `inferno_finger_bones.py`, `inferno_bandana.py`, then `inferno_back.py`.
 5. Re-run all three gates, reimport, capture again and LOOK.
 
 A lumpy or folded shoulder with clean fur is the POSE: see `ep2-inferno-rifle-grip` (elbow direction).

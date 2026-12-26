@@ -148,6 +148,10 @@ func _bow_in_camera() -> void:
 
 
 func _ready() -> void:
+	# The web build grows his arm before the streamed pack has downloaded: a map in there is null and crashes the engine.
+	for path: String in [Ep2LilBluntArms.ARM_MAPS % "albedo", Ep2LilBluntArms.ARM_MAPS % "normal", Ep2LilBluntArms.ARM_MAPS % "height",
+			Ep2LilBluntArms.STUB_MASK]:
+		check("%s ships in the main pack" % path.get_file(), ResourceLoader.exists(path) and not path.begins_with("res://src/episode2/extras/"))
 	# the bow (both arms)
 	if Ep2BowView.has_founder():
 		var bow: Node3D = Ep2BowView.make_founder()

@@ -116,7 +116,7 @@ static func _planted(man: Dictionary, g: Dictionary, side: String, p: float) -> 
 	var sk: Skeleton3D = man.sk
 	var ankle: Vector3 = sk.get_bone_global_rest(man.b[side + "Foot"]).origin
 	var ball: float = (sk.get_bone_global_rest(man.b[side + "ToeBase"]).origin - ankle).dot(man.fwd) * man.unit
-	var pivot: float = ball if pitch < 0.0 else -0.05
+	var pivot: float = ball if pitch < 0.0 else -float((man.get("heel", {}) as Dictionary).get(side, 0.05))
 	var high: float = (ankle.dot(man.up) - float(man.ground)) * man.unit
 	var x: float = float(g.ahead) - float(g.stride) * p + pivot - pivot * cos(pitch) - high * sin(pitch)
 	# on a flight the tread he steps on is one riser up as he lands (climbing), or level with him (going down: the top tread is the landing)
@@ -201,7 +201,7 @@ static func solve(man: Dictionary, pose: Dictionary, g: Dictionary, phase: float
 		SOLVE._aim(sk, b[side + "Leg"], rot, G, target - (G.call(b[side + "Leg"]) as Transform3D).origin)
 		_set_global(sk, b[side + "Foot"], rot, G, Basis(right, at.z) * foot_rest.basis)
 		# the toes stay on the ground while the heel comes up over them
-		if at.z < 0.0 and p < float(g.stance): _set_global(sk, b[side + "ToeBase"], rot, G, sk.get_bone_global_rest(b[side + "ToeBase"]).basis)
+		if at.z < 0.0 and (p < float(g.stance) or g.get("level_toes", false)): _set_global(sk, b[side + "ToeBase"], rot, G, sk.get_bone_global_rest(b[side + "ToeBase"]).basis)
 		elif p >= float(g.stance):
 			var ease_back: float = 1.0 - smoothstep(0.0, 0.35, (p - float(g.stance)) / (1.0 - float(g.stance)))
 			_set_global(sk, b[side + "ToeBase"], rot, G, Basis(right, at.z * (1.0 - ease_back)) * sk.get_bone_global_rest(b[side + "ToeBase"]).basis)
