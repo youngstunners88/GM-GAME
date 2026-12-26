@@ -968,7 +968,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798307599.6052222,
+      "seen": 1798308526.7574353,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -987,6 +987,13 @@
       "session": "731d1365-585a-5ed5-a599-f2e98744962a",
       "state": "working",
       "at": 1798307599.605226
+    },
+    "claude/exciting-clarke-yo7uy2": {
+      "brief": "Task: Rich & Utah's counter shows every weapon without Lil Blunt's hands, and one Borchardt tab instead of two. Context: founder 2026-12-26; Ep2ArmoryShop.WEAPON_TABS (HELD C93, HELD TOMMY, PICKAXE), _card_art used the selector icons (hands), _showcase_model fell back to first-person scans for guns he does not own. Constraints: the in-game weapon selector (Tab) and first-person views keep his hands; pack budgets. Done: tabs, cards and case all gun only, tests green, before/after captures, ship.py ready.",
+      "holder": "acct-9e9d83",
+      "session": "c83a28da-5b5c-541d-bf7a-a61f49f53307",
+      "state": "working",
+      "at": 1798308526.7574387
     }
   },
   "playtest": {
