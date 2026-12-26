@@ -102,7 +102,7 @@ func _shoot(m: Node3D, bone: String, gun: String = "rifle") -> Dictionary:
 		var eye: Vector3 = at + Vector3(sin(a), 0.12, cos(a)) * (1.4 if gun == "pick" else 5.0)
 		var dir: Vector3 = (at - eye).normalized()
 		var see: Dictionary = law.trace(eye, dir)
-		if see.get("folk") != m:
+		if see.get("folk") != m or see.get("part") == "head" and bone != "Head":      # not through his face when it is his arm that is meant
 			continue
 		match gun:
 			"pick": out = law.melee_swing(eye, dir, 2.2)
@@ -253,7 +253,7 @@ func _held() -> void:
 	print("-- nothing vanishes or hangs in the air")
 	var rows: Array = [
 		["digger", "his shovel", func() -> bool: return yard.shovels.digger.held > 0.9 and yard.shovels.digger.t > 1.2, func() -> Node3D: return yard.shovels.digger.node],
-		["stacker", "his shovel", func() -> bool: return yard.shovels.stacker.held > 0.9, func() -> Node3D: return yard.shovels.stacker.node],
+		["stacker", "his pickaxe", func() -> bool: return yard.shovels.stacker.held > 0.9, func() -> Node3D: return yard.shovels.stacker.node],
 		["barrowman", "the dirt barrow", func() -> bool: return yard.by_id.barrowman.state == "push" and yard.barrow.s > 3.0, func() -> Node3D: return yard.barrow.node],
 		["hauler", "the ore barrow", func() -> bool: return sp.by_id["hauler"].state == "push" and sp._s > 1.5, func() -> Node3D: return sp.barrow],
 		["porter", "the gold bar", func() -> bool: return not yard._held.is_empty() and yard.by_id.porter.path.size() > 0, func() -> Node3D: return yard._held.node],
@@ -409,8 +409,8 @@ func _work() -> void:
 		var dirt: int = yard.stacked
 		held = _busy(600.0)
 		check("...ten minutes with nobody stuck", held.is_empty(), str(held))
-		check("...ore is broken, bars are weighed and dirt is shovelled", sp.ore.made - ore >= 8 and yard.sheets * yard.BARS + yard.page - sheets >= 4 and yard.stacked - dirt >= 10,
-			"%d pieces, %d bars, %d shovelfuls" % [sp.ore.made - ore, yard.sheets * yard.BARS + yard.page - sheets, yard.stacked - dirt])
+		check("...ore is broken, bars are weighed and rock is picked clean", sp.ore.made - ore >= 8 and yard.sheets * yard.BARS + yard.page - sheets >= 4 and yard.stacked - dirt >= 10,
+			"%d pieces, %d bars, %d blows of the pick" % [sp.ore.made - ore, yard.sheets * yard.BARS + yard.page - sheets, yard.stacked - dirt])
 	if part.x == 0:
 		print("-- one after another until nobody is left")
 		_fresh(3)
@@ -446,7 +446,7 @@ func _voice() -> void:
 	_fresh()
 	var ids: Array = Ep2TownVoiceBank.LINES.keys().filter(func(k: String) -> bool: return k.begins_with("yard_"))
 	var mute: Array = ids.filter(func(k: String) -> bool: return Ep2TownVoiceBank.stream(k) == null)
-	check("every line is recorded", ids.size() == 175 and mute.is_empty(), "%d lines, without a take: %s" % [ids.size(), mute])
+	check("every line is recorded", ids.size() == 184 and mute.is_empty(), "%d lines, without a take: %s" % [ids.size(), mute])
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/town-audio.json"))
 	var own: Dictionary = {}
 	for who in d.voices:

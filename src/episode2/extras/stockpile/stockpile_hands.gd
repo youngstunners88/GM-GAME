@@ -1,11 +1,12 @@
 extends Node3D
-## The Stockpile's second team, round the crew's ore line: a digger, a barrowman and a stacker on the pay dirt, a porter and a clerk who
+## The Stockpile's second team, round the crew's ore line: a digger, a barrowman and a man on the pick (the stacker) on the pay dirt, a porter and a clerk who
 ## weigh and write down every gold bar, and a foreman. The work makes the reasons (a full page, a light bar, a slow barrow, a worn hammer)
 ## and the reasons make the rows, the talks and the trips into town.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const MAN := preload("res://src/episode2/extras/stockpile/crew_man.gd")
 const SHOVEL := preload("res://src/episode2/extras/stockpile/yard_shovel.gd")
+const PICK := preload("res://src/episode2/extras/stockpile/yard_pick.gd")
 const BARROW := preload("res://src/episode2/extras/stockpile/yard_barrow.gd")
 const TALK := preload("res://src/episode2/extras/stockpile/yard_talk.gd")
 const ERRAND := preload("res://src/episode2/extras/stockpile/yard_errand.gd")
@@ -19,26 +20,27 @@ const HANDS := [
 	["porter", PEOPLE + "townsman_bald_worker.glb", 1.82, Vector2(-3.0, -2.2), PI, Color.WHITE],
 	["digger", PEOPLE + "auction_attendee.glb", 1.77, Vector2(8.5, 3.6), 1.58, Color(0.92, 0.84, 0.74)],
 	["barrowman", PEOPLE + "auction_brownvest.glb", 1.79, Vector2(10.8, 4.75), -PI * 0.5, Color(0.90, 0.84, 0.76)],
-	["stacker", CREW + "crew_carrier.glb", 1.75, Vector2(-9.9, 3.3), 1.15, Color(1.0, 0.86, 0.72)],
+	["stacker", CREW + "crew_carrier.glb", 1.75, Vector2(-7.75, 3.75), 2.15, Color(1.0, 0.86, 0.72)],
 ]
 const NODES := {
 	"post": Vector2(-0.6, -4.38), "aisle": Vector2(0.86, -4.3), "mid": Vector2(0.72, -1.3), "scale2": Vector2(-0.4, -2.18), "pile0": Vector2(-3.0, -2.2),
 	"pile1": Vector2(1.9, -2.2), "bay": Vector2(3.0, -1.2), "side": Vector2(5.5, -0.25), "post_right": Vector2(5.85, 1.3), "yard": Vector2(5.6, 5.0),
 	"digger": Vector2(7.1, 3.1), "lane": Vector2(4.6, 7.6), "over": Vector2(1.2, 6.3), "scale": Vector2(2.4, 4.2), "lane_mid": Vector2(-2.0, 7.7),
-	"lane_left": Vector2(-7.6, 7.7), "west": Vector2(-7.75, 4.8), "breaker": Vector2(-6.9, 3.7), "stacker": Vector2(-8.6, 3.9),
+	"lane_left": Vector2(-7.6, 7.7), "west": Vector2(-7.7, 5.5), "breaker": Vector2(-5.9, 4.1), "stacker": Vector2(-8.0, 5.2),
 	"back": Vector2(0.8, -5.4), "racks": Vector2(-1.8, -5.5), "bin": Vector2(3.1, -3.3), "gate": Vector2(0.8, 11.8),
 }
 const EDGES := [["post", "aisle"], ["aisle", "mid"], ["aisle", "back"], ["back", "racks"], ["mid", "scale2"], ["scale2", "pile0"], ["scale2", "pile1"],
 	["mid", "pile1"], ["mid", "bay"], ["bay", "bin"], ["bay", "side"], ["side", "post_right"], ["post_right", "yard"], ["post_right", "digger"],
 	["yard", "lane"], ["yard", "scale"], ["lane", "over"], ["over", "scale"], ["over", "lane_mid"], ["lane", "lane_mid"], ["lane_mid", "lane_left"],
-	["lane_left", "west"], ["west", "breaker"], ["west", "stacker"], ["lane", "gate"], ["lane_mid", "gate"]]
+	["lane_left", "west"], ["west", "breaker"], ["lane_mid", "breaker"], ["west", "stacker"], ["lane", "gate"], ["lane_mid", "gate"]]
 
 const DIG_AT := Vector2(9.2, 2.75)            # where the digger's blade goes in
 const TRAY_AT := Vector2(9.5, 4.75)           # the parked barrow's tray
 const TIP_AT := Vector2(-9.6, 5.0)            # the tipped dirt
-const TIP_DIG := Vector2(-9.55, 4.45)
-const HEAP_TOSS := Vector2(-8.35, 2.45)
-const HEAP_FOOT := Vector2(-8.95, 2.75)
+const PICK_SIDE := Vector2(-0.84, 0.54)       # which side of the rock the man on the pick stands
+const DIRT_A_BLOW := 0.50                     # shovelfuls of the tipped dirt he works off with each blow
+const ROCK_CROWN := 0.18                      # m over the rock's middle: where the point lands
+const NEXT_ROCK := 9.0                        # s a clean rock lies when there is no breaker
 const OUT_PATH := [Vector2(10.8, 4.75), Vector2(9.4, 4.95), Vector2(8.1, 6.0), Vector2(6.6, 7.9), Vector2(4.4, 9.0), Vector2(0.0, 9.1), Vector2(-5.6, 9.1),
 	Vector2(-8.2, 9.0), Vector2(-9.45, 8.3), Vector2(-9.6, 7.2)]
 const TURN_AT := Vector2(-9.6, 8.6)
@@ -47,9 +49,10 @@ const HOME_PATH := [Vector2(-9.6, 8.6), Vector2(-8.6, 9.9), Vector2(-6.0, 10.4),
 const LOADED_MPS := 0.94
 const EMPTY_MPS := 1.28
 const WALK_MPS := 1.18
+const THINKS_AGAIN := 5.0                     # s held up before he looks for another way there
 const HURRY_MPS := 1.55                       # the foreman after somebody
 const TOWN_MPS := 1.35
-const PILE_MAX := 14.0                        # shovelfuls lying at the tip before the stacker is behind
+const PILE_MAX := 14.0                        # shovelfuls lying at the tip before the man on the pick is behind
 
 const BARS := 8
 const BAR := Vector3(0.34, 0.09, 0.15)
@@ -67,7 +70,7 @@ const ROUNDS := {"watch": 1.0, "racks": 0.8, "chase_digger": 1.0, "chase_stacker
 	"rich": 1.3, "dude": 0.9}
 
 
-const STARTS := {"foreman": "watch", "clerk": "post", "porter": "rest", "digger": "dig", "barrowman": "park", "stacker": "stack"}
+const STARTS := {"foreman": "watch", "clerk": "post", "porter": "rest", "digger": "dig", "barrowman": "park", "stacker": "rest"}
 
 
 class Hand:
@@ -189,11 +192,12 @@ func _build_gear() -> void:
 	_tip.name = "TippedDirt"
 	SITE.wet_dirt(_tip)
 	_show_tip(100.0)
-	for row in [["digger", DIG_AT, TRAY_AT, 0.0], ["stacker", TIP_DIG, HEAP_TOSS, 0.25]]:
-		var s = SHOVEL.new()
-		s.setup(kit, self, by_id[row[0]].m, _w(row[1]), _w(row[2]))
-		s.over = row[3]
-		shovels[row[0]] = s
+	var spade = SHOVEL.new()
+	spade.setup(kit, self, by_id.digger.m, _w(DIG_AT), _w(TRAY_AT))
+	shovels.digger = spade
+	shovels.stacker = PICK.new()
+	shovels.stacker.setup(self)
+	_stand_to_rock()
 	shovels.digger.face = _height_at("Works_Pile_Fines1", _w(DIG_AT))
 	var head := Node3D.new()
 	head.name = "BarScale"
@@ -202,7 +206,7 @@ func _build_gear() -> void:
 	_beam = SITE.take(depot, "ScaleBeam", head)
 	_beam.position = BEAM_AT
 	_poise = SITE.take(depot, "ScalePoise", _beam)
-	_spare = SITE.take(depot, "Sledge", self)
+	_spare = SITE.take_moving(depot, "Sledge", self)
 	_spare.name = "SpareHammer"
 	_spare_rest = SITE.xform() * Transform3D(Basis(Vector3.BACK, -0.14), SPARE_AT)
 	_spare_rest = _spare_rest * Transform3D(Basis(Vector3.BACK, PI), Vector3(0.0, 0.98, 0.0))      # head down, the butt on the post
@@ -232,6 +236,16 @@ func _build_gear() -> void:
 			pair[0].add_point(_w(pts[i]), -tan, tan)
 	kit.free()
 	depot.free()
+
+
+## The man on the pick, whoever he is now, takes his stand where his own swing meets the rock.
+func _stand_to_rock() -> void:
+	var m: Node3D = by_id.stacker.m
+	if m.down != "":
+		return
+	var p = shovels.stacker
+	p.measure(m, crew.rock.home + Vector3.UP * ROCK_CROWN, crew._w_dir(Vector3(PICK_SIDE.x, 0.0, PICK_SIDE.y)))
+	m.stand_at(p.stand, p.yaw)
 
 
 ## The second team as it stands at the start of a shift, whoever holds each job now.
@@ -283,6 +297,7 @@ func start_shift() -> void:
 	_spare_held = 0.0
 	_spare.global_transform = _spare_rest
 	barrow.park(by_id.barrowman.m)
+	_stand_to_rock()
 	for id in shovels:
 		shovels[id].reset()
 		if by_id[id].m.down == "":
@@ -379,7 +394,7 @@ func _tell_crowd(h: Hand) -> void:
 ## One man of the yard tells another his turn has come.
 func _pass_on(from: String, topic: String, sign_: String, to: String) -> void:
 	if crew.calls != null:
-		var next: Node3D = by_id[to].m
+		var next: Node3D = by_id[to].m if by_id.has(to) else crew.by_id[to].folk
 		crew.calls.pass_on(by_id[from].m, topic, sign_, func() -> Vector3: return next.global_position)
 
 
@@ -426,7 +441,7 @@ func _pick() -> String:
 			continue
 		match k:
 			"chase_digger": v *= 1.8 if by_id.digger.state == "rest" else 0.5
-			"chase_stacker": v *= 2.2 if tipped > PILE_MAX * 0.7 else 0.6
+			"chase_stacker": v *= 2.0 if by_id.stacker.state == "rest" else 0.6
 			"chase_breaker": v *= 1.5 if crew.by_id["breaker"].state == "wait" else 0.4
 			"row_scale": v *= 1.3 if crew.by_id["weighmaster"].state == "wait" else 0.6
 			"rich", "dude": v = v / (1.0 + 2.0 * float(trips.get(k, 0))) if _may_go(k) and k != _last_trip else 0.0
@@ -516,8 +531,8 @@ func _foreman(h: Hand, m, delta: float) -> void:
 					_next_round(h)
 		"chase_digger", "chase_stacker":
 			var who: Hand = by_id["digger" if h.state == "chase_digger" else "stacker"]
-			if h.talk == null and who.state in ["rest", "dig", "stack", "trim"] and who.talk == null and (who.state == "rest" or shovels[who.id].t < 0.1):
-				_open_talk([m, who.m], h.state, _w(TRAY_AT if who.id == "digger" else TIP_AT) + Vector3.UP * 0.4, true)
+			if h.talk == null and who.state in ["rest", "dig", "pick", "trim"] and who.talk == null and (who.state == "rest" or shovels[who.id].t < 0.1):
+				_open_talk([m, who.m], h.state, _w(TRAY_AT if who.id == "digger" else crew.HEAP_PICK) + Vector3.UP * 0.4, true)
 				h.talk = talks[-1]
 				who.talk = talks[-1]
 				_go(h, "done")
@@ -607,7 +622,7 @@ func _carry_spare(h: Hand, _delta: float) -> void:
 	h.m.reach("Right", _spare.global_position + shaft * 0.12, 1.0, 0.86, shaft if low else Vector3.ZERO)
 
 
-# ---------------------------------------------------------------- the digger and the stacker
+# ---------------------------------------------------------------- the digger and the man on the pick
 func _digger(h: Hand, m, delta: float) -> void:
 	var s = shovels.digger
 	match h.state:
@@ -639,38 +654,42 @@ func _digger(h: Hand, m, delta: float) -> void:
 			_trimming(h, m, delta, _w(Vector2(9.5, 1.9)) + Vector3.UP * 0.8)
 
 
+## The man on the pick: he knocks the dirt off the rock at the foot of the heap until only the gold and its stone are left for the hammer.
 func _stacker(h: Hand, m, delta: float) -> void:
-	var s = shovels.stacker
-	s.face = 0.05 + 0.28 * _tip_shown
+	var p = shovels.stacker
+	var rock = crew.rock
+	var squared: bool = m.turn_to(p.yaw, delta) < 0.05
 	match h.state:
-		"stack":
-			if s.t <= 0.0 and (tipped < 1.0 or h.n <= 0 or _tipping()):
+		"pick":
+			if p.t <= 0.0 and rock.crust.is_empty():
+				if rock.clean():
+					_pass_on("stacker", "clean", "come", "breaker")
 				_go(h, "rest")
 				return
-			if s.t <= 0.0:
-				s.aim(m, _w(TIP_DIG), _w(HEAP_TOSS), 0.25)
-			var what: String = s.stroke(m, delta)
-			if what == "full":
-				tipped = maxf(0.0, tipped - 1.0)
-			elif what == "toss":
-				stacked += 1
-				h.n -= 1
-				_fling(_w(HEAP_TOSS) + Vector3.UP * 0.75, m)
-			elif what == "done":
-				s.pace = rng.randf_range(1.0, 1.28)
+			match p.stroke(m, delta, not rock.here() or not squared or crew.way != null and crew.way.too_near(crew._heap_pick(), 1.15)):
+				"hit":
+					var at: Vector3 = rock.chip(m.global_position)
+					tipped = maxf(0.0, tipped - DIRT_A_BLOW)
+					stacked += 1
+					var chips: CPUParticles3D = crew._chips
+					chips.color = Color(0.62, 0.48, 0.34)
+					crew._puff(chips, at)
+					if stacked % 2 == 0:
+						crew._puff(crew._dust, at)
+					crew._sound("strike", at)
+				"done":
+					p.pace = rng.randf_range(1.05, 1.35)
 		"rest":
-			s.lean(m, delta)
+			p.lean(m, delta)
 			_wipe(h, m)
 			if not _beckoned and by_id.barrowman.state == "push" and barrow.s > _out.get_baked_length() * 0.72:
 				_beckoned = true
 				_pass_on("stacker", "dirt_tip", "", "barrowman")
-			if h.t > 1.2 + 2.6 * (1.0 - clampf(tipped / PILE_MAX, 0.0, 1.0)) and tipped >= 2.0 and not _tipping():
-				h.n = rng.randi_range(4, 8)
-				_go(h, "stack")
-			elif h.t > rest_for + 1.5:
-				_trim(h, _w(HEAP_FOOT), _w(HEAP_TOSS))
-		"trim":
-			_trimming(h, m, delta, _w(HEAP_TOSS) + Vector3.UP * 0.75)
+			if h.t > 1.0 and rock.here() and not rock.crust.is_empty():
+				_go(h, "pick")
+			elif h.t > NEXT_ROCK and rock.clean() and _down("breaker"):        # nobody comes for it: he turns the next one out
+				rock.roll_in(crew._heap_pick() + crew._w_dir(crew.ROLLS_FROM), true)
+				h.t = 0.0
 
 
 ## Between loads: a few shovelfuls of what has rolled down the pile, thrown back up it.
@@ -796,13 +815,14 @@ func _barrowman(h: Hand, m, delta: float) -> void:
 				_go(h, "park")
 
 
-## Somebody in front of the wheel.
+## Somebody in front of the wheel, no further off than it still has to go.
 func _way_shut(h: Hand) -> bool:
+	var far: float = minf(3.3, 2.15 + maxf(0.0, _out.get_baked_length() - barrow.s)) if h.state == "push" else 3.3
 	var fwd: Vector3 = h.m.global_basis.z.normalized()
 	for b in _bodies(h):
 		var d: Vector3 = (b as Vector3) - h.m.global_position
 		var along: float = d.dot(fwd)
-		if along > 0.4 and along < 3.3 and absf(d.dot(h.m.global_basis.x.normalized())) < 0.75:
+		if along > 0.4 and along < far and absf(d.dot(h.m.global_basis.x.normalized())) < 0.75:
 			return true
 	return false
 
@@ -1239,7 +1259,10 @@ func _follow(h: Hand, mps: float, delta: float) -> void:
 		m.play("Observe")
 		h.stuck += delta
 		h.waited += delta
-		if h.stuck > 1.3:
+		if h.waited > THINKS_AGAIN:
+			h.waited = 0.0
+			_other_way(h)
+		elif h.stuck > 1.3:
 			h.stuck = 0.0
 			_step_round(h, ahead)
 		return
@@ -1372,8 +1395,63 @@ func out_and_about() -> Array:
 	return out
 
 
-## World points along the yard's own ways, `from` left out.
-func _route(from: String, to: String) -> Array:
+## He has got nowhere: back to a spot he can walk straight to, and on from there by ways nobody stands in. With nothing to do where he was
+## going, he stays at that spot when there is no such way.
+func _other_way(h: Hand) -> void:
+	if h.errand != null or h.node == "":
+		return
+	var here: Vector3 = h.m.global_position
+	var bodies: Array = _bodies(h)
+	var solid: Array = _solid_near(here, h)
+	var shut: Array = NODES.keys().filter(func(n: String) -> bool: return bodies.any(func(b: Vector3) -> bool: return _flat_gap(b, _w(NODES[n])) < 0.55))
+	var from: String = _nearest_node(here, solid, shut)
+	if from == "":
+		return
+	var on: Array = _route(from, h.node, shut)
+	if on.is_empty() and from != h.node:
+		if h.id != "porter" or h.state != "rest":
+			return
+		h.node = from
+	h.path = [_w(NODES[from])] + on
+	h.detour.clear()
+	h.round_him = false
+
+
+## The closest spot he can walk straight to, "" when there is none.
+func _nearest_node(here: Vector3, solid: Array, shut: Array = []) -> String:
+	var best: String = ""
+	for n: String in NODES:
+		var at: Vector3 = _w(NODES[n])
+		if n in shut or _flat_gap(here, at) > 5.0 or best != "" and _flat_gap(here, at) >= _flat_gap(here, _w(NODES[best])):
+			continue
+		if _open_way(here, Vector3(at.x, here.y, at.z), solid):
+			best = n
+	return best
+
+
+## He drops whatever walk he is on and goes to `spot` from where he stands.
+func call_over(h: Hand, spot: String) -> void:
+	var here: Vector3 = h.m.global_position
+	var from: String = h.node
+	if not h.path.is_empty():
+		from = _nearest_node(here, _solid_near(here, h))
+		if from == "":
+			h.path = h.path + _route(h.node, spot)
+			h.node = spot
+			return
+		h.path = [_w(NODES[from])]
+	h.detour.clear()
+	h.round_him = false
+	h.path = h.path + _route(from, spot)
+	h.node = spot
+
+
+static func _flat_gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## World points along the yard's own ways, `from` left out, through none of the spots in `shut`; empty when there is no way.
+func _route(from: String, to: String, shut: Array = []) -> Array:
 	if from == to:
 		return []
 	var cost: Dictionary = {from: 0.0}
@@ -1385,11 +1463,15 @@ func _route(from: String, to: String) -> Array:
 		if c == to:
 			break
 		for n in _links[c]:
+			if n in shut:
+				continue
 			var v: float = cost[c] + (NODES[c] as Vector2).distance_to(NODES[n])
 			if v < float(cost.get(n, INF)):
 				cost[n] = v
 				prev[n] = c
 				open.append(n)
+	if not prev.has(to):
+		return []
 	var out: Array = []
 	var at: String = to
 	while at != from:
@@ -1435,7 +1517,10 @@ func _alert(h: Hand, delta: float) -> void:
 		off = 0.0
 	m.look = move_toward(m.look, clampf(off, -1.1, 1.1) if h.alert_t > 0.6 else 0.0, delta * 4.0)
 	if h.id in shovels:
-		shovels[h.id].keep(m)
+		if h.id == "stacker":
+			shovels.stacker.lean(m, delta)
+		else:
+			shovels[h.id].keep(m)
 		m.look = clampf(off, -1.0, 1.0) * smoothstep(0.0, 0.4, h.alert_t)
 	elif h.id == "barrowman":
 		m.play("Observe")

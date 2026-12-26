@@ -165,6 +165,52 @@ static func take(kit: Node, piece: String, parent: Node3D) -> Node3D:
 	return n
 
 
+## A copy of one piece that moves: its grain is mapped on the piece itself, so the picture travels with it.
+static func take_moving(kit: Node, piece: String, parent: Node3D) -> Node3D:
+	var n: Node3D = take(kit, piece, parent)
+	if n != null:
+		ride(n)
+	return n
+
+
+static var _riding: Dictionary = {}
+
+
+## Every world-mapped material under `n` becomes one that is mapped on the thing it is painted on, and bright kit iron becomes the
+## depot's dark iron, which does not mirror the sand and the sky.
+static func ride(n: Node3D) -> void:
+	for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		if mi.material_override != null:
+			mi.material_override = _on_the_piece(mi.material_override)
+			continue
+		for i in mi.mesh.get_surface_count():
+			var src: Material = mi.mesh.surface_get_material(i)
+			var iron: bool = src != null and src.resource_name == "SP_Iron"
+			mi.set_surface_override_material(i, depot_mat("SD_Iron") if iron else _on_the_piece(mi.get_active_material(i)))
+
+
+static func _on_the_piece(mat: Material) -> Material:
+	var m := mat as BaseMaterial3D
+	if m == null or not m.uv1_world_triplanar:
+		return mat
+	var key: Array = [m.albedo_texture, m.albedo_color, m.uv1_scale]
+	if not _riding.has(key):
+		var own := m.duplicate() as BaseMaterial3D
+		own.uv1_world_triplanar = false
+		_riding[key] = own
+	return _riding[key]
+
+
+static var _handle: Material = null
+
+
+## The kit's timber on a tool made in code.
+static func tool_wood() -> Material:
+	if _handle == null:
+		_handle = _on_the_piece(Ep2GoldTown._tex_mat("", Color(1.55, 1.30, 1.04), 0.9, Ep2GoldTown.TIMBER_TEX))
+	return _handle
+
+
 static func _lanterns(sp: Node3D) -> void:
 	var kit: Node3D = (load(STOCKPILE) as PackedScene).instantiate() as Node3D
 	for i in LANTERNS.size():
@@ -348,6 +394,25 @@ static func wet_dirt(n: Node3D) -> void:
 		_wet.albedo_color = _wet.albedo_color * Color(0.62, 0.55, 0.50)
 	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
 		(mi as MeshInstance3D).material_override = _wet
+
+
+static var _crust: StandardMaterial3D = null
+
+
+## Dirt and dead stone caked on a rock: the desert's earth, dry and dull, mapped on the lump.
+static func crust_dirt(n: Node3D) -> void:
+	if _crust == null:
+		_crust = heap_dirt().duplicate() as StandardMaterial3D
+		_crust.uv1_world_triplanar = false
+		_crust.uv1_scale = Vector3.ONE * 1.6
+		_crust.albedo_color = _crust.albedo_color * Color(0.80, 0.70, 0.62)
+		_crust.emission_enabled = true
+		_crust.emission_texture = _crust.albedo_texture
+		_crust.emission = Color(1.0, 0.86, 0.68)
+		_crust.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		_crust.emission_energy_multiplier = BOUNCE
+	for mi in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+		(mi as MeshInstance3D).material_override = _crust
 
 
 static var _gold: StandardMaterial3D = null

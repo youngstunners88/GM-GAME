@@ -51,6 +51,9 @@ func _one(id: String) -> Array:
 	print("-- the %s is shot" % id)
 	_fresh()
 	_run(3.0)
+	for i in 80:                                                      # measured from a man on his feet, not one bent over his pick
+		if yard.shovels.stacker.t <= 0.1: break
+		sp.tick(DT)
 	var v: Node3D = _body(id)
 	var seen: Dictionary = {}
 	for other in MEN:

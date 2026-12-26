@@ -25,7 +25,7 @@ var _ahead: float = HAND_AHEAD
 
 
 func setup(kit: Node3D, parent: Node3D, m: Node3D) -> void:
-	node = SITE.take(kit, "Wheelbarrow", parent)
+	node = SITE.take_moving(kit, "Wheelbarrow", parent)
 	node.name = "DirtBarrow"
 	_wheel = node.find_child("Wheel", true, false) as Node3D
 	var ore: Node3D = node.find_child("Load", true, false) as Node3D
@@ -34,6 +34,7 @@ func setup(kit: Node3D, parent: Node3D, m: Node3D) -> void:
 	load_node = SITE.take(kit, "Heap_Dirt", node)
 	load_node.name = "Dirt"
 	SITE.wet_dirt(load_node)
+	SITE.ride(load_node)
 	var a: Node3D = node.find_child("Grip_L", true, false) as Node3D
 	var b: Node3D = node.find_child("Grip_R", true, false) as Node3D
 	_mid = (a.position + b.position) * 0.5

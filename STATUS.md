@@ -17,7 +17,14 @@
   - **Gate:** new `EP2_BACK` (3 checks; the old model fails all 3, 66% of its back was stripes, now under 1%).
   - **Not checked:** a browser or a phone. Still there: a little cigar smoke on his left cheek and a rough picture on his boots from the side.
 - Episode 2 opening (release candidate, codex/ep2-idle). Prepare the lift at loading speed, show an animated loading label and let the cart start after five seconds even if preparation stalls. Godot 4.3 headless transition and access-code suites passed. The new ep2_opening_test checks cart movement on both normal and stalled starts. First run had local texture import errors. Public browser verification pending.
-- 2026-12-26 (newest): **Inferno's red bandana is one red cloth all the way round** (uploaded to itch 2026-12-26 21:36 KST). Before / after: `docs/captures/inferno-bandana/`.
+- 2026-12-26 (newest): **The Stockpile: a wheelbarrow that keeps its colour, a pickaxe, and a man who would rather smoke** (ready, ships on the next train). Founder doc "stockpile work". Before / after: `docs/captures/stockpile-work/`.
+  - **Wheelbarrow:** its wood and dirt used a picture fixed to the ground, so it slid as he pushed. The picture now moves with the barrow; same fix on the shovel and both dirt loads.
+  - **Pickaxe and hammer:** the shovel man now chips the dirt off a gold rock, eight blows. The sledge man lifts that same rock, carries it to the block and breaks it. The hammer lands on its face (it used to land on its side).
+  - **Barrow man:** he smokes, tells Lil Blunt to leave him be and turns his back. When the barrow is full he refuses first, then hauls.
+  - **Voices:** 9 new lines and 10 re-recorded (they still talked about shovelling). Not listened to by a person.
+  - **Also fixed:** the gold porter could get stuck beside the clerk; the foreman kept scolding after Lil Blunt had left, and took the long way round when he was called over; the dirt barrow waited for a body it would not have reached.
+  - **Gate:** new `STOCKPILE PICK AND SMOKE` (29 checks); the old barrow material fails it. All Stockpile tests pass. **Not checked:** a browser or a phone.
+- 2026-12-26: **Inferno's red bandana is one red cloth all the way round** (uploaded to itch 2026-12-26 21:36 KST). Before / after: `docs/captures/inferno-bandana/`.
   - **Before:** only the middle of the front was red. Black fur broke it up, and cigar smoke and brown stripes were smeared over the sides and back, because he is painted from one front picture.
   - **Now:** the bandana has its own small red weave in his own red, a little deeper, with shaded folds. Shape, movement, fur and face are unchanged; the model file is no bigger.
   - **Gate:** new `EP2_BANDANA` (4 checks; the old model fails all 4). His shoulder, grip, mouth and quad tests pass.

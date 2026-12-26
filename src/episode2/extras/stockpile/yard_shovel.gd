@@ -4,6 +4,7 @@ extends RefCounted
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const LONG := 1.57
+const FLAT := 0.0                        # turned about its shaft so that it lies flat on the ground
 const HANDS := [0.60, 1.18]              # m up the shaft: the leading hand, the trailing hand
 const ASIDE := 0.15                      # the shaft runs past his right side
 const TOSS_AT := 2.14                    # s into the stroke: the dirt leaves the blade
@@ -25,12 +26,13 @@ var over: float = 0.0                    # how much higher than usual he throws
 
 
 func setup(kit: Node3D, parent: Node3D, m: Node3D, at: Vector3, onto: Vector3) -> void:
-	node = SITE.take(kit, "Shovel", parent)
+	node = SITE.take_moving(kit, "Shovel", parent)
 	node.name = "%sShovel" % m.id.capitalize()
 	clod = SITE.take(kit, "Heap_Dirt", node)
 	clod.name = "Clod"
 	clod.transform = Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.18, 0.42, 0.25)), Vector3(0.0, 0.19, 0.0))
 	SITE.wet_dirt(clod)
+	SITE.ride(clod)
 	clod.visible = false
 	aim(m, at, onto, 0.0)
 

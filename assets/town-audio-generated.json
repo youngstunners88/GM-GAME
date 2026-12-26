@@ -4312,40 +4312,40 @@
     "start_seconds": 0.070068
   },
   "yard_chase_stacker_0_1": {
-    "source_hash": "e9e37265c83fc530352fd30a04cb81e0e9095dc465462add217b7820d75ac6ad",
+    "source_hash": "4498390aada50f8ddfd03ac7e8f897468dc79dd59451b50dc7a9a74f9a7f6756",
     "processing_version": 2,
-    "sha256": "9bb484ecac1093ad4e80637c593f4b5ce8dac89c3494c6cb569ab877cf2240c9",
-    "bytes": 16482,
-    "text": "It creeps back when I'm not looking.",
+    "sha256": "9d5db9fa669542db05b96548b8dc18dbf07066f0b2740a8e4c9315fc82de0e8f",
+    "bytes": 14560,
+    "text": "It's a stubborn sort of dirt.",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 2.426292,
+    "seconds": 2.131125,
     "start_seconds": 0
   },
   "yard_chase_stacker_0_3": {
-    "source_hash": "4f6eaf3a292c97631e125e4c9aa4ff9f8374f0bef8cb96986295c3d847106bb8",
+    "source_hash": "9c61945e74e99e8e1b4543a449b53ccd055510ac8e435a787581903b8ce1968d",
     "processing_version": 2,
-    "sha256": "78f8562ad7ad8878f6e30bb5a913829ebac4e7f131912513dda5aaa85aaaf29c",
-    "bytes": 17756,
-    "text": "I've only the two eyes and the one shovel.",
+    "sha256": "ff7d962be3a8653b836a7872bedd1c8f28d6107c3cd7a8003dec8a18effdd1c9",
+    "bytes": 17675,
+    "text": "I've only the two arms and the one pick.",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 2.926333,
+    "seconds": 2.846333,
     "start_seconds": 0
   },
   "yard_chase_stacker_1_1": {
-    "source_hash": "6ea05c3118c9d4503c8130bb07762483eb73949294aba0c517082bfb50997881",
+    "source_hash": "0233bb23658f3e2edcc1332964d1daedc4cd9fa874cf60fd4a85b27465d61610",
     "processing_version": 2,
-    "sha256": "c25300b429694234bf8b5379b76f6d89c42c52758c6a87c66eca3b70bcbe9dbb",
-    "bytes": 20060,
-    "text": "Ah, she's a shy pile. She'll come up.",
+    "sha256": "5e5e2c50b17ad867163d43f0094538997d1da9132de891bc49fa931c32b08c59",
+    "bytes": 22220,
+    "text": "Ah, she's a shy bit of gold. She'll come up.",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 3.376083,
-    "start_seconds": 0.028917
+    "seconds": 3.692792,
+    "start_seconds": 0.01225
   },
   "yard_chase_stacker_1_3": {
     "source_hash": "db53dc4b68f6cb1ae2fe2cb129d87575b18f5982862d9409b1e847b26365dd1b",
@@ -4360,16 +4360,16 @@
     "start_seconds": 0.045125
   },
   "yard_chase_stacker_2_1": {
-    "source_hash": "de982b2c7a506ece6cd19ee6d27bc00fa41247275c0e9067fb549ce3c353c9f1",
+    "source_hash": "559c8970b9e231fe3a55c24f632023c35cb1f06af284b469679773eb7dd12e56",
     "processing_version": 2,
-    "sha256": "f3ee8f04755cc8744f008b18e49f9a7363d74cb672c7c8cd3f33624d02d174d7",
-    "bytes": 18536,
-    "text": "Tell your man to spill it slower, so.",
+    "sha256": "54f645c29cae9fe761141703a1f3d2b575e7d84d6970a75831c101575d86f02e",
+    "bytes": 16986,
+    "text": "Tell him to admire the view, so.",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 3.069583,
-    "start_seconds": 0.035417
+    "seconds": 2.795667,
+    "start_seconds": 0
   },
   "yard_chase_stacker_2_3": {
     "source_hash": "f1b85d4925300d3d020b8810d94caae5bfd873ff844fdc6d91b5d248c45e5763",
@@ -4648,40 +4648,40 @@
     "start_seconds": 0
   },
   "yard_chase_stacker_0_0": {
-    "source_hash": "a70fcf60174d222d7ba4054f0af32776f469a31ef22a5441f94210eba400015d",
+    "source_hash": "fbe8a10e95e501367fe58196e246cf76a44d7c846ecab310a83f652ae766f999",
     "processing_version": 2,
-    "sha256": "0a51adc3a28a956e77a9ec5cbff5675b013a4aac9c73f2a815a19adb9ec6939a",
-    "bytes": 21729,
-    "text": "That heap's meant to be over there. It's mostly over here.",
+    "sha256": "a50307307081be871684d9db302b51db4f1b378eabd044b973ebc5b5eb2eedcd",
+    "bytes": 15051,
+    "text": "That rock's still wearing half the hill.",
     "speaker": "yard_boss",
     "voice_id": "pNInz6obpgDQGcFmaJgB",
     "model_id": "eleven_v4",
-    "seconds": 3.718958,
-    "start_seconds": 0.086042
+    "seconds": 2.416958,
+    "start_seconds": 0
   },
   "yard_chase_stacker_0_2": {
-    "source_hash": "cca9b0dcb3507b0ae026b11b07de0b2af5e94fc43c89f8ce8be3431578c6b18a",
+    "source_hash": "53cc4c234a07f357ac583e348a6e62da3bdc4ec6608ae9cb0d27533b5927b351",
     "processing_version": 2,
-    "sha256": "23b209b047c575a297a01bec30346f7d3a981864aca43cbecac2236c045acd76",
-    "bytes": 17386,
-    "text": "Then keep looking. And keep shovelling.",
+    "sha256": "7d51d225d18593c311f9f55c4dfe7fa7cb6ad928443304c59a624f6645127426",
+    "bytes": 16780,
+    "text": "Then be stubborner. And keep picking.",
     "speaker": "yard_boss",
     "voice_id": "pNInz6obpgDQGcFmaJgB",
     "model_id": "eleven_v4",
-    "seconds": 2.820792,
+    "seconds": 2.8315,
     "start_seconds": 0
   },
   "yard_chase_stacker_1_0": {
-    "source_hash": "ab27ca18afb9e1d02f7d2fdd713b58a8bd2b2e9d97c9f557db7ec47951b19ae3",
+    "source_hash": "bb078756d73f5a07e8dbad4c0b69d955989669a06d6aef843958d36c719ecf0e",
     "processing_version": 2,
-    "sha256": "1e09017bbc0c85f4285dd47c1086a4bb55bde9484a72b487ba9b09d4a5564c3a",
-    "bytes": 19909,
-    "text": "I've seen molehills with more ambition than that pile.",
+    "sha256": "84bc44a6f3ef87ef992fffb23c9ef95a1077089b2b19763d6e030721fdf5460e",
+    "bytes": 15665,
+    "text": "I've seen hens peck harder than that.",
     "speaker": "yard_boss",
     "voice_id": "pNInz6obpgDQGcFmaJgB",
     "model_id": "eleven_v4",
-    "seconds": 3.194208,
-    "start_seconds": 0.010792
+    "seconds": 2.294792,
+    "start_seconds": 0
   },
   "yard_chase_stacker_1_2": {
     "source_hash": "c8e2261f91c2efedb687f4c960115a5d4babd53728b0f2b0555ee59b9e08c1ce",
@@ -4696,15 +4696,15 @@
     "start_seconds": 0.0555
   },
   "yard_chase_stacker_2_0": {
-    "source_hash": "922179825a80d8b9ce28d514b69df88a21338bd4220c3c5bbc182e80c2b90e05",
+    "source_hash": "9fdf9fc7e49de63d9eccc124b9a634eda17fb6e58638217810581f381f563b5c",
     "processing_version": 2,
-    "sha256": "4728c1276a5e98f8a1774bf2181f044f6ad5ce45275d7e6d34082662d69ad6eb",
-    "bytes": 16456,
-    "text": "Tip's filling up faster than you're clearing it.",
+    "sha256": "7a1a0cb8e6a527883be229a37429313109b3702de5be6625ad22f9f619c354ae",
+    "bytes": 15180,
+    "text": "The hammer's waiting on you for a clean rock.",
     "speaker": "yard_boss",
     "voice_id": "pNInz6obpgDQGcFmaJgB",
     "model_id": "eleven_v4",
-    "seconds": 2.485333,
+    "seconds": 2.4165,
     "start_seconds": 0
   },
   "yard_chase_stacker_2_2": {
@@ -6208,27 +6208,27 @@
     "start_seconds": 0
   },
   "yard_clear_stacker_0": {
-    "source_hash": "3b2c102093e9f8c887892ef2b4082910328178ff5cd888bfe8aaa9537b502d2e",
+    "source_hash": "f80be95a5022a0ad26b1c679df5d2e9b065c923e1f1f88e11b00df9f6d93ec8b",
     "processing_version": 2,
-    "sha256": "afcae8d2ba9c768e49e2b685d1e1d4e696a1e737530ccb64af77bf5077693a35",
-    "bytes": 13021,
-    "text": "Would you ever move? I'm throwing here.",
+    "sha256": "2a6baea5622a5ffbc2f944b3808089dfaf100e4652813bdfac8f9b4ab265d3d1",
+    "bytes": 13818,
+    "text": "Would you ever move? I'm swinging here.",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 2.9565,
-    "start_seconds": 0
+    "seconds": 3.131,
+    "start_seconds": 0.074063
   },
   "yard_clear_stacker_1": {
-    "source_hash": "b31d40204e58474eac7678c35f5065e1f889b6865184872d5083d3516d88e40f",
+    "source_hash": "bb3c7a6901ecfd31730fe8ab5e5c659713dcbd5f3bcc3be3e8e9b1b744af01af",
     "processing_version": 2,
-    "sha256": "4a118c61dac467160283d44ef2e3b4d8a49c2ab4ce61a3652dc0d5f260637883",
-    "bytes": 12235,
-    "text": "Grab a shovel or get off me heap!",
+    "sha256": "ed31eb93df0a7e6ee636225d50d6298c998da69326a2968c54f5f6abe37857d8",
+    "bytes": 12040,
+    "text": "Grab a pick or get off me heap!",
     "speaker": "yard_stacker",
     "voice_id": "6v1vvHruJAwMrJgRpd5c",
     "model_id": "eleven_v4",
-    "seconds": 2.667563,
+    "seconds": 2.581125,
     "start_seconds": 0
   },
   "yard_call_bar_0": {
@@ -6492,6 +6492,114 @@
     "speaker": "logan",
     "made_with": "sung: tools/ep2_song, carried into his voice from his own recorded lines",
     "seconds": 11.205,
+    "start_seconds": 0
+  },
+  "yard_call_clean_0": {
+    "source_hash": "9e44522e359c392bbd976d4c6b2a88680bfccc16dfc910e676c63fdc044da3d1",
+    "processing_version": 2,
+    "sha256": "a951bff463c4812c5e18f539c217c7b40fd64c251092b69cfb45003feadc5746",
+    "bytes": 11239,
+    "text": "She's clean! Come and lift her!",
+    "speaker": "yard_stacker",
+    "voice_id": "6v1vvHruJAwMrJgRpd5c",
+    "model_id": "eleven_v4",
+    "seconds": 2.406125,
+    "start_seconds": 0
+  },
+  "yard_call_clean_1": {
+    "source_hash": "8d88cd2bcae0164ac762555c6493bbd6e40af1a45d45e39064f745e817e9b7cb",
+    "processing_version": 2,
+    "sha256": "333451b76966bfa69be220b635be425ae38f4d9cbd9217f21d38dc948ef6888f",
+    "bytes": 12407,
+    "text": "There's your gold! Take her to the hammer!",
+    "speaker": "yard_stacker",
+    "voice_id": "6v1vvHruJAwMrJgRpd5c",
+    "model_id": "eleven_v4",
+    "seconds": 2.825375,
+    "start_seconds": 0
+  },
+  "yard_smoke_0": {
+    "source_hash": "796278a6972d3805fd3665d76c3c147694229e724d6a9dcdabdfccd4828f76eb",
+    "processing_version": 2,
+    "sha256": "cf530a7d761250f0fcaedd9908e955ccb4f40397bf5ee299bc4b71be28956b52",
+    "bytes": 10204,
+    "text": "Not now. I'm on my smoke.",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.026625,
+    "start_seconds": 0
+  },
+  "yard_smoke_1": {
+    "source_hash": "cf1c1f5412f21a6c80ac70167aaee527f3abe5aee7ecdbd8d402894094e5f7ab",
+    "processing_version": 2,
+    "sha256": "83e20921b08249ba2d62e4190cb0dd76cc0d3005a3c368a62eaddbb2904b735c",
+    "bytes": 10024,
+    "text": "Do I look like I want company?",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 1.973563,
+    "start_seconds": 0
+  },
+  "yard_smoke_2": {
+    "source_hash": "b6160bda3e7d2730bb0e39d83ebf4fd04ff1163fea18dd61bcaa6b4035d4485b",
+    "processing_version": 2,
+    "sha256": "d5fbae7b8c71828c1dfc1716aa48a3da1642db1bee23ce761d20184017b43521",
+    "bytes": 10386,
+    "text": "Ask one of them. They like working.",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.335813,
+    "start_seconds": 0
+  },
+  "yard_smoke_3": {
+    "source_hash": "e91813484abb26b3e99599047680e8bb3ca37098ca824d534d07c5c4f272fefc",
+    "processing_version": 2,
+    "sha256": "1e9258024bce1f3d1b1904416442ae4b09ccd36f577c1fcce97a5e223406064e",
+    "bytes": 11334,
+    "text": "Let a man finish his smoke, would you?",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.328063,
+    "start_seconds": 0
+  },
+  "yard_balk_0": {
+    "source_hash": "597277a3681789638be9d8bea62081b0b781ea102504fd113926cceb908930ae",
+    "processing_version": 2,
+    "sha256": "d3169f728dc26f70162fb96077be352beee32fa3e763f1dbbdeac0e50985a53c",
+    "bytes": 12039,
+    "text": "It's full? It'll still be full in a minute.",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.655938,
+    "start_seconds": 0
+  },
+  "yard_balk_1": {
+    "source_hash": "a340833df905c0882d3b7f6a6da3edb54155884eb4b110844bd3806e83079709",
+    "processing_version": 2,
+    "sha256": "a29e2dfa8f7c86fed44b647af3d1a648eff441e5fccc9c1888a574111c92c0ed",
+    "bytes": 11063,
+    "text": "I heard you. I'm ignoring you.",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.41725,
+    "start_seconds": 0
+  },
+  "yard_balk_2": {
+    "source_hash": "13e620ae5f931ada8ecfdc2b3c9358a2ea7b4bf1bea7ebbce24387068301ead0",
+    "processing_version": 2,
+    "sha256": "9abca937441786992c43b2d5dc209e439edf22c4b26771d3b23473d1ab3eda5a",
+    "bytes": 11599,
+    "text": "All right, all right. After this one.",
+    "speaker": "yard_hauler",
+    "voice_id": "ABvMrd8urrMUl3V6UZ3Y",
+    "model_id": "eleven_v4",
+    "seconds": 2.475063,
     "start_seconds": 0
   }
 }
