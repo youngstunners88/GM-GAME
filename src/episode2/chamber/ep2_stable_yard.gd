@@ -986,7 +986,7 @@ func _tick_routine(index: int, delta: float) -> void:
 	_advance_folk(folk, delta)
 
 
-## Somebody of the town talking to Dude (world), INF when nobody is: he stands and faces them. Lil Blunt always comes first.
+## Somebody of the town calling on Dude (world), INF when nobody is: he stands and faces them, unless Lil Blunt is talking to him.
 var caller: Vector3 = Vector3.INF
 
 
@@ -998,7 +998,7 @@ func _tick_dude(delta: float, player: Vector3, quiet: bool) -> void:
 			dude.stop()
 			_advance_folk(dude, delta)
 		return
-	if _ride_state in ["", "to_horse"] and (_conv_active or player.distance_to(dude.position) < 3.0):
+	if _ride_state in ["", "to_horse"] and (_conv_active or caller == Vector3.INF and player.distance_to(dude.position) < 3.0):
 		if _ride_state == "to_horse":
 			_ride_state = ""
 			_ride_next = _time + 12.0

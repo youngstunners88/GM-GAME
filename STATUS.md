@@ -8,6 +8,10 @@
   - **The auction robbery:** Jack Hammer's crew ran through each other on the way out. They now run round each other and climb in one at a time.
   - **So it stays fixed:** new skill `ep2-solid-people` and two checks GitHub runs on every build (`ep2_seat_fit_test`, `ep2_right_of_way_test`). The rule existed before, but no check looked at these people.
   - **Not covered yet:** the hotel (another session is on its beds now), the getaway wagon and the river fight.
+- 2026-12-27 (newest): **The depot foreman no longer stands frozen outside Dude's stable** (ready, ships on the next train; not yet seen on the live game).
+  - **Cause:** he waited whenever Dude counted as busy. Dude counted as busy for the rest of the game once the Bud Patch shop had been opened, and whenever Lil Blunt stood within 5 m of him. While Dude was out riding, the foreman could also give up and walk home.
+  - **Now:** he goes in and says his piece while Lil Blunt looks on, and waits out a ride. He still steps aside when Lil Blunt talks to Dude or the shop is open.
+  - **Tests:** the yard life, way, stockpile and stable tests pass.
 - 2026-12-27 (newest): **Inferno looks like your picture again, front and back, and his own walk is back** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-congruent/`.
   - **Texture:** earlier arm repairs had painted the game's copy of your T-pose picture black, and his gloves, straps and chest use that same copy. Your picture is back. His sides and back are made from its own denim, fur, leather and brass, so the back of the trousers matches the front.
   - **Walk:** yesterday's boot repair had replaced his walk with a crouched shuffle. He has his own stride and heel kick again, with the boots still on the floor (deepest 1.8 cm, a planted boot drifts 1.1 cm).
