@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **The rest of the open crash reports: a refused mouse lock, an unsafe save on the way to the menu, and our own tests** (ready, ships on the next train).
+  - **Mouse lock:** when a browser refused to hold the mouse, the page logged an error. It is quiet now, and the next click asks again.
+  - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**
+  - **Our own tests** no longer send reports, so the list shows only what happened to players.
+  - **Tested:** the crash panel, the mouse lock and the silent local build in a real browser (6 checks); the farmer's trip (46 checks). **Not checked:** the public page.
 - 2026-12-27 (newest): **Our own checks: what the audit led to** (tooling only, ready for the next train; the game is unchanged).
   - **New skill `check-that-bites`:** how to make sure a check really stops its fault, for every new gate, test, hook or probe.
   - **Owner of the gates:** GitHub now names the founder's account for the files that decide what ships, instead of a stranger's from a template. It asks for a review, it blocks nothing.
@@ -560,6 +565,7 @@
   - **The depot:** the black shed and yard clutter are gone. New open timber shed with gold racks, lanterns and roof lights. Before / after: `design/ep2/stockpile/crew-20261222/before_after_depot.jpg`.
   - **Gates:** `STOCKPILE: ALL PASS` (a 150 s shift watched frame by frame in the town), painted signs ALL PASS, solid bodies 62/0, quad route 9/0.
 - 2026-12-22 (newest): **Utah's face rebuilt: a human face that holds together when he moves** (LIVE on itch, in build cd7afb57; not founder-verified, hard-refresh).
+- 2026-12-22: **Utah's face rebuilt: a human face that holds together when he moves** (live on itch, master `b444cbac3`, deployed 2026-12-22 17:51 UTC; not founder-verified, hard-refresh). This build also leaked a little head weight into his hands (spiky fingers at the Gatling); that is fixed in the 2026-12-23 Utah's fingers entry.
   - **Why he looked inhuman:** two faults. The game model had been cut evenly from your 4.9M-triangle `new Utah.glb`, so his face had a few dozen flat triangles. Worse, his chin, beard and lower nose were tied to his neck and shoulders instead of his head, so every head turn tore the face in two (measured: a face edge stretching 17 cm in his idle).
   - **Fix:** rebuilt from your `new Utah.glb` with the head kept dense (8.3k of 23.6k triangles), a new 1K face texture baked from your original, and the whole face tied to his head, fading into the neck behind. Same skeleton and all 16 clips, so his walk, talk and Armory moves are unchanged. Worst face edge in any clip: 1 cm (was 17 cm).
   - **Proof:** before/after in the game's web renderer: `docs/captures/utah-face-2026-12-22/utah_face_before_after_godot.png`. Gates: solid bodies 62/0, Armory two-storey ALL PASS, town grounding ALL PASS, spatial fit 74/0, Armory solid 6/0. Adds about 240 KB to the streamed pack.
