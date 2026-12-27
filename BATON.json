@@ -33,7 +33,8 @@
       "sha": "250fb7d1ca43d119879d49de9677f57503911bce",
       "branches": [
         "claude/amazing-lamport-jzf6i6"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
