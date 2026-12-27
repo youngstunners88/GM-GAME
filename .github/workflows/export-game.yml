@@ -1714,6 +1714,8 @@ jobs:
           # Presence gate (skill ep2-townfolk-presence): townspeople, openings kit, Rich & Utah, jail, Logan and the town->lake chamber
           # chain must be INSIDE the packs that get deployed - "on master" is not "in the build".
           bash scripts/check-ep2-extras-pack.sh web/game
+          # Episode 2 opens while the streamed pack is still downloading: its first rooms run on the main pack alone (skill ep2-freeze-prevention)
+          bash tools/ep2_extras/early_start_check.sh web/game/index.pck
           # Isolated imported-resource check: raw source files cannot mask a missing streamed stable rig/texture.
           STABLE_CHECK_DIR=$(mktemp -d)
           printf 'config_version=5\n[application]\nconfig/name="Stable pack check"\n' > "$STABLE_CHECK_DIR/project.godot"
@@ -1817,6 +1819,20 @@ jobs:
             exit 1
           fi
           echo "✓ index.html references web3.js (bridge will load)"
+
+      # The page's own answer to a stopped engine, tried on the build that ships: a real stop shows the reload panel, a survived error does not.
+      - name: Crash panel in a real browser
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          TOOLS=$(mktemp -d)
+          npm install --prefix "$TOOLS" --no-audit --no-fund --silent playwright-core@1.56.1
+          export PLAYWRIGHT_PKG="$TOOLS/node_modules/playwright-core" CHROMIUM_BIN="$(command -v google-chrome || command -v chromium)"
+          node scripts/serve-web.mjs 8899 web > /dev/null 2>&1 &
+          SERVER=$!
+          trap 'kill $SERVER' EXIT
+          sleep 1
+          node scripts/ep2-crash-guard-probe.mjs || { echo "second try on a busy machine"; node scripts/ep2-crash-guard-probe.mjs; }
 
       # Coach's secure-build-checklist gate (SECURITY_CHECKLIST_INTEGRATION.md).
       # Runs AFTER the build gates, BEFORE anything deploys. Exit 1 = blocked,

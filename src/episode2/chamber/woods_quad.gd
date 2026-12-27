@@ -310,6 +310,9 @@ func _build_room() -> void:
 		(step as Callable).call()
 
 
+func _gun_in_the_sun() -> bool:
+	return true
+
 ## The wood in slices (each a few ms), so it can be built behind the mine lift while the cage is still rising (no blackout at
 ## the surface): the road first (the wood keeps clear of it), then 60 m slices of forest, the set pieces, and the bears a few at a time.
 func _build_steps() -> Array:

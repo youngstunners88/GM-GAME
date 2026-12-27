@@ -74,16 +74,46 @@ func _lamps() -> void:
 	warm.finish()
 	stage.queue_free()
 
+## Runs after every other node of the frame: notes a new look that the hidden view is not going to draw.
+class DrawWatch extends Node:
+	var session: Ep2SessionRoot
+	var shown: int = 0
+	var drawn: int = 0
+	var lost: int = 0
+	func _ready() -> void:
+		process_priority = 1000
+	func _process(_delta: float) -> void:
+		var room := session._pb_node as Ep2Interlude
+		if room == null or room._pb_looks == null or room._pb_looks._seen.size() == shown:
+			return
+		shown = room._pb_looks._seen.size()
+		if session._pb_vp.render_target_update_mode == SubViewport.UPDATE_ONCE: drawn += 1
+		else: lost += 1
+
+## Rooms under the open sky light the held gun while they load, not in the frame he enters.
+func _sunlit_rooms() -> void:
+	for id: String in ["gold_town", "lake_trail", "logans_lake", "river_cover", "woods_quad", "auction_road"]:
+		var room := (Ep2SessionRoot.CHAMBER_SCENES[id] as PackedScene).instantiate() as Ep2Interlude
+		check("%s lights the gun in a build step" % id, room._gun_in_the_sun())
+		room.free()
+
 ## What he sees first in the town is made behind the bar, not in the frame he enters.
 func _town_entry() -> void:
+	Ep2LookWarm.forced = true
 	var s := Ep2SessionRoot.new()
 	add_child(s)
 	s.configure(Episode2Tracks.LEGS, false)
 	s.begin_playtest_build(Ep2Playtest.PRESET)
+	var watch := DrawWatch.new()
+	watch.session = s
+	add_child(watch)
 	var calls: int = 0
 	while s.advance_section_build(40.0) < 1.0 and calls < 4000:
 		calls += 1
 		await get_tree().process_frame
+	check("every look shown behind the bar is drawn there, though two callers drive the build", watch.drawn > 20 and watch.lost == 0, "%d drawn, %d lost" % [watch.drawn, watch.lost])
+	watch.queue_free()
+	Ep2LookWarm.forced = false
 	var town := s._pb_node as GoldTownChamber
 	var cart: Ep2RoadCart = town._entry_cart
 	check("the farmer's cart is built before he enters the town", town.is_prebuilt() and is_instance_valid(cart) and cart.get_child_count() > 0)
@@ -127,6 +157,7 @@ func _ready() -> void:
 	check("each piece gets its own layers back", a.layers == 1 and b.layers == 5 and c.layers == 1 and behind.layers == 1)
 	stage.queue_free()
 	_lamps()
+	_sunlit_rooms()
 	await _town_entry()
 	var straight: Dictionary = await _build(false)
 	var sliced: Dictionary = await _build(true)

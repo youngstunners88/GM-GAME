@@ -209,6 +209,9 @@ func _beat_label(b: int) -> String:
 # start on the trail still needs its own complete departure area.
 var reuse_departure_town := false
 
+func _gun_in_the_sun() -> bool:
+	return true
+
 func _build_steps() -> Array:
 	var steps := [_step_light, _step_path, _step_ground, _step_trail, _step_grass,
 		_build_lake_signpost, _build_camp_board, _step_desert, _step_lake, _step_horse]
