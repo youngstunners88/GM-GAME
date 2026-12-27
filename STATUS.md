@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (changed; ready, ships on the next train; not founder-verified). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
+  - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
+  - **Now:** the download starts with Episode 2, right after the art pack, and is tried again after 1, 2, 4, 8, then every 15 seconds until it is in. A missed film writes a line in the browser console.
+  - **Gate:** new `ep2-heist-film-web-probe` on GitHub plays the film in a real browser from the build that ships, with its first four downloads refused. The previous build fails it; this one passes. `EP2_HEIST_FILM: 51 checks, 0 failed`; five other auction tests pass.
+  - **Not known:** why the download failed on the founder's own machine. Without a failed download the previous build did play the film here. Not checked: the public itch page, a phone.
 - 2026-12-27 (newest): **Inferno looks like your picture again, front and back, and his own walk is back** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-congruent/`.
   - **Texture:** earlier arm repairs had painted the game's copy of your T-pose picture black, and his gloves, straps and chest use that same copy. Your picture is back. His sides and back are made from its own denim, fur, leather and brass, so the back of the trousers matches the front.
   - **Walk:** yesterday's boot repair had replaced his walk with a crouched shuffle. He has his own stride and heel kick again, with the boots still on the floor (deepest 1.8 cm, a planted boot drifts 1.1 cm).

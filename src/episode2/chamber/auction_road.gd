@@ -1074,6 +1074,7 @@ func _tick_film(delta: float) -> void:
 	film_played = true
 	_house.film_owed = false
 	if fp == "":
+		print("[VIDEO] heist film: MISSED, not downloaded after %.0f s in the hall; the robbery plays in the engine" % _film_wait)
 		return
 	var f := Ep2VideoFilm.new()
 	f.name = "HeistFilm"
@@ -1458,7 +1459,7 @@ func _build_horse() -> void:
 
 func _on_setup() -> void:
 	print("[EP2] auction road started")
-	Ep2HeistFilm.start_fetch()                         # C12: the theft film downloads in the background while he rides
+	Ep2HeistFilm.start_fetch(self)                     # a no-op when Episode 2's entry already began it
 	_mounted = bool(handoff.get("road_mounted", true))
 	_player_pos = at(START_S)
 	_apply_handoff_gaze(ROAD_YAW, 0.0, PI * 0.5)          # the lake's gaze carries through the hand-over: no camera reset
@@ -1753,7 +1754,6 @@ func _tick(delta: float) -> void:
 		if not _house.built:
 			_house.build_next()
 		var fwd: Vector3 = -_camera.global_transform.basis.z if _camera != null else _forward
-		Ep2HeistFilm.poll()
 		_house.film_owed = film_owed()
 		_tick_film(delta)
 		if _film_fade <= 0.0:                          # the room holds while the black fades, so the picture comes back ON the film's last moment
