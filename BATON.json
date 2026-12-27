@@ -1280,13 +1280,6 @@
       "session": "9c41a8e3-98d6-5195-83c5-01abe7b0c653",
       "state": "working",
       "at": 1798360916.3666432
-    },
-    "claude/nice-thompson-woft1p": {
-      "brief": "Task: cut token burn - Code Mode setup for a laptop terminal plus skill routing with an index folder. Context: founder's Google Doc 'Cloudflare Code Mode'; Code Mode is unavailable in cloud sessions (code.claude.com/docs/en/code-mode.md); 481 project skills are listed to every session. Constraints: no game code; skill files stay where they are; no skill lost - every one reachable through a router. Done: generator + check, router skills, settings skillOverrides, laptop enable script, CLAUDE.md pointer, measured before/after, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "0a89fe94-2ffe-5f8d-b80c-a6fbbf91e7d2",
-      "state": "working",
-      "at": 1798368476.4323533
     }
   },
   "playtest": {
