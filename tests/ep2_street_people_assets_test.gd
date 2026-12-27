@@ -1,6 +1,8 @@
 extends Node
 ## Import/runtime contract for the Meshy cast (2026-10-22: every person rebuilt from their own T-pose photo, own clip set).
 ## Behaviour remains covered by ep2_town_people_test / ep2_town_autonomy_test.
+## The most light a person's own surface may give off, as mean linear luminance (0 = none, a skin picture used as emission = 0.05 to 0.5).
+const MAX_GLOW := 0.01
 var failures: int = 0
 var checks: int = 0
 
@@ -10,7 +12,52 @@ func check(label: String, passed: bool) -> void:
 		failures += 1
 		print("[FAIL] ", label)
 
+## Every .glb in the people folder and below it, so a person added later is measured without being listed here.
+func _people_files(dir: String) -> PackedStringArray:
+	var found: PackedStringArray = []
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".glb"): found.append(dir.path_join(f))
+	for d in DirAccess.get_directories_at(dir):
+		found.append_array(_people_files(dir.path_join(d)))
+	return found
+
+## Mean linear luminance the material adds by itself, whatever the light: emission colour and picture, times energy.
+func _glow(material: BaseMaterial3D) -> float:
+	if material == null or not material.emission_enabled: return 0.0
+	var tint: Color = material.emission.srgb_to_linear()
+	var total: float = tint.get_luminance()
+	if material.emission_texture != null:
+		var image: Image = material.emission_texture.get_image()
+		if image.is_compressed(): image.decompress()
+		image.convert(Image.FORMAT_RGB8)
+		image.resize(64, 64, Image.INTERPOLATE_BILINEAR)
+		total = 0.0
+		for y in 64:
+			for x in 64:
+				var texel: Color = image.get_pixel(x, y).srgb_to_linear()
+				total += (tint * texel if material.emission_operator == BaseMaterial3D.EMISSION_OP_MULTIPLY else tint + texel).get_luminance()
+		total /= 4096.0
+	return total * material.emission_energy_multiplier
+
+func _check_nobody_glows() -> void:
+	var files: PackedStringArray = _people_files(Ep2Extras.PEOPLE_DIR)
+	check("the people folder was measured (%d models)" % files.size(), files.size() >= 50)
+	for path in files:
+		var scene := load(path) as PackedScene
+		check(path.get_file() + " loads", scene != null)
+		if scene == null: continue
+		var model: Node = scene.instantiate()
+		var worst: float = 0.0
+		for node in model.find_children("*", "MeshInstance3D", true, false):
+			var instance := node as MeshInstance3D
+			for surface in instance.mesh.get_surface_count():
+				worst = maxf(worst, _glow(instance.get_active_material(surface) as BaseMaterial3D))
+		if worst > 0.0: print("[GLOW] %s %.4f" % [path.get_file(), worst])
+		check("%s gives off no light of its own: %.4f, limit %.2f (tools/ep2_forge/glb_no_skin_glow.py)" % [path.get_file(), worst, MAX_GLOW], worst <= MAX_GLOW)
+		model.free()
+
 func _ready() -> void:
+	_check_nobody_glows()
 	var cast: Array = Ep2TownPeople.ROSTER.duplicate(true)
 	cast.append({"id": "jail_prisoner", "file": "prisoner_accomplice.glb", "h": GoldTownChamber.ACCOMPLICE_HEIGHT})
 	for row in cast:
