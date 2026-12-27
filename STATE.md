@@ -14,7 +14,6 @@ landed: a49dd599 claude/jolly-dirac-lf1mcr (live)
 checks: last 15 checks: 0 failed, 3 min typical. Slowest: Checkout code (85s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
-build:  claude/fix-town-sun-faces-0144 (acct-dc90a8, 2026-12-27 12:56 UTC): Task: in the open sun the townspeople keep the colour of skin and clothes; grandma (townswoman_grandma.glb) and auction_guest_lady.glb glow. Context: lead = emi
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md

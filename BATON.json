@@ -1277,15 +1277,7 @@
       "used_until": 1798053000.0
     }
   },
-  "jobs": {
-    "claude/fix-town-sun-faces-0144": {
-      "brief": "Task: in the open sun the townspeople keep the colour of skin and clothes; grandma (townswoman_grandma.glb) and auction_guest_lady.glb glow. Context: lead = emission picture is the skin with emissiveFactor 1,1,1; plans town_sun_faces, auction_hall. Constraints: only this goal; do not change sun, sky, exposure, other people, shape, clips, mouth; packs under limit; do not edit plans/goals/verdicts. Done: before/after of both women, a numeric test failing on master covering every person, ship.py ready run.",
-      "holder": "acct-dc90a8",
-      "session": "cd515e81-d85e-541d-a9af-d42ba5857b88",
-      "state": "working",
-      "at": 1798376216.3756518
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "01448d43a5d41acf98c793c2ab37c324aa9d88ab",
     "holder": "acct-dc90a8",
