@@ -1465,7 +1465,7 @@
    ],
    "bar_inferno_shoulder": [
     "fail",
-    "Unchanged: bending to set his glass down his neck still tears between scarf and collar, black hole with spikes of collar and grey shards (right_07 to right_10, behind_08, behind_09). Shoulder and arm are whole. Already owned by session_01HPXfKAUth5P3Jg7NEJ2KNE, which has unpushed work and has been waiting on a permission prompt since 19:15 KST."
+    "Unchanged: bending to set his glass down his neck still tears between scarf and collar, black hole with spikes of collar and grey shards (right_07 to right_10, behind_08, behind_09). Shoulder and arm are whole. Already owned by session_01HPXfKAUth5P3Jg7NEJ2KNE, whose fix (PR 284) is marked ready and was not in this build."
    ],
    "town_inferno_walk": [
     "pass",
