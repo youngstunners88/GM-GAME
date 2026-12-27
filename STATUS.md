@@ -14,6 +14,10 @@
   - **The price:** Stage 3 takes longer to load, once per visit (7-11 s more on that slow machine).
   - **Still there:** a hitch of 2-3 s on that machine soon after the facility appears, while the mine lift is built (3.2 s before).
   - **Not checked:** a real graphics card, a phone, the public page.
+- 2026-12-27 (newest): **The hay bale in the cow pasture no longer floats** (ready, ships on the next train). Before / after: `docs/captures/hay_levitating/before_after.jpg`.
+  - **Cause:** the two lower bales stood 2.1 m apart and the third sat in the air over the gap.
+  - **Fix:** the two lower bales now stand side by side and the third rests on both. Same spot.
+  - **Tested:** `ep2_ufo_cow_test` checks that every raised bale has support; it fails on the old stack. 54 checks pass.
 - 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
   - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
   - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
