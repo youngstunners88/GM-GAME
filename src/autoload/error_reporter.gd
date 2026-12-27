@@ -48,7 +48,6 @@ func _boot() -> void:
 	var js := """
 	(function(){
 	  if (window.__lbSentry) return;
-	  window.__lbSentry = {ready:false, q:[]};
 	  var env = 'unknown';
 	  try {
 	    var h = String(location.hostname || '');
@@ -56,10 +55,12 @@ func _boot() -> void:
 	    else if (h.indexOf('vercel.app') !== -1) env = 'vercel';
 	    else if (h.indexOf('netlify') !== -1) env = 'netlify';
 	    else if (h.indexOf('pages.dev') !== -1) env = 'cloudflare';
-	    else if (h === 'localhost' || h === '127.0.0.1') env = 'local';
+	    else if (h === 'localhost' || h === '127.0.0.1' || h === '[::1]') env = 'local';
 	    else if (h) env = 'other';
 	  } catch(_){}
-	  window.__lbSentry.env = env;
+	  // Test runs and local builds report nothing: the project lists what happened to players.
+	  if (env === 'local') return;
+	  window.__lbSentry = {ready:false, q:[], env:env};
 	  var s = document.createElement('script');
 	  s.src = 'https://browser.sentry-cdn.com/8.42.0/bundle.tracing.min.js';
 	  // SUBRESOURCE INTEGRITY. This page can prompt a wallet signature, so a
