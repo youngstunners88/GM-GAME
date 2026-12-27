@@ -10,7 +10,7 @@ train:  claude/train-20261227-0436-4cf070d5
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 landed: 4cf070d5 claude/live-playtest (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (89s)
+checks: last 15 checks: 0 failed, 3.5 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-held-grip-cbf3 (acct-dc90a8, 2026-12-27 04:39 UTC): Task: Winchester 1886 held like the other guns: brass leaf on the bracer readable from the hip; aimed, left hand reads as olive glove, not a mottled wedge. Cont
