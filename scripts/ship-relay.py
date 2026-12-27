@@ -212,6 +212,7 @@ def cut_off(rec):
     # Only these branches: a full fetch can outlast the usage-limit hook on a fresh clone.
     tips = {name.removeprefix("refs/heads/"): sha for sha, name in (l.split() for l in git(
         "ls-remote", baton.REMOTE, *(f"refs/heads/{b}" for b in rows)).splitlines())}
+    baton.deepen()
     git("fetch", "-q", baton.REMOTE, *(f"+refs/heads/{b}:refs/remotes/{train.ref(b)}" for b in ("master", *tips)))
     for b, j in rows.items():
         tip = tips.get(b, "")
@@ -294,6 +295,7 @@ def usage(pct, resets):
 def loose(rec, hours=12):
     """Recent work branches that are neither ready, nor landed, nor described by a brief."""
     train = load_train()
+    baton.deepen()
     git("fetch", "-q", baton.REMOTE)
     rows = git("for-each-ref", "--sort=-committerdate", "--format=%(refname:lstrip=3) %(committerdate:unix)",
                f"--no-merged={train.ref('master')}", f"refs/remotes/{baton.REMOTE}/claude").splitlines()

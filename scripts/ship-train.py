@@ -49,6 +49,7 @@ def gh(*args):
 
 
 def fetch():
+    baton.deepen()
     git("fetch", "-q", "--prune", baton.REMOTE, f"+refs/heads/*:refs/remotes/{baton.REMOTE}/*")
 
 
@@ -640,8 +641,11 @@ def proven(step, waiting):
 
 
 def build(step):
-    held, waiting = step.auto["held"], []
-    for b, state, sha in candidates():
+    held, waiting, marked = step.auto["held"], [], candidates()
+    asking = {b for b, state, _ in marked if state != "hold"}
+    for b in [b for b in held if b not in asking]:
+        del held[b]  # landed another way, deleted, or taken back by its builder
+    for b, state, sha in marked:
         if state != "ready" or on_hold(held.get(b), b, sha):
             continue
         if NO_WORKFLOW_PUSH and git("diff", "--name-only", f"{ref('master')}...{ref(b)}", "--", ".github/workflows"):
