@@ -191,10 +191,14 @@ def bare(s):
 
 
 def lay_on_fur(s):
-    g = s.g
     prim, pic, tri, pos, rows = bare(s)
-    if not rows.any():
-        return 0
+    if rows.any():
+        lay(s.g, prim, pic, tri, pos, rows)
+    return int(rows.sum())
+
+
+def lay(g, prim, pic, tri, pos, rows):
+    """The triangles `rows` get corners of their own that read his fur patch."""
     a = prim["attributes"]
     corners = tri[rows].ravel()
     uv = (np.array(fur.PATCH) + fur.lay_flat(pos[rows]).reshape(-1, 2)) / np.array([pic.shape[1], pic.shape[0]])
@@ -209,7 +213,6 @@ def lay_on_fur(s):
     tri[rows] = count + np.arange(len(corners)).reshape(-1, 3)
     kind = np.uint16 if count + len(corners) < 65535 else np.uint32
     prim["indices"] = g.add(tri.reshape(-1, 1).astype(kind), "SCALAR", 34963)
-    return int(rows.sum())
 
 
 def check(s):
