@@ -5,7 +5,6 @@
   - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**
   - **Our own tests** no longer send reports, so the list shows only what happened to players.
   - **Tested:** the crash panel, the mouse lock and the silent local build in a real browser (6 checks); the farmer's trip (46 checks). **Not checked:** the public page.
-- 2026-12-27 (newest): **Episode 2 freezes: loading a save no longer ends in one long freeze, and checks now stop these faults coming back** (ready, ships on the next train).
 - 2026-12-27 (newest): **Our own checks: what the audit led to** (tooling only, ready for the next train; the game is unchanged).
   - **New skill `check-that-bites`:** how to make sure a check really stops its fault, for every new gate, test, hook or probe.
   - **Owner of the gates:** GitHub now names the founder's account for the files that decide what ships, instead of a stranger's from a template. It asks for a review, it blocks nothing.
