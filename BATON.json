@@ -24,7 +24,8 @@
       "branches": [
         "claude/inferno-congruent-texture-walk",
         "claude/charming-sagan-whw0xc"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
