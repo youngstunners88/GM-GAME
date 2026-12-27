@@ -1272,7 +1272,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798389684.0150168,
+      "seen": 1798389737.734603,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1292,6 +1292,13 @@
       "session": "0ffc1894-8731-54c5-afad-0bae01724ae8",
       "state": "working",
       "at": 1798389684.0150201
+    },
+    "claude/fix-river-ridge-men-9ce3": {
+      "brief": "Ridge men up close (river_cover.gd): aiming glint is a small spark at the muzzle at pickaxe range, never a white ball, and muzzle smoke does not cover the screen; far glint/smoke unchanged; raft and wood men too. Done: before/after at 1.7 m, one at 60 m+, test with a number that fails on master, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "ff4188c2-fa05-5365-8449-127cd49bde87",
+      "state": "working",
+      "at": 1798389737.734613
     }
   },
   "playtest": {
