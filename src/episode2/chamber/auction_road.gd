@@ -283,7 +283,7 @@ const GRADE := {"tonemap_exposure": 1.0, "tonemap_white": 1.0, "adjustment_satur
 func _lake_light_from() -> Dictionary:
 	return {"sky_top": Color(0.32, 0.48, 0.58), "sky_horizon": Color(0.71, 0.77, 0.76), "ambient": Color(0.53, 0.65, 0.63), "ambient_e": 0.55,
 		"fog": Color(0.60, 0.69, 0.65), "fog_d": 0.0015, "sun_q": Basis.from_euler(Vector3(deg_to_rad(-31.0), deg_to_rad(-34.0), 0)).get_rotation_quaternion(),
-		"sun": Color(1.0, 0.88, 0.70), "sun_e": 1.25}
+		"sun": Color(1.0, 0.88, 0.70), "sun_e": 1.25, "grade": {"tonemap_exposure": LogansLakeChamber.LAKE_EXPOSURE}}
 
 
 ## The trail's light as it stands at the fork, in this room's frame: its whole Environment (grade, glow, exposure) becomes the road's, and

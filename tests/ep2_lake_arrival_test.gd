@@ -95,7 +95,7 @@ func _test_light() -> void:
 	check("at the shore the exposure and white point are the lake's",
 		is_equal_approx(env.tonemap_exposure, lk.tonemap_exposure) and is_equal_approx(env.tonemap_white, lk.tonemap_white),
 		"exposure %.3f/%.3f white %.3f/%.3f" % [env.tonemap_exposure, lk.tonemap_exposure, env.tonemap_white, lk.tonemap_white])
-	check("the post pass switches once on the ride in, where glow and the adjustment no longer show", switches == 1 and switch_clean, switch_detail)
+	check("the picture stays on the post pass the whole ride (off it the same light reads 1.6x brighter, or not, by what was drawn before)", switches == 0 and _post_on(lk), switch_detail)
 	check("the frame's exposure never steps more than 1% per half metre of road", worst_step < 0.01, "worst %.2f%% at %.1f m" % [worst_step * 100.0, worst_at])
 	trail._route_s = 0.0
 	trail._blend_lake_light()

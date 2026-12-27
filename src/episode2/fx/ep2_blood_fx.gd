@@ -101,7 +101,7 @@ static func spurt(parent: Node3D, at: Vector3, dir: Vector3, size: float = 1.0) 
 
 ## A small irregular stain facing `normal`, four millimetres off the wound. On a rig it is
 ## attached to the closest torso-like bone (or the closest bone if the rig has unusual names),
-## so it follows both the skeleton and the body's fall. Without a rig it follows `body`.
+## so it follows both the skeleton and the body's fall. Without a rig it follows the figure's model, or `body`.
 static func stain(body: Node3D, at: Vector3, normal: Vector3, size: float = 1.0) -> Node3D:
 	var n: Vector3 = normal.normalized() if normal.length_squared() > 0.000001 else Vector3.FORWARD
 	var mark := MeshInstance3D.new()
@@ -125,7 +125,8 @@ static func stain(body: Node3D, at: Vector3, normal: Vector3, size: float = 1.0)
 		# Computing against it now also compensates for a scaled GLB without waiting a frame.
 		mark.transform = _bone_world(skel, bone_idx).affine_inverse() * desired
 	else:
-		body.add_child(mark)
+		var figure: Variant = body.get("model")                  # an unrigged figure falls by turning its model: the stain turns with it
+		(figure if figure is Node3D and is_instance_valid(figure) else body).add_child(mark)
 		if mark.is_inside_tree():
 			mark.global_transform = desired
 		else:
@@ -137,8 +138,8 @@ static func stain(body: Node3D, at: Vector3, normal: Vector3, size: float = 1.0)
 
 
 ## A glossy, soft-edged pool lying horizontally 12 mm above `at_ground`. Its local X/Y
-## scale is the current radius, growing with an ease-out from 0.08 m to `radius`.
-static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: float = 6.0) -> Node3D:
+## scale is the current radius, growing with an ease-out from 0.08 m to `radius`. `carried`: it stays on a parent that moves (a raft).
+static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: float = 6.0, carried: bool = false) -> Node3D:
 	var r: float = maxf(radius, 0.01)
 	var start: float = minf(0.08, r)
 	var mark := MeshInstance3D.new()
@@ -151,7 +152,7 @@ static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: floa
 	parent.add_child(mark)
 	var flat := Basis(Vector3.RIGHT, -PI * 0.5)
 	if mark.is_inside_tree():
-		mark.top_level = true
+		mark.top_level = not carried
 		mark.global_transform = Transform3D(flat, at_ground + Vector3(0.0, 0.012, 0.0))
 	else:
 		mark.transform = Transform3D(flat, at_ground + Vector3(0.0, 0.012, 0.0))
@@ -161,6 +162,36 @@ static func pool(parent: Node3D, at_ground: Vector3, radius: float, grow_s: floa
 		grow.tween_property(mark, "scale", Vector3(r, r, 1.0), maxf(grow_s, 0.01)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		var dry: Tween = mark.create_tween()
 		dry.tween_property(mark.material_override, "albedo_color", POOL_DRY, DRY_SECONDS)
+	return mark
+
+
+const BLOOM_COLOR: Color = Color(0.46, 0.012, 0.018, 0.82)
+const BLOOM_LIFE: float = 11.0
+
+## Blood in moving water: a cloud on the surface that spreads to `radius`, is drawn out along `drift` (m/s, the current) as it is
+## carried off, and thins to nothing. `at_surface` is in `parent`'s frame. Frees itself.
+static func water_bloom(parent: Node3D, at_surface: Vector3, radius: float, drift: Vector3) -> Node3D:
+	var mark := MeshInstance3D.new()
+	mark.name = "BloodInWater"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(2.0, 2.0)
+	quad.orientation = PlaneMesh.FACE_Y
+	mark.mesh = quad
+	var mat: StandardMaterial3D = _splat_material(BLOOM_COLOR, 0.3)
+	mat.render_priority = 2                                       # over the river's own transparent surface
+	mark.material_override = mat
+	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mark)
+	mark.position = at_surface + Vector3(0.0, 0.04, 0.0)
+	if drift.length_squared() > 0.0001:
+		mark.rotation.y = atan2(drift.x, drift.z)
+	mark.scale = Vector3(radius * 0.3, 1.0, radius * 0.3)
+	if mark.is_inside_tree():
+		var spread: Tween = mark.create_tween().set_parallel(true)
+		spread.tween_property(mark, "scale", Vector3(radius, 1.0, radius * 1.7), BLOOM_LIFE * 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		spread.tween_property(mark, "position", mark.position + drift * BLOOM_LIFE, BLOOM_LIFE)
+		spread.tween_property(mat, "albedo_color:a", 0.0, BLOOM_LIFE * 0.6).set_delay(BLOOM_LIFE * 0.4)
+		spread.chain().tween_callback(mark.queue_free)
 	return mark
 
 

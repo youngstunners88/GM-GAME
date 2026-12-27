@@ -554,6 +554,21 @@ func startle(source: Vector3, delay: float, turn: bool = true) -> void:
 	_startle = 0.0
 
 
+## Struck hard at close quarters: he is thrown back off his balance, his shoulders twisting away and his knees giving, then rights himself.
+const REEL_S := 1.0
+var _reel: float = 0.0
+
+func reel() -> void:
+	_reel = 0.0001
+
+
+## 0..1: off balance in the first fifth, then slowly upright again.
+func reel_amount() -> float:
+	if _reel <= 0.0:
+		return 0.0
+	return smoothstep(0.0, 0.2, _reel) * (1.0 - smoothstep(0.35, 1.0, _reel))
+
+
 func startle_amount() -> float:
 	return sin(clampf(_startle, 0.0, 1.0) * PI)
 
@@ -621,6 +636,9 @@ func step(delta: float) -> void:
 		if _startle >= 1.0:
 			_startle = 0.0
 	var flinch: float = startle_amount() if _startle > 0.0 else 0.0
+	if _reel > 0.0:
+		_reel = 0.0 if _reel + delta / REEL_S >= 1.0 else _reel + delta / REEL_S
+	var reeling: float = reel_amount()
 	if dead:
 		_settle_dead(delta)
 		return
@@ -638,7 +656,7 @@ func step(delta: float) -> void:
 			play_clip(want)
 		if walk_clip_speed > 0.0:
 			_anim.speed_scale = clampf(pace / walk_clip_speed, 0.45, 1.8) if moving else 1.0
-		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, 0.04 * flinch)
+		model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch - 0.40 * reeling, 0.55 * reeling, 0.04 * flinch - 0.20 * reeling)
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()
@@ -646,7 +664,7 @@ func step(delta: float) -> void:
 		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
 		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return
-	model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch, 0.0, (0.035 * sin(_phase) if moving else 0.0) + 0.04 * flinch)
+	model.rotation = Vector3(-0.08 * _kick - 0.13 * flinch - 0.40 * reeling, 0.55 * reeling, (0.035 * sin(_phase) if moving else 0.0) + 0.04 * flinch - 0.20 * reeling)
 	position.y = _floor_y + ((absf(sin(_phase)) * 0.035) if moving else 0.0) - 0.05 * flinch
 	var breath: float = 1.0 + 0.004 * sin(_t * 2.0)
 	model.scale = Vector3(model.scale.x, absf(model.scale.x) * breath, model.scale.z)

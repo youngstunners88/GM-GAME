@@ -49,7 +49,8 @@ const ROCK_SIZE := Vector3(5.8, 3.4, 3.6)     # the breakable boulder: across, h
 const JAM_HALF := Vector3(8.0, 0.75, 1.3)     # the jam's hit volume: across (bank to bank), high, along the river
 const PINNED_SWAY := 0.22                     # rad: how far the pinned crate swings round in the current
 const ARCHERS := [1, 2, 2]                   # bow bears on the far bank per gate: they have the reach to hit the ridge
-const RAFT_CREWS := [[2], [1, 2], [2, 1]]
+const RAFT_CREWS := [[2, 1], [2, 1, 2], [2, 2, 1]]   # the first two of a gate hook the crate; the rest hang back and shoot
+const RAFT_RANK := 7.5                        # m the second rank keeps behind the first
 const RAFT_MEN := 2                          # the most men one raft carries
 const RIFLEMAN_MODEL := "res://src/episode2/extras/river_assets/hammer_rifleman.glb"
 const RIFLE_MUZZLE := Vector3(-0.194, 0.836, 0.422)
@@ -62,6 +63,9 @@ const HAMMER_LOOKS: Array = [
 	{"body": "pistol", "coat": 2, "height": 1.82, "build": 1.04, "tint": Color(0.92, 0.82, 0.86)},
 	{"body": "rifle", "height": 1.83, "build": 1.06, "tint": Color(0.95, 0.86, 0.80)},
 	{"body": "rifle", "height": 1.76, "build": 1.16, "tint": Color(0.80, 0.76, 0.72)},
+	{"body": "pistol", "coat": 1, "height": 1.75, "build": 1.13, "tint": Color(0.86, 0.80, 0.74)},
+	{"body": "rifle", "height": 1.89, "build": 1.10, "tint": Color(0.70, 0.72, 0.78)},
+	{"body": "pistol", "coat": 2, "height": 1.90, "build": 0.96, "tint": Color(0.84, 0.88, 0.80)},
 ]
 const ARCHER_DRAW := Ep2BearKit.LOOSE_AT     # the visible draw is the warning: step aside and the arrow misses
 const ARCHER_POST := 7.9                     # m from the river's centre line: he shoots from in front of the brush, in plain view
@@ -98,7 +102,7 @@ const ROPE_REACH := 105.0                    # from a barrack to the crate
 const ROPE_NEEDED := 0.10                    # share of the haul from which the rope is offered
 const ROPE_HOLD := 0.35                      # share of their pull left while his line is on it
 const HEAVE_PULL := 2.0                      # bear-seconds one heave takes back
-const HEAVE_GAP := 0.42                      # s between heaves
+const THROW_ASSIST_DEG := 11.0                # looking this close to the Shipment, the hook finds it; wider, it goes where he looked
 const HIP_ASSIST_DEG := 1.3                  # from the hip a man this close to the reticle is hit where the reticle is
 const BEAR_HEIGHT := 2.2
 const SWIM_SPEED := 1.6
@@ -268,7 +272,8 @@ func _gun_in_the_sun() -> bool:
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
 	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew,
-	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40)]     # G10: the ridge Sharps paid off-frame
+	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40),
+	_man_the_ridge, _man_the_wood]     # G10: the ridge Sharps paid off-frame
 
 # --- the set ------------------------------------------------------------------------------------------------------------------
 
@@ -288,6 +293,7 @@ func _light() -> void:
 	env.ambient_light_color = Color(0.58, 0.60, 0.56)
 	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	LogansLakeChamber.hold_light_path(env)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.70, 0.70, 0.64)
 	env.fog_density = 0.0012
@@ -406,10 +412,10 @@ func _build_far_wood() -> void:
 	_wood = Ep2RiverWood.new()
 	_visuals.add_child(_wood)
 	_wood.setup(river_point, river_right, _river_total, ridge_nearest)
-	_wood.grow(-1.0)
+	await _wood.grow(-1.0)
 
 func _build_near_wood() -> void:
-	_wood.grow(1.0)
+	await _wood.grow(1.0)
 
 ## The lake's own firs, once the streamed kit is here; cones hold their places until then.
 func _build_treeline(at: Array) -> void:
@@ -1211,11 +1217,11 @@ func _build_crate(staged: Node3D = null) -> void:
 ## Utah, at the lower dock only (never at Logan's Lake). Hidden until the dock approach is clear. Rich is built beside him (_build_rich).
 func _step_utah() -> void:
 	await Ep2Slice.warm(Ep2Extras.UTAH)
-	_build_utah()
+	await _build_utah()
 
 func _step_rich() -> void:
 	await Ep2Slice.warm(Ep2Extras.RICH)
-	_build_rich()
+	await _build_rich()
 
 func _build_utah(allow_streamed: bool = true) -> void:
 	_utah = Ep2TownFolk.new()
@@ -1227,7 +1233,7 @@ func _build_utah(allow_streamed: bool = true) -> void:
 	_utah.clip_blend = 0.45
 	_utah.walk_clip_speed = 1.4
 	if path == Ep2Extras.UTAH:
-		Ep2DockGait.install(_utah, 0.5)
+		await Ep2DockGait.install(_utah, 0.5)
 	_utah.max_turn_deg_s = 240.0
 	_utah.use_height = true
 	_utah.ground_fn = _dock_floor
@@ -1244,7 +1250,7 @@ func _build_rich(allow_streamed: bool = true) -> void:
 	_rich.clip_blend = 0.45
 	_rich.walk_clip_speed = 1.4
 	if has_v2:
-		Ep2DockGait.install(_rich)
+		await Ep2DockGait.install(_rich)
 	_rich.max_turn_deg_s = 240.0
 	_rich.use_height = true
 	_rich.ground_fn = _dock_floor
@@ -1565,6 +1571,19 @@ func ridge_progress() -> float:
 
 ## The ridge keeps him on its path: within RIDGE_HALF of the centre line, standing on its height.
 func _collide(p: Vector3) -> Vector3:
+	var out: Vector3 = _on_ridge(p)
+	for w in _watchers:                                   # Hammer's men are solid: he goes round one, never through him
+		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
+			continue
+		var off: Vector2 = _flat(out) - _flat((w["folk"] as Node3D).position)
+		if off.length() < MAN_BODY_R:
+			var push: Vector2 = (off.normalized() if off.length() > 0.01 else Vector2(-1.0, 0.0)) * (MAN_BODY_R - off.length())
+			out = _on_ridge(out + Vector3(push.x, 0.0, push.y))
+	return out
+
+const MAN_BODY_R := 0.75
+
+func _on_ridge(p: Vector3) -> Vector3:
 	var near: Array = ridge_nearest(p)
 	var c: Vector3 = near[0]
 	var right: Vector3 = near[2]
@@ -1577,6 +1596,7 @@ func _collide(p: Vector3) -> Vector3:
 
 func _on_setup() -> void:
 	_rng.seed = 88
+	Ep2DrawMusic.leave_lake(self)
 	# he is still mid-stride on Logan's path: same point, same way he was looking, the same river on his left
 	_player_pos = (handoff["ridge_from"] as Vector3) + LAKE_OFFSET if handoff.has("ridge_from") else SPAWN
 	_player_pos = _collide(_player_pos)
@@ -1600,8 +1620,8 @@ func _on_setup() -> void:
 	elif not handoff.has("ridge_from") and Ep2Extras.state() != "loading":
 		_build_crate()
 	_build_cover_touch()
-	if not handoff.has("ridge_from"):
-		_spawn_watchers()                                 # walking in from the lake, _tick adds them a frame after the crossing
+	_man_the_ridge()
+	_man_the_wood()
 	_advance_to(Beat.APPROACH)
 	if Ep2Extras.has("res://src/episode2/extras/audio/lake/water.ogg"):
 		_water_loop = _loop_player("res://src/episode2/extras/audio/lake/water.ogg", -14.0)
@@ -1647,7 +1667,8 @@ func _tick(delta: float) -> void:
 			_refresh_hidden_dock_cast()
 	# H13: a ridge that opened before the streamed rifleman mounted gets its watchers the moment he does (never a ridge without them)
 	if not _watchers_spawned and _visuals != null and Ep2HammerLoadout.rifle_available():
-		_spawn_watchers()
+		_man_the_ridge()
+		_man_the_wood()
 	_invuln = maxf(0.0, _invuln - delta)
 	_shot_mercy = maxf(0.0, _shot_mercy - delta)
 	eye_height = move_toward(eye_height, FPS_EYE_HEIGHT, delta * 0.8)
@@ -1684,6 +1705,7 @@ func _tick(delta: float) -> void:
 	if _wood != null:
 		_wood.tick(delta)
 	_step_rafts(delta)
+	_step_bleeders(delta)
 	_step_watchers(delta)
 	_step_arrows(delta)
 	_step_obstacles(delta)
@@ -1793,7 +1815,6 @@ func _tick_run(delta: float) -> void:
 
 var _rope: Node3D = null
 var _rope_barrack: int = -1
-var _heave_wait: float = 0.0
 var _haul_say: float = 0.0
 var rope_saves: int = 0
 
@@ -1807,7 +1828,6 @@ func crate_ashore() -> bool:
 ## Whoever has hold of the Shipment drags it to the far bank and on to the trees. Let go in the water, the current brings it back; on
 ## the bank it lies where they left it until Lil Blunt ropes it in.
 func _tick_haul(delta: float, pull: float) -> void:
-	_heave_wait = maxf(0.0, _heave_wait - delta)
 	_haul_say = maxf(0.0, _haul_say - delta)
 	if pull > 0.0:
 		var rate: float = minf(pull, HAUL_CREW) * (HAUL_LAND if crate_ashore() else 1.0) * (ROPE_HOLD if rope_fast() else 1.0)
@@ -1850,36 +1870,92 @@ func _rope_anchor() -> Vector3:
 	var b: Array = _barracks[_rope_barrack]
 	return (b[0] as Vector3) + (b[1] as Vector3) * (BARRACK_X - 0.1) + (b[2] as Vector3) * 3.2 + Vector3(0.0, 1.15, 0.0)
 
-## The interact verb in a barrack: throws the hook, then each press is one heave on the line.
+## The interact verb in a barrack, and his trigger while the rope is in his hands: takes the rope off its peg, throws the hook where he
+## looks, then each press is one pull on the line.
 func use_rope() -> bool:
 	if rope_fast():
-		if _heave_wait > 0.0 or barrack_index() != _rope_barrack:
+		if not _rope_hands.can_pull() or barrack_index() != _rope_barrack:
 			return false
-		_heave_wait = HEAVE_GAP
-		_crate_board = maxf(0.0, _crate_board - HEAVE_PULL)
+		_rope_hands.pull()
+		_heave_left += HEAVE_PULL
 		_rope.heave()
 		_sfx("ep2_bow_creak")
-		if _crate_board <= 0.0:
-			_rope_done("THE SHIPMENT IS BACK ON THE WATER")
-			rope_saves += 1
+		return true
+	if rope_out():
+		if _rope.state != ROPE.State.IN_HAND or not _rope_hands.is_up() or _rope_hands.phase != Ep2RopeHands.Phase.SWING:
+			return false
+		_rope_hands.cast()
 		return true
 	if not can_throw_rope():
 		return false
 	if _rope == null:
-		_rope = ROPE.new()
-		_rope.name = "RiverRope"
-		_visuals.add_child(_rope)
-		_rope.caught.connect(_on_rope_caught)
+		_make_rope()
 	_set_cover(false)
+	set_aim(false)
 	_rope_barrack = barrack_index()
+	_heave_left = 0.0
 	(_rope_coils[_rope_barrack] as Node3D).hide()
-	_rope.throw_at(_player_pos + Vector3(0.0, eye_height - 0.25, 0.0), _crate_ring())
-	_sfx("throw")
+	_rope.take_in_hand()
+	_rope_hands.take_up()
+	_tick_rope(0.0)
+	if _hud != null and TouchUi.keys_shown():
+		_hud.toast("LOOK AT THE SHIPMENT AND THROW · AIM DRAWS YOUR GUN", 2.4)
 	return true
+
+var _rope_hands: Ep2RopeHands = null
+var _heave_left: float = 0.0                  # bear-seconds of the pull in his hands still to reach the crate
+
+func _make_rope() -> void:
+	_rope = ROPE.new()
+	_rope.name = "RiverRope"
+	_visuals.add_child(_rope)
+	_rope.caught.connect(_on_rope_caught)
+	_rope.missed.connect(_on_rope_missed)
+	_rope_hands = Ep2RopeHands.new()
+	_visuals.add_child(_rope_hands)
+	_rope_hands.build(ROPE.make_hand_coil())
+	_rope_hands.released.connect(_on_hook_released)
+
+func holding_rope() -> bool:
+	return _rope_hands != null and _rope_hands.busy()
+
+## His gun is down out of the frame while his hands are on the rope, and comes back up as they come off it.
+func _viewmodel_lowered() -> bool:
+	return holding_rope() or super._viewmodel_lowered()
+
+func _tick_viewmodel(delta: float) -> void:
+	if _vm != null:
+		_vm.put_away = holding_rope()
+	super._tick_viewmodel(delta)
+
+func _on_hook_released() -> void:
+	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
+	var ring: Vector3 = _crate_ring()
+	var on: bool = rad_to_deg(_look_dir().angle_to(ring - eye)) <= THROW_ASSIST_DEG
+	_rope.throw_at(_rope_hands.hook_in_hand(), ring if on else _rope_lands(eye, _look_dir()), not on)
+	_sfx("throw")
+
+## Where a hook thrown along `dir` comes down: on the water or the bank below, no farther than the rope reaches.
+func _rope_lands(eye: Vector3, dir: Vector3) -> Vector3:
+	var reach: float = ROPE_REACH * 0.8
+	if dir.y < -0.02:
+		reach = minf(reach, (WATER_Y - eye.y) / dir.y)
+	var p: Vector3 = eye + dir * reach
+	p.y = maxf(_bank_y(p), WATER_Y - 0.1)
+	return p
+
+func _on_rope_missed() -> void:
+	_rope_hands.reel()
+	var at: Vector3 = _rope.hook_at
+	if absf(at.y - WATER_Y) < 0.3:
+		_splash(at, 0.5)
+	if _hud != null:
+		_hud.toast("MISSED · LOOK AT THE SHIPMENT AND THROW AGAIN", 1.8)
 
 func _on_rope_caught() -> void:
 	IMPACTS.hit(attempt_fx_root(), _crate_ring(), Vector3.UP, "wood", 1.6)
 	_sfx("ep2_bow_loose")
+	_rope_hands.hold()
 	if _hud != null:
 		_hud.toast("HOOKED · HEAVE [E]" if TouchUi.keys_shown() else "HOOKED · HEAVE", 1.8)
 
@@ -1887,6 +1963,7 @@ func _rope_done(text: String) -> void:
 	if _rope == null or not _rope.is_out():
 		return
 	_rope.coil_up()
+	_rope_hands.let_go()
 	if _rope_barrack >= 0:
 		(_rope_coils[_rope_barrack] as Node3D).show()
 	_rope_barrack = -1
@@ -1894,15 +1971,30 @@ func _rope_done(text: String) -> void:
 		_hud.toast(text, 2.0)
 
 func _tick_rope(delta: float) -> void:
+	if _rope_hands == null:
+		return
+	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
+	if rope_out():
+		if barrack_index() != _rope_barrack or not has_player_control():
+			_rope_done("YOU LET GO OF THE ROPE")
+		elif _crate_board <= 0.0 and _rope.state != ROPE.State.FLYING:
+			if rope_fast():
+				rope_saves += 1
+			_rope_done("THE SHIPMENT IS BACK ON THE WATER")
 	if not rope_out():
+		_rope_hands.step(delta, eye, _look_yaw, _look_pitch, eye + _look_dir() * 6.0)
 		return
-	if barrack_index() != _rope_barrack:
-		_rope_done("YOU LET GO OF THE ROPE")
-		return
-	if rope_fast() and _crate_board <= 0.0:
-		_rope_done("THE SHIPMENT IS BACK ON THE WATER")
-		return
-	_rope.step(delta, _rope_anchor(), _crate_ring(), _player_pos + Vector3(0.0, eye_height, 0.0))
+	var far: Vector3 = _crate_ring() if rope_fast() else (_rope.hook_at if _rope.state != ROPE.State.IN_HAND else eye + _look_dir() * 6.0)
+	_rope_hands.step(delta, eye, _look_yaw, _look_pitch, far)
+	var pulled: float = minf(_heave_left, delta * HEAVE_PULL / (Ep2RopeHands.STROKE_S * Ep2RopeHands.PULL_SHARE))
+	_heave_left -= pulled
+	_crate_board = maxf(0.0, _crate_board - pulled)            # the crate comes with his hands, not in a jump
+	var in_hand: bool = _rope.state == ROPE.State.IN_HAND
+	_rope.step(delta, _rope_hands.fists()[1] if in_hand else _rope_hands.front_fist(), _rope_hands.hook_in_hand() if in_hand else _crate_ring(), eye,
+		_rope_hands.fists()[0] if in_hand else _rope_hands.back_fist(), _rope_anchor())
+	if _rope.is_reeled_in():
+		_rope.take_in_hand()
+		_rope_hands.take_up()
 
 ## The gate's far-bank archers and Hammer's rafts turn up with it; the swimmers still come a few seconds apart.
 # The first bear loads the shared rig and merges its animation libraries.
@@ -1910,6 +2002,8 @@ func _tick_rope(delta: float) -> void:
 var _ready_archer: Ep2Actor
 
 func _prepare_archer() -> void:
+	for path in [Ep2BearKit.RIG, Ep2BearKit.SIT_CLIPS, Ep2BearKit.COMBAT_CLIPS, Ep2BearKit.RIVER_CLIPS]:
+		await Ep2Slice.warm(path)
 	_ensure_bears_root()
 	_ready_archer = Ep2BearKit.make_bear(_bears_root, Vector3.ZERO, BEAR_HEIGHT)
 	_ready_archer.hide()
@@ -1959,7 +2053,7 @@ func _spawn_raft(g: int, i: int, start: float) -> void:
 		var log := _box(Vector3(0.42, 0.36, 4.4), Vector3(-1.0 + float(k) * 0.5, 0.0, 0.0), timber, root)
 		log.name = "Log%d" % k
 		logs.append(log)
-	var raft: Dictionary = {"node": root, "s": maxf(start - 34.0 - 16.0 * float(i), 0.0), "lateral": 2.8 if i % 2 == 0 else -2.8, "men": [], "hooked": false,
+	var raft: Dictionary = {"node": root, "s": maxf(start - 34.0 - 16.0 * float(i), 0.0), "back": i / 2, "lateral": 2.8 if i % 2 == 0 else -2.8, "men": [], "hooked": false,
 		"health": Ep2CreatureHealth.attach(root, RAFT_HP), "logs": logs, "broken": false, "jolt": 0.0, "list": 0.0, "draft": 0.0, "hits": 0,
 		"break_t": 0.0}
 	var crew: int = int(RAFT_CREWS[g][i])
@@ -2075,9 +2169,20 @@ const SHOT_MERCY := 4.5                      # s between rounds that land: many 
 var _watch_gap: float = 0.0
 var _watchers: Array = []
 var _watchers_spawned: bool = false
+const WOOD_POSTS: Array = [-22.0, 26.0, 66.0, 112.0, 146.0, 186.0, 224.0]     # z along the river
+const WOOD_HIDE_OFF := 12.7                   # m from the river's centre line: behind the brush, in front of the first trunks
+const WOOD_OPEN_OFF := 8.7                    # out of the brush, on the open bank
+const WOOD_STEP := 2.3                        # m/s between the two
+const WOOD_OUT_LEAD := 0.4                    # s of reload left when he comes back out
+const WOOD_BACK_S := 1.9                      # the least he stays in the brush after a shot
+const SIGHT_EVERY := 0.25
+const POINT_BLANK := 14.0                     # inside this a man fires as soon as his own rifle is ready, whoever else is aiming
+var _wood_men: Array = []
+var _wood_manned: bool = false
 var _drops_root: Node3D = null
 
-func _spawn_watchers() -> void:
+## Hammer's men take their posts on the ridge while the room is built, so they already stand there when it comes into view from the lake.
+func _man_the_ridge() -> void:
 	if _watchers_spawned or not Ep2HammerLoadout.rifle_available() or _visuals == null:
 		return
 	_watchers_spawned = true
@@ -2088,82 +2193,148 @@ func _spawn_watchers() -> void:
 	_drops_root.name = "RidgeDrops"
 	_visuals.add_child(_drops_root)
 	for i in WATCH_POSTS.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var id: String = "ridge:%d" % i
 		if armory.corpses.has(id):
 			continue                                      # killed on an earlier visit
 		var near: Array = ridge_nearest(WATCH_POSTS[i])
 		var river: Vector3 = -(near[2] as Vector3)
-		var look: Dictionary = HAMMER_LOOKS[[0, 2, 4][i % 3]]
-		var height: float = float(look["height"])
-		var folk := Ep2TownFolk.new()
-		folk.name = "Watcher%d" % i
-		root.add_child(folk)
-		folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
-		folk.use_height = true
-		folk.corpse_ground_fn = ground_at                 # J9: shot, he lies on the ridge skin under him (never out over the cliff)
-		folk.place((near[0] as Vector3) + river * 1.9)
-		folk.set_pose("idle")
-		_dress_hammer_man(folk, look)
-		folk.face_yaw(atan2(river.x, river.z))
-		folk.rotation.y = folk.facing
-		var glint := MeshInstance3D.new()
-		var ball := SphereMesh.new()
-		ball.radius = 0.06
-		ball.height = 0.12
-		glint.mesh = ball
-		var glow := _mat(Color(1.0, 0.91, 0.60))
-		glow.emission_enabled = true
-		glow.emission = Color(1.0, 0.91, 0.60)
-		glow.emission_energy_multiplier = 5.0
-		glint.material_override = glow
-		glint.position = Ep2HammerLoadout.muzzle_local(height)
-		# G10 + H13: a Sharps man holds the Sharps, a Winchester man the real 1886 (the baked stick read as a pistol at 20 m)
-		var muzzle: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i))
-		if muzzle != Vector3.INF:
-			glint.position = muzzle
-		glint.visible = false
-		glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		folk.add_child(glint)
-		_watchers.append({"folk": folk, "id": id, "gun": Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i), "state": "watch",
-			"tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint, "aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO})
+		_watchers.append(_post_gunman(root, "Watcher%d" % i, id, Ep2HammerLoadout.gun_for(Ep2HammerLoadout.RIDGE, i), i,
+			(near[0] as Vector3) + river * 1.9, river, ground_at))      # J9: shot, he lies on the ridge skin under him
+
+## Winchester men in the far bank's wood, each behind the brush at a point along the river (WOOD_POSTS). They step out of it to fire at
+## Lil Blunt on the ridge and go back in to work the lever.
+func _man_the_wood() -> void:
+	if _wood_manned or not Ep2HammerLoadout.rifle_available() or _visuals == null or _wood == null:
+		return
+	_wood_manned = true
+	var root := Node3D.new()
+	root.name = "WoodMen"
+	_visuals.add_child(root)
+	for i in WOOD_POSTS.size():
+		if Ep2Slice.due(): await Ep2Slice.next()
+		var id: String = "wood:%d" % i
+		if armory.corpses.has(id):
+			continue
+		var s: float = river_s_of(Vector2(0.0, float(WOOD_POSTS[i])))
+		var hide: Vector3 = _on_far_bank(s, WOOD_HIDE_OFF)
+		var m: Dictionary = _post_gunman(root, "WoodMan%d" % i, id, Ep2ArmoryState.WIN, i + 1, hide, river_right(s), _wood_ground)
+		m["wood"] = true
+		m["hide"] = hide
+		m["open"] = _on_far_bank(s, WOOD_OPEN_OFF)
+		_wood_men.append(m)
+
+func _on_far_bank(s: float, off: float) -> Vector3:
+	var p: Vector3 = _off_river(s, -1.0, off)
+	p.y = _bank_y(p)
+	return p
+
+func _wood_ground(p: Vector3) -> float:
+	return _bank_y(p)
+
+func _post_gunman(root: Node3D, label: String, id: String, gun: String, i: int, at: Vector3, river: Vector3, corpse_ground: Callable) -> Dictionary:
+	var look: Dictionary = HAMMER_LOOKS[[0, 2, 4][i % 3]]
+	var height: float = float(look["height"])
+	var folk := Ep2TownFolk.new()
+	folk.name = label
+	root.add_child(folk)
+	folk.setup(Ep2HammerLoadout.RIFLEMAN_MODEL, height, Color(0.22, 0.16, 0.11), false)
+	folk.use_height = true
+	folk.corpse_ground_fn = corpse_ground
+	folk.place(at)
+	folk.set_pose("idle")
+	_dress_hammer_man(folk, look)
+	folk.face_yaw(atan2(river.x, river.z))
+	folk.rotation.y = folk.facing
+	var glint := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.06
+	ball.height = 0.12
+	glint.mesh = ball
+	var glow := _mat(Color(1.0, 0.91, 0.60))
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.91, 0.60)
+	glow.emission_energy_multiplier = 5.0
+	glint.material_override = glow
+	glint.position = Ep2HammerLoadout.muzzle_local(height)
+	# G10 + H13: a Sharps man holds the Sharps, a Winchester man the real 1886 (the baked stick read as a pistol at 20 m)
+	var muzzle: Vector3 = Ep2HammerLoadout.arm_long_gun(folk, gun)
+	if muzzle != Vector3.INF:
+		glint.position = muzzle
+	glint.visible = false
+	glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	folk.add_child(glint)
+	return {"folk": folk, "id": id, "gun": gun, "state": "watch", "tell": 0.0, "cool": 0.8 + 0.6 * float(i), "glint": glint,
+		"aim": Vector3.ZERO, "height": height, "river": river, "muzzle": Vector3.ZERO, "sees": false, "look_t": 0.02 * float(i)}
+
+## Every man of Hammer's on foot: on the ridge and in the wood across the river.
+func _gunmen() -> Array:
+	return _watchers + _wood_men
+
+func get_wood_men() -> Array: return _wood_men
+
+## Nothing solid stands between his eyes and Lil Blunt's chest. Asked a few times a second for each man.
+func _has_line_on_him(w: Dictionary, delta: float) -> bool:
+	w["look_t"] = float(w.get("look_t", 0.0)) - delta
+	if float(w["look_t"]) <= 0.0:
+		w["look_t"] = SIGHT_EVERY
+		var from: Vector3 = (w["folk"] as Node3D).global_position + Vector3(0.0, float(w["height"]) * 0.9, 0.0)
+		var to: Vector3 = _player_pos + Vector3(0.0, eye_height - 0.3, 0.0) - from
+		w["sees"] = shot_line.first_solid(from, to.normalized(), to.length()) == INF
+	return bool(w["sees"])
 
 func _step_watchers(delta: float) -> void:
 	_watch_gap = maxf(0.0, _watch_gap - delta)
 	var next_up: Dictionary = {}
-	for w in _watchers:
+	for w in _gunmen():
 		if str(w["state"]) in ["watch", "cool"] and bool(w.get("near", false)) and float(w["cool"]) <= 0.0:
 			w["wait"] = float(w.get("wait", 0.0)) + delta
 			if next_up.is_empty() or float(w["wait"]) > float(next_up["wait"]):
 				next_up = w
 		else:
 			w["wait"] = 0.0
-	for w in _watchers:
+	for w in _gunmen():
 		var folk: Ep2TownFolk = w["folk"]
 		if not is_instance_valid(folk):
 			continue
 		folk.step(delta)
 		if str(w["state"]) == "dead":
 			continue
+		if w.has("shove"):
+			_step_shove(w, folk, delta)
 		var at: Vector3 = folk.global_position if folk.is_inside_tree() else folk.position
 		var d: float = at.distance_to(_player_pos)
 		var gun: String = str(w.get("gun", Ep2ArmoryState.BUFF))
-		var near: bool = d <= watcher_spot(gun) and _beat in [Beat.OVERLOOK, Beat.RUN, Beat.DOCK] and not debug_no_ranged
+		var near: bool = d <= watcher_spot(gun) and _beat != Beat.DONE and not debug_no_ranged and _has_line_on_him(w, delta)
 		w["near"] = near
 		if not near:
 			if str(w["state"]) == "tell":
 				folk.set_pose("idle")
 				(w["glint"] as Node3D).visible = false
 			w["state"] = "watch"
+			if w.has("wood"):
+				_go_to_post(w, folk, w["hide"])
+				if folk.is_walking():
+					continue
 			var river: Vector3 = w["river"]
 			var look_at: Vector3 = (_crate.global_position if _crate != null and _crate.is_inside_tree() else at + river) - at
 			folk.face_yaw(atan2(look_at.x, look_at.z))           # watching the Shipment on the water
 			continue
+		if w.has("wood"):
+			var out: bool = str(w["state"]) == "tell" or (float(w["cool"]) <= WOOD_OUT_LEAD and not w.has("back_t"))
+			if w.has("back_t"):
+				w["back_t"] = float(w["back_t"]) - delta
+				if float(w["back_t"]) <= 0.0: w.erase("back_t")
+			_go_to_post(w, folk, w["open"] if out else w["hide"])
+			if folk.is_walking():
+				w["cool"] = maxf(0.0, float(w["cool"]) - delta)
+				continue
 		folk.face_yaw(atan2(_player_pos.x - at.x, _player_pos.z - at.z) + (Ep2HammerLoadout.aim_yaw_offset() if str(w["state"]) == "tell" else 0.0))
 		match str(w["state"]):
 			"watch", "cool":
 				w["cool"] = float(w["cool"]) - delta
-				if float(w["cool"]) <= 0.0 and _watch_gap <= 0.0 and (next_up.is_empty() or w == next_up) \
-						and _shooters_drawing() < shooters_at_once(_gate):     # the pressure rises by gate
+				if float(w["cool"]) <= 0.0 and (d <= POINT_BLANK or (_watch_gap <= 0.0 and (next_up.is_empty() or w == next_up) \
+						and _shooters_drawing() < shooters_at_once(_gate))):     # the pressure rises by gate
 					w["state"] = "tell"
 					w["wait"] = 0.0
 					next_up = {}
@@ -2184,6 +2355,7 @@ func _step_watchers(delta: float) -> void:
 					w["cool"] = WIN_RELOAD if gun == Ep2ArmoryState.WIN else WATCH_RELOAD + WATCH_RELOAD_FAR * clampf((d - WATCH_RANGE) / (WATCH_SPOT - WATCH_RANGE), 0.0, 1.0)
 					folk.set_pose("idle")
 					folk.kick()
+					if w.has("wood"): w["back_t"] = WOOD_BACK_S
 					(w["glint"] as Node3D).visible = false
 					w["shots"] = int(w.get("shots", 0)) + 1
 					w["shot_d"] = d
@@ -2197,6 +2369,27 @@ func _step_watchers(delta: float) -> void:
 					w["expected_hits"] = float(w.get("expected_hits", 0.0)) + watcher_hit_chance(d, gun)
 					_watcher_shot_fx(w, not (w["last_hit"] as bool))
 	_tick_ridge_drops()
+
+## Between the brush and the open bank on his own feet, the brush moving as he goes through it.
+func _go_to_post(w: Dictionary, folk: Ep2TownFolk, to: Vector3) -> void:
+	if _flat(folk.position).distance_to(_flat(to)) < 0.25:
+		return
+	if not folk.is_walking() or _flat(w.get("goal", Vector3.INF)).distance_to(_flat(to)) > 0.1:
+		w["goal"] = to
+		folk.set_pose("idle")
+		folk.walk_to(to, WOOD_STEP)
+	_wood.stir(folk.get_instance_id(), folk.position, 0.55)
+
+## A blow he lived through drives him back a step along the path, his gun knocked off its aim.
+func _step_shove(w: Dictionary, folk: Ep2TownFolk, delta: float) -> void:
+	var left: Vector3 = w["shove"]
+	var move: Vector3 = left * minf(1.0, delta * 9.0)
+	w["shove"] = left - move
+	var to: Vector3 = _on_ridge(folk.position + move)
+	to.y = (ridge_nearest(to)[0] as Vector3).y
+	folk.place(to)
+	if (w["shove"] as Vector3).length() < 0.03:
+		w.erase("shove")
 
 ## The chance one of his rounds finds Lil Blunt at `d` metres (he must also still be where it was aimed, and in the open).
 static func watcher_hit_chance(d: float, gun: String = Ep2ArmoryState.BUFF) -> float:
@@ -2307,7 +2500,7 @@ func _fx_at(n: Node3D, at: Vector3, life: float) -> void:
 func _watcher_on_ray(eye: Vector3, dir: Vector3) -> Dictionary:
 	var best: Dictionary = {}
 	var best_t: float = 260.0
-	for w in _watchers:
+	for w in _gunmen():
 		if str(w["state"]) == "dead" or not is_instance_valid(w["folk"]):
 			continue
 		var at: Vector3 = (w["folk"] as Node3D).global_position
@@ -2332,7 +2525,7 @@ func damage_watcher(w: Dictionary, player_caused: bool = false) -> void:
 	var rifle: Node3D = Ep2HammerLoadout.split_rifle(folk)
 	var river: Vector3 = w["river"]
 	var at: Vector3 = (folk.global_position if folk.is_inside_tree() else folk.position) - river * 1.0
-	at.y = (ridge_nearest(at)[0] as Vector3).y
+	at.y = _bank_y(at) if w.has("wood") else (ridge_nearest(at)[0] as Vector3).y
 	if _drops_root != null:
 		var local: Vector3 = _drops_root.to_local(at) if _drops_root.is_inside_tree() else at
 		Ep2WeaponDrop.place(_drops_root, armory, str(w["id"]), str(w["gun"]), Ep2HammerLoadout.rounds_for(str(w["gun"])), local, folk.facing, rifle)
@@ -3439,7 +3632,7 @@ func _shooters_drawing() -> int:
 	for m in _raiders:
 		if str(m["state"]) == "tell":
 			n += 1
-	for w in _watchers:
+	for w in _gunmen():
 		if str(w["state"]) == "tell":
 			n += 1
 	return n
@@ -3492,7 +3685,7 @@ func _step_rafts(delta: float) -> void:
 		if not is_instance_valid(node):
 			continue
 		var alive: bool = _raft_has_men(r) and not bool(r["broken"])
-		var goal: float = _crate_s - 3.2
+		var goal: float = _crate_s - 3.2 - RAFT_RANK * float(r["back"])
 		if not alive:
 			r["hooked"] = false
 			r["s"] = float(r["s"]) + 1.4 * delta             # an empty raft just goes on with the current
@@ -3501,7 +3694,7 @@ func _step_rafts(delta: float) -> void:
 			r["hooked"] = false
 		else:
 			r["s"] = goal
-			if not bool(r["hooked"]) and _crate != null:
+			if not bool(r["hooked"]) and _crate != null and int(r["back"]) == 0:
 				r["hooked"] = true
 				if _hud != null:
 					_hud.toast("HAMMER'S RAFT IS ON THE SHIPMENT", 2.2)
@@ -3695,7 +3888,7 @@ func _hip_line(eye: Vector3, look: Vector3) -> Vector3:
 	var best := Vector3.ZERO
 	var closest: float = cos(deg_to_rad(HIP_ASSIST_DEG))
 	var marks: Array = []
-	for w in _watchers:
+	for w in _gunmen():
 		if str(w["state"]) != "dead" and is_instance_valid(w["folk"]):
 			marks.append((w["folk"] as Node3D).global_position + Vector3(0, float(w["height"]) * 0.62, 0))
 	for m in _raiders:
@@ -3774,6 +3967,7 @@ func _on_player_shot() -> void:
 	var bear_t: float = _ray_t
 	var watcher: Dictionary = _watcher_on_ray(eye, dir)
 	if not watcher.is_empty() and _ray_t <= minf(man_t, minf(raft_t, bear_t)):
+		_bleed(eye + dir * _ray_t, dir, watcher["folk"])
 		damage_watcher(watcher, true)
 		if _hud != null:
 			_hud.hit_marker(true)
@@ -3781,6 +3975,7 @@ func _on_player_shot() -> void:
 	# the Sharps drops a bear in one; the lighter guns take two (and a raft's logs count the Sharps double the same way)
 	var dmg: int = 2 if armory.equipped == Ep2ArmoryState.BUFF else 1
 	if not man.is_empty() and man_t <= raft_t and man_t <= bear_t:
+		_bleed(eye + dir * man_t, dir, man["folk"])
 		damage_raider(man, true)
 		if _hud != null:
 			_hud.hit_marker(true)
@@ -3795,6 +3990,7 @@ func _on_player_shot() -> void:
 		return
 	var was_alive: bool = str(hit["state"]) != "dead"
 	var bear_kind: String = "archer" if str(hit["state"]) == "archer" or bool(hit.get("bow", false)) else ("ridge" if bool(hit["ridge"]) else "river")
+	_bleed(eye + dir * bear_t, dir, hit["actor"], 2.2)
 	var killed: bool = damage_bear(hit, dmg)
 	if was_alive:
 		_bear_hit_tally(killed)
@@ -3803,6 +3999,110 @@ func _on_player_shot() -> void:
 			_pay_combat_kill(true, eye + dir * bear_t)
 	if _hud != null:
 		_hud.hit_marker(killed)
+
+## A landed pickaxe swing: the nearest man or bear in front of him within the pick's reach takes it, unless rock stands between.
+## A man goes down on the second, a bear on the fourth; every blow that does not kill knocks him off his aim.
+func _on_pickaxe_hit() -> void:
+	var eye: Vector3 = _player_pos + Vector3(0.0, eye_height, 0.0)
+	var reach: float = shot_reach(260.0)
+	for off in Ep2Viewmodel.melee_fan():
+		var yaw: float = _look_yaw + off.x
+		var pitch: float = _look_pitch + off.y
+		var dir := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
+		var solid: float = shot_line.first_solid(eye, dir, reach)
+		var man: Dictionary = _watcher_on_ray(eye, dir)
+		var man_t: float = _ray_t
+		var bear: Dictionary = _bear_on_ray(eye, dir)
+		var bear_t: float = _ray_t
+		if minf(man_t, bear_t) > minf(reach, solid):
+			continue
+		if man_t <= bear_t:
+			_pick_man(man, eye + dir * man_t, dir)
+		else:
+			_pick_bear(bear, eye + dir * bear_t, dir)
+		return
+	var ahead: Vector3 = _look_dir()
+	var rock: float = shot_line.first_solid(eye, ahead, reach)
+	if rock < INF:
+		IMPACTS.hit(attempt_fx_root(), eye + ahead * rock, -ahead, "stone", 1.7)
+	else:
+		_impact_ground(eye, ahead, reach, "dirt", _ground_y)
+
+func _pick_man(w: Dictionary, at: Vector3, dir: Vector3) -> void:
+	var folk: Ep2TownFolk = w["folk"]
+	_bleed(at, dir, folk)
+	w["pick_hits"] = int(w.get("pick_hits", 0)) + 1
+	var down: bool = int(w["pick_hits"]) >= Ep2ArmoryState.PICK_HITS_PERSON
+	if down:
+		damage_watcher(w, true)
+	else:
+		w["state"] = "cool"
+		w["tell"] = 0.0
+		w["cool"] = PICK_STAGGER_S
+		w["shove"] = Vector3(dir.x, 0.0, dir.z).normalized() * PICK_SHOVE_M
+		(w["glint"] as Node3D).visible = false
+		folk.set_pose("idle")
+		folk.reel()
+	if _hud != null:
+		_hud.hit_marker(down)
+
+func _pick_bear(b: Dictionary, at: Vector3, dir: Vector3) -> void:
+	var a: Ep2Actor = b["actor"]
+	_bleed(at, dir, a, 2.2)
+	b["pick_hits"] = int(b.get("pick_hits", 0)) + 1
+	var half: int = maxi(1, ceili(float(Ep2ArmoryState.PICK_HITS_BEAR) / 2.0))        # a full-strength bear here has two wounds in him
+	var killed: bool = false
+	if int(b["pick_hits"]) % half == 0:
+		killed = damage_bear(b, 1)
+		_bear_hit_tally(killed)
+		if killed:
+			GameManager.tally_bear("ridge" if bool(b["ridge"]) else "river")
+			_pay_combat_kill(true, at)
+	else:
+		a.stop()
+		b.erase("goal")
+		if not b.has("flinch_pose"):
+			b["flinch_pose"] = Ep2BearKit.pose_name(a)
+		b["flinch"] = FLINCH_S
+		Ep2BearKit.pose(a, "hit")
+		_sfx("ep2_bear_hit")
+	if _hud != null:
+		_hud.hit_marker(killed)
+
+const PICK_STAGGER_S := 1.1
+const PICK_SHOVE_M := 0.8
+
+## Blood where a round or the pick lands on a body: a spurt along the blow and a stain that stays on him.
+func _bleed(at: Vector3, dir: Vector3, body: Node3D, size: float = 1.6) -> void:
+	Ep2BloodFx.spurt(attempt_fx_root(), at, dir, size)
+	if is_instance_valid(body):
+		Ep2BloodFx.stain(body, at, -dir, size)
+
+## Bodies losing blood into the river: [body, blooms left, seconds to the next, size].
+var _bleeders: Array = []
+
+func _bleed_in_water(body: Node3D, blooms: int, size: float) -> void:
+	_bleeders.append([body, blooms, 0.0, size])
+
+func _step_bleeders(delta: float) -> void:
+	for i in range(_bleeders.size() - 1, -1, -1):
+		var e: Array = _bleeders[i]
+		if not is_instance_valid(e[0]) or int(e[1]) <= 0:
+			_bleeders.remove_at(i)
+			continue
+		e[2] = float(e[2]) - delta
+		if float(e[2]) > 0.0:
+			continue
+		e[2] = BLEED_EVERY
+		e[1] = int(e[1]) - 1
+		var at: Vector3 = (e[0] as Node3D).global_position if (e[0] as Node3D).is_inside_tree() else (e[0] as Node3D).position
+		var s: float = river_s_of(_flat(at))
+		at.y = river_point(s).y + WATER_Y
+		Ep2BloodFx.water_bloom(_visuals, at, float(e[3]), river_dir(s) * BLEED_DRIFT)
+		e[3] = float(e[3]) * 0.86
+
+const BLEED_EVERY := 1.1
+const BLEED_DRIFT := 0.8                      # m/s: the cloud goes with the current, slower than the raft
 
 ## Wound a bear; true when that killed him. Public so the headless gate can drive the waves without aiming.
 func damage_bear(b: Dictionary, dmg: int) -> bool:
@@ -3816,6 +4116,7 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 			b["dip"] = 1.0                                   # in the water a round puts him under for a moment; in the air he comes down with it
 			b["wounds"] = int(b.get("wounds", 0)) + 1
 			_splash(Vector3(wa.position.x, WATER_Y, wa.position.z), 0.7)
+			_bleed_in_water(wa, 2, 1.1)
 			_sfx("ep2_bear_hit")
 			return false
 		wa.stop()
@@ -3842,6 +4143,8 @@ func damage_bear(b: Dictionary, dmg: int) -> bool:
 	if a.position.y >= -0.05 and not wet:
 		var under: Vector3 = a.global_position if a.is_inside_tree() else a.position
 		Ep2BloodFx.pool(a, under, 0.85, 2.5)
+	if wet:
+		_bleed_in_water(a, 5, 2.0)
 	_sfx("ep2_bear_death_%d" % (1 + _rng.randi() % 2))
 	return true
 
@@ -3852,11 +4155,20 @@ func damage_raider(m: Dictionary, player_caused: bool = false, kick: float = 1.0
 		return
 	m["state"] = "dead"
 	(m["glint"] as Node3D).visible = false
+	_bloody_raft(m)
 	_overboard(m, kick)
 	if player_caused:
 		var folk: Ep2TownFolk = m["folk"]
 		var at: Vector3 = folk.global_position + Vector3.UP if is_instance_valid(folk) else _player_pos
 		_pay_combat_kill(false, at)
+
+## Where he stood, his blood stays on the logs and goes on down the river with them.
+func _bloody_raft(m: Dictionary) -> void:
+	var raft: Dictionary = m["raft"]
+	var folk: Node3D = m["folk"]
+	if bool(raft["broken"]) or not is_instance_valid(folk) or folk.get_parent() != raft["node"]:
+		return
+	Ep2BloodFx.pool(raft["node"], Vector3(clampf(folk.position.x, -0.7, 0.7), 0.19, folk.position.z), 0.55, 2.0, true)
 
 ## A man off his raft: out of the raft's frame and into the world where he stood, then over the nearer side edge (pitched by `kick`:
 ## shot, or thrown when the raft breaks up), into the water, carried off by the current and under. He lies as the dead lie.
@@ -3898,6 +4210,7 @@ func _step_overboard(m: Dictionary, folk: Ep2TownFolk, delta: float) -> void:
 			f["t"] = 0.0
 			p.y = surface - 0.12
 			_splash(p, 1.0)
+			_bleed_in_water(folk, 5, 1.4)
 			_river_sound("body_splash", p)
 	else:
 		# in the river now: the current takes him downstream, he goes under, and he is gone
@@ -4098,12 +4411,28 @@ func _package_lost() -> void:
 func _downed() -> void:
 	_log_rewind("downed")
 	_downs += 1
+	if _gate < 0:
+		_restart_climb()
+		return
 	if _gate_cleared:
 		_recover_in_eddy()
 		return
 	if _hud != null:
 		_hud.toast("DOWNED · BACK TO THE %s OVERLOOK" % GATE_NAMES[_gate], 2.6)
 	_retry_gate()
+
+## Shot down before the run is live: he starts the climb again, patched up. The men he dropped stay down.
+func _restart_climb() -> void:
+	if _hud != null:
+		_hud.toast("DOWNED · BACK TO THE FOOT OF THE RIDGE", 2.6)
+	_health = 3
+	_invuln = 2.5
+	_player_pos = SPAWN
+	_ground_y = (ridge_nearest(_player_pos)[0] as Vector3).y
+	_player_pos.y = _ground_y
+	if _beat == Beat.OVERLOOK:
+		_advance_to(Beat.APPROACH)
+	_ready_guns()
 
 func _log_rewind(reason: String) -> void:
 	if OS.is_debug_build():
@@ -4278,6 +4607,8 @@ func look(relative: Vector2) -> void:
 func set_aim(on: bool) -> void:
 	if on:
 		_stop_dock_view()
+		if rope_out():
+			_rope_done("ROPE DOWN · GUN UP")
 	super.set_aim(on)
 
 func _tick_hoist(delta: float) -> void:
@@ -4775,10 +5106,10 @@ func _sync_cover_touch() -> void:
 	if _cover_button.visible:
 		_cover_button.apply_layout(TouchUi.metrics(), 1.0)
 		_cover_button.set_cue(_in_cover)
-	_rope_button.visible = _cover_button.visible and (rope_fast() or can_throw_rope())
+	_rope_button.visible = _cover_button.visible and (rope_out() or can_throw_rope())
 	if _rope_button.visible:
 		_rope_button.apply_layout(TouchUi.metrics(), 1.0)
-		_rope_button.set_cue(rope_fast())
+		_rope_button.set_cue(rope_out())
 
 func in_cover() -> bool:
 	return _in_cover
@@ -4816,6 +5147,8 @@ func _set_cover(on: bool) -> void:
 
 ## R in cover: the reload is heard close, under the sandbags (P3-D).
 func reload() -> bool:
+	if holding_rope():
+		return false
 	var ok: bool = super.reload()
 	if ok and _in_cover:
 		AudioManager.sfx_at(&"rifle_reload_close", _player_pos + Vector3(0, 0.5, 0), self)
@@ -4824,6 +5157,8 @@ func reload() -> bool:
 ## A click while ducked stands him up instead of firing into the sandbags.
 func shoot() -> bool:
 	_stop_dock_view()
+	if holding_rope():
+		return use_rope() if rope_out() else false           # his trigger hand is on the rope: the same press throws and pulls
 	if _in_cover:
 		_set_cover(false)
 		return false
@@ -4852,8 +5187,10 @@ func _sync_cover_prompt() -> void:
 		text = "UP OVER THE BAGS [C]" if _in_cover else "TAKE COVER [C]"
 		if rope_fast():
 			text = "HEAVE [E]"
+		elif rope_out():
+			text = "THROW [E]"
 		elif can_throw_rope():
-			text = "THROW THE ROPE [E]"
+			text = "TAKE THE ROPE [E]"
 	if text != "" or _cover_prompt_on:
 		_hud.set_search_prompt(text)
 	_cover_prompt_on = text != ""

@@ -305,6 +305,11 @@ func key_energy() -> float:
 	return _key_light.light_energy if _key_light != null and _key_light.visible else 0.0
 
 
+## Both his hands are on something else: once it is down, no part of the gun is drawn.
+var put_away: bool = false
+var _was_put_away: bool = false
+
+
 ## The gun is all the way down, out of the frame.
 func is_down() -> bool:
 	return _vm_low >= 1.0
@@ -370,7 +375,7 @@ func set_shown(on: bool) -> void:
 	_shown = on
 	if rifle != null and is_instance_valid(rifle):
 		var available: bool = armory == null or armory.equipped == Ep2ArmoryState.PICK or armory.owns(armory.equipped)
-		rifle.visible = on and available and scope_k() < 1.0
+		rifle.visible = on and available and scope_k() < 1.0 and not (put_away and is_down())
 
 
 ## The mouse delta in pixels: the rifle LAGS the mouse a little (sway).
@@ -457,6 +462,9 @@ func step(delta: float, moving: bool, sprinting: bool, walk_phase: float) -> voi
 	var ads: float = gun.ads
 	var ads_k: float = ads * ads * (3.0 - 2.0 * ads)
 	_vm_low = move_toward(_vm_low, 1.0 if lowered else 0.0, delta * 2.6)
+	if put_away != _was_put_away or (put_away and is_down() and rifle.visible):
+		_was_put_away = put_away
+		set_shown(_shown)
 	var sprint: float = 1.0 if (sprinting and moving and ads < 0.1) else 0.0
 	var pos: Vector3 = (hip_pos + Vector3(rifle.get_meta("hip_offset", Vector3.ZERO))).lerp(VM_LOW_POS, _vm_low).lerp(VM_SPRINT_POS, sprint * (1.0 - _vm_low))
 	var rot: Vector3 = Vector3(rifle.get_meta("hip_rotation", VM_HIP_ROT)).lerp(VM_LOW_ROT, _vm_low).lerp(VM_SPRINT_ROT, sprint * (1.0 - _vm_low))

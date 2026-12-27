@@ -128,7 +128,7 @@ func _trail() -> void:
 		var near: bool = room is LakeTrailChamber and room.get_route_distance() > room.get_route_length() - 40.0
 		if room is LakeTrailChamber:
 			var bl: float = smoothstep(200.0, room.get_route_length(), room.get_route_distance())
-			near = near or absf(bl - LakeTrailChamber.POST_OFF_AT) < 0.015
+			near = near or absf(bl - LakeTrailChamber.GRADE_OFF_AT) < 0.015
 		if i % 150 == 0 and room is LakeTrailChamber:
 			print("  trail s %.1f / %.1f beat %s mounted %s speed %.2f control %s ending %s failing %s unhorse %s hp %s" % [room.get_route_distance(), room.get_route_length(), room._beat, room._mounted, room._speed, room.has_player_control(), room._ending, room._failing, room._unhorse_active, room._horse_hp])
 		var r: Dictionary = await _frame(near or (swap >= 0))
