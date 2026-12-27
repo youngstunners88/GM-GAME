@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **The back of Inferno's left arm is one whole arm when he walks with his rifle** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/woods-inferno-arm/`.
+  - **Fault:** the model had a thin ridge of skin, 5 to 8 cm deep, down the back of that arm beside a hollow. With the rifle upright it stood out behind his arm as a stiff brown sheet.
+  - **Fix:** the ridge is melted into the hollow, so the arm is round, in every scene. The rest of him is untouched: neck, scarf, straps, gloves, rifle hold, walk.
+  - **Tested:** the step in the outline of his arm was 3.0 cm, now 0.6 (limit 1.2). On the quad his arm is 109 cm round, it was 119 with the ridge. All 18 of his gates pass, one of them new.
+  - **Not checked:** a browser, a phone.
 - 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
   - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
   - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.

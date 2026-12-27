@@ -57,6 +57,7 @@ inferno_finger_bones checks, 0 FAIL
 inferno_back_joints checks, 0 FAIL
 inferno_hidden_fur checks, 0 FAIL
 inferno_neck_skin checks, 0 FAIL
+inferno_arm_round checks, 0 FAIL
 L
   for t in "ep2_inferno_delts_test checks, 0 FAIL" "ep2_bull_boots_test checks, 0 FAIL" "ep2_inferno_grip_test checks, 0 FAIL" "ep2_bar_drink_test checks, 0 FAIL" \
            "ep2_character_motion_test ALL PASS" "ep2_mouths_test ALL PASS" "ep2_hideout_corrections_test ALL PASS"; do
