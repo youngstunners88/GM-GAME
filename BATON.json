@@ -9,21 +9,11 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-1655-baf4d805",
-      "sha": "baf4d80522008e88b483f8c6657ccbd73c659a53",
-      "aboard": [
-        [
-          "claude/fix-river-ridge-men-9ce3",
-          "6392e8012061f750a3456cbac4683d444a7d0c44"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "02534a7404b3435019ee42ac7d5f4f6b928d79c4",
+      "sha": "3c300f75672548fbe835fece4c6d6f3c89ed40c7",
       "branches": [
-        "claude/fix-town-sun-faces-0144",
-        "claude/live-playtest"
+        "claude/fix-river-ridge-men-9ce3"
       ]
     },
     "reran": {
