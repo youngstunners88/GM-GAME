@@ -4,6 +4,9 @@ What happens here: every room, person, gun, horse and film of Episode 2. Read th
 skill for your task. Coding rules: `src/CLAUDE.md`. Where files are: `src/CONTEXT.md`. Good work: the founder's picture and the
 game's picture side by side (`founder-eye`), and one gate with a number that fails on the old game.
 
+**Freezes and crashes:** before a room, an extras file, a repeating sound or a loading path changes, and before `ship.py ready`, follow
+`.claude/skills/ep2-freeze-prevention/SKILL.md`. A report of a freeze starts with `python3 scripts/crash-report.py`.
+
 One gate alone: `python3 scripts/ci/gates.py run --only <test name>`.
 
 ## Founder locks and the route into each part

@@ -230,6 +230,8 @@ func prebuild_begin(_hidden: bool = true) -> void:
 	_pb_steps.append_array(_player_steps())
 	if fps_mode:
 		_pb_steps.append_array(_first_person_steps())
+		if _gun_in_the_sun():
+			_pb_steps.append(_light_viewmodel)
 	_pb_steps.append(_sync_visuals)
 	_pb_i = 0
 	_pb_warm_i = 0
@@ -1231,6 +1233,19 @@ func _build_first_person() -> void:
 		return
 	for s in _first_person_steps():
 		(s as Callable).call()
+
+
+## A room in the sun lights the held gun in its last build step, so the shaders for it are prepared with the room and not in the frame he
+## enters. Rooms under a roof leave this false.
+func _gun_in_the_sun() -> bool:
+	return false
+
+
+## The held gun takes no world shadows and has its own light in the open.
+func _light_viewmodel() -> void:
+	if _vm != null:
+		_vm.set_world_shadows(false)
+		_vm.set_own_light(Ep2SharedFacts.VM_KEY_ENERGY, _sun)
 
 
 func _first_person_steps() -> Array:

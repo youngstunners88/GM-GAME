@@ -440,14 +440,12 @@ func take_entry_cart() -> Ep2RoadCart:
 	_entry_cart = null
 	return cart
 
-func _first_person_steps() -> Array:
-	return super._first_person_steps() + [_light_viewmodel]
+func _gun_in_the_sun() -> bool:
+	return true
 
-## The held gun takes no world shadows and has its own light in the open.
 func _light_viewmodel() -> void:
+	super._light_viewmodel()
 	if _vm != null:
-		_vm.set_world_shadows(false)
-		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
 		_vm.set_town_key(1.0)
 
 func _step_town_audio() -> void:

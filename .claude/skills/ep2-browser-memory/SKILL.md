@@ -8,7 +8,7 @@ The web engine has 2 GB and no more. When it is full the engine dies: the pictur
 A freeze of a second or two that recovers is another fault: `gm-game-freeze`.
 
 ## 1. Read what really happened
-The game reports its own crashes to Sentry (project in `config.json`, `SENTRY_TOKEN` in the environment; read only). Look at the last
+`python3 scripts/crash-report.py` lists the stops. The game reports its own crashes to Sentry (project in `config.json`, `SENTRY_TOKEN` in the environment; read only). Look at the last
 issues with their breadcrumbs: `Cannot enlarge memory ... limit is 2147483648` is this skill; `No loader found` just before the crash is a
 file missing from a pack (`ep2-streamed-extras-web`). The last lines before it say how long he had played.
 
@@ -17,6 +17,8 @@ file missing from a pack (`ep2-streamed-extras-web`). The last lines before it s
 GM_HARNESS=1 bash scripts/ep2-local-export.sh        # never ship this build
 node scripts/ep2-heap-probe.mjs 'http://localhost:8899/game/index.html?ep2gate=skip&debug=beacon&playtest=dude' 120
 ```
+`used` moves long before the heap does: judge a leak by it, and add `--no-draw` on a machine without a graphics card (there a picture costs
+half a second and hides a leak).
 It prints the heap every 5 s, each growth, each long recording decoded and which sounds started how often. `MEMORY_STATIC` does not see
 what the OGG decoder allocates, and a desktop or headless run plays no browser samples: both looked healthy while the heap filled up.
 Healthy: town about 360-390 MB, flat while he stands or rides. After every room of Episode 2 about 700 MB.
