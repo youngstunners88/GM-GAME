@@ -44,6 +44,16 @@ var _floor_y: float = 0.0
 ## What the boots stand on where this person is (Ep2GoldTown.ground_y in the town). With `use_height` it is the lowest the boots
 ## may go: an authored route can lift him (stairs, a gallery, a seat) but never carry him through porch boards or steps.
 var ground_fn: Callable = Callable()
+## Everybody he may not walk through: () -> Array of [world position, radius]. He goes round them; where `way_fn` refuses the ground
+## beside them he waits. A goal somebody stands on is reached at the edge of that body.
+var bodies_fn: Callable = Callable()
+## Whether he may be turned onto a point to get round somebody (Vector3) -> bool; unset = open ground.
+var way_fn: Callable = Callable()
+var held_s: float = 0.0                              # seconds he has been waiting for somebody to clear his way
+var held_by: Vector3 = Vector3.INF
+var _round_side: float = 0.0
+const BODY_R := 0.28
+const ROUND_TURNS := [0.45, 0.9, 1.35, 1.75]
 var _follow_ground: bool = false                     # this authored leg runs floor to floor: the boots take the boards and steps between
 const SMALL_RISE := 0.1                             # m: above this a rise is a step
 const SMALL_RISE_RATE := 0.25                       # m/s: how fast a smaller gap closes
@@ -347,6 +357,7 @@ func walk_to(p: Vector3, speed: float = 1.4) -> void:
 	_follow_ground = use_height and ground_fn.is_valid() and _on_floor(_goal) \
 		and _on_floor(Vector3(position.x, _floor_y, position.z))
 	_speed = speed
+	held_s = 0.0
 	_walking = true
 
 
@@ -360,6 +371,7 @@ func walk_path(points: Array, speed: float = 1.4) -> void:
 func stop() -> void:
 	_walking = false
 	_gathered = 0.0
+	held_s = 0.0
 	_path = []
 
 
@@ -404,6 +416,57 @@ func carry_sole_fix(v: float) -> void:
 ## The floor height he stands on (0 in the street; the gallery's 3.8 in the Armory).
 func floor_y() -> float:
 	return _floor_y
+
+
+## This step bent round whoever is in the way, or nothing at all when there is no way round.
+func _past_bodies(stepv: Vector3) -> Vector3:
+	var here := Vector2(position.x, position.z)
+	var want := Vector2(stepv.x, stepv.z)
+	if want.length() < 0.00001:
+		return stepv
+	var near: Array = []
+	for b in bodies_fn.call():
+		var at: Vector3 = b[0]
+		var c := Vector2(at.x, at.z)
+		if absf(at.y - _floor_y) < 1.2 and c.distance_to(here) < 1.6 + float(b[1]):
+			near.append([c, float(b[1]) + BODY_R, at])
+	var hit: Array = _in_the_way(here, here + want, near)
+	if hit.is_empty():
+		_round_side = 0.0
+		return stepv
+	held_by = hit[2]
+	if _round_side == 0.0:
+		var rel: Vector2 = (hit[0] as Vector2) - here
+		_round_side = -1.0 if want.cross(rel) > 0.0 else 1.0
+	for side in [_round_side, -_round_side]:
+		for turn in ROUND_TURNS:
+			var to: Vector2 = here + want.rotated(float(turn) * float(side))
+			if _in_the_way(here, to, near).is_empty() and (not way_fn.is_valid() or bool(way_fn.call(Vector3(to.x, _floor_y, to.y)))):
+				_round_side = side
+				return Vector3(to.x - here.x, stepv.y, to.y - here.y)
+	return Vector3.ZERO
+
+
+## The first of `near` that a step from `here` to `to` goes into. Out of a body is always allowed.
+static func _in_the_way(here: Vector2, to: Vector2, near: Array) -> Array:
+	for b in near:
+		var d: float = to.distance_to(b[0])
+		if d < float(b[1]) and d < here.distance_to(b[0]):
+			return b
+	return []
+
+
+## Somebody stands on his goal and he is at that body's edge: as near as he gets.
+func _goal_taken() -> bool:
+	var here := Vector2(position.x, position.z)
+	var g := Vector2(_goal.x, _goal.z)
+	for b in bodies_fn.call():
+		var at: Vector3 = b[0]
+		var c := Vector2(at.x, at.z)
+		var r: float = float(b[1]) + BODY_R
+		if absf(at.y - _floor_y) < 1.2 and g.distance_to(c) < r and here.distance_to(c) < r + 0.06:
+			return true
+	return false
 
 
 func is_walking() -> bool:
@@ -567,7 +630,7 @@ func step(delta: float) -> void:
 		if not use_height:
 			d.y = 0.0
 		var flat := Vector3(d.x, 0.0, d.z)
-		if d.length() < arrival_radius:
+		if d.length() < arrival_radius or (bodies_fn.is_valid() and _goal_taken()):
 			_walking = false
 			if not _path.is_empty():
 				walk_to(_path.pop_front(), _speed)
@@ -587,11 +650,22 @@ func step(delta: float) -> void:
 				pace *= lerpf(0.45, 1.0, smoothstep(0.0, 1.0, minf(_gathered, left) / ease_m))
 				_gathered += pace * delta
 			var stepv: Vector3 = d * minf(1.0, (pace * delta) / maxf(flat.length() if flat.length() > 0.02 else d.length(), 0.001))
+			if bodies_fn.is_valid():
+				var past: Vector3 = _past_bodies(stepv)
+				if past == Vector3.ZERO and stepv != Vector3.ZERO:
+					moving = false
+					held_s += delta
+				else:
+					held_s = maxf(0.0, held_s - delta)
+					if not past.is_equal_approx(stepv):
+						facing = atan2(past.x, past.z)
+				stepv = past
 			position.x += stepv.x
 			position.z += stepv.z
 			if not _follow_ground:
 				_floor_y += stepv.y
-			_phase += delta * _speed * 4.6
+			if moving:
+				_phase += delta * _speed * 4.6
 	# walking: a quick turn into the travel heading (time constant ~0.07 s, a pivot rather than a moonwalk); standing: the gentle settle
 	var turned: float = lerp_angle(rotation.y, facing if moving or is_nan(gesture_yaw) else gesture_yaw, clampf((WALK_TURN_RATE if moving else (turn_rate if turn_rate > 0.0 else 7.0)) * delta, 0.0, 1.0))
 	if max_turn_deg_s > 0.0:
@@ -642,7 +716,7 @@ func step(delta: float) -> void:
 		var bob: float = (absf(sin(_phase)) * 0.035) if moving and not use_height and procedural_bob else 0.0
 		var seated: bool = "sit" in _clip or "ride" in _clip or "play" in _clip
 		var rel: float = _sole_height()
-		var want_fix: float = 0.0 if (seated or is_nan(rel) or _clip in floor_true_clips) else -rel     # rel is measured from this node's origin: the fix is its negative
+		var want_fix: float = 0.0 if ((seated and not _clip.begins_with("onbench")) or is_nan(rel) or _clip in floor_true_clips) else -rel     # rel is measured from this node's origin: the fix is its negative
 		_sole_fix = move_toward(_sole_fix, want_fix, SOLE_SNAP_RATE * delta)
 		position.y = _floor_y + bob + _sole_fix - 0.05 * flinch
 		return

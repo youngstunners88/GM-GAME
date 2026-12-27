@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Nobody sits through the bench, runs through the floor or walks through anybody** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/solid-people/`.
+  - **Mike Dean** runs on top of the office floor, the porch and its steps, out and home again. Before, his legs were inside the boards.
+  - **The old woman on the bench** sits on it, and so do the three other elders. They walk up, turn, sit down and stand up again. The two street benches are 7 cm lower so their feet reach the ground.
+  - **Same fault found and fixed elsewhere:** the drinkers in the saloon chairs, the miner on his crate behind the houses, and the auction's 13 seated guests.
+  - **Rich and Utah** walked through each other 10 times in 20 minutes of game time; now never. They, the Sheriff and Mike Dean go round people or wait. Blocking one of them moves Lil Blunt gently aside.
+  - **The auction robbery:** Jack Hammer's crew ran through each other on the way out. They now run round each other and climb in one at a time.
+  - **So it stays fixed:** new skill `ep2-solid-people` and two checks GitHub runs on every build (`ep2_seat_fit_test`, `ep2_right_of_way_test`). The rule existed before, but no check looked at these people.
+  - **Not covered yet:** the hotel (another session is on its beds now), the getaway wagon and the river fight.
 - 2026-12-27 (newest): **Inferno's arm is whole on the quad, and he holds his rifle upright like your picture, standing and walking** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-arm-stance/`.
   - **Arm:** the circled patch was skin on the back of his left upper arm that was never painted. It opens when he reaches for the handlebar. It is his own fur now, and the skin behind his shoulder leans with his chest instead of staying back.
   - **Rifle:** upright in his left fist, right arm free, in the hideout, the lift, the woods and the town, also while he walks and runs. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad. In the lift he holds it closer, or it blocked the view. On the quad it stays on the handlebar mount (founder, 24 December).
