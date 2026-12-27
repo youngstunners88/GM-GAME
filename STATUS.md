@@ -1,6 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
-- 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
+- 2026-12-28 (newest): **The Borchardt sits in his hand as in your picture** (changed, waiting for the playtest; ready, ships on the next train). Before / after beside your picture: `docs/captures/held-weapons/borchardt_grip_before_after.jpg`.
+  - **Fault:** the gun stood above his fist, his first finger went under the trigger guard, and a green block (left from the Remington's grip) filled his hand where the wood belongs.
+  - **Fix:** the pistol is drawn 1.3 times larger, the wrist is a little lower, the green block and the spare finger are out. The finger is through the guard, the frame rests on the web of the hand, the wood shows below the little finger. Same gun model (Q-G3 is still yours).
+  - **Numbers:** first finger to trigger 3.0 cm (was 9.0), palm to wood 1.9 cm (was 6.5). New `ep2_held_grip_test`; the previous code fails 6 of its 7 checks.
+- 2026-12-28: **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
   - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-168 (was 181-239); glove on the Shipment 101-115 (was 145-164).
   - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.
   - **Same as before:** the guns' gloves (63 of 64 pictures match the live build; one differs in gun smoke), the light, and how the rope and the push move.
