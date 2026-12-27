@@ -1254,13 +1254,6 @@
       "state": "working",
       "at": 1798359333.0061007
     },
-    "claude/charming-knuth-opllgs": {
-      "brief": "Task: the auction heist film must play even when its download fails at first. Context: in a real browser the shipped build plays it, but three failed requests in 0.5 s at the auction road lose it for good and the hall carries on silently. Fix in src/episode2/cinematic/ep2_heist_film.gd: fetch from Episode 2's entry after the art pack, spaced retries that never give up. Constraints: film file, aftermath and hall unchanged. Done: ep2_heist_film_test passes and scripts/ep2-heist-film-web-probe.mjs shows the picture moving after 4 failed requests, in CI too.",
-      "holder": "acct-dc90a8",
-      "session": "0bc52e51-e77e-5146-8820-33b07cd621cb",
-      "state": "working",
-      "at": 1798360269.7669072
-    },
     "claude/fix-bar-inferno-shoulder-81c6": {
       "brief": "Task: Inferno Bull's body tears in two poses: (1) at the saloon bar the skin of neck, scarf and collar opens on the right as he bends to set his glass down (plan bar_inferno_shoulder); (2) in the two-handed carry the back of his left upper arm stands off as a flap (plan woods_inferno_look). Context: follow-up of 1ba03ce8 (follower joints, bend_back in ep2_bull_bar.gd); it missed neck/scarf/collar. claude/project-thread-oiphmb changes the carry to one hand AND edits inferno_bull_rigged.glb: avoid a binary conflict, check fault 2 on top of it before touching the carry. Constraints: only these two; paint, walk, boots, right shoulder, glass and rifle motion unchanged; no edits to plans, goals, verdicts; front page locked. Done: before/after of the same moments, a test with a number that fails on master, inferno_gates.sh after, ship.py ready. Fault 1 may ship alone.",
       "holder": "acct-dc90a8",
