@@ -121,9 +121,172 @@
    "max": 60
   },
   {
-   "film": "gag",
-   "frames": 12,
-   "every": 12
+   "shot": "gag_00"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_00"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_01"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_01"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_02"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_02"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_03"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_03"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_04"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_04"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_05"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_05"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_06"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_06"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_07"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_07"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_08"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_08"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_09"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_09"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_10"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_10"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "shot": "gag_11"
+  },
+  {
+   "spy": {
+    "from": "c._skiff.boat.global_position+Vector3(-3.5,2.0,-4.5)",
+    "at": "c._skiff.boat.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "gag_close_11"
+  },
+  {
+   "wait": 0.2
   },
   {
    "log": "[c._skiff.state, c.fish_gag_fired, c._skiff.boat.global_position, c._player_pos]"

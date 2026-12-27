@@ -2,7 +2,7 @@ extends Node
 ## Plays one plan in the shipped game: {"room": id, "handoff": {}, "steps": [...]}. Input goes in as key and mouse events, the way a
 ## player's does. A step that places him somewhere is logged as PLACED, so a report never calls it walked.
 ## Steps: wait s | until expr [max s] | key K [s] | walk [x,z] [run] [max s] [stop expr] | face [x,z] or [x,y,z] | click | draw s (holds the trigger, then lets go) | aim s | place [x,z] |
-##        spy {from, at, [fov]} shot name [frames] [every] (a free camera, for what his own eyes cannot frame) | perf s label [max_ms] |
+##        spy {from, at, [fov], [own: with what he holds]} shot name [frames] [every] (a free camera, for what his own eyes cannot frame) | perf s label [max_ms] |
 ##        beat NAME (skips the story ahead) | bot script [max] [stop] [film] | ride s film [every s] (holds W) | rails s film [every s] (the runner's own autopilot) | shot name | film name [frames] [every] | expect label expr | log expr. Expressions see c (room), s (session), gm (GameManager), p.
 
 const TICK := 1.0 / 30.0
@@ -81,6 +81,11 @@ func cls(name_: String) -> Variant:
 ## A place inside a town building, in the room's frame.
 func town(piece: String, x: float, z: float, y: float = 0.0) -> Vector3:
 	return cls("Ep2GoldTown").local_to_world(piece, Vector3(x, y, z))
+
+
+## A point beside his eye, in the world: metres to his right, up and back. Hands are part of some gun models, so a camera finds them by place.
+func by_eye(right: float, up: float, back: float) -> Vector3:
+	return get_viewport().get_camera_3d().global_transform * Vector3(right, up, back)
 
 
 func _key(name_: String, down: bool) -> void:
@@ -269,6 +274,7 @@ func _spy(at: Dictionary, name_: String) -> void:
 	add_child(cam)
 	var held: Dictionary = {}                         # what he holds hangs on his own camera: this camera does not draw that layer
 	for n in (own.find_children("*", "VisualInstance3D", true, false) if own else []):
+		if at.get("own", false): break                 # "own": true photographs what he holds, from beside it
 		held[n] = n.layers
 		n.layers = 1 << 19
 	cam.cull_mask &= ~(1 << 19)
