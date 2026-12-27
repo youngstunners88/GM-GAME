@@ -29,7 +29,8 @@
         "claude/lucid-dirac-1gf79l",
         "claude/live-playtest",
         "claude/project-thread-oiphmb"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
