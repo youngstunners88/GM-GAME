@@ -42,7 +42,7 @@ func setup(board_zone: Dictionary, floor_y: float, glow: Texture2D) -> void:
 	name = "MagicBoard"
 	_glow = Sprite2D.new()
 	_glow.texture = glow
-	_glow.modulate = Color(0.45, 1.0, 0.45, 0.55)
+	_glow.modulate = Color(1.0, 0.88, 0.55, 0.55)
 	_glow.scale = Vector2(120.0, 46.0) / Vector2(glow.get_size())
 	_glow.position = Vector2(0.0, 12.0)
 	_glow.show_behind_parent = true
@@ -66,7 +66,7 @@ func setup(board_zone: Dictionary, floor_y: float, glow: Texture2D) -> void:
 	_smoke.initial_velocity_max = 80.0
 	_smoke.scale_amount_min = 0.3
 	_smoke.scale_amount_max = 0.7
-	_smoke.color = Color(0.60, 1.0, 0.45, 0.5)
+	_smoke.color = Color(0.86, 0.86, 0.88, 0.5)
 	_smoke.emitting = false
 	add_child(_smoke)
 	park()

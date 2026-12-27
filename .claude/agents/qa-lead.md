@@ -1,7 +1,7 @@
 ---
 name: qa-lead
 description: "The QA Lead owns test strategy, bug triage, release quality gates, and testing process design. Use this agent for test plan creation, bug severity assessment, regression test planning, or release readiness evaluation."
-tools: Read, Glob, Grep, Write, Edit, Bash
+tools: Read, Glob, Grep, Write, Edit, Bash, REPL
 model: sonnet
 maxTurns: 20
 skills: [bug-report, release-checklist]

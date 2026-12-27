@@ -88,7 +88,11 @@ same commit — a manifest that lies is worse than none.
 ## Routing
 **Before starting any task, find its row in `.claude/ROUTING.md`** (task -> files to open -> skills to load). Rows are long, so search
 with two or three words from the request instead of reading the whole file, and try other words before deciding there is no row:
-`grep -niE 'horse|saddle|stable' .claude/ROUTING.md`. New rows go in that file, never here.
+`python3 scripts/find-route.py horse saddle stable`. New rows go in that file, never here.
+
+**Most skills are not listed, to save tokens.** A skill named anywhere but missing from your skill list is still on disk: Read
+`.claude/skills/<name>/SKILL.md`. The `route-*` skills cover the groups. After adding or renaming a skill run
+`python3 scripts/build-routes.py`. Run noisy gates through `bash scripts/quiet.sh`. More: `ops/token/CONTEXT.md`.
 
 Each work area has one page that says what happens there, the process and what good looks like. Read the page of your area, not the others.
 
@@ -96,6 +100,7 @@ Each work area has one page that says what happens there, the process and what g
 |---|---|---|
 | Episode 2: rooms, people, guns, horses, films, the town, the lake, the auction | `src/episode2/CONTEXT.md` (**founder locks; the game is a first-person shooter**) | the row in `.claude/ROUTING.md` |
 | Episode 1, Blaze Rush, menus, touch, code in general | `src/CONTEXT.md` | the row, `.claude/context-manifests/default.md` |
+| Token burn, skill routing, Code Mode | `ops/token/CONTEXT.md` | |
 | Ship, HELD branch, slow or failing check, two accounts, usage limits | `ops/CONTEXT.md` -> `ops/shipping/README.md` | the skill its table names |
 | Play the live game, judge it, hand out or fix a fault | `ops/CONTEXT.md` -> `ops/playtest/CONTEXT.md` | the skill its table names |
 | Design, story, level layout | `design/CONTEXT.md`, `lore/CONTEXT.md` | the row |

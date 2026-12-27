@@ -16,8 +16,12 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   stands him on `Ep2HeistAftermath.RESUME_EYE` looking at Renegade, then `film_done()` releases the getaway.
 - **It always plays:** while the film is here or on its way and unplayed (`film_owed()`), `Ep2AuctionHouse.film_owed` keeps the auction
   and the robbery from starting, so a shot at the grounds cannot use up its cue, and Renegade cannot be shot. A retry (`_on_setup`) owes
-  it again. The download is tried 3 times; the visit holds up to `WAIT_MAX` (30 s) for it once he is inside.
-- Only without the film (headless, or every download failed) does the visit play the in-engine auction and theft.
+  it again. The download starts with Episode 2 (`ep2_entry.gd`), right after
+  the art pack, and is tried again after 1, 2, 4, 8, then every 15 s until it is in (`Ep2HeistFilm.RETRY_AFTER`); the visit holds up to
+  `WAIT_MAX` (30 s) for it once he is inside. A missed film prints `[VIDEO] heist film: MISSED` in the browser console.
+- **Pitfall:** the headless gate and the live playtest never fetch or decode this file: the gate points `force_path` at it and the playtest
+  plan calls the aftermath directly. Only `scripts/ep2-heist-film-web-probe.mjs` proves that players see it.
+- Only without the film (headless, or the film still missing after the wait) does the visit play the in-engine auction and theft.
 
 ## What the film leaves (`Ep2HeistAftermath`, `FILM_FACTS`)
 - **Renegade:** at `RENEGADE_MARK`, five wounds (`Ep2BulletWounds.RENEGADE`: right shoulder, left shoulder, left chest under the
@@ -58,6 +62,7 @@ description: The Jack Hammer heist film in the auction hall - it plays the momen
   the founder's own take).
 
 ## Gates and proof
+- `node scripts/ep2-heist-film-web-probe.mjs <url>` (CI, on the build that ships): real browser, first 4 requests refused, the picture must move.
 - `tests/ep2_heist_film_test.tscn` (CI): trigger, facts, wounds, cowering, the getaway (gone, slip, clearance), aftermath, reset.
 - Also run the auction gates: hall once, fork, lake road, road F9, new people.
 - Captures: `auction_house_shot.tscn -- out=<dir> aftermath` (the hall before, the film's first frame, Renegade's wounds,

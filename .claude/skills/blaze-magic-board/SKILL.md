@@ -20,6 +20,7 @@ description: The magic skateboard in Blaze Rush (Episode 1's secret runner) - on
 4. **One tap path.** A tap pops the board through the same `_jump_buffer`; never read touch here (`gm-game-blaze-rush-mobile`).
    Left / right is an extra for keys and pads; a phone needs only the tap.
 5. **A crash puts it back** (`park()` from `_reset_player`). The warning bar skips hazards inside the stretch.
+6. **The deck is green, its light is not.** Glow gold, smoke grey: soft green over these skies reads as a smudge (`python3 scripts/check-green-vfx.py`).
 
 ## Gate and pictures
 `tests/blaze_board_test.tscn` (three courses), `tests/founder_critical_probe_test.tscn`, all `tests/blaze_*`.

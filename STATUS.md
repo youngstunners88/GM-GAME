@@ -8,6 +8,12 @@
   - **One world:** the ride back to Dude has the same light as the ride in, and the trail stays behind the shore after the ridge. The lake's song plays only at the lake.
   - **Gloves:** the lake's and ridge's light bleached his gloves; every gun is now matched to it, all seven checked. Pictures: `docs/captures/lake-fix-1227/`.
   - **Tests:** `EP2_LAKE_FIX_1227` and `BLAZE_BOARD` (new). Not checked: a browser, a phone; the new voice line was not listened to.
+- Skill list in each session cut from about 9.8k to 5k tokens: 481 project skills are now reached through 11 router skills and `scripts/find-route.py`. No game change. Code Mode setup for a laptop terminal: `ops/token/CONTEXT.md`.
+- 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (LIVE on itch: master `11dccdd9`, uploaded 2026-12-27 19:33 KST; not founder-verified, hard-refresh). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
+  - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
+  - **Now:** the download starts with Episode 2, right after the art pack, and is tried again after 1, 2, 4, 8, then every 15 seconds until it is in. A missed film writes a line in the browser console.
+  - **Gate:** new `ep2-heist-film-web-probe` on GitHub plays the film in a real browser from the build that ships, with its first four downloads refused. The previous build fails it; this one passes. `EP2_HEIST_FILM: 51 checks, 0 failed`; five other auction tests pass.
+  - **Not known:** why the download failed on the founder's own machine. Without a failed download the previous build did play the film here. Not checked: the public itch page, a phone.
 - 2026-12-27 (newest): **Nobody sits through the bench, runs through the floor or walks through anybody** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/solid-people/`.
   - **Mike Dean** runs on top of the office floor, the porch and its steps, out and home again. Before, his legs were inside the boards.
   - **The old woman on the bench** sits on it, and so do the three other elders. They walk up, turn, sit down and stand up again. The two street benches are 7 cm lower so their feet reach the ground.

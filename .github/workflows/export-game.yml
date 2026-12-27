@@ -773,7 +773,7 @@ jobs:
           # New Fixes C12 (founder-approved shot list 2026-12-02): the auction theft as a film; play resumes on its last frame (the side
           # door, the crew bursting out) and the in-engine getaway runs on from there.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_heist_film_test.tscn > heist-film-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc heist-film-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -40; tail -12 heist-film-tests.log; exit 1; }
-          grep -q 'EP2_HEIST_FILM: 49 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 49 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
+          grep -q 'EP2_HEIST_FILM: 51 checks, 0 failed' heist-film-tests.log || { echo "GATE_MISSING heist-film-tests.log: EP2_HEIST_FILM: 51 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' heist-film-tests.log | head -30; tail -8 heist-film-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' heist-film-tests.log; then exit 1; fi
           # New Fixes C5 (founder 2026-11-29): Inferno's quad round the Reserve and every building, over his bridge (river + railway).
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_quad_route_test.tscn > quad-route-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc quad-route-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' quad-route-tests.log | head -40; tail -12 quad-route-tests.log; exit 1; }
@@ -940,7 +940,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 561 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 561 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 562 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 562 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -1818,11 +1818,10 @@ jobs:
           cp web/web3.js web/game/web3.js
           echo "✓ web3.js bundled into web/game/"
           # New Fixes C12: the auction theft film ships as one plain file next to the game (too big for either pack); the game
-          # fetches it on the auction road (src/episode2/cinematic/ep2_heist_film.gd). film/ is .gdignore'd: never imported or packed.
-          if [ -f film/ep2_heist_film.ogv ]; then
-            cp film/ep2_heist_film.ogv web/game/ep2_heist_film.ogv
-            echo "✓ ep2_heist_film.ogv = $(stat -c%s web/game/ep2_heist_film.ogv) bytes, next to the game"
-          fi
+          # fetches it when Episode 2 starts (src/episode2/cinematic/ep2_heist_film.gd). film/ is .gdignore'd: never imported or packed.
+          [ -f film/ep2_heist_film.ogv ] || { echo "::error::film/ep2_heist_film.ogv missing (the auction film)"; exit 1; }
+          cp film/ep2_heist_film.ogv web/game/ep2_heist_film.ogv
+          echo "✓ ep2_heist_film.ogv = $(stat -c%s web/game/ep2_heist_film.ogv) bytes, next to the game"
           # The Smoke Lounge's HD brand video ships as plain files next to the game (index.pck has no room); the lounge
           # fetches one when it opens (src/level/lounge_video_hd.gd). film/ is .gdignore'd: never imported or packed.
           for f in smoke_lounge_hd.ogv smoke_lounge_hd720.ogv; do
@@ -1861,6 +1860,21 @@ jobs:
           trap 'kill $SERVER' EXIT
           sleep 1
           node scripts/ep2-crash-guard-probe.mjs || { echo "second try on a busy machine"; node scripts/ep2-crash-guard-probe.mjs; }
+
+      # The auction's film is the one film fetched beside the packs: played here from the build that ships, with its first requests refused.
+      - name: Auction film in a real browser
+        timeout-minutes: 6
+        run: |
+          set -euo pipefail
+          TOOLS=$(mktemp -d)
+          npm install --prefix "$TOOLS" --no-audit --no-fund --silent playwright-core@1.56.1
+          export PLAYWRIGHT_PKG="$TOOLS/node_modules/playwright-core" CHROMIUM_BIN="$(command -v google-chrome || command -v chromium)"
+          node scripts/serve-web.mjs 8898 web > /dev/null 2>&1 &
+          SERVER=$!
+          trap 'kill $SERVER' EXIT
+          sleep 1
+          PAGE=http://localhost:8898/game/index.html
+          node scripts/ep2-heist-film-web-probe.mjs "$PAGE" || { echo "second try on a busy machine"; node scripts/ep2-heist-film-web-probe.mjs "$PAGE"; }
 
       # Coach's secure-build-checklist gate (SECURITY_CHECKLIST_INTEGRATION.md).
       # Runs AFTER the build gates, BEFORE anything deploys. Exit 1 = blocked,

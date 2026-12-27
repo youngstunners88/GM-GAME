@@ -10,52 +10,67 @@ const SONG_AT := 11.13
 const STEP_IN := 0.6
 ## How long the visit holds for a film still downloading once he has stepped in, before it plays without it (seconds).
 const WAIT_MAX := 30.0
-## Downloads tried per visit to the road before the film counts as failed.
-const TRIES := 3
+## Seconds between a failed download and the next try; the last one repeats until the film is in.
+const RETRY_AFTER := [1.0, 2.0, 4.0, 8.0, 15.0]
 
-static var _state: String = ""                    # "", "loading", "ready", "failed"
+static var _state: String = ""                    # "", "loading" (on its way, pauses between tries included), "ready"
 static var _tries: int = 0
 ## Tests point this at a file to drive the film's cue without a browser or a screen.
 static var force_path: String = ""
 
 
-## Begin the background download (web); a film already here or on its way is left alone. Desktop runs read the source file in place.
-static func start_fetch() -> void:
-	if _state in ["loading", "ready"] or not OS.has_feature("web"):
+## Begin the background download (web), once: it waits for the Episode 2 art pack, then tries until the film is in. Desktop runs read the
+## source file in place.
+static func start_fetch(from: Node) -> void:
+	if _state != "" or not OS.has_feature("web") or from == null or not from.is_inside_tree():
 		return
-	_tries = 0
-	_fetch()
-
-
-static func _fetch() -> void:
-	_tries += 1
 	_state = "loading"
+	_download(from.get_tree())
+
+
+static func retry_delay(tries: int) -> float:
+	return RETRY_AFTER[clampi(tries - 1, 0, RETRY_AFTER.size() - 1)]
+
+
+static func _download(tree: SceneTree) -> void:
+	while Ep2Extras.state() == "loading":
+		await tree.create_timer(0.5).timeout
+	while _state != "ready":
+		_tries += 1
+		_request()
+		var st: String = "loading"
+		while st == "loading":
+			await tree.create_timer(0.25).timeout
+			st = str(JavaScriptBridge.eval("window.__ep2f_state", true))
+		if st == "fetched":
+			st = _write_fetched()
+		if st == "ready" and FileAccess.file_exists(LOCAL):
+			_state = "ready"
+			print("[EP2] heist film ready, try ", _tries)
+			return
+		print("[EP2] heist film not here yet (", st, "), try ", _tries, ", again in ", retry_delay(_tries), " s")
+		await tree.create_timer(retry_delay(_tries)).timeout
+
+
+## One request, given up after 3 minutes. A retry goes past the browser's cache, which can hold the failed answer.
+static func _request() -> void:
 	var win: JavaScriptObject = JavaScriptBridge.get_interface("window")
 	win.set("__ep2f_state", "loading")
 	win.set("__ep2f_tag", GameManager.BUILD_TAG)
-	# Pure literal (security-sentinel INJ-003 form (a)): page base + file name + the tag read from window, never interpolated.
-	JavaScriptBridge.eval("(function(){var base=window.location.href.substring(0,window.location.href.lastIndexOf('/')+1);fetch(base+'ep2_heist_film.ogv?v='+encodeURIComponent(window.__ep2f_tag||''),{cache:'force-cache'}).then(function(r){if(!r.ok){throw new Error('HTTP '+r.status);}return r.arrayBuffer();}).then(function(b){window.__ep2f_buf=new Uint8Array(b);window.__ep2f_state='fetched';}).catch(function(e){window.__ep2f_state='failed: '+e;});})();", true)
+	win.set("__ep2f_cache", "force-cache" if _tries == 1 else "reload")
+	# Pure literal (security-sentinel INJ-003 form (a)): page base + file name + values read from window, never interpolated.
+	JavaScriptBridge.eval("(function(){var base=window.location.href.substring(0,window.location.href.lastIndexOf('/')+1);var c=new AbortController();var t=setTimeout(function(){c.abort();},180000);fetch(base+'ep2_heist_film.ogv?v='+encodeURIComponent(window.__ep2f_tag||''),{cache:window.__ep2f_cache,signal:c.signal}).then(function(r){if(!r.ok){throw new Error('HTTP '+r.status);}return r.arrayBuffer();}).then(function(b){clearTimeout(t);window.__ep2f_buf=new Uint8Array(b);window.__ep2f_state='fetched';}).catch(function(e){clearTimeout(t);window.__ep2f_state='failed: '+e;});})();", true)
 
 
-## Called each frame on the road: once the bytes are in, write them into the engine's file system (4-5 MB: a few milliseconds).
-static func poll() -> void:
-	if _state != "loading" or not OS.has_feature("web"):
-		return
-	var st: String = str(JavaScriptBridge.eval("window.__ep2f_state", true))
-	if st == "loading":
-		return
-	if st == "fetched":
-		JavaScriptBridge.eval("(function(){try{engine.copyToFS('/tmp/ep2_heist_film.ogv',window.__ep2f_buf);window.__ep2f_state='ready';}catch(e){window.__ep2f_state='failed: '+e;}window.__ep2f_buf=null;})();", true)
-		st = str(JavaScriptBridge.eval("window.__ep2f_state", true))
-	_state = "ready" if st == "ready" and FileAccess.file_exists(LOCAL) else "failed"
-	print("[EP2] heist film ", _state, " (", st, "), try ", _tries)
-	if _state == "failed" and _tries < TRIES:
-		_fetch()
+## Write the fetched bytes into the engine's file system (9 MB: a few milliseconds) and free the browser's copy.
+static func _write_fetched() -> String:
+	JavaScriptBridge.eval("(function(){try{engine.copyToFS('/tmp/ep2_heist_film.ogv',window.__ep2f_buf);window.__ep2f_state='ready';}catch(e){window.__ep2f_state='failed: '+e;}window.__ep2f_buf=null;})();", true)
+	return str(JavaScriptBridge.eval("window.__ep2f_state", true))
 
 
 ## True while the web download is still on its way (the hall can wait a moment for it).
 static func pending() -> bool:
-	return OS.has_feature("web") and _state == "loading"
+	return _state == "loading"
 
 
 ## The playable file, or "" when there is none yet (the theft then plays in the engine).
