@@ -1329,13 +1329,6 @@
     }
   },
   "jobs": {
-    "claude/serene-babbage-rch29o": {
-      "brief": "Task: nine founder notes 2026-12-27 (hotel, assay, stockpile). 1 Garnet and the others sit ON the bed edge, not through it. 2 seated woman pats the bed and tells him not to be shy; his approach = blackout, his YAHOO yell, bed springs; one, two or all three women. 3 after Scarlett and Daisy (0.5 BTC) the same blackout, then one walks to Bldg_B. 4 Bldg_B (HOTEL) becomes a clear BATHHOUSE, CAD kit. 5 giant bearded assayer in Bldg_C, excited about Gold Bonds, animated, posters on the walls, counter closes off the back. 6 digger's arms and feet. 7 smoker and crew motion. 8 foreman shoves him if he keeps it up. 9 Lil Blunt speaks at those moments. Context: Grand Hotel is Bldg_F, code ep2_grand_hotel.gd + ep2_hotel_guest.gd; yard in src/episode2/extras/stockpile. Constraints: nothing explicit on screen (no slime-on-face gag, she just goes to freshen up); bond facts only from the founder's PDF, no promised returns. Done: gates ep2_grand_hotel, ep2_stockpile*, ep2_gold_town pass, captures of each.",
-      "holder": "acct-9e9d83",
-      "session": "f70e5219-bd65-51f0-a3d8-3433476fac89",
-      "state": "working",
-      "at": 1798356656.900956
-    },
     "claude/project-thread-oiphmb": {
       "brief": "Task: Inferno's right arm shows a dark broken hollow under the upper arm seen from the passenger seat as the quad rolls into town; and he holds his rifle upright in his LEFT fist, right arm free, like the founder's picture (skill ep2-inferno-stance) in every room, standing and walking, not only when talking in town. Context: ep2_bull_hip_fire.gd, ep2_bull_hero.gd, smelting_facility.gd; contains claude/inferno-congruent-texture-walk (new model paint and walk), which must land first or with this. Constraints: aiming, lever, bar, quad mount unchanged; do not repaint him. Done: before/after pictures from the passenger seat, stance pictures in hideout/lift/woods/town, a gate for each, inferno_gates.sh green.",
       "holder": "acct-9e9d83",
