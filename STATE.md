@@ -11,7 +11,7 @@ head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 aboard: claude/fix-bar-inferno-shoulder-81c6, claude/fix-town-sun-faces-0144
 landed: 57bf692f claude/live-playtest (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3 min typical. Slowest: Checkout code (85s)
+checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (105s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
