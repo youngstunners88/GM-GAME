@@ -1742,6 +1742,18 @@
         "Checkout code",
         66
       ]
+    },
+    {
+      "id": 52095700276,
+      "at": 1798367695,
+      "branch": "master",
+      "result": "success",
+      "min": 3.3,
+      "failed": [],
+      "slow": [
+        "Secret scan (gitleaks)",
+        61
+      ]
     }
   ]
 }
