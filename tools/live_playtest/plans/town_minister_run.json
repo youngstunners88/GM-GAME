@@ -1,0 +1,232 @@
+{
+ "goal": "Mike Dean runs out on top of his office floor, the porch and its steps, with his boots on the boards",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    2,
+    1409
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c._opp.set('visible',true)"
+  },
+  {
+   "log": "c._minister_runs_out()"
+  },
+  {
+   "until": "c._minister.is_walking()",
+   "max": 10
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_00"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_01"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_02"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_03"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_04"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_05"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_06"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+(town('Bldg_Certificates',0.5,-3.6,0.9)-c._minister.global_position)*0.0+Vector3(1.7,1.0,0.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_07"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_08"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_09"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_10"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_11"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_12"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "c._minister.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._minister.global_position+Vector3(1.9,0.9,1.9)",
+    "at": "c._minister.global_position+Vector3(0,0.7,0)",
+    "fov": 65
+   },
+   "shot": "run_13"
+  },
+  {
+   "wait": 0.22
+  },
+  {
+   "log": "[c._minister.is_walking(),c.minister_task()]"
+  }
+ ]
+}

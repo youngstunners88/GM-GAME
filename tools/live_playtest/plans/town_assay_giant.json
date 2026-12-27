@@ -1,0 +1,273 @@
+{
+ "goal": "In the Assay Office a giant with a huge beard, a head taller than anybody, tells about Gold Bonds with his whole body; three pictures hang on the walls and nobody gets behind the counter",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c._hotel.spawn_all()"
+  },
+  {
+   "place": "town('Bldg_C',0,6,0)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "walk": "town('Bldg_C',0,-2.4,0)",
+   "within": 0.4,
+   "max": 15
+  },
+  {
+   "expect": "he is inside",
+   "is": "c._in_room('Bldg_C',-0.4)"
+  },
+  {
+   "face": "town('Bldg_C',0,-4.8,1.9)"
+  },
+  {
+   "shot": "eyes_giant"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_00"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_01"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_02"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_03"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_04"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_05"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_06"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_07"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_08"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_09"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_10"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_11"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_12"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_13"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.3,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_14"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',-1.6,-1.0,1.7)",
+    "at": "town('Bldg_C',0,-4.8,1.4)",
+    "fov": 62
+   },
+   "shot": "talk_15"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._assay.said"
+  },
+  {
+   "expect": "he welcomes him and tells about the bonds",
+   "is": "c._assay.said.size()>=3"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0,-1.4,1.8)",
+    "at": "town('Bldg_C',-2.84,-2.2,2.7)",
+    "fov": 75
+   },
+   "shot": "picture_l"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0,-1.4,1.8)",
+    "at": "town('Bldg_C',2.84,-2.2,2.7)",
+    "fov": 75
+   },
+   "shot": "picture_r"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0,-2.4,1.8)",
+    "at": "town('Bldg_C',1.38,-7.8,3.0)",
+    "fov": 65
+   },
+   "shot": "picture_back"
+  },
+  {
+   "walk": "town('Bldg_C',2.3,-7,0)",
+   "max": 5
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_C',0.2,-1.2,1.9)",
+    "at": "town('Bldg_C',2.2,-3.8,1.0)",
+    "fov": 65
+   },
+   "shot": "gate"
+  },
+  {
+   "expect": "the counter keeps him out",
+   "is": "(c._in_room('Bldg_C',-0.4)) and p.distance_to(town('Bldg_C',0,-1,0))<4.0"
+  },
+  {
+   "log": "p"
+  },
+  {
+   "wait": 6
+  },
+  {
+   "shot": "eyes_gate"
+  },
+  {
+   "log": "c._assay.said"
+  }
+ ]
+}

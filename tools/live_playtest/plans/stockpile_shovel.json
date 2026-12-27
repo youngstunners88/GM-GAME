@@ -1,0 +1,246 @@
+{
+ "goal": "The shovel man keeps both hands on the shaft through the whole stroke and works from knees and hips; men at rest shift their weight",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    17.5,
+    1458
+   ]
+  },
+  {
+   "wait": 3
+  },
+  {
+   "log": "c._stockpile.by_id.keys()"
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_0"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_1"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_2"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_3"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_4"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_5"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_6"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['digger'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['digger'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "digger_7"
+  },
+  {
+   "wait": 0.45
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['hauler'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "hauler_0"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['hauler'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "hauler_1"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['hauler'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "hauler_2"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['hauler'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['hauler'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "hauler_3"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['breaker'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "breaker_0"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['breaker'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "breaker_1"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['breaker'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "breaker_2"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.by_id['breaker'].folk.global_rotation.y)",
+    "at": "c._stockpile.by_id['breaker'].folk.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "breaker_3"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['clerk'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "clerk_0"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['clerk'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "clerk_1"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['clerk'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "clerk_2"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(2.2,1.5,0.6).rotated(Vector3(0,1,0),c._stockpile.hands.by_id['clerk'].m.global_rotation.y)",
+    "at": "c._stockpile.hands.by_id['clerk'].m.global_position+Vector3(0,0.9,0)",
+    "fov": 55
+   },
+   "shot": "clerk_3"
+  },
+  {
+   "wait": 1.2
+  }
+ ]
+}

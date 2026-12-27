@@ -1,0 +1,312 @@
+{
+ "goal": "After the night Daisy walks down the stairs and over the street to the bathhouse, washes at the basin, and comes back",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c._hotel.spawn_all()"
+  },
+  {
+   "log": "gm.token_purse.merge({'btc':2},true)"
+  },
+  {
+   "log": "c._hotel.set('level',1)"
+  },
+  {
+   "log": "c.set('_ground_y',cls('Ep2GrandHotel').FLOOR_UP)"
+  },
+  {
+   "log": "c.set('_player_pos',c._hotel.world_of(Vector3(-1.9,cls('Ep2GrandHotel').FLOOR_UP,-6.45)))"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 2.5
+  },
+  {
+   "shot": "night"
+  },
+  {
+   "expect": "the same blackout",
+   "is": "c._night.shade()>0.99"
+  },
+  {
+   "until": "not c._night.busy()",
+   "max": 12
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "morning"
+  },
+  {
+   "expect": "Daisy sets off",
+   "is": "c._hotel.bath.busy()"
+  },
+  {
+   "until": "c._hotel.bath.leg==2",
+   "max": 15
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(-2.2,1.5,0.4)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_0"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(-2.2,1.5,0.4)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_1"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(-2.2,1.5,0.4)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_2"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(-2.2,1.5,0.4)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_3"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.5,2.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_4"
+  },
+  {
+   "wait": 2.2
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.5,2.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "walk_5"
+  },
+  {
+   "until": "c._hotel.inside(c._hotel.bath.girl.folk.global_position)==false",
+   "max": 40
+  },
+  {
+   "wait": 1.0
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_0"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_1"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_2"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_3"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_4"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "log": "c._hotel.bath.girl.folk.global_position"
+  },
+  {
+   "spy": {
+    "from": "c._hotel.bath.girl.folk.global_position+Vector3(0.5,1.5,2.8)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,0.95,0)",
+    "fov": 60
+   },
+   "shot": "street_5"
+  },
+  {
+   "wait": 1.6
+  },
+  {
+   "until": "c._hotel.bath.leg==3",
+   "max": 60
+  },
+  {
+   "wait": 2
+  },
+  {
+   "expect": "she stands at the basin in the bathhouse",
+   "is": "c._hotel.bath.leg==3"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-1.4,-2.6,1.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "wash_0"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-1.4,-2.6,1.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "wash_1"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-1.4,-2.6,1.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "wash_2"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-1.4,-2.6,1.6)",
+    "at": "c._hotel.bath.girl.folk.global_position+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "wash_3"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "until": "not c._hotel.bath.busy()",
+   "max": 110
+  },
+  {
+   "expect": "she is back in the parlour",
+   "is": "not c._hotel.bath.busy()"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c._hotel.world_of(Vector3(-1.9,cls('Ep2GrandHotel').FLOOR_UP+1.6,-6.2))",
+    "at": "c._hotel.world_of(Vector3(-2.6,cls('Ep2GrandHotel').FLOOR_UP+1.0,-7.6))",
+    "fov": 70
+   },
+   "shot": "back"
+  }
+ ]
+}

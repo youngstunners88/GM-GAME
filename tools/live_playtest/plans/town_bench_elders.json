@@ -1,0 +1,139 @@
+{
+ "goal": "The old woman and the three other elders sit on the street bench, not through it, with their feet on the ground",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    0,
+    1407
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "expect": "grandma can sit",
+   "is": "c._people.sit_now(c._people.person('grandma'),0)"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(1.9,1.2,1.3).rotated(Vector3(0,1,0),c._people.person('grandma').folk.rotation.y)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandma_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.3,0.9,-0.1).rotated(Vector3(0,1,0),c._people.person('grandma').folk.rotation.y)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 50
+   },
+   "shot": "grandma_side"
+  },
+  {
+   "log": "c._people._leave_bench(c._people.person('grandma'))"
+  },
+  {
+   "log": "c._people.person('grandma').folk.set('position',Vector3(0,0,1330))"
+  },
+  {
+   "expect": "grandfather can sit",
+   "is": "c._people.sit_now(c._people.person('grandfather'),1)"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(1.9,1.2,1.3).rotated(Vector3(0,1,0),c._people.person('grandfather').folk.rotation.y)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.3,0.9,-0.1).rotated(Vector3(0,1,0),c._people.person('grandfather').folk.rotation.y)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_side"
+  },
+  {
+   "log": "c._people._leave_bench(c._people.person('grandfather'))"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.set('position',Vector3(0,0,1333))"
+  },
+  {
+   "expect": "grandmother can sit",
+   "is": "c._people.sit_now(c._people.person('grandmother'),0)"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(1.9,1.2,1.3).rotated(Vector3(0,1,0),c._people.person('grandmother').folk.rotation.y)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.3,0.9,-0.1).rotated(Vector3(0,1,0),c._people.person('grandmother').folk.rotation.y)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_side"
+  },
+  {
+   "log": "c._people._leave_bench(c._people.person('grandmother'))"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.set('position',Vector3(0,0,1336))"
+  },
+  {
+   "expect": "oldtimer can sit",
+   "is": "c._people.sit_now(c._people.person('oldtimer'),1)"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(1.9,1.2,1.3).rotated(Vector3(0,1,0),c._people.person('oldtimer').folk.rotation.y)",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "oldtimer_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(2.3,0.9,-0.1).rotated(Vector3(0,1,0),c._people.person('oldtimer').folk.rotation.y)",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 50
+   },
+   "shot": "oldtimer_side"
+  },
+  {
+   "log": "c._people._leave_bench(c._people.person('oldtimer'))"
+  },
+  {
+   "log": "c._people.person('oldtimer').folk.set('position',Vector3(0,0,1339))"
+  }
+ ]
+}
