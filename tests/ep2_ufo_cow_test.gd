@@ -78,6 +78,7 @@ func _ready() -> void:
 	# --- R2 (founder 2026-12-17): they were always grazing there - on grass, by some hay - before any UFO
 	check("R2: before the UFO both Holsteins stand on a patch of grass with hay beside them", _pasture_ok(u) and not GameManager.ep2_ufo_cow_done)
 	check("R2: the grass is under both cows", _on_grass(UFO.COW_AT) and _on_grass(UFO.FRIEND_AT))
+	check("no hay bale hangs in the air: each rests on the ground or on a bale under its middle", _hay_rests())
 	check("R2: the pasture is clear of Dude's paddock and the road (grass edge > 8 m from the road)",
 		not Ep2StableYard.PADDOCK.grow(UFO.PASTURE_R).has_point(Vector2(UFO.PASTURE_AT.x, UFO.PASTURE_AT.z)) and absf(UFO.PASTURE_AT.x) - UFO.PASTURE_R > 8.0)
 	await _check_ride_in()
@@ -188,6 +189,25 @@ func _ready() -> void:
 		and (u2.global_transform * u2.friend.position).distance_to(again._visuals.global_transform * UFO.FRIEND_AT) < 0.05 and _pasture_ok(u2),
 		"%s" % [u2.global_transform * u2.friend.position if u2 != null and u2.friend != null else Vector3.INF])
 	_end(again, keep)
+
+
+## Every raised bale has a bale top at its underside, reaching to within 5 cm of its centre line on each side.
+func _hay_rests() -> bool:
+	for b in UFO.HAY_BALES:
+		var at: Vector3 = b[0]
+		if at.y < 0.01:
+			continue
+		var sides := {}
+		for under in UFO.HAY_BALES:
+			var u: Vector3 = under[0]
+			if absf(u.y + 0.66 - at.y) > 0.01:
+				continue
+			var off: Vector3 = (u - at).rotated(Vector3.UP, -float(b[1]))
+			if absf(off.x) < 0.55 and absf(off.z) - 0.31 < 0.05:
+				sides[signf(off.z)] = true
+		if sides.size() < 2:
+			return false
+	return true
 
 
 ## R2: the patch of grass (>= 300 tufts over the turf) and the hay (>= 2 bales + the heap) under this node.

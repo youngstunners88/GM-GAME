@@ -94,7 +94,12 @@ const FILM_SECONDS := 60.9
 const STAGE_THEME := "res://src/assets/music/ep2_deep_mining_theme.mp3"
 const FILM_SONG_OFFSET := 26.53
 ## Build the hideout this many seconds into the film (hidden behind it), so the film->range cut is instant.
-const PREBUILD_AT := 3.0
+const PREBUILD_AT := 1.0
+const FILM_DISSOLVE := 0.6
+const FILM_LOOKS_LIMIT_MS := 8000
+const FILM_LOOK_FRAMES := 8             # his view is drawn in at most this many: each frame redraws what is already shown
+const FILM_LOOK_REST := 0.2             # seconds between two looks drawn while the film plays
+const FILM_LOOK_MAX_COST := 0.1         # a look that holds a frame up this long is too dear for a playing film
 const FILM_OFFSET := Vector3(4000.0, 0.0, 0.0)   # the film set lives far from the room: no shared light, no overlap
 const COMPANION_ID := "inferno_bull"
 
@@ -141,6 +146,12 @@ var _room_built: bool = false
 var _room_ready: bool = false       # the room is COMPLETELY built (a sliced pre-build sets _room_built first)
 var _build_slice: bool = false       # spread _build_visuals over frames (only while the film covers the screen)
 signal room_ready
+var _film_looks: Ep2LookWarm = null
+var _film_looks_vp: SubViewport = null
+var _film_looks_cam: Camera3D = null
+var _film_looks_done: bool = false
+var _film_look_rest: float = 0.0
+var _film_look_cost: float = 0.0
 var _film_played: bool = false
 var _wake_i: int = 0
 var _has_helmet: bool = false
@@ -351,6 +362,7 @@ func _start_video_film() -> bool:
 	vf.continue_track = STAGE_THEME
 	vf.song_video_offset = FILM_SONG_OFFSET
 	vf.defer_song = true          # the theme comes back in after the room's first frame, not under it (see _on_video_film_finished)
+	vf.hold_picture = true
 	vf.drive_externally()
 	add_child(vf)
 	vf.finished.connect(_on_video_film_finished, CONNECT_ONE_SHOT)
@@ -411,11 +423,17 @@ func _exit_tree() -> void:
 
 
 func _on_video_film_finished() -> void:
-	_restore_3d_after_film()
 	_film_played = true
 	_log_film_proof()
+	var drawn: bool = DisplayServer.get_name() != "headless"
+	if not _room_built and drawn:
+		_prebuild_room()              # skipped before the build began: it is still built in slices, under the moving picture
 	if _room_built and not _room_ready:
 		await room_ready              # the sliced pre-build is still finishing: wait, never build twice
+		if not is_inside_tree():
+			return
+	if not drawn:
+		_restore_3d_after_film()
 	_ensure_room()
 	_stand_t = 99.0
 	_return_bull_glass()
@@ -444,16 +462,92 @@ func _on_video_film_finished() -> void:
 		Ep2Extras.mount_now()
 		if Ep2KitProps.pending_count() > 0:
 			Ep2KitProps.upgrade_pending()
-		await get_tree().process_frame
-		await get_tree().process_frame
+		_enter_fps()
+		await _draw_room_behind_film()
 		if not is_inside_tree() or _resolved:
 			return
+	_restore_3d_after_film()
 	if _vfilm and is_instance_valid(_vfilm):
 		_vfilm.start_song()
-		_vfilm.release(0.6)         # the room is already built behind the film: a quick clean dissolve, no blank wait
+		_vfilm.release(FILM_DISSOLVE)
 	_vfilm = null
 	_beat = Beat.HELMET
 	_advance()      # -> VERB_TEACH: first person, the mold rack
+
+
+## While the film plays, draw the finished room one shader look at a time into a tiny hidden view, resting between looks, so
+## little is left for the cut. A machine that a single look holds up keeps its film smooth instead and warms at the cut.
+func _warm_looks_behind_film(delta: float) -> void:
+	if not _room_ready or _film_looks_done or not Ep2LookWarm.wanted():
+		return
+	if _film_looks == null:
+		_film_looks = Ep2LookWarm.new()
+		_film_looks.begin(self)
+		_film_looks.aim(null)
+		_open_film_looks_view()
+		_film_looks_cam.look_at_from_position(Vector3(0.0, 45.0, 3.5), Vector3(0.0, 0.0, 3.5), Vector3.FORWARD)
+		return
+	_film_look_cost = maxf(_film_look_cost, delta)
+	_film_look_rest -= delta
+	if _film_look_rest > 0.0:
+		return
+	if _film_look_cost > FILM_LOOK_MAX_COST or not _film_looks.reveal():
+		_film_looks_done = true
+		return
+	_film_look_cost = 0.0
+	_film_look_rest = FILM_LOOK_REST
+	_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## A tiny hidden view of this same room: it costs a look's shaders without the price of a full-size picture.
+func _open_film_looks_view() -> void:
+	if _film_looks_vp != null:
+		return
+	_film_looks_vp = SubViewport.new()
+	_film_looks_vp.size = Vector2i(64, 36)
+	_film_looks_vp.world_3d = get_viewport().find_world_3d()
+	_film_looks_vp.positional_shadow_atlas_size = get_viewport().positional_shadow_atlas_size
+	_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	add_child(_film_looks_vp)
+	_film_looks_cam = Camera3D.new()
+	_film_looks_cam.far = 120.0
+	_film_looks_vp.add_child(_film_looks_cam)
+
+
+func _drop_film_looks_view() -> void:
+	if _film_looks_vp != null:
+		_film_looks_vp.queue_free()
+		_film_looks_vp = null
+
+
+## Draw what he will see when the film's held picture lifts, a few looks at a time under it, so the dissolve starts on a room
+## that already runs. The rest of the room is the film's own share (_warm_looks_behind_film).
+func _draw_room_behind_film() -> void:
+	_open_film_looks_view()
+	var looks: Ep2LookWarm = _film_looks
+	if looks == null:
+		looks = Ep2LookWarm.new()
+		looks.begin(self)
+	_film_looks = null
+	_film_looks_cam.global_transform = _camera.global_transform
+	_film_looks_cam.fov = _camera.fov
+	_film_looks_cam.near = _camera.near
+	looks.aim(_camera)
+	var total: int = looks.waiting()
+	var share: int = ceili(float(total) / float(FILM_LOOK_FRAMES))
+	var began: int = Time.get_ticks_msec()
+	while looks.waiting() > 0 and is_inside_tree() and Time.get_ticks_msec() - began < FILM_LOOKS_LIMIT_MS:
+		for i in maxi(share, looks.next_batch()):
+			looks.reveal()
+		_film_looks_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_vfilm.show_wait(1.0 - float(looks.waiting()) / float(total))
+		await get_tree().process_frame
+	looks.finish()
+	_drop_film_looks_view()
+	_restore_3d_after_film()
+	for i in 2:
+		if is_inside_tree():
+			await get_tree().process_frame
 
 
 ## The film is a child far away from the room; the room's sun is off while it plays (a directional light
@@ -510,6 +604,8 @@ var _slow_range_frames := 0
 
 
 func _process(delta: float) -> void:
+	if _beat == Beat.CINEMATIC and _vfilm != null and not _vfilm.is_done():
+		_warm_looks_behind_film(delta)
 	if OS.has_feature("web") and _running and _beat == Beat.VERB_TEACH:
 		_track_range_frames(delta)
 
