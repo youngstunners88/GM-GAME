@@ -28,6 +28,7 @@ place (same byte length).
 """
 import io
 import json
+import os
 import struct
 import sys
 
@@ -43,6 +44,7 @@ STRETCH = 3.0              # a triangle whose UV edge is longer than this x SCAL
 KEEP_FRONT = 0.75          # a vertex facing the sheet this squarely keeps its front-projected UV (his chest, the straps' front)
 FUR_LUM = 0.09             # his fur samples ~0.04 on the sheet; a non-front shoulder vertex above this took strap / collar
 ROUND_PASSES = 10          # Taubin passes over the shoulder cap: removes the strap-end lump (6.4 cm), keeps the deltoid's volume
+CAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "inferno_shoulder_cap.npz")   # positions (0.1 mm) of the caps' vertices
 ROUND_X = 0.10             # the cap only: not the neck / collar
 CAP_Y = 1.70               # the cap: above the armpit (positions and skin only, so the gate measures the same vertices the fix moved)
 SEAM_FRONT = 0.85          # a boundary triangle facing the sheet at least this much keeps the sheet's picture
@@ -176,6 +178,17 @@ def tops(j, d, bin_off):
     return pos, uv, uv_start, sides, extra
 
 
+def on_cap(p):
+    """Which of `p` are the vertices of CAP: this mesh's own shoulder caps, without straps, buckles or scarf. If any of them has moved
+    or is missing the list does not count, and every vertex is asked."""
+    if os.path.exists(CAP):
+        known = set(map(tuple, np.load(CAP)["at"].tolist()))
+        at = list(map(tuple, np.round(p / 1e-4).astype(int).tolist()))
+        if known <= set(at):
+            return np.array([k in known for k in at])
+    return np.ones(len(p), bool)
+
+
 def whole_body(d, j, bin_off):
     """(positions, normals, triangles, shoulder-cap mask) of every surface of the body mesh joined, so a surface border is not an edge."""
     names = [j["nodes"][k]["name"] for k in j["skins"][0]["joints"]]
@@ -189,7 +202,8 @@ def whole_body(d, j, bin_off):
         for part, a in zip(out, (p, nrm, accessor(d, j, bin_off, prim["indices"])[0].reshape(-1, 3).astype(np.int64) + n, cap)):
             part.append(a)
         n += len(p)
-    return tuple(np.concatenate(a) for a in out)
+    pos, nrm, tris, cap = (np.concatenate(a) for a in out)
+    return pos, nrm, tris, cap & on_cap(pos)
 
 
 def report(tag, tex, uv, sides):

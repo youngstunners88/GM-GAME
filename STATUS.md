@@ -8,6 +8,12 @@
   - **One world:** the ride back to Dude has the same light as the ride in, and the trail stays behind the shore after the ridge. The lake's song plays only at the lake.
   - **Gloves:** the lake's and ridge's light bleached his gloves; every gun is now matched to it, all seven checked. Pictures: `docs/captures/lake-fix-1227/`.
   - **Tests:** `EP2_LAKE_FIX_1227` and `BLAZE_BOARD` (new). Not checked: a browser, a phone; the new voice line was not listened to.
+- 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
+  - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
+  - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.
+  - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.6 cm now (limit 14).
+  - **Back of his left arm (the flap in the two-handed carry): not fixed here.** He now carries the rifle in one hand and the black hollow is gone, but in the woods a thin sheet still stands along the back of that arm. The next playtest decides.
+  - **Seen, not changed:** a small red sliver shows through his right strap beside the buckle, also standing upright. It was there before.
 - Skill list in each session cut from about 9.8k to 5k tokens: 481 project skills are now reached through 11 router skills and `scripts/find-route.py`. No game change. Code Mode setup for a laptop terminal: `ops/token/CONTEXT.md`.
 - 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (LIVE on itch: master `11dccdd9`, uploaded 2026-12-27 19:33 KST; not founder-verified, hard-refresh). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
   - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
