@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Winchester 1886: the leaf on his bracer is clear, and aimed you see his gloved thumb** (changed, waiting for the playtest and the founder). Before / after beside the MP18, same place in town: `docs/captures/held-weapons/winchester_1886_hold_before_after.jpg`.
+  - **From the hip:** the medallion on the bracer carries the sharp brass leaf of the founder's Sharps picture. Before, it was a faint smear on a pale disc.
+  - **Aimed:** the mottled wedge was the thumb of the glove scanned with the rifle, torn in its texture. It is now whole olive leather with a seam, folds, a joint and a round tip.
+  - **Unchanged:** hip pose, aim, the rifle's solid top, the GM logo, the light, and every other gun.
+  - **Gates:** `EP2_WEAPON_DETAILS` has 7 new checks (the old model fails 4 of them); GitHub runs it on every build.
+  - **Not checked:** a browser, a phone, and places other than the town. The weapon box at the bottom of the screen (HOLD Tab) covers part of the leaf from the hip.
 - 2026-12-27 (newest): **The rest of the open crash reports: a refused mouse lock, an unsafe save on the way to the menu, and our own tests** (ready, ships on the next train).
   - **Mouse lock:** when a browser refused to hold the mouse, the page logged an error. It is quiet now, and the next click asks again.
   - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**

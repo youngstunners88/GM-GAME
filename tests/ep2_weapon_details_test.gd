@@ -4,6 +4,7 @@ extends Node
 ## MP18 and Thompson, aimed: front sight and barrel on the crosshair, the gun upright, nothing of it over the crosshair.
 ## Winchester 1887: the muzzle flash sits on the end of the barrel.
 ## Pickaxe: his bare forearm comes out of the bracer, no sleeve, and its far end never shows at rest or through the four cuts.
+## Winchester 1886: the medallion carries the leaf of the founder's picture; aimed, what shows of the hand is a thumb in whole olive leather.
 ## Run: godot --headless --path . res://tests/ep2_weapon_details_test.tscn -> "EP2_WEAPON_DETAILS: ALL PASS"
 const VIEW := Vector2i(960, 540)
 ## Front sight tip and the middle of the barrel at two places (circles fitted to the models, model metres).
@@ -52,6 +53,7 @@ func _ready() -> void:
 		_aimed(id)
 	_flash()
 	_pickaxe()
+	_winchester()
 	print("EP2_WEAPON_DETAILS: ALL PASS (%d checks)" % checks if failures == 0 else "EP2_WEAPON_DETAILS: %d FAILED of %d" % [failures, checks])
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -283,3 +285,186 @@ func _end_shows(arm: MeshInstance3D, last: float) -> bool:
 			if p.z < -_cam.near and absf(p.y / p.z) < half and absf(p.x / p.z) < half * WIDEST:
 				return true
 	return false
+
+
+# --- the hand on the Winchester 1886 -------------------------------------------------------------------------------------------
+
+## The medallion on the rifle (model metres: middle, outward, down the arm, radius) and in his picture (pixels).
+const LEAF_AT := Vector3(0.2092, 0.1276, -0.1270)
+const LEAF_OUT := Vector3(0.319, 0.546, -0.775)
+const ARM_ALONG := Vector3(0.693, -0.686, -0.223)
+const LEAF_R := 0.026
+const PICTURE := "res://design/ep2/lil_blunt/refs/founder_sharps_hold_behind.jpg"
+const HIS_LEAF := Vector2(722.0, 793.0)
+const HIS_LEAF_SCALE := 90.0 / 0.031
+## The thumb beside the rifle, model metres.
+const THUMB := [Vector3(0.1010, 0.2580, 0.0660), Vector3(0.0662, 0.2776, 0.1268), Vector3(0.0450, 0.3056, 0.1721), Vector3(0.0450, 0.3080, 0.1990)]
+const THUMB_NEAR := 0.03
+
+
+func _winchester() -> void:
+	_take(Ep2ArmoryState.WIN)
+	var gun := _vm.rifle.get_node("Hands/HandsModel").find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	_leaf(gun)
+	_vm.set_aim(true)
+	_run(1.5)
+	_thumb(gun)
+	_vm.set_aim(false)
+
+
+func _picture(m: Material) -> Image:
+	var tex: Image = (m as BaseMaterial3D).albedo_texture.get_image()
+	if tex.is_compressed():
+		tex.decompress()
+	return tex
+
+
+func _texel(tex: Image, uv: Vector2) -> Color:
+	return tex.get_pixelv(Vector2i(uv.posmod(1.0) * Vector2(tex.get_size() - Vector2i.ONE)))
+
+
+## Points spread over the faces of a surface that satisfy `near` (by the face's middle): [place, colour, face normal].
+func _samples(gun: MeshInstance3D, s: int, each: int, near: Callable) -> Array:
+	var a: Array = gun.mesh.surface_get_arrays(s)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var tex: Image = _picture(gun.get_active_material(s))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var out: Array = []
+	for t in range(0, idx.size(), 3):
+		var p: Array = [v[idx[t]], v[idx[t + 1]], v[idx[t + 2]]]
+		if not near.call((p[0] + p[1] + p[2]) / 3.0):
+			continue
+		for k in each:
+			var x: float = sqrt(rng.randf())
+			var y: float = rng.randf()
+			var w := Vector3(1.0 - x, x * (1.0 - y), x * y)
+			out.append([p[0] * w.x + p[1] * w.y + p[2] * w.z, _texel(tex, uv[idx[t]] * w.x + uv[idx[t + 1]] * w.y + uv[idx[t + 2]] * w.z)])
+	return out
+
+
+func _leaf(gun: MeshInstance3D) -> void:
+	var his := Image.load_from_file(ProjectSettings.globalize_path(PICTURE))
+	var out: Vector3 = LEAF_OUT.normalized()
+	var down: Vector3 = (ARM_ALONG - out * ARM_ALONG.dot(out)).normalized()
+	var right: Vector3 = down.cross(out)
+	var here := PackedFloat32Array()
+	var there := PackedFloat32Array()
+	for s: Array in _samples(gun, 0, 24, func(p: Vector3) -> bool: return p.distance_to(LEAF_AT) < 0.045):
+		var p: Vector3 = (s[0] as Vector3) - LEAF_AT
+		var on := Vector2(p.dot(right), p.dot(down))
+		if on.length() < LEAF_R and absf(p.dot(out)) < 0.012:
+			here.append((s[1] as Color).get_luminance())
+			there.append(his.get_pixelv(Vector2i(HIS_LEAF + on * HIS_LEAF_SCALE)).get_luminance())
+	var mine: Array = _spread(here)
+	var own: Array = _spread(there)
+	var both := 0.0
+	for i in here.size():
+		both += (here[i] - mine[0]) * (there[i] - own[0])
+	var alike: float = both / maxf(here.size() * mine[1] * own[1], 1e-9)
+	check("Winchester 1886, hip: the medallion shows the leaf of his picture", here.size() > 500 and alike > 0.6, "%.2f alike (1.0 is the same picture), %d points" % [alike, here.size()])
+	check("Winchester 1886, hip: the leaf stands out from its ground as in his picture", mine[1] > 0.7 * own[1], "contrast %.3f, his picture %.3f" % [mine[1], own[1]])
+
+
+func _spread(of: PackedFloat32Array) -> Array:
+	var mean := 0.0
+	for x in of:
+		mean += x
+	mean /= maxf(of.size(), 1.0)
+	var sum := 0.0
+	for x in of:
+		sum += (x - mean) * (x - mean)
+	return [mean, sqrt(sum / maxf(of.size(), 1.0))]
+
+
+func _off_thumb(p: Vector3) -> float:
+	var d := INF
+	for i in THUMB.size() - 1:
+		d = minf(d, p.distance_to(Geometry3D.get_closest_point_to_segment(p, THUMB[i], THUMB[i + 1])))
+	return d
+
+
+func _thumb(gun: MeshInstance3D) -> void:
+	var to_cam: Transform3D = _cam.global_transform.affine_inverse() * gun.global_transform
+	var eye: Vector3 = to_cam.affine_inverse() * Vector3.ZERO
+	var half: float = tan(deg_to_rad(Ep2Interlude.FPS_ADS_FOV * 0.5))
+	var solid: PackedVector3Array = _between(gun, eye)
+	var light := PackedFloat32Array()
+	var colour := Vector3.ZERO
+	for s in gun.mesh.get_surface_count():
+		if not Ep2LilBluntArms.is_glove(gun.mesh.surface_get_material(s)):
+			continue
+		for q: Array in _samples(gun, s, 10, func(p: Vector3) -> bool: return _off_thumb(p) < THUMB_NEAR):
+			var p: Vector3 = q[0]
+			var c: Vector3 = to_cam * p
+			if c.z > -_cam.near or absf(c.y / c.z) > half or absf(c.x / c.z) > half * 16.0 / 9.0:
+				continue
+			if _in_sight(eye, p, solid):
+				light.append((q[1] as Color).get_luminance())
+				colour += Vector3(q[1].r, q[1].g, q[1].b)
+	var sorted := light.duplicate()
+	sorted.sort()
+	check("Winchester 1886, aimed: his hand shows beside the rifle", light.size() > 300, "%d points of it in view" % light.size())
+	if light.size() < 300:
+		return
+	var middle: float = sorted[sorted.size() / 2]
+	var torn := 0
+	for x in light:
+		torn += 1 if x < middle * 0.6 else 0
+	var share: float = 100.0 * torn / light.size()
+	check("Winchester 1886, aimed: whole leather, no torn black texels", share < 4.0, "%.1f%% of what shows is far darker than the leather" % share)
+	colour /= light.size()
+	check("Winchester 1886, aimed: the leather is olive", colour.y > colour.x * 0.97 and colour.y > colour.z * 1.4, "rgb %.0f,%.0f,%.0f" % [colour.x * 255, colour.y * 255, colour.z * 255])
+	_joint(gun, eye)
+	var sight: Vector3 = to_cam * Ep2ViewHands.FRONT_SIGHT
+	var at := Vector2(sight.x, -sight.y) / -sight.z / half * 270.0
+	check("Winchester 1886, aimed: the front sight stays on the crosshair", absf(at.x) < 4.0 and at.y > 0.0 and at.y < 24.0, "%.1f right, %.1f below, of 540 lines" % [at.x, at.y])
+
+
+## The faces that can stand between the eye and the thumb.
+func _between(gun: MeshInstance3D, eye: Vector3) -> PackedVector3Array:
+	var box := AABB(eye, Vector3.ZERO)
+	for p: Vector3 in THUMB:
+		box = box.expand(p)
+	box = box.grow(THUMB_NEAR)
+	var f: PackedVector3Array = gun.mesh.get_faces()
+	var out := PackedVector3Array()
+	for t in range(0, f.size(), 3):
+		if AABB(f[t], Vector3.ZERO).expand(f[t + 1]).expand(f[t + 2]).intersects(box):
+			out.append_array([f[t], f[t + 1], f[t + 2]])
+	return out
+
+
+func _in_sight(eye: Vector3, p: Vector3, solid: PackedVector3Array) -> bool:
+	var short: Vector3 = p.move_toward(eye, 0.0015)
+	for t in range(0, solid.size(), 3):
+		if Geometry3D.segment_intersects_triangle(eye, short, solid[t], solid[t + 1], solid[t + 2]) != null:
+			return false
+	return true
+
+
+## The thumb's upper outline from the aimed eye: past the joint it dips, then the tip swells out again.
+func _joint(gun: MeshInstance3D, eye: Vector3) -> void:
+	var base: Vector3 = THUMB[0]
+	var axis: Vector3 = (THUMB[2] - base).normalized()
+	var view: Vector3 = (THUMB[1] - eye).normalized()
+	var aside: Vector3 = axis.cross(view).normalized()
+	if aside.x < 0.0:
+		aside = -aside
+	var reach := {}
+	for s in gun.mesh.get_surface_count():
+		if not Ep2LilBluntArms.is_glove(gun.mesh.surface_get_material(s)):
+			continue
+		for q: Array in _samples(gun, s, 12, func(p: Vector3) -> bool: return _off_thumb(p) < 0.045):
+			var k: int = roundi(((q[0] as Vector3) - base).dot(axis) / 0.006)
+			reach[k] = maxf(reach.get(k, -INF), ((q[0] as Vector3) - base).dot(aside))
+	var waist := INF
+	var tip := -INF
+	for k in range(14, 19):
+		waist = minf(waist, reach.get(k, INF))
+	for k in range(20, 23):
+		tip = maxf(tip, reach.get(k, -INF))
+	var swell: float = (tip - waist) * 1000.0
+	check("Winchester 1886, aimed: it is a thumb, narrow at the joint and round at the tip", swell > 2.0, "the tip stands %.1f mm out past the joint" % swell)

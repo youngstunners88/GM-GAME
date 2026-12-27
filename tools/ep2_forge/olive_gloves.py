@@ -106,11 +106,12 @@ class Glb:
         self.tris = [self.read(p["indices"]).reshape(-1, 3).astype(int) for p in prims]
         mats = self.j["materials"]
         self.glove_prim = next((i for i, p in enumerate(prims) if mats[p["material"]]["name"] == SURFACE), None)
-        self.pbr = mats[prims[0]["material"]]["pbrMetallicRoughness"]
+        self.mat = mats[prims[0]["material"]]
+        self.pbr = self.mat["pbrMetallicRoughness"]
         self.atlas = self.picture("baseColorTexture")
 
     def image(self, slot):
-        return self.j["images"][self.j["textures"][self.pbr[slot]["index"]]["source"]]
+        return self.j["images"][self.j["textures"][self.pbr.get(slot, self.mat.get(slot))["index"]]["source"]]
 
     def picture(self, slot):
         v = self.j["bufferViews"][self.image(slot)["bufferView"]]

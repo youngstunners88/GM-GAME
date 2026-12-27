@@ -24,7 +24,7 @@ followed the same day; `grow_arm`, the old even tube, is gone.
 Since 2026-12-24 (founder: "Fix") the weapons scanned with the hands on them (Winchester 1886, 1887, MP18, Thompson) wear it too:
 `tools/ep2_forge/part_scan_arm.py` gives the scan's own arm stub its own surface, first person leaves that out, and
 `Ep2LilBluntArms.grow_on_scan` grows his arm from under the glove's cuff through the bracer (`SCAN_ARMS`: circles fitted to the scan). A replaced
-model goes through `olive_gloves.py`, then `part_scan_arm.py`. Gate: `tests/ep2_long_gun_arms_test.tscn`.
+model goes through `olive_gloves.py`, then `part_scan_arm.py`; the Winchester 1886 then through `winchester_1886_hold.py` (leaf on its bracer, thumb seen when aimed; gate `tests/ep2_weapon_details_test.tscn`). Gate: `tests/ep2_long_gun_arms_test.tscn`.
 
 Glove colour, 2026-12-24. Asked which glove colour Lil Blunt should wear on every weapon, he answered:
 
