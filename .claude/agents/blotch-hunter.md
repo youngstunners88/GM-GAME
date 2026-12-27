@@ -1,7 +1,7 @@
 ---
 name: blotch-hunter
 description: "Owns the founder's recurring 'green smudges / blotches' report end to end. Measures a reported visual defect before anyone touches a pixel, localises it to artwork / runtime overlay / not-in-our-render, and refuses to claim a fix without live proof. Use whenever the founder reports smudges, blotches, blemishes, smears, dividing lines or 'shit green' anywhere in the game."
-tools: Read, Glob, Grep, Write, Edit, Bash
+tools: Read, Glob, Grep, Write, Edit, Bash, REPL
 model: sonnet
 maxTurns: 40
 ---
