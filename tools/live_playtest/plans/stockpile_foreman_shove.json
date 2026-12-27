@@ -20,7 +20,10 @@
    "wait": 2
   },
   {
-   "place": "load('res://src/episode2/extras/stockpile/stockpile_site.gd').xform()*Vector3(-4.95,0,3.0)"
+   "place": [
+    26.0,
+    1453.05
+   ]
   },
   {
    "wait": 1
@@ -79,7 +82,10 @@
    "is": "gm.player_health==gm.max_health"
   },
   {
-   "place": "load('res://src/episode2/extras/stockpile/stockpile_site.gd').xform()*Vector3(-4.95,0,3.0)"
+   "place": [
+    26.0,
+    1453.05
+   ]
   },
   {
    "face": "c._stockpile.hands.by_id['foreman'].m.global_position+Vector3(0,1.4,0)"
