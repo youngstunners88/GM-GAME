@@ -32,16 +32,16 @@
   }
  },
  "inferno-rifle": {
-  "rule": "Inferno Bull's own two hands are closed round his Winchester, and he carries it upright.",
-  "source": ".claude/skills/ep2-inferno-rifle-grip/SKILL.md",
-  "pictures": ["docs/founder-feedback/2026-12-23_fix/before_after.jpg"],
-  "skill": "ep2-inferno-rifle-grip",
+  "rule": "On foot Inferno Bull holds his Winchester upright in his left fist, his right arm hanging free, as in the founder's picture. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad.",
+  "source": ".claude/skills/ep2-inferno-stance/SKILL.md",
+  "pictures": ["docs/captures/bar-fixes/inferno_stance_vs_picture.jpg"],
+  "skill": "ep2-inferno-stance",
   "watch": ["src/episode2/actors/ep2_bull_hip_fire.gd", "src/episode2/actors/ep2_bull_*.gd", "src/episode2/assets/inferno_bull_rigged*"],
   "plans": ["woods_inferno_grip"],
   "questions": {
-   "right_hand": "Does the stock pass through the closed right fist, not beside it?",
-   "left_hand": "Is the left hand closed round the fore-end, set back and tilted?",
-   "upright": "Is the barrel close to upright when he carries it?"
+   "left_hand": "Does the wrist of the stock pass through his closed left fist, not beside it?",
+   "right_arm": "Does his right arm hang free at his side, with no hand on the rifle?",
+   "upright": "Is the barrel close to upright, leaning slightly away from his head, while he stands and while he walks?"
   }
  }
 }

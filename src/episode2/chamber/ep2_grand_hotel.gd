@@ -61,6 +61,11 @@ const ROOM_PROPS: Array = [
 	["Trunk", Vector3(0.55, FLOOR_UP, -8.4), PI * 0.5],
 	["Chair", Vector3(0.55, FLOOR_UP, -6.4), PI * 0.5],
 ]
+## The bed stands a little lower than the kit's, so whoever sits on its side has her feet near the floor.
+const BED_SCALE := Vector3(1.0, 0.87, 1.0)
+const QUILT_TOP := 0.67 * 0.87
+const MATTRESS_MID := Vector3(2.6, FLOOR_UP + QUILT_TOP * 0.5, -7.83)      # the bed down to the floor, as a skirt meets it
+const MATTRESS_HALF := Vector3(0.725, QUILT_TOP * 0.5, 1.0)
 ## Their footprints for collision: [local position, radius].
 const ROOM_SOLIDS: Array = [
 	[Vector3(2.6, 0, -7.38), 0.72], [Vector3(2.6, 0, -8.3), 0.72], [Vector3(0.4, 0, -7.3), 0.5], [Vector3(0.55, 0, -8.4), 0.5],
@@ -86,6 +91,11 @@ const WOMAN_UP_LINES: Array = [
 ]
 ## What the one who is handed the Bitcoin says as she puts it away.
 const WOMAN_PAID_LINES: Array = ["hotel_w0_paid", "hotel_w1_paid", "hotel_w2_paid"]
+## What the one nearest the pillows says as she pats the bed.
+const WOMAN_PAT_LINES: Array = ["hotel_w0_pat", "hotel_w1_pat", "hotel_w2_pat"]
+const PAT_AGAIN := 11.0                           # s before she pats it again
+const LATE_GUEST := 25.0                          # s the first waits on the bed for the others before she asks him all the same
+const PAT_HEARD := 2.6                            # s of her invitation before his coming to the bed counts as an answer
 const CLERK_GREET := "hotel_clerk_greet"
 const CLERK_GREETS: Array = [CLERK_GREET, "hotel_clerk_greet_2", "hotel_clerk_greet_3"]
 const CLERK_PAID := "hotel_clerk_paid"
@@ -119,6 +129,8 @@ const GIRL_ROOM := 0.95                                 # m kept between a strol
 const GIRL_TURN_START := deg_to_rad(38.0)               # further round than a turned head: she steps
 const GIRL_TURN_DONE := deg_to_rad(6.0)
 const SETTEE_AT := Vector3(-2.3, FLOOR_UP, -8.05)
+const WAKE_AT := Vector3(-3.35, FLOOR_UP, -6.5)         # where he comes to after the parlour night, clear of the doorway
+const DAISY_WAKES := Vector3(-2.35, FLOOR_UP, -6.95)
 const COMPANY_SPOT := Vector3(-1.9, FLOOR_UP, -6.45)    # just inside Room 1's door
 const PARLOUR_HELLO_R := 3.2                            # how near Room 1's door the girls notice him upstairs
 const SCARLETT_HELLO := "hotel_scarlett_hello"
@@ -134,6 +146,15 @@ const SCARLETT_AFTER := "hotel_scarlett_after"
 const SCARLETT_AFTERS: Array = [SCARLETT_AFTER, "hotel_scarlett_after_2", "hotel_scarlett_after_3"]
 ## The receptionist's reveal when the deal came after Rich's (the line is the only place the game says what the girls' favour is).
 const CLERK_SECRET := "hotel_clerk_secret"
+
+## Set by the town: whose head Lil Blunt's own remarks come from, and the way round what stands in the street.
+var town: Node = null
+var street: Callable
+var bath: Ep2BathTrip = Ep2BathTrip.new()
+var _pat_wait: float = 0.0
+var _pat_since: float = -1.0                      # s since she first patted the bed, -1 before
+var _alone_t: float = 0.0
+var _called_ladies: bool = false
 
 signal company_revealed_here(rounds: int)
 signal foreground_call_started
@@ -304,6 +325,8 @@ func _furnish_room() -> void:
 		var n: Node3D = g.duplicate() as Node3D
 		n.name = "Room_" + str(row[0])
 		n.transform = Transform3D(Basis(Vector3.UP, float(row[2])), row[1])
+		if str(row[0]) == "Bed":
+			n.scale = BED_SCALE
 		add_child(n)
 	# the plumes and the fan the women wear: kept, unparented, for _spawn_woman
 	for k in ["Plume", "Fan"]:
@@ -488,6 +511,8 @@ func collide_up(p: Vector3, r: float = 0.3) -> Vector3:
 	props.append([Vector2(st.x, st.z), 0.75])
 	for g in girls:
 		var gp: Vector3 = (g.folk as Node3D).global_position
+		if absf(gp.y - p.y) > 1.5:
+			continue                                        # she is out, or down in the lobby
 		props.append([Vector2(gp.x, gp.z), 0.34])
 	for row in ROOM_SOLIDS:
 		var w: Vector3 = _xf * (row[0] as Vector3)
@@ -824,6 +849,8 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 	if not (level == 1 and inside(player)):
 		_up_called.clear()
 	_tick_guests(delta, l)
+	_tick_invitation(delta, l)
+	bath.step(delta, l)
 	for wm in women:
 		var f: Ep2TownFolk = wm.folk
 		if not (guests[int(wm.window)] as Ep2HotelGuest).is_home():
@@ -858,7 +885,9 @@ func tick(delta: float, player: Vector3, look_yaw: float, story_busy: bool = fal
 			_any_call = ANY_CALL_GAP
 			f.gesture("Greet")
 			_audio.position = Vector3(float(WINDOWS[int(wm.window)]), FLOOR_UP + 1.6, WOMAN_Z)
-			_speak(_audio, _fresh(WOMAN_UP_LINES[int(wm.window)]))
+			var hello: String = _fresh(WOMAN_UP_LINES[int(wm.window)])
+			if _speak(_audio, hello) and not _called_ladies:
+				_called_ladies = Ep2LbSays.say(town, "hotel_lb_ladies", Ep2TownVoiceBank.stream(hello).get_length() + 0.2)
 		elif not up_here and notices and float(wm.cd) <= 0.0 and may_call:
 			_call(wm)
 		f.step(delta)
@@ -1063,6 +1092,38 @@ func _tick_guests(delta: float, l: Vector3) -> void:
 		(g as Ep2HotelGuest).tick(delta, l, others)
 
 
+## All she and the others wait for is him: the first of them pats the bed, tells him not to be shy, and pats it again if he dawdles.
+func _tick_invitation(delta: float, l: Vector3) -> void:
+	var in_room: bool = level == 1 and l.x > 0.0 and l.z < PARTITION_Z + 0.35
+	var seated: int = invited.filter(func(i: int) -> bool: return (guests[i] as Ep2HotelGuest).is_seated()).size()
+	_alone_t = _alone_t + delta if seated > 0 else 0.0
+	if invited.is_empty() or nights_paid <= 0 or seated == 0 or not (guests[invited[0]] as Ep2HotelGuest).is_seated() \
+			or seated < invited.size() and _alone_t < LATE_GUEST:
+		_pat_since = -1.0
+		_pat_wait = 0.4
+		return
+	if _pat_since >= 0.0:
+		_pat_since += delta
+	_pat_wait = maxf(0.0, _pat_wait - delta)
+	if not in_room or _pat_wait > 0.0:
+		return
+	var first: Ep2HotelGuest = guests[invited[0]]
+	if not first.pat():
+		return
+	_pat_wait = PAT_AGAIN
+	if _pat_since < 0.0:
+		_pat_since = 0.0
+		_audio.position = first.folk.position + Vector3.UP * 0.9
+		var id: String = WOMAN_PAT_LINES[invited[0]]
+		if _speak(_audio, id):
+			Ep2LbSays.say(town, "hotel_lb_shy", Ep2TownVoiceBank.stream(id).get_length() + 0.15, true)
+
+
+## He has come to the bed after she asked him to: the night begins by itself.
+func night_begins(player: Vector3) -> bool:
+	return _pat_since > PAT_HEARD and at_bed(player) and not invited.is_empty() and nights_paid > 0
+
+
 ## The prompt for where he stands ("" when there is nothing to do here).
 func prompt(player: Vector3) -> String:
 	if at_desk(player):
@@ -1111,11 +1172,6 @@ func try_rent(player: Vector3) -> String:
 func try_sleep(player: Vector3) -> bool:
 	if not at_bed(player) or nights_paid <= 0:
 		return false
-	if not invited.is_empty() and _audio != null and ResourceLoader.exists(AUDIO + "hotel_kiss.wav"):
-		_audio.position = BED_SPOT + Vector3.UP
-		_audio.stream = load(AUDIO + "hotel_kiss.wav")
-		_hold_street_dialogue(_audio.stream.get_length())
-		_audio.play()
 	nights_paid -= 1
 	nights_slept += 1
 	invited.clear()
@@ -1176,6 +1232,11 @@ func _tick_parlour(delta: float, player: Vector3, l: Vector3) -> void:
 	for g in girls:
 		var f: Ep2TownFolk = g.folk
 		var look: Ep2HeadTrack = g.look
+		if bath.busy() and bath.girl == g and bath.leg != Ep2BathTrip.Leg.SAYS:
+			look.tracking = false
+			(g.voice as Node3D).position = f.position + Vector3.UP * 1.5
+			f.step(delta)
+			continue
 		look.tracking = upstairs_here and door_d < 6.0
 		look.target_world = player + Vector3(0, 1.6, 0)
 		look.body_forward = f.global_transform.basis.z
@@ -1270,9 +1331,27 @@ func try_company(player: Vector3, seen_rich: bool) -> String:
 	if not armory.make_company_deal(seen_rich):
 		_girl_says("Scarlett", SCARLETT_SHORT)
 		return "short"
+	_say_queue.clear()
 	_girl_says("Daisy", DAISY_PAID, "Greet")
-	_girl_says("Daisy", DAISY_MORNING, "Greet")
 	return "paid"
+
+
+## In the dark of the parlour night: who stands where in the morning.
+func wake_girls() -> void:
+	_say_queue.clear()
+	_say_t = 0.0
+	for g in girls:
+		var f: Ep2TownFolk = g.folk
+		f.stop()
+		f.place(DAISY_WAKES if str(g.name) == "Daisy" else (g.spots[0] as Vector3))
+		f.face_point(WAKE_AT)
+		f.rotation.y = f.facing
+		g.at = 0
+
+
+func daisy_goes_to_wash() -> void:
+	_girl_says("Daisy", DAISY_MORNING, "Greet")
+	bath.start(self, _girl("Daisy"), street)
 
 
 func door_b_open() -> float:

@@ -1,15 +1,17 @@
 ---
 name: ep2-inferno-stance
-description: Inferno Bull's original stance from the founder's picture (Drive "Inferno Bull with rifle") - upright, rifle standing in his LEFT fist round the wrist of the stock, barrel leaning a little away from his head, right arm hanging free - and where he uses it (waiting and talking, at the bar too). TRIGGER on "original Inferno stance", "awkward with his rifle", "how he carries / holds the rifle while he speaks", or any scene where Inferno stands and talks.
+description: Inferno Bull's original stance from the founder's picture (Drive "Inferno Bull with rifle") - upright, rifle standing in his LEFT fist round the wrist of the stock, barrel leaning a little away from his head, right arm hanging free - his default everywhere, standing, walking and running. TRIGGER on "original Inferno stance", "awkward with his rifle", "how he carries / holds the rifle while he speaks", or any scene where Inferno stands and talks.
 ---
 
 # Inferno's stance
 
 - His picture: `docs/captures/bar-fixes/inferno_stance_vs_picture.jpg` (left: his; right: the game). The model never changed; the pose had.
-- **Switch it on:** `hero.at_ease = true` (`Ep2BullHero`). It eases in over `EASE_S` whenever he is not walking, riding, aiming or reaching.
+- **It is the default** (`Ep2BullHero.at_ease` is true), standing, walking and running. It gives way by itself to aiming, riding and a busy left hand. A chamber sets
+  `at_ease = false` only just before both hands must be on the rifle: laying it on the bar, climbing onto the quad.
+- **Tight room:** `hip.close = true` (the lift cage) brings the rifle nearer his chest. `ep2_lift_view_test` holds how much of the view he may cover.
 - **The pose:** `stance_hand`, `stance_axis`, `stance_turn`, `stance_cant`, `stance_pole` in `ep2_bull_hip_fire.gd`. The left hand slides from the fore-end to `WRIST_GRIP`; the right
   hand lets go and is free for `Ep2BullSpeak`'s gestures.
-- The two-handed upright carry (walking, hideout, lift) and the quad mount are other poses with their own skill, `ep2-inferno-rifle-grip`.
+- The two-handed upright carry (the moment before the bar and the quad) and the quad mount are other poses with their own skill, `ep2-inferno-rifle-grip`.
 
 ## At the bar
 Waits in the stance -> squares up, both hands on the rifle, lays it down -> drinks -> takes it up -> turns to Lil Blunt and talks in the stance. The long talk never happens

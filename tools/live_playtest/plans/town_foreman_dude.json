@@ -1,0 +1,202 @@
+{
+ "goal": "The depot's foreman does not stand frozen outside Dude's stable: he goes in, says his piece to Dude while Lil Blunt looks on, and walks home",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c._open_patch()"
+  },
+  {
+   "log": "c._close_patch()"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "log": "c._stockpile.hands.end_errand(c._stockpile.hands.by_id.foreman)"
+  },
+  {
+   "log": "c._stockpile.hands.send(c._stockpile.hands.by_id.foreman,'dude')"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "c._stockpile.hands.by_id.foreman.m.set('position',Vector3(8.4,0,1240))"
+  },
+  {
+   "log": "c._stockpile.hands.by_id.foreman.set('path',[Vector3(1.5,0,1226),c._stockpile.hands.by_id.foreman.errand.at(c._stockpile.hands.by_id.foreman.errand.WHO.dude.hold)])"
+  },
+  {
+   "place": "c._stable_yard.actors[0].position+Vector3(1.8,0,-2.2)"
+  },
+  {
+   "until": "c._stockpile.hands.by_id.foreman.errand==null or c._stockpile.hands.by_id.foreman.errand.phase!='out'",
+   "max": 60
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.4,0)"
+  },
+  {
+   "shot": "outside"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.m.position,c._stable_yard.actors[0].position,c._stable_yard._ride_state]"
+  },
+  {
+   "until": "c._stockpile.hands.by_id.foreman.errand==null or c._stockpile.hands.by_id.foreman.errand.phase=='talk'",
+   "max": 120
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_00"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_00"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_01"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_01"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_02"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_02"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_03"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_03"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_04"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_04"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.3,0)"
+  },
+  {
+   "shot": "talk_05"
+  },
+  {
+   "spy": {
+    "from": "c._stable_yard.actors[0].position+Vector3(2.4,1.9,3.6)",
+    "at": "(c._stable_yard.actors[0].position+c._stockpile.hands.by_id.foreman.m.position)*0.5+Vector3(0,1.1,0)",
+    "fov": 55
+   },
+   "shot": "side_05"
+  },
+  {
+   "log": "[c._stockpile.hands.by_id.foreman.errand.phase,c._stockpile.hands.by_id.foreman.errand.said] if c._stockpile.hands.by_id.foreman.errand!=null else 'gone'"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "expect": "the foreman speaks to Dude while Lil Blunt stands by",
+   "is": "c._stockpile.hands.by_id.foreman.errand!=null and c._stockpile.hands.by_id.foreman.errand.said>4.0"
+  },
+  {
+   "until": "c._stockpile.hands.by_id.foreman.errand==null or c._stockpile.hands.by_id.foreman.errand.phase in ['leave','back']",
+   "max": 120
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "c._stockpile.hands.by_id.foreman.m.position"
+  },
+  {
+   "face": "c._stockpile.hands.by_id.foreman.m.position+Vector3(0,1.4,0)"
+  },
+  {
+   "shot": "leaving"
+  },
+  {
+   "expect": "he has finished and walks home",
+   "is": "c._stockpile.hands.by_id.foreman.errand==null or c._stockpile.hands.by_id.foreman.errand.phase in ['leave','back']"
+  }
+ ]
+}

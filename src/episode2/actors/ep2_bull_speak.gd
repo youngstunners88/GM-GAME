@@ -57,7 +57,7 @@ func raised() -> float:
 func hand_free() -> bool:
 	if hero.bar != null and hero.bar.rifle_state != Ep2BullBar.BarRifle.HELD:
 		return hero.bar.right_hand_free()
-	return hero.hip.easy > 0.6 and hero.hip.bars < 0.001
+	return hero.hip.easy > 0.6 and hero.hip.bars < 0.001 and hero.bull.reach_weight("Right") <= 0.01
 
 
 func tick(dt: float) -> void:

@@ -22,6 +22,7 @@ const TOWN_KIT := "res://src/episode2/extras/town/town_kit2.glb"
 const SALOON_LADDER := "res://src/episode2/extras/town/saloon_ladder.glb"   # the saloon's side ladder up to the balcony (tools/ep2_blender/build_saloon_ladder.py)
 const DARTS_KIT := "res://src/episode2/extras/town/darts/darts_kit.glb"      # the saloon's BONDS dart board, darts, slate and line (tools/ep2_blender/build_darts_kit.py)
 const DARTS_ART := "res://src/episode2/extras/town/darts/bonds_dart_board.jpg"
+const SHOPS_KIT := "res://src/episode2/extras/town/shops_kit.glb"      # the bathhouse and the assay counter (tools/ep2_cad/bath_assay_cad.py)
 const TOWN_FURNITURE := "res://src/episode2/extras/town/town_furniture.glb"
 ## The townspeople (Ep2TownPeople), one rigged GLB each.
 const PEOPLE_DIR := "res://src/episode2/extras/people/"

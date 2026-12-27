@@ -48,12 +48,14 @@ async function save(id, audio, source, effect = false) {
   const enc = lineEnc[id] || {};
   // `encode.lufs` masters a line louder than the house -20 LUFS (a speaker who must carry across a room).
   // Keep the complete ambience loop. Normalize quiet foley before any onset trim.
+  // `encode.pitch` lowers (<1) or raises a voice at its own speed: a giant from an ordinary take.
+  const pitch = enc.pitch ? `aresample=44100,asetrate=${Math.round(44100 * enc.pitch)},atempo=${(1 / enc.pitch).toFixed(4)},aresample=44100,` : '';
   const filters = effect
     ? (source.loop ? 'highpass=f=70,loudnorm=I=-19:TP=-4:LRA=9,alimiter=limit=0.65:level=false:latency=true' : 'highpass=f=70,loudnorm=I=-19:TP=-4:LRA=9,silenceremove=start_periods=1:start_duration=0.001:start_threshold=-35dB,alimiter=limit=0.65:level=false:latency=true')
     : enc.lufs
       ? `silenceremove=start_periods=1:start_duration=0.015:start_threshold=-45dB,acompressor=threshold=-24dB:ratio=3:attack=5:release=120,loudnorm=I=${Number(enc.lufs)}:TP=-3.5:LRA=5,alimiter=limit=0.66:level=false:latency=true`
       : 'silenceremove=start_periods=1:start_duration=0.015:start_threshold=-45dB,loudnorm=I=-20:TP=-4:LRA=9,alimiter=limit=0.65:level=false:latency=true';
-  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', filters, '-ac', '1', '-ar', String(enc.rate || (effect ? 44100 : 24000)), '-c:a', 'libvorbis', '-q:a', String(enc.q ?? (effect ? 3 : 2)), `${dir}/${id}.ogg`]);
+  run('ffmpeg', ['-y', '-v', 'error', '-i', raw, '-af', pitch + filters, '-ac', '1', '-ar', String(enc.rate || (effect ? 44100 : 24000)), '-c:a', 'libvorbis', '-q:a', String(enc.q ?? (effect ? 3 : 2)), `${dir}/${id}.ogg`]);
   const duration = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=nw=1:nk=1', `${dir}/${id}.ogg`]).trim());
   const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-show_entries', 'stream=start_time', '-of', 'json', `${dir}/${id}.ogg`]));
   const startSeconds = Number(probe.streams[0].start_time || 0);
