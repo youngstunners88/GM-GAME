@@ -1,5 +1,5 @@
 extends Node
-## Rich & Utah's counter with the nine weapon tabs and the Shipment -> Sharps -> rest chain, and Dude's patch, as a player sees them.
+## Rich & Utah's counter with the weapon tabs and the Shipment -> Sharps -> rest chain, and Dude's patch, as a player sees them.
 ## OUT=<dir> godot --path . --rendering-driver opengl3 tools/ep2_shots/armory_tabs_shot.tscn
 
 var out: String = ""
@@ -38,7 +38,7 @@ func _ready() -> void:
 	for i in Ep2ArmoryShop.WEAPON_TABS.size():
 		shop.show_tab(i)
 		await _shot("tab_%d" % i)
-	shop.show_tab(7)
+	shop.show_tab(6)
 	await _shot("phone_844x390", Vector2i(844, 390))
 	await _shot("phone_390x844", Vector2i(390, 844))
 	shop.index = 0

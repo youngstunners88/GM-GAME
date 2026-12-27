@@ -8,6 +8,10 @@
   - **Darts:** a second board was being hung over the first: that was the garbled slate. Now one board, thrown from 3.5 m (was 2.37 m). Hold to draw back, let go to throw; a dot shows where the dart will land. It gets harder every second turn.
   - **Hitch and freeze:** the second board, first-throw shaders and sounds, and rooms being built during the game are gone. **The full freeze could not be reproduced here, so it is not proven gone.** Another session found that repeated sounds filled the browser's memory until it froze; that fix is live too.
   - **Gates:** new `EP2_BAR_FIXES` (89 checks) and `EP2_TOWN_SOLIDS` (25); darts 43 -> 50. **Not checked:** a browser, a phone.
+- 2026-12-26 (newest): **Rich & Utah's menu: one Borchardt, and no weapon has Lil Blunt's hands on it** (ready, ships on the next train). Before (left) / after (right): `docs/captures/armory-no-hands/before_after.jpg`.
+  - The tabs HELD C93 and HELD TOMMY are gone (the plain Borchardt and Gold Tommy stay). The pickaxe is shown alone, its handle whole.
+  - Seven cards have new pictures of the gun alone. The turning case shows the gun alone for guns he does not own yet too.
+  - The weapon tab he opens in play and the first-person views keep his hands. **Gate:** `EP2_ARMORY_CHAIN` checks tabs, cards and case. **Not checked:** a browser, a phone.
 - 2026-12-26 (newest): **Episode 2 no longer fills the browser's memory until it freezes** (LIVE on itch, master `6edc8f67`, uploaded 2026-12-27 02:30 KST; public page not yet played).
   - **Cause:** four crash reports from the itch page (23, 24 and twice on 26 December) end with the browser's 2 GB used up. In a browser the engine keeps every short sound it has played: about 127 KB for each hoofbeat, footstep or gunshot, 9 to 19 of them a second.
   - **Now:** 228 short effects are stored in a format that costs under 1 KB a play. Same recordings.
