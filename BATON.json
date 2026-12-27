@@ -5,22 +5,24 @@
   "session": "github-robot",
   "seen": 1798363529.0097346,
   "lease_until": 1798368029.0097346,
-  "train": "claude/train-20261227-0920-d956c11e",
+  "train": "claude/train-20261227-0929-1309538f",
   "auto": {
-    "held": {},
-    "suspects": [
-      "claude/sweet-ritchie-yl5trw"
-    ],
+    "held": {
+      "claude/sweet-ritchie-yl5trw": {
+        "mark": "0cc1ed67ffcf4c0b167ead63c1b0cec1de69f259",
+        "why": "checks failed at ep2_shot_truth_test, ep2_horse_and_logan_test, run 52087214350"
+      }
+    },
+    "suspects": [],
     "train": {
-      "branch": "claude/train-20261227-0920-d956c11e",
-      "sha": "d956c11e2123126bef391aa0fe7edee8ce072ad7",
+      "branch": "claude/train-20261227-0929-1309538f",
+      "sha": "1309538f1d487caa3f6b2a4c273163de383bd072",
       "aboard": [
         [
-          "claude/sweet-ritchie-yl5trw",
-          "0cc1ed67ffcf4c0b167ead63c1b0cec1de69f259"
+          "claude/serene-babbage-rch29o",
+          "8f03ddc50f30476f086dadb7326d8594c71b446e"
         ]
-      ],
-      "retried": true
+      ]
     },
     "landed": {
       "sha": "9d8732ed386a78da2d031513f24a59a220c8e311",
