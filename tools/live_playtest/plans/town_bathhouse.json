@@ -1,0 +1,98 @@
+{
+ "goal": "The second hotel is a bathhouse: its own sign, three copper tubs, screens, a boiler, wash basins, towels and steam",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c._hotel.spawn_all()"
+  },
+  {
+   "place": "town('Bldg_B',0,8,0)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',0,13,2.2)",
+    "at": "town('Bldg_B',0,0,7.4)",
+    "fov": 60
+   },
+   "shot": "front"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',5,5,1.6)",
+    "at": "town('Bldg_B',2.7,1.4,1.0)",
+    "fov": 60
+   },
+   "shot": "porch"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',0,-0.6,1.8)",
+    "at": "town('Bldg_B',1.2,-7,1.0)",
+    "fov": 75
+   },
+   "shot": "inside_wide"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',0.3,-3.0,1.7)",
+    "at": "town('Bldg_B',2.7,-4.2,0.6)",
+    "fov": 70
+   },
+   "shot": "tubs"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-0.5,-3,1.6)",
+    "at": "town('Bldg_B',-3.6,-4.4,1.0)",
+    "fov": 65
+   },
+   "shot": "basins"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',0,-5.0,1.7)",
+    "at": "town('Bldg_B',1.0,-8.2,1.2)",
+    "fov": 65
+   },
+   "shot": "boiler"
+  },
+  {
+   "spy": {
+    "from": "town('Bldg_B',-1.0,-1.2,1.8)",
+    "at": "town('Bldg_B',-3.8,-1.2,1.95)",
+    "fov": 55
+   },
+   "shot": "notice"
+  },
+  {
+   "place": "town('Bldg_B',0,-1.6,0)"
+  },
+  {
+   "face": "town('Bldg_B',2.7,-4.2,0.8)"
+  },
+  {
+   "shot": "eyes_tubs"
+  },
+  {
+   "walk": "town('Bldg_B',0.4,-4.0,0)",
+   "max": 8
+  },
+  {
+   "face": "town('Bldg_B',-3.5,-4.4,1.0)"
+  },
+  {
+   "shot": "eyes_basins"
+  }
+ ]
+}

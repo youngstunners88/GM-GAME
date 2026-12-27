@@ -1,0 +1,399 @@
+{
+ "goal": "The old woman and the three other elders sit on the street bench, not through it, with their feet on the ground",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    0,
+    1407
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandma'))"
+  },
+  {
+   "log": "c._people.person('grandma').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandma').set('activity','rest')"
+  },
+  {
+   "log": "c._people.person('grandma').set('destination',cls('Ep2TownPeople').REST_PLACES[0])"
+  },
+  {
+   "log": "c._people.person('grandma').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandma').folk.place(Vector3(cls('Ep2TownPeople').bench_mark(0).x*0.94,0,cls('Ep2TownPeople').bench_mark(0).y))"
+  },
+  {
+   "log": "c._people._arrive(c._people.person('grandma'))"
+  },
+  {
+   "log": "c._people.person('grandma').set('timer',60.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sits_0"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sits_1"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sits_2"
+  },
+  {
+   "until": "c._people.person('grandma').bench_at=='sat'",
+   "max": 12
+  },
+  {
+   "expect": "grandma is on the bench",
+   "is": "c._people.person('grandma').bench_at=='sat'"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(1.7,1.1,1.5).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 48
+   },
+   "shot": "grandma_sat_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.2,0.8,0.1).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,0.65,0)",
+    "fov": 48
+   },
+   "shot": "grandma_sat_side"
+  },
+  {
+   "log": "c._people.person('grandma').set('timer',0.0)"
+  },
+  {
+   "until": "c._people.person('grandma').bench_at==''",
+   "max": 8
+  },
+  {
+   "log": "c._people.person('grandma').folk.place(Vector3(0,0,1330))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandfather'))"
+  },
+  {
+   "log": "c._people.person('grandfather').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandfather').set('activity','rest')"
+  },
+  {
+   "log": "c._people.person('grandfather').set('destination',cls('Ep2TownPeople').REST_PLACES[1])"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.place(Vector3(cls('Ep2TownPeople').bench_mark(1).x*0.94,0,cls('Ep2TownPeople').bench_mark(1).y))"
+  },
+  {
+   "log": "c._people._arrive(c._people.person('grandfather'))"
+  },
+  {
+   "log": "c._people.person('grandfather').set('timer',60.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sits_0"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sits_1"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sits_2"
+  },
+  {
+   "until": "c._people.person('grandfather').bench_at=='sat'",
+   "max": 12
+  },
+  {
+   "expect": "grandfather is on the bench",
+   "is": "c._people.person('grandfather').bench_at=='sat'"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(1.7,1.1,1.5).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 48
+   },
+   "shot": "grandfather_sat_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.2,0.8,0.1).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,0.65,0)",
+    "fov": 48
+   },
+   "shot": "grandfather_sat_side"
+  },
+  {
+   "log": "c._people.person('grandfather').set('timer',0.0)"
+  },
+  {
+   "until": "c._people.person('grandfather').bench_at==''",
+   "max": 8
+  },
+  {
+   "log": "c._people.person('grandfather').folk.place(Vector3(0,0,1333))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandmother'))"
+  },
+  {
+   "log": "c._people.person('grandmother').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandmother').set('activity','rest')"
+  },
+  {
+   "log": "c._people.person('grandmother').set('destination',cls('Ep2TownPeople').REST_PLACES[0])"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.place(Vector3(cls('Ep2TownPeople').bench_mark(0).x*0.94,0,cls('Ep2TownPeople').bench_mark(0).y))"
+  },
+  {
+   "log": "c._people._arrive(c._people.person('grandmother'))"
+  },
+  {
+   "log": "c._people.person('grandmother').set('timer',60.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sits_0"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sits_1"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sits_2"
+  },
+  {
+   "until": "c._people.person('grandmother').bench_at=='sat'",
+   "max": 12
+  },
+  {
+   "expect": "grandmother is on the bench",
+   "is": "c._people.person('grandmother').bench_at=='sat'"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(1.7,1.1,1.5).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 48
+   },
+   "shot": "grandmother_sat_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.2,0.8,0.1).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(0))",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,0.65,0)",
+    "fov": 48
+   },
+   "shot": "grandmother_sat_side"
+  },
+  {
+   "log": "c._people.person('grandmother').set('timer',0.0)"
+  },
+  {
+   "until": "c._people.person('grandmother').bench_at==''",
+   "max": 8
+  },
+  {
+   "log": "c._people.person('grandmother').folk.place(Vector3(0,0,1336))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('oldtimer'))"
+  },
+  {
+   "log": "c._people.person('oldtimer').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('oldtimer').set('activity','rest')"
+  },
+  {
+   "log": "c._people.person('oldtimer').set('destination',cls('Ep2TownPeople').REST_PLACES[1])"
+  },
+  {
+   "log": "c._people.person('oldtimer').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('oldtimer').folk.place(Vector3(cls('Ep2TownPeople').bench_mark(1).x*0.94,0,cls('Ep2TownPeople').bench_mark(1).y))"
+  },
+  {
+   "log": "c._people._arrive(c._people.person('oldtimer'))"
+  },
+  {
+   "log": "c._people.person('oldtimer').set('timer',60.0)"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "oldtimer_sits_0"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "oldtimer_sits_1"
+  },
+  {
+   "wait": 0.9
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(2.0,1.2,1.4).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.75,0)",
+    "fov": 50
+   },
+   "shot": "oldtimer_sits_2"
+  },
+  {
+   "until": "c._people.person('oldtimer').bench_at=='sat'",
+   "max": 12
+  },
+  {
+   "expect": "oldtimer is on the bench",
+   "is": "c._people.person('oldtimer').bench_at=='sat'"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(1.7,1.1,1.5).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.7,0)",
+    "fov": 48
+   },
+   "shot": "oldtimer_sat_front"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('oldtimer').folk.global_position+Vector3(2.2,0.8,0.1).rotated(Vector3(0,1,0),cls('Ep2TownPeople').bench_yaw(1))",
+    "at": "c._people.person('oldtimer').folk.global_position+Vector3(0,0.65,0)",
+    "fov": 48
+   },
+   "shot": "oldtimer_sat_side"
+  },
+  {
+   "log": "c._people.person('oldtimer').set('timer',0.0)"
+  },
+  {
+   "until": "c._people.person('oldtimer').bench_at==''",
+   "max": 8
+  },
+  {
+   "log": "c._people.person('oldtimer').folk.place(Vector3(0,0,1339))"
+  }
+ ]
+}

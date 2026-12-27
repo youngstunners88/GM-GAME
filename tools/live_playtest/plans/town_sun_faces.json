@@ -1,0 +1,247 @@
+{
+ "goal": "In the open sun the townspeople keep the colour of their skin and clothes; no face burns out to plain white",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    0,
+    1400
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandma'))"
+  },
+  {
+   "log": "c._people.person('grandma').set('timer',60.0)"
+  },
+  {
+   "log": "c._people.person('grandma').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandma').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandma').folk.place(Vector3(0,0,1404))"
+  },
+  {
+   "log": "c._people.person('grandma').folk.hold_clip('Idle')"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(0,1.5,2.0)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sun_0"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(2.0,1.5,0)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sun_1"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(0,1.5,-2.0)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sun_2"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandma').folk.global_position+Vector3(-2.0,1.5,0)",
+    "at": "c._people.person('grandma').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandma_sun_3"
+  },
+  {
+   "log": "c._people.person('grandma').folk.place(Vector3(0,0,1337))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandmother'))"
+  },
+  {
+   "log": "c._people.person('grandmother').set('timer',60.0)"
+  },
+  {
+   "log": "c._people.person('grandmother').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.place(Vector3(0,0,1404))"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.hold_clip('Idle')"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(0,1.5,2.0)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sun_0"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(2.0,1.5,0)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sun_1"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(0,1.5,-2.0)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sun_2"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandmother').folk.global_position+Vector3(-2.0,1.5,0)",
+    "at": "c._people.person('grandmother').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandmother_sun_3"
+  },
+  {
+   "log": "c._people.person('grandmother').folk.place(Vector3(0,0,1341))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('grandfather'))"
+  },
+  {
+   "log": "c._people.person('grandfather').set('timer',60.0)"
+  },
+  {
+   "log": "c._people.person('grandfather').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.place(Vector3(0,0,1404))"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.hold_clip('Idle')"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(0,1.5,2.0)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sun_0"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(2.0,1.5,0)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sun_1"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(0,1.5,-2.0)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sun_2"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('grandfather').folk.global_position+Vector3(-2.0,1.5,0)",
+    "at": "c._people.person('grandfather').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "grandfather_sun_3"
+  },
+  {
+   "log": "c._people.person('grandfather').folk.place(Vector3(0,0,1341))"
+  },
+  {
+   "log": "c._people._stop_drinking(c._people.person('clerk'))"
+  },
+  {
+   "log": "c._people.person('clerk').set('timer',60.0)"
+  },
+  {
+   "log": "c._people.person('clerk').set('state','pause')"
+  },
+  {
+   "log": "c._people.person('clerk').folk.set('use_height',false)"
+  },
+  {
+   "log": "c._people.person('clerk').folk.place(Vector3(0,0,1404))"
+  },
+  {
+   "log": "c._people.person('clerk').folk.hold_clip('Idle')"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "spy": {
+    "from": "c._people.person('clerk').folk.global_position+Vector3(0,1.5,2.0)",
+    "at": "c._people.person('clerk').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "clerk_sun_0"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('clerk').folk.global_position+Vector3(2.0,1.5,0)",
+    "at": "c._people.person('clerk').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "clerk_sun_1"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('clerk').folk.global_position+Vector3(0,1.5,-2.0)",
+    "at": "c._people.person('clerk').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "clerk_sun_2"
+  },
+  {
+   "spy": {
+    "from": "c._people.person('clerk').folk.global_position+Vector3(-2.0,1.5,0)",
+    "at": "c._people.person('clerk').folk.global_position+Vector3(0,1.15,0)",
+    "fov": 50
+   },
+   "shot": "clerk_sun_3"
+  },
+  {
+   "log": "c._people.person('clerk').folk.place(Vector3(0,0,1335))"
+  }
+ ]
+}
