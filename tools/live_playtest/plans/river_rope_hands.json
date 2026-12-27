@@ -1,0 +1,340 @@
+{
+ "goal": "His gun is put away and Lil Blunt's own two hands swing, throw and pull the rope, hand over hand",
+ "shipped": "2afc48f4",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "stop": "c.is_launched()"
+  },
+  {
+   "until": "c.get_bears().size()>0",
+   "max": 40
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 4,
+   "stop": "c.haul_m()>4.0"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "expect": "bears haul it when he does not shoot",
+   "is": "c.haul_m()>4.0"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_0"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "idle": true,
+   "max": 1
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(6,5,2)",
+    "at": "c.get_crate().global_position",
+    "fov": 55
+   },
+   "shot": "haul_1"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "log": "c.set('_player_pos',c._barracks[0][0]+c._barracks[0][2]*2.6)"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "log": "[c.barrack_index(),c.haul_m(),c.can_throw_rope()]"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "shot": "from_the_barrack"
+  },
+  {
+   "expect": "he can throw the rope",
+   "is": "c.can_throw_rope()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "take_up",
+   "frames": 4,
+   "every": 4
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "film": "swing",
+   "frames": 6,
+   "every": 4
+  },
+  {
+   "log": "[c.holding_rope(),c._vm.put_away]"
+  },
+  {
+   "expect": "his gun is away while the rope is in his hands",
+   "is": "c.holding_rope() and c._vm.put_away"
+  },
+  {
+   "click": 1
+  },
+  {
+   "film": "cast",
+   "frames": 8,
+   "every": 3
+  },
+  {
+   "until": "c.rope_fast()",
+   "max": 6
+  },
+  {
+   "expect": "the hook holds the Shipment",
+   "is": "c.rope_fast()"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "shot": "fast"
+  },
+  {
+   "spy": {
+    "from": "c.get_crate().global_position+Vector3(9,6,6)",
+    "at": "c.get_crate().global_position",
+    "fov": 65
+   },
+   "shot": "rope"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull0",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull1",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull2",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull3",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull4",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "film": "pull5",
+   "frames": 5,
+   "every": 4
+  },
+  {
+   "log": "[c.haul_m(),c.rope_fast()]"
+  },
+  {
+   "log": "c.rope_saves"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "after"
+  }
+ ]
+}

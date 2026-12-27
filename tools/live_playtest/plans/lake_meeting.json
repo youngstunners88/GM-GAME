@@ -1,0 +1,408 @@
+{
+ "goal": "Meeting Logan is one flowing talk: no pauses on the way in, one hello, thanks after the salve, and he walks to his boat on his last words",
+ "shipped": "2afc48f4",
+ "room": "lake_trail",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "s.armory.wound_horse()"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "until": "s.is_prebuilt('logans_lake') and c.lake_preview_done()",
+   "max": 400
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-14.0)"
+  },
+  {
+   "log": "c.set('_look_yaw',c._travel_yaw)"
+  },
+  {
+   "key": "W",
+   "for": 10
+  },
+  {
+   "until": "c.has_method('has_trail_behind')",
+   "max": 20
+  },
+  {
+   "expect": "he rides in to the lake",
+   "is": "c.has_method('has_trail_behind')"
+  },
+  {
+   "perf": 8,
+   "label": "arriving at the lake never freezes",
+   "max_ms": 350
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "walk": "c._logan.global_position+Vector3(0,0,-2.6)",
+   "max": 40,
+   "within": 1.2
+  },
+  {
+   "perf": 8,
+   "label": "standing by Logan never freezes",
+   "max_ms": 350
+  },
+  {
+   "face": "c._logan.global_position+Vector3(0,1.4,0)"
+  },
+  {
+   "shot": "meets"
+  },
+  {
+   "log": "[c._dialogue.text,c.get_horse_state(),c.get_beat_name()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c._can_offer_salve()]"
+  },
+  {
+   "until": "c._can_offer_salve()",
+   "max": 20
+  },
+  {
+   "log": "c._buy_salve()"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_00"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_08"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_16"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_24"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_32"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "expect": "the talk leads to the Shipment",
+   "is": "c.get_beat_name()=='STAGE'"
+  },
+  {
+   "shot": "end"
+  }
+ ]
+}

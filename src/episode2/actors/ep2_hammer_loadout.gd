@@ -38,6 +38,7 @@ const HELD_SHARPS := "HammerSharps"
 const WIN_MODEL := "res://src/episode2/assets/winchester_1886.glb"
 const WIN_BUTT_Z := -0.600
 const WIN_MUZZLE_Z := 0.742
+const WIN_BARREL_END_Z := 0.600                            # where the model's barrel stops: the glint, the flash and the smoke sit here
 const WIN_SCALE := 1.15 / (WIN_MUZZLE_Z - WIN_BUTT_Z)    # 1.15 m overall: an 1886 rifle with its 26-inch barrel
 const WIN_BORE_Y := 0.072
 const HELD_WIN := "HammerWinchesterHeld"
@@ -297,7 +298,7 @@ static func arm_long_gun(folk: Ep2TownFolk, gun: String) -> Vector3:
 			# muzzle along +z, its butt plate on the baked butt plate, the bore on the baked rifle's line
 			g.transform = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * WIN_SCALE),
 				Vector3(0.0, -WIN_BORE_Y * WIN_SCALE, -WIN_BUTT_Z * WIN_SCALE))
-			length = (WIN_MUZZLE_Z - WIN_BUTT_Z) * WIN_SCALE
+			length = (WIN_BARREL_END_Z - WIN_BUTT_Z) * WIN_SCALE
 		else:
 			g.position = Vector3(0.0, 0.0, -SHARPS_BUTT_Z)          # his butt on the butt plate
 			length = SHARPS_MUZZLE_Z - SHARPS_BUTT_Z

@@ -155,7 +155,8 @@ func _build_steps() -> Array:
 		+ _hold_steps([DOCK]) + [_dock, _shore_sign.bind(0), _shore_sign.bind(1), _shore_sign.bind(2), _shore_sign.bind(3), _build_cargo_ramp, _build_logan_camp] \
 		+ _hold_steps([Ep2LakeLandscape.KIT, Ep2LakeLandscape.BRANCH, Ep2LakeLandscape.BARK]) + [_vegetation] \
 		+ _hold_steps([LOGAN]) + [_people] + _hold_steps([Ep2LoganSkiff.MODEL]) + [_build_skiff] \
-		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock]
+		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock,
+			Ep2LilBluntArms.warm_bare_fist.bind(true), Ep2LilBluntArms.warm_bare_fist.bind(false)]
 
 func _light() -> void:
 	var env := Environment.new()
@@ -650,6 +651,7 @@ func _grab_cargo() -> void:
 	if _cargo_hands == null:
 		var arms := Ep2PushArms.new()
 		arms.build()
+		arms.match_scene(_env_node.environment)
 		_visuals.add_child(arms)
 		_cargo_hands = arms
 	_push = Push.STEP_IN

@@ -232,8 +232,12 @@ func set_exposure(k: float) -> void:
 const SCENE_EXPOSURE := 1.05
 const SCENE_BASE := &"scene_base"            # on a dimmed material: its own [albedo, specular]
 
+static func scene_dim(env: Environment) -> float:
+	return clampf(SCENE_EXPOSURE / maxf(env.tonemap_exposure, 0.01), 0.4, 1.0)
+
+
 func match_scene(env: Environment) -> void:
-	var dim: float = clampf(SCENE_EXPOSURE / maxf(env.tonemap_exposure, 0.01), 0.4, 1.0)
+	var dim: float = scene_dim(env)
 	if absf(dim - _scene_dim) < 0.008:
 		return
 	_scene_dim = dim
@@ -250,7 +254,7 @@ func _dim_view(view: Node3D) -> void:
 		var m := node as MeshInstance3D
 		if m.material_override is BaseMaterial3D:
 			if not m.material_override.has_meta(SCENE_BASE): m.material_override = m.material_override.duplicate()
-			_dim_material(m.material_override)
+			_dim_material(m.material_override, _scene_dim)
 		if m.mesh == null:
 			continue
 		for i in m.mesh.get_surface_count():
@@ -260,18 +264,18 @@ func _dim_view(view: Node3D) -> void:
 				if not mat is BaseMaterial3D: continue
 				mat = mat.duplicate()
 				m.set_surface_override_material(i, mat)
-			if mat is BaseMaterial3D: _dim_material(mat)
+			if mat is BaseMaterial3D: _dim_material(mat, _scene_dim)
 
 
-func _dim_material(mat: BaseMaterial3D) -> void:
+static func _dim_material(mat: BaseMaterial3D, dim: float) -> void:
 	if mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
 		return
 	if not mat.has_meta(SCENE_BASE):
 		mat.set_meta(SCENE_BASE, [mat.albedo_color, mat.metallic_specular])
 	var base: Array = mat.get_meta(SCENE_BASE)
 	var c: Color = base[0]
-	mat.albedo_color = Color(c.r * _scene_dim, c.g * _scene_dim, c.b * _scene_dim, c.a)
-	mat.metallic_specular = float(base[1]) * _scene_dim
+	mat.albedo_color = Color(c.r * dim, c.g * dim, c.b * dim, c.a)
+	mat.metallic_specular = float(base[1]) * dim
 
 
 func _apply_exposure() -> void:
@@ -298,7 +302,7 @@ func _apply_exposure() -> void:
 		var lit := Color(base.r * _exposure, base.g * _exposure, base.b * _exposure, base.a)
 		if mat.has_meta(SCENE_BASE):
 			mat.set_meta(SCENE_BASE, [lit, mat.get_meta(SCENE_BASE)[1]])
-			_dim_material(mat)
+			_dim_material(mat, _scene_dim)
 		else:
 			mat.albedo_color = lit
 
@@ -336,6 +340,9 @@ func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 	_update_key_light()
 
 
+## His bare hands on a rope come nearer the key light than any gun: they need this much of it.
+const BARE_KEY := 0.35
+
 ## The key light fills what the sun leaves out as he turns, so the glove keeps its olive and the steel stays readable all the way round.
 func _update_key_light() -> void:
 	if _key_light == null or camera == null or not camera.is_inside_tree():
@@ -344,7 +351,7 @@ func _update_key_light() -> void:
 	var yaw: float = atan2(f.x, f.z)
 	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + KEY_REST)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
 	_key_light.position = KEY_AT
-	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
+	_key_light.light_energy = (_key_max * (1.0 - s) + 0.1) * (lerpf(1.0, BARE_KEY, clampf(_vm_low, 0.0, 1.0)) if put_away else 1.0)
 
 
 ## The key light has no layer cull in the web renderer (measured in Godot 4.3's GL Compatibility: with light_cull_mask 0 it still lit
