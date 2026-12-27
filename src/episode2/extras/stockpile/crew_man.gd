@@ -36,6 +36,15 @@ var twist: float = 0.0                   # rad his chest is turned from his hips
 var look: float = 0.0                    # rad his head is turned from his chest
 var nod: float = 0.0                     # rad his head is bent forward
 var _turned: Dictionary = {}             # bone -> its pose before twist, look or nod: a clip need not key every bone
+const LEGS := ["UpLeg", "Leg", "Foot"]
+const STANDS := ["Rest", "Observe", "Talk"]      # the clips he idles in: his weight goes from leg to leg over still soles
+const TOE_OUT := 0.26                    # rad each foot is turned out when he sets himself to work
+var life: float = 1.0                    # how much he shifts about while he stands (0 = the clip alone)
+var _set: Dictionary = {}                # the stance asked for this step: {yaw, drop, shift, feet}
+var _set_w: float = 0.0
+var _set_was: Dictionary = {}
+var _hips_at := Vector3.INF              # his hips before the stance moved them
+var _sway_t: float = 0.0
 
 ## Shot: `down` is "" on his feet and at work, "hurt" (out of work, holding the wound), "dead".
 const LIMBS := [["head", "", "Head", "head_end", 0.150], ["head", "", "neck", "Head", 0.090], ["chest", "", "Spine01", "neck", 0.205], ["belly", "", "Hips", "Spine01", 0.205],
@@ -219,6 +228,12 @@ func reach(side: String, at: Vector3, w: float = 1.0, hold: float = 0.5, thumb :
 	s.grip_face = face
 
 
+## He sets himself for this step: soles still, hips turned by `hips_yaw`, sunk by `drop` and carried `shift` (x to his left, y ahead) over
+## them. `feet` is (width, how far the left leads); zero = his feet stay where the clip has them. Ask every step; it eases in and out.
+func brace(hips_yaw: float, drop: float, shift: Vector2, feet: Vector2 = Vector2.ZERO) -> void:
+	_set = {"yaw": hips_yaw, "drop": drop, "shift": shift, "feet": feet}
+
+
 ## The weight his hand is wanted with, and where.
 func wants(side: String) -> float:
 	return float(_want[side][1])
@@ -293,12 +308,16 @@ func step(delta: float, seen: bool = true) -> void:
 	for b in _turned:
 		skel.set_bone_pose_rotation(b, _turned[b])
 	_turned.clear()
+	if _hips_at != Vector3.INF:
+		skel.set_bone_pose_position(skel.find_bone("Hips"), _hips_at)
+		_hips_at = Vector3.INF
 	if _scrub >= 0.0:
 		var at: float = minf(_scrub * ap.get_animation(clip).length, ap.get_animation(clip).length - 0.01)
 		ap.seek(maxf(at - delta, 0.0), false)
 		ap.advance(delta)                                          # lands on `at`, and carries the cross-fade on
 	else:
 		ap.advance(delta)
+	_stand(delta)
 	if absf(twist) > 0.001:
 		for b in ["Spine02", "Spine01", "Spine"]:                    # the rig's chain runs Hips, Spine02, Spine01, Spine
 			_turn_bone(b, Vector3.UP, twist / 3.0)
@@ -309,14 +328,80 @@ func step(delta: float, seen: bool = true) -> void:
 	_ground(delta)
 
 
+## His stance, laid over the clip: the one his work asked for, else the slow life of a man on his feet.
+func _stand(delta: float) -> void:
+	_sway_t += delta
+	var chest: Vector2 = Vector2.ZERO                                  # turned, bent forward
+	if _set.is_empty() and down == "" and clip in STANDS and _scrub < 0.0 and speed < 0.05 and life > 0.0:
+		var own: float = float(absi(id.hash()) % 100) * 0.13
+		var beat: float = sin((_sway_t + own) * TAU / (8.0 + fmod(own, 3.0)))
+		var on: float = signf(beat) * smoothstep(0.15, 0.75, absf(beat))       # he stands on one leg a while, then on the other
+		_set = {"yaw": -0.09 * on * life, "drop": (0.012 + 0.012 * absf(on)) * life, "shift": Vector2(0.034 * on * life, 0.0), "feet": Vector2.ZERO}
+		chest = Vector2(0.06 * on, 0.018 * sin((_sway_t + own) * TAU / 3.7)) * life
+	_set_w = move_toward(_set_w, 0.0 if _set.is_empty() else 1.0, delta * 2.2)
+	if not _set.is_empty():
+		if _set_was.is_empty():
+			_set_was = _set
+		var ease_: float = 1.0 - exp(-14.0 * delta)
+		for k in _set:
+			_set_was[k] = lerp(_set_was[k], _set[k], ease_)
+	_set = {}
+	if _set_w <= 0.0:
+		_set_was = {}
+		return
+	var w: float = smoothstep(0.0, 1.0, _set_w)
+	var to_sk: Transform3D = skel.global_transform.affine_inverse() * global_transform
+	var up: Vector3 = (to_sk.basis * Vector3.UP).normalized()
+	var ahead: Vector3 = (to_sk.basis * Vector3.BACK).normalized()
+	var left: Vector3 = up.cross(ahead)
+	var hips_b: int = skel.find_bone("Hips")
+	var soles: Dictionary = {}
+	for side in SIDES:
+		var foot: int = skel.find_bone(side + "Foot")
+		var now: Transform3D = skel.get_bone_global_pose(foot)
+		var feet: Vector2 = _set_was.feet
+		if feet.x > 0.01:
+			var s: float = 1.0 if side == "Left" else -1.0
+			var rest: Transform3D = skel.get_bone_global_rest(foot)
+			var under: Vector3 = to_sk * Vector3(s * feet.x * 0.5, 0.0, s * feet.y * 0.5)
+			var at: Vector3 = under + up * (rest.origin.dot(up) - to_sk.origin.dot(up))
+			var turned: Basis = Basis(up, s * TOE_OUT) * rest.basis.orthonormalized()
+			now = Transform3D(Basis(now.basis.get_rotation_quaternion().slerp(turned.get_rotation_quaternion(), w)), now.origin.lerp(at, w))
+		soles[side] = now
+	_keep(hips_b)
+	_hips_at = skel.get_bone_pose_position(hips_b)
+	var move: Vector3 = to_sk.basis * Vector3(_set_was.shift.x, -float(_set_was.drop), _set_was.shift.y)
+	var over: int = skel.get_bone_parent(hips_b)
+	var frame: Basis = skel.get_bone_global_pose(over).basis if over >= 0 else Basis.IDENTITY
+	skel.set_bone_pose_position(hips_b, _hips_at + frame.inverse() * move * w)
+	_turn_bone("Hips", Vector3.UP, float(_set_was.yaw) * w)
+	for side in SIDES:
+		var b: Array = LEGS.map(func(n: String) -> int: return skel.find_bone(side + n))
+		for i in b:
+			_keep(i)
+		var sole: Transform3D = soles[side]
+		var toes: Vector3 = (sole.basis.orthonormalized() * skel.get_bone_global_rest(b[2]).basis.orthonormalized().inverse() * ahead).slide(up).normalized()
+		Ep2ArmIK.solve_two_bone(skel, b[0], b[1], b[2], sole.origin, (toes + left * (0.12 if side == "Left" else -0.12)).normalized())
+		var shin: Quaternion = skel.get_bone_global_pose(b[1]).basis.get_rotation_quaternion()
+		skel.set_bone_pose_rotation(b[2], (shin.inverse() * sole.basis.get_rotation_quaternion()).normalized())
+	if chest != Vector2.ZERO:
+		_turn_bone("Spine01", Vector3.UP, chest.x * w)
+		_turn_bone("Spine01", Vector3.RIGHT, chest.y * w)
+
+
+func _keep(b: int) -> void:
+	if not _turned.has(b):
+		_turned[b] = skel.get_bone_pose_rotation(b)
+
+
 ## Turn a posed bone about an axis of the whole body.
 func _turn_bone(bone: String, axis: Vector3, angle: float) -> void:
 	var b: int = skel.find_bone(bone)
 	if b < 0:
 		return
-	if not _turned.has(b):
-		_turned[b] = skel.get_bone_pose_rotation(b)
-	var up: Quaternion = skel.get_bone_global_pose(skel.get_bone_parent(b)).basis.get_rotation_quaternion()
+	_keep(b)
+	var over: int = skel.get_bone_parent(b)
+	var up: Quaternion = skel.get_bone_global_pose(over).basis.get_rotation_quaternion() if over >= 0 else Quaternion.IDENTITY
 	skel.set_bone_pose_rotation(b, (up.inverse() * Quaternion(axis, angle) * up * skel.get_bone_pose_rotation(b)).normalized())
 
 

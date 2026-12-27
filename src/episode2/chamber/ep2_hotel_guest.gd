@@ -14,12 +14,14 @@ const COIN_FROM := Vector3(0.16, -0.34, 0.42)     # his hand from his eye: right
 const STAGGER := 2.2                              # seconds between two women setting off
 const FACING := 0.25                              # rad: turned to him this nearly, she holds out her hand
 const CLEAR := 0.85                               # m she keeps to whoever stands in her way
-## Where each sits, side by side along the bed: [her mark in front of the seat, the way she faces, how far the seat is over a chair's].
+const LIFT := Ep2GrandHotel.QUILT_TOP - Ep2SeatPose.SEAT_TOP + 0.012      # the bed's top over a chair's seat, and the give of her skirts
+## Where each sits, side by side along the bed between the pillows and the foot rail: [her mark in front of the seat, the way she faces, LIFT].
 const SEATS: Array = [
-	[Vector3(1.66, F, -8.02), -PI * 0.5, 0.15],
-	[Vector3(1.66, F, -7.44), -PI * 0.5, 0.15],
-	[Vector3(1.66, F, -6.86), -PI * 0.5, 0.15],
+	[Vector3(1.64, F, -8.16), -PI * 0.5, LIFT],
+	[Vector3(1.64, F, -7.60), -PI * 0.5, LIFT],
+	[Vector3(1.64, F, -7.04), -PI * 0.5, LIFT],
 ]
+const CLOTH := preload("res://src/episode2/assets/shaders/bed_cloth.gdshader")
 
 var folk: Ep2TownFolk = null
 var window: int = 0
@@ -35,6 +37,9 @@ var _from: Vector3 = Vector3.ZERO
 var _t: float = 0.0
 var _way: Array = []
 var _can_sit: bool = false
+var pats: int = 0                                 # times she has patted the bed for him
+var _pat_left: float = 0.0
+var _cloth: Array = []                            # [mesh, surface, its own material, the draped one]
 
 
 func _init(who: Ep2TownFolk, at_window: int) -> void:
@@ -47,7 +52,7 @@ func _learn() -> void:
 	if _hand != null:
 		return
 	Ep2StrideWalk.install(folk, PACE)
-	_can_sit = Ep2SeatPose.install(folk)
+	_can_sit = Ep2SeatPose.install(folk) and Ep2SeatPose.install_pat(folk)
 	folk.ease_m = 0.3
 	_hand = Ep2NpcGesture.install(folk, {})
 	if _hand != null:
@@ -113,6 +118,47 @@ func _make_coin() -> Node3D:
 	return n
 
 
+## She pats the bed beside her. False unless she sits with her hands free.
+func pat() -> bool:
+	if stage != Stage.SEATED or not _can_sit or _pat_left > 0.0:
+		return false
+	pats += 1
+	_pat_left = Ep2SeatPose.PAT_S
+	_clip("PatBed", 0.2)
+	return true
+
+
+## Her gown and body lie on the bed and down its side, never in it (`k` 0..1 as she sits).
+func _drape(k: float) -> void:
+	if k <= 0.0:
+		for row in _cloth:
+			if is_instance_valid(row[0]):
+				(row[0] as MeshInstance3D).set_surface_override_material(row[1], row[2])
+		_cloth.clear()
+		return
+	if _cloth.is_empty():
+		var bed: Transform3D = (folk.get_parent() as Node3D).global_transform * Transform3D(Basis.IDENTITY, Ep2GrandHotel.MATTRESS_MID)
+		for mi: MeshInstance3D in folk.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or mi.skin == null:
+				continue
+			for i in mi.mesh.get_surface_count():
+				var own := mi.get_active_material(i) as BaseMaterial3D
+				if own == null or own.albedo_texture == null:
+					continue
+				var m := ShaderMaterial.new()
+				m.shader = CLOTH
+				m.set_shader_parameter("albedo_tex", own.albedo_texture)
+				m.set_shader_parameter("tint", own.albedo_color)
+				m.set_shader_parameter("rough", own.roughness)
+				m.set_shader_parameter("to_bed", Projection(bed.affine_inverse()))
+				m.set_shader_parameter("from_bed", Projection(bed))
+				m.set_shader_parameter("half_size", Ep2GrandHotel.MATTRESS_HALF)
+				_cloth.append([mi, i, mi.get_surface_override_material(i), m])
+				mi.set_surface_override_material(i, m)
+	for row in _cloth:
+		(row[3] as ShaderMaterial).set_shader_parameter("on", k)
+
+
 ## The night is over: up, and back to her window.
 func dismiss() -> void:
 	match stage:
@@ -162,6 +208,10 @@ func _clip(name: String, blend: float) -> void:
 ## `him` and `others`: Lil Blunt and the women she gives way to, in hotel space.
 func tick(delta: float, him: Vector3, others: Array) -> void:
 	_t += delta
+	if _pat_left > 0.0:
+		_pat_left -= delta
+		if _pat_left <= 0.0 and stage == Stage.SEATED:
+			_clip("SitIdle", 0.3)
 	match stage:
 		Stage.TAKE:
 			folk.face_point(him)
@@ -207,6 +257,7 @@ func tick(delta: float, him: Vector3, others: Array) -> void:
 
 func _seat_height(k: float) -> void:
 	folk._floor_y = F + float(SEATS[seat][2]) * smoothstep(0.0, 1.0, k)
+	_drape(smoothstep(0.05, 0.6, k))
 
 
 func _set_off() -> void:

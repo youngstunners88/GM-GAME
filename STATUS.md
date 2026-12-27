@@ -6,6 +6,16 @@
   - **Also fixed:** his right hand jumped 83 cm in one frame as he left the hideout; it eases now.
   - **Tests:** `EP2_HIDDEN_FUR` (new) and `EP2_INFERNO_GRIP` (10 new checks). Five older checks wanted both hands on the rifle while he walks; they now ask for the left fist.
   - **Not checked:** a browser, a phone. Seen from behind, a thin dark fold is left on the back of his left arm; it was larger before.
+- 2026-12-27 (newest): **The hotel night, the bathhouse, the Assay Office giant, and the Stockpile men** (changed, waiting for the playtest; not founder-verified). Pictures: `docs/founder-feedback/2026-12-27_ladies_bathhouse_assay/`.
+  - **The bed:** the women sit on the quilt, not through it, one, two or all three. The first pats the bed and says "don't be shy"; Lil Blunt answers. He comes to the bed: black screen, his YAHOO, the bed springs, then morning.
+  - **Scarlett and Daisy (0.5 BTC):** the same blackout. Then Daisy walks down the stairs and over the street, washes, and comes back. The green slime on her face was left out: it would show what the hotel only hints at.
+  - **Bathhouse:** the second hotel now has its own sign, three copper tubs, screens, a boiler, wash basins, towels and steam (made in FreeCAD).
+  - **Assay Office:** a 2.5 m giant with a huge beard tells about Gold Bonds with his whole body. Three of the founder's pictures hang on the walls. The counter runs wall to wall with a locked gate, so nobody walks behind it. He promises no payout, as the founder's sheet says.
+  - **Shovel man:** his left hand floated up to 25 cm off the shaft and his legs were stiff. Both hands now hold it and his knees and hips do the work.
+  - **The others:** men at rest shift their weight; the smoker taps his ash and scratches his beard.
+  - **Foreman:** two warnings, then he shoves Lil Blunt with both hands, sooner and harder after that. It costs no health.
+  - **Lil Blunt:** 14 new lines, at the desk, with the women, at the shove, with the smoker and the giant.
+  - **Room left:** streamed pack 178.2 MB of 199.2. **Not checked:** a browser, a phone, and how the new voices sound by ear.
 - 2026-12-27 (newest): **The depot foreman no longer stands frozen outside Dude's stable** (ready, ships on the next train; not yet seen on the live game).
   - **Cause:** he waited whenever Dude counted as busy. Dude counted as busy for the rest of the game once the Bud Patch shop had been opened, and whenever Lil Blunt stood within 5 m of him. While Dude was out riding, the foreman could also give up and walk home.
   - **Now:** he goes in and says his piece while Lil Blunt looks on, and waits out a ride. He still steps aside when Lil Blunt talks to Dude or the shop is open.
