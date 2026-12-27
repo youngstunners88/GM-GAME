@@ -251,5 +251,20 @@ out=$(session tick)
 ok "a failed train names the gate, not only the step" 'grep -q "$train failed at ep2_lamp_test" <<<"$out"'
 ok "and the branches that passed on their own go on without the unproven one" 'grep -q "NEW TRAIN.*: claude/p1, claude/p2$" <<<"$out"'
 
+# --- a shallow clone, as cloud sessions get
+git -C "$T/origin.git" config uploadpack.allowFilter true
+git clone -q --depth 1 --no-single-branch "file://$T/origin.git" "$T/cloud"
+out=$(cd "$T/cloud" && git rev-parse --is-shallow-repository; SHIP_ACCOUNT=acct-c SHIP_SESSION=session-c python3 scripts/ship-train.py list 2>&1)
+ok "a shallow clone lists the same queue as a full one" '[ "$(head -1 <<<"$out")" = true ] && [ "$(tail -n +2 <<<"$out")" = "$(session list)" ]'
+ok "and later fetches there bring whole files" '[ -z "$(git -C "$T/cloud" config --get remote.origin.partialclonefilter)" ]'
+
+# --- a hold notice ends when its builder takes the branch back
+notice() { (cd "$T/a" && SHIP_ACCOUNT=acct-a SHIP_SESSION=session-a python3 scripts/ship-baton.py status 2>&1) | grep -q "HELD: *claude/c2"; }
+settle
+build claude/c1 src/clash.txt left; build claude/c2 src/clash.txt right; ready claude/c1; ready claude/c2; session tick >/dev/null
+ok "a held branch is announced" notice
+(cd "$T/b" && git checkout -q claude/c2 && python3 scripts/ship-train.py hold >/dev/null); settle
+ok "and no longer once its builder takes it back" '! notice'
+
 ok "no working tree was touched" '[ -z "$(git -C "$T/a" status --porcelain)$(git -C "$T/night" status --porcelain)" ]'
 echo "$((N-BAD))/$N passed"; [ "$BAD" = 0 ]
