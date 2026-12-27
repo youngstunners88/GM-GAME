@@ -11,6 +11,7 @@ const GLOVE_SCALE := 0.95
 
 var _hands: Array[Node3D] = []
 var _glb: bool = false
+var _dim: float = 0.0                           # 0: his gloves as they come
 
 
 func build() -> void:
@@ -19,6 +20,7 @@ func build() -> void:
 	if _glb:
 		for left in [true, false]:
 			var hand: Node3D = Ep2LilBluntArms.glove(left)
+			Ep2LilBluntArms.bare_fist(hand, left)
 			hand.scale = Vector3.ONE * GLOVE_SCALE                      # keeps glove()'s names GunHandLeft / GunHand (the gates find his gloves by them)
 			add_child(hand)
 			_hands.append(hand)
@@ -33,6 +35,23 @@ func build() -> void:
 		add_child(hand)
 		Ep2ViewHands._arm(hand, "L" if left else "R", Vector3.ZERO, Vector3(-1, 0, 0), skin, dark, leather, brass, left, 0.32)
 		_hands.append(hand)
+
+
+## Light his bare hands as the held guns are lit: no world shadow falls on them, and they give back less light where the room's picture is
+## exposed brighter.
+func match_scene(env: Environment) -> void:
+	_dim = Ep2Viewmodel.scene_dim(env)
+	for hand in _hands: _light_hand(hand)
+
+
+func _light_hand(hand: Node3D) -> void:
+	for n in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n
+		if mi.material_override == null:
+			if mi.mesh.get_surface_count() == 0 or not mi.mesh.surface_get_material(0) is BaseMaterial3D: continue
+			mi.material_override = mi.mesh.surface_get_material(0).duplicate()
+			mi.material_override.disable_receive_shadows = true
+		Ep2Viewmodel._dim_material(mi.material_override, _dim)
 
 
 ## A shoulder in the world: `eye` his eye, `body_yaw` the way his body faces (yaw 0 = +z, PI/2 = +x), `side` -1 left / +1 right.
@@ -71,7 +90,8 @@ func _grow_skin_arm(hand: Node3D, left: bool, sh: Vector3, eye: Vector3) -> void
 	var cut: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left) - axis * Ep2LilBluntArms.OVERLAP
 	var fore: float = PUSH_FOREARM + Ep2LilBluntArms.OVERLAP
 	var elbow_world: Vector3 = hand.transform * (cut + axis * fore)
-	Ep2LilBluntArms.bend_arm(hand, left, cut + axis * fore, hand.transform.affine_inverse() * sh, hand.transform.affine_inverse() * eye)
+	var arm: MeshInstance3D = Ep2LilBluntArms.bend_arm(hand, left, cut + axis * fore, hand.transform.affine_inverse() * sh, hand.transform.affine_inverse() * eye)
+	if _dim > 0.0 and arm.material_override == null: _light_hand(hand)
 	# read back by the gates (this node's space): forearm from the glove's own cut to the elbow, upper arm from the elbow to the shoulder
 	var wrist: Vector3 = hand.transform * Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_CUT, left)
 	var axis_world: Vector3 = (hand.transform.basis * axis).normalized()

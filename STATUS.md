@@ -5,6 +5,11 @@
   - **Fix:** the spark and the muzzle smoke shrink with distance up close, the black first frame is gone there, and the spark sits on the end of the Winchester's barrel (it floated 14 cm in front). Same for the men in the wood and on the rafts.
   - **Not changed:** from 30 m out the spark and the smoke keep their size; when they aim, how often they hit, the stagger and the death.
   - **Tested:** `EP2_DAY88_RANGE` measures it at 1.7, 30, 60 and 100 m; 10 of its checks fail on the old build. Not checked: a browser, a phone.
+- 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
+  - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-166 (was 181-239); glove on the Shipment 102-116 (was 145-164).
+  - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.
+  - **Same as before:** the guns' gloves (63 of 64 pictures match the live build; one differs in gun smoke), the light, and how the rope and the push move.
+  - **Tested:** new `ep2_bare_hands_light_test`, 52 checks; the previous code fails 46 of them. Not checked: a browser, a phone.
 - 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
   - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
   - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.
