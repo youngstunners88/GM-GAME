@@ -1,0 +1,294 @@
+{
+ "goal": "Inferno's arms and shoulders stay whole, with no hole or gap, while he drinks at the bar and bends to set his glass down",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c.get_bull().set('visible',true)"
+  },
+  {
+   "log": "c.set('_minister_task','')"
+  },
+  {
+   "log": "c.get_opponent().set('visible',false)"
+  },
+  {
+   "log": "c._opp.set('position',cls('Ep2GoldTown').DROP_POINT)"
+  },
+  {
+   "log": "c.get_bull().set('position',cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(0.9,0,-7.0)))"
+  },
+  {
+   "place": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',cls('GoldTownChamber').BAR_SPOT)"
+  },
+  {
+   "log": "c._pour_two()"
+  },
+  {
+   "wait": 11
+  },
+  {
+   "log": "c._glass2.set('visible',false)"
+  },
+  {
+   "beat": "DRINKS"
+  },
+  {
+   "log": "c._bull_route([cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.3,0,-7.8))],1.4)"
+  },
+  {
+   "until": "c._bull_task=='at_bar'",
+   "max": 25
+  },
+  {
+   "until": "c._bull_laid",
+   "max": 15
+  },
+  {
+   "expect": "his rifle is laid on the bar",
+   "is": "c._bull_laid"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "until": "c._fp_drink_t>=0.0",
+   "max": 40
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_00"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_00"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_01"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_01"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_02"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_02"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_03"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_03"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_04"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_04"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_05"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_05"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_06"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_06"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_07"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_07"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_08"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_08"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_09"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_09"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_10"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_10"
+  },
+  {
+   "wait": 0.25
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.2,2.3,-8.3))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.9,-8.4))",
+    "fov": 45
+   },
+   "shot": "right_11"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(3.0,2.6,-6.6))",
+    "at": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',Vector3(1.25,1.8,-8.2))",
+    "fov": 45
+   },
+   "shot": "behind_11"
+  },
+  {
+   "wait": 0.25
+  }
+ ]
+}

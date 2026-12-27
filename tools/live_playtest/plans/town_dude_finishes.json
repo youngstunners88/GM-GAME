@@ -1,0 +1,105 @@
+{
+ "goal": "Lil Blunt cannot get on a horse until Dude has finished speaking; the prompt says so, and once Dude is done he can mount",
+ "shipped": "6edc8f67",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "beat": "STABLES"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "c.horse_bought()"
+  },
+  {
+   "place": "c._stable_yard.actors[0].position+Vector3(0,0,1.6)"
+  },
+  {
+   "face": "c._stable_yard.actors[0].position+Vector3(0,1.5,0)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "dude"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "until": "c.horse_bought()",
+   "max": 150
+  },
+  {
+   "log": "[c.horse_bought(), c._stable_yard.conversation_active()]"
+  },
+  {
+   "log": "c.armory.set('sniper_owned',true)"
+  },
+  {
+   "log": "c.armory.set('river_gear',true)"
+  },
+  {
+   "log": "c._after_story()"
+  },
+  {
+   "place": "c.DEPART_HORSE+Vector3(1.5,0,0)"
+  },
+  {
+   "face": "c.DEPART_HORSE+Vector3(0,1.4,0)"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "log": "[c._stable_yard.conversation_active(), c.mount_waits_for_dude(), c.can_mount_departure()]"
+  },
+  {
+   "shot": "beside_horse_while_he_talks"
+  },
+  {
+   "expect": "Dude is still speaking",
+   "is": "c.mount_waits_for_dude()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "expect": "E does not put him in the saddle",
+   "is": "not c._depart_mounted"
+  },
+  {
+   "until": "not c.mount_waits_for_dude()",
+   "max": 60
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "beside_horse_when_done"
+  },
+  {
+   "expect": "now he can mount",
+   "is": "c.can_mount_departure()"
+  },
+  {
+   "key": "E"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "expect": "E puts him in the saddle",
+   "is": "c==null or not ('_depart_mounted' in c) or c._depart_mounted"
+  },
+  {
+   "shot": "mounted"
+  }
+ ]
+}

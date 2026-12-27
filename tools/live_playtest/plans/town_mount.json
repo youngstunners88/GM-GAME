@@ -24,6 +24,10 @@
    "shot": "at_the_horse"
   },
   {
+   "until": "not c.mount_waits_for_dude()",
+   "max": 60
+  },
+  {
    "key": "E"
   },
   {

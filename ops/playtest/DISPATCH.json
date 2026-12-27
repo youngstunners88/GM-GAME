@@ -147,5 +147,26 @@
   "session": "session_01F2TeP1H5KMWis7xftkrp9X",
   "branch": "claude/fix-lake-gun-gloves-f553",
   "opened": "2026-12-24"
+ },
+ {
+  "goal": "held_grip",
+  "build": "cbf377bb",
+  "session": "session_01HPXfKBvmy1E5PNEEmqzKHy",
+  "branch": "claude/fix-held-grip-cbf3",
+  "opened": "2026-12-27"
+ },
+ {
+  "goal": "bar_inferno_shoulder",
+  "build": "cbf377bb",
+  "session": "session_01HPXfK9eoUcjzFNoJMVb9kt",
+  "branch": "claude/fix-bar-inferno-shoulder-cbf3",
+  "opened": "2026-12-27"
+ },
+ {
+  "goal": "saloon_gun_gloves",
+  "build": "cbf377bb",
+  "session": "session_01HPXfKCJadhd13UTAgKSRJ4",
+  "branch": "claude/fix-saloon-gun-gloves-cbf3",
+  "opened": "2026-12-27"
  }
 ]
