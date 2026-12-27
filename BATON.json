@@ -1247,7 +1247,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798360269.7669034,
+      "seen": 1798360916.3666403,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1274,6 +1274,13 @@
       "session": "0bc52e51-e77e-5146-8820-33b07cd621cb",
       "state": "working",
       "at": 1798360269.7669072
+    },
+    "claude/fix-bar-inferno-shoulder-81c6": {
+      "brief": "Task: Inferno Bull's body tears in two poses: (1) at the saloon bar the skin of neck, scarf and collar opens on the right as he bends to set his glass down (plan bar_inferno_shoulder); (2) in the two-handed carry the back of his left upper arm stands off as a flap (plan woods_inferno_look). Context: follow-up of 1ba03ce8 (follower joints, bend_back in ep2_bull_bar.gd); it missed neck/scarf/collar. claude/project-thread-oiphmb changes the carry to one hand AND edits inferno_bull_rigged.glb: avoid a binary conflict, check fault 2 on top of it before touching the carry. Constraints: only these two; paint, walk, boots, right shoulder, glass and rifle motion unchanged; no edits to plans, goals, verdicts; front page locked. Done: before/after of the same moments, a test with a number that fails on master, inferno_gates.sh after, ship.py ready. Fault 1 may ship alone.",
+      "holder": "acct-dc90a8",
+      "session": "9c41a8e3-98d6-5195-83c5-01abe7b0c653",
+      "state": "working",
+      "at": 1798360916.3666432
     }
   },
   "playtest": {
