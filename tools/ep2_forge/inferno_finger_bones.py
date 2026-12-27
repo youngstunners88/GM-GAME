@@ -57,8 +57,8 @@ def joints_of(side, c):
 
 def check(j, d, off):
     names = [j["nodes"][k]["name"] for k in j["skins"][0]["joints"]]
-    at = j["meshes"][0]["primitives"][0]["attributes"]
-    jnt, wgt = m2.accessor(d, j, off, at["JOINTS_0"])[0], m2.accessor(d, j, off, at["WEIGHTS_0"])[0]
+    skin = [p["attributes"] for p in j["meshes"][0]["primitives"]]
+    jnt, wgt = (np.concatenate([m2.accessor(d, j, off, a[k])[0] for a in skin]) for k in ("JOINTS_0", "WEIGHTS_0"))
     fails = 0
     for b in NEW:
         n = int(((jnt == names.index(b)) & (wgt > 0.5)).any(1).sum()) if b in names else 0

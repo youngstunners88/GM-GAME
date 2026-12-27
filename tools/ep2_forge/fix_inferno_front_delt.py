@@ -19,7 +19,6 @@ MIN_Y = 1.50        # above the elbow
 ARM_W = 0.5         # Shoulder + Arm skin weight
 LUM_MAX = 0.10      # his fur samples about 0.04
 SPREAD_MAX = 0.10   # max - min channel: leather, brass and the purple smudge are coloured, his fur is not
-BAD_MAX = 0
 
 
 def load(path):
@@ -49,15 +48,17 @@ def bad_triangles(tex, uv, tris, area):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else m2.GLB
+    if "--check" in sys.argv:
+        import inferno_look
+        strap, n = inferno_look.shows_strap(inferno_look.read_body(path))
+        ok = strap <= inferno_look.STRAP_MAX and n > 500
+        print("[%s] his bare shoulders and arms show only fur: %.2f%% coloured over %d triangles" % ("PASS" if ok else "FAIL", 100 * strap, n))
+        print("EP2_FRONT_DELT: 1 checks, %d FAIL" % (0 if ok else 1))
+        return 0 if ok else 1
     d, j, off, tex, pos, uv, tris, area = load(path)
     bad = bad_triangles(tex, uv, tris, area)
     x = pos[tris].mean(1)[:, 0]
     print("deltoid triangles: %d; not fur: %d (his right %d, his left %d)" % (area.sum(), bad.sum(), (bad & (x < 0)).sum(), (bad & (x > 0)).sum()))
-    if "--check" in sys.argv:
-        ok = bad.sum() <= BAD_MAX and area.sum() > 500
-        print("[%s] his bare front delts show only fur" % ("PASS" if ok else "FAIL"))
-        print("EP2_FRONT_DELT: 1 checks, %d FAIL" % (0 if ok else 1))
-        return 0 if ok else 1
     inv = m2.weld(pos, tris)[0]
     ring = np.zeros(inv.max() + 1, bool)
     ring[inv[tris[bad]].ravel()] = True
