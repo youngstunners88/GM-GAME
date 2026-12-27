@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798390128.146434,
   "lease_until": 1798394628.146434,
-  "train": "claude/train-20261227-1655-baf4d805",
+  "train": "claude/train-20261227-1709-3b4a16b1",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-1709-3b4a16b1",
+      "sha": "3b4a16b15cfa03b3795c4cf1b61a7c3ddfc61bcf",
+      "aboard": [
+        [
+          "claude/fix-river-rope-hands-9ce3",
+          "d9e3bd7355bf41060ce6926e9d8592a365ba3762"
+        ]
+      ]
+    },
     "landed": {
       "sha": "3c300f75672548fbe835fece4c6d6f3c89ed40c7",
       "branches": [
