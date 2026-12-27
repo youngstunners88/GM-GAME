@@ -1317,7 +1317,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798356683.129447,
+      "seen": 1798360023.7983172,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1349,6 +1349,13 @@
       "session": "43a728ac-963c-53a4-ae80-9abff11ebf32",
       "state": "working",
       "at": 1798359333.0061007
+    },
+    "claude/lucid-dirac-1gf79l": {
+      "brief": "Task: get both accounts on the same shipping system and keep them there. Context: scripts/ship-baton.py show(), .claude/hooks/session-start.sh cuts the board at 24 lines, so new messages (printed last) never show at session start; new skill .claude/skills/account-sync. Constraints: no game code; keep the message format; no second channel beside the baton. Done: newest message first with a test, skill and routing row in place, tests/ship_baton_test.sh passes, message left for the other account and read.",
+      "holder": "acct-9e9d83",
+      "session": "9eaac2ff-d222-5e39-b8cb-a417d40acdc6",
+      "state": "working",
+      "at": 1798360023.798321
     }
   },
   "playtest": {
