@@ -5,11 +5,28 @@
   "session": "github-robot",
   "seen": 1798402031.758869,
   "lease_until": 1798406531.758869,
-  "train": "claude/train-20261227-1722-bb4d86b0",
+  "train": "claude/train-20261227-2038-fafd17bc",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-2038-fafd17bc",
+      "sha": "fafd17bc7f24c8a677c08a2c321c2930da12247d",
+      "aboard": [
+        [
+          "claude/fix-woods-inferno-look-9ce3",
+          "e7e742839beffbba22f68d2a878b3ef3c103c9a8"
+        ],
+        [
+          "claude/fix-river-rope-hands-9ce3",
+          "839e9577387a28de1d866bd003839f8d9872caef"
+        ],
+        [
+          "claude/live-playtest",
+          "af8aee5379eeaf657e919206aa3b23ae6795963a"
+        ]
+      ]
+    },
     "landed": {
       "sha": "e8af50ece075af886716ab4f191ce93958c52b6c",
       "branches": [
