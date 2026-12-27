@@ -1262,13 +1262,21 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798389737.734603,
+      "seen": 1798403858.6732268,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
     }
   },
-  "jobs": {},
+  "jobs": {
+    "claude/fix-held-grip-0511": {
+      "brief": "Task: Lil Blunt grips every weapon properly. Part 1 (own commit): the Borchardt sits in his hand as in design/ep2/lil_blunt/refs/founder_borchardt_glove_forearm.jpg (web under frame, first finger inside guard, wood through the fist and out below the little finger). Part 2 (own commit): gloves one size on every gun, measured in metres in camera space against the Borchardt's. Context: STANDARDS.json look lil-blunt-hands; ep2_armory_gun_view.gd HELD/MESHY_ANCHORS; ep2_lil_blunt_arms.gd; held_grip plan with from_his_left cameras is on origin/claude/live-playtest. Constraints: do not swap the Borchardt model; never shrink a hand; keep olive, bracer, leaf, forearms, Remington, Sharps hold, bow, pickaxe, every gun's aim; do not edit plan/goal/verdict. Done: before/after per part beside his picture, a test number that fails on master per part, ship.py ready, reported as changed, waiting for the playtest. If part 2 is large ship part 1 alone.",
+      "holder": "acct-dc90a8",
+      "session": "79ef007d-51f9-5c71-b616-15d9afbf16e7",
+      "state": "working",
+      "at": 1798403858.67323
+    }
+  },
   "playtest": {
     "sha": "0511012d1e031be79ec10f36194baf10ade8c983",
     "holder": "acct-dc90a8",
