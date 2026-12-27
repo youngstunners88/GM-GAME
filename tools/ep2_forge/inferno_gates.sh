@@ -56,12 +56,14 @@ inferno_back checks, 0 FAIL
 inferno_finger_bones checks, 0 FAIL
 inferno_back_joints checks, 0 FAIL
 inferno_hidden_fur checks, 0 FAIL
+inferno_neck_skin checks, 0 FAIL
 L
   for t in "ep2_inferno_delts_test checks, 0 FAIL" "ep2_bull_boots_test checks, 0 FAIL" "ep2_inferno_grip_test checks, 0 FAIL" "ep2_bar_drink_test checks, 0 FAIL" \
            "ep2_character_motion_test ALL PASS" "ep2_mouths_test ALL PASS" "ep2_hideout_corrections_test ALL PASS"; do
     gate "${t%% *}" "${t#* }" "$G" --headless "res://tests/${t%% *}.tscn" & p+=($!)
     if [ "${#p[@]}" -ge 3 ]; then wait "${p[0]}" || FAIL=1; p=("${p[@]:1}"); fi
   done
+  gate ep2_spatial_fit_test "checks, 0 failed" "$G" --headless --fixed-fps 60 res://tests/ep2_spatial_fit_test.tscn & p+=($!)
   for t in "${p[@]}"; do wait "$t" || FAIL=1; done
 }
 case "$MODE" in

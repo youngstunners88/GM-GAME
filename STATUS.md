@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
+  - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
+  - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.
+  - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.4 cm now (limit 14). On the quad his skin is pulled 18.4 cm at most (limit 20).
+  - **Back of his left arm (the flap in the two-handed carry): not fixed here.** He now carries the rifle in one hand and the black hollow is gone, but in the woods a thin sheet still stands along the back of that arm. The next playtest decides.
+  - **Seen, not changed:** a small red sliver shows through his right strap beside the buckle, also standing upright. It was there before.
 - 2026-12-27 (newest): **Lake fix: all eleven notes built** (changed, waiting for the playtest and the founder; ready, ships on the next train).
   - **Logan:** no long pause walking up to him (worst frame 33-37 ms, was 115). They greet once; after the salve Lil Blunt thanks him and the talk goes on. He walks to his boat during his last words.
   - **Hammer's men:** the ridge men stand there from the start and shoot when they see him. The pickaxe staggers a man, the second blow kills him. Thirteen men come on rafts, seven shoot from the far wood. Shot men and bears bleed on the rafts and in the water.

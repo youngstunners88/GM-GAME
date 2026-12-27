@@ -78,6 +78,8 @@ func _ready() -> void:
 	var shoulder: int = sk.find_bone("RightShoulder")
 	var delt_lag := 0.0                                          # how far the skin behind his right shoulder is from where the shoulder carries it
 	var bent := 0.0
+	var neck: Array = _neck_edges(bull)
+	var torn := 0.0                                              # how much the longest-pulled edge of his straps, scarf and neck has grown (native metres)
 	var held := {}                                               # state -> [fewest degrees held, widest gap, deepest skin in the glass]
 	var lip_gap := 0.0
 	var lip_high := -INF
@@ -159,6 +161,8 @@ func _ready() -> void:
 					var now: PackedVector3Array = _drawn(sk, delt)
 					for i in now.size():
 						delt_lag = maxf(delt_lag, now[i].distance_to(carry * (delt_rest[i] as Vector3)))
+				if tick % 12 == 0:
+					torn = maxf(torn, _growth(sk, neck, h))
 				if hero.bar.glass_state == Ep2BullBar.Glass.SWALLOW:
 					var lip := Vector3.ZERO
 					for p in _drawn(sk, lips):
@@ -187,7 +191,9 @@ func _ready() -> void:
 		print("  %s: his drawn hand is on %d of 360 degrees of the glass, gap %.3f m, skin in the glass %.3f m" % [state, m[0], m[1], m[2]])
 		closed = closed and m[0] >= 180 and m[1] < 0.01 and m[2] < 0.03
 	check("...his drawn hand is closed round it from the lift to the bar, not through it nor deep in the wood", closed, "%.2f m wrist to glass, %.3f m into the bar" % [grip_sip, under_bar])
-	check("the back of his right shoulder goes with the shoulder as he bends to the bar", bent > 0.4 and delt.size() > 200 and delt_lag < 0.16, "%.3f m left behind at a bend of %.0f degrees (%d skin points)" % [delt_lag, rad_to_deg(bent), delt.size()])
+	var shoulder_whole: bool = bent > 0.4 and delt.size() > 200 and delt_lag < 0.16
+	var neck_whole: bool = neck.size() > 2000 and torn > 0.0 and torn < 0.14
+	check("his shoulder, neck, scarf and straps stay whole as he drinks and bends to the bar", shoulder_whole and neck_whole, "%.3f m of shoulder left behind at a bend of %.0f degrees (%d skin points), an edge at his neck grows %.3f m (%d edges)" % [delt_lag, rad_to_deg(bent), delt.size(), torn, neck.size()])
 	check("...and his other hand is off the rifle", sip_clear < INF and sip_clear > 0.30, "%.2f m" % sip_clear)
 	check("his glass never jumps", glass_step < 0.08, "%.3f m a frame" % glass_step)
 	check("both glasses stand on the bar at the end", c._glass.visible and c._glass2 != null and absf(c._glass2.global_position.y - _saloon(Vector3(0.0, 1.2, 0.0)).y) < 0.01 and c._glass2.global_basis.y.y > 0.99)
@@ -267,6 +273,55 @@ func _skin(bull: Ep2Actor, keep: Callable) -> Array:
 						point.append_array(tri[c])
 					out.append(point)
 	return out
+
+
+## The edges round his neck: [one end, other end, length at rest in native metres], each end as in _skin.
+func _neck_edges(bull: Ep2Actor) -> Array:
+	var out: Array = []
+	var sk: Skeleton3D = bull.skeleton
+	var native: float = sk.global_basis.get_scale().x / (bull.height_m / 2.4)
+	for mi in sk.find_children("*", "MeshInstance3D", true, false):
+		var m: MeshInstance3D = mi
+		if m.mesh == null or m.skin == null:
+			continue
+		for si in m.mesh.get_surface_count():
+			var arr: Array = m.mesh.surface_get_arrays(si)
+			var count: int = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+			var per: int = (arr[Mesh.ARRAY_BONES] as PackedInt32Array).size() / maxi(count, 1)
+			var ends := {}
+			var rest := {}
+			for i in count:
+				var parts: Array = []
+				for k in per:
+					var w: float = arr[Mesh.ARRAY_WEIGHTS][i * per + k]
+					if w > 0.0:
+						var b: int = arr[Mesh.ARRAY_BONES][i * per + k]
+						var bone: int = m.skin.get_bind_bone(b) if m.skin.get_bind_bone(b) >= 0 else sk.find_bone(m.skin.get_bind_name(b))
+						parts.append([bone, m.skin.get_bind_pose(b) * (arr[Mesh.ARRAY_VERTEX][i] as Vector3), w])
+				if parts.is_empty():
+					continue
+				var p: Vector3 = _at_rest(sk, parts) * native
+				if p.y > 1.68 and p.y < 2.08 and absf(p.x + 0.03) < 0.36:
+					ends[i] = parts
+					rest[i] = p
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for t in range(0, idx.size(), 3):
+				for e in [[0, 1], [1, 2], [2, 0]]:
+					var a: int = idx[t + e[0]]
+					var b: int = idx[t + e[1]]
+					if a < b and ends.has(a) and ends.has(b):
+						out.append([ends[a], ends[b], (rest[a] as Vector3).distance_to(rest[b])])
+	return out
+
+
+## How much the longest-pulled of those edges has grown on the last pose (native metres).
+func _growth(sk: Skeleton3D, edges: Array, h: float) -> float:
+	var a: PackedVector3Array = _drawn(sk, edges.map(func(e: Array) -> Array: return e[0]))
+	var b: PackedVector3Array = _drawn(sk, edges.map(func(e: Array) -> Array: return e[1]))
+	var most := 0.0
+	for i in edges.size():
+		most = maxf(most, a[i].distance_to(b[i]) / h - float(edges[i][2]))
+	return most
 
 
 ## Where one of those points is in the skeleton's rest pose (the skeleton's frame).
