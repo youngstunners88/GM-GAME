@@ -39,11 +39,12 @@ var _yaw: float = 0.0
 var _eye: Vector3 = Vector3.ZERO
 
 
-func build(coil: Node3D) -> void:
+func build(coil: Node3D, env: Environment) -> void:
 	name = "RopeHands"
 	_arms = Ep2PushArms.new()
 	add_child(_arms)
 	_arms.build()
+	_arms.match_scene(env)
 	_coil = coil
 	add_child(_coil)
 	hide()

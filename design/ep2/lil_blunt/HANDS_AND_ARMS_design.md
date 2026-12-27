@@ -71,6 +71,12 @@ His bow pictures show dark brown gloves; this decision outranks them. The olive 
 
 `src/episode2/chamber/ep2_lil_blunt_arms.gd` (`Ep2LilBluntArms`): `glove(left)`, `skin_material()` (the gun hand's own material, only its
 albedo/normal swapped for the skin tile), `grow_forearm(...)` (straight) and `bend_arm(...)` (elbow).
+
+**Bare hands (rope, Shipment), `Ep2PushArms`:** the glove was cut off a pistol, so a hand with no gun goes through `Ep2LilBluntArms.bare_fist` (grip
+filling and spare trigger finger off, both ends of the fist lined with his leather) and `match_scene(env)` (no world shadow, matched to the room's
+exposure as the guns are). `Ep2Viewmodel.BARE_KEY` turns the gun's own light down while the gun is put away. Gate, on a renderer:
+`tests/ep2_bare_hands_light_test.tscn` (command in its header).
+
 Board: `docs/captures/audit-2026-12-13/H11/h11_his_gloves_bare_forearms_2026-12-13.jpg`.
 
 ## Known violators (2026-12-13)
