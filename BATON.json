@@ -5,11 +5,24 @@
   "session": "github-robot",
   "seen": 1798375328.2299683,
   "lease_until": 1798379828.2299683,
-  "train": "claude/train-20261227-1300-b85bc451",
+  "train": "claude/train-20261227-1317-e11dbb4e",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-1317-e11dbb4e",
+      "sha": "e11dbb4efcc9e9cccf985767273befa82b5466c9",
+      "aboard": [
+        [
+          "claude/fix-bar-inferno-shoulder-81c6",
+          "9f164fda3957719257762011fd2560c98e5b2367"
+        ],
+        [
+          "claude/fix-town-sun-faces-0144",
+          "523ec8b87da2b4ca72a2a154be8480108466c9c5"
+        ]
+      ]
+    },
     "landed": {
       "sha": "57bf692f041ac20f1c4f7c5240d9b58f456fc83e",
       "branches": [
