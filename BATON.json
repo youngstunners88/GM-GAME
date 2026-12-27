@@ -33,7 +33,8 @@
       "sha": "80bab48baed0ef6868ca31d645cd562dc13d7284",
       "branches": [
         "claude/exciting-clarke-yo7uy2"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
