@@ -1430,5 +1430,185 @@
     "He gets on after Dude's last word and rides out; no freeze in the measured stretches."
    ]
   }
+ },
+ {
+  "master": "01448d43a5d41acf98c793c2ab37c324aa9d88ab",
+  "run": 52101096179,
+  "live": "2026-12-27T11:27:21Z",
+  "played": "2026-12-27 12:54 UTC",
+  "verdicts": {
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in his closed left fist, right arm free, as in the founder's picture. Walking is judged from town_inferno_walk.",
+    {
+     "left_hand": [
+      "yes",
+      "front_0, front_1: the fist is closed round the wrist of the stock just under the lever, the butt comes out below it"
+     ],
+     "right_arm": [
+      "yes",
+      "right_0, right_1, front_0: right arm hangs at his side, glove open by the holster, nothing in it"
+     ],
+     "upright": [
+      "yes",
+      "front_0 standing; walk_side_00 to 08 and walk_back_00 to 03 of town_inferno_walk: barrel close to upright, tipped a little outward, clear of the horn"
+     ],
+     "founder_9": [
+      "yes",
+      "stand_front of town_inferno_walk beside his picture: same hand, same height, same lean, other arm free"
+     ]
+    }
+   ],
+   "woods_inferno_look": [
+    "pass",
+    "The flap and hollow behind his left arm are gone: whole in stand_left, left_0, left_1 and, in daylight, walk_side_00 to 08. The dark band there is hard shade, not a hole. Fur, straps and denim good from six sides."
+   ],
+   "bar_inferno_shoulder": [
+    "fail",
+    "Unchanged: bending to set his glass down his neck still tears between scarf and collar, black hole with spikes of collar and grey shards (right_07 to right_10, behind_08, behind_09). Shoulder and arm are whole. Already owned by session_01HPXfKAUth5P3Jg7NEJ2KNE, whose fix (PR 284) is marked ready and was not in this build."
+   ],
+   "town_inferno_walk": [
+    "pass",
+    "Upright, long stride, boots planted, rifle in the left fist all the way."
+   ],
+   "mine_lift_view": [
+    "pass",
+    "With the new hold Inferno takes about a third of the view; cage, shaft and light on both sides of him (rise_00 to 04), his rifle not in the way."
+   ],
+   "woods_quad_hide": [
+    "pass",
+    "He carries the fir off and drags the net away with his own hands, rifle in one hand, then mounts; nothing floats."
+   ],
+   "held_grip": [
+    "unclear",
+    "No weapon file changed and boards 1 and 2 look like last pass. The same two questions cannot be answered from his own view: the right hand on three long guns, and glove size at one distance. The free camera hides his own gun, so it needs a new kind of camera step in the player.",
+    {
+     "wrapped": [
+      "yes",
+      "board_1, all seven at the hip: fingers round grip or fore-end, none loose"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887 and MP18 the right hand is outside his view at the hip"
+     ],
+     "support": [
+      "yes",
+      "hip pictures of the 1886, 1887, MP18, Thompson, Sharps: left glove under the fore-end"
+     ],
+     "size": [
+      "unclear",
+      "the left hands of the long guns are further from the eye than the Borchardt's right hand; no picture puts them at one distance"
+     ],
+     "bracer": [
+      "yes",
+      "winchester_5_leaf (screen text hidden): clear seven-point leaf in a brass disc; mp18_1_hip, shotgun_2_aim, thompson_1_hip, sharps_1_hip too"
+     ],
+     "forearm": [
+      "yes",
+      "mp18_2_aim, shotgun_2_aim, sharps_1_hip, thompson_2_aim: thick, dark green, veined; winchester_1_hip: same leafy green where it shows. Aimed, the 1886 shows only the glove"
+     ],
+     "arm_line": [
+      "yes",
+      "aim pictures leave by the bottom left; hip pictures slant to the bottom edge, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "board_1 and saloon_gun_gloves: olive on all seven facing north, and on the 1886 in all four directions"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture: same gloves, bracer, medallion, arm; hand closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: front sight at the foot of the crosshair, centred"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights just under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "auction_hall": [
+    "unclear",
+    "Seated guests are on their benches, nobody stands in anybody, after the robbery they crouch and cover their heads. The film was skipped, so this plan cannot say it plays; GitHub's browser gate played it with its first four downloads refused. The lady in red glows pink in the dim hall (hall_wide, robbed_wide): judged in town_sun_faces."
+   ],
+   "auction_ending": [
+    "pass",
+    "Mounts, gallops after the royal carriage, fades to black."
+   ],
+   "town_bathhouse": [
+    "pass",
+    "Sign BATHHOUSE (front), three steaming copper tubs, screens, boiler, three basins with mirrors, towels inside and on the porch line, a price notice, a woman at the counter."
+   ],
+   "town_hotel_night": [
+    "pass",
+    "All three sit on the quilt with skirts over the edge and boots by the floor (bed_front, bed_side, bed_low); at the bed the screen goes black by itself, then he is free again. The pat is barely visible from this camera. First play failed because the plan stood him in the women's way; the plan was corrected. Sound not heard."
+   ],
+   "town_daisy_bath": [
+    "pass",
+    "Black screen, then Daisy walks out of the parlour, down the stairs, over the street, stands at the basin with her hands at her face, and is back in the parlour."
+   ],
+   "town_assay_giant": [
+    "pass",
+    "Bald giant with a huge beard, arms wide, pointing at the picture, both arms up; three pictures hang; Lil Blunt is stopped at counter and gate. Voices not heard."
+   ],
+   "stockpile_shovel": [
+    "pass",
+    "digger_0 to 7: both hands on the shaft from pile to barrow, knees bend at the dig, he straightens to throw. Smoker taps and draws, others shift."
+   ],
+   "stockpile_foreman_shove": [
+    "pass",
+    "Told in words with a pointing arm first, then a step in and both palms out, Lil Blunt is sent back; the second shove comes sooner. No health lost. He was placed in the yard."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Bright depot, men at their jobs with hands on tools and boxes."
+   ],
+   "town_minister_run": [
+    "pass",
+    "Boots on the boards in the office, on the porch, down the steps and on the sand (run_05 to run_26). The run home was not played."
+   ],
+   "town_minister_gestures": [
+    "pass",
+    "Turns and shows the licences with an open hand."
+   ],
+   "town_bench_elders": [
+    "pass",
+    "grandma, grandmother, grandfather: walk up, turn, sit; hips on the seat, back clear of the rest, boots by the ground. The oldtimer passed the check and his pictures match. Sent there by the plan, by the game's own arrival step."
+   ],
+   "town_sun_faces": [
+    "fail",
+    "One old woman of the town (grandma, white apron) glows plain white from every side, also on her shaded side: face, hair, hands and apron have no colour (grandma_sun_0 to 3). The other old woman, the grandfather and the clerk on the same spot are right. Seen in four plays (town_bench_elders, town_first_visit office and won_02, town_minister_run too). The auction's lady in red glows pink in the dim hall for the same reason (hall_wide of auction_hall). Lead: both models use their own skin picture as emission at full strength; the other townspeople have none, the other auction guests a black one."
+   ],
+   "town_receptionist": [
+    "pass",
+    "Doorman greets, the old lady behind the desk moves her hands."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "Both stand, gesture and shift like people."
+   ],
+   "town_first_visit": [
+    "unclear",
+    "The street, office, saloon and draw appear in order, but the beats are skipped, so it is not a walk through. Nobody walks through anybody in these pictures."
+   ],
+   "town_saloon_order": [
+    "unclear",
+    "The check passed, but the camera is too far from the bar to see the coin or the glass. The plan needs a closer camera."
+   ],
+   "hideout_story": [
+    "pass",
+    "Film picture hands over, practice counts down, lift door opens, next room is the lift."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "Runs from start to the boss gate; the start shows ledges, coins and lives."
+   ]
+  }
  }
 ]
