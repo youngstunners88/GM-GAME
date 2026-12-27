@@ -12,7 +12,7 @@ note:   The founder moved shipping to GitHub. The robot conducts from here; sess
 aboard: claude/project-thread-qt6n0u, claude/utah-face-status-live
 HELD:   claude/game-freeze-diagnostics-0b9ab7 (conflicts in src/episode2/art/ep2_lake_landscape.gd, src/episode2/art/ep2_lake_shore_path.gd, src/episode2/chamber/ep2_viewmodel.gd, src/episode2/chamber/interlude_base.gd, src/episode2/chamber/logans_lake.gd). Its builder fixes it, then runs ship-train.py ready
 HELD:   claude/fix-lake-gun-gloves-f553 (conflicts in docs/captures/lake-gun-gloves/before_after.jpg, src/episode2/chamber/ep2_viewmodel.gd). Its builder fixes it, then runs ship-train.py ready
-landed: 0877a671 claude/brave-pasteur-hy8iu2 (deploy not proven yet)
+landed: 0877a671 claude/brave-pasteur-hy8iu2 (live)
 checks: last 15 checks: 1 failed, 3.7 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

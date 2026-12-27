@@ -37,7 +37,8 @@
       "sha": "0877a671446f835e8c9612ec3f09a885255f52b8",
       "branches": [
         "claude/brave-pasteur-hy8iu2"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
