@@ -5,16 +5,20 @@
   "session": "github-robot",
   "seen": 1798363529.0097346,
   "lease_until": 1798368029.0097346,
-  "train": "claude/train-20261227-0929-1309538f",
+  "train": "claude/train-20261227-0952-697e57b2",
   "auto": {
-    "held": {
-      "claude/sweet-ritchie-yl5trw": {
-        "mark": "0cc1ed67ffcf4c0b167ead63c1b0cec1de69f259",
-        "why": "checks failed at ep2_shot_truth_test, ep2_horse_and_logan_test, run 52087214350"
-      }
-    },
+    "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0952-697e57b2",
+      "sha": "697e57b2297c6196bb8d78c3a5dcaea55b280f3e",
+      "aboard": [
+        [
+          "claude/sweet-ritchie-yl5trw",
+          "53f26d6b6cf03ac8dcb7af306165b1896d5682e1"
+        ]
+      ]
+    },
     "landed": {
       "sha": "1309538f1d487caa3f6b2a4c273163de383bd072",
       "branches": [
