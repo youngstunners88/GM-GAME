@@ -1,9 +1,12 @@
 extends Node3D
 ## Inferno's boots on the floor: the lowest drawn point of each boot (skinned vertices), standing, walking and running, and how far a
-## planted boot slides while he travels.
+## planted boot slides while he travels. And his walk is still his own: standing on the floor must not turn it into a crouched shuffle.
 const SINK_M := 0.02               # a boot may dip this far
 const FLOAT_M := 0.03              # one boot is at least this close to the floor at every moment of the walk
 const SLIDE_M := 0.03              # a flat, planted boot may drift this far over one step
+const STRIDE_MIN := 0.85           # his stride, heel kick and height against the walk clip he was given
+const KICK_MIN := 0.75
+const CROUCH_M := 0.03
 var b: Ep2Actor
 var verts: Array = []              # [rest position, [[bind, weight]...], "Left"/"Right"]
 var mi: MeshInstance3D
@@ -98,13 +101,37 @@ func _travel(speed: float, label: String, float_max: float) -> void:
 		check("%s: a planted boot drifts %.1f cm (<= %.0f)" % [label, slide * 100.0, SLIDE_M * 100.0], slide <= SLIDE_M)
 
 
+## How a walk clip moves him: stride (one ankle, front to back), heel kick (how high an ankle comes over its lowest) and mean hip height, in metres.
+func _gait(clip: Animation) -> Dictionary:
+	var man: Dictionary = Ep2BullGait._measure(b)
+	var hips := 0.0
+	var span := {"Left": [], "Right": []}
+	var high := {"Left": [], "Right": []}
+	for i in 48:
+		var t: float = clip.length * i / 48.0
+		var rot: Dictionary = Ep2BullGait._pose_at(man.sk, clip, t)
+		var hp: Vector3 = Ep2BullGait._hips_at(man.sk, clip, t)
+		hips += hp.dot(man.up) * float(man.unit) / 48.0
+		for side in span:
+			var at: Vector3 = Ep2BullGait.SOLVE._global(man.sk, man.b[side + "Foot"], rot, hp, man.b.Hips).origin
+			span[side].append(at.dot(man.fwd) * float(man.unit))
+			high[side].append(at.dot(man.up) * float(man.unit))
+	return {"hips": hips, "stride": (span.Left.max() - span.Left.min() + span.Right.max() - span.Right.min()) * 0.5,
+		"kick": (high.Left.max() - high.Left.min() + high.Right.max() - high.Right.min()) * 0.5}
+
+
 func _ready() -> void:
 	b = Ep2Actor.new()
 	add_child(b)
 	b.setup(SmeltingFacilityChamber.BULL_RIG_MODEL, SmeltingFacilityChamber.BULL_RIG_H, SmeltingFacilityChamber.BULL_HEIGHT, {"walk": SmeltingFacilityChamber.BULL_WALK_CLIP, "run": SmeltingFacilityChamber.BULL_RUN_CLIP}, [SmeltingFacilityChamber.BULL_IDLE])
 	var t0: int = Time.get_ticks_msec()
+	var given: Dictionary = _gait(b.anim.get_animation("walk"))
 	if not OS.get_cmdline_user_args().has("old"):
 		Ep2BullGait.install(b)
+	var now: Dictionary = _gait(b.anim.get_animation("walk"))
+	check("his walk keeps its stride: %.2f m of the clip's %.2f" % [now.stride, given.stride], now.stride >= given.stride * STRIDE_MIN)
+	check("his walk keeps its heel kick: %.2f m of the clip's %.2f" % [now.kick, given.kick], now.kick >= given.kick * KICK_MIN)
+	check("he does not crouch: hips at %.2f m, the clip's %.2f" % [now.hips, given.hips], now.hips >= given.hips - CROUCH_M)
 	print("gait built in %d ms" % (Time.get_ticks_msec() - t0))
 	b.idle_clip = SmeltingFacilityChamber.BULL_IDLE
 	b.play(SmeltingFacilityChamber.BULL_IDLE, 1.0, 0.0)

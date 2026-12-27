@@ -10,6 +10,24 @@
   - **Foreman:** two warnings, then he shoves Lil Blunt with both hands, sooner and harder after that. It costs no health.
   - **Lil Blunt:** 14 new lines, at the desk, with the women, at the shove, with the smoker and the giant.
   - **Room left:** streamed pack 178.2 MB of 199.2. **Not checked:** a browser, a phone, and how the new voices sound by ear.
+- 2026-12-27 (newest): **Inferno looks like your picture again, front and back, and his own walk is back** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-congruent/`.
+  - **Texture:** earlier arm repairs had painted the game's copy of your T-pose picture black, and his gloves, straps and chest use that same copy. Your picture is back. His sides and back are made from its own denim, fur, leather and brass, so the back of the trousers matches the front.
+  - **Walk:** yesterday's boot repair had replaced his walk with a crouched shuffle. He has his own stride and heel kick again, with the boots still on the floor (deepest 1.8 cm, a planted boot drifts 1.1 cm).
+  - **Prevention:** new skill `ep2-fix-one-keep-the-rest`, one command that takes before / after pictures of all of him and runs his 14 gates, and a new gate on GitHub (`EP2_INFERNO_LOOK`) that fails on yesterday's Inferno. The walk gate now also fails on a shuffle.
+  - **Gates changed:** five old arm checks demanded near-black arms, which is what ruined the picture. They are replaced by checks for strap marks, smears and light patches on the whole of him.
+  - **Costs:** about 1.5 MB more in the main pack (estimate from the imported files); his model has about 15,000 more vertices.
+  - **Not checked:** a browser, a phone.
+- 2026-12-27 (newest): **Smoother hand-overs: last boss of Episode 1 into Episode 2, and SPACE on the cliff film into the smelting facility** (changed, waiting for the playtest; ready, ships on the next train).
+  - **Boss:** the game loaded Episode 2 at the moment he died. It now loads behind the loading picture before Stage 3, with a bar. After the film its last picture stays up until the tunnel is there; before, the screen went black.
+  - **SPACE on the cliff film:** the picture you skipped on stays, moving in slowly, with a thin gold bar if it takes longer. Then it dissolves into the facility. Before, it cut to black and froze.
+  - **Numbers** (slow software-graphics browser, only good for before against after): boss dies to film 7.4 s -> 1.0 s. Film over to tunnel 13.7 s, nearly all black -> about 8 s, never black. SPACE to playing 12.8 s with 4.9 s black -> 10.3 s, never black; the longest single freeze 7.1 s -> 2.8 s.
+  - **The price:** Stage 3 takes longer to load, once per visit (7-11 s more on that slow machine).
+  - **Still there:** a hitch of 2-3 s on that machine soon after the facility appears, while the mine lift is built (3.2 s before).
+  - **Not checked:** a real graphics card, a phone, the public page.
+- 2026-12-27 (newest): **The hay bale in the cow pasture no longer floats** (ready, ships on the next train). Before / after: `docs/captures/hay_levitating/before_after.jpg`.
+  - **Cause:** the two lower bales stood 2.1 m apart and the third sat in the air over the gap.
+  - **Fix:** the two lower bales now stand side by side and the third rests on both. Same spot.
+  - **Tested:** `ep2_ufo_cow_test` checks that every raised bale has support; it fails on the old stack. 54 checks pass.
 - 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
   - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
   - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.

@@ -803,7 +803,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' wildlife-combat-tests.log; then exit 1; fi
           # the cow the UFO takes on the first walk to Dude (founder 2026-12-11): fires once, in view, carried by the beam, gone after
           timeout 240 "$GODOT_BIN" --headless res://tests/ep2_ufo_cow_test.tscn > ufo-cow-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ufo-cow-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ufo-cow-tests.log | head -40; tail -12 ufo-cow-tests.log; exit 1; }
-          grep -q 'EP2_UFO_COW: 53 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 53 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
+          grep -q 'EP2_UFO_COW: 54 checks, 0 failed' ufo-cow-tests.log || { echo "GATE_MISSING ufo-cow-tests.log: EP2_UFO_COW: 54 checks, 0 failed"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' ufo-cow-tests.log | head -30; tail -8 ufo-cow-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ufo-cow-tests.log; then exit 1; fi
           # H8 FIX THE SHIT 3 (founder 2026-12-12 "Now I cant leave logan's lake after mounting"): every lake entry x every exit, ridden
           # and walked through the real session (the trail, the ridge in the saddle, the auction fork), handed on within 60 s, no teleport
@@ -881,7 +881,7 @@ jobs:
           # FIX THE SHIT 4 J1 (founder 12-14): Inferno's side delts carried a smeared light sheet (UV islands sampling the wrong part of his texture);
           # the gate samples the shoulder texels of the shipped GLB and fails if the light fill / grey rim comes back
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_delts_test.tscn > inferno-delts-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-delts-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; tail -8 inferno-delts-tests.log; exit 1; }
-          grep -q 'EP2_INFERNO_DELTS: 18 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 18 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
+          grep -q 'EP2_INFERNO_DELTS: 13 checks, 0 FAIL' inferno-delts-tests.log || { echo "GATE_MISSING inferno-delts-tests.log: EP2_INFERNO_DELTS: 13 checks, 0 FAIL"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-delts-tests.log | head -20; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' inferno-delts-tests.log; then exit 1; fi
           # FIX THE SHIT 5 K5 (founder 12-15): Dude's face - his Tripo normal map drew a slash by his mouth, back faces through the shell's
           # seams drew black flecks, his albedo shipped unmipmapped, a pale bar crossed his grin; each check fails on the old asset
@@ -1134,8 +1134,11 @@ jobs:
           grep -q 'EP2_BANDANA: 4 checks, 0 FAIL' ep2-bandana.log || { echo "GATE_MISSING ep2-bandana.log: EP2_BANDANA: 4 checks, 0 FAIL"; cat ep2-bandana.log; exit 1; }
           # Inferno's boots stand on the floor while he walks and runs, and a planted boot does not slide
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_bull_boots_test.tscn > ep2-bull-boots.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-bull-boots.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-bull-boots.log | head -20; exit 1; }
-          grep -q 'EP2_BULL_BOOTS: 13 checks, 0 FAIL' ep2-bull-boots.log || { echo "GATE_MISSING ep2-bull-boots.log: EP2_BULL_BOOTS: 13 checks, 0 FAIL"; tail -8 ep2-bull-boots.log; exit 1; }
+          grep -q 'EP2_BULL_BOOTS: 16 checks, 0 FAIL' ep2-bull-boots.log || { echo "GATE_MISSING ep2-bull-boots.log: EP2_BULL_BOOTS: 16 checks, 0 FAIL"; tail -8 ep2-bull-boots.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error' ep2-bull-boots.log; then exit 1; fi
+          # Inferno wears the founder's picture on his front, and his back is the same fur, leather and denim
+          python3 tools/ep2_forge/inferno_look.py --check > ep2-inferno-look.log 2>&1 || { echo "GATE_FAIL ep2-inferno-look.log"; cat ep2-inferno-look.log; exit 1; }
+          grep -q 'EP2_INFERNO_LOOK: 9 checks, 0 FAIL' ep2-inferno-look.log || { echo "GATE_MISSING ep2-inferno-look.log: EP2_INFERNO_LOOK: 9 checks, 0 FAIL"; cat ep2-inferno-look.log; exit 1; }
           # Inferno's helmet, horns, neck, harness, belt and trousers show no stripes from behind
           python3 tools/ep2_forge/inferno_back.py --check > ep2-back.log 2>&1 || { echo "GATE_FAIL ep2-back.log"; cat ep2-back.log; exit 1; }
           grep -q 'EP2_BACK: 3 checks, 0 FAIL' ep2-back.log || { echo "GATE_MISSING ep2-back.log: EP2_BACK: 3 checks, 0 FAIL"; cat ep2-back.log; exit 1; }

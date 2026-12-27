@@ -1,7 +1,7 @@
 class_name Ep2AssayOffice
 extends Node3D
 ## The Assay Office's giant: he welcomes Lil Blunt, tells him about Gold Bonds with his whole body, answers a try at his gate, and between
-## customers paces and weighs behind his counter. What he says about the bonds is the founder's own sheet: no figure is promised.
+## customers paces and weighs behind his counter. What he says about the bonds follows the Gold Bonds sheet: no figure is promised.
 
 const PIECE := "Bldg_C"
 const MODEL := "res://src/episode2/extras/people/assayer_giant.glb"
