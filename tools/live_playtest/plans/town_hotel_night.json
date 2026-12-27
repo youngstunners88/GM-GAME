@@ -88,7 +88,7 @@
    "log": "c.set('_ground_y',cls('Ep2GrandHotel').FLOOR_UP)"
   },
   {
-   "log": "c.set('_player_pos',c._hotel.world_of(Vector3(0.2,cls('Ep2GrandHotel').FLOOR_UP,-5.3)))"
+   "log": "c.set('_player_pos',c._hotel.world_of(Vector3(-1.7,cls('Ep2GrandHotel').FLOOR_UP,-5.3)))"
   },
   {
    "until": "c._hotel.guests[0].is_seated() and c._hotel.guests[1].is_seated() and c._hotel.guests[2].is_seated()",
@@ -99,7 +99,7 @@
   },
   {
    "spy": {
-    "from": "c._hotel.world_of(Vector3(3.6,cls('Ep2GrandHotel').FLOOR_UP+1.5,-6.3))",
+    "from": "c._hotel.world_of(Vector3(1.0,cls('Ep2GrandHotel').FLOOR_UP+1.5,-6.2))",
     "at": "c._hotel.world_of(Vector3(2.4,cls('Ep2GrandHotel').FLOOR_UP+0.8,-7.8))",
     "fov": 65
    },
@@ -128,7 +128,7 @@
    "log": "c.set('_ground_y',cls('Ep2GrandHotel').FLOOR_UP)"
   },
   {
-   "log": "c.set('_player_pos',c._hotel.world_of(Vector3(2.95,cls('Ep2GrandHotel').FLOOR_UP,-6.45)))"
+   "log": "c.set('_player_pos',c._hotel.world_of(Vector3(3.1,cls('Ep2GrandHotel').FLOOR_UP,-6.3)))"
   },
   {
    "wait": 0.5
@@ -263,7 +263,7 @@
   },
   {
    "spy": {
-    "from": "c._hotel.world_of(Vector3(3.6,cls('Ep2GrandHotel').FLOOR_UP+1.5,-6.3))",
+    "from": "c._hotel.world_of(Vector3(1.0,cls('Ep2GrandHotel').FLOOR_UP+1.5,-6.2))",
     "at": "c._hotel.world_of(Vector3(2.4,cls('Ep2GrandHotel').FLOOR_UP+0.8,-7.8))",
     "fov": 65
    },
