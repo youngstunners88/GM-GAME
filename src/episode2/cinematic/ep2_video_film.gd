@@ -20,6 +20,16 @@ var last_song_position: float = -1.0
 ## frame): a song started under that frame stalls with it. False = the song starts the moment the film ends, as it always did.
 var defer_song: bool = false
 var _song_pending: bool = false
+## The picture the film stopped on stays up, with a slow push in, until release() dissolves it into the scene the owner has
+## made ready behind it. False = black from the end of the film to release().
+var hold_picture: bool = false
+const HOLD_PUSH_IN := 1.06
+const HOLD_PUSH_SECONDS := 5.0
+const WAIT_BAR_AFTER := 0.5
+const WAIT_BAR_SIZE := Vector2(260.0, 6.0)
+var _last_frame: TextureRect = null
+var _wait_bar: ColorRect = null
+var _wait_since_ms: int = 0
 var _video: VideoStreamPlayer = null
 var _t: float = 0.0
 var _skip_held: float = 0.0
@@ -111,6 +121,9 @@ func _letterbox() -> void:
 	_video.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	_video.position = Vector2((vp.x - w) * 0.5, (vp.y - h) * 0.5)
 	_video.size = Vector2(w, h)
+	if _last_frame != null:
+		_last_frame.position = _video.position
+		_last_frame.size = _video.size
 
 
 func start() -> void:
@@ -225,13 +238,60 @@ func _finish() -> void:
 	print("[VIDEO] Ep2 film: finished at clock %.1f s, stream pos %.1f s" % [_t, _video.stream_position if _video and is_instance_valid(_video) else -1.0])
 	var video_t: float = film_end_position()
 	if _video and is_instance_valid(_video):
-		_video.stop()
-		_video.visible = false
+		if hold_picture:
+			_keep_picture()
+		else:
+			_video.stop()
+			_video.visible = false
 	if _hint:
 		_hint.visible = false
 	_unmute_music()
 	_continue_song(video_t)
 	_finishing = true
+
+
+## The player's own texture. A film that ran out leaves it blank, so that one holds on black.
+func _keep_picture() -> void:
+	var picture: Texture2D = _video.get_video_texture()
+	if picture == null or picture.get_width() <= 0:
+		_video.visible = false
+		return
+	_last_frame = TextureRect.new()
+	_last_frame.name = "HeldPicture"
+	_last_frame.texture = picture
+	_last_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_last_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_last_frame)
+	_letterbox()
+	_video.self_modulate.a = 0.0
+	_wait_since_ms = Time.get_ticks_msec()
+	if is_inside_tree():
+		_last_frame.pivot_offset = _last_frame.size * 0.5
+		create_tween().tween_property(_last_frame, "scale", Vector2.ONE * HOLD_PUSH_IN, HOLD_PUSH_SECONDS)
+	_video.paused = true
+
+
+func is_holding_picture() -> bool:
+	return _last_frame != null
+
+
+## 0..1 of what the owner is making ready behind the held picture. A thin bar shows it once the wait is long enough to notice.
+func show_wait(fraction: float) -> void:
+	if _last_frame == null or Time.get_ticks_msec() - _wait_since_ms < int(WAIT_BAR_AFTER * 1000.0):
+		return
+	if _wait_bar == null:
+		var back := ColorRect.new()
+		back.color = Color(0.18, 0.12, 0.08)
+		back.size = WAIT_BAR_SIZE
+		var view: Vector2 = get_viewport().get_visible_rect().size
+		back.position = Vector2((view.x - WAIT_BAR_SIZE.x) * 0.5, view.y - 42.0)
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wait_bar = ColorRect.new()
+		_wait_bar.color = Color(1.0, 0.72, 0.25)
+		_wait_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		back.add_child(_wait_bar)
+		add_child(back)
+	_wait_bar.size = Vector2(maxf(_wait_bar.size.x, WAIT_BAR_SIZE.x * clampf(fraction, 0.0, 1.0)), WAIT_BAR_SIZE.y)
 
 
 ## Where the film's picture/sound is right now, in film seconds. Uses the decoder's own clock while it is still
@@ -281,13 +341,18 @@ func _try_emit_finished() -> void:
 		finished.emit()
 
 
-## After the owner has built its scene behind the black: fade the black out and free the film.
+## After the owner has built its scene behind the film: dissolve the black (or the held picture) and free the film.
 func release(seconds: float = 0.8) -> void:
 	if _bg == null or not is_inside_tree():
 		queue_free()
 		return
 	var tw := create_tween()
 	tw.tween_property(_bg, "color:a", 0.0, seconds)
+	if _wait_bar != null:
+		_wait_bar.get_parent().queue_free()
+		_wait_bar = null
+	if _last_frame != null:
+		tw.parallel().tween_property(_last_frame, "modulate:a", 0.0, seconds)
 	tw.finished.connect(queue_free)
 
 

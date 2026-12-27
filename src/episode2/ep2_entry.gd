@@ -497,12 +497,14 @@ func _start_session() -> void:
 
 
 var _opening_resume: Dictionary = {}
+var _lift_began_ms: int = 0
 
 
 func _hold_opening(record: Dictionary) -> void:
 	_opening_resume = record
 	_warm_hold = true
 	_warm_hold_ms = Time.get_ticks_msec()
+	_lift_began_ms = 0
 	_banner.text = _bar(0.0)
 
 
@@ -548,6 +550,8 @@ func _physics_process(_delta: float) -> void:
 const WARM_GATE_MS := 4.0
 const WARM_WAIT_MS := 24.0
 const OPENING_LIMIT_MS := 5000
+## After this long, an opening lift that would miss the limit at its pace so far is left for the lesson to build.
+const LIFT_TRIAL_MS := 1000
 var _warm_hold: bool = false           # a fresh run is configured and waits for the warm-up before the cart starts
 var _warm_hold_ms: int = 0             # when that wait began (one console line says how long it was)
 
@@ -583,6 +587,18 @@ func prepare_under_cover() -> float:
 	return minf(0.99, 0.5 + 0.5 * _root.advance_opening_lift())
 
 
+## An unfinished lift is thrown away at the limit, so waiting for one that cannot make it only holds the picture still.
+func _lift_in_time() -> bool:
+	var now: int = Time.get_ticks_msec()
+	if _lift_began_ms == 0:
+		_lift_began_ms = now
+	return lift_fits(_lift_began_ms - _warm_hold_ms, now - _lift_began_ms, _root.opening_lift_progress())
+
+
+static func lift_fits(before_ms: int, spent_ms: int, progress: float) -> bool:
+	return spent_ms < LIFT_TRIAL_MS or before_ms + spent_ms / maxf(progress, 0.01) <= OPENING_LIMIT_MS
+
+
 func _tick_hideout_warm() -> void:
 	var extras: String = Ep2Extras.state()
 	if extras != _extras_seen:
@@ -593,7 +609,7 @@ func _tick_hideout_warm() -> void:
 	var expired := _warm_hold and Time.get_ticks_msec() - _warm_hold_ms >= OPENING_LIMIT_MS
 	if expired or not Ep2HideoutWarm.wanted() or Ep2HideoutWarm.done():
 		if _warm_hold:
-			if not expired and not _root.opening_lift_ready():
+			if not expired and not _root.opening_lift_ready() and _lift_in_time():
 				_banner.text = _bar(0.95)
 				return
 			_warm_hold = false

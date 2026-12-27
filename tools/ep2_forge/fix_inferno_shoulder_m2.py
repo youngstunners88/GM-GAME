@@ -326,10 +326,36 @@ def rebuild(d, j, bin_off, src, uv, tris, over=None):
     return out
 
 
+def check(path, d, j, bin_off):
+    """The shoulder tops of every surface he has: fur only, nothing smeared, and round."""
+    import inferno_look
+    b = inferno_look.read_body(path)
+    n = b["n"]
+    x = b["pos"][..., 0].mean(1)
+    top = (b["kind"] == "skin") & (b["arm"] > ARM_W) & (n[:, 1] > UP_DOT) & (n[:, 2] < FRONT_DOT) & ~b["hidden"]
+    checks = []
+    for side, m in (("left", top & (x > 0)), ("right", top & (x < 0))):
+        c = b["col"][m]
+        hit = warm(c.reshape(-1, 3))[0].reshape(c.shape[:2]).mean(1)
+        frac = float((hit * b["area"][m]).sum() / max(b["area"][m].sum(), 1e-9))
+        checks.append(("his %s shoulder top: %.1f%% of %d triangles show strap / brass (<= 2%%)" % (side, 100 * frac, int(m.sum())), m.sum() > 50 and frac <= 0.02))
+    smear = (b["kind"] == "skin") & (b["arm"] > ARM_W) & (b["pull"] > STRETCH)
+    checks.append(("smeared shoulder and arm triangles: %d (<= %d)" % (int(smear.sum()), SMEAR_MAX), smear.sum() <= SMEAR_MAX))
+    lump = round_caps(*whole_body(d, j, bin_off))[2]
+    checks.append(("worst lump on the shoulder caps: %.1f cm (<= %.1f, round)" % (lump, LUMP_MAX), lump <= LUMP_MAX))
+    for text, ok in checks:
+        print("[%s] %s" % ("PASS" if ok else "FAIL", text))
+    fails = sum(not ok for _, ok in checks)
+    print("EP2_M2_SHOULDER: %d checks, %d FAIL" % (len(checks), fails))
+    return 1 if fails else 0
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     path = args[0] if args else GLB
     d, j, bin_off = read(path)
+    if "--check" in sys.argv:
+        return check(path, d, j, bin_off)
     tex = texture(d, j, bin_off)
     pos, uv, uv_start, sides, ex = tops(j, d, bin_off)
     before = report("BEFORE", tex, uv, sides)
@@ -343,20 +369,6 @@ def main():
     sides = {k: v | (lit & ((pos[:, 0] > 0) == (k == "Left"))) for k, v in sides.items()}
     sm0 = smeared(tex, pos, uv, tris, ex["area"])
     count("BEFORE", sm0, pos, tris)
-    if "--check" in sys.argv:
-        fails = 0
-        checks = []
-        for side, m in sides.items():
-            frac = float(warm(sample(tex, uv[m]))[0].mean()) if m.any() else 0.0
-            checks.append(("his %s shoulder top: %.1f%% of %d vertices sample strap / brass (<= 2%%)" % (side.lower(), 100 * frac, int(m.sum())), frac <= 0.02))
-        checks.append(("smeared shoulder triangles (stretched across strap / brass / stitching): %d (<= %d)" % (int(sm0.sum()), SMEAR_MAX), sm0.sum() <= SMEAR_MAX))
-        lump = round_caps(*whole_body(d, j, bin_off))[2]
-        checks.append(("worst lump on the shoulder caps: %.1f cm (<= %.1f, round)" % (lump, LUMP_MAX), lump <= LUMP_MAX))
-        for text, ok in checks:
-            print("[%s] %s" % ("PASS" if ok else "FAIL", text))
-            fails += 0 if ok else 1
-        print("EP2_M2_SHOULDER: %d checks, %d FAIL" % (len(checks), fails))
-        return 1 if fails else 0
     new_uv = uv.copy()
     centre = {}
     for side, m in sides.items():
