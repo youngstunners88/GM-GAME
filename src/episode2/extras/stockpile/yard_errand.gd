@@ -82,7 +82,12 @@ func dealing() -> bool:
 			return pp.distance_to(spot) < NEAR or town._shop_open or (beat(town) in RICH_BUSY and pp.distance_to(spot) < 16.0) \
 				or (town._intro != null and town._intro.is_busy())
 	var yard: Node = town._stable_yard
-	return yard == null or yard.conversation_active() or pp.distance_to(yard.dude_position()) < 5.0 or town._patch_shop != null
+	return yard == null or yard.conversation_active() or (town._patch_shop != null and town._patch_shop.visible)
+
+
+## Dude is out on his horse: whoever called waits for him, however long the ride.
+func riding() -> bool:
+	return to == "dude" and town._stable_yard != null and town._stable_yard._ride_state != ""
 
 
 ## The man himself is where he can be spoken to.
