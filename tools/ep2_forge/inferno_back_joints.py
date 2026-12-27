@@ -4,6 +4,7 @@
 `Spine` carries his arms, neck and head, but the skin of his back and the back of his delts hangs on `Hips`, `Spine02` and `Spine01`.
 Each of those gets a child joint (Back*) with no offset and no clip track, which takes over its weight above the waist. Unmoved, a
 follower is its parent, so every clip draws the same body; Ep2BullBar.bend_back turns the followers with `Spine`.
+Weight moved to `Spine` itself would change his walk. For a re-exported model this runs last, after inferno_back.py.
 
   python3 tools/ep2_forge/inferno_back_joints.py [glb] --check     # the gate (EP2_BACK_JOINTS)
   python3 tools/ep2_forge/inferno_back_joints.py [glb]             # rewrite in place

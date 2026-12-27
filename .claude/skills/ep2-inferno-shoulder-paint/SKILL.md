@@ -30,13 +30,7 @@ reads vertex colour as sRGB: store it that way, or it comes out far too dark.
 2. Reproduce the founder's view: `tools/ep2_shots/inferno_grip_shot.tscn -- scene=lift out=<dir>`.
 3. Fix UVs only: move the triangles AND their ring onto the fur patch, on their own vertices, so no triangle spans two charts. Never blur or
    repaint the shared texture: other parts of him sample the same texels.
-4. Order for a re-exported model: arm, shoulder tops, front delts, `inferno_finger_bones.py`, `inferno_bandana.py`, then `inferno_back.py`, then `inferno_back_joints.py`.
+4. Order for a re-exported model: arm, shoulder tops, front delts, `inferno_finger_bones.py`, `inferno_bandana.py`, then `inferno_back.py`.
 5. Re-run all three gates, reimport, capture again and LOOK.
 
 A lumpy or folded shoulder with clean fur is the POSE: see `ep2-inferno-rifle-grip` (elbow direction).
-
-# A hollow or fold behind his shoulder when he bends
-`Spine` carries his arms, but the skin of his back hangs on `Hips`, `Spine02` and `Spine01`. Anything that turns only `Spine` leaves that skin
-behind and the arm slides under it: it looks like a hole, the mesh is closed. `inferno_back_joints.py` (`--check` -> `EP2_BACK_JOINTS`) gave
-it follower joints (`Back*`); call `Ep2BullBar.bend_back` after turning `Spine`. Do not move the weight to `Spine` itself: that changes his walk.
-Number: `ep2_bar_drink_test`, "the back of his right shoulder".
