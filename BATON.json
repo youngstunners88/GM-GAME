@@ -8,25 +8,13 @@
   "train": "claude/train-20261227-1340-9e64b2b2",
   "auto": {
     "held": {},
-    "suspects": [
-      "claude/fix-town-sun-faces-0144"
-    ],
-    "train": {
-      "branch": "claude/train-20261227-1340-9e64b2b2",
-      "sha": "9e64b2b274b60360cf73511862d2f4f9c287f239",
-      "aboard": [
-        [
-          "claude/fix-town-sun-faces-0144",
-          "523ec8b87da2b4ca72a2a154be8480108466c9c5"
-        ]
-      ]
-    },
+    "suspects": [],
+    "train": null,
     "landed": {
-      "sha": "9ce3db10312f56741e2569ba55444c26deec64b7",
+      "sha": "1580ec9e87a3c6a9dd38e806a877632e26948a74",
       "branches": [
-        "claude/fix-bar-inferno-shoulder-81c6"
-      ],
-      "live": true
+        "claude/fix-town-sun-faces-0144"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
