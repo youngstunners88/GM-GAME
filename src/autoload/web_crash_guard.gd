@@ -1,5 +1,5 @@
 extends Node
-## Browser builds only. When the engine stops for good, the page shows a panel that reloads the game instead of a picture that stands still.
+## Browser builds only. When the engine stops for good, the page shows a panel that reloads the game instead of a picture that stands still. A refused mouse lock stays quiet.
 ## It also reports to ErrorReporter once when the engine's memory passes 1,500 of the browser's 2,048 MB, long before it is full.
 ## The page script is a plain literal: nothing from the game is put into it.
 
@@ -21,6 +21,14 @@ const PAGE_SCRIPT := """
       setTimeout(function(){ if (window.__lbReport) window.__lbReport('engine_memory_high', 'warning', {heap_mb: g.heapMb, minutes: Math.round(performance.now() / 60000)}); }, 0);
     }
     return r;
+  };
+  // A browser may refuse the mouse lock (Esc a moment ago, page in the background). The next click asks again, so a refusal is no error.
+  var canvas = document.getElementById('canvas');
+  var lock = canvas && canvas.requestPointerLock;
+  if (lock) canvas.requestPointerLock = function(){
+    var asked = lock.apply(canvas, arguments);
+    if (asked && asked.catch) asked.catch(function(){});
+    return asked;
   };
   function panel(){
     if (g.shown) return;

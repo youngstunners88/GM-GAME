@@ -278,12 +278,12 @@ func snapshot() -> Dictionary:
 	for point in points:path.append([point.x,point.y,point.z])
 	var record: Dictionary={"id":"road_farmer","phase":phase,"s":travelled,"timer":timer,"path":path,"distance":cart.distance_m,"clock":cart._time,"greeting":cart.greeting_time,"delivered":delivered}
 	if phase=="interrupted" and is_instance_valid(parcel):record["dropped_position"]=[parcel.position.x,parcel.position.y,parcel.position.z]
-	if worker!=null:
+	if worker!=null and is_instance_valid(worker.folk):
 		var goals: Array=[]
 		if worker.folk.is_walking():
 			for p in [worker.folk._goal]+worker.folk._path:goals.append([p.x,p.y,p.z])
 		var pos: Vector3=worker.folk.position
-		record["worker"]={"id":worker.id,"position":[pos.x,pos.y,pos.z],"goals":goals,"carrying":parcel.get_parent()!=cart and not delivered}
+		record["worker"]={"id":worker.id,"position":[pos.x,pos.y,pos.z],"goals":goals,"carrying":is_instance_valid(parcel) and parcel.get_parent()!=cart and not delivered}
 	return record
 
 func _vec(value: Variant) -> Variant:

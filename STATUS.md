@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **The rest of the open crash reports: a refused mouse lock, an unsafe save on the way to the menu, and our own tests** (ready, ships on the next train).
+  - **Mouse lock:** when a browser refused to hold the mouse, the page logged an error. It is quiet now, and the next click asks again.
+  - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**
+  - **Our own tests** no longer send reports, so the list shows only what happened to players.
+  - **Tested:** the crash panel, the mouse lock and the silent local build in a real browser (6 checks); the farmer's trip (46 checks). **Not checked:** the public page.
 - 2026-12-27 (newest): **Episode 2 freezes: loading a save no longer ends in one long freeze, and checks now stop these faults coming back** (ready, ships on the next train).
   - **It was the game, not the computer.** Five stops on the itch page on 26 December, all on older builds: three on entering Episode 2 (a missing file, fixed that evening), two after 20 to 40 minutes with the browser's memory full (fixed 27 December 02:30 KST).
   - **Memory fix confirmed here:** ten minutes in town and ten at the lake at full speed, about 6,400 and 4,400 sounds: level at the end, 388 and 317 MB of 2,048.

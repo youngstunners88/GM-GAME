@@ -57,6 +57,10 @@ func _ready() -> void:
 	restored.enter_town(town,null,saved)
 	check("a fresh restore preserves the moving cart's exact survey position",restored.cart.position.distance_to(original.position)<.001)
 	check("a fresh restore preserves the donkey and axle distance",absf(restored.cart.distance_m-original.distance_m)<.001)
+	restored.worker=town.get_people().people[0]
+	restored.parcel.free()
+	check("leaving Episode 2 saves the trip when his parcel is already gone",restored.snapshot().get("worker",{}).get("carrying")==false)
+	restored.worker=null
 	restored.cart.free()
 	restored.clear()
 	var stages: Dictionary={}
