@@ -19,26 +19,13 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-0258-906d0ec5",
-      "sha": "906d0ec5bdd70f62f1f2158e098748f396c9593b",
-      "aboard": [
-        [
-          "claude/project-thread-qt6n0u",
-          "ad7341ebfadd0b665357e729dfdf603c4c58ae1e"
-        ],
-        [
-          "claude/utah-face-status-live",
-          "a2da4716790f826c4aee755913390a2950a63a92"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "0877a671446f835e8c9612ec3f09a885255f52b8",
+      "sha": "cbf377bbb1e26d149ffb513bfff5e9d275fad5a4",
       "branches": [
-        "claude/brave-pasteur-hy8iu2"
-      ],
-      "live": true
+        "claude/project-thread-qt6n0u",
+        "claude/utah-face-status-live"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
