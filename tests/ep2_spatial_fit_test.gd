@@ -116,7 +116,7 @@ func _doorway_and_lift(tag: String) -> void:
 	Ep2SpatialFit.attach_tap(hf._bull)
 	var worst_door: float = 0.0
 	var worst_at: String = ""
-	var grip: Dictionary = {"n": 0, "right": 0.0, "left": 0.0, "left_note": ""}
+	var grip: Dictionary = {"n": 0, "lean": 0.0, "left": 0.0, "left_note": ""}
 	# He stands IN the doorway (stops on the threshold) while Inferno comes up behind him on his way through.
 	if tag == "player-waits-in-door":
 		hf._player_pos = Vector3(0.3, 0.0, SmeltingFacilityChamber.PORTAL_Z - 0.25)
@@ -151,11 +151,9 @@ func _doorway_and_lift(tag: String) -> void:
 			worst_at = "player z %.2f inferno z %.2f" % [hf._player_pos.z, hf._bull.position.z]
 	check("%s: the walk reaches the lift" % tag, root.get_active() == pl)
 	if tag == "player-leads":
-		# B1 2026-12-01 (founder image01/02): his rifle is in BOTH hands on the drawn pose whenever it is drawn - every visible frame counts.
-		check("B1 Inferno walks with BOTH hands on his Winchester: right palm on the stock's wrist (%d frames)" % int(grip.n),
-			Ep2SpatialFit.report("hideout_walk", "inferno", "hand_contact_right", grip.right, int(grip.n) > 30 and Ep2SpatialFit.ok_le(grip.right, Ep2SpatialFit.HAND_TOL_CM)),
-			"worst %.1f cm" % grip.right)
-		check("B1 ...left palm under the fore-end",
+		# his rifle stands in his left fist on the drawn pose, on every frame it is drawn
+		check("B1 Inferno walks with his Winchester upright (%d frames)" % int(grip.n), int(grip.n) > 30 and float(grip.lean) < 25.0, "worst %.0f degrees from upright" % grip.lean)
+		check("B1 ...his left fist round the wrist of the stock",
 			Ep2SpatialFit.report("hideout_walk", "inferno", "hand_contact_left", grip.left, int(grip.n) > 30 and Ep2SpatialFit.ok_le(grip.left, Ep2SpatialFit.HAND_TOL_CM)),
 			"worst %.1f cm %s" % [grip.left, grip.left_note])
 	# On into the lift: Lil Blunt walks to the cage centre while Inferno takes his corner.
@@ -505,7 +503,8 @@ func _mount_ok(a: Dictionary) -> bool:
 		and float(a.drift) < 0.5 and float(a.jump) < 10.0
 
 
-## One drawn frame: the rifle is in his right palm (the standing hold, or lifted off the quad) or lying on the quad's mount.
+## One drawn frame: the rifle is in a palm (his left fist in the stance, his right in the two-handed hold or lifted off the quad) or lying
+## on the quad's mount.
 func _sample_mount(bull: Ep2Actor, quad: Node3D, a: Dictionary) -> void:
 	var hero: Ep2BullHero = bull.get_node_or_null("BullHero") as Ep2BullHero
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
@@ -535,7 +534,11 @@ func _sample_mount(bull: Ep2Actor, quad: Node3D, a: Dictionary) -> void:
 	elif (riding and hold.gun_valid) or (not riding and hold.hold >= 0.999):
 		a.held = int(a.held) + 1
 		var h: float = bull.height_m / 2.4
-		a.palm = maxf(float(a.palm), Ep2SpatialFit.hand_contact_cm(bull, "right", g, Ep2BullHipFire.RIGHT_GRIP_M * h))
+		var palm: float = Ep2SpatialFit.hand_contact_cm(bull, "right", g, Ep2BullHipFire.RIGHT_GRIP_M * h)
+		if hold.easy > 0.0:                    # his left hand slides along the wood between the stock's wrist and the fore-end
+			var at: Vector3 = Ep2BullHipFire.FORE_GRIP.lerp(Ep2BullHipFire.WRIST_GRIP, smoothstep(0.0, 1.0, hold.easy))
+			palm = minf(palm, Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * at, Ep2BullHipFire.LEFT_GRIP_M * h))
+		a.palm = maxf(float(a.palm), palm)
 	elif (a.bad as Array).size() < 5:
 		(a.bad as Array).append("neither: bars %.2f hold %.2f mount %.0f draw %.2f" % [hold.bars, hold.hold, 1.0 if hold.gun_valid else 0.0, hold.ride_draw])
 
@@ -555,19 +558,19 @@ func _sample_bars(bull: Ep2Actor, quad: Node3D, acc: Dictionary, stretch: bool) 
 		acc.stretch = maxf(float(acc.stretch), Ep2SpatialFit.skin_stretch_cm(bull, PackedStringArray(ARM_BONES)))
 
 
-## Both palms against the rifle prop's measured grip markers (Ep2BullHipFire.WRIST_GRIP / FORE_GRIP), on the final drawn pose, on every frame
-## the rifle is visible (B1).
+## His left palm against the rifle prop's measured grip marker (Ep2BullHipFire.WRIST_GRIP) and how far the barrel leans, on the final drawn
+## pose, on every frame the rifle is visible (B1).
 func _sample_grip(bull: Ep2Actor, rifle: Node3D, acc: Dictionary) -> void:
 	if bull == null or rifle == null or not rifle.is_visible_in_tree():
 		return
 	var hold: Ep2BullHipFire = Ep2BullHipFire.of(bull)
 	var h: float = bull.height_m / 2.4
-	var r: float = Ep2SpatialFit.hand_contact_cm(bull, "right", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHipFire.RIGHT_GRIP_M * h)
-	var l: float = Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * Ep2BullHipFire.FORE_GRIP, Ep2BullHipFire.LEFT_GRIP_M * h)
+	var up: float = rad_to_deg(rifle.global_basis.z.angle_to(Vector3.UP))
+	var l: float = Ep2SpatialFit.hand_contact_cm(bull, "left", rifle.global_transform * Ep2BullHipFire.WRIST_GRIP, Ep2BullHipFire.LEFT_GRIP_M * h)
 	acc.n = int(acc.n) + 1
 	if l > float(acc.left) and hold != null:
 		acc.left_note = "solver %.1f cm hold %.2f w %.2f" % [hold.left_error * 100.0, hold.hold, hold.weight]
-	acc.right = maxf(float(acc.right), r)
+	acc.lean = maxf(float(acc.lean), up)
 	acc.left = maxf(float(acc.left), l)
 
 

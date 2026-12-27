@@ -103,6 +103,8 @@ func _ready() -> void:
 	bull.idle_clip = SmeltingFacilityChamber.BULL_IDLE
 	bull.play(bull.idle_clip, 1.0, 0.0)
 	var hero := Ep2BullHero.dress(bull)
+	hero.at_ease = false                             # the two-handed hold (the one-handed stance: ep2_inferno_grip_test)
+	hero.hip.easy = 0.0
 	# B1 2026-12-01 (founder image01/02: "He isnt even holding the gun correctly"): TWO hands on the visible Winchester prop. Measured on
 	# the DRAWN pose (skeleton_updated), independently of the solver: the right palm on the stock's wrist marker, the left palm under the
 	# fore-end marker, through idle, aim, three shots with recoil, recovery and a walk. (Until 2026-12-01 this check measured the old
