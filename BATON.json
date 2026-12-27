@@ -1277,15 +1277,7 @@
       "used_until": 1798053000.0
     }
   },
-  "jobs": {
-    "claude/fix-woods-inferno-look-9ce3": {
-      "brief": "Inferno Bull, woods walk with rifle upright: stiff brown-purple slab behind his left upper arm must go; one whole arm in his dark fur. Must not change: neck, scarf, bar straps, arm on the quad, one-handed rifle hold, walk, fur picture elsewhere.",
-      "holder": "acct-dc90a8",
-      "session": "0ffc1894-8731-54c5-afad-0bae01724ae8",
-      "state": "working",
-      "at": 1798389684.0150201
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "9ce3db10312f56741e2569ba55444c26deec64b7",
     "holder": "acct-dc90a8",
