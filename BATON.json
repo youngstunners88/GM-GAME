@@ -1281,7 +1281,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798357675.1801615,
+      "seen": 1798359333.0060966,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1308,6 +1308,13 @@
       "session": "02f1fb39-a41b-527e-979e-9b28b556b980",
       "state": "working",
       "at": 1798356969.4686892
+    },
+    "claude/jolly-dirac-lf1mcr": {
+      "brief": "Task: ten founder notes 2026-12-27 'Lake fix': 1 pauses near Logan after the trail fight; 2 Logan meeting reads as one conversation when he patches the horse first, and Logan walks to his boat during his last words; 3 Hammer's men react to the pickaxe on the ridge; 4 ridge men stand there from the start and shoot when they see him, no pop-in; 5 more men on rafts and some in the river wood; 6 blood on the water for bears and raft men; 7 rope: gun put away, both hands throw and haul; 8 the lost Blaze Rush magic skateboard; 9 the desert trail stays behind the lake after the ridge; 10 the Laker song only at the lake, the two theme songs elsewhere. Context: river_cover.gd, logans_lake.gd, lake_trail.gd, ep2_session_root.gd, world_routes.gd, draw_music.gd, ep2_logan_skiff.gd, dashmode/. New skills under .claude/skills. Constraints: front page locked, packs under 199229440 bytes, no teleports, no cuts. Done: a gate per item that fails on the old game, before/after captures, STATUS.md, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "43a728ac-963c-53a4-ae80-9abff11ebf32",
+      "state": "working",
+      "at": 1798359333.0061007
     }
   },
   "playtest": {
