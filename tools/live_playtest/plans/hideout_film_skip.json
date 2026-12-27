@@ -1,0 +1,50 @@
+{
+ "goal": "Holding SPACE on the cliff film keeps the skipped picture up, then dissolves into the finished facility, with no black screen between",
+ "shipped": "",
+ "room": "smelting_facility",
+ "preset": "",
+ "handoff": {},
+ "draw_all": true,
+ "steps": [
+  {
+   "wait": 4
+  },
+  {
+   "shot": "film"
+  },
+  {
+   "expect": "the film is playing",
+   "is": "c.get_video_film()!=null and not c.get_video_film().is_done()"
+  },
+  {
+   "key": "Space",
+   "for": 1.2
+  },
+  {
+   "film": "skipped",
+   "frames": 40,
+   "every": 4
+  },
+  {
+   "until": "c.get_beat()>=1",
+   "max": 60
+  },
+  {
+   "film": "room",
+   "frames": 8,
+   "every": 4
+  },
+  {
+   "log": "[c.get_beat(),c.get_video_film()]"
+  },
+  {
+   "expect": "the facility runs after the skip",
+   "is": "c.get_beat()>=1"
+  },
+  {
+   "perf": 6,
+   "label": "after the facility appears (software drawing: before against after only)",
+   "max_ms": 60000
+  }
+ ]
+}

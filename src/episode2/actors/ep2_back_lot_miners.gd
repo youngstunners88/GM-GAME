@@ -401,7 +401,10 @@ func _seat_crate(m: Miner) -> void:
 		ap.play(anim, 0.0)
 		ap.seek(t, true)
 		var hp: Vector3 = (m.skel.global_transform * m.skel.get_bone_global_pose(hips)).origin
-		top = clampf(hp.y - m.folk.position.y - 0.10, 0.3, 0.62)
+		var under: float = hp.y                          # his hip joints: the crate's top is a thigh's depth under them
+		for b in Ep2SpatialFit.find_bones(m.skel, ["upleg", "thigh"], ["twist"]):
+			under = minf(under, Ep2SpatialFit.bone_world(m.skel, b).origin.y)
+		top = clampf(under - m.folk.position.y - 0.10, 0.3, 0.62)
 		at = Vector2(hp.x, hp.z)
 		# behind the hips a little: he sits on the front half of it
 		var back: Vector3 = (m.folk.position - m.face).normalized() * 0.08

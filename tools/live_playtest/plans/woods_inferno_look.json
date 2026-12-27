@@ -1,0 +1,72 @@
+{
+ "goal": "In the woods Inferno looks like the founder's picture from every side: one fur, leather straps, and denim that matches front and back",
+ "shipped": "",
+ "room": "woods_quad",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "place": [
+    -8,
+    205
+   ]
+  },
+  {
+   "log": "c._bull.set_position(Vector3(-9,0,201))"
+  },
+  {
+   "wait": 0.6
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0,1.5,3.6).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_front"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.6,1.5,2.6).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_front_left"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(3.6,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_left"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0,1.5,-3.6).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_back"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-2.6,1.5,-2.6).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_back_right"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-3.6,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.15,0)",
+    "fov": 48
+   },
+   "shot": "stand_right"
+  }
+ ]
+}

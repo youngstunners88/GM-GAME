@@ -28,9 +28,10 @@ WORDS = {"CERTIFICATES": "CERTIFICATES", "SALOON": "SALOON", "TREASURY": "TREASU
          "CLAIMOFFICE": "CLAIM OFFICE - LICENSES CHECKED", "POT": "THE WEEK'S POT - GOLD + BITCOIN", "XAUT": "XAUT",
          "GOLDRUSH": "GOLD RUSH AUCTION", "THISWEEK": "THIS WEEK'S CLAIM",
          # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE beside AUCTIONS is now a hotel (Bldg_B is already HOTEL)
-         "GRANDHOTEL": "GRAND HOTEL"}
+         "GRANDHOTEL": "GRAND HOTEL", "BATHHOUSE": "BATHHOUSE"}
 # notices: hand-lettered dark ink on an old paper sheet pinned to a board (sign_<KEY>.png, any aspect)
-NOTICES = {"NOTICE_CLAIM": ["THIS WEEK'S CLAIM", "SEVEN DAYS - ONE POOL", "GOLD IN - XAUT OUT, PRO-RATA", "NUMBERS TAKEN AT THE DOOR"]}
+NOTICES = {"NOTICE_BATHS": ["HOT BATHS", "TUB, SOAP AND TOWEL - TWO BITS", "WASH BASIN - ONE BIT", "BOOTS OFF AT THE DOOR"],
+           "NOTICE_CLAIM": ["THIS WEEK'S CLAIM", "SEVEN DAYS - ONE POOL", "GOLD IN - XAUT OUT, PRO-RATA", "NUMBERS TAKEN AT THE DOOR"]}
 # FIX THE SHIT 7 M6 (founder 2026-12-18, "make this clearer"): the claim wagon's board is a two-line placard, the first line huge, so it
 # reads from the saddle at 15 m at dusk (one long 180 px strip shrank its letters to ~4 px there). key -> (lines, width, height)
 PLACARDS = {"CLAIMOFFICE": (["CLAIM OFFICE", "LICENSES CHECKED"], 1024, 480)}

@@ -6,12 +6,30 @@
   - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.6 cm now (limit 14).
   - **Back of his left arm (the flap in the two-handed carry): not fixed here.** He now carries the rifle in one hand and the black hollow is gone, but in the woods a thin sheet still stands along the back of that arm. The next playtest decides.
   - **Seen, not changed:** a small red sliver shows through his right strap beside the buckle, also standing upright. It was there before.
+- 2026-12-27 (newest): **Nobody sits through the bench, runs through the floor or walks through anybody** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/solid-people/`.
+  - **Mike Dean** runs on top of the office floor, the porch and its steps, out and home again. Before, his legs were inside the boards.
+  - **The old woman on the bench** sits on it, and so do the three other elders. They walk up, turn, sit down and stand up again. The two street benches are 7 cm lower so their feet reach the ground.
+  - **Same fault found and fixed elsewhere:** the drinkers in the saloon chairs, the miner on his crate behind the houses, and the auction's 13 seated guests.
+  - **Rich and Utah** walked through each other 10 times in 20 minutes of game time; now never. They, the Sheriff and Mike Dean go round people or wait. Blocking one of them moves Lil Blunt gently aside.
+  - **The auction robbery:** Jack Hammer's crew ran through each other on the way out. They now run round each other and climb in one at a time.
+  - **So it stays fixed:** new skill `ep2-solid-people` and two checks GitHub runs on every build (`ep2_seat_fit_test`, `ep2_right_of_way_test`). The rule existed before, but no check looked at these people.
+  - **Not covered yet:** the hotel (another session is on its beds now), the getaway wagon and the river fight.
 - 2026-12-27 (newest): **Inferno's arm is whole on the quad, and he holds his rifle upright like your picture, standing and walking** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-arm-stance/`.
   - **Arm:** the circled patch was skin on the back of his left upper arm that was never painted. It opens when he reaches for the handlebar. It is his own fur now, and the skin behind his shoulder leans with his chest instead of staying back.
   - **Rifle:** upright in his left fist, right arm free, in the hideout, the lift, the woods and the town, also while he walks and runs. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad. In the lift he holds it closer, or it blocked the view. On the quad it stays on the handlebar mount (founder, 24 December).
   - **Also fixed:** his right hand jumped 83 cm in one frame as he left the hideout; it eases now.
   - **Tests:** `EP2_HIDDEN_FUR` (new) and `EP2_INFERNO_GRIP` (10 new checks). Five older checks wanted both hands on the rifle while he walks; they now ask for the left fist.
   - **Not checked:** a browser, a phone. Seen from behind, a thin dark fold is left on the back of his left arm; it was larger before.
+- 2026-12-27 (newest): **The hotel night, the bathhouse, the Assay Office giant, and the Stockpile men** (changed, waiting for the playtest; not founder-verified). Pictures: `docs/founder-feedback/2026-12-27_ladies_bathhouse_assay/`.
+  - **The bed:** the women sit on the quilt, not through it, one, two or all three. The first pats the bed and says "don't be shy"; Lil Blunt answers. He comes to the bed: black screen, his YAHOO, the bed springs, then morning.
+  - **Scarlett and Daisy (0.5 BTC):** the same blackout. Then Daisy walks down the stairs and over the street, washes, and comes back. The green slime on her face was left out: it would show what the hotel only hints at.
+  - **Bathhouse:** the second hotel now has its own sign, three copper tubs, screens, a boiler, wash basins, towels and steam (made in FreeCAD).
+  - **Assay Office:** a 2.5 m giant with a huge beard tells about Gold Bonds with his whole body. Three of the founder's pictures hang on the walls. The counter runs wall to wall with a locked gate, so nobody walks behind it. He promises no payout, as the founder's sheet says.
+  - **Shovel man:** his left hand floated up to 25 cm off the shaft and his legs were stiff. Both hands now hold it and his knees and hips do the work.
+  - **The others:** men at rest shift their weight; the smoker taps his ash and scratches his beard.
+  - **Foreman:** two warnings, then he shoves Lil Blunt with both hands, sooner and harder after that. It costs no health.
+  - **Lil Blunt:** 14 new lines, at the desk, with the women, at the shove, with the smoker and the giant.
+  - **Room left:** streamed pack 178.2 MB of 199.2. **Not checked:** a browser, a phone, and how the new voices sound by ear.
 - 2026-12-27 (newest): **The depot foreman no longer stands frozen outside Dude's stable** (ready, ships on the next train; not yet seen on the live game).
   - **Cause:** he waited whenever Dude counted as busy. Dude counted as busy for the rest of the game once the Bud Patch shop had been opened, and whenever Lil Blunt stood within 5 m of him. While Dude was out riding, the foreman could also give up and walk home.
   - **Now:** he goes in and says his piece while Lil Blunt looks on, and waits out a ride. He still steps aside when Lil Blunt talks to Dude or the shop is open.

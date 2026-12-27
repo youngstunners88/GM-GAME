@@ -15,6 +15,8 @@ const IDLE_BREATHS := 3                          # SitIdle: this many breaths, w
 const RECLINE := 6.0                             # degrees his back rests against the chair's
 const LAP := Vector3(0.030, 0.066, 0.240)        # his folded hands from the middle of his hip joints: to the side, up, ahead
 const LEAN := 36.0                               # degrees he leans forward to get his weight over his feet
+const FOOT_AHEAD := Vector2(-0.06, 0.16)         # his ankles ahead of his mark, seated: least and most
+const ON_BENCH := "OnBench"
 const CLIPS := ["SitIdle", "StandUp", "SitDown"]
 const PARTS := {"hips": ["hips"], "spine": ["spine"], "chest": ["chest", "spine1", "spine01"], "head": ["head"], "neck": ["neck"],
 	"thigh_l": ["thigh_l", "leftupleg"], "shin_l": ["shin_l", "leftleg"], "foot_l": ["foot_l", "leftfoot"],
@@ -24,20 +26,16 @@ const PARTS := {"hips": ["hips"], "spine": ["spine"], "chest": ["chest", "spine1
 
 
 ## Add the three clips to `folk` (standing, Idle playing). False when his rig lacks a bone: he then stays on his feet.
-static func install(folk: Ep2TownFolk) -> bool:
+## `seat_top`: the seat over the floor his feet are on. `over`: his hip joints over the seat (the depth of the body under them).
+## `prefix` names a second set of clips for another seat (ON_BENCH: Ep2TownFolk keeps those soles on the floor).
+static func install(folk: Ep2TownFolk, seat_top: float = SEAT_TOP, over: float = HIPS_OVER_SEAT, prefix: String = "") -> bool:
 	var ap: AnimationPlayer = folk.anim_player()
 	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk)
 	if ap == null or sk == null or not ap.has_animation("Idle"):
 		return false
-	var idx: Dictionary = {}
-	for part in PARTS:
-		idx[part] = -1
-		for i in sk.get_bone_count():
-			if Ep2TownFolk._bone_key(sk.get_bone_name(i)).replace(".", "_").trim_prefix("mixamorig_") in PARTS[part]:
-				idx[part] = i
-				break
-		if idx[part] < 0:
-			return false
+	var idx: Dictionary = bones(sk)
+	if idx.is_empty():
+		return false
 	ap.play("Idle", 0.0)
 	ap.seek(0.0, true)
 	ap.advance(0.0)
@@ -45,27 +43,177 @@ static func install(folk: Ep2TownFolk) -> bool:
 	for b in sk.get_bone_count():
 		stand[b] = sk.get_bone_pose_rotation(b)
 	stand["hips"] = sk.get_bone_pose_position(idx.hips)
+	var hip_y: float = seat_top + over
+	if prefix == ON_BENCH:                           # the soles come down (or up) onto the floor under this pose, and the hips with them
+		var to_folk: Transform3D = Ep2SpatialFit.to_actor(sk, folk)
+		var low: float = INF
+		for b in Ep2SpatialFit.foot_bones(sk):
+			low = minf(low, (to_folk * sk.get_bone_global_pose(b)).origin.y)
+		if low != INF:
+			hip_y += low - Ep2SpatialFit.sole_offset(sk)
 	var up_poses: Array = []
 	for k in STEPS + 1:
-		up_poses.append(_pose(sk, folk, idx, stand, float(k) / float(STEPS), 0.0, 0.0))
+		up_poses.append(_pose(sk, folk, idx, stand, float(k) / float(STEPS), 0.0, 0.0, hip_y))
 	var breath: Array = []
 	var keys: int = 8 * IDLE_BREATHS
 	for k in keys + 1:
 		var shift: float = 0.5 - 0.5 * cos(TAU * float(k) / float(keys))
-		breath.append(_pose(sk, folk, idx, stand, 0.0, sin(TAU * float(k) / 8.0), shift * shift))
+		breath.append(_pose(sk, folk, idx, stand, 0.0, sin(TAU * float(k) / 8.0), shift * shift, hip_y))
 	var path: String = str(ap.get_node(ap.root_node).get_path_to(sk))
 	var lib: AnimationLibrary = Ep2TownFolk.own_default_library(ap)
 	ap.stop(true)                                    # nobody may play a clip while it is replaced; Idle starts again below
 	var down: Array = up_poses.duplicate()
 	down.reverse()
 	for row in [["StandUp", up_poses, MOVE_S], ["SitDown", down, MOVE_S], ["SitIdle", breath, BREATH_S * IDLE_BREATHS]]:
-		Ep2TownFolk.put_clip(lib, row[0], _clip(sk, path, idx.hips, row[1], row[2], row[0] == "SitIdle"))
+		Ep2TownFolk.put_clip(lib, prefix + str(row[0]), _clip(sk, path, idx.hips, row[1], row[2], row[0] == "SitIdle"))
 	_put(sk, idx.hips, stand)
 	folk.set_meta("stand_pose", stand)
-	if not folk.looping_clips.has("SitIdle"):
-		folk.looping_clips.append("SitIdle")
+	if not folk.looping_clips.has(prefix + "SitIdle"):
+		folk.looping_clips.append(prefix + "SitIdle")
 	folk.play_clip("Idle")
 	return true
+
+
+## Part -> bone of `sk`; empty when one is missing.
+static func bones(sk: Skeleton3D) -> Dictionary:
+	var idx: Dictionary = {}
+	for part in PARTS:
+		for i in sk.get_bone_count():
+			if Ep2TownFolk._bone_key(sk.get_bone_name(i)).replace(".", "_").trim_prefix("mixamorig_") in PARTS[part]:
+				idx[part] = i
+				break
+		if not idx.has(part):
+			return {}
+	return idx
+
+
+const PAT_S := 2.6
+const PATS := [0.70, 1.05, 1.40]                 # s: the palm comes down
+const PAT_AT := Vector3(0.36, 0.055, 0.10)       # the palm on the seat beside her: to her left, over the seat, ahead of her hip joints
+
+
+## PatBed: she leans a little to her left and pats the bed beside her three times. After `install`. False when the rig will not take it.
+static func install_pat(folk: Ep2TownFolk) -> bool:
+	var ap: AnimationPlayer = folk.anim_player()
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk)
+	if ap == null or sk == null or not folk.has_meta("stand_pose") or not ap.has_animation("SitIdle"):
+		return false
+	var idx: Dictionary = bones(sk)
+	ap.play("SitIdle", 0.0)                              # she pats from the way she sits
+	ap.seek(0.0, true)
+	ap.advance(0.0)
+	var sat: Dictionary = _read(sk, idx.hips)
+	var to_sk: Transform3D = Ep2SpatialFit.to_actor(sk, folk).affine_inverse()
+	var unit: float = to_sk.basis.get_scale().x
+	var up: Vector3 = (to_sk.basis * Vector3.UP).normalized()
+	var fwd: Vector3 = (to_sk.basis * Vector3.BACK).normalized()
+	var left: Vector3 = up.cross(fwd).normalized()
+	var poses: Array = []
+	var n: int = int(PAT_S * 24.0)
+	for k in n + 1:
+		var t: float = PAT_S * float(k) / float(n)
+		var on: float = smoothstep(0.05, 0.6, t) - smoothstep(1.85, 2.5, t)
+		var lift: float = 0.0
+		for p in PATS:
+			lift = maxf(lift, 0.0) + 0.075 * maxf(0.0, 1.0 - absf(t - p + 0.17) / 0.15)
+		_put(sk, idx.hips, sat)
+		var tip: Basis = Basis(fwd, -deg_to_rad(5.0) * on)
+		_turn(sk, idx.spine, tip)
+		_turn(sk, idx.chest, tip)
+		_turn(sk, idx.neck, tip.inverse())
+		var hips_at: Vector3 = (sk.get_bone_global_pose(idx.thigh_l).origin + sk.get_bone_global_pose(idx.thigh_r).origin) * 0.5
+		var was: Array = [idx.arm_l, idx.fore_l, idx.hand_l].map(func(b: int) -> Quaternion: return sk.get_bone_pose_rotation(b))
+		var hand_was: Basis = sk.get_bone_global_pose(idx.hand_l).basis.orthonormalized()
+		var along_was: Vector3 = (sk.get_bone_global_pose(idx.hand_l).origin - sk.get_bone_global_pose(idx.fore_l).origin).normalized()
+		var at: Vector3 = hips_at + (left * PAT_AT.x + up * (PAT_AT.y - HIPS_OVER_SEAT + 0.02 + lift) + fwd * PAT_AT.z) * unit
+		Ep2ArmIK.solve_two_bone(sk, idx.arm_l, idx.fore_l, idx.hand_l, at, (left * 0.6 - fwd * 0.8 + up * 0.1).normalized())
+		var along: Vector3 = (left * 0.75 + fwd * 0.62 - up * 0.08).normalized()
+		var palm_was: Vector3 = (-up - along_was * along_was.dot(-up)).normalized()
+		var palm: Vector3 = (-up - along * along.dot(-up)).normalized()
+		_set_global(sk, idx.hand_l, Basis(along, palm, along.cross(palm)) * Basis(along_was, palm_was, along_was.cross(palm_was)).inverse() * hand_was)
+		for i in 3:
+			var b: int = [idx.arm_l, idx.fore_l, idx.hand_l][i]
+			sk.set_bone_pose_rotation(b, (was[i] as Quaternion).slerp(sk.get_bone_pose_rotation(b), on))
+		poses.append(_read(sk, idx.hips))
+	_put(sk, idx.hips, folk.get_meta("stand_pose"))
+	_put_new_clip(folk, sk, idx, "PatBed", poses, PAT_S, false)
+	return true
+
+
+const WASH_S := 3.4
+const BASIN := Vector3(0.0, 0.94, 0.50)          # the water before her: up, ahead of her mark
+
+
+## WashFace (a loop): bent over a basin, both hands go down for water and up to her face.
+static func install_wash(folk: Ep2TownFolk) -> bool:
+	var ap: AnimationPlayer = folk.anim_player()
+	var sk: Skeleton3D = Ep2SpatialFit.skeleton_of(folk)
+	if ap == null or sk == null:
+		return false
+	if ap.has_animation("WashFace"):
+		return true
+	var idx: Dictionary = bones(sk)
+	if idx.is_empty() or not ap.has_animation("Idle"):
+		return false
+	ap.play("Idle", 0.0)
+	ap.seek(0.0, true)
+	ap.advance(0.0)
+	var stand: Dictionary = _read(sk, idx.hips)
+	var to_sk: Transform3D = Ep2SpatialFit.to_actor(sk, folk).affine_inverse()
+	var up: Vector3 = (to_sk.basis * Vector3.UP).normalized()
+	var fwd: Vector3 = (to_sk.basis * Vector3.BACK).normalized()
+	var left: Vector3 = up.cross(fwd).normalized()
+	var unit: float = to_sk.basis.get_scale().x
+	var poses: Array = []
+	var n: int = int(WASH_S * 24.0)
+	for k in n + 1:
+		var t: float = WASH_S * float(k) / float(n)
+		var up_: float = smoothstep(0.5, 1.1, t) - smoothstep(2.6, 3.2, t)             # 0 = hands in the water, 1 = on her face
+		var rub: float = sin((t - 1.1) * TAU * 1.9) * smoothstep(1.05, 1.3, t) * (1.0 - smoothstep(2.35, 2.6, t))
+		_put(sk, idx.hips, stand)
+		var bow: float = deg_to_rad(lerpf(34.0, 26.0, up_))
+		_turn(sk, idx.spine, Basis(left, bow * 0.55))
+		_turn(sk, idx.chest, Basis(left, bow * 0.45))
+		_turn(sk, idx.head, Basis(left, deg_to_rad(lerpf(4.0, 14.0, up_))))
+		var head: Transform3D = sk.get_bone_global_pose(idx.head)
+		var face: Vector3 = head.origin + (head.basis.orthonormalized() * sk.get_bone_global_rest(idx.head).basis.orthonormalized().inverse() * (up * 0.05 + fwd * 0.13)) * unit
+		for s in ["l", "r"]:
+			var out: Vector3 = left if s == "l" else -left
+			var water: Vector3 = to_sk * BASIN + out * 0.07 * unit
+			var at: Vector3 = water.lerp(face + (out * 0.055 + up * (0.025 * rub - 0.07)) * unit, up_)
+			var h: int = idx["hand_" + s]
+			var hand_was: Basis = sk.get_bone_global_pose(h).basis.orthonormalized()
+			var hang: Vector3 = (sk.get_bone_global_pose(h).origin - sk.get_bone_global_pose(idx["fore_" + s]).origin).normalized()
+			var palm_was: Vector3 = (-out - hang * hang.dot(-out)).normalized()
+			Ep2ArmIK.solve_two_bone(sk, idx["arm_" + s], idx["fore_" + s], h, at, (out * 0.8 - up * 0.7).normalized())
+			var along: Vector3 = (fwd * 0.8 - up * 0.6).normalized().slerp((up * 0.95 - out * 0.2).normalized(), up_)
+			var want: Vector3 = (up * 0.8 - out * 0.4).normalized().slerp(-fwd, up_)
+			want = (want - along * want.dot(along)).normalized()
+			_set_global(sk, h, Basis(along, want, along.cross(want)) * Basis(hang, palm_was, hang.cross(palm_was)).inverse() * hand_was)
+		poses.append(_read(sk, idx.hips))
+	_put(sk, idx.hips, stand)
+	_put_new_clip(folk, sk, idx, "WashFace", poses, WASH_S, true)
+	return true
+
+
+static func _read(sk: Skeleton3D, hips: int) -> Dictionary:
+	var out: Dictionary = {}
+	for b in sk.get_bone_count():
+		out[b] = sk.get_bone_pose_rotation(b)
+	out["hips"] = sk.get_bone_pose_position(hips)
+	return out
+
+
+## Adds a clip to a player that may be running: it is stopped first and takes up its clip again.
+static func _put_new_clip(folk: Ep2TownFolk, sk: Skeleton3D, idx: Dictionary, called: String, poses: Array, length: float, loop: bool) -> void:
+	var ap: AnimationPlayer = folk.anim_player()
+	var now: String = folk.current_clip()
+	ap.stop(true)
+	Ep2TownFolk.put_clip(Ep2TownFolk.own_default_library(ap), called, _clip(sk, str(ap.get_node(ap.root_node).get_path_to(sk)), idx.hips, poses, length, loop))
+	if loop and not folk.looping_clips.has(called):
+		folk.looping_clips.append(called)
+	folk._clip = ""
+	folk.play_clip(now if now != "" else "Idle")
 
 
 static func _put(sk: Skeleton3D, hips: int, pose: Dictionary) -> void:
@@ -75,7 +223,7 @@ static func _put(sk: Skeleton3D, hips: int, pose: Dictionary) -> void:
 
 
 ## `u` = 0 seated .. 1 standing; `breath` -1..1; `shift` 0..1 leans him a little to one side.
-static func _pose(sk: Skeleton3D, folk: Ep2TownFolk, idx: Dictionary, stand: Dictionary, u: float, breath: float, shift: float) -> Dictionary:
+static func _pose(sk: Skeleton3D, folk: Ep2TownFolk, idx: Dictionary, stand: Dictionary, u: float, breath: float, shift: float, hip_y: float) -> Dictionary:
 	_put(sk, idx.hips, stand)
 	var to_sk: Transform3D = Ep2SpatialFit.to_actor(sk, folk).affine_inverse()
 	var unit: float = to_sk.basis.get_scale().x
@@ -84,13 +232,18 @@ static func _pose(sk: Skeleton3D, folk: Ep2TownFolk, idx: Dictionary, stand: Dic
 	var left: Vector3 = up.cross(fwd).normalized()
 	var feet: Dictionary = {}
 	for s in ["l", "r"]:
-		feet[s] = sk.get_bone_global_pose(idx["foot_" + s])
+		var foot: Transform3D = sk.get_bone_global_pose(idx["foot_" + s])
+		var from: Vector3 = to_sk.affine_inverse() * foot.origin                 # a foot he stands on too far back is drawn out from under the seat
+		var out: float = 1.0 - smoothstep(0.0, 0.45, u)
+		var by: float = (clampf(from.z, FOOT_AHEAD.x, FOOT_AHEAD.y) - from.z) * out
+		foot.origin += to_sk.basis * Vector3(0.0, 0.025 * sin(PI * out) if absf(by) > 0.001 else 0.0, by)
+		feet[s] = foot
 	# --- the hips: the lean brings his weight over his feet, then they rise forward and up
 	var thighs: Vector3 = (sk.get_bone_global_pose(idx.thigh_l).origin + sk.get_bone_global_pose(idx.thigh_r).origin) * 0.5
 	var at: Vector3 = to_sk.affine_inverse() * thighs
 	var rise: float = smoothstep(0.30, 1.0, u)
 	var ahead: float = smoothstep(0.18, 0.86, u)
-	var seated := Vector3(at.x, SEAT_TOP + HIPS_OVER_SEAT, -HIPS_BACK)
+	var seated := Vector3(at.x, hip_y, -HIPS_BACK)
 	var hip_at := Vector3(at.x, lerpf(seated.y, at.y, rise), lerpf(seated.z, at.z, ahead))
 	var parent: int = sk.get_bone_parent(idx.hips)
 	var moved: Vector3 = to_sk.basis * (hip_at - at)

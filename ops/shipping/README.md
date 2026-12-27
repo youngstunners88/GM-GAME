@@ -26,6 +26,7 @@ It reads the shared state and says what this session's job is. It changes nothin
 | Mediate between both accounts, or audit why things are stuck | The dispatcher's page | `ORCHESTRATOR.md` |
 | Nobody is awake | Nothing. `ready` wakes GitHub's robot, and so does every finished check. Its schedule is only a net: GitHub really starts it about every 6 hours | `.github/workflows/ship-train.yml` |
 | The other account has to know something | `ship.py tell "..."`; it sees this at session start and in `go` | below |
+| The shipping tools or rules changed, or the other account was away | Check that it has them and knows | skill `account-sync` |
 | A branch without a ready mark has to ship, or a train needs repair by hand | Manual steps | skill `ship-conductor` |
 | "It is on master but I do not see it" | Compare master with itch | skills `ship-traffic-control`, `ship-gap-diagnosis` |
 | GitHub Actions is down, and the user agrees | `scripts/ship-to-master.sh --github-actions-is-down` | skill `ep2-ship-gate-traps` |

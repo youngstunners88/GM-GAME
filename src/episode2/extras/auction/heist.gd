@@ -491,9 +491,29 @@ func flee() -> void:
 		for w in OUT_WAY:
 			path.append(w + (lag if (w as Vector3).x > -12.0 else Vector3.ZERO))
 		path.append(BOARD + Vector3(0, 0, 0.45 * float(n % 2) - 0.2))
+		folk.bodies_fn = _in_his_way.bind(folk)
+		folk.way_fn = func(p: Vector3) -> bool: return (house.call("collide", p) as Vector3).distance_to(p) < 0.01
 		folk.walk_path(path, 4.6 - 0.15 * n)
 		_seat_of[folk] = SEAT_BOX if (driver.dead and folk == jack) else seats[mini(n, seats.size() - 1)]
 		n += 1
+
+
+## Everybody on his feet in the hall and the yard but `folk`: he runs round them, or waits a step (Ep2TownFolk.bodies_fn). A man climbing
+## in is still in the way until he is off the ground.
+func _in_his_way(folk: Ep2TownFolk) -> Array:
+	var out: Array = []
+	for f in (house.get("_folk") as Array) + [house.get("jack")]:
+		var man: Ep2TownFolk = f as Ep2TownFolk
+		if man != null and man != folk and not man.dead and man.visible and not _seated.has(man) and not _off_ground(man) \
+				and not "sit" in man.current_clip():
+			out.append([man.position, ELBOW_R])
+	return out
+
+func _off_ground(man: Ep2TownFolk) -> bool:
+	return _climb.has(man) and float((_climb[man] as Array)[1]) >= STEP_CLEAR_S
+
+const STEP_CLEAR_S := 0.7                            # s a man needs the surrey's step for himself
+const ELBOW_R := 0.18                                # m: a running crew passes this close
 
 
 func _tick_out(delta: float) -> void:
@@ -502,6 +522,8 @@ func _tick_out(delta: float) -> void:
 		if folk.dead or _seated.has(folk) or _climb.has(folk) or folk.is_walking():
 			continue
 		if Vector2(folk.position.x, folk.position.z).distance_to(Vector2(BOARD.x, BOARD.z)) < 0.9:
+			if _climb.keys().any(func(m: Ep2TownFolk) -> bool: return not _off_ground(m)):
+				continue                                 # one at a time on the step
 			_climb[folk] = [folk.position, 0.0, atan2(rig.position.x - folk.position.x, rig.position.z - folk.position.z)]
 			# his load goes up onto the floor boards first (a man cannot climb with a strongbox in both hands), then he climbs after it
 			for id in _carry:
