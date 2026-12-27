@@ -24,7 +24,7 @@ const MAX_SETTLE_SECONDS := 3.0
 ## A frame longer than this is "the stall" (shader compile / texture upload at the first draw).
 const STALL_MS := 250.0
 ## Film-frame -> live runner dissolve.
-const DISSOLVE_SECONDS := 0.4
+const DISSOLVE_SECONDS := 0.18
 ## The scripts' and models' part of the bar in warm_behind_wipe; the hideout's files fill the rest.
 const WIPE_SCRIPTS_SHARE := 0.55
 ## A cover (the film's frozen last frame) that has been up this long shows the progress bar: after ~1.2 s of an
