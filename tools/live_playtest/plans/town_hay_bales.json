@@ -1,0 +1,66 @@
+{
+ "goal": "The hay bales in the cow pasture are stacked: the top one rests on the two below it, with no gap under it",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": [
+    -4,
+    1290
+   ]
+  },
+  {
+   "face": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,0.2,0)"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "shot": "from_road"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(3.5,0.4,0)",
+    "at": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,-0.1,0)",
+    "fov": 45
+   },
+   "shot": "east"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(-3.5,0.4,0)",
+    "at": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,-0.1,0)",
+    "fov": 45
+   },
+   "shot": "west"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,0.4,-3.5)",
+    "at": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,-0.1,0)",
+    "fov": 45
+   },
+   "shot": "north"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,0.4,3.5)",
+    "at": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,-0.1,0)",
+    "fov": 45
+   },
+   "shot": "south"
+  },
+  {
+   "spy": {
+    "from": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(2.4,-0.35,1.6)",
+    "at": "cls('Ep2UfoAbduction').HAY_BALES[2][0]+Vector3(0,-0.1,0)",
+    "fov": 45
+   },
+   "shot": "low"
+  }
+ ]
+}

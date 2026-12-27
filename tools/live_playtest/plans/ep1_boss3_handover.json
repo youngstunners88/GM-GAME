@@ -1,0 +1,48 @@
+{
+ "goal": "When the last boss's film ends its last picture stays up until the tunnel of Episode 2 is there; the screen is never black between them",
+ "shipped": "",
+ "scene": "res://src/level/level_03_gold_rush.tscn",
+ "level": 3,
+ "steps": [
+  {
+   "at": [
+    3630,
+    560
+   ]
+  },
+  {
+   "go": 3780,
+   "max": 8,
+   "stop": "boss()!=null"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "call": "boss().die() if boss()!=null else null"
+  },
+  {
+   "until": "get_tree().root.find_child('BossDefeatVideo',true,false)!=null",
+   "max": 40
+  },
+  {
+   "film": "hand",
+   "frames": 420,
+   "every": 3
+  },
+  {
+   "until": "get_tree().current_scene!=null and str(get_tree().current_scene.scene_file_path).ends_with('ep2_entry.tscn')",
+   "max": 60
+  },
+  {
+   "wait": 2
+  },
+  {
+   "shot": "tunnel"
+  },
+  {
+   "expect": "Episode 2 runs",
+   "is": "str(get_tree().current_scene.scene_file_path).ends_with('ep2_entry.tscn')"
+  }
+ ]
+}

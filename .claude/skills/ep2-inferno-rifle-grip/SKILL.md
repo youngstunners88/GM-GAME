@@ -3,6 +3,7 @@ name: ep2-inferno-rifle-grip
 description: Inferno Bull's hands must really be closed round his Winchester - upright carry, shouldered aim, the rifle on the quad's handlebar mount. How the hold is built (gun origin, hand frames, finger bones, elbow poles), how to tune it in seconds and how to prove it on the drawn skin. TRIGGER on "rifle not gripped properly", "hands not on the gun", "more upright", "left hand further back / tilt", any new rifle GLB for Inferno, or edits to ep2_bull_hip_fire.gd / inferno_bull_rigged.glb.
 ---
 # What the founder wants (2026-12-23)
+On foot he holds it in the LEFT fist alone (founder, 2026-12-27): `ep2-inferno-stance`. This page is for the two-handed holds and the quad.
 "The rifle is still not being gripped properly by Inferno's hands ... it should be in a more upright position ... his left hand should shift
 further back and tilt a bit." His sketch: the barrel nearly vertical, the stock passing THROUGH the right fist.
 Board: `docs/founder-feedback/2026-12-23_fix/before_after.jpg`.

@@ -14,7 +14,7 @@ code and passed every test - and neither read on screen. Measured in the post-fi
 1. **He faces Lil Blunt.** `_on_video_film_finished` sets his facing toward `HAND_MARK`; at rest
    `_face_player_at_rest()` turns him in place (never walks: `ep2-bull-rest-pose`) whenever Lil Blunt is more than
    `REST_FACE_SLACK` (0.45 rad) off his nose. Props on the far side of a body are invisible props.
-2. **His own Winchester is carried upright in both hands** (how the hold is built and proven: `ep2-inferno-rifle-grip`): muzzle up
+2. **His own Winchester stands upright in his left fist** (`ep2-inferno-stance`). The two-handed carry before the bar and the quad (`ep2-inferno-rifle-grip`): muzzle up
    (dir.y > 0.97) in front of his right shoulder, right fist on the stock wrist, left on the fore-end, `BULL_RIFLE_SCALE` 1.3 (the traded rifle stays 1.05). Muzzle tip must reach his
    shoulder line (> 2.0 m). A low diagonal at the hip hides behind his hip from half the room.
    Rifle GLB facts (skill ep2-handoff-props): 1.2 m, muzzle +Z, centred. In `_sync_bull_hand_props`, `forward` is

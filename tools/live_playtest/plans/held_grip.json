@@ -70,6 +70,15 @@
    "shot": "winchester_1_hip"
   },
   {
+   "log": "c._hud_layer.set('visible',false)"
+  },
+  {
+   "shot": "winchester_5_leaf"
+  },
+  {
+   "log": "c._hud_layer.set('visible',true)"
+  },
+  {
    "aim": 0.9
   },
   {

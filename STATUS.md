@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's arm is whole on the quad, and he holds his rifle upright like your picture, standing and walking** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-arm-stance/`.
+  - **Arm:** the circled patch was skin on the back of his left upper arm that was never painted. It opens when he reaches for the handlebar. It is his own fur now, and the skin behind his shoulder leans with his chest instead of staying back.
+  - **Rifle:** upright in his left fist, right arm free, in the hideout, the lift, the woods and the town, also while he walks and runs. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad. In the lift he holds it closer, or it blocked the view. On the quad it stays on the handlebar mount (founder, 24 December).
+  - **Also fixed:** his right hand jumped 83 cm in one frame as he left the hideout; it eases now.
+  - **Tests:** `EP2_HIDDEN_FUR` (new) and `EP2_INFERNO_GRIP` (10 new checks). Five older checks wanted both hands on the rifle while he walks; they now ask for the left fist.
+  - **Not checked:** a browser, a phone. Seen from behind, a thin dark fold is left on the back of his left arm; it was larger before.
 - 2026-12-27 (newest): **The depot foreman no longer stands frozen outside Dude's stable** (ready, ships on the next train; not yet seen on the live game).
   - **Cause:** he waited whenever Dude counted as busy. Dude counted as busy for the rest of the game once the Bud Patch shop had been opened, and whenever Lil Blunt stood within 5 m of him. While Dude was out riding, the foreman could also give up and walk home.
   - **Now:** he goes in and says his piece while Lil Blunt looks on, and waits out a ride. He still steps aside when Lil Blunt talks to Dude or the shop is open.
