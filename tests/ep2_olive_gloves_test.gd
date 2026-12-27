@@ -12,7 +12,8 @@ const SCANNED := {
 	Ep2ArmoryState.TOMMY: [[Vector3(-0.085, -0.09, -0.16), 0.04], [Vector3(-0.08, -0.06, 0.12), 0.04]],
 	Ep2ArmoryState.PICK: [[Vector3(0.18, 0.22, -0.02), 0.05]],
 }
-const HIS_MODEL := {Ep2ArmoryState.BORCH: 1, Ep2ArmoryState.BUFF: 2, Ep2ArmoryState.BOW: 2}
+## Pieces in his glove's own leather on each gun: his gloves, and on the Borchardt the inside of the finger at the trigger.
+const HIS_MODEL := {Ep2ArmoryState.BORCH: 2, Ep2ArmoryState.BUFF: 2, Ep2ArmoryState.BOW: 2}
 var failures: int = 0
 var checks: int = 0
 var _images: Dictionary = {}
@@ -166,7 +167,7 @@ func _ready() -> void:
 				if m.albedo_texture == (his_material as BaseMaterial3D).albedo_texture and m.albedo_color == (his_material as BaseMaterial3D).albedo_color \
 						and is_equal_approx(m.roughness, his["rough"]) and is_equal_approx(m.metallic, his["metal"]):
 					hands += 1
-			check("%s wears his own glove model, untinted" % id, hands == int(HIS_MODEL.get(id, 1)), "%d gloves" % hands)
+			check("%s wears his own glove model, untinted" % id, hands == int(HIS_MODEL.get(id, 1)), "%d pieces" % hands)
 	# the hand that throws the saloon darts is no gun: his glove model, on the light that follows his hands on a gun
 	var darts := Ep2SaloonDarts.new()
 	add_child(darts)

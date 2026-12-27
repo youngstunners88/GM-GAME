@@ -299,7 +299,7 @@ static func bare_fist(hand: Node3D, left: bool) -> void:
 			mi.mesh = piece[1]
 			hand.add_child(mi, true)
 		return
-	glove_mesh.mesh = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left)
+	_empty_fist(hand, left)
 	var pieces: Array[MeshInstance3D] = [line_fist(hand, left, LINE_R, 1.0, PALM_TO, true), line_fist(hand, left, LINE_R, -1.0, PALM_TO, true), _fill_first_finger(hand, left)]
 	_bare[left] = [glove_mesh.mesh, pieces.map(func(m: MeshInstance3D) -> Array: return [m.name, m.mesh])]
 
@@ -312,6 +312,24 @@ static func warm_bare_fist(left: bool) -> void:
 	bare_fist(hand, left)
 	_cut_at_bracer(hand, mouth(left), Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized())
 	hand.free()
+
+
+static var _emptied: Dictionary = {}
+
+
+## The glove's mesh with the gun it was cut from taken out, one for every hand of that side.
+static func _empty_fist(hand: Node3D, left: bool) -> void:
+	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
+	if not _emptied.has(left):
+		_emptied[left] = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left)
+	glove_mesh.mesh = _emptied[left]
+
+
+## His right fist ready for another pistol: the glove's own pistol grip and spare straight finger are out, the first finger is whole and
+## curls to the trigger.
+static func pistol_fist(hand: Node3D) -> void:
+	_empty_fist(hand, false)
+	_fill_first_finger(hand, false)
 
 
 static func _fill_first_finger(hand: Node3D, left: bool) -> MeshInstance3D:

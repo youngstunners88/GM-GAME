@@ -1,9 +1,11 @@
 extends Node
 ## Founder 2026-11-05: the Borchardt "far too small" beside the Golden Remington; the Sharps "blocks the view" shouldered. Guards the fix: the pistol is real size in its file and held by the
-## Remington's own hand at the Remington's first-person size, and the Sharps wears a period telescopic sight whose one aiming rule (Ep2ArmoryState.aimed_fov) every first-person room reads.
+## Remington's own hand, no smaller than the Remington, and the Sharps wears a period telescopic sight whose one aiming rule (Ep2ArmoryState.aimed_fov) every first-person room reads.
 ## Run: godot --headless --path . tests/ep2_weapon_consistency_test.tscn
 
 const ROOMS := ["res://src/episode2/chamber/interlude_base.gd", "res://src/episode2/chamber/lake_trail.gd", "res://src/episode2/chamber/smelting_facility.gd"]
+## From the web of his hand to the underside of the little finger, glove metres.
+const FIST_TALL := 0.24
 var failures: int = 0
 
 
@@ -52,9 +54,13 @@ func _test_borchardt() -> void:
 	var seen: AABB = _bounds(view_gun)
 	var rem_len: float = _bounds(rem).size.z
 	var scaled: float = seen.size.z * view_gun.scale.z
-	check("first person it is the Remington's length within 5 percent (%.3f vs %.3f m), on the view only" % [scaled, rem_len], absf(scaled - rem_len) / rem_len < 0.05)
+	check("first person it is not smaller than the Remington (%.3f vs %.3f m), on the view only" % [scaled, rem_len], scaled >= rem_len * 0.95)
 	var hand: Node3D = view.get_node_or_null("Hands/GunHand")
-	check("it is held by the Remington's own glove and arm, in the Remington's own place", hand != null and hand.position.is_equal_approx(Ep2RemingtonView.FOUNDER_OFFSET))
+	var fist: Vector3 = hand.transform * Ep2ArmoryGunView.HAND_FIST if hand != null else Vector3.INF
+	var rem_fist: Vector3 = Ep2RemingtonView.FOUNDER_OFFSET + Basis(Vector3.UP, Ep2RemingtonView.FOUNDER_TURN) * Ep2ArmoryGunView.HAND_FIST
+	check("it is held by the Remington's own glove, full size, the fist in the Remington's own place", hand != null and hand.scale.is_equal_approx(Vector3.ONE)
+		and fist.distance_to(rem_fist) < 0.015, "%.3f m apart" % fist.distance_to(rem_fist))
+	check("it is three of his fists long, as in his picture (founder_borchardt_glove_forearm.jpg)", absf(scaled / FIST_TALL - 3.0) < 0.2, "%.2f" % (scaled / FIST_TALL))
 	# H3 (FIX THE SHIT 3, founder 2026-12-12 "Why did you fucking change the bordchart"): the 2026-12-09 swap to the held C93 file was made
 	# while his pick (Q-G3, board g3_which_borchardt.jpg) was still open. Put back; it stays this gun until he names another.
 	check("H3: first person is the Borchardt he had before 2026-12-09 (the gun file in the Remington's glove), not the held-C93 swap",
@@ -62,7 +68,8 @@ func _test_borchardt() -> void:
 		and view.get_node_or_null("Hands/GunHand") != null, view_gun.scene_file_path)
 	check("gun and arm are the Remington's full size, not a keychain", hand != null and _bounds(hand).size.x > 0.7 or hand != null and _bounds(hand).size.z > 0.7)
 	var eye: Vector3 = view.get_meta("ads_cam")
-	check("aimed from the Remington's own eye point, so the arm lands where his does and stays out of the centre", eye.is_equal_approx(Vector3(0, 0.095, -0.60)), str(eye))
+	var low: float = rad_to_deg(atan2(eye.y - fist.y, fist.z - eye.z))
+	check("aimed, his fist stays well under the centre", low > 25.0 and low < 40.0, "%.0f degrees below it" % low)
 	check("the carry is the Remington's", is_equal_approx(Vector3(view.get_meta("hip_rotation")).y, PI + 0.28))
 	view.free()
 	rem.free()

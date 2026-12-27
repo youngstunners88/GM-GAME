@@ -39,11 +39,11 @@ const MESHY_ANCHORS := {
 		"ads_rot": Vector3(-0.0554, PI + 0.0854, 0.1437)},
 }
 ## `view_scale` draws the whole view larger in his hands (Ep2Viewmodel applies the "vm_scale" meta); `size` is the glove's size on screen beside
-## the Borchardt's, whatever the view's scale. Every point is in the gun's own metres; `hip_offset` is in the camera's.
+## the Borchardt's, whatever the view's scale; `wrist_drop` lowers the wrist about the fist (radians). Every point is in the gun's own metres; `hip_offset` is in the camera's.
 const HELD := {
-	Ep2ArmoryState.BORCH: {"gun_scale": 1.527, "gun_at": Vector3(0.0, 0.045, -0.083), "muzzle": Vector3(0, 0.045, 0.264), "eye": Vector3(0, 0.095, -0.60),
-		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET, "size": 1.0, "mirror": false}],
-		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.055, -0.08), "arm_pivot": Vector3(-0.14, -0.23, -0.33)},
+	Ep2ArmoryState.BORCH: {"gun_scale": 2.0, "gun_at": Vector3(0.0, 0.008, -0.149), "muzzle": Vector3(0, 0.008, 0.305), "eye": Vector3(0, 0.073, -0.68),
+		"hands": [{"at": Ep2RemingtonView.FOUNDER_OFFSET + Vector3(0.008, 0.0, 0.0), "size": 1.0, "mirror": false, "pistol": true, "wrist_drop": 0.23}],
+		"hip_rotation": Vector3(0.03, PI + 0.28, -0.04), "hip_offset": Vector3(0.015, 0.09, -0.11), "arm_pivot": Vector3(-0.14, -0.27, -0.32), "reload_roll": -0.15},
 	Ep2ArmoryState.BUFF: {"view_scale": 1.4, "gun_scale": 1.0, "gun_at": Vector3.ZERO, "muzzle": Vector3(0, 0.0, 0.75), "eye": Vector3(0, 0.0794, -0.24), "scoped": true,
 		"hands": [{"at": Vector3.ZERO, "size": 1.0, "mirror": false, "forearm_grown": true, "open": 0.03,
 				"grip": Vector3(-0.02, -0.115, -0.24), "forearm": Vector3(-0.82, -0.2, -0.54), "around": Vector3(0.12, 0.31, 0.94)},
@@ -172,6 +172,12 @@ static func _make_held(id: String) -> Node3D:
 		hand.position = spec["at"]
 		var size: float = float(spec["size"]) / float(a.get("view_scale", 1.0))
 		hand.scale = Vector3.ONE * size
+		if spec.has("wrist_drop"):
+			var fist: Vector3 = hand.transform * HAND_FIST
+			hand.transform.basis = Basis(Vector3.RIGHT, -float(spec["wrist_drop"])) * hand.transform.basis
+			hand.position = fist - hand.transform.basis * HAND_FIST
+		if spec.get("pistol", false):
+			Ep2LilBluntArms.pistol_fist(hand)
 		if spec.has("grip"):
 			_regrip(hand, spec["grip"], spec["forearm"], spec["around"], left)
 		if spec.get("forearm_grown", false):
