@@ -1,5 +1,16 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
+  - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
+  - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
+  - **Tested:** the skin behind the shoulder lagged 31.6 cm on master, 11.1 cm now (limit 16; the rest is his own idle movement). His glass, rifle, walk, grip, bandana and delts tests pass.
+  - **Seen, not changed:** behind his neck the collar tears open a little when he turns his head to Lil Blunt, also standing upright. It was there before.
+- 2026-12-27 (newest): **The gloves on the gun he holds are olive in the town and the saloon too, whichever way he faces** (changed, waiting for the playtest; not founder-verified). Before / after, four ways in the saloon and the street: `docs/captures/town-gun-gloves/before_after.jpg`; all seven guns in the street: `all_guns_street.jpg` there (left half before, right half after).
+  - **Cause:** the town had its own, stronger light on the held gun, on top of the sun behind him. It is gone: the gun now has one light everywhere, the one the lake and the woods already had, so nothing changes at the edge of town.
+  - **Numbers** (glove red, 160 is the most olive allows): town 82-141, was up to 200. Halfway along the road into town 85-145, was up to 171. The steel (green) stays between 96 and 162; white starts at 180. Lake, river and woods are the same as before.
+  - **Also different:** facing the sun, the gloves and the steel in town are darker than they were.
+  - **Test:** `ep2_gun_light_test` lights the gun the way the town and the road do and holds them to the same limits as the other rooms; it fails five times on the old game. 14 gates pass.
+  - **Not checked:** the public page, a phone, and the lake trail's first 60 m by eye.
 - 2026-12-27 (newest): **The rest of the open crash reports: a refused mouse lock, an unsafe save on the way to the menu, and our own tests** (ready, ships on the next train).
   - **Mouse lock:** when a browser refused to hold the mouse, the page logged an error. It is quiet now, and the next click asks again.
   - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**
@@ -219,7 +230,7 @@
   - **Cause:** the held gun has its own small light. It stood nearer to the glove than to the steel and ran at full power in most directions, so it bleached the leather. It now stands as far from both, at less than half the power, and rests where the sun does the work.
   - **Where:** the lake, the river and ridge, the woods, the top of the mine lift, the auction road and the lake trail, for every gun. The light changes over gradually on the roads into and out of town.
   - **Unchanged:** the town and saloon (same light as before), the hideout, every model, grip and pose, and each place's sun and sky.
-  - **Still open:** in town, with his back to the sun, the same glove is pale too (200,180,114). Town was not to be touched here.
+  - In town, with his back to the sun, the same glove was pale too (200,180,114): changed on 2026-12-27, see that entry.
   - **Gate:** `ep2_gun_light_test` measures glove and steel in eight directions in three rooms and pins the town: 17 of 56 checks fail on the old code, 0 now. It needs a renderer; GitHub's checks run it.
 - 2026-12-24 (newest): **The aimed Winchester is solid: no black hole on top** (changed, waiting for the playtest and the founder). Before / after: `docs/captures/held-weapons/winchester_aim_before_after.jpg`.
   - **The big black patch** was the rear end of a raised piece on the barrel: closed, but painted almost black and facing his eye from 7 cm. It now slopes down into the steel behind it and carries the same steel colour.
