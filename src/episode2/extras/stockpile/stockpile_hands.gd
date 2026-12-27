@@ -308,7 +308,7 @@ func start_shift() -> void:
 func end_errand(h: Hand) -> void:
 	if h.errand == null:
 		return
-	if h.errand.phase in ["talk", "aside"] and h.errand.host() != null:
+	if (h.errand.phase in ["talk", "aside"] or h.errand.to == "dude") and h.errand.host() != null:
 		h.errand.host_free()
 	if crew.voice != null:
 		crew.voice.hush(h.m)
@@ -1087,6 +1087,11 @@ func _on_errand(h: Hand, delta: float) -> void:
 			elif _in_street(h.path[0]):                                # not out into it now
 				_stand(m, h.path[0], delta)
 				return
+		if e.phase == "enter" and e.to == "dude":
+			town._stable_yard.caller = m.global_position              # Dude sees him coming and stays off his horse
+			if h.path.size() == 1 and _flat_gap(h.path[0], town._player_pos) < 0.7 and _flat_gap(h.path[0], m.global_position) < 1.7:
+				h.path = []                                             # Lil Blunt is on his spot: he speaks from here
+				return
 		_follow(h, TOWN_MPS if m.position.x < 20.0 else WALK_MPS, delta)
 		return
 	match e.phase:
@@ -1101,7 +1106,9 @@ func _on_errand(h: Hand, delta: float) -> void:
 					_head_home(h)
 				_errand_phase(e, e.resume)
 		"hold":
-			_stand(m, e.at(ERRAND.WHO[e.to].counter), delta)
+			if e.riding():
+				e.t = 0.0
+			_stand(m, e.host().global_position if e.to == "dude" and e.host() != null else e.at(ERRAND.WHO[e.to].counter), delta)
 			if quiet > ERRAND.CLEAR_FOR and e.in_place():
 				h.path = e.way_in()
 				_errand_phase(e, "enter")
@@ -1155,6 +1162,8 @@ func _give_way(h: Hand) -> void:
 	var e = h.errand
 	e.gave_way += 1
 	e.break_off()
+	if e.to == "dude":
+		e.host_free()
 	if crew.voice != null:
 		crew.voice.hush(h.m)
 	_note("gave_way_" + e.to)
