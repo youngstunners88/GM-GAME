@@ -1,0 +1,98 @@
+{
+ "goal": "In the saloon and the street, whichever way he faces, the gloves on the gun he holds stay olive leather and the steel is not washed white",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "place": "cls('Ep2GoldTown').local_to_world('Bldg_Saloon',cls('GoldTownChamber').BAR_SPOT)"
+  },
+  {
+   "log": "c.select_weapon('winchester_1886')"
+  },
+  {
+   "wait": 1.2
+  },
+  {
+   "face": "p+Vector3(0,1.5,-20)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "saloon_n"
+  },
+  {
+   "face": "p+Vector3(20,1.5,0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "saloon_e"
+  },
+  {
+   "face": "p+Vector3(0,1.5,20)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "saloon_s"
+  },
+  {
+   "face": "p+Vector3(-20,1.5,0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "saloon_w"
+  },
+  {
+   "place": [
+    -2,
+    1372
+   ]
+  },
+  {
+   "face": "p+Vector3(0,1.5,-20)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "street_n"
+  },
+  {
+   "face": "p+Vector3(20,1.5,0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "street_e"
+  },
+  {
+   "face": "p+Vector3(0,1.5,20)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "street_s"
+  },
+  {
+   "face": "p+Vector3(-20,1.5,0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "shot": "street_w"
+  }
+ ]
+}
