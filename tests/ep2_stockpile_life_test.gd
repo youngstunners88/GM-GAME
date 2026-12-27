@@ -2,7 +2,7 @@ extends Node
 ## The Stockpile's second team in the real town: shovelling, the dirt barrow, the bar count, the rows and the trips into town. A long
 ## stretch of work is stepped and watched for men in walls or in each other, for dirt and gold that appears or goes, and for a day that repeats itself;
 ## then each errand is run with Lil Blunt getting in the way of it.
-## godot --headless --path . res://tests/ep2_stockpile_life_test.tscn [-- only=<yard|minister|rich|dude|first|duel>]
+## godot --headless --path . res://tests/ep2_stockpile_life_test.tscn [-- only=<yard|minister|rich|dude|first|watched|duel>]
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const DT := 0.05
@@ -44,6 +44,7 @@ func _ready() -> void:
 	if only in ["", "rich"]: _errand("foreman", "rich")
 	if only in ["", "dude"]: _errand("foreman", "dude")
 	if only in ["", "first"]: _player_first()
+	if only in ["", "watched"]: _watched()
 	if only in ["", "duel"]: _duel()
 	town.free()
 	print("STOCKPILE LIFE: %s" % ("ALL PASS" if failures == 0 else "%d FAIL" % failures))
@@ -247,6 +248,7 @@ func _errand(who: String, to: String) -> void:
 		"%.1f m apart" % h.m.position.distance_to(man.position))
 	var spot: Vector3 = e.at(e.WHO[to].counter)
 	town._player_pos = spot if to != "dude" else man.position + Vector3(1.8, 0.0, -0.8)
+	if to == "dude": town._stable_yard._conv_active = true          # business is talking to him, not standing near
 	var spoken: float = e.said
 	check("Lil Blunt comes to do business: he breaks off and steps aside", _run(8.0, func() -> bool: return e.phase == "aside" and h.path.is_empty()), e.phase)
 	check("...out of Lil Blunt's way", h.m.position.distance_to(town._player_pos) > 1.4, "%.1f m" % h.m.position.distance_to(town._player_pos))
@@ -254,6 +256,7 @@ func _errand(who: String, to: String) -> void:
 	check("...and keeps quiet for as long as it takes", e.phase == "aside" and e.said - spoken < 0.2)
 	if to == "minister": check("...and Mike Dean has no eyes for him meanwhile", town.minister_caller == Vector3.INF)
 	town._player_pos = FAR
+	if to == "dude": town._stable_yard._conv_active = false
 	check("Lil Blunt leaves: he goes back and finishes", _run(90.0, func() -> bool: return e.phase == "leave"), "said %.0f of %.0f s" % [e.said, e.need])
 	check("he walks home to his work", _run(420.0, func() -> bool: return h.errand == null), "%s %s" % [e.phase, h.m.position])
 	check("...never through a wall or a jump", _worst < 0.10 and _jump < 0.12, "%.2f m in at %s, %.2f m a step" % [_worst, _worst_at, _jump])
@@ -274,6 +277,25 @@ func _player_first() -> void:
 	town._player_pos = FAR
 	check("...and goes in when Lil Blunt is done", _run(30.0, func() -> bool: return e.phase == "talk"))
 	_run(300.0, func() -> bool: return h.errand == null)
+
+
+## Lil Blunt stands by Dude looking on, the patch shop long since shut and Dude out riding: the foreman waits and then has his say.
+func _watched() -> void:
+	print("-- Lil Blunt looks on")
+	town._open_patch()
+	town._close_patch()
+	var h = _start("foreman", "dude")
+	var e = h.errand
+	_run(600.0, func() -> bool: return e.phase == "hold")
+	town._stable_yard._ride_state = "ride"
+	_run(e.PATIENCE + 20.0, func() -> bool: return false)
+	check("the foreman waits out Dude's ride", h.errand == e and e.phase == "hold", e.phase)
+	town._stable_yard._ride_state = ""
+	town._player_pos = e.host().global_position + Vector3(1.8, 0.0, -0.8)
+	check("...and speaks to him with Lil Blunt beside them", _run(90.0, func() -> bool: return e.phase == "talk" and e.said > 4.0), "%s said %.0f" % [e.phase, e.said])
+	print("     foreman to Dude: %.1f m" % h.m.global_position.distance_to(e.host().global_position))
+	_run(400.0, func() -> bool: return h.errand == null)
+	town._player_pos = FAR
 
 
 func _duel() -> void:

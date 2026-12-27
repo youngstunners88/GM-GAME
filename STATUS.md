@@ -1,5 +1,9 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **The depot foreman no longer stands frozen outside Dude's stable** (ready, ships on the next train; not yet seen on the live game).
+  - **Cause:** he waited whenever Dude counted as busy. Dude counted as busy for the rest of the game once the Bud Patch shop had been opened, and whenever Lil Blunt stood within 5 m of him. While Dude was out riding, the foreman could also give up and walk home.
+  - **Now:** he goes in and says his piece while Lil Blunt looks on, and waits out a ride. He still steps aside when Lil Blunt talks to Dude or the shop is open.
+  - **Tests:** the yard life, way, stockpile and stable tests pass.
 - 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
   - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
   - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
