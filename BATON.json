@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798359913.1874464,
   "lease_until": 1798364413.1874464,
-  "train": "claude/train-20261227-0815-9b6dcd59",
+  "train": "claude/train-20261227-0828-b66144c6",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0828-b66144c6",
+      "sha": "b66144c6d37b0522c974ecc9f8825610b3b35ced",
+      "aboard": [
+        [
+          "claude/serene-babbage-rch29o",
+          "539a72439ccec579aaac1424848ba1c734d38f45"
+        ]
+      ]
+    },
     "landed": {
       "sha": "81c67751b90eb0039c15906fb4b4e9c99239b521",
       "branches": [
