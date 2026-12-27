@@ -9,8 +9,7 @@ lease:  until 2026-12-27 22:24 UTC
 train:  claude/train-20261227-2038-fafd17bc
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
-aboard: claude/fix-woods-inferno-look-9ce3, claude/fix-river-rope-hands-9ce3, claude/live-playtest
-landed: e8af50ec claude/fix-river-rope-hands-9ce3 (live)
+landed: 4df6ca5c claude/fix-woods-inferno-look-9ce3, claude/fix-river-rope-hands-9ce3, claude/live-playtest (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.3 min typical. Slowest: Checkout code (105s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
