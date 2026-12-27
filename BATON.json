@@ -5,20 +5,32 @@
   "session": "github-robot",
   "seen": 1798359913.1874464,
   "lease_until": 1798364413.1874464,
-  "train": "claude/train-20261227-0828-b66144c6",
+  "train": "claude/train-20261227-0846-fcce2e60",
   "auto": {
-    "held": {},
+    "held": {
+      "claude/serene-babbage-rch29o": {
+        "mark": "539a72439ccec579aaac1424848ba1c734d38f45",
+        "why": "checks failed at oneshots_to_wav.py, run 52081540356"
+      }
+    },
     "suspects": [],
     "train": {
-      "branch": "claude/train-20261227-0828-b66144c6",
-      "sha": "b66144c6d37b0522c974ecc9f8825610b3b35ced",
+      "branch": "claude/train-20261227-0846-fcce2e60",
+      "sha": "fcce2e6049cae69eda003622ab8052ef6cf0f10d",
       "aboard": [
         [
-          "claude/serene-babbage-rch29o",
-          "539a72439ccec579aaac1424848ba1c734d38f45"
+          "claude/lucid-dirac-1gf79l",
+          "f409ea6eb9f48e59fcf9d4ca9fddcdd47488ec60"
+        ],
+        [
+          "claude/live-playtest",
+          "7a5a22bb3b9d656af1d60bb1f8c4a0dd8831f472"
+        ],
+        [
+          "claude/project-thread-oiphmb",
+          "53a58928b81781d0055f8306f1d3e377ada1fd17"
         ]
-      ],
-      "retried": true
+      ]
     },
     "landed": {
       "sha": "81c67751b90eb0039c15906fb4b4e9c99239b521",
