@@ -17,7 +17,8 @@
           "claude/serene-babbage-rch29o",
           "539a72439ccec579aaac1424848ba1c734d38f45"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "81c67751b90eb0039c15906fb4b4e9c99239b521",
