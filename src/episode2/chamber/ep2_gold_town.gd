@@ -260,6 +260,8 @@ const BENCH_BACK_Z := -0.2
 const BENCH_TOP_Y := 1.07
 const BENCH_RAIL := Vector3(1.66, 0.16, 0.045)
 const BENCH_RAIL_Y := 0.58
+const BENCH_LOW := 0.86                         # the benches the elders use are this much lower: feet flat, thighs level
+const BENCH_SEAT_Y := 0.51 * BENCH_LOW          # the board, over the street the bench stands on
 const REST_BENCHES: Array = [Vector2(-5.2, 1401.0), Vector2(5.2, 1444.2)]
 const PORCH_PIECES: Array = ["Bldg_Certificates", "Bldg_Saloon", "Bldg_A", "Bldg_B", "Bldg_C", "Bldg_D", "Bldg_E", "Bldg_F"]
 const PORCH_STEP_DEPTH := 0.8
@@ -519,6 +521,7 @@ static func _build_street(root: Node3D, walls: Array, props: Array, doors: Array
 		if str(d[0]) == "Bench":
 			_bench_frame(n)
 		if Vector2((d[1] as Vector3).x, (d[1] as Vector3).z) in REST_BENCHES:
+			n.scale.y = BENCH_LOW
 			continue                                     # someone sits ON these: a walk-around footprint would push the seat off the street graph
 		props.append([Vector2((d[1] as Vector3).x, (d[1] as Vector3).z), 1.6 if str(d[0]) == "Wagon" else 0.7, DRAWN])
 	for bp in [Vector3(-6.9, 0.0, 1427.5), Vector3(-7.3, 0.0, 1428.3), Vector3(7.0, 0.0, 1433.0), Vector3(6.6, 0.0, 1443.6), Vector3(-7.0, 0.0, 1450.0)]:

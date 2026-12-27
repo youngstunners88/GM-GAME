@@ -863,6 +863,10 @@ func _build_armory_folk_v2() -> void:
 	_utah_brain = Ep2ArmoryBrain.new()
 	_utah_brain.walk_speed = UTAH2_WALK
 	_utah_brain.setup("utah", _utah, xf, _brain_spots(), "bench", 7202)
+	_rich_brain.other = _utah_brain
+	_utah_brain.other = _rich_brain
+	for man in [_rich, _utah]:
+		_minds_the_others(man, func(p: Vector3) -> bool: return Ep2ArmoryBrain.clear_at(xf.affine_inverse() * p))
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_shop()
 	if Ep2Slice.due(): await Ep2Slice.next()
@@ -1470,7 +1474,9 @@ func _build_sheriff() -> void:
 	_sheriff.position = Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT)
 	_face_folk(_sheriff, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
 	if Ep2Slice.due(): await Ep2Slice.next()
+	_minds_the_others(_sheriff)
 	_minister = _build_minister_corner(_visuals, "MinisterMikeDean", "MinisterStep")
+	_minds_the_others(_minister)
 	_minister_rigged = _minister.has_clips()
 	_build_gestures()
 	_minister_seat = Ep2SeatedSpeaker.new()
@@ -1494,6 +1500,7 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
 	if minister.has_clips():
 		minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
+		minister.ground_fn = minister_floor           # the office's planks, the porch boards and its steps
 		minister.procedural_bob = false
 		minister.place(at)
 		minister.hold_clip("Idle")
@@ -1518,6 +1525,20 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
 	chair.name = step_name.replace("Step", "Chair")
 	return minister
+
+## What Mike Dean's boots stand on: his own step behind the counter, else the town's floor. Within a stride of a higher board (his step,
+## the porch at the office door, a stair) he is already on his way up or down it.
+static func minister_floor(p: Vector3) -> float:
+	var g: float = Ep2GoldTown.ground_y(p)
+	var office: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates"))
+	for k in range(-6, 7):
+		g = maxf(g, Ep2GoldTown.ground_y(p + office.basis.z.normalized() * 0.05 * k) - 0.05 * absi(k) * MINISTER_CLIMB)
+	var l: Vector3 = office.affine_inverse() * p - MINISTER_DESK
+	var out := Vector2(maxf(absf(l.x) - MINISTER_STEP_SIZE.x * 0.5, 0.0), maxf(maxf(l.z - 0.45, 0.45 - MINISTER_STEP_SIZE.y - l.z), 0.0)).length()
+	return maxf(g, lerpf(MINISTER_STEP, g, smoothstep(0.0, MINISTER_STRIDE, out)))
+
+const MINISTER_CLIMB := 1.4                              # m up for each m along
+const MINISTER_STRIDE := 0.4
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1928,7 +1949,7 @@ func _people_cheer_s() -> float:
 
 func _update_keep_clear() -> void:
 	var talking: bool = _show_active
-	for entry in [["minister", _minister], ["sheriff", _sheriff], ["inferno", _bull]]:
+	for entry in [["minister", _minister], ["sheriff", _sheriff], ["inferno", _bull], ["rich", _rich], ["utah", _utah]]:
 		var id: String = entry[0]
 		var who: Node3D = entry[1]
 		if who == null or not who.visible or (id == "inferno" and _bull_task in ["riding", "riding_off"]):
@@ -2357,8 +2378,45 @@ var _bull_wait_t: float = 0.0
 var _bull_round_t: float = 0.0
 const BULL_ROUND_GRACE := 2.5      # s after stepping round someone before he stops for anyone again
 
+## `folk` goes round everybody else in town, or waits for them (Ep2TownFolk.bodies_fn). `way`: the ground he may be turned onto.
+func _minds_the_others(folk: Ep2TownFolk, way: Callable = Callable()) -> void:
+	folk.bodies_fn = func() -> Array:
+		# under arrest the Sheriff and Lil Blunt walk as one party, moved by Ep2TownLaw
+		var led: bool = folk == _sheriff and _law != null and _law.law_state != "idle"
+		return _town_bodies(folk, not led, false).map(func(p: Vector3) -> Array: return [p, Ep2TownFolk.BODY_R])
+	folk.way_fn = way if way.is_valid() else _open_to_walkers
+
+
+## Clear of every wall and of the furniture on the ground.
+func _open_to_walkers(p: Vector3) -> bool:
+	var at := Vector2(p.x, p.z)
+	return Ep2GoldTown.collide(at, 0.24, _town_col.get("walls", []), _town_col.get("props", []), false).distance_to(at) < 0.005
+
+
+const GIVE_WAY_S := 1.2            # s somebody waits for Lil Blunt before Lil Blunt is eased out of the way
+const GIVE_WAY_MPS := 0.9
+
+## Somebody has been waiting on Lil Blunt with no way round him: he is eased aside, so nobody walks through him and nobody is stuck.
+func _give_way(delta: float) -> void:
+	for who in [_minister, _sheriff, _rich, _utah]:
+		if who == null or not who.visible or not who.is_walking() or who.held_s < GIVE_WAY_S or absf(who.floor_y() - _player_pos.y) > 1.0:
+			continue
+		var off := Vector3(_player_pos.x - who.position.x, 0.0, _player_pos.z - who.position.z)
+		if off.length() > 0.9 or off.length() < 0.001:
+			continue
+		var side := Vector3(cos(who.facing), 0.0, -sin(who.facing))              # across his way, to the side Lil Blunt already stands on
+		if side.dot(off) < 0.0:
+			side = -side
+		var before: Vector3 = _player_pos
+		for dir in [side, -side, off.normalized()]:                              # a wall beside him: the other side, else back the way he goes
+			var to: Vector3 = before + (dir as Vector3) * GIVE_WAY_MPS * delta
+			_player_pos = _collide(Vector3(to.x, before.y, to.z))
+			if _player_pos.distance_to(before) > GIVE_WAY_MPS * delta * 0.5:
+				break
+		return
+
 ## Every body in town that can stand in someone's way: Lil Blunt, the townspeople and the story cast (ep2-world-common-sense), minus `skip`.
-func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
+func _town_bodies(skip: Node3D, with_player: bool = true, with_fallen: bool = true) -> Array:
 	var out: Array = []
 	if with_player:
 		out.append(_player_pos)
@@ -2367,7 +2425,7 @@ func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
 			if q.folk != null and q.folk.visible:
 				out.append(q.folk.position)
 	for who in [_minister, _sheriff, _bull, _bartender, _accomplice, _rich, _utah, _opp]:
-		if who != null and who != skip and (who as Node3D).visible:
+		if who != null and who != skip and (who as Node3D).visible and (with_fallen or who.get("dead") != true):
 			out.append((who as Node3D).position)
 	if _stockpile != null and _stockpile.hands != null:
 		out.append_array(_stockpile.hands.out_and_about())       # the depot's men on an errand in town
@@ -3314,6 +3372,7 @@ func _tick_people(delta: float) -> void:
 			_utah.face_point(_player_pos)
 	_sheriff.step(delta)
 	_minister.step(delta)
+	_give_way(delta)
 	_opp.step(delta)
 	_tick_opp_draw(delta)
 	_tick_opp_close_look(delta)

@@ -11,7 +11,7 @@ const TIER_TOP := [0.51, 0.96, 1.41]
 const TIER_FRONT := 8.2
 const TIER_DEPTH := 0.8
 const BLEACH_Z := [6.6, 7.8, 9.0, 10.2, 11.4, 12.6, 13.8, 15.0, 16.2, 17.4]
-const HIP_ABOVE := 0.07                              # the hips sit this far over the boards
+const HIP_ABOVE := 0.185                             # the hips bone sits this far over the boards: his thighs lie on them, not in them
 const HIP_IN := 0.24                                 # and this far back from the seat's front edge
 const MAX_BENCH := 8
 const MAX_BLEACH := 5                                  # four on the bleachers + the clerk at his desk
@@ -93,7 +93,7 @@ static func _seat_one(house: Node3D, spot: Array, st: Dictionary) -> void:
 	f.name = "Seated%d" % made.size()
 	f.facing = atan2(fwd.x, fwd.z)
 	f.rotation.y = f.facing
-	var hip_y: float = _install(f, float(spot[2]), float(spot[3]))
+	var hip_y: float = _install(f, float(spot[2]) + HIP_ABOVE - 0.07, float(spot[3]))
 	if hip_y <= 0.0:
 		f.queue_free()                               # a rig the pose cannot read: nobody sits rather than a man floating over a bench
 		return
