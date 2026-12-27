@@ -19,22 +19,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-0158-cce70c22",
-      "sha": "cce70c2207c09f0d0db0e323793c60d19f547db2",
-      "aboard": [
-        [
-          "claude/amazing-lamport-jzf6i6",
-          "ff8c0a4e48ecf52946df466395b2b2bfafd0f80d"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "80bab48baed0ef6868ca31d645cd562dc13d7284",
+      "sha": "250fb7d1ca43d119879d49de9677f57503911bce",
       "branches": [
-        "claude/exciting-clarke-yo7uy2"
-      ],
-      "live": true
+        "claude/amazing-lamport-jzf6i6"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
