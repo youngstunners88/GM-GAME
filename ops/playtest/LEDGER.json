@@ -1092,5 +1092,203 @@
     "Still so: a man is shot at arm's length; the hauler's position is the same in eight readings and the man beside him keeps his pose (yard_0 to yard_7). Owned by claude/fix-stockpile-reaction-f553, still being built."
    ]
   }
+ },
+ {
+  "master": "cbf377bbb1e26d149ffb513bfff5e9d275fad5a4",
+  "run": 52048734883,
+  "live": "2026-12-27T03:12:59Z",
+  "played": "2026-12-27 04:35 UTC",
+  "verdicts": {
+   "held_grip": [
+    "fail",
+    "Only the Winchester 1886 is left, played twice. Its bracer leaf is a faint smudge where the other guns show a sharp one (winchester_1_hip, winchester_4_reload_02). Aimed, his left hand is a mottled pale-olive and black wedge with no fingers and no bracer to be seen (winchester_2_aim); docs/captures/held-weapons/long_gun_arms_before_after.jpg shows the last arm fix did not change it. The 1887, MP18 and Thompson, failed before, are right: aim, veined arm and leaf. Seen, not judged: a small solid black wedge at the far end of the 1886 during reload (winchester_4_reload_00).",
+    {
+     "wrapped": [
+      "yes",
+      "board_1 and hip pictures of all seven: fingers round grip or fore-end, no loose finger"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887 and MP18 the right hand is out of frame at the hip"
+     ],
+     "support": [
+      "yes",
+      "hip pictures of the 1886, 1887, MP18, Thompson and Sharps: left glove under the fore-end"
+     ],
+     "size": [
+      "unclear",
+      "front hands of the long guns are further from the eye than the Borchardt's; nothing to measure at one distance"
+     ],
+     "bracer": [
+      "no",
+      "winchester_1_hip: pale disc with a leaf too faint to read; clear leaf on mp18_1_hip, shotgun_2_aim, thompson_1_hip, sharps_1_hip"
+     ],
+     "forearm": [
+      "no",
+      "shotgun_2_aim, mp18_2_aim, sharps_1_hip: thick, green, veined; winchester_2_aim: a mottled olive and black wedge instead"
+     ],
+     "arm_line": [
+      "yes",
+      "aim pictures of the 1887, MP18 and Thompson: arm leaves by the bottom left; 1886, 1887 and MP18 at the hip slant to the bottom edge, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "hip pictures of all seven facing north in town: olive leather. Facing south or west they pale: judged in saloon_gun_gloves"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture: same gloves, bracer, medallion and arm, hand closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: upright, front sight at the foot of the crosshair, centred"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights centred just under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_0 to draw_5: left arm straight from the bottom left, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "ready, draw_1, draw_3: right hand on the string at the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "draw_0 to draw_4: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "olive glove, studded bracer, leaf medallion and veined skin as on the Sharps"
+     ],
+     "founder_4": [
+      "yes",
+      "draw_0, draw_2, aim: narrow at the bracer, swelling, thick veins, no tube or step"
+     ]
+    }
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in both hands with the new walk; front delts clean, bandana one red cloth.",
+    {
+     "right_hand": [
+      "yes",
+      "front_1 enlarged: fingers and thumb closed round the wrist of the stock; right_1: stock comes out below the fist"
+     ],
+     "left_hand": [
+      "yes",
+      "front_2 enlarged: left fingers closed round the fore-end above the receiver"
+     ],
+     "upright": [
+      "yes",
+      "front_0 to front_3, right_0 to right_3: barrel close to upright"
+     ]
+    }
+   ],
+   "stockpile_reaction": [
+    "pass",
+    "Retest: the fault is gone. A man is shot; the hauler backs off 1.5 m, another turns, backs away and crouches, then they straighten up (yard_0 to yard_7)."
+   ],
+   "lake_gun_gloves": [
+    "pass",
+    "Retest: the fault is gone. Glove median 128-140,126-135,83-86 in all four lake pictures; it was 195,183,123. Steel reads as steel. The woods start is olive too (mine_lift_view forest 156,137,75)."
+   ],
+   "lake_push_gloves": [
+    "pass",
+    "Retest: the fault is gone. Both gloves keep one olive from push_02 to push_11 (131-134,134,80-85); push_01 is darker, in the crate's shadow."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "The crate goes in. Seen, not judged: his rifle's barrel stands up between his arms with no hand on it while he pushes (looking_down, push_0).",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0: narrow at the bracer, swelling, thick veins; side_left: elbows bent"
+     ]
+    }
+   ],
+   "mine_lift_view": [
+    "pass",
+    "Retest: the fault is gone from the way in. Inferno takes about a third of the width, left of centre, cage and shaft visible round him (lever_01 to rise_04); it was two thirds. Only this one standing place was played."
+   ],
+   "ep1_double_jump": [
+    "pass",
+    "The founder's request is met: every one of twelve presses lifts him about 71 px (y 452 to -256). By then he is above the top of the screen (after_12).",
+    {
+     "founder_8": [
+      "yes",
+      "log heights: 452 after two presses, then about 71 px higher with each press to -256 after twelve"
+     ]
+    }
+   ],
+   "town_shop_bow": [
+    "pass",
+    "The bow lies strung in the case. The new counter shows one Borchardt, and no card or case picture has a hand on it. The case picture was opened for the Shipment, Sharps, 1886, Remington and bow only."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "The glass is in his closed hand, reaches his mouth and is set down on the bar; the rifle lies on the bar meanwhile. His shoulder as he bends is judged in bar_inferno_shoulder."
+   ],
+   "bar_inferno_shoulder": [
+    "fail",
+    "Played twice. As Inferno bends to set his glass down, a ragged hole opens at the back of his right shoulder with the inside of the sleeve showing (right_07, right_08; also right_6, right_7 of town_bar_drinks). Upright, and seen from behind, the arm is whole."
+   ],
+   "saloon_gun_gloves": [
+    "fail",
+    "Played twice. With his back to the sun the gloves turn pale yellow: 203,182,102 and 205,189,112 facing south and west in the saloon, 199,177,98 and 196,178,105 in the street, against 122-171 red facing north and east. The game's own light test allows 160 elsewhere and pins the town as it stands. The steel is not washed white. The founder was asked on 2026-12-24 whether the town should change too; no answer found."
+   ],
+   "town_mount": [
+    "pass",
+    "No freeze: longest frame 94 and 141 ms, he rides out on the trail. The first play failed because the plan pressed E while Dude was speaking; the plan now waits."
+   ],
+   "town_dude_finishes": [
+    "pass",
+    "Beside the horse the prompt says Let Dude finish and E does nothing; when he is done it says Mount horse and E puts him in the saddle. The rest of the gear was granted by the tester. Seen, not judged: the white horse's rump is burnt out to plain white in the sun."
+   ],
+   "town_receptionist": [
+    "pass",
+    "The doorman raises his arm and speaks first, then the lady in plum. Her moving lips could not be made out from here, and sound is off."
+   ],
+   "town_hotel_girls": [
+    "pass",
+    "Both stand, gesture and turn, no robe. The new scene with the coin was not played."
+   ],
+   "hideout_story": [
+    "pass",
+    "Winchester and helmet, five targets down, through the open door to the lift. Teaching steps skipped."
+   ],
+   "town_stockpile": [
+    "pass",
+    "Bright depot, one man picks at the gold rock, the barrow man smokes (loader_1 to hauler_3), the weigher and carrier hold their tools. The barrow was not seen moving, so its colour while pushed is not judged."
+   ],
+   "town_darts": [
+    "pass",
+    "Bought, three thrown, 30 on the slate."
+   ],
+   "ep1_to_ep2": [
+    "pass",
+    "The code is asked from the menu, not after the last boss; the carts start with no crash. This is not a browser, where the crash was."
+   ],
+   "ep1_boss3": [
+    "pass",
+    "Boss there; after his fall (skipped by the tester): film, card, Episode 2 carts run."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "Start to the boss gate with real keys."
+   ]
+  }
  }
 ]

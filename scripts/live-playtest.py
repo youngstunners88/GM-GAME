@@ -16,6 +16,7 @@ import argparse
 import calendar
 import concurrent.futures as cf
 import glob
+import hashlib
 import json
 import os
 import re
@@ -38,6 +39,7 @@ ENOUGH_BRANCHES, ENOUGH_HOURS = 3, 12  # play once this many branches went live,
 TURN_HOURS = 4  # a turn older than this belongs to a session that died
 SHARED = "origin/claude/live-playtest"  # both accounts leave their passes here before they reach master
 DEPLOY = "Deploy to itch.io via butler"
+WEB = "web/game/"  # where the web build sits inside its artifact
 
 
 def sh(*cmd):
@@ -195,6 +197,26 @@ def looks_at_risk(last, sha):
     return founder_eye.touched(sh("git", "diff", "--name-only", f"{last}..{sha}").splitlines(), table) if last else {n: [] for n in table}
 
 
+def sent(log):
+    """(run id, artifact id, sha256) of the web build a ship job downloaded, from its log."""
+    run = re.search(r"\brun-id: (\d+)", log)
+    art = re.search(r"- godot-web-export \(ID: (\d+), .*?sha256:([0-9a-f]{64})\)", log)
+    return (int(run[1]), int(art[1]), art[2]) if run and art else None
+
+
+def uploaded(run):
+    """(run id, artifact, sha256 or None) of the files itch was sent. Master may ship the build its train already made."""
+    for x in api(f"actions/runs/{run}/artifacts")["artifacts"]:
+        if x["name"] == "itch-build":
+            return run, x, None
+    ship = next(j for j in api(f"actions/runs/{run}/jobs")["jobs"] if any(s["name"] == DEPLOY for s in j["steps"]))
+    found = sent(sh("gh", "api", f"repos/{REPO}/actions/jobs/{ship['id']}/logs"))
+    if not found:
+        sys.exit(f"run {run} has no itch-build and its ship log names no other build")
+    source, number, digest = found
+    return source, {"id": number, "name": "godot-web-export"}, digest
+
+
 def fetch(a):
     run, sha, _ = live()
     game = os.path.join(a.dir, "game")
@@ -205,13 +227,26 @@ def fetch(a):
                 print("already here:", sha[:8])
                 return
     os.makedirs(game, exist_ok=True)
-    art = next(x for x in api(f"actions/runs/{run}/artifacts")["artifacts"] if x["name"] == "itch-build")
-    outer = os.path.join(a.dir, "itch-build.zip")
+    source, art, digest = uploaded(run)
+    outer = os.path.join(a.dir, "build.zip")
     with open(outer, "wb") as f:
         subprocess.run(["gh", "api", f"repos/{REPO}/actions/artifacts/{art['id']}/zip"], stdout=f, check=True)
-    with zipfile.ZipFile(outer) as z, z.open("lil-blunt-itch.zip") as inner:
-        zipfile.ZipFile(inner).extractall(game)
+    if digest:
+        with open(outer, "rb") as f:
+            got = hashlib.file_digest(f, "sha256").hexdigest()
+        if got != digest:
+            sys.exit(f"the download is {got[:12]} but itch was sent {digest[:12]}: fetch again")
+    with zipfile.ZipFile(outer) as z:
+        if art["name"] == "itch-build":
+            with z.open("lil-blunt-itch.zip") as inner:
+                zipfile.ZipFile(inner).extractall(game)
+        else:
+            for m in z.infolist():
+                if m.filename.startswith(WEB) and not m.is_dir():
+                    m.filename = m.filename[len(WEB):]
+                    z.extract(m, game)
     os.remove(outer)
+    print(f"build of run {source}")
     with open(stamp, "w") as f:
         f.write(sha)
     print("fetched", sha[:8], "->", game)
