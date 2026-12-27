@@ -1136,13 +1136,6 @@
       "state": "working",
       "at": 1798346354.679638
     },
-    "claude/fix-bar-inferno-shoulder-cbf3": {
-      "brief": "Task: Inferno's right shoulder shows a ragged hole when he bends over the saloon bar to set his glass down; make arms and shoulders stay whole. Context: plan bar_inferno_shoulder right_07/right_08 on build cbf377bb; ep2_bull_bar.gd, inferno_bull_rigged.glb. First find whether the mesh is open or stretched. Constraints: only this goal; keep the glass, the laid rifle, the woods rifle hold, the front delts, the bandana and the walk. Done: before/after of the same moment, a test with a number that fails on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "9590c804-1f49-5467-b4d8-fa1693bab74f",
-      "state": "working",
-      "at": 1798346419.3850229
-    },
     "claude/fix-saloon-gun-gloves-cbf3": {
       "brief": "Task: in the GoldMine street and saloon the gloves on the held gun stay olive leather and the steel is not washed white, whichever way he faces. Context: owner said yes on 2026-12-27 to changing the town's gun light; live cbf377bb shows glove red 196-205 with his back to the sun. Look at TOWN_KEY_* and set_town_key in src/episode2/chamber/ep2_viewmodel.gd; tests/ep2_gun_light_test.gd pins the old pale values. Constraints: gun light only; no change to glove/bracer art, poses, town light, lake/river/woods gloves; no jump at roads or doorways; claude/fix-held-grip-cbf3 may touch ep2_viewmodel.gd, keep both. Done: gun light test holds the town to the same olive and steel limits (fails on master), before/after four ways in street and saloon, ship.py ready.",
       "holder": "acct-dc90a8",
