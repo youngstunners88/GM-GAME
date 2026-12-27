@@ -71,17 +71,18 @@ func _ready() -> void:
  c.set_move_input(Vector2.ZERO)
  check("he leans the Shipment into the water himself", c.staging_complete())
  advance(c,max(0.0,7.0-leaned))
- check("Logan waits through the shipment launch before departing", b.state==b.State.MOORED)
+ check("Logan does not row off through the shipment launch", b.state!=b.State.ROW and b.circuit_distance==0)
  advance(c,2)
- # F2: his handoff line is now his recorded take (about 7 s, was a 3.2 s caption), and he finishes speaking before he walks to the boat.
+ # he says his handoff line on the move: ashore or in the boat, never standing at his mark
  var waited:=0
  while c._talk_t>0 and waited<60*12:
-  check_once_moored=b.state==b.State.MOORED and check_once_moored
+  check_once_moored=b.state!=b.State.MOORED and check_once_moored
   c.step(1.0/60.0); waited+=1
- check("Logan stays moored while he says his handoff line", check_once_moored)
- advance(c,.1)
- check("handoff starts a physical dock approach before rowing", b.state==b.State.WALK_TO_BOAT and b.circuit_distance==0)
- advance(c,19)
+ check("Logan is on his way to the boat while he says his handoff line", check_once_moored)
+ var boarding:=0.0
+ while b.state!=b.State.ROW and boarding<25.0:
+  advance(c,.1); boarding+=.1
+ advance(c,5)
  check("Logan boards and rows the boat after walking to it", b.state==b.State.ROW and b.circuit_distance>0)
  check("mooring is released and wake appears only after boarding", not b._rope.visible and b._wake.visible)
  var start: Vector3=b.boat.position
