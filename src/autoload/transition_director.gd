@@ -24,7 +24,9 @@ const MAX_SETTLE_SECONDS := 3.0
 ## A frame longer than this is "the stall" (shader compile / texture upload at the first draw).
 const STALL_MS := 250.0
 ## Film-frame -> live runner dissolve.
-const DISSOLVE_SECONDS := 0.18
+const DISSOLVE_SECONDS := 0.4
+## The scripts' and models' part of the bar in warm_behind_wipe; the hideout's files fill the rest.
+const WIPE_SCRIPTS_SHARE := 0.55
 ## A cover (the film's frozen last frame) that has been up this long shows the progress bar: after ~1.2 s of an
 ## unmoving picture a phone player starts to think the game crashed. It fades in over ALIVE_FADE_SECONDS.
 const ALIVE_AFTER_SECONDS := 1.2
@@ -93,6 +95,7 @@ var abort_count: int = 0
 var worst_step_ms: float = 0.0
 var _compiling: bool = false    # compile_with_bar is running: the bar is over the live picture
 var _compile_frac: float = 0.0
+var _compile_share: float = 1.0 # how much of the bar compile_with_bar fills
 var _waited: float = 0.0
 var _shown_for: float = 0.0
 var _settle: int = 0
@@ -285,13 +288,8 @@ func compile_with_bar() -> void:
 	var total: int = _late.size()
 	if total == 0:
 		return
-	_compiling = true
-	_compile_frac = 0.0
-	_progress_shown = 0.0
+	_show_compile_bar()
 	worst_step_ms = 0.0
-	_prog.modulate.a = 0.0
-	_prog.visible = true
-	_apply_card_layout()
 	while not _late.is_empty() and not _going:
 		await get_tree().process_frame
 		if _late.is_empty() or _going:
@@ -299,15 +297,60 @@ func compile_with_bar() -> void:
 		var t0: int = Time.get_ticks_usec()
 		_load_item(str(_late.pop_front()))
 		worst_step_ms = maxf(worst_step_ms, float(Time.get_ticks_usec() - t0) / 1000.0)
-		_compile_frac = 1.0 - float(_late.size()) / float(total)
+		_compile_frac = _compile_share * (1.0 - float(_late.size()) / float(total))
 	# Render the last queued model before giving the decoder the screen.
 	while not _render_queue.is_empty() and not _going:
 		await get_tree().process_frame
+	_hide_compile_bar()
+
+
+func _show_compile_bar() -> void:
+	_compiling = true
+	_compile_frac = 0.0
+	_progress_shown = 0.0
+	_prog.modulate.a = 0.0
+	_prog.visible = true
+	_apply_card_layout()
+	set_process(true)
+
+
+func _hide_compile_bar() -> void:
 	_compiling = false
 	if not _going:
 		_prog.visible = false
 		_progress_shown = 0.0
+		if state == S.IDLE or (state == S.READY and _render_queue.is_empty()):
+			set_process(false)
 	_apply_card_layout()
+
+
+## Everything Episode 2 opens with, loaded behind a cover that is already opaque (the wipe into the last stage), with the
+## bar over it. The boss film then starts and ends without a load. Returns at once when it is already in memory.
+func warm_behind_wipe(path: String) -> void:
+	if is_busy() or _compiling:
+		return
+	prewarm(path)
+	var room_to_warm: bool = Ep2HideoutWarm.wanted() and not Ep2HideoutWarm.done()
+	_compile_share = WIPE_SCRIPTS_SHARE if room_to_warm else 1.0
+	await compile_with_bar()
+	if room_to_warm and not _going:
+		_show_compile_bar()
+		_progress_shown = _compile_share
+		while not Ep2HideoutWarm.done() and not _going:
+			_compile_frac = lerpf(_compile_share, 1.0, Ep2HideoutWarm.progress())
+			Ep2HideoutWarm.step(BUDGET_COVERED_MS)
+			await get_tree().process_frame
+		_hide_compile_bar()
+	_compile_share = 1.0
+
+
+## Let go of a warmed destination the player is not heading for.
+func forget_warm() -> void:
+	if is_busy() or _compiling:
+		return
+	_reset_warm()
+	target_path = ""
+	Ep2HideoutWarm.release()
 
 
 func _is_script_or_scene(path: String) -> bool:
@@ -643,6 +686,7 @@ func _run(path: String) -> void:
 	var saw_stall: bool = false
 	var t_settle: int = Time.get_ticks_msec()
 	var last_us: int = Time.get_ticks_usec()
+	var last_frame_ms: float = 0.0
 	while float(Time.get_ticks_msec() - t_settle) / 1000.0 < MAX_SETTLE_SECONDS:
 		await get_tree().process_frame
 		var now_us: int = Time.get_ticks_usec()
@@ -650,12 +694,14 @@ func _run(path: String) -> void:
 		last_us = now_us
 		_settle += 1
 		_note_stall(frame_ms, path)
-		if frame_ms > STALL_MS:
+		# A slow machine draws every frame this slowly: only a frame well over its last one is the hitch.
+		if frame_ms > maxf(STALL_MS, last_frame_ms * 1.5):
 			saw_stall = true                  # the first draw's compile/upload hitch happened (hidden under the cover)
 			calm_after_stall = 0
 		elif saw_stall:
 			calm_after_stall += 1
 		# Done once the hitch is behind us (2 normal frames after it), or nothing stalled for a few frames.
+		last_frame_ms = frame_ms
 		if (saw_stall and calm_after_stall >= 2) or (not saw_stall and _settle >= SETTLE_FRAMES + 3):
 			break
 	# 5. REVEAL. The freeze ends HERE (before the StateMachine change that unpauses the tree), so the new scene's

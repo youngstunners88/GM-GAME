@@ -35,3 +35,8 @@ Read that skill before changing anything here; this file stays the mechanism. In
 - Still MEASURE-FIRST (do not "fix" without a browser number): a mobile warm-list tier, the hideout-cut warm. Gate numbers: `transition_director_test` has a 250 ms limit that the 254 ms `inferno_bull_rigged.glb` warm item sits on (a known flake).
 - Probe: `scripts/mobile-transition-probe.mjs` (needs `GM_HARNESS=1 bash scripts/ep2-local-export.sh`); proof recipe `gm-game-touch-flow-verification`; controls in Episode 2: `ep2-mobile-touch`.
 
+## Boss film and skip: what holds the picture
+- The Theora decoder blanks its own texture when a film ends, before `finished`: a cover taken from the player is black. The boss film ships its last frame (`stage3_boss_defeat_last.jpg`); re-export it whenever the film changes.
+- Episode 2 scripts and models load behind the wipe INTO Stage 3 (`TransitionDirector.warm_behind_wipe`, web only), not at the boss's death.
+- A skipped cliff film keeps its picture (`Ep2VideoFilm` `hold_picture`, `show_wait`, `release`) while the room is finished and its looks are drawn.
+- Measure with `node scripts/transition-timing-probe.mjs boss|skip <out>`: gaps, frozen and black time. Software GL: compare builds only.
