@@ -1269,13 +1269,6 @@
     }
   },
   "jobs": {
-    "claude/fix-river-rope-hands-9ce3": {
-      "brief": "Rope hands on the ridge and push gloves at the lake: his own colours (plans river_rope_hands, lake_push_gloves)",
-      "holder": "acct-dc90a8",
-      "session": "190201a4-1467-590b-9d49-0d5879c522c0",
-      "state": "working",
-      "at": 1798389552.1757894
-    },
     "claude/fix-woods-inferno-look-9ce3": {
       "brief": "Inferno Bull, woods walk with rifle upright: stiff brown-purple slab behind his left upper arm must go; one whole arm in his dark fur. Must not change: neck, scarf, bar straps, arm on the quad, one-handed rifle hold, walk, fur picture elsewhere.",
       "holder": "acct-dc90a8",

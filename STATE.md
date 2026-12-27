@@ -13,7 +13,6 @@ landed: 3c300f75 claude/fix-river-ridge-men-9ce3 (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (105s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
-build:  claude/fix-river-rope-hands-9ce3 (acct-dc90a8, 2026-12-27 16:39 UTC): Rope hands on the ridge and push gloves at the lake: his own colours (plans river_rope_hands, lake_push_gloves)
 build:  claude/fix-woods-inferno-look-9ce3 (acct-dc90a8, 2026-12-27 16:41 UTC): Inferno Bull, woods walk with rifle upright: stiff brown-purple slab behind his left upper arm must go; one whole arm in his dark fur. Must not change: neck, sc
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
