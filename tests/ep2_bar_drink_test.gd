@@ -167,10 +167,11 @@ func _ready() -> void:
 					lip_gap = maxf(lip_gap, edge.distance_to(lip))
 					lip_high = maxf(lip_high, edge.y - lip.y)
 	leaves = c.get_beat_name() == "MINISTER2"
-	for i in 40:                                     # both hands are on it by the time he has set off
+	for i in 40:                                     # it stands in his left fist by the time he has set off
 		c.step(1.0 / 60.0)
 		await get_tree().process_frame
-	leave_grip = _seg(hero.rifle, tap.world(rh).origin) + _seg(hero.rifle, tap.world(lh).origin)
+	leave_grip = _seg(hero.rifle, tap.world(lh).origin)
+	var leave_up: float = hero.rifle.global_basis.z.normalized().y
 	check("Lil Blunt's glass tips toward him: its open top turns to the eye", tip > 0.5, "camera-space up.z %.2f" % tip)
 	check("...and never pours away from him", tip_away > -0.02, "%.2f" % tip_away)
 	check("...in his own gloved hand, whole inside where it closes round the glass", glove and lined, "gloved %s, lined %s" % [glove, lined])
@@ -190,7 +191,7 @@ func _ready() -> void:
 	check("...and his other hand is off the rifle", sip_clear < INF and sip_clear > 0.30, "%.2f m" % sip_clear)
 	check("his glass never jumps", glass_step < 0.08, "%.3f m a frame" % glass_step)
 	check("both glasses stand on the bar at the end", c._glass.visible and c._glass2 != null and absf(c._glass2.global_position.y - _saloon(Vector3(0.0, 1.2, 0.0)).y) < 0.01 and c._glass2.global_basis.y.y > 0.99)
-	check("he leaves with the rifle in both hands", leaves and hero.rifle.visible and leave_grip < 0.60, "%s, wrists %.2f m from the rifle" % [c.get_beat_name(), leave_grip])
+	check("he leaves with the rifle upright in his left hand", leaves and hero.rifle.visible and leave_grip < 0.30 and leave_up > 0.85, "%s, wrist %.2f m from the rifle, up %.2f" % [c.get_beat_name(), leave_grip, leave_up])
 	# --- left early: from any point of the scene the rifle is in his hands again
 	c._advance_to(GoldTownChamber.Beat.DRINKS)
 	bull.position = _saloon(Vector3(0.9, 0.0, -7.2))

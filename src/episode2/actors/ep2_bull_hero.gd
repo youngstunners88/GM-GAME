@@ -17,10 +17,11 @@ var _hand: int = -1
 var _scale: float = 1.5
 var motion: Ep2MotionLayer = null
 var hip: Ep2BullHipFire = null
-## His hands and face while he talks (Ep2BullSpeak); a chamber that wants him at ease between walks sets `at_ease`.
+## His hands and face while he talks (Ep2BullSpeak).
 var speak: Ep2BullSpeak = null
-var at_ease: bool = false
-const EASE_S := 0.55
+## Rifle upright in his left fist, right arm free: how he stands and walks. A chamber clears it just before both his hands must be on the
+## rifle (laying it on the bar, climbing onto the quad).
+var at_ease: bool = true
 ## The saloon bar (rifle down, glass, rifle up), once the chamber has asked for it with at_bar().
 var bar: Ep2BullBar = null
 ## The fist's world position on the FINAL drawn pose (after every modifier), refreshed on skeleton_updated. Godot 4.3 restores modified bone
@@ -123,6 +124,7 @@ func _setup(with_rifle: bool) -> void:
 		grade(bull.model)
 	rest_arm = Ep2BullRestArm.new()
 	rest_arm.name = "BullHeroRestArm"
+	rest_arm.actor = bull
 	rest_arm.hold_left = PAINTED_GLB
 	sk.add_child(rest_arm)
 	motion = Ep2MotionLayer.new()
@@ -130,7 +132,8 @@ func _setup(with_rifle: bool) -> void:
 	motion.bull_carry = true
 	sk.add_child(motion)
 	hip = add_hip_fire(bull)
-	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in both hands from the first frame
+	hip.hold = 1.0 if with_rifle and not RIFLE_IN_MESH else 0.0    # dressed with the rifle: in his hand from the first frame
+	hip.easy = hip.hold
 	speak = Ep2BullSpeak.new()
 	speak.name = "BullSpeak"
 	speak.hero = self
@@ -198,6 +201,7 @@ func _step(dt: float) -> void:
 	var seated: bool = clip.contains("Sit") or clip.contains("sit")
 	var reaching: bool = bull.reach_weight("Right") > 0.01 or bull.reach_weight("Left") > 0.01
 	rest_arm.resting = (not seated or clip.contains("Chair")) and not reaching
+	rest_arm.at_once = seated                # his hands go to the bars or his lap with the clip's own cut
 	rest_arm.hold_left = PAINTED_GLB and bull.reach_weight("Left") < 0.01
 	if rifle:
 		var want: bool = not RIFLE_IN_MESH and not seated and bull.is_visible_in_tree()
@@ -222,8 +226,8 @@ func _step(dt: float) -> void:
 		hip.rifle_scale = _scale
 		if not rifle_at_bar():
 			hip.hold = move_toward(hip.hold, 1.0 if (rifle != null and _want_rifle) else 0.0, dt * 5.0)
-		var still: bool = at_ease and _want_rifle and not seated and not aiming and not reaching and not bull.is_walking() and not rifle_at_bar()
-		hip.easy = move_toward(hip.easy, 1.0 if still else 0.0, dt / (EASE_S if still else 0.35))
+		var one_hand: bool = at_ease and _want_rifle and not seated and not aiming and bull.reach_weight("Left") <= 0.01 and not rifle_at_bar()
+		hip.ease_toward(one_hand, dt)
 		speak.tick(dt)
 		_tick_ride_shot(dt)
 

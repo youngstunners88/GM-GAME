@@ -39,6 +39,9 @@ static var left_pole := [Vector3(0.3, -0.95, 0.0), Vector3(0.8, -0.2, 0.0)]
 ## right arm hangs free. Hand from the left shoulder and the barrel's lean (his left, up, his front; metres of the 2.4 m model).
 static var stance_hand := Vector3(0.24, -0.50, 0.32)
 static var stance_axis := Vector3(0.27, 0.95, 0.08)
+## The same stance in a tight room (the lift cage): the rifle nearer his chest, so it stands neither in the wall nor in Lil Blunt's view.
+const CLOSE_HAND := Vector3(0.07, -0.50, 0.32)
+const CLOSE_AXIS := Vector3(0.08, 0.98, 0.08)
 static var stance_turn := 0.35
 static var stance_cant := 0.0
 static var stance_pole := Vector3(0.3, -0.9, -0.5)
@@ -59,8 +62,13 @@ var aim_target: Vector3 = Vector3.ZERO
 var has_target: bool = false
 ## 0..1 how much the hold drives the arms (0 while he sits on the quad / a crate with the rifle away).
 var hold: float = 1.0
-## 0..1: the rifle upright in his left hand alone (STANCE), his face clear and his right hand free (he stands and talks).
+## 0..1: the rifle upright in his left hand alone (STANCE), his face clear and his right hand free (standing, walking, talking).
 var easy: float = 0.0
+## Whether he keeps it close (CLOSE_HAND), and how far he has got there.
+var close: bool = false
+var _close: float = 0.0
+const EASE_S := 0.55
+const BOTH_HANDS_S := 0.35
 ## Work out the carry (`rifle_xf`) even while `hold` is 0: Ep2BullBar moves the rifle between it and the bar.
 var solve_carry: bool = false
 ## The rifle prop's scale (the chamber's own: Ep2BullHero._scale, SmeltingFacilityChamber.BULL_RIFLE_SCALE).
@@ -91,6 +99,12 @@ var rifle_valid: bool = false
 ## Last solve: palm-to-marker error (m) per hand, NAN when that hand is not on the rifle.
 var right_error: float = NAN
 var left_error: float = NAN
+
+
+## One step between the one-handed stance and both hands on the rifle.
+func ease_toward(one_hand: bool, dt: float) -> void:
+	easy = move_toward(easy, 1.0 if one_hand else 0.0, dt / (EASE_S if one_hand else BOTH_HANDS_S))
+	_close = move_toward(_close, 1.0 if close else 0.0, dt / EASE_S)
 
 
 func _process_modification() -> void:
@@ -128,8 +142,8 @@ func _process_modification() -> void:
 	var h: float = actor.height_m / 2.4
 	# how far each hand has left the rifle for something else (0 on it, 1 away): the hold hands over along the reach, never in one frame
 	var left_away: float = smoothstep(0.0, 1.0, actor.reach_weight("Left"))
-	var right_away: float = 1.0 if right_busy else smoothstep(0.0, 1.0, actor.reach_weight("Right"))
-	if left_away >= 0.999 and right_away >= 0.999:
+	var right_off: float = 1.0 if right_busy else smoothstep(0.0, 1.0, actor.reach_weight("Right"))
+	if left_away >= 0.999 and right_off >= 0.999:
 		return
 	# --- the body frame (x = his LEFT, y = UP, z = his FRONT), turned toward a target inside the aim limits
 	var front: Vector3 = Basis(Vector3.UP, actor.facing) * Vector3.BACK
@@ -161,14 +175,15 @@ func _process_modification() -> void:
 		grip -= rb.z * 0.06 * h * recoil                                    # the stock drives back into him
 		rb = _rifle_basis((rb.z + up * 0.22 * recoil).normalized(), rb.y)   # and the muzzle climbs
 	var e: float = smoothstep(0.0, 1.0, easy) * (1.0 - w)
+	var right_away: float = right_off * (1.0 - e)            # in the stance his right hand is free already: the rifle stays where it is
 	grip = _in_reach(sk, ids, xf, rb, grip, s, h, _hand_basis(rb, true, w), _hand_basis(rb, false, w))
 	var held: Vector3 = FORE_GRIP                 # where his left hand is on the rifle
 	var stance: float = 0.0                       # how much of that hand's hold is the stance's
 	if e > 0.0:
 		stance = e * (1.0 - right_away)
 		var from: Vector3 = grip + rb * ((FORE_GRIP - WRIST_GRIP) * s)
-		var side_at: Vector3 = lsh + body * (stance_hand * h)
-		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((body * stance_axis).normalized(), -left).get_rotation_quaternion(), e))
+		var side_at: Vector3 = lsh + body * (stance_hand.lerp(CLOSE_HAND, _close) * h)
+		rb = Basis(rb.get_rotation_quaternion().slerp(_rifle_basis((body * stance_axis.lerp(CLOSE_AXIS, _close)).normalized(), -left).get_rotation_quaternion(), e))
 		held = FORE_GRIP.lerp(WRIST_GRIP, e)
 		var in_hand: Basis = _left_hold(rb, w, e)
 		var at: Vector3 = from.lerp(side_at, e) + fwd * 0.14 * h * sin(PI * e)
@@ -197,8 +212,8 @@ func _process_modification() -> void:
 	rifle_xf = Transform3D(rb.scaled(Vector3.ONE * s), grip - rb * (WRIST_GRIP * s))
 	rifle_valid = true
 	var k: float = clampf(hold, 0.0, 1.0)
-	if right_away < 0.999 and e < 1.0:
-		var kr: float = k * (1.0 - right_away) * (1.0 - smoothstep(0.0, 0.45, e))
+	if right_off < 0.999 and e < 1.0:
+		var kr: float = k * (1.0 - right_off) * (1.0 - smoothstep(0.0, 0.45, e))
 		var off: float = _grip_hand(sk, ids["Right"], true, grip, rhand, h, inv, body * (right_pole[0] as Vector3).lerp(right_pole[1], w), kr)
 		right_error = off if e <= 0.0 and right_away <= 0.0 else NAN
 	if left_away < 0.999:
@@ -345,8 +360,11 @@ func _hold_bars(sk: Skeleton3D) -> void:
 	if r.has(-1) or l.has(-1):
 		return
 	var k: float = clampf(bars, 0.0, 1.0)
+	var spine: int = sk.find_bone("Spine")
+	var upright: Transform3D = sk.get_bone_global_pose(spine)
 	_lean_to_bars(sk, l, bar_left, k)
 	_lean_to_bars(sk, r, bar_right, k)
+	Ep2BullBar.bend_back(sk, spine, upright)
 	right_error = _hand_to(sk, r, bar_right, Ep2BullHero.RIGHT_PALM_M * h, inv, -left, k)
 	left_error = _hand_to(sk, l, bar_left, Ep2BullHero.LEFT_PALM_M * h, inv, left, k)
 

@@ -1,0 +1,260 @@
+{
+ "goal": "In daylight Inferno looks like the founder's picture from the front and the back, and walks upright with his own stride and heel kick, boots on the ground",
+ "shipped": "",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "log": "c.get_bull().set('visible',true)"
+  },
+  {
+   "log": "c.set('_minister_task','')"
+  },
+  {
+   "place": [
+    -6,
+    1372
+   ]
+  },
+  {
+   "log": "c.get_bull().set('position',Vector3(-2,0,1376))"
+  },
+  {
+   "wait": 0.5
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0,1.7,4.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_front"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(3,1.7,3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_front_left"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.7,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_left"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0,1.7,-4.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_back"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-3,1.7,-3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_back_right"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(-4.2,1.7,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.5,0)",
+    "fov": 50
+   },
+   "shot": "stand_right"
+  },
+  {
+   "log": "c._bull_route([Vector3(-2,0,1352)],1.4)"
+  },
+  {
+   "wait": 1
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_00"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_01"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_02"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_03"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_04"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_05"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_06"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_07"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "log": "[c._bull.is_walking(),c._bull.global_position]"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(4.2,1.2,0.3).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_side_08"
+  },
+  {
+   "wait": 0.14
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0.3,1.2,-4.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_back_00"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0.3,1.2,-4.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_back_01"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0.3,1.2,-4.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_back_02"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(0.3,1.2,-4.0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0,1.3,0)",
+    "fov": 50
+   },
+   "shot": "walk_back_03"
+  },
+  {
+   "wait": 0.2
+  },
+  {
+   "expect": "he walked down the street",
+   "is": "c._bull.global_position.z<1373"
+  }
+ ]
+}

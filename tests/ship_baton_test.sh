@@ -58,6 +58,8 @@ ok "go names each session's role" 'ship $S go | grep -q "YOU ARE THE SHIPPER" &&
 ship $S tell "watch the lake branch" >/dev/null
 first=$(ship $O go); second=$(ship $O go)  # read to the end: a closed pipe would stop `go` before it marks the message read
 ok "the other side gets a message once" 'grep -q "watch the lake branch" <<<"$first" && ! grep -q "watch the lake branch" <<<"$second"'
+ship $S tell "older note" >/dev/null; ship $S tell "newer note" >/dev/null
+ok "the newest message comes first" '[ "$(baton $O status | grep -oE "(older|newer) note" | sed -n 1p)" = "newer note" ]'
 ok "a credential in a message is refused" '! ship $S tell "ghp_abcdefghijklmnopqrstuvwxyz" >/dev/null 2>&1'
 ship $O takeover > "$T/swap.log" 2>&1 & W=$!
 for _ in $(seq 40); do [ "$(field wanted)" != None ] && break; sleep 0.25; done

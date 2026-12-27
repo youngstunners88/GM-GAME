@@ -1139,12 +1139,15 @@ jobs:
           # Inferno wears the founder's picture on his front, and his back is the same fur, leather and denim
           python3 tools/ep2_forge/inferno_look.py --check > ep2-inferno-look.log 2>&1 || { echo "GATE_FAIL ep2-inferno-look.log"; cat ep2-inferno-look.log; exit 1; }
           grep -q 'EP2_INFERNO_LOOK: 9 checks, 0 FAIL' ep2-inferno-look.log || { echo "GATE_MISSING ep2-inferno-look.log: EP2_INFERNO_LOOK: 9 checks, 0 FAIL"; cat ep2-inferno-look.log; exit 1; }
+          # no unpainted black skin inside Inferno's fur: it opens as a black patch when he reaches forward
+          python3 tools/ep2_forge/inferno_hidden_fur.py --check > ep2-hidden-fur.log 2>&1 || { echo "GATE_FAIL ep2-hidden-fur.log"; cat ep2-hidden-fur.log; exit 1; }
+          grep -q 'EP2_HIDDEN_FUR: 1 checks, 0 FAIL' ep2-hidden-fur.log || { echo "GATE_MISSING ep2-hidden-fur.log"; cat ep2-hidden-fur.log; exit 1; }
           # Inferno's helmet, horns, neck, harness, belt and trousers show no stripes from behind
           python3 tools/ep2_forge/inferno_back.py --check > ep2-back.log 2>&1 || { echo "GATE_FAIL ep2-back.log"; cat ep2-back.log; exit 1; }
           grep -q 'EP2_BACK: 3 checks, 0 FAIL' ep2-back.log || { echo "GATE_MISSING ep2-back.log: EP2_BACK: 3 checks, 0 FAIL"; cat ep2-back.log; exit 1; }
           python3 tools/ep2_forge/inferno_finger_bones.py --check > ep2-finger-bones.log 2>&1 || { echo "GATE_FAIL ep2-finger-bones.log"; cat ep2-finger-bones.log; exit 1; }
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_inferno_grip_test.tscn > inferno-grip-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc inferno-grip-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' inferno-grip-tests.log | head -20; exit 1; }
-          grep -q 'EP2_INFERNO_GRIP: 16 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }
+          grep -q 'EP2_INFERNO_GRIP: 26 checks, 0 FAIL' inferno-grip-tests.log || { echo "GATE_MISSING inferno-grip-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' inferno-grip-tests.log | head -20; exit 1; }
           # J14 FIX THE SHIT 4 (founder 2026-12-14 "I told you not to put the fucking mountain in the road"): the town's desert mesas (which the trail and the
           # auction road carry in a continuous run) stand clear of every road - the woods ride, the lake trail and the auction branch - and none fills the road's view.
           timeout 200 "$GODOT_BIN" --headless res://tests/ep2_mountain_off_road_test.tscn > mountain-off-road-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc mountain-off-road-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' mountain-off-road-tests.log | head -20; exit 1; }

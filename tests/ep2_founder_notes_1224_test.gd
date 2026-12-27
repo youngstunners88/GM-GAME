@@ -288,7 +288,7 @@ func _test_inferno() -> void:
 	check("...his hand really gets there", miss < 0.05, "(%.3f m)" % miss)
 	bull.walk_to(bull.position + Vector3(0.0, 0.0, -4.0), 1.4)
 	await _drawn(c, 1.0)
-	check("walking off he has the rifle in both hands again", hero.hip.easy == 0.0 and hero.hip.right_error < 0.05, "(%.3f m)" % hero.hip.right_error)
+	check("walking off he still has it upright in his left hand", bull.is_walking() and hero.hip.easy >= 0.99 and hero.hip.left_error < 0.03, "(%.3f m)" % hero.hip.left_error)
 	var hide: Array = bull.skeleton.find_children("*", "MeshInstance3D", false, false).filter(func(m: MeshInstance3D) -> bool: return m.get_surface_override_material(0) is ShaderMaterial)
 	check("his skin is drawn by the hide shader", not hide.is_empty())
 	c.queue_free()

@@ -1689,6 +1689,7 @@ func _bull_mount() -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
 	if hero != null:
 		hero.ride_stow_from_hands()
+		hero.at_ease = true
 
 
 ## ...and gets off (standing idle, hands free) at the ridge.
@@ -1710,6 +1711,9 @@ func _bull_dismount() -> void:
 func _bull_swing_on() -> void:
 	_bull.stop()
 	_bull.clear_face_goal()
+	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero
+	if hero != null:
+		hero.at_ease = false                     # both hands on the rifle before he sits down with it
 	_bull_swing = {"from": _bull.position, "to": _bull_seat_position(), "t": 0.0, "dur": 0.85, "yaw0": _bull.facing, "yaw1": _quad_yaw,
 		"on": true, "switched": false, "arc": 0.45}
 
