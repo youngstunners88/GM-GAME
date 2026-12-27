@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Our own checks: what the audit led to** (tooling only, ready for the next train; the game is unchanged).
+  - **New skill `check-that-bites`:** how to make sure a check really stops its fault, for every new gate, test, hook or probe.
+  - **Owner of the gates:** GitHub now names the founder's account for the files that decide what ships, instead of a stranger's from a template. It asks for a review, it blocks nothing.
+  - **Still open:** three session hooks. The edit was refused, so they are as they were. A forced push to master is not stopped by them, and master has no protection on GitHub.
+  - Report: `docs/quality/HARNESS_AUDIT_2026-12-26.md`.
 - 2026-12-27 (newest): **Episode 2 freezes: loading a save no longer ends in one long freeze, and checks now stop these faults coming back** (LIVE on itch (master `250fb7d1`, uploaded 2026-12-27 11:14 KST); not founder-verified, hard-refresh).
   - **It was the game, not the computer.** Five stops on the itch page on 26 December, all on older builds: three on entering Episode 2 (a missing file, fixed that evening), two after 20 to 40 minutes with the browser's memory full (fixed 27 December 02:30 KST).
   - **Memory fix confirmed here:** ten minutes in town and ten at the lake at full speed, about 6,400 and 4,400 sounds: level at the end, 388 and 317 MB of 2,048.

@@ -8,7 +8,7 @@ and any search match in them was discarded, so check any setting or model ID kep
 
 **Summary.** The gates are many and strict, but almost all run without a browser, and every crash was a browser crash. Nothing read
 the crash reports the game was already sending. The tool that proves what players get could not start in a cloud session.
-Counts: H1 0, H2 0, H3 0, H4 4, worth adding 1, transcript evidence 0.
+Counts: H1 0, H2 0, H3 0, H4 6, worth adding 1, transcript evidence 0.
 
 This audit did not measure what any change does to the agents' work. Test each change before you rely on it.
 
@@ -16,29 +16,27 @@ This audit did not measure what any change does to the agents' work. Test each c
 |---|---|---|---|---|---|
 | 1 | `scripts/live-itch-probe.mjs:21` | H4, check broken: it looked for Playwright only in the laptop's npx cache and ended with ERR_MODULE_NOT_FOUND in a cloud container (seen in this session) | one laptop | High | **Applied**: falls back to `scripts/lib/pw.mjs` |
 | 2 | Playtest routine, step 1 | Worth adding: no step read real crash reports. Five stops on 2026-12-26 were in Sentry before the founder reported them | a missing piece | High | **Applied**: `scripts/crash-report.py` in `playtest-cycle` step 1 |
-| 3 | `.claude/hooks/validate-commit.sh:22`, `validate-push.sh:22` | H4, command-text matching: `^git commit` and `^git push` do not match `cd x && git commit` or `a; git push`, the form most sessions use. The checks then silently do nothing | unknown | High | **Proposed** below |
-| 4 | `.claude/hooks/session-stop.sh:18-25` | H4, not idempotent: each stop appends the whole of `active.md` to the log again | unknown, lookup shallow | Medium | **Proposed** below |
-| 5 | `.github/CODEOWNERS:6-15` | H4, gates the agent can edit: the named owner is `Donchitos`, not this repository's owner, and `.github/workflows/`, `scripts/ci/` and `tests/` have no owner line of their own | an upstream template | Medium | `flag`: the founder decides who owns the gates |
+| 3 | `.claude/hooks/validate-commit.sh:22`, `validate-push.sh:22` | H4, command-text matching: `^git commit` and `^git push` do not match `cd x && git commit` or `a; git push`, the form most sessions use. Seen 2026-12-27: `cd . && git push --force origin master` passes without a word | unknown | High | **Open**: the edit was refused, see below |
+| 4 | `.claude/hooks/session-stop.sh:18-25` | H4, not idempotent: each stop appends the whole of `active.md`, and the last 8 hours of commits, to the log again | unknown, lookup shallow | Medium | **Open**: the edit was refused, see below |
+| 5 | `.github/CODEOWNERS` | H4, gates the agent can edit: the named owner was `Donchitos`, not this repository's owner, and the gates had no line of their own | an upstream template | Medium | **Applied** 2026-12-27: owner `youngstunners88`, own lines for the gates. It only asks for a review |
+| 6 | GitHub, branch `master` | H4, gates the agent can edit: master has no branch protection, so nothing outside the sessions stops a force-push | unknown | High | `flag`: a GitHub setting, the founder decides. It must still let the train and the export commit push |
+| 7 | `tests/ship_{baton,train,relay,check}_test.sh` | H4, a check nobody runs: no workflow names the tests of the shipping tools | unknown | Medium | `flag`: about a minute each |
 
 Kept on purpose: the front-page lock and its CI check, the security sentinel, the five-loop limit of the gauntlet, the retry limits of the
 dispatch scripts, one-pass playtests.
 
-## Proposed, not applied
+## Open: the hooks
 
-```diff
---- a/.claude/hooks/validate-commit.sh   (behavioural)
--if ! echo "$COMMAND" | grep -qE '^git[[:space:]]+commit'; then
-+if ! echo "$COMMAND" | grep -qE '(^|[;&|(]|&&)[[:space:]]*git[[:space:]]+commit'; then
---- a/.claude/hooks/validate-push.sh     (behavioural)
--if ! echo "$COMMAND" | grep -qE '^git[[:space:]]+push'; then
-+if ! echo "$COMMAND" | grep -qE '(^|[;&|(]|&&)[[:space:]]*git[[:space:]]+push'; then
---- a/.claude/hooks/session-stop.sh      (mechanical)
--if [ -f "$STATE_FILE" ]; then
-+SEEN="$SESSION_LOG_DIR/.active.sha"
-+NOW=$(sha256sum "$STATE_FILE" 2>/dev/null | cut -c1-64)
-+if [ -f "$STATE_FILE" ] && [ "$NOW" != "$(cat "$SEEN" 2>/dev/null)" ]; then
-+    echo "$NOW" > "$SEEN"
-```
+The first proposal (a wider pattern at the start of the command) was too weak. It would have changed almost nothing:
+- The hook runs before the command. In `git add -A && git commit` nothing is staged yet, so there is still nothing to check.
+- `validate-commit.sh` looks at `design/gdd/`, `src/gameplay/` and `assets/data/`. None of them exists here.
+- `validate-push.sh` only prints a warning and exits 0, which the agent never sees.
 
-**To verify:** commit a broken JSON under `assets/data/` with `cd . && git commit` in a scratch clone: blocked after the change, not before. Stop a session
-twice without touching `active.md`: one entry. Try one change at a time.
+What they should do:
+- **Commit:** read the git commands inside the call (chains, `cd`, `git -C`; not quoted text or heredocs). Stop the commit when a `.json` file it is
+  about to include is not valid JSON, counting files a `git add` in the same call will stage. All 455 tracked `.json` files are valid today.
+- **Push:** exit 2 on a force-push or deletion of master, however it is written. Pushing a branch, with or without force, stays allowed.
+- **Stop:** write a log entry only when commits, open changes or `active.md` differ from the last entry.
+- **Proof:** a test with these cases that fails on the hooks as they are now, named in the `guards` job.
+
+A session may not change its own guards without being let through: approve the edit when it is asked for, or make it by hand.
