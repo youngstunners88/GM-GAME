@@ -14,7 +14,8 @@
       "sha": "697e57b2297c6196bb8d78c3a5dcaea55b280f3e",
       "branches": [
         "claude/sweet-ritchie-yl5trw"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
