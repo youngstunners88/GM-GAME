@@ -1257,13 +1257,6 @@
     }
   },
   "jobs": {
-    "claude/jolly-dirac-lf1mcr": {
-      "brief": "Task: ten founder notes 2026-12-27 'Lake fix': 1 pauses near Logan after the trail fight; 2 Logan meeting reads as one conversation when he patches the horse first, and Logan walks to his boat during his last words; 3 Hammer's men react to the pickaxe on the ridge; 4 ridge men stand there from the start and shoot when they see him, no pop-in; 5 more men on rafts and some in the river wood; 6 blood on the water for bears and raft men; 7 rope: gun put away, both hands throw and haul; 8 the lost Blaze Rush magic skateboard; 9 the desert trail stays behind the lake after the ridge; 10 the Laker song only at the lake, the two theme songs elsewhere. Context: river_cover.gd, logans_lake.gd, lake_trail.gd, ep2_session_root.gd, world_routes.gd, draw_music.gd, ep2_logan_skiff.gd, dashmode/. New skills under .claude/skills. Constraints: front page locked, packs under 199229440 bytes, no teleports, no cuts. Done: a gate per item that fails on the old game, before/after captures, STATUS.md, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "43a728ac-963c-53a4-ae80-9abff11ebf32",
-      "state": "working",
-      "at": 1798359333.0061007
-    },
     "claude/fix-bar-inferno-shoulder-81c6": {
       "brief": "Task: Inferno Bull's body tears in two poses: (1) at the saloon bar the skin of neck, scarf and collar opens on the right as he bends to set his glass down (plan bar_inferno_shoulder); (2) in the two-handed carry the back of his left upper arm stands off as a flap (plan woods_inferno_look). Context: follow-up of 1ba03ce8 (follower joints, bend_back in ep2_bull_bar.gd); it missed neck/scarf/collar. claude/project-thread-oiphmb changes the carry to one hand AND edits inferno_bull_rigged.glb: avoid a binary conflict, check fault 2 on top of it before touching the carry. Constraints: only these two; paint, walk, boots, right shoulder, glass and rifle motion unchanged; no edits to plans, goals, verdicts; front page locked. Done: before/after of the same moments, a test with a number that fails on master, inferno_gates.sh after, ship.py ready. Fault 1 may ship alone.",
       "holder": "acct-dc90a8",
