@@ -207,6 +207,10 @@ func advance_opening_lift() -> float:
 	return _pb_node.build_progress()
 
 
+func opening_lift_progress() -> float:
+	return _pb_node.build_progress() if _pb_id == "mine_lift" and is_instance_valid(_pb_node) else 0.0
+
+
 func opening_lift_ready() -> bool:
 	if _plan.is_empty() or _plan[_segment].get("chamber", "") != "smelting_facility":
 		return true

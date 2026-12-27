@@ -5,8 +5,9 @@ He is painted by a front projection of the T-pose sheet, so any face that does n
 their own surface: a neutral tiling grain times a colour per vertex, taken from the front of the same part. Bare skin on the torso takes the
 sheet's fur patch. The harness is told from skin by its sculpted edges. Shape, skin weights and clips stay.
 
+inferno_paint.py paints him now and uses the part finder here; only the check below is still run.
+
   python3 tools/ep2_forge/inferno_back.py [glb] --check     # the gate (EP2_BACK), numpy + PIL
-  python3 tools/ep2_forge/inferno_back.py [glb]             # rewrite in place, after inferno_bandana.py (needs scipy)
 """
 import io
 import sys

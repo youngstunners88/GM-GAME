@@ -73,6 +73,6 @@ The floor function must return the height the scene's spots were set at, not a f
 
 ## The other cause: the clip, not the floor
 If he sinks on a flat floor, and only while he moves, the walk clip was made for another skeleton (Inferno: 9 to 22 cm under at every moment
-of the stride, planted boots sliding 57 cm). Measure the skinned soles through the whole clip, not the actor's `y`. `Ep2BullGait` solves his
-legs on his own rig and lifts his run; gate `tests/ep2_bull_boots_test.tscn` (`-- old` shows the library clips). Pictures:
+of the stride, planted boots sliding 57 cm). Measure the skinned soles through the whole clip, not the actor's `y`. `Ep2BullGait` keeps
+his clip (stride, knees, heel kick), levels each boot that carries him and holds it still; never swap in a new walk (`ep2-fix-one-keep-the-rest`); gate `tests/ep2_bull_boots_test.tscn` (`-- old` shows the library clips). Pictures:
 `tools/ep2_shots/bull_boots_shot.tscn`, `bull_boots_rooms_shot.tscn`.
