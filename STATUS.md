@@ -3,9 +3,17 @@
 - 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
   - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
   - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.
-  - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.6 cm now (limit 14).
+  - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.4 cm now (limit 14). On the quad his skin is pulled 18.4 cm at most (limit 20).
   - **Back of his left arm (the flap in the two-handed carry): not fixed here.** He now carries the rifle in one hand and the black hollow is gone, but in the woods a thin sheet still stands along the back of that arm. The next playtest decides.
   - **Seen, not changed:** a small red sliver shows through his right strap beside the buckle, also standing upright. It was there before.
+- 2026-12-27 (newest): **Lake fix: all eleven notes built** (changed, waiting for the playtest and the founder; ready, ships on the next train).
+  - **Logan:** no long pause walking up to him (worst frame 33-37 ms, was 115). They greet once; after the salve Lil Blunt thanks him and the talk goes on. He walks to his boat during his last words.
+  - **Hammer's men:** the ridge men stand there from the start and shoot when they see him. The pickaxe staggers a man, the second blow kills him. Thirteen men come on rafts, seven shoot from the far wood. Shot men and bears bleed on the rafts and in the water.
+  - **The rope:** his gun is put away. Two gloves swing, throw, reel in and pull hand over hand. Aiming draws the gun again.
+  - **The skateboard is back in Blaze Rush,** one on each course. It waits glowing on the floor, carries him over the gap and the candles, and sets him down. Left / right leans, a tap pops it.
+  - **One world:** the ride back to Dude has the same light as the ride in, and the trail stays behind the shore after the ridge. The lake's song plays only at the lake.
+  - **Gloves:** the lake's and ridge's light bleached his gloves; every gun is now matched to it, all seven checked. Pictures: `docs/captures/lake-fix-1227/`.
+  - **Tests:** `EP2_LAKE_FIX_1227` and `BLAZE_BOARD` (new). Not checked: a browser, a phone; the new voice line was not listened to.
 - Skill list in each session cut from about 9.8k to 5k tokens: 481 project skills are now reached through 11 router skills and `scripts/find-route.py`. No game change. Code Mode setup for a laptop terminal: `ops/token/CONTEXT.md`.
 - 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (LIVE on itch: master `11dccdd9`, uploaded 2026-12-27 19:33 KST; not founder-verified, hard-refresh). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
   - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
@@ -1831,7 +1839,7 @@ Pictures: `docs/episode2-quality/living_woods_2026-10-13.jpg`. Gates: all 8 Epis
 - **Web overlay hardened.** `web/launcher.js` only accepts numbers for combo, score and coins from the game, and treats achievement ids as plain text.
 - **Smoke Lounge backdrop.** The two lounge plates repeated with a hard vertical join (3.4x the art's own detail). They are now drawn as a plate plus its mirror, so every join is the same column. No artwork was edited. (The lounge video normally covers them; this is the fallback when a browser cannot play it.)
 - **Five out-of-date tests corrected**, none were game bugs: boss voice level (2nd boss is deliberately quieter), vault music (each vault plays its own track, never the stage theme), Blaze Rush boss timing, the background seam list, and two checks that hit a script error and silently skipped while printing ALL PASS.
-- **Found, not fixed (needs your call): the magic skateboard.** The Blaze Rush board stretch is marked FIXED in an old report, but there is no code for it in the game. Only its test and level data exist. It looks like it was lost long ago. Say the word and I will rebuild it.
+- **The magic skateboard** was missing from Blaze Rush; it was rebuilt on 2026-12-27 (see the top of this page).
 - **Not a bug:** `icp_contract_test` needs a local mock server; the capture tools and the 2000-cycle stress soak are not CI gates.
 Checks: sentinel 18/18, front-page lock OK, green-VFX gate OK, script compile gate 270 scripts and 205 scenes OK.
 

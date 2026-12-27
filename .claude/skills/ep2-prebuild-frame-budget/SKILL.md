@@ -53,3 +53,7 @@ No trail is in the world, so riding out built the whole trail in one 2.9 s frame
 the auction road (the trail asks for the road near the fork), and the lake's mouth waits on it (`_wants_handoff`, `world_routes.tick`). Gate
 `tests/ep2_lake_resume_trail_test`. `auction_ride_audio.tscn -- scale=1` run headless prints every frame over 60 ms on the ride. STILL OPEN: the
 auction road's own steps on the trail reach 100-250 ms, and the hand-over at the fork ~120 ms.
+
+## The walk to Logan
+Two builds ran whole in one frame each as he came near: Logan's dock gait and the river wood (110-115 ms). They now build in slices; worst frame on the walk
+33-37 ms (native, not measured in a browser). `tools/ep2_perf/lake_arrival_frames.tscn` prints the frames.

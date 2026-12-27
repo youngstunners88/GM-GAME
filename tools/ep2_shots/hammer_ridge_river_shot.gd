@@ -1,6 +1,6 @@
 extends Node
 ## Hammer's men and the river battle in the real renderer, stepped by a fixed clock so every frame of a motion can be read.
-##   godot ... res://tools/ep2_shots/hammer_ridge_river_shot.tscn -- out=<dir> part=<charge|rider|herd|raft|haul|ridge>
+##   godot ... res://tools/ep2_shots/hammer_ridge_river_shot.tscn -- out=<dir> part=<charge|rider|herd|raft|haul|ridge|fight>
 const DT := 1.0 / 60.0
 var vp: SubViewport
 var cam: Camera3D
@@ -31,6 +31,7 @@ func _ready() -> void:
 		"raft": await _raft()
 		"haul": await _haul()
 		"ridge": await _ridge()
+		"fight": await _fight()
 	print("HAMMER_SHOT done ", part, " ", n)
 	get_tree().quit()
 
@@ -214,6 +215,16 @@ func _raft() -> void:
 				break
 
 
+func _aim_at_crate(c: RiverCoverChamber) -> void:
+	var to: Vector3 = (c._crate.position - _eye(c)).normalized()
+	c._look_yaw = atan2(to.x, to.z)
+	c._look_pitch = asin(to.y)
+
+
+func _ahead(c: RiverCoverChamber) -> Vector3:
+	return _eye(c) + c._look_dir() * 20.0
+
+
 func _haul() -> void:
 	var c: RiverCoverChamber = _river()
 	_launch(c)
@@ -237,9 +248,17 @@ func _haul() -> void:
 			break
 	print("HAMMER_SHOT can throw ", c.can_throw_rope(), " dist ", c._player_pos.distance_to(c._crate.position), " barrack ", c.barrack_index())
 	print("HAMMER_SHOT threw ", c.start_rig())
-	_sim(0.5)
+	_aim_at_crate(c)
+	_sim(0.6)
+	await _snap("rope_swing_pov", _eye(c), _ahead(c), 75.0)
+	c.shoot()
+	_sim(0.15)
+	await _snap("rope_cast_pov", _eye(c), _ahead(c), 75.0)
+	_sim(0.35)
+	await _snap("rope_flying_pov", _eye(c), _ahead(c), 75.0)
 	await _snap("rope_flying", o + Vector3(-1.5, 2.2, -1.5), c._crate.position, 60.0)
 	_sim(1.6)
+	await _snap("rope_fast_pov", _eye(c), _ahead(c), 75.0)
 	await _snap("rope_fast_ridge", _eye(c), c._crate.position, 45.0)
 	await _snap("rope_fast_close", c._crate.position + Vector3(5, 3, 6), c._crate.position + Vector3(0, 0.6, 0), 50.0)
 	for b in c._bears:
@@ -248,6 +267,9 @@ func _haul() -> void:
 	for h in 12:
 		c.start_rig()
 		_sim(0.25)
+		_aim_at_crate(c)
+		if h == 1 or h == 2:
+			await _snap("heave_pov_%d" % h, _eye(c), _ahead(c), 75.0)
 		if h == 2:
 			await _snap("heave_ridge", _eye(c), c._crate.position, 45.0)
 		_sim(0.25)
@@ -276,3 +298,78 @@ func _ridge() -> void:
 				print("HAMMER_SHOT %s at %.0f m: hip line clear %s" % [w["gun"], eye.distance_to(f.global_position), c._hip_line(eye, look) != Vector3.ZERO])
 		if done.size() >= 4:
 			break
+
+
+## His own view: a ridge man from the climb, the pickaxe on him (two blows), a man in the far wood stepping out to fire, and blood on a raft
+## and in the water.
+func _fight() -> void:
+	var c: RiverCoverChamber = _river()
+	var eye: Camera3D = c.get_camera()
+	eye.current = true
+	await _his_eye(c, "00_arrives")
+	var man: Dictionary = c._watchers[1]
+	var at: Vector3 = (man["folk"] as Node3D).global_position
+	c._player_pos = at + Vector3(0.0, 0.0, -30.0)
+	c._player_pos.y = c.ground_at(c._player_pos)
+	_face(c, at + Vector3(0, 1.1, 0))
+	for i in 5:
+		_run_on(c, 0.4)
+		_face(c, (man["folk"] as Node3D).global_position + Vector3(0, 1.1, 0))
+		await _his_eye(c, "01_seen_%d" % i)
+	c.armory.equipped = Ep2ArmoryState.PICK
+	c._player_pos = (man["folk"] as Node3D).global_position + Vector3(0.0, 0.0, -1.7)
+	_run_on(c, 0.6)
+	for k in 2:
+		_face(c, (man["folk"] as Node3D).global_position + Vector3(0, 1.2, 0))
+		c._on_pickaxe_hit()
+		for j in 3:
+			_run_on(c, 0.15)
+			await _his_eye(c, "02_pick%d_%d" % [k, j])
+	_run_on(c, 1.2)
+	await _his_eye(c, "02_pick_down")
+	c.armory.equipped = Ep2ArmoryState.WIN
+	var wood: Dictionary = c._wood_men[2]
+	c._player_pos = RiverCoverChamber.OVERLOOKS[1]
+	wood = c._wood_men[3]
+	for i in 6:
+		c._health = 3
+		_run_on(c, 0.7)
+		_face(c, (wood["folk"] as Node3D).global_position + Vector3(0, 1.0, 0))
+		await _from(c, (wood["folk"] as Node3D).global_position + c.river_right(c.river_s_of(Vector2(0.0, 112.0))) * 9.0 + Vector3(0.0, 2.2, 0.0), (wood["folk"] as Node3D).global_position + Vector3(0, 1.0, 0), "03_wood_%d" % i)
+
+
+func _run_on(c: Node3D, seconds: float) -> void:
+	for i in roundi(seconds / DT):
+		c.call("step", DT)
+		for p in c.find_children("*", "AnimationPlayer", true, false):
+			var ap: AnimationPlayer = p
+			if ap.is_playing():
+				ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+				ap.advance(DT)
+
+
+func _face(c: Node3D, at: Vector3) -> void:
+	var d: Vector3 = at - (c._player_pos + Vector3(0.0, c.eye_height, 0.0))
+	c._look_yaw = atan2(d.x, d.z)
+	c._look_pitch = atan2(d.y, Vector2(d.x, d.z).length())
+	c._update_camera(0.0)
+
+
+func _his_eye(c: Node3D, label: String) -> void:
+	c.get_camera().current = true
+	await _shoot(label)
+
+
+func _from(_c: Node3D, eye: Vector3, at: Vector3, label: String) -> void:
+	cam.look_at_from_position(eye, at)
+	cam.current = true
+	await _shoot(label)
+
+
+func _shoot(label: String) -> void:
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	vp.get_texture().get_image().save_jpg("%s/%s.jpg" % [out, label], 0.9)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	n += 1

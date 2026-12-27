@@ -50,7 +50,9 @@ func _turn(exposure: float, light: Callable = Callable()) -> Array:
 	vm.set_exposure(exposure)
 	vm.set_world_shadows(false)
 	vm.set_own_light(Ep2SharedFacts.VM_KEY_ENERGY, sun)
+	if world.name in ["logans_lake", "river_cover"]: vm.match_scene(world.environment)
 	if light.is_valid(): light.call(vm)
+	if world.name == "river_cover": _every_gun_dimmed(vm)
 	var out: Array = []
 	for d in range(0, 360, 45):
 		cam.rotation = Vector3(-0.05, vm._sun_toward_yaw + deg_to_rad(d) + PI, 0.0)
@@ -65,6 +67,20 @@ func _turn(exposure: float, light: Callable = Callable()) -> Array:
 	for n in cam.get_children(): n.free()
 	vm.free()
 	return out
+
+
+## Whatever he holds at the ridge gives back less light, so no gun or glove bleaches in the brighter picture.
+func _every_gun_dimmed(vm: Ep2Viewmodel) -> void:
+	var missed: Array = []
+	for id in [Ep2ArmoryState.SNIPER, Ep2ArmoryState.BUFF, Ep2ArmoryState.PICK]:
+		vm._ensure_armory_gun(id)
+	for id in vm._weapon_views:
+		for m in vm._weapon_views[id].find_children("*", "MeshInstance3D", true, false):
+			for i in (m.mesh.get_surface_count() if m.mesh != null else 0):
+				var mat: Material = m.get_active_material(i)
+				if mat is BaseMaterial3D and mat.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and not mat.has_meta(Ep2Viewmodel.SCENE_BASE):
+					missed.append("%s/%s" % [id, m.name])
+	check("every gun he can hold is matched to the ridge's exposure (%d guns)" % vm._weapon_views.size(), missed.is_empty(), str(missed))
 
 
 func _ready() -> void:

@@ -136,18 +136,20 @@ static func fern_mesh(leaves: Material) -> ArrayMesh:
 	return st.commit()
 
 
-## The far bank (side -1) or the ridge's own bank (side 1). Deterministic: the wood is the same wood on every visit.
+## The far bank (side -1) or the ridge's own bank (side 1); await it (a background build pauses between pieces). Deterministic: the wood is the same wood on every visit.
 func grow(side: float) -> void:
 	if _mats.is_empty():
 		_mat(Ep2LakeLandscape.BARK, 13.0, Color(0.50, 0.46, 0.42), 1.7, 0.0, false)
 		_mat(Ep2LakeLandscape.BRANCH, 13.0, Color(0.72, 1.08, 0.56), 1.7, 0.22)
 		_mat(Ep2LakeLandscape.BRANCH, 2.0, Color(0.92, 1.08, 0.70), 0.6, 0.14)
 		_mat(FERN, 1.3, Color(0.66, 0.76, 0.52), 0.34, 0.07)
-	var kinds: Array = [
-		{"mesh": fir_mesh(13.0, 2.9, 12, 8, 0.12, _mats[0], _mats[1]), "h": 13.0, "r": 2.6},
-		{"mesh": fir_mesh(11.0, 3.4, 10, 8, 0.10, _mats[0], _mats[1]), "h": 11.0, "r": 3.0},
-		{"mesh": bush_mesh(_mats[2]), "h": 2.0, "r": 1.1},
-		{"mesh": fern_mesh(_mats[3]), "h": 1.3, "r": 0.8}]
+	if Ep2Slice.due(): await Ep2Slice.next()
+	var kinds: Array = [{"mesh": fir_mesh(13.0, 2.9, 12, 8, 0.12, _mats[0], _mats[1]), "h": 13.0, "r": 2.6}]
+	if Ep2Slice.due(): await Ep2Slice.next()
+	kinds.append({"mesh": fir_mesh(11.0, 3.4, 10, 8, 0.10, _mats[0], _mats[1]), "h": 11.0, "r": 3.0})
+	if Ep2Slice.due(): await Ep2Slice.next()
+	kinds.append({"mesh": bush_mesh(_mats[2]), "h": 2.0, "r": 1.1})
+	kinds.append({"mesh": fern_mesh(_mats[3]), "h": 1.3, "r": 0.8})
 	var placed: Array = []                                         # per chunk, per kind: [Transform3D, Color]
 	for i in CHUNKS:
 		placed.append([[], [], [], []])
@@ -155,6 +157,7 @@ func grow(side: float) -> void:
 	rng.seed = 1888 if side < 0.0 else 88
 	var s: float = 0.0
 	while s < _length:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var c: Vector3 = _river.call(s)
 		if c.z < Z_FROM or c.z > (Z_TO if side < 0.0 else NEAR_Z_TO):
 			s += 1.0
@@ -173,6 +176,7 @@ func grow(side: float) -> void:
 	s = 0.0
 	var row: int = 0
 	while s < _length:
+		if Ep2Slice.due(): await Ep2Slice.next()
 		var c2: Vector3 = _river.call(s)
 		if c2.z < Z_FROM or c2.z > (Z_TO if side < 0.0 else NEAR_Z_TO):
 			s += 1.0
@@ -200,6 +204,7 @@ func grow(side: float) -> void:
 		row += 1
 	for i in CHUNKS:
 		for k in kinds.size():
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var list: Array = placed[i][k]
 			if list.is_empty():
 				continue

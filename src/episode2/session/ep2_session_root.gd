@@ -380,11 +380,14 @@ func _enter_chamber_chained(segment: int) -> void:
 	if c is AuctionRoadChamber and old is LogansLakeChamber:
 		c.adopt_lake(old)
 	if c is LakeTrailChamber and old is LogansLakeChamber:
+		c.hold_music()
+		Ep2DrawMusic.leave_lake(c)
 		c.adopt_lake(old)                                  # J13: ...and at the trail's lake end when the trail is built fresh from the shore
 	if c is AuctionRoadChamber and old is LakeTrailChamber:
 		c.adopt_trail(old)                                 # off the lake trail at the fork (C7): the trail stays behind him, where it is
 	if c is LogansLakeChamber and old is LakeTrailChamber:
 		c.adopt_trail(old)                                 # K8: ...and behind him at the shore - the road he rode in on never changes
+	_stand_trail_behind_lake()
 	if adopt_town:
 		var woods: Node3D = world_routes.rooms.get("woods_quad",{}).get("node",null)
 		c.adopt_departure(old,woods)
@@ -1061,6 +1064,19 @@ func drive_previews() -> void:
 		var ridge: Node = ridge_behind_lake()
 		if ridge != null:
 			_active.preview_ridge(ridge)
+		_stand_trail_behind_lake()
+
+
+## Whichever way he came to the lake (the ride in, back off the ridge, a resumed run), the trail to Dude's stands behind the shore as soon as
+## there is one: parked after a visit, or built in the background.
+func _stand_trail_behind_lake() -> void:
+	if not (_active is LogansLakeChamber) or _active.has_trail_behind():
+		return
+	var trail: Node = world_routes.rooms.get("lake_trail", {}).get("node", null)
+	if trail == null and _pb_id == "lake_trail" and is_prebuilt("lake_trail"):
+		trail = _pb_node
+	if is_instance_valid(trail):
+		_active.adopt_trail(trail)
 
 
 ## The ridge room standing behind the lake: built in the background, or parked after a visit (null when there is none yet).

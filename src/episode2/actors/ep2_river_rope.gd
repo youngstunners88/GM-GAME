@@ -2,7 +2,8 @@ extends Node3D
 ## The rope at a ridge barrack: a hook thrown at the Shipment, the line it leaves behind, and the heaves that bring the crate back.
 ## The chamber owns the crate; this node says where the hook is and draws the line. Preloaded by its users (no class_name).
 signal caught
-enum State { COILED, FLYING, MADE_FAST }
+signal missed
+enum State { COILED, IN_HAND, FLYING, MADE_FAST, REELING }
 
 const THROW_SPEED := 38.0                    # m/s
 const THROW_TIME := Vector2(0.55, 2.0)
@@ -10,6 +11,8 @@ const THROW_ARC := 0.10                      # of the distance
 const SEGMENTS := 22
 const SAG_SLACK := 0.075                     # of the line's length, hanging loose
 const SAG_TAUT := 0.012
+const REEL_S := 1.15                         # a hook that missed comes back in this long
+const TAIL_SEGMENTS := 12
 const TAUT_S := 0.55                         # how long a heave holds the line tight
 const HEMP := Color(0.52, 0.42, 0.26)
 
@@ -20,8 +23,11 @@ var _t: float = 0.0
 var _flight: float = 1.0
 var _taut: float = 0.0
 var _from: Vector3 = Vector3.ZERO
+var _aim: Vector3 = Vector3.ZERO
 var _line: MultiMeshInstance3D
 var _hook: Node3D
+var _tail: MultiMeshInstance3D
+var _missing: bool = false
 
 
 static func hemp() -> StandardMaterial3D:
@@ -68,6 +74,26 @@ static func make_hook() -> Node3D:
 			prong.transform = between(piece[0], piece[1], 1.0)
 			hook.add_child(prong)
 	return hook
+
+
+## The spare line looped over a hand: three turns hanging from the fist at the origin.
+static func make_hand_coil() -> Node3D:
+	var coil := Node3D.new()
+	coil.name = "HandCoil"
+	for k in 4:
+		var turn := MeshInstance3D.new()
+		var ring := TorusMesh.new()
+		ring.inner_radius = 0.105 + 0.007 * float(k % 2)
+		ring.outer_radius = ring.inner_radius + 0.021
+		ring.rings = 26
+		ring.ring_segments = 7
+		turn.mesh = ring
+		turn.material_override = hemp()
+		turn.rotation = Vector3(0.05 * float(k - 1), 0.0, PI * 0.5 + 0.06 * float(k - 2))
+		turn.position = Vector3(0.021 * float(k) - 0.03, -0.115 - 0.008 * float(k % 2), 0.0)
+		turn.scale = Vector3(1.22, 1.0, 1.0)
+		coil.add_child(turn)
+	return coil
 
 
 ## A coil hanging from a peg, with the hook hung over it. Its back is on local -z.
@@ -119,26 +145,33 @@ func _ready() -> void:
 func _ensure() -> void:
 	if _line != null:
 		return
-	_line = MultiMeshInstance3D.new()
-	_line.name = "RopeLine"
+	_line = _make_line("RopeLine", SEGMENTS)
+	_tail = _make_line("RopeTail", TAIL_SEGMENTS)
+	_hook = make_hook()
+	add_child(_hook)
+	_line.hide()
+	_tail.hide()
+	_hook.hide()
+
+
+func _make_line(label: String, count: int) -> MultiMeshInstance3D:
+	var line := MultiMeshInstance3D.new()
+	line.name = label
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	var seg := CylinderMesh.new()
 	seg.top_radius = 1.0
 	seg.bottom_radius = 1.0
 	seg.height = 1.02
-	seg.radial_segments = 6
+	seg.radial_segments = 7
 	seg.rings = 1
 	mm.mesh = seg
-	mm.instance_count = SEGMENTS
-	_line.multimesh = mm
-	_line.material_override = hemp()
-	_line.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 200, 800))
-	add_child(_line)
-	_hook = make_hook()
-	add_child(_hook)
-	_line.hide()
-	_hook.hide()
+	mm.instance_count = count
+	line.multimesh = mm
+	line.material_override = hemp()
+	line.custom_aabb = AABB(Vector3(-400, -100, -400), Vector3(800, 200, 800))
+	add_child(line)
+	return line
 
 
 func is_out() -> bool:
@@ -149,10 +182,24 @@ func is_fast() -> bool:
 	return state == State.MADE_FAST
 
 
-func throw_at(from: Vector3, target: Vector3) -> void:
+## Off its peg and in his hands, the hook swinging.
+func take_in_hand() -> void:
 	_ensure()
+	state = State.IN_HAND
+	heaves = 0
+	_taut = 0.0
+	_line.show()
+	_tail.show()
+	_hook.show()
+
+
+## `misses`: the throw is going to `target`, which is not the crate.
+func throw_at(from: Vector3, target: Vector3, misses: bool = false) -> void:
+	_ensure()
+	_missing = misses
 	state = State.FLYING
 	_from = from
+	_aim = target
 	_t = 0.0
 	heaves = 0
 	_taut = 0.0
@@ -171,36 +218,68 @@ func coil_up() -> void:
 	state = State.COILED
 	if _line != null:
 		_line.hide()
+		_tail.hide()
 		_hook.hide()
 
 
-## One frame: `anchor` is where the line leaves the barrack, `target` the crate's ring now, `eye` the viewer (far rope stays visible).
-func step(delta: float, anchor: Vector3, target: Vector3, eye: Vector3) -> void:
+## One frame: `lead` is the fist the line leaves from, `target` the hook's place in the hand or the crate's ring now, `eye` the viewer (far
+## rope stays visible), `back` his other fist and `peg` where the rope is tied off behind him.
+func step(delta: float, lead: Vector3, target: Vector3, eye: Vector3, back: Vector3, peg: Vector3) -> void:
 	if state == State.COILED:
 		return
 	_taut = maxf(0.0, _taut - delta)
-	if state == State.FLYING:
-		_t += delta
-		var k: float = clampf(_t / _flight, 0.0, 1.0)
-		hook_at = _from.lerp(target, k) + Vector3.UP * _from.distance_to(target) * THROW_ARC * 4.0 * k * (1.0 - k)
-		_hook.rotation.x = _t * 9.0
-		if k >= 1.0:
-			state = State.MADE_FAST
-			_hook.rotation = Vector3.ZERO
-			caught.emit()
-	else:
-		hook_at = target
+	match state:
+		State.IN_HAND:
+			hook_at = target
+			_hook.quaternion = Quaternion(Vector3.UP, (lead - target).normalized())
+		State.FLYING:
+			_t += delta
+			var k: float = clampf(_t / _flight, 0.0, 1.0)
+			var goal: Vector3 = _aim if _missing else target
+			hook_at = _from.lerp(goal, k) + Vector3.UP * _from.distance_to(goal) * THROW_ARC * 4.0 * k * (1.0 - k)
+			_hook.rotation = Vector3(_t * 9.0, 0.0, 0.0)
+			if k >= 1.0:
+				_hook.rotation = Vector3.ZERO
+				_t = 0.0
+				_from = hook_at
+				state = State.REELING if _missing else State.MADE_FAST
+				if _missing:
+					missed.emit()
+				else:
+					caught.emit()
+		State.REELING:
+			_t += delta
+			var r: float = clampf(_t / REEL_S, 0.0, 1.0)
+			hook_at = _from.lerp(lead, r * r)
+		State.MADE_FAST:
+			hook_at = target
 	_hook.position = hook_at
-	_draw_line(anchor, eye)
+	_draw(_line, SEGMENTS, lead, hook_at, eye, 0.0 if state == State.IN_HAND else 1.0, 0.009)
+	_draw_tail(lead, back, peg, eye)
 
 
-func _draw_line(anchor: Vector3, eye: Vector3) -> void:
-	var length: float = anchor.distance_to(hook_at)
+func is_reeled_in() -> bool:
+	return state == State.REELING and _t >= REEL_S
+
+
+func _draw(line: MultiMeshInstance3D, count: int, a: Vector3, b: Vector3, eye: Vector3, slack: float, thin: float) -> void:
 	var tight: float = smoothstep(0.0, TAUT_S * 0.6, _taut)
-	var sag: float = length * lerpf(SAG_SLACK, SAG_TAUT, tight)
-	var last: Vector3 = anchor
-	for i in SEGMENTS:
-		var k: float = float(i + 1) / float(SEGMENTS)
-		var p: Vector3 = anchor.lerp(hook_at, k) - Vector3.UP * sag * 4.0 * k * (1.0 - k)
-		_line.multimesh.set_instance_transform(i, between(last, p, maxf(0.018, last.distance_to(eye) * 0.0009)))
+	var sag: float = a.distance_to(b) * lerpf(SAG_SLACK, SAG_TAUT, tight) * slack
+	var last: Vector3 = a
+	for i in count:
+		var k: float = float(i + 1) / float(count)
+		var p: Vector3 = a.lerp(b, k) - Vector3.UP * sag * 4.0 * k * (1.0 - k)
+		line.multimesh.set_instance_transform(i, between(last, p, maxf(thin, last.distance_to(eye) * 0.0009)))
+		last = p
+
+
+## From the front fist through the back one, then down in a loose bight to the peg it is tied off on.
+func _draw_tail(lead: Vector3, back: Vector3, peg: Vector3, eye: Vector3) -> void:
+	var last: Vector3 = lead
+	for i in TAIL_SEGMENTS:
+		var p: Vector3 = back
+		if i > 0:
+			var k: float = float(i) / float(TAIL_SEGMENTS - 1)
+			p = back.lerp(peg, k) - Vector3.UP * 0.5 * 4.0 * k * (1.0 - k)
+		_tail.multimesh.set_instance_transform(i, between(last, p, maxf(0.009, last.distance_to(eye) * 0.0009)))
 		last = p

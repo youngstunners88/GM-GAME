@@ -189,12 +189,13 @@ func _no_shot_before_checkpoint() -> void:
 	c._player_pos = man + Vector3(12.0, 0.0, 0.0)
 	c._invuln = 0.0
 	c._beat = RiverCoverChamber.Beat.APPROACH
-	for i in 30 * 15:
+	var climb: float = -1.0
+	for i in 30 * 6:
 		c._step_watchers(1.0 / 30.0)
-	var before: int = 0
-	for o in ws:
-		before += int(o.get("shots", 0))
-	check("no ridge round before he reaches the overlook (15 s, 12 m from a watcher)", before == 0, "%d shots" % before)
+		c._health = 3
+		if climb < 0.0 and int(w.get("shots", 0)) > 0:
+			climb = i / 30.0
+	check("a man 12 m away opens fire while he is still climbing, long before the overlook (6 s)", climb >= 0.0, "first shot %.1f s" % climb)
 	c._beat = RiverCoverChamber.Beat.OVERLOOK
 	var first: float = -1.0
 	for i in 30 * 15:

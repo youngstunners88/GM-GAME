@@ -11,7 +11,7 @@ const GAITS := {
 }
 
 
-## Adds the three clips to `folk` and makes DockWalk his walk. `phase` (0..1) starts his load step on another foot than his mate's.
+## Adds the three clips to `folk` and makes DockWalk his walk; await it (in a background build it pauses between samples). `phase` (0..1) starts his load step on another foot than his mate's.
 static func install(folk: Ep2TownFolk, phase: float = 0.0) -> bool:
 	var ap: AnimationPlayer = folk.anim_player()
 	if ap == null or not ap.has_animation("Idle"):
@@ -50,6 +50,7 @@ static func install(folk: Ep2TownFolk, phase: float = 0.0) -> bool:
 		var pt: int = anim.add_track(Animation.TYPE_POSITION_3D)
 		anim.track_set_path(pt, NodePath("%s:%s" % [path, skel.get_bone_name(hips)]))
 		for i in SAMPLES + 1:
+			if Ep2Slice.due(): await Ep2Slice.next()
 			var at: float = fposmod(float(i % SAMPLES) / SAMPLES + (phase if clip == "LoadWalk" else 0.0), 1.0)
 			var pose: Dictionary = _pose(skel, hips, upper, fwd, up, skel.global_basis.get_scale().y, at, g)
 			var time: float = float(i) / SAMPLES * anim.length

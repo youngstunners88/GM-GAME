@@ -63,6 +63,7 @@ L
     gate "${t%% *}" "${t#* }" "$G" --headless "res://tests/${t%% *}.tscn" & p+=($!)
     if [ "${#p[@]}" -ge 3 ]; then wait "${p[0]}" || FAIL=1; p=("${p[@]:1}"); fi
   done
+  gate ep2_spatial_fit_test "checks, 0 failed" "$G" --headless --fixed-fps 60 res://tests/ep2_spatial_fit_test.tscn & p+=($!)
   for t in "${p[@]}"; do wait "$t" || FAIL=1; done
 }
 case "$MODE" in
