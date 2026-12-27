@@ -1,7 +1,7 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
 - 2026-12-28 (newest): **Lil Blunt's own hands on the rope and on the Shipment** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bare-hands-9ce3/`.
-  - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-166 (was 181-239); glove on the Shipment 102-116 (was 145-164).
+  - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-168 (was 181-239); glove on the Shipment 101-115 (was 145-164).
   - **Stripes, holes, black bits:** the glove was cut off a pistol. The grip's filling and a spare trigger finger were still in the fist, and his wrist came through the bracer. All gone; the fist is closed round the line.
   - **Same as before:** the guns' gloves (63 of 64 pictures match the live build; one differs in gun smoke), the light, and how the rope and the push move.
   - **Tested:** new `ep2_bare_hands_light_test`, 52 checks; the previous code fails 46 of them. Not checked: a browser, a phone.
