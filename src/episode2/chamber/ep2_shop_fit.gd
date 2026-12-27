@@ -3,7 +3,7 @@ extends RefCounted
 ## What makes the bathhouse a bathhouse and shuts off the back of the assay office: the pieces of shops_kit.glb (tools/ep2_cad/
 ## bath_assay_cad.py), the steam, the painted notice and the framed Gold Bond pictures. Positions are in each building's local frame.
 
-const KIT := "res://src/episode2/extras/town/shops_kit.glb"
+const KIT := Ep2Extras.SHOPS_KIT
 const NOTICE := "res://src/episode2/extras/town/sign_NOTICE_BATHS.png"
 const BONDS := "res://src/episode2/extras/town/bonds/"
 ## The town kit's pieces that make way for these: "<kit piece>_<building>".

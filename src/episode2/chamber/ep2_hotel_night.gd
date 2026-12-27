@@ -8,7 +8,7 @@ const DARK := 5.6
 const TO_LIGHT := 1.0
 const YELL := "hotel_lb_yahoo"
 const YELL_AT := 0.35                       # s into the dark
-const SPRINGS := "res://src/episode2/extras/audio/town/hotel_bed_springs.ogg"
+const SPRINGS := "res://src/episode2/extras/audio/town/hotel_bed_springs.wav"
 const SPRINGS_DB := -5.0
 
 var t: float = -1.0                         # s into the night, -1 when there is none
