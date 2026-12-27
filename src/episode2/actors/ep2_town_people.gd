@@ -1296,7 +1296,7 @@ func _let_go(p: Person) -> void:
 func _glass_place(p: Person) -> Vector3:
 	var kind: String = str(Ep2GoldTown.saloon_seats()[p.seat]["kind"]) if p.seat >= 0 else ""
 	match kind:
-		"table": return Vector3(0.13, Ep2DrinkPose.TABLE_TOP, 0.48)
+		"table": return Vector3(0.13, Ep2DrinkPose.TABLE_TOP, 0.455)
 		"bar": return Vector3(0.14, BAR_TOP - 0.06, 0.44)
 	return Vector3(0.12, p.folk.height_m * 0.64, 0.36)
 

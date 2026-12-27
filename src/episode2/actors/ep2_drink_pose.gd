@@ -2,7 +2,7 @@ class_name Ep2DrinkPose
 extends RefCounted
 
 const SEAT_TOP := 0.46          # Bar_Chair seat height (m)
-const HIPS_OVER := 0.145        # the hips bone over it: his thighs lie on the seat, not in it
+const HIPS_OVER := 0.13        # the hips bone over it: his thighs lie on the seat, not in it
 const TABLE_TOP := 0.79         # Bar_Table top (m)
 const LOOP := 6.4               # seconds per sip
 ## [time, glass target]: "rest" = on the table / at the chest, "mouth" = at the lips
