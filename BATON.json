@@ -16,7 +16,8 @@
         "claude/fix-woods-inferno-look-9ce3",
         "claude/fix-river-rope-hands-9ce3",
         "claude/live-playtest"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
