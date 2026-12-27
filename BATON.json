@@ -19,7 +19,8 @@
       "sha": "01448d43a5d41acf98c793c2ab37c324aa9d88ab",
       "branches": [
         "claude/charming-knuth-opllgs"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
