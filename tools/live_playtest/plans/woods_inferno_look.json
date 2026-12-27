@@ -67,6 +67,82 @@
     "fov": 48
    },
    "shot": "stand_right"
+  },
+  {
+   "wait": 0.35
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(1.7,1.75,-1.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_back_left_0"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,0.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_left_0"
+  },
+  {
+   "wait": 0.35
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(1.7,1.75,-1.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_back_left_1"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,0.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_left_1"
+  },
+  {
+   "wait": 0.35
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(1.7,1.75,-1.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_back_left_2"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,0.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_left_2"
+  },
+  {
+   "wait": 0.35
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(1.7,1.75,-1.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_back_left_3"
+  },
+  {
+   "spy": {
+    "from": "c._bull.global_position+Vector3(2.2,1.7,0.2).rotated(Vector3(0,1,0),c._bull.facing)",
+    "at": "c._bull.global_position+Vector3(0.3,1.5,0).rotated(Vector3(0,1,0),c._bull.facing)",
+    "fov": 38
+   },
+   "shot": "walk_left_3"
   }
  ]
 }

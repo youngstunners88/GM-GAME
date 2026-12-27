@@ -1,0 +1,273 @@
+{
+ "goal": "The way back from Logan's Lake to Dude looks like the way in: the same light, ground, hills and trees",
+ "shipped": "2afc48f4",
+ "room": "lake_trail",
+ "preset": "dude",
+ "handoff": {},
+ "steps": [
+  {
+   "wait": 2
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-320.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_320_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_320_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-120.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_120_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_120_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-12.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_012_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "in_012_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  },
+  {
+   "log": "c.set('_look_yaw',c._travel_yaw)"
+  },
+  {
+   "key": "W",
+   "for": 14
+  },
+  {
+   "until": "c.has_method('has_trail_behind')",
+   "max": 20
+  },
+  {
+   "expect": "he rides in to the lake",
+   "is": "c.has_method('has_trail_behind')"
+  },
+  {
+   "wait": 3
+  },
+  {
+   "log": "[c.set('_look_yaw',0.1+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "lake_in_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',0.1+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "lake_in_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy,c.has_trail_behind()]"
+  },
+  {
+   "log": "[c.set('_staged',true),c.set('after_day88',true),c._advance_to(c.Beat.ROAD)]"
+  },
+  {
+   "wait": 2
+  },
+  {
+   "log": "[c.set('_look_yaw',0.1+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "lake_after_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',0.1+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "lake_after_lake"
+  },
+  {
+   "log": "c.set('_player_pos',Vector3(c.SPAWN.x,0,c.SPAWN.z+1.0))"
+  },
+  {
+   "log": "c.set('_look_yaw',PI+0.1)"
+  },
+  {
+   "key": "W",
+   "for": 10
+  },
+  {
+   "until": "c.has_method('get_route_distance')",
+   "max": 20
+  },
+  {
+   "expect": "he rides out onto the trail",
+   "is": "c.has_method('get_route_distance')"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-12.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_012_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_012_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-120.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_120_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_120_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  },
+  {
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "log": "c._place_at_distance(c.get_route_length()-320.0)"
+  },
+  {
+   "wait": 0.4
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+PI),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_320_dude"
+  },
+  {
+   "log": "[c.set('_look_yaw',c._travel_yaw+0.0),c.set('_look_pitch',0.0)]"
+  },
+  {
+   "wait": 0.3
+  },
+  {
+   "shot": "out_320_lake"
+  },
+  {
+   "log": "[c._env_node.environment.tonemap_exposure,c._sun.light_energy]"
+  }
+ ]
+}

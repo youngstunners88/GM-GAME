@@ -176,6 +176,18 @@
    "wait": 0.5
   },
   {
+   "wait": 0.6
+  },
+  {
+   "face": "c.get_crate().global_position"
+  },
+  {
+   "click": 1
+  },
+  {
+   "wait": 0.4
+  },
+  {
    "shot": "thrown"
   },
   {
