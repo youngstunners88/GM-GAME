@@ -19,7 +19,8 @@
       "sha": "10aa7f29ed40a687fe9707cfa2ca901954ff3018",
       "branches": [
         "claude/nice-thompson-woft1p"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
