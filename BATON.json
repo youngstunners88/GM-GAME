@@ -15,7 +15,8 @@
       "branches": [
         "claude/project-thread-qt6n0u",
         "claude/utah-face-status-live"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
