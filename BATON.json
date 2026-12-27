@@ -14,22 +14,12 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-0929-1309538f",
-      "sha": "1309538f1d487caa3f6b2a4c273163de383bd072",
-      "aboard": [
-        [
-          "claude/serene-babbage-rch29o",
-          "8f03ddc50f30476f086dadb7326d8594c71b446e"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "9d8732ed386a78da2d031513f24a59a220c8e311",
+      "sha": "1309538f1d487caa3f6b2a4c273163de383bd072",
       "branches": [
         "claude/serene-babbage-rch29o"
-      ],
-      "live": true
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
