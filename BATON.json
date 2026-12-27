@@ -1052,14 +1052,21 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798330700.9583127,
+      "seen": 1798339016.8762455,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
-      "used_until": 1798053000.0,
-      "until": 1798336800.0
+      "used_until": 1798053000.0
     }
   },
-  "jobs": {},
+  "jobs": {
+    "claude/project-thread-qt6n0u": {
+      "brief": "Task: fix the open crash reports of the web build. Context: Sentry lists the test runs' own errors, a refused mouse lock, and one engine stop while leaving Episode 2 for the menu. Constraints: page script stays a plain literal; crash panel unchanged. Done: probe scripts/ep2-crash-guard-probe.mjs and ep2_farmer_trip_test pass, branch marked ready.",
+      "holder": "acct-dc90a8",
+      "session": "5485ea51-eb43-595a-afcf-d7d332cf018d",
+      "state": "working",
+      "at": 1798339016.8762498
+    }
+  },
   "playtest": {
     "sha": "0533b455a4faa70c51b8d9b08641224c94225295",
     "holder": "acct-dc90a8",
