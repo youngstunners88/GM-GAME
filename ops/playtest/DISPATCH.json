@@ -170,5 +170,6 @@
   "opened": "2026-12-27"
  },
   {"goal": "bar_inferno_shoulder", "build": "81c67751", "session": "session_01HPXfKAUth5P3Jg7NEJ2KNE", "branch": "claude/fix-bar-inferno-shoulder-81c6", "opened": "2026-12-27", "missed": "the last fix closed his shoulder; the skin of his neck, scarf and collar still tears as he bends"},
-  {"goal": "woods_inferno_look", "build": "81c67751", "session": "session_01HPXfKAUth5P3Jg7NEJ2KNE", "branch": "claude/fix-bar-inferno-shoulder-81c6", "opened": "2026-12-27"}
+  {"goal": "woods_inferno_look", "build": "81c67751", "session": "session_01HPXfKAUth5P3Jg7NEJ2KNE", "branch": "claude/fix-bar-inferno-shoulder-81c6", "opened": "2026-12-27"},
+  {"goal": "town_sun_faces", "build": "01448d43", "session": "session_01HPXfKDAZhmwwLHjfpzNPKp", "branch": "claude/fix-town-sun-faces-0144", "opened": "2026-12-27"}
 ]

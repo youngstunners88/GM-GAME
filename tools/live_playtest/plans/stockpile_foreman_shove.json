@@ -1,0 +1,107 @@
+{
+ "goal": "If Lil Blunt will not leave the yard the foreman tells him twice, then shoves him off with both hands, harder the next time, and it costs no health",
+ "shipped": "01448d43",
+ "room": "gold_town",
+ "preset": "dude",
+ "handoff": {
+  "playtest": "dude"
+ },
+ "steps": [
+  {
+   "log": "c.skip_armory_intro()"
+  },
+  {
+   "place": [
+    12,
+    1458
+   ]
+  },
+  {
+   "wait": 2
+  },
+  {
+   "place": [
+    26.0,
+    1453.05
+   ]
+  },
+  {
+   "wait": 1
+  },
+  {
+   "until": "c._stockpile.way._boss_said>=1",
+   "max": 130
+  },
+  {
+   "expect": "the foreman comes and says it in words first",
+   "is": "c._stockpile.way._boss_said>=1 and c._stockpile.way.shoves==0"
+  },
+  {
+   "face": "c._stockpile.hands.by_id['foreman'].m.global_position+Vector3(0,1.4,0)"
+  },
+  {
+   "shot": "told"
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['foreman'].m.global_position+(p-c._stockpile.hands.by_id['foreman'].m.global_position).rotated(Vector3(0,1,0),1.4).normalized()*3.0+Vector3(0,1.6,0)",
+    "at": "c._stockpile.hands.by_id['foreman'].m.global_position+Vector3(0,1.1,0)",
+    "fov": 60
+   },
+   "shot": "told_side"
+  },
+  {
+   "until": "c._stockpile.way._shove_t>=0.0",
+   "max": 60
+  },
+  {
+   "spy": {
+    "from": "c._stockpile.hands.by_id['foreman'].m.global_position+(p-c._stockpile.hands.by_id['foreman'].m.global_position).rotated(Vector3(0,1,0),1.4).normalized()*2.6+Vector3(0,1.6,0)",
+    "at": "c._stockpile.hands.by_id['foreman'].m.global_position+Vector3(0,1.2,0)",
+    "fov": 60
+   },
+   "shot": "shove",
+   "frames": 8,
+   "every": 4
+  },
+  {
+   "wait": 1
+  },
+  {
+   "shot": "after"
+  },
+  {
+   "expect": "he was shoved",
+   "is": "c._stockpile.way.shoves>=1"
+  },
+  {
+   "log": "[p,c._stockpile.way.shoved]"
+  },
+  {
+   "expect": "it costs no health",
+   "is": "gm.player_health==gm.max_health"
+  },
+  {
+   "place": [
+    26.0,
+    1453.05
+   ]
+  },
+  {
+   "face": "c._stockpile.hands.by_id['foreman'].m.global_position+Vector3(0,1.4,0)"
+  },
+  {
+   "until": "c._stockpile.way._shove_t>=0.0",
+   "max": 60
+  },
+  {
+   "film": "eyes_shove",
+   "frames": 8,
+   "every": 3
+  },
+  {
+   "expect": "sooner and again",
+   "is": "c._stockpile.way.shoves>=2"
+  }
+ ]
+}
