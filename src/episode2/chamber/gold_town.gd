@@ -443,11 +443,6 @@ func take_entry_cart() -> Ep2RoadCart:
 func _gun_in_the_sun() -> bool:
 	return true
 
-func _light_viewmodel() -> void:
-	super._light_viewmodel()
-	if _vm != null:
-		_vm.set_town_key(1.0)
-
 func _step_town_audio() -> void:
 	_town_audio = Ep2TownSoundscape.new()
 	_town_audio.name = "TownSoundscape"
