@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798339623.8953571,
   "lease_until": 1798344123.8953571,
-  "train": "claude/train-20261227-0246-afead195",
+  "train": "claude/train-20261227-0258-906d0ec5",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,20 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0258-906d0ec5",
+      "sha": "906d0ec5bdd70f62f1f2158e098748f396c9593b",
+      "aboard": [
+        [
+          "claude/project-thread-qt6n0u",
+          "ad7341ebfadd0b665357e729dfdf603c4c58ae1e"
+        ],
+        [
+          "claude/utah-face-status-live",
+          "a2da4716790f826c4aee755913390a2950a63a92"
+        ]
+      ]
+    },
     "landed": {
       "sha": "0877a671446f835e8c9612ec3f09a885255f52b8",
       "branches": [
