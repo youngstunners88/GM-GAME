@@ -5,6 +5,7 @@ extends Node
 ##    a dust puff beside him on a miss, so the shot's origin is obvious; one gun on him at a time keeps it survivable.
 ##  - "Lil Blunt is hardly able to shoot them until he is up front": scoped Sharps shots at 50 / 100 / 150 m hit a standing man at
 ##    least 90 % of the time; aimed iron sights hit what the reticle covers at 100 m; so does hip fire.
+##  - At pickaxe range the glint is a spark on the barrel and the smoke a wisp, so the man can be seen; far off both keep their size.
 ##  - "the red flag should rather be the GM logo flag": the Shipment carries the GM logo flag, legible through the Sharps scope.
 const RIVER := preload("res://src/episode2/chamber/river_cover.tscn")
 var failures: int = 0
@@ -19,6 +20,7 @@ func check(label: String, ok: bool, detail: String = "") -> void:
 func _ready() -> void:
 	await _test_player_hits_at_range()
 	await _test_watchers_fire_at_range()
+	await _test_fight_is_seen_up_close()
 	await _test_gm_flag()
 	print("EP2_DAY88_RANGE: %s" % ("ALL PASS" if failures == 0 else "%d FAILED" % failures))
 	get_tree().quit(0 if failures == 0 else 1)
@@ -206,6 +208,107 @@ func _test_watchers_fire_at_range() -> void:
 		if telling > 1:
 			two = true
 	check("one gun on him at a time: two watchers never aim together", not two)
+	c.queue_free()
+	await get_tree().process_frame
+
+
+## One gunman's aim and round at `d` metres: how wide the glint and a smoke puff look from Lil Blunt's eye, in degrees, and their own sizes.
+func _seen_at(c: RiverCoverChamber, w: Dictionary, d: float) -> Dictionary:
+	var folk: Node3D = w["folk"]
+	for o in c._gunmen():
+		o["cool"] = 99.0
+		o["state"] = "watch"
+	w["look_t"] = 0.0
+	w["cool"] = 0.0
+	c._watch_gap = 0.0
+	_stand(c, folk.global_position + Vector3(0, 0, -d))
+	var eye: Vector3 = c._player_pos + Vector3(0, c.eye_height, 0)
+	var got: Dictionary = {"glint": 0.0, "scale": 0.0, "puff": 0.0, "size": 0.0, "off": INF}
+	var shots: int = int(w.get("shots", 0))
+	for i in 150:
+		w["look_t"] = 1.0                                # the line of sight is not what is measured here
+		w["sees"] = true
+		c._step_watchers(1.0 / 30.0)
+		c._health = 3
+		var glint: MeshInstance3D = w["glint"]
+		if str(w["state"]) == "tell" and glint.visible:
+			got["scale"] = glint.global_basis.get_scale().x
+			got["off"] = _off_the_barrel(w["folk"], glint.global_position)
+			got["glint"] = maxf(got["glint"], _degrees((glint.mesh as SphereMesh).radius * 2.0 * float(got["scale"]), eye.distance_to(glint.global_position)))
+		if int(w.get("shots", 0)) > shots:
+			var smoke: CPUParticles3D = null
+			for n in c._visuals.get_children():
+				if n.name.begins_with("WatcherMuzzleSmoke"):
+					smoke = n
+			if smoke != null:
+				got["size"] = (smoke.mesh as QuadMesh).size.x        # the drawn size: particle billboards ignore the particle's own scale
+				got["puff"] = _degrees(got["size"], eye.distance_to(w["fx_muzzle"]))
+				smoke.free()
+			break
+	return got
+
+
+## How wide a raft man's glint is, in metres, while he aims at Lil Blunt `d` metres away.
+func _raft_glint_at(c: RiverCoverChamber, m: Dictionary, d: float) -> float:
+	for o in c._gunmen() + c.get_raiders():
+		o["state"] = "ride" if o.has("raft") else "watch"
+	m["cool"] = 0.0
+	_stand(c, (m["folk"] as Node3D).global_position + Vector3(d, 0, 0))
+	for i in 3:
+		c._step_raider(m, 1.0 / 30.0)
+	var glint: MeshInstance3D = m["glint"]
+	return (glint.mesh as SphereMesh).radius * 2.0 * glint.global_basis.get_scale().x if glint.visible and str(m["state"]) == "tell" else 0.0
+
+
+## How far `at` is from the front end of the rifle he is aiming, measured on the model itself.
+func _off_the_barrel(folk: Ep2TownFolk, at: Vector3) -> float:
+	var best: float = INF
+	for held in [Ep2HammerLoadout.HELD_WIN, Ep2HammerLoadout.HELD_SHARPS]:
+		for wrap in folk.model.find_children(held, "Node3D", true, false):
+			if String(wrap.get_parent().name).to_lower() != "draw":
+				continue
+			var tip: float = -INF
+			for m in wrap.find_children("*", "MeshInstance3D", true, false):
+				tip = maxf(tip, ((wrap as Node3D).global_transform.affine_inverse() * (m as MeshInstance3D).global_transform * (m as MeshInstance3D).mesh.get_aabb()).end.z)
+			best = minf(best, at.distance_to((wrap as Node3D).to_global(Vector3(0, 0, tip))))
+	return best
+
+
+func _degrees(wide: float, off: float) -> float:
+	return rad_to_deg(2.0 * atan(wide * 0.5 / maxf(off, 0.01)))
+
+
+func _test_fight_is_seen_up_close() -> void:
+	var c: RiverCoverChamber = _room(false)
+	await get_tree().process_frame
+	c._beat = RiverCoverChamber.Beat.OVERLOOK
+	c._rng.seed = 7
+	for w in [c.get_watchers()[0], c.get_watchers()[1], c.get_wood_men()[0]]:
+		if w.has("wood"):
+			w["hide"] = (w["folk"] as Node3D).global_position
+			w["open"] = w["hide"]
+		var near: Dictionary = _seen_at(c, w, 1.7)
+		check("%s at 1.7 m: his glint is a spark, not a ball (0 .. 3 degrees wide)" % w["id"], near["glint"] > 0.0 and near["glint"] <= 3.0, "%.1f" % near["glint"])
+		check("...on the end of his barrel (within 2 cm)", near["off"] <= 0.02, "%.3f m" % near["off"])
+		check("...and a puff of his smoke leaves him in view (0 .. 10 degrees wide)", near["puff"] > 0.0 and near["puff"] <= 8.0, "%.1f" % near["puff"])
+		for d in [30.0, 60.0, 100.0]:
+			var far: Dictionary = _seen_at(c, w, d)
+			check("...at %d m the glint and the smoke keep their full size" % int(d), absf(far["scale"] - d / 25.0) < 0.05
+				and absf(far["size"] - 1.0) < 0.01, "%.2f, %.2f m" % [far["scale"], far["size"]])
+	c._beat = RiverCoverChamber.Beat.RUN
+	for i in 3:
+		c._spawn_raft(1, i, 0.0)
+	await get_tree().process_frame
+	var done: Array = []
+	for m in c.get_raiders():
+		if str(m["gun"]) in done:
+			continue
+		done.append(str(m["gun"]))
+		var near: float = _raft_glint_at(c, m, 1.7)
+		check("a raft man's %s at 1.7 m: the glint is a spark (up to 3 cm)" % m["gun"], near > 0.0 and near <= 0.03, "%.3f m" % near)
+		var far: float = _raft_glint_at(c, m, 60.0)
+		check("...at 60 m it keeps its full 12 cm", absf(far - 0.12) < 0.005, "%.3f m" % far)
+	check("both kinds of raft man were measured", done.size() == 2, str(done))
 	c.queue_free()
 	await get_tree().process_frame
 
