@@ -1,15 +1,17 @@
 extends Node
 ## Inferno's boots on the real floors: he walks in the hideout and on the woods trail, seen from low beside him.
-##   xvfb-run -a godot --rendering-method gl_compatibility --resolution 700x500 --fixed-fps 60 --path . res://tools/ep2_shots/bull_boots_rooms_shot.tscn -- out=<dir> scene=hideout|woods
+##   xvfb-run -a godot --rendering-method gl_compatibility --resolution 700x500 --fixed-fps 60 --path . res://tools/ep2_shots/bull_boots_rooms_shot.tscn -- out=<dir> scene=hideout|woods [from=behind]
 var _cam: Camera3D
 
 
 func _ready() -> void:
 	var out := "user://"
 	var scene := "hideout"
+	var behind := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="): out = a.substr(4)
 		if a.begins_with("scene="): scene = a.substr(6)
+		if a == "from=behind": behind = true
 	DirAccess.make_dir_recursive_absolute(out)
 	_cam = Camera3D.new()
 	_cam.near = 0.05
@@ -48,6 +50,7 @@ func _ready() -> void:
 		RenderingServer.render_loop_enabled = true
 		var side: Vector3 = Basis(Vector3.UP, b.facing) * Vector3(2.4, 0.7, 0.9)
 		_cam.look_at_from_position(b.global_position + side, b.global_position + Vector3.UP * 0.55, Vector3.UP)
+		if behind: _cam.look_at_from_position(b.global_position + Basis(Vector3.UP, b.facing) * Vector3(0.6, 1.7, -4.0), b.global_position + Vector3.UP * 1.25, Vector3.UP)
 		for i in 5:
 			_cam.make_current()
 			await get_tree().process_frame

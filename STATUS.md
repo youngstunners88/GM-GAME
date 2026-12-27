@@ -1,5 +1,12 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno looks like your picture again, front and back, and his own walk is back** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-congruent/`.
+  - **Texture:** earlier arm repairs had painted the game's copy of your T-pose picture black, and his gloves, straps and chest use that same copy. Your picture is back. His sides and back are made from its own denim, fur, leather and brass, so the back of the trousers matches the front.
+  - **Walk:** yesterday's boot repair had replaced his walk with a crouched shuffle. He has his own stride and heel kick again, with the boots still on the floor (deepest 1.8 cm, a planted boot drifts 1.1 cm).
+  - **Prevention:** new skill `ep2-fix-one-keep-the-rest`, one command that takes before / after pictures of all of him and runs his 14 gates, and a new gate on GitHub (`EP2_INFERNO_LOOK`) that fails on yesterday's Inferno. The walk gate now also fails on a shuffle.
+  - **Gates changed:** five old arm checks demanded near-black arms, which is what ruined the picture. They are replaced by checks for strap marks, smears and light patches on the whole of him.
+  - **Costs:** about 1.5 MB more in the main pack (estimate from the imported files); his model has about 15,000 more vertices.
+  - **Not checked:** a browser, a phone.
 - 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
   - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
   - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
