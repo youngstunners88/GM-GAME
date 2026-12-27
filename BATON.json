@@ -1268,13 +1268,6 @@
     }
   },
   "jobs": {
-    "claude/sweet-ritchie-yl5trw": {
-      "brief": "Task: Minister Mike Dean runs through the porch boards in his panic run, and the old woman sits through the street bench; fix both, sweep Episode 2 for the same two faults, and add a skill plus a gate that prevents them. Context: gold_town.gd _build_minister_corner has use_height with no ground_fn; ep2_town_people.gd _arrive seats REST_SITTERS on REST_BENCHES with an unmeasured Rest clip. Constraints: keep his platform and chair; keep other sessions' hotel work. Done: grounding, minister chair and new seat-fit gates pass, before and after pictures.",
-      "holder": "acct-dc90a8",
-      "session": "02f1fb39-a41b-527e-979e-9b28b556b980",
-      "state": "working",
-      "at": 1798356969.4686892
-    },
     "claude/jolly-dirac-lf1mcr": {
       "brief": "Task: ten founder notes 2026-12-27 'Lake fix': 1 pauses near Logan after the trail fight; 2 Logan meeting reads as one conversation when he patches the horse first, and Logan walks to his boat during his last words; 3 Hammer's men react to the pickaxe on the ridge; 4 ridge men stand there from the start and shoot when they see him, no pop-in; 5 more men on rafts and some in the river wood; 6 blood on the water for bears and raft men; 7 rope: gun put away, both hands throw and haul; 8 the lost Blaze Rush magic skateboard; 9 the desert trail stays behind the lake after the ridge; 10 the Laker song only at the lake, the two theme songs elsewhere. Context: river_cover.gd, logans_lake.gd, lake_trail.gd, ep2_session_root.gd, world_routes.gd, draw_music.gd, ep2_logan_skiff.gd, dashmode/. New skills under .claude/skills. Constraints: front page locked, packs under 199229440 bytes, no teleports, no cuts. Done: a gate per item that fails on the old game, before/after captures, STATUS.md, ship.py ready.",
       "holder": "acct-dc90a8",

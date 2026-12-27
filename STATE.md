@@ -15,7 +15,6 @@ landed: 81c67751 claude/funny-brahmagupta-m2b907 (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (77s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
-build:  claude/sweet-ritchie-yl5trw (acct-dc90a8, 2026-12-27 07:36 UTC): Task: Minister Mike Dean runs through the porch boards in his panic run, and the old woman sits through the street bench; fix both, sweep Episode 2 for the same
 build:  claude/jolly-dirac-lf1mcr (acct-dc90a8, 2026-12-27 08:15 UTC): Task: ten founder notes 2026-12-27 'Lake fix': 1 pauses near Logan after the trail fight; 2 Logan meeting reads as one conversation when he patches the horse fi
 build:  claude/charming-knuth-opllgs (acct-dc90a8, 2026-12-27 08:31 UTC): Task: the auction heist film must play even when its download fails at first. Context: in a real browser the shipped build plays it, but three failed requests i
 build:  claude/fix-bar-inferno-shoulder-81c6 (acct-dc90a8, 2026-12-27 08:41 UTC): Task: Inferno Bull's body tears in two poses: (1) at the saloon bar the skin of neck, scarf and collar opens on the right as he bends to set his glass down (pla
