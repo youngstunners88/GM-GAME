@@ -1135,13 +1135,6 @@
       "session": "07343dc2-89ee-5b5a-acdb-30bf8d9e972c",
       "state": "working",
       "at": 1798346354.679638
-    },
-    "claude/fix-saloon-gun-gloves-cbf3": {
-      "brief": "Task: in the GoldMine street and saloon the gloves on the held gun stay olive leather and the steel is not washed white, whichever way he faces. Context: owner said yes on 2026-12-27 to changing the town's gun light; live cbf377bb shows glove red 196-205 with his back to the sun. Look at TOWN_KEY_* and set_town_key in src/episode2/chamber/ep2_viewmodel.gd; tests/ep2_gun_light_test.gd pins the old pale values. Constraints: gun light only; no change to glove/bracer art, poses, town light, lake/river/woods gloves; no jump at roads or doorways; claude/fix-held-grip-cbf3 may touch ep2_viewmodel.gd, keep both. Done: gun light test holds the town to the same olive and steel limits (fails on master), before/after four ways in street and saloon, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "79048a56-82b1-58c5-9c1a-5493ea030f9e",
-      "state": "working",
-      "at": 1798347583.15713
     }
   },
   "playtest": {
