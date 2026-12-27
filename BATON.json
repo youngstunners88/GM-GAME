@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798346208.9159923,
   "lease_until": 1798350708.9159923,
-  "train": "claude/train-20261227-0258-906d0ec5",
+  "train": "claude/train-20261227-0436-4cf070d5",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0436-4cf070d5",
+      "sha": "4cf070d501561d4346dde5320cc7cfee2ac565c5",
+      "aboard": [
+        [
+          "claude/live-playtest",
+          "307ee0373429bc721819aeb41024af6eb919367d"
+        ]
+      ]
+    },
     "landed": {
       "sha": "cbf377bbb1e26d149ffb513bfff5e9d275fad5a4",
       "branches": [
