@@ -264,6 +264,16 @@
    "voice_id": "alMSnmMfBQWEfTP8MRcX",
    "name": "Simeon (deep) - the box carrier",
    "source": "Library or premade voice on the project accounts, not used by anybody else in Episode 2"
+  },
+  "assayer": {
+   "voice_id": "pqHfZKP75CvOlQylNhV4",
+   "name": "Bill (ElevenLabs premade), lowered 3 semitones - the giant of the Assay Office",
+   "source": "Premade voice, also the auction banker's; encode.pitch lowers it so nobody hears the same man",
+   "voice_settings": {
+    "stability": 0.3,
+    "similarity_boost": 0.8,
+    "style": 0.55
+   }
   }
  },
  "lines_pending_second_account": [],
@@ -4005,6 +4015,272 @@
     "rate": 16000,
     "q": 1
    }
+  },
+  {
+   "id": "hotel_w0_pat",
+   "speaker": "lady",
+   "text": "Come sit by me, cowboy. Don't be shy.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w1_pat",
+   "speaker": "dressmaker",
+   "text": "Plenty of room right here, honey. Don't be shy, now.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_w2_pat",
+   "speaker": "hotel_belle",
+   "text": "Well, don't just stand there. Don't be shy, I don't bite!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_daisy_wash",
+   "speaker": "daisy",
+   "text": "Phew! I'm off to the bathhouse, sugar. Don't wait up.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_rent",
+   "speaker": "lil_blunt",
+   "text": "Two Bitcoin a night? That mattress better be stuffed with gold.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_short",
+   "speaker": "lil_blunt",
+   "text": "Two Bitcoin? My purse just fainted.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_ladies",
+   "speaker": "lil_blunt",
+   "text": "Well, hello, ladies. Easy, Blunt. Stay chill.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_shy",
+   "speaker": "lil_blunt",
+   "text": "Shy? Me? Well... maybe a little.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_yahoo",
+   "speaker": "lil_blunt",
+   "text": "YAAAAAAAHOOOOOOOO! YEEEEEEEEHAAAAAAA!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   },
+   "voice_settings": {
+    "stability": 0.15,
+    "style": 0.8
+   }
+  },
+  {
+   "id": "hotel_lb_morning",
+   "speaker": "lil_blunt",
+   "text": "Whoo! Now that is what I call room service.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "hotel_lb_morning_2",
+   "speaker": "lil_blunt",
+   "text": "Best Bitcoin I ever spent. I need a nap.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_lb_shove_0",
+   "speaker": "lil_blunt",
+   "text": "Hey! Easy with the hands, big man!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_lb_shove_1",
+   "speaker": "lil_blunt",
+   "text": "Whoa! All right, all right, I'm moving!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_lb_shove_2",
+   "speaker": "lil_blunt",
+   "text": "Man, you really need to chill.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_lb_smoke",
+   "speaker": "lil_blunt",
+   "text": "Smoke break? Respect, brother.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "yard_boss_shove_0",
+   "speaker": "yard_boss",
+   "text": "I said MOVE!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   },
+   "voice_settings": {
+    "stability": 0.2,
+    "style": 0.6
+   }
+  },
+  {
+   "id": "yard_boss_shove_1",
+   "speaker": "yard_boss",
+   "text": "Get out of my yard!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   },
+   "voice_settings": {
+    "stability": 0.2,
+    "style": 0.6
+   }
+  },
+  {
+   "id": "yard_boss_shove_2",
+   "speaker": "yard_boss",
+   "text": "You deaf, little man? OUT!",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   },
+   "voice_settings": {
+    "stability": 0.2,
+    "style": 0.6
+   }
+  },
+  {
+   "id": "assay_lb_beard",
+   "speaker": "lil_blunt",
+   "text": "That is one mighty beard.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "assay_lb_bond",
+   "speaker": "lil_blunt",
+   "text": "Paid in gold and Bitcoin? Keep talking, big fella.",
+   "encode": {
+    "rate": 16000,
+    "q": 1
+   }
+  },
+  {
+   "id": "assay_greet",
+   "speaker": "assayer",
+   "text": "HA HA! A customer! Welcome to the Assay Office, little fella! Come in, come in!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_bond_0",
+   "speaker": "assayer",
+   "text": "You see that up on my wall? GOLD BONDS! Three parts ETH, one part GOLD, ten dollars and up, and you've made yourself a bond!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_bond_1",
+   "speaker": "assayer",
+   "text": "Every twenty-eight days it pays you in X-A-U-T. That's gold, friend! And every eight hundred and eighty-eight days, BITCOIN! Again and again, as long as you hold it!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_bond_2",
+   "speaker": "assayer",
+   "text": "Now, I weigh things honest. A bond buys the payouts, not the treasury. It pays what comes in, and nobody here promises you a number.",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_bond_3",
+   "speaker": "assayer",
+   "text": "And in the new year, the Bond Factory! Bond your own community's token, Smoke, Diamonds, Blaze, and you earn a Gold Certificate toward a Gold Bond!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_back",
+   "speaker": "assayer",
+   "text": "Whoa there! Nobody goes behind my counter. That's where the gold sleeps!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
+  },
+  {
+   "id": "assay_bye",
+   "speaker": "assayer",
+   "text": "Come back any time! And tell 'em about the bonds!",
+   "encode": {
+    "rate": 16000,
+    "q": 1,
+    "pitch": 0.84
+   }
   }
  ],
  "greetings": {
@@ -4410,6 +4686,12 @@
    "seconds": 0.6,
    "loop": false,
    "prompt": "A steel-tipped dart pulled out of a cork dart board: one tiny dry squeak and pop, close. No voice, no music."
+  },
+  {
+   "id": "hotel_bed_springs",
+   "seconds": 5,
+   "loop": false,
+   "prompt": "Cartoon comedy foley: somebody jumping up and down on an old iron bed, quick rhythmic squeaky metal mattress springs, creaky bed frame rattling against a wooden floor. No voices, no music."
   }
  ],
  "lines_pending_rerecord": [

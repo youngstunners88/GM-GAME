@@ -11,6 +11,7 @@ const LET_BE := 4.0
 const SAYS_AGAIN := 13.0
 const TOLD_FOR := 2.6                    # s his free hand waves
 const LINES := 4
+const FLICKS := [5.1, 5.9]               # s into a round: he taps the ash off
 const LONG := 0.095
 const THICK := 0.0068
 const AT_LIPS := Vector3(-0.085, -0.10, 0.085)      # his palm from his lips when he draws, in his frame
@@ -62,6 +63,8 @@ func give(to: Node3D) -> void:
 	for a in [_hand, _head]:
 		if a != null and is_instance_valid(a):
 			a.queue_free()
+	if m != null and is_instance_valid(m):
+		m.life = 1.0
 	m = to
 	_hand = _hook("RightHand", "SmokeHand")
 	_head = _hook("Head", "SmokeLips")
@@ -111,6 +114,8 @@ func idle(home_yaw: float, him: Vector3, calls: RefCounted, delta: float) -> boo
 		waved += 1
 		if calls != null:
 			calls.tell(m, "yard_smoke_%d" % (_line % LINES))
+			if _line == 0 and calls.hands != null:
+				Ep2LbSays.say(calls.hands.town, "yard_lb_smoke", 2.6)
 		_line += 1
 	var away: float = home_yaw
 	if bothered:                                                      # a shoulder and most of his back
@@ -128,11 +133,23 @@ func idle(home_yaw: float, him: Vector3, calls: RefCounted, delta: float) -> boo
 func _wave(at: Vector3, delta: float) -> void:
 	_wave_t = maxf(0.0, _wave_t - delta)
 	if _wave_t <= 0.0:
-		m.look = move_toward(m.look, 0.0, delta * 1.6)
-		m.reach("Left", m.global_transform * Vector3(0.21, 0.97, 0.05), 1.0, 0.35)     # on his hip
+		m.look = move_toward(m.look, 0.42 * sin(float(draws) * 2.4) * smoothstep(OUT[1], OUT[1] + 1.0, t), delta * 0.9)      # watching the others work
+		_idle_hand()
 		return
 	m.look = move_toward(m.look, clampf(wrapf(m.yaw_to(at) - m.rotation.y, -PI, PI), -1.0, 1.0), delta * 3.0)
 	m.reach("Left", m.global_transform * Vector3(0.42 + 0.15 * sin(_wave_t * 7.0), 1.26, 0.26), 1.0, 0.1, Vector3.ZERO, m.global_basis.z)
+
+
+## His free hand between draws: on his hip, a thumb behind his braces, scratching his beard.
+func _idle_hand() -> void:
+	match draws % 3:
+		0: m.reach("Left", m.global_transform * Vector3(0.21, 0.97, 0.05), 1.0, 0.35)
+		1: m.reach("Left", m.global_transform * Vector3(0.13, 1.22, 0.19), 1.0, 0.55, Vector3.UP, -m.global_basis.z)
+		2:
+			var on: float = smoothstep(4.6, 5.2, t) - smoothstep(6.4, 7.0, t)
+			var hip := Vector3(0.21, 0.97, 0.05)
+			var beard: Vector3 = m.to_local(lips()) + Vector3(0.05, -0.12 + 0.012 * sin(t * 17.0), 0.05)
+			m.reach("Left", m.global_transform * hip.lerp(beard, on), 1.0, 0.45)
 
 
 ## `at` has asked him to work.
@@ -158,10 +175,14 @@ func _draw(delta: float) -> void:
 	var up: float = smoothstep(0.0, UP_AT, t) - smoothstep(DOWN_AT, DOWN_AT + 1.1, t)
 	var mouth: Vector3 = m.to_local(lips())
 	var p: Vector3 = Vector3(-0.25, 1.03, 0.29).lerp(mouth + AT_LIPS, up) + Vector3(-0.05, 0.0, 0.06) * sin(up * PI)
+	for at in FLICKS:                                                 # two short taps of the wrist
+		p.y += 0.035 * sin(clampf((t - at) / 0.16, 0.0, 1.0) * PI)
+	m.life = 1.45                                                      # a heavy man with nowhere to be
+	var breath_: float = smoothstep(UP_AT, DOWN_AT, t) - smoothstep(OUT[0], OUT[1], t)
 	var face: Vector3 = Vector3(0.75, 0.15, -0.65).lerp(Vector3(0.25, 0.05, -1.0), up)
 	var thumb: Vector3 = Vector3(0.1, 1.0, -0.1).lerp(Vector3(-0.62, 0.78, 0.05), up)
 	m.reach("Right", m.to_global(p), 1.0, lerpf(0.30, 0.22, up), (m.global_basis * thumb).normalized(), (m.global_basis * face).normalized())
-	m.nod = -0.10 * smoothstep(OUT[0] - 0.4, OUT[0], t) * (1.0 - smoothstep(OUT[1], OUT[1] + 0.6, t))
+	m.nod = 0.05 * breath_ - 0.24 * smoothstep(OUT[0] - 0.4, OUT[0], t) * (1.0 - smoothstep(OUT[1], OUT[1] + 0.6, t))
 	_ember.emission_energy_multiplier = 1.2 + 3.0 * smoothstep(UP_AT, UP_AT + 0.4, t) * (1.0 - smoothstep(DOWN_AT - 0.1, DOWN_AT + 0.3, t))
 	if was < OUT[0] and t >= OUT[0]:
 		_breath.restart()

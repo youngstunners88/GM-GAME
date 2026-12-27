@@ -469,7 +469,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' logan-return-stall-tests.log; then exit 1; fi
           # FIX THE SHIT 4 J4 (founder 2026-12-14): the RESERVE is the Grand Hotel - three women at the upper windows, a doorman, a receptionist, stairs, Room 2 at 2 BTC a night.
           timeout 600 "$GODOT_BIN" --headless res://tests/ep2_grand_hotel_test.tscn > grand-hotel-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc grand-hotel-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' grand-hotel-tests.log | head -40; tail -12 grand-hotel-tests.log; exit 1; }
-          grep -q 'EP2_GRAND_HOTEL: 106 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 106 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
+          grep -q 'EP2_GRAND_HOTEL: 122 checks, 0 failed' grand-hotel-tests.log || { echo "GATE_MISSING grand-hotel-tests.log: EP2_GRAND_HOTEL: 122 checks, 0 failed"; grep -E 'FAIL|SCRIPT ERROR|Parse Error' grand-hotel-tests.log | head -30; tail -8 grand-hotel-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' grand-hotel-tests.log; then exit 1; fi
           # Founder 2026-12-14 (extra to FIX THE SHIT 4): Rich & Utah's Armory guns no longer look transparent (closed cuts, drawn from both sides, ray audit from his eye).
           timeout 900 "$GODOT_BIN" --headless res://tests/ep2_armory_solid_test.tscn > armory-solid-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc armory-solid-tests.log"; grep -E 'FAIL|SCRIPT ERROR|Parse Error|checks' armory-solid-tests.log | head -40; tail -12 armory-solid-tests.log; exit 1; }
@@ -739,6 +739,14 @@ jobs:
           timeout 420 "$GODOT_BIN" --headless res://tests/ep2_stockpile_way_test.tscn > stockpile-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-way-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-way-tests.log | head -40; tail -12 stockpile-way-tests.log; exit 1; }
           grep -q 'STOCKPILE WAY: ALL PASS' stockpile-way-tests.log || { echo "GATE_MISSING stockpile-way-tests.log: STOCKPILE WAY: ALL PASS"; tail -8 stockpile-way-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-way-tests.log; then exit 1; fi
+          # The digger's hands stay on his shovel over still soles; the smoker and the men at rest shift their weight.
+          timeout 420 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_stockpile_motion_test.tscn > stockpile-motion-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-motion-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' stockpile-motion-tests.log | head -40; tail -12 stockpile-motion-tests.log; exit 1; }
+          grep -q 'EP2_STOCKPILE_MOTION: 10 checks, 0 failed' stockpile-motion-tests.log || { echo "GATE_MISSING stockpile-motion-tests.log: EP2_STOCKPILE_MOTION: 10 checks, 0 failed"; tail -8 stockpile-motion-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' stockpile-motion-tests.log; then exit 1; fi
+          # The bathhouse, and the Assay Office: its giant, his Gold Bonds, and nobody behind his counter.
+          timeout 420 "$GODOT_BIN" --headless res://tests/ep2_assay_bath_test.tscn > assay-bath-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc assay-bath-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|checks,' assay-bath-tests.log | head -40; tail -12 assay-bath-tests.log; exit 1; }
+          grep -q 'EP2_ASSAY_BATH: 20 checks, 0 failed' assay-bath-tests.log || { echo "GATE_MISSING assay-bath-tests.log: EP2_ASSAY_BATH: 20 checks, 0 failed"; tail -8 assay-bath-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' assay-bath-tests.log; then exit 1; fi
           # What moves in the yard carries its own grain; the pick cleans a rock before the hammer man lifts it; the barrow man smokes.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_stockpile_pick_smoke_test.tscn > stockpile-pick-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc stockpile-pick-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS' stockpile-pick-tests.log | head -40; tail -12 stockpile-pick-tests.log; exit 1; }
           grep -q 'STOCKPILE PICK AND SMOKE: ALL PASS (29 checks)' stockpile-pick-tests.log || { echo "GATE_MISSING stockpile-pick-tests.log: STOCKPILE PICK AND SMOKE: ALL PASS"; tail -8 stockpile-pick-tests.log; exit 1; }
@@ -932,7 +940,7 @@ jobs:
           grep -qF 'EP2_REACHABILITY: ALL PASS' ep2-reachability-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-reachability-tests.log | head -40; tail -25 ep2-reachability-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-reachability-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_residuals_1028_test.tscn > ep2-residuals-1028-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-residuals-1028-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-residuals-1028-tests.log | head -40; tail -12 ep2-residuals-1028-tests.log; exit 1; }
-          grep -qxF 'EP2_RESIDUALS_1028: 534 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 534 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
+          grep -qxF 'EP2_RESIDUALS_1028: 561 checks, 0 failed' ep2-residuals-1028-tests.log || { echo "GATE_MISSING ep2-residuals-1028-tests.log: expected 561 checks, 0 failed"; grep -E '^EP2_RESIDUALS_1028:|\[FAIL\]|SCRIPT ERROR|Parse Error' ep2-residuals-1028-tests.log | sed -n '1,40p'; tail -25 ep2-residuals-1028-tests.log; exit 1; }
           if grep -E 'SCRIPT ERROR|Parse Error|\[FAIL\]' ep2-residuals-1028-tests.log; then exit 1; fi
           timeout 500 "$GODOT_BIN" --headless res://tests/ep2_runner_audio_test.tscn > ep2-runner-audio-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc ep2-runner-audio-tests.log"; grep -E '\[FAIL\]|SCRIPT ERROR|Parse Error|ALL PASS|checks,' ep2-runner-audio-tests.log | head -40; tail -12 ep2-runner-audio-tests.log; exit 1; }
           grep -qF 'ALL PASS' ep2-runner-audio-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-runner-audio-tests.log | head -40; tail -25 ep2-runner-audio-tests.log; exit 1; }
@@ -1029,6 +1037,14 @@ jobs:
           # N7 (founder 12-23): Mike Dean sits on his chair and stands only to speak; one rise and one sit per visit, up within 1.3 s of the word
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_minister_chair_test.tscn > minister-chair-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc minister-chair-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; tail -8 minister-chair-tests.log; exit 1; }
           grep -q 'EP2_MINISTER_CHAIR: 19 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 19 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
+          # founder 2026-12-27: everybody seated is ON the seat (benches, saloon, crate, auction); Mike Dean runs on top of the boards
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_seat_fit_test.tscn > seat-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc seat-fit-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' seat-fit-tests.log | head -20; tail -8 seat-fit-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' seat-fit-tests.log; then exit 1; fi
+          grep -q 'EP2_SEAT_FIT: 29 checks, 0 FAIL' seat-fit-tests.log || { echo "GATE_MISSING seat-fit-tests.log: EP2_SEAT_FIT: 29 checks, 0 FAIL"; grep -E '^FAIL|checks,' seat-fit-tests.log | head -20; exit 1; }
+          # founder 2026-12-27: nobody walks through anybody (Rich and Utah, the whole town, the auction robbery)
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_right_of_way_test.tscn > right-of-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc right-of-way-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' right-of-way-tests.log | head -20; tail -8 right-of-way-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' right-of-way-tests.log; then exit 1; fi
+          grep -q 'EP2_RIGHT_OF_WAY: 13 checks, 0 FAIL' right-of-way-tests.log || { echo "GATE_MISSING right-of-way-tests.log: EP2_RIGHT_OF_WAY: 13 checks, 0 FAIL"; grep -E '^FAIL|checks,' right-of-way-tests.log | head -20; exit 1; }
           # N3 (founder 12-23): the barman's hands - five separate digits, flat on the bar, closed round the bottle, joined to his arms
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_barman_hands_test.tscn > barman-hands-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc barman-hands-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; tail -8 barman-hands-tests.log; exit 1; }
           grep -q 'EP2_BARMAN_HANDS: 10 checks, 0 FAIL' barman-hands-tests.log || { echo "GATE_MISSING barman-hands-tests.log: EP2_BARMAN_HANDS: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; exit 1; }

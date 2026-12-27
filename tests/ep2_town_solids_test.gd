@@ -140,6 +140,9 @@ func _cut_off(before: Dictionary, now: Dictionary, c: GoldTownChamber) -> Array:
 		var bar: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Saloon")).affine_inverse() * _at(first)
 		if absf(bar.x) < 6.0 and bar.z < -8.5 and bar.z > -12.0:
 			continue                                          # the barman's side of the bar
+		var assay: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_C")).affine_inverse() * _at(first)
+		if absf(assay.x) < 3.0 and assay.z < Ep2ShopFit.COUNTER.z + 0.4 and assay.z > -8.0:
+			continue                                          # the giant's side of his counter, shut to everybody else
 		if size * STEP * STEP > 1.5:
 			out.append([size * STEP * STEP, _at(first)])
 	return out

@@ -1,18 +1,24 @@
 extends RefCounted
-## One man's shovel: a stroke from the pile to where he throws, both hands on the shaft, his chest turning with the load. Between spells
+## One man's shovel: a stroke from the pile to where he throws, both hands on the shaft, knees and hips in it, his whole trunk turning with the load over still feet. Between spells
 ## the blade stands on the ground and he leans on the handle.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const LONG := 1.57
 const FLAT := 0.0                        # turned about its shaft so that it lies flat on the ground
-const HANDS := [0.60, 1.18]              # m up the shaft: the leading hand, the trailing hand
-const ASIDE := 0.15                      # the shaft runs past his right side
+const HANDS := [1.00, 1.38]              # m up the shaft: the leading hand, the trailing hand
 const TOSS_AT := 2.14                    # s into the stroke: the dirt leaves the blade
-const FULL_AT := 0.62                    # ...and is on it from here
-## [s, share of the turn from pile to throw, tip's reach, tip's height (over the pile's face / the throw's), shaft's rise, roll, stoop]
-const KEYS := [[0.0, 0.0, 0.98, 0.16, 0.80, 0.0, 0.36], [0.55, 0.0, 1.18, -0.07, 0.62, 0.0, 0.56], [1.0, 0.0, 1.06, 0.24, 0.30, 0.0, 0.40],
-	[1.5, 0.5, 1.0, 0.70, 0.20, 0.0, 0.12], [1.9, 1.0, 1.06, 0.98, 0.14, 0.0, 0.05], [2.2, 1.0, 1.24, 0.90, 0.02, 1.9, 0.10],
-	[2.6, 0.7, 1.02, 0.70, 0.24, 0.5, 0.06], [3.2, 0.0, 0.98, 0.16, 0.80, 0.0, 0.36]]
+const FULL_AT := 0.72                    # ...and is on it from here
+## [s, share of the turn from pile to throw, tip's reach, tip's height (over the pile's face / the throw's), shaft's rise, roll, stoop, hips' drop,
+## his weight: ahead]. His hips and chest turn together with the load, so the shaft stays in front of him from the pile to the throw.
+const KEYS := [[0.0, 0.0, 1.27, 0.14, 0.60, 0.0, 0.34, 0.07, 0.00], [0.50, 0.0, 1.33, -0.02, 0.54, 0.0, 0.52, 0.15, 0.07],
+	[0.85, 0.0, 1.32, 0.05, 0.42, 0.0, 0.50, 0.18, 0.02], [1.25, 0.08, 1.36, 0.50, 0.26, 0.0, 0.34, 0.09, -0.03], [1.65, 0.62, 1.38, 0.86, 0.15, 0.0, 0.20, 0.03, -0.02],
+	[1.95, 1.0, 1.44, 0.99, 0.09, 0.0, 0.18, 0.02, 0.03], [2.2, 1.0, 1.50, 0.97, 0.04, 1.9, 0.24, 0.05, 0.09], [2.62, 0.62, 1.36, 0.72, 0.30, 0.5, 0.26, 0.02, 0.0], [2.92, 0.25, 1.30, 0.42, 0.48, 0.2, 0.32, 0.05, 0.0],
+	[3.2, 0.0, 1.27, 0.14, 0.60, 0.0, 0.34, 0.07, 0.00]]
+const HIPS_SHARE := 0.46                 # of the turn; the spine has the rest
+const LEADS := 0.42                       # rad his chest stays turned to his right, his leading shoulder over the shaft
+const TO_LEFT := 0.13                    # m the blade runs left of the line he faces, so the shaft crosses his front
+const ACROSS := 0.24                     # rad the shaft runs from the blade back to his right hip
+const FEET := Vector2(0.46, 0.20)
 
 var node: Node3D = null
 var clod: Node3D = null
@@ -96,10 +102,13 @@ func _pose(m: Node3D, hands_only: bool = false) -> void:
 	var work: Transform3D = _frame(a, lerpf(u[2], v[2], k), high, lerpf(u[4], v[4], k), lerpf(u[5], v[5], k))
 	var rest: Transform3D = _frame(from * 0.35, 0.40, 0.0, 1.42, 0.0)
 	node.global_transform = m.global_transform * rest.interpolate_with(work, h)
-	m.twist = clampf(a * 0.72, -0.72, 0.72) * h
+	m.twist = (a * (1.0 - HIPS_SHARE) - LEADS) * h
 	if not hands_only or h > 0.02:
-		m.look = clampf(a * 0.3, -0.4, 0.4) * h
-		m.nod = 0.22 * h * (1.0 - turn)
+		m.look = (LEADS * 0.8 + clampf(a * 0.12, -0.2, 0.2)) * h
+		m.nod = 0.20 * h * (1.0 - turn)
+	if h > 0.02:
+		var ahead := Vector2(sin(a), cos(a)) * lerpf(u[8], v[8], k)
+		m.brace(a * HIPS_SHARE * h, lerpf(u[7], v[7], k) * h, (ahead + Vector2(signf(a) * 0.05 * absf(turn - 0.5) * 2.0, 0.0)) * h, FEET)
 	if h > 0.02:
 		m.scrub("Stoop", lerpf(u[6], v[6], k) * h)
 	elif not hands_only:
@@ -113,6 +122,7 @@ func _pose(m: Node3D, hands_only: bool = false) -> void:
 static func _frame(a: float, r: float, high: float, rise: float, roll: float) -> Transform3D:
 	var d := Vector3(sin(a), 0.0, cos(a))
 	var left := Vector3(cos(a), 0.0, -sin(a))
-	var y: Vector3 = -d * cos(rise) + Vector3.UP * sin(rise)
-	var z: Vector3 = (Vector3.UP * cos(rise) + d * sin(rise)).rotated(y, roll)
-	return Transform3D(Basis(y.cross(z), y, z), d * r - left * ASIDE * smoothstep(1.4, 1.0, rise) + Vector3.UP * high)
+	var back: Vector3 = (-d * cos(ACROSS) - left * sin(ACROSS)).normalized()
+	var y: Vector3 = back * cos(rise) + Vector3.UP * sin(rise)
+	var z: Vector3 = (Vector3.UP * cos(rise) - back * sin(rise)).rotated(y, roll)
+	return Transform3D(Basis(y.cross(z), y, z), d * r + left * TO_LEFT * smoothstep(1.4, 1.0, rise) + Vector3.UP * high)

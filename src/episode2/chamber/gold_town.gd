@@ -209,6 +209,8 @@ var _ladder_prompt: String = ""
 var _hotel: Ep2GrandHotel = null
 var _hotel_prompt: String = ""
 var _hotel_owns_ground: bool = false
+var _night: Ep2HotelNight = null                # the blackout of a night with company
+var _assay: Ep2AssayOffice = null
 var _upstairs: Ep2ArmoryUpstairs = null               # the Armory's stair and showroom
 var _upstairs_owns_ground: bool = false
 var _sheriff: Ep2TownFolk = null
@@ -555,6 +557,12 @@ func _step_town() -> void:
 		if Ep2Slice.due(): await Ep2Slice.next()
 	_ladder = _town_col.get("ladder")
 	_hotel = _town_col.get("hotel")
+	if _hotel != null:
+		_hotel.town = self
+		_hotel.street = _street_way
+		_night = Ep2HotelNight.new()
+		_night.name = "HotelNight"
+		add_child(_night)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_darts = Ep2SaloonDarts.build(_visuals)
 	_darts.sfx = _town_sfx
@@ -671,6 +679,8 @@ func _step_people_after() -> void:
 	_build_jail_folk()
 	if Ep2Slice.due(): await Ep2Slice.next()
 	await _build_shopkeepers()
+	await Ep2Slice.warm(Ep2AssayOffice.MODEL)
+	_assay = Ep2AssayOffice.build(_visuals, self)
 	if Ep2Slice.due(): await Ep2Slice.next()
 	if _bull == null:
 		_bull = _build_bull(Ep2GoldTown.door_world("Bldg_B", 0.8), PI * 0.5)
@@ -853,6 +863,10 @@ func _build_armory_folk_v2() -> void:
 	_utah_brain = Ep2ArmoryBrain.new()
 	_utah_brain.walk_speed = UTAH2_WALK
 	_utah_brain.setup("utah", _utah, xf, _brain_spots(), "bench", 7202)
+	_rich_brain.other = _utah_brain
+	_utah_brain.other = _rich_brain
+	for man in [_rich, _utah]:
+		_minds_the_others(man, func(p: Vector3) -> bool: return Ep2ArmoryBrain.clear_at(xf.affine_inverse() * p))
 	if Ep2Slice.due(): await Ep2Slice.next()
 	_build_shop()
 	if Ep2Slice.due(): await Ep2Slice.next()
@@ -1460,7 +1474,9 @@ func _build_sheriff() -> void:
 	_sheriff.position = Ep2GoldTown.local_to_world("Bldg_Certificates", SHERIFF_OFFICE_AT)
 	_face_folk(_sheriff, Ep2GoldTown.local_to_world("Bldg_Certificates", OFFICE_SPOT))
 	if Ep2Slice.due(): await Ep2Slice.next()
+	_minds_the_others(_sheriff)
 	_minister = _build_minister_corner(_visuals, "MinisterMikeDean", "MinisterStep")
+	_minds_the_others(_minister)
 	_minister_rigged = _minister.has_clips()
 	_build_gestures()
 	_minister_seat = Ep2SeatedSpeaker.new()
@@ -1484,6 +1500,7 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 	minister.setup(Ep2Extras.MINISTER if Ep2Extras.has(Ep2Extras.MINISTER) else MINISTER_MODEL, MINISTER_HEIGHT, Color(0.1, 0.1, 0.12))
 	if minister.has_clips():
 		minister.use_height = true                    # he stands on his step behind the counter, and steps down off it
+		minister.ground_fn = minister_floor           # the office's planks, the porch boards and its steps
 		minister.procedural_bob = false
 		minister.place(at)
 		minister.hold_clip("Idle")
@@ -1508,6 +1525,20 @@ static func _build_minister_corner(parent: Node3D, who: String, step_name: Strin
 		office * Transform3D(Basis.IDENTITY, MINISTER_DESK + Vector3(0.0, MINISTER_STEP, -Ep2SeatPose.CHAIR_BACK)), Transform3D.IDENTITY, Callable(), false, Ep2GoldTown.TOWN_TONE)
 	chair.name = step_name.replace("Step", "Chair")
 	return minister
+
+## What Mike Dean's boots stand on: his own step behind the counter, else the town's floor. Within a stride of a higher board (his step,
+## the porch at the office door, a stair) he is already on his way up or down it.
+static func minister_floor(p: Vector3) -> float:
+	var g: float = Ep2GoldTown.ground_y(p)
+	var office: Transform3D = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates"))
+	for k in range(-6, 7):
+		g = maxf(g, Ep2GoldTown.ground_y(p + office.basis.z.normalized() * 0.05 * k) - 0.05 * absi(k) * MINISTER_CLIMB)
+	var l: Vector3 = office.affine_inverse() * p - MINISTER_DESK
+	var out := Vector2(maxf(absf(l.x) - MINISTER_STEP_SIZE.x * 0.5, 0.0), maxf(maxf(l.z - 0.45, 0.45 - MINISTER_STEP_SIZE.y - l.z), 0.0)).length()
+	return maxf(g, lerpf(MINISTER_STEP, g, smoothstep(0.0, MINISTER_STRIDE, out)))
+
+const MINISTER_CLIMB := 1.4                              # m up for each m along
+const MINISTER_STRIDE := 0.4
 
 ## The Sheriff and Mike Dean as the street sees them through the open door, for a copy of the town that is not the running story (the woods'
 ## drop-off): the same models, at the same marks, facing the same spot, so the hand-over to this room changes nothing he can see.
@@ -1918,7 +1949,7 @@ func _people_cheer_s() -> float:
 
 func _update_keep_clear() -> void:
 	var talking: bool = _show_active
-	for entry in [["minister", _minister], ["sheriff", _sheriff], ["inferno", _bull]]:
+	for entry in [["minister", _minister], ["sheriff", _sheriff], ["inferno", _bull], ["rich", _rich], ["utah", _utah]]:
 		var id: String = entry[0]
 		var who: Node3D = entry[1]
 		if who == null or not who.visible or (id == "inferno" and _bull_task in ["riding", "riding_off"]):
@@ -2347,8 +2378,45 @@ var _bull_wait_t: float = 0.0
 var _bull_round_t: float = 0.0
 const BULL_ROUND_GRACE := 2.5      # s after stepping round someone before he stops for anyone again
 
+## `folk` goes round everybody else in town, or waits for them (Ep2TownFolk.bodies_fn). `way`: the ground he may be turned onto.
+func _minds_the_others(folk: Ep2TownFolk, way: Callable = Callable()) -> void:
+	folk.bodies_fn = func() -> Array:
+		# under arrest the Sheriff and Lil Blunt walk as one party, moved by Ep2TownLaw
+		var led: bool = folk == _sheriff and _law != null and _law.law_state != "idle"
+		return _town_bodies(folk, not led, false).map(func(p: Vector3) -> Array: return [p, Ep2TownFolk.BODY_R])
+	folk.way_fn = way if way.is_valid() else _open_to_walkers
+
+
+## Clear of every wall and of the furniture on the ground.
+func _open_to_walkers(p: Vector3) -> bool:
+	var at := Vector2(p.x, p.z)
+	return Ep2GoldTown.collide(at, 0.24, _town_col.get("walls", []), _town_col.get("props", []), false).distance_to(at) < 0.005
+
+
+const GIVE_WAY_S := 1.2            # s somebody waits for Lil Blunt before Lil Blunt is eased out of the way
+const GIVE_WAY_MPS := 0.9
+
+## Somebody has been waiting on Lil Blunt with no way round him: he is eased aside, so nobody walks through him and nobody is stuck.
+func _give_way(delta: float) -> void:
+	for who in [_minister, _sheriff, _rich, _utah]:
+		if who == null or not who.visible or not who.is_walking() or who.held_s < GIVE_WAY_S or absf(who.floor_y() - _player_pos.y) > 1.0:
+			continue
+		var off := Vector3(_player_pos.x - who.position.x, 0.0, _player_pos.z - who.position.z)
+		if off.length() > 0.9 or off.length() < 0.001:
+			continue
+		var side := Vector3(cos(who.facing), 0.0, -sin(who.facing))              # across his way, to the side Lil Blunt already stands on
+		if side.dot(off) < 0.0:
+			side = -side
+		var before: Vector3 = _player_pos
+		for dir in [side, -side, off.normalized()]:                              # a wall beside him: the other side, else back the way he goes
+			var to: Vector3 = before + (dir as Vector3) * GIVE_WAY_MPS * delta
+			_player_pos = _collide(Vector3(to.x, before.y, to.z))
+			if _player_pos.distance_to(before) > GIVE_WAY_MPS * delta * 0.5:
+				break
+		return
+
 ## Every body in town that can stand in someone's way: Lil Blunt, the townspeople and the story cast (ep2-world-common-sense), minus `skip`.
-func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
+func _town_bodies(skip: Node3D, with_player: bool = true, with_fallen: bool = true) -> Array:
 	var out: Array = []
 	if with_player:
 		out.append(_player_pos)
@@ -2357,7 +2425,7 @@ func _town_bodies(skip: Node3D, with_player: bool = true) -> Array:
 			if q.folk != null and q.folk.visible:
 				out.append(q.folk.position)
 	for who in [_minister, _sheriff, _bull, _bartender, _accomplice, _rich, _utah, _opp]:
-		if who != null and who != skip and (who as Node3D).visible:
+		if who != null and who != skip and (who as Node3D).visible and (with_fallen or who.get("dead") != true):
 			out.append((who as Node3D).position)
 	if _stockpile != null and _stockpile.hands != null:
 		out.append_array(_stockpile.hands.out_and_about())       # the depot's men on an errand in town
@@ -2975,7 +3043,9 @@ func _tick(delta: float) -> void:
 	var indoors_or_script: bool = _show_active or _hold > 0.0 or _at_claim_office()
 	_tick_hotel(delta, indoors_or_script)
 	_tick_upstairs()
-	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos)
+	if _assay != null:
+		_assay.tick(delta, _player_pos, _in_room("Bldg_C", -0.4), indoors_or_script or _shop_open or _beat in [Beat.SQUARE_UP, Beat.DRAW])
+	var hotel_focus: bool = _hotel != null and _hotel.owns_dialogue_space(_player_pos) or _assay != null and _assay.owns_dialogue_space()
 	var scene_speaks: bool = indoors_or_script or hotel_focus or _shop_open \
 		or _beat in [Beat.BAR, Beat.SQUARE_UP, Beat.DRAW, Beat.OFFICE, Beat.WON, Beat.JOB, Beat.BODY, Beat.JAIL]
 	if _miners != null: _miners.set_foreground_speech(scene_speaks)
@@ -3302,6 +3372,7 @@ func _tick_people(delta: float) -> void:
 			_utah.face_point(_player_pos)
 	_sheriff.step(delta)
 	_minister.step(delta)
+	_give_way(delta)
 	_opp.step(delta)
 	_tick_opp_draw(delta)
 	_tick_opp_close_look(delta)
@@ -3775,7 +3846,7 @@ func _opp_fires() -> void:
 		_hud.objective = ""
 
 func has_player_control() -> bool:
-	return super.has_player_control() and (_law == null or not _law.blocks_control())
+	return super.has_player_control() and (_law == null or not _law.blocks_control()) and (_night == null or not _night.busy())
 
 ## A checkpoint rollback frees the attempt's marks; the back-lot heaps the miners dug since go back to their first size too (F3).
 func clear_attempt_fx() -> void:
@@ -4029,6 +4100,9 @@ func _tick_hotel(delta: float, story_busy: bool = false) -> void:
 		if not _hotel.company_revealed_here.is_connected(_on_company_revealed):
 			_hotel.company_revealed_here.connect(_on_company_revealed)
 	_hotel.tick(delta, _player_pos, _look_yaw, story_busy)
+	_night.step(delta)
+	if has_player_control() and not _mounted and _hotel.night_begins(_player_pos):
+		_hotel_try()
 	if not _climbing() and not _on_balcony() and not _mounted and not _depart_mounted:
 		var inside: bool = _hotel.inside(_player_pos) or _hotel.on_stair(_player_pos)
 		if inside or _hotel_owns_ground:
@@ -4061,10 +4135,12 @@ func _hotel_try() -> bool:
 		return false
 	match _hotel.try_rent(_player_pos):
 		"paid":
+			Ep2LbSays.say(self, "hotel_lb_rent", _hotel._clerk_talk + 0.2, true)
 			if _hud != null:
 				_hud.toast("ROOM 2 - UPSTAIRS. PAID %d BTC" % Ep2GrandHotel.ROOM_BTC, 2.2)
 			return true
 		"short":
+			Ep2LbSays.say(self, "hotel_lb_short", _hotel._clerk_talk + 0.2, true)
 			if _hud != null:
 				_hud.toast("A ROOM IS %d BTC A NIGHT - YOU HAVE %s BTC" % [Ep2GrandHotel.ROOM_BTC, GameManager.purse_btc_text()], 2.6)
 			return true
@@ -4086,12 +4162,41 @@ func _hotel_try() -> bool:
 		"done":
 			return true
 	var guests := _hotel.guest_names()
-	if _hotel.try_sleep(_player_pos):
-		_hotel_rest(guests)
-		return true
+	if guests.is_empty():
+		if _hotel.try_sleep(_player_pos):
+			_hotel_rest(guests)
+			return true
+		return false
+	if _hotel.at_bed(_player_pos) and _hotel.nights_paid > 0:
+		return _night.start(func() -> void:
+			_hotel.try_sleep(_player_pos)
+			_hotel_rest(guests), _hotel_morning)
 	return false
 
+## The light is back: what he has to say for himself.
+func _hotel_morning() -> void:
+	Ep2LbSays.say(self, ["hotel_lb_morning", "hotel_lb_morning_2"][(_night.nights - 1) % 2], 0.4, true)
+
+## The way over the street between two doors, round whatever stands in it.
+func _street_way(from: Vector2, to: Vector2) -> Array:
+	return _people.navigation.path(from, to) if _people != null and _people.navigation != null else []
+
+## Scarlett and Daisy's night: black, and in the morning Daisy goes over to the bathhouse to freshen up.
 func _hotel_company_night() -> void:
+	_night.start(func() -> void:
+		_player_pos = _hotel.world_of(Ep2GrandHotel.WAKE_AT)
+		_hotel.wake_girls()
+		look_at_now(_hotel.world_of(Ep2GrandHotel.DAISY_WAKES + Vector3(0.0, 1.35, 0.0)))
+		_company_saved(), func() -> void:
+		_hotel_morning()
+		_hotel.daisy_goes_to_wash())
+
+func look_at_now(at: Vector3) -> void:
+	var d: Vector3 = at - (_player_pos + Vector3.UP * eye_height)
+	_look_yaw = atan2(d.x, d.z)
+	_look_pitch = clampf(atan2(d.y, Vector2(d.x, d.z).length()), -0.6, 0.4)
+
+func _company_saved() -> void:
 	var saved: bool = false
 	var n: Node = self
 	while n != null:
@@ -4109,7 +4214,7 @@ func _on_company_revealed(rounds: int) -> void:
 	if _hud != null and rounds > 0:
 		_hud.toast("+%d ROUNDS - THE GRAND HOTEL GIRLS' FAVOUR" % rounds, 3.0)
 
-## A night in the Grand Hotel (Q-J4 default): a full heal and a save, at once - no fade and no wait.
+## A night in the Grand Hotel: a full heal and a save. Alone it is done at once; with company it happens in the dark (Ep2HotelNight).
 func _hotel_rest(guests: String) -> void:
 	GameManager.heal(GameManager.max_health)
 	var saved: bool = false
