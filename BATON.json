@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798356254.1687467,
   "lease_until": 1798360754.1687467,
-  "train": "claude/train-20261227-0741-000942bf",
+  "train": "claude/train-20261227-0754-0ec42a9e",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0754-0ec42a9e",
+      "sha": "0ec42a9e83b311a694a979572feec856f6d6e265",
+      "aboard": [
+        [
+          "claude/relaxed-brahmagupta-xincci",
+          "09f8df19614231d745f884f79a7b3181564cc913"
+        ]
+      ]
+    },
     "landed": {
       "sha": "000942bf9247eb6f2040c5bbc79e80134abd2684",
       "branches": [
