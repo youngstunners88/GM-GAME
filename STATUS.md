@@ -15,6 +15,11 @@
   - **Gloves:** the lake's and ridge's light bleached his gloves; every gun is now matched to it, all seven checked. Pictures: `docs/captures/lake-fix-1227/`.
   - **Tests:** `EP2_LAKE_FIX_1227` and `BLAZE_BOARD` (new). Not checked: a browser, a phone; the new voice line was not listened to.
 - Skill list in each session cut from about 9.8k to 5k tokens: 481 project skills are now reached through 11 router skills and `scripts/find-route.py`. No game change. Code Mode setup for a laptop terminal: `ops/token/CONTEXT.md`.
+- 2026-12-27 (newest): **The old woman in the white apron and the lady in red no longer glow** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/town-sun-faces/`.
+  - **Fault:** both models used their own skin picture as a light, so they shone from every side, also in shade. That light is off; their shape, clips, mouth and pictures are byte for byte the same, and so are the sun and the town's settings.
+  - **Measured:** burnt-out pixels in her front picture went from 12,069 to 1,040; the clerk on the same spot has 1,033.
+  - **So it stays fixed:** `ep2_street_people_assets_test` now measures the light each of the 62 models in the people folder gives off (limit 0.01; the two women were 0.196 and 0.053). A new person is measured without being listed.
+  - **Not checked:** a browser, a phone.
 - 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (LIVE on itch: master `11dccdd9`, uploaded 2026-12-27 19:33 KST; not founder-verified, hard-refresh). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
   - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
   - **Now:** the download starts with Episode 2, right after the art pack, and is tried again after 1, 2, 4, 8, then every 15 seconds until it is in. A missed film writes a line in the browser console.
