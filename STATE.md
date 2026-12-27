@@ -14,6 +14,7 @@ landed: 1580ec9e claude/fix-town-sun-faces-0144 (deploy not proven yet)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (105s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
+build:  claude/fix-river-rope-hands-9ce3 (acct-dc90a8, 2026-12-27 16:39 UTC): Rope hands on the ridge and push gloves at the lake: his own colours (plans river_rope_hands, lake_push_gloves)
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md
