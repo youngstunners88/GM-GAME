@@ -95,6 +95,11 @@ func finish() -> void:
 	_hidden.clear()
 
 
+## Looks of the aimed view still to show.
+func waiting() -> int:
+	return _queue.size()
+
+
 func fraction() -> float:
 	return 1.0 if _total == 0 else clampf(float(_seen.size()) / float(_total), 0.0, 1.0)
 

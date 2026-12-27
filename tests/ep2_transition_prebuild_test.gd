@@ -76,6 +76,7 @@ func _ready() -> void:
 	Input.action_release("jump")
 	_check("...but releasing and holding JUMP again (the hint) still skips it", vf0.is_done() or vf0.is_finishing() or c.get_beat_name() != "CINEMATIC")
 	c.queue_free()
+	await get_tree().process_frame
 	c = SMELT.instantiate()
 	c.intro_film = true
 	add_child(c)
@@ -108,9 +109,18 @@ func _ready() -> void:
 	# finish the film: the cut must be immediate (room already there), landing in the lesson
 	var vf = c.get_video_film()
 	vf.skip()
+	_check("a skip keeps the film's picture on the screen, never black", vf.is_holding_picture() and vf._last_frame.visible and vf._last_frame.texture != null)
+	_check("...stopped where he skipped, so it cannot run into a dark shot", vf._video.paused)
+	vf.show_wait(0.4)
+	_check("a short wait shows no bar", vf._wait_bar == null)
+	vf._wait_since_ms -= 1000
+	vf.show_wait(0.4)
+	_check("...a longer one does", vf._wait_bar != null and is_equal_approx(vf._wait_bar.size.x, 0.4 * vf.WAIT_BAR_SIZE.x))
+	var held: TextureRect = vf._last_frame
 	for i in 8:
 		c.step(1.0 / 60.0)
 		await get_tree().process_frame
+	_check("the picture dissolves into the room (%.2f)" % (held.modulate.a if is_instance_valid(held) else 0.0), not is_instance_valid(held) or held.modulate.a < 1.0)
 	_check("...and the 3D pass is back on once the film is over", not c.get_viewport().disable_3d)
 	_check("the film ends straight into the range lesson (VERB_TEACH / LEAD)",
 		c.get_beat_name() == "VERB_TEACH", c.get_beat_name())

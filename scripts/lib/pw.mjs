@@ -160,7 +160,7 @@ const HARNESS_INIT = (opts) => {
     } catch (_) { /* ignore */ }
   });
   // game log lines on the shared clock
-  const keep = /^\[(TD|EP2|HARNESS|MEM|DBG|SceneRouter|Touch|Blaze)\]/;
+  const keep = /^\[(TD|EP2|VIDEO|HARNESS|MEM|DBG|SceneRouter|Touch|Blaze)\]/;
   for (const m of ['log', 'info', 'warn']) {
     const orig = console[m].bind(console);
     console[m] = (...args) => {

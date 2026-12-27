@@ -7,6 +7,13 @@
   - **Gates changed:** five old arm checks demanded near-black arms, which is what ruined the picture. They are replaced by checks for strap marks, smears and light patches on the whole of him.
   - **Costs:** about 1.5 MB more in the main pack (estimate from the imported files); his model has about 15,000 more vertices.
   - **Not checked:** a browser, a phone.
+- 2026-12-27 (newest): **Smoother hand-overs: last boss of Episode 1 into Episode 2, and SPACE on the cliff film into the smelting facility** (changed, waiting for the playtest; ready, ships on the next train).
+  - **Boss:** the game loaded Episode 2 at the moment he died. It now loads behind the loading picture before Stage 3, with a bar. After the film its last picture stays up until the tunnel is there; before, the screen went black.
+  - **SPACE on the cliff film:** the picture you skipped on stays, moving in slowly, with a thin gold bar if it takes longer. Then it dissolves into the facility. Before, it cut to black and froze.
+  - **Numbers** (slow software-graphics browser, only good for before against after): boss dies to film 7.4 s -> 1.0 s. Film over to tunnel 13.7 s, nearly all black -> about 8 s, never black. SPACE to playing 12.8 s with 4.9 s black -> 10.3 s, never black; the longest single freeze 7.1 s -> 2.8 s.
+  - **The price:** Stage 3 takes longer to load, once per visit (7-11 s more on that slow machine).
+  - **Still there:** a hitch of 2-3 s on that machine soon after the facility appears, while the mine lift is built (3.2 s before).
+  - **Not checked:** a real graphics card, a phone, the public page.
 - 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
   - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
   - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
