@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's arm is whole on the quad, and he holds his rifle upright like your picture, standing and walking** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-arm-stance/`.
+  - **Arm:** the circled patch was skin on the back of his left upper arm that was never painted. It opens when he reaches for the handlebar. It is his own fur now, and the skin behind his shoulder leans with his chest instead of staying back.
+  - **Rifle:** upright in his left fist, right arm free, in the hideout, the lift, the woods and the town, also while he walks and runs. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad. In the lift he holds it closer, or it blocked the view. On the quad it stays on the handlebar mount (founder, 24 December).
+  - **Also fixed:** his right hand jumped 83 cm in one frame as he left the hideout; it eases now.
+  - **Tests:** `EP2_HIDDEN_FUR` (new) and `EP2_INFERNO_GRIP` (10 new checks). Five older checks wanted both hands on the rifle while he walks; they now ask for the left fist.
+  - **Not checked:** a browser, a phone. Seen from behind, a thin dark fold is left on the back of his left arm; it was larger before.
 - 2026-12-27 (newest): **Inferno looks like your picture again, front and back, and his own walk is back** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-congruent/`.
   - **Texture:** earlier arm repairs had painted the game's copy of your T-pose picture black, and his gloves, straps and chest use that same copy. Your picture is back. His sides and back are made from its own denim, fur, leather and brass, so the back of the trousers matches the front.
   - **Walk:** yesterday's boot repair had replaced his walk with a crouched shuffle. He has his own stride and heel kick again, with the boots still on the floor (deepest 1.8 cm, a planted boot drifts 1.1 cm).

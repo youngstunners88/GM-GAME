@@ -1,8 +1,9 @@
 extends Node3D
-## Inferno's fists are really closed round his Winchester: the drawn skin of each hand is measured against the drawn wood of the gun, in the
-## upright carry and at the shoulder. Palm-to-marker checks cannot see a gun mesh that is drawn beside its markers; this one can.
-##   godot --headless --path . res://tests/ep2_inferno_grip_test.tscn   -> EP2_INFERNO_GRIP: 16 checks, 0 FAIL
+## Inferno's fists are really closed round his Winchester: the drawn skin of each hand is measured against the drawn wood of the gun, upright
+## in his left fist (standing, walking, running), in the two-handed carry and at the shoulder; and on the quad his back leans with his chest. Palm-to-marker checks cannot see a gun mesh that is drawn beside its markers; this one can.
+##   godot --headless --path . res://tests/ep2_inferno_grip_test.tscn   -> EP2_INFERNO_GRIP: 26 checks, 0 FAIL
 ## The stock behind the lever is 16 cm deep at his scale, so his right fist clasps it from both sides; the slimmer fore-end is wrapped.
+const SADDLE := preload("res://tools/ep2_shots/inferno_saddle_shot.gd")
 const BINS := 24                        # 15 degrees each
 var n: int = 0
 var bad: int = 0
@@ -33,12 +34,21 @@ func _ready() -> void:
 	var old: float = _off_wood(gun, Ep2BullHipFire.WRIST_GRIP + Vector3(0.0, -0.175, 0.0))
 	check("self-test: a gun drawn 17.5 cm off its markers would fail (%.1f cm)" % (minf(old, 9.99) * 100.0), old > 0.02)
 	await _settle(bull, hero, false)
+	_stance("standing", bull, hero)
+	for pace in [["walking", 1.4], ["running", 4.4]]:
+		bull.walk_to(bull.position + Vector3(0.0, 0.0, 30.0), pace[1])
+		await _settle(bull, hero, false)
+		_stance(pace[0], bull, hero)
+	bull.stop()
+	hero.at_ease = false
+	await _settle(bull, hero, false)
 	_pose("carry", bull, hero, 60.0, 35.0)
 	var fwd: Vector3 = Basis(Vector3.UP, bull.facing) * Vector3.BACK
 	var dir: Vector3 = hero.rifle.global_basis.z.normalized()
 	check("carry: the rifle stands nearly upright, its barrel a touch in front of him (up %.3f, forward %.2f)" % [dir.y, dir.dot(fwd)], dir.y > 0.97 and dir.dot(fwd) > 0.0)
 	await _settle(bull, hero, true)
 	_pose("aim", bull, hero, 60.0, 60.0)
+	await _saddle()
 	print("EP2_INFERNO_GRIP: %d checks, %d FAIL" % [n, bad])
 	get_tree().quit(1 if bad else 0)
 
@@ -49,6 +59,36 @@ func _settle(bull: Ep2Actor, hero: Ep2BullHero, aim: bool) -> void:
 			hero.aim_at(bull.global_position + Basis(Vector3.UP, bull.facing) * Vector3(0.0, 1.6, 12.0))
 		bull.step(1.0 / 60.0)
 		await get_tree().process_frame
+
+
+## The rifle stands in his left fist, clear of his face, and his right hand is nowhere on it.
+func _stance(what: String, bull: Ep2Actor, hero: Ep2BullHero) -> void:
+	var m: Array = _wrap(bull, hero.rifle, "Left", Ep2BullHipFire.WRIST_GRIP)
+	check("%s: his left fist is round the wrist of the stock (%d of 360 degrees, skin %.1f cm from its middle)" % [what, m[0], m[1] * 100.0], m[0] >= 165 and m[1] < 0.06)
+	var up: float = hero.rifle.global_basis.z.normalized().y
+	check("%s: the rifle is upright (%.2f)" % [what, up], up > 0.93)
+	var free: float = INF
+	var hand: Vector3 = Ep2SpatialFit.bone_world(bull.skeleton, bull.skeleton.find_bone("RightHand")).origin
+	for i in 25:
+		free = minf(free, hand.distance_to(hero.rifle.global_transform * Vector3(0.0, 0.0, lerpf(-0.6, 0.6, i / 24.0))))
+	check("%s: his right hand is off the rifle (%.2f m)" % [what, free], free > 0.35)
+
+
+## Riding, the skin of his back (Back* joints) has to turn with the chest that leans to the bars, or the back of his arm is left behind.
+func _saddle() -> void:
+	var rig: Array = SADDLE.seated(self)
+	var bull: Ep2Actor = rig[0]
+	for i in 40:
+		SADDLE.seat(bull, rig[1])
+		bull.step(1.0 / 60.0)
+		await get_tree().process_frame
+	var sk: Skeleton3D = bull.skeleton
+	var least: float = INF
+	for pair in [["Hips", "BackHips"], ["Spine02", "BackSpine02"], ["Spine01", "BackSpine01"]]:
+		var a: Basis = Ep2SpatialFit.bone_world(sk, sk.find_bone(pair[0])).basis.orthonormalized()
+		var b: Basis = Ep2SpatialFit.bone_world(sk, sk.find_bone(pair[1])).basis.orthonormalized()
+		least = minf(least, rad_to_deg((a.inverse() * b).get_rotation_quaternion().get_angle()))
+	check("on the quad his back leans with his chest (%.0f degrees)" % least, least > 8.0)
 
 
 func _pose(what: String, bull: Ep2Actor, hero: Ep2BullHero, right_max: float, left_max: float) -> void:

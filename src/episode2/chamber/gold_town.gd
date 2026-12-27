@@ -2302,8 +2302,9 @@ func _bull_walk(p: Vector3) -> void:
 func _tick_bull_route() -> void:
 	var hero: Ep2BullHero = _bull.get_node_or_null("BullHero") as Ep2BullHero if _bull != null else null
 	if hero != null:
-		# he stands with the rifle upright in his left hand; both hands go to it just before he lays it on the bar for his drink
-		hero.at_ease = not (_bull_task == "at_bar" and _drinks_said and not _bull_drank)
+		# the rifle is upright in his left hand; both hands go to it just before he lays it on the bar for his drink or climbs onto the quad
+		var mounting: bool = _bull_task == "leaving" and _bull_path.is_empty() and _bull.position.distance_to(_bull_goal) < 1.6
+		hero.at_ease = not mounting and not (_bull_task == "at_bar" and _drinks_said and not _bull_drank)
 		if hero.speak != null: hero.speak.listener = _player_pos
 	if _bull == null or _bull_task not in ["to_lb", "to_body", "to_bar", "leaving"]:
 		return

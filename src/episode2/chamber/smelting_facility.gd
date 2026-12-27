@@ -1879,6 +1879,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	seat.name = "BullSeat"
 	_build_bull_props()
 	_bull_rest_arm = Ep2BullRestArm.new()
+	_bull_rest_arm.actor = _bull
 	_bull_rest_arm.hold_left = Ep2BullHero.PAINTED_GLB    # rifle arm still from the first (seated) frame
 	_bull.skeleton.add_child(_bull_rest_arm)
 	_bull_motion = Ep2MotionLayer.new()
@@ -1886,7 +1887,8 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 	_bull_motion.bull_carry = true
 	_bull.skeleton.add_child(_bull_motion)
 	_bull_hip = Ep2BullHero.add_hip_fire(_bull)
-	_bull_hip.hold = 1.0    # B1: the guard stands with his Winchester in both hands from the first frame
+	_bull_hip.hold = 1.0    # the guard stands with his Winchester upright in his left fist from the first frame
+	_bull_hip.easy = 1.0
 	_bull.pose_stepped.connect(func(dt: float) -> void:
 		_bull_motion.aim_weight = move_toward(_bull_motion.aim_weight, 1.0 if _bull_rifle_ready else 0.0, dt * 4.0)
 		_bull_motion.recoil = exp(-maxf(0.0, _bull.motion_time - _bull_shot_time) * 14.0) if _bull.motion_time - _bull_shot_time < 0.5 else 0.0
@@ -1894,6 +1896,7 @@ func _build_bull(timber: StandardMaterial3D) -> void:
 			_bull_hip.rifle_scale = BULL_RIFLE_SCALE
 			_bull_hip.hold = move_toward(_bull_hip.hold, 1.0 if (_bull_guard_rifle != null and _bull_guard_want) else 0.0, dt * 5.0)
 			_bull_hip.weight = _bull_motion.aim_weight
+			_bull_hip.ease_toward(not _bull_rifle_ready and _bull.reach_weight("Left") <= 0.01, dt)
 			_bull_hip.recoil = _bull_motion.recoil
 			_bull_hip.has_target = _bull_rifle_ready
 			_bull_hip.aim_target = get_mold_position(1))
@@ -2214,7 +2217,7 @@ func _animate_bull(delta: float) -> void:
 			and _bull.current_clip() != "walk" and _bull.current_clip() != BULL_SIP:
 		_bull.play(BULL_IDLE)
 	if _bull_rest_arm:
-		_bull_rest_arm.resting = _bull.reach_weight("Right") < 0.01 and _bull.reach_weight("Left") < 0.01 and (_bull.current_clip() == BULL_IDLE or _bull.is_walking())
+		_bull_rest_arm.resting = _bull.reach_weight("Right") < 0.01 and _bull.reach_weight("Left") < 0.01 and (_bull.current_clip() == BULL_IDLE or _bull.is_walking() or _bull.is_hopping())
 		_bull_rest_arm.hold_left = Ep2BullHero.PAINTED_GLB and _bull.reach_weight("Left") < 0.01    # the rifle hand (motion fix T1)
 	# Rest means REST: no idle sips, no waving. Arms only move for an action beat (grab, hand-over).
 	_follow_player_in_fps(delta)
