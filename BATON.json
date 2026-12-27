@@ -1148,7 +1148,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798308526.7574353,
+      "seen": 1798354747.0283794,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1166,6 +1166,13 @@
       "session": "91ba9ba3-927a-52d2-bd7e-32620751b4cb",
       "state": "working",
       "at": 1798353896.2340653
+    },
+    "claude/inferno-congruent-texture-walk": {
+      "brief": "Task: founder 2026-12-27: Inferno's texture is not congruent with his T-pose picture (Drive 185CEw...), the back of his trousers has a different complexion, and his walk broke. Also a skill that prevents a fix breaking something else. Context: caused by ef271983 (flat brown back surface) and 6d10234d/c54a6d13 (solved crouching walk). Constraints: keep the fixed stripes, bandana, shoulders, grip, boots on the floor. Done: back/sides painted from the picture's own denim, leather, fur; walk is the original clip lifted to the floor; gates with before/after for every view; skill + CI gate.",
+      "holder": "acct-9e9d83",
+      "session": "a4a524f3-da7f-5da8-aec5-1685a0fc0f13",
+      "state": "working",
+      "at": 1798354747.028384
     }
   },
   "playtest": {
