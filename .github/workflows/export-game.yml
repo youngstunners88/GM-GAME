@@ -859,7 +859,7 @@ jobs:
           grep -q 'EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL' scripted-look-tests.log || { echo "GATE_MISSING scripted-look-tests.log: EP2_SCRIPTED_LOOK: 13 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' scripted-look-tests.log | head -20; exit 1; }
           # N4 / N5 (founder 12-23): the whiskey tips toward the drinker; Inferno lays his rifle on the bar with its sound, drinks, takes it up again
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_bar_drink_test.tscn > bar-drink-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc bar-drink-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; tail -8 bar-drink-tests.log; exit 1; }
-          grep -q 'EP2_BAR_DRINK: 16 checks, 0 FAIL' bar-drink-tests.log || { echo "GATE_MISSING bar-drink-tests.log: EP2_BAR_DRINK: 15 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; exit 1; }
+          grep -q 'EP2_BAR_DRINK: 17 checks, 0 FAIL' bar-drink-tests.log || { echo "GATE_MISSING bar-drink-tests.log: EP2_BAR_DRINK: 17 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' bar-drink-tests.log | head -20; exit 1; }
           # R3 (founder 12-17, "Why is the Sheriff delayed again!!!!!"): from Inferno's drop-off to the office - the quad room hands over before
           # the doorway (its office holds mute stand-ins), carries Bull's ride-off on, and the first line starts within 0.5 s of the door
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 30 res://tests/ep2_sheriff_dropoff_greet_test.tscn > sheriff-dropoff-greet-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc sheriff-dropoff-greet-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' sheriff-dropoff-greet-tests.log | head -20; tail -8 sheriff-dropoff-greet-tests.log; exit 1; }
@@ -1134,6 +1134,9 @@ jobs:
           # no unpainted black skin inside Inferno's fur: it opens as a black patch when he reaches forward
           python3 tools/ep2_forge/inferno_hidden_fur.py --check > ep2-hidden-fur.log 2>&1 || { echo "GATE_FAIL ep2-hidden-fur.log"; cat ep2-hidden-fur.log; exit 1; }
           grep -q 'EP2_HIDDEN_FUR: 1 checks, 0 FAIL' ep2-hidden-fur.log || { echo "GATE_MISSING ep2-hidden-fur.log"; cat ep2-hidden-fur.log; exit 1; }
+          # Inferno's straps, scarf and neck stay whole when his head turns
+          python3 tools/ep2_forge/inferno_neck_skin.py --check > ep2-neck-skin.log 2>&1 || { echo "GATE_FAIL ep2-neck-skin.log"; cat ep2-neck-skin.log; exit 1; }
+          grep -q 'EP2_NECK_SKIN: 3 checks, 0 FAIL' ep2-neck-skin.log || { echo "GATE_MISSING ep2-neck-skin.log"; cat ep2-neck-skin.log; exit 1; }
           # Inferno's helmet, horns, neck, harness, belt and trousers show no stripes from behind
           python3 tools/ep2_forge/inferno_back.py --check > ep2-back.log 2>&1 || { echo "GATE_FAIL ep2-back.log"; cat ep2-back.log; exit 1; }
           grep -q 'EP2_BACK: 3 checks, 0 FAIL' ep2-back.log || { echo "GATE_MISSING ep2-back.log: EP2_BACK: 3 checks, 0 FAIL"; cat ep2-back.log; exit 1; }

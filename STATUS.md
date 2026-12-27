@@ -1,5 +1,11 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's neck, scarf and shoulder straps stay whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-neck/`.
+  - **Fault:** as he set his glass down and looked round at Lil Blunt, a black hole opened between his scarf and strap, and strips of the strap stood off as spikes. Half of that skin moved with his head, the skin beside it with his shoulder.
+  - **Fix:** straps and scarf now go with his body and his face with his head, in every scene. The bit of neck the scarf used to cover is his own fur. His pose, glass and rifle are the same to the last digit.
+  - **Tested:** the longest-pulled piece of skin grew 21.4 cm before, 11.6 cm now (limit 14).
+  - **Back of his left arm (the flap in the two-handed carry): not fixed here.** He now carries the rifle in one hand and the black hollow is gone, but in the woods a thin sheet still stands along the back of that arm. The next playtest decides.
+  - **Seen, not changed:** a small red sliver shows through his right strap beside the buckle, also standing upright. It was there before.
 - 2026-12-27 (newest): **Inferno's arm is whole on the quad, and he holds his rifle upright like your picture, standing and walking** (changed, waiting for the playtest and the founder; ready, ships on the next train). Before / after: `docs/captures/inferno-arm-stance/`.
   - **Arm:** the circled patch was skin on the back of his left upper arm that was never painted. It opens when he reaches for the handlebar. It is his own fur now, and the skin behind his shoulder leans with his chest instead of staying back.
   - **Rifle:** upright in his left fist, right arm free, in the hideout, the lift, the woods and the town, also while he walks and runs. Both hands go to it only to aim, to lay it on the bar and to climb onto the quad. In the lift he holds it closer, or it blocked the view. On the quad it stays on the handlebar mount (founder, 24 December).
