@@ -14,7 +14,8 @@
       "sha": "4cf070d501561d4346dde5320cc7cfee2ac565c5",
       "branches": [
         "claude/live-playtest"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
