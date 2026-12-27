@@ -191,8 +191,9 @@ func _ready() -> void:
 		print("  %s: his drawn hand is on %d of 360 degrees of the glass, gap %.3f m, skin in the glass %.3f m" % [state, m[0], m[1], m[2]])
 		closed = closed and m[0] >= 180 and m[1] < 0.01 and m[2] < 0.03
 	check("...his drawn hand is closed round it from the lift to the bar, not through it nor deep in the wood", closed, "%.2f m wrist to glass, %.3f m into the bar" % [grip_sip, under_bar])
-	check("the back of his right shoulder goes with the shoulder as he bends to the bar", bent > 0.4 and delt.size() > 200 and delt_lag < 0.16, "%.3f m left behind at a bend of %.0f degrees (%d skin points)" % [delt_lag, rad_to_deg(bent), delt.size()])
-	check("his neck, scarf and straps stay whole while he drinks and bends", neck.size() > 2000 and torn > 0.0 and torn < 0.14, "an edge grows %.3f m (%d edges)" % [torn, neck.size()])
+	var shoulder_whole: bool = bent > 0.4 and delt.size() > 200 and delt_lag < 0.16
+	var neck_whole: bool = neck.size() > 2000 and torn > 0.0 and torn < 0.14
+	check("his shoulder, neck, scarf and straps stay whole as he drinks and bends to the bar", shoulder_whole and neck_whole, "%.3f m of shoulder left behind at a bend of %.0f degrees (%d skin points), an edge at his neck grows %.3f m (%d edges)" % [delt_lag, rad_to_deg(bent), delt.size(), torn, neck.size()])
 	check("...and his other hand is off the rifle", sip_clear < INF and sip_clear > 0.30, "%.2f m" % sip_clear)
 	check("his glass never jumps", glass_step < 0.08, "%.3f m a frame" % glass_step)
 	check("both glasses stand on the bar at the end", c._glass.visible and c._glass2 != null and absf(c._glass2.global_position.y - _saloon(Vector3(0.0, 1.2, 0.0)).y) < 0.01 and c._glass2.global_basis.y.y > 0.99)
