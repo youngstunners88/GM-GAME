@@ -10,7 +10,7 @@ train:  claude/train-20261227-1340-9e64b2b2
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 aboard: claude/fix-town-sun-faces-0144
-landed: 9ce3db10 claude/fix-bar-inferno-shoulder-81c6 (deploy not proven yet)
+landed: 9ce3db10 claude/fix-bar-inferno-shoulder-81c6 (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (105s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

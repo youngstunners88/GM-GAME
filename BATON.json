@@ -25,7 +25,8 @@
       "sha": "9ce3db10312f56741e2569ba55444c26deec64b7",
       "branches": [
         "claude/fix-bar-inferno-shoulder-81c6"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
