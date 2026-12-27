@@ -1743,6 +1743,18 @@
         "Secret scan (gitleaks)",
         61
       ]
+    },
+    {
+      "id": 52098892287,
+      "at": 1798369437,
+      "branch": "master",
+      "result": "success",
+      "min": 2.5,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        64
+      ]
     }
   ]
 }
