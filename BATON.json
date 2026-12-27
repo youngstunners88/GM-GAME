@@ -1160,13 +1160,6 @@
     }
   },
   "jobs": {
-    "claude/charming-sagan-whw0xc": {
-      "brief": "Task: (1) Stage 3 boss defeat -> film -> Episode 2: remove the long pauses/glitches. (2) Episode 2 cliff film -> smelting facility when SPACE is held to skip (and runner -> film): make it smooth, no black wait. Context: transition_director.gd compile_with_bar loads everything in the still arena before the film; Ep2VideoFilm._finish hides the picture at once so a skip shows black until the room is built. Constraints: front page locked; nothing heavy while a film moves; non-threaded web; skills ep2-seamless-transition, ep2-film-always-plays. Done: measured before/after in a web build with mobile-transition-probe, transition_director_test, stage3_defeat_cutscene_test, ep2_smelting_facility_test pass, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "91ba9ba3-927a-52d2-bd7e-32620751b4cb",
-      "state": "working",
-      "at": 1798353896.2340653
-    },
     "claude/inferno-congruent-texture-walk": {
       "brief": "Task: founder 2026-12-27: Inferno's texture is not congruent with his T-pose picture (Drive 185CEw...), the back of his trousers has a different complexion, and his walk broke. Also a skill that prevents a fix breaking something else. Context: caused by ef271983 (flat brown back surface) and 6d10234d/c54a6d13 (solved crouching walk). Constraints: keep the fixed stripes, bandana, shoulders, grip, boots on the floor. Done: back/sides painted from the picture's own denim, leather, fur; walk is the original clip lifted to the floor; gates with before/after for every view; skill + CI gate.",
       "holder": "acct-9e9d83",
