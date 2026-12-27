@@ -10,7 +10,7 @@ train:  claude/train-20261227-0952-697e57b2
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 landed: 697e57b2 claude/sweet-ritchie-yl5trw (deploy not proven yet)
-checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (77s)
+checks: last 15 checks: 0 failed, 3 min typical. Slowest: Checkout code (77s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/jolly-dirac-lf1mcr (acct-dc90a8, 2026-12-27 08:15 UTC): Task: ten founder notes 2026-12-27 'Lake fix': 1 pauses near Logan after the trail fight; 2 Logan meeting reads as one conversation when he patches the horse fi
