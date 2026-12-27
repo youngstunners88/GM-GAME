@@ -31,7 +31,8 @@
       "sha": "e8af50ece075af886716ab4f191ce93958c52b6c",
       "branches": [
         "claude/fix-river-rope-hands-9ce3"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
