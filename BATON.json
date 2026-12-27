@@ -1293,18 +1293,6 @@
   },
   "runs": [
     {
-      "id": 51786910671,
-      "at": 1798202599,
-      "branch": "claude/train-20261225-1243-55b11961",
-      "result": "success",
-      "min": 12.3,
-      "failed": [],
-      "slow": [
-        "town_autonomy_play",
-        294
-      ]
-    },
-    {
       "id": 51788616360,
       "at": 1798205032,
       "branch": "master",
@@ -1770,6 +1758,18 @@
       "slow": [
         "Checkout code",
         85
+      ]
+    },
+    {
+      "id": 52112195808,
+      "at": 1798376403,
+      "branch": "master",
+      "result": "success",
+      "min": 3.1,
+      "failed": [],
+      "slow": [
+        "Checkout code",
+        77
       ]
     }
   ]
