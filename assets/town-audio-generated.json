@@ -6866,6 +6866,18 @@
     "seconds": 4.304989,
     "start_seconds": 0
   },
+  "logan_talk_thanks": {
+    "source_hash": "94c71efde957604ec9345bc42e39b19b85011a824a2d51c056fc7399af0f40a2",
+    "processing_version": 2,
+    "sha256": "347ac17861c5ba87dfb95dcf4386441c1c1a711543379f243d177f46aac901cf",
+    "bytes": 20180,
+    "text": "I owe you one, Logan. Sure is quiet out here.",
+    "speaker": "lil_blunt",
+    "voice_id": "HMGfKwZCRujgXyRDUW0b",
+    "model_id": "eleven_v4",
+    "seconds": 3.430292,
+    "start_seconds": 0.074708
+  },
   "hotel_w0_pat": {
     "source_hash": "cd2388706eb02273d1dfe52e10fc884957c04078c87b6235941d430372bbe0a9",
     "processing_version": 2,

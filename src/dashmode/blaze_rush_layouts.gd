@@ -184,5 +184,5 @@ static func _level_3() -> Dictionary:
 
 			{"type": "smoke", "x": 7300.0, "y": 60.0},
 		],
-		"board_zone": {"start": 6410.0, "end": 7010.0, "path_height": 150.0},
+		"board_zone": {"start": 6410.0, "end": 7200.0, "path_height": 150.0},
 	}

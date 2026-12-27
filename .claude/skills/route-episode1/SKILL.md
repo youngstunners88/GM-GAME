@@ -1,6 +1,6 @@
 ---
 name: route-episode1
-description: "Router for 37 project skills. Use for the platformer levels, bosses, Lil Blunt's movement, Blaze Rush, mobile touch, NFTs, level art and feel."
+description: "Router for 38 project skills. Use for the platformer levels, bosses, Lil Blunt's movement, Blaze Rush, mobile touch, NFTs, level art and feel."
 ---
 
 # Episode 1, Blaze Rush, menus, touch, NFT

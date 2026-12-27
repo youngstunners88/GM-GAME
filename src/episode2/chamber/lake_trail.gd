@@ -1334,6 +1334,7 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.match_scene(_env_node.environment)
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -1560,10 +1561,19 @@ func _fps_camera(_delta: float) -> void:
 
 # --- per-frame story -------------------------------------------------------------------------------------------------
 
+const LAKE_SONG_REARM := 15.0
+
+## The rider comes back onto the trail with the right song already playing: it is not started again here.
+func hold_music() -> void:
+	_trail_music = true
+	_lake_music = true
+
 func _tick(delta: float) -> void:
 	_tick_fork()
 	_blend_lake_light()
 	_clear_lake_water()
+	if _route_s < _route_total - LAKE_REVEAL_DISTANCE - LAKE_SONG_REARM:
+		_lake_music = false                          # riding in from out here, the lake's song starts again at the lake
 	if _route_s >= _route_total-LAKE_REVEAL_DISTANCE:
 		if not _lake_music:
 			_lake_music = true
@@ -2831,8 +2841,8 @@ func restore_departure() -> void:
 		_adopted_town=null
 	if _road_survey != null: _road_survey.show()
 
-const POST_OFF_AT := 0.6
-const POST_PATH_MATCH := 0.66
+## The part of the ride's light blend by which the desert's glow and colour grade have faded out.
+const GRADE_OFF_AT := 0.6
 
 func _blend_lake_light() -> void:
 	if not is_instance_valid(_lake_reference) or _desert_env==null:return
@@ -2843,19 +2853,16 @@ func _blend_lake_light() -> void:
 		env.set(prop,(_desert_env.get(prop) as Color).lerp(target.get(prop),blend))
 	for prop in ["ambient_light_energy","fog_density","fog_sun_scatter","fog_sky_affect"]:
 		env.set(prop,lerpf(float(_desert_env.get(prop)),float(target.get(prop)),blend))
-	var early: float=clampf(blend/POST_OFF_AT,0.0,1.0)
+	var early: float=clampf(blend/GRADE_OFF_AT,0.0,1.0)
 	var glow_to: float=float(target.glow_intensity) if target.glow_enabled else 0.0
 	env.glow_intensity=lerpf(float(_desert_env.glow_intensity),glow_to,early)
 	for prop in ["adjustment_saturation","adjustment_contrast","adjustment_brightness"]:
 		env.set(prop,lerpf(float(_desert_env.get(prop)),float(target.get(prop)) if target.adjustment_enabled else 1.0,early))
 	env.tonemap_white=lerpf(float(_desert_env.tonemap_white),float(target.tonemap_white),early)
-	var post_on: bool=blend<POST_OFF_AT or target.glow_enabled or target.adjustment_enabled
-	env.glow_enabled=_desert_env.glow_enabled and (target.glow_enabled or blend<POST_OFF_AT)
-	env.adjustment_enabled=_desert_env.adjustment_enabled and (target.adjustment_enabled or blend<POST_OFF_AT)
-	var exposure: float=lerpf(float(_desert_env.tonemap_exposure),float(target.tonemap_exposure),blend)
-	if not post_on and (_desert_env.glow_enabled or _desert_env.adjustment_enabled):
-		exposure*=lerpf(POST_PATH_MATCH,1.0,smoothstep(POST_OFF_AT,1.0,blend))
-	env.tonemap_exposure=exposure
+	env.glow_enabled=_desert_env.glow_enabled and (target.glow_enabled or blend<GRADE_OFF_AT)
+	env.adjustment_enabled=true
+	env.tonemap_exposure=lerpf(float(_desert_env.tonemap_exposure),float(target.tonemap_exposure),blend)
+	if _vm != null: _vm.match_scene(env)
 	var sky: ProceduralSkyMaterial=env.sky.sky_material
 	var start: ProceduralSkyMaterial=_desert_env.sky.sky_material
 	var finish: ProceduralSkyMaterial=target.sky.sky_material

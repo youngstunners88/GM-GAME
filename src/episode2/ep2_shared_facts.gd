@@ -19,3 +19,12 @@ const BULL_SEAT_F := -0.50                          # his hips along the seat (+
 const VM_KEY_ENERGY := 2.1                         # the held gun's own light outdoors: glove R 80-160 of 255 and steel 90+ in every direction (tests/ep2_gun_light_test)
 const BULL_RESUME := Vector3(0.4, 0.0, 12.4)        # Inferno waits here while the elevator brings Lil Blunt back up
 const ROAD_HALF := 3.0
+
+## The exposure of every outdoor room around the lake.
+const LAKE_EXPOSURE := 1.6
+
+## GL Compatibility draws an environment without glow or an adjustment about 1.6x brighter or not, depending on what the viewport drew before
+## (a resize resets it). A neutral adjustment keeps the picture on the post pass, where the same light always looks the same.
+static func hold_light_path(env: Environment) -> void:
+	env.adjustment_enabled = true
+	env.tonemap_exposure = LAKE_EXPOSURE

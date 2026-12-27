@@ -34,6 +34,10 @@ var _level_index: int = 1
 var _course_length: float = 3400.0
 var _player: CharacterBody2D
 var _player_visual: Node2D
+var _board: BlazeBoard = null
+var _board_zone: Dictionary = {}
+var _on_board: bool = false
+var _current_speed: float = RUN_SPEED
 var _camera: Camera2D
 var _attempts: int = 1
 var _smoke_this_attempt: int = 0
@@ -245,6 +249,7 @@ func _ready() -> void:
 	_build_lounge_banner()
 	_build_protocol_landmarks()
 	_build_finish()
+	_board_zone = layout.get("board_zone", {})
 	_build_player()
 	_build_camera()
 	_build_speed_atmosphere()
@@ -1089,7 +1094,10 @@ func _build_player() -> void:
 	shape.size = Vector2(PLAYER_SIZE - 4.0, PLAYER_SIZE - 4.0)
 	col.shape = shape
 	_player.add_child(col)
+	_board = BlazeBoard.new()
+	add_child(_board)                                      # before him: he stands in front of the deck
 	add_child(_player)
+	_board.setup(_board_zone, GROUND_Y, _make_glow_texture())
 
 	var trail := CPUParticles2D.new()
 	trail.texture = load("res://src/assets/sprites/fx_dot.png")
@@ -1430,12 +1438,18 @@ func _physics_process(delta: float) -> void:
 	if not _armed:
 		return
 
-	_player.velocity.x = RUN_SPEED
-	_player.velocity.y += GRAVITY * delta
-
-	_update_jump(delta)
+	_update_board()
+	if _on_board:
+		_player.velocity = _board.ride(_player.position, _player.velocity, _current_speed, Input.get_axis("move_left", "move_right"),
+			_jump_buffer > 0.0, GRAVITY, delta)
+		_jump_buffer = 0.0
+	else:
+		_player.velocity.x = _current_speed
+		_player.velocity.y += GRAVITY * delta
+		_update_jump(delta)
 
 	_player.move_and_slide()
+	_board.follow(_player.position, _player.velocity, delta)
 
 	# Side-slamming a FUD wall is a crash; landing on top is safe.
 	for i in range(_player.get_slide_collision_count()):
@@ -1452,6 +1466,22 @@ func _physics_process(delta: float) -> void:
 	_camera.position.x = _player.position.x + _look_ahead
 	_update_telegraph()
 
+## He steps onto the board as he reaches it and off it where its stretch ends.
+func _update_board() -> void:
+	var there: bool = _board.covers(_player.position.x)
+	if there == _on_board:
+		return
+	_on_board = there
+	if there:
+		_board.mount()
+		if _turn != null: _turn.kill()
+		_turn = create_tween()
+		_turn.tween_property(_player_visual, "rotation", roundf(_player_visual.rotation / TAU) * TAU, 0.18)
+		AudioManager.play_sfx("powerup")
+		_buzz(HAPTIC_PICKUP_MS)
+	else:
+		_board.leave()
+
 ## Find the next lethal hazard ahead of the player and fade the warning bar
 ## in as it enters TELEGRAPH_LEAD range; fully transparent otherwise.
 func _update_telegraph() -> void:
@@ -1460,7 +1490,7 @@ func _update_telegraph() -> void:
 	var px := _player.position.x
 	var next_x := -1.0
 	for hx in _hazard_x:
-		if hx > px:
+		if hx > px and not _board.covers(hx):              # the board carries him over what lies in its stretch
 			next_x = hx
 			break
 	if next_x < 0.0:
@@ -1473,9 +1503,11 @@ func _update_telegraph() -> void:
 	_telegraph.position.x = next_x  # the 14 u bar and its cap are centred on the hazard
 	_telegraph.modulate.a = clampf(1.0 - dist / TELEGRAPH_LEAD, 0.0, 1.0) * 0.85
 
+var _turn: Tween = null
+
 func _spin_cube() -> void:
-	var tween := create_tween()
-	tween.tween_property(_player_visual, "rotation", _player_visual.rotation + PI, 0.35)
+	_turn = create_tween()
+	_turn.tween_property(_player_visual, "rotation", _player_visual.rotation + PI, 0.35)
 
 ## True from the moment a crash is registered until the tokens have actually
 ## been restored. Set for exactly one frame; read by the pickup handler.
@@ -1509,6 +1541,8 @@ func _reset_player() -> void:
 	_player.position = Vector2(0.0, RESPAWN_Y)
 	_player.velocity = Vector2.ZERO
 	_player_visual.rotation = 0.0
+	_on_board = false
+	if _board != null: _board.park()
 	# A tap during the respawn is not lost: is_on_floor() still reports the stale
 	# pre-teleport slide until the next move_and_slide, so grant the coyote grace
 	# explicitly (the buffer is deliberately NOT cleared by a crash).
