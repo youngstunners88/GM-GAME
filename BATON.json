@@ -17,7 +17,8 @@
           "claude/fix-river-rope-hands-9ce3",
           "8369f9f9bac9083526c4290ca78eb0ce8031d388"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "0511012d1e031be79ec10f36194baf10ade8c983",
