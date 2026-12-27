@@ -2345,10 +2345,11 @@ func _step_watchers(delta: float) -> void:
 					var glint: Node3D = w["glint"]
 					glint.visible = true
 					_glint_to_muzzle(w)
-					glint.scale = Vector3.ONE * clampf(d / 25.0, 1.0, 6.0)       # a pin of light at 30 m, still a spark at 150
+					glint.scale = Vector3.ONE * glint_size(d, 6.0)
 			"tell":
 				w["tell"] = float(w["tell"]) + delta
 				_glint_to_muzzle(w)
+				(w["glint"] as Node3D).scale = Vector3.ONE * glint_size(d, 6.0)
 				if float(w["tell"]) >= watcher_tell(d, gun):
 					var held: Vector3 = Ep2HammerLoadout.held_muzzle(folk)
 					w["muzzle"] = held if held != Vector3.INF else (folk.global_transform if folk.is_inside_tree() else folk.transform) * Ep2HammerLoadout.muzzle_local(float(w["height"]))
@@ -2411,6 +2412,14 @@ static func watcher_spot(gun: String) -> float:
 static func shooters_at_once(gate: int) -> int:
 	return SHOOTERS_BY_GATE[clampi(gate, -1, SHOOTERS_BY_GATE.size() - 2) + 1]
 
+## The aiming glint's size at `d` metres: a spark on the barrel up close, the same pin of light from 5 m out, up to `most` far off.
+static func glint_size(d: float, most: float) -> float:
+	return clampf(d / 25.0, 0.2, most)
+
+## How much of the full muzzle smoke a man `d` metres away makes: a wisp at pickaxe range, all of it from 25 m out.
+static func smoke_share(d: float) -> float:
+	return clampf(d / 25.0, 0.06, 1.0)
+
 ## Where the shot came from, made obvious: the crack is heard from his muzzle (3D, carries 400 m), a flash and a smoke puff hang at
 ## the muzzle, and a round that missed kicks up dust beside Lil Blunt (between him and the shooter's line, never on him).
 func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
@@ -2431,6 +2440,13 @@ func _watcher_shot_fx(w: Dictionary, missed: bool) -> void:
 	if sound.is_inside_tree() and sound.stream != null:
 		sound.play()
 	var smoke: CPUParticles3D = _shot_puff(Color(0.86, 0.84, 0.80, 0.55), 0.35 + 0.004 * float(w.get("shot_d", 0.0)))
+	var share: float = smoke_share(float(w.get("shot_d", 0.0)))
+	(smoke.mesh as QuadMesh).size *= share              # particle billboards are drawn at the quad's own size, whatever the particle's scale
+	smoke.initial_velocity_min *= share
+	smoke.initial_velocity_max *= share
+	smoke.gravity *= share
+	if share < 1.0:
+		smoke.preprocess = 0.05                         # a puff's first step is drawn black, which shows up close: it starts one step in
 	smoke.name = "WatcherMuzzleSmoke"
 	_fx_at(smoke, muzzle, 2.5)
 	var flash := OmniLight3D.new()
@@ -3736,10 +3752,12 @@ func _step_raider(m: Dictionary, delta: float) -> void:
 				m["tell"] = 0.0
 				m["aim"] = _player_pos
 				_raider_aim(m, true)
+				(m["glint"] as Node3D).scale = Vector3.ONE * glint_size(at.distance_to(_player_pos), 1.0)
 				(m["glint"] as Node3D).visible = true
 		"tell":
 			m["tell"] = float(m["tell"]) + delta
 			_raider_aim(m, true)
+			(m["glint"] as Node3D).scale = Vector3.ONE * glint_size(at.distance_to(_player_pos), 1.0)
 			if float(m["tell"]) >= (MAN_TELL if rifle else PISTOL_TELL):
 				m["state"] = "ride"
 				m["cool"] = MAN_RELOAD if rifle else PISTOL_RELOAD
