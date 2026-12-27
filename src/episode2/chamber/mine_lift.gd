@@ -1054,6 +1054,8 @@ func _tick(delta: float) -> void:
 		_set_ground(_cage_y)
 	elif _beat >= Beat.SURFACE:
 		_set_ground(TOP_Y)
+	if Ep2BullHipFire.of(_bull) != null:
+		Ep2BullHipFire.of(_bull).close = _bull_on_cage
 	if _bull_on_cage and _bull != null:
 		_bull.position.y = _cage_y
 
