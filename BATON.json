@@ -1254,13 +1254,6 @@
     }
   },
   "jobs": {
-    "claude/project-thread-oiphmb": {
-      "brief": "Task: Inferno's right arm shows a dark broken hollow under the upper arm seen from the passenger seat as the quad rolls into town; and he holds his rifle upright in his LEFT fist, right arm free, like the founder's picture (skill ep2-inferno-stance) in every room, standing and walking, not only when talking in town. Context: ep2_bull_hip_fire.gd, ep2_bull_hero.gd, smelting_facility.gd; contains claude/inferno-congruent-texture-walk (new model paint and walk), which must land first or with this. Constraints: aiming, lever, bar, quad mount unchanged; do not repaint him. Done: before/after pictures from the passenger seat, stance pictures in hideout/lift/woods/town, a gate for each, inferno_gates.sh green.",
-      "holder": "acct-9e9d83",
-      "session": "c545bbdb-903f-57a5-8cad-3eb6ed102921",
-      "state": "working",
-      "at": 1798356683.12945
-    },
     "claude/sweet-ritchie-yl5trw": {
       "brief": "Task: Minister Mike Dean runs through the porch boards in his panic run, and the old woman sits through the street bench; fix both, sweep Episode 2 for the same two faults, and add a skill plus a gate that prevents them. Context: gold_town.gd _build_minister_corner has use_height with no ground_fn; ep2_town_people.gd _arrive seats REST_SITTERS on REST_BENCHES with an unmeasured Rest clip. Constraints: keep his platform and chair; keep other sessions' hotel work. Done: grounding, minister chair and new seat-fit gates pass, before and after pictures.",
       "holder": "acct-dc90a8",
