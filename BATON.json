@@ -23,7 +23,8 @@
       "sha": "48b2951499fdbf405701b46d26ded6c7e731b1a8",
       "branches": [
         "claude/relaxed-brahmagupta-xincci"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
