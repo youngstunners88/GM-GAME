@@ -1197,7 +1197,7 @@
     "acct-9e9d83": {
       "used": 10,
       "used_until": 1798038000.0,
-      "seen": 1798356656.9009533,
+      "seen": 1798356683.129447,
       "task": "trig_016hTMgSznq9EaSJmgS3qjWu",
       "since": 1798296450.5199106
     },
@@ -1215,6 +1215,13 @@
       "session": "f70e5219-bd65-51f0-a3d8-3433476fac89",
       "state": "working",
       "at": 1798356656.900956
+    },
+    "claude/project-thread-oiphmb": {
+      "brief": "Task: Inferno's right arm shows a dark broken hollow under the upper arm seen from the passenger seat as the quad rolls into town; and he holds his rifle upright in his LEFT fist, right arm free, like the founder's picture (skill ep2-inferno-stance) in every room, standing and walking, not only when talking in town. Context: ep2_bull_hip_fire.gd, ep2_bull_hero.gd, smelting_facility.gd; contains claude/inferno-congruent-texture-walk (new model paint and walk), which must land first or with this. Constraints: aiming, lever, bar, quad mount unchanged; do not repaint him. Done: before/after pictures from the passenger seat, stance pictures in hideout/lift/woods/town, a gate for each, inferno_gates.sh green.",
+      "holder": "acct-9e9d83",
+      "session": "c545bbdb-903f-57a5-8cad-3eb6ed102921",
+      "state": "working",
+      "at": 1798356683.12945
     }
   },
   "playtest": {
