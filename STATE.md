@@ -10,7 +10,7 @@ train:  claude/train-20261227-0929-1309538f
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 HELD:   claude/sweet-ritchie-yl5trw (checks failed at ep2_shot_truth_test, ep2_horse_and_logan_test, run 52087214350). Its builder fixes it, then runs ship-train.py ready
-landed: 1309538f claude/serene-babbage-rch29o (deploy not proven yet)
+landed: 1309538f claude/serene-babbage-rch29o (live)
 checks: last 15 checks: 0 failed, 3.1 min typical. Slowest: Checkout code (77s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working

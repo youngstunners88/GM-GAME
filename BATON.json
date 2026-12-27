@@ -19,7 +19,8 @@
       "sha": "1309538f1d487caa3f6b2a4c273163de383bd072",
       "branches": [
         "claude/serene-babbage-rch29o"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
