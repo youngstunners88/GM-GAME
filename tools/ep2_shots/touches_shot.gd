@@ -222,3 +222,66 @@ func _mode_barman_gun() -> void:
 		c._bartender.step(1.0 / 60.0)
 		await get_tree().process_frame
 	await _cap("gun", _saloon, Vector3(-1.55, 1.75, -8.6), Vector3(-0.95, 1.4, -9.35), 45.0)
+
+
+## Each elder on the south street bench, from the side and from the front (old=1: the clip and the spot of a build without Ep2SeatPose).
+func _mode_bench() -> void:
+	var b: Vector2 = Ep2GoldTown.REST_BENCHES[0]
+	var town := func(p: Vector3) -> Vector3: return Vector3(b.x, 0.0, b.y) + p
+	for p in c._people.people:
+		p.folk.visible = false
+		if p.id in Ep2TownPeople.REST_SITTERS:
+			c._people._stop_drinking(p)
+	for id in Ep2TownPeople.REST_SITTERS:
+		var f: Ep2TownFolk = c._people.person(id).folk
+		f.visible = true
+		if _args.get("old", "0") == "1":
+			f.place(Vector3(b.x, 0.0, b.y))
+			f.face_yaw(PI * 0.5)
+			f.rotation.y = f.facing
+			f.hold_clip("Rest")
+		else:
+			c._people.sit_now(c._people.person(id), 0)
+		for i in 60:
+			f.step(1.0 / 60.0)
+			f.anim_player().advance(1.0 / 60.0)
+			if i % 6 == 5:
+				await get_tree().process_frame
+		await _cap("bench_%s_side" % id, town, Vector3(0.5, 0.9, -2.3), Vector3(0.1, 0.6, 0.0), 45.0)
+		await _cap("bench_%s_front" % id, town, Vector3(2.3, 1.3, 0.9), Vector3(0.0, 0.6, 0.0), 45.0)
+		f.visible = false
+
+
+## A saloon table's drinker and the back-lot miner on his crate, from the side.
+func _mode_seats() -> void:
+	var world := func(p: Vector3) -> Vector3: return p
+	c._people.seat_drinker(c._people.person("grandmother"), 0)
+	var crate_man: Ep2TownFolk = null
+	for m in c._miners.miners:
+		if m.id == "sitter":
+			crate_man = m.folk
+	for row in [["table", c._people.person("grandmother").folk], ["crate", crate_man]]:
+		var f: Ep2TownFolk = row[1]
+		for i in 60:
+			f.step(1.0 / 60.0)
+			if i % 6 == 5:
+				await get_tree().process_frame
+		var side: Vector3 = f.global_basis.x
+		await _cap("seat_%s" % row[0], world, f.global_position + side * 1.7 + Vector3.UP * 1.0, f.global_position + Vector3.UP * 0.6, 50.0)
+
+
+## Mike Dean's run out over the porch, from the street side (old=1: without a floor to stand on).
+func _mode_minister() -> void:
+	c._opp.visible = true
+	if _args.get("old", "0") == "1":
+		c._minister.ground_fn = Callable()
+	c._minister_runs()
+	var n := 0
+	for i in 60 * 12:
+		c._minister.step(1.0 / 60.0)
+		if i % 6 == 5:
+			await get_tree().process_frame
+		var l: Vector3 = Ep2GoldTown.building_xform(Ep2GoldTown.entry("Bldg_Certificates")).affine_inverse() * c._minister.position
+		if n < 3 and l.z > [0.5, 1.3, 2.0][n]:
+			await _cap("minister_%d" % n, _office, Vector3(-2.4, 1.3, 3.4), Vector3(0.0, 0.7, 1.2), 55.0)
+			n += 1

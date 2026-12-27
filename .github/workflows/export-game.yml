@@ -1037,6 +1037,14 @@ jobs:
           # N7 (founder 12-23): Mike Dean sits on his chair and stands only to speak; one rise and one sit per visit, up within 1.3 s of the word
           timeout 400 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_minister_chair_test.tscn > minister-chair-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc minister-chair-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; tail -8 minister-chair-tests.log; exit 1; }
           grep -q 'EP2_MINISTER_CHAIR: 19 checks, 0 FAIL' minister-chair-tests.log || { echo "GATE_MISSING minister-chair-tests.log: EP2_MINISTER_CHAIR: 19 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' minister-chair-tests.log | head -20; exit 1; }
+          # founder 2026-12-27: everybody seated is ON the seat (benches, saloon, crate, auction); Mike Dean runs on top of the boards
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_seat_fit_test.tscn > seat-fit-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc seat-fit-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' seat-fit-tests.log | head -20; tail -8 seat-fit-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' seat-fit-tests.log; then exit 1; fi
+          grep -q 'EP2_SEAT_FIT: 29 checks, 0 FAIL' seat-fit-tests.log || { echo "GATE_MISSING seat-fit-tests.log: EP2_SEAT_FIT: 29 checks, 0 FAIL"; grep -E '^FAIL|checks,' seat-fit-tests.log | head -20; exit 1; }
+          # founder 2026-12-27: nobody walks through anybody (Rich and Utah, the whole town, the auction robbery)
+          timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_right_of_way_test.tscn > right-of-way-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc right-of-way-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' right-of-way-tests.log | head -20; tail -8 right-of-way-tests.log; exit 1; }
+          if grep -E 'SCRIPT ERROR|Parse Error' right-of-way-tests.log; then exit 1; fi
+          grep -q 'EP2_RIGHT_OF_WAY: 13 checks, 0 FAIL' right-of-way-tests.log || { echo "GATE_MISSING right-of-way-tests.log: EP2_RIGHT_OF_WAY: 13 checks, 0 FAIL"; grep -E '^FAIL|checks,' right-of-way-tests.log | head -20; exit 1; }
           # N3 (founder 12-23): the barman's hands - five separate digits, flat on the bar, closed round the bottle, joined to his arms
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_barman_hands_test.tscn > barman-hands-tests.log 2>&1 || { rc=$?; echo "GODOT_EXIT $rc barman-hands-tests.log"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; tail -8 barman-hands-tests.log; exit 1; }
           grep -q 'EP2_BARMAN_HANDS: 10 checks, 0 FAIL' barman-hands-tests.log || { echo "GATE_MISSING barman-hands-tests.log: EP2_BARMAN_HANDS: 10 checks, 0 FAIL"; grep -E '^FAIL|SCRIPT ERROR|Parse Error|checks,' barman-hands-tests.log | head -20; exit 1; }
