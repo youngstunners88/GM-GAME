@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798335949.2203557,
   "lease_until": 1798340449.2203557,
-  "train": "claude/train-20261227-0222-c32d57d3",
+  "train": "claude/train-20261227-0246-afead195",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0246-afead195",
+      "sha": "afead195d7798ff48d48b00a1f5040dbf8401a3e",
+      "aboard": [
+        [
+          "claude/brave-pasteur-hy8iu2",
+          "31afd5fd94bf74a71fa1e79344e8e91501ff3430"
+        ]
+      ]
+    },
     "landed": {
       "sha": "a6baf17c44fddc7d1094b3528fa6802ab7e5f413",
       "branches": [
