@@ -1131,15 +1131,7 @@
       "used_until": 1798053000.0
     }
   },
-  "jobs": {
-    "claude/fix-held-grip-cbf3": {
-      "brief": "Task: Winchester 1886 held like the other guns: brass leaf on the bracer readable from the hip; aimed, left hand reads as olive glove, not a mottled wedge. Context: playtest of cbf377bb, plan held_grip; files winchester_1886_founder.glb, ep2_lil_blunt_arms.gd, ep2_viewmodel.gd. Constraints: only the 1886; hip pose, aim, solid top, GM logo, olive colour, town light and other six guns unchanged. Done: before/after beside MP18 for hip and aim, a test with a number failing on master, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "07343dc2-89ee-5b5a-acdb-30bf8d9e972c",
-      "state": "working",
-      "at": 1798346354.679638
-    }
-  },
+  "jobs": {},
   "playtest": {
     "sha": "cbf377bbb1e26d149ffb513bfff5e9d275fad5a4",
     "holder": "acct-dc90a8",
