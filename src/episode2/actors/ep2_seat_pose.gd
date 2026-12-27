@@ -87,7 +87,10 @@ static func install_pat(folk: Ep2TownFolk) -> bool:
 	if ap == null or sk == null or not folk.has_meta("stand_pose") or not ap.has_animation("SitIdle"):
 		return false
 	var idx: Dictionary = bones(sk)
-	var stand: Dictionary = folk.get_meta("stand_pose")
+	ap.play("SitIdle", 0.0)                              # she pats from the way she sits
+	ap.seek(0.0, true)
+	ap.advance(0.0)
+	var sat: Dictionary = _read(sk, idx.hips)
 	var to_sk: Transform3D = Ep2SpatialFit.to_actor(sk, folk).affine_inverse()
 	var unit: float = to_sk.basis.get_scale().x
 	var up: Vector3 = (to_sk.basis * Vector3.UP).normalized()
@@ -101,7 +104,7 @@ static func install_pat(folk: Ep2TownFolk) -> bool:
 		var lift: float = 0.0
 		for p in PATS:
 			lift = maxf(lift, 0.0) + 0.075 * maxf(0.0, 1.0 - absf(t - p + 0.17) / 0.15)
-		_put(sk, idx.hips, _pose(sk, folk, idx, stand, 0.0, 0.0, 0.0))
+		_put(sk, idx.hips, sat)
 		var tip: Basis = Basis(fwd, -deg_to_rad(5.0) * on)
 		_turn(sk, idx.spine, tip)
 		_turn(sk, idx.chest, tip)
@@ -120,6 +123,7 @@ static func install_pat(folk: Ep2TownFolk) -> bool:
 			var b: int = [idx.arm_l, idx.fore_l, idx.hand_l][i]
 			sk.set_bone_pose_rotation(b, (was[i] as Quaternion).slerp(sk.get_bone_pose_rotation(b), on))
 		poses.append(_read(sk, idx.hips))
+	_put(sk, idx.hips, folk.get_meta("stand_pose"))
 	_put_new_clip(folk, sk, idx, "PatBed", poses, PAT_S, false)
 	return true
 
