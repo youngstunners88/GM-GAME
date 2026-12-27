@@ -157,15 +157,6 @@ func _build_steps() -> Array:
 		+ _hold_steps([LOGAN]) + [_people] + _hold_steps([Ep2LoganSkiff.MODEL]) + [_build_skiff] \
 		+ _hold_steps(Ep2LoganCabin.ART) + [_build_cabin, _build_ambience] + _hold_steps([HORSE_MODEL]) + [_build_horse, _build_stock]
 
-## The exposure of every outdoor room around the lake.
-const LAKE_EXPOSURE := 1.6
-
-## GL Compatibility draws an environment without glow or an adjustment about 1.6x brighter or not, depending on what the viewport drew before
-## (a resize resets it). A neutral adjustment keeps the picture on the post pass, where the same light always looks the same.
-static func hold_light_path(env: Environment) -> void:
-	env.adjustment_enabled = true
-	env.tonemap_exposure = LAKE_EXPOSURE
-
 func _light() -> void:
 	var env := Environment.new()
 	_env_node.environment = env
@@ -183,7 +174,7 @@ func _light() -> void:
 	env.ambient_light_color = Color(0.53, 0.65, 0.63)
 	env.ambient_light_energy = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	hold_light_path(env)
+	Ep2SharedFacts.hold_light_path(env)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.60, 0.69, 0.65)
 	env.fog_density = 0.0015

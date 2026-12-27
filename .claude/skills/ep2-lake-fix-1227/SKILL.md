@@ -18,7 +18,7 @@ His words and two pictures: `docs/founder-feedback/2026-12-27_lake_fix/`. Status
 | 7 | Blood for bears and raft men | `fx/ep2_blood_fx.gd`, `_bleed_in_water`, `_bloody_raft` | `ep2-hit-reaction-logic` | `-- ridge` |
 | 8 | The rope hands, the gun away | `actors/ep2_rope_hands.gd`, `Ep2Viewmodel.put_away` | `ep2-rope-hands` | `ep2_hammer_men_river_test -- haul` |
 | 9 | The skateboard | `src/dashmode/blaze_board.gd` | `blaze-magic-board` | `blaze_board_test` |
-| 10 | Not the same aesthetic back to Dude | `LogansLakeChamber.hold_light_path`, `_stand_trail_behind_lake` | `ep2-one-light-path` | `-- world`, picture tool below |
+| 10 | Not the same aesthetic back to Dude | `Ep2SharedFacts.hold_light_path`, `_stand_trail_behind_lake` | `ep2-one-light-path` | `-- world`, picture tool below |
 | 11 | Lake song away from the lake | `LakeTrailChamber.hold_music`, `Ep2DrawMusic.leave_lake` | `ep2-town-score-lake-arrival` | `-- world` |
 
 ## Order of work when one comes back

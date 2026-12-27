@@ -293,7 +293,7 @@ func _light() -> void:
 	env.ambient_light_color = Color(0.58, 0.60, 0.56)
 	env.ambient_light_energy = 0.6
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	LogansLakeChamber.hold_light_path(env)
+	Ep2SharedFacts.hold_light_path(env)
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.70, 0.70, 0.64)
 	env.fog_density = 0.0012

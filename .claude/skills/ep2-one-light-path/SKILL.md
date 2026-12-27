@@ -12,7 +12,7 @@ So the look depended on which rooms he had been through.
 
 ## The rules
 1. **Rooms that touch each other stay on the same path.** Lake, ridge and trail always keep `adjustment_enabled = true` (neutral values).
-   `LogansLakeChamber.hold_light_path(env)` sets it with `LAKE_EXPOSURE`; the trail blends to it over `GRADE_OFF_AT`.
+   `Ep2SharedFacts.hold_light_path(env)` sets it with `LAKE_EXPOSURE`; the trail blends to it over `GRADE_OFF_AT`.
 2. **Never turn glow or adjustment off to save a little time.** Bring the values to neutral and leave the switch on.
 3. **A grade carries its exposure.** A blend that leaves out `tonemap_exposure` steps at the end (`auction_road.gd` `_lake_light_from`).
 4. **What he came through stands behind him.** `Ep2SessionRoot._stand_trail_behind_lake()` keeps the trail behind the shore after the ridge and on
@@ -20,6 +20,8 @@ So the look depended on which rooms he had been through.
 5. **A brighter room must not bleach his hands.** Any room that raises `tonemap_exposure` calls `Ep2Viewmodel.match_scene(env)`, also on each step of a
    blend; it darkens every gun and glove, shine included. Gate: `tests/ep2_gun_light_test.tscn`, run with the exact command in its header
    (960x540: it reads fixed pixels, so another window size fails everywhere).
+6. **Shared light numbers live in `Ep2SharedFacts`.** A room that reads another room's constant makes the two load together; the load-step check then
+   fails (`python3 tools/freeze_sweep/script_order.py --check`). Run it after any new use of one room's name in another.
 
 ## Prove it
 Compare the same spot in one running session: riding in, riding back, and on a resumed run. Fresh captures of one room alone cannot show the fault.
