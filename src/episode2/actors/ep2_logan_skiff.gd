@@ -316,10 +316,15 @@ func release() -> void: _called = false
 func is_called() -> bool: return _called
 ## On his feet at the shore, free to be sent somewhere.
 func is_ashore() -> bool: return ready_art and state == State.MOORED
+## By his boat on the dock, not yet told to step in.
+func is_waiting() -> bool: return _waiting
+var _waiting: bool = false
 
 
-func advance(delta: float, may_depart: bool) -> void:
+## `may_depart`: he may walk to the boat; `may_board`: he may step in once he is there.
+func advance(delta: float, may_depart: bool, may_board: bool = true) -> void:
 	if not ready_art: return
+	_waiting = false
 	_time += delta
 	_step = delta
 	_advance_flinch(delta)
@@ -335,6 +340,9 @@ func advance(delta: float, may_depart: bool) -> void:
 			_float_empty()
 			if _called:
 				_start_home_walk()
+			elif not actor.is_walking() and not may_board:
+				_waiting = true
+				_stand_t = 0.0
 			elif not actor.is_walking():
 				actor.face_yaw(0.0)
 				_stand_t += delta

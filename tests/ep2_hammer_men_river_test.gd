@@ -234,6 +234,31 @@ func _test_herd() -> void:
 	c.free()
 
 
+func _run(c: RiverCoverChamber, seconds: float) -> void:
+	for k in roundi(seconds / DT):
+		c._quiet_t = 0.0
+		c._health = 3
+		c.step(DT)
+
+
+func _fists_in_front(c: RiverCoverChamber) -> bool:
+	var eye: Vector3 = c._player_pos + Vector3(0, c.eye_height, 0)
+	for f in c._rope_hands.fists():
+		var to: Vector3 = (f as Vector3) - eye
+		if to.length() > 1.0 or rad_to_deg(to.angle_to(c._look_dir())) > 48.0:
+			return false
+	return true
+
+
+func _quiet_trigger(c: RiverCoverChamber) -> bool:
+	var rounds: int = c.armory.sidearm_ammo if "sidearm_ammo" in c.armory else 0
+	c._rope_hands.phase = Ep2RopeHands.Phase.CAST          # mid-cast: the trigger has nothing to do
+	c._rope_hands._let_fly = true
+	var fired: bool = c.shoot()
+	c._rope_hands.take_up()
+	return not fired and (rounds == (c.armory.sidearm_ammo if "sidearm_ammo" in c.armory else 0))
+
+
 func _look_at(c: RiverCoverChamber, at: Vector3) -> void:
 	var to: Vector3 = (at - c._player_pos - Vector3(0, c.eye_height, 0)).normalized()
 	c._look_yaw = atan2(to.x, to.z)
@@ -376,11 +401,35 @@ func _test_haul() -> void:
 				var long_side: Vector3 = (wing as Node3D).global_basis.z.normalized()
 				squared = squared and absf(long_side.dot(b[2])) > 0.99
 	_check("a barrack's side walls stand where they stop a round", squared)
-	_check("in the barrack he throws it", c.can_throw_rope() and c.start_rig() and c.rope_out())
-	for k in 60 * 3:
+	_check("in the barrack he takes the rope in his hands", c.can_throw_rope() and c.start_rig() and c.rope_out())
+	_run(c, 0.8)
+	_check("...his gun is put away and both gloves are up in front of him", c._viewmodel_lowered() and not c._vm.rifle.visible and c._rope_hands.is_up() and _fists_in_front(c), str(c._rope_hands.fists()))
+	_check("...and his trigger does not fire a gun", _quiet_trigger(c))
+	_look_at(c, c.get_crate().position + Vector3(0, 60.0, 0))
+	_run(c, 0.4)
+	c.shoot()
+	_run(c, 1.0)
+	_check("thrown away from the Shipment the hook does not take hold of it", not c.rope_fast() and c.rope_out())
+	_run(c, 4.0)
+	_look_at(c, c.get_crate().position)
+	_run(c, 0.2)
+	_check("...he reels it in and has it in hand again", c._rope.state == c.ROPE.State.IN_HAND and c.shoot())
+	_run(c, 3.0)
+	_check("thrown at the Shipment, the hook takes hold of it", c.rope_fast())
+	var hands: Array = c._rope_hands.fists().duplicate()
+	var before: float = c.haul_m()
+	var travel: Array = [0.0, 0.0]
+	var worst_jump: float = 0.0
+	c.start_rig()
+	for k in 32:
 		c._quiet_t = 0.0
+		var h0: float = c.haul_m()
 		c.step(DT)
-	_check("the hook takes hold of the Shipment", c.rope_fast())
+		worst_jump = maxf(worst_jump, h0 - c.haul_m())
+		for i in 2:
+			travel[i] = maxf(float(travel[i]), (hands[i] as Vector3).distance_to(c._rope_hands.fists()[i]))
+	_check("one heave moves both his hands on the line", float(travel[0]) > 0.15 and float(travel[1]) > 0.15, str(travel))
+	_check("...and the Shipment comes with them, not in one jump", before - c.haul_m() > 0.5 and worst_jump < 0.2, "%.2f m, worst frame %.2f" % [before - c.haul_m(), worst_jump])
 	var heaves: int = 0
 	for k in 60 * 12:
 		c._quiet_t = 0.0

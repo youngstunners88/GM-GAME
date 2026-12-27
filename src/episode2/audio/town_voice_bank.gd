@@ -1194,6 +1194,14 @@ const LINES: Dictionary = {
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/logan_talk_01.ogg"
 	},
+	"logan_talk_thanks": {
+		"speaker": "lil_blunt",
+		"text": "I owe you one, Logan. Sure is quiet out here.",
+		"seconds": 3.430292,
+		"start_seconds": 0.074708,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/logan_talk_thanks.ogg"
+	},
 	"logan_talk_02": {
 		"speaker": "logan",
 		"text": "Quiet on top. Folks trade across this water all day long. It only works because it's deep.",

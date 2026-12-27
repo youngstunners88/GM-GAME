@@ -19,6 +19,11 @@ description: How Hammer's men fight Lil Blunt on the lake trail, the day-88 ridg
 
 7. **Landed rounds are spaced** (`SHOT_MERCY`): he can be shot at by many guns, but not hit three times in a breath.
 8. **A rigged man never hides his gun** (`_show_gun`), and no fir stands on a man's rock (`_on_a_bandit`).
+9. **Nobody appears.** Ridge men (`_man_the_ridge`) and wood men (`_man_the_wood`) are built with the room and stand at their posts while he walks up.
+   They fire once they have a clear line to him (`_has_line_on_him`), not when a gate starts.
+10. **Everyone feels the pickaxe.** `_pick_man`: the first blow shoves him back and staggers him (`Ep2TownFolk.reel()`, he cannot fire for `PICK_STAGGER_S`),
+   the second kills. A man within `POINT_BLANK` never waits his turn to shoot.
+11. **Raft crews come in ranks** (`RAFT_CREWS`): the first two rafts hook the crate, the rest hang back and shoot. Wood men step out of the brush, fire, step back.
 
 ## Where things live
 | What | File |
