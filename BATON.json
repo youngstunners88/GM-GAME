@@ -23,7 +23,8 @@
       "sha": "81c67751b90eb0039c15906fb4b4e9c99239b521",
       "branches": [
         "claude/funny-brahmagupta-m2b907"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
