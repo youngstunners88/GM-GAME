@@ -38,6 +38,17 @@ def git(*args, data=None, check=True):
     return r.stdout.strip() if r.returncode == 0 else ""
 
 
+def deepen():
+    """Cloud clones are shallow, and git cannot tell there what already landed. Fetch the missing history, commits and trees only."""
+    if git("rev-parse", "--is-shallow-repository") != "true":
+        return
+    key = f"remote.{REMOTE}.partialclonefilter"
+    had = git("config", "--get", key, check=False)
+    git("fetch", "-q", "--unshallow", "--filter=blob:none", REMOTE)
+    if not had:
+        git("config", "--unset", key, check=False)  # later fetches bring whole files again
+
+
 def me(required=True):
     account = os.environ.get("CLAUDE_CODE_ACCOUNT_UUID", "")
     label = os.environ.get("SHIP_ACCOUNT") or (
