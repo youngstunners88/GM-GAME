@@ -390,6 +390,7 @@ func _on_setup() -> void:
 	_vm.set_world_shadows(false)
 	# the same key on the held gun as on the trail he rides in from (and the town and woods): the gun does not darken at the shore
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.match_scene(_env_node.environment)
 	_vm.set_key_lit(true)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)

@@ -17,6 +17,9 @@ So the look depended on which rooms he had been through.
 3. **A grade carries its exposure.** A blend that leaves out `tonemap_exposure` steps at the end (`auction_road.gd` `_lake_light_from`).
 4. **What he came through stands behind him.** `Ep2SessionRoot._stand_trail_behind_lake()` keeps the trail behind the shore after the ridge and on
    a resumed run. A place he can look back at is never absent.
+5. **A brighter room must not bleach his hands.** Any room that raises `tonemap_exposure` calls `Ep2Viewmodel.match_scene(env)`, also on each step of a
+   blend; it darkens every gun and glove, shine included. Gate: `tests/ep2_gun_light_test.tscn`, run with the exact command in its header
+   (960x540: it reads fixed pixels, so another window size fails everywhere).
 
 ## Prove it
 Compare the same spot in one running session: riding in, riding back, and on a resumed run. Fresh captures of one room alone cannot show the fault.

@@ -127,6 +127,7 @@ var _lever_player: AudioStreamPlayer = null
 var _next_player: int = 0
 var _lever_due: float = -1.0
 var _exposure: float = 1.0
+var _scene_dim: float = 1.0
 var _exp_mats: Array = []                       # [StandardMaterial3D copy, its original albedo]
 
 
@@ -215,6 +216,7 @@ func _ensure_armory_gun(id: String) -> void:
 	view.visible = false
 	_weapon_views[id] = view
 	_apply_world_shadows_to(view)
+	_dim_view(view)
 
 
 ## Scale the rifle's albedo (and with it its metal reflections) for a very bright scene. In the hideout's lamplight the receiver
@@ -223,6 +225,53 @@ func _ensure_armory_gun(id: String) -> void:
 func set_exposure(k: float) -> void:
 	_exposure = clampf(k, 0.2, 1.0)
 	_apply_exposure()
+
+
+## A room whose picture is exposed brighter than the desert's bleaches everything in his hands with it: every gun and glove gives back
+## that much less light, its shine included.
+const SCENE_EXPOSURE := 1.05
+const SCENE_BASE := &"scene_base"            # on a dimmed material: its own [albedo, specular]
+
+func match_scene(env: Environment) -> void:
+	var dim: float = clampf(SCENE_EXPOSURE / maxf(env.tonemap_exposure, 0.01), 0.4, 1.0)
+	if absf(dim - _scene_dim) < 0.008:
+		return
+	_scene_dim = dim
+	_apply_exposure()
+	for view in (_weapon_views.values() if not _weapon_views.is_empty() else [rifle]):
+		if view != null: _dim_view(view)
+
+
+func _dim_view(view: Node3D) -> void:
+	if _scene_dim >= 1.0 and not view.has_meta(SCENE_BASE):
+		return
+	view.set_meta(SCENE_BASE, true)
+	for node in view.find_children("*", "MeshInstance3D", true, false):
+		var m := node as MeshInstance3D
+		if m.material_override is BaseMaterial3D:
+			if not m.material_override.has_meta(SCENE_BASE): m.material_override = m.material_override.duplicate()
+			_dim_material(m.material_override)
+		if m.mesh == null:
+			continue
+		for i in m.mesh.get_surface_count():
+			var mat: Material = m.get_surface_override_material(i)
+			if mat == null:
+				mat = m.mesh.surface_get_material(i)
+				if not mat is BaseMaterial3D: continue
+				mat = mat.duplicate()
+				m.set_surface_override_material(i, mat)
+			if mat is BaseMaterial3D: _dim_material(mat)
+
+
+func _dim_material(mat: BaseMaterial3D) -> void:
+	if mat.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+		return
+	if not mat.has_meta(SCENE_BASE):
+		mat.set_meta(SCENE_BASE, [mat.albedo_color, mat.metallic_specular])
+	var base: Array = mat.get_meta(SCENE_BASE)
+	var c: Color = base[0]
+	mat.albedo_color = Color(c.r * _scene_dim, c.g * _scene_dim, c.b * _scene_dim, c.a)
+	mat.metallic_specular = float(base[1]) * _scene_dim
 
 
 func _apply_exposure() -> void:
@@ -246,7 +295,12 @@ func _apply_exposure() -> void:
 	for pair in _exp_mats:
 		var mat: StandardMaterial3D = pair[0]
 		var base: Color = pair[1]
-		mat.albedo_color = Color(base.r * _exposure, base.g * _exposure, base.b * _exposure, base.a)
+		var lit := Color(base.r * _exposure, base.g * _exposure, base.b * _exposure, base.a)
+		if mat.has_meta(SCENE_BASE):
+			mat.set_meta(SCENE_BASE, [lit, mat.get_meta(SCENE_BASE)[1]])
+			_dim_material(mat)
+		else:
+			mat.albedo_color = lit
 
 
 ## Render layer of the gun in your hands when it has its own light (outdoors): only the viewmodel key light lights this layer.
@@ -561,6 +615,7 @@ func _ensure_founder_bow() -> void:
 	if was_active:
 		rifle = fresh
 	_apply_world_shadows_to(fresh)
+	_dim_view(fresh)
 
 
 # --- shot reactions ---------------------------------------------------------------------------------------------------
@@ -890,6 +945,7 @@ func _ensure_held_pick() -> void:
 		rifle = fresh
 		rifle.visible = _shown
 	_apply_world_shadows_to(fresh)
+	_dim_view(fresh)
 
 
 ## Split the held model's single mesh into glove (+ forearm) and pick, and roll only the glove about the handle's centre line by `roll`.

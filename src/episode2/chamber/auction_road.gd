@@ -345,6 +345,7 @@ func _tick_light(s: float) -> void:
 			_sky_mat.set(prop.substr(4), v)
 		else:
 			_env.set(prop, v)
+	if _vm != null: _vm.match_scene(_env)
 
 
 func _ground() -> void:
@@ -1523,6 +1524,7 @@ func _on_setup() -> void:
 	Ep2Extras.start(self)
 	_vm.set_world_shadows(false)
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.match_scene(_env)
 	if not _hud.search_requested.is_connected(start_rig):
 		_hud.search_requested.connect(start_rig)
 	_horse.visible = _mounted

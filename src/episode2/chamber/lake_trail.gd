@@ -1334,6 +1334,7 @@ func _on_setup() -> void:
 	if _vm != null:
 		_vm.set_world_shadows(false)
 		_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+		_vm.match_scene(_env_node.environment)
 	var from_lake_end: bool = bool(handoff.get("lake_end", false))
 	_lake_in_world = from_lake_end
 	if not from_lake_end:
@@ -2861,6 +2862,7 @@ func _blend_lake_light() -> void:
 	env.glow_enabled=_desert_env.glow_enabled and (target.glow_enabled or blend<GRADE_OFF_AT)
 	env.adjustment_enabled=true
 	env.tonemap_exposure=lerpf(float(_desert_env.tonemap_exposure),float(target.tonemap_exposure),blend)
+	if _vm != null: _vm.match_scene(env)
 	var sky: ProceduralSkyMaterial=env.sky.sky_material
 	var start: ProceduralSkyMaterial=_desert_env.sky.sky_material
 	var finish: ProceduralSkyMaterial=target.sky.sky_material

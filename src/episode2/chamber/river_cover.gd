@@ -1396,6 +1396,7 @@ func _gun_light() -> void:
 		return
 	_vm.set_world_shadows(false)
 	_vm.set_own_light(WoodsQuadChamber.VM_KEY_ENERGY, _sun)
+	_vm.match_scene(_env_node.environment)
 
 ## The climb's objective, the same words on both sides of the lake -> ridge swap (it changed ON the swap frame: one more tell of the seam).
 const CLIMB_OBJECTIVE := "Climb to the ridge: follow the river to the DAY-88 marker."
