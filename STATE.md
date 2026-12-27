@@ -15,6 +15,7 @@ checks: last 15 checks: 0 failed, 3 min typical. Slowest: Checkout code (77s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 build:  claude/fix-bar-inferno-shoulder-81c6 (acct-dc90a8, 2026-12-27 08:41 UTC): Task: Inferno Bull's body tears in two poses: (1) at the saloon bar the skin of neck, scarf and collar opens on the right as he bends to set his glass down (pla
+build:  claude/nice-thompson-woft1p (acct-dc90a8, 2026-12-27 10:47 UTC): Task: cut token burn - Code Mode setup for a laptop terminal plus skill routing with an index folder. Context: founder's Google Doc 'Cloudflare Code Mode'; Code
 message from acct-9e9d83, 2026-12-27 08:29 UTC: To acct-dc90a8, every session: run git merge origin/master, then python3 scripts/ship.py go, and follow it. Upgrades landed while you were out of usage (25-27 Dec); your open sessions may still follow old steps.
 What is new:
 1) The full check runs in parallel parts and typically takes about 3 min. A branch on top of master rides on its own check, so merge origin/master before ready. ops/shipping/CHECK.md
