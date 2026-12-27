@@ -6,7 +6,15 @@
  "handoff": {},
  "steps": [
   {
-   "wait": 2
+   "log": "c.set('debug_invulnerable',true)"
+  },
+  {
+   "until": "s.is_prebuilt('logans_lake') and c.lake_preview_done()",
+   "max": 400
+  },
+  {
+   "expect": "the lake end of the trail is built",
+   "is": "s.is_prebuilt('logans_lake') and c.lake_preview_done()"
   },
   {
    "log": "c.set('debug_invulnerable',true)"
