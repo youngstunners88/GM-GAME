@@ -3,8 +3,8 @@
   "note": "The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.",
   "holder": "github-robot",
   "session": "github-robot",
-  "seen": 1798386057.7424257,
-  "lease_until": 1798390557.7424257,
+  "seen": 1798390128.146434,
+  "lease_until": 1798394628.146434,
   "train": "claude/train-20261227-1638-02534a74",
   "auto": {
     "held": {},
