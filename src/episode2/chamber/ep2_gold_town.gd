@@ -827,6 +827,9 @@ static func _hang_signs(b: Node3D) -> void:
 		var path: String = TEX_DIR + "sign_%s.png" % word
 		if word == "JAIL":
 			path = Ep2Extras.JAIL_SIGN                      # the jail's sign ships with its streamed extras
+		if word == "HOTEL" and Ep2ShopFit.ready() and ResourceLoader.exists(BATH_SIGN):
+			word = "BATHHOUSE"
+			path = BATH_SIGN
 		if not ResourceLoader.exists(path):
 			continue
 		var q := MeshInstance3D.new()
@@ -983,6 +986,7 @@ const CEILING_Y := 7.16                      # the two-storey rooms' ceiling (bu
 ## The kit's old furniture stands at 0 (its feet in the boards, as approved); the new floor detail stands ON the boards.
 const ROOM_FLOOR := {"Bldg_Jail": 0.05, "Bldg_Armory": 0.05}             # (the two-storey Armory's boards: build_armory2.py)
 const KIT_FLOOR := 0.06
+const BATH_SIGN := "res://src/episode2/extras/town/sign_BATHHOUSE.png"      # over the building the kit calls HOTEL
 const CLOCK_PIVOT := Vector3(0.0, 0.70, 0.05)   # the regulator's pendulum pivot in the clock's frame (town_interior_cad.py build_clock)
 
 
@@ -1014,6 +1018,8 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 		if Ep2Slice.due(): await Ep2Slice.next()
 		if a2 != null and str(rm[0]) == "Bldg_Armory":
 			continue                    # the two-storey Armory brings its own fit-out (below)
+		if Ep2ShopFit.ready() and "%s_%s" % [rm[1], rm[0]] in Ep2ShopFit.REPLACED:
+			continue                    # the bathhouse's and the assay office's own pieces stand there (below)
 		var src: Node3D = kit.find_child(str(rm[1]), true, false) as Node3D
 		if src == null:
 			continue
@@ -1036,6 +1042,9 @@ static func _furnish(root: Node3D, kit: Node3D, a2: Node3D = null, props: Array 
 				var a: float = float(k) * TAU / 3.0 + tp.x
 				_cad_piece(root, "Twn_Chair", building_xform(entry("Bldg_Saloon")) * Transform3D(Basis(Vector3.UP, a + PI), tp + Vector3(sin(a), 0, cos(a)) * 0.95), chair)
 	await _room_detail(root, props)
+	if Ep2ShopFit.ready():
+		await Ep2Slice.warm(Ep2ShopFit.KIT)
+		await Ep2ShopFit.furnish(root)
 	# warm oil lamps in both rooms
 	var lamps: Array = [["Bldg_Certificates", Vector3(0.0, 3.0, -4.0), 4.5], ["Bldg_Saloon", Vector3(-2.0, 3.2, -4.0), 6.0], ["Bldg_Saloon", Vector3(3.0, 3.2, -8.0), 6.0]]
 	if kit_v2:                         # one warm lamp in each walk-in shop

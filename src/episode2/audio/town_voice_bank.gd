@@ -4145,6 +4145,222 @@ const LINES: Dictionary = {
 		"start_seconds": 0,
 		"ready": true,
 		"path": "res://src/episode2/extras/audio/town/yard_balk_2.ogg"
+	},
+	"hotel_w0_pat": {
+		"speaker": "lady",
+		"text": "Come sit by me, cowboy. Don't be shy.",
+		"seconds": 2.726375,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w0_pat.ogg"
+	},
+	"hotel_w1_pat": {
+		"speaker": "dressmaker",
+		"text": "Plenty of room right here, honey. Don't be shy, now.",
+		"seconds": 3.151375,
+		"start_seconds": 0.053625,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w1_pat.ogg"
+	},
+	"hotel_w2_pat": {
+		"speaker": "hotel_belle",
+		"text": "Well, don't just stand there. Don't be shy, I don't bite!",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_w2_pat.ogg"
+	},
+	"hotel_daisy_wash": {
+		"speaker": "daisy",
+		"text": "Phew! I'm off to the bathhouse, sugar. Don't wait up.",
+		"seconds": 3.704938,
+		"start_seconds": 0.000063,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_daisy_wash.ogg"
+	},
+	"hotel_lb_rent": {
+		"speaker": "lil_blunt",
+		"text": "Two Bitcoin a night? That mattress better be stuffed with gold.",
+		"seconds": 4.505,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_rent.ogg"
+	},
+	"hotel_lb_short": {
+		"speaker": "lil_blunt",
+		"text": "Two Bitcoin? My purse just fainted.",
+		"seconds": 3.244563,
+		"start_seconds": 0.060437,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_short.ogg"
+	},
+	"hotel_lb_ladies": {
+		"speaker": "lil_blunt",
+		"text": "Well, hello, ladies. Easy, Blunt. Stay chill.",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_ladies.ogg"
+	},
+	"hotel_lb_shy": {
+		"speaker": "lil_blunt",
+		"text": "Shy? Me? Well... maybe a little.",
+		"seconds": 4.305,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_shy.ogg"
+	},
+	"hotel_lb_yahoo": {
+		"speaker": "lil_blunt",
+		"text": "YAAAAAAAHOOOOOOOO! YEEEEEEEEHAAAAAAA!",
+		"seconds": 4.105063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_yahoo.ogg"
+	},
+	"hotel_lb_morning": {
+		"speaker": "lil_blunt",
+		"text": "Whoo! Now that is what I call room service.",
+		"seconds": 3.772813,
+		"start_seconds": 0.032188,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_morning.ogg"
+	},
+	"hotel_lb_morning_2": {
+		"speaker": "lil_blunt",
+		"text": "Best Bitcoin I ever spent. I need a nap.",
+		"seconds": 4.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/hotel_lb_morning_2.ogg"
+	},
+	"yard_lb_shove_0": {
+		"speaker": "lil_blunt",
+		"text": "Hey! Easy with the hands, big man!",
+		"seconds": 2.882938,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_lb_shove_0.ogg"
+	},
+	"yard_lb_shove_1": {
+		"speaker": "lil_blunt",
+		"text": "Whoa! All right, all right, I'm moving!",
+		"seconds": 3.466688,
+		"start_seconds": 0.038312,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_lb_shove_1.ogg"
+	},
+	"yard_lb_shove_2": {
+		"speaker": "lil_blunt",
+		"text": "Man, you really need to chill.",
+		"seconds": 2.645313,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_lb_shove_2.ogg"
+	},
+	"yard_lb_smoke": {
+		"speaker": "lil_blunt",
+		"text": "Smoke break? Respect, brother.",
+		"seconds": 2.334125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_lb_smoke.ogg"
+	},
+	"yard_boss_shove_0": {
+		"speaker": "yard_boss",
+		"text": "I said MOVE!",
+		"seconds": 1.3865,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_boss_shove_0.ogg"
+	},
+	"yard_boss_shove_1": {
+		"speaker": "yard_boss",
+		"text": "Get out of my yard!",
+		"seconds": 1.741125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_boss_shove_1.ogg"
+	},
+	"yard_boss_shove_2": {
+		"speaker": "yard_boss",
+		"text": "You deaf, little man? OUT!",
+		"seconds": 2.190125,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/yard_boss_shove_2.ogg"
+	},
+	"assay_lb_beard": {
+		"speaker": "lil_blunt",
+		"text": "That is one mighty beard.",
+		"seconds": 2.5035,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_lb_beard.ogg"
+	},
+	"assay_lb_bond": {
+		"speaker": "lil_blunt",
+		"text": "Paid in gold and Bitcoin? Keep talking, big fella.",
+		"seconds": 3.87525,
+		"start_seconds": 0.02975,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_lb_bond.ogg"
+	},
+	"assay_greet": {
+		"speaker": "assayer",
+		"text": "HA HA! A customer! Welcome to the Assay Office, little fella! Come in, come in!",
+		"seconds": 6.005063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_greet.ogg"
+	},
+	"assay_bond_0": {
+		"speaker": "assayer",
+		"text": "You see that up on my wall? GOLD BONDS! Three parts ETH, one part GOLD, ten dollars and up, and you've made yourself a bond!",
+		"seconds": 9.005,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_bond_0.ogg"
+	},
+	"assay_bond_1": {
+		"speaker": "assayer",
+		"text": "Every twenty-eight days it pays you in X-A-U-T. That's gold, friend! And every eight hundred and eighty-eight days, BITCOIN! Again and again, as long as you hold it!",
+		"seconds": 12.405,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_bond_1.ogg"
+	},
+	"assay_bond_2": {
+		"speaker": "assayer",
+		"text": "Now, I weigh things honest. A bond buys the payouts, not the treasury. It pays what comes in, and nobody here promises you a number.",
+		"seconds": 9.905063,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_bond_2.ogg"
+	},
+	"assay_bond_3": {
+		"speaker": "assayer",
+		"text": "And in the new year, the Bond Factory! Bond your own community's token, Smoke, Diamonds, Blaze, and you earn a Gold Certificate toward a Gold Bond!",
+		"seconds": 10.105,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_bond_3.ogg"
+	},
+	"assay_back": {
+		"speaker": "assayer",
+		"text": "Whoa there! Nobody goes behind my counter. That's where the gold sleeps!",
+		"seconds": 5.605,
+		"start_seconds": 0,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_back.ogg"
+	},
+	"assay_bye": {
+		"speaker": "assayer",
+		"text": "Come back any time! And tell 'em about the bonds!",
+		"seconds": 3.399188,
+		"start_seconds": 0.005812,
+		"ready": true,
+		"path": "res://src/episode2/extras/audio/town/assay_bye.ogg"
 	}
 }
 const GREETINGS: Dictionary = {
