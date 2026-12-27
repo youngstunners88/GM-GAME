@@ -9,22 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-1709-3b4a16b1",
-      "sha": "3b4a16b15cfa03b3795c4cf1b61a7c3ddfc61bcf",
-      "aboard": [
-        [
-          "claude/fix-river-rope-hands-9ce3",
-          "d9e3bd7355bf41060ce6926e9d8592a365ba3762"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "3c300f75672548fbe835fece4c6d6f3c89ed40c7",
+      "sha": "0511012d1e031be79ec10f36194baf10ade8c983",
       "branches": [
-        "claude/fix-river-ridge-men-9ce3"
-      ],
-      "live": true
+        "claude/fix-river-rope-hands-9ce3"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
