@@ -9,22 +9,12 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-1247-a49dd599",
-      "sha": "a49dd599ca45c7bf3ab0297b28373e35265012f8",
-      "aboard": [
-        [
-          "claude/jolly-dirac-lf1mcr",
-          "d2fb9edeae4935df00f2d58d01ced351362d75a3"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "01448d43a5d41acf98c793c2ab37c324aa9d88ab",
+      "sha": "a49dd599ca45c7bf3ab0297b28373e35265012f8",
       "branches": [
-        "claude/charming-knuth-opllgs"
-      ],
-      "live": true
+        "claude/jolly-dirac-lf1mcr"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
