@@ -40,7 +40,7 @@ const LEAVE_TO := Vector3(-300.0, 150.0, -240.0)
 const PASTURE_AT := Vector3(-18.0, 0.0, 1299.5)   # between her and her friend (room frame)
 const PASTURE_R := 7.5                            # the grass reaches past both cows
 const HAY_BALES: Array = [                          # [room-frame position, yaw]: at the road side of the patch, seen from the ride in
-	[Vector3(-10.4, 0.0, 1294.6), 0.35], [Vector3(-11.2, 0.0, 1296.7), 0.2], [Vector3(-10.7, 0.66, 1295.6), 0.28]]
+	[Vector3(-10.89, 0.0, 1295.27), 0.28], [Vector3(-10.71, 0.0, 1295.93), 0.28], [Vector3(-10.8, 0.66, 1295.6), 0.28]]   # the third rests on both
 const HAY_PILE_AT := Vector3(-12.6, 0.0, 1299.0)    # loose hay the cows have pulled from the bales
 ## A grazing-only copy (the woods/quad room's town): the same cows and pasture in the same places, grazing; it never starts the
 ## abduction, never writes the save flag, and drops the taken cow (the friend looks to the sky) once the town's copy has played it.
