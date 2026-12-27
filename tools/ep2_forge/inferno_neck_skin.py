@@ -27,6 +27,7 @@ MIDDLE = -0.03
 LOW, HIGH = 1.95, 2.09      # native metres, height on that line: all body / all head
 SCARF = 0.35                # how far up from body (0) to head (1) the scarf's top fold goes
 SCARF_LOW = 1.85
+SMOOTH = 20                 # rounds in which that skin takes the mean of its neighbours' body weights, so none is pulled two ways
 FLOOR = 1.60                # nothing below this height is touched
 SPREAD = 0.04               # how far the body's weights are averaged for skin that had none of its own
 FLAT = ((53, 48, 52), 3)    # the picture's fill where the painter saw nothing, and how near a texel must be to it
@@ -88,14 +89,38 @@ class Skin:
             out[i:i + 256] = np.exp(-d / (2.0 * SPREAD ** 2)) @ own
         return out / out.sum(1, keepdims=True)
 
+    def smooth(self, body, rows):
+        """Body weights that change evenly over the skin `rows`; the skin round it stays as it is."""
+        _, at = np.unique(np.round(self.pos, 5), axis=0, return_inverse=True)
+        at = at.ravel()
+        full = np.zeros((at.max() + 1, body.shape[1]))
+        full[at] = self.wgt[:, self.body]
+        full[at[rows]] = body
+        full /= np.maximum(full.sum(1, keepdims=True), 1e-9)
+        free = np.zeros(len(full), bool)
+        free[at[rows]] = True
+        e = np.concatenate([self.tri[:, [0, 1]], self.tri[:, [1, 2]], self.tri[:, [2, 0]]])
+        e = np.unique(np.sort(at[e], 1), axis=0)
+        e = np.concatenate([e, e[:, ::-1]])
+        e = e[free[e[:, 0]] & (full[e[:, 1]].sum(1) > 0.0)]
+        count = np.maximum(np.bincount(e[:, 0], minlength=len(full)), 1)[:, None]
+        for _ in range(SMOOTH):
+            mean = np.zeros_like(full)
+            np.add.at(mean, e[:, 0], full[e[:, 1]])
+            full[free] = 0.5 * full[free] + 0.5 * (mean / count)[free]
+            full /= np.maximum(full.sum(1, keepdims=True), 1e-9)
+        return full[at[rows]]
+
     def reweight(self):
         w = self.wgt
         h = self.share()
         top = w[:, self.head + [self.neck]].sum(1)
         rows = np.nonzero((self.pos[:, 1] > FLOOR) & (top < 0.999) & ((top > 0.0) | (h > 0.0)) | (self.pos[:, 1] > FLOOR) & (top >= 0.999) & (h < 1.0))[0]
         here, inv = np.unique(np.round(self.pos[rows], 5), axis=0, return_inverse=True)
-        body = self.body_near(here)[inv.ravel()]
-        body[np.argsort(np.argsort(-body, 1), 1) >= 3] = 0.0
+        body = w[rows][:, self.body] + top[rows, None] * self.body_near(here)[inv.ravel()]
+        body = self.smooth(body, rows)
+        room = np.where(h[rows] > 0.0, 3, 4)[:, None]           # one of a vertex's four places is for the neck
+        body[np.argsort(np.argsort(-body, 1), 1) >= room] = 0.0
         body /= body.sum(1, keepdims=True)
         face = w[rows][:, self.head]
         none = face.sum(1) < 1e-6
