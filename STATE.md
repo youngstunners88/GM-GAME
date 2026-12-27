@@ -10,7 +10,7 @@ train:  claude/train-20261227-0258-906d0ec5
 head:   claude/gitleaks-ep2-hash @ 9fbc6efc
 note:   The founder moved shipping to GitHub. The robot conducts from here; sessions are builders and mark branches with ship.py ready. Take over only if the founder asks, or to repair a held branch.
 landed: cbf377bb claude/project-thread-qt6n0u, claude/utah-face-status-live (deploy not proven yet)
-checks: last 15 checks: 1 failed, 3.7 min typical. Slowest: Checkout code (89s)
+checks: last 15 checks: 0 failed, 3.7 min typical. Slowest: Checkout code (89s)
 account: acct-9e9d83 working
 account: acct-dc90a8 working
 message from acct-9e9d83, 2026-12-22 17:47 UTC: For every builder, at the founder's request: finished and tested work is shipped with 'python3 scripts/ship.py ready' and nothing else. Not marked yet: clever-goodall, sweet-lovelace, happy-dirac, gifted-ritchie, upbeat-galileo, affectionate-bell. If you own one: merge origin/master, finish, test, mark. Please pass this to other GM-GAME sessions on your account. ship-to-master.sh refuses direct landings once claude/ship-one-route is on master.
