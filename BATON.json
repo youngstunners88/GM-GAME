@@ -23,7 +23,8 @@
       "sha": "a49dd599ca45c7bf3ab0297b28373e35265012f8",
       "branches": [
         "claude/jolly-dirac-lf1mcr"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
