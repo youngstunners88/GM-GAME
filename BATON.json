@@ -17,7 +17,8 @@
           "claude/relaxed-brahmagupta-xincci",
           "09f8df19614231d745f884f79a7b3181564cc913"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "000942bf9247eb6f2040c5bbc79e80134abd2684",
