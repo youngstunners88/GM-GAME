@@ -279,6 +279,34 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_check("cover mode: the cover is freed after the dissolve", not is_instance_valid(cover) or not cover.is_inside_tree())
 
+	# 2b. The wipe into the last stage reads Episode 2 ahead, so the boss film neither starts nor ends with a load.
+	Ep2HideoutWarm.release()
+	Ep2HideoutWarm.force = true
+	SceneRouter.warm_ahead_forced = true
+	var ahead: Dictionary = {"done": false, "bar": false, "paused": false}
+	var read_ahead := func() -> void:
+		await SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[2])
+		ahead["done"] = true
+	read_ahead.call()
+	for i in 3000:
+		if ahead["done"]:
+			break
+		ahead["bar"] = ahead["bar"] or (td._prog.visible and td._prog.modulate.a > 0.9)
+		ahead["paused"] = ahead["paused"] or get_tree().paused
+		await get_tree().process_frame
+	_check("the wipe into the last stage reads Episode 2 ahead, bar up, old scene still", ahead["done"] and ahead["bar"] and ahead["paused"])
+	_check("...all of it: scripts, models and the hideout's files", td.is_ready_for(ep2) and td._packed != null and td._render_queue.is_empty() and Ep2HideoutWarm.done())
+	_check("...and the stage starts unpaused, without the bar", not get_tree().paused and not td._prog.visible)
+	var frame_then: int = Engine.get_process_frames()
+	td.prewarm(ep2)
+	await td.compile_with_bar()
+	await SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[2])
+	_check("so the boss's own warm-up and a retry of the stage cost no frame", Engine.get_process_frames() == frame_then)
+	await SceneRouter._warm_next_episode(GameManager.LEVEL_SEQUENCE[0])
+	_check("an earlier stage lets go of it", td._hold.is_empty() and td.state == td.S.IDLE and Ep2HideoutWarm.held_count() == 0)
+	SceneRouter.warm_ahead_forced = false
+	Ep2HideoutWarm.force = false
+
 	# 2c. compile_with_bar loads every script before a film, one step a frame, with the bar showing.
 	td.prewarm(ep2)
 	var compile_state: Dictionary = {"done": false}
@@ -552,6 +580,13 @@ func _ready() -> void:
 		_check("film: once finished it stops following the viewport (the video keeps the old rect)",
 			not sv.size_changed.is_connected(film._layout_video) and vid.size.is_equal_approx(want_p.size))
 		var live_cover: Control = film.make_cover()
+		_check("cover: a skipped film leaves its live picture (pixels read back are black in a browser)",
+			live_cover != null and (live_cover.get_node("LastFrame") as TextureRect).texture == film._video_player.get_video_texture())
+		film._video_player.stop()
+		var end_cover: Control = film.make_cover()
+		_check("cover: a film that ran out leaves its last frame (the decoder blanks its own texture)",
+			end_cover != null and (end_cover.get_node("LastFrame") as TextureRect).texture.resource_path == Stage3BossDefeatCutscene.LAST_FRAME)
+		end_cover.free()
 		_check("cover: make_cover() takes its rect from the viewport AS IT IS (not from the last layout): %s" % str(film._cover_rect),
 			film._cover_rect.is_equal_approx(want_l))
 		if live_cover != null:
