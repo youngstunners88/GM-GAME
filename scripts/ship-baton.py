@@ -157,7 +157,7 @@ def show(rec, reader=True):
     if health(rec):
         print(f"checks: {health(rec)}")
     show_relay(rec)
-    for m in unread(rec) if reader else rec.get("messages") or []:
+    for m in reversed(unread(rec) if reader else rec.get("messages") or []):  # newest first: session start shows only the top
         print(f"message from {m['holder']}, {clock(m['at'])}: {m['text']}")
     if rec.get("job"):
         j = rec["job"]
