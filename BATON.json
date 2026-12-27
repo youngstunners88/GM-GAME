@@ -9,22 +9,13 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-1638-02534a74",
-      "sha": "02534a7404b3435019ee42ac7d5f4f6b928d79c4",
-      "aboard": [
-        [
-          "claude/live-playtest",
-          "8465fac1d419648669000bdd738cbe5d0d6551c3"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "1580ec9e87a3c6a9dd38e806a877632e26948a74",
+      "sha": "02534a7404b3435019ee42ac7d5f4f6b928d79c4",
       "branches": [
-        "claude/fix-town-sun-faces-0144"
-      ],
-      "alarm": true
+        "claude/fix-town-sun-faces-0144",
+        "claude/live-playtest"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
