@@ -1,16 +1,13 @@
-# CODEOWNERS — auto-assigns reviewers to PRs by path
-# Format: <pattern> <@github-username or @org/team>
-# Last match wins. Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+# Who is asked to review a change, by path. The last matching line wins.
+# It only asks. It blocks nothing until branch protection on master requires a review from code owners.
 
-# Default owner for everything
-*                           @Donchitos
+*                            @youngstunners88
 
-# Core configuration — owner review required
-CLAUDE.md                   @Donchitos
-.claude/                    @Donchitos
-settings.json               @Donchitos
-
-# Skills and agents — high-impact, review carefully
-.claude/skills/             @Donchitos
-.claude/agents/             @Donchitos
-.claude/hooks/              @Donchitos
+# What decides whether a build is good enough, and what the sessions may do
+/.github/                    @youngstunners88
+/scripts/ci/                 @youngstunners88
+/scripts/ship*               @youngstunners88
+/ops/shipping/               @youngstunners88
+/tests/                      @youngstunners88
+/CLAUDE.md                   @youngstunners88
+/.claude/                    @youngstunners88
