@@ -16,6 +16,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	var hip: Ep2BullHipFire = hero.hip
 	var sk: Skeleton3D = bull.skeleton
+	hip.easy = 0.0
 	hip.has_target = true
 	hip.aim_target = bull.global_position + Vector3(0.0, 1.6, 12.0)
 	for w in [0.0, 1.0]:

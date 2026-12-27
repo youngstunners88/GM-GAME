@@ -462,14 +462,7 @@ func _walk_and_room() -> void:
 	_walk(Vector3(0, 0, -5.4))
 	_walk(Vector3(2.95, 0, -5.4))
 	_walk(Vector3(2.95, 0.0, -6.45), 3.0)
-	_walk(Vector3(1.45, 0.0, -6.45), 3.0)
-	_walk(Ep2GrandHotel.BED_SPOT, 3.0)
-	check("he walks into his room to the bed", _loc().z < Ep2GrandHotel.PARTITION_Z - 0.5 and h.at_bed(c._player_pos), str(_loc()))
-	GameManager.player_health = 1
-	check("at the bed he is offered the night's sleep", h.prompt(c._player_pos).contains("all three"), h.prompt(c._player_pos))
-	var slept: bool = c._hotel_try()
-	check("[E] sleeps the night: health full, the night used, at once (no fade, he keeps control)", slept and h.invited.is_empty() and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0 and c.has_player_control(),
-		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
+	await _night_with_company()
 	_walk(Vector3(2.95, 0.0, -5.6), 3.0)
 	check("he walks back out of the room (never shut in)", _loc().z > Ep2GrandHotel.PARTITION_Z, str(_loc()))
 	_walk(Vector3(-1.2, 0.0, -5.5), 5.0)
@@ -505,6 +498,67 @@ func _handover() -> void:
 
 
 ## Every woman he invited goes to Room 2 on her own feet, round the walls, and sits; the coin-taker on the bed.
+## They sit on the bed, not in it; the first pats it and tells him not to be shy; he comes to the bed and the rest is dark and sound.
+func _night_with_company() -> void:
+	var over: Array = []
+	for i in 40:
+		await get_tree().process_frame
+	for g in h.guests:
+		var hips: float = _bone_y(g.folk, "LeftUpLeg") - h.global_position.y - Ep2GrandHotel.FLOOR_UP
+		over.append(snappedf(hips - Ep2GrandHotel.QUILT_TOP, 0.01))
+	check("they sit on the quilt, not through it (hip joints over its top)", over.all(func(d): return d > 0.06 and d < 0.17), str(over))
+	check("...with their skirts laid over the bed's edge", h.guests.all(func(g): return not g._cloth.is_empty() and g._cloth.all(func(r): return r[3].get_shader_parameter("on") > 0.99)))
+	check("...clear of the foot rail and the pillows", h.guests.all(func(g): return g.folk.position.z > -8.35 and g.folk.position.z < -6.95))
+	GameManager.player_health = 1
+	var first: Ep2HotelGuest = h.guests[h.invited[0]]
+	var i := 0
+	var clip := ""
+	while i < 150:                                   # he stands just inside the door and is asked in
+		c.step(DT)
+		if first.folk.current_clip() == "patbed": clip = "patbed"
+		i += 1
+	check("nothing happens to him while he keeps to the door", not c._night.busy() and c.has_player_control(), str(_loc()))
+	check("the first of them pats the bed beside her", first.pats >= 1 and clip == "patbed", "%d pats" % first.pats)
+	check("...and tells him not to be shy", h.lines_said.any(func(id): return id in Ep2GrandHotel.WOMAN_PAT_LINES), str(h.lines_said.slice(-3)))
+	check("...and he has an answer", Ep2LbSays.said(c).has("hotel_lb_shy"), str(Ep2LbSays.said(c)))
+	for k in 90:
+		if c._night.busy(): break
+		_walk(Vector3(1.45, 0.0, -6.45) if k < 45 else Ep2GrandHotel.BED_SPOT, DT * 1.5)
+	check("he comes to the bed: the night begins by itself", c._night.busy() and not c.has_player_control(), str(_loc()))
+	for k in int(2.0 / DT): c.step(DT)
+	check("the screen is black", c._night.shade() > 0.99, "%.2f" % c._night.shade())
+	check("...he yells and the bed springs squeak", c._night._yell.stream != null and c._night._springs.stream != null)
+	check("...the night is used, his health is full", h.invited.is_empty() and GameManager.player_health == GameManager.max_health and h.nights_slept == 1 and h.nights_paid == 0,
+		"health %d/%d" % [GameManager.player_health, GameManager.max_health])
+	for k in int(6.0 / DT): c.step(DT)
+	check("then the light and his legs come back by themselves", c._night.shade() == 0.0 and c.has_player_control())
+	check("...and he says what he thinks of the room", Ep2LbSays.said(c).has("hotel_lb_morning"))
+	check("their own clothes are back on their own materials", h.guests.all(func(g): return g._cloth.is_empty() or g.stage in [Ep2HotelGuest.Stage.RISE]))
+
+
+## After the parlour night Daisy walks to the bathhouse, washes, and comes back.
+func _daisy_washes() -> void:
+	var g: Dictionary = h._girl("Daisy")
+	check("Daisy sets off for the bathhouse", h.bath.busy())
+	c._player_pos = h.world_of(Vector3(-3.0, 0.0, -4.4)) + Vector3.UP * Ep2GrandHotel.FLOOR_UP
+	var f: Ep2TownFolk = g.folk
+	var step_max := 0.0
+	var low := 0.0
+	var was: Vector3 = f.position
+	var washed_at := Vector3.INF
+	var i := 0
+	while h.bath.busy() and i < 6000:
+		h.bath.step(DT, h.local_of(c._player_pos))
+		f.step(DT)
+		step_max = maxf(step_max, Vector2(f.position.x - was.x, f.position.z - was.z).length())
+		was = f.position
+		if h.bath.leg == Ep2BathTrip.Leg.WASH and f.current_clip() == "washface": washed_at = f.global_position
+		i += 1
+	check("...she washes at the basin in the bathhouse", washed_at.distance_to(Ep2ShopFit.world("Bldg_B", Ep2ShopFit.WASH_AT)) < 0.4, str(washed_at))
+	check("...walks every metre of the way", step_max < 0.08, "longest step %.3f m" % step_max)
+	check("...and is back in the parlour", not h.bath.busy() and f.position.distance_to(g.spots[0]) < 0.2, "%s after %.0f s" % [f.position, i * DT])
+
+
 func _company_walks() -> void:
 	_walk(Vector3(0.9, 0, -3.4))
 	var in_wall := 0.0
@@ -578,7 +632,11 @@ func _parlour() -> void:
 	GameManager.token_purse["btc"] = 1
 	var paid: bool = c._hotel_try()
 	check("with 1 BTC [E] pays half: the deal is made, half a BTC banked as change", paid and a.company_deal and not a.company_after_rich and a.btc_half_change and GameManager.purse_btc_balance() == 0.0)
-	check("...he keeps control (the night passes in place)", c.has_player_control())
+	check("...the night begins in the dark", c._night.busy())
+	for k in int(8.0 / DT): c.step(DT)
+	check("...and the morning gives him his legs back in the parlour", c.has_player_control() and h.in_parlour(c._player_pos), str(_loc()))
+	_daisy_washes()
+	_walk(Vector3(-1.9, 0.0, -6.5), 4.0)
 	check("...and nothing is revealed yet", not a.company_revealed)
 	# before Rich: a gun bought at the counter carries the girls' extra box, and Rich tells him as the counter closes
 	var shot: String = Ep2ArmoryState.SHOT
@@ -641,6 +699,8 @@ func _parlour_motion() -> void:
 	var out: int = 0
 	var closest: float = INF
 	var faced: Dictionary = {}
+	var stood: Vector3 = c._player_pos
+	c._player_pos = h.world_of(Vector3(-1.7, Ep2GrandHotel.FLOOR_UP, -6.2))      # in the doorway, clear of both girls' strolls
 	for i in 1200:
 		h.tick(dt, c._player_pos, 0.0)
 		var l: Vector3 = h.local_of(c._player_pos)
@@ -663,6 +723,7 @@ func _parlour_motion() -> void:
 		var a2: Vector3 = (h.girls[0].folk as Node3D).position
 		var b2: Vector3 = (h.girls[1].folk as Node3D).position
 		closest = minf(closest, Vector2(a2.x - b2.x, a2.z - b2.z).length())
+	c._player_pos = stood
 	check("...both stroll and vary their stand", seen.values().all(func(s): return s.has("walk") and s.has("idle2") and s.has("idle")), str(seen))
 	check("...they never glide: every move is a walk, at a walking pace", slides == 0 and worst_step < 0.05, "%d slides, %.3f m a frame" % [slides, worst_step])
 	check("...no snapping round (under 110 degrees a second standing)", worst_turn < 110.0, "%.0f" % worst_turn)

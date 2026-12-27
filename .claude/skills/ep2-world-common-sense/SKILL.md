@@ -38,7 +38,7 @@ the material x weapon table. Nothing struck may pass through or stay unchanged.
 5. **Does everyone see the same world?** Characters react to what is true now: someone praying, a man down, gunfire, a dead horse. Use `ep2-npc-reality-awareness` for lasting facts.
 
 ## The same check by kind of thing
-- **Moving characters:** avoid other people, and leave room around anyone who is praying, talking or working. Walk to a spot that makes sense for what they do next.
+- **Moving characters:** (seats, floors and people: `ep2-solid-people`, with its two checks) avoid other people, and leave room around anyone who is praying, talking or working. Walk to a spot that makes sense for what they do next.
 - **Conversations:** walk up, stop, face each other, talk, then leave. Nobody talks to empty air or walks away mid-sentence.
 - **Doors and gates:** anyone going through opens them, player or not. Routes go through doorways, never walls.
 - **Vehicles, rafts, mounts:** riders move with them. A dead rider comes off. A dead mount drops its rider. Damage to it shows.

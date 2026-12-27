@@ -18,7 +18,7 @@ const HANDS := [
 	["foreman", PEOPLE + "auction_tanhat.glb", 1.80, Vector2(1.2, 6.3), PI, Color.WHITE],
 	["clerk", PEOPLE + "auction_greywatch.glb", 1.74, Vector2(-0.6, -4.38), 0.0, Color.WHITE],
 	["porter", PEOPLE + "townsman_bald_worker.glb", 1.82, Vector2(-3.0, -2.2), PI, Color.WHITE],
-	["digger", PEOPLE + "auction_attendee.glb", 1.77, Vector2(8.5, 3.6), 1.58, Color(0.92, 0.84, 0.74)],
+	["digger", PEOPLE + "auction_attendee.glb", 1.77, Vector2(8.3, 3.75), 1.64, Color(0.92, 0.84, 0.74)],
 	["barrowman", PEOPLE + "auction_brownvest.glb", 1.79, Vector2(10.8, 4.75), -PI * 0.5, Color(0.90, 0.84, 0.76)],
 	["stacker", CREW + "crew_carrier.glb", 1.75, Vector2(-7.75, 3.75), 2.15, Color(1.0, 0.86, 0.72)],
 ]
@@ -308,7 +308,7 @@ func start_shift() -> void:
 func end_errand(h: Hand) -> void:
 	if h.errand == null:
 		return
-	if h.errand.phase in ["talk", "aside"] and h.errand.host() != null:
+	if (h.errand.phase in ["talk", "aside"] or h.errand.to == "dude") and h.errand.host() != null:
 		h.errand.host_free()
 	if crew.voice != null:
 		crew.voice.hush(h.m)
@@ -1087,6 +1087,11 @@ func _on_errand(h: Hand, delta: float) -> void:
 			elif _in_street(h.path[0]):                                # not out into it now
 				_stand(m, h.path[0], delta)
 				return
+		if e.phase == "enter" and e.to == "dude":
+			town._stable_yard.caller = m.global_position              # Dude sees him coming and stays off his horse
+			if h.path.size() == 1 and _flat_gap(h.path[0], town._player_pos) < 0.7 and _flat_gap(h.path[0], m.global_position) < 1.7:
+				h.path = []                                             # Lil Blunt is on his spot: he speaks from here
+				return
 		_follow(h, TOWN_MPS if m.position.x < 20.0 else WALK_MPS, delta)
 		return
 	match e.phase:
@@ -1101,7 +1106,9 @@ func _on_errand(h: Hand, delta: float) -> void:
 					_head_home(h)
 				_errand_phase(e, e.resume)
 		"hold":
-			_stand(m, e.at(ERRAND.WHO[e.to].counter), delta)
+			if e.riding():
+				e.t = 0.0
+			_stand(m, e.host().global_position if e.to == "dude" and e.host() != null else e.at(ERRAND.WHO[e.to].counter), delta)
 			if quiet > ERRAND.CLEAR_FOR and e.in_place():
 				h.path = e.way_in()
 				_errand_phase(e, "enter")
@@ -1155,6 +1162,8 @@ func _give_way(h: Hand) -> void:
 	var e = h.errand
 	e.gave_way += 1
 	e.break_off()
+	if e.to == "dude":
+		e.host_free()
 	if crew.voice != null:
 		crew.voice.hush(h.m)
 	_note("gave_way_" + e.to)
