@@ -23,7 +23,8 @@
       "sha": "3c300f75672548fbe835fece4c6d6f3c89ed40c7",
       "branches": [
         "claude/fix-river-ridge-men-9ce3"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
