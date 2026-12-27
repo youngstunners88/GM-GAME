@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/ep2_forge/inferno_walk_arm_shot.gd" id="1"]
+
+[node name="InfernoWalkArmShot" type="Node3D"]
+script = ExtResource("1")

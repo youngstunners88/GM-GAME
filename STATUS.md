@@ -6,6 +6,11 @@
   - **Same as before:** the guns' gloves (63 of 64 pictures match the live build; one differs in gun smoke), the light, and how the rope and the push move.
   - **Tested:** new `ep2_bare_hands_light_test`, 52 checks; the previous code fails 46 of them. Not checked: a browser, a phone.
   - **Colour:** his bare hands were never matched to the brighter lake and ridge light, as the guns were. Now they are. Glove on the rope 100-113 red (was 179-193); bracer 105-166 (was 181-239); glove on the Shipment 102-116 (was 145-164).
+- 2026-12-27 (newest): **The back of Inferno's left arm is one whole arm when he walks with his rifle** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/woods-inferno-arm/`.
+  - **Fault:** the model had a thin ridge of skin, 5 to 8 cm deep, down the back of that arm beside a hollow. With the rifle upright it stood out behind his arm as a stiff brown sheet.
+  - **Fix:** the ridge is melted into the hollow, so the arm is round, in every scene. The rest of him is untouched: neck, scarf, straps, gloves, rifle hold, walk.
+  - **Tested:** the step in the outline of his arm was 3.0 cm, now 0.6 (limit 1.2). On the quad his arm is 109 cm round, it was 119 with the ridge. All 18 of his gates pass, one of them new.
+  - **Not checked:** a browser, a phone.
 - 2026-12-27 (newest): **At pickaxe range you can see the ridge man you are fighting** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/ridge-men-close-up/`.
   - **Fault:** at 1.7 m his aiming spark was a white ball as big as his head, and his shot put a black disc and then a white cloud over a third of the screen.
   - **Fix:** the spark and the muzzle smoke shrink with distance up close, the black first frame is gone there, and the spark sits on the end of the Winchester's barrel (it floated 14 cm in front). Same for the men in the wood and on the rafts.
