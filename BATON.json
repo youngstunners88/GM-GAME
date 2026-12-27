@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798335949.2203557,
   "lease_until": 1798340449.2203557,
-  "train": "claude/train-20261227-0210-d6314fbb",
+  "train": "claude/train-20261227-0222-c32d57d3",
   "auto": {
     "held": {
       "claude/game-freeze-diagnostics-0b9ab7": {
@@ -19,7 +19,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-0222-c32d57d3",
+      "sha": "c32d57d357ab22f83afac665ca2855be0ff39601",
+      "aboard": [
+        [
+          "claude/amazing-lamport-jzf6i6",
+          "91753572c894d7501a90bc72328cb05cd837ae06"
+        ]
+      ]
+    },
     "landed": {
       "sha": "cd7afb57a654db0646e8b1240529c2126688cb93",
       "branches": [
