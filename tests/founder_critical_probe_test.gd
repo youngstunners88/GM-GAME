@@ -477,14 +477,9 @@ func _test_skateboard_zone_hover_and_steer() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 
-	# blaze_rush.gd has NO board mechanic in source (`_board_zone`/`_on_board`
-	# were never committed there; only this test and an old compiled pck had
-	# them). `run.get()` returns null, and assigning that to a Dictionary used
-	# to raise a script error that silently aborted this whole function while
-	# the suite printed ALL PASS. Report it loudly instead of hiding it.
 	var zone_v: Variant = run.get("_board_zone")
+	_check("the course has the board mechanic", zone_v is Dictionary)
 	if not (zone_v is Dictionary):
-		_info("MAGIC SKATEBOARD", "NOT IMPLEMENTED in blaze_rush.gd — board_zone data exists in blaze_rush_layouts.gd but no runtime reads it")
 		run.queue_free()
 		return
 	var zone: Dictionary = zone_v
