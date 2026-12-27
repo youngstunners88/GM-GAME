@@ -271,7 +271,7 @@ func _gun_in_the_sun() -> bool:
 ## Each step stays short (ep2-no-blackouts: a step over ~100 ms is a visible hitch in the room he is walking through), so the ridge's
 ## overlooks and dressing are steps of their own.
 func _build_steps() -> Array: return [_light, _build_land, _build_river, _build_ridge, _build_overlooks, _dress_ridge, _build_far_wood, _build_near_wood, _build_marker, _build_dock,
-	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, _prepare_archer, _prepare_bow, _prepare_raft_crew,
+	_step_utah, _step_rich, Ep2HammerLoadout.warm_sharps, Ep2HammerLoadout.warm_winchester, Ep2HammerLoadout.warm_rifleman_cut, Ep2LilBluntArms.warm_bare_fist.bind(true), Ep2LilBluntArms.warm_bare_fist.bind(false), _prepare_archer, _prepare_bow, _prepare_raft_crew,
 	Ep2HammerLoadout.warm_bend.bind(10), Ep2HammerLoadout.warm_bend.bind(20), Ep2HammerLoadout.warm_bend.bind(30), Ep2HammerLoadout.warm_bend.bind(40),
 	_man_the_ridge, _man_the_wood]     # G10: the ridge Sharps paid off-frame
 
@@ -1914,7 +1914,7 @@ func _make_rope() -> void:
 	_rope.missed.connect(_on_rope_missed)
 	_rope_hands = Ep2RopeHands.new()
 	_visuals.add_child(_rope_hands)
-	_rope_hands.build(ROPE.make_hand_coil())
+	_rope_hands.build(ROPE.make_hand_coil(), _env_node.environment)
 	_rope_hands.released.connect(_on_hook_released)
 
 func holding_rope() -> bool:

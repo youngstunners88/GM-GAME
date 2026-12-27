@@ -107,8 +107,9 @@ static func _leather(hand: Node3D) -> Material:
 	return null
 
 
-## A surface of revolution or tube from rings of points, in his glove's leather, laid into the hand.
-static func _leather_piece(hand: Node3D, piece: String, rings: Array) -> MeshInstance3D:
+## A surface of revolution or tube from rings of points, in his glove's leather, laid into the hand. `level`: the leather lies flat across the
+## rings instead of running round them.
+static func _leather_piece(hand: Node3D, piece: String, rings: Array, level: bool = false) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n: int = rings[0].size()
@@ -116,6 +117,10 @@ static func _leather_piece(hand: Node3D, piece: String, rings: Array) -> MeshIns
 		for i in n + 1:
 			var u: float = pingpong(float(i) / float(n) * 4.0, 1.0)
 			var v: float = pingpong(float(k) / float(maxi(rings.size() - 1, 1)) * 1.0, 1.0)
+			if level:
+				var p: Vector3 = rings[k][i % n]
+				u = pingpong((p.x + p.y * 0.8) * 12.0, 1.0)
+				v = pingpong((p.z + p.y * 0.6) * 12.0, 1.0)
 			st.set_uv(LEATHER_UV.position + LEATHER_UV.size * Vector2(u, v))
 			st.set_smooth_group(0)
 			st.add_vertex(rings[k][i % n])
@@ -215,10 +220,11 @@ static func mend_finger(hand: Node3D, left: bool) -> void:
 
 
 ## The inside of a fist opened round a glass of radius `r`: leather from the glass's side up to the crest of the hand all the way round, so no
-## gap or torn edge shows beside the glass. Call after open_round.
-static func line_fist(hand: Node3D, left: bool, r: float) -> void:
+## gap or torn edge shows beside the glass. Call after open_round. `end` 1 is the thumb's end of the fist, -1 the little finger's;
+## no leather is measured nearer the wrist than `wrist` (glove frame). `inside`: it stays just under the glove's own leather instead of over its crest.
+static func line_fist(hand: Node3D, left: bool, r: float, end: float = 1.0, wrist: float = INF, inside: bool = false) -> MeshInstance3D:
 	const AROUND := 48
-	var up: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized()
+	var up: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_AROUND, left).normalized() * end
 	var fist: Vector3 = Ep2ArmoryGunView._side(Ep2ArmoryGunView.HAND_FIST, left)
 	var x: Vector3 = Vector3.RIGHT
 	var z: Vector3 = x.cross(up).normalized()
@@ -229,7 +235,7 @@ static func line_fist(hand: Node3D, left: bool, r: float) -> void:
 	high.fill(-INF)
 	for n in hand.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
-		if mi.name == &"ForearmSkin" or mi.name == &"FingerLeather" or mi.mesh == null:
+		if mi.name == &"ForearmSkin" or mi.name == &"FingerLeather" or mi.name == &"FistLining" or mi.mesh == null:
 			continue
 		var to_hand: Transform3D = _in_hand(hand, mi)
 		for v in mi.mesh.get_faces():
@@ -237,7 +243,7 @@ static func line_fist(hand: Node3D, left: bool, r: float) -> void:
 			var h: float = p.dot(up)
 			var d := Vector2(p.dot(x), p.dot(z))
 			var far: float = d.length()
-			if far < r + 0.012 or far > r + 0.115:
+			if far < r + 0.012 or far > r + 0.115 or p.x > wrist:
 				continue
 			var k: int = posmod(roundi(d.angle() / TAU * AROUND), AROUND)
 			if h > high[k]:
@@ -260,9 +266,112 @@ static func line_fist(hand: Node3D, left: bool, r: float) -> void:
 		var t: float = TAU * float(k) / float(AROUND)
 		var dir: Vector3 = x * cos(t) + z * sin(t)
 		var wall: float = r + 0.002
-		for step in [[0, wall, -0.06], [1, wall, h - 0.030], [2, lerpf(wall, o, 0.12), h - 0.012], [3, lerpf(wall, o, 0.45), h - 0.003], [4, o, h], [5, o + 0.022, h - 0.035]]:
+		for step in [[0, wall, -0.06], [1, wall, h - 0.030], [2, lerpf(wall, o, 0.12), h - 0.012], [3, lerpf(wall, o, 0.45), h - 0.003], [4, o, h], [5, o + 0.022, h - 0.035]] if not inside else [[0, wall, -0.06], [1, wall, h - 0.022], [2, lerpf(wall, o, 0.2), h - 0.014], [3, lerpf(wall, o, 0.5), h - 0.009], [4, o, h - 0.007], [5, o + 0.012, h - 0.012]]:
 			rings[step[0]].append(fist + dir * float(step[1]) + up * float(step[2]))
-	_leather_piece(hand, "FistLining", rings)
+	return _leather_piece(hand, "FistLining", rings, inside)
+
+
+## The glove was cut off a pistol: inside its closed fist stand the grip's filling and a second, straight first finger. Every loose piece that
+## lies wholly this near the fingers (glove frame) is one of those.
+const GUN_LEFT_TO := 0.06
+## The half width of a rope in his fist, glove metres.
+const LINE_R := 0.022
+## Where the palm ends and the cuff starts (glove frame).
+const PALM_TO := 0.085
+## The curled first finger, knuckle to tip (right hand, glove frame): the leather inside it, half as wide and as high as this, and the part of the
+## glove whose picture is burnt.
+const FIRST_FINGER := [Vector3(-0.112, 0.350, -0.052), Vector3(-0.125, 0.350, -0.050), Vector3(-0.152, 0.345, -0.034), Vector3(-0.163, 0.342, -0.005),
+	Vector3(-0.158, 0.340, 0.022), Vector3(-0.150, 0.340, 0.044), Vector3(-0.148, 0.340, 0.050)]
+const FIRST_FINGER_R := Vector2(0.019, 0.025)
+const BURNT_BOX := AABB(Vector3(-0.2, 0.305, -0.085), Vector3(0.115, 0.1, 0.155))
+static var _bare: Dictionary = {}
+
+
+## His closed fist with no gun in it: the gun's left-over pieces come off, the first finger's burnt leather is clean, and both ends of the fist
+## close round a line. Every hand of that side shares the meshes.
+static func bare_fist(hand: Node3D, left: bool) -> void:
+	var glove_mesh: MeshInstance3D = hand.find_children("*", "MeshInstance3D", true, false)[0]
+	if _bare.has(left):
+		glove_mesh.mesh = _bare[left][0]
+		for piece: Array in _bare[left][1]:
+			var mi := MeshInstance3D.new()
+			mi.name = piece[0]
+			mi.mesh = piece[1]
+			hand.add_child(mi, true)
+		return
+	glove_mesh.mesh = _without_gun(glove_mesh.mesh, _in_hand(hand, glove_mesh), left)
+	var pieces: Array[MeshInstance3D] = [line_fist(hand, left, LINE_R, 1.0, PALM_TO, true), line_fist(hand, left, LINE_R, -1.0, PALM_TO, true), _fill_first_finger(hand, left)]
+	_bare[left] = [glove_mesh.mesh, pieces.map(func(m: MeshInstance3D) -> Array: return [m.name, m.mesh])]
+
+
+## Build one side's bare fist and its cut at the bracer ahead of the moment he needs it.
+static func warm_bare_fist(left: bool) -> void:
+	if _bare.has(left) or not Ep2Extras.has(Ep2Extras.GUN_HAND):
+		return
+	var hand: Node3D = glove(left)
+	bare_fist(hand, left)
+	_cut_at_bracer(hand, mouth(left), Ep2ArmoryGunView._side(MOUTH_OUT, left).normalized())
+	hand.free()
+
+
+static func _fill_first_finger(hand: Node3D, left: bool) -> MeshInstance3D:
+	var rings: Array = []
+	var last: int = FIRST_FINGER.size() - 1
+	for i in FIRST_FINGER.size():
+		var ahead: Vector3 = (FIRST_FINGER[mini(i + 1, last)] - FIRST_FINGER[maxi(i - 1, 0)]).normalized()
+		var side: Vector3 = ahead.cross(Vector3.UP).normalized()
+		var full: float = 0.002 if i in [0, last] else 1.0
+		var ring := PackedVector3Array()
+		for k in 12:
+			var turn: float = TAU * float(k) / 12.0
+			ring.append(Ep2ArmoryGunView._side(FIRST_FINGER[i] + (side * cos(turn) * FIRST_FINGER_R.x + Vector3.UP * sin(turn) * FIRST_FINGER_R.y) * full, left))
+		rings.append(ring)
+	return _leather_piece(hand, "FingerLeather", rings)
+
+
+static func _without_gun(mesh: Mesh, to_hand: Transform3D, left: bool) -> ArrayMesh:
+	var a: Array = mesh.surface_get_arrays(0)
+	var own: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var v: PackedVector3Array = to_hand * own
+	var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var up: PackedInt32Array = _loose_pieces(v, idx)
+	var stays := {}
+	for i in v.size():
+		if v[i].x > GUN_LEFT_TO: stays[_root(up, i)] = true
+	# the burnt leather gets corners of its own, laid on the clean piece of the picture by the way each face looks
+	var box: AABB = BURNT_BOX if not left else AABB(Vector3(BURNT_BOX.position.x, BURNT_BOX.position.y, -BURNT_BOX.end.z), BURNT_BOX.size)
+	var normals: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var tangents: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var uvs: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+	var kept := PackedInt32Array()
+	for t in range(0, idx.size() - 2, 3):
+		var i0: int = idx[t]
+		if not stays.has(_root(up, i0)):
+			continue
+		var c: Array[int] = [i0, idx[t + 1], idx[t + 2]]
+		if not (box.has_point(v[c[0]]) and box.has_point(v[c[1]]) and box.has_point(v[c[2]])):
+			kept.append_array(c)
+			continue
+		var n: Vector3 = (v[c[1]] - v[c[0]]).cross(v[c[2]] - v[c[0]]).abs()
+		for i in c:
+			var p: Vector3 = v[i]
+			var flat := Vector2(p.y, p.z) if n.x >= n.y and n.x >= n.z else (Vector2(p.x, p.z) if n.y >= n.z else Vector2(p.x, p.y))
+			kept.append(own.size())
+			own.append(own[i])
+			normals.append(normals[i])
+			tangents.append_array(tangents.slice(i * 4, i * 4 + 4))
+			uvs.append(LEATHER_UV.position + LEATHER_UV.size * Vector2(pingpong(flat.x * 12.0, 1.0), pingpong(flat.y * 12.0, 1.0)))
+	var lean: Array = []
+	lean.resize(Mesh.ARRAY_MAX)
+	lean[Mesh.ARRAY_VERTEX] = own
+	lean[Mesh.ARRAY_NORMAL] = normals
+	lean[Mesh.ARRAY_TANGENT] = tangents
+	lean[Mesh.ARRAY_TEX_UV] = uvs
+	lean[Mesh.ARRAY_INDEX] = kept
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, lean)
+	out.surface_set_material(0, mesh.surface_get_material(0))
+	return out
 
 
 # --- the muscled forearm --------------------------------------------------------------------------------------------------
@@ -436,17 +545,7 @@ static func _bracer_mesh(hand: Node3D, left: bool) -> ArrayMesh:
 		var a: Array = mi.mesh.surface_get_arrays(0)
 		var v: PackedVector3Array = to_hand * (a[Mesh.ARRAY_VERTEX] as PackedVector3Array)
 		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
-		# weld the corners that share a place, then join the corners of every face into loose pieces
-		var first := {}
-		var up := PackedInt32Array()
-		up.resize(v.size())
-		for i in v.size():
-			var key := Vector3i((v[i] * 1e5).round())
-			up[i] = first.get_or_add(key, i)
-		for t in range(0, idx.size() - 2, 3):
-			var root: int = _root(up, idx[t])
-			up[_root(up, idx[t + 1])] = root
-			up[_root(up, idx[t + 2])] = root
+		var up: PackedInt32Array = _loose_pieces(v, idx)
 		var span := {}                      # piece -> [least along, most along, sum of distances off the arm's middle, corners]
 		for i in v.size():
 			var p: Vector3 = v[i] - mouth(left)
@@ -470,6 +569,20 @@ static func _bracer_mesh(hand: Node3D, left: bool) -> ArrayMesh:
 		out.surface_set_material(out.get_surface_count() - 1, mi.mesh.surface_get_material(0))
 	_bracers[left] = out
 	return out
+
+
+## Corner -> a corner that stands for its loose piece (follow it with _root): the corners that share a place are one.
+static func _loose_pieces(v: PackedVector3Array, idx: PackedInt32Array) -> PackedInt32Array:
+	var first := {}
+	var up := PackedInt32Array()
+	up.resize(v.size())
+	for i in v.size():
+		up[i] = first.get_or_add(Vector3i((v[i] * 1e5).round()), i)
+	for t in range(0, idx.size() - 2, 3):
+		var root: int = _root(up, idx[t])
+		up[_root(up, idx[t + 1])] = root
+		up[_root(up, idx[t + 2])] = root
+	return up
 
 
 static func _root(up: PackedInt32Array, i: int) -> int:
@@ -578,11 +691,14 @@ static func bend_arm(hand: Node3D, left: bool, elbow: Vector3, shoulder: Vector3
 			rest = on.length()
 			bend["to"] = on.normalized()
 		var length: float = fore + float(e.get("arc", 0.0)) + rest
-		limb_mesh(length, bend, 40, 48, arm.mesh)
+		limb_mesh(length, bend, 40, 48, arm.mesh, BENT_WRIST)
 		arm.set_meta("arm_cut", {"at": Vector3.ZERO, "axis": Vector3.UP, "to": bend["to"], "bend": bend, "elbow": fore, "r": WRIST_R, "r_max": BELLY_R,
 			"goal": goal, "len": length})
 	return arm
 
+
+## A bent arm turns in the bracer, so the wrist inside it is this much of its own width and never comes through the leather.
+const BENT_WRIST := 0.78
 
 static var _cuts: Dictionary = {}
 
@@ -667,8 +783,9 @@ static func _limb_at(d: float, fore: float) -> Vector2:
 
 
 ## His arm as one mesh in its own frame: the wrist at the origin, the forearm up +y, the veined front +z. `bend` (Ep2BowView._elbow's keys, in this
-## frame) turns it at the elbow; empty = straight. The skin keeps its own scale however long the arm is, mirrored where the picture ends.
-static func limb_mesh(length: float, bend: Dictionary, around: int, rings: int, into: ArrayMesh = null) -> ArrayMesh:
+## frame) turns it at the elbow; empty = straight. The skin keeps its own scale however long the arm is, mirrored where the picture ends. `wrist` narrows what lies
+## inside the bracer.
+static func limb_mesh(length: float, bend: Dictionary, around: int, rings: int, into: ArrayMesh = null, wrist: float = 1.0) -> ArrayMesh:
 	var relief: Image = _relief()
 	var bytes: PackedByteArray = relief.get_data()
 	var w: int = relief.get_width()
@@ -691,6 +808,7 @@ static func limb_mesh(length: float, bend: Dictionary, around: int, rings: int, 
 		var d: float = length * float(k) / float(rings)
 		var v: float = pingpong(d / ARM_LEN, 1.0)
 		var o: Vector2 = _limb_at(d, fore)
+		o.x *= lerpf(wrist, 1.0, smoothstep(ARM_INSIDE * 0.45, ARM_INSIDE, d))
 		var centre := Vector3(0.0, d, 0.0)
 		var frame := Basis.IDENTITY
 		if not e.is_empty():
