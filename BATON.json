@@ -5,7 +5,7 @@
   "session": "github-robot",
   "seen": 1798367232.044691,
   "lease_until": 1798371732.044691,
-  "train": "claude/train-20261227-1052-10aa7f29",
+  "train": "claude/train-20261227-1110-01448d43",
   "auto": {
     "held": {
       "claude/jolly-dirac-lf1mcr": {
@@ -14,7 +14,16 @@
       }
     },
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-1110-01448d43",
+      "sha": "01448d43a5d41acf98c793c2ab37c324aa9d88ab",
+      "aboard": [
+        [
+          "claude/charming-knuth-opllgs",
+          "6fc148e5533c48ac4002f9565c12738af0a1fdae"
+        ]
+      ]
+    },
     "landed": {
       "sha": "10aa7f29ed40a687fe9707cfa2ca901954ff3018",
       "branches": [
