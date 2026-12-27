@@ -19,7 +19,8 @@
           "claude/sweet-ritchie-yl5trw",
           "0cc1ed67ffcf4c0b167ead63c1b0cec1de69f259"
         ]
-      ]
+      ],
+      "retried": true
     },
     "landed": {
       "sha": "9d8732ed386a78da2d031513f24a59a220c8e311",
