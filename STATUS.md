@@ -1,5 +1,6 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- Skill list in each session cut from about 9.8k to 5k tokens: 481 project skills are now reached through 11 router skills and `scripts/find-route.py`. No game change. Code Mode setup for a laptop terminal: `ops/token/CONTEXT.md`.
 - 2026-12-27 (newest): **The auction film keeps downloading until it is in, instead of giving up after half a second** (changed; ready, ships on the next train; not founder-verified). Picture: `docs/captures/heist-film-browser/film_after_4_refusals.png`.
   - **Fault found:** the film is a separate download, asked for only on the auction road. If it failed, the game tried three times within half a second, gave up for good and carried on in the hall without a word. The earlier fix (2026-12-24) added those three tries but was never run in a browser.
   - **Now:** the download starts with Episode 2, right after the art pack, and is tried again after 1, 2, 4, 8, then every 15 seconds until it is in. A missed film writes a line in the browser console.
