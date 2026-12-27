@@ -9,26 +9,13 @@
   "auto": {
     "held": {},
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-0741-000942bf",
-      "sha": "000942bf9247eb6f2040c5bbc79e80134abd2684",
-      "aboard": [
-        [
-          "claude/inferno-congruent-texture-walk",
-          "c7616f9d58c8bfc10eceff85e0a6b71bcca134eb"
-        ],
-        [
-          "claude/charming-sagan-whw0xc",
-          "2b85c654de16ced746549ba815a609ad0d74ee8d"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "85738ae6d7ae9e1e5e5d6817d9df09a230ffc4a9",
+      "sha": "000942bf9247eb6f2040c5bbc79e80134abd2684",
       "branches": [
-        "claude/fix-held-grip-cbf3"
-      ],
-      "live": true
+        "claude/inferno-congruent-texture-walk",
+        "claude/charming-sagan-whw0xc"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
