@@ -1290,13 +1290,6 @@
       "session": "02f1fb39-a41b-527e-979e-9b28b556b980",
       "state": "working",
       "at": 1798356969.4686892
-    },
-    "claude/funny-brahmagupta-m2b907": {
-      "brief": "Task: depot foreman stands frozen by the stables on his errand to Dude. Context: founder screenshot 2026-12-27, 'if he has business with Dude let it happen'. Causes: yard_errand.dealing() treats a once-opened Bud Patch shop (_patch_shop != null) and Lil Blunt within 5 m of Dude as busy forever; patience runs out while Dude rides. Constraints: foreman still gives way to a real Lil Blunt conversation or shop. Done: errand completes with Lil Blunt watching, ep2_stockpile_life_test passes, ship.py ready.",
-      "holder": "acct-dc90a8",
-      "session": "18292080-33cb-5449-bd52-b65e2a8c186b",
-      "state": "working",
-      "at": 1798357675.1801643
     }
   },
   "playtest": {
