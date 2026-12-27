@@ -8,8 +8,12 @@ func _ready() -> void:
 	var normal := await _run(false)
 	var stalled := await _run(true)
 	guard.restore()
-	print("EP2 opening: normal=", normal, " stalled=", stalled)
-	get_tree().quit(0 if normal and stalled else 1)
+	var entry_script: GDScript = load("res://src/episode2/ep2_entry.gd")
+	# A new lift is always tried; one on pace is waited for; one that would miss the limit is not.
+	var lift: bool = (entry_script.lift_fits(500, 900, 0.0) and entry_script.lift_fits(500, 1200, 0.5)
+		and not entry_script.lift_fits(500, 1200, 0.1) and not entry_script.lift_fits(3500, 1200, 0.5))
+	print("EP2 opening: normal=", normal, " stalled=", stalled, " lift=", lift)
+	get_tree().quit(0 if normal and stalled and lift else 1)
 
 
 func _run(stall: bool) -> bool:

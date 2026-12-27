@@ -5,6 +5,8 @@ signal finished
 
 const VIDEO_OLD := "res://src/assets/video/cutscenes/stage3_boss_defeat.ogv"
 const VIDEO_EP2 := "res://src/assets/video/cutscenes/stage3_boss_defeat_to_ep2.ogv"
+## The film's last picture (Lil Blunt in the cart, from behind).
+const LAST_FRAME := "res://src/assets/video/cutscenes/stage3_boss_defeat_last.jpg"
 ## Hold JUMP this long to skip; a hard deadline well past the film's length covers a stalled decode.
 const SKIP_HOLD := 1.0
 const DEADLINE_SEC := 120.0
@@ -53,6 +55,7 @@ func play() -> void:
 	# Stage/boss music leaves with a fade so it does not play over the cutscene's own baked-in VO. (The bosses already
 	# fade it at the top of die(); this makes the film correct on its own and is a harmless repeat after them.)
 	AudioManager.fade_out_music(MUSIC_FADE_SECONDS)
+	print("[VIDEO] boss film starts")
 	vid.play()
 
 	get_tree().create_timer(DEADLINE_SEC, true, false, true).timeout.connect(_finish)
@@ -102,14 +105,11 @@ func make_cover() -> Control:
 	# The rect comes from the viewport AS IT IS NOW (the part of this node that outlives the film: a phone rotated
 	# during the film must not hand over a stale one).
 	_cover_rect = _fill_rect(get_viewport().get_visible_rect().size)
+	# The decoder blanks its texture when the film runs out, so the end has its own still; a skipped film shows its live picture.
 	var frame: Texture2D = null
 	if is_instance_valid(_video_player):
-		var tex: Texture2D = _video_player.get_video_texture()
-		if tex != null:
-			var img: Image = tex.get_image()
-			if img != null and not img.is_empty():
-				frame = ImageTexture.create_from_image(img)
-	return build_cover(frame) if frame != null else null
+		frame = _video_player.get_video_texture() if _video_player.is_playing() else load(LAST_FRAME) as Texture2D
+	return build_cover(frame) if frame != null and frame.get_width() > 0 else null
 
 static func build_cover(frame: Texture2D) -> Control:
 	var root := Control.new()
