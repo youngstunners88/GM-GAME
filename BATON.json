@@ -1294,13 +1294,6 @@
       "state": "working",
       "at": 1798356969.4686892
     },
-    "claude/relaxed-brahmagupta-xincci": {
-      "brief": "Task: hay bale levitates in the cow pasture (ep2_ufo_abduction.gd build_pasture): the top bale sits over a 2 m gap. Context: founder screenshot 2026-12-27. Constraints: same spot, look unchanged apart from support. Done: top bale rests on two ground bales, a check that bites in ep2_ufo_cow_test, before/after capture, marked ready.",
-      "holder": "acct-dc90a8",
-      "session": "c34f7076-9756-5bc5-b665-0ebd39d1ddf1",
-      "state": "working",
-      "at": 1798357450.192636
-    },
     "claude/funny-brahmagupta-m2b907": {
       "brief": "Task: depot foreman stands frozen by the stables on his errand to Dude. Context: founder screenshot 2026-12-27, 'if he has business with Dude let it happen'. Causes: yard_errand.dealing() treats a once-opened Bud Patch shop (_patch_shop != null) and Lil Blunt within 5 m of Dude as busy forever; patience runs out while Dude rides. Constraints: foreman still gives way to a real Lil Blunt conversation or shop. Done: errand completes with Lil Blunt watching, ep2_stockpile_life_test passes, ship.py ready.",
       "holder": "acct-dc90a8",
