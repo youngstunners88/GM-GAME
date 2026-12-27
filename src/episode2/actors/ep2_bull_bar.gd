@@ -209,6 +209,7 @@ func _process_modification() -> void:
 	var low_k: float = _low()
 	# --- he reaches for the glass: chest and shoulder first
 	var spine: int = sk.find_bone("Spine")
+	var upright: Transform3D = sk.get_bone_global_pose(spine)
 	var reach: float = grip_k * low_k
 	if reach > 0.0:
 		var wrist_at: Vector3 = _grip(_spot, h, left, front, 0.0).origin
@@ -227,6 +228,7 @@ func _process_modification() -> void:
 	lean = need
 	if need > 0.0:
 		turn_bone(sk, xf, spine, Basis(left, need))
+	bend_back(sk, spine, upright)
 	# --- his head: to Lil Blunt while they talk, straight and back a little while he drinks
 	var drinking: float = _drink_k()
 	var want: float = 0.0
@@ -351,6 +353,17 @@ func _need(sk: Skeleton3D, xf: Transform3D, b: Array, to: Vector3, left: Vector3
 		if (pivot + arm.rotated(left, mid)).distance_to(to) > reach: lo = mid
 		else: hi = mid
 	return hi
+
+
+## The skin of his back and the back of his shoulders goes the way "Spine" went since `was` (its pose in the skeleton's frame):
+## each follower joint (tools/ep2_forge/inferno_back_joints.py) lies on its parent until it is turned here.
+static func bend_back(sk: Skeleton3D, spine: int, was: Transform3D) -> void:
+	var turn: Transform3D = sk.get_bone_global_pose(spine) * was.affine_inverse()
+	for bone in ["BackHips", "BackSpine02", "BackSpine01"]:
+		var b: int = sk.find_bone(bone)
+		if b >= 0:
+			var parent: Transform3D = sk.get_bone_global_pose(sk.get_bone_parent(b))
+			sk.set_bone_pose(b, parent.affine_inverse() * turn * parent)
 
 
 ## Turn bone `b` by `by` (a world rotation) about its own joint.

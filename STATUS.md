@@ -1,5 +1,10 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Inferno's shoulder stays whole when he bends over the saloon bar** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/bar-inferno-shoulder/`.
+  - **Fault:** as he bent to set his glass down, a ragged hollow opened behind his right shoulder. His model has no hole there: his chest and arm bent forward, but the skin behind the shoulder stayed back with his hips and the arm slid in under it.
+  - **Fix:** that skin now hangs on three joints that bend with his chest at the bar. Every other pose is drawn exactly as before.
+  - **Tested:** the skin behind the shoulder lagged 31.6 cm on master, 11.1 cm now (limit 16; the rest is his own idle movement). His glass, rifle, walk, grip, bandana and delts tests pass.
+  - **Seen, not changed:** behind his neck the collar tears open a little when he turns his head to Lil Blunt, also standing upright. It was there before.
 - 2026-12-27 (newest): **The rest of the open crash reports: a refused mouse lock, an unsafe save on the way to the menu, and our own tests** (ready, ships on the next train).
   - **Mouse lock:** when a browser refused to hold the mouse, the page logged an error. It is quiet now, and the next click asks again.
   - **Leaving Episode 2:** saving the road farmer's delivery used his parcel without checking that it still exists. One stop on 6 December, on the way to the menu, fits this. **Not reproduced, so not proven to be the cause.**
