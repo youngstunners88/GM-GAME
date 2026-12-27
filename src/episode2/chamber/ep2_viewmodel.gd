@@ -257,11 +257,6 @@ var _key_max: float = 0.0
 const KEY_AT := Vector3(-0.5, -0.1, 0.2)
 ## The view direction, off the sun, that the sun lights best (glove and receiver together): there the key is off.
 const KEY_REST := -PI * 2.0 / 3.0
-## The town's own key: up-left and closer to the glove, stronger.
-const TOWN_KEY_AT := Vector3(-0.25, 0.32, 0.05)
-const TOWN_KEY_REST := -PI * 0.5
-const TOWN_KEY_ENERGY := 4.7
-var _town_key: float = 0.0
 var _sun_toward_yaw: float = NAN
 
 
@@ -287,22 +282,15 @@ func set_own_light(energy: float, sun: DirectionalLight3D = null) -> void:
 	_update_key_light()
 
 
-## 0 = the open country's key, 1 = the town's; the rooms on either side of the town walk it, so nothing jumps at the hand-over.
-func set_town_key(k: float) -> void:
-	_town_key = clampf(k, 0.0, 1.0)
-	_update_key_light()
-
-
 ## The key light fills what the sun leaves out as he turns, so the glove keeps its olive and the steel stays readable all the way round.
 func _update_key_light() -> void:
 	if _key_light == null or camera == null or not camera.is_inside_tree():
 		return
 	var f: Vector3 = -camera.global_transform.basis.z
 	var yaw: float = atan2(f.x, f.z)
-	var rest: float = lerpf(KEY_REST, TOWN_KEY_REST, _town_key)
-	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + rest)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
-	_key_light.position = KEY_AT.lerp(TOWN_KEY_AT, _town_key)
-	_key_light.light_energy = lerpf(_key_max, TOWN_KEY_ENERGY, _town_key) * (1.0 - s) + 0.1
+	var s: float = sqrt(clampf(cos(yaw - (_sun_toward_yaw + KEY_REST)), 0.0, 1.0)) if not is_nan(_sun_toward_yaw) else 0.5
+	_key_light.position = KEY_AT
+	_key_light.light_energy = _key_max * (1.0 - s) + 0.1
 
 
 ## The key light has no layer cull in the web renderer (measured in Godot 4.3's GL Compatibility: with light_cull_mask 0 it still lit
