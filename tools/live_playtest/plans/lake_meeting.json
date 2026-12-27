@@ -22,8 +22,12 @@
    "log": "c.set('_look_yaw',c._travel_yaw)"
   },
   {
-   "key": "W",
-   "for": 10
+   "log": "[s.armory.wound_horse(),s.armory.horse_is_sound()]"
+  },
+  {
+   "walk": "p+Vector3(sin(c._travel_yaw),0,cos(c._travel_yaw))*60.0",
+   "max": 10,
+   "stop": "c.has_method('has_trail_behind')"
   },
   {
    "until": "c.has_method('has_trail_behind')",
@@ -34,12 +38,12 @@
    "is": "c.has_method('has_trail_behind')"
   },
   {
+   "log": "[s.armory.horse_is_sound(),c.get_horse_state(),c.get_beat_name()]"
+  },
+  {
    "perf": 8,
    "label": "arriving at the lake never freezes",
    "max_ms": 350
-  },
-  {
-   "key": "E"
   },
   {
    "wait": 1
@@ -47,355 +51,425 @@
   {
    "walk": "c._logan.global_position+Vector3(0,0,-2.6)",
    "max": 40,
-   "within": 1.2
+   "within": 1.2,
+   "stop": "c._dialogue_panel.visible"
   },
   {
-   "perf": 8,
-   "label": "standing by Logan never freezes",
-   "max_ms": 350
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "first_line"
+  },
+  {
+   "walk": "c._logan.global_position+Vector3(0,0,-2.6)",
+   "max": 6,
+   "within": 0.3
   },
   {
    "face": "c._logan.global_position+Vector3(0,1.4,0)"
   },
   {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
    "shot": "meets"
   },
   {
-   "log": "[c._dialogue.text,c.get_horse_state(),c.get_beat_name()]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c._can_offer_salve()]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "until": "c._can_offer_salve()",
-   "max": 20
+   "max": 2
   },
   {
-   "log": "c._buy_salve()"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "wait": 1.5
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "shot": "talk_00"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "wait": 1.5
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "shot": "talk_08"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "wait": 1.5
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "wait": 1.5
+   "until": "c._can_offer_salve()",
+   "max": 2
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
-   "wait": 1.5
+   "expect": "he can pay Logan for the horse",
+   "is": "c._can_offer_salve()"
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "wait": 1.5
-  },
-  {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "key": "E"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "shot": "talk_16"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_03"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "shot": "talk_24"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_11"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
-  },
-  {
-   "shot": "talk_32"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_19"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
   },
   {
    "wait": 1.5
   },
   {
-   "log": "[c._dialogue.text,c.get_beat_name(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_27"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_35"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "shot": "talk_43"
+  },
+  {
+   "wait": 1.5
+  },
+  {
+   "log": "[c._dialogue_panel.visible,c._dialogue.text,c.get_beat_name(),c._can_offer_salve(),c._logan.global_position.distance_to(c.LOGAN_MARK)]"
+  },
+  {
+   "until": "c.get_beat_name()=='STAGE'",
+   "max": 25
   },
   {
    "expect": "the talk leads to the Shipment",

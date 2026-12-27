@@ -1830,5 +1830,175 @@
     "Unchanged: the old woman in the white apron glows white from every side. Its fix is on master 1580ec9e, whose upload was cancelled, so it is not in the live build."
    ]
   }
+ },
+ {
+  "master": "0511012d1e031be79ec10f36194baf10ade8c983",
+  "run": 52144303108,
+  "live": "2026-12-27T17:24:47Z",
+  "played": "2026-12-27 20:35 UTC",
+  "verdicts": {
+   "town_sun_faces": [
+    "pass",
+    "The old woman in the white apron has skin, grey hair, a brown jacket and a cream apron with folds from all four sides (grandma_sun_0 to 3), shaded on her dark side. Grandmother, grandfather and clerk unchanged. Her fix is live."
+   ],
+   "river_rope_hands": [
+    "pass",
+    "Both gloves olive, dark bracers with a readable leaf, forearms his own green, through take-up, swing, throw and six pulls (swing_00, cast_04, pull1_01, pull5_01). No holes in the bracer, no stripes, no black bits on the knuckles. The glove on the throwing hand is a darker, greyer olive than on the gun."
+   ],
+   "lake_push_gloves": [
+    "pass",
+    "Both gloves olive for all twelve pictures: left back about 136,137,92 (it was 185,186,133), right about 93,101,73. Also olive in lake_logan and lake_shipment_push."
+   ],
+   "river_ridge_men": [
+    "pass",
+    "At arm's length the man is in full view the whole fight (before0, blow0_00 to blow0_11, before1, blow1_00 to 02): no white ball on the gun, no blob over the screen; his shot leaves a small puff that drifts up. First blow throws him back a step, the second kills him, blood under him (down). One frame lights him yellow as he fires (before1). He was placed beside the man."
+   ],
+   "held_grip": [
+    "fail",
+    "New cameras beside his eye show his own gun from the left, right and below, two plays. Two no's nobody could see before. 1: the Borchardt stands above his fist: the finger passes under the trigger guard instead of into it, the bare grip shows between guard and hand, and below that his fingers hold a block with the glove's green pattern on it where the wood should be. It also shows from his own eyes at the hip. 2: the gloves are not one size: bracer across the same 960 px picture is about 154 px on the 1886, 101 on the 1887, 90 left and 64 right on the Thompson, 87 on the MP18. Everything else holds. To see it: play held_grip, pictures borchardt_6_from_his_left and borchardt_1_hip.",
+    {
+     "wrapped": [
+      "no",
+      "borchardt_6_from_his_left: his fingers close round a glove-green block, the wood grip ends above them; the other six guns are held on the wood"
+     ],
+     "trigger": [
+      "no",
+      "borchardt_6 and 7: first finger under the trigger guard, not in it. Remington, 1886, 1887, MP18, Thompson, Sharps: finger inside the guard"
+     ],
+     "support": [
+      "yes",
+      "winchester, shotgun, mp18, thompson, sharps _6 and _7: left palm under the fore-end, thumb up his side, fingers up the other"
+     ],
+     "size": [
+      "no",
+      "_6_from_his_left, one camera for all: the 1886 glove is about 1.7 times the MP18's, the Thompson's right hand about half the Borchardt's"
+     ],
+     "bracer": [
+      "yes",
+      "borchardt, remington, shotgun, mp18 _6: studded bracer, leaf disc clear; winchester_5_leaf and thompson_1_hip from his own eyes"
+     ],
+     "forearm": [
+      "yes",
+      "winchester, shotgun, mp18, thompson _6 and sharps_1_hip: thick, leafy green, veined, one colour"
+     ],
+     "arm_line": [
+      "yes",
+      "hip and aim pictures of all seven: arms leave by the bottom edge at a slant, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "_1_hip, _6 and _7 of all seven: olive gloves, none brown or black"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture and sharps_8_from_below: same gloves and bracer, fingers closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, raised veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: barrel and front sight centred under the crosshair"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_1, draw_4: left arm straight from the bottom left corner, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "draw_2, draw_4, ready: right fingers at the string by the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "draw_0 to draw_4: arrow lies on the left fist and its feathers meet the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "ready, draw_7: olive glove, studded bracer, leaf disc, veined forearm as on the guns"
+     ],
+     "founder_4": [
+      "yes",
+      "draw_0, draw_4: narrow at the bracer, swelling, raised veins, no tube or step"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "pass",
+    "Borchardt, Remington, Sharps, 1886 at hip and aim: no hole, steel reads as steel. How the Borchardt sits in the hand is judged in held_grip."
+   ],
+   "saloon_gun_gloves": [
+    "pass",
+    "Olive in all four directions in the saloon and the street."
+   ],
+   "lake_gun_gloves": [
+    "pass",
+    "Olive on the gun at the dock, the shore path and up the trail."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Both palms on the crate, bent arms, it slides in and floats off.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0, side_left: narrow at the bracer, swelling, raised veins and leaves, elbows bent, clean join"
+     ]
+    }
+   ],
+   "lake_logan": [
+    "pass",
+    "Logan talks, he pushes the Shipment, it floats away; lake, hills and shore read well."
+   ],
+   "lake_logan_life": [
+    "pass",
+    "Seen from beside the boat: rings on the water, a bass longer than Logan leaps out, clears his bent head and flops in on the other side with a splash (gag_close_00 to 11). Before it he steps in, rows out and casts. From the dock it is small."
+   ],
+   "lake_meeting": [
+    "pass",
+    "Every line logged. Horse shot, led in on foot: hello, Logan sees the horse and names his price, he pays with his own key, Logan patches it, 'I owe you one, Logan' in place of a second hello, then the talk to its last line. Longest frame 60 and 144 ms arriving (nothing drawn, on this machine). The plan was corrected twice: it had pressed keys too early and stopped 0.45 m short of where Logan will treat the horse. The offer needs the horse within 5 m of Logan and nothing on screen says step closer."
+   ],
+   "river_ridge": [
+    "pass",
+    "Run launches, bears and men come, shot men lie in blood on the ridge."
+   ],
+   "river_blood": [
+    "pass",
+    "The shot man falls off the raft and a red stain spreads on the water. A man in the wood still fires with a round white puff about twice his head, seen zoomed in (wood_02)."
+   ],
+   "river_bears": [
+    "pass",
+    "Bears haul the crate, he hooks it and pulls it back; hands olive."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "He mounts once Dude has finished; men run at him on foot along the trail. No rider came close in this stretch."
+   ],
+   "town_saloon_order": [
+    "pass",
+    "The coin leaves his side, arcs to the barman and lies on the bar; the barman pours and slides a whiskey to his place with his hand on the glass (coin_0, serve_close_00 to 07). From his own eyes the coin is a thin glint. The barman's shirt has a few small dark specks at the shoulder."
+   ],
+   "auction_hall": [
+    "unclear",
+    "Guests in place, crouching and covering their heads after the robbery; no guest glows. The film is skipped by the plan, so this cannot say it plays."
+   ],
+   "town_first_visit": [
+    "unclear",
+    "Street, office, saloon and draw come in order and nobody walks through anybody, but the beats are skipped, so it is no walk through."
+   ],
+   "ep1_level1_run": [
+    "pass",
+    "He runs Level 1 to the boss gate with real keys; one hit on the way."
+   ]
+  }
  }
 ]
