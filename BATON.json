@@ -5,11 +5,20 @@
   "session": "github-robot",
   "seen": 1798363529.0097346,
   "lease_until": 1798368029.0097346,
-  "train": "claude/train-20261227-0952-697e57b2",
+  "train": "claude/train-20261227-1018-11dccdd9",
   "auto": {
     "held": {},
     "suspects": [],
-    "train": null,
+    "train": {
+      "branch": "claude/train-20261227-1018-11dccdd9",
+      "sha": "11dccdd924449be327ab5b5be1491a805df13510",
+      "aboard": [
+        [
+          "claude/charming-knuth-opllgs",
+          "9ee56095d91af40b7b3cdb8da83953249008ed02"
+        ]
+      ]
+    },
     "landed": {
       "sha": "697e57b2297c6196bb8d78c3a5dcaea55b280f3e",
       "branches": [
