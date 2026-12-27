@@ -73,6 +73,11 @@ func _ready() -> void:
 	var fingers: Array = _skin(bull, func(bone: String, _p: Vector3) -> bool: return bone.begins_with("LeftHand") or bone.begins_with("LeftFingers") or bone.begins_with("LeftThumb"))
 	var lip_at: Vector3 = sk.get_bone_global_rest(head).origin * sk.global_basis.get_scale().x / h + MOUTH_FROM_HEAD
 	var lips: Array = _skin(bull, func(bone: String, p: Vector3) -> bool: return bone == "Head" and p.distance_to(lip_at) < 0.025)
+	var delt: Array = _skin(bull, func(bone: String, p: Vector3) -> bool: return bone != "Head" and bone != "neck" and p.x < -0.25 and p.y > 1.55 and p.y < 1.85 and p.z < 0.05)
+	var delt_rest: Array = delt.map(func(parts: Array) -> Vector3: return _at_rest(sk, parts))
+	var shoulder: int = sk.find_bone("RightShoulder")
+	var delt_lag := 0.0                                          # how far the skin behind his right shoulder is from where the shoulder carries it
+	var bent := 0.0
 	var held := {}                                               # state -> [fewest degrees held, widest gap, deepest skin in the glass]
 	var lip_gap := 0.0
 	var lip_high := -INF
@@ -148,6 +153,12 @@ func _ready() -> void:
 				for p in skin:
 					if _over_bar(p):
 						under_bar = maxf(under_bar, bar_top - p.y)
+				if hero.bar.lean > 0.3:
+					bent = maxf(bent, hero.bar.lean)
+					var carry: Transform3D = Ep2SpatialFit.bone_world(sk, shoulder) * sk.get_bone_global_rest(shoulder).affine_inverse()
+					var now: PackedVector3Array = _drawn(sk, delt)
+					for i in now.size():
+						delt_lag = maxf(delt_lag, now[i].distance_to(carry * (delt_rest[i] as Vector3)))
 				if hero.bar.glass_state == Ep2BullBar.Glass.SWALLOW:
 					var lip := Vector3.ZERO
 					for p in _drawn(sk, lips):
@@ -176,6 +187,7 @@ func _ready() -> void:
 		print("  %s: his drawn hand is on %d of 360 degrees of the glass, gap %.3f m, skin in the glass %.3f m" % [state, m[0], m[1], m[2]])
 		closed = closed and m[0] >= 180 and m[1] < 0.01 and m[2] < 0.03
 	check("...his drawn hand is closed round it from the lift to the bar, not through it nor deep in the wood", closed, "%.2f m wrist to glass, %.3f m into the bar" % [grip_sip, under_bar])
+	check("the back of his right shoulder goes with the shoulder as he bends to the bar", bent > 0.4 and delt.size() > 200 and delt_lag < 0.16, "%.3f m left behind at a bend of %.0f degrees (%d skin points)" % [delt_lag, rad_to_deg(bent), delt.size()])
 	check("...and his other hand is off the rifle", sip_clear < INF and sip_clear > 0.30, "%.2f m" % sip_clear)
 	check("his glass never jumps", glass_step < 0.08, "%.3f m a frame" % glass_step)
 	check("both glasses stand on the bar at the end", c._glass.visible and c._glass2 != null and absf(c._glass2.global_position.y - _saloon(Vector3(0.0, 1.2, 0.0)).y) < 0.01 and c._glass2.global_basis.y.y > 0.99)
@@ -255,6 +267,16 @@ func _skin(bull: Ep2Actor, keep: Callable) -> Array:
 						point.append_array(tri[c])
 					out.append(point)
 	return out
+
+
+## Where one of those points is in the skeleton's rest pose (the skeleton's frame).
+func _at_rest(sk: Skeleton3D, parts: Array) -> Vector3:
+	var p := Vector3.ZERO
+	var all := 0.0
+	for q in parts:
+		p += sk.get_bone_global_rest(q[0]) * (q[1] as Vector3) * float(q[2])
+		all += float(q[2])
+	return p / all
 
 
 ## Where those points are drawn on the last pose (world).
