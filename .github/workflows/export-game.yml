@@ -552,7 +552,7 @@ jobs:
           grep -q 'EP2_TOWN_FURNITURE: ALL PASS' ep2-town-furniture-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-town-furniture-tests.log | head -40; tail -25 ep2-town-furniture-tests.log; exit 1; }
           # The saloon's BONDS dart board: scoring by bond, the price, one board after a room move, draw / release / drop mark, pull / leave.
           timeout 300 "$GODOT_BIN" --headless res://tests/ep2_saloon_darts_test.tscn 2>&1 | tee ep2-saloon-darts-tests.log
-          grep -q 'EP2 SALOON DARTS: 50 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
+          grep -q 'EP2 SALOON DARTS: 53 checks, 0 failures' ep2-saloon-darts-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-saloon-darts-tests.log | head -40; exit 1; }
           # Rich sells after his lesson and Utah waits for the sale; the saloon's drinkers hold and drink their glasses; Inferno's stance at the bar.
           timeout 300 "$GODOT_BIN" --headless --fixed-fps 60 res://tests/ep2_bar_fixes_test.tscn 2>&1 | tee ep2-bar-fixes-tests.log
           grep -q 'EP2_BAR_FIXES: 89 checks, 0 FAIL' ep2-bar-fixes-tests.log || { grep -E 'FAIL|SCRIPT ERROR|Parse Error' ep2-bar-fixes-tests.log | head -40; exit 1; }

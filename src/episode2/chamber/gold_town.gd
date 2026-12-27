@@ -413,7 +413,7 @@ func _decode_dart_sound(i: int) -> void:
 		return
 	var sound: AudioStream = null
 	if i < 3:
-		var path: String = Ep2TownSoundscape.ROOT + ["dart_throw", "dart_thunk", "dart_pull"][i] + ".ogg"
+		var path: String = Ep2TownSoundscape.file(["dart_throw", "dart_thunk", "dart_pull"][i])
 		sound = load(path) if ResourceLoader.exists(path) else null
 	else:
 		sound = Ep2TownVoiceBank.stream("town_darts_bull")
