@@ -63,6 +63,7 @@ func _ready() -> void:
 		_probe_lake_assets()
 	Ep2Extras.mount_gate = _extras_mount_ok
 	Ep2Extras.start(self)          # web: fetch ep2_extras.pck (two-storey Armory, Tripo Rich & Utah) long before the town
+	Ep2HeistFilm.start_fetch(self) # web: the auction's film follows the pack, so it is in long before the hall
 	# HARNESS BUILDS ONLY (HarnessHooks, compiled out of the shipped build): remember the unlock on this device exactly as a
 	# correct code does. The prompt and the code path are untouched; on the live site the code is the only way in.
 	if HarnessHooks.ep2_remembered_unlock_requested():

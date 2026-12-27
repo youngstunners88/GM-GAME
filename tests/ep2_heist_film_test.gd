@@ -34,6 +34,10 @@ func _file() -> void:
 		size > 2000000 and size <= 12 * 1024 * 1024, "%d bytes" % size)
 	check("the film runs its full length (~65 s)", absf(Ep2HeistFilm.SECONDS - 65.1) < 0.5, str(Ep2HeistFilm.SECONDS))
 	check("headless gates never wait on the film", Ep2HeistFilm.path() == "")
+	check("a failed download is tried again, with longer and longer pauses that never end in giving up",
+		Ep2HeistFilm.retry_delay(1) >= 1.0 and Ep2HeistFilm.retry_delay(3) > Ep2HeistFilm.retry_delay(1) and Ep2HeistFilm.retry_delay(500) <= 15.0)
+	check("the download begins with Episode 2, not at the auction",
+		FileAccess.get_file_as_string("res://src/episode2/ep2_entry.gd").contains("Ep2HeistFilm.start_fetch(self)"))
 	check("Hammer's Men, the film's song, is in the pack", ResourceLoader.exists(AuctionRoadChamber.HEIST_SONG))
 	var vf := Ep2VideoFilm.new()
 	vf.song_video_offset = Ep2HeistFilm.SONG_AT
