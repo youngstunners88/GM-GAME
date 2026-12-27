@@ -24,7 +24,8 @@
       "branches": [
         "claude/fix-bar-inferno-shoulder-cbf3",
         "claude/fix-saloon-gun-gloves-cbf3"
-      ]
+      ],
+      "live": true
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
