@@ -1,0 +1,83 @@
+{
+ "goal": "The magic skateboard is back in Blaze Rush (course 3): it waits on the floor, carries him over the gap and sets him down",
+ "shipped": "37498fad",
+ "scene": "res://src/level/level_03_gold_rush.tscn",
+ "level": 3,
+ "steps": [
+  {
+   "call": "gm.set('dash_return',{'level_index':3})"
+  },
+  {
+   "scene": "res://src/dashmode/blaze_rush.tscn"
+  },
+  {
+   "until": "c!=null and c.scene_file_path.ends_with('blaze_rush.tscn')",
+   "max": 10
+  },
+  {
+   "call": "c.set('_armed',false)"
+  },
+  {
+   "wait": 0.1
+  },
+  {
+   "log": "[c._board_zone,c._board.position,c._armed]"
+  },
+  {
+   "shot": "start"
+  },
+  {
+   "call": "c._player.set('velocity',Vector2(0,0))"
+  },
+  {
+   "call": "c._player.set('position',Vector2(c._board_zone.start-50.0,c.RESPAWN_Y))"
+  },
+  {
+   "call": "c.set('_armed',true)"
+  },
+  {
+   "until": "c._player.position.x>c._board_zone.start-46",
+   "max": 6
+  },
+  {
+   "shot": "waits"
+  },
+  {
+   "until": "c._board.is_ridden()",
+   "max": 6
+  },
+  {
+   "expect": "he rides onto the skateboard",
+   "is": "c._board.is_ridden()"
+  },
+  {
+   "film": "ride",
+   "frames": 4,
+   "every": 5
+  },
+  {
+   "key": "Space"
+  },
+  {
+   "film": "pop",
+   "frames": 4,
+   "every": 4
+  },
+  {
+   "until": "not c._board.is_ridden()",
+   "max": 10
+  },
+  {
+   "expect": "it carried him over the gap and set him down past it",
+   "is": "c._player.position.x>c._board_zone.end-80"
+  },
+  {
+   "film": "off",
+   "frames": 4,
+   "every": 6
+  },
+  {
+   "log": "[c._player.position,c._board_zone,c._attempts]"
+  }
+ ]
+}

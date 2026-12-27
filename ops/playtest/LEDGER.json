@@ -1610,5 +1610,225 @@
     "Runs from start to the boss gate; the start shows ledges, coins and lives."
    ]
   }
+ },
+ {
+  "master": "9ce3db10312f56741e2569ba55444c26deec64b7",
+  "run": 52116933396,
+  "live": "2026-12-27T13:42:35Z",
+  "played": "2026-12-27 16:37 UTC",
+  "verdicts": {
+   "bar_inferno_shoulder": [
+    "pass",
+    "The neck is whole: scarf, strap and collar stay together as he bends and sets the glass down (right_06 to right_11, behind_06 to 09). A thin red sliver of scarf still shows on the strap by the buckle, no hole."
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in his closed left fist, right arm free, standing and walking.",
+    {
+     "left_hand": [
+      "yes",
+      "front_0, front_1, left_1: fist closed round the wrist of the stock under the lever, butt below it"
+     ],
+     "right_arm": [
+      "yes",
+      "right_0 to right_3: right arm hangs at his side, glove empty"
+     ],
+     "upright": [
+      "yes",
+      "front_0 to front_3 while he steps, stand_back of woods_inferno_look: barrel close to upright, leaning a little away from his head"
+     ],
+     "founder_9": [
+      "yes",
+      "stand_front beside his picture: same fist, same lean, other arm free; the same in left_0 to left_3 as he walks"
+     ]
+    }
+   ],
+   "woods_inferno_look": [
+    "fail",
+    "Front, back, right and standing left are good. Walking, seen from his front left at about 2 m, a stiff brown-purple slab with a hard, jagged edge stands behind his left upper arm, unlike the dark fur beside it (left_1 and left_3 of woods_inferno_grip; arm_a_0 to arm_a_2, two plays). From straight behind and from the left it does not show. The session that fixed his neck reported the same thin sheet along the back of that arm and left it."
+   ],
+   "held_grip": [
+    "unclear",
+    "Nothing wrong seen on the seven guns. The same two questions cannot be answered from his own view: the right hand on three long guns, and glove size at one distance. It needs a camera step that shows his own gun from the side.",
+    {
+     "wrapped": [
+      "yes",
+      "board_1, all seven at the hip: fingers round grip or fore-end, none loose"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887 and MP18 the right hand is outside his view at the hip"
+     ],
+     "support": [
+      "yes",
+      "hip pictures of the 1886, 1887, MP18, Thompson, Sharps: left glove under the fore-end"
+     ],
+     "size": [
+      "unclear",
+      "board_1: long guns' left hands are further from the eye than the Borchardt's right; no picture puts them at one distance"
+     ],
+     "bracer": [
+      "yes",
+      "winchester_5_leaf (screen text hidden): clear seven-point leaf in a brass disc; mp18_1_hip, shotgun_2_aim, thompson_1_hip, sharps_1_hip too"
+     ],
+     "forearm": [
+      "yes",
+      "mp18_2_aim, shotgun_2_aim, sharps_1_hip, thompson_2_aim: thick, dark green, veined; winchester_1_hip: same leafy green where it shows. Aimed, the 1886 shows only the glove"
+     ],
+     "arm_line": [
+      "yes",
+      "aim pictures leave by the bottom left; hip pictures slant to the bottom edge, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "board_1 and saloon_gun_gloves: olive on all seven facing north, and on the 1886 in saloon and street all four ways. Rope and pushing hands outdoors are judged in river_rope_hands and lake_push_gloves"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture: same gloves, bracer, medallion, arm; hand closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: front sight at the foot of the crosshair, centred"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights just under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "held_bow": [
+    "pass",
+    "Still passes.",
+    {
+     "bow_arm": [
+      "yes",
+      "draw_1, draw_4: left arm straight from the bottom left, fist round the riser"
+     ],
+     "string_hand": [
+      "yes",
+      "draw_1, draw_4, ready: right hand on the string at the feathers, arm leaving bottom right"
+     ],
+     "arrow": [
+      "yes",
+      "draw_1, draw_4: arrow on the left fist, feathers at the right fingers"
+     ],
+     "same_hands": [
+      "yes",
+      "draw_1, ready: olive glove, studded bracer, leaf medallion, veined forearm as on the Sharps"
+     ],
+     "founder_4": [
+      "yes",
+      "draw_1: narrow at the bracer, swelling, raised veins, no tube or step"
+     ]
+    }
+   ],
+   "held_weapons": [
+    "pass",
+    "No hole in Borchardt, Remington, Sharps or 1886 at hip and aim; steel reads as steel."
+   ],
+   "saloon_gun_gloves": [
+    "pass",
+    "Olive in all four directions in the saloon and the street."
+   ],
+   "river_rope_hands": [
+    "fail",
+    "It works: the gun goes away, two hands take the rope, swing, throw and pull hand over hand, and the crate comes back 9.4 to 4.7 m in six pulls. The hands are not his: gloves bleached to pale yellow-green (about 186,180,134; the lit back of the Borchardt glove is 126,114,62), forearms lime green, bracer washed to pinkish white with green showing through holes in it (cast_03, pull1_02), hard stripes across the back of the glove on each pull (pull1_01, pull3_01), black ragged bits on the knuckles (take_up_02). Three plays, river_bears too."
+   ],
+   "lake_push_gloves": [
+    "fail",
+    "The left glove is pale yellow-green while he pushes (about 185,186,133 in push_02 to push_11; the gun's glove at the same lake is 100,102,74), the right one half as bad; in push_01, before he leans in, both are olive. Also in lake_logan and lake_logan_life. It passed on cbf377bb, so it came back: the lake light was changed and only the held guns were matched to it."
+   ],
+   "lake_gun_gloves": [
+    "pass",
+    "Olive on the gun (about 100,102,74), no longer pale yellow. Facing the water and the sun the back of the glove has a silvery glare."
+   ],
+   "lake_shipment_push": [
+    "pass",
+    "Bent arms with veins, both palms on the crate, it slides into the water. Colour is judged in lake_push_gloves.",
+    {
+     "founder_5": [
+      "yes",
+      "looking_down, push_0: narrow at the bracer, swelling, raised veins and leaves, elbows bent outward, clean join at the bracer"
+     ]
+    }
+   ],
+   "lake_logan": [
+    "pass",
+    "Water, shore and hills read as a lake; Logan talks with his arm out; the Shipment floats off."
+   ],
+   "lake_logan_life": [
+    "unclear",
+    "He walks to the boat, sits, rows out and fishes. The fish gag fired with a splash, but from the dock it is a few pixels, so whether it reads as a huge bass cannot be told."
+   ],
+   "lake_meeting": [
+    "unclear",
+    "No pause: longest frame 29 ms arriving and 31 ms beside Logan (nothing drawn, on this machine). The order hello, salve, thanks was not shown: the plan waited while they talked and bought the salve after the talk. The plan needs to log every line from the first second."
+   ],
+   "lake_way_back": [
+    "pass",
+    "At 12, 120 and 320 m from the lake the ride out has the same light, ground, hills and trees as the ride in, both ways (exposure 1.60, 1.41, 1.05 in and out). He was placed at each distance. The first play compared too early; the plan was corrected."
+   ],
+   "river_ridge": [
+    "pass",
+    "The run launches; bears and men come; shot men lie in blood on the ridge."
+   ],
+   "river_ridge_men": [
+    "fail",
+    "Met: 14 men on the ridge and 7 in the wood stand there from the first frame, one takes aim 25 m into the climb, the first pickaxe blow throws him back a step with blood, the second kills him. Not met: at arm's length the aiming spark is a plain white ball as big as his head at his muzzle (first play, blow0_00 and blow1_00), and when he fires close up a black, then white blob covers a third of the screen for about half a second (before1, blow1_00 to blow1_03, two plays), so the fight at pickaxe range cannot be seen."
+   ],
+   "river_blood": [
+    "pass",
+    "Three men on two rafts in the first gate; the shot one falls in and a red stain spreads on the water (raft_hit_02 to 07); men step out of the wood to fire (wood_00 to 03). The hit was dealt by the plan. A shot bear in the water was not seen."
+   ],
+   "river_bears": [
+    "pass",
+    "Bears haul the crate; hooked and pulled back with the rope. The plan was corrected for the new throw. Hand colour is judged in river_rope_hands."
+   ],
+   "river_dock_carry": [
+    "pass",
+    "Rich and Utah bend, lift together, carry it in through the door; marks and torn flag."
+   ],
+   "river_dock_clear": [
+    "pass",
+    "No bear on the dock in any picture."
+   ],
+   "trail_hammer_men": [
+    "pass",
+    "He mounts once Dude has finished, rides 238 m; men run at him on foot. No rider came close in this stretch. The plan was corrected to let Dude finish."
+   ],
+   "trail_resume": [
+    "pass",
+    "Starts on the trail and can ride on."
+   ],
+   "auction_road": [
+    "pass",
+    "Claim wagon, clerk, the certificate in his hand."
+   ],
+   "ep1_blaze_rush": [
+    "pass",
+    "Portal opens, the cube runs and jumps, he comes back."
+   ],
+   "ep1_blaze_board": [
+    "pass",
+    "Course 1: the board waits after the three candles, lifts him over the gap, a tap pops it, it sets him down and flies off. He was placed just before it."
+   ],
+   "ep1_blaze_board_2": [
+    "pass",
+    "Course 2: same."
+   ],
+   "ep1_blaze_board_3": [
+    "pass",
+    "Course 3: same."
+   ],
+   "town_sun_faces": [
+    "fail",
+    "Unchanged: the old woman in the white apron glows white from every side. Its fix is on master 1580ec9e, whose upload was cancelled, so it is not in the live build."
+   ]
+  }
  }
 ]

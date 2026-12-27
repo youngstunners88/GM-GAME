@@ -171,5 +171,9 @@
  },
   {"goal": "bar_inferno_shoulder", "build": "81c67751", "session": "session_01HPXfKAUth5P3Jg7NEJ2KNE", "branch": "claude/fix-bar-inferno-shoulder-81c6", "opened": "2026-12-27", "missed": "the last fix closed his shoulder; the skin of his neck, scarf and collar still tears as he bends"},
   {"goal": "woods_inferno_look", "build": "81c67751", "session": "session_01HPXfKAUth5P3Jg7NEJ2KNE", "branch": "claude/fix-bar-inferno-shoulder-81c6", "opened": "2026-12-27"},
-  {"goal": "town_sun_faces", "build": "01448d43", "session": "session_01HPXfKDAZhmwwLHjfpzNPKp", "branch": "claude/fix-town-sun-faces-0144", "opened": "2026-12-27"}
+  {"goal": "town_sun_faces", "build": "01448d43", "session": "session_01HPXfKDAZhmwwLHjfpzNPKp", "branch": "claude/fix-town-sun-faces-0144", "opened": "2026-12-27"},
+  {"goal": "river_rope_hands", "build": "9ce3db10", "session": "session_01HPXfKDqiRLXBg83G6K7V4m", "branch": "claude/fix-river-rope-hands-9ce3", "opened": "2026-12-27"},
+  {"goal": "lake_push_gloves", "build": "9ce3db10", "session": "session_01HPXfKDqiRLXBg83G6K7V4m", "branch": "claude/fix-river-rope-hands-9ce3", "opened": "2026-12-27", "missed": "passed on cbf377bb and came back: the held guns were matched to the brighter lake light, his pushing hands were not"},
+  {"goal": "river_ridge_men", "build": "9ce3db10", "session": "session_01HPXfKDqV2XR1dpdLe2C6ZF", "branch": "claude/fix-river-ridge-men-9ce3", "opened": "2026-12-27"},
+  {"goal": "woods_inferno_look", "build": "9ce3db10", "session": "session_01HPXfKE5z9sK7CWJukYveQ1", "branch": "claude/fix-woods-inferno-look-9ce3", "opened": "2026-12-27", "missed": "the neck fix left the sheet behind his left upper arm for a session of its own"}
 ]

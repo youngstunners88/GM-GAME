@@ -1,0 +1,140 @@
+{
+ "goal": "More of Hammer's men come on rafts and shoot from the forest; when a man on a raft or a bear in the water is shot there is blood",
+ "shipped": "2afc48f4",
+ "room": "river_cover",
+ "preset": "day88_ridge",
+ "handoff": {},
+ "steps": [
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 60,
+   "stop": "c.is_launched()"
+  },
+  {
+   "expect": "the run launches",
+   "is": "c.is_launched()"
+  },
+  {
+   "until": "c._raiders.size()>0",
+   "max": 25
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "log": "[c._raiders.size(),c._rafts.size()]"
+  },
+  {
+   "spy": {
+    "from": "c._raiders[0].folk.global_position+Vector3(4,3,4)",
+    "at": "c._raiders[0].folk.global_position+Vector3(0,0.8,0)",
+    "fov": 50
+   },
+   "shot": "raft_before"
+  },
+  {
+   "log": "c.damage_raider(c._raiders[0],true)"
+  },
+  {
+   "spy": {
+    "from": "c._raiders[0].folk.global_position+Vector3(4,3,4)",
+    "at": "c._raiders[0].folk.global_position",
+    "fov": 55
+   },
+   "shot": "raft_hit",
+   "frames": 8,
+   "every": 8
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight0",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight1",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight2",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight3",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight4",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight5",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight6",
+   "every": 1.5
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "bot": "tests/ep2_ridge_bot.gd",
+   "max": 3,
+   "film": "fight7",
+   "every": 1.5
+  },
+  {
+   "log": "[c._raiders.size(),c.get_wood_men().size(),c.get_health()]"
+  },
+  {
+   "log": "c.set('_health',3)"
+  },
+  {
+   "spy": {
+    "from": "c._wood_men[3].folk.global_position+Vector3(-9,2.2,0)",
+    "at": "c._wood_men[3].folk.global_position+Vector3(0,1,0)",
+    "fov": 50
+   },
+   "shot": "wood",
+   "frames": 4,
+   "every": 25
+  }
+ ]
+}
