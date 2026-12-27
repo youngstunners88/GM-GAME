@@ -9,27 +9,14 @@
   "auto": {
     "held": {},
     "suspects": [
-      "claude/serene-babbage-rch29o",
       "claude/sweet-ritchie-yl5trw"
     ],
-    "train": {
-      "branch": "claude/train-20261227-0907-9d8732ed",
-      "sha": "9d8732ed386a78da2d031513f24a59a220c8e311",
-      "aboard": [
-        [
-          "claude/serene-babbage-rch29o",
-          "adffd521e611a6ab390fb7ee5c15a0a6c9f393dd"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "fcce2e6049cae69eda003622ab8052ef6cf0f10d",
+      "sha": "9d8732ed386a78da2d031513f24a59a220c8e311",
       "branches": [
-        "claude/lucid-dirac-1gf79l",
-        "claude/live-playtest",
-        "claude/project-thread-oiphmb"
-      ],
-      "live": true
+        "claude/serene-babbage-rch29o"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
