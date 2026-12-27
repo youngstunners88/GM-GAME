@@ -6,6 +6,7 @@
   - **The rope:** his gun is put away. Two gloves swing, throw, reel in and pull hand over hand. Aiming draws the gun again.
   - **The skateboard is back in Blaze Rush,** one on each course. It waits glowing on the floor, carries him over the gap and the candles, and sets him down. Left / right leans, a tap pops it.
   - **One world:** the ride back to Dude has the same light as the ride in, and the trail stays behind the shore after the ridge. The lake's song plays only at the lake.
+  - **Gloves:** the lake's and ridge's light bleached his gloves; every gun is now matched to it, all seven checked. Pictures: `docs/captures/lake-fix-1227/`.
   - **Tests:** `EP2_LAKE_FIX_1227` and `BLAZE_BOARD` (new). Not checked: a browser, a phone; the new voice line was not listened to.
 - 2026-12-27 (newest): **Nobody sits through the bench, runs through the floor or walks through anybody** (changed, waiting for the playtest; ready, ships on the next train). Before / after: `docs/captures/solid-people/`.
   - **Mike Dean** runs on top of the office floor, the porch and its steps, out and home again. Before, his legs were inside the boards.
