@@ -1103,7 +1103,7 @@
       "since": 1798296450.5199106
     },
     "acct-dc90a8": {
-      "seen": 1798346354.6796343,
+      "seen": 1798346419.385021,
       "task": "trig_01QFM8mry59ug3pz1ywu5ZZC",
       "used": 93,
       "used_until": 1798053000.0
@@ -1116,6 +1116,13 @@
       "session": "07343dc2-89ee-5b5a-acdb-30bf8d9e972c",
       "state": "working",
       "at": 1798346354.679638
+    },
+    "claude/fix-bar-inferno-shoulder-cbf3": {
+      "brief": "Task: Inferno's right shoulder shows a ragged hole when he bends over the saloon bar to set his glass down; make arms and shoulders stay whole. Context: plan bar_inferno_shoulder right_07/right_08 on build cbf377bb; ep2_bull_bar.gd, inferno_bull_rigged.glb. First find whether the mesh is open or stretched. Constraints: only this goal; keep the glass, the laid rifle, the woods rifle hold, the front delts, the bandana and the walk. Done: before/after of the same moment, a test with a number that fails on master, ship.py ready.",
+      "holder": "acct-dc90a8",
+      "session": "9590c804-1f49-5467-b4d8-fa1693bab74f",
+      "state": "working",
+      "at": 1798346419.3850229
     }
   },
   "playtest": {
