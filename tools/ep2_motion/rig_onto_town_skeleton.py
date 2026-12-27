@@ -25,6 +25,11 @@ body = next(o for o in bpy.context.scene.objects if o not in before and o.type =
 bpy.ops.object.select_all(action='DESELECT'); body.select_set(True); bpy.context.view_layer.objects.active = body
 body.parent = None
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+# TURN=<degrees> (optional): a single-image Tripo mesh faces +X; -90 turns it to the donor's -Y.
+if os.environ.get('TURN'):
+    body.rotation_mode = 'XYZ'
+    body.rotation_euler = (0, 0, math.radians(float(os.environ['TURN'])))
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=False)
 # WELD=1 (optional): Tripo meshes arrive with a vertex split at almost every face; welding first lets gltfpack's -sv cut the
 # exported vertex count (and so the GLB bytes) in half without touching the 1K base colour.
 if os.environ.get('WELD', '0') == '1':
@@ -70,13 +75,13 @@ def leg_at(z, side, w=0.02):
         return None
     return Vector((sum(p.x for p in pts) / len(pts), sum(p.y for p in pts) / len(pts), z))
 # fit the armature
-k = H / 1.72
+k = H / float(os.environ.get('DONOR_H', '1.72'))        # DONOR_H / DONOR_HALF: another donor's height and half span (townsman_rancher 1.84)
 bpy.ops.object.select_all(action='DESELECT'); arm.select_set(True); bpy.context.view_layer.objects.active = arm
 arm.location = (0, 0, 0)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.ops.object.mode_set(mode='EDIT')
 eb = arm.data.edit_bones
-lady_half = 0.842
+lady_half = float(os.environ.get('DONOR_HALF', '0.842'))
 for b in eb:
     b.head = b.head * k; b.tail = b.tail * k
 xs = half / (lady_half * k) * 0.985
@@ -198,6 +203,12 @@ for pre, sg in (('Left', 1), ('Right', -1)):
             closer = dist < best; best[closer] = dist[closer]; cz[closer] = cp[closer, 2]
         in_arm &= P[:, 2] > cz - ARM_DROP
         report[pre + '_arm_drop_kept'] = int(in_arm.sum())
+    # ARM_X=<m> (optional): a body whose trunk is no wider than this. Past it everything up here is arm (thick sleeves to their underside);
+    # inside it only what hugs the arm's own line is.
+    ARM_X = float(os.environ.get('ARM_X', '0'))
+    if ARM_X > 0:
+        out_there = (P[:, 0] * sg > ARM_X) & (P[:, 2] > neck_z - 0.60)
+        in_arm = out_there | (in_arm & (ad < 0.11))
     for n in armc(pre) + [pre + 'Shoulder']:
         allowed[in_arm, idx[n]] = True
     in_leg = (P[:, 2] < crotch) & (P[:, 0] * sg > -0.005)

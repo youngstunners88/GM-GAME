@@ -1,6 +1,6 @@
 extends RefCounted
 ## Lil Blunt in the yard's way. Whose work he is standing in tells him to move, then tells him harder; a man with a load on the move
-## shoulders him aside, and the foreman comes over and sees him off. Standing about on the working floor earns him a word as well.
+## shoulders him aside, and the foreman comes over, sees him off, and shoves him if he keeps it up. Standing about on the working floor earns him a word as well.
 
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const ERRAND := preload("res://src/episode2/extras/stockpile/yard_errand.gd")
@@ -16,8 +16,16 @@ const SHOULDER := 5.0                    # ...and before a loaded man stops wait
 const FOREMAN := 6.5
 const SEEN_OFF := 5.0                    # s the foreman stands over him before he uses his shoulder
 const PUSH_MPS := 1.5
+## The foreman's own two hands: [told this often, s after his last word] before he shoves; a man he has shoved already gets one warning.
+const PATIENCE := [[2, 4.2], [1, 1.5]]
+const SHOVE_REACH := 1.55                # m from which he can lay hands on him
+const SHOVE_AGAIN := 3.2                 # s between two shoves
+const SHOVE_S := 1.15                    # one shove: hands back, both palms out, recover
+const SHOVE_HIT := 0.42                  # s into it: the palms land
+const FLUNG := [5.0, 6.2, 7.4]           # m/s he is sent off with, harder each time
+const FLUNG_STOPS := 9.0                 # m/s per s
 const LOITER := 25.0
-const LOITER_AGAIN := 80.0
+const LOITER_AGAIN := 40.0
 const SAME_MAN := 11.0                   # s before one man says it again
 const FORGIVEN := 45.0                   # s clear of the work before they begin politely again
 
@@ -43,6 +51,11 @@ var _side: float = 1.0
 var _boss_t: float = 0.0
 var _boss_said: int = 0
 var _boss_line: int = 0
+var _loiters: int = 0                    # times he was sent for over loitering since he last left the yard
+var shoves: int = 0                      # times the foreman has laid hands on him since they last forgave him
+var _shove_t: float = -1.0               # s into a shove, -1 when his hands are his own
+var _shove_wait: float = 0.0
+var _flung := Vector3.ZERO               # the way Lil Blunt is still going, m/s
 
 
 func setup(p_crew: Node, p_town: Node) -> void:
@@ -58,9 +71,13 @@ func reset() -> void:
 	reason = ""
 	_stage = 0
 	_idle_t = 0.0
+	_shove_t = -1.0
+	_flung = Vector3.ZERO
 
 
 func step(delta: float) -> void:
+	_shove_wait = maxf(0.0, _shove_wait - delta)
+	_carry_flung(delta)
 	for k in _said_t:
 		_said_t[k] = maxf(0.0, _said_t[k] - delta)
 	_next_word = maxf(0.0, _next_word - delta)
@@ -72,6 +89,8 @@ func step(delta: float) -> void:
 	if whose == "":
 		_clear_t += delta
 		t = maxf(0.0, t - delta * 2.0)
+		if _clear_t > FORGIVEN:
+			shoves = 0
 		if t <= 0.0:
 			_stage = 0
 			if reason == "work":
@@ -172,6 +191,7 @@ func _loiter(p: Vector3, delta: float) -> void:
 	var l: Vector3 = SITE.xform().affine_inverse() * p
 	if not FLOOR.has_point(Vector2(l.x, l.z)):
 		_idle_t = 0.0
+		_loiters = 0
 		if reason == "loiter":
 			reason = ""
 		return
@@ -191,6 +211,7 @@ func _fetch_foreman(why: String) -> void:
 		if hands._w(hands.NODES[n]).distance_to(p) < hands._w(hands.NODES[best]).distance_to(p):
 			best = n
 	reason = why
+	_loiters += int(why == "loiter")
 	seen_off += 1
 	_boss_t = 0.0
 	_boss_said = 0
@@ -217,10 +238,13 @@ func boss(h: Object, m: Node3D, delta: float) -> bool:
 		m.stride(0.0)
 	else:
 		m.play("Talk")
-	calls.signal_to(m, "go", _him, 0.3)
 	_boss_t += delta
+	if _shove_t >= 0.0 or _has_had_enough(m, p):
+		_shove(m, p, delta)
+		return true
+	calls.signal_to(m, "go", _him, 0.3)
 	if _boss_t > 0.4 + 5.5 * _boss_said:
-		if _boss_said > 0 and reason == "loiter":                          # he has had his word, and there is work to see to
+		if _boss_said > (0 if _loiters < 2 else 1) and shoves == 0 and reason == "loiter":                          # he has had his word, and there is work to see to
 			_next_word = LOITER_AGAIN
 			_idle_t = 0.0
 			reason = ""
@@ -230,6 +254,78 @@ func boss(h: Object, m: Node3D, delta: float) -> bool:
 		_boss_line += 1
 		_boss_said += 1
 	return true
+
+
+## Told and told again, and still here.
+func _has_had_enough(m: Node3D, p: Vector3) -> bool:
+	var limit: Array = PATIENCE[mini(shoves, 1)]
+	return _shove_wait <= 0.0 and _boss_said >= int(limit[0]) and _boss_t > 0.4 + 5.5 * (_boss_said - 1) + float(limit[1]) \
+		and Vector2(m.global_position.x - p.x, m.global_position.z - p.z).length() < SHOVE_REACH + 0.6
+
+
+## Both hands back, a step in, both palms into his chest.
+func _shove(m: Node3D, p: Vector3, delta: float) -> void:
+	if _shove_t < 0.0:
+		_shove_t = 0.0
+		calls.tell(m, "yard_boss_shove_%d" % (shoves % 3))
+	var was: float = _shove_t
+	_shove_t += delta
+	var to: Vector3 = (p - m.global_position) * Vector3(1, 0, 1)
+	var dir: Vector3 = to.normalized() if to.length() > 0.05 else m.global_basis.z
+	m.turn_to(m.yaw_to(p), delta, 6.0)
+	var out: float = smoothstep(0.26, SHOVE_HIT, _shove_t) - smoothstep(0.62, 1.05, _shove_t)
+	var wind: float = smoothstep(0.0, 0.24, _shove_t) - smoothstep(0.26, SHOVE_HIT, _shove_t)
+	if _shove_t < SHOVE_HIT and to.length() > 0.95:                          # the step in
+		m.position += dir * minf(to.length() - 0.95, 2.6 * delta)
+	m.play("Alert")
+	m.brace(0.0, 0.05 + 0.07 * out, Vector2(0.0, -0.09 * wind + 0.16 * out), Vector2(0.34, 0.42))
+	m.nod = 0.12 * out
+	var right: Vector3 = dir.cross(Vector3.UP).normalized()
+	for side in ["Left", "Right"]:
+		var s: float = -1.0 if side == "Left" else 1.0
+		var at: Vector3 = m.global_position + Vector3.UP * (m.height * 0.70) + right * s * 0.15 + dir * (0.24 + 0.36 * out)
+		m.reach(side, at, clampf(1.6 * (1.0 - smoothstep(0.75, SHOVE_S, _shove_t)), 0.0, 1.0), 0.0, Vector3.UP, dir)
+	if was < SHOVE_HIT and _shove_t >= SHOVE_HIT and to.length() < SHOVE_REACH:
+		_flung = dir * float(FLUNG[mini(shoves, FLUNG.size() - 1)])
+		shoves += 1
+		crew._sound("drop", p)
+		Ep2LbSays.say(town, "yard_lb_shove_%d" % ((shoves - 1) % 3), 0.35, true)
+	if _shove_t >= SHOVE_S:
+		_shove_t = -1.0
+		_shove_wait = SHOVE_AGAIN
+		m.release()
+		m.nod = 0.0
+
+
+## He staggers off the way he was sent and stops at whatever stands there; his head goes back with it.
+func _carry_flung(delta: float) -> void:
+	if _flung == Vector3.ZERO:
+		return
+	if town == null or town._mounted or not town.has_player_control():
+		_flung = Vector3.ZERO
+		return
+	var p: Vector3 = town._player_pos
+	var steps: int = maxi(1, int(ceilf(_flung.length() * delta / 0.1)))
+	for i in steps:
+		var to: Vector3 = p
+		for turn: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:             # off whatever stands behind him, to the side that is open
+			to = town.collide_walker(p + _flung.rotated(Vector3.UP, turn) * delta / steps)
+			if Vector2(to.x - p.x, to.z - p.z).length() > 0.4 * _flung.length() * delta / steps:
+				_flung = _flung.rotated(Vector3.UP, turn)
+				break
+			to = p
+		var gone: Vector3 = (to - p) * Vector3(1, 0, 1)
+		if gone == Vector3.ZERO:
+			_flung = Vector3.ZERO
+			break
+		shoved += gone.length()
+		p.x = to.x
+		p.z = to.z
+	town._player_pos.x = p.x
+	town._player_pos.z = p.z
+	if town.get("_vm") != null:
+		town._vm.cam_kick = maxf(town._vm.cam_kick, 0.03 * _flung.length() / float(FLUNG[0]) + 0.04)
+	_flung = _flung.move_toward(Vector3.ZERO, FLUNG_STOPS * delta)
 
 
 # ---------------------------------------------------------------- the shoulder

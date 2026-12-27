@@ -56,6 +56,14 @@ plays without subtitles per `ep2-speech-no-subtitles`.
 - Lines: each woman has a pool; `_fresh(pool)` moves on every visit and is saved with the run (`Ep2ArmoryState.hotel_heard`).
 - The receptionist's lips are cut (`tools/ep2_lips/cast.py`): run `mouth.py hotel_receptionist` again after replacing her model.
 
+## The night (2026-12-27)
+- Seats: hip joints 0.06-0.17 m over `QUILT_TOP`; `bed_cloth.gdshader` keeps skirts out of the mattress while she sits. A new bed or seat
+  changes `BED_SCALE`, `QUILT_TOP`, `MATTRESS_*` and `SEATS` together.
+- She pats the bed (`Ep2SeatPose.install_pat`) once all the invited sit, or 25 s after the first. He comes to the bed: `Ep2HotelNight` runs
+  7.2 s on the town's step (black, yell, springs, light) and always ends. With nobody invited the sleep is still instant, no fade.
+- The parlour night (0.5 BTC) uses the same blackout; then `Ep2BathTrip` walks Daisy to the bathhouse and back.
+- Tone stays as above: what happens is dark and sound, nothing is shown.
+
 ## Proof
 Captures from the street (his angle), the door, the lobby, the stairs, the room; a gate that walks in, climbs, pays (with and
 without 2 BTC), and asserts purse arithmetic and that nothing is forced on him.
