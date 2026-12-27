@@ -1290,5 +1290,145 @@
     "Start to the boss gate with real keys."
    ]
   }
+ },
+ {
+  "master": "81c67751b90eb0039c15906fb4b4e9c99239b521",
+  "run": 52081512145,
+  "live": "2026-12-27T08:31:13Z",
+  "played": "2026-12-27 08:39 UTC",
+  "verdicts": {
+   "held_grip": [
+    "unclear",
+    "Nothing wrong was seen, played twice, and both faults of the Winchester 1886 are gone: the leaf on its bracer is clear (winchester_5_leaf) and aimed there is a whole olive glove where the mottled wedge was (winchester_2_aim). Two questions cannot be answered from his own view: the right hand of three long guns, and glove size at one distance. A camera beside the held gun would show both. In play the small HOLD Tab card covers about half of the 1886's leaf.",
+    {
+     "wrapped": [
+      "yes",
+      "board_1, all seven at the hip: fingers round grip or fore-end, none loose"
+     ],
+     "trigger": [
+      "unclear",
+      "sharps_1_hip shows the first finger at the trigger; on the 1886, 1887 and MP18 the right hand is outside his view at the hip"
+     ],
+     "support": [
+      "yes",
+      "hip pictures of the 1886, 1887, MP18, Thompson, Sharps: left glove under the fore-end"
+     ],
+     "size": [
+      "unclear",
+      "the left hands of the long guns are further from the eye than the Borchardt's right hand; no picture puts them at one distance"
+     ],
+     "bracer": [
+      "yes",
+      "winchester_5_leaf (screen text hidden): clear seven-point leaf in a brass disc; mp18_1_hip, shotgun_2_aim, thompson_1_hip, sharps_1_hip too"
+     ],
+     "forearm": [
+      "yes",
+      "mp18_2_aim, shotgun_2_aim, sharps_1_hip, thompson_2_aim: thick, dark green, veined; winchester_1_hip: same leafy green where it shows. Aimed, the 1886 shows only the glove"
+     ],
+     "arm_line": [
+      "yes",
+      "aim pictures leave by the bottom left; hip pictures slant to the bottom edge, no column"
+     ],
+     "founder_1": [
+      "yes",
+      "board_1 and saloon_gun_gloves: olive on all seven facing north, and on the 1886 in all four directions"
+     ],
+     "founder_2": [
+      "yes",
+      "sharps_1_hip beside his picture: same gloves, bracer, medallion, arm; hand closed round the stock"
+     ],
+     "founder_3": [
+      "yes",
+      "sharps_1_hip: narrow at the bracer, swelling, thick veins, no step"
+     ],
+     "founder_6": [
+      "yes",
+      "shotgun_2_aim: front sight at the foot of the crosshair, centred"
+     ],
+     "founder_7": [
+      "yes",
+      "mp18_2_aim, thompson_2_aim: sights just under the crosshair, drum clear of it"
+     ]
+    }
+   ],
+   "woods_inferno_grip": [
+    "pass",
+    "Rifle upright in both closed hands with the new skin and walk. The hollow behind his left shoulder in this hold is judged in woods_inferno_look.",
+    {
+     "right_hand": [
+      "yes",
+      "front_0, front_3: fist closed round the wrist of the stock, the butt comes out below it"
+     ],
+     "left_hand": [
+      "yes",
+      "front_0, left_0: fingers closed round the fore-end above the receiver, tilted"
+     ],
+     "upright": [
+      "yes",
+      "front_0 to right_3: barrel close to upright"
+     ]
+    }
+   ],
+   "bar_inferno_shoulder": [
+    "fail",
+    "The shoulder and arm are whole now. But as he bends to set his glass down, his neck tears open on the right side: a black hole between the red scarf and the leather collar, grey and red shards in it, and strips of collar standing off as spikes (right_07 to right_10, behind_08). Seen in two plays: also right_6 to right_8 of town_bar_drinks. Upright with the glass at his mouth it is closed (right_02 to right_05)."
+   ],
+   "woods_inferno_look": [
+    "fail",
+    "Skin: good from every side, one dark fur, leather straps with brass, denim that matches front and back. Shape: whenever he carries the rifle in both hands, the back of his left upper arm stands off his body as a thin flap with a black hollow under it (stand_left, stand_front_left; left_0 of woods_inferno_grip; walk_side_01 to walk_side_08 of town_inferno_walk). Standing with the rifle in one hand the same arm is whole (stand_left of town_inferno_walk). The hollow is older than this build: the before row of docs/captures/inferno-congruent/before_after_walk.jpg shows its edge; the lighter fur makes it plain."
+   ],
+   "town_inferno_walk": [
+    "pass",
+    "In daylight he stands as in the founder's picture, front and back, and walks with a long stride, lifted heel and planted boots (walk_side_00 to 08, walk_back_00 to 03). The arm flap is judged in woods_inferno_look."
+   ],
+   "saloon_gun_gloves": [
+    "pass",
+    "Olive in all four directions, in the saloon and in the street. Lightest glove patch 165,142,71 (saloon facing west), 151,133,66 in the street; it was 205,189,112. Steel is not washed white. The Winchester 1886 only."
+   ],
+   "town_bar_drinks": [
+    "pass",
+    "Glass in his closed hand, to his mouth, down on the bar; rifle on the bar meanwhile and taken up again. His torn neck is judged in bar_inferno_shoulder."
+   ],
+   "held_weapons": [
+    "pass",
+    "No holes, steel reads as steel, one pair of gloves on the 1886, Remington, Sharps and Borchardt."
+   ],
+   "town_hay_bales": [
+    "pass",
+    "The top bale rests on both lower ones, no gap under it, from the road and five close views."
+   ],
+   "town_cow": [
+    "pass",
+    "Flowers, the cow steps as she turns, one shot costs 7 BTC and she lives. The new bales stand at the edge of the meadow."
+   ],
+   "hideout_film_skip": [
+    "pass",
+    "SPACE held: the film's picture stays and dissolves into the finished room (skipped_00 to 03), no black. After it one frame of 1.3 to 1.5 s in software drawing, so the short hitch the builder reported is still there. Not a browser."
+   ],
+   "ep1_boss3_handover": [
+    "pass",
+    "The film's last picture dissolves into the tunnel (hand_176 to hand_182), no black between. The dark pictures from hand_292 on are the game's RUN FAILED screen: nobody steers the cart. The boss's fall is skipped by the tester. Not a browser, where the loading order differs."
+   ],
+   "ep1_boss3": [
+    "pass",
+    "Boss there; after his fall (skipped by the tester) reward, film, then the Episode 2 carts run."
+   ],
+   "ep1_to_ep2": [
+    "pass",
+    "Code asked from the menu, not after the last boss; the carts start."
+   ],
+   "town_foreman_dude": [
+    "pass",
+    "With the patch shop opened and shut before, and Lil Blunt 2.8 m from Dude, the foreman waits at the fence, walks in, talks to Dude with his hands (side_00 to 05) and walks home. The tester sent him and set him down on the road; the walk from the depot and Dude's ride were not played."
+   ],
+   "town_dude_finishes": [
+    "pass",
+    "Beside the horse: Let Dude finish, E does nothing; when he is done: Mount horse, and E puts him in the saddle. Seen, not judged, for the second pass: the white horse's rump is burnt out to plain white in the sun."
+   ],
+   "town_mount": [
+    "pass",
+    "He gets on after Dude's last word and rides out; no freeze in the measured stretches."
+   ]
+  }
  }
 ]
