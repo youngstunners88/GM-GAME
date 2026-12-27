@@ -14,30 +14,14 @@
       }
     },
     "suspects": [],
-    "train": {
-      "branch": "claude/train-20261227-0846-fcce2e60",
-      "sha": "fcce2e6049cae69eda003622ab8052ef6cf0f10d",
-      "aboard": [
-        [
-          "claude/lucid-dirac-1gf79l",
-          "f409ea6eb9f48e59fcf9d4ca9fddcdd47488ec60"
-        ],
-        [
-          "claude/live-playtest",
-          "7a5a22bb3b9d656af1d60bb1f8c4a0dd8831f472"
-        ],
-        [
-          "claude/project-thread-oiphmb",
-          "53a58928b81781d0055f8306f1d3e377ada1fd17"
-        ]
-      ]
-    },
+    "train": null,
     "landed": {
-      "sha": "81c67751b90eb0039c15906fb4b4e9c99239b521",
+      "sha": "fcce2e6049cae69eda003622ab8052ef6cf0f10d",
       "branches": [
-        "claude/funny-brahmagupta-m2b907"
-      ],
-      "live": true
+        "claude/lucid-dirac-1gf79l",
+        "claude/live-playtest",
+        "claude/project-thread-oiphmb"
+      ]
     },
     "reran": {
       "claude/blissful-carson-m0ngrm": 51385743963,
