@@ -1,5 +1,13 @@
 # 🌿 Lil Blunt: The Smoke Realm — Live Status Report
 
+- 2026-12-27 (newest): **Episode 2 freezes: loading a save no longer ends in one long freeze, and checks now stop these faults coming back** (ready, ships on the next train).
+  - **It was the game, not the computer.** Five stops on the itch page on 26 December, all on older builds: three on entering Episode 2 (a missing file, fixed that evening), two after 20 to 40 minutes with the browser's memory full (fixed 27 December 02:30 KST).
+  - **Memory fix confirmed here:** ten minutes in town and ten at the lake at full speed, about 6,400 and 4,400 sounds: level at the end, 388 and 317 MB of 2,048.
+  - **New fault found and fixed:** after Continue, a retry or a reload, the loading bar prepared none of the room's shaders, so they were all made in the moment he took control: 168 in one frame in town. Now they are made behind the bar. The lake, trail, ridge, woods and auction road also light the gun while loading.
+  - **If the game ever stops again:** a panel says so and reloads the game, then Continue. Before, the picture just stood still.
+  - **Prevention:** the build that ships is started without the second download, the crash panel is tried in a real browser, and each playtest first reads the real crash reports (`scripts/crash-report.py`). Skill `ep2-freeze-prevention`.
+  - **Audit of our own checks:** `docs/quality/HARNESS_AUDIT_2026-12-26.md`: three hook changes proposed, not applied.
+  - **Not checked:** a computer with a real graphics card, a phone, a whole play-through in one go. Short stops while the next room loads are not all gone.
 - 2026-12-26 (newest): **Inferno Bar fixes: Rich keeps selling, Utah waits, people really drink, nothing in town can be walked through, Inferno's own stance, darts with a real throw** (LIVE on itch: master `32a9ff2a`, uploaded 2026-12-27 02:18 KST). Before / after: `docs/captures/bar-fixes/`.
   - **Rich:** he sells after his lesson and in every later part of the town, and the offer shows at his counter. **Utah** invites Lil Blunt to the Gatling only once the purchase is over.
   - **The bar:** nine townspeople got finger bones. The glass stands on the table or the bar, the hand closes round it, the rim meets the lips.
