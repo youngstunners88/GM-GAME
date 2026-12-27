@@ -1294,18 +1294,6 @@
   },
   "runs": [
     {
-      "id": 51797529873,
-      "at": 1798207840,
-      "branch": "master",
-      "result": "success",
-      "min": 5.9,
-      "failed": [],
-      "slow": [
-        "Security Sentinel",
-        106
-      ]
-    },
-    {
       "id": 51799718226,
       "at": 1798208902,
       "branch": "master",
@@ -1771,6 +1759,18 @@
       "slow": [
         "Secret scan (gitleaks)",
         81
+      ]
+    },
+    {
+      "id": 52142450634,
+      "at": 1798391221,
+      "branch": "master",
+      "result": "success",
+      "min": 3.3,
+      "failed": [],
+      "slow": [
+        "Import what changed",
+        69
       ]
     }
   ]
