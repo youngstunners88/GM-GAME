@@ -1,7 +1,7 @@
 extends Node
 ## The Stockpile at work and Lil Blunt in its way, in the real town: the ore line keeps busy and passes the work on by voice and by hand;
 ## a man he holds up tells him to move, tells him harder, and in the end he is moved, whoever he blocks, so the work never stops for good.
-## godot --headless --path . res://tests/ep2_stockpile_way_test.tscn [-- only=<work|barrow|ground|foreman|loiter|quiet>]
+## godot --headless --path . res://tests/ep2_stockpile_way_test.tscn [-- only=<work|barrow|ground|foreman|shove|loiter|quiet>]
 const TOWN := preload("res://src/episode2/chamber/gold_town.tscn")
 const SITE := preload("res://src/episode2/extras/stockpile/stockpile_site.gd")
 const DT := 0.05
@@ -41,6 +41,7 @@ func _ready() -> void:
 	if only in ["", "barrow"]: _barrow()
 	if only in ["", "ground"]: _ground()
 	if only in ["", "foreman"]: _foreman()
+	if only in ["", "shove"]: _shove()
 	if only in ["", "loiter"]: _loiter()
 	if only in ["", "quiet"]: _quiet()
 	town.free()
@@ -168,6 +169,39 @@ func _foreman() -> void:
 	town._player_pos = FAR
 	check("he leaves: the foreman goes back to his rounds", _tick(12.0, func() -> bool: return f.state != "shoo"), f.state)
 	check("...and the hammer goes on", _tick(40.0, func() -> bool: return b.state == "swing" and b.n > 0))
+
+
+## He will not go: the foreman puts both hands on him, and harder the next time; Lil Blunt has something to say about it.
+func _shove() -> void:
+	print("-- he will not listen to the foreman")
+	_fresh()
+	way.shoves = 0
+	var f = yard.by_id.foreman
+	_tick(120.0, func() -> bool: return f.state == "watch" and f.path.is_empty() and f.talk == null)
+	var at: Vector3 = town._collide(_at(Vector2(-4.95, 3.0)))
+	var gone: Array = []
+	var words: Array = []
+	for k in 2:
+		town._player_pos = at
+		var before: int = way.shoves
+		var waited: float = 0.0
+		while way.shoves == before and waited < 60.0:
+			if way._flung == Vector3.ZERO and way._shove_t < 0.0: town._player_pos = at
+			sp.tick(DT)
+			waited += DT
+		var from: Vector3 = town._player_pos
+		if k == 0: words = sp.voice.log.filter(func(id: String) -> bool: return id.begins_with("yard_shoo_"))
+		_tick(1.2)
+		gone.append(Vector2(town._player_pos.x - from.x, town._player_pos.z - from.z).length())
+		check("shove %d comes when he stays" % (k + 1), way.shoves == before + 1, "after %.1f s" % waited)
+		check("...and he ends on open ground", town._collide(town._player_pos).distance_to(town._player_pos) < 0.05)
+	check("he was told in words first", words.size() >= 2, str(words))
+	check("he is sent off his feet, not nudged", gone.min() > 0.7, str(gone))
+	check("the foreman says what he thinks while he does it", _said("yard_boss_shove_"), str(sp.voice.log))
+	check("Lil Blunt answers", Ep2LbSays.said(town).any(func(id: String) -> bool: return id.begins_with("yard_lb_shove_")), str(Ep2LbSays.said(town)))
+	check("it costs him no health", GameManager.player_health == GameManager.max_health)
+	town._player_pos = FAR
+	check("he leaves: the foreman lets it be", _tick(12.0, func() -> bool: return f.state != "shoo"), f.state)
 
 
 func _loiter() -> void:

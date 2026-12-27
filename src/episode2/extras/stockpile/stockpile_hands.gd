@@ -18,7 +18,7 @@ const HANDS := [
 	["foreman", PEOPLE + "auction_tanhat.glb", 1.80, Vector2(1.2, 6.3), PI, Color.WHITE],
 	["clerk", PEOPLE + "auction_greywatch.glb", 1.74, Vector2(-0.6, -4.38), 0.0, Color.WHITE],
 	["porter", PEOPLE + "townsman_bald_worker.glb", 1.82, Vector2(-3.0, -2.2), PI, Color.WHITE],
-	["digger", PEOPLE + "auction_attendee.glb", 1.77, Vector2(8.5, 3.6), 1.58, Color(0.92, 0.84, 0.74)],
+	["digger", PEOPLE + "auction_attendee.glb", 1.77, Vector2(8.3, 3.75), 1.64, Color(0.92, 0.84, 0.74)],
 	["barrowman", PEOPLE + "auction_brownvest.glb", 1.79, Vector2(10.8, 4.75), -PI * 0.5, Color(0.90, 0.84, 0.76)],
 	["stacker", CREW + "crew_carrier.glb", 1.75, Vector2(-7.75, 3.75), 2.15, Color(1.0, 0.86, 0.72)],
 ]

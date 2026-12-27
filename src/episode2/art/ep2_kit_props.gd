@@ -13,8 +13,10 @@ static var _link_mesh: Mesh = null
 static var _intended: Dictionary = {}     # kit material instance id -> its copy in the intended colour (undressed surfaces)
 
 
-## The kit GLB a prop comes from: Twn_* = the town's furniture, anything else (Kit_*) = the smelter's kit.
+## The kit GLB a prop comes from: Twn_* = the town's furniture, Shp_* = the bathhouse and the assay office, anything else (Kit_*) = the smelter's kit.
 static func kit_path(prop: String) -> String:
+	if prop.begins_with("Shp_"):
+		return Ep2ShopFit.KIT
 	return Ep2Extras.TOWN_FURNITURE if prop.begins_with("Twn_") else Ep2Extras.SMELTER_KIT
 
 
@@ -37,7 +39,7 @@ static func instance(prop: String, extra: Dictionary = {}) -> Node3D:
 		return null
 	var n: Node3D = src.duplicate() as Node3D
 	n.transform = Transform3D.IDENTITY
-	if path == Ep2Extras.TOWN_FURNITURE:
+	if path == Ep2Extras.TOWN_FURNITURE or path == Ep2ShopFit.KIT:
 		Ep2Pbr.dress(n, extra)                      # the town's furniture: as shown, like the town kit it replaces
 		return n
 	# the kit's INTENDED colours (Ep2Pbr.dress kit_tone): the hideout's palette is set in sRGB, the GLB's colours show a stop brighter
