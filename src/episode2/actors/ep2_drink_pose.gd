@@ -2,6 +2,7 @@ class_name Ep2DrinkPose
 extends RefCounted
 
 const SEAT_TOP := 0.46          # Bar_Chair seat height (m)
+const HIPS_OVER := 0.145        # the hips bone over it: his thighs lie on the seat, not in it
 const TABLE_TOP := 0.79         # Bar_Table top (m)
 const LOOP := 6.4               # seconds per sip
 ## [time, glass target]: "rest" = on the table / at the chest, "mouth" = at the lips
@@ -140,7 +141,7 @@ static func _solve(skel: Skeleton3D, idx: Dictionary, fwd: Vector3, up: Vector3,
 	if seated:
 		# hips down onto the seat and a hand's width back
 		var floor_y: float = 0.0
-		hips_pos = hips_pos - up * (hips_pos.dot(up) - floor_y - (SEAT_TOP + 0.07) / unit) - fwd * (0.04 / unit)
+		hips_pos = hips_pos - up * (hips_pos.dot(up) - floor_y - (SEAT_TOP + HIPS_OVER) / unit) - fwd * (0.04 / unit)
 	var G := func(i: int) -> Transform3D: return _global(skel, i, local_rot, hips_pos, idx["Hips"])
 	# spine: a little forward over the table (seated) / upright with a slight lean on the rail (standing)
 	var lean: float = 0.12 if seated else 0.05

@@ -84,6 +84,15 @@ var _directed_face: Vector3 = Vector3.INF
 var _directed_face_world: bool = false
 
 
+## The other man of the shop. They never head for one another's place, pass each other with room, and where there is no room to pass the
+## one with less claim to the way (not in a story beat; else Utah) steps aside.
+var other: Ep2ArmoryBrain = null
+const ROOM := 0.85                           # m between two places before two men can work at them at once
+const PASS := 0.62                           # m between two lines before two men can walk them at once
+const HELD_MAX := 1.0                        # s face to face before somebody steps aside
+var asides: int = 0
+
+
 func setup(p_who: String, p_folk: Ep2TownFolk, p_xf: Transform3D, p_spots: Dictionary, start_spot: String, seed: int) -> void:
 	who = p_who
 	folk = p_folk
@@ -124,6 +133,17 @@ func step(delta: float, player_world: Vector3) -> void:
 		"walk":
 			if not folk.is_walking():
 				_arrive_leg()
+			elif folk.held_s > HELD_MAX and _held_by_other():
+				var gives: Ep2ArmoryBrain = self if _yields() else other
+				if not gives._step_aside() and gives.other._step_aside():
+					pass
+				folk.held_s = 0.0
+		"aside":
+			if not folk.is_walking() or folk.held_s > HELD_MAX:
+				folk.stop()
+				_wait_t -= delta
+				if _wait_t <= 0.0:
+					_after_aside()
 		"work":
 			if directed:
 				if not _announced:
@@ -206,12 +226,137 @@ func _react(delta: float, player_world: Vector3) -> void:
 		_t = maxf(_t, 1.0)
 
 
+# --- the other man --------------------------------------------------------------------------------------------------------
+
+func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length() if absf(a.y - b.y) < 1.2 else INF
+
+
+func _held_by_other() -> bool:
+	return other != null and folk.held_by.is_finite() and _flat(folk.held_by, other.folk.position) < 0.3
+
+
+func _yields() -> bool:
+	return who == "utah" if directed == other.directed else not directed
+
+
+## Where he is headed, or is.
+func goal_spot() -> String:
+	return str(_route.back()) if not _route.is_empty() else spot
+
+
+## The other man works at `name`, or is on his way to it.
+func _taken(name: String) -> bool:
+	if other == null or not spots.has(name):
+		return false
+	var at: Vector3 = spots[name]
+	if _flat(at, other.spots[other.goal_spot()]) < ROOM:
+		return true
+	return not other.folk.is_walking() and _flat(at, local_of(other.folk.position)) < ROOM
+
+
+## The points of the way he has still to walk (local), from where he stands.
+func _way() -> Array:
+	var out: Array = [local_of(folk.position)]
+	for n in _route:
+		out.append(spots[n])
+	return out
+
+
+static func _off_way(p: Vector3, way: Array) -> float:
+	var best: float = INF
+	for i in way.size():
+		var a: Vector3 = way[i]
+		var b: Vector3 = way[mini(i + 1, way.size() - 1)]
+		if absf(p.y - a.y) > 1.2 and absf(p.y - b.y) > 1.2:
+			continue
+		best = minf(best, Vector2(p.x, p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), Vector2(a.x, a.z), Vector2(b.x, b.z))))
+	return best
+
+
+## Off the other man's way: to the nearest place that leaves him room, then on with what he was doing. False when there is none.
+func _step_aside() -> bool:
+	if state == "aside" or spot in STAIR_EDGE and _stair_owner == self:
+		return false
+	var here: Vector3 = local_of(folk.position)
+	var way: Array = other._way()
+	var best: String = ""
+	var best_d: float = 5.0
+	var from: Array = [spot] + _adj.get(spot, [])
+	if not _route.is_empty():
+		from.append_array([_route[0]] + _adj.get(_route[0], []))
+	for n in from:
+		var at: Vector3 = spots[n]
+		var d: float = _flat(here, at)
+		if n in STAIR_EDGE or d >= best_d or _off_way(at, way) < PASS + 0.1 or _taken(n) or not _open_line(here, at):
+			continue
+		best = n
+		best_d = d
+	if best == "":
+		return false
+	asides += 1
+	if state == "walk" and not _route.is_empty():
+		_steps.push_front([str(_route.back()), _step_clip, maxf(_t, 0.5), maxf(_t, 0.5), _step_walk])
+	elif state == "work":
+		_steps.push_front([spot, _step_clip, maxf(_t, 0.5), maxf(_t, 0.5), _step_walk])
+	_route = []
+	spot = best
+	state = "aside"
+	_wait_t = 0.8
+	folk.walk_clip = "GroundedWalk" if folk.anim_player() != null and folk.anim_player().has_animation("GroundedWalk") else "Walk"
+	folk.settle_at_goal = true
+	folk.hold_clip("Idle")
+	folk.walk_to(world(best), walk_speed)
+	return true
+
+
+func _after_aside() -> void:
+	if other.folk.is_walking() and _off_way(local_of(folk.position), other._way()) < 1.6 and asides < 1000 and _wait_t > -8.0:
+		return                                       # the other man is still coming by
+	_next_step()
+
+
+## A straight line over the shop's floor (or the gallery's) that crosses no counter, case, rack or stair.
+func _open_line(a: Vector3, b: Vector3) -> bool:
+	for k in 13:
+		if not clear_at(a.lerp(b, k / 12.0), 0.12):
+			return false
+	return true
+
+
+## Somebody `r` round may stand at `p` (local): inside the shop, on the gallery, on the porch or in the yard.
+static func clear_at(p: Vector3, r: float = 0.24) -> bool:
+	if p.y > 1.9:
+		if p.z > -8.45 or p.z < -11.3 or absf(p.x) > 4.6:
+			return false
+		return _off_blocks(p, Ep2GoldTown.armory_up_blocks, r)
+	if p.z > 0.35:
+		return p.z > 4.2 or absf(p.x) < 4.8
+	if p.z > -0.4:
+		return absf(p.x) < 0.75
+	if p.z < -11.3 or absf(p.x) > 4.6 or (p.x > 3.0 and p.z > -8.4 and p.z < -1.0):       # the stair along the right-hand wall
+		return false
+	return _off_blocks(p, Ep2GoldTown.armory_blocks, r)
+
+
+static func _off_blocks(p: Vector3, blocks: Array, r: float) -> bool:
+	for b in blocks:
+		var c: Vector2 = b[0]
+		var h: Vector2 = b[1]
+		if absf(p.x - c.x) < h.x + r and absf(p.z - c.y) < h.y + r:
+			return false
+	return true
+
+
 # --- tasks ------------------------------------------------------------------------------------------------------------------
 
 func _next_task() -> void:
 	var list: Array = TASKS.get(who, [])
 	if list.is_empty():
 		return
+	var free: Array = list.filter(func(t: Array) -> bool: return not (t[1] as Array).any(func(s: Array) -> bool: return _taken(str(s[0]))))
+	if not free.is_empty():
+		list = free
 	var total: float = 0.0
 	for t in list:
 		total += float(t[0])
@@ -233,10 +378,18 @@ func _next_step() -> void:
 	_step_walk = str(s[4])
 	_t = rng.randf_range(float(s[2]), float(s[3]))
 	var goal: String = str(s[0])
-	if goal == spot:
+	if not directed and goal != spot and _taken(goal):
+		if _steps.is_empty():
+			_step_clip = "Idle"                      # the other man is at it: a moment where he is, then something else
+			_t = 1.5
+			_begin_work(spot)
+			return
+		_next_step()
+		return
+	if goal == spot and _flat(local_of(folk.position), spots[spot]) < 0.7:
 		_begin_work(goal)
 		return
-	_route = _path(spot, goal)
+	_route = _path(spot, goal) if goal != spot else [spot]
 	if _route.is_empty():
 		_begin_work(spot)                # unreachable (missing spot): work where he stands
 		return

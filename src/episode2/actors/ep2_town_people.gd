@@ -63,6 +63,7 @@ const PLACES := {
 	"water": Vector2(-2.8, 1444), "yard": Vector2(-13.0, 1457),
 	"rest_south": Vector2(-2.6, 1401), "rest_north": Vector2(3.0, 1450),
 }
+const REST_PLACES := ["rest_south", "rest_north"]     # in the order of Ep2GoldTown.REST_BENCHES
 const REST_SITTERS := ["grandma", "grandfather", "grandmother", "oldtimer"]
 const SHELTERS := [Vector2(-3.2, 1401), Vector2(3.2, 1401), Vector2(-3.2, 1450), Vector2(3.2, 1450), Vector2(-15, 1456)]
 const ACTIVITIES := ["work", "errand", "rest", "observe", "social", "play"]
@@ -117,6 +118,9 @@ class Person:
 	var drink_beats: int = 0
 	var laugh_t: float = 0.0           # seconds left of a laugh before the sip comes back
 	var drink_events: Array[Dictionary] = []   # {"kind": "laugh" | "clink", "at", "female", "variant"} for the soundscape
+	var bench: int = -1                 # the street bench (Ep2GoldTown.REST_BENCHES) they are going to or sitting on
+	var bench_at: String = ""           # "" | turn | down | sat | up
+	var bench_t: float = 0.0
 	var cel_wait: float = 0.0           # celebration: seconds before they move, the next move, the next shout, the dance
 	var cel_beat_t: float = 0.0
 	var cel_voice_t: float = 0.0
@@ -351,7 +355,7 @@ func _react(where: Vector3, kind: String, heard: Array) -> void:
 	for h in heard:
 		var p: Person = h[1]
 		# indoors (a shop, the saloon) they still jump; someone seated flinches in the chair without swivelling round
-		var seated: bool = p.seat >= 0 or p.folk.use_height
+		var seated: bool = p.seat >= 0 or p.folk.use_height or is_on_bench(p)
 		var delay: float = lerpf(0.2, 0.4, clampf(float(h[0]) / reach, 0.0, 1.0))
 		p.folk.startle(where, delay, not seated)
 		_startle_left[p.id] = [delay + 0.45, Vector3(where.x, 0.0, where.z), seated]
@@ -725,6 +729,105 @@ func _tick_celebration(dt: float) -> void:
 				if p.state in CEL_STATES:
 					_end_celebration_for(p)
 
+const BENCH_OUT := 0.02                 # m: how far in front of the bench's middle the hip joints rest, the back clear of the backrest
+## Each elder's hip joints over the seat board: how deep the body is under them (measured on the drawn mesh, tests/ep2_seat_fit_test).
+const BENCH_OVER := {"grandma": 0.10, "grandmother": 0.12, "grandfather": 0.12, "oldtimer": 0.115}
+
+
+## Where they stand in front of bench `i`, their back to it: sitting down from here puts the hips on the board.
+static func bench_mark(i: int) -> Vector2:
+	var b: Vector2 = Ep2GoldTown.REST_BENCHES[i]
+	return b + Vector2(-signf(b.x) * (Ep2SeatPose.HIPS_BACK + BENCH_OUT), 0.0)
+
+
+static func bench_yaw(i: int) -> float:
+	return PI * 0.5 if (Ep2GoldTown.REST_BENCHES[i] as Vector2).x < 0.0 else -PI * 0.5
+
+
+func _can_sit(p: Person) -> bool:
+	var ap: AnimationPlayer = p.folk.anim_player()
+	if ap == null:
+		return false
+	return ap.has_animation(Ep2SeatPose.ON_BENCH + "SitIdle") or Ep2SeatPose.install(p.folk, Ep2GoldTown.BENCH_SEAT_Y,
+		float(BENCH_OVER.get(p.id, Ep2SeatPose.HIPS_OVER_SEAT)), Ep2SeatPose.ON_BENCH)
+
+
+func is_on_bench(p: Person) -> bool:
+	return p.bench_at in ["down", "sat", "up"]
+
+
+## A clip or a turn for somebody who may be sitting: on the bench they stay as they sit.
+func _pose(p: Person, clip: String) -> void:
+	if not is_on_bench(p):
+		p.folk.hold_clip(clip)
+
+
+func _face(p: Person, at: Vector3) -> void:
+	if not is_on_bench(p):
+		p.folk.face_point(at)
+
+
+## On the bench at once (a restored save, a test).
+func sit_now(p: Person, i: int) -> bool:
+	if not _can_sit(p):
+		return false
+	var m: Vector2 = bench_mark(i)
+	p.bench = i
+	p.bench_at = "sat"
+	p.folk.place(Vector3(m.x, 0.0, m.y))
+	p.folk.face_yaw(bench_yaw(i))
+	p.folk.rotation.y = p.folk.facing
+	p.folk.hold_clip(Ep2SeatPose.ON_BENCH + "SitIdle")
+	return true
+
+
+func _leave_bench(p: Person) -> void:
+	p.bench = -1
+	p.bench_at = ""
+
+
+## Turning, sitting down, sitting, getting up. True while the bench has them and nothing else may move them.
+func _step_bench(p: Person, dt: float) -> bool:
+	if p.bench_at == "":
+		return false
+	p.bench_t += dt
+	var stays: bool = p.state in ["pause", "greet", "social"] and p.activity == "rest" and p.fear <= 0.0 and _mode != "duel" \
+		and (p.timer > 0.0 or p.state != "pause")
+	match p.bench_at:
+		"turn":
+			if not stays or p.state != "pause":
+				_leave_bench(p)
+				return false
+			var m: Vector2 = bench_mark(p.bench)
+			if p.folk.is_walking():                  # the last few centimetres onto the mark
+				if p.bench_t > 3.0: p.folk.stop()
+			elif _pos(p).distance_to(m) > 0.02 and p.bench_t < 2.0:
+				p.folk.walk_to(Vector3(m.x, 0.0, m.y), minf(p.speed, 0.4))
+			else:
+				p.folk.face_yaw(bench_yaw(p.bench))
+				if absf(wrapf(p.folk.rotation.y - p.folk.facing, -PI, PI)) < 0.03:
+					p.bench_at = "down"
+					p.bench_t = 0.0
+					p.folk.hold_clip(Ep2SeatPose.ON_BENCH + "SitDown")
+		"down":
+			if p.bench_t >= Ep2SeatPose.MOVE_S:
+				p.bench_at = "sat"
+				p.folk.hold_clip(Ep2SeatPose.ON_BENCH + "SitIdle")
+		"sat":
+			if stays:
+				return false                         # a greeting, a word with a neighbour: all of it from the seat
+			p.bench_at = "up"
+			p.bench_t = 0.0
+			p.folk.hold_clip(Ep2SeatPose.ON_BENCH + "StandUp")
+		"up":
+			if p.bench_t >= Ep2SeatPose.MOVE_S:
+				_leave_bench(p)
+				p.folk.hold_clip("Alert" if p.state in ["flee", "shelter"] else "Observe")
+				return false
+	p.folk.step(dt)
+	return true
+
+
 func _step_one(p: Person, dt: float, player: Vector3) -> void:
 	if p.folk.dead:
 		p.folk.step(dt)
@@ -746,15 +849,17 @@ func _step_one(p: Person, dt: float, player: Vector3) -> void:
 			p.folk.step(dt)
 			return
 		_startle_left.erase(p.id)
+	if _step_bench(p, dt):
+		return
 	if p.parcel_t > 0.0:
 		p.parcel_t = maxf(0.0, p.parcel_t - dt)          # never below zero: a saved 0 must restore (restore() bounds it 0..PARCEL_SECONDS)
 		if p.parcel_t <= 0.0: p.folk.drop_prop("Parcel")
 	var before: Vector2 = _pos(p)
-	if not keep_clear.is_empty() and p.state in ["pause", "social", "greet"] and _make_room(p):
+	if not keep_clear.is_empty() and p.state in ["pause", "social", "greet"] and not is_on_bench(p) and _make_room(p):
 		p.folk.step(dt)
 		return
 	if _town_cold() and p.fear <= 0.0 and p.state not in SHOP_STATES and p.state not in CEL_STATES:
-		if _cold_avoid(p, dt, player):
+		if not is_on_bench(p) and _cold_avoid(p, dt, player):
 			return
 		if not hold_remarks and p.id in COLD_SPEAKERS and p.state != "greet" and p.greet_cd <= 0.0 and _pos(p).distance_to(Vector2(player.x, player.z)) < GREET_R:
 			_cold_greet(p, player)
@@ -779,19 +884,19 @@ func _step_one(p: Person, dt: float, player: Vector3) -> void:
 			p.timer = p.rng.randf_range(1, 4)
 			p.folk.hold_clip("Observe")
 	elif p.state == "greet":
-		p.folk.face_point(player)
+		_face(p, player)
 		if p.timer <= 0:
 			p.state = "pause"
 			p.timer = p.rng.randf_range(1, 3)
-			p.folk.hold_clip("Observe")
+			_pose(p, "Observe")
 	elif p.state == "social":
 		var other: Person = person(p.partner)
-		if other != null: p.folk.face_point(other.folk.position)
+		if other != null: _face(p, other.folk.position)
 		if p.timer <= 0 or other == null or other.state != "social":
 			p.partner = ""
 			p.state = "pause"
 			p.timer = p.rng.randf_range(2, 5)
-			p.folk.hold_clip("Idle")
+			_pose(p, "Idle")
 	else:
 		if p.external_owner!="":
 			p.folk.step(dt)
@@ -819,8 +924,8 @@ func _near_player(p: Person, player: Vector3) -> bool:
 
 func _greet(p: Person, player: Vector3) -> void:
 	p.folk.stop()
-	p.folk.hold_clip("Greet" if float(p.profile["social"]) >= 0.5 else "Observe")
-	p.folk.face_point(player)
+	_pose(p, "Greet" if float(p.profile["social"]) >= 0.5 else "Observe")
+	_face(p, player)
 	p.state = "greet"
 	p.timer = 2.4 if float(p.profile["social"]) >= 0.5 else 1.5
 	p.greet_cd = GREET_COOLDOWN + (1.0 - float(p.profile["social"])) * 20.0
@@ -841,6 +946,7 @@ func reserve_delivery(id: String, restoring: bool = false) -> Person:
 	if p==null or p.folk.dead or p.external_owner!="":return null
 	if not restoring and (_mode!="normal" or not _cel.is_empty() or p.state in SHOP_STATES or p.state in CEL_STATES or p.partner!="" or p.parcel_t>0):return null
 	_release(p)
+	_leave_bench(p)
 	p.folk.stop()
 	p.external_owner="road_farmer"
 	if not (restoring and p.state in ["flee","shelter"]):
@@ -913,11 +1019,13 @@ func _choose(p: Person) -> void:
 	if place.is_empty():
 		p.state = "pause"
 		p.timer = p.rng.randf_range(2, 4)
-		p.folk.hold_clip("Observe")
+		_pose(p, "Observe")
 		return
 	p.destination = place
 	reservations[place] = p.id
 	var target: Vector2 = navigation.closest(PLACES[place])
+	if chosen == "rest" and p.id in REST_SITTERS and place in REST_PLACES:
+		target = navigation.closest(bench_mark(REST_PLACES.find(place)))
 	p.waypoints = navigation.path(_pos(p), target)
 	p.state = "walk"
 	p.blocked = 0.0
@@ -940,17 +1048,17 @@ func _arrive(p: Person) -> void:
 		p.timer *= 1.0 + float(p.profile["rest"])
 	elif p.activity == "work": clip = "Inspect"
 	elif p.activity == "play" and _has_clip(p, "Play"): clip = "Play"
-	if clip == "Rest" and p.id in REST_SITTERS and p.destination not in ["rest_south", "rest_north"]:
-		clip = "Observe"                                 # no bench at this spot: they wait on their feet, never sit on the air
-	p.folk.hold_clip(clip)
 	if clip == "Rest" and p.id in REST_SITTERS:
-		var seat: Vector2 = Ep2GoldTown.REST_BENCHES[0 if p.destination == "rest_south" else 1]
-		p.timer += _pos(p).distance_to(seat) / maxf(p.speed, 0.1)
-		p.folk.walk_to(Vector3(seat.x, 0.0, seat.y), p.speed)       # the seated clip only plays once he has stopped, on the bench
-		p.folk.arrived.connect(func() -> void:
-			if p.activity == "rest":                     # looking out over the street, the bench's back behind them
-				p.folk.face_yaw(PI * 0.5 if seat.x < 0.0 else -PI * 0.5), CONNECT_ONE_SHOT)
-		return
+		var i: int = REST_PLACES.find(p.destination)
+		if i >= 0 and _pos(p).distance_to(bench_mark(i)) < 0.6 and _can_sit(p):
+			p.folk.hold_clip("Idle")
+			p.timer += 4.0                               # turning and sitting down are not the rest
+			p.bench = i
+			p.bench_at = "turn"
+			p.bench_t = 0.0
+			return
+		clip = "Observe"                                 # no bench here, or a body that cannot sit: they wait on their feet, never on the air
+	_pose(p, clip)
 	if not p.destination.is_empty():
 		var target: Vector2 = PLACES[p.destination]
 		# Face the institution/horse, rather than staring into the last path segment.
@@ -1260,6 +1368,8 @@ func _tick_drinker(p: Person, dt: float) -> void:
 
 ## The clip a snapshot records: a drinker's laugh / idle variant saves as their sip (restore() replays the sip).
 func _snapshot_clip(p: Person) -> String:
+	if p.bench_at != "":
+		return "Rest" if p.bench_at in ["down", "sat"] else "Idle"
 	return str(DRINK_VARIANTS.get(p.folk._base_clip, p.folk._base_clip))
 
 
@@ -1352,8 +1462,8 @@ func _cold_avoid(p: Person, dt: float, player: Vector3) -> bool:
 
 func _cold_greet(p: Person, player: Vector3) -> void:
 	p.folk.stop()
-	p.folk.hold_clip("Observe")
-	p.folk.face_point(player)
+	_pose(p, "Observe")
+	_face(p, player)
 	p.state = "greet"
 	p.timer = 1.6
 	p.greet_cd = GREET_COOLDOWN
@@ -1564,7 +1674,7 @@ func _try_social(p: Person) -> void:
 			a.social_cd = 35.0 + (1.0 - float(a.profile["social"])) * 35.0
 			a.memories[b.id] = elapsed
 			a.folk.stop()
-			a.folk.hold_clip("Talk")
+			_pose(a, "Talk")
 		return
 
 func _seek_safety(p: Person, danger: Vector2, duel: bool) -> void:
@@ -1600,13 +1710,13 @@ func _seek_safety(p: Person, danger: Vector2, duel: bool) -> void:
 		p.safety = safe
 		p.waypoints = path
 		p.state = "flee"
-		p.folk.hold_clip("Alert")
+		_pose(p, "Alert")
 		return
 	p.state = "shelter"
 	p.safety = _pos(p)
 	p.timer = 2.0
 	p.folk.stop()
-	p.folk.hold_clip("Alert")
+	_pose(p, "Alert")
 
 ## A vehicle (the quad rolling into town) is coming along `heading`: anyone standing in its path within `reach`
 ## metres steps sideways to the verge, then carries on with their own day once it has passed (short fear, no shelter).
@@ -1632,7 +1742,7 @@ func make_way(from: Vector3, heading: Vector2, reach: float = 14.0, half_width: 
 		p.fear = maxf(p.fear, 2.5)
 		p.waypoints = path
 		p.state = "flee"
-		p.folk.hold_clip("Observe")
+		_pose(p, "Observe")
 
 func duel_lane_clear() -> bool:
 	for p in people:
@@ -1821,7 +1931,10 @@ func restore(data: Dictionary, replan_paths: bool = false) -> bool:
 			p.waypoints.assign(navigation.path(point, replan[p.id]))
 		else:
 			for waypoint in row["waypoints"]: p.waypoints.append(_vector(waypoint))
-		p.folk.hold_clip(row["clip"])
+		_leave_bench(p)
+		var on: int = REST_PLACES.find(p.destination) if row["clip"] == "Rest" and p.id in REST_SITTERS and p.activity == "rest" else -1
+		if on < 0 or not sit_now(p, on):
+			p.folk.hold_clip("Observe" if row["clip"] == "Rest" and p.id in REST_SITTERS else str(row["clip"]))
 		# the shop visit: back in the shop at the saved height, the same legs still to walk, the parcel in hand if bought
 		p.shop = str(row.get("shop", ""))
 		p.folk.use_height = p.state in SHOP_STATES
